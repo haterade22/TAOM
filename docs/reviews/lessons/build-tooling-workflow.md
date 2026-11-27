@@ -6160,3 +6160,18 @@ blend before starting a long render.
   check used, and stop if it moved. After the commit, `git diff <combined branch> <new head>` must be empty
   and `git diff <new head> origin/<base>` must hold only the PR's own files.
 - **Source:** this batch; the review-outside-pr skill, batch mode step 7.
+
+### Two PRs that raise the same pinned count merge to the wrong number with no conflict (PR batch #1618 to #1624, 2026-11-27)
+
+- **Why missed:** trunk and the command mouse PR each added one co-op setting, and Incident Voices and the
+  box select PR each added one Harmony patch. Each side changed the same line from N to N+1, so Git saw two
+  identical edits and merged them as N+1 with no conflict. The setting counts were caught only by the full
+  suite (`SettingsFingerprintTests`, `ServerSettingsSchemaTests`); the filtered run passed. No gate reads
+  the `Patches: N` line of `patch-targets.md`, so it read 460 for 461 patches in the review tree and would
+  have done the same on GitHub's squash.
+- **Prevent:** after every merge of two branches that both add a patch, a setting or a row to a counted
+  table, recount from the source (`grep -cE '^\| `' docs/reference/taleworlds-api-snapshot/patch-targets.md`,
+  the pinned tests) instead of trusting a clean merge, and run the full suite, never only the filtered one.
+  When a stacked base PR lands as a squash, the next PR conflicts with its whole diff: merge it with the
+  tested review tree as the result, after `git diff origin/<base> <review tree before this PR>` is empty.
+- **Source:** this batch; review-outside-pr batch mode steps 5 and 7.
