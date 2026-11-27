@@ -6149,3 +6149,14 @@ the saved file. A separate reopen compared camera framing and verified
 packed dependencies. Preflight the queued views against the exact saved
 blend before starting a long render.
 [Mirkwood build record](../../kitbash/mirkwood-kit.md#updated-render-proof)
+### A merge resolved to a tested tree is checked against trunk as it is at the commit, not as it was fetched (PR batch #1614 to #1617, 2026-11-27)
+
+- **Why missed:** after #1614 was squashed, the stacked #1617 conflicted with trunk. The tested combined
+  tree was the right result, and a check proved trunk's tree equal to the earlier PR heads merged. Between
+  that check and the merge commit, another session fetched the shared repository, so
+  `origin/bannerlord-1.5.x` moved past two chariot docs commits. The merge took the combined tree over the
+  newer trunk, and the #1617 squash reverted those commits' docs. They were restored in 17ef43795.
+- **Prevent:** in the same command as the merge commit, fetch, compare `origin/<base>` with the sha the
+  check used, and stop if it moved. After the commit, `git diff <combined branch> <new head>` must be empty
+  and `git diff <new head> origin/<base>` must hold only the PR's own files.
+- **Source:** this batch; the review-outside-pr skill, batch mode step 7.
