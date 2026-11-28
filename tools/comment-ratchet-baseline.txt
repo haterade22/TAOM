@@ -189,6 +189,7 @@ Dependencies/MissingTaomNotice.cs	4
 Dependencies/SubModule.cs	70
 Main/Adapters/AdvancedStartDataAdapter.cs	1
 Main/Adapters/AgentAdapter.cs	29
+Main/Adapters/AgentCapacityMarkerAdapter.cs	1
 Main/Adapters/AllianceAdapter.cs	5
 Main/Adapters/AnimVarietyAgent.cs	1
 Main/Adapters/ArmourItemCatalogAdapter.cs	4

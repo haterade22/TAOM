@@ -74,6 +74,11 @@ None yet. The setting (a choice of 2,040, 4,080, 6,120, 8,160; changing it needs
 | `Main/Features/AgentCapacity/AgentCapacityBatchBuilder.cs` | plan to the write batch: regions, pages and their protection, flush span |
 | `Main/Adapters/NativeWriteBatch.cs` | plain data across the writer adapter boundary |
 | `Main/Adapters/NativeBarrierRules.cs` | pure checks the thread barrier calls: range search, call test, stack chunk scan |
+| `Main/Adapters/NativeImageAdapter.cs` | read side of the loaded engine module: base, path, `ReadProcessMemory`, file read |
+| `Main/Adapters/NativeCodeWriterAdapter.cs`, `NativeCodeWriterAdapter.Window.cs`, `NativeCodeWriterNative.cs` | the writer: validation, buffers, binding, no-GC region, page protection (adapter); the code that runs while other threads are held (window); the P/Invokes |
+| `Main/Adapters/NativeBarrierOutcome.cs` | integers the window fills: result, threads held, passes, busy thread and RVA, first failed RVA |
+| `Main/Adapters/AgentCapacityEnvironmentAdapter.cs` | single-player launch, game or mission exists, the managed capacity cache, the two notices |
+| `Main/Adapters/AgentCapacityMarkerAdapter.cs` | the hang and crash breaker marker file |
 
 ## Dependencies
 
@@ -82,6 +87,7 @@ None in the plan: it takes strings, numbers and byte arrays. The generator needs
 ## Tests
 
 - `tools/tests/test_native_agent_capacity.py`: unit tests of each generator rule on synthetic PE images (needs capstone, skipped without it); the installed-DLL tests (identity at 2,040, group counts, every site's bytes equal the file) run with `TAOM_NATIVE_AGENT_IT=1` and skip when the DLL or the engine-method map is absent.
+- `TAOM.Tests/Adapters/AgentCapacityAdapterTests.cs`: the marker file, module reads on a system library, and the writer's refusals before any window opens. The window itself suspends real threads and has no unit test; its pure parts are in `NativeBarrierRules` and are tested.
 - `TAOM.Tests/Features/AgentCapacity/`: parser validation, plan values against golden generator output at 2,040 (identity), 4,080 and 8,160, preflight and every refusal.
 
 ## How to verify in game
@@ -106,6 +112,7 @@ Not yet reachable: no code applies the plan. Steps 4 to 6 add the `[AgentCapacit
 
 ## Changelog
 
+- 2026-11-28: the four adapters (image, writer with its thread barrier, environment, marker); nothing calls them yet.
 - 2026-11-28: the batch builder, the capacity choice and the barrier's pure checks added (no writer yet).
 - 2026-11-28: generator moved into `tools/native_agent_capacity/` with rule tests; resource format and the pure `AgentCapacityPlan` added.
 
