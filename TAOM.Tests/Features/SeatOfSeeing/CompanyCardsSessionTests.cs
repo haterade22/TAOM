@@ -331,6 +331,7 @@ public class CompanyCardsSessionTests
         var width = CardOf(0).CardWidth;
         Assert.AreEqual(90.5f, width, 0.01f);
         Assert.AreEqual(width * 150f / 110f, CardOf(0).CardHeight, 0.01f);
+        Assert.IsTrue(CardOf(0).PortraitWidth >= width, "the portrait covers the card");
         Assert.AreEqual(CompanyCardLayout.BottomReserve(CardOf(0).CardHeight, true), SeatPresence.CardsBottomReserve, 0.01f);
     }
 

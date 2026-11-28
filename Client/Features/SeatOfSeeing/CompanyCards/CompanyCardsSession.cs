@@ -110,7 +110,9 @@ internal sealed class CompanyCardsSession
         }
     }
 
-    // The strip goes up or down, and its mouse mask follows the cursor and the hide key.
+    /// <summary>
+    /// The strip goes up or down, and its mouse mask follows the cursor and the hide key.
+    /// </summary>
     private void Place(bool visible, bool clickable)
     {
         if (visible == _shown && clickable == _clickable)
@@ -182,6 +184,7 @@ internal sealed class CompanyCardsSession
         card.CardWidth = width;
         card.CardHeight = height;
         card.PortraitHeight = portraitHeight;
+        card.PortraitWidth = CompanyCardLayout.PortraitWidth(width, portraitHeight);
         card.CountText = read.Units.ToString(CultureInfo.InvariantCulture);
         card.MoraleText = ((int)read.Morale).ToString(CultureInfo.InvariantCulture);
         card.StrengthWidth = width * CompanyCardRules.Strength(read.Units, _tally.Baseline(read.Index));
@@ -191,7 +194,6 @@ internal sealed class CompanyCardsSession
         card.IsReinforced = _tally.Reinforced(read.Index, missionNow);
         card.IsGreyed = read.Units <= 0;
 
-        // An emptied company has no troops to read: it keeps the picture and the tier it had.
         var main = CompanyCardRules.MainTroop(read.Troops);
         if (main == null)
             return;
@@ -201,7 +203,7 @@ internal sealed class CompanyCardsSession
         if (card.PortraitTroopId != main.Value.Id)
         {
             card.PortraitTroopId = main.Value.Id;
-            card.Portrait = _adapter.Portrait(main.Value.Id);
+            _adapter.SetPortrait(card, main.Value.Id);
         }
     }
 
@@ -217,7 +219,9 @@ internal sealed class CompanyCardsSession
         _adapter.HideVanillaCards(hide);
     }
 
-    // Gives the order panel its cards back and clears what the strip left in the Seat's statics. Safe at any time, and when nothing was hidden.
+    /// <summary>
+    /// Gives the order panel its cards back and clears what the strip left in the Seat's statics. Safe at any time, and when nothing was hidden.
+    /// </summary>
     private void Release()
     {
         _shown = false;

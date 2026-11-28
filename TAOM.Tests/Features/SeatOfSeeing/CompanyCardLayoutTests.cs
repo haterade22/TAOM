@@ -38,6 +38,13 @@ public class CompanyCardLayoutTests
     }
 
     [TestMethod]
+    public void PortraitWidth_FillsTheCardAndIsCroppedAtTheSides()
+    {
+        Assert.AreEqual(159f, CompanyCardLayout.PortraitWidth(110f, 106f), 0.01f);
+        Assert.AreEqual(200f, CompanyCardLayout.PortraitWidth(200f, 106f), 0.01f);
+    }
+
+    [TestMethod]
     public void BottomReserve_ShownAtNominalSize_Is170()
     {
         Assert.AreEqual(170f, CompanyCardLayout.BottomReserve(150f, shown: true), 0.01f);

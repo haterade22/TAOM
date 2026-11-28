@@ -19,6 +19,7 @@ public sealed class CompanyCardVM : ViewModel
     private float _cardWidth;
     private float _cardHeight;
     private float _portraitHeight;
+    private float _portraitWidth;
     private int _roleClass;
     private bool _hasAmmo;
     private bool _hasTier;
@@ -143,6 +144,19 @@ public sealed class CompanyCardVM : ViewModel
                 return;
             _portraitHeight = value;
             OnPropertyChangedWithValue(value, nameof(PortraitHeight));
+        }
+    }
+
+    [DataSourceProperty]
+    public float PortraitWidth
+    {
+        get => _portraitWidth;
+        set
+        {
+            if (_portraitWidth == value)
+                return;
+            _portraitWidth = value;
+            OnPropertyChangedWithValue(value, nameof(PortraitWidth));
         }
     }
 

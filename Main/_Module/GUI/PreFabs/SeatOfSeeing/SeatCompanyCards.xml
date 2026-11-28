@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Prefab>
+  <Window>
+    <!-- The Seat's company cards (docs/features/seat-company-cards.md): one card for each of the player's companies along the bottom of the
+         screen. The root and the row take no events, so only a card holds the mouse (CompanyCardsLayer.HitTest). Sizes are unscaled and come
+         from the view model (CompanyCardLayout), so the row is a fixed-size, centred ListPanel and never stretches to a wide window. Inside
+         the portrait's ImageIdentifierWidget the data source is the portrait, so its size comes from a wrapper that binds to the card. -->
+    <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" DoNotAcceptEvents="true" IsVisible="@IsShown">
+      <Children>
+        <ListPanel DataSource="{Cards}" WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" HorizontalAlignment="Center" VerticalAlignment="Bottom"
+                   MarginBottom="@StripMarginBottom" DoNotAcceptEvents="true" StackLayout.LayoutMethod="HorizontalLeftToRight">
+          <ItemTemplate>
+            <ButtonWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="@CardWidth" SuggestedHeight="@CardHeight" MarginLeft="2" MarginRight="2"
+                          Command.Click="ExecuteClick" DoNotPassEventsToChildren="true">
+              <Children>
+                <!-- Background -->
+                <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" DoNotAcceptEvents="true" Sprite="BlankWhiteSquare_9" Color="#15110DF0" />
+
+                <!-- Portrait: the thumbnail fills the card's width and is cropped at the sides -->
+                <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="@PortraitHeight" VerticalAlignment="Top" MarginTop="16"
+                        ClipContents="true" DoNotAcceptEvents="true">
+                  <Children>
+                    <Widget WidthSizePolicy="Fixed" HeightSizePolicy="StretchToParent" SuggestedWidth="@PortraitWidth" HorizontalAlignment="Center" DoNotAcceptEvents="true">
+                      <Children>
+                        <ImageIdentifierWidget DataSource="{Portrait}" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" DoNotAcceptEvents="true"
+                                               AdditionalArgs="@AdditionalArgs" ImageId="@Id" TextureProviderName="@TextureProviderName" />
+                      </Children>
+                    </Widget>
+                  </Children>
+                </Widget>
+
+                <!-- Ammunition of a ranged company, over the foot of the portrait -->
+                <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="@AmmoWidth" SuggestedHeight="3" HorizontalAlignment="Left" VerticalAlignment="Bottom"
+                        MarginBottom="28" DoNotAcceptEvents="true" IsVisible="@HasAmmo" Sprite="Order\ranged_unit_troop_card_ammo_fillbar" />
+
+                <!-- Top bar: the count, and under it the strength left. A tint multiplies the sprite, so the fill colour is the Color itself. -->
+                <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="16" VerticalAlignment="Top" DoNotAcceptEvents="true"
+                        Sprite="BlankWhiteSquare_9" Color="#000000C8">
+                  <Children>
+                    <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="@StrengthWidth" SuggestedHeight="3" HorizontalAlignment="Left" VerticalAlignment="Bottom"
+                            DoNotAcceptEvents="true" Sprite="BlankWhiteSquare_9" Color="#3FA34DFF" />
+                    <TextWidget WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" HorizontalAlignment="Center" VerticalAlignment="Center" DoNotAcceptEvents="true"
+                                Brush="Order.Troop.CountText" Brush.FontSize="13" Text="@CountText" />
+                  </Children>
+                </Widget>
+
+                <!-- Bottom row: the role, the morale and the tier -->
+                <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="28" VerticalAlignment="Bottom" DoNotAcceptEvents="true"
+                        Sprite="BlankWhiteSquare_9" Color="#000000C8">
+                  <Children>
+                    <OrderFormationClassVisualBrushWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="22" SuggestedHeight="22" HorizontalAlignment="Left"
+                                                          VerticalAlignment="Center" MarginLeft="4" DoNotAcceptEvents="true" FormationClassValue="@RoleClass" Brush="Order.Troop.Icon" />
+                    <TextWidget WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" HorizontalAlignment="Center" VerticalAlignment="Center" DoNotAcceptEvents="true"
+                                Brush="Order.Troop.CountText" Brush.FontSize="15" Text="@MoraleText" />
+                    <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="19" SuggestedHeight="19" HorizontalAlignment="Right" VerticalAlignment="Center"
+                            MarginRight="4" DoNotAcceptEvents="true" IsVisible="@HasTier" Sprite="@TierSprite" />
+                  </Children>
+                </Widget>
+
+                <!-- Reinforcements have just joined -->
+                <TextWidget WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" HorizontalAlignment="Right" VerticalAlignment="Top" MarginTop="18" MarginRight="5"
+                            DoNotAcceptEvents="true" Brush="Order.Transferred.Troop.Text" Brush.FontSize="22" IsVisible="@IsReinforced" Text="+" />
+
+                <!-- A company with no soldiers left -->
+                <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" DoNotAcceptEvents="true" IsVisible="@IsGreyed"
+                        Sprite="BlankWhiteSquare_9" Color="#000000A0" />
+
+                <!-- Selected. The widget never writes IsVisible back with a different value, so the bound property is safe. -->
+                <BrushWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" DoNotAcceptEvents="true" Brush="Order.Card.Highlight.Melee"
+                             IsVisible="@IsSelected" />
+              </Children>
+            </ButtonWidget>
+          </ItemTemplate>
+        </ListPanel>
+      </Children>
+    </Widget>
+  </Window>
+</Prefab>

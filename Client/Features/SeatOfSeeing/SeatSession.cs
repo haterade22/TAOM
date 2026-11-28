@@ -194,7 +194,6 @@ internal sealed class SeatSession
             SeatPose pose;
             if (rising)
             {
-                // A look-at asked for during the rise is not a look-at of the seated view: it is dropped, so it cannot fire when the rise ends.
                 SeatPresence.TakeLookAt(out _, out _);
                 pose = FlightPose(true, default, dt, out fraction);
             }
@@ -886,8 +885,10 @@ internal sealed class SeatSession
         return true;
     }
 
-    // A company card's double click: the view glides to the flight that shows the point, at its own height and angles. A keep is let go, as
-    // the flight keys let it go. A goal with no real ground or position starts nothing.
+    /// <summary>
+    /// A company card's double click: the view glides to the flight that shows the point, at its own height and angles. A keep is let go, as
+    /// the flight keys let it go. A goal with no real ground or position starts nothing.
+    /// </summary>
     private void StartFlyTo(float x, float y)
     {
         var goal = SeatCameraMath.LookAtFlight(_flight, x, y);
@@ -907,13 +908,13 @@ internal sealed class SeatSession
         _rotating = false;
     }
 
+    /// <summary>The glide's frame. Any flight key, the wheel, a held look or a keep ends it where the view is, because every frame keeps the flight at the pose it showed.</summary>
     private bool TryFlyPose(SeatInput read, bool lookHeld, float dt, out SeatPose pose)
     {
         pose = default;
         if (!_flying)
             return false;
 
-        // Any flight key, the wheel, a held look or a keep ends the glide where the view is: every frame keeps the flight at the pose it showed.
         if (SeatKeepRule.LetsGo(read) || read.ZoomNotches != 0f || lookHeld || _keep != SeatKeepKind.None)
         {
             _flying = false;

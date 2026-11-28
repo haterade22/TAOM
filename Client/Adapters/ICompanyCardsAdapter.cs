@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using TaleWorlds.Core.ViewModelCollection.ImageIdentifiers;
 using TAOM.Client.Features.SeatOfSeeing.CompanyCards;
 using TAOM.Features.SeatOfSeeing.Domain;
 
@@ -46,8 +45,8 @@ internal interface ICompanyCardsAdapter
     /// <summary>The ground point under the company, for the view to fly to; false when it has no soldiers.</summary>
     bool TryCentre(int index, out float x, out float y);
 
-    /// <summary>A portrait of a troop kind, owned by the adapter until <see cref="Drop"/>; null when the kind is unknown.</summary>
-    CharacterImageIdentifierVM? Portrait(string troopId);
+    /// <summary>Gives the card a portrait of a troop kind, which the adapter owns until <see cref="Drop"/>; the card keeps none when the kind is unknown.</summary>
+    void SetPortrait(CompanyCardVM card, string troopId);
 
     /// <summary>Puts the strip on the screen or takes it off. <paramref name="clickable"/> gives the layer the mouse buttons.</summary>
     void ShowStrip(CompanyCardsVM vm, bool shown, bool clickable);

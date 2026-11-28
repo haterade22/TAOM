@@ -51,9 +51,6 @@ internal sealed class SeatScreenAdapter : ISeatScreenAdapter
     private static readonly MethodInfo? CameraElevationSetter =
         AccessTools.PropertySetter(typeof(MissionScreen), nameof(MissionScreen.CameraElevation));
 
-    // GauntletOrderUIHandler._dataSource is protected (v1.5.6 GauntletOrderUIHandler.cs:41). Cached once, never per call.
-    private static readonly FieldInfo? OrderDataSource = AccessTools.Field(typeof(GauntletOrderUIHandler), "_dataSource");
-
     // GauntletOrderUIHandler.GetVisualOrderExecutionParameters is protected (v1.5.7 :117). The panel clicks run an order with the same
     // arguments a number key does, the handler's focused formation included. Cached once.
     private static readonly MethodInfo? OrderParametersGetter = AccessTools.Method(typeof(GauntletOrderUIHandler), "GetVisualOrderExecutionParameters");
@@ -402,13 +399,16 @@ internal sealed class SeatScreenAdapter : ISeatScreenAdapter
 
     private MissionOrderVM? OrderPanel()
     {
-        if (OrderDataSource == null)
+        if (!OrderPanelAccess.Available)
             return null;
         _orderHandler ??= _mission.GetMissionBehavior<GauntletOrderUIHandler>();
-        return _orderHandler == null ? null : OrderDataSource.GetValue(_orderHandler) as MissionOrderVM;
+        return OrderPanelAccess.Of(_orderHandler);
     }
 
-    public bool ReadUiHidden() => MBDebug.DisableAllUI;
+    public bool ReadUiHidden() => UiHiddenNow();
+
+    /// <summary>The engine's hide-the-interface flag now; the one place TAOM names it besides the write, for the company cards to read.</summary>
+    internal static bool UiHiddenNow() => MBDebug.DisableAllUI;
 
     public void WriteUiHidden(bool hidden) => MBDebug.DisableAllUI = hidden;
 

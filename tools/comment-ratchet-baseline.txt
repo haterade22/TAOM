@@ -5,7 +5,7 @@ Client/Adapters/SeatBoxView.cs	2
 Client/Adapters/SeatCommandAdapter.cs	2
 Client/Adapters/SeatCursorLayer.cs	1
 Client/Adapters/SeatPanelRelay.cs	13
-Client/Adapters/SeatScreenAdapter.cs	47
+Client/Adapters/SeatScreenAdapter.cs	46
 Client/Adapters/ThumbnailCacheAdapter.cs	3
 Client/ClientSubModule.cs	24
 Client/ClientUiExtensions.cs	25

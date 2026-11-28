@@ -41,6 +41,12 @@ internal static class CompanyCardLayout
     /// <summary>The portrait's height: what the card leaves between its top bar and its bottom row.</summary>
     internal static float PortraitHeight(float cardHeight) => Math.Max(0f, cardHeight - TopBarHeight - BottomRowHeight);
 
+    /// <summary>The width over height of a character thumbnail, as the vanilla troop pictures use it (100 by 67).</summary>
+    internal const float PortraitAspect = 1.5f;
+
+    /// <summary>The portrait's width: the card's, or wider when the thumbnail at the portrait's height is wider, so it fills the card and is cropped at the sides.</summary>
+    internal static float PortraitWidth(float cardWidth, float portraitHeight) => Math.Max(cardWidth, portraitHeight * PortraitAspect);
+
     /// <summary>The height of bottom space the strip takes while it shows.</summary>
     internal static float BottomReserve(float cardHeight, bool shown) => shown ? StripMargin + cardHeight + TopClearance : 0f;
 }

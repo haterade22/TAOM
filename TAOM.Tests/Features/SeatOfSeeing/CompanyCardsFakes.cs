@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using TaleWorlds.Core.ViewModelCollection.ImageIdentifiers;
 using TAOM.Client.Adapters;
 using TAOM.Client.Features.SeatOfSeeing.CompanyCards;
 using TAOM.Features.SeatOfSeeing.Domain;
@@ -68,11 +67,7 @@ internal sealed class FakeCompanyCardsAdapter : ICompanyCardsAdapter
         return Centre.HasValue;
     }
 
-    public CharacterImageIdentifierVM? Portrait(string troopId)
-    {
-        PortraitAsks.Add(troopId);
-        return null;
-    }
+    public void SetPortrait(CompanyCardVM card, string troopId) => PortraitAsks.Add(troopId);
 
     public void ShowStrip(CompanyCardsVM vm, bool shown, bool clickable) => Strips.Add((shown, clickable));
 
