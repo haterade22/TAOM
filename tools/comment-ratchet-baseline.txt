@@ -100,7 +100,7 @@ Client/Features/LoremastersLine/UI/LoremastersLineSkillMixin.cs	8
 Client/Features/ManyHammers/Hooks/ManyHammersCalls.cs	1
 Client/Features/ManyHammers/Hooks/SmeltingListFilter.cs	3
 Client/Features/MarshalsWord/MarshalOrderProviderRegistrar.cs	1
-Client/Features/MarshalsWord/MarshalSession.cs	3
+Client/Features/MarshalsWord/MarshalSession.cs	4
 Client/Features/MarshalsWord/MarshalView.cs	6
 Client/Features/MarshalsWord/MarshalVisualOrderProvider.cs	1
 Client/Features/MarshalsWord/Trial/CommandTrialHost.Marshal.cs	6
@@ -1505,7 +1505,7 @@ Main/Features/MarriageAlignment/MarriageAlignmentService.cs	1
 Main/Features/MarriageAlignment/MarriageAlignmentSettingsProvider.cs	1
 Main/Features/MarriageAlignment/MarriageClanPoolCache.cs	2
 Main/Features/MarshalsWord/Domain/MarshalTrialRules.cs	2
-Main/Features/MarshalsWord/Hooks/MarshalArrayLayout.cs	7
+Main/Features/MarshalsWord/Hooks/MarshalArrayLayout.cs	11
 Main/Features/MarshalsWord/Hooks/MarshalPacePatch.cs	1
 Main/Features/MarshalsWord/Hooks/MarshalSpacingPatch.cs	1
 Main/Features/MarshalsWord/MarshalHoldLineDriver.cs	1
