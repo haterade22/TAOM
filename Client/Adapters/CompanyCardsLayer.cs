@@ -24,7 +24,7 @@ internal sealed class CompanyCardsLayer : GauntletLayer
 
     /// <summary>
     /// Over a card by the plain hit test; a button is read raw from the keyboard and mouse, because this layer's own input context reports a
-    /// button only on a frame the layer holds the mouse. The answer is kept per frame (<c>Time.ApplicationTime</c>): the click shield asks again
+    /// button only on a frame the layer holds the mouse. The answer is kept per frame (<c>Utilities.EngineFrameNo</c>): the click shield asks again
     /// in the same frame, and a second ask must not see the release the first one saw.
     /// </summary>
     public override bool HitTest()
@@ -32,7 +32,7 @@ internal sealed class CompanyCardsLayer : GauntletLayer
         var over = base.HitTest();
         var down = TaleWorlds.InputSystem.Input.IsKeyDown(InputKey.LeftMouseButton) || TaleWorlds.InputSystem.Input.IsKeyDown(InputKey.RightMouseButton);
         SeatPresence.SetPointerOverCard(over);
-        return _press.Claims(Time.ApplicationTime, over, down);
+        return _press.Claims(Utilities.EngineFrameNo, over, down);
     }
 
     /// <summary>Forgets the press and the hover when the strip goes down.</summary>

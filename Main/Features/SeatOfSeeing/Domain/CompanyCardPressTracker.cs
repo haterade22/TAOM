@@ -10,11 +10,11 @@ internal sealed class CompanyCardPressTracker
     private bool _buttonWasDown;
     private bool _pressBeganOnStrip;
     private bool _hasFrame;
-    private float _frameKey;
+    private int _frameKey;
     private bool _claim;
 
     /// <summary>The claim for the frame named by <paramref name="frameKey"/>; the press state moves only on the first ask of a frame.</summary>
-    internal bool Claims(float frameKey, bool overCard, bool buttonDown)
+    internal bool Claims(int frameKey, bool overCard, bool buttonDown)
     {
         if (_hasFrame && frameKey == _frameKey)
             return _claim;
