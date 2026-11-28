@@ -159,7 +159,7 @@
 	     labels come from the realm catalog at run time (FactionPowerStartScreen.cs), so only these rows are fixed. -->
 	<string id="str_campaign_starting_options_category_name.taom_realm_power" text="{=taom_aso_cat_realm_power}Realm power" />
 	<string id="str_campaign_starting_options_name.taom_fp_preset" text="{=taom_aso_name_fp_preset}Realm power" />
-	<string id="str_campaign_starting_options_description.taom_fp_preset" text="{=taom_aso_desc_fp_preset}How strong the realms are in this campaign. Standard changes nothing, the two side presets make that side's realms half again as strong, and Custom shows one slider per realm. Your own clan is never changed." />
+	<string id="str_campaign_starting_options_description.taom_fp_preset" text="{=taom_aso_desc_fp_preset}How strong the realms are in this campaign. Standard changes nothing, the two side presets set that side's realms to 150 percent of their usual strength, and Custom shows one slider per realm. Your own clan is never changed." />
 	<string id="str_campaign_starting_options_item_name.taom_fp_preset_standard" text="{=taom_aso_item_fp_standard}Standard" />
 	<string id="str_campaign_starting_options_item_description.taom_fp_preset_standard" text="{=taom_aso_item_desc_fp_standard}Every realm at its usual strength." />
 	<string id="str_campaign_starting_options_item_name.taom_fp_preset_evil50" text="{=taom_aso_item_fp_evil50}Shadow +50%" />
