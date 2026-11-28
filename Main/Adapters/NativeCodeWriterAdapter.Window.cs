@@ -112,7 +112,11 @@ public sealed partial class NativeCodeWriterAdapter
             }
 
             if (Debugger.IsAttached)
+            {
+                s.Result = NativeBarrierResult.DebuggerAttached;
                 return;
+            }
+
             int self = (int)GetCurrentThreadId();
             if (Hold(s, self) && CheckHeldThreads(s) && CheckOwnStack(s, self) && !TimedOut(s))
                 Apply(s);

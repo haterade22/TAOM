@@ -18,6 +18,9 @@ public enum NativeBarrierResult
 
     /// <summary>Another thread's allocation ended the no-garbage-collection region before the window opened.</summary>
     GcRegionEnded,
+
+    /// <summary>A managed debugger was attached when the window opened; nothing was suspended or written.</summary>
+    DebuggerAttached,
 }
 
 /// <summary>

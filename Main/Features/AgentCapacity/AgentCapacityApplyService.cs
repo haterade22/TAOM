@@ -303,9 +303,9 @@ public sealed class AgentCapacityApplyService
         }
     }
 
+    /// <summary>Only a window that stopped before its first write for a passing reason is retried. A ended no-GC region is not: Prepare ran once and is not redone.</summary>
     private static bool IsRetryable(NativeBarrierResult result) =>
-        result == NativeBarrierResult.Busy || result == NativeBarrierResult.ThreadError || result == NativeBarrierResult.TimedOut
-        || result == NativeBarrierResult.GcRegionEnded;
+        result == NativeBarrierResult.Busy || result == NativeBarrierResult.ThreadError || result == NativeBarrierResult.TimedOut;
 
     /// <summary>Removes the breaker marker once, if this run wrote one. It runs after the outcome is logged, so a hang in the first call into the patched engine code still leaves the marker.</summary>
     private void ClearMarker()
@@ -333,7 +333,7 @@ public sealed class AgentCapacityApplyService
             case NativeBarrierResult.Poisoned:
                 _logger.LogError(AgentCapacityLines.Poisoned(o.FirstFailedRva));
                 _outcomes.Fail(AgentCapacityLines.OutcomeId, "", AgentCapacityLines.Reason("poisoned"));
-                ClearMarker();
+                _markerTouched = false; // The marker stays: the next launch takes the breaker skip and shows its notice.
                 _environment.ShowExitBox(AgentCapacityLines.ExitTitle, AgentCapacityLines.ExitText);
                 break;
             case NativeBarrierResult.Busy:
@@ -347,6 +347,9 @@ public sealed class AgentCapacityApplyService
                 break;
             case NativeBarrierResult.GcRegionEnded:
                 Fail("gc-region-ended", AgentCapacityLines.BarrierFailed(attempts, o), warn: true);
+                break;
+            case NativeBarrierResult.DebuggerAttached:
+                Fail("debugger", AgentCapacityLines.Failed("a managed debugger was attached when the window opened"), warn: true);
                 break;
             case NativeBarrierResult.TooManyThreads:
                 Fail("too-many-threads", AgentCapacityLines.BarrierFailedOnce(o), warn: true);

@@ -475,7 +475,7 @@ public class AgentCapacityApplyServiceTests
     }
 
     [TestMethod]
-    public void Apply_Poisoned_LogsTheErrorClearsTheMarkerThenShowsTheExitBox()
+    public void Apply_Poisoned_LogsTheErrorKeepsTheMarkerAndShowsTheExitBox()
     {
         var w = new World().Ready();
         w.Writer.Outcomes.Clear();
@@ -486,7 +486,7 @@ public class AgentCapacityApplyServiceTests
         AssertFail(w, "poisoned");
         Assert.IsTrue(w.Logger.Has("error", "[AgentCapacity] engine code is half changed after a failed write at RVA 1008; the game must close"));
         Assert.AreEqual(1, w.Journal.Count("env.ShowExitBox"));
-        Assert.IsTrue(w.Journal.Index("marker.Clear") < w.Journal.Index("env.ShowExitBox"), "marker is cleared before the box");
+        Assert.AreEqual(0, w.Journal.Count("marker.Clear"), "the marker stays so the next launch takes the breaker skip");
         Assert.IsTrue(w.Journal.Index("writer.Release") < w.Journal.Index("env.ShowExitBox"));
         StringAssert.Contains(w.Environment.ExitBox, "The game must close now");
         Assert.AreEqual(0, w.Environment.PropertyReads);
@@ -517,7 +517,7 @@ public class AgentCapacityApplyServiceTests
     }
 
     [TestMethod]
-    public void Apply_Poisoned_ClearsTheMarkerExactlyOnce()
+    public void Apply_Poisoned_NeverClearsTheMarker()
     {
         var w = new World().Ready();
         w.Writer.Outcomes.Clear();
@@ -525,22 +525,38 @@ public class AgentCapacityApplyServiceTests
 
         Apply(w);
 
-        Assert.AreEqual(1, w.Journal.Count("marker.Clear"));
+        Assert.AreEqual(0, w.Journal.Count("marker.Clear"));
+        Assert.AreEqual(1, w.Journal.Count("marker.Write"));
     }
 
     [TestMethod]
-    public void Apply_GcRegionEndedOnAllAttempts_IsRetriedAndFailsWithItsOwnReason()
+    public void Apply_GcRegionEnded_IsNotRetriedBecauseThePrepareRegionIsGone()
     {
         var w = new World().Ready();
         w.Writer.Outcomes.Clear();
-        for (int i = 0; i < 5; i++)
-            w.Writer.Outcomes.Enqueue(World.Result(NativeBarrierResult.GcRegionEnded));
+        w.Writer.Outcomes.Enqueue(World.Result(NativeBarrierResult.GcRegionEnded));
+        w.Writer.Outcomes.Enqueue(World.Result(NativeBarrierResult.Written));
 
         Apply(w);
 
         AssertFail(w, "gc-region-ended");
-        Assert.AreEqual(5, w.Journal.Count("writer.TryOnce"));
-        Assert.AreEqual(4, w.Writer.Pauses.Count);
+        Assert.AreEqual(1, w.Journal.Count("writer.TryOnce"));
+        Assert.AreEqual(0, w.Writer.Pauses.Count);
+    }
+
+    [TestMethod]
+    public void Apply_DebuggerAttachedInsideTheWindow_FailsOnceWithItsOwnReason()
+    {
+        var w = new World().Ready();
+        w.Writer.Outcomes.Clear();
+        w.Writer.Outcomes.Enqueue(World.Result(NativeBarrierResult.DebuggerAttached));
+        w.Writer.Outcomes.Enqueue(World.Result(NativeBarrierResult.Written));
+
+        Apply(w);
+
+        AssertFail(w, "debugger");
+        Assert.AreEqual(1, w.Journal.Count("writer.TryOnce"));
+        Assert.AreEqual(1, w.Journal.Count("marker.Clear"));
     }
 
     [TestMethod]
