@@ -1,0 +1,37 @@
+using System;
+
+namespace TAOM.Features.SeatOfSeeing.Domain;
+
+/// <summary>The size of a card from the page width and the interface scale, and the room the strip takes at the bottom. All sizes are unscaled.</summary>
+internal static class CompanyCardLayout
+{
+    internal const float NominalWidth = 110f;
+    internal const float NominalHeight = 150f;
+    internal const float MinWidth = 64f;
+    internal const float Gap = 4f;
+    internal const float SideMargin = 24f;
+
+    /// <summary>The strip's distance from the bottom edge.</summary>
+    internal const float StripMargin = 12f;
+
+    /// <summary>Clear space above the strip, so what sits over it does not touch it.</summary>
+    internal const float TopClearance = 8f;
+
+    /// <summary>The card's width and height for <paramref name="count"/> cards: nominal, narrowed to fit the page, never under <see cref="MinWidth"/>.</summary>
+    internal static (float Width, float Height) Size(float pageWidthPixels, float scale, int count)
+    {
+        var s = !float.IsNaN(scale) && !float.IsInfinity(scale) && scale > 0f ? scale : 1f;
+        var width = NominalWidth;
+        if (count > 0 && !float.IsNaN(pageWidthPixels) && !float.IsInfinity(pageWidthPixels))
+        {
+            var usable = pageWidthPixels / s - 2f * SideMargin;
+            var fit = (usable - Gap * (count - 1)) / count;
+            width = Math.Max(MinWidth, Math.Min(NominalWidth, fit));
+        }
+
+        return (width, width * NominalHeight / NominalWidth);
+    }
+
+    /// <summary>The height of bottom space the strip takes while it shows.</summary>
+    internal static float BottomReserve(float cardHeight, bool shown) => shown ? StripMargin + cardHeight + TopClearance : 0f;
+}
