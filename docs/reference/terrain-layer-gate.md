@@ -40,9 +40,10 @@ is what keeps a later copy from bringing the fault back.
   `rock_cliff` flagged flora in fall only; whether the fall variant compiles at load is unverified). Remove an
   entry when its scene is fixed. `--no-known` reports them as faults.
 - Known entries are keyed on scene, node, season and mask; one that matches nothing in a scene that was read is
-  printed as `STALE known fault ...: remove it` (exit code unchanged).
+  printed as `STALE known fault ...: remove it` and fails the gate (exit 1), because `data_gates.py` prints
+  nothing for a pass.
 - Exit 0 clean, 1 a fault, 2 NOT RUN (no install, no scene, a file that is not a `scene.xscene`, does not
-  parse, or a terrain with nodes but no mask), 3 crash. Each NOT RUN reason is an `ERROR:` line. One bad file
+  parse, a terrain with nodes but no mask, or a mask bit beyond the layers read before it), 3 crash. Each NOT RUN reason is an `ERROR:` line. One bad file
   does not hide the faults in the others: a fault wins with exit 1. The summary counts scenes, nodes and masks.
 - `tools/data_gates.py` runs it as gate `terrain-layers` for a changed or named `scene.xscene`.
 - Tests: `tools/tests/test_check_terrain_layers.py`.

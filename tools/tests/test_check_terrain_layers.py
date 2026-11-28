@@ -57,6 +57,18 @@ class FloraOnlyNodes(Base):
         self.assertIn("FAIL some_scene node (0,3) summer mask 1", out)
         self.assertIn("x 0-150 y 450-600", out)
 
+    def test_a_mask_bit_beyond_the_layer_list_is_not_run(self):
+        code, _, err = self.run_tool(scene(layer("default", flora=("summer",)), node(0, 3, 3)))
+        self.assertEqual(code, 2)
+        self.assertIn("beyond", err)
+
+    def test_nodes_before_their_layers_are_not_run(self):
+        xml = ('<scene><terrain enabled="true" node_size="150.000"><nodes>' + node(0, 3, 2) + '</nodes>'
+               '<layers version="1">' + self.TWO + '</layers></terrain></scene>')
+        code, _, err = self.run_tool(xml)
+        self.assertEqual(code, 2)
+        self.assertIn("beyond", err)
+
     def test_a_node_that_also_uses_a_non_flora_layer_passes(self):
         code, out, _ = self.run_tool(scene(self.TWO, node(0, 3, 3)))
         self.assertEqual(code, 0, out)
@@ -147,9 +159,11 @@ class KnownFaults(Base):
         self.assertIn("FAIL taom_dwarves_battle_001_forceatmo node (7,7) fall mask 1", out)
 
     def test_a_listed_dwarves_node_is_known_in_fall_with_mask_1(self):
-        code, out, _ = self.run_tool(scene(self.FALL, node(0, 3, 1)), folder=self.DWARVES)
+        listed = "".join(node(k[1], k[2], 2, fall=k[4]) for k in ctl.KNOWN_FAULTS if k[0] == self.DWARVES)
+        code, out, _ = self.run_tool(scene(self.FALL, listed), folder=self.DWARVES)
         self.assertEqual(code, 0, out)
         self.assertIn("KNOWN taom_dwarves_battle_001_forceatmo node (0,3) fall mask 1", out)
+        self.assertNotIn("STALE", out)
 
     def test_helms_deep_flora_only_in_fall_is_a_new_fault(self):
         fall_flora = layer("default", flora=("fall",)) + layer("rock")
@@ -165,9 +179,10 @@ class KnownFaults(Base):
         self.assertEqual(code, 1)
         self.assertIn("FAIL", out)
 
-    def test_an_entry_that_matches_nothing_in_a_read_scene_is_stale(self):
+    def test_an_entry_that_matches_nothing_in_a_read_scene_is_stale_and_fails(self):
+        # data_gates prints nothing for an exit 0, so a stale entry must fail or nobody removes it.
         code, out, _ = self.run_tool(scene(self.TWO, node(0, 3, 3)), folder="taom_rohan_castle_helms_deep_forceatmo")
-        self.assertEqual(code, 0, out)
+        self.assertEqual(code, 1, out)
         self.assertIn("STALE known fault taom_rohan_castle_helms_deep_forceatmo node (0,3) summer mask 1", out)
         self.assertIn("remove it", out)
 

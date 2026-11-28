@@ -106,9 +106,12 @@ def parse_scene(path: Path, scene: str | None = None):
                 masks += 1
                 mask = int(raw)
                 used = [i for i in range(max(len(layers), mask.bit_length())) if mask >> i & 1]
+                if any(i >= len(layers) for i in used):
+                    raise ValueError(f"node ({idx},{idy}) {season} mask {mask} uses a layer beyond the "
+                                     f"{len(layers)} read before it")
                 if not used:
                     why = "no layer is used"
-                elif all(i < len(layers) and layers[i][season] for i in used):
+                elif all(layers[i][season] for i in used):
                     why = "only flora layers are used (" + ", ".join(str(i) for i in used) + ")"
                 else:
                     continue
@@ -185,16 +188,18 @@ def main(argv=None) -> int:
         show("KNOWN", fault)
     for fault in new:
         show("FAIL", fault)
+    stale = 0
     if not args.no_known:
         for i, (k_scene, k_idx, k_idy, k_season, k_mask, _reason) in enumerate(KNOWN_FAULTS):
             if k_scene in read and i not in matched:
                 print(f"STALE known fault {k_scene} node ({k_idx},{k_idy}) {k_season} mask {k_mask}: "
                       "matches nothing in the scene: remove it")
+                stale += 1
     for line in errors:
         print(line, file=sys.stderr)
     print(f"{n_files} scene(s) read, {n_nodes} node(s), {n_masks} mask(s) judged, "
           f"{len(new)} fault(s), {len(known)} known and tolerated, {len(errors)} unreadable")
-    if new:
+    if new or stale:
         return 1
     return 2 if errors else 0
 
