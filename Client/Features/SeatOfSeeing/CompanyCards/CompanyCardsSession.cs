@@ -108,6 +108,8 @@ internal sealed class CompanyCardsSession
         {
             _logger.LogError($"[SeatOfSeeing][Cards] the company cards could not let go of the engine: {ex.Message}");
         }
+
+        ViewModel.OnFinalize();
     }
 
     /// <summary>

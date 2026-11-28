@@ -423,6 +423,7 @@ public class CompanyCardsSessionTests
         Assert.AreEqual(1, _adapter.Drops);
         Assert.AreEqual(0f, SeatPresence.CardsBottomReserve);
         Assert.IsFalse(_sut.ViewModel.IsShown);
+        Assert.AreEqual(0, _sut.ViewModel.Cards.Count, "the strip's view model is finalized");
     }
 
     [TestMethod]
