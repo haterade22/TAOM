@@ -1,6 +1,6 @@
 # Native Agent Capacity
 
-Status: in progress (generator and pure plan service done; thread barrier, adapters, entry point and setting not yet written).
+Status: in progress (generator, plan, apply service, adapters, module and the Engine Agent Limit setting are written and unit tested; nothing has run in game yet).
 
 ## Overview
 
@@ -16,7 +16,7 @@ Bannerlord's native Mission object holds 2,040 agent slots. TAOM raises that num
 
 ### Design Challenge
 
-The slot arrays sit inside one 18 MB Mission object, and every field after the first slot array is reached by a fixed displacement from the Mission pointer. Growing the arrays moves everything behind them: 1,671 field rewrites in 280 functions plus two fields of one `.rdata` row, each the same length as the bytes it replaces. No code cave, no new instruction, no detour.
+The slot arrays sit inside one 18 MB Mission object, and every field after the first slot array is reached by a fixed displacement from the Mission pointer. Growing the arrays moves everything behind them: 1,671 field rewrites (1,669 instruction fields plus two fields of one `.rdata` row), each the same length as the bytes it replaces. No code cave, no new instruction, no detour.
 
 ### Solution Approach
 
@@ -27,7 +27,7 @@ Four pieces:
 1. **Generator** (`tools/native_agent_capacity/`, Python, offline). Derives the Mission layout from the engine code, finds every site, and writes the site list for one DLL build. Step 2, done.
 2. **Resource** (`Main/_Module/ModuleData/agent_capacity/native_agent_sites.json`). The generated site list, keyed by the SHA-256 of `TaleWorlds.Native.dll`. Step 3, done.
 3. **`AgentCapacityPlan`** (`Main/Features/AgentCapacity/`, pure C#, no TaleWorlds types). From the resource, the DLL identity and a capacity N it produces the write batch (one entry per field, plus one region per instruction or data row for the byte comparison), compares read bytes with it before the write and after it, and refuses with a named reason (unknown build, header mismatch, N not a multiple of 120, N out of range, a value that does not fit, an inconsistent resource, a byte mismatch). Step 3, done.
-4. **Apply** (adapters, thread barrier, entry at the first main menu, MCM setting). Steps 4 to 6, not started.
+4. **Apply** (adapters, thread barrier, entry at the first main menu, MCM setting). Steps 4 to 6, written; not yet run in game. See "How a failed apply ends".
 
 ### Rules the generator follows
 
@@ -42,9 +42,15 @@ Four pieces:
 | Counts | C, C-1 and C+1 in Mission, pool, container and record-array code, or beside a vector call stride |
 | Unrolled loops | `mov r32, C/k` with a `sub/dec` and backward `jne` and a pointer step of k x stride |
 | Folded index | `add reg, K` where K x scale is a moved field and `reg*scale` is used as an index |
-| Compression row | The `{min, max, bits}` row with the most Mission users holds agent ids on the wire |
+| Compression row | The `{min, max, bits}` row with the most Mission users holds agent ids on the wire. The run refuses (exit 1) when no row exists, the top row has no Mission user, or two rows tie; a `keep` decision takes a row out of the contest and a `patch` decision picks it |
 
-Anything outside these rules is a review item. A person reads it and records `patch` or `keep` in `decisions.json` under the DLL hash. Exit code 0 means complete.
+Anything outside these rules is a review item. A person reads it and records `patch` or `keep` in `decisions.json` under the DLL hash. Exit code 0 means complete. A value other than `patch` or `keep` in `decisions.json` stops the run. Unrolled-count candidates (`mov r32, C/k`) that no stride-stepping loop claims are not patched; `summary.txt` counts them under "excluded by rule".
+
+### How a failed apply ends
+
+The apply service logs one outcome line and never throws. A window that stops before its first write (another thread busy in a patched function, a thread error, a timeout) is tried again, 5 attempts 10 ms apart. Three results are not tried again: a no-GC region that another thread's allocation ended (the writer's prepare step is not redone), a managed debugger attached when the window opened (`reason=debugger`), and too many threads. A write that fails half way is rolled back, or completed (rolled forward) and verified; each has its own outcome line.
+
+The breaker marker is written before the first window and removed after the first call into the patched engine code has returned, so a hang or crash in between leaves it. The next launch then skips the change with a one-button notice, and the launch after that tries again. A poisoned engine (a failed write that could be neither rolled back nor forward) shows the exit box, detaches the engine's watchdog by name when it exists, and ends the process. It keeps the marker on purpose: the next launch takes the breaker skip and shows its notice instead of running the same change into the same state.
 
 ### Capacity rules
 
@@ -56,7 +62,7 @@ N is a multiple of 120 (8 for 16-byte alignment, 3 and 10 for two unrolled loops
 
 ## Configuration
 
-None yet. The setting (a choice of 2,040, 4,080, 6,120, 8,160; changing it needs a restart) arrives with step 6.
+One MCM setting, Engine Agent Limit (see "Setting and in-game check"). It is not part of the co-op settings fingerprint: the apply service stands down whenever a co-op module is active, so `CoopSettingsRelevance` lists it with the player-local settings.
 
 ## Key Files
 
@@ -109,6 +115,7 @@ Still to check in game: a Custom Battle above 2,048 soldiers, a siege, save and 
 2. `python tools/native_agent_capacity/mission_sites.py --capacity 2040 --out <dir>`: the identity run must change nothing.
 3. Run it for each offered N. Exit 3 lists undecided items in `review.txt`; read each, add a `patch` or `keep` row with its reason to `decisions.json` under the new hash.
 4. `python tools/native_agent_capacity/emit_resource.py` and commit the resource; the C# known-builds test pins the new hash.
+   4b. `python tools/native_agent_capacity/emit_resource.py --golden-dir TAOM.Tests/Features/AgentCapacity/Golden` rewrites the four golden files (`generator-sites-<N>.txt` for 2,040, 4,080, 6,120 and 8,160) from the generator. Review the diff: it is the independent oracle of the plan tests. `emit_resource.py --check` verifies the resource against the same four capacities.
 5. Check in game before shipping the new hash.
 
 ## Unverified
@@ -126,6 +133,8 @@ Still to check in game: a Custom Battle above 2,048 soldiers, a siege, save and 
 - 2026-11-28: the four adapters (image, writer with its thread barrier, environment, marker); nothing calls them yet.
 - 2026-11-28: the batch builder, the capacity choice and the barrier's pure checks added (no writer yet).
 - 2026-11-28: generator moved into `tools/native_agent_capacity/` with rule tests; resource format and the pure `AgentCapacityPlan` added.
+
+- 2026-11-28: review fixes: the breaker marker stays on a poisoned exit; a ended no-GC region and an attached debugger are not retried and the debugger has its own reason; pages open for each region's whole byte range (137 on v1.5.7, unchanged); the unused plan members are gone; the setting is excluded from the co-op fingerprint (372 relevant); the generator refuses an ambiguous compression row, counts unmatched unrolled-count candidates and validates `decisions.json`; `emit_resource.py --golden-dir`.
 
 ## GitHub Issue
 
