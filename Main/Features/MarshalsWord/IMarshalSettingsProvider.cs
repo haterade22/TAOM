@@ -9,6 +9,9 @@ internal interface IMarshalSettingsProvider
     /// <summary>A click or drag on the ground moves the selected companies as one body (stage M2).</summary>
     bool KeepArray { get; }
 
+    /// <summary>A company in a column, circle, square or skein keeps its size when a drag gives it a new line; the drag moves and turns it. One company alone is laid out too.</summary>
+    bool KeepShape { get; }
+
     /// <summary>Companies ordered together walk at paces that bring them in at the same time (stage M2).</summary>
     bool ArriveTogether { get; }
 
