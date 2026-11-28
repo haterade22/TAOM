@@ -37,9 +37,9 @@ foot or 2 rider), so only the private `_battleSize` and the initial split need t
   mounted count from `GetAllTroopsForSide`, the two ratio settings) and writes the private `_battleSize` through a Harmony field
   reference. It refuses (the battle stays vanilla) outside a field battle (`Mission.IsFieldBattle`, which covers Custom Battle),
   for a subclassed spawn logic, and when the spawn settings do not allocate by battle size.
-- `Patch177_LargeBattles`: a void prefix on `InitWithSinglePhase` at `Priority.Last`, so it reads the four counts after
+- `Patch178_LargeBattles`: a void prefix on `InitWithSinglePhase` at `Priority.Last`, so it reads the four counts after
   Patch102 (Siege Forces) and Patch126 (Staged Siege) have run. It writes only `_battleSize`; `Init` then clamps the initial spawn
-  from it. `Patch177_LargeBattlesCustomSetup` (client only): a postfix on the `ArmyCompositionGroupVM` constructor raising
+  from it. `Patch178_LargeBattlesCustomSetup` (client only): a postfix on the `ArmyCompositionGroupVM` constructor raising
   `MaxArmySize` to three quarters of the slot cap (the spawn logic's default largest-side ratio), never lowering it. The category
   applies at the first main menu because the setup screen is built before any game exists.
 
@@ -48,7 +48,7 @@ foot or 2 rider), so only the private `_battleSize` and the initial split need t
 ```
 MCM (Enable, Battle Size in Slots)
         |
-LargeBattlesSettingsProvider        Patch177 prefix (InitWithSinglePhase, Priority.Last)
+LargeBattlesSettingsProvider        Patch178 prefix (InitWithSinglePhase, Priority.Last)
         |                                  |
         +------ LargeBattleService --------+
                  /        \
@@ -83,8 +83,8 @@ fingerprint decision (see `CoopSettingsRelevance`).
 | `Main/Features/LargeBattles/LargeBattleService.cs` | Gate, budget, logging |
 | `Main/Features/LargeBattles/LargeBattlesSettingsProvider.cs` | MCM reader, clamp and step |
 | `Main/Features/LargeBattles/LargeBattlesModule.cs` | DI and the patch category |
-| `Main/Features/LargeBattles/Hooks/Patch177_LargeBattles.cs` | The spawn prefix |
-| `Main/Features/LargeBattles/Hooks/Patch177_LargeBattlesCustomSetup.cs` | The Custom Battle army size limit |
+| `Main/Features/LargeBattles/Hooks/Patch178_LargeBattles.cs` | The spawn prefix |
+| `Main/Features/LargeBattles/Hooks/Patch178_LargeBattlesCustomSetup.cs` | The Custom Battle army size limit |
 | `Main/Adapters/ILargeBattleAdapter.cs`, `LargeBattleAdapter.cs` | Engine reads and the `_battleSize` write |
 
 ## Tests
@@ -92,7 +92,7 @@ fingerprint decision (see `CoopSettingsRelevance`).
 - `LargeBattleBudgetTests`: the slot cost, the split against the vanilla formula, the largest size, and the next size breaking the budget.
 - `LargeBattleServiceTests`: off, co-op, dedicated server, deferring client, setting and engine caps, riders, the mounted share.
 - `LargeBattlesSettingsProviderTests`: defaults, clamp and rounding to 100.
-- `Patch177LargeBattlesBindingTests`: pins `_battleSize`, the `InitWithSinglePhase` parameter names, the members the adapter reads, the `ArmyCompositionGroupVM` constructor and `MaxArmySize` setter, and the module wiring.
+- `Patch178LargeBattlesBindingTests`: pins `_battleSize`, the `InitWithSinglePhase` parameter names, the members the adapter reads, the `ArmyCompositionGroupVM` constructor and `MaxArmySize` setter, and the module wiring.
 
 ## How to verify in game
 
