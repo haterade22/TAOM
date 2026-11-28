@@ -52,6 +52,7 @@ public class AgentCapacityPlannerTests
     [DataTestMethod]
     [DataRow(2040)]
     [DataRow(4080)]
+    [DataRow(6120)]
     [DataRow(8160)]
     public void Plan_ShippedList_MatchesTheGeneratorAtEverySite(int capacity)
     {

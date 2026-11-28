@@ -52,7 +52,7 @@ N is a multiple of 120 (8 for 16-byte alignment, 3 and 10 for two unrolled loops
 
 ### Resource format
 
-`native_agent_sites.json`, one entry per DLL build, keyed by `sha256`, with the file size, PE timestamp and `SizeOfImage`, the layout numbers, the patched functions' `.pdata` ranges, and one row per site: `rva`, field offset `off`, width `w`, the whole instruction (or data row) bytes `bytes`, the old field value `old`, an `op` that says how the new value follows from N, and `sg` when the field is signed. Ops: `alloc`, `remap` (frame and scale), `count` (delta), `div` (k), `compMax` and `compBits`. The C# plan evaluates the ops from the layout, so one resource serves every N. Regenerate it with `tools/native_agent_capacity/emit_resource.py`; the generator's own output at 2,040, 4,080 and 8,160 is the golden data for the C# tests.
+`native_agent_sites.json`, one entry per DLL build, keyed by `sha256`, with the file size, PE timestamp and `SizeOfImage`, the layout numbers, the patched functions' `.pdata` ranges, and one row per site: `rva`, field offset `off`, width `w`, the whole instruction (or data row) bytes `bytes`, the old field value `old`, an `op` that says how the new value follows from N, and `sg` when the field is signed. Ops: `alloc`, `remap` (frame and scale), `count` (delta), `div` (k), `compMax` and `compBits`. The C# plan evaluates the ops from the layout, so one resource serves every N. Regenerate it with `tools/native_agent_capacity/emit_resource.py`; the generator's own output at 2,040, 4,080, 6,120 and 8,160 is the golden data for the C# tests.
 
 ## Configuration
 
@@ -92,7 +92,7 @@ None in the plan: it takes strings, numbers and byte arrays. The generator needs
 - `tools/tests/test_native_agent_capacity.py`: unit tests of each generator rule on synthetic PE images (needs capstone, skipped without it); the installed-DLL tests (identity at 2,040, group counts, every site's bytes equal the file) run with `TAOM_NATIVE_AGENT_IT=1` and skip when the DLL or the engine-method map is absent.
 - `TAOM.Tests/Features/AgentCapacity/AgentCapacityApplyServiceTests.cs` (with `AgentCapacityWorld.cs`, a synthetic engine file, headers, list and fake adapters): every gate, every refusal, the retry counts, rollback, roll forward, poisoned, the breaker, the marker order and the managed check.
 - `TAOM.Tests/Adapters/AgentCapacityAdapterTests.cs`: the marker file, module reads on a system library, and the writer's refusals before any window opens. The window itself suspends real threads and has no unit test; its pure parts are in `NativeBarrierRules` and are tested.
-- `TAOM.Tests/Features/AgentCapacity/`: parser validation, plan values against golden generator output at 2,040 (identity), 4,080 and 8,160, preflight and every refusal.
+- `TAOM.Tests/Features/AgentCapacity/`: parser validation, plan values against golden generator output at 2,040 (identity), 4,080, 6,120 and 8,160, preflight and every refusal.
 
 ## How to verify in game
 
