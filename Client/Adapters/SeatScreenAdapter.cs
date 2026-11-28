@@ -27,6 +27,7 @@ using TAOM.Features.Elephant;
 using TAOM.Features.FordsOfWar.Domain;
 using TAOM.Features.LongDefeat.Hooks;
 using TAOM.Features.Mumakil;
+using TAOM.Features.SeatOfSeeing;
 using TAOM.Features.SeatOfSeeing.Domain;
 using TAOM.Features.SeatOfSeeing.Hooks;
 
@@ -161,7 +162,7 @@ internal sealed class SeatScreenAdapter : ISeatScreenAdapter
     // trial's pointer stands in for it.
     public (float Right, float Forward) ReadEdgeScroll()
     {
-        if (!SceneOrShieldFocused() || (TrialRanged == null && !Input.IsMouseActive) || _relay is { PointerOverTarget: true })
+        if (!SceneOrShieldFocused() || (TrialRanged == null && !Input.IsMouseActive) || _relay is { PointerOverTarget: true } || SeatPresence.PointerOverCard)
             return (0f, 0f);
 
         var at = TrialRanged ?? Input.MousePositionRanged;

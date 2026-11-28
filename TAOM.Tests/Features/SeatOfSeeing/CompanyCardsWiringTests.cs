@@ -163,6 +163,23 @@ public class CompanyCardsWiringTests
     }
 
     [TestMethod]
+    public void TheEdgeScroll_StandsStill_WhileThePointerIsOverACard()
+    {
+        var screen = Flat(Source("Client/Adapters/SeatScreenAdapter.cs"));
+
+        StringAssert.Contains(screen, "|| _relay is { PointerOverTarget: true } || SeatPresence.PointerOverCard)");
+    }
+
+    [TestMethod]
+    public void TheMarshalColumn_KeepsItsBottomMarginPlusTheStripsReserve()
+    {
+        var widget = Flat(Source("Client/Features/MarshalsWord/UI/TaomOrderColumnClampWidget.cs"));
+
+        StringAssert.Contains(widget, "(BottomMargin + SeatPresence.CardsBottomReserve) * _scaleToUse");
+        StringAssert.Contains(widget, "using TAOM.Features.SeatOfSeeing;");
+    }
+
+    [TestMethod]
     public void TheSessionsAndTheRules_NameNoSealedEngineTypeOfTheSeat()
     {
         var session = Flat(Source("Client/Features/SeatOfSeeing/CompanyCards/CompanyCardsSession.cs"));
