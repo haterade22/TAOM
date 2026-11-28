@@ -1,3 +1,4 @@
+using TaleWorlds.Engine;
 using TaleWorlds.Engine.GauntletUI;
 using TaleWorlds.InputSystem;
 using TAOM.Features.SeatOfSeeing;
@@ -14,8 +15,7 @@ namespace TAOM.Client.Adapters;
 /// </summary>
 internal sealed class CompanyCardsLayer : GauntletLayer
 {
-    private bool _buttonWasDown;
-    private bool _pressBeganOnStrip;
+    private readonly CompanyCardPressTracker _press = new();
 
     internal CompanyCardsLayer(string name, int order)
         : base(name, order)
@@ -24,28 +24,21 @@ internal sealed class CompanyCardsLayer : GauntletLayer
 
     /// <summary>
     /// Over a card by the plain hit test; a button is read raw from the keyboard and mouse, because this layer's own input context reports a
-    /// button only on a frame the layer holds the mouse.
+    /// button only on a frame the layer holds the mouse. The answer is kept per frame (<c>Utilities.EngineFrameNo</c>): the click shield asks again
+    /// in the same frame, and a second ask must not see the release the first one saw.
     /// </summary>
     public override bool HitTest()
     {
         var over = base.HitTest();
         var down = TaleWorlds.InputSystem.Input.IsKeyDown(InputKey.LeftMouseButton) || TaleWorlds.InputSystem.Input.IsKeyDown(InputKey.RightMouseButton);
-        if (down && !_buttonWasDown)
-            _pressBeganOnStrip = over;
-        var released = CompanyCardRules.FieldPressReleased(_buttonWasDown, down, _pressBeganOnStrip);
-        if (!down)
-            _pressBeganOnStrip = false;
-        _buttonWasDown = down;
-
         SeatPresence.SetPointerOverCard(over);
-        return CompanyCardRules.Claims(over, down, _pressBeganOnStrip, released);
+        return _press.Claims(Utilities.EngineFrameNo, over, down);
     }
 
     /// <summary>Forgets the press and the hover when the strip goes down.</summary>
     internal void Reset()
     {
-        _buttonWasDown = false;
-        _pressBeganOnStrip = false;
+        _press.Reset();
         SeatPresence.SetPointerOverCard(false);
     }
 }
