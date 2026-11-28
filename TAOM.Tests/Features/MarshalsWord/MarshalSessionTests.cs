@@ -240,6 +240,19 @@ public class MarshalSessionTests
     }
 
     [TestMethod]
+    public void OnScreenTick_CopiesKeepShape_AndFollowsItsChange()
+    {
+        GoLive();
+        _session.OnScreenTick(Frame());
+        Assert.IsTrue(MarshalHooks.KeepShape);
+
+        _settings.KeepShape = false;
+        _session.OnScreenTick(Frame());
+
+        Assert.IsFalse(MarshalHooks.KeepShape);
+    }
+
+    [TestMethod]
     public void OnScreenTick_WhenNotLive_ArmsNothing()
     {
         _session.OnScreenTick(Frame(queue: true));
@@ -761,6 +774,18 @@ public class MarshalSessionTests
     }
 
     // ---- the hook sink ----
+
+    [TestMethod]
+    public void ArraySolved_OneCompany_WritesTheShapeKeptLine_NotTheArrayLine()
+    {
+        GoLive();
+
+        _session.ArraySolved(click: false, companies: 1);
+
+        Assert.AreEqual(1, _log.Count("pass", MarshalChecks.ShapeKeptId));
+        Assert.AreEqual(0, _log.Count("pass", MarshalChecks.ArrayId));
+        StringAssert.Contains(_log.Lines.First(l => l.Id == MarshalChecks.ShapeKeptId).Detail, "kind=drag companies=1");
+    }
 
     [TestMethod]
     public void ArraySolved_WritesOneLinePerKind()

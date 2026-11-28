@@ -19,6 +19,7 @@ internal static class MarshalHooks
     private static volatile bool _markArmed;
     private static volatile bool _keepWidthsHeld;
     private static volatile bool _keepArray;
+    private static volatile bool _keepShape;
     private static volatile bool _arriveTogether;
     private static volatile bool _hollowSquare;
     private static volatile bool _arrayFaulted;
@@ -51,6 +52,9 @@ internal static class MarshalHooks
 
     /// <summary>The <c>MarshalKeepArray</c> setting, copied once a frame while live. False after the array takeover has thrown.</summary>
     internal static bool KeepArray => _keepArray && !_arrayFaulted;
+
+    /// <summary>The <c>MarshalKeepShape</c> setting, copied once a frame while live. False after the array takeover has thrown.</summary>
+    internal static bool KeepShape => _keepShape && !_arrayFaulted;
 
     /// <summary>The <c>MarshalArriveTogether</c> setting, copied once a frame while live.</summary>
     internal static bool ArriveTogether => _arriveTogether;
@@ -109,12 +113,14 @@ internal static class MarshalHooks
     }
 
     /// <summary>Written together once a frame by the session, from the keys and the settings.</summary>
-    internal static void Arm(bool queue, bool keepWidths, bool keepArray, bool arriveTogether, bool mark = false, bool hollowSquare = false, bool throwersFirst = false)
+    internal static void Arm(bool queue, bool keepWidths, bool keepArray, bool arriveTogether, bool mark = false, bool hollowSquare = false, bool throwersFirst = false,
+        bool keepShape = false)
     {
         _queueArmed = queue;
         _markArmed = mark;
         _keepWidthsHeld = keepWidths;
         _keepArray = keepArray;
+        _keepShape = keepShape;
         _arriveTogether = arriveTogether;
         _hollowSquare = hollowSquare;
         _throwersFirst = throwersFirst;
@@ -149,6 +155,7 @@ internal static class MarshalHooks
         _markArmed = false;
         _keepWidthsHeld = false;
         _keepArray = false;
+        _keepShape = false;
         _arriveTogether = false;
         _hollowSquare = false;
         _throwersFirst = false;
