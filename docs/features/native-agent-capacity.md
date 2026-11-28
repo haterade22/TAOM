@@ -79,6 +79,9 @@ None yet. The setting (a choice of 2,040, 4,080, 6,120, 8,160; changing it needs
 | `Main/Adapters/NativeBarrierOutcome.cs` | integers the window fills: result, threads held, passes, busy thread and RVA, first failed RVA |
 | `Main/Adapters/AgentCapacityEnvironmentAdapter.cs` | single-player launch, game or mission exists, the managed capacity cache, the two notices |
 | `Main/Adapters/AgentCapacityMarkerAdapter.cs` | the hang and crash breaker marker file |
+| `Main/Features/AgentCapacity/AgentCapacityApplyService.cs` | the orchestration: gates, plan, file and memory preflight, batch, retries (5 attempts, 10 ms apart), recovery outcomes, breaker marker, managed check, one outcome line |
+| `Main/Features/AgentCapacity/AgentCapacityLines.cs` | the log lines and outcome details |
+| `Main/Features/AgentCapacity/IAgentCapacitySettingsProvider.cs` | the setting's selected index (its implementation comes with the setting) |
 
 ## Dependencies
 
@@ -87,6 +90,7 @@ None in the plan: it takes strings, numbers and byte arrays. The generator needs
 ## Tests
 
 - `tools/tests/test_native_agent_capacity.py`: unit tests of each generator rule on synthetic PE images (needs capstone, skipped without it); the installed-DLL tests (identity at 2,040, group counts, every site's bytes equal the file) run with `TAOM_NATIVE_AGENT_IT=1` and skip when the DLL or the engine-method map is absent.
+- `TAOM.Tests/Features/AgentCapacity/AgentCapacityApplyServiceTests.cs` (with `AgentCapacityWorld.cs`, a synthetic engine file, headers, list and fake adapters): every gate, every refusal, the retry counts, rollback, roll forward, poisoned, the breaker, the marker order and the managed check.
 - `TAOM.Tests/Adapters/AgentCapacityAdapterTests.cs`: the marker file, module reads on a system library, and the writer's refusals before any window opens. The window itself suspends real threads and has no unit test; its pure parts are in `NativeBarrierRules` and are tested.
 - `TAOM.Tests/Features/AgentCapacity/`: parser validation, plan values against golden generator output at 2,040 (identity), 4,080 and 8,160, preflight and every refusal.
 
@@ -112,6 +116,7 @@ Not yet reachable: no code applies the plan. Steps 4 to 6 add the `[AgentCapacit
 
 ## Changelog
 
+- 2026-11-28: the apply service and its log lines (gates, retries, rollback, roll forward, poisoned, breaker), tested with fakes; the module and the setting are not wired yet.
 - 2026-11-28: the four adapters (image, writer with its thread barrier, environment, marker); nothing calls them yet.
 - 2026-11-28: the batch builder, the capacity choice and the barrier's pure checks added (no writer yet).
 - 2026-11-28: generator moved into `tools/native_agent_capacity/` with rule tests; resource format and the pure `AgentCapacityPlan` added.
