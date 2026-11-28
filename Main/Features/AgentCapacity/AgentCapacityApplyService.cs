@@ -40,6 +40,7 @@ public sealed class AgentCapacityApplyService
     private readonly IOutcomeLog _outcomes;
 
     private bool _ran;
+    private bool _markerTouched;
 
     public AgentCapacityApplyService(IAgentCapacitySettingsProvider settings, IDedicatedServerProvider server,
         ICoopPresenceProvider coop, IAgentCapacityEnvironmentAdapter environment, INativeImageAdapter image,
@@ -91,8 +92,15 @@ public sealed class AgentCapacityApplyService
             return;
         }
 
-        if (TryWriteBatch(batch, AgentCapacityLines.Marker(n, hash!.Substring(0, 16)), out var outcome, out var attempts))
-            Report(outcome, attempts, n, batch);
+        try
+        {
+            if (TryWriteBatch(batch, AgentCapacityLines.Marker(n, hash!.Substring(0, 16)), out var outcome, out var attempts))
+                Report(outcome, attempts, n, batch);
+        }
+        finally
+        {
+            ClearMarker();
+        }
     }
 
     /// <summary>Gates 1 to 9 of the design, cheapest first. Returns the capacity and the module headers when all are met.</summary>
@@ -250,7 +258,6 @@ public sealed class AgentCapacityApplyService
     {
         outcome = default;
         attempts = 0;
-        var markerTouched = false;
         try
         {
             if (!_writer.Prepare(batch, out var why))
@@ -266,7 +273,7 @@ public sealed class AgentCapacityApplyService
                 return false;
             }
 
-            markerTouched = true;
+            _markerTouched = true;
             if (!_marker.Write(markerText))
             {
                 Fail("marker", AgentCapacityLines.Failed("the breaker marker could not be written"), warn: true);
@@ -289,8 +296,6 @@ public sealed class AgentCapacityApplyService
         {
             var notRestored = _writer.RestoreProtection();
             var warning = _writer.Release();
-            if (markerTouched)
-                _marker.Clear();
             if (notRestored > 0)
                 _logger.LogWarning(AgentCapacityLines.PagesNotRestored(notRestored));
             if (warning != null)
@@ -299,7 +304,17 @@ public sealed class AgentCapacityApplyService
     }
 
     private static bool IsRetryable(NativeBarrierResult result) =>
-        result == NativeBarrierResult.Busy || result == NativeBarrierResult.ThreadError || result == NativeBarrierResult.TimedOut;
+        result == NativeBarrierResult.Busy || result == NativeBarrierResult.ThreadError || result == NativeBarrierResult.TimedOut
+        || result == NativeBarrierResult.GcRegionEnded;
+
+    /// <summary>Removes the breaker marker once, if this run wrote one. It runs after the outcome is logged, so a hang in the first call into the patched engine code still leaves the marker.</summary>
+    private void ClearMarker()
+    {
+        if (!_markerTouched)
+            return;
+        _markerTouched = false;
+        _marker.Clear();
+    }
 
     /// <summary>Step 7 and 8: the managed check after a write, and the one outcome line.</summary>
     private void Report(NativeBarrierOutcome o, int attempts, int n, NativeWriteBatch batch)
@@ -318,6 +333,7 @@ public sealed class AgentCapacityApplyService
             case NativeBarrierResult.Poisoned:
                 _logger.LogError(AgentCapacityLines.Poisoned(o.FirstFailedRva));
                 _outcomes.Fail(AgentCapacityLines.OutcomeId, "", AgentCapacityLines.Reason("poisoned"));
+                ClearMarker();
                 _environment.ShowExitBox(AgentCapacityLines.ExitTitle, AgentCapacityLines.ExitText);
                 break;
             case NativeBarrierResult.Busy:
@@ -328,6 +344,9 @@ public sealed class AgentCapacityApplyService
                 break;
             case NativeBarrierResult.TimedOut:
                 Fail("timed-out", AgentCapacityLines.BarrierFailed(attempts, o), warn: true);
+                break;
+            case NativeBarrierResult.GcRegionEnded:
+                Fail("gc-region-ended", AgentCapacityLines.BarrierFailed(attempts, o), warn: true);
                 break;
             case NativeBarrierResult.TooManyThreads:
                 Fail("too-many-threads", AgentCapacityLines.BarrierFailedOnce(o), warn: true);

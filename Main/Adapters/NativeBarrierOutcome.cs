@@ -15,6 +15,9 @@ public enum NativeBarrierResult
     TimedOut,
     PreflightChanged,
     NotPrepared,
+
+    /// <summary>Another thread's allocation ended the no-garbage-collection region before the window opened.</summary>
+    GcRegionEnded,
 }
 
 /// <summary>

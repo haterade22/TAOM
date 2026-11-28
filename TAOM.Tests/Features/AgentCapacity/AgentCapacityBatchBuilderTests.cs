@@ -35,7 +35,7 @@ public class AgentCapacityBatchBuilderTests
             rows.Select(x => new AgentCapacityWrite(x.Rva, x.FieldOffset, x.Before.Skip(x.FieldOffset).Take(x.Width).ToArray(),
                 x.After.Skip(x.FieldOffset).Take(x.Width).ToArray())).ToList(),
             rows.Select(x => new AgentCapacityRegion(x.Rva, x.Before, x.After)).ToList(),
-            new[] { new KeyValuePair<int, int>(0x1000, 0x1100) });
+            new[] { new KeyValuePair<int, int>(0x1000, 0x4000) });
 
     private static NativeWriteBatch Built(AgentCapacityPlan plan, out string? reason)
     {
@@ -204,5 +204,27 @@ public class AgentCapacityBatchBuilderTests
 
         Assert.IsNull(AgentCapacityBatchBuilder.Build(plan, Base, new[] { new PeSection(".data", 0x1000, 0x1000, 0, 0) }, out var reason));
         StringAssert.Contains(reason, ".text");
+    }
+
+    [TestMethod]
+    public void Build_NoFunctionRanges_Refuses()
+    {
+        var plan = Synthetic((0x2000, new byte[] { 1, 2, 3, 4 }, new byte[] { 1, 9, 3, 4 }, 1, 1));
+        var bare = new AgentCapacityPlan(plan.BuildSha256, 4080, 0, false, plan.Writes, plan.Regions,
+            new List<KeyValuePair<int, int>>());
+
+        Assert.IsNull(AgentCapacityBatchBuilder.Build(bare, Base, Sections, out var reason));
+        StringAssert.Contains(reason, "no function ranges");
+    }
+
+    [TestMethod]
+    public void Build_CodeRegionOutsideEveryRange_Refuses()
+    {
+        var plan = Synthetic((0x2000, new byte[] { 1, 2, 3, 4 }, new byte[] { 1, 9, 3, 4 }, 1, 1));
+        var elsewhere = new AgentCapacityPlan(plan.BuildSha256, 4080, 0, false, plan.Writes, plan.Regions,
+            new[] { new KeyValuePair<int, int>(0x1000, 0x1100) });
+
+        Assert.IsNull(AgentCapacityBatchBuilder.Build(elsewhere, Base, Sections, out var reason));
+        StringAssert.Contains(reason, "outside every function range");
     }
 }

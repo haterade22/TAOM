@@ -106,6 +106,12 @@ public sealed partial class NativeCodeWriterAdapter
         private static void Open(State s)
         {
             if (GCSettings.LatencyMode != GCLatencyMode.NoGCRegion)
+            {
+                s.Result = NativeBarrierResult.GcRegionEnded;
+                return;
+            }
+
+            if (Debugger.IsAttached)
                 return;
             int self = (int)GetCurrentThreadId();
             if (Hold(s, self) && CheckHeldThreads(s) && CheckOwnStack(s, self) && !TimedOut(s))

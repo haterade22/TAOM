@@ -171,6 +171,7 @@ internal sealed class FakeEnvironment : IAgentCapacityEnvironmentAdapter
     public string? Inquiry;
     public string? ExitBox;
     public int PropertyTouches;
+    public Exception? ThrowOnRead;
 
     public bool IsSinglePlayerLaunch
     {
@@ -211,6 +212,9 @@ internal sealed class FakeEnvironment : IAgentCapacityEnvironmentAdapter
     public int ReadManagedCapacity()
     {
         PropertyReads++;
+        _journal.Calls.Add("env.ReadManagedCapacity");
+        if (ThrowOnRead != null)
+            throw ThrowOnRead;
         if (Cache is null or 0)
             Cache = EngineValue;
         return Cache.Value;

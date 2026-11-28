@@ -43,6 +43,7 @@ public class SettingRequireRestartPostureTests
         [$"{nameof(BattleLoadDiagnosticsSettings)}.{nameof(BattleLoadDiagnosticsSettings.EnableMapProfiler)}"] = "Read at the first game init, where Patch101 installs or is skipped: turning it on needs a restart (turning it off applies from the next campaign session)",
         [$"{nameof(TaomSettings)}.{nameof(TaomSettings.MarshalSpacingRepair)}"] = "Read once, when Patch141's category applies at the first mission: it decides whether the spacing transpilers go on seven engine methods, so a change needs a restart",
         [$"{nameof(CrashReportSettings)}.{nameof(CrashReportSettings.SkeletonBufferGuard)}"] = "Read once, at the first main menu, where the guard rewrites 13 bytes at each of up to two sites in engine code or does not: the write is never undone, so turning it on or off needs a restart (docs/features/skeleton-buffer-guard.md)",
+        [$"{nameof(TaomSettings)}.{nameof(TaomSettings.NativeAgentCapacity)}"] = "Read once, at the first main menu, where the engine capacity patch rewrites engine code or does not: it is never undone while the game runs, so a change needs a restart (docs/features/native-agent-capacity.md)",
     };
 
     private static readonly Type[] SettingsClasses =

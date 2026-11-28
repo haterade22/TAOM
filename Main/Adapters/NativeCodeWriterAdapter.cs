@@ -98,7 +98,8 @@ public sealed partial class NativeCodeWriterAdapter : INativeCodeWriterAdapter
         catch (Exception)
         {
             return new NativeBarrierOutcome(s.Written > 0 ? NativeBarrierResult.Poisoned : NativeBarrierResult.ThreadError,
-                s.Reported, s.Passes, s.BusyThreadId, s.BusyRva, s.BusyOnStack, s.FirstFailedRva, s.Written, s.Elapsed);
+                s.Reported, s.Passes, s.BusyThreadId, s.BusyRva, s.BusyOnStack, s.FirstFailedRva, s.Written,
+                Stopwatch.GetTimestamp() - s.T0);
         }
 
         return new NativeBarrierOutcome(s.Result, s.Reported, s.Passes, s.BusyThreadId, s.BusyRva, s.BusyOnStack,
@@ -150,11 +151,18 @@ public sealed partial class NativeCodeWriterAdapter : INativeCodeWriterAdapter
                 return $"page {i} is not page aligned";
         if (b.RangeStart.Length != b.RangeEnd.Length)
             return "the range arrays differ in length";
+        if (b.RangeStart.Length == 0)
+            return "there are no function ranges, so the barrier would protect nothing";
         for (int i = 0; i < b.RangeStart.Length; i++)
             if (b.RangeStart[i] < 0 || b.RangeEnd[i] <= b.RangeStart[i] || (i > 0 && b.RangeStart[i] < b.RangeEnd[i - 1]))
                 return $"range {i} is empty or out of order";
-        if (b.FlushLength < 0)
-            return "the flush length is negative";
+        if (b.FlushLength <= 0)
+            return "the flush span is empty";
+        long flushStart = b.FlushAddress - b.ModuleBase, flushEnd = flushStart + b.FlushLength;
+        for (int i = 0; i < n; i++)
+            if (b.RegionRva[i] >= flushStart && b.RegionRva[i] < flushEnd
+                && !NativeBarrierRules.InRanges(b.RegionRva[i], b.RangeStart, b.RangeEnd))
+                return $"code region {i} lies outside every function range";
         return null;
     }
 
@@ -209,6 +217,7 @@ public sealed partial class NativeCodeWriterAdapter : INativeCodeWriterAdapter
         s.Aux = s.Tbi + InformationSize;
 
         Marshal.PrelinkAll(typeof(NativeCodeWriterNative));
+        WarmUpNativeCalls(s);
         PrepareWindowMethods();
 
         _beforePin = GCHandle.Alloc(s.Before, GCHandleType.Pinned);
@@ -228,6 +237,25 @@ public sealed partial class NativeCodeWriterAdapter : INativeCodeWriterAdapter
         return null;
     }
 
+    /// <summary>
+    /// One harmless real call of each P/Invoke the window uses while threads are held, so none binds for the first time
+    /// there. Each acts on this thread's own pseudo handle or on the buffer it just made, and its result is ignored.
+    /// </summary>
+    private static void WarmUpNativeCalls(State s)
+    {
+        var self = new IntPtr(-2);
+        var aux = new IntPtr(s.Aux);
+        NativeCodeWriterNative.GetCurrentThreadId();
+        NativeCodeWriterNative.GetCurrentThreadStackLimits(out _, out _);
+        NativeCodeWriterNative.ReadProcessMemoryTo(s.Process, aux, aux, new IntPtr(8), IntPtr.Zero);
+        NativeCodeWriterNative.WriteProcessMemory(s.Process, aux, aux, new IntPtr(8), IntPtr.Zero);
+        NativeCodeWriterNative.FlushInstructionCache(s.Process, aux, new IntPtr(8));
+        NativeCodeWriterNative.WaitForSingleObject(self, 0);
+        NativeCodeWriterNative.ResumeThread(self);
+        NativeCodeWriterNative.GetThreadContext(self, new IntPtr(s.Ctx));
+        NativeCodeWriterNative.CloseHandle(IntPtr.Zero);
+    }
+
     /// <summary>Compiles every method the window runs, so no JIT or type load happens while another thread holds a lock.</summary>
     private static void PrepareWindowMethods()
     {
@@ -240,6 +268,7 @@ public sealed partial class NativeCodeWriterAdapter : INativeCodeWriterAdapter
         PrepareMethod(typeof(BitConverter).GetMethod(nameof(BitConverter.ToInt64), new[] { typeof(byte[]), typeof(int) }));
         PrepareMethod(typeof(Stopwatch).GetMethod(nameof(Stopwatch.GetTimestamp)));
         PrepareMethod(typeof(GCSettings).GetProperty(nameof(GCSettings.LatencyMode))?.GetGetMethod());
+        PrepareMethod(typeof(Debugger).GetProperty(nameof(Debugger.IsAttached))?.GetGetMethod());
     }
 
     private static void PrepareMethod(MethodBase? method)

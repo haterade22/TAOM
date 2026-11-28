@@ -353,7 +353,7 @@ public class AgentCapacityApplyServiceTests
         CollectionAssert.AreEqual(new[]
             {
                 "marker.Read", "writer.Prepare", "writer.MakeWritable", "marker.Write", "writer.TryOnce", "writer.Restore",
-                "writer.Release", "marker.Clear",
+                "writer.Release", "env.ReadManagedCapacity", "marker.Clear",
             },
             w.Journal.Calls.ToArray());
         StringAssert.StartsWith(w.Marker.Written, "hash=" + w.FileHash16());
@@ -490,6 +490,57 @@ public class AgentCapacityApplyServiceTests
         Assert.IsTrue(w.Journal.Index("writer.Release") < w.Journal.Index("env.ShowExitBox"));
         StringAssert.Contains(w.Environment.ExitBox, "The game must close now");
         Assert.AreEqual(0, w.Environment.PropertyReads);
+    }
+
+    [TestMethod]
+    public void Apply_TheMarkerStaysUntilTheFirstCallIntoPatchedCodeHasReturned()
+    {
+        var w = new World().Ready();
+
+        Apply(w);
+
+        Assert.IsTrue(w.Journal.Index("env.ReadManagedCapacity") < w.Journal.Index("marker.Clear"));
+        Assert.IsTrue(w.Journal.Index("writer.Release") < w.Journal.Index("marker.Clear"));
+        Assert.AreEqual(1, w.Journal.Count("marker.Clear"));
+    }
+
+    [TestMethod]
+    public void Apply_ManagedReadThrows_StillClearsTheMarkerAfterIt()
+    {
+        var w = new World().Ready();
+        w.Environment.ThrowOnRead = new InvalidOperationException("boom");
+
+        Apply(w);
+
+        AssertFail(w, "exception");
+        Assert.AreEqual(1, w.Journal.Count("marker.Clear"));
+    }
+
+    [TestMethod]
+    public void Apply_Poisoned_ClearsTheMarkerExactlyOnce()
+    {
+        var w = new World().Ready();
+        w.Writer.Outcomes.Clear();
+        w.Writer.Outcomes.Enqueue(World.Result(NativeBarrierResult.Poisoned, 0x1008));
+
+        Apply(w);
+
+        Assert.AreEqual(1, w.Journal.Count("marker.Clear"));
+    }
+
+    [TestMethod]
+    public void Apply_GcRegionEndedOnAllAttempts_IsRetriedAndFailsWithItsOwnReason()
+    {
+        var w = new World().Ready();
+        w.Writer.Outcomes.Clear();
+        for (int i = 0; i < 5; i++)
+            w.Writer.Outcomes.Enqueue(World.Result(NativeBarrierResult.GcRegionEnded));
+
+        Apply(w);
+
+        AssertFail(w, "gc-region-ended");
+        Assert.AreEqual(5, w.Journal.Count("writer.TryOnce"));
+        Assert.AreEqual(4, w.Writer.Pauses.Count);
     }
 
     [TestMethod]

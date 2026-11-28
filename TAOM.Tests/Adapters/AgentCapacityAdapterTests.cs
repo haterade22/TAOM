@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Linq;
 using System.Reflection;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using TAOM.Adapters;
@@ -173,7 +174,10 @@ public class AgentCapacityAdapterTests
             ("unaligned page", b => b.PageAddress = new[] { 0x7FF600002010L }, "page aligned"),
             ("range arrays", b => b.RangeEnd = Array.Empty<int>(), "range arrays"),
             ("empty range", b => b.RangeEnd = new[] { 0x2000 }, "range 0"),
-            ("flush", b => b.FlushLength = -1, "flush"),
+            ("flush", b => b.FlushLength = -1, "flush span"),
+            ("flush zero", b => b.FlushLength = 0, "flush span"),
+            ("no ranges", b => { b.RangeStart = Array.Empty<int>(); b.RangeEnd = Array.Empty<int>(); }, "no function ranges"),
+            ("code region outside ranges", b => { b.RangeStart = new[] { 0x2008 }; b.RangeEnd = new[] { 0x2100 }; }, "outside every function range"),
         };
 
         foreach (var (name, apply, reason) in cases)
@@ -205,5 +209,37 @@ public class AgentCapacityAdapterTests
 
         Assert.IsNotNull(field);
         Assert.AreEqual(typeof(int), field!.FieldType);
+    }
+
+    private static string Source(string name) =>
+        System.IO.File.ReadAllText(TAOM.Tests.Infrastructure.RepoPaths.RepoPath("Main", "Adapters", name));
+
+    [TestMethod]
+    public void Environment_ExitBox_EndsTheProcessAfterTheBox()
+    {
+        var source = Source("AgentCapacityEnvironmentAdapter.cs");
+        var method = source.Substring(source.IndexOf("public void ShowExitBox", StringComparison.Ordinal));
+
+        var box = method.IndexOf("ShowMessageBox(", StringComparison.Ordinal);
+        var exit = method.IndexOf("ExitProcess(1)", StringComparison.Ordinal);
+        Assert.IsTrue(box >= 0 && exit > box, "ExitProcess must follow the message box inside ShowExitBox");
+    }
+
+    [TestMethod]
+    public void Writer_EveryPInvokeTheWindowUses_IsCalledOnceBeforeTheWindowOpens()
+    {
+        var window = Source("NativeCodeWriterAdapter.Window.cs");
+        var adapter = Source("NativeCodeWriterAdapter.cs");
+        var warmUp = adapter.Substring(adapter.IndexOf("private static void WarmUpNativeCalls", StringComparison.Ordinal));
+        warmUp = warmUp.Substring(0, warmUp.IndexOf("Compiles every method", StringComparison.Ordinal));
+        var natives = System.Text.RegularExpressions.Regex.Matches(Source("NativeCodeWriterNative.cs"), @"static extern \w+ (\w+)\(")
+            .Cast<System.Text.RegularExpressions.Match>().Select(m => m.Groups[1].Value).ToList();
+
+        // Called for the first time before any thread is held (the walk and the first suspend) or in Build itself.
+        var firstUsedBeforeTheHold = new[] { "SuspendThread", "NtGetNextThread", "NtQueryInformationThread", "ReadProcessMemory" };
+        foreach (var name in natives.Except(firstUsedBeforeTheHold))
+            if (System.Text.RegularExpressions.Regex.IsMatch(window, @"\b" + name + @"\("))
+                StringAssert.Contains(warmUp, "." + name + "(", name + " is used in the window but not warmed up in Build");
+        Assert.IsTrue(natives.Count >= 12);
     }
 }

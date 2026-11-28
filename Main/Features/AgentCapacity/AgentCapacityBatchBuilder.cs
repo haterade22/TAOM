@@ -87,6 +87,21 @@ internal static class AgentCapacityBatchBuilder
             }
         }
 
+        if (ranges.Count == 0)
+        {
+            reason = "the plan has no function ranges, so the barrier would protect nothing";
+            return null;
+        }
+
+        foreach (var region in regions)
+        {
+            if (text.Contains(region.Rva, region.Before.Length) && !NativeBarrierRules.InRanges(region.Rva, rangeStart, rangeEnd))
+            {
+                reason = $"code region {region.Rva:X} lies outside every function range";
+                return null;
+            }
+        }
+
         var batch = new NativeWriteBatch
         {
             ModuleBase = moduleBase,
