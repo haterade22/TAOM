@@ -32,12 +32,13 @@ internal sealed class CompanyCardsLayer : GauntletLayer
         var down = TaleWorlds.InputSystem.Input.IsKeyDown(InputKey.LeftMouseButton) || TaleWorlds.InputSystem.Input.IsKeyDown(InputKey.RightMouseButton);
         if (down && !_buttonWasDown)
             _pressBeganOnStrip = over;
-        else if (!down)
+        var released = CompanyCardRules.FieldPressReleased(_buttonWasDown, down, _pressBeganOnStrip);
+        if (!down)
             _pressBeganOnStrip = false;
         _buttonWasDown = down;
 
         SeatPresence.SetPointerOverCard(over);
-        return CompanyCardRules.Claims(over, down, _pressBeganOnStrip);
+        return CompanyCardRules.Claims(over, down, _pressBeganOnStrip, released);
     }
 
     /// <summary>Forgets the press and the hover when the strip goes down.</summary>

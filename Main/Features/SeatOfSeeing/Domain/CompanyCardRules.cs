@@ -61,5 +61,15 @@ internal static class CompanyCardRules
     /// The strip claims the click: the pointer is over a card, and either no button is down or the press began on the strip. A drag from the
     /// field that crosses the strip keeps the click shield, which would otherwise yield to the strip in mid-drag.
     /// </summary>
-    internal static bool Claims(bool overCard, bool buttonDown, bool pressBeganOnStrip) => overCard && (!buttonDown || pressBeganOnStrip);
+    internal static bool Claims(bool overCard, bool buttonDown, bool pressBeganOnStrip, bool fieldPressReleased) =>
+        overCard && !fieldPressReleased && (!buttonDown || pressBeganOnStrip);
+
+    /// <summary>
+    /// The frame a press that began in the field ends: the button was down last frame, is up now, and the press did not begin on the strip. The
+    /// strip leaves that frame to the shield, which needs the release to finish a box or a line drag.
+    /// </summary>
+    internal static bool FieldPressReleased(bool buttonWasDown, bool buttonDown, bool pressBeganOnStrip) => buttonWasDown && !buttonDown && !pressBeganOnStrip;
+
+    /// <summary>The count the order panel shows for a company: the hero is not counted in his own company (OrderTroopItemVM.FormationOnOnUnitCountChanged).</summary>
+    internal static int PanelCount(int countOfUnits, bool playerTroopInFormation) => Math.Max(0, countOfUnits - (playerTroopInFormation ? 1 : 0));
 }

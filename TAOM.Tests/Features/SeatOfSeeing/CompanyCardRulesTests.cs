@@ -108,11 +108,29 @@ public class CompanyCardRulesTests
     }
 
     [DataTestMethod]
+    [DataRow(true, false, false, false, true)]
+    [DataRow(true, true, true, false, true)]
+    [DataRow(true, true, false, false, false)]
+    [DataRow(false, false, false, false, false)]
+    [DataRow(false, true, true, false, false)]
+    [DataRow(true, false, false, true, false)]
+    [DataRow(true, false, true, false, true)]
+    public void Claims_OverTheStrip_OnlyWithNoDragFromTheField(bool overCard, bool buttonDown, bool pressBeganOnStrip, bool fieldPressReleased, bool expected) =>
+        Assert.AreEqual(expected, CompanyCardRules.Claims(overCard, buttonDown, pressBeganOnStrip, fieldPressReleased));
+
+    [DataTestMethod]
     [DataRow(true, false, false, true)]
-    [DataRow(true, true, true, true)]
     [DataRow(true, true, false, false)]
     [DataRow(false, false, false, false)]
     [DataRow(false, true, true, false)]
-    public void Claims_OverTheStrip_OnlyWithNoDragFromTheField(bool overCard, bool buttonDown, bool pressBeganOnStrip, bool expected) =>
-        Assert.AreEqual(expected, CompanyCardRules.Claims(overCard, buttonDown, pressBeganOnStrip));
+    [DataRow(true, false, true, false)]
+    public void FieldPressReleased_IsTheFrameAFieldPressEnds(bool wasDown, bool down, bool pressBeganOnStrip, bool expected) =>
+        Assert.AreEqual(expected, CompanyCardRules.FieldPressReleased(wasDown, down, pressBeganOnStrip));
+
+    [DataTestMethod]
+    [DataRow(10, false, 10)]
+    [DataRow(10, true, 9)]
+    [DataRow(0, true, 0)]
+    public void PanelCount_TakesTheHeroOffHisOwnCompany(int units, bool heroIn, int expected) =>
+        Assert.AreEqual(expected, CompanyCardRules.PanelCount(units, heroIn));
 }

@@ -8,15 +8,32 @@ namespace TAOM.Tests.Features.SeatOfSeeing;
 public class CompanyCardTallyTests
 {
     [TestMethod]
-    public void Observe_BeforeTheBattle_TakesTheLargestCountSeen()
+    public void Observe_InDeployment_TheBaselineIsWhoIsAliveNow()
     {
         var tally = new CompanyCardTally();
 
         tally.Observe(0, 60, 0, 0, battle: false, now: 0f);
         tally.Observe(0, 100, 0, 0, battle: false, now: 1f);
-        tally.Observe(0, 90, 0, 0, battle: false, now: 2f);
+        tally.Observe(0, 70, 0, 0, battle: false, now: 2f);
 
-        Assert.AreEqual(100, tally.Baseline(0));
+        Assert.AreEqual(70, tally.Baseline(0));
+        Assert.IsTrue(tally.HadSoldiers(0));
+    }
+
+    [TestMethod]
+    public void Observe_DuringTheSettleSeconds_ATransferMovesTheBaselineToo()
+    {
+        var tally = new CompanyCardTally();
+        tally.Observe(0, 100, 0, 0, battle: false, now: 0f);
+        tally.Observe(1, 40, 0, 0, battle: false, now: 0f);
+        tally.Observe(0, 100, 0, 0, battle: true, now: 10f);
+        tally.Observe(1, 40, 0, 0, battle: true, now: 10f);
+
+        tally.Observe(0, 70, joined: 0, moved: -30, battle: true, now: 11f);
+        tally.Observe(1, 70, joined: 0, moved: 30, battle: true, now: 11f);
+
+        Assert.AreEqual(70, tally.Baseline(0));
+        Assert.AreEqual(70, tally.Baseline(1));
     }
 
     [TestMethod]

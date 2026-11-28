@@ -9,7 +9,7 @@ namespace TAOM.Features.SeatOfSeeing.Domain;
 /// </summary>
 internal sealed class CompanyCardTally
 {
-    /// <summary>The seconds after the first battle read in which the baseline still takes the largest count and joiners are ignored: the spawn finishes in the first moments.</summary>
+    /// <summary>The seconds after the first battle read in which the baseline still takes the largest count and joiners are ignored: the spawn finishes in the first moments. A transfer moves the baseline in this window too.</summary>
     internal const float SettleSeconds = 3f;
 
     /// <summary>The seconds a "+" shows after reinforcements joined.</summary>
@@ -31,7 +31,7 @@ internal sealed class CompanyCardTally
 
     /// <summary>
     /// One read of a company. <paramref name="joined"/> is the count of soldiers new to the side, <paramref name="moved"/> the net count moved
-    /// in (positive) or out (negative) by a transfer order. Soldiers lost never lower the baseline; a transfer moves it with the soldiers.
+    /// in (positive) or out (negative) by a transfer order. Soldiers lost never lower the baseline; a transfer moves it with the soldiers. In deployment (<c>battle</c> false) no one can die, so the baseline is who is alive.
     /// </summary>
     internal void Observe(int index, int alive, int joined, int moved, bool battle, float now)
     {
@@ -41,11 +41,17 @@ internal sealed class CompanyCardTally
         if (battle && float.IsNaN(_battleSince))
             _battleSince = now;
 
-        var settling = !battle || now - _battleSince < SettleSeconds;
-        var baseline = _baseline[index];
-        if (!settling)
+        var alivePositive = Math.Max(0, alive);
+        if (!battle)
         {
-            baseline += Math.Max(0, joined) + moved;
+            _baseline[index] = alivePositive;
+            return;
+        }
+
+        var baseline = _baseline[index] + moved;
+        if (now - _battleSince >= SettleSeconds)
+        {
+            baseline += Math.Max(0, joined);
             if (joined > 0)
             {
                 _joined[index] = true;
@@ -53,7 +59,7 @@ internal sealed class CompanyCardTally
             }
         }
 
-        _baseline[index] = Math.Max(baseline, Math.Max(0, alive));
+        _baseline[index] = Math.Max(baseline, alivePositive);
     }
 
     private static bool InRange(int index) => index >= 0 && index < CompanyCardRules.MaxCards;
