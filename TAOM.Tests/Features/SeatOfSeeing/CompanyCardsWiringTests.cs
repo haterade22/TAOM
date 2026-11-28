@@ -110,7 +110,7 @@ public class CompanyCardsWiringTests
         StringAssert.Contains(layer, "internal sealed class CompanyCardsLayer : GauntletLayer");
         StringAssert.Contains(layer, "var over = base.HitTest();");
         StringAssert.Contains(layer, "SeatPresence.SetPointerOverCard(over);");
-        StringAssert.Contains(layer, "return CompanyCardRules.Claims(over, down, _pressBeganOnStrip, released);");
+        StringAssert.Contains(layer, "return _press.Claims(Time.ApplicationTime, over, down);");
         StringAssert.Contains(layer, "TaleWorlds.InputSystem.Input.IsKeyDown(InputKey.LeftMouseButton)");
         Assert.AreEqual(1, Regex.Matches(layer, @"override bool HitTest").Count);
     }
