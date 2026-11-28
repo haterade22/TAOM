@@ -162,6 +162,7 @@ internal sealed class SeatCommandControl
         if (frame.LeftPressed)
         {
             _boxArmed = true;
+            _refused = false;
             _boxX = frame.PixelX;
             _boxY = frame.PixelY;
         }

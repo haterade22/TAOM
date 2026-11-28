@@ -104,6 +104,21 @@ public class SeatBoxControlTests
     }
 
     [TestMethod]
+    public void ANewPress_AfterARefusal_ShowsItsRectangle()
+    {
+        Press();
+        _engine.Facts = _engine.Facts with { MainAgentExists = false };
+        Tick(Frame(1.1f, 110f, 110f, leftDown: true));
+        _engine.Facts = _engine.Facts with { MainAgentExists = true };
+        Tick(Frame(2f, 110f, 110f, leftReleased: true));
+
+        _sut.Capture(Frame(3f, 100f, 100f, leftPressed: true, leftDown: true));
+        _sut.Capture(Frame(3.02f, 200f, 160f, leftDown: true));
+
+        Assert.IsTrue(_engine.BoxShown);
+    }
+
+    [TestMethod]
     public void Release_AfterAQuickFarFlick_SelectsTheBox_AndDoesNotClickTheGround()
     {
         _engine.BoxFound = 1;
