@@ -522,10 +522,23 @@ consistency fix, and so it reads no `IsLive`. The setting is therefore not simul
 
 - **Keep the shape (v2.0.43).** Vanilla writes a custom width from the dragged line's length for every company on a long line
   (`OrderController.cs:1576`): a circle is rebuilt from it as a diameter (`FormOrder.cs:116-118`), a square from it as a side (`:132`), a skein takes
-  it as its flank width (`:146`), and a column with a different width becomes a line (`:89-93`). With the setting on, `MarshalArrayLayout` also takes
+  it as its flank width (`:146`), and a column given a custom width unlike its own is transposed into a line formation (`:89-93`): it walks as a line and re-forms a new column on arrival (`Formation.cs:2586-2588`, `TickForColumnArrangementInitialPositioning` into `RearrangeAux`). With the setting on, `MarshalArrayLayout` also takes
   over a drag of one company in one of those arrangements and gives it its own width, so `FormOrder.cs:89` sees no change. A short line (a
   click) stays vanilla, which keeps the width. The player resizes a kept circle or square with the panel's Form orders (Deep, Wide, Wider); that
-  needs the in-game check. A single company gets no march request: it has nothing to arrive together with.
+  needs the in-game check. A single company gets no march request: it has nothing to arrive together with. A kept circle's width goes in nudged up by 1 cm
+  (`MarshalShapeRules.CircleWidthNudge`): the engine turns the width into a file count through float32 maths (`CircularFormation.cs:15-18, 215-225`,
+  `LineFormation.cs:198`) that can come out a hair under a whole file, and a drag would lose one file each time on a large circle; 1 cm is about 3 cm of
+  flank width, far under one file spacing, so none is gained. A committed single-company keep logs once `[Marshal] shape-kept width before=.. asked=..`.
+  With two or more companies selected the shapes keep their size only while Keep the Array is on; with it off the drag is vanilla.
+- **Keep the shape on a siege wall.** A single shaped company ordered onto a wall segment goes through `SetOrderWithOrderableObject` into
+  `MoveToLineSegment` over the defence points (`OrderController.cs:1055-1066`), which is a plain line order, so it keeps its size and stands at the
+  middle of the section instead of spreading along it. Accepted: Line companies still stretch along the wall as before.
+
+In-game checks for Keep the Shape (not yet run): (1) one company in Column, drag a long line: it walks there and stands as a column of its own size
+(the `shape-kept` log line shows the width before and asked equal). (2) Circle, then Square, then Skein: the same size after a long drag, at the middle of the line; drag a large circle
+several times and its size holds. (3) Setting off: a circle is resized by the drag as in the base game, and a single column dragged to a custom width unlike its own walks as a line and
+re-forms a column on arrival. (4) Siege: order one shaped company onto a
+wall section; it keeps its size at the section's middle.
 
 - **A scripted order queues.** With the key held and the panel open at that moment, an order a mission issues on the player's controller
   (a hideout ambush's own charge, `HideoutMissionController` and `LordsHallFightMissionController`) is captured like a click.
