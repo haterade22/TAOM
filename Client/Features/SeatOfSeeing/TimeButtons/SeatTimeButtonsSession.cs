@@ -1,4 +1,5 @@
 using System;
+using TAOM.Adapters;
 using TAOM.Client.Adapters;
 using TAOM.Core.Logging;
 using TAOM.Features.SeatOfSeeing;
@@ -17,6 +18,7 @@ internal sealed class SeatTimeButtonsSession
     private readonly ISeatTimeButtonsAdapter _adapter;
     private readonly ISeatSettingsProvider _settings;
     private readonly IModLogger _logger;
+    private readonly IOutcomeLog _outcomes;
     private bool _shown;
     private bool _clickable;
     private bool _finished;
@@ -25,11 +27,12 @@ internal sealed class SeatTimeButtonsSession
     private int _labelIndex = -1;
     private bool _labelPaused;
 
-    internal SeatTimeButtonsSession(ISeatTimeButtonsAdapter adapter, ISeatSettingsProvider settings, IModLogger logger)
+    internal SeatTimeButtonsSession(ISeatTimeButtonsAdapter adapter, ISeatSettingsProvider settings, IModLogger logger, IOutcomeLog outcomes)
     {
         _adapter = adapter;
         _settings = settings;
         _logger = logger;
+        _outcomes = outcomes;
         ViewModel = new SeatTimeButtonsVM(() => Click(SeatTimeKey.Slow), () => Click(SeatTimeKey.Stay), () => Click(SeatTimeKey.Quicken));
     }
 
@@ -84,6 +87,7 @@ internal sealed class SeatTimeButtonsSession
         if ((key == SeatTimeKey.Slow && !_slowerEnabled) || (key == SeatTimeKey.Quicken && !_fasterEnabled))
             return;
         SeatPresence.RequestTime(key);
+        _outcomes.Pass(SeatChecks.TimeButtonsId, "click:" + key, "event=click key=" + key);
     }
 
     private void Place(bool visible, bool clickable)
@@ -100,6 +104,7 @@ internal sealed class SeatTimeButtonsSession
             var hints = _adapter.ReadHints();
             ViewModel.SetHints(hints.Slower, hints.Pause, hints.Faster);
             _labelIndex = -1;
+            _outcomes.Pass(SeatChecks.TimeButtonsId, "shown", "event=shown");
         }
 
         _adapter.Show(ViewModel, visible, _clickable);

@@ -31,7 +31,8 @@ public sealed class SeatTimeButtonsView : MissionView
                 return;
 
             var adapter = new SeatTimeButtonsAdapter(MissionScreen, Mission, IoC.Resolve<SeatHotKeys>(), logger);
-            _session = new SeatTimeButtonsSession(adapter, CommandTrialRun.TrialSettings ?? IoC.Resolve<ISeatSettingsProvider>(), logger);
+            _session = new SeatTimeButtonsSession(adapter, CommandTrialRun.TrialSettings ?? IoC.Resolve<ISeatSettingsProvider>(), logger,
+                IoC.Resolve<IOutcomeLog>());
         }
         catch (Exception ex)
         {

@@ -196,6 +196,19 @@ fail = [
 absence = "not-reached"
 
 [[check]]
+id = "taom.seat-of-seeing.time-buttons"
+needs = "in a single player battle take the Seat (Q unless rebound) with Time buttons on, then click Slower, Pause or resume and Faster at the top centre of the screen"
+reached = ['\[Check\] id=taom\.seat-of-seeing\.time-buttons result=pass']
+pass = [
+  '\[Check\] id=taom\.seat-of-seeing\.time-buttons result=pass event=shown$',
+  '\[Check\] id=taom\.seat-of-seeing\.time-buttons result=pass event=click key=(Slow|Stay|Quicken)$',
+]
+fail = ['\[Check\] id=taom\.seat-of-seeing\.fault result=fail']
+# The shown line is written once a run, the first time the buttons rise; each click line once a run for each button. The click's own effect is
+# the time check's level, stay and resume lines, because a click presses the same key. A click on a greyed button writes nothing.
+absence = "not-reached"
+
+[[check]]
 id = "taom.seat-of-seeing.rise"
 needs = "with Rise to give orders on and your hero's view in third person in a field battle or a siege (the Seat down), open the order panel"
 reached = ['\[Check\] id=taom\.seat-of-seeing\.rise result=pass']

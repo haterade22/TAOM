@@ -16,6 +16,7 @@ public class SeatTimeButtonsSessionTests
     private FakeSeatTimeButtonsAdapter _adapter = null!;
     private FakeSeatSettings _settings = null!;
     private IModLogger _logger = null!;
+    private RecordingOutcomeLog _log = null!;
     private SeatTimeButtonsSession _sut = null!;
 
     [TestInitialize]
@@ -25,7 +26,8 @@ public class SeatTimeButtonsSessionTests
         _adapter = new FakeSeatTimeButtonsAdapter();
         _settings = new FakeSeatSettings { TimeButtons = true };
         _logger = Substitute.For<IModLogger>();
-        _sut = new SeatTimeButtonsSession(_adapter, _settings, _logger);
+        _log = new RecordingOutcomeLog();
+        _sut = new SeatTimeButtonsSession(_adapter, _settings, _logger, _log);
     }
 
     [TestCleanup]
@@ -258,5 +260,29 @@ public class SeatTimeButtonsSessionTests
         _sut.Tick();
 
         Assert.IsFalse(SeatPresence.PointerOverTimeButtons);
+    }
+
+    [TestMethod]
+    public void Tick_TheButtonsRise_WritesTheShownLineOnce()
+    {
+        _sut.Tick();
+        _sut.Tick();
+
+        var lines = _log.Lines.Where(l => l.Id == SeatChecks.TimeButtonsId).ToList();
+        Assert.AreEqual(1, lines.Count);
+        Assert.AreEqual("event=shown", lines[0].Detail);
+    }
+
+    [TestMethod]
+    public void Click_AnAcceptedClick_WritesItsLine_AndAGreyedOneWritesNone()
+    {
+        _adapter.Facts = _adapter.Facts with { Index = 0 };
+        _sut.Tick();
+
+        _sut.ViewModel.ExecuteSlower();
+        _sut.ViewModel.ExecuteFaster();
+
+        var clicks = _log.Lines.Where(l => l.Id == SeatChecks.TimeButtonsId && l.Detail.StartsWith("event=click")).Select(l => l.Detail).ToList();
+        CollectionAssert.AreEqual(new[] { "event=click key=Quicken" }, clicks);
     }
 }
