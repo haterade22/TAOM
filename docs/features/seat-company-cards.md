@@ -27,7 +27,7 @@ company cards while the strip shows, so the screen holds one set. Part of the [S
   (`SeatPanelYieldRule.LayerMayClaim`). A plain `GauntletLayer.HitTest()` is true only over a widget that accepts events, so a click on a card
   never reaches the ground and the yield rule needs no change. A drag that began in the field and crosses the strip is not claimed
   (`CompanyCardRules.Claims`), or the shield would drop in the middle of a box or line drag.
-- The engine counts a fleeing soldier twice in its casualty handler, so the strip keeps its own tally.
+- The strip keeps its own tally of the strength baseline from the counts it reads, and does not use the engine's casualty handler.
 - Soldiers who join a company and soldiers moved between companies are told apart by comparing the soldiers each read finds with the last
   read's, by reference. A transfer moves the baseline with the soldiers and is never a loss.
 
@@ -56,21 +56,22 @@ CompanyCardsView ([DefaultView], screen tick)
 
 - Reads the engine's facts every frame: setting on, seated, not Fords of War, no network session, not Deployment, the order interface
   present, the player's own "hide battle interface" option off. The strip also stands down while the hide-interface key is in force, because
-  the engine stops every draw then, and its mouse mask drops to nothing.
+  the hidden interface should show no cards; its mouse mask drops to nothing.
 - While the strip shows, reads the companies every 0.5 s (soldiers, morale, ammunition, troop kinds) and the selection every frame.
 - While the setting is on in a mission that can use it but the strip does not show, it reads only the soldier counts every 2 s, so the
   strength baselines are right when the view enters the Seat late.
-- While the strip shows, writes `MissionOrderVM.IsTroopListShown = false` every frame, which hides the order panel's cards in the bar,
-  the radial and the gamepad row; leaving, turning the setting off, a fault and the mission's end write vanilla's own expression back.
+- While the strip shows, writes `MissionOrderVM.IsTroopListShown = false` every frame, which hides the order panel's own company cards;
+  leaving, turning the setting off, a fault and the mission's end write vanilla's own expression back.
 
 ### Rules worth knowing
 
 | Rule | Value |
 |------|-------|
 | Strength | alive over baseline, 0 to 1. No baseline: 1 with soldiers, else 0 |
-| Baseline | the largest count seen before the battle and in its first 3 s; after that it rises with joiners and moves with transfers; losses never lower it |
+| Baseline | in deployment, who is alive; in the first 3 s of the battle the largest count, moved by transfers; after that it rises with joiners and moves with transfers; losses never lower it |
 | "+" | shows 10 mission seconds after reinforcements joined; a transfer in shows none |
-| Cards | at most 8, in the order of the number keys; an emptied company that once had soldiers keeps a greyed card with a count of 0 |
+| Cards | at most 8, in the order of the number keys; an emptied company that once had soldiers keeps a greyed card with a count of 0, also when a transfer emptied it after deaths (display choice: the card stays so the number keys keep their places) |
+| Count | as the order panel shows it: the hero is not counted in his own company; soldiers moved to the General or Bodyguard formations and back are followed, so they never count as joiners |
 | Main troop | most soldiers, then higher tier, then lower id; the tier icon is the vanilla `icon_tier_1` to `icon_tier_7` |
 | Double click | a second plain click on the same card within 0.35 s real time; a modifier click never pairs |
 | Size | nominal 110 by 150, narrowed to fit the page (gap 4, margin 24), never under 64 wide |
