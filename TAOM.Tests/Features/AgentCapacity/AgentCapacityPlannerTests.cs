@@ -70,25 +70,7 @@ public class AgentCapacityPlannerTests
     {
         var plan = PlanOf(Shipped(), 2040);
 
-        Assert.IsTrue(plan.IsIdentity);
         Assert.IsTrue(plan.Writes.All(w => w.NewFieldBytes.SequenceEqual(w.OldFieldBytes)));
-        Assert.AreEqual(18369344L, plan.NewMissionSize);
-    }
-
-    [TestMethod]
-    public void Plan_RaisedCapacity_IsNotIdentityAndGrowsTheMissionBy8330BytesPerSlot()
-    {
-        var plan = PlanOf(Shipped(), 4080);
-
-        Assert.IsFalse(plan.IsIdentity);
-        Assert.AreEqual(18369344L + 8330L * 2040, plan.NewMissionSize);
-        Assert.AreEqual(35362544L, plan.NewMissionSize);
-    }
-
-    [TestMethod]
-    public void Plan_8160_NewMissionSizeMatchesTheDesignTable()
-    {
-        Assert.AreEqual(69348944L, PlanOf(Shipped(), 8160).NewMissionSize);
     }
 
     [TestMethod]
@@ -96,7 +78,7 @@ public class AgentCapacityPlannerTests
     {
         var plan = PlanOf(Shipped(), AgentCapacityPlanner.MaxCapacity);
 
-        Assert.AreEqual(18369344L + 8330L * (32760 - 2040), plan.NewMissionSize);
+        Assert.AreEqual(1671, plan.Writes.Count);
     }
 
     [TestMethod]
@@ -409,19 +391,6 @@ public class AgentCapacityPlannerTests
         var plan = PlanOf(Shipped(), 2040);
 
         Assert.IsTrue(AgentCapacityPlanner.Compare(plan, ReaderOf(plan, after: false), AgentCapacityCompare.After).Ok);
-    }
-
-    [TestMethod]
-    public void RefuseOn_FailedPreflight_NamesTheCountAndTheFirstRva()
-    {
-        var plan = PlanOf(Small(), 4080);
-        var pre = AgentCapacityPlanner.Compare(plan, (rva, len) => new byte[len], AgentCapacityCompare.Before);
-
-        var r = AgentCapacityPlanner.RefuseOn(pre);
-
-        Assert.AreEqual(AgentCapacityRefusal.SiteMismatch, r.Refusal);
-        Assert.IsFalse(r.Ok);
-        StringAssert.Contains(r.Detail, "2 of 2 sites differ, first at RVA 1000");
     }
 
     [TestMethod]

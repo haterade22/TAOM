@@ -55,22 +55,12 @@ internal static class AgentCapacityBatchBuilder
             total += length;
         }
 
+        // The window writes and verifies each whole region, so the pages come from the region's full byte range.
         var pages = new SortedDictionary<long, uint>();
-        foreach (var write in plan.Writes)
+        foreach (var region in regions)
         {
-            int width = write.NewFieldBytes.Length;
-            uint protection;
-            if (text.Contains(write.Address, width))
-                protection = ProtectExecuteReadWrite;
-            else if (rdata.Contains(write.Address, width))
-                protection = ProtectReadWrite;
-            else
-            {
-                reason = $"field {write.Address:X} lies outside .text and .rdata";
-                return null;
-            }
-
-            for (long page = write.Address / PageSize; page <= ((long)write.Address + width - 1) / PageSize; page++)
+            uint protection = text.Contains(region.Rva, region.Before.Length) ? ProtectExecuteReadWrite : ProtectReadWrite;
+            for (long page = region.Rva / PageSize; page <= ((long)region.Rva + region.Before.Length - 1) / PageSize; page++)
                 pages[page * PageSize] = protection;
         }
 

@@ -31,7 +31,7 @@ public class AgentCapacityBatchBuilderTests
     }
 
     private static AgentCapacityPlan Synthetic(params (int Rva, byte[] Before, byte[] After, int FieldOffset, int Width)[] rows) =>
-        new("x", 4080, 0, false,
+        new("x", 4080,
             rows.Select(x => new AgentCapacityWrite(x.Rva, x.FieldOffset, x.Before.Skip(x.FieldOffset).Take(x.Width).ToArray(),
                 x.After.Skip(x.FieldOffset).Take(x.Width).ToArray())).ToList(),
             rows.Select(x => new AgentCapacityRegion(x.Rva, x.Before, x.After)).ToList(),
@@ -173,9 +173,9 @@ public class AgentCapacityBatchBuilderTests
     }
 
     [TestMethod]
-    public void Build_PageComesFromFieldBytesNotFromTheRegionStart()
+    public void Build_PagesComeFromTheWholeRegionRange_BecauseTheWindowWritesTheWholeRow()
     {
-        // The row starts on page 0x2000 but its only field lies on page 0x3000.
+        // The row starts on page 0x2000 and its only field lies on page 0x3000; the window writes the whole row, so both pages open.
         var before = new byte[0x20];
         var after = (byte[])before.Clone();
         after[0x12] = 7;
@@ -183,14 +183,14 @@ public class AgentCapacityBatchBuilderTests
 
         var b = Built(plan, out _);
 
-        CollectionAssert.AreEqual(new[] { Base + 0x3000 }, b.PageAddress);
+        CollectionAssert.AreEqual(new[] { Base + 0x2000, Base + 0x3000 }, b.PageAddress);
     }
 
     [TestMethod]
     public void Build_UnsortedFunctionRanges_Refuses()
     {
         var plan = Synthetic((0x2000, new byte[] { 1, 2, 3, 4 }, new byte[] { 1, 9, 3, 4 }, 1, 1));
-        var bad = new AgentCapacityPlan(plan.BuildSha256, 4080, 0, false, plan.Writes, plan.Regions,
+        var bad = new AgentCapacityPlan(plan.BuildSha256, 4080, plan.Writes, plan.Regions,
             new[] { new KeyValuePair<int, int>(0x2000, 0x2100), new KeyValuePair<int, int>(0x1000, 0x1100) });
 
         Assert.IsNull(AgentCapacityBatchBuilder.Build(bad, Base, Sections, out var reason));
@@ -210,7 +210,7 @@ public class AgentCapacityBatchBuilderTests
     public void Build_NoFunctionRanges_Refuses()
     {
         var plan = Synthetic((0x2000, new byte[] { 1, 2, 3, 4 }, new byte[] { 1, 9, 3, 4 }, 1, 1));
-        var bare = new AgentCapacityPlan(plan.BuildSha256, 4080, 0, false, plan.Writes, plan.Regions,
+        var bare = new AgentCapacityPlan(plan.BuildSha256, 4080, plan.Writes, plan.Regions,
             new List<KeyValuePair<int, int>>());
 
         Assert.IsNull(AgentCapacityBatchBuilder.Build(bare, Base, Sections, out var reason));
@@ -221,7 +221,7 @@ public class AgentCapacityBatchBuilderTests
     public void Build_CodeRegionOutsideEveryRange_Refuses()
     {
         var plan = Synthetic((0x2000, new byte[] { 1, 2, 3, 4 }, new byte[] { 1, 9, 3, 4 }, 1, 1));
-        var elsewhere = new AgentCapacityPlan(plan.BuildSha256, 4080, 0, false, plan.Writes, plan.Regions,
+        var elsewhere = new AgentCapacityPlan(plan.BuildSha256, 4080, plan.Writes, plan.Regions,
             new[] { new KeyValuePair<int, int>(0x1000, 0x1100) });
 
         Assert.IsNull(AgentCapacityBatchBuilder.Build(elsewhere, Base, Sections, out var reason));

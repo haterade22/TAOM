@@ -23,9 +23,6 @@ internal enum AgentCapacityRefusal
 
     /// <summary>The resource contradicts itself (an offset in no segment, a loop count that does not divide).</summary>
     ResourceInconsistent,
-
-    /// <summary>The preflight found bytes that differ from the list.</summary>
-    SiteMismatch,
 }
 
 /// <summary>The identity of the loaded or installed <c>TaleWorlds.Native.dll</c>. Fields left null are not compared.</summary>
@@ -77,14 +74,11 @@ internal sealed class AgentCapacityRegion
 /// <summary>The write batch for one capacity on one engine build.</summary>
 internal sealed class AgentCapacityPlan
 {
-    public AgentCapacityPlan(string buildSha256, int capacity, long newMissionSize, bool isIdentity,
-        IReadOnlyList<AgentCapacityWrite> writes, IReadOnlyList<AgentCapacityRegion> regions,
+    public AgentCapacityPlan(string buildSha256, int capacity, IReadOnlyList<AgentCapacityWrite> writes, IReadOnlyList<AgentCapacityRegion> regions,
         IReadOnlyList<KeyValuePair<int, int>> functionRanges)
     {
         BuildSha256 = buildSha256;
         Capacity = capacity;
-        NewMissionSize = newMissionSize;
-        IsIdentity = isIdentity;
         Writes = writes;
         Regions = regions;
         FunctionRanges = functionRanges;
@@ -92,10 +86,6 @@ internal sealed class AgentCapacityPlan
 
     public string BuildSha256 { get; }
     public int Capacity { get; }
-    public long NewMissionSize { get; }
-
-    /// <summary>True when every new value equals the old one (the vanilla capacity): there is nothing to write.</summary>
-    public bool IsIdentity { get; }
 
     /// <summary>One entry per field, in the list's order.</summary>
     public IReadOnlyList<AgentCapacityWrite> Writes { get; }
@@ -191,7 +181,6 @@ internal static class AgentCapacityPlanner
         var map = SegmentMap.Build(build.Layout, capacity);
         var writes = new List<AgentCapacityWrite>(build.Sites.Count);
         var regions = new Dictionary<int, AgentCapacityRegion>();
-        bool identity = true;
         foreach (var site in build.Sites)
         {
             if (!TryEvaluate(site, map, capacity, out long value, out string why))
@@ -201,7 +190,6 @@ internal static class AgentCapacityPlanner
             if (value < 0 || value >= limit)
                 return AgentCapacityPlanResult.Refused(AgentCapacityRefusal.ValueDoesNotFit,
                     $"site {site.Rva:X}: new value {value} does not fit {site.Width} bytes");
-            identity &= value == site.OldValue;
             var newBytes = ToBytes(value, site.Width);
             writes.Add(new AgentCapacityWrite(site.Rva, site.FieldOffset,
                 Slice(site.Bytes, site.FieldOffset, site.Width), newBytes));
@@ -210,8 +198,7 @@ internal static class AgentCapacityPlanner
             Array.Copy(newBytes, 0, region.After, site.FieldOffset, site.Width);
         }
 
-        return AgentCapacityPlanResult.Success(new AgentCapacityPlan(build.Sha256, capacity, map.MissionSize,
-            identity, writes, regions.Values.OrderBy(x => x.Rva).ToList(), build.FunctionRanges));
+        return AgentCapacityPlanResult.Success(new AgentCapacityPlan(build.Sha256, capacity, writes, regions.Values.OrderBy(x => x.Rva).ToList(), build.FunctionRanges));
     }
 
     /// <summary>
@@ -235,11 +222,6 @@ internal static class AgentCapacityPlanner
 
         return new AgentCapacityPreflight(plan.Regions.Count, mismatches, first);
     }
-
-    /// <summary>The refusal a failed preflight maps to, with the log text the design names (first RVA and count).</summary>
-    public static AgentCapacityPlanResult RefuseOn(AgentCapacityPreflight preflight) =>
-        AgentCapacityPlanResult.Refused(AgentCapacityRefusal.SiteMismatch,
-            $"{preflight.Mismatches} of {preflight.Sites} sites differ, first at RVA {preflight.FirstMismatchRva:X}");
 
     private static string? ImageMismatch(AgentCapacityBuild build, AgentCapacityImage image)
     {
