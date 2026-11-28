@@ -465,3 +465,38 @@ Record each pending feature's module, source file, exact keys and English text, 
 | --- | --- | --- |
 | `taom_seat_transfer_refused` | Select the companies to move first. Ctrl and a number moves them into that company, which cannot be one of them. | Message when Ctrl and a number is pressed with no usable selection |
 | `taom_seat_transfer_unavailable` | Troops cannot be moved between companies now. | Message when the troop transfer cannot run now |
+
+## Lore greetings (PR #1631)
+
+- Status: pending project-lead translation pass.
+- Source: [PR #1631](https://github.com/haterade22/TAOM/pull/1631).
+- Module: TAOM.
+- English source: `Main/_Module/ModuleData/taom_module_strings.xml`, the block between the `Lore greetings` sentinel comments, written from `lore_greetings/lore_greetings.json` by `tools/harvest_lore_greeting_strings.py`. Every row in it is pending; `grep -c taom_loregreet_ Main/_Module/ModuleData/taom_module_strings.xml` prints the count (464 on 2026-11-28).
+- Keys: `taom_loregreet_<speaker>_<listener>`, plus `_hostile` (the two are at war or on opposed sides) and `_first` (the first meeting with the player).
+- Target languages: BR, CNs, CNt, DE, FR, IT, JP, KO, PL, RU, SP, TR.
+- Context: what the speaker says to the listener when a conversation opens. The speaker and listener are named characters of the books (Thranduil to Legolas, Elrond to Aragorn); keep the register and the forms of address (Estel, sister-son) they use there.
+- No placeholders.
+
+## Realm power on the new-campaign screen (PR #1632)
+
+- Status: pending project-lead translation pass.
+- Source: [PR #1632](https://github.com/haterade22/TAOM/pull/1632).
+- Module: TAOM.
+- English source: `Main/_Module/ModuleData/global_strings.xml` (the Advanced Start Options rows, which the main menu reads from that file only), and `taom_module_strings.xml` for the slider tooltip.
+- Target languages: BR, CNs, CNt, DE, FR, IT, JP, KO, PL, RU, SP, TR.
+- No placeholders. The slider names are the realm names, already translated.
+
+| Key | English source | Context |
+| --- | --- | --- |
+| `taom_aso_cat_realm_power` | Realm power | Category heading on the new-campaign options screen |
+| `taom_aso_name_fp_preset` | Realm power | Name of the preset list |
+| `taom_aso_desc_fp_preset` | How strong the realms are in this campaign. Standard changes nothing, the two side presets set that side's realms to 150 percent of their usual strength, and Custom shows one slider per realm. Your own clan is never changed. | Tooltip of the preset list |
+| `taom_aso_item_fp_standard` | Standard | List item |
+| `taom_aso_item_desc_fp_standard` | Every realm at its usual strength. | List item tooltip |
+| `taom_aso_item_fp_evil50` | Shadow +50% | List item; Shadow is the evil side |
+| `taom_aso_item_desc_fp_evil50` | Every realm of the Shadow at 150 percent of its usual strength. | List item tooltip |
+| `taom_aso_item_fp_free50` | Free Peoples +50% | List item; the Free Peoples are the good side |
+| `taom_aso_item_desc_fp_free50` | Every realm of the Free Peoples at 150 percent of its usual strength. | List item tooltip |
+| `taom_aso_item_fp_custom` | Custom | List item |
+| `taom_aso_item_desc_fp_custom` | Set each realm yourself with the sliders below, from 50 to 200 percent. | List item tooltip |
+| `taom_fp_slider_desc` | How strong this realm is, in percent of its usual strength: party size of its lords, garrisons, militia, volunteers and auto-resolved fights. 100 changes nothing. Your own clan is never changed. | Tooltip of each realm slider (`taom_module_strings.xml`) |
