@@ -465,6 +465,269 @@ ones before he looks. I closed that window and opened the current gatehouse `a` 
 | "Also extend this trim all the way around." | Gatehouse `a`: the braid band on the drum, which stopped before the wall beside the door | Built: the band runs from the door frame across the wing wall, round the drum, to the end section (seen by me in `b4_door_space_wide.png`) | It ends 0.08 m short of the end section's face (a checker's note): it must meet the wall's band at the joint |
 | "Remove this as it looks very bad and can be plain with the trim extended" | Tower `a`: the half rib arch and the single squeezed lancet with its short piece of band, on the short wall beside the tower | Plain since version 7: no rib and no arch on the short walls (the checker's measure and code reading; I did not see a close picture of it) | "The trim extended": the braid band across the plain short wall, with the continuous band of the towers |
 
+## House B2 round 10c with its parts: the independent check says not ready (HB32 to HB40) (2026-11-28, recorded 13:26)
+
+**The repairs of the parts** (`WORK\kit_full\hp_bake_b2\assembly_r10b_fix`). HB29: 40 folded quads of the finial are split and set f is baked again. The 13 holes of the first run were not real: Blender's ray cast returns a polygon's averaged normal, so a folded quad shows a back hit that neither of its triangulations has. HB30: each turned shaft has 888 triangles (19 rings, 24 sides, profile within 1.98 mm). HB31: far levels of the parts.
+
+- **HB32.** At level 3 the capital's square top stays a square box; only the round part goes to 12 sides.
+- **HB33.** The hole gate counts on both diagonals of every quad; the native count is a reference only. The check confirmed it on a folded quad of its own (the polygon normal on 1,878 of 1,878 hits) and found that the native count also misses real back hits.
+- **HB34.** Level 3 of the house with its parts at 59 percent of level 0 is accepted; the house's own level 3 is the place to lower it later.
+
+**Round 10c** (`WORK\kit_full\house_b2\builds\r10c`): HB27 by a 5 m curve in 3 chords from the knee block's foot to the rake line; the pixel gate gives 0 failing pixels in 6 front views and fails on round 10b in all 6; 33,640, 16,244 and 10,280 triangles; 720 tests OK. **The assembly on 10c** (`WORK\kit_full\hp_bake_b2\assembly_r10c`): 33,864, 20,060 and 10,080 triangles; every gate 0 with its plant.
+
+**The independent check** (`WORK\kit_full\hp_bake_b2\check_r10c\CHECK_B2_R10C.md`, own scripts on copies, a plant for each measure): confirmed are the 32 open edges (roof family, each closed by a neighbour), 0 holes from 2.88 million rays a level, the levels, the body's floor, materials and UVs, the door, the seats (no gap over 0.358 mm), the triangle counts, green down in `_n`. Verdict: NOT READY to show, two points first.
+
+- **HB35 (HIGH).** The back frame's knees still have the slot (a sky slot of about 14 by 15 mm, 64 sky rays a back knee; the builder's gate looked at the front only). The HB27 outline rule applies to both frames from one shared piece of code, and the pixel gate takes the back views. Round 10d.
+- **HB36.** A face of the slate lip that faces down carries the fascia's wood, not slate.
+- **HB37.** The pair of frame board and web in one plane at the knee pocket wall is removed at every level.
+- **HB38.** The `bo_` body gets a box at each scroll foot of the frame (a figure passed through them).
+- **HB39 (MEDIUM).** The baked seam on the finial corbel's foot (a median of 32.4 degrees between the normals across 12 seam edges) is repaired at its cause and that part is baked again; a seam gate over every hero part (at most 8 degrees, or the seam is a hard edge of the form).
+- **HB40 (MEDIUM).** The apex boss's motif (a tree between two flowers) reads at 8 m as a tree with stars, another kingdom's emblem (CH4). A new concept keeps the slab and its border and shows three ivy leaves on curling stems (`hp_bake_b2_set3\img\apex_boss2_concept.png`); its sculpt is baked onto the same low poly board, so the block and the seat do not change.
+- Low points in work: 8 folded quads at the finial's bud tip, the finial foot 1 mm over its base, the finial base 35 mm off the corbel cap's centre. Accepted: the fascia's bead to 0.170 m, the finial base's density by area (1.725), the level 6 columns.
+- **Ambient occlusion, a correction of the record.** The files as they are have occlusion tone in `_d` and in the blue of `_s`, not only in the blue. They stay so until the maintainer's Kit test; `KIT_TEST_AO.md` says it at its top.
+- For the maintainer: the flat soffit plate where the arches meet above a post is unchanged (was his first circle on the post head picture about it?); the house has a gallery and no stair to it (does a mission use it?); the row of three houses repeats the same boss and finial.
+
+**House D round 9** runs (brief `WORK\kit_full\house_d\BRIEF_R9.md`: HD8 to HD13, the knees of both frames, the slate rule by the normal).
+
+## House B2: the seven baked hero parts on round 10b (HB29 to HB31) (2026-11-28, recorded 11:19)
+
+The builder's result (`WORK\kit_full\hp_bake_b2\assembly_r10b`: `S_assembly_r10b.png`, `ASSEMBLY_R10B_NOTE.md`, `view\house_b2_r10b_assembly_VIEW.blend`, the driver `src\run_assembly.sh` that takes the house file and `SEATS.json`); no independent check yet. Seats: the capital on the six turned posts; the finial and its base 0.243 m back on the new axis; the knee bosses scaled 0.9 on their blocks; the apex boss on its block; the baked corbel in place of the corbel box. Each block is removed whole and its boss stands 2 mm in front of the block's front. Gates with plants: 0 crossings with the roof, the house and between parts (plants 219, 661, 72); 0 coplanar faces of the bosses (plant 898); seat fit 1.85 and 1.73 mm; densities at most 1.6 times the house by the face median. One gate fails: 13 holes in 305,328 rays, all on the finial, where 48 quads are folded more than 20 degrees so that the triangulation decides whether a back face shows. Level 0 with parts: 38,272 triangles (33,728 as built, 13,792 removed, 18,336 added); the six turned shafts are 9,648 of them. The parts have no far levels yet. The lead's look at the sheet: the pair reads well; the knee boss and the capital carry the house.
+
+- **HB29.** The finial's folded quads are split by the capital's non-planar rule, so the file carries triangles and no importer chooses a diagonal; set f is baked again on the same UV layout, and the old files stay under a dated name.
+- **HB30.** The house with its hero parts has a level 0 budget of 35,000 triangles (the body alone: 33,000). Each turned shaft comes down to at most 1,000 triangles with a silhouette error of at most 2 mm at 2 m. The trade: 2,000 triangles more than the body budget buy seven carved parts on the faces that the eye lands on.
+- **HB31.** Far levels of the parts: level 3 at about half; at level 6 the house's own members return in place of the parts, except a silhouette mesh of at most 150 triangles for the finial, its base and the corbel.
+- Stays: the rake strip that ends 0.096 m short of the knee block; the knee boss's finer grain; the carved back of the knee boss inside its pocket (no new bake of set e for it now).
+- For the maintainer's look: the apex boss shows a small tree between two flowers.
+
+## House B2 round 10b (HB27, HB28); the four castle sculpts (CH5, CH6) (2026-11-28, recorded 10:49)
+
+**House B2, round 10b** (`WORK\kit_full\house_b2\builds\r10b`, the builder's result; no independent check yet). The builder reports HB24 to HB26 met with plants: the slate runs 0.04 m past each fascia with a 0.03 m edge; the fascia is 0.15 m deep; the members `knee_block_e`, `knee_block_w` and `apex_block` stand 0.03 m proud with each outline within 2 mm of its boss; `finial_corbel` is on the frame and the finial moved onto its axis; a 2 mm joint at each door springing and a 0.04 m threshold. Seats: `builds\r10b\SEATS.json` (the knee boss scaled 0.9 and moved 0.146 m so that 0.022 m of board remains round its block). 33,728, 16,284 and 10,336 triangles; 713 tests OK in the 17 modules. Its first build had 424 open edges and a probe footprint 0.01 m over the limit; both were repaired in the generator and the first build is kept in `builds\r10b\try1`. The lead looked at `S_r10b.png` and junction sheets 1 and 3: the slate lip reads as a thin dark edge at the verge and the eave; the blocks read by their 30 mm edge; a dark slot shows at each knee between the frame's outer curve and the fascia.
+
+- **HB27.** The frame's outer outline follows the rake line through the knee up to the fascia, so the slot closes with frame board and not with a new piece. The inner arch curve, the knee block and the leg below it do not move. Gate: no pixel of the inside or of sky between frame, fascia and side wall from the knee shots, with round 10b as the plant. Round 10c builds it.
+- **HB28.** The level 6 share of 0.306 (the accepted limit was 0.28) stays for now: the 2 mm outlines hold at every level so that the pocket walls do not change. The far level step decides later.
+- Accepted as built: the rake strip that ends 0.096 m short of the knee block (judged again under the baked boss), the 20 mm fascia setback, the corbel box as the body (the assembly replaces it by the baked corbel).
+
+The assembly of all seven baked parts on round 10b runs (`WORK\kit_full\hp_bake_b2\assembly_r10b`): seats by `SEATS.json`, gates with plants, a pair view and a chain board of three houses.
+
+**Castle hero set 1: the four sculpts are on disk** (`WORK\kit_full\hp_castle_set1\models`, looks in `hp_castle_set1\looks\<name>_sheet.jpg`, five sides each).
+
+| Sculpt | Triangles | Raw size (x, y, z) | The lead's look |
+|---|---|---|---|
+| `wall_tracery_head` | 851,755 | 0.153, 0.903, 0.981 | A pointed arch frame of two orders with a branching tracery of two trees on a coursed ashlar ground; symmetric; the back is a plain slab. Fit for a half bake |
+| `parapet_lancet_panel` | 862,770 | 0.268, 0.910, 0.979 | Two through lancets with cusps, a colonnette with capital and base, a coping and a sill; the same on both faces. The three trefoils are blind, not pierced |
+| `gate_guardian_statue` | 892,850 | 0.345, 0.345, 0.978 | A robed, hooded figure with both hands on a sword, on a round base of two steps; clean from all sides; small chips in the robe |
+| `gate_tympanum2` | 880,246 | (report in `looks`) | A pointed arch of three orders on jambs, a lintel, a field of blind tracery with leaf shapes; no emblem; the back has the field too and a plain arch band |
+
+- **CH5.** All four sculpts are accepted as the high polys of set 1. The blind trefoils of the parapet panel stay blind (a baked detail, no opening).
+- **CH6.** The tympanum is used with its jambs cut off at the lintel: the gatehouse keeps its own jambs, and the arch orders plus the field sit over the 4.70 m opening.
+
+## The castle's hero parts join the pilot scope (CH1 to CH4); the progress scene; house B2 round 10 (2026-11-28, recorded 10:42)
+
+**The maintainer's words of the morning.** He asked for "the full progress of rivendell in one blender scene". The scene is `WORK\progress_scene\rivendell_progress_VIEW_v3.blend` (built by `progress_scene\src\build_progress_scene.py`, which reads the module's kit files and the newest builds and writes only the scene): 21 labelled groups in two wings, each with its state (in the Kit, staged, in work), two castle frontages assembled from the Kit's pieces, and the valley scene blockout behind. He asked when Rivendell is finished; the lead's estimate by milestone: the siege set and the two built houses in about 4 days, all of Rivendell with the 18 forms as full builds and the valley scene in about 4 weeks, with usage limits, his looks and the first in-game check as the things that move it. He asked: "What about low poly, high poly retopo and baking?" The lead's answer: done for seven hero parts of house B2 and four pieces of the breach's heap; not done for any castle piece in the Kit. On the question whether the castle's hero parts join the pilot scope, after the breach is checked: "yes".
+
+- **CH1.** The castle's hero parts are in the pilot scope: the parts that the eye lands on at 3 to 12 m go through a concept picture, a sculpt, a low poly, unique UVs and a bake. Wall faces, shafts, roofs and floors stay on the tiling sets and the trim sheet (a 20 m wall on one unique 1024 px set would have about a tenth of the kit's texel density).
+- **CH2.** Set 1 (`WORK\kit_full\hp_castle_set1\CASTLE_HERO_PLAN.md`): a tracery head for the blind arch of each wall bay (half baked and mirrored), a parapet panel with two lancets, a tympanum with its arch orders for the gate, and a guardian statue for the gate (a mirror pair). The chosen frontage concept shows all four; the built castle has none of them.
+- **CH3.** A hero part that changes an approved castle piece returns to the Kit as a replaced file, after one independent check and the maintainer's look at a pair (as built beside baked).
+- **CH4.** No emblem of another kingdom: the first tympanum concept showed a tree with seven stars and was redrawn.
+
+**House B2, round 10** (`WORK\kit_full\house_b2\builds\r10`, the builder's result; no independent check yet): HB14 to HB23 reported met with plants (knee and apex blocks without a slot; 20 stop fillets; a gate for the materials as built; backing at any depth; coplanar faces by area; a wood fascia on the roof's cut ends; a door casing and a stone threshold; the cream set on the screen and parapet; the turned map without steps); 33,610, 15,846 and 9,458 triangles; 693 tests OK. The lead's look found that the verge fascia now hides the slate, so the gable's edge is one wood band.
+
+- **HB24.** The roof's slate projects 40 mm over the fascia as a thin lip; the fascia is at most 0.15 m deep.
+- **HB25.** The knee and apex blocks of the house take the outlines of their baked bosses and stand 30 mm proud; every board stops against them.
+- **HB26.** A corbel block under the finial's base, on the finial's axis.
+
+**Hero parts set 3 of house B2** is baked (`WORK\kit_full\hp_bake_b2_set3`): knee boss 304 triangles (carved on both faces), apex boss 252, finial corbel 292, on one 1024 px set at 508 px a metre; the capital's back and under faces are repaired; the capital, the finial and its base share one set at 733 px a metre. A note and two texture triples for the maintainer's Kit test of the ambient occlusion question: `WORK\kit_full\hp_bake_b2\KIT_TEST_AO.md`. Round 10b of the house (HB24 to HB26) runs.
+
+**The breach's heap pieces are baked** (`WORK\tripo\broken_wall_prep\blocks_r3\build`): `fallen_block_09` to `_12` (490, 290, 290 and 290 triangles, each with two far levels) on one set `t_rivendell_wall_blocks_b` at 170 px a metre (0.37 of the wall's density), gates with plants. They go into the heap's hero slots in step 3b.
+
+**Forms set 1.** The recheck of repair 2 (`WORK\kit_full\forms_set_1\check_r2\CHECK_FORMS_SET_1_R2.md`): both tower holes are closed and every kit safety row passes; one more eye seed found a sky wedge of 33 small faces at the arched door inside the octagon tower (in every version since the first files; the gate judged each face alone), and faces in one plane that flicker on five pieces. Repair 3 runs; nothing is in the module.
+
+**The usage limit.** In the night of 2026-11-28 the weekly limit of the Opus model stopped all five agents; each resumed from its own files in the morning.
+
+## The broken wall, step 3: a heap of slabs, not yet the concept; step 3b and sculpted hero pieces (2026-11-28, recorded 01:40)
+
+**Step 3** (`WORK\build\v08\wall_broken\s6_step3`, the owner's result; sheets `S6_step3.png`, `S6_step3_close.png`). Met: LD63 (the lane's highest stone stands 0.212 to 0.228 over the ramp), LD69 (the heap covers every open wall edge by 0.233 m or more), and the member ends are marked. Not met: LD62 (the share of large pieces is 0.35 to 0.37 against 0.55; 123 to 131 ashlar stones a seed and the ten fallen blocks are placed), LD64 (the torn-edge generator was not changed, and the owner's silhouette gate passes on step 2f too), LD65 (47 to 74 flat seams of the core a flank, against 79 and 112 at step 2f), LD66 (measured only), LD67 (2 or 3 failed gate rows a seed: the core seam rows, and one back-face row whose cause is a pair of crossing triangles in an input model, `fallen_block_04`), LD68 (not built). Level 0 holds 24,101 to 24,637 triangles; the body 4,318 to 4,452. The own suite: 1,098 tests, 0 failures. The lead looked at the concept camera row of the sheet: the heap is better than gravel and reads as thin slabs lying flat on a cone, under two regular staircases; the owner's own list says the same.
+
+**Step 3b** (the same owner, `s6_step3b`), by the owner's picks and the lead's additions:
+
+- **LD62a.** The 55 percent share is measured outside the lane. Each flank of the heap is a steeper pile of stacked, tilted blocks: a third of the large pieces tilted more than 25 degrees, at least six blocks a seed resting on another block, no block bridging with more than 0.15 m of air, ashlar at the course's true depth with fracture faces from the tear's height fields.
+- **LD64a.** The silhouette measure is the deviation of each flank's torn outline from its straight trend line; the gate fails on step 2f.
+- **LD65a.** The core is unwrapped patch by patch (patches bounded by creases over 45 degrees), turned to its view.
+- **LD67a.** `fallen_block_04` is repaired in a copy of the input file, and a gate row counts crossing triangles in each loose piece.
+- **LD70.** The heap has six to eight named slots for sculpted hero pieces (a place, a size class, a tilt), filled with ashlar until the pieces exist.
+
+**The heap's hero pieces** (`WORK\tripo\broken_wall_prep\blocks_r3`, `TRIPO_JOBS.md`): four concept pictures that fit the built wall (a fragment of a parapet light head with two pointed lights and a snapped mullion; a curved length of moulded arch frame with fractured ends; a deep ashlar block with a broken corner; a block with the wall's interlace band, broken across the band) and four Tripo sculpts from them. They follow the process that the maintainer approved for house B2: a low poly and a bake for each, onto one 1024 px set.
+
+## House D round 8 checked: safe when named points close (HD8 to HD13); hero parts set 3 of house B2 (2026-11-28, recorded 01:13)
+
+**The independent check of house D round 8** (`WORK\kit_full\house_d\check_r8\CHECK_R8.md`; a snapshot of the kit tree whose house D modules equal round 8's by md5; 20 mutants; 87 and 577 tests OK on the snapshot; its own lit renders). Verdict: safe when named points close, with no HIGH finding. Met by its own measures: the steps object and its flag end to end, the name, the cream set (its mean colour equals the trim sheet's plain cream; no seam in a 2 x 2 tile), the materials of the built file (nothing on the stone trim sheet), the blind levels and the back step, the spire, the doors, no plate behind any opening (55,117 rays, 0 holes), the outline against the massing (0.970 to 0.988 from five sides). Not met or open:
+
+- The boss stands 0.48 m behind the roof's front edge, so VB27 is not met by its own words; the builder had marked it met.
+- Slate on the dormer hood's underside (6 faces, 7.5 m2) and on the roof slab's edge; the slate gate sees only plumb faces.
+- A fan of grain at the front frame's apex; a lip where the frame's board foot (0.66 x 0.30 m) stands on the leg head (0.62 x 0.24 m) with a plain butt joint; bow posts that run into the soffit with no abacus.
+- Gate gaps (7 of 20 mutants survive): no test holds the materials as built; the ray gate cannot see a plate 1.5 m or more behind an opening or one drawn as a room member; the narrow wood rule judges a member by its widest face; no gate for the meridian steps of turned members or for the sides of balusters.
+
+- **HD8.** The boss comes forward on a stem, wholly in front of the roof's front edge, and a gate holds its place.
+- **HD9.** Slate lies on the upper faces of a roof only: a hood's underside is boarded, a roof slab's edge takes a timber fascia (the HB20 rule), and the slate gate judges every face by its normal.
+- **HD10.** The gate gaps close with the shared repairs of house B2 round 10 (materials as built, backing at any depth, the turned map on every edge); the narrow wood rule reads a member's own section; the turned sides test covers every turned member.
+- **HD11.** The front frame's apex is a made joint: an apex block takes the meeting of the two boards (a carved boss by the bake process), and the grain of each board runs to the block.
+- **HD12.** The leg head carries an impost block that is wider than the board foot: no lip.
+- **HD13.** The bow posts get a capital with an abacus under the soffit (the baked capital of house B2's study at their size, when its bake is repaired).
+- The back door stays 1.2 m wide. The wood frame stays (it matches house B2).
+
+House D round 9 follows house B2 round 10 in the kit tree. For the first copy the lead carries the piece table with the steps rule into the delivery folder.
+
+**Hero parts set 3 of house B2** (`WORK\kit_full\hp_bake_b2_set3`, decision S10): three concept pictures of carvings in the family of the foot scroll (a knee boss with a rosette and a vine, an apex boss with a slender tree and two star flowers, the finial's corbel with one concave sweep and a curled leaf foot) and three Tripo sculpts from them (`TRIPO_JOBS.md`).
+
+## The maintainer's verdict on the bake study: the baked house is the way (S8 to S10) (2026-11-28, recorded 00:30)
+
+The maintainer looked at the study's view file in Blender (round 9c of house B2 as built beside the same house with the four baked hero parts) and sent one picture with a circle round the baked house (2026-11-28, about 00:28; saved as `WORK\kit_full\house_b2\feedback_2026-11-27\p4_baked_house_way_better_2026-11-28.png`): "The baked one is WAY better. Good job"
+
+He circled the whole house with the hero parts, the round posts with their leaf capitals included. The lead had recommended the flared post for this house (S6); his verdict on the pair stands over that recommendation.
+
+- **S8.** The four baked hero parts (the foot scrolls, the posts with their capitals, the finial on its turned base, the door leaves) go onto the kit's house B2. S6 is withdrawn. The study's builder assembles them on round 10 of the house when it is built.
+- **S9.** The open points of the baked parts close before the house goes into the Kit: the capital's back and under faces (a broken bake), the texel density of the turned parts (one shared set at no more than 1.6 times the house's density), the question whether ambient occlusion counts twice (one Kit import test of one set), far levels and a collision body for the house with the parts.
+- **S10.** The process goes on to the next hero parts of this house, as relief boards first: the knee blocks and the apex block (carved bosses in place of the plain blocks), the corbel under the finial, the door's casing. Each is a concept picture of the carving, a Tripo sculpt, a flat low poly and a bake. The same process is the rule for the hero parts of the other kit houses.
+
+## The study criticised and shown (S1 to S7); forms set 1 repaired and checked; house D round 8 (HB23) (2026-11-27, recorded 23:54)
+
+**The critic of the house B2 study** (`WORK\kit_full\hp_bake_b2\critic\HP_STUDY_CRITIQUE.md`, 2026-11-27 22:16; its own lit and flat renders of a copy of the view file). Verdict: ready to show when named points close. Its measures confirm the bakes: no UV overlap, padding sound, green down in all four sets, closed shells, 0 roof crossings of the finial. The gain of the baked parts is large at 3 m, clear at 12 m and small at 40 m. Its answer on cost: the process pays for relief boards (the foot scroll, a door leaf: a flat low poly plus a bake for about the same triangles) and not yet for turned carved parts (a whole 1024 px set each at 2.6 to 2.8 times the house's texel density, a broken bake on the capital's back and under faces, a small gain at the finial's distance). Its findings: the view file opened on a roof slope with no chain rows and no labels; the foot's rim edge read smeared (UV stretch up to 4.98); the note mixed round 8 numbers into the round 9c note; the door leaves were a shut carving where round 9c has an open passage; ambient occlusion may count twice in the game (in the `_d` tone and in the blue of `_s`), which only a Kit import can show. A taste question for the maintainer: the study's round column with a leaf capital replaces the flared post that grows into the arch, which the design language names for this house.
+
+- **S1.** A view file for the maintainer shows the order: the two houses with labels, the chain rows (high poly, low poly as a wire, low poly with a UV checker, each map, the result) for three parts, saved on a camera that frames the pair.
+- **S2.** The foot scroll's rim takes plain wood along its curve, with no baked detail.
+- **S3.** The foot's front grain stays plumb: a scroll is sawn from a plank.
+- **S4.** The door leaves stand open, swung inward (88 degrees, a clear width of 1.224 m), so the passage stays. A door entity is a prefab matter.
+- **S5.** The finial's top returns to the height of the house as built (0.063 m under it, on a turned base of 0.80 m).
+- **S6.** The capital is not repaired now. The lead's recommendation to the maintainer: the flared post stays on the kit's house B2, and the bake process goes to relief boards (feet, door leaves, knee bosses, panels).
+- **S7.** For the kit: a relief board's set holds at most 1.6 times the house's texel density; turned parts share one set.
+
+The study's last round is done (marker `R9C_STUDY_FINAL_DONE.txt`, 23:09; 101 tests pass). The lead looked at the read back of the saved view and opened a copy of the view file in one Blender window for the maintainer (23:10): round 9c as built (32,678 triangles) beside the same house with four baked hero parts (36,598).
+
+**Forms set 1, repair 1 and its check** (`WORK\kit_full\forms_set_1`, `check_r1\CHECK_FORMS_SET_1_R1.md`). The check's own measures: no gable frame and no finial crosses a roof on any of the 18 forms; each great hall finial stands on a wood cap on the peak (0 crossings, a foot gap of at most 0.0009 m); no slate in an opening, and the wood of each closed opening has upright grain; every kit safety row passes (6 targets absent from the module, 0 clashes of 43 names, md5 equal to the copy plan, copy and undo on a fake module). Not met: the repair removed one side of twin faces and opened two holes that show from inside two towers (the builder had claimed 0 such faces), and the import steps lacked the texture import, the rescan, the material folder and the slots. The lead's decision: repair first, then copy, so that the maintainer imports once. Repair 2 runs. Accepted as built: a dormer frame's feet end inside the roof that it stands on; the podium of the eave arcade house is a blind arcade in stone.
+
+**House D, round 8** (`WORK\kit_full\house_d\builds\r8`, the builder's result; no independent check yet). The piece is now `rivendell_house_canopy_10m_a`. HD1 to HD7, VB27 and the house B2 rules are reported as met: a steps object for every kind of piece; the bow and the turret stage as blind levels; the spire back at the massing's width (1.24 m at z 12); a test for each door's clear size; no backing plate (round 7 had 351 rays on stone 0.2 m behind the dormer's window) and no slate on a plumb wall; the grain along every member (round 7: eight members across the grain); 28,362 triangles at level 0. The cream tiling set `t_rivendell_cream_plain_a` is made (`WORK\kit_full\design_v2\pilot_details\cream_tiling`): its mean colour equals the trim sheet's plain cream (a colour difference of 0.00015). The lead looked at the sheet of round 7 beside round 8, flat and lit: the frame, the legs and the posts are brown timber now, where round 7 and the massing are cream; this follows HD7 and matches house B2, and it is named to the maintainer.
+
+- **HB23.** The shared map of turned members has no step on any edge between two faces of one member, ring or meridian (house D round 8 found steps of up to 15.3 mm across the grain on meridian edges, which round 9's ring gate did not see).
+
+**In work:** house B2 round 10 (a new builder; HB14 to HB23); forms set 1 repair 2; the breach's step 3. Owed: an independent check of house D round 8.
+
+## The broken wall, step 2f: the gates read clean on three seeds; step 3 is the look (LD62 to LD69) (2026-11-27, recorded 22:00)
+
+**Step 2f** (`WORK\build\v08\wall_broken\s6_step2f`, the owner's result): LD55 to LD61 built. Its own suite: 1,053 tests, 0 failures, no skip. The kit's gates read 0 failed rows on seeds 5, 7 and 11, and one row on seed 101 (one pixel of a face of the mound seen from behind). Each member end sits within 0.0001 m of its course's tooth, and the gate for members takes the tooth as its reference again. A cut member end shows the trim. Body triangles 4,452, 4,390, 4,318 and 4,320; the budget is now 2,949 standing and 4,997 for the piece. 22 of 23 mutants are caught. LD56 is met in the unit tests and only partly on the builds: of 12 cut vertices moved 0.01 m each way, 8 to 11 outward moves and 6 to 8 inward moves are caught a seed. No independent check ran on step 2f; the check of step 3 covers the gate changes of both steps (the lead's decision, to keep the night's work moving). The lead looked at the paired close views of the member ends.
+
+**Step 3 is the look** (brief `WORK\build\v08\wall_broken\s6_step3\BRIEF_STEP3.md`). Two checkers and two owners named the same faults against the concept: a gravel mound, torn edges that read as regular staircases, straight seams in the core, town teeth that read as shelves, block ends that read as cuboids.
+
+- **LD62.** The heap is the wall's own fallen stone: ashlar blocks at the course sizes with broken ends, lengths of the solid wall's own members from inside the gap (0.6 to 2.2 m, broken ends in the member's stone), and the ten fallen blocks, over the rubble bed. From the concept camera at least 55 percent of the mound's visible area is faces of blocks of 0.5 m or more. No block floats, and none is buried by more than a third.
+- **LD63.** The heap keeps the climb: the ramp tests stay green.
+- **LD64.** No regular staircase: no three steps in a row are equal within 10 percent in the silhouette from the concept camera; at least two courses a flank end on a broken block.
+- **LD65.** A UV seam of the core lies only on an edge of more than 45 degrees or at a strip's end.
+- **LD66.** A tooth ledge that shows from the field is at least one course deep or it is cut back. A field block end carries a broken face: at most 20 percent of the block end area is planar within 5 mm.
+- **LD67.** Level 0 of the piece holds at most 30,000 triangles; the kit's gates read 0 failed rows on all four seeds; the mound code is on the owner's write list.
+- **LD68.** A face tag goes from the cut to the export, and a cut vertex of a kept face lies on the solid's surface (this closes LD56 on the builds).
+- **LD69.** A member end under the heap stays open only where the heap covers it by 0.2 m or more on all four seeds.
+
+Looks in step 3 are flat and lit, and the first comparison is the concept camera beside the concept picture. Step 3 runs (the same owner).
+
+## House B2, round 9c checked: ready when six points close (HB14 to HB22); the study's parts on round 9c (2026-11-27, recorded 21:52)
+
+**The independent check** (`WORK\kit_full\house_b2\check_r9c\CHECK_R9C.md`, 21:50; its own build from a snapshot equals the builder's FBX object by object; 20 mutants, 592 tests on the snapshot, its own lit renders with 46 close views). Verdict: READY when named points close, with no HIGH finding. HB7, HB8, HB10, VB27, HB11a and HB6 met; HB9 not met in full. Every gate that rounds 9 to 9c wrote or changed failed on a plant of the checker, except that no gate checks the member materials as built. The six failures of the tree's whole suite are older than round 9 (a log of 09:47). The points:
+
+- Each knee and apex block has a curved slot about 4 cm wide, because the block took the board's outline with the web's set-back in it. It reads as a gouge.
+- Every carved stop cuts the motif: the repeat line runs through a small curl and the vine's stem.
+- Three gate gaps: no gate reads the materials of the built FBX (a mutant that gives no member its own material passes everything); the view rays cannot see a backing more than 1.5 m behind the screen; nothing checks the knee block's reveal (two faces in one plane).
+- The parapet's level 3 is now equal to its level 0, so the decision on the motif's level 3 is met only on paper.
+- LOW: the roof slab's cut ends show slate tiles 0.28 m tall, which read as a band of stone blocks at close range.
+
+- **HB14.** A knee or apex block has its own outline, a simple moulded solid; no notch narrower than 80 mm.
+- **HB15.** A carved strip ends under a stop fillet: a raised bead of the frame's wood, 25 to 30 mm wide, that covers the line where the carving ends.
+- **HB16.** A gate reads the built FBX: each member's faces carry the material of its set.
+- **HB17.** The view rays count a backing at any depth behind an opening.
+- **HB18.** Two faces in one plane that face the same way are found by sampling their overlap, not triangle centres.
+- **HB19.** The parapet's level 3 is a true reduction (at most 60 percent of level 0); then the frame boards and the screen are cut at the far levels.
+- **HB20.** A roof slab's cut end takes a wood fascia with a bead, not slate.
+- **HB21.** The front door gets a moulded casing and a stone threshold.
+- **HB22.** The screen and the gallery parapet take the cream tiling set, which house D round 8 makes.
+
+**The study on round 9c** (`WORK\kit_full\hp_bake_b2`, markers `R9C_ASSEMBLY_DONE.txt` 20:42 and `R9C_FOOT_FINIAL_DONE.txt` 21:05). The four hero parts stand on round 9c: 36,310 triangles against 32,678 as built. The feet had stood 27.8 mm off the frame's legs since the foot repair and now sit 4 mm into them. The tall pedestal under the finial is a turned base of 0.325 m, and the finial's own square foot is cut away. The through-slot at each foot scroll's eye is a groove with a floor 32 mm deep. The feet's mirror gate compares decoded normals (0.0 degrees on the pair, about 25 on each plant). The lead looked at the sheet and at the close lit views of a foot and of the finial base: both read well. The view file `view\house_b2_r9c_study_VIEW.blend` holds round 9c as built beside the house with the hero parts and opens in a lit viewport. One critic judges it now.
+
+**In work:** house D round 8 (the owner of the kit tree; brief `WORK\kit_full\house_d\BRIEF_R8.md`; it makes the cream tiling set). Round 10 of house B2 (brief `WORK\kit_full\house_b2\BRIEF_R10.md`) starts when it ends; the turret, the oriel and the link (HB1) follow.
+
+## House B2, rounds 9b and 9c: the roof space is built, and openings are judged in a lit look (HB11a, HB13) (2026-11-27, recorded 20:12)
+
+**Round 9b** (`WORK\kit_full\house_b2\builds\r9b`, result written 19:23): rafters of 0.10 x 0.18 m in pairs at 14 stations, a collar tie for each inner pair and a ridge board, 728 triangles, 0 crossings, the grain along each member; post sides 52, 16 and 8 by level. The builder's own look: the leaf holes of the gable web still read as wood at 8 m, because a ray through a hole meets the roof boards within about 0.3 m. The lead looked at the sheet and agrees; the collar ties also showed as stripes in the screen's light. The level gate was red because the lead had asked for the structure at level 0 only.
+
+- **HB11a.** The roof structure exists at every level. The lead's limit of 400 triangles at level 3 is withdrawn.
+- **HB13.** An opening, a pierced member and a roof space are judged in a LIT look: a sun with shadows and ambient occlusion. A flat look renders a boarded room as bright as the outside, so a hole with wood behind it cannot read as a hole there. The flat look stays for the judgement of textures. An orbit file for the maintainer opens in a lit viewport (Material Preview with the scene's lights; a file saved as Rendered opens as Solid).
+
+**Round 9c** (`builds\r9c`, result written 20:10): every gate green, the level gate included; 326 tests of the touched modules, OK. Triangles 32,678, 18,298 and 10,638 at levels 0, 3 and 6 (shares 0.560 and 0.326 against the aims 0.4 and 0.18; the cuts of the parapet, the frame boards and the screen belong to the levels step). The lead looked at `sheets\S_r9c_flat_and_lit_1.png`: in the lit look every oval of the web reads as a dark opening, the screen reads as open to a shaded roof space, and the ties read as beams. In the flat look of the same build the holes are wood on wood. No geometry was added for the holes.
+
+**In work:** one independent checker on round 9c (brief `WORK\kit_full\house_b2\check_r9c\BRIEF_CHECK_R9C.md`); the study's builder puts its four hero parts onto round 9c, with a short moulded base under the finial and a repaired mirror gate for the feet, and makes a lit view file with round 9c as built beside the house with the hero parts. Then one critic, then the maintainer.
+
+## The broken wall, step 2e checked: ready for step 3 when five points close; decisions LD55 to LD61 (2026-11-27, recorded 19:23)
+
+**Step 2e** (`WORK\build\v08\wall_broken\s6_step2e`, result written 18:24): the owner built LD48 to LD54. Its own suite: 1,005 tests, 0 failures. The body reaches the deck edge within 0.0718 m on 8 of 8 flanks; a deck row under a thin lip of the deck gets a lip prism that overlaps its row prism. The members of a band tear are cut with the band. The build audit judges the end-on tone on a render of the built piece (main sun 0.5572, 0.5314, 0.5422 and 0.5389 on seeds 5, 7, 11 and 101, inside 0.52 to 0.57). The stretched stone UVs came from a single precision barycentric in `add_lip`. The kit's gates still fail 1, 2, 0 and 3 rows on the four seeds. The owner changed the kit's gate file beyond the two asked changes: the references of G10 and G4 and new G11 core rows.
+
+**The independent check** (`s6_step2e\check\CHECK_S6_STEP2E.md`, 19:19): READY when named points close. Its own suite run on a snapshot: 1,005 tests, 0 failures, 1 skip from the snapshot's place. LD48, LD51 and LD54 met; LD53 met by measure; LD52 partly (the repair has no test); LD49 met in the code and not on the mesh. Its findings:
+
+- HIGH: G10 passes only because its reference moved. Past 0.02 m the owner's reference is the row's plane, not the tooth of the course. On seed 5 the step 2d reference reads 40, 0, 6 and 9 samples where the new one reads 0. The member ends stand 0.10 to 0.13 m in front of their own course's tooth, and on seed 101 one pokes out of the staircase.
+- MEDIUM: G3 judges a cut vertex in X only (a cut vertex moved 0.01 m along its normal is caught on 34 to 92 of about 500); the row fit now raises on 7 seeds that built at step 2d; five real mutants survive (the lip's foot, the single precision barycentric, the G3 and G4 limits, the core gate's mean).
+- The owner's claim that the builds did not change after its last repair is untrue for the bodies of two seeds.
+- The look, largest first: both torn edges read as regular staircases from the concept camera; the member end on seed 101; straight seams in the core where the mapping turns; a cut member end shows the wall's grey stone; one lone post on a deck.
+
+- **LD55.** A member's end stands on its own course: the members of a band tear are cut by the tooth of their course, and G10 takes the tooth as its reference again. The owner's G10 reference is not confirmed.
+- **LD56.** G3: a cut vertex must lie on the solid's surface or inside it.
+- **LD57.** The row fit does not raise on a seed that built at step 2d. A test covers fixture and kit seeds 1 to 60: each plans, or raises with a reason that the test lists.
+- **LD58.** One test for each real surviving mutant; the core gate judges its worst triangles, not the mean.
+- **LD59.** G11 leaves a kept sliver triangle (a height under the sliver limit) out of its density rows and reports the count and the largest cap; more than 12 a piece, or a cap over 0.0002 m, fails. The 8 triangles that failed are kept slivers, so a collapse of torn slivers does not reach them.
+- **LD60.** The overlapping lip prism is accepted. The masonry style keeps its deck limit of 0.35. `add_lip` moves no vertex within the chip margin past a face. The budget is measured again after the lip (the check reads 2,660 and 4,522), with a margin of 10 percent. The low sun is reported from each flank's own end.
+- **LD61.** The cut end of a member shows the member's stone, not the wall's. A parapet post stands only with a rail beside it, or as a broken stub of at most 0.4 m.
+
+Step 2f runs (the same owner, `WORK\build\v08\wall_broken\s6_step2f`). Step 3 takes the look with the mound: the regular staircase of the torn edges, the core's seams, the town teeth that read as shelves, the block ends that read as cuboids, and the mound as a heap of large carved blocks.
+
+## House B2, round 9: the open gable, the grain and the made knee are built (HB11, HB12); round 9b (2026-11-27, recorded 17:11)
+
+**Round 9 came back** (about 17:10; `WORK\kit_full\house_b2\builds\r9`, note `R9_NOTE.md`, result `house_b2_r9_result.json`). The builder reports HB7, HB8, HB9, HB2, HB5, HB6, the post and the finial rule as met, each with a control and a plant: the view rays through the openings meet 0 back faces, 0 holes and 0 backing (r8 as the control: 976 rays on the backing); 0 grain failures on every wood member; the r8 knee as a plant fails on 880 of 880 faces; the finial has 0 roof crossings (r8: 4). Triangles: 31,942 at level 0, 20,922 at level 3, 11,822 at level 6. The whole suite of the tree ran 2,877 tests with 6 failures (bodies of three other pieces and the level rows of three others); the builder says that none is from house B2 and none is new. Not yet checked by an independent checker.
+
+The builder's own look found one fault that its gates had passed: a staircase of short grain steps at every ring of the post's flare and base (each band of the turned mapping took its own mid radius). It wrote a test, changed the mapping to one reference radius for the whole solid and built again. A grain gate for each face alone cannot see a fault between faces.
+
+**The lead's look** (the three sheets under `builds\r9\sheets`: his three views with r8 beside r9, the fronts at 8 m and 15 m with the gable from the ground, and 30 junction views). The slate is gone from the gable. The grain runs up the posts and round the arch ribs. Each knee is a plain block between two straight stops. Two things that the maintainer would circle: from below, the leaf holes of the gable web show roof boards of the same wood directly behind them, so the pierced work reads as scallops; and the roof space behind the screen is flat boards with nothing in it.
+
+- **HB11.** The roof space gets its structure: rafters under the boards on both slopes, a collar tie for each inner pair and a ridge board, in the plain wood set, at level 0 (at most 2,000 triangles). The rafter depth sets the boards back behind the pierced work.
+- **HB12.** The post's sectors are cut at the far levels (52 at level 0, 16 at level 3, 8 at level 6), and the arch rib's segments where the outline rule allows. The shares were 0.655 and 0.370 against the aims 0.4 and 0.18.
+- The plain knee block stays for now; a carved knee block is a later hero part, and the maintainer decides when he sees the house. The carving on the frame's inner face stays.
+
+**In work:** round 9b (the same builder, `builds\r9b`). Then: one independent checker on 9b; the study's builder puts its four hero parts on 9b (with the finial's pedestal shortened and the feet's mirror gate repaired); one critic; then a view for the maintainer with every fault named first.
+
+## Forms set 1 checked (FS1-1 to FS1-6); the breach's step 2d checked (LD48 to LD54); the study's post and finial (2026-11-27, recorded 16:16)
+
+**The study** (`WORK\kit_full\hp_bake_b2`). After HB10 the post still had a soft base with a fanned grain, and the finial was an 8 sector cage without a point. Repaired (marker `BASE_FINIAL_REPAIR_DONE.txt`, 15:11) and looked at by the lead (`renders\view8`, `view9`):
+
+- **HB10a.** A turned post takes a cylindrical mapping (the grain in meridian planes) and crisp profile breaks. The post: 2,496 triangles. The finial: 16 sectors, one fine point, 1,344 triangles, 0 crossings against the roof.
+- Open on the study: the plain tall square pedestal under the finial; the feet's mirror gate (the builder's pick: compare decoded normals). One critic judges the study after round 9 of the house is back and the study's parts stand on it.
+
+**Forms set 1** (`WORK\kit_full\forms_set_1`): the 18 approved massing forms as three staged kit files (`rivendell_house_types_kit.fbx` 9 pieces, `rivendell_hall_types_kit.fbx` 6, `rivendell_open_types_kit.fbx` 3; 489,875 triangles by the builder's three sums; one new material `t_rivendell_wood_plain_a`; no bodies, no lower levels). Nothing is in the module. The independent check (`check\CHECK_FORMS_SET_1.md`, 16:12): SAFE WHEN NAMED POINTS CLOSE. No target exists in the module, no name clashes (43 names against 56,629 file names), each md5 equals the copy plan, and the copy with its undo works on a fake module. The points: the gable frames of `rivendell_house_eave_loggia_16m_a` and `_eave_belvedere_16m_a` pass 0.497 m and 0.477 m through their roofs (the builder's apex gate had no members listed for the three eave forms, so its claim of 0 crossings on every gabled form was not true); the finials of the three great halls pass through the hipped peak (29 to 39 crossing pairs); 17 of 18 pieces still show small faces from behind to the check's eyes; the import steps name the FBX files before the material. The lead looked at the check's sheets of the eave gables and of the faults from the eyes.
+
+- **FS1-1.** The apex rule covers every gable frame of every form. The gate lists members and roofs for each form and fails on an empty list for a form with a gable or a finial.
+- **FS1-2.** A finial on a hipped peak stands on a saddle cap that sits over the peak: no face of the finial or the cap passes through the roof, and no gap shows sky. Built now, not in a later round.
+- **FS1-3.** The check's eyes join the winding gate (12 directions, 1.3 and 2.5 times the radius, four heights, the floor eyes); then the twin pass. Target: 0 faces hit by 3 or more rays with 0.01 m2 or more.
+- **FS1-4.** The import steps name the material first, and they say that the Kit stays open.
+- **FS1-5.** No opening of a form shows the roof's slate (the maintainer on house B2: "Plus dont use the roof texture."). A closed window or door opening takes the plain wood set, the grain upright.
+- **FS1-6.** The sentence on the wood colour in `MATERIALS.md` gets its two measured values.
+
+Repair 1 runs (one builder, brief `WORK\kit_full\forms_set_1\BRIEF_REPAIR_1.md`); then one independent check of the change, then the copy into the module. Owed and stated in the set's doc: bodies, lower levels, the cream tiling set (1,275 m2 of cream reads as stone until then).
+
+**The breach, step 2d** (`WORK\build\v08\wall_broken\s6_step2d`): LD40 to LD47 built; own suite 980 tests, 0 failures; the piece builds on seeds 5, 7, 11 and 101 (19,999 to 20,519 triangles). The independent check (`check\CHECK_S6_STEP2D.md`, 15:04): READY for step 3 when the named points close. LD41, LD43 (the build), LD44, LD45 met; LD40 and LD46 partly. The points: the merged prisms pulled the body back from the visible deck edge (up to 0.322 m on 4 of 8 flanks, against 0.093 m at step 2c; the gate passed at a limit of 0.35); no test reads the tone of the built piece (the mutant K6 survives; in the low sun seeds 7 and 11 read 0.508 and 0.518, under the window); the kit's gates fail 6 to 10 of about 136 rows on each built seed (G3, G10, G11, and G9 on seed 101). The lead looked at the check's sheet: the torn ends read as stepped teeth with a dark core; the core's texture breaks at strip edges; the mound is a gravel heap, far from the concept's heap of carved blocks (step 3).
+
+- **LD48.** The deck row stays out of a merged run. The body reaches the visible deck edge within 0.10 m on every flank, and the gate's limit becomes 0.10.
+- **LD49 (the owner's D1).** The members of a band tear are cut with the band itself. The shifted copies of the skins stay only for the stage 5 outline tears.
+- **LD50.** The kit's gate file is on the write list of step 2e: its stone model reads the raw relief cells (R1), and G3 counts a vertex on the stone model within 2 mm as a cut vertex. No other gate is loosened.
+- **LD51.** The tone window is judged on a render of the built piece at each build, by the build audit, in the main sun. The low sun is measured and reported, not gated.
+- **LD52.** G11 (stretched UVs on a few face triangles) is step 2e's to find and repair. G9 on seed 101 (one face of the mound) goes to step 3.
+- **LD53.** The core's texture does not break at a strip edge: one texel density for the core of a flank (within 10 percent), a mapping that runs through over neighbour strips, a stretch of at most 1.25, with a gate.
+- **LD54.** The band budget is tied to a measurement; the plan test gets its own expectation; dead asserts of the style test run on a named fixture or go; one test with a stone that kinks in z.
+
+Step 2e runs (one owner, brief `WORK\build\v08\wall_broken\s6_step2e\BRIEF_STEP2E.md`). LD47 stays. Step 3 owns the mound, the town teeth that read as shelves and the field block ends that read as cuboids.
+
 ## House B2 shown and marked: the open gable and the texturing faults (HP1, HB7 to HB10); round 9 (2026-11-27, recorded 13:07)
 
 **The study came back** (12:54; `WORK\kit_full\hp_bake_b2`): four hero parts of house B2 (foot scroll, post capital, finial, front door leaves) went through high poly, low poly, unique UVs and a bake on four 1024 px ornament sets, all from the Tripo sculpts of set 2; 23,698 triangles after against 28,708 as built. The plates, the ribs, the cap rail, the frames, the other doors, the mesh pass, the far levels and the body were not done. The lead's look: the capitals and the door leaves are a clear gain at 8 m; the foot scroll has black holes and torn patches, because a crumpled quad retopology was wrapped round a 41 mm deep relief.

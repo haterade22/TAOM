@@ -1,0 +1,29 @@
+title = "Carry every eave, and take its depth from the approved look"
+line = "Carry every eave on a colonnade or on brackets. Three of four reference buildings overhang 2.2 m; where an approved picture shows the eave, its depth comes from the picture."
+why = "A deep eave casts a long shadow line on the wall and calms the roof edge; an eave that is carried reads as construction."
+area = "asset-craft"
+status = "active"
+next = "An eave report (the plan distance from the roof's lowest edge to the wall) in the build audit, then a minimum for each building class, taken from the approved picture of that class. A target from the reference until the maintainer confirms it on a build."
+
+[when]
+outside = ["*lothlorien*building*.py", "*lothlorien*massing*.py", "*lothlorien*parts*.py", "*lothlorien*profile*.py"]
+tasks = ["lothlorien eave", "lothlorien roof edge", "elven kit eave"]
+
+[[evidence]]
+grade = "measured"
+value = "Reference eave overhang: 2.29, 2.25 and 2.23 m on three buildings (storeys 5.07 to 6.6 m), 0.55 m on the fourth (storeys 6.07 and 6.36 m). Ours: 0.02 to 0.84 m."
+method = "the teardown record docs/knowledge/teardowns/2026-11-27-elven-building-composition.md; one script td_measure.py on four reference buildings and seven files of ours, reports compare_table.md, kept with the kit job outside the repo"
+date = 2026-11-27
+
+[[evidence]]
+grade = "inferred"
+value = "The mechanism in why is the reading of the teardown's worker and of the kit lead, not a measured effect and not the maintainer's words."
+date = 2026-11-27
+
+[[evidence]]
+grade = "inferred"
+value = "The pale lace concept picture that the maintainer chose on 2026-11-27 shows steep swept gables, a shallow eave and storeys of about two figures. This is the kit lead's reading by eye; no script measured the picture."
+date = 2026-11-27
+
+[[source]]
+teardown = "2026-11-27-elven-building-composition"

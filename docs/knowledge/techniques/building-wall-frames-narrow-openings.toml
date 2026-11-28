@@ -1,0 +1,24 @@
+title = "Frame tall narrow openings with a solid wall"
+line = "Give each facade a solid wall or frame round its openings: an opening share of 0.33 to 0.54, lancets 0.7 to 0.9 m wide and 1.8 to 2.6 m tall, never glass slabs as the wall."
+why = "A solid surface gives each opening an edge and a shadow, and a narrow lancet repeated against a wide wall is the rhythm of the facade."
+area = "asset-craft"
+status = "active"
+next = "A report of the opening share by rays for each facade in the build audit of a Lothlorien building, then a gate with the range. The earlier generator's gable() builds no wall plate and acts against it. A target from the reference until the maintainer confirms it on a build."
+
+[when]
+outside = ["*lothlorien*building*.py", "*lothlorien*massing*.py", "*lothlorien*parts*.py", "*lothlorien*profile*.py"]
+tasks = ["lothlorien facade", "lothlorien window", "lothlorien walls", "elven kit facade"]
+
+[[evidence]]
+grade = "measured"
+value = "Reference facades: opening share 0.33 to 0.54 at a 1.0 m depth; window frames 0.73 to 0.92 m wide and 1.78 to 2.61 m tall (medians of four buildings). Rejected pilot house: 0.76 with no wall, panes 1.98 m wide (loose: a frame against a pane). One rejected build, the massing copy, has 0.325."
+method = "the teardown record docs/knowledge/teardowns/2026-11-27-elven-building-composition.md; one script td_measure.py on four reference buildings and seven files of ours, reports compare_table.md, kept with the kit job outside the repo"
+date = 2026-11-27
+
+[[evidence]]
+grade = "inferred"
+value = "The mechanism in why is the reading of the teardown's worker and of the kit lead, not a measured effect and not the maintainer's words."
+date = 2026-11-27
+
+[[source]]
+teardown = "2026-11-27-elven-building-composition"

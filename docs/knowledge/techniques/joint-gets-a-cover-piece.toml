@@ -1,0 +1,24 @@
+title = "Give each junction of parts a cover piece"
+line = "Where two wall or roof parts meet, place a piece made for that junction (a corner, a merger, a filler, a cap); do not leave two parts to cross in view."
+why = "A piece made for the junction hides where parts meet, so the joint reads as made."
+area = "asset-craft"
+status = "active"
+next = "A corner, merger and filler family for each wall family of the kit, and a junction view in the looks of every build. A target from the reference until the maintainer confirms it on a build."
+
+[when]
+outside = ["*lothlorien*building*.py", "*lothlorien*massing*.py", "*lothlorien*parts*.py", "*lothlorien*profile*.py"]
+tasks = ["lothlorien joints", "lothlorien junction", "lothlorien corner", "elven kit joints"]
+
+[[evidence]]
+grade = "measured"
+value = "Reference: cover pieces (corners, fillers, concealing pieces) are 0.05 to 0.11 of the area in four buildings. Ours: none classed as a cover piece in any build. The class shares are loose: the reference is classed by mesh name and ours by object name. Parts overlap as often in ours (0.58 to 0.77 of near pairs) as in the reference (0.49 to 0.63): the difference is the cover piece, not the overlap."
+method = "the teardown record docs/knowledge/teardowns/2026-11-27-elven-building-composition.md; one script td_measure.py on four reference buildings and seven files of ours, reports compare_table.md, kept with the kit job outside the repo"
+date = 2026-11-27
+
+[[evidence]]
+grade = "inferred"
+value = "The mechanism in why is the reading of the teardown's worker and of the kit lead, not a measured effect and not the maintainer's words."
+date = 2026-11-27
+
+[[source]]
+teardown = "2026-11-27-elven-building-composition"

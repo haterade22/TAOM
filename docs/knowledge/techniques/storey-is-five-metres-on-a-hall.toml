@@ -1,0 +1,29 @@
+title = "Give a ground hall storeys of 5 m and more"
+line = "Set the storeys of a hall on the ground at 5 m and more, as the reference does; a house in a tree takes its storey height from its approved picture."
+why = "A tall storey sets the scale of doors, columns and windows against a figure of 1.8 m."
+area = "asset-craft"
+status = "active"
+next = "A storey report from the floor levels in the build audit, and a storey value for each building class in its brief. A target from the reference until the maintainer confirms it on a build."
+
+[when]
+outside = ["*lothlorien*building*.py", "*lothlorien*massing*.py", "*lothlorien*parts*.py", "*lothlorien*profile*.py"]
+tasks = ["lothlorien storey", "lothlorien hall", "elven kit storey"]
+
+[[evidence]]
+grade = "measured"
+value = "Reference main storey steps: 5.07, 5.4, 6.6 and 6.12, 6.07 and 6.36 m (floor levels clustered at 0.3 m and kept at 5 percent of the floor area; small steps of 0.3 to 0.7 m are left out). Ours: 2.59 to 3.45 m."
+method = "the teardown record docs/knowledge/teardowns/2026-11-27-elven-building-composition.md; one script td_measure.py on four reference buildings and seven files of ours, reports compare_table.md, kept with the kit job outside the repo"
+date = 2026-11-27
+
+[[evidence]]
+grade = "inferred"
+value = "The mechanism in why is the reading of the teardown's worker and of the kit lead, not a measured effect and not the maintainer's words."
+date = 2026-11-27
+
+[[evidence]]
+grade = "inferred"
+value = "The pale lace concept picture that the maintainer chose on 2026-11-27 shows steep swept gables, a shallow eave and storeys of about two figures. This is the kit lead's reading by eye; no script measured the picture."
+date = 2026-11-27
+
+[[source]]
+teardown = "2026-11-27-elven-building-composition"

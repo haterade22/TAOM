@@ -1,0 +1,24 @@
+title = "Model the tile courses at the roof's edges over a plain plane"
+line = "Build a roof as a plain plane with modelled tile courses at the eave, the verge and the ridge, in three tile tones; the far levels keep the plane only."
+why = "Real tile edges give the eave and the verge a broken line and a shadow, and three tones vary the slope; a single thin shell has neither."
+area = "asset-craft"
+status = "active"
+next = "A shared roof builder that lays edge courses on a plane inside a triangle budget, and a tile set in cream, brown and tan. A full tile layer does not fit a house budget of 32,000 triangles; edge courses only is the kit lead's reading, not built. A target from the reference until the maintainer confirms it on a build."
+
+[when]
+outside = ["*lothlorien*building*.py", "*lothlorien*massing*.py", "*lothlorien*parts*.py", "*lothlorien*profile*.py"]
+tasks = ["lothlorien roof tiles", "lothlorien tile roof", "elven kit roof tiles"]
+
+[[evidence]]
+grade = "measured"
+value = "Reference roof: a plane of 28 triangles under a tile layer of 7,330 triangles for 9.3 x 8.5 m, tones in shares of 64, 28.5 and 7 percent; about 80,000 tile triangles on the house. Ours: one shell 0.12 m thick."
+method = "the teardown record docs/knowledge/teardowns/2026-11-27-elven-building-composition.md; one script td_measure.py on four reference buildings and seven files of ours, reports compare_table.md, kept with the kit job outside the repo"
+date = 2026-11-27
+
+[[evidence]]
+grade = "inferred"
+value = "The mechanism in why is the reading of the teardown's worker and of the kit lead, not a measured effect and not the maintainer's words."
+date = 2026-11-27
+
+[[source]]
+teardown = "2026-11-27-elven-building-composition"

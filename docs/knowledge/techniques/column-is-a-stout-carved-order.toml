@@ -1,0 +1,24 @@
+title = "Make a column a stout order with a base and a capital"
+line = "Give a column a height of 6.5 to 9.5 times its width, with a base and a capital; a thin tube post is not a column."
+why = "A post many times thinner than its height reads as wire, not as a member that carries a roof."
+area = "asset-craft"
+status = "active"
+next = "A slenderness report for each column island in the build audit, then a gate. The earlier generator's posts of 0.105 m radius act against it. A target from the reference until the maintainer confirms it on a build."
+
+[when]
+outside = ["*lothlorien*building*.py", "*lothlorien*massing*.py", "*lothlorien*parts*.py", "*lothlorien*profile*.py"]
+tasks = ["lothlorien column", "lothlorien posts", "lothlorien arcade", "elven kit column"]
+
+[[evidence]]
+grade = "measured"
+value = "Reference columns: height over width 6.56, 9.35, 8.47 and 6.94 (medians of four buildings). Rejected pilot house 29, pilot court 12.3; the massing copy has 4.3."
+method = "the teardown record docs/knowledge/teardowns/2026-11-27-elven-building-composition.md; one script td_measure.py on four reference buildings and seven files of ours, reports compare_table.md, kept with the kit job outside the repo"
+date = 2026-11-27
+
+[[evidence]]
+grade = "inferred"
+value = "The mechanism in why is the reading of the teardown's worker and of the kit lead, not a measured effect and not the maintainer's words."
+date = 2026-11-27
+
+[[source]]
+teardown = "2026-11-27-elven-building-composition"

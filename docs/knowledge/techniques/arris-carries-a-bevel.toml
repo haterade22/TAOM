@@ -1,0 +1,24 @@
+title = "Bevel the arrises that a player sees close"
+line = "Chamfer the arrises of members that a player sees from 3 m: the reference bevels 62 to 69 percent of its feature edges."
+why = "A chamfer catches a highlight on every arris; a sharp box edge reads as a block-out."
+area = "asset-craft"
+status = "active"
+next = "A bevel share report for each piece in the build audit, with tubes left out, then a minimum for near members. A target from the reference until the maintainer confirms it on a build."
+
+[when]
+outside = ["*lothlorien*building*.py", "*lothlorien*massing*.py", "*lothlorien*parts*.py", "*lothlorien*profile*.py"]
+tasks = ["lothlorien chamfer", "lothlorien bevel", "elven kit bevel"]
+
+[[evidence]]
+grade = "measured"
+value = "Reference: 0.62 to 0.69 of feature edges (20 to 70 degrees between faces) are bevelled; the 5th percentile of feature edge length is 3 to 14 mm. Ours: pilot court 0.18, massing copy 0.24. A faceted tube counts as bevelled in this measure, so the tree tower (0.81) and the arcade of another kingdom's parts (0.72) read higher than the reference."
+method = "the teardown record docs/knowledge/teardowns/2026-11-27-elven-building-composition.md; one script td_measure.py on four reference buildings and seven files of ours, reports compare_table.md, kept with the kit job outside the repo"
+date = 2026-11-27
+
+[[evidence]]
+grade = "inferred"
+value = "The mechanism in why is the reading of the teardown's worker and of the kit lead, not a measured effect and not the maintainer's words."
+date = 2026-11-27
+
+[[source]]
+teardown = "2026-11-27-elven-building-composition"

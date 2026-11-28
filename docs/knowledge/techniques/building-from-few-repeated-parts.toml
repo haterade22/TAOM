@@ -1,0 +1,24 @@
+title = "Compose a building from few parts, each placed many times"
+line = "Compose a building from a small family of parts (the reference uses 43 to 79 a building) and place each many times; do not make a new mesh for each place."
+why = "Few parts repeated read as one family, and a scene builder can place the same parts again."
+area = "asset-craft"
+status = "active"
+next = "A count of placed against distinct parts in the build audit. Whether the engine and the Modding Kit take an uneven scale on a static piece is not checked: check it before a part is stretched in a scene. A target from the reference until the maintainer confirms it on a build."
+
+[when]
+outside = ["*lothlorien*building*.py", "*lothlorien*massing*.py", "*lothlorien*parts*.py", "*lothlorien*profile*.py"]
+tasks = ["lothlorien kit composition", "lothlorien donor parts", "elven kit composition"]
+
+[[evidence]]
+grade = "measured"
+value = "Reference: 394 placed parts from 56 meshes (house), 1,726 from 79 (palace); 52 to 62 percent of placements have an uneven scale. Ours: no mesh placed twice in the pilot house, the court or the massing copy. Loose: distinct parts are counted by source mesh for the reference and by a triangle and area signature for ours."
+method = "the teardown record docs/knowledge/teardowns/2026-11-27-elven-building-composition.md; one script td_measure.py on four reference buildings and seven files of ours, reports compare_table.md, kept with the kit job outside the repo"
+date = 2026-11-27
+
+[[evidence]]
+grade = "inferred"
+value = "The mechanism in why is the reading of the teardown's worker and of the kit lead, not a measured effect and not the maintainer's words."
+date = 2026-11-27
+
+[[source]]
+teardown = "2026-11-27-elven-building-composition"

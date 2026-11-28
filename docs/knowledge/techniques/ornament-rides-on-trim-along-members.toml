@@ -1,0 +1,24 @@
+title = "Carry ornament on trim along the members, not on loose objects"
+line = "Put ornament on crest, rib and gable trims along the members (1.5 to 5 percent of the area in the reference) and keep loose ornament objects under 0.2 percent."
+why = "Crests and ribs read as part of the construction; loose loops and leaves read as stuck on."
+area = "asset-craft"
+status = "active"
+next = "A class share report (trim against loose ornament) in the build audit. The earlier rail generator puts a closed loop in every cell and acts against it. A target from the reference until the maintainer confirms it on a build."
+
+[when]
+outside = ["*lothlorien*building*.py", "*lothlorien*massing*.py", "*lothlorien*parts*.py", "*lothlorien*profile*.py"]
+tasks = ["lothlorien ornament", "lothlorien trim", "lothlorien rail", "elven kit ornament"]
+
+[[evidence]]
+grade = "measured"
+value = "Reference: trim 0.015 to 0.05 of the area, loose ornament 0 to 0.0015. Rejected pilot house: trim 0, loose ornament 0.039; the pilot court has trim 0.08 and loose ornament 0.010. The class shares are loose: the reference is classed by mesh name and ours by object name."
+method = "the teardown record docs/knowledge/teardowns/2026-11-27-elven-building-composition.md; one script td_measure.py on four reference buildings and seven files of ours, reports compare_table.md, kept with the kit job outside the repo"
+date = 2026-11-27
+
+[[evidence]]
+grade = "inferred"
+value = "The mechanism in why is the reading of the teardown's worker and of the kit lead, not a measured effect and not the maintainer's words."
+date = 2026-11-27
+
+[[source]]
+teardown = "2026-11-27-elven-building-composition"

@@ -1,0 +1,29 @@
+title = "Keep one roof pitch across a building"
+line = "Use one roof pitch for all main roofs of a building; only a spire or a turret cap differs. The reference uses 42 degrees; where an approved picture shows the roof, the pitch comes from the picture."
+why = "One pitch across a building reads as one construction; shells of several pitches read as costume."
+area = "asset-craft"
+status = "active"
+next = "A pitch report (area weighted percentiles of the roof faces) in the build audit, then a gate on the spread of the main roofs. The 42 degrees of the reference is not the Lothlorien value. A target from the reference until the maintainer confirms it on a build."
+
+[when]
+outside = ["*lothlorien*building*.py", "*lothlorien*massing*.py", "*lothlorien*parts*.py", "*lothlorien*profile*.py"]
+tasks = ["lothlorien roof pitch", "lothlorien roof", "elven kit roof"]
+
+[[evidence]]
+grade = "measured"
+value = "Reference roof pitch: median 42.5 degrees and 10th percentile 38.5 in all four buildings. Rejected pilot house: median 66.7, from 53.3 to 71.1; pilot court from 4.9 to 72.8. Two rejected builds (the tree tower, the massing copy) have a calm 45 degrees."
+method = "the teardown record docs/knowledge/teardowns/2026-11-27-elven-building-composition.md; one script td_measure.py on four reference buildings and seven files of ours, reports compare_table.md, kept with the kit job outside the repo"
+date = 2026-11-27
+
+[[evidence]]
+grade = "inferred"
+value = "The mechanism in why is the reading of the teardown's worker and of the kit lead, not a measured effect and not the maintainer's words."
+date = 2026-11-27
+
+[[evidence]]
+grade = "inferred"
+value = "The pale lace concept picture that the maintainer chose on 2026-11-27 shows steep swept gables, a shallow eave and storeys of about two figures. This is the kit lead's reading by eye; no script measured the picture."
+date = 2026-11-27
+
+[[source]]
+teardown = "2026-11-27-elven-building-composition"

@@ -1,0 +1,26 @@
+title = "Measure a kit bash by the donor share of what the eye sees"
+line = "In each round of a kit bash, render an id pass from the main camera and report the share of the building's pixels that are donor parts; a round that lowers it needs a stated reason."
+why = "Rounds that chase a concept picture add generated ornament one request at a time, and the made parts that carry the kit's look are pushed out of the places where the eye lands, while every gate still passes."
+area = "asset-craft"
+status = "active"
+ask = "From the main camera, which share of the building's pixels are donor parts, and did this round lower it?"
+see = "docs/kitbash/lothlorien-design-language-v2.md#The method: a kit bash from made parts"
+next = "The id pass and the share as a row of the build audit of a kit bash form, with a floor that the lead sets for each form; today it is the critic's script c_idpass.py, kept with the kit job outside the repo. Run an independent critic after the second round of a form, not after the fifth."
+
+[when]
+outside = ["*lothlorien*building*.py", "*lothlorien*massing*.py", "*lothlorien*parts*.py", "*lothlorien*profile*.py"]
+tasks = ["kit bash form", "kit bash round", "donor parts share", "elven kit composition"]
+
+[[evidence]]
+grade = "measured"
+value = "Lothlorien form 1, round 5: donor parts were 0.144 of the building's pixels from the concept picture's camera (0.085 from the south, 0.145 from the north) and 0.075 of its area; placed over distinct parts in the house 1.9 against 4.5 to 21.8 in the reference buildings. Round 1 used the kit's tile assembly, roof and roof trims; round 5 used none. The form held 16 hook curls and a toothed fringe on every verge, and an independent critic's verdict was: do not show it."
+method = "the critic's id pass (c_idpass.py: an object index render, donor against new objects; plant: the walk's tiles forced to donor gives 0.320) and the teardown's td_measure.py on a copy of form_01_r5.blend; report forms_r1/form_01/critic/FORM_01_CRITIQUE.md in the Lothlorien kit job, outside the repo"
+date = 2026-11-27
+
+[[evidence]]
+grade = "inferred"
+value = "The cause, by the kit lead's own reading of its briefs: rounds 3 to 5 asked for curled tips, a fringe, crockets and modelled tracery to match a concept picture, against the design language's own row (one restrained curl at most), and no brief asked for the donor share. No builder gate measures it."
+date = 2026-11-27
+
+[[source]]
+issue = 1621
