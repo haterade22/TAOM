@@ -8,23 +8,28 @@ using TAOM.Client.Adapters;
 namespace TAOM.Features.OrderFlagColour.Hooks;
 
 /// <summary>
-/// Patch179 (docs/features/order-flag-colour.md): a postfix on the private <c>OrderTroopPlacer.AddOrderPositionEntity</c> (v1.5.7
+/// Patch179 (docs/features/order-flag-colour.md): a prefix and postfix on the private <c>OrderTroopPlacer.AddOrderPositionEntity</c> (v1.5.7
 /// OrderTroopPlacer.cs:503), which builds and places the base game's order flags for a move, a drag or a formation preview, in the normal camera as
-/// in the Seat. It tints the flag it just placed, once, with <see cref="OrderFlagTint"/>. It stands down in a multiplayer session (the order
-/// code there is the server's), and tints in every single-player battle. Its callers are the placer's own preview methods in the mission screen
-/// tick, on the main thread. <c>____orderPositionEntities</c> injects the private field <c>_orderPositionEntities</c>: three underscores, and the field's own leading underscore stays.
+/// in the Seat. The loop at lines 505-512 creates the missing flags; the method then calls SetAlpha, FadeIn or FadeOut on the flag at the index
+/// (lines 516-528). The prefix keeps the list's count in <c>__state</c> and the postfix tints only the flags the loop just created, so each flag is tinted
+/// once, at creation, and the base game's alpha and fades are never overwritten. It stands down in a multiplayer session (the order code there is the
+/// server's), and tints in every single-player battle. Its callers are the placer's own preview methods in the mission screen tick, on the main thread.
+/// <c>____orderPositionEntities</c> injects the private field <c>_orderPositionEntities</c>: three underscores, and the field's own leading underscore stays.
 /// </summary>
 [HarmonyPatch(typeof(OrderTroopPlacer), "AddOrderPositionEntity")]
 [HarmonyPatchCategory(OrderFlagColourModule.PatchCategory)]
 public static class Patch179_OrderFlagColour
 {
+    [HarmonyPrefix]
+    public static void Prefix(List<GameEntity> ____orderPositionEntities, out int __state) =>
+        __state = GameNetwork.IsMultiplayer ? -1 : ____orderPositionEntities.Count;
+
     [HarmonyPostfix]
-    public static void Postfix(int entityIndex, List<GameEntity> ____orderPositionEntities)
+    public static void Postfix(List<GameEntity> ____orderPositionEntities, int __state)
     {
-        if (GameNetwork.IsMultiplayer || entityIndex < 0 || entityIndex >= ____orderPositionEntities.Count)
+        if (__state < 0)
             return;
-        var flag = ____orderPositionEntities[entityIndex];
-        if (OrderFlagTint.NeedsTint(flag))
-            OrderFlagTint.Apply(flag);
+        foreach (var index in OrderFlagTint.CreatedIndexes(__state, ____orderPositionEntities.Count))
+            OrderFlagTint.Apply(____orderPositionEntities[index]);
     }
 }

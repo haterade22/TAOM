@@ -7,7 +7,7 @@ namespace TAOM.Client.Features.MarshalsWord.UI;
 /// <summary>
 /// A zero-size child of an order set's column of entries (OrderSetBar.xml:15-16) that keeps the column on the screen. Vanilla anchors the column to the top of its
 /// set's row, so a set low in the list, as Marshal's Word is, ran its lower entries off the bottom of the page. Every frame this reads where the parent column
-/// would sit without its own offset and moves the parent up by <see cref="MarshalPanelRules.ColumnShift"/>. A vanilla set never overflows, so for it the shift stays zero.
+/// would sit without its own offset and moves the parent up by <see cref="MarshalPanelRules.ColumnShift"/>. The shift is zero while the column fits, so only a set whose column would leave the screen moves, vanilla or ours. It can show one frame at the old place when a set is first selected, because the widget reads the layout after it is made.
 /// Named with the Taom prefix because widget types are keyed on the simple name across every loaded assembly.
 /// </summary>
 public class TaomOrderColumnClampWidget : Widget

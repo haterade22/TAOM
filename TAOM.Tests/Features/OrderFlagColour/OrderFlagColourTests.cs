@@ -1,3 +1,4 @@
+using System.Linq;
 using System.Text.RegularExpressions;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using TAOM.Client.Adapters;
@@ -20,13 +21,22 @@ public class OrderFlagColourTests
     }
 
     [TestMethod]
-    public void TheTint_SetsTheFactorColourAndAnAlwaysVisibleContour_FromOneConstant()
+    public void TheTint_SetsOnlyTheFactorColour_FromOneConstant_WithNoContourToOutliveAFade()
     {
         var code = Code("Client/Adapters/OrderFlagTint.cs");
 
-        StringAssert.Contains(code, "flag.SetFactorColor(Colour);");
-        StringAssert.Contains(code, "flag.SetContourColor(Colour, alwaysVisible: true);");
-        StringAssert.Contains(code, "flag.GetFactorColor() != Colour");
+        StringAssert.Contains(code, "internal static void Apply(GameEntity flag) => flag.SetFactorColor(Colour);");
+        Assert.IsFalse(code.Contains("SetContourColor("), "the base game fades and hides these flags; a contour could stay bright");
+        Assert.IsFalse(code.Contains("GetFactorColor"), "no per-redraw read: the base game's alpha is not overwritten");
+    }
+
+    [TestMethod]
+    public void CreatedIndexes_AreTheOnesTheCallAdded()
+    {
+        CollectionAssert.AreEqual(new[] { 3, 4 }, OrderFlagTint.CreatedIndexes(3, 5).ToArray());
+        CollectionAssert.AreEqual(new int[0], OrderFlagTint.CreatedIndexes(5, 5).ToArray(), "a redraw of existing flags adds none");
+        CollectionAssert.AreEqual(new[] { 0, 1 }, OrderFlagTint.CreatedIndexes(-1, 2).ToArray());
+        CollectionAssert.AreEqual(new int[0], OrderFlagTint.CreatedIndexes(4, 2).ToArray());
     }
 
     [TestMethod]
@@ -38,14 +48,15 @@ public class OrderFlagColourTests
     }
 
     [TestMethod]
-    public void TheVanillaPatch_TintsTheFlagAtTheIndexItWasGiven_InEverySinglePlayerBattle_AndOnlyOnce()
+    public void TheVanillaPatch_RemembersTheCountInThePrefix_AndTintsOnlyTheFlagsTheLoopCreated_InSinglePlayer()
     {
         var code = Code("Client/Features/OrderFlagColour/Hooks/Patch179_OrderFlagColour.cs");
 
         StringAssert.Contains(code, "[HarmonyPatch(typeof(OrderTroopPlacer), \"AddOrderPositionEntity\")]");
         StringAssert.Contains(code, "[HarmonyPatchCategory(OrderFlagColourModule.PatchCategory)]");
-        StringAssert.Contains(code, "public static void Postfix(int entityIndex, List<GameEntity> ____orderPositionEntities)");
-        StringAssert.Contains(code, "if (GameNetwork.IsMultiplayer || entityIndex < 0 || entityIndex >= ____orderPositionEntities.Count) return;");
-        StringAssert.Contains(code, "if (OrderFlagTint.NeedsTint(flag)) OrderFlagTint.Apply(flag);");
+        StringAssert.Contains(code, "public static void Prefix(List<GameEntity> ____orderPositionEntities, out int __state) => __state = GameNetwork.IsMultiplayer ? -1 : ____orderPositionEntities.Count;");
+        StringAssert.Contains(code, "public static void Postfix(List<GameEntity> ____orderPositionEntities, int __state)");
+        StringAssert.Contains(code, "if (__state < 0) return;");
+        StringAssert.Contains(code, "foreach (var index in OrderFlagTint.CreatedIndexes(__state, ____orderPositionEntities.Count)) OrderFlagTint.Apply(____orderPositionEntities[index]);");
     }
 }
