@@ -55,6 +55,7 @@ Patch177_LoreGreeting --/        |                \
 - The only greeting row haterade22 wrote himself is `str_context_line.taom_nazgul_ally_first` (commit 184d62715d). None of the Nine speaks a pair line (`ShippedLoreGreetingsTests.NoneOfTheNine_SpeaksAPairLine`), so that row is never outranked.
 - Named companion backstories (`OathIntroDialog`, `lord_start` at 110) come after the greeting and are untouched. Named companions are met at placement, so the meeting prefix never fires for them.
 - The attack, parley, surrender, quest, grievance and 24-hour salutation lines are untouched: the greeting postfix runs only when `start_default` is the line shown.
+- A hero the meeting prefix marks met keeps his old `LastMeetingTimeWithPlayer`, and `SetHasMet` is its only writer, so the 24-hour salutation (`start_default_under_24_hours`) never shows for him: each conversation opens with the full greeting, where vanilla says the short salutation during the first day after a meeting.
 
 ## Configuration
 
@@ -74,7 +75,7 @@ Patch177_LoreGreeting --/        |                \
 
 ### Localization
 
-Keys are composed: `taom_loregreet_<speaker>_<listener>`, plus `_hostile` and `_first`. The JSON holds the English, which English shows inline. The English rows for translators belong in `taom_module_strings.xml`, generated from the JSON. They are held out of the repo for now: `lore-greetings-rows.patch` in Luiz's for-haterade folder carries them, with `LoreGreetingsRowsTests.cs` beside it, which pins that every line has its row with the same text and that no row is left without a line. The test lands with the rows.
+Keys are composed: `taom_loregreet_<speaker>_<listener>`, plus `_hostile` and `_first`. The JSON holds the English, which English shows inline. The English rows for translators are the `Lore greetings` block of `taom_module_strings.xml`, which `python tools/harvest_lore_greeting_strings.py --apply` writes from the JSON (dry run by default, `--check` exits 1 when stale). Edit the JSON, then run it. The keys are declared as the `lore_greeting` family in `tools/loc_composed_families.json`, so the orphan row check accepts them.
 
 ### Current Values
 
@@ -106,7 +107,7 @@ The greeting writes only a local text variable. The meeting write (`SetHasMet`) 
 
 - `LoreGreetingsServiceTests`: matching by any id, the pair direction, peace, hostile by war and by side, Neutral, first meeting (player only, fallback, hostile wins), listener order, companions skipped when the speaker rides with the player, gender, prisoner, same person, the meeting flow (marks only when the line it opens exists; skips met, companion-only, gender, co-op client, prisoner, captive context, no lord conversations, wanderer, an attacking lord, a siege), the first-meeting flag used once, only for its speaker, and cleared by the next meeting check for another hero, the `[Check]` lines.
 - `LoreGreetingsConfigProviderTests`: one test per validation rule, trimming, read once.
-- `ShippedLoreGreetingsTests`: the shipped file loads clean, every line is said once, every character id is a shipped hero with the person's gender, none of the Nine speaks, every person is in a pair, the writing rules (no em or en dash, no double quote, at most 160 characters, a full sentence).
+- `ShippedLoreGreetingsTests`: the shipped file loads clean, every line is said once, every character id is a shipped hero with the person's gender, none of the Nine speaks, every person is in a pair, the writing rules (no em or en dash, no double quote, at most 160 characters, a full sentence), every line has its English row with the same text, no two lines share a key, and no row is left without a line.
 - `LoreGreetingsBindingTests` (`RequiresGame`): both targets' shapes, the greeting still sets `VOICED_LINE` through `conversations_set_voiced_line`, the meeting helper still asks `UsesLordConversations` and reads the conversation context before `SetHasMet` and is over 100 IL bytes, `UsesLordConversations` and `HeroHelper.WillLordAttack` keep their public shapes (not inlined into its four callers), `SetHasMet` still writes the meeting time, the category attaches one postfix and one prefix and the JIT accepts them.
 - `LoreGreetingsWiringTests`: the module once, its category at GameInit, no behavior or model, the registrations, both patches initialised, nothing in `IoC.cs` or `SubModule.cs`.
 

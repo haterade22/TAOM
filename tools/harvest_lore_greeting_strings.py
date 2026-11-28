@@ -12,6 +12,9 @@ Usage:
   python tools/harvest_lore_greeting_strings.py           # dry run: prints what would change
   python tools/harvest_lore_greeting_strings.py --apply   # writes the block
   python tools/harvest_lore_greeting_strings.py --check   # exit 1 when the block is stale
+
+Exit 2: the strings file is not pure CRLF, its block sentinels are broken, or the result does not
+parse; nothing is written. Exit 3: a crash.
 """
 
 from __future__ import annotations
@@ -19,9 +22,10 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+import traceback
 from pathlib import Path
 from xml.etree import ElementTree
-from xml.sax.saxutils import quoteattr
+from xml.sax.saxutils import escape
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 GREETINGS_JSON = REPO_ROOT / "Main" / "_Module" / "ModuleData" / "lore_greetings" / "lore_greetings.json"
@@ -35,22 +39,32 @@ CLOSE = "</strings>"
 
 
 def rows(greetings: list[dict]) -> list[str]:
+    """One row per line, trimmed as LoreGreetingsConfigProvider trims; a blank line is no line."""
     out = []
     for pair in greetings:
+        speaker, listener = (pair.get("speaker") or "").strip(), (pair.get("listener") or "").strip()
         for field, suffix in SUFFIXES:
-            line = pair.get(field)
+            line = (pair.get(field) or "").strip()
             if line:
-                key = KEY_PREFIX + pair["speaker"] + "_" + pair["listener"] + suffix
-                out.append(f'\t<string id="{key}" text={quoteattr("{=" + key + "}" + line)} />')
+                key = KEY_PREFIX + speaker + "_" + listener + suffix
+                text = escape("{=" + key + "}" + line, {'"': "&quot;"})
+                out.append(f'\t<string id="{key}" text="{text}" />')
     return out
 
 
 def rewrite(text: str, block: list[str]) -> str:
+    """Replace the one sentinel block, or add it before the closing tag. Raise ValueError on a broken block."""
+    starts, ends = text.count(BLOCK_START), text.count(BLOCK_END)
+    if (starts, ends) not in ((0, 0), (1, 1)) or (starts and text.find(BLOCK_END) < text.find(BLOCK_START)):
+        raise ValueError(f"the block sentinels are broken ({starts} start, {ends} end, or the end comes first): "
+                         "repair them by hand")
     new_block = "\r\n".join([BLOCK_START, *block, BLOCK_END])
-    start, end = text.find(BLOCK_START), text.find(BLOCK_END)
-    if start >= 0 and end > start:
+    if starts:
+        start, end = text.find(BLOCK_START), text.find(BLOCK_END)
         return text[:start] + new_block + text[end + len(BLOCK_END):]
-    close = text.rindex(CLOSE)
+    close = text.rfind(CLOSE)
+    if close < 0:
+        raise ValueError(f"no {CLOSE} closing tag")
     return text[:close] + new_block + "\r\n" + text[close:]
 
 
@@ -67,7 +81,11 @@ def main() -> int:
         print(f"{STRINGS_XML.name} is not pure CRLF: stop", file=sys.stderr)
         return 2
     block = rows(greetings)
-    updated = rewrite(raw, block)
+    try:
+        updated = rewrite(raw, block)
+    except ValueError as error:
+        print(f"{STRINGS_XML.name}: {error}: stop", file=sys.stderr)
+        return 2
     if updated == raw:
         print(f"up to date: {len(block)} rows")
         return 0
@@ -75,7 +93,7 @@ def main() -> int:
         print(f"stale: run python tools/harvest_lore_greeting_strings.py --apply ({len(block)} rows expected)")
         return 1
     try:
-        ElementTree.fromstring(updated.lstrip("﻿").encode("utf-8"))
+        ElementTree.fromstring(updated.encode("utf-8"))
     except ElementTree.ParseError as error:
         print(f"the rewritten {STRINGS_XML.name} does not parse ({error}): stop", file=sys.stderr)
         return 2
@@ -88,4 +106,10 @@ def main() -> int:
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    try:
+        sys.exit(main())
+    except SystemExit:
+        raise
+    except Exception:
+        traceback.print_exc()
+        sys.exit(3)

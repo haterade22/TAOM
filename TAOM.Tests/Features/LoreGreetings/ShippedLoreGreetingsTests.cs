@@ -159,7 +159,7 @@ public class ShippedLoreGreetingsTests
     }
 
     [TestMethod]
-    public void EveryLine_HasItsEnglishRow_AndNoRowOutlivesItsLine()
+    public void EveryLine_HasItsOwnKeyAndEnglishRow_AndNoRowOutlivesItsLine()
     {
         // The keys are built at run time, so no literal harvest finds them: tools/harvest_lore_greeting_strings.py writes the rows.
         var expected = new Dictionary<string, string>(StringComparer.Ordinal);
@@ -173,6 +173,8 @@ public class ShippedLoreGreetingsTests
             {
                 if (line == null) continue;
                 var key = LoreGreetingsService.Key(pair.Speaker, pair.Listener, variant);
+                // Ids may hold '_', so speaker a_b to c and a to b_c compose one key.
+                Assert.IsFalse(expected.ContainsKey(key), key + " is the key of two lines.");
                 expected[key] = "{=" + key + "}" + line;
             }
         }

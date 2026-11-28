@@ -26,7 +26,7 @@
   },
   "lore_greeting": {
     "regex": "taom_loregreet_[a-z0-9_]+",
-    "reason": "Built at run time as \"taom_loregreet_\" + speaker id + \"_\" + listener id, plus \"_hostile\" or \"_first\", for each pair line of lore_greetings/lore_greetings.json (LoreGreetingsService.Key). Person ids hold underscores (witch_king), so no stem group can split the key; ShippedLoreGreetingsTests.EveryLine_HasItsEnglishRow_AndNoRowOutlivesItsLine fails on a row with no line instead.",
+    "reason": "Built at run time as \"taom_loregreet_\" + speaker id + \"_\" + listener id, plus \"_hostile\" or \"_first\", for each pair line of lore_greetings/lore_greetings.json (LoreGreetingsService.Key). Person ids hold underscores (witch_king), so no stem group can split the key; ShippedLoreGreetingsTests.EveryLine_HasItsOwnKeyAndEnglishRow_AndNoRowOutlivesItsLine fails on a row with no line instead.",
     "site": "Main/Features/LoreGreetings/LoreGreetingsService.cs"
   }
 }
