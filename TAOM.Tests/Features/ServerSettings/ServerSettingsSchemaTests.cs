@@ -86,7 +86,7 @@ public class ServerSettingsSchemaTests
             CollectionAssert.AreEqual(expected, actual, type.Name);
         }
 
-        Assert.AreEqual(581, ServerSettingsSchema.All.Count);
+        Assert.AreEqual(582, ServerSettingsSchema.All.Count);
     }
 
     [TestMethod]
@@ -128,7 +128,7 @@ public class ServerSettingsSchemaTests
     {
         var dropdowns = ServerSettingsSchema.All.Where(d => d.Kind == ServerSettingKind.Dropdown).ToList();
 
-        Assert.AreEqual(8, dropdowns.Count);
+        Assert.AreEqual(9, dropdowns.Count);
         Assert.IsTrue(dropdowns.All(d => d.Options.Count >= 2), "a dropdown has fewer than two options");
     }
 }

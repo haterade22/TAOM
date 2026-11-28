@@ -15,17 +15,17 @@ internal static class AgentCapacityLines
 
     internal const string BreakerSkipped = Tag + " off: the previous launch stopped during the engine change; skipped for this launch";
 
-    /// <summary>The breaker inquiry's title and text (plain English for now; the localization pass gives them keys).</summary>
-    internal const string BreakerTitle = "Engine Agent Limit";
+    /// <summary>The breaker inquiry's title and text, and the exit box's, as <c>{=key}default</c>; the adapter resolves them.</summary>
+    internal const string BreakerTitle = "{=taom_agentcap_breaker_title}Engine Agent Limit";
 
     internal const string BreakerText =
-        "The change to the game engine did not finish last time, so Engine Agent Limit is off for this launch. "
+        "{=taom_agentcap_breaker_text}The change to the game engine did not finish last time, so Engine Agent Limit is off for this launch. "
         + "The next launch tries again. Set it to Off in the TAOM settings to stop the tries.";
 
-    internal const string ExitTitle = "TAOM";
+    internal const string ExitTitle = "{=taom_agentcap_exit_title}TAOM";
 
     internal const string ExitText =
-        "TAOM could not finish a change to the game engine. The game must close now. "
+        "{=taom_agentcap_exit_text}TAOM could not finish a change to the game engine. The game must close now. "
         + "Start it again; if this repeats, set Engine Agent Limit to Off and send the TAOM log.";
 
     /// <summary>A gate that is not met: <c>off: &lt;words&gt;</c>.</summary>

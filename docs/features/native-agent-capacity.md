@@ -81,7 +81,8 @@ None yet. The setting (a choice of 2,040, 4,080, 6,120, 8,160; changing it needs
 | `Main/Adapters/AgentCapacityMarkerAdapter.cs` | the hang and crash breaker marker file |
 | `Main/Features/AgentCapacity/AgentCapacityApplyService.cs` | the orchestration: gates, plan, file and memory preflight, batch, retries (5 attempts, 10 ms apart), recovery outcomes, breaker marker, managed check, one outcome line |
 | `Main/Features/AgentCapacity/AgentCapacityLines.cs` | the log lines and outcome details |
-| `Main/Features/AgentCapacity/IAgentCapacitySettingsProvider.cs` | the setting's selected index (its implementation comes with the setting) |
+| `Main/Features/AgentCapacity/IAgentCapacitySettingsProvider.cs`, `AgentCapacitySettingsProvider.cs` | the setting's selected index (null when MCM has no instance) |
+| `Main/Features/AgentCapacity/AgentCapacityModule.cs` | the feature module: registrations and the main-menu phase |
 
 ## Dependencies
 
@@ -94,9 +95,13 @@ None in the plan: it takes strings, numbers and byte arrays. The generator needs
 - `TAOM.Tests/Adapters/AgentCapacityAdapterTests.cs`: the marker file, module reads on a system library, and the writer's refusals before any window opens. The window itself suspends real threads and has no unit test; its pure parts are in `NativeBarrierRules` and are tested.
 - `TAOM.Tests/Features/AgentCapacity/`: parser validation, plan values against golden generator output at 2,040 (identity), 4,080, 6,120 and 8,160, preflight and every refusal.
 
-## How to verify in game
+## Setting and in-game check
 
-Not yet reachable: no code applies the plan. Steps 4 to 6 add the `[AgentCapacity] on: N=..., 1671 sites` log line, and the in-game checks (Custom Battle above 2,048 agents, siege, save and load, five battle reopenings) come after.
+MCM, TAOM page, group Battle Size: **Engine Agent Limit** (`TaomSettings.NativeAgentCapacity`), Off (2,040, default), 4,080, 6,120 or 8,160. It needs a restart and is read once, at the first main menu, by `AgentCapacitySettingsProvider`. Its hint text and the notice texts are `{=KEY}default` strings (keys `taom_mcm_group_battle_size`, `taom_mcm_NativeAgentCapacity`, `taom_mcm_NativeAgentCapacity_hint`, `taom_agentcap_breaker_title`, `taom_agentcap_breaker_text`, `taom_agentcap_exit_title`, `taom_agentcap_exit_text`); their English rows go in `taom_module_strings.xml`.
+
+`AgentCapacityModule` (in `FeatureModules.All` before `SkeletonBufferModule`) runs the service in `OnPhase(MainMenu)`. The log has one `[Check] id=taom.agentcap.apply` line per launch (pass: `n regions pages threads passes attempts ms managed`; skip or fail: `reason=`) and the `[AgentCapacity]` lines. Expected on a normal launch: `result=pass ... attempts=1`. There is no `tools/ingame_checks` manifest yet: the reader and its gates only take `<issue>.toml` with a `fixed_in` commit, and Luiz waived an issue. Add `<N>.toml` for `taom.agentcap.apply` when one exists (pass `attempts=1`, fail on `result=fail`).
+
+Still to check in game: a Custom Battle above 2,048 soldiers, a siege, save and load, five battle reopenings, ten launches with `attempts=1`, one launch with the Steam overlay on, and the Skeleton Buffer Watch line in a 3,000-soldier battle.
 
 ## How to regenerate after an engine update
 
@@ -116,6 +121,7 @@ Not yet reachable: no code applies the plan. Steps 4 to 6 add the `[AgentCapacit
 
 ## Changelog
 
+- 2026-11-28: the module, the setting (Battle Size, Engine Agent Limit), its provider and the 6,120 golden file; the player texts are keys with rows in a patch for the strings file.
 - 2026-11-28: the apply service and its log lines (gates, retries, rollback, roll forward, poisoned, breaker), tested with fakes; the module and the setting are not wired yet.
 - 2026-11-28: the four adapters (image, writer with its thread barrier, environment, marker); nothing calls them yet.
 - 2026-11-28: the batch builder, the capacity choice and the barrier's pure checks added (no writer yet).
@@ -124,4 +130,4 @@ Not yet reachable: no code applies the plan. Steps 4 to 6 add the `[AgentCapacit
 ## GitHub Issue
 
 - **Issue:** none; Luiz waived a new issue for this work.
-- **Status:** In progress
+- **Status:** In progress (in game, untested)
