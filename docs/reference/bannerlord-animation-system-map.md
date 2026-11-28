@@ -1038,6 +1038,13 @@ These docs were read and not edited here; each line is a finding from the report
 
 Everything below is UNVERIFIED. Grouped by where it sits.
 
+**Package data, from a second reader** (Urien586's BannerlordBlenderLink `tpac.py` and README at `ddd9447`, MIT, a pure-Python reader its author ran on v1.5.7 `Native` data; none re-measured by TAOM)
+- Animation clip items are metadata version 6 on v1.5.7 and parse with the layout TpacTool calls version 5.
+- A skeleton's rest matrices hold 0 or denormal junk in the fourth column, `M44` included; a reader must set it to (0, 0, 0, 1).
+- The `w` of a root position key is sometimes NaN; only x, y and z carry meaning.
+- Some master animations hold no keys at all (placeholders); no v1.5.7 clip uses one.
+- In about 940 vanilla human animations (walk, run, many two-handed attacks) `*_upperarm_twist1` and `*_foretwist1` are not animated while the hand rolls up to about 120 degrees. Whether the game corrects the twist at run time is not known.
+
 **Kit**
 - How Save reaches per-clip RDC cooking (Kit 0xB8A080).
 - How an FBX take name becomes the master's item name.
