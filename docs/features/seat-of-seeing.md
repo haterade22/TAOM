@@ -8,6 +8,7 @@ the same key brings it back to the hero: with the engine's short return glide fr
 stands fast while the view is up, or, with a setting that defaults off, fights on under the engine's AI. Stages S1 (the camera), S2 (the
 pointer, the panel and the screen), S3 (keeping to a soldier or a company), S4 (the hero fights on) and S5 (taking a soldier after a fall) of
 [build-spec.md](seat-of-seeing/build-spec.md) are built, and so are mission time (S6) and rising to give orders (S7).
+The company cards strip along the bottom of the screen is described in [seat-company-cards.md](seat-company-cards.md).
 
 ## Why This Exists
 
@@ -1060,6 +1061,7 @@ ticks for the rest of the mission, and its cost is unmeasured (a frame capture i
 
 ## Changelog
 
+- 2026-11-28: the company cards strip (a row of cards along the bottom while seated; see [seat-company-cards.md](seat-company-cards.md)). It adds a look-at point to `SeatPresence` and a glide to it in `SeatSession` (`SeatFlyTo`, `SeatCameraMath.LookAtFlight`), a bottom reserve the Marshal column and the battle action bar stay above, and a pointer-over-card flag that stops the edge scroll.
 - 2026-11-28: command mouse play-test fixes (Luiz): the order panel is held open for the whole Seat while the command mouse is live (the setting `SeatKeepPanelOpen` does nothing then, the right button is no close signal), the engine's order slow-down is ended while it is held, hide wins over the held panel, the panel the Seat opened closes on leave; the box select rectangle follows the pointer (`SeatClickRule.IsBoxDrag`, 4 pixels, drawn from the screen tick); selected companies show their outline while the command mouse is live whatever the Marshal outlines setting says (`MarshalOutlineRule`).
 - 2026-11-27: box select and Ctrl and a number, stage S9 (owner pick "RTS mouse control", PR 4 of the design): a left drag past the click test draws a gold rectangle (a Gauntlet prefab on the cursor layer, `SeatBoxView`) and selects the companies with a soldier inside it, Shift adds; Ctrl and 1 to 8 moves the selected companies' soldiers into that company through `Patch140_CtrlNumberTransfer` and the transfer popup's own order; the pure rules `SeatBox` and `SeatTransferRule`; two field trial steps (`select_box`, `transfer_ctrl_number`). Deviations row 141 of the Seat contract.
 - 2026-11-27: the command mouse, stage S8 (owner pick "RTS mouse control"): a left click selects a company through the order controller, a right click moves, uses or charges, a right drag draws a line with flags, the click shield covers the screen while it is live, Marshal's Word arms by it (queue, mark, outlines with the panel shut), the new setting `SeatCommandMouse` (default on, off gives back today's mouse), the pure rules `SeatCommandRule`, `SeatPointerFrame`, `SeatClickRule`, `OrderFlagPool` extracted from `MarshalScreenAdapter`, six field trial steps and the check `taom.seat-of-seeing.command`. Deviations row 140 of the Seat contract.

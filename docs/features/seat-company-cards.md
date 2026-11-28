@@ -1,0 +1,168 @@
+# Seat Company Cards
+
+## Overview
+
+While the player's view is in the Seat of a battle, a row of cards stands along the bottom of the screen, one for each company the player
+commands. A card shows how many soldiers the company has, a bar for how much of its strength is left, its morale, its role, the tier of
+its main troop, the ammunition of a ranged company, a picture of its main troop, and a green + for ten seconds after reinforcements join it.
+A click selects the company, Ctrl or Shift adds or removes it, and a double click flies the view to it. The order panel hides its own
+company cards while the strip shows, so the screen holds one set. Part of the [Seat of Seeing](seat-of-seeing.md), under the MCM option
+"Company cards" (default on).
+
+## Why This Exists
+
+- **Vanilla behavior:** the company cards sit on the side of the order panel and show only while the panel is open. They hide in
+  deployment. They cannot be clicked from the Seat except through the Seat's own click relay, and they take a tall column of the screen.
+- **TAOM requirement:** the Seat is a commander's view, and a commander wants the state of every company in view at all times, with the same
+  one-click selection as the mouse commands (stage S8).
+- **Without this feature:** the player opens the order panel to see how a company fares, and cannot see ranged ammunition or the loss
+  against the starting strength at a glance.
+
+## Architecture
+
+### Design Challenge
+
+- A view TAOM adds in `OnMissionBehaviorInitialize` never ticks (#970), so the strip is its own `[DefaultView]` (`CompanyCardsView`).
+- The Seat's click shield already yields to any active layer that has mouse buttons in its mask and whose `HitTest()` is true
+  (`SeatPanelYieldRule.LayerMayClaim`). A plain `GauntletLayer.HitTest()` is true only over a widget that accepts events, so a click on a card
+  never reaches the ground and the yield rule needs no change. A drag that began in the field and crosses the strip is not claimed
+  (`CompanyCardRules.Claims`), or the shield would drop in the middle of a box or line drag.
+- The engine counts a fleeing soldier twice in its casualty handler, so the strip keeps its own tally.
+- Soldiers who join a company and soldiers moved between companies are told apart by comparing the soldiers each read finds with the last
+  read's, by reference. A transfer moves the baseline with the soldiers and is never a loss.
+
+### Solution Approach
+
+Pure rules in `Main/Features/SeatOfSeeing/Domain/` with no engine type (`CompanyCardRules`, `CompanyCardTally`, `CompanyCardLayout`,
+`CompanyCardClickRule`, `CompanyCardTypes`). `CompanyCardsSession` (the service) takes an adapter, the Seat settings and a logger.
+`CompanyCardsAdapter` holds every engine read and write. The Seat reaches the strip through `SeatPresence`: the strip writes a look-at
+point (double click), the bottom reserve (the strip's height) and a pointer-over-card flag; the Seat reads them.
+
+### Component Diagram
+
+```
+CompanyCardsView ([DefaultView], screen tick)
+        |
+ CompanyCardsSession ---- CompanyCardTally, CompanyCardRules, CompanyCardLayout, CompanyCardClickRule
+        |         \
+ ICompanyCardsAdapter   CompanyCardsVM / CompanyCardVM  -->  SeatCompanyCards.xml (layer order 31)
+        |
+ CompanyCardsAdapter -- CompanyCardsLayer (hit test)
+        |
+ SeatPresence (look-at, bottom reserve, pointer over card)  -->  SeatSession (glide), Marshal column clamp, action bar, edge scroll
+```
+
+### What the strip does each frame
+
+- Reads the engine's facts every frame: setting on, seated, not Fords of War, no network session, not Deployment, the order interface
+  present, the player's own "hide battle interface" option off. The strip also stands down while the hide-interface key is in force, because
+  the engine stops every draw then, and its mouse mask drops to nothing.
+- While the strip shows, reads the companies every 0.5 s (soldiers, morale, ammunition, troop kinds) and the selection every frame.
+- While the setting is on in a mission that can use it but the strip does not show, it reads only the soldier counts every 2 s, so the
+  strength baselines are right when the view enters the Seat late.
+- While the strip shows, writes `MissionOrderVM.IsTroopListShown = false` every frame, which hides the order panel's cards in the bar,
+  the radial and the gamepad row; leaving, turning the setting off, a fault and the mission's end write vanilla's own expression back.
+
+### Rules worth knowing
+
+| Rule | Value |
+|------|-------|
+| Strength | alive over baseline, 0 to 1. No baseline: 1 with soldiers, else 0 |
+| Baseline | the largest count seen before the battle and in its first 3 s; after that it rises with joiners and moves with transfers; losses never lower it |
+| "+" | shows 10 mission seconds after reinforcements joined; a transfer in shows none |
+| Cards | at most 8, in the order of the number keys; an emptied company that once had soldiers keeps a greyed card with a count of 0 |
+| Main troop | most soldiers, then higher tier, then lower id; the tier icon is the vanilla `icon_tier_1` to `icon_tier_7` |
+| Double click | a second plain click on the same card within 0.35 s real time; a modifier click never pairs |
+| Size | nominal 110 by 150, narrowed to fit the page (gap 4, margin 24), never under 64 wide |
+| Reserve | 12 below, the card, 8 above: 170 at nominal size |
+
+## Configuration
+
+### Settings: MCM group "Seat of Seeing"
+
+| Setting | Type | Default | Description |
+|---------|------|---------|-------------|
+| `SeatCompanyCards` | bool | on | The strip of company cards. Read each tick, so a change applies at once: off hides the strip and gives the order panel its own cards back. |
+
+It is `Presentation` in `CoopSettingsRelevance` (it draws from reads of this peer's own companies, and the strip never runs in a network session).
+The two English rows are `taom_seat_mcm_company_cards` and `taom_seat_mcm_company_cards_hint`.
+
+### Placement against what else sits at the bottom
+
+The Marshal's Word column adds the strip's reserve to its bottom margin, so it stays above the cards. The battle action bar (off by default)
+binds its bottom margin: the old 120 plus the reserve, refreshed with the bar, so it rises above the strip. The Seat's edge scroll stands still
+while the pointer is over a card, because the cards sit just above its zone. The hero's status bars at the bottom left are not moved; at a
+narrow window the strip can reach them (check in game).
+
+## Key Files
+
+| File | Purpose |
+|------|---------|
+| `Main/Features/SeatOfSeeing/Domain/CompanyCardRules.cs` | Strength, which cards, main troop, tier icon, visible and clickable, who the strip claims a click from |
+| `Main/Features/SeatOfSeeing/Domain/CompanyCardTally.cs` | The baselines and the "+" timer |
+| `Main/Features/SeatOfSeeing/Domain/CompanyCardLayout.cs` | Card size, portrait size, bottom reserve |
+| `Main/Features/SeatOfSeeing/Domain/CompanyCardClickRule.cs` | Single against double click |
+| `Main/Features/SeatOfSeeing/Domain/CompanyCardTypes.cs` | Plain data records |
+| `Main/Features/SeatOfSeeing/SeatPresence.cs` | Look-at mailbox, bottom reserve, pointer-over-card flag |
+| `Client/Features/SeatOfSeeing/CompanyCards/CompanyCardsView.cs` | `[DefaultView]` entry point |
+| `Client/Features/SeatOfSeeing/CompanyCards/CompanyCardsSession.cs` | The service |
+| `Client/Features/SeatOfSeeing/CompanyCards/CompanyCardsVM.cs`, `CompanyCardVM.cs` | View models |
+| `Client/Adapters/ICompanyCardsAdapter.cs`, `CompanyCardsAdapter.cs`, `CompanyCardsLayer.cs` | Every engine read and write; the layer |
+| `Client/Adapters/OrderPanelAccess.cs` | The one lookup of the order panel's view model, shared with the Seat |
+| `Client/Features/SeatOfSeeing/SeatFlyTo.cs`, `SeatCameraMath.LookAtFlight` | The glide to a company |
+| `Main/_Module/GUI/PreFabs/SeatOfSeeing/SeatCompanyCards.xml` | The strip's movie |
+
+## Dependencies
+
+- `ISeatSettingsProvider` (Seat): the `CompanyCards` value.
+- `SeatPresence` (Seat): whether the view is seated, whether the cursor shows; the strip's three outputs.
+- `OrderController`, `Formation`, `BattleMoraleModel`, `MissionOrderVM`, `GauntletOrderUIHandler` (engine), all behind the adapter.
+
+## Tests
+
+- `CompanyCardRulesTests`, `CompanyCardLayoutTests`, `CompanyCardClickRuleTests`, `CompanyCardTallyTests`: the pure rules.
+- `SeatLookAtTests`, `SeatSessionFlyToTests`: the look-at point, the glide, the mailbox.
+- `CompanyCardsSessionTests` (with `FakeCompanyCardsAdapter`): show and hide edges, the polls, clicks, release of the vanilla cards, faults.
+- `CompanyCardsWiringTests`: the prefab and the view models agree, the layer, adapter and view wiring, and the game's own brush and sprite names.
+- `SeatSettingsProviderTests`, `MarshalColumnClampPrefabTests`, `BattleActionBarVMTests`: the setting, the column margin, the bar's margin.
+
+## How to verify in game
+
+**Preconditions:** a custom battle, then a siege; the strings patch applied (or the keys read raw); Marshal's Word on.
+
+1. Enter a battle and press the Seat key. Check: one card per company along the bottom; the order panel's own cards are gone, and they come
+   back on leaving the Seat.
+2. Let soldiers fall. Check: the counts drop and the green bar shrinks; a reinforcement wave shows a + for about 10 seconds.
+3. Look at an archer company. Check: an ammunition bar that drains; the morale number moves.
+4. Click a card, then Ctrl-click another, then double-click one. Check: the selection follows (gold outline); the double click flies the view to
+   the company; a click on a card never sends troops to the ground under it.
+5. Drag a box from the field so it ends over the strip. Check: it still selects. Hold the pointer on a card at the bottom edge. Check: the
+   view does not scroll.
+6. Press the hide-interface key. Check: the strip goes with the rest of the interface. Turn "Company cards" off in MCM. Check: the strip goes
+   at once and the panel's cards return.
+7. Open the Marshal's Word panel with a low set. Check: its column stays above the strip. Try 1280 by 720 and a UI scale of 0.8.
+8. Look at the pictures of men, dwarves, orcs, trolls and mounted troops. Check: framing is acceptable (the thumbnail camera is fixed).
+9. Fords of War and deployment: no strip.
+
+A result only a person can see says so: the picture framing and the overlap with the bottom-left bars have no log line.
+
+## How to change the card size or the reserve
+
+1. Edit the constants in `CompanyCardLayout`.
+2. Update `CompanyCardLayoutTests`. No prefab edit: sizes come from the view model.
+
+## Performance
+
+Per frame: the facts (a few static reads and a cached lookup), the selection of at most 8 companies, and one reflection read of the panel's
+view model. Every 0.5 s while shown (every 2 s otherwise): one pass over the soldiers of each of 8 companies, with a dictionary the size
+of the player's army. Every property of a card is set only on change.
+
+## Changelog
+
+- 2026-11-28: first build. Hub decisions: the portrait is the game thumbnail cropped to the card's width; no strip in deployment; transfers move
+  the baseline with the soldiers; an emptied company keeps a greyed card; the strip does not cover the Marshal column or the battle action bar.
+
+## GitHub Issue
+
+- **Issue:** none. Luiz waived new GitHub issues for this work.
+- **Status:** built, awaiting the in-game checks above.
