@@ -2402,6 +2402,20 @@ Vanilla (`MapEventSide.cs:431-438`) filters `party.MemberRoster.GetTroopRoster()
 
 **Co-op.** A transpiler with no bool prefix: it changes when the filter is read, not what the method writes, so `CoopVetoClassificationTests` needs no entry. Coop transpiles the same method (BannerlordCoop `GameInterface/Services/MapEventSides/Patches/MapEventSidePatches.cs`): it finds the first call named `WhereQ` with the generic argument `TroopRosterElement`, inserts `Enumerable.ToArray` after it, and throws when it finds none, which cancels a co-op join or host. A first draft of Patch169 replaced the `WhereQ` and would have made Coop throw whenever TAOM's transpiler ran first (a campaign loaded in the same process before a co-op session). The insert keeps the `WhereQ`, so both apply in either order; under Coop the second copy is redundant and harmless. `TheTranspiler_AndCoopsTranspiler_BothApply_InEitherOrder` runs a Coop-shaped matcher against the installed IL in both orders. Feature: [map-event-guard.md](../features/map-event-guard.md). **ACTIVE**, not yet checked in game.
 
+## Patch177_LargeBattles
+
+**Targets (v1.5.7):** two classes in `Main/Features/LargeBattles/Hooks/`, category `Patch177_LargeBattles` (ApplyPhase.MainMenu, declared by `LargeBattlesModule`; the Custom Battle setup screen is built before any game exists). `Patch177_LargeBattles`: a void prefix, `Priority.Last`, on the public `DefaultBattleMissionAgentSpawnLogic.InitWithSinglePhase(int defenderTotalSpawn, int attackerTotalSpawn, int defenderInitialSpawn, int attackerInitialSpawn, bool spawnDefenders, bool spawnAttackers, in MissionSpawnSettings spawnSettings)`, taking `object __instance`, the four ints by value and `ref MissionSpawnSettings spawnSettings`. `Patch177_LargeBattlesCustomSetup` (`[ClientOnly]`): a postfix on the constructor `TaleWorlds.MountAndBlade.CustomBattle.ArmyCompositionGroupVM(TroopTypeSelectionPopUpVM)`. Feature: [large-battles.md](../features/large-battles.md).
+
+**What it does.** The prefix writes only the private `_battleSize` of the spawn logic, through a Harmony field reference, to the largest size whose initial spawn fits the slot budget (a foot soldier one engine slot, a rider two). `Init` then splits the initial spawn from it and clamps each phase, so the four ints are never written. The postfix raises each side's `MaxArmySize` to three quarters of the slot cap, never lowering it. Off, in co-op, on a dedicated server, outside `Mission.IsFieldBattle`, in a subclassed spawn logic and when the spawn settings do not allocate by battle size, nothing changes.
+
+**Order.** `Priority.Last` runs after Patch102 (Siege Forces, Normal, writes the four ints) and Patch126 (Staged Siege, Low, writes `spawnSettings`), so the prefix reads their result and neither sees a change of its own value. Callers (`SandBoxBattleMissionSpawnHandler`, `CustomBattleMissionSpawnHandler`, the siege handlers, `SallyOutMissionController`) all arrive; the service acts only on a field battle, so sieges and sally-outs stay vanilla. Main thread, once per battle.
+
+**Fault behaviour.** The body names only the service; the engine work sits in a `NoInlining` helper inside the try, and a fault logs one error and keeps vanilla's size.
+
+**Co-op.** Void prefix, so `CoopVetoClassificationTests` has no skip to classify. `LargeBattleService.Applies` needs the switch and `CoopSessionPolicy.IsSinglePlayerAuthority`. Both settings are `PlayerLocal`.
+
+**Binding.** `Patch177LargeBattlesBindingTests` pins `_battleSize`, the parameter names, the priority and the members the adapter reads. **Tests:** `LargeBattleBudgetTests`, `LargeBattleServiceTests`, `LargeBattlesSettingsProviderTests`. **Check:** the in-game list in `docs/features/large-battles.md`. Not yet smoked in game.
+
 ## Realms manual patches (no category)
 
 **Targets (v1.5.7):** three classes in `Main/Features/Realms/Hooks/` and `TitleEncyclopediaPagePatch` in `Client/Features/Realms/Encyclopedia/`, each applied by hand with its own Harmony id, outside any patch category, so `PatchShield` and the category list do not see them. Feature: [realms.md](../features/realms.md).

@@ -1,0 +1,116 @@
+# Large Battles
+
+## Overview
+
+An optional MCM setting (default off). When on, a campaign field battle or a Custom Battle starts with more soldiers than the
+Battle Size option allows, up to a slot budget of 1,100 to 2,000 (default 2,000). A foot soldier costs one engine slot and a
+rider two, so a battle of foot soldiers can double vanilla's 1,000 and a battle of riders gains nothing. Sieges and sally-outs
+stay vanilla. No GitHub issue (the maintainer waived new issues for this work).
+
+## Why This Exists
+
+- **Vanilla behavior:** the engine holds 2,040 agent slots in one native block and a horse is an agent. Vanilla therefore
+  clamps the battle size to `MaxNumberOfAgentsForMission / 2` = 1,020 troops, as if every troop were mounted, and the options
+  menu stops at 1,000 (`BannerlordConfig._battleSizes`, `DefaultBattleMissionAgentSpawnLogic` constructor).
+- **TAOM requirement:** players with infantry-heavy armies want the full field on screen at the start.
+- **Without this feature:** half the slots stay empty in a foot battle and the rest of the army waits as reinforcements.
+
+## Architecture
+
+### Design Challenge
+
+Past 2,040 agents needs native code changes, which are out of scope here (a per-build site list, a thread barrier, a rebuild at
+each engine update). Managed code can still count slots honestly: reinforcements already check free slots
+(`MissionBattleSideSpawnContext.TryReinforcementSpawn` compares `MaxNumberOfAgentsForMission - NumberOfAgents` with a quota of 1
+foot or 2 rider), so only the private `_battleSize` and the initial split need to change.
+
+### Solution Approach
+
+- `LargeBattleBudget` (`Domain/`, pure ints): repeats the BattleSizeAllocating split of
+  `DefaultBattleMissionAgentSpawnLogic.Init` (v1.5.7) and finds the largest battle size whose initial spawn costs at most the
+  slot budget. Each side's mounted share is rounded up, so the cost is never underestimated.
+- `LargeBattleService`: the gate and the orchestration. Budget = `Min(setting, engine slots - 40)` less the agents already in the
+  mission. The 40 slot reserve (`LargeBattleBudget.ReserveSlots`) is a guess for the player, hero mounts and TAOM crews, to be
+  measured. The engine slot count is read live, so a future engine raise is used without a change here; only the MCM upper bound
+  (`LargeBattlesSettingsProvider.MaxSlots`) would need lifting.
+- `ILargeBattleAdapter` (`LargeBattleAdapter`): reads the facts of a battle (agents now, the battle size, each side's troops and
+  mounted count from `GetAllTroopsForSide`, the two ratio settings) and writes the private `_battleSize` through a Harmony field
+  reference. It refuses (the battle stays vanilla) outside a field battle (`Mission.IsFieldBattle`, which covers Custom Battle),
+  for a subclassed spawn logic, and when the spawn settings do not allocate by battle size.
+- `Patch177_LargeBattles`: a void prefix on `InitWithSinglePhase` at `Priority.Last`, so it reads the four counts after
+  Patch102 (Siege Forces) and Patch126 (Staged Siege) have run. It writes only `_battleSize`; `Init` then clamps the initial spawn
+  from it. `Patch177_LargeBattlesCustomSetup` (client only): a postfix on the `ArmyCompositionGroupVM` constructor raising
+  `MaxArmySize` to three quarters of the slot cap (the spawn logic's default largest-side ratio), never lowering it. The category
+  applies at the first main menu because the setup screen is built before any game exists.
+
+### Component Diagram
+
+```
+MCM (Enable, Battle Size in Slots)
+        |
+LargeBattlesSettingsProvider        Patch177 prefix (InitWithSinglePhase, Priority.Last)
+        |                                  |
+        +------ LargeBattleService --------+
+                 /        \
+   LargeBattleBudget    ILargeBattleAdapter -> DefaultBattleMissionAgentSpawnLogic._battleSize
+   (pure ints)
+```
+
+## Configuration
+
+MCM group "Large Battles" (`TaomSettings.EnableLargeBattles`, `LargeBattleSlots`), both read live, no restart.
+
+| Setting | Range | Default |
+|---|---|---|
+| Enable Large Battles | on / off | off |
+| Battle Size in Slots | 1,100 to 2,000, steps of 100 | 2,000 |
+
+Off is vanilla exactly: the prefix returns before any engine read, and the setup postfix leaves the limit alone. The two English
+rows are held in `large-battles-rows.patch` until the pre-commit hook on the maintainer's machine allows ModuleData staging.
+
+## Co-op, server and multiplayer
+
+`LargeBattleService.Applies` needs the switch and `CoopSessionPolicy.IsSinglePlayerAuthority`, read live on each call. In a co-op
+session, on a client deferring to a host and on a dedicated server both hooks do nothing: each peer runs its own battle and peers
+with different sizes could not hold the same one. The setup patch is `[ClientOnly]`. Both settings are `PlayerLocal` in the co-op
+fingerprint decision (see `CoopSettingsRelevance`).
+
+## Key Files
+
+| File | Purpose |
+|------|---------|
+| `Main/Features/LargeBattles/Domain/LargeBattleBudget.cs` | Slot arithmetic and the split |
+| `Main/Features/LargeBattles/LargeBattleService.cs` | Gate, budget, logging |
+| `Main/Features/LargeBattles/LargeBattlesSettingsProvider.cs` | MCM reader, clamp and step |
+| `Main/Features/LargeBattles/LargeBattlesModule.cs` | DI and the patch category |
+| `Main/Features/LargeBattles/Hooks/Patch177_LargeBattles.cs` | The spawn prefix |
+| `Main/Features/LargeBattles/Hooks/Patch177_LargeBattlesCustomSetup.cs` | The Custom Battle army size limit |
+| `Main/Adapters/ILargeBattleAdapter.cs`, `LargeBattleAdapter.cs` | Engine reads and the `_battleSize` write |
+
+## Tests
+
+- `LargeBattleBudgetTests`: the slot cost, the split against the vanilla formula, the largest size, and the next size breaking the budget.
+- `LargeBattleServiceTests`: off, co-op, dedicated server, deferring client, setting and engine caps, riders, the mounted share.
+- `LargeBattlesSettingsProviderTests`: defaults, clamp and rounding to 100.
+- `Patch177LargeBattlesBindingTests`: pins `_battleSize`, the `InitWithSinglePhase` parameter names, the members the adapter reads, the `ArmyCompositionGroupVM` constructor and `MaxArmySize` setter, and the module wiring.
+
+## How to verify in game
+
+**Preconditions:** a save with a large foot army (or a Custom Battle), MCM "Large Battles" on at 2,000, no co-op module session.
+
+1. Fight a field battle with at least 2,000 foot soldiers on the two sides. The log line `[LargeBattles] battle size 1000 -> 2000`
+   appears at the start; count the soldiers on the field. A mixed cavalry battle must not stall at deployment.
+2. Open Custom Battle: the army size slider of a side reaches 1,500. Start a 1,500 against 500 battle.
+3. End the battle and read the `Skeleton Buffer Watch` line for pool fill. The frame rate at 2,000 agents is an owed measurement.
+
+An in-game check is owed; none has run.
+
+## Not covered
+
+Readers that plan by the menu value (Battle Corpses reads `GraphicsOptionsAdapter.BattleSizeOption`, Host Review uses
+`GetRealBattleSize`) still see the menu size. Fords of War and the Mumakil and Howdah crew spawners read
+`MaxNumberOfAgentsForMission` and follow the engine as before.
+
+## Changelog
+
+- 2026-11-28: first version, managed only.

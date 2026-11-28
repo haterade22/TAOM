@@ -30,6 +30,7 @@ internal static class FeatureModules
         new Features.XmlMerge.XmlMergeModule(),
         new Features.RaceAbilities.RaceAbilitiesModule(),
         new Features.SiegeForces.SiegeForcesModule(),
+        new Features.LargeBattles.LargeBattlesModule(),
         new Features.CreatureSiegeRole.CreatureSiegeRoleModule(),
         new Features.ButterLibDistanceMatrix.ButterLibDistanceMatrixModule(),
         new Features.MapEventGuard.StuckBattleModule(),
