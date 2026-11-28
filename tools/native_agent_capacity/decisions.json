@@ -1,0 +1,12 @@
+{
+ "_readme": "Manual decisions per DLL (sha256 prefix). 'patch' = a verified Mission field the rules could not confirm; 'keep' = verified unrelated. Reasons: docs/features/native-agent-capacity.md.",
+ "27df81f6a94555be": {
+  "0x5b1034": "patch",
+  "0x5e078e": "patch",
+  "0x69ba3d": "patch", "0x69ba45": "patch", "0x69ba82": "patch", "0x69bb4f": "patch", "0x69bb57": "patch",
+  "0x6c15e1": "patch", "0x6c15ea": "patch", "0x6c15fa": "patch", "0x6c1603": "patch",
+  "0x4814de": "keep",
+  "0x7e29be": "keep", "0x7e29cd": "keep", "0x7e29dc": "keep",
+  "0xae27f8": "keep", "0xae4340": "keep", "0xae4428": "keep", "0xae4808": "keep", "0xae4870": "keep"
+ }
+}

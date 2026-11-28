@@ -1,0 +1,431 @@
+#!/usr/bin/env python3
+"""Unit tests for tools/native_agent_capacity (the site generator for the native agent capacity patch).
+
+Run:  python -m unittest tools.tests.test_native_agent_capacity
+
+The rule tests run on small synthetic PE images built here from hand-assembled instruction bytes, with the
+v1.5.7 layout numbers as the fixture. They need capstone (skipped without it) and no Ghidra, no game and no
+cached engine-method map. The opt-in test on the installed TaleWorlds.Native.dll (TAOM_NATIVE_AGENT_IT=1) also
+needs the engine-method map `tools/native_decompile.py` caches (or TAOM_ENGINE_METHODS); it skips when any is absent.
+"""
+import json
+import os
+import struct
+import sys
+import unittest
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+TOOL_DIR = os.path.join(os.path.dirname(HERE), "native_agent_capacity")
+sys.path.insert(0, TOOL_DIR)
+
+try:
+    import capstone  # noqa: F401
+    HAVE_CAPSTONE = True
+except ImportError:
+    HAVE_CAPSTONE = False
+
+if HAVE_CAPSTONE:
+    import mission_layout as ML
+    import mission_sites as MS
+    from natlib import Image, DEFAULT_DLL
+
+# The v1.5.7 layout (TaleWorlds.Native.dll 27df81f6a94555be), as mission_layout.derive prints it.
+LAYOUT = {
+    "capacity": 2040, "capacity_rva": 0x1900, "alloc_rva": 0x1B00, "allocator": 0x717430,
+    "mission_size": 0x1184B40, "mission_ctor": 0x1000,
+    "pool": {"ctor": 0x5C50A0, "stride": 3168, "table": 6462720, "counter": 6466800, "size": 6466816},
+    "pool_a": 11600, "pool_b": 6478416,
+    "rec": {"base": 12945232, "stride": 560, "table": 14087632, "counter": 14091712},
+    "cont": {"ctor": 0x5C55C0, "stride": 712, "table": 1452480, "counter": 1456560, "size": 1456568,
+             "c1": 14091720, "c2": 15548288},
+    "tail": 17004856,
+}
+NEW_8160 = {"pool_size": 25867216, "pool_b": 25878816, "rec": 51746032, "c1": 56331960, "c2": 62158208,
+            "tail": 67984456, "mission_size": 69348944}
+
+TEXT, RDATA, PDATA = 0x1000, 0x3000, 0x4000
+RET = b"\xC3"
+
+
+def le(v, n=4):
+    return v.to_bytes(n, "little")
+
+
+def build_image(funcs, rdata=b""):
+    """A tiny PE: .text at 0x1000 (functions at the given RVAs, int3 between), .rdata at 0x3000, .pdata at 0x4000.
+    The file offset of every section equals its RVA. funcs: {rva: code bytes}."""
+    f = bytearray(0x5000)
+    f[0x3C:0x40] = le(0x80)
+    f[0x80:0x84] = b"PE\0\0"
+    coff = 0x84
+    f[coff + 2:coff + 4] = le(4, 2)
+    f[coff + 4:coff + 8] = le(0x6AF2FF4C)
+    f[coff + 16:coff + 18] = le(0xF0, 2)
+    f[coff + 20 + 24:coff + 20 + 32] = le(0x180000000, 8)
+    f[coff + 20 + 56:coff + 20 + 60] = le(0x5000)
+    so = coff + 20 + 0xF0
+    pd = sorted(funcs)
+    # a large, empty .data so the image is as big as the engine's: RVAs below its end are image-relative candidates
+    f[so + 3 * 40:so + 3 * 40 + 8] = b".data".ljust(8, b"\0")
+    f[so + 3 * 40 + 8:so + 3 * 40 + 24] = struct.pack("<IIII", 0x700000, 0x10000, 0, 0)
+    for i, (name, va, vs) in enumerate([(b".text", TEXT, 0x2000 - 0x1000), (b".rdata", RDATA, 0x1000),
+                                         (b".pdata", PDATA, 12 * len(pd))]):
+        o = so + i * 40
+        f[o:o + 8] = name.ljust(8, b"\0")
+        f[o + 8:o + 24] = struct.pack("<IIII", vs, va, vs, va)
+    for i in range(TEXT, TEXT + 0x1000):
+        f[i] = 0xCC
+    for k, rva in enumerate(pd):
+        code = funcs[rva]
+        f[rva:rva + len(code)] = code
+        f[PDATA + 12 * k:PDATA + 12 * k + 12] = struct.pack("<III", rva, rva + len(code), 0)
+    f[RDATA:RDATA + len(rdata)] = rdata
+    return Image.from_bytes(bytes(f))
+
+
+# instruction bytes (checked against capstone in the tests below)
+CMP_EAX_POOLA_COUNTER = bytes.fromhex("3b8144da6200")          # cmp eax, [rcx + 0x62da44]
+MOV_EAX_TAIL = bytes.fromhex("8b81384a1801")                    # mov eax, [rcx + 0x1184a38]
+MOV_EAX_TAIL_RDX = bytes.fromhex("8b82384a1801")                # mov eax, [rdx + 0x1184a38]
+MOV_ESI_CAP = bytes.fromhex("bef8070000")                       # mov esi, 0x7f8
+MOV_EAX_UNCONFIRMED = bytes.fromhex("8b8200390401")             # mov eax, [rdx + 0x1043900]
+LEA_RAX_IMAGE_BASE_AT_1400 = bytes.fromhex("488d05f9ebffff")    # lea rax, [rip - 0x1407]
+MOV_ECX_IDX_CONFIRMED = bytes.fromhex("8b8c9044da6200")         # mov ecx, [rax + rdx*4 + 0x62da44]
+MOV_EDX_IDX_UNCONFIRMED = bytes.fromhex("8b94885" "0ca6200")    # mov edx, [rax + rcx*4 + 0x62ca50]
+MOV_EAX_SLOT_INTERIOR = bytes.fromhex("8b81e0088100")           # mov eax, [rcx + 0x8108e0]
+INC_POOL_COUNTER = bytes.fromhex("ff81f0ac6200")                # inc dword [rcx + 0x62acf0]
+GET_MAX_AGENTS = bytes.fromhex("b8f8070000c3")                  # mov eax, 0x7f8; ret
+# mov edx, 0xcc; top: add rcx, 0x7bc0; sub edx, 1; jne top; ret
+LOOP_X10 = bytes.fromhex("bacc000000" "4881c1c07b0000" "83ea01" "75f4") + RET
+ADD_FOLDED = bytes.fromhex("4881c7217f2000" "498d3cff") + RET  # add rdi, 0x207f21; lea rdi, [r15 + rdi*8]
+
+
+def lea_rip(at, target):
+    return bytes.fromhex("488d05") + struct.pack("<i", target - (at + 7))
+
+
+def synthetic():
+    funcs = {
+        0x1000: CMP_EAX_POOLA_COUNTER + MOV_EAX_TAIL + RET,                      # the constructor seed
+        0x1100: MOV_EAX_TAIL_RDX + MOV_ESI_CAP + RET,                            # confirmed by value; a count
+        0x1200: MOV_EAX_UNCONFIRMED + RET,                                       # a Mission field nothing confirms
+        0x1300: MOV_ESI_CAP + RET,                                               # a count in unrelated code
+        0x1400: LEA_RAX_IMAGE_BASE_AT_1400 + MOV_ECX_IDX_CONFIRMED + MOV_EDX_IDX_UNCONFIRMED + RET,
+        0x1500: MOV_EAX_SLOT_INTERIOR + RET,                                     # inside a slot array
+        0x1600: LOOP_X10,
+        0x1700: ADD_FOLDED,
+        0x1800: lea_rip(0x1800, RDATA) + RET,                                    # reads the compression row
+        0x1900: GET_MAX_AGENTS,
+        0x1A00: INC_POOL_COUNTER + RET,                                          # a pool's own counter
+    }
+    rdata = struct.pack("<iii", -1, 2046, 11)
+    return build_image(funcs, rdata)
+
+
+def analyse(img, n, dec=None):
+    return MS.analyse(img, LAYOUT, n, dec or {}, [])
+
+
+def finish(img, n, dec=None):
+    img, L, fr, new, raw, dropped, dec, rel, conf_v, out, review = analyse(img, n, dec)
+    rows, tabs = MS.finish(img, L, fr, new, raw, dropped, dec, rel, conf_v, out, review, n)
+    return MS.finalize(rows), review, dropped, conf_v, rel
+
+
+@unittest.skipUnless(HAVE_CAPSTONE, "capstone is not installed")
+class SegmentTests(unittest.TestCase):
+    D = 4080 - 2040
+
+    def test_segments_slope_per_segment_matches_the_plan_table(self):
+        slopes = {0x62CA50: 3168, 0x62DA40: 3170, 0x62DA50: 3170, 0xC58750: 6340, 0xD6F5D0: 6900,
+                  0xD705C0: 6902, 0xD705C8: 6902, 0xED2F88: 7614, 0xED3F78: 7616, 0xED3F80: 7616,
+                  0x1037938: 8330}
+        for old, slope in slopes.items():
+            new, name = ML.remap(LAYOUT, 4080, "mission", old)
+            self.assertEqual(slope * self.D, new - old, f"{old:#x} in {name}")
+
+    def test_pool_a_slots_never_move(self):
+        self.assertEqual((0x2D50, "poolA.slots"), ML.remap(LAYOUT, 8160, "mission", 0x2D50))
+
+    def test_sub_object_frames_use_their_own_table_and_counter_slopes(self):
+        cases = [("pool", 0x629D00, 3168), ("pool", 0x62ACF0, 3170), ("pool", 0x62ACF4, 3170),
+                 ("cont", 0x1629C0, 712), ("cont", 0x1639B0, 714), ("recs", 0x116E80, 560),
+                 ("recs", 0x117E70, 562)]
+        for frame, old, slope in cases:
+            new, _ = ML.remap(LAYOUT, 4080, frame, old)
+            self.assertEqual(slope * self.D, new - old, f"{frame} {old:#x}")
+
+    def test_identity_at_vanilla_capacity_for_every_segment_start(self):
+        fr, new = ML.segments(LAYOUT, 2040)
+        for a, b, nb, name in fr["mission"]:
+            self.assertEqual(a, nb, name)
+        self.assertEqual(LAYOUT["mission_size"], new["mission_size"])
+
+    def test_new_layout_at_8160_matches_the_plan(self):
+        _, new = ML.segments(LAYOUT, 8160)
+        self.assertEqual(NEW_8160, new)
+
+    def test_capacity_not_a_multiple_of_8_is_refused(self):
+        with self.assertRaises(ValueError):
+            ML.segments(LAYOUT, 2044)
+
+    def test_offset_outside_every_segment_is_not_moved(self):
+        self.assertEqual((None, None), ML.remap(LAYOUT, 4080, "mission", 0x100))
+
+
+@unittest.skipUnless(HAVE_CAPSTONE, "capstone is not installed")
+class ImageTests(unittest.TestCase):
+    def test_encodings_decode_as_documented(self):
+        cases = [(CMP_EAX_POOLA_COUNTER, "cmp eax, dword ptr [rcx + 0x62da44]"),
+                 (MOV_EAX_TAIL, "mov eax, dword ptr [rcx + 0x1184a38]"),
+                 (MOV_ESI_CAP, "mov esi, 0x7f8"),
+                 (MOV_ECX_IDX_CONFIRMED, "mov ecx, dword ptr [rax + rdx*4 + 0x62da44]"),
+                 (MOV_EDX_IDX_UNCONFIRMED, "mov edx, dword ptr [rax + rcx*4 + 0x62ca50]"),
+                 (INC_POOL_COUNTER, "inc dword ptr [rcx + 0x62acf0]"),
+                 (ADD_FOLDED[:7], "add rdi, 0x207f21"), (ADD_FOLDED[7:11], "lea rdi, [r15 + rdi*8]")]
+        md = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_64)
+        for code, text in cases:
+            ins = list(md.disasm(code, 0x1000))
+            self.assertEqual(1, len(ins), code.hex())
+            self.assertEqual(text, f"{ins[0].mnemonic} {ins[0].op_str}")
+
+    def test_from_bytes_reads_header_sections_and_pdata(self):
+        img = synthetic()
+        self.assertEqual(0x6AF2FF4C, img.timestamp)
+        self.assertEqual(0x5000, img.size_of_image)
+        self.assertEqual({".text", ".rdata", ".pdata", ".data"}, set(img.secs))
+        self.assertEqual(0x1100, img.pdata_of(0x1105)[0])
+        self.assertIsNone(img.pdata_of(0x1180))
+        self.assertEqual(MOV_ESI_CAP, img.read(0x1106, 5))
+
+
+@unittest.skipUnless(HAVE_CAPSTONE, "capstone is not installed")
+class RuleTests(unittest.TestCase):
+    """One test per rule of mission_sites.py, each on a small synthetic image."""
+
+    def setUp(self):
+        self.img = synthetic()
+
+    def old_values(self, rows, group=None):
+        return {(r["rva"], r["old"]) for r in rows if group is None or r["group"] == group}
+
+    def test_mission_field_in_the_tail_is_a_displacement_site_with_the_new_offset(self):
+        rows, *_ = finish(self.img, 4080)
+        site = next(r for r in rows if r["rva"] == 0x1006 and r["old"] == 0x1184A38)
+        self.assertEqual(("field displacement", "tail", 2), (site["group"], site["segment"], site["field_off"]))
+        self.assertEqual(0x1184A38 + 8330 * 2040, site["new"])
+        self.assertEqual(le(site["new"]).hex(), site["new_bytes"])
+
+    def test_pool_counter_field_moves_by_the_counter_slope(self):
+        rows, *_ = finish(self.img, 4080)
+        site = next(r for r in rows if r["rva"] == 0x1000)
+        self.assertEqual(0x62DA44 + 3170 * 2040, site["new"])
+
+    def test_field_confirmed_through_a_confirmed_function_is_patched(self):
+        _, review, _, conf_v, rel = finish(self.img, 4080)
+        self.assertIn(0x1184A38, conf_v)
+        self.assertIn(0x1100, rel)
+
+    def test_unconfirmed_mission_field_goes_to_review_and_is_not_patched(self):
+        rows, review, *_ = finish(self.img, 4080)
+        self.assertIn((0x1200 + 2, 0x1043900), {(s["rva"] + 2, s["old"]) for w, s in review
+                                                 if w == "unconfirmed Mission field"})
+        self.assertNotIn(0x1043900, {r["old"] for r in rows})
+
+    def test_unconfirmed_field_with_a_patch_decision_is_patched(self):
+        rows, review, *_ = finish(self.img, 4080, {0x1200: "patch"})
+        self.assertIn(0x1043900, {r["old"] for r in rows})
+        self.assertEqual([], [s for w, s in review if w == "unconfirmed Mission field"])
+
+    def test_image_relative_access_is_dropped_unless_its_value_is_a_confirmed_field(self):
+        rows, review, dropped, *_ = finish(self.img, 4080)
+        olds = {(r["rva"], r["old"]) for r in rows}
+        self.assertIn((0x1407, 0x62DA44), olds)           # rescued: the value is a confirmed field
+        self.assertNotIn(0x62CA50, {r["old"] for r in rows})
+        self.assertEqual(1, dropped["image-relative mission"])
+
+    def test_access_deep_inside_a_slot_array_is_not_a_field(self):
+        rows, _, dropped, *_ = finish(self.img, 4080)
+        self.assertNotIn(0x8108E0, {r["old"] for r in rows})
+        self.assertEqual(1, dropped["interior slot (not a Mission field)"])
+
+    def test_pool_counter_inside_a_pool_function_is_a_sub_object_site(self):
+        rows, *_ = finish(self.img, 4080)
+        site = next(r for r in rows if r["rva"] == 0x1A00)
+        self.assertEqual("sub-object tail (pool)", site["group"])
+        self.assertEqual(0x62ACF0 + 3170 * 2040, site["new"])
+
+    def test_capacity_constant_in_a_mission_function_becomes_n(self):
+        rows, *_ = finish(self.img, 4080)
+        site = next(r for r in rows if r["rva"] == 0x1100 + 6)
+        self.assertEqual(("capacity count", 4080), (site["group"], site["new"]))
+
+    def test_capacity_constant_in_an_unrelated_function_goes_to_review(self):
+        rows, review, *_ = finish(self.img, 4080)
+        self.assertIn(("capacity-like constant in an unrelated function", 0x1300),
+                      [(w, s["func"]) for w, s in review])
+        self.assertNotIn(0x1300, {r["func"] for r in rows})
+
+    def test_patch_decision_makes_an_unrelated_count_a_site(self):
+        rows, review, *_ = finish(self.img, 4080, {0x1300: "patch"})
+        self.assertEqual("capacity count", next(r["group"] for r in rows if r["func"] == 0x1300))
+        self.assertEqual([], [s for w, s in review if s["func"] == 0x1300])
+
+    def test_unrolled_loop_count_divides_n_by_the_unroll_factor(self):
+        found = MS.loop_counters(self.img, LAYOUT, {0x1600})
+        self.assertEqual([(0x1600, 0xCC, 10)], [(f["rva"], f["old"], f["k"]) for f in found])
+
+    def test_unrolled_loop_row_in_a_mission_function_holds_n_over_k(self):
+        funcs = {0x1000: CMP_EAX_POOLA_COUNTER + RET, 0x1600: LOOP_X10[:-1] + MOV_EAX_TAIL + RET, 0x1900: GET_MAX_AGENTS}
+        rows, *_ = finish(build_image(funcs), 4080)
+        site = next(r for r in rows if r["group"] == "unrolled loop count (x10)")
+        self.assertEqual((0xCC, 408), (site["old"], site["new"]))
+        self.assertEqual(le(408).hex(), site["new_bytes"])
+
+    def test_unrolled_loop_without_a_stride_step_is_not_a_loop_counter(self):
+        code = bytes.fromhex("bacc000000" "4881c1c1000000" "83ea01" "75f4") + RET
+        img = build_image({0x1600: code})
+        self.assertEqual([], MS.loop_counters(img, LAYOUT, {0x1600}))
+
+    def test_offset_folded_into_a_scaled_index_is_rewritten_in_index_units(self):
+        fr, _ = ML.segments(LAYOUT, 4080)
+        rows = MS.scaled_index_sites(self.img, LAYOUT, fr)
+        self.assertEqual(1, len(rows))
+        self.assertEqual("field offset folded into a x8 index", rows[0]["group"])
+        self.assertEqual(0x207F21, rows[0]["old"])
+        self.assertEqual((0x103F908 + 8330 * 2040) // 8, rows[0]["new"])
+
+    def test_add_without_a_scaled_index_use_is_not_a_folded_offset(self):
+        img = build_image({0x1700: bytes.fromhex("4881c7217f2000") + RET})
+        fr, _ = ML.segments(LAYOUT, 4080)
+        self.assertEqual([], MS.scaled_index_sites(img, LAYOUT, fr))
+
+    def test_compression_row_gets_the_bit_length_of_n(self):
+        rows, *_ = finish(self.img, 8160)
+        fields = {r["field_off"]: r for r in rows if r["group"] == "agent id compression"}
+        self.assertEqual((RDATA, 8190), (fields[4]["rva"], fields[4]["new"]))
+        self.assertEqual(13, fields[8]["new"])
+        self.assertEqual(struct.pack("<iii", -1, 2046, 11).hex(), fields[4]["bytes"])
+
+    def test_compression_row_is_identity_at_vanilla_capacity(self):
+        rows, *_ = finish(self.img, 2040)
+        fields = [r for r in rows if r["group"] == "agent id compression"]
+        self.assertEqual([r["old"] for r in fields], [r["new"] for r in fields])
+
+    def test_get_maximum_number_of_agents_becomes_n(self):
+        rows, *_ = finish(self.img, 4080)
+        site = next(r for r in rows if r["group"] == "GetMaximumNumberOfAgents")
+        self.assertEqual((0x1900, 1, 4080), (site["rva"], site["field_off"], site["new"]))
+
+    def test_every_row_is_identity_at_vanilla_capacity(self):
+        rows, *_ = finish(self.img, 2040)
+        self.assertGreater(len(rows), 8)
+        self.assertEqual([], [r for r in rows if r["new"] != r["old"]])
+
+    def test_finalize_rejects_a_field_the_new_value_does_not_fit(self):
+        row = {"rva": 0x1000, "field_off": 1, "field_size": 1, "old": 0x7F, "new": 0x1000, "kind": "imm",
+               "bytes": "b07fc3"}
+        with self.assertRaises(SystemExit):
+            MS.finalize([row])
+
+    def test_finalize_rejects_bytes_that_do_not_hold_the_old_value(self):
+        row = {"rva": 0x1000, "field_off": 1, "field_size": 4, "old": 0x7F8, "new": 0x7F9, "kind": "imm",
+               "bytes": "b801000000c3"}
+        with self.assertRaises(SystemExit):
+            MS.finalize([row])
+
+    def test_finalize_keeps_one_row_per_site_and_adds_field_bytes(self):
+        row = {"rva": 0x1000, "field_off": 1, "field_size": 4, "old": 0x7F8, "new": 0x7F9, "kind": "imm",
+               "bytes": "b8f8070000c3"}
+        out = MS.finalize([dict(row), dict(row)])
+        self.assertEqual(1, len(out))
+        self.assertEqual(("f8070000", "f9070000"), (out[0]["old_bytes"], out[0]["new_bytes"]))
+
+
+@unittest.skipUnless(HAVE_CAPSTONE, "capstone is not installed")
+class MethodsPathTests(unittest.TestCase):
+    def test_env_override_wins_over_the_default_folder(self):
+        old = os.environ.get("TAOM_ENGINE_METHODS")
+        os.environ["TAOM_ENGINE_METHODS"] = "x.json"
+        try:
+            self.assertEqual("x.json", ML.methods_path("abc"))
+        finally:
+            if old is None:
+                del os.environ["TAOM_ENGINE_METHODS"]
+            else:
+                os.environ["TAOM_ENGINE_METHODS"] = old
+
+    def test_default_name_carries_the_dll_key(self):
+        os.environ.pop("TAOM_ENGINE_METHODS", None)
+        self.assertEqual(os.path.join("D", "Win64_Shipping_Client-abc.engine-methods.json"),
+                         ML.methods_path("abc", "D"))
+
+
+PLAN_GROUPS = {
+    "GetMaximumNumberOfAgents": 1, "agent id compression": 2, "allocation size": 2, "capacity count": 24,
+    "field displacement": 1423, "field displacement (add imm)": 117,
+    "field offset folded into a x8 index": 1, "sub-object tail (cont)": 26, "sub-object tail (pool)": 53,
+    "sub-object tail (recs)": 12, "terminal link (C+1)": 8, "unrolled loop count (x10)": 1,
+    "unrolled loop count (x3)": 1,
+}
+
+
+def _installed_inputs():
+    if os.environ.get("TAOM_NATIVE_AGENT_IT") != "1":
+        return "set TAOM_NATIVE_AGENT_IT=1 to run the installed-DLL test"
+    if not HAVE_CAPSTONE:
+        return "capstone is not installed"
+    if not os.path.exists(DEFAULT_DLL):
+        return f"{DEFAULT_DLL} is absent"
+    key = Image(DEFAULT_DLL).sha256[:16]
+    if not os.path.exists(ML.methods_path(key, os.environ.get("TAOM_GHIDRA_PROJECT_DIR"))):
+        return "the engine-method map is absent (run tools/native_decompile.py --engine-method IMBAgent.GetMaximumNumberOfAgents)"
+    return None
+
+
+@unittest.skipIf(_installed_inputs(), _installed_inputs() or "")
+class InstalledDllTests(unittest.TestCase):
+    """About 30 s per capacity. Pins the v1.5.7 numbers; a different engine build skips (no decisions for it)."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.project_dir = os.environ.get("TAOM_GHIDRA_PROJECT_DIR")
+        img = Image(DEFAULT_DLL)
+        if img.sha256[:16] != "27df81f6a94555be":
+            raise unittest.SkipTest(f"engine build {img.sha256[:16]} has no pinned expectations")
+        cls.decisions = os.path.join(TOOL_DIR, "decisions.json")
+
+    def run_generator(self, n):
+        img, L, fr, new, raw, dropped, dec, rel, conf_v, out, review = MS.build(
+            DEFAULT_DLL, n, self.decisions, self.project_dir)
+        rows, _ = MS.finish(img, L, fr, new, raw, dropped, dec, rel, conf_v, out, review, n)
+        patched = {r["rva"] for r in rows}
+        review = [(w, s) for w, s in review if s["rva"] not in patched]
+        undecided = [s for w, s in review if not w.startswith("KEEP") and s["rva"] not in dec]
+        return MS.finalize(rows), undecided, L
+
+    def test_identity_at_vanilla_capacity_changes_nothing(self):
+        rows, undecided, L = self.run_generator(2040)
+        self.assertEqual([], undecided)
+        self.assertEqual(2040, L["capacity"])
+        self.assertEqual([], [r for r in rows if r["new"] != r["old"]])
+        self.assertEqual([], [r for r in rows if r["new_bytes"] != r["old_bytes"]])
+
+    def test_group_counts_match_the_plan(self):
+        rows, undecided, _ = self.run_generator(4080)
+        self.assertEqual([], undecided)
+        counts = {}
+        for r in rows:
+            counts[r["group"]] = counts.get(r["group"], 0) + 1
+        self.assertEqual(PLAN_GROUPS, counts)
+        self.assertEqual(1671, len(rows))
+        self.assertEqual(280, len({r["func"] for r in rows if r["func"]}))
+
+    def test_every_site_bytes_equal_the_installed_file(self):
+        rows, _, _ = self.run_generator(4080)
+        img = Image(DEFAULT_DLL)
+        self.assertEqual([], [r["rva"] for r in rows if img.read(r["rva"], len(r["bytes"]) // 2).hex() != r["bytes"]])
+
+
+if __name__ == "__main__":
+    unittest.main()
