@@ -9,6 +9,7 @@ stands fast while the view is up, or, with a setting that defaults off, fights o
 pointer, the panel and the screen), S3 (keeping to a soldier or a company), S4 (the hero fights on) and S5 (taking a soldier after a fall) of
 [build-spec.md](seat-of-seeing/build-spec.md) are built, and so are mission time (S6) and rising to give orders (S7).
 The company cards strip along the bottom of the screen is described in [seat-company-cards.md](seat-company-cards.md).
+The time buttons at the top of the screen are described in [seat-time-buttons.md](seat-time-buttons.md).
 
 ## Why This Exists
 
