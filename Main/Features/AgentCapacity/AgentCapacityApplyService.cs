@@ -333,7 +333,7 @@ public sealed class AgentCapacityApplyService
             case NativeBarrierResult.Poisoned:
                 _logger.LogError(AgentCapacityLines.Poisoned(o.FirstFailedRva));
                 _outcomes.Fail(AgentCapacityLines.OutcomeId, "", AgentCapacityLines.Reason("poisoned"));
-                _markerTouched = false; // The marker stays: the next launch takes the breaker skip and shows its notice.
+                _markerTouched = false;
                 _environment.ShowExitBox(AgentCapacityLines.ExitTitle, AgentCapacityLines.ExitText);
                 break;
             case NativeBarrierResult.Busy:

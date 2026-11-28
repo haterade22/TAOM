@@ -55,7 +55,6 @@ internal static class AgentCapacityBatchBuilder
             total += length;
         }
 
-        // The window writes and verifies each whole region, so the pages come from the region's full byte range.
         var pages = new SortedDictionary<long, uint>();
         foreach (var region in regions)
         {

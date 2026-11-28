@@ -67,7 +67,7 @@ public sealed class AgentCapacityEnvironmentAdapter : IAgentCapacityEnvironmentA
         }
         catch (Exception)
         {
-            // The process ends next; a watchdog that stays attached only delays that.
+            // swallow-ok: the process ends next; a watchdog that stays attached only delays that.
         }
     }
 

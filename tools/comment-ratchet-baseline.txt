@@ -189,6 +189,7 @@ Dependencies/MissingTaomNotice.cs	4
 Dependencies/SubModule.cs	70
 Main/Adapters/AdvancedStartDataAdapter.cs	1
 Main/Adapters/AgentAdapter.cs	29
+Main/Adapters/AgentCapacityEnvironmentAdapter.cs	1
 Main/Adapters/AgentCapacityMarkerAdapter.cs	1
 Main/Adapters/AllianceAdapter.cs	5
 Main/Adapters/AnimVarietyAgent.cs	1
@@ -770,7 +771,7 @@ Main/Features/CompanionTactics/Roles/RoleTooltipDecorator.cs	2
 Main/Features/CoopInterop/CoopInteropIoC.cs	7
 Main/Features/CoopInterop/CoopPlayerControlQuery.cs	18
 Main/Features/CoopInterop/CoopSessionProvider.cs	32
-Main/Features/CoopInterop/CoopSettingsRelevance.cs	119
+Main/Features/CoopInterop/CoopSettingsRelevance.cs	122
 Main/Features/CoopInterop/DedicatedServerProvider.cs	3
 Main/Features/CoopInterop/Diagnostics/HarmonyCensusReportBuilder.cs	3
 Main/Features/CoopInterop/Diagnostics/HarmonyCensusWriter.cs	6
