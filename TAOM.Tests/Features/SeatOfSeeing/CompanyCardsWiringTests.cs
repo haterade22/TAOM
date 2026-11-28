@@ -180,6 +180,15 @@ public class CompanyCardsWiringTests
     }
 
     [TestMethod]
+    public void TheBattleActionBar_RisesAboveTheStrip_ThroughABoundBottomMargin()
+    {
+        var prefab = File.ReadAllText(RepoPaths.RepoPath("Main", "_Module", "GUI", "PreFabs", "BattleActionBar.xml"));
+
+        StringAssert.Contains(prefab, "MarginBottom=\"@BottomMargin\"");
+        Assert.IsFalse(prefab.Contains("MarginBottom=\"120\""), "the fixed margin is the view model's base");
+    }
+
+    [TestMethod]
     public void TheSessionsAndTheRules_NameNoSealedEngineTypeOfTheSeat()
     {
         var session = Flat(Source("Client/Features/SeatOfSeeing/CompanyCards/CompanyCardsSession.cs"));
