@@ -7137,4 +7137,471 @@
 	<string id="taom_seat_transfer_refused" text="{=taom_seat_transfer_refused}Select the companies to move first. Ctrl and a number moves them into that company, which cannot be one of them." />
 	<string id="taom_seat_transfer_unavailable" text="{=taom_seat_transfer_unavailable}Troops cannot be moved between companies now." />
 
+	<!-- ===== Lore greetings: written by tools/harvest_lore_greeting_strings.py from lore_greetings.json ===== -->
+	<string id="taom_loregreet_aragorn_legolas" text="{=taom_loregreet_aragorn_legolas}Legolas! Your bow and your keen eyes are welcome at my side." />
+	<string id="taom_loregreet_aragorn_legolas_hostile" text="{=taom_loregreet_aragorn_legolas_hostile}Legolas, under another banner? I hope the road that brought you there is not as dark as it looks." />
+	<string id="taom_loregreet_aragorn_gimli" text="{=taom_loregreet_aragorn_gimli}Gimli, son of Glóin! The axes of Erebor are welcome beside me." />
+	<string id="taom_loregreet_aragorn_gimli_hostile" text="{=taom_loregreet_aragorn_gimli_hostile}Gimli. I never thought to see your axe turned toward me." />
+	<string id="taom_loregreet_aragorn_boromir" text="{=taom_loregreet_aragorn_boromir}Boromir of Gondor. The Captain of the White Tower is a welcome sight. Well met." />
+	<string id="taom_loregreet_aragorn_boromir_hostile" text="{=taom_loregreet_aragorn_boromir_hostile}Boromir, son of Denethor. Gondor's captain stands against me? Then I grieve for it." />
+	<string id="taom_loregreet_legolas_aragorn" text="{=taom_loregreet_legolas_aragorn}Mae govannen, Aragorn. Where you lead, my bow will follow." />
+	<string id="taom_loregreet_legolas_aragorn_hostile" text="{=taom_loregreet_legolas_aragorn_hostile}Aragorn. I would rather walk beside you than face you across a field." />
+	<string id="taom_loregreet_legolas_gimli" text="{=taom_loregreet_legolas_gimli}Gimli, son of Glóin. Shall we see whose people are the hardier today?" />
+	<string id="taom_loregreet_legolas_gimli_hostile" text="{=taom_loregreet_legolas_gimli_hostile}Gimli, son of Glóin, among my enemies. The Mountain and the Greenwood have quarrelled before." />
+	<string id="taom_loregreet_legolas_boromir" text="{=taom_loregreet_legolas_boromir}Boromir of Gondor. Your horn carries far, and so does your courage." />
+	<string id="taom_loregreet_gimli_legolas" text="{=taom_loregreet_gimli_legolas}Legolas! Light on your feet as ever, Master Elf." />
+	<string id="taom_loregreet_gimli_legolas_hostile" text="{=taom_loregreet_gimli_legolas_hostile}Legolas. An elf under the wrong banner. I like it not." />
+	<string id="taom_loregreet_gimli_aragorn" text="{=taom_loregreet_gimli_aragorn}Aragorn! Point me at the enemy and stand clear." />
+	<string id="taom_loregreet_gimli_aragorn_hostile" text="{=taom_loregreet_gimli_aragorn_hostile}Aragorn. I would follow you into the dark, but not into this." />
+	<string id="taom_loregreet_gimli_boromir" text="{=taom_loregreet_gimli_boromir}Boromir! That horn of yours is louder than any anvil under the Mountain." />
+	<string id="taom_loregreet_boromir_aragorn" text="{=taom_loregreet_boromir_aragorn}Aragorn. Men speak of a Ranger who bears an old sword. I would see if it is sharp." />
+	<string id="taom_loregreet_boromir_aragorn_hostile" text="{=taom_loregreet_boromir_aragorn_hostile}Aragorn. So it comes to swords between us. I will not pretend to be glad." />
+	<string id="taom_loregreet_boromir_legolas" text="{=taom_loregreet_boromir_legolas}Legolas. I would gladly have your bow on the walls of Minas Tirith." />
+	<string id="taom_loregreet_boromir_gimli" text="{=taom_loregreet_boromir_gimli}Gimli! Gondor could use a hundred of your kind on the Pelennor wall." />
+	<string id="taom_loregreet_elrond_aragorn" text="{=taom_loregreet_elrond_aragorn}Estel, my foster-son. Imladris is always your home." />
+	<string id="taom_loregreet_elrond_aragorn_hostile" text="{=taom_loregreet_elrond_aragorn_hostile}Estel. The boy I raised rides against me. What has the world done to you?" />
+	<string id="taom_loregreet_elrond_aragorn_first" text="{=taom_loregreet_elrond_aragorn_first}Estel! It has been long. The door of the Last Homely House was never shut to you." />
+	<string id="taom_loregreet_elrond_arwen" text="{=taom_loregreet_elrond_arwen}Arwen, my daughter. The Evenstar of our people is home." />
+	<string id="taom_loregreet_elrond_arwen_hostile" text="{=taom_loregreet_elrond_arwen_hostile}Arwen. My own daughter under an enemy banner. This grief I did not foresee." />
+	<string id="taom_loregreet_elrond_arwen_first" text="{=taom_loregreet_elrond_arwen_first}Arwen! My heart is lighter for seeing you." />
+	<string id="taom_loregreet_elrond_celebrian" text="{=taom_loregreet_elrond_celebrian}Celebrían, my love. Imladris is brighter for your return." />
+	<string id="taom_loregreet_elrond_celebrian_first" text="{=taom_loregreet_elrond_celebrian_first}Celebrían! I hoped, and dared not hope, to see you again on this side of the Sea." />
+	<string id="taom_loregreet_elrond_elladan" text="{=taom_loregreet_elrond_elladan}Elladan. Have you and your brother hunted orcs in the wild again?" />
+	<string id="taom_loregreet_elrond_elladan_hostile" text="{=taom_loregreet_elrond_elladan_hostile}Elladan, my son. I did not raise you to ride against me." />
+	<string id="taom_loregreet_elrond_elrohir" text="{=taom_loregreet_elrond_elrohir}Elrohir. Is your brother near? Where one of you rides, the other follows." />
+	<string id="taom_loregreet_elrond_elrohir_hostile" text="{=taom_loregreet_elrond_elrohir_hostile}Elrohir, my son. Your mother would not know you under that banner." />
+	<string id="taom_loregreet_elrond_galadriel" text="{=taom_loregreet_elrond_galadriel}Lady Galadriel. The light of the Golden Wood is welcome in Imladris." />
+	<string id="taom_loregreet_elrond_celeborn" text="{=taom_loregreet_elrond_celeborn}Lord Celeborn. Be welcome in my house, as I am ever welcome in yours." />
+	<string id="taom_loregreet_elrond_glorfindel" text="{=taom_loregreet_elrond_glorfindel}Glorfindel. Your counsel is wanted, as it always is." />
+	<string id="taom_loregreet_elrond_erestor" text="{=taom_loregreet_elrond_erestor}Erestor. What news, and what word from the borders?" />
+	<string id="taom_loregreet_elrond_lindir" text="{=taom_loregreet_elrond_lindir}Lindir. Is the Hall of Fire ready for tonight's songs?" />
+	<string id="taom_loregreet_elrond_gildor" text="{=taom_loregreet_elrond_gildor}Gildor Inglorion. The Wandering Companies are always welcome here." />
+	<string id="taom_loregreet_elrond_cirdan" text="{=taom_loregreet_elrond_cirdan}Círdan, old friend. We have stood together since the days of Gil-galad." />
+	<string id="taom_loregreet_elrond_thranduil" text="{=taom_loregreet_elrond_thranduil}King Thranduil. The Last Alliance bound our peoples once; I have not forgotten it." />
+	<string id="taom_loregreet_elrond_legolas" text="{=taom_loregreet_elrond_legolas}Legolas, son of Thranduil. The Woodland Realm is welcome in Imladris." />
+	<string id="taom_loregreet_elrond_gimli" text="{=taom_loregreet_elrond_gimli}Gimli, son of Glóin. Your father was a guest in this house with Thorin's company. You are as welcome as he." />
+	<string id="taom_loregreet_elrond_boromir" text="{=taom_loregreet_elrond_boromir}Boromir of Gondor. The Steward's son is welcome in Imladris. Rest here a while." />
+	<string id="taom_loregreet_elrond_saruman" text="{=taom_loregreet_elrond_saruman}Saruman. The White Council once heeded you. Speak, and I will judge your counsel." />
+	<string id="taom_loregreet_elrond_saruman_hostile" text="{=taom_loregreet_elrond_saruman_hostile}Saruman. You were the head of our Council. Now I see what you have become." />
+	<string id="taom_loregreet_elrond_sauron_hostile" text="{=taom_loregreet_elrond_sauron_hostile}Sauron. I was the herald of Gil-galad. I saw you overthrown once, and I do not fear you." />
+	<string id="taom_loregreet_elrond_witch_king_hostile" text="{=taom_loregreet_elrond_witch_king_hostile}Lord of the Nine. Angmar fell before the Elves and the Men of the West. So will you." />
+	<string id="taom_loregreet_arwen_aragorn" text="{=taom_loregreet_arwen_aragorn}Estel. My heart has walked every road with you." />
+	<string id="taom_loregreet_arwen_aragorn_hostile" text="{=taom_loregreet_arwen_aragorn_hostile}Estel. Whatever banner you ride under, my heart does not change. But it breaks." />
+	<string id="taom_loregreet_arwen_aragorn_first" text="{=taom_loregreet_arwen_aragorn_first}Estel! You have come back to me." />
+	<string id="taom_loregreet_arwen_elrond" text="{=taom_loregreet_arwen_elrond}Father. Do not look so grave; I am here." />
+	<string id="taom_loregreet_arwen_elrond_hostile" text="{=taom_loregreet_arwen_elrond_hostile}Father. My heart is still in Imladris, whatever banner I follow." />
+	<string id="taom_loregreet_arwen_celebrian" text="{=taom_loregreet_arwen_celebrian}Mother. How I have missed your voice." />
+	<string id="taom_loregreet_arwen_elladan" text="{=taom_loregreet_arwen_elladan}Elladan! Did you leave any orcs in the wild for others to hunt?" />
+	<string id="taom_loregreet_arwen_elrohir" text="{=taom_loregreet_arwen_elrohir}Elrohir. You have the wild in your eyes again, brother." />
+	<string id="taom_loregreet_arwen_galadriel" text="{=taom_loregreet_arwen_galadriel}Grandmother. The Golden Wood has sent its fairest light to us." />
+	<string id="taom_loregreet_arwen_celeborn" text="{=taom_loregreet_arwen_celeborn}Grandfather. It is good to see you beyond the borders of Lórien." />
+	<string id="taom_loregreet_arwen_glorfindel" text="{=taom_loregreet_arwen_glorfindel}Glorfindel. The house feels safer with you in it." />
+	<string id="taom_loregreet_celebrian_elrond" text="{=taom_loregreet_celebrian_elrond}My love. Imladris is as fair as on the day we wed." />
+	<string id="taom_loregreet_celebrian_arwen" text="{=taom_loregreet_celebrian_arwen}Arwen, my daughter. You grow fairer with every year." />
+	<string id="taom_loregreet_celebrian_elladan" text="{=taom_loregreet_celebrian_elladan}Elladan. Sit with me a while, and leave the hunting to the night." />
+	<string id="taom_loregreet_celebrian_elrohir" text="{=taom_loregreet_celebrian_elrohir}Elrohir. Your eyes are too hard, my son. Rest a while." />
+	<string id="taom_loregreet_celebrian_galadriel" text="{=taom_loregreet_celebrian_galadriel}Mother. I have longed to see the Golden Wood again." />
+	<string id="taom_loregreet_celebrian_celeborn" text="{=taom_loregreet_celebrian_celeborn}Father. Lórien seems so far from here." />
+	<string id="taom_loregreet_elladan_elrond" text="{=taom_loregreet_elladan_elrond}Father. The wild is quieter by a few orcs." />
+	<string id="taom_loregreet_elladan_elrohir" text="{=taom_loregreet_elladan_elrohir}Elrohir! Ready to ride again, brother?" />
+	<string id="taom_loregreet_elladan_arwen" text="{=taom_loregreet_elladan_arwen}Arwen. Our sister keeps the light while we hunt in the dark." />
+	<string id="taom_loregreet_elladan_celebrian" text="{=taom_loregreet_elladan_celebrian}Mother. We have not forgotten what was done to you." />
+	<string id="taom_loregreet_elladan_aragorn" text="{=taom_loregreet_elladan_aragorn}Aragorn, brother! Call, and the sons of Elrond will ride with the Dúnedain." />
+	<string id="taom_loregreet_elladan_aragorn_hostile" text="{=taom_loregreet_elladan_aragorn_hostile}Aragorn. We were raised as brothers. This should not be." />
+	<string id="taom_loregreet_elladan_glorfindel" text="{=taom_loregreet_elladan_glorfindel}Glorfindel. Ride with us on the next hunt, if you would." />
+	<string id="taom_loregreet_elrohir_elrond" text="{=taom_loregreet_elrohir_elrond}Father. We came home as soon as the trail went cold." />
+	<string id="taom_loregreet_elrohir_elladan" text="{=taom_loregreet_elrohir_elladan}Elladan. Lead on, and I will guard your back." />
+	<string id="taom_loregreet_elrohir_arwen" text="{=taom_loregreet_elrohir_arwen}Arwen. You look troubled, sister. Who has grieved you?" />
+	<string id="taom_loregreet_elrohir_celebrian" text="{=taom_loregreet_elrohir_celebrian}Mother. We hunt them still, every one, for what they did." />
+	<string id="taom_loregreet_elrohir_aragorn" text="{=taom_loregreet_elrohir_aragorn}Aragorn! You look hale, Chieftain of the Dúnedain." />
+	<string id="taom_loregreet_elrohir_aragorn_hostile" text="{=taom_loregreet_elrohir_aragorn_hostile}Aragorn. I would sooner hunt orcs at your side than face you." />
+	<string id="taom_loregreet_elrohir_glorfindel" text="{=taom_loregreet_elrohir_glorfindel}Glorfindel. The orcs of the Ettenmoors are fewer since your last ride." />
+	<string id="taom_loregreet_glorfindel_aragorn" text="{=taom_loregreet_glorfindel_aragorn}Ai na vedui, Dúnadan! Mae govannen!" />
+	<string id="taom_loregreet_glorfindel_elrond" text="{=taom_loregreet_glorfindel_elrond}Lord Elrond. The borders are watched, and the Bruinen runs high." />
+	<string id="taom_loregreet_glorfindel_arwen" text="{=taom_loregreet_glorfindel_arwen}Lady Arwen. Imladris is the brighter for you." />
+	<string id="taom_loregreet_glorfindel_elladan" text="{=taom_loregreet_glorfindel_elladan}Elladan. Back from the wild, and whole. Good." />
+	<string id="taom_loregreet_glorfindel_elrohir" text="{=taom_loregreet_glorfindel_elrohir}Elrohir. You ride too hard, as ever." />
+	<string id="taom_loregreet_glorfindel_erestor" text="{=taom_loregreet_glorfindel_erestor}Erestor. Have you counted every scroll in the library yet?" />
+	<string id="taom_loregreet_glorfindel_lindir" text="{=taom_loregreet_glorfindel_lindir}Lindir. Sing us something of Gondolin tonight, if you dare." />
+	<string id="taom_loregreet_glorfindel_gildor" text="{=taom_loregreet_glorfindel_gildor}Gildor! The Wandering Companies are out late upon the roads." />
+	<string id="taom_loregreet_glorfindel_legolas" text="{=taom_loregreet_glorfindel_legolas}Legolas of the Woodland Realm. Your people's bows are known even here." />
+	<string id="taom_loregreet_glorfindel_cirdan" text="{=taom_loregreet_glorfindel_cirdan}Círdan. I came to these shores by your Havens. I have not forgotten your welcome." />
+	<string id="taom_loregreet_glorfindel_witch_king_hostile" text="{=taom_loregreet_glorfindel_witch_king_hostile}Witch-king. Not by the hand of man will you fall. I said it at Fornost, and I say it again." />
+	<string id="taom_loregreet_erestor_elrond" text="{=taom_loregreet_erestor_elrond}My lord Elrond. The council chamber is made ready." />
+	<string id="taom_loregreet_erestor_glorfindel" text="{=taom_loregreet_erestor_glorfindel}Glorfindel. Your sword is restless; I can hear it from here." />
+	<string id="taom_loregreet_erestor_aragorn" text="{=taom_loregreet_erestor_aragorn}Aragorn. Lord Elrond has been asking after you." />
+	<string id="taom_loregreet_erestor_arwen" text="{=taom_loregreet_erestor_arwen}Lady Arwen. Your father will be glad you are come." />
+	<string id="taom_loregreet_erestor_lindir" text="{=taom_loregreet_erestor_lindir}Lindir. Less singing and more reading, I beg you." />
+	<string id="taom_loregreet_lindir_elrond" text="{=taom_loregreet_lindir_elrond}Lord Elrond. The Hall of Fire awaits, and so do the singers." />
+	<string id="taom_loregreet_lindir_aragorn" text="{=taom_loregreet_lindir_aragorn}Aragorn! Will you hear a new song tonight, or have you heard enough of ours?" />
+	<string id="taom_loregreet_lindir_arwen" text="{=taom_loregreet_lindir_arwen}Lady Arwen. The songs are sweeter when you are here to hear them." />
+	<string id="taom_loregreet_lindir_erestor" text="{=taom_loregreet_lindir_erestor}Erestor. A song now and then would not kill you." />
+	<string id="taom_loregreet_lindir_glorfindel" text="{=taom_loregreet_lindir_glorfindel}Glorfindel. They still sing of your fight with the Balrog, you know." />
+	<string id="taom_loregreet_gildor_elrond" text="{=taom_loregreet_gildor_elrond}Lord Elrond. The Wandering Companies bring you news from the West." />
+	<string id="taom_loregreet_gildor_glorfindel" text="{=taom_loregreet_gildor_glorfindel}Glorfindel. The roads are dark of late. I am glad to see you on them." />
+	<string id="taom_loregreet_gildor_cirdan" text="{=taom_loregreet_gildor_cirdan}Círdan. We are bound for the Havens, as ever, in the end." />
+	<string id="taom_loregreet_gildor_khamul_hostile" text="{=taom_loregreet_gildor_khamul_hostile}Shadow out of the East. Elbereth Gilthoniel! Her name you fear still." />
+	<string id="taom_loregreet_galadriel_celeborn" text="{=taom_loregreet_galadriel_celeborn}My lord. The Golden Wood is at peace while you watch over it." />
+	<string id="taom_loregreet_galadriel_celebrian" text="{=taom_loregreet_galadriel_celebrian}Celebrían, my daughter. You carry the light of Lórien still." />
+	<string id="taom_loregreet_galadriel_elrond" text="{=taom_loregreet_galadriel_elrond}Elrond. Your house endures, as I foresaw." />
+	<string id="taom_loregreet_galadriel_arwen" text="{=taom_loregreet_galadriel_arwen}Arwen, child of my child. Your heart is set on a hard road, I think." />
+	<string id="taom_loregreet_galadriel_elladan" text="{=taom_loregreet_galadriel_elladan}Elladan. Hunting in the dark does not heal grief. Remember that." />
+	<string id="taom_loregreet_galadriel_elrohir" text="{=taom_loregreet_galadriel_elrohir}Elrohir. Your brother's grief and yours are one. Do not let it consume you." />
+	<string id="taom_loregreet_galadriel_aragorn" text="{=taom_loregreet_galadriel_aragorn}Aragorn, son of Arathorn. The Golden Wood remembers you, and Cerin Amroth remembers you better." />
+	<string id="taom_loregreet_galadriel_legolas" text="{=taom_loregreet_galadriel_legolas}Legolas Greenleaf. Beware of the Sea, and the cry of the gull upon the shore." />
+	<string id="taom_loregreet_galadriel_gimli" text="{=taom_loregreet_galadriel_gimli}Gimli, son of Glóin. Few of Durin's folk come to Lórien. You are welcome here." />
+	<string id="taom_loregreet_galadriel_boromir" text="{=taom_loregreet_galadriel_boromir}Boromir. Do not look away. I see what your heart seeks." />
+	<string id="taom_loregreet_galadriel_haldir" text="{=taom_loregreet_galadriel_haldir}Haldir. The marches are well kept. I thank you." />
+	<string id="taom_loregreet_galadriel_rumil" text="{=taom_loregreet_galadriel_rumil}Rúmil. Your watch on the Silverlode is faithful." />
+	<string id="taom_loregreet_galadriel_orophin" text="{=taom_loregreet_galadriel_orophin}Orophin. Stay close to your brothers; the borders grow dangerous." />
+	<string id="taom_loregreet_galadriel_cirdan" text="{=taom_loregreet_galadriel_cirdan}Círdan. The Shipwright and I have watched the long years pass together." />
+	<string id="taom_loregreet_galadriel_thranduil" text="{=taom_loregreet_galadriel_thranduil}Thranduil. Our woods stand against the same shadow, though you would rather we did not speak of it." />
+	<string id="taom_loregreet_galadriel_saruman" text="{=taom_loregreet_galadriel_saruman}Curunír. You counselled the Council to wait, and we waited. I wonder now why." />
+	<string id="taom_loregreet_galadriel_saruman_hostile" text="{=taom_loregreet_galadriel_saruman_hostile}Curunír. I see you clearly now, and the White Council was wrong to trust you." />
+	<string id="taom_loregreet_galadriel_sauron_hostile" text="{=taom_loregreet_galadriel_sauron_hostile}I know your mind, Dark Lord, but you will not know mine. The door is closed." />
+	<string id="taom_loregreet_galadriel_khamul_hostile" text="{=taom_loregreet_galadriel_khamul_hostile}Shadow of Dol Guldur. The Golden Wood will not fall to you." />
+	<string id="taom_loregreet_celeborn_galadriel" text="{=taom_loregreet_celeborn_galadriel}My lady. Wherever you walk, the Wood is fair." />
+	<string id="taom_loregreet_celeborn_celebrian" text="{=taom_loregreet_celeborn_celebrian}Celebrían. You have your mother's grace, and I hope my patience." />
+	<string id="taom_loregreet_celeborn_elrond" text="{=taom_loregreet_celeborn_elrond}Elrond. My daughter's husband is ever welcome in Lórien." />
+	<string id="taom_loregreet_celeborn_arwen" text="{=taom_loregreet_celeborn_arwen}Arwen, my granddaughter. Sit by me, and tell me of Imladris." />
+	<string id="taom_loregreet_celeborn_aragorn" text="{=taom_loregreet_celeborn_aragorn}Aragorn. You are welcome in the Golden Wood, as you have been before." />
+	<string id="taom_loregreet_celeborn_legolas" text="{=taom_loregreet_celeborn_legolas}Legolas. The Silvan folk of Lórien greet their kin from the north." />
+	<string id="taom_loregreet_celeborn_gimli" text="{=taom_loregreet_celeborn_gimli}Gimli, son of Glóin. The Lady's welcome is mine also." />
+	<string id="taom_loregreet_celeborn_boromir" text="{=taom_loregreet_celeborn_boromir}Boromir. Gondor's sons are welcome in Lórien while they keep its peace." />
+	<string id="taom_loregreet_celeborn_haldir" text="{=taom_loregreet_celeborn_haldir}Haldir. Any news from the northern march?" />
+	<string id="taom_loregreet_celeborn_rumil" text="{=taom_loregreet_celeborn_rumil}Rúmil. Keep a close watch on the eastern eaves." />
+	<string id="taom_loregreet_celeborn_orophin" text="{=taom_loregreet_celeborn_orophin}Orophin. Your arrows are needed on the borders." />
+	<string id="taom_loregreet_celeborn_thranduil" text="{=taom_loregreet_celeborn_thranduil}Thranduil, kinsman. Few now remember Doriath as we do." />
+	<string id="taom_loregreet_celeborn_cirdan" text="{=taom_loregreet_celeborn_cirdan}Círdan. Eldest of us all, and still at his ships. Be welcome." />
+	<string id="taom_loregreet_celeborn_khamul_hostile" text="{=taom_loregreet_celeborn_khamul_hostile}Servant of the Necromancer. Dol Guldur will not stand for ever." />
+	<string id="taom_loregreet_haldir_galadriel" text="{=taom_loregreet_haldir_galadriel}My Lady. The borders hold." />
+	<string id="taom_loregreet_haldir_celeborn" text="{=taom_loregreet_haldir_celeborn}My lord Celeborn. The northern march is quiet, for now." />
+	<string id="taom_loregreet_haldir_rumil" text="{=taom_loregreet_haldir_rumil}Rúmil, brother. Is the eastern fence watched?" />
+	<string id="taom_loregreet_haldir_orophin" text="{=taom_loregreet_haldir_orophin}Orophin! Keep your bow strung, brother." />
+	<string id="taom_loregreet_haldir_aragorn" text="{=taom_loregreet_haldir_aragorn}Aragorn. The Lady said you would come again." />
+	<string id="taom_loregreet_haldir_legolas" text="{=taom_loregreet_haldir_legolas}Mae govannen, Legolas! The Silvan folk of the north are welcome among us." />
+	<string id="taom_loregreet_haldir_gimli" text="{=taom_loregreet_haldir_gimli}Gimli, son of Glóin. Walk softly; the Lady's eyes are on all who enter her Wood." />
+	<string id="taom_loregreet_haldir_boromir" text="{=taom_loregreet_haldir_boromir}Boromir of Gondor. Walk softly in the Golden Wood." />
+	<string id="taom_loregreet_rumil_haldir" text="{=taom_loregreet_rumil_haldir}Haldir. The eastern eaves are quiet." />
+	<string id="taom_loregreet_rumil_orophin" text="{=taom_loregreet_rumil_orophin}Orophin. Your turn at the watch, brother." />
+	<string id="taom_loregreet_rumil_galadriel" text="{=taom_loregreet_rumil_galadriel}My Lady. The Silverlode is watched." />
+	<string id="taom_loregreet_rumil_celeborn" text="{=taom_loregreet_rumil_celeborn}My lord. All is quiet along the river." />
+	<string id="taom_loregreet_rumil_legolas" text="{=taom_loregreet_rumil_legolas}Legolas. Our kin of the Greenwood are always welcome." />
+	<string id="taom_loregreet_orophin_haldir" text="{=taom_loregreet_orophin_haldir}Haldir. Shall I run to the Lady with word, as before?" />
+	<string id="taom_loregreet_orophin_rumil" text="{=taom_loregreet_orophin_rumil}Rúmil. Sleep a while; I will take the watch." />
+	<string id="taom_loregreet_orophin_galadriel" text="{=taom_loregreet_orophin_galadriel}My Lady. The borders are kept." />
+	<string id="taom_loregreet_orophin_celeborn" text="{=taom_loregreet_orophin_celeborn}My lord. Orc tracks near the eaves again. We will follow them." />
+	<string id="taom_loregreet_orophin_legolas" text="{=taom_loregreet_orophin_legolas}Legolas! It is not often we see the folk of the Greenwood this far south." />
+	<string id="taom_loregreet_cirdan_elrond" text="{=taom_loregreet_cirdan_elrond}Elrond. I knew you when you were the herald of Gil-galad. Now you are the wisest of us." />
+	<string id="taom_loregreet_cirdan_galadriel" text="{=taom_loregreet_cirdan_galadriel}Lady Galadriel. The Havens keep a ship for you, when you choose." />
+	<string id="taom_loregreet_cirdan_celeborn" text="{=taom_loregreet_cirdan_celeborn}Celeborn. The Havens are open to you and yours." />
+	<string id="taom_loregreet_cirdan_gildor" text="{=taom_loregreet_cirdan_gildor}Gildor. Have you come to the Havens to stay at last?" />
+	<string id="taom_loregreet_cirdan_glorfindel" text="{=taom_loregreet_cirdan_glorfindel}Glorfindel. I remember the day your ship came out of the West." />
+	<string id="taom_loregreet_cirdan_saruman" text="{=taom_loregreet_cirdan_saruman}Curunír. You never forgave me for the ring I gave the Grey Pilgrim." />
+	<string id="taom_loregreet_cirdan_saruman_hostile" text="{=taom_loregreet_cirdan_saruman_hostile}Curunír. I saw your envy long ago. I see where it has led you." />
+	<string id="taom_loregreet_cirdan_sauron_hostile" text="{=taom_loregreet_cirdan_sauron_hostile}Sauron. I stood with Gil-galad when you fell. The Havens do not forget." />
+	<string id="taom_loregreet_cirdan_witch_king_hostile" text="{=taom_loregreet_cirdan_witch_king_hostile}Witch-king. Lindon and Gondor broke Angmar once. We can do it again." />
+	<string id="taom_loregreet_thranduil_legolas" text="{=taom_loregreet_thranduil_legolas}My son. The Greenwood has missed your bow." />
+	<string id="taom_loregreet_thranduil_legolas_hostile" text="{=taom_loregreet_thranduil_legolas_hostile}My son, against me? I would not have believed it." />
+	<string id="taom_loregreet_thranduil_legolas_first" text="{=taom_loregreet_thranduil_legolas_first}Legolas! Home at last. Sit, and tell me what the world beyond the trees has done to you." />
+	<string id="taom_loregreet_thranduil_galion" text="{=taom_loregreet_thranduil_galion}Galion. Mind the cellars. I remember what happened the last time you minded them." />
+	<string id="taom_loregreet_thranduil_gimli" text="{=taom_loregreet_thranduil_gimli}Son of Glóin. I remember your father; he was a guest in my halls, though not by his own wish." />
+	<string id="taom_loregreet_thranduil_gimli_hostile" text="{=taom_loregreet_thranduil_gimli_hostile}Son of Glóin, under an enemy banner. Your father fared better in my dungeons." />
+	<string id="taom_loregreet_thranduil_aragorn" text="{=taom_loregreet_thranduil_aragorn}Aragorn, son of Arathorn. The Rangers of the North are seldom seen under my trees. Be welcome." />
+	<string id="taom_loregreet_thranduil_elrond" text="{=taom_loregreet_thranduil_elrond}Elrond. We both lost a king in the Last Alliance: you yours, and I my father." />
+	<string id="taom_loregreet_thranduil_galadriel" text="{=taom_loregreet_thranduil_galadriel}Lady Galadriel. The Greenwood and the Golden Wood face the same shadow." />
+	<string id="taom_loregreet_thranduil_celeborn" text="{=taom_loregreet_thranduil_celeborn}Lord Celeborn. The Golden Wood and the Greenwood are the last of the old realms." />
+	<string id="taom_loregreet_thranduil_dain" text="{=taom_loregreet_thranduil_dain}Dáin Ironfoot. You came swiftly from the Iron Hills once, when it mattered. I have not forgotten." />
+	<string id="taom_loregreet_thranduil_brand" text="{=taom_loregreet_thranduil_brand}King Brand. The grandson of Bard is always welcome in the Woodland Realm." />
+	<string id="taom_loregreet_thranduil_grimbeorn" text="{=taom_loregreet_thranduil_grimbeorn}Grimbeorn, son of Beorn. The Greenwood is glad of your watch on the river." />
+	<string id="taom_loregreet_thranduil_sauron_hostile" text="{=taom_loregreet_thranduil_sauron_hostile}Sauron. My father died before your gate. I have not forgotten." />
+	<string id="taom_loregreet_thranduil_khamul_hostile" text="{=taom_loregreet_thranduil_khamul_hostile}Servant of Dol Guldur. Your shadow will not darken my woods for ever." />
+	<string id="taom_loregreet_galion_thranduil" text="{=taom_loregreet_galion_thranduil}My king. The wine of Dorwinion is laid in, and the cellars are full." />
+	<string id="taom_loregreet_galion_legolas" text="{=taom_loregreet_galion_legolas}Prince Legolas! Shall I open a cask of the good red from Dorwinion?" />
+	<string id="taom_loregreet_legolas_thranduil" text="{=taom_loregreet_legolas_thranduil}Father. I bring news from beyond the trees, and little of it good." />
+	<string id="taom_loregreet_legolas_thranduil_hostile" text="{=taom_loregreet_legolas_thranduil_hostile}Father. I never thought to stand against the Woodland Realm." />
+	<string id="taom_loregreet_legolas_galion" text="{=taom_loregreet_legolas_galion}Galion. Not too much of the red tonight, I beg you." />
+	<string id="taom_loregreet_legolas_galadriel" text="{=taom_loregreet_legolas_galadriel}Lady Galadriel. The light of the Golden Wood is never far from my thoughts." />
+	<string id="taom_loregreet_legolas_celeborn" text="{=taom_loregreet_legolas_celeborn}Lord Celeborn. The Silvan folk of the north greet you." />
+	<string id="taom_loregreet_legolas_haldir" text="{=taom_loregreet_legolas_haldir}Haldir! Mae govannen. Your watch is as sharp as ever." />
+	<string id="taom_loregreet_legolas_rumil" text="{=taom_loregreet_legolas_rumil}Rúmil. The eaves of Lórien are fair in any season." />
+	<string id="taom_loregreet_legolas_orophin" text="{=taom_loregreet_legolas_orophin}Orophin. Keep your arrows for the orcs, not for wandering elves." />
+	<string id="taom_loregreet_legolas_elrond" text="{=taom_loregreet_legolas_elrond}Lord Elrond. My father sends his greeting to Imladris." />
+	<string id="taom_loregreet_legolas_glorfindel" text="{=taom_loregreet_legolas_glorfindel}Glorfindel. It is an honour to stand beside the slayer of the Balrog." />
+	<string id="taom_loregreet_legolas_imrahil" text="{=taom_loregreet_legolas_imrahil}Prince Imrahil. There is elven blood in your house. I see it in your face." />
+	<string id="taom_loregreet_legolas_theoden" text="{=taom_loregreet_legolas_theoden}Théoden King. Your horses are swift, and your people proud." />
+	<string id="taom_loregreet_legolas_eomer" text="{=taom_loregreet_legolas_eomer}Éomer. Your riders are fleet, but my eyes are faster." />
+	<string id="taom_loregreet_legolas_saruman_hostile" text="{=taom_loregreet_legolas_saruman_hostile}Saruman. Your voice is fair, but your deeds are not." />
+	<string id="taom_loregreet_grimbeorn_thranduil" text="{=taom_loregreet_grimbeorn_thranduil}Elvenking. My folk keep the High Pass and the Ford. No orc crosses while we watch." />
+	<string id="taom_loregreet_dain_gimli" text="{=taom_loregreet_dain_gimli}Gimli, son of Glóin! The Mountain is glad of you. What news from the West?" />
+	<string id="taom_loregreet_dain_gimli_hostile" text="{=taom_loregreet_dain_gimli_hostile}Gimli, Glóin's son, under an enemy banner. Your father would weep to see it." />
+	<string id="taom_loregreet_dain_gimli_first" text="{=taom_loregreet_dain_gimli_first}Gimli! Back under the Mountain at last. Come, your king would hear your tale." />
+	<string id="taom_loregreet_dain_thorin_stonehelm" text="{=taom_loregreet_dain_thorin_stonehelm}Thorin, my son. Keep your axe sharp; the East is stirring." />
+	<string id="taom_loregreet_dain_thorin_stonehelm_hostile" text="{=taom_loregreet_dain_thorin_stonehelm_hostile}Thorin. My own son against me? The Mountain will not forgive this." />
+	<string id="taom_loregreet_dain_brand" text="{=taom_loregreet_dain_brand}King Brand! Dale and the Mountain stand together, as in your grandsire's day." />
+	<string id="taom_loregreet_dain_brand_hostile" text="{=taom_loregreet_dain_brand_hostile}Brand. Dale against the Mountain? Bard the Bowman would be ashamed." />
+	<string id="taom_loregreet_dain_bard" text="{=taom_loregreet_dain_bard}Bard, son of Brand. You bear the name of your father's grandsire. I hope you have his aim too." />
+	<string id="taom_loregreet_dain_thranduil" text="{=taom_loregreet_dain_thranduil}Elvenking. We stood together before the Mountain once. I have not forgotten it." />
+	<string id="taom_loregreet_thorin_stonehelm_dain" text="{=taom_loregreet_thorin_stonehelm_dain}Father. The gates are watched and the halls are quiet." />
+	<string id="taom_loregreet_thorin_stonehelm_dain_hostile" text="{=taom_loregreet_thorin_stonehelm_dain_hostile}Father. I never wished to raise my axe against you." />
+	<string id="taom_loregreet_thorin_stonehelm_gimli" text="{=taom_loregreet_thorin_stonehelm_gimli}Gimli! The Mountain is the poorer when you wander so far." />
+	<string id="taom_loregreet_thorin_stonehelm_brand" text="{=taom_loregreet_thorin_stonehelm_brand}King Brand. Erebor's gates are open to the men of Dale." />
+	<string id="taom_loregreet_thorin_stonehelm_bard" text="{=taom_loregreet_thorin_stonehelm_bard}Bard! When the Easterlings come, you will find my axe beside your bow." />
+	<string id="taom_loregreet_gimli_dain" text="{=taom_loregreet_gimli_dain}My king! Erebor stands, and Durin's folk with it, I hope." />
+	<string id="taom_loregreet_gimli_dain_hostile" text="{=taom_loregreet_gimli_dain_hostile}King Dáin. It shames me to stand against the Mountain." />
+	<string id="taom_loregreet_gimli_dain_first" text="{=taom_loregreet_gimli_dain_first}My king! I am home at last, and I have tales to tell." />
+	<string id="taom_loregreet_gimli_thorin_stonehelm" text="{=taom_loregreet_gimli_thorin_stonehelm}Thorin, son of Dáin. You will make a fine king one day." />
+	<string id="taom_loregreet_gimli_thranduil" text="{=taom_loregreet_gimli_thranduil}King Thranduil. My father still speaks of your dungeons, and not kindly." />
+	<string id="taom_loregreet_gimli_galadriel" text="{=taom_loregreet_gimli_galadriel}Lady of the Wood. You are fairer than all the jewels beneath the earth." />
+	<string id="taom_loregreet_gimli_celeborn" text="{=taom_loregreet_gimli_celeborn}Lord Celeborn. Your Wood is fairer than any dwarf would believe." />
+	<string id="taom_loregreet_gimli_haldir" text="{=taom_loregreet_gimli_haldir}Haldir. Your trees are tall, but I will not lose my way among them." />
+	<string id="taom_loregreet_gimli_elrond" text="{=taom_loregreet_gimli_elrond}Lord Elrond. My father Glóin sends his regards from the Mountain." />
+	<string id="taom_loregreet_gimli_brand" text="{=taom_loregreet_gimli_brand}King Brand! I hear the toy market of Dale is still the finest in the North." />
+	<string id="taom_loregreet_gimli_theoden" text="{=taom_loregreet_gimli_theoden}Théoden King. Your halls are fair, though a dwarf would put more stone in them." />
+	<string id="taom_loregreet_gimli_eomer" text="{=taom_loregreet_gimli_eomer}Éomer of the Mark! Your horses are fine beasts, for those who like such things." />
+	<string id="taom_loregreet_gimli_saruman_hostile" text="{=taom_loregreet_gimli_saruman_hostile}Saruman! The words of this wizard stand on their heads." />
+	<string id="taom_loregreet_brand_dain" text="{=taom_loregreet_brand_dain}King Dáin. While the Mountain holds, Dale will not fall." />
+	<string id="taom_loregreet_brand_dain_hostile" text="{=taom_loregreet_brand_dain_hostile}Dáin. I never thought to see Dale and the Mountain at odds." />
+	<string id="taom_loregreet_brand_bard" text="{=taom_loregreet_brand_bard}Bard, my son. Hold the walls of Dale while I ride." />
+	<string id="taom_loregreet_brand_thorin_stonehelm" text="{=taom_loregreet_brand_thorin_stonehelm}Thorin Stonehelm. Dale's bowmen will be on the walls when the Mountain needs them." />
+	<string id="taom_loregreet_brand_thranduil" text="{=taom_loregreet_brand_thranduil}King Thranduil. The Elves were my grandsire's friends. Be mine also." />
+	<string id="taom_loregreet_brand_gimli" text="{=taom_loregreet_brand_gimli}Gimli, Glóin's son! Dale has missed your father's stories." />
+	<string id="taom_loregreet_bard_brand" text="{=taom_loregreet_bard_brand}Father. Dale is ready." />
+	<string id="taom_loregreet_bard_dain" text="{=taom_loregreet_bard_dain}King Dáin. My bow is at the Mountain's call." />
+	<string id="taom_loregreet_bard_thorin_stonehelm" text="{=taom_loregreet_bard_thorin_stonehelm}Thorin! The bells of Dale ring for the prince under the Mountain." />
+	<string id="taom_loregreet_denethor_boromir" text="{=taom_loregreet_denethor_boromir}My son. You are come back to me, and the City is the stronger for it." />
+	<string id="taom_loregreet_denethor_boromir_hostile" text="{=taom_loregreet_denethor_boromir_hostile}Boromir. My son and heir, against the White Tower? This I will not bear." />
+	<string id="taom_loregreet_denethor_boromir_first" text="{=taom_loregreet_denethor_boromir_first}Boromir! At last. The White Tower has missed its captain." />
+	<string id="taom_loregreet_denethor_faramir" text="{=taom_loregreet_denethor_faramir}Faramir. Well, you are here. Let us hope your counsel is wiser than it was." />
+	<string id="taom_loregreet_denethor_faramir_hostile" text="{=taom_loregreet_denethor_faramir_hostile}Faramir. I always feared you would not stand where you should." />
+	<string id="taom_loregreet_denethor_imrahil" text="{=taom_loregreet_denethor_imrahil}Imrahil. Dol Amroth's knights are welcome, the more so now." />
+	<string id="taom_loregreet_denethor_aragorn" text="{=taom_loregreet_denethor_aragorn}So the North sends another captain to my door. I know that look, Thorongil." />
+	<string id="taom_loregreet_denethor_aragorn_hostile" text="{=taom_loregreet_denethor_aragorn_hostile}Heir of Isildur, you name yourself. I will not bow to a ragged Ranger out of the North." />
+	<string id="taom_loregreet_denethor_theoden" text="{=taom_loregreet_denethor_theoden}King Théoden. Gondor remembers the oath of Eorl." />
+	<string id="taom_loregreet_denethor_hirgon" text="{=taom_loregreet_denethor_hirgon}Hirgon. Ride swiftly, and bring me true news." />
+	<string id="taom_loregreet_denethor_forlong" text="{=taom_loregreet_denethor_forlong}Forlong. Lossarnach sends its men. That is well." />
+	<string id="taom_loregreet_denethor_hirluin" text="{=taom_loregreet_denethor_hirluin}Hirluin the Fair. The men of the Green Hills are welcome in the City." />
+	<string id="taom_loregreet_denethor_angbor" text="{=taom_loregreet_denethor_angbor}Angbor of Lamedon. Your men stand firm, I am told. See that they do." />
+	<string id="taom_loregreet_denethor_duinhir" text="{=taom_loregreet_denethor_duinhir}Duinhir of Morthond. Your archers are needed on the walls." />
+	<string id="taom_loregreet_denethor_sauron_hostile" text="{=taom_loregreet_denethor_sauron_hostile}Sauron. You will not have the City while a Steward lives." />
+	<string id="taom_loregreet_boromir_denethor" text="{=taom_loregreet_boromir_denethor}Father. The White Tower stands, and so do I." />
+	<string id="taom_loregreet_boromir_denethor_hostile" text="{=taom_loregreet_boromir_denethor_hostile}Father. I never thought to face the White Tower as its enemy." />
+	<string id="taom_loregreet_boromir_faramir" text="{=taom_loregreet_boromir_faramir}Little brother! Come, tell me how Ithilien fares." />
+	<string id="taom_loregreet_boromir_faramir_hostile" text="{=taom_loregreet_boromir_faramir_hostile}Faramir, under another's banner? I will not believe it of you." />
+	<string id="taom_loregreet_boromir_imrahil" text="{=taom_loregreet_boromir_imrahil}Uncle Imrahil! The Swan Knights and I ride as one, as ever." />
+	<string id="taom_loregreet_boromir_elphir" text="{=taom_loregreet_boromir_elphir}Cousin Elphir. You grow more like your father every year." />
+	<string id="taom_loregreet_boromir_erchirion" text="{=taom_loregreet_boromir_erchirion}Erchirion! Still the boldest rider in Dol Amroth, cousin?" />
+	<string id="taom_loregreet_boromir_amrothos" text="{=taom_loregreet_boromir_amrothos}Amrothos, cousin. Mind you keep up with your brothers." />
+	<string id="taom_loregreet_boromir_lothiriel" text="{=taom_loregreet_boromir_lothiriel}Cousin Lothíriel. Dol Amroth's fairest daughter. Is the sea kind to you?" />
+	<string id="taom_loregreet_boromir_forlong" text="{=taom_loregreet_boromir_forlong}Forlong the Fat! Is there enough mutton in Lossarnach to keep you hale?" />
+	<string id="taom_loregreet_boromir_hirluin" text="{=taom_loregreet_boromir_hirluin}Hirluin! The Green Hills send their best, I see." />
+	<string id="taom_loregreet_boromir_angbor" text="{=taom_loregreet_boromir_angbor}Angbor the Fearless. I am glad you are on our side." />
+	<string id="taom_loregreet_boromir_duinhir" text="{=taom_loregreet_boromir_duinhir}Duinhir. The bowmen of Morthond are worth a host." />
+	<string id="taom_loregreet_boromir_theoden" text="{=taom_loregreet_boromir_theoden}Théoden King. The Riders of the Mark are the best friends Gondor has." />
+	<string id="taom_loregreet_boromir_eomer" text="{=taom_loregreet_boromir_eomer}Éomer! Riders of Rohan at my side would gladden any captain." />
+	<string id="taom_loregreet_boromir_elrond" text="{=taom_loregreet_boromir_elrond}Lord Elrond. Gondor has long heard of the wisdom of Imladris." />
+	<string id="taom_loregreet_boromir_galadriel" text="{=taom_loregreet_boromir_galadriel}Lady of the Wood. Men of Gondor say few come out of your land unchanged." />
+	<string id="taom_loregreet_faramir_denethor" text="{=taom_loregreet_faramir_denethor}Father. I have come to report, as you bade me." />
+	<string id="taom_loregreet_faramir_denethor_hostile" text="{=taom_loregreet_faramir_denethor_hostile}Father. I never wished to stand against you, whatever you thought of me." />
+	<string id="taom_loregreet_faramir_boromir" text="{=taom_loregreet_faramir_boromir}Boromir. The City is glad of you, and I gladdest of all." />
+	<string id="taom_loregreet_faramir_boromir_hostile" text="{=taom_loregreet_faramir_boromir_hostile}Brother. I never thought to face you across a field." />
+	<string id="taom_loregreet_faramir_imrahil" text="{=taom_loregreet_faramir_imrahil}Uncle. The banner of the Swan is a welcome sight." />
+	<string id="taom_loregreet_faramir_elphir" text="{=taom_loregreet_faramir_elphir}Elphir, cousin. How fares Dol Amroth?" />
+	<string id="taom_loregreet_faramir_erchirion" text="{=taom_loregreet_faramir_erchirion}Erchirion. You look as though you have ridden hard, cousin." />
+	<string id="taom_loregreet_faramir_amrothos" text="{=taom_loregreet_faramir_amrothos}Amrothos, cousin. Has your father let you lead the knights yet?" />
+	<string id="taom_loregreet_faramir_lothiriel" text="{=taom_loregreet_faramir_lothiriel}Lothíriel, cousin. You bring the sea air with you." />
+	<string id="taom_loregreet_imrahil_denethor" text="{=taom_loregreet_imrahil_denethor}Lord Steward. The Swan rides at your call." />
+	<string id="taom_loregreet_imrahil_boromir" text="{=taom_loregreet_imrahil_boromir}Boromir, my sister's son! Gondor's sword is welcome in Dol Amroth." />
+	<string id="taom_loregreet_imrahil_boromir_hostile" text="{=taom_loregreet_imrahil_boromir_hostile}Boromir. Finduilas's son against me? My sister would grieve to see it." />
+	<string id="taom_loregreet_imrahil_faramir" text="{=taom_loregreet_imrahil_faramir}Faramir, my sister's son. You have Finduilas's eyes." />
+	<string id="taom_loregreet_imrahil_faramir_hostile" text="{=taom_loregreet_imrahil_faramir_hostile}Faramir. Of all who might stand against me, I least expected you." />
+	<string id="taom_loregreet_imrahil_elphir" text="{=taom_loregreet_imrahil_elphir}Elphir, my son and heir. The Swan Knights look well under you." />
+	<string id="taom_loregreet_imrahil_erchirion" text="{=taom_loregreet_imrahil_erchirion}Erchirion. Ride with me today, my son." />
+	<string id="taom_loregreet_imrahil_amrothos" text="{=taom_loregreet_imrahil_amrothos}Amrothos, my son. Ride close to your brothers today." />
+	<string id="taom_loregreet_imrahil_lothiriel" text="{=taom_loregreet_imrahil_lothiriel}Lothíriel, my daughter. The sea is in your eyes today." />
+	<string id="taom_loregreet_imrahil_legolas" text="{=taom_loregreet_imrahil_legolas}Legolas of the Elves. It is said that one of your people, Mithrellas, is a mother of my house." />
+	<string id="taom_loregreet_imrahil_forlong" text="{=taom_loregreet_imrahil_forlong}Forlong. Lossarnach and Dol Amroth together again." />
+	<string id="taom_loregreet_imrahil_hirluin" text="{=taom_loregreet_imrahil_hirluin}Hirluin. The Green Hills are good neighbours to Dol Amroth." />
+	<string id="taom_loregreet_imrahil_angbor" text="{=taom_loregreet_imrahil_angbor}Angbor. Lamedon's men are welcome beside mine." />
+	<string id="taom_loregreet_imrahil_duinhir" text="{=taom_loregreet_imrahil_duinhir}Duinhir. Morthond's bows and Dol Amroth's lances. A good match." />
+	<string id="taom_loregreet_elphir_imrahil" text="{=taom_loregreet_elphir_imrahil}Father. Dol Amroth is watched, as you commanded." />
+	<string id="taom_loregreet_elphir_erchirion" text="{=taom_loregreet_elphir_erchirion}Erchirion. Keep to the line this time, brother." />
+	<string id="taom_loregreet_elphir_amrothos" text="{=taom_loregreet_elphir_amrothos}Amrothos. Stay close, little brother." />
+	<string id="taom_loregreet_elphir_lothiriel" text="{=taom_loregreet_elphir_lothiriel}Lothíriel. Father will want to see you." />
+	<string id="taom_loregreet_elphir_boromir" text="{=taom_loregreet_elphir_boromir}Cousin Boromir. Dol Amroth rides with the Captain-General." />
+	<string id="taom_loregreet_elphir_faramir" text="{=taom_loregreet_elphir_faramir}Faramir, cousin. Is Ithilien still yours?" />
+	<string id="taom_loregreet_erchirion_imrahil" text="{=taom_loregreet_erchirion_imrahil}Father! The knights are mustered." />
+	<string id="taom_loregreet_erchirion_elphir" text="{=taom_loregreet_erchirion_elphir}Elphir. Lead, brother, and I will follow." />
+	<string id="taom_loregreet_erchirion_amrothos" text="{=taom_loregreet_erchirion_amrothos}Amrothos! Race you to the shore." />
+	<string id="taom_loregreet_erchirion_lothiriel" text="{=taom_loregreet_erchirion_lothiriel}Lothíriel, sister. You are a sight for tired eyes." />
+	<string id="taom_loregreet_erchirion_boromir" text="{=taom_loregreet_erchirion_boromir}Boromir! The best rider in Gondor, after me." />
+	<string id="taom_loregreet_erchirion_faramir" text="{=taom_loregreet_erchirion_faramir}Faramir. You look tired, cousin. The Rangers work you too hard." />
+	<string id="taom_loregreet_amrothos_imrahil" text="{=taom_loregreet_amrothos_imrahil}Father. I am ready to ride." />
+	<string id="taom_loregreet_amrothos_elphir" text="{=taom_loregreet_amrothos_elphir}Elphir. I can keep up, I promise." />
+	<string id="taom_loregreet_amrothos_erchirion" text="{=taom_loregreet_amrothos_erchirion}Erchirion. I will beat you to the shore one day." />
+	<string id="taom_loregreet_amrothos_lothiriel" text="{=taom_loregreet_amrothos_lothiriel}Lothíriel! Will you walk on the shore with me?" />
+	<string id="taom_loregreet_amrothos_boromir" text="{=taom_loregreet_amrothos_boromir}Boromir! Ride with us today, and show Dol Amroth how Gondor fights." />
+	<string id="taom_loregreet_amrothos_faramir" text="{=taom_loregreet_amrothos_faramir}Faramir, cousin! Tell me of Ithilien and the Rangers." />
+	<string id="taom_loregreet_lothiriel_imrahil" text="{=taom_loregreet_lothiriel_imrahil}Father. Welcome home." />
+	<string id="taom_loregreet_lothiriel_elphir" text="{=taom_loregreet_lothiriel_elphir}Elphir. Be careful, brother." />
+	<string id="taom_loregreet_lothiriel_erchirion" text="{=taom_loregreet_lothiriel_erchirion}Erchirion. Try not to fall off your horse this time." />
+	<string id="taom_loregreet_lothiriel_amrothos" text="{=taom_loregreet_lothiriel_amrothos}Amrothos, brother. Mind Erchirion does not lead you into trouble again." />
+	<string id="taom_loregreet_lothiriel_boromir" text="{=taom_loregreet_lothiriel_boromir}Cousin Boromir. The City's captain honours Dol Amroth." />
+	<string id="taom_loregreet_lothiriel_faramir" text="{=taom_loregreet_lothiriel_faramir}Cousin Faramir. You always bring the best stories." />
+	<string id="taom_loregreet_forlong_denethor" text="{=taom_loregreet_forlong_denethor}My lord Steward. Lossarnach has come, as it always has." />
+	<string id="taom_loregreet_forlong_boromir" text="{=taom_loregreet_forlong_boromir}Captain Boromir! Lossarnach's axes are at your service." />
+	<string id="taom_loregreet_forlong_imrahil" text="{=taom_loregreet_forlong_imrahil}Prince Imrahil. A sight to cheer an old man." />
+	<string id="taom_loregreet_hirluin_denethor" text="{=taom_loregreet_hirluin_denethor}Lord Steward. Pinnath Gelin answers the call of the City." />
+	<string id="taom_loregreet_hirluin_boromir" text="{=taom_loregreet_hirluin_boromir}Boromir. Pinnath Gelin rides with you." />
+	<string id="taom_loregreet_hirluin_imrahil" text="{=taom_loregreet_hirluin_imrahil}Prince Imrahil. The Green Hills ride beside the Swan." />
+	<string id="taom_loregreet_angbor_denethor" text="{=taom_loregreet_angbor_denethor}Lord Steward. Lamedon holds." />
+	<string id="taom_loregreet_angbor_boromir" text="{=taom_loregreet_angbor_boromir}Boromir. Lamedon is ready." />
+	<string id="taom_loregreet_angbor_imrahil" text="{=taom_loregreet_angbor_imrahil}Prince Imrahil. Lamedon and Dol Amroth together." />
+	<string id="taom_loregreet_duinhir_denethor" text="{=taom_loregreet_duinhir_denethor}Lord Steward. The Blackroot Vale sends its archers." />
+	<string id="taom_loregreet_duinhir_boromir" text="{=taom_loregreet_duinhir_boromir}Boromir. Morthond's bows are yours." />
+	<string id="taom_loregreet_duinhir_duilin" text="{=taom_loregreet_duinhir_duilin}Duilin, my son. Keep your bowmen close." />
+	<string id="taom_loregreet_duinhir_derufin" text="{=taom_loregreet_duinhir_derufin}Derufin, my son. Stay near your brother." />
+	<string id="taom_loregreet_duinhir_imrahil" text="{=taom_loregreet_duinhir_imrahil}Prince Imrahil. Morthond stands with Dol Amroth." />
+	<string id="taom_loregreet_duilin_duinhir" text="{=taom_loregreet_duilin_duinhir}Father. The Blackroot archers are ready." />
+	<string id="taom_loregreet_duilin_derufin" text="{=taom_loregreet_duilin_derufin}Derufin, brother. Stay at my side." />
+	<string id="taom_loregreet_derufin_duinhir" text="{=taom_loregreet_derufin_duinhir}Father. We will make Morthond proud." />
+	<string id="taom_loregreet_derufin_duilin" text="{=taom_loregreet_derufin_duilin}Duilin! Where you go, brother, I go." />
+	<string id="taom_loregreet_hirgon_denethor" text="{=taom_loregreet_hirgon_denethor}My lord Steward. Your errands are carried, and the beacons watched." />
+	<string id="taom_loregreet_hirgon_theoden" text="{=taom_loregreet_hirgon_theoden}Lord King. I bring word from the Steward of Gondor." />
+	<string id="taom_loregreet_hirgon_boromir" text="{=taom_loregreet_hirgon_boromir}Lord Boromir. The City's errand-riders are at your call." />
+	<string id="taom_loregreet_theoden_eomer" text="{=taom_loregreet_theoden_eomer}Éomer, my sister-son! The Riddermark is safer for your spear." />
+	<string id="taom_loregreet_theoden_eomer_hostile" text="{=taom_loregreet_theoden_eomer_hostile}Éomer. My own sister-son under another banner. I did not raise you for this." />
+	<string id="taom_loregreet_theoden_eomer_first" text="{=taom_loregreet_theoden_eomer_first}Éomer! Come here, sister-son. It has been too long." />
+	<string id="taom_loregreet_theoden_eowyn" text="{=taom_loregreet_theoden_eowyn}Éowyn, my sister-daughter. You are the light of this hall." />
+	<string id="taom_loregreet_theoden_eowyn_hostile" text="{=taom_loregreet_theoden_eowyn_hostile}Éowyn. I would sooner lose my crown than see you against me." />
+	<string id="taom_loregreet_theoden_eowyn_first" text="{=taom_loregreet_theoden_eowyn_first}Éowyn! The hall has been dark without you, child." />
+	<string id="taom_loregreet_theoden_theodred" text="{=taom_loregreet_theoden_theodred}Théodred, my son. Is the Westfold quiet?" />
+	<string id="taom_loregreet_theoden_theodred_hostile" text="{=taom_loregreet_theoden_theodred_hostile}Théodred. My own son. Have I failed you so badly?" />
+	<string id="taom_loregreet_theoden_theodred_first" text="{=taom_loregreet_theoden_theodred_first}Théodred! My son is home." />
+	<string id="taom_loregreet_theoden_elfhild" text="{=taom_loregreet_theoden_elfhild}Elfhild, my queen. The hall is warmer for you." />
+	<string id="taom_loregreet_theoden_eomund" text="{=taom_loregreet_theoden_eomund}Éomund, brother. Guard the east marches well; the orcs grow bold." />
+	<string id="taom_loregreet_theoden_theodwyn" text="{=taom_loregreet_theoden_theodwyn}Théodwyn, sister. Your children grow into the strength of the Mark." />
+	<string id="taom_loregreet_theoden_erkenbrand" text="{=taom_loregreet_theoden_erkenbrand}Erkenbrand of Westfold. Is the Deeping Wall in good repair?" />
+	<string id="taom_loregreet_theoden_grimbold" text="{=taom_loregreet_theoden_grimbold}Grimbold. The Westfold needs its hardest men. I am glad you are one." />
+	<string id="taom_loregreet_theoden_dunhere" text="{=taom_loregreet_theoden_dunhere}Dúnhere of Harrowdale. Keep the road to Dunharrow open." />
+	<string id="taom_loregreet_theoden_grima" text="{=taom_loregreet_theoden_grima}Gríma. Your counsel is ever ready, and ever dark." />
+	<string id="taom_loregreet_theoden_grima_hostile" text="{=taom_loregreet_theoden_grima_hostile}Wormtongue! Crawl back to your master in Isengard." />
+	<string id="taom_loregreet_theoden_aragorn" text="{=taom_loregreet_theoden_aragorn}Aragorn, son of Arathorn. The Mark has need of men like you." />
+	<string id="taom_loregreet_theoden_legolas" text="{=taom_loregreet_theoden_legolas}Legolas of the Woodland Realm. Few of your folk ride through the Mark." />
+	<string id="taom_loregreet_theoden_gimli" text="{=taom_loregreet_theoden_gimli}Gimli, son of Glóin. The Mark has few guests from the Mountain. Be welcome." />
+	<string id="taom_loregreet_theoden_boromir" text="{=taom_loregreet_theoden_boromir}Boromir of Gondor. The Mark remembers the friendship of the Stewards." />
+	<string id="taom_loregreet_theoden_denethor" text="{=taom_loregreet_theoden_denethor}Lord Denethor. While Rohan rides, Gondor does not stand alone." />
+	<string id="taom_loregreet_theoden_hirgon" text="{=taom_loregreet_theoden_hirgon}Hirgon. What does the Steward ask of the Mark?" />
+	<string id="taom_loregreet_theoden_saruman" text="{=taom_loregreet_theoden_saruman}Saruman. You were a friend to the Mark once. I wonder if you still are." />
+	<string id="taom_loregreet_theoden_saruman_hostile" text="{=taom_loregreet_theoden_saruman_hostile}Saruman. We will have peace when you and all your works have perished." />
+	<string id="taom_loregreet_eomer_theoden" text="{=taom_loregreet_eomer_theoden}Uncle. The Eastfold is watched, and the riders wait on your word." />
+	<string id="taom_loregreet_eomer_theoden_hostile" text="{=taom_loregreet_eomer_theoden_hostile}Uncle. I never thought to ride against you." />
+	<string id="taom_loregreet_eomer_eowyn" text="{=taom_loregreet_eomer_eowyn}Sister! Are you well? The hall has been cold of late." />
+	<string id="taom_loregreet_eomer_eowyn_hostile" text="{=taom_loregreet_eomer_eowyn_hostile}Éowyn. Whatever banner you ride under, you are still my sister." />
+	<string id="taom_loregreet_eomer_theodred" text="{=taom_loregreet_eomer_theodred}Cousin! Is the Westfold holding?" />
+	<string id="taom_loregreet_eomer_eomund" text="{=taom_loregreet_eomer_eomund}Father. The riders of the Eastfold are ready." />
+	<string id="taom_loregreet_eomer_theodwyn" text="{=taom_loregreet_eomer_theodwyn}Mother. Rest. I will see to everything." />
+	<string id="taom_loregreet_eomer_erkenbrand" text="{=taom_loregreet_eomer_erkenbrand}Erkenbrand. Westfold's lord is a welcome sight." />
+	<string id="taom_loregreet_eomer_grimbold" text="{=taom_loregreet_eomer_grimbold}Grimbold! Ride with me, and we will clear the Fords." />
+	<string id="taom_loregreet_eomer_grima" text="{=taom_loregreet_eomer_grima}Wormtongue. Keep your counsel, and keep your eyes from my sister." />
+	<string id="taom_loregreet_eomer_grima_hostile" text="{=taom_loregreet_eomer_grima_hostile}Wormtongue! There is no king's hall here for you to hide in." />
+	<string id="taom_loregreet_eomer_aragorn" text="{=taom_loregreet_eomer_aragorn}Aragorn! The Mark is open to a friend of Gondor." />
+	<string id="taom_loregreet_eomer_legolas" text="{=taom_loregreet_eomer_legolas}Legolas! Your eyes are worth a dozen scouts to me." />
+	<string id="taom_loregreet_eomer_gimli" text="{=taom_loregreet_eomer_gimli}Gimli, Glóin's son! Axes from the Mountain are welcome in the Mark." />
+	<string id="taom_loregreet_eomer_boromir" text="{=taom_loregreet_eomer_boromir}Boromir! Gondor's captain is welcome in the Mark." />
+	<string id="taom_loregreet_eomer_ugluk_hostile" text="{=taom_loregreet_eomer_ugluk_hostile}Orc of the White Hand. You are far from your master." />
+	<string id="taom_loregreet_eomer_saruman_hostile" text="{=taom_loregreet_eomer_saruman_hostile}Saruman. The Mark remembers every farm you burned." />
+	<string id="taom_loregreet_eowyn_theoden" text="{=taom_loregreet_eowyn_theoden}My lord uncle. I have kept the hall while you rode." />
+	<string id="taom_loregreet_eowyn_theoden_hostile" text="{=taom_loregreet_eowyn_theoden_hostile}Uncle. It grieves me to face the king who raised me." />
+	<string id="taom_loregreet_eowyn_eomer" text="{=taom_loregreet_eowyn_eomer}Brother. You ride too far and too often." />
+	<string id="taom_loregreet_eowyn_eomer_hostile" text="{=taom_loregreet_eowyn_eomer_hostile}Éomer. Brother, what has come between us?" />
+	<string id="taom_loregreet_eowyn_theodred" text="{=taom_loregreet_eowyn_theodred}Théodred. Bring your riders home whole." />
+	<string id="taom_loregreet_eowyn_eomund" text="{=taom_loregreet_eowyn_eomund}Father. Come home safe this time." />
+	<string id="taom_loregreet_eowyn_theodwyn" text="{=taom_loregreet_eowyn_theodwyn}Mother. Do not grieve so. We are here." />
+	<string id="taom_loregreet_eowyn_aragorn" text="{=taom_loregreet_eowyn_aragorn}Lord Aragorn. Will you not stay a while in Edoras?" />
+	<string id="taom_loregreet_eowyn_grima" text="{=taom_loregreet_eowyn_grima}Gríma. Keep your distance, and your eyes to yourself." />
+	<string id="taom_loregreet_eowyn_grima_hostile" text="{=taom_loregreet_eowyn_grima_hostile}Wormtongue. I would gladly see you gone from the Mark for ever." />
+	<string id="taom_loregreet_eowyn_dunhere" text="{=taom_loregreet_eowyn_dunhere}Dúnhere. Harrowdale has always been loyal. I am grateful." />
+	<string id="taom_loregreet_eowyn_witch_king_hostile" text="{=taom_loregreet_eowyn_witch_king_hostile}Begone, foul dwimmerlaik, lord of carrion! You will not touch my kin." />
+	<string id="taom_loregreet_theodred_theoden" text="{=taom_loregreet_theodred_theoden}Father. The Fords of Isen hold, for now." />
+	<string id="taom_loregreet_theodred_theoden_hostile" text="{=taom_loregreet_theodred_theoden_hostile}Father. I would give much not to stand here against you." />
+	<string id="taom_loregreet_theodred_eomer" text="{=taom_loregreet_theodred_eomer}Éomer. Good. With you at the Eastfold, I sleep easier at the Fords." />
+	<string id="taom_loregreet_theodred_eowyn" text="{=taom_loregreet_theodred_eowyn}Cousin Éowyn. You look as though you would ride with us." />
+	<string id="taom_loregreet_theodred_grimbold" text="{=taom_loregreet_theodred_grimbold}Grimbold. Hold the eastern bank of the Isen for me." />
+	<string id="taom_loregreet_theodred_erkenbrand" text="{=taom_loregreet_theodred_erkenbrand}Erkenbrand. The Westfold is in good hands." />
+	<string id="taom_loregreet_theodred_grima" text="{=taom_loregreet_theodred_grima}Gríma. My father listens to you too much." />
+	<string id="taom_loregreet_theodred_grima_hostile" text="{=taom_loregreet_theodred_grima_hostile}Wormtongue. I have never trusted you." />
+	<string id="taom_loregreet_elfhild_theoden" text="{=taom_loregreet_elfhild_theoden}My lord. Come, sit by the fire, and set the crown aside a while." />
+	<string id="taom_loregreet_eomund_theoden" text="{=taom_loregreet_eomund_theoden}Lord Théoden. The east marches are watched, as I swore." />
+	<string id="taom_loregreet_eomund_eomer" text="{=taom_loregreet_eomund_eomer}Éomer, my son. You sit a horse better than I did at your age." />
+	<string id="taom_loregreet_eomund_eowyn" text="{=taom_loregreet_eomund_eowyn}Éowyn. My little shieldmaiden." />
+	<string id="taom_loregreet_eomund_theodwyn" text="{=taom_loregreet_eomund_theodwyn}Théodwyn, my love. I am home." />
+	<string id="taom_loregreet_theodwyn_theoden" text="{=taom_loregreet_theodwyn_theoden}Brother. If ever I cannot, watch over Éomer and Éowyn." />
+	<string id="taom_loregreet_theodwyn_eomer" text="{=taom_loregreet_theodwyn_eomer}Éomer, my son. You have your father's fire." />
+	<string id="taom_loregreet_theodwyn_eowyn" text="{=taom_loregreet_theodwyn_eowyn}Éowyn, daughter. Hold your head high, as befits the house of Eorl." />
+	<string id="taom_loregreet_theodwyn_eomund" text="{=taom_loregreet_theodwyn_eomund}Éomund. Every time you ride east, I watch the road until you return." />
+	<string id="taom_loregreet_erkenbrand_theoden" text="{=taom_loregreet_erkenbrand_theoden}Lord King. The Westfold and the Hornburg are yours to command." />
+	<string id="taom_loregreet_erkenbrand_eomer" text="{=taom_loregreet_erkenbrand_eomer}Éomer. The Eastfold and the Westfold, riding together." />
+	<string id="taom_loregreet_erkenbrand_grimbold" text="{=taom_loregreet_erkenbrand_grimbold}Grimbold. Your riders and mine will hold the west." />
+	<string id="taom_loregreet_erkenbrand_theodred" text="{=taom_loregreet_erkenbrand_theodred}Prince Théodred. The Westfold is ready for your call." />
+	<string id="taom_loregreet_grimbold_theoden" text="{=taom_loregreet_grimbold_theoden}My king. Grimslade's riders wait on your word." />
+	<string id="taom_loregreet_grimbold_theodred" text="{=taom_loregreet_grimbold_theodred}Prince Théodred. My riders stand with you at the Fords." />
+	<string id="taom_loregreet_grimbold_erkenbrand" text="{=taom_loregreet_grimbold_erkenbrand}Erkenbrand. Westfold holds." />
+	<string id="taom_loregreet_grimbold_eomer" text="{=taom_loregreet_grimbold_eomer}Éomer. I will ride wherever you lead." />
+	<string id="taom_loregreet_dunhere_theoden" text="{=taom_loregreet_dunhere_theoden}Lord King. Harrowdale and Dunharrow are yours." />
+	<string id="taom_loregreet_dunhere_eowyn" text="{=taom_loregreet_dunhere_eowyn}Lady Éowyn. Harrowdale will shelter your people, if it comes to that." />
+	<string id="taom_loregreet_grima_theoden" text="{=taom_loregreet_grima_theoden}My lord king. You look weary. Sit, and let your servant counsel you." />
+	<string id="taom_loregreet_grima_theoden_hostile" text="{=taom_loregreet_grima_theoden_hostile}Théoden, the dotard of Edoras. My master sends no greeting." />
+	<string id="taom_loregreet_grima_eomer" text="{=taom_loregreet_grima_eomer}Éomer, son of Éomund. Still rash, I see. The king will hear of it." />
+	<string id="taom_loregreet_grima_eowyn" text="{=taom_loregreet_grima_eowyn}Lady Éowyn. You are pale. These cold halls do not suit you." />
+	<string id="taom_loregreet_grima_theodred" text="{=taom_loregreet_grima_theodred}Prince Théodred. Ride carefully at the Fords." />
+	<string id="taom_loregreet_grima_saruman" text="{=taom_loregreet_grima_saruman}Master. Edoras sleeps, and the king with it." />
+	<string id="taom_loregreet_saruman_grima" text="{=taom_loregreet_saruman_grima}Gríma, my faithful servant. What news from Edoras?" />
+	<string id="taom_loregreet_saruman_ugluk" text="{=taom_loregreet_saruman_ugluk}Uglúk. Bring me what I seek, and bring it whole." />
+	<string id="taom_loregreet_saruman_theoden" text="{=taom_loregreet_saruman_theoden}Théoden, my friend. Why should we quarrel?" />
+	<string id="taom_loregreet_saruman_theoden_hostile" text="{=taom_loregreet_saruman_theoden_hostile}Théoden, lord of a barn where brigands drink in the reek. You will kneel yet." />
+	<string id="taom_loregreet_saruman_eomer" text="{=taom_loregreet_saruman_eomer}Éomer, son of Éomund. Rash and young. Your uncle would do well to leash you." />
+	<string id="taom_loregreet_saruman_aragorn" text="{=taom_loregreet_saruman_aragorn}Aragorn, son of Arathorn. Come, we need not be enemies." />
+	<string id="taom_loregreet_saruman_aragorn_hostile" text="{=taom_loregreet_saruman_aragorn_hostile}Aragorn. A Ranger with a borrowed crown in his dreams." />
+	<string id="taom_loregreet_saruman_gimli_hostile" text="{=taom_loregreet_saruman_gimli_hostile}Gimli, son of Glóin. Dwarves should keep to their holes." />
+	<string id="taom_loregreet_saruman_galadriel" text="{=taom_loregreet_saruman_galadriel}Lady Galadriel. The Council misses your wisdom, as do I." />
+	<string id="taom_loregreet_saruman_galadriel_hostile" text="{=taom_loregreet_saruman_galadriel_hostile}Galadriel. Your Wood will burn like all the rest." />
+	<string id="taom_loregreet_saruman_elrond" text="{=taom_loregreet_saruman_elrond}Elrond. The Council should heed me, as it once did." />
+	<string id="taom_loregreet_saruman_elrond_hostile" text="{=taom_loregreet_saruman_elrond_hostile}Elrond. Your little valley cannot hide you for ever." />
+	<string id="taom_loregreet_saruman_cirdan" text="{=taom_loregreet_saruman_cirdan}Círdan. The Havens are far from Orthanc, yet little that passes there escapes me." />
+	<string id="taom_loregreet_saruman_sauron" text="{=taom_loregreet_saruman_sauron}Sauron. We are allies, you and I. For now." />
+	<string id="taom_loregreet_saruman_sauron_hostile" text="{=taom_loregreet_saruman_sauron_hostile}Sauron. Orthanc will never bow to Barad-dûr." />
+	<string id="taom_loregreet_ugluk_saruman" text="{=taom_loregreet_ugluk_saruman}Master! The fighting Uruk-hai of the White Hand are ready." />
+	<string id="taom_loregreet_ugluk_eomer_hostile" text="{=taom_loregreet_ugluk_eomer_hostile}Horse-boy! The White Hand will have your horses for supper." />
+	<string id="taom_loregreet_sauron_witch_king" text="{=taom_loregreet_sauron_witch_king}My Lieutenant. The North is yours to break." />
+	<string id="taom_loregreet_sauron_khamul" text="{=taom_loregreet_sauron_khamul}Khamûl. Dol Guldur answers to you, and you to me." />
+	<string id="taom_loregreet_sauron_mouth_of_sauron" text="{=taom_loregreet_sauron_mouth_of_sauron}My Mouth. Speak my words, and only mine." />
+	<string id="taom_loregreet_sauron_gothmog" text="{=taom_loregreet_sauron_gothmog}Gothmog. The hosts of Morgul are yours to drive." />
+	<string id="taom_loregreet_sauron_shagrat" text="{=taom_loregreet_sauron_shagrat}Shagrat. Cirith Ungol is yours to hold. Fail me, and you will wish for the spider." />
+	<string id="taom_loregreet_sauron_gorbag" text="{=taom_loregreet_sauron_gorbag}Gorbag. Keep the gate of Minas Morgul shut, and your quarrels quiet." />
+	<string id="taom_loregreet_sauron_saruman" text="{=taom_loregreet_sauron_saruman}Saruman. My servant at Orthanc, though you dream otherwise." />
+	<string id="taom_loregreet_sauron_saruman_hostile" text="{=taom_loregreet_sauron_saruman_hostile}Saruman. The traitor of Orthanc will learn who is master." />
+	<string id="taom_loregreet_sauron_aragorn_hostile" text="{=taom_loregreet_sauron_aragorn_hostile}Heir of Isildur. Your line ends with you." />
+	<string id="taom_loregreet_sauron_denethor_hostile" text="{=taom_loregreet_sauron_denethor_hostile}Steward of Gondor. You have looked into the Stone, and I have looked back." />
+	<string id="taom_loregreet_sauron_galadriel_hostile" text="{=taom_loregreet_sauron_galadriel_hostile}Lady of the Wood. Your ring cannot hide you from me for ever." />
+	<string id="taom_loregreet_sauron_elrond_hostile" text="{=taom_loregreet_sauron_elrond_hostile}Herald of Gil-galad. Your king is dust, and you will follow him." />
+	<string id="taom_loregreet_sauron_cirdan_hostile" text="{=taom_loregreet_sauron_cirdan_hostile}Shipwright. Your Havens will not save you." />
+	<string id="taom_loregreet_sauron_thranduil_hostile" text="{=taom_loregreet_sauron_thranduil_hostile}Son of Oropher. Your father fell on the Dagorlad. You will fall behind your trees." />
+	<string id="taom_loregreet_mouth_of_sauron_sauron" text="{=taom_loregreet_mouth_of_sauron_sauron}Great Lord. Your Mouth awaits your words." />
+	<string id="taom_loregreet_mouth_of_sauron_witch_king" text="{=taom_loregreet_mouth_of_sauron_witch_king}Lord of the Nazgûl. The Tower sends its regard." />
+	<string id="taom_loregreet_mouth_of_sauron_aragorn_hostile" text="{=taom_loregreet_mouth_of_sauron_aragorn_hostile}So you are the one who claims the line of Isildur. Bold, for a Ranger." />
+	<string id="taom_loregreet_gothmog_sauron" text="{=taom_loregreet_gothmog_sauron}Great Eye. The legions of Morgul march at your word." />
+	<string id="taom_loregreet_gothmog_witch_king" text="{=taom_loregreet_gothmog_witch_king}Lord of the Nine. Morgul's hosts await your command." />
+	<string id="taom_loregreet_gothmog_gorbag" text="{=taom_loregreet_gothmog_gorbag}Gorbag. Keep your rabble in order at the Morgul gate." />
+	<string id="taom_loregreet_gothmog_shagrat" text="{=taom_loregreet_gothmog_shagrat}Shagrat. Hold the pass. Nothing comes through Cirith Ungol unseen." />
+	<string id="taom_loregreet_gorbag_sauron" text="{=taom_loregreet_gorbag_sauron}Great Master. The gate of Morgul is shut tight." />
+	<string id="taom_loregreet_gorbag_witch_king" text="{=taom_loregreet_gorbag_witch_king}My lord. The garrison of Minas Morgul is ready." />
+	<string id="taom_loregreet_gorbag_gothmog" text="{=taom_loregreet_gorbag_gothmog}Lieutenant. My lads are ready, more or less." />
+	<string id="taom_loregreet_gorbag_shagrat" text="{=taom_loregreet_gorbag_shagrat}Shagrat, you old rat. Still sitting on that tower of yours?" />
+	<string id="taom_loregreet_shagrat_sauron" text="{=taom_loregreet_shagrat_sauron}Master. Cirith Ungol is held, as Lugbúrz commands." />
+	<string id="taom_loregreet_shagrat_witch_king" text="{=taom_loregreet_shagrat_witch_king}Lord. The tower is yours." />
+	<string id="taom_loregreet_shagrat_gothmog" text="{=taom_loregreet_shagrat_gothmog}Lieutenant. The pass is watched." />
+	<string id="taom_loregreet_shagrat_gorbag" text="{=taom_loregreet_shagrat_gorbag}Gorbag. Keep your Morgul scum off my stairs." />
+	<!-- ===== END Lore greetings ===== -->
+
 </strings>
