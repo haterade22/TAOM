@@ -3,14 +3,12 @@ namespace TAOM.Adapters;
 /// <summary>What the spawn logic knows at the start of a battle, read for Large Battles.</summary>
 public readonly struct LargeBattleFacts
 {
-    public LargeBattleFacts(int agentsNow, int battleSize, int defenderTroops, int defenderMounted, int attackerTroops,
-        int attackerMounted, float maxSideRatio, float defenderAdvantage)
+    public LargeBattleFacts(int agentsNow, int battleSize, int defenderMounted, int attackerMounted, float maxSideRatio,
+        float defenderAdvantage)
     {
         AgentsNow = agentsNow;
         BattleSize = battleSize;
-        DefenderTroops = defenderTroops;
         DefenderMounted = defenderMounted;
-        AttackerTroops = attackerTroops;
         AttackerMounted = attackerMounted;
         MaxSideRatio = maxSideRatio;
         DefenderAdvantage = defenderAdvantage;
@@ -22,13 +20,9 @@ public readonly struct LargeBattleFacts
     /// <summary>The spawn logic's current battle size, in troops.</summary>
     public int BattleSize { get; }
 
-    /// <summary>Troops the supplier holds for the side, counted from its own list.</summary>
-    public int DefenderTroops { get; }
-
-    /// <summary>Of those, the troops that will spawn on a horse (none when the side spawns without horses).</summary>
+    /// <summary>Troops of the defender the supplier lists that spawn on a horse (none when the side spawns without horses).</summary>
     public int DefenderMounted { get; }
 
-    public int AttackerTroops { get; }
     public int AttackerMounted { get; }
     public float MaxSideRatio { get; }
     public float DefenderAdvantage { get; }

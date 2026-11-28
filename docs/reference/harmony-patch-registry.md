@@ -2414,7 +2414,7 @@ Vanilla (`MapEventSide.cs:431-438`) filters `party.MemberRoster.GetTroopRoster()
 
 **Co-op.** Void prefix, so `CoopVetoClassificationTests` has no skip to classify. `LargeBattleService.Applies` needs the switch and `CoopSessionPolicy.IsSinglePlayerAuthority`. Both settings are `PlayerLocal`.
 
-**Binding.** `Patch178LargeBattlesBindingTests` pins `_battleSize`, the parameter names, the priority and the members the adapter reads. **Tests:** `LargeBattleBudgetTests`, `LargeBattleServiceTests`, `LargeBattlesSettingsProviderTests`. **Check:** the in-game list in `docs/features/large-battles.md`. Not yet smoked in game.
+**Binding.** `Patch178LargeBattlesBindingTests` pins `_battleSize` (`SetBattleSize_WritesTheReadonlyField_AndTheEngineReadsItBack` writes it on an uninitialised spawn logic and reads `BattleSize` back), the parameter names, the priority and the members the adapter reads. **Tests:** `LargeBattleBudgetTests`, `LargeBattleServiceTests`, `LargeBattlesSettingsProviderTests`. **Check:** the in-game list in `docs/features/large-battles.md`. Not yet smoked in game.
 
 ## Realms manual patches (no category)
 

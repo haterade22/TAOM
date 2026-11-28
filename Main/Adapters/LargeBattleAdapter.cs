@@ -28,9 +28,9 @@ public sealed class LargeBattleAdapter : ILargeBattleAdapter
             return false;
 
         var logic = (DefaultBattleMissionAgentSpawnLogic)spawnLogic;
-        Count(logic, BattleSideEnum.Defender, out int defTroops, out int defMounted);
-        Count(logic, BattleSideEnum.Attacker, out int attTroops, out int attMounted);
-        facts = new LargeBattleFacts(logic.NumberOfAgents, logic.BattleSize, defTroops, defMounted, attTroops, attMounted,
+        int defMounted = CountRiders(logic, BattleSideEnum.Defender);
+        int attMounted = CountRiders(logic, BattleSideEnum.Attacker);
+        facts = new LargeBattleFacts(logic.NumberOfAgents, logic.BattleSize, defMounted, attMounted,
             settings.MaximumBattleSideRatio, settings.DefenderAdvantageFactor);
         return true;
     }
@@ -41,16 +41,22 @@ public sealed class LargeBattleAdapter : ILargeBattleAdapter
         _battleSize((DefaultBattleMissionAgentSpawnLogic)spawnLogic) = battleSize;
     }
 
-    private static void Count(DefaultBattleMissionAgentSpawnLogic logic, BattleSideEnum side, out int troops, out int mounted)
+    /// <summary>
+    /// Troops that take a horse slot. The spawn context plans with <c>HasMount()</c> and the reinforcement quota with
+    /// <c>IsMounted</c>, so either one counts.
+    /// </summary>
+    private static int CountRiders(DefaultBattleMissionAgentSpawnLogic logic, BattleSideEnum side)
     {
-        troops = 0;
-        mounted = 0;
-        bool withHorses = logic.GetSpawnHorses(side);
+        if (!logic.GetSpawnHorses(side))
+            return 0;
+
+        int riders = 0;
         foreach (var origin in logic.GetAllTroopsForSide(side))
         {
-            troops++;
-            if (withHorses && origin.Troop.IsMounted)
-                mounted++;
+            if (origin.Troop.IsMounted || origin.Troop.HasMount())
+                riders++;
         }
+
+        return riders;
     }
 }

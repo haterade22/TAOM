@@ -92,7 +92,7 @@ fingerprint decision (see `CoopSettingsRelevance`).
 - `LargeBattleBudgetTests`: the slot cost, the split against the vanilla formula, the largest size, and the next size breaking the budget.
 - `LargeBattleServiceTests`: off, co-op, dedicated server, deferring client, setting and engine caps, riders, the mounted share.
 - `LargeBattlesSettingsProviderTests`: defaults, clamp and rounding to 100.
-- `Patch178LargeBattlesBindingTests`: pins `_battleSize`, the `InitWithSinglePhase` parameter names, the members the adapter reads, the `ArmyCompositionGroupVM` constructor and `MaxArmySize` setter, and the module wiring.
+- `Patch178LargeBattlesBindingTests`: pins `_battleSize` (with `SetBattleSize_WritesTheReadonlyField_AndTheEngineReadsItBack`, a write and read-back on an uninitialised spawn logic), the `InitWithSinglePhase` parameter names, the members the adapter reads, the `ArmyCompositionGroupVM` constructor and `MaxArmySize` setter, and the module wiring.
 
 ## How to verify in game
 
@@ -110,7 +110,7 @@ An in-game check is owed; none has run.
 - Readers that plan by the menu value still see the menu size: Battle Corpses reads `GraphicsOptionsAdapter.BattleSizeOption`, and
   Host Review shows the menu-size line-up in its text. Fords of War and the Mumakil and Howdah crew spawners read
   `MaxNumberOfAgentsForMission` and follow the engine as before.
-- War beast crews are not in the budget. A mumakil carries eight archers and a howdah elephant its crew; both spawn after
+- War beast crews are not in the budget (crew seating is guarded by `CrewAgentBudget.HasRoom`, closed issue [#1107](https://github.com/haterade22/TAOM/issues/1107)). A mumakil carries eight archers and a howdah elephant its crew; both spawn after
   deployment, gated by `CrewAgentBudget.HasRoom`. The spawners find their beasts from live agents, not from the troop list, so the
   budget cannot tell a crewed mount without new engine reads. At 2,000 slots the crews of a battle full of beasts may find no seat
   (the 40 slot reserve is the only margin). Measure in game before relying on it.

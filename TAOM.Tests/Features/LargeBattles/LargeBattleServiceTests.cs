@@ -25,7 +25,7 @@ public class LargeBattleServiceTests
             Settings.Get().Returns(new LargeBattlesSettings(enabled, slots));
             Coop.IsAuthority.Returns(true);
             Adapter.EngineSlots.Returns(2040);
-            Facts(new LargeBattleFacts(0, 1000, 3000, 0, 3000, 0, 0.75f, 1f));
+            Facts(new LargeBattleFacts(0, 1000, 0, 0, 0.75f, 1f));
         }
 
         public void Facts(LargeBattleFacts facts) =>
@@ -73,7 +73,7 @@ public class LargeBattleServiceTests
     public void AgentsAlreadyInTheMission_UseUpTheBudget()
     {
         var rig = new Rig();
-        rig.Facts(new LargeBattleFacts(100, 1000, 3000, 0, 3000, 0, 0.75f, 1f));
+        rig.Facts(new LargeBattleFacts(100, 1000, 0, 0, 0.75f, 1f));
 
         Assert.AreEqual(1900, rig.Fit());
     }
@@ -92,7 +92,7 @@ public class LargeBattleServiceTests
     public void ARiderBattle_GainsNothingOverVanilla()
     {
         var rig = new Rig();
-        rig.Facts(new LargeBattleFacts(0, 1000, 3000, 3000, 3000, 3000, 0.75f, 1f));
+        rig.Facts(new LargeBattleFacts(0, 1000, 3000, 3000, 0.75f, 1f));
 
         Assert.IsNull(rig.Fit());
     }
@@ -101,9 +101,21 @@ public class LargeBattleServiceTests
     public void TheRiders_AreCostedAsIfTheySpawnFirst()
     {
         var rig = new Rig();
-        rig.Facts(new LargeBattleFacts(0, 1000, 1000, 300, 1000, 300, 0.75f, 1f));
+        rig.Facts(new LargeBattleFacts(0, 1000, 300, 300, 0.75f, 1f));
 
         Assert.AreEqual(1400, rig.Fit());
+    }
+
+    [DataTestMethod]
+    [DataRow(0.75f, 1.0f, 1400)]
+    [DataRow(0.75f, 1.8f, 1600)]
+    [DataRow(0.5f, 1.8f, 1400)]
+    public void TheSpawnSettingsRatios_ShapeTheSplitAndSoTheBudget(float maxSideRatio, float defenderAdvantage, int expected)
+    {
+        var rig = new Rig();
+        rig.Facts(new LargeBattleFacts(0, 1000, 0, 600, maxSideRatio, defenderAdvantage));
+
+        Assert.AreEqual(expected, rig.Fit());
     }
 
     [TestMethod]

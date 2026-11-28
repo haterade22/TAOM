@@ -115,6 +115,7 @@ public class Patch178LargeBattlesBindingTests
         Assert.IsNotNull(AccessTools.Property(settings, "DefenderAdvantageFactor"), "DefenderAdvantageFactor");
         Assert.IsNotNull(AccessTools.Property(settings, "InitialTroopsSpawnMethod"), "InitialTroopsSpawnMethod");
         Assert.IsNotNull(AccessTools.Property(Engine("TaleWorlds.Core.BasicCharacterObject"), "IsMounted"), "IsMounted");
+        Assert.IsNotNull(AccessTools.Method(Engine("TaleWorlds.Core.BasicCharacterObject"), "HasMount"), "HasMount");
     }
 
     [TestMethod]
