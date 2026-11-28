@@ -2,46 +2,56 @@
 <Prefab>
   <Window>
     <!-- The Seat's time buttons (docs/features/seat-time-buttons.md): Slower, Pause or resume, Faster and the level, at the top centre of the screen.
-         The root and the row take no events, so only a button holds the mouse (SeatTimeButtonsLayer.HitTest). A button's hint is shown through the
-         view model's own hover commands, so the button keeps DoNotPassEventsToChildren. Sizes are unscaled. -->
+         The strip takes events as one block, so the gaps between the buttons and the level label hold the mouse as well (SeatTimeButtonsLayer.HitTest).
+         A button is never IsEnabled=false: a disabled widget is skipped by the hit test, so a greyed button would let the click through to the field.
+         It is greyed by a dim overlay instead, and the session drops the click. A button's hint is shown through the view model's own hover commands,
+         so the button keeps DoNotPassEventsToChildren. The strip's top margin clears the vanilla power bar, or the Long Defeat HUD while it owns the
+         clock. Sizes are unscaled. -->
     <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" DoNotAcceptEvents="true" IsVisible="@IsShown">
       <Children>
-        <ListPanel WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" HorizontalAlignment="Center" VerticalAlignment="Top" MarginTop="12"
-                   DoNotAcceptEvents="true" StackLayout.LayoutMethod="HorizontalLeftToRight">
+        <ListPanel WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" HorizontalAlignment="Center" VerticalAlignment="Top" MarginTop="@StripTop"
+                   StackLayout.LayoutMethod="HorizontalLeftToRight">
           <Children>
             <ButtonWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="48" SuggestedHeight="36" MarginLeft="2" MarginRight="2"
-                          Brush="ButtonBrush1" IsEnabled="@SlowerEnabled" Command.Click="ExecuteSlower" Command.HoverBegin="ExecuteBeginSlowerHint"
-                          Command.HoverEnd="ExecuteEndSlowerHint" DoNotPassEventsToChildren="true">
-              <Children>
-                <TextWidget WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" HorizontalAlignment="Center" VerticalAlignment="Center"
-                            DoNotAcceptEvents="true" Brush="Order.Troop.CountText" Brush.FontSize="16" Text="&lt;&lt;" />
-              </Children>
-            </ButtonWidget>
-
-            <ButtonWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="48" SuggestedHeight="36" MarginLeft="2" MarginRight="2"
-                          Brush="ButtonBrush1" Command.Click="ExecutePause" Command.HoverBegin="ExecuteBeginPauseHint" Command.HoverEnd="ExecuteEndPauseHint"
+                          Command.Click="ExecuteSlower" Command.HoverBegin="ExecuteBeginSlowerHint" Command.HoverEnd="ExecuteEndSlowerHint"
                           DoNotPassEventsToChildren="true">
               <Children>
+                <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" DoNotAcceptEvents="true" Sprite="BlankWhiteSquare_9" Color="#15110DF0" />
                 <TextWidget WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" HorizontalAlignment="Center" VerticalAlignment="Center"
-                            DoNotAcceptEvents="true" Brush="Order.Troop.CountText" Brush.FontSize="16" Text="@PauseGlyph" />
+                            DoNotAcceptEvents="true" Brush="Tooltip.Text" Brush.FontSize="18" Text="&lt;&lt;" />
+                <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" DoNotAcceptEvents="true" IsVisible="@SlowerGreyed"
+                        Sprite="BlankWhiteSquare_9" Color="#000000B4" />
               </Children>
             </ButtonWidget>
 
             <ButtonWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="48" SuggestedHeight="36" MarginLeft="2" MarginRight="2"
-                          Brush="ButtonBrush1" IsEnabled="@FasterEnabled" Command.Click="ExecuteFaster" Command.HoverBegin="ExecuteBeginFasterHint"
-                          Command.HoverEnd="ExecuteEndFasterHint" DoNotPassEventsToChildren="true">
+                          Command.Click="ExecutePause" Command.HoverBegin="ExecuteBeginPauseHint" Command.HoverEnd="ExecuteEndPauseHint"
+                          DoNotPassEventsToChildren="true">
               <Children>
+                <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" DoNotAcceptEvents="true" Sprite="BlankWhiteSquare_9" Color="#15110DF0" />
                 <TextWidget WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" HorizontalAlignment="Center" VerticalAlignment="Center"
-                            DoNotAcceptEvents="true" Brush="Order.Troop.CountText" Brush.FontSize="16" Text="&gt;&gt;" />
+                            DoNotAcceptEvents="true" Brush="Tooltip.Text" Brush.FontSize="18" Text="@PauseGlyph" />
               </Children>
             </ButtonWidget>
 
-            <!-- The level -->
+            <ButtonWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="48" SuggestedHeight="36" MarginLeft="2" MarginRight="2"
+                          Command.Click="ExecuteFaster" Command.HoverBegin="ExecuteBeginFasterHint" Command.HoverEnd="ExecuteEndFasterHint"
+                          DoNotPassEventsToChildren="true">
+              <Children>
+                <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" DoNotAcceptEvents="true" Sprite="BlankWhiteSquare_9" Color="#15110DF0" />
+                <TextWidget WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" HorizontalAlignment="Center" VerticalAlignment="Center"
+                            DoNotAcceptEvents="true" Brush="Tooltip.Text" Brush.FontSize="18" Text="&gt;&gt;" />
+                <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" DoNotAcceptEvents="true" IsVisible="@FasterGreyed"
+                        Sprite="BlankWhiteSquare_9" Color="#000000B4" />
+              </Children>
+            </ButtonWidget>
+
+            <!-- The level; hidden while another system owns the clock -->
             <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="86" SuggestedHeight="36" MarginLeft="6" DoNotAcceptEvents="true"
-                    Sprite="BlankWhiteSquare_9" Color="#15110DF0">
+                    IsVisible="@LevelShown" Sprite="BlankWhiteSquare_9" Color="#15110DF0">
               <Children>
                 <TextWidget WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" HorizontalAlignment="Center" VerticalAlignment="Center"
-                            DoNotAcceptEvents="true" Brush="Order.Troop.CountText" Brush.FontSize="16" Text="@LevelText" />
+                            DoNotAcceptEvents="true" Brush="Tooltip.Text" Brush.FontSize="18" Text="@LevelText" />
               </Children>
             </Widget>
           </Children>

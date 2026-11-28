@@ -116,6 +116,8 @@ internal sealed class SeatTimeButtonsSession
     {
         _slowerEnabled = SeatTimeButtonRules.SlowerEnabled(facts.Index);
         _fasterEnabled = SeatTimeButtonRules.FasterEnabled(facts.Index, facts.Ceiling);
+        ViewModel.StripTop = SeatTimeButtonRules.StripTop(facts.ClockOwned);
+        ViewModel.LevelShown = SeatTimeButtonRules.LevelShown(facts.ClockOwned);
         ViewModel.SlowerEnabled = _slowerEnabled;
         ViewModel.FasterEnabled = _fasterEnabled;
         ViewModel.PauseGlyph = facts.Paused ? SeatTimeButtonsVM.PauseGlyphPaused : SeatTimeButtonsVM.PauseGlyphRunning;

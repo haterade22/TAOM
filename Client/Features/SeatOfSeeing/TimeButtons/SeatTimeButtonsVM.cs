@@ -17,6 +17,8 @@ public sealed class SeatTimeButtonsVM : ViewModel
     private bool _isShown;
     private bool _slowerEnabled;
     private bool _fasterEnabled;
+    private bool _levelShown = true;
+    private float _stripTop = 22f;
     private string _levelText = "";
     private string _pauseGlyph = PauseGlyphRunning;
     private HintViewModel? _slowerHint;
@@ -72,7 +74,7 @@ public sealed class SeatTimeButtonsVM : ViewModel
         }
     }
 
-    [DataSourceProperty]
+    /// <summary>Whether the Slower button acts. The prefab greys it by <see cref="SlowerGreyed"/> and never disables the widget, so it still holds the pointer.</summary>
     public bool SlowerEnabled
     {
         get => _slowerEnabled;
@@ -81,11 +83,14 @@ public sealed class SeatTimeButtonsVM : ViewModel
             if (_slowerEnabled == value)
                 return;
             _slowerEnabled = value;
-            OnPropertyChangedWithValue(value, nameof(SlowerEnabled));
+            OnPropertyChangedWithValue(!value, nameof(SlowerGreyed));
         }
     }
 
     [DataSourceProperty]
+    public bool SlowerGreyed => !_slowerEnabled;
+
+    /// <summary>Whether the Faster button acts; see <see cref="SlowerEnabled"/>.</summary>
     public bool FasterEnabled
     {
         get => _fasterEnabled;
@@ -94,7 +99,38 @@ public sealed class SeatTimeButtonsVM : ViewModel
             if (_fasterEnabled == value)
                 return;
             _fasterEnabled = value;
-            OnPropertyChangedWithValue(value, nameof(FasterEnabled));
+            OnPropertyChangedWithValue(!value, nameof(FasterGreyed));
+        }
+    }
+
+    [DataSourceProperty]
+    public bool FasterGreyed => !_fasterEnabled;
+
+    /// <summary>False while another system owns the clock: the label would show a level that is not the clock's.</summary>
+    [DataSourceProperty]
+    public bool LevelShown
+    {
+        get => _levelShown;
+        set
+        {
+            if (_levelShown == value)
+                return;
+            _levelShown = value;
+            OnPropertyChangedWithValue(value, nameof(LevelShown));
+        }
+    }
+
+    /// <summary>The strip's top margin, below whatever else draws at the top centre.</summary>
+    [DataSourceProperty]
+    public float StripTop
+    {
+        get => _stripTop;
+        set
+        {
+            if (_stripTop == value)
+                return;
+            _stripTop = value;
+            OnPropertyChangedWithValue(value, nameof(StripTop));
         }
     }
 

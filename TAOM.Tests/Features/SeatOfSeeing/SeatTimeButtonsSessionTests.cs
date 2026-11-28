@@ -119,6 +119,21 @@ public class SeatTimeButtonsSessionTests
     }
 
     [TestMethod]
+    public void Tick_ClockOwnedElsewhere_MovesTheStripBelowTheHud_AndHidesTheLabel()
+    {
+        _sut.Tick();
+        Assert.AreEqual(SeatTimeButtonRules.StripTop(false), _sut.ViewModel.StripTop);
+        Assert.IsTrue(_sut.ViewModel.LevelShown);
+
+        _adapter.Facts = _adapter.Facts with { ClockOwned = true };
+        _sut.Tick();
+
+        Assert.AreEqual(SeatTimeButtonRules.StripTop(true), _sut.ViewModel.StripTop);
+        Assert.IsFalse(_sut.ViewModel.LevelShown);
+        Assert.IsTrue(_sut.ViewModel.IsShown);
+    }
+
+    [TestMethod]
     public void Tick_Paused_SaysPausedAndShowsTheResumeGlyph_AndKeepsTheStepsEnabled()
     {
         _sut.Tick();

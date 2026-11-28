@@ -3,10 +3,11 @@ namespace TAOM.Features.SeatOfSeeing.Domain;
 /// <summary>
 /// Everything the time buttons' show rule reads. <paramref name="Allowed"/> is the Seat's own word for the time keys (the Seat is on and the
 /// mission policy grants time), published by the time control; <paramref name="Index"/> and <paramref name="Ceiling"/> are its level and the
-/// highest level a key may reach now.
+/// highest level a key may reach now. <paramref name="ClockOwned"/> is true while another system (Long Defeat) owns the clock and draws its own HUD
+/// at the top centre.
 /// </summary>
 internal readonly record struct TimeButtonFacts(bool SettingOn, bool Seated, bool Allowed, bool BattleMode, bool HideBattleUi, bool UiHidden,
-    bool CursorShown, bool Paused, int Index, int Ceiling);
+    bool CursorShown, bool Paused, int Index, int Ceiling, bool ClockOwned = false);
 
 /// <summary>The level label in plain data: "Paused", or the level's number (the text adds the "x").</summary>
 internal readonly record struct TimeButtonLabel(bool Paused, string Level);
@@ -30,7 +31,9 @@ internal static class SeatTimeButtonRules
     internal static TimeButtonLabel Label(int index, bool paused) =>
         paused ? new TimeButtonLabel(true, "") : new TimeButtonLabel(false, SeatTimeLadder.Name(index));
 
-    /// <summary>The same claim rule as the company cards, so a drag from the field that crosses a button keeps the click shield.</summary>
-    internal static bool Claims(bool over, bool buttonDown, bool pressBeganOnButtons, bool fieldPressReleased) =>
-        CompanyCardRules.Claims(over, buttonDown, pressBeganOnButtons, fieldPressReleased);
+    /// <summary>The strip's top margin: below the vanilla power bar (15 tall), or below the Long Defeat HUD (about 40 tall at margin 4) while it owns the clock.</summary>
+    internal static float StripTop(bool clockOwned) => clockOwned ? 48f : 22f;
+
+    /// <summary>The level label shows only while the Seat's own level is the clock: another owner's clock makes it a wrong number.</summary>
+    internal static bool LevelShown(bool clockOwned) => !clockOwned;
 }

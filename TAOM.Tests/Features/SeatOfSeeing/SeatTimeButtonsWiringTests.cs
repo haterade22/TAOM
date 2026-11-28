@@ -75,13 +75,39 @@ public class SeatTimeButtonsWiringTests
     }
 
     [TestMethod]
-    public void ThePrefab_OnlyTheThreeButtonsTakeEvents_SoOnlyAButtonHoldsTheMouse()
+    public void ThePrefab_OnlyTheStripAndItsThreeButtonsTakeEvents_SoNoGapOrLabelPassesAClick()
     {
         var doc = Prefab();
         var accepting = doc.SelectNodes("//Window//*[not(@DoNotAcceptEvents='true') and not(self::Children)]")!.Cast<XmlElement>().ToList();
 
-        Assert.AreEqual(3, accepting.Count, "only the buttons accept events: " + string.Join(", ", accepting.Select(e => e.Name)));
-        Assert.IsTrue(accepting.All(e => e.Name == "ButtonWidget" && e.GetAttribute("DoNotPassEventsToChildren") == "true"));
+        Assert.AreEqual(4, accepting.Count, "the strip and the buttons accept events: " + string.Join(", ", accepting.Select(e => e.Name)));
+        Assert.AreEqual(1, accepting.Count(e => e.Name == "ListPanel"), "one parent covers the gaps and the label");
+        Assert.IsTrue(accepting.Where(e => e.Name == "ButtonWidget").All(e => e.GetAttribute("DoNotPassEventsToChildren") == "true"));
+    }
+
+    [TestMethod]
+    public void ThePrefab_NoButtonIsEverDisabled_SoAGreyedButtonStillCatchesThePointer()
+    {
+        var disabled = Prefab().SelectNodes("//ButtonWidget[@IsEnabled]")!.Count;
+
+        Assert.AreEqual(0, disabled, "a disabled widget is skipped by the hit test: grey by look and let the session drop the click");
+    }
+
+    [TestMethod]
+    public void ThePrefab_StripTopAndLevelVisibility_AreBoundToTheViewModel()
+    {
+        var doc = Prefab();
+
+        Assert.AreEqual("@StripTop", doc.SelectSingleNode("//ListPanel")!.Attributes!["MarginTop"]!.Value);
+        Assert.IsNotNull(doc.SelectSingleNode("//*[@IsVisible='@LevelShown']"));
+    }
+
+    [TestMethod]
+    public void ThePrefab_TextsUseAFullLatinFont_NotTheNumbersOnlyBrush()
+    {
+        var brushes = Prefab().SelectNodes("//TextWidget/@Brush")!.Cast<XmlAttribute>().Select(a => a.Value).Distinct().ToList();
+
+        CollectionAssert.AreEqual(new[] { "Tooltip.Text" }, brushes);
     }
 
     [TestMethod]
@@ -100,7 +126,8 @@ public class SeatTimeButtonsWiringTests
         StringAssert.Contains(layer, "internal sealed class SeatTimeButtonsLayer : GauntletLayer");
         StringAssert.Contains(layer, "var over = base.HitTest();");
         StringAssert.Contains(layer, "SeatPresence.SetPointerOverTimeButtons(over);");
-        StringAssert.Contains(layer, "return SeatTimeButtonRules.Claims(over, down, _pressBeganOnButtons, released);");
+        StringAssert.Contains(layer, "return _press.Claims(Utilities.EngineFrameNo, over, down);");
+        Assert.IsFalse(layer.Contains("_buttonWasDown"), "the press state lives in the shared per-frame tracker");
         Assert.AreEqual(1, Regex.Matches(layer, @"override bool HitTest").Count);
     }
 
@@ -183,7 +210,7 @@ public class SeatTimeButtonsWiringTests
         var brushNames = doc.SelectNodes("//@Brush")!.Cast<XmlAttribute>().Select(a => a.Value).Distinct().ToList();
         var spriteNames = doc.SelectNodes("//@Sprite")!.Cast<XmlAttribute>().Select(a => a.Value).Where(v => !v.StartsWith("@")).Distinct().ToList();
 
-        Assert.IsTrue(brushNames.Count >= 2);
+        Assert.IsTrue(brushNames.Count >= 1);
         foreach (var brush in brushNames)
             StringAssert.Contains(all, "<Brush Name=\"" + brush + "\"", "brush " + brush);
         foreach (var sprite in spriteNames.Where(n => n != "BlankWhiteSquare_9"))

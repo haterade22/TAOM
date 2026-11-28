@@ -11,6 +11,7 @@ using TaleWorlds.MountAndBlade.View.Screens;
 using TaleWorlds.TwoDimension;
 using TAOM.Client.Features.SeatOfSeeing.TimeButtons;
 using TAOM.Core.Logging;
+using TAOM.Features.LongDefeat.Hooks;
 using TAOM.Features.SeatOfSeeing;
 using TAOM.Features.SeatOfSeeing.Domain;
 
@@ -45,7 +46,7 @@ internal sealed class SeatTimeButtonsAdapter : ISeatTimeButtonsAdapter
 
     public TimeButtonFacts ReadFacts(bool settingOn) => new(settingOn, SeatPresence.IsSeated, SeatPresence.TimeAllowed, _mission.Mode == MissionMode.Battle,
         BannerlordConfig.HideBattleUI, SeatScreenAdapter.UiHiddenNow(), SeatPresence.CursorShown, MissionState.Current?.Paused ?? false,
-        SeatPresence.TimeIndex, SeatPresence.TimeCeiling);
+        SeatPresence.TimeIndex, SeatPresence.TimeCeiling, _mission.GetMissionBehavior<LongDefeatMissionLogic>() != null);
 
     public string LabelText(TimeButtonLabel label) => label.Paused
         ? new TextObject("{=taom_seat_time_button_paused}Paused").ToString()

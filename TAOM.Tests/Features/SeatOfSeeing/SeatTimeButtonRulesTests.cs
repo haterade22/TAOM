@@ -81,11 +81,16 @@ public class SeatTimeButtonRulesTests
     }
 
     [TestMethod]
-    public void Claims_UsesTheCardsRule_SoADragFromTheFieldKeepsTheShield()
+    public void StripTop_ClearsThePowerBar_AndSitsBelowTheLongDefeatHudWhileTheClockIsOwned()
     {
-        Assert.IsTrue(SeatTimeButtonRules.Claims(over: true, buttonDown: false, pressBeganOnButtons: false, fieldPressReleased: false));
-        Assert.IsFalse(SeatTimeButtonRules.Claims(over: true, buttonDown: true, pressBeganOnButtons: false, fieldPressReleased: false));
-        Assert.IsTrue(SeatTimeButtonRules.Claims(over: true, buttonDown: true, pressBeganOnButtons: true, fieldPressReleased: false));
-        Assert.IsFalse(SeatTimeButtonRules.Claims(over: true, buttonDown: false, pressBeganOnButtons: false, fieldPressReleased: true));
+        Assert.IsTrue(SeatTimeButtonRules.StripTop(clockOwned: false) >= 22, "the vanilla power bar is 15 tall at the top centre");
+        Assert.IsTrue(SeatTimeButtonRules.StripTop(clockOwned: true) >= 4 + 40, "the Long Defeat HUD is about 40 tall at margin 4");
+    }
+
+    [TestMethod]
+    public void LevelShown_IsFalseOnlyWhileTheClockIsOwnedElsewhere()
+    {
+        Assert.IsTrue(SeatTimeButtonRules.LevelShown(clockOwned: false));
+        Assert.IsFalse(SeatTimeButtonRules.LevelShown(clockOwned: true));
     }
 }

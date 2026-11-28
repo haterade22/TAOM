@@ -26,7 +26,10 @@ rule. The label reads "0.25x" to "10x", or "Paused". Part of the [Seat of Seeing
   and the mission policy know. The time control publishes them to `SeatPresence`; the buttons read them there.
 - The click shield yields to any active layer with the mouse buttons in its mask whose `HitTest()` is true (`SeatPanelYieldRule.LayerMayClaim`),
   so a click on a button never reaches the ground. A drag that began in the field and crosses a button is not claimed
-  (`SeatTimeButtonRules.Claims`, which is `CompanyCardRules.Claims`).
+  (`CompanyCardRules.Claims`). The layer asks the shared `CompanyCardPressTracker`, which answers once per engine frame, so the second ask of
+  a frame (the click shield) gets the first answer.
+- A greyed button is never `IsEnabled=false` (the hit test skips a disabled widget, so the click would reach the ground); a dim overlay greys it
+  and the session drops the click. The strip is one block that takes events, so the gaps and the label hold the mouse too.
 
 ### Solution Approach
 
@@ -53,6 +56,8 @@ SeatTimeButtonsView (screen tick) --> SeatTimeButtonsSession.Tick --> ISeatTimeB
 |------|-------|
 | Visible | setting on, seated, the Seat grants time (Seat enabled and the mission policy's `Time`), Battle mode, the player's "hide battle interface" option off, the hide-interface key not in force |
 | Clickable | visible and the Seat shows a cursor; the layer's mouse mask is empty otherwise |
+| Strip top | 22 below the vanilla power bar; 48 while another system owns the clock (Long Defeat HUD), when the level label is hidden as well |
+| Leaving the Seat | pause or slow time stays as it was; the buttons are gone, and the time keys resume it |
 | Slower | greyed at 0.25x |
 | Faster | greyed at the ceiling a key could reach (10x with the Seat up, 4x with the Seat down and the hero alive, 1x while another view owns the clock) |
 | While paused | both step buttons stay live (a step while paused is legal today); the pause button shows ">" and the label reads Paused |
