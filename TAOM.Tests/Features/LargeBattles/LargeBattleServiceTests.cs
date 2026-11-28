@@ -98,12 +98,12 @@ public class LargeBattleServiceTests
     }
 
     [TestMethod]
-    public void TheMountedShare_IsScaledOntoTheTotalsTheLogicWasGiven()
+    public void TheRiders_AreCostedAsIfTheySpawnFirst()
     {
         var rig = new Rig();
-        rig.Facts(new LargeBattleFacts(0, 1000, 1000, 500, 1000, 500, 0.75f, 1f));
+        rig.Facts(new LargeBattleFacts(0, 1000, 1000, 300, 1000, 300, 0.75f, 1f));
 
-        Assert.AreEqual(1333, rig.Fit());
+        Assert.AreEqual(1400, rig.Fit());
     }
 
     [TestMethod]

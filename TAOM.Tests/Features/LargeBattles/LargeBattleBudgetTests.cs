@@ -32,8 +32,12 @@ public class LargeBattleBudgetTests
         Assert.AreEqual(100, LargeBattleBudget.SlotCost(new SideForces(100, 100), 50));
 
     [TestMethod]
-    public void SlotCost_MountedShareOfTheInitialSpawnIsRoundedUp() =>
-        Assert.AreEqual(65, LargeBattleBudget.SlotCost(new SideForces(100, 30), 50));
+    public void SlotCost_AssumesEveryRiderIsAmongTheFirstTroopsSpawned() =>
+        Assert.AreEqual(80, LargeBattleBudget.SlotCost(new SideForces(100, 30), 50));
+
+    [TestMethod]
+    public void SlotCost_FewerInitialTroopsThanRiders_CostsTwoEach() =>
+        Assert.AreEqual(40, LargeBattleBudget.SlotCost(new SideForces(100, 30), 20));
 
     [TestMethod]
     public void SlotCost_NothingSpawned_CostsNothing() =>
@@ -98,14 +102,16 @@ public class LargeBattleBudgetTests
         Assert.IsNull(LargeBattleBudget.Largest(2000, 1000, Input(new SideForces(3000, 3000), new SideForces(3000, 3000))));
 
     [TestMethod]
-    public void Largest_HalfMountedSides_FitTheBudgetExactly()
+    public void Largest_RidersSpawnFirst_StillFitTheEngineSlots()
     {
-        var input = Input(new SideForces(3000, 1500), new SideForces(3000, 1500));
+        // Two sides of 1500 with 400 top-tier riders each: the vanilla spawn takes heroes and highest levels first.
+        var input = Input(new SideForces(1500, 400), new SideForces(1500, 400));
         var largest = LargeBattleBudget.Largest(2000, 1000, input)!.Value;
 
-        Assert.AreEqual(1333, largest.BattleSize);
-        Assert.IsTrue(largest.SlotCost <= 2000);
-        Assert.IsTrue(LargeBattleBudget.Split(1334, input)!.Value.SlotCost > 2000);
+        Assert.AreEqual(1200, largest.BattleSize);
+        int worstCase = largest.DefenderInitial + largest.AttackerInitial + 400 + 400;
+        Assert.IsTrue(worstCase <= 2000, $"{worstCase} agents");
+        Assert.IsTrue(LargeBattleBudget.Split(1201, input)!.Value.SlotCost > 2000);
     }
 
     [TestMethod]

@@ -78,15 +78,15 @@ public static class LargeBattleBudget
     public static int EffectiveSlotCap(int settingSlots, int engineSlots, int reserve) =>
         Math.Max(0, Math.Min(settingSlots, engineSlots - reserve));
 
-    /// <summary>Slots held by <paramref name="initial"/> troops of a side, taking the side's mounted share, rounded up.</summary>
+    /// <summary>
+    /// Slots held by <paramref name="initial"/> troops of a side, worst case. Vanilla spawns the initial troops by rank
+    /// (heroes first, then highest level), not at random, and riders are mostly the high tiers, so the first
+    /// <paramref name="initial"/> troops may hold every rider the side has: the cost is n plus Min(n, riders).
+    /// </summary>
     public static int SlotCost(SideForces side, int initial)
     {
         int n = Math.Max(0, initial);
-        if (n == 0 || side.Troops == 0)
-            return n * FootSlots;
-
-        long mounted = ((long)n * side.Mounted + side.Troops - 1) / side.Troops;
-        return (int)(n * FootSlots + mounted * (MountedSlots - FootSlots));
+        return n * FootSlots + Math.Min(n, side.Mounted) * (MountedSlots - FootSlots);
     }
 
     /// <summary>The initial spawn of both sides for one battle size, or null when no troops spawn at all.</summary>

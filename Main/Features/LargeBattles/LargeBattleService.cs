@@ -48,8 +48,8 @@ public sealed class LargeBattleService
         int cap = LargeBattleBudget.EffectiveSlotCap(_settings.Get().Slots, _adapter.EngineSlots, LargeBattleBudget.ReserveSlots);
         int budget = cap - facts.AgentsNow;
         var input = new SplitInput(
-            Forces(defenderTotal, facts.DefenderTroops, facts.DefenderMounted),
-            Forces(attackerTotal, facts.AttackerTroops, facts.AttackerMounted),
+            Forces(defenderTotal, facts.DefenderMounted),
+            Forces(attackerTotal, facts.AttackerMounted),
             defenderInitial, attackerInitial, facts.MaxSideRatio, facts.DefenderAdvantage);
 
         var largest = LargeBattleBudget.Largest(budget, facts.BattleSize, input);
@@ -72,13 +72,6 @@ public sealed class LargeBattleService
         return cap * MaxSideShareNumerator / MaxSideShareDenominator;
     }
 
-    /// <summary>The side's own troop count scaled onto the totals the spawn logic was given; mounted share rounds up.</summary>
-    private static SideForces Forces(int total, int listed, int listedMounted)
-    {
-        if (listed <= 0)
-            return new SideForces(total, 0);
-
-        long mounted = ((long)total * listedMounted + listed - 1) / listed;
-        return new SideForces(total, (int)mounted);
-    }
+    /// <summary>The side's total from the spawn logic and the riders its supplier lists, never more riders than troops.</summary>
+    private static SideForces Forces(int total, int listedMounted) => new(total, listedMounted);
 }

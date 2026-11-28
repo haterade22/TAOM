@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using System.Reflection;
+using System.Runtime.Serialization;
 using DryIoc;
 using HarmonyLib;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
@@ -49,6 +50,18 @@ public class Patch177LargeBattlesBindingTests
         Assert.IsNotNull(field, "DefaultBattleMissionAgentSpawnLogic._battleSize");
         Assert.AreEqual(typeof(int), field.FieldType);
         Assert.IsFalse(field.IsStatic);
+    }
+
+    [TestMethod]
+    [TestCategory("BindingVerification")]
+    public void SetBattleSize_WritesTheReadonlyField_AndTheEngineReadsItBack()
+    {
+        Engine(SpawnLogic);
+        var logic = FormatterServices.GetUninitializedObject(typeof(TaleWorlds.MountAndBlade.DefaultBattleMissionAgentSpawnLogic));
+
+        new LargeBattleAdapter().SetBattleSize(logic, 1234);
+
+        Assert.AreEqual(1234, ((TaleWorlds.MountAndBlade.DefaultBattleMissionAgentSpawnLogic)logic).BattleSize);
     }
 
     [TestMethod]

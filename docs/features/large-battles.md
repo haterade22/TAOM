@@ -28,7 +28,7 @@ foot or 2 rider), so only the private `_battleSize` and the initial split need t
 
 - `LargeBattleBudget` (`Domain/`, pure ints): repeats the BattleSizeAllocating split of
   `DefaultBattleMissionAgentSpawnLogic.Init` (v1.5.7) and finds the largest battle size whose initial spawn costs at most the
-  slot budget. Each side's mounted share is rounded up, so the cost is never underestimated.
+  slot budget. The cost is worst case: vanilla spawns heroes first and then the highest levels (campaign `MapEventSide` ready list, Custom Battle `ArrangePriorities`), riders are mostly the high tiers, and `SpawnTroops` for the initial spawn has no live slot check, so each side's initial n troops cost n plus Min(n, the side's riders) slots. A battle whose riders are not first uses fewer slots than budgeted, and a battle rich in riders gains little.
 - `LargeBattleService`: the gate and the orchestration. Budget = `Min(setting, engine slots - 40)` less the agents already in the
   mission. The 40 slot reserve (`LargeBattleBudget.ReserveSlots`) is a guess for the player, hero mounts and TAOM crews, to be
   measured. The engine slot count is read live, so a future engine raise is used without a change here; only the MCM upper bound
@@ -65,7 +65,7 @@ MCM group "Large Battles" (`TaomSettings.EnableLargeBattles`, `LargeBattleSlots`
 | Enable Large Battles | on / off | off |
 | Battle Size in Slots | 1,100 to 2,000, steps of 100 | 2,000 |
 
-Off is vanilla exactly: the prefix returns before any engine read, and the setup postfix leaves the limit alone. The two English
+Off is vanilla exactly: the prefix returns before any engine read, and the setup postfix leaves the limit alone. The five English
 rows are held in `large-battles-rows.patch` until the pre-commit hook on the maintainer's machine allows ModuleData staging.
 
 ## Co-op, server and multiplayer
@@ -107,10 +107,19 @@ An in-game check is owed; none has run.
 
 ## Not covered
 
-Readers that plan by the menu value (Battle Corpses reads `GraphicsOptionsAdapter.BattleSizeOption`, Host Review uses
-`GetRealBattleSize`) still see the menu size. Fords of War and the Mumakil and Howdah crew spawners read
-`MaxNumberOfAgentsForMission` and follow the engine as before.
+- Readers that plan by the menu value still see the menu size: Battle Corpses reads `GraphicsOptionsAdapter.BattleSizeOption`, and
+  Host Review shows the menu-size line-up in its text. Fords of War and the Mumakil and Howdah crew spawners read
+  `MaxNumberOfAgentsForMission` and follow the engine as before.
+- War beast crews are not in the budget. A mumakil carries eight archers and a howdah elephant its crew; both spawn after
+  deployment, gated by `CrewAgentBudget.HasRoom`. The spawners find their beasts from live agents, not from the troop list, so the
+  budget cannot tell a crewed mount without new engine reads. At 2,000 slots the crews of a battle full of beasts may find no seat
+  (the 40 slot reserve is the only margin). Measure in game before relying on it.
+- The raised Custom Battle army limit also applies to Custom Siege setups. There the extra men only wait as reinforcements,
+  because sieges stay vanilla.
+- Unverified report: a start hang with soldiers held in reserve when the battle sits near the limit. If it happens, lower the
+  setting and report the log line `[LargeBattles] battle size`.
 
 ## Changelog
 
 - 2026-11-28: first version, managed only.
+- 2026-11-28: the slot cost is worst case (riders spawn first), after review.
