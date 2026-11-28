@@ -155,6 +155,20 @@
 	<string id="str_campaign_starting_options_name.taom_troop_weight" text="{=taom_aso_name_troop_weight}Troop Weight" />
 	<string id="str_campaign_starting_options_description.taom_troop_weight" text="{=taom_aso_desc_troop_weight}Elite troops take more room in your party: elites 2x, level 41 and higher elites 3x, warg riders 2x, cave trolls 4x, mumakil 10x. This campaign keeps your choice." />
 
+	<!-- Realm power (docs/features/faction-power.md): a preset list and, under Custom, one slider per realm. The slider
+	     labels come from the realm catalog at run time (FactionPowerStartScreen.cs), so only these rows are fixed. -->
+	<string id="str_campaign_starting_options_category_name.taom_realm_power" text="{=taom_aso_cat_realm_power}Realm power" />
+	<string id="str_campaign_starting_options_name.taom_fp_preset" text="{=taom_aso_name_fp_preset}Realm power" />
+	<string id="str_campaign_starting_options_description.taom_fp_preset" text="{=taom_aso_desc_fp_preset}How strong the realms are in this campaign. Standard changes nothing, the two side presets make that side's realms half again as strong, and Custom shows one slider per realm. Your own clan is never changed." />
+	<string id="str_campaign_starting_options_item_name.taom_fp_preset_standard" text="{=taom_aso_item_fp_standard}Standard" />
+	<string id="str_campaign_starting_options_item_description.taom_fp_preset_standard" text="{=taom_aso_item_desc_fp_standard}Every realm at its usual strength." />
+	<string id="str_campaign_starting_options_item_name.taom_fp_preset_evil50" text="{=taom_aso_item_fp_evil50}Shadow +50%" />
+	<string id="str_campaign_starting_options_item_description.taom_fp_preset_evil50" text="{=taom_aso_item_desc_fp_evil50}Every realm of the Shadow at 150 percent of its usual strength." />
+	<string id="str_campaign_starting_options_item_name.taom_fp_preset_free50" text="{=taom_aso_item_fp_free50}Free Peoples +50%" />
+	<string id="str_campaign_starting_options_item_description.taom_fp_preset_free50" text="{=taom_aso_item_desc_fp_free50}Every realm of the Free Peoples at 150 percent of its usual strength." />
+	<string id="str_campaign_starting_options_item_name.taom_fp_preset_custom" text="{=taom_aso_item_fp_custom}Custom" />
+	<string id="str_campaign_starting_options_item_description.taom_fp_preset_custom" text="{=taom_aso_item_desc_fp_custom}Set each realm yourself with the sliders below, from 50 to 200 percent." />
+
 	<!-- Phase 2 rules: three on/off rules and the Alignment rules preset (Standard follows the mod options). -->
 	<string id="str_campaign_starting_options_name.taom_war_can_be_won" text="{=taom_aso_name_war_can_be_won}War can be won" />
 	<string id="str_campaign_starting_options_description.taom_war_can_be_won" text="{=taom_aso_desc_war_can_be_won}On: one side can win the War of the Ring, which ends the war and makes peace. Off: the war is endless. This campaign keeps your choice." />
