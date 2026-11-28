@@ -116,6 +116,25 @@ public class CompanyCardsWiringTests
     }
 
     [TestMethod]
+    public void TheAdapter_FindsATroopAsABasicCharacter_SoACustomBattleGetsPortraits()
+    {
+        var adapter = Flat(Source("Client/Adapters/CompanyCardsAdapter.cs"));
+
+        StringAssert.Contains(adapter, "GetObject<BasicCharacterObject>(troopId)");
+        Assert.IsFalse(adapter.Contains("GetObject<CharacterObject>"), "a custom battle registers BasicCharacterObject only");
+        Assert.IsFalse(adapter.Contains("TaleWorlds.CampaignSystem"), "the strip runs in custom battles, which have no campaign");
+    }
+
+    [TestMethod]
+    public void TheAdapter_FollowsSoldiersAcrossTheSpecialFormations_AndCountsAsThePanelDoes()
+    {
+        var adapter = Flat(Source("Client/Adapters/CompanyCardsAdapter.cs"));
+
+        StringAssert.Contains(adapter, "foreach (var formation in team.FormationsIncludingSpecialAndEmpty)");
+        StringAssert.Contains(adapter, "CompanyCardRules.PanelCount(formation.CountOfUnits, formation.IsPlayerTroopInFormation)");
+    }
+
+    [TestMethod]
     public void TheAdapter_PutsTheLayerAboveTheSeatsCursorLayer_WithTheMouseButtonsOnlyWhileClickable_AndTheMouseHidden()
     {
         var adapter = Flat(Source("Client/Adapters/CompanyCardsAdapter.cs"));

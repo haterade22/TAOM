@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using TaleWorlds.CampaignSystem;
 using TaleWorlds.Core;
 using TaleWorlds.Core.ViewModelCollection.ImageIdentifiers;
 using TaleWorlds.Engine;
@@ -78,40 +77,45 @@ internal sealed class CompanyCardsAdapter : ICompanyCardsAdapter
             return reads;
 
         var controller = team.PlayerOrderController;
-        var formations = team.FormationsIncludingEmpty;
         var joined = new int[CompanyCardRules.MaxCards];
         var movedIn = new int[CompanyCardRules.MaxCards];
         var movedOut = new int[CompanyCardRules.MaxCards];
         _now.Clear();
         var unitsOf = new Dictionary<string, (int Count, int Tier)>();
 
-        foreach (var formation in formations)
+        foreach (var formation in team.FormationsIncludingSpecialAndEmpty)
         {
             var index = formation.Index;
-            if (index < 0 || index >= CompanyCardRules.MaxCards)
+            if (index < 0)
                 continue;
 
+            var regular = index < CompanyCardRules.MaxCards;
             var ammo = 0;
             var maxAmmo = 0;
             unitsOf.Clear();
-            var ranged = detail && (formation.QuerySystem.RangedUnitRatio > 0f || formation.QuerySystem.RangedCavalryUnitRatio > 0f);
+            var ranged = detail && regular && (formation.QuerySystem.RangedUnitRatio > 0f || formation.QuerySystem.RangedCavalryUnitRatio > 0f);
             formation.ApplyActionOnEachUnit(agent =>
             {
+                if (agent.IsMainAgent)
+                    return;
+
                 _now[agent] = index;
                 if (_previous.TryGetValue(agent, out var was))
                 {
-                    if (was != index && was >= 0 && was < CompanyCardRules.MaxCards)
+                    if (was != index)
                     {
-                        movedOut[was]++;
-                        movedIn[index]++;
+                        if (was < CompanyCardRules.MaxCards)
+                            movedOut[was]++;
+                        if (regular)
+                            movedIn[index]++;
                     }
                 }
-                else if (_primed)
+                else if (_primed && regular)
                 {
                     joined[index]++;
                 }
 
-                if (!detail)
+                if (!detail || !regular)
                     return;
                 var id = agent.Character?.StringId;
                 if (id != null)
@@ -120,9 +124,12 @@ internal sealed class CompanyCardsAdapter : ICompanyCardsAdapter
                     unitsOf[id] = (seen.Count + 1, seen.Count == 0 ? agent.Character!.GetBattleTier() : seen.Tier);
                 }
 
-                if (ranged && !agent.IsMainAgent)
+                if (ranged)
                     AddAmmo(agent, ref ammo, ref maxAmmo);
             });
+
+            if (!regular)
+                continue;
 
             var troops = new List<TroopCount>(unitsOf.Count);
             foreach (var pair in unitsOf)
@@ -132,7 +139,7 @@ internal sealed class CompanyCardsAdapter : ICompanyCardsAdapter
                 ? MissionGameModels.Current.BattleMoraleModel.GetAverageMorale(formation)
                 : 0f;
             var role = detail ? (int)formation.QuerySystem.MainClass : 0;
-            reads.Add(new CompanyRead(index, formation.CountOfUnits, controller != null && controller.IsFormationSelectable(formation), role, morale,
+            reads.Add(new CompanyRead(index, CompanyCardRules.PanelCount(formation.CountOfUnits, formation.IsPlayerTroopInFormation), controller != null && controller.IsFormationSelectable(formation), role, morale,
                 maxAmmo > 0, maxAmmo > 0 ? (float)ammo / maxAmmo : 0f, troops, joined[index], 0));
         }
 
@@ -224,7 +231,7 @@ internal sealed class CompanyCardsAdapter : ICompanyCardsAdapter
     {
         try
         {
-            var character = MBObjectManager.Instance?.GetObject<CharacterObject>(troopId);
+            var character = MBObjectManager.Instance?.GetObject<BasicCharacterObject>(troopId);
             if (character == null)
                 return;
 
