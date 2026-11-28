@@ -55,19 +55,77 @@ public class SeatBoxControlTests
     {
         Press(100f, 100f);
 
-        Tick(Frame(1.1f, 105f, 103f, leftDown: true));
+        Tick(Frame(1.1f, 103f, 102f, leftDown: true));
 
         Assert.AreEqual(0, _engine.Count("box-show"));
     }
 
     [TestMethod]
-    public void Drag_FarButQuick_IsStillAClick_AsTheOrderPlacerCountsIt()
+    public void Drag_FarAndQuick_ShowsTheRectangleAtOnce_WithNoWaitForTime()
     {
         Press(100f, 100f);
 
-        Tick(Frame(1.1f, 400f, 400f, leftDown: true));
+        Tick(Frame(1.01f, 400f, 400f, leftDown: true));
+
+        Assert.IsTrue(_engine.BoxShown);
+    }
+
+    [TestMethod]
+    public void Drag_IsDrawnByTheScreenTickCapture_BeforeAnyMissionTick()
+    {
+        _sut.Capture(Frame(1f, 100f, 100f, leftPressed: true, leftDown: true));
+
+        _sut.Capture(Frame(1.02f, 160f, 140f, leftDown: true));
+
+        Assert.AreEqual(new SeatRect(100f, 100f, 160f, 140f), _engine.LastBoxShown);
+        Assert.AreEqual(0, _engine.FactsReads, "the mission tick has not run");
+    }
+
+    [TestMethod]
+    public void Drag_FollowsThePointerEveryCapture()
+    {
+        _sut.Capture(Frame(1f, 100f, 100f, leftPressed: true, leftDown: true));
+        _sut.Capture(Frame(1.02f, 160f, 140f, leftDown: true));
+
+        _sut.Capture(Frame(1.04f, 220f, 190f, leftDown: true));
+
+        Assert.AreEqual(new SeatRect(100f, 100f, 220f, 190f), _engine.LastBoxShown);
+    }
+
+    [TestMethod]
+    public void Release_HidesTheRectangleInTheCapture_BeforeTheMissionTickSelects()
+    {
+        _sut.Capture(Frame(1f, 100f, 100f, leftPressed: true, leftDown: true));
+        _sut.Capture(Frame(1.02f, 160f, 140f, leftDown: true));
+
+        _sut.Capture(Frame(1.04f, 160f, 140f, leftReleased: true));
+
+        Assert.IsFalse(_engine.BoxShown);
+    }
+
+    [TestMethod]
+    public void Release_AfterAQuickFarFlick_SelectsTheBox_AndDoesNotClickTheGround()
+    {
+        _engine.BoxFound = 1;
+        _engine.Selected = 2;
+        Press(100f, 100f);
+
+        Tick(Frame(1.1f, 400f, 400f, leftReleased: true));
+
+        Assert.AreEqual(1, _engine.Count("pick-box"));
+        Assert.AreEqual(0, _engine.Count("pick-own"));
+    }
+
+    [TestMethod]
+    public void AMotionlessPress_IsAClickEvenWhenHeldLong()
+    {
+        _engine.Own = new SeatPicked(true, false);
+        Press(100f, 100f);
+
+        Tick(Frame(5f, 101f, 101f, leftReleased: true));
 
         Assert.AreEqual(0, _engine.Count("box-show"));
+        Assert.AreEqual(1, _engine.Count("pick-own"));
     }
 
     [TestMethod]
