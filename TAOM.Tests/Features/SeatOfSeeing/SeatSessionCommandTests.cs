@@ -103,6 +103,9 @@ public class SeatSessionCommandTests
     public void TurningTheSettingOff_WhileLive_DropsTheShieldTheCursorAndTheFlag()
     {
         Frame();
+        _screen.PanelOpen = false;
+        _screen.Signals = new SeatCloseSignals(true, false, false, false);
+        Frame();
         _settings.CommandMouse = false;
 
         Frame();
@@ -111,6 +114,61 @@ public class SeatSessionCommandTests
         Assert.IsFalse(SeatPresence.CommandMouse);
         Assert.IsFalse(SeatPresence.CursorShown);
         CollectionAssert.AreEqual(new[] { true, false }, _screen.CommandWrites);
+    }
+
+    [TestMethod]
+    public void GoingLive_WithThePanelShut_OpensItOnce_WhateverTheKeepSetting()
+    {
+        _settings.KeepPanelOpen = false;
+
+        Frame();
+        Frame();
+
+        Assert.AreEqual(1, _screen.Reopens);
+        Assert.IsTrue(_screen.PanelOpen);
+    }
+
+    [TestMethod]
+    public void AnOrderThatClosesThePanel_ReopensIt_EvenOnTheRightClickThatGaveIt()
+    {
+        _settings.KeepPanelOpen = false;
+        Frame();
+        _screen.PanelOpen = false;
+        _screen.Signals = new SeatCloseSignals(false, true, false, false);
+
+        Frame();
+
+        Assert.AreEqual(2, _screen.Reopens);
+        Assert.IsTrue(_screen.PanelOpen);
+    }
+
+    [TestMethod]
+    public void EscapeWhileLive_StillClosesThePanelForGood()
+    {
+        Frame();
+        _screen.PanelOpen = false;
+        _screen.Signals = new SeatCloseSignals(true, false, false, false);
+
+        Frame();
+        _screen.Signals = default;
+        Frame();
+
+        Assert.AreEqual(1, _screen.Reopens);
+        Assert.IsFalse(_screen.PanelOpen);
+    }
+
+    [TestMethod]
+    public void WithTheCommandMouseOff_TheKeepSettingStillDecides()
+    {
+        _settings.CommandMouse = false;
+        _settings.KeepPanelOpen = false;
+        _screen.PanelOpen = true;
+        Frame();
+        _screen.PanelOpen = false;
+
+        Frame();
+
+        Assert.AreEqual(0, _screen.Reopens);
     }
 
     [TestMethod]

@@ -594,19 +594,22 @@ internal sealed class SeatSession
     private void PanelWork()
     {
         var open = _screen.IsPanelOpen();
+        var wasLive = _commandLive;
+        SetCommandLive(CommandWanted());
+        if (_commandLive && !wasLive && !open && SeatPanelRule.OpenWhenLive(true, open, _screen.TransferMenuOpen()))
+            open = TryReopen();
 
         // The close signals are game keys that only the order handler registers on the scene layer, and a read of a key nobody registered
         // throws (InputContext.cs:226-233). A mission with no handler has no panel, and a closing edge always has the panel open on the
         // frame before it, so no edge is lost by reading only around an open panel (6.2).
-        var keepOpen = (open || _panelWasOpen) && _settings.KeepPanelOpen;
-        var signals = keepOpen ? _screen.ReadCloseSignals() : default;
+        var keepOpen = (open || _panelWasOpen) && SeatPanelRule.KeepWanted(_settings.KeepPanelOpen, _commandLive);
+        var signals = keepOpen ? SeatPanelRule.Signals(_screen.ReadCloseSignals(), _commandLive) : default;
         if (keepOpen && SeatPanelRule.ClosingEdge(_panelWasOpen, open) && SeatPanelRule.ShouldReopen(signals, _previousSignals, _screen.TransferMenuOpen()))
             open = TryReopen();
 
         _panelWasOpen = open;
         _previousSignals = signals;
 
-        SetCommandLive(CommandWanted());
         var wanted = (open && _settings.CursorWithPanel) || _commandLive;
         var look = wanted && _screen.LookHeld();
         if (look)

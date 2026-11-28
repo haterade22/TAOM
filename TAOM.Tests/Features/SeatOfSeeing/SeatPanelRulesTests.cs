@@ -11,6 +11,42 @@ public class SeatPanelRulesTests
 
     // ---- Keep the panel open ----
 
+
+    [DataTestMethod]
+    [DataRow(false, false, false)]
+    [DataRow(true, false, true)]
+    [DataRow(false, true, true)]
+    [DataRow(true, true, true)]
+    public void KeepWanted_IsTheSettingOrTheLiveCommandMouse(bool setting, bool live, bool expected) =>
+        Assert.AreEqual(expected, SeatPanelRule.KeepWanted(setting, live));
+
+    [TestMethod]
+    public void Signals_WithTheCommandMouseLive_DropOnlyTheRightButton()
+    {
+        var read = new SeatCloseSignals(Escape: true, RightMouse: true, ViewOrders: true, HoldOrder: true);
+
+        var live = SeatPanelRule.Signals(read, commandMouseLive: true);
+
+        Assert.AreEqual(new SeatCloseSignals(true, false, true, true), live);
+        Assert.AreEqual(read, SeatPanelRule.Signals(read, commandMouseLive: false));
+    }
+
+    [TestMethod]
+    public void Signals_ARightClickAloneUnderTheCommandMouse_IsNoCloseAndTheOrderPanelReopens()
+    {
+        var live = SeatPanelRule.Signals(new SeatCloseSignals(false, true, false, false), commandMouseLive: true);
+
+        Assert.IsTrue(SeatPanelRule.ShouldReopen(live, None, transferOpen: false));
+    }
+
+    [DataTestMethod]
+    [DataRow(true, false, false, true)]
+    [DataRow(false, false, false, false)]
+    [DataRow(true, true, false, false)]
+    [DataRow(true, false, true, false)]
+    public void OpenWhenLive_OnlyTheFrameItGoesLiveWithTheShutPanel(bool becameLive, bool isOpen, bool transferOpen, bool expected) =>
+        Assert.AreEqual(expected, SeatPanelRule.OpenWhenLive(becameLive, isOpen, transferOpen));
+
     private static readonly SeatCloseSignals None = default;
 
     [TestMethod]

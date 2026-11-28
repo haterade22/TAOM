@@ -19,4 +19,21 @@ internal static class SeatPanelRule
     /// </summary>
     internal static bool ShouldReopen(SeatCloseSignals now, SeatCloseSignals previous, bool transferOpen) =>
         !now.Any && !previous.Any && !transferOpen;
+
+    /// <summary>
+    /// The panel is held open for the whole Seat: by the setting <c>Keep the order panel open</c>, and always while the command mouse is live, because
+    /// the mouse orders by clicking and vanilla closes the panel after every order (<c>MissionOrderTroopControllerVM.OrderController_OnTroopOrderIssued</c>,
+    /// v1.5.7 :826-828), which would hide the troop list and the selection a moment after each click.
+    /// </summary>
+    internal static bool KeepWanted(bool setting, bool commandMouseLive) => setting || commandMouseLive;
+
+    /// <summary>
+    /// The close signals as the Seat reads them: with the command mouse live a right click is an order, never a way to close the panel, so the right
+    /// button is no signal. Escape, the view-orders key and the hold key stay the player's own closes.
+    /// </summary>
+    internal static SeatCloseSignals Signals(SeatCloseSignals read, bool commandMouseLive) =>
+        commandMouseLive ? read with { RightMouse = false } : read;
+
+    /// <summary>The command mouse has just gone live with the panel shut (not for a transfer): the panel opens once, so it is there from the start.</summary>
+    internal static bool OpenWhenLive(bool becameLive, bool isOpen, bool transferOpen) => becameLive && !isOpen && !transferOpen;
 }
