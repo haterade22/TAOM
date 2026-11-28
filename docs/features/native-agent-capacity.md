@@ -1,0 +1,110 @@
+# Native Agent Capacity
+
+Status: in progress (generator and pure plan service done; thread barrier, adapters, entry point and setting not yet written).
+
+## Overview
+
+Bannerlord's native Mission object holds 2,040 agent slots. TAOM raises that number itself, in process, from C#, by rewriting the engine's own size and offset constants in `TaleWorlds.Native.dll` before any Mission exists. The player picks 2,040 (off, the default), 4,080, 6,120 or 8,160. Single player only.
+
+## Why This Exists
+
+- **Vanilla behavior:** `IMBAgent.GetMaximumNumberOfAgents` returns 2,040, and the Mission constructor lays out fixed arrays of that size. A battle cannot hold more agents than slots, so battle size and the managed slot budget stop there.
+- **TAOM requirement:** large Middle-earth battles (the host fights of the War of the Ring) need more live agents than 2,040.
+- **Without this feature:** every battle is capped at the vanilla slot count.
+
+## Architecture
+
+### Design Challenge
+
+The slot arrays sit inside one 18 MB Mission object, and every field after the first slot array is reached by a fixed displacement from the Mission pointer. Growing the arrays moves everything behind them: 1,671 field rewrites in 280 functions plus two fields of one `.rdata` row, each the same length as the bytes it replaces. No code cave, no new instruction, no detour.
+
+### Solution Approach
+
+Relocate the tail. Pool A (the `Agent[C]` array of `0xC60` bytes each) does not move, so agent pointers and pointer-to-index arithmetic stay valid. Everything from pool A's link table to the end of the Mission moves by a slope that depends on the segment. Per added slot the Mission grows by 8,330 bytes.
+
+Four pieces:
+
+1. **Generator** (`tools/native_agent_capacity/`, Python, offline). Derives the Mission layout from the engine code, finds every site, and writes the site list for one DLL build. Step 2, done.
+2. **Resource** (`Main/_Module/ModuleData/agent_capacity/native_agent_sites.json`). The generated site list, keyed by the SHA-256 of `TaleWorlds.Native.dll`. Step 3, done.
+3. **`AgentCapacityPlan`** (`Main/Features/AgentCapacity/`, pure C#, no TaleWorlds types). From the resource, the DLL identity and a capacity N it produces the write batch (one entry per field, plus one region per instruction or data row for the byte comparison), compares read bytes with it before the write and after it, and refuses with a named reason (unknown build, header mismatch, N not a multiple of 120, N out of range, a value that does not fit, an inconsistent resource, a byte mismatch). Step 3, done.
+4. **Apply** (adapters, thread barrier, entry at the first main menu, MCM setting). Steps 4 to 6, not started.
+
+### Rules the generator follows
+
+| Rule | What it does |
+|---|---|
+| Capacity | `GetMaximumNumberOfAgents` is `mov eax, C; ret`; C comes from its bytes |
+| Layout | The slot pool constructor, the Mission constructor and the allocation give every segment; each size is checked against C x stride arithmetic, and any mismatch stops the run |
+| Field displacement | Every memory displacement inside a moved range, in the four frames (Mission, pool, container, record array) |
+| Image-relative filter | Jump and data tables read as `[imagebase_reg + idx*4 + RVA]`; a hit whose register holds the image base is dropped unless its value is a confirmed field |
+| Interior filter | A displacement deep inside a slot array belongs to another object |
+| Confirmation | A value is a Mission field when a confirmed function uses it, seeded from the constructor, the `IMBMission` engine methods and pool-table users; the rest is a review item |
+| Counts | C, C-1 and C+1 in Mission, pool, container and record-array code, or beside a vector call stride |
+| Unrolled loops | `mov r32, C/k` with a `sub/dec` and backward `jne` and a pointer step of k x stride |
+| Folded index | `add reg, K` where K x scale is a moved field and `reg*scale` is used as an index |
+| Compression row | The `{min, max, bits}` row with the most Mission users holds agent ids on the wire |
+
+Anything outside these rules is a review item. A person reads it and records `patch` or `keep` in `decisions.json` under the DLL hash. Exit code 0 means complete.
+
+### Capacity rules
+
+N is a multiple of 120 (8 for 16-byte alignment, 3 and 10 for two unrolled loops) and at most 32,760 (16-bit link tables). The Mission grows by 8,330 bytes per added slot (35 MB at 4,080, 69 MB at 8,160; vanilla 18 MB). The agent id compression row changes the wire format, so the patch is single player only.
+
+### Resource format
+
+`native_agent_sites.json`, one entry per DLL build, keyed by `sha256`, with the file size, PE timestamp and `SizeOfImage`, the layout numbers, the patched functions' `.pdata` ranges, and one row per site: `rva`, field offset `off`, width `w`, the whole instruction (or data row) bytes `bytes`, the old field value `old`, an `op` that says how the new value follows from N, and `sg` when the field is signed. Ops: `alloc`, `remap` (frame and scale), `count` (delta), `div` (k), `compMax` and `compBits`. The C# plan evaluates the ops from the layout, so one resource serves every N. Regenerate it with `tools/native_agent_capacity/emit_resource.py`; the generator's own output at 2,040, 4,080 and 8,160 is the golden data for the C# tests.
+
+## Configuration
+
+None yet. The setting (a choice of 2,040, 4,080, 6,120, 8,160; changing it needs a restart) arrives with step 6.
+
+## Key Files
+
+| File | Purpose |
+|------|---------|
+| `tools/native_agent_capacity/natlib.py` | PE sections, `.pdata` bounds, capstone sweep |
+| `tools/native_agent_capacity/mission_layout.py` | derives the Mission layout and the segment remap for any N |
+| `tools/native_agent_capacity/mission_sites.py` | the site generator |
+| `tools/native_agent_capacity/decisions.json` | manual decisions per DLL hash (11 patch, 9 keep on v1.5.7) |
+| `tools/native_agent_capacity/emit_resource.py` | writes the shipped resource and checks it against the generator |
+| `Main/_Module/ModuleData/agent_capacity/native_agent_sites.json` | the shipped site list |
+| `Main/Features/AgentCapacity/AgentCapacitySiteList.cs` | resource model and validating parser |
+| `Main/Features/AgentCapacity/AgentCapacityPlanner.cs` | plan, preflight and refusal reasons |
+
+## Dependencies
+
+None in the plan: it takes strings, numbers and byte arrays. The generator needs capstone and the engine-method map that `tools/native_decompile.py --engine-method IMBAgent.GetMaximumNumberOfAgents` caches beside its Ghidra project; it does not need Ghidra to run after that.
+
+## Tests
+
+- `tools/tests/test_native_agent_capacity.py`: unit tests of each generator rule on synthetic PE images (needs capstone, skipped without it); the installed-DLL tests (identity at 2,040, group counts, every site's bytes equal the file) run with `TAOM_NATIVE_AGENT_IT=1` and skip when the DLL or the engine-method map is absent.
+- `TAOM.Tests/Features/AgentCapacity/`: parser validation, plan values against golden generator output at 2,040 (identity), 4,080 and 8,160, preflight and every refusal.
+
+## How to verify in game
+
+Not yet reachable: no code applies the plan. Steps 4 to 6 add the `[AgentCapacity] on: N=..., 1671 sites` log line, and the in-game checks (Custom Battle above 2,048 agents, siege, save and load, five battle reopenings) come after.
+
+## How to regenerate after an engine update
+
+1. Run `python tools/native_decompile.py --engine-method IMBAgent.GetMaximumNumberOfAgents` once, so the engine-method map for the new DLL is cached.
+2. `python tools/native_agent_capacity/mission_sites.py --capacity 2040 --out <dir>`: the identity run must change nothing.
+3. Run it for each offered N. Exit 3 lists undecided items in `review.txt`; read each, add a `patch` or `keep` row with its reason to `decisions.json` under the new hash.
+4. `python tools/native_agent_capacity/emit_resource.py` and commit the resource; the C# known-builds test pins the new hash.
+5. Check in game before shipping the new hash.
+
+## Unverified
+
+- Agent-indexed fixed-size structures outside the Mission object (none found by constants or masks; not provable statically).
+- Native per-agent resources with their own pools (physics, ragdolls, sounds, AI).
+- Five other 11-bit compression rows (`0xAE27F8`, `0xAE4340`, `0xAE4428`, `0xAE4808`, `0xAE4870`): kept, meaning unknown, multiplayer only.
+- Everything at runtime: no in-game test has run.
+- Renderer skeleton pools do not depend on the slot count (phase 3, separate feature; see [skeleton-buffer-guard.md](skeleton-buffer-guard.md)).
+
+## Changelog
+
+- 2026-11-28: generator moved into `tools/native_agent_capacity/` with rule tests; resource format and the pure `AgentCapacityPlan` added.
+
+## GitHub Issue
+
+- **Issue:** none; Luiz waived a new issue for this work.
+- **Status:** In progress

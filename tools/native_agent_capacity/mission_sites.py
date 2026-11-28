@@ -459,6 +459,30 @@ def finalize(rows):
     return rows
 
 
+def generate(dll, n, decisions_path, project_dir=None):
+    """The whole run for capacity n: the final site rows, the review items and which of them are undecided."""
+    img, L, fr, new, raw_sites, dropped, dec, rel, conf_v, out, review = build(dll, n, decisions_path, project_dir)
+    rows, _ = finish(img, L, fr, new, raw_sites, dropped, dec, rel, conf_v, out, review, n)
+    patched = {r["rva"] for r in rows}
+    review = [(why, s) for why, s in review if s["rva"] not in patched]
+    rows = finalize(rows)
+    undecided = [s for w, s in review if not w.startswith("KEEP") and s["rva"] not in dec]
+    return {"img": img, "L": L, "fr": fr, "new": new, "rows": rows, "review": review, "dropped": dropped,
+            "undecided": undecided}
+
+
+def patched_ranges(img, rows):
+    """The .pdata fragments of every patched function, as sorted (start, end) pairs: no thread may run or
+    return into them while the patch is written."""
+    out = set()
+    for key in {r["func"] for r in rows if r["func"]}:
+        out.update(func_bounds(img, key))
+    for r in rows:  # a leaf function has no .pdata entry: its own bytes are the range
+        if r["kind"] != "data" and not any(s <= r["rva"] < e for s, e in out):
+            out.add((r["rva"], r["rva"] + len(r["bytes"]) // 2))
+    return sorted(out)
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--dll", default=DEFAULT_DLL)
@@ -470,11 +494,9 @@ def main():
     n = a.capacity
     if n % 8 or n > 32760:
         raise SystemExit("capacity must be a multiple of 8 and at most 32,760 (16-bit link tables)")
-    img, L, fr, new, raw_sites, dropped, dec, rel, conf_v, out, review = build(a.dll, n, a.decisions, a.project_dir)
-    rows, tabs = finish(img, L, fr, new, raw_sites, dropped, dec, rel, conf_v, out, review, n)
-    patched = {r["rva"] for r in rows}
-    review = [(why, s) for why, s in review if s["rva"] not in patched]
-    rows = finalize(rows)
+    g = generate(a.dll, n, a.decisions, a.project_dir)
+    img, L, new, rows, review, dropped, undecided = (g[k] for k in (
+        "img", "L", "new", "rows", "review", "dropped", "undecided"))
     os.makedirs(a.out, exist_ok=True)
     with open(os.path.join(a.out, "layout.json"), "w", encoding="utf-8") as f:
         json.dump(L, f, indent=1)
@@ -500,7 +522,6 @@ def main():
     with open(os.path.join(a.out, "summary.txt"), "w", encoding="utf-8") as f:
         f.write("\n".join(lines) + "\n")
     print("\n".join(lines))
-    undecided = [s for w, s in review if not w.startswith("KEEP") and s["rva"] not in dec]
     sys.exit(0 if not undecided else 3)
 
 

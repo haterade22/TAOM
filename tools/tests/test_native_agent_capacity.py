@@ -27,6 +27,7 @@ except ImportError:
 if HAVE_CAPSTONE:
     import mission_layout as ML
     import mission_sites as MS
+    import emit_resource as ER
     from natlib import Image, DEFAULT_DLL
 
 # The v1.5.7 layout (TaleWorlds.Native.dll 27df81f6a94555be), as mission_layout.derive prints it.
@@ -361,6 +362,132 @@ class MethodsPathTests(unittest.TestCase):
                          ML.methods_path("abc", "D"))
 
 
+RESOURCE = os.path.join(os.path.dirname(os.path.dirname(HERE)), "Main", "_Module", "ModuleData", "agent_capacity",
+                        "native_agent_sites.json")
+
+
+def layout_of(entry):
+    """The layout dict mission_layout.segments wants, rebuilt from a resource entry."""
+    return {"capacity": entry["vanillaCapacity"], "mission_size": entry["missionSize"], "pool_a": entry["poolA"],
+            "pool_b": entry["poolB"], "tail": entry["tail"], "pool": entry["pool"], "rec": entry["rec"],
+            "cont": entry["cont"]}
+
+
+@unittest.skipUnless(HAVE_CAPSTONE, "capstone is not installed")
+class ResourceOpTests(unittest.TestCase):
+    def row(self, group, **kw):
+        r = {"rva": 0x1000, "field_off": 1, "field_size": 4, "kind": "imm", "bytes": "b8f8070000c3", "old": 2040,
+             "group": group, "frame": "count:C"}
+        r.update(kw)
+        return r
+
+    def test_op_per_group(self):
+        cases = [("allocation size", {"op": "alloc"}),
+                 ("field displacement", {"op": "remap", "frame": "mission", "scale": 1}),
+                 ("field displacement (add imm)", {"op": "remap", "frame": "mission", "scale": 1}),
+                 ("sub-object tail (cont)", {"op": "remap", "frame": "cont", "scale": 1}),
+                 ("field offset folded into a x8 index", {"op": "remap", "frame": "mission", "scale": 8}),
+                 ("capacity count", {"op": "count", "delta": 0}),
+                 ("GetMaximumNumberOfAgents", {"op": "count", "delta": 0}),
+                 ("terminal link (C+1)", {"op": "count", "delta": 1}),
+                 ("last index (C-1)", {"op": "count", "delta": -1}),
+                 ("unrolled loop count (x10)", {"op": "div", "k": 10})]
+        for group, op in cases:
+            self.assertEqual(op, ER.site_op(self.row(group, frame=group[-5:-1])), group)
+
+    def test_compression_ops_read_min_and_bits_from_the_row(self):
+        raw = struct.pack("<iii", -1, 2046, 11).hex()
+        mx = ER.site_op(self.row("agent id compression", bytes=raw, field_off=4))
+        bits = ER.site_op(self.row("agent id compression", bytes=raw, field_off=8))
+        self.assertEqual(({"op": "compMax", "min": -1, "bits": 11}, {"op": "compBits", "min": -1, "bits": 11}),
+                         (mx, bits))
+
+    def test_unknown_group_is_refused(self):
+        with self.assertRaises(ValueError):
+            ER.site_op(self.row("something new"))
+
+    def test_evaluate_each_op(self):
+        s = {"rva": 1, "old": 0x1184A38}
+        self.assertEqual(0x1184A38 + 8330 * 2040, ER.evaluate(dict(s, op="remap", frame="mission"), LAYOUT, 4080))
+        self.assertEqual(NEW_8160["mission_size"], ER.evaluate({"op": "alloc"}, LAYOUT, 8160))
+        self.assertEqual(4081, ER.evaluate({"op": "count", "delta": 1}, LAYOUT, 4080))
+        self.assertEqual(408, ER.evaluate({"op": "div", "k": 10}, LAYOUT, 4080))
+        comp = {"min": -1, "bits": 11}
+        self.assertEqual((8190, 13), (ER.evaluate(dict(comp, op="compMax"), LAYOUT, 8160),
+                                      ER.evaluate(dict(comp, op="compBits"), LAYOUT, 8160)))
+        self.assertEqual((2046, 11), (ER.evaluate(dict(comp, op="compMax"), LAYOUT, 2040),
+                                      ER.evaluate(dict(comp, op="compBits"), LAYOUT, 2040)))
+
+    def test_evaluate_folded_index_divides_by_the_scale(self):
+        s = {"rva": 1, "old": 0x207F21, "op": "remap", "frame": "mission", "scale": 8}
+        self.assertEqual((0x103F908 + 8330 * 2040) // 8, ER.evaluate(s, LAYOUT, 4080))
+
+    def test_evaluate_refuses_a_count_that_the_unrolled_loop_cannot_divide(self):
+        with self.assertRaises(ValueError):
+            ER.evaluate({"op": "div", "k": 10}, LAYOUT, 4084)
+
+    def test_evaluate_refuses_an_offset_outside_every_segment(self):
+        with self.assertRaises(ValueError):
+            ER.evaluate({"rva": 1, "old": 0x100, "op": "remap", "frame": "mission"}, LAYOUT, 4080)
+
+    def test_verify_entry_catches_a_wrong_op(self):
+        site = {"rva": 0x1000, "off": 1, "w": 4, "b": "b8f8070000c3", "old": 2040, "op": "count", "delta": 1}
+        entry = {"sites": [site]}
+        row = {"rva": 0x1000, "field_off": 1, "bytes": "b8f8070000c3", "old": 2040, "new": 4080}
+        with self.assertRaises(SystemExit):
+            ER.verify_entry(entry, LAYOUT, {4080: [row]})
+        site["delta"] = 0
+        ER.verify_entry(entry, LAYOUT, {4080: [row]})
+
+    def test_render_puts_one_site_per_line_and_parses_back(self):
+        e = {"sha256": "ab", "size": 1, "functionRanges": [[1, 2]],
+             "sites": [{"rva": 1, "off": 1, "w": 4, "b": "00", "old": 5, "op": "count", "delta": 0},
+                       {"rva": 2, "off": 2, "w": 4, "b": "01", "old": 6, "op": "alloc"}]}
+        text = ER.render([e])
+        self.assertEqual(e, json.loads(text)["builds"][0])
+        self.assertEqual(2, sum(1 for line in text.splitlines() if line.strip().startswith('{"rva"')))
+
+
+@unittest.skipUnless(HAVE_CAPSTONE, "capstone is not installed")
+class ShippedResourceTests(unittest.TestCase):
+    """The committed resource, with no DLL: its ops must be identity at the vanilla capacity."""
+
+    @classmethod
+    def setUpClass(cls):
+        with open(RESOURCE, encoding="utf-8") as f:
+            cls.doc = json.load(f)
+        cls.entry = cls.doc["builds"][0]
+
+    def test_v157_build_is_present_with_the_planned_site_count(self):
+        self.assertEqual(1, ER.FORMAT)
+        self.assertEqual("27df81f6a94555bed79d9bd9a61bf523b64066e5fdb0dd9ac69d9eded20bbc26", self.entry["sha256"])
+        self.assertEqual(1671, len(self.entry["sites"]))
+
+    def test_every_site_is_identity_at_the_vanilla_capacity(self):
+        L = layout_of(self.entry)
+        bad = [s["rva"] for s in self.entry["sites"] if ER.evaluate(s, L, 2040) != s["old"]]
+        self.assertEqual([], bad)
+
+    def test_every_site_old_value_is_in_its_bytes(self):
+        for s in self.entry["sites"]:
+            raw = bytes.fromhex(s["b"])
+            self.assertEqual(s["old"], int.from_bytes(raw[s["off"]:s["off"] + s["w"]], "little"), hex(s["rva"]))
+
+    def test_every_new_value_at_8160_fits_its_field(self):
+        L = layout_of(self.entry)
+        for s in self.entry["sites"]:
+            lim = 1 << (8 * s["w"] - (1 if s.get("sg") else 0))
+            self.assertTrue(0 <= ER.evaluate(s, L, 8160) < lim, hex(s["rva"]))
+
+    def test_function_ranges_are_sorted_and_cover_every_code_site(self):
+        ranges = self.entry["functionRanges"]
+        self.assertEqual(sorted(ranges), ranges)
+        for s in self.entry["sites"]:
+            if s["op"] in ("compMax", "compBits"):
+                continue
+            self.assertTrue(any(a <= s["rva"] < b for a, b in ranges), hex(s["rva"]))
+
+
 PLAN_GROUPS = {
     "GetMaximumNumberOfAgents": 1, "agent id compression": 2, "allocation size": 2, "capacity count": 24,
     "field displacement": 1423, "field displacement (add imm)": 117,
@@ -396,13 +523,8 @@ class InstalledDllTests(unittest.TestCase):
         cls.decisions = os.path.join(TOOL_DIR, "decisions.json")
 
     def run_generator(self, n):
-        img, L, fr, new, raw, dropped, dec, rel, conf_v, out, review = MS.build(
-            DEFAULT_DLL, n, self.decisions, self.project_dir)
-        rows, _ = MS.finish(img, L, fr, new, raw, dropped, dec, rel, conf_v, out, review, n)
-        patched = {r["rva"] for r in rows}
-        review = [(w, s) for w, s in review if s["rva"] not in patched]
-        undecided = [s for w, s in review if not w.startswith("KEEP") and s["rva"] not in dec]
-        return MS.finalize(rows), undecided, L
+        g = MS.generate(DEFAULT_DLL, n, self.decisions, self.project_dir)
+        return g["rows"], g["undecided"], g["L"]
 
     def test_identity_at_vanilla_capacity_changes_nothing(self):
         rows, undecided, L = self.run_generator(2040)
