@@ -36,6 +36,10 @@ internal static class MarshalArrayLayout
         if (!group.All(f => IsOurs(f, mission.PlayerTeam)))
             return false;
 
+        // A line company alone is never taken: skip the solve, which would run every preview frame for nothing.
+        if (group.Count == 1 && !MarshalShapeRules.MayTakeOne(ShapeOf(group[0]), MarshalHooks.KeepShape))
+            return false;
+
         var solved = MarshalArraySolver.Solve(group.Select(Read).ToArray(), lineBegin.AsVec2.x, lineBegin.AsVec2.y, lineEnd.AsVec2.x,
             lineEnd.AsVec2.y, MarshalHooks.KeepWidthsHeld, ManagedParameters.Instance.GetManagedParameter(ManagedParametersEnum.BipedalRadius));
         if (!solved.Ok)
@@ -62,7 +66,10 @@ internal static class MarshalArrayLayout
     internal static void AfterCommit(List<(Formation, int, float, WorldPosition, Vec2)> changes, bool isLineShort)
     {
         MarshalHooks.ReportArray(isLineShort, changes.Count);
-        // One company has nothing to arrive together with: it walks to its place as vanilla's Move does.
+        // One company has nothing to arrive together with: it walks to its place as vanilla's Move does. The Move applies after the prefix returns,
+        // so Width is still the size before the order; the in-game check compares it with the size asked for.
+        if (changes.Count == 1)
+            MarshalHooks.ReportShape(changes[0].Item1.Width, changes[0].Item3);
         if (changes.Count < 2)
             return;
         var targets = new List<MarchTarget>(changes.Count);
@@ -104,6 +111,9 @@ internal static class MarshalArrayLayout
         // A column's custom width must be its own, or the long line branch transposes it (6.3). A kept circle, square or skein carries its
         // own width through the solver (the placement width is the company's width), so FormOrder.cs:116-146 rebuilds the size it already has.
         var width = IsColumn(f) ? f.Arrangement.FlankWidth : placement.Width;
+        // A kept circle's width is nudged so the engine's float round trip keeps every file (MarshalShapeRules.CircleWidthNudge).
+        if (MarshalShapeRules.KeepsWidth(ShapeOf(f), MarshalHooks.KeepShape))
+            width = MarshalShapeRules.WidthToSet(ShapeOf(f), width);
         var direction = new Vec2(placement.DirX, placement.DirY);
         var position = mission.GetStraightPathToTarget(new Vec2(placement.X, placement.Y), lineBegin);
 

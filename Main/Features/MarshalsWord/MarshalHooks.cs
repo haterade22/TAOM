@@ -139,6 +139,8 @@ internal static class MarshalHooks
 
     internal static void ReportArray(bool click, int companies) => _sink?.ArraySolved(click, companies);
 
+    internal static void ReportShape(float widthBefore, float widthAsked) => _sink?.ShapeKept(widthBefore, widthAsked);
+
     internal static void RequestMarch(IReadOnlyList<MarchTarget> targets) => _sink?.MarchRequested(targets);
 
     /// <summary>A click on a panel entry: the session stores it as it stores a key, and a mission with no live session ignores it.</summary>

@@ -53,6 +53,10 @@ public class MarshalPatchTests
 
         public void ArraySolved(bool click, int companies) => ArraysSolved.Add((click, companies));
 
+        public void ShapeKept(float widthBefore, float widthAsked)
+        {
+        }
+
         public void ArrayFault(Exception exception) => Fault = exception;
 
         public void MarchRequested(IReadOnlyList<MarchTarget> targets) => Marches.Add(targets.ToList());

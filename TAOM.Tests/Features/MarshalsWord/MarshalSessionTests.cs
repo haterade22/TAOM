@@ -788,6 +788,16 @@ public class MarshalSessionTests
     }
 
     [TestMethod]
+    public void ShapeKept_LogsTheWidthBeforeAndAsked_OncePerCall()
+    {
+        GoLive();
+
+        _session.ShapeKept(12.345f, 12.355f);
+
+        _logger.Received(1).LogInfo(Arg.Is<string>(s => s.Contains("[Marshal] shape-kept") && s.Contains("before=12.35") && s.Contains("asked=12.36")));
+    }
+
+    [TestMethod]
     public void ArraySolved_WritesOneLinePerKind()
     {
         GoLive();

@@ -237,6 +237,14 @@ internal sealed class MarshalSession : IMarshalHookSink
             "mission=" + _key + " kind=" + kind + " companies=" + companies.ToString(System.Globalization.CultureInfo.InvariantCulture));
     }
 
+    public void ShapeKept(float widthBefore, float widthAsked)
+    {
+        if (!_live)
+            return;
+        _logger.LogInfo("[Marshal] shape-kept mission=" + _key + " width before=" + widthBefore.ToString("F2", System.Globalization.CultureInfo.InvariantCulture)
+            + " asked=" + widthAsked.ToString("F2", System.Globalization.CultureInfo.InvariantCulture));
+    }
+
     public void ArrayFault(Exception exception)
     {
         _outcomes.Fail(MarshalChecks.ArrayId, _key + ":fault", "mission=" + _key + " reason=fault error=" + exception.GetType().Name);

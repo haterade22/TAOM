@@ -1505,7 +1505,7 @@ Main/Features/MarriageAlignment/MarriageAlignmentService.cs	1
 Main/Features/MarriageAlignment/MarriageAlignmentSettingsProvider.cs	1
 Main/Features/MarriageAlignment/MarriageClanPoolCache.cs	2
 Main/Features/MarshalsWord/Domain/MarshalTrialRules.cs	2
-Main/Features/MarshalsWord/Hooks/MarshalArrayLayout.cs	11
+Main/Features/MarshalsWord/Hooks/MarshalArrayLayout.cs	14
 Main/Features/MarshalsWord/Hooks/MarshalPacePatch.cs	1
 Main/Features/MarshalsWord/Hooks/MarshalSpacingPatch.cs	1
 Main/Features/MarshalsWord/MarshalHoldLineDriver.cs	1
