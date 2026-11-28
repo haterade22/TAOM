@@ -475,6 +475,9 @@ internal sealed class FakeSeatSettings : ISeatSettingsProvider
     /// <summary>The company cards: on here, and not counted in <see cref="Reads"/>, which pins the screen tick's reads.</summary>
     public bool CompanyCards { get; set; } = true;
 
+    /// <summary>The time buttons: on here, and not counted in <see cref="Reads"/>.</summary>
+    public bool TimeButtons { get; set; } = true;
+
     public bool Enabled
     {
         get
