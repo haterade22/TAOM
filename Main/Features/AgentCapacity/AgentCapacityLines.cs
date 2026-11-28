@@ -19,14 +19,12 @@ internal static class AgentCapacityLines
     internal const string BreakerTitle = "{=taom_agentcap_breaker_title}Engine Agent Limit";
 
     internal const string BreakerText =
-        "{=taom_agentcap_breaker_text}The change to the game engine did not finish last time, so Engine Agent Limit is off for this launch. "
-        + "The next launch tries again. Set it to Off in the TAOM settings to stop the tries.";
+        "{=taom_agentcap_breaker_text}The change to the game engine did not finish last time, so Engine Agent Limit is off for this launch. The next launch tries again. Set it to Off in the TAOM settings to stop the tries.";
 
     internal const string ExitTitle = "{=taom_agentcap_exit_title}TAOM";
 
     internal const string ExitText =
-        "{=taom_agentcap_exit_text}TAOM could not finish a change to the game engine. The game must close now. "
-        + "Start it again; if this repeats, set Engine Agent Limit to Off and send the TAOM log.";
+        "{=taom_agentcap_exit_text}TAOM could not finish a change to the game engine. The game must close now. Start it again; if this repeats, set Engine Agent Limit to Off and send the TAOM log.";
 
     /// <summary>A gate that is not met: <c>off: &lt;words&gt;</c>.</summary>
     internal static string Off(string words) => $"{Tag} off: {words}";
