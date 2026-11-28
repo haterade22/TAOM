@@ -157,4 +157,34 @@ public class ShippedLoreGreetingsTests
 
         Assert.AreEqual(0, bad.Count, string.Join("; ", bad));
     }
+
+    [TestMethod]
+    public void EveryLine_HasItsEnglishRow_AndNoRowOutlivesItsLine()
+    {
+        // The keys are built at run time, so no literal harvest finds them: tools/harvest_lore_greeting_strings.py writes the rows.
+        var expected = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (var pair in Load().Table.Pairs)
+        {
+            foreach (var (variant, line) in new[]
+                     {
+                         (LoreGreetingVariant.Text, pair.Lines.Text), (LoreGreetingVariant.Hostile, pair.Lines.Hostile),
+                         (LoreGreetingVariant.First, pair.Lines.First),
+                     })
+            {
+                if (line == null) continue;
+                var key = LoreGreetingsService.Key(pair.Speaker, pair.Listener, variant);
+                expected[key] = "{=" + key + "}" + line;
+            }
+        }
+
+        var rows = XDocument.Load(Path.Combine(ModuleData, "taom_module_strings.xml")).Descendants("string")
+            .Where(s => ((string?)s.Attribute("id"))?.StartsWith(LoreGreetingsService.KeyPrefix, StringComparison.Ordinal) == true)
+            .ToDictionary(s => (string)s.Attribute("id")!, s => (string?)s.Attribute("text"), StringComparer.Ordinal);
+
+        var wrong = expected.Where(e => !rows.TryGetValue(e.Key, out var text) || text != e.Value).Select(e => e.Key)
+            .Concat(rows.Keys.Where(k => !expected.ContainsKey(k)).Select(k => k + " (no line)")).ToList();
+        Assert.IsTrue(expected.Count > 400, "Only " + expected.Count + " lines loaded: the load is broken.");
+        Assert.AreEqual(0, wrong.Count,
+            "Run python tools/harvest_lore_greeting_strings.py --apply. Rows wrong or missing: " + string.Join(", ", wrong.Take(20)));
+    }
 }
