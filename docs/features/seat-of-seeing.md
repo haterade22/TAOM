@@ -342,7 +342,7 @@ This keeps `BeforeSetOrder` from taking delegated companies back from the AI of 
 (a soldier behind a rise is not picked). The company is the soldier's `Formation`, and only if the controller says `IsFormationSelectable`. `SeatSelectRule`: a plain click on a company clears the selection
 and selects it (nothing changes if it is already the only one); Shift toggles it; a plain click on nothing clears, a Shift click on nothing keeps the selection. The writes are
 `OrderController.ClearSelectedFormations`, `SelectFormation` and `DeselectFormation`, guarded against the asserts the engine raises for a double select, an unselectable company and a deselect of an unselected one. The panel's view model
-resyncs from `OnSelectedFormationsChanged`, so cards, number keys and mouse show one selection. A left drag is not a click (`SeatClickRule`): it is a box select (stage S9).
+resyncs from `OnSelectedFormationsChanged`, so cards, number keys and mouse show one selection. A left drag is not a click (`SeatClickRule.IsBoxDrag`, 4 pixels on either axis): it is a box select (stage S9).
 
 **Right click** (`SeatOrderRule`, always with a company selected; otherwise one skip line `nothing-selected`): an enemy soldier (the same pick over the enemy teams' agents, else the company the focus handler names) is
 charged with `SetOrderWithFormation(Charge, company)`; an object whose `IOrderable` script gives the player's side an order (`SeatOrderRay.CollideAt`, the parent walk of `Patch140_OrderFlagGetCollidedEntity`, a
@@ -354,9 +354,11 @@ mission tick `OrderController.SimulateNewOrderWithPositionAndDirection(begin, en
 the placer builds, and shared by both). The release commits `SetOrderWithTwoPositions`. A press on ground that takes no company draws nothing. A release with nothing selected gives one skip line; a button that goes
 up with no release edge (another layer took it) hides the line and orders nothing. Marshal's Word's `SimulateNewOrderWithPositionAndDirectionAux` prefix lays out several companies as one body for the preview and the commit alike.
 
+**The panel stays open (Luiz, 28 November 2026).** While the command mouse is live the order panel is held open for the whole Seat whatever `Keep the order panel open` says (`SeatPanelRule.KeepWanted`), because vanilla closes it after every order (`MissionOrderTroopControllerVM.OrderController_OnTroopOrderIssued` ends with `TryCloseToggleOrder`, v1.5.7 :826-828) and the troop list that shows the selection went with it. The panel opens once on the frame the command mouse goes live with it shut (`SeatPanelRule.OpenWhenLive`), and a closing edge reopens it the next screen tick (`OpenToggleOrder` keeps a non-empty selection). With the command mouse live the right button is no close signal (`SeatPanelRule.Signals`: a right click is an order); Escape, the view-orders key and the hold key stay the player's own closes and are not undone. A left click or box on nothing keeps the selection while the panel is open, as before.
+
 **Marshal's Word.** Shift with a right click queues the order (key 540), Control with a right click on an enemy marks it (541), Alt keeps the widths (542). `MarshalView.OnScreenTick` arms the held keys and `PanelOpen`
 (which also shows the flags of the road ahead and the outlines) by `Mission.IsOrderMenuOpen || SeatPresence.CommandMouse`, so the mouse queues with the panel shut and the selected companies wear their gold
-outlines while the view flies. The mouse only gives the vanilla order; the capture patch takes it. With `MarshalSession` off, or the outlines setting off, there are no outlines and no queue (a named limit).
+outlines while the view flies, whatever the Marshal outlines setting says (`MarshalOutlineRule.Show`; the setting defaults to off and a click or box showed nothing on the field). The mouse only gives the vanilla order; the capture patch takes it. With `MarshalSession` off, or the outlines setting off, there are no outlines and no queue (a named limit).
 
 | Input | Action |
 |-------|--------|
@@ -368,7 +370,7 @@ outlines while the view flies. The mouse only gives the vanilla order; the captu
 | Right click on ground | selected companies move there (Control: horizontal layout) |
 | Right drag | preview a line with order flags, commit on release (Control: horizontal layout) |
 | Shift + right click | Marshal's Word queues the order |
-| Left drag (over 10 pixels and 0.3 s) | draw a rectangle; on release select every company with a soldier inside it |
+| Left drag (4 pixels, any time) | draw a rectangle; on release select every company with a soldier inside it |
 | Shift + left drag | add the companies inside the rectangle to the selection |
 | Ctrl + 1 to 8 | move the selected companies' soldiers into that company (the target leaves the selection first; key 0 and every other Ctrl key stay vanilla) |
 | Middle button | look and turn around a point, as before |
@@ -378,14 +380,14 @@ outlines while the view flies. The mouse only gives the vanilla order; the captu
 Design: `output/taom-mod/seat-rts/DESIGN.md` section 3, the "Left drag" and "Ctrl+1..8" parts. Owner decisions (Luiz, 26 November 2026): every vanilla key stays, there are no control groups of our own, and Ctrl and a number moves the
 selected troops into that company.
 
-**Box select.** A left press the command mouse took, held past the click test (`SeatClickRule.IsDrag`: 10 pixels on either axis and 0.3 real seconds, the placer's rule; a fast flick is still a click) draws a rectangle from the press to the pointer.
+**Box select.** A left press the command mouse took, moved 4 pixels on either axis (`SeatClickRule.IsBoxDrag`, no time test: a rule that also waited 0.3 s made the rectangle lag the hand, and a quick flick across empty ground counted as a click that cleared the selection) draws a rectangle from the press to the pointer. The right button's line drag keeps the placer's 10 pixel and 0.3 s rule (`IsDrag`).
 `SeatPointerFrame` carries the left button's level (`LeftDown`) so the control follows the drag, and the buffer keeps frames while a press of ours is held. On release `ISeatCommandAdapter.PickBox` walks the player's team's active humans,
 projects each chest with `MBWindowManager.WorldToScreen` (a soldier behind the camera is skipped) and collects every company that `IsFormationSelectable` and has a chest inside the rectangle (`SeatBox.Contains`, edges included).
 `SeatBox.Decide`: companies found replace the selection, or with Shift are added to it; a box on nothing clears like a click on nothing, Shift never clears, and with the order panel open the selection is never left empty
 (`SeatSelectRule`'s panel rule, because the placer asserts on an empty list each tick). A replace keeps the selected companies the box also found and deselects only the others, so the panel's list is never empty between and a kept
 company does not play the select gesture again. There is no terrain ray per soldier, so a company behind a rise that has a chest inside the rectangle is selected (a click's pick does test the ground); this is a named limit.
 
-**The rectangle.** MBDebug's rectangle drawing is a `[Conditional]` call that compiles away in a shipping build (`MBDebug.cs:244-252`), so the rectangle is a Gauntlet widget: `Main/_Module/GUI/PreFabs/SeatOfSeeing/SeatSelectBox.xml`, a full-screen
+**The rectangle.** `SeatCommandControl.Capture` draws it from the screen tick's own frame (display only; `BoxShow` and `BoxHide` touch a view model and no engine call), so it follows the pointer with no wait for the mission tick, and the selection is still written by `OnMissionTick` at the release. A refusal, a release and a button that went up hide it. MBDebug's rectangle drawing is a `[Conditional]` call that compiles away in a shipping build (`MBDebug.cs:244-252`), so the rectangle is a Gauntlet widget: `Main/_Module/GUI/PreFabs/SeatOfSeeing/SeatSelectBox.xml`, a full-screen
 display-only root and a fixed-size widget (a translucent fill and a thin gold frame, every widget `DoNotAcceptEvents`) placed in real pixels with `ScaledPositionXOffset`, `ScaledPositionYOffset`, `ScaledSuggestedWidth` and `ScaledSuggestedHeight`, the
 way `StagedSiegeHud.xml` and `TaomRealmNames.xml` place a marker, so the UI scale never enters the maths. `SeatSelectBoxVM` binds those four values and `IsVisible`. `SeatBoxView` loads the movie on the Seat's cursor layer
 (`SeatCursorLayer`, a `GauntletLayer`) when the layer is first built, first checks `WidgetFactory.IsCustomType("SeatSelectBox")` and skips the load with one error line when the prefab is missing, because `LoadMovie` keeps a movie with no prefab and `GauntletMovie.Release` then throws at the screen's teardown (`GauntletMovie.cs:113`); box select then works with no rectangle. The rectangle shows only while a
