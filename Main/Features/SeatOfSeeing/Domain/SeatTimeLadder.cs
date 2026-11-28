@@ -36,6 +36,7 @@ internal static class SeatTimeLadder
     /// <summary>The one id the Seat's slow request uses, clear of the engine's 813, 624, 864 and 1121.</summary>
     internal const int RequestId = 5303;
 
+    internal const int Lowest = 0;
     internal const int Normal = 2;
     internal const int FourTimes = 4;
     internal const int Fastest = 5;
