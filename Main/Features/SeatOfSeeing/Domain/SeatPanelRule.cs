@@ -21,11 +21,13 @@ internal static class SeatPanelRule
         !now.Any && !previous.Any && !transferOpen;
 
     /// <summary>
-    /// The panel is held open for the whole Seat: by the setting <c>Keep the order panel open</c>, and always while the command mouse is live, because
+    /// The panel is held open: with the command mouse live always (unless the interface is hidden, which wins), and the setting <c>Keep the order panel open</c>
+    /// does nothing then; with the command mouse off the setting decides. The hold exists because
     /// the mouse orders by clicking and vanilla closes the panel after every order (<c>MissionOrderTroopControllerVM.OrderController_OnTroopOrderIssued</c>,
     /// v1.5.7 :826-828), which would hide the troop list and the selection a moment after each click.
     /// </summary>
-    internal static bool KeepWanted(bool setting, bool commandMouseLive) => setting || commandMouseLive;
+    internal static bool KeepWanted(bool setting, bool commandMouseLive, bool interfaceHidden) =>
+        commandMouseLive ? !interfaceHidden : setting;
 
     /// <summary>
     /// The close signals as the Seat reads them: with the command mouse live a right click is an order, never a way to close the panel, so the right
@@ -34,6 +36,9 @@ internal static class SeatPanelRule
     internal static SeatCloseSignals Signals(SeatCloseSignals read, bool commandMouseLive) =>
         commandMouseLive ? read with { RightMouse = false } : read;
 
-    /// <summary>The command mouse has just gone live with the panel shut (not for a transfer): the panel opens once, so it is there from the start.</summary>
-    internal static bool OpenWhenLive(bool becameLive, bool isOpen, bool transferOpen) => becameLive && !isOpen && !transferOpen;
+    /// <summary>
+    /// The panel is owed an opening: the command mouse went live, or the hidden interface came back, and the panel is shut. Never while the interface is
+    /// hidden, because hiding wins over the held panel.
+    /// </summary>
+    internal static bool OpenOwed(bool owed, bool commandMouseLive, bool interfaceHidden) => owed && commandMouseLive && !interfaceHidden;
 }

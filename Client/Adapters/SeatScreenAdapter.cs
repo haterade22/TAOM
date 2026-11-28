@@ -66,6 +66,8 @@ internal sealed class SeatScreenAdapter : ISeatScreenAdapter
     private MissionMainAgentController? _controller;
     private IAutonomousMovementController? _rage;
     private GauntletOrderUIHandler? _orderHandler;
+    private FieldInfo? _slowedField;
+    private const int OrderSlowdownRequestId = 864;
     private SeatCursorLayer? _cursorLayer;
     private SeatBoxView? _box;
     private SeatPanelRelay? _relay;
@@ -378,7 +380,25 @@ internal sealed class SeatScreenAdapter : ISeatScreenAdapter
         return panel != null;
     }
 
-    internal void ClosePanel() => OrderPanel()?.TryCloseToggleOrder();
+    public void ClosePanel() => OrderPanel()?.TryCloseToggleOrder();
+
+    /// <summary>
+    /// The handler's <c>SetLayerEnabled</c> adds request 864 and sets <c>_slowedDownMission</c> (:221-226) and removes both on its close (:233-238); its option
+    /// handler removes the request when the flag is set (:171-174). Clearing the flag with the request keeps those paths from removing an absent id.
+    /// </summary>
+    public void ReleaseOrderSlowdown()
+    {
+        _orderHandler ??= _mission.GetMissionBehavior<GauntletOrderUIHandler>();
+        if (_orderHandler == null)
+            return;
+        var field = _slowedField ??= AccessTools.Field(_orderHandler.GetType(), "_slowedDownMission");
+        if (field == null || field.GetValue(_orderHandler) is not true)
+            return;
+        MissionThreadGuard.NoteCall("SeatScreenAdapter.ReleaseOrderSlowdown", _report);
+        if (_mission.GetRequestedTimeSpeed(OrderSlowdownRequestId, out _))
+            _mission.RemoveTimeSpeedRequest(OrderSlowdownRequestId);
+        field.SetValue(_orderHandler, false);
+    }
 
     private MissionOrderVM? OrderPanel()
     {
