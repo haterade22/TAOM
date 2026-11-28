@@ -40,7 +40,7 @@ public class OrderFlagColourTests
     [TestMethod]
     public void TheVanillaPatch_TintsTheFlagAtTheIndexItWasGiven_InEverySinglePlayerBattle_AndOnlyOnce()
     {
-        var code = Code("Client/Features/OrderFlagColour/Hooks/Patch177_OrderFlagColour.cs");
+        var code = Code("Client/Features/OrderFlagColour/Hooks/Patch179_OrderFlagColour.cs");
 
         StringAssert.Contains(code, "[HarmonyPatch(typeof(OrderTroopPlacer), \"AddOrderPositionEntity\")]");
         StringAssert.Contains(code, "[HarmonyPatchCategory(OrderFlagColourModule.PatchCategory)]");
