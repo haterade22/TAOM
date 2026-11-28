@@ -70,6 +70,10 @@ None yet. The setting (a choice of 2,040, 4,080, 6,120, 8,160; changing it needs
 | `Main/_Module/ModuleData/agent_capacity/native_agent_sites.json` | the shipped site list |
 | `Main/Features/AgentCapacity/AgentCapacitySiteList.cs` | resource model and validating parser |
 | `Main/Features/AgentCapacity/AgentCapacityPlanner.cs` | plan, preflight and refusal reasons |
+| `Main/Features/AgentCapacity/AgentCapacityChoice.cs` | setting index to N (Off 2,040, 4,080, 6,120, 8,160) |
+| `Main/Features/AgentCapacity/AgentCapacityBatchBuilder.cs` | plan to the write batch: regions, pages and their protection, flush span |
+| `Main/Adapters/NativeWriteBatch.cs` | plain data across the writer adapter boundary |
+| `Main/Adapters/NativeBarrierRules.cs` | pure checks the thread barrier calls: range search, call test, stack chunk scan |
 
 ## Dependencies
 
@@ -102,6 +106,7 @@ Not yet reachable: no code applies the plan. Steps 4 to 6 add the `[AgentCapacit
 
 ## Changelog
 
+- 2026-11-28: the batch builder, the capacity choice and the barrier's pure checks added (no writer yet).
 - 2026-11-28: generator moved into `tools/native_agent_capacity/` with rule tests; resource format and the pure `AgentCapacityPlan` added.
 
 ## GitHub Issue
