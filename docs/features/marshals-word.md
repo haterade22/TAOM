@@ -6,14 +6,14 @@ Marshal's Word gives the player richer orders for companies (formations) in a ba
 the six in [marshals-word/build-spec.md](marshals-word/build-spec.md). **M1, Orders in turn:** hold the queue key (Give the order in turn,
 default Left Shift) while giving an order with the order panel open (or with the Seat's command mouse live, where a Shift right click queues), and the company carries it out after its current orders. Flags on the
 ground show the road ahead. **M2, Keep the array:** several selected companies given one click or drag move as one body, keep their places
-relative to each other, and walk at paces that bring them in together. **M3, Loose on my word:** key 543 (Change the
+relative to each other, and walk at paces that bring them in together. **Keep the shape (v2.0.43):** a company in a column, circle, square or skein keeps its size when a long drag gives it a new line, alone or in a group; the drag moves and turns it. **M3, Loose on my word:** key 543 (Change the
 Archers' Fire, default Comma) cycles the selected companies through firing at will, holding a drawn bow until the word, and Massed fire, and key 544 (Give the Word,
 default M) looses every archer who was already holding, a fraction of a second apart. On Massed fire the word is given by itself once 70 percent of the archers who
 can still shoot hold a drawn bow. The game has shown that a bow stays drawn (35 of 40 held, 36 of 37 loosed at the word), so Massed is built. **M4, Mark and show:** hold Mark, Do Not Move (default Left Ctrl) while
 you order a charge on an enemy company, and the company takes that company as its target and keeps its own movement order (a mark steers
 archers and other ranged soldiers; soldiers fighting hand to hand choose their own foe); gold outlines
 show the selected companies and red outlines the company one of them marks or charges. **M5, hollow square, hold the line, small repairs:** a Square order on a company you command forms the plain square of
-the base game, which keeps the side you drag and grows only when its soldiers no longer fit; key 545 (Hold the Line, default Period) toggles a
+the base game, which keeps its side and grows only when its soldiers no longer fit; key 545 (Hold the Line, default Period) toggles a
 company: its shielded foot soldiers in a shield wall, circle or square, under an order that is not a charge, stop attacking and keep their places, a soldier
 wounded by a blow strikes back for four seconds, and a charge, the toggle or the hero's fall gives every soldier his attack flag and firing order back; and a
 company of foot soldiers with riders under a tenth of its soldiers keeps the foot soldiers' spacing limits. **M6, the panel:** the order panel gets one more set, Marshal's Word, with
@@ -223,13 +223,14 @@ IMarshalScreenAdapter     IMarshalOrderAdapter (master controller, formations, p
 
 ## Configuration
 
-MCM group "Marshal's Word", all defaults on, read once a frame through a lazy accessor (`MarshalSettingsProvider`). The seven settings are
+MCM group "Marshal's Word", all defaults on, read once a frame through a lazy accessor (`MarshalSettingsProvider`). The eight settings are
 excluded from the co-op fingerprint in `CoopSettingsRelevance`.
 
 | Setting | Default | Effect |
 |---|---|---|
 | `MarshalEnabled` | on | Read when the session decides whether to go live. Off, none of this acts from the next battle on, except Spacing Repair, which is decided when the game starts and needs this on at that start; a battle already running keeps the feature (build-spec Deviations, row 3) |
 | `MarshalKeepArray` | on | A click or drag moves several companies as one body. Off, vanilla lays them out |
+| `MarshalKeepShape` | on | A company in a column, circle, square or skein keeps its own width when a long drag gives it a new line, so the drag moves and turns it and does not resize it; one company alone is laid out too. Line, shield wall, loose and scatter companies still stretch. A column keeps its width even with this off, but only inside a group drag with Keep the Array on. With Keep the Array off and this on, a group drag stays vanilla. Copied once a frame; off after an array fault |
 | `MarshalArriveTogether` | on | Companies ordered together walk at paces that bring them in together. Needs Keep the Array |
 | `MarshalShowOutlines` | off | Gold and red outlines while the panel is open or the show-indicators key is held. Off, every outline is cleared at the next pass |
 | `MarshalHollowSquare` | on | A Square order on a company you command forms the plain square of the base game. Off, vanilla's packed schiltron |
@@ -252,7 +253,7 @@ Ctrl and still holds it on the release marks instead of charging. Period, like C
 
 | File | Purpose |
 |---|---|
-| `Main/Features/MarshalsWord/Domain/` | Pure rules: `MarshalOrderQueue` and `QueueStep`, `MarshalArraySolver`, `MarshalMarch`, `MarshalChecks`, `MarshalTuning`, `MarshalFireRules` (the draw state machine and the stand-aside rule), `MarshalVolleyJudge`, `MarshalMarkRules`, `OutlineDiff`, `ShotWatch`, `MarshalHoldLineRules` (who stands in the held line, the strike back, the firing order, the slot and the clamp), `SlotTrendCount` and `SlotCounts` (one soldier's slot trend and the counts it hands over), `MarshalHoldWindow` (the hold-line proof's window), `MarshalPanelRules`, and the trial's `MarshalTrialRules` and `MarshalTrialRows` (BCL only, gated) |
+| `Main/Features/MarshalsWord/Domain/` | Pure rules: `MarshalOrderQueue` and `QueueStep`, `MarshalArraySolver`, `MarshalShapeRules`, `MarshalMarch`, `MarshalChecks`, `MarshalTuning`, `MarshalFireRules` (the draw state machine and the stand-aside rule), `MarshalVolleyJudge`, `MarshalMarkRules`, `OutlineDiff`, `ShotWatch`, `MarshalHoldLineRules` (who stands in the held line, the strike back, the firing order, the slot and the clamp), `SlotTrendCount` and `SlotCounts` (one soldier's slot trend and the counts it hands over), `MarshalHoldWindow` (the hold-line proof's window), `MarshalPanelRules`, and the trial's `MarshalTrialRules` and `MarshalTrialRows` (BCL only, gated) |
 | `Main/Features/MarshalsWord/MarshalFireDriver.cs`, `MarshalHoldLineDriver.cs`, `MarshalWordComponent.cs`, `MarshalFireTable.cs`, `MarshalMarkWatch.cs`, `MarshalOutlineService.cs`, `IMarshalOutlines.cs`, `Main/Adapters/MarshalCombatReader.cs` | The archers' hold and Massed fire, hold the line (its key, its pass and its three checks), their shot and blow counters, the mark proof and the outlines |
 | `Main/Features/MarshalsWord/MarshalProofWatch.cs`, `Domain/MarshalHoldRules.cs`, `MarshalSquareRules.cs`, `MarshalSpacingRules.cs` | The square's and the spacing repair's proof lines and the pure rules of hold the line, the square and the spacing |
 | `Main/Features/MarshalsWord/Hooks/MarshalSquareArrangementPatch.cs`, `MarshalSquareReapplyPatch.cs`, `MarshalSquareWidthPatch.cs`, `MarshalSpacingPatch.cs` | The four M5 patch classes |
@@ -280,7 +281,7 @@ Ctrl and still holds it on the release marks instead of charging. Period, like C
 ## Tests
 
 `TAOM.Tests/Features/MarshalsWord/`: `MarshalOrderQueueTests` (the lists, the barrier, drop-out, clearing, patience), `MarshalArraySolverTests`
-(golden: a click keeps every offset, a flank-to-flank line changes nothing, the front lies on the line, a 90 degree turn, a stretch keeps the
+(golden: a kept company keeps its width and stands at the line's middle, a mixed group stretches only the line companies; `MarshalShapeRulesTests` pins which shapes keep a width and when one company is taken over; a click keeps every offset, a flank-to-flank line changes nothing, the front lies on the line, a 90 degree turn, a stretch keeps the
 rear behind, a clamp does not shift the rest, no overlap after the pass, finite outputs for zero, huge and one-company inputs),
 `MarshalMarchTests` (paces, the five ends of a march, the spread allowance, and a simulated march for each walk of the proof table), `MarshalQueueDriverTests`,
 `MarshalMarchDriverTests`, `MarshalSessionTests` (live, arm, fault latch and the flags it hides, both teardowns, events, flags),
@@ -519,6 +520,13 @@ consistency fix, and so it reads no `IsLive`. The setting is therefore not simul
 
 ## Accepted limits and traps
 
+- **Keep the shape (v2.0.43).** Vanilla writes a custom width from the dragged line's length for every company on a long line
+  (`OrderController.cs:1576`): a circle is rebuilt from it as a diameter (`FormOrder.cs:116-118`), a square from it as a side (`:132`), a skein takes
+  it as its flank width (`:146`), and a column with a different width becomes a line (`:89-93`). With the setting on, `MarshalArrayLayout` also takes
+  over a drag of one company in one of those arrangements and gives it its own width, so `FormOrder.cs:89` sees no change. A short line (a
+  click) stays vanilla, which keeps the width. The player resizes a kept circle or square with the panel's Form orders (Deep, Wide, Wider); that
+  needs the in-game check. A single company gets no march request: it has nothing to arrive together with.
+
 - **A scripted order queues.** With the key held and the panel open at that moment, an order a mission issues on the player's controller
   (a hideout ambush's own charge, `HideoutMissionController` and `LordsHallFightMissionController`) is captured like a click.
 - **Listeners that miss a step.** A step issued on the master controller does not fire the player controller's `OnOrderIssued`. So a step
@@ -740,6 +748,9 @@ A soldier in the line beyond his slack with a non-zero input also costs one `Age
 Throwers on an advance cost one volatile read per call in each of the two patches while no company is on a thrower run (a mission with no thrower company pays that and nothing else). The driver's pass runs every quarter second of mission time: for each of the ten companies it reads the order, and for a company on an Advance it walks the company's soldiers once (about five slot reads each, no native call) and reads the cached formation values the gates need; the throwing range is read once per Advance, when a run first becomes possible, over the armed soldiers' item data (a refusal stands until the order lapses or is given again). While a run is live the timer adds two `Stopwatch.GetTimestamp` reads and a few `Interlocked` operations to each `CreateNewOrderWorldPositionMT` call, which is what `throwers-cost` measures, beside the cost of every other Advance. The postfix allocates nothing; that it takes no lock is not proved (`WorldPosition.SetVec2MT` can call `ValidateZMT`, which takes the physics lock).
 
 ## Changelog
+
+- 2026-11-28: Keep the shape (v2.0.43), setting `MarshalKeepShape` (default on), pure rules `MarshalShapeRules`, one-company path in the existing
+  array prefix (Patch141, no new class), check id `taom.marshals-word.shape-kept`. Built and unit tested, not yet run in the game.
 
 - 2026-11-04: stages M1 and M2 built from the contract. Not yet run in the game.
 - 2026-11-04: first review applied: a march ends when a member leaves its Move, is emptied or runs past its patience; the spread check says
