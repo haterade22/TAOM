@@ -31,6 +31,13 @@ public class CompanyCardLayoutTests
     public void Size_NominalHeightIs150() => Assert.AreEqual(150f, CompanyCardLayout.Size(1920f, 1f, 8).Height, 0.01f);
 
     [TestMethod]
+    public void PortraitHeight_IsWhatTheBarAndTheRowLeave()
+    {
+        Assert.AreEqual(106f, CompanyCardLayout.PortraitHeight(150f), 0.01f);
+        Assert.AreEqual(0f, CompanyCardLayout.PortraitHeight(30f), 0.01f);
+    }
+
+    [TestMethod]
     public void BottomReserve_ShownAtNominalSize_Is170()
     {
         Assert.AreEqual(170f, CompanyCardLayout.BottomReserve(150f, shown: true), 0.01f);

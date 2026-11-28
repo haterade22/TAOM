@@ -32,6 +32,15 @@ internal static class CompanyCardLayout
         return (width, width * NominalHeight / NominalWidth);
     }
 
+    /// <summary>The dark bar over the portrait that holds the count and the strength bar.</summary>
+    internal const float TopBarHeight = 16f;
+
+    /// <summary>The row under the portrait that holds the role, the morale and the tier.</summary>
+    internal const float BottomRowHeight = 28f;
+
+    /// <summary>The portrait's height: what the card leaves between its top bar and its bottom row.</summary>
+    internal static float PortraitHeight(float cardHeight) => Math.Max(0f, cardHeight - TopBarHeight - BottomRowHeight);
+
     /// <summary>The height of bottom space the strip takes while it shows.</summary>
     internal static float BottomReserve(float cardHeight, bool shown) => shown ? StripMargin + cardHeight + TopClearance : 0f;
 }
