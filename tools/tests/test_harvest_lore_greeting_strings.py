@@ -41,7 +41,7 @@ class Rows(unittest.TestCase):
 class Rewrite(unittest.TestCase):
     def test_a_file_without_the_block_gets_it_before_the_close_and_a_second_run_changes_nothing(self):
         once = hlg.rewrite(HEAD + TAIL, ROW)
-        self.assertEqual(once, HEAD + hlg.BLOCK_START + "\r\n" + ROW[0] + "\r\n" + hlg.BLOCK_END + "\r\n" + TAIL)
+        self.assertEqual(once, HEAD + hlg.BLOCK_START + "\r\n" + ROW[0] + "\r\n" + hlg.BLOCK_END + "\r\n\r\n" + TAIL)
         self.assertEqual(hlg.rewrite(once, ROW), once)
 
     def test_an_existing_block_is_replaced_and_the_rows_around_it_stay(self):

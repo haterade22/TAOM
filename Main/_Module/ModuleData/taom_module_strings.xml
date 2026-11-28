@@ -7603,4 +7603,5 @@
 	<string id="taom_loregreet_shagrat_gothmog" text="{=taom_loregreet_shagrat_gothmog}Lieutenant. The pass is watched." />
 	<string id="taom_loregreet_shagrat_gorbag" text="{=taom_loregreet_shagrat_gorbag}Gorbag. Keep your Morgul scum off my stairs." />
 	<!-- ===== END Lore greetings ===== -->
+
 </strings>

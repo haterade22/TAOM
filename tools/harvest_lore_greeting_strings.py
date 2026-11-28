@@ -65,7 +65,8 @@ def rewrite(text: str, block: list[str]) -> str:
     close = text.rfind(CLOSE)
     if close < 0:
         raise ValueError(f"no {CLOSE} closing tag")
-    return text[:close] + new_block + "\r\n" + text[close:]
+    # One blank line stays before the closing tag (CareerEffectLocalizationTests).
+    return text[:close] + new_block + "\r\n\r\n" + text[close:]
 
 
 def main() -> int:
