@@ -1,13 +1,15 @@
 """Write the shipped site list for TaleWorlds.Native.dll: Main/_Module/ModuleData/agent_capacity/native_agent_sites.json.
 
-  python emit_resource.py [--dll PATH] [--project-dir DIR] [--out FILE] [--check]
+  python emit_resource.py [--dll PATH] [--project-dir DIR] [--out FILE] [--check] [--golden-dir DIR]
 
 The resource holds, per DLL build (keyed by SHA-256), the layout numbers, the patched functions' .pdata ranges and
 one row per site: where it is, the whole instruction (or data row) bytes, the old field value and an `op` that says
 how the new value follows from the capacity N. The C# plan (Main/Features/AgentCapacity) evaluates the ops, so one
 resource serves every N. This script evaluates them too and refuses to write unless that matches the generator's
 own rows at the vanilla capacity (identity), 4,080 and 8,160. `--check` writes nothing and exits 1 when the file on
-disk differs from what would be written.
+disk differs from what would be written. `--golden-dir DIR` also writes the golden files the C# plan tests compare
+with (`generator-sites-<N>.txt` for each capacity checked: a header line, then `rva off new_bytes` per site, LF); point
+it at TAOM.Tests/Features/AgentCapacity/Golden after an engine update.
 
 Ops (new value for capacity n, D = n - vanilla):
   alloc            the new Mission size
@@ -30,7 +32,7 @@ import mission_sites as MS  # noqa: E402
 from natlib import DEFAULT_DLL  # noqa: E402
 
 FORMAT = 1
-CHECK_CAPACITIES = (2040, 4080, 8160)
+CHECK_CAPACITIES = (2040, 4080, 6120, 8160)
 DEFAULT_OUT = os.path.normpath(os.path.join(HERE, "..", "..", "Main", "_Module", "ModuleData", "agent_capacity",
                                             "native_agent_sites.json"))
 
@@ -130,6 +132,17 @@ def verify_entry(entry, L, generated):
                 raise SystemExit(f"site {s['rva']:#x}+{s['off']}: not identity at the vanilla capacity")
 
 
+def write_goldens(directory, img, generated):
+    """One file per capacity: the generator's own rows, the independent oracle of the C# plan tests."""
+    os.makedirs(directory, exist_ok=True)
+    for n, rows in generated.items():
+        lines = [f"# rva off new_field_bytes: tools/native_agent_capacity/mission_sites.py output, "
+                 f"TaleWorlds.Native.dll {img.sha256[:16]}, capacity {n}"]
+        lines += [f"{r['rva']} {r['field_off']} {r['new_bytes']}" for r in rows]
+        with open(os.path.join(directory, f"generator-sites-{n}.txt"), "w", encoding="utf-8", newline="\n") as f:
+            f.write("\n".join(lines) + "\n")
+
+
 def render(builds):
     """Stable text: one site per line, so a regenerated list diffs by site."""
     lines = ['{', f' "format": {FORMAT},', ' "builds": [']
@@ -155,6 +168,7 @@ def main():
     ap.add_argument("--decisions", default=os.path.join(HERE, "decisions.json"))
     ap.add_argument("--out", default=DEFAULT_OUT)
     ap.add_argument("--check", action="store_true")
+    ap.add_argument("--golden-dir", default=None, help="also write generator-sites-<N>.txt for each capacity here")
     a = ap.parse_args()
     generated, first = {}, None
     for n in CHECK_CAPACITIES:
@@ -165,6 +179,8 @@ def main():
         first = first or g
     entry = build_entry(first)
     verify_entry(entry, first["L"], generated)
+    if a.golden_dir:
+        write_goldens(a.golden_dir, first["img"], generated)
     builds = []
     if os.path.exists(a.out):
         with open(a.out, encoding="utf-8") as f:

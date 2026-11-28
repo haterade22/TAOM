@@ -12,6 +12,7 @@ import json
 import os
 import struct
 import sys
+import tempfile
 import unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -52,7 +53,7 @@ def le(v, n=4):
     return v.to_bytes(n, "little")
 
 
-def build_image(funcs, rdata=b""):
+def build_image(funcs, rdata=None):
     """A tiny PE: .text at 0x1000 (functions at the given RVAs, int3 between), .rdata at 0x3000, .pdata at 0x4000.
     The file offset of every section equals its RVA. funcs: {rva: code bytes}."""
     f = bytearray(0x5000)
@@ -80,6 +81,7 @@ def build_image(funcs, rdata=b""):
         code = funcs[rva]
         f[rva:rva + len(code)] = code
         f[PDATA + 12 * k:PDATA + 12 * k + 12] = struct.pack("<III", rva, rva + len(code), 0)
+    rdata = struct.pack("<iii", -1, 2046, 11) if rdata is None else rdata  # a compression row, as the engine has one
     f[RDATA:RDATA + len(rdata)] = rdata
     return Image.from_bytes(bytes(f))
 
@@ -128,7 +130,8 @@ def analyse(img, n, dec=None):
 
 
 def finish(img, n, dec=None):
-    img, L, fr, new, raw, dropped, dec, rel, conf_v, out, review = analyse(img, n, dec)
+    """The synthetic images carry one compression row and no user of it, so it is decided patch unless dec says more."""
+    img, L, fr, new, raw, dropped, dec, rel, conf_v, out, review = analyse(img, n, {RDATA: "patch", **(dec or {})})
     rows, tabs = MS.finish(img, L, fr, new, raw, dropped, dec, rel, conf_v, out, review, n)
     return MS.finalize(rows), review, dropped, conf_v, rel
 
@@ -288,6 +291,16 @@ class RuleTests(unittest.TestCase):
         img = build_image({0x1600: code})
         self.assertEqual([], MS.loop_counters(img, LAYOUT, {0x1600}))
 
+    def test_unrolled_count_candidate_without_a_loop_is_counted_as_dropped(self):
+        funcs = {0x1000: CMP_EAX_POOLA_COUNTER + RET, 0x1600: bytes.fromhex("bacc000000") + RET, 0x1900: GET_MAX_AGENTS}
+        _, _, dropped, _, _ = finish(build_image(funcs), 4080)
+        self.assertEqual(1, dropped["unrolled-count candidate not matched as a loop counter"])
+
+    def test_unrolled_count_candidate_claimed_by_a_loop_is_not_counted_as_dropped(self):
+        funcs = {0x1000: CMP_EAX_POOLA_COUNTER + RET, 0x1600: LOOP_X10[:-1] + MOV_EAX_TAIL + RET, 0x1900: GET_MAX_AGENTS}
+        _, _, dropped, _, _ = finish(build_image(funcs), 4080)
+        self.assertEqual(0, dropped["unrolled-count candidate not matched as a loop counter"])
+
     def test_offset_folded_into_a_scaled_index_is_rewritten_in_index_units(self):
         fr, _ = ML.segments(LAYOUT, 4080)
         rows = MS.scaled_index_sites(self.img, LAYOUT, fr)
@@ -312,6 +325,75 @@ class RuleTests(unittest.TestCase):
         rows, *_ = finish(self.img, 2040)
         fields = [r for r in rows if r["group"] == "agent id compression"]
         self.assertEqual([r["old"] for r in fields], [r["new"] for r in fields])
+
+    def table(self, rva, users):
+        return {"rva": rva, "min": -1, "max": 2046, "bits": 11, "users": [], "mission_users": users}
+
+    def test_compression_choice_takes_the_one_table_with_the_most_mission_users(self):
+        tabs = [self.table(0x3000, 0), self.table(0x3010, 3), self.table(0x3020, 1)]
+        self.assertEqual(0x3010, MS.choose_compression_table(tabs, {})["rva"])
+
+    def test_compression_choice_refuses_when_there_is_no_table(self):
+        with self.assertRaises(SystemExit):
+            MS.choose_compression_table([], {})
+
+    def test_compression_choice_refuses_when_the_top_table_has_no_mission_user(self):
+        with self.assertRaises(SystemExit):
+            MS.choose_compression_table([self.table(0x3000, 0), self.table(0x3010, 0)], {})
+
+    def test_compression_choice_refuses_a_tie(self):
+        with self.assertRaises(SystemExit):
+            MS.choose_compression_table([self.table(0x3000, 2), self.table(0x3010, 2)], {})
+
+    def test_compression_choice_ignores_a_table_decided_keep_when_it_would_tie(self):
+        tabs = [self.table(0x3000, 2), self.table(0x3010, 2)]
+        self.assertEqual(0x3010, MS.choose_compression_table(tabs, {0x3000: "keep"})["rva"])
+
+    def test_compression_choice_refuses_when_every_table_is_decided_keep(self):
+        with self.assertRaises(SystemExit):
+            MS.choose_compression_table([self.table(0x3000, 2)], {0x3000: "keep"})
+
+    def test_compression_choice_honours_a_patch_decision_over_the_user_count(self):
+        tabs = [self.table(0x3000, 5), self.table(0x3010, 0)]
+        self.assertEqual(0x3010, MS.choose_compression_table(tabs, {0x3010: "patch"})["rva"])
+
+    def test_compression_choice_refuses_two_patch_decisions(self):
+        tabs = [self.table(0x3000, 5), self.table(0x3010, 0)]
+        with self.assertRaises(SystemExit):
+            MS.choose_compression_table(tabs, {0x3000: "patch", 0x3010: "patch"})
+
+    def test_finish_refuses_an_image_whose_compression_row_has_no_mission_user(self):
+        funcs = {0x1000: CMP_EAX_POOLA_COUNTER + MOV_EAX_TAIL + RET, 0x1900: GET_MAX_AGENTS}
+        parts = analyse(build_image(funcs), 4080)
+        with self.assertRaises(SystemExit):
+            MS.finish(*parts, 4080)
+
+    def test_decisions_file_accepts_patch_and_keep(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = os.path.join(d, "decisions.json")
+            with open(path, "w", encoding="utf-8") as f:
+                json.dump({"_readme": "x", "abcd": {"0x10": "patch", "0x20": "keep"}}, f)
+            self.assertEqual({0x10: "patch", 0x20: "keep"}, MS.load_decisions(path, "abcd"))
+
+    def test_decisions_file_with_another_value_is_refused(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = os.path.join(d, "decisions.json")
+            with open(path, "w", encoding="utf-8") as f:
+                json.dump({"abcd": {"0x10": "patch", "0x20": "kepp"}}, f)
+            with self.assertRaises(SystemExit) as ctx:
+                MS.load_decisions(path, "abcd")
+            self.assertIn("0x20", str(ctx.exception))
+
+    def test_decisions_file_value_is_checked_for_every_build_not_only_the_one_asked(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = os.path.join(d, "decisions.json")
+            with open(path, "w", encoding="utf-8") as f:
+                json.dump({"abcd": {"0x10": "patch"}, "ef01": {"0x20": True}}, f)
+            with self.assertRaises(SystemExit):
+                MS.load_decisions(path, "abcd")
+
+    def test_shipped_decisions_file_holds_only_patch_and_keep(self):
+        MS.load_decisions(os.path.join(TOOL_DIR, "decisions.json"), "27df81f6a94555be")
 
     def test_get_maximum_number_of_agents_becomes_n(self):
         rows, *_ = finish(self.img, 4080)
@@ -439,6 +521,25 @@ class ResourceOpTests(unittest.TestCase):
         site["delta"] = 0
         ER.verify_entry(entry, LAYOUT, {4080: [row]})
 
+    def test_check_capacities_include_every_offered_capacity(self):
+        self.assertEqual({2040, 4080, 6120, 8160}, set(ER.CHECK_CAPACITIES))
+
+    def test_golden_files_have_a_header_then_rva_offset_and_new_bytes_with_lf_endings(self):
+        class Img:
+            sha256 = "27df81f6a94555bed79d9bd9a61bf523b64066e5fdb0dd9ac69d9eded20bbc26"
+
+        rows = [{"rva": 5615505, "field_off": 2, "new_bytes": "38e00a03"}, {"rva": 5615518, "field_off": 2, "new_bytes": "e0df0a03"}]
+        with tempfile.TemporaryDirectory() as d:
+            ER.write_goldens(os.path.join(d, "sub"), Img, {6120: rows})
+            with open(os.path.join(d, "sub", "generator-sites-6120.txt"), "rb") as f:
+                data = f.read()
+        self.assertNotIn(b"\r", data)
+        lines = data.decode("ascii").split("\n")
+        self.assertEqual("", lines.pop())
+        self.assertEqual("# rva off new_field_bytes: tools/native_agent_capacity/mission_sites.py output, "
+                         "TaleWorlds.Native.dll 27df81f6a94555be, capacity 6120", lines[0])
+        self.assertEqual(["5615505 2 38e00a03", "5615518 2 e0df0a03"], lines[1:])
+
     def test_render_puts_one_site_per_line_and_parses_back(self):
         e = {"sha256": "ab", "size": 1, "functionRanges": [[1, 2]],
              "sites": [{"rva": 1, "off": 1, "w": 4, "b": "00", "old": 5, "op": "count", "delta": 0},
@@ -456,36 +557,47 @@ class ShippedResourceTests(unittest.TestCase):
     def setUpClass(cls):
         with open(RESOURCE, encoding="utf-8") as f:
             cls.doc = json.load(f)
-        cls.entry = cls.doc["builds"][0]
+        cls.entries = cls.doc["builds"]
+
+    def each_build(self):
+        self.assertGreater(len(self.entries), 0)
+        for entry in self.entries:
+            with self.subTest(build=entry["sha256"][:16]):
+                yield entry
 
     def test_v157_build_is_present_with_the_planned_site_count(self):
         self.assertEqual(1, ER.FORMAT)
-        self.assertEqual("27df81f6a94555bed79d9bd9a61bf523b64066e5fdb0dd9ac69d9eded20bbc26", self.entry["sha256"])
-        self.assertEqual(1671, len(self.entry["sites"]))
+        entry = next(e for e in self.entries if e["sha256"].startswith("27df81f6a94555be"))
+        self.assertEqual("27df81f6a94555bed79d9bd9a61bf523b64066e5fdb0dd9ac69d9eded20bbc26", entry["sha256"])
+        self.assertEqual(1671, len(entry["sites"]))
 
     def test_every_site_is_identity_at_the_vanilla_capacity(self):
-        L = layout_of(self.entry)
-        bad = [s["rva"] for s in self.entry["sites"] if ER.evaluate(s, L, 2040) != s["old"]]
-        self.assertEqual([], bad)
+        for entry in self.each_build():
+            L = layout_of(entry)
+            bad = [s["rva"] for s in entry["sites"] if ER.evaluate(s, L, entry["vanillaCapacity"]) != s["old"]]
+            self.assertEqual([], bad)
 
     def test_every_site_old_value_is_in_its_bytes(self):
-        for s in self.entry["sites"]:
-            raw = bytes.fromhex(s["b"])
-            self.assertEqual(s["old"], int.from_bytes(raw[s["off"]:s["off"] + s["w"]], "little"), hex(s["rva"]))
+        for entry in self.each_build():
+            for s in entry["sites"]:
+                raw = bytes.fromhex(s["b"])
+                self.assertEqual(s["old"], int.from_bytes(raw[s["off"]:s["off"] + s["w"]], "little"), hex(s["rva"]))
 
     def test_every_new_value_at_8160_fits_its_field(self):
-        L = layout_of(self.entry)
-        for s in self.entry["sites"]:
-            lim = 1 << (8 * s["w"] - (1 if s.get("sg") else 0))
-            self.assertTrue(0 <= ER.evaluate(s, L, 8160) < lim, hex(s["rva"]))
+        for entry in self.each_build():
+            L = layout_of(entry)
+            for s in entry["sites"]:
+                lim = 1 << (8 * s["w"] - (1 if s.get("sg") else 0))
+                self.assertTrue(0 <= ER.evaluate(s, L, 8160) < lim, hex(s["rva"]))
 
     def test_function_ranges_are_sorted_and_cover_every_code_site(self):
-        ranges = self.entry["functionRanges"]
-        self.assertEqual(sorted(ranges), ranges)
-        for s in self.entry["sites"]:
-            if s["op"] in ("compMax", "compBits"):
-                continue
-            self.assertTrue(any(a <= s["rva"] < b for a, b in ranges), hex(s["rva"]))
+        for entry in self.each_build():
+            ranges = entry["functionRanges"]
+            self.assertEqual(sorted(ranges), ranges)
+            for s in entry["sites"]:
+                if s["op"] in ("compMax", "compBits"):
+                    continue
+                self.assertTrue(any(a <= s["rva"] < b for a, b in ranges), hex(s["rva"]))
 
 
 PLAN_GROUPS = {

@@ -259,13 +259,23 @@ def compression_tables(img, L, rel_funcs):
     return rows
 
 
-def build(dll, n, decisions_path, project_dir=None):
-    img, L = ML.derive(dll, project_dir=project_dir)
-    dec = {}
+def load_decisions(decisions_path, key):
+    """The manual decisions for the DLL whose SHA-256 starts with `key`, as {rva: "patch" | "keep"}. Any other value
+    in the file is refused: a typo must not read as a decision."""
+    doc = {}
     if decisions_path and os.path.exists(decisions_path):
         with open(decisions_path, encoding="utf-8") as f:
-            dec = json.load(f)
-    dec = {int(k, 16): v for k, v in dec.get(img.sha256[:16], {}).items() if k.startswith("0x")}
+            doc = json.load(f)
+    bad = [f"{block} {k}: {v!r}" for block, rows in doc.items() if isinstance(rows, dict)
+           for k, v in rows.items() if k.startswith("0x") and v not in ("patch", "keep")]
+    if bad:
+        raise SystemExit("decisions must be patch or keep: " + "; ".join(bad))
+    return {int(k, 16): v for k, v in doc.get(key, {}).items() if k.startswith("0x")}
+
+
+def build(dll, n, decisions_path, project_dir=None):
+    img, L = ML.derive(dll, project_dir=project_dir)
+    dec = load_decisions(decisions_path, img.sha256[:16])
     with open(ML.methods_path(img.sha256[:16], project_dir), encoding="utf-8") as f:
         methods = json.load(f)["methods"]
     return analyse(img, L, n, dec, methods)
@@ -349,7 +359,6 @@ def finish(img, L, fr, new, raw_sites, dropped, dec, rel, conf_v, out, review, n
     strides = {L["pool"]["stride"], L["cont"]["stride"], L["rec"]["stride"]}
     strides_by_seg = {"poolA": L["pool"]["stride"], "poolB": L["pool"]["stride"], "rec": L["rec"]["stride"],
                       "c1": L["cont"]["stride"], "c2": L["cont"]["stride"], "tail": 1 << 40}
-    by_rva = {s["rva"]: s for s in raw_sites}
     for s in raw_sites:
         if s["kind"] != "imm":
             continue
@@ -398,8 +407,12 @@ def finish(img, L, fr, new, raw_sites, dropped, dec, rel, conf_v, out, review, n
                 rows.append(dict(s, group=g, segment="count", new=n + delta))
             elif d != "keep":
                 review.append(("capacity-like constant in an unrelated function", s))
-    for lc in loop_counters(img, L, rel):
-        s = by_rva.get(lc["rva"])
+    loops = loop_counters(img, L, rel)
+    matched = {lc["rva"] for lc in loops}
+    for s in raw_sites:  # `mov r32, C/k` candidates that no stride-stepping loop claims are not patched: count them
+        if s["kind"] == "imm" and s["frame"].startswith("unroll?") and s["rva"] not in matched:
+            dropped["unrolled-count candidate not matched as a loop counter"] += 1
+    for lc in loops:
         if n % lc["k"]:
             raise SystemExit(f"capacity {n} is not a multiple of {lc['k']} (unrolled loop at {lc['rva']:#x})")
         insn = next(img.mdd.disasm(img.read(lc["rva"], 16), lc["rva"]))
@@ -413,7 +426,7 @@ def finish(img, L, fr, new, raw_sites, dropped, dec, rel, conf_v, out, review, n
                  "field_off": 1, "field_size": 4, "old": C, "group": "GetMaximumNumberOfAgents", "segment": "count",
                  "new": n})
     tabs = compression_tables(img, L, rel)
-    best = max(tabs, key=lambda t: t["mission_users"]) if tabs else None
+    best = choose_compression_table(tabs, dec)
     for t in tabs:
         if t is best:
             bits = max(t["bits"], (n - 1 - t["min"]).bit_length())
@@ -429,6 +442,30 @@ def finish(img, L, fr, new, raw_sites, dropped, dec, rel, conf_v, out, review, n
                            {"rva": t["rva"], "func": 0, "text": f"{t['min']},{t['max']},{t['bits']} users {len(t['users'])} "
                             f"mission users {t['mission_users']}: " + " ".join(hex(u) for u in t["users"][:6]), "old": t["max"]}))
     return rows, tabs
+
+
+def choose_compression_table(tabs, dec):
+    """The one compression table the Mission uses. A table decided `keep` is out of the contest; one decided `patch` wins.
+    Otherwise the table with the most Mission users must be unique and have at least one: anything else is refused,
+    because patching the wrong table changes the wire format of something else."""
+    if not tabs:
+        raise SystemExit("no agent id compression table found; the layout or the search shape changed")
+    live = [t for t in tabs if dec.get(t["rva"]) != "keep"]
+    forced = [t for t in live if dec.get(t["rva"]) == "patch"]
+    if forced:
+        if len(forced) > 1:
+            raise SystemExit("more than one compression table is decided patch: " + ", ".join(hex(t["rva"]) for t in forced))
+        return forced[0]
+    if not live:
+        raise SystemExit("every compression table is decided keep; none is left for the Mission")
+    top = max(t["mission_users"] for t in live)
+    if top == 0:
+        raise SystemExit("no compression table has a Mission user; decide one with patch in decisions.json")
+    tied = [t for t in live if t["mission_users"] == top]
+    if len(tied) > 1:
+        raise SystemExit(f"{len(tied)} compression tables tie on {top} Mission users ("
+                         + ", ".join(hex(t["rva"]) for t in tied) + "); decide one patch and the rest keep")
+    return tied[0]
 
 
 def finalize(rows):
