@@ -2078,6 +2078,10 @@ Applied from `SubModule.cs` in the standard `OnGameInitializationFinished` batch
 
 **Binding.** `LoreGreetingsBindingTests` (`BindingVerification`). **Tests:** `LoreGreetingsServiceTests`, `LoreGreetingsConfigProviderTests`, `ShippedLoreGreetingsTests`, `LoreGreetingsWiringTests`. **Status:** ACTIVE, not yet checked in game.
 
+## Patch177_OrderFlagColour
+
+**Lives in TAOM.Client** (`Client/Features/OrderFlagColour/Hooks/`, namespace `TAOM.Features.OrderFlagColour.Hooks`), because the target type is in `TaleWorlds.MountAndBlade.View`. Category `Patch177_OrderFlagColour` is declared by `OrderFlagColourModule` at `ApplyPhase.GameInit`. One postfix, `Patch177_OrderFlagColour.Postfix`, on `private void OrderTroopPlacer.AddOrderPositionEntity(int entityIndex, in Vec3 groundPosition, bool fadeOut, float alpha = -1f)` (v1.5.7 OrderTroopPlacer.cs:503), which builds and places the order flags of a move, a drag and a formation preview. It injects the private list `_orderPositionEntities` as `____orderPositionEntities` and tints `[entityIndex]` through `OrderFlagTint` (factor colour and an always-visible contour, neon green `0xFF39FF14`), once per flag, in every single-player battle; it returns at once when `GameNetwork.IsMultiplayer`. Callers: the placer's own preview methods (OrderTroopPlacer.cs:303, 316, 335, 348, 421), from the mission screen tick on the main thread. Nothing is returned or swallowed; an index with no entity is skipped. Feature doc: [order-flag-colour.md](../features/order-flag-colour.md).
+
 ## Patch132_ItemIconRacePosition
 
 **Target:** `ItemThumbnailCache.GetItemPoseAndCamera(ItemObject, Scene, ref Camera, ref MatrixFrame itemFrame, ref MatrixFrame, ref MatrixFrame)` (private, Postfix), v1.5.7 (`ItemThumbnailCache.cs:115`, signature unchanged). Code: `Main/Features/HeroRace/Hooks/ItemThumbnailCache_GetItemPoseAndCamera_RacePatch.cs`, matching rules in `Main/Features/HeroRace/ItemIconRaceMatcher.cs`. Category applied in the GameInit preview loop in `SubModule.cs` next to Patch72. `[ClientOnly]`.

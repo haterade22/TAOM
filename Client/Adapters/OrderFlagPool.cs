@@ -54,6 +54,7 @@ internal sealed class OrderFlagPool
             entity.EntityFlags |= EntityFlags.NotAffectedBySeason;
             entity.AddComponent(MetaMesh.GetCopy("order_flag_small"));
             entity.SetVisibilityExcludeParents(visible: false);
+            OrderFlagTint.Apply(entity);
             _pool.Add(entity);
         }
 
