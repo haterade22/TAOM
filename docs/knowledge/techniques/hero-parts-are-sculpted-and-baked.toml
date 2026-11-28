@@ -1,0 +1,26 @@
+title = "Sculpt and bake the parts that the eye lands on"
+line = "A part that the eye lands on at 3 to 12 m (a capital, a boss, a finial, a knot) gets a concept picture, a sculpt, a low poly with unique UVs and a bake; walls, shafts and roofs stay on tiling sets."
+why = "A code-built part with a tiling texture reads as a blank volume at the distance where a player stands, while a baked part carries carving that no generator of ours makes; the cost is a 1024 px set for a few parts and under 1,000 triangles a part."
+area = "asset-craft"
+status = "active"
+ask = "Which parts of this piece does the eye land on at 3 to 12 m, and does each have a sculpt and a bake?"
+see = "docs/kitbash/rivendell-siege-set.md#House B2 with seven baked hero parts: the maintainer's verdict; rounds 10d and 10e; house D round 9 (HB41 to HB44, HD14 to HD16) (2026-11-28, recorded 16:27)"
+next = "A shared bake tool in the repo (today the bake, the seam gate, the rim rule and the assembly driver are the kit job's scripts outside the repo: hp_bake_b2/src); a hero parts list as a required section of each piece's brief; the Kit test of ambient occlusion in the colour map against the blue of the specular map."
+
+[when]
+outside = ["*house_b2*parts*.py", "*house_d*parts*.py", "*hp_bake*", "*hero*"]
+tasks = ["hero part", "baked part", "high poly bake", "carved part", "sculpt and bake"]
+
+[[evidence]]
+grade = "maintainer"
+value = "On the pair of house B2 as built beside the same house with seven baked parts (capital, turned post, finial, finial base, knee bosses, apex boss, finial corbel), 2026-11-28: \"Those seven baked hero parts make all of the difference in details!\" On the first pair, the same day: \"The baked one is WAY better. Good job\". His standing word for the tools: \"Always try and use imagine art or tripo if you can\"."
+date = 2026-11-28
+
+[[evidence]]
+grade = "measured"
+value = "House B2 round 10e: 33,148 triangles as built and 33,372 with the seven parts (the parts replace plain members), far levels 19,904 and 10,012; two 1024 px sets for the relief parts and one for the turned parts; an independent recheck found 0 holes at three levels and seats within 0.358 mm. Three faults of the method were found and gated on the way: a low poly whose width followed the sculpt too closely (texels at 32 px a metre on 14 faces), a rim baked with one ray a texel (a serrated edge), and a density measure by face count that a split quad moves."
+method = "the kit job's assembly gates and the independent check's own scripts (hp_bake_b2/assembly_r10e_b, hp_bake_b2/check_r10e), outside the repo"
+date = 2026-11-28
+
+[[source]]
+issue = 1600
