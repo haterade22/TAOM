@@ -1,0 +1,14 @@
+<Brushes>
+  <!-- Battle HUD look, order bar. Each brush here names OverrideBrush: the engine copies the vanilla brush of that name into it
+       after this file loads and applies only what is written here (BrushFactory.LoadBrushFromFileAux). The Name must be new, never
+       the target name. Fonts from GUI/Fonts only; sprites from ui_taom, ui_group1 or ui_order. Gate: HudBrushOverrideGateTests. -->
+
+  <Brush Name="TAOM.Hud.Order.Card.Highlight.Melee" OverrideBrush="Order.Card.Highlight.Melee">
+    <Styles>
+      <Style Name="Default">
+        <BrushLayer Name="Default" Color="#F0CE80FF" ColorFactor="2" AlphaFactor="0.5" />
+      </Style>
+    </Styles>
+  </Brush>
+
+</Brushes>
