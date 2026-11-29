@@ -9,6 +9,7 @@ internal static class ScenarioOutcomes
     internal const string DoneId = "taom.autorun.campaign-new.done";
     internal const string StoryDoneId = "taom.autorun.story-mission.done";
     internal const string StoryOfferDoneId = "taom.autorun.story-offer.done";
+    internal const string LifeDeathId = "taom.autorun.life-death.cycle";
 
     internal static string Detail(ScenarioPlan plan, ScenarioRunFacts facts) =>
         plan.Kind == ScenarioPlan.KindStoryOffer
