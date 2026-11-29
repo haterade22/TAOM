@@ -2,70 +2,100 @@
 
 ## Overview
 
-The order markers, the marks on the ground that show where each soldier of a formation will stand, are neon green dots in every single-player battle. They are dots while the player drags a line (the planned destination), after he lets go (the placed markers that fade out), and in the formation and facing previews. The markers that the Seat of Seeing's line preview and Marshal's Word's queued orders draw are the same dots.
+The order markers, the marks on the ground that show where each soldier of a formation will stand, are small filled neon green arrowheads in every single-player battle, each pointing the way that soldier will face. They are arrowheads while the player drags a line (the planned destination), after he lets go (the placed markers that fade out), and in the formation, facing and destination previews. The markers that the Seat of Seeing's line preview and Marshal's Word's queued orders draw are the same arrowheads.
 
 ## Why This Exists
 
 - **Vanilla behavior:** the base game spawns one `order_flag_small` metamesh per soldier (`OrderTroopPlacer.AddOrderPositionEntity`, OrderTroopPlacer.cs:503-512). It is a small dark peg.
-- **TAOM requirement:** the pegs nearly vanish on sand (Luiz, 28 Nov 2026). A neon green factor colour on the peg did not show in build 28; Luiz asked for neon green dots, and for the planned destination markers of a drag to be the same green (29 Nov 2026).
-- **Without this feature:** the player cannot see where a formation will stand.
+- **TAOM requirement:** the pegs nearly vanish on sand (Luiz, 28 Nov 2026). A neon green factor colour on the peg did not show in build 28. Luiz asked for neon green markers, the planned destination markers of a drag in the same green, and then (29 Nov 2026) for an arrowhead per soldier pointing the way he will face, so the marker is a shape of our own and not a ring or a circle.
+- **Without this feature:** the player cannot see where a formation will stand, or which way it will face.
 
 ## Architecture
 
 ### Solution Approach
 
-`OrderFlagTint.Apply` takes the `order_flag_small` metamesh out of the marker's entity (`RemoveMultiMesh`) and puts a ground decal in: the `map_circle_decal` material, tile 0 of its six-tile strip, with the factor colour `OrderFlagTint.Colour` (`0xFF39FF14`, the one value to change) in linear space. This is the decal the campaign map draws as its move target: SandBox.View `MapScreen.DecalEntity.Create` (MapScreen.cs:62-75: `Decal.CreateDecal`, `SetMaterial`, `scene.AddDecalInstance(decal, "editor_set", deletable: false)`, `AddComponent`) and its use at MapScreen.cs:2536-2537 (`SetVectorArgument(0.166f, 1f, 0.166f * num3, 0f)`, `SetFactor1Linear`), where `num3` is 0 when no party is under the cursor. The map shows and hides it with the entity's `SetVisibilityExcludeParents` (MapScreen.cs:2518).
+`OrderFlagTint.Apply` takes the `order_flag_small` metamesh out of the marker's entity (`RemoveMultiMesh`) and adds a copy (`Mesh.CreateCopy`) of one cached arrowhead mesh. The mesh is built once, the first time a marker needs it: two triangles from `OrderArrowhead.Triangles` (a filled arrowhead with a notch at the back, 0.7 m long and 0.52 m wide, pointing along local +y, centred on the soldier's place, raised `OrderArrowhead.Lift` = 0.08 m), added with `Mesh.AddTriangleWithVertexColors` in `OrderFlagTint.Colour` (`0xFF39FF14`, the one value to change), on a copy of the first material of `BorderRenderAdapter.AutomaticMaterials` that exists, with `BorderRenderAdapter.BorderFlags(drawThroughTerrain: false)` added and the second winding when the material culls back faces. This is the build the Marshal's Word order arrows use (`OrderArrowPool`, PR #1651). With none of those materials the marker stays the base game's flag.
 
-Why a decal: the factor colour multiplies the peg's dark texture, so it stays dark; a contour keeps the peg's shape and could stay bright after a fade; none of the meshes that vanilla's mission views name in code (`order_*`, `billboard_unit_mesh`, searched in TaleWorlds.MountAndBlade.View) is a round marker. The entity is kept, so the base game's own calls on it (`SetVisibilityExcludeParents`, `SetAlpha`, `FadeIn`, `FadeOut` at OrderTroopPlacer.cs:516-528, `HideIfNotFadingOut` at :549) still apply, and nothing here calls them. When the material is missing the marker stays the base game's flag. The base game sets the marker's frame to an identity rotation at the ground point each time it places it (:515-516), so the dot is the decal's 1 m box there.
+The entity is kept, so the base game's own calls on it (`SetVisibilityExcludeParents`, `SetAlpha`, `FadeIn`, `FadeOut` at OrderTroopPlacer.cs:517-528, `HideIfNotFadingOut` at :549) still apply, and nothing here calls them.
+
+### The facing
+
+The base game does not give a marker a facing. `AddOrderPositionEntity` sets every marker's frame to an identity rotation at the ground point:
+
+```
+MatrixFrame frame = new MatrixFrame(Mat3.Identity, in groundPosition);
+gameEntity2.SetFrame(ref frame);
+```
+
+(OrderTroopPlacer.cs:515-516), and the simulations its callers read hand back `List<WorldPosition>`, positions only. So each drawing method gets a Harmony prefix that sets the facing for that drawing in `OrderMarkerFacing` (thread-static), and a finalizer that clears it. On every call, the `AddOrderPositionEntity` postfix turns the marker at the index to that facing with a second `SetFrame` (`OrderMarkerFacing.Frame`: `f` the facing, `s` the facing turned a quarter clockwise, `u` up, the same handedness as the identity), after vanilla's own.
+
+| Drawing method | Facing | Source in the base game |
+|---|---|---|
+| `UpdateFormationDrawingForMovementOrder` (:403), a drag or a click | The line's left normal `(-dy, dx)`; for a line shorter than the threshold, the largest formation's `Direction` | OrderController.cs:1318 and :1382; threshold :1210-1217; short line rebuilt across the largest formation's direction :1234-1238 |
+| `UpdateFormationDrawingForFacingOrder` (:293) | `OrderController.GetOrderLookAtDirection(SelectedFormations, flag)` | OrderTroopPlacer.cs:297 |
+| `UpdateFormationDrawingForDestination` (:308) | The `Direction` of the selected formation whose `OrderPosition` is nearest the marker | `SimulateDestinationFrames` (OrderController.cs:1443) gives positions only |
+| `UpdateFormationDrawingForFormingOrder` (:321) | The same nearest-formation rule | `SimulateNewCustomWidthOrder` keeps `formation.Direction` (OrderController.cs:1272-1294) |
+
+The pure rules (`LineFacing`, `MinLineLength`, `Nearest`, `RouteHeading`, `Basis`, `TryUnit`) are in `OrderArrowhead`. Where no facing is known, the marker keeps the base game's identity rotation and points north.
 
 Every path that draws a position marker reaches `Apply`:
 
-| Path | Where it is drawn | How it gets the dot |
+| Path | Where it is drawn | How it gets the arrowhead and its facing |
 |---|---|---|
 | Drag preview (planned destination, `giveOrder` false) | `UpdateFormationDrawingForMovementOrder` (:421) and the facing and forming previews (:303, :335, :348) | Patch179 |
 | Placed markers after release (`giveOrder` true, `FadeOut`) | the same methods with `giveOrder` true | Patch179: the same list, the same entities |
 | Destination preview (alpha 0.7) | `UpdateFormationDrawingForDestination` (:316) | Patch179 |
-| Seat line preview | `SeatCommandAdapter` through `OrderFlagPool` | `OrderFlagPool.FlagAt` |
-| Marshal's Word queued orders | `MarshalScreenAdapter` through `OrderFlagPool` | `OrderFlagPool.FlagAt` |
+| Seat line preview | `SeatCommandAdapter.LinePreview` through `OrderFlagPool` | `OrderFlagPool.FlagAt`; facing from `OrderMarkerFacing.TryLine`, the same rule as a drag |
+| Marshal's Word queued orders | `MarshalScreenAdapter` through `OrderFlagPool` | `OrderFlagPool.FlagAt`; facing from `MarshalSession`: along the leg that arrives at the flag, the first along the leg that leaves it, none for a lone flag |
 
-The placer keeps one list of marker entities, `_orderPositionEntities`, and every method above draws into it by index (:503-514). `Patch179_OrderFlagColour`, a prefix and postfix on the private `AddOrderPositionEntity`, keeps the list's count in the prefix and passes the flags the loop just created to `Apply` in the postfix, so each marker changes once, when it is created and still hidden. It stands down when `GameNetwork.IsMultiplayer` is true, so the order code of a multiplayer session is left as it was. The normal camera and the Seat both use this placer, so both are covered. The big cursor flag (`OrderFlag`, `order_flag_a`) is not a position marker and is unchanged.
+The placer keeps one list of marker entities, `_orderPositionEntities`, and every method above draws into it by index (:503-514). `Patch179_OrderFlagColour`, a prefix and postfix on the private `AddOrderPositionEntity`, keeps the list's count in the prefix and passes the flags the loop just created to `Apply` in the postfix, so each marker changes its mesh once, when it is created and still hidden; the postfix then turns the marker at the index on every call. All five patches stand down when `GameNetwork.IsMultiplayer` is true, so the order code of a multiplayer session is left as it was. The normal camera and the Seat both use this placer, so both are covered. The big cursor flag (`OrderFlag`, `order_flag_a`) is not a position marker and is unchanged.
 
-There is no setting. The patch category `Patch179_OrderFlagColour` is declared by `OrderFlagColourModule` and applies at the first game initialization; the patched method reaches no type initializer that needs a mission.
+There is no setting. The patch category `Patch179_OrderFlagColour` is declared by `OrderFlagColourModule` and applies at the first game initialization; the patched methods reach no type initializer that needs a mission.
+
+Known gaps: with Marshal's Word's keep-the-array layout (two or more companies), a click keeps each company's own direction, while the markers of a short line follow the largest company's direction. The forming preview's width marks (:348) face the nearest formation, not the order flag's frame. A Marshal's Word flag faces along the queued route, not the facing the order will give.
 
 ## Key Files
 
 | File | Purpose |
 |------|---------|
-| `Client/Adapters/OrderFlagTint.cs` | The colour, its linear form, and the swap of the flag mesh for the dot |
-| `Client/Adapters/OrderFlagPool.cs` | The pool of markers for the Seat and Marshal's Word, made dots at construction |
+| `Client/Adapters/OrderFlagTint.cs` | The colour, the cached arrowhead mesh, and the swap of the flag mesh for a copy |
+| `Client/Adapters/OrderMarkerFacing.cs` | The facing of the current drawing (thread-static), the line facing for the Seat, and the turned frame |
+| `Client/Features/OrderFlagColour/OrderArrowhead.cs` | Pure: the arrowhead's triangles and lift, and the facing rules |
+| `Client/Adapters/OrderFlagPool.cs` | The pool of markers for the Seat and Marshal's Word, made arrowheads at construction and turned per point |
 | `Client/Features/OrderFlagColour/Hooks/Patch179_OrderFlagColour.cs` | The prefix and postfix on the base game's markers |
+| `Client/Features/OrderFlagColour/Hooks/Patch179_MarkerFacing*.cs` | One prefix and finalizer per drawing method (Movement, Facing, Destination, Forming) |
 | `Main/Features/OrderFlagColour/OrderFlagColourModule.cs` | Feature module: the patch category |
 
 ## Dependencies
 
-- `Decal.CreateDecal`, `Decal.SetMaterial`, `Decal.SetVectorArgument`, `Decal.SetFactor1Linear`, `Scene.AddDecalInstance`, `GameEntity.RemoveMultiMesh`, `GameEntity.AddComponent` (TaleWorlds.Engine).
-- The `map_circle_decal` material (SandBox module resources).
-- `OrderTroopPlacer` (TaleWorlds.MountAndBlade.View): the private list `_orderPositionEntities` is injected as `____orderPositionEntities`.
+- `Mesh.CreateMesh`, `Mesh.SetMaterial`, `Mesh.LockEditDataWrite`, `Mesh.AddTriangleWithVertexColors`, `Mesh.UnlockEditDataWrite`, `Mesh.ComputeNormals`, `Mesh.RecomputeBoundingBox`, `Mesh.CreateCopy`, `Material.CreateCopy`, `GameEntity.RemoveMultiMesh`, `GameEntity.AddMesh`, `GameEntity.SetFrame` (TaleWorlds.Engine).
+- `BorderRenderAdapter.AutomaticMaterials`, `BorderFlags` and `NeedsSecondWinding` (Realm Borders' vertex colour materials).
+- `OrderTroopPlacer` (TaleWorlds.MountAndBlade.View): the private list `_orderPositionEntities` is injected as `____orderPositionEntities`, the private field `_orderController` as `____orderController` (null when the placer uses the player team's controller, as its getter at :105-114 does).
+- `OrderController.GetOrderLookAtDirection`, `Formation.Direction`, `Formation.OrderPosition`, `ManagedParametersEnum.BipedalRadius`.
 
 ## Tests
 
-- `TAOM.Tests/Features/OrderFlagColour/OrderFlagColourTests.cs`: the colour and its linear form (`ToLinear`, pure), the tile, the created-index rule, and, as source text because a test cannot run a mission, the swap's calls in the vanilla order, that it calls no fade or visibility method, the pool's call and the patch's target, category, injection and gate.
+- `TAOM.Tests/Features/OrderFlagColour/OrderArrowheadTests.cs`: the shape (two upward triangles, 0.6 to 0.8 m long, symmetric, centred, notched, lifted) and the facing rules (line normal, short line fallback, threshold, nearest formation, route heading, basis). Pure.
+- `TAOM.Tests/Features/OrderFlagColour/OrderFlagColourTests.cs`: the colour, the created-index rule, and, as source text because a test cannot run a mission, the swap's calls, the one-time mesh build, that it calls no fade, visibility or frame method, the pool's call and turn, the Seat and Marshal facings, the five patches' targets, category, injection, multiplayer gate and finalizer, and the thread-static state.
+- `TAOM.Tests/Features/MarshalsWord/MarshalSessionTests.cs`: queued flags face along their legs; a lone flag has no facing.
 
 ## How to verify in game
 
 **Preconditions:** a field battle with the player's troops selected.
 
-1. Click and hold to drag a line. While dragging, a neon green dot marks each soldier's planned place, on sand and on grass.
-2. Let go. The dots stay at the soldiers' places and fade or vanish as the base game's flags did.
-3. In the Seat, drag a line with the right mouse button, and queue an order with Marshal's Word: the markers are the same dots.
-4. A person has to look; no log line proves the look. If the markers are still the dark pegs, the material was not found or the decal did not draw: report it.
+1. Click and hold, and drag a line from left to right in front of you. While dragging, a neon green arrowhead marks each soldier's planned place, on sand and on grass, all pointing away from you, the way the line will face.
+2. Let go. The arrowheads stay at the soldiers' places and fade or vanish as the base game's flags did.
+3. Give a facing order toward a point: the arrowheads point toward it. In the destination preview, each formation's arrowheads point the way that formation faces.
+4. In the Seat, drag a line with the right mouse button: the arrowheads point to the line's front. Queue two moves with Marshal's Word: each flag points along its leg.
+5. A person has to look; no log line proves the look. If the markers are still the dark pegs, no vertex colour material was found: report it.
 
-Not checked in game: that the decal draws in a battle scene, the shape of tile 0 (a filled dot or a ring), its 1 m size against the soldiers' spacing, and whether the base game's `SetAlpha`, `FadeIn` and `FadeOut` fade a decal or only show and hide it.
+Not checked in game: that the arrowhead draws in a battle scene, its size against the soldiers' spacing, that it points the right way, and whether the base game's `SetAlpha`, `FadeIn` and `FadeOut` fade a vertex colour mesh on this material or only show and hide it (UNVERIFIED; the show and hide path does not depend on the material).
 
 ## Changelog
 
 - 2026-11-28: added (factor colour on the flag).
 - 2026-11-29: the flag mesh is swapped for a neon green ground dot; the factor colour did not show in build 28.
+- 2026-11-29: the dot is replaced by a neon green arrowhead per soldier, turned to the way he will face.
 
 ## GitHub Issue
 

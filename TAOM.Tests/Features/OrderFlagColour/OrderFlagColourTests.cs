@@ -7,12 +7,15 @@ using TAOM.Tests.Infrastructure;
 namespace TAOM.Tests.Features.OrderFlagColour;
 
 /// <summary>
-/// The order position markers are neon green dots: the colour and its linear form, the dot that replaces the flag mesh, and the two places that
-/// apply it (the pool's own markers and the base game's). The look is an in-game row.
+/// The order position markers are neon green arrowheads: the colour, the arrowhead mesh that replaces the flag mesh, the places that apply it
+/// (the pool's own markers and the base game's), and the wiring that turns each marker to its facing. The look is an in-game row. The shape
+/// and the facing arithmetic are in <see cref="OrderArrowheadTests"/>.
 /// </summary>
 [TestClass]
 public class OrderFlagColourTests
 {
+    private const string Hooks = "Client/Features/OrderFlagColour/Hooks/";
+
     private static string Code(string path) => Regex.Replace(RepoPaths.ReadSource(path, stripComments: true), @"\s+", " ");
 
     [TestMethod]
@@ -24,43 +27,26 @@ public class OrderFlagColourTests
     }
 
     [TestMethod]
-    public void ToLinear_NeonGreen_GivesTheSrgbCurveValuePerChannel()
-    {
-        // R 0x39 = 0.2235 -> 0.0409 -> 10; G 0xFF stays; B 0x14 = 0.0784 -> 0.0062 -> 2.
-        Assert.AreEqual(0xFF0AFF02u, OrderFlagTint.ToLinear(0xFF39FF14u));
-        Assert.AreEqual(OrderFlagTint.ToLinear(OrderFlagTint.Colour), OrderFlagTint.LinearColour);
-    }
-
-    [TestMethod]
-    public void ToLinear_BlackWhiteAndAlpha_EndsStayAndAlphaIsKept()
-    {
-        Assert.AreEqual(0xFFFFFFFFu, OrderFlagTint.ToLinear(0xFFFFFFFFu));
-        Assert.AreEqual(0xFF000000u, OrderFlagTint.ToLinear(0xFF000000u));
-        Assert.AreEqual(0x80FFFFFFu, OrderFlagTint.ToLinear(0x80FFFFFFu), "alpha is not a colour channel");
-        Assert.AreEqual(0x00010101u, OrderFlagTint.ToLinear(0x000A0A0Au), "the straight segment: 10/255/12.92*255 rounds to 1");
-    }
-
-    [TestMethod]
-    public void Apply_SwapsTheFlagMeshForAGreenDotDecal_InTheVanillaMapOrder_AndLeavesFadesToTheBaseGame()
+    public void Apply_SwapsTheFlagMeshForACopyOfTheCachedArrowhead_AndLeavesFadesToTheBaseGame()
     {
         var code = Code("Client/Adapters/OrderFlagTint.cs");
 
-        StringAssert.Contains(code, "internal const string DotMaterial = \"map_circle_decal\";");
-        StringAssert.Contains(code, "var material = Material.GetFromResource(DotMaterial); if (material == null) return;");
-        StringAssert.Contains(code, "for (var i = flag.MultiMeshComponentCount - 1; i >= 0; i--) flag.RemoveMultiMesh(flag.GetMetaMesh(i));");
-        StringAssert.Contains(code, "var decal = Decal.CreateDecal(); decal.SetMaterial(material); flag.Scene.AddDecalInstance(decal, \"editor_set\", deletable: false); flag.AddComponent(decal);");
-        StringAssert.Contains(code, "decal.SetVectorArgument(TileWidth, 1f, TileWidth * DotTile, 0f); decal.SetFactor1Linear(LinearColour);");
-        Assert.IsTrue(code.IndexOf("Material.GetFromResource(", System.StringComparison.Ordinal) < code.IndexOf("RemoveMultiMesh(", System.StringComparison.Ordinal),
-            "a missing material keeps the flag: the mesh goes only once the dot can be built");
-        foreach (var call in new[] { "SetAlpha(", "FadeIn(", "FadeOut(", "SetVisibility", "SetContourColor(", "SetIsVisible(" })
-            Assert.IsFalse(code.Contains(call), $"{call} belongs to the base game's own fade and hide calls on the entity");
+        StringAssert.Contains(code, "var arrowhead = Arrowhead(); if (arrowhead == null) return; for (var i = flag.MultiMeshComponentCount - 1; i >= 0; i--) flag.RemoveMultiMesh(flag.GetMetaMesh(i)); flag.AddMesh(arrowhead.CreateCopy());");
+        StringAssert.Contains(code, "if (_tried) return _arrowhead; _tried = true;", "the mesh is built once, never per marker or per frame");
+        foreach (var call in new[] { "SetAlpha(", "FadeIn(", "FadeOut(", "SetVisibility", "SetContourColor(", "SetIsVisible(", "SetFrame(" })
+            Assert.IsFalse(code.Contains(call), $"{call} belongs to the base game's own fade and hide calls on the entity, or to the facing");
     }
 
     [TestMethod]
-    public void TheDotTile_IsTheMapsMoveTargetTile()
+    public void TheArrowheadMesh_IsTheOrderArrowsVertexColourBuild_InNeonGreen()
     {
-        // MapScreen draws the move target with tile num3 = 0 of map_circle_decal's six-tile strip when no party is under the cursor.
-        Assert.AreEqual(0, OrderFlagTint.DotTile);
+        var code = Code("Client/Adapters/OrderFlagTint.cs");
+
+        StringAssert.Contains(code, "foreach (var name in BorderRenderAdapter.AutomaticMaterials) { var source = Material.GetFromResource(name); if (source == null) continue; var material = source.CreateCopy(); material.Flags |= BorderRenderAdapter.BorderFlags(drawThroughTerrain: false);");
+        StringAssert.Contains(code, "var corners = OrderArrowhead.Triangles;");
+        StringAssert.Contains(code, "mesh.AddTriangleWithVertexColors(a, b, c, uv, uv, uv, Colour, Colour, Colour, handle); if (both) mesh.AddTriangleWithVertexColors(c, b, a, uv, uv, uv, Colour, Colour, Colour, handle);");
+        StringAssert.Contains(code, "finally { mesh.UnlockEditDataWrite(handle); } mesh.ComputeNormals(); mesh.RecomputeBoundingBox();");
+        StringAssert.Contains(code, "new(corner.X, corner.Y, OrderArrowhead.Lift)");
     }
 
     [TestMethod]
@@ -73,23 +59,71 @@ public class OrderFlagColourTests
     }
 
     [TestMethod]
-    public void ThePool_MakesEachMarkerItBuildsADot_AfterTheVanillaConstruction()
+    public void ThePool_MakesEachMarkerItBuildsAnArrowhead_AfterTheVanillaConstruction_AndTurnsItToItsFacing()
     {
         var code = Code("Client/Adapters/OrderFlagPool.cs");
 
         StringAssert.Contains(code, "entity.SetVisibilityExcludeParents(visible: false); OrderFlagTint.Apply(entity); _pool.Add(entity);");
+        StringAssert.Contains(code, "var facing = i < facings.Count ? facings[i] : Vec2.Zero; var frame = OrderArrowhead.TryUnit(facing.x, facing.y, out var x, out var y) ? OrderMarkerFacing.Frame(points[i], x, y) : new MatrixFrame(Mat3.Identity, points[i]); entity.SetFrame(ref frame);");
     }
 
     [TestMethod]
-    public void TheVanillaPatch_RemembersTheCountInThePrefix_AndMakesDotsOfOnlyTheFlagsTheLoopCreated_InSinglePlayer()
+    public void TheSeatLinePreview_GivesThePoolTheLinesFacing_AndMarshalGivesEachPointItsOwn()
     {
-        var code = Code("Client/Features/OrderFlagColour/Hooks/Patch179_OrderFlagColour.cs");
+        var seat = Code("Client/Adapters/SeatCommandAdapter.cs");
+        StringAssert.Contains(seat, "controller.SimulateNewOrderWithPositionAndDirection(_lineBegin, end, out var frames, !horizontal); OrderMarkerFacing.TryLine(controller, _lineBegin.AsVec2, end.AsVec2, !horizontal, out var facing);");
+        StringAssert.Contains(seat, "_flagPoints.Add(frame.GetGroundVec3()); _flagFacings.Add(facing);");
+        StringAssert.Contains(seat, "_flags.Show(_flagPoints, _flagFacings);");
+
+        var marshal = Code("Client/Adapters/MarshalScreenAdapter.cs");
+        StringAssert.Contains(marshal, "at.Add(new Vec3(point.X, point.Y, point.Z)); facings.Add(new Vec2(point.DirX, point.DirY));");
+        StringAssert.Contains(marshal, "_flags.Show(at, facings);");
+    }
+
+    [TestMethod]
+    public void TheVanillaPatch_RemembersTheCountInThePrefix_AndMakesArrowheadsOfOnlyTheFlagsTheLoopCreated_InSinglePlayer()
+    {
+        var code = Code(Hooks + "Patch179_OrderFlagColour.cs");
 
         StringAssert.Contains(code, "[HarmonyPatch(typeof(OrderTroopPlacer), \"AddOrderPositionEntity\")]");
         StringAssert.Contains(code, "[HarmonyPatchCategory(OrderFlagColourModule.PatchCategory)]");
         StringAssert.Contains(code, "public static void Prefix(List<GameEntity> ____orderPositionEntities, out int __state) => __state = GameNetwork.IsMultiplayer ? -1 : ____orderPositionEntities.Count;");
-        StringAssert.Contains(code, "public static void Postfix(List<GameEntity> ____orderPositionEntities, int __state)");
         StringAssert.Contains(code, "if (__state < 0) return;");
         StringAssert.Contains(code, "foreach (var index in OrderFlagTint.CreatedIndexes(__state, ____orderPositionEntities.Count)) OrderFlagTint.Apply(____orderPositionEntities[index]);");
+    }
+
+    [TestMethod]
+    public void TheVanillaPatch_TurnsTheMarkerAtTheIndexOnEveryCall_AfterTheCreatedOnesAreArrowheads()
+    {
+        var code = Code(Hooks + "Patch179_OrderFlagColour.cs");
+
+        StringAssert.Contains(code, "public static void Postfix(List<GameEntity> ____orderPositionEntities, int entityIndex, in Vec3 groundPosition, int __state)");
+        StringAssert.Contains(code, "if (entityIndex < 0 || entityIndex >= ____orderPositionEntities.Count || !OrderMarkerFacing.TryAt(groundPosition.AsVec2, out var x, out var y)) return; var frame = OrderMarkerFacing.Frame(in groundPosition, x, y); ____orderPositionEntities[entityIndex].SetFrame(ref frame);");
+        Assert.IsTrue(code.IndexOf("OrderFlagTint.Apply(", System.StringComparison.Ordinal) < code.IndexOf("OrderMarkerFacing.TryAt(", System.StringComparison.Ordinal),
+            "a new marker becomes an arrowhead before it is turned");
+    }
+
+    [DataTestMethod]
+    [DataRow("Patch179_MarkerFacingMovement", "UpdateFormationDrawingForMovementOrder", "OrderMarkerFacing.SetLine(____orderController ?? Mission.Current?.PlayerTeam?.PlayerOrderController, formationRealStartingPosition.AsVec2, formationRealEndingPosition.AsVec2, isFormationLayoutVertical);")]
+    [DataRow("Patch179_MarkerFacingFacing", "UpdateFormationDrawingForFacingOrder", "OrderMarkerFacing.SetLookAt(____orderController ?? Mission.Current?.PlayerTeam?.PlayerOrderController, screen.GetOrderFlagPosition().AsVec2);")]
+    [DataRow("Patch179_MarkerFacingDestination", "UpdateFormationDrawingForDestination", "OrderMarkerFacing.SetOwnDirections(____orderController ?? Mission.Current?.PlayerTeam?.PlayerOrderController);")]
+    [DataRow("Patch179_MarkerFacingForming", "UpdateFormationDrawingForFormingOrder", "OrderMarkerFacing.SetOwnDirections(____orderController ?? Mission.Current?.PlayerTeam?.PlayerOrderController);")]
+    public void EachDrawingMethod_SetsTheFacingInAPrefix_AndClearsItInAFinalizer_InSinglePlayer(string patch, string method, string set)
+    {
+        var code = Code(Hooks + patch + ".cs");
+
+        StringAssert.Contains(code, $"[HarmonyPatch(typeof(OrderTroopPlacer), \"{method}\")] [HarmonyPatchCategory(OrderFlagColourModule.PatchCategory)] public static class {patch}");
+        StringAssert.Contains(code, set);
+        StringAssert.Contains(code, "GameNetwork.IsMultiplayer");
+        StringAssert.Contains(code, "[HarmonyFinalizer] public static void Finalizer() => OrderMarkerFacing.Clear();");
+    }
+
+    [TestMethod]
+    public void TheFacingState_IsThreadStatic_AsTwoPatchesOnOneCallChainShareIt()
+    {
+        var code = Code("Client/Adapters/OrderMarkerFacing.cs");
+
+        foreach (var field in new[] { "private static List<FacingSource>? _sources;", "private static bool _hasOne;", "private static float _x;", "private static float _y;" })
+            StringAssert.Contains(code, "[ThreadStatic] " + field);
     }
 }

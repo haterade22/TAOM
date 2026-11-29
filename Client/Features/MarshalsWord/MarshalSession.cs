@@ -5,6 +5,7 @@ using TAOM.Client.Adapters;
 using TAOM.Core.Logging;
 using TAOM.Features.MarshalsWord;
 using TAOM.Features.MarshalsWord.Domain;
+using TAOM.Features.OrderFlagColour;
 
 namespace TAOM.Client.Features.MarshalsWord;
 
@@ -322,12 +323,29 @@ internal sealed class MarshalSession : IMarshalHookSink
 
         var points = new List<MarshalFlagPoint>();
         var seen = new HashSet<long>();
+        var route = new List<(float X, float Y)>();
+        var heights = new List<float>();
+        var ids = new List<long>();
         foreach (var company in _orders.SelectedCompanies())
         {
+            route.Clear();
+            heights.Clear();
+            ids.Clear();
             foreach (var step in _queue.Queue.StepsOf(company))
             {
-                if (step.Payload != null && seen.Add(step.Id) && _orders.TryPoint(step.Payload, out var x, out var y, out var z))
-                    points.Add(new MarshalFlagPoint(x, y, z));
+                if (step.Payload == null || !_orders.TryPoint(step.Payload, out var x, out var y, out var z))
+                    continue;
+                route.Add((x, y));
+                heights.Add(z);
+                ids.Add(step.Id);
+            }
+
+            for (var i = 0; i < route.Count; i++)
+            {
+                if (!seen.Add(ids[i]))
+                    continue;
+                OrderArrowhead.RouteHeading(route, i, out var dirX, out var dirY);
+                points.Add(new MarshalFlagPoint(route[i].X, route[i].Y, heights[i], dirX, dirY));
             }
         }
 
