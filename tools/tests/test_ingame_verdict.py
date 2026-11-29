@@ -1856,13 +1856,14 @@ class SeatOfSeeingManifestTests(unittest.TestCase):
     FIGHT_ON = "taom.seat-of-seeing.fight-on"
     TAKE = "taom.seat-of-seeing.take"
     TIME = "taom.seat-of-seeing.time"
+    TIME_BUTTONS = "taom.seat-of-seeing.time-buttons"
     RISE = "taom.seat-of-seeing.rise"
     PANEL_CLICK = "taom.seat-of-seeing.panel-click"
     COMMAND = "taom.seat-of-seeing.command"
     STAGE_ONE = (ENTER, FRAMES, LEAVE, GLIDE)
     NEW = (CURSOR, FOCUS, REOPENED, HIDE, KEEP, LET_GO)
     STAGE_FOUR_FIVE = (FIGHT_ON, TAKE)
-    STAGE_SIX_SEVEN = (TIME, RISE)
+    STAGE_SIX_SEVEN = (TIME, TIME_BUTTONS, RISE)
     STAGE_M7 = (PANEL_CLICK, COMMAND)
     EARLIER = STAGE_ONE + NEW
     ALL = EARLIER + STAGE_FOUR_FIVE + STAGE_SIX_SEVEN + STAGE_M7
