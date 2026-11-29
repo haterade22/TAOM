@@ -149,8 +149,8 @@ conditions hold, and two new traits change the damage of a blow. Nothing here ne
 
 Several keys in one `when` must all hold. An unknown key, an unknown value, an empty `when`, a missing or empty `traits`, a bad
 trait, or `functions` on an entry that is not a culture's skips that one entry with one load-time warning and counts it in
-`SkippedRows`; the row still loads, and a row that is itself skipped takes its entries with it. The dynamic keys (`outnumbered`, `winning`, `leaderDead`, `still`, `shieldWall`, `inBody`, `healthBelow`) are read since slice 3 (next section);
-`braced` is rejected by name, so a typo cannot pass for it; no slice built it (see "Cut from the issue's plan" under the spear section). An override is never conditional (a `conditional` on one skips the override). The shipped file's
+`SkippedRows`; the row still loads, and a row that is itself skipped takes its entries with it. The dynamic keys (`outnumbered`, `winning`, `leaderDead`, `still`, `shieldWall`, `braced`, `inBody`, `healthBelow`) are read since slice 3 (next section);
+`braced` was built on 2026-11-29. An override is never conditional (a `conditional` on one skips the override). The shipped file's
 conditional entries are the home-ground and sun-and-shadow rows of slice 2 and Gundabad's Last Stand row of slice 3.
 
 **Merge order.** `TroopRoleResolver` takes the mission's conditions as an input (`in MissionConditions`). The traits of a troop are
@@ -254,7 +254,7 @@ Slice 3 of [#1652](https://github.com/haterade22/TAOM/issues/1652). Three pieces
 
 **The leader's death.** `TroopRolesMissionLogic.OnAgentRemoved` hands the removed agent and his `AgentState` to `TeamBattleTicker.NoteRemoved`. When the state is `Killed` or `Unconscious` (the engine also reports a rout here, and a routed general has not fallen; review of 2026-11-29), the gate is open and `agent.Team.GeneralAgent` is that agent, it calls `Board.MarkLeaderDead(teamIndex)`: one interlocked write of a pending flag per team and one of a flag that says some team is pending. The next tick applies the marks (`ApplyPending`) before it writes the rows, once for each team, and counts the death. The reason is the thread. `Mission.OnAgentRemoved` calls the behaviors' `OnAgentRemoved` (`Mission.cs:3000-3015`), and the engine's thread table lists it under "Either: native decides, and off-main is observed" (`docs/reference/engine/mission-frame-threads-and-native-costs.md`, line 141): a v1.4.8 player log caught it off the main thread (#634). So the callback reads the agent's own team and general and writes nothing else. A mount has no team, so a dead horse marks nothing. Nothing takes the flag back: a general who falls stays fallen for the mission.
 
-**Dynamic `when` keys.** Every `conditional` entry may use them beside the static keys (a `when` may mix both). `braced` stays rejected by name; no slice built it.
+**Dynamic `when` keys.** Every `conditional` entry may use them beside the static keys (a `when` may mix both). `braced: true` holds when the troop's formation stands in the Square arrangement (`Formation.ArrangementOrder`, the read `shieldWall` makes): the stance the set-spears behaviour and the Culture Doctrine's braced walls order, and one the player can order himself. The shipped `spear` function row uses it: in a square a spearman takes 10 percent less pierce damage (a lance thrust). The first row gave blunt resist and no rout; the reviews of 2026-11-29 showed that the blunt resist could never meet a horse's charge, because the damage hook declines a charge collision for every trait, and that no rout for every spearman in any square, a player's too, is a large change with no game run. Every Square counts, whoever ordered it: the two brace behaviours, the Culture Doctrine's walls and foot charge, the Fords lanes and the player.
 
 | Key | Value | Holds when | Where the input comes from |
 |---|---|---|---|
@@ -879,9 +879,9 @@ The maintainer asked for the AI part on 2026-11-29, after the review. The probes
 
 **What it does.** A formation that the AI commands, that is on foot and that has enough spearmen stops where it stands, forms a square and holds that ground while enemy cavalry rides at it. It lets go three seconds after the threat ends, and the formation's other behaviours take over again. Standing still is what the rest of this section needs: the engine's AI braces a spearman without a shield only when he stands still, and the `setSpear` trait reads a still spearman. A formation under the player's own orders is never changed. A formation the player has handed to the AI is the AI's.
 
-**The seam.** `BehaviorSetSpears` (`Main/Features/TroopRoles/Hooks/Behaviors/`) is a formation behaviour, built on `TaomBehaviorBase` as the Culture Doctrine's behaviours are. The engine picks, twice a second for each formation, the behaviour with the highest weight times its weight factor (`FormationAI.FindBestBehavior`, `FormationAI.cs:169-210`). Every vanilla tactic sets the factor of each behaviour it does not name to zero (`FormationAI.ResetBehaviorWeights` calls the virtual `BehaviorComponent.ResetBehavior`), so a behaviour that waits for a tactic to name it would never run under a vanilla tactic. This one overrides `ResetBehavior` and keeps its factor at one; its own weight is its switch. So it works under any tactic, vanilla or TAOM, and with the Culture Doctrine off.
+**The seam.** `BehaviorSetSpears` (`Main/Features/TroopRoles/Hooks/Behaviors/`) is a formation behaviour, built on `TaomBehaviorBase` as the Culture Doctrine's behaviours are. The engine picks, twice a second for each formation, the behaviour with the highest weight times its weight factor (`FormationAI.FindBestBehavior`, `FormationAI.cs:169-210`). Every vanilla tactic sets the factor of each behaviour it does not name to zero (`FormationAI.ResetBehaviorWeights` calls the virtual `BehaviorComponent.ResetBehavior`), so a behaviour that waits for a tactic to name it would never run under a vanilla tactic. This one overrides `ResetBehavior` and keeps its factor at one; its own weight is its switch. So it works under every tactic, vanilla or TAOM, and with the Culture Doctrine off. The engine's all-out charge gives `BehaviorCharge` a factor of 10000 (`TacticCharge.cs:20-22`), so the square's weight is 100000: a formation that horse ride at sets its spears whatever its side's tactic is, and goes back to the tactic when the horse are gone. The first build used 10, which could never win under that tactic (the engine lens of 2026-11-29).
 
-**The weight** (`SpearBraceRules`, pure, unit tested). Zero unless all of these hold, tested in this order:
+**The weight** (`SpearBraceRules`, pure, unit tested). Zero unless these hold, tested in this order (the count of spearmen comes before the two scans, so a formation with few spears pays no scan):
 
 | Condition | Where it is read |
 |---|---|
@@ -889,11 +889,11 @@ The maintainer asked for the AI part on 2026-11-29, after the review. The probes
 | The AI commands the formation and it has soldiers | `Formation.IsAIControlled`, `CountOfUnits` |
 | It is on foot | `FormationQuerySystem.IsCavalryFormation` and `IsRangedCavalryFormation` both false |
 | Horse ride at it now, or did in the last 3 seconds | `EnemyScan.Pick` and `WallStances.Braced`, the test the Culture Doctrine's braced walls use: an enemy melee cavalry formation of at least 5 riders and a tenth of our number that is within 15 m, or moves at over 2 m/s toward us and arrives within 15 s |
-| At least 30 percent of its soldiers, and at least 8, have the `setSpear` trait | a count of the formation's soldiers through the profile cache, taken only while a charge is on and kept for 5 seconds |
+| At least 30 percent of its soldiers, and at least 8, have the `setSpear` trait | a count of the formation's soldiers through the profile cache, taken at most once in 5 seconds for every AI foot formation |
 
-When all hold the weight is 10, which beats a running vanilla behaviour (weight about 1, times at most 2 while it runs). No code names a function or a culture: a spearman is a soldier whose profile has `setSpear`, so the data decides.
+When all hold the weight is 100000 for the square and 5 for the screen (below). No code names a function or a culture: a spearman is a soldier whose profile has `setSpear`, so the data decides.
 
-**What it orders.** On taking the formation over: the arrangement Square and fire at will. While it runs: a Move order to the ground the charge found the formation on (a Stop order never forms a formation up; the trap sheet's "Stop order" row) and facing the enemy.
+**What it orders.** For the square: the arrangement Square and fire at will (the screen orders a Line; below). While it runs: a Move order to the ground the charge found the formation on (a Stop order never forms a formation up; the trap sheet's "Stop order" row) and facing the enemy.
 
 **How a formation gets it.** `SpearBraceInstaller.Ensure` adds one `BehaviorSetSpears` to every formation of every team, empty ones too, at the board's first run of the battle and again when the number of teams changes. A formation keeps one `FormationAI` and one behaviour list for its life (`Formation.cs:2874`, `FormationAI.cs:41`), so a formation that fills later has it already. The add runs from the mission tick on the main thread. That is safe: the engine waits for the async AI tick at the start of each frame (`Mission.OnPreTick` calls `WaitTickCompletion`, `Mission.cs:3540-3542`) and starts the next one after the mission behaviours have ticked (`Mission.cs:3753`, `:3780`), so no AI tick walks a behaviour list while one is added to. The MCM option is read there, once, and never by a behaviour.
 
@@ -904,7 +904,7 @@ When all hold the weight is 10, which beats a running vanilla behaviour (weight 
 | Work | When | Reads | Allocates | Thread |
 |---|---|---|---|---|
 | The weight of one formation | twice a second for each formation with soldiers | one volatile read, three property reads, then one walk of the enemy formations (at most 10 for each enemy team: a few cached reads each) | none | the team AI tick (the async AI thread in play) |
-| The count of the formation's spearmen | only while a charge is on, at most once in 5 seconds for each formation | one profile-cache read for each soldier of that formation | none (the delegate is made once with the behaviour) | the same |
+| The count of the formation's spearmen | at most once in 5 seconds for each AI foot formation, charge or not | one profile-cache read for each soldier of that formation | none (the delegate is made once with the behaviour) | the same |
 | Orders while set | twice a second for a formation that is set | the engine's own order writes | none | the same |
 | The hand-out | once a battle, and when a team is added | one type test for each behaviour of each formation | one small object for each formation, once | main |
 
@@ -916,10 +916,15 @@ Not measured in milliseconds: the work is on the AI thread, off the frame, and n
 |---|---|
 | `20261129-142604` | `ai_braces=3`. Riders 61 to 47, spearmen 60 to 58. `set_blows=0`, `bonus=82` |
 | `20261129-143052` | `ai_braces=2`. Riders 61 to 25, spearmen 60 to 57. `set_blows=8`, `bonus=213`, `reach_knockbacks=5` |
+| `20261129-170045` (the screen; 60 riders against 40 spearmen and 30 archers under the AI) | `ai_screens=2`, `ai_braces=3`. Riders 61 to 33, the AI side 70 to 70. `set_blows=9`, `bonus=98`, one rear |
 
 A temporary counter in the second run showed why set blows are few once the square has formed: of 69 looks at a spear thrust on a rider, 10 passed, 16 failed only because the rider was slower than 3 m/s, 7 only because the spearman moved faster than 0.5 m/s, and 36 failed both (mean speeds 2.1 m/s for the riders, 0.9 m/s for the spearmen). So the set-spear bonus counts at the charge's first contact and stops when the riders stand in the melee, which is what the trait says. The numbers were not changed.
 
-**It gives way to the Culture Doctrine's walls.** While `BehaviorBracedDefend` or `BehaviorBracedAdvance` runs a formation the weight is zero: those walls brace by themselves, and a wall that holds a choke must never go square (`BraceDecision.Defend`). In a siege the behaviour is not handed out.
+**The screen (2026-11-29).** The maintainer's point: the engine's cavalry goes for the nearest enemy formation (`Formation.CacheClosestEnemyFormation`, `Formation.cs:1494-1516`, which `BehaviorCharge`, `BehaviorTacticalCharge` and the flank behaviours target; skirmishing cavalry takes the nearest one of a size that matters), so spearmen who stand behind the line are never charged and the square never forms where it is needed. The behaviour therefore has a second mode. When enemy melee cavalry of a size that matters is within 100 m of a friendly ranged formation on foot, and the spear formation is within 80 m of those friends, it marches to a point 15 m in front of them toward the horse (halfway when the horse are nearer than 30 m) and stands there in a line, facing the horse. Its weight is then 5, so a side whose tactic is the all-out charge does not screen. It screens archers of its own team only; an allied army has its own spearmen. Two spear formations of one team go to the same point: nothing reserves a friend (whether an AI team fields two such formations was not checked). When the horse turn on the spears themselves the mode changes to the square with no gap, and back when the charge has passed. A formation that screens keeps to it until the distances pass 1.25 times the two limits. It never chases cavalry: men on foot do not catch horse. Cost: for a spear formation only, one walk of its own team's formations and, for each ranged one, one of the enemy's, twice a second on the AI thread; a formation with few spears pays only the count once in five seconds.
+
+**It gives way to the Culture Doctrine's walls.** While `BehaviorBracedDefend` or `BehaviorBracedAdvance` runs a formation the weight is zero: those walls brace by themselves, and a wall that holds a choke must never go square (`BraceDecision.Defend`). While such a wall is armed for the formation (a weight factor above zero), running or not, the behaviour keeps out, so it never takes the formation before the wall does. In a siege the behaviour is not handed out (`Mission.IsSiegeBattle`); a sally-out is another mission type and does get it.
+
+The third run shows the screen and the square working together: the AI side lost nobody. That is one battle on open ground with one seed, so it does not say the numbers are right; a result this one-sided is a reason for the maintainer to play it. The `braced` row of the spear function did not count in that run (`dynamic=0`): the spearmen took almost no blows, so the row has no game evidence yet.
 
 **Owed.**
 
@@ -929,7 +934,7 @@ A temporary counter in the second run showed why set blows are few once the squa
 
 **Cut from the issue's plan.**
 
-- The `braced` condition key of slice 3 was never built. The loader rejects it by name. The maintainer has not ruled on it.
+- The `braced` condition key of slice 3 was left out at first and built on the maintainer's word of 2026-11-29 ("Dynamic `when` keys" above).
 - Slice 10 planned an AI input claim that makes a spearman switch his weapon to its bracing usage, with a rule for a braced formation as the fallback. The probe runs showed that the engine's AI braces by itself when a soldier has no shield, a polearm with a bracing usage, and stands still, and that the shipped Gundabad spear has no bracing usage. So slice 10 built a rule with no AI input: a spearman who stands still gets the set-spear trait, shield or no shield. The maintainer then asked for the AI part (2026-11-29), and it was built on the formation, not on the soldier: "The AI sets its spears" above.
 
 **The pulse line after the review.** `first_ms=` on the rally line is the first frame on which a source pulsed. It was 3 to 7 ms with one source in the runs of 2026-11-29, whatever the roster, and it includes the first run of the pulse code. `slowest_ms=` no longer counts that frame. `nearby=` is the sum of the allies the nearby-ally queries returned; divided by the pulse counts it gives the mean size of a query.
@@ -939,6 +944,10 @@ A temporary counter in the second run showed why set blows are few once the squa
 - The pulse: `first_ms=4.300`, `slowest_ms=0.770` at 4.6 s, `total_ms=49.4` for 736 rally pulses and 337 aura pulses, `nearby=38277`. So the first pulsing frame is the 3 to 7 ms outlier of the earlier runs, and the steady peak is under 1 ms. A query returned about 36 allies on average (38277 over 1073 pulses), and the total less the first frame is about 42 microseconds a pulse. The earlier rows of the run table had the first frame inside `slowest_ms`, so they do not compare with this one. Why the first frame is slow is not measured; the first run of the pulse code is the likely cause.
 - The bane path: `bane=173`. The shipped rules cannot fire in this roster (no elf), so for this run only the deployed copy of `troop_roles.json` had a test rule: the two Rohan swords of `rohan_edoras_veteran_swordsman`, wielders of culture `vlandia`, +15 percent against `pale_uruk`. That proves the hook, the item cache, the wielder filter and the counter in a battle. It does not prove the shipped elven rows; `tools/tests/test_bane_reach.py` holds their reach. The deployed file was restored from its backup after the run (compared byte for byte).
 - Unchanged and passing: ward, knockdown, pierce, formations, general, board, resist, sway, aura (5 bearers, strength to 8.0), poison (22 hits), spear (`reach_knockbacks=12`). `nerve` skipped again (`reason=none`).
+
+**The parry probe (run `20261129-164947`).** The outside review could not say whether the engine asks for a knockdown on a blow that a weapon parried, which would let a role charge knock a man down through his parry. A temporary counter in `ChargeKnockdown` answered it: 137 asks in a battle of 150 against 150, every one with the collision result `StrikeAgent`, none `Blocked`, `Parried` or `ChamberBlocked`. So the engine does not ask about a parried blow. Five of the 137 carried no damage; the hook now declines such a blow.
+
+**Threads.** Troop Roles starts no thread. Its code runs where the engine calls it: the mission tick on the main thread (the pulse, the board, the sway, the poison, every write of morale, health or an order), the async team AI tick (the set-spears behaviour), and the engine's workers for agent ticks and blows (the damage hooks, the morale model, the knock resistances). A thread gives time that does not come out of the frame, and takes safety: two threads can touch one list at once, which is why the hooks read flat data resolved beforehand and why the sway walker guards its read of a team's list. The number of the engine's workers was not read from the engine (`TWParallel` hands the work to a native driver).
 
 **Game runs still owed for #1652** (one list; the sections above have the detail): the conditions line for each Custom Battle time option and one campaign night battle (every run so far read `light=day`, so the night half of sun and shadow has no run); an orc army by day and by night with one seed; a bane with the shipped elven rows (elves against orcs; the mechanism passed in run `20261129-131827` with a test rule); the chieftain pass and the rage; hold nerve; fear resist; home ground; a siege; a campaign battle; co-op.
 
@@ -1042,6 +1051,57 @@ The numbers are start values, chosen before any game run.
 | erebor, eredluin | on mountain 10% less cut, pierce and blunt damage taken |
 | vlandia cavalry functions | on plain or steppe +10% melee damage |
 | banes | elven arrows shot by a troop of an elven culture, and 13 elven blades in any hand: +15% against orc, goblin, pale_uruk, uruk, uruk_hai, dg_uruk and berserker |
+| spear, braced | in a square: 10% less pierce damage taken |
+
+**Every culture (2026-11-29, on the maintainer's word; start values, none tuned in a game).** The rows above for the orc cultures, the elves, the dwarves and Rohan are older; this table is the current state.
+
+| Culture id | Morale (sway) | Other rows |
+|---|---|---|
+| `gundabad` | death 0.5, kill 1.2, numbers 1.5, winning 1, general lost 35 | functions shock x1.3, berserker x1.3, shock_cavalry x1.2; banner aura charge +5% within 10 m, +3 a minute to 20; ground snow or mountain: might melee +8% missile +8%; outnumbered 2 to 1 (guard, berserker): 15% less damage taken, no rout; ground steppe: might melee +4% missile +4% |
+| `gundabad_raiders` | death 0.5, kill 1.2, numbers 1.5, winning 1, general lost 35 | functions shock x1.3, berserker x1.3, shock_cavalry x1.2; banner aura charge +5% within 10 m, +3 a minute to 20; ground snow or mountain: might melee +8% missile +8%; outnumbered 2 to 1 (guard, berserker): 15% less damage taken, no rout; ground steppe: might melee +4% missile +4% |
+| `goblin` | death 0.5, kill 1.2, numbers 1.5, winning 1, general lost 35 | ground mountain: might melee +6% missile +6% |
+| `bluecraig` | death 0.5, kill 1.2, numbers 1.5, winning 1, general lost 35 | ground mountain: might melee +6% missile +6% |
+| `mistymountainorcs` | death 0.5, kill 1.2, numbers 1.5, winning 1, general lost 35 | ground mountain: might melee +6% missile +6% |
+| `feral_orcs` | death 0.5, kill 1.2, numbers 1.5, winning 1, general lost 35 | none |
+| `mordor` | death 0.5, kill 1.2, numbers 1.5, winning 1, general lost 35 | ground desert or swamp: might melee +6% missile +6% |
+| `dolguldur` | death 0.5, kill 1.2, numbers 1.5, winning 1, general lost 35 | ground forest: might melee +6% missile +6% |
+| `isengard` | death 0.8, kill 1, numbers 0.5, winning 0.5, general lost 20 | functions shock x1.15, berserker x1.2; shieldWall (line, guard, spear): 8% less damage taken |
+| `rivendell` | death 1.3, kill 1, numbers 0.3, winning 0.5, general lost 25 | ground forest: might melee +8% missile +8%; night (bowman): might missile +5% |
+| `lindon` | death 1.3, kill 1, numbers 0.3, winning 0.5, general lost 25 | ground forest: might melee +8% missile +8%; night (bowman): might missile +5% |
+| `lothlorien` | death 1.3, kill 1, numbers 0.3, winning 0.5, general lost 25 | ground forest: might melee +10% missile +10%; night (bowman): might missile +5% |
+| `mirkwood` | death 1.3, kill 1, numbers 0.3, winning 0.5, general lost 25 | ground forest: might melee +10% missile +10%; night (bowman): might missile +5% |
+| `mirkwood_stalkers` | none | ground forest: might melee +10% missile +10% |
+| `erebor` | death 0.6, kill 1, numbers 0.3, winning 0.5, general lost 15 | ground mountain or snow: 10% less damage taken; ground steppe: 5% less damage taken; outnumbered 1.5 to 1 (line, guard, spear): 10% less damage taken, no rout |
+| `eredluin` | death 0.6, kill 1, numbers 0.3, winning 0.5, general lost 15 | ground mountain or snow: 10% less damage taken; ground steppe: 5% less damage taken; outnumbered 1.5 to 1 (line, guard, spear): 10% less damage taken, no rout |
+| `erebor_warriors` | none | ground mountain or snow: 10% less damage taken; ground steppe: 5% less damage taken |
+| `gondor` | death 0.8, kill 1, numbers 0.5, winning 0.5, general lost 20 | siege: 8% less damage taken; shieldWall (line, guard, spear): 8% less damage taken |
+| `arthedain` | death 0.8, kill 1, numbers 0.5, winning 0.5, general lost 20 | ground forest (bowman): might missile +6%; outnumbered 1.5 to 1: might melee +8% |
+| `cardolan` | death 0.9, kill 1, numbers 0.5, winning 0.5, general lost 20 | ground plain (shock_cavalry): might melee +6%; outnumbered 1.5 to 1: might melee +6% |
+| `rhudaur` | death 1.2, kill 1.2, numbers 1, winning 0.8, general lost 30 | functions shock x1.15; ground mountain or forest: might melee +6% |
+| `umbar` | death 1, kill 1.2, numbers 0.8, winning 1, general lost 25 | winning: might melee +6% |
+| `vlandia` | death 1, kill 1, numbers 0.3, winning 0.5, rage +15% melee for 30 s | functions shock_cavalry x1.2; banner aura charge +5% within 10 m, +3 a minute to 20; ground plain or steppe (melee_cavalry, shock_cavalry, horse_archer): might melee +10% |
+| `sturgia` | death 0.9, kill 1, numbers 0.5, winning 0.5, general lost 20 | ground plain or snow (bowman, crossbowman): might missile +8%; siege (bowman, crossbowman): might missile +6% |
+| `southrhovanion` | death 0.9, kill 1.1, numbers 0.5, winning 0.5, general lost 20 | ground plain or steppe (shock_cavalry, horse_archer): might melee +8% |
+| `dorwinion` | death 1.1, kill 1, numbers 0.8, winning 0.5, general lost 20 | ground plain: might melee +5% missile +5% |
+| `anduinvale` | death 0.8, kill 1.2, numbers 0.3, winning 0.5, rage +15% melee for 30 s | functions shock x1.2; ground forest or mountain: might melee +8% |
+| `angaladh` | death 0.9, kill 1, numbers 0.5, winning 0.5, general lost 20 | ground forest: might melee +8% missile +8% |
+| `khuzait` | death 0.9, kill 1.1, numbers 0.8, winning 0.8, general lost 25 | functions shock_cavalry x1.1; ground steppe or plain (melee_cavalry, shock_cavalry, horse_archer): might melee +8% missile +8% |
+| `aserai` | death 1, kill 1.2, numbers 0.8, winning 0.8, general lost 30 | functions shock_cavalry x1.15; ground desert: might melee +8% missile +8% |
+| `shaghana` | death 1, kill 1.1, numbers 0.8, winning 0.8, general lost 25 | ground desert or steppe: might melee +6% missile +6% |
+| `empire` | death 1.2, kill 1.3, numbers 1.2, winning 1, general lost 30 | functions shock x1.2; ground mountain or forest: might melee +8% |
+| `battania` | death 0.9, kill 1.1, numbers 0.8, winning 0.8, general lost 25 | functions shock_cavalry x1.1; ground steppe or plain: might melee +6% missile +6% |
+| `abanissa` | death 1, kill 1.2, numbers 0.8, winning 0.8, general lost 30 | ground desert: might melee +8% missile +8% |
+| `dunland_raiders` | death 1.2, kill 1.3, numbers 1.2, winning 1, general lost 30 | functions shock x1.2; ground mountain or forest: might melee +8% |
+| `gondor_soldiers` | death 0.8, kill 1, numbers 0.5, winning 0.5, general lost 20 | siege: 8% less damage taken; shieldWall (line, guard, spear): 8% less damage taken |
+| `harad_raiders` | death 1, kill 1.2, numbers 0.8, winning 0.8, general lost 30 | functions shock_cavalry x1.15; ground desert: might melee +8% missile +8% |
+| `rhun_raiders` | death 0.9, kill 1.1, numbers 0.8, winning 0.8, general lost 25 | functions shock_cavalry x1.1; ground steppe or plain (melee_cavalry, shock_cavalry, horse_archer): might melee +8% missile +8% |
+| `umbar_corsairs` | death 1, kill 1.2, numbers 0.8, winning 1, general lost 25 | winning: might melee +6% |
+
+In the sway column, death and kill multiply what a death costs the dying soldier's side and what a kill gives the killer's; numbers and winning are the weights of the slow drift; general lost is the morale each soldier loses when the general falls. The six vanilla ids are Rohan (`vlandia`), Dale (`sturgia`), the Easterlings (`khuzait`), the Haradrim (`aserai`), the Dunlendings (`empire`) and Khand (`battania`). A bandit culture carries its parent people's row. The table is written from the data file (`python` over `troop_roles.json`, 2026-11-29); the file wins where they differ.
+
+**Overrides.** 15 troops are guards and 7 are berserkers (count them with `python -c "import json;d=json.load(open('Main/_Module/ModuleData/troop_roles/troop_roles.json',encoding='utf-8'))['overrides'];print(len(d))"`). A troop named a berserker is one, at any level. A guard is a high foot troop whose kit role was line and who carries a shield, so the change costs him no trait and his missile ward can work; a spear or shock troop is never made a guard (the first list did that to ten troops, and the review of 2026-11-29 took them out). Not every culture has such a troop, so not every culture has a guard. A role belongs to the troop: a promoted soldier takes the role of his new troop, whatever his old one was (the maintainer, 2026-11-29).
+
+**Poison and the sun (the maintainer, 2026-11-29).** The race rows reach every soldier of the race: troops, lords and a player hero. That is intended.
 
 ### MCM: `Battle Balance / Troop Roles`
 
@@ -1417,6 +1477,8 @@ be compared with the battle's events. No battle of 1000 soldiers has been run, a
 - 2026-11-29: the deep review of #1652 ([RCA](../reviews/rca-troop-roles-phase2-2026-11-29.md)). `wielderCultures` on a bane rule (the elven arrow bane reached Gondor and Umbar archers); the bane item cache emptied at each mission's end; a mount's kill gain goes to its rider's culture; only a killed or struck-down general marks the leader dead; `RallyPulseScheduler.Restart` at the battle's first tick; `first_ms=` and `nearby=` on the rally line, and `slowest_ms=` no longer counts the first pulsing frame, so its values before and after this date do not compare.
 - 2026-11-29: the AI part of slice 10, on the maintainer's word. `BehaviorSetSpears`: an AI formation with enough spearmen stands in a square while horse ride at it; the MCM option `AI Spearmen Stand Against A Charge`; `ai_braces=` on the spear line. Also on his word: the sway walker skips a soldier when his team's list shrinks on another thread during the read, and aura rows past the 16 a pulse carries are counted (`rows_dropped=` on the aura line) and logged once a mission.
 - 2026-11-29: the outside review (Gemini, two blind runs; [RCA](../reviews/rca-troop-roles-phase2-2026-11-29.md) "Outside review"). A role charge's knockdown chance is lowered by the victim's knockdown resist (the roll answers before the engine's rule that reads the resistance, so the resist never counted against it); the set-spears behaviour weighs nothing while a braced wall of the Culture Doctrine runs the formation and is not handed out in a siege; a stand-down of the board, the sway or the poison clears its state, and a poison stand-down fails the poison line; `slowest_at` is 0 when no second frame pulsed.
+- 2026-11-29 (the evening review: three lenses and the outside reviewer): ten guard overrides on spear and shock troops removed and four goblin elites added; `guard` added to two shield-wall rows; the `braced` row is a pierce resist; rows for Khand, Abanissa and five bandit cultures; the square outweighs the all-out charge; the behaviour keeps out while a braced wall is armed.
+- 2026-11-29 (evening, on the maintainer's word): the `braced` condition key; the screen mode of the set-spears behaviour; identity rows for every culture, with mountain, snow and steppe for the dwarves; one guard override for each culture and the berserkers by name; a role charge declines a blow that did no damage (the parry probe).
 
 ## GitHub Issue
 

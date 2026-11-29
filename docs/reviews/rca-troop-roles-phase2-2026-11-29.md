@@ -96,6 +96,30 @@ Left UNVERIFIED by both the reviewer and the cross-examiner: whether the engine 
 weapon parried (a role charge would then knock down through a parry), what native code puts in a rider's
 velocity, and how the co-op layer replicates a health write.
 
+## Evening review (the screen, the `braced` key, the culture rows)
+
+After the checkpoint commit `35bedf337` the maintainer asked for more: the `braced` key, rows for every culture, and
+a way for spearmen to be the cavalry's nearest target. That change had a review of its own before its commit:
+lenses 5, 2 and 7, and two blind Gemini runs. Two HIGH findings, both in data the orchestrator wrote by name.
+
+| # | Sev | Finding | Category | Why missed | Preventive action |
+|---|---|---|---|---|---|
+| E1 | HIGH (XML, outside) | Ten troops were made guards by their names. Five carry no shield, so the guard's missile ward could never work for them, and nine were spear troops, which lost the set spear, the reach, the bonus against riders and their place in the spear formation. | An override chosen by a name, not by what the troop carries and what the change takes away | The list was built from a search for "guard" and "warden" in troop ids. Nobody asked what each troop loses. | The ten are removed. The rule is in the data note and the feature doc: a guard is a foot troop whose kit role was line and who carries a shield. FOLLOW-UP: no issue: a gate for "a guard override carries a shield in every battle set" is worth writing when the next culture gets overrides. |
+| E2 | HIGH (XML) | Gondor's Fountain Guard and the Orthanc bodyguard became guards and fell out of their culture's shield-wall row, which listed line and spear only. | A filter list not read again after a role changed | The override and the culture row were written in one script, in two places. | `guard` is in both lists. |
+| E3 | HIGH by the outside reviewer, MEDIUM here | The `braced` row gave blunt resist "against a horse's charge". The damage hook declines a charge collision for every trait, so the row could never do that. | A data row written for an effect the code path does not reach | The author reasoned from the damage type, not from the hook's first test. | The row is a small pierce resist, and the no-rout part is gone. |
+| E4 | MEDIUM (Engine) | The square's weight was 10 with the comment "ten wins whatever the tactic chose". The engine's all-out charge gives its behaviour a factor of 10000, so an AI side in that tactic never set its spears. | A claim about the engine made from one method, not from its callers | `FindBestBehavior` was read; the tactics that set the factors were not. | The weight is 100000, with the engine lines in the comment and a test that names them. |
+| E5 | MEDIUM (outside) | The behaviour kept out only while a Culture Doctrine braced wall was already running, so it could take the formation first and lock the wall out. | A guard on "is running" where "is armed" was meant | The first fix answered the reviewer's sentence, not the state behind it. | It reads the walls' weight factors. |
+
+Corrected without a row: a stale held ground after a square turned into a screen; an invalid screen anchor; dead
+list entries; two cultures with no row (Khand, Abanissa) and five bandit cultures; a culture table in the doc that
+left values out (the table is now written from the data file); the zero-damage test reads the blow.
+
+Left for the maintainer: a dwarven spearman can reach 20 percent less damage with 10 more against pierce in a
+square; two spear formations of one team screen the same point; a formation that no tactic has named yet can be run
+by the behaviour at weight zero for a moment (the engine lens, hypothetical).
+
+The fixes of this review were tested and run in the game, and not reviewed again.
+
 ## Root-cause pattern
 
 F1 is a reverse-reach miss. A rule that grants something through a shared object (an item, a scene, a race row)

@@ -10,17 +10,11 @@ namespace TAOM.Features.TroopRoles;
 /// Reads one conditional entry of a row, <c>{ "when": {...}, "traits": {...} }</c> (#1652 slice 1), for the loader. An entry that is
 /// wrong in any way is refused whole, with the first problem as its reason: half a condition would fire on blows it was not meant for.
 /// The <c>when</c> keys are the static ones (light, weather, ground, siege) and, since slice 3, the dynamic ones (outnumbered, winning,
-/// leaderDead, still, shieldWall, inBody, healthBelow). <c>braced</c> belongs to a later slice and is rejected by name, so that a slice turns
-/// it on on purpose and a typo cannot pass for it. An entry with a dynamic key may carry only might, holdNerve and the four damage percents of resist (the five resistances of #1652 slice 4 are baked, so a dynamic entry that names one is refused). A culture's
+/// leaderDead, still, shieldWall, inBody, healthBelow). <c>braced</c> is one of them since 2026-11-29. An entry with a dynamic key may carry only might, holdNerve and the four damage percents of resist (the five resistances of #1652 slice 4 are baked, so a dynamic entry that names one is refused). A culture's
 /// entry may carry <c>functions</c>.
 /// </summary>
 internal static class ConditionalRowsReader
 {
-    private static readonly string[] KeysOfLaterSlices =
-    {
-        "braced",
-    };
-
     private static readonly JsonSerializer Strict = JsonSerializer.Create(new JsonSerializerSettings
     {
         MissingMemberHandling = MissingMemberHandling.Error,
@@ -116,9 +110,7 @@ internal static class ConditionalRowsReader
             default:
                 if (parts.TryRead(member, out var dynamicProblem))
                     return dynamicProblem;
-                return Array.IndexOf(KeysOfLaterSlices, member.Name) >= 0
-                    ? "when." + member.Name + " is a dynamic condition of a later slice (#1652) and is not read yet"
-                    : "unknown when key '" + member.Name + "'";
+                return "unknown when key '" + member.Name + "'";
         }
     }
 

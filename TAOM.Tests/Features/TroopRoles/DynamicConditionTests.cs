@@ -157,4 +157,15 @@ public class DynamicConditionTests
         Assert.AreEqual(DynamicNeeds.Team | DynamicNeeds.Health, new DynamicCondition(winning: true, healthBelow: 0.5f).Needs);
         Assert.AreEqual(DynamicNeeds.None, new DynamicCondition().Needs);
     }
+
+    [TestMethod]
+    public void Braced_HoldsOnlyInAFormationThatStandsInTheSquare()
+    {
+        var sut = new DynamicCondition(braced: true);
+
+        Assert.IsTrue(sut.Holds(Inputs(formation: new FormationReading(true, false, 30, square: true))));
+        Assert.IsFalse(sut.Holds(Inputs(formation: new FormationReading(true, true, 30))), "a shield wall is not the square");
+        Assert.IsFalse(sut.Holds(Inputs(formation: new FormationReading(false, false, 30, square: true))), "a troop with no formation is braced in none");
+        Assert.AreEqual(DynamicNeeds.Formation, sut.Needs);
+    }
 }

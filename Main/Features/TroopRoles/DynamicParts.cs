@@ -17,6 +17,7 @@ internal sealed class DynamicParts
     private bool? _leaderDead;
     private bool _still;
     private bool _shieldWall;
+    private bool _braced;
     private int _inBody;
     private float _healthBelow = float.NaN;
     private bool _any;
@@ -61,6 +62,12 @@ internal sealed class DynamicParts
                 else
                     problem = "when.shieldWall must be true";
                 break;
+            case "braced":
+                if (value.Type == JTokenType.Boolean && (bool)value)
+                    _braced = true;
+                else
+                    problem = "when.braced must be true";
+                break;
             case "inBody":
                 if (value.Type == JTokenType.Integer && (long)value >= 1 && (long)value <= int.MaxValue)
                     _inBody = (int)(long)value;
@@ -83,7 +90,7 @@ internal sealed class DynamicParts
 
     /// <summary>The condition the keys made; null when the <c>when</c> named no dynamic key.</summary>
     internal DynamicCondition? ToCondition() =>
-        _any ? new DynamicCondition(_outnumbered, _winning, _leaderDead, _still, _shieldWall, _inBody, _healthBelow) : null;
+        _any ? new DynamicCondition(_outnumbered, _winning, _leaderDead, _still, _shieldWall, _inBody, _healthBelow, _braced) : null;
 
     private static bool IsNumber(JToken value) => value.Type == JTokenType.Integer || value.Type == JTokenType.Float;
 }

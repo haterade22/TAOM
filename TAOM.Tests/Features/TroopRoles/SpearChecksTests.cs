@@ -45,7 +45,7 @@ public class SpearChecksTests
     {
         TroopRoleChecks.Spear(_log, Key, Spears());
 
-        _log.Received(1).Pass(TroopRoleChecks.SpearId, Key, "set_blows=12 rear_rolls=40 rears=9 reach_thrusts=25 reach_asks=22 reach_knockbacks=31 nontip_blows=7 ai_braces=0");
+        _log.Received(1).Pass(TroopRoleChecks.SpearId, Key, "set_blows=12 rear_rolls=40 rears=9 reach_thrusts=25 reach_asks=22 reach_knockbacks=31 nontip_blows=7 ai_braces=0 ai_screens=0");
         Assert.AreEqual(1, _log.ReceivedCalls().Count());
     }
 
@@ -71,7 +71,7 @@ public class SpearChecksTests
     {
         TroopRoleChecks.Spear(_log, Key, new TroopRoleSnapshot());
 
-        _log.Received(1).Skip(TroopRoleChecks.SpearId, Key, "reason=no-spear-blows set_blows=0 rear_rolls=0 rears=0 reach_thrusts=0 reach_asks=0 reach_knockbacks=0 nontip_blows=0 ai_braces=0");
+        _log.Received(1).Skip(TroopRoleChecks.SpearId, Key, "reason=no-spear-blows set_blows=0 rear_rolls=0 rears=0 reach_thrusts=0 reach_asks=0 reach_knockbacks=0 nontip_blows=0 ai_braces=0 ai_screens=0");
         Assert.AreEqual(1, _log.ReceivedCalls().Count());
     }
 
@@ -85,7 +85,7 @@ public class SpearChecksTests
 
         TroopRoleChecks.Spear(_log, Key, s);
 
-        _log.Received(1).Skip(TroopRoleChecks.SpearId, Key, $"reason=none-fired set_blows=0 rear_rolls=4 rears=0 reach_thrusts={thrusts} reach_asks={asks} reach_knockbacks=0 nontip_blows=2 ai_braces=0");
+        _log.Received(1).Skip(TroopRoleChecks.SpearId, Key, $"reason=none-fired set_blows=0 rear_rolls=4 rears=0 reach_thrusts={thrusts} reach_asks={asks} reach_knockbacks=0 nontip_blows=2 ai_braces=0 ai_screens=0");
         Assert.AreEqual(1, _log.ReceivedCalls().Count());
     }
 
@@ -101,8 +101,8 @@ public class SpearChecksTests
     [TestMethod]
     public void Spear_PassAndSkipDetails_MatchTheManifestRegexes()
     {
-        const string pass = @"^set_blows=[0-9]+ rear_rolls=[0-9]+ rears=[0-9]+ reach_thrusts=[0-9]+ reach_asks=[0-9]+ reach_knockbacks=[0-9]+ nontip_blows=[0-9]+ ai_braces=[0-9]+$";
-        const string skip = @"^reason=(no-spear-blows|none-fired) set_blows=[0-9]+ rear_rolls=[0-9]+ rears=[0-9]+ reach_thrusts=[0-9]+ reach_asks=[0-9]+ reach_knockbacks=[0-9]+ nontip_blows=[0-9]+ ai_braces=[0-9]+$";
+        const string pass = @"^set_blows=[0-9]+ rear_rolls=[0-9]+ rears=[0-9]+ reach_thrusts=[0-9]+ reach_asks=[0-9]+ reach_knockbacks=[0-9]+ nontip_blows=[0-9]+ ai_braces=[0-9]+ ai_screens=[0-9]+$";
+        const string skip = @"^reason=(no-spear-blows|none-fired) set_blows=[0-9]+ rear_rolls=[0-9]+ rears=[0-9]+ reach_thrusts=[0-9]+ reach_asks=[0-9]+ reach_knockbacks=[0-9]+ nontip_blows=[0-9]+ ai_braces=[0-9]+ ai_screens=[0-9]+$";
         var details = new System.Collections.Generic.List<(string kind, string detail)>();
         var log = Substitute.For<IOutcomeLog>();
         log.When(l => l.Pass(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>())).Do(c => details.Add(("pass", (string)c[2])));
@@ -125,7 +125,7 @@ public class SpearChecksTests
         var calls = _log.ReceivedCalls().Select(c => (string)c.GetArguments()[0]!).ToList();
         Assert.AreEqual(TroopRoleChecks.PoisonId, calls[calls.Count - 2]);
         Assert.AreEqual(TroopRoleChecks.SpearId, calls[calls.Count - 1]);
-        _log.Received(1).Pass(TroopRoleChecks.SpearId, Key, "set_blows=12 rear_rolls=40 rears=9 reach_thrusts=25 reach_asks=22 reach_knockbacks=31 nontip_blows=7 ai_braces=0");
+        _log.Received(1).Pass(TroopRoleChecks.SpearId, Key, "set_blows=12 rear_rolls=40 rears=9 reach_thrusts=25 reach_asks=22 reach_knockbacks=31 nontip_blows=7 ai_braces=0 ai_screens=0");
     }
 
     [TestMethod]

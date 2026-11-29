@@ -251,14 +251,14 @@ public static class TroopRoleChecks
 
     /// <summary>
     /// The two spear traits of #1652 slice 10: the blows a set spear raised, the rolls drawn for a rear and the rolls that reared, the polearm thrusts and the knock-back asks a reach met, the
-    /// knock-back decisions it raised (decisions, not men pushed) and the non-tip thrusts it raised. ai_braces is the times an AI formation set its spears against a charge. A set blow, a reach knock-back or an AI brace passes. Otherwise it skips with the same eight counts:
+    /// knock-back decisions it raised (decisions, not men pushed) and the non-tip thrusts it raised. ai_braces is the times an AI formation set its spears against a charge. A set blow, a reach knock-back or an AI brace passes. ai_screens is the times an AI spear formation began to screen friends. Otherwise it skips with the same nine counts:
     /// <c>none-fired</c> when a reach saw a thrust or an ask, <c>no-spear-blows</c> when it saw neither.
     /// </summary>
     public static void Spear(IOutcomeLog log, string key, TroopRoleSnapshot s)
     {
-        var counts = Text("set_blows={0} rear_rolls={1} rears={2} reach_thrusts={3} reach_asks={4} reach_knockbacks={5} nontip_blows={6} ai_braces={7}",
-            s.SetBlows, s.RearRolls, s.Rears, s.ReachThrusts, s.ReachAsks, s.ReachKnockbacks, s.NonTipBlows, s.AiBraces);
-        if (s.SetBlows > 0 || s.ReachKnockbacks > 0 || s.AiBraces > 0)
+        var counts = Text("set_blows={0} rear_rolls={1} rears={2} reach_thrusts={3} reach_asks={4} reach_knockbacks={5} nontip_blows={6} ai_braces={7} ai_screens={8}",
+            s.SetBlows, s.RearRolls, s.Rears, s.ReachThrusts, s.ReachAsks, s.ReachKnockbacks, s.NonTipBlows, s.AiBraces, s.AiScreens);
+        if (s.SetBlows > 0 || s.ReachKnockbacks > 0 || s.AiBraces > 0 || s.AiScreens > 0)
             log.Pass(SpearId, key, counts);
         else
             log.Skip(SpearId, key, (s.ReachThrusts > 0 || s.ReachAsks > 0 ? "reason=none-fired " : "reason=no-spear-blows ") + counts);

@@ -186,26 +186,25 @@ public class ConditionalRowsConfigTests
     }
 
     [TestMethod]
-    public void Conditional_BracedIsStillAKeyOfALaterSlice_AndIsRejectedToday()
+    public void Conditional_Braced_IsADynamicKey()
     {
         Write(OnFunction(Entry("{ \"braced\": true }")));
 
         var config = _sut.GetConfig();
 
-        Assert.IsFalse(config.FunctionConditionals.ContainsKey(TroopRoleFunction.Line));
-        AssertSkippedOnce(config, "braced");
-        _logger.Received().LogWarning(Arg.Is<string>(s => s.Contains("braced") && s.Contains("later slice")));
+        Assert.AreEqual(0, config.SkippedRows);
+        var entry = config.FunctionConditionals[TroopRoleFunction.Line][0];
+        Assert.IsTrue(entry.When.Dynamic!.Braced);
     }
 
     [TestMethod]
-    public void Conditional_BracedBesideAStaticKey_SkipsTheWholeEntry()
+    public void Conditional_BracedFalse_SkipsTheEntry()
     {
-        Write(OnFunction(Entry("{ \"light\": \"night\", \"braced\": true }")));
+        Write(OnFunction(Entry("{ \"braced\": false }")));
 
         var config = _sut.GetConfig();
 
-        Assert.IsFalse(config.FunctionConditionals.ContainsKey(TroopRoleFunction.Line), "half a condition would fire on the wrong blows");
-        Assert.AreEqual(1, config.SkippedRows);
+        AssertSkippedOnce(config, "braced");
     }
 
     [TestMethod]

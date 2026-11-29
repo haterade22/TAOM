@@ -1656,7 +1656,7 @@ class RolesSpearsStepTests(unittest.TestCase):
         self.assertIn(("steps", "roles_spears"), trial.arm_pairs(known, "E:/out"))
 
     def test_a_spears_run_that_passes_exits_zero_and_names_the_checks(self):
-        extra = (self.SPEAR_CHECK.format(result="skip", facts="reason=none-fired set_blows=0 rear_rolls=0 rears=0 reach_thrusts=120 reach_asks=70 reach_knockbacks=0 nontip_blows=14 ai_braces=0"),)
+        extra = (self.SPEAR_CHECK.format(result="skip", facts="reason=none-fired set_blows=0 rear_rolls=0 rears=0 reach_thrusts=120 reach_asks=70 reach_knockbacks=0 nontip_blows=14 ai_braces=0 ai_screens=0"),)
         code, why = judge(FINAL, None, self.spears_log(extra=extra), steps=self.RUN)
         self.assertEqual(code, 0, why)
         self.assertIn("1 steps with a PASS line", why)
@@ -1684,11 +1684,11 @@ class RolesSpearsStepTests(unittest.TestCase):
         self.assertIn('glob("hud_*.bmp")', (REPO / "tools" / "run_fords_autorun.py").read_text(encoding="utf-8"))
 
     def test_the_manifest_regexes_read_the_spear_line_the_game_writes(self):
-        pass_re = re.compile(r"\[Check\] id=taom\.troop-roles\.spear result=pass set_blows=[0-9]+ rear_rolls=[0-9]+ rears=[0-9]+ reach_thrusts=[0-9]+ reach_asks=[0-9]+ reach_knockbacks=[0-9]+ nontip_blows=[0-9]+ ai_braces=[0-9]+$")
-        skip_re = re.compile(r"\[Check\] id=taom\.troop-roles\.spear result=skip reason=(no-spear-blows|none-fired) set_blows=[0-9]+ rear_rolls=[0-9]+ rears=[0-9]+ reach_thrusts=[0-9]+ reach_asks=[0-9]+ reach_knockbacks=[0-9]+ nontip_blows=[0-9]+ ai_braces=[0-9]+$")
-        self.assertTrue(pass_re.search("[Check] id=taom.troop-roles.spear result=pass set_blows=0 rear_rolls=0 rears=0 reach_thrusts=120 reach_asks=70 reach_knockbacks=3 nontip_blows=0 ai_braces=0"))
-        self.assertTrue(skip_re.search("[Check] id=taom.troop-roles.spear result=skip reason=none-fired set_blows=0 rear_rolls=0 rears=0 reach_thrusts=120 reach_asks=70 reach_knockbacks=0 nontip_blows=0 ai_braces=0"))
-        self.assertTrue(skip_re.search("[Check] id=taom.troop-roles.spear result=skip reason=no-spear-blows set_blows=0 rear_rolls=0 rears=0 reach_thrusts=0 reach_asks=0 reach_knockbacks=0 nontip_blows=0 ai_braces=0"))
+        pass_re = re.compile(r"\[Check\] id=taom\.troop-roles\.spear result=pass set_blows=[0-9]+ rear_rolls=[0-9]+ rears=[0-9]+ reach_thrusts=[0-9]+ reach_asks=[0-9]+ reach_knockbacks=[0-9]+ nontip_blows=[0-9]+ ai_braces=[0-9]+ ai_screens=[0-9]+$")
+        skip_re = re.compile(r"\[Check\] id=taom\.troop-roles\.spear result=skip reason=(no-spear-blows|none-fired) set_blows=[0-9]+ rear_rolls=[0-9]+ rears=[0-9]+ reach_thrusts=[0-9]+ reach_asks=[0-9]+ reach_knockbacks=[0-9]+ nontip_blows=[0-9]+ ai_braces=[0-9]+ ai_screens=[0-9]+$")
+        self.assertTrue(pass_re.search("[Check] id=taom.troop-roles.spear result=pass set_blows=0 rear_rolls=0 rears=0 reach_thrusts=120 reach_asks=70 reach_knockbacks=3 nontip_blows=0 ai_braces=0 ai_screens=0"))
+        self.assertTrue(skip_re.search("[Check] id=taom.troop-roles.spear result=skip reason=none-fired set_blows=0 rear_rolls=0 rears=0 reach_thrusts=120 reach_asks=70 reach_knockbacks=0 nontip_blows=0 ai_braces=0 ai_screens=0"))
+        self.assertTrue(skip_re.search("[Check] id=taom.troop-roles.spear result=skip reason=no-spear-blows set_blows=0 rear_rolls=0 rears=0 reach_thrusts=0 reach_asks=0 reach_knockbacks=0 nontip_blows=0 ai_braces=0 ai_screens=0"))
         self.assertFalse(pass_re.search("[Check] id=taom.troop-roles.spear result=pass set_blows=1 rear_rolls=0 rears=0 reach_knockbacks=0 nontip_blows=0"), "the old five-count line no longer matches")
 
 

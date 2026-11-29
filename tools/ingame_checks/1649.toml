@@ -49,15 +49,15 @@
 # Skip reasons of the #1652 lines: board no-ticks; nerve, resist and poison none; sway none or no-sway; aura
 #   no-sources; spear none-fired or no-spear-blows.
 # aura: rows_dropped= the aura rows that did not fit in a pulse (a source may carry 16); above 0 means the data gives a
-#   source too many rows. spear: ai_braces= the times an AI formation set its spears against a charge.
+#   source too many rows. spear: ai_braces= the times an AI formation set its spears against a charge, ai_screens= the
+#   times one began to screen friendly archers from enemy horse.
 # nerve: held= the times a soldier at the panic floor was kept from routing by a hold-nerve rule (Last Stand).
 #   One count is one fall to the floor, not one tick.
 # The unattended proof: /game-run (a Custom Battle) with Enable Troop Roles on. It covers AI soldiers; the
 # formations check needs a battle the player leads, and the encyclopedia line needs a person.
 issue = 1649
 title = "Troop roles: a weight and a function for each troop, with traits, morale by tier and formations by role"
-# fixed_in is the trunk commit the feature branch was cut from. The feature's commit replaces it, and removes
-# allow_dirty: until that commit exists, the only build that holds the check lines is an uncommitted one.
+# fixed_in is the feature's commit on feat/troop-traits.
 fixed_in = "35bedf337"
 logs = ["taom"]
 
@@ -177,7 +177,7 @@ absence = "not-reached"
 id = "taom.troop-roles.spear"
 needs = "a battle in which a set spear changes a blow (spearmen who stand against a cavalry charge) or reach raises a knock-back decision"
 reached = ['\[Check\] id=taom\.troop-roles\.spear result=(pass|fail)']
-pass = ['\[Check\] id=taom\.troop-roles\.spear result=pass set_blows=[0-9]+ rear_rolls=[0-9]+ rears=[0-9]+ reach_thrusts=[0-9]+ reach_asks=[0-9]+ reach_knockbacks=[0-9]+ nontip_blows=[0-9]+ ai_braces=[0-9]+$']
+pass = ['\[Check\] id=taom\.troop-roles\.spear result=pass set_blows=[0-9]+ rear_rolls=[0-9]+ rears=[0-9]+ reach_thrusts=[0-9]+ reach_asks=[0-9]+ reach_knockbacks=[0-9]+ nontip_blows=[0-9]+ ai_braces=[0-9]+ ai_screens=[0-9]+$']
 fail = ['\[Check\] id=taom\.troop-roles\.spear result=fail']
 absence = "not-reached"
 

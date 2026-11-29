@@ -2588,3 +2588,7 @@ The Gundabad mountain troll was made by copying the hill troll's block, five day
 ### A rule that grants through an item reaches everyone who carries the item (elven arrow bane, 2026-11-29)
 
 The elven arrow bane of #1652 selected arrows by item culture, and Gondor and Umbar troops carry elven arrows, so they got the elven bonus against orcs. The builder had checked which elven troops carry the weapons, never who else does. Before a rule keys on a shared object (an item, a scene, a race row), count its holders in every troop, lord and kit file, not only in the files it was written for. Gate: `tools/tests/test_bane_reach.py`. Record: [RCA](../rca-troop-roles-phase2-2026-11-29.md) F1.
+
+### A role override is chosen by the kit and by what it takes away, never by the name (guard overrides, 2026-11-29)
+
+Ten troops were made guards because their ids say guard or warden. Five carry no shield, so the guard's missile ward could not work, and nine lost every spear trait, because a function override replaces the whole function. Before an override: read the troop's battle sets for what the new function needs, and list the traits of the old function it will lose. The rule for guards is in the `_overrides` note of `troop_roles.json`. Record: [RCA](../rca-troop-roles-phase2-2026-11-29.md) E1.

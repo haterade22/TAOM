@@ -153,24 +153,26 @@ public class DynamicWhenConfigTests
     }
 
     [TestMethod]
-    public void When_Braced_IsStillRejectedAsALaterSlice()
+    public void When_Braced_Reads()
     {
         Write(OnLine(Entry("{ \"braced\": true }")));
 
         var config = _sut.GetConfig();
 
-        Assert.IsFalse(config.FunctionConditionals.ContainsKey(TroopRoleFunction.Line));
-        Assert.AreEqual(1, config.SkippedRows);
-        _logger.Received().LogWarning(Arg.Is<string>(s => s.Contains("braced") && s.Contains("later slice")));
+        Assert.AreEqual(0, config.SkippedRows);
+        Assert.IsTrue(config.FunctionConditionals[TroopRoleFunction.Line][0].When.Dynamic!.Braced);
     }
 
     [TestMethod]
-    public void When_BracedBesideADynamicKey_SkipsTheWholeEntry()
+    public void When_BracedBesideADynamicKey_KeepsBoth()
     {
         Write(OnLine(Entry("{ \"outnumbered\": 2, \"braced\": true }")));
 
-        Assert.IsFalse(_sut.GetConfig().FunctionConditionals.ContainsKey(TroopRoleFunction.Line));
-        Assert.AreEqual(1, _sut.GetConfig().SkippedRows);
+        var dynamic = _sut.GetConfig().FunctionConditionals[TroopRoleFunction.Line][0].When.Dynamic!;
+
+        Assert.IsTrue(dynamic.Braced);
+        Assert.AreEqual(2f, dynamic.OutnumberedFrom);
+        Assert.AreEqual(0, _sut.GetConfig().SkippedRows);
     }
 
     [TestMethod]

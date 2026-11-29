@@ -107,11 +107,14 @@ public static partial class TroopRoleHooks
     internal static DynamicInputs InputsFor(TroopRoleRuntime runtime, int teamIndex, in FormationReading formation, float speed, float healthRate) =>
         new DynamicInputs(runtime.Board.Read(teamIndex), formation, speed, healthRate);
 
-    /// <summary>A formation's shield wall flag and unit count: two managed reads, no allocation.</summary>
+    /// <summary>A formation's shield wall and square flags and its unit count: two managed reads, no allocation.</summary>
     private static FormationReading FormationOf(Formation? formation) =>
         formation == null
             ? default
-            : new FormationReading(true, formation.ArrangementOrder.OrderEnum == ArrangementOrder.ArrangementOrderEnum.ShieldWall, formation.CountOfUnits);
+            : ReadingOf(formation.ArrangementOrder.OrderEnum, formation.CountOfUnits);
+
+    private static FormationReading ReadingOf(ArrangementOrder.ArrangementOrderEnum arrangement, int count) =>
+        new FormationReading(true, arrangement == ArrangementOrder.ArrangementOrderEnum.ShieldWall, count, arrangement == ArrangementOrder.ArrangementOrderEnum.Square);
 
     /// <summary>
     /// CanPanicDueToMorale of both TAOM morale models (#1652 slice 3, Last Stand): true when the troop's profile holds nerve now. The engine asks
@@ -153,14 +156,15 @@ public static partial class TroopRoleHooks
     /// Mission.ChargeDamageCallback (Mission.cs:6122), for any victim; that call carries a horse charge, which is declined
     /// (<c>AttackCollisionData.IsHorseCharge</c> is a charge velocity above zero), so a mount attacker never knocks down and
     /// a mount's rider stands for it.
-    /// A blow already shrugged off is not knocked down. The victim's knockdown resist lowers the chance, because a true answer here comes before the
+    /// A blow already shrugged off is not knocked down, and neither is one that did no damage (5 of 137 asks in run 20261129-164947; the same run
+    /// showed that the engine never asks about a parried or blocked blow). The victim's knockdown resist lowers the chance, because a true answer here comes before the
     /// engine's rule that reads his resistance.
     /// </summary>
     public static bool? ChargeKnockdown(Agent? attackerAgent, Agent? victimAgent, in AttackCollisionData collision, in Blow blow)
     {
         var runtime = Runtime;
         if (runtime == null || !runtime.Live || attackerAgent == null || collision.IsMissile || Declined(in collision)
-            || (blow.BlowFlag & BlowFlags.ShrugOff) != 0)
+            || (blow.BlowFlag & BlowFlags.ShrugOff) != 0 || blow.InflictedDamage <= 0)
             return null;
         var soldier = attackerAgent.IsMount ? attackerAgent.RiderAgent : attackerAgent;
         var traits = runtime.ProfileOf(soldier?.Character).Traits;

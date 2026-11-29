@@ -67,7 +67,8 @@ public sealed class TroopRoleTelemetry
         ReachThrusts,
         ReachAsks,
         AiBraces,
-        Last = AiBraces,
+        AiScreens,
+        Last = AiScreens,
     }
 
     /// <summary>The key of this mission's check lines: each battle writes its own.</summary>
@@ -208,8 +209,11 @@ public sealed class TroopRoleTelemetry
     /// <summary>The engine asked for the knock-back penetration of a troop with a reach and a polearm, before the thrust and tip tests (#1652 slice 10).</summary>
     public void CountReachAsk() => Count(Counter.ReachAsks);
 
-    /// <summary>An AI formation set its spears against a charge (#1652): one for each time the behaviour took the formation over.</summary>
+    /// <summary>An AI formation set its spears against a charge (#1652): one for each time a formation went into the square.</summary>
     public void CountAiBrace() => Count(Counter.AiBraces);
+
+    /// <summary>An AI spear formation began to screen a friendly ranged formation from enemy horse (#1652).</summary>
+    public void CountAiScreen() => Count(Counter.AiScreens);
 
     /// <summary>
     /// A troop the spawn model placed by role, in this formation class index; an index out of range is not counted. The engine
@@ -266,6 +270,7 @@ public sealed class TroopRoleTelemetry
             ReachThrusts = Read(Counter.ReachThrusts),
             ReachAsks = Read(Counter.ReachAsks),
             AiBraces = Read(Counter.AiBraces),
+            AiScreens = Read(Counter.AiScreens),
             NerveHeld = Read(Counter.NerveHeld),
             KnockResisted = Read(Counter.KnockResisted),
             StaggerResisted = Read(Counter.StaggerResisted),

@@ -522,7 +522,7 @@ public class TroopRoleChecksTests
         _log.Received(1).Pass(TroopRoleChecks.SwayId, Key, "deaths=31 drift_visits=240 drift_sum=-12.5 leader_passes=1 shaken=87 rage_blows=19 drift_slowest_ms=0.123 drift_total_ms=4.6");
         _log.Received(1).Pass(TroopRoleChecks.AuraId, Key, "sources=3 bearers=1 pulses=120 morale=30.5 melee_blows=12 charge_blows=3 stamina_boosts=40 max_strength=8.0 slowest_ms=0.123 total_ms=4.6 rows_dropped=0");
         _log.Received(1).Pass(TroopRoleChecks.PoisonId, Key, "hits=41 victims=33 ticks=120 health=355.3 dropped=2");
-        _log.Received(1).Pass(TroopRoleChecks.SpearId, Key, "set_blows=12 rear_rolls=40 rears=9 reach_thrusts=25 reach_asks=22 reach_knockbacks=31 nontip_blows=7 ai_braces=0");
+        _log.Received(1).Pass(TroopRoleChecks.SpearId, Key, "set_blows=12 rear_rolls=40 rears=9 reach_thrusts=25 reach_asks=22 reach_knockbacks=31 nontip_blows=7 ai_braces=0 ai_screens=0");
         Assert.AreEqual(14, _log.ReceivedCalls().Count());
     }
 
@@ -544,7 +544,7 @@ public class TroopRoleChecksTests
         _log.Received(1).Skip(TroopRoleChecks.SwayId, Key, "reason=no-sway");
         _log.Received(1).Skip(TroopRoleChecks.AuraId, Key, "reason=no-sources");
         _log.Received(1).Skip(TroopRoleChecks.PoisonId, Key, "reason=none");
-        _log.Received(1).Skip(TroopRoleChecks.SpearId, Key, "reason=no-spear-blows set_blows=0 rear_rolls=0 rears=0 reach_thrusts=0 reach_asks=0 reach_knockbacks=0 nontip_blows=0 ai_braces=0");
+        _log.Received(1).Skip(TroopRoleChecks.SpearId, Key, "reason=no-spear-blows set_blows=0 rear_rolls=0 rears=0 reach_thrusts=0 reach_asks=0 reach_knockbacks=0 nontip_blows=0 ai_braces=0 ai_screens=0");
         Assert.AreEqual(14, _log.ReceivedCalls().Count());
     }
 
