@@ -10,7 +10,7 @@ namespace TAOM.Features.CustomBattles.Muster;
 /// A mustered unit's horn blower sounds his horn whenever his formation gets a new order to go somewhere: charge,
 /// advance, follow, or a move to a new place (not on the order he starts with, and not while he still plays). He keeps
 /// marching: weapons away, the cornu clip on the upper-body channel, the horn prefab (Prefabs/tcb_horn.xml) on his
-/// head bone. His horn action set (ModuleData/action_sets.xml) is given once, while he still stands at the start.
+/// head bone. His horn action set (ModuleData/action_sets.xml) is given once, while he stands (HornSetRule).
 /// Every held agent handle passes AgentSlotIdentity first (the engine recycles a dead agent's slot).
 /// Boundary code (raw Agent); game-tested per ADR-008.
 /// </summary>
@@ -37,8 +37,10 @@ internal sealed class CustomBattleHornCallBehavior : MissionBehavior
             if (!AgentSlotIdentity.IsCurrentOccupant(a) || !a.IsActive()) continue;
             var b = Get(a);
             if (b.Equipped) continue;
+            if (!HornSetRule.CanSwitchSetNow(mission.IsDeploymentFinished, a.GetCurrentVelocity().LengthSquared)) continue;
             b.Equipped = true;
-            HornBlowerActions.GiveHornSet(b);
+            try { HornBlowerActions.GiveHornSet(b); }
+            catch (System.Exception e) { CustomBattleMuster.Log("horn set failed: " + e.Message); }
         }
         foreach (var b in _blowers.Values.ToList())
         {
