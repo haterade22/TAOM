@@ -933,6 +933,52 @@ from this are under "Gates and reviews". His update of both repaired meshes in t
   the bands 3 and 4 still cross (44 and 50 points), a small notch close up and not from 13.8 m; LOD5 keeps the old
   neck. Not checked: the Kit, the game and the gait clips.
 
+**His third look: the eye openings of the sun and lacquer sets, 2026-11-28.** He updated both sets in the editor at
+09:37 and said "C is good" and "D is good", each with one fault at the eyes. Of the sun set: "this eye hole got very
+messed up. Got a circle and a rectangle...". Of the lacquer set: "The circle should be scuplted to the horse helmet so
+it is all one piece." Both faults were old: each eye had a ring that stood off the face plate as a loose hoop, and
+behind the sun set's ring the plate had a rectangular cut with a box frame.
+
+The repair is the same on both sets. The hoop, the cut and the frame are gone. Round each eye the face plate is built
+again within 80 mm of the eye's centre, and a raised rim is welded into it, so rim and plate share their vertices. The
+lacquer set keeps its rope twist on the rim; the sun set's rim is plain gilt with 15 sides. Beyond 80 mm the plate is
+the installed one, vertex for vertex. The far levels LOD3 to LOD5 did not change. No map changed.
+
+An independent check measured each candidate against the installed set with its own scripts (rays from 31 directions
+up to 75 degrees off the eye's axis). The lacquer set's first candidate failed it: the plate was built again out to 269
+mm at LOD1 and LOD2, the rim was a separate piece pushed into the plate, and back faces showed inside the opening. Its
+second candidate and the sun set's candidate gave these numbers:
+
+| Measure | Sun set (set C v32) | Lacquer set (set D v30) |
+|---|---|---|
+| Changed vertices beyond 80 mm of an eye, LOD0 / LOD1 / LOD2 | 0 / 0 / 0 | 0 / 0 / 0 (first candidate: 0 / 888 / 648) |
+| Rim and plate | one piece, 30 shared vertices an eye | one piece, 46 / 40 / 32 shared vertices |
+| Opening | 15 sides, radius 43.4 mm, no rectangle, no box | 23 sides at LOD0, radius 44.1 mm, no box |
+| Rays through the opening that meet armour, an eye, LOD0 | 398 to 441 (installed: 22,032 to 22,174) | 658 to 666 (first candidate: 3,137 to 3,165) |
+| New back faces, LOD0 / LOD1 / LOD2 | 0 / 13 / 5,059 | 0 / 0 at LOD0 and LOD1 |
+
+Both verdicts were "not ready" by the letter of the check, for faults that the maintainer then accepted with the
+pictures in front of him ("Install both"):
+
+- On both sets a thin dark line shows inside the top of the opening from 40 to 75 degrees off the eye's axis: the edge
+  of the parts under the face plate. The check could not see it at one metre.
+- On the sun set at LOD2, the inside of the long head strap shows as a small dark red tab behind the two eyes whose
+  axis points to the same side, a patch of about 8 by 37 by 32 mm. The check put it at about 3 by 3 pixels at 10 m,
+  on the assumption that LOD2 starts near that distance; the switch distances were not measured. The builder's one
+  attempt to hide it made it worse and was taken out.
+- Both rims are smaller and lower than the old rings (sun set: outer radius 68.9 mm against 76.4 mm, height 9.9 mm
+  against 20.6 mm). On the lacquer set the rim's foot cuts one painted rivet, because the old ring covered it.
+
+The two mesh files went into `AssetSources\creature\chariot\mesh` at 19:28 on 2026-11-28 under their old names, each
+with a kept copy of the file it replaced and an equal hash after the copy. He updated both meshes in the editor. After
+that each mesh package held six material links for each of its three materials, the material dump equalled the
+reference of the day before, and no chariot package lacked its cache entry. His look at the eyes in the Kit and in a
+battle is owed. The check did not cover the head in motion.
+
+With this the work on the five Rhûn sets ends by his word of 2026-11-28. Left as they are, unless he names a fault:
+the form of the lacquer set's back plate and rump armour (they cross in motion), the horned set's neck lames at the
+far levels, and the horned set's face plate and chest plate.
+
 **Cart A without its quiver and javelins, 2026-11-26.** Of the cart that is in the game he said: "Cart A, we can
 remove the quiver and javelins and save on some triangles. They dont really do anything." Build v06 of
 `rhun_war_chariot` has no javelin case and javelins on the right wall and no bow case and arrows on the left wall,
@@ -1272,6 +1318,7 @@ no missing mesh or material line in the log. Then, for each set, the two checks 
 
 ## Changelog
 
+- 2026-11-28: The eye openings of the sun and lacquer sets are one piece with the face plate: a raised rim welded into the plate in place of a loose ring, and on the sun set no rectangular cut behind it (set C v32 and set D v30, meshes only, 19:28). The maintainer updated both in the Kit. Accepted by him: a thin dark line inside the top of the opening at steep angles, and a small strap tab beside two eyes of the sun set at LOD2. His look in the Kit is owed. This ends the work on the five Rhûn sets.
 - 2026-11-27: Two repairs from the maintainer's second look in the Kit are in `AssetSources`. The lacquer set's back plate lies over the rump armour with one unbroken gold rim at every level (set D v25, mesh only, 19:15); in the game's clips the two plates still cross, and a cure needs a change of form. The sun set's neck is eight wide bands over a matt dark liner in place of thin strips over red cloth, and no red cloth shows in any pose measured (set C v30, the mesh and three armour 2 maps, 22:20); when the head drops the plates fan open as dark slots, 7 to 10 cm2 of the horse's skin shows at the lower band ends, and the red edging reads as red lines across the neck. His update of both meshes and the three maps in the Kit is owed.
 - 2026-11-27: The sun set's neck no longer shows red through or on its lames at any level, and its head has one strap round the ears (set C v26: the mesh and two armour 2 maps). The red that stayed after the cloth was lowered was paint in the lame texture from an older bake. Cart B's slit beside the floor is closed too. With this, every order of the maintainer's look in the Kit is in `AssetSources`; the updates in the Kit and the check in game are owed.
 - 2026-11-27: Four far level repairs are in `AssetSources`, meshes only: carts A and E no longer open a slit beside the floor at the middle levels, the black set's cape covers the croup at the two farthest levels, and the raider armour's bridle stays under the first neck lame. The sun set stays open: its neck is clean in geometry, but the lames' texture holds red pixels from an older bake, and two strap ends are short at three levels. The update in the Kit and the check in game are owed.
