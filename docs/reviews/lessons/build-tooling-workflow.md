@@ -6149,3 +6149,29 @@ the saved file. A separate reopen compared camera framing and verified
 packed dependencies. Preflight the queued views against the exact saved
 blend before starting a long render.
 [Mirkwood build record](../../kitbash/mirkwood-kit.md#updated-render-proof)
+### A merge resolved to a tested tree is checked against trunk as it is at the commit, not as it was fetched (PR batch #1614 to #1617, 2026-11-27)
+
+- **Why missed:** after #1614 was squashed, the stacked #1617 conflicted with trunk. The tested combined
+  tree was the right result, and a check proved trunk's tree equal to the earlier PR heads merged. Between
+  that check and the merge commit, another session fetched the shared repository, so
+  `origin/bannerlord-1.5.x` moved past two chariot docs commits. The merge took the combined tree over the
+  newer trunk, and the #1617 squash reverted those commits' docs. They were restored in 17ef43795.
+- **Prevent:** in the same command as the merge commit, fetch, compare `origin/<base>` with the sha the
+  check used, and stop if it moved. After the commit, `git diff <combined branch> <new head>` must be empty
+  and `git diff <new head> origin/<base>` must hold only the PR's own files.
+- **Source:** this batch; the review-outside-pr skill, batch mode step 7.
+
+### Two PRs that raise the same pinned count merge to the wrong number with no conflict (PR batch #1618 to #1624, 2026-11-27)
+
+- **Why missed:** trunk and the command mouse PR each added one co-op setting, and Incident Voices and the
+  box select PR each added one Harmony patch. Each side changed the same line from N to N+1, so Git saw two
+  identical edits and merged them as N+1 with no conflict. The setting counts were caught only by the full
+  suite (`SettingsFingerprintTests`, `ServerSettingsSchemaTests`); the filtered run passed. No gate reads
+  the `Patches: N` line of `patch-targets.md`, so it read 460 for 461 patches in the review tree and would
+  have done the same on GitHub's squash.
+- **Prevent:** after every merge of two branches that both add a patch, a setting or a row to a counted
+  table, recount from the source (`grep -cE '^\| `' docs/reference/taleworlds-api-snapshot/patch-targets.md`,
+  the pinned tests) instead of trusting a clean merge, and run the full suite, never only the filtered one.
+  When a stacked base PR lands as a squash, the next PR conflicts with its whole diff: merge it with the
+  tested review tree as the result, after `git diff origin/<base> <review tree before this PR>` is empty.
+- **Source:** this batch; review-outside-pr batch mode steps 5 and 7.
