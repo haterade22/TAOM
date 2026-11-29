@@ -100,7 +100,7 @@ A behavior added through `AddTaomBehavior` gets `OnCreated`, `EarlyStart` and `A
 `EarlyStart`/`AfterStart` reads no campaign static unguarded (adapters.md), keeps every adapter call inside a
 `try` (an exception leaving `AfterStart` is survived by Patch103 and cuts that setup short; with its toggle off it
 restarts the mission load every frame, #699), and a change that makes
-such code run for the first time gets one Custom Battle run.
+such code run for the first time gets one Custom Battle run (`/game-run`; when no run is possible, the `Not-tested:` trailer, `triage-needs-ingame`).
 
 A static a patch reads clears from both teardown paths, `OnMissionScreenFinalize` (or `OnEndMission`) and `OnRemoveBehavior`, through one safe-to-repeat method. A view's finished session is dropped there too: the screen can still tick a removed view (`MissionScreen.cs:3688`).
 

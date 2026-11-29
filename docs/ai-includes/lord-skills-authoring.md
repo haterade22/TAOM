@@ -468,8 +468,8 @@ Before declaring done:
 - [ ] Script is idempotent: re-running with no source changes produces no diff (`git status` shows clean after second `--apply`).
 - [ ] `python tools/apply_culture_skills_traits.py --check` passed BEFORE your change (generator and committed SkillSets agree).
 - [ ] If a balance pass: non-target cultures' averages verified byte-identical (the `analyze_lord_balance`-based table), and shared sets forked rather than edited in place.
-- [ ] In-game Encyclopedia spot-check on at least one canonical hero per touched culture.
-- [ ] If touched a Leadership-285+ character, confirm the +1 party-size perk shows in-game (Encyclopedia → Perks).
+- [ ] In-game Encyclopedia spot-check on at least one canonical hero per touched culture (or left owed, as Step 7 says).
+- [ ] If touched a Leadership-285+ character, confirm the +1 party-size perk shows in-game (Encyclopedia → Perks), or leave it owed as Step 7 says.
 - [ ] Children (age <14) still using `spc_*_skills_rookie` vanilla SkillSets unless they're canonical overrides (Nazgûl with placeholder age 9/11 are the exception — they bypass the child skip).
 - [ ] `git status` shows expected files only: `lords.xml`, `lords.xslt`, `taom_lord_skill_sets.xml`, possibly `SubModule.xml` if registering new files, possibly the script itself.
 - [ ] The commit body describes the change (`/release` turns it into the CHANGELOG entry).
