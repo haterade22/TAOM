@@ -368,14 +368,17 @@ internal sealed class MarshalSession : IMarshalHookSink
         var legs = new List<RouteLeg>();
         foreach (var company in _orders.SelectedCompanies())
             legs.AddRange(MarshalRouteRules.Legs(_orders.ReadRoute(company), QueuedPoints(company)));
-        var marks = MarshalRouteRules.Dashes(legs, MarshalRouteRules.DashSpacingMetres, MarshalRouteRules.ArrowBudget);
-        _screen.ShowArrows(marks);
+        var pieces = MarshalRouteRules.Pieces(legs, MarshalRouteRules.ShaftSegmentMetres, MarshalRouteRules.HeadMetres, MarshalRouteRules.ArrowBudget);
+        _screen.ShowArrows(pieces);
         _arrowsShown = true;
         _arrowRefreshes.Pass();
-        if (marks.Count > 0 && !_arrowsPassed)
+        var arrows = 0;
+        foreach (var piece in pieces)
+            arrows += piece.IsHead ? 1 : 0;
+        if (arrows > 0 && !_arrowsPassed)
         {
             _arrowsPassed = true;
-            _outcomes.Pass(MarshalChecks.ArrowsId, _key, "mission=" + _key + " arrows=" + marks.Count.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            _outcomes.Pass(MarshalChecks.ArrowsId, _key, "mission=" + _key + " arrows=" + arrows.ToString(System.Globalization.CultureInfo.InvariantCulture));
         }
     }
 

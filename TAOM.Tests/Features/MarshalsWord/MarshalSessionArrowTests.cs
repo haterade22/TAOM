@@ -54,9 +54,11 @@ public class MarshalSessionArrowTests
 
         _session.OnScreenTick(Frame(time: 1f));
 
-        var marks = _screen.ShownArrows.Last();
-        Assert.IsTrue(marks.Count > 5);
-        Assert.IsTrue(marks.All(m => m.Kind == LegKind.Walk && m.Heading == 0f));
+        var pieces = _screen.ShownArrows.Last();
+        Assert.AreEqual(1, pieces.Count(p => p.IsHead), "one long arrow: one head");
+        Assert.IsTrue(pieces.Count > 5, "a 50 m walk has a shaft of several segments");
+        Assert.IsTrue(pieces.All(p => p.Kind == LegKind.Walk && p.FromY == 0f && p.ToY == 0f && p.ToX > p.FromX));
+        Assert.AreEqual(50f, pieces.Single(p => p.IsHead).ToX, 1e-4f, "the head ends on the order point");
     }
 
     [TestMethod]
@@ -67,9 +69,9 @@ public class MarshalSessionArrowTests
 
         _session.OnScreenTick(Frame(time: 1f));
 
-        var marks = _screen.ShownArrows.Last();
-        Assert.IsTrue(marks.Any(m => m.Kind == LegKind.Queued));
-        Assert.IsTrue(marks.Where(m => m.Kind == LegKind.Queued).All(m => Math.Abs(m.Heading - (float)(Math.PI / 2)) < 1e-4f), "the queued leg runs from the order point to the queued point");
+        var pieces = _screen.ShownArrows.Last();
+        Assert.AreEqual(1, pieces.Count(p => p.IsHead && p.Kind == LegKind.Queued));
+        Assert.IsTrue(pieces.Where(p => p.Kind == LegKind.Queued).All(p => Math.Abs(p.FromX - 50f) < 1e-4f && Math.Abs(p.ToX - 50f) < 1e-4f && p.ToY > p.FromY), "the queued leg runs from the order point to the queued point");
     }
 
     [TestMethod]
@@ -91,8 +93,9 @@ public class MarshalSessionArrowTests
 
         _session.OnScreenTick(Frame(time: 1f));
 
-        var marks = _screen.ShownArrows.Last();
-        Assert.IsTrue(marks.Count > 0 && marks.All(m => m.Kind == LegKind.Attack));
+        var pieces = _screen.ShownArrows.Last();
+        Assert.IsTrue(pieces.Count > 0 && pieces.All(p => p.Kind == LegKind.Attack));
+        Assert.AreEqual(40f, pieces.Single(p => p.IsHead).ToY, 1e-4f);
     }
 
     [TestMethod]
