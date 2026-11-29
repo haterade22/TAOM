@@ -2,7 +2,7 @@
 # The line comes from Main/Features/HordePlunder/Hooks/HordePlunderBehavior.cs (FoodGrantCheckId) through IOutcomeLog.
 issue = 1645
 title = "Horde Plunder: orc and goblin realms gain more from raids, and raid more"
-fixed_in = "33ceac99c"   # trunk head the branch starts from; only the new code writes the [Check] line
+fixed_in = "ac4924ed5"   # the feature commit
 logs = ["taom"]
 
 [[check]]
