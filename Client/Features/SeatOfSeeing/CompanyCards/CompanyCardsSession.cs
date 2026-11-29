@@ -10,7 +10,7 @@ namespace TAOM.Client.Features.SeatOfSeeing.CompanyCards;
 
 /// <summary>
 /// The Company Cards strip for one mission (docs/features/seat-company-cards.md), over an adapter so a test drives it. While the view is in the
-/// Seat of a battle the strip shows a card for each company and the order panel's own cards are hidden; a click selects, and a double click
+/// Seat of a battle the strip shows a card for each company and the order panel's own cards are hidden; a click selects (Shift selects a range, Ctrl adds or removes one card), and a double click
 /// asks the Seat to fly to the company. Whenever the setting is on in a mission that can use it the session also keeps the strength baselines,
 /// at a slower pace, so a view that enters the Seat late still shows what the battle has cost. Any fault gives the vanilla cards back and
 /// turns the strip off for the mission.
@@ -76,11 +76,15 @@ internal sealed class CompanyCardsSession
             return;
         try
         {
-            var click = _clicks.Step(index, _adapter.RealSeconds(), _adapter.ModifierDown(), _adapter.IsSelected(index), _adapter.SelectedCount, _adapter.PanelOpen());
+            var click = _clicks.Step(index, _adapter.RealSeconds(), _adapter.KeysDown(), _adapter.IsSelected(index), _adapter.SelectedCount, _adapter.PanelOpen(), _shownIndices);
             if (click.Fly)
             {
                 if (_adapter.TryCentre(index, out var x, out var y))
                     SeatPresence.RequestLookAt(x, y);
+            }
+            else if (click.Range != null)
+            {
+                SelectRange(click.Range);
             }
             else if (click.Action != SeatSelectAction.None)
             {
@@ -91,6 +95,13 @@ internal sealed class CompanyCardsSession
         {
             Fault(ex);
         }
+    }
+
+    /// <summary>A Shift click: the first card replaces the selection and the rest are added, the writes a plain click and an add make.</summary>
+    private void SelectRange(IReadOnlyList<int> range)
+    {
+        for (var i = 0; i < range.Count; i++)
+            _adapter.Select(range[i], i == 0 ? SeatSelectAction.ReplaceWith : SeatSelectAction.Add);
     }
 
     /// <summary>The mission screen is going away. Safe to call twice, and from both teardown paths.</summary>

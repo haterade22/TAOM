@@ -16,5 +16,8 @@ internal sealed record CompanyRead(int Index, int Units, bool Selectable, int Ro
 internal readonly record struct CardFacts(bool SettingOn, bool Seated, bool FordsOfWar, bool NetworkSession, bool Deployment, bool OrderUiPresent,
     bool HideBattleUi, bool CursorShown, bool UiHidden);
 
-/// <summary>What a click on a card does: a change of the selection, or a fly of the view to the company.</summary>
-internal readonly record struct CardClick(SeatSelectAction Action, bool Fly);
+/// <summary>
+/// What a click on a card does: a change of the selection, or a fly of the view to the company. <paramref name="Range"/> lists the cards a
+/// Shift click selects (replacing the selection), in strip order; it is null for every other click.
+/// </summary>
+internal readonly record struct CardClick(SeatSelectAction Action, bool Fly, IReadOnlyList<int>? Range = null);

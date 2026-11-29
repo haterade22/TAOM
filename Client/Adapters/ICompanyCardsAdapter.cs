@@ -36,8 +36,8 @@ internal interface ICompanyCardsAdapter
 
     bool PanelOpen();
 
-    /// <summary>Either Ctrl or either Shift is down.</summary>
-    bool ModifierDown();
+    /// <summary>The selection key held now: Ctrl (either) wins over Shift (either).</summary>
+    CardKeys KeysDown();
 
     /// <summary>Writes the order controller's selection, as a click on a soldier does.</summary>
     void Select(int index, SeatSelectAction action);

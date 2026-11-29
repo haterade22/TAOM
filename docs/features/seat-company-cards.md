@@ -5,7 +5,7 @@
 While the player's view is in the Seat of a battle, a row of cards stands along the bottom of the screen, one for each company the player
 commands. A card shows how many soldiers the company has, a bar for how much of its strength is left, its morale, its role, the tier of
 its main troop, the ammunition of a ranged company, a picture of its main troop, and a gold + for ten seconds after reinforcements join it.
-A click selects the company, Ctrl or Shift adds or removes it, and a double click flies the view to it. The order panel hides its own
+A click selects the company, Ctrl+click adds or removes one card, Shift+click selects every card from the last plain or Ctrl-clicked card (the anchor) to the clicked one in strip order, and a double click flies the view to it. The order panel hides its own
 company cards while the strip shows, so the screen holds one set. Part of the [Seat of Seeing](seat-of-seeing.md), under the MCM option
 "Company cards" (default on).
 
@@ -73,7 +73,8 @@ CompanyCardsView ([DefaultView], screen tick)
 | Cards | at most 8, in the order of the number keys; an emptied company that once had soldiers keeps a greyed card with a count of 0, also when a transfer emptied it after deaths (display choice: the card stays so the number keys keep their places) |
 | Count | as the order panel shows it: the hero is not counted in his own company; soldiers moved to the General or Bodyguard formations and back are followed, so they never count as joiners |
 | Main troop | most soldiers, then higher tier, then lower id; the tier icon is the vanilla `icon_tier_1` to `icon_tier_7` |
-| Double click | a second plain click on the same card within 0.35 s real time; a modifier click never pairs |
+| Double click | a second plain click on the same card within 0.35 s real time; a Shift or Ctrl click never pairs |
+| Range select | Shift+click selects the strip cards from the anchor to the clicked card, inclusive, in strip order, replacing the selection (first card `ReplaceWith`, the rest `Add`, the writes a plain click makes). The anchor is the last plain or Ctrl-clicked card and a Shift click keeps it. No anchor on the strip: a plain click. Ctrl+click toggles one card and becomes the anchor; Ctrl wins when both keys are down. The Seat field keeps Shift for add/remove. Rule: `CompanyCardClickRule` |
 | Size | nominal 110 by 150, narrowed to fit the page (gap 4, margin 24), never under 64 wide |
 | Reserve | 12 below, the card, 8 above: 170 at nominal size |
 | Frame | content sits 7 in from the sides, 7 from the top and 9 from the bottom; the portrait and the bars span the inner width (96 at nominal size); the portrait is 90 tall at nominal size |
@@ -160,7 +161,7 @@ narrow window the strip can reach them (check in game).
    back on leaving the Seat.
 2. Let soldiers fall. Check: the counts drop and the gold bar shrinks; a reinforcement wave shows a + for about 10 seconds.
 3. Look at an archer company. Check: an ammunition bar that drains; the morale number moves.
-4. Click a card, then Ctrl-click another, then double-click one. Check: the selection follows (gold rim and glow, the face clear); hovering a card lights its rim; the double click flies the view to
+4. Click a card, then Ctrl-click another, then Shift-click a third (the cards between the last Ctrl click and it join, replacing the selection), then double-click one. Check: the selection follows (gold rim and glow, the face clear); hovering a card lights its rim; the double click flies the view to
    the company; a click on a card never sends troops to the ground under it.
 5. Drag a box from the field so it ends over the strip. Check: it still selects. Hold the pointer on a card at the bottom edge. Check: the
    view does not scroll.
