@@ -32,6 +32,7 @@ internal sealed class MarshalSession : IMarshalHookSink
     private readonly MarshalMarkWatch _marks;
     private readonly MarshalProofWatch _proofs;
     private readonly OutcomeCounter _arrowRefreshes;
+    private readonly MarshalRangeArcs _ranges;
 
     private bool _answerYes;
     private bool _live;
@@ -66,6 +67,7 @@ internal sealed class MarshalSession : IMarshalHookSink
         _marks = new MarshalMarkWatch(orders, outcomes, logger, missionKey);
         _proofs = new MarshalProofWatch(orders, outcomes, logger, missionKey);
         _arrowRefreshes = outcomes.Counter(MarshalChecks.ArrowRefreshCounterId);
+        _ranges = new MarshalRangeArcs(orders, screen, outcomes, missionKey);
     }
 
     internal bool IsLive => _live;
@@ -316,6 +318,7 @@ internal sealed class MarshalSession : IMarshalHookSink
                 _screen.HideFlags();
             _flagsShown = false;
             HideArrows();
+            _ranges.Hide();
             return;
         }
 
@@ -331,6 +334,7 @@ internal sealed class MarshalSession : IMarshalHookSink
         }
 
         RefreshArrows();
+        RefreshRanges(input.RealTime);
     }
 
     private void DrawFlags()
@@ -382,6 +386,18 @@ internal sealed class MarshalSession : IMarshalHookSink
         }
     }
 
+    /// <summary>Unlike the arrows, the arcs show in a deployment too: where a company of archers is placed is where its range matters.</summary>
+    private void RefreshRanges(float now)
+    {
+        if (!_settings.RangeArcs)
+        {
+            _ranges.Hide();
+            return;
+        }
+
+        _ranges.Refresh(now, _orders.SelectedCompanies());
+    }
+
     private List<RoutePoint> QueuedPoints(int company)
     {
         var points = new List<RoutePoint>();
@@ -401,6 +417,7 @@ internal sealed class MarshalSession : IMarshalHookSink
         Faulted = true;
         _live = false;
         Swallow(_screen.HideArrows);
+        Swallow(_screen.HideRangeDashes);
         Swallow(_screen.HideFlags);
         _agentCleanupOwed = true;
         Swallow(Teardown);
@@ -434,6 +451,7 @@ internal sealed class MarshalSession : IMarshalHookSink
 
         Swallow(_screen.DropFlags);
         Swallow(_screen.DropArrows);
+        Swallow(_screen.DropRangeDashes);
     }
 
     /// <summary>What a fault owes the soldiers: every contour cleared and every callback flag turned off. The finish makes no native call, because the scene may be gone by then.</summary>

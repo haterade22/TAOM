@@ -3302,6 +3302,11 @@ public class TaomSettings : AttributeGlobalSettings<TaomSettings>
         HintText = "{=taom_marshal_mcm_order_arrows_hint}While the order panel is open, arrows on the ground show the road of each selected company: green to where it walks and to its orders in turn, red to the enemy company it charges or marks. Default: on.")]
     public bool MarshalOrderArrows { get; set; } = TAOM.Features.MarshalsWord.MarshalSettingsProvider.DefaultOrderArrows;
 
+    [SettingPropertyGroup("{=taom_mcm_group_marshal_s_word}Marshal's Word")]
+    [SettingPropertyBool("{=taom_marshal_mcm_range_arcs}Range arcs", Order = 8, RequireRestart = false,
+        HintText = "{=taom_marshal_mcm_range_arcs_hint}While the order panel is open, a dashed gold arc on the ground in front of each selected company of archers, crossbowmen or throwers shows how far its missiles reach, farther downhill and shorter uphill. Default: on.")]
+    public bool MarshalRangeArcs { get; set; } = TAOM.Features.MarshalsWord.MarshalSettingsProvider.DefaultRangeArcs;
+
     // --- Battle Tactics / Dwarf Attacks (#1087) ---
 
     [SettingPropertyGroup("{=taom_mcm_group_battle_tactics}Battle Tactics/{=taom_mcm_group_dwarf_attacks}Dwarf Attacks", GroupOrder = 84)]

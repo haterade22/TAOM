@@ -83,16 +83,25 @@ internal sealed class OrderArrowPool
     {
         var fromZ = GroundAt(slot.From, piece.FromX, piece.FromY, piece.FromZ);
         var toZ = GroundAt(slot.To, piece.ToX, piece.ToY, piece.ToZ);
-        var dx = piece.ToX - piece.FromX;
-        var dy = piece.ToY - piece.FromY;
+        Lay(slot.Entity, slot.Width, piece.FromX, piece.FromY, fromZ, piece.ToX, piece.ToY, toZ);
+    }
+
+    /// <summary>
+    /// Stretches a unit piece (built along local +y, see <see cref="BuildPieceMesh"/>) from one ground point to another, <see cref="Lift"/> above
+    /// them, and shows it. Shared with <see cref="RangeArcPool"/>.
+    /// </summary>
+    internal static void Lay(GameEntity entity, float width, float fromX, float fromY, float fromZ, float toX, float toY, float toZ)
+    {
+        var dx = toX - fromX;
+        var dy = toY - fromY;
         var rotation = Mat3.Identity;
         rotation.RotateAboutUp(MarshalRouteRules.Yaw(dx, dy));
         rotation.f = new Vec3(dx, dy, toZ - fromZ);
         rotation.u = Vec3.CrossProduct(rotation.s, rotation.f).NormalizedCopy();
-        rotation.s *= slot.Width;
-        var frame = new MatrixFrame(rotation, new Vec3(piece.FromX, piece.FromY, fromZ + Lift));
-        slot.Entity.SetFrame(ref frame);
-        slot.Entity.SetVisibilityExcludeParents(visible: true);
+        rotation.s *= width;
+        var frame = new MatrixFrame(rotation, new Vec3(fromX, fromY, fromZ + Lift));
+        entity.SetFrame(ref frame);
+        entity.SetVisibilityExcludeParents(visible: true);
     }
 
     private float GroundAt(End end, float x, float y, float z)
@@ -101,16 +110,19 @@ internal sealed class OrderArrowPool
         var dy = y - end.Y;
         if (end.Probed && dx * dx + dy * dy <= ProbeMoveMetres * ProbeMoveMetres)
             return end.GroundZ;
-        end.GroundZ = Probe(x, y, z);
+        end.GroundZ = ProbeGround(_mission.Scene, x, y, z);
         end.X = x;
         end.Y = y;
         end.Probed = true;
         return end.GroundZ;
     }
 
-    private float Probe(float x, float y, float z)
+    /// <summary>
+    /// The ground under a point: probed from 1.5 m above the higher of <paramref name="z"/> and the terrain, so a ridge cannot hide it; the
+    /// higher of the two when the probe finds nothing. Shared with the range arc.
+    /// </summary>
+    internal static float ProbeGround(Scene? scene, float x, float y, float z)
     {
-        var scene = _mission.Scene;
         if (scene == null)
             return z;
         var terrain = scene.GetTerrainHeight(new Vec2(x, y), true);
@@ -124,17 +136,64 @@ internal sealed class OrderArrowPool
         if (_materialTried)
             return _material;
         _materialTried = true;
+        _material = CreateGroundMaterial();
+        return _material;
+    }
+
+    /// <summary>A copy of the first of Realm Borders' vertex-colour materials that exists, with its grounded flags; null when none does. Shared with the range arc.</summary>
+    internal static Material? CreateGroundMaterial()
+    {
         foreach (var name in BorderRenderAdapter.AutomaticMaterials)
         {
             var source = Material.GetFromResource(name);
             if (source == null)
                 continue;
-            _material = source.CreateCopy();
-            _material.Flags |= BorderRenderAdapter.BorderFlags(drawThroughTerrain: false);
-            return _material;
+            var material = source.CreateCopy();
+            material.Flags |= BorderRenderAdapter.BorderFlags(drawThroughTerrain: false);
+            return material;
         }
 
         return null;
+    }
+
+    /// <summary>A unit piece, x from -0.5 to 0.5 and y from 0 to 1 on z 0, in one vertex colour: a quad, or a triangle for a head. Shared with the range arc.</summary>
+    internal static Mesh BuildPieceMesh(Material material, uint color, bool head)
+    {
+        var mesh = Mesh.CreateMesh(true);
+        mesh.SetMaterial(material);
+        var both = BorderRenderAdapter.NeedsSecondWinding(material.Flags);
+        var handle = mesh.LockEditDataWrite();
+        try
+        {
+            var left = new Vec3(-0.5f, 0f, 0f);
+            var right = new Vec3(0.5f, 0f, 0f);
+            if (head)
+            {
+                Triangle(mesh, left, right, new Vec3(0f, 1f, 0f), color, both, handle);
+            }
+            else
+            {
+                var farRight = new Vec3(0.5f, 1f, 0f);
+                Triangle(mesh, left, right, farRight, color, both, handle);
+                Triangle(mesh, left, farRight, new Vec3(-0.5f, 1f, 0f), color, both, handle);
+            }
+        }
+        finally
+        {
+            mesh.UnlockEditDataWrite(handle);
+        }
+
+        mesh.ComputeNormals();
+        mesh.RecomputeBoundingBox();
+        return mesh;
+    }
+
+    private static void Triangle(Mesh mesh, Vec3 a, Vec3 b, Vec3 c, uint color, bool both, UIntPtr handle)
+    {
+        var uv = Vec2.Zero;
+        mesh.AddTriangleWithVertexColors(a, b, c, uv, uv, uv, color, color, color, handle);
+        if (both)
+            mesh.AddTriangleWithVertexColors(c, b, a, uv, uv, uv, color, color, color, handle);
     }
 
     private sealed class Shelf
@@ -156,7 +215,7 @@ internal sealed class OrderArrowPool
             {
                 var entity = GameEntity.CreateEmpty(scene);
                 entity.EntityFlags |= EntityFlags.NotAffectedBySeason;
-                entity.AddMesh(BuildMesh(material));
+                entity.AddMesh(BuildPieceMesh(material, _color, _head));
                 entity.SetVisibilityExcludeParents(visible: false);
                 _slots.Add(new Slot(entity, _head ? HeadWidth : ShaftWidth));
             }
@@ -175,46 +234,6 @@ internal sealed class OrderArrowPool
         {
             _slots.Clear();
             _shown = 0;
-        }
-
-        /// <summary>A unit piece, x from -0.5 to 0.5 and y from 0 to 1 on z 0, that the frame stretches onto its stretch of ground.</summary>
-        private Mesh BuildMesh(Material material)
-        {
-            var mesh = Mesh.CreateMesh(true);
-            mesh.SetMaterial(material);
-            var both = BorderRenderAdapter.NeedsSecondWinding(material.Flags);
-            var handle = mesh.LockEditDataWrite();
-            try
-            {
-                var left = new Vec3(-0.5f, 0f, 0f);
-                var right = new Vec3(0.5f, 0f, 0f);
-                if (_head)
-                {
-                    Triangle(mesh, left, right, new Vec3(0f, 1f, 0f), both, handle);
-                }
-                else
-                {
-                    var farRight = new Vec3(0.5f, 1f, 0f);
-                    Triangle(mesh, left, right, farRight, both, handle);
-                    Triangle(mesh, left, farRight, new Vec3(-0.5f, 1f, 0f), both, handle);
-                }
-            }
-            finally
-            {
-                mesh.UnlockEditDataWrite(handle);
-            }
-
-            mesh.ComputeNormals();
-            mesh.RecomputeBoundingBox();
-            return mesh;
-        }
-
-        private void Triangle(Mesh mesh, Vec3 a, Vec3 b, Vec3 c, bool both, UIntPtr handle)
-        {
-            var uv = Vec2.Zero;
-            mesh.AddTriangleWithVertexColors(a, b, c, uv, uv, uv, _color, _color, _color, handle);
-            if (both)
-                mesh.AddTriangleWithVertexColors(c, b, a, uv, uv, uv, _color, _color, _color, handle);
         }
     }
 

@@ -20,6 +20,7 @@ public class MarshalSettingsProviderTests
         Assert.IsTrue(MarshalSettingsProvider.DefaultSpacingRepair);
         Assert.IsTrue(MarshalSettingsProvider.DefaultThrowersFirst);
         Assert.IsTrue(MarshalSettingsProvider.DefaultOrderArrows);
+        Assert.IsTrue(MarshalSettingsProvider.DefaultRangeArcs);
     }
 
     [TestMethod]
@@ -35,12 +36,13 @@ public class MarshalSettingsProviderTests
         Assert.AreEqual(MarshalSettingsProvider.DefaultSpacingRepair, settings.MarshalSpacingRepair);
         Assert.AreEqual(MarshalSettingsProvider.DefaultThrowersFirst, settings.MarshalThrowersFirst);
         Assert.AreEqual(MarshalSettingsProvider.DefaultOrderArrows, settings.MarshalOrderArrows);
+        Assert.AreEqual(MarshalSettingsProvider.DefaultRangeArcs, settings.MarshalRangeArcs);
     }
 
     [TestMethod]
     public void EachValue_ReadsThroughToItsOwnProperty()
     {
-        var settings = new TaomSettings { MarshalEnabled = false, MarshalKeepArray = true, MarshalArriveTogether = false, MarshalShowOutlines = false, MarshalHollowSquare = false, MarshalSpacingRepair = false, MarshalThrowersFirst = false, MarshalOrderArrows = false };
+        var settings = new TaomSettings { MarshalEnabled = false, MarshalKeepArray = true, MarshalArriveTogether = false, MarshalShowOutlines = false, MarshalHollowSquare = false, MarshalSpacingRepair = false, MarshalThrowersFirst = false, MarshalOrderArrows = false, MarshalRangeArcs = false };
         var sut = new MarshalSettingsProvider(settings);
 
         Assert.IsFalse(sut.Enabled);
@@ -51,6 +53,7 @@ public class MarshalSettingsProviderTests
         Assert.IsFalse(sut.SpacingRepair);
         Assert.IsFalse(sut.ThrowersFirst);
         Assert.IsFalse(sut.OrderArrows);
+        Assert.IsFalse(sut.RangeArcs);
 
         settings.MarshalKeepArray = false;
         settings.MarshalThrowersFirst = true;
@@ -72,5 +75,6 @@ public class MarshalSettingsProviderTests
         Assert.AreEqual(MarshalSettingsProvider.DefaultSpacingRepair, sut.SpacingRepair);
         Assert.AreEqual(MarshalSettingsProvider.DefaultThrowersFirst, sut.ThrowersFirst);
         Assert.AreEqual(MarshalSettingsProvider.DefaultOrderArrows, sut.OrderArrows);
+        Assert.AreEqual(MarshalSettingsProvider.DefaultRangeArcs, sut.RangeArcs);
     }
 }

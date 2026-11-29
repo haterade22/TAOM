@@ -26,4 +26,7 @@ internal interface IMarshalSettingsProvider
 
     /// <summary>While the order panel is open, arrows on the ground show the road of each selected company (docs/features/order-arrows.md).</summary>
     bool OrderArrows { get; }
+
+    /// <summary>While the order panel is open, a dashed gold arc shows how far each selected ranged company can shoot (docs/features/range-arc.md).</summary>
+    bool RangeArcs { get; }
 }

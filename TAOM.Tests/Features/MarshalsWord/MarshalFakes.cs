@@ -120,6 +120,18 @@ internal sealed class FakeMarshalOrders : IMarshalOrderAdapter
 
     public RouteRead ReadRoute(int company) => Routes.TryGetValue(company, out var route) ? route : RouteRead.None(company);
 
+    internal readonly Dictionary<int, RangeFront> Fronts = new();
+    internal readonly Dictionary<int, RangeCensus> Censuses = new();
+    internal readonly List<int> CensusReads = new();
+
+    public RangeFront ReadRangeFront(int company) => Fronts.TryGetValue(company, out var front) ? front : RangeFront.None(company);
+
+    public RangeCensus ReadRangeCensus(int company)
+    {
+        CensusReads.Add(company);
+        return Censuses.TryGetValue(company, out var census) ? census : default;
+    }
+
     public IReadOnlyList<MarchLeg> ReadMarch(IReadOnlyList<MarchTarget> targets)
     {
         TargetsRead.Add(targets.ToList());
@@ -184,6 +196,23 @@ internal sealed class FakeMarshalScreen : TAOM.Client.Adapters.IMarshalScreenAda
     public void HideArrows() => ArrowCalls.Add("hide");
 
     public void DropArrows() => ArrowCalls.Add("drop");
+
+    internal readonly List<IReadOnlyList<RangeDash>> ShownDashes = new();
+    internal readonly List<string> DashCalls = new();
+    internal Func<float, float, float, float> Ground = (_, _, _) => 0f;
+    internal int GroundProbes;
+
+    public void ShowRangeDashes(IReadOnlyList<RangeDash> dashes) => ShownDashes.Add(dashes.ToList());
+
+    public void HideRangeDashes() => DashCalls.Add("hide");
+
+    public void DropRangeDashes() => DashCalls.Add("drop");
+
+    public float GroundZ(float x, float y, float z)
+    {
+        GroundProbes++;
+        return Ground(x, y, z);
+    }
 }
 
 internal sealed class FakeMarshalSettings : IMarshalSettingsProvider
@@ -203,6 +232,8 @@ internal sealed class FakeMarshalSettings : IMarshalSettingsProvider
     public bool ThrowersFirst { get; set; } = true;
 
     public bool OrderArrows { get; set; } = true;
+
+    public bool RangeArcs { get; set; } = true;
 }
 
 /// <summary>

@@ -41,6 +41,11 @@ internal static class MarshalChecks
     /// <summary>Hot-path counter of the order arrows: one increment per refresh that drew them, at most four a second, no string and no I/O.</summary>
     internal const string ArrowRefreshCounterId = "taom.marshals-word.arrow-refresh";
 
+    internal const string RangeArcId = "taom.marshals-word.range-arc";
+
+    /// <summary>Hot-path counter of the range arcs: one increment per company arc laid, at most two a second a company, no string and no I/O.</summary>
+    internal const string RangeArcLayCounterId = "taom.marshals-word.range-arc-lay";
+
     /// <summary>Hot-path counters of the archers' callback: one increment per Hold and one per Release, no string and no I/O.</summary>
     internal const string HoldCounterId = "taom.marshals-word.fire-hold";
     internal const string ReleaseCounterId = "taom.marshals-word.fire-release";

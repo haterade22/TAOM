@@ -1,0 +1,203 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+using TAOM.Client.Features.MarshalsWord;
+using TAOM.Features.MarshalsWord.Domain;
+using TAOM.Tests.Features.SeatOfSeeing;
+
+namespace TAOM.Tests.Features.MarshalsWord;
+
+/// <summary>The range arcs of the selected companies: which ones get an arc, where it lies, how often it is read and laid (docs/features/range-arc.md).</summary>
+[TestClass]
+public class MarshalRangeArcsTests
+{
+    private FakeMarshalOrders _orders = null!;
+    private FakeMarshalScreen _screen = null!;
+    private RecordingOutcomeLog _log = null!;
+    private MarshalRangeArcs _arcs = null!;
+
+    [TestInitialize]
+    public void Setup()
+    {
+        _orders = new FakeMarshalOrders();
+        _screen = new FakeMarshalScreen();
+        _log = new RecordingOutcomeLog();
+        _arcs = new MarshalRangeArcs(_orders, _screen, _log, "7");
+    }
+
+    private void Archers(int company = 1, float x = 0f, float range = 100f, int units = 10, int armed = 10, float facingX = 0f, float facingY = 1f)
+    {
+        _orders.Fronts[company] = new RangeFront(company, new RoutePoint(x, 0f, 0f), facingX, facingY);
+        _orders.Censuses[company] = new RangeCensus(units, armed, 31.3f, range, range + 5f, range - 5f, range);
+    }
+
+    private static float Distance(RoutePoint p, float cx = 0f) => (float)Math.Sqrt((p.X - cx) * (p.X - cx) + p.Y * p.Y);
+
+    [TestMethod]
+    public void Refresh_ASelectedRangedCompany_GetsADashedArcAtItsRange_InFront()
+    {
+        Archers();
+
+        _arcs.Refresh(1f, new[] { 1 });
+
+        var dashes = _screen.ShownDashes.Last();
+        Assert.IsTrue(dashes.Count > 20, "a 120 degree arc at 100 m is about 210 m of line, cut into 4 m periods");
+        Assert.IsTrue(dashes.All(d => Math.Abs(Distance(d.From) - 100f) < 0.2f && Math.Abs(Distance(d.To) - 100f) < 0.2f), "every dash lies on the range");
+        Assert.IsTrue(dashes.All(d => d.From.Y > 0f && d.To.Y > 0f), "and in front of the company, which faces +y");
+    }
+
+    [TestMethod]
+    public void Refresh_ACompanyWithFewerThanHalfArmed_GetsNoArc()
+    {
+        Archers(units: 10, armed: 4);
+
+        _arcs.Refresh(1f, new[] { 1 });
+
+        Assert.AreEqual(0, _screen.ShownDashes.Last().Count);
+    }
+
+    [TestMethod]
+    public void Refresh_ARangeTooShort_GetsNoArc()
+    {
+        Archers(range: MissileRangeRules.MinRangeMetres - 1f);
+
+        _arcs.Refresh(1f, new[] { 1 });
+
+        Assert.AreEqual(0, _screen.ShownDashes.Last().Count);
+    }
+
+    [TestMethod]
+    public void Refresh_ACompanyThatCannotBeRead_GetsNoArc()
+    {
+        _arcs.Refresh(1f, new[] { 1 });
+
+        Assert.AreEqual(0, _screen.ShownDashes.Last().Count);
+    }
+
+    [TestMethod]
+    public void Refresh_FromHighGround_StretchesTheArc()
+    {
+        Archers();
+        _screen.Ground = (x, y, _) => x * x + y * y < 400f ? 10f : 0f;
+
+        _arcs.Refresh(1f, new[] { 1 });
+
+        var expected = MissileRangeRules.HeightRange(100f, 10f);
+        Assert.IsTrue(_screen.ShownDashes.Last().All(d => Math.Abs(Distance(d.From) - expected) < 0.2f), "the arc is laid through the screen's ground probe");
+    }
+
+    [TestMethod]
+    public void Refresh_CountsTheSoldiers_OnlyEveryCensusPeriod()
+    {
+        Archers();
+
+        _arcs.Refresh(1f, new[] { 1 });
+        _arcs.Refresh(1.25f, new[] { 1 });
+        _arcs.Refresh(1f + MissileRangeRules.CensusSeconds - 0.01f, new[] { 1 });
+        Assert.AreEqual(1, _orders.CensusReads.Count);
+
+        _arcs.Refresh(1f + MissileRangeRules.CensusSeconds, new[] { 1 });
+        Assert.AreEqual(2, _orders.CensusReads.Count);
+    }
+
+    [TestMethod]
+    public void Refresh_ACompanyStandingStill_IsNotLaidOrShownAgain()
+    {
+        Archers();
+        _arcs.Refresh(1f, new[] { 1 });
+        var probes = _screen.GroundProbes;
+
+        _arcs.Refresh(2f, new[] { 1 });
+        _arcs.Refresh(3.5f, new[] { 1 });
+
+        Assert.AreEqual(1, _screen.ShownDashes.Count);
+        Assert.AreEqual(probes, _screen.GroundProbes, "no probe while nothing moved");
+    }
+
+    [TestMethod]
+    public void Refresh_ACompanyThatMoved_IsLaidAgain_ButNotFasterThanTheLayPeriod()
+    {
+        Archers();
+        _arcs.Refresh(1f, new[] { 1 });
+
+        Archers(x: 5f);
+        _arcs.Refresh(1f + MissileRangeRules.LaySeconds - 0.01f, new[] { 1 });
+        Assert.AreEqual(1, _screen.ShownDashes.Count, "too soon");
+
+        _arcs.Refresh(1f + MissileRangeRules.LaySeconds, new[] { 1 });
+        Assert.AreEqual(2, _screen.ShownDashes.Count);
+        Assert.IsTrue(_screen.ShownDashes.Last().All(d => Math.Abs(Distance(d.From, 5f) - 100f) < 0.2f), "around the new centre");
+    }
+
+    [TestMethod]
+    public void Refresh_ACompanyThatTurned_IsLaidAgain()
+    {
+        Archers();
+        _arcs.Refresh(1f, new[] { 1 });
+
+        Archers(facingX: 1f, facingY: 0f);
+        _arcs.Refresh(2f, new[] { 1 });
+
+        Assert.AreEqual(2, _screen.ShownDashes.Count);
+        Assert.IsTrue(_screen.ShownDashes.Last().All(d => d.From.X > 0f), "the arc now faces +x");
+    }
+
+    [TestMethod]
+    public void Refresh_ACompanyNoLongerSelected_LosesItsArc()
+    {
+        Archers(1);
+        Archers(2, x: 500f);
+        _arcs.Refresh(1f, new[] { 1, 2 });
+        var both = _screen.ShownDashes.Last().Count;
+
+        _arcs.Refresh(1.25f, new[] { 2 });
+
+        var left = _screen.ShownDashes.Last();
+        Assert.IsTrue(left.Count > 0 && left.Count < both);
+        Assert.IsTrue(left.All(d => d.From.X > 300f), "only company 2's arc stays");
+    }
+
+    [TestMethod]
+    public void Refresh_ManyCompanies_ShareTheDashBudget()
+    {
+        for (var company = 0; company < 8; company++)
+            Archers(company, x: company * 1000f, range: 400f);
+
+        _arcs.Refresh(1f, Enumerable.Range(0, 8).ToArray());
+
+        Assert.AreEqual(MissileRangeRules.DashBudget, _screen.ShownDashes.Last().Count);
+    }
+
+    [TestMethod]
+    public void Hide_HidesOnce_AndTheNextShowCountsAfresh()
+    {
+        Archers();
+        _arcs.Refresh(1f, new[] { 1 });
+
+        _arcs.Hide();
+        _arcs.Hide();
+        _arcs.Refresh(1.25f, new[] { 1 });
+
+        CollectionAssert.AreEqual(new[] { "hide" }, _screen.DashCalls);
+        Assert.AreEqual(2, _orders.CensusReads.Count, "a hidden arc is read again when it shows");
+        Assert.AreEqual(2, _screen.ShownDashes.Count);
+    }
+
+    [TestMethod]
+    public void TheFirstArc_WritesOnePassLine_WithTheEngineRanges()
+    {
+        Archers();
+
+        _arcs.Refresh(1f, new[] { 1 });
+        Archers(x: 50f);
+        _arcs.Refresh(2f, new[] { 1 });
+
+        Assert.AreEqual(1, _log.Lines.Count(l => l.Result == "pass" && l.Id == MarshalChecks.RangeArcId));
+        var detail = _log.Lines.Single(l => l.Id == MarshalChecks.RangeArcId).Detail;
+        StringAssert.StartsWith(detail, "mission=7 company=1 armed=10/10 speed=31.3 flat=100.0 arc_up10=");
+        StringAssert.Contains(detail, " engine_up10=105.0 ");
+        StringAssert.Contains(detail, " engine_down10=95.0 ");
+        StringAssert.Contains(detail, " formation_max=100.0 dashes=");
+    }
+}
