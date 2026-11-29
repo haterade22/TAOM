@@ -44,7 +44,7 @@ internal sealed class MarshalScreenAdapter : IMarshalScreenAdapter
 
     public void DropFlags() => _flags.Drop();
 
-    public void ShowArrows(IReadOnlyList<ArrowMark> marks) => _arrows.Show(marks);
+    public void ShowArrows(IReadOnlyList<ArrowPiece> pieces) => _arrows.Show(pieces);
 
     public void HideArrows() => _arrows.Hide();
 

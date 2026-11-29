@@ -169,7 +169,7 @@ internal sealed class FakeMarshalScreen : TAOM.Client.Adapters.IMarshalScreenAda
     internal readonly List<MarshalMessage> Said = new();
     internal readonly List<IReadOnlyList<TAOM.Client.Adapters.MarshalFlagPoint>> Shown = new();
     internal readonly List<string> Calls = new();
-    internal readonly List<IReadOnlyList<ArrowMark>> ShownArrows = new();
+    internal readonly List<IReadOnlyList<ArrowPiece>> ShownArrows = new();
     internal readonly List<string> ArrowCalls = new();
     internal int Hidden;
     internal int Dropped;
@@ -199,7 +199,7 @@ internal sealed class FakeMarshalScreen : TAOM.Client.Adapters.IMarshalScreenAda
         Calls.Add("drop");
     }
 
-    public void ShowArrows(IReadOnlyList<ArrowMark> marks) => ShownArrows.Add(marks.ToList());
+    public void ShowArrows(IReadOnlyList<ArrowPiece> pieces) => ShownArrows.Add(pieces.ToList());
 
     public void HideArrows() => ArrowCalls.Add("hide");
 
