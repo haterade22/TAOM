@@ -18,12 +18,12 @@ using TAOM.Tests.Migration;
 namespace TAOM.Tests.Features.LargeBattles;
 
 /// <summary>
-/// Pins what Patch178 and the adapter bind to by name: the private battle size field, the parameters of
+/// Pins what Patch180 and the adapter bind to by name: the private battle size field, the parameters of
 /// <c>InitWithSinglePhase</c>, the members the adapter reads and the Custom Battle army size setter. A rename in an engine
 /// bump fails here instead of leaving the setting silently dead.
 /// </summary>
 [TestClass]
-public class Patch178LargeBattlesBindingTests
+public class Patch180LargeBattlesBindingTests
 {
     private static bool _gameLoaded;
 
@@ -69,7 +69,7 @@ public class Patch178LargeBattlesBindingTests
     public void InitWithSinglePhase_HasTheParametersThePrefixBindsByName()
     {
         var target = AccessTools.Method(Engine(SpawnLogic), "InitWithSinglePhase");
-        var prefix = typeof(Patch178_LargeBattles).GetMethod("Prefix")!;
+        var prefix = typeof(Patch180_LargeBattles).GetMethod("Prefix")!;
 
         Assert.IsNotNull(target);
         var engine = target.GetParameters().ToDictionary(p => p.Name!, p => p.ParameterType.FullName);
@@ -88,7 +88,7 @@ public class Patch178LargeBattlesBindingTests
     [TestCategory("BindingVerification")]
     public void ThePrefix_RunsLast_SoItReadsTheIntsAfterPatch102AndPatch126()
     {
-        var prefix = typeof(Patch178_LargeBattles).GetMethod("Prefix")!;
+        var prefix = typeof(Patch180_LargeBattles).GetMethod("Prefix")!;
         var priority = prefix.GetCustomAttribute<HarmonyPriority>();
 
         Assert.IsNotNull(priority);
@@ -134,17 +134,17 @@ public class Patch178LargeBattlesBindingTests
     [TestMethod]
     public void ThePatchClasses_ShareTheCategory_AndTheSetupPatchIsClientOnly()
     {
-        Assert.AreEqual("Patch178_LargeBattles", Patch178_LargeBattles.Category);
-        var setup = typeof(Patch178_LargeBattlesCustomSetup);
+        Assert.AreEqual("Patch180_LargeBattles", Patch180_LargeBattles.Category);
+        var setup = typeof(Patch180_LargeBattlesCustomSetup);
 
-        Assert.AreEqual(Patch178_LargeBattles.Category, setup.GetCustomAttribute<HarmonyPatchCategory>()!.info.category);
+        Assert.AreEqual(Patch180_LargeBattles.Category, setup.GetCustomAttribute<HarmonyPatchCategory>()!.info.category);
         Assert.IsNotNull(setup.GetCustomAttribute<ClientOnlyAttribute>());
     }
 
     [TestMethod]
     public void TheEngineWorkOfThePrefix_SitsInANoInliningHelper()
     {
-        Assert.IsTrue(typeof(Patch178_LargeBattles).GetMethod("Fit", BindingFlags.NonPublic | BindingFlags.Static)!
+        Assert.IsTrue(typeof(Patch180_LargeBattles).GetMethod("Fit", BindingFlags.NonPublic | BindingFlags.Static)!
             .MethodImplementationFlags.HasFlag(MethodImplAttributes.NoInlining));
     }
 
@@ -161,7 +161,7 @@ public class Patch178LargeBattlesBindingTests
         Assert.IsNull(module.ParkedReason);
         Assert.IsFalse(module.OwnsSaveData);
         Assert.AreEqual(1, module.PatchCategories.Count);
-        Assert.AreEqual("Patch178_LargeBattles", module.PatchCategories[0].Category);
+        Assert.AreEqual("Patch180_LargeBattles", module.PatchCategories[0].Category);
         Assert.AreEqual(ApplyPhase.MainMenu, module.PatchCategories[0].Phase);
     }
 
@@ -182,8 +182,8 @@ public class Patch178LargeBattlesBindingTests
     [TestMethod]
     public void WithNoService_TheCustomSetupLimitIsNull()
     {
-        Patch178_LargeBattles.Initialize(null, null);
+        Patch180_LargeBattles.Initialize(null, null);
 
-        Assert.IsNull(Patch178_LargeBattles.CustomBattleMaxArmySize());
+        Assert.IsNull(Patch180_LargeBattles.CustomBattleMaxArmySize());
     }
 }

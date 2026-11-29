@@ -15,7 +15,7 @@ internal sealed class LargeBattlesModule : TaomFeatureModule
 {
     private static readonly PatchCategoryDecl[] Categories =
     {
-        new(Patch178_LargeBattles.Category, ApplyPhase.MainMenu),
+        new(Patch180_LargeBattles.Category, ApplyPhase.MainMenu),
     };
 
     public override string Id => "LargeBattles";
@@ -28,7 +28,7 @@ internal sealed class LargeBattlesModule : TaomFeatureModule
     }
 
     public override void InitializeStatics(IResolver resolver) =>
-        Patch178_LargeBattles.Initialize(resolver.Resolve<LargeBattleService>(), resolver.Resolve<IModLogger>());
+        Patch180_LargeBattles.Initialize(resolver.Resolve<LargeBattleService>(), resolver.Resolve<IModLogger>());
 
     public override IReadOnlyList<PatchCategoryDecl> PatchCategories => Categories;
 }

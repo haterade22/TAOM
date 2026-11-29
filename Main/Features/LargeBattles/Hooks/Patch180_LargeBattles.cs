@@ -7,21 +7,21 @@ using TAOM.Core.Logging;
 namespace TAOM.Features.LargeBattles.Hooks;
 
 /// <summary>
-/// Patch178, Large Battles' spawn sizing. A void prefix on the public
+/// Patch180, Large Battles' spawn sizing. A void prefix on the public
 /// <c>DefaultBattleMissionAgentSpawnLogic.InitWithSinglePhase</c> (v1.5.7) that raises the private <c>_battleSize</c> before
 /// <c>Init</c> splits the initial spawn from it. Priority.Last, so it reads the four ints after Patch102 (Siege Forces,
 /// Normal) has fitted them and after Patch126 (Staged Siege, Low) has written the settings; it writes none of them and
 /// only the battle size, so neither of those patches sees a change. Callers (field battle, Custom Battle, siege, sally-out)
 /// all arrive here; the service acts only on a plain field battle (<c>Mission.IsFieldBattle</c>) and returns at once when the
 /// setting is off, so a disabled setting reads no engine state. Harmony binds the ints and <c>spawnSettings</c> by name
-/// (pinned by Patch178LargeBattlesBindingTests). The body names no engine member: the work sits in a NoInlining helper
+/// (pinned by Patch180LargeBattlesBindingTests). The body names no engine member: the work sits in a NoInlining helper
 /// inside the try, and a fault leaves vanilla's size.
 /// </summary>
 [HarmonyPatch(typeof(DefaultBattleMissionAgentSpawnLogic), nameof(DefaultBattleMissionAgentSpawnLogic.InitWithSinglePhase))]
 [HarmonyPatchCategory(Category)]
-public static class Patch178_LargeBattles
+public static class Patch180_LargeBattles
 {
-    internal const string Category = "Patch178_LargeBattles";
+    internal const string Category = "Patch180_LargeBattles";
 
     private static LargeBattleService? _service;
     private static IModLogger? _logger;
