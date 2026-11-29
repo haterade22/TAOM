@@ -16,6 +16,31 @@ public class MarshalRouteRulesTests
         new(1, new RoutePoint(px, py, 0f), walking, new RoutePoint(50f, 0f, 0f), target, new RoutePoint(0f, 80f, 0f));
 
     [TestMethod]
+    public void Legs_ACompanyThatIsOnlyThePlayersOwnLord_HasNone_ThoughItWalksAimsAndHasQueuedPoints()
+    {
+        var alone = new RouteRead(1, new RoutePoint(0f, 0f, 0f), true, new RoutePoint(50f, 0f, 0f), true, new RoutePoint(0f, 80f, 0f), playerAlone: true);
+
+        Assert.AreEqual(0, MarshalRouteRules.Legs(alone, new[] { new RoutePoint(50f, 30f, 0f) }).Count);
+    }
+
+    [DataTestMethod]
+    [DataRow(1, true, true, "the player's lord alone")]
+    [DataRow(2, true, false, "the player stands in a company with a soldier: it is a real company")]
+    [DataRow(40, true, false, "a full company the player stands in")]
+    [DataRow(1, false, false, "one soldier who is not the player")]
+    [DataRow(0, true, false, "no units: no road anyway, through the missing position")]
+    public void PlayerAlone_IsTrueOnlyForACompanyWhoseOneUnitIsTheMainAgent(int units, bool holdsMainAgent, bool expected, string why) =>
+        Assert.AreEqual(expected, MarshalRouteRules.PlayerAlone(units, holdsMainAgent), why);
+
+    [TestMethod]
+    public void Legs_ACompanyThePlayerStandsInWithOthers_KeepsItsRoad()
+    {
+        var shared = new RouteRead(1, new RoutePoint(0f, 0f, 0f), true, new RoutePoint(50f, 0f, 0f), false, default, playerAlone: MarshalRouteRules.PlayerAlone(12, true));
+
+        Assert.AreEqual(1, MarshalRouteRules.Legs(shared, NoQueue).Count);
+    }
+
+    [TestMethod]
     public void Legs_AStandingCompanyWithNothingQueued_HasNone()
     {
         Assert.AreEqual(0, MarshalRouteRules.Legs(Read(), NoQueue).Count);
