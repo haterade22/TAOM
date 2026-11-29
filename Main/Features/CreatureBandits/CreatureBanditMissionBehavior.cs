@@ -104,15 +104,19 @@ public class CreatureBanditMissionBehavior : MissionLogic
     public override void OnAgentRemoved(Agent affectedAgent, Agent affectorAgent, AgentState agentState, KillingBlow blow)
     {
         base.OnAgentRemoved(affectedAgent, affectorAgent, agentState, blow);
-        Guarded(() => _scoreboard.OnRemoved(affectedAgent, affectorAgent, agentState));
-        if (!CreatureBanditRules.ShouldBackstopRoutedRemoval(CreatureBanditAgents.Is(affectedAgent), affectedAgent.IsMount,
-                agentState, hasAffector: affectorAgent != null))
-            return;
+        GuardedRemoval.Run("CreatureBandits", "CreatureBanditMissionBehavior.OnAgentRemoved", () =>
+        {
+            Guarded(() => _scoreboard.OnRemoved(affectedAgent, affectorAgent, agentState));
+            if (!CreatureBanditRules.ShouldBackstopRoutedRemoval(CreatureBanditAgents.Is(affectedAgent), affectedAgent.IsMount,
+                    agentState, hasAffector: affectorAgent != null))
+                return;
 
-        Guarded(() => affectedAgent.Origin?.SetRouted(isOrderRetreat: false));
-        Interlocked.Increment(ref CreatureBanditDiag.BackstopCount);
-        CreatureBanditDiag.Enqueue(new CreatureDiagEvent(CreatureDiagEventKind.Backstopped, CreatureBanditDiag.SerialOf(affectedAgent),
-            Mission?.CurrentTime ?? float.NaN, Thread.CurrentThread.ManagedThreadId, MissionThreadGuard.IsOnMainThread));
+            try { affectedAgent.Origin?.SetRouted(isOrderRetreat: false); }
+            catch (Exception ex) { Outcomes.Swallowed("CreatureBandits", "CreatureBanditMissionBehavior.SetRouted", ex); }
+            Interlocked.Increment(ref CreatureBanditDiag.BackstopCount);
+            CreatureBanditDiag.Enqueue(new CreatureDiagEvent(CreatureDiagEventKind.Backstopped, CreatureBanditDiag.SerialOf(affectedAgent),
+                Mission?.CurrentTime ?? float.NaN, Thread.CurrentThread.ManagedThreadId, MissionThreadGuard.IsOnMainThread));
+        });
     }
 
     // The engine's behavior loops are unguarded (a throw skips every later behavior's callback): the scoreboard never

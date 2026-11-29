@@ -37,7 +37,7 @@ internal sealed class CustomBattleHornCallBehavior : MissionBehavior
             if (!AgentSlotIdentity.IsCurrentOccupant(a) || !a.IsActive()) continue;
             var b = Get(a);
             if (b.Equipped) continue;
-            if (!HornSetRule.CanSwitchSetNow(mission.IsDeploymentFinished, a.GetCurrentVelocity().LengthSquared)) continue;
+            if (!HornSetRule.CanSwitchSetNow(a.GetCurrentVelocity().LengthSquared)) continue;
             b.Equipped = true;
             try { HornBlowerActions.GiveHornSet(b); }
             catch (System.Exception e) { CustomBattleMuster.Log("horn set failed: " + e.Message); }

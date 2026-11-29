@@ -112,15 +112,11 @@ public class StaminaMissionLogic : MissionLogic
     public override void OnAgentRemoved(Agent affectedAgent, Agent affectorAgent, AgentState agentState, KillingBlow blow)
     {
         base.OnAgentRemoved(affectedAgent, affectorAgent, agentState, blow);
-        try
+        GuardedRemoval.Run("Stamina", "StaminaMissionLogic.OnAgentRemoved", () =>
         {
             if (_runtime.Armed && affectedAgent != null)
                 _runtime.Store.MarkRemoved(affectedAgent);
-        }
-        catch (Exception ex)
-        {
-            Outcomes.Swallowed("Stamina", "StaminaMissionLogic.OnAgentRemoved", ex);
-        }
+        });
     }
 
     public override void OnAgentDeleted(Agent affectedAgent)

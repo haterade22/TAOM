@@ -53,10 +53,9 @@ public sealed class MountDespawnMissionBehavior : MissionBehavior
     /// <summary>Killed mounts waiting to be faded.</summary>
     internal int PendingCount => _pending.Count;
 
-    public override void OnAgentRemoved(Agent affectedAgent, Agent affectorAgent, AgentState agentState, KillingBlow blow)
+    public override void OnAgentRemoved(Agent affectedAgent, Agent affectorAgent, AgentState agentState, KillingBlow blow) => GuardedRemoval.Run("MountDespawn", "MountDespawnMissionBehavior.OnAgentRemoved", () =>
     {
         base.OnAgentRemoved(affectedAgent, affectorAgent, agentState, blow);
-
         // IsMount first: it is an inlined pointer read plus a bitwise AND, and it rejects almost
         // every death in the battle. IsEnabled reaches an MCM static through the provider, so it
         // is the more expensive of the two and belongs behind the selective one.
@@ -73,7 +72,7 @@ public sealed class MountDespawnMissionBehavior : MissionBehavior
         if (!MountDespawnMissionGate.IsEligible(mission)) return;
 
         RecordKill(affectedAgent, affectedAgent.Index, mission.CurrentTime);
-    }
+    });
 
     // Off the main thread the record keeps the death time it was raised with, so the delay does not stretch.
     internal void RecordKill(Agent mount, int index, float missionTime) =>

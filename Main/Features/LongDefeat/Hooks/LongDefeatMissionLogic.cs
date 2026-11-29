@@ -55,13 +55,13 @@ public sealed class LongDefeatMissionLogic : MissionLogic, IBattlePowerCalculati
 
     public override void OnMissionTick(float dt) => _host.Step(dt, _missionTime);
 
-    public override void OnAgentRemoved(Agent affectedAgent, Agent affectorAgent, AgentState agentState, KillingBlow blow)
+    public override void OnAgentRemoved(Agent affectedAgent, Agent affectorAgent, AgentState agentState, KillingBlow blow) => GuardedRemoval.Run("LongDefeat", "LongDefeatMissionLogic.OnAgentRemoved", () =>
     {
         base.OnAgentRemoved(affectedAgent, affectorAgent, agentState, blow);
         if (_host.WatchesBodies)
             _host.OnBodyEvent(affectedAgent, "removed", agentState.ToString());
         _host.OnAgentRemoved(affectedAgent, IsLoss(agentState));
-    }
+    });
 
     // Mission.OnAgentDeleted sets the state to Deleted and calls this, and never clears MainAgent (Mission.cs:2982-2996). A remount's faded body is deleted here some frames after it was removed;
     // the callback is kept, with its state, for the sally line (spike S9). Only a mounted class plans a removal, so any other run pays nothing.

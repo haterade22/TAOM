@@ -120,15 +120,11 @@ public sealed class HeroAurasMissionLogic : MissionLogic
     public override void OnAgentRemoved(Agent affectedAgent, Agent affectorAgent, AgentState agentState, KillingBlow blow)
     {
         base.OnAgentRemoved(affectedAgent, affectorAgent, agentState, blow);
-        try
+        GuardedRemoval.Run("HeroAuras", "HeroAurasMissionLogic.OnAgentRemoved", () =>
         {
             if (affectedAgent != null)
                 _runtime.Ledger.Remove(affectedAgent);
-        }
-        catch (Exception ex)
-        {
-            Outcomes.Swallowed("HeroAuras", "HeroAurasMissionLogic.OnAgentRemoved", ex);
-        }
+        });
     }
 
     public override void OnRemoveBehavior()

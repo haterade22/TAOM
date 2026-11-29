@@ -35,14 +35,8 @@ public sealed class FieldCommissionMissionLogic : MissionLogic
     {
         base.OnAgentRemoved(affectedAgent, affectorAgent, agentState, blow);
 
-        try
-        {
-            RegisterKill(affectedAgent, affectorAgent, agentState);
-        }
-        catch (Exception ex)
-        {
-            Outcomes.Swallowed("FieldCommission", "FieldCommissionMissionLogic.OnAgentRemoved", ex);
-        }
+        GuardedRemoval.Run("FieldCommission", "FieldCommissionMissionLogic.OnAgentRemoved",
+            () => RegisterKill(affectedAgent, affectorAgent, agentState));
     }
 
     private void RegisterKill(Agent affectedAgent, Agent affectorAgent, AgentState agentState)

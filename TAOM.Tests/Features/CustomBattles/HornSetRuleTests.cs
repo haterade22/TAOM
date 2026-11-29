@@ -7,21 +7,17 @@ namespace TAOM.Tests.Features.CustomBattles;
 public class HornSetRuleTests
 {
     [TestMethod]
-    public void DuringDeployment_TheSetCanBeGivenEvenWhenTheAgentMoves() =>
-        Assert.IsTrue(HornSetRule.CanSwitchSetNow(deploymentFinished: false, speedSq: 9f));
+    public void AWalkingAgent_MustWait() =>
+        Assert.IsFalse(HornSetRule.CanSwitchSetNow(speedSq: 2.25f));
 
     [TestMethod]
-    public void AfterDeployment_AWalkingAgentMustWait() =>
-        Assert.IsFalse(HornSetRule.CanSwitchSetNow(deploymentFinished: true, speedSq: 2.25f));
-
-    [TestMethod]
-    public void AfterDeployment_AStandingAgentTakesTheSet() =>
-        Assert.IsTrue(HornSetRule.CanSwitchSetNow(deploymentFinished: true, speedSq: 0f));
+    public void AStandingAgent_TakesTheSet() =>
+        Assert.IsTrue(HornSetRule.CanSwitchSetNow(speedSq: 0f));
 
     [TestMethod]
     public void TheBoundaryIsStandingBelow_NotAtOrAbove()
     {
-        Assert.IsTrue(HornSetRule.CanSwitchSetNow(true, HornSetRule.StandingSpeedSq - 0.001f));
-        Assert.IsFalse(HornSetRule.CanSwitchSetNow(true, HornSetRule.StandingSpeedSq));
+        Assert.IsTrue(HornSetRule.CanSwitchSetNow(HornSetRule.StandingSpeedSq - 0.001f));
+        Assert.IsFalse(HornSetRule.CanSwitchSetNow(HornSetRule.StandingSpeedSq));
     }
 }
