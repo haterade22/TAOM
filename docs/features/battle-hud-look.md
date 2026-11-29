@@ -76,6 +76,9 @@ None. No MCM setting.
 | Crosshair arms | cream #EFE7D2 at alpha AA; style Invalid deep red #B03A2E |
 | Hit marker | hit pale gold #F0CE80; style `ShowDeath` ember #FF8C1A; headshot ember |
 | Hits taken (four screen edges) | deep red #B03A2E |
+| Kill feed row | stone plate #15110D (`BlankWhiteSquare_9`), 4 px edge on the right in the vanilla friend or foe colour |
+| Kill feed text | `minionpro` 19, cream, black outline 0.3 |
+| Personal feed | message text `minionpro` (gold change gold #D6B266 or deep red), kill and assist icons deep red |
 
 ## Key Files
 
@@ -83,6 +86,9 @@ None. No MCM setting.
 |------|---------|
 | `Main/_Module/GUI/Brushes/TAOMBattleHud.Order.xml` | the order bar override brushes |
 | `Main/_Module/GUI/Brushes/TAOMBattleHud.Markers.xml` | formation markers, crosshair, hit marker, hits taken |
+| `Main/_Module/GUI/Brushes/TAOMBattleHud.KillFeed.xml` | kill feed text and the personal feed |
+| `Client/Features/BattleHudLook/UI/KillFeedPlatePrefabs.cs` | the row plate (SetAttribute) and the side edge (Insert) in `SingleplayerKillfeed` |
+| `TAOM.Tests/Features/BattleHudLook/KillFeedLookPinTests.cs` | pins both kill feed paths on the vanilla file |
 | `Client/Features/BattleHudLook/UI/OrderPointerTintPrefab.cs` | gold tint of the sub-menu arrow in `OrderSetBar` |
 | `TAOM.Tests/Features/BattleHudLook/HudBrushOverrideGateTests.cs` | gate for every `TAOMBattleHud.*.xml` |
 | `TAOM.Tests/Features/BattleHudLook/OrderBarLookPinTests.cs` | pins the pointer path, the `@MarginLeft='115'` path and the size layer |
@@ -112,6 +118,14 @@ Native brushes `Order.*` and the prefabs `OrderSetBar`, `OrderItemBar`, `OrderTr
 3. Radial option: same colours and fonts. No `Failed to find brush for override` or `Failed to load brush from file` in the rgl log.
 4. With the Seat panel clicks branch installed: clicks on order buttons and cards still act.
 
+### Kill feed
+
+Vanilla sets the row `BackgroundWidget` colour from `@BackgroundColor` (friend or foe). The plate replaces that binding with stone,
+so the edge widget `TaomKillFeedEdge` carries it. The item widget fades every child to alpha 0.5 (`SetGlobalAlphaRecursively`), so
+the plate's own alpha 0.8 never shows; the row is as translucent as vanilla. The skull colour is set in code (`Initialize`: red, or
+white when unconscious), so a prefab tint would be overwritten and the skull keeps vanilla colours. The personal feed brushes sit in
+the multiplayer HUD file but the singleplayer movie uses them.
+
 ## Art request list
 
 None yet. Wanted, none blocking: a TAOM crosshair set (leaf-blade cross, about 40 px) and a TAOM kill icon (broken blade, 29 by 27)
@@ -119,6 +133,7 @@ to replace the vanilla skull.
 
 ## Changelog
 
+- 2026-11-30: kill feed plate and text (plan job 4); client extension count 66 to 68.
 - 2026-11-30: markers, crosshair, hit marker and hits-taken colours (plan job 3). `Crosshair.HitMarker` animations carry a fixed
   colour and `Brush.AddAnimation` uses `Dictionary.Add`, so the override adds new animations (`TaomShowAnimation`,
   `TaomShowDeathAnimation`) that the `Show` styles point to; `HudBrushOverrideGateTests` fails an override that repeats a target
