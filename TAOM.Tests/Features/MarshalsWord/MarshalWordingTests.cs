@@ -236,6 +236,7 @@ public class MarshalWordingTests
         {
             ("taom_marshal_mcm_enabled_hint", MarshalSettingsProvider.DefaultEnabled),
             ("taom_marshal_mcm_keep_array_hint", MarshalSettingsProvider.DefaultKeepArray),
+            ("taom_marshal_mcm_keep_shape_hint", MarshalSettingsProvider.DefaultKeepShape),
             ("taom_marshal_mcm_arrive_together_hint", MarshalSettingsProvider.DefaultArriveTogether),
             ("taom_marshal_mcm_outlines_hint", MarshalSettingsProvider.DefaultOutlines),
         };

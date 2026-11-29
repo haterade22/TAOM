@@ -16,6 +16,7 @@ internal static class MarshalChecks
     internal const string ClearedId = "taom.marshals-word.cleared";
     internal const string PatienceId = "taom.marshals-word.patience";
     internal const string ArrayId = "taom.marshals-word.array";
+    internal const string ShapeKeptId = "taom.marshals-word.shape-kept";
     internal const string MarchId = "taom.marshals-word.march";
     internal const string SpreadId = "taom.marshals-word.march-spread";
     internal const string FaultId = "taom.marshals-word.fault";

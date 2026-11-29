@@ -120,7 +120,7 @@ internal sealed class MarshalSession : IMarshalHookSink
         try
         {
             MarshalHooks.Arm(input.QueueKeyDown && input.PanelOpen, input.WidthsKeyDown && input.PanelOpen, _settings.KeepArray, _settings.ArriveTogether,
-                input.MarkKeyDown && input.PanelOpen, _settings.HollowSquare, _settings.ThrowersFirst && !MarshalHooks.TrialThrowersOff);
+                input.MarkKeyDown && input.PanelOpen, _settings.HollowSquare, _settings.ThrowersFirst && !MarshalHooks.TrialThrowersOff, _settings.KeepShape);
             _showOutlines = _settings.Outlines && (input.PanelOpen || input.IndicatorsDown);
             if (input.FirePressed)
                 _fire.PressFire();
@@ -232,8 +232,17 @@ internal sealed class MarshalSession : IMarshalHookSink
             return;
         ArraysSolved++;
         var kind = click ? "click" : "drag";
-        _outcomes.Pass(MarshalChecks.ArrayId, _key + ":" + kind,
+        // One company alone is the Keep the Shape path (a group is the array); its own check id says which setting worked.
+        _outcomes.Pass(companies == 1 ? MarshalChecks.ShapeKeptId : MarshalChecks.ArrayId, _key + ":" + kind,
             "mission=" + _key + " kind=" + kind + " companies=" + companies.ToString(System.Globalization.CultureInfo.InvariantCulture));
+    }
+
+    public void ShapeKept(float widthBefore, float widthAsked)
+    {
+        if (!_live)
+            return;
+        _logger.LogInfo("[Marshal] shape-kept mission=" + _key + " width before=" + widthBefore.ToString("F2", System.Globalization.CultureInfo.InvariantCulture)
+            + " asked=" + widthAsked.ToString("F2", System.Globalization.CultureInfo.InvariantCulture));
     }
 
     public void ArrayFault(Exception exception)
@@ -290,7 +299,7 @@ internal sealed class MarshalSession : IMarshalHookSink
         _orders.Attach();
         MarshalHooks.Begin(this);
         MarshalHooks.Arm(queue: false, keepWidths: false, _settings.KeepArray, _settings.ArriveTogether, hollowSquare: _settings.HollowSquare,
-            throwersFirst: _settings.ThrowersFirst && !MarshalHooks.TrialThrowersOff);
+            throwersFirst: _settings.ThrowersFirst && !MarshalHooks.TrialThrowersOff, keepShape: _settings.KeepShape);
         _live = true;
     }
 
