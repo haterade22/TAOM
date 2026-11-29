@@ -138,6 +138,7 @@ public sealed class EnlistmentRecord
         EnemiesAtOath = new List<string>(other.EnemiesAtOath ?? new List<string>());
         OathFactionId = other.OathFactionId;
         NextAttachRetryAtHours = other.NextAttachRetryAtHours;
+        NextAttachRetryAtRealSeconds = 0.0;
     }
 
     public string Serialize()

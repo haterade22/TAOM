@@ -33,7 +33,7 @@ public class ServiceMaintenanceService : IServiceMaintenanceService
     private const float StatusIntervalSeconds = 2f;
 
     /// <summary>Campaign hours between attach/join attempts. Shared with the hourly reconciler.</summary>
-    private const double AttachRetryIntervalHours = 1.0;
+    internal const double AttachRetryIntervalHours = 1.0;
 
     /// <summary>Consecutive failed menu assertions before backing off, so a wedged menu cannot spin.</summary>
     private const int MaxMenuFailures = 3;

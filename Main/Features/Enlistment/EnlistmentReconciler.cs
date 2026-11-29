@@ -828,8 +828,8 @@ public class EnlistmentReconciler : IEnlistmentReconciler
                 if (record.NextAttachRetryAtHours.HasValue
                     && (nowHours < record.NextAttachRetryAtHours.Value || realNow < record.NextAttachRetryAtRealSeconds))
                     return;
-                record.NextAttachRetryAtHours = nowHours + 1.0;
-                record.NextAttachRetryAtRealSeconds = realNow + EnlistmentRealTime.Seconds(1.0);
+                record.NextAttachRetryAtHours = nowHours + ServiceMaintenanceService.AttachRetryIntervalHours;
+                record.NextAttachRetryAtRealSeconds = realNow + EnlistmentRealTime.Seconds(ServiceMaintenanceService.AttachRetryIntervalHours);
                 record.PendingCommanderAttachment = true;
                 try
                 {
