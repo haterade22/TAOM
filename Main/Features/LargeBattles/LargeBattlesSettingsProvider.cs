@@ -8,7 +8,7 @@ public sealed class LargeBattlesSettingsProvider : ILargeBattlesSettingsProvider
     public const bool DefaultEnabled = false;
     public const int MinSlots = 1100;
     /// <summary>
-    /// The top Engine Agent Limit (20,400) less <see cref="Domain.LargeBattleBudget.ReserveSlots"/>, rounded down to the step.
+    /// The top Host Size Limit (20,400) less <see cref="Domain.LargeBattleBudget.ReserveSlots"/>, rounded down to the step.
     /// The service still holds the battle under the engine's live capacity, so with the limit off anything above 2,000 does nothing.
     /// </summary>
     public const int MaxSlots = 20000;
