@@ -20,6 +20,7 @@ public class EnlistmentReconciler : IEnlistmentReconciler
     private readonly IEnlistmentDiagnosticsSettingsProvider _diag;
     private readonly IEnlistmentFeatureSettingsProvider _feature;
     private readonly IArmyMembershipAdapter _army;
+    private readonly IRealTimeProvider _realTime;
     private readonly IModLogger _logger;
 
     /// <summary>
@@ -52,6 +53,9 @@ public class EnlistmentReconciler : IEnlistmentReconciler
     /// </summary>
     private double _staleBattleLatchSinceDays = double.NaN;
 
+    /// <summary>Real-time twin of <see cref="_staleBattleLatchSinceDays"/>, set wherever that anchor is set (#578).</summary>
+    private double _staleBattleLatchSinceRealSeconds;
+
     private readonly IInquiryAdapter _inquiry;
 
     /// <summary>
@@ -80,8 +84,10 @@ public class EnlistmentReconciler : IEnlistmentReconciler
         IInquiryAdapter inquiry,
         IArmyMembershipAdapter army,
         IServiceDiplomacyService diplomacy,
+        IRealTimeProvider realTime,
         IModLogger logger)
     {
+        _realTime = realTime;
         _diplomacy = diplomacy;
         _store = store;
         _machine = machine;
@@ -550,6 +556,7 @@ public class EnlistmentReconciler : IEnlistmentReconciler
         if (!FiniteFloatValidator.IsFinite(_staleBattleLatchSinceDays) || nowDays < _staleBattleLatchSinceDays)
         {
             _staleBattleLatchSinceDays = nowDays;
+            _staleBattleLatchSinceRealSeconds = _realTime.ElapsedSeconds;
             return false;
         }
 
@@ -562,6 +569,9 @@ public class EnlistmentReconciler : IEnlistmentReconciler
         // recovery instead of holding it back.
         var elapsedDays = nowDays - _staleBattleLatchSinceDays;
         if (!(elapsedDays >= thresholdDays))
+            return false;
+
+        if (!(_realTime.ElapsedSeconds - _staleBattleLatchSinceRealSeconds >= EnlistmentRealTime.Seconds(thresholdDays * 24.0)))
             return false;
 
         var ownership = _encounter.GetOwnership(commanderPartyId);
@@ -814,9 +824,12 @@ public class EnlistmentReconciler : IEnlistmentReconciler
                 // a test — if it ever drifts, this check silently suppresses hourly recovery
                 // entirely and restores exactly the bug this whole effort exists to fix.
                 var nowHours = nowDays * 24.0;
-                if (record.NextAttachRetryAtHours.HasValue && nowHours < record.NextAttachRetryAtHours.Value)
+                var realNow = _realTime.ElapsedSeconds;
+                if (record.NextAttachRetryAtHours.HasValue
+                    && (nowHours < record.NextAttachRetryAtHours.Value || realNow < record.NextAttachRetryAtRealSeconds))
                     return;
                 record.NextAttachRetryAtHours = nowHours + 1.0;
+                record.NextAttachRetryAtRealSeconds = realNow + EnlistmentRealTime.Seconds(1.0);
                 record.PendingCommanderAttachment = true;
                 try
                 {

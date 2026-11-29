@@ -47,13 +47,13 @@ public class EnlistmentPumpAuthorityTests
         _reconciler = new EnlistmentReconciler(_store, _machine, _attachment, _commander, _discharge,
             new EnlistmentConfigProvider(), _encounter, new EncounterOwnershipPolicy(), Substitute.For<IEnlistmentDiagnosticsSettingsProvider>(),
             EnlistmentTestDoubles.FeatureOn(), Substitute.For<IInquiryAdapter>(),
-            Substitute.For<IArmyMembershipAdapter>(), Substitute.For<IServiceDiplomacyService>(), _logger);
+            Substitute.For<IArmyMembershipAdapter>(), Substitute.For<IServiceDiplomacyService>(), new FakeRealTime(), _logger);
         _pump = new ServiceMaintenanceService(
             _store, _machine, _attachment, _commander, menu, menuService,
             Substitute.For<IServiceStatusService>(), Substitute.For<IArmyMembershipAdapter>(),
             _encounter, new EncounterOwnershipPolicy(),
             Substitute.For<IEnlistmentReconciler>(), Substitute.For<IEnlistmentWaitMenuPresenter>(),
-            new SitOutLedger(), new BattleMeritAccumulator(), EnlistmentTestDoubles.ContractRenewal(), _logger);
+            new SitOutLedger(), new BattleMeritAccumulator(), EnlistmentTestDoubles.ContractRenewal(), new FakeRealTime(), _logger);
 
         _store.Record.State = EnlistmentState.EnlistedAttached;
         _store.Record.EnlistedHeroId = "main_hero";

@@ -1592,7 +1592,7 @@ one `HourlyTick` per crossed hour in a `while` loop, and the service wait menu's
 restores `UnstoppableFastForward` at the retained multiplier every time it is re-asserted. The
 reconciler ran about 16 times more often than at 4x. The feature's campaign-time discriminators
 (`StaleBattleLatchDays` = 1 hour, `AttachRetryIntervalHours` = 1, `SettlementDwellHours` = 6) all
-collapse to tens of milliseconds at that speed; that is #578, not this fix.
+collapse to tens of milliseconds at that speed; that is #578, fixed in the next section.
 
 Proof lines, with the Enlistment Trace ON: `[EnlistDiag] holding presence: EnlistedBattle with a
 live encounter` and `[EnlistDiag] reconcile skipped (trigger=army left): raised from inside our own
@@ -1601,6 +1601,35 @@ line followed by `PARK ok` is the defect. Pinned by `ServiceAttachmentServiceTes
 its ordering against captivity, commander loss and the settlement exit) and
 `EnlistmentReconcilerTests` (no park on the aftermath shape, no discharge from inside it, the
 own-mutation guard both ways). Not yet seen in game; smoke items in "Testing".
+
+### Player-facing thresholds hold their length in real time (#578)
+
+Three thresholds model what the player experiences, not the fiction: the stale-latch window (a loot screen
+is read in real time), the settlement dwell (a stop is used in real time) and the join retry budget. At
+multiplier 1 one campaign hour is 3.33 real seconds (`Campaign.TickMapTime`: 4320 x 0.25 x multiplier
+campaign seconds per real second), and the Extra Fast Forward slider reaches 128. Each now also needs its
+tuned length in REAL seconds, read through `IRealTimeProvider` (the #436 seam) and converted by
+`EnlistmentRealTime.Seconds(campaignHours)`:
+
+| Threshold | Campaign-time value | Real-time floor | Rule |
+|---|---|---|---|
+| `StaleBattleLatchDays` | 1 hour | 3.33 s | break the latch only when BOTH have passed |
+| `AttachRetryIntervalHours` | 1 hour | 3.33 s | retry only when BOTH have passed (`NextAttachRetryAtRealSeconds`, not saved) |
+| `SettlementDwellHours` | 6 hours | 20 s | hold the stop until BOTH have passed |
+
+At multiplier 1 the campaign-time half is the binding one, so behaviour there is unchanged. At higher
+multipliers the real-time half binds. Wages, contract days and grace days stay in campaign time. The
+alternative, clamping the multiplier the timers see, needs a new adapter for the live multiplier and
+misjudges an episode when the player changes speed halfway, so the real-time floor was kept. The anchors are
+session state: a load starts them at zero, which only means no floor.
+
+Pinned by `EnlistmentRealTimeThresholdTests` (each threshold at multipliers 1, 4 and 128).
+
+How to verify in game: set Extra Fast Forward Multiplier to 64 in the mod settings, enlist, and run the
+three-battle "Send troops" smoke from #577. Then stand in a settlement stop with the column: the stop
+should hold for about 20 real seconds before the exit sweep moves you, not a blink. With the Enlistment
+Trace ON, a stale latch recovery logs its elapsed in-game hours, which at x64 is far above 1 hour; the
+recovery must not appear within 3 real seconds of the latch starting.
 
 ### Where we deliberately diverge from ServeAsSoldier
 
