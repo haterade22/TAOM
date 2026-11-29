@@ -94,6 +94,27 @@ public class HudBrushOverrideGateTests
         CollectionAssert.AreEquivalent(targets.Distinct().ToList(), targets, "a target is overridden twice; the chain order is the file order, keep one entry");
     }
 
+    [TestMethod]
+    [TestCategory("LiveInstall")]
+    public void NoOverride_RepeatsAnAnimationNameOfItsTarget()
+    {
+        if (!HasNative()) Assert.Inconclusive("No Native brushes under " + NativeGui("Brushes"));
+        // Brush.AddAnimation uses Dictionary.Add: an override animation named like one the copied target already holds throws at load.
+        var nativeAnimations = new Dictionary<string, HashSet<string>>(StringComparer.Ordinal);
+        foreach (var file in Directory.GetFiles(NativeGui("Brushes"), "*.xml"))
+            foreach (var b in BrushesOf(file))
+                if (b.Attribute("Name") != null)
+                    nativeAnimations[(string)b.Attribute("Name")!] = b.Descendants("Animation")
+                        .Select(a => (string?)a.Attribute("Name")).Where(n => n != null).Select(n => n!).ToHashSet(StringComparer.Ordinal);
+        foreach (var b in HudFiles().SelectMany(BrushesOf).Where(b => b.Attribute("OverrideBrush") != null))
+        {
+            var target = (string)b.Attribute("OverrideBrush")!;
+            if (!nativeAnimations.TryGetValue(target, out var held)) continue;
+            foreach (var a in b.Descendants("Animation"))
+                Assert.IsFalse(held.Contains((string)a.Attribute("Name")!), $"override of '{target}' repeats animation '{(string)a.Attribute("Name")!}'; the engine would throw");
+        }
+    }
+
     private static Dictionary<string, string> SpriteCategories(string spriteData, HashSet<string> alwaysLoad)
     {
         var root = XDocument.Load(spriteData).Root!;

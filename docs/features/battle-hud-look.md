@@ -71,12 +71,18 @@ None. No MCM setting.
 | Card count | `minionpro`, cream |
 | Disabled card | TAOM default card at ColorFactor 0.45 |
 | Sub-menu arrow | gold #D6B266 (SetAttribute extension) |
+| Formation markers | player pale gold #F0CE80, ally cream #EFE7D2, enemy deep red #B03A2E, neutral #9A9387, all at alpha CC |
+| Marker text (`NameMarker.Distance.Text`, also town name markers) | `minionpro` 20, cream |
+| Crosshair arms | cream #EFE7D2 at alpha AA; style Invalid deep red #B03A2E |
+| Hit marker | hit pale gold #F0CE80; style `ShowDeath` ember #FF8C1A; headshot ember |
+| Hits taken (four screen edges) | deep red #B03A2E |
 
 ## Key Files
 
 | File | Purpose |
 |------|---------|
-| `Main/_Module/GUI/Brushes/TAOMBattleHud.Order.xml` | the override brushes |
+| `Main/_Module/GUI/Brushes/TAOMBattleHud.Order.xml` | the order bar override brushes |
+| `Main/_Module/GUI/Brushes/TAOMBattleHud.Markers.xml` | formation markers, crosshair, hit marker, hits taken |
 | `Client/Features/BattleHudLook/UI/OrderPointerTintPrefab.cs` | gold tint of the sub-menu arrow in `OrderSetBar` |
 | `TAOM.Tests/Features/BattleHudLook/HudBrushOverrideGateTests.cs` | gate for every `TAOMBattleHud.*.xml` |
 | `TAOM.Tests/Features/BattleHudLook/OrderBarLookPinTests.cs` | pins the pointer path, the `@MarginLeft='115'` path and the size layer |
@@ -92,7 +98,7 @@ Native brushes `Order.*` and the prefabs `OrderSetBar`, `OrderItemBar`, `OrderTr
 
 - `HudBrushOverrideGateTests`: each `OverrideBrush` target is a Native brush (LiveInstall); none names both `OverrideBrush` and
   `BaseBrush`; each override has a unique `Name` that is not its target's; each target is overridden once; every sprite is in
-  `ui_taom` or `ui_group1` (AlwaysLoad), or `ui_order` for `TAOMBattleHud.Order*` files; every font is a `GUI/Fonts` file.
+  `ui_taom` or `ui_group1` (AlwaysLoad), or `ui_order` for `TAOMBattleHud.Order*` files; every font is a `GUI/Fonts` file. No override repeats an animation name of its target (the engine would throw).
 - `OrderBarLookPinTests`: the pointer path matches the vanilla arrow once; the `@MarginLeft='115'` paths match once; the size layer
   keeps the vanilla 100 by 100 sprite with no extends; the plate is on the `Highlight` layer.
 
@@ -106,8 +112,17 @@ Native brushes `Order.*` and the prefabs `OrderSetBar`, `OrderItemBar`, `OrderTr
 3. Radial option: same colours and fonts. No `Failed to find brush for override` or `Failed to load brush from file` in the rgl log.
 4. With the Seat panel clicks branch installed: clicks on order buttons and cards still act.
 
+## Art request list
+
+None yet. Wanted, none blocking: a TAOM crosshair set (leaf-blade cross, about 40 px) and a TAOM kill icon (broken blade, 29 by 27)
+to replace the vanilla skull.
+
 ## Changelog
 
+- 2026-11-30: markers, crosshair, hit marker and hits-taken colours (plan job 3). `Crosshair.HitMarker` animations carry a fixed
+  colour and `Brush.AddAnimation` uses `Dictionary.Add`, so the override adds new animations (`TaomShowAnimation`,
+  `TaomShowDeathAnimation`) that the `Show` styles point to; `HudBrushOverrideGateTests` fails an override that repeats a target
+  animation name. Which hit style is the kill state: vanilla names it `ShowDeath`, taken as the kill state (UNVERIFIED in play).
 - 2026-11-30: order bar brushes and the arrow tint (plan jobs 1 and 2); the `OverrideBrush` mechanism checked in the engine source.
 
 ## GitHub Issue
