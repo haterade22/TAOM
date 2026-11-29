@@ -70,6 +70,20 @@ public class LargeBattleServiceTests
         Assert.AreEqual(1460, rig.Fit());
     }
 
+    [DataTestMethod]
+    [DataRow(2040, 2000)]
+    [DataRow(8160, 8120)]
+    [DataRow(20400, 20000)]
+    public void ATwentyThousandSetting_IsHeldToTheEngineCapacity(int engine, int expected)
+    {
+        var rig = new Rig(slots: 20000);
+        rig.Adapter.EngineSlots.Returns(engine);
+
+        Assert.AreEqual(expected, rig.Service().FitBattleSize(rig.Logic, rig.SpawnSettings, 12000, 12000, 12000, 12000));
+        Assert.AreEqual(expected, rig.Service().CustomBattleMaxTotalTroops());
+        Assert.AreEqual(expected * 3 / 4, rig.Service().CustomBattleMaxArmySize());
+    }
+
     [TestMethod]
     public void AgentsAlreadyInTheMission_UseUpTheBudget()
     {

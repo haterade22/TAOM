@@ -2617,7 +2617,7 @@ public class TaomSettings : AttributeGlobalSettings<TaomSettings>
 
     [SettingPropertyGroup("{=taom_mcm_group_large_battles}Large Battles")]
     [SettingPropertyInteger("{=taom_mcm_LargeBattleSlots}Battle Size in Slots", TAOM.Features.LargeBattles.LargeBattlesSettingsProvider.MinSlots, TAOM.Features.LargeBattles.LargeBattlesSettingsProvider.MaxSlots, Order = 1, RequireRestart = false,
-        HintText = "{=taom_mcm_LargeBattleSlots_hint}The most slots a battle may hold at the start, in steps of 100. This only raises the start up to that many slots: a battle never starts smaller than the Battle Size option gives. The game keeps a few slots free for you, your horse and the crews of war beasts, which are not counted, and never goes past what the engine holds. A foot soldier takes one slot and a rider two. Default: 2000.")]
+        HintText = "{=taom_mcm_LargeBattleSlots_hint}The most slots a battle may hold at the start, from 1,100 to 20,000 in steps of 100. This only raises the start up to that many slots: a battle never starts smaller than the Battle Size option gives. The game keeps a few slots free for you, your horse and the crews of war beasts, which are not counted, and never goes past what the engine holds. The engine holds 2,040 slots unless Engine Agent Limit (group Battle Size) is set higher, so with that option off, a value above 2,000 has no effect. A foot soldier takes one slot and a rider two. A battle of many thousands of soldiers needs much more memory and processor time and can run slowly. Default: 2000.")]
     public int LargeBattleSlots { get; set; } = TAOM.Features.LargeBattles.LargeBattlesSettingsProvider.DefaultSlots;
 
     // --- Personal Relations (docs/features/personal-relations.md, #862) ---

@@ -16,6 +16,9 @@ public class LargeBattleBudgetTests
     [DataRow(1500, 2040, 40, 1500)]
     [DataRow(2000, 1020, 40, 980)]
     [DataRow(2000, 30, 40, 0)]
+    [DataRow(20000, 2040, 40, 2000)]
+    [DataRow(20000, 16320, 40, 16280)]
+    [DataRow(20000, 20400, 40, 20000)]
     public void EffectiveSlotCap_IsTheSettingUnderTheEngineCapacityLessTheReserve(int setting, int engine, int reserve, int expected) =>
         Assert.AreEqual(expected, LargeBattleBudget.EffectiveSlotCap(setting, engine, reserve));
 

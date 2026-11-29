@@ -3,8 +3,10 @@
 ## Overview
 
 An optional MCM setting (default off). When on, a campaign field battle or a Custom Battle starts with more soldiers than the
-Battle Size option allows, up to a slot budget of 1,100 to 2,000 (default 2,000). A foot soldier costs one engine slot and a
-rider two, so a battle of foot soldiers can double vanilla's 1,000 and a battle of riders gains nothing. Sieges and sally-outs
+Battle Size option allows, up to a slot budget of 1,100 to 20,000 (default 2,000). A foot soldier costs one engine slot and a
+rider two, so a battle of foot soldiers can double vanilla's 1,000 and a battle of riders gains nothing. Past 2,000 the
+budget needs a raised engine capacity, the Engine Agent Limit setting ([native-agent-capacity.md](native-agent-capacity.md)):
+the service holds every battle under the engine's live slot count, so with that setting off a value above 2,000 does nothing. Sieges and sally-outs
 stay vanilla. No GitHub issue (the maintainer waived new issues for this work).
 
 ## Why This Exists
@@ -19,8 +21,8 @@ stay vanilla. No GitHub issue (the maintainer waived new issues for this work).
 
 ### Design Challenge
 
-Past 2,040 agents needs native code changes, which are out of scope here (a per-build site list, a thread barrier, a rebuild at
-each engine update). Managed code can still count slots honestly: reinforcements already check free slots
+Past 2,040 agents needs native code changes, which live in their own feature (Engine Agent Limit, a per-build site list, a
+thread barrier, a rebuild at each engine update); this feature only reads the slot count the engine reports. Managed code can still count slots honestly: reinforcements already check free slots
 (`MissionBattleSideSpawnContext.TryReinforcementSpawn` compares `MaxNumberOfAgentsForMission - NumberOfAgents` with a quota of 1
 foot or 2 rider), so only the private `_battleSize` and the initial split need to change.
 
@@ -31,8 +33,10 @@ foot or 2 rider), so only the private `_battleSize` and the initial split need t
   slot budget. The cost is worst case: vanilla spawns heroes first and then the highest levels (campaign `MapEventSide` ready list, Custom Battle `ArrangePriorities`), riders are mostly the high tiers, and `SpawnTroops` for the initial spawn has no live slot check, so each side's initial n troops cost n plus Min(n, the side's riders) slots. A battle whose riders are not first uses fewer slots than budgeted, and a battle rich in riders gains little.
 - `LargeBattleService`: the gate and the orchestration. Budget = `Min(setting, engine slots - 40)` less the agents already in the
   mission. The 40 slot reserve (`LargeBattleBudget.ReserveSlots`) is a guess for the player, hero mounts and TAOM crews, to be
-  measured. The engine slot count is read live, so a future engine raise is used without a change here; only the MCM upper bound
-  (`LargeBattlesSettingsProvider.MaxSlots`) would need lifting.
+  measured. The engine slot count is read live (`DefaultBattleMissionAgentSpawnLogic.MaxNumberOfAgentsForMission`, a managed cache of
+  `MBAPI.IMBAgent.GetMaximumNumberOfAgents()` that the Engine Agent Limit apply sets), so an engine raise is used without a
+  change here. The MCM upper bound (`LargeBattlesSettingsProvider.MaxSlots`, 20,000) is the top Engine Agent Limit (20,400)
+  less the reserve, rounded down to the step.
 - `ILargeBattleAdapter` (`LargeBattleAdapter`): reads the facts of a battle (agents now, the battle size, each side's troops and
   mounted count from `GetAllTroopsForSide`, the two ratio settings) and writes the private `_battleSize` through a Harmony field
   reference. It refuses (the battle stays vanilla) outside a field battle (`Mission.IsFieldBattle`, which covers Custom Battle),
@@ -63,7 +67,7 @@ MCM group "Large Battles" (`TaomSettings.EnableLargeBattles`, `LargeBattleSlots`
 | Setting | Range | Default |
 |---|---|---|
 | Enable Large Battles | on / off | off |
-| Battle Size in Slots | 1,100 to 2,000, steps of 100 | 2,000 |
+| Battle Size in Slots | 1,100 to 20,000, steps of 100 (above 2,000 only with Engine Agent Limit raised) | 2,000 |
 
 Off is vanilla exactly: the prefix returns before any engine read, and the setup postfix leaves the limit alone. The five English
 rows are held in `large-battles-rows.patch` until the pre-commit hook on the maintainer's machine allows ModuleData staging.
@@ -92,7 +96,9 @@ fingerprint decision (see `CoopSettingsRelevance`).
 
 - `LargeBattleBudgetTests`: the slot cost, the split against the vanilla formula, the largest size, and the next size breaking the budget.
 - `LargeBattleServiceTests`: off, co-op, dedicated server, deferring client, setting and engine caps, riders, the mounted share.
-- `LargeBattlesSettingsProviderTests`: defaults, clamp and rounding to 100.
+- `LargeBattlesSettingsProviderTests`: defaults, clamp and rounding to 100, the 20,000 top against the largest engine limit.
+- `LargeBattleServiceTests.ATwentyThousandSetting_IsHeldToTheEngineCapacity`: a 20,000 setting at engine 2,040, 8,160 and 20,400.
+- `LargeBattlesCustomSetupPrefabTests`: the Custom Battle army size box takes enough digits for the largest side.
 - `Patch180LargeBattlesBindingTests`: pins `_battleSize` (with `SetBattleSize_WritesTheReadonlyField_AndTheEngineReadsItBack`, a write and read-back on an uninitialised spawn logic), the `InitWithSinglePhase` parameter names, the members the adapter reads, the `ArmyCompositionGroupVM` constructor and `MaxArmySize` setter, and the module wiring.
 
 ## How to verify in game
@@ -102,9 +108,30 @@ fingerprint decision (see `CoopSettingsRelevance`).
 1. Fight a field battle with at least 2,000 foot soldiers on the two sides. The log line `[LargeBattles] battle size 1000 -> 2000`
    appears at the start; count the soldiers on the field. A mixed cavalry battle must not stall at deployment.
 2. Open the TAOM muster screen: the footer reads `0 / 2000 TROOPS` (both sides together; Large Battles off keeps 1000), and 1,500 against 500 mustered is accepted. Then open Custom Battle: the army size slider of a side reaches 1,500. Start a 1,500 against 500 battle.
-3. End the battle and read the `Skeleton Buffer Watch` line for pool fill. The frame rate at 2,000 agents is an owed measurement.
+3. With Engine Agent Limit at 20,400 (restart) and the slider at 20,000, fight a field battle of more than 20,000 foot soldiers:
+   the log reads `battle size 1000 -> 20000`, and a Custom Battle side reaches 15,000 on the slider and in the typed box.
+   With Engine Agent Limit off and the slider at 20,000 the log reads `-> 2000`.
+4. End the battle and read the `Skeleton Buffer Watch` line for pool fill. The frame rate at 2,000 agents is an owed measurement.
 
 An in-game check is owed; none has run.
+
+## Downstream limits at 20,000
+
+Checked in the v1.5.7 sources (`taom-src`), 2026-11-29:
+
+- `DefaultBattleMissionAgentSpawnLogic` constructor clamps `_battleSize` to `MaxNumberOfTroopsForMission` (half the slots);
+  the prefix writes `_battleSize` after the constructor, so that clamp does not apply. Reinforcements check free slots
+  (`MaxNumberOfAgentsForMission - NumberOfAgents`).
+- Custom Battle: `ArmyCompositionGroupVM.ArmySize` clamps to `MaxArmySize` (raised to 15,000 at 20,000 slots), and
+  `CustomBattleHelper.GetTroopCounts` splits it in `int`. TAOM's own `ArmyComposition.xml` typed box held 4 digits; it now
+  takes 5.
+- The muster cap (`ArmySpec.MaxTroops`) is the whole slot cap, 20,000.
+- No `short`, `ushort` or `byte` counter in `DefaultBattleMissionAgentSpawnLogic`, `MissionBattleSideSpawnContext`,
+  `DefaultMissionDeploymentPlan`, `MissionDeploymentPlanningLogic`, `Formation`, `LineFormation`, `Team`,
+  `CustomBattleHelper`, `CustomBattleTroopSupplier`, `CustomBattleCombatant` or `MissionSpawnSettings`.
+- Unverified in game: deployment of formations of many thousands (spawn area, frame time), native per-agent pools outside
+  the Mission object (see the Unverified list of native-agent-capacity.md), and whether the army size box draws five digits
+  inside its 70 pixel width.
 
 ## Not covered
 
@@ -123,5 +150,6 @@ An in-game check is owed; none has run.
 
 ## Changelog
 
+- 2026-11-29: the slot slider reaches 20,000 (top Engine Agent Limit less the reserve); the Custom Battle army size box takes 5 digits.
 - 2026-11-28: first version, managed only.
 - 2026-11-28: the slot cost is worst case (riders spawn first), after review.
