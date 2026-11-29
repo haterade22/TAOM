@@ -15,9 +15,6 @@ namespace BehaviorTreeWrapper;
 /// </summary>
 public sealed class DeferredCallbackQueue
 {
-    /// <summary>The <see cref="OutcomeCounter"/> id that counts callbacks which threw during a drain.</summary>
-    public const string FailureCounterId = "BehaviorTreeWrapper.DeferredCallback";
-
     private readonly ConcurrentQueue<Action> _queue = new();
     private readonly Action<string>? _report;
 
@@ -55,10 +52,27 @@ public sealed class DeferredCallbackQueue
     /// <summary>
     /// Runs, in order, every callback queued before this call and returns how many ran. A callback
     /// queued while draining waits for the next drain, so a replayed callback that queues another
-    /// cannot spin this loop. A callback that throws is counted and reported, and the rest still run:
-    /// the caller is a mission tick, which must not lose its frame to one parked callback.
+    /// cannot spin this loop. A callback that throws leaves this method: use it where the caller
+    /// has its own catch and stands down.
     /// </summary>
     public int Drain()
+    {
+        int budget = _queue.Count;
+        int ran = 0;
+        while (ran < budget && _queue.TryDequeue(out Action callback))
+        {
+            ran++;
+            callback();
+        }
+        return ran;
+    }
+
+    /// <summary>
+    /// <see cref="Drain"/> for a caller with no catch of its own: a callback that throws is reported through
+    /// <see cref="Outcomes.Swallowed"/> under <paramref name="feature"/> and the rest still run, so one parked
+    /// callback cannot cost the mission tick its frame.
+    /// </summary>
+    public int DrainEach(string feature)
     {
         int budget = _queue.Count;
         int ran = 0;
@@ -71,8 +85,7 @@ public sealed class DeferredCallbackQueue
             }
             catch (Exception ex)
             {
-                Outcomes.Counter(FailureCounterId).Fail();
-                Outcomes.Swallowed("BehaviorTreeWrapper", "DeferredCallbackQueue.Drain", ex);
+                Outcomes.Swallowed(feature, "DeferredCallbackQueue.DrainEach", ex);
             }
         }
         return ran;
