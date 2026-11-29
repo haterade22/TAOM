@@ -149,4 +149,4 @@ villages; MCM Horde Plunder on.
 ## GitHub Issue
 
 - **Issue:** #1645: [Horde Plunder: orc and goblin realms gain more from raids, and raid more](https://github.com/haterade22/TAOM/issues/1645)
-- **Status:** Open
+- **Status:** Closed 2026-11-28 (merged at 0ca90eacc); in-game check owed (`triage-needs-ingame`)
