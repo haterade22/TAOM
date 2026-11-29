@@ -8,6 +8,7 @@ using TAOM.Features.LongDefeat.Hooks;
 using TAOM.Features.RaceAbilities.Hooks;
 using TAOM.Features.SignatureStrikes;
 using TAOM.Features.SignatureStrikes.Hooks;
+using TAOM.Features.TroopRoles.Hooks;
 
 namespace TAOM.Features.CombatMechanics.Models;
 
@@ -56,9 +57,22 @@ public class TaomCustomBattleDamageModel : CustomAgentApplyDamageModel
     // Race Abilities: a raging soldier's melee hits. The engine's Custom Battle model reads no driven-property damage bonus
     // (banner effects only), which is why the ability's damage rides this model rather than the stat bag.
     public override float ApplyDamageAmplifications(in AttackInformation attackInformation, in AttackCollisionData collisionData, float baseDamage)
-        => LongDefeatCombatHooks.Amplify(in attackInformation, in collisionData, FordsUpgradeHooks.Amplify(in attackInformation, in collisionData,
-            RaceAbilityHooks.AmplifyDamage(in attackInformation, in collisionData,
-                base.ApplyDamageAmplifications(in attackInformation, in collisionData, baseDamage))));
+        => TroopRoleHooks.ScaleDamage(in attackInformation, in collisionData,
+            LongDefeatCombatHooks.Amplify(in attackInformation, in collisionData, FordsUpgradeHooks.Amplify(in attackInformation, in collisionData,
+                RaceAbilityHooks.AmplifyDamage(in attackInformation, in collisionData,
+                    base.ApplyDamageAmplifications(in attackInformation, in collisionData, baseDamage)))));
+
+    /// <summary>Troop Roles (#1649): a shield-bearer's missile ward. The Custom Battle base ignores nothing (CustomAgentApplyDamageModel.cs:13-16).</summary>
+    public override bool IsDamageIgnored(in AttackInformation attackInformation, in AttackCollisionData collisionData) => base.IsDamageIgnored(in attackInformation, in collisionData) || TroopRoleHooks.WardsMissile(in attackInformation, in collisionData);
+
+    /// <summary>Troop Roles (#1652 slice 10): a still spearman's chance to rear a charging mount, after the engine's own WideGrip rule.</summary>
+    public override bool DecideMountRearedByBlow(Agent attackerAgent, Agent victimAgent, in AttackCollisionData collisionData, WeaponComponentData attackerWeapon, in Blow blow) => base.DecideMountRearedByBlow(attackerAgent, victimAgent, in collisionData, attackerWeapon, in blow) || TroopRoleHooks.SetSpearRears(attackerAgent, victimAgent, in collisionData, attackerWeapon, in blow);
+
+    /// <summary>Troop Roles (#1652 slice 10): a polearm thrust with a reach may push a man back, after the engine's own rule (CustomAgentApplyDamageModel.cs:172-187).</summary>
+    public override bool CanWeaponKnockback(Agent attackerAgent, WeaponComponentData attackerWeapon, in Blow blow, in AttackCollisionData collisionData) => base.CanWeaponKnockback(attackerAgent, attackerWeapon, in blow, in collisionData) || TroopRoleHooks.ReachAllowsKnockback(attackerAgent, attackerWeapon, in blow, in collisionData);
+
+    /// <summary>Troop Roles (#1652 slice 10): the reach's penetration on top of the engine's, which is 0 here (CustomAgentApplyDamageModel.cs:226-229), for a polearm thrust that hit with the tip.</summary>
+    public override float GetKnockBackPenetration(Agent attackerAgent, WeaponComponentData attackerWeapon, in Blow blow, in AttackCollisionData collisionData) => TroopRoleHooks.ReachPenetration(attackerAgent, attackerWeapon, in blow, in collisionData, base.GetKnockBackPenetration(attackerAgent, attackerWeapon, in blow, in collisionData));
 
     // Creature Siege Role: a creature's melee blow on a castle gate is multiplied after base.
     public override float ApplyDamageScaling(in AttackInformation attackInformation, in AttackCollisionData collisionData, float baseDamage)
@@ -100,11 +114,12 @@ public class TaomCustomBattleDamageModel : CustomAgentApplyDamageModel
     // The per-race multiplier scales Custom Battle's flat managed-parameter threshold, where the campaign scales SandBox's
     // perk-adjusted one.
     public override float CalculateStaggerThresholdDamage(Agent defenderAgent, in Blow blow)
-        => _combat.StaggerThreshold(defenderAgent, base.CalculateStaggerThresholdDamage(defenderAgent, in blow));
+        => TroopRoleHooks.StaggerThreshold(defenderAgent, _combat.StaggerThreshold(defenderAgent, base.CalculateStaggerThresholdDamage(defenderAgent, in blow)));
 
-    // SignatureStrikes (#605) first, then the charge rules (horse charges only), then Hammerhand (#895, a shield bash or kick), then the engine's.
+    // SignatureStrikes (#605) first, then a troop role's charge (#1649), the charge rules (horse charges only), Hammerhand (#895, a shield bash or kick), then the engine's.
     public override bool DecideAgentKnockedDownByBlow(Agent attackerAgent, Agent victimAgent, in AttackCollisionData collisionData, WeaponComponentData attackerWeapon, in Blow blow)
         => SignatureStrikeVerdicts.Decide(_signatureStrikes, _signatureRoster, attackerAgent, victimAgent, in collisionData, in blow, knockdown: true)
+           ?? TroopRoleHooks.ChargeKnockdown(attackerAgent, victimAgent, in collisionData, in blow)
            ?? _combat.ChargeKnockdown(attackerAgent, victimAgent, in collisionData, in blow)
            ?? _combat.ShieldBashKnockdown(attackerAgent, victimAgent, in collisionData, attackerWeapon)
            ?? base.DecideAgentKnockedDownByBlow(attackerAgent, victimAgent, in collisionData, attackerWeapon, in blow);

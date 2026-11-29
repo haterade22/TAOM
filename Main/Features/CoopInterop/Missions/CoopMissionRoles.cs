@@ -47,6 +47,7 @@ using TAOM.Features.StagedSiege.Hooks;
 using TAOM.Features.Stamina.Hooks;
 using TAOM.Features.TrainingGrounds.Waves.Hooks;
 using TAOM.Features.TrollBruteForce;
+using TAOM.Features.TroopRoles.Hooks;
 using TAOM.Features.Warg;
 using TAOM.Features.WarRam;
 
@@ -98,6 +99,8 @@ public static class CoopMissionRoles
         [nameof(CreatureBanditMissionBehavior)] = CoopMissionRole.AgentOwner,
         [nameof(RaceAbilitiesMissionLogic)] = CoopMissionRole.AgentOwner,
         [nameof(HeroAurasMissionLogic)] = CoopMissionRole.AgentOwner,
+        [nameof(TroopRolesMissionLogic)] = CoopMissionRole.AgentOwner,
+        [nameof(TroopRoleHitLogic)] = CoopMissionRole.AgentOwner,
         [nameof(HeroAbilitiesMissionLogic)] = CoopMissionRole.AgentOwner,
         [nameof(HeroRangedMissionLogic)] = CoopMissionRole.AgentOwner,
         [nameof(StaminaMissionLogic)] = CoopMissionRole.AgentOwner,

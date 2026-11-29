@@ -6034,3 +6034,11 @@ Report `docs/reviews/deep-review-047-fold-safe-twins-2026-11-13.md`; RCA `docs/r
 | Codex F11 (P3) | The Armory quiet rows passed for a hook that died | Logic error | A row that asserts absence never looked at the exit code | Every Armory row requires exit 0 |
 
 - **In-game owed:** none (no game code).
+
+## Review (number assigned at merge): Troop Roles (#1649) and its phase 2 (#1652), tier-1 deep reviews in four waves, Gemini outside review in two blind runs (2026-11-29)
+
+- **Scope:** the uncommitted change on `feat/troop-traits` over `0113ea73d`: `Main/Features/TroopRoles/`, `Client/Features/TroopRoles/`, the two damage models, the two morale models, the agent stat models, the Culture Doctrine routing, `troop_roles/*.json`, `tools/troop_roles.py`, the manifest `tools/ingame_checks/1649.toml`.
+- **Lenses:** #1649 in two waves ([rca-troop-roles-2026-11-29.md](rca-troop-roles-2026-11-29.md): 3 HIGH, 4 MEDIUM, all corrected). #1652 in two waves, seven lenses ([rca-troop-roles-phase2-2026-11-29.md](rca-troop-roles-phase2-2026-11-29.md): 1 HIGH, the elven arrow bane that reached Gondor and Umbar archers, corrected and gated; 1 MEDIUM left to the maintainer).
+- **Gemini:** `docs/reviews/raw/gemini-prereview-troop-roles-2026-11-29-1.md` and `-2.md`, then one cross-examination. No CRITICAL. Its four HIGH ratings did not hold as HIGH; two MEDIUM were confirmed and corrected (a role charge's knockdown ignored the victim's resist; the set-spears behaviour could square a wall that holds a choke). The table is in the phase 2 RCA, "Outside review".
+- **In-game owed:** the shipped elven bane rows, the chieftain pass and the rage, hold nerve, fear resist, home ground, a night battle, a siege, a campaign battle, co-op, and a permanent trial step for the AI spear brace; eight person checks in the manifest.
+

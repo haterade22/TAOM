@@ -1,0 +1,24 @@
+using TAOM.Features.TroopRoles;
+using TAOM.Features.TroopRoles.Hooks;
+
+namespace TAOM.Client.Features.SeatOfSeeing.Trial;
+
+/// <summary>The roles step's window onto the engine (#1649): the Troop Roles counts of the mission, and the live soldiers of each side. Both are reads.</summary>
+internal sealed partial class CommandTrialHost
+{
+    public RolesReading ReadRoles()
+    {
+        var logic = _mission.GetMissionBehavior<TroopRolesMissionLogic>();
+        return logic == null ? new RolesReading(false, new TroopRoleSnapshot()) : new RolesReading(logic.IsLive, logic.ReadSnapshot());
+    }
+
+    public float ReadPlayerRatio()
+    {
+        var runtime = TroopRoleHooks.Runtime;
+        var team = _mission.PlayerTeam;
+        return runtime == null || team == null ? float.NaN : runtime.Board.RatioOf(team.TeamIndex);
+    }
+
+    /// <summary>The stamina steps already count the live humans of a side with mounts left out: the same count this step needs.</summary>
+    public int CountRoleSoldiers(bool enemies) => CountStaminaSoldiers(enemies);
+}

@@ -38,12 +38,13 @@ public static class StaminaService
 
     /// <summary>
     /// A soldier's own values: the pool for his tier and rank times his people's multiplier, his people's regeneration
-    /// multiplier, and the cost factor of his armour. The race and culture multipliers are multiplied and then kept
-    /// inside the table's limits, so no pairing gives a soldier who cannot tire or cannot fight. An exempt people
-    /// has no stamina at all.
+    /// multiplier, and the cost factor of his armour. The race and culture multipliers, and his role's if the caller has
+    /// one (Troop Roles, #1649), are multiplied and then kept inside the table's limits, so no pairing gives a soldier
+    /// who cannot tire or cannot fight. A role multiplier that is not a finite number of zero or more counts as 1. An
+    /// exempt people has no stamina at all, whatever the role.
     /// </summary>
     public static StaminaProfile Profile(StaminaEconomy e, StaminaPeoples peoples, int tier, bool hero, int heroLevel,
-        string? raceName, string? cultureId, float armourKg)
+        string? raceName, string? cultureId, float armourKg, (float pool, float regen)? role = null)
     {
         StaminaPeople? race = null;
         StaminaPeople? culture = null;
@@ -53,8 +54,8 @@ public static class StaminaService
             peoples.Cultures.TryGetValue(cultureId!, out culture);
         if ((race != null && race.Exempt) || (culture != null && culture.Exempt))
             return new StaminaProfile(0f, 1f, 1f, exempt: true);
-        var pool = Within(peoples, (race?.Pool ?? 1f) * (culture?.Pool ?? 1f));
-        var regen = Within(peoples, (race?.Regen ?? 1f) * (culture?.Regen ?? 1f));
+        var pool = Within(peoples, (race?.Pool ?? 1f) * (culture?.Pool ?? 1f) * RoleFactor(role?.pool));
+        var regen = Within(peoples, (race?.Regen ?? 1f) * (culture?.Regen ?? 1f) * RoleFactor(role?.regen));
         return new StaminaProfile(MaxPool(e, tier, hero, heroLevel) * pool, regen, ArmourFactor(peoples, armourKg), exempt: false);
     }
 
@@ -66,6 +67,16 @@ public static class StaminaService
             return 1f;
         return Math.Min(peoples.ArmourFactorMax, 1f + (armourKg - peoples.ArmourFreeKg) / peoples.ArmourKgPerStep);
     }
+
+    /// <summary>The most a recovery boost from outside may multiply the rate by: an aura quickens recovery, it is not a refill.</summary>
+    public const float MaxRegenBoost = 5f;
+
+    /// <summary>A recovery boost held to above zero and at most <see cref="MaxRegenBoost"/>; a value that is not a finite positive number is one (no boost).</summary>
+    public static float RegenBoostFactor(float boost) =>
+        FiniteFloatValidator.IsFinite(boost) && boost > 0f ? Math.Min(boost, MaxRegenBoost) : 1f;
+
+    private static float RoleFactor(float? multiplier) =>
+        multiplier.HasValue && FiniteFloatValidator.IsFiniteAtLeast(multiplier.Value, 0f) ? multiplier.Value : 1f;
 
     private static float Within(StaminaPeoples peoples, float multiplier) =>
         !FiniteFloatValidator.IsFinite(multiplier) ? 1f : Math.Min(peoples.MultiplierMax, Math.Max(peoples.MultiplierMin, multiplier));
@@ -188,7 +199,7 @@ public static class StaminaService
             }
             else if (s.Now >= cell.RegenPausedUntil)
             {
-                var rate = e.RegenPerSecond * cell.Max * cell.RegenFactor;
+                var rate = e.RegenPerSecond * cell.Max * cell.RegenFactor * RegenBoostFactor(s.RegenBoost);
                 if (s.Blocking)
                     rate *= e.BlockingRegen;
                 if (exhausted)

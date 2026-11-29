@@ -3188,6 +3188,7 @@
 	<string id="str_formation_ai_sergeant_instruction_behavior_text.BehaviorInfantrySkirmish" text="{=taom_behavior.infantry_skirmish}Close to throwing range, throw, and fall back" />
 	<string id="str_formation_ai_sergeant_instruction_behavior_text.BehaviorCycleCharge" text="{=taom_behavior.cycle_charge}Charge through, reform, and charge again" />
 	<string id="str_formation_ai_sergeant_instruction_behavior_text.BehaviorEnvelopWing" text="{=taom_behavior.envelop_wing}Swing round their flank and strike from the side" />
+	<string id="str_formation_ai_sergeant_instruction_behavior_text.BehaviorSetSpears" text="{=taom_behavior.set_spears}Stand fast and set your spears against the horse" />
 	<string id="str_formation_ai_sergeant_instruction_behavior_text.BehaviorFootCharge" text="{=taom_behavior.foot_charge}Charge their foot; square up if horse come at you" />
 	<string id="str_formation_ai_sergeant_instruction_behavior_text.BehaviorArcherFlank" text="{=taom_behavior.archer_flank}Stand beside the wall and shoot; fall in behind it if they come for you" />
 	<!-- MissionOrderVM.OnDelegateCommandToAI (F6): "Infantry are ..." keyed str_formation_ai_behavior_text on the behaviour type name;
@@ -3197,6 +3198,7 @@
 	<string id="str_formation_ai_behavior_text.BehaviorInfantrySkirmish" text="{=taom_behavior_f6.infantry_skirmish}{TROOP_NAMES_BEGIN}{?IS_PLURAL} and {?}{\?}{TROOP_NAMES_END} are throwing and falling back." />
 	<string id="str_formation_ai_behavior_text.BehaviorCycleCharge" text="{=taom_behavior_f6.cycle_charge}{TROOP_NAMES_BEGIN}{?IS_PLURAL} and {?}{\?}{TROOP_NAMES_END} are charging in cycles." />
 	<string id="str_formation_ai_behavior_text.BehaviorEnvelopWing" text="{=taom_behavior_f6.envelop_wing}{TROOP_NAMES_BEGIN}{?IS_PLURAL} and {?}{\?}{TROOP_NAMES_END} are swinging round the flank." />
+	<string id="str_formation_ai_behavior_text.BehaviorSetSpears" text="{=taom_behavior_f6.set_spears}{TROOP_NAMES_BEGIN}{?IS_PLURAL} and {?}{\?}{TROOP_NAMES_END} are standing fast with spears set against the horse." />
 	<string id="str_formation_ai_behavior_text.BehaviorFootCharge" text="{=taom_behavior_f6.foot_charge}{TROOP_NAMES_BEGIN}{?IS_PLURAL} and {?}{\?}{TROOP_NAMES_END} are charging the enemy foot." />
 	<string id="str_formation_ai_behavior_text.BehaviorArcherFlank" text="{=taom_behavior_f6.archer_flank}{TROOP_NAMES_BEGIN}{?IS_PLURAL} and {?}{\?}{TROOP_NAMES_END} are taking the flank of the wall." />
 	<!-- harvested by tools/harvest_literal_loc_keys.py -->
@@ -7606,5 +7608,100 @@
 	<string id="taom_loregreet_shagrat_gothmog" text="{=taom_loregreet_shagrat_gothmog}Lieutenant. The pass is watched." />
 	<string id="taom_loregreet_shagrat_gorbag" text="{=taom_loregreet_shagrat_gorbag}Gorbag. Keep your Morgul scum off my stairs." />
 	<!-- ===== END Lore greetings ===== -->
+	<!-- harvested by tools/harvest_literal_loc_keys.py -->
+	<!-- TaomSettings.cs -->
+	<string id="taom_mcm_group_troop_roles" text="{=taom_mcm_group_troop_roles}Troop Roles" />
+	<string id="taom_troop_roles_mcm_enabled" text="{=taom_troop_roles_mcm_enabled}Enable Troop Roles" />
+	<string id="taom_troop_roles_mcm_enabled_hint" text="{=taom_troop_roles_mcm_enabled_hint}Every troop fights by its role: a weight (light, medium or heavy) and a function (line, shock, spear, skirmisher, berserker, guard, bowman, crossbowman and the cavalry kinds). A role gives its soldiers traits, such as a charge that hits harder at speed, extra damage against riders, a chance to turn aside missiles, or an aura that steadies allies. A soldier's culture and people change them too. The roles and numbers live in troop_roles.json. Takes effect from the next battle. Default: on." />
+	<!-- harvested by tools/harvest_literal_loc_keys.py -->
+	<!-- TaomSettings.cs -->
+	<string id="taom_troop_roles_mcm_player_formations" text="{=taom_troop_roles_mcm_player_formations}Role Formations For Your Troops" />
+	<string id="taom_troop_roles_mcm_player_formations_hint" text="{=taom_troop_roles_mcm_player_formations_hint}When you lead the army, your own troops form up by role: shock and berserker troops in a formation of their own, bowmen and crossbowmen at the rear, skirmishers and spear troops in theirs, and so on. Your heroes and troops with no role keep the engine's split, and so do allied armies and the enemy. The Order of Battle screen then keeps this split instead of dealing the troops out again, and does not restore last battle's saved layout. Needs Enable Troop Roles. Takes effect from the next battle. Default: on." />
+	<!-- harvested by tools/harvest_literal_loc_keys.py -->
+	<!-- TroopRoles -->
+	<string id="taom_troop_role_label" text="{=taom_troop_role_label}Role" />
+	<string id="taom_troop_role_name" text="{=taom_troop_role_name}{WEIGHT} {FUNCTION}" />
+	<string id="taom_troop_trait_ward" text="{=taom_troop_trait_ward}Missile ward: {PERCENT}% chance to turn a missile with shield in hand" />
+	<string id="taom_troop_trait_pierce" text="{=taom_troop_trait_pierce}Armour piercing: ignores {PERCENT}% of the armour of the man hit" />
+	<string id="taom_troop_weight_light" text="{=taom_troop_weight_light}Light" />
+	<string id="taom_troop_weight_heavy" text="{=taom_troop_weight_heavy}Heavy" />
+	<string id="taom_troop_weight_medium" text="{=taom_troop_weight_medium}Medium" />
+	<string id="taom_troop_function_shock" text="{=taom_troop_function_shock}Shock Infantry" />
+	<string id="taom_troop_function_spear" text="{=taom_troop_function_spear}Spear Infantry" />
+	<string id="taom_troop_function_skirmisher" text="{=taom_troop_function_skirmisher}Skirmisher" />
+	<string id="taom_troop_function_berserker" text="{=taom_troop_function_berserker}Berserker" />
+	<string id="taom_troop_function_guard" text="{=taom_troop_function_guard}Guard" />
+	<string id="taom_troop_function_bowman" text="{=taom_troop_function_bowman}Bowman" />
+	<string id="taom_troop_function_crossbowman" text="{=taom_troop_function_crossbowman}Crossbowman" />
+	<string id="taom_troop_function_melee_cavalry" text="{=taom_troop_function_melee_cavalry}Melee Cavalry" />
+	<string id="taom_troop_function_shock_cavalry" text="{=taom_troop_function_shock_cavalry}Shock Cavalry" />
+	<string id="taom_troop_function_horse_archer" text="{=taom_troop_function_horse_archer}Horse Archer" />
+	<string id="taom_troop_function_commander" text="{=taom_troop_function_commander}Commander" />
+	<string id="taom_troop_function_captain" text="{=taom_troop_function_captain}Captain" />
+	<string id="taom_troop_function_line" text="{=taom_troop_function_line}Line Infantry" />
+	<string id="taom_troop_trait_charge_knockdown" text="{=taom_troop_trait_charge_knockdown}Charge: up to +{PERCENT}% melee damage and a {CHANCE}% chance to knock a man down at full speed" />
+	<string id="taom_troop_trait_charge" text="{=taom_troop_trait_charge}Charge: up to +{PERCENT}% melee damage at full speed" />
+	<string id="taom_troop_trait_charge_only_knockdown" text="{=taom_troop_trait_charge_only_knockdown}Charge: a {CHANCE}% chance to knock a man down at full speed" />
+	<string id="taom_troop_trait_bonus_mounted" text="{=taom_troop_trait_bonus_mounted}Against riders and mounts: +{PERCENT}% damage" />
+	<string id="taom_troop_trait_bonus_race" text="{=taom_troop_trait_bonus_race}Against certain peoples: up to +{PERCENT}% damage" />
+	<string id="taom_troop_trait_weak_polearm_thrust" text="{=taom_troop_trait_weak_polearm_thrust}Weak to polearm thrusts: +{PERCENT}% damage taken" />
+	<string id="taom_troop_trait_weak_polearm" text="{=taom_troop_trait_weak_polearm}Weak to polearms: +{PERCENT}% damage taken" />
+	<string id="taom_troop_trait_weak_thrust" text="{=taom_troop_trait_weak_thrust}Weak to some weapon thrusts: +{PERCENT}% damage taken" />
+	<string id="taom_troop_trait_weak" text="{=taom_troop_trait_weak}Weak to some weapons: +{PERCENT}% damage taken" />
+	<string id="taom_troop_trait_rally" text="{=taom_troop_trait_rally}Rally: allies within {RADIUS} m regain morale, up to a morale of {CEILING}" />
+	<string id="taom_troop_trait_stamina" text="{=taom_troop_trait_stamina}Stamina: {POOL}% of the usual pool and {REGEN}% of the usual recovery rate" />
+	<!-- harvested by tools/harvest_literal_loc_keys.py -->
+	<!-- TroopRoles -->
+	<string id="taom_troop_trait_might_melee" text="{=taom_troop_trait_might_melee}Might: +{PERCENT}% melee damage" />
+	<string id="taom_troop_trait_might_melee_less" text="{=taom_troop_trait_might_melee_less}Might: {PERCENT}% less melee damage" />
+	<string id="taom_troop_trait_might_missile" text="{=taom_troop_trait_might_missile}Might: +{PERCENT}% missile damage" />
+	<string id="taom_troop_trait_might_missile_less" text="{=taom_troop_trait_might_missile_less}Might: {PERCENT}% less missile damage" />
+	<string id="taom_troop_trait_resist_cut" text="{=taom_troop_trait_resist_cut}Resists cutting blows: {PERCENT}% less damage" />
+	<string id="taom_troop_trait_resist_cut_weak" text="{=taom_troop_trait_resist_cut_weak}Weak to cutting blows: takes {PERCENT}% more damage" />
+	<string id="taom_troop_trait_resist_pierce" text="{=taom_troop_trait_resist_pierce}Resists piercing blows: {PERCENT}% less damage" />
+	<string id="taom_troop_trait_resist_pierce_weak" text="{=taom_troop_trait_resist_pierce_weak}Weak to piercing blows: takes {PERCENT}% more damage" />
+	<string id="taom_troop_trait_resist_blunt" text="{=taom_troop_trait_resist_blunt}Resists blunt blows: {PERCENT}% less damage" />
+	<string id="taom_troop_trait_resist_blunt_weak" text="{=taom_troop_trait_resist_blunt_weak}Weak to blunt blows: takes {PERCENT}% more damage" />
+	<string id="taom_troop_trait_resist_missile" text="{=taom_troop_trait_resist_missile}Resists missiles: {PERCENT}% less damage" />
+	<string id="taom_troop_trait_resist_missile_weak" text="{=taom_troop_trait_resist_missile_weak}Weak to missiles: takes {PERCENT}% more damage" />
+	<!-- harvested by tools/harvest_literal_loc_keys.py -->
+	<!-- TroopRoles -->
+	<string id="taom_troop_trait_nerve" text="{=taom_troop_trait_nerve}Never routs" />
+	<!-- harvested by tools/harvest_literal_loc_keys.py -->
+	<!-- TroopRoles -->
+	<string id="taom_troop_trait_resist_knockdown" text="{=taom_troop_trait_resist_knockdown}Resists being knocked down: +{PERCENT}%" />
+	<string id="taom_troop_trait_resist_knockdown_weak" text="{=taom_troop_trait_resist_knockdown_weak}Easily knocked down: {PERCENT}% less resistance" />
+	<string id="taom_troop_trait_resist_knockback" text="{=taom_troop_trait_resist_knockback}Resists being knocked back: +{PERCENT}%" />
+	<string id="taom_troop_trait_resist_knockback_weak" text="{=taom_troop_trait_resist_knockback_weak}Easily knocked back: {PERCENT}% less resistance" />
+	<string id="taom_troop_trait_resist_dismount" text="{=taom_troop_trait_resist_dismount}Resists being unhorsed: +{PERCENT}%" />
+	<string id="taom_troop_trait_resist_dismount_weak" text="{=taom_troop_trait_resist_dismount_weak}Easily unhorsed: {PERCENT}% less resistance" />
+	<string id="taom_troop_trait_resist_stagger" text="{=taom_troop_trait_resist_stagger}Resists staggering: +{PERCENT}%" />
+	<string id="taom_troop_trait_resist_stagger_weak" text="{=taom_troop_trait_resist_stagger_weak}Easily staggered: {PERCENT}% less resistance" />
+	<string id="taom_troop_trait_resist_fear" text="{=taom_troop_trait_resist_fear}Resists fear: dread drains {PERCENT}% less of his morale" />
+	<string id="taom_troop_trait_resist_fear_weak" text="{=taom_troop_trait_resist_fear_weak}Weak to fear: dread drains {PERCENT}% more of his morale" />
+	<!-- harvested by tools/harvest_literal_loc_keys.py -->
+	<!-- TroopRoles -->
+	<string id="taom_troop_function_support" text="{=taom_troop_function_support}Support" />
+	<string id="taom_troop_trait_aura_morale" text="{=taom_troop_trait_aura_morale}Aura: allies within {RADIUS} m regain morale" />
+	<string id="taom_troop_trait_aura_melee" text="{=taom_troop_trait_aura_melee}Aura: allies within {RADIUS} m deal {PERCENT}% more melee damage" />
+	<string id="taom_troop_trait_aura_charge" text="{=taom_troop_trait_aura_charge}Aura: allies within {RADIUS} m charge {PERCENT}% harder" />
+	<string id="taom_troop_trait_aura_stamina" text="{=taom_troop_trait_aura_stamina}Aura: allies within {RADIUS} m recover stamina {PERCENT}% faster" />
+	<string id="taom_troop_trait_aura_grows" text="{=taom_troop_trait_aura_grows}It grows while he lives" />
+	<!-- harvested by tools/harvest_literal_loc_keys.py -->
+	<!-- TroopRoles -->
+	<string id="taom_troop_trait_resist_poison" text="{=taom_troop_trait_resist_poison}Resists poison: {PERCENT}% less damage" />
+	<string id="taom_troop_trait_resist_poison_weak" text="{=taom_troop_trait_resist_poison_weak}Weak to poison: takes {PERCENT}% more damage" />
+	<string id="taom_troop_trait_poison" text="{=taom_troop_trait_poison}Poisoned missiles: {DPS} damage a second for {SECONDS} s" />
+	<!-- harvested by tools/harvest_literal_loc_keys.py -->
+	<!-- TroopRoles -->
+	<string id="taom_troop_trait_set_spear" text="{=taom_troop_trait_set_spear}Set spear: +{PERCENT}% damage to a charging rider or mount while standing still, and a {CHANCE}% chance to make the mount rear" />
+	<string id="taom_troop_trait_set_spear_damage" text="{=taom_troop_trait_set_spear_damage}Set spear: +{PERCENT}% damage to a charging rider or mount while standing still" />
+	<string id="taom_troop_trait_set_spear_rear" text="{=taom_troop_trait_set_spear_rear}Set spear: a {CHANCE}% chance to make a charging mount rear while standing still" />
+	<string id="taom_troop_trait_reach" text="{=taom_troop_trait_reach}Reach: polearm thrusts push an enemy back" />
+	<string id="taom_troop_trait_reach_nontip" text="{=taom_troop_trait_reach_nontip}Reach: a polearm thrust that misses with the tip does {PERCENT}% more damage" />
+	<!-- harvested by tools/harvest_literal_loc_keys.py -->
+	<!-- TaomSettings.cs -->
+	<string id="taom_troop_roles_mcm_ai_spear_brace" text="{=taom_troop_roles_mcm_ai_spear_brace}AI Spearmen Stand Against A Charge" />
+	<string id="taom_troop_roles_mcm_ai_spear_brace_hint" text="{=taom_troop_roles_mcm_ai_spear_brace_hint}A formation that the AI commands and that has enough spearmen stops, forms a square and holds its ground while enemy cavalry rides at it. Spearmen who stand still do more damage to a charging rider and can make his mount rear. Formations under your own orders are never changed. Takes effect in the next battle." />
 
 </strings>

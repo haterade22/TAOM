@@ -44,6 +44,8 @@ public class CombatMechanicsModelInvariantsTests
         "DecideMissileWeaponFlags",
         "CalculateShieldDamage",
         "GetHorseChargePenetration",
+        // Troop Roles (#1649): a shield-bearer's missile ward. The Sandbox base's own answer (the Pavise perk) stays.
+        "IsDamageIgnored",
         // RaceAbilities (2026-10-04): a live ability's melee damage, after the career amplification the
         // parent model applies. The Custom Battle damage model carries the same call.
         "ApplyDamageAmplifications",
@@ -54,6 +56,12 @@ public class CombatMechanicsModelInvariantsTests
         // threshold after every other step of CalculateDamage (AgentApplyDamageModel.cs:15-18). The Custom Battle
         // damage model carries the same call.
         "ApplyGeneralDamageModifiers",
+        // Troop Roles (#1652 slice 10, spears that matter): a still spearman's chance to rear a charging mount, and the reach of a polearm thrust (the
+        // engine's permission to knock a man back, and the penetration its decision reads). Each is the engine's own answer plus one call. The Custom
+        // Battle damage model carries the same three; SpearWiringTests pins the text.
+        "DecideMountRearedByBlow",
+        "CanWeaponKnockback",
+        "GetKnockBackPenetration",
     };
 
     private static bool _gameLoaded;
@@ -146,6 +154,9 @@ public class CombatMechanicsModelInvariantsTests
     [DataRow("DecideAgentKnockedBackByBlow", "SignatureStrikeVerdicts.Decide(_signatureStrikes, _signatureRoster, attackerAgent, victimAgent, in collisionData, in blow, knockdown: false)")]
     [DataRow("DecideMissileWeaponFlags", "_combat.PenetrationFlags(attackerAgent, in missileWeapon, missileWeaponFlags)")]
     [DataRow("ApplyGeneralDamageModifiers", "_combat.ShieldPierceFloor(in attackInformation, in collisionData, base.ApplyGeneralDamageModifiers(in attackInformation, in collisionData, baseDamage))")]
+    [DataRow("DecideMountRearedByBlow", "TroopRoleHooks.SetSpearRears(attackerAgent, victimAgent, in collisionData, attackerWeapon, in blow)")]
+    [DataRow("CanWeaponKnockback", "TroopRoleHooks.ReachAllowsKnockback(attackerAgent, attackerWeapon, in blow, in collisionData)")]
+    [DataRow("GetKnockBackPenetration", "TroopRoleHooks.ReachPenetration(attackerAgent, attackerWeapon, in blow, in collisionData, base.GetKnockBackPenetration(attackerAgent, attackerWeapon, in blow, in collisionData))")]
     public void ModelSource_HandsEachSeamItsOwnAgents(string overrideName, string call)
     {
         StringAssert.Contains(OverrideText(overrideName), call, $"{overrideName} must call {call}");

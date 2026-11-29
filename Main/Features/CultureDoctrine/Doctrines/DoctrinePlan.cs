@@ -68,8 +68,8 @@ public enum FormationRole
 /// <summary>How many formations of each class the tactic keeps (infantry/ranged/cavalry/horse
 /// archers): vanilla's default <c>AssignTacticFormations1121</c>, the cavalry-led 1/1/1/1 of
 /// <c>TacticFrontalCavalryCharge</c>, TAOM's two-line 2/1/2/1, the three-block 3/1/2/1 of the
-/// envelopment (centre plus two wings), and 1/1/2/1 with the HeavyCavalry formation kept apart
-/// as a vanguard.</summary>
+/// envelopment (centre plus two wings), 1/1/2/1 with the HeavyCavalry formation kept apart
+/// as a vanguard, and the same with the HeavyInfantry formation kept apart as a foot vanguard.</summary>
 public enum FormationSplit
 {
     OneOneTwoOne,
@@ -77,6 +77,7 @@ public enum FormationSplit
     TwoOneTwoOne,
     ThreeOneTwoOne,
     OneOneTwoOneVanguard,
+    OneOneTwoOneFootVanguard,
 }
 
 public enum TacticPhase
@@ -173,4 +174,12 @@ public sealed class DoctrinePlan
     public VolleyTunables Volley { get; }
 
     public bool HasVolleyControl => !Volley.IsFireAtWill;
+
+    /// <summary>The plan the tactic runs while the team holds a routed foot vanguard (a <see cref="FormationSplit.OneOneTwoOneFootVanguard"/>
+    /// plan), or null for a plan with none. Set in the initializer of the static plan, so no thread ever sees it change.</summary>
+    public DoctrinePlan? Vanguarded { get; init; }
+
+    /// <summary>This plan, or its foot-vanguard variant when the team holds a routed foot block and the plan has one. With no
+    /// block the answer is always the plan itself, so a team without one plays exactly as before.</summary>
+    public DoctrinePlan PlanFor(bool hasFootVanguard) => hasFootVanguard && Vanguarded != null ? Vanguarded : this;
 }

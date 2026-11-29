@@ -142,6 +142,18 @@ public class CoopVetoClassificationTests
             "Save repair. The prefix always returns true, so it skips nothing: it runs the side-end step and the component finish of vanilla's finish first (AfterSiegeCompleted, and on a blockade FinalizeSiegeEvent, which vanilla fires itself at the same point), " +
             "and only on a finalized map event that still holds parties or lost its component back-reference, a state a healthy " +
             "game never reaches. It reads no TAOM SyncData or MCM value, and its service stands down when ICoopSessionProvider.ShouldDeferToHost holds."),
+        ["Patch178_DistributeAllTroops"] = new(CoopVeto.ReviewedSafe,
+            "Client-only UI (#1649). It skips the Order of Battle screen's re-deal of the troops of one local client's own deployment screen, which writes no campaign " +
+            "state and replicates nothing. It skips only while SpawnAssignmentRuntime.PlayerFormationsActive holds, and that is false while a co-op session runs or ShouldDeferToHost holds, so a co-op " +
+            "screen always keeps vanilla's deal."),
+        ["Patch178_LoadSavedLayout"] = new(CoopVeto.ReviewedSafe,
+            "Client-only UI (#1649). It skips the screen's restore of last battle's saved layout (card classes, weights, filters, captains) on one local client's own deployment screen; " +
+            "the layout it would restore is read, never written, here. The same PlayerFormationsActive gate is false " +
+            "while a co-op session runs or ShouldDeferToHost holds, so a co-op screen always loads the saved layout."),
+        ["Patch178_SaveLayout"] = new(CoopVeto.ReviewedSafe,
+            "Client-only UI (#1649). It skips the screen's write of the deployment cards into the player's saved Order of Battle layout, on one local client's own deployment screen, " +
+            "so a role battle leaves that layout as it was. The write is local campaign-behavior data that vanilla itself keeps per client, and nothing replicates it. The same PlayerFormationsActive " +
+            "gate is false while a co-op session runs or ShouldDeferToHost holds, so a co-op screen always saves as vanilla does."),
         ["Patch160_LoadRetryStop"] = new(CoopVeto.ReviewedSafe,
             "Hang guard (#1429). It skips only step 3 of this process's own saved-game load after that step already threw " +
             "and consumed its LoadResult, a retry that cannot succeed. The campaign has not finished loading and no session " +

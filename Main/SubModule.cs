@@ -32,6 +32,7 @@ using TAOM.Features.GeneratedLordKits.Models;
 using TAOM.Features.StartupResources;
 using TAOM.Features.NamedCompanions;
 using TAOM.Features.TroopProgression;
+using TAOM.Features.TroopRoles.Models;
 using TAOM.Features.TroopWeight;
 using TAOM.Features.TroopWeight.Diagnostics;
 using TAOM.Features.TroopWeight.Hooks;
@@ -1360,6 +1361,8 @@ public class SubModule : MBSubModuleBase
             // Optional params on the model, so the two resolves here are what turn them on.
             IoC.Resolve<Features.SignatureStrikes.ISignatureStrikeService>(),
             IoC.Resolve<Features.SignatureStrikes.Hooks.ISignatureAgentRoster>()));
+        campaignStarter.AddModel<StrikeMagnitudeCalculationModel>(new TaomStrikeMagnitudeModel());
+        campaignStarter.AddModel<BattleSpawnModel>(new TaomBattleSpawnModel());
         campaignStarter.AddModel(new TaomClanTierModel(careerPassiveService));
         // BannerBearers: the engine's BannerBearerLogic already runs in every field battle,
         // sally-out and siege — this model supplies TAOM's policy (bearers per formation, the
@@ -1411,6 +1414,8 @@ public class SubModule : MBSubModuleBase
             IoC.Resolve<Features.CombatMechanics.Hooks.CombatMechanicsHooks>(),
             IoC.Resolve<Features.SignatureStrikes.ISignatureStrikeService>(),
             IoC.Resolve<Features.SignatureStrikes.Hooks.ISignatureAgentRoster>()));
+        basicStarter.AddModel<StrikeMagnitudeCalculationModel>(new TaomCustomBattleStrikeMagnitudeModel());
+        basicStarter.AddModel<BattleSpawnModel>(new TaomCustomBattleSpawnModel());
     }
 
     // Campaign-life behaviors: startup resources, companions, inventory/equipment QoL, fief +

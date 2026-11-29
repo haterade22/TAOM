@@ -40,12 +40,12 @@ internal sealed class CommandTrialLauncher
             var hero = objects.GetObject<BasicCharacterObject>(SeatTrialRoster.Hero);
             Game.Current.PlayerTroop = hero;
 
-            var player = Combatant("{=!}Seat trial, defenders", objects.GetObject<BasicCultureObject>(SeatTrialRoster.PlayerCulture), BattleSideEnum.Defender);
+            var player = Combatant("{=!}Seat trial, defenders", objects.GetObject<BasicCultureObject>(SeatTrialRoster.PlayerCultureFor(_options.Steps)), BattleSideEnum.Defender);
             player.AddCharacter(hero, 1);
             player.SetGeneral(hero);
             Fill(player, SeatTrialRoster.PlayerFor(_options.Steps), objects);
 
-            var enemy = Combatant("{=!}Seat trial, attackers", objects.GetObject<BasicCultureObject>(SeatTrialRoster.EnemyCulture), BattleSideEnum.Attacker);
+            var enemy = Combatant("{=!}Seat trial, attackers", objects.GetObject<BasicCultureObject>(SeatTrialRoster.EnemyCultureFor(_options.Steps)), BattleSideEnum.Attacker);
             Fill(enemy, SeatTrialRoster.EnemyFor(_options.Steps), objects);
 
             _logger.LogInfo($"[SeatTrial] launching scene {_options.Scene}: {player.CountOfCharacters} defenders with {SeatTrialRoster.Hero}, {enemy.CountOfCharacters} attackers");
