@@ -8,7 +8,7 @@ namespace TAOM.Features.MarshalsWord;
 /// vanilla combat keys, built the way <c>TaomSeatHotKeyCategory</c> is. Three keys are held: "Give the order in turn" (540, default Left
 /// Shift), "Mark, do not move" (541, default Left Ctrl) and "Keep the widths" (542, default Left Alt). Three are pressed: "Change the archers'
 /// fire" (543, default Comma), "Give the word" (544, default M) and "Hold the line" (545, default Period). Two are held when a Move or a line is given:
-/// "March and fight" (546, default Semicolon) and "Guard the ground" (547, default Apostrophe). One more is held in the Seat: "Show all routes" (548, default Space). The ids come from build-spec section 3, and each stage raises
+/// "Ride to Ruin" (546, default Semicolon) and "Keep Watch" (547, default Apostrophe). One more is held in the Seat: "Show all routes" (548, default Space). The ids come from build-spec section 3, and each stage raises
 /// <see cref="RegisteredSlotCount"/>.
 ///
 /// <b>Never register this context on a layer.</b> <c>InputContext.RegisterHotKeyCategory</c> sizes its slot list from the first category

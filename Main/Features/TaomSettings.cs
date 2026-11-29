@@ -3313,7 +3313,7 @@ public class TaomSettings : AttributeGlobalSettings<TaomSettings>
     public bool MarshalThrowersFirst { get; set; } = TAOM.Features.MarshalsWord.MarshalSettingsProvider.DefaultThrowersFirst;
 
     [SettingPropertyGroup("{=taom_mcm_group_marshal_s_word}Marshal's Word")]
-    [SettingPropertyBool("{=taom_marshal_mcm_order_arrows}Order arrows", Order = 7, RequireRestart = false,
+    [SettingPropertyBool("{=taom_marshal_mcm_order_arrows}Paths of the Host", Order = 7, RequireRestart = false,
         HintText = "{=taom_marshal_mcm_order_arrows_hint}While the order panel is open, arrows on the ground show the road of each selected company: green to where it walks and to its orders in turn, red to the enemy company it charges or marks. Default: on.")]
     public bool MarshalOrderArrows { get; set; } = TAOM.Features.MarshalsWord.MarshalSettingsProvider.DefaultOrderArrows;
 
@@ -3323,13 +3323,13 @@ public class TaomSettings : AttributeGlobalSettings<TaomSettings>
     public bool MarshalKeepShape { get; set; } = TAOM.Features.MarshalsWord.MarshalSettingsProvider.DefaultKeepShape;
 
     [SettingPropertyGroup("{=taom_mcm_group_marshal_s_word}Marshal's Word")]
-    [SettingPropertyBool("{=taom_marshal_mcm_stances}March and fight, guard the ground", Order = 8, RequireRestart = false,
-        HintText = "{=taom_marshal_mcm_stances_hint}Hold the March and Fight key (default Semicolon) while you give a Move or a line, and the company walks there and charges any enemy company that comes near on the way, then walks on. Hold the Guard the Ground key (default Apostrophe) instead, and it holds the point and charges any enemy company that enters the circle around it, then walks back. Archers stop and shoot instead of charging. A new movement order (move, charge, follow, retreat or a mark) ends either one; formation and fire orders keep it. Both keys can be rebound in Options > Keybindings. Default: on.")]
+    [SettingPropertyBool("{=taom_marshal_mcm_stances}Ride to Ruin, Keep Watch", Order = 8, RequireRestart = false,
+        HintText = "{=taom_marshal_mcm_stances_hint}Hold the Ride to Ruin key (default Semicolon) while you give a Move or a line, and the company walks there and charges any enemy company that comes near on the way, then walks on. Hold the Keep Watch key (default Apostrophe) instead, and it holds the point and charges any enemy company that enters the circle around it, then walks back. Archers stop and shoot instead of charging. A new movement order (move, charge, follow, retreat or a mark) ends either one; formation and fire orders keep it. Both keys can be rebound in Options > Keybindings. Default: on.")]
     public bool MarshalStances { get; set; } = TAOM.Features.MarshalsWord.MarshalSettingsProvider.DefaultStances;
 
     [SettingPropertyGroup("{=taom_mcm_group_marshal_s_word}Marshal's Word")]
     [SettingPropertyFloatingInteger("{=taom_marshal_mcm_guard_radius}Guard radius", 15f, 100f, "0", Order = 9, RequireRestart = false,
-        HintText = "{=taom_marshal_mcm_guard_radius_hint}How far from its point, in metres, an enemy company must come before a company guarding the ground charges it. Between 15 and 100. Default: 40.")]
+        HintText = "{=taom_marshal_mcm_guard_radius_hint}How far from its point, in metres, an enemy company must come before a company keeping watch charges it. Between 15 and 100. Default: 40.")]
     public float MarshalGuardRadius { get; set; } = TAOM.Features.MarshalsWord.Domain.MarshalTuning.GuardRadiusDefault;
 
     // --- Battle Tactics / Dwarf Attacks (#1087) ---

@@ -30,7 +30,7 @@ internal interface IMarshalSettingsProvider
     /// <summary>While the order panel is open, arrows on the ground show the road of each selected company (docs/features/order-arrows.md).</summary>
     bool OrderArrows { get; }
 
-    /// <summary>Hold the March and Fight or the Guard the Ground key while giving a Move or a line, and the company fights on its way or on its ground (docs/features/marshal-stances.md).</summary>
+    /// <summary>Hold the Ride to Ruin or the Keep Watch key while giving a Move or a line, and the company fights on its way or on its ground (docs/features/marshal-stances.md).</summary>
     bool Stances { get; }
 
     /// <summary>Metres from its point at which a guarding company charges an enemy company; always a finite value from 15 to 100.</summary>

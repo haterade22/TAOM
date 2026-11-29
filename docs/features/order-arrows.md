@@ -1,4 +1,4 @@
-# Order Arrows
+# Paths of the Host
 
 ## Overview
 
@@ -75,12 +75,12 @@ lighter than `0xFFFF3B30`.
   the others keep their ground probes. The head is 3.5 m wide, the shaft 1.2 m.
 - At most 160 pieces are drawn. When the roads want more, every leg keeps its head while any is left, the rest are shared in turn, and a cut
   shaft is split evenly over its whole length.
-- **All routes:** while the Seat is up, holding the "Show all routes" key (game key 548, category `TaomMarshalHotKeyCategory`, default Space, rebindable under Options > Keybindings > Action, read as a game key) adds the roads of every own company that has soldiers, after the selected ones; release removes them. The press or release redraws at once, and the 4 Hz refresh and the pool are unchanged. Outside the Seat the key does nothing. The Seat's controller is shut, so the hero does not jump, and the Seat's flight no longer reads the jump key (the wheel sets the height), so Space only shows routes. The Order arrows setting still applies.
+- **All routes:** while the Seat is up, holding the "Show all routes" key (game key 548, category `TaomMarshalHotKeyCategory`, default Space, rebindable under Options > Keybindings > Action, read as a game key) adds the roads of every own company that has soldiers, after the selected ones; release removes them. The press or release redraws at once, and the 4 Hz refresh and the pool are unchanged. Outside the Seat the key does nothing. The Seat's controller is shut, so the hero does not jump, and the Seat's flight no longer reads the jump key (the wheel sets the height), so Space only shows routes. The Paths of the Host setting still applies.
 - Hidden when the panel is closed, in a deployment (no road to show), when the setting is off, after a fault and at teardown.
 
 ## Configuration
 
-MCM group "Marshal's Word", `MarshalOrderArrows` ("Order arrows", Order 7), default on. It is client side only and is not in the co-op
+MCM group "Marshal's Word", `MarshalOrderArrows` ("Paths of the Host", Order 7), default on. It is client side only and is not in the co-op
 fingerprint (`CoopSettingsRelevance`). Key 548 name and description rows: `taom_key_marshal_all_routes`, `taom_key_marshal_all_routes_desc`. Texts `taom_marshal_mcm_order_arrows` and `taom_marshal_mcm_order_arrows_hint`.
 
 The sizes are constants for the first look in the game: `OrderArrowPool.ShaftWidth`, `HeadWidth` and `Lift`, and
@@ -115,7 +115,7 @@ The sizes are constants for the first look in the game: `OrderArrowPool.ShaftWid
 
 ## How to verify in game
 
-**Preconditions:** a single-player battle with Marshal's Word on and Order arrows on (the default), the order panel open or the Seat's command mouse live.
+**Preconditions:** a single-player battle with Marshal's Word on and Paths of the Host on (the default), the order panel open or the Seat's command mouse live.
 
 1. Select a company, right click far away. One green arrow runs from the company to the point. The log gets
    `[Check] id=taom.marshals-word.arrows result=pass` once per mission, with the arrow count (one per leg).
@@ -127,7 +127,7 @@ The sizes are constants for the first look in the game: `OrderArrowPool.ShaftWid
 5. Order a charge on an enemy company, and with Ctrl a mark on another: a bright red arrow to the target, which follows it.
 6. In a siege, queue a move from a wall into the yard: the arrow stays near the ground, no stretch hangs in the air for long (a probe takes the
    first body under it). Only a person can judge this.
-7. Close the panel: all arrows go. Turn "Order arrows" off in MCM: they go at once, the flags stay.
+7. Close the panel: all arrows go. Turn "Paths of the Host" off in MCM: they go at once, the flags stay.
 8. In a battle of 500 or more soldiers, open the panel with all companies selected: no hitch.
 
 ## Accepted limits

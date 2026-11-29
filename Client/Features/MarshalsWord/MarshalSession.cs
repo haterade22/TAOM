@@ -84,7 +84,7 @@ internal sealed class MarshalSession : IMarshalHookSink
     /// <summary>Field trial: the throwers' driver, for the runs it holds and the table it publishes.</summary>
     internal MarshalThrowerDriver Throwers => _throwers;
 
-    /// <summary>The stance driver (March and fight, Guard the ground), or null when the session was built with no stance adapter.</summary>
+    /// <summary>The stance driver (Ride to Ruin, Keep Watch), or null when the session was built with no stance adapter.</summary>
     internal MarshalStanceDriver? Stances => _stances;
 
     /// <summary>Field trial: the queue driver's counters of finished steps, of steps that patience ended and of steps that ended by arrival.</summary>

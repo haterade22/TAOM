@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 namespace TAOM.Features.MarshalsWord.Domain;
 
-/// <summary>What a company does on its way or on its ground: March and fight (walk to a point, fight what comes near) or Guard the ground (hold a point, fight what enters its circle).</summary>
+/// <summary>What a company does on its way or on its ground: Ride to Ruin (walk to a point, fight what comes near) or Keep Watch (hold a point, fight what enters its circle).</summary>
 internal enum StanceKind { None, MarchAndFight, Guard }
 
 internal enum StanceState { Marching, Engaging, Returning, Holding, Done }

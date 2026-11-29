@@ -241,16 +241,16 @@ internal static class MarshalTuning
     /// <summary>The longest single published call, in microseconds, above which the cost check fails (9.4).</summary>
     internal const double CostMaxMicros = 5000.0;
 
-    /// <summary>March and fight: how far from its centre a foot company charges an enemy company, less the enemy's half depth, in metres.</summary>
+    /// <summary>Ride to Ruin: how far from its centre a foot company charges an enemy company, less the enemy's half depth, in metres.</summary>
     internal const float StanceFootRange = 35f;
 
-    /// <summary>March and fight: the same for a company of riders.</summary>
+    /// <summary>Ride to Ruin: the same for a company of riders.</summary>
     internal const float StanceRiderRange = 60f;
 
-    /// <summary>March and fight: a ranged company engages at this share of its missile range, up to <see cref="StanceRangedCap"/> metres.</summary>
+    /// <summary>Ride to Ruin: a ranged company engages at this share of its missile range, up to <see cref="StanceRangedCap"/> metres.</summary>
     internal const float StanceRangedShare = 0.8f;
 
-    /// <summary>March and fight: the farthest a ranged company engages, in metres.</summary>
+    /// <summary>Ride to Ruin: the farthest a ranged company engages, in metres.</summary>
     internal const float StanceRangedCap = 80f;
 
     /// <summary>A stance leaves its engagement when the target is beyond this multiple of the range (or of the guard radius), so a target on the edge cannot flap it.</summary>

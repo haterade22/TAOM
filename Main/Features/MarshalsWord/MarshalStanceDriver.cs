@@ -8,7 +8,7 @@ using TAOM.Features.MarshalsWord.Domain;
 namespace TAOM.Features.MarshalsWord;
 
 /// <summary>
-/// March and fight, and guard the ground (docs/features/marshal-stances.md): the table of companies on a stance and its 4 Hz pass in mission
+/// Ride to Ruin, and keep watch (docs/features/marshal-stances.md): the table of companies on a stance and its 4 Hz pass in mission
 /// time. Begins arrive from the engine's own order event (a Move given with a stance key held) or from a queued step that has just been
 /// issued, and are applied at the next mission tick (the pass applies them first), because one line order raises its events in an order that ends with a clearing order for
 /// every company. A direct order then ends a stance; the driver's own orders go through the master controller and raise none.

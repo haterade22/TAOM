@@ -40,10 +40,10 @@ internal sealed class MarshalHotKeys
     /// <summary>The key bound to "Hold the line", or <see cref="InputKey.Invalid"/>.</summary>
     public InputKey HoldLine => Read(ref _holdLine);
 
-    /// <summary>The key bound to "March and fight", or <see cref="InputKey.Invalid"/>.</summary>
+    /// <summary>The key bound to "Ride to Ruin", or <see cref="InputKey.Invalid"/>.</summary>
     public InputKey MarchAndFight => Read(ref _marchAndFight);
 
-    /// <summary>The key bound to "Guard the ground", or <see cref="InputKey.Invalid"/>.</summary>
+    /// <summary>The key bound to "Keep Watch", or <see cref="InputKey.Invalid"/>.</summary>
     public InputKey Guard => Read(ref _guard);
 
     /// <summary>The key bound to "Show all routes", or <see cref="InputKey.Invalid"/>.</summary>

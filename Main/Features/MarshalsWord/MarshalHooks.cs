@@ -57,7 +57,7 @@ internal static class MarshalHooks
     /// <summary>The <c>MarshalKeepShape</c> setting, copied once a frame while live. False after the array takeover has thrown.</summary>
     internal static bool KeepShape => _keepShape && !_arrayFaulted;
 
-    /// <summary>Key 546 (March and Fight) or 547 (Guard the Ground) is down, the order panel is open and the setting is on; written once a frame by the session. March and Fight wins when both are down.</summary>
+    /// <summary>Key 546 (Ride to Ruin) or 547 (Keep Watch) is down, the order panel is open and the setting is on; written once a frame by the session. Ride to Ruin wins when both are down.</summary>
     internal static StanceKind StanceHeld => _stanceHeld;
 
     /// <summary>The <c>MarshalArriveTogether</c> setting, copied once a frame while live.</summary>

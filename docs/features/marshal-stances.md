@@ -1,10 +1,10 @@
-# Marshal Stances: March and Fight, Guard the Ground
+# Marshal Stances: Ride to Ruin, Keep Watch
 
 ## Overview
 
-Two stances for Marshal's Word companies ([marshals-word.md](marshals-word.md)). **March and fight:** hold the March and Fight key (default
+Two stances for Marshal's Word companies ([marshals-word.md](marshals-word.md)). **Ride to Ruin:** hold the Ride to Ruin key (default
 Semicolon) while you give a company a Move or a line, and it walks to the point, charges an enemy company that comes near its road, and walks on
-when that enemy is gone. **Guard the ground:** hold the Guard the Ground key (default Apostrophe) instead, and the company walks to the point and
+when that enemy is gone. **Keep Watch:** hold the Keep Watch key (default Apostrophe) instead, and the company walks to the point and
 holds it, charges an enemy company that enters the circle around the point, and walks back to the point and its facing afterwards. Shift with
 either key queues the order, and the stance begins when the step is issued. It adds no Harmony patch: the trigger is the engine's own order event.
 
@@ -46,7 +46,7 @@ keeps a company in a chase. The distance to an enemy company is its centre less 
 
 - **Reach:** foot 35 m, a company with riders 60 m, a ranged company four fifths of its missile range and at most 80 m (horse archers count as ranged).
 - **Nearest enemy:** least distance, ties to more units, then the lower key.
-- **March and fight.** Marching and the company stands on its point: Done. Marching and an enemy is within reach: Engaging, charge it (ranged: move
+- **Ride to Ruin.** Marching and the company stands on its point: Done. Marching and an enemy is within reach: Engaging, charge it (ranged: move
   to its own spot, so it halts and shoots). Engaging: the target is gone and another is in reach, charge that one; the target is gone and none
   is in reach: walk on at once; the target is farther than 1.5 times the reach and none other is in reach for 2 s: walk on; the company is
   farther than 1.5 times the reach from where it left the road: walk on. Walking on is a Move to the point of the order.
@@ -86,7 +86,7 @@ keeps a company in a chase. The distance to an enemy company is its centre less 
 
 ## Configuration
 
-MCM group "Marshal's Word": `MarshalStances` ("March and fight, guard the ground", Order 8), default on; `MarshalGuardRadius` ("Guard radius", Order 9),
+MCM group "Marshal's Word": `MarshalStances` ("Ride to Ruin, Keep Watch", Order 8), default on; `MarshalGuardRadius` ("Guard radius", Order 9),
 15 to 100 m, default 40, a value outside the range or not a number reads as 40. Both are client side only and are listed in `CoopSettingsRelevance`
 as not simulation relevant, because Marshal's Word is off in a network session. Texts: `taom_marshal_mcm_stances`, `taom_marshal_mcm_stances_hint`,
 `taom_marshal_mcm_guard_radius`, `taom_marshal_mcm_guard_radius_hint`, `taom_marshal_msg_march_and_fight`, `taom_marshal_msg_guard`, and the key
@@ -95,9 +95,9 @@ can be committed.
 
 ### The keys
 
-Game keys 546 (March and Fight, default `SemiColon`) and 547 (Guard the Ground, default `Apostrophe`), category `TaomMarshalHotKeyCategory`,
+Game keys 546 (Ride to Ruin, default `SemiColon`) and 547 (Keep Watch, default `Apostrophe`), category `TaomMarshalHotKeyCategory`,
 Options > Keybindings > Action, rebindable. They are read only while the order panel is open or the Seat's command mouse is live, as the other held
-keys are. With both down, March and Fight wins.
+keys are. With both down, Ride to Ruin wins.
 
 Why these two. Z and X, the first candidates, are vanilla: `CombatHotKeyCategory.cs:146` binds Z to Crouch and `:148` binds X to ToggleWeaponMode.
 The default keyboard keys of seven of the eight categories the mission's scene layer reads (`CombatHotKeyCategory`, `GenericGameKeyContext`,
@@ -145,10 +145,10 @@ whose layout has no Semicolon or Apostrophe key where they expect it can rebind 
 
 ## How to verify in game
 
-**Preconditions:** a single-player battle with Marshal's Word and "March and fight, guard the ground" on (the defaults), the order panel open or
+**Preconditions:** a single-player battle with Marshal's Word and "Ride to Ruin, Keep Watch" on (the defaults), the order panel open or
 the Seat's command mouse live. The log lines are `[Check] id=taom.marshals-word.stance`.
 
-1. Hold Semicolon and right click past an enemy company. A message says "1 companies march and fight". Your company charges the enemy when it
+1. Hold Semicolon and right click past an enemy company. A message says "1 companies ride to ruin". Your company charges the enemy when it
    comes near, then walks on to the point. A line `stance=march event=engaged` and then `event=resumed` or `event=arrived`.
 2. Do it with archers. They stop and shoot, then walk on.
 3. Hold Apostrophe and right click a hill. The company holds. An enemy that walks to about 40 m of the point is charged. After it breaks, the
@@ -157,7 +157,7 @@ the Seat's command mouse live. The log lines are `[Check] id=taom.marshals-word.
 5. Give the company a new movement order (a Move, a Charge, a mark), directly or queued. The stance ends: no more charges by itself. A fire or formation order keeps it.
 6. Hold Shift and Semicolon and give two Moves. The first starts its stance when it is issued, and the second replaces it when issued.
 7. Siege: guard a gate from the wall. Note whether the company running down to the yard is acceptable (the circle is flat).
-8. In Options > Keybindings > Action find "March and Fight (TAOM)" and "Guard the Ground (TAOM)". Rebind one and check it works.
+8. In Options > Keybindings > Action find "Ride to Ruin (TAOM)" and "Keep Watch (TAOM)". Rebind one and check it works.
 9. Drag a line for three companies with Apostrophe held: each company guards its own part of the line, and one message names three.
 
 Known limits: enemies that are retreating are not read apart from others; the guard circle is flat, so a company on a wall may leave it; a queued
