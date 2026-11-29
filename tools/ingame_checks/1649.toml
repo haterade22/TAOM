@@ -58,8 +58,7 @@ issue = 1649
 title = "Troop roles: a weight and a function for each troop, with traits, morale by tier and formations by role"
 # fixed_in is the trunk commit the feature branch was cut from. The feature's commit replaces it, and removes
 # allow_dirty: until that commit exists, the only build that holds the check lines is an uncommitted one.
-fixed_in = "0113ea73d"
-allow_dirty = true
+fixed_in = "35bedf337"
 logs = ["taom"]
 
 [[check]]
