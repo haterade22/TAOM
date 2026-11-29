@@ -8,7 +8,7 @@ namespace TAOM.Client.Adapters;
 /// <summary>
 /// A pool of order flags, built as <c>OrderTroopPlacer.AddOrderPositionEntity</c> builds one (v1.5.7 OrderTroopPlacer.cs:507-511): an empty entity
 /// in the scene, not affected by the season, holding a copy of the <c>order_flag_small</c> metamesh (a metamesh, not a prefab), hidden until it is
-/// placed.
+/// placed. <see cref="OrderFlagTint.Apply"/> then swaps the metamesh for the neon green dot, as Patch179 does for the base game's own markers.
 /// </summary>
 internal sealed class OrderFlagPool
 {

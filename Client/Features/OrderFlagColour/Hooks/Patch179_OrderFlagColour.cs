@@ -11,9 +11,11 @@ namespace TAOM.Features.OrderFlagColour.Hooks;
 /// Patch179 (docs/features/order-flag-colour.md): a prefix and postfix on the private <c>OrderTroopPlacer.AddOrderPositionEntity</c> (v1.5.7
 /// OrderTroopPlacer.cs:503), which builds and places the base game's order flags for a move, a drag or a formation preview, in the normal camera as
 /// in the Seat. The loop at lines 505-512 creates the missing flags; the method then calls SetAlpha, FadeIn or FadeOut on the flag at the index
-/// (lines 516-528). The prefix keeps the list's count in <c>__state</c> and the postfix tints only the flags the loop just created, so each flag is tinted
-/// once, at creation, and the base game's alpha and fades are never overwritten. It stands down in a multiplayer session (the order code there is the
-/// server's), and tints in every single-player battle. Its callers are the placer's own preview methods in the mission screen tick, on the main thread.
+/// (lines 516-528). The prefix keeps the list's count in <c>__state</c> and the postfix turns only the flags the loop just created into neon green dots
+/// (<see cref="OrderFlagTint.Apply"/>), so each marker changes once, at creation, and the base game's alpha and fades still act on it. Every caller
+/// goes through this one list: the drag preview (giveOrder false), the placed markers after release (giveOrder true, FadeOut), the destination
+/// preview (alpha 0.7) and the forming and facing previews (lines 303, 316, 335, 348, 421). It stands down in a multiplayer session (the order code there is the
+/// server's), and acts in every single-player battle. Its callers are the placer's own preview methods in the mission screen tick, on the main thread.
 /// <c>____orderPositionEntities</c> injects the private field <c>_orderPositionEntities</c>: three underscores, and the field's own leading underscore stays.
 /// </summary>
 [HarmonyPatch(typeof(OrderTroopPlacer), "AddOrderPositionEntity")]
