@@ -50,6 +50,9 @@ public class AgentCapacityApplyServiceTests
     [DataRow(1, 4080)]
     [DataRow(2, 6120)]
     [DataRow(3, 8160)]
+    [DataRow(4, 12240)]
+    [DataRow(5, 16320)]
+    [DataRow(6, 20400)]
     public void Apply_EachRaisedChoice_PlansThatCapacity(int index, int n)
     {
         var w = new World();

@@ -6,8 +6,8 @@ The resource holds, per DLL build (keyed by SHA-256), the layout numbers, the pa
 one row per site: where it is, the whole instruction (or data row) bytes, the old field value and an `op` that says
 how the new value follows from the capacity N. The C# plan (Main/Features/AgentCapacity) evaluates the ops, so one
 resource serves every N. This script evaluates them too and refuses to write unless that matches the generator's
-own rows at the vanilla capacity (identity), 4,080 and 8,160. `--check` writes nothing and exits 1 when the file on
-disk differs from what would be written. `--golden-dir DIR` also writes the golden files the C# plan tests compare
+own rows at every capacity the setting offers (CHECK_CAPACITIES; the vanilla one is the identity). `--check` writes
+nothing and exits 1 when the file on disk differs from what would be written. `--golden-dir DIR` also writes the golden files the C# plan tests compare
 with (`generator-sites-<N>.txt` for each capacity checked: a header line, then `rva off new_bytes` per site, LF); point
 it at TAOM.Tests/Features/AgentCapacity/Golden after an engine update.
 
@@ -32,7 +32,7 @@ import mission_sites as MS  # noqa: E402
 from natlib import DEFAULT_DLL  # noqa: E402
 
 FORMAT = 1
-CHECK_CAPACITIES = (2040, 4080, 6120, 8160)
+CHECK_CAPACITIES = (2040, 4080, 6120, 8160, 12240, 16320, 20400)
 DEFAULT_OUT = os.path.normpath(os.path.join(HERE, "..", "..", "Main", "_Module", "ModuleData", "agent_capacity",
                                             "native_agent_sites.json"))
 

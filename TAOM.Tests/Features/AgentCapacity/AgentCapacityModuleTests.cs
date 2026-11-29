@@ -89,14 +89,23 @@ public class AgentCapacityModuleTests
     private static PropertyInfo Property() => typeof(TaomSettings).GetProperty(nameof(TaomSettings.NativeAgentCapacity))!;
 
     [TestMethod]
-    public void Setting_DefaultsToOffWithTheFourChoices()
+    public void Setting_DefaultsToOffWithTheSevenChoices()
     {
         var settings = (TaomSettings)Activator.CreateInstance(typeof(TaomSettings))!;
 
         var dropdown = settings.NativeAgentCapacity;
 
         Assert.AreEqual(0, dropdown.SelectedIndex);
-        CollectionAssert.AreEqual(new[] { "Off (2,040)", "4,080", "6,120", "8,160" }, dropdown.ToArray());
+        CollectionAssert.AreEqual(new[] { "Off (2,040)", "4,080", "6,120", "8,160", "12,240", "16,320", "20,400" }, dropdown.ToArray());
+    }
+
+    [TestMethod]
+    public void Setting_EachLabel_NamesTheCapacityItsIndexGives()
+    {
+        var dropdown = ((TaomSettings)Activator.CreateInstance(typeof(TaomSettings))!).NativeAgentCapacity;
+
+        for (int index = 0; index < dropdown.Count; index++)
+            StringAssert.Contains(dropdown[index], AgentCapacityChoice.CapacityFor(index).ToString("N0", System.Globalization.CultureInfo.InvariantCulture));
     }
 
     [TestMethod]

@@ -4,7 +4,7 @@ Status: in progress (generator, plan, apply service, adapters, module and the En
 
 ## Overview
 
-Bannerlord's native Mission object holds 2,040 agent slots. TAOM raises that number itself, in process, from C#, by rewriting the engine's own size and offset constants in `TaleWorlds.Native.dll` before any Mission exists. The player picks 2,040 (off, the default), 4,080, 6,120 or 8,160. Single player only.
+Bannerlord's native Mission object holds 2,040 agent slots. TAOM raises that number itself, in process, from C#, by rewriting the engine's own size and offset constants in `TaleWorlds.Native.dll` before any Mission exists. The player picks 2,040 (off, the default), 4,080, 6,120, 8,160, 12,240, 16,320 or 20,400. Single player only.
 
 ## Why This Exists
 
@@ -54,11 +54,11 @@ The breaker marker is written before the first window and removed after the firs
 
 ### Capacity rules
 
-N is a multiple of 120 (8 for 16-byte alignment, 3 and 10 for two unrolled loops) and at most 32,760 (16-bit link tables). The Mission grows by 8,330 bytes per added slot (35 MB at 4,080, 69 MB at 8,160; vanilla 18 MB). The agent id compression row changes the wire format, so the patch is single player only.
+N is a multiple of 120 (8 for 16-byte alignment, 3 and 10 for two unrolled loops) and at most 32,760 (16-bit link tables). The Mission grows by 8,330 bytes per added slot (35 MB at 4,080, 69 MB at 8,160, 103 MB at 12,240, 137 MB at 16,320, 171 MB at 20,400; vanilla 18 MB). At 20,400 the largest new value is the allocation size, 171,308,144, well inside the signed 32-bit displacements and the 32-bit allocation size; the agent id compression row grows from 11 to 15 bits (14 at 12,240 and 16,320). `Plan_HighestCapacity_StillFitsEveryField` plans 32,760 against every field width. The agent id compression row changes the wire format, so the patch is single player only.
 
 ### Resource format
 
-`native_agent_sites.json`, one entry per DLL build, keyed by `sha256`, with the file size, PE timestamp and `SizeOfImage`, the layout numbers, the patched functions' `.pdata` ranges, and one row per site: `rva`, field offset `off`, width `w`, the whole instruction (or data row) bytes `bytes`, the old field value `old`, an `op` that says how the new value follows from N, and `sg` when the field is signed. Ops: `alloc`, `remap` (frame and scale), `count` (delta), `div` (k), `compMax` and `compBits`. The C# plan evaluates the ops from the layout, so one resource serves every N. Regenerate it with `tools/native_agent_capacity/emit_resource.py`; the generator's own output at 2,040, 4,080, 6,120 and 8,160 is the golden data for the C# tests.
+`native_agent_sites.json`, one entry per DLL build, keyed by `sha256`, with the file size, PE timestamp and `SizeOfImage`, the layout numbers, the patched functions' `.pdata` ranges, and one row per site: `rva`, field offset `off`, width `w`, the whole instruction (or data row) bytes `bytes`, the old field value `old`, an `op` that says how the new value follows from N, and `sg` when the field is signed. Ops: `alloc`, `remap` (frame and scale), `count` (delta), `div` (k), `compMax` and `compBits`. The C# plan evaluates the ops from the layout, so one resource serves every N. Regenerate it with `tools/native_agent_capacity/emit_resource.py`; the generator's own output at every offered capacity is the golden data for the C# tests.
 
 ## Configuration
 
@@ -76,7 +76,7 @@ One MCM setting, Engine Agent Limit (see "Setting and in-game check"). It is not
 | `Main/_Module/ModuleData/agent_capacity/native_agent_sites.json` | the shipped site list |
 | `Main/Features/AgentCapacity/AgentCapacitySiteList.cs` | resource model and validating parser |
 | `Main/Features/AgentCapacity/AgentCapacityPlanner.cs` | plan, preflight and refusal reasons |
-| `Main/Features/AgentCapacity/AgentCapacityChoice.cs` | setting index to N (Off 2,040, 4,080, 6,120, 8,160) |
+| `Main/Features/AgentCapacity/AgentCapacityChoice.cs` | setting index to N (Off 2,040, 4,080, 6,120, 8,160, 12,240, 16,320, 20,400); new choices go last so a saved index keeps its N |
 | `Main/Features/AgentCapacity/AgentCapacityBatchBuilder.cs` | plan to the write batch: regions, pages and their protection, flush span |
 | `Main/Adapters/NativeWriteBatch.cs` | plain data across the writer adapter boundary |
 | `Main/Adapters/NativeBarrierRules.cs` | pure checks the thread barrier calls: range search, call test, stack chunk scan |
@@ -99,15 +99,15 @@ None in the plan: it takes strings, numbers and byte arrays. The generator needs
 - `tools/tests/test_native_agent_capacity.py`: unit tests of each generator rule on synthetic PE images (needs capstone, skipped without it); the installed-DLL tests (identity at 2,040, group counts, every site's bytes equal the file) run with `TAOM_NATIVE_AGENT_IT=1` and skip when the DLL or the engine-method map is absent.
 - `TAOM.Tests/Features/AgentCapacity/AgentCapacityApplyServiceTests.cs` (with `AgentCapacityWorld.cs`, a synthetic engine file, headers, list and fake adapters): every gate, every refusal, the retry counts, rollback, roll forward, poisoned, the breaker, the marker order and the managed check.
 - `TAOM.Tests/Adapters/AgentCapacityAdapterTests.cs`: the marker file, module reads on a system library, and the writer's refusals before any window opens. The window itself suspends real threads and has no unit test; its pure parts are in `NativeBarrierRules` and are tested.
-- `TAOM.Tests/Features/AgentCapacity/`: parser validation, plan values against golden generator output at 2,040 (identity), 4,080, 6,120 and 8,160, preflight and every refusal.
+- `TAOM.Tests/Features/AgentCapacity/`: parser validation, plan values against golden generator output at 2,040 (identity), 4,080, 6,120, 8,160, 12,240, 16,320 and 20,400, preflight and every refusal.
 
 ## Setting and in-game check
 
-MCM, TAOM page, group Battle Size: **Engine Agent Limit** (`TaomSettings.NativeAgentCapacity`), Off (2,040, default), 4,080, 6,120 or 8,160. It needs a restart and is read once, at the first main menu, by `AgentCapacitySettingsProvider`. Its hint text and the notice texts are `{=KEY}default` strings (keys `taom_mcm_group_battle_size`, `taom_mcm_NativeAgentCapacity`, `taom_mcm_NativeAgentCapacity_hint`, `taom_agentcap_breaker_title`, `taom_agentcap_breaker_text`, `taom_agentcap_exit_title`, `taom_agentcap_exit_text`); their English rows go in `taom_module_strings.xml`.
+MCM, TAOM page, group Battle Size: **Engine Agent Limit** (`TaomSettings.NativeAgentCapacity`), Off (2,040, default), 4,080, 6,120, 8,160, 12,240, 16,320 or 20,400. It needs a restart and is read once, at the first main menu, by `AgentCapacitySettingsProvider`. Its hint text and the notice texts are `{=KEY}default` strings (keys `taom_mcm_group_battle_size`, `taom_mcm_NativeAgentCapacity`, `taom_mcm_NativeAgentCapacity_hint`, `taom_agentcap_breaker_title`, `taom_agentcap_breaker_text`, `taom_agentcap_exit_title`, `taom_agentcap_exit_text`); their English rows go in `taom_module_strings.xml`.
 
 `AgentCapacityModule` (in `FeatureModules.All` before `SkeletonBufferModule`) runs the service in `OnPhase(MainMenu)`. The log has one `[Check] id=taom.agentcap.apply` line per launch (pass: `n regions pages threads passes attempts ms managed`; skip or fail: `reason=`) and the `[AgentCapacity]` lines. Expected on a normal launch: `result=pass ... attempts=1`. There is no `tools/ingame_checks` manifest yet: the reader and its gates only take `<issue>.toml` with a `fixed_in` commit, and Luiz waived an issue. Add `<N>.toml` for `taom.agentcap.apply` when one exists (pass `attempts=1`, fail on `result=fail`).
 
-Still to check in game: a Custom Battle above 2,048 soldiers, a siege, save and load, five battle reopenings, ten launches with `attempts=1`, one launch with the Steam overlay on, and the Skeleton Buffer Watch line in a 3,000-soldier battle.
+Still to check in game: a Custom Battle above 2,048 soldiers, a battle at 20,400 (frame time, memory), a siege, save and load, five battle reopenings, ten launches with `attempts=1`, one launch with the Steam overlay on, and the Skeleton Buffer Watch line in a 3,000-soldier battle.
 
 ## How to regenerate after an engine update
 
@@ -115,7 +115,7 @@ Still to check in game: a Custom Battle above 2,048 soldiers, a siege, save and 
 2. `python tools/native_agent_capacity/mission_sites.py --capacity 2040 --out <dir>`: the identity run must change nothing.
 3. Run it for each offered N. Exit 3 lists undecided items in `review.txt`; read each, add a `patch` or `keep` row with its reason to `decisions.json` under the new hash.
 4. `python tools/native_agent_capacity/emit_resource.py` and commit the resource; the C# known-builds test pins the new hash.
-   4b. `python tools/native_agent_capacity/emit_resource.py --golden-dir TAOM.Tests/Features/AgentCapacity/Golden` rewrites the four golden files (`generator-sites-<N>.txt` for 2,040, 4,080, 6,120 and 8,160) from the generator. Review the diff: it is the independent oracle of the plan tests. `emit_resource.py --check` verifies the resource against the same four capacities.
+   4b. `python tools/native_agent_capacity/emit_resource.py --golden-dir TAOM.Tests/Features/AgentCapacity/Golden` rewrites the golden files (`generator-sites-<N>.txt`, one per capacity in `CHECK_CAPACITIES`: 2,040, 4,080, 6,120, 8,160, 12,240, 16,320 and 20,400) from the generator. Review the diff: it is the independent oracle of the plan tests. `emit_resource.py --check` verifies the resource against the same capacities.
 5. Check in game before shipping the new hash.
 
 ## Unverified
@@ -128,6 +128,7 @@ Still to check in game: a Custom Battle above 2,048 soldiers, a siege, save and 
 
 ## Changelog
 
+- 2026-11-29: three more choices, 12,240, 16,320 and 20,400, after 8,160 (saved indexes keep their N); the generator checks them and writes their golden files; the hint gives the memory per choice and warns about processor time.
 - 2026-11-28: the module, the setting (Battle Size, Engine Agent Limit), its provider and the 6,120 golden file; the player texts are keys with rows in a patch for the strings file.
 - 2026-11-28: the apply service and its log lines (gates, retries, rollback, roll forward, poisoned, breaker), tested with fakes; the module and the setting are not wired yet.
 - 2026-11-28: the four adapters (image, writer with its thread barrier, environment, marker); nothing calls them yet.

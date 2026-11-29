@@ -522,7 +522,7 @@ class ResourceOpTests(unittest.TestCase):
         ER.verify_entry(entry, LAYOUT, {4080: [row]})
 
     def test_check_capacities_include_every_offered_capacity(self):
-        self.assertEqual({2040, 4080, 6120, 8160}, set(ER.CHECK_CAPACITIES))
+        self.assertEqual({2040, 4080, 6120, 8160, 12240, 16320, 20400}, set(ER.CHECK_CAPACITIES))
 
     def test_golden_files_have_a_header_then_rva_offset_and_new_bytes_with_lf_endings(self):
         class Img:

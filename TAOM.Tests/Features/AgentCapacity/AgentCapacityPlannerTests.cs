@@ -54,6 +54,9 @@ public class AgentCapacityPlannerTests
     [DataRow(4080)]
     [DataRow(6120)]
     [DataRow(8160)]
+    [DataRow(12240)]
+    [DataRow(16320)]
+    [DataRow(20400)]
     public void Plan_ShippedList_MatchesTheGeneratorAtEverySite(int capacity)
     {
         var plan = PlanOf(Shipped(), capacity);
@@ -71,6 +74,23 @@ public class AgentCapacityPlannerTests
         var plan = PlanOf(Shipped(), 2040);
 
         Assert.IsTrue(plan.Writes.All(w => w.NewFieldBytes.SequenceEqual(w.OldFieldBytes)));
+    }
+
+    [DataTestMethod]
+    [DataRow(12240, 14)]
+    [DataRow(16320, 14)]
+    [DataRow(20400, 15)]
+    public void Plan_RaisedChoice_GrowsTheMission8330BytesPerSlotAndWidensTheIdRow(int capacity, int bits)
+    {
+        var plan = PlanOf(Shipped(), capacity);
+        var allocSize = 18369344L + 8330L * (capacity - 2040);
+
+        Assert.AreEqual(1671, plan.Writes.Count);
+        Assert.IsTrue(allocSize < int.MaxValue, $"Mission size {allocSize} fits a signed 32-bit displacement");
+        Assert.IsTrue(plan.Writes.Any(w => BitConverter.ToInt32(w.NewFieldBytes, 0) == (int)allocSize),
+            $"no write gives the Mission size {allocSize}");
+        Assert.IsTrue(plan.Writes.Any(w => w.NewFieldBytes.Length == 4 && BitConverter.ToInt32(w.NewFieldBytes, 0) == bits
+            && BitConverter.ToInt32(w.OldFieldBytes, 0) == 11), $"no compression row widened to {bits} bits");
     }
 
     [TestMethod]
@@ -103,10 +123,14 @@ public class AgentCapacityPlannerTests
         CollectionAssert.AreEqual(new[] { new KeyValuePair<int, int>(4096, 4106) }, plan.FunctionRanges.ToArray());
     }
 
-    [TestMethod]
-    public void Plan_UnknownHash_RefusesWithUnknownBuild()
+    [DataTestMethod]
+    [DataRow(4080)]
+    [DataRow(12240)]
+    [DataRow(16320)]
+    [DataRow(20400)]
+    public void Plan_UnknownHash_RefusesWithUnknownBuild(int capacity)
     {
-        var r = AgentCapacityPlanner.Plan(Shipped(), new AgentCapacityImage(new string('0', 64)), 4080);
+        var r = AgentCapacityPlanner.Plan(Shipped(), new AgentCapacityImage(new string('0', 64)), capacity);
 
         Assert.IsFalse(r.Ok);
         Assert.AreEqual(AgentCapacityRefusal.UnknownBuild, r.Refusal);
@@ -145,6 +169,10 @@ public class AgentCapacityPlannerTests
     [DataRow(2100)]
     [DataRow(4000)]
     [DataRow(2041)]
+    [DataRow(12248)]
+    [DataRow(16328)]
+    [DataRow(20408)]
+    [DataRow(20460)]
     public void Plan_CapacityNotAMultipleOf120_Refuses(int capacity)
     {
         var r = AgentCapacityPlanner.Plan(Shipped(), new AgentCapacityImage(V157Sha), capacity);
@@ -217,7 +245,9 @@ public class AgentCapacityPlannerTests
     [DataRow(2040, 11, 2046)]
     [DataRow(4080, 12, 4094)]
     [DataRow(8160, 13, 8190)]
+    [DataRow(12240, 14, 16382)]
     [DataRow(16320, 14, 16382)]
+    [DataRow(20400, 15, 32766)]
     public void Plan_CompressionRow_TakesTheBitLengthThatHoldsTheCapacity(int capacity, int bits, int max)
     {
         var list = Small(d =>
