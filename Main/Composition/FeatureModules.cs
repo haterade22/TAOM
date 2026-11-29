@@ -23,6 +23,7 @@ internal static class FeatureModules
         new Features.CreatureBandits.CreatureBanditsModule(),
         new Features.ArmourAcquisition.ArmourAcquisitionModule(),
         new Features.RealmBorders.RealmBordersModule(),
+        new Features.LightenTheHost.LightenTheHostModule(),
         new Features.BattleCorpses.BattleCorpsesModule(),
         new Features.TournamentRewards.TournamentRewardsModule(),
         new Features.MissionPerf.AnimMemory.AnimMemoryProbeModule(),

@@ -520,3 +520,29 @@ Record each pending feature's module, source file, exact keys and English text, 
 | `taom_mcm_HordePlunderApplyToPlayer_hint` | When ON (default), your own raids get the bonus when your culture is one of these realms. When OFF, your raids pay as normal (AI lords still get it if 'Apply To AI Lords' is on). | MCM switch tooltip |
 | `taom_mcm_HordePlunderApplyToAi` | Apply To AI Lords | MCM switch |
 | `taom_mcm_HordePlunderApplyToAi_hint` | When ON (default), AI lords of these realms get the raid bonus and choose raids more often. When OFF, they raid and loot as normal (you still get it if 'Apply To Player' is on). | MCM switch tooltip |
+
+## Lighten the Host (no issue, 2026-11-29)
+
+- Status: English rows pending; they are in `big-battle-graphics-rows.patch` for haterade, then the project-lead translation pass.
+- Module: TAOM.
+- English source: `Main/_Module/ModuleData/taom_module_strings.xml`, the `LightenTheHost` block.
+- Target languages: BR, CNs, CNt, DE, FR, IT, JP, KO, PL, RU, SP, TR.
+- The option names (Animation Sampling, Character Detail, Cloth Simulation, Number of Ragdolls, Particle Detail) follow the game's own Options screen in each language.
+
+| Key | English source | Context |
+| --- | --- | --- |
+| `taom_mcm_group_lighten_the_host` | Lighten the Host | MCM group name under Performance |
+| `taom_mcm_EnableLightenTheHost` | Lighten the Host | MCM switch |
+| `taom_mcm_EnableLightenTheHost_hint` | When a field battle grows to the host size below, lower five of your graphics options for that battle only: Animation Sampling, Character Detail, Cloth Simulation, Number of Ragdolls and Particle Detail, each to the level chosen below. Your own values come back when the battle ends; if the game closes during the battle, they come back at the next start. An option already at or below its level is left alone, and a change you make in Options during the battle is kept. Field battles and Custom Battles only, never sieges. Default Off. | MCM hint |
+| `taom_mcm_LightenTheHostAgentThreshold` | Host Size (agents) | MCM slider |
+| `taom_mcm_LightenTheHostAgentThreshold_hint` | How many people and mounts must be on the field at once before the options are lowered. Checked once a second, so reinforcements that bring a battle to this size lighten it too. Default 1500. | MCM hint |
+| `taom_mcm_LightenTheHostAnimationSampling` | Animation Sampling in Great Battles | MCM dropdown |
+| `taom_mcm_LightenTheHostAnimationSampling_hint` | The Animation Sampling option used while a battle is lightened. 'Leave as is' keeps yours. Default Low. | MCM hint |
+| `taom_mcm_LightenTheHostCharacterDetail` | Character Detail in Great Battles | MCM dropdown |
+| `taom_mcm_LightenTheHostCharacterDetail_hint` | The Character Detail option used while a battle is lightened. 'Leave as is' keeps yours. Default Low. | MCM hint |
+| `taom_mcm_LightenTheHostClothSimulation` | Cloth Simulation in Great Battles | MCM dropdown |
+| `taom_mcm_LightenTheHostClothSimulation_hint` | The Cloth Simulation option used while a battle is lightened. 'Leave as is' keeps yours. Default Off. | MCM hint |
+| `taom_mcm_LightenTheHostRagdolls` | Ragdolls in Great Battles | MCM dropdown |
+| `taom_mcm_LightenTheHostRagdolls_hint` | The Number of Ragdolls option used while a battle is lightened: how many falling bodies use full physics at once. 'Leave as is' keeps yours. Default 3. | MCM hint |
+| `taom_mcm_LightenTheHostParticleDetail` | Particle Detail in Great Battles | MCM dropdown |
+| `taom_mcm_LightenTheHostParticleDetail_hint` | The Particle Detail option used while a battle is lightened. 'Leave as is' keeps yours. Default Low. | MCM hint |

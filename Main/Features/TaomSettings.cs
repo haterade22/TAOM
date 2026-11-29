@@ -1142,6 +1142,46 @@ public class TaomSettings : AttributeGlobalSettings<TaomSettings>
         }
     };
 
+    [SettingPropertyGroup("{=taom_mcm_group_performance}Performance/{=taom_mcm_group_lighten_the_host}Lighten the Host", GroupOrder = 92)]
+    [SettingPropertyBool("{=taom_mcm_EnableLightenTheHost}Lighten the Host", Order = 0, RequireRestart = false,
+        HintText = "{=taom_mcm_EnableLightenTheHost_hint}When a field battle grows to the host size below, lower five of your graphics options for that battle only: Animation Sampling, Character Detail, Cloth Simulation, Number of Ragdolls and Particle Detail, each to the level chosen below. Your own values come back when the battle ends; if the game closes during the battle, they come back at the next start. An option already at or below its level is left alone, and a change you make in Options during the battle is kept. Field battles and Custom Battles only, never sieges. Default Off.")]
+    public bool EnableLightenTheHost { get; set; } = false;
+
+    [SettingPropertyGroup("{=taom_mcm_group_performance}Performance/{=taom_mcm_group_lighten_the_host}Lighten the Host")]
+    [SettingPropertyInteger("{=taom_mcm_LightenTheHostAgentThreshold}Host Size (agents)", 500, 20000, Order = 1, RequireRestart = false,
+        HintText = "{=taom_mcm_LightenTheHostAgentThreshold_hint}How many people and mounts must be on the field at once before the options are lowered. Checked once a second, so reinforcements that bring a battle to this size lighten it too. Default 1500.")]
+    public int LightenTheHostAgentThreshold { get; set; } = TAOM.Features.LightenTheHost.LightenTheHostRules.DefaultAgentThreshold;
+
+    [SettingPropertyGroup("{=taom_mcm_group_performance}Performance/{=taom_mcm_group_lighten_the_host}Lighten the Host")]
+    [SettingPropertyDropdown("{=taom_mcm_LightenTheHostAnimationSampling}Animation Sampling in Great Battles", Order = 2, RequireRestart = false,
+        HintText = "{=taom_mcm_LightenTheHostAnimationSampling_hint}The Animation Sampling option used while a battle is lightened. 'Leave as is' keeps yours. Default Low.")]
+    public Dropdown<string> LightenTheHostAnimationSampling { get; set; } = new Dropdown<string>(
+        TAOM.Features.LightenTheHost.LightenTheHostChoices.AnimationSampling, TAOM.Features.LightenTheHost.LightenTheHostChoices.DefaultAnimationSampling);
+
+    [SettingPropertyGroup("{=taom_mcm_group_performance}Performance/{=taom_mcm_group_lighten_the_host}Lighten the Host")]
+    [SettingPropertyDropdown("{=taom_mcm_LightenTheHostCharacterDetail}Character Detail in Great Battles", Order = 3, RequireRestart = false,
+        HintText = "{=taom_mcm_LightenTheHostCharacterDetail_hint}The Character Detail option used while a battle is lightened. 'Leave as is' keeps yours. Default Low.")]
+    public Dropdown<string> LightenTheHostCharacterDetail { get; set; } = new Dropdown<string>(
+        TAOM.Features.LightenTheHost.LightenTheHostChoices.CharacterDetail, TAOM.Features.LightenTheHost.LightenTheHostChoices.DefaultCharacterDetail);
+
+    [SettingPropertyGroup("{=taom_mcm_group_performance}Performance/{=taom_mcm_group_lighten_the_host}Lighten the Host")]
+    [SettingPropertyDropdown("{=taom_mcm_LightenTheHostClothSimulation}Cloth Simulation in Great Battles", Order = 4, RequireRestart = false,
+        HintText = "{=taom_mcm_LightenTheHostClothSimulation_hint}The Cloth Simulation option used while a battle is lightened. 'Leave as is' keeps yours. Default Off.")]
+    public Dropdown<string> LightenTheHostClothSimulation { get; set; } = new Dropdown<string>(
+        TAOM.Features.LightenTheHost.LightenTheHostChoices.ClothSimulation, TAOM.Features.LightenTheHost.LightenTheHostChoices.DefaultClothSimulation);
+
+    [SettingPropertyGroup("{=taom_mcm_group_performance}Performance/{=taom_mcm_group_lighten_the_host}Lighten the Host")]
+    [SettingPropertyDropdown("{=taom_mcm_LightenTheHostRagdolls}Ragdolls in Great Battles", Order = 5, RequireRestart = false,
+        HintText = "{=taom_mcm_LightenTheHostRagdolls_hint}The Number of Ragdolls option used while a battle is lightened: how many falling bodies use full physics at once. 'Leave as is' keeps yours. Default 3.")]
+    public Dropdown<string> LightenTheHostRagdolls { get; set; } = new Dropdown<string>(
+        TAOM.Features.LightenTheHost.LightenTheHostChoices.Ragdolls, TAOM.Features.LightenTheHost.LightenTheHostChoices.DefaultRagdolls);
+
+    [SettingPropertyGroup("{=taom_mcm_group_performance}Performance/{=taom_mcm_group_lighten_the_host}Lighten the Host")]
+    [SettingPropertyDropdown("{=taom_mcm_LightenTheHostParticleDetail}Particle Detail in Great Battles", Order = 6, RequireRestart = false,
+        HintText = "{=taom_mcm_LightenTheHostParticleDetail_hint}The Particle Detail option used while a battle is lightened. 'Leave as is' keeps yours. Default Low.")]
+    public Dropdown<string> LightenTheHostParticleDetail { get; set; } = new Dropdown<string>(
+        TAOM.Features.LightenTheHost.LightenTheHostChoices.ParticleDetail, TAOM.Features.LightenTheHost.LightenTheHostChoices.DefaultParticleDetail);
+
     // --- Battle Tactics / Companion Roles ---
     // GroupOrder 22 was originally planned but SmartCavalryAI parallel port consumed it.
     // CompanionTactics settings live at GroupOrder 27/28/29.
