@@ -187,6 +187,14 @@ public class SeatTimeButtonsWiringTests
     }
 
     [TestMethod]
+    public void ThePointerRead_CountsAPressOnATimeButtonAsOverAPanel()
+    {
+        var adapter = Flat(Source("Client/Adapters/SeatScreenAdapter.cs"));
+
+        StringAssert.Contains(adapter, "var overPanel = SeatPanelYieldRule.PressOverPanel(_relay is { PointerOverTarget: true }, SeatPresence.PointerOverTimeButtons);");
+    }
+
+    [TestMethod]
     public void TheHints_AreLocalisedKeysWithTheKeyAsAVariable()
     {
         var adapter = Source("Client/Adapters/SeatTimeButtonsAdapter.cs");

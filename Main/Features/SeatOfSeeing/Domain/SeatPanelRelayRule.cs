@@ -104,6 +104,13 @@ internal static class SeatPanelYieldRule
     /// </summary>
     internal static bool LayerMayClaim(bool active, bool maskHasMouseButtons, bool isScene, bool isOrder, bool isShield) =>
         active && maskHasMouseButtons && !isScene && !isOrder && !isShield;
+
+    /// <summary>
+    /// Whether a mouse press belongs to a panel and not to the ground. The shield layer reads a press whatever layer holds the mouse
+    /// (<c>InputContext.IsKeyPressed</c> checks only the mask, InputContext.cs:498-505, while a release needs <c>MouseOnMe</c>, :507-512), so a press on
+    /// the time buttons, whose own layer holds the mouse, would still reach the command mouse unless it is named here.
+    /// </summary>
+    internal static bool PressOverPanel(bool relayTarget, bool pointerOverTimeButtons) => relayTarget || pointerOverTimeButtons;
 }
 
 /// <summary>

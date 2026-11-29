@@ -30,6 +30,9 @@ rule. The label reads "0.25x" to "10x", or "Paused". Part of the [Seat of Seeing
   a frame (the click shield) gets the first answer.
 - A greyed button is never `IsEnabled=false` (the hit test skips a disabled widget, so the click would reach the ground); a dim overlay greys it
   and the session drops the click. The strip is one block that takes events, so the gaps and the label hold the mouse too.
+- The shield layer reads a mouse press whichever layer holds the mouse (`InputContext.IsKeyPressed` checks only the mask, a release needs
+  `MouseOnMe`), so the Seat's pointer read counts a press while `SeatPresence.PointerOverTimeButtons` is set as over a panel
+  (`SeatPanelYieldRule.PressOverPanel`); the press and its release never become a move, attack-move, guard or box select.
 
 ### Solution Approach
 
