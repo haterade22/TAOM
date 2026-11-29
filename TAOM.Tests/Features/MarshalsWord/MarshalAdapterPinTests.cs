@@ -231,4 +231,14 @@ public class MarshalAdapterPinTests
 
         StringAssert.Contains(build, "out var last, out _, out actualWidth);");
     }
+
+    [TestMethod]
+    public void ReadRoute_MarksACompanyOfOnlyThePlayersLord_ByItsUnitCountAndTheMainAgentsOwnFormation()
+    {
+        // The main agent counts as a unit of his formation: the Formation setter calls AddUnit (v1.5.7 Agent.cs:1176).
+        var route = Member(OrderAdapter, "public RouteRead ReadRoute(");
+
+        StringAssert.Contains(route, "var alone = MarshalRouteRules.PlayerAlone(formation.CountOfUnits, ReferenceEquals(Mission.Current?.MainAgent?.Formation, formation));");
+        StringAssert.Contains(route, "aimed, targetPoint, alone);");
+    }
 }
