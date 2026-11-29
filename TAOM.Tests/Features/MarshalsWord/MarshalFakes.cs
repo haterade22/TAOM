@@ -68,9 +68,11 @@ internal sealed class FakeMarshalOrders : IMarshalOrderAdapter
 
     public event Action? PlayerTeamChanged;
 
-    public event Action<IReadOnlyList<int>, float, float, StanceKind>? MoveGiven;
+    public event Action<IReadOnlyList<int>, float, float, StanceKind, float>? MoveGiven;
 
-    internal void RaiseMoveGiven(StanceKind kind, float x, float y, params int[] companies) => MoveGiven?.Invoke(companies, x, y, kind);
+    internal void RaiseMoveGiven(StanceKind kind, float x, float y, params int[] companies) => MoveGiven?.Invoke(companies, x, y, kind, float.NaN);
+
+    internal void RaiseMoveGivenAt(StanceKind kind, float x, float y, float z, params int[] companies) => MoveGiven?.Invoke(companies, x, y, kind, z);
 
     internal bool HasMoveListeners => MoveGiven != null;
 
@@ -114,6 +116,10 @@ internal sealed class FakeMarshalOrders : IMarshalOrderAdapter
     internal readonly Dictionary<object, StanceKind> Stances = new();
 
     public StanceKind StanceOf(object payload) => Stances.TryGetValue(payload, out var kind) ? kind : StanceKind.None;
+
+    internal readonly HashSet<object> KeepsStance = new();
+
+    public bool ClearsStance(object payload) => !KeepsStance.Contains(payload);
 
     public bool TryPoint(object payload, out float x, out float y, out float z)
     {

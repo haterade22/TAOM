@@ -30,7 +30,7 @@ internal sealed class MarshalStanceAdapter : IMarshalStanceAdapter
         var query = formation.QuerySystem;
         var kind = query.IsRangedFormation || query.IsRangedCavalryFormation ? StanceClass.Ranged : query.IsCavalryFormation ? StanceClass.Riders : StanceClass.Foot;
         var at = formation.CurrentPosition;
-        return new StanceCompanyRead(at.x, at.y, false, kind, query.MissileRangeAdjusted);
+        return new StanceCompanyRead(at.x, at.y, false, kind, query.MissileRangeAdjusted, formation.CachedMedianPosition.GetGroundVec3().z);
     }
 
     public IReadOnlyList<EnemyRead> ReadEnemies()
@@ -63,12 +63,12 @@ internal sealed class MarshalStanceAdapter : IMarshalStanceAdapter
         return target != null && Give(company, "MarshalStanceAdapter.Charge", master => master.SetOrderWithFormation(OrderType.Charge, target));
     }
 
-    public bool MoveTo(int company, float x, float y)
+    public bool MoveTo(int company, float x, float y, float z)
     {
         var scene = Mission.Current?.Scene;
         if (scene == null)
             return false;
-        var position = new WorldPosition(scene, new Vec3(x, y, 0f, -1f));
+        var position = new WorldPosition(scene, new Vec3(x, y, MarshalRouteRules.IsFinite(z) ? z : 0f, -1f));
         return position.IsValid && Give(company, "MarshalStanceAdapter.MoveTo", master => master.SetOrderWithPosition(OrderType.Move, position));
     }
 

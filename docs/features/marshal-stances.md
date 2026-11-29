@@ -30,9 +30,10 @@ Patch (none) to service to adapter:
   to give (nothing, charge an enemy key, or move to a point) and a `StanceEvent` for the check line. States: Marching, Engaging, Returning,
   Holding, Done.
 - `MarshalStanceDriver`: the table by company, and a pass every 0.25 s of mission time that reads the field once and applies each company's step.
-- `IMarshalStanceAdapter`: `ReadCompany` (centre and class), `ReadEnemies` (every enemy company with units, as team index times 16 plus
-  formation index), `Charge` and `MoveTo`, all on the master controller.
-- `IMarshalOrderAdapter.MoveGiven(companies, x, y, stance)`: raised in `OnOrderIssued` for a Move given with a stance key held, after the
+- `IMarshalStanceAdapter`: `ReadCompany` (centre, height and class), `ReadEnemies` (every enemy company with units, as team index times 16 plus
+  formation index), `Charge` and `MoveTo(company, x, y, z)`, all on the master controller. `MoveTo` is false when the company cannot be found
+  or the position is not valid (`WorldPosition.IsValid` tests the x,y pair and the scene only, so a point off the navmesh is not refused).
+- `IMarshalOrderAdapter.MoveGiven(companies, x, y, stance, z)`: raised in `OnOrderIssued` for a Move given with a stance key held, after the
   clearing `DirectOrder` of the same order.
 - `MarshalOrderPayload.Stance` is captured when a Move or a line is given, as `KeepWidths` is. `MarshalQueueDriver.StepIssued` raises when a
   queued step has been issued, with the stance of its payload.
@@ -53,12 +54,23 @@ keeps a company in a chase. The distance to an enemy company is its centre less 
   and shoot). Engaging: the target is gone and another stands in the circle, charge that one; gone and none: Returning; farther than 1.5
   radii from the point: Returning; the company farther than 2 radii from the point: Returning. Returning is a Move to the point, and on arrival
   the company holds again. A guard ends only with a new order.
-- **Any new order** the player gives a company ends its stance (the clearing `DirectOrder`), so does a queued step that is not a stance Move, a
-  company with no units or under AI control, and a change of the player's team. The driver's own orders go through the master controller, which
-  the order adapter does not listen to, so they never end their own stance.
-- **Begin is deferred to the next pass.** A line order raises one Move event per company and then a clearing event for all of them
-  (OrderController.cs:1578 and :1005), so a begin applied at once would be cleared at once. The driver stores the begin and applies it at the next
-  pass.
+- **A new movement order** (move, charge, follow, retreat or a mark) the player gives a company ends its stance, whether given directly (the clearing
+  `DirectOrder`; a direct mark has no engine order event, so the queue driver raises `StepIssued` for it) or queued. Formation, arrangement, fire
+  and riding orders keep it, directly or queued, as `MarshalOrderPayload.ClearsQueue` says. A queued stance Move first clears the company's old
+  stance, so a begin that fails leaves no old guard behind. A company with no units or under AI control, a change of the player's team and the
+  setting turned off mid battle (the pass drops every stance) end it too. The driver's own orders go through the master controller, which the
+  order adapter does not listen to, so they never end their own stance.
+- **Begin is deferred to the next mission tick.** A line order raises one Move event per company and then a clearing event for all of them
+  (OrderController.cs:1578 and :1005), so a begin applied at once would be cleared at once. The driver stores the begin and `Pass` applies it first
+  on the next mission tick, before its own 0.25 s gate.
+- **A halt of its own is no arrival.** A ranged company that engages halts through a Move to its own spot, so the order adapter's `Arrived` is true
+  while it shoots. `MarshalStanceDriver.IsEngaged` tells the queue driver, which then skips its arrival test for that company (the step waits), and the
+  march driver, which holds its pass while any of its companies fights (a charge or a halt moves the order point it compares). Nothing else is
+  changed: after the company resumes, arrival counts again.
+- **Height.** The order point keeps its height (`StanceEntry.PointZ`, from the order's `WorldPosition.GetGroundZ()` or from `ReadRoute` for a
+  queued step), and a company's own height rides with a halt. `MarshalStanceAdapter.MoveTo` builds `new WorldPosition(scene, new Vec3(x, y, z, -1f))`
+  (`TaleWorlds.Engine.WorldPosition.cs:77`, `public WorldPosition(Scene scene, Vec3 position)`), so a return to a wall-top point carries the wall's
+  height; a height that is not finite gives 0, which is the old x,y-only behaviour.
 
 ### Engine facts this relies on
 
@@ -123,9 +135,11 @@ whose layout has no Semicolon or Apostrophe key where they expect it can rebind 
 
 - `MarshalStanceRulesTests`: reach, nearest enemy and ties, both stances edge by edge (the 2 s timer, 1.5 and 2 times the radius), not-a-number gates.
 - `MarshalStanceDriverTests`: begins at the next pass, a clearing order after the Move, a later order, the setting, deployment, AI control, a queued
-  step, the 0.25 s pass, one enemy read a pass, a refused order, the team change, the check lines.
+  step, the 0.25 s pass, one enemy read a pass, a refused order (the stance does not advance), the setting turned off mid battle, a queued stance
+  step clearing the old one, the height of the point, the check lines.
 - `MarshalStanceWiringTests`: the keys arm the stance, the session joins the driver to the order events and unsubscribes it, a payload keeps its
-  stance, the queue driver raises `StepIssued`.
+  stance, the queue driver raises `StepIssued` (not for a fire or form step; for a mark, queued or direct), a halted ranged company does not finish
+  the queued arrival step it heads, and does after it really arrives. `MarshalMarchDriverTests`: the march holds while a company fights.
 - `MarshalStancePinTests`: the engine-facing source text above.
 - `TaomMarshalHotKeyCategoryTests`, `MarshalSettingsProviderTests`, `SettingsFingerprintTests`, `ServerSettingsSchemaTests`.
 
@@ -140,12 +154,17 @@ the Seat's command mouse live. The log lines are `[Check] id=taom.marshals-word.
 3. Hold Apostrophe and right click a hill. The company holds. An enemy that walks to about 40 m of the point is charged. After it breaks, the
    company walks back to the point and faces the same way as before. `stance=guard event=engaged`, then `event=returned`.
 4. Lure a guard far (cavalry bait). It turns back before about 80 m from its point.
-5. Give the company any plain order, or a queued step that is not a stance Move. The stance ends: no more charges by itself.
+5. Give the company a new movement order (a Move, a Charge, a mark), directly or queued. The stance ends: no more charges by itself. A fire or formation order keeps it.
 6. Hold Shift and Semicolon and give two Moves. The first starts its stance when it is issued, and the second replaces it when issued.
 7. Siege: guard a gate from the wall. Note whether the company running down to the yard is acceptable (the circle is flat).
 8. In Options > Keybindings > Action find "March and Fight (TAOM)" and "Guard the Ground (TAOM)". Rebind one and check it works.
 9. Drag a line for three companies with Apostrophe held: each company guards its own part of the line, and one message names three.
 
 Known limits: enemies that are retreating are not read apart from others; the guard circle is flat, so a company on a wall may leave it; a queued
-step that waits on a stance company ends by patience, not arrival, when the company is busy charging; a company in a Move that the AI takes over loses
-its stance.
+step that waits on a stance company waits while the company is charging or halted to shoot, and ends by arrival after it resumes, or by patience if
+it never gets there; a company in a Move that the AI takes over loses its stance.
+
+Accepted interactions, with no code: a stance charge on a company with riders also starts the Smart Cavalry AI charge cycle (its Patch31 postfix on
+`Formation.SetMovementOrder`), which the next stance Move cancels. Stance orders also clear the Battle Action Bar troop stance when
+`CancelStanceOnMove` is on (Patch35). The troop-card order icons can lag until the panel refreshes, because orders from the master controller do
+not notify the panel.

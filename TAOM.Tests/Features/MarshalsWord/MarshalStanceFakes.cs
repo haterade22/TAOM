@@ -9,6 +9,7 @@ internal sealed class FakeStanceAdapter : IMarshalStanceAdapter
 {
     internal readonly Dictionary<int, StanceCompanyRead> Companies = new();
     internal readonly List<(string Act, int Company, int Target, float X, float Y)> Given = new();
+    internal readonly List<float> Heights = new();
     internal List<EnemyRead> Enemies { get; set; } = new();
 
     internal int EnemyReads;
@@ -29,9 +30,10 @@ internal sealed class FakeStanceAdapter : IMarshalStanceAdapter
         return Accepts;
     }
 
-    public bool MoveTo(int company, float x, float y)
+    public bool MoveTo(int company, float x, float y, float z)
     {
         Given.Add(("move", company, -1, x, y));
+        Heights.Add(z);
         return Accepts;
     }
 }

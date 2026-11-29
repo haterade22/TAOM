@@ -44,7 +44,7 @@ internal sealed class MarshalOrderAdapter : IMarshalOrderAdapter
 
     public event Action? PlayerTeamChanged;
 
-    public event Action<IReadOnlyList<int>, float, float, StanceKind>? MoveGiven;
+    public event Action<IReadOnlyList<int>, float, float, StanceKind, float>? MoveGiven;
 
     public double Now => Mission.Current?.CurrentTime ?? 0.0;
 
@@ -285,6 +285,8 @@ internal sealed class MarshalOrderAdapter : IMarshalOrderAdapter
 
     public StanceKind StanceOf(object payload) => (payload as MarshalOrderPayload)?.Stance ?? StanceKind.None;
 
+    public bool ClearsStance(object payload) => payload is MarshalOrderPayload order && MarshalOrderPayload.ClearsQueue(order.Type);
+
     public bool TryPoint(object payload, out float x, out float y, out float z) => ((MarshalOrderPayload)payload).TryPoint(out x, out y, out z);
 
     public RouteRead ReadRoute(int company)
@@ -390,6 +392,6 @@ internal sealed class MarshalOrderAdapter : IMarshalOrderAdapter
         direct?.Invoke(companies);
         advance?.Invoke(companies);
         if (moved != null && delegateParams.Length > 0 && delegateParams[0] is WorldPosition point)
-            moved(companies, point.AsVec2.x, point.AsVec2.y, stance);
+            moved(companies, point.AsVec2.x, point.AsVec2.y, stance, point.GetGroundZ());
     }
 }

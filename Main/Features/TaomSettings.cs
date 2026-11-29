@@ -3324,7 +3324,7 @@ public class TaomSettings : AttributeGlobalSettings<TaomSettings>
 
     [SettingPropertyGroup("{=taom_mcm_group_marshal_s_word}Marshal's Word")]
     [SettingPropertyBool("{=taom_marshal_mcm_stances}March and fight, guard the ground", Order = 8, RequireRestart = false,
-        HintText = "{=taom_marshal_mcm_stances_hint}Hold the March and Fight key (default Semicolon) while you give a Move or a line, and the company walks there and charges any enemy company that comes near on the way, then walks on. Hold the Guard the Ground key (default Apostrophe) instead, and it holds the point and charges any enemy company that enters the circle around it, then walks back. Archers stop and shoot instead of charging. Any new order you give ends either one. Both keys can be rebound in Options > Keybindings. Default: on.")]
+        HintText = "{=taom_marshal_mcm_stances_hint}Hold the March and Fight key (default Semicolon) while you give a Move or a line, and the company walks there and charges any enemy company that comes near on the way, then walks on. Hold the Guard the Ground key (default Apostrophe) instead, and it holds the point and charges any enemy company that enters the circle around it, then walks back. Archers stop and shoot instead of charging. A new movement order (move, charge, follow, retreat or a mark) ends either one; formation and fire orders keep it. Both keys can be rebound in Options > Keybindings. Default: on.")]
     public bool MarshalStances { get; set; } = TAOM.Features.MarshalsWord.MarshalSettingsProvider.DefaultStances;
 
     [SettingPropertyGroup("{=taom_mcm_group_marshal_s_word}Marshal's Word")]

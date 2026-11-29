@@ -65,6 +65,8 @@ internal sealed class MarshalSession : IMarshalHookSink
         _fire = new MarshalFireDriver(orders, fire, outcomes, logger, _screen.Say, missionKey);
         _throwers = new MarshalThrowerDriver(throwers, outcomes, logger, missionKey);
         _stances = stances == null ? null : new MarshalStanceDriver(orders, stances, settings, outcomes, _screen.SayCount, missionKey);
+        if (_stances != null)
+            _queue.Engaged = _march.Engaged = _stances.IsEngaged;
         _marks = new MarshalMarkWatch(orders, outcomes, logger, missionKey);
         _proofs = new MarshalProofWatch(orders, outcomes, logger, missionKey);
         _arrowRefreshes = outcomes.Counter(MarshalChecks.ArrowRefreshCounterId);

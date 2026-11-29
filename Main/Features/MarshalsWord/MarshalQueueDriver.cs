@@ -33,6 +33,9 @@ internal sealed class MarshalQueueDriver
 
     internal MarshalOrderQueue Queue { get; } = new();
 
+    /// <summary>Whether a company's own stance has it fighting: a halt it gave itself is no arrival (set by the session; null with no stances).</summary>
+    internal System.Func<int, bool>? Engaged { get; set; }
+
     /// <summary>Raised with the companies of a step that was just issued and the stance its order was given under (<see cref="StanceKind.None"/> for any other).</summary>
     internal event System.Action<IReadOnlyList<int>, StanceKind>? StepIssued;
 
@@ -144,7 +147,10 @@ internal sealed class MarshalQueueDriver
         foreach (var (companies, payload) in requests)
         {
             if (_orders.Issue(companies, payload))
+            {
+                StepIssued?.Invoke(companies, StanceKind.None);
                 _outcomes.Pass(MarshalChecks.MarkId, _key, "mission=" + _key + " companies=" + Count(companies.Count));
+            }
             else
                 _outcomes.Skip(MarshalChecks.MarkId, _key + ":not-applied", "mission=" + _key + " reason=not-applied");
         }
@@ -194,7 +200,7 @@ internal sealed class MarshalQueueDriver
 
             var issued = step.Payload == null ? null : step.Companies.ToList();
             Queue.Start(step, now, PatienceOf(step));
-            if (issued != null)
+            if (issued != null && _orders.ClearsStance(step.Payload!))
                 StepIssued?.Invoke(issued, _orders.StanceOf(step.Payload!));
             _outcomes.Pass(MarshalChecks.StartedId, _key + ":" + step.End, "mission=" + _key + " end=" + step.End + " companies=" + Count(step.Companies.Count));
             if (step.End == StepEnd.AtOnce)
@@ -234,7 +240,7 @@ internal sealed class MarshalQueueDriver
                     break;
                 case StepEnd.Arrival:
                 case StepEnd.ImplicitArrival:
-                    foreach (var company in step.Companies.Where(_orders.Arrived).ToList())
+                    foreach (var company in step.Companies.Where(c => !IsEngaged(c) && _orders.Arrived(c)).ToList())
                         FinishMember(step, company, "arrival");
                     break;
                 case StepEnd.EntityOrderEnded:
@@ -292,6 +298,8 @@ internal sealed class MarshalQueueDriver
         else if (_finished == MarshalTuning.PatienceJudgeAfter)
             _outcomes.Pass(MarshalChecks.PatienceId, _key, detail);
     }
+
+    private bool IsEngaged(int company) => Engaged?.Invoke(company) ?? false;
 
     private static bool CannotEndByPatience(QueueStep step) => step.End == StepEnd.AtOnce || step.End == StepEnd.TargetGone;
 

@@ -19,6 +19,6 @@ internal interface IMarshalStanceAdapter
     /// <summary>Charges the enemy company on the master controller. False when the company or the enemy cannot be found.</summary>
     bool Charge(int company, int enemyKey);
 
-    /// <summary>Sends the company to a point on the master controller. False when the company cannot be found or the point is not on the ground.</summary>
-    bool MoveTo(int company, float x, float y);
+    /// <summary>Sends the company to a point on the master controller, at the given height when it is a number. False when the company cannot be found or the position is not valid (a number pair and a scene).</summary>
+    bool MoveTo(int company, float x, float y, float z);
 }

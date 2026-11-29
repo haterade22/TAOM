@@ -10,7 +10,7 @@ namespace TAOM.Features.MarshalsWord;
 /// <summary>
 /// March and fight, and guard the ground (docs/features/marshal-stances.md): the table of companies on a stance and its 4 Hz pass in mission
 /// time. Begins arrive from the engine's own order event (a Move given with a stance key held) or from a queued step that has just been
-/// issued, and are applied at the next pass, because one line order raises its events in an order that ends with a clearing order for
+/// issued, and are applied at the next mission tick (the pass applies them first), because one line order raises its events in an order that ends with a clearing order for
 /// every company. A direct order then ends a stance; the driver's own orders go through the master controller and raise none.
 /// </summary>
 internal sealed class MarshalStanceDriver
@@ -22,7 +22,7 @@ internal sealed class MarshalStanceDriver
     private readonly Action<MarshalMessage, int> _say;
     private readonly string _key;
     private readonly Dictionary<int, StanceEntry> _entries = new();
-    private readonly List<(int Company, StanceKind Kind, float X, float Y)> _pending = new();
+    private readonly List<(int Company, StanceKind Kind, float X, float Y, float Z)> _pending = new();
     private double _nextPass = double.NegativeInfinity;
 
     internal MarshalStanceDriver(IMarshalOrderAdapter orders, IMarshalStanceAdapter field, IMarshalSettingsProvider settings, IOutcomeLog outcomes,
@@ -42,22 +42,24 @@ internal sealed class MarshalStanceDriver
     /// <summary>The company's stance, or null when it has none.</summary>
     internal StanceEntry? EntryOf(int company) => _entries.TryGetValue(company, out var entry) ? entry : null;
 
-    /// <summary>A Move was given with a stance key held: remember it until the next pass.</summary>
-    internal void OnMoveGiven(IReadOnlyList<int> companies, float x, float y, StanceKind kind)
+    /// <summary>The company is charging or halted to shoot on its stance, so the order point it holds is not where its road ends.</summary>
+    internal bool IsEngaged(int company) => _entries.TryGetValue(company, out var entry) && entry.State == StanceState.Engaging;
+
+    /// <summary>A Move was given with a stance key held (height last, NaN when unknown): remember it until the next tick.</summary>
+    internal void OnMoveGiven(IReadOnlyList<int> companies, float x, float y, StanceKind kind, float z = float.NaN)
     {
         foreach (var company in companies)
-            _pending.Add((company, kind, x, y));
+            _pending.Add((company, kind, x, y, z));
     }
 
     /// <summary>
     /// A queued step was issued. A Move given with a stance key held starts the stance (its order point is read from the company at the next pass);
-    /// any other step is a new order for the company, and ends the stance it had.
+    /// any other step that is a new movement order (a mark too) ends the stance it had, as a direct one does.
     /// </summary>
     internal void OnStepIssued(IReadOnlyList<int> companies, StanceKind kind)
     {
-        if (kind == StanceKind.None)
-            OnDirectOrder(companies);
-        else
+        OnDirectOrder(companies);
+        if (kind != StanceKind.None)
             OnMoveGiven(companies, float.NaN, float.NaN, kind);
     }
 
@@ -79,6 +81,8 @@ internal sealed class MarshalStanceDriver
     internal void Pass()
     {
         ApplyPending();
+        if (!_settings.Stances)
+            _entries.Clear();
         var now = _orders.Now;
         if (now < _nextPass)
             return;
@@ -106,13 +110,14 @@ internal sealed class MarshalStanceDriver
 
         var marching = 0;
         var guarding = 0;
-        foreach (var (company, kind, askedX, askedY) in requests)
+        foreach (var (company, kind, askedX, askedY, askedZ) in requests)
         {
             var x = askedX;
             var y = askedY;
-            if (!_orders.IsControllable(company) || (!(MarshalRouteRules.IsFinite(x) && MarshalRouteRules.IsFinite(y)) && !TryOrderPoint(company, out x, out y)))
+            var z = askedZ;
+            if (!_orders.IsControllable(company) || (!(MarshalRouteRules.IsFinite(x) && MarshalRouteRules.IsFinite(y)) && !TryOrderPoint(company, out x, out y, out z)))
                 continue;
-            _entries[company] = StanceEntry.Begin(kind, x, y);
+            _entries[company] = StanceEntry.Begin(kind, x, y, z);
             if (kind == StanceKind.Guard)
                 guarding++;
             else
@@ -125,11 +130,12 @@ internal sealed class MarshalStanceDriver
             _say(MarshalMessage.Guard, guarding);
     }
 
-    private bool TryOrderPoint(int company, out float x, out float y)
+    private bool TryOrderPoint(int company, out float x, out float y, out float z)
     {
         var route = _orders.ReadRoute(company);
         x = route.OrderPoint.X;
         y = route.OrderPoint.Y;
+        z = route.OrderPoint.Z;
         return route.Position.IsFinite && MarshalRouteRules.IsFinite(x) && MarshalRouteRules.IsFinite(y);
     }
 
@@ -157,12 +163,13 @@ internal sealed class MarshalStanceDriver
             return;
         }
 
-        _entries[company] = outcome.Entry;
         if (!Give(company, outcome.Step))
         {
             _outcomes.Skip(MarshalChecks.StanceId, _key + ":not-applied", "mission=" + _key + " reason=not-applied company=" + Number(company));
             return;
         }
+
+        _entries[company] = outcome.Entry;
 
         if (outcome.Event != StanceEvent.None)
         {
@@ -174,7 +181,7 @@ internal sealed class MarshalStanceDriver
     private bool Give(int company, StanceStep step) => step.Act switch
     {
         StanceAct.Charge => _field.Charge(company, step.Target),
-        StanceAct.MoveTo => _field.MoveTo(company, step.X, step.Y),
+        StanceAct.MoveTo => _field.MoveTo(company, step.X, step.Y, step.Z),
         _ => true,
     };
 

@@ -18,25 +18,25 @@ internal enum StanceAct { None, Charge, MoveTo }
 internal enum StanceEvent { None, Engaged, Resumed, Returned }
 
 /// <summary>One company's stance. <c>Target</c> is an enemy key while engaging, else -1; <c>ClearSince</c> is NaN or the mission time its target went out of reach; <c>Left</c> is where it left its road.</summary>
-internal readonly record struct StanceEntry(StanceKind Kind, StanceState State, float PointX, float PointY, int Target, double ClearSince, float LeftX, float LeftY)
+internal readonly record struct StanceEntry(StanceKind Kind, StanceState State, float PointX, float PointY, float PointZ, int Target, double ClearSince, float LeftX, float LeftY)
 {
-    internal static StanceEntry Begin(StanceKind kind, float x, float y) => new(kind, StanceState.Marching, x, y, -1, double.NaN, float.NaN, float.NaN);
+    internal static StanceEntry Begin(StanceKind kind, float x, float y, float z = float.NaN) => new(kind, StanceState.Marching, x, y, z, -1, double.NaN, float.NaN, float.NaN);
 }
 
 /// <summary>A company's centre on the ground, whether it stands on its order point, and what it can reach with.</summary>
-internal readonly record struct StanceCompanyRead(float X, float Y, bool Arrived, StanceClass Class, float MissileRange);
+internal readonly record struct StanceCompanyRead(float X, float Y, bool Arrived, StanceClass Class, float MissileRange, float Z = float.NaN);
 
 /// <summary>An enemy company with units left: <c>Key</c> is team index times 16 plus formation index.</summary>
 internal readonly record struct EnemyRead(int Key, float X, float Y, float HalfDepth, int Units);
 
 /// <summary>The order to give: charge an enemy key, or walk to a point.</summary>
-internal readonly record struct StanceStep(StanceAct Act, int Target, float X, float Y)
+internal readonly record struct StanceStep(StanceAct Act, int Target, float X, float Y, float Z = float.NaN)
 {
-    internal static StanceStep Nothing => new(StanceAct.None, -1, 0f, 0f);
+    internal static StanceStep Nothing => new(StanceAct.None, -1, 0f, 0f, float.NaN);
 
-    internal static StanceStep ChargeAt(int target) => new(StanceAct.Charge, target, 0f, 0f);
+    internal static StanceStep ChargeAt(int target) => new(StanceAct.Charge, target, 0f, 0f, float.NaN);
 
-    internal static StanceStep Walk(float x, float y) => new(StanceAct.MoveTo, -1, x, y);
+    internal static StanceStep Walk(float x, float y, float z = float.NaN) => new(StanceAct.MoveTo, -1, x, y, z);
 }
 
 internal readonly record struct StanceOutcome(StanceEntry Entry, StanceStep Step, StanceEvent Event);
@@ -157,13 +157,13 @@ internal static class MarshalStanceRules
     }
 
     private static StanceStep Engage(StanceCompanyRead company, int key, bool halt = true) =>
-        company.Class == StanceClass.Ranged ? (halt ? StanceStep.Walk(company.X, company.Y) : StanceStep.Nothing) : StanceStep.ChargeAt(key);
+        company.Class == StanceClass.Ranged ? (halt ? StanceStep.Walk(company.X, company.Y, company.Z) : StanceStep.Nothing) : StanceStep.ChargeAt(key);
 
     private static StanceOutcome Resume(StanceEntry entry) =>
-        new(entry with { State = StanceState.Marching, Target = -1, ClearSince = double.NaN, LeftX = float.NaN, LeftY = float.NaN }, StanceStep.Walk(entry.PointX, entry.PointY), StanceEvent.Resumed);
+        new(entry with { State = StanceState.Marching, Target = -1, ClearSince = double.NaN, LeftX = float.NaN, LeftY = float.NaN }, StanceStep.Walk(entry.PointX, entry.PointY, entry.PointZ), StanceEvent.Resumed);
 
     private static StanceOutcome Return(StanceEntry entry) =>
-        new(entry with { State = StanceState.Returning, Target = -1 }, StanceStep.Walk(entry.PointX, entry.PointY), StanceEvent.None);
+        new(entry with { State = StanceState.Returning, Target = -1 }, StanceStep.Walk(entry.PointX, entry.PointY, entry.PointZ), StanceEvent.None);
 
     private static StanceOutcome Stay(StanceEntry entry) => new(entry, StanceStep.Nothing, StanceEvent.None);
 

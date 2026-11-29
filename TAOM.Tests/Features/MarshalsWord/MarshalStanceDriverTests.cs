@@ -297,8 +297,91 @@ public class MarshalStanceDriverTests
 
         Pass(1.25);
 
-        Assert.IsNotNull(_driver.EntryOf(1));
+        Assert.AreEqual(StanceState.Marching, _driver.EntryOf(1)!.Value.State, "no order was given, so the stance did not advance");
+        Assert.AreEqual(-1, _driver.EntryOf(1)!.Value.Target);
         Assert.IsTrue(_log.Lines.Any(l => l.Result == "skip" && l.Detail.Contains("reason=not-applied")));
+
+        _field.Accepts = true;
+        Pass(1.5);
+        Assert.AreEqual(StanceState.Engaging, _driver.EntryOf(1)!.Value.State, "the next pass tries the same step again");
+    }
+
+    [TestMethod]
+    public void TheSettingTurnedOffMidBattle_DropsEveryStance()
+    {
+        Begin(StanceKind.MarchAndFight, 1, 2);
+        Pass(1.0);
+        Assert.AreEqual(2, _driver.Count);
+
+        _settings.Stances = false;
+        Pass(1.25);
+
+        Assert.AreEqual(0, _driver.Count);
+    }
+
+    [TestMethod]
+    public void AQueuedStanceStep_EndsTheOldStanceAtOnce_EvenWhenItsOwnBeginFails()
+    {
+        Begin(StanceKind.Guard, 1);
+        Pass(1.0);
+        _orders.Lost.Add(1);
+
+        _driver.OnStepIssued(new[] { 1 }, StanceKind.MarchAndFight);
+
+        Assert.IsNull(_driver.EntryOf(1), "an old guard must not walk the company back against the new order");
+        Pass(1.25);
+        Assert.IsNull(_driver.EntryOf(1));
+    }
+
+    [TestMethod]
+    public void TheHeightOfThePoint_IsKept_AndGivenWithEveryWalkBackToIt()
+    {
+        _orders.RaiseMoveGivenAt(StanceKind.MarchAndFight, 200f, 0f, 14.5f, 1);
+        _field.Enemies = new List<EnemyRead> { new(33, 25f, 0f, 0f, 60) };
+        Pass(1.0);
+        Assert.AreEqual(14.5f, _driver.EntryOf(1)!.Value.PointZ);
+
+        _field.Enemies = new List<EnemyRead>();
+        Pass(1.25);
+
+        Assert.AreEqual(("move", 1, -1, 200f, 0f), _field.Given[1]);
+        Assert.AreEqual(14.5f, _field.Heights[0]);
+    }
+
+    [TestMethod]
+    public void AQueuedStep_TakesTheHeightOfTheOrderPointToo()
+    {
+        _orders.Routes[1] = new RouteRead(1, new RoutePoint(0f, 0f, 0f), true, new RoutePoint(120f, 15f, 9f), false, default);
+        _driver.OnStepIssued(new[] { 1 }, StanceKind.Guard);
+
+        Pass(1.0);
+
+        Assert.AreEqual(9f, _driver.EntryOf(1)!.Value.PointZ);
+    }
+
+    [TestMethod]
+    public void ADriverNotToldTheHeight_KeepsTheXyOnlyBehaviour()
+    {
+        Begin(StanceKind.MarchAndFight, 1);
+        _field.Enemies = new List<EnemyRead> { new(33, 25f, 0f, 0f, 60) };
+        Pass(1.0);
+        _field.Enemies = new List<EnemyRead>();
+        Pass(1.25);
+
+        Assert.IsTrue(float.IsNaN(_field.Heights[0]));
+    }
+
+    [TestMethod]
+    public void IsEngaged_IsTrueOnlyWhileTheCompanyChargesOrHaltsOnItsStance()
+    {
+        Begin(StanceKind.MarchAndFight, 1);
+        Pass(1.0);
+        Assert.IsFalse(_driver.IsEngaged(1));
+
+        _field.Enemies = new List<EnemyRead> { new(33, 25f, 0f, 0f, 60) };
+        Pass(1.25);
+        Assert.IsTrue(_driver.IsEngaged(1));
+        Assert.IsFalse(_driver.IsEngaged(2));
     }
 
     [TestMethod]

@@ -167,6 +167,93 @@ public class MarshalStanceWiringTests
     }
 
     [TestMethod]
+    public void ARangedCompanyHaltedByItsOwnStance_DoesNotFinishTheQueuedArrivalStepItHeads_UntilItReallyArrives()
+    {
+        GoLive();
+        _field.Companies[1] = new StanceCompanyRead(0f, 0f, false, StanceClass.Ranged, 100f);
+        var move = new FakePayload("move");
+        _orders.Stances[move] = StanceKind.MarchAndFight;
+        _orders.Routes[1] = new RouteRead(1, new RoutePoint(0f, 0f, 0f), true, new RoutePoint(200f, 0f, 0f), false, default);
+        _session.Queue.Enqueue(new[] { 1 }, StepEnd.Arrival, move, false);
+        _orders.Now = 2.0;
+        _session.OnMissionTick();
+
+        _field.Enemies = new() { new EnemyRead(33, 30f, 0f, 0f, 60) };
+        _orders.Now = 2.5;
+        _session.OnMissionTick();
+        Assert.AreEqual(("move", 1, -1, 0f, 0f), _field.Given[0], "the archers halt on their own spot");
+
+        _orders.Arrivals.Add(1);
+        _orders.Now = 3.0;
+        _session.OnMissionTick();
+        Assert.AreEqual(0, _session.StepsFinished.Finished, "the halt is the stance's, not the road's end");
+        Assert.IsFalse(_session.Queue.IsEmpty);
+
+        _field.Enemies = new();
+        _orders.Arrivals.Remove(1);
+        _orders.Now = 3.5;
+        _session.OnMissionTick();
+        _orders.Arrivals.Add(1);
+        _orders.Now = 4.0;
+        _session.OnMissionTick();
+
+        Assert.AreEqual(1, _session.StepsFinished.ByArrival);
+        Assert.IsTrue(_session.Queue.IsEmpty);
+    }
+
+    [TestMethod]
+    public void AQueuedFireOrFormStep_KeepsTheStance_AndAQueuedMarkEndsIt()
+    {
+        GoLive();
+        _orders.RaiseMoveGiven(StanceKind.Guard, 90f, 5f, 1);
+        _orders.Now = 2.0;
+        _session.OnMissionTick();
+        var fire = new FakePayload("fire");
+        _orders.KeepsStance.Add(fire);
+        _session.Queue.Enqueue(new[] { 1 }, StepEnd.AtOnce, fire, false);
+
+        _orders.Now = 3.0;
+        _session.OnMissionTick();
+        Assert.IsNotNull(_session.Stances!.EntryOf(1), "formation and fire orders keep a stance, as they do when given directly");
+
+        _session.Queue.Enqueue(new[] { 1 }, StepEnd.AtOnce, new FakePayload("mark"), false);
+        _orders.Now = 4.0;
+        _session.OnMissionTick();
+        Assert.IsNull(_session.Stances.EntryOf(1));
+    }
+
+    [TestMethod]
+    public void ADirectMark_EndsTheStanceOfItsCompanies_LikeAQueuedOne()
+    {
+        var queue = new MarshalQueueDriver(_orders, _log, "7");
+        var driver = new MarshalStanceDriver(_orders, _field, _settings, _log, (_, _) => { }, "7");
+        queue.StepIssued += driver.OnStepIssued;
+        driver.OnMoveGiven(new[] { 1 }, 90f, 5f, StanceKind.Guard);
+        _orders.Now = 1.0;
+        driver.Pass();
+        Assert.IsNotNull(driver.EntryOf(1));
+        _orders.Selected.Add(1);
+
+        queue.CaptureMark(new FakePayload("mark"));
+        _orders.Now = 2.0;
+        queue.Pass();
+
+        Assert.IsNull(driver.EntryOf(1));
+    }
+
+    [TestMethod]
+    public void TheOrderAdapterTakesAMarkAndAMoveAsNewMovementOrders_AndAFireOrderNot()
+    {
+        var adapter = new MarshalOrderAdapter(Substitute.For<IModLogger>(), Substitute.For<TAOM.Features.MixedFormations.IFormationLayoutService>());
+
+        Assert.IsTrue(adapter.ClearsStance(MarshalOrderPayload.ForPosition(OrderType.Move, default)));
+        Assert.IsTrue(adapter.ClearsStance(MarshalOrderPayload.ForOrder(OrderType.Charge)));
+        Assert.IsFalse(adapter.ClearsStance(MarshalOrderPayload.ForOrder(OrderType.FireAtWill)));
+        Assert.IsFalse(adapter.ClearsStance(MarshalOrderPayload.ForOrder(OrderType.FormDeep)));
+        Assert.IsFalse(adapter.ClearsStance(new object()));
+    }
+
+    [TestMethod]
     public void ATeamChange_ClearsTheStances()
     {
         GoLive();

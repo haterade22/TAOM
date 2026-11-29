@@ -21,7 +21,7 @@ public class MarshalStanceRulesTests
     private static StanceEntry Guard() => StanceEntry.Begin(StanceKind.Guard, 100f, 0f);
 
     private static StanceEntry Engaged(StanceKind kind, int target, float pointX = 200f, float leftX = 0f) =>
-        new(kind, StanceState.Engaging, pointX, 0f, target, double.NaN, leftX, 0f);
+        new(kind, StanceState.Engaging, pointX, 0f, float.NaN, target, double.NaN, leftX, 0f);
 
     [TestMethod]
     public void EngageRange_FootRidersAndRanged_FollowTheirOwnRules()
@@ -175,7 +175,7 @@ public class MarshalStanceRulesTests
     [TestMethod]
     public void NoStance_And_Done_ChangeNothing()
     {
-        var none = new StanceEntry(StanceKind.None, StanceState.Marching, 0f, 0f, -1, double.NaN, float.NaN, float.NaN);
+        var none = new StanceEntry(StanceKind.None, StanceState.Marching, 0f, 0f, float.NaN, -1, double.NaN, float.NaN, float.NaN);
         var done = March() with { State = StanceState.Done };
 
         Assert.AreEqual(none, Step(none, Foot(), 1.0, Radius, Enemy(1, 5f, 0f)).Entry);

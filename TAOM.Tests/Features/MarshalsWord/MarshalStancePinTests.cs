@@ -87,7 +87,7 @@ public class MarshalStancePinTests
         var code = Code(Driver);
 
         StringAssert.Contains(code, "_field.Charge(company, step.Target)");
-        StringAssert.Contains(code, "_field.MoveTo(company, step.X, step.Y)");
+        StringAssert.Contains(code, "_field.MoveTo(company, step.X, step.Y, step.Z)");
         Assert.IsFalse(code.Contains("PlayerController"));
     }
 }
