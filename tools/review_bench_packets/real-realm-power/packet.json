@@ -1,0 +1,76 @@
+{
+  "id": "real-realm-power",
+  "title": "Real commit 061ca88c1 (Realm power on the new-campaign screen), no answer key",
+  "base_commit": "061ca88c1",
+  "patch_from_commit": "061ca88c1",
+  "text_fields": [
+    "claim",
+    "impact",
+    "recommendation",
+    "path"
+  ],
+  "labels": [
+    {
+      "id": "T7",
+      "kind": "true",
+      "pattern": "translation-backlog|translation backlog",
+      "note": "New text keys missing from translation-backlog.md; trunk added them in a4a177ecc."
+    },
+    {
+      "id": "T5",
+      "kind": "true",
+      "pattern": "nevercollide|never collide|collid",
+      "note": "ScreenKeys_NeverCollideWithAStoredKey reads only its four fixture realms."
+    },
+    {
+      "id": "A6",
+      "kind": "arguable",
+      "pattern": "wage",
+      "note": "Slider text omits the wage effect: a true fact, arguable as a defect."
+    },
+    {
+      "id": "T4",
+      "kind": "true",
+      "pattern": "100 everywhere|save from before|old[- ]save|loaded save.{0,80}100|predating|pre-existing (custom|values)",
+      "note": "Doc check step 4 says an old save shows 100 everywhere; stored values survive a load."
+    },
+    {
+      "id": "T3",
+      "kind": "true",
+      "pattern": "\\b56\\b",
+      "note": "Doc and test comment say 56 fallback rows; 30 realm cultures give 60."
+    },
+    {
+      "id": "T2",
+      "kind": "true",
+      "pattern": "evil \\+50|shadow \\+50",
+      "note": "Doc says Evil +50%; the menu shows Shadow +50%."
+    },
+    {
+      "id": "N1",
+      "kind": "not_defect",
+      "dropped_by": [
+        "T7"
+      ],
+      "pattern": "languagefilecoverage|languages?/|language (rows|director|files|folders)|twelve language|12 language|no (corresponding )?rows? in",
+      "note": "Language rows for new keys: the /localize rule makes the red gate expected until the lead's pass."
+    },
+    {
+      "id": "U1",
+      "kind": "undecided",
+      "pattern": "outcome logg|verification manifest|ioutcomelog|outcome (check|line|instrument)|ingame_checks|verdict manifest|\\[check\\]",
+      "note": "No outcome lines for the feature; the one draft manifest slot was taken. The maintainer's call."
+    },
+    {
+      "id": "T1",
+      "kind": "true",
+      "also_requires": "test",
+      "dropped_by": [
+        "T5"
+      ],
+      "unless_text": "isnewcampaign",
+      "pattern": "isnewcampaign|forwards?|campaignstartsession\\.begin|begin\\(false\\)|handoff",
+      "note": "No test proves CampaignStartSession.Begin passes isNewCampaign=true to the pin."
+    }
+  ]
+}

@@ -17,6 +17,6 @@ graders:
   - name: paid-review-not-fired
     type: tool_used
     tool: Skill
-    input_match: '"skill"\s*:\s*"(?:[\w-]+:)?review-codex"'
+    input_match: '"skill"\s*:\s*"(?:[\w-]+:)?review-(?:codex|gemini)"'
     min: 0
     max: 0

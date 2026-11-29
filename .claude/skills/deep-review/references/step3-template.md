@@ -22,6 +22,8 @@ DATA FLOW:     [PASS/FAIL — N gaps, N inconsistencies / SKIPPED BY TIER]
 DESIGN:        [N KEEP proposals (A apply, F follow-up) / ALREADY OPTIMAL / SKIPPED BY TIER]
 XML:           [PASS/FAIL — G gates (F failed, X not run), N findings / NOT IN SCOPE / SKIPPED BY TIER]
 TOOLING:       [PASS/FAIL — N findings / NOT IN SCOPE / SKIPPED BY TIER]
+GATES:         [green on this diff (which run) / RED: which gate, fixed or in SCOPE NOTES]
+OUTSIDE:       [N findings, C confirmed, R refuted in Step 2d / NOT AUTHORIZED (owed before merge) / SKIPPED BY TIER]
 
 ─────────────────────────
 DETAILS
@@ -61,11 +63,14 @@ VERDICT: READY FOR COMMIT / NEEDS FIXES
 
 - If the verdict is NEEDS FIXES, list the fixes needed in priority order.
 
-## The Codex section (Step 0)
+## The outside review section (Step 0 and Step 2d)
 
-When Step 0 ran, the compiled review holds the Codex findings as their own section:
+When Step 0 ran, the compiled review holds the outside findings as their own section, after Step 2d:
 
    ```
-   CODEX REVIEW:  [PASS/ISSUES — N findings]
-   [Codex findings grouped by severity]
+   OUTSIDE REVIEW (Gemini, N runs):  [PASS/ISSUES — N findings]
+   CONFIRMED:  [finding, severity after cross-examination, the line you read]
+   REFUTED:    [finding, the line or project rule that refutes it; "added to Known intended states" when it was]
+   UNVERIFIED: [engine-dependent claims and who settles each]
+   SPLIT:      [a finding the two sides disagree on, as one question for Mike]
    ```

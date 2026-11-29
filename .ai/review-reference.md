@@ -24,6 +24,8 @@ Historical model names, patch counts and review totals are context, not live fac
 - **LOW**: Style violation, missing comment explaining non-obvious behavior
 
 ### Evidence Calibration Rule
+A HIGH or CRITICAL names the caller or path that makes the fault visible to a player. When an outer handler or a guard contains the fault (an exception that `ScreenFaultLog.Run` catches, a null that the adapter rejects), quote that line and rate the finding one level lower.
+
 If you cannot quote decompiled vanilla code supporting your claim, **downgrade severity by one level**. "I believe vanilla does X" is not evidence: read the installed source with `pwsh tools/taom-src.ps1 path <Type>`, or the dump at `E:\Decompiled_Bannerlord\` naming its version, and include the relevant code in your finding. Prior reviews produced false positives when vanilla behavior was assumed rather than verified (e.g., `characterObject.IsMounted` was flagged as a bug but matches vanilla `KhuzaitRecruitUpgradeFeat` exactly).
 
 ### Output Format
@@ -275,6 +277,15 @@ gets one line here, and durable patterns go into `docs/reviews/lessons/<category
 - No port to `bannerlord-1.4.5` is owed or recommended (Mike, 2026-10-06); an outside contributor's fix PR to it goes through `/review-outside-pr` (Mike, 2026-10-29)
 - No new `DependedModule` row on a TAOM `SubModule.xml`, and no issue proposing one, because the Kit force-loads each one (Mike, 2026-09-21); the rows #371 added stay
 - The `TAOM.dll` original-work line in `THIRD-PARTY-LICENSES.txt` is the maintainer's settled wording: do not reword it or raise it (Mike, 2026-10-05)
+
+### Known intended states (do NOT report these)
+
+States that look like defects and are not. A reviewer that lacks one reports it in every run (the
+language-row item below: 6 of 6 blind runs on 2026-11-28). Add a line whenever a cross-examination
+refutes a finding that can come back.
+
+- `LanguageFileCoverageTests.EveryLanguage_DeclaresARowForEveryEnglishKey` red for the change's own new keys, and no rows for them under `Languages/<LANG>/`: the translation files are the project lead's and feature work must not seed them (`.claude/skills/localize/SKILL.md`). The duty a change does have is its keys in `docs/localization/translation-backlog.md`: report a miss there.
+- A feature without a `tools/ingame_checks/<issue>.toml` manifest when it has no issue number and `0.toml` is another feature's draft: only one draft can exist at a time (`docs/features/ingame-verdicts.md`). Whether such a feature still owes `IOutcomeLog` lines is undecided (two reviewers each way, 2026-11-28): report it as a question for the maintainer.
 
 ### When reviewing `.claude/` harness changes (not C# features)
 - Check whether claims about Claude Code's load semantics are verified — official docs at https://code.claude.com/docs/en/skills and /docs/en/hooks and /docs/en/memory are authoritative.

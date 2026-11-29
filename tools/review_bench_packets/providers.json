@@ -1,0 +1,23 @@
+{
+  "comment": "One row for each reviewer model the benchmark runs. argv placeholders: {line} the one-line instruction, {settings} tools/agy_readonly.settings.json, {agy} the Antigravity CLI, {out} a file the client writes its last message to. capture: stdout or out-file. extract: how the client wraps the model's final message (review_bench.EXTRACTORS). Every row is read-only and loads no project config; see docs/features/review-benchmark.md before adding one.",
+  "providers": [
+    {
+      "id": "gemini",
+      "provider": "google",
+      "model": "gemini-4-neon-high",
+      "effort": "high",
+      "capture": "stdout",
+      "extract": "agy-json",
+      "argv": ["{agy}", "-p", "{line}", "--model", "gemini-4-neon-high", "--settings", "{settings}", "--output-format", "json", "--print-timeout", "3600s"]
+    },
+    {
+      "id": "claude",
+      "provider": "anthropic",
+      "model": "claude-opus-5-5",
+      "effort": "high",
+      "capture": "stdout",
+      "extract": "claude-json",
+      "argv": ["claude", "-p", "{line}", "--model", "claude-opus-5-5", "--effort", "high", "--setting-sources", "user", "--strict-mcp-config", "--tools", "Read,Grep,Glob", "--allowedTools", "Read,Grep,Glob", "--no-session-persistence", "--output-format", "json"]
+    }
+  ]
+}

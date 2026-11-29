@@ -37,7 +37,7 @@ when it is invoked and outlive it: `harness-facts.md` "Hook lifecycle".
 
 | Fact | Source | Why we care |
 |---|---|---|
-| In an unattended session (`claude -p`, the Agent SDK, CI, a cloud session), a background Bash or PowerShell command stops at its `timeout` (default 30 min, max 2 h) and Claude is told why. An interactive session in the terminal, the desktop app or VS Code has no limit (v2.1.288+; from v2.1.285 to v2.1.287 the limit applied to every session). | https://code.claude.com/docs/en/tools-reference "Time limit for background commands" (DOC, 2026-10-08) | `/review-codex` and `/deep-review` Step 0 pass 7200000 so an unattended Codex run is not cut at 30 min. |
+| In an unattended session (`claude -p`, the Agent SDK, CI, a cloud session), a background Bash or PowerShell command stops at its `timeout` (default 30 min, max 2 h) and Claude is told why. An interactive session in the terminal, the desktop app or VS Code has no limit (v2.1.288+; from v2.1.285 to v2.1.287 the limit applied to every session). | https://code.claude.com/docs/en/tools-reference "Time limit for background commands" (DOC, 2026-10-08) | `/review-gemini` and `/deep-review` Step 0 pass 7200000 so an unattended outside review is not cut at 30 min. |
 | In the VS Code panel, Stop and Escape end only the current turn; background agents keep running and are stopped one by one from the agent map (v2.1.286). The terminal CLI was not checked. | CHANGELOG 2.1.286 `[VSCode]` (DOC, 2026-10-08); live probe owed | CLAUDE.md "Subagents". |
 
 Parallel agents that may edit single-owner files: see `docs/ai-includes/agent-teams.md` "Worktree
