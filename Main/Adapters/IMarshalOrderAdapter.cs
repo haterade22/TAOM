@@ -70,6 +70,12 @@ internal interface IMarshalOrderAdapter
     bool TryPoint(object payload, out float x, out float y, out float z);
 
     /// <summary>
+    /// Where a company stands, where it walks to, and the enemy company it aims at, for the arrows on the ground. A company that cannot be found
+    /// or has no units reads as <see cref="RouteRead.None"/>. Heights are the engine's ground reads and may be rough: the arrow pool probes each arrow again.
+    /// </summary>
+    RouteRead ReadRoute(int company);
+
+    /// <summary>
     /// One leg per march target, read from the formations (6.4). A company with no units has no leg, and one that left its Move or went to
     /// the AI reports a shift of <c>float.MaxValue</c>.
     /// </summary>

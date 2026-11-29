@@ -282,6 +282,21 @@ internal sealed class MarshalOrderAdapter : IMarshalOrderAdapter
 
     public bool TryPoint(object payload, out float x, out float y, out float z) => ((MarshalOrderPayload)payload).TryPoint(out x, out y, out z);
 
+    public RouteRead ReadRoute(int company)
+    {
+        var formation = FormationOf(company);
+        if (formation == null || formation.CountOfUnits <= 0)
+            return RouteRead.None(company);
+        var here = formation.CurrentPosition;
+        var position = new RoutePoint(here.x, here.y, formation.CachedMedianPosition.GetGroundVec3().z);
+        var order = formation.OrderPositionIsValid ? formation.OrderGroundPosition : new Vec3(float.NaN, float.NaN, float.NaN, -1f);
+        var target = formation.TargetFormation;
+        var aimed = target != null && target.CountOfUnits > 0;
+        var there = aimed ? target!.CurrentPosition : default;
+        var targetPoint = aimed ? new RoutePoint(there.x, there.y, target!.CachedMedianPosition.GetGroundVec3().z) : default;
+        return new RouteRead(company, position, WalkUnderWay(company), new RoutePoint(order.x, order.y, order.z), aimed, targetPoint);
+    }
+
     public IReadOnlyList<MarchLeg> ReadMarch(IReadOnlyList<MarchTarget> targets)
     {
         var legs = new List<MarchLeg>(targets.Count);
