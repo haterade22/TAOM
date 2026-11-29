@@ -61,7 +61,7 @@ This composes with the `Workflow` tool: a `pipeline()` can implement in stage 1,
 
 ## Spawn Prompt Templates
 
-> **Every spawn prompt must also carry the subagent briefing** (CLAUDE.md "Subagents"): the task and its scope, *"you cannot invoke skills or spawn agents; recommend them in your report"*, and `pwsh tools/taom-src.ps1 path <Type>` for signatures. Custom and general-purpose agents already load CLAUDE.md, AGENTS.md and the unscoped rules; Explore and Plan load none of them, so their prompt also starts with *"Read [docs/ai-includes/agent-operating-manual.md](./agent-operating-manual.md) first"*. The templates below assume that preamble.
+> **Every spawn prompt must also carry the subagent briefing** (CLAUDE.md "Subagents"): the task and its scope, what is already ruled out and the evidence that ruled it out, *"you cannot invoke skills or spawn agents; recommend them in your report"*, and `pwsh tools/taom-src.ps1 path <Type>` for signatures. Custom and general-purpose agents already load CLAUDE.md, AGENTS.md and the unscoped rules; Explore and Plan load none of them, so their prompt also starts with *"Read [docs/ai-includes/agent-operating-manual.md](./agent-operating-manual.md) first"*. The templates below assume that preamble.
 
 ### Feature Developer
 ```
