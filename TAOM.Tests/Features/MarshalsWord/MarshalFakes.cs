@@ -184,6 +184,8 @@ internal sealed class FakeMarshalSettings : IMarshalSettingsProvider
 
     public bool Outlines { get; set; } = true;
 
+    public bool HoverOutline { get; set; } = true;
+
     public bool HollowSquare { get; set; } = true;
 
     public bool SpacingRepair { get; set; } = true;
@@ -284,13 +286,18 @@ internal sealed class FakeMarshalFire : IMarshalFireAdapter
 internal sealed class FakeMarshalOutlines : IMarshalOutlines
 {
     internal readonly List<bool> Shows = new();
+    internal readonly List<bool> Hovers = new();
     internal int Cleared;
     internal int Dropped;
     internal System.Exception? ClearThrows;
 
     public int PaintedCount { get; set; }
 
-    public void Pass(double now, bool show) => Shows.Add(show);
+    public void Pass(double now, bool show, bool hover = false)
+    {
+        Shows.Add(show);
+        Hovers.Add(hover);
+    }
 
     public void ClearAll()
     {

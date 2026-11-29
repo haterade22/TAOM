@@ -130,6 +130,9 @@ internal static class MarshalTuning
     /// <summary>The outline of an enemy company that a selected company marks or charges.</summary>
     internal const uint MarkedOutline = 0xFFB03A2Eu;
 
+    /// <summary>The outline of the enemy company under the cursor while one of the player's companies is selected: ember orange, apart from the gold and the red above.</summary>
+    internal const uint HoverOutline = 0xFFFF8C1Au;
+
     /// <summary>Mission seconds between two outline passes.</summary>
     internal const double OutlinePassSeconds = 0.25;
 

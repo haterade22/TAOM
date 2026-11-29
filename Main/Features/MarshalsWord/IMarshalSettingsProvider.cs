@@ -15,6 +15,9 @@ internal interface IMarshalSettingsProvider
     /// <summary>The selected companies and the companies they mark wear an outline while the order panel is open (stage M4).</summary>
     bool Outlines { get; }
 
+    /// <summary>The enemy company under the cursor wears an ember outline while a company of the player's is selected.</summary>
+    bool HoverOutline { get; }
+
     /// <summary>A Square order on a player company builds the plain engine square, which keeps a chosen side (stage M5).</summary>
     bool HollowSquare { get; }
 

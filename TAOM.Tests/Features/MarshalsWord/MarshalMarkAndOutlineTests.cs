@@ -208,6 +208,10 @@ public class MarshalMarkAndOutlineTests
         internal readonly HashSet<int> ThrowsOnClear = new();
         internal int Reads;
 
+        public void ReadHover(Dictionary<int, uint> into)
+        {
+        }
+
         public void ReadWanted(Dictionary<int, uint> into)
         {
             Reads++;

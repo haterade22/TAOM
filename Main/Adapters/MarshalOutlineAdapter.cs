@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using TaleWorlds.Core;
 using TaleWorlds.MountAndBlade;
@@ -15,6 +16,22 @@ internal sealed class MarshalOutlineAdapter : IMarshalOutlineAdapter<Agent>
     private uint _colour;
 
     public MarshalOutlineAdapter(IModLogger logger) => _logger = logger;
+
+    /// <summary>The enemy company under the cursor, read only while a company is selected. The client's view sets it; unset, the hover outline shows nothing.</summary>
+    internal Func<Formation?>? HoverSource { get; set; }
+
+    public void ReadHover(Dictionary<Agent, uint> into)
+    {
+        var selected = Mission.Current?.PlayerTeam?.PlayerOrderController?.SelectedFormations;
+        if (selected == null || selected.Count == 0 || HoverSource == null)
+            return;
+        var hovered = HoverSource();
+        if (!HoverOutlineRule.Applies(true, selected.Count, hovered != null))
+            return;
+        _into = into;
+        Collect(hovered!, MarshalTuning.HoverOutline);
+        _into = null;
+    }
 
     public void ReadWanted(Dictionary<Agent, uint> into)
     {
