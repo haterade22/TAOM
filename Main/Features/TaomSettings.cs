@@ -3366,7 +3366,7 @@ public class TaomSettings : AttributeGlobalSettings<TaomSettings>
     /// (docs/features/native-agent-capacity.md). AgentCapacityChoice resolves the index, so the option ORDER is load-bearing.
     /// </summary>
     [SettingPropertyGroup("{=taom_mcm_group_battle_size}Battle Size")]
-    [SettingPropertyDropdown("{=taom_mcm_NativeAgentCapacity}Engine Agent Limit", Order = 0, RequireRestart = true,
+    [SettingPropertyDropdown("{=taom_mcm_NativeAgentCapacity}Host Size Limit", Order = 0, RequireRestart = true,
         HintText = "{=taom_mcm_NativeAgentCapacity_hint}The most people the game engine can hold in one battle. The game's own limit is 2,040. A higher value makes TAOM change that limit in the engine when the game starts, in single player only; it stays at 2,040 in multiplayer and when a co-op mod is enabled. On its own it adds no troops: the battle size option and reinforcements decide how many fight. Each battle needs more memory for the limit alone: about 17 MB more at 4,080, 34 MB at 6,120, 51 MB at 8,160, 85 MB at 12,240, 119 MB at 16,320 and 153 MB at 20,400, and every soldier in the battle needs more. A battle with many thousands of soldiers also needs much more processor time: it can run slowly or stutter, even on a fast computer. If the game was updated and TAOM has no data for the new engine, the limit stays at 2,040 and the TAOM log says why. Takes effect at the next launch. Default Off.")]
     public Dropdown<string> NativeAgentCapacity { get; set; } = new Dropdown<string>(
         new[] { "Off (2,040)", "4,080", "6,120", "8,160", "12,240", "16,320", "20,400" }, 0);

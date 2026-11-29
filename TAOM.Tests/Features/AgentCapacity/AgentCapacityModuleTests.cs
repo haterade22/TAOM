@@ -115,7 +115,7 @@ public class AgentCapacityModuleTests
         var group = Property().GetCustomAttributes().OfType<SettingPropertyGroupAttribute>().Single();
 
         Assert.IsTrue(dropdown.RequireRestart);
-        Assert.AreEqual("{=taom_mcm_NativeAgentCapacity}Engine Agent Limit", dropdown.DisplayName);
+        Assert.AreEqual("{=taom_mcm_NativeAgentCapacity}Host Size Limit", dropdown.DisplayName);
         Assert.AreEqual("{=taom_mcm_group_battle_size}Battle Size", group.GroupName);
     }
 

@@ -1,6 +1,6 @@
 # Native Agent Capacity
 
-Status: in progress (generator, plan, apply service, adapters, module and the Engine Agent Limit setting are written and unit tested; nothing has run in game yet).
+Status: in progress (generator, plan, apply service, adapters, module and the Host Size Limit setting are written and unit tested; nothing has run in game yet).
 
 ## Overview
 
@@ -62,7 +62,7 @@ N is a multiple of 120 (8 for 16-byte alignment, 3 and 10 for two unrolled loops
 
 ## Configuration
 
-One MCM setting, Engine Agent Limit (see "Setting and in-game check"). It is not part of the co-op settings fingerprint: the apply service stands down whenever a co-op module is active, so `CoopSettingsRelevance` lists it with the player-local settings.
+One MCM setting, Host Size Limit (see "Setting and in-game check"). It is not part of the co-op settings fingerprint: the apply service stands down whenever a co-op module is active, so `CoopSettingsRelevance` lists it with the player-local settings.
 
 ## Key Files
 
@@ -103,7 +103,7 @@ None in the plan: it takes strings, numbers and byte arrays. The generator needs
 
 ## Setting and in-game check
 
-MCM, TAOM page, group Battle Size: **Engine Agent Limit** (`TaomSettings.NativeAgentCapacity`), Off (2,040, default), 4,080, 6,120, 8,160, 12,240, 16,320 or 20,400. It needs a restart and is read once, at the first main menu, by `AgentCapacitySettingsProvider`. Its hint text and the notice texts are `{=KEY}default` strings (keys `taom_mcm_group_battle_size`, `taom_mcm_NativeAgentCapacity`, `taom_mcm_NativeAgentCapacity_hint`, `taom_agentcap_breaker_title`, `taom_agentcap_breaker_text`, `taom_agentcap_exit_title`, `taom_agentcap_exit_text`); their English rows go in `taom_module_strings.xml`.
+MCM, TAOM page, group Battle Size: **Host Size Limit** (`TaomSettings.NativeAgentCapacity`), Off (2,040, default), 4,080, 6,120, 8,160, 12,240, 16,320 or 20,400. It needs a restart and is read once, at the first main menu, by `AgentCapacitySettingsProvider`. Its hint text and the notice texts are `{=KEY}default` strings (keys `taom_mcm_group_battle_size`, `taom_mcm_NativeAgentCapacity`, `taom_mcm_NativeAgentCapacity_hint`, `taom_agentcap_breaker_title`, `taom_agentcap_breaker_text`, `taom_agentcap_exit_title`, `taom_agentcap_exit_text`); their English rows go in `taom_module_strings.xml`.
 
 `AgentCapacityModule` (in `FeatureModules.All` before `SkeletonBufferModule`) runs the service in `OnPhase(MainMenu)`. The log has one `[Check] id=taom.agentcap.apply` line per launch (pass: `n regions pages threads passes attempts ms managed`; skip or fail: `reason=`) and the `[AgentCapacity]` lines. Expected on a normal launch: `result=pass ... attempts=1`. There is no `tools/ingame_checks` manifest yet: the reader and its gates only take `<issue>.toml` with a `fixed_in` commit, and Luiz waived an issue. Add `<N>.toml` for `taom.agentcap.apply` when one exists (pass `attempts=1`, fail on `result=fail`).
 
@@ -129,7 +129,7 @@ Still to check in game: a Custom Battle above 2,048 soldiers, a battle at 20,400
 ## Changelog
 
 - 2026-11-29: three more choices, 12,240, 16,320 and 20,400, after 8,160 (saved indexes keep their N); the generator checks them and writes their golden files; the hint gives the memory per choice and warns about processor time.
-- 2026-11-28: the module, the setting (Battle Size, Engine Agent Limit), its provider and the 6,120 golden file; the player texts are keys with rows in a patch for the strings file.
+- 2026-11-28: the module, the setting (Battle Size, Host Size Limit), its provider and the 6,120 golden file; the player texts are keys with rows in a patch for the strings file.
 - 2026-11-28: the apply service and its log lines (gates, retries, rollback, roll forward, poisoned, breaker), tested with fakes; the module and the setting are not wired yet.
 - 2026-11-28: the four adapters (image, writer with its thread barrier, environment, marker); nothing calls them yet.
 - 2026-11-28: the batch builder, the capacity choice and the barrier's pure checks added (no writer yet).

@@ -272,7 +272,7 @@ public static class CoopSettingsRelevance
         // The skeleton buffer guard: where the engine writes a frame's skeleton data when a pool is full. A peer that differs
         // either draws a few wrong-looking skeletons or, with the guard off, freezes; neither makes two running simulations differ.
         "SkeletonBufferGuard",
-        // Engine Agent Limit (docs/features/native-agent-capacity.md): the capacity of the engine's agent tables, patched once
+        // Host Size Limit (docs/features/native-agent-capacity.md): the capacity of the engine's agent tables, patched once
         // at the first main menu. The apply service stands down when a co-op module is active, so no value of it reaches a
         // co-op simulation; a peer that differs only has a different single-player battle size.
         "NativeAgentCapacity",
