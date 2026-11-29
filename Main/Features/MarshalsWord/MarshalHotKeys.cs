@@ -17,6 +17,8 @@ internal sealed class MarshalHotKeys
     private GameKey? _fireMode;
     private GameKey? _word;
     private GameKey? _holdLine;
+    private GameKey? _marchAndFight;
+    private GameKey? _guard;
     private bool _resolved;
 
     /// <summary>The key bound to "Give the order in turn", or <see cref="InputKey.Invalid"/>.</summary>
@@ -36,6 +38,12 @@ internal sealed class MarshalHotKeys
 
     /// <summary>The key bound to "Hold the line", or <see cref="InputKey.Invalid"/>.</summary>
     public InputKey HoldLine => Read(ref _holdLine);
+
+    /// <summary>The key bound to "March and fight", or <see cref="InputKey.Invalid"/>.</summary>
+    public InputKey MarchAndFight => Read(ref _marchAndFight);
+
+    /// <summary>The key bound to "Guard the ground", or <see cref="InputKey.Invalid"/>.</summary>
+    public InputKey Guard => Read(ref _guard);
 
     private InputKey Read(ref GameKey? key)
     {
@@ -59,6 +67,8 @@ internal sealed class MarshalHotKeys
             _fireMode = category.GetGameKey(TaomMarshalHotKeyCategory.FireModeKeyId);
             _word = category.GetGameKey(TaomMarshalHotKeyCategory.WordKeyId);
             _holdLine = category.GetGameKey(TaomMarshalHotKeyCategory.HoldLineKeyId);
+            _marchAndFight = category.GetGameKey(TaomMarshalHotKeyCategory.MarchAndFightKeyId);
+            _guard = category.GetGameKey(TaomMarshalHotKeyCategory.GuardKeyId);
             break;
         }
 

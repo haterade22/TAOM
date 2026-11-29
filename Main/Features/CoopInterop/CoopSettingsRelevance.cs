@@ -199,9 +199,9 @@ public static class CoopSettingsRelevance
         // Marshal's Word (M1 to M4): richer orders for YOUR companies in a single-player battle. The session is off whenever a network
         // session is active (MarshalView.MayRun asks the network fact, the engine's session or a live co-op session), so no value reaches a co-op simulation, and the
         // orders it issues go through the same OrderController a player's click does. MarshalSpacingRepair is read once at patch time and the patch stays off
-        // whenever co-op is present (MarshalSpacingPatch.Prepare), so no value of it reaches a co-op simulation either; MarshalKeepShape changes only how the player's own drag is laid out inside the same array prefix that is off whenever co-op is present; MarshalHollowSquare and MarshalThrowersFirst are read only by a live session, and only that session writes the table the two thrower patches read, so
+        // whenever co-op is present (MarshalSpacingPatch.Prepare), so no value of it reaches a co-op simulation either; MarshalStances and MarshalGuardRadius are read only by that session; MarshalKeepShape changes only how the player's own drag is laid out inside the same array prefix that is off whenever co-op is present; MarshalHollowSquare and MarshalThrowersFirst are read only by a live session, and only that session writes the table the two thrower patches read, so
         // with no session both answer as vanilla.
-        "MarshalEnabled", "MarshalKeepArray", "MarshalKeepShape", "MarshalArriveTogether", "MarshalShowOutlines", "MarshalHollowSquare", "MarshalSpacingRepair", "MarshalThrowersFirst", "MarshalOrderArrows",
+        "MarshalEnabled", "MarshalKeepArray", "MarshalKeepShape", "MarshalArriveTogether", "MarshalShowOutlines", "MarshalHollowSquare", "MarshalSpacingRepair", "MarshalThrowersFirst", "MarshalOrderArrows", "MarshalStances", "MarshalGuardRadius",
         "SupplyShowRouteVisual",
         // Whether YOUR game window pauses its input method outside text fields (#1447). A local window setting; no game state is read or written.
         "ImeGuardEnabled",

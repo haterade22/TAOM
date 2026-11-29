@@ -29,6 +29,9 @@ internal sealed class MarshalScreenAdapter : IMarshalScreenAdapter
 
     public void Say(MarshalMessage message) => InformationManager.DisplayMessage(new InformationMessage(TextFor(message).ToString()));
 
+    public void SayCount(MarshalMessage message, int count) =>
+        InformationManager.DisplayMessage(new InformationMessage(TextFor(message).SetTextVariable("COUNT", count).ToString()));
+
     public void ShowFlags(IReadOnlyList<MarshalFlagPoint> points)
     {
         var at = new List<Vec3>(points.Count);
@@ -55,6 +58,8 @@ internal sealed class MarshalScreenAdapter : IMarshalScreenAdapter
         MarshalMessage.FireMassed => new TextObject("{=taom_marshal_fire_massed}The archers draw and hold, and the word is given for you once most of them are ready. A bow is held for 14 seconds at most."),
         MarshalMessage.HoldOn => new TextObject("{=taom_marshal_hold_on}The selected companies hold the line: shielded foot soldiers in a shield wall, circle or square stop attacking until you press Hold the Line again or order a charge."),
         MarshalMessage.HoldOff => new TextObject("{=taom_marshal_hold_off}The selected companies fight again."),
+        MarshalMessage.MarchAndFight => new TextObject("{=taom_marshal_msg_march_and_fight}{COUNT} companies march and fight."),
+        MarshalMessage.Guard => new TextObject("{=taom_marshal_msg_guard}{COUNT} companies guard the ground."),
         MarshalMessage.WordGiven => new TextObject("{=taom_marshal_word_given}The word is given."),
         _ => new TextObject("{=taom_marshal_fault}Marshal's Word failed and is off until this scene ends. Your orders work as before."),
     };

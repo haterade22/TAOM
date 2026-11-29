@@ -20,6 +20,7 @@ internal static class MarshalHooks
     private static volatile bool _keepWidthsHeld;
     private static volatile bool _keepArray;
     private static volatile bool _keepShape;
+    private static volatile StanceKind _stanceHeld;
     private static volatile bool _arriveTogether;
     private static volatile bool _hollowSquare;
     private static volatile bool _arrayFaulted;
@@ -55,6 +56,9 @@ internal static class MarshalHooks
 
     /// <summary>The <c>MarshalKeepShape</c> setting, copied once a frame while live. False after the array takeover has thrown.</summary>
     internal static bool KeepShape => _keepShape && !_arrayFaulted;
+
+    /// <summary>Key 546 (March and Fight) or 547 (Guard the Ground) is down, the order panel is open and the setting is on; written once a frame by the session. March and Fight wins when both are down.</summary>
+    internal static StanceKind StanceHeld => _stanceHeld;
 
     /// <summary>The <c>MarshalArriveTogether</c> setting, copied once a frame while live.</summary>
     internal static bool ArriveTogether => _arriveTogether;
@@ -114,8 +118,9 @@ internal static class MarshalHooks
 
     /// <summary>Written together once a frame by the session, from the keys and the settings.</summary>
     internal static void Arm(bool queue, bool keepWidths, bool keepArray, bool arriveTogether, bool mark = false, bool hollowSquare = false, bool throwersFirst = false,
-        bool keepShape = false)
+        bool keepShape = false, StanceKind stance = StanceKind.None)
     {
+        _stanceHeld = stance;
         _queueArmed = queue;
         _markArmed = mark;
         _keepWidthsHeld = keepWidths;
@@ -158,6 +163,7 @@ internal static class MarshalHooks
         _keepWidthsHeld = false;
         _keepArray = false;
         _keepShape = false;
+        _stanceHeld = StanceKind.None;
         _arriveTogether = false;
         _hollowSquare = false;
         _throwersFirst = false;

@@ -31,7 +31,7 @@ public class TaomMarshalHotKeyCategoryTests
     private GameKey[] RegisteredKeys => _sut.RegisteredGameKeys.Where(k => k != null).ToArray();
 
     [TestMethod]
-    public void Ctor_RegistersExactlyTheSixKeys_AtIds540To545()
+    public void Ctor_RegistersExactlyTheEightKeys_AtIds540To547()
     {
         Assert.AreEqual(540, TaomMarshalHotKeyCategory.QueueKeyId);
         Assert.AreEqual(541, TaomMarshalHotKeyCategory.MarkKeyId);
@@ -39,11 +39,13 @@ public class TaomMarshalHotKeyCategoryTests
         Assert.AreEqual(543, TaomMarshalHotKeyCategory.FireModeKeyId);
         Assert.AreEqual(544, TaomMarshalHotKeyCategory.WordKeyId);
         Assert.AreEqual(545, TaomMarshalHotKeyCategory.HoldLineKeyId);
-        CollectionAssert.AreEqual(new[] { 540, 541, 542, 543, 544, 545 }, RegisteredKeys.Select(k => k.Id).ToArray());
+        Assert.AreEqual(546, TaomMarshalHotKeyCategory.MarchAndFightKeyId);
+        Assert.AreEqual(547, TaomMarshalHotKeyCategory.GuardKeyId);
+        CollectionAssert.AreEqual(new[] { 540, 541, 542, 543, 544, 545, 546, 547 }, RegisteredKeys.Select(k => k.Id).ToArray());
     }
 
     [TestMethod]
-    public void Defaults_AreTheContractsKeys_TheHeldModifiersAndTheThreePressedKeys()
+    public void Defaults_AreTheContractsKeys_TheHeldModifiersThePressedKeysAndTheTwoStanceKeys()
     {
         Assert.AreEqual(InputKey.LeftShift, RegisteredKeys.Single(k => k.Id == 540).KeyboardKey.InputKey);
         Assert.AreEqual(InputKey.LeftControl, RegisteredKeys.Single(k => k.Id == 541).KeyboardKey.InputKey);
@@ -51,13 +53,15 @@ public class TaomMarshalHotKeyCategoryTests
         Assert.AreEqual(InputKey.Comma, RegisteredKeys.Single(k => k.Id == 543).KeyboardKey.InputKey);
         Assert.AreEqual(InputKey.M, RegisteredKeys.Single(k => k.Id == 544).KeyboardKey.InputKey);
         Assert.AreEqual(InputKey.Period, RegisteredKeys.Single(k => k.Id == 545).KeyboardKey.InputKey);
+        Assert.AreEqual(InputKey.SemiColon, RegisteredKeys.Single(k => k.Id == 546).KeyboardKey.InputKey);
+        Assert.AreEqual(InputKey.Apostrophe, RegisteredKeys.Single(k => k.Id == 547).KeyboardKey.InputKey);
     }
 
     [TestMethod]
     public void EveryPressedDefault_IsUnboundInTheCategoriesTheMissionSceneLayerReads()
     {
         // The Seat's rule (contract section 3): a pressed key's default stays clear of every key the scene layer reads, or one press acts twice.
-        // The held keys are the accepted exception, so only 543, 544 and 545 loop here. GenericPanelGameKeyCategory is left out for the Seat's reason.
+        // The held keys 540 to 542 are the accepted exception; the stance keys 546 and 547 are held but have clear defaults, so 543 to 547 loop here. GenericPanelGameKeyCategory is left out for the Seat's reason.
         var categories = new GameKeyContext[]
         {
             new GenericGameKeyContext(),
@@ -73,7 +77,7 @@ public class TaomMarshalHotKeyCategoryTests
         {
             var bound = category.RegisteredGameKeys.Where(k => k?.KeyboardKey != null).Select(k => k.KeyboardKey.InputKey)
                 .Concat(category.RegisteredHotKeys.SelectMany(h => h.Keys.Where(k => k != null).Select(k => k.InputKey))).ToList();
-            foreach (var key in RegisteredKeys.Where(k => k.Id == 543 || k.Id == 544 || k.Id == 545))
+            foreach (var key in RegisteredKeys.Where(k => k.Id >= 543))
                 CollectionAssert.DoesNotContain(bound, key.KeyboardKey.InputKey, category.GetType().Name + " already binds the default of key " + key.Id);
         }
     }
@@ -170,7 +174,7 @@ public class TaomMarshalHotKeyCategoryTests
         var path = RepoPaths.RepoPath("Main", "_Module", "ModuleData", "global_strings.xml");
         var rows = XDocument.Load(path).Root!.Elements("string").ToList();
 
-        foreach (var id in new[] { 540, 541, 542, 543, 544 })
+        foreach (var id in new[] { 540, 541, 542, 543, 544, 546, 547 })
         {
             var row = rows.Single(e => (string)e.Attribute("id")! == "str_key_name.TaomMarshalHotKeyCategory_" + id);
             StringAssert.EndsWith((string)row.Attribute("text")!, "(TAOM)");
@@ -188,6 +192,9 @@ public class TaomMarshalHotKeyCategoryTests
         Assert.AreEqual(InputKey.Invalid, keys.KeepWidths);
         Assert.AreEqual(InputKey.Invalid, keys.FireMode);
         Assert.AreEqual(InputKey.Invalid, keys.Word);
+        Assert.AreEqual(InputKey.Invalid, keys.HoldLine);
+        Assert.AreEqual(InputKey.Invalid, keys.MarchAndFight);
+        Assert.AreEqual(InputKey.Invalid, keys.Guard);
         Assert.AreEqual(InputKey.Invalid, keys.Queue, "a miss latches; a second read gives the same answer");
     }
 }

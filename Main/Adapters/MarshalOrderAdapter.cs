@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using TaleWorlds.Core;
+using TaleWorlds.Engine;
 using TaleWorlds.Library;
 using TaleWorlds.MountAndBlade;
 using TAOM.Core.Logging;
@@ -42,6 +43,8 @@ internal sealed class MarshalOrderAdapter : IMarshalOrderAdapter
     public event Action<IReadOnlyList<int>>? AdvanceGiven;
 
     public event Action? PlayerTeamChanged;
+
+    public event Action<IReadOnlyList<int>, float, float, StanceKind>? MoveGiven;
 
     public double Now => Mission.Current?.CurrentTime ?? 0.0;
 
@@ -280,6 +283,8 @@ internal sealed class MarshalOrderAdapter : IMarshalOrderAdapter
             _onTarget++;
     }
 
+    public StanceKind StanceOf(object payload) => (payload as MarshalOrderPayload)?.Stance ?? StanceKind.None;
+
     public bool TryPoint(object payload, out float x, out float y, out float z) => ((MarshalOrderPayload)payload).TryPoint(out x, out y, out z);
 
     public RouteRead ReadRoute(int company)
@@ -375,12 +380,16 @@ internal sealed class MarshalOrderAdapter : IMarshalOrderAdapter
     {
         var direct = MarshalOrderPayload.ClearsQueue(orderType) ? DirectOrder : null;
         var advance = orderType == OrderType.Advance ? AdvanceGiven : null;
-        if ((direct == null && advance == null) || appliedFormations.Count == 0)
+        var stance = MarshalHooks.StanceHeld;
+        var moved = orderType == OrderType.Move && stance != StanceKind.None ? MoveGiven : null;
+        if ((direct == null && advance == null && moved == null) || appliedFormations.Count == 0)
             return;
         var companies = new List<int>(appliedFormations.Count);
         foreach (var formation in appliedFormations)
             companies.Add(formation.Index);
         direct?.Invoke(companies);
         advance?.Invoke(companies);
+        if (moved != null && delegateParams.Length > 0 && delegateParams[0] is WorldPosition point)
+            moved(companies, point.AsVec2.x, point.AsVec2.y, stance);
     }
 }

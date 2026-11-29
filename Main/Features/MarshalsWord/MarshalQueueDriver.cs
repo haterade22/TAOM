@@ -33,6 +33,9 @@ internal sealed class MarshalQueueDriver
 
     internal MarshalOrderQueue Queue { get; } = new();
 
+    /// <summary>Raised with the companies of a step that was just issued and the stance its order was given under (<see cref="StanceKind.None"/> for any other).</summary>
+    internal event System.Action<IReadOnlyList<int>, StanceKind>? StepIssued;
+
     /// <summary>Steps whose last member left, for the patience share and the field trial.</summary>
     internal int Finished => _finished;
 
@@ -189,7 +192,10 @@ internal sealed class MarshalQueueDriver
             if (step.Companies.Count == 0 || (step.Payload != null && !IssueOrDrop(step)))
                 continue;
 
+            var issued = step.Payload == null ? null : step.Companies.ToList();
             Queue.Start(step, now, PatienceOf(step));
+            if (issued != null)
+                StepIssued?.Invoke(issued, _orders.StanceOf(step.Payload!));
             _outcomes.Pass(MarshalChecks.StartedId, _key + ":" + step.End, "mission=" + _key + " end=" + step.End + " companies=" + Count(step.Companies.Count));
             if (step.End == StepEnd.AtOnce)
                 FinishAll(step, "at-once");

@@ -7,7 +7,7 @@ namespace TAOM.Client.Features.MarshalsWord;
 internal readonly struct MarshalScreenInput
 {
     internal MarshalScreenInput(bool queueKeyDown, bool widthsKeyDown, bool panelOpen, float realTime, bool markKeyDown = false,
-        bool indicatorsDown = false, bool firePressed = false, bool wordPressed = false, bool holdPressed = false)
+        bool indicatorsDown = false, bool firePressed = false, bool wordPressed = false, bool holdPressed = false, bool marchKeyDown = false, bool guardKeyDown = false)
     {
         QueueKeyDown = queueKeyDown;
         WidthsKeyDown = widthsKeyDown;
@@ -18,6 +18,8 @@ internal readonly struct MarshalScreenInput
         FirePressed = firePressed;
         WordPressed = wordPressed;
         HoldPressed = holdPressed;
+        MarchKeyDown = marchKeyDown;
+        GuardKeyDown = guardKeyDown;
     }
 
     internal bool QueueKeyDown { get; }
@@ -37,4 +39,8 @@ internal readonly struct MarshalScreenInput
     internal bool WordPressed { get; }
 
     internal bool HoldPressed { get; }
+
+    internal bool MarchKeyDown { get; }
+
+    internal bool GuardKeyDown { get; }
 }

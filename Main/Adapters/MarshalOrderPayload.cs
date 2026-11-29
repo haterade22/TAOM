@@ -20,10 +20,11 @@ internal sealed class MarshalOrderPayload
     private Vec3? _point;
 
     private MarshalOrderPayload(MarshalCall call, OrderType type, StepEnd? end, WorldPosition first = default, WorldPosition second = default,
-        Formation? target = null, IOrderable? orderable = null, bool keepWidths = false)
+        Formation? target = null, IOrderable? orderable = null, bool keepWidths = false, StanceKind stance = StanceKind.None)
     {
         _call = call;
         KeepWidths = keepWidths;
+        Stance = stance;
         Type = type;
         End = end;
         _first = first;
@@ -53,6 +54,9 @@ internal sealed class MarshalOrderPayload
     /// </summary>
     internal bool KeepWidths { get; }
 
+    /// <summary>The stance key (546 or 547) as it stood when a Move or a line was given, so a queued step starts its stance when it is issued.</summary>
+    internal StanceKind Stance { get; }
+
     internal static MarshalOrderPayload ForOrder(OrderType type) => new(MarshalCall.Order, type, EndFor(MarshalCall.Order, type));
 
     /// <summary>The order a change to a word mode also gives the company, so the new mode does not look broken behind an old hold-fire order (build-spec 7.2).</summary>
@@ -62,13 +66,13 @@ internal sealed class MarshalOrderPayload
     internal static MarshalOrderPayload ForAgent(OrderType type) => new(MarshalCall.Agent, type, null);
 
     internal static MarshalOrderPayload ForPosition(OrderType type, WorldPosition position) =>
-        new(MarshalCall.Position, type, EndFor(MarshalCall.Position, type), position);
+        new(MarshalCall.Position, type, EndFor(MarshalCall.Position, type), position, stance: type == OrderType.Move ? MarshalHooks.StanceHeld : StanceKind.None);
 
     internal static MarshalOrderPayload ForFormation(OrderType type, Formation target) =>
         new(MarshalCall.Formation, type, EndFor(MarshalCall.Formation, type), target: target);
 
     internal static MarshalOrderPayload ForTwoPositions(OrderType type, WorldPosition first, WorldPosition second) =>
-        new(MarshalCall.TwoPositions, type, EndFor(MarshalCall.TwoPositions, type), first, second, keepWidths: MarshalHooks.KeepWidthsHeld);
+        new(MarshalCall.TwoPositions, type, EndFor(MarshalCall.TwoPositions, type), first, second, keepWidths: MarshalHooks.KeepWidthsHeld, stance: MarshalHooks.StanceHeld);
 
     /// <summary>The mark that a charge or advance on this company turns into, kept as a queue step: it ends at once and orders nothing.</summary>
     internal static MarshalOrderPayload ForMark(Formation target) => new(MarshalCall.Mark, OrderType.Charge, StepEnd.AtOnce, target: target);

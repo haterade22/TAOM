@@ -7,7 +7,8 @@ namespace TAOM.Features.MarshalsWord;
 /// Registers Marshal's Word's keys as native, rebindable game keys, so they appear in Options > Keybindings under "Action" beside the
 /// vanilla combat keys, built the way <c>TaomSeatHotKeyCategory</c> is. Three keys are held: "Give the order in turn" (540, default Left
 /// Shift), "Mark, do not move" (541, default Left Ctrl) and "Keep the widths" (542, default Left Alt). Three are pressed: "Change the archers'
-/// fire" (543, default Comma), "Give the word" (544, default M) and "Hold the line" (545, default Period). The ids come from build-spec section 3, and each stage raises
+/// fire" (543, default Comma), "Give the word" (544, default M) and "Hold the line" (545, default Period). Two are held when a Move or a line is given:
+/// "March and fight" (546, default Semicolon) and "Guard the ground" (547, default Apostrophe). The ids come from build-spec section 3, and each stage raises
 /// <see cref="RegisteredSlotCount"/>.
 ///
 /// <b>Never register this context on a layer.</b> <c>InputContext.RegisterHotKeyCategory</c> sizes its slot list from the first category
@@ -27,22 +28,26 @@ public sealed class TaomMarshalHotKeyCategory : GameKeyContext
     public const int FireModeKeyId = 543;
     public const int WordKeyId = 544;
     public const int HoldLineKeyId = 545;
+    public const int MarchAndFightKeyId = 546;
+    public const int GuardKeyId = 547;
 
     // RegisterGameKey is an INDEXED write into a list the ctor pre-fills with this many nulls, so this must stay greater than the largest
     // id above or construction throws ArgumentOutOfRangeException. Raise it with each stage's key.
-    private const int RegisteredSlotCount = HoldLineKeyId + 1;
+    private const int RegisteredSlotCount = GuardKeyId + 1;
 
     public TaomMarshalHotKeyCategory()
         : base(CategoryId, RegisteredSlotCount, GameKeyContextType.Default)
     {
         // The held keys are read only while the order panel is open, and the feature doc names their vanilla side effects (build-spec section 3).
-        // Comma, M and Period are in none of the eight categories the mission's scene layer reads.
+        // Comma, M, Period, Semicolon and Apostrophe are in none of the eight categories the mission's scene layer reads.
         RegisterGameKey(new GameKey(QueueKeyId, "TaomMarshalQueue", CategoryId, InputKey.LeftShift, GameKeyMainCategories.ActionCategory));
         RegisterGameKey(new GameKey(MarkKeyId, "TaomMarshalMark", CategoryId, InputKey.LeftControl, GameKeyMainCategories.ActionCategory));
         RegisterGameKey(new GameKey(KeepWidthsKeyId, "TaomMarshalKeepWidths", CategoryId, InputKey.LeftAlt, GameKeyMainCategories.ActionCategory));
         RegisterGameKey(new GameKey(FireModeKeyId, "TaomMarshalFireMode", CategoryId, InputKey.Comma, GameKeyMainCategories.ActionCategory));
         RegisterGameKey(new GameKey(WordKeyId, "TaomMarshalWord", CategoryId, InputKey.M, GameKeyMainCategories.ActionCategory));
         RegisterGameKey(new GameKey(HoldLineKeyId, "TaomMarshalHoldLine", CategoryId, InputKey.Period, GameKeyMainCategories.ActionCategory));
+        RegisterGameKey(new GameKey(MarchAndFightKeyId, "TaomMarshalMarchAndFight", CategoryId, InputKey.SemiColon, GameKeyMainCategories.ActionCategory));
+        RegisterGameKey(new GameKey(GuardKeyId, "TaomMarshalGuard", CategoryId, InputKey.Apostrophe, GameKeyMainCategories.ActionCategory));
     }
 
     /// <summary>
