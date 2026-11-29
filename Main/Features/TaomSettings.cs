@@ -3298,7 +3298,7 @@ public class TaomSettings : AttributeGlobalSettings<TaomSettings>
     public bool MarshalThrowersFirst { get; set; } = TAOM.Features.MarshalsWord.MarshalSettingsProvider.DefaultThrowersFirst;
 
     [SettingPropertyGroup("{=taom_mcm_group_marshal_s_word}Marshal's Word")]
-    [SettingPropertyBool("{=taom_marshal_mcm_order_arrows}Order arrows", Order = 7, RequireRestart = false,
+    [SettingPropertyBool("{=taom_marshal_mcm_order_arrows}Paths of the Host", Order = 7, RequireRestart = false,
         HintText = "{=taom_marshal_mcm_order_arrows_hint}While the order panel is open, arrows on the ground show the road of each selected company: green to where it walks and to its orders in turn, red to the enemy company it charges or marks. Default: on.")]
     public bool MarshalOrderArrows { get; set; } = TAOM.Features.MarshalsWord.MarshalSettingsProvider.DefaultOrderArrows;
 

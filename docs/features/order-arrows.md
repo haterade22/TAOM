@@ -1,4 +1,4 @@
-# Order Arrows
+# Paths of the Host
 
 ## Overview
 
@@ -79,7 +79,7 @@ lighter than `0xFFFF3B30`.
 
 ## Configuration
 
-MCM group "Marshal's Word", `MarshalOrderArrows` ("Order arrows", Order 7), default on. It is client side only and is not in the co-op
+MCM group "Marshal's Word", `MarshalOrderArrows` ("Paths of the Host", Order 7), default on. It is client side only and is not in the co-op
 fingerprint (`CoopSettingsRelevance`). Texts `taom_marshal_mcm_order_arrows` and `taom_marshal_mcm_order_arrows_hint`.
 
 The sizes are constants for the first look in the game: `OrderArrowPool.ShaftWidth`, `HeadWidth` and `Lift`, and
@@ -113,7 +113,7 @@ The sizes are constants for the first look in the game: `OrderArrowPool.ShaftWid
 
 ## How to verify in game
 
-**Preconditions:** a single-player battle with Marshal's Word on and Order arrows on (the default), the order panel open or the Seat's command mouse live.
+**Preconditions:** a single-player battle with Marshal's Word on and Paths of the Host on (the default), the order panel open or the Seat's command mouse live.
 
 1. Select a company, right click far away. One green arrow runs from the company to the point. The log gets
    `[Check] id=taom.marshals-word.arrows result=pass` once per mission, with the arrow count (one per leg).
@@ -125,7 +125,7 @@ The sizes are constants for the first look in the game: `OrderArrowPool.ShaftWid
 5. Order a charge on an enemy company, and with Ctrl a mark on another: a bright red arrow to the target, which follows it.
 6. In a siege, queue a move from a wall into the yard: the arrow stays near the ground, no stretch hangs in the air for long (a probe takes the
    first body under it). Only a person can judge this.
-7. Close the panel: all arrows go. Turn "Order arrows" off in MCM: they go at once, the flags stay.
+7. Close the panel: all arrows go. Turn "Paths of the Host" off in MCM: they go at once, the flags stay.
 8. In a battle of 500 or more soldiers, open the panel with all companies selected: no hitch.
 
 ## Accepted limits
