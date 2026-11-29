@@ -81,12 +81,22 @@ internal sealed class OrderArrowPool
         var dy = mark.Y - slot.ProbedY;
         if (slot.Probed && dx * dx + dy * dy <= ProbeMoveMetres * ProbeMoveMetres)
             return slot.GroundZ;
-        var probed = _mission.Scene?.GetGroundHeightAtPosition(new Vec3(mark.X, mark.Y, mark.Z + ProbeLift, -1f), BodyFlags.CommonCollisionExcludeFlags);
-        slot.GroundZ = probed == null || probed.Value == 0f ? mark.Z : probed.Value;
+        slot.GroundZ = Probe(mark);
         slot.ProbedX = mark.X;
         slot.ProbedY = mark.Y;
         slot.Probed = true;
         return slot.GroundZ;
+    }
+
+    private float Probe(ArrowMark mark)
+    {
+        var scene = _mission.Scene;
+        if (scene == null)
+            return mark.Z;
+        var terrain = scene.GetTerrainHeight(new Vec2(mark.X, mark.Y), true);
+        var from = MarshalRouteRules.IsFinite(terrain) && terrain > mark.Z ? terrain : mark.Z;
+        var probed = scene.GetGroundHeightAtPosition(new Vec3(mark.X, mark.Y, from + ProbeLift, -1f), BodyFlags.CommonCollisionExcludeFlags);
+        return MarshalRouteRules.IsFinite(probed) && probed != 0f ? probed : from;
     }
 
     private Slot SlotAt(int index)

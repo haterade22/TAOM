@@ -289,7 +289,7 @@ internal sealed class MarshalOrderAdapter : IMarshalOrderAdapter
             return RouteRead.None(company);
         var here = formation.CurrentPosition;
         var position = new RoutePoint(here.x, here.y, formation.CachedMedianPosition.GetGroundVec3().z);
-        var order = formation.OrderPositionIsValid ? formation.OrderGroundPosition : default;
+        var order = formation.OrderPositionIsValid ? formation.OrderGroundPosition : new Vec3(float.NaN, float.NaN, float.NaN, -1f);
         var target = formation.TargetFormation;
         var aimed = target != null && target.CountOfUnits > 0;
         var there = aimed ? target!.CurrentPosition : default;
