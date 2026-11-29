@@ -7607,6 +7607,11 @@
 	<string id="taom_loregreet_shagrat_gorbag" text="{=taom_loregreet_shagrat_gorbag}Gorbag. Keep your Morgul scum off my stairs." />
 	<!-- ===== END Lore greetings ===== -->
 	<!-- harvested by tools/harvest_literal_loc_keys.py -->
+	<!-- WreckageRecovery -->
+	<string id="taom_wreckage_recover_all_you" text="{=taom_wreckage_recover_all_you}You found {TOTAL_WOUNDED_COUNT} wounded survivors of the battle. As your party's surgeon, you believe that all of them can be saved. Treating them will take {RECOVER_DURATION_HOURS} more hours. Or, you can focus on gathering loot." />
+	<string id="taom_wreckage_recover_all_surgeon" text="{=taom_wreckage_recover_all_surgeon}You found {TOTAL_WOUNDED_COUNT} wounded survivors of the battle. As your party's surgeon, {SURGEON} believes that all of them can be saved. Treating them will take {RECOVER_DURATION_HOURS} more hours. Or, you can focus on gathering loot." />
+	<string id="taom_wreckage_recover_only_you" text="{=taom_wreckage_recover_only_you}You found {TOTAL_WOUNDED_COUNT} wounded survivors of the battle. As your party's surgeon, you believe that only {EFFECTIVE_COUNT} can be saved. Treating them will take {RECOVER_DURATION_HOURS} more hours. Or, you can focus on gathering loot." />
+	<string id="taom_wreckage_recover_only_surgeon" text="{=taom_wreckage_recover_only_surgeon}You found {TOTAL_WOUNDED_COUNT} wounded survivors of the battle. As your party's surgeon, {SURGEON} believes that only {EFFECTIVE_COUNT} can be saved. Treating them will take {RECOVER_DURATION_HOURS} more hours. Or, you can focus on gathering loot." />
 	<!-- HordePlunder -->
 	<string id="taom_horde_plunder_food" text="{=taom_horde_plunder_food}Your horde carries off {GRAIN} grain from the burning village." />
 	<!-- TaomSettings.cs -->

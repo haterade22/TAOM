@@ -2078,6 +2078,30 @@ Applied from `SubModule.cs` in the standard `OnGameInitializationFinished` batch
 
 **Binding.** `LoreGreetingsBindingTests` (`BindingVerification`). **Tests:** `LoreGreetingsServiceTests`, `LoreGreetingsConfigProviderTests`, `ShippedLoreGreetingsTests`, `LoreGreetingsWiringTests`. **Status:** ACTIVE, not yet checked in game.
 
+## Patch178_WreckageRecovery
+
+**Targets (v1.5.7, read in the installed decompile 2026-11-28).** Five classes in `Main/Features/WreckageRecovery/Hooks/`, one category, declared by `WreckageRecoveryModule` at `ApplyPhase.GameInit`. Feature: [wreckage-recovery.md](../features/wreckage-recovery.md), #1644.
+
+| Class | Target (all private on `BattleWreckageCampaignBehavior`) | Shape |
+|---|---|---|
+| `Patch178_RecoverCondition` | `bool RecoverTroopsCondition(BattleWreckage wreckage)` (`:1025-1043`) | Postfix `(__instance, BattleWreckage wreckage, ref bool __result)`: a true answer stays true only with two or more recoverable wounded |
+| `Patch178_RecoverReward` | `void ApplyRecoverTroopsReward()` (`:1060-1088`) | Prefix `(__instance)`, replaces vanilla |
+| `Patch178_RecoverMenuText` | `void game_menu_recover_troops_decision_init(MenuCallbackArgs)` (`:1138-1159`) | Postfix `(__instance)` |
+| `Patch178_RecoverRollCap` | `void CalculateAndShowRecoverTroopsDecision()` (`:1100-1124`) | Transpiler: `ldarg.0; call WreckageRecoveryAccess.CapRolled` after the one `MBRandom.RandomInt(int, int)` |
+| `Patch178_RecoverSurgeon` | `int GetEffectiveTroopCountToRecover(int)` (`:1126-1136`) | Transpiler: the one `MobilePartyHelper.GetHeroWithHighestSkill` call swapped in place for `WreckageRecoveryAccess.Surgeon`, same shape |
+
+**Why.** Vanilla draws the recovered troops from the dead and the wounded of both sides (`BattleWreckage.GetTotalDiedInBattle`, `GetTotalWoundedInBattle`, `BattleWreckage.cs:175-187`) and never reads the counts. The pool is now the wounded only, filtered by `IDesertionRecruitGuard.WouldDesertFromParty(MainParty, troop)`, each type up to its wounded count. The roll cap is a transpiler, not a postfix, because `GameMenu.SwitchToMenu` at the end of `CalculateAndShowRecoverTroopsDecision` runs the decision menu's init before the method returns.
+
+**Callers and thread.** `RecoverTroopsCondition` is the condition of the `RecoverTroopsConsequence` entry that `AddWreckageConsequences` registers, read by `SelectWreckageConsequences` (`:949`). `GetEffectiveTroopCountToRecover` has three callers: `ApplyRecoverTroopsReward` (`:1079`), `CalculateAndShowRecoverTroopsDecision` (`:1120`) and the menu init (`:1140`). All run on the campaign main thread from the player's wreckage menus; the actor is always `MobileParty.MainParty`, as in vanilla. No other TAOM patch is on these targets (grep of `Main/`, 2026-11-28).
+
+**Replaced prefix.** `ApplyRecoverTroopsReward` computes the pool, the draw and the roster first, with no engine writes, and a throw there returns true so vanilla runs. The XP, `AddLootedTroop` and the explanation come after; a throw there skips vanilla, which would grant the XP again. When nothing is drawn (the pool shrank after the player accepted: a lost battle lowers the tier limit, a setting or the clan's kingdom changed) it adds vanilla's `{=raa8Qxeh}nothing of value` line, because the results menu asserts and shows no option with no line (`:1007-1022`). The condition needs two recoverable wounded because vanilla's smallest roll is 2: from 1 found, `GetEffectiveTroopCountToRecover` returns 0 below Medicine 75.
+
+**Transpilers.** Both soft-fail: with no single anchor they log `[WreckageRecovery] <site>: ...` and return the IL unchanged, and a second application finds its own call already present and changes nothing (`WreckageRecoveryBindingTests`).
+
+**PatchShield.** Every prefix and postfix catches everything and report through `Outcomes.Swallowed("WreckageRecovery", ...)`. A fault keeps vanilla's answer, except in the reward's grant block, where vanilla is skipped (the log line says which).
+
+**Co-op.** Coop prefixes `BattleWreckageCampaignBehavior.RegisterEvents` to return false, so the behavior never runs in co-op. **Tests:** `WreckageRecoveryRulesTests`, `WreckageRecoveryBindingTests` (private members, parameter name, anchors, the category applied to the installed engine), `WreckageRecoveryWiringTests`. **ACTIVE**, not yet checked in game.
+
 ## Patch132_ItemIconRacePosition
 
 **Target:** `ItemThumbnailCache.GetItemPoseAndCamera(ItemObject, Scene, ref Camera, ref MatrixFrame itemFrame, ref MatrixFrame, ref MatrixFrame)` (private, Postfix), v1.5.7 (`ItemThumbnailCache.cs:115`, signature unchanged). Code: `Main/Features/HeroRace/Hooks/ItemThumbnailCache_GetItemPoseAndCamera_RacePatch.cs`, matching rules in `Main/Features/HeroRace/ItemIconRaceMatcher.cs`. Category applied in the GameInit preview loop in `SubModule.cs` next to Patch72. `[ClientOnly]`.

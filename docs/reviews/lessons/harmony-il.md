@@ -1529,6 +1529,12 @@ The Transfer All transpiler replaced vanilla's headcount budget `num` with a wei
 - **Prevent:** when a transpiler or prefix substitutes a value that vanilla's code then branches on, list vanilla's special values for it (0, -1, null, empty) and, for each, every input that makes your code produce it. Test each input.
 - **Source:** RCA `docs/reviews/rca-troop-weight-transfer-2026-11-17.md` finding 1 (Lens 5 and Lens 2 independently).
 
+### A cap or clamp on a vanilla input can push it below the range vanilla produces: run each new edge value through vanilla's downstream formula (#1644, 2026-11-28)
+Wreckage Recovery capped vanilla's rolled survivors-found count at the recoverable wounded. The cap could give 1; vanilla's smallest roll is 2, and `GetEffectiveTroopCountToRecover(1)` saves nobody below Medicine 75 (`Round(0.4)` is 0, and `MathF.Round` rounds half to even). The reward then drew nothing and still reported "some wounded troops".
+- **Why missed:** the cap was tested against its own contract (never above the pool), not against the vanilla code that reads its result. The #1430 entry above lists special values (0, -1, null, empty) but not the low end of a range vanilla never reaches.
+- **Prevent:** when a patch narrows a value vanilla computes (a cap, a clamp, a filter that can empty a list), write down the range vanilla's own code produces, then pass each new edge value (the smallest, 1, 0, empty) through every vanilla reader of it and quote what that reader returns. Gate the result where it is offered, not where it is paid.
+- **Source:** [rca-wreckage-recovery-2026-11-28.md](../rca-wreckage-recovery-2026-11-28.md) findings 1 and 2 (Gemini, Lens 5 and Lens 2 independently).
+
 ### A new catch beside an existing guard copies that guard's exclusions (#785, 2026-11-19)
 Plan 058 put a `catch (Exception)` around each TAOM mission behaviour build, inside the call the mission-start guard already wraps. The guard never swallows an `OutOfMemoryException` (`MissionStartGuardService.ShouldSurvive`), so before the change an OOM while building a behaviour reached the engine; after it, the new catch contained it. The fix added `when (!(ex is OutOfMemoryException))`.
 - **Why missed:** the plan read the guard for the method the new code calls (`Report`) and not for the policy the guard applies before it catches (`ShouldSurvive`), where its exclusions live.

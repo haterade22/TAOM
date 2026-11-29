@@ -509,6 +509,11 @@ public class CoopVetoClassificationTests
             "templates, saved RandomValue, Power and current settlement, all campaign state, and no TAOM setting. " +
             "Under BannerlordCoop both callers (DailyTickHero, OnNewGameCreatedPartialFollowUpEndEvent) run on the " +
             "server only (DisableCaravansCampaignBehaviorPatch), so no client reaches the prefix."),
+        ["Patch178_RecoverReward"] = new(CoopVeto.ReviewedSafe,
+            "Replaces BattleWreckageCampaignBehavior.ApplyRecoverTroopsReward (#1644), reached only from the player's " +
+            "wreckage menu. BannerlordCoop prefixes BattleWreckageCampaignBehavior.RegisterEvents to return false on " +
+            "every peer (BattleWreckageCampaignBehaviorPatches), so the behavior never runs in co-op and no peer " +
+            "reaches the prefix."),
     };
 
     // Scans SOURCE, not the loaded assembly, and that is deliberate.
