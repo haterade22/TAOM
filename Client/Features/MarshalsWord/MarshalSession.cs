@@ -319,8 +319,6 @@ internal sealed class MarshalSession : IMarshalHookSink
             return;
         }
 
-        // The flags change only with the queue and are redrawn on its change or every quarter second while it holds a step; the arrows follow the
-        // companies, so they are read again every quarter second even when nothing is queued.
         var version = _queue.Queue.Version;
         var changed = version != _flagVersion;
         if (!changed && input.RealTime < _flagDue)
@@ -359,8 +357,6 @@ internal sealed class MarshalSession : IMarshalHookSink
         _arrowsShown = false;
     }
 
-    // One road per selected company: its walk, its steps that have not started, and the company it aims at. A deployment moves no company
-    // along a road, so it shows none.
     private void RefreshArrows()
     {
         if (!_settings.OrderArrows || _orders.IsDeployment)
@@ -401,8 +397,8 @@ internal sealed class MarshalSession : IMarshalHookSink
             return;
         Faulted = true;
         _live = false;
-        Swallow(_screen.HideFlags);
         Swallow(_screen.HideArrows);
+        Swallow(_screen.HideFlags);
         _agentCleanupOwed = true;
         Swallow(Teardown);
         Swallow(() => _logger.LogError($"[MarshalsWord] Marshal's Word failed and is off for this mission, orders run as in the base game: {ex}"));
