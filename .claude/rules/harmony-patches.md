@@ -27,7 +27,8 @@ ALWAYS decompile the target method with `ilspycmd` (`pwsh tools/taom-src.ps1 pat
 - Whether the method is virtual, sealed, or static
 - Correct namespace and class hierarchy
 - Method existence in the installed engine version (see `.claude/pinned-game-version.txt`)
-- Every caller of the target, with the actor each one supplies, whenever the patch infers an actor
+- Every managed caller of the target (name the scope searched; a native caller of an `[MBCallback]` is
+  decompiled or marked UNVERIFIED), with the actor each one supplies, whenever the patch infers an actor
   the signature does not carry (the player, the killer, the owner). Write that caller list into the
   patch doc beside the claim (`lessons/harmony-il.md` "A seam that lacks the actor has more than
   one caller").
@@ -105,4 +106,4 @@ A static a patch reads clears from both teardown paths, `OnMissionScreenFinalize
 
 ## Which thread runs your target (MANDATORY before the first line of a patch)
 
-Read the caller chain up to the thread first. `[MBCallback]` methods run where native decides; off-main is observed for `OnAgentRemoved`, `OnAgentHit` and siblings. On any off-main target shared state takes a lock or a concurrent collection, never registers a blow or spawns, and a team filter is not a thread filter. Table: [mission-frame-threads-and-native-costs.md](../../docs/reference/engine/mission-frame-threads-and-native-costs.md) "Which thread runs your target".
+Read the caller chain up to the thread first. Treat a target the table does not list, whose chain ends in native code, as off-main. `[MBCallback]` methods run where native decides; off-main is observed for `OnAgentRemoved`, `OnAgentHit` and siblings. On any off-main target shared state takes a lock or a concurrent collection, never registers a blow or spawns, and a team filter is not a thread filter. Table: [mission-frame-threads-and-native-costs.md](../../docs/reference/engine/mission-frame-threads-and-native-costs.md) "Which thread runs your target".

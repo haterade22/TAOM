@@ -167,6 +167,10 @@ If either fails, the script wrote malformed output: investigate before committin
 
 ### Step 7 — In-game smoke check
 
+No unattended driver opens the Encyclopedia. A session that cannot play these steps writes them in the
+feature doc's `## How to verify in game`, names them in the `Not-tested:` trailer and leaves them owed
+(`triage-needs-ingame`). It never ticks a checklist line below for a check nobody made.
+
 The mandatory test. The Bannerlord engine MUST be CLOSED before this — when it's running, `0Harmony.dll` is locked and `./build.ps1` fails. XML data changes don't need a build, but the engine needs a fresh launch to re-read the SkillSets file.
 
 1. Launch Bannerlord, start a new campaign (or use a fresh save).

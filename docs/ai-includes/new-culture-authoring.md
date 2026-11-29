@@ -325,7 +325,7 @@ Run the validator from the checkout you changed: it derives its data root from i
 
 Run these in order. Any FAIL blocks commit.
 
-> ⚠ These prove refs resolve **on disk**, not that the engine loaded new files. A new-culture ship writes brand-new armor XML files AND a new `<XmlName id="Items">` folder registration, both take effect only after a full game **RESTART** (Bannerlord registers the item directory at launch, globs it at campaign start, no hot-reload). A green `validate_moduledata.py` with naked troops in-game = new-file-not-loaded-until-restart, not a data defect. Restart + visually confirm clothed before commit. See `.claude/rules/moduledata-validation.md`.
+> ⚠ These prove refs resolve **on disk**, not that the engine loaded new files. A new-culture ship writes brand-new armor XML files AND a new `<XmlName id="Items">` folder registration, both take effect only after a full game **RESTART** (Bannerlord registers the item directory at launch, globs it at campaign start, no hot-reload). A green `validate_moduledata.py` with naked troops in-game = new-file-not-loaded-until-restart, not a data defect. Restart + visually confirm clothed before commit. If you cannot (no idle PC, no driver that shows the troop), name the check in the `Not-tested:` trailer and leave it owed (`triage-needs-ingame`); never write it as confirmed. See `.claude/rules/moduledata-validation.md`.
 
 ```bash
 # 1. Every armor, weapon, horse and shield ref resolves. Read the warnings.
