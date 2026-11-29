@@ -216,7 +216,7 @@ public class MarshalWordingTests
     {
         var labels = new Dictionary<InputKey, string>
         {
-            [InputKey.LeftShift] = "Left Shift", [InputKey.LeftControl] = "Left Ctrl", [InputKey.LeftAlt] = "Left Alt", [InputKey.Comma] = "Comma", [InputKey.M] = "M", [InputKey.Period] = "Period", [InputKey.SemiColon] = "Semicolon", [InputKey.Apostrophe] = "Apostrophe",
+            [InputKey.LeftShift] = "Left Shift", [InputKey.LeftControl] = "Left Ctrl", [InputKey.LeftAlt] = "Left Alt", [InputKey.Comma] = "Comma", [InputKey.M] = "M", [InputKey.Period] = "Period", [InputKey.SemiColon] = "Semicolon", [InputKey.Apostrophe] = "Apostrophe", [InputKey.Space] = "Space",
         };
         var sut = new TaomMarshalHotKeyCategory();
         var rows = System.Xml.Linq.XDocument.Load(GlobalStrings()).Root!.Elements("string").ToList();
