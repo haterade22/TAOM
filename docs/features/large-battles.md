@@ -85,6 +85,7 @@ fingerprint decision (see `CoopSettingsRelevance`).
 | `Main/Features/LargeBattles/LargeBattlesModule.cs` | DI and the patch category |
 | `Main/Features/LargeBattles/Hooks/Patch180_LargeBattles.cs` | The spawn prefix |
 | `Main/Features/LargeBattles/Hooks/Patch180_LargeBattlesCustomSetup.cs` | The Custom Battle army size limit |
+| `Main/Features/CustomBattles/Muster/ArmySpec.cs` | `MaxTroops`, the muster screen's cap, read from `CapProvider` (set in `Patch180_LargeBattles.Initialize`) |
 | `Main/Adapters/ILargeBattleAdapter.cs`, `LargeBattleAdapter.cs` | Engine reads and the `_battleSize` write |
 
 ## Tests
@@ -100,7 +101,7 @@ fingerprint decision (see `CoopSettingsRelevance`).
 
 1. Fight a field battle with at least 2,000 foot soldiers on the two sides. The log line `[LargeBattles] battle size 1000 -> 2000`
    appears at the start; count the soldiers on the field. A mixed cavalry battle must not stall at deployment.
-2. Open Custom Battle: the army size slider of a side reaches 1,500. Start a 1,500 against 500 battle.
+2. Open the TAOM muster screen: the footer reads `0 / 2000 TROOPS` (both sides together; Large Battles off keeps 1000), and 1,500 against 500 mustered is accepted. Then open Custom Battle: the army size slider of a side reaches 1,500. Start a 1,500 against 500 battle.
 3. End the battle and read the `Skeleton Buffer Watch` line for pool fill. The frame rate at 2,000 agents is an owed measurement.
 
 An in-game check is owed; none has run.
@@ -114,6 +115,7 @@ An in-game check is owed; none has run.
   deployment, gated by `CrewAgentBudget.HasRoom`. The spawners find their beasts from live agents, not from the troop list, so the
   budget cannot tell a crewed mount without new engine reads. At 2,000 slots the crews of a battle full of beasts may find no seat
   (the 40 slot reserve is the only margin). Measure in game before relying on it.
+- The muster screen's cap is the whole slot cap for both sides together (vanilla's setup limits one side to 3/4 of it, `CustomBattleMaxArmySize`); the muster does not limit a single side, so a one-sided 2,000 muster is accepted and the battle size fit then decides how many spawn at once.
 - The raised Custom Battle army limit also applies to Custom Siege setups. There the extra men only wait as reinforcements,
   because sieges stay vanilla.
 - Unverified report: a start hang with soldiers held in reserve when the battle sits near the limit. If it happens, lower the

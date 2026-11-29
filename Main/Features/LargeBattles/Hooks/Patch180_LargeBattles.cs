@@ -3,6 +3,7 @@ using System.Runtime.CompilerServices;
 using HarmonyLib;
 using TaleWorlds.MountAndBlade;
 using TAOM.Core.Logging;
+using TAOM.Features.CustomBattles.Muster;
 
 namespace TAOM.Features.LargeBattles.Hooks;
 
@@ -30,6 +31,21 @@ public static class Patch180_LargeBattles
     {
         _service = service;
         _logger = logger;
+        ArmySpec.CapProvider = service == null ? null : MusterTroopCap;
+    }
+
+    /// <summary>The muster screen's cap (both sides); a fault keeps the screen's own 1000.</summary>
+    private static int? MusterTroopCap()
+    {
+        try
+        {
+            return _service?.CustomBattleMaxTotalTroops();
+        }
+        catch (Exception ex)
+        {
+            Log($"[LargeBattles] muster troop cap not raised: {ex.Message}");
+            return null;
+        }
     }
 
     internal static int? CustomBattleMaxArmySize() => _service?.CustomBattleMaxArmySize();

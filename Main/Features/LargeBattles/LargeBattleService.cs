@@ -72,6 +72,13 @@ public sealed class LargeBattleService
         return cap * MaxSideShareNumerator / MaxSideShareDenominator;
     }
 
+    /// <summary>
+    /// The most men both Custom Battle sides may muster together, or null to keep the muster's own limit. One engine
+    /// slot per man, so it is the whole slot cap; <see cref="CustomBattleMaxArmySize"/> is one side's share of it.
+    /// </summary>
+    public int? CustomBattleMaxTotalTroops() =>
+        Applies() ? LargeBattleBudget.EffectiveSlotCap(_settings.Get().Slots, _adapter.EngineSlots, LargeBattleBudget.ReserveSlots) : null;
+
     /// <summary>The side's total from the spawn logic and the riders its supplier lists, never more riders than troops.</summary>
     private static SideForces Forces(int total, int listedMounted) => new(total, listedMounted);
 }
