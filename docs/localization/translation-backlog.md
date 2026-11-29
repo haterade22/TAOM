@@ -500,3 +500,23 @@ Record each pending feature's module, source file, exact keys and English text, 
 | `taom_aso_item_fp_custom` | Custom | List item |
 | `taom_aso_item_desc_fp_custom` | Set each realm yourself with the sliders below, from 50 to 200 percent. | List item tooltip |
 | `taom_fp_slider_desc` | How strong this realm is, in percent of its usual strength: party size of its lords, garrisons, militia, volunteers and auto-resolved fights. 100 changes nothing. Your own clan is never changed. | Tooltip of each realm slider (`taom_module_strings.xml`) |
+
+## Horde Plunder (#1645)
+
+- Status: pending project-lead translation pass.
+- Source: [issue #1645](https://github.com/haterade22/TAOM/issues/1645).
+- Module: TAOM.
+- English source: `Main/_Module/ModuleData/taom_module_strings.xml`, the `HordePlunder` block.
+- Target languages: BR, CNs, CNt, DE, FR, IT, JP, KO, PL, RU, SP, TR.
+- Preserve `{GRAIN}` exactly. "Apply To Player" and "Apply To AI Lords" match the wording of the other MCM groups.
+
+| Key | English source | Context |
+| --- | --- | --- |
+| `taom_horde_plunder_food` | Your horde carries off {GRAIN} grain from the burning village. | Message shown when the player's raid loots a village; preserve {GRAIN} |
+| `taom_mcm_group_horde_plunder` | Horde Plunder | MCM group name under World |
+| `taom_mcm_EnableHordePlunder` | Enable Horde Plunder | MCM switch |
+| `taom_mcm_EnableHordePlunder_hint` | When ON (default), Gundabad, the Misty Mountain Orcs, the Goblins and Blue Craig take more from each raid (more gold and loot, extra grain, more of their special resource) and their lords raid villages more often. The amounts are in configs/horde_plunder.json. When OFF, raids pay as for every other realm. | MCM switch tooltip |
+| `taom_mcm_HordePlunderApplyToPlayer` | Apply To Player | MCM switch |
+| `taom_mcm_HordePlunderApplyToPlayer_hint` | When ON (default), your own raids get the bonus when your culture is one of these realms. When OFF, your raids pay as normal (AI lords still get it if 'Apply To AI Lords' is on). | MCM switch tooltip |
+| `taom_mcm_HordePlunderApplyToAi` | Apply To AI Lords | MCM switch |
+| `taom_mcm_HordePlunderApplyToAi_hint` | When ON (default), AI lords of these realms get the raid bonus and choose raids more often. When OFF, they raid and loot as normal (you still get it if 'Apply To Player' is on). | MCM switch tooltip |

@@ -1266,7 +1266,8 @@ public class SubModule : MBSubModuleBase
             culturalFeats,
             IoC.Resolve<Features.Enlistment.Content.IEnlistmentWagePreview>(),
             careerPassives));
-        campaignStarter.AddModel(new TaomRaidModel(culturalFeats, careerPassives));
+        campaignStarter.AddModel(new TaomRaidModel(culturalFeats, careerPassives, IoC.Resolve<Features.HordePlunder.HordePlunderService>(),
+            IoC.Resolve<Features.CoopInterop.IPlayerControlQuery>()));
         campaignStarter.AddModel(new TaomNotableSpawnModel(culturalFeats));
     }
 

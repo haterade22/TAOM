@@ -6034,3 +6034,19 @@ Report `docs/reviews/deep-review-047-fold-safe-twins-2026-11-13.md`; RCA `docs/r
 | Codex F11 (P3) | The Armory quiet rows passed for a hook that died | Logic error | A row that asserts absence never looked at the exit code | Every Armory row requires exit 0 |
 
 - **In-game owed:** none (no game code).
+
+## Review (number assigned at merge): Horde Plunder (#1645), tier-1 deep review (Lens 5, Lens 2, Lens 7), Gemini two-run adversarial review with cross-examination (2026-11-28)
+
+- **Scope:** the uncommitted `feat/horde-plunder` tree on base `33ceac99c` in `E:/repos/taom-horde-plunder`: `Main/Features/HordePlunder/`, the loot factor in `TaomRaidModel`, the raider factor in `ArmyTargetingService`, `SpecialResourceService.RaidPay`, three MCM switches, `horde_plunder.json`, the `1645.toml` manifest and their tests.
+- **Lenses:** no CRITICAL or HIGH, so no second wave. Lens 7: the hint said "Goblin-town" where the game says "Goblins". Lens 5: a co-op guest's loot and grain followed the AI switch while the guest's resource pay followed the player switch; no production wiring test. Lens 2: 17 engine claims verified, 0 incompatible; a dead `DefaultItems.Grain == null` check.
+- **Gemini:** `gemini-review-horde-plunder-2026-11-28-1.md` and `-2.md` (gemini-4-neon-high, two runs). 19 findings, cross-examined by one `deep-reviewer`: 2 refuted (language rows, a known intended state), 17 confirmed as one MEDIUM and nine distinct LOWs. All fixed with tests or doc edits; one convergence pass found no defects. No RCA: nothing reached a player and nothing was HIGH.
+
+| # | Bug | Category | Why missed | Preventive action |
+|---|-----|----------|-----------|-------------------|
+| Gemini F2 (MEDIUM) | The food-grant `[Check]` line latched on the empty key, so the first AI raid hid the player's line and the verdict read FAIL | Other: outcome latch shared by two populations | No Claude lens reads the manifest against the `OutcomeLog` latch | Latch key per side; `reached` requires `player=True` |
+| Gemini F3 (LOW) | `IsMainParty` in place of `IPlayerControlQuery.OfParty` split a co-op guest across two switches | Co-op attribution | Lens 5 found it as LOW; the design note had chosen it | `OfParty` in `TaomRaidModel` and the behavior |
+| Gemini F4, F5 (LOW) | No container or read-through test for the settings provider; consumer wiring tests hand-registered the service | Test gap | Hand-registered containers looked like wiring tests | `HordePlunderWiringTests`, the hot-path DataRow and read-through test |
+| Gemini F6 (LOW) | The NaN and zero guard tests passed with the guards deleted | Test gap | Two-edit test not applied to guard tests | NaN test asserts no settings read; a negative-score test |
+| Own miss | The 8 new keys were not in `translation-backlog.md` | Process | The localize step stopped at the English rows | Backlog entry added |
+
+- **In-game owed:** #1645, label `triage-needs-ingame` after the merge (`tools/ingame_checks/1645.toml`).

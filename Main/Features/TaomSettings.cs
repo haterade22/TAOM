@@ -1276,6 +1276,21 @@ public class TaomSettings : AttributeGlobalSettings<TaomSettings>
         HintText = "{=taom_mcm_EnableAlignmentRecruitmentAi_hint}When ON (default), AI lords are also blocked from recruiting in opposed-alignment settlements. When OFF, AI recruits freely (you are still gated if 'Apply To Player' is on).")]
     public bool EnableAlignmentRecruitmentAi { get; set; } = true;
 
+    [SettingPropertyGroup("{=taom_mcm_group_world}World/{=taom_mcm_group_horde_plunder}Horde Plunder", GroupOrder = 102)]
+    [SettingPropertyBool("{=taom_mcm_EnableHordePlunder}Enable Horde Plunder", Order = 0, RequireRestart = false,
+        HintText = "{=taom_mcm_EnableHordePlunder_hint}When ON (default), Gundabad, the Misty Mountain Orcs, the Goblins and Blue Craig take more from each raid (more gold and loot, extra grain, more of their special resource) and their lords raid villages more often. The amounts are in configs/horde_plunder.json. When OFF, raids pay as for every other realm.")]
+    public bool EnableHordePlunder { get; set; } = true;
+
+    [SettingPropertyGroup("{=taom_mcm_group_world}World/{=taom_mcm_group_horde_plunder}Horde Plunder")]
+    [SettingPropertyBool("{=taom_mcm_HordePlunderApplyToPlayer}Apply To Player", Order = 1, RequireRestart = false,
+        HintText = "{=taom_mcm_HordePlunderApplyToPlayer_hint}When ON (default), your own raids get the bonus when your culture is one of these realms. When OFF, your raids pay as normal (AI lords still get it if 'Apply To AI Lords' is on).")]
+    public bool HordePlunderApplyToPlayer { get; set; } = true;
+
+    [SettingPropertyGroup("{=taom_mcm_group_world}World/{=taom_mcm_group_horde_plunder}Horde Plunder")]
+    [SettingPropertyBool("{=taom_mcm_HordePlunderApplyToAi}Apply To AI Lords", Order = 2, RequireRestart = false,
+        HintText = "{=taom_mcm_HordePlunderApplyToAi_hint}When ON (default), AI lords of these realms get the raid bonus and choose raids more often. When OFF, they raid and loot as normal (you still get it if 'Apply To Player' is on).")]
+    public bool HordePlunderApplyToAi { get; set; } = true;
+
     // --- World / Marriage Alignment ---
 
     [SettingPropertyGroup("{=taom_mcm_group_world}World/{=taom_mcm_group_marriage_alignment}Marriage Alignment", GroupOrder = 50)]
