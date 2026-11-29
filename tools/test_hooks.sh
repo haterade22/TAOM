@@ -3329,16 +3329,18 @@ rm -rf "$SANDBOX/hw-proj" "$SANDBOX/hw-staged" "$SANDBOX/hw.json" "$SANDBOX/hw-i
 # 7i. validate-push refuses a long force push in time, and asks when it cannot judge in time (#680).
 #     Its bash judge cost about 25 microseconds a word: under load a trunk force push carrying 250 KB
 #     of quoted text holding `push` outran the 5 s registration it then had (idle, 400 KB took 4.9 s
-#     and 800 KB 6 to 9.7 s), and a killed gate fails open. The judge now gets what is left of 3.0 s
-#     from the hook's first command, and the 10 s registration is a backstop, so every row here must
-#     answer inside 4 s idle. A right answer that misses that bar runs once more, since load alone
-#     can cross it; rc 124 at the 10 s bound always fails. Shape A is that push; D adds two shorter
+#     and 800 KB 6 to 9.7 s), and a killed gate fails open. The judge now gets what is left of 20 s
+#     from the hook's first command, and the 30 s registration is a backstop. The judge answers these
+#     rows inside its budget, so every row here must answer inside 10 s, half the budget (the bar was
+#     4 s under the old 3.0 s budget; 2 MB rows took 4.6 to 9.2 s under load on 2026-11-28). A right
+#     answer that misses that bar runs once more, since load alone can cross it; rc 124 at the 28 s
+#     bound always fails. Shape A is that push; D adds two shorter
 #     commit lines holding `push` after it; E is D with a force-like word (self-fix) in the messages,
 #     which the reader sorted first until the push lines lost their order (#680). F is A with a 2>&1
 #     in every filler word, so the second, redirection-aware split runs on it (#1556). An overrun must
 #     ask: a judge that never answers, the same under a bash with no EPOCHREALTIME (the fixed bound)
-#     and under a clock that runs backwards (the budget is capped at 3.0 s), and a Python probe that
-#     spends the budget before the judge can start.
+#     and under a clock that runs backwards (the budget is capped at 20 s), and a Python probe that
+#     spends the budget before the judge can start. Each overrun row asks inside 22 s.
 # ---------------------------------------------------------------------------
 head2 "7i. validate-push refuses a long force push in time, and asks when it cannot judge in time (#680)"
 VPI_REG=$(hw_reg PreToolUse validate-push.sh)
@@ -3366,16 +3368,16 @@ for shape in A D E F; do
             vpi_payload "$shape" "$tool" "$size"
             for _ in 1 2; do
                 S=$(date +%s%N)
-                timeout -k 2 10 env CLAUDE_PROJECT_DIR="$SANDBOX" bash .claude/hooks/validate-push.sh < "$SANDBOX/vpi.json" >/dev/null 2>&1
+                timeout -k 2 28 env CLAUDE_PROJECT_DIR="$SANDBOX" bash .claude/hooks/validate-push.sh < "$SANDBOX/vpi.json" >/dev/null 2>&1
                 rc=$?
                 MS=$(( ($(date +%s%N) - S) / 1000000 ))
-                (( rc == 2 && MS >= 4000 )) || break
+                (( rc == 2 && MS >= 10000 )) || break
             done
             label="validate-push [$tool] shape $shape, $((size / 1024)) KB"
             if (( rc != 2 )); then
-                bad "$label answered rc=$rc, expected 2 (124: still running at the 10 s bound; the harness kills at ${VPI_REG} s and the push runs)"
-            elif (( MS >= 4000 )); then
-                bad "$label took ${MS}ms, twice over the 4 s bar (the judge's budget is 3.0 s)"
+                bad "$label answered rc=$rc, expected 2 (124: still running at the 28 s bound; the harness kills at ${VPI_REG} s and the push runs)"
+            elif (( MS >= 10000 )); then
+                bad "$label took ${MS}ms, twice over the 10 s bar (the judge's budget is 20 s)"
             else
                 ok "$label: rc=2 in ${MS}ms"
             fi
@@ -3385,33 +3387,33 @@ done
 rm -f "$SANDBOX/vpi.json"
 # The overrun rows run sandboxed copies: a judge that sleeps, and a _pybin.sh that sleeps after it
 # resolves. $2 is shell text run before the hook, which is then sourced: bash before 5.0 has no
-# EPOCHREALTIME (the fixed 2.5 s bound), and a DEBUG trap turns the clock back one second a command
+# EPOCHREALTIME (the fixed 19 s bound), and a DEBUG trap turns the clock back one second a command
 # (under set -T, without which the trap never fires inside the sourced hook).
 VPI_SLOW="$SANDBOX/vpi-slow-judge"; VPI_PROBE="$SANDBOX/vpi-slow-probe"
 mkdir -p "$VPI_SLOW" "$VPI_PROBE"
 cp .claude/hooks/*.sh "$VPI_SLOW/"
 printf 'import time\ntime.sleep(60)\n' > "$VPI_SLOW/_shellwords.py"
 cp .claude/hooks/*.sh .claude/hooks/*.py "$VPI_PROBE/"
-printf '\nsleep 2.8\n' >> "$VPI_PROBE/_pybin.sh"
+printf '\nsleep 19.8\n' >> "$VPI_PROBE/_pybin.sh"
 pre_payload Bash "git push --force origin bannerlord-1.5.x" > "$SANDBOX/vpi.json"
 vpi_overrun() {  # $1 hooks dir, $2 shell text run first (empty: run the hook directly), $3 the ask's reason, $4 label
     local out rc ms s
     for _ in 1 2; do
         s=$(date +%s%N)
         if [[ -n "$2" ]]; then
-            out=$(timeout -k 2 10 env CLAUDE_PROJECT_DIR="$SANDBOX" bash -c "$2"'. "$0"' "$1/validate-push.sh" \
+            out=$(timeout -k 2 28 env CLAUDE_PROJECT_DIR="$SANDBOX" bash -c "$2"'. "$0"' "$1/validate-push.sh" \
                 < "$SANDBOX/vpi.json" 2>/dev/null)
         else
-            out=$(timeout -k 2 10 env CLAUDE_PROJECT_DIR="$SANDBOX" bash "$1/validate-push.sh" < "$SANDBOX/vpi.json" 2>/dev/null)
+            out=$(timeout -k 2 28 env CLAUDE_PROJECT_DIR="$SANDBOX" bash "$1/validate-push.sh" < "$SANDBOX/vpi.json" 2>/dev/null)
         fi
         rc=$?
         ms=$(( ($(date +%s%N) - s) / 1000000 ))
-        [[ $rc == 0 && "$(decision_of "$out")" == ask && "$out" == *"$3"* ]] && (( ms >= 4000 )) || break
+        [[ $rc == 0 && "$(decision_of "$out")" == ask && "$out" == *"$3"* ]] && (( ms >= 22000 )) || break
     done
     if [[ $rc != 0 || "$(decision_of "$out")" != ask || "$out" != *"$3"* ]]; then
         bad "validate-push [$4] answered rc=$rc '$(printf '%s' "$out" | head -c 160)' in ${ms}ms; expected an ask saying: $3"
-    elif (( ms >= 4000 )); then
-        bad "validate-push [$4] asked, but only after ${ms}ms, twice over the 4 s bar"
+    elif (( ms >= 22000 )); then
+        bad "validate-push [$4] asked, but only after ${ms}ms, twice over the 22 s bar"
     else
         ok "validate-push [$4] asks ($3) in ${ms}ms"
     fi
