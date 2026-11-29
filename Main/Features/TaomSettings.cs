@@ -3297,6 +3297,11 @@ public class TaomSettings : AttributeGlobalSettings<TaomSettings>
         HintText = "{=taom_marshal_mcm_throwers_first_hint}On an Advance, a company of yours whose soldiers mostly carry javelins or other throwing weapons stops short of the enemy and throws, then goes in to melee when most have thrown, when the enemy comes close or after 40 seconds standing. A company holding the line, holding its fire, on a fire mode or in a shield wall, circle, square or column advances as before. Default: on.")]
     public bool MarshalThrowersFirst { get; set; } = TAOM.Features.MarshalsWord.MarshalSettingsProvider.DefaultThrowersFirst;
 
+    [SettingPropertyGroup("{=taom_mcm_group_marshal_s_word}Marshal's Word")]
+    [SettingPropertyBool("{=taom_marshal_mcm_order_arrows}Order arrows", Order = 7, RequireRestart = false,
+        HintText = "{=taom_marshal_mcm_order_arrows_hint}While the order panel is open, arrows on the ground show the road of each selected company: green to where it walks and to its orders in turn, red to the enemy company it charges or marks. Default: on.")]
+    public bool MarshalOrderArrows { get; set; } = TAOM.Features.MarshalsWord.MarshalSettingsProvider.DefaultOrderArrows;
+
     // --- Battle Tactics / Dwarf Attacks (#1087) ---
 
     [SettingPropertyGroup("{=taom_mcm_group_battle_tactics}Battle Tactics/{=taom_mcm_group_dwarf_attacks}Dwarf Attacks", GroupOrder = 84)]

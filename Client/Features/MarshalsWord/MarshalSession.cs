@@ -31,11 +31,14 @@ internal sealed class MarshalSession : IMarshalHookSink
     private readonly MarshalThrowerDriver _throwers;
     private readonly MarshalMarkWatch _marks;
     private readonly MarshalProofWatch _proofs;
+    private readonly OutcomeCounter _arrowRefreshes;
 
     private bool _answerYes;
     private bool _live;
     private bool _finished;
     private bool _flagsShown;
+    private bool _arrowsShown;
+    private bool _arrowsPassed;
     private int _flagVersion = -1;
     private float _flagDue;
     private bool _showOutlines;
@@ -62,6 +65,7 @@ internal sealed class MarshalSession : IMarshalHookSink
         _throwers = new MarshalThrowerDriver(throwers, outcomes, logger, missionKey);
         _marks = new MarshalMarkWatch(orders, outcomes, logger, missionKey);
         _proofs = new MarshalProofWatch(orders, outcomes, logger, missionKey);
+        _arrowRefreshes = outcomes.Counter(MarshalChecks.ArrowRefreshCounterId);
     }
 
     internal bool IsLive => _live;
@@ -311,15 +315,28 @@ internal sealed class MarshalSession : IMarshalHookSink
             if (_flagsShown)
                 _screen.HideFlags();
             _flagsShown = false;
+            HideArrows();
             return;
         }
 
+        // The flags change only with the queue and are redrawn on its change or every quarter second while it holds a step; the arrows follow the
+        // companies, so they are read again every quarter second even when nothing is queued.
         var version = _queue.Queue.Version;
-        if (version == _flagVersion && (input.RealTime < _flagDue || _queue.Queue.IsEmpty))
+        var changed = version != _flagVersion;
+        if (!changed && input.RealTime < _flagDue)
             return;
-        _flagVersion = version;
         _flagDue = input.RealTime + FlagRefreshSeconds;
+        if (changed || !_queue.Queue.IsEmpty)
+        {
+            _flagVersion = version;
+            DrawFlags();
+        }
 
+        RefreshArrows();
+    }
+
+    private void DrawFlags()
+    {
         var points = new List<MarshalFlagPoint>();
         var seen = new HashSet<long>();
         foreach (var company in _orders.SelectedCompanies())
@@ -335,6 +352,49 @@ internal sealed class MarshalSession : IMarshalHookSink
         _flagsShown = true;
     }
 
+    private void HideArrows()
+    {
+        if (_arrowsShown)
+            _screen.HideArrows();
+        _arrowsShown = false;
+    }
+
+    // One road per selected company: its walk, its steps that have not started, and the company it aims at. A deployment moves no company
+    // along a road, so it shows none.
+    private void RefreshArrows()
+    {
+        if (!_settings.OrderArrows || _orders.IsDeployment)
+        {
+            HideArrows();
+            return;
+        }
+
+        var legs = new List<RouteLeg>();
+        foreach (var company in _orders.SelectedCompanies())
+            legs.AddRange(MarshalRouteRules.Legs(_orders.ReadRoute(company), QueuedPoints(company)));
+        var marks = MarshalRouteRules.Dashes(legs, MarshalRouteRules.DashSpacingMetres, MarshalRouteRules.ArrowBudget);
+        _screen.ShowArrows(marks);
+        _arrowsShown = true;
+        _arrowRefreshes.Pass();
+        if (marks.Count > 0 && !_arrowsPassed)
+        {
+            _arrowsPassed = true;
+            _outcomes.Pass(MarshalChecks.ArrowsId, _key, "mission=" + _key + " arrows=" + marks.Count.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        }
+    }
+
+    private List<RoutePoint> QueuedPoints(int company)
+    {
+        var points = new List<RoutePoint>();
+        foreach (var step in _queue.Queue.StepsOf(company))
+        {
+            if (!step.Started && step.Payload != null && _orders.TryPoint(step.Payload, out var x, out var y, out var z))
+                points.Add(new RoutePoint(x, y, z));
+        }
+
+        return points;
+    }
+
     private void Fault(Exception ex)
     {
         if (Faulted)
@@ -342,6 +402,7 @@ internal sealed class MarshalSession : IMarshalHookSink
         Faulted = true;
         _live = false;
         Swallow(_screen.HideFlags);
+        Swallow(_screen.HideArrows);
         _agentCleanupOwed = true;
         Swallow(Teardown);
         Swallow(() => _logger.LogError($"[MarshalsWord] Marshal's Word failed and is off for this mission, orders run as in the base game: {ex}"));
@@ -373,6 +434,7 @@ internal sealed class MarshalSession : IMarshalHookSink
         }
 
         Swallow(_screen.DropFlags);
+        Swallow(_screen.DropArrows);
     }
 
     /// <summary>What a fault owes the soldiers: every contour cleared and every callback flag turned off. The finish makes no native call, because the scene may be gone by then.</summary>

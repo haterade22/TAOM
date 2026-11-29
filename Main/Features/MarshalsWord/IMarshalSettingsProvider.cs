@@ -23,4 +23,7 @@ internal interface IMarshalSettingsProvider
 
     /// <summary>A company of throwers on an Advance stops short of the enemy and throws before it goes in (stage M5, 9.4).</summary>
     bool ThrowersFirst { get; }
+
+    /// <summary>While the order panel is open, arrows on the ground show the road of each selected company (docs/features/order-arrows.md).</summary>
+    bool OrderArrows { get; }
 }
