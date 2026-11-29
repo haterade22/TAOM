@@ -4,18 +4,45 @@ using System.Reflection;
 using HarmonyLib;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using TAOM.Client;
+using TAOM.Client.Features.SeatOfSeeing;
 using TAOM.Features.SeatOfSeeing;
 using TAOM.Features.SeatOfSeeing.Hooks;
 using TAOM.Tests.Migration;
 
 namespace TAOM.Tests.Features.SeatOfSeeing;
 
-/// <summary>The Seat keeps vanilla's formation markers on: the setter prefix forces true only while seated.</summary>
+/// <summary>
+/// In the Seat, vanilla's round formation markers give way to the Seat's company standards: the setter prefix forces false while the standards
+/// stand, and true while seated without them.
+/// </summary>
 [TestClass]
 public class SeatFormationMarkersTests
 {
     [TestCleanup]
-    public void Cleanup() => SeatPresence.Set(false);
+    public void Cleanup()
+    {
+        SeatPresence.Set(false);
+        SeatBannerPresence.Set(false);
+    }
+
+    [TestMethod]
+    public void WhileSeated_WithTheStandardsUp_ATrueWriteBecomesFalse()
+    {
+        SeatPresence.Set(true);
+        SeatBannerPresence.Set(true);
+        var value = true;
+        Patch140_FormationMarkersOn.Prefix(ref value);
+        Assert.IsFalse(value);
+    }
+
+    [TestMethod]
+    public void OffTheSeat_WithTheStandardsFlagLeftUp_TheWrittenValueStands()
+    {
+        SeatBannerPresence.Set(true);
+        var value = true;
+        Patch140_FormationMarkersOn.Prefix(ref value);
+        Assert.IsTrue(value);
+    }
 
     [TestMethod]
     public void OffTheSeat_TheWrittenValueIsLeftAlone()
@@ -30,7 +57,7 @@ public class SeatFormationMarkersTests
     }
 
     [TestMethod]
-    public void WhileSeated_AFalseWriteBecomesTrue()
+    public void WhileSeated_WithNoStandards_AFalseWriteBecomesTrue()
     {
         SeatPresence.Set(true);
         var value = false;
