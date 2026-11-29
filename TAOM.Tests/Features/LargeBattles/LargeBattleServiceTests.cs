@@ -46,7 +46,6 @@ public class LargeBattleServiceTests
         rig.Adapter.DidNotReceiveWithAnyArgs().TryRead(default!, default!, out _);
         rig.Adapter.DidNotReceiveWithAnyArgs().SetBattleSize(default!, 0);
         Assert.IsNull(rig.Service().CustomBattleMaxArmySize());
-        Assert.IsNull(rig.Service().CustomBattleMaxTotalTroops());
     }
 
     [TestMethod]
@@ -80,8 +79,7 @@ public class LargeBattleServiceTests
         rig.Adapter.EngineSlots.Returns(engine);
 
         Assert.AreEqual(expected, rig.Service().FitBattleSize(rig.Logic, rig.SpawnSettings, 12000, 12000, 12000, 12000));
-        Assert.AreEqual(expected, rig.Service().CustomBattleMaxTotalTroops());
-        Assert.AreEqual(expected * 3 / 4, rig.Service().CustomBattleMaxArmySize());
+        Assert.AreEqual(expected, rig.Service().CustomBattleMaxArmySize());
     }
 
     [TestMethod]
@@ -141,7 +139,6 @@ public class LargeBattleServiceTests
 
         Assert.IsNull(rig.Fit());
         Assert.IsNull(rig.Service().CustomBattleMaxArmySize());
-        Assert.IsNull(rig.Service().CustomBattleMaxTotalTroops());
         rig.Adapter.DidNotReceiveWithAnyArgs().SetBattleSize(default!, 0);
     }
 
@@ -164,17 +161,10 @@ public class LargeBattleServiceTests
     }
 
     [TestMethod]
-    public void CustomBattleMaxArmySize_IsThreeQuartersOfTheSlotCap()
+    public void CustomBattleMaxArmySize_IsTheWholeSlotCap_ForEachSide()
     {
-        Assert.AreEqual(1500, new Rig().Service().CustomBattleMaxArmySize());
-        Assert.AreEqual(900, new Rig(slots: 1200).Service().CustomBattleMaxArmySize());
-    }
-
-    [TestMethod]
-    public void CustomBattleMaxTotalTroops_IsTheWholeSlotCap_AndNullWhenItDoesNotApply()
-    {
-        Assert.AreEqual(2000, new Rig().Service().CustomBattleMaxTotalTroops());
-        Assert.AreEqual(1200, new Rig(slots: 1200).Service().CustomBattleMaxTotalTroops());
+        Assert.AreEqual(2000, new Rig().Service().CustomBattleMaxArmySize());
+        Assert.AreEqual(1200, new Rig(slots: 1200).Service().CustomBattleMaxArmySize());
     }
 
     [TestMethod]

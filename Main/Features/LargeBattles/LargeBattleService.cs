@@ -12,11 +12,6 @@ namespace TAOM.Features.LargeBattles;
 /// </summary>
 public sealed class LargeBattleService
 {
-    /// <summary>The share of a Custom Battle's slot cap one side may take: the spawn logic's default largest-side ratio.</summary>
-    internal const int MaxSideShareNumerator = 3;
-
-    internal const int MaxSideShareDenominator = 4;
-
     private readonly ILargeBattlesSettingsProvider _settings;
     private readonly ILargeBattleAdapter _adapter;
     private readonly ICoopSessionProvider _coop;
@@ -62,22 +57,19 @@ public sealed class LargeBattleService
         return largest.Value.BattleSize;
     }
 
-    /// <summary>The largest army one side may have in the Custom Battle setup, or null to keep vanilla's limit.</summary>
+    /// <summary>
+    /// The largest army one side may have in the Custom Battle setup, or null to keep vanilla's limit: the whole slot cap
+    /// for each side, on the setup screen and on the TAOM muster screen. Two full sides together pass the cap; the spawn logic puts the battle size on the field and keeps the
+    /// rest as reinforcements (docs/features/large-battles.md).
+    /// </summary>
     public int? CustomBattleMaxArmySize()
     {
         if (!Applies())
             return null;
 
         int cap = LargeBattleBudget.EffectiveSlotCap(_settings.Get().Slots, _adapter.EngineSlots, LargeBattleBudget.ReserveSlots);
-        return cap * MaxSideShareNumerator / MaxSideShareDenominator;
+        return cap;
     }
-
-    /// <summary>
-    /// The most men both Custom Battle sides may muster together, or null to keep the muster's own limit. One engine
-    /// slot per man, so it is the whole slot cap; <see cref="CustomBattleMaxArmySize"/> is one side's share of it.
-    /// </summary>
-    public int? CustomBattleMaxTotalTroops() =>
-        Applies() ? LargeBattleBudget.EffectiveSlotCap(_settings.Get().Slots, _adapter.EngineSlots, LargeBattleBudget.ReserveSlots) : null;
 
     /// <summary>The side's total from the spawn logic and the riders its supplier lists, never more riders than troops.</summary>
     private static SideForces Forces(int total, int listedMounted) => new(total, listedMounted);

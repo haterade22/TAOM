@@ -44,7 +44,7 @@ foot or 2 rider), so only the private `_battleSize` and the initial split need t
 - `Patch180_LargeBattles`: a void prefix on `InitWithSinglePhase` at `Priority.Last`, so it reads the four counts after
   Patch102 (Siege Forces) and Patch126 (Staged Siege) have run. It writes only `_battleSize`; `Init` then clamps the initial spawn
   from it. `Patch180_LargeBattlesCustomSetup` (client only): a postfix on the `ArmyCompositionGroupVM` constructor raising
-  `MaxArmySize` to three quarters of the slot cap (the spawn logic's default largest-side ratio), never lowering it. The category
+  `MaxArmySize` to the whole slot cap for each side (the two sides together may pass it: the spawn logic puts the battle size on the field and the rest arrives as reinforcements, see "Two full sides"), never lowering it. The category
   applies at the first main menu because the setup screen is built before any game exists.
 
 ### Component Diagram
@@ -98,6 +98,8 @@ fingerprint decision (see `CoopSettingsRelevance`).
 - `LargeBattleServiceTests`: off, co-op, dedicated server, deferring client, setting and engine caps, riders, the mounted share.
 - `LargeBattlesSettingsProviderTests`: defaults, clamp and rounding to 100, the 20,000 top against the largest engine limit.
 - `LargeBattleServiceTests.ATwentyThousandSetting_IsHeldToTheEngineCapacity`: a 20,000 setting at engine 2,040, 8,160 and 20,400.
+- `LargeBattleReinforcementSplitTests`: two full sides (2,000 against 2,000 at cap 2,000; 20,000 against 20,000 at cap 20,000) start at the battle size and keep the rest as reinforcements.
+- `ArmySpecTroopCapTests` (CustomBattles): the muster limit together (1000) or per side (Large Battles).
 - `LargeBattlesCustomSetupPrefabTests`: the Custom Battle army size box takes enough digits for the largest side.
 - `Patch180LargeBattlesBindingTests`: pins `_battleSize` (with `SetBattleSize_WritesTheReadonlyField_AndTheEngineReadsItBack`, a write and read-back on an uninitialised spawn logic), the `InitWithSinglePhase` parameter names, the members the adapter reads, the `ArmyCompositionGroupVM` constructor and `MaxArmySize` setter, and the module wiring.
 
@@ -107,9 +109,9 @@ fingerprint decision (see `CoopSettingsRelevance`).
 
 1. Fight a field battle with at least 2,000 foot soldiers on the two sides. The log line `[LargeBattles] battle size 1000 -> 2000`
    appears at the start; count the soldiers on the field. A mixed cavalry battle must not stall at deployment.
-2. Open the TAOM muster screen: the footer reads `0 / 2000 TROOPS` (both sides together; Large Battles off keeps 1000), and 1,500 against 500 mustered is accepted. Then open Custom Battle: the army size slider of a side reaches 1,500. Start a 1,500 against 500 battle.
+2. Open the TAOM muster screen: the footer reads `0 / 2000 TROOPS ON THE LARGER SIDE` (the larger side, not the sum; Large Battles off keeps `0 / 1000 TROOPS`, both sides together), and 2,000 against 2,000 mustered is accepted (2,001 on one side is refused). Then open Custom Battle: the army size slider of a side reaches 2,000. Start a 2,000 against 2,000 battle: about 1,000 a side stand at the start and the rest walk in as reinforcements.
 3. With Engine Agent Limit at 20,400 (restart) and the slider at 20,000, fight a field battle of more than 20,000 foot soldiers:
-   the log reads `battle size 1000 -> 20000`, and a Custom Battle side reaches 15,000 on the slider and in the typed box.
+   the log reads `battle size 1000 -> 20000`, and a Custom Battle side reaches 20,000 on the slider and in the typed box.
    With Engine Agent Limit off and the slider at 20,000 the log reads `-> 2000`.
 4. End the battle and read the `Skeleton Buffer Watch` line for pool fill. The frame rate at 2,000 agents is an owed measurement.
 
@@ -122,10 +124,10 @@ Checked in the v1.5.7 sources (`taom-src`), 2026-11-29:
 - `DefaultBattleMissionAgentSpawnLogic` constructor clamps `_battleSize` to `MaxNumberOfTroopsForMission` (half the slots);
   the prefix writes `_battleSize` after the constructor, so that clamp does not apply. Reinforcements check free slots
   (`MaxNumberOfAgentsForMission - NumberOfAgents`).
-- Custom Battle: `ArmyCompositionGroupVM.ArmySize` clamps to `MaxArmySize` (raised to 15,000 at 20,000 slots), and
+- Custom Battle: `ArmyCompositionGroupVM.ArmySize` clamps to `MaxArmySize` (raised to 20,000 at 20,000 slots), and
   `CustomBattleHelper.GetTroopCounts` splits it in `int`. TAOM's own `ArmyComposition.xml` typed box held 4 digits; it now
   takes 5.
-- The muster cap (`ArmySpec.MaxTroops`) is the whole slot cap, 20,000.
+- The muster cap (`ArmySpec.MaxTroops`) is the whole slot cap, 20,000, for each side.
 - No `short`, `ushort` or `byte` counter in `DefaultBattleMissionAgentSpawnLogic`, `MissionBattleSideSpawnContext`,
   `DefaultMissionDeploymentPlan`, `MissionDeploymentPlanningLogic`, `Formation`, `LineFormation`, `Team`,
   `CustomBattleHelper`, `CustomBattleTroopSupplier`, `CustomBattleCombatant` or `MissionSpawnSettings`.
@@ -142,13 +144,41 @@ Checked in the v1.5.7 sources (`taom-src`), 2026-11-29:
   deployment, gated by `CrewAgentBudget.HasRoom`. The spawners find their beasts from live agents, not from the troop list, so the
   budget cannot tell a crewed mount without new engine reads. At 2,000 slots the crews of a battle full of beasts may find no seat
   (the 40 slot reserve is the only margin). Measure in game before relying on it.
-- The muster screen's cap is the whole slot cap for both sides together (vanilla's setup limits one side to 3/4 of it, `CustomBattleMaxArmySize`); the muster does not limit a single side, so a one-sided 2,000 muster is accepted and the battle size fit then decides how many spawn at once.
+- Each side may take the whole slot cap on the setup screen (`CustomBattleMaxArmySize`) and on the muster screen (`ArmySpec.MaxTroops`, per side while Large Battles applies; Large Battles off keeps vanilla's 1,000 per side on the setup screen and the muster's 1,000 for both sides together). The battle size fit then decides how many spawn at once.
 - The raised Custom Battle army limit also applies to Custom Siege setups. There the extra men only wait as reinforcements,
   because sieges stay vanilla.
 - Unverified report: a start hang with soldiers held in reserve when the battle sits near the limit. If it happens, lower the
   setting and report the log line `[LargeBattles] battle size`.
 
+## Two full sides
+
+Each Custom Battle side may muster up to the whole slot cap, so two full sides together pass it. Checked in the v1.5.7
+sources (`taom-src`, ilspy of `TaleWorlds.MountAndBlade.dll`), 2026-11-29:
+
+- `BannerlordMissions.OpenCustomBattleMission` (the muster uses it too: `CustomBattleMuster.AddMissionBehaviors` is a postfix on
+  it) builds `DefaultBattleMissionAgentSpawnLogic`, `CustomBattleMissionSpawnHandler`, `BattleReinforcementsSpawnController`
+  and `BattleDeploymentMissionController`.
+- `CustomBattleMissionSpawnHandler.AfterStart` hands `InitWithSinglePhase` the whole of each side as both total and initial
+  spawn, with `CreateCustomBattleWaveSpawnSettings`: battle-size allocation, wave reinforcements every 3 s, wave percentage
+  0.5, `maximumReinforcementWaveCount` left at 0 (`MissionSpawnSettings.cs` line 172: the default is 0, and `Init` cuts the
+  waves only when it is above 0, `DefaultBattleMissionAgentSpawnLogic.cs` lines 454 to 462), side ratio 0.75.
+- Patch180 raises `_battleSize` first. `Init` (lines 424 to 440) then caps each side's initial spawn at its share of the battle
+  size and moves the excess into `RemainingSpawnNumber`: `item.InitialSpawnNumber = num7; item.RemainingSpawnNumber += num8`.
+  Nothing is dropped: `TotalSpawnNumber` stays the whole side.
+- `BattleDeploymentMissionController.AfterDeploymentFinished` calls `SetReinforcementsSpawnEnabled(true)`; the spawn logic's
+  constructor leaves it off until then. `MissionBattleSideSpawnContext.TryReinforcementSpawn` spawns only while
+  `MaxNumberOfAgentsForMission - NumberOfAgents` covers the reservation, so the reinforcements fill slots as the fight frees them
+  and never pass the engine capacity.
+- `LargeBattleReinforcementSplitTests`: at cap 2,000 with 2,000 against 2,000 the battle size is 2,000, 1,000 a side start and
+  1,000 a side wait; at cap 20,000 with 20,000 against 20,000 it is 10,000 and 10,000. A full side against 100 men keeps all
+  of both (1,900 and 100 at the start, 100 waiting).
+
+Unverified in game: the pace of the reinforcement waves at these numbers, and the frame rate while they walk in.
+
 ## Changelog
+
+- 2026-11-29: each Custom Battle side may take the whole slot cap (setup screen and muster), not three quarters; the muster
+  limit is per side while Large Battles applies, the footer shows the larger side and the refusal names a side.
 
 - 2026-11-29: the slot slider reaches 20,000 (top Engine Agent Limit less the reserve); the Custom Battle army size box takes 5 digits.
 - 2026-11-28: first version, managed only.

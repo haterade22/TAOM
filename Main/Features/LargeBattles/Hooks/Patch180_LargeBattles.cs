@@ -34,12 +34,12 @@ public static class Patch180_LargeBattles
         ArmySpec.CapProvider = service == null ? null : MusterTroopCap;
     }
 
-    /// <summary>The muster screen's cap (both sides); a fault keeps the screen's own 1000.</summary>
+    /// <summary>The muster screen's cap for each side; a fault keeps the screen's own 1000.</summary>
     private static int? MusterTroopCap()
     {
         try
         {
-            return _service?.CustomBattleMaxTotalTroops();
+            return _service?.CustomBattleMaxArmySize();
         }
         catch (Exception ex)
         {
