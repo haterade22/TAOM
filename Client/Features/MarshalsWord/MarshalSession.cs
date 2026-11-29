@@ -162,8 +162,8 @@ internal sealed class MarshalSession : IMarshalHookSink
             _queue.Pass();
             _march.Pass(MarshalHooks.ArriveTogether);
             _throwers.Pass(MarshalHooks.ThrowersFirst);
-            _stances?.Pass();
             _fire.Pass();
+            _stances?.Pass();
             _marks.Pass();
             _proofs.Pass();
             _outlines.Pass(_orders.Now, _showOutlines);
