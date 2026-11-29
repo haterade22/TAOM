@@ -35,7 +35,8 @@ Patch (none) to service to adapter, as the rest of Marshal's Word:
   are read every 0.25 s because the companies move.
 - `OrderArrowPool` (client) keeps one scene entity per arrow, built as `OrderFlagPool` builds a flag but with the `order_arrow_a` metamesh that
   vanilla uses for its width arrows, tinted green (`0xFF39FF14`, the order flag colour) or red (`0xFFFF3B30`). Each arrow lies on the ground the scene
-  probe finds, probed from the arrow's interpolated height plus 1.5 m, and probes again only when it moved more than 0.5 m.
+  probe finds, probed from 1.5 m above the higher of the arrow's interpolated height and the terrain (so a ridge between two ends
+cannot hide it), and probes again only when it moved more than 0.5 m.
 
 ### The rules
 
