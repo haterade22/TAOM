@@ -78,6 +78,9 @@ None. No MCM setting.
 | Hits taken (four screen edges) | deep red #B03A2E |
 | Kill feed row | stone plate #15110D (`BlankWhiteSquare_9`), 4 px edge on the right in the vanilla friend or foe colour |
 | Kill feed text | `minionpro` 19, cream, black outline 0.3 |
+| Power bar | stone plate #15110D (alpha E6) on the box, 1 px gold rules above and below, a 14 px pale gold lozenge at the centre; vanilla frame hidden; side colours stay as the code sets them |
+| Power bar banner boxes | gold #D6B266 (a 2 px frame around the banner) instead of the olive square |
+| Tab board | parchment overlay (`TAOM\SPScoreboard\background_overlay`, alpha 0.3) in `MainContents`; row text `minionpro` 22 cream; title `ringbearer` cream; time text `minionpro` 22 cream |
 | Personal feed | message text `minionpro` (gold change gold #D6B266 or deep red), kill and assist icons deep red |
 
 ## Key Files
@@ -89,6 +92,9 @@ None. No MCM setting.
 | `Main/_Module/GUI/Brushes/TAOMBattleHud.KillFeed.xml` | kill feed text and the personal feed |
 | `Client/Features/BattleHudLook/UI/KillFeedPlatePrefabs.cs` | the row plate (SetAttribute) and the side edge (Insert) in `SingleplayerKillfeed` |
 | `TAOM.Tests/Features/BattleHudLook/KillFeedLookPinTests.cs` | pins both kill feed paths on the vanilla file |
+| `Main/_Module/GUI/Brushes/TAOMBattleHud.Scoreboard.xml` | Tab board font brushes |
+| `Client/Features/BattleHudLook/UI/ScoreboardLookPrefabs.cs` | power bar plate, frame, banner frames, trim; the Tab board overlay |
+| `TAOM.Tests/Features/BattleHudLook/ScoreboardLookPinTests.cs` | pins every `SPScoreboard` path, the power bar size and the insert positions |
 | `Client/Features/BattleHudLook/UI/OrderPointerTintPrefab.cs` | gold tint of the sub-menu arrow in `OrderSetBar` |
 | `TAOM.Tests/Features/BattleHudLook/HudBrushOverrideGateTests.cs` | gate for every `TAOMBattleHud.*.xml` |
 | `TAOM.Tests/Features/BattleHudLook/OrderBarLookPinTests.cs` | pins the pointer path, the `@MarginLeft='115'` path and the size layer |
@@ -126,6 +132,22 @@ the plate's own alpha 0.8 never shows; the row is as translucent as vanilla. The
 white when unconscious), so a prefab tint would be overwritten and the skull keeps vanilla colours. The personal feed brushes sit in
 the multiplayer HUD file but the singleplayer movie uses them.
 
+### Power bar and Tab board
+
+`SPScoreboard` is one movie for the in-battle power bar, the Tab board, the end-of-battle results and the troop simulation, so each
+change shows on all four. The outer power bar box is the only widget bound to `IsPowerComparerEnabled`; its width and height are the
+prefab constants of the brush `Scoreboard.PowerLevelComparer.Background`. No extension sets a size, margin or alignment on it and no
+TAOM brush overrides that brush (`ScoreboardLookPinTests`), so the Seat's time buttons and the Long Defeat HUD keep their place.
+The plate is a Sprite and Color on that box itself (a parent draws before its children), so no widget has to be inserted below the
+fill and no insert index depends on another patch. The vanilla frame is hollow metal drawn over the fill; it is hidden and the trim
+(two 1 px rules and the lozenge, one insert at index 1) takes its place. The overlay is inside `MainContents`, so it exists only while
+the board is shown.
+
+Not done, with the reason: the stat icon and header sort brushes (`ScoreboardKillItem` and the like) carry colour keyframes in
+animations, so tinting them gold needs new animations per brush; the side headers on `divider_nameplate` replace `ally_bar` and
+`enemy_bar`, which are the friend or foe cue, so they wait for a look at the board in game. The three text brushes are also used by the
+tournament screens and the spectator control.
+
 ## Art request list
 
 None yet. Wanted, none blocking: a TAOM crosshair set (leaf-blade cross, about 40 px) and a TAOM kill icon (broken blade, 29 by 27)
@@ -133,6 +155,7 @@ to replace the vanilla skull.
 
 ## Changelog
 
+- 2026-11-30: power bar plate, trim and banner frames, Tab board overlay and fonts (plan job 5); client extension count 68 to 74.
 - 2026-11-30: kill feed plate and text (plan job 4); client extension count 66 to 68.
 - 2026-11-30: markers, crosshair, hit marker and hits-taken colours (plan job 3). `Crosshair.HitMarker` animations carry a fixed
   colour and `Brush.AddAnimation` uses `Dictionary.Add`, so the override adds new animations (`TaomShowAnimation`,

@@ -1,0 +1,29 @@
+<Brushes>
+  <!-- Battle HUD look, army power bar and Tab board text. Each brush names OverrideBrush (see TAOMBattleHud.Order.xml for the
+       mechanism). The plate, trim and overlay are prefab extensions (ScoreboardLookPrefabs.cs). The three text brushes are also used
+       by the tournament screens and the spectator control, which take the same cream minionpro. The title brush's Opened style
+       played a 0.02 s animation that ends in white (an override cannot repeat the animation name), so Opened stops playing it and
+       carries the cream itself. The row and header sort brushes
+       (ScoreboardKillItem and the like) carry colour keyframes in animations of the same kind and are left as vanilla.
+       Colours: cream #EFE7D2. Gate: HudBrushOverrideGateTests. -->
+
+  <Brush Name="TAOM.Hud.ScoreboardDefaultFontBrush" OverrideBrush="ScoreboardDefaultFontBrush" Font="minionpro">
+    <Styles>
+      <Style Name="Default" FontColor="#EFE7D2FF" FontSize="22" />
+    </Styles>
+  </Brush>
+
+  <Brush Name="TAOM.Hud.ScoreboardTitleFontBrush" OverrideBrush="ScoreboardTitleFontBrush" Font="ringbearer">
+    <Styles>
+      <Style Name="Default" FontColor="#EFE7D2FF" />
+      <Style Name="Opened" FontColor="#EFE7D2FF" AnimationToPlayOnBegin="" />
+    </Styles>
+  </Brush>
+
+  <Brush Name="TAOM.Hud.Scoreboard.Time.Text" OverrideBrush="Scoreboard.Time.Text" Font="minionpro">
+    <Styles>
+      <Style Name="Default" FontColor="#EFE7D2FF" FontSize="22" />
+    </Styles>
+  </Brush>
+
+</Brushes>
