@@ -37,4 +37,5 @@
 [2026-11-04 14:19:10] [INFO] [Check] id=taom.marshals-word.throwers-throw result=pass mission=1 company=1 shots=12 stood_s=2.0
 [2026-11-04 14:19:15] [INFO] [Check] id=taom.marshals-word.throwers-melee result=pass mission=1 company=1 blows=1 melee_s=5.0 advanced_m=4.0
 [2026-11-04 14:19:16] [INFO] [Check] id=taom.marshals-word.throwers-cost result=pass mission=1 epoch=1 calls=400 mean_us=5.0 max_us=40.0
+[2026-11-04 14:19:17] [INFO] [Check] id=taom.marshals-word.arrows result=pass mission=1 arrows=2
 [2026-11-04 14:20:00] [INFO] [Shutdown] clean module unload
