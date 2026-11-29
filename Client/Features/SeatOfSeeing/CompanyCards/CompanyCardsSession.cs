@@ -186,12 +186,12 @@ internal sealed class CompanyCardsSession
         card.CardWidth = width;
         card.CardHeight = height;
         card.PortraitHeight = portraitHeight;
-        card.PortraitWidth = CompanyCardLayout.PortraitWidth(width, portraitHeight);
+        card.PortraitWidth = CompanyCardLayout.PortraitWidth(CompanyCardLayout.InnerWidth(width), portraitHeight);
         card.CountText = read.Units.ToString(CultureInfo.InvariantCulture);
         card.MoraleText = ((int)read.Morale).ToString(CultureInfo.InvariantCulture);
-        card.StrengthWidth = width * CompanyCardRules.Strength(read.Units, _tally.Baseline(read.Index));
+        card.StrengthWidth = CompanyCardLayout.InnerWidth(width) * CompanyCardRules.Strength(read.Units, _tally.Baseline(read.Index));
         card.HasAmmo = read.HasAmmo;
-        card.AmmoWidth = width * Math.Max(0f, Math.Min(1f, read.Ammo));
+        card.AmmoWidth = CompanyCardLayout.InnerWidth(width) * Math.Max(0f, Math.Min(1f, read.Ammo));
         card.RoleClass = read.Role;
         card.IsReinforced = _tally.Reinforced(read.Index, missionNow);
         card.IsGreyed = read.Units <= 0;

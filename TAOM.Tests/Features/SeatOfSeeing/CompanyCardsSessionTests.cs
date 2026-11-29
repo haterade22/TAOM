@@ -206,7 +206,7 @@ public class CompanyCardsSessionTests
         _adapter.Facts = _adapter.Facts with { Seated = true };
         Tick(10.1f, mission: 10.1f);
 
-        Assert.AreEqual(0.4f, CardOf(0).StrengthWidth / CardOf(0).CardWidth, 0.001f);
+        Assert.AreEqual(0.4f, CardOf(0).StrengthWidth / CompanyCardLayout.InnerWidth(CardOf(0).CardWidth), 0.001f);
         Assert.AreEqual("40", CardOf(0).CountText);
     }
 
@@ -231,7 +231,7 @@ public class CompanyCardsSessionTests
         var card = CardOf(0);
         Assert.AreEqual("60", card.CountText);
         Assert.AreEqual("61", card.MoraleText);
-        Assert.AreEqual(card.CardWidth * 0.75f, card.StrengthWidth, 0.01f);
+        Assert.AreEqual(CompanyCardLayout.InnerWidth(card.CardWidth) * 0.75f, card.StrengthWidth, 0.01f);
     }
 
     [TestMethod]
@@ -242,7 +242,7 @@ public class CompanyCardsSessionTests
         Tick(0f);
 
         Assert.IsTrue(CardOf(0).HasAmmo);
-        Assert.AreEqual(CardOf(0).CardWidth * 0.25f, CardOf(0).AmmoWidth, 0.01f);
+        Assert.AreEqual(CompanyCardLayout.InnerWidth(CardOf(0).CardWidth) * 0.25f, CardOf(0).AmmoWidth, 0.01f);
         Assert.IsFalse(CardOf(1).HasAmmo);
     }
 
@@ -273,7 +273,7 @@ public class CompanyCardsSessionTests
         _adapter.Companies = new List<CompanyRead> { Company(0, 60) };
         Tick(21f, mission: 21f);
         Assert.IsFalse(CardOf(0).IsReinforced);
-        Assert.AreEqual(1f, CardOf(0).StrengthWidth / CardOf(0).CardWidth, 0.001f, "the baseline grew with the joiners: 60 of 60");
+        Assert.AreEqual(1f, CardOf(0).StrengthWidth / CompanyCardLayout.InnerWidth(CardOf(0).CardWidth), 0.001f, "the baseline grew with the joiners: 60 of 60");
     }
 
     [TestMethod]
@@ -286,8 +286,8 @@ public class CompanyCardsSessionTests
         _adapter.Companies = new List<CompanyRead> { Company(0, 70, moved: -30), Company(1, 80, moved: 30) };
         Tick(10.5f, mission: 10.5f);
 
-        Assert.AreEqual(1f, CardOf(0).StrengthWidth / CardOf(0).CardWidth, 0.001f);
-        Assert.AreEqual(1f, CardOf(1).StrengthWidth / CardOf(1).CardWidth, 0.001f);
+        Assert.AreEqual(1f, CardOf(0).StrengthWidth / CompanyCardLayout.InnerWidth(CardOf(0).CardWidth), 0.001f);
+        Assert.AreEqual(1f, CardOf(1).StrengthWidth / CompanyCardLayout.InnerWidth(CardOf(1).CardWidth), 0.001f);
         Assert.IsFalse(CardOf(1).IsReinforced);
     }
 
@@ -331,7 +331,8 @@ public class CompanyCardsSessionTests
         var width = CardOf(0).CardWidth;
         Assert.AreEqual(90.5f, width, 0.01f);
         Assert.AreEqual(width * 150f / 110f, CardOf(0).CardHeight, 0.01f);
-        Assert.IsTrue(CardOf(0).PortraitWidth >= width, "the portrait covers the card");
+        Assert.IsTrue(CardOf(0).PortraitWidth >= CompanyCardLayout.InnerWidth(width), "the portrait covers the space inside the frame");
+        Assert.AreEqual(CompanyCardLayout.PortraitHeight(CardOf(0).CardHeight), CardOf(0).PortraitHeight, 0.01f);
         Assert.AreEqual(CompanyCardLayout.BottomReserve(CardOf(0).CardHeight, true), SeatPresence.CardsBottomReserve, 0.01f);
     }
 

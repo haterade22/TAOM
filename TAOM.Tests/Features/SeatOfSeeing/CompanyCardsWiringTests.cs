@@ -190,6 +190,14 @@ public class CompanyCardsWiringTests
     }
 
     [TestMethod]
+    public void APressOnACard_NeverReachesTheCommandMouse()
+    {
+        var screen = Flat(Source("Client/Adapters/SeatScreenAdapter.cs"));
+
+        StringAssert.Contains(screen, "var overPanel = SeatPanelYieldRule.PressOverPanel(_relay is { PointerOverTarget: true }, SeatPresence.PointerOverCard);");
+    }
+
+    [TestMethod]
     public void TheMarshalColumn_KeepsItsBottomMarginPlusTheStripsReserve()
     {
         var widget = Flat(Source("Client/Features/MarshalsWord/UI/TaomOrderColumnClampWidget.cs"));
@@ -215,26 +223,64 @@ public class CompanyCardsWiringTests
         Assert.IsFalse(session.Contains("TaleWorlds.MountAndBlade"), "the session takes the adapter, never an engine type");
     }
 
+    private const string BrushFilePath = "Main/_Module/GUI/Brushes/TAOMSeatCards.xml";
+
+    private static XmlDocument BrushFile()
+    {
+        var doc = new XmlDocument();
+        doc.Load(RepoPaths.RepoPath(BrushFilePath.Split('/')));
+        return doc;
+    }
+
+    private static List<string> Values(XmlDocument doc, string attribute) =>
+        doc.SelectNodes("//@" + attribute)!.Cast<XmlAttribute>().Select(a => a.Value).Where(v => !v.StartsWith("@")).Distinct().ToList();
+
+    // The sprites of a TAOMSpriteData category marked AlwaysLoad: in memory in every mission. The FactionUI runtime images (ec_*, fs_*, cc_*)
+    // are not in this set: FrontEndSpriteService loads them only for the front-end screens and the battle HUD, so on the strip they would draw nothing.
+    private static HashSet<string> AlwaysLoadedTaomSprites()
+    {
+        var doc = new XmlDocument();
+        doc.Load(RepoPaths.RepoPath("Main", "_Module", "GUI", "TAOMSpriteData.xml"));
+        var always = new HashSet<string>(doc.SelectNodes("//SpriteCategory[AlwaysLoad]/Name")!.Cast<XmlNode>().Select(n => n.InnerText.Trim()));
+        return new HashSet<string>(doc.SelectNodes("//SpritePart")!.Cast<XmlNode>()
+            .Where(part => always.Contains(part["CategoryName"]!.InnerText.Trim()))
+            .Select(part => part["Name"]!.InnerText.Trim()));
+    }
+
     [TestMethod]
     [TestCategory("LiveInstall")]
-    public void EveryBrushAndSpriteTheStripNames_ExistsInTheInstalledNativeGui()
+    public void EveryBrushAndSpriteTheStripNames_IsLoadedInEveryMission()
     {
         if (!GameAssemblies.EnsureLoaded())
             Assert.Inconclusive("Game install unavailable: " + string.Join("; ", GameAssemblies.Diagnostics));
         var gui = Path.Combine(GameAssemblies.GameDir, "Modules", "Native", "GUI");
-        var brushes = File.ReadAllText(Path.Combine(gui, "Brushes", "Order.xml"));
-        var sprites = File.ReadAllText(Path.Combine(gui, "NativeSpriteData.xml"));
+        var nativeBrushes = File.ReadAllText(Path.Combine(gui, "Brushes", "Order.xml"));
+        var nativeSprites = File.ReadAllText(Path.Combine(gui, "NativeSpriteData.xml"));
+        var taomSprites = AlwaysLoadedTaomSprites();
+        var cardBrushes = BrushFile();
+        var ownBrushes = new HashSet<string>(cardBrushes.SelectNodes("/Brushes/Brush/@Name")!.Cast<XmlAttribute>().Select(a => a.Value));
         var doc = Prefab();
 
-        var brushNames = doc.SelectNodes("//@Brush")!.Cast<XmlAttribute>().Select(a => a.Value).Distinct().ToList();
-        var spriteNames = doc.SelectNodes("//@Sprite")!.Cast<XmlAttribute>().Select(a => a.Value).Where(v => !v.StartsWith("@")).Distinct().ToList();
+        var brushNames = Values(doc, "Brush");
+        var spriteNames = Values(doc, "Sprite").Concat(Values(cardBrushes, "Sprite")).Distinct().ToList();
 
         Assert.IsTrue(brushNames.Count >= 4);
+        Assert.IsTrue(taomSprites.Count > 100, "the AlwaysLoad scan of TAOMSpriteData found too few sprites");
         foreach (var brush in brushNames)
-            StringAssert.Contains(brushes, "<Brush Name=\"" + brush + "\"", "brush " + brush);
+            Assert.IsTrue(ownBrushes.Contains(brush) || nativeBrushes.Contains("<Brush Name=\"" + brush + "\""), "brush " + brush);
         foreach (var sprite in spriteNames.Where(n => n != "BlankWhiteSquare_9"))
-            StringAssert.Contains(sprites, "<Name>" + sprite + "</Name>", "sprite " + sprite);
+            Assert.IsTrue(taomSprites.Contains(sprite) || nativeSprites.Contains("<Name>" + sprite + "</Name>"), "sprite " + sprite);
         for (var tier = 1; tier <= 7; tier++)
-            StringAssert.Contains(sprites, "<Name>General\\TroopTierIcons\\icon_tier_" + tier + "</Name>");
+            StringAssert.Contains(nativeSprites, "<Name>General\\TroopTierIcons\\icon_tier_" + tier + "</Name>");
+    }
+
+    [TestMethod]
+    public void TheCardBrushes_UseOnlyTheModulesAlwaysLoadedFonts()
+    {
+        var fonts = Values(BrushFile(), "Font");
+
+        Assert.IsTrue(fonts.Count >= 1);
+        foreach (var font in fonts)
+            Assert.IsTrue(File.Exists(RepoPaths.RepoPath("Main", "_Module", "GUI", "Fonts", font + ".fnt")), "font " + font);
     }
 }

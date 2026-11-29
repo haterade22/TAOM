@@ -292,7 +292,7 @@ internal sealed class SeatScreenAdapter : ISeatScreenAdapter
             return default;
         }
 
-        var overPanel = _relay is { PointerOverTarget: true };
+        var overPanel = SeatPanelYieldRule.PressOverPanel(_relay is { PointerOverTarget: true }, SeatPresence.PointerOverCard);
         var left = shield.IsKeyPressed(InputKey.LeftMouseButton);
         var right = shield.IsKeyPressed(InputKey.RightMouseButton);
         var edges = _edges.Take(left, shield.IsKeyReleased(InputKey.LeftMouseButton), right, shield.IsKeyReleased(InputKey.RightMouseButton), overPanel,

@@ -104,6 +104,13 @@ internal static class SeatPanelYieldRule
     /// </summary>
     internal static bool LayerMayClaim(bool active, bool maskHasMouseButtons, bool isScene, bool isOrder, bool isShield) =>
         active && maskHasMouseButtons && !isScene && !isOrder && !isShield;
+
+    /// <summary>
+    /// Whether a mouse press is kept from the command mouse (move orders, box select): the pointer is over a panel target the relay serves,
+    /// or over a company card. The shield's IsKeyPressed reads only its layer's mask, not whether the mouse is on a widget of another layer,
+    /// so a press on a card would otherwise also reach the ground.
+    /// </summary>
+    internal static bool PressOverPanel(bool relayTarget, bool pointerOverCard) => relayTarget || pointerOverCard;
 }
 
 /// <summary>
