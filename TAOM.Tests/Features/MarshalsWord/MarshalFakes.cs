@@ -92,6 +92,10 @@ internal sealed class FakeMarshalOrders : IMarshalOrderAdapter
 
     public IReadOnlyList<int> SelectedCompanies() => Selected.ToList();
 
+    internal readonly List<int> Own = new();
+
+    public IReadOnlyList<int> OwnCompanies() => Own.ToList();
+
     public bool IsControllable(int company) => !Lost.Contains(company);
 
     public bool WalkUnderWay(int company) => Walking.Contains(company);

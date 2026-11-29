@@ -193,4 +193,48 @@ public class MarshalSessionArrowTests
 
         Assert.AreEqual(0, _screen.ShownArrows.Last().Count);
     }
+
+    private static MarshalScreenInput AllRoutesFrame(float time) => new(false, false, true, time, allRoutesDown: true);
+
+    [TestMethod]
+    public void HoldingTheAllRoutesKey_AddsTheArrowsOfUnselectedCompanies_AndReleasingDropsThem()
+    {
+        Walk();
+        Walk(company: 2, toX: 30f);
+        _orders.Own.AddRange(new[] { 1, 2 });
+
+        _session.OnScreenTick(Frame(time: 1f));
+        Assert.AreEqual(1, _screen.ShownArrows.Last().Count(p => p.IsHead), "only the selected company");
+
+        _session.OnScreenTick(AllRoutesFrame(1.01f));
+        Assert.AreEqual(2, _screen.ShownArrows.Last().Count(p => p.IsHead), "the key adds the other company at once, inside the 0.25 s window");
+
+        _session.OnScreenTick(Frame(time: 1.02f));
+        Assert.AreEqual(1, _screen.ShownArrows.Last().Count(p => p.IsHead), "release hides the extra one at once");
+    }
+
+    [TestMethod]
+    public void HoldingTheAllRoutesKey_WithTheSettingOff_ShowsNothing()
+    {
+        Walk(company: 2, toX: 30f);
+        _orders.Own.Add(2);
+        _settings.OrderArrows = false;
+
+        _session.OnScreenTick(AllRoutesFrame(1f));
+
+        Assert.AreEqual(0, _screen.ShownArrows.Count);
+    }
+
+    [TestMethod]
+    public void HoldingTheAllRoutesKey_DoesNotRebuildBetweenRefreshes()
+    {
+        Walk(company: 2, toX: 30f);
+        _orders.Own.Add(2);
+
+        _session.OnScreenTick(AllRoutesFrame(1f));
+        _session.OnScreenTick(AllRoutesFrame(1.05f));
+        _session.OnScreenTick(AllRoutesFrame(1.10f));
+
+        Assert.AreEqual(1, _screen.ShownArrows.Count, "the 4 Hz refresh holds while the key stays down");
+    }
 }

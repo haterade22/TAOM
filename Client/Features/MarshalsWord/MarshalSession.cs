@@ -353,6 +353,8 @@ internal sealed class MarshalSession : IMarshalHookSink
         _throwers.OnPlayerTeamChanged();
     }
 
+    private bool _allRoutes;
+
     private void RefreshFlags(MarshalScreenInput input)
     {
         if (!input.PanelOpen)
@@ -366,7 +368,8 @@ internal sealed class MarshalSession : IMarshalHookSink
 
         var version = _queue.Queue.Version;
         var changed = version != _flagVersion;
-        if (!changed && input.RealTime < _flagDue)
+        var viewChanged = input.AllRoutesDown != _allRoutes;
+        if (!changed && !viewChanged && input.RealTime < _flagDue)
             return;
         _flagDue = input.RealTime + FlagRefreshSeconds;
         if (changed || !_queue.Queue.IsEmpty)
@@ -375,7 +378,8 @@ internal sealed class MarshalSession : IMarshalHookSink
             DrawFlags();
         }
 
-        RefreshArrows();
+        _allRoutes = input.AllRoutesDown;
+        RefreshArrows(input.AllRoutesDown);
     }
 
     private void DrawFlags()
@@ -402,7 +406,7 @@ internal sealed class MarshalSession : IMarshalHookSink
         _arrowsShown = false;
     }
 
-    private void RefreshArrows()
+    private void RefreshArrows(bool all)
     {
         if (!_settings.OrderArrows || _orders.IsDeployment)
         {
@@ -411,7 +415,17 @@ internal sealed class MarshalSession : IMarshalHookSink
         }
 
         var legs = new List<RouteLeg>();
-        foreach (var company in _orders.SelectedCompanies())
+        var companies = new List<int>(_orders.SelectedCompanies());
+        if (all)
+        {
+            foreach (var own in _orders.OwnCompanies())
+            {
+                if (!companies.Contains(own))
+                    companies.Add(own);
+            }
+        }
+
+        foreach (var company in companies)
             legs.AddRange(MarshalRouteRules.Legs(_orders.ReadRoute(company), QueuedPoints(company)));
         var pieces = MarshalRouteRules.Pieces(legs, MarshalRouteRules.ShaftSegmentMetres, MarshalRouteRules.HeadMetres, MarshalRouteRules.ArrowBudget);
         _screen.ShowArrows(pieces);

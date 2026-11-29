@@ -75,12 +75,13 @@ lighter than `0xFFFF3B30`.
   the others keep their ground probes. The head is 3.5 m wide, the shaft 1.2 m.
 - At most 160 pieces are drawn. When the roads want more, every leg keeps its head while any is left, the rest are shared in turn, and a cut
   shaft is split evenly over its whole length.
+- **All routes:** while the Seat is up, holding the "Show all routes" key (game key 548, category `TaomMarshalHotKeyCategory`, default Space, rebindable under Options > Keybindings > Action, read as a game key) adds the roads of every own company that has soldiers, after the selected ones; release removes them. The press or release redraws at once, and the 4 Hz refresh and the pool are unchanged. Outside the Seat the key does nothing. The Seat's controller is shut, so the hero does not jump; Space also rises the view (game key 14), which is a separate key. The Order arrows setting still applies.
 - Hidden when the panel is closed, in a deployment (no road to show), when the setting is off, after a fault and at teardown.
 
 ## Configuration
 
 MCM group "Marshal's Word", `MarshalOrderArrows` ("Order arrows", Order 7), default on. It is client side only and is not in the co-op
-fingerprint (`CoopSettingsRelevance`). Texts `taom_marshal_mcm_order_arrows` and `taom_marshal_mcm_order_arrows_hint`.
+fingerprint (`CoopSettingsRelevance`). Key 548 name and description rows: `taom_key_marshal_all_routes`, `taom_key_marshal_all_routes_desc`. Texts `taom_marshal_mcm_order_arrows` and `taom_marshal_mcm_order_arrows_hint`.
 
 The sizes are constants for the first look in the game: `OrderArrowPool.ShaftWidth`, `HeadWidth` and `Lift`, and
 `MarshalRouteRules.HeadMetres` and `ShaftSegmentMetres`.
@@ -109,6 +110,7 @@ The sizes are constants for the first look in the game: `OrderArrowPool.ShaftWid
   head on the leg's end, an unbroken shaft, stretches that stay put while the company walks, a short leg, kind and height, the shared budget.
 - `TAOM.Tests/Features/MarshalsWord/MarshalSessionArrowTests.cs`: the session: one arrow for a walk, a queued step, a started step and a target;
   the 4 Hz refresh; panel closed, setting off, deployment, fault, teardown; the pass line.
+- `MarshalSessionArrowTests`: the all-routes key adds unselected companies at once, release drops them, the setting off shows nothing, and the 4 Hz hold stays.
 - `MarshalSettingsProviderTests`, `SettingsFingerprintTests`, `ServerSettingsSchemaTests`: the setting and the pinned counts.
 
 ## How to verify in game
@@ -145,3 +147,5 @@ The sizes are constants for the first look in the game: `OrderArrowPool.ShaftWid
 ## GitHub Issue
 
 - **Issue:** none; Luiz waived new GitHub issues for this work.
+
+**All routes (in game):** In the Seat, hold the Show all routes key (default Space) with two companies walking and one selected: the other company's arrow shows while held and goes on release, and the hero does not jump.

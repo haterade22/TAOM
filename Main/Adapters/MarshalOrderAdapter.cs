@@ -90,6 +90,21 @@ internal sealed class MarshalOrderAdapter : IMarshalOrderAdapter
         return companies;
     }
 
+    public IReadOnlyList<int> OwnCompanies()
+    {
+        var formations = Mission.Current?.PlayerTeam?.FormationsIncludingSpecialAndEmpty;
+        if (formations == null)
+            return Array.Empty<int>();
+        var companies = new List<int>();
+        foreach (var formation in formations)
+        {
+            if (formation.CountOfUnits > 0)
+                companies.Add(formation.Index);
+        }
+
+        return companies;
+    }
+
     public bool IsControllable(int company)
     {
         var formation = FormationOf(company);

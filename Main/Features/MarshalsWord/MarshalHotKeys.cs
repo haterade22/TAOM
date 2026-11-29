@@ -19,6 +19,7 @@ internal sealed class MarshalHotKeys
     private GameKey? _holdLine;
     private GameKey? _marchAndFight;
     private GameKey? _guard;
+    private GameKey? _allRoutes;
     private bool _resolved;
 
     /// <summary>The key bound to "Give the order in turn", or <see cref="InputKey.Invalid"/>.</summary>
@@ -45,6 +46,9 @@ internal sealed class MarshalHotKeys
     /// <summary>The key bound to "Guard the ground", or <see cref="InputKey.Invalid"/>.</summary>
     public InputKey Guard => Read(ref _guard);
 
+    /// <summary>The key bound to "Show all routes", or <see cref="InputKey.Invalid"/>.</summary>
+    public InputKey AllRoutes => Read(ref _allRoutes);
+
     private InputKey Read(ref GameKey? key)
     {
         Resolve();
@@ -69,6 +73,7 @@ internal sealed class MarshalHotKeys
             _holdLine = category.GetGameKey(TaomMarshalHotKeyCategory.HoldLineKeyId);
             _marchAndFight = category.GetGameKey(TaomMarshalHotKeyCategory.MarchAndFightKeyId);
             _guard = category.GetGameKey(TaomMarshalHotKeyCategory.GuardKeyId);
+            _allRoutes = category.GetGameKey(TaomMarshalHotKeyCategory.AllRoutesKeyId);
             break;
         }
 

@@ -31,7 +31,7 @@ public class TaomMarshalHotKeyCategoryTests
     private GameKey[] RegisteredKeys => _sut.RegisteredGameKeys.Where(k => k != null).ToArray();
 
     [TestMethod]
-    public void Ctor_RegistersExactlyTheEightKeys_AtIds540To547()
+    public void Ctor_RegistersExactlyTheNineKeys_AtIds540To548()
     {
         Assert.AreEqual(540, TaomMarshalHotKeyCategory.QueueKeyId);
         Assert.AreEqual(541, TaomMarshalHotKeyCategory.MarkKeyId);
@@ -41,7 +41,8 @@ public class TaomMarshalHotKeyCategoryTests
         Assert.AreEqual(545, TaomMarshalHotKeyCategory.HoldLineKeyId);
         Assert.AreEqual(546, TaomMarshalHotKeyCategory.MarchAndFightKeyId);
         Assert.AreEqual(547, TaomMarshalHotKeyCategory.GuardKeyId);
-        CollectionAssert.AreEqual(new[] { 540, 541, 542, 543, 544, 545, 546, 547 }, RegisteredKeys.Select(k => k.Id).ToArray());
+        Assert.AreEqual(548, TaomMarshalHotKeyCategory.AllRoutesKeyId);
+        CollectionAssert.AreEqual(new[] { 540, 541, 542, 543, 544, 545, 546, 547, 548 }, RegisteredKeys.Select(k => k.Id).ToArray());
     }
 
     [TestMethod]
@@ -55,13 +56,14 @@ public class TaomMarshalHotKeyCategoryTests
         Assert.AreEqual(InputKey.Period, RegisteredKeys.Single(k => k.Id == 545).KeyboardKey.InputKey);
         Assert.AreEqual(InputKey.SemiColon, RegisteredKeys.Single(k => k.Id == 546).KeyboardKey.InputKey);
         Assert.AreEqual(InputKey.Apostrophe, RegisteredKeys.Single(k => k.Id == 547).KeyboardKey.InputKey);
+        Assert.AreEqual(InputKey.Space, RegisteredKeys.Single(k => k.Id == 548).KeyboardKey.InputKey);
     }
 
     [TestMethod]
     public void EveryPressedDefault_IsUnboundInTheCategoriesTheMissionSceneLayerReads()
     {
         // The Seat's rule (contract section 3): a pressed key's default stays clear of every key the scene layer reads, or one press acts twice.
-        // The held keys 540 to 542 are the accepted exception; the stance keys 546 and 547 are held but have clear defaults, so 543 to 547 loop here. GenericPanelGameKeyCategory is left out for the Seat's reason.
+        // The held keys 540 to 542 are the accepted exception; the stance keys 546 and 547 are held but have clear defaults, so 543 to 547 loop here; 548 is held in the Seat and shares Space with Jump by design. GenericPanelGameKeyCategory is left out for the Seat's reason.
         var categories = new GameKeyContext[]
         {
             new GenericGameKeyContext(),
@@ -77,7 +79,7 @@ public class TaomMarshalHotKeyCategoryTests
         {
             var bound = category.RegisteredGameKeys.Where(k => k?.KeyboardKey != null).Select(k => k.KeyboardKey.InputKey)
                 .Concat(category.RegisteredHotKeys.SelectMany(h => h.Keys.Where(k => k != null).Select(k => k.InputKey))).ToList();
-            foreach (var key in RegisteredKeys.Where(k => k.Id >= 543))
+            foreach (var key in RegisteredKeys.Where(k => k.Id >= 543 && k.Id != TaomMarshalHotKeyCategory.AllRoutesKeyId))
                 CollectionAssert.DoesNotContain(bound, key.KeyboardKey.InputKey, category.GetType().Name + " already binds the default of key " + key.Id);
         }
     }
@@ -174,7 +176,7 @@ public class TaomMarshalHotKeyCategoryTests
         var path = RepoPaths.RepoPath("Main", "_Module", "ModuleData", "global_strings.xml");
         var rows = XDocument.Load(path).Root!.Elements("string").ToList();
 
-        foreach (var id in new[] { 540, 541, 542, 543, 544, 546, 547 })
+        foreach (var id in new[] { 540, 541, 542, 543, 544, 546, 547, 548 })
         {
             var row = rows.Single(e => (string)e.Attribute("id")! == "str_key_name.TaomMarshalHotKeyCategory_" + id);
             StringAssert.EndsWith((string)row.Attribute("text")!, "(TAOM)");
@@ -195,6 +197,7 @@ public class TaomMarshalHotKeyCategoryTests
         Assert.AreEqual(InputKey.Invalid, keys.HoldLine);
         Assert.AreEqual(InputKey.Invalid, keys.MarchAndFight);
         Assert.AreEqual(InputKey.Invalid, keys.Guard);
+        Assert.AreEqual(InputKey.Invalid, keys.AllRoutes);
         Assert.AreEqual(InputKey.Invalid, keys.Queue, "a miss latches; a second read gives the same answer");
     }
 }

@@ -468,7 +468,7 @@ and every mission would pay that each frame. An unbound key reads as not pressed
 | Action | Source |
 |--------|--------|
 | Fly along the ground | movement axes, with the engine's 0.2 dead zone; with the cursor shown, a pointer within 0.01 of a window edge adds a full push that way, fading to nothing over a further 0.02 (`SeatEdgeScroll`, `Input.MousePositionRanged`); the sum is held to 1 and the speed is multiplied by `SeatPanSpeed` |
-| Rise, sink | game keys 14 (jump, default Space) and 15 (crouch, default Z), rebindable |
+| Rise, sink | game keys 14 (jump, default Space) and 15 (crouch, default Z), rebindable. Holding the rise key also holds Marshal's Word's "Show all routes" (game key 548, default Space, a separate rebindable key; [order-arrows.md](order-arrows.md)) |
 | Fly twice as fast | game key 24 (zoom); doubles the ground speed and the rise speed |
 | Change height | mouse wheel: a notch away from you multiplies the target height by 0.88, and the view eases toward it by `1 - exp(-12 dt)` a frame (`SeatZoom`); the target is held to the lowest height and to the highest, or the room under the scene's height limit, so the cap and the target agree; a lift key moves the target by what it moved the height, so a notch during a lift still takes its full step, and any other change of the flight's height (an entry, a hand-back) clears the target |
 | Look | the mouse, with the engine's sensitivity and invert setting; the sticks when no mouse is active; with a cursor shown, the middle button |

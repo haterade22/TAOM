@@ -45,6 +45,9 @@ internal interface IMarshalOrderAdapter
     /// <summary>The companies the player has selected on the panel.</summary>
     IReadOnlyList<int> SelectedCompanies();
 
+    /// <summary>Every own company that has soldiers, selected or not.</summary>
+    IReadOnlyList<int> OwnCompanies();
+
     /// <summary>The company has units and is not under AI control, so a step may still order it (5.3, rule 2).</summary>
     bool IsControllable(int company);
 
