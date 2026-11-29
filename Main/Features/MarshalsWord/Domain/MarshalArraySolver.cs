@@ -20,6 +20,9 @@ internal readonly record struct ArrayResult(bool Ok, bool IsLineShort, IReadOnly
     internal static ArrayResult Failed { get; } = new(false, false, Array.Empty<ArrayPlacement>());
 }
 
+/// <summary>What a line order is for the array: <c>Click</c> keeps the group's shape, <c>Drag</c> lines the companies up side by side as the base game does.</summary>
+internal enum ArrayKind { Unusable, Click, Drag }
+
 /// <summary>
 /// Keep the array (build-spec 6.2): a click carries the selected companies by one offset and a drag turns, stretches and places them as
 /// one body, in doubles because a float product of two large coordinates overflows.
@@ -31,6 +34,31 @@ internal static class MarshalArraySolver
     /// <summary>Vanilla's short line test, restated (OrderController.cs:1208-1221): under the bipedal radius, or under the minimum widths plus the gaps.</summary>
     internal static bool IsLineShort(float length, float bipedalRadius, float sumMinimumWidth, int count) =>
         length < bipedalRadius || length < sumMinimumWidth + (count - 1) * MarshalTuning.GapInLine;
+
+    /// <summary>
+    /// A click (the short line of vanilla's own test) keeps the shape; a longer line is a drag and is left to the base game's side-by-side layout
+    /// (Luiz, build 28: "Drag lines up, click keeps shape").
+    /// </summary>
+    internal static ArrayKind Classify(IReadOnlyList<ArrayCompany> companies, float beginX, float beginY, float endX, float endY, float bipedalRadius)
+    {
+        if (companies.Count == 0 || !IsFinite(beginX, beginY, endX, endY, bipedalRadius) || !companies.All(IsUsable))
+            return ArrayKind.Unusable;
+        var length = Math.Sqrt(Math.Pow((double)endX - beginX, 2) + Math.Pow((double)endY - beginY, 2));
+        return IsLineShort((float)length, bipedalRadius, companies.Sum(c => c.MinWidth), companies.Count) ? ArrayKind.Click : ArrayKind.Drag;
+    }
+
+    /// <summary>
+    /// The order a dragged line takes the companies in: left to right along the line, by where each stands now, so each walks to the slot
+    /// nearest its own side and no two cross. Ties keep the selection order. Returns indices into <paramref name="companies"/>.
+    /// </summary>
+    internal static int[] LineOrder(IReadOnlyList<ArrayCompany> companies, float beginX, float beginY, float endX, float endY)
+    {
+        var lineX = (double)endX - beginX;
+        var lineY = (double)endY - beginY;
+        return Enumerable.Range(0, companies.Count)
+            .OrderBy(i => ((double)companies[i].X - beginX) * lineX + ((double)companies[i].Y - beginY) * lineY)
+            .ToArray();
+    }
 
     internal static ArrayResult Solve(IReadOnlyList<ArrayCompany> companies, float beginX, float beginY, float endX, float endY,
         bool keepWidths, float bipedalRadius)

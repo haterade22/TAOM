@@ -46,6 +46,68 @@ public class MarshalArraySolverTests
         Assert.IsFalse(MarshalArraySolver.IsLineShort(9.6f, Radius, sumMinimumWidth: 8f, count: 2));
     }
 
+    // ---- click keeps the shape, drag lines up (Luiz, build 28) ----
+
+    [TestMethod]
+    public void Classify_AClick_KeepsTheShape()
+    {
+        Assert.AreEqual(ArrayKind.Click, MarshalArraySolver.Classify(SideBySide, 100, 50, 100, 50, Radius));
+    }
+
+    [TestMethod]
+    public void Classify_ALineLongEnoughForTheCompanies_IsADragThatLinesUpSideBySide()
+    {
+        Assert.AreEqual(ArrayKind.Drag, MarshalArraySolver.Classify(SideBySide, -11, 0, 11, 0, Radius));
+    }
+
+    [TestMethod]
+    public void Classify_ALineJustUnderTheMinimumWidthsAndGaps_IsStillAClick()
+    {
+        // Two companies of minimum width 4 need 9.5 m: the same test vanilla calls a short line.
+        Assert.AreEqual(ArrayKind.Click, MarshalArraySolver.Classify(SideBySide, 0, 0, 9.4f, 0, Radius));
+        Assert.AreEqual(ArrayKind.Drag, MarshalArraySolver.Classify(SideBySide, 0, 0, 9.6f, 0, Radius));
+    }
+
+    [TestMethod]
+    public void Classify_AnUnusableInput_IsUnusable()
+    {
+        Assert.AreEqual(ArrayKind.Unusable, MarshalArraySolver.Classify(SideBySide, float.NaN, 0, 5, 0, Radius));
+        Assert.AreEqual(ArrayKind.Unusable, MarshalArraySolver.Classify(Array.Empty<ArrayCompany>(), 0, 0, 5, 0, Radius));
+    }
+
+    [TestMethod]
+    public void LineOrder_PutsTheCompanyNearestTheLineStartFirst_WhateverTheSelectionOrder()
+    {
+        // Selected right to left, line drawn left to right: the left company must take the first slot.
+        var group = new[] { Company(1, 30, 0), Company(2, -30, 0), Company(3, 0, 0) };
+
+        CollectionAssert.AreEqual(new[] { 1, 2, 0 }, MarshalArraySolver.LineOrder(group, -50, 100, 50, 100).ToArray());
+    }
+
+    [TestMethod]
+    public void LineOrder_FollowsTheLinesDirection_SoADragTheOtherWayReversesIt()
+    {
+        var group = new[] { Company(1, -30, 0), Company(2, 30, 0) };
+
+        CollectionAssert.AreEqual(new[] { 1, 0 }, MarshalArraySolver.LineOrder(group, 50, 100, -50, 100).ToArray());
+    }
+
+    [TestMethod]
+    public void LineOrder_MeasuresAlongTheLineOnly_SoDepthDoesNotReorderTheGroups()
+    {
+        var group = new[] { Company(1, 10, -80), Company(2, -10, 40) };
+
+        CollectionAssert.AreEqual(new[] { 1, 0 }, MarshalArraySolver.LineOrder(group, -50, 100, 50, 100).ToArray());
+    }
+
+    [TestMethod]
+    public void LineOrder_KeepsTheSelectionOrderWhenTwoStandAtTheSameSpotAlongTheLine()
+    {
+        var group = new[] { Company(1, 0, 0), Company(2, 0, -20), Company(3, 0, 20) };
+
+        CollectionAssert.AreEqual(new[] { 0, 1, 2 }, MarshalArraySolver.LineOrder(group, -50, 100, 50, 100).ToArray());
+    }
+
     // ---- a click ----
 
     [TestMethod]

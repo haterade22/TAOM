@@ -5,8 +5,8 @@
 Marshal's Word gives the player richer orders for companies (formations) in a battle. This file covers the stages built so far, of
 the six in [marshals-word/build-spec.md](marshals-word/build-spec.md). **M1, Orders in turn:** hold the queue key (Give the order in turn,
 default Left Shift) while giving an order with the order panel open (or with the Seat's command mouse live, where a Shift right click queues), and the company carries it out after its current orders. Flags on the
-ground show the road ahead. **M2, Keep the array:** several selected companies given one click or drag move as one body, keep their places
-relative to each other, and walk at paces that bring them in together. **M3, Loose on my word:** key 543 (Change the
+ground show the road ahead. **M2, Keep the array:** several selected companies given one click move as one body and keep their places
+relative to each other (a drag lines them up side by side as in the base game, Luiz, build 28), and walk at paces that bring them in together. **M3, Loose on my word:** key 543 (Change the
 Archers' Fire, default Comma) cycles the selected companies through firing at will, holding a drawn bow until the word, and Massed fire, and key 544 (Give the Word,
 default M) looses every archer who was already holding, a fraction of a second apart. On Massed fire the word is given by itself once 70 percent of the archers who
 can still shoot hold a drawn bow. The game has shown that a bow stays drawn (35 of 40 held, 36 of 37 loosed at the word), so Massed is built. **M4, Mark and show:** hold Mark, Do Not Move (default Left Ctrl) while
@@ -75,8 +75,7 @@ the mission tick, the shot callback and the mode change.
   arrival (`CurrentPosition` within 3 m of the order point), target gone, entity order ended, or patience
   (`max(25 s, 2.5 * distance / speed)`, the largest over the members).
 - **The array** (`MarshalArrayPatch` and `MarshalArraySolver`): for two or more companies of the player's team in a vertical layout outside
-  Deployment, the solver (pure, doubles inside) turns a click into the same offset for every company, and a drag into a turn, a stretch of
-  widths and spacing, a shoulder pass, and a placement that puts the front of the group on the drawn line. `MarshalArrayLayout` then builds
+  Deployment, `MarshalArraySolver.Classify` tells a click (vanilla's own short-line test) from a drag. The solver (pure, doubles inside) turns a click into the same offset for every company. A drag is left to vanilla's side-by-side line, with the companies handed to it left to right along the dragged line by where each stands now (`MarshalArraySolver.LineOrder`; vanilla lays them out in selection order, so groups could cross on the way): the prefix takes `formations` by ref, replaces it with that order, returns true, and the patch's postfix (`AfterVanillaDrag`) still logs `kind=drag` and asks for the march, so Arrive Together and the queued drag (`MarshalOrderPayload` carries the line) behave as before. The solver's drag branch (turn, stretch, shoulder pass) stays only for the field trial's planner. `MarshalArrayLayout` builds, for a click,
   the outputs with public engine calls only (the position from `Mission.GetStraightPathToTarget`, the fit loop over the public
   `GetUnitPositionWithIndexAccordingToNewOrder` overload that Patch92 scopes). It solves first and writes no output until everything is built.
 - **The march** (`MarshalMarch`, `MarshalMarchDriver`, `MarshalPacePatch`): a commit of two or more companies starts a march. On each slow
@@ -229,7 +228,7 @@ excluded from the co-op fingerprint in `CoopSettingsRelevance`.
 | Setting | Default | Effect |
 |---|---|---|
 | `MarshalEnabled` | on | Read when the session decides whether to go live. Off, none of this acts from the next battle on, except Spacing Repair, which is decided when the game starts and needs this on at that start; a battle already running keeps the feature (build-spec Deviations, row 3) |
-| `MarshalKeepArray` | on | A click or drag moves several companies as one body. Off, vanilla lays them out |
+| `MarshalKeepArray` | on | A click moves several companies as one body; a drag lines them up side by side along the drawn line, as in the base game. Off, vanilla lays out both. The English hint changed, so the 12 translations of `taom_marshal_mcm_keep_array_hint` are stale |
 | `MarshalArriveTogether` | on | Companies ordered together walk at paces that bring them in together. Needs Keep the Array |
 | `MarshalShowOutlines` | off | Gold and red outlines while the panel is open or the show-indicators key is held. Off, every outline is cleared at the next pass |
 | `MarshalHollowSquare` | on | A Square order on a company you command forms the plain square of the base game. Off, vanilla's packed schiltron |
@@ -237,8 +236,7 @@ excluded from the co-op fingerprint in `CoopSettingsRelevance`.
 | `MarshalSpacingRepair` | on | A company of foot soldiers with riders under a tenth of its soldiers keeps the foot soldiers' spacing limits. Read once when the first mission begins, with Marshal's Word, so a change needs a restart (`RequireRestart`) and it applies only if Marshal's Word is on at that start; off under co-op and on a dedicated server whatever its value |
 
 Keys (Options > Keybindings > Action, category `TaomMarshalHotKeyCategory`, ids from 540): **540 Give the order in turn**, default Left Shift,
-held. **541 Mark, do not move**, default Left Ctrl, held. **542 Keep the widths**, default Left Alt, held: a drag turns the group without
-stretching it. **543 Change the archers' fire**, default Comma, pressed (free, on-word, Massed). **544 Give the word**, default M, pressed. **545 Hold the line**, default Period, pressed. The three held keys are
+held. **541 Mark, do not move**, default Left Ctrl, held. **542 Keep the widths**, default Left Alt, held: it kept the group's widths on a drag turned as one body. A drag now lines up side by side as in the base game, which has no such key, so the key does nothing to a drag (the queue still records it). **543 Change the archers' fire**, default Comma, pressed (free, on-word, Massed). **544 Give the word**, default M, pressed. **545 Hold the line**, default Period, pressed. The three held keys are
 read only while the order panel is open, or while the Seat's command mouse is live (the mouse gives orders with the panel shut: Shift with a right click queues, Control with a right click on an enemy marks, Alt keeps the widths; Seat contract Deviations row 140, this contract's row 59); the three pressed keys act on the selected companies whenever the player commands the team
 (`IsPlayerGeneral || IsPlayerSergeant`, the question the panel asks before it opens), and their defaults are in none of the eight
 categories the mission's scene layer reads; they are vanilla's keys too, so they still act with the panel closed (zoom, banners), and Left Alt has one more
