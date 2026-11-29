@@ -5,7 +5,7 @@
 Marshal's Word gives the player richer orders for companies (formations) in a battle. This file covers the stages built so far, of
 the six in [marshals-word/build-spec.md](marshals-word/build-spec.md). **M1, Orders in turn:** hold the queue key (Give the order in turn,
 default Left Shift) while giving an order with the order panel open (or with the Seat's command mouse live, where a Shift right click queues), and the company carries it out after its current orders. Flags on the
-ground show the road ahead, and arrows on the ground show each selected company's road ([order-arrows.md](order-arrows.md)). **M2, Keep the array:** several selected companies given one click or drag move as one body, keep their places
+ground show the road ahead, and arrows on the ground show each selected company's road ([order-arrows.md](order-arrows.md)), and two held keys give a Move the March and Fight or Guard the Ground stance ([marshal-stances.md](marshal-stances.md)). **M2, Keep the array:** several selected companies given one click or drag move as one body, keep their places
 relative to each other, and walk at paces that bring them in together. **Keep the shape (v2.0.43):** a company in a column, circle, square or skein keeps its size when a long drag gives it a new line, alone or in a group; the drag moves and turns it. **M3, Loose on my word:** key 543 (Change the
 Archers' Fire, default Comma) cycles the selected companies through firing at will, holding a drawn bow until the word, and Massed fire, and key 544 (Give the Word,
 default M) looses every archer who was already holding, a fraction of a second apart. On Massed fire the word is given by itself once 70 percent of the archers who
@@ -240,7 +240,7 @@ excluded from the co-op fingerprint in `CoopSettingsRelevance`.
 
 Keys (Options > Keybindings > Action, category `TaomMarshalHotKeyCategory`, ids from 540): **540 Give the order in turn**, default Left Shift,
 held. **541 Mark, do not move**, default Left Ctrl, held. **542 Keep the widths**, default Left Alt, held: a drag turns the group without
-stretching it. **543 Change the archers' fire**, default Comma, pressed (free, on-word, Massed). **544 Give the word**, default M, pressed. **545 Hold the line**, default Period, pressed. The three held keys are
+stretching it. **543 Change the archers' fire**, default Comma, pressed (free, on-word, Massed). **544 Give the word**, default M, pressed. **545 Hold the line**, default Period, pressed. **546 March and fight**, default Semicolon, and **547 Guard the ground**, default Apostrophe, held with a Move or a line ([marshal-stances.md](marshal-stances.md)). The three held keys above are
 read only while the order panel is open, or while the Seat's command mouse is live (the mouse gives orders with the panel shut: Shift with a right click queues, Control with a right click on an enemy marks, Alt keeps the widths; Seat contract Deviations row 140, this contract's row 59); the three pressed keys act on the selected companies whenever the player commands the team
 (`IsPlayerGeneral || IsPlayerSergeant`, the question the panel asks before it opens), and their defaults are in none of the eight
 categories the mission's scene layer reads; they are vanilla's keys too, so they still act with the panel closed (zoom, banners), and Left Alt has one more
