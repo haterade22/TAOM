@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using HarmonyLib;
 using TaleWorlds.Engine;
@@ -15,7 +16,8 @@ namespace TAOM.Features.OrderFlagColour.Hooks;
 /// point (lines 515-516) and calls SetAlpha, FadeIn or FadeOut on it (lines 517-528). The prefix keeps the list's count in <c>__state</c> and the
 /// postfix turns only the flags the loop just created into neon green arrowheads (<see cref="OrderFlagTint.Apply"/>), so each marker changes once,
 /// at creation, and the base game's alpha and fades still act on it. On every call the postfix then turns the flag at the index to the facing
-/// the drawing method's prefix set (<see cref="OrderMarkerFacing"/>), after vanilla's SetFrame. Every caller goes through this one list: the drag
+/// the drawing method's prefix set (<see cref="OrderMarkerFacing"/>), after vanilla's SetFrame, and sizes it by its distance from the combat
+/// camera (<see cref="OrderMarkerSizing"/>, read once per drawing at index 0, where every drawing method starts). Every caller goes through this one list: the drag
 /// preview (giveOrder false), the placed markers after release (giveOrder true, FadeOut), the destination preview (alpha 0.7) and the forming
 /// and facing previews (lines 303, 316, 335, 348, 421). It stands down in a multiplayer session (the order code there is the server's), and acts
 /// in every single-player battle. Its callers are the placer's own preview methods in the mission screen tick, on the main thread.
@@ -29,17 +31,33 @@ public static class Patch179_OrderFlagColour
     public static void Prefix(List<GameEntity> ____orderPositionEntities, out int __state) =>
         __state = GameNetwork.IsMultiplayer ? -1 : ____orderPositionEntities.Count;
 
+    [ThreadStatic]
+    private static OrderMarkerSizing _sizing;
+
     [HarmonyPostfix]
-    public static void Postfix(List<GameEntity> ____orderPositionEntities, int entityIndex, in Vec3 groundPosition, int __state)
+    public static void Postfix(OrderTroopPlacer __instance, List<GameEntity> ____orderPositionEntities, OrderController? ____orderController, int entityIndex,
+        in Vec3 groundPosition, int __state)
     {
         if (__state < 0)
             return;
         foreach (var index in OrderFlagTint.CreatedIndexes(__state, ____orderPositionEntities.Count))
             OrderFlagTint.Apply(____orderPositionEntities[index]);
 
-        if (entityIndex < 0 || entityIndex >= ____orderPositionEntities.Count || !OrderMarkerFacing.TryAt(groundPosition.AsVec2, out var x, out var y))
+        if (entityIndex < 0 || entityIndex >= ____orderPositionEntities.Count)
             return;
-        var frame = OrderMarkerFacing.Frame(in groundPosition, x, y);
+        if (entityIndex == 0)
+            _sizing = OrderMarkerSizing.Read(__instance.MissionScreen?.CombatCamera, ____orderController?.SelectedFormations);
+        var scale = _sizing.At(in groundPosition);
+        var faced = OrderMarkerFacing.TryAt(groundPosition.AsVec2, out var x, out var y);
+        if (!faced && !(scale > 1f))
+            return;
+        if (!faced)
+        {
+            x = 0f;
+            y = 1f;
+        }
+
+        var frame = OrderMarkerFacing.Frame(in groundPosition, x, y, scale);
         ____orderPositionEntities[entityIndex].SetFrame(ref frame);
     }
 }
