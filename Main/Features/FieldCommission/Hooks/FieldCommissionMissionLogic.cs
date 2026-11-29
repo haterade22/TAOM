@@ -1,7 +1,9 @@
+using System;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Party;
 using TaleWorlds.Core;
 using TaleWorlds.MountAndBlade;
+using TAOM.Core.Logging;
 using TAOM.Features.CoopInterop;
 
 namespace TAOM.Features.FieldCommission.Hooks;
@@ -33,6 +35,18 @@ public sealed class FieldCommissionMissionLogic : MissionLogic
     {
         base.OnAgentRemoved(affectedAgent, affectorAgent, agentState, blow);
 
+        try
+        {
+            RegisterKill(affectedAgent, affectorAgent, agentState);
+        }
+        catch (Exception ex)
+        {
+            Outcomes.Swallowed("FieldCommission", "FieldCommissionMissionLogic.OnAgentRemoved", ex);
+        }
+    }
+
+    private void RegisterKill(Agent affectedAgent, Agent affectorAgent, AgentState agentState)
+    {
         if (!_active || !_coopSession.IsAuthority
             || affectedAgent == null || affectorAgent == null
             || affectedAgent.IsMount || affectorAgent.IsMount

@@ -109,7 +109,7 @@ public class CreatureBanditMissionBehavior : MissionLogic
                 agentState, hasAffector: affectorAgent != null))
             return;
 
-        affectedAgent.Origin?.SetRouted(isOrderRetreat: false);
+        Guarded(() => affectedAgent.Origin?.SetRouted(isOrderRetreat: false));
         Interlocked.Increment(ref CreatureBanditDiag.BackstopCount);
         CreatureBanditDiag.Enqueue(new CreatureDiagEvent(CreatureDiagEventKind.Backstopped, CreatureBanditDiag.SerialOf(affectedAgent),
             Mission?.CurrentTime ?? float.NaN, Thread.CurrentThread.ManagedThreadId, MissionThreadGuard.IsOnMainThread));
