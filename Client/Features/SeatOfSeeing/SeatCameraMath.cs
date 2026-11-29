@@ -40,6 +40,9 @@ internal static class SeatCameraMath
     /// <summary>Metres per second at the given height; the Fords camera's speed.</summary>
     internal static float PanSpeed(float height) => FordsCameraMath.PanSpeed(height);
 
+    /// <summary>The lift axis: the sink key alone moves it. Nothing rises on a key; the wheel sets the height (Space is the Show all routes key).</summary>
+    internal static float LiftAxis(bool sinkDown) => sinkDown ? -1f : 0f;
+
     /// <summary>Metres per second of rise or sink at the given height.</summary>
     internal static float LiftSpeed(float height) => LiftSpeedBase + LiftSpeedPerMetre * height;
 

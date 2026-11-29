@@ -75,7 +75,7 @@ lighter than `0xFFFF3B30`.
   the others keep their ground probes. The head is 3.5 m wide, the shaft 1.2 m.
 - At most 160 pieces are drawn. When the roads want more, every leg keeps its head while any is left, the rest are shared in turn, and a cut
   shaft is split evenly over its whole length.
-- **All routes:** while the Seat is up, holding the "Show all routes" key (game key 548, category `TaomMarshalHotKeyCategory`, default Space, rebindable under Options > Keybindings > Action, read as a game key) adds the roads of every own company that has soldiers, after the selected ones; release removes them. The press or release redraws at once, and the 4 Hz refresh and the pool are unchanged. Outside the Seat the key does nothing. The Seat's controller is shut, so the hero does not jump; Space also rises the view (game key 14), which is a separate key. The Order arrows setting still applies.
+- **All routes:** while the Seat is up, holding the "Show all routes" key (game key 548, category `TaomMarshalHotKeyCategory`, default Space, rebindable under Options > Keybindings > Action, read as a game key) adds the roads of every own company that has soldiers, after the selected ones; release removes them. The press or release redraws at once, and the 4 Hz refresh and the pool are unchanged. Outside the Seat the key does nothing. The Seat's controller is shut, so the hero does not jump, and the Seat's flight no longer reads the jump key (the wheel sets the height), so Space only shows routes. The Order arrows setting still applies.
 - Hidden when the panel is closed, in a deployment (no road to show), when the setting is off, after a fault and at teardown.
 
 ## Configuration

@@ -132,7 +132,7 @@ internal sealed class SeatScreenAdapter : ISeatScreenAdapter
     public SeatInput ReadInput(float dt)
     {
         var input = _screen.SceneLayer.Input;
-        var lift = (input.IsGameKeyDown((int)GameKeyDefinition.Jump) ? 1f : 0f) - (input.IsGameKeyDown((int)GameKeyDefinition.Crouch) ? 1f : 0f);
+        var lift = SeatCameraMath.LiftAxis(input.IsGameKeyDown((int)GameKeyDefinition.Crouch));
 
         var looksWithMouse = !_screen.MouseVisible || LookHeld();
         var (yaw, pitch) = looksWithMouse

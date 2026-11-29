@@ -59,7 +59,7 @@ in a pure type.
 - `SeatScreenAdapter` (client) owns every read and write on `MissionScreen` and `MissionMainAgentController`, including the controller
   gate. `SeatView` builds one per mission with `new SeatScreenAdapter(MissionScreen, Mission)`; its fields are readonly and never null,
   nothing registers it, and a server has no null for it because no core code calls it and TAOM.Client does not load there. The flight keys
-  are the engine's named `GameKeyDefinition.Jump`, `Crouch` and `Zoom`. The frame ends the way the tail of `MissionScreen.UpdateCamera` ends (camera frame and bearing, vertical field of view from the
+  are the engine's named `GameKeyDefinition.Crouch` and `Zoom` (the Seat no longer reads `Jump`). The frame ends the way the tail of `MissionScreen.UpdateCamera` ends (camera frame and bearing, vertical field of view from the
   view angle the player had at entry, floored at 50 degrees, `SceneView.SetCamera`, `Mission.SetCameraFrame` with the listener at most
   16 m above the ground), then keeps the view sharp: `scene.SetDepthOfFieldParameters(0f, 0f, false)` and
   `scene.SetDepthOfFieldFocus(0f)`, the two calls of the tail of `UpdateCamera`, which a Seat frame skips. Without them the view stays
@@ -468,7 +468,7 @@ and every mission would pay that each frame. An unbound key reads as not pressed
 | Action | Source |
 |--------|--------|
 | Fly along the ground | movement axes, with the engine's 0.2 dead zone; with the cursor shown, a pointer within 0.01 of a window edge adds a full push that way, fading to nothing over a further 0.02 (`SeatEdgeScroll`, `Input.MousePositionRanged`); the sum is held to 1 and the speed is multiplied by `SeatPanSpeed` |
-| Rise, sink | game keys 14 (jump, default Space) and 15 (crouch, default Z), rebindable. Holding the rise key also holds Marshal's Word's "Show all routes" (game key 548, default Space, a separate rebindable key; [order-arrows.md](order-arrows.md)) |
+| Sink | game key 15 (crouch, default Z), rebindable. There is no rise key: Space is Marshal's Word's "Show all routes" key in the Seat (game key 548, [order-arrows.md](order-arrows.md)), and the height comes from the wheel (below), which reaches the same lowest and highest height the rise did (1.5 m to 110 m, or the scene's room) |
 | Fly twice as fast | game key 24 (zoom); doubles the ground speed and the rise speed |
 | Change height | mouse wheel: a notch away from you multiplies the target height by 0.88, and the view eases toward it by `1 - exp(-12 dt)` a frame (`SeatZoom`); the target is held to the lowest height and to the highest, or the room under the scene's height limit, so the cap and the target agree; a lift key moves the target by what it moved the height, so a notch during a lift still takes its full step, and any other change of the flight's height (an entry, a hand-back) clears the target |
 | Look | the mouse, with the engine's sensitivity and invert setting; the sticks when no mouse is active; with a cursor shown, the middle button |
@@ -636,7 +636,7 @@ NOT REACHED; `--issue 0 --sessions 2` over one session of each feature exits 0.
 1. Press Q after the deployment ends. The view rises and the log shows `[Check] id=taom.seat-of-seeing.enter result=pass`. A result only
    a person can see: the blend is smooth, the hero stands still. The first press in a mission shows one message that the same key
    returns to the hero.
-2. Fly: WASD, Space and Z (game keys 14 and 15, rebindable), the wheel, the mouse. After about a second
+2. Fly: WASD, Z to sink (game key 15, rebindable), the wheel to go up or down, the mouse. Space shows all routes and does not rise. After about a second
    `taom.seat-of-seeing.frames result=pass` appears (60 frames).
 3. Press Q again. In third person the view glides back to the hero; from first person it is at once. The log shows
    `taom.seat-of-seeing.leave ... reason=key` and, in third person, `taom.seat-of-seeing.glide result=pass ... elevation=set`.
@@ -914,7 +914,7 @@ PASS text names the build, the `[Session]` swallowed counts and `errors=` of the
 
 **What a PASS does not prove**, because only a person or a further run can:
 
-- The physical key and the engine's input reads. `TrialInput` stands in for `ReadInput`, so the game keys 14, 15 and 24, the movement
+- The physical key and the engine's input reads. `TrialInput` stands in for `ReadInput`, so the game keys 15 and 24, the movement
   axes, the wheel and the mouse are not exercised, and neither is the two-part key test or a rebind.
 - How the blend and the glide look, whether the picture stays sharp, and whether the hero shows or hides correctly. The five pictures are
   the only look at the frame.
