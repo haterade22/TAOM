@@ -104,7 +104,7 @@ After the core agents complete, assess whether the findings warrant additional f
 
 ## Step 2d: Cross-examination (before any finding becomes a fix)
 
-Read `.claude/skills/review-gemini/references/cross-exam.md` and follow its "Procedure": every outside finding gets a refute pass by a `deep-reviewer`, every Claude CRITICAL or HIGH gets one by Gemini, and a finding dropped there goes in the report under REFUTED with the line that refutes it.
+Read `.claude/skills/review-gemini/references/cross-exam.md` and follow its "Procedure": every outside finding gets a refute pass by a `deep-reviewer`, every Claude CRITICAL or HIGH gets one by Gemini when Step 0 authorized the outside run (without it, send nothing to Gemini and name that pass in the report as owed before merge), and a finding dropped there goes in the report under REFUTED with the line that refutes it.
 
 ## Step 3: Compile Report
 
