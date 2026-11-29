@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Concurrent;
+using TAOM.Core.Logging;
 using TAOM.Features.AdvancedCombat;
 
 namespace BehaviorTreeWrapper;
@@ -14,6 +15,9 @@ namespace BehaviorTreeWrapper;
 /// </summary>
 public sealed class DeferredCallbackQueue
 {
+    /// <summary>The <see cref="OutcomeCounter"/> id that counts callbacks which threw during a drain.</summary>
+    public const string FailureCounterId = "BehaviorTreeWrapper.DeferredCallback";
+
     private readonly ConcurrentQueue<Action> _queue = new();
     private readonly Action<string>? _report;
 
@@ -51,7 +55,8 @@ public sealed class DeferredCallbackQueue
     /// <summary>
     /// Runs, in order, every callback queued before this call and returns how many ran. A callback
     /// queued while draining waits for the next drain, so a replayed callback that queues another
-    /// cannot spin this loop.
+    /// cannot spin this loop. A callback that throws is counted and reported, and the rest still run:
+    /// the caller is a mission tick, which must not lose its frame to one parked callback.
     /// </summary>
     public int Drain()
     {
@@ -60,7 +65,15 @@ public sealed class DeferredCallbackQueue
         while (ran < budget && _queue.TryDequeue(out Action callback))
         {
             ran++;
-            callback();
+            try
+            {
+                callback();
+            }
+            catch (Exception ex)
+            {
+                Outcomes.Counter(FailureCounterId).Fail();
+                Outcomes.Swallowed("BehaviorTreeWrapper", "DeferredCallbackQueue.Drain", ex);
+            }
         }
         return ran;
     }

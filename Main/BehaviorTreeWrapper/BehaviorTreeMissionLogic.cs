@@ -115,13 +115,13 @@ public class BehaviorTreeMissionLogic : MissionLogic
 
     public void UnSubscribe(BannerlordBTListener listener)
     {
-        if (actions[listener.SubscribesTo].Remove(listener))
+        if (actions.TryGetValue(listener.SubscribesTo, out List<BannerlordBTListener> value) && value.Remove(listener))
             Interlocked.Decrement(ref _listenerCounts[(int)listener.SubscribesTo]);
     }
 
     public void Subscribe(BannerlordBTTickListener listener)
     {
-        tickListeners.Add((listener, 0.0));
+        if (!tickListeners.Exists(t => t.listener == listener)) tickListeners.Add((listener, 0.0));
     }
 
     public void UnSubscribe(BannerlordBTTickListener listener)
@@ -197,7 +197,7 @@ public class BehaviorTreeMissionLogic : MissionLogic
             {
                 elapsedTime = 0.0;
                 tickListeners[num] = (listener, elapsedTime);
-                listener.Notify(_dtArgs);
+                listener.TryNotify(_dtArgs);
                 if (tickListeners.Count == 0)
                     break;
             }

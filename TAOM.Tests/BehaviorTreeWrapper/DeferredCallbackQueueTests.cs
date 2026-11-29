@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Threading;
 using BehaviorTreeWrapper;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using TAOM.Core.Logging;
 using TAOM.Features.AdvancedCombat;
 
 namespace TAOM.Tests.BehaviorTreeWrapper;
@@ -69,6 +70,24 @@ public class DeferredCallbackQueueTests
         Assert.AreEqual(0, queue.Count);
         Assert.AreEqual(0, queue.Drain());
         Assert.AreEqual(0, ran);
+    }
+
+    [TestMethod]
+    public void Drain_AThrowingCallback_DoesNotStopTheOnesBehindIt_AndIsCounted()
+    {
+        var queue = new DeferredCallbackQueue();
+        long failsBefore = Outcomes.Counter(DeferredCallbackQueue.FailureCounterId).Fails;
+        var order = new List<int>();
+        queue.Enqueue(() => order.Add(1));
+        queue.Enqueue(() => throw new InvalidOperationException("boom"));
+        queue.Enqueue(() => order.Add(3));
+
+        int ran = queue.Drain();
+
+        Assert.AreEqual(3, ran);
+        CollectionAssert.AreEqual(new[] { 1, 3 }, order);
+        Assert.AreEqual(0, queue.Count);
+        Assert.AreEqual(failsBefore + 1, Outcomes.Counter(DeferredCallbackQueue.FailureCounterId).Fails);
     }
 
     [TestMethod]
