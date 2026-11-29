@@ -1,0 +1,115 @@
+# Battle HUD look
+
+## Overview
+
+The standard battle HUD (the order bar and its troop cards first) wears the TAOM look: stone tiles, pale gold for the selected
+state, cream text in `minionpro`. It is done with brushes and small UIExtenderEx extensions only. No vanilla prefab is replaced, no
+Harmony patch is added, no art file is added, and there is no switch back to the vanilla look.
+
+## Why This Exists
+
+- **Vanilla behavior:** the order bar uses a light square tile, a neon green card glow, white Fira text and a white sub-menu arrow.
+  The troop cards already wear TAOM stone through `ui_taom` sprites of the vanilla names.
+- **TAOM requirement:** Luiz asked for the standard battle HUD to look like TAOM, with stability first.
+- **Without this feature:** a TAOM card sits in a vanilla-looking bar.
+
+## Architecture
+
+### Design Challenge
+
+Vanilla brushes are loaded from Native files that TAOM does not own. A same-name brush shadows the vanilla one whole, which would
+break every state TAOM does not restate.
+
+### Solution Approach
+
+`Main/_Module/GUI/Brushes/TAOMBattleHud.Order.xml` declares brushes with `OverrideBrush="<vanilla name>"`. Engine facts, read in the
+v1.5.7 decompile (`pwsh tools/taom-src.ps1 path BrushFactory`):
+
+- `BrushFactory.LoadBrushFrom` queues a brush that names `OverrideBrush` and asserts if it also names `BaseBrush` (lines 469-475).
+- `LoadBrushFromFileAux` stores every brush of the file under its own `Name` first (`_brushes[brush.Name] = brush`). After the file
+  has loaded, each queued brush runs `FillForOverride(current brush of the target name)`, then its own attributes are applied, and
+  it is stored under the target name (lines 912-924). A missing target asserts "Failed to find brush for override".
+- Layers and styles in the override merge by name into the copied brush (`LoadBrushFrom`: `brush.GetLayer(name)` then
+  `LoadBrushLayerInto`, `brush.GetStyle(name)` then `LoadStyleInto`); unnamed ones are added, and a new layer is added to every style
+  (`Brush.AddLayer`).
+- The depot lists files in module order, Native first (`ResourceDepot.CollectResources` fills one dictionary in location order),
+  so Native's `Order.xml` has loaded when `TAOMBattleHud.Order.xml` does.
+- **The override needs its own `Name`.** The first store uses `brush.Name`; with no `Name` that key is null and the dictionary
+  throws, which `LoadBrushFile` catches and the rest of the file is dropped. With the target's own name the brush would be its own
+  "current brush" and copy an empty brush into itself. The vanilla NavalDLC brushes follow the same pattern (a new `Name` plus
+  `OverrideBrush`). `HudBrushOverrideGateTests` pins this.
+- A vanilla brush that another vanilla brush copied with `BaseBrush` at load (`Order.Card.Highlight.Ranged` from `...Melee`) is not
+  changed by overriding its source, so each gets its own entry.
+
+Deviation from the plan, found in the engine: the order button size is not read from a declared layer size. The prefab constants
+(`OrderItemBar.xml`, `OrderSetBar.xml`) resolve to the sprite width minus `ExtendLeft` and `ExtendRight` of the brush layer
+(`ConstantDefinition.GetValue`, `BrushLayerWidth`); `OverridenWidth` is ignored there. So the override keeps the vanilla 100 by 100
+sprite on the `Default` layer, hides it, and draws the stone plate (`Order\SiegeItemBackground`, 146 square, stretched to the
+75 by 75 button) on the `Highlight` layer, with a new `Glow` layer above it for the gold states. Buttons, the sub-menu place and the
+Seat panel hit areas keep their size.
+
+The icon colour is not on `Order.Icons.Square`: `IconBrushWidget.UpdateIcon` copies only the sprite from it, so the tint is on
+`Order.Icon` (cream, pale gold when selected or hovered). The button background has no hover state (the prefab sets
+`OverrideDefaultStateSwitchingEnabled`), so hover shows on the icon only.
+
+If the in-game check shows that `OverrideBrush` does not take effect, the fallback is a full same-name copy of each vanilla brush in
+the same file (`Name` equal to the vanilla name), and this section records why.
+
+## Configuration
+
+None. No MCM setting.
+
+### Current Values
+
+| Part | Look |
+|------|------|
+| Order button | stone plate; Active: pale gold glow (#F0CE80, ColorFactor 1.6, alpha 0.55); PartiallyActive: gold (#D6B266, alpha 0.6); Disabled: ColorFactor 0.4 |
+| Order icon | cream #EFE7D2; pale gold #F0CE80 selected or hovered |
+| Button name | `minionpro` 13 (radial 16), cream, black outline 0.3 |
+| Key letter | `minionpro` 18, gold #D6B266 |
+| Card selection glow | pale gold #F0CE80, ColorFactor 2, alpha 0.5 (melee and ranged) |
+| Card count | `minionpro`, cream |
+| Disabled card | TAOM default card at ColorFactor 0.45 |
+| Sub-menu arrow | gold #D6B266 (SetAttribute extension) |
+
+## Key Files
+
+| File | Purpose |
+|------|---------|
+| `Main/_Module/GUI/Brushes/TAOMBattleHud.Order.xml` | the override brushes |
+| `Client/Features/BattleHudLook/UI/OrderPointerTintPrefab.cs` | gold tint of the sub-menu arrow in `OrderSetBar` |
+| `TAOM.Tests/Features/BattleHudLook/HudBrushOverrideGateTests.cs` | gate for every `TAOMBattleHud.*.xml` |
+| `TAOM.Tests/Features/BattleHudLook/OrderBarLookPinTests.cs` | pins the pointer path, the `@MarginLeft='115'` path and the size layer |
+
+## Dependencies
+
+Native brushes `Order.*` and the prefabs `OrderSetBar`, `OrderItemBar`, `OrderTroopItem`. The Seat relay finds
+`OrderItemButtonWidget` and `OrderTroopItemBrushWidget` by type; neither is touched. A TAOM branch that inserts into `OrderSetBar` at
+`descendant::Widget[@MarginLeft='115']/Children` keeps working; that attribute is pinned. A mod loaded later that restyles the same
+`Order.*` brushes wins.
+
+## Tests
+
+- `HudBrushOverrideGateTests`: each `OverrideBrush` target is a Native brush (LiveInstall); none names both `OverrideBrush` and
+  `BaseBrush`; each override has a unique `Name` that is not its target's; each target is overridden once; every sprite is in
+  `ui_taom` or `ui_group1` (AlwaysLoad), or `ui_order` for `TAOMBattleHud.Order*` files; every font is a `GUI/Fonts` file.
+- `OrderBarLookPinTests`: the pointer path matches the vanilla arrow once; the `@MarginLeft='115'` paths match once; the size layer
+  keeps the vanilla 100 by 100 sprite with no extends; the plate is on the `Highlight` layer.
+
+## How to verify in game
+
+**Preconditions:** a custom battle with several formations; the Seat of Seeing if the panel clicks are to be checked.
+
+1. F1 with a formation selected: the selected card glows pale gold, not green. UNVERIFIED until played.
+2. F1 to F9 menu: buttons are stone tiles of the same size as before, the sub-menu opens in the same place, the active order is
+   gold, names are cream, key letters gold, the arrow gold. UNVERIFIED until played.
+3. Radial option: same colours and fonts. No `Failed to find brush for override` or `Failed to load brush from file` in the rgl log.
+4. With the Seat panel clicks branch installed: clicks on order buttons and cards still act.
+
+## Changelog
+
+- 2026-11-30: order bar brushes and the arrow tint (plan jobs 1 and 2); the `OverrideBrush` mechanism checked in the engine source.
+
+## GitHub Issue
+
+- **Issue:** none. Luiz waived new GitHub issues for this work.
