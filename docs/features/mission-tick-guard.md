@@ -104,6 +104,9 @@ In a custom battle, open Mod Options, the TAOM Crash Report page, QA Dev Trigger
 - A throw before the clear or after the launch needs no restore.
 - A throw every frame skips every agent tick: degraded play, though menus still work.
 - After PatchShield swallows a missing-API exception on `Mission.OnTick` it strips TAOM's prefix there (owner `com.taom.mod` is not on its protected list), so later calls are not recovered (FOLLOW-UP L1 in the plan 028 review record).
+  The log still shows `[TickRecovery] armed` after such a strip. Moving the two classes under the protected `TAOM.CrashGuards` id would keep the prefix, but `CrashGuardHarmonyTests.CrashGuardPatchClasses_NameNoTaleWorldsMember` refuses them while the patch bodies read `Mission.tickCompleted` directly (tried 29 Nov 2026); the read would first have to move into an adapter method called inside a try.
+- The restore count is per process, not per battle: a later battle's first restore logs only once the process-wide count reaches the next of 1, 2, 10, 100. Patch37 still writes the exception itself.
+- UNVERIFIED: on the inline agent tick (loading and fast-forward frames pass `asyncAITick: false`, MissionState.cs:178, :189), a throw inside `TickAgentsAndTeamsImp` before it sets the flag takes the restore cell. That is safe only if the native parallel driver behind `TWParallel.For` has joined every worker before the exception reaches the main thread; the native side was not decompiled. Before this fix the same throw froze the battle.
 - A foreign `Priority.First` finalizer registered earlier that swallows hides the exception from the guard.
 
 ## Changelog

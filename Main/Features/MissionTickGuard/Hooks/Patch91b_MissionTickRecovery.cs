@@ -29,7 +29,7 @@ public static class MissionTickRecoveryWiring
             AccessTools.FieldRef<Mission, bool>? field = null;
             string fieldNote = "resolved";
             try { field = AccessTools.FieldRefAccess<Mission, bool>("tickCompleted"); }
-            catch (Exception ex) { fieldNote = $"{ex.GetType().Name}: {ex.Message}"; }
+            catch (Exception ex) { fieldNote = $"{ex.GetType().Name}: {ex.Message}"; /* swallow-ok: the reason is logged in the off line below */ }
 
             bool launchMark = HasPatch(LaunchTarget(), typeof(Mission_TickAgentsAndTeamsAsync_LaunchMark_Patch), needPrefix: false);
             bool recovery = HasPatch(OnTickTarget(), typeof(Mission_OnTick_TickRecovery_Patch), needPrefix: true);
@@ -44,14 +44,14 @@ public static class MissionTickRecoveryWiring
         {
             TickHandshakeRecovery.Instance.Arm(false, false, false);
             try { logger.LogWarning($"{Tag} off: arming threw {ex.GetType().Name}: {ex.Message}"); }
-            catch { /* never throw into the game-init batch */ }
+            catch { /* swallow-ok: never throw into the game-init batch */ }
         }
     }
 
     internal static void LogRestore(Exception? exception, long count)
     {
         try { _logger?.LogError($"{Tag} Mission.OnTick threw {exception?.GetType().Name}: {exception?.Message} after it cleared tickCompleted and before the agent tick started; restored the flag so the next frame does not wait forever. This frame's agent tick is skipped (restore #{count})."); }
-        catch { /* a log failure must never replace the mission's exception */ }
+        catch { /* swallow-ok: a log failure must never replace the mission's exception */ }
     }
 
     private static MethodBase? OnTickTarget() => AccessTools.Method(typeof(Mission), nameof(Mission.OnTick), new[] { typeof(float), typeof(float), typeof(bool), typeof(bool) });
