@@ -282,15 +282,23 @@ class Terrain:
 
     def node_heights(self, index: int, min_height: float, max_height: float) -> Grid:
         """Heights in metres. `min_height` and `max_height` are attributes of `<terrain>` in scene.xscene."""
-        raw, at = self._node("HGHT", index)
-        (length,) = _unpack("<I", raw, at)
-        grid = decode_gray_png(raw[at + 4:at + 4 + length])
+        grid = decode_gray_png(self.height_png(index))
         span = max_height - min_height
         grid.values = [min_height + v / 65535 * span for v in grid.values]
         return grid
 
     def node_weights(self, index: int) -> dict[int, Grid]:
         """Layer slot -> weight image (0 to 255), for the slots the node uses. Slot i is layer i of `<layers>`."""
+        return {slot: decode_gray_png(png) for slot, png in self.weight_pngs(index).items()}
+
+    def height_png(self, index: int) -> bytes:
+        """The node's 16-bit greyscale PNG as stored, for a caller that decodes images itself."""
+        raw, at = self._node("HGHT", index)
+        (length,) = _unpack("<I", raw, at)
+        return raw[at + 4:at + 4 + length]
+
+    def weight_pngs(self, index: int) -> dict[int, bytes]:
+        """Layer slot -> the 8-bit greyscale PNG as stored, for the slots the node uses."""
         raw, at = self._node("WGHT", index)
         out = {}
         for slot in range(WEIGHT_SLOTS):
@@ -298,7 +306,7 @@ class Terrain:
             at += 4
             if present:
                 (length,) = _unpack("<I", raw, at)
-                out[slot] = decode_gray_png(raw[at + 4:at + 4 + length])
+                out[slot] = raw[at + 4:at + 4 + length]
                 at += 4 + length
         return out
 

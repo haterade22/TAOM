@@ -127,10 +127,24 @@ terrain height under it has a median of 0.065 m, and 90 percent of 25,253 vertic
 scenes give a larger median (Helm's Deep 0.25 m, Minas Tirith 2.3 m) because their navmesh lies on built floors.
 `tools/tests/test_scene_bin.py` holds this as a test against the install.
 
+## Entities in `scene.xscene`
+
+An entity's `<transform>` holds `position`, `rotation_euler` and sometimes `scale`, relative to its parent
+(`<children>` nests entities). World position = parent position + parent rotation x parent scale x local position.
+The rotation order is the engine's `Mat3.ApplyEulerAngles` [TaleWorlds.Library, v1.5.7]: about up (z), then about the
+entity's own side (x), then about its own forward (y), so the matrix is `Rz(z) * Rx(x) * Ry(y)` with side +x,
+forward +y and up +z. That a scene file's `rotation_euler` uses this order is taken from the engine using the same
+type for it; TAOM_Map's nested entities with navmesh ids turn only about up, so the files could not confirm the tilt
+order. **Entity positions and the navmesh share one frame** [TAOM]: a top-level entity whose script holds navmesh id
+N lies a median 0.9 m from the nearest face of group N, and at most 4.0 m (Helm's Deep, 25 cases, 2026-11-28).
+
 ## Tools
 
 - `tools/scene_bin.py`: `read_navmesh`, `navmesh_islands`, `read_terrain` (`node_heights`, `node_weights`),
   `HeightField` and `navmesh_terrain_gap`.
 - `tools/audit_scene_navmesh.py`: the island and script id report above.
+- `tools/scene_map.py`: a top-down map page per scene (terrain, navmesh islands and face groups, entities by kind,
+  the small island list and the script ids no face carries), and with `--all --out-dir <folder>` a page for every
+  scene plus an index sorted by findings. Use it to look at what the audit lists.
 - The flora-only terrain node gate reads the layer masks in `scene.xscene`, not this file:
   [terrain-layer-gate.md](terrain-layer-gate.md).

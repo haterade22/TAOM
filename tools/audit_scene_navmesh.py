@@ -50,6 +50,7 @@ from _gamedir import DEFAULT_GAME_ROOT, game_dir  # noqa: E402
 
 DEFAULT_MODULES = ("TAOM", "TAOM_Map")
 DEFAULT_SMALL = 50   # TAOM_Map 2026-11-28: of 455 secondary islands 423 are under 50 faces, the rest 60 or more
+NAVMESH_NAME = re.compile(r"nav(?:igation)?mesh", re.IGNORECASE)
 NAVMESH_VARIABLE = re.compile(rb'<variable name="([^"]*nav(?:igation)?mesh[^"]*)" value="(-?\d+)"', re.IGNORECASE)
 
 
