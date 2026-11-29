@@ -30,7 +30,7 @@ One Harmony category, `Patch178_WreckageRecovery` (GameInit), declared by `Wreck
 
 The rules are pure and tested in `WreckageRecoveryRules`. A troop is recoverable when it is wounded (a dead roster is never read), not a hero, at or below vanilla's tier limit, and `IDesertionRecruitGuard.WouldDesertFromParty(MainParty, troop)` is false. The same troop in both sides' rosters is one entry, with the counts summed. The guard is the rule prisoner recruitment, volunteers and tavern mercenaries use, so with alignment desertion off, other-side wounded can still join, as other-side prisoners can be recruited.
 
-The surgeon is `MobileParty.EffectiveSurgeon`: the assigned surgeon while he is in the party, otherwise the leader. With no surgeon assigned, the player's own Medicine decides, as in every other healing path; vanilla used the best healer in the party.
+The surgeon is `MobileParty.EffectiveSurgeon`: the assigned surgeon while that hero is in the party, otherwise the leader. With no surgeon assigned, the player's own Medicine decides, as in every other healing path; vanilla used the best healer in the party.
 
 ### Co-op
 
