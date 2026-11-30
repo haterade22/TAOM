@@ -50,6 +50,7 @@ This skill owns none of these procedures. Open the owner and follow it; come bac
 | Creature or rider clips | [creature-animation-blender-mcp-workflow.md](../../../docs/ai-includes/creature-animation-blender-mcp-workflow.md) |
 | Bought quadruped pack onto the horse skeleton | [quadruped-pack-to-horse-skeleton-workflow.md](../../../docs/ai-includes/quadruped-pack-to-horse-skeleton-workflow.md) |
 | Humanoid race rig, retargeted human clips | [troll-race-arp-retargeting-workflow.md](../../../docs/ai-includes/troll-race-arp-retargeting-workflow.md), [troll-race.md](../../../docs/features/troll-race.md) |
+| See a rigged mesh move under a game clip before a Kit import | `tools/blender/anim_preview.py` (`apply_clip`, `restore`); any skeleton of any module |
 | Skeleton, clip and rig export rules | [bannerlord-skeleton-authoring.md](../../../docs/reference/bannerlord-skeleton-authoring.md), `tools/blender/export_rig_for_kit.py` |
 | Weapon mesh to tpac and XML | [weapon-creation-workflow.md](../../../docs/ai-includes/weapon-creation-workflow.md) |
 | Kit buildings from measured parts | [erebor-buildings.md](../../../docs/kitbash/erebor-buildings.md), [gondor-buildings.md](../../../docs/kitbash/gondor-buildings.md) |

@@ -178,8 +178,12 @@ internal sealed class CompanyCardsAdapter : ICompanyCardsAdapter
 
     public bool PanelOpen() => _mission.IsOrderMenuOpen;
 
-    public bool ModifierDown() => TaleWorlds.InputSystem.Input.IsKeyDown(InputKey.LeftControl) || TaleWorlds.InputSystem.Input.IsKeyDown(InputKey.RightControl)
-        || TaleWorlds.InputSystem.Input.IsKeyDown(InputKey.LeftShift) || TaleWorlds.InputSystem.Input.IsKeyDown(InputKey.RightShift);
+    public CardKeys KeysDown()
+    {
+        if (TaleWorlds.InputSystem.Input.IsKeyDown(InputKey.LeftControl) || TaleWorlds.InputSystem.Input.IsKeyDown(InputKey.RightControl))
+            return CardKeys.Ctrl;
+        return TaleWorlds.InputSystem.Input.IsKeyDown(InputKey.LeftShift) || TaleWorlds.InputSystem.Input.IsKeyDown(InputKey.RightShift) ? CardKeys.Shift : CardKeys.None;
+    }
 
     /// <summary>
     /// The same writes as SeatCommandAdapter.Select (v1.5.7 OrderController: ClearSelectedFormations, SelectFormation, DeselectFormation).

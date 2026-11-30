@@ -1029,6 +1029,13 @@ def report_json(res: Result, min_rank: int, unchecked: str = "") -> None:
 
 
 def main(argv: list[str]) -> int:
+    # A snippet is a line of the scanned file. On a Windows pipe stdout is the ANSI code page,
+    # and one character outside it ended the report at that finding (#1650).
+    for stream in (sys.stdout, sys.stderr):
+        try:
+            stream.reconfigure(encoding="utf-8")
+        except (AttributeError, ValueError):
+            pass
     ap = argparse.ArgumentParser(description="Audit TAOM's Claude Code config surface for security issues.")
     ap.add_argument("--root", default=".", help="repo root to scan (default: cwd)")
     ap.add_argument("--json", action="store_true", help="machine-readable JSON output")

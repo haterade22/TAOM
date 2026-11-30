@@ -125,6 +125,7 @@ public static class CoopSettingsRelevance
         // changes a running simulation.
         "EnableReserveSteps",
         "EnableBattleGearLoot", "BattleGearLootChancePercent",
+        "EnableLargeBattles", "LargeBattleSlots",
         "EnableWandererSideTowns",
         // Camp work (#860): the men hunt, fell timber or fish from a raised camp. A work starts only behind the single-player
         // predicate (CampActivityService.GlobalBlock), and one already running when a shared campaign begins is cleared at the wait's
@@ -199,9 +200,9 @@ public static class CoopSettingsRelevance
         // Marshal's Word (M1 to M4): richer orders for YOUR companies in a single-player battle. The session is off whenever a network
         // session is active (MarshalView.MayRun asks the network fact, the engine's session or a live co-op session), so no value reaches a co-op simulation, and the
         // orders it issues go through the same OrderController a player's click does. MarshalSpacingRepair is read once at patch time and the patch stays off
-        // whenever co-op is present (MarshalSpacingPatch.Prepare), so no value of it reaches a co-op simulation either; MarshalHollowSquare and MarshalThrowersFirst are read only by a live session, and only that session writes the table the two thrower patches read, so
+        // whenever co-op is present (MarshalSpacingPatch.Prepare), so no value of it reaches a co-op simulation either; MarshalKeepShape changes only how the player's own drag is laid out inside the same array prefix that is off whenever co-op is present; MarshalHollowSquare and MarshalThrowersFirst are read only by a live session, and only that session writes the table the two thrower patches read, so
         // with no session both answer as vanilla.
-        "MarshalEnabled", "MarshalKeepArray", "MarshalArriveTogether", "MarshalShowOutlines", "MarshalHollowSquare", "MarshalSpacingRepair", "MarshalThrowersFirst",
+        "MarshalEnabled", "MarshalKeepArray", "MarshalKeepShape", "MarshalArriveTogether", "MarshalShowOutlines", "MarshalHollowSquare", "MarshalSpacingRepair", "MarshalThrowersFirst",
         "SupplyShowRouteVisual",
         // Whether YOUR game window pauses its input method outside text fields (#1447). A local window setting; no game state is read or written.
         "ImeGuardEnabled",
@@ -236,7 +237,7 @@ public static class CoopSettingsRelevance
         "FrontEndCustomBannerEditor", "FrontEndCustomClanNaming", "FrontEndCustomOptionsStage",
         // Race Abilities: the war cry is a voice line, the wave line a log message and the glow an outline
         // and sparks, all on this client only. EnableRaceAbilities stays in: it changes who fights how.
-        "RaceAbilityWarCries", "RaceAbilityMessages", "RaceAbilityGlow",
+        "RaceAbilityWarCries", "RaceAbilityMessages", "RaceAbilityGlowEffects",
         // War Chronicle (#765): the event popups are drawn on this client only. The chronicle itself runs on
         // the host; WarChronicleEnabled and WarChronicleArmyFocus stay in.
         "WarChronicleAnnouncements",

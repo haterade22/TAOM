@@ -286,7 +286,7 @@ public class CultureDoctrineConfigProviderTests
 
         var doctrine = _sut.GetCatalog().Resolve("mordor");
 
-        Assert.IsTrue(doctrine.Morale.CanPanic);
+        Assert.IsTrue(doctrine.Morale.CanPanic(0));
         Assert.AreEqual(0f, doctrine.Morale.Bravery);
         Assert.IsTrue(doctrine.Aggression.IsVanilla);
         Assert.IsTrue(doctrine.Formations.IsEmpty);
@@ -300,7 +300,7 @@ public class CultureDoctrineConfigProviderTests
 
         var morale = _sut.GetCatalog().Resolve("erebor").Morale;
 
-        Assert.IsFalse(morale.CanPanic);
+        Assert.IsFalse(morale.CanPanic(0));
         Assert.AreEqual(15f, morale.Bravery);
     }
 
@@ -312,7 +312,7 @@ public class CultureDoctrineConfigProviderTests
         var morale = _sut.GetCatalog().Resolve("erebor").Morale;
 
         Assert.AreEqual(0f, morale.Bravery);
-        Assert.IsFalse(morale.CanPanic, "the valid half of the block survives");
+        Assert.IsFalse(morale.CanPanic(0), "the valid half of the block survives");
         _logger.Received(1).LogWarning(Arg.Is<string>(m => m.Contains("morale.bravery")));
     }
 

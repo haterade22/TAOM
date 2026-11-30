@@ -12,19 +12,19 @@ public class CultureMoraleTests
     [TestMethod]
     public void Vanilla_CanPanic_AndAddsNothing()
     {
-        Assert.IsTrue(CultureMorale.Vanilla.CanPanic);
-        Assert.AreEqual(50f, CultureMorale.Vanilla.InitialMorale(50f));
+        Assert.IsTrue(CultureMorale.Vanilla.CanPanic(0));
+        Assert.AreEqual(50f, CultureMorale.Vanilla.InitialMorale(0, 50f));
     }
 
     [TestMethod]
     public void NeverRout_CannotPanic()
-        => Assert.IsFalse(new CultureMorale(neverRout: true, bravery: 0f).CanPanic);
+        => Assert.IsFalse(new CultureMorale(neverRout: true, bravery: 0f).CanPanic(0));
 
     [TestMethod]
     public void Bravery_IsAddedToTheBaseMorale_AndTheCallerClamps()
     {
-        Assert.AreEqual(65f, new CultureMorale(false, 15f).InitialMorale(50f));
-        Assert.AreEqual(40f, new CultureMorale(false, -10f).InitialMorale(50f));
+        Assert.AreEqual(65f, new CultureMorale(false, 15f).InitialMorale(0, 50f));
+        Assert.AreEqual(40f, new CultureMorale(false, -10f).InitialMorale(0, 50f));
     }
 
     [TestMethod]
@@ -38,7 +38,7 @@ public class CultureMoraleTests
 
     [TestMethod]
     public void NaNBaseMorale_PassesThroughUnchanged()
-        => Assert.IsTrue(float.IsNaN(new CultureMorale(false, 15f).InitialMorale(float.NaN)));
+        => Assert.IsTrue(float.IsNaN(new CultureMorale(false, 15f).InitialMorale(0, float.NaN)));
 }
 
 [TestClass]
@@ -162,19 +162,19 @@ public class CultureMoraleAndAggressionServiceTests
     public void Morale_On_AnswersFromTheCulturesRow()
     {
         var (morale, _, _) = Build(true, true);
-        Assert.IsFalse(morale.CanPanic("erebor"));
-        Assert.AreEqual(65f, morale.InitialMorale("erebor", 50f));
-        Assert.IsTrue(morale.CanPanic("vlandia"), "no row: vanilla");
-        Assert.IsTrue(morale.CanPanic(null));
-        Assert.AreEqual(50f, morale.InitialMorale(null, 50f));
+        Assert.IsFalse(morale.CanPanic("erebor", 0));
+        Assert.AreEqual(65f, morale.InitialMorale("erebor", 0, 50f));
+        Assert.IsTrue(morale.CanPanic("vlandia", 0), "no row: vanilla");
+        Assert.IsTrue(morale.CanPanic(null, 0));
+        Assert.AreEqual(50f, morale.InitialMorale(null, 0, 50f));
     }
 
     [TestMethod]
     public void Morale_Off_IsVanillaForEveryone()
     {
         var (morale, _, _) = Build(false, true);
-        Assert.IsTrue(morale.CanPanic("erebor"));
-        Assert.AreEqual(50f, morale.InitialMorale("erebor", 50f));
+        Assert.IsTrue(morale.CanPanic("erebor", 0));
+        Assert.AreEqual(50f, morale.InitialMorale("erebor", 0, 50f));
     }
 
     [TestMethod]

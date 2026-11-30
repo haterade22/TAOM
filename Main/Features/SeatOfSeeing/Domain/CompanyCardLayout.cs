@@ -38,8 +38,20 @@ internal static class CompanyCardLayout
     /// <summary>The row under the portrait that holds the role, the morale and the tier.</summary>
     internal const float BottomRowHeight = 28f;
 
-    /// <summary>The portrait's height: what the card leaves between its top bar and its bottom row.</summary>
-    internal static float PortraitHeight(float cardHeight) => Math.Max(0f, cardHeight - TopBarHeight - BottomRowHeight);
+    /// <summary>The stone frame of the card art (Order\melee_unit_troop_card_default) at the sides: the content sits inside it.</summary>
+    internal const float FrameSide = 7f;
+
+    /// <summary>The frame above the top bar, under the art's top gold line.</summary>
+    internal const float FrameTop = 7f;
+
+    /// <summary>The frame under the bottom row: the art's bottom gold line edges the row.</summary>
+    internal const float FrameBottom = 9f;
+
+    /// <summary>The width inside the frame, which the portrait and the bars span.</summary>
+    internal static float InnerWidth(float cardWidth) => Math.Max(0f, cardWidth - 2f * FrameSide);
+
+    /// <summary>The portrait's height: what the card leaves inside its frame between its top bar and its bottom row.</summary>
+    internal static float PortraitHeight(float cardHeight) => Math.Max(0f, cardHeight - FrameTop - TopBarHeight - BottomRowHeight - FrameBottom);
 
     /// <summary>The width over height of a character thumbnail, as the vanilla troop pictures use it (100 by 67).</summary>
     internal const float PortraitAspect = 1.5f;

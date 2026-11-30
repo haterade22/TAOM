@@ -42,6 +42,7 @@
 			<PartyTemplateStack min_value="1" max_value="16" troop="NPCCharacter.gundabad_tracker" />
 			<PartyTemplateStack min_value="1" max_value="15" troop="NPCCharacter.gundabad_bolgs_ironfang" />
 			<PartyTemplateStack min_value="1" max_value="15" troop="NPCCharacter.gundabad_dread_rider_of_the_tower" />
+			<PartyTemplateStack min_value="0" max_value="2" troop="NPCCharacter.gundabad_mountain_troll" />
 		</stacks>
 	</MBPartyTemplate>
 
@@ -2632,6 +2633,7 @@
 			<PartyTemplateStack min_value="0" max_value="20" troop="NPCCharacter.gundabad_dread_rider_of_the_tower" />
 			<PartyTemplateStack min_value="2" max_value="20" troop="NPCCharacter.gundabad_scout" />
 			<PartyTemplateStack min_value="0" max_value="20" troop="NPCCharacter.gundabad_despoiler_of_the_vale" />
+			<PartyTemplateStack min_value="0" max_value="2" troop="NPCCharacter.gundabad_mountain_troll" />
 		</stacks>
 	</MBPartyTemplate>
 
@@ -2651,6 +2653,7 @@
 			<PartyTemplateStack min_value="0" max_value="18" troop="NPCCharacter.gundabad_dread_rider_of_the_tower" />
 			<PartyTemplateStack min_value="2" max_value="19" troop="NPCCharacter.gundabad_scout" />
 			<PartyTemplateStack min_value="0" max_value="18" troop="NPCCharacter.gundabad_despoiler_of_the_vale" />
+			<PartyTemplateStack min_value="0" max_value="2" troop="NPCCharacter.gundabad_mountain_troll" />
 		</stacks>
 	</MBPartyTemplate>
 
@@ -2670,6 +2673,7 @@
 			<PartyTemplateStack min_value="0" max_value="18" troop="NPCCharacter.gundabad_dread_rider_of_the_tower" />
 			<PartyTemplateStack min_value="2" max_value="19" troop="NPCCharacter.gundabad_scout" />
 			<PartyTemplateStack min_value="0" max_value="18" troop="NPCCharacter.gundabad_despoiler_of_the_vale" />
+			<PartyTemplateStack min_value="0" max_value="2" troop="NPCCharacter.gundabad_mountain_troll" />
 		</stacks>
 	</MBPartyTemplate>
 
@@ -2686,6 +2690,7 @@
 			<PartyTemplateStack min_value="0" max_value="23" troop="NPCCharacter.gundabad_dread_rider_of_the_tower" />
 			<PartyTemplateStack min_value="2" max_value="24" troop="NPCCharacter.gundabad_scout" />
 			<PartyTemplateStack min_value="0" max_value="23" troop="NPCCharacter.gundabad_despoiler_of_the_vale" />
+			<PartyTemplateStack min_value="0" max_value="2" troop="NPCCharacter.gundabad_mountain_troll" />
 		</stacks>
 	</MBPartyTemplate>
 
@@ -2702,6 +2707,7 @@
 			<PartyTemplateStack min_value="1" max_value="24" troop="NPCCharacter.gundabad_tracker" />
 			<PartyTemplateStack min_value="0" max_value="23" troop="NPCCharacter.gundabad_dread_rider_of_the_tower" />
 			<PartyTemplateStack min_value="0" max_value="23" troop="NPCCharacter.gundabad_despoiler_of_the_vale" />
+			<PartyTemplateStack min_value="0" max_value="2" troop="NPCCharacter.gundabad_mountain_troll" />
 		</stacks>
 	</MBPartyTemplate>
 

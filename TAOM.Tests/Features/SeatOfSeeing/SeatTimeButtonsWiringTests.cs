@@ -191,7 +191,7 @@ public class SeatTimeButtonsWiringTests
     {
         var adapter = Flat(Source("Client/Adapters/SeatScreenAdapter.cs"));
 
-        StringAssert.Contains(adapter, "var overPanel = SeatPanelYieldRule.PressOverPanel(_relay is { PointerOverTarget: true }, SeatPresence.PointerOverTimeButtons);");
+        StringAssert.Contains(adapter, "var overPanel = SeatPanelYieldRule.PressOverPanel(_relay is { PointerOverTarget: true }, SeatPresence.PointerOverCard, SeatPresence.PointerOverTimeButtons);");
     }
 
     [TestMethod]

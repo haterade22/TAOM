@@ -14,4 +14,7 @@ public interface IRaceCombatModifiersResolver
     // Health to add on top of the engine's campaign base (RaceCombatModifiers.EngineBaseHitPoints) for this race:
     // its row's BaseHitPoints minus the base, or 0 under the same conditions Resolve returns Neutral.
     int BaseHitPointsBonus(int? raceId);
+
+    /// <summary>What a hit on a fighter of this race is multiplied by, or 1 where <see cref="Resolve"/> returns Neutral.</summary>
+    float IncomingDamageMultiplier(int? raceId);
 }

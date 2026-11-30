@@ -36,6 +36,7 @@
        player's party. -->
   <Troop id="cave_troll" resource_id="war_spoils" recruit_cost="50" daily_upkeep="5" />
   <Troop id="hill_troll" resource_id="war_spoils" recruit_cost="50" daily_upkeep="4" />
+  <Troop id="gundabad_mountain_troll" resource_id="war_spoils" recruit_cost="50" daily_upkeep="4" />
   <!-- Spider Rider upgrade rungs (#616): a bigger spider is the same package to feed, so upkeep
        stays at the creature rate; the climb itself costs War Spoils on the party screen
        (upgrade_cost, player only via Patch26). Neither rung is pooled or sold, so no recruit or

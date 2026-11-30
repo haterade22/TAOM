@@ -292,6 +292,9 @@ def build_own_parser():
     parser.add_argument("--command", action="append", default=[], type=command_arg,
                         help="a console command line to run once the map is ready, repeatable; the output goes to the TAOM log and "
                              "commands.txt in the run folder (#1434)")
+    parser.add_argument("--life-death", type=int, choices=(0, 1), default=None,
+                        help="campaign-new only: set the Birth and Aging box at character creation (0 off, 1 on) and write the "
+                             "taom.autorun.life-death.cycle check when the run ends (#1521)")
     parser.add_argument("--stall-seconds", type=stall_arg, default=None,
                         help=f"campaign-new only: seconds without campaign progress before the game ends the run (default {DEFAULT_STALL_SECONDS})")
     return parser
@@ -305,6 +308,8 @@ def parse_own(argv):
         parser.error("--event and --choice are only for --kind story-offer")
     if known.kind != KIND_OFFER and known.by_date:
         parser.error("--by-date is only for --kind story-offer")
+    if known.kind != KIND_CAMPAIGN and known.life_death is not None:
+        parser.error("--life-death is only for --kind campaign-new")
     if known.kind == KIND_OFFER:
         parse_offer(parser, known)
     elif known.kind == KIND_STORY:
@@ -424,6 +429,8 @@ def arm_text_for(out, known, args):
     pairs = [("kind", known.kind), ("out", out), ("scenario", known.scenario), ("culture", known.culture), ("days", known.days),
              ("speed", number_text(known.speed)), ("stall_seconds", known.stall_seconds),
              ("wall_limit_seconds", number_text(wall_limit)), ("quit", 1)] + [("command", c) for c in known.command]
+    if getattr(known, "life_death", None) is not None:
+        pairs.append(("life_death", known.life_death))
     return "".join(f"{key}={value}\n" for key, value in pairs), wall_limit
 
 
@@ -517,6 +524,23 @@ def offer_log_problems(log_text, armed):
     return problems
 
 
+LIFE_DEATH_ID = "taom.autorun.life-death.cycle"
+
+
+def life_death_problems(log_text, armed):
+    """#1521: a --life-death run needs its own check line, a pass for the value it armed (LifeDeathCheck.cs writes it when the run ends)."""
+    want = getattr(armed, "life_death", None) if armed is not None else None
+    if want is None:
+        return []
+    line = re.compile(r"\[Check\] id=" + re.escape(LIFE_DEATH_ID) + r" result=(pass|fail) wanted=" + str(want) + " ")
+    hit = next((m for m in map(line.search, log_text.splitlines()) if m), None)
+    if hit is None:
+        return [f"the TAOM log has no [Check] id={LIFE_DEATH_ID} line for wanted={want}"]
+    if hit.group(1) != "pass":
+        return [f"the {LIFE_DEATH_ID} check failed: " + hit.string[hit.start():][:200]]
+    return []
+
+
 def judge(done, report_json, log_text=None, armed=None, checkout=None):
     """(exit code, why). Every failed condition adds one reason; the reasons are joined with '; '. armed is the parsed plan the done file
     must echo; checkout is (HEAD sha, {path: mtime}) as main read it with autorun_build.checkout_state() before the game started, which the
@@ -572,6 +596,7 @@ def judge(done, report_json, log_text=None, armed=None, checkout=None):
                 problems.extend(story_log_problems(log_text, mission, side, getattr(armed, "field", None), getattr(armed, "must_live", None)))
         elif not PASS_LINE.search(log_text):
             problems.append(f"the TAOM log has no [Check] id={CHECK_ID} result=pass line")
+        problems.extend(life_death_problems(log_text, armed) if not (story or offer) else [])
         # The whole log is this session's (the runner takes the newest log created after launch), and TAOM's load comes before the driver.
         block = runner.crash_report_line(log_text, None)
         if block is not None:

@@ -4,8 +4,8 @@
 
 While the player's view is in the Seat of a battle, a row of cards stands along the bottom of the screen, one for each company the player
 commands. A card shows how many soldiers the company has, a bar for how much of its strength is left, its morale, its role, the tier of
-its main troop, the ammunition of a ranged company, a picture of its main troop, and a green + for ten seconds after reinforcements join it.
-A click selects the company, Ctrl or Shift adds or removes it, and a double click flies the view to it. The order panel hides its own
+its main troop, the ammunition of a ranged company, a picture of its main troop, and a gold + for ten seconds after reinforcements join it.
+A click selects the company, Ctrl+click adds or removes one card, Shift+click selects every card from the last plain or Ctrl-clicked card (the anchor) to the clicked one in strip order, and a double click flies the view to it. The order panel hides its own
 company cards while the strip shows, so the screen holds one set. Part of the [Seat of Seeing](seat-of-seeing.md), under the MCM option
 "Company cards" (default on).
 
@@ -73,9 +73,32 @@ CompanyCardsView ([DefaultView], screen tick)
 | Cards | at most 8, in the order of the number keys; an emptied company that once had soldiers keeps a greyed card with a count of 0, also when a transfer emptied it after deaths (display choice: the card stays so the number keys keep their places) |
 | Count | as the order panel shows it: the hero is not counted in his own company; soldiers moved to the General or Bodyguard formations and back are followed, so they never count as joiners |
 | Main troop | most soldiers, then higher tier, then lower id; the tier icon is the vanilla `icon_tier_1` to `icon_tier_7` |
-| Double click | a second plain click on the same card within 0.35 s real time; a modifier click never pairs |
+| Double click | a second plain click on the same card within 0.35 s real time; a Shift or Ctrl click never pairs |
+| Range select | Shift+click selects the strip cards from the anchor to the clicked card, inclusive, in strip order, replacing the selection (first card `ReplaceWith`, the rest `Add`, the writes a plain click makes). The anchor is the last plain or Ctrl-clicked card and a Shift click keeps it. No anchor on the strip: a plain click. Ctrl+click toggles one card and becomes the anchor; Ctrl wins when both keys are down. The Seat field keeps Shift for add/remove. Rule: `CompanyCardClickRule` |
 | Size | nominal 110 by 150, narrowed to fit the page (gap 4, margin 24), never under 64 wide |
 | Reserve | 12 below, the card, 8 above: 170 at nominal size |
+| Frame | content sits 7 in from the sides, 7 from the top and 9 from the bottom; the portrait and the bars span the inner width (96 at nominal size); the portrait is 90 tall at nominal size |
+| Press on a card | counts as a press over a panel (`SeatPanelYieldRule.PressOverPanel`), so it never reaches the command mouse: the shield's `IsKeyPressed` reads only its layer's mask (`InputContext.IsKeyPressed`), not whether the mouse is on another layer's widget |
+
+### Look
+
+The cards draw in a mission, so they use only art that is loaded there. The FactionUI runtime images of the muster and encyclopedia
+screens (`ec_panel_9`, `fs_*`, `cc_*`) are not: `FrontEndSpriteService` loads them only while a front-end screen holds them, and the
+battle HUD's `bh_*` group only with `MainAgentHUD`. On a card they would draw nothing.
+
+| Part | Asset | Where it comes from |
+|------|-------|---------------------|
+| Card | `Order\melee_unit_troop_card_default` (TAOM's stone troop card with gold rules) | `ui_taom`, AlwaysLoad, in `TAOMSpriteData.xml` |
+| Hover | the same card at 1.2 brightness, with `Order\melee_unit_troop_card_selected` faded in at 0.6 | `ui_taom` |
+| Selected | `Order\melee_unit_troop_card_selected` warmed to gold under the portrait, and a 1 px gold frame (`#F0CE80`) along the inside of the rim, never across the face | `ui_taom`, `BlankWhiteSquare_9` |
+| Count, morale, + | `minionpro`: cream `#EFE7D2`, gold `#D6B266`, light gold `#F0CE80`, with a black outline | `GUI/Fonts`, the font the Career and faction map brushes use |
+| Strength bar | gold `#D6B266` on a dark track, 3 px | `BlankWhiteSquare_9` |
+| Role icon | Native's `Order\FormationTypeIcons\*` with the `Order.Troop.Icon` styles, tinted `#E6CC8C` | Native |
+| Tier, ammunition | Native's `General\TroopTierIcons\icon_tier_N`, `Order\ranged_unit_troop_card_ammo_fillbar` | Native |
+
+The palette is the one `TaomCustomBattle.xml` and the Seat's selection box use. The brushes are in `GUI/Brushes/TAOMSeatCards.xml`. The card
+art has a soft shadow around its stone body; the brush layers' `Extend` values (6, 6, 5, 13) push it outside the card, so the stone fills the
+card at its nominal size. Below about 90 wide the art's lower gold rule comes up into the bottom row by a few pixels.
 
 ## Configuration
 
@@ -101,7 +124,8 @@ narrow window the strip can reach them (check in game).
 |------|---------|
 | `Main/Features/SeatOfSeeing/Domain/CompanyCardRules.cs` | Strength, which cards, main troop, tier icon, visible and clickable, who the strip claims a click from |
 | `Main/Features/SeatOfSeeing/Domain/CompanyCardTally.cs` | The baselines and the "+" timer |
-| `Main/Features/SeatOfSeeing/Domain/CompanyCardLayout.cs` | Card size, portrait size, bottom reserve |
+| `Main/Features/SeatOfSeeing/Domain/CompanyCardLayout.cs` | Card size, frame insets, portrait size, bottom reserve |
+| `Main/_Module/GUI/PreFabs/SeatOfSeeing/SeatCompanyCards.xml`, `Main/_Module/GUI/Brushes/TAOMSeatCards.xml` | The strip, the card's look |
 | `Main/Features/SeatOfSeeing/Domain/CompanyCardClickRule.cs` | Single against double click |
 | `Main/Features/SeatOfSeeing/Domain/CompanyCardTypes.cs` | Plain data records |
 | `Main/Features/SeatOfSeeing/SeatPresence.cs` | Look-at mailbox, bottom reserve, pointer-over-card flag |
@@ -124,8 +148,10 @@ narrow window the strip can reach them (check in game).
 - `CompanyCardRulesTests`, `CompanyCardLayoutTests`, `CompanyCardClickRuleTests`, `CompanyCardTallyTests`: the pure rules.
 - `SeatLookAtTests`, `SeatSessionFlyToTests`: the look-at point, the glide, the mailbox.
 - `CompanyCardsSessionTests` (with `FakeCompanyCardsAdapter`): show and hide edges, the polls, clicks, release of the vanilla cards, faults.
-- `CompanyCardsWiringTests`: the prefab and the view models agree, the layer, adapter and view wiring, and the game's own brush and sprite names.
-- `SeatSettingsProviderTests`, `MarshalColumnClampPrefabTests`, `BattleActionBarVMTests`: the setting, the column margin, the bar's margin.
+- `CompanyCardsWiringTests`: the prefab and the view models agree, the layer, adapter and view wiring, that every brush and sprite
+  the strip names is Native or TAOM AlwaysLoad art (never a front-end runtime image), that its fonts are the module's own, and that a press on
+  a card is kept from the ground.
+- `SeatPanelRulesTests` (`PressOverPanel`), `SeatSettingsProviderTests`, `MarshalColumnClampPrefabTests`, `BattleActionBarVMTests`: the setting, the column margin, the bar's margin.
 
 ## How to verify in game
 
@@ -133,9 +159,9 @@ narrow window the strip can reach them (check in game).
 
 1. Enter a battle and press the Seat key. Check: one card per company along the bottom; the order panel's own cards are gone, and they come
    back on leaving the Seat.
-2. Let soldiers fall. Check: the counts drop and the green bar shrinks; a reinforcement wave shows a + for about 10 seconds.
+2. Let soldiers fall. Check: the counts drop and the gold bar shrinks; a reinforcement wave shows a + for about 10 seconds.
 3. Look at an archer company. Check: an ammunition bar that drains; the morale number moves.
-4. Click a card, then Ctrl-click another, then double-click one. Check: the selection follows (gold outline); the double click flies the view to
+4. Click a card, then Ctrl-click another, then Shift-click a third (the cards between the last Ctrl click and it join, replacing the selection), then double-click one. Check: the selection follows (gold rim and glow, the face clear); hovering a card lights its rim; the double click flies the view to
    the company; a click on a card never sends troops to the ground under it.
 5. Drag a box from the field so it ends over the strip. Check: it still selects. Hold the pointer on a card at the bottom edge. Check: the
    view does not scroll.
@@ -144,6 +170,8 @@ narrow window the strip can reach them (check in game).
 7. Open the Marshal's Word panel with a low set. Check: its column stays above the strip. Try 1280 by 720 and a UI scale of 0.8.
 8. Look at the pictures of men, dwarves, orcs, trolls and mounted troops. Check: framing is acceptable (the thumbnail camera is fixed).
 9. Fords of War and deployment: no strip.
+10. Look at the cards against Custom Battle's muster screen. Check: stone card with gold rules, cream and gold numbers, no blank card or
+    missing frame; at 1280 by 720 with 8 companies the frame still reads.
 
 A result only a person can see says so: the picture framing and the overlap with the bottom-left bars have no log line.
 
@@ -162,6 +190,9 @@ of the player's army. Every property of a card is set only on change.
 
 - 2026-11-28: first build. Hub decisions: the portrait is the game thumbnail cropped to the card's width; no strip in deployment; transfers move
   the baseline with the soldiers; an emptied company keeps a greyed card; the strip does not cover the Marshal column or the battle action bar.
+- 2026-11-29: restyled after Luiz's look at build 28 ("refer to our other custom UI assets"): TAOM's stone troop card, gold selection rim and
+  glow in place of the green box over the face, hover glow, minionpro text in the TAOM palette, gold strength bar. A press on a card no longer
+  reaches the command mouse.
 
 ## GitHub Issue
 

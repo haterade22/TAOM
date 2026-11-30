@@ -71,7 +71,8 @@ public sealed class MissionDiagnosticBehavior : MissionLogic
     // Native raises these on the thread it chooses (#634, #607): an off-thread drop waits for the next tick, before any read;
     // once reads stop nothing is pending or drained, so a drop is skipped instead of parked until mission end.
     public override void OnAgentRemoved(Agent affectedAgent, Agent affectorAgent, AgentState agentState, KillingBlow blow) =>
-        DropPending("MissionDiagnosticBehavior.OnAgentRemoved", affectedAgent);
+        GuardedRemoval.Run("MissionDiagnostic", "MissionDiagnosticBehavior.OnAgentRemoved",
+            () => DropPending("MissionDiagnosticBehavior.OnAgentRemoved", affectedAgent));
     public override void OnAgentDeleted(Agent affectedAgent) => DropPending("MissionDiagnosticBehavior.OnAgentDeleted", affectedAgent);
     private void DropPending(string site, Agent agent) { if (!_readingStopped) _pending.RemoveOrDefer(site, agent); }
 

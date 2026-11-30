@@ -168,4 +168,14 @@ public class SeatPanelRulesTests
         Assert.AreEqual("panel", SeatHideRule.RestoreReason(true, true, true));
         Assert.AreEqual("dialog", SeatHideRule.RestoreReason(false, true, true));
     }
+
+    // ---- A press over a company card ----
+
+    [DataTestMethod]
+    [DataRow(false, false, false)]
+    [DataRow(true, false, true)]
+    [DataRow(false, true, true)]
+    [DataRow(true, true, true)]
+    public void PressOverPanel_ARelayTargetOrACard_KeepsThePressFromTheGround(bool relayTarget, bool overCard, bool expected) =>
+        Assert.AreEqual(expected, SeatPanelYieldRule.PressOverPanel(relayTarget, overCard, false));
 }

@@ -2337,6 +2337,7 @@ class MarshalsWordManifestTests(unittest.TestCase):
     PATIENCE = PREFIX + "patience"
     CLEARED = PREFIX + "cleared"
     DECLINED = PREFIX + "declined"
+    SHAPE_KEPT = PREFIX + "shape-kept"
     ARRAY = PREFIX + "array"
     MARCH = PREFIX + "march"
     SPREAD = PREFIX + "march-spread"
@@ -2357,7 +2358,7 @@ class MarshalsWordManifestTests(unittest.TestCase):
     THROWERS_THROW = PREFIX + "throwers-throw"
     THROWERS_MELEE = PREFIX + "throwers-melee"
     THROWERS_COST = PREFIX + "throwers-cost"
-    STAGE_TWO = [CAPTURED, STARTED, FINISHED, PATIENCE, CLEARED, DECLINED, ARRAY, MARCH, SPREAD]
+    STAGE_TWO = [CAPTURED, STARTED, FINISHED, PATIENCE, CLEARED, DECLINED, SHAPE_KEPT, ARRAY, MARCH, SPREAD]
     NEW = [FIRE, WORD, HOLD, RELEASE, MARK, EFFECT, MASSED, HOLD_TOGGLE, HOLD_LINE, HOLD_SLOT, HOLD_STRIKE, SQUARE, SPACING, THROWERS_STAND, THROWERS_THROW, THROWERS_MELEE, THROWERS_COST]
     ALL = STAGE_TWO + NEW
 

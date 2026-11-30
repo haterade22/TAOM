@@ -23,6 +23,6 @@ public class RaceAbilitySettingsProvider
     public bool DebugLog => Settings?.RaceAbilityDebugLog ?? false;
 
     // The outline on a soldier whose ability is active and the sparks as he fires; switching it off clears the
-    // outlines on the next half-second pulse.
-    public bool Glow => Settings?.RaceAbilityGlow ?? true;
+    // outlines on the next half-second pulse. Off by default: players found it too loud.
+    public bool Glow => Settings?.RaceAbilityGlowEffects ?? false;
 }

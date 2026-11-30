@@ -75,7 +75,7 @@ public class TrollBruteForceWiringTests
 
     [DataTestMethod]
     [DataRow("as_cave_troll_warrior", "anim_troll_")]
-    [DataRow("as_hill_troll_warrior", "anim_hill_troll_")]   // bound by tools/bind_hill_troll_action_set.py EXTRA_BINDINGS
+    [DataRow("as_hill_troll_warrior", "key_troll_hitground_")]
     public void BruteForceAction_IsBoundOnceInEachTrollSet_ToAClipThatExists(string setId, string clipPrefix)
     {
         var set = ModuleData("action_sets.xml").Descendants("action_set")

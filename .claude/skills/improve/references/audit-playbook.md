@@ -19,7 +19,7 @@ read at the baseline with `git show <sha>:<path>`, never reported as drift.
 
 **Measure, then rank.** Say how each number was measured, so a checker can re-run it. A timing taken on
 the development desktop is not a player's timing: find the player figure (crash bundles, player logs)
-before ranking a local cost, because the desktop can run many times slower than players.
+before ranking a local cost, because the desktop can run many times slower than players. When no player figure exists, say so in the finding and rank the cost as not measured for players.
 
 ---
 

@@ -312,7 +312,7 @@ Rally radii run 6 to 12 m. The initiator and every third joiner shout.
 `Enable Race Abilities` (switching on takes effect from the next battle; switching off stops new abilities at once
 and lets running ones finish), `War Cries`, `Show Ability Messages` (one line when five or more soldiers on one side
 fire the same ability within two seconds; "your side" counts an allied lord's troops too; never shown in Fords of War, where an ability fires every few seconds, `RaceAbilityTicker.cs`), `Race Ability Debug Log`
-(off: see below), `Ability Glow and Sparks` (on: the outlines and sparks above, drawn on this client only, so co-op
+(off: see below), `Ability Glow and Sparks` (off by default: the outlines and sparks above, drawn on this client only, so co-op
 classifies it as presentation).
 
 ## Logging: is it working?
@@ -448,8 +448,8 @@ Custom Battle:
    nothing on screen means the engine drew nothing. Watch the edge of a big lit crowd for outlines blinking as
    soldiers trade places around the 40th, and whether soldiers behind the camera take outlines from ones in view.
    Try `seeThrough` true once (restart after editing the JSON).
-10. Step 6's frame-time comparison with the glow on and off, before choosing whether it stays on by default: MCM
-    keeps a player's first saved value, so the default is changed only by renaming the setting.
+10. Step 6's frame-time comparison with the glow on and off. The default is off since 2026-11-28 (players asked),
+    made by renaming the setting, since MCM keeps a player's saved value per property name.
 
 ### First in-game test (2026-10-04): a success, tuning later
 
@@ -503,6 +503,8 @@ cry and the sparks still play.
 Dated, feature-sliced history (newest first). The commit bodies, which `/release` gathers into `CHANGELOG.md`, are
 the chronological log of record.
 
+- 2026-11-28: `Ability Glow and Sparks` is off by default, since players kept asking how to turn it off. Its
+  saved name changed (`RaceAbilityGlowEffects`), so a value saved under the old name is reset to off.
 - 2026-10-16: the four radii and the `KinWithin` range are capped at 15 m (were 30 m and 40 m), the engine's
   proximity-grid limit. No shipped value changes (all 12 m or less). A custom value above 15 m is rejected with a
   warning: a radius reverts to 0, a kin bonus is dropped, and a `KinWithin` trigger is skipped (a skipped `requires`

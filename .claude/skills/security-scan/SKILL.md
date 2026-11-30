@@ -122,4 +122,4 @@ Put `audit-allow: <rule-id>` in a comment on the SAME line (e.g. when a doc must
 
 - The scan is read-only and makes no network calls.
 - Run from the repo root (it resolves `.claude/`, `.mcp.json` etc. relative to `--root`, default cwd).
-- It does NOT replace `/deep-review` or `/review-codex` — it audits *configuration*, not feature code.
+- It does NOT replace `/deep-review` or `/review-gemini`: it audits *configuration*, not feature code.
