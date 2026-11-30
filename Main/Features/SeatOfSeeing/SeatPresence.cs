@@ -1,4 +1,5 @@
 using System.Threading;
+using TAOM.Features.SeatOfSeeing.Domain;
 
 namespace TAOM.Features.SeatOfSeeing;
 
@@ -17,6 +18,11 @@ internal static class SeatPresence
     private static int _transferTo = -1;
     private static volatile float _cardsBottomReserve;
     private static volatile bool _pointerOverCard;
+    private static int _timeKey = -1;
+    private static volatile int _timeIndex = SeatTimeLadder.Normal;
+    private static volatile int _timeCeiling = SeatTimeLadder.Normal;
+    private static volatile bool _timeAllowed;
+    private static volatile bool _pointerOverTimeButtons;
     private static readonly object LookAtLock = new();
     private static bool _lookAtPending;
     private static float _lookAtX;
@@ -71,6 +77,43 @@ internal static class SeatPresence
 
     internal static void SetPointerOverCard(bool over) => _pointerOverCard = over;
 
+    /// <summary>A click on a time button stores its key for the screen tick, as the time keys do. One is kept: a second click before the tick replaces the first. Ignored while the view is not in the Seat.</summary>
+    internal static void RequestTime(SeatTimeKey key)
+    {
+        if (_seated)
+            Interlocked.Exchange(ref _timeKey, (int)key);
+    }
+
+    /// <summary>The stored time key, once; false when none was asked for.</summary>
+    internal static bool TakeTime(out SeatTimeKey key)
+    {
+        var taken = Interlocked.Exchange(ref _timeKey, -1);
+        key = taken < 0 ? SeatTimeKey.Stay : (SeatTimeKey)taken;
+        return taken >= 0;
+    }
+
+    /// <summary>The time level (an index into the ladder), the highest level a key may reach, and whether the Seat grants the time keys: what the time buttons draw from.</summary>
+    internal static int TimeIndex => _timeIndex;
+
+    internal static int TimeCeiling => _timeCeiling;
+
+    internal static bool TimeAllowed => _timeAllowed;
+
+    /// <summary>Stores the time control's state for the time buttons. Ignored while the view is not in the Seat, so a late write never outlives <see cref="Set"/>.</summary>
+    internal static void PublishTime(int index, int ceiling, bool allowed)
+    {
+        if (!_seated)
+            return;
+        _timeIndex = index;
+        _timeCeiling = ceiling;
+        _timeAllowed = allowed;
+    }
+
+    /// <summary>The pointer is over a time button: the Seat's edge scroll stands still.</summary>
+    internal static bool PointerOverTimeButtons => _pointerOverTimeButtons;
+
+    internal static void SetPointerOverTimeButtons(bool over) => _pointerOverTimeButtons = over;
+
     /// <summary>A double click on a company card stores the ground point to fly the view to. Ignored while the view is not in the Seat.</summary>
     internal static void RequestLookAt(float x, float y)
     {
@@ -110,6 +153,11 @@ internal static class SeatPresence
             Interlocked.Exchange(ref _transferTo, -1);
             _cardsBottomReserve = 0f;
             _pointerOverCard = false;
+            Interlocked.Exchange(ref _timeKey, -1);
+            _timeIndex = SeatTimeLadder.Normal;
+            _timeCeiling = SeatTimeLadder.Normal;
+            _timeAllowed = false;
+            _pointerOverTimeButtons = false;
             TakeLookAt(out _, out _);
         }
     }

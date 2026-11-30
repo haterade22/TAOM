@@ -3353,6 +3353,11 @@ public class TaomSettings : AttributeGlobalSettings<TaomSettings>
         HintText = "{=taom_seat_mcm_company_cards_hint}While you are in the Seat in a battle, a row of cards along the bottom of the screen shows each of your companies: its soldiers, how much of its strength is left, its morale, the ammunition of a ranged company, its role and tier, and a + while reinforcements have just joined it. Click a card to select that company, hold Ctrl or Shift to add or remove it, and double-click to fly the view to it. While the cards show, the order panel hides its own company cards. Default: on.")]
     public bool SeatCompanyCards { get; set; } = TAOM.Features.SeatOfSeeing.SeatSettingsProvider.DefaultCompanyCards;
 
+    [SettingPropertyGroup("{=taom_mcm_group_seat_of_seeing}Seat of Seeing")]
+    [SettingPropertyBool("{=taom_seat_mcm_time_buttons}Time buttons", Order = 11, RequireRestart = false,
+        HintText = "{=taom_seat_mcm_time_buttons_hint}While you are in the Seat of a battle, buttons at the top of the screen slow, pause and quicken time, as the time keys do. Default: on.")]
+    public bool SeatTimeButtons { get; set; } = TAOM.Features.SeatOfSeeing.SeatSettingsProvider.DefaultTimeButtons;
+
     // --- Marshal's Word (docs/features/marshals-word.md) ---
 
     [SettingPropertyGroup("{=taom_mcm_group_marshal_s_word}Marshal's Word", GroupOrder = 83)]
