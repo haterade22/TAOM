@@ -114,11 +114,15 @@ internal static class MarshalStanceRules
         {
             if (!TryNearest(enemies, company.X, company.Y, range, out var next))
                 return Resume(entry);
-            return new StanceOutcome(entry with { Target = next.Key, ClearSince = double.NaN }, company.Class == StanceClass.Ranged ? StanceStep.Nothing : StanceStep.ChargeAt(next.Key), StanceEvent.None);
+            return Retarget(entry, company, next.Key);
         }
 
-        if (Gap(company.X, company.Y, target.Value) <= leash || TryNearest(enemies, company.X, company.Y, range, out _))
+        // The target stays while it is inside the leash, even with a nearer enemy: a new target must be inside the reach and the old one outside
+        // the leash (1.5 times the reach), so two enemies near the edge cannot swap the target every pass.
+        if (Gap(company.X, company.Y, target.Value) <= leash)
             return Stay(entry with { ClearSince = double.NaN });
+        if (TryNearest(enemies, company.X, company.Y, range, out var other))
+            return Retarget(entry, company, other.Key);
         if (double.IsNaN(entry.ClearSince))
             return Stay(entry with { ClearSince = now });
         return now - entry.ClearSince >= MarshalTuning.StanceResumeSeconds ? Resume(entry) : Stay(entry);
@@ -150,11 +154,17 @@ internal static class MarshalStanceRules
         {
             if (!TryNearest(enemies, entry.PointX, entry.PointY, radius, out var next))
                 return Return(entry);
-            return new StanceOutcome(entry with { Target = next.Key }, company.Class == StanceClass.Ranged ? StanceStep.Nothing : StanceStep.ChargeAt(next.Key), StanceEvent.None);
+            return Retarget(entry, company, next.Key);
         }
 
-        return Gap(entry.PointX, entry.PointY, target.Value) <= MarshalTuning.StanceHysteresis * radius ? Stay(entry) : Return(entry);
+        if (Gap(entry.PointX, entry.PointY, target.Value) <= MarshalTuning.StanceHysteresis * radius)
+            return Stay(entry);
+        return TryNearest(enemies, entry.PointX, entry.PointY, radius, out var other) ? Retarget(entry, company, other.Key) : Return(entry);
     }
+
+    /// <summary>Takes another enemy as the target: a charge at it, or no order for a ranged company, which shoots what is in range.</summary>
+    private static StanceOutcome Retarget(StanceEntry entry, StanceCompanyRead company, int key) =>
+        new(entry with { Target = key, ClearSince = double.NaN }, company.Class == StanceClass.Ranged ? StanceStep.Nothing : StanceStep.ChargeAt(key), StanceEvent.None);
 
     private static StanceStep Engage(StanceCompanyRead company, int key, bool halt = true) =>
         company.Class == StanceClass.Ranged ? (halt ? StanceStep.Walk(company.X, company.Y, company.Z) : StanceStep.Nothing) : StanceStep.ChargeAt(key);

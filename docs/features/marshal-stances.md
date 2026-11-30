@@ -48,11 +48,14 @@ keeps a company in a chase. The distance to an enemy company is its centre less 
 - **Nearest enemy:** least distance, ties to more units, then the lower key.
 - **Ride to Ruin.** Marching and the company stands on its point: Done. Marching and an enemy is within reach: Engaging, charge it (ranged: move
   to its own spot, so it halts and shoots). Engaging: the target is gone and another is in reach, charge that one; the target is gone and none
-  is in reach: walk on at once; the target is farther than 1.5 times the reach and none other is in reach for 2 s: walk on; the company is
-  farther than 1.5 times the reach from where it left the road: walk on. Walking on is a Move to the point of the order.
+  is in reach: walk on at once; the target is farther than 1.5 times the reach and another enemy is in reach: take that enemy as the target
+  and charge it (ranged: no order); the target is farther than 1.5 times the reach and none other is in reach for 2 s: walk on; the company is
+  farther than 1.5 times the reach from where it left the road: walk on. A target inside 1.5 times the reach is kept even when another enemy
+  is nearer, and a new target must lie inside the reach itself, so two enemies near the edge do not swap the target every pass. Walking on is a Move to the point of the order.
 - **Guard.** Marching: Holding on arrival. Holding and an enemy is within the radius of the point: Engaging, charge it (ranged: no order, they hold
   and shoot). Engaging: the target is gone and another stands in the circle, charge that one; gone and none: Returning; farther than 1.5
-  radii from the point: Returning; the company farther than 2 radii from the point: Returning. Returning is a Move to the point, and on arrival
+  radii from the point and another stands in the circle: charge that one (ranged: no order), and with none in the circle: Returning; the
+  company farther than 2 radii from the point: Returning. Returning ignores enemies until the company is back. Returning is a Move to the point, and on arrival
   the company holds again. A guard ends only with a new order.
 - **A new movement order** (move, charge, follow, retreat or a mark) the player gives a company ends its stance, whether given directly (the clearing
   `DirectOrder`; a direct mark has no engine order event, so the queue driver raises `StepIssued` for it) or queued. Formation, arrangement, fire

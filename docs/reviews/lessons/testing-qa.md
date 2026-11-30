@@ -2996,3 +2996,9 @@ The story attack (#1409) made the player's team the wave, with the rule that the
 - **Why missed:** the test used one range (400 m) at which the total filled the budget, and it counted dashes, never whose dashes they were.
 - **Prevent:** a test of a shared cap checks every consumer's result (here: each arc reaches both ends) at a size that overflows the cap, with one consumer, a few and the most the game allows, and a consumer that joins or leaves. `MarshalRangeArcsTests.Refresh_EveryRangedCompany_GetsItsWholeArc_WithinItsShareOfTheBudget` does this for 1, 2, 4 and 8 companies at 500 m and 882 m.
 - **Source:** Marshal's Word review, item 4-8, 2026-11-30.
+
+### A hysteresis rule needs the switch, not only the stay (stances, 2026-11-30)
+Ride to Ruin and Keep Watch kept a target that had gone out of reach as long as any other enemy was near (Ride to Ruin) or sent the company back to its point (Keep Watch), so the charge still named the far company. The stay was pinned by `March_TargetFarButAnotherInReach_StaysEngagedWithNoTimer`, which checked the state and the timer but not the target.
+- **Why missed:** the test asserted that nothing changed, so it passed with the wrong target in place.
+- **Prevent:** a test of "keeps X" names X in its assertion, and a rule that picks between two candidates is tested for the switch, for the case that must not switch (the old target still inside the margin) and for a run of passes with two candidates near the edge that shows no flipping. `MarshalStanceRulesTests` has all three for both stances.
+- **Source:** Marshal's Word review, item 4-12, 2026-11-30.
