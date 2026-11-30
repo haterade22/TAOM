@@ -7606,5 +7606,15 @@
 	<string id="taom_loregreet_shagrat_gothmog" text="{=taom_loregreet_shagrat_gothmog}Lieutenant. The pass is watched." />
 	<string id="taom_loregreet_shagrat_gorbag" text="{=taom_loregreet_shagrat_gorbag}Gorbag. Keep your Morgul scum off my stairs." />
 	<!-- ===== END Lore greetings ===== -->
+	<!-- harvested by tools/harvest_literal_loc_keys.py -->
+	<!-- CustomBattles -->
+	<string id="taom_tcb_total_per_side" text="{=taom_tcb_total_per_side}{SUM} / {MAX} TROOPS ON THE LARGER SIDE" />
+	<string id="taom_tcb_too_many_per_side" text="{=taom_tcb_too_many_per_side}Too many men on one side: the engine takes at most {MAX} for each side" />
+	<!-- TaomSettings.cs -->
+	<string id="taom_mcm_group_large_battles" text="{=taom_mcm_group_large_battles}Large Battles" />
+	<string id="taom_mcm_EnableLargeBattles" text="{=taom_mcm_EnableLargeBattles}Enable Large Battles" />
+	<string id="taom_mcm_EnableLargeBattles_hint" text="{=taom_mcm_EnableLargeBattles_hint}Lets field battles and Custom Battles start with more soldiers than the Battle Size option allows. The game holds a fixed number of units in a battle and a horse counts as a unit, so the limit is in slots: a foot soldier takes one, a rider two. Sieges and sally-outs are unchanged. Singleplayer only: in a co-op session the usual size applies. Heavy on the CPU and the memory of the PC. Default: off." />
+	<string id="taom_mcm_LargeBattleSlots" text="{=taom_mcm_LargeBattleSlots}Battle Size in Slots" />
+	<string id="taom_mcm_LargeBattleSlots_hint" text="{=taom_mcm_LargeBattleSlots_hint}The most slots a battle may hold at the start, from 1,100 to 20,000 in steps of 100. This only raises the start up to that many slots: a battle never starts smaller than the Battle Size option gives. The game keeps a few slots free for you, your horse and the crews of war beasts, which are not counted, and never goes past what the engine holds. The engine holds 2,040 slots unless Host Size Limit (group Battle Size) is set higher, so with that option off, a value above 2,000 has no effect. A foot soldier takes one slot and a rider two. A battle of many thousands of soldiers needs much more memory and processor time and can run slowly. Default: 2000." />
 
 </strings>
