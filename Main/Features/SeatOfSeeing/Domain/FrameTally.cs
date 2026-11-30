@@ -14,6 +14,7 @@ internal sealed class FrameTally
     private readonly int[] _byMs = new int[TableMs + 1];
     private double _seconds;
     private float _slowest;
+    private double _slowestAt;
 
     internal int Frames { get; private set; }
 
@@ -21,6 +22,9 @@ internal sealed class FrameTally
     internal int SlowFrames { get; private set; }
 
     internal float SlowestMs => _slowest * 1000f;
+
+    /// <summary>The seconds of this tally that had passed when the slowest frame began (the first one, of two as long); not a number with no frames.</summary>
+    internal float SlowestAtSeconds => Frames > 0 ? (float)_slowestAt : float.NaN;
 
     internal float MeanMs => Frames > 0 ? (float)(_seconds * 1000.0 / Frames) : float.NaN;
 
@@ -33,9 +37,13 @@ internal sealed class FrameTally
             return;
 
         Frames++;
-        _seconds += seconds;
         if (seconds > _slowest)
+        {
             _slowest = seconds;
+            _slowestAt = _seconds;
+        }
+
+        _seconds += seconds;
         if (seconds > SlowFrameSeconds)
             SlowFrames++;
         var ms = seconds * 1000f;

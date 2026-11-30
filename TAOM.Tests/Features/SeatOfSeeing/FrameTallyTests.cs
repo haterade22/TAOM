@@ -71,6 +71,28 @@ public class FrameTallyTests
     }
 
     [TestMethod]
+    public void TheSlowestFrame_IsReportedWithTheSecondsOfTheTallyAtWhichItBegan()
+    {
+        var tally = Of(0.010f, 0.020f, 0.500f, 0.010f);
+
+        Assert.AreEqual(0.030f, tally.SlowestAtSeconds, 0.0001f);
+    }
+
+    [TestMethod]
+    public void OfTwoFramesOfTheSameLength_TheFirstIsTheSlowest()
+    {
+        var tally = Of(0.050f, 0.010f, 0.050f);
+
+        Assert.AreEqual(0f, tally.SlowestAtSeconds, 0.0001f);
+    }
+
+    [TestMethod]
+    public void AnEmptyTally_HasNoTimeOfASlowestFrame()
+    {
+        Assert.IsTrue(float.IsNaN(new FrameTally().SlowestAtSeconds));
+    }
+
+    [TestMethod]
     public void AFrameBeyondTheTable_IsKept_AndItsShareMarkIsTheSlowestFrame()
     {
         var tally = Of(0.010f, 0.900f);

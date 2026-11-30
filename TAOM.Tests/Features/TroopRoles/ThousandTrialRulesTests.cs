@@ -101,7 +101,7 @@ public class ThousandTrialRulesTests
     {
         var facts = ThousandTrialRules.Facts(Live(), off: false, Watch(), Fight);
 
-        StringAssert.Matches(facts, new Regex(@"^roles=on live=true calls=900 frames=3000 fps=40\.0 frame_mean_ms=25\.0 frame_p50_ms=2[56]\.0 frame_p95_ms=2[56]\.0 frame_p99_ms=2[56]\.0 frame_slowest_ms=25\.0 frames_over_33ms=0 "
+        StringAssert.Matches(facts, new Regex(@"^roles=on live=true calls=900 frames=3000 fps=40\.0 frame_mean_ms=25\.0 frame_p50_ms=2[56]\.0 frame_p95_ms=2[56]\.0 frame_p99_ms=2[56]\.0 frame_slowest_ms=25\.0 frame_slowest_at=0\.0 frames_over_33ms=0 "
             + @"soldiers_peak=1001 soldiers_mean=800\.0 rally_total_ms=80\.5 rally_slowest_ms=0\.9 drift_total_ms=12\.3 drift_slowest_ms=1\.5 "
             + @"watched=120\.0 ended=budget allies_start=501 allies_left=300 enemies_start=500 enemies_left=250 pictures=1$"));
     }

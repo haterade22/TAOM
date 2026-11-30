@@ -117,6 +117,24 @@ public class CommandTrialThousandStepsTests
     }
 
     [TestMethod]
+    public void TheLine_SaysHowManySecondsAfterTheChargeTheSlowestFrameBegan()
+    {
+        var cycle = new float[40000];
+        for (var i = 0; i < cycle.Length; i++)
+            cycle[i] = 0.025f;
+        cycle[1200] = 0.300f;
+        _world.AlliesLostPerSecond = 0f;
+        _world.EnemiesLostPerSecond = 0f;
+
+        Run(On, cycle);
+
+        var line = Line(On);
+        Assert.AreEqual(300f, Number(line, "frame_slowest_ms"), 0.11f, line);
+        var chargeAt = _world.DeploymentFinishedAt!.Value + ThousandTrialRules.DeploySeconds + ThousandTrialRules.PictureLeadSeconds;
+        Assert.AreEqual(1200 * 0.025f - chargeAt, Number(line, "frame_slowest_at"), 0.1f, line);
+    }
+
+    [TestMethod]
     public void TheField_IsReportedAsItsPeakAndItsMean_AndAFieldThatWasNeverFullFailsTheStep()
     {
         Run(On);

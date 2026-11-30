@@ -74,7 +74,7 @@ internal static class ThousandTrialRules
             + "roles=" + (off ? "off" : "on") + " live=" + (reading.Live ? "true" : "false") + " calls=" + Whole(s.Calls)
             + " frames=" + Whole(f.Frames) + " fps=" + Num(f.FramesPerSecond) + " frame_mean_ms=" + Num(f.MeanMs)
             + " frame_p50_ms=" + Num(f.ShareMarkMs(0.5f)) + " frame_p95_ms=" + Num(f.ShareMarkMs(0.95f)) + " frame_p99_ms=" + Num(f.ShareMarkMs(0.99f))
-            + " frame_slowest_ms=" + Num(f.SlowestMs) + " frames_over_33ms=" + Whole(f.SlowFrames)
+            + " frame_slowest_ms=" + Num(f.SlowestMs) + " frame_slowest_at=" + Num(f.SlowestAtSeconds) + " frames_over_33ms=" + Whole(f.SlowFrames)
             + " soldiers_peak=" + Whole(watch.SoldiersPeak) + " soldiers_mean=" + Num(watch.SoldiersMean)
             + " rally_total_ms=" + Num((float)s.RallyTotalMs) + " rally_slowest_ms=" + Num((float)s.RallySlowestMs)
             + " drift_total_ms=" + Num((float)s.DriftTotalMs) + " drift_slowest_ms=" + Num((float)s.DriftSlowestMs)

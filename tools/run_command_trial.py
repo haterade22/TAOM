@@ -51,7 +51,7 @@ of this tool, a Seat, Marshal's Word, crew or stamina run too: the Troop Roles m
 The roles_thousand step (#1649, alone, or with enter, and never beside another roles step) measures the frame time of a large battle: it fields 500 Gundabad troops of every role against
 500 Rohirrim, turns Large Battles and the Troop Roles switches on in memory for the run, so that the whole field stands at the start whatever the Battle Size option says, takes
 hud_roles_thousand.png, orders the charge two seconds later and counts the length of every frame, by a stopwatch of its own, for about 120 real seconds or until a side has lost 70 percent. Its line reports frames, fps, frame_mean_ms, frame_p50_ms, frame_p95_ms,
-frame_p99_ms, frame_slowest_ms, frames_over_33ms, soldiers_peak and soldiers_mean. roles_thousand_off is its control: the same armies and the same watch with every Troop Roles switch
+frame_p99_ms, frame_slowest_ms, frame_slowest_at (seconds after the charge), frames_over_33ms, soldiers_peak and soldiers_mean. roles_thousand_off is its control: the same armies and the same watch with every Troop Roles switch
 off in memory. Run each in a game of its own and compare the two lines: the difference is the cost of the feature. Each passes when it measured the state its name says and the field
 held 900 soldiers; no frame time fails a step.
 
