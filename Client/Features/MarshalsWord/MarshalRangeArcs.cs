@@ -37,33 +37,37 @@ internal sealed class MarshalRangeArcs
         _ground = screen.GroundZ;
     }
 
-    /// <summary>Shows the arcs of the <paramref name="selected"/> companies that are ranged, at real time <paramref name="now"/>.</summary>
+    /// <summary>
+    /// Shows the arcs of the <paramref name="selected"/> companies that are ranged, at real time <paramref name="now"/>. Every ranged company gets
+    /// an equal share of <see cref="MissileRangeRules.DashBudget"/>, and its dash and gap grow so the whole arc fits that share; a company that
+    /// joins or leaves the share lays the others again.
+    /// </summary>
     internal void Refresh(float now, IReadOnlyList<int> selected)
     {
         var changed = Forget(selected);
+        var ranged = 0;
         foreach (var company in selected)
         {
             if (!_companies.TryGetValue(company, out var arc))
             {
-                arc = new CompanyArc();
+                arc = new CompanyArc { Company = company };
                 _companies[company] = arc;
             }
 
-            changed |= Update(company, arc, now);
+            changed |= Count(arc, now);
+            if (arc.Ranged)
+                ranged++;
         }
+
+        var share = ranged > 0 ? MissileRangeRules.DashBudget / ranged : 0;
+        foreach (var company in selected)
+            changed |= Update(company, _companies[company], now, share);
 
         if (!changed && _shown)
             return;
         _dashes.Clear();
         foreach (var company in selected)
-        {
-            foreach (var dash in _companies[company].Dashes)
-            {
-                if (_dashes.Count >= MissileRangeRules.DashBudget)
-                    break;
-                _dashes.Add(dash);
-            }
-        }
+            _dashes.AddRange(_companies[company].Dashes);
 
         _screen.ShowRangeDashes(_dashes);
         _shown = true;
@@ -92,34 +96,45 @@ internal sealed class MarshalRangeArcs
         return _gone.Count > 0;
     }
 
-    private bool Update(int company, CompanyArc arc, float now)
+    /// <summary>Reads the census when it is due and says whether the company is ranged. True when the company stopped being ranged.</summary>
+    private bool Count(CompanyArc arc, float now)
     {
         if (!arc.Counted || now >= arc.CensusDue)
         {
-            arc.Census = _orders.ReadRangeCensus(company);
+            arc.Census = _orders.ReadRangeCensus(arc.Company);
             arc.CensusDue = now + MissileRangeRules.CensusSeconds;
             arc.Counted = true;
         }
 
         var census = arc.Census;
-        if (!MissileRangeRules.IsRangedCompany(census.Units, census.Armed) || !(census.FlatRange >= MissileRangeRules.MinRangeMetres))
-        {
-            var had = arc.Laid;
-            arc.Laid = false;
-            arc.Dashes.Clear();
-            return had;
-        }
+        arc.Ranged = MissileRangeRules.IsRangedCompany(census.Units, census.Armed) && census.FlatRange >= MissileRangeRules.MinRangeMetres;
+        if (arc.Ranged)
+            return false;
+        var had = arc.Laid;
+        arc.Laid = false;
+        arc.Dashes.Clear();
+        return had;
+    }
 
-        if (arc.Laid && now < arc.LayDue)
+    private bool Update(int company, CompanyArc arc, float now, int share)
+    {
+        if (!arc.Ranged)
+            return false;
+        var census = arc.Census;
+        var reshare = arc.Laid && arc.Share != share;
+        if (arc.Laid && !reshare && now < arc.LayDue)
             return false;
         var front = _orders.ReadRangeFront(company);
         var key = new ArcKey(front.Position.X, front.Position.Y, MissileRangeRules.FacingAngle(front), census.FlatRange);
-        if (arc.Laid && !MissileRangeRules.NeedsNewArc(arc.Key, key))
+        if (arc.Laid && !reshare && !MissileRangeRules.NeedsNewArc(arc.Key, key))
             return false;
 
         arc.Dashes.Clear();
-        MissileRangeRules.Dashes(MissileRangeRules.FrontArc(front, census.FlatRange, _ground), _ground, MissileRangeRules.DashBudget, arc.Dashes);
+        var line = MissileRangeRules.FrontArc(front, census.FlatRange, _ground);
+        var scale = MissileRangeRules.FitScale(line, share);
+        MissileRangeRules.Dashes(line, _ground, share, arc.Dashes, MissileRangeRules.DashMetres * scale, MissileRangeRules.GapMetres * scale);
         arc.Key = key;
+        arc.Share = share;
         arc.Laid = true;
         arc.LayDue = now + MissileRangeRules.LaySeconds;
         _lays.Pass();
@@ -158,6 +173,12 @@ internal sealed class MarshalRangeArcs
 
     private sealed class CompanyArc
     {
+        internal int Company { get; set; }
+
+        internal bool Ranged { get; set; }
+
+        internal int Share { get; set; }
+
         internal bool Counted { get; set; }
 
         internal float CensusDue { get; set; }

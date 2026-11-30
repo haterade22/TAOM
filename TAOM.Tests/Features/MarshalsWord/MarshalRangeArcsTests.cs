@@ -159,14 +159,81 @@ public class MarshalRangeArcsTests
     }
 
     [TestMethod]
-    public void Refresh_ManyCompanies_ShareTheDashBudget()
+    public void Refresh_ManyCompanies_ShareTheDashBudget_EachWithItsWholeArc()
     {
         for (var company = 0; company < 8; company++)
-            Archers(company, x: company * 1000f, range: 400f);
+            Archers(company, x: company * 10000f, range: 400f);
 
         _arcs.Refresh(1f, Enumerable.Range(0, 8).ToArray());
 
-        Assert.AreEqual(MissileRangeRules.DashBudget, _screen.ShownDashes.Last().Count);
+        AssertWholeArcs(_screen.ShownDashes.Last(), 8, 400f);
+    }
+
+    [DataTestMethod]
+    [DataRow(1, 500f)]
+    [DataRow(2, 500f)]
+    [DataRow(4, 500f)]
+    [DataRow(8, 500f)]
+    [DataRow(1, 882f)]
+    [DataRow(2, 882f)]
+    [DataRow(4, 882f)]
+    [DataRow(8, 882f)]
+    public void Refresh_EveryRangedCompany_GetsItsWholeArc_WithinItsShareOfTheBudget(int companies, float range)
+    {
+        for (var company = 0; company < companies; company++)
+            Archers(company, x: company * 10000f, range: range);
+
+        _arcs.Refresh(1f, Enumerable.Range(0, companies).ToArray());
+
+        AssertWholeArcs(_screen.ShownDashes.Last(), companies, range);
+    }
+
+    [TestMethod]
+    public void Refresh_ManyLongArcs_LengthenTheDashAndTheGapToFitTheShare()
+    {
+        for (var company = 0; company < 8; company++)
+            Archers(company, x: company * 10000f, range: 882f);
+
+        _arcs.Refresh(1f, Enumerable.Range(0, 8).ToArray());
+
+        var dash = _screen.ShownDashes.Last().First();
+        var length = Math.Sqrt((dash.To.X - dash.From.X) * (dash.To.X - dash.From.X) + (dash.To.Y - dash.From.Y) * (dash.To.Y - dash.From.Y));
+        Assert.IsTrue(length > MissileRangeRules.DashMetres * 3f, "a plain split would keep the 2 m dash and cut the arc; the dash grows instead");
+    }
+
+    [TestMethod]
+    public void Refresh_ACompanyJoiningTheShare_LaysTheOthersAgain_AndALeavingOneGivesItBack()
+    {
+        for (var company = 0; company < 4; company++)
+            Archers(company, x: company * 10000f, range: 882f);
+        _arcs.Refresh(1f, new[] { 0, 1 });
+        AssertWholeArcs(_screen.ShownDashes.Last(), 2, 882f);
+        var twoCount = _screen.ShownDashes.Last().Count(d => d.From.X < 5000f);
+
+        _arcs.Refresh(1.25f, new[] { 0, 1, 2, 3 });
+        AssertWholeArcs(_screen.ShownDashes.Last(), 4, 882f);
+        var fourCount = _screen.ShownDashes.Last().Count(d => d.From.X < 5000f);
+
+        _arcs.Refresh(1.5f, new[] { 0, 1 });
+        AssertWholeArcs(_screen.ShownDashes.Last(), 2, 882f);
+        Assert.IsTrue(fourCount < twoCount, "four share the budget with fewer dashes each");
+        Assert.AreEqual(twoCount, _screen.ShownDashes.Last().Count(d => d.From.X < 5000f), "the first two get their old share back");
+    }
+
+    private static void AssertWholeArcs(IReadOnlyList<RangeDash> shown, int companies, float range)
+    {
+        Assert.IsTrue(shown.Count <= MissileRangeRules.DashBudget);
+        for (var company = 0; company < companies; company++)
+        {
+            var centre = company * 10000f;
+            var own = shown.Where(d => Math.Abs(d.From.X - centre) < range * 1.2f).ToList();
+            Assert.IsTrue(own.Count > 0, "company " + company + " has an arc");
+            var tolerance = 240d / own.Count + 0.5d;
+            var first = Math.Atan2(own.First().From.X - centre, own.First().From.Y) * 180d / Math.PI;
+            var last = Math.Atan2(own.Last().To.X - centre, own.Last().To.Y) * 180d / Math.PI;
+            Assert.IsTrue(first < -60d + tolerance, "company " + company + " arc starts at its edge: " + first);
+            Assert.IsTrue(last > 60d - tolerance, "company " + company + " arc reaches its other edge, not cut: " + last);
+        }
     }
 
     [TestMethod]

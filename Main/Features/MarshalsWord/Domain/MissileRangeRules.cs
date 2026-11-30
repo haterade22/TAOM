@@ -200,11 +200,43 @@ internal static class MissileRangeRules
     /// in <paramref name="into"/>, and answers how many it added.
     /// </summary>
     internal static int Dashes(IReadOnlyList<RoutePoint> line, Func<float, float, float, float> ground, int budget, List<RangeDash> into)
+        => Dashes(line, ground, budget, into, DashMetres, GapMetres);
+
+    /// <summary>The same with the dash and the gap given, so one arc can be stretched to fit a share of the budget (<see cref="FitScale"/>).</summary>
+    internal static int Dashes(IReadOnlyList<RoutePoint> line, Func<float, float, float, float> ground, int budget, List<RangeDash> into, float dashMetres, float gapMetres)
+        => Walk(line, ground, budget, into, dashMetres, gapMetres);
+
+    /// <summary>
+    /// The factor, at least 1, by which <see cref="DashMetres"/> and <see cref="GapMetres"/> grow so the whole of <paramref name="line"/> takes
+    /// no more than <paramref name="share"/> dashes. Counts with no ground probe. A plain cut of the line at the share would drop its end.
+    /// </summary>
+    internal static float FitScale(IReadOnlyList<RoutePoint> line, int share)
     {
-        var start = into.Count;
-        var period = DashMetres + GapMetres;
+        var scale = 1f;
+        var length = 0d;
+        for (var i = 1; i < line.Count; i++)
+        {
+            if (line[i - 1].IsFinite && line[i].IsFinite)
+                length += Math.Sqrt((double)(line[i].X - line[i - 1].X) * (line[i].X - line[i - 1].X) + (double)(line[i].Y - line[i - 1].Y) * (line[i].Y - line[i - 1].Y));
+        }
+
+        if (share > 0)
+            scale = Math.Max(1f, (float)(length / ((DashMetres + GapMetres) * share)));
+        for (var pass = 0; pass < 64 && Walk(line, null, int.MaxValue, null, DashMetres * scale, GapMetres * scale) > share; pass++)
+            scale *= 1.05f;
+        return scale;
+    }
+
+    /// <summary>The least a walk advances in one step, so a rounding residue of the rhythm never stalls it at a far point of a long line.</summary>
+    private const float MinStepMetres = 1e-3f;
+
+    private static int Walk(IReadOnlyList<RoutePoint> line, Func<float, float, float, float>? ground, int budget, List<RangeDash>? into, float dashMetres, float gapMetres)
+    {
+        var added = 0;
+        var start = into?.Count ?? 0;
+        var period = dashMetres + gapMetres;
         var phase = 0f;
-        for (var i = 1; i < line.Count && into.Count < budget; i++)
+        for (var i = 1; i < line.Count && start + added < budget; i++)
         {
             var a = line[i - 1];
             var b = line[i];
@@ -216,19 +248,23 @@ internal static class MissileRangeRules
 
             var length = (float)Math.Sqrt((b.X - a.X) * (b.X - a.X) + (b.Y - a.Y) * (b.Y - a.Y));
             var along = 0f;
-            while (along < length && into.Count < budget)
+            while (along < length && start + added < budget)
             {
-                var inDash = phase < DashMetres;
-                var left = (inDash ? DashMetres : period) - phase;
+                var inDash = phase < dashMetres;
+                var left = Math.Max((inDash ? dashMetres : period) - phase, MinStepMetres);
                 var end = Math.Min(length, along + left);
                 if (inDash && end - along > 1e-4f)
-                    into.Add(new RangeDash(OnGround(a, b, along / length, ground), OnGround(a, b, end / length, ground)));
+                {
+                    into?.Add(new RangeDash(OnGround(a, b, along / length, ground!), OnGround(a, b, end / length, ground!)));
+                    added++;
+                }
+
                 phase = (phase + (end - along)) % period;
                 along = end;
             }
         }
 
-        return into.Count - start;
+        return added;
     }
 
     /// <summary>True when the company moved, turned or changed range enough that its arc is laid again.</summary>
