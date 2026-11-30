@@ -90,6 +90,16 @@ internal interface IMarshalOrderAdapter
     /// </summary>
     RouteRead ReadRoute(int company);
 
+    /// <summary>Where a company stands and the way it faces, for its range arc; <see cref="RangeFront.None"/> for a company that cannot be found or has no units.</summary>
+    RangeFront ReadRangeFront(int company);
+
+    /// <summary>
+    /// A company's missile census for its range arc: its soldiers, those with a ranged weapon and something to loose, their median launch speed and the
+    /// engine's range for it on level ground (docs/features/range-arc.md). Walks every soldier, so the caller reads it at a low cadence. Default for a
+    /// company that cannot be found or has no units.
+    /// </summary>
+    RangeCensus ReadRangeCensus(int company);
+
     /// <summary>
     /// One leg per march target, read from the formations (6.4). A company with no units has no leg, and one that left its Move or went to
     /// the AI reports a shift of <c>float.MaxValue</c>.

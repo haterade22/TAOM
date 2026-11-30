@@ -38,4 +38,7 @@ internal interface IMarshalSettingsProvider
 
     /// <summary>Metres from its point at which a guarding company charges an enemy company; always a finite value from 15 to 100.</summary>
     float GuardRadius { get; }
+
+    /// <summary>While the order panel is open, a dashed gold arc shows how far each selected ranged company can shoot (docs/features/range-arc.md).</summary>
+    bool RangeArcs { get; }
 }

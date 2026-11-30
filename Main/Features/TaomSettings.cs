@@ -3421,6 +3421,11 @@ public class TaomSettings : AttributeGlobalSettings<TaomSettings>
         HintText = "{=taom_marshal_mcm_hover_outline_hint}While at least one of your companies is selected and the cursor shows (in the Seat or with the order panel open), the enemy company under the cursor wears an ember-orange outline, so you see what a right click will attack. It never replaces the gold outline of a selected company or the red one of a company you mark or charge, and it goes when the cursor moves off, the selection is cleared or the battle ends. Default: on.")]
     public bool MarshalHoverOutline { get; set; } = TAOM.Features.MarshalsWord.MarshalSettingsProvider.DefaultHoverOutline;
 
+    [SettingPropertyGroup("{=taom_mcm_group_marshal_s_word}Marshal's Word")]
+    [SettingPropertyBool("{=taom_marshal_mcm_range_arcs}Range arcs", Order = 12, RequireRestart = false,
+        HintText = "{=taom_marshal_mcm_range_arcs_hint}While the order panel is open, a dashed gold arc on the ground in front of each selected company of archers, crossbowmen or throwers shows how far its missiles reach, farther downhill and shorter uphill. Default: on.")]
+    public bool MarshalRangeArcs { get; set; } = TAOM.Features.MarshalsWord.MarshalSettingsProvider.DefaultRangeArcs;
+
     // --- Battle Tactics / Dwarf Attacks (#1087) ---
 
     [SettingPropertyGroup("{=taom_mcm_group_battle_tactics}Battle Tactics/{=taom_mcm_group_dwarf_attacks}Dwarf Attacks", GroupOrder = 84)]

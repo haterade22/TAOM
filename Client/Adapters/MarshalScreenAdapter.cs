@@ -17,12 +17,14 @@ internal sealed class MarshalScreenAdapter : IMarshalScreenAdapter
     private readonly Mission _mission;
     private readonly OrderFlagPool _flags;
     private readonly OrderArrowPool _arrows;
+    private readonly RangeArcPool _ranges;
 
     internal MarshalScreenAdapter(Mission mission)
     {
         _mission = mission;
         _flags = new OrderFlagPool(mission);
         _arrows = new OrderArrowPool(mission);
+        _ranges = new RangeArcPool(mission);
     }
 
     public bool PlayerTeamExists => _mission.PlayerTeam != null;
@@ -54,6 +56,14 @@ internal sealed class MarshalScreenAdapter : IMarshalScreenAdapter
     public void HideArrows() => _arrows.Hide();
 
     public void DropArrows() => _arrows.Drop();
+
+    public void ShowRangeDashes(IReadOnlyList<RangeDash> dashes) => _ranges.Show(dashes);
+
+    public void HideRangeDashes() => _ranges.Hide();
+
+    public void DropRangeDashes() => _ranges.Drop();
+
+    public float GroundZ(float x, float y, float z) => _ranges.GroundZ(x, y, z);
 
     private static TextObject TextFor(MarshalMessage message) => message switch
     {

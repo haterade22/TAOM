@@ -5,7 +5,7 @@
 Marshal's Word gives the player richer orders for companies (formations) in a battle. This file covers the stages built so far, of
 the six in [marshals-word/build-spec.md](marshals-word/build-spec.md). **M1, Orders in turn:** hold the queue key (Give the order in turn,
 default Left Shift) while giving an order with the order panel open (or with the Seat's command mouse live, where a Shift right click queues), and the company carries it out after its current orders. Flags on the
-ground show the road ahead, and arrows on the ground show each selected company's road ([order-arrows.md](order-arrows.md)), and two held keys give a Move the Ride to Ruin or Keep Watch stance ([marshal-stances.md](marshal-stances.md)). **M2, Keep the array:** several selected companies given one click or drag move as one body, keep their places
+ground show the road ahead, and arrows on the ground show each selected company's road ([order-arrows.md](order-arrows.md)), with a dashed gold arc at the missile range of each selected ranged company ([range-arc.md](range-arc.md)), and two held keys give a Move the Ride to Ruin or Keep Watch stance ([marshal-stances.md](marshal-stances.md)). **M2, Keep the array:** several selected companies given one click or drag move as one body, keep their places
 relative to each other, and walk at paces that bring them in together. **Keep the shape (v2.0.43):** a company in a column, circle, square or skein keeps its size when a long drag gives it a new line, alone or in a group; the drag moves and turns it. **M3, Loose on my word:** key 543 (Change the
 Archers' Fire, default Comma) cycles the selected companies through firing at will, holding a drawn bow until the word, and Massed fire, and key 544 (Give the Word,
 default M) looses every archer who was already holding, a fraction of a second apart. On Massed fire the word is given by itself once 70 percent of the archers who
@@ -226,7 +226,7 @@ IMarshalScreenAdapter     IMarshalOrderAdapter (master controller, formations, p
 
 ## Configuration
 
-MCM group "Marshal's Word", all defaults on, read once a frame through a lazy accessor (`MarshalSettingsProvider`). The eight settings are
+MCM group "Marshal's Word", all defaults on, read once a frame through a lazy accessor (`MarshalSettingsProvider`). The nine settings are
 excluded from the co-op fingerprint in `CoopSettingsRelevance`.
 
 | Setting | Default | Effect |
@@ -239,6 +239,7 @@ excluded from the co-op fingerprint in `CoopSettingsRelevance`.
 | `MarshalHollowSquare` | on | A Square order on a company you command forms the plain square of the base game. Off, vanilla's packed schiltron |
 | `MarshalThrowersFirst` | on | "Throwers Throw First": on an Advance, a company whose soldiers mostly carry javelins or other throwing weapons stops short of the enemy and throws before it goes in. Copied once a frame, so turning it off withdraws every stand within a quarter second (the next slow pass), and turning it on starts a stand for a company already on an Advance. Off, or a company holding the line, holding its fire, on a fire mode or in a shield wall, circle, square or column, advances as before |
 | `MarshalOrderArrows` | on | "Paths of the Host": while the panel is open, arrows on the ground show the road of each selected company ([order-arrows.md](order-arrows.md)). Off, they go at once and the flags stay |
+| `MarshalRangeArcs` | on | "Range arcs": while the panel is open, a dashed gold arc in front of each selected ranged company shows its missile range, longer downhill ([range-arc.md](range-arc.md)). Off, they go at once |
 | `MarshalSpacingRepair` | on | A company of foot soldiers with riders under a tenth of its soldiers keeps the foot soldiers' spacing limits. Read once when the first mission begins, with Marshal's Word, so a change needs a restart (`RequireRestart`) and it applies only if Marshal's Word is on at that start; off under co-op and on a dedicated server whatever its value |
 
 Keys (Options > Keybindings > Action, category `TaomMarshalHotKeyCategory`, ids from 540): **540 Give the order in turn**, default Left Shift,

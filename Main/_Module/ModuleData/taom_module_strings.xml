@@ -7768,5 +7768,7 @@
 	<string id="taom_mcm_ChargePolearmFavor_hint" text="{=taom_mcm_ChargePolearmFavor_hint}How strongly a foot soldier prefers his polearm while enemy cavalry rides at his formation. 1.00 is the engine's own choice; higher values keep the polearm in his hands. Needs Polearms Against Cavalry. Default: 3.00." />
 	<string id="taom_mcm_MomentumMinWarDays" text="{=taom_mcm_MomentumMinWarDays}Minimum War Days Before Victory" />
 	<string id="taom_mcm_MomentumMinWarDays_hint" text="{=taom_mcm_MomentumMinWarDays_hint}Days the full War of the Ring must last before either side can win, by the threshold or by destroying the other side. A year is 84 days. Default 168 (two years)." />
+	<string id="taom_marshal_mcm_range_arcs" text="{=taom_marshal_mcm_range_arcs}Range arcs" />
+	<string id="taom_marshal_mcm_range_arcs_hint" text="{=taom_marshal_mcm_range_arcs_hint}While the order panel is open, a dashed gold arc on the ground in front of each selected company of archers, crossbowmen or throwers shows how far its missiles reach, farther downhill and shorter uphill. Default: on." />
 
 </strings>

@@ -23,6 +23,7 @@ public class MarshalSettingsProviderTests
         Assert.IsTrue(MarshalSettingsProvider.DefaultThrowersFirst);
         Assert.IsTrue(MarshalSettingsProvider.DefaultOrderArrows);
         Assert.IsTrue(MarshalSettingsProvider.DefaultStances);
+        Assert.IsTrue(MarshalSettingsProvider.DefaultRangeArcs);
     }
 
     [TestMethod]
@@ -54,12 +55,13 @@ public class MarshalSettingsProviderTests
         Assert.IsFalse(sut.HoverOutline);
         settings.MarshalHoverOutline = true;
         Assert.IsTrue(sut.HoverOutline);
+        Assert.AreEqual(MarshalSettingsProvider.DefaultRangeArcs, settings.MarshalRangeArcs);
     }
 
     [TestMethod]
     public void EachValue_ReadsThroughToItsOwnProperty()
     {
-        var settings = new TaomSettings { MarshalEnabled = false, MarshalKeepArray = true, MarshalKeepShape = false, MarshalArriveTogether = false, MarshalShowOutlines = false, MarshalHollowSquare = false, MarshalSpacingRepair = false, MarshalThrowersFirst = false, MarshalOrderArrows = false, MarshalStances = false, MarshalGuardRadius = 60f };
+        var settings = new TaomSettings { MarshalEnabled = false, MarshalKeepArray = true, MarshalKeepShape = false, MarshalArriveTogether = false, MarshalShowOutlines = false, MarshalHollowSquare = false, MarshalSpacingRepair = false, MarshalThrowersFirst = false, MarshalOrderArrows = false, MarshalStances = false, MarshalGuardRadius = 60f, MarshalRangeArcs = false };
         var sut = new MarshalSettingsProvider(settings);
 
         Assert.IsFalse(sut.Enabled);
@@ -73,6 +75,7 @@ public class MarshalSettingsProviderTests
         Assert.IsFalse(sut.OrderArrows);
         Assert.IsFalse(sut.Stances);
         Assert.AreEqual(60f, sut.GuardRadius);
+        Assert.IsFalse(sut.RangeArcs);
 
         settings.MarshalKeepArray = false;
         settings.MarshalThrowersFirst = true;
@@ -121,5 +124,6 @@ public class MarshalSettingsProviderTests
         var sut = new MarshalSettingsProvider(new TaomSettings { MarshalGuardRadius = value });
 
         Assert.AreEqual(value, sut.GuardRadius);
+        Assert.AreEqual(MarshalSettingsProvider.DefaultRangeArcs, sut.RangeArcs);
     }
 }

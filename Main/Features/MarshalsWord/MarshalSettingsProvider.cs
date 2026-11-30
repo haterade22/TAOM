@@ -20,6 +20,7 @@ internal sealed class MarshalSettingsProvider : IMarshalSettingsProvider
     internal const bool DefaultThrowersFirst = true;
     internal const bool DefaultOrderArrows = true;
     internal const bool DefaultStances = true;
+    internal const bool DefaultRangeArcs = true;
 
     private TaomSettings? _settings;
 
@@ -54,4 +55,6 @@ internal sealed class MarshalSettingsProvider : IMarshalSettingsProvider
     public float GuardRadius => Settings is { } settings && FiniteFloatValidator.IsFiniteInRange(settings.MarshalGuardRadius, MarshalTuning.GuardRadiusMin, MarshalTuning.GuardRadiusMax)
         ? settings.MarshalGuardRadius
         : MarshalTuning.GuardRadiusDefault;
+
+    public bool RangeArcs => Settings?.MarshalRangeArcs ?? DefaultRangeArcs;
 }
