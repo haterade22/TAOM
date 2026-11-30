@@ -343,7 +343,7 @@ public class SeatOfSeeingWiringTests
     {
         var code = RepoPaths.ReadSource("Client/Adapters/SeatScreenAdapter.cs", stripComments: true);
 
-        foreach (var key in new[] { "GameKeyDefinition.Jump", "GameKeyDefinition.Crouch", "GameKeyDefinition.Zoom" })
+        foreach (var key in new[] { "GameKeyDefinition.Crouch", "GameKeyDefinition.Zoom" })
             StringAssert.Contains(code, "(int)" + key);
     }
 

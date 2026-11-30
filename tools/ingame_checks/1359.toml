@@ -84,7 +84,7 @@ fail = ['\[HeroAuras\] disabled for this mission after ']
 absence = "not-reached"
 
 [[human]]
-claim = "when Aragorn or Gimli casts, he shouts a war cry, sparks burst at his chest, and he wears an outline in his colour (gold for Aragorn, orange for Gimli) while the ability runs"
+claim = "when Aragorn or Gimli casts, he shouts a war cry, and with MCM Ability Glow and Sparks on (off by default) sparks burst at his chest and he wears an outline in his colour (gold for Aragorn, orange for Gimli) while the ability runs"
 
 [[human]]
 claim = "each cast shows one message line, such as 'Gimli: Baruk Khazâd!' (red and with 'Enemy' when he fights against the player)"

@@ -16,6 +16,9 @@ internal interface IMarshalScreenAdapter
     /// <summary>Shows one of Marshal's Word's messages to the player.</summary>
     void Say(MarshalMessage message);
 
+    /// <summary>Shows a message whose text counts something: <c>{COUNT}</c> in the text is <paramref name="count"/>.</summary>
+    void SayCount(MarshalMessage message, int count);
+
     /// <summary>Places one flag at each point, growing the pool as needed, and hides the rest.</summary>
     void ShowFlags(IReadOnlyList<MarshalFlagPoint> points);
 

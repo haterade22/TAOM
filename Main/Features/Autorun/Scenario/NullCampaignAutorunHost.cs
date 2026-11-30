@@ -90,4 +90,8 @@ internal sealed class NullCampaignAutorunHost : ICampaignAutorunHost
     public bool OfferMenuShown => false;
 
     public string? ChooseOfferOption(IReadOnlyList<string> optionIds, bool botPlays) => null;
+
+    public int SetCreationOption(string optionId, float value) => 0;
+
+    public LifeDeathFacts LifeDeathFacts => default;
 }

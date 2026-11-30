@@ -24,13 +24,14 @@ public enum StaminaBlock
 /// <summary>What the mission tick saw of one soldier since it last looked at him. Plain values: the rules need no engine type.</summary>
 public readonly struct StaminaSample
 {
-    public StaminaSample(float now, float dt, bool running, bool blocking, float bowHeldSeconds)
+    public StaminaSample(float now, float dt, bool running, bool blocking, float bowHeldSeconds, float regenBoost = 1f)
     {
         Now = now;
         Dt = dt;
         Running = running;
         Blocking = blocking;
         BowHeldSeconds = bowHeldSeconds;
+        RegenBoost = regenBoost;
     }
 
     /// <summary>Mission time of this look.</summary>
@@ -47,4 +48,10 @@ public readonly struct StaminaSample
 
     /// <summary>Seconds of this interval a player held a drawn bow past the grace time.</summary>
     public float BowHeldSeconds { get; }
+
+    /// <summary>
+    /// A factor on the recovery of a soldier at rest, from outside the feature (<c>StaminaHooks.RegenBoost</c>): one for none. Read only where the step
+    /// recovers; <see cref="StaminaService.RegenBoostFactor"/> holds it to a sane range, so a value that is not a number counts as one.
+    /// </summary>
+    public float RegenBoost { get; }
 }

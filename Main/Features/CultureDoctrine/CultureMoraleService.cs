@@ -18,9 +18,9 @@ public sealed class CultureMoraleService : ICultureMoraleService
         _config.GetCatalog();
     }
 
-    public bool CanPanic(string? cultureId) =>
-        !_settings.IsMoraleEnabled || _config.GetCatalog().Resolve(cultureId).Morale.CanPanic;
+    public bool CanPanic(string? cultureId, int tier) =>
+        !_settings.IsMoraleEnabled || _config.GetCatalog().Resolve(cultureId).Morale.CanPanic(tier);
 
-    public float InitialMorale(string? cultureId, float baseMorale) =>
-        _settings.IsMoraleEnabled ? _config.GetCatalog().Resolve(cultureId).Morale.InitialMorale(baseMorale) : baseMorale;
+    public float InitialMorale(string? cultureId, int tier, float baseMorale) =>
+        _settings.IsMoraleEnabled ? _config.GetCatalog().Resolve(cultureId).Morale.InitialMorale(tier, baseMorale) : baseMorale;
 }

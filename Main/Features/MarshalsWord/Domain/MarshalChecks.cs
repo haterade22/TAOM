@@ -16,6 +16,7 @@ internal static class MarshalChecks
     internal const string ClearedId = "taom.marshals-word.cleared";
     internal const string PatienceId = "taom.marshals-word.patience";
     internal const string ArrayId = "taom.marshals-word.array";
+    internal const string ShapeKeptId = "taom.marshals-word.shape-kept";
     internal const string MarchId = "taom.marshals-word.march";
     internal const string SpreadId = "taom.marshals-word.march-spread";
     internal const string FaultId = "taom.marshals-word.fault";
@@ -37,6 +38,7 @@ internal static class MarshalChecks
     internal const string ThrowersMeleeId = "taom.marshals-word.throwers-melee";
     internal const string ThrowersCostId = "taom.marshals-word.throwers-cost";
     internal const string ArrowsId = "taom.marshals-word.arrows";
+    internal const string StanceId = "taom.marshals-word.stance";
 
     /// <summary>Hot-path counter of the order arrows: one increment per refresh that drew them, at most four a second, no string and no I/O.</summary>
     internal const string ArrowRefreshCounterId = "taom.marshals-word.arrow-refresh";

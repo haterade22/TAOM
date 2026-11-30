@@ -10,7 +10,7 @@ namespace TAOM.Features.WarOfTheRingMomentum;
 
 /// <summary>
 /// Flat-dictionary persistence for the momentum war state. Key shapes:
-///   version, warStarted, warEnded, victor,
+///   version, warStarted, warEnded, victor, warStartDay (R format; absent until the first victory check),
 ///   {side}.momentum, {side}.kingdoms, {side}.stats  (kills|raids|captures),
 ///   {side}.ev.{ActionType}.{n} = value|endHoursR|description  (description last — pipes inside it are safe),
 ///   player.events = comma-joined action-type names.
@@ -55,6 +55,9 @@ public class MomentumStateStore : IMomentumStateStore
             ["victor"] = State.Victor.ToString(),
             ["player.events"] = string.Join(",", PlayerEvents),
         };
+
+        if (State.WarStartDay.HasValue)
+            data["warStartDay"] = State.WarStartDay.Value.ToString("R", CultureInfo.InvariantCulture);
 
         SerializeSide(data, FreePrefix, State.Free);
         SerializeSide(data, EvilPrefix, State.Evil);
@@ -137,10 +140,27 @@ public class MomentumStateStore : IMomentumStateStore
             warStarted: Get(data, "warStarted") == "1",
             warEnded: Get(data, "warEnded") == "1",
             victor: ParseEnumOrDefault(Get(data, "victor"), WarOutcome.None, "victor"));
+        RestoreWarStartDay(state, Get(data, "warStartDay"));
 
         DeserializeSide(data, FreePrefix, state.Free);
         DeserializeSide(data, EvilPrefix, state.Evil);
         return state;
+    }
+
+    private void RestoreWarStartDay(MomentumWarState state, string raw)
+    {
+        if (raw != null
+            && double.TryParse(raw, NumberStyles.Float, CultureInfo.InvariantCulture, out var day)
+            && !double.IsNaN(day) && !double.IsInfinity(day))
+        {
+            state.NoteWarStartDay(day);
+            return;
+        }
+
+        if (raw != null)
+            _logger.LogWarning($"MomentumStateStore: warStartDay '{raw}' is not a finite day, using the configured Full War day");
+        if (state.HasWarStarted)
+            state.NoteWarStartDay(0);
     }
 
     private void DeserializeSide(Dictionary<string, string> data, string prefix, MomentumSideData side)

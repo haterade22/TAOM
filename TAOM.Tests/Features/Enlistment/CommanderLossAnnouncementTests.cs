@@ -56,7 +56,7 @@ public class CommanderLossAnnouncementTests
             isActive: false, isVisible: false, isInMapEvent: false, hasPlayerEncounter: false));
 
         var attachment = new ServiceAttachmentService(
-            _partyAdapter, Substitute.For<IGameMenuAdapter>(), _logger);
+            _partyAdapter, Substitute.For<IGameMenuAdapter>(), new FakeRealTime(), _logger);
         var discharge = new DischargeService(
             _store, machine, _partyAdapter, Substitute.For<IEncounterAdapter>(),
             new EncounterOwnershipPolicy(), Substitute.For<ICommanderLordAdapter>(),
@@ -70,7 +70,7 @@ public class CommanderLossAnnouncementTests
             new EnlistmentConfigProvider(), Substitute.For<IEncounterAdapter>(),
             new EncounterOwnershipPolicy(), Substitute.For<IEnlistmentDiagnosticsSettingsProvider>(),
             EnlistmentTestDoubles.FeatureOn(), _inquiry,
-            Substitute.For<IArmyMembershipAdapter>(), Substitute.For<IServiceDiplomacyService>(), _logger);
+            Substitute.For<IArmyMembershipAdapter>(), Substitute.For<IServiceDiplomacyService>(), new FakeRealTime(), _logger);
 
         _store.Record.State = EnlistmentState.EnlistedAttached;
         _store.Record.EnlistedHeroId = "main_hero";

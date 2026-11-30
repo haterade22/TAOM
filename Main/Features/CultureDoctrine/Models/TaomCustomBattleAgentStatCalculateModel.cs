@@ -7,6 +7,8 @@ using TAOM.Features.HeroAbilities.Hooks;
 using TAOM.Features.LongDefeat.Hooks;
 using TAOM.Features.RaceAbilities.Hooks;
 using TAOM.Features.Stamina.Hooks;
+using TAOM.Features.WeaponChoice.Hooks;
+using TAOM.Features.TroopRoles.Hooks;
 using TaleWorlds.Core;
 using TaleWorlds.MountAndBlade;
 
@@ -54,6 +56,7 @@ public class TaomCustomBattleAgentStatCalculateModel : CustomBattleAgentStatCalc
         base.UpdateAgentStats(agent, agentDrivenProperties);
         AgentAggressionApplier.Apply(agentDrivenProperties, _aggression.Profile(AgentAggressionApplier.CultureOf(agent)));
         StandWeaponFavor.Apply(agent, agentDrivenProperties, _aggression.StandPolearmFavor);
+        WeaponChoiceHooks.ApplyStats(agent, agentDrivenProperties);
         // Race Abilities: the same post-pass as the campaign slot, so a Custom Battle shows the live ability.
         RaceAbilityHooks.ApplyStats(agent, agentDrivenProperties);
         // Stamina (#1497): the same post-pass as the campaign slot; without it stamina does nothing in a Custom Battle.
@@ -65,15 +68,15 @@ public class TaomCustomBattleAgentStatCalculateModel : CustomBattleAgentStatCalc
         HeroRangedHooks.ApplyStats(agent, agentDrivenProperties);
     }
 
-    // Race Abilities: a live ability's knockdown, knock-back and dismount resistance, as in the campaign slot.
+    // Race Abilities: a live ability's knockdown, knock-back and dismount resistance, as in the campaign slot, then a troop role's (#1652 slice 4).
     public override float GetKnockDownResistance(Agent agent, StrikeType strikeType = StrikeType.Invalid)
-        => RaceAbilityHooks.KnockDownResistance(agent, base.GetKnockDownResistance(agent, strikeType));
+        => TroopRoleHooks.KnockDownResistance(agent, RaceAbilityHooks.KnockDownResistance(agent, base.GetKnockDownResistance(agent, strikeType)));
 
     public override float GetKnockBackResistance(Agent agent)
-        => RaceAbilityHooks.KnockBackResistance(agent, base.GetKnockBackResistance(agent));
+        => TroopRoleHooks.KnockBackResistance(agent, RaceAbilityHooks.KnockBackResistance(agent, base.GetKnockBackResistance(agent)));
 
     public override float GetDismountResistance(Agent agent)
-        => RaceAbilityHooks.DismountResistance(agent, base.GetDismountResistance(agent));
+        => TroopRoleHooks.DismountResistance(agent, RaceAbilityHooks.DismountResistance(agent, base.GetDismountResistance(agent)));
 
     // Creature Siege Role: the same +Infinity detachment cost as the campaign slot, so a Custom Battle siege keeps its creatures
     // off the siege engines, ladders and towers too. Neither engine base overrides it (banner bearers: 10, else 1).

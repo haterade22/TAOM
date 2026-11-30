@@ -13,6 +13,7 @@ internal sealed class MarshalOutlineService<TKey> : IMarshalOutlines
     private readonly IMarshalOutlineAdapter<TKey> _adapter;
     private readonly Dictionary<TKey, uint> _painted = new();
     private readonly Dictionary<TKey, uint> _wanted = new();
+    private readonly Dictionary<TKey, uint> _hover = new();
     private readonly List<KeyValuePair<TKey, uint>> _toPaint = new();
     private readonly List<TKey> _toClear = new();
     private double _nextPass = double.NegativeInfinity;
@@ -22,12 +23,12 @@ internal sealed class MarshalOutlineService<TKey> : IMarshalOutlines
     /// <summary>How many units wear an outline this service painted.</summary>
     public int PaintedCount => _painted.Count;
 
-    public void Pass(double now, bool show)
+    public void Pass(double now, bool show, bool hover = false)
     {
-        if (now < _nextPass || (!show && _painted.Count == 0))
+        if (now < _nextPass || (!show && !hover && _painted.Count == 0))
             return;
         _nextPass = now + MarshalTuning.OutlinePassSeconds;
-        Refresh(show);
+        Refresh(show, hover);
     }
 
     /// <summary>Clears every painted unit at once, each on its own, and throws the first failure after the rest are done.</summary>
@@ -56,15 +57,30 @@ internal sealed class MarshalOutlineService<TKey> : IMarshalOutlines
     {
         _painted.Clear();
         _wanted.Clear();
+        _hover.Clear();
         _toPaint.Clear();
         _toClear.Clear();
     }
 
-    private void Refresh(bool show)
+    /// <summary>Reads the hover units and adds them under the selected and marked outlines: only where the unit has no outline of Marshal's Word.</summary>
+    private void AddHover()
+    {
+        _hover.Clear();
+        _adapter.ReadHover(_hover);
+        foreach (var unit in _hover)
+        {
+            if (!_wanted.ContainsKey(unit.Key))
+                _wanted[unit.Key] = unit.Value;
+        }
+    }
+
+    private void Refresh(bool show, bool hover)
     {
         _wanted.Clear();
         if (show)
             _adapter.ReadWanted(_wanted);
+        if (hover)
+            AddHover();
         OutlineDiff.Plan(_painted, _wanted, _toPaint, _toClear);
         foreach (var unit in _toClear)
         {

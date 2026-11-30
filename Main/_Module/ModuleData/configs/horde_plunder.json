@@ -1,0 +1,17 @@
+{
+  "Enabled": true,
+  "ApplyToPlayer": true,
+  "ApplyToAi": true,
+  "Cultures": {
+    "gundabad": { "LootMultiplier": 2.0, "FoodPerRaid": 20, "ResourceRaidMultiplier": 2.0 },
+    "mistymountainorcs": { "LootMultiplier": 2.0, "FoodPerRaid": 20, "ResourceRaidMultiplier": 2.0 },
+    "goblin": { "LootMultiplier": 2.0, "FoodPerRaid": 20, "ResourceRaidMultiplier": 2.0 },
+    "bluecraig": { "LootMultiplier": 2.0, "FoodPerRaid": 20, "ResourceRaidMultiplier": 2.0 }
+  },
+  "KingdomRaidScoreMultipliers": {
+    "gundabad": 1.5,
+    "mistymountainorcs": 1.5,
+    "goblin": 1.5,
+    "bluecraig": 1.5
+  }
+}

@@ -90,6 +90,12 @@ public sealed class EnlistmentRecord
     /// </summary>
     public double? NextAttachRetryAtHours { get; set; }
 
+    /// <summary>
+    /// <see cref="IRealTimeProvider.ElapsedSeconds"/> before which no further attach/join attempt is made,
+    /// the real-time floor of the same budget (#578). Session state, never saved: a load starts at 0 (no floor).
+    /// </summary>
+    public double NextAttachRetryAtRealSeconds { get; set; }
+
     public bool IsEnlisted =>
         State == EnlistmentState.EnlistedAttached
         || State == EnlistmentState.EnlistedBattle
@@ -112,6 +118,7 @@ public sealed class EnlistmentRecord
         EnemiesAtOath = new List<string>();
         OathFactionId = null;
         NextAttachRetryAtHours = null;
+        NextAttachRetryAtRealSeconds = 0.0;
     }
 
     public void CopyFrom(EnlistmentRecord other)
@@ -131,6 +138,7 @@ public sealed class EnlistmentRecord
         EnemiesAtOath = new List<string>(other.EnemiesAtOath ?? new List<string>());
         OathFactionId = other.OathFactionId;
         NextAttachRetryAtHours = other.NextAttachRetryAtHours;
+        NextAttachRetryAtRealSeconds = 0.0;
     }
 
     public string Serialize()
