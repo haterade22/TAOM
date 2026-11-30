@@ -5,6 +5,7 @@ using TAOM.Features.AdvancedCombat;
 using TAOM.Features.LongDefeat.Diagnostics;
 using TaleWorlds.Core;
 using TaleWorlds.MountAndBlade;
+using TAOM.Core.Logging;
 
 namespace TAOM.Features.HeroAbilities.Hooks;
 
@@ -118,9 +119,12 @@ public sealed class HeroAbilitiesMissionLogic : MissionLogic
     public override void OnAgentRemoved(Agent affectedAgent, Agent affectorAgent, AgentState agentState, KillingBlow blow)
     {
         base.OnAgentRemoved(affectedAgent, affectorAgent, agentState, blow);
-        if (!_scanned || affectedAgent == null)
-            return;
-        _deferred.RunOrDefer("HeroAbilitiesMissionLogic.OnAgentRemoved", () => _host.Forget(affectedAgent));
+        GuardedRemoval.Run("HeroAbilities", "HeroAbilitiesMissionLogic.OnAgentRemoved", () =>
+        {
+            if (!_scanned || affectedAgent == null)
+                return;
+            _deferred.RunOrDefer("HeroAbilitiesMissionLogic.OnAgentRemoved", () => _host.Forget(affectedAgent));
+        });
     }
 
     public override void OnRemoveBehavior()

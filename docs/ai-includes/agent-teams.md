@@ -84,6 +84,8 @@ Rules:
   read each before the first edit, and list in your report what you did about each one
 - Knowledge: {KNOWLEDGE} (the lead pastes what `python tools/knowledge.py brief --paths <files> --task <phrases>`
   prints); follow each entry, or say in your report why one does not apply
+- Decisions: where a second workable option existed, record the choice with
+  `python tools/decisions.py log ... --agent <your name>` (docs/features/decision-ledger.md)
 - Docs move with the code: update the feature's docs/features/<feature-name>.md as you change it,
   and grep docs/ for every type or member you add, change, delete or rename
 - A value from config: validate its range, and compute anything derived from it in long and clamp it

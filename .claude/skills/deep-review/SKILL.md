@@ -104,7 +104,7 @@ After the core agents complete, assess whether the findings warrant additional f
 
 ## Step 2d: Cross-examination (before any finding becomes a fix)
 
-Read `.claude/skills/review-gemini/references/cross-exam.md` and follow its "Procedure": every outside finding gets a refute pass by a `deep-reviewer`, every Claude CRITICAL or HIGH gets one by Gemini, and a finding dropped there goes in the report under REFUTED with the line that refutes it.
+Read `.claude/skills/review-gemini/references/cross-exam.md` and follow its "Procedure": every outside finding gets a refute pass by a `deep-reviewer`, every Claude CRITICAL or HIGH gets one by Gemini when Step 0 authorized the outside run (without it, send nothing to Gemini and name that pass in the report as owed before merge), and a finding dropped there goes in the report under REFUTED with the line that refutes it.
 
 ## Step 3: Compile Report
 
@@ -167,4 +167,4 @@ When the verdict is NEEDS FIXES and the user chooses to address findings now:
 
 - If a finding is structural (root cause unclear, multiple symptoms in one area), invoke **`/investigate`** instead of fixing directly — its 6-phase workflow auto-engages `/freeze` and enforces the Iron Law.
 - **Verify each fix at the OUTERMOST gate, not just the layer you edited.** When a fix makes a method's behavior unconditional (or changes its guard semantics), grep every CALLER of that method for early-outs that re-condition it before marking the finding fixed, and note that layer-local regression tests cannot see caller-level gates.
-- After fixes land, re-review the fix diff only when it fixed a CRITICAL or HIGH, or changed runtime behaviour in a tier 1 area: one outside pass (`/review-gemini` Phase 2, one run) plus the lens that found it. Fixes for MEDIUM and lower are proven by their tests and `/verify`.
+- After fixes land, re-review the fix diff only when it fixed a CRITICAL or HIGH, or changed runtime behaviour in a tier 1 area: one outside pass (`/review-gemini` Phase 2, one run) when Step 0 authorized the outside run (without it, report that pass as owed), plus the lens that found it. Fixes for MEDIUM and lower are proven by their tests and `/verify`.

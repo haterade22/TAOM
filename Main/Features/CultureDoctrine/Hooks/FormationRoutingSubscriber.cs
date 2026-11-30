@@ -13,7 +13,10 @@ namespace TAOM.Features.CultureDoctrine.Hooks;
 /// for the first spawn. The event is a <c>Func</c>; with several subscribers the last one's
 /// answer wins, and neither vanilla nor any other TAOM feature subscribes. Nothing is
 /// subscribed when no doctrine routes a troop, and the handler is removed at mission end so a
-/// catalog reference never outlives the mission object it was attached to.
+/// catalog reference never outlives the mission object it was attached to. A troop id row routes first, then the row
+/// of the troop's role function (<see cref="FormationRoutingHooks.FunctionOf"/>), as far as the calling thread's
+/// <see cref="FormationRoutingHooks.Scope"/> allows. One dictionary read per spawned troop, and the function is asked
+/// only when the doctrine has function rows.
 /// </summary>
 public sealed class FormationRoutingSubscriber
 {
@@ -32,10 +35,12 @@ public sealed class FormationRoutingSubscriber
         _catalog = catalog;
         _handler = Route;
         mission.GetAgentTroopClass_Override += _handler;
+        FormationRoutingHooks.Subscribed = true;
     }
 
     public void Unsubscribe()
     {
+        FormationRoutingHooks.Subscribed = false;
         if (_mission != null && _handler != null)
             _mission.GetAgentTroopClass_Override -= _handler;
         _mission = null;
@@ -52,6 +57,8 @@ public sealed class FormationRoutingSubscriber
             return engineClass;
         var dismount = FormationRoutingRule.Dismounts(mission.IsSiegeBattle, mission.IsNavalBattle, mission.IsNavalRaidBattle, mission.IsSallyOutBattle, side);
         var routing = catalog.Resolve(CharacterCulture.IdOf(character)).Formations;
-        return FormationRoutingRule.Apply(engineClass, dismount, routing, character.StringId);
+        var scope = FormationRoutingHooks.Scope;
+        var function = scope == RoutingScope.Full && routing.HasFunctionRoutes ? FormationRoutingHooks.FunctionOf?.Invoke(character) : null;
+        return FormationRoutingRule.Apply(engineClass, dismount, routing, character.StringId, function, scope);
     }
 }

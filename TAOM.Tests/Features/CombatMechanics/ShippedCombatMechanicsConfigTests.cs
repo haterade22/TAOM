@@ -144,14 +144,17 @@ public class ShippedCombatMechanicsConfigTests
     }
 
     [TestMethod]
-    public void ShippedConfig_BothTrollsCarry200BaseHitPoints_AndNoOtherRaceDoes()
+    public void ShippedConfig_BothTrollsCarry1000BaseHitPoints_AndNoOtherRaceDoes()
     {
-        // Mike, 2026-09-25: the cave and the hill troll have 200 health. Custom Battle reads the Monster's
-        // hit_points; the campaign starts every troop at 100, so this row is what lifts a campaign troll.
+        // The cave and the hill troll have 1000 health (the user, 2026-11-23; 200 since Mike, 2026-09-25). Custom Battle
+        // reads the Monster's hit_points; the campaign starts every troop at 100, so this row is what lifts a campaign troll.
         var races = _sut.GetConfig().RaceModifiers;
+        var compiled = new CombatMechanicsConfig().RaceModifiers;
 
-        Assert.AreEqual(200, races["cave_troll"].BaseHitPoints);
-        Assert.AreEqual(200, races["hill_troll"].BaseHitPoints);
+        Assert.AreEqual(1000, races["cave_troll"].BaseHitPoints);
+        Assert.AreEqual(1000, races["hill_troll"].BaseHitPoints);
+        Assert.AreEqual(1000, compiled["cave_troll"].BaseHitPoints, "the compiled default is the revert-to target");
+        Assert.AreEqual(1000, compiled["hill_troll"].BaseHitPoints);
         foreach (var pair in races)
             if (pair.Key != "cave_troll" && pair.Key != "hill_troll")
                 Assert.AreEqual(0, pair.Value.BaseHitPoints, pair.Key + " gained a base hit point row");
@@ -345,5 +348,90 @@ public class ShippedCombatMechanicsConfigTests
         Assert.AreEqual(shipped.Enabled, settings.EnableCleavingBlows);
         Assert.AreEqual(shipped.AiEnabled, settings.EnableCleavingBlowsForAi);
         Assert.AreEqual(shipped.MaxTargetsPerSwing, settings.CleavingBlowsMaxTargets);
+    }
+
+    // Troll Strikes (2026-11-23). The compiled values are the revert-to target on a validation failure, and the MCM default
+    // is the third surface.
+    [TestMethod]
+    public void ShippedConfig_TrollStrikes_MatchesCompiledDefaults()
+    {
+        var shipped = _sut.GetConfig().TrollStrikes;
+        var compiled = new TrollStrikesConfig();
+
+        Assert.AreEqual(compiled.Enabled, shipped.Enabled);
+        CollectionAssert.AreEqual(compiled.MonsterIds, shipped.MonsterIds);
+        Assert.AreEqual(compiled.Unblockable, shipped.Unblockable);
+        Assert.AreEqual(compiled.ShieldCrushDamageMultiplier, shipped.ShieldCrushDamageMultiplier, 0.0001f);
+        Assert.AreEqual(compiled.WeaponCrushDamageMultiplier, shipped.WeaponCrushDamageMultiplier, 0.0001f);
+        Assert.AreEqual(compiled.SweepEnabled, shipped.SweepEnabled);
+        Assert.AreEqual(compiled.MaxTargetsPerSwing, shipped.MaxTargetsPerSwing);
+        Assert.AreEqual(compiled.MomentumCarryFactor, shipped.MomentumCarryFactor, 0.0001f);
+        Assert.AreEqual(compiled.KnockdownEnabled, shipped.KnockdownEnabled);
+        Assert.AreEqual(compiled.KnockdownMinDamage, shipped.KnockdownMinDamage);
+        Assert.AreEqual(compiled.ShieldBlockerKnockedDown, shipped.ShieldBlockerKnockedDown);
+        Assert.AreEqual(compiled.DismountRiders, shipped.DismountRiders);
+        CollectionAssert.AreEqual(compiled.KnockdownImmuneMonsterIds, shipped.KnockdownImmuneMonsterIds);
+        Assert.AreEqual(compiled.MinDamage, shipped.MinDamage);
+        Assert.AreEqual(compiled.MaxDamage, shipped.MaxDamage);
+        Assert.AreEqual(compiled.ShieldBearerDamageShare, shipped.ShieldBearerDamageShare, 0.0001f);
+        Assert.AreEqual(compiled.ShieldDamageShare, shipped.ShieldDamageShare, 0.0001f);
+        Assert.AreEqual(compiled.BlockFollowThrough, shipped.BlockFollowThrough);
+        Assert.AreEqual(compiled.ThrowAnimation, shipped.ThrowAnimation);
+        Assert.IsTrue(shipped.ThrowAnimation);
+        Assert.AreEqual(compiled.BlockFollowThroughDelaySeconds, shipped.BlockFollowThroughDelaySeconds, 0.0001f);
+    }
+
+    // The user's numbers after the first in-game test, 2026-11-23: 50 to 70 to anyone, the man behind a shield about half, a
+    // shield gone in three to four strikes (0.3 of its hit points a strike breaks it on the fourth).
+    [TestMethod]
+    public void ShippedConfig_TrollStrikes_FixedDamage_ShieldBearer_ShieldShare()
+    {
+        var c = _sut.GetConfig().TrollStrikes;
+
+        Assert.AreEqual(50, c.MinDamage);
+        Assert.AreEqual(70, c.MaxDamage);
+        Assert.AreEqual(0.5f, c.ShieldBearerDamageShare, 0.0001f, "half of the rolled hit: 25 to 35");
+        Assert.AreEqual(0.3f, c.ShieldDamageShare, 0.0001f);
+        Assert.IsTrue(c.BlockFollowThrough);
+        Assert.IsTrue(3 * c.ShieldDamageShare < 1f && 4 * c.ShieldDamageShare >= 1f, "three strikes leave the shield, the fourth breaks it");
+    }
+
+    // The user's numbers, 2026-11-23: unblockable, five enemies a swing, a shield takes half, and only the two battle
+    // trolls. A mumak, a war elephant, a spider and Sauron keep the rules they had.
+    [TestMethod]
+    public void ShippedConfig_TrollStrikes_AreTheTwoBattleTrolls_Unblockable_FiveTargets_ShieldTakesHalf()
+    {
+        var c = _sut.GetConfig().TrollStrikes;
+
+        CollectionAssert.AreEquivalent(new[] { "cave_troll", "hill_troll" }, c.MonsterIds);
+        Assert.IsTrue(c.Enabled && c.Unblockable && c.SweepEnabled && c.KnockdownEnabled);
+        Assert.AreEqual(5, c.MaxTargetsPerSwing);
+        Assert.AreEqual(0.5f, c.ShieldCrushDamageMultiplier, 0.0001f);
+        Assert.AreEqual(1f, c.WeaponCrushDamageMultiplier, 0.0001f);
+        _logger.DidNotReceive().LogWarning(Arg.Is<string>(s => s.Contains("trollStrikes")));
+    }
+
+    [TestMethod]
+    public void McmDefault_TrollStrikes_MatchesShippedConfig()
+    {
+        Assert.AreEqual(_sut.GetConfig().TrollStrikes.Enabled, new TaomSettings().EnableTrollStrikes);
+    }
+
+    // The user's numbers, 2026-11-23: both trolls take half of every hit. Shipped and compiled agree, and no other race is scaled.
+    [TestMethod]
+    public void ShippedConfig_BothTrollsTakeHalfDamage_AndNoOtherRaceIsScaled()
+    {
+        var races = _sut.GetConfig().RaceModifiers;
+        var compiled = new CombatMechanicsConfig().RaceModifiers;
+
+        Assert.AreEqual(0.5f, races["cave_troll"].IncomingDamageMultiplier, 0.0001f);
+        Assert.AreEqual(0.5f, races["hill_troll"].IncomingDamageMultiplier, 0.0001f);
+        foreach (var pair in races)
+        {
+            Assert.AreEqual(compiled[pair.Key].IncomingDamageMultiplier, pair.Value.IncomingDamageMultiplier, 0.0001f, pair.Key);
+            if (pair.Key != "cave_troll" && pair.Key != "hill_troll")
+                Assert.AreEqual(1f, pair.Value.IncomingDamageMultiplier, 0.0001f, pair.Key + " gained a damage-taken row");
+        }
+        _logger.DidNotReceive().LogWarning(Arg.Is<string>(s => s.Contains("incomingDamageMultiplier")));
     }
 }

@@ -91,6 +91,25 @@ internal static class SeatCameraMath
             FordsCameraMath.Clamp(height, MinHeight, MaxHeight), camera.Yaw, FordsCameraMath.Clamp(pitch, MinPitch, MaxPitch));
     }
 
+    /// <summary>The farthest the view backs off from a look-at point, in heights: a shallow look would otherwise put it far away.</summary>
+    internal const float LookAtBackoffHeights = 4f;
+
+    /// <summary>
+    /// The flight that shows a ground point where the view's own look line meets the ground: the same height, yaw and pitch, the position backed
+    /// off from the point against the yaw by <c>height / tan(pitch)</c>, capped at <see cref="LookAtBackoffHeights"/> heights (a look at or above the horizon
+    /// takes the cap). A point that is not a real number changes nothing.
+    /// </summary>
+    internal static SeatFlight LookAtFlight(SeatFlight flight, float targetX, float targetY)
+    {
+        if (!FiniteFloatValidator.IsFinite(targetX) || !FiniteFloatValidator.IsFinite(targetY))
+            return flight;
+
+        var cap = LookAtBackoffHeights * flight.Height;
+        var back = flight.Pitch > 0f ? Math.Min(flight.Height / (float)Math.Tan(flight.Pitch), cap) : cap;
+        var forward = FordsCameraMath.Forward(flight.Yaw);
+        return flight with { X = targetX - forward.X * back, Y = targetY - forward.Y * back };
+    }
+
     /// <summary>The flight that holds the camera frame exactly where it is (a battle that begins in the Seat): no backstep, no blend.</summary>
     internal static SeatFlight Hold(SeatPose camera, float groundZ) =>
         new(camera.X, camera.Y, FordsCameraMath.Clamp(camera.Z - groundZ, MinHeight, MaxHeight), camera.Yaw, FordsCameraMath.Clamp(camera.Pitch, MinPitch, MaxPitch));

@@ -1,0 +1,236 @@
+using System;
+using System.Collections.Generic;
+
+namespace TAOM.Features.TroopRoles.Domain;
+
+public sealed class ChargeImpactTrait
+{
+    public ChargeImpactTrait(float minSpeed, float fullSpeed, float damagePercent, float knockdownChance)
+    {
+        MinSpeed = minSpeed;
+        FullSpeed = fullSpeed;
+        DamagePercent = damagePercent;
+        KnockdownChance = knockdownChance;
+    }
+
+    public float MinSpeed { get; }
+
+    public float FullSpeed { get; }
+
+    public float DamagePercent { get; }
+
+    public float KnockdownChance { get; }
+}
+
+public sealed class BonusVsTrait
+{
+    public BonusVsTrait(float mountedPercent, IReadOnlyDictionary<int, float> racePercents)
+    {
+        MountedPercent = mountedPercent;
+        RacePercents = racePercents;
+    }
+
+    public float MountedPercent { get; }
+
+    /// <summary>Percent more damage by engine race id.</summary>
+    public IReadOnlyDictionary<int, float> RacePercents { get; }
+}
+
+public sealed class RallyAuraTrait
+{
+    public RallyAuraTrait(float radius, float moralePerSecond, float ceiling)
+    {
+        Radius = radius;
+        MoralePerSecond = moralePerSecond;
+        Ceiling = ceiling;
+    }
+
+    public float Radius { get; }
+
+    public float MoralePerSecond { get; }
+
+    public float Ceiling { get; }
+}
+
+public sealed class StaminaTrait
+{
+    public StaminaTrait(float pool, float regen)
+    {
+        Pool = pool;
+        Regen = regen;
+    }
+
+    public float Pool { get; }
+
+    public float Regen { get; }
+}
+
+/// <summary>The attacker's damage percent for a melee blow and for a missile; either may be below zero.</summary>
+public sealed class MightTrait
+{
+    public MightTrait(float meleePercent, float missilePercent)
+    {
+        MeleePercent = meleePercent;
+        MissilePercent = missilePercent;
+    }
+
+    public float MeleePercent { get; }
+
+    public float MissilePercent { get; }
+}
+
+/// <summary>The percent less damage the victim takes from each damage type and from any missile; any may be below zero.</summary>
+public sealed class ResistTrait
+{
+    public ResistTrait(float cutPercent, float piercePercent, float bluntPercent, float missilePercent)
+    {
+        CutPercent = cutPercent;
+        PiercePercent = piercePercent;
+        BluntPercent = bluntPercent;
+        MissilePercent = missilePercent;
+    }
+
+    public float CutPercent { get; }
+
+    public float PiercePercent { get; }
+
+    public float BluntPercent { get; }
+
+    public float MissilePercent { get; }
+}
+
+/// <summary>
+/// The five resistances of #1652 slice 4, each a percent that is a number from <see cref="TraitValidator.ShockMin"/> to <see cref="TraitValidator.ShockMax"/>.
+/// Knockdown, knock-back and dismount raise the resistance the engine reads for the victim, stagger raises the threshold under which a blow does not
+/// flinch him, and fear lowers the dread drain (one less the percent). Baked when the profile is built; a dynamic rule never carries one.
+/// </summary>
+public sealed class ShockResistTrait
+{
+    public ShockResistTrait(float knockdownPercent, float knockbackPercent, float dismountPercent, float staggerPercent, float fearPercent)
+    {
+        KnockdownPercent = knockdownPercent;
+        KnockbackPercent = knockbackPercent;
+        DismountPercent = dismountPercent;
+        StaggerPercent = staggerPercent;
+        FearPercent = fearPercent;
+    }
+
+    public float KnockdownPercent { get; }
+
+    public float KnockbackPercent { get; }
+
+    public float DismountPercent { get; }
+
+    public float StaggerPercent { get; }
+
+    public float FearPercent { get; }
+}
+
+/// <summary>What a troop's role, culture, race and override come to. Immutable once built, so any thread may read one.</summary>
+public sealed class TroopTraits
+{
+    public static readonly TroopTraits None = new TroopTraits();
+
+    public ChargeImpactTrait? Charge { get; init; }
+
+    public BonusVsTrait? BonusVs { get; init; }
+
+    public WeakToRule[] WeakTo { get; init; } = Array.Empty<WeakToRule>();
+
+    public float MissileWardChance { get; init; }
+
+    public float ArmorPiercingShare { get; init; }
+
+    public RallyAuraTrait? Rally { get; init; }
+
+    public StaminaTrait? Stamina { get; init; }
+
+    public MightTrait? Might { get; init; }
+
+    public ResistTrait? Resist { get; init; }
+
+    /// <summary>The knock, stagger and fear resistances (#1652 slice 4); null for nearly every troop, which is how a hook skips them with one test. Kept apart from <see cref="Resist"/> so a troop that has only these never enters the damage path.</summary>
+    public ShockResistTrait? ShockResist { get; init; }
+
+    /// <summary>The attacker's poisoned missiles (#1652 slice 9); null for nearly every troop. Read by the hit hook, never by the damage hook.</summary>
+    public PoisonTrait? Poison { get; init; }
+
+    /// <summary>The victim's poison resistance percent (#1652 slice 9), baked: below zero is a weakness, zero for nearly every troop. Read by the poison tick.</summary>
+    public float PoisonPercent { get; init; }
+
+    /// <summary>A still spearman's bonus against a charging rider or mount and his chance to rear the mount (#1652 slice 10); null for nearly every troop.</summary>
+    public SetSpearTrait? SetSpear { get; init; }
+
+    /// <summary>A polearm thrust's knock-back penetration and its non-tip softening (#1652 slice 10); null for nearly every troop.</summary>
+    public ReachTrait? Reach { get; init; }
+
+    /// <summary>The aura rows of the data (#1652 slice 7), built; empty for nearly every troop.</summary>
+    public AuraTrait[] Auras { get; init; } = Array.Empty<AuraTrait>();
+
+    /// <summary>
+    /// What a source pulses (#1652 slice 7): the rally trait folded in first as a morale aura with no growth, then <see cref="Auras"/>. Empty for a troop that is
+    /// no source, which is how the registration skips him with one length test.
+    /// </summary>
+    public AuraTrait[] SourceAuras { get; init; } = Array.Empty<AuraTrait>();
+
+    /// <summary>True when a row gave the troop <c>holdNerve</c> unconditionally: his morale never makes him panic.</summary>
+    public bool HoldsNerve { get; init; }
+
+    /// <summary>
+    /// The conditional entries with a dynamic key whose static keys held when the profile was resolved (#1652 slice 3), in the order the rows
+    /// were read. Empty for nearly every troop, which is how a hook path skips all dynamic work with one length test.
+    /// </summary>
+    public DynamicRule[] DynamicRules { get; init; } = Array.Empty<DynamicRule>();
+
+    /// <summary>True when the profile has a dynamic rule; the hooks read the inputs of a rule only then.</summary>
+    public bool HasDynamic => DynamicRules.Length > 0;
+
+    /// <summary>True when the damage arithmetic has something of the attacker's to apply. A set spear is one; a reach is only when it softens the non-tip thrust, because its penetration is read by the knock-back seam alone.</summary>
+    public bool HasAttackerTraits => Charge != null || BonusVs != null || ArmorPiercingShare > 0f || Might != null || SetSpear != null || (Reach != null && Reach.NonTipPercent > 0f) || (HasDynamic && AnyRule(MightRules));
+
+    public bool HasVictimTraits => WeakTo.Length > 0 || MissileWardChance > 0f || Resist != null || (HasDynamic && AnyRule(ResistRules));
+
+    public bool HasRally => Rally != null;
+
+    public bool HasAuras => Auras.Length > 0;
+
+    /// <summary>True when the troop pulses anything: a rally that reaches somewhere, or an aura.</summary>
+    public bool HasAuraSource => SourceAuras.Length > 0;
+
+    public bool HasStamina => Stamina != null;
+
+    /// <summary>True when his missiles poison. Not an attacker trait of the damage path: <see cref="HasAttackerTraits"/> ignores it, so a poisoner enters no damage arithmetic.</summary>
+    public bool HasPoison => Poison != null;
+
+    /// <summary>True when the troop can hold his nerve: unconditionally, or while a dynamic rule holds.</summary>
+    public bool CanHoldNerve => HoldsNerve || (HasDynamic && AnyRule(NerveRules));
+
+    /// <summary>The inputs the profile's dynamic rules read, so a hook reads no more than that. None without a rule.</summary>
+    public DynamicNeeds DynamicNeeds
+    {
+        get
+        {
+            var needs = DynamicNeeds.None;
+            for (var i = 0; i < DynamicRules.Length; i++)
+                needs |= DynamicRules[i].Condition.Needs;
+            return needs;
+        }
+    }
+
+    /// <summary>True when no trait does anything; <see cref="TroopTraitsBuilder"/> then returns <see cref="None"/>.</summary>
+    public bool IsEmpty => !(HasAttackerTraits || HasVictimTraits || HasRally || HasAuras || HasStamina || HoldsNerve || HasDynamic || ShockResist != null || HasPoison || PoisonPercent != 0f || Reach != null);
+
+    private static readonly Func<DynamicRule, bool> MightRules = rule => rule.Might != null;
+
+    private static readonly Func<DynamicRule, bool> ResistRules = rule => rule.Resist != null;
+
+    private static readonly Func<DynamicRule, bool> NerveRules = rule => rule.HoldNerve;
+
+    private bool AnyRule(Func<DynamicRule, bool> test)
+    {
+        for (var i = 0; i < DynamicRules.Length; i++)
+            if (test(DynamicRules[i]))
+                return true;
+        return false;
+    }
+}

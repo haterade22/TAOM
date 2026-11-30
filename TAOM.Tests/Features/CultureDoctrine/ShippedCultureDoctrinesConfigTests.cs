@@ -105,13 +105,14 @@ public class ShippedCultureDoctrinesConfigTests
     public void ShippedConfig_NeverRoutCultures_AreTheOnesMikeNamed()
     {
         var catalog = _sut.GetCatalog();
-        // feral_orcs: Mike, 2026-10-29 (#1063), the Gundabad raiders' doctrine.
-        var neverRout = new[] { "gundabad", "gundabad_raiders", "feral_orcs", "isengard", "dolguldur", "erebor", "erebor_warriors", "eredluin", "lindon", "lothlorien", "mirkwood", "mirkwood_stalkers", "rivendell" };
+        // feral_orcs: Mike, 2026-10-29 (#1063), the Gundabad raiders' doctrine. Gundabad and its raiders left this list for
+        // a tier floor (#1649): their soldiers of tier 6 and up never rout, the lower tiers can (ShippedGundabad_RoutsBelowTierSix_AndHoldsFromIt).
+        var neverRout = new[] { "feral_orcs", "isengard", "dolguldur", "erebor", "erebor_warriors", "eredluin", "lindon", "lothlorien", "mirkwood", "mirkwood_stalkers", "rivendell" };
         var rout = new[] { "vlandia", "gondor", "gondor_soldiers", "mordor", "khuzait", "aserai", "umbar", "sturgia", "empire", "dunland_raiders", "battania", "goblin", "mistymountainorcs" };
 
         foreach (var id in neverRout)
             Assert.IsTrue(catalog.Resolve(id).Morale.NeverRout, id + " should never rout");
-        foreach (var id in rout)
+        foreach (var id in rout.Concat(new[] { "gundabad", "gundabad_raiders" }))
             Assert.IsFalse(catalog.Resolve(id).Morale.NeverRout, id + " should rout");
         Assert.IsFalse(catalog.Default.Morale.NeverRout, "an unlisted culture routs");
     }
@@ -168,15 +169,16 @@ public class ShippedCultureDoctrinesConfigTests
     }
 
     [TestMethod]
-    public void ShippedConfig_HaradRoutesTheMumakilRiderToHeavyCavalry_AndNobodyElseRoutes()
+    public void ShippedConfig_HaradRoutesTheMumakilRiderToHeavyCavalry_AndNobodyElseRoutesByTroopId()
     {
         var catalog = _sut.GetCatalog();
 
         Assert.IsTrue(catalog.HasFormationRouting);
         Assert.IsTrue(catalog.Resolve("aserai").Formations.TryRoute("harad_mumakil_rider", out var c));
         Assert.AreEqual(TaleWorlds.Core.FormationClass.HeavyCavalry, c);
+        // By troop id: the Gundabad rows route by role function instead (RoleFormationRoutingTests pins which).
         foreach (var id in catalog.CultureIds.Where(i => i != "aserai"))
-            Assert.IsTrue(catalog.Resolve(id).Formations.IsEmpty, id);
+            Assert.AreEqual(0, catalog.Resolve(id).Formations.TroopIds.Count(), id);
     }
 
     [TestMethod]

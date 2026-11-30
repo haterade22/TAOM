@@ -24,6 +24,7 @@ internal sealed class SeatKeys
             _session.PressTime(SeatTimeKey.Slow);
         if (Pressed(_keys.StayTime, input))
             _session.PressTime(SeatTimeKey.Stay);
+        _session.TakeTimeClick();
         _session.OnFrameTick(dt);
 
         var state = _session.State;

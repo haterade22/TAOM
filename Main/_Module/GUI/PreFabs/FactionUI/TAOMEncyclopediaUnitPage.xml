@@ -24,6 +24,17 @@
                         </Widget>
                       </ItemTemplate>
                     </ListPanel>
+                    <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="30" MarginTop="6" IsVisible="@HasTroopRole">
+                      <Children>
+                        <ListPanel WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" HorizontalAlignment="Center" StackLayout.LayoutMethod="HorizontalLeftToRight" DoNotAcceptEvents="true">
+                          <Children>
+                            <TextWidget WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" MarginRight="8" Text="@TroopRoleLabel" Brush="TAOM.Encyclopedia.ListMutedCentered" Brush.FontSize="22" DoNotAcceptEvents="true" />
+                            <TextWidget WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" Text="@TroopRoleText" Brush="TAOM.Encyclopedia.PreviewName" Brush.FontSize="22" DoNotAcceptEvents="true" />
+                          </Children>
+                        </ListPanel>
+                        <HintWidget DataSource="{TroopRoleHint}" DoNotAcceptEvents="true" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Command.HoverBegin="ExecuteBeginHint" Command.HoverEnd="ExecuteEndHint" />
+                      </Children>
+                    </Widget>
                     <Widget DataSource="{CurrentSelectedEquipmentSet}" WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" MarginTop="12" DoNotAcceptEvents="true">
                       <Children>
                         <NavigationScopeTargeter ScopeID="EncyclopediaUnitLeftEquipmentListScope" ScopeParent="..\LeftEquipmentList" ScopeMovements="Vertical" />

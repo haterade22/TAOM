@@ -58,7 +58,8 @@ Poll `<out>/hair-engine-report.json` instead of stdout.
    `python tools/oneoff/append_dwarf_grooms.py --beard <name>` for a dwarf beard. Review the dry
    run before `--apply`.
 6. Mike imports and saves in the Kit. Check material, every LOD, face fit at several sliders,
-  helmet variants, and an actual head turn in game before closing the asset work.
+  helmet variants, and an actual head turn in game before closing the asset work. The Kit and game checks are
+  Mike's: list them for him and leave the asset work open until he reports them.
 
 ## Legacy Hair Tool route
 

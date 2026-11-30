@@ -84,6 +84,7 @@ UTF-8 `key=value` lines. An unknown key or a bad value is a warning and keeps th
 | `stall_seconds` | number | Wall seconds with no new day before the run stops as `stalled` (default 600) |
 | `wall_limit_seconds` | number | Wall seconds from the campaign start before the run stops as `wall_limit` (default 3600). A by-date `story-offer` run also takes its popup wait from it: this limit less `mission_limit_seconds`, never under 120 s, counted from the start of `OfferWait`, and that wait ends as `offer_not_shown` |
 | `quit` | flag | Quit the game after the run |
+| `life_death` | 0 or 1 | `campaign-new` only (`--life-death`): at the first character creation tick, sets the "Enable Birth and Aging" box (`IsLifeDeathCycleEnabled`) in the engine's creation option list to this value, and writes the `taom.autorun.life-death.cycle` check when the run ends (#1521, [life-death-option.md](life-death-option.md)). Unset leaves the box alone |
 | `command` | string, repeatable | A console command line run once when the map is ready, in order (#1434). Each output goes to the TAOM log and to `commands.txt` in `out`; a command that throws is reported there and the run goes on. The frame that runs them is not counted against the stall or wall clock. A `taom.*` command needs `cheat_mode = 1` |
 
 ### Done reasons

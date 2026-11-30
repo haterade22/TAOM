@@ -120,6 +120,15 @@ public class SeatCommandRuleTests
     }
 
     [TestMethod]
+    public void IsBoxDrag_StartsAtFourPixelsOnEitherAxis_WhateverTheTime()
+    {
+        Assert.IsFalse(SeatClickRule.IsBoxDrag(100f, 100f, 103.9f, 103.9f));
+        Assert.IsTrue(SeatClickRule.IsBoxDrag(100f, 100f, 104f, 100f));
+        Assert.IsTrue(SeatClickRule.IsBoxDrag(100f, 100f, 100f, 96f));
+        Assert.IsTrue(SeatClickRule.IsBoxDrag(100f, 100f, 400f, 400f), "a quick flick is a box, not a click on the ground");
+    }
+
+    [TestMethod]
     public void IsClick_AtThreeTenthsOfASecond_IsNoLongerQuick()
     {
         Assert.IsTrue(SeatClickRule.IsClick(0f, 0f, 50f, 50f, 0.299f));

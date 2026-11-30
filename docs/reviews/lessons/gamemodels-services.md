@@ -1482,6 +1482,14 @@ The spider's `IsSameSide` began to answer "does the bite spare this agent", whic
 
 **Source:** [rca-stamina-phases-1-2-2026-11-19.md](../rca-stamina-phases-1-2-2026-11-19.md), addendum 2.
 
+### A timer that counts from a War of the Ring phase counts from the day the phase really began (#1665, 2026-11-29)
+
+**Why missed:** the minimum war length gate counted 168 days from `IWarOfTheRingService.GetEffectivePhaseDay(WarPhase.FullWar)`. That method returns the configured day, and its doc comment says it is not the day the phase was entered: a war switched on late, a lowered phase day or Test Mode starts the phase later. The War Chronicle fixed the same cause in October (C04), and Fire and Tribute anchors the same way, but the rule lived only in that doc comment. The author read the call and not the comment, and the lens brief repeated the author's anchor as a premise.
+
+**Prevent:** a feature that waits a number of days after a phase saves the first day it saw the phase and counts from the later of that day and the configured day (`ChronicleService.PhaseDay`, `FireAndTributeService.ProjectedWarSeenDay`, `MomentumVictoryService.EarliestVictoryDay`). An old save without the saved day falls back to the configured day. Test a late start: the phase begins after its configured day, and the wait still runs in full.
+
+**Source:** [rca-wotr-victory-min-days-2026-11-29.md](../rca-wotr-victory-min-days-2026-11-29.md) row G2 (Gemini, both runs).
+
 ### Validate a user-editable config's semantics at load, not only its syntax
 
 Review #25 (RevoltTuning) found a HIGH bug where the provider logged "Loaded" success for any parseable file. A plausible user edit like a sign-flipped penalty `1.0` (should be `-1.0`) would silently flip the feature from "soften revolts" to "accelerate revolts" with no warning. Syntax-error tests (missing file, malformed JSON) did not cover this class of failure.
@@ -1491,3 +1499,11 @@ Review #25 (RevoltTuning) found a HIGH bug where the provider logged "Loaded" su
 **Prevent:** follow `.claude/rules/config-providers.md` "Config Providers MUST Validate": check ranges, ordering and sign after deserialization, fall back to the default with a warning, and test every value that parses and is still wrong.
 
 **Source:** moved from the "Why" paragraph of `.claude/rules/config-providers.md` (2026-11-25); `docs/reviews/REVIEW-LOG.md` review 25.
+
+### A rule that copies an engine exclusion is checked against the flags the real items carry (reach, #1652, 2026-11-29)
+
+The `reach` trait lets a polearm tip thrust push a man back. Its hook copied the engine's own exclusions from `CanWeaponKnockback`, one of which refuses a weapon with `CanKnockDown`, so that the trait would never contradict the engine. Every spear in the game carries that flag, so the trait never fired in four game runs, with every unit test green: the tests built a weapon with no flags. **Why missed:** the exclusion was read from the engine method and never from the items; the brief and a researcher both said "a thrust knocks back only with WideGrip", which is one branch of that method and not the one that decided. **Prevent:** before a hook copies a condition from an engine rule, read that condition's input on the real data it will meet (here, the weapon flags of one shipped spear usage, in a game log or a tool); give the check line a count of the times the seam was asked beside the times the rule fired, so a rule that cannot fire reads as `asks=0` and not as a quiet pass; build at least one unit-test weapon from the flags a shipped item carries. **Source:** [troop-roles.md](../../features/troop-roles.md), "Why reach never fired, and the fix".
+
+### A formation behaviour's weight is judged against the factors the tactics set, not against other weights (set-spears, 2026-11-29)
+
+`BehaviorSetSpears` weighed 10 with the comment that ten wins whatever the tactic chose. `FormationAI.FindBestBehavior` multiplies a weight by the behaviour's factor, and `TacticCharge` sets `BehaviorCharge`'s factor to 10000 (`TacticCharge.cs:20-22`); a sally-out sets `BehaviorStop` to 1000. Read every `SetBehaviorWeight` call of the tactics before you pick a weight that must win, and put the engine lines in the comment. Record: [RCA](../rca-troop-roles-phase2-2026-11-29.md) E4.
