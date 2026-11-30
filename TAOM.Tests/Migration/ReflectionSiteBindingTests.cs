@@ -226,6 +226,9 @@ public class ReflectionSiteBindingTests
     [DataRow("SandBox.ViewModelCollection.Nameplate.SettlementNameplatesVM", "SettlementNameplatesVM", "_mapCamera", "Field", "NameplateCullAdapter.cs:49")]
     [DataRow("SandBox.ViewModelCollection.Nameplate.SettlementNameplateVM", "SettlementNameplateVM", "_bindIsVisibleOnMap", "Field", "NameplateCullAdapter.cs:50")]
     [DataRow("SandBox.ViewModelCollection.Nameplate.SettlementNameplateVM", "SettlementNameplateVM", "_worldPos", "Field", "NameplateCullAdapter.cs:51")]
+    // --- MissionTickGuard (Patch91b): the private agent-tick flag, read and written through AccessTools.FieldRefAccess.
+    // A miss leaves the recovery off with one WARNING line; a mission-tick throw can then still freeze the game, as before.
+    [DataRow("TaleWorlds.MountAndBlade.Mission", "Mission", "tickCompleted", "Field", "Patch91b_MissionTickRecovery.cs:31")]
     // --- HiddenHosts (Patch105): four protected bind fields of the party nameplate, read and written through AccessTools.FieldRefAccess.
     // A miss leaves the bind null: the nameplate prefix reports it once, does nothing, and vanilla counts show.
     [DataRow("SandBox.ViewModelCollection.Nameplate.PartyNameplateVM", "PartyNameplateVM", "_countBind", "Field", "PartyNameplateVM_RefreshBinding_HiddenHosts_Patch.cs:26")]

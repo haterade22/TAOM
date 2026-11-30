@@ -1567,6 +1567,7 @@ Main/Features/MissionStartGuard/MissionStartGuardModule.cs	1
 Main/Features/MissionStartGuard/MissionStartGuardService.cs	3
 Main/Features/MissionStartGuard/MissionStartGuardSettingsProvider.cs	1
 Main/Features/MissionStartGuard/Models/StartCall.cs	1
+Main/Features/MissionTickGuard/Hooks/Patch91b_MissionTickRecovery.cs	14
 Main/Features/MixedFormations/FormationLayoutService.cs	46
 Main/Features/MixedFormations/Hooks/MixedFormationsMissionBehavior.cs	8
 Main/Features/MixedFormations/Hooks/Patch30_FormationGetOrderPositionOfUnit.cs	28
