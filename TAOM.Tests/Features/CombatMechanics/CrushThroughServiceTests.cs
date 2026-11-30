@@ -14,6 +14,7 @@ public class CrushThroughServiceTests
     private ICombatMechanicsSettingsProvider _settings;
     private IRaceCombatModifiersResolver _resolver;
     private IRaceManager _raceManager;
+    private ITrollStrikeService _trollStrikes;
     private IModLogger _logger;
     private CombatMechanicsConfig _config;
     private CrushThroughService _sut;
@@ -37,7 +38,51 @@ public class CrushThroughServiceTests
 
         _resolver.Resolve(Arg.Any<int?>()).Returns(RaceCombatModifiers.Neutral);
 
-        _sut = new CrushThroughService(_configProvider, _settings, _resolver, _raceManager, _logger);
+        // Troll Strikes declines unless a test says otherwise, so the rows below read the rules as they were before it.
+        _trollStrikes = Substitute.For<ITrollStrikeService>();
+
+        _sut = new CrushThroughService(_configProvider, _settings, _resolver, _raceManager, _trollStrikes, _logger);
+    }
+
+    // ── Troll Strikes: a listed troll crushes every block, shields included ─────────────────────
+
+    [DataTestMethod]
+    [DataRow(true, DisplayName = "a shield block")]
+    [DataRow(false, DisplayName = "a weapon block")]
+    public void DecideCrushThrough_TrollStrikeAttacker_CrushesEveryBlock(bool defendItemIsShield)
+    {
+        _trollStrikes.CrushesEveryBlock("hill_troll").Returns(true);
+
+        // No swing, no weapon, no skill, a roll that never wins: nothing but the troll rule can answer.
+        var result = _sut.DecideCrushThrough(Ctx(isSwing: false, hasMeleeWeapon: false, attackerSkill: 0, defendItemIsShield: defendItemIsShield,
+            attackerMonsterId: "hill_troll", roll: 1f));
+
+        Assert.AreEqual(true, result);
+    }
+
+    [TestMethod]
+    public void DecideCrushThrough_TrollStrikeAttacker_CrushesAShieldWithMonsterCrushThroughOff()
+    {
+        _trollStrikes.CrushesEveryBlock("cave_troll").Returns(true);
+        _settings.MonsterCrushThroughEnabled.Returns(false);
+
+        Assert.AreEqual(true, _sut.DecideCrushThrough(Ctx(isSwing: false, defendItemIsShield: true, attackerMonsterId: "cave_troll", roll: 1f)));
+    }
+
+    // The creatures Troll Strikes does not list keep the shield exception: a mumak's blow still stops on a shield.
+    [DataTestMethod]
+    [DataRow("taom_mumakil")]
+    [DataRow("taom_war_elephant")]
+    [DataRow("spider")]
+    [DataRow("sauron")]
+    [DataRow("hill_troll")]
+    public void DecideCrushThrough_MonsterWithoutTrollStrikes_StillStopsOnAShield(string monsterId)
+    {
+        _trollStrikes.CrushesEveryBlock(Arg.Any<string>()).Returns(false);
+
+        Assert.IsNull(_sut.DecideCrushThrough(Ctx(isSwing: false, defendItemIsShield: true, attackerMonsterId: monsterId, roll: 1f)));
+        Assert.AreEqual(true, _sut.DecideCrushThrough(Ctx(isSwing: false, defendItemIsShield: false, attackerMonsterId: monsterId, roll: 1f)),
+            "the weapon block is still crushed by the monster rule");
     }
 
     // Defaults describe an otherwise-crushing attack: overhead swing, delta 200 (over the target

@@ -1266,7 +1266,8 @@ public class SubModule : MBSubModuleBase
             culturalFeats,
             IoC.Resolve<Features.Enlistment.Content.IEnlistmentWagePreview>(),
             careerPassives));
-        campaignStarter.AddModel(new TaomRaidModel(culturalFeats, careerPassives));
+        campaignStarter.AddModel(new TaomRaidModel(culturalFeats, careerPassives, IoC.Resolve<Features.HordePlunder.HordePlunderService>(),
+            IoC.Resolve<Features.CoopInterop.IPlayerControlQuery>()));
         campaignStarter.AddModel(new TaomNotableSpawnModel(culturalFeats));
     }
 
@@ -2063,6 +2064,8 @@ public class SubModule : MBSubModuleBase
         // idempotent regardless.
         TryPatchCategory("Patch91_MissionTickStall");
         IoC.Resolve<Features.BattleLoadDiagnostics.MissionTickStallWatchdog>().Start();
+        TryPatchCategory("Patch91b_MissionTickRecovery");
+        Features.MissionTickGuard.Hooks.MissionTickRecoveryWiring.VerifyAndArm(IoC.Resolve<IModLogger>());
 
         // Patch98 hitch probe (default on) and Patch97 tick profiler (default off): the probe brackets
         // the frame's phases, scene scripts and spawns for [Hitch] and [HitchDetail]; the profiler adds

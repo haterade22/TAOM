@@ -346,6 +346,10 @@ No gate in the table reads these two, so check them by hand: every `<Piece id>` 
 
 ## Step X — In-game smoke test (authoritative)
 
+The smithy and the couch and brace checks need a player. A session that cannot make them names each one in
+the `Not-tested:` trailer and leaves it owed (`triage-needs-ingame`); a bow or shield a custom battle shows
+can go to `/game-run`.
+
 Reviews cannot catch a wrong mesh name or a baked-atlas issue — only the running game can:
 - Open the **smithy**: Dale pieces appear under the right weapon types and combine.
 - Build a long polearm on the long shaft → confirm it **braces + couch-lances**.

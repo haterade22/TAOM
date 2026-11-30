@@ -10,9 +10,10 @@ namespace TAOM.Features.Enlistment;
 /// Deliberately NOT campaign time. Everything else in this feature measures in campaign days,
 /// because that is what the fiction and the mechanics run on. This measures what the PLAYER
 /// experienced, which is a different quantity and diverges by the time-acceleration multiplier —
-/// a 4-hour shift is four campaign hours at every speed and four real seconds at 4x. The one
+/// a 4-hour shift is four campaign hours at every speed and four real seconds at 4x. The first
 /// consumer is the duty toast pair, whose whole problem is that two messages a player must read
-/// can land closer together than a message stays on screen.
+/// can land closer together than a message stays on screen. The enlistment thresholds that model the
+/// player's own pace (stale latch, settlement dwell, join retry) read it too (#578).
 ///
 /// Monotonic, so it cannot go backwards across a system clock change; relative to an arbitrary
 /// origin, so only DIFFERENCES are meaningful — never treat a reading as a timestamp.

@@ -1137,6 +1137,12 @@ Battle-freeze probes (#634). A player's battle froze with the heap flat, no exce
 
 MCM toggle "Enable Battle Freeze Sampler", default ON, independent of the master diagnostics toggle. Applied in `OnGameInitializationFinished` beside Patch43, inside the once-per-process guard, own try/catch. Cost per healthy frame: two `DateTime.UtcNow` reads, one `CurrentState` read and six volatile writes. The agent-tick prefix and finalizer also call the Patch97 profiler's `OnAgentTickEnter`/`OnAgentTickExit`, a static null check when the profiler is not installed. **ACTIVE** (2026-09-22).
 
+## Patch91b_MissionTickRecovery
+
+**Targets:** `public void Mission.OnTick(float dt, float realDt, bool updateCamera, bool doAsyncAITick)` (v1.5.7 `Mission.cs:3644`): a prefix and a void finalizer, both `Priority.First`, in `Mission_OnTick_TickRecovery_Patch`; `public void Mission.TickAgentsAndTeamsAsync(float dt)` (`:1827`): a void finalizer, `Priority.First`, in `Mission_TickAgentsAndTeamsAsync_LaunchMark_Patch`. Both in `Main/Features/MissionTickGuard/Hooks/Patch91b_MissionTickRecovery.cs`; writes the private `Mission.tickCompleted` (`:1042`) through a cached `AccessTools.FieldRefAccess`.
+
+Tick-handshake recovery, ported from the 1.4.x line (commit `49384eee08`) and re-verified on v1.5.7. `Mission.OnTick` clears `tickCompleted` (`:3748`), runs every `OnMissionTick` and only then starts the agent tick (`:3776-3783`); only the agent tick sets the flag again (`:3621`) and the next frame's `OnPreTick` spins in `WaitTickCompletion` (`:3593-3598`). Every catcher above that window swallows (PatchShield on `OnTick`, Patch37 on `Module.OnApplicationTick`), so one exception out of an `OnMissionTick` froze the game. The prefix records whether the flag was set at entry (`__state`); the launch finalizer marks the agent-tick launch; the `OnTick` finalizer sets the flag back only when the call threw, began with the flag set, launched no agent tick and left it false, then logs a throttled `[TickRecovery]` ERROR. The exception still reaches Patch37. `MissionTickRecoveryWiring.VerifyAndArm`, called right after `TryPatchCategory` in the game-init batch (after Patch91, before the Patch97/98 installer, once per process), arms only when both patches are in `Harmony.GetPatchInfo` and the field resolved; otherwise it logs `[TickRecovery] off` and stays inert. PatchShield wraps `Mission.OnTick` and runs after the recovery; a swallow there strips the prefix (owner `com.taom.mod` is unprotected), after which later calls are not recovered. Feature: [mission-tick-guard.md](../features/mission-tick-guard.md). **ACTIVE**, not yet smoked in game.
+
 ## Patch92_TrollFormationSpacing
 
 **Target:** `Formation.UnitDiameter` getter (postfix); the three public `Formation.GetUnitPositionWithIndexAccordingToNewOrder` overloads and `Formation.GetUnitSpawnFrameWithIndex` (prefix plus void finalizer, a thread-static scope). `Main/Features/TrollBruteForce/Hooks/Patch92_TrollFormationSpacing.cs`.
@@ -2078,6 +2084,30 @@ Applied from `SubModule.cs` in the standard `OnGameInitializationFinished` batch
 **What a lore meeting skips.** On the lore path the original sees `HasMet` and sets `CurrentConversationIsFirst` false (`LordConversationsCampaignBehavior.cs:1236`), so every first-conversation line is skipped, not only the parley: the first-conversation text tags (`:1438-1722`, the notable introductions among them), the `str_comment_intro` branch (`:1854`) and the player's self-introduction (`lord_meet_player_response`). `UsesLordConversations` is true for notables, so a lore person who is a notable loses vanilla's introduction. That is the design: the pair's first line is the introduction.
 
 **Binding.** `LoreGreetingsBindingTests` (`BindingVerification`). **Tests:** `LoreGreetingsServiceTests`, `LoreGreetingsConfigProviderTests`, `ShippedLoreGreetingsTests`, `LoreGreetingsWiringTests`. **Status:** ACTIVE, not yet checked in game.
+
+## Patch178_WreckageRecovery
+
+**Targets (v1.5.7, read in the installed decompile 2026-11-28).** Five classes in `Main/Features/WreckageRecovery/Hooks/`, one category, declared by `WreckageRecoveryModule` at `ApplyPhase.GameInit`. Feature: [wreckage-recovery.md](../features/wreckage-recovery.md), #1644.
+
+| Class | Target (all private on `BattleWreckageCampaignBehavior`) | Shape |
+|---|---|---|
+| `Patch178_RecoverCondition` | `bool RecoverTroopsCondition(BattleWreckage wreckage)` (`:1025-1043`) | Postfix `(__instance, BattleWreckage wreckage, ref bool __result)`: a true answer stays true only with two or more recoverable wounded |
+| `Patch178_RecoverReward` | `void ApplyRecoverTroopsReward()` (`:1060-1088`) | Prefix `(__instance)`, replaces vanilla |
+| `Patch178_RecoverMenuText` | `void game_menu_recover_troops_decision_init(MenuCallbackArgs)` (`:1138-1159`) | Postfix `(__instance)` |
+| `Patch178_RecoverRollCap` | `void CalculateAndShowRecoverTroopsDecision()` (`:1100-1124`) | Transpiler: `ldarg.0; call WreckageRecoveryAccess.CapRolled` after the one `MBRandom.RandomInt(int, int)` |
+| `Patch178_RecoverSurgeon` | `int GetEffectiveTroopCountToRecover(int)` (`:1126-1136`) | Transpiler: the one `MobilePartyHelper.GetHeroWithHighestSkill` call swapped in place for `WreckageRecoveryAccess.Surgeon`, same shape |
+
+**Why.** Vanilla draws the recovered troops from the dead and the wounded of both sides (`BattleWreckage.GetTotalDiedInBattle`, `GetTotalWoundedInBattle`, `BattleWreckage.cs:175-187`) and never reads the counts. The pool is now the wounded only, filtered by `IDesertionRecruitGuard.WouldDesertFromParty(MainParty, troop)`, each type up to its wounded count. The roll cap is a transpiler, not a postfix, because `GameMenu.SwitchToMenu` at the end of `CalculateAndShowRecoverTroopsDecision` runs the decision menu's init before the method returns.
+
+**Callers and thread.** `RecoverTroopsCondition` is the condition of the `RecoverTroopsConsequence` entry that `AddWreckageConsequences` registers, read by `SelectWreckageConsequences` (`:949`). `GetEffectiveTroopCountToRecover` has three callers: `ApplyRecoverTroopsReward` (`:1079`), `CalculateAndShowRecoverTroopsDecision` (`:1120`) and the menu init (`:1140`). All run on the campaign main thread from the player's wreckage menus; the actor is always `MobileParty.MainParty`, as in vanilla. No other TAOM patch is on these targets (grep of `Main/`, 2026-11-28).
+
+**Replaced prefix.** `ApplyRecoverTroopsReward` computes the pool, the draw and the roster first, with no engine writes, and a throw there returns true so vanilla runs. The XP, `AddLootedTroop` and the explanation come after; a throw there skips vanilla, which would grant the XP again. When nothing is drawn (the pool shrank after the player accepted: a lost battle lowers the tier limit, a setting or the clan's kingdom changed) it adds vanilla's `{=raa8Qxeh}nothing of value` line, because the results menu asserts and shows no option with no line (`:1007-1022`). The condition needs two recoverable wounded because vanilla's smallest roll is 2: from 1 found, `GetEffectiveTroopCountToRecover` returns 0 below Medicine 75.
+
+**Transpilers.** Both soft-fail: with no single anchor they log `[WreckageRecovery] <site>: ...` and return the IL unchanged, and a second application finds its own call already present and changes nothing (`WreckageRecoveryBindingTests`).
+
+**PatchShield.** Every prefix and postfix catches everything and report through `Outcomes.Swallowed("WreckageRecovery", ...)`. A fault keeps vanilla's answer, except in the reward's grant block, where vanilla is skipped (the log line says which).
+
+**Co-op.** Coop prefixes `BattleWreckageCampaignBehavior.RegisterEvents` to return false, so the behavior never runs in co-op. **Tests:** `WreckageRecoveryRulesTests`, `WreckageRecoveryBindingTests` (private members, parameter name, anchors, the category applied to the installed engine), `WreckageRecoveryWiringTests`. **ACTIVE**, not yet checked in game.
 
 ## Patch132_ItemIconRacePosition
 

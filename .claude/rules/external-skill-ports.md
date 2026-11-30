@@ -89,5 +89,5 @@ After porting:
 
 1. **Run `bash tools/context_budget_scan.sh --verbose`**: confirm the new skill appears with reasonable eager (frontmatter) and lazy (body) tokens.
 2. **Describe the port in the commit body** (AGENTS.md "Documentation duty").
-3. **Offer `/review-codex`** for a non-trivial port (paid, on the maintainer's word): Codex catches the lifecycle and load-semantic mistakes first ports make.
+3. **Offer `/review-gemini`** for a non-trivial port (on the maintainer's word): an outside reviewer catches the lifecycle and load-semantic mistakes first ports make.
 4. **Re-run `/security-scan`** on TAOM's own tree after the port lands. The SkillSpector regex categories run advisory (INFO) on a self-audit; the loud, full-severity pass is the foreign-tree `--external` run you did in "Security-vet FIRST" above — don't conflate the two.

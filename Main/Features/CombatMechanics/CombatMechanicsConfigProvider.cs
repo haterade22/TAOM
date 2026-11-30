@@ -77,6 +77,7 @@ public class CombatMechanicsConfigProvider : ICombatMechanicsConfigProvider
             ShieldPenetration = ValidateShieldPenetration(parsed.ShieldPenetration, ref rejected),
             ShieldBash = ValidateShieldBash(parsed.ShieldBash, ref rejected),
             CleavingBlows = ValidateCleavingBlows(parsed.CleavingBlows, ref rejected),
+            TrollStrikes = ValidateTrollStrikes(parsed.TrollStrikes, ref rejected),
             RaceModifiers = ValidateRaceModifiers(parsed.RaceModifiers, ref rejected),
         };
 
@@ -363,6 +364,54 @@ public class CombatMechanicsConfigProvider : ICombatMechanicsConfigProvider
         return sanitized;
     }
 
+    private TrollStrikesConfig ValidateTrollStrikes(TrollStrikesConfig parsed, ref bool rejected)
+    {
+        var defaults = new TrollStrikesConfig();
+        if (parsed == null)
+        {
+            _logger.LogWarning("CombatMechanicsConfigProvider: trollStrikes section is null, reverting to defaults");
+            rejected = true;
+            return defaults;
+        }
+
+        var damage = ValidateTrollDamageRange(parsed, defaults, ref rejected);
+        return new TrollStrikesConfig
+        {
+            Enabled = parsed.Enabled,
+            Unblockable = parsed.Unblockable,
+            SweepEnabled = parsed.SweepEnabled,
+            KnockdownEnabled = parsed.KnockdownEnabled,
+            ShieldBlockerKnockedDown = parsed.ShieldBlockerKnockedDown,
+            DismountRiders = parsed.DismountRiders,
+            MonsterIds = CleanIdList(parsed.MonsterIds, defaults.MonsterIds, "trollStrikes.monsterIds", ref rejected),
+            KnockdownImmuneMonsterIds = CleanIdList(parsed.KnockdownImmuneMonsterIds, defaults.KnockdownImmuneMonsterIds, "trollStrikes.knockdownImmuneMonsterIds", ref rejected),
+            ShieldCrushDamageMultiplier = CheckFiniteAboveExclusiveMin(parsed.ShieldCrushDamageMultiplier, 0f, 1f, defaults.ShieldCrushDamageMultiplier, "trollStrikes.shieldCrushDamageMultiplier", ref rejected),
+            WeaponCrushDamageMultiplier = CheckFiniteAboveExclusiveMin(parsed.WeaponCrushDamageMultiplier, 0f, 1f, defaults.WeaponCrushDamageMultiplier, "trollStrikes.weaponCrushDamageMultiplier", ref rejected),
+            MaxTargetsPerSwing = CheckIntInRange(parsed.MaxTargetsPerSwing, 1, 10, defaults.MaxTargetsPerSwing, "trollStrikes.maxTargetsPerSwing", ref rejected),
+            MomentumCarryFactor = CheckFiniteAboveExclusiveMin(parsed.MomentumCarryFactor, 0f, 0.99f, defaults.MomentumCarryFactor, "trollStrikes.momentumCarryFactor", ref rejected),
+            KnockdownMinDamage = CheckIntInRange(parsed.KnockdownMinDamage, 0, 500, defaults.KnockdownMinDamage, "trollStrikes.knockdownMinDamage", ref rejected),
+            MinDamage = damage.Min,
+            MaxDamage = damage.Max,
+            ShieldBearerDamageShare = CheckFiniteInRange(parsed.ShieldBearerDamageShare, 0f, 1f, defaults.ShieldBearerDamageShare, "trollStrikes.shieldBearerDamageShare", ref rejected),
+            ShieldDamageShare = CheckFiniteInRange(parsed.ShieldDamageShare, 0f, 1f, defaults.ShieldDamageShare, "trollStrikes.shieldDamageShare", ref rejected),
+            BlockFollowThrough = parsed.BlockFollowThrough,
+            ThrowAnimation = parsed.ThrowAnimation,
+            BlockFollowThroughDelaySeconds = CheckFiniteInRange(parsed.BlockFollowThroughDelaySeconds, 0f, 1f, defaults.BlockFollowThroughDelaySeconds, "trollStrikes.blockFollowThroughDelaySeconds", ref rejected),
+        };
+    }
+
+    /// <summary>The two bounds revert together: a pair with the minimum above the maximum has no meaning half kept. 2000 is the engine's own damage clamp.</summary>
+    private (int Min, int Max) ValidateTrollDamageRange(TrollStrikesConfig parsed, TrollStrikesConfig defaults, ref bool rejected)
+    {
+        bool inRange = parsed.MinDamage >= 0 && parsed.MaxDamage <= 2000 && parsed.MinDamage <= parsed.MaxDamage;
+        if (inRange)
+            return (parsed.MinDamage, parsed.MaxDamage);
+
+        _logger.LogWarning($"CombatMechanicsConfigProvider: trollStrikes.minDamage={parsed.MinDamage} and maxDamage={parsed.MaxDamage} must satisfy 0 <= min <= max <= 2000, reverting both to {defaults.MinDamage} and {defaults.MaxDamage}");
+        rejected = true;
+        return (defaults.MinDamage, defaults.MaxDamage);
+    }
+
     // A bad row is dropped (the author must see it); the JSON map REPLACES the compiled one, so a one-row map means one class.
     private Dictionary<string, float> ValidateCleaveCarryMap(Dictionary<string, float> parsed, Dictionary<string, float> fallback, ref bool rejected)
     {
@@ -488,6 +537,7 @@ public class CombatMechanicsConfigProvider : ICombatMechanicsConfigProvider
                 SwingEnergyBonusFactor = CheckFiniteInRange(pair.Value.SwingEnergyBonusFactor, 0f, 10f, rowDefaults.SwingEnergyBonusFactor, $"raceModifiers['{pair.Key}'].swingEnergyBonusFactor", ref rejected),
                 RemoveNonOverheadPenalty = pair.Value.RemoveNonOverheadPenalty,
                 BaseHitPoints = CheckBaseHitPoints(pair.Value.BaseHitPoints, $"raceModifiers['{pair.Key}'].baseHitPoints", ref rejected),
+                IncomingDamageMultiplier = CheckFiniteAboveExclusiveMin(pair.Value.IncomingDamageMultiplier, 0f, 10f, rowDefaults.IncomingDamageMultiplier, $"raceModifiers['{pair.Key}'].incomingDamageMultiplier", ref rejected),
             };
         }
 

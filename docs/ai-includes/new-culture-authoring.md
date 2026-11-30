@@ -14,7 +14,7 @@ If you're creating a **net-new culture entry in `taom_spcultures.xml`** (the und
 1. **Armor**: enumerate Solus's mesh IDs from `.tpac` → write generator script → emit XML files → register `<culture>/` folder in `LOTRLOME_Armory/SubModule.xml`.
 2. **Troops**: lore-research → tier design on paper → write generator script → emit `troops_<culture>.xml` → register in `Main/_Module/SubModule.xml`.
 3. **Wire** the culture in `spcultures.xslt` (every CultureObject template/troop attribute), `taom_partyTemplates.xml` (10 standard templates), `VolunteerRecruitmentService.cs` (culture + optional settlement/clan pools), and add tests.
-4. **Validate** via `python tools/validate_moduledata.py` (read its warnings), then `/verify` → `/deep-review` → RCA + commit. `/review-codex` runs only when the maintainer asks for it (paid).
+4. **Validate** via `python tools/validate_moduledata.py` (read its warnings), then `/verify` → `/deep-review` → RCA + commit. `/review-gemini` runs only when the maintainer asks for it.
 5. **Expect 5–10 iteration commits** after the initial ship (renames, equipment swaps, balance tuning, settlement-specific recruitment, color schemes). That's normal — the first ship is a draft.
 
 ---
@@ -107,7 +107,7 @@ Register the new folder in `LOTRLOME_Armory/SubModule.xml`:
 
 **Smoke test**: `python -c "import xml.etree.ElementTree as ET; ET.parse('<armory>/.../<culture>/head_armors.xml')"` — fast well-formedness check before booting the game.
 
-> ⚠ Well-formedness ≠ loaded in-engine. A NEW armor XML file (and a NEW `<XmlName id="Items">` folder registration) only takes effect after a full game **RESTART**, Bannerlord registers the item directory at process launch and globs it (`GetFiles("*.xml")`) at campaign start, with no hot-reload. `validate_moduledata.py` passing does NOT prove the engine loaded the new files; restart + visually confirm troops are clothed in-game (naked-with-green-validator = new-file-not-loaded-until-restart). See `.claude/rules/moduledata-validation.md` ("PASS ≠ in-game loaded").
+> ⚠ Well-formedness ≠ loaded in-engine. A NEW armor XML file (and a NEW `<XmlName id="Items">` folder registration) only takes effect after a full game **RESTART**, Bannerlord registers the item directory at process launch and globs it (`GetFiles("*.xml")`) at campaign start, with no hot-reload. `validate_moduledata.py` passing does NOT prove the engine loaded the new files; restart + visually confirm troops are clothed in-game (naked-with-green-validator = new-file-not-loaded-until-restart). When you cannot, the check is owed in the form Phase 4 gives, never confirmed. See `.claude/rules/moduledata-validation.md` ("PASS ≠ in-game loaded").
 
 ---
 
@@ -306,7 +306,7 @@ A tree that loads, validates and passes the test suite can still hand out anothe
 | Clan specs | `build_clan_specs.py` `CULTURE_TABLE` | Move the culture out of `TROOPLESS_TABLE` |
 | Armour classes | `generate_armour_classes.py --check`, then `--apply` | New and newly worn pieces change the table |
 | Art cache | `check_rdc_entries.py --under <folder>` | A mesh (`_geo`) or animation clip (`_anm`) package without `RuntimeDataCache/<GUID>.rdc` is skipped whole, with no log line (observed). Material and texture packages and skeletal animation masters load without one |
-| Loc | `check_external_loc_coverage.py`, issue #763 | Raise the baseline in the same change and add the #763 row |
+| Loc | `check_external_loc_coverage.py`, the open translation backlog (#1129 since #763 closed) | Raise the baseline in the same change and add the row to that backlog |
 
 **Order of generator runs.** Each step reads the output of the one before it, and the order lives nowhere but here:
 
@@ -325,7 +325,7 @@ Run the validator from the checkout you changed: it derives its data root from i
 
 Run these in order. Any FAIL blocks commit.
 
-> ⚠ These prove refs resolve **on disk**, not that the engine loaded new files. A new-culture ship writes brand-new armor XML files AND a new `<XmlName id="Items">` folder registration, both take effect only after a full game **RESTART** (Bannerlord registers the item directory at launch, globs it at campaign start, no hot-reload). A green `validate_moduledata.py` with naked troops in-game = new-file-not-loaded-until-restart, not a data defect. Restart + visually confirm clothed before commit. See `.claude/rules/moduledata-validation.md`.
+> ⚠ These prove refs resolve **on disk**, not that the engine loaded new files. A new-culture ship writes brand-new armor XML files AND a new `<XmlName id="Items">` folder registration, both take effect only after a full game **RESTART** (Bannerlord registers the item directory at launch, globs it at campaign start, no hot-reload). A green `validate_moduledata.py` with naked troops in-game = new-file-not-loaded-until-restart, not a data defect. Restart + visually confirm clothed before commit. If you cannot (no idle PC, no driver that shows the troop), name the check in the `Not-tested:` trailer and leave it owed (`triage-needs-ingame`); never write it as confirmed. See `.claude/rules/moduledata-validation.md`.
 
 ```bash
 # 1. Every armor, weapon, horse and shield ref resolves. Read the warnings.
@@ -346,7 +346,7 @@ dotnet test TAOM.Tests -p:DisableModuleCopy=true -p:ModuleId= --no-build --filte
                         # Fix all HIGH findings in-session (per .claude/skills/deep-review)
 ```
 
-`/review-codex <culture>` is a paid call and runs only when the maintainer asks for it. Verify each finding by reading source.
+`/review-gemini <culture>` runs only when the maintainer asks for it. Verify each finding by reading source.
 
 **Phase 3e RCA is mandatory** for every confirmed Codex finding (any severity, including LOW). Write to `docs/reviews/rca-<culture>-<date>.md`. Pattern: finding, why missed, preventive action, repeat-offender check.
 

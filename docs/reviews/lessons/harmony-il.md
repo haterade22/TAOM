@@ -902,6 +902,7 @@ runs in the bracket that encloses its method.
   `Mission.OnTick` does, and its tests carry a crash-capture-off case. Name every catcher between the throw and the
   engine, the default-on crash capture included, and follow each one's hand-back branches to the next finalizer on the
   same method, before sizing the follow-up.
+- **Update (2026-11-29):** the completion-aware recovery is Patch91b ([mission-tick-guard.md](../../features/mission-tick-guard.md)), ported from the 1.4.x line and re-verified on v1.5.7. It runs as a `Priority.First` finalizer so it sees the exception before PatchShield's, tells "launched" from "not launched" with a finalizer on `TickAgentsAndTeamsAsync`, and arms only when both patches and the field are verified at game start.
 
 ### A hook verified once at install can be stripped later by PatchShield: look again where each measurement starts (2026-10-03)
 Plan 039's installer checked at the first game start that all six Patch101 targets carried a profiler patch, then trusted
@@ -1528,6 +1529,12 @@ The Transfer All transpiler replaced vanilla's headcount budget `num` with a wei
 - **Why missed:** the builder checked that 0 matches vanilla's full-party press and wrote a test that fixed 0 as intended, but did not list every input that produces 0. The ported original had the same case.
 - **Prevent:** when a transpiler or prefix substitutes a value that vanilla's code then branches on, list vanilla's special values for it (0, -1, null, empty) and, for each, every input that makes your code produce it. Test each input.
 - **Source:** RCA `docs/reviews/rca-troop-weight-transfer-2026-11-17.md` finding 1 (Lens 5 and Lens 2 independently).
+
+### A cap or clamp on a vanilla input can push it below the range vanilla produces: run each new edge value through vanilla's downstream formula (#1644, 2026-11-28)
+Wreckage Recovery capped vanilla's rolled survivors-found count at the recoverable wounded. The cap could give 1; vanilla's smallest roll is 2, and `GetEffectiveTroopCountToRecover(1)` saves nobody below Medicine 75 (`Round(0.4)` is 0, and `MathF.Round` rounds half to even). The reward then drew nothing and still reported "some wounded troops".
+- **Why missed:** the cap was tested against its own contract (never above the pool), not against the vanilla code that reads its result. The #1430 entry above lists special values (0, -1, null, empty) but not the low end of a range vanilla never reaches.
+- **Prevent:** when a patch narrows a value vanilla computes (a cap, a clamp, a filter that can empty a list), write down the range vanilla's own code produces, then pass each new edge value (the smallest, 1, 0, empty) through every vanilla reader of it and quote what that reader returns. Gate the result where it is offered, not where it is paid.
+- **Source:** [rca-wreckage-recovery-2026-11-28.md](../rca-wreckage-recovery-2026-11-28.md) findings 1 and 2 (Gemini, Lens 5 and Lens 2 independently).
 
 ### A new catch beside an existing guard copies that guard's exclusions (#785, 2026-11-19)
 Plan 058 put a `catch (Exception)` around each TAOM mission behaviour build, inside the call the mission-start guard already wraps. The guard never swallows an `OutOfMemoryException` (`MissionStartGuardService.ShouldSurvive`), so before the change an OOM while building a behaviour reached the engine; after it, the new catch contained it. The fix added `when (!(ex is OutOfMemoryException))`.

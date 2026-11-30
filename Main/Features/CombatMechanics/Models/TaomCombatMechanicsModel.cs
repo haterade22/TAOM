@@ -54,8 +54,8 @@ public class TaomCombatMechanicsModel : TaomAgentApplyDamageModel
         // inert for every other victim.
         result = CreatureBandits.Hooks.CreatureBanditDamage.Reduce(in attackInformation, in collisionData, result);
 
-        // Race Abilities: a soldier standing fast takes less; inert unless his ability is live or he carries a hero aura (#1127).
-        return RaceAbilityHooks.ReduceDamage(in attackInformation, in collisionData, result);
+        // Race Abilities: a soldier standing fast takes less; inert unless his ability is live or he carries a hero aura (#1127). Then the race table's damage-taken row (the trolls' 0.5).
+        return _combat.RaceDamageTaken(in attackInformation, in collisionData, RaceAbilityHooks.ReduceDamage(in attackInformation, in collisionData, result));
     }
 
     // Race Abilities: a raging soldier's melee hits, after the career amplification (the parent's override).
@@ -63,10 +63,10 @@ public class TaomCombatMechanicsModel : TaomAgentApplyDamageModel
         => RaceAbilityHooks.AmplifyDamage(in attackInformation, in collisionData,
             base.ApplyDamageAmplifications(in attackInformation, in collisionData, baseDamage));
 
-    // Creature Siege Role: a creature's melee blow on a castle gate is multiplied after base; every other hit is unchanged.
+    // Creature Siege Role: a creature's melee blow on a castle gate is multiplied after base. Then Troll Strikes: a listed troll's strike on a body is the rolled fixed damage, before the victim's reductions.
     public override float ApplyDamageScaling(in AttackInformation attackInformation, in AttackCollisionData collisionData, float baseDamage)
-        => CreatureSiegeHooks.ScaleGateDamage(in attackInformation, in collisionData,
-            base.ApplyDamageScaling(in attackInformation, in collisionData, baseDamage));
+        => _combat.TrollStrikeDamage(in attackInformation, in collisionData, CreatureSiegeHooks.ScaleGateDamage(in attackInformation, in collisionData,
+            base.ApplyDamageScaling(in attackInformation, in collisionData, baseDamage)));
 
     // Hero Abilities (#1361): a granted hero's shield-blocked arrow is raised above the shield pass-through threshold, after
     // every other damage step; every other hit is base. The reason it sits here: CombatMechanicsHooks.ShieldPierceFloor.
@@ -83,16 +83,17 @@ public class TaomCombatMechanicsModel : TaomAgentApplyDamageModel
            ?? _combat.CrushThrough(attackerAgent, defenderAgent, totalAttackEnergy, attackDirection, strikeType, defendItem, isPassiveUsageHit)
            ?? base.DecideCrushedThrough(attackerAgent, defenderAgent, totalAttackEnergy, attackDirection, strikeType, defendItem, isPassiveUsageHit));
 
-    // A listed creature's cleave first, then Cleaving Blows for a human's two-handed swing, then the engine's own carry.
+    // Troll Strikes first (a listed troll's sweep and crushed blocks), then a listed creature's cleave, then Cleaving Blows for a human's two-handed swing, then the engine's own carry.
     public override float CalculateRemainingMomentum(float originalMomentum, in Blow b, in AttackCollisionData collisionData, Agent attacker, Agent victim, in MissionWeapon attackerWeapon, bool isCrushThrough)
-        => _combat.CleaveMomentum(attacker, originalMomentum, in collisionData)
+        => _combat.TrollStrikeMomentum(originalMomentum, in b, in collisionData, attacker, victim, isCrushThrough)
+           ?? _combat.CleaveMomentum(attacker, originalMomentum, in collisionData)
            ?? _combat.CleavingBlowMomentum(originalMomentum, in b, in collisionData, attacker, victim, in attackerWeapon, isCrushThrough)
            ?? base.CalculateRemainingMomentum(originalMomentum, in b, in collisionData, attacker, victim, in attackerWeapon, isCrushThrough);
 
     public override void DecideWeaponCollisionReaction(in Blow registeredBlow, in AttackCollisionData collisionData, Agent attacker, Agent defender, in MissionWeapon attackerWeapon, bool isFatalHit, bool isShruggedOff, float momentumRemaining, out MeleeCollisionReaction colReaction)
     {
         base.DecideWeaponCollisionReaction(in registeredBlow, in collisionData, attacker, defender, in attackerWeapon, isFatalHit, isShruggedOff, momentumRemaining, out colReaction);
-        colReaction = _combat.CollisionReaction(attacker, momentumRemaining, in collisionData, colReaction);
+        colReaction = _combat.CollisionReaction(attacker, momentumRemaining, in registeredBlow, in collisionData, colReaction);
         colReaction = _combat.CleavingBlowReaction(in registeredBlow, in collisionData, attacker, defender, in attackerWeapon, momentumRemaining, colReaction);
     }
 
@@ -110,23 +111,27 @@ public class TaomCombatMechanicsModel : TaomAgentApplyDamageModel
 
     // SignatureStrikes (#605) first: a signature hero's slam floors the struck agent regardless of
     // the sweet spot. Then the charge rules, which own horse charges only, then Hammerhand (#895), which
-    // adds a knockdown to a shield bash or kick; every other hit is base. Each facade declines the
-    // others' hits, so their order here changes no verdict.
+    // adds a knockdown to a shield bash or kick, then Troll Strikes, which floors the man a listed troll's weapon
+    // hits hard; every other hit is base. Each facade declines the others' hits, so their order here changes no verdict.
     public override bool DecideAgentKnockedDownByBlow(Agent attackerAgent, Agent victimAgent, in AttackCollisionData collisionData, WeaponComponentData attackerWeapon, in Blow blow)
         => SignatureStrikeVerdicts.Decide(_signatureStrikes, _signatureRoster, attackerAgent, victimAgent, in collisionData, in blow, knockdown: true)
            ?? _combat.ChargeKnockdown(attackerAgent, victimAgent, in collisionData, in blow)
            ?? _combat.ShieldBashKnockdown(attackerAgent, victimAgent, in collisionData, attackerWeapon)
+           ?? _combat.TrollStrikeKnockDown(attackerAgent, victimAgent, in collisionData, in blow)
            ?? base.DecideAgentKnockedDownByBlow(attackerAgent, victimAgent, in collisionData, attackerWeapon, in blow);
 
-    // Vanilla knocks back every kick or bash (MissionCombatMechanicsHelper :63-66) and, when its damage beats
-    // the victim's resistance, a head-to-shoulders weapon hit that is a missile, a crush-through or a WideGrip
-    // thrust, unless the weapon carries CanKnockDown as Sauron's mace does (v1.5.4
-    // SandboxAgentApplyDamageModel.CanWeaponKnockback :929-942); an ordinary swing never. A signature strike whose
-    // profile sets knockBack (Sauron's sweep, the Nine's scream) is the only true this override adds;
-    // horse charges and every non-signature hit stay base (the 0.7-dot glancing gate is untouched).
+    // Vanilla knocks back every kick or bash (MissionCombatMechanicsHelper :63-66) and, when its damage beats the victim's resistance, a
+    // head-to-shoulders weapon hit that is a missile, a crush-through or a WideGrip thrust, unless the weapon carries CanKnockDown as Sauron's
+    // mace does (v1.5.4 SandboxAgentApplyDamageModel.CanWeaponKnockback :929-942); an ordinary swing never. This override adds two trues: a signature
+    // strike whose profile sets knockBack (Sauron's sweep, the Nine's scream) and a Troll Strikes blow. Horse charges and every other hit stay base (the 0.7-dot glancing gate is untouched).
     public override bool DecideAgentKnockedBackByBlow(Agent attackerAgent, Agent victimAgent, in AttackCollisionData collisionData, WeaponComponentData attackerWeapon, in Blow blow)
         => SignatureStrikeVerdicts.Decide(_signatureStrikes, _signatureRoster, attackerAgent, victimAgent, in collisionData, in blow, knockdown: false)
+           ?? _combat.TrollStrikeKnockBack(attackerAgent, victimAgent, in collisionData, in blow)
            ?? base.DecideAgentKnockedBackByBlow(attackerAgent, victimAgent, in collisionData, attackerWeapon, in blow);
+
+    // The engine asks about a rider's seat in place of a knock-back or knockdown (Mission.cs:5619-5623, v1.5.7), so Troll Strikes unhorses a rider here; every other hit is base.
+    public override bool DecideAgentDismountedByBlow(Agent attackerAgent, Agent victimAgent, in AttackCollisionData collisionData, WeaponComponentData attackerWeapon, in Blow blow)
+        => _combat.TrollStrikeDismount(attackerAgent, victimAgent, in collisionData, in blow) ?? base.DecideAgentDismountedByBlow(attackerAgent, victimAgent, in collisionData, attackerWeapon, in blow);
 
     public override void DecideMissileWeaponFlags(Agent attackerAgent, in MissionWeapon missileWeapon, ref WeaponFlags missileWeaponFlags)
     {

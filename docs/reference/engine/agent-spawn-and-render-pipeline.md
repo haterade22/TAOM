@@ -229,7 +229,7 @@ drew no frame afterwards; forcing a coarser LOD or leaving out weapons does not 
 **Small facts from the lab** (same file, measured unless noted): `MBAgentVisuals.Tick(null, dt, moving, speed)` and no
 ticking give the same forward pace, while `Tick(null, dt, false, 0)` steps at a constant 1.07 s whatever the speed
 (line 327). Team colour is `Mesh.Color` and `Mesh.Color2` per mesh plus the material flag
-`use_double_colormap_with_mask_texture`; `MetaMesh.SetFactor1/2` has no effect (103-106). `Agent.ActionCodeType` `Idle`
+`use_double_colormap_with_mask_texture`; `MetaMesh.SetFactor1/2` has no effect (103-106). **`MetaMesh.SetFactor2` writes factor 1** [Certain, v1.5.7 client, 2026-11-28]: `IMetaMesh.SetFactor1` and `IMetaMesh.SetFactor2` bind to one native function (`0x4A40A0`), which gamma-converts the colour and calls the same vtable slot (`+0x118`) that `SetFactor1Linear` (`0x4A90D0`) calls; only `SetFactor2Linear` (`0x4BC300`) reaches factor 2, and it takes a linear colour (first reported by Urien586's BannerlordBlenderLink in-game probe; no TAOM C# calls either `SetFactor2` today). `Agent.ActionCodeType` `Idle`
 (35) and `Guard` (36) are not "Other" (280). Bone frames read from managed code are not exact per frame, and real skeletons
 beyond about 20 m are updated less often (336-338; it agrees with the pose rule at the top of this page).
 
