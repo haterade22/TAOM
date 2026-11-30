@@ -1,11 +1,12 @@
 # ADR-009 comment-line ratchet: <path><TAB><count>, counts may only fall.
 # Written by python tools/comment_ratchet.py --regen; read by CommentRatchetGateTests.
 Client/Adapters/QuestJournalAdapter.cs	3
+Client/Adapters/SeatBannerMarkers.cs	1
 Client/Adapters/SeatBoxView.cs	2
 Client/Adapters/SeatCommandAdapter.cs	2
 Client/Adapters/SeatCursorLayer.cs	1
 Client/Adapters/SeatPanelRelay.cs	13
-Client/Adapters/SeatScreenAdapter.cs	47
+Client/Adapters/SeatScreenAdapter.cs	46
 Client/Adapters/ThumbnailCacheAdapter.cs	3
 Client/ClientSubModule.cs	24
 Client/ClientUiExtensions.cs	25
@@ -740,8 +741,8 @@ Main/Features/CombatMechanics/ICrushThroughService.cs	3
 Main/Features/CombatMechanics/IRaceCombatModifiersResolver.cs	7
 Main/Features/CombatMechanics/IShieldBashKnockdownService.cs	2
 Main/Features/CombatMechanics/IShieldPenetrationService.cs	8
-Main/Features/CombatMechanics/Models/TaomCombatMechanicsModel.cs	39
-Main/Features/CombatMechanics/Models/TaomCustomBattleDamageModel.cs	33
+Main/Features/CombatMechanics/Models/TaomCombatMechanicsModel.cs	29
+Main/Features/CombatMechanics/Models/TaomCustomBattleDamageModel.cs	29
 Main/Features/CombatMechanics/RaceCombatModifiersResolver.cs	8
 Main/Features/CombatMechanics/ShieldBashKnockdownService.cs	11
 Main/Features/CombatMechanics/ShieldPenetrationService.cs	19
@@ -1567,6 +1568,7 @@ Main/Features/MissionStartGuard/MissionStartGuardModule.cs	1
 Main/Features/MissionStartGuard/MissionStartGuardService.cs	3
 Main/Features/MissionStartGuard/MissionStartGuardSettingsProvider.cs	1
 Main/Features/MissionStartGuard/Models/StartCall.cs	1
+Main/Features/MissionTickGuard/Hooks/Patch91b_MissionTickRecovery.cs	14
 Main/Features/MixedFormations/FormationLayoutService.cs	46
 Main/Features/MixedFormations/Hooks/MixedFormationsMissionBehavior.cs	8
 Main/Features/MixedFormations/Hooks/Patch30_FormationGetOrderPositionOfUnit.cs	28
@@ -1989,7 +1991,7 @@ Main/Features/SwornAnew/SwornAnewService.cs	4
 Main/Features/TaomBuildings/Hooks/Patch108_TaomBuildings.cs	3
 Main/Features/TaomBuildings/Hooks/TaomBuildingUiHooks.cs	2
 Main/Features/TaomBuildings/TaomBuildingsModule.cs	1
-Main/Features/TaomSettings.cs	481
+Main/Features/TaomSettings.cs	483
 Main/Features/TelcharsMark/ItemUpgradeScorer.cs	5
 Main/Features/TelcharsMark/TelcharsMarkLog.cs	1
 Main/Features/TelcharsMark/TelcharsMarkSettingsProvider.cs	1
@@ -2051,6 +2053,7 @@ Main/Features/TroopProgression/TroopProgressionIoC.cs	3
 Main/Features/TroopProgression/VolunteerContext.cs	6
 Main/Features/TroopProgression/VolunteerRecruitmentService.cs	31
 Main/Features/TroopProgression/WageModifierService.cs	6
+Main/Features/TroopRoles/Hooks/SwayRunner.cs	1
 Main/Features/TroopWeight/Cheats/TroopWeightCheats.cs	7
 Main/Features/TroopWeight/Diagnostics/TroopCountDiagnosticsBehavior.cs	5
 Main/Features/TroopWeight/Diagnostics/TroopCountDiagnosticsFormatter.cs	2

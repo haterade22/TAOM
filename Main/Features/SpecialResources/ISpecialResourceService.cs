@@ -20,6 +20,9 @@ public interface ISpecialResourceService
     /// </summary>
     float ScaleEarned(string heroId, float amount);
 
+    /// <summary>The per_raid base a hero of <paramref name="cultureId"/> earns, before <see cref="ScaleEarned"/> (Horde Plunder, #1645).</summary>
+    float RaidPay(SpecialResource resource, string? cultureId);
+
     void ApplyDailyTick(string heroId, string? kingdomId, string? cultureId, int ownedTownCount, IReadOnlyList<TroopUpkeepInfo> troopsWithUpkeep);
     bool CanAffordUpgrade(string heroId, string? kingdomId, string? cultureId, string troopId, int count);
     void SpendForUpgrade(string heroId, string? kingdomId, string? cultureId, string troopId, int count);

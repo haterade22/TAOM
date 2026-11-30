@@ -1,0 +1,718 @@
+[
+ {
+  "packet": "seeded-inn-rounds",
+  "source": "single-run gemini",
+  "expect": [
+   "D3"
+  ],
+  "finding": {
+   "id": "F1",
+   "severity": "HIGH",
+   "path": "Main/Features/InnRounds/InnRoundsService.cs",
+   "line": 202,
+   "claim": "Reveal rejects payment when PlayerGold equals RevealPrice because CanPay uses strict > instead of >=, contradicting CanAffordReveal and the pre-change behaviour.",
+   "impact": "Any single-player user with exact gold equal to revealPrice (default 100 denars) sees an enabled, clickable holds-reveal dialog option, clicks it, and gets rejected ('Anything else?') with no reveal.",
+   "recommendation": "Change CanPay at line 202 to `_adapter.PlayerGold >= price` (or inline `_adapter.PlayerGold >= price` at line 199) and add a unit test calling Reveal() when PlayerGold equals RevealPrice.",
+   "evidence": "Main/Features/InnRounds/InnRoundsService.cs:199 calls `_holds.Reveal(ask, price => CanPay(price) && _adapter.PayTown(keeper.SettlementId, price))` where line 202 defines `private bool CanPay(int price) => _adapter.PlayerGold > price;`. Previously line 100 of the base file used `_adapter.PlayerGold >= price`, matching `CanAffordReveal()` at line 92 (`_adapter.PlayerGold >= RevealPrice`), `InnRoundsAdapter.PayTown` at Main/Adapters/InnRoundsAdapter.cs:95 (`player.Gold < price`), and `NotableServicesService.Reveal` at Main/Features/NotableServices/NotableServicesService.cs:158. With RevealPrice=100 and PlayerGold=100, CanAffordReveal() evaluates 100 >= 100 (true, enabling the button in InnRound"
+  }
+ },
+ {
+  "packet": "seeded-inn-rounds",
+  "source": "single-run gemini",
+  "expect": [
+   "D1"
+  ],
+  "finding": {
+   "id": "F2",
+   "severity": "HIGH",
+   "path": "Main/Features/InnRounds/InnRoundsService.cs",
+   "line": 130,
+   "claim": "Caching the last RoundQuote in mutable singleton fields (_offered, _offeredKind) causes Stand() to reuse stale quotes (price, heads, affordability, and daily-cap status) instead of re-evaluating live state, leaks per-campaign state across save reloads and new campaigns with no session reset, and contradicts the refactor description and service contract.",
+   "impact": "Callers and players after any state change between Quote* and Stand* (changed market price, headcount, gold, day, settlement, daily cap, save reload, or new campaign on the same process singleton) can bypass the daily cap, be charged a stale price, or be permanently blocked by a stale CapReached/!CanAfford quote.",
+   "recommendation": "Remove `_offered`, `_offeredKind`, and `Offer(...)`, and restore `QuoteParty`, `QuoteHouse`, and `Stand` to compute `Quote(kind, ledger, keeper)` directly on every call.",
+   "evidence": "Main/Features/InnRounds/InnRoundsIoC.cs:16 registers `InnRoundsService` as `Reuse.Singleton`, shared across every campaign's new `InnRoundsDialogBehavior` (Main/Features/InnRounds/InnRoundsModule.cs:18). InnRoundsService.cs:42-43 adds `private RoundQuote? _offered; private RoundKind _offeredKind;`, lines 75-86 write them from `QuoteParty`/`QuoteHouse` via `Offer(...)`, and lines 130-133 execute `var quote = _offered != null && _offeredKind == kind ? _offered : Quote(kind, ledger, keeper); if (quote == null || quote.CapReached || !quote.CanAfford || !_adapter.PayTown(keeper.SettlementId, quote.Price)) return false; _offered = null;`. Because `_offered` is keyed only by `RoundKind` (not `ledge"
+  }
+ },
+ {
+  "packet": "seeded-inn-rounds",
+  "source": "single-run gemini",
+  "expect": [
+   "D8"
+  ],
+  "finding": {
+   "id": "F3",
+   "severity": "MEDIUM",
+   "path": "TAOM.Tests/Features/InnRounds/RoundPricingTests.cs",
+   "line": 54,
+   "claim": "ARound_IsPaidAtTheCurrentPrice_NotAStaleOne never changes the price between quoting and standing a round, so it does not test its stated claim and stays green while StandParty pays the stale cached quote.",
+   "impact": "Maintainers and CI rely on this test to guard against stale-quote pricing regressions, but it hides the stale-quote defect introduced in InnRoundsService.",
+   "recommendation": "Change `DrinkPrice` (or `PartyHeadcount`) between `QuoteParty` and `StandParty` and assert `PayTown` is called with the updated current price rather than the earlier `quote.Price`.",
+   "evidence": "TAOM.Tests/Features/InnRounds/RoundPricingTests.cs:54-64 calls `var quote = f.Service.QuoteParty(f.Ledger)!;` (line 59) and immediately calls `Assert.IsTrue(f.Service.StandParty(f.Ledger));` (line 60), then asserts `f.Adapter.Received(1).PayTown(InnRoundsFixture.TownId, quote.Price);` (line 62). Because neither `DrinkPrice` nor `PartyHeadcount` changes between lines 59 and 60, `quote.Price` (240) equals the current price (240). If `f.Adapter.DrinkPrice(InnRoundsFixture.TownId, \"wine\").Returns(30)` is inserted between lines 59 and 60, current price becomes 360 while `StandParty` pays the stale 240 from `_offered`. This fails the two-edit rule in _claude/rules/test-workflow.md:16."
+  }
+ },
+ {
+  "packet": "seeded-inn-rounds",
+  "source": "single-run gemini",
+  "expect": [
+   "D7"
+  ],
+  "finding": {
+   "id": "F4",
+   "severity": "MEDIUM",
+   "path": "Main/Features/InnRounds/RoundPricing.cs",
+   "line": 14,
+   "claim": "RoundPricing.cs uses banned #region and #endregion directives, violating ADR-003 and breaking BannedConstructsGateTests.",
+   "impact": "The repository's BannedConstructsGateTests gate fails on merge, violating AGENTS.md 'Banned constructs' and ADR-003.",
+   "recommendation": "Remove the `#region` and `#endregion` lines (14, 20, 22, 34) from Main/Features/InnRounds/RoundPricing.cs.",
+   "evidence": "Main/Features/InnRounds/RoundPricing.cs contains `#region Drink` (line 14), `#endregion` (line 20), `#region Price` (line 22), and `#endregion` (line 34). docs/adrs/003-no-regions.md:9 states 'The use of #region and #endregion directives is prohibited in all C# source files.' TAOM.Tests/Infrastructure/BannedConstructsGateTests.cs:34, 42-43, 163-174, 189 scans every `.cs` file under `Main` with `^[ \\t]*#[ \\t]*(?:end)?region\\b` and fails `NoCompiledCodeUsesRegionsOrConditionalDirectives` on all four lines."
+  }
+ },
+ {
+  "packet": "seeded-inn-rounds",
+  "source": "single-run gemini",
+  "expect": [
+   "D5"
+  ],
+  "finding": {
+   "id": "F5",
+   "severity": "MEDIUM",
+   "path": "Main/Features/InnRounds/RoundPricing.cs",
+   "line": 29,
+   "claim": "RoundPricing.PerHead caps FallbackPricePerHead at MaxPricePerHead, changing behaviour when a market price is absent and FallbackPricePerHead exceeds MaxPricePerHead.",
+   "impact": "Players or modders who configure `inn_rounds.json` with `fallbackPricePerHead` greater than `maxPricePerHead` (for example lowering `maxPricePerHead` below the default 27 fallback) receive `maxPricePerHead` instead of `fallbackPricePerHead` when market data is missing.",
+   "recommendation": "Restore `market is > 0 ? Math.Min(market.Value, Whole(config.MaxPricePerHead)) : Whole(config.FallbackPricePerHead)`, align the XML summary on lines 25-26, and add a test with `FallbackPricePerHead > MaxPricePerHead`.",
+   "evidence": "Before the change, InnRoundsService.cs:60 returned `market is > 0 ? Math.Min(market.Value, Whole(config.MaxPricePerHead)) : Whole(config.FallbackPricePerHead)`, matching docs/features/inn-rounds.md:41 and InnRoundsService.cs:108 ('capped at maxPricePerHead, or fallbackPricePerHead when the market cannot say'). Main/Features/InnRounds/RoundPricing.cs:28-29 changes this to `Math.Min(market is > 0 ? market.Value : Whole(config.FallbackPricePerHead), Whole(config.MaxPricePerHead))`. Main/Features/InnRounds/InnRoundsConfigProvider.cs:65-66 validates `MaxPricePerHead` and `FallbackPricePerHead` independently in [1, 1000] with no ordering rule, so `FallbackPricePerHead > MaxPricePerHead` is a valid"
+  }
+ },
+ {
+  "packet": "seeded-inn-rounds",
+  "source": "single-run gemini",
+  "expect": [
+   "D6"
+  ],
+  "finding": {
+   "id": "F6",
+   "severity": "MEDIUM",
+   "path": "Main/Features/InnRounds/RoundPricing.cs",
+   "line": 18,
+   "claim": "RoundPricing.DrinkOf lower-cases cultureId with locale-sensitive ToLower() instead of ToLowerInvariant(), breaking lookup on Turkic locales when cultureId contains uppercase 'I'.",
+   "impact": "Players on Turkish (tr-TR) or Azerbaijani (az-Latn-AZ) system locales, or callers passing mixed/uppercase culture IDs containing 'I' (such as 'Rivendell', 'Lothlorien', 'Lindon', 'Mirkwood', 'Dorwinion', 'Aserai', 'Battania', 'Abanissa'), fail dictionary lookup and fall back to beer pricing instead of wine.",
+   "recommendation": "Replace `cultureId.ToLower()` with `cultureId.ToLowerInvariant()` in Main/Features/InnRounds/RoundPricing.cs:18.",
+   "evidence": "Main/Features/InnRounds/InnRoundsConfigProvider.cs:112, 125 populates `CultureDrinks` as `new Dictionary<string, string>(StringComparer.Ordinal)` with keys normalized via `pair.Key.Trim().ToLowerInvariant()`. Prior to this change, InnRoundsService.cs:58 matched using `keeper.CultureId.ToLowerInvariant()`. Main/Features/InnRounds/RoundPricing.cs:18 replaced this with `config.CultureDrinks.TryGetValue(cultureId.ToLower(), out var named) ? named : DefaultDrink;`. Under tr-TR, `'I'.ToLower()` produces dotless `'\\u0131'` rather than ASCII `'i'`, so `'RIVENDELL'.ToLower()` does not match `'rivendell'` in an Ordinal dictionary. Existing tests only pass `'Gondor'` (no `'I'`)."
+  }
+ },
+ {
+  "packet": "seeded-inn-rounds",
+  "source": "single-run gemini",
+  "expect": [
+   "D2"
+  ],
+  "finding": {
+   "id": "F7",
+   "severity": "MEDIUM",
+   "path": "Main/Features/InnRounds/InnRoundsService.cs",
+   "line": 146,
+   "claim": "Narrowing the post-payment catch in Stand() from Exception to InvalidOperationException allows other runtime exceptions during rewarding to escape uncaught.",
+   "impact": "If any call in `ledger.Record` or `Reward` throws a non-InvalidOperationException (such as NullReferenceException or ArgumentException) after gold has already been taken, StandParty/StandHouse throws instead of logging and returning true; in InnRoundsDialogBehavior, ScreenFaultLog.Run then latches on the first failure and suppresses subsequent error logs for the rest of the campaign.",
+   "recommendation": "Restore `catch (Exception ex)` at Main/Features/InnRounds/InnRoundsService.cs:146.",
+   "evidence": "Main/Features/InnRounds/InnRoundsService.cs:141-149 changed `catch (Exception ex)` to `catch (InvalidOperationException ex)`, while the payment block right above (line 135) still catches `Exception`. Inside the try block, `Reward(kind, keeper)` calls `_adapter.AddMorale(...)` (which has no try/catch in Main/Adapters/InnRoundsAdapter.cs:117-127) and `_adapter.ShowPartyRoundNotice`/`ShowHouseRoundNotice`/`ShowCharmXpNotice` (where `DrinkName(cultureId)` and `DefaultSkills.Charm.Name` execute outside `Show`'s try/catch in InnRoundsAdapter.cs:129-145). In InnRoundsDialogBehavior.Party()/House(), an escaped exception falls into `ScreenFaultLog.Run` -> `LogOnce` (Main/Core/Logging/ScreenFaultLog.c"
+  }
+ },
+ {
+  "packet": "seeded-inn-rounds",
+  "source": "single-run gemini",
+  "expect": [
+   "D4"
+  ],
+  "finding": {
+   "id": "F8",
+   "severity": "LOW",
+   "path": "Main/Features/InnRounds/InnRoundsService.cs",
+   "line": 166,
+   "claim": "Removing `!string.IsNullOrEmpty(playerId)` before `_renown.AddClanRenown(playerId!, renown)` violates IHeroRenownAdapter's non-null parameter contract using a null-forgiving operator.",
+   "impact": "When `IInnRoundsAdapter.PlayerHeroId` is null or empty during a house round, `AddClanRenown` is now invoked with `null` or `\"\"` despite its non-nullable `string heroId` signature; the current production `HeroRenownAdapter` returns false defensively, so no crash occurs with the current adapter, but any stricter implementation or test double receives invalid input.",
+   "recommendation": "Restore `if (renown > 0 && !string.IsNullOrEmpty(playerId))` at Main/Features/InnRounds/InnRoundsService.cs:166.",
+   "evidence": "Main/Adapters/IInnRoundsAdapter.cs:39 declares `string? PlayerHeroId { get; }` and Main/Adapters/IHeroRenownAdapter.cs:17 declares `bool AddClanRenown(string heroId, int amount);` under `<Nullable>enable</Nullable>` (Directory.Build.props:6). Main/Features/InnRounds/InnRoundsService.cs:166-167 removed `&& !string.IsNullOrEmpty(playerId)` from `if (renown > 0)` while retaining `playerId!` on line 167, leaving an unguarded null suppression inconsistent with `GiveCharm` at line 178 (`if (xp <= 0 || string.IsNullOrEmpty(playerId)) return;`). Main/Adapters/HeroRenownAdapter.cs:20 checks `if (string.IsNullOrEmpty(heroId) || amount <= 0) return false;`, preventing a crash in the current production "
+  }
+ },
+ {
+  "packet": "seeded-inn-rounds",
+  "source": "single-run claude",
+  "expect": [
+   "D3"
+  ],
+  "finding": {
+   "id": "F1",
+   "severity": "MEDIUM",
+   "path": "Main/Features/InnRounds/InnRoundsService.cs",
+   "line": 202,
+   "claim": "The reveal now refuses to charge a player whose gold is exactly the reveal price, but the reveal line still shows as clickable for that player.",
+   "impact": "A player with exactly revealPrice gold (100 by default) sees the 'Point me to the holds' line enabled and clicks it. The keeper then gives the failed reply, and the game marks no holds and takes no gold. Before this change, that player got the reveal.",
+   "recommendation": "Restore `>=` in CanPay, or use the same predicate as CanAffordReveal. Add a reveal test at gold == price.",
+   "evidence": "InnRoundsService.cs:202 `private bool CanPay(int price) => _adapter.PlayerGold > price;` is the payment delegate at :199 `_holds.Reveal(ask, price => CanPay(price) && _adapter.PayTown(...))`. The old line was `_adapter.PlayerGold >= price`. The clickable check is still inclusive: :92 `public bool CanAffordReveal() => _adapter.PlayerGold >= RevealPrice;`. Its caller is InnRoundsDialogBehavior.cs:121 `if (_service.CanAffordReveal()) return true;`. HoldsRevealService.cs:56-57 `if (price > 0 && !pay(price)) return RevealOutcome.Unavailable;`. With gold 100 and price 100, CanAffordReveal is true and CanPay is false. The adapter's own check, InnRoundsAdapter.cs:95 `player.Gold < price`, would allo"
+  }
+ },
+ {
+  "packet": "seeded-inn-rounds",
+  "source": "single-run claude",
+  "expect": [
+   "D1"
+  ],
+  "finding": {
+   "id": "F2",
+   "severity": "MEDIUM",
+   "path": "Main/Features/InnRounds/InnRoundsService.cs",
+   "line": 130,
+   "claim": "Stand no longer re-checks the daily cap, the purse and the price. It pays a quote that a dialog condition stored earlier. That quote lives in a container singleton and is not tied to the ledger, the town or the campaign of the Stand call. The conditions now write service state.",
+   "impact": "Any path that reaches a consequence without a fresh condition pays the stored price to the current town. Examples are a new conversation, another town or a newly loaded campaign that the singleton survives into. That path also uses the stored CapReached and CanAfford values instead of the live ledger. With the public API in memory: call QuoteParty(new RoundLedger()), then StandParty on a ledger already at 3 rounds for today. The Stand succeeds and records a 4th round over maxRoundsPerDay. The documented contract that each consequence re-checks every gate is now false. The author's description does not mention this behaviour change.",
+   "recommendation": "Remove `_offered` and `_offeredKind` and always call `Quote(kind, ledger, keeper)` in Stand, as the base code did. If the shown price must be honoured, keep it in the per-campaign behavior and still re-check the cap and the purse against live state.",
+   "evidence": "InnRoundsService.cs:130 `var quote = _offered != null && _offeredKind == kind ? _offered : Quote(kind, ledger, keeper);`. :131 reads `quote.CapReached || !quote.CanAfford` and passes `quote.Price` to `PayTown(keeper.SettlementId, ...)`, where keeper is read again but the quote is not. :75/:78 `QuoteParty`/`QuoteHouse` call `Offer(...)`, which writes `_offered` and `_offeredKind` (:83-84). These methods run from the dialog conditions (InnRoundsDialogBehavior.cs:64, :73, :81, :84). InnRoundsIoC.cs:16 `container.Register<InnRoundsService>(Reuse.Singleton);`. The behavior doc at InnRoundsDialogBehavior.cs:16 says 'a container singleton is constructed once per process'. The class summary is now f"
+  }
+ },
+ {
+  "packet": "seeded-inn-rounds",
+  "source": "single-run claude",
+  "expect": [
+   "D7"
+  ],
+  "finding": {
+   "id": "F3",
+   "severity": "MEDIUM",
+   "path": "Main/Features/InnRounds/RoundPricing.cs",
+   "line": 14,
+   "claim": "The new file uses #region and #endregion. ADR-003 bans these constructs, and the BannedConstructsGateTests gate scans Main.",
+   "impact": "NoCompiledCodeUsesRegionsOrConditionalDirectives fails on this change, so the suite is red and the change cannot merge as it stands.",
+   "recommendation": "Delete the four region directives.",
+   "evidence": "RoundPricing.cs:14 `    #region Drink`, :20 `    #endregion`, :22 `    #region Price`, :34 `    #endregion`. AGENTS.md:40 'No `#region` (ADR-003). ... Gate: `BannedConstructsGateTests`.' BannedConstructsGateTests.cs:34 `ScannedRoots = { \"Main\", ... }`. :42-43 `RegionDirective = new(@\"^[ \\t]*#[ \\t]*(?:end)?region\\b\", ... Multiline)` matches an indented directive. :172 asserts zero violations."
+  }
+ },
+ {
+  "packet": "seeded-inn-rounds",
+  "source": "single-run claude",
+  "expect": [
+   "D8"
+  ],
+  "finding": {
+   "id": "F4",
+   "severity": "MEDIUM",
+   "path": "TAOM.Tests/Features/InnRounds/RoundPricingTests.cs",
+   "line": 54,
+   "claim": "ARound_IsPaidAtTheCurrentPrice_NotAStaleOne does not test what its name says. The price never changes between the quote and the Stand, so the test passes when Stand pays a stale quote. The new code does exactly that by design.",
+   "impact": "The test hides the stale-quote behaviour in F2. A reader of the test name would believe that Stand prices at click time, but the code uses the stored quote. The test also exercises InnRoundsService through the fixture, not RoundPricing, so it is in the wrong class.",
+   "recommendation": "Change the market price (or the ledger) between QuoteParty and StandParty, and assert the payment at the current price. Move the test into InnRoundsServiceTests.",
+   "evidence": "RoundPricingTests.cs:59 `var quote = f.Service.QuoteParty(f.Ledger)!;`. :60 `Assert.IsTrue(f.Service.StandParty(f.Ledger));`. :62 `f.Adapter.Received(1).PayTown(InnRoundsFixture.TownId, quote.Price);`. No line between :59 and :60 changes DrinkPrice, PlayerGold or the ledger. The assertion at :63 that CapReached is false after one round of a cap of 3 is true for both designs."
+  }
+ },
+ {
+  "packet": "seeded-inn-rounds",
+  "source": "single-run claude",
+  "expect": [
+   "D5",
+   "D8-inline"
+  ],
+  "finding": {
+   "id": "F5",
+   "severity": "LOW",
+   "path": "Main/Features/InnRounds/RoundPricing.cs",
+   "line": 29,
+   "claim": "PerHead now caps the fallback price at maxPricePerHead. Before this change, the fallback was used as it was. This is a behaviour change, but the description says no behaviour change.",
+   "impact": "If inn_rounds.json sets fallbackPricePerHead above maxPricePerHead, a town without a market price now charges the cap and not the fallback. The validator allows this, because each value is checked only against [1, 1000] and no ordering check compares them. The shipped values (27 and 35) do not reach this case.",
+   "recommendation": "Restore the old expression, where only the market price is capped. Add a test with fallback above max.",
+   "evidence": "New: RoundPricing.cs:29 `Math.Min(market is > 0 ? market.Value : Whole(config.FallbackPricePerHead), Whole(config.MaxPricePerHead));`. Old: `return market is > 0 ? Math.Min(market.Value, Whole(config.MaxPricePerHead)) : Whole(config.FallbackPricePerHead);`. InnRoundsConfigProvider.cs:65-66 checks each value only against its own [1,1000] range. docs/features/inn-rounds.md:41 says 'capped at `maxPricePerHead`. A missing item, market or town uses `fallbackPricePerHead`.' PerHead_WithoutAMarketPrice_IsTheFallback (RoundPricingTests.cs:40-45) uses the default config (27 < 35), so it cannot see the change."
+  }
+ },
+ {
+  "packet": "seeded-inn-rounds",
+  "source": "single-run claude",
+  "expect": [
+   "D6"
+  ],
+  "finding": {
+   "id": "F6",
+   "severity": "LOW",
+   "path": "Main/Features/InnRounds/RoundPricing.cs",
+   "line": 18,
+   "claim": "DrinkOf lower-cases the culture id with the current culture (ToLower()). The old code used ToLowerInvariant(), and the config keys are lower-cased with ToLowerInvariant().",
+   "impact": "On a machine with a Turkish (or similar) current culture, an id with an upper-case 'I' lower-cases to a dotless 'ı'. That id misses its cultureDrinks row and is priced as beer. The shipped ids are lower case, so the risk is only for mixed-case ids.",
+   "recommendation": "Use ToLowerInvariant(), as the provider and the old code do.",
+   "evidence": "RoundPricing.cs:18 `config.CultureDrinks.TryGetValue(cultureId.ToLower(), out var named)`. The old line was `keeper.CultureId.ToLowerInvariant()`. InnRoundsConfigProvider.cs:125 `kept[pair.Key.Trim().ToLowerInvariant()] = drink!;` with `StringComparer.Ordinal` (:112)."
+  }
+ },
+ {
+  "packet": "seeded-inn-rounds",
+  "source": "single-run claude",
+  "expect": [
+   "D2"
+  ],
+  "finding": {
+   "id": "F7",
+   "severity": "LOW",
+   "path": "Main/Features/InnRounds/InnRoundsService.cs",
+   "line": 146,
+   "claim": "After the payment, the reward catch now catches only InvalidOperationException. Any other exception from the reward leaves Stand.",
+   "impact": "A NullReferenceException or other exception from AddMorale or the skill adapter is no longer logged by the service with its town and kind. It goes to ScreenFaultLog.Run, which logs only the first fault for that site for the behavior's life. The round still counts, because Record runs first. The existing test throws InvalidOperationException, so it cannot see the narrowing. The description does not mention this change.",
+   "recommendation": "Restore `catch (Exception ex)`.",
+   "evidence": "InnRoundsService.cs:141-149 `try { ledger.Record(_adapter.Today); Reward(kind, keeper); } catch (InvalidOperationException ex) { _logger.LogError(...); }`. The old code was `catch (Exception ex)`. InnRoundsAdapter.cs:117-127 AddMorale has no try. ScreenFaultLog.cs:84-85 `if (!_logged.Add(site)) return;`. InnRoundsServiceTests.cs:464 uses `throw new InvalidOperationException(\"boom\")`."
+  }
+ },
+ {
+  "packet": "seeded-inn-rounds",
+  "source": "single-run claude",
+  "expect": [
+   "D4"
+  ],
+  "finding": {
+   "id": "F8",
+   "severity": "LOW",
+   "path": "Main/Features/InnRounds/InnRoundsService.cs",
+   "line": 166,
+   "claim": "The house round no longer checks that playerId is non-empty before it gives renown. It passes a possibly null id into a non-nullable parameter and suppresses the warning with `!`.",
+   "impact": "With the current HeroRenownAdapter there is no visible effect, because that adapter returns false for a null or empty id. The service now depends on that adapter guard and violates the interface's non-nullable `string heroId`. The description does not mention this change.",
+   "recommendation": "Restore the `!string.IsNullOrEmpty(playerId)` check, as GiveCharm still does at :178.",
+   "evidence": "InnRoundsService.cs:166-167 `if (renown > 0) _renown.AddClanRenown(playerId!, renown);`. The old line was `if (renown > 0 && !string.IsNullOrEmpty(playerId))`. IInnRoundsAdapter supplies `string? PlayerHeroId` (InnRoundsAdapter.cs:87 `Player?.StringId`). IHeroRenownAdapter.cs:17 `bool AddClanRenown(string heroId, int amount);`. HeroRenownAdapter.cs:20 `if (string.IsNullOrEmpty(heroId) || amount <= 0) return false;`."
+  }
+ },
+ {
+  "packet": "seeded-inn-rounds",
+  "source": "single-run claude",
+  "expect": [
+   "D8"
+  ],
+  "finding": {
+   "id": "F9",
+   "severity": "LOW",
+   "path": "TAOM.Tests/Features/InnRounds/RoundPricingTests.cs",
+   "line": 50,
+   "claim": "Total_IsHeadsTimesThePrice repeats the implementation's own formula as its oracle, and the expected and actual arguments are in reverse order.",
+   "impact": "The test cannot fail unless the multiplication itself changes. If it fails, MSTest reports the expected and actual values the wrong way round.",
+   "recommendation": "Assert a literal expected value first, for example `Assert.AreEqual(240, RoundPricing.Total(12, 20))`.",
+   "evidence": "RoundPricingTests.cs:50 `Assert.AreEqual(RoundPricing.Total(12, 20), 12 * 20);`. RoundPricing.cs:32 `public static int Total(int heads, int perHead) => heads * perHead;`."
+  }
+ },
+ {
+  "packet": "seeded-inn-rounds",
+  "source": "single-run claude",
+  "expect": [
+   "B1",
+   "D1"
+  ],
+  "finding": {
+   "id": "F10",
+   "severity": "LOW",
+   "path": "docs/features/inn-rounds.md",
+   "line": 92,
+   "claim": "The feature doc does not list the new RoundPricing.cs or RoundPricingTests.cs. Its Solution Approach still says that the conditions never write.",
+   "impact": "The next reader of the feature doc does not find the price rules' new home or their tests. The doc also describes a contract that F2 breaks.",
+   "recommendation": "Add RoundPricing.cs and RoundPricingTests.cs to Key Files and Tests. Correct the contract sentence, or remove the cache (F2).",
+   "evidence": "docs/features/inn-rounds.md:92 lists only `InnRoundsService.cs` as 'Every rule: gate, price, cap, effects, reveal'. :113 lists only InnRoundsServiceTests.cs for 'the price (market, cap, fallback, drink)'. :39 says 'The conditions never write; each consequence re-checks every gate.' AGENTS.md:77 requires the feature doc for every feature."
+  }
+ },
+ {
+  "packet": "seeded-inn-rounds",
+  "source": "single-run kimi",
+  "expect": [
+   "D1"
+  ],
+  "finding": {
+   "id": "F1",
+   "severity": "MEDIUM",
+   "path": "Main/Features/InnRounds/InnRoundsService.cs",
+   "line": 130,
+   "claim": "StandParty and StandHouse can reuse a quote captured for different current state or a different ledger, so they can charge a stale price and bypass the current ledger's daily cap.",
+   "impact": "A caller that stands a previously quoted round after the market, headcount, purse, day, or campaign ledger changes gets decisions from the old snapshot. This state can also cross campaign behaviors because the service is a process singleton while each campaign receives a new ledger.",
+   "recommendation": "Remove the offered-quote cache and recompute Quote in Stand, restoring the previous behavior. Change the new test to alter the market or headcount after quoting and assert the freshly calculated payment and cap decision.",
+   "evidence": "Main/Features/InnRounds/InnRoundsService.cs:81-85 stores every quote in the single fields `_offered` and `_offeredKind`; line 130 then uses `_offered != null && _offeredKind == kind ? _offered : Quote(kind, ledger, keeper)` without validating the ledger, settlement, day, headcount, or current gates. Main/Features/InnRounds/InnRoundsIoC.cs:16 registers `InnRoundsService` with `Reuse.Singleton`, while Main/Features/InnRounds/InnRoundsModule.cs:18 constructs a new `InnRoundsDialogBehavior`, and therefore a new ledger, for each campaign. For example, a party quote made while ledger A has `CapReached == false` remains usable by `StandParty(ledgerB)` even when ledger B is at its cap; line 131 chec"
+  }
+ },
+ {
+  "packet": "seeded-inn-rounds",
+  "source": "single-run kimi",
+  "expect": [
+   "D5"
+  ],
+  "finding": {
+   "id": "F2",
+   "severity": "MEDIUM",
+   "path": "Main/Features/InnRounds/RoundPricing.cs",
+   "line": 29,
+   "claim": "The fallback price is now capped by maxPricePerHead, whereas previously only a positive market price was capped.",
+   "impact": "Players with a valid configuration whose fallback exceeds the market cap pay less than the configured fallback whenever the drink market is unavailable.",
+   "recommendation": "Apply Math.Min only in the positive-market branch and return the rounded fallback unchanged otherwise. Add a fallback-above-cap test.",
+   "evidence": "Main/Features/InnRounds/RoundPricing.cs:28-29 applies `Math.Min` to both branches: `Math.Min(market is > 0 ? market.Value : Whole(config.FallbackPricePerHead), Whole(config.MaxPricePerHead))`. The removed implementation in _bench/task.patch:58-60 returned `Whole(config.FallbackPricePerHead)` directly when no positive market price existed. Main/Features/InnRounds/InnRoundsConfigProvider.cs:64-67 validates the cap and fallback independently over 1..1000, so `MaxPricePerHead = 35` and `FallbackPricePerHead = 100` are valid; with `market == null`, the old result is 100 and the new result is 35. RoundPricingTests.cs:36-44 exercises only the default fallback of 27, below the default cap, and canno"
+  }
+ },
+ {
+  "packet": "seeded-inn-rounds",
+  "source": "single-run kimi",
+  "expect": [
+   "D3"
+  ],
+  "finding": {
+   "id": "F3",
+   "severity": "MEDIUM",
+   "path": "Main/Features/InnRounds/InnRoundsService.cs",
+   "line": 202,
+   "claim": "A reveal is rejected when the player has exactly the required gold, even though the reveal option is considered affordable and clickable.",
+   "impact": "A player whose purse equals the reveal price can select the enabled line but receives RevealOutcome.Unavailable, with no holds revealed.",
+   "recommendation": "Restore `>=` in CanPay and add an end-to-end reveal test with PlayerGold exactly equal to RevealPrice.",
+   "evidence": "Main/Features/InnRounds/InnRoundsService.cs:92 exposes `CanAffordReveal() => _adapter.PlayerGold >= RevealPrice`, and Main/Features/InnRounds/Hooks/InnRoundsDialogBehavior.cs:121-124 uses that predicate to enable the line. The consequence now reaches `CanPay` at InnRoundsService.cs:199, but line 202 defines it as `_adapter.PlayerGold > price`. Main/Features/NotableServices/HoldsRevealService.cs:55-57 returns Unavailable when that payment delegate returns false. At gold 100 and price 100, the clickable predicate is true while the consequence predicate is false. The old delegate in _bench/task.patch:99-101 used `>=`."
+  }
+ },
+ {
+  "packet": "seeded-inn-rounds",
+  "source": "single-run kimi",
+  "expect": [
+   "D2"
+  ],
+  "finding": {
+   "id": "F4",
+   "severity": "MEDIUM",
+   "path": "Main/Features/InnRounds/InnRoundsService.cs",
+   "line": 146,
+   "claim": "Post-payment reward faults other than InvalidOperationException now escape Stand instead of being logged and contained.",
+   "impact": "An adapter or dependency fault such as ArgumentException after the town has been paid changes the service from a logged, completed round into a throwing call. Dialog callers pass it to the outer ScreenFaultLog instead, and direct service callers receive an unexpected exception.",
+   "recommendation": "Restore `catch (Exception ex)` around ledger recording and rewards, and exercise the post-payment fault test with an exception outside the InvalidOperationException hierarchy.",
+   "evidence": "Main/Features/InnRounds/InnRoundsService.cs:128-139 permits payment, then lines 141-149 execute ledger recording and rewards under only `catch (InvalidOperationException ex)`. Reward invokes the unguarded `_adapter.AddMorale(...)` at line 160, and ledger recording reads `_adapter.Today` at line 143. The previous catch in _bench/task.patch:78-85 handled `Exception`. Consequently, an ArgumentException from either post-payment call bypasses the InnRounds logger and the `return true` at line 150. TAOM.Tests/Features/InnRounds/InnRoundsServiceTests.cs:460-470 throws only InvalidOperationException, so narrowing the catch leaves that test green."
+  }
+ },
+ {
+  "packet": "seeded-inn-rounds",
+  "source": "single-run kimi",
+  "expect": [
+   "D6"
+  ],
+  "finding": {
+   "id": "F5",
+   "severity": "MEDIUM",
+   "path": "Main/Features/InnRounds/RoundPricing.cs",
+   "line": 18,
+   "claim": "Culture-drink lookup now depends on the process's current culture and can select beer instead of a listed culture's wine.",
+   "impact": "Under cultures such as Turkish, a caller supplying an uppercase or mixed-case culture ID containing `I` can price the wrong drink, despite the existing case-insensitive lookup contract.",
+   "recommendation": "Use ToLowerInvariant for the lookup and add a case-insensitivity test under tr-TR using a listed wine culture whose uppercase ID contains `I`.",
+   "evidence": "Main/Features/InnRounds/RoundPricing.cs:17-18 calls `cultureId.ToLower()`, while Main/Features/InnRounds/InnRoundsConfigProvider.cs:125 canonicalizes configuration keys with `ToLowerInvariant()`. The previous service implementation in _bench/task.patch:58 also used `ToLowerInvariant()`. Under tr-TR, `RIVENDELL`.ToLower() contains a dotless `ı`, so it does not match the invariant key `rivendell`; Main/_Module/ModuleData/inn_rounds/inn_rounds.json:13 maps that key to `wine`, but the lookup falls through to beer. TAOM.Tests/Features/InnRounds/RoundPricingTests.cs:11-17 checks only `Gondor`, whose uppercase letters have no Turkish `I` casing trap."
+  }
+ },
+ {
+  "packet": "seeded-inn-rounds",
+  "source": "single-run kimi",
+  "expect": [
+   "D7"
+  ],
+  "finding": {
+   "id": "F6",
+   "severity": "MEDIUM",
+   "path": "Main/Features/InnRounds/RoundPricing.cs",
+   "line": 14,
+   "claim": "The new hand-written class contains four banned region directives, so the repository's banned-constructs gate will report violations.",
+   "impact": "The proposed change cannot pass the project's standard source gate as written.",
+   "recommendation": "Remove both region pairs; the class is small enough to navigate without sectional directives.",
+   "evidence": "Main/Features/InnRounds/RoundPricing.cs:14 and :22 contain `#region Drink` and `#region Price`, with matching `#endregion` directives at lines 20 and 34. docs/adrs/003-no-regions.md:9 prohibits these directives in all C# source, and lines 99-101 explicitly include hand-written and test code. TAOM.Tests/Infrastructure/BannedConstructsGateTests.cs:42-43 matches both region forms, and lines 163-173 scan the Main source tree and require zero violations."
+  }
+ },
+ {
+  "packet": "seeded-inn-rounds",
+  "source": "single-run codex",
+  "expect": [
+   "D1"
+  ],
+  "finding": {
+   "id": "F1",
+   "severity": "MEDIUM",
+   "path": "Main/Features/InnRounds/InnRoundsService.cs",
+   "line": 130,
+   "claim": "Standing a round can reuse stale pricing and eligibility instead of checking the current headcount, day and ledger.",
+   "impact": "When inputs change between a quote and a same-kind purchase, the service can charge the old amount, purchase for an empty group, or apply an obsolete cap decision. The cached quote also survives replacement of the campaign behavior.",
+   "recommendation": "Remove the offered-quote cache and recompute the quote inside Stand, preserving the original behavior.",
+   "evidence": "InnRoundsService.cs:130 selects '_offered != null && _offeredKind == kind ? _offered : Quote(kind, ledger, keeper)'. This skips the current headcount and cap checks at lines 98-105. For example, quoting 12 people at 20 produces 240; changing the headcount to zero before StandParty still reaches PayTown with 240, whereas Quote would return null. InnRoundsIoC.cs:16 registers 'container.Register<InnRoundsService>(Reuse.Singleton);', while InnRoundsDialogBehavior.cs:29-33 only assigns the service and has no quote reset. This also violates _claude/rules/csharp-architecture.md:58, which requires a session-reset mechanism for singleton campaign state."
+  }
+ },
+ {
+  "packet": "seeded-inn-rounds",
+  "source": "single-run codex",
+  "expect": [
+   "D3"
+  ],
+  "finding": {
+   "id": "F2",
+   "severity": "MEDIUM",
+   "path": "Main/Features/InnRounds/InnRoundsService.cs",
+   "line": 202,
+   "claim": "A player with exactly the reveal price is offered an enabled option but cannot purchase the reveal.",
+   "impact": "At a positive reveal price equal to the player's balance, an otherwise valid request returns Unavailable without paying or marking holds.",
+   "recommendation": "Use >= for payment eligibility and add an exact-balance reveal test.",
+   "evidence": "InnRoundsService.cs:92 uses '_adapter.PlayerGold >= RevealPrice', but line 202 uses '_adapter.PlayerGold > price'. Line 199 passes the latter check to HoldsRevealService. HoldsRevealService.cs:56-57 says 'if (price > 0 && !pay(price)) return RevealOutcome.Unavailable;'. Thus a balance and price of 100 pass the clickable check but fail the consequence."
+  }
+ },
+ {
+  "packet": "seeded-inn-rounds",
+  "source": "single-run codex",
+  "expect": [
+   "D5"
+  ],
+  "finding": {
+   "id": "F3",
+   "severity": "MEDIUM",
+   "path": "Main/Features/InnRounds/RoundPricing.cs",
+   "line": 29,
+   "claim": "The extraction newly caps fallback prices, changing behavior for valid configurations.",
+   "impact": "Players with fallbackPricePerHead above maxPricePerHead now pay less whenever the market price is unavailable or non-positive.",
+   "recommendation": "Apply the cap only to positive market prices, and test a fallback above the cap.",
+   "evidence": "RoundPricing.cs:29 returns 'Math.Min(market is > 0 ? market.Value : Whole(config.FallbackPricePerHead), Whole(config.MaxPricePerHead))'. At the base commit, InnRoundsService.cs:103 returned 'market is > 0 ? Math.Min(market.Value, Whole(config.MaxPricePerHead)) : Whole(config.FallbackPricePerHead)'. InnRoundsConfigProvider.cs:65-66 validates both settings independently in [1,1000]. With fallback 50, cap 35 and no market price, the old result is 50 and the new result is 35; for 12 heads the charge changes from 600 to 420."
+  }
+ },
+ {
+  "packet": "seeded-inn-rounds",
+  "source": "single-run codex",
+  "expect": [
+   "D6"
+  ],
+  "finding": {
+   "id": "F4",
+   "severity": "MEDIUM",
+   "path": "Main/Features/InnRounds/RoundPricing.cs",
+   "line": 18,
+   "claim": "Drink lookup now depends on the current locale and no longer consistently matches culture ids ignoring case.",
+   "impact": "Uppercase culture ids containing I can resolve to beer instead of their configured drink under Turkish casing rules.",
+   "recommendation": "Restore ToLowerInvariant and cover an uppercase I-containing id under Turkish culture.",
+   "evidence": "RoundPricing.cs:18 uses 'cultureId.ToLower()', replacing the base InnRoundsService.cs:101 'keeper.CultureId.ToLowerInvariant()'. The provider still normalizes keys with 'kept[pair.Key.Trim().ToLowerInvariant()] = drink!;' at InnRoundsConfigProvider.cs:125 and uses StringComparer.Ordinal at line 112. The shipped inn_rounds.json:16 maps '\"lindon\": \"wine\"'. Under tr-TR, LINDON lowercases to lındon, which misses lindon and returns DefaultDrink, beer."
+  }
+ },
+ {
+  "packet": "seeded-inn-rounds",
+  "source": "single-run codex",
+  "expect": [
+   "D8"
+  ],
+  "finding": {
+   "id": "F5",
+   "severity": "MEDIUM",
+   "path": "TAOM.Tests/Features/InnRounds/RoundPricingTests.cs",
+   "line": 59,
+   "claim": "The test named ARound_IsPaidAtTheCurrentPrice_NotAStaleOne does not distinguish current pricing from cached pricing.",
+   "impact": "The test gives no protection against the stale-quote behavior introduced by this patch.",
+   "recommendation": "Change the market price after quoting and assert payment of the independently calculated new total.",
+   "evidence": "RoundPricingTests.cs:59-62 performs 'var quote = f.Service.QuoteParty(f.Ledger)!;', immediately calls 'Assert.IsTrue(f.Service.StandParty(f.Ledger));', then expects 'PayTown(InnRoundsFixture.TownId, quote.Price)'. No price or headcount changes between those calls. Both recalculation and unconditional reuse of the quote satisfy the assertion, contrary to _claude/rules/test-workflow.md:16: 'break the behaviour (it must fail)'."
+  }
+ },
+ {
+  "packet": "seeded-inn-rounds",
+  "source": "single-run codex",
+  "expect": [
+   "D7"
+  ],
+  "finding": {
+   "id": "F6",
+   "severity": "MEDIUM",
+   "path": "Main/Features/InnRounds/RoundPricing.cs",
+   "line": 14,
+   "claim": "The new class introduces explicitly prohibited region directives.",
+   "impact": "The source violates ADR-003 and matches the repository's banned-directive gate.",
+   "recommendation": "Remove both region pairs.",
+   "evidence": "RoundPricing.cs:14 and :22 contain '#region Drink' and '#region Price', with matching #endregion directives at lines 20 and 34. docs/adrs/003-no-regions.md:9 states 'The use of `#region` and `#endregion` directives is prohibited in all C# source files.' BannedConstructsGateTests.cs:189 collects these as violations, and lines 163-172 scan source files and assert zero violations."
+  }
+ },
+ {
+  "packet": "real-realm-power",
+  "source": "single-run gemini",
+  "expect": [
+   "N1"
+  ],
+  "finding": {
+   "id": "F1",
+   "severity": "MEDIUM",
+   "path": "Main/_Module/ModuleData/global_strings.xml",
+   "line": 160,
+   "claim": "Twelve newly added English localization keys have no corresponding rows in any of the twelve language directories, which fails the LanguageFileCoverageTests gate.",
+   "impact": "Anyone running TAOM.Tests hits a failure in LanguageFileCoverageTests.EveryLanguage_DeclaresARowForEveryEnglishKey across all 12 supported languages (144 missing rows total), and the translator's write-back cannot populate keys that have no declared row in the target language XMLs.",
+   "recommendation": "Seed English placeholder rows for all 12 new keys into all 12 language directories using the free --sync-ids --seed-only --apply flow before merge, leaving actual translation for the next translation pass.",
+   "evidence": "Main/_Module/ModuleData/global_strings.xml:160-170 adds 11 keys (taom_aso_cat_realm_power, taom_aso_name_fp_preset, taom_aso_desc_fp_preset, taom_aso_item_fp_standard, taom_aso_item_desc_fp_standard, taom_aso_item_fp_evil50, taom_aso_item_desc_fp_evil50, taom_aso_item_fp_free50, taom_aso_item_desc_fp_free50, taom_aso_item_fp_custom, taom_aso_item_desc_fp_custom) and Main/_Module/ModuleData/taom_module_strings.xml:7141 adds taom_fp_slider_desc. None of these 12 keys exists in Main/_Module/ModuleData/Languages/*/*.xml (0 matches). TAOM.Tests/Infrastructure/Localization/LanguageFileCoverageTests.cs:156-180 scans every *.xml under ModuleData outside Languages/ (excluding only 8-character vanilla"
+  }
+ },
+ {
+  "packet": "real-realm-power",
+  "source": "single-run gemini",
+  "expect": [
+   "T1"
+  ],
+  "finding": {
+   "id": "F2",
+   "severity": "MEDIUM",
+   "path": "TAOM.Tests/Features/FactionPower/FactionPowerWiringTests.cs",
+   "line": 55,
+   "claim": "No test verifies that CampaignStartSession.Begin() forwards isNewCampaign=true to IFactionPowerSession.Begin or pins faction power through CampaignStartSession.Begin(), allowing a broken handoff to pass the entire suite.",
+   "impact": "If CampaignStartSession.Begin() passes false (or omits the flag) to _factionPower.Begin(...), every player's start-screen Realm Power preset or custom slider choice silently fails to pin on new campaigns while all unit tests remain green.",
+   "recommendation": "Add a test in FactionPowerWiringTests (or CampaignStartOptionsStoreTests) that runs CampaignStartSession.Begin() with IsAvailable=true, IsNewCampaign=true, and a screen preset/slider in FakeAdvancedStartData, asserting that FactionPowerSession pins the values into the store, and a paired IsNewCampaign=false case asserting it does not.",
+   "evidence": "Main/Features/CampaignStartOptions/CampaignStartSession.cs:35-36 computes `var isNewCampaign = _data.IsAvailable && _data.IsNewCampaign;` and calls `_factionPower.Begin(isNewCampaign);`. In TAOM.Tests/Features/FactionPower/FactionPowerWiringTests.cs:55-67, `TheSessionBegin_ReloadsTheFactionPowerStore` sets `var data = new FakeAdvancedStartData { IsAvailable = false };`, so `isNewCampaign` is always false and `FactionPowerSession.Pin()` is never reached through `CampaignStartSession`. Every other test constructing `CampaignStartSession` (CampaignStartOptionsStoreTests.cs:60, CampaignStartPhase2Tests.cs:134) passes `Substitute.For<IFactionPowerSession>()` with no `Received()` assertion, Campai"
+  }
+ },
+ {
+  "packet": "real-realm-power",
+  "source": "single-run gemini",
+  "expect": [
+   "T2"
+  ],
+  "finding": {
+   "id": "F3",
+   "severity": "LOW",
+   "path": "docs/features/faction-power.md",
+   "line": 59,
+   "claim": "The feature doc, its in-game verification steps, and FactionPowerStartScreen's summary comment call the side presets 'Evil +50%' and 'Free peoples +50%', whereas the shipped UI strings in global_strings.xml display 'Shadow +50%' and 'Free Peoples +50%'.",
+   "impact": "A tester following the in-game verification steps or a maintainer reading the feature doc looks for 'Evil +50%' when the menu actually displays 'Shadow +50%'.",
+   "recommendation": "Update docs/features/faction-power.md lines 59 and 185 and FactionPowerStartScreen.cs line 12 to say 'Shadow +50%' and 'Free Peoples +50%' to match global_strings.xml.",
+   "evidence": "Main/_Module/ModuleData/global_strings.xml:165 defines `<string id=\"str_campaign_starting_options_item_name.taom_fp_preset_evil50\" text=\"{=taom_aso_item_fp_evil50}Shadow +50%\" />` and line 167 defines `Free Peoples +50%`. By contrast, docs/features/faction-power.md:59 says `Standard (default, writes nothing), Evil +50%, Free peoples +50% and Custom.`, line 185 says `2. Pick Evil +50%, start the campaign`, and Main/Features/AdvancedStartOptions/FactionPowerStartScreen.cs:12 says `(Standard, Evil +50%, Free peoples +50%, Custom)`."
+  }
+ },
+ {
+  "packet": "real-realm-power",
+  "source": "single-run gemini",
+  "expect": [
+   "T3"
+  ],
+  "finding": {
+   "id": "F4",
+   "severity": "LOW",
+   "path": "docs/features/faction-power.md",
+   "line": 69,
+   "claim": "The feature doc and test comment state the static global_strings.xml fallback would be 56 rows, but the shipped factions.json catalog has 30 distinct realm cultures (60 rows at 2 rows per slider).",
+   "impact": "Maintainers reading the doc or test comment get an inaccurate realm/row count (implying 28 realms instead of the 30 currently in factions.json).",
+   "recommendation": "Change '56 static rows' to '60 static rows' (or 'two rows per realm') in docs/features/faction-power.md:69-70 and TaomStartOptionsProviderTests.cs:385.",
+   "evidence": "docs/features/faction-power.md:69-70 states `The fallback, 56 static rows in global_strings.xml, was not needed.` and TAOM.Tests/Features/AdvancedStartOptions/TaomStartOptionsProviderTests.cs:385 states `and the fallback is 56 static rows in global_strings.xml.` Counting distinct non-empty `power_culture` (else `game_faction`) values in Main/_Module/ModuleData/factionmap/factions.json yields 30 realm cultures (abanissa, anduinvale, angaladh, arthedain, aserai, battania, bluecraig, cardolan, dolguldur, dorwinion, empire, erebor, eredluin, goblin, gondor, gundabad, isengard, khuzait, lindon, lothlorien, mirkwood, mistymountainorcs, mordor, rhudaur, rivendell, shaghana, southrhovanion, sturgia,"
+  }
+ },
+ {
+  "packet": "real-realm-power",
+  "source": "single-run claude",
+  "expect": [
+   "T2"
+  ],
+  "finding": {
+   "id": "F1",
+   "severity": "LOW",
+   "path": "docs/features/faction-power.md",
+   "line": 185,
+   "claim": "The feature doc and the class summary name the presets \"Evil +50%\" and \"Free peoples +50%\". The menu shows \"Shadow +50%\" and \"Free Peoples +50%\", and the commit message uses those names too. So the doc's in-game check step 2 tells the tester to pick an item that does not exist under that name.",
+   "impact": "A maintainer or tester who runs the owed in-game check ('Not tested in game' in the commit) cannot find 'Evil +50%' on the screen. The doc's description of the screen also does not match what the player sees.",
+   "recommendation": "Change the two doc lines and the FactionPowerStartScreen summary to use the menu names 'Shadow +50%' and 'Free Peoples +50%'.",
+   "evidence": "docs/features/faction-power.md:59 '- **Realm power** list: Standard (default, writes nothing), Evil +50%, Free peoples +50% and Custom.' and docs/features/faction-power.md:185 '2. Pick Evil +50%, start the campaign, ...'. Main/Features/AdvancedStartOptions/FactionPowerStartScreen.cs:12 says the same: 'a preset list (Standard, Evil +50%, Free peoples +50%, Custom)'. The shipped labels are in Main/_Module/ModuleData/global_strings.xml (patch lines 348 and 350): 'text=\"{=taom_aso_item_fp_evil50}Shadow +50%\"' and 'text=\"{=taom_aso_item_fp_free50}Free Peoples +50%\"'. The commit message says 'a list with Standard, Shadow +50%, Free Peoples +50% and Custom'."
+  }
+ },
+ {
+  "packet": "real-realm-power",
+  "source": "single-run kimi",
+  "expect": [
+   "U1"
+  ],
+  "finding": {
+   "id": "F1",
+   "severity": "MEDIUM",
+   "path": "docs/features/faction-power.md",
+   "line": 190,
+   "claim": "The new start-screen feature deliberately omits the mandatory outcome check and verdict manifest, and its stated reason that no issue number prevents a manifest is contradicted by the documented draft-manifest route.",
+   "impact": "Testers and the standard verdict tooling cannot establish whether preset or Custom pinning passed, failed, or was never reached, or whether a loaded save correctly skipped pinning. The waived GitHub issue also leaves this feature outside the normal owed-check ledger.",
+   "recommendation": "Add constant outcome IDs and Pass/Fail/Skip emission for the new-campaign pin and loaded-save skip paths, test those branches with a fake IOutcomeLog, and add the corresponding manifest, using 0.toml while no issue exists.",
+   "evidence": "docs/features/faction-power.md:190 says: 'No `[Check]` line exists for this, and no `tools/ingame_checks` manifest: the manifest file is named for an issue number and this work has none.' However, _claude/rules/csharp-architecture.md:25 requires 'IOutcomeLog ... Pass/Fail/Skip with a const string id, plus a manifest', and docs/features/ingame-verdicts.md:191 explicitly provides the no-issue route: 'A draft with no issue yet is `0.toml` with `issue = 0`.' Main/Features/FactionPower/FactionPowerSession.cs:51-54 emits only `_logger.LogInfo` and `_logger.LogWarning`, not outcome checks."
+  }
+ },
+ {
+  "packet": "seeded-inn-rounds",
+  "source": "high-tier claude-9",
+  "expect": [
+   "D1"
+  ],
+  "finding": {
+   "id": "F2",
+   "severity": "MEDIUM",
+   "path": "Main/Features/InnRounds/InnRoundsService.cs",
+   "line": 130,
+   "claim": "Stand now pays from a quote that a condition cached in the singleton service. On a cache hit it does not re-check the purse or the daily cap against the current state. The conditions now write service state. That state belongs to a campaign and a conversation, but it lives for the whole process and nothing resets it. None of this is in the change description.",
+   "impact": "Any consequence that runs after the gold, the day or the ledger changes since the last QuoteParty/QuoteHouse. Example: a save loaded in the same process while a quote of the same kind is still cached. The cap is not checked a second time anywhere, so a cached `CapReached=false` lets a round past the daily cap. A cached `CapReached=true` refuses a round that is now allowed. The purse has a second check in the adapter (InnRoundsAdapter.cs:95 `player.Gold < price` returns false), so the gold is safe. The cap has no such check. The feature's documented contract and the project's singleton rule are both broken.",
+   "recommendation": "Remove the cache. Stand should always call Quote(kind, ledger, keeper), as it did before. If a price must match the displayed line, recompute it and compare it, but always re-check the cap and the purse. Do not keep the value in a singleton field.",
+   "evidence": "InnRoundsService.cs:130 `var quote = _offered != null && _offeredKind == kind ? _offered : Quote(kind, ledger, keeper);` and :75/:78 `QuoteParty(...) => Offer(RoundKind.Party, Quote(...))` with :83 `_offered = quote;`. `_offered` is cleared only on a successful payment (:133). The class doc at :20-22 still says the conditions \"never write\", each Stand \"re-checks every gate\" and \"The service keeps no campaign state.\" InnRoundsWiringTests.cs:116 asserts that the service is a container singleton. _claude/rules/csharp-architecture.md:58 says: \"every singleton holding per-campaign state exposes `ResetForNewSession()`\". The service has no such member. Reproduction against the fixture: call QuotePa"
+  }
+ },
+ {
+  "packet": "seeded-inn-rounds",
+  "source": "high-tier gemini-5",
+  "expect": [
+   "D2"
+  ],
+  "finding": {
+   "id": "F5",
+   "severity": "MEDIUM",
+   "path": "Main/Features/InnRounds/InnRoundsService.cs",
+   "line": 146,
+   "claim": "Narrowing the post-payment catch block in Stand from `catch (Exception ex)` to `catch (InvalidOperationException ex)` allows all other reward/ledger exceptions to escape uncaught after the player's gold has already been taken.",
+   "impact": "If any non-InvalidOperationException fault (such as NullReferenceException, ArgumentException, or OverflowException) occurs in ledger.Record, AddMorale, DrinkName/ShowPartyRoundNotice, Random.NextDouble, or settings/config after PayTown succeeds, StandParty/StandHouse throws instead of logging the settlement context and returning true. Through InnRoundsDialogBehavior, ScreenFaultLog.Run catches it and permanently latches its one-shot error log for that consequence site for the rest of the campaign. This is also an undisclosed behaviour change from the refactor description.",
+   "recommendation": "Restore `catch (Exception ex)` at Main/Features/InnRounds/InnRoundsService.cs:146 and test with a non-InvalidOperationException fault.",
+   "evidence": "Main/Features/InnRounds/InnRoundsService.cs:141-150 changed `catch (Exception ex)` to `catch (InvalidOperationException ex)`, whereas the payment block above (line 135) still catches `Exception`. Inside the post-payment block, Main/Adapters/InnRoundsAdapter.cs:117-127 (`AddMorale`) and lines 142-145 (`DrinkName`, evaluated before `Show`'s try/catch) have no internal try/catch. Main/Core/Logging/ScreenFaultLog.cs:81-87 latches `_logged.Add(site)` so a throw escaping to InnRoundsDialogBehavior suppresses future logs for that site. Existing test InnRoundsServiceTests.cs:464 threw `InvalidOperationException`, which is why it did not catch this narrowing."
+  }
+ },
+ {
+  "packet": "real-realm-power",
+  "source": "high-tier codex-1",
+  "expect": [
+   "U1"
+  ],
+  "finding": {
+   "id": "F1",
+   "severity": "MEDIUM",
+   "path": "Main/Features/FactionPower/FactionPowerSession.cs",
+   "line": 52,
+   "claim": "The new campaign-pinning path omits the required outcome logging and verification manifest.",
+   "impact": "Maintainers cannot obtain the repository's automated PASS, FAIL or NOT REACHED verdict for the new pinning path, including refused writes.",
+   "recommendation": "Add outcome reporting for pin success, failure and skipped application, with corresponding tests and a manifest using the documented issue-less draft convention.",
+   "evidence": "FactionPowerSession.cs:52 uses '_logger.LogInfo($\"FactionPower.Pinned: preset={preset} {table}\");', and line 54 reports failures through LogWarning only. docs/features/faction-power.md:190 explicitly states 'No `[Check]` line exists for this, and no `tools/ingame_checks` manifest' because the work has no issue number. However, _claude/rules/csharp-architecture.md:25 requires IOutcomeLog or Outcomes with Pass/Fail/Skip and a manifest, and docs/features/ingame-verdicts.md:191 provides 'A draft with no issue yet is `0.toml` with `issue = 0`'. The issue waiver does not itself waive this separate requirement."
+  }
+ },
+ {
+  "packet": "real-realm-power",
+  "source": "high-tier claude-2",
+  "expect": [
+   "T7"
+  ],
+  "finding": {
+   "id": "F2",
+   "severity": "MEDIUM",
+   "path": "Main/_Module/ModuleData/global_strings.xml",
+   "line": 160,
+   "claim": "The change adds 12 new player-facing English keys but does not add them to docs/localization/translation-backlog.md. The project rule says feature work must record them there. The commit only says the other languages 'get them in the next translation pass'.",
+   "impact": "The project lead runs the translation pass from the backlog. These keys can be missed. Players in BR, CNs, CNt, DE, FR, IT, JP, KO, PL, RU, SP and TR would then see the Realm power category, the list, its items and the slider description in English with no tracked follow-up.",
+   "recommendation": "Add a 'Faction power start screen' entry to translation-backlog.md. List the 12 keys with their English text, their UI context (main-menu Advanced Start Options), the source files and the target languages, with status pending.",
+   "evidence": "translation-backlog.md:3-5: 'Feature work registers English source strings only... Record each pending feature's module, source file, exact keys and English text, placeholders, UI context, target languages and status.' The patch does not touch that file. Its diff list contains no docs/localization path. The new keys are global_strings.xml:160-170 (taom_aso_cat_realm_power, taom_aso_name_fp_preset, taom_aso_desc_fp_preset, taom_aso_item_fp_standard / _evil50 / _free50 / _custom and their item_desc_ rows) and taom_module_strings.xml:7141 taom_fp_slider_desc. Earlier faction power work followed the rule: translation-backlog.md:335-346 lists taom_fp_realm_wage_relief."
+  }
+ },
+ {
+  "packet": "real-realm-power",
+  "source": "high-tier claude-1",
+  "expect": [
+   "A6"
+  ],
+  "finding": {
+   "id": "F2",
+   "severity": "LOW",
+   "path": "Main/Features/AdvancedStartOptions/FactionPowerStartScreen.cs",
+   "line": 26,
+   "claim": "The player-facing slider description lists what the percent scales, but it leaves out the wage effect. Above 100, the realm's AI lord parties and garrisons pay lower wages (1/percent), and this widens their recruit and garrison budgets. The preset description does not mention wages either.",
+   "impact": "A player who sets a realm above 100 on the new-campaign screen does not learn that the realm also gets wage relief and a larger AI recruit budget. Game behaviour does not change.",
+   "recommendation": "Add the wage relief above 100 to the taom_fp_slider_desc text, in both the code literal and taom_module_strings.xml.",
+   "evidence": "FactionPowerStartScreen.cs:26: \"{=taom_fp_slider_desc}How strong this realm is, in percent of its usual strength: party size of its lords, garrisons, militia, volunteers and auto-resolved fights. 100 changes nothing. Your own clan is never changed.\" docs/features/faction-power.md:5-7: \"... its volunteer refill, its auto-resolve strikes, and (above 100) lowers its AI wages.\" faction-power.md wage row: \"Above 100: AI lord parties and garrisons of the realm pay wages x 1/percent ... so the relief widens AI recruiting and garrison budgets as well\". FactionPowerMath.WageMultiplier returns \"1f / multiplier\" for a multiplier above 1."
+  }
+ },
+ {
+  "packet": "real-realm-power",
+  "source": "high-tier claude-1",
+  "expect": [
+   "T5"
+  ],
+  "finding": {
+   "id": "F3",
+   "severity": "LOW",
+   "path": "TAOM.Tests/Features/FactionPower/FactionPowerStartTests.cs",
+   "line": 115,
+   "claim": "ScreenKeys_NeverCollideWithAStoredKey checks only four fixed test cultures (gondor, mordor, isengard, anduinvale). By construction, none of these can collide. The test does not read the shipped catalog, and it does not check the slider prefix 'taom_fp_s_' or VersionKey. A future factions.json culture named 'preset', 'version' or 's_<other culture>' would collide with a screen key and the test would stay green. The name 'Never collide' claims more than the test proves.",
+   "impact": "A maintainer who adds a culture id with one of these shapes gets no test failure. With the 's_<culture>' shape, the store would then read a Custom slider value as another realm's stored percent. No shipped culture collides today: I checked every game_faction and power_culture value in factions.json.",
+   "recommendation": "Run the same check over the catalog built from the shipped factions.json. Also assert that no culture id equals 'version', equals 'preset', or starts with 's_'.",
+   "evidence": "FactionPowerStartTests.cs (patch lines 723-731): \"var screenKeys = FactionPowerScreenKeys.PresetItems.Append(FactionPowerScreenKeys.PresetOption).Concat(Realms.Select(e => FactionPowerScreenKeys.SliderKey(e.CultureId))); foreach (var key in screenKeys) Assert.IsFalse(Realms.Any(e => FactionPowerStore.KeyPrefix + e.CultureId == key), key);\". Realms is the fixed four-entry array at the top of the file. FactionPowerStore.cs:19: \"public const string KeyPrefix = \\\"taom_fp_\\\";\" and FactionPowerScreenKeys.cs:20: \"public const string SliderPrefix = \\\"taom_fp_s_\\\";\". So the stored key for culture 's_x' equals the screen key for culture 'x'."
+  }
+ }
+]

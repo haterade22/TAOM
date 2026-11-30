@@ -103,6 +103,9 @@ public class SeatSessionCommandTests
     public void TurningTheSettingOff_WhileLive_DropsTheShieldTheCursorAndTheFlag()
     {
         Frame();
+        _screen.PanelOpen = false;
+        _screen.Signals = new SeatCloseSignals(true, false, false, false);
+        Frame();
         _settings.CommandMouse = false;
 
         Frame();
@@ -111,6 +114,183 @@ public class SeatSessionCommandTests
         Assert.IsFalse(SeatPresence.CommandMouse);
         Assert.IsFalse(SeatPresence.CursorShown);
         CollectionAssert.AreEqual(new[] { true, false }, _screen.CommandWrites);
+    }
+
+    [TestMethod]
+    public void GoingLive_WithThePanelShut_OpensItOnce_WhateverTheKeepSetting()
+    {
+        _settings.KeepPanelOpen = false;
+
+        Frame();
+        Frame();
+
+        Assert.AreEqual(1, _screen.Reopens);
+        Assert.IsTrue(_screen.PanelOpen);
+    }
+
+    [TestMethod]
+    public void AnOrderThatClosesThePanel_ReopensIt_EvenOnTheRightClickThatGaveIt()
+    {
+        _settings.KeepPanelOpen = false;
+        Frame();
+        _screen.PanelOpen = false;
+        _screen.Signals = new SeatCloseSignals(false, true, false, false);
+
+        Frame();
+
+        Assert.AreEqual(2, _screen.Reopens);
+        Assert.IsTrue(_screen.PanelOpen);
+    }
+
+    [TestMethod]
+    public void EscapeWhileLive_StillClosesThePanelForGood()
+    {
+        Frame();
+        _screen.PanelOpen = false;
+        _screen.Signals = new SeatCloseSignals(true, false, false, false);
+
+        Frame();
+        _screen.Signals = default;
+        Frame();
+
+        Assert.AreEqual(1, _screen.Reopens);
+        Assert.IsFalse(_screen.PanelOpen);
+    }
+
+    [TestMethod]
+    public void WithTheCommandMouseOff_TheKeepSettingStillDecides()
+    {
+        _settings.CommandMouse = false;
+        _settings.KeepPanelOpen = false;
+        _screen.PanelOpen = true;
+        Frame();
+        _screen.PanelOpen = false;
+
+        Frame();
+
+        Assert.AreEqual(0, _screen.Reopens);
+    }
+
+    [TestMethod]
+    public void OpeningThePanelWhileLive_EndsTheOrderSlowdown_OncePerOpening()
+    {
+        Frame();
+        var first = _screen.SlowdownReleases;
+        Assert.IsTrue(first >= 1, "the Seat's own opening releases the engine's slow request");
+
+        Frame();
+        Assert.AreEqual(first, _screen.SlowdownReleases, "a panel that stays open asks for nothing");
+
+        _screen.PanelOpen = false;
+        Frame();
+        Assert.IsTrue(_screen.SlowdownReleases > first, "the reopen after an order releases it again");
+    }
+
+    [TestMethod]
+    public void APanelThePlayerOpensWhileLive_EndsTheOrderSlowdownToo()
+    {
+        Frame();
+        _screen.PanelOpen = false;
+        _screen.Signals = new SeatCloseSignals(true, false, false, false);
+        Frame();
+        var before = _screen.SlowdownReleases;
+        _screen.Signals = default;
+
+        _screen.PanelOpen = true;
+        Frame();
+
+        Assert.AreEqual(before + 1, _screen.SlowdownReleases);
+    }
+
+    [TestMethod]
+    public void WithTheCommandMouseOff_TheOrderSlowdownIsLeftToTheEngine()
+    {
+        _settings.CommandMouse = false;
+        _screen.PanelOpen = true;
+
+        Frame();
+
+        Assert.AreEqual(0, _screen.SlowdownReleases);
+    }
+
+    [TestMethod]
+    public void HidingTheInterface_WhileLive_ClosesTheHeldPanelAndKeepsItClosed()
+    {
+        Frame();
+        Assert.IsTrue(_screen.PanelOpen);
+
+        _sut.PressHide();
+        Frame();
+        Frame();
+
+        Assert.IsFalse(_screen.PanelOpen);
+        Assert.IsTrue(_screen.UiHidden, "the held panel no longer brings the interface back");
+        Assert.AreEqual(1, _screen.Reopens);
+    }
+
+    [TestMethod]
+    public void ShowingTheInterfaceAgain_ReopensTheHeldPanel()
+    {
+        Frame();
+        _sut.PressHide();
+        Frame();
+
+        _sut.PressHide();
+        Frame();
+
+        Assert.IsFalse(_screen.UiHidden);
+        Assert.IsTrue(_screen.PanelOpen);
+        Assert.AreEqual(2, _screen.Reopens);
+    }
+
+    [TestMethod]
+    public void HidingWithTheKeepSetting_AndTheMouseLive_DoesNotReopenThePanel()
+    {
+        _settings.KeepPanelOpen = true;
+        Frame();
+        _sut.PressHide();
+
+        Frame();
+        Frame();
+
+        Assert.IsFalse(_screen.PanelOpen);
+        Assert.AreEqual(1, _screen.Reopens);
+    }
+
+    [TestMethod]
+    public void Leaving_ClosesThePanelTheSeatOpened()
+    {
+        Frame();
+        Assert.IsTrue(_screen.PanelOpen);
+
+        _sut.OnScreenTick(true);
+
+        Assert.AreEqual(SeatState.Off, _sut.State);
+        Assert.AreEqual(1, _screen.Closes);
+        Assert.IsFalse(_screen.PanelOpen);
+    }
+
+    [TestMethod]
+    public void Leaving_LeavesAPanelThePlayerOpenedBeforeTheSeat()
+    {
+        _settings.CommandMouse = false;
+        _screen.PanelOpen = true;
+        Frame();
+
+        _sut.OnScreenTick(true);
+
+        Assert.AreEqual(0, _screen.Closes);
+        Assert.IsTrue(_screen.PanelOpen);
+    }
+
+    [TestMethod]
+    public void Finishing_WithTheSeatUp_DoesNotCloseThePanel()
+    {
+        Frame();
+
+        _sut.Finish();
+
+        Assert.AreEqual(0, _screen.Closes);
     }
 
     [TestMethod]

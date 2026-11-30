@@ -30,9 +30,14 @@ internal sealed class MarshalScreenAdapter : IMarshalScreenAdapter
     public void ShowFlags(IReadOnlyList<MarshalFlagPoint> points)
     {
         var at = new List<Vec3>(points.Count);
+        var facings = new List<Vec2>(points.Count);
         foreach (var point in points)
+        {
             at.Add(new Vec3(point.X, point.Y, point.Z));
-        _flags.Show(at);
+            facings.Add(new Vec2(point.DirX, point.DirY));
+        }
+
+        _flags.Show(at, facings, OrderMarkerSizing.FromTopScreen(formations: null));
     }
 
     public void HideFlags() => _flags.Hide();

@@ -111,7 +111,7 @@ fail = ['\[Check\] id=taom\.signature-strikes\.instant-kill result=fail signatur
 absence = "not-reached"
 
 [[human]]
-claim = "when Legolas casts Rapid Fire or Archer's Eye, he shouts, sparks burst at his chest, and he wears a pale blue outline while it runs; during Rapid Fire he draws and looses visibly faster"
+claim = "when Legolas casts Rapid Fire or Archer's Eye, he shouts, and with MCM Ability Glow and Sparks on (off by default) sparks burst at his chest and he wears a pale blue outline while it runs; during Rapid Fire he draws and looses visibly faster"
 
 [[human]]
 claim = "during Many Arrows two more arrows leave his bow with each shot and fly at soldiers near his target; they look like his own arrows"

@@ -1,0 +1,143 @@
+# Reviewer benchmark
+
+## Overview
+
+A fixed test that measures how well an AI model reviews TAOM code, and the record of the test of 2026-11-28 that made Gemini the outside adversarial reviewer in place of Codex (#1648). The tool is `tools/review_bench.py`; the reviews it informs are `/deep-review` and `/review-gemini`.
+
+## Why This Exists
+
+The outside reviewer used to be chosen from single events ("on that day it found what seven lenses missed"). One run of one model on one change says little: the same model on the same change found a planted defect in 2 runs of 10. A choice of reviewer model, effort level or prompt wording now gets measured first, on two changes whose real problems are known.
+
+## Architecture
+
+### Design Challenge
+
+A review has no natural score. The test needs changes where the truth is known, a way to keep every model on the same footing, and a judge that cannot bend the result.
+
+### Solution Approach
+
+**Two packets** under `tools/review_bench_packets/`, each pinned to a commit so the result does not move with trunk:
+
+- `seeded-inn-rounds`: a refactor of `InnRoundsService` at `a4a177ecc` with 8 planted defects and 3 decoys (correct code that looks wrong). The answer key (`answer-key.md`) was hashed before the first model saw the code, and the Inn Rounds tests pass with 7 of the 8 defects in place, so a reviewer cannot find them by reading a red test. Score: the weights of the defects found, out of 16.
+- `real-realm-power`: the real commit `061ca88c1`. It has no answer key. Each finding was verified in the code; six are confirmed real, one is a known non-defect, one is undecided.
+
+**Equal footing.** `prepare` makes one throwaway worktree for each packet and removes the files through which a client loads project context by itself (`CLAUDE.md`, `.mcp.json`, `.codex/`, `.agents/`, the `.claude` settings) and renames `.claude` to `_claude`. Every model gets the same prompt file through the same one-line instruction, reads the project rules because the prompt names them, runs read-only, and builds nothing. Every model runs at the same named effort level, and the level each run really used is recorded (a client's default is not proof).
+
+**Scoring.** `score` matches each finding to a label in the packet's `packet.json` by pattern. A finding that matches no label is listed, and the operator verifies it in the code and adds a label: the manual check is part of the method. The patterns were tested against 42 findings recorded on 2026-11-28 whose labels were checked by hand (`tools/tests/fixtures/review_bench/findings.json`).
+
+**The prompt** (`PROMPT.md` in each packet) is blind: no suspects, no hint that defects were planted. Its "How to review" block uses the open wording (see Results, "The prompt wording").
+
+### Component Diagram
+
+```
+tools/review_bench.py prepare ─► <work-dir>/<packet>/      (git worktree at the packet's commit, loaders removed)
+                      run     ─► one fresh session for each provider, packet and repetition
+                                   providers.json row ─► the client's CLI, read-only
+                                   gemini row ─► tools/gemini_review.py settings (agy, session-only rules)
+                      score   ─► packet.json labels ─► weighted recall, hit rate for each label, unmatched list
+                      clean   ─► removes the worktrees, keeps <work-dir>/runs
+```
+
+## Results of 2026-11-28
+
+Four models, each at its `high` level: Claude Opus 5.5, Codex gpt-6-astra, Gemini 4 Neon (through the Antigravity CLI), Kimi k3.1-pro. The test was stopped by the maintainer before every series reached 10 runs; the run counts are in the tables.
+
+**Seeded packet, strict prompt wording.** Weighted recall out of 16.
+
+| | Gemini | Claude | Kimi | Codex |
+|---|---|---|---|---|
+| Runs | 9 | 10 | 10 | 10 |
+| Mean | 16.0 | 14.2 | 12.0 | 11.3 |
+| Lowest to highest run | 16 to 16 | 13 to 16 | 9 to 14 | 11 to 14 |
+| Decoys taken, false findings | 0, 0 | 0, 0 | 0, 0 | 0, 0 |
+| Seconds for one run, mean | 398 | 162 | 323 | 189 |
+
+Each model except Gemini had a fixed blind spot: Claude reported the banned `#region` in 2 runs of 10, Codex the narrowed catch in 1 of 10 and the removed null guard in 0, Kimi the null guard in 0 and the non-proving test as its own finding in 2.
+
+**Real packet, strict prompt wording.** Verified problems found for each run, out of 6.
+
+| | Gemini | Claude | Kimi | Codex |
+|---|---|---|---|---|
+| Runs | 6 | 10 | 6 | 10 |
+| Mean | 2.7 | 2.7 | 0 | 0.1 |
+| Runs that reported the known non-defect (language rows) | 6 | 0 | 0 | 0 |
+
+**The prompt wording.** The strict prompt said "A wrong finding counts against you as much as a missed defect. Do not pad the list. An empty list is a valid answer." With that passage replaced by the open wording now in the packets, on the real packet: Codex found 4 and 3 verified problems (2 runs) against a mean of 0.1, and Claude 4, 4 and 4 (3 runs) against 2.7. The sample is small and the extra findings of those runs were not all verified. Gemini and Kimi were not run with the open wording.
+
+**Other measurements.** At its top level (`ultra`) Codex scored 10.8 on the seeded packet (6 runs), no better than at `high`. A debate round on the single runs (every model judges every finding, its own included) removed one false finding and corrected the judge on two of six verdicts on the real packet.
+
+### What the results changed
+
+- Gemini is the outside reviewer: the only model with a perfect, stable score on the seeded packet, and level with Claude on the real one.
+- The review prompt uses the open wording and is blind.
+- Tier 1 runs the outside pass twice; one run is one sample.
+- Every finding is cross-examined before a fix, and a refuted finding that can come back adds a line to `.ai/review-reference.md` "Known intended states".
+- Gates run before reviewers: a machine check does not have a blind spot.
+
+### Limits
+
+- Two changes, both tier 2 (no Harmony patch, no save data). A model's order can differ on other kinds of change.
+- The baseline tables used the strict wording. A new run uses the open wording, so compare a new model with the current reviewer in the same run, never with these tables.
+- The author of the planted defects was also the judge, and was a Claude model. The seeded score comes from the hashed key; the real packet's verdicts are in `packet.json` with their notes for anyone to check. The answer key rated two planted defects higher than their real impact (an outer handler contains one, an adapter guard the other); the weights were kept as hashed.
+- Static review only: no model built, ran tests or read engine code.
+
+## Gemini traps (closed in `tools/gemini_review.py`)
+
+- **The client is the Antigravity CLI, `agy`,** at `%LOCALAPPDATA%\agy\bin\agy.exe`; its installer does not put it on PATH. The older `gemini` CLI is the wrong client: its README says not to benchmark Gemini 4 with it.
+- **Headless mode denies every shell command, and one denial ends the run with an empty answer.** The dispatcher passes `tools/agy_readonly.settings.json` for the session only (`--settings`): read commands allowed by pattern, every file write, URL and MCP call denied. The user's saved `agy` settings stay as they are.
+- **`--mode plan` puts `/plan` in front of the prompt** and changes the task. No mode is passed.
+- **`-p` takes the prompt as an argument only.** The dispatcher passes one line that names a prompt file inside the working directory.
+- **An empty answer still exits 0.** The dispatcher reads the envelope and exits 3 on an empty response.
+
+## Key Files
+
+| File | Purpose |
+|------|---------|
+| `tools/review_bench.py` | `prepare`, `run`, `score`, `clean` |
+| `tools/review_bench_packets/providers.json` | One row for each reviewer model |
+| `tools/review_bench_packets/<packet>/packet.json` | The packet's commit and its labels |
+| `tools/review_bench_packets/<packet>/PROMPT.md` | The blind prompt of the packet |
+| `tools/review_bench_packets/seeded-inn-rounds/seed.patch`, `answer-key.md` | The planted change and its key |
+| `tools/gemini_review.py`, `tools/agy_readonly.settings.json` | The read-only Gemini dispatcher that the review skills use |
+| `.claude/skills/review-gemini/` | The outside review skill, its prompt and its cross-examination text |
+
+## Dependencies
+
+- Git worktrees, Python 3.10 or later (standard library only).
+- Each provider's own CLI, installed and logged in by the maintainer. The tool installs nothing.
+
+## Tests
+
+- `tools/tests/test_review_bench.py`: the labels on the recorded findings, the score of a run, each client's output format, the provider table (no plan mode, no skipped permissions), the loader removal, and the packet files (the answer key's hash, a prompt that does not name the key).
+- `tools/tests/test_gemini_review.py`: the command line (never a mode), the judgment of an envelope with the recorded denied run, the settings file's allow and deny patterns, and the exit codes.
+
+## How to verify in game
+
+Nothing to verify in game: the tool reads source and writes reports.
+
+## How to test a new model
+
+A run is a paid dispatch to every provider in the table: it needs the maintainer's word (`.ai/policy.md` "Paid dispatch authority").
+
+1. Add one row to `providers.json`: the client's headless command with `{line}` where the one-line instruction goes, a read-only setting, no project config, and the `extract` kind that matches how the client wraps the final message. A client with a new output shape needs a new entry in `EXTRACTORS` with its test first.
+2. Prove the row's effort level from the client's own output or session record before trusting a score.
+3. `python tools/review_bench.py prepare --work-dir E:/repos/taom-review-bench`
+4. `python tools/review_bench.py run --work-dir E:/repos/taom-review-bench --reps 5` with the current reviewer's row in the same run. Never edit the tool while it runs.
+5. `python tools/review_bench.py score --work-dir E:/repos/taom-review-bench --others`. Verify each unmatched finding in the packet's worktree and add its label to `packet.json` (kind `true`, `not_defect`, `undecided` or `arguable`, with a note that names the line you read), then score again.
+6. `python tools/review_bench.py clean --work-dir E:/repos/taom-review-bench`, and add the dated result to this document.
+
+## How to test a new prompt or effort level
+
+Copy the provider's row with the changed setting, or change `PROMPT.md` in a copy of a packet, and run both versions in the same run. The prompt in `.claude/skills/review-gemini/references/prompt.md` changes only after that.
+
+## Performance
+
+One run takes 3 to 10 minutes for each model and packet. Series of different providers run in parallel; the runs of one provider on one packet run one after the other.
+
+## Changelog
+
+- 2026-11-28: first benchmark of four models, the tool and the packets (#1648).
+
+## GitHub Issue
+
+#1648

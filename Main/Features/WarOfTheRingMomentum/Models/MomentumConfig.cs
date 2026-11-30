@@ -22,6 +22,9 @@ public class MomentumConfig
     /// <summary>Internal momentum magnitude at which one side wins the war (only when VictoryEnabled).</summary>
     public int VictoryThreshold { get; set; } = 500;
 
+    /// <summary>Days after the Full War begins before either side can win (168 = two campaign years).</summary>
+    public int MinimumWarDaysForVictory { get; set; } = 168;
+
     public MomentumEventValuesConfig Events { get; set; } = new();
     public MomentumDurationsConfig DurationsHours { get; set; } = new();
     public MomentumPlayerConfig Player { get; set; } = new();

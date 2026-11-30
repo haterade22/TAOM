@@ -902,6 +902,7 @@ runs in the bracket that encloses its method.
   `Mission.OnTick` does, and its tests carry a crash-capture-off case. Name every catcher between the throw and the
   engine, the default-on crash capture included, and follow each one's hand-back branches to the next finalizer on the
   same method, before sizing the follow-up.
+- **Update (2026-11-29):** the completion-aware recovery is Patch91b ([mission-tick-guard.md](../../features/mission-tick-guard.md)), ported from the 1.4.x line and re-verified on v1.5.7. It runs as a `Priority.First` finalizer so it sees the exception before PatchShield's, tells "launched" from "not launched" with a finalizer on `TickAgentsAndTeamsAsync`, and arms only when both patches and the field are verified at game start.
 
 ### A hook verified once at install can be stripped later by PatchShield: look again where each measurement starts (2026-10-03)
 Plan 039's installer checked at the first game start that all six Patch101 targets carried a profiler patch, then trusted
@@ -1529,6 +1530,12 @@ The Transfer All transpiler replaced vanilla's headcount budget `num` with a wei
 - **Prevent:** when a transpiler or prefix substitutes a value that vanilla's code then branches on, list vanilla's special values for it (0, -1, null, empty) and, for each, every input that makes your code produce it. Test each input.
 - **Source:** RCA `docs/reviews/rca-troop-weight-transfer-2026-11-17.md` finding 1 (Lens 5 and Lens 2 independently).
 
+### A cap or clamp on a vanilla input can push it below the range vanilla produces: run each new edge value through vanilla's downstream formula (#1644, 2026-11-28)
+Wreckage Recovery capped vanilla's rolled survivors-found count at the recoverable wounded. The cap could give 1; vanilla's smallest roll is 2, and `GetEffectiveTroopCountToRecover(1)` saves nobody below Medicine 75 (`Round(0.4)` is 0, and `MathF.Round` rounds half to even). The reward then drew nothing and still reported "some wounded troops".
+- **Why missed:** the cap was tested against its own contract (never above the pool), not against the vanilla code that reads its result. The #1430 entry above lists special values (0, -1, null, empty) but not the low end of a range vanilla never reaches.
+- **Prevent:** when a patch narrows a value vanilla computes (a cap, a clamp, a filter that can empty a list), write down the range vanilla's own code produces, then pass each new edge value (the smallest, 1, 0, empty) through every vanilla reader of it and quote what that reader returns. Gate the result where it is offered, not where it is paid.
+- **Source:** [rca-wreckage-recovery-2026-11-28.md](../rca-wreckage-recovery-2026-11-28.md) findings 1 and 2 (Gemini, Lens 5 and Lens 2 independently).
+
 ### A new catch beside an existing guard copies that guard's exclusions (#785, 2026-11-19)
 Plan 058 put a `catch (Exception)` around each TAOM mission behaviour build, inside the call the mission-start guard already wraps. The guard never swallows an `OutOfMemoryException` (`MissionStartGuardService.ShouldSurvive`), so before the change an OOM while building a behaviour reached the engine; after it, the new catch contained it. The fix added `when (!(ex is OutOfMemoryException))`.
 - **Why missed:** the plan read the guard for the method the new code calls (`Report`) and not for the policy the guard applies before it catches (`ShouldSurvive`), where its exclusions live.
@@ -1539,3 +1546,7 @@ The first Patch169 draft swapped the operand of the one `WhereQ<TroopRosterEleme
 - **Why missed:** the patch was checked against vanilla IL only. The prefix lesson above says to grep the Coop source for the target, but it is worded for prefixes, and the path rule that loads on hook edits did not carry it.
 - **Prevent:** before any patch on an engine method, grep the Coop source for the method name. A transpiler inserts its own call beside the instructions another mod matches and leaves them in place. Its binding test runs that mod's matcher over the installed IL in both orders (`TheTranspiler_AndCoopsTranspiler_BothApply_InEitherOrder`). Each transpiler that inserts right after one anchor puts its call first when it runs later.
 - **Source:** [rca-retinue-disband-roster-2026-11-18.md](../rca-retinue-disband-roster-2026-11-18.md) F1.
+
+### A patch that skips a screen's load skips its save too (Patch179, #1649, 2026-11-29)
+
+Patch179 kept the Order of Battle screen from loading the player's saved layout in a battle with role formations. The screen still saved on the way out: `SPOrderOfBattleVM.SaveConfiguration` runs whenever the player is general. One role battle replaced the saved layout, and `SandboxBattleSpawnModel` applies the saved layout to every side of the next battle. The builder had seen that the save reads a private field the skipped load would have set, and set the field so the save would not crash, which is what made the overwrite work. **Why missed:** the design question was "what undoes the role split", and it named the load and the re-deal; nobody listed what the screen writes when it closes. **Prevent:** before a prefix skips a method that reads stored state, list every writer of that state in the same class and decide each one; a field you must set by reflection to keep a later method alive is a sign that the later method should be skipped as well. Prefixes that share one decision read it from one place (`RoleScreenDecision`), so a fault in one cannot leave the others skipping. **Source:** [RCA](../rca-troop-roles-2026-11-29.md) F3.

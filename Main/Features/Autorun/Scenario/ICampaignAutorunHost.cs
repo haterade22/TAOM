@@ -145,4 +145,14 @@ internal interface ICampaignAutorunHost
     /// offered. <paramref name="botPlays"/> makes the bot play the lord in the mission the option opens.
     /// </summary>
     string? ChooseOfferOption(IReadOnlyList<string> optionIds, bool botPlays);
+
+    /// <summary>
+    /// At character creation: sets every option with this id that the engine's character creation list offers
+    /// (<c>CampaignOptionsManager.GetCharacterCreationCampaignOptions</c>, the list the options stage shows) to this value, as a click on the
+    /// options stage does. Returns how many it found.
+    /// </summary>
+    int SetCreationOption(string optionId, float value);
+
+    /// <summary>Birth and aging facts of the running campaign; the counts start when <see cref="PrepareMap"/> runs.</summary>
+    LifeDeathFacts LifeDeathFacts { get; }
 }

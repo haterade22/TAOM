@@ -45,5 +45,11 @@ public class MomentumSettingsProvider : IMomentumSettingsProvider
     public int MinimumPlayerEventsForVictory =>
         Mcm != null ? Math.Max(0, Mcm.MomentumMinPlayerEvents) : Config.Player.MinimumPlayerEventsForVictory;
 
+    public int MinimumWarDaysForVictory =>
+        Mcm != null ? ClampMinimumWarDays(Mcm.MomentumMinWarDaysForVictory) : Config.MinimumWarDaysForVictory;
+
+    internal static int ClampMinimumWarDays(int days) =>
+        Math.Min(MomentumConfigProvider.MaxMinimumWarDays, Math.Max(0, days));
+
     public bool ShowMapMeter => Mcm?.ShowWarOfTheRingMapMeter ?? true;
 }

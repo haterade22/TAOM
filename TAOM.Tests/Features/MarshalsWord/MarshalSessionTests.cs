@@ -869,6 +869,38 @@ public class MarshalSessionTests
     }
 
     [TestMethod]
+    public void OnScreenTick_TwoQueuedStepsOfOneCompany_EachFlagFacesAlongTheLeg()
+    {
+        GoLive();
+        _orders.Selected.Add(1);
+        _session.Queue.Enqueue(new[] { 1 }, StepEnd.Arrival, new FakePayload("a") { HasPoint = true, X = 0f, Y = 0f }, needsWaitTest: false);
+        _session.Queue.Enqueue(new[] { 1 }, StepEnd.Arrival, new FakePayload("b") { HasPoint = true, X = 0f, Y = 10f }, needsWaitTest: false);
+
+        _session.OnScreenTick(Frame(panel: true, time: 1f));
+
+        var points = _screen.Shown.Last();
+        Assert.AreEqual(2, points.Count);
+        foreach (var point in points)
+        {
+            Assert.AreEqual(0f, point.DirX, 1e-5f);
+            Assert.AreEqual(1f, point.DirY, 1e-5f);
+        }
+    }
+
+    [TestMethod]
+    public void OnScreenTick_ALoneQueuedStep_HasNoFacing()
+    {
+        GoLive();
+        _orders.Selected.Add(1);
+        _session.Queue.Enqueue(new[] { 1 }, StepEnd.Arrival, new FakePayload("move") { HasPoint = true, X = 5f, Y = 6f }, needsWaitTest: false);
+
+        _session.OnScreenTick(Frame(panel: true, time: 1f));
+
+        var point = _screen.Shown.Last().Single();
+        Assert.AreEqual((0f, 0f), (point.DirX, point.DirY));
+    }
+
+    [TestMethod]
     public void OnScreenTick_AStepSharedByTwoSelectedCompanies_DrawsOneFlag()
     {
         GoLive();

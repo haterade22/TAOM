@@ -1,0 +1,102 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Prefab>
+  <Window>
+    <!-- The Seat's company cards (docs/features/seat-company-cards.md): one card for each of the player's companies along the bottom of the
+         screen. The root and the row take no events, so only a card holds the mouse (CompanyCardsLayer.HitTest). Sizes are unscaled and come
+         from the view model (CompanyCardLayout), so the row is a fixed-size, centred ListPanel and never stretches to a wide window. Inside
+         the portrait's ImageIdentifierWidget the data source is the portrait, so its size comes from a wrapper that binds to the card.
+         The look is TAOM's stone troop card (brushes in GUI/Brushes/TAOMSeatCards.xml): the content sits inside the card's frame, whose
+         widths are CompanyCardLayout.FrameSide, FrameTop and FrameBottom (7, 7, 9), and every bar spans CompanyCardLayout.InnerWidth. -->
+    <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" DoNotAcceptEvents="true" IsVisible="@IsShown">
+      <Children>
+        <ListPanel DataSource="{Cards}" WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" HorizontalAlignment="Center" VerticalAlignment="Bottom"
+                   MarginBottom="@StripMarginBottom" DoNotAcceptEvents="true" StackLayout.LayoutMethod="HorizontalLeftToRight">
+          <ItemTemplate>
+            <!-- The card. Its brush is the stone card; hover lifts it and lights the rim. -->
+            <ButtonWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="@CardWidth" SuggestedHeight="@CardHeight" MarginLeft="2" MarginRight="2"
+                          Command.Click="ExecuteClick" DoNotPassEventsToChildren="true" Brush="Seat.Card.Frame">
+              <Children>
+                <!-- Selected: the card's rim and glow turn gold. It sits under the portrait, so the face stays clear.
+                     The widget never writes IsVisible back with a different value, so the bound property is safe. -->
+                <BrushWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" DoNotAcceptEvents="true" Brush="Seat.Card.Selected"
+                             IsVisible="@IsSelected" />
+
+                <!-- Portrait: the thumbnail fills the width inside the frame and is cropped at the sides -->
+                <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="@PortraitHeight" VerticalAlignment="Top" MarginTop="23"
+                        MarginLeft="7" MarginRight="7" ClipContents="true" DoNotAcceptEvents="true">
+                  <Children>
+                    <Widget WidthSizePolicy="Fixed" HeightSizePolicy="StretchToParent" SuggestedWidth="@PortraitWidth" HorizontalAlignment="Center" DoNotAcceptEvents="true">
+                      <Children>
+                        <ImageIdentifierWidget DataSource="{Portrait}" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" DoNotAcceptEvents="true"
+                                               AdditionalArgs="@AdditionalArgs" ImageId="@Id" TextureProviderName="@TextureProviderName" />
+                      </Children>
+                    </Widget>
+                    <!-- Thin gold rules where the portrait meets the top bar and the bottom row -->
+                    <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="1" VerticalAlignment="Top" DoNotAcceptEvents="true"
+                            Sprite="BlankWhiteSquare_9" Color="#D6B26699" />
+                    <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="1" VerticalAlignment="Bottom" DoNotAcceptEvents="true"
+                            Sprite="BlankWhiteSquare_9" Color="#D6B26699" />
+                  </Children>
+                </Widget>
+
+                <!-- Ammunition of a ranged company, over the foot of the portrait -->
+                <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="@AmmoWidth" SuggestedHeight="3" HorizontalAlignment="Left" VerticalAlignment="Bottom"
+                        MarginLeft="7" MarginBottom="38" DoNotAcceptEvents="true" IsVisible="@HasAmmo" Sprite="Order\ranged_unit_troop_card_ammo_fillbar" />
+
+                <!-- Top bar, inside the frame: the count, and under it the strength left on a dark track. A tint multiplies the sprite, so the
+                     fill colour is the Color itself. -->
+                <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="16" VerticalAlignment="Top" MarginTop="7" MarginLeft="7" MarginRight="7"
+                        DoNotAcceptEvents="true">
+                  <Children>
+                    <TextWidget WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" HorizontalAlignment="Center" VerticalAlignment="Center" PositionYOffset="-1"
+                                DoNotAcceptEvents="true" Brush="Seat.Card.Count" Text="@CountText" />
+                    <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="3" VerticalAlignment="Bottom" DoNotAcceptEvents="true"
+                            Sprite="BlankWhiteSquare_9" Color="#0A0806E6" />
+                    <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="@StrengthWidth" SuggestedHeight="3" HorizontalAlignment="Left" VerticalAlignment="Bottom"
+                            DoNotAcceptEvents="true" Sprite="BlankWhiteSquare_9" Color="#D6B266FF" />
+                  </Children>
+                </Widget>
+
+                <!-- Bottom row, inside the frame and above the card's lower gold line: the role, the morale and the tier -->
+                <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="28" VerticalAlignment="Bottom" MarginBottom="9" MarginLeft="7" MarginRight="7"
+                        DoNotAcceptEvents="true">
+                  <Children>
+                    <OrderFormationClassVisualBrushWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="20" SuggestedHeight="20" HorizontalAlignment="Left"
+                                                          VerticalAlignment="Center" MarginLeft="1" DoNotAcceptEvents="true" FormationClassValue="@RoleClass" Brush="Seat.Card.RoleIcon" />
+                    <TextWidget WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" HorizontalAlignment="Center" VerticalAlignment="Center" DoNotAcceptEvents="true"
+                                Brush="Seat.Card.Stat" Text="@MoraleText" />
+                    <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="18" SuggestedHeight="18" HorizontalAlignment="Right" VerticalAlignment="Center"
+                            MarginRight="1" DoNotAcceptEvents="true" IsVisible="@HasTier" Sprite="@TierSprite" />
+                  </Children>
+                </Widget>
+
+                <!-- Reinforcements have just joined -->
+                <TextWidget WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" HorizontalAlignment="Right" VerticalAlignment="Top" MarginTop="24" MarginRight="10"
+                            DoNotAcceptEvents="true" Brush="Seat.Card.Reinforced" IsVisible="@IsReinforced" Text="+" />
+
+                <!-- A company with no soldiers left -->
+                <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" DoNotAcceptEvents="true" IsVisible="@IsGreyed"
+                        Sprite="BlankWhiteSquare_9" Color="#000000A0" />
+
+                <!-- Selected: a thin gold frame along the inside of the card's rim, around the portrait and never across it -->
+                <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginLeft="5" MarginRight="5" MarginTop="5" MarginBottom="7"
+                        DoNotAcceptEvents="true" IsVisible="@IsSelected">
+                  <Children>
+                    <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="1" VerticalAlignment="Top" DoNotAcceptEvents="true"
+                            Sprite="BlankWhiteSquare_9" Color="#F0CE80E6" />
+                    <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="1" VerticalAlignment="Bottom" DoNotAcceptEvents="true"
+                            Sprite="BlankWhiteSquare_9" Color="#F0CE80E6" />
+                    <Widget WidthSizePolicy="Fixed" HeightSizePolicy="StretchToParent" SuggestedWidth="1" HorizontalAlignment="Left" DoNotAcceptEvents="true"
+                            Sprite="BlankWhiteSquare_9" Color="#F0CE80E6" />
+                    <Widget WidthSizePolicy="Fixed" HeightSizePolicy="StretchToParent" SuggestedWidth="1" HorizontalAlignment="Right" DoNotAcceptEvents="true"
+                            Sprite="BlankWhiteSquare_9" Color="#F0CE80E6" />
+                  </Children>
+                </Widget>
+              </Children>
+            </ButtonWidget>
+          </ItemTemplate>
+        </ListPanel>
+      </Children>
+    </Widget>
+  </Window>
+</Prefab>

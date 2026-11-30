@@ -44,8 +44,14 @@ internal sealed class SeatSession
     private bool _rotating;
     private bool _lookWasHeld;
     private float _zoomTarget = float.NaN;
+    private bool _flying;
+    private SeatPose _flyFrom;
+    private SeatPose _flyGoal;
+    private float _flyElapsed;
     private bool _cursorShown;
     private bool _hideInForce;
+    private bool _openOwed;
+    private bool _seatOpenedPanel;
     private bool _hideSaved;
     private bool _panelWasOpen;
     private bool _keepOwed;
@@ -188,6 +194,7 @@ internal sealed class SeatSession
             SeatPose pose;
             if (rising)
             {
+                SeatPresence.TakeLookAt(out _, out _);
                 pose = FlightPose(true, default, dt, out fraction);
             }
             else
@@ -195,7 +202,14 @@ internal sealed class SeatSession
                 var read = input ?? _screen.ReadInput(dt);
                 var lookHeld = _screen.LookHeld();
                 read = WithEdgeScroll(read, lookHeld);
-                if (TryOrbitPose(read, dt, out pose))
+                if (SeatPresence.TakeLookAt(out var lookAtX, out var lookAtY))
+                    StartFlyTo(lookAtX, lookAtY);
+                if (TryFlyPose(read, lookHeld, dt, out pose))
+                {
+                    _rotating = false;
+                    _lookWasHeld = lookHeld;
+                }
+                else if (TryOrbitPose(read, dt, out pose))
                 {
                     _rotating = false;
                     _lookWasHeld = lookHeld;
@@ -594,19 +608,30 @@ internal sealed class SeatSession
     private void PanelWork()
     {
         var open = _screen.IsPanelOpen();
+        var wasLive = _commandLive;
+        SetCommandLive(CommandWanted());
+        if (_commandLive && !wasLive)
+            _openOwed = true;
+        if (SeatPanelRule.OpenOwed(_openOwed, _commandLive, _hideInForce))
+        {
+            _openOwed = false;
+            if (!open && !_screen.TransferMenuOpen())
+                open = TryReopen();
+        }
 
         // The close signals are game keys that only the order handler registers on the scene layer, and a read of a key nobody registered
         // throws (InputContext.cs:226-233). A mission with no handler has no panel, and a closing edge always has the panel open on the
         // frame before it, so no edge is lost by reading only around an open panel (6.2).
-        var keepOpen = (open || _panelWasOpen) && _settings.KeepPanelOpen;
-        var signals = keepOpen ? _screen.ReadCloseSignals() : default;
+        var keepOpen = (open || _panelWasOpen) && SeatPanelRule.KeepWanted(_settings.KeepPanelOpen, _commandLive, _hideInForce);
+        var signals = keepOpen ? SeatPanelRule.Signals(_screen.ReadCloseSignals(), _commandLive) : default;
         if (keepOpen && SeatPanelRule.ClosingEdge(_panelWasOpen, open) && SeatPanelRule.ShouldReopen(signals, _previousSignals, _screen.TransferMenuOpen()))
             open = TryReopen();
 
+        if (open && _commandLive && (!_panelWasOpen || !wasLive))
+            _screen.ReleaseOrderSlowdown();
         _panelWasOpen = open;
         _previousSignals = signals;
 
-        SetCommandLive(CommandWanted());
         var wanted = (open && _settings.CursorWithPanel) || _commandLive;
         var look = wanted && _screen.LookHeld();
         if (look)
@@ -628,7 +653,7 @@ internal sealed class SeatSession
 
         if (_hideInForce)
         {
-            var why = SeatHideRule.RestoreReason(open, _screen.DialogShown(), _screen.OtherLayerFocused());
+            var why = SeatHideRule.RestoreReason(open && !_commandLive, _screen.DialogShown(), _screen.OtherLayerFocused());
             if (why != null)
                 RestoreHide(why);
         }
@@ -656,6 +681,8 @@ internal sealed class SeatSession
             return;
         _commandLive = live;
         _commandCheckDue = float.NaN;
+        if (!live)
+            _openOwed = false;
         SeatPresence.SetCommandMouse(live);
         _screen.SetCommandMouse(live);
         if (live)
@@ -698,6 +725,9 @@ internal sealed class SeatSession
         }
 
         _outcomes.Pass(SeatChecks.PanelReopenedId, _key, "mission=" + _key + " panel=reopened");
+        _seatOpenedPanel = true;
+        if (_commandLive)
+            _screen.ReleaseOrderSlowdown();
         return true;
     }
 
@@ -717,12 +747,16 @@ internal sealed class SeatSession
         _hideSaved = _screen.ReadUiHidden();
         _screen.WriteUiHidden(true);
         _hideInForce = true;
+        if (_commandLive && _screen.IsPanelOpen())
+            _screen.ClosePanel();
         _outcomes.Pass(SeatChecks.HideId, _key + ":hidden", "mission=" + _key + " interface=hidden");
     }
 
     private void RestoreHide(string reason)
     {
         _hideInForce = false;
+        if (_commandLive)
+            _openOwed = true;
         _screen.WriteUiHidden(_hideSaved);
         _outcomes.Pass(SeatChecks.HideId, _key + ":restored-" + reason, "mission=" + _key + " interface=restored reason=" + reason);
     }
@@ -851,9 +885,53 @@ internal sealed class SeatSession
         return true;
     }
 
-    private SeatPose OrbitFrame(SeatOrbitState orbit, float dt)
+    /// <summary>
+    /// A company card's double click: the view glides to the flight that shows the point, at its own height and angles. A keep is let go, as
+    /// the flight keys let it go. A goal with no real ground or position starts nothing.
+    /// </summary>
+    private void StartFlyTo(float x, float y)
     {
-        var raw = SeatOrbit.Pose(orbit);
+        var goal = SeatCameraMath.LookAtFlight(_flight, x, y);
+        var (goalX, goalY) = _screen.ClampToBoundary(goal.X, goal.Y);
+        if (!FiniteFloatValidator.IsFinite(goalX) || !FiniteFloatValidator.IsFinite(goalY))
+            return;
+
+        var ground = _screen.GroundHeight(goalX, goalY, _applied.Z);
+        if (!FiniteFloatValidator.IsFinite(ground))
+            return;
+
+        LetGo("fly");
+        _flyFrom = _applied;
+        _flyGoal = SeatCameraMath.CapHeight(SeatCameraMath.Pose(goal with { X = goalX, Y = goalY }, ground), _heightLimit);
+        _flyElapsed = 0f;
+        _flying = true;
+        _rotating = false;
+    }
+
+    /// <summary>The glide's frame. Any flight key, the wheel, a held look or a keep ends it where the view is, because every frame keeps the flight at the pose it showed.</summary>
+    private bool TryFlyPose(SeatInput read, bool lookHeld, float dt, out SeatPose pose)
+    {
+        pose = default;
+        if (!_flying)
+            return false;
+
+        if (SeatKeepRule.LetsGo(read) || read.ZoomNotches != 0f || lookHeld || _keep != SeatKeepKind.None)
+        {
+            _flying = false;
+            return false;
+        }
+
+        if (FiniteFloatValidator.IsFinite(dt) && dt > 0f)
+            _flyElapsed += dt;
+        pose = FinishFrame(SeatFlyTo.Step(_flyFrom, _flyGoal, _flyElapsed), dt);
+        _flying = _flyElapsed < SeatFlyTo.Seconds;
+        return true;
+    }
+
+    private SeatPose OrbitFrame(SeatOrbitState orbit, float dt) => FinishFrame(SeatOrbit.Pose(orbit), dt);
+
+    private SeatPose FinishFrame(SeatPose raw, float dt)
+    {
         var (x, y) = _screen.ClampToBoundary(raw.X, raw.Y);
         var inside = FiniteFloatValidator.IsFinite(x) && FiniteFloatValidator.IsFinite(y);
         var pose = SeatCameraMath.CapHeight(new SeatPose(inside ? x : _applied.X, inside ? y : _applied.Y, raw.Z, raw.Yaw, raw.Pitch), _heightLimit);
@@ -890,8 +968,11 @@ internal sealed class SeatSession
         _elapsed = 0f;
         _frames = 0;
         _panelWasOpen = false;
+        _seatOpenedPanel = false;
+        _openOwed = false;
         _rotating = false;
         _lookWasHeld = false;
+        _flying = false;
         _zoomTarget = float.NaN;
 
         _rise.Zero();
@@ -948,9 +1029,18 @@ internal sealed class SeatSession
             Step(latching, ReleaseController);
         Step(latching, () => ShowCursor(false));
         Step(latching, () => SetCommandLive(false));
+        if (_seatOpenedPanel && !_finishing)
+            Step(latching, ClosePanelTheSeatOpened);
+        _seatOpenedPanel = false;
         if (_hideInForce)
             Step(latching, () => RestoreHide(latching ? "fault" : "leave"));
         Step(latching, () => LetGo("leave"));
+    }
+
+    private void ClosePanelTheSeatOpened()
+    {
+        if (_screen.IsPanelOpen())
+            _screen.ClosePanel();
     }
 
     private void Step(bool latching, Action step)

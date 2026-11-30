@@ -135,7 +135,7 @@ forms a Circle sized around the archers' `BehaviorFireFromInfantryCover` Square,
 |---|---|---|---|
 | `TaomTacticShieldWall` | `erebor`, `erebor_warriors`, `eredluin`, `isengard`, `sturgia` (Dale), `anduinvale`, `angaladh`, `dorwinion` | Defender: infantry `BracedDefend` at the position the high-ground race picks (below) with a low `TacticalCharge`; cavalry `ProtectFlank` + `CavalryScreen` in both phases, never `Flank`. Attacker: infantry `BracedAdvance` with `TacticalCharge` 0.5 then 0.8; cavalry may take a flank once joined | `(Inf + Rng) * 1.2 * advantage / sqrt(RemainingPowerRatio)`, not gated on `IsDefenseApplicable` |
 | `TaomTacticTwoLineWall` | `erebor`, `erebor_warriors`, `eredluin` (defender only) | 2/1/2/1 split: the front line as the wall, the second line `BracedDefend` twelve paces behind it (facing the enemy) until joined, then `TacticalCharge` 1 over `BracedDefend` 0.5, the reserve committing | the wall's weight times 1.6 (`GatedEdge`), 0 under 80 infantry |
-| `TaomTacticInfantryMass` | `mordor`, `dolguldur`, `gundabad`, `gundabad_raiders`, `mistymountainorcs`, `goblin`, `feral_orcs`, `dunland_raiders` (attacker) | Always engaged: infantry `Charge` 1.5 + `TacticalCharge` 1, archers `Skirmish`, cavalry `TacticalCharge` + `Flank` | `1.5 * Inf * clamp(members / enemies, 0.5, 2) * sqrt(RemainingPowerRatio)` |
+| `TaomTacticInfantryMass` | `mordor`, `dolguldur`, `gundabad`, `gundabad_raiders`, `mistymountainorcs`, `goblin`, `feral_orcs`, `dunland_raiders` (attacker) | Always engaged: infantry `Charge` 1.5 + `TacticalCharge` 1, archers `Skirmish`, cavalry `TacticalCharge` + `Flank`. While the team holds a routed `HeavyInfantry` block (Gundabad's shock and berserker troops, [Role formations](#role-formations)) it runs `InfantryMassVanguard`: that block `FootCharge` 2, the rest of the infantry `Advance` 1 + `FootCharge` 1 | `1.5 * Inf * clamp(members / enemies, 0.5, 2) * sqrt(RemainingPowerRatio)` |
 | `TaomTacticEnvelop` | the seven orc cultures (`InfantryMass`'s list without `dunland_raiders`) | 3/1/2/1 split, always engaged: centre `Advance` + `TacticalCharge`, left and right wings `EnvelopWing` (a deep line to a point beside the enemy body on its own side, then `ChargeToTarget`), archers `Skirmish`, cavalry `TacticalCharge` + `Flank` | the mass's weight times 1.6 (`GatedEdge`); 0 under 1.2x numbers or 60 infantry |
 | `TaomTacticCavalryDominance` | `vlandia` (Rohan), `khuzait` (Rhun), `battania` (Khand), `southrhovanion` | 1/1/1/1 split, 7 s join threshold: cavalry `Advance` + `Vanguard`, then `CycleCharge` 1.2 + `TacticalCharge` 0.8 + `Flank` 0.8; infantry `Advance` behind | vanilla `FrontalCavalryCharge` formula times 1.3 |
 | `TaomTacticEoredScreen` | `vlandia`, `southrhovanion` (defender only) | 1/1/2/1 split, 7 s join: both cavalry blocks `CavalryScreen` + `ProtectFlank`, infantry `Defend` where the race puts it; once joined the blocks `CycleCharge` 1.2 + `Flank` 0.8 + `ProtectFlank` 0.5 | `Cav * 1.6 * advantage / sqrt(RemainingPowerRatio)`, defender only |
@@ -300,12 +300,34 @@ asks from the worker-thread tick before raising the panic flag (`CommonAICompone
 and `GetEffectiveInitialMorale`, asked once at spawn (`:69-75`, base 35 plus a random 0 to 29,
 then the model, then a clamp to 15..100). A culture with `neverRout` answers false to the
 first (vanilla's own answer stays the gate, so the Loyalty and Honor perk still holds), and
-`bravery` (-30..30) is added in the second. Mike's rule (2026-09-16): Gundabad, Isengard and
+`bravery` (-30..30) is added in the second. Mike's rule (2026-09-16): Isengard and
 Dol Guldur never rout (their hatred of men and elves is too great), Dwarves and Elves never
-rout (pride), Rohan, Gondor, Mordor, Rhun, Harad, Dale, Dunland and the rest rout. A
+rout (pride), Rohan, Gondor, Mordor, Rhun, Harad, Dale, Dunland and the rest rout. Gundabad
+and its raiders held to the same rule until #1649 gave them a tier floor (see below). A
 never-rout culture also carries no `CoordinatedRetreat` row, so neither the man nor the team
 breaks. `ICultureMoraleService` behind the models is a dictionary lookup behind a bool: the
 panic seam runs on the TWParallel workers.
+
+**Morale by tier (#1649).** Two optional fields in the `morale` block make both seams ask for the
+soldier's troop tier as well as his culture. `neverRoutFromTier` (a whole number, 0 to 10): a
+soldier of that tier or higher never routs, a lower tier can, even where `neverRout` is false.
+`braveryByTier` (a tier number written as a string key, to a number from -30 to 30): added to
+`bravery` for a soldier of that tier, the total kept in -30..30, a tier with no key adds 0. With
+`neverRout` true every tier holds, and `neverRoutFromTier` adds nothing. A row without the two
+fields behaves as it always did, and `ShippedMoraleTierTests` pins that for every shipped culture
+but Gundabad and Gundabad raiders. The two models pass `TroopTier.Of(agent.Character)`
+(`Main/Adapters/TroopTier.cs`): the engine's tier, clamp(ceil((level - 5) / 5), 0, 10), where
+`DefaultCharacterStatsModel.GetTier` (v1.5.7 `:18-25`) and `BasicCharacterObject.GetBattleTier`
+(`:278-285`) are the same expression with the stats model's maximum (6) and 7, and
+`TaomCharacterStatsModel.MaxCharacterTier` raises it to 10. It reads `IsHero` and `Level`, two
+plain field reads for a soldier, so the worker thread that asks `CanPanic` may call it. A hero is
+tier 10 (Mike's decision; the engine's two formulas answer 0 and 7 for a hero). A mount has no
+character and no culture, so it reads the vanilla row at tier 0. The `neverRoutFromTier` and
+`braveryByTier` values revert with a warning when they are not finite, not whole (a tier), or out
+of range; a bad `braveryByTier` entry is dropped and the others stay.
+Gundabad and Gundabad raiders carry `neverRout` false, `neverRoutFromTier` 6 and
+`braveryByTier` { 1: -15, 2: -10, 3: -5 }: tier 6 and up hold, the rank and file break early. They
+still carry no `CoordinatedRetreat` row, so the team does not call a retreat.
 
 **Aggression.** After the base model has derived a soldier's AI decision values from skill
 (`AgentStatCalculateModel.SetAiRelatedProperties`, `AgentStatCalculateModel.cs:165-229`),
@@ -339,6 +361,46 @@ split takes any empty formation as a transfer target before it asks the predicat
 (`TacticComponent.cs:229-259`), so the vanguard split falls back to the plain 1/1/2/1 whenever
 the vanguard formation holds no troops. On the player's team the guard holds until the player
 delegates (F6 clears the flag, `Team.cs:479-485`). The handler is removed at mission end.
+
+### Role formations
+
+A doctrine may also route by the troop's role function (`roleFormations`, #1649). CultureDoctrine never names Troop
+Roles: `TroopRolesModule.InitializeStatics` sets `FormationRoutingHooks.FunctionOf`, a `Func<BasicCharacterObject?, string?>`
+that answers with the function's name from the generated role rows (null for a hero, a troop with no row, and with
+`EnableTroopRoles` off), the same way `StaminaHooks.RoleMultipliers` serves Stamina. The subscriber asks it only
+when the doctrine has function rows, one dictionary read per spawned troop; a troop id row still wins. Field battles only,
+because `CultureDoctrineMissionLogic.EarlyStart` leaves every other mission alone.
+
+Three things keep the routed class from doing harm, all in the two Troop Roles spawn models (`TaomBattleSpawnModel`,
+`TaomCustomBattleSpawnModel`, docs/features/troop-roles.md, "Formations by role"):
+
+- **The engine's reinforcement helper cannot take class 4 to 7.** `MissionReinforcementsHelper.GetReinforcementAssignments`
+  asks `Mission.GetAgentTroopClass` for each troop (:204) and counts it in an array of four
+  (`ReinforcementFormationData._expectedTroopCountPerClass = new int[4]`, :54; `AddProspectiveTroop` indexes it by class, :76,
+  called at :230). A routed `HeavyCavalry` or `HeavyInfantry` there throws. The models run the engine's own method under
+  `RoutingScope.None` (a per-thread scope on `FormationRoutingHooks`, put back in a `finally`), so the helper sees the classes
+  it would see with no doctrine, and then write the routed index afterwards.
+- **A saved Order of Battle folds a routed class away.** `SandboxBattleSpawnModel.GetInitialSpawnAssignments` reads the player's
+  saved layout for every side (`GetOrderOfBattleConfigurationsForFormations`, :88-91: the layout lookup carries no side) and maps each troop through
+  `GetAgentTroopClass(...).DefaultClass()` (:153, :161), so once the player has used the screen an AI team's routed class is lost.
+  The model restores the route after the engine's answer (`SpawnAssignmentRules.Final`: the doctrine's class when it differs
+  from the engine's).
+- **The doctrine never regroups the player's team.** The override sees only the side and the character, so it cannot tell
+  the player's team from an allied AI team on the same side. The spawn model can: it asks `Mission.GetAgentTeam` for each
+  origin (`Mission.cs:5220`: the player's team for troops under his command or in his army, the ally team otherwise), and
+  asks the class for a player-team troop under `RoutingScope.TroopIdsOnly`, which reads the troop id rows and not the function
+  rows. A player-team troop with a role takes the slot of the player's own formations by role instead. Limit: a troop id
+  row (the Harad mumakil) still routes the player's team, as it did before; and only spawns that pass through the two
+  models are covered (a mission that spawns without them keeps the engine's own rule).
+
+`TaomTacticInfantryMass` runs `DoctrinePlans.InfantryMassVanguard` while the team has a `HeavyInfantry` formation holding troops
+and its own plan otherwise (`DoctrinePlan.PlanFor`, chosen at every recount in `TaomTacticBase.ManageFormationCounts`). The
+split `OneOneTwoOneFootVanguard` is the mumak split with the foot class: the vanguard formation is left out of the infantry
+consolidation (`FormationSlots.VanguardOf(formations, FormationSlots.FootVanguardClass)`; `FormationSlots.Assign` already skips
+it when it picks the infantry slots), and the plan sends it ahead on `FootCharge` 2 while the main infantry takes `Advance` 1
+and `FootCharge` 1 (the envelopment's centre rows). Everything else in the plan is the mass as it was, and no weight function
+changed, so the engine's tactic choice and its 1.5 hysteresis stand (`ShippedDoctrineOrderingTests`). With no routed block the
+plan is the same object as before (`FootVanguardPlanTests.FootVanguard_NoRoutedBlock_EqualsToday`).
 
 ### What the plan rejected, and why
 
@@ -611,11 +673,12 @@ Reloads on game restart only (`Reuse.Singleton` provider).
 | `multiplier` | float | Factor on the tactic's own weight, 0 to 5 (0 keeps the row but never picks it); reverts to 1 with a warning outside that range or when not finite |
 | `minTactics` | int | Commander Tactics skill the side needs for the row, 0 to 300; reverts to 0 with a warning |
 | `side` | string | `any` (default), `attacker` or `defender`; reverts to `any` with a warning |
-| `doctrines.<cultureId>.morale` | object | `neverRout` (bool) and `bravery` (float, -30 to 30, added to every soldier's starting morale; reverts to 0 with a warning). Absent means vanilla |
+| `doctrines.<cultureId>.morale` | object | `neverRout` (bool) and `bravery` (float, -30 to 30, added to every soldier's starting morale; reverts to 0 with a warning). Absent means vanilla. Two optional fields: `neverRoutFromTier` (whole tier 0 to 10; a soldier of that tier or higher never routs; reverts to none with a warning) and `braveryByTier` (tier string key 0 to 10 to a number -30 to 30, added to `bravery` for that tier, the total kept in -30..30; a bad entry is dropped with a warning) |
 | `doctrines.<cultureId>.aggression` | object | `attack`, `shield`, `shooterError`, `chargeDistance`: multipliers 0.25 to 4 on the engine's per-soldier AI values; each reverts to 1 with a warning. Absent means vanilla |
 | `horseStand.enemyCavalryShare`, `.outnumberedRatio`, `.polearmFavor` | float | The horse stand's numbers, 0.05 to 1 (default 0.5), 0.5 to 5 (default 1.0) and 1 to 4 (default 2.0); each reverts with a warning. See [Horse stand](#horse-stand) |
 | `doctrines.<cultureId>.horseStand` | object | Opts the culture into the horse stand; `dismount` (bool, default false) also dismounts its cavalry. Absent means the culture never stands |
 | `doctrines.<cultureId>.formations` | object | troop StringId to formation class name (`Infantry`, `Ranged`, `Cavalry`, `HorseArcher`, `Skirmisher`, `HeavyInfantry`, `LightCavalry`, `HeavyCavalry`); an unknown class or an empty id drops the row with a warning. Absent means the engine's own class |
+| `doctrines.<cultureId>.roleFormations` | object | troop role function name (the names of `troop_roles.json`: `line`, `shock`, `spear`, `skirmisher`, `berserker`, `guard`, `bowman`, `crossbowman`, `melee_cavalry`, `shock_cavalry`, `horse_archer`) to a formation class name, read after `formations` (a troop id row wins). An unknown class or an empty function drops the row with a warning. CultureDoctrine does not know the function names, so `RoleFormationRoutingTests` checks that every shipped one is a real function. Only `gundabad` and `gundabad_raiders` carry it: `shock` and `berserker` to `HeavyInfantry`. Absent means no troop is routed by its function; the troops of the player's team are never routed by it. See [Role formations](#role-formations) |
 
 Culture keys are StringIds, and TAOM re-skins six vanilla cultures without changing their ids:
 Rohirrim = `vlandia`, Dunlendings = `empire`, Haradrim = `aserai`, Rhun = `khuzait`, Dale =
@@ -695,7 +758,7 @@ foot.
 | `Main/Features/CultureDoctrine/Doctrines/TargetSelection.cs`, `ChargeWeight.cs`, `ArcherFlankGeometry.cs`, `Domain/EngagementTunables.cs`, `Hooks/Behaviors/EnemyScan.cs`, `BehaviorFootCharge.cs` | The foot-first target rule, the engagement distances from the `engagement` block, and the enemy-formation walk that feeds them |
 | `Main/Features/CultureDoctrine/Doctrines/BraceDecision.cs`, `CavalryThreat.cs`, `CycleChargeMachine.cs`, `InfantrySkirmishMachine.cs`, `EnvelopGeometry.cs`, `VolleyDecision.cs` | The pure cores the behaviours and the volley control step |
 | `Main/Features/CultureDoctrine/Domain/HorseStandTunables.cs`, `Doctrines/HorseStand.cs`, `Doctrines/StandGround.cs`, `Hooks/Tactics/StandGroundScan.cs`, `Hooks/StandWeaponFavor.cs` | The horse stand: its numbers and per-culture policy, the gate and weight edge, the ground picker, the scene scan, the polearm post-pass |
-| `Main/Features/CultureDoctrine/Domain/CultureMorale.cs`, `CultureAggression.cs`, `FormationRouting.cs`, `FormationRoutingRule.cs` | The three per-culture blocks below the tactics, and the routing rule |
+| `Main/Features/CultureDoctrine/Domain/CultureMorale.cs`, `CultureAggression.cs`, `FormationRouting.cs`, `FormationRoutingRule.cs`, `RoutingScope.cs`; `Hooks/FormationRoutingHooks.cs` (the function hook, the per-thread scope) | The three per-culture blocks below the tactics, and the routing rule. `Main/Adapters/TroopTier.cs` gives the morale models their tier |
 | `Main/Features/CultureDoctrine/CultureMoraleService.cs`, `CultureAggressionService.cs` | The two services the models read (catalog lookups behind the sub-toggles) |
 | `Main/Features/CultureDoctrine/Models/TaomBattleMoraleModel.cs`, `TaomCustomBattleMoraleModel.cs`, `TaomCustomBattleAgentStatCalculateModel.cs` | The morale seams (campaign, Custom Battle) and the Custom Battle aggression post-pass; the campaign post-pass is in `CareerSystem/Models/TaomAgentStatCalculateModel.cs` |
 | `Main/Features/CultureDoctrine/Hooks/AgentAggressionApplier.cs`, `FormationRoutingSubscriber.cs`, `RoutedFormationGuard.cs`, `TeamDoctrineInstaller.cs` | The aggression post-pass on `AgentDrivenProperties`; the troop-class override; the routed formation's exemption from consolidation; one team's roster install |
@@ -730,7 +793,7 @@ foot.
   ShieldWall, Envelop over InfantryMass) beats the tactic it refines by the sticky factor while
   its gate passes and is 0 when it fails, and the gate reads the class total, not the largest
   formation the tactic's own split will halve
-- `CultureMoraleTests`, `CultureAggressionTests` (the math against the engine's clamps),
+- `CultureMoraleTests`, `CultureMoraleTierTests`, `ShippedMoraleTierTests` (the tier fields, their validation, the shipped rows), `TroopTierTests` (the tier formula), `CultureAggressionTests` (the math against the engine's clamps),
   `FormationRoutingTests` (parse, route, the dismount rule), the two service tests (on and off)
 - `DoctrineSwitchInvariantTests` (`BindingVerification`): the applier's and the factory's switch
   bodies read as IL, every `BehaviorKind` reaching a `SetBehaviorWeight<T>` whose T
@@ -759,6 +822,11 @@ foot.
   surface, the polearm setter and the agent reads, and the reset of the polearm favour on every
   update in both chains: Custom Battle's, and the campaign's (`SandboxAgentStatCalculateModel`
   reaching `AgentStatCalculateModel`'s reset)
+- `RoleFormationRoutingTests` (the function row after the troop id row, no function rows as before, the scopes
+  that leave the player's team alone, the dismount rule on a function-routed class, the validation of
+  `roleFormations`, and the shipped file: only the two Gundabad rows carry it, every function is a real troop function),
+  `FootVanguardPlanTests` (the plan with no routed block is today's row for row; with one, the block's `FootCharge`
+  outweighs the main infantry's; the plan swap and the split are pinned in the tactic base's source)
 - `FrameStatsTests`
 
 Engine wiring (the `EarlyStart` swap, the tactics on the AI thread, the ring position) is
@@ -817,8 +885,9 @@ Phase C and D add cells, all 300 v 300, three runs, the toggles above per tier:
   inside 60 m with no enemy foot inside 50 m, `Holding` otherwise from the first line; a horse
   formation passing at 45 m does not end a march.
 - Morale: Gundabad (attacker) vs Gondor at 300 v 450, `CultureDoctrineMorale` on then off; on,
-  no Gundabad soldier routs before the last one falls (no `BehaviorRetreat`, no fleeing agents
-  in the kill feed); off, the rout comes at the usual point.
+  no Gundabad soldier of tier 6 or higher routs before the last one falls (no `BehaviorRetreat`, no
+  fleeing agents of those tiers in the kill feed), while tiers 1 to 3 start with less morale and break
+  first; off, the rout comes at the usual point for every tier. Owed in game (#1649).
 - Aggression: the same matchup with `CultureDoctrineAggression` on then off; the on arm's orc
   attack rate is visibly higher and its shield use lower. Casualty ratios recorded, not gated.
 
@@ -1012,7 +1081,7 @@ What each culture carries after Phase C and D (2026-09-17), with the Phase B sta
 | Rhun (`khuzait`) | default | CavalryDominance and DisciplinedLine (heavy cavalry like Rohan, better foot and bow, few horse archers: Mike, 2026-09-16); routs; attack 1.1, shield 1.2, chargeDistance 1.2 |
 | Khand (`battania`) | default | CavalryDominance; routs; attack 1.2, chargeDistance 1.2 |
 | Mordor, Dol Guldur | InfantryMass | InfantryMass and Envelop; Mordor routs, Dol Guldur never; attack 1.5, shield 0.7, shooterError 1.3 |
-| Gundabad, Gundabad raiders | InfantryMass | InfantryMass and Envelop; never rout; attack 1.4, shield 0.7, shooterError 1.3 |
+| Gundabad, Gundabad raiders | InfantryMass | InfantryMass and Envelop; tier 6 and up never rout, tiers 1 to 3 start 15, 10 and 5 morale lower (#1649); shock and berserker troops form their own `HeavyInfantry` block (`roleFormations`) that leads the mass; attack 1.4, shield 0.7, shooterError 1.3 |
 | Goblins, Misty Mountains | InfantryMass | InfantryMass and Envelop, `HoldChokePoint` 0.6 (the most the ordering allows: with the numbers they swarm, outnumbered they hold the pass); rout, bravery -10 and -5 |
 | Isengard (Uruk-hai) | InfantryMass | ShieldWall both sides (the braced wall is the pike hedge: Line without shields, Square under horse); never rout; attack 1.3; horse stand with `dismount: false` (wargs) |
 | Dunland (`empire`) | weighted vanilla | HitAndRun as attacker on `InfantrySkirmish`; high ground, choke points and retreat as defender; routs, bravery -5; attack 1.3, shield 0.8 |
@@ -1070,7 +1139,7 @@ Add a `doctrines.<cultureId>` block to `culture_doctrines.json` (the id is the S
 re-skin note above). Start from `default`, raise the multipliers of what the culture prefers,
 lower the rest, and give it its TAOM tactic at `minTactics` 0; add `morale`, `aggression` and
 `formations` blocks when the culture differs from vanilla there (a never-rout culture drops its
-`CoordinatedRetreat` row). Restart the game; the `[Doctrine]` registration line shows what each
+`CoordinatedRetreat` row; a `morale` block may also carry `neverRoutFromTier` and `braveryByTier`). Restart the game; the `[Doctrine]` registration line shows what each
 side received and how its men hold.
 
 To opt the culture into the horse stand, add `"horseStand": { "dismount": <bool> }` to its row

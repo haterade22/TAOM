@@ -21,7 +21,7 @@ public class DoctrinePlansTests
         DoctrinePlans.CavalryDominance, DoctrinePlans.ArcherRing,
         DoctrinePlans.TwoLineWall, DoctrinePlans.Envelop, DoctrinePlans.EoredScreen, DoctrinePlans.ArcherAdvance,
         DoctrinePlans.DisciplinedLineDefender, DoctrinePlans.DisciplinedLineAttacker, DoctrinePlans.HitAndRun,
-        DoctrinePlans.MumakVanguard,
+        DoctrinePlans.MumakVanguard, DoctrinePlans.InfantryMassVanguard,
     };
 
     private static bool Allowed(FormationSplit split, FormationRole role)
@@ -34,7 +34,7 @@ public class DoctrinePlansTests
             case FormationRole.SecondInfantry: return split == FormationSplit.TwoOneTwoOne;
             case FormationRole.LeftWing:
             case FormationRole.RightWing: return split == FormationSplit.ThreeOneTwoOne;
-            case FormationRole.Vanguard: return split == FormationSplit.OneOneTwoOneVanguard;
+            case FormationRole.Vanguard: return split == FormationSplit.OneOneTwoOneVanguard || split == FormationSplit.OneOneTwoOneFootVanguard;
             default: return true;
         }
     }
@@ -74,6 +74,10 @@ public class DoctrinePlansTests
     private static readonly FormationRole[] FootRoles =
         { FormationRole.MainInfantry, FormationRole.SecondInfantry, FormationRole.LeftWing, FormationRole.RightWing };
 
+    // The vanguard of the foot split is a foot block (HeavyInfantry); the mumakil's is not.
+    private static bool IsFoot(DoctrinePlan plan, FormationRole role) =>
+        FootRoles.Contains(role) || (role == FormationRole.Vanguard && plan.Split == FormationSplit.OneOneTwoOneFootVanguard);
+
     [TestMethod]
     public void EveryFootRow_ChargesThroughFootCharge_NeverAVanillaChaser()
     {
@@ -81,7 +85,7 @@ public class DoctrinePlansTests
         // its class: the foot turned to chase every passing eored in the first A/B (2026-09-17).
         foreach (var plan in All)
             foreach (var phase in new[] { plan.Defend, plan.Engage })
-                foreach (var formation in phase.Formations.Where(f => FootRoles.Contains(f.Role)))
+                foreach (var formation in phase.Formations.Where(f => IsFoot(plan, f.Role)))
                     foreach (var w in formation.Weights)
                         Assert.IsFalse(w.Kind == BehaviorKind.Charge || w.Kind == BehaviorKind.TacticalCharge,
                             $"{plan.Name} {formation.Role} charges through {w.Kind}; foot uses FootCharge");
@@ -92,7 +96,7 @@ public class DoctrinePlansTests
     {
         foreach (var plan in All)
             foreach (var phase in new[] { plan.Defend, plan.Engage })
-                foreach (var formation in phase.Formations.Where(f => !FootRoles.Contains(f.Role)))
+                foreach (var formation in phase.Formations.Where(f => !IsFoot(plan, f.Role)))
                     Assert.IsFalse(formation.Weights.Any(w => w.Kind == BehaviorKind.FootCharge), $"{plan.Name} {formation.Role} is not foot");
     }
 
@@ -154,7 +158,7 @@ public class DoctrinePlansTests
                 Assert.IsTrue(roles.Contains(FormationRole.SecondInfantry), plan.Name + " splits the infantry in two and leaves the second line without a plan");
             if (plan.Split == FormationSplit.ThreeOneTwoOne)
                 Assert.IsTrue(roles.Contains(FormationRole.LeftWing) && roles.Contains(FormationRole.RightWing), plan.Name + " splits the infantry in three and leaves a wing without a plan");
-            if (plan.Split == FormationSplit.OneOneTwoOneVanguard)
+            if (plan.Split == FormationSplit.OneOneTwoOneVanguard || plan.Split == FormationSplit.OneOneTwoOneFootVanguard)
                 Assert.IsTrue(roles.Contains(FormationRole.Vanguard), plan.Name + " keeps a vanguard slot and leaves it without a plan");
         }
     }
