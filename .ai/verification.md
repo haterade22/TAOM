@@ -76,7 +76,7 @@ tool, not a repository dependency; it requires PyYAML in the selected Python
 environment. Report a missing dependency rather than silently installing into
 the user's environment. Static checks do not prove that a particular Codex session
 discovered or followed a skill. Confirm discovery in a fresh client session;
-launching another model to test behavior needs dispatch authorization.
+launching another model to test behavior needs dispatch authorization. Without that session, report discovery as not confirmed.
 
 ## Shared-worktree test caution
 

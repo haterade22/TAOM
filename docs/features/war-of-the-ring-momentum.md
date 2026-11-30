@@ -58,6 +58,8 @@ An enrolled kingdom that is destroyed is removed at `KingdomDestroyed`, and the 
 
 Victory is **opt-in**: `MomentumVictoryService.CheckAndApplyVictory` returns `None` immediately when `IMomentumSettingsProvider.VictoryEnabled` is false (the default — endless war), so nothing ever ends. When enabled, the sequence order is load-bearing (pinned by a `Received.InOrder` test): **freeze the state → `EndWar` → peace-out cross-side pairs**. `MakePeaceAction` is blocked until the phase leaves `FullWar`, so peace must come after `EndWar`. Both victories are gated on the player-participation requirement (LOTRAOM parity — the donor gates the Evil branch too).
 
+**Minimum war length (2026-11-29).** Players reported a war over about 10 minutes into a campaign. Elimination needs no momentum lead: once one side's last enrolled kingdom falls, the other side wins at once. So both victories now also wait for a day count. `CheckAndApplyVictory(state, elapsedCampaignDays)` returns `None` until `elapsedCampaignDays` reaches the start of the war plus `MinimumWarDaysForVictory` (default 168, two campaign years, so day 212 on the default Full War day 44). The start is the later of the configured Full War day (`GetEffectivePhaseDay(WarPhase.FullWar)`) and the day before `MomentumWarState.WarStartDay`, the War Chronicle's rule (`ChronicleService.PhaseDay`). `WarStartDay` is the whole day of the first victory check after the war started, noted even while victory is off and saved as `warStartDay`. When the sweep at session launch starts the war, `OnSessionLaunched` notes the day itself (`IMomentumVictoryService.NoteWarStart`), so a save made before the next daily tick keeps it. The gate compares whole days, because the daily tick fires at a different fraction of each day. Momentum enrolls on the daily tick after the phase turns, which is why the day before counts. So a war switched on late, or a phase day lowered after the war began, still lasts the full minimum. A save written before the day was kept restores it as 0, and the configured day decides there. The behavior reads the elapsed days from `CampaignStartTime.ElapsedDaysUntilNow` through `IWarEventSnapshotAdapter.GetElapsedCampaignDays`, at the daily tick and on `KingdomDestroyed`. A day that is not finite (NaN when there is no campaign) returns no outcome, writes no check line and notes no start day. An elimination before that day does not end the war: the next daily tick after the earliest day finds the empty side and declares the win then. A due win that waits writes `[Check] id=taom.wotr-victory.min-days result=pass ... ` once per process for "held", and a win that passes writes the same id for "allowed" (`tools/ingame_checks/1665.toml`).
+
 Load reconcile in `OnSessionLaunched`: with victory **disabled**, a war that ended under a prior victory-enabled build is **un-frozen** (its momentum/kingdoms/stats kept, only the ended flags reset) so the meter and tracking resume — this is how an already-ended save becomes endless again. With victory **enabled**, it instead calls `EndWar` if the save says the momentum war ended but the phase machine hasn't caught up (idempotent).
 
 ### What counts as player participation
@@ -97,6 +99,7 @@ Kingdoms are resolved by StringId with `Kingdom.All.FirstOrDefault(k => k.String
 | `enabled` | true | JSON fallback for the master toggle, on a client without MCM settings only; a dedicated server uses `taom-server-settings.json` ([server-settings](server-settings.md)) |
 | `victoryEnabled` | **false** | when off, the war is endless (tracked, never resolves); on = a side can win |
 | `victoryThreshold` | 500 | internal momentum lead to win (only when `victoryEnabled`) |
+| `minimumWarDaysForVictory` | 168 | days after the Full War day before either side can win, by the threshold or by elimination (0 to 3650; 168 is two campaign years). Measured from the later of the configured Full War day and the day the war really started (see Victory), so day 212 on the default day 44. The MCM slider stops at 840 |
 | `events.maxBattleMomentum` | 350 | battle-won cap (scaled by casualties ÷ loser strength — stays small; that's why `killMomentumPerHundred` exists). Was 300, bumped 2026-07-05 |
 | `events.siegeMomentum` | 400 | fixed per captured settlement (was 250 — raised 2026-07-05: taking a fief is the war's real objective, now the highest per-event weight) |
 | `events.raidMomentum` | 50 | fixed per raided village (was 200 → 100 → 50 over 2026-07-04/05: Good factions rarely raid, so raids structurally over-fed Evil) |
@@ -109,7 +112,7 @@ Kingdoms are resolved by StringId with `Kingdom.All.FirstOrDefault(k => k.String
 | `player.minimumPlayerEventsForVictory` | 5 | player events needed before either side can win |
 | `strengthRatioForMaxMomentum` | 4.0 | how many × stronger a side must be for the max daily award |
 
-**MCM** ("War of the Ring/Momentum" group, `TaomSettings`): `MomentumEnabled`, `ShowWarOfTheRingMapMeter`, **`MomentumVictoryEnabled`** (default off = endless), `MomentumVictoryThreshold` (100 to 2000), `MomentumParticipationMultiplier` (1.0 to 3.0), `MomentumRequirePlayerForVictory`, `MomentumMinPlayerEvents` (0 to 20). MCM values win over JSON; both surfaces clamp to the same ranges. `MomentumVictoryEnabled` is the default a new campaign gets for "War can be won"; a campaign that pinned its own choice follows that, then MCM, then JSON ([campaign-start-options.md](campaign-start-options.md)).
+**MCM** ("War of the Ring/Momentum" group, `TaomSettings`): `MomentumEnabled`, `ShowWarOfTheRingMapMeter`, **`MomentumVictoryEnabled`** (default off = endless), `MomentumVictoryThreshold` (100 to 2000), `MomentumParticipationMultiplier` (1.0 to 3.0), `MomentumRequirePlayerForVictory`, `MomentumMinPlayerEvents` (0 to 20), `MomentumMinWarDaysForVictory` (0 to 840, default 168). MCM values win over JSON; both surfaces clamp to the same ranges. `MomentumVictoryEnabled` is the default a new campaign gets for "War can be won"; a campaign that pinned its own choice follows that, then MCM, then JSON ([campaign-start-options.md](campaign-start-options.md)).
 
 Defaults equal LOTRAOM's shipped `momentum_config.xml`, so the out-of-box balance matches the donor (minus the 100× scale bug).
 
@@ -164,6 +167,17 @@ Defaults equal LOTRAOM's shipped `momentum_config.xml`, so the out-of-box balanc
 **Reach FullWar fast for testing:** the existing WotR `testMode` (`diplomacy/war_of_the_ring.json`, `phase2Day: 3`) triggers FullWar on day 3 — the meter appears there.
 
 **Add a new momentum source:** add a `MomentumActionType`, a snapshot DTO + adapter method, a `Process*` in `MomentumEventService`, a duration in `MomentumDurationsConfig.GetHours`, a label in `MomentumPopupVM.ActionTypeLabel`, and a `{=taom_wotr_*}` string. The store's per-type serialization and the breakdown UI pick it up automatically.
+
+## How to verify in game
+
+Minimum war length (#1665):
+
+1. Start a new campaign with "War can be won" on. In MCM, turn "Require Player Participation For Victory" off and set "Minimum War Days Before Victory" to 168.
+2. After the Full War starts (day 44), make one side lose its last enrolled kingdom before day 212 (the elimination win, which needs no momentum lead).
+3. Check that no victory inquiry shows and the map meter stays.
+4. Advance to day 212. Check that the victory inquiry shows on that day's tick and the log has `[Momentum] War of the Ring decided:`.
+
+The log lines for steps 3 and 4 are judged by `python tools/ingame_verdict.py` with `tools/ingame_checks/1665.toml`.
 
 ## Deliberate deviations from LOTRAOM
 

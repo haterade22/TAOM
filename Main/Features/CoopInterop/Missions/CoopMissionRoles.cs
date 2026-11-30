@@ -47,6 +47,8 @@ using TAOM.Features.StagedSiege.Hooks;
 using TAOM.Features.Stamina.Hooks;
 using TAOM.Features.TrainingGrounds.Waves.Hooks;
 using TAOM.Features.TrollBruteForce;
+using TAOM.Features.TrollSkills.Hooks;
+using TAOM.Features.TroopRoles.Hooks;
 using TAOM.Features.Warg;
 using TAOM.Features.WarRam;
 
@@ -88,6 +90,7 @@ public static class CoopMissionRoles
         [nameof(AnimaliaMissionBehavior)] = CoopMissionRole.AgentOwner,
         [nameof(TrollBruteForceMissionBehavior)] = CoopMissionRole.AgentOwner,
         [nameof(DwarfAttacksMissionBehavior)] = CoopMissionRole.AgentOwner,
+        [nameof(TrollSkillsMissionLogic)] = CoopMissionRole.AgentOwner,
         [nameof(MixedFormationsMissionBehavior)] = CoopMissionRole.AgentOwner,
         [nameof(SmartCavalryAIMissionBehavior)] = CoopMissionRole.AgentOwner,
         [nameof(BannerBearerAssignmentMissionLogic)] = CoopMissionRole.AgentOwner,
@@ -98,6 +101,8 @@ public static class CoopMissionRoles
         [nameof(CreatureBanditMissionBehavior)] = CoopMissionRole.AgentOwner,
         [nameof(RaceAbilitiesMissionLogic)] = CoopMissionRole.AgentOwner,
         [nameof(HeroAurasMissionLogic)] = CoopMissionRole.AgentOwner,
+        [nameof(TroopRolesMissionLogic)] = CoopMissionRole.AgentOwner,
+        [nameof(TroopRoleHitLogic)] = CoopMissionRole.AgentOwner,
         [nameof(HeroAbilitiesMissionLogic)] = CoopMissionRole.AgentOwner,
         [nameof(HeroRangedMissionLogic)] = CoopMissionRole.AgentOwner,
         [nameof(StaminaMissionLogic)] = CoopMissionRole.AgentOwner,

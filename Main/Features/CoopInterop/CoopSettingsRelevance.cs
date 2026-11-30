@@ -125,6 +125,7 @@ public static class CoopSettingsRelevance
         // changes a running simulation.
         "EnableReserveSteps",
         "EnableBattleGearLoot", "BattleGearLootChancePercent",
+        "EnableLargeBattles", "LargeBattleSlots",
         "EnableWandererSideTowns",
         // Camp work (#860): the men hunt, fell timber or fish from a raised camp. A work starts only behind the single-player
         // predicate (CampActivityService.GlobalBlock), and one already running when a shared campaign begins is cleared at the wait's
@@ -236,7 +237,7 @@ public static class CoopSettingsRelevance
         "FrontEndCustomBannerEditor", "FrontEndCustomClanNaming", "FrontEndCustomOptionsStage",
         // Race Abilities: the war cry is a voice line, the wave line a log message and the glow an outline
         // and sparks, all on this client only. EnableRaceAbilities stays in: it changes who fights how.
-        "RaceAbilityWarCries", "RaceAbilityMessages", "RaceAbilityGlow",
+        "RaceAbilityWarCries", "RaceAbilityMessages", "RaceAbilityGlowEffects",
         // War Chronicle (#765): the event popups are drawn on this client only. The chronicle itself runs on
         // the host; WarChronicleEnabled and WarChronicleArmyFocus stay in.
         "WarChronicleAnnouncements",

@@ -133,6 +133,7 @@ the Rhûn chariot work of 2026-11-24 to 2026-11-26, after he saw the fault in Bl
 | Lines that should be straight are straight | "2 should be straight not bent": a neck strap with a kink and steps just before its buckle; strap and lining lines that wander | Level them by measurement; a check of every strap for a kink between its joints |
 | Rigid parts stay rigid in motion | A disc that doubles its length in a pose (found by the pose test, not by him) | One weight set per rigid island; edge lengths at 0.99 to 1.01 in every pose |
 | Dwarven craft is Tolkien's, not high fantasy | "This is too fantasy like warhammer dwarves and not tolkien dwarves" (a cart with broad rune bands), and of a spike at the front of a cart: "it looks too abnormal" (2026-11-27) | Stepped, square, geometric forms and clean worked metal. No rune bands and no odd spikes. A shield on a dwarven asset is one of the Armory's dwarven shields: "We have dwarven shields in our armoury to pick from" |
+| A ring round an opening is part of the shell | "The circle should be scuplted to the horse helmet so it is all one piece.", "Got a circle and a rectangle...": an eye ring that stands off a face plate as a loose hoop; a rectangular cut and a box frame behind a round ring | The ring is a raised rim welded into the shell (shared vertices), and the opening follows the rim. Render each opening close from the side, from the front and from above before he sees it. Change the shell only near the opening (80 mm on the Rhûn face plates) and prove it by a vertex comparison with the last build he saw, at every LOD |
 | A shield on a vehicle protects the inside | "its fine to hold lower shields, but the shields also have to serve a purpose, to protect the inside" (2026-11-27, of fewer, larger shields in a cart wall) | Seen from outside at the crew's height, no line of sight into the cart between or under the shields |
 
 **A clearance gate must not be met with a hole.** On horse armour 5 two gates (a gap to the cart pole, and no
@@ -395,6 +396,8 @@ the check of its own workflow (for a prop: the last step of `/prep-tripo-prop` P
   corrections; its neck piece row extended on 2026-11-26 after his picture 68 and the collar end rule of armour
   5 v18ay) and the notes on the Blender slot, the independent review, the exported pose, prepared scripts, rig
   measures on the game's clips and the fresh builder per block.
+- 2026-11-28: one more art check row, from the eye openings of two Rhûn horse armours: a ring round an opening
+  is part of the shell.
 
 ## GitHub Issue
 

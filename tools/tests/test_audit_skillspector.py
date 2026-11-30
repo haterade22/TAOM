@@ -500,5 +500,43 @@ class ExternalLayoutTests(unittest.TestCase):
             self.assertNotIn("[OK]", buf.getvalue())
 
 
+class ConsoleEncodingTests(unittest.TestCase):
+    """#1650: a snippet is a line of the scanned file, so it can hold any character."""
+
+    ARROW = "→"
+
+    def _run_on_cp1252_pipe(self, *flags):
+        import subprocess
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            skill = Path(tmp) / "ext" / "SKILL.md"
+            skill.parent.mkdir()
+            skill.write_text(
+                f"first {self.ARROW} subprocess.run(cmd, shell=True)\n"
+                "later: subprocess.run(other, shell=True)\n",
+                encoding="utf-8")
+            env = dict(os.environ, PYTHONIOENCODING="cp1252", PYTHONUTF8="0")
+            return subprocess.run(
+                [sys.executable, audit.__file__, "--root", tmp, "--external", "--no-repo-secrets", *flags],
+                capture_output=True, env=env, timeout=120)
+
+    def test_snippet_outside_the_console_code_page_prints_whole_report(self):
+        proc = self._run_on_cp1252_pipe()
+        err = proc.stderr.decode("utf-8", "replace")
+        out = proc.stdout.decode("utf-8")
+        self.assertNotIn("Traceback", err)
+        self.assertEqual(proc.returncode, 0, err)
+        self.assertIn(f"first {self.ARROW} subprocess.run", out)
+        # The finding after the one with the arrow must still be printed.
+        self.assertIn("later: subprocess.run(other, shell=True)", out)
+
+    def test_json_report_survives_the_same_snippet(self):
+        import json
+        proc = self._run_on_cp1252_pipe("--json")
+        self.assertEqual(proc.returncode, 0, proc.stderr.decode("utf-8", "replace"))
+        snippets = [f.get("snippet", "") for f in json.loads(proc.stdout.decode("utf-8"))["findings"]]
+        self.assertTrue(any(self.ARROW in s for s in snippets), snippets)
+
+
 if __name__ == "__main__":
     unittest.main()

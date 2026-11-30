@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Concurrent;
+using TAOM.Core.Logging;
 using TAOM.Features.AdvancedCombat;
 
 namespace BehaviorTreeWrapper;
@@ -51,7 +52,8 @@ public sealed class DeferredCallbackQueue
     /// <summary>
     /// Runs, in order, every callback queued before this call and returns how many ran. A callback
     /// queued while draining waits for the next drain, so a replayed callback that queues another
-    /// cannot spin this loop.
+    /// cannot spin this loop. A callback that throws leaves this method: use it where the caller
+    /// has its own catch and stands down.
     /// </summary>
     public int Drain()
     {
@@ -61,6 +63,30 @@ public sealed class DeferredCallbackQueue
         {
             ran++;
             callback();
+        }
+        return ran;
+    }
+
+    /// <summary>
+    /// <see cref="Drain"/> for a caller with no catch of its own: a callback that throws is reported through
+    /// <see cref="Outcomes.Swallowed"/> under <paramref name="feature"/> and the rest still run, so one parked
+    /// callback cannot cost the mission tick its frame.
+    /// </summary>
+    public int DrainEach(string feature)
+    {
+        int budget = _queue.Count;
+        int ran = 0;
+        while (ran < budget && _queue.TryDequeue(out Action callback))
+        {
+            ran++;
+            try
+            {
+                callback();
+            }
+            catch (Exception ex)
+            {
+                Outcomes.Swallowed(feature, "DeferredCallbackQueue.DrainEach", ex);
+            }
         }
         return ran;
     }

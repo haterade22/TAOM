@@ -24,7 +24,7 @@ change it between attempts; `compare` refuses groups whose `[PerfContext]` build
 differ.
 
 Before each timing run, list the busiest processes (`Get-Process | Sort CPU -desc | select -first 8`) and end or wait out
-anything that is not the game. A stray `python` started through the Store alias by a `python3` call ran 26 hours on one
+anything that is not the game. End only a process that you started; ask the maintainer about any other. A stray `python` started through the Store alias by a `python3` call ran 26 hours on one
 core and made the numbers of a whole day of yotthani's runs provisional, while the structural findings stayed valid (yotthani, `yotthani/MithrilForge` `docs/perf-audit/profiling.md`@ea7a7bfb
 lines 72-74, 83-84 and 86-87; [lesson](../reviews/lessons/build-tooling-workflow.md), "A stray process that eats a core"). When kernel
 (ETW) sampling loses events, the same file's fallback is a Very Sleepy user-mode capture with module load addresses saved,
@@ -32,7 +32,7 @@ mapped to Ghidra function ranges (`python tools/native_decompile.py` is TAOM's s
 
 ## 3. The metric
 
-The median of at least 5 runs per side, A and B alternated (A, B, A, B), never one run. The tool
+The median of at least 5 runs per side, A and B alternated (A, B, A, B), never one run. The runs come from `/game-run`; when no run is possible, the result is UNVERIFIED, never estimated. The tool
 also flags rows from mixed scenes, a metric with fewer than 5 values in a group, and a group that
 holds two values of a shown setting (`settings` line: shadow type, filtering, quality) as inconclusive.
 Capture with:

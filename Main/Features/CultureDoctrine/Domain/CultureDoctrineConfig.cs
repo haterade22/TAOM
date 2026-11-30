@@ -66,6 +66,10 @@ public class DoctrineConfig
     /// <c>LightCavalry</c>, <c>HeavyCavalry</c>). Absent means the engine's own class.</summary>
     public Dictionary<string, string>? Formations { get; set; }
 
+    /// <summary>Troop role function name to formation class name, read after <see cref="Formations"/>.
+    /// Absent means no troop is routed by its function.</summary>
+    public Dictionary<string, string>? RoleFormations { get; set; }
+
     /// <summary>Absent means this culture never stands against horse.</summary>
     public HorseStandCultureConfig? HorseStand { get; set; }
 }
@@ -77,6 +81,15 @@ public class MoraleConfig
 
     /// <summary>Added to every soldier's initial morale, -30 to 30.</summary>
     public float Bravery { get; set; }
+
+    /// <summary>A soldier of this tier or higher never routs, whatever <see cref="NeverRout"/> says of the
+    /// ones below. A whole number from 0 to 10; absent means no floor. Read as a double so that a bad value
+    /// (6.5, NaN) is rejected by the provider with a warning and does not fail the whole file.</summary>
+    public double? NeverRoutFromTier { get; set; }
+
+    /// <summary>Tier number as a string key, to a number from -30 to 30 added to <see cref="Bravery"/> for a soldier
+    /// of that tier. The total stays in -30 to 30. A tier with no key adds 0.</summary>
+    public Dictionary<string, float>? BraveryByTier { get; set; }
 }
 
 public class AggressionConfig

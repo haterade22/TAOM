@@ -332,6 +332,11 @@ public class TaomSettings : AttributeGlobalSettings<TaomSettings>
         HintText = "{=taom_mcm_MomentumMinPlayerEvents_hint}How many battles/sieges you must take part in before either side can win. Default 5.")]
     public int MomentumMinPlayerEvents { get; set; } = 5;
 
+    [SettingPropertyGroup("{=taom_mcm_group_war_of_the_ring}War of the Ring/{=taom_mcm_group_momentum}Momentum")]
+    [SettingPropertyInteger("{=taom_mcm_MomentumMinWarDays}Minimum War Days Before Victory", 0, 840, Order = 7, RequireRestart = false,
+        HintText = "{=taom_mcm_MomentumMinWarDays_hint}Days the full War of the Ring must last before either side can win, by the threshold or by destroying the other side. A year is 84 days. Default 168 (two years).")]
+    public int MomentumMinWarDaysForVictory { get; set; } = 168;
+
     // --- War of the Ring / Rally (#765) ---
 
     [SettingPropertyGroup("{=taom_mcm_group_war_of_the_ring}War of the Ring/{=taom_mcm_group_rally}Rally")]
@@ -449,6 +454,21 @@ public class TaomSettings : AttributeGlobalSettings<TaomSettings>
     [SettingPropertyBool("{=taom_stamina_mcm_show_bar}Show Stamina Bar", Order = 4, RequireRestart = false,
         HintText = "{=taom_stamina_mcm_show_bar_hint}Shows your own stamina as a bar beside the battle HUD rings while Combat Stamina is on. The bar changes colour as you tire and turns grey while you are exhausted. Off hides the bar only: stamina still works. Drawn on this client only. Default: on.")]
     public bool ShowStaminaBar { get; set; } = true;
+
+    [SettingPropertyGroup("{=taom_mcm_group_battle_balance}Battle Balance/{=taom_mcm_group_troop_roles}Troop Roles")]
+    [SettingPropertyBool("{=taom_troop_roles_mcm_enabled}Enable Troop Roles", Order = 0, RequireRestart = false,
+        HintText = "{=taom_troop_roles_mcm_enabled_hint}Every troop fights by its role: a weight (light, medium or heavy) and a function (line, shock, spear, skirmisher, berserker, guard, bowman, crossbowman and the cavalry kinds). A role gives its soldiers traits, such as a charge that hits harder at speed, extra damage against riders, a chance to turn aside missiles, or an aura that steadies allies. A soldier's culture and people change them too. The roles and numbers live in troop_roles.json. Takes effect from the next battle. Default: on.")]
+    public bool EnableTroopRoles { get; set; } = true;
+
+    [SettingPropertyGroup("{=taom_mcm_group_battle_balance}Battle Balance/{=taom_mcm_group_troop_roles}Troop Roles")]
+    [SettingPropertyBool("{=taom_troop_roles_mcm_player_formations}Role Formations For Your Troops", Order = 1, RequireRestart = false,
+        HintText = "{=taom_troop_roles_mcm_player_formations_hint}When you lead the army, your own troops form up by role: shock and berserker troops in a formation of their own, bowmen and crossbowmen at the rear, skirmishers and spear troops in theirs, and so on. Your heroes and troops with no role keep the engine's split, and so do allied armies and the enemy. The Order of Battle screen then keeps this split instead of dealing the troops out again, and does not restore last battle's saved layout. Needs Enable Troop Roles. Takes effect from the next battle. Default: on.")]
+    public bool EnablePlayerRoleFormations { get; set; } = true;
+
+    [SettingPropertyGroup("{=taom_mcm_group_battle_balance}Battle Balance/{=taom_mcm_group_troop_roles}Troop Roles")]
+    [SettingPropertyBool("{=taom_troop_roles_mcm_ai_spear_brace}AI Spearmen Stand Against A Charge", Order = 2, RequireRestart = false,
+        HintText = "{=taom_troop_roles_mcm_ai_spear_brace_hint}A formation that the AI commands and that has enough spearmen stops, forms a square and holds its ground while enemy cavalry rides at it. Spearmen who stand still do more damage to a charging rider and can make his mount rear. Formations under your own orders are never changed. Takes effect in the next battle.")]
+    public bool EnableAiSpearBrace { get; set; } = true;
 
     // --- Battle Balance / Troop Power ---
 
@@ -1276,6 +1296,21 @@ public class TaomSettings : AttributeGlobalSettings<TaomSettings>
         HintText = "{=taom_mcm_EnableAlignmentRecruitmentAi_hint}When ON (default), AI lords are also blocked from recruiting in opposed-alignment settlements. When OFF, AI recruits freely (you are still gated if 'Apply To Player' is on).")]
     public bool EnableAlignmentRecruitmentAi { get; set; } = true;
 
+    [SettingPropertyGroup("{=taom_mcm_group_world}World/{=taom_mcm_group_horde_plunder}Horde Plunder", GroupOrder = 102)]
+    [SettingPropertyBool("{=taom_mcm_EnableHordePlunder}Enable Horde Plunder", Order = 0, RequireRestart = false,
+        HintText = "{=taom_mcm_EnableHordePlunder_hint}When ON (default), Gundabad, the Misty Mountain Orcs, the Goblins and Blue Craig take more from each raid (more gold and loot, extra grain, more of their special resource) and their lords raid villages more often. The amounts are in configs/horde_plunder.json. When OFF, raids pay as for every other realm.")]
+    public bool EnableHordePlunder { get; set; } = true;
+
+    [SettingPropertyGroup("{=taom_mcm_group_world}World/{=taom_mcm_group_horde_plunder}Horde Plunder")]
+    [SettingPropertyBool("{=taom_mcm_HordePlunderApplyToPlayer}Apply To Player", Order = 1, RequireRestart = false,
+        HintText = "{=taom_mcm_HordePlunderApplyToPlayer_hint}When ON (default), your own raids get the bonus when your culture is one of these realms. When OFF, your raids pay as normal (AI lords still get it if 'Apply To AI Lords' is on).")]
+    public bool HordePlunderApplyToPlayer { get; set; } = true;
+
+    [SettingPropertyGroup("{=taom_mcm_group_world}World/{=taom_mcm_group_horde_plunder}Horde Plunder")]
+    [SettingPropertyBool("{=taom_mcm_HordePlunderApplyToAi}Apply To AI Lords", Order = 2, RequireRestart = false,
+        HintText = "{=taom_mcm_HordePlunderApplyToAi_hint}When ON (default), AI lords of these realms get the raid bonus and choose raids more often. When OFF, they raid and loot as normal (you still get it if 'Apply To Player' is on).")]
+    public bool HordePlunderApplyToAi { get; set; } = true;
+
     // --- World / Marriage Alignment ---
 
     [SettingPropertyGroup("{=taom_mcm_group_world}World/{=taom_mcm_group_marriage_alignment}Marriage Alignment", GroupOrder = 50)]
@@ -1568,6 +1603,21 @@ public class TaomSettings : AttributeGlobalSettings<TaomSettings>
         HintText = "{=taom_cleave_mcm_max_targets_hint}The most enemies one swing can strike, the first one included. Default 3. A swing often stops sooner: each enemy takes some of its force, and armour takes more.")]
     public int CleavingBlowsMaxTargets { get; set; } = 3;
 
+    [SettingPropertyGroup("{=taom_mcm_group_combat_mechanics}Combat Mechanics")]
+    [SettingPropertyBool("{=taom_troll_strikes_mcm_enable}Troll Strikes", Order = 21, RequireRestart = false,
+        HintText = "{=taom_troll_strikes_mcm_enable_hint}A cave or hill troll's weapon blows cannot be blocked and deal 50 to 70 damage whatever the armour. A weapon block is crushed and the blocker is hit in full. A shield takes the blow instead: it loses about a third of its strength, and the man behind it takes about half of the blow (25 to 35) and is thrown back but keeps his feet. One swing can strike up to five enemies, each is thrown back and floored, and a rider is knocked from the saddle. Other trolls and the great beasts are never thrown, and neither is a fighter who shrugs off the hit. The numbers live in combat_mechanics_config.json. Default: on.")]
+    public bool EnableTrollStrikes { get; set; } = true;
+
+    [SettingPropertyGroup("{=taom_mcm_group_combat_mechanics}Combat Mechanics")]
+    [SettingPropertyBool("{=taom_troll_stomp_mcm_enable}Troll Stomp", Order = 22, RequireRestart = false,
+        HintText = "{=taom_troll_stomp_mcm_enable_hint}A cave or hill troll's kick is a stomp: when the foot lands, every enemy within about 3 metres of it is hurt and knocked down, and a rider is thrown from the saddle. Other trolls and the great beasts are hurt but keep their feet. The numbers live in troll_skills_config.json. Default: on.")]
+    public bool EnableTrollStomp { get; set; } = true;
+
+    [SettingPropertyGroup("{=taom_mcm_group_combat_mechanics}Combat Mechanics")]
+    [SettingPropertyBool("{=taom_troll_skills_mcm_enable}Troll Skills", Order = 23, RequireRestart = false,
+        HintText = "{=taom_troll_skills_mcm_enable_hint}Trolls whose animations support it have four skills on cooldowns: a Roar that drains the morale of enemies around the troll and staggers the nearest, and three Ground Slams (both fists, left fist, right fist) that hurt and floor the enemies in front of it. AI trolls use them by themselves. When you control a troll, press the career ability key (V by default): alone or moving forward for the two-fisted slam, while moving left or right for that fist, and while moving backward for the Roar. The numbers live in troll_skills_config.json. Default: on.")]
+    public bool EnableTrollSkills { get; set; } = true;
+
     // --- Aura of Dread ---
 
     [SettingPropertyGroup("{=taom_mcm_group_aura_of_dread}Aura of Dread", GroupOrder = 34)]
@@ -1618,7 +1668,9 @@ public class TaomSettings : AttributeGlobalSettings<TaomSettings>
     [SettingPropertyGroup("{=taom_mcm_group_battle_tactics}Battle Tactics/{=taom_mcm_group_race_abilities}Race Abilities")]
     [SettingPropertyBool("{=taom_mcm_RaceAbilityGlow}Ability Glow and Sparks", Order = 4, RequireRestart = false,
         HintText = "{=taom_mcm_RaceAbilityGlow_hint}A soldier whose ability is active wears a coloured outline: red for fury, steel blue for a guard, violet for dread; the speed and aim abilities stay unlit. Sparks burst on the soldier who fires and on a few of the kin who join him. Only the soldiers nearest the camera are outlined (visuals.maxGlowing in race_abilities.json). Drawn on this client only, and hidden while Hide Battle UI is on.")]
-    public bool RaceAbilityGlow { get; set; } = true;
+    // Renamed from RaceAbilityGlow when the default changed to off: MCM keeps a saved value per property name,
+    // so going back to the old name would bring back every value saved as on.
+    public bool RaceAbilityGlowEffects { get; set; } = false;
 
     // --- Battle Tactics / Hero Auras (#1127) ---
 
@@ -2608,6 +2660,17 @@ public class TaomSettings : AttributeGlobalSettings<TaomSettings>
     [SettingPropertyInteger("{=taom_mcm_BattleGearLootChancePercent}Gear Drop Chance (%)", TAOM.Features.BattleGearLoot.BattleGearLootSettingsProvider.MinChancePercent, TAOM.Features.BattleGearLoot.BattleGearLootSettingsProvider.MaxChancePercent, Order = 1, RequireRestart = false,
         HintText = "{=taom_mcm_BattleGearLootChancePercent_hint}The chance, from 0 to 100%, that each item of each beaten enemy drops. In a battle fought beside allies you loot your share of the enemies, as usual. Default: 10.")]
     public int BattleGearLootChancePercent { get; set; } = TAOM.Features.BattleGearLoot.BattleGearLootSettingsProvider.DefaultChancePercent;
+
+
+    [SettingPropertyGroup("{=taom_mcm_group_large_battles}Large Battles", GroupOrder = 102)]
+    [SettingPropertyBool("{=taom_mcm_EnableLargeBattles}Enable Large Battles", Order = 0, RequireRestart = false,
+        HintText = "{=taom_mcm_EnableLargeBattles_hint}Lets field battles and Custom Battles start with more soldiers than the Battle Size option allows. The game holds a fixed number of units in a battle and a horse counts as a unit, so the limit is in slots: a foot soldier takes one, a rider two. Sieges and sally-outs are unchanged. Singleplayer only: in a co-op session the usual size applies. Heavy on the CPU and the memory of the PC. Default: off.")]
+    public bool EnableLargeBattles { get; set; } = TAOM.Features.LargeBattles.LargeBattlesSettingsProvider.DefaultEnabled;
+
+    [SettingPropertyGroup("{=taom_mcm_group_large_battles}Large Battles")]
+    [SettingPropertyInteger("{=taom_mcm_LargeBattleSlots}Battle Size in Slots", TAOM.Features.LargeBattles.LargeBattlesSettingsProvider.MinSlots, TAOM.Features.LargeBattles.LargeBattlesSettingsProvider.MaxSlots, Order = 1, RequireRestart = false,
+        HintText = "{=taom_mcm_LargeBattleSlots_hint}The most slots a battle may hold at the start, from 1,100 to 20,000 in steps of 100. This only raises the start up to that many slots: a battle never starts smaller than the Battle Size option gives. The game keeps a few slots free for you, your horse and the crews of war beasts, which are not counted, and never goes past what the engine holds. The engine holds 2,040 slots unless Host Size Limit (group Battle Size) is set higher, so with that option off, a value above 2,000 has no effect. A foot soldier takes one slot and a rider two. A battle of many thousands of soldiers needs much more memory and processor time and can run slowly. Default: 2000.")]
+    public int LargeBattleSlots { get; set; } = TAOM.Features.LargeBattles.LargeBattlesSettingsProvider.DefaultSlots;
 
     // --- Personal Relations (docs/features/personal-relations.md, #862) ---
     //

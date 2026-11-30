@@ -40,6 +40,19 @@ public class MomentumWarState
         HasWarStarted = true;
     }
 
+    /// <summary>
+    /// Campaign day of the first victory check after the war started (#1665); null until then. 0 on a save
+    /// written before the day was kept, so the configured Full War day decides there.
+    /// </summary>
+    public double? WarStartDay { get; private set; }
+
+    /// <summary>The first day wins; later calls no-op.</summary>
+    public void NoteWarStartDay(double day)
+    {
+        if (WarStartDay == null)
+            WarStartDay = day;
+    }
+
     /// <summary>Terminal: first non-None victor wins; later calls no-op.</summary>
     public void MarkWarEnded(WarOutcome victor)
     {
