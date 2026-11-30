@@ -57,6 +57,27 @@ public class LightenTheHostSessionTests
     }
 
     [TestMethod]
+    public void Restore_TheConfigSaveFails_KeepsTheCrashFile()
+    {
+        _sut.Evaluate(5000);
+        _options.SaveSucceeds = false;
+
+        _sut.Restore("mission end");
+
+        _store.DidNotReceive().Clear();
+    }
+
+    [TestMethod]
+    public void Restore_TheConfigSaveSucceeds_ClearsTheCrashFile()
+    {
+        _sut.Evaluate(5000);
+
+        _sut.Restore("mission end");
+
+        _store.Received(1).Clear();
+    }
+
+    [TestMethod]
     public void BelowTheThreshold_TouchesNothing()
     {
         _sut.Evaluate(1499);
@@ -252,6 +273,7 @@ public class LightenTheHostSessionTests
         internal readonly Dictionary<HostGraphicsOption, int> Values = new(AllHigh);
         internal readonly List<(IReadOnlyList<HostGraphicsSetting> Settings, bool Persist)> Writes = new();
         internal int Reads;
+        internal bool SaveSucceeds = true;
 
         public int Read(HostGraphicsOption option)
         {
@@ -263,7 +285,7 @@ public class LightenTheHostSessionTests
         {
             Writes.Add((settings.ToList(), persist));
             foreach (var s in settings) Values[s.Option] = s.Level;
-            return true;
+            return !persist || SaveSucceeds;
         }
     }
 }

@@ -48,7 +48,8 @@ public sealed class LightenTheHostRestorer
         }
 
         var saved = writes.Count == 0 || _options.Write(writes, persist: true);
-        _store.Clear();
+        if (saved)
+            _store.Clear();
 
         var line = LightenTheHostRules.DescribeRestored(reason, restored, kept, saved);
         if (warn) _logger.LogWarning(line);
