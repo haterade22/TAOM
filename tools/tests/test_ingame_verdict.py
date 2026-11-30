@@ -1916,6 +1916,12 @@ class SeatOfSeeingManifestTests(unittest.TestCase):
         self.assertEqual(verdict_of(out, self.TIME_BUTTONS), "FAIL", out)
         self.assertEqual(verdict_of(out, self.ENTER), "PASS", out)
 
+    def test_a_missing_time_buttons_prefab_fails_the_time_buttons_check(self):
+        # SeatTimeButtonsAdapter logs a missing prefab or a failed layer build after the shown pass line.
+        code, out, _ = self.judge("seat_time_buttons_prefab_missing.txt")
+        self.assertEqual(code, 1, out)
+        self.assertEqual(verdict_of(out, self.TIME_BUTTONS), "FAIL", out)
+
     def test_a_latched_fault_fails_every_check(self):
         code, out, _ = self.judge("seat_fault.txt")
         self.assertEqual(code, 1, out)
