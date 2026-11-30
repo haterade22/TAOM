@@ -646,6 +646,14 @@ public class CommandTrialMarshalM5StepsTests
         Assert.AreEqual("15.0", Fact(line, "chosen"), "four unit widths over the side it had");
         Assert.AreEqual(Fact(line, "units0"), (int.Parse(Fact(line, "units1")) + 1).ToString());
         Assert.AreEqual(Fact(line, "units1"), Fact(line, "placed"));
+        Assert.IsFalse(_world.KeepShapeIsOff);
+    }
+
+    [TestMethod]
+    public void SquareSideKept_LeavesKeepShapeRestoredAfterTheStep()
+    {
+        Run("square_side_kept");
+        Assert.IsFalse(_world.KeepShapeIsOff);
     }
 
     [TestMethod]

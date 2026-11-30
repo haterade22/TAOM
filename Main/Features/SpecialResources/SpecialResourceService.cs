@@ -4,6 +4,7 @@ using TAOM.Core.Logging;
 using TAOM.Core.Validation;
 using TAOM.Features.CareerSystem;
 using TAOM.Features.CareerSystem.Domain;
+using TAOM.Features.HordePlunder;
 using TAOM.Features.SpecialResources.Domain;
 
 namespace TAOM.Features.SpecialResources;
@@ -14,16 +15,19 @@ public class SpecialResourceService : ISpecialResourceService, ISpecialResourceS
     private readonly ISpecialResourceStorageService _storage;
     private readonly IModLogger _logger;
     private readonly ICareerPassiveService _passiveService;
+    private readonly HordePlunderService? _hordePlunder;
     private readonly HashSet<string> _loggedResolveKeys = new();
     private float _pendingSpend;
     private bool _inSession;
 
-    public SpecialResourceService(ISpecialResourceConfigProvider config, ISpecialResourceStorageService storage, IModLogger logger, ICareerPassiveService passiveService = null)
+    public SpecialResourceService(ISpecialResourceConfigProvider config, ISpecialResourceStorageService storage, IModLogger logger, ICareerPassiveService passiveService = null,
+        HordePlunderService? hordePlunder = null)
     {
         _config = config;
         _storage = storage;
         _logger = logger;
         _passiveService = passiveService;
+        _hordePlunder = hordePlunder;
     }
 
     public SpecialResource? ResolveResource(string? kingdomId, string? cultureId)
@@ -85,8 +89,11 @@ public class SpecialResourceService : ISpecialResourceService, ISpecialResourceS
         var resource = ResolveResource(kingdomId, cultureId);
         if (resource == null) return;
 
-        Earn(heroId, resource, "RAID", resource.PerRaid, "F0", "");
+        Earn(heroId, resource, "RAID", RaidPay(resource, cultureId), "F0", "");
     }
+
+    public float RaidPay(SpecialResource resource, string? cultureId)
+        => resource.PerRaid * (_hordePlunder?.ResourceRaidMultiplier(cultureId) ?? 1f);
 
     public void EarnFromSiege(string heroId, string? kingdomId, string? cultureId)
     {

@@ -1,0 +1,20 @@
+# In-game check for #1521 (the Birth and Aging box on the new-campaign screen), read by tools/ingame_verdict.py. The [Check] line comes from
+# Main/Features/Autorun/Scenario/ScenarioAutorunDriver.cs (ReportLifeDeath, judged by LifeDeathCheck.cs), written once when an armed
+# campaign run with life_death= in its arm file ends. The run sets the box through the engine's character creation option list. Without
+# BirthAndDeath loaded, offered=1 proves the engine found TAOM's provider and showed one box; with it loaded, the one box is BirthAndDeath's,
+# and the line cannot tell which provider answered. reason=ok means the run played all its days; the counts prove the switch held.
+#
+# Keyed to PR #1521 (the issue was waived): --owed never lists it, so read it with --issue 1521. Only a run armed with --life-death 0 can
+# pass; a --life-death 1 line (a diagnostic run) reads NOT REACHED. What a person still sees on the screen (the box on the Options stage,
+# read-only in game) is in docs/features/life-death-option.md "How to verify in game".
+issue = 1521
+title = "Birth and Aging option on the new game screen"
+fixed_in = "d457205a7"   # trunk before the check: the manifest ships with the emitter
+logs = ["taom"]
+
+[[check]]
+id = "taom.autorun.life-death.cycle"
+needs = "an armed campaign run with the box off: python tools/run_scenario.py --days 120 --life-death 0"
+pass = ['\[Check\] id=taom\.autorun\.life-death\.cycle result=pass wanted=0 offered=1 disabled=1 reason=ok ']
+fail = ['\[Check\] id=taom\.autorun\.life-death\.cycle result=fail']
+absence = "not-reached"

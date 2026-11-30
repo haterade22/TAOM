@@ -1,0 +1,30 @@
+# In-game checks for #1644, read by tools/ingame_verdict.py. The [Check] line comes from
+# Main/Features/WreckageRecovery/Hooks/Patch178_RecoverTroops.cs (the id is its CheckId const):
+#   taom.wreckage-recovery.reward  written by the prefix on ApplyRecoverTroopsReward when the investigation ends,
+#                                  result=pass recovered=<n> recoverable=<m>; an empty draw writes result=skip
+# OutcomeLog writes a line the first time an (id, result, key) is seen in a game process (Main/Core/Logging/OutcomeLog.cs
+# Record); the key is empty, so one pass line is written per game process however many sites are searched.
+# A failed patch writes "[Swallowed] feature=WreckageRecovery site=<site>" (Outcomes.Swallowed).
+#
+# fixed_in is the commit that adds the feature (acf5cc3a1). A build from before it writes no [Check] line, so it is
+# NOT REACHED here, never FAIL.
+issue = 1644
+title = "Battle wreckage troop recovery returns only your own side's wounded"
+fixed_in = "acf5cc3a1"
+logs = ["taom"]
+
+[[check]]
+id = "taom.wreckage-recovery.reward"
+needs = "single-player, your clan in a Free Peoples kingdom, alignment desertion on: find a battle site left by a field battle between a Free and an Evil AI party, investigate it until the result is recover troops, accept and wait the hours out"
+pass = ['\[Check\] id=taom\.wreckage-recovery\.reward result=pass recovered=[1-9][0-9]* recoverable=[0-9]+']
+fail = ['\[Swallowed\] feature=WreckageRecovery ']
+absence = "not-reached"
+
+[[human]]
+claim = "the recover troops decision text names your surgeon: you with no surgeon assigned, the assigned companion otherwise"
+
+[[human]]
+claim = "the Recovered Troops screen offers only troops of your own alignment side, never heroes, and no more of a troop than fell wounded"
+
+[[human]]
+claim = "a site where fewer than two wounded of your side fell never offers recover troops"

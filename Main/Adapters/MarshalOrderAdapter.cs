@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using TaleWorlds.Core;
+using TaleWorlds.Engine;
 using TaleWorlds.Library;
 using TaleWorlds.MountAndBlade;
 using TAOM.Core.Logging;
@@ -25,6 +26,9 @@ internal sealed class MarshalOrderAdapter : IMarshalOrderAdapter
     private int _sampled;
     private int _onTarget;
     private int _of;
+    private readonly List<float> _rangeSpeeds = new();
+    private Action<Agent>? _countRanged;
+    private int _rangeUnits;
 
     private readonly TAOM.Features.MixedFormations.IFormationLayoutService _layout;
 
@@ -42,6 +46,8 @@ internal sealed class MarshalOrderAdapter : IMarshalOrderAdapter
     public event Action<IReadOnlyList<int>>? AdvanceGiven;
 
     public event Action? PlayerTeamChanged;
+
+    public event Action<IReadOnlyList<int>, float, float, StanceKind, float>? MoveGiven;
 
     public double Now => Mission.Current?.CurrentTime ?? 0.0;
 
@@ -84,6 +90,21 @@ internal sealed class MarshalOrderAdapter : IMarshalOrderAdapter
         var companies = new List<int>(selected.Count);
         foreach (var formation in selected)
             companies.Add(formation.Index);
+        return companies;
+    }
+
+    public IReadOnlyList<int> OwnCompanies()
+    {
+        var formations = Mission.Current?.PlayerTeam?.FormationsIncludingSpecialAndEmpty;
+        if (formations == null)
+            return Array.Empty<int>();
+        var companies = new List<int>();
+        foreach (var formation in formations)
+        {
+            if (formation.CountOfUnits > 0)
+                companies.Add(formation.Index);
+        }
+
         return companies;
     }
 
@@ -280,7 +301,99 @@ internal sealed class MarshalOrderAdapter : IMarshalOrderAdapter
             _onTarget++;
     }
 
+    public StanceKind StanceOf(object payload) => (payload as MarshalOrderPayload)?.Stance ?? StanceKind.None;
+
+    public bool ClearsStance(object payload) => payload is MarshalOrderPayload order && MarshalOrderPayload.ClearsQueue(order.Type);
+
     public bool TryPoint(object payload, out float x, out float y, out float z) => ((MarshalOrderPayload)payload).TryPoint(out x, out y, out z);
+
+    public RouteRead ReadRoute(int company)
+    {
+        var formation = FormationOf(company);
+        if (formation == null || formation.CountOfUnits <= 0)
+            return RouteRead.None(company);
+        var here = formation.CurrentPosition;
+        var position = new RoutePoint(here.x, here.y, formation.CachedMedianPosition.GetGroundVec3().z);
+        var order = formation.OrderPositionIsValid ? formation.OrderGroundPosition : new Vec3(float.NaN, float.NaN, float.NaN, -1f);
+        var target = formation.TargetFormation;
+        var aimed = target != null && target.CountOfUnits > 0;
+        var there = aimed ? target!.CurrentPosition : default;
+        var targetPoint = aimed ? new RoutePoint(there.x, there.y, target!.CachedMedianPosition.GetGroundVec3().z) : default;
+        var main = Mission.Current?.MainAgent;
+        var alone = MarshalRouteRules.PlayerAlone(formation.CountOfUnits, main != null && main.IsPlayerControlled && ReferenceEquals(main.Formation, formation));
+        return new RouteRead(company, position, WalkUnderWay(company), new RoutePoint(order.x, order.y, order.z), aimed, targetPoint, alone);
+    }
+
+    public RangeFront ReadRangeFront(int company)
+    {
+        var formation = FormationOf(company);
+        if (formation == null || formation.CountOfUnits <= 0)
+            return RangeFront.None(company);
+        var here = formation.CurrentPosition;
+        var facing = formation.Direction;
+        return new RangeFront(company, new RoutePoint(here.x, here.y, formation.CachedMedianPosition.GetGroundVec3().z), facing.x, facing.y);
+    }
+
+    /// <remarks>
+    /// The flat range is the engine's own, <c>Mission.GetMissileRange(speed, 0f)</c> (Mission.cs:1900-1903, native 0x6F46A0: the speed squared over
+    /// 9.806 for a height difference of 0 or less, build-spec 651). The two reads at <see cref="MissileRangeRules.CheckHeightMetres"/> are for the
+    /// in-game check, so the line shows what the engine answers for a shot from above and from below beside the arc's own vacuum maths, and so is the
+    /// formation's own <c>MaximumMissileRange</c> (FormationQuerySystem.cs:448-463: the longest native <c>Agent.GetMissileRange</c> of its soldiers,
+    /// which the Advance stands off by, MovementOrder.cs:1163).
+    /// </remarks>
+    public RangeCensus ReadRangeCensus(int company)
+    {
+        var formation = FormationOf(company);
+        if (formation == null || formation.CountOfUnits <= 0)
+            return default;
+        _rangeUnits = 0;
+        _rangeSpeeds.Clear();
+        formation.ApplyActionOnEachUnit(_countRanged ??= CountRanged);
+        if (_rangeSpeeds.Count == 0)
+            return new RangeCensus(_rangeUnits, 0, 0f, 0f, 0f, 0f, 0f);
+        _rangeSpeeds.Sort();
+        var speed = _rangeSpeeds[_rangeSpeeds.Count / 2];
+        const float check = MissileRangeRules.CheckHeightMetres;
+        return new RangeCensus(_rangeUnits, _rangeSpeeds.Count, speed, Mission.GetMissileRange(speed, 0f), Mission.GetMissileRange(speed, check),
+            Mission.GetMissileRange(speed, -check), formation.QuerySystem.MaximumMissileRangeReadOnly);
+    }
+
+    private void CountRanged(Agent agent)
+    {
+        _rangeUnits++;
+        var speed = LaunchSpeed(agent);
+        if (speed > 0f && !float.IsInfinity(speed))
+            _rangeSpeeds.Add(speed);
+    }
+
+    /// <summary>
+    /// The speed a shot leaves at: <c>Mission.OnAgentShootMissile</c> launches at the wielded launcher's <c>GetModifiedMissileSpeedForCurrentUsage</c>
+    /// (Mission.cs:5016), and a bow or crossbow is a ranged usage that is not consumable while a throwing weapon is both (MissionWeapon.cs:493-496; an
+    /// arrow is ammo, not ranged). A launcher counts only with ammo (<c>Agent.IsRangedCached</c>, Agent.cs:917), a throwing weapon only with some left.
+    /// The multiplier is the stat model's <c>MissileSpeedMultiplier</c>, as <see cref="MarshalThrowerAdapter"/> reads it. Zero for a soldier with neither.
+    /// </summary>
+    private static float LaunchSpeed(Agent agent)
+    {
+        var launcher = agent.IsRangedCached;
+        if (!launcher && !agent.HasThrownCached)
+            return 0f;
+        var equipment = agent.Equipment;
+        for (var slot = EquipmentIndex.WeaponItemBeginSlot; slot < EquipmentIndex.ExtraWeaponSlot; slot++)
+        {
+            var weapon = equipment[slot];
+            if (weapon.IsEmpty)
+                continue;
+            var usage = weapon.GetRangedUsageIndex();
+            if (usage < 0)
+                continue;
+            var consumable = weapon.GetWeaponComponentDataForUsage(usage).IsConsumable;
+            if (launcher ? consumable : !consumable || weapon.Amount <= 0)
+                continue;
+            return weapon.GetModifiedMissileSpeedForUsage(usage) * agent.AgentDrivenProperties.MissileSpeedMultiplier;
+        }
+
+        return 0f;
+    }
 
     public IReadOnlyList<MarchLeg> ReadMarch(IReadOnlyList<MarchTarget> targets)
     {
@@ -360,12 +473,16 @@ internal sealed class MarshalOrderAdapter : IMarshalOrderAdapter
     {
         var direct = MarshalOrderPayload.ClearsQueue(orderType) ? DirectOrder : null;
         var advance = orderType == OrderType.Advance ? AdvanceGiven : null;
-        if ((direct == null && advance == null) || appliedFormations.Count == 0)
+        var stance = MarshalHooks.StanceHeld;
+        var moved = orderType == OrderType.Move && stance != StanceKind.None ? MoveGiven : null;
+        if ((direct == null && advance == null && moved == null) || appliedFormations.Count == 0)
             return;
         var companies = new List<int>(appliedFormations.Count);
         foreach (var formation in appliedFormations)
             companies.Add(formation.Index);
         direct?.Invoke(companies);
         advance?.Invoke(companies);
+        if (moved != null && delegateParams.Length > 0 && delegateParams[0] is WorldPosition point)
+            moved(companies, point.AsVec2.x, point.AsVec2.y, stance, point.GetGroundZ());
     }
 }

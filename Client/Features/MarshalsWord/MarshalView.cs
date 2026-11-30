@@ -56,9 +56,12 @@ public sealed class MarshalView : MissionView
             var coop = IoC.Resolve<ICoopSessionProvider>();
             var mission = Mission;
             var serial = (++_missionSerial).ToString(System.Globalization.CultureInfo.InvariantCulture);
-            var outlines = new MarshalOutlineService<Agent>(IoC.Resolve<IMarshalOutlineAdapter<Agent>>());
+            var outlineAdapter = IoC.Resolve<IMarshalOutlineAdapter<Agent>>();
+            if (outlineAdapter is MarshalOutlineAdapter hoverable)
+                hoverable.HoverSource = new MarshalHoverPicker(MissionScreen, mission).Pick;
+            var outlines = new MarshalOutlineService<Agent>(outlineAdapter);
             _session = new MarshalSession(IoC.Resolve<IMarshalOrderAdapter>(), IoC.Resolve<IMarshalFireAdapter>(), IoC.Resolve<IMarshalThrowerAdapter>(), outlines, new MarshalScreenAdapter(mission),
-                IoC.Resolve<IMarshalSettingsProvider>(), () => MayRun(mission, coop, logger), IoC.Resolve<IOutcomeLog>(), logger, serial);
+                IoC.Resolve<IMarshalSettingsProvider>(), () => MayRun(mission, coop, logger), IoC.Resolve<IOutcomeLog>(), logger, serial, IoC.Resolve<IMarshalStanceAdapter>());
         }
         catch (Exception ex)
         {
@@ -81,9 +84,11 @@ public sealed class MarshalView : MissionView
         _trialFire = false;
         _trialWord = false;
         _trialHold = false;
+        var overUi = SeatPresence.PointerOverPanel || SeatPresence.PointerOverCard || SeatPresence.PointerOverTimeButtons;
         session.OnScreenTick(new MarshalScreenInput(open && (_trialQueue || Down(_keys.Queue)), open && (_trialWidths || Down(_keys.KeepWidths)), open,
             Time.ApplicationTime, open && (_trialMark || Down(_keys.Mark)), Input.IsGameKeyDown((int)GameKeyDefinition.ShowIndicators),
-            fire, word, hold));
+            fire, word, hold, open && Down(_keys.MarchAndFight), open && Down(_keys.Guard),
+            open && SeatPresence.IsSeated && Down(_keys.AllRoutes), overUi));
     }
 
     public override void OnMissionTick(float dt)

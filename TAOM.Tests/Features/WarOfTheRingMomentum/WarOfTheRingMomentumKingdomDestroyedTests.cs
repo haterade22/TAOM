@@ -42,6 +42,8 @@ public class WarOfTheRingMomentumKingdomDestroyedTests
         _settings.RequireParticipationForVictory.Returns(false);
         _wotr = Substitute.For<IWarOfTheRingService>();
         _wotr.CurrentPhase.Returns(WarPhase.FullWar);
+        _wotr.GetEffectivePhaseDay(WarPhase.FullWar).Returns(44);
+        _settings.MinimumWarDaysForVictory.Returns(168);
         _alliance = Substitute.For<IAllianceAdapter>();
         _alliance.AreAtWar(default!, default!).ReturnsForAnyArgs(true);
         // An unmocked GetKingdomCultureId answers an empty culture, so these kingdoms resolve on their id alone.
@@ -54,9 +56,11 @@ public class WarOfTheRingMomentumKingdomDestroyedTests
         _state = new MomentumWarState();
         _enrollment = new MomentumEnrollmentService(_wotr, _alliance, _alignment, Substitute.For<IModLogger>());
         _victory = new MomentumVictoryService(
-            _settings, Substitute.For<IPlayerMomentumService>(), _wotr, _alliance, Substitute.For<IModLogger>());
+            _settings, Substitute.For<IPlayerMomentumService>(), _wotr, _alliance, Substitute.For<IModLogger>(),
+            Substitute.For<IOutcomeLog>());
         Live("empire_w", "vlandia", "empire_s", "cardolan");
         _enrollment.SweepEnrollment(_state);
+        _state.NoteWarStartDay(45);
     }
 
     // The engine marks a kingdom eliminated before it raises KingdomDestroyed, so a fallen kingdom is not listed.
@@ -77,9 +81,12 @@ public class WarOfTheRingMomentumKingdomDestroyedTests
         store.State.Returns(_state);
         var coop = Substitute.For<ICoopSessionProvider>();
         coop.IsAuthority.Returns(true);
+        // Past the earliest win day, so the day gate passes and the elimination count is what is tested.
+        var snapshots = Substitute.For<IWarEventSnapshotAdapter>();
+        snapshots.GetElapsedCampaignDays().Returns(1000d);
         var sut = new WarOfTheRingMomentumBehavior(
             store, Substitute.For<IMomentumEventService>(), _enrollment, _victory,
-            Substitute.For<IWarEventSnapshotAdapter>(), _settings, _wotr, Substitute.For<IMomentumUIService>(),
+            snapshots, _settings, _wotr, Substitute.For<IMomentumUIService>(),
             Substitute.For<IModLogger>(), coop);
         var handler = typeof(WarOfTheRingMomentumBehavior).GetMethod(
             "OnKingdomDestroyed", BindingFlags.NonPublic | BindingFlags.Instance);
@@ -105,7 +112,7 @@ public class WarOfTheRingMomentumKingdomDestroyedTests
         Live("empire_w", "empire_s", "cardolan");
 
         Assert.IsTrue(_enrollment.RemoveKingdom(_state, "vlandia"));
-        var outcome = _victory.CheckAndApplyVictory(_state);
+        var outcome = _victory.CheckAndApplyVictory(_state, elapsedCampaignDays: 1000);
 
         Assert.AreEqual(WarOutcome.FreeVictory, outcome);
         _alliance.Received(1).MakePeace("cardolan", "empire_s");

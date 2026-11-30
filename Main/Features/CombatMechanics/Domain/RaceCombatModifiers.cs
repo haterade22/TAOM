@@ -24,10 +24,13 @@ public class RaceCombatModifiers
     // (decision bias only — never a native momentum change).
     public float SwingEnergyBonusFactor { get; set; }
 
-    // A campaign character's base health (the trolls' 200). 0 keeps the engine's base: the campaign starts every
+    // A campaign character's base health (the trolls' 1000). 0 keeps the engine's base: the campaign starts every
     // troop at EngineBaseHitPoints (DefaultCharacterStatsModel.MaxHitpoints) whatever its race, while Custom Battle
     // reads the race Monster's hit_points, so this row and the Monster must carry the same number.
     public int BaseHitPoints { get; set; }
+
+    /// <summary>Multiplies every hit a fighter of this race takes, melee and missile alike; a hit a raised shield stops is not scaled.</summary>
+    public float IncomingDamageMultiplier { get; set; } = 1f;
 
     // DefaultCharacterStatsModel.MaxHitpoints' starting value in v1.5.3.
     public const int EngineBaseHitPoints = 100;

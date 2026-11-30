@@ -114,6 +114,17 @@ internal static partial class MarshalTrialRules
         return (line.BeginX + shiftX, line.BeginY + shiftY, line.EndX + shiftX, line.EndY + shiftY, shiftX, shiftY);
     }
 
+    internal static (float ClickX, float ClickY, float ShiftX, float ShiftY)? ClickShift(IReadOnlyList<ArrayCompany> companies, float metres)
+    {
+        var shape = ShapeOf(companies);
+        if (shape == null || !IsReal(metres))
+            return null;
+        var s = shape.Value;
+        var shiftX = s.RightX * metres;
+        var shiftY = s.RightY * metres;
+        return (s.OriginX + shiftX, s.OriginY + shiftY, shiftX, shiftY);
+    }
+
     /// <summary>How far a company that stood at <c>before</c> ended from where the shift should have put it: 0 when it moved by exactly the shift, NaN for a value that is not real.</summary>
     internal static float ShiftMiss(float beforeX, float beforeY, float shiftX, float shiftY, float afterX, float afterY) =>
         OffsetShift(beforeX + shiftX, beforeY + shiftY, afterX, afterY);
@@ -136,26 +147,39 @@ internal static partial class MarshalTrialRules
         return (begin.X, begin.Y, end.X, end.Y);
     }
 
-    /// <summary>A drag that turns the group a quarter ahead of it, with the walks of its nearest and farthest company about 2.5 to 1 and the farthest between the floor and the cap, or null.</summary>
+    /// <summary>A vanilla side-by-side drag ahead of the group, with the walks of its nearest and farthest company about 2.5 to 1 and the farthest between the floor and the cap, or null.</summary>
     internal static TrialDrag? PlanArrival(IReadOnlyList<ArrayCompany> companies, float speed, float bipedalRadius)
     {
         var shape = ShapeOf(companies);
         if (shape == null || !IsReal(speed) || speed <= 0f || companies.Count < 2)
             return null;
         var s = shape.Value;
+        var lineLength = Math.Max(companies.Sum(c => c.Width), companies.Sum(c => c.MinWidth))
+            + (companies.Count - 1) * MarshalTuning.GapInLine + 0.05f;
+        var half = lineLength / 2f;
         TrialDrag? best = null;
         var bestMiss = double.MaxValue;
-        foreach (var sign in new[] { 1f, -1f })
+        var acrossMid = (s.Low + s.High) / 2f;
+        var layouts = new (float Across, float DirX, float DirY)[]
+        {
+            (acrossMid, s.RightX, s.RightY),
+            (s.Low, s.ForwardX, s.ForwardY),
+            (s.Low, -s.ForwardX, -s.ForwardY),
+            (s.High, s.ForwardX, s.ForwardY),
+            (s.High, -s.ForwardX, -s.ForwardY),
+        };
+        foreach (var layout in layouts)
         {
             for (var ahead = PlanStepMetres; ahead <= PlanReachMetres; ahead += PlanStepMetres)
             {
-                var candidate = Candidate(companies, s, sign, ahead, bipedalRadius);
+                var candidate = Candidate(companies, s, layout.Across, layout.DirX, layout.DirY, half, ahead, bipedalRadius);
                 if (candidate == null)
                     continue;
                 var drag = candidate.Value;
                 var ratio = drag.Far / Math.Max(drag.Near, 0.001f);
                 var farSeconds = (drag.Far - MarshalTuning.ArrivalSlack) / speed;
-                if (ratio < RatioLow || ratio > RatioHigh || farSeconds < FarSeconds || farSeconds > FarSecondsMax)
+                var nearSeconds = Math.Max(0.0, (drag.Near - MarshalTuning.ArrivalSlack) / speed);
+                if (ratio < RatioLow || ratio > RatioHigh || farSeconds < FarSeconds || farSeconds > FarSecondsMax || !MarshalChecks.SpreadProvesPace(farSeconds, nearSeconds))
                     continue;
                 var miss = Math.Abs(ratio - TargetRatio);
                 if (miss < bestMiss)
@@ -355,25 +379,44 @@ internal static partial class MarshalTrialRules
     internal static bool SideKept(float before, float after, float unitWidth) =>
         IsReal(before) && IsReal(after) && IsReal(unitWidth) && unitWidth > 0f && Math.Abs(after - before) <= unitWidth;
 
-    private static TrialDrag? Candidate(IReadOnlyList<ArrayCompany> companies, Shape s, float sign, float ahead, float bipedalRadius)
+    private static TrialDrag? Candidate(IReadOnlyList<ArrayCompany> companies, Shape s, float across, float dirX, float dirY, float half,
+        float ahead, float bipedalRadius)
     {
-        // The line runs along the group's forward (or back), a quarter turn from its front, as long as the group is wide, ahead of the group.
-        var centre = At(s, (s.Low + s.High) / 2f, s.MaxAlong + ahead);
-        var half = (s.High - s.Low) / 2f;
-        var beginX = centre.X - sign * s.ForwardX * half;
-        var beginY = centre.Y - sign * s.ForwardY * half;
-        var endX = centre.X + sign * s.ForwardX * half;
-        var endY = centre.Y + sign * s.ForwardY * half;
-        var solved = MarshalArraySolver.Solve(companies, beginX, beginY, endX, endY, keepWidths: true, bipedalRadius);
-        if (!solved.Ok || solved.IsLineShort || solved.Placements.Count != companies.Count)
+        var centre = At(s, across, s.MaxAlong + ahead);
+        var beginX = centre.X - dirX * half;
+        var beginY = centre.Y - dirY * half;
+        var endX = centre.X + dirX * half;
+        var endY = centre.Y + dirY * half;
+        if (MarshalArraySolver.Classify(companies, beginX, beginY, endX, endY, bipedalRadius) != ArrayKind.Drag)
             return null;
 
+        var order = MarshalArraySolver.LineOrder(companies, beginX, beginY, endX, endY);
+        var dx = (double)endX - beginX;
+        var dy = (double)endY - beginY;
+        var length = Math.Sqrt(dx * dx + dy * dy);
+        if (length < 1e-9)
+            return null;
+        var ux = dx / length;
+        var uy = dy / length;
+        var available = Math.Max(0.0, length - (companies.Count - 1) * MarshalTuning.GapInLine);
+        var sumWidth = companies.Sum(c => (double)c.Width);
+        var matchWidths = Math.Abs(available - sumWidth) <= 0.1;
+        var sumMinWidth = companies.Sum(c => (double)c.MinWidth);
+        var offset = 0.0;
         var walks = new List<float>(companies.Count);
-        for (var i = 0; i < companies.Count; i++)
+        foreach (var index in order)
         {
-            var dx = (double)solved.Placements[i].X - companies[i].X;
-            var dy = (double)solved.Placements[i].Y - companies[i].Y;
-            walks.Add((float)Math.Sqrt(dx * dx + dy * dy));
+            var c = companies[index];
+            var width = matchWidths
+                ? (double)c.Width
+                : sumMinWidth > 0.0
+                    ? Math.Min(available < sumWidth ? c.Width : double.MaxValue, available * (c.MinWidth / sumMinWidth))
+                    : c.Width;
+            width = Math.Min(width, c.MaxWidth);
+            var targetX = beginX + ux * (width * 0.5 + offset);
+            var targetY = beginY + uy * (width * 0.5 + offset);
+            walks.Add((float)Math.Sqrt(Math.Pow(targetX - c.X, 2) + Math.Pow(targetY - c.Y, 2)));
+            offset += width + MarshalTuning.GapInLine;
         }
 
         return walks.All(IsReal) ? new TrialDrag(beginX, beginY, endX, endY, walks.Min(), walks.Max()) : null;

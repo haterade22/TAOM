@@ -133,7 +133,7 @@ The old curve was keyed by formation group, not by kit. Its Infantry and Cavalry
 
 ### Main weapon in Item0: lance cavalry and named polearm troops (#343, 2026-11-15)
 
-The engine wields the first weapon slot that is not held in the off hand (`Equipment.GetInitialWeaponIndicesToEquip`), so a troop starts the battle with its Item0 weapon in hand. The maintainer's rule: a troop's main weapon is in Item0. P4 in `tools/troop_purpose.py` (`main_weapon_slots`, called through `troop_main_weapon`) applies it to two kinds of troop and leaves every other kit as the designer made it.
+The engine wields the first weapon slot that is not held in the off hand (`Equipment.GetInitialWeaponIndicesToEquip`), so a troop starts the battle with its Item0 weapon in hand. The engine reads Item4 (`ExtraWeaponSlot`) before Item0: its order is Item4, Item0, Item1, Item2, Item3 (`Equipment.cs:623-630`, v1.5.7). Item4 is the slot the engine fills at runtime with a picked-up banner (`Agent.EquipWeaponToExtraSlotAndWield`), so a troop roster keeps it empty: a main-hand item written there would be in hand at spawn whatever Item0 holds. No roster in `Main/_Module/ModuleData` used `slot="Item4"` on 2026-11-29 (`grep -r 'slot="Item4"'`). The maintainer's rule: a troop's main weapon is in Item0. P4 in `tools/troop_purpose.py` (`main_weapon_slots`, called through `troop_main_weapon`) applies it to two kinds of troop and leaves every other kit as the designer made it.
 
 - **Rule A, lance cavalry:** `default_group` Cavalry, a Horse in every battle set (a Horse slot inside the roster, or a troop-level Horse row laid over every roster, as the validator's `_battle_kits` reads it), and a polearm in every battle set that can be couched. Item0 holds a one handed or two handed weapon.
 - **Rule B, named polearm troops:** a word in the English name or the id starts with `spear`, `pike`, `lance` or `halberd` (`names_a_polearm`; `veteranpikeman` counts, `Spiked` does not), the troop carries a polearm in every battle set, and Item0 holds a one handed or two handed weapon.
@@ -154,11 +154,12 @@ The engine wields the first weapon slot that is not held in the off hand (`Equip
 
 **What the formula no longer does:** the Polearm and TwoHanded swap, the Bow and Crossbow swap and the name shifts (`spear`, `sword`, `axe`, `shield` and the rest) are gone (the role table, #343 curve). The kit names the main weapon, and every value follows from it.
 
-**Three validator codes** ([codes](../reference/moduledata-validator-codes.md)):
+**Four validator codes** ([codes](../reference/moduledata-validator-codes.md)):
 
 | Code | Severity | Fires when |
 |---|---|---|
 | `TROOP_ITEM_ZERO_NOT_MAIN` | error | a battle set holds a shield or ammunition in Item0 beside a weapon, so the rule reads no main class from Item0. Commit-gated; no finding in today's data |
+| `TROOP_WEAPON_IN_EXTRA_SLOT` | error | a battle set holds a weapon, a shield or ammunition in Item4, which the engine reads before Item0 (#1666). Commit-gated; no finding in the data of 2026-11-29 |
 | `TROOP_MAIN_WEAPON_NOT_ITEM0` | warning | a lance rider (rule A) or a troop named for its polearm (rule B) still opens a battle set with a one or two handed weapon. Reads `troops/troops_*.xml` and the Fords roster; couchability comes from `taom_schema.couchable_item_ids`, so a rider whose spear cannot be couched is not judged |
 | `TROOP_SKILL_KIT_MISMATCH` | warning | a melee or launcher class is above the main class, a class the troop does not carry is above a carried one of the same kind, or a launcher troop's battle set does not open with its launcher. It becomes an error when the count reaches zero (`TROOP_SKILL_KIT_MISMATCH_SEVERITY` in `tools/taom_schema.py`) |
 

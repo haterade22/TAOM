@@ -1,0 +1,222 @@
+diff --git a/Main/Features/InnRounds/InnRoundsService.cs b/Main/Features/InnRounds/InnRoundsService.cs
+index cd7b4492c..e6caa3a78 100644
+--- a/Main/Features/InnRounds/InnRoundsService.cs
++++ b/Main/Features/InnRounds/InnRoundsService.cs
+@@ -25,7 +25,6 @@ public sealed class InnRoundsService
+ {
+     private const string Tag = "[InnRounds]";
+     private const string CharmSkillId = "Charm";
+-    private const string DefaultDrink = "beer";
+ 
+     private readonly IInnRoundsAdapter _adapter;
+     private readonly HoldsRevealService _holds;
+@@ -39,6 +38,10 @@ public sealed class InnRoundsService
+     private readonly IDedicatedServerProvider _server;
+     private readonly IModLogger _logger;
+ 
++    /// <summary>The round the keeper last priced, so the round the player pays for is the one the line showed.</summary>
++    private RoundQuote? _offered;
++    private RoundKind _offeredKind;
++
+     public InnRoundsService(IInnRoundsAdapter adapter, HoldsRevealService holds, IInnRoundsConfigProvider config,
+         IInnRoundsSettingsProvider settings, IHeroSkillXpAdapter skills, IHeroRenownAdapter renown, IRandomSource random,
+         IMessengerConversationState messenger, ICoopSessionProvider coop, IDedicatedServerProvider server, IModLogger logger)
+@@ -69,10 +72,18 @@ public sealed class InnRoundsService
+     }
+ 
+     /// <summary>The party round on offer, or null when a gate is closed or the party counts nobody.</summary>
+-    public RoundQuote? QuoteParty(RoundLedger ledger) => Quote(RoundKind.Party, ledger, Keeper());
++    public RoundQuote? QuoteParty(RoundLedger ledger) => Offer(RoundKind.Party, Quote(RoundKind.Party, ledger, Keeper()));
+ 
+     /// <summary>The house round on offer, or null when a gate is closed or nobody is in the tavern.</summary>
+-    public RoundQuote? QuoteHouse(RoundLedger ledger) => Quote(RoundKind.House, ledger, Keeper());
++    public RoundQuote? QuoteHouse(RoundLedger ledger) => Offer(RoundKind.House, Quote(RoundKind.House, ledger, Keeper()));
++
++    /// <summary>Remembers the quote a line showed; a hidden line forgets it.</summary>
++    private RoundQuote? Offer(RoundKind kind, RoundQuote? quote)
++    {
++        _offered = quote;
++        _offeredKind = kind;
++        return quote;
++    }
+ 
+     public bool OffersReveal() => Keeper() != null;
+ 
+@@ -89,7 +100,7 @@ public sealed class InnRoundsService
+             return null;
+ 
+         var perHead = PricePerHead(keeper);
+-        var price = heads * perHead;
++        var price = RoundPricing.Total(heads, perHead);
+         var capReached = ledger.UsedOn(_adapter.Today) >= Whole(_config.GetConfig().MaxRoundsPerDay);
+         return new RoundQuote(heads, perHead, price, _adapter.PlayerGold >= price, capReached);
+     }
+@@ -98,9 +109,8 @@ public sealed class InnRoundsService
+     private int PricePerHead(TavernSnapshot keeper)
+     {
+         var config = _config.GetConfig();
+-        var drink = config.CultureDrinks.TryGetValue(keeper.CultureId.ToLowerInvariant(), out var named) ? named : DefaultDrink;
+-        var market = _adapter.DrinkPrice(keeper.SettlementId, drink);
+-        return market is > 0 ? Math.Min(market.Value, Whole(config.MaxPricePerHead)) : Whole(config.FallbackPricePerHead);
++        var market = _adapter.DrinkPrice(keeper.SettlementId, RoundPricing.DrinkOf(config, keeper.CultureId));
++        return RoundPricing.PerHead(config, market);
+     }
+ 
+     /// <summary>Stands a round for the party: pays the town, then raises morale and gives Charm experience. False, with nothing changed, when it cannot be done.</summary>
+@@ -117,9 +127,10 @@ public sealed class InnRoundsService
+ 
+         try
+         {
+-            var quote = Quote(kind, ledger, keeper);
++            var quote = _offered != null && _offeredKind == kind ? _offered : Quote(kind, ledger, keeper);
+             if (quote == null || quote.CapReached || !quote.CanAfford || !_adapter.PayTown(keeper.SettlementId, quote.Price))
+                 return false;
++            _offered = null;
+         }
+         catch (Exception ex)
+         {
+@@ -132,7 +143,7 @@ public sealed class InnRoundsService
+             ledger.Record(_adapter.Today);
+             Reward(kind, keeper);
+         }
+-        catch (Exception ex)
++        catch (InvalidOperationException ex)
+         {
+             _logger.LogError($"{Tag} Rewarding a {kind} round in '{keeper.SettlementId}' failed: {ex.Message}");
+         }
+@@ -152,7 +163,7 @@ public sealed class InnRoundsService
+         else
+         {
+             var renown = Whole(Draw(config.RenownMin, config.RenownMax) * _settings.RenownScale);
+-            if (renown > 0 && !string.IsNullOrEmpty(playerId))
++            if (renown > 0)
+                 _renown.AddClanRenown(playerId!, renown);
+             _adapter.ShowHouseRoundNotice(keeper.CultureId);
+         }
+@@ -185,8 +196,10 @@ public sealed class InnRoundsService
+             return RevealOutcome.Unavailable;
+ 
+         var ask = new RevealAsk(keeper.SettlementId, keeper.AtWarWithPlayer, keeper.Relation);
+-        return _holds.Reveal(ask, price => _adapter.PlayerGold >= price && _adapter.PayTown(keeper.SettlementId, price));
++        return _holds.Reveal(ask, price => CanPay(price) && _adapter.PayTown(keeper.SettlementId, price));
+     }
+ 
+-    private static int Whole(float value) => (int)Math.Round(value, MidpointRounding.AwayFromZero);
++    private bool CanPay(int price) => _adapter.PlayerGold > price;
++
++    private static int Whole(float value) => RoundPricing.Whole(value);
+ }
+diff --git a/Main/Features/InnRounds/RoundPricing.cs b/Main/Features/InnRounds/RoundPricing.cs
+new file mode 100644
+index 000000000..c001cc659
+--- /dev/null
++++ b/Main/Features/InnRounds/RoundPricing.cs
+@@ -0,0 +1,37 @@
++using System;
++
++namespace TAOM.Features.InnRounds;
++
++/// <summary>
++/// The price rules of a round (docs/features/inn-rounds.md), pulled out of <see cref="InnRoundsService"/> so they can be tested
++/// without the service graph: which drink a culture's taverns pour, and what one head's drink costs. Pure functions over the
++/// config and the values the adapter read; nothing here reaches the engine.
++/// </summary>
++public static class RoundPricing
++{
++    public const string DefaultDrink = "beer";
++
++    #region Drink
++
++    /// <summary>The drink of a culture's taverns: its row in <c>cultureDrinks</c>, or beer when it has none.</summary>
++    public static string DrinkOf(InnRoundsConfig config, string cultureId) =>
++        config.CultureDrinks.TryGetValue(cultureId.ToLower(), out var named) ? named : DefaultDrink;
++
++    #endregion
++
++    #region Price
++
++    /// <summary>
++    /// The price of one head's drink: the town market's price, or <c>fallbackPricePerHead</c> when the market cannot say, never
++    /// above <c>maxPricePerHead</c>.
++    /// </summary>
++    public static int PerHead(InnRoundsConfig config, int? market) =>
++        Math.Min(market is > 0 ? market.Value : Whole(config.FallbackPricePerHead), Whole(config.MaxPricePerHead));
++
++    /// <summary>The whole price of a round for <paramref name="heads"/> drinkers.</summary>
++    public static int Total(int heads, int perHead) => heads * perHead;
++
++    #endregion
++
++    public static int Whole(float value) => (int)Math.Round(value, MidpointRounding.AwayFromZero);
++}
+diff --git a/TAOM.Tests/Features/InnRounds/RoundPricingTests.cs b/TAOM.Tests/Features/InnRounds/RoundPricingTests.cs
+new file mode 100644
+index 000000000..61e263b12
+--- /dev/null
++++ b/TAOM.Tests/Features/InnRounds/RoundPricingTests.cs
+@@ -0,0 +1,65 @@
++using Microsoft.VisualStudio.TestTools.UnitTesting;
++using NSubstitute;
++using TAOM.Features.InnRounds;
++
++namespace TAOM.Tests.Features.InnRounds;
++
++[TestClass]
++public class RoundPricingTests
++{
++    [TestMethod]
++    public void DrinkOf_AListedCulture_IsItsRow()
++    {
++        var config = new InnRoundsConfig();
++        config.CultureDrinks["gondor"] = "wine";
++
++        Assert.AreEqual("wine", RoundPricing.DrinkOf(config, "gondor"));
++        Assert.AreEqual("wine", RoundPricing.DrinkOf(config, "Gondor"));
++    }
++
++    [TestMethod]
++    public void DrinkOf_AnUnlistedCulture_IsBeer()
++    {
++        Assert.AreEqual(RoundPricing.DefaultDrink, RoundPricing.DrinkOf(new InnRoundsConfig(), "rohan"));
++        Assert.AreEqual(RoundPricing.DefaultDrink, RoundPricing.DrinkOf(new InnRoundsConfig(), string.Empty));
++    }
++
++    [DataTestMethod]
++    [DataRow(20, 20)]
++    [DataRow(35, 35)]
++    [DataRow(90, 35)]
++    public void PerHead_IsTheMarketPrice_UpToTheCap(int market, int expected)
++    {
++        Assert.AreEqual(expected, RoundPricing.PerHead(new InnRoundsConfig(), market));
++    }
++
++    [DataTestMethod]
++    [DataRow(null)]
++    [DataRow(0)]
++    [DataRow(-4)]
++    public void PerHead_WithoutAMarketPrice_IsTheFallback(int? market)
++    {
++        var config = new InnRoundsConfig();
++
++        Assert.AreEqual(RoundPricing.Whole(config.FallbackPricePerHead), RoundPricing.PerHead(config, market));
++    }
++
++    [TestMethod]
++    public void Total_IsHeadsTimesThePrice()
++    {
++        Assert.AreEqual(RoundPricing.Total(12, 20), 12 * 20);
++    }
++
++    [TestMethod]
++    public void ARound_IsPaidAtTheCurrentPrice_NotAStaleOne()
++    {
++        var f = new InnRoundsFixture();
++        f.Config.CultureDrinks["gondor"] = "wine";
++
++        var quote = f.Service.QuoteParty(f.Ledger)!;
++        Assert.IsTrue(f.Service.StandParty(f.Ledger));
++
++        f.Adapter.Received(1).PayTown(InnRoundsFixture.TownId, quote.Price);
++        Assert.IsFalse(f.Service.QuoteParty(f.Ledger)!.CapReached);
++    }
++}

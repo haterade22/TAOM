@@ -83,6 +83,7 @@ internal sealed partial class CommandTrialHost
         MarshalHoldQueue(false);
         MarshalHoldMark(false);
         MarshalHoldWidths(false);
+        MarshalKeepShapeOff(false);
     }
 
     public bool MarshalQueueArmed => MarshalHooks.QueueArmed;
@@ -112,18 +113,15 @@ internal sealed partial class CommandTrialHost
     public FrontDrag? MarshalPlanFrontDrag(float shiftMetres)
     {
         var group = ArrayCompaniesOfChosen();
-        var front = MarshalTrialRules.FrontLine(group);
-        if (front == null || group.Length < 2)
+        var click = MarshalTrialRules.ClickShift(group, shiftMetres);
+        if (click == null || group.Length < 2)
             return null;
-        var shifted = MarshalTrialRules.ShiftAlong(front.Value, shiftMetres);
-        if (shifted == null)
-            return null;
-        var line = shifted.Value;
-        _dragBegin = GroundPosition(line.BeginX, line.BeginY);
-        _dragEnd = GroundPosition(line.EndX, line.EndY);
+        var point = GroundPosition(click.Value.ClickX, click.Value.ClickY);
+        _dragBegin = point;
+        _dragEnd = point;
         var first = group[0];
         var stagger = System.Math.Abs((group[1].X - first.X) * first.DirX + (group[1].Y - first.Y) * first.DirY);
-        return new FrontDrag(stagger, line.ShiftX, line.ShiftY);
+        return new FrontDrag(stagger, click.Value.ShiftX, click.Value.ShiftY);
     }
 
     public TrialDrag? MarshalPlanArrivalDrag()
@@ -587,6 +585,8 @@ internal sealed partial class CommandTrialHost
     }
 
     public void MarshalThrowersOff(bool off) => MarshalHooks.TrialThrowersOff = off;
+
+    public void MarshalKeepShapeOff(bool off) => MarshalHooks.TrialKeepShapeOff = off;
 
     private string WhyNotIfAdvanced(int company, out ThrowerCensus census)
     {

@@ -22,6 +22,7 @@ using TAOM.Features.DreadAura.Domain;
 using TAOM.Features.DwarfAttacks;
 using TAOM.Features.Elephant;
 using TAOM.Features.FellFoes;
+using TAOM.Features.LightenTheHost;
 using TAOM.Features.LostFooting;
 using TAOM.Features.MixedFormations;
 using TAOM.Features.RaceAbilities;
@@ -35,6 +36,8 @@ using TAOM.Features.SignatureStrikes;
 using TAOM.Features.SignatureStrikes.Domain;
 using TAOM.Features.SmartCavalryAI;
 using TAOM.Features.Stamina;
+using TAOM.Features.WeaponChoice;
+using TAOM.Features.TroopRoles;
 using TAOM.Tests.Migration;
 
 namespace TAOM.Tests.Infrastructure;
@@ -78,6 +81,8 @@ public class HotPathSettingsProvidersTests
     [DataRow(typeof(SiegePropDiagnosticsSettingsProvider))]
     [DataRow(typeof(RaceAbilitySettingsProvider))]
     [DataRow(typeof(StaminaSettingsProvider))]
+    [DataRow(typeof(WeaponChoiceSettingsProvider))]
+    [DataRow(typeof(TroopRoleSettingsProvider))]
     [DataRow(typeof(DwarfAttacksSettingsProvider))]
     [DataRow(typeof(RefugeSettingsProvider))]
     [DataRow(typeof(SignatureStrikesSettingsProvider))]
@@ -90,6 +95,7 @@ public class HotPathSettingsProvidersTests
     [DataRow(typeof(NameplateRelationSettingsProvider))]
     [DataRow(typeof(SeatSettingsProvider))]
     [DataRow(typeof(MarshalSettingsProvider))]
+    [DataRow(typeof(LightenTheHostSettingsProvider))]
     // #746: static, read per hit against a creature bandit. It has no instance to construct, so the counting
     // test below cannot take it: CreatureBanditTuningLiveTests runs the same CountingMcm check on it.
     [DataRow(typeof(CreatureBanditTuning))]
@@ -136,6 +142,8 @@ public class HotPathSettingsProvidersTests
     [DataRow(typeof(ISiegePropDiagnosticsSettingsProvider), typeof(SiegePropDiagnosticsSettingsProvider))]
     [DataRow(typeof(RaceAbilitySettingsProvider), typeof(RaceAbilitySettingsProvider))]
     [DataRow(typeof(StaminaSettingsProvider), typeof(StaminaSettingsProvider))]
+    [DataRow(typeof(WeaponChoiceSettingsProvider), typeof(WeaponChoiceSettingsProvider))]
+    [DataRow(typeof(TroopRoleSettingsProvider), typeof(TroopRoleSettingsProvider))]
     [DataRow(typeof(DwarfAttacksSettingsProvider), typeof(DwarfAttacksSettingsProvider))]
     [DataRow(typeof(IRefugeSettingsProvider), typeof(RefugeSettingsProvider))]
     [DataRow(typeof(ISignatureStrikesSettingsProvider), typeof(SignatureStrikesSettingsProvider))]
@@ -145,6 +153,7 @@ public class HotPathSettingsProvidersTests
     [DataRow(typeof(ILostFootingSettingsProvider), typeof(LostFootingSettingsProvider))]
     [DataRow(typeof(ISeatSettingsProvider), typeof(SeatSettingsProvider))]
     [DataRow(typeof(IMarshalSettingsProvider), typeof(MarshalSettingsProvider))]
+    [DataRow(typeof(ILightenTheHostSettingsProvider), typeof(LightenTheHostSettingsProvider))]
     public void Provider_ResolvesFromARealContainer(Type service, Type implementation)
     {
         using var container = new Container();
@@ -204,6 +213,12 @@ public class HotPathSettingsProvidersTests
         // #1497: the cost scale is read once per mission tick while a battle runs.
         [typeof(StaminaSettingsProvider)] = (() => new StaminaSettingsProvider(),
             nameof(StaminaSettingsProvider.Enabled), nameof(TaomSettings.EnableStamina), () => new TaomSettings()),
+        // #1666: read on every stat update of an AI foot soldier in a battle.
+        [typeof(WeaponChoiceSettingsProvider)] = (() => new WeaponChoiceSettingsProvider(),
+            nameof(WeaponChoiceSettingsProvider.IsSituationEnabled), nameof(TaomSettings.WeaponFavorBySituation), () => new TaomSettings()),
+        // #1649: read once per mission, on the first tick that decides the gate.
+        [typeof(TroopRoleSettingsProvider)] = (() => new TroopRoleSettingsProvider(),
+            nameof(TroopRoleSettingsProvider.Enabled), nameof(TaomSettings.EnableTroopRoles), () => new TaomSettings()),
         // #1087: read on every dwarf's tree decision and every impact.
         [typeof(DwarfAttacksSettingsProvider)] = (() => new DwarfAttacksSettingsProvider(),
             nameof(DwarfAttacksSettingsProvider.Enabled), nameof(TaomSettings.DwarfAttacksEnabled), () => new TaomSettings()),
@@ -240,6 +255,8 @@ public class HotPathSettingsProvidersTests
         // Marshal's Word: the session copies KeepArray and ArriveTogether once per mission screen frame while a battle runs.
         [typeof(MarshalSettingsProvider)] = (() => new MarshalSettingsProvider(),
             nameof(IMarshalSettingsProvider.KeepArray), nameof(TaomSettings.MarshalKeepArray), () => new TaomSettings()),
+        [typeof(LightenTheHostSettingsProvider)] = (() => new LightenTheHostSettingsProvider(),
+            nameof(ILightenTheHostSettingsProvider.IsEnabled), nameof(TaomSettings.EnableLightenTheHost), () => new TaomSettings()),
     };
 
     // The IL rule above proves WHERE MCM is resolved, not THAT the result is kept: an accessor written
@@ -260,6 +277,8 @@ public class HotPathSettingsProvidersTests
     [DataRow(typeof(SiegePropDiagnosticsSettingsProvider))]
     [DataRow(typeof(RaceAbilitySettingsProvider))]
     [DataRow(typeof(StaminaSettingsProvider))]
+    [DataRow(typeof(WeaponChoiceSettingsProvider))]
+    [DataRow(typeof(TroopRoleSettingsProvider))]
     [DataRow(typeof(DwarfAttacksSettingsProvider))]
     [DataRow(typeof(RefugeSettingsProvider))]
     [DataRow(typeof(SignatureStrikesSettingsProvider))]
@@ -272,6 +291,7 @@ public class HotPathSettingsProvidersTests
     [DataRow(typeof(NameplateRelationSettingsProvider))]
     [DataRow(typeof(SeatSettingsProvider))]
     [DataRow(typeof(MarshalSettingsProvider))]
+    [DataRow(typeof(LightenTheHostSettingsProvider))]
     public void Provider_AsksMcmUntilItHasTheSettings_ThenNeverAgain_AndReadsThrough(Type provider)
     {
         var probe = Probes[provider];

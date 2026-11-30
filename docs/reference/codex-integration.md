@@ -1,5 +1,11 @@
 # Claude-to-Codex integration
 
+**Retired as the review path on 2026-11-28 (#1648).** Gemini is the outside adversarial reviewer:
+`/review-gemini` and `/deep-review` Step 0, measured in
+[review-benchmark.md](../features/review-benchmark.md). `/review-codex` is user-only and stays until
+the `/improve` pipeline, which still reads its folder, is moved. The rest of this page describes the
+adapters as they were.
+
 For Codex onboarding, building, research and review, use the
 [Codex operating guide](../ai-includes/codex-operating-guide.md). The
 [shared workflow](../../.ai/README.md) applies to all providers: Codex can be the

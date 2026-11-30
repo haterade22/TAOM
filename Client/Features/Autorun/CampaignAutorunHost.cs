@@ -4,9 +4,11 @@ using System.Linq;
 using SandBox;
 using SandBox.AdvancedStartOptions;
 using TaleWorlds.CampaignSystem;
+using TaleWorlds.CampaignSystem.Actions;
 using TaleWorlds.CampaignSystem.CharacterCreationContent;
 using TaleWorlds.CampaignSystem.GameState;
 using TaleWorlds.CampaignSystem.Party;
+using TaleWorlds.CampaignSystem.ViewModelCollection;
 using TaleWorlds.Core;
 using TaleWorlds.Library;
 using TaleWorlds.MountAndBlade;
@@ -38,6 +40,7 @@ internal sealed class CampaignAutorunHost : ICampaignAutorunHost
     private InquiryData? _offerInquiry;
     private bool? _focusSettingBefore;
     private StoryOutcome? _storyVerdict;
+    private int _births, _oldAgeDeaths;
 
     public CampaignAutorunHost(ScenarioPlan plan)
     {
@@ -162,6 +165,12 @@ internal sealed class CampaignAutorunHost : ICampaignAutorunHost
         var main = MobileParty.MainParty;
         main.IgnoreByOtherPartiesTill(CampaignTime.Never);
         main.SetMoveModeHold();
+        CampaignEvents.HeroCreated.AddNonSerializedListener(this, (_, bornNaturally) => { if (bornNaturally) _births++; });
+        CampaignEvents.HeroKilledEvent.AddNonSerializedListener(this, (_, _, detail, _) =>
+        {
+            if (detail == KillCharacterAction.KillCharacterActionDetail.DiedOfOldAge)
+                _oldAgeDeaths++;
+        });
         return "autosave=off main_party=ignored,hold";
     }
 
@@ -329,6 +338,20 @@ internal sealed class CampaignAutorunHost : ICampaignAutorunHost
         context.InvokeConsequence(index);
         return true;
     }
+
+    /// <summary>The options stage lists the same call's result (CampaignOptionsManager.GetCharacterCreationCampaignOptions), and its toggle calls SetValue.</summary>
+    public int SetCreationOption(string optionId, float value)
+    {
+        var found = CampaignOptionsManager.GetCharacterCreationCampaignOptions().Where(option => option.GetIdentifier() == optionId).ToList();
+        foreach (var option in found)
+            option.SetValue(value);
+        return found.Count;
+    }
+
+    public LifeDeathFacts LifeDeathFacts =>
+        Campaign.Current == null
+            ? default
+            : new LifeDeathFacts(CampaignOptions.IsLifeDeathCycleDisabled, _births, _oldAgeDeaths, Hero.AllAliveHeroes.Count(hero => hero.IsPregnant));
 
     // Autosave off for this process: the SaveHandler skips an autosave when the interval is -1 or the manager says disabled.
     private sealed class NoAutoSaveManager : ISaveManager

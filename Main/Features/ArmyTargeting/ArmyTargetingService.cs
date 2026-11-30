@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using TAOM.Core.Logging;
 using TAOM.Core.Validation;
+using TAOM.Features.HordePlunder;
 
 namespace TAOM.Features.ArmyTargeting;
 
@@ -23,6 +24,7 @@ public class ArmyTargetingService : IArmyTargetingService
     private readonly Dictionary<string, float> _aggressionIndex;
     private readonly Dictionary<string, string[]> _theaterIndex;
     private readonly ArmyTargetFocusRegistry _focus;
+    private readonly HordePlunderService? _hordePlunder;
 
     // One-shot breadcrumbs: each path fires per-army-per-tick, so log the first occurrence
     // (with real values) then stay silent.
@@ -36,10 +38,11 @@ public class ArmyTargetingService : IArmyTargetingService
 
     public ArmyTargetingService(
         IArmyTargetingSettingsProvider settings, IArmyTargetingConfigProvider configProvider, IModLogger logger,
-        ArmyTargetFocusRegistry focus)
+        ArmyTargetFocusRegistry focus, HordePlunderService? hordePlunder = null)
     {
         _settings = settings;
         _focus = focus;
+        _hordePlunder = hordePlunder;
         _logger = logger;
         _config = configProvider.GetConfig() ?? new ArmyTargetingConfig();
         _priorityIndex = BuildPriorityIndex(_config);
@@ -179,6 +182,9 @@ public class ArmyTargetingService : IArmyTargetingService
         if (!FiniteFloatValidator.IsFinite(context.BaseScore) || context.BaseScore <= 0f)
             return context.BaseScore;
 
+        if (context.Mission == ArmyTargetingMission.Raider)
+            return context.BaseScore * (_hordePlunder?.AiRaidScoreMultiplier(context.FactionId) ?? 1f);
+
         if (!_settings.EnableArmyStrategicIntelligence)
             return context.BaseScore;
 
@@ -204,8 +210,8 @@ public class ArmyTargetingService : IArmyTargetingService
                      * GetTheaterWeight(context.FactionId, context.TargetFactionId)
                      * _focus.GetMultiplier(context.Mission, context.TargetSettlementId, context.FactionId);
 
-            // Raider is absent on purpose: vanilla already hard-zeroes raiders past 5 town gaps in
-            // GetDistanceScoreForRaiding.
+            // Raider returned above, with only the Horde Plunder factor: vanilla already hard-zeroes raiders past 5 town
+            // gaps in GetDistanceScoreForRaiding, so TAOM adds no reach term.
             case ArmyTargetingMission.Defender:
                 return context.BaseScore * ResolvedDefenderMultiplier()
                      * _focus.GetMultiplier(context.Mission, context.TargetSettlementId, context.FactionId);

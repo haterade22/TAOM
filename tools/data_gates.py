@@ -190,6 +190,9 @@ GATES = (
                         "*tools/generate_armour_band_clones.py") + ARMOUR_CURVE_GLOBS,
          ("python", "tools/generate_career_kits.py", "--verify"), ("docs/features/career-system.md",),
          note="after any troop add or delete, re-run every generator check, not only the validator"),
+    Gate("troop-roles", "troops, the troop role tables and their tool", TROOP_GLOBS + ("*/troop_roles/*", "*tools/troop_roles.py"),
+         ("python", "tools/troop_roles.py", "--check"), ("docs/features/troop-roles.md",),
+         note="exit 1 stale or a problem, 2 no install or an unreadable file; when stale, re-run with --apply and read the diff"),
     Gate("name-loc", "troops, characters, language files, name generator sources", TROOP_GLOBS + LANG_GLOBS + NAME_LOC_GLOBS,
          ("python", "tools/generate_name_localization_strings.py", "--check"), ("docs/localization/TRANSLATOR_GUIDE.md",)),
     Gate("wanderers", "wanderers, wanderer strings", ("*/taom_wanderers.xml", "*/taom_wanderer_strings.xml"),
@@ -465,6 +468,10 @@ GATES = (
          ("docs/reference/engine/scene-gameentity-scriptcomponent.md",), files=True,
          note="judges the scene files you named, or every live TAOM_Map scene under --all; "
               "a wall placed as a bare prefab instance is not judged"),
+    Gate("terrain-layers", "TAOM and TAOM_Map scene files", ("*/sceneobj/*/scene.xscene", "*tools/check_terrain_layers.py"),
+         ("python", "tools/check_terrain_layers.py"), ("docs/reference/terrain-layer-gate.md",), files=True,
+         note="a node that uses only flora layers (or none) in a season breaks the terrain shader compile; "
+              "the faults listed in KNOWN_FAULTS in the tool are tolerated, with their reasons"),
 )
 
 
@@ -494,7 +501,10 @@ def command_for(gate: Gate, paths, all_mode: bool) -> list:
     argv = [a.replace("{taom_module}", _taom_module()) if "{taom_module}" in a else a for a in gate.cmd]
     if gate.files and not all_mode:
         # a deleted file still selects the gate but cannot be validated; the gate runs bare if none is left
-        argv += [p for p in paths if matches(gate, p) and (REPO / p).exists()]
+        # a gate's own script can match its glob; it is the checker, not a file to check
+        own = {a.lower() for a in gate.cmd if a.lower().endswith(".py")}
+        argv += [p for p in paths if matches(gate, p) and (REPO / p).exists()
+                 and not any(p.replace("\\", "/").lower().endswith(o) for o in own)]
     return argv
 
 

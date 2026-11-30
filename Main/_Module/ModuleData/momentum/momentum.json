@@ -2,6 +2,7 @@
   "enabled": true,
   "victoryEnabled": false,
   "victoryThreshold": 500,
+  "minimumWarDaysForVictory": 168,
   "events": {
     "maxBattleMomentum": 350,
     "siegeMomentum": 400,

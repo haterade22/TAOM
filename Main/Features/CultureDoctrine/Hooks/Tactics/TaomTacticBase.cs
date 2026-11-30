@@ -44,7 +44,7 @@ namespace TAOM.Features.CultureDoctrine.Hooks.Tactics;
 /// </summary>
 public abstract class TaomTacticBase : TacticComponent
 {
-    private readonly DoctrinePlan _plan;
+    private readonly DoctrinePlan _basePlan;
     private readonly float _multiplier;
     private readonly TacticPhaseMachine _machine = new TacticPhaseMachine();
     private readonly VolleyControl _volley = new VolleyControl();
@@ -56,16 +56,20 @@ public abstract class TaomTacticBase : TacticComponent
     private bool _joined;
     private bool _standing;
     private volatile bool _failed;
+    private volatile DoctrinePlan _plan;
     private volatile string _status = "idle";
     private string _statusSuffix = "";
 
     protected TaomTacticBase(Team team, DoctrinePlan plan, float multiplier)
         : base(team)
     {
-        _plan = plan ?? throw new ArgumentNullException(nameof(plan));
+        _basePlan = plan ?? throw new ArgumentNullException(nameof(plan));
+        _plan = plan;
         _multiplier = multiplier;
     }
 
+    /// <summary>The plan this tactic runs now: its own, or the variant for a team that holds a routed foot vanguard
+    /// (<see cref="DoctrinePlan.PlanFor"/>), chosen at every recount.</summary>
     public DoctrinePlan Plan => _plan;
     public bool Failed => _failed;
     public string Status => _status;
@@ -298,10 +302,17 @@ public abstract class TaomTacticBase : TacticComponent
         return phase + suffix + (_plan.HasVolleyControl ? ":" + _volley.Status : "");
     }
 
+    /// <summary>
+    /// The recount: the plan's split, then the slots. A plan with a foot-vanguard variant runs it only while a routed
+    /// HeavyInfantry block holds troops (the plan is chosen first, so the split below is the chosen plan's); with none the
+    /// plan is the tactic's own, as it was before the variant. The vanguard formation, mumak or foot, is left out of its
+    /// class's consolidation so the routed troops stay a block of their own; an EMPTY one is not (see the doctrine doc).
+    /// </summary>
     protected override void ManageFormationCounts()
     {
         var formations = FormationsIncludingEmpty;
         Formation? vanguard = null;
+        _plan = _basePlan.PlanFor(_basePlan.Vanguarded != null && FormationSlots.VanguardOf(formations, FormationSlots.FootVanguardClass) != null);
         switch (_plan.Split)
         {
             case FormationSplit.OneOneOneOne:
@@ -320,7 +331,7 @@ public abstract class TaomTacticBase : TacticComponent
                 // not: the engine's split takes any empty formation as a transfer target
                 // before it asks the predicate (`TacticComponent.cs:229-259`), and a slot that
                 // holds no vanguard is just the vanilla 1/1/2/1 with the weight already 0.
-                vanguard = FormationSlots.VanguardOf(formations);
+                vanguard = FormationSlots.VanguardOf(formations, FormationSlots.MumakVanguardClass);
                 if (vanguard == null)
                 {
                     ManageFormationCounts(1, 1, 2, 1);
@@ -330,7 +341,20 @@ public abstract class TaomTacticBase : TacticComponent
                 SplitFormationClassIntoGivenNumber(f => f.QuerySystem.IsRangedFormation, 1);
                 SplitFormationClassIntoGivenNumber(f => f.QuerySystem.IsCavalryFormation && f != vanguard, 2);
                 SplitFormationClassIntoGivenNumber(f => f.QuerySystem.IsRangedCavalryFormation, 1);
-                vanguard = FormationSlots.VanguardOf(formations);
+                vanguard = FormationSlots.VanguardOf(formations, FormationSlots.MumakVanguardClass);
+                break;
+            case FormationSplit.OneOneTwoOneFootVanguard:
+                vanguard = FormationSlots.VanguardOf(formations, FormationSlots.FootVanguardClass);
+                if (vanguard == null)
+                {
+                    ManageFormationCounts(1, 1, 2, 1);
+                    break;
+                }
+                SplitFormationClassIntoGivenNumber(f => f.QuerySystem.IsInfantryFormation && f != vanguard, 1);
+                SplitFormationClassIntoGivenNumber(f => f.QuerySystem.IsRangedFormation, 1);
+                SplitFormationClassIntoGivenNumber(f => f.QuerySystem.IsCavalryFormation, 2);
+                SplitFormationClassIntoGivenNumber(f => f.QuerySystem.IsRangedCavalryFormation, 1);
+                vanguard = FormationSlots.VanguardOf(formations, FormationSlots.FootVanguardClass);
                 break;
             default:
                 ManageFormationCounts(1, 1, 2, 1);

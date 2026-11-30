@@ -57,6 +57,12 @@
 	<string id="str_key_description.TaomMarshalHotKeyCategory_544" text="{=taom_key_marshal_word_desc}Press with a company selected, and its archers who hold a drawn bow loose together. Defaults to M." />
 	<string id="str_key_name.TaomMarshalHotKeyCategory_545" text="{=taom_key_marshal_hold}Hold the Line (TAOM)" />
 	<string id="str_key_description.TaomMarshalHotKeyCategory_545" text="{=taom_key_marshal_hold_desc}Press with a company selected: its shielded foot soldiers in a shield wall, circle or square stop attacking and keep their places, and strike back for a few seconds when wounded. A charge, a retreat or a second press lets them fight. Defaults to Period." />
+	<string id="str_key_name.TaomMarshalHotKeyCategory_546" text="{=taom_key_marshal_ride_to_ruin}Ride to Ruin (TAOM)" />
+	<string id="str_key_description.TaomMarshalHotKeyCategory_546" text="{=taom_key_marshal_ride_to_ruin_desc}Hold while you give a Move or a line, and the company walks there and charges any enemy company that comes near on the way, then walks on. Archers stop and shoot instead. Defaults to Semicolon." />
+	<string id="str_key_name.TaomMarshalHotKeyCategory_547" text="{=taom_key_marshal_keep_watch}Keep Watch (TAOM)" />
+	<string id="str_key_description.TaomMarshalHotKeyCategory_547" text="{=taom_key_marshal_keep_watch_desc}Hold while you give a Move or a line, and the company holds the point and charges any enemy company that enters the circle around it, then walks back. Archers stop and shoot instead. Defaults to Apostrophe." />
+	<string id="str_key_name.TaomMarshalHotKeyCategory_548" text="{=taom_key_marshal_all_routes}Show All Routes (TAOM)" />
+	<string id="str_key_description.TaomMarshalHotKeyCategory_548" text="{=taom_key_marshal_all_routes_desc}Hold in the Seat of Seeing to show the road of every company of yours that has soldiers, beside the selected ones. Defaults to Space." />
 
 	<!-- Realm Borders (#698), under Options > Keybindings > Campaign Map. Same numbering rule as
 	     above: the trailing number is the game key id, kept in step with
@@ -154,6 +160,20 @@
 	<string id="str_campaign_starting_options_description.taom_wotr_custom_day2" text="{=taom_aso_desc_custom_day2}The campaign day on which the full war begins. It always comes after the first day." />
 	<string id="str_campaign_starting_options_name.taom_troop_weight" text="{=taom_aso_name_troop_weight}Troop Weight" />
 	<string id="str_campaign_starting_options_description.taom_troop_weight" text="{=taom_aso_desc_troop_weight}Elite troops take more room in your party: elites 2x, level 41 and higher elites 3x, warg riders 2x, cave trolls 4x, mumakil 10x. This campaign keeps your choice." />
+
+	<!-- Realm power (docs/features/faction-power.md): a preset list and, under Custom, one slider per realm. The slider
+	     labels come from the realm catalog at run time (FactionPowerStartScreen.cs), so only these rows are fixed. -->
+	<string id="str_campaign_starting_options_category_name.taom_realm_power" text="{=taom_aso_cat_realm_power}Realm power" />
+	<string id="str_campaign_starting_options_name.taom_fp_preset" text="{=taom_aso_name_fp_preset}Realm power" />
+	<string id="str_campaign_starting_options_description.taom_fp_preset" text="{=taom_aso_desc_fp_preset}How strong the realms are in this campaign. Standard changes nothing, the two side presets set that side's realms to 150 percent of their usual strength, and Custom shows one slider per realm. Your own clan is never changed." />
+	<string id="str_campaign_starting_options_item_name.taom_fp_preset_standard" text="{=taom_aso_item_fp_standard}Standard" />
+	<string id="str_campaign_starting_options_item_description.taom_fp_preset_standard" text="{=taom_aso_item_desc_fp_standard}Every realm at its usual strength." />
+	<string id="str_campaign_starting_options_item_name.taom_fp_preset_evil50" text="{=taom_aso_item_fp_evil50}Shadow +50%" />
+	<string id="str_campaign_starting_options_item_description.taom_fp_preset_evil50" text="{=taom_aso_item_desc_fp_evil50}Every realm of the Shadow at 150 percent of its usual strength." />
+	<string id="str_campaign_starting_options_item_name.taom_fp_preset_free50" text="{=taom_aso_item_fp_free50}Free Peoples +50%" />
+	<string id="str_campaign_starting_options_item_description.taom_fp_preset_free50" text="{=taom_aso_item_desc_fp_free50}Every realm of the Free Peoples at 150 percent of its usual strength." />
+	<string id="str_campaign_starting_options_item_name.taom_fp_preset_custom" text="{=taom_aso_item_fp_custom}Custom" />
+	<string id="str_campaign_starting_options_item_description.taom_fp_preset_custom" text="{=taom_aso_item_desc_fp_custom}Set each realm yourself with the sliders below, from 50 to 200 percent." />
 
 	<!-- Phase 2 rules: three on/off rules and the Alignment rules preset (Standard follows the mod options). -->
 	<string id="str_campaign_starting_options_name.taom_war_can_be_won" text="{=taom_aso_name_war_can_be_won}War can be won" />

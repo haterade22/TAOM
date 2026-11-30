@@ -1856,13 +1856,14 @@ class SeatOfSeeingManifestTests(unittest.TestCase):
     FIGHT_ON = "taom.seat-of-seeing.fight-on"
     TAKE = "taom.seat-of-seeing.take"
     TIME = "taom.seat-of-seeing.time"
+    TIME_BUTTONS = "taom.seat-of-seeing.time-buttons"
     RISE = "taom.seat-of-seeing.rise"
     PANEL_CLICK = "taom.seat-of-seeing.panel-click"
     COMMAND = "taom.seat-of-seeing.command"
     STAGE_ONE = (ENTER, FRAMES, LEAVE, GLIDE)
     NEW = (CURSOR, FOCUS, REOPENED, HIDE, KEEP, LET_GO)
     STAGE_FOUR_FIVE = (FIGHT_ON, TAKE)
-    STAGE_SIX_SEVEN = (TIME, RISE)
+    STAGE_SIX_SEVEN = (TIME, TIME_BUTTONS, RISE)
     STAGE_M7 = (PANEL_CLICK, COMMAND)
     EARLIER = STAGE_ONE + NEW
     ALL = EARLIER + STAGE_FOUR_FIVE + STAGE_SIX_SEVEN + STAGE_M7
@@ -1907,6 +1908,19 @@ class SeatOfSeeingManifestTests(unittest.TestCase):
         for check_id in self.ALL:
             with self.subTest(check_id=check_id):
                 self.assertEqual(verdict_of(out, check_id), "PASS", out)
+
+    def test_a_time_buttons_fault_fails_the_time_buttons_check(self):
+        # SeatTimeButtonsSession.Fault writes only its own [SeatOfSeeing][TimeButtons] line, never the Seat fault check.
+        code, out, _ = self.judge("seat_time_buttons_fault.txt")
+        self.assertEqual(code, 1, out)
+        self.assertEqual(verdict_of(out, self.TIME_BUTTONS), "FAIL", out)
+        self.assertEqual(verdict_of(out, self.ENTER), "PASS", out)
+
+    def test_a_missing_time_buttons_prefab_fails_the_time_buttons_check(self):
+        # SeatTimeButtonsAdapter logs a missing prefab or a failed layer build after the shown pass line.
+        code, out, _ = self.judge("seat_time_buttons_prefab_missing.txt")
+        self.assertEqual(code, 1, out)
+        self.assertEqual(verdict_of(out, self.TIME_BUTTONS), "FAIL", out)
 
     def test_a_latched_fault_fails_every_check(self):
         code, out, _ = self.judge("seat_fault.txt")
@@ -2068,7 +2082,7 @@ class SeatOfSeeingManifestTests(unittest.TestCase):
 
     def test_each_failure_line_of_the_feature_fails_the_enter_check(self):
         for fixture in ("seat_could_not_start.txt", "seat_hotkey_failed.txt", "seat_order_ray_failed.txt", "seat_enter_failed.txt", "seat_patch_failed.txt",
-                        "seat_order_panel_anchor.txt"):
+                        "seat_order_panel_anchor.txt", "seat_cards_failed.txt", "seat_standards_failed.txt"):
             with self.subTest(fixture=fixture):
                 self.t = Tree(self)
                 self.t.real_manifest(self.NAME)
@@ -2081,18 +2095,24 @@ class SeatOfSeeingManifestTests(unittest.TestCase):
         self.assertEqual(code, 1, out)
         self.assertEqual(verdict_of(out, self.FIGHT_ON), "FAIL", out)
 
-    def test_every_error_line_the_feature_writes_at_a_fixed_prefix_fails_the_enter_check(self):
-        """A new LogError of the Seat that no fail pattern names would read PASS under --issue 0 while the trial judge fails the run."""
+    def test_every_error_line_the_feature_writes_at_a_fixed_prefix_fails_an_unscoped_seat_check(self):
+        """A new LogError of the Seat that no unscoped fail pattern names (or lists as non-fatal) would read PASS under --issue 0 while the trial judge fails the run."""
+        non_fatal = ("[SeatOfSeeing][Cards] no portrait for ",)
         found = []
-        for root in (REPO / "Client/Features/SeatOfSeeing", REPO / "Main/Features/SeatOfSeeing"):
+        for root in (REPO / "Client/Features/SeatOfSeeing", REPO / "Main/Features/SeatOfSeeing", REPO / "Client/Adapters"):
             for path in root.rglob("*.cs"):
-                found += re.findall(r'LogError\(\s*\$?"(\[SeatOfSeeing\] [^"{:]+)', path.read_text(encoding="utf-8"))
+                found += re.findall(r'(?:LogError|_logError)\(\s*\$?"(\[SeatOfSeeing\](?:\[\w+\])? [^"{:]+)', path.read_text(encoding="utf-8"))
         found = [line for line in found if "the Seat failed" not in line]  # the fault line has its own check
-        self.assertGreaterEqual(len(found), 4, found)
-        fails = self.check(self.ENTER).fails
+        self.assertGreaterEqual(len(found), 10, found)
+        fails = [p for c in self.manifest().checks if c.id.startswith("taom.seat-of-seeing.") and c.scope is None for p in c.fails]
         for line in found:
             with self.subTest(line=line):
-                self.assertTrue(any(p.search(line) for p in fails), line)
+                if line in non_fatal:
+                    self.assertFalse(any(p.search(line) for p in fails), line)
+                else:
+                    self.assertTrue(any(p.search(line) for p in fails), line)
+        for line in non_fatal:
+            self.assertIn(line, found, line)
 
     def test_a_session_of_refused_key_presses_is_not_reached_and_says_why(self):
         code, out, _ = self.judge("seat_skips_only.txt")
@@ -2323,6 +2343,7 @@ class MarshalsWordManifestTests(unittest.TestCase):
     PATIENCE = PREFIX + "patience"
     CLEARED = PREFIX + "cleared"
     DECLINED = PREFIX + "declined"
+    SHAPE_KEPT = PREFIX + "shape-kept"
     ARRAY = PREFIX + "array"
     MARCH = PREFIX + "march"
     SPREAD = PREFIX + "march-spread"
@@ -2343,8 +2364,11 @@ class MarshalsWordManifestTests(unittest.TestCase):
     THROWERS_THROW = PREFIX + "throwers-throw"
     THROWERS_MELEE = PREFIX + "throwers-melee"
     THROWERS_COST = PREFIX + "throwers-cost"
-    STAGE_TWO = [CAPTURED, STARTED, FINISHED, PATIENCE, CLEARED, DECLINED, ARRAY, MARCH, SPREAD]
-    NEW = [FIRE, WORD, HOLD, RELEASE, MARK, EFFECT, MASSED, HOLD_TOGGLE, HOLD_LINE, HOLD_SLOT, HOLD_STRIKE, SQUARE, SPACING, THROWERS_STAND, THROWERS_THROW, THROWERS_MELEE, THROWERS_COST]
+    ARROWS = PREFIX + "arrows"
+    STANCE = PREFIX + "stance"
+    RANGE_ARC = PREFIX + "range-arc"
+    STAGE_TWO = [CAPTURED, STARTED, FINISHED, PATIENCE, CLEARED, DECLINED, SHAPE_KEPT, ARRAY, MARCH, SPREAD]
+    NEW = [FIRE, WORD, HOLD, RELEASE, MARK, EFFECT, MASSED, HOLD_TOGGLE, HOLD_LINE, HOLD_SLOT, HOLD_STRIKE, SQUARE, SPACING, THROWERS_STAND, THROWERS_THROW, THROWERS_MELEE, THROWERS_COST, ARROWS, STANCE, RANGE_ARC]
     ALL = STAGE_TWO + NEW
 
     def setUp(self):

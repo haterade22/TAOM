@@ -16,6 +16,7 @@ public class CombatMechanicsConfig
     public ShieldPenetrationConfig ShieldPenetration { get; set; } = new ShieldPenetrationConfig();
     public ShieldBashConfig ShieldBash { get; set; } = new ShieldBashConfig();
     public CleavingBlowsConfig CleavingBlows { get; set; } = new CleavingBlowsConfig();
+    public TrollStrikesConfig TrollStrikes { get; set; } = new TrollStrikesConfig();
 
     // Keyed by race NAME (precedent: raceage/race_age_config.json). Keys are validated against
     // IRaceManager.IsValidRaceName lazily (RaceCombatModifiersResolver) because the race registry
@@ -37,8 +38,8 @@ public class CombatMechanicsConfig
         // #610: trolls share weight 160 with uruks, so once the weight term stops protecting the
         // heavy victims (MinPenetrationFactor 1.0) the race row is what keeps a troll on its feet
         // against a horse: 4.0 puts the threshold far above any horse charge; a mumak is Branch A.
-        ["cave_troll"] = new RaceCombatModifiers { KnockdownResistanceMultiplier = 4.0f, BaseHitPoints = 200 },
-        ["hill_troll"] = new RaceCombatModifiers { KnockdownResistanceMultiplier = 4.0f, BaseHitPoints = 200 },
+        ["cave_troll"] = new RaceCombatModifiers { KnockdownResistanceMultiplier = 4.0f, BaseHitPoints = 1000, IncomingDamageMultiplier = 0.5f },
+        ["hill_troll"] = new RaceCombatModifiers { KnockdownResistanceMultiplier = 4.0f, BaseHitPoints = 1000, IncomingDamageMultiplier = 0.5f },
     };
 }
 
@@ -184,6 +185,72 @@ public class CleavingBlowsConfig
     public float MinRemainingMomentum { get; set; } = 0.25f;
     public int MaxTargetsPerSwing { get; set; } = 3;
     public bool IncludeMountedAttackers { get; set; } = false;
+}
+
+/// <summary>
+/// Troll Strikes: a listed troll's weapon blows cannot be blocked, sweep through several enemies and send them flying
+/// (docs/features/combat-mechanics.md, "Troll Strikes"). The compiled values must match the shipped JSON.
+/// </summary>
+public class TrollStrikesConfig
+{
+    public bool Enabled { get; set; } = true;
+
+    /// <summary>Monster ids, not races.</summary>
+    public List<string> MonsterIds { get; set; } = new List<string> { "cave_troll", "hill_troll" };
+
+    /// <summary>Every block is crushed through, shields included.</summary>
+    public bool Unblockable { get; set; } = true;
+
+    /// <summary>The share of the blow that reaches the man behind a crushed shield block, and behind a crushed weapon block.</summary>
+    public float ShieldCrushDamageMultiplier { get; set; } = 0.5f;
+    public float WeaponCrushDamageMultiplier { get; set; } = 1f;
+
+    /// <summary>One swing strikes up to this many enemies, the first included; each is hit with the carry factor of the one before.</summary>
+    public bool SweepEnabled { get; set; } = true;
+    public int MaxTargetsPerSwing { get; set; } = 5;
+    public float MomentumCarryFactor { get; set; } = 0.9f;
+
+    /// <summary>A hit throws the victim back; one of at least the minimum damage, times his race's knockdown resistance, floors him.</summary>
+    public bool KnockdownEnabled { get; set; } = true;
+    public int KnockdownMinDamage { get; set; } = 10;
+
+    /// <summary>False keeps the man whose shield block was crushed on his feet.</summary>
+    public bool ShieldBlockerKnockedDown { get; set; } = false;
+
+    /// <summary>A rider is unhorsed where a man on foot would be floored.</summary>
+    public bool DismountRiders { get; set; } = true;
+
+    /// <summary>Victims a troll never throws.</summary>
+    public List<string> KnockdownImmuneMonsterIds { get; set; } = new List<string>
+    {
+        "cave_troll", "hill_troll", "taom_war_elephant", "taom_mumakil", "spider", "sauron",
+    };
+
+    /// <summary>
+    /// A troll's strike on a body deals a rolled damage between these two, whatever the armour and the engine's own number;
+    /// both 0 keeps the engine's damage. The victim's own reductions still apply after it.
+    /// </summary>
+    public int MinDamage { get; set; } = 50;
+    public int MaxDamage { get; set; } = 70;
+
+    /// <summary>The man behind a crushed shield takes this share of the rolled damage (0.5: 25 to 35); the shield absorbs the rest.</summary>
+    public float ShieldBearerDamageShare { get; set; } = 0.5f;
+
+    /// <summary>A shield that meets a troll's strike loses at least this share of its full hit points; 0 keeps the engine's shield damage.</summary>
+    public float ShieldDamageShare { get; set; } = 0.3f;
+
+    /// <summary>
+    /// A blocker whose block was crushed and whom the engine's own blow has not reached after the delay is struck by a blow
+    /// TAOM registers itself, so a crushed block never saves him.
+    /// </summary>
+    public bool BlockFollowThrough { get; set; } = true;
+    public float BlockFollowThroughDelaySeconds { get; set; } = 0.1f;
+
+    /// <summary>
+    /// The mission side plays the heavy fall, or the knock-back for a man who keeps his feet, on every man a strike throws,
+    /// from the side the blow came, so the throw shows whatever native makes of the blow's flags.
+    /// </summary>
+    public bool ThrowAnimation { get; set; } = true;
 }
 
 public class CreatureCombatConfig

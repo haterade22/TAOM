@@ -111,6 +111,28 @@ public class MarshalTrialRulesTests
     }
 
     [TestMethod]
+    public void ClickShift_ThroughTheRealSolver_ClassifiesAsClickAndKeepsOffsets()
+    {
+        foreach (var group in new[] { SideBySide(), Staggered() })
+        {
+            var click = MarshalTrialRules.ClickShift(group, MarshalTrialRules.ShiftMetres)!.Value;
+            var kind = MarshalArraySolver.Classify(group, click.ClickX, click.ClickY, click.ClickX, click.ClickY, Bipedal);
+
+            Assert.AreEqual(ArrayKind.Click, kind);
+            Assert.IsFalse(MarshalShapeRules.LeavesDragToVanilla(kind, group.Length));
+            var solved = MarshalArraySolver.Solve(group, click.ClickX, click.ClickY, click.ClickX, click.ClickY, keepWidths: false, Bipedal);
+            Assert.IsTrue(solved.Ok);
+            Assert.IsTrue(solved.IsLineShort);
+            for (var i = 0; i < group.Length; i++)
+            {
+                var miss = MarshalTrialRules.ShiftMiss(group[i].X, group[i].Y, click.ShiftX, click.ShiftY, solved.Placements[i].X, solved.Placements[i].Y);
+                Assert.IsTrue(MarshalTrialRules.ShiftFollowed(miss), "company " + i + " missed by " + miss);
+            }
+            Assert.IsTrue(MarshalTrialRules.OffsetKept(group[1].X - group[0].X, group[1].Y - group[0].Y, solved.Placements[1].X - solved.Placements[0].X, solved.Placements[1].Y - solved.Placements[0].Y));
+        }
+    }
+
+    [TestMethod]
     public void ShiftProves_NeedsAtLeastFifteenMetres_OfRealNumbers()
     {
         Assert.IsTrue(MarshalTrialRules.ShiftProves(0f, -15f));
@@ -191,17 +213,44 @@ public class MarshalTrialRulesTests
     }
 
     [TestMethod]
-    public void PlanArrival_ThePlannedLine_ThroughTheRealSolver_GivesTheWalksItNames()
+    public void PlanArrival_ThePlannedLine_ThroughVanillaSideBySideLayout_GivesTheWalksItNames_AndProvesPace()
     {
-        var group = SideBySide(60f);
-        var plan = MarshalTrialRules.PlanArrival(group, 4f, Bipedal)!.Value;
+        var stagedColumn = new[] { Company(0, 0f, 0f), Company(1, MarshalTrialRules.ColumnSideMetres, -MarshalTrialRules.ColumnBehindMetres) };
+        foreach (var group in new[] { SideBySide(60f), stagedColumn })
+        {
+            var plan = MarshalTrialRules.PlanArrival(group, 4f, Bipedal)!.Value;
+            var kind = MarshalArraySolver.Classify(group, plan.BeginX, plan.BeginY, plan.EndX, plan.EndY, Bipedal);
+            Assert.AreEqual(ArrayKind.Drag, kind);
+            Assert.IsTrue(MarshalShapeRules.LeavesDragToVanilla(kind, group.Length));
 
-        var solved = MarshalArraySolver.Solve(group, plan.BeginX, plan.BeginY, plan.EndX, plan.EndY, keepWidths: true, Bipedal);
+            var order = MarshalArraySolver.LineOrder(group, plan.BeginX, plan.BeginY, plan.EndX, plan.EndY);
+            var dx = (double)plan.EndX - plan.BeginX;
+            var dy = (double)plan.EndY - plan.BeginY;
+            var length = Math.Sqrt(dx * dx + dy * dy);
+            var ux = dx / length;
+            var uy = dy / length;
+            var available = Math.Max(0.0, length - (group.Length - 1) * 1.5);
+            var sumWidth = group.Sum(c => (double)c.Width);
+            var sumMinWidth = group.Sum(c => (double)c.MinWidth);
+            var matchWidths = Math.Abs(available - sumWidth) <= 0.1;
+            var offset = 0.0;
+            var walks = new List<double>(group.Length);
+            foreach (var index in order)
+            {
+                var c = group[index];
+                var width = matchWidths ? c.Width : Math.Min(available < sumWidth ? c.Width : double.MaxValue, available * (c.MinWidth / sumMinWidth));
+                width = Math.Min(width, c.MaxWidth);
+                var px = plan.BeginX + ux * (width * 0.5 + offset);
+                var py = plan.BeginY + uy * (width * 0.5 + offset);
+                walks.Add(Math.Sqrt(Math.Pow(px - c.X, 2) + Math.Pow(py - c.Y, 2)));
+                offset += width + 1.5;
+            }
 
-        var walks = group.Select((c, i) => Math.Sqrt(Math.Pow(solved.Placements[i].X - c.X, 2) + Math.Pow(solved.Placements[i].Y - c.Y, 2))).ToArray();
-        Assert.AreEqual(plan.Near, walks.Min(), 0.01);
-        Assert.AreEqual(plan.Far, walks.Max(), 0.01);
-        Assert.IsFalse(solved.IsLineShort, "a drag, not a click");
+            Assert.AreEqual(plan.Near, walks.Min(), 0.01);
+            Assert.AreEqual(plan.Far, walks.Max(), 0.01);
+            Assert.IsTrue(MarshalChecks.SpreadProvesPace((walks.Max() - MarshalTuning.ArrivalSlack) / 4.0,
+                Math.Max(0.0, (walks.Min() - MarshalTuning.ArrivalSlack) / 4.0)));
+        }
     }
 
     [TestMethod]

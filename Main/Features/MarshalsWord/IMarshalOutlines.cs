@@ -5,7 +5,8 @@ internal interface IMarshalOutlines
 {
     int PaintedCount { get; }
 
-    void Pass(double now, bool show);
+    /// <summary>One pass at most every quarter second. <paramref name="show"/> is Marshal's Word's own outlines; <paramref name="hover"/> adds the enemy company under the cursor where no other outline sits.</summary>
+    void Pass(double now, bool show, bool hover = false);
 
     void ClearAll();
 

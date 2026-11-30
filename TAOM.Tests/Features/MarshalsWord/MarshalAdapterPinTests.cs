@@ -16,6 +16,7 @@ public class MarshalAdapterPinTests
     private const string Module = "Main/Features/MarshalsWord/MarshalsWordModule.cs";
     private const string ScreenAdapter = "Client/Adapters/OrderFlagPool.cs";
     private const string Payload = "Main/Adapters/MarshalOrderPayload.cs";
+    private const string TrialHost = "Client/Features/MarshalsWord/Trial/CommandTrialHost.Marshal.cs";
 
     // Comments stripped and every run of white space made one space, so a pin survives a reformat but not a changed statement.
     private static string Code(string path) => Regex.Replace(RepoPaths.ReadSource(path, stripComments: true), @"\s+", " ");
@@ -160,15 +161,81 @@ public class MarshalAdapterPinTests
     // ---- keep the array (build-spec 6.1 to 6.3) ----
 
     [TestMethod]
-    public void TryTakeOver_RefusesDeploymentFewerThanTwoCompaniesAndAnotherTeam()
+    public void TryTakeOver_RefusesDeploymentNoCompanyAndAnotherTeam_AndAsksTheSettingThatMatchesTheCount()
     {
-        // 6.1: Deployment has its own position rules (OrderController.cs, SimulateNewOrderWithFrameAndWidth), a takeover needs two or more
-        // companies, and every one must be the player's team's.
+        // 6.1: Deployment has its own position rules (OrderController.cs, SimulateNewOrderWithFrameAndWidth), and every company must be the player's
+        // team's. Two or more need Keep the Array, one alone needs Keep the Shape.
         var take = Member(ArrayLayout, "internal static bool TryTakeOver(");
 
         StringAssert.Contains(take, "if (mission == null || mission.Mode == MissionMode.Deployment) return false;");
-        StringAssert.Contains(take, "if (group.Count < 2 || !group.All(f => IsOurs(f, mission.PlayerTeam))) return false;");
+        StringAssert.Contains(take, "if (group.Count == 0 || (group.Count < 2 ? !MarshalHooks.KeepShape : !MarshalHooks.KeepArray)) return false;");
+        StringAssert.Contains(take, "if (!group.All(f => IsOurs(f, mission.PlayerTeam))) return false;");
         StringAssert.Contains(Member(ArrayLayout, "private static bool IsOurs("), "f.Team == playerTeam && !(f.IsAIControlled && f.PlayerOwner == null) && f.CountOfUnitsWithoutDetachedOnes > 0;");
+    }
+
+    [TestMethod]
+    public void TryTakeOver_OneCompany_NeedsAShapedArrangementAndALongLine_BecauseAShortLineIsAClickVanillaAlreadyKeeps()
+    {
+        // OrderController.cs:1564 spares a width on the short line branch; :1576 writes FormOrderCustom on the long one, which stretches a circle
+        // (FormOrder.cs:116-118) or a square (:132) and transposes a column (:89-93).
+        var take = Member(ArrayLayout, "internal static bool TryTakeOver(");
+
+        StringAssert.Contains(take, "if (group.Count == 1 && !MarshalShapeRules.TakesOne(ShapeOf(group[0]), MarshalHooks.KeepShape, solved.IsLineShort)) return false;");
+    }
+
+    [TestMethod]
+    public void TryTakeOver_LeavesADragToVanillaOnlyForTwoOrMoreCompanies_SoALoneShapedCompanyStaysWithTaom()
+    {
+        var take = Member(ArrayLayout, "internal static bool TryTakeOver(");
+
+        Assert.IsFalse(take.Contains("kind != ArrayKind.Click"));
+        StringAssert.Contains(take, "if (kind == ArrayKind.Unusable) return false;");
+        StringAssert.Contains(take, "if (MarshalShapeRules.LeavesDragToVanilla(kind, group.Count))");
+        Assert.IsTrue(take.IndexOf("MarshalShapeRules.LeavesDragToVanilla(kind, group.Count)", System.StringComparison.Ordinal)
+            < take.IndexOf("MarshalArraySolver.Solve(", System.StringComparison.Ordinal));
+    }
+
+    [TestMethod]
+    public void MarshalPlanFrontDrag_PlansAClickAtTheShiftedOrigin_BecauseAGroupDragGoesToVanilla()
+    {
+        var plan = Member(TrialHost, "public FrontDrag? MarshalPlanFrontDrag(");
+
+        StringAssert.Contains(plan, "MarshalTrialRules.ClickShift(group, shiftMetres)");
+        StringAssert.Contains(plan, "_dragBegin = point; _dragEnd = point;");
+    }
+
+    [TestMethod]
+    public void Read_MapsEveryShapedArrangement_AndKeepsWidthByTheRule()
+    {
+        // ArrangementOrder.cs:12-22: Circle, Column, Skein and Square keep a width; Line, Loose, Scatter and ShieldWall stretch to the line.
+        var shape = Member(ArrayLayout, "private static ArrayShape ShapeOf(");
+
+        StringAssert.Contains(shape, "ArrangementOrderEnum.Column => ArrayShape.Column");
+        StringAssert.Contains(shape, "ArrangementOrderEnum.Circle => ArrayShape.Circle");
+        StringAssert.Contains(shape, "ArrangementOrderEnum.Square => ArrayShape.Square");
+        StringAssert.Contains(shape, "ArrangementOrderEnum.Skein => ArrayShape.Skein");
+        StringAssert.Contains(shape, "_ => ArrayShape.Line");
+        StringAssert.Contains(Member(ArrayLayout, "internal static ArrayCompany Read("), "MarshalShapeRules.KeepsWidth(ShapeOf(f), MarshalHooks.KeepShape)");
+    }
+
+    [TestMethod]
+    public void AfterCommit_AsksForAMarchOnlyForTwoOrMoreCompanies()
+    {
+        StringAssert.Contains(Member(ArrayLayout, "internal static void AfterCommit("), "if (changes.Count < 2) return;");
+    }
+
+    [TestMethod]
+    public void AfterCommit_PassesSpacingReductionToReportShape()
+    {
+        StringAssert.Contains(Member(ArrayLayout, "internal static void AfterCommit("), "MarshalHooks.ReportShape(changes[0].Item1.Width, changes[0].Item3, changes[0].Item2);");
+    }
+
+    [TestMethod]
+    public void Prefix_RunsForOneSettingOrTheOther_OnTheVerticalLayoutOnly()
+    {
+        var prefix = Member("Main/Features/MarshalsWord/Hooks/MarshalArrayPatch.cs", "public static bool Prefix(");
+
+        StringAssert.Contains(prefix, "if (!MarshalHooks.IsLive || !isFormationLayoutVertical || (!MarshalHooks.KeepArray && !MarshalHooks.KeepShape)) return true;");
     }
 
     [TestMethod]
@@ -230,5 +297,16 @@ public class MarshalAdapterPinTests
         var build = Member(ArrayLayout, "private static void Build(");
 
         StringAssert.Contains(build, "out var last, out _, out actualWidth);");
+    }
+
+    [TestMethod]
+    public void ReadRoute_MarksACompanyOfOnlyThePlayersLord_ByItsUnitCountAndTheMainAgentsOwnFormation()
+    {
+        // The main agent counts as a unit of his formation: the Formation setter calls AddUnit (v1.5.7 Agent.cs:1176).
+        var route = Member(OrderAdapter, "public RouteRead ReadRoute(");
+
+        StringAssert.Contains(route, "var main = Mission.Current?.MainAgent;");
+        StringAssert.Contains(route, "var alone = MarshalRouteRules.PlayerAlone(formation.CountOfUnits, main != null && main.IsPlayerControlled && ReferenceEquals(main.Formation, formation));");
+        StringAssert.Contains(route, "aimed, targetPoint, alone);");
     }
 }

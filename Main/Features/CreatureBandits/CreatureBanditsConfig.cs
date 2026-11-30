@@ -81,7 +81,7 @@ public static class CreatureBanditsConfig
     /// </summary>
     public const int TrollBanditExtraHitPoints = 100;
 
-    public const float TrollBanditDamageTaken = 0.7f;
+    public const float TrollBanditDamageTaken = 1f;
 
     /// <summary>The MCM "Spawn Troll Bands" default; the same rename rule as <see cref="DefaultSpawnBroods"/>.</summary>
     public const bool DefaultSpawnTrollBands = true;

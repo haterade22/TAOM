@@ -125,6 +125,7 @@ public static class CoopSettingsRelevance
         // changes a running simulation.
         "EnableReserveSteps",
         "EnableBattleGearLoot", "BattleGearLootChancePercent",
+        "EnableLargeBattles", "LargeBattleSlots",
         "EnableWandererSideTowns",
         // Camp work (#860): the men hunt, fell timber or fish from a raised camp. A work starts only behind the single-player
         // predicate (CampActivityService.GlobalBlock), and one already running when a shared campaign begins is cleared at the wait's
@@ -172,6 +173,9 @@ public static class CoopSettingsRelevance
         // player's own engine config, which co-op never compares; the corpse cleanup settings
         // beside it change battles and stay relevant.
         "ShowBattleSettingsAdvice",
+        "EnableLightenTheHost", "LightenTheHostAgentThreshold", "LightenTheHostAnimationSampling",
+        "LightenTheHostCharacterDetail", "LightenTheHostClothSimulation", "LightenTheHostRagdolls",
+        "LightenTheHostParticleDetail",
     };
 
     /// <summary>Presentation, and the clock BT already owns.</summary>
@@ -194,14 +198,14 @@ public static class CoopSettingsRelevance
         // view; the hero stands fast by a controller gate on this client, and in a session the policy gives the camera and the
         // kind's orders (SeatMissionPolicy.cs), with no hand-off, no mission time and no take of a soldier. The last two settings write the hero's
         // controller and the player team's order owner, but only where the policy allows FightOn and TakeSoldier, which a network session never
-        // does. SeatRiseWithPanel, the lift of the third-person view with the order panel open, writes only this peer's camera target offset. SeatEdgeScroll and SeatPanSpeed change only how fast this peer's own free camera flies. No campaign state is read from any of these settings.
-        "SeatEnabled", "BeginBattlesInSeat", "SeatCursorWithPanel", "SeatKeepPanelOpen", "SeatHeroFightsOn", "SeatTakeSoldierAfterFall", "SeatRiseWithPanel", "SeatEdgeScroll", "SeatPanSpeed", "SeatCommandMouse",
+        // does. SeatRiseWithPanel, the lift of the third-person view with the order panel open, writes only this peer's camera target offset. SeatEdgeScroll and SeatPanSpeed change only how fast this peer's own free camera flies. SeatCompanyCards shows a strip of cards on this peer's own screen from reads of its own companies, and the strip is off in a network session. SeatTimeButtons shows three buttons on this peer's own screen that press the time keys, which the Seat denies in a network session. No campaign state is read from any of these settings.
+        "SeatEnabled", "BeginBattlesInSeat", "SeatCursorWithPanel", "SeatKeepPanelOpen", "SeatHeroFightsOn", "SeatTakeSoldierAfterFall", "SeatRiseWithPanel", "SeatEdgeScroll", "SeatPanSpeed", "SeatCommandMouse", "SeatCompanyCards", "SeatTimeButtons",
         // Marshal's Word (M1 to M4): richer orders for YOUR companies in a single-player battle. The session is off whenever a network
         // session is active (MarshalView.MayRun asks the network fact, the engine's session or a live co-op session), so no value reaches a co-op simulation, and the
         // orders it issues go through the same OrderController a player's click does. MarshalSpacingRepair is read once at patch time and the patch stays off
-        // whenever co-op is present (MarshalSpacingPatch.Prepare), so no value of it reaches a co-op simulation either; MarshalHollowSquare and MarshalThrowersFirst are read only by a live session, and only that session writes the table the two thrower patches read, so
+        // whenever co-op is present (MarshalSpacingPatch.Prepare), so no value of it reaches a co-op simulation either; MarshalStances and MarshalGuardRadius are read only by that session; MarshalKeepShape changes only how the player's own drag is laid out inside the same array prefix that is off whenever co-op is present; MarshalHollowSquare and MarshalThrowersFirst are read only by a live session, and only that session writes the table the two thrower patches read, so
         // with no session both answer as vanilla.
-        "MarshalEnabled", "MarshalKeepArray", "MarshalArriveTogether", "MarshalShowOutlines", "MarshalHollowSquare", "MarshalSpacingRepair", "MarshalThrowersFirst",
+        "MarshalEnabled", "MarshalKeepArray", "MarshalKeepShape", "MarshalArriveTogether", "MarshalShowOutlines", "MarshalHollowSquare", "MarshalSpacingRepair", "MarshalThrowersFirst", "MarshalOrderArrows", "MarshalStances", "MarshalGuardRadius", "MarshalHoverOutline", "MarshalRangeArcs",
         "SupplyShowRouteVisual",
         // Whether YOUR game window pauses its input method outside text fields (#1447). A local window setting; no game state is read or written.
         "ImeGuardEnabled",
@@ -236,7 +240,7 @@ public static class CoopSettingsRelevance
         "FrontEndCustomBannerEditor", "FrontEndCustomClanNaming", "FrontEndCustomOptionsStage",
         // Race Abilities: the war cry is a voice line, the wave line a log message and the glow an outline
         // and sparks, all on this client only. EnableRaceAbilities stays in: it changes who fights how.
-        "RaceAbilityWarCries", "RaceAbilityMessages", "RaceAbilityGlow",
+        "RaceAbilityWarCries", "RaceAbilityMessages", "RaceAbilityGlowEffects",
         // War Chronicle (#765): the event popups are drawn on this client only. The chronicle itself runs on
         // the host; WarChronicleEnabled and WarChronicleArmyFocus stay in.
         "WarChronicleAnnouncements",

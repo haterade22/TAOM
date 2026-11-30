@@ -1,9 +1,12 @@
 using SandBox.GameComponents;
+using TAOM.Adapters;
 using TAOM.Features.CreatureBandits.Hooks;
 using TAOM.Features.CultureDoctrine.Hooks;
 using TAOM.Features.LongDefeat.Hooks;
 using TAOM.Features.RaceAbilities.Hooks;
 using TAOM.Features.SeatOfSeeing;
+using TAOM.Features.TroopRoles.Hooks;
+using TaleWorlds.Core;
 using TaleWorlds.MountAndBlade;
 
 namespace TAOM.Features.CultureDoctrine.Models;
@@ -34,8 +37,15 @@ public class TaomBattleMoraleModel : SandboxBattleMoraleModel
     // the hold is inert outside the mission that armed it.
     public override bool CanPanicDueToMorale(Agent agent)
         => !SeatPresence.RefusesPanic(agent.IsMainAgent) && !LongDefeatMorale.HoldsAttacker(agent) && !CreatureBanditAgents.RefusesMoralePanic(agent)
-           && !RaceAbilityHooks.HoldsNerve(agent) && base.CanPanicDueToMorale(agent) && _morale.CanPanic(AgentAggressionApplier.CultureOf(agent));
+           && !RaceAbilityHooks.HoldsNerve(agent) && !TroopRoleHooks.HoldsNerve(agent) && base.CanPanicDueToMorale(agent) && _morale.CanPanic(AgentAggressionApplier.CultureOf(agent), TroopTier.Of(agent.Character));
 
     public override float GetEffectiveInitialMorale(Agent agent, float baseMorale)
-        => _morale.InitialMorale(AgentAggressionApplier.CultureOf(agent), base.GetEffectiveInitialMorale(agent, baseMorale));
+        => _morale.InitialMorale(AgentAggressionApplier.CultureOf(agent), TroopTier.Of(agent.Character), base.GetEffectiveInitialMorale(agent, baseMorale));
+
+    /// <summary>
+    /// Morale sway (#1652 slices 5 and 6): what a death costs the dying soldier's friends and gives the killer's side, scaled by the two cultures' sway rows
+    /// and the dying side's numbers. One expression over the engine's answer, gated by Troop Roles only: the Culture Doctrine's switches play no part.
+    /// </summary>
+    public override (float affectedSideMaxMoraleLoss, float affectorSideMaxMoraleGain) CalculateMaxMoraleChangeDueToAgentIncapacitated(Agent affectedAgent, AgentState affectedAgentState, Agent affectorAgent, in KillingBlow killingBlow)
+        => TroopRoleHooks.IncapacitatedMorale(base.CalculateMaxMoraleChangeDueToAgentIncapacitated(affectedAgent, affectedAgentState, affectorAgent, in killingBlow), affectedAgent, affectorAgent);
 }
