@@ -36,6 +36,7 @@ using TAOM.Features.SignatureStrikes.Domain;
 using TAOM.Features.SmartCavalryAI;
 using TAOM.Features.Stamina;
 using TAOM.Features.WeaponChoice;
+using TAOM.Features.TroopRoles;
 using TAOM.Tests.Migration;
 
 namespace TAOM.Tests.Infrastructure;
@@ -80,6 +81,7 @@ public class HotPathSettingsProvidersTests
     [DataRow(typeof(RaceAbilitySettingsProvider))]
     [DataRow(typeof(StaminaSettingsProvider))]
     [DataRow(typeof(WeaponChoiceSettingsProvider))]
+    [DataRow(typeof(TroopRoleSettingsProvider))]
     [DataRow(typeof(DwarfAttacksSettingsProvider))]
     [DataRow(typeof(RefugeSettingsProvider))]
     [DataRow(typeof(SignatureStrikesSettingsProvider))]
@@ -139,6 +141,7 @@ public class HotPathSettingsProvidersTests
     [DataRow(typeof(RaceAbilitySettingsProvider), typeof(RaceAbilitySettingsProvider))]
     [DataRow(typeof(StaminaSettingsProvider), typeof(StaminaSettingsProvider))]
     [DataRow(typeof(WeaponChoiceSettingsProvider), typeof(WeaponChoiceSettingsProvider))]
+    [DataRow(typeof(TroopRoleSettingsProvider), typeof(TroopRoleSettingsProvider))]
     [DataRow(typeof(DwarfAttacksSettingsProvider), typeof(DwarfAttacksSettingsProvider))]
     [DataRow(typeof(IRefugeSettingsProvider), typeof(RefugeSettingsProvider))]
     [DataRow(typeof(ISignatureStrikesSettingsProvider), typeof(SignatureStrikesSettingsProvider))]
@@ -210,6 +213,9 @@ public class HotPathSettingsProvidersTests
         // #1666: read on every stat update of an AI foot soldier in a battle.
         [typeof(WeaponChoiceSettingsProvider)] = (() => new WeaponChoiceSettingsProvider(),
             nameof(WeaponChoiceSettingsProvider.IsSituationEnabled), nameof(TaomSettings.WeaponFavorBySituation), () => new TaomSettings()),
+        // #1649: read once per mission, on the first tick that decides the gate.
+        [typeof(TroopRoleSettingsProvider)] = (() => new TroopRoleSettingsProvider(),
+            nameof(TroopRoleSettingsProvider.Enabled), nameof(TaomSettings.EnableTroopRoles), () => new TaomSettings()),
         // #1087: read on every dwarf's tree decision and every impact.
         [typeof(DwarfAttacksSettingsProvider)] = (() => new DwarfAttacksSettingsProvider(),
             nameof(DwarfAttacksSettingsProvider.Enabled), nameof(TaomSettings.DwarfAttacksEnabled), () => new TaomSettings()),
@@ -267,6 +273,7 @@ public class HotPathSettingsProvidersTests
     [DataRow(typeof(RaceAbilitySettingsProvider))]
     [DataRow(typeof(StaminaSettingsProvider))]
     [DataRow(typeof(WeaponChoiceSettingsProvider))]
+    [DataRow(typeof(TroopRoleSettingsProvider))]
     [DataRow(typeof(DwarfAttacksSettingsProvider))]
     [DataRow(typeof(RefugeSettingsProvider))]
     [DataRow(typeof(SignatureStrikesSettingsProvider))]

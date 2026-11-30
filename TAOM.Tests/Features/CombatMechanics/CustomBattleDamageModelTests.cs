@@ -51,6 +51,10 @@ public class CustomBattleDamageModelTests
         "DecideMissileWeaponFlags",
         "CalculateShieldDamage",
         "GetHorseChargePenetration",
+        "IsDamageIgnored",
+        "DecideMountRearedByBlow",
+        "CanWeaponKnockback",
+        "GetKnockBackPenetration",
     };
 
     // The order each override calls the engine's base and TAOM's own code in, read off the IL. The campaign model makes the
@@ -58,20 +62,24 @@ public class CustomBattleDamageModelTests
     private static readonly Dictionary<string, string> ExpectedCallOrder = new()
     {
         ["ApplyDamageReductions"] = "base,CreatureBanditDamage.Reduce,RaceAbilityHooks.ReduceDamage,CombatMechanicsHooks.RaceDamageTaken,FordsUpgradeHooks.Reduce,LongDefeatCombatHooks.Reduce",
-        ["ApplyDamageAmplifications"] = "base,RaceAbilityHooks.AmplifyDamage,FordsUpgradeHooks.Amplify,LongDefeatCombatHooks.Amplify",
+        ["ApplyDamageAmplifications"] = "base,RaceAbilityHooks.AmplifyDamage,FordsUpgradeHooks.Amplify,LongDefeatCombatHooks.Amplify,TroopRoleHooks.ScaleDamage",
         ["ApplyDamageScaling"] = "base,CreatureSiegeHooks.ScaleGateDamage,CombatMechanicsHooks.TrollStrikeDamage",
         ["ApplyGeneralDamageModifiers"] = "base,CombatMechanicsHooks.ShieldPierceFloor",
         ["DecideCrushedThrough"] = "RaceAbilityHooks.CrushVerdict,CombatMechanicsHooks.CrushThrough,base",
         ["CalculateRemainingMomentum"] = "CombatMechanicsHooks.TrollStrikeMomentum,CombatMechanicsHooks.CleaveMomentum,CombatMechanicsHooks.CleavingBlowMomentum,base",
         ["DecideWeaponCollisionReaction"] = "base,CombatMechanicsHooks.CollisionReaction,CombatMechanicsHooks.CleavingBlowReaction",
         ["DecideAgentShrugOffBlow"] = "base,CombatMechanicsHooks.IsUnstoppable,RaceAbilityHooks.ShrugsOff",
-        ["CalculateStaggerThresholdDamage"] = "base,CombatMechanicsHooks.StaggerThreshold",
-        ["DecideAgentKnockedDownByBlow"] = "SignatureStrikeVerdicts.Decide,CombatMechanicsHooks.ChargeKnockdown,CombatMechanicsHooks.ShieldBashKnockdown,CombatMechanicsHooks.TrollStrikeKnockDown,base",
+        ["CalculateStaggerThresholdDamage"] = "base,CombatMechanicsHooks.StaggerThreshold,TroopRoleHooks.StaggerThreshold",
+        ["DecideAgentKnockedDownByBlow"] = "SignatureStrikeVerdicts.Decide,TroopRoleHooks.ChargeKnockdown,CombatMechanicsHooks.ChargeKnockdown,CombatMechanicsHooks.ShieldBashKnockdown,CombatMechanicsHooks.TrollStrikeKnockDown,base",
         ["DecideAgentKnockedBackByBlow"] = "SignatureStrikeVerdicts.Decide,CombatMechanicsHooks.TrollStrikeKnockBack,base",
         ["DecideAgentDismountedByBlow"] = "CombatMechanicsHooks.TrollStrikeDismount,base",
         ["DecideMissileWeaponFlags"] = "base,CombatMechanicsHooks.PenetrationFlags",
         ["CalculateShieldDamage"] = "base,CombatMechanicsHooks.ShieldDamage",
         ["GetHorseChargePenetration"] = "CombatMechanicsHooks.HorseChargePenetration,base",
+        ["IsDamageIgnored"] = "base,TroopRoleHooks.WardsMissile",
+        ["DecideMountRearedByBlow"] = "base,TroopRoleHooks.SetSpearRears",
+        ["CanWeaponKnockback"] = "base,TroopRoleHooks.ReachAllowsKnockback",
+        ["GetKnockBackPenetration"] = "base,TroopRoleHooks.ReachPenetration",
     };
 
     // The TAOM calls the campaign model makes that Custom Battle must not: the Refuge reduction reads a party, and so
@@ -165,7 +173,7 @@ public class CustomBattleDamageModelTests
     [DataRow("DecideAgentShrugOffBlow", "base.DecideAgentShrugOffBlow(victimAgent, in collisionData, in blow)")]
     [DataRow("DecideAgentShrugOffBlow", "_combat.IsUnstoppable(victimAgent, in collisionData)")]
     [DataRow("DecideAgentShrugOffBlow", "RaceAbilityHooks.ShrugsOff(victimAgent)")]
-    [DataRow("CalculateStaggerThresholdDamage", "_combat.StaggerThreshold(defenderAgent, base.CalculateStaggerThresholdDamage(defenderAgent, in blow))")]
+    [DataRow("CalculateStaggerThresholdDamage", "TroopRoleHooks.StaggerThreshold(defenderAgent, _combat.StaggerThreshold(defenderAgent, base.CalculateStaggerThresholdDamage(defenderAgent, in blow)))")]
     [DataRow("DecideAgentKnockedDownByBlow", "SignatureStrikeVerdicts.Decide(_signatureStrikes, _signatureRoster, attackerAgent, victimAgent, in collisionData, in blow, knockdown: true)")]
     [DataRow("DecideAgentKnockedDownByBlow", "_combat.ChargeKnockdown(attackerAgent, victimAgent, in collisionData, in blow)")]
     [DataRow("DecideAgentKnockedDownByBlow", "_combat.ShieldBashKnockdown(attackerAgent, victimAgent, in collisionData, attackerWeapon)")]
@@ -180,6 +188,9 @@ public class CustomBattleDamageModelTests
     [DataRow("ApplyGeneralDamageModifiers", "_combat.ShieldPierceFloor(in attackInformation, in collisionData, base.ApplyGeneralDamageModifiers(in attackInformation, in collisionData, baseDamage))")]
     [DataRow("CalculateShieldDamage", "_combat.ShieldDamage(in attackInformation, base.CalculateShieldDamage(in attackInformation, baseDamage))")]
     [DataRow("GetHorseChargePenetration", "_combat.HorseChargePenetration() ?? base.GetHorseChargePenetration()")]
+    [DataRow("DecideMountRearedByBlow", "base.DecideMountRearedByBlow(attackerAgent, victimAgent, in collisionData, attackerWeapon, in blow) || TroopRoleHooks.SetSpearRears(attackerAgent, victimAgent, in collisionData, attackerWeapon, in blow)")]
+    [DataRow("CanWeaponKnockback", "base.CanWeaponKnockback(attackerAgent, attackerWeapon, in blow, in collisionData) || TroopRoleHooks.ReachAllowsKnockback(attackerAgent, attackerWeapon, in blow, in collisionData)")]
+    [DataRow("GetKnockBackPenetration", "TroopRoleHooks.ReachPenetration(attackerAgent, attackerWeapon, in blow, in collisionData, base.GetKnockBackPenetration(attackerAgent, attackerWeapon, in blow, in collisionData))")]
     public void Source_HandsEachSeamItsOwnAgents(string overrideName, string call)
     {
         StringAssert.Contains(OverrideText(overrideName), call, $"{overrideName} must call {call}");

@@ -1,6 +1,7 @@
 # ADR-009 comment-line ratchet: <path><TAB><count>, counts may only fall.
 # Written by python tools/comment_ratchet.py --regen; read by CommentRatchetGateTests.
 Client/Adapters/QuestJournalAdapter.cs	3
+Client/Adapters/SeatBannerMarkers.cs	1
 Client/Adapters/SeatBoxView.cs	2
 Client/Adapters/SeatCommandAdapter.cs	2
 Client/Adapters/SeatCursorLayer.cs	1
@@ -740,8 +741,8 @@ Main/Features/CombatMechanics/ICrushThroughService.cs	3
 Main/Features/CombatMechanics/IRaceCombatModifiersResolver.cs	7
 Main/Features/CombatMechanics/IShieldBashKnockdownService.cs	2
 Main/Features/CombatMechanics/IShieldPenetrationService.cs	8
-Main/Features/CombatMechanics/Models/TaomCombatMechanicsModel.cs	38
-Main/Features/CombatMechanics/Models/TaomCustomBattleDamageModel.cs	34
+Main/Features/CombatMechanics/Models/TaomCombatMechanicsModel.cs	29
+Main/Features/CombatMechanics/Models/TaomCustomBattleDamageModel.cs	29
 Main/Features/CombatMechanics/RaceCombatModifiersResolver.cs	8
 Main/Features/CombatMechanics/ShieldBashKnockdownService.cs	11
 Main/Features/CombatMechanics/ShieldPenetrationService.cs	19
@@ -2052,6 +2053,7 @@ Main/Features/TroopProgression/TroopProgressionIoC.cs	3
 Main/Features/TroopProgression/VolunteerContext.cs	6
 Main/Features/TroopProgression/VolunteerRecruitmentService.cs	31
 Main/Features/TroopProgression/WageModifierService.cs	6
+Main/Features/TroopRoles/Hooks/SwayRunner.cs	1
 Main/Features/TroopWeight/Cheats/TroopWeightCheats.cs	7
 Main/Features/TroopWeight/Diagnostics/TroopCountDiagnosticsBehavior.cs	5
 Main/Features/TroopWeight/Diagnostics/TroopCountDiagnosticsFormatter.cs	2

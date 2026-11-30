@@ -455,6 +455,21 @@ public class TaomSettings : AttributeGlobalSettings<TaomSettings>
         HintText = "{=taom_stamina_mcm_show_bar_hint}Shows your own stamina as a bar beside the battle HUD rings while Combat Stamina is on. The bar changes colour as you tire and turns grey while you are exhausted. Off hides the bar only: stamina still works. Drawn on this client only. Default: on.")]
     public bool ShowStaminaBar { get; set; } = true;
 
+    [SettingPropertyGroup("{=taom_mcm_group_battle_balance}Battle Balance/{=taom_mcm_group_troop_roles}Troop Roles")]
+    [SettingPropertyBool("{=taom_troop_roles_mcm_enabled}Enable Troop Roles", Order = 0, RequireRestart = false,
+        HintText = "{=taom_troop_roles_mcm_enabled_hint}Every troop fights by its role: a weight (light, medium or heavy) and a function (line, shock, spear, skirmisher, berserker, guard, bowman, crossbowman and the cavalry kinds). A role gives its soldiers traits, such as a charge that hits harder at speed, extra damage against riders, a chance to turn aside missiles, or an aura that steadies allies. A soldier's culture and people change them too. The roles and numbers live in troop_roles.json. Takes effect from the next battle. Default: on.")]
+    public bool EnableTroopRoles { get; set; } = true;
+
+    [SettingPropertyGroup("{=taom_mcm_group_battle_balance}Battle Balance/{=taom_mcm_group_troop_roles}Troop Roles")]
+    [SettingPropertyBool("{=taom_troop_roles_mcm_player_formations}Role Formations For Your Troops", Order = 1, RequireRestart = false,
+        HintText = "{=taom_troop_roles_mcm_player_formations_hint}When you lead the army, your own troops form up by role: shock and berserker troops in a formation of their own, bowmen and crossbowmen at the rear, skirmishers and spear troops in theirs, and so on. Your heroes and troops with no role keep the engine's split, and so do allied armies and the enemy. The Order of Battle screen then keeps this split instead of dealing the troops out again, and does not restore last battle's saved layout. Needs Enable Troop Roles. Takes effect from the next battle. Default: on.")]
+    public bool EnablePlayerRoleFormations { get; set; } = true;
+
+    [SettingPropertyGroup("{=taom_mcm_group_battle_balance}Battle Balance/{=taom_mcm_group_troop_roles}Troop Roles")]
+    [SettingPropertyBool("{=taom_troop_roles_mcm_ai_spear_brace}AI Spearmen Stand Against A Charge", Order = 2, RequireRestart = false,
+        HintText = "{=taom_troop_roles_mcm_ai_spear_brace_hint}A formation that the AI commands and that has enough spearmen stops, forms a square and holds its ground while enemy cavalry rides at it. Spearmen who stand still do more damage to a charging rider and can make his mount rear. Formations under your own orders are never changed. Takes effect in the next battle.")]
+    public bool EnableAiSpearBrace { get; set; } = true;
+
     // --- Battle Balance / Troop Power ---
 
     [SettingPropertyGroup("{=taom_mcm_group_battle_balance}Battle Balance/{=taom_mcm_group_troop_power}Troop Power")]
@@ -2671,6 +2686,17 @@ public class TaomSettings : AttributeGlobalSettings<TaomSettings>
     [SettingPropertyInteger("{=taom_mcm_BattleGearLootChancePercent}Gear Drop Chance (%)", TAOM.Features.BattleGearLoot.BattleGearLootSettingsProvider.MinChancePercent, TAOM.Features.BattleGearLoot.BattleGearLootSettingsProvider.MaxChancePercent, Order = 1, RequireRestart = false,
         HintText = "{=taom_mcm_BattleGearLootChancePercent_hint}The chance, from 0 to 100%, that each item of each beaten enemy drops. In a battle fought beside allies you loot your share of the enemies, as usual. Default: 10.")]
     public int BattleGearLootChancePercent { get; set; } = TAOM.Features.BattleGearLoot.BattleGearLootSettingsProvider.DefaultChancePercent;
+
+
+    [SettingPropertyGroup("{=taom_mcm_group_large_battles}Large Battles", GroupOrder = 102)]
+    [SettingPropertyBool("{=taom_mcm_EnableLargeBattles}Enable Large Battles", Order = 0, RequireRestart = false,
+        HintText = "{=taom_mcm_EnableLargeBattles_hint}Lets field battles and Custom Battles start with more soldiers than the Battle Size option allows. The game holds a fixed number of units in a battle and a horse counts as a unit, so the limit is in slots: a foot soldier takes one, a rider two. Sieges and sally-outs are unchanged. Singleplayer only: in a co-op session the usual size applies. Heavy on the CPU and the memory of the PC. Default: off.")]
+    public bool EnableLargeBattles { get; set; } = TAOM.Features.LargeBattles.LargeBattlesSettingsProvider.DefaultEnabled;
+
+    [SettingPropertyGroup("{=taom_mcm_group_large_battles}Large Battles")]
+    [SettingPropertyInteger("{=taom_mcm_LargeBattleSlots}Battle Size in Slots", TAOM.Features.LargeBattles.LargeBattlesSettingsProvider.MinSlots, TAOM.Features.LargeBattles.LargeBattlesSettingsProvider.MaxSlots, Order = 1, RequireRestart = false,
+        HintText = "{=taom_mcm_LargeBattleSlots_hint}The most slots a battle may hold at the start, from 1,100 to 20,000 in steps of 100. This only raises the start up to that many slots: a battle never starts smaller than the Battle Size option gives. The game keeps a few slots free for you, your horse and the crews of war beasts, which are not counted, and never goes past what the engine holds. The engine holds 2,040 slots unless Host Size Limit (group Battle Size) is set higher, so with that option off, a value above 2,000 has no effect. A foot soldier takes one slot and a rider two. A battle of many thousands of soldiers needs much more memory and processor time and can run slowly. Default: 2000.")]
+    public int LargeBattleSlots { get; set; } = TAOM.Features.LargeBattles.LargeBattlesSettingsProvider.DefaultSlots;
 
     // --- Personal Relations (docs/features/personal-relations.md, #862) ---
     //

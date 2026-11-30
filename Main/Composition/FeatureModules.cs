@@ -31,6 +31,7 @@ internal static class FeatureModules
         new Features.RaceAbilities.RaceAbilitiesModule(),
         new Features.TrollSkills.TrollSkillsModule(),
         new Features.SiegeForces.SiegeForcesModule(),
+        new Features.LargeBattles.LargeBattlesModule(),
         new Features.CreatureSiegeRole.CreatureSiegeRoleModule(),
         new Features.ButterLibDistanceMatrix.ButterLibDistanceMatrixModule(),
         new Features.MapEventGuard.StuckBattleModule(),
@@ -110,6 +111,7 @@ internal static class FeatureModules
         new Features.StoryMissions.StoryMissionsModule(),
         new Features.SeatOfSeeing.SeatOfSeeingModule(),
         new Features.MarshalsWord.MarshalsWordModule(),
+        new Features.OrderFlagColour.OrderFlagColourModule(),
         new Features.DeadTargetReset.DeadTargetResetModule(),
         new Features.KingdomAllegiance.KingdomAllegianceModule(),
         new Features.WarPledge.WarPledgeModule(),
@@ -131,6 +133,7 @@ internal static class FeatureModules
         new Features.TrainingGrounds.Teams.TeamPracticeModule(),
         new Features.TrainingGrounds.Waves.TrainingWavesModule(),
         new Features.LoreGreetings.LoreGreetingsModule(),
+        new Features.TroopRoles.TroopRolesModule(),
         new Features.WreckageRecovery.WreckageRecoveryModule(),
         new Features.HordePlunder.HordePlunderModule(),
     };

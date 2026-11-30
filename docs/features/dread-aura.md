@@ -193,6 +193,8 @@ Allies are never candidates: `GetNearbyEnemyAgents` filters them out native-side
 `TroopFearResistance` pip loses that fraction less morale (see [career-system.md](career-system.md)). It
 never touches the player or a hero, and it does not override the morale model, which also scales kill-morale gains.
 
+**Fear factor of a troop (#1652).** The pulse runner then multiplies the drain by `DreadFearHooks.FactorOf(target.Character)`, a number from 0 to 2: 1 for a troop with no fear resistance, one less his percent otherwise. The static `Func` behind it, `DreadFearHooks.FearFactorOf`, is set by Troop Roles, so this feature names no other one; with none set the drain is as before. It scales the aura's pulse only, not the signature strikes' and hero abilities' bursts and not the engine's per-death morale loss ([troop-roles.md](troop-roles.md), "Resistances to knocks, stagger and fear (#1652)").
+
 ## Mission types
 
 `DreadMissionGate.IsEligible` is an **allowlist**, re-read every tick:

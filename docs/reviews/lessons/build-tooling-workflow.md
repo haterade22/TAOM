@@ -6149,6 +6149,10 @@ the saved file. A separate reopen compared camera framing and verified
 packed dependencies. Preflight the queued views against the exact saved
 blend before starting a long render.
 [Mirkwood build record](../../kitbash/mirkwood-kit.md#updated-render-proof)
+
+### A judge that reads check lines reads the feature's error lines too (#1649, 2026-11-29)
+
+The command trial runner got a pattern for a failed `taom.troop-roles.*` check line and nothing for the feature's `[ERROR]` lines, while the manifest for the same issue counts three of those error lines as a fail. A run whose mission end threw would have passed the runner and failed the manifest. **Why missed:** the builder's scope in `tools/` was the step tuple and the failed-check pattern; its report said the error scan was left out, and the orchestrator did not pick that up. **Prevent:** when a feature gets a trial step, add its error scan in the same change (its tag, its config provider and its patch category, as `STAMINA_ERROR` does), and read a builder's "I did not" list as work owed, not as a note. **Source:** [RCA](../rca-troop-roles-2026-11-29.md) F6.
 ### A merge resolved to a tested tree is checked against trunk as it is at the commit, not as it was fetched (PR batch #1614 to #1617, 2026-11-27)
 
 - **Why missed:** after #1614 was squashed, the stacked #1617 conflicted with trunk. The tested combined
