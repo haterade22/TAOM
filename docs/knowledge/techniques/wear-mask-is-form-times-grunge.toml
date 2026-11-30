@@ -1,0 +1,43 @@
+title = "Where a mask must break up, join a generator with a texture and levels"
+line = "For a grunge, stain or gloss mask, join a generator (the mask editor, curvature near 0.76) with a grunge by Multiply or Linear Dodge, a blur or warp, then levels. A plain edge or dirt mask can stay one generator."
+why = "A generator alone follows the form evenly. A texture breaks it up, a warp bends it, and levels set how hard its border is."
+area = "asset-craft"
+status = "active"
+ask = "Do the grunge, stain and gloss masks of this stack join a generator with a texture and levels, or is every mask one generator near its defaults?"
+next = "A mask helper in tools/painter/painter_stacks.py that takes a generator with its parameters, a texture with its blend mode, a filter and a levels window. Each of its masks is one effect today."
+
+[when]
+paths = ["*tools/painter/painter_stacks.py"]
+outside = ["*rharm*paint*.py", "*rhun2*compose*.py", "*rhun2*gold*.py"]
+tasks = ["edge wear", "wear mask", "dirt mask", "painter mask", "mask editor", "armour texture"]
+
+[[evidence]]
+grade = "measured"
+value = "Fill masks that join a generator with a texture (levels not required), median per texture set over 103 projects and 155 sets: 14.5, 10 and 8 for makers A, B and C; 0 to 3 for the seven other maker groups; 0 on our two stacks. It is the one stack measure that separates the three makers from the rest. Projects that use it: 30 of 32, 5 of 5, 1 of 1."
+date = 2026-11-30
+method = "the teardown record docs/knowledge/teardowns/2026-11-30-painter-stacks-armour.md; the reports full/top_group_report.txt, full/top_group_checks.json and full/by_maker.json are in E:/TAOM_Library_Vault/teardowns/painter_stack, outside the repo"
+
+[[evidence]]
+grade = "measured"
+value = "Generators in the masks of visible fills, makers A, B, C: the mask editor 508, 136, 6; metal edge wear 157, 54, 3; dripping rust 118, 1, 0; mask builder 94, 18, 0; dirt 92, 35, 2; curvature 84, 50, 1. Median curvature weight of the mask editor, over the instances that carry the parameter (414, 104, 6): 0.76, 0.76, 0.75. A texture over a generator blends by Multiply 226 and Linear Dodge 203 (A), Linear Dodge 63 and Multiply 56 (B), Subtract 9 of 11 (C). Levels follow a texture 189 times and a filter 149 (A); 76 and 60 (B). Mask filters: blur 209 and warp 178 (A), blur 108 and warp 83 (B)."
+date = 2026-11-30
+method = "the teardown record docs/knowledge/teardowns/2026-11-30-painter-stacks-armour.md; the reports full/top_group_report.txt, full/top_group_checks.json and full/by_maker.json are in E:/TAOM_Library_Vault/teardowns/painter_stack, outside the repo"
+
+[[evidence]]
+grade = "measured"
+value = "The ten most used mask chains of maker A, bottom to top: the mask editor alone 194; a grunge alone 89; a colour selection 84; metal edge wear alone 46; one chain of eight effects 42; leaks, dripping rust 41; dirt, noise 41; mask editor, blur, grunge 35; metal edge wear, blur, noise 30; curvature, noise, metal edge wear 29. A mask of one generator is the most common form for A (21%); for B it is one texture (18%), then one generator (13%). On A's metal the long masks are on the grunge and gloss layers (median 8 and 6 effects); his edge, dirt and relief layers have a median of 1. Maker B's metal grunge layers have a median of 2 (7 layers)."
+date = 2026-11-30
+method = "the teardown record docs/knowledge/teardowns/2026-11-30-painter-stacks-armour.md; the reports full/top_group_report.txt, full/top_group_checks.json and full/by_maker.json are in E:/TAOM_Library_Vault/teardowns/painter_stack, outside the repo"
+
+[[evidence]]
+grade = "maintainer"
+value = "We want to rank them and learn from the best of them. Not all will make the cut"
+date = 2026-11-30
+
+[[evidence]]
+grade = "inferred"
+value = "The reason given in `why` is the session's reading. Makers A, B and C are the three whose work the maintainer called very good in chat on 2026-11-30. Maker A: 32 projects that repeat few designs. Maker B: 5 projects, of which three are near copies of one set. Maker C: 1 project. Layer roles and material classes come from layer names. No test compared a part with and without the technique, and the maintainer has not judged a part built with it."
+date = 2026-11-30
+
+[[source]]
+teardown = "2026-11-30-painter-stacks-armour"

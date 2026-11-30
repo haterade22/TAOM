@@ -28,9 +28,12 @@ article (`/adopt-external`; its record is then the `adopt` source of the entries
    not the model.
 3. Read a third-party reference where it lies. It is measured only: never copy it into the repository, a module
    or the asset. If the maintainer said not to name a source, write a neutral name for it in every tracked file.
+4. With several references, rank them before you take a target. Ask the maintainer which are the best, or which
+   makers are. Take methods and targets from that group only, and use the rest as a contrast. A measure that does
+   not separate the best group from the rest is no quality target. Never take a limit from the weakest reference.
 
-Done when a reference file exists or the maintainer was asked for one, and you can name the file you measured
-with its size or its counts.
+Done when a reference file exists or the maintainer was asked for one, you can name the file you measured
+with its size or its counts, and with several references the record names the best group and who chose it.
 
 ## Step 2: Name what the eye sees, and a property for each
 

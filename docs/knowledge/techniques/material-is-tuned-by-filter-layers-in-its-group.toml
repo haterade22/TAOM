@@ -1,0 +1,36 @@
+title = "Tune a material with a filter layer inside its group"
+line = "To shift the colour, contrast or sharpness of a material, put a paint layer with a filter (most often HSL Perceptive, Contrast Luminosity or Sharpen) inside its group, over the layers it must change."
+why = "One layer shifts every layer under it, so a material is fitted to its set in one place."
+area = "asset-craft"
+status = "active"
+next = "A filter layer in the recipes of a shared stack builder. The blend mode of these layers was not read."
+
+[when]
+paths = ["*tools/painter/painter_stacks.py"]
+outside = ["*rharm*paint*.py", "*rhun2*compose*.py", "*rhun2*gold*.py"]
+tasks = ["painter stack", "colour adjust", "hsl filter", "sharpen filter", "armour texture"]
+
+[[evidence]]
+grade = "measured"
+value = "Projects with a visible paint layer that carries a filter of any kind: 22 of 32 for maker A, 5 of 5 for maker B, 1 of 1 for maker C. Position of those layers in their group: A 60 in the middle and 30 on top of 91; B 87 and 19 of 110; C 11 and 2 of 13."
+date = 2026-11-30
+method = "the teardown record docs/knowledge/teardowns/2026-11-30-painter-stacks-armour.md; the reports full/top_group_report.txt, full/top_group_checks.json and full/by_maker.json are in E:/TAOM_Library_Vault/teardowns/painter_stack, outside the repo"
+
+[[evidence]]
+grade = "measured"
+value = "Filters on paint layers, counted over hidden layers too: HSL Perceptive 38, Contrast Luminosity 37, an AO filter 18, Sharpen 6 (A); HSL Perceptive 66, Contrast Luminosity 29, Sharpen 19 (B); Sharpen 12 (C)."
+date = 2026-11-30
+method = "the teardown record docs/knowledge/teardowns/2026-11-30-painter-stacks-armour.md; the reports full/top_group_report.txt, full/top_group_checks.json and full/by_maker.json are in E:/TAOM_Library_Vault/teardowns/painter_stack, outside the repo"
+
+[[evidence]]
+grade = "maintainer"
+value = "We want to rank them and learn from the best of them. Not all will make the cut"
+date = 2026-11-30
+
+[[evidence]]
+grade = "inferred"
+value = "The reason given in `why` is the session's reading. Makers A, B and C are the three whose work the maintainer called very good in chat on 2026-11-30. Maker A: 32 projects that repeat few designs. Maker B: 5 projects, of which three are near copies of one set. Maker C: 1 project. Layer roles and material classes come from layer names. No test compared a part with and without the technique, and the maintainer has not judged a part built with it."
+date = 2026-11-30
+
+[[source]]
+teardown = "2026-11-30-painter-stacks-armour"

@@ -1,0 +1,30 @@
+title = "Make a shared mask once and read it through an anchor point"
+line = "A shape that more than one layer follows (a pattern, a crease, a wear mask) is made once in one mask with an anchor point, and the other layers read that anchor. Do not build the same mask again in each layer."
+why = "Colour, relief and wear then follow the same shape, and one change moves all of them."
+area = "asset-craft"
+status = "active"
+next = "An anchor helper in tools/painter/painter_stacks.py. Whether Painter's remote scripting can set an anchor as a mask source is not yet tried."
+
+[when]
+paths = ["*tools/painter/painter_stacks.py"]
+outside = ["*rharm*paint*.py", "*rhun2*compose*.py", "*rhun2*gold*.py"]
+tasks = ["anchor point", "pattern mask", "engraving", "woven cloth", "armour texture"]
+
+[[evidence]]
+grade = "measured"
+value = "Anchor points set in the masks of visible fills: 143, 82 and 4 for makers A, B and C. Anchors read as a mask source: 118, 127 and 16, so 0.8, 1.5 and 4 reads per anchor; maker A's anchors may also be read by effects the count does not see. Projects that set one: 30 of 32, 5 of 5, 1 of 1; projects that read one: the same counts (whether they are the same projects was not computed). Named anchors of maker B among his mask sources: a sleek pattern mask 42 times, a crease mask 12, a veins pattern 12. Our two stacks: 0."
+date = 2026-11-30
+method = "the teardown record docs/knowledge/teardowns/2026-11-30-painter-stacks-armour.md; the reports full/top_group_report.txt, full/top_group_checks.json and full/by_maker.json are in E:/TAOM_Library_Vault/teardowns/painter_stack, outside the repo"
+
+[[evidence]]
+grade = "maintainer"
+value = "We want to rank them and learn from the best of them. Not all will make the cut"
+date = 2026-11-30
+
+[[evidence]]
+grade = "inferred"
+value = "The reason given in `why` is the session's reading. Makers A, B and C are the three whose work the maintainer called very good in chat on 2026-11-30. Maker A: 32 projects that repeat few designs. Maker B: 5 projects, of which three are near copies of one set. Maker C: 1 project. Layer roles and material classes come from layer names. No test compared a part with and without the technique, and the maintainer has not judged a part built with it."
+date = 2026-11-30
+
+[[source]]
+teardown = "2026-11-30-painter-stacks-armour"
