@@ -4,10 +4,10 @@ why = "A generator alone follows the form evenly. A texture breaks it up, a warp
 area = "asset-craft"
 status = "active"
 ask = "Do the grunge, stain and gloss masks of this stack join a generator with a texture and levels, or is every mask one generator near its defaults?"
-next = "A mask helper in tools/painter/painter_stacks.py that takes a generator with its parameters, a texture with its blend mode, a filter and a levels window. Each of its masks is one effect today."
+next = "A recipe of our own with masks of this form, built with tools/painter/painter_recipe.py. painter_stacks.py still builds one effect per mask."
 
 [when]
-paths = ["*tools/painter/painter_stacks.py"]
+paths = ["*tools/painter/painter_stacks.py", "*tools/painter/painter_recipe.py"]
 outside = ["*rharm*paint*.py", "*rhun2*compose*.py", "*rhun2*gold*.py"]
 tasks = ["edge wear", "wear mask", "dirt mask", "painter mask", "mask editor", "armour texture"]
 
@@ -38,6 +38,17 @@ date = 2026-11-30
 grade = "inferred"
 value = "The reason given in `why` is the session's reading. Makers A, B and C are the three whose work the maintainer called very good in chat on 2026-11-30. Maker A: 32 projects that repeat few designs. Maker B: 5 projects, of which three are near copies of one set. Maker C: 1 project. Layer roles and material classes come from layer names. No test compared a part with and without the technique, and the maintainer has not judged a part built with it."
 date = 2026-11-30
+
+[[evidence]]
+grade = "measured"
+value = "Trial on maker A's chest: his generators also take a grunge or noise on an image input (grunge, texture, texture_sec): 14 texture inputs on the 18 steel layers that were built again. The stage probe could not show their effect on the one mask it cut: there the stock fibre glass edge wear generator gave a mean roughness change of 0.884 against his 0.099 with and without its texture input, and a highpass and a levels effect later in the chain removed the difference."
+date = 2026-11-30
+method = "the teardown record docs/knowledge/teardowns/2026-11-30-painter-stacks-armour.md, section The trial; the scripts, exports and pictures are in E:/TAOM_Library_Vault/trials/keyforce_recipe, outside the repo"
+
+[[acts]]
+state = "code"
+ref = "tools/painter/painter_recipe.py::            node = ls.insert_generator_effect(pos, rid(e[\"resource\"]))"
+scope = "a mask of any length in a recipe: generators with parameters and image inputs, fills with blend and projection, filters, levels. The five recipes of painter_stacks.py do not use it"
 
 [[source]]
 teardown = "2026-11-30-painter-stacks-armour"

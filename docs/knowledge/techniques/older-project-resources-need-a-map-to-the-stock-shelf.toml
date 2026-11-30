@@ -1,0 +1,41 @@
+title = "Map an older project's resources to the stock shelf, and calibrate the ones that differ"
+line = "A stack built from an older project's data needs the stock name of each resource, its parameter names, and a calibration where the same numbers give another result. Write a fill colour as sRGB."
+why = "The project holds the resource versions of its own time. The same numbers on a newer version give another mask, and a parameter with another name is lost with no error."
+area = "asset-craft"
+status = "active"
+next = "A calibration file per source project. The stock version of a resource is not recorded in a recipe."
+
+[when]
+paths = ["*tools/painter/painter_stacks.py", "*tools/painter/painter_recipe.py"]
+outside = ["*rharm*paint*.py", "*rhun2*compose*.py", "*rhun2*gold*.py"]
+tasks = ["painter recipe", "stock shelf", "mask editor", "resource version", "painter stack"]
+
+[[evidence]]
+grade = "measured"
+value = "Chest project against the stock shelf of Painter 12.2.0: grunge_map_004 is noise_grunge_map_004 and fx_blur is blur; an older grunge has Balance where the stock one has balance; his older mask editor has 84 parameter names, and the first build reported 74 of them as not on the stock mask editor; the map in the tool holds 72 names, and 2 have no stock parameter. mg_edge_wear and two pattern textures have no stock resource."
+date = 2026-11-30
+method = "the teardown record docs/knowledge/teardowns/2026-11-30-painter-stacks-armour.md, section The trial; the scripts, exports and pictures are in E:/TAOM_Library_Vault/trials/keyforce_recipe, outside the repo"
+
+[[evidence]]
+grade = "measured"
+value = "On the grunge layer, grunge_dust_spread with his Balance of 0.56 gave a mean roughness change of 0.214 against his 0.033 (printed in the session; the stage files were overwritten). With 0.28 the layer has 0.024 against his 0.031. The same halving on the Grim and Dust layer gave +0.002 at that stage against his +0.010, so the factor is fitted to one layer. A fill colour of 0.35 written as working space gave a chrome white steel; written as sRGB it reads back as 0.35 and has his value."
+date = 2026-11-30
+method = "the teardown record docs/knowledge/teardowns/2026-11-30-painter-stacks-armour.md, section The trial; the scripts, exports and pictures are in E:/TAOM_Library_Vault/trials/keyforce_recipe, outside the repo"
+
+[[evidence]]
+grade = "inferred"
+value = "From one project of maker A (a dwarven chest) and one material (steel). The reason given in `why` is the session's reading. The maintainer has not judged the rebuilt steel yet."
+date = 2026-11-30
+
+[[acts]]
+state = "code"
+ref = "tools/painter/painter_recipe.py::def stock_name(name, shelf):"
+scope = "a build with painter_recipe.py: names, parameter names and the mask editor map act by themselves; a calibration acts only when its file is given"
+
+[[acts]]
+state = "report"
+ref = "tools/painter/painter_recipe.py::            notes.append(f\"{where}: {len(lost)} parameters not in the stock resource ({', '.join(lost[:4])})\")"
+scope = "the RESULT of a build names each parameter and input that the stock resource lacks"
+
+[[source]]
+teardown = "2026-11-30-painter-stacks-armour"
