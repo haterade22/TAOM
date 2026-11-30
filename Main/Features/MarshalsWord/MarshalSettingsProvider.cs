@@ -14,6 +14,7 @@ internal sealed class MarshalSettingsProvider : IMarshalSettingsProvider
     internal const bool DefaultKeepShape = true;
     internal const bool DefaultArriveTogether = true;
     internal const bool DefaultOutlines = false;
+    internal const bool DefaultHoverOutline = true;
     internal const bool DefaultHollowSquare = true;
     internal const bool DefaultSpacingRepair = true;
     internal const bool DefaultThrowersFirst = true;
@@ -37,6 +38,8 @@ internal sealed class MarshalSettingsProvider : IMarshalSettingsProvider
     public bool ArriveTogether => Settings?.MarshalArriveTogether ?? DefaultArriveTogether;
 
     public bool Outlines => Settings?.MarshalShowOutlines ?? DefaultOutlines;
+
+    public bool HoverOutline => Settings?.MarshalHoverOutline ?? DefaultHoverOutline;
 
     public bool HollowSquare => Settings?.MarshalHollowSquare ?? DefaultHollowSquare;
 

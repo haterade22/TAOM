@@ -44,6 +44,19 @@ public class MarshalSettingsProviderTests
     }
 
     [TestMethod]
+    public void HoverOutline_DefaultsOn_AndReadsThroughToItsOwnProperty()
+    {
+        Assert.IsTrue(MarshalSettingsProvider.DefaultHoverOutline);
+        Assert.AreEqual(MarshalSettingsProvider.DefaultHoverOutline, new TaomSettings().MarshalHoverOutline);
+        var settings = new TaomSettings { MarshalHoverOutline = false };
+        var sut = new MarshalSettingsProvider(settings);
+
+        Assert.IsFalse(sut.HoverOutline);
+        settings.MarshalHoverOutline = true;
+        Assert.IsTrue(sut.HoverOutline);
+    }
+
+    [TestMethod]
     public void EachValue_ReadsThroughToItsOwnProperty()
     {
         var settings = new TaomSettings { MarshalEnabled = false, MarshalKeepArray = true, MarshalKeepShape = false, MarshalArriveTogether = false, MarshalShowOutlines = false, MarshalHollowSquare = false, MarshalSpacingRepair = false, MarshalThrowersFirst = false, MarshalOrderArrows = false, MarshalStances = false, MarshalGuardRadius = 60f };

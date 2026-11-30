@@ -45,6 +45,7 @@ internal sealed class MarshalSession : IMarshalHookSink
     private int _flagVersion = -1;
     private float _flagDue;
     private bool _showOutlines;
+    private bool _showHover;
 
     private bool _agentCleanupOwed;
 
@@ -136,6 +137,7 @@ internal sealed class MarshalSession : IMarshalHookSink
                 input.MarkKeyDown && input.PanelOpen, _settings.HollowSquare, _settings.ThrowersFirst && !MarshalHooks.TrialThrowersOff, _settings.KeepShape,
                 StanceHeldBy(input));
             _showOutlines = MarshalOutlineRule.Show(_settings.Outlines, input.PanelOpen, input.IndicatorsDown, SeatPresence.CommandMouse);
+            _showHover = _settings.HoverOutline;
             if (input.FirePressed)
                 _fire.PressFire();
             if (input.WordPressed)
@@ -170,7 +172,7 @@ internal sealed class MarshalSession : IMarshalHookSink
             _stances?.Pass();
             _marks.Pass();
             _proofs.Pass();
-            _outlines.Pass(_orders.Now, _showOutlines);
+            _outlines.Pass(_orders.Now, _showOutlines, _showHover);
         }
         catch (Exception ex)
         {

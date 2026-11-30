@@ -1064,6 +1064,10 @@ public class MarshalSessionTests
         internal readonly System.Collections.Generic.Dictionary<int, uint> Wanted = new();
         internal readonly System.Collections.Generic.List<(int Unit, uint? Colour)> Painted = new();
 
+        public void ReadHover(System.Collections.Generic.Dictionary<int, uint> into)
+        {
+        }
+
         public void ReadWanted(System.Collections.Generic.Dictionary<int, uint> into)
         {
             foreach (var pair in Wanted)
@@ -1110,6 +1114,22 @@ public class MarshalSessionTests
         _session.OnMissionTick();
 
         Assert.IsFalse(Outlines.Shows.Last());
+    }
+
+    [TestMethod]
+    public void OnMissionTick_TheHoverOutlineSetting_ReachesTheOutlines_WithThePanelClosed()
+    {
+        GoLive();
+        _session.OnScreenTick(Keys(panel: false));
+        _session.OnMissionTick();
+        Assert.IsTrue(Outlines.Hovers.Last(), "the hover outline needs neither the panel nor the Outlines setting");
+        Assert.IsFalse(Outlines.Shows.Last());
+
+        _settings.HoverOutline = false;
+        _session.OnScreenTick(Keys(panel: false));
+        _session.OnMissionTick();
+
+        Assert.IsFalse(Outlines.Hovers.Last());
     }
 
     [TestMethod]

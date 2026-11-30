@@ -3416,6 +3416,11 @@ public class TaomSettings : AttributeGlobalSettings<TaomSettings>
         HintText = "{=taom_marshal_mcm_guard_radius_hint}How far from its point, in metres, an enemy company must come before a company keeping watch charges it. Between 15 and 100. Default: 40.")]
     public float MarshalGuardRadius { get; set; } = TAOM.Features.MarshalsWord.Domain.MarshalTuning.GuardRadiusDefault;
 
+    [SettingPropertyGroup("{=taom_mcm_group_marshal_s_word}Marshal's Word")]
+    [SettingPropertyBool("{=taom_marshal_mcm_hover_outline}Hover Outline", Order = 11, RequireRestart = false,
+        HintText = "{=taom_marshal_mcm_hover_outline_hint}While at least one of your companies is selected and the cursor shows (in the Seat or with the order panel open), the enemy company under the cursor wears an ember-orange outline, so you see what a right click will attack. It never replaces the gold outline of a selected company or the red one of a company you mark or charge, and it goes when the cursor moves off, the selection is cleared or the battle ends. Default: on.")]
+    public bool MarshalHoverOutline { get; set; } = TAOM.Features.MarshalsWord.MarshalSettingsProvider.DefaultHoverOutline;
+
     // --- Battle Tactics / Dwarf Attacks (#1087) ---
 
     [SettingPropertyGroup("{=taom_mcm_group_battle_tactics}Battle Tactics/{=taom_mcm_group_dwarf_attacks}Dwarf Attacks", GroupOrder = 84)]
