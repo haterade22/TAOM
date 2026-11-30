@@ -202,7 +202,7 @@ public static class CoopSettingsRelevance
         // orders it issues go through the same OrderController a player's click does. MarshalSpacingRepair is read once at patch time and the patch stays off
         // whenever co-op is present (MarshalSpacingPatch.Prepare), so no value of it reaches a co-op simulation either; MarshalKeepShape changes only how the player's own drag is laid out inside the same array prefix that is off whenever co-op is present; MarshalHollowSquare and MarshalThrowersFirst are read only by a live session, and only that session writes the table the two thrower patches read, so
         // with no session both answer as vanilla.
-        "MarshalEnabled", "MarshalKeepArray", "MarshalKeepShape", "MarshalArriveTogether", "MarshalShowOutlines", "MarshalHollowSquare", "MarshalSpacingRepair", "MarshalThrowersFirst",
+        "MarshalEnabled", "MarshalKeepArray", "MarshalKeepShape", "MarshalArriveTogether", "MarshalShowOutlines", "MarshalHollowSquare", "MarshalSpacingRepair", "MarshalThrowersFirst", "MarshalOrderArrows",
         "SupplyShowRouteVisual",
         // Whether YOUR game window pauses its input method outside text fields (#1447). A local window setting; no game state is read or written.
         "ImeGuardEnabled",

@@ -37,6 +37,10 @@ internal static class MarshalChecks
     internal const string ThrowersThrowId = "taom.marshals-word.throwers-throw";
     internal const string ThrowersMeleeId = "taom.marshals-word.throwers-melee";
     internal const string ThrowersCostId = "taom.marshals-word.throwers-cost";
+    internal const string ArrowsId = "taom.marshals-word.arrows";
+
+    /// <summary>Hot-path counter of the order arrows: one increment per refresh that drew them, at most four a second, no string and no I/O.</summary>
+    internal const string ArrowRefreshCounterId = "taom.marshals-word.arrow-refresh";
 
     /// <summary>Hot-path counters of the archers' callback: one increment per Hold and one per Release, no string and no I/O.</summary>
     internal const string HoldCounterId = "taom.marshals-word.fire-hold";

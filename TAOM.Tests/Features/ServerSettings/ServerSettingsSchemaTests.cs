@@ -86,7 +86,7 @@ public class ServerSettingsSchemaTests
             CollectionAssert.AreEqual(expected, actual, type.Name);
         }
 
-        Assert.AreEqual(601, ServerSettingsSchema.All.Count);
+        Assert.AreEqual(602, ServerSettingsSchema.All.Count);
     }
 
     [TestMethod]

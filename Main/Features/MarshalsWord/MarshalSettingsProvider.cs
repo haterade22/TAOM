@@ -14,6 +14,7 @@ internal sealed class MarshalSettingsProvider : IMarshalSettingsProvider
     internal const bool DefaultHollowSquare = true;
     internal const bool DefaultSpacingRepair = true;
     internal const bool DefaultThrowersFirst = true;
+    internal const bool DefaultOrderArrows = true;
 
     private TaomSettings? _settings;
 
@@ -38,4 +39,6 @@ internal sealed class MarshalSettingsProvider : IMarshalSettingsProvider
     public bool SpacingRepair => Settings?.MarshalSpacingRepair ?? DefaultSpacingRepair;
 
     public bool ThrowersFirst => Settings?.MarshalThrowersFirst ?? DefaultThrowersFirst;
+
+    public bool OrderArrows => Settings?.MarshalOrderArrows ?? DefaultOrderArrows;
 }

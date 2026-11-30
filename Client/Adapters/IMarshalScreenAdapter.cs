@@ -24,4 +24,13 @@ internal interface IMarshalScreenAdapter
 
     /// <summary>Forgets the pool with no native call: the entities go with the scene.</summary>
     void DropFlags();
+
+    /// <summary>Lays each arrow piece (shaft stretch or head) on the ground, growing the pool as needed, and hides the rest.</summary>
+    void ShowArrows(IReadOnlyList<ArrowPiece> pieces);
+
+    /// <summary>Hides every arrow.</summary>
+    void HideArrows();
+
+    /// <summary>Forgets the arrow pool with no native call: the entities go with the scene.</summary>
+    void DropArrows();
 }

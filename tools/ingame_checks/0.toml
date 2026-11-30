@@ -635,6 +635,19 @@ fail = [
 # reason=mean or reason=max is a fail; a skip with reason=too-few-calls is NOT REACHED. If the first run fails it, an exclusion of the target from the patch shield is the first thing to try (build-spec 9.4).
 absence = "not-reached"
 
+[[check]]
+id = "taom.marshals-word.arrows"
+needs = "in a single-player battle with Paths of the Host on, select a company, open the order panel and give it a Move order far away: the first show of arrows on the ground writes one pass line with the arrow count (one arrow per leg)"
+reached = ['\[Check\] id=taom\.marshals-word\.arrows result=(pass|fail)']
+pass = ['\[Check\] id=taom\.marshals-word\.arrows result=pass mission=[0-9]+ arrows=[1-9][0-9]*$']
+fail = [
+  '\[Check\] id=taom\.marshals-word\.fault result=fail',
+]
+# Written once per mission, at the first refresh that drew at least one arrow. The line proves the road was read and handed to the pool; that the arrows lie on the ground and point along it is for a person (the human claim below).
+absence = "not-reached"
+
+[[human]]
+claim = "one long arrow per leg on the ground shows each selected company's road: a shaft along the leg and one head at its end pointing the way the company goes, bright green along its walk and its queued steps in order, bright red to the enemy company it charges or marks; the shaft follows the ground over hills, even in a siege, and the arrows go when the panel closes or Paths of the Host is turned off"
 
 [[human]]
 claim = "the view rises over about 0.7 seconds, then flies with WASD, Space and Z (game keys 14 and 15, rebindable) for up and down, the wheel for height and the mouse to look; the hero takes no movement or combat input"

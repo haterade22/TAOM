@@ -116,6 +116,10 @@ internal sealed class FakeMarshalOrders : IMarshalOrderAdapter
         return true;
     }
 
+    internal readonly Dictionary<int, RouteRead> Routes = new();
+
+    public RouteRead ReadRoute(int company) => Routes.TryGetValue(company, out var route) ? route : RouteRead.None(company);
+
     public IReadOnlyList<MarchLeg> ReadMarch(IReadOnlyList<MarchTarget> targets)
     {
         TargetsRead.Add(targets.ToList());
@@ -149,6 +153,8 @@ internal sealed class FakeMarshalScreen : TAOM.Client.Adapters.IMarshalScreenAda
     internal readonly List<MarshalMessage> Said = new();
     internal readonly List<IReadOnlyList<TAOM.Client.Adapters.MarshalFlagPoint>> Shown = new();
     internal readonly List<string> Calls = new();
+    internal readonly List<IReadOnlyList<ArrowPiece>> ShownArrows = new();
+    internal readonly List<string> ArrowCalls = new();
     internal int Hidden;
     internal int Dropped;
     internal Exception? HideThrows;
@@ -172,6 +178,12 @@ internal sealed class FakeMarshalScreen : TAOM.Client.Adapters.IMarshalScreenAda
         Dropped++;
         Calls.Add("drop");
     }
+
+    public void ShowArrows(IReadOnlyList<ArrowPiece> pieces) => ShownArrows.Add(pieces.ToList());
+
+    public void HideArrows() => ArrowCalls.Add("hide");
+
+    public void DropArrows() => ArrowCalls.Add("drop");
 }
 
 internal sealed class FakeMarshalSettings : IMarshalSettingsProvider
@@ -191,6 +203,8 @@ internal sealed class FakeMarshalSettings : IMarshalSettingsProvider
     public bool SpacingRepair { get; set; } = true;
 
     public bool ThrowersFirst { get; set; } = true;
+
+    public bool OrderArrows { get; set; } = true;
 }
 
 /// <summary>
