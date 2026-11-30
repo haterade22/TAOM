@@ -279,6 +279,37 @@ public class CommandTrialAutostartTests
     }
 
     [TestMethod]
+    public void WaitForMenu_ARefusedRolesList_GivesTheRolesSwitchBackWithTheDoneFile()
+    {
+        var sut = Autostart(steps: "roles_battle,fly");
+        Assert.IsTrue(TAOM.Features.TroopRoles.TroopRoleSettingsProvider.TrialOn, "arming a list with the roles step turns the switch on");
+
+        Tick(sut, 4);
+
+        Assert.AreEqual("start_refused", DoneReason());
+        Assert.IsFalse(TAOM.Features.TroopRoles.TroopRoleSettingsProvider.TrialOn);
+    }
+
+    [TestMethod]
+    public void Live_TheRolesSwitch_StaysOnUntilTheDoneFile_SoTheMissionEndLinesReadTheTrialsSettings()
+    {
+        var sut = Live(steps: "roles_battle");
+        _game.MissionOpen = true;
+        Tick(sut, 2);
+        CommandTrialRun.Finish("final");
+
+        Tick(sut);
+        Assert.AreEqual(1, _game.Returns);
+        Assert.IsTrue(TAOM.Features.TroopRoles.TroopRoleSettingsProvider.TrialOn, "the mission is still closing: its check lines come now");
+
+        _game.AtMainMenu = true;
+        Tick(sut);
+
+        Assert.AreEqual("final", DoneReason());
+        Assert.IsFalse(TAOM.Features.TroopRoles.TroopRoleSettingsProvider.TrialOn);
+    }
+
+    [TestMethod]
     public void Live_TheStaminaSwitch_StaysOnUntilTheDoneFile_SoTheBattlesEndReadsTheTrialsSettings()
     {
         var sut = Live(steps: "stamina_gate");

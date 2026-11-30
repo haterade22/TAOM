@@ -1,5 +1,7 @@
+using System;
 using TAOM.Features.AdvancedCombat;
 using TAOM.Features.Stamina.Domain;
+using TaleWorlds.Core;
 using TaleWorlds.MountAndBlade;
 
 namespace TAOM.Features.Stamina.Hooks;
@@ -16,6 +18,26 @@ namespace TAOM.Features.Stamina.Hooks;
 public static class StaminaHooks
 {
     internal static StaminaRuntime? Runtime { get; set; }
+
+    /// <summary>
+    /// A troop's role multipliers on its stamina pool and regeneration, or null for a troop with none. Set by the feature
+    /// that owns roles (Troop Roles, #1649), so Stamina names no other feature; unset, every soldier is enrolled as before.
+    /// Asked once per soldier, when the ticker first looks at him, on the main thread.
+    /// </summary>
+    internal static Func<BasicCharacterObject?, (float pool, float regen)?>? RoleMultipliers { get; set; }
+
+    /// <summary>What <see cref="RoleMultipliers"/> says of this character; null with no hook set.</summary>
+    internal static (float pool, float regen)? RoleOf(BasicCharacterObject? character) => RoleMultipliers?.Invoke(character);
+
+    /// <summary>
+    /// A factor on the recovery of this soldier right now (#1652 slice 7), or one for none: an aura from another feature quickens it for a moment. Set by the feature
+    /// that owns auras, so Stamina names no other feature; unset, no soldier recovers faster. Asked of each soldier at rest each time the ticker looks at him, on the
+    /// main thread, so an answer is a few array reads.
+    /// </summary>
+    internal static Func<Agent, float>? RegenBoost { get; set; }
+
+    /// <summary>What <see cref="RegenBoost"/> says of this soldier; one with no hook set and for nobody.</summary>
+    internal static float RegenBoostOf(Agent? agent) => agent == null ? 1f : RegenBoost?.Invoke(agent) ?? 1f;
 
     /// <summary>Any thread, wherever Agent.UpdateAgentProperties runs. A mount has no cell, so it is never changed.</summary>
     public static void ApplyStats(Agent agent, AgentDrivenProperties properties)

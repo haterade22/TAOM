@@ -36,3 +36,9 @@ internal static class EnlistmentTestDoubles
             NSubstitute.Substitute.For<TAOM.Adapters.IInquiryAdapter>(),
             NSubstitute.Substitute.For<TAOM.Core.Logging.IModLogger>());
 }
+
+/// <summary>A settable monotonic clock for the real-time thresholds (#578). Starts at 0 and stands still until a test moves it.</summary>
+internal sealed class FakeRealTime : IRealTimeProvider
+{
+    public double ElapsedSeconds { get; set; }
+}

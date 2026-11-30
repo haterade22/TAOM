@@ -158,6 +158,29 @@ public class CustomAttacksUtils
         TakeDamage(victim, victim, damage, magnitude, knockDown);
     }
 
+    [ThreadStatic] private static Vec3? _directionOverride;
+
+    /// <summary>
+    /// <see cref="TakeDamage(Agent, Agent, int, float, bool, BlowFlags, DamageTypes, bool)"/> with the blow travelling along
+    /// <paramref name="direction"/> (world space; the troll's stomp, slams and block follow-through pass attacker to victim, so
+    /// a knock-back throws the victim away from the troll). It calls that overload, whose signature other mods patch by its exact
+    /// parameter types (docs/reference/external-mod-couplings.md), and hands it the direction on the calling thread. A direction
+    /// of no length keeps the overload's own.
+    /// </summary>
+    public static void TakeDirectedDamage(Agent victim, Agent attacker, int damage, Vec3 direction, float magnitude = 50f, bool knockDown = false,
+        BlowFlags extraFlags = BlowFlags.None, DamageTypes damageType = DamageTypes.Pierce, bool chargeImpactSound = false)
+    {
+        _directionOverride = direction;
+        try
+        {
+            TakeDamage(victim, attacker, damage, magnitude, knockDown, extraFlags, damageType, chargeImpactSound);
+        }
+        finally
+        {
+            _directionOverride = null;
+        }
+    }
+
     /// <param name="damageType">The blow's damage type: Pierce unless the caller asks otherwise, and only the antler attacks do
     /// (Blunt: the great elk's, #636, and the Animalia elk's and moose's, #646). The damage is written directly, so armour never reduces it whatever the type; in a Fords of War match it goes through the damage model first (FordsScriptedBlows.Damage). The type
     /// sets the combat log's wording and, for Blunt, the killed-or-wounded rule, which <see cref="ComposeWeaponFlags"/>
@@ -211,6 +234,8 @@ public class CustomAttacksUtils
         MatrixFrame frame = victim.Frame;
         blow.SwingDirection = frame.rotation.TransformToParent(new Vec3(-1f, 0f, 0f, -1f));
         blow.SwingDirection.Normalize();
+        if (_directionOverride is Vec3 directed && directed.LengthSquared > 0.0001f)
+            blow.SwingDirection = directed.NormalizedCopy();
         blow.Direction = blow.SwingDirection;
         blow.DamageCalculated = true;
         blow.BlowFlag |= ComposeBlowFlags(knockDown, victim.HasMount, extraFlags | ChargeImpactFlags(chargeImpactSound));

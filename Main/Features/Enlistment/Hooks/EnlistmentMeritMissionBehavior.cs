@@ -109,19 +109,19 @@ public class EnlistmentMeritMissionBehavior : MissionLogic
         MeritGeometryScanner.Sample(Mission, main, _geometry);
     }
 
-    public override void OnAgentRemoved(Agent affectedAgent, Agent affectorAgent, AgentState agentState, KillingBlow blow)
-    {
-        if (!_active || affectorAgent == null || affectorAgent.Character != CharacterObject.PlayerCharacter)
-            return;
-        // OnAgentRemoved is native's to place and was caught off the main thread (#634): two removals at
-        // once must not lose a kill.
-        if (affectedAgent?.Team != null && affectorAgent.Team != null && affectedAgent.Team.IsEnemyOf(affectorAgent.Team))
+    public override void OnAgentRemoved(Agent affectedAgent, Agent affectorAgent, AgentState agentState, KillingBlow blow) =>
+        TAOM.Core.Logging.GuardedRemoval.Run("Enlistment", "EnlistmentMeritMissionBehavior.OnAgentRemoved", () =>
         {
-            Interlocked.Increment(ref _kills);
-            if (affectedAgent.IsHuman && affectedAgent.Character != null)
-                _killed.Enqueue(affectedAgent.Character.StringId);
-        }
-    }
+            if (!_active || affectorAgent == null || affectorAgent.Character != CharacterObject.PlayerCharacter) return;
+            // OnAgentRemoved is native's to place and was caught off the main thread (#634): two removals at
+            // once must not lose a kill.
+            if (affectedAgent?.Team != null && affectorAgent.Team != null && affectedAgent.Team.IsEnemyOf(affectorAgent.Team))
+            {
+                Interlocked.Increment(ref _kills);
+                if (affectedAgent.IsHuman && affectedAgent.Character != null)
+                    _killed.Enqueue(affectedAgent.Character.StringId);
+            }
+        });
 
     protected override void OnEndMission()
     {

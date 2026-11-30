@@ -29,6 +29,7 @@ internal static class FeatureModules
         new Features.LoadTimeStamps.LoadTimeStampsModule(),
         new Features.XmlMerge.XmlMergeModule(),
         new Features.RaceAbilities.RaceAbilitiesModule(),
+        new Features.TrollSkills.TrollSkillsModule(),
         new Features.SiegeForces.SiegeForcesModule(),
         new Features.LargeBattles.LargeBattlesModule(),
         new Features.CreatureSiegeRole.CreatureSiegeRoleModule(),
@@ -130,5 +131,8 @@ internal static class FeatureModules
         new Features.TrainingGrounds.Teams.TeamPracticeModule(),
         new Features.TrainingGrounds.Waves.TrainingWavesModule(),
         new Features.LoreGreetings.LoreGreetingsModule(),
+        new Features.TroopRoles.TroopRolesModule(),
+        new Features.WreckageRecovery.WreckageRecoveryModule(),
+        new Features.HordePlunder.HordePlunderModule(),
     };
 }

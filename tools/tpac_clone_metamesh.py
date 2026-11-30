@@ -23,7 +23,9 @@ game loads today):
               int32 user-data count + 48 bytes each
   Segment entry: uint64 offset, uint64 actual size, uint64 storage size, segment GUID(16),
               segment TYPE guid(16; its first 4 bytes are the tag below), uint64 xxHash64 (seed 0)
-              of the DECOMPRESSED payload, 4 zero bytes, 1 byte
+              of the DECOMPRESSED payload, uint32 data version (the layout the engine reads the
+              segment in: vertex stream 1, SkeletonUserData 3, else 0; docs/reference/
+              tpac-static-prop-authoring.md "Second source"), 1 storage-format byte
   Item checksum: uint64 xxHash64 (seed 0) over the int64 metadata length plus the metadata bytes.
   Both formulas verified on every item and segment of the live spider bundle (2026-09-17).
   A metamesh (type 978b8fa0...) has one geometry segment per LOD (tag 5f98413d) plus one LZ4

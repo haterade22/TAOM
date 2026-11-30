@@ -857,4 +857,301 @@ public class CombatMechanicsConfigProviderTests
         Assert.AreEqual(3, c.MaxTargetsPerSwing);
         _logger.Received().LogWarning(Arg.Is<string>(s => s.Contains("cleavingBlows.maxTargetsPerSwing")));
     }
+
+    // ---- Troll Strikes (2026-11-23) ----
+
+    [TestMethod]
+    public void GetConfig_MissingFile_TrollStrikesDefaults()
+    {
+        var c = _sut.GetConfig().TrollStrikes;
+
+        Assert.IsTrue(c.Enabled);
+        CollectionAssert.AreEqual(new[] { "cave_troll", "hill_troll" }, c.MonsterIds);
+        Assert.IsTrue(c.Unblockable);
+        Assert.AreEqual(0.5f, c.ShieldCrushDamageMultiplier, 0.0001f);
+        Assert.AreEqual(1f, c.WeaponCrushDamageMultiplier, 0.0001f);
+        Assert.IsTrue(c.SweepEnabled);
+        Assert.AreEqual(5, c.MaxTargetsPerSwing);
+        Assert.AreEqual(0.9f, c.MomentumCarryFactor, 0.0001f);
+        Assert.IsTrue(c.KnockdownEnabled);
+        Assert.AreEqual(10, c.KnockdownMinDamage);
+        Assert.IsFalse(c.ShieldBlockerKnockedDown);
+        Assert.IsTrue(c.DismountRiders);
+        CollectionAssert.AreEqual(new[] { "cave_troll", "hill_troll", "taom_war_elephant", "taom_mumakil", "spider", "sauron" }, c.KnockdownImmuneMonsterIds);
+    }
+
+    // A config written before the feature has no trollStrikes block: the feature is on with its defaults, and nothing warns.
+    [TestMethod]
+    public void GetConfig_TrollStrikesSectionAbsent_UsesDefaultsWithoutAWarning()
+    {
+        WriteConfig(@"{ ""enabled"": true }");
+
+        var c = _sut.GetConfig().TrollStrikes;
+
+        Assert.IsTrue(c.Enabled);
+        Assert.AreEqual(5, c.MaxTargetsPerSwing);
+        _logger.DidNotReceive().LogWarning(Arg.Is<string>(s => s.Contains("trollStrikes")));
+    }
+
+    [TestMethod]
+    public void GetConfig_TrollStrikesSectionNull_RevertsToDefaultsAndWarns()
+    {
+        WriteConfig(@"{ ""trollStrikes"": null }");
+
+        var c = _sut.GetConfig().TrollStrikes;
+
+        Assert.AreEqual(5, c.MaxTargetsPerSwing);
+        _logger.Received().LogWarning(Arg.Is<string>(s => s.Contains("trollStrikes section is null")));
+    }
+
+    [TestMethod]
+    public void GetConfig_TrollStrikesValidBlock_RoundTrips()
+    {
+        WriteConfig(@"{ ""trollStrikes"": { ""enabled"": false, ""monsterIds"": [""cave_troll""], ""unblockable"": false,
+            ""shieldCrushDamageMultiplier"": 0.6, ""weaponCrushDamageMultiplier"": 0.8, ""sweepEnabled"": false, ""maxTargetsPerSwing"": 4,
+            ""momentumCarryFactor"": 0.75, ""knockdownEnabled"": false, ""knockdownMinDamage"": 20, ""shieldBlockerKnockedDown"": true,
+            ""dismountRiders"": false, ""knockdownImmuneMonsterIds"": [""sauron""] } }");
+
+        var c = _sut.GetConfig().TrollStrikes;
+
+        Assert.IsFalse(c.Enabled);
+        CollectionAssert.AreEqual(new[] { "cave_troll" }, c.MonsterIds, "a JSON list replaces the compiled one");
+        Assert.IsFalse(c.Unblockable);
+        Assert.AreEqual(0.6f, c.ShieldCrushDamageMultiplier, 0.0001f);
+        Assert.AreEqual(0.8f, c.WeaponCrushDamageMultiplier, 0.0001f);
+        Assert.IsFalse(c.SweepEnabled);
+        Assert.AreEqual(4, c.MaxTargetsPerSwing);
+        Assert.AreEqual(0.75f, c.MomentumCarryFactor, 0.0001f);
+        Assert.IsFalse(c.KnockdownEnabled);
+        Assert.AreEqual(20, c.KnockdownMinDamage);
+        Assert.IsTrue(c.ShieldBlockerKnockedDown);
+        Assert.IsFalse(c.DismountRiders);
+        CollectionAssert.AreEqual(new[] { "sauron" }, c.KnockdownImmuneMonsterIds);
+        _logger.DidNotReceive().LogWarning(Arg.Is<string>(s => s.Contains("trollStrikes")));
+    }
+
+    private static float TrollStrikesFloat(TrollStrikesConfig c, string key) => key switch
+    {
+        "shieldCrushDamageMultiplier" => c.ShieldCrushDamageMultiplier,
+        "weaponCrushDamageMultiplier" => c.WeaponCrushDamageMultiplier,
+        "shieldDamageShare" => c.ShieldDamageShare,
+        "shieldBearerDamageShare" => c.ShieldBearerDamageShare,
+        "blockFollowThroughDelaySeconds" => c.BlockFollowThroughDelaySeconds,
+        _ => c.MomentumCarryFactor,
+    };
+
+    // The fixed damage: the two bounds revert together, because a pair with the minimum above the maximum has no half to keep.
+    [DataTestMethod]
+    [DataRow(-1, 70)]
+    [DataRow(80, 70)]
+    [DataRow(50, 2001)]
+    public void GetConfig_TrollStrikesDamageRangeInvalid_RevertsBothBoundsAndWarns(int min, int max)
+    {
+        WriteConfig(@"{ ""trollStrikes"": { ""minDamage"": " + min + @", ""maxDamage"": " + max + @" } }");
+
+        var c = _sut.GetConfig().TrollStrikes;
+
+        Assert.AreEqual(50, c.MinDamage);
+        Assert.AreEqual(70, c.MaxDamage);
+        _logger.Received().LogWarning(Arg.Is<string>(s => s.Contains("trollStrikes.minDamage")));
+    }
+
+    [DataTestMethod]
+    [DataRow(0, 0, DisplayName = "off: the engine's own damage")]
+    [DataRow(40, 40, DisplayName = "one number")]
+    [DataRow(0, 2000)]
+    public void GetConfig_TrollStrikesDamageRangeValid_IsKept(int min, int max)
+    {
+        WriteConfig(@"{ ""trollStrikes"": { ""minDamage"": " + min + @", ""maxDamage"": " + max + @", ""shieldBearerDamageShare"": 0, ""blockFollowThrough"": false } }");
+
+        var c = _sut.GetConfig().TrollStrikes;
+
+        Assert.AreEqual(min, c.MinDamage);
+        Assert.AreEqual(max, c.MaxDamage);
+        Assert.AreEqual(0f, c.ShieldBearerDamageShare);
+        Assert.IsFalse(c.BlockFollowThrough);
+        _logger.DidNotReceive().LogWarning(Arg.Is<string>(s => s.Contains("trollStrikes")));
+    }
+
+    // 0 would make the blow through a block harmless, a multiplier above 1 would make a block worse than none, and a carry
+    // of 1 or more would never let the momentum fall. NaN and Infinity are the bare tokens Newtonsoft reads as floats.
+    [DataTestMethod]
+    [DataRow("shieldCrushDamageMultiplier", "0", 0.5f)]
+    [DataRow("shieldCrushDamageMultiplier", "-0.5", 0.5f)]
+    [DataRow("shieldCrushDamageMultiplier", "1.01", 0.5f)]
+    [DataRow("shieldCrushDamageMultiplier", "NaN", 0.5f)]
+    [DataRow("shieldCrushDamageMultiplier", "Infinity", 0.5f)]
+    [DataRow("weaponCrushDamageMultiplier", "0", 1f)]
+    [DataRow("weaponCrushDamageMultiplier", "1.5", 1f)]
+    [DataRow("weaponCrushDamageMultiplier", "NaN", 1f)]
+    [DataRow("momentumCarryFactor", "0", 0.9f)]
+    [DataRow("momentumCarryFactor", "1", 0.9f)]
+    [DataRow("momentumCarryFactor", "0.995", 0.9f)]
+    [DataRow("momentumCarryFactor", "-0.9", 0.9f)]
+    [DataRow("momentumCarryFactor", "NaN", 0.9f)]
+    [DataRow("momentumCarryFactor", "-Infinity", 0.9f)]
+    [DataRow("shieldBearerDamageShare", "-0.1", 0.5f)]
+    [DataRow("shieldBearerDamageShare", "1.01", 0.5f)]
+    [DataRow("shieldBearerDamageShare", "NaN", 0.5f)]
+    [DataRow("shieldDamageShare", "-0.1", 0.3f)]
+    [DataRow("shieldDamageShare", "1.01", 0.3f)]
+    [DataRow("shieldDamageShare", "NaN", 0.3f)]
+    [DataRow("blockFollowThroughDelaySeconds", "-0.1", 0.1f)]
+    [DataRow("blockFollowThroughDelaySeconds", "1.5", 0.1f)]
+    [DataRow("blockFollowThroughDelaySeconds", "Infinity", 0.1f)]
+    public void GetConfig_TrollStrikesFloatOutOfRange_RevertsThatValueAndWarns(string key, string value, float expectedDefault)
+    {
+        WriteConfig(@"{ ""trollStrikes"": { """ + key + @""": " + value + @" } }");
+
+        var c = _sut.GetConfig().TrollStrikes;
+
+        Assert.AreEqual(expectedDefault, TrollStrikesFloat(c, key), 0.0001f);
+        _logger.Received().LogWarning(Arg.Is<string>(s => s.Contains("trollStrikes." + key)));
+        _logger.Received().LogWarning(Arg.Is<string>(s => s.Contains("contained invalid values")));
+    }
+
+    [DataTestMethod]
+    [DataRow("shieldCrushDamageMultiplier", "1", 1f)]
+    [DataRow("shieldCrushDamageMultiplier", "0.01", 0.01f)]
+    [DataRow("weaponCrushDamageMultiplier", "0.3", 0.3f)]
+    [DataRow("momentumCarryFactor", "0.99", 0.99f)]
+    [DataRow("momentumCarryFactor", "0.3", 0.3f)]
+    [DataRow("shieldBearerDamageShare", "1", 1f)]
+    [DataRow("shieldDamageShare", "0", 0f)]
+    [DataRow("shieldDamageShare", "1", 1f)]
+    [DataRow("blockFollowThroughDelaySeconds", "0", 0f)]
+    [DataRow("blockFollowThroughDelaySeconds", "1", 1f)]
+    public void GetConfig_TrollStrikesFloatAtTheEdgeOfItsRange_IsKept(string key, string value, float expected)
+    {
+        WriteConfig(@"{ ""trollStrikes"": { """ + key + @""": " + value + @" } }");
+
+        Assert.AreEqual(expected, TrollStrikesFloat(_sut.GetConfig().TrollStrikes, key), 0.0001f);
+        _logger.DidNotReceive().LogWarning(Arg.Is<string>(s => s.Contains("trollStrikes")));
+    }
+
+    [DataTestMethod]
+    [DataRow("maxTargetsPerSwing", 0, 5)]
+    [DataRow("maxTargetsPerSwing", -1, 5)]
+    [DataRow("maxTargetsPerSwing", 11, 5)]
+    [DataRow("knockdownMinDamage", -1, 10)]
+    [DataRow("knockdownMinDamage", 501, 10)]
+    public void GetConfig_TrollStrikesIntOutOfRange_RevertsThatValueAndWarns(string key, int value, int expectedDefault)
+    {
+        WriteConfig(@"{ ""trollStrikes"": { """ + key + @""": " + value + @" } }");
+
+        var c = _sut.GetConfig().TrollStrikes;
+
+        Assert.AreEqual(expectedDefault, key == "maxTargetsPerSwing" ? c.MaxTargetsPerSwing : c.KnockdownMinDamage);
+        _logger.Received().LogWarning(Arg.Is<string>(s => s.Contains("trollStrikes." + key)));
+    }
+
+    [DataTestMethod]
+    [DataRow("maxTargetsPerSwing", 1)]
+    [DataRow("maxTargetsPerSwing", 10)]
+    [DataRow("knockdownMinDamage", 0)]
+    [DataRow("knockdownMinDamage", 500)]
+    public void GetConfig_TrollStrikesIntAtTheEdgeOfItsRange_IsKept(string key, int value)
+    {
+        WriteConfig(@"{ ""trollStrikes"": { """ + key + @""": " + value + @" } }");
+
+        var c = _sut.GetConfig().TrollStrikes;
+
+        Assert.AreEqual(value, key == "maxTargetsPerSwing" ? c.MaxTargetsPerSwing : c.KnockdownMinDamage);
+        _logger.DidNotReceive().LogWarning(Arg.Is<string>(s => s.Contains("trollStrikes")));
+    }
+
+    [DataTestMethod]
+    [DataRow("monsterIds", 2)]
+    [DataRow("knockdownImmuneMonsterIds", 6)]
+    public void GetConfig_TrollStrikesNullList_RevertsToTheDefaultListAndWarns(string key, int expectedCount)
+    {
+        WriteConfig(@"{ ""trollStrikes"": { """ + key + @""": null } }");
+
+        var c = _sut.GetConfig().TrollStrikes;
+
+        Assert.AreEqual(expectedCount, (key == "monsterIds" ? c.MonsterIds : c.KnockdownImmuneMonsterIds).Count);
+        _logger.Received().LogWarning(Arg.Is<string>(s => s.Contains("trollStrikes." + key)));
+    }
+
+    [TestMethod]
+    public void GetConfig_TrollStrikesEmptyIdEntry_IsDroppedAndWarns()
+    {
+        WriteConfig(@"{ ""trollStrikes"": { ""monsterIds"": [""cave_troll"", """", null] } }");
+
+        var c = _sut.GetConfig().TrollStrikes;
+
+        CollectionAssert.AreEqual(new[] { "cave_troll" }, c.MonsterIds);
+        _logger.Received().LogWarning(Arg.Is<string>(s => s.Contains("trollStrikes.monsterIds")));
+    }
+
+    // An empty list is a deliberate "nobody": it is kept, where a null reverts.
+    [TestMethod]
+    public void GetConfig_TrollStrikesEmptyMonsterList_IsKept()
+    {
+        WriteConfig(@"{ ""trollStrikes"": { ""monsterIds"": [] } }");
+
+        Assert.AreEqual(0, _sut.GetConfig().TrollStrikes.MonsterIds.Count);
+    }
+
+    // ---- The race table's damage-taken row (2026-11-23) ----
+
+    [TestMethod]
+    public void GetConfig_MissingFile_BothTrollsTakeHalfDamage_AndNoOtherRaceRowIsScaled()
+    {
+        var races = _sut.GetConfig().RaceModifiers;
+
+        Assert.AreEqual(0.5f, races["cave_troll"].IncomingDamageMultiplier, 0.0001f);
+        Assert.AreEqual(0.5f, races["hill_troll"].IncomingDamageMultiplier, 0.0001f);
+        foreach (var pair in races)
+            if (pair.Key != "cave_troll" && pair.Key != "hill_troll")
+                Assert.AreEqual(1f, pair.Value.IncomingDamageMultiplier, 0.0001f, pair.Key);
+    }
+
+    [TestMethod]
+    public void GetConfig_RaceRowWithoutAnIncomingDamageMultiplier_IsNeutral()
+    {
+        WriteConfig(@"{ ""raceModifiers"": { ""hill_troll"": { ""baseHitPoints"": 200 } } }");
+
+        Assert.AreEqual(1f, _sut.GetConfig().RaceModifiers["hill_troll"].IncomingDamageMultiplier, 0.0001f);
+        _logger.DidNotReceive().LogWarning(Arg.Is<string>(s => s.Contains("incomingDamageMultiplier")));
+    }
+
+    [DataTestMethod]
+    [DataRow("0.5", 0.5f)]
+    [DataRow("0.05", 0.05f)]
+    [DataRow("2", 2f)]
+    [DataRow("10", 10f)]
+    public void GetConfig_IncomingDamageMultiplierInRange_IsKept(string value, float expected)
+    {
+        WriteConfig(@"{ ""raceModifiers"": { ""hill_troll"": { ""incomingDamageMultiplier"": " + value + @" } } }");
+
+        Assert.AreEqual(expected, _sut.GetConfig().RaceModifiers["hill_troll"].IncomingDamageMultiplier, 0.0001f);
+        _logger.DidNotReceive().LogWarning(Arg.Is<string>(s => s.Contains("incomingDamageMultiplier")));
+    }
+
+    // 0 would make the race invulnerable and a negative value would heal it.
+    [DataTestMethod]
+    [DataRow("0")]
+    [DataRow("-0.5")]
+    [DataRow("10.5")]
+    [DataRow("NaN")]
+    [DataRow("Infinity")]
+    [DataRow("-Infinity")]
+    public void GetConfig_IncomingDamageMultiplierOutOfRange_RevertsToNeutralAndWarns(string value)
+    {
+        WriteConfig(@"{ ""raceModifiers"": { ""hill_troll"": { ""incomingDamageMultiplier"": " + value + @" } } }");
+
+        Assert.AreEqual(1f, _sut.GetConfig().RaceModifiers["hill_troll"].IncomingDamageMultiplier, 0.0001f);
+        _logger.Received().LogWarning(Arg.Is<string>(s => s.Contains("incomingDamageMultiplier")));
+    }
+
+    // The validation ceiling is exactly the trolls' value, so the top of the range is pinned on its own.
+    [TestMethod]
+    public void GetConfig_BaseHitPointsOfOneThousand_IsKept()
+    {
+        WriteConfig(@"{ ""raceModifiers"": { ""hill_troll"": { ""baseHitPoints"": 1000 } } }");
+
+        Assert.AreEqual(1000, _sut.GetConfig().RaceModifiers["hill_troll"].BaseHitPoints);
+        _logger.DidNotReceive().LogWarning(Arg.Is<string>(s => s.Contains("baseHitPoints")));
+    }
 }

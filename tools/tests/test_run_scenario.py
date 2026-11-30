@@ -121,6 +121,25 @@ class ArmTextTests(unittest.TestCase):
             lines = [line for line in text.splitlines() if line.startswith("command=")]
             self.assertEqual(lines, ["command=taom.audit_settlement_entrances", "command=taom.other 2 x"])
 
+    # #1521: the Birth and Aging check, campaign-new only.
+    def test_life_death_writes_its_key(self):
+        for value in ("0", "1"):
+            known, _ = parse(["--life-death", value])
+            text, _ = rs.arm_text_for(Path(r"E:\x"), known, SimpleNamespace(wall_limit=None))
+            self.assertIn(f"life_death={value}\n", text)
+
+    def test_no_life_death_writes_no_key(self):
+        known, _ = parse([])
+        text, _ = rs.arm_text_for(Path(r"E:\x"), known, SimpleNamespace(wall_limit=None))
+        self.assertNotIn("life_death=", text)
+
+    def test_life_death_is_refused_for_a_story_kind(self):
+        self.assertIn("only for --kind campaign-new", parse_fails(["--kind", "story-mission", "--mission", "x", "--life-death", "0"]))
+
+    def test_life_death_key_is_one_the_arm_parser_reads(self):
+        arm = (Path(__file__).resolve().parents[2] / "Main/Features/Autorun/Scenario/ScenarioArmFile.cs").read_text(encoding="utf-8")
+        self.assertIn('case "life_death":', arm)
+
     def test_no_command_writes_no_command_line(self):
         known, _ = parse([])
         text, _ = rs.arm_text_for(Path(r"E:\x"), known, SimpleNamespace(wall_limit=None))
@@ -272,6 +291,33 @@ class JudgeTests(unittest.TestCase):
         self.assertIn("days_wanted=3", why)
         done = good_done(culture="gondor", scenario="campaign-new", days_run="150", days_wanted="150")
         self.assertEqual(judge(done, None, GOOD_LOG, armed=armed)[0], 0)
+
+    # #1521: a --life-death run is judged on its own check line too.
+    LIFE_DEATH_PASS = ("[2026-11-15 09:00:01] [INFO] [Check] id=taom.autorun.life-death.cycle result=pass wanted=0 offered=1 disabled=1 "
+                       "reason=ok births=0 old_age_deaths=0 pregnant=0")
+
+    def life_death_judge(self, log, life_death=0):
+        armed = SimpleNamespace(kind="campaign-new", culture="gondor", days=3, scenario="campaign-new", life_death=life_death)
+        return judge(good_done(culture="gondor", scenario="campaign-new"), None, log, armed=armed)
+
+    def test_life_death_pass_line_passes(self):
+        self.assertEqual(self.life_death_judge(GOOD_LOG + "\n" + self.LIFE_DEATH_PASS)[0], 0)
+
+    def test_life_death_fail_line_fails(self):
+        code, why = self.life_death_judge(GOOD_LOG + "\n" + self.LIFE_DEATH_PASS.replace("result=pass", "result=fail"))
+        self.assertEqual(code, 1)
+        self.assertIn("life-death", why)
+
+    def test_life_death_missing_line_fails(self):
+        code, why = self.life_death_judge(GOOD_LOG)
+        self.assertEqual(code, 1)
+        self.assertIn("life-death", why)
+
+    def test_life_death_line_for_the_other_value_fails(self):
+        self.assertEqual(self.life_death_judge(GOOD_LOG + "\n" + self.LIFE_DEATH_PASS, life_death=1)[0], 1)
+
+    def test_no_life_death_needs_no_line(self):
+        self.assertEqual(self.life_death_judge(GOOD_LOG, life_death=None)[0], 0)
 
     def test_arm_file_warning_in_the_log_fails(self):
         log = GOOD_LOG + "\n[2026-11-15 09:00:01] [WARNING] [Autorun][Scenario] arm file: speed '1e-50' is not a number above 0"

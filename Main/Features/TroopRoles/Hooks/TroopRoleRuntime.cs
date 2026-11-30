@@ -1,0 +1,164 @@
+using System.Collections.Concurrent;
+using TAOM.Adapters;
+using TAOM.Core.Collections;
+using TAOM.Core.Logging;
+using TAOM.Features.TroopRoles.Domain;
+using TaleWorlds.Core;
+using TaleWorlds.MountAndBlade;
+
+namespace TAOM.Features.TroopRoles.Hooks;
+
+/// <summary>
+/// The troop roles' mission-time state and engine boundary: the profile cache keyed by character, and the switch
+/// the mission logic sets once the gate has opened. Every rule is <see cref="TroopRoleResolver"/>'s. A singleton:
+/// <see cref="Clear"/> runs at every mission end. The cache is concurrent, so the models may call
+/// <see cref="ProfileOf"/> from any thread. A hero is a captain until <see cref="NameGeneral"/> names him the general
+/// of a side, which the mission logic does when the side has spawned. Boundary code, game-tested (ADR-008).
+/// </summary>
+public sealed class TroopRoleRuntime
+{
+    private readonly TroopRoleCache<BasicCharacterObject> _cache;
+    private readonly ConcurrentDictionary<BasicCharacterObject, bool> _generals = new ConcurrentDictionary<BasicCharacterObject, bool>(ReferenceIdentity.Instance);
+
+    private readonly object _baneGate = new object();
+    private volatile ConditionsBox _conditions = new ConditionsBox(MissionConditions.Neutral);
+    private volatile BaneTable<ItemObject>? _banes;
+
+    /// <summary>True while a mission's gate is open. The one flag a hot path reads before the cache.</summary>
+    internal volatile bool Live;
+
+    public TroopRoleRuntime(TroopRoleResolver resolver, TroopRoleService service, TroopRoleSettingsProvider settings, IModLogger logger,
+        TroopRoleTelemetry telemetry)
+    {
+        Resolver = resolver;
+        Service = service;
+        Settings = settings;
+        Logger = logger;
+        Telemetry = telemetry;
+        _cache = new TroopRoleCache<BasicCharacterObject>(Resolve);
+    }
+
+    public TroopRoleResolver Resolver { get; }
+
+    public TroopRoleService Service { get; }
+
+    public TroopRoleSettingsProvider Settings { get; }
+
+    public IModLogger Logger { get; }
+
+    /// <summary>The team battle board (#1652 slice 3): written by the ticker on the main thread, read by the hooks on any thread. <see cref="Clear"/> empties it.</summary>
+    public TeamBattleBoard Board { get; } = new TeamBattleBoard();
+
+    /// <summary>
+    /// The timed boosts of the melee, charge and stamina auras (#1652 slice 7): written by the aura pulse on the main thread, read by the damage hook and by
+    /// Stamina on any thread, keyed by the engine's agent index beside the agent object. <see cref="Clear"/> empties it and lets every agent go.
+    /// </summary>
+    public AuraBoostTable<Agent> Boosts { get; } = new AuraBoostTable<Agent>();
+
+    /// <summary>
+    /// The bane rules and the cache of weapon items they were matched against (#1652 slice 8). The rules are per process: they
+    /// change only with a restart. The item cache is emptied by <see cref="Clear"/>, because the engine builds new item objects for each game. Built on first use, with a warning for each rule whose race name did not resolve; <see cref="SetConditions"/> asks for it when a
+    /// mission's gate opens, on the main thread, so no damage thread builds it. It holds one small array for each distinct weapon item seen that a rule matches,
+    /// and one shared empty entry for each other.
+    /// </summary>
+    public BaneTable<ItemObject> Banes => _banes ?? BindBanes();
+
+    /// <summary>
+    /// The poisoned victims (#1652 slice 9): the hit callback posts into it from any thread, the poison runner moves the hits in and lowers health on the main thread.
+    /// Allocated once per process (about 18 KB: 128 entries, 2048 index slots, two arrays of 128 hits); <see cref="Clear"/> empties it and lets every agent go.
+    /// </summary>
+    public PoisonStore<Agent> Poison { get; } = new PoisonStore<Agent>();
+
+    /// <summary>The mission's check counts; the hooks add to it from any thread, and <see cref="Clear"/> resets it.</summary>
+    public TroopRoleTelemetry Telemetry { get; }
+
+    /// <summary>The mission's static conditions, neutral until <see cref="SetConditions"/> and again after <see cref="Clear"/>. Any thread may read it.</summary>
+    public MissionConditions Conditions => _conditions.Value;
+
+    /// <summary>
+    /// The mission's conditions, set once when its gate opens and before the cache is warmed. The cache is cleared after they are in
+    /// place, so no profile built under the earlier ones outlives the change; a build in flight is not kept (<see cref="TroopRoleCache{TKey}"/>).
+    /// The generals named so far stay named.
+    /// </summary>
+    public void SetConditions(in MissionConditions conditions)
+    {
+        _conditions = new ConditionsBox(conditions);
+        _cache.Clear();
+        _ = Banes;
+    }
+
+    private BaneTable<ItemObject> BindBanes()
+    {
+        lock (_baneGate)
+        {
+            if (_banes != null)
+                return _banes;
+            var book = Resolver.BaneBook;
+            foreach (var problem in book.Problems)
+                Logger.LogWarning("[TroopRoles] " + problem);
+            var table = new BaneTable<ItemObject>(book, ReadItem);
+            _banes = table;
+            return table;
+        }
+    }
+
+    private static BaneItemInfo ReadItem(ItemObject item) => new BaneItemInfo(item.StringId, item.Culture?.StringId);
+
+    /// <summary>A hero is a captain or a commander, a soldier has his troop role. A mount has no character, so a null one gets none.</summary>
+    public TroopRoleProfile ProfileOf(BasicCharacterObject? character) => _cache.Get(character);
+
+    public void Warm(BasicCharacterObject? character) => _cache.Get(character);
+
+    /// <summary>
+    /// The engine has named this character the general of a side, so he is a commander from now on. Called whether or
+    /// not the gate is open, because the sides can spawn before the gate is decided. A character already read as a
+    /// captain is resolved again at once while the gate is open. A read on another thread that began before this call
+    /// is returned to its caller but not kept (<see cref="TroopRoleCache{TKey}"/> compares an epoch the invalidate
+    /// moves), so the captain profile it built never outlives the upgrade.
+    /// </summary>
+    public void NameGeneral(BasicCharacterObject? character)
+    {
+        if (character == null)
+            return;
+        _generals[character] = true;
+        _cache.Invalidate(character);
+        if (Live)
+            _cache.Get(character);
+    }
+
+    /// <summary>How many heroes the engine has named the general of a side this mission: each one resolves as a commander. A troop named general keeps his troop role and does not count.</summary>
+    public int CommanderCount()
+    {
+        var count = 0;
+        foreach (var character in _generals.Keys)
+            if (character.IsHero)
+                count++;
+        return count;
+    }
+
+    public void Clear()
+    {
+        Live = false;
+        _conditions = new ConditionsBox(MissionConditions.Neutral);
+        _generals.Clear();
+        _cache.Clear();
+        Board.Clear();
+        Boosts.Clear();
+        Poison.Clear();
+        _banes?.ForgetItems();
+        Telemetry.Reset();
+    }
+
+    private TroopRoleProfile Resolve(BasicCharacterObject character) =>
+        character.IsHero
+            ? Resolver.ResolveHero(character.StringId, CharacterCulture.IdOf(character), character.Race, _generals.ContainsKey(character), Conditions)
+            : Resolver.Resolve(character.StringId, CharacterCulture.IdOf(character), character.Race, Conditions);
+
+    /// <summary>The conditions as one reference, so a reader on another thread never sees half of a write.</summary>
+    private sealed class ConditionsBox
+    {
+        public ConditionsBox(MissionConditions value) => Value = value;
+
+        public MissionConditions Value { get; }
+    }
+}

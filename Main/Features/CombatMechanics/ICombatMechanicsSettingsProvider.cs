@@ -24,6 +24,9 @@ public interface ICombatMechanicsSettingsProvider
 
     /// <summary>The most enemies one swing can strike, the first included; the MCM slider's 3 to 5 over the JSON value (3 is vanilla's best case for an axe, so the floor never reaches fewer men than vanilla).</summary>
     int CleavingBlowsMaxTargets { get; }
+
+    /// <summary>Troll Strikes (unblockable, sweep, knockdown); folds the master.</summary>
+    bool TrollStrikesEnabled { get; }
     bool RaceCombatModifiersEnabled { get; }
 
     /// <summary>Per-culture charge damage (#610); folds the master.</summary>

@@ -81,13 +81,34 @@ public static class DoctrinePlans
             new FormationPlan(FormationRole.Archers, W(BehaviorKind.ArcherFlank, 1f), W(BehaviorKind.Skirmish, 0.6f), W(BehaviorKind.ScreenedSkirmish, 0.6f)),
             FlankGuard(FormationRole.LeftCavalry), FlankGuard(FormationRole.RightCavalry), HorseArchers()));
 
+    /// <summary>The mass when the team holds a routed HeavyInfantry block (a doctrine's <c>roleFormations</c>: the Gundabad
+    /// shock and berserker troops): the block goes ahead on its own foot charge, weighted above the main infantry's, and the
+    /// rest of the infantry advances behind it and charges on contact, as the centre of the envelopment does. Everything
+    /// else is the mass as it was. The tactic runs this plan only while such a block holds troops
+    /// (<see cref="DoctrinePlan.PlanFor"/>). Declared before <see cref="InfantryMass"/>, which holds it.</summary>
+    public static readonly DoctrinePlan InfantryMassVanguard = new DoctrinePlan(
+        "InfantryMassVanguard", FormationSplit.OneOneTwoOneFootVanguard, alwaysEngaged: true, battleJoinedSeconds: 5f,
+        defend: EngagedWithVanguard(),
+        engage: EngagedWithVanguard());
+
+    private static PhasePlan EngagedWithVanguard() => new PhasePlan(
+        new FormationPlan(FormationRole.Vanguard, W(BehaviorKind.FootCharge, 2f)),
+        new FormationPlan(FormationRole.MainInfantry, W(BehaviorKind.Advance, 1f), W(BehaviorKind.FootCharge, 1f)),
+        new FormationPlan(FormationRole.Archers, W(BehaviorKind.Skirmish, 1f), W(BehaviorKind.Charge, 0.3f)),
+        new FormationPlan(FormationRole.LeftCavalry, W(BehaviorKind.TacticalCharge, 1f), W(BehaviorKind.Flank, 1f)),
+        new FormationPlan(FormationRole.RightCavalry, W(BehaviorKind.TacticalCharge, 1f), W(BehaviorKind.Flank, 1f)),
+        HorseArchers());
+
     /// <summary>Mordor, Gundabad, Dol Guldur: no cautious phase. The infantry comes on from the
     /// first tick, <c>Charge</c> weighted above <c>TacticalCharge</c> so it is a mass rather than
     /// a line; archers shoot without a screen; cavalry charges and flanks.</summary>
     public static readonly DoctrinePlan InfantryMass = new DoctrinePlan(
         "InfantryMass", FormationSplit.OneOneTwoOne, alwaysEngaged: true, battleJoinedSeconds: 5f,
         defend: Engaged(),
-        engage: Engaged());
+        engage: Engaged())
+    {
+        Vanguarded = InfantryMassVanguard,
+    };
 
     private static PhasePlan Engaged() => new PhasePlan(
         new FormationPlan(FormationRole.MainInfantry, W(BehaviorKind.FootCharge, 1.5f)),

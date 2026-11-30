@@ -137,7 +137,8 @@ A Tripo result that is only a reference for a part we build ourselves is not thi
    is never read. For a map icon he points the settlement entity's child `meta_mesh_component` in
    `SceneObj/Main_map/scene.xscene` at the new metamesh. Change only that one entity: a faction icon
    metamesh is shared (`gundabad_town` draws three settlements).
-6. In game: right scale, no pink or white texture, siege and gate slots in place.
+6. In game: right scale, no pink or white texture, siege and gate slots in place. A session that cannot see the
+   prop in game reports this step as owed and names what Mike must look at; it is never written as checked.
 
 ## Phase 5: Records
 
