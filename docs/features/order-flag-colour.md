@@ -38,6 +38,15 @@ gameEntity2.SetFrame(ref frame);
 
 The pure rules (`LineFacing`, `MinLineLength`, `Nearest`, `RouteHeading`, `Basis`, `TryUnit`) are in `OrderArrowhead`. Where no facing is known, the marker keeps the base game's identity rotation and points north.
 
+### The size
+
+From the Seat a 0.7 m arrowhead is a few pixels wide (Luiz, build 30, 29 Nov 2026: "very hard to see at a distance"). So each marker grows with its distance from the combat camera, the camera the Seat moves (`SeatScreenAdapter`), on the ground axes of its frame only (`OrderMarkerFacing.Frame`'s `scale` multiplies `s` and `f`, never `u`, so the 0.08 m lift stays). The rule is `OrderMarkerSize.Scale`, pure:
+
+- scale = clamp(distance / 25 m, 1, min(6, cap)): up to 25 m the marker keeps its own size, then it grows in step with the distance, so it covers about the same part of the screen; it stops at 6 times (4.2 m).
+- cap = min(file pitch / 0.52 m, rank pitch / 0.7 m), from the tightest selected formation with soldiers: file pitch `UnitDiameter + Interval`, rank pitch `UnitDiameter + Distance` (Formation.cs:220, :516, :540). Neighbouring arrowheads may touch but never overlap. The cap never goes below 1, so a tight formation keeps the 0.7 m marker. With no formation (Marshal's Word route flags), only the 6 times limit holds.
+
+`OrderMarkerSizing` reads the camera position (one native read) and the spacing once per drawing; each marker then costs a distance and a clamp inside the `SetFrame` that already places it. Patch179 reads it at index 0, where every drawing method starts (`int num = 0` at :299, :312, :330, :418), into a thread-static that the next drawing overwrites; the Seat line preview reads it on each preview; Marshal's Word flags read it at their own 0.25 s refresh, from the camera of the mission screen on top.
+
 Every path that draws a position marker reaches `Apply`:
 
 | Path | Where it is drawn | How it gets the arrowhead and its facing |
@@ -61,6 +70,8 @@ Known gaps: with Marshal's Word's keep-the-array layout (two or more companies),
 | `Client/Adapters/OrderFlagTint.cs` | The colour, the cached arrowhead mesh, and the swap of the flag mesh for a copy |
 | `Client/Adapters/OrderMarkerFacing.cs` | The facing of the current drawing (thread-static), the line facing for the Seat, and the turned frame |
 | `Client/Features/OrderFlagColour/OrderArrowhead.cs` | Pure: the arrowhead's triangles and lift, and the facing rules |
+| `Client/Features/OrderFlagColour/OrderMarkerSize.cs` | Pure: the size rule (distance, 6 times limit, spacing cap) |
+| `Client/Adapters/OrderMarkerSizing.cs` | The camera position and soldier spacing of one drawing, and the scale per marker |
 | `Client/Adapters/OrderFlagPool.cs` | The pool of markers for the Seat and Marshal's Word, made arrowheads at construction and turned per point |
 | `Client/Features/OrderFlagColour/Hooks/Patch179_OrderFlagColour.cs` | The prefix and postfix on the base game's markers |
 | `Client/Features/OrderFlagColour/Hooks/Patch179_MarkerFacing*.cs` | One prefix and finalizer per drawing method (Movement, Facing, Destination, Forming) |
@@ -72,11 +83,13 @@ Known gaps: with Marshal's Word's keep-the-array layout (two or more companies),
 - `BorderRenderAdapter.AutomaticMaterials`, `BorderFlags` and `NeedsSecondWinding` (Realm Borders' vertex colour materials).
 - `OrderTroopPlacer` (TaleWorlds.MountAndBlade.View): the private list `_orderPositionEntities` is injected as `____orderPositionEntities`, the private field `_orderController` as `____orderController` (null when the placer uses the player team's controller, as its getter at :105-114 does).
 - `OrderController.GetOrderLookAtDirection`, `Formation.Direction`, `Formation.OrderPosition`, `ManagedParametersEnum.BipedalRadius`.
+- `MissionView.MissionScreen`, `MissionScreen.CombatCamera`, `Camera.Position`, `ScreenManager.TopScreen`, `Formation.UnitDiameter`, `Formation.Interval`, `Formation.Distance` (the size).
 
 ## Tests
 
 - `TAOM.Tests/Features/OrderFlagColour/OrderArrowheadTests.cs`: the shape (two upward triangles, 0.6 to 0.8 m long, symmetric, centred, notched, lifted) and the facing rules (line normal, short line fallback, threshold, nearest formation, route heading, basis). Pure.
-- `TAOM.Tests/Features/OrderFlagColour/OrderFlagColourTests.cs`: the colour, the created-index rule, and, as source text because a test cannot run a mission, the swap's calls, the one-time mesh build, that it calls no fade, visibility or frame method, the pool's call and turn, the Seat and Marshal facings, the five patches' targets, category, injection, multiplayer gate and finalizer, and the thread-static state.
+- `TAOM.Tests/Features/OrderFlagColour/OrderMarkerSizeTests.cs`: the size rule (own size up close, growth with distance, the 6 times limit, the spacing cap and its floor, bad input) and that the frame scales the ground axes only. Pure.
+- `TAOM.Tests/Features/OrderFlagColour/OrderFlagColourTests.cs`: the colour, the created-index rule, and, as source text because a test cannot run a mission, the swap's calls, the one-time mesh build, that it calls no fade, visibility or frame method, the pool's call and turn, the Seat and Marshal facings, the five patches' targets, category, injection, multiplayer gate and finalizer, the thread-static state, and the one sizing read per drawing.
 - `TAOM.Tests/Features/MarshalsWord/MarshalSessionTests.cs`: queued flags face along their legs; a lone flag has no facing.
 
 ## How to verify in game
@@ -87,7 +100,8 @@ Known gaps: with Marshal's Word's keep-the-array layout (two or more companies),
 2. Let go. The arrowheads stay at the soldiers' places and fade or vanish as the base game's flags did.
 3. Give a facing order toward a point: the arrowheads point toward it. In the destination preview, each formation's arrowheads point the way that formation faces.
 4. In the Seat, drag a line with the right mouse button: the arrowheads point to the line's front. Queue two moves with Marshal's Word: each flag points along its leg.
-5. A person has to look; no log line proves the look. If the markers are still the dark pegs, no vertex colour material was found: report it.
+5. Open the Seat high over a field battle and order a move: the arrowheads read clearly from that height. Fly the camera down to the ground: they shrink back to their own size, and neighbours never run into one blob.
+6. A person has to look; no log line proves the look. If the markers are still the dark pegs, no vertex colour material was found: report it.
 
 Not checked in game: that the arrowhead draws in a battle scene, its size against the soldiers' spacing, that it points the right way, and whether the base game's `SetAlpha`, `FadeIn` and `FadeOut` fade a vertex colour mesh on this material or only show and hide it (UNVERIFIED; the show and hide path does not depend on the material).
 
@@ -96,6 +110,7 @@ Not checked in game: that the arrowhead draws in a battle scene, its size agains
 - 2026-11-28: added (factor colour on the flag).
 - 2026-11-29: the flag mesh is swapped for a neon green ground dot; the factor colour did not show in build 28.
 - 2026-11-29: the dot is replaced by a neon green arrowhead per soldier, turned to the way he will face.
+- 2026-11-29: the arrowheads grow with the camera distance, up to 6 times and never past the soldier spacing (build 30: too small from the Seat).
 
 ## GitHub Issue
 

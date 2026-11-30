@@ -37,7 +37,7 @@ internal sealed class MarshalScreenAdapter : IMarshalScreenAdapter
             facings.Add(new Vec2(point.DirX, point.DirY));
         }
 
-        _flags.Show(at, facings);
+        _flags.Show(at, facings, OrderMarkerSizing.FromTopScreen(formations: null));
     }
 
     public void HideFlags() => _flags.Hide();

@@ -292,7 +292,7 @@ internal sealed class SeatCommandAdapter : ISeatCommandAdapter
             _flagFacings.Add(facing);
         }
 
-        _flags.Show(_flagPoints, _flagFacings);
+        _flags.Show(_flagPoints, _flagFacings, OrderMarkerSizing.Read(_screen.CombatCamera, controller.SelectedFormations));
     }
 
     public void LineCommit(float rangedX, float rangedY, bool horizontal)

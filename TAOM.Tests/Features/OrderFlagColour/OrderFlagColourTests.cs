@@ -64,7 +64,7 @@ public class OrderFlagColourTests
         var code = Code("Client/Adapters/OrderFlagPool.cs");
 
         StringAssert.Contains(code, "entity.SetVisibilityExcludeParents(visible: false); OrderFlagTint.Apply(entity); _pool.Add(entity);");
-        StringAssert.Contains(code, "var facing = i < facings.Count ? facings[i] : Vec2.Zero; var frame = OrderArrowhead.TryUnit(facing.x, facing.y, out var x, out var y) ? OrderMarkerFacing.Frame(points[i], x, y) : new MatrixFrame(Mat3.Identity, points[i]); entity.SetFrame(ref frame);");
+        StringAssert.Contains(code, "var facing = i < facings.Count ? facings[i] : Vec2.Zero; if (!OrderArrowhead.TryUnit(facing.x, facing.y, out var x, out var y)) { x = 0f; y = 1f; } var frame = OrderMarkerFacing.Frame(points[i], x, y, sizing.At(points[i])); entity.SetFrame(ref frame);");
     }
 
     [TestMethod]
@@ -73,11 +73,11 @@ public class OrderFlagColourTests
         var seat = Code("Client/Adapters/SeatCommandAdapter.cs");
         StringAssert.Contains(seat, "controller.SimulateNewOrderWithPositionAndDirection(_lineBegin, end, out var frames, !horizontal); OrderMarkerFacing.TryLine(controller, _lineBegin.AsVec2, end.AsVec2, !horizontal, out var facing);");
         StringAssert.Contains(seat, "_flagPoints.Add(frame.GetGroundVec3()); _flagFacings.Add(facing);");
-        StringAssert.Contains(seat, "_flags.Show(_flagPoints, _flagFacings);");
+        StringAssert.Contains(seat, "_flags.Show(_flagPoints, _flagFacings, OrderMarkerSizing.Read(_screen.CombatCamera, controller.SelectedFormations));");
 
         var marshal = Code("Client/Adapters/MarshalScreenAdapter.cs");
         StringAssert.Contains(marshal, "at.Add(new Vec3(point.X, point.Y, point.Z)); facings.Add(new Vec2(point.DirX, point.DirY));");
-        StringAssert.Contains(marshal, "_flags.Show(at, facings);");
+        StringAssert.Contains(marshal, "_flags.Show(at, facings, OrderMarkerSizing.FromTopScreen(formations: null));");
     }
 
     [TestMethod]
@@ -97,10 +97,32 @@ public class OrderFlagColourTests
     {
         var code = Code(Hooks + "Patch179_OrderFlagColour.cs");
 
-        StringAssert.Contains(code, "public static void Postfix(List<GameEntity> ____orderPositionEntities, int entityIndex, in Vec3 groundPosition, int __state)");
-        StringAssert.Contains(code, "if (entityIndex < 0 || entityIndex >= ____orderPositionEntities.Count || !OrderMarkerFacing.TryAt(groundPosition.AsVec2, out var x, out var y)) return; var frame = OrderMarkerFacing.Frame(in groundPosition, x, y); ____orderPositionEntities[entityIndex].SetFrame(ref frame);");
+        StringAssert.Contains(code, "public static void Postfix(OrderTroopPlacer __instance, List<GameEntity> ____orderPositionEntities, OrderController? ____orderController, int entityIndex, in Vec3 groundPosition, int __state)");
+        StringAssert.Contains(code, "if (entityIndex < 0 || entityIndex >= ____orderPositionEntities.Count) return;");
+        StringAssert.Contains(code, "var scale = _sizing.At(in groundPosition); var faced = OrderMarkerFacing.TryAt(groundPosition.AsVec2, out var x, out var y); if (!faced && !(scale > 1f)) return; if (!faced) { x = 0f; y = 1f; } var frame = OrderMarkerFacing.Frame(in groundPosition, x, y, scale); ____orderPositionEntities[entityIndex].SetFrame(ref frame);");
         Assert.IsTrue(code.IndexOf("OrderFlagTint.Apply(", System.StringComparison.Ordinal) < code.IndexOf("OrderMarkerFacing.TryAt(", System.StringComparison.Ordinal),
             "a new marker becomes an arrowhead before it is turned");
+    }
+
+    [TestMethod]
+    public void TheVanillaPatch_ReadsTheCameraAndSpacingOncePerDrawing_AtTheFirstMarker()
+    {
+        var code = Code(Hooks + "Patch179_OrderFlagColour.cs");
+
+        StringAssert.Contains(code, "[ThreadStatic] private static OrderMarkerSizing _sizing;");
+        StringAssert.Contains(code, "if (entityIndex == 0) _sizing = OrderMarkerSizing.Read(__instance.MissionScreen?.CombatCamera, ____orderController?.SelectedFormations); var scale = _sizing.At(in groundPosition);");
+        Assert.AreEqual(1, Regex.Matches(code, @"OrderMarkerSizing\.Read\(").Count, "one read per drawing, never one per marker");
+    }
+
+    [TestMethod]
+    public void TheSizing_TakesTheTightestSpacingOfTheFormationsWithSoldiers_AndOneCameraRead()
+    {
+        var code = Code("Client/Adapters/OrderMarkerSizing.cs");
+
+        StringAssert.Contains(code, "if (camera == null) return default;");
+        StringAssert.Contains(code, "if (formation.CountOfUnitsWithoutDetachedOnes <= 0) continue; var diameter = formation.UnitDiameter; file = Smaller(file, diameter + formation.Interval); rank = Smaller(rank, diameter + formation.Distance);");
+        StringAssert.Contains(code, "return new OrderMarkerSizing(camera.Position, OrderMarkerSize.Cap(file, rank));");
+        StringAssert.Contains(code, "internal float At(in Vec3 point) => _known ? OrderMarkerSize.Scale((point - _camera).Length, _cap) : 1f;");
     }
 
     [DataTestMethod]

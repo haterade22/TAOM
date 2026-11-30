@@ -136,11 +136,14 @@ internal static class OrderMarkerFacing
         return OrderArrowhead.TryUnit(sources![nearest].DirX, sources[nearest].DirY, out x, out y);
     }
 
-    /// <summary>A marker's frame at the ground point, turned so the arrowhead's local forward is the facing.</summary>
-    internal static MatrixFrame Frame(in Vec3 at, float facingX, float facingY)
+    /// <summary>
+    /// A marker's frame at the ground point, turned so the arrowhead's local forward is the facing, and grown by the scale on the ground axes
+    /// only (<see cref="OrderMarkerSize"/>), so the arrowhead's lift above the ground stays as it is.
+    /// </summary>
+    internal static MatrixFrame Frame(in Vec3 at, float facingX, float facingY, float scale = 1f)
     {
         OrderArrowhead.Basis(facingX, facingY, out var sideX, out var sideY);
-        var rotation = new Mat3(sideX, sideY, 0f, facingX, facingY, 0f, 0f, 0f, 1f);
+        var rotation = new Mat3(sideX * scale, sideY * scale, 0f, facingX * scale, facingY * scale, 0f, 0f, 0f, 1f);
         return new MatrixFrame(rotation, at);
     }
 
