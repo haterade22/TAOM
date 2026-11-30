@@ -58,7 +58,7 @@
 issue = 1649
 title = "Troop roles: a weight and a function for each troop, with traits, morale by tier and formations by role"
 # fixed_in is the feature's commit on feat/troop-traits.
-fixed_in = "2ddb2a691"
+fixed_in = "b2f2d72bc"
 logs = ["taom"]
 
 [[check]]
