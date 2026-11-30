@@ -265,4 +265,23 @@ public class LightenTheHostRulesTests
         StringAssert.Contains(line, "CharacterDetail 1 -> 4");
         StringAssert.Contains(line, "Ragdolls");
     }
+
+    [TestMethod]
+    public void AdvanceCheckClock_NaNAndInfinity_DoNotFireOrPoisonTheClock()
+    {
+        float acc = 0f;
+        Assert.IsFalse(LightenTheHostRules.AdvanceCheckClock(ref acc, float.NaN, 1f));
+        Assert.AreEqual(0f, acc);
+        Assert.IsFalse(LightenTheHostRules.AdvanceCheckClock(ref acc, float.PositiveInfinity, 1f));
+        Assert.AreEqual(0f, acc);
+        Assert.IsFalse(LightenTheHostRules.AdvanceCheckClock(ref acc, float.NegativeInfinity, 1f));
+        Assert.AreEqual(0f, acc);
+
+        float poisoned = float.NaN;
+        Assert.IsFalse(LightenTheHostRules.AdvanceCheckClock(ref poisoned, 0.5f, 1f));
+
+        Assert.IsFalse(LightenTheHostRules.AdvanceCheckClock(ref acc, 0.6f, 1f));
+        Assert.IsTrue(LightenTheHostRules.AdvanceCheckClock(ref acc, 0.5f, 1f));
+        Assert.AreEqual(0f, acc);
+    }
 }

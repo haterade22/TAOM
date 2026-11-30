@@ -60,21 +60,22 @@ internal sealed class SeatTimeButtonsAdapter : ISeatTimeButtonsAdapter
     private static string Hint(string text, InputKey key) =>
         new TextObject(text).SetTextVariable("KEY", key == InputKey.Invalid ? "-" : key.ToString()).ToString();
 
-    public void Show(SeatTimeButtonsVM vm, bool shown, bool clickable)
+    public bool Show(SeatTimeButtonsVM vm, bool shown, bool clickable)
     {
         if (_layer == null)
         {
             if (!shown || _layerFailed)
-                return;
+                return false;
             Build(vm);
             if (_layer == null)
-                return;
+                return false;
         }
 
         var take = shown && clickable;
         _layer.InputRestrictions.SetInputRestrictions(false, take ? InputUsageMask.MouseButtons : InputUsageMask.Invalid);
         if (!take)
             _layer.Reset();
+        return shown;
     }
 
     private void Build(SeatTimeButtonsVM vm)

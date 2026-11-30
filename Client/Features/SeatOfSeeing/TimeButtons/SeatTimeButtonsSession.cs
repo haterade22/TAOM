@@ -21,6 +21,7 @@ internal sealed class SeatTimeButtonsSession
     private readonly IOutcomeLog _outcomes;
     private bool _shown;
     private bool _clickable;
+    private bool _showFailed;
     private bool _finished;
     private bool _slowerEnabled;
     private bool _fasterEnabled;
@@ -50,7 +51,7 @@ internal sealed class SeatTimeButtonsSession
             var facts = _adapter.ReadFacts(_settings.TimeButtons);
             var visible = SeatTimeButtonRules.Visible(facts);
             Place(visible, SeatTimeButtonRules.Clickable(facts));
-            if (visible)
+            if (_shown)
                 Fill(facts);
         }
         catch (Exception ex)
@@ -92,24 +93,38 @@ internal sealed class SeatTimeButtonsSession
 
     private void Place(bool visible, bool clickable)
     {
+        if (_showFailed)
+            return;
         if (visible == _shown && clickable == _clickable)
             return;
 
         var rose = visible && !_shown;
-        _shown = visible;
-        _clickable = visible && clickable;
-        ViewModel.IsShown = visible;
+        if (!visible)
+        {
+            _adapter.Show(ViewModel, false, false);
+            Release();
+            return;
+        }
+
+        ViewModel.IsShown = true;
         if (rose)
         {
             var hints = _adapter.ReadHints();
             ViewModel.SetHints(hints.Slower, hints.Pause, hints.Faster);
             _labelIndex = -1;
-            _outcomes.Pass(SeatChecks.TimeButtonsId, "shown", "event=shown");
         }
 
-        _adapter.Show(ViewModel, visible, _clickable);
-        if (!visible)
+        if (!_adapter.Show(ViewModel, true, clickable))
+        {
+            _showFailed = true;
             Release();
+            return;
+        }
+
+        _shown = true;
+        _clickable = clickable;
+        if (rose)
+            _outcomes.Pass(SeatChecks.TimeButtonsId, "shown", "event=shown");
     }
 
     private void Fill(TimeButtonFacts facts)

@@ -14,4 +14,7 @@ public static class GuardedRemoval
         try { body(); }
         catch (Exception ex) { Outcomes.Swallowed(feature, site, ex); }
     }
+
+    public static Action Wrap(string feature, string site, Action body) =>
+        () => Run(feature, site, body);
 }

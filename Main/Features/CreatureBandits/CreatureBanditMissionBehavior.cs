@@ -111,12 +111,27 @@ public class CreatureBanditMissionBehavior : MissionLogic
                     agentState, hasAffector: affectorAgent != null))
                 return;
 
-            try { affectedAgent.Origin?.SetRouted(isOrderRetreat: false); }
-            catch (Exception ex) { Outcomes.Swallowed("CreatureBandits", "CreatureBanditMissionBehavior.SetRouted", ex); }
+            if (!TryBackstopRouted(affectedAgent.Origin))
+                return;
             Interlocked.Increment(ref CreatureBanditDiag.BackstopCount);
             CreatureBanditDiag.Enqueue(new CreatureDiagEvent(CreatureDiagEventKind.Backstopped, CreatureBanditDiag.SerialOf(affectedAgent),
                 Mission?.CurrentTime ?? float.NaN, Thread.CurrentThread.ManagedThreadId, MissionThreadGuard.IsOnMainThread));
         });
+    }
+
+    internal static bool TryBackstopRouted(IAgentOriginBase? origin)
+    {
+        if (origin == null) return false;
+        try
+        {
+            origin.SetRouted(isOrderRetreat: false);
+            return true;
+        }
+        catch (Exception ex)
+        {
+            Outcomes.Swallowed("CreatureBandits", "CreatureBanditMissionBehavior.SetRouted", ex);
+            return false;
+        }
     }
 
     // The engine's behavior loops are unguarded (a throw skips every later behavior's callback): the scoreboard never

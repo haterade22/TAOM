@@ -234,6 +234,19 @@ public class CompanyCardsSessionTests
         Assert.AreEqual(CompanyCardLayout.InnerWidth(card.CardWidth) * 0.75f, card.StrengthWidth, 0.01f);
     }
 
+    [DataTestMethod]
+    [DataRow(float.NaN)]
+    [DataRow(float.PositiveInfinity)]
+    [DataRow(float.NegativeInfinity)]
+    public void Cards_NonFiniteMorale_FormatsAsZero(float morale)
+    {
+        _adapter.Companies = new List<CompanyRead> { Company(0, 50, morale: morale) };
+
+        Tick(0f);
+
+        Assert.AreEqual("0", CardOf(0).MoraleText);
+    }
+
     [TestMethod]
     public void Cards_ARangedCompanyShowsItsAmmunitionBar_AMeleeCompanyDoesNot()
     {
@@ -364,7 +377,7 @@ public class CompanyCardsSessionTests
     }
 
     [TestMethod]
-    public void Click_ShiftAfterAPlainClick_SelectsTheRangeThroughTheSameWrites()
+    public void Click_ShiftAfterAPlainClick_SelectsTheRangeThroughSelectRange()
     {
         _adapter.Companies = new List<CompanyRead> { Company(0, 50), Company(2, 30), Company(3, 30), Company(5, 30) };
         Tick(0f);
@@ -375,7 +388,9 @@ public class CompanyCardsSessionTests
 
         CardOf(5).ExecuteClick();
 
-        CollectionAssert.AreEqual(new[] { (2, SeatSelectAction.ReplaceWith), (3, SeatSelectAction.Add), (5, SeatSelectAction.Add) }, _adapter.Selects);
+        Assert.AreEqual(0, _adapter.Selects.Count);
+        Assert.AreEqual(1, _adapter.SelectRanges.Count);
+        CollectionAssert.AreEqual(new[] { 2, 3, 5 }, _adapter.SelectRanges[0]);
     }
 
     [TestMethod]
@@ -479,5 +494,20 @@ public class CompanyCardsSessionTests
         Assert.AreEqual(0f, SeatPresence.CardsBottomReserve);
         Assert.AreEqual((false, false), _adapter.Strips.Last());
         _logger.Received(1).LogError(Arg.Any<string>());
+    }
+
+    [TestMethod]
+    public void Tick_FailedLayerBuild_KeepsVanillaCardsAndReservesNothing()
+    {
+        _adapter.StripBuilds = false;
+        _adapter.Companies = new List<CompanyRead> { Company(0, 50) };
+
+        Tick(0f);
+        Tick(0.5f);
+
+        Assert.IsFalse(_sut.ViewModel.IsShown);
+        Assert.AreEqual(0, _adapter.VanillaWrites.Count);
+        Assert.AreEqual(0f, SeatPresence.CardsBottomReserve);
+        Assert.AreEqual(1, _adapter.Strips.Count);
     }
 }

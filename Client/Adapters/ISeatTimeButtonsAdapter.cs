@@ -22,7 +22,7 @@ internal interface ISeatTimeButtonsAdapter
     TimeButtonHints ReadHints();
 
     /// <summary>Puts the buttons on the screen or takes them off. <paramref name="clickable"/> gives the layer the mouse buttons.</summary>
-    void Show(SeatTimeButtonsVM vm, bool shown, bool clickable);
+    bool Show(SeatTimeButtonsVM vm, bool shown, bool clickable);
 
     /// <summary>Lets go of the layer's press state at teardown.</summary>
     void Drop();

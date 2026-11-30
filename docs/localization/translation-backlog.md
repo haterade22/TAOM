@@ -450,7 +450,7 @@ Record each pending feature's module, source file, exact keys and English text, 
 | Key | English source | Context |
 | --- | --- | --- |
 | `taom_seat_mcm_command_mouse` | Command with the mouse | MCM setting name |
-| `taom_seat_mcm_command_mouse_hint` | While you are in the Seat in a battle where you give orders, the mouse commands your companies: a left click on a soldier selects that soldier's company (Shift adds or removes one, a click on nothing clears), a right click on the ground moves the selected companies there, dragging with the right button draws their line, and a right click on an enemy sends them to charge it. A left drag selects the companies inside its box, and Ctrl and a number moves the selected companies' soldiers into that company. The cursor shows all the time, and every other battle key works as before. Default: on. | MCM hint |
+| `taom_seat_mcm_command_mouse_hint` | While you are in the Seat in a battle where you give orders, the mouse commands your companies: a left click on a soldier selects that soldier's company (Shift adds or removes one; a click on nothing clears when the order panel is closed), a right click on the ground moves the selected companies there, dragging with the right button draws their line, and a right click on an enemy sends them to charge it. A left drag selects the companies inside its box, and Ctrl and a number moves the selected companies' soldiers into that company. The cursor shows all the time, and every other battle key works as before. Default: on. | MCM hint |
 
 ## Seat of Seeing Ctrl and number transfer messages
 
@@ -597,3 +597,17 @@ Record each pending feature's module, source file, exact keys and English text, 
 | `taom_mcm_LightenTheHostRagdolls_hint` | The Number of Ragdolls option used while a battle is lightened: how many falling bodies use full physics at once. 'Leave as is' keeps yours. Default 3. | MCM hint |
 | `taom_mcm_LightenTheHostParticleDetail` | Particle Detail in Great Battles | MCM dropdown |
 | `taom_mcm_LightenTheHostParticleDetail_hint` | The Particle Detail option used while a battle is lightened. 'Leave as is' keeps yours. Default Low. | MCM hint |
+
+## Company cards and Large Battles MCM hints, changed English
+
+- Status: pending project-lead translation pass.
+- Module: TAOM.
+- English source: `Main/_Module/ModuleData/taom_module_strings.xml`.
+- Target languages: BR, CNs, CNt, DE, FR, IT, JP, KO, PL, RU, SP, TR.
+- The English changed: `taom_seat_mcm_company_cards_hint` now describes Shift-click range selection (instead of Ctrl or Shift toggling one card), and `taom_mcm_EnableLargeBattles_hint` clarifies that Custom Battle siege setups also get the raised army size limit with extra soldiers arriving as reinforcements.
+- No placeholders.
+
+| Key | English source | Context |
+| --- | --- | --- |
+| `taom_seat_mcm_company_cards_hint` | While you are in the Seat in a battle, a row of cards along the bottom of the screen shows each of your companies: its soldiers, how much of its strength is left, its morale, the ammunition of a ranged company, its role and tier, and a + while reinforcements have just joined it. Click a card to select that company, Ctrl-click to add or remove one, Shift-click to select a range from the last clicked card, and double-click to fly the view to it. While the cards show, the order panel hides its own company cards. Default: on. | MCM hint |
+| `taom_mcm_EnableLargeBattles_hint` | Lets field battles and Custom Battle field battles start with more soldiers than the Battle Size option allows. The game holds a fixed number of units in a battle and a horse counts as a unit, so the limit is in slots: a foot soldier takes one, a rider two. Siege and sally-out battle sizes are unchanged, though Custom Battle siege setups also get the raised army size limit, with the extra soldiers arriving as reinforcements. Singleplayer only: in a co-op session the usual size applies. Heavy on the CPU and the memory of the PC. Default: off. | MCM hint |

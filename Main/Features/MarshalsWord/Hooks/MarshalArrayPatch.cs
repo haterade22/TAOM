@@ -33,6 +33,7 @@ public static class MarshalArrayPatch
         simulationAgentFrames = null!;
         simulationFormationChanges = null!;
         isLineShort = false;
+        MarshalArrayLayout.ClearDragState();
         if (!MarshalHooks.IsLive || !isFormationLayoutVertical || (!MarshalHooks.KeepArray && !MarshalHooks.KeepShape))
             return true;
 
@@ -42,8 +43,10 @@ public static class MarshalArrayPatch
                 isSimulatingAgentFrames, out var frames, isSimulatingFormationChanges, out var changes, out var lineIsShort);
             if (!took)
             {
-                if (MarshalArrayLayout.DragOrder != null)
-                    formations = MarshalArrayLayout.DragOrder;
+                var dragOrder = MarshalArrayLayout.DragOrder;
+                MarshalArrayLayout.DragOrder = null;
+                if (dragOrder != null)
+                    formations = dragOrder;
                 return true;
             }
 
@@ -58,6 +61,7 @@ public static class MarshalArrayPatch
         }
         catch (Exception exception)
         {
+            MarshalArrayLayout.ClearDragState();
             Outcomes.Swallowed("MarshalsWord", "MarshalArrayPatch.Prefix", exception);
             MarshalHooks.LatchArrayOff(exception);
             return true;

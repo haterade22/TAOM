@@ -6,7 +6,7 @@ using TAOM.Features.MarshalsWord.Domain;
 
 namespace TAOM.Features.MarshalsWord;
 
-/// <summary>The outlines, planned by a pure diff and painted through an adapter four times a second of mission time.</summary>
+/// <summary>The outlines, planned by a pure diff and painted through an adapter four times a second of real time.</summary>
 internal sealed class MarshalOutlineService<TKey> : IMarshalOutlines
     where TKey : notnull
 {

@@ -3,7 +3,7 @@ using System.Threading;
 namespace TAOM.Features.MissionTickGuard;
 
 /// <summary>What the Mission.OnTick finalizer must do after one call (Patch91b).</summary>
-public enum RecoveryDecision { None, Restore, RestoreAndLog }
+public enum RecoveryDecision { None, Restore, RestoreAndLog, LogNoState }
 
 /// <summary>
 /// Patch91b's state machine. Pure: no engine types. v1.5.7 Mission.OnTick clears tickCompleted
@@ -16,8 +16,10 @@ public sealed class TickHandshakeRecovery
 {
     public static TickHandshakeRecovery Instance { get; } = new TickHandshakeRecovery();
 
+    private bool _enteredThisCall;
     private bool _launchedThisCall;
     private long _restores;
+    private int _noStateLogged;
 
     internal TickHandshakeRecovery() { }
 
@@ -35,6 +37,7 @@ public sealed class TickHandshakeRecovery
     /// <summary>Mission.OnTick prefix. Returns Harmony's __state: true when this call may be recovered.</summary>
     public bool Enter(bool tickCompletedAtEntry)
     {
+        _enteredThisCall = true;
         _launchedThisCall = false;
         return Armed && tickCompletedAtEntry;
     }
@@ -45,9 +48,18 @@ public sealed class TickHandshakeRecovery
     /// <summary>Mission.OnTick finalizer, on every call. Always clears the launch mark.</summary>
     public RecoveryDecision Exit(bool enteredArmed, bool threw, bool tickCompletedNow)
     {
+        bool entered = _enteredThisCall;
+        _enteredThisCall = false;
         bool launched = _launchedThisCall;
         _launchedThisCall = false;
-        if (!enteredArmed || !threw || launched || tickCompletedNow) return RecoveryDecision.None;
+        if (!threw) return RecoveryDecision.None;
+        if (!enteredArmed)
+        {
+            if (Armed && !entered && !launched && Interlocked.Exchange(ref _noStateLogged, 1) == 0)
+                return RecoveryDecision.LogNoState;
+            return RecoveryDecision.None;
+        }
+        if (launched || tickCompletedNow) return RecoveryDecision.None;
 
         long count = Interlocked.Increment(ref _restores);
         return ShouldLog(count) ? RecoveryDecision.RestoreAndLog : RecoveryDecision.Restore;

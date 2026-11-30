@@ -61,8 +61,12 @@ internal sealed class SeatCommandControl
     /// <summary>The middle button is looking: hides the rectangle and drops the drag, so the release that follows selects nothing.</summary>
     internal void LookStarted()
     {
+        _buffer.Clear();
         _leftArmed = false;
         _boxArmed = false;
+        _rightDown = false;
+        _lineStarted = false;
+        _adapter.LineCancel();
         _adapter.BoxHide();
     }
 

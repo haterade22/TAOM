@@ -7,6 +7,7 @@ using TAOM.Adapters;
 using TAOM.Composition;
 using TAOM.Core.Logging;
 using TAOM.Features.BattleCorpses;
+using TAOM.Features.CoopInterop;
 using TAOM.Features.LightenTheHost;
 using TAOM.Features.LightenTheHost.Hooks;
 using TAOM.Tests.Infrastructure;
@@ -84,5 +85,34 @@ public class LightenTheHostWiringTests
         StringAssert.Contains(src, "public override void OnRemoveBehavior()");
         StringAssert.Contains(src, "MissionThreadGuard.NoteCall(");
         StringAssert.Contains(src, "_session.Evaluate(mission.Agents.Count)");
+    }
+
+    [TestMethod]
+    public void Gate_StandsDownInCoopDedicatedServerAndMultiplayer()
+    {
+        var coop = Substitute.For<ICoopSessionProvider>();
+        var dedicated = Substitute.For<IDedicatedServerProvider>();
+        coop.IsAuthority.Returns(true);
+
+        Assert.IsTrue(LightenTheHostMissionGate.IsSinglePlayer(false, coop, dedicated));
+        Assert.IsFalse(LightenTheHostMissionGate.IsSinglePlayer(true, coop, dedicated));
+
+        coop.IsSessionActive.Returns(true);
+        Assert.IsFalse(LightenTheHostMissionGate.IsSinglePlayer(false, coop, dedicated));
+
+        coop.IsSessionActive.Returns(false);
+        coop.ShouldDeferToHost.Returns(true);
+        Assert.IsFalse(LightenTheHostMissionGate.IsSinglePlayer(false, coop, dedicated));
+
+        coop.ShouldDeferToHost.Returns(false);
+        dedicated.IsDedicatedServer.Returns(true);
+        Assert.IsFalse(LightenTheHostMissionGate.IsSinglePlayer(false, coop, dedicated));
+
+        StringAssert.Contains(
+            RepoPaths.ReadSource("Main/Features/LightenTheHost/Hooks/LightenTheHostMissionGate.cs", stripComments: true),
+            "CoopSessionPolicy.IsSinglePlayerAuthority(");
+        StringAssert.Contains(
+            RepoPaths.ReadSource("docs/features/coop-interop.md", stripComments: false),
+            "| `LightenTheHostMissionBehavior` | Local |");
     }
 }

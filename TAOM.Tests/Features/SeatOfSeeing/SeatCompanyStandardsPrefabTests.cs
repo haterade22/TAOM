@@ -5,7 +5,6 @@ using System.Reflection;
 using System.Text.RegularExpressions;
 using System.Xml;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using TaleWorlds.Library;
 using TAOM.Client.Adapters;
 using TAOM.Tests.Infrastructure;
 using TAOM.Tests.Migration;
@@ -34,11 +33,36 @@ public class SeatCompanyStandardsPrefabTests
 
     private static string Source(string path) => Flat(RepoPaths.ReadSource(path, stripComments: true));
 
-    private static HashSet<string> Bound(XmlDocument doc) =>
-        new(doc.SelectNodes("//@*")!.Cast<XmlAttribute>().Where(a => a.Value.StartsWith("@")).Select(a => a.Value.Substring(1)));
-
     private static IEnumerable<string> Properties(System.Type type) =>
-        type.GetProperties(BindingFlags.Public | BindingFlags.Instance).Where(p => p.GetCustomAttribute<DataSourceProperty>() != null).Select(p => p.Name);
+        type.GetProperties(BindingFlags.Public | BindingFlags.Instance)
+            .Where(p => p.CustomAttributes.Any(a => a.AttributeType.Name == "DataSourceProperty"))
+            .Select(p => p.Name);
+
+    private static HashSet<string> ReferencedInScope(XmlElement element)
+    {
+        var names = new HashSet<string>();
+        foreach (XmlAttribute attr in element.Attributes)
+        {
+            if (attr.Value.StartsWith("@"))
+                names.Add(attr.Value.Substring(1));
+            else if (attr.Name == "DataSource" && attr.Value.StartsWith("{"))
+                names.Add(attr.Value.Trim('{', '}'));
+        }
+
+        foreach (var child in element.SelectNodes("Children/*")!.Cast<XmlElement>())
+        {
+            if (child.HasAttribute("DataSource"))
+            {
+                names.Add(child.GetAttribute("DataSource").Trim('{', '}'));
+                continue;
+            }
+
+            foreach (var name in ReferencedInScope(child))
+                names.Add(name);
+        }
+
+        return names;
+    }
 
     private static List<string> Values(XmlDocument doc, string attribute) =>
         doc.SelectNodes("//@" + attribute)!.Cast<XmlAttribute>().Select(a => a.Value).Where(v => !v.StartsWith("@")).Distinct().ToList();
@@ -54,25 +78,30 @@ public class SeatCompanyStandardsPrefabTests
     [TestMethod]
     public void EveryBoundName_IsAPropertyOfTheListTheStandardOrTheSigil()
     {
-        var known = new HashSet<string>(Properties(typeof(SeatBannersVM)).Concat(Properties(typeof(SeatBannerVM)))
-            .Concat(new[] { "AdditionalArgs", "Id", "TextureProviderName" }));
+        var doc = Load(PrefabPath);
+        var root = (XmlElement)doc.SelectSingleNode("/Prefab/Window/Widget")!;
+        var item = (XmlElement)doc.SelectSingleNode("//ItemTemplate/Widget")!;
 
-        var missing = Bound(Load(PrefabPath)).Where(name => !known.Contains(name)).ToList();
+        var (rootFailures, rootCount) = PrefabBindingWalker.Walk(root, typeof(SeatBannersVM), null);
+        var (itemFailures, itemCount) = PrefabBindingWalker.Walk(item, typeof(SeatBannerVM), null, typeof(SeatBannersVM));
 
-        Assert.AreEqual(0, missing.Count, "the prefab binds names no view model has: " + string.Join(", ", missing));
+        Assert.AreEqual(0, rootFailures.Count, string.Join("\n", rootFailures));
+        Assert.AreEqual(0, itemFailures.Count, string.Join("\n", itemFailures));
+        Assert.IsTrue(rootCount >= 2 && itemCount >= 10);
     }
 
     [TestMethod]
     public void EveryDataSourceProperty_IsBoundByThePrefab()
     {
         var doc = Load(PrefabPath);
-        var bound = Bound(doc);
-        var sources = doc.SelectNodes("//@DataSource")!.Cast<XmlAttribute>().Select(a => a.Value.Trim('{', '}')).ToList();
+        var rootRefs = ReferencedInScope((XmlElement)doc.SelectSingleNode("/Prefab/Window/Widget")!);
+        var itemRefs = ReferencedInScope((XmlElement)doc.SelectSingleNode("//ItemTemplate/Widget")!);
 
-        var dead = Properties(typeof(SeatBannersVM)).Concat(Properties(typeof(SeatBannerVM)))
-            .Where(name => !bound.Contains(name) && !sources.Contains(name)).ToList();
+        var deadRoot = Properties(typeof(SeatBannersVM)).Where(name => !rootRefs.Contains(name)).ToList();
+        var deadItem = Properties(typeof(SeatBannerVM)).Where(name => !itemRefs.Contains(name)).ToList();
 
-        Assert.AreEqual(0, dead.Count, "dead view model properties: " + string.Join(", ", dead));
+        Assert.AreEqual(0, deadRoot.Count, "dead SeatBannersVM properties: " + string.Join(", ", deadRoot));
+        Assert.AreEqual(0, deadItem.Count, "dead SeatBannerVM properties: " + string.Join(", ", deadItem));
     }
 
     [TestMethod]
@@ -188,7 +217,12 @@ public class SeatCompanyStandardsPrefabTests
         StringAssert.Contains(markers, "vm.IsShown = true; SeatBannerPresence.Set(true);");
         StringAssert.Contains(markers, "private void Hide() { SeatBannerPresence.Set(false);");
         StringAssert.Contains(markers, "if (!SeatPresence.IsSeated || _failed || (_layer == null && !Build())) { Hide(); return; }");
-        StringAssert.Contains(markers, "internal void Finish() { Hide(); _failed = true;");
+        StringAssert.Contains(markers, "internal void Finish() { _failed = true; SeatBannerPresence.Set(false);");
+        StringAssert.Contains(markers, "vm.Items.Clear();");
+        StringAssert.Contains(markers, "layer.ReleaseMovie(movie);");
+        var view = Source("Client/Features/SeatOfSeeing/SeatBannersView.cs");
+        StringAssert.Contains(view, "var markers = _markers; _markers = null;");
+        StringAssert.Contains(view, "try { markers.Finish(); }");
     }
 
     [TestMethod]
@@ -197,7 +231,55 @@ public class SeatCompanyStandardsPrefabTests
         var markers = Source("Client/Adapters/SeatBannerMarkers.cs");
 
         StringAssert.Contains(markers, "if (!_sigils.TryGetValue(code, out var sigil)) { sigil = new BannerImageIdentifierVM(new Banner(code)); _sigils.Add(code, sigil); }");
+        StringAssert.Contains(markers, "_sinceSigils = SeatBannerRules.AdvanceSigilClock(_sinceSigils, dt, SigilRereadSeconds, out var reread);");
         StringAssert.Contains(markers, "if (isNew || reread) item.Sigil = SigilFor(SigilOf(formation));");
         StringAssert.Contains(markers, "return SeatBannerRules.Sigil(captain, company, team, culture);");
+    }
+
+    [TestMethod]
+    public void TheMarkers_WalkSpecialFormationsToo_SoGeneralAndBodyguardGetStandards()
+    {
+        var markers = Source("Client/Adapters/SeatBannerMarkers.cs");
+
+        StringAssert.Contains(markers, "var formations = team.FormationsIncludingSpecialAndEmpty;");
+    }
+
+    [TestMethod]
+    public void SigilOf_IsolatesEachSourceRead_SoAThrowingEarlierSourceFallsBackToTheNext()
+    {
+        var markers = Source("Client/Adapters/SeatBannerMarkers.cs");
+
+        StringAssert.Contains(markers, "var captain = TryRead(() => formation.Captain?.Origin?.Banner?.BannerCode);");
+        StringAssert.Contains(markers, "var company = TryRead(() => first?.Origin?.Banner?.BannerCode);");
+        StringAssert.Contains(markers, "var team = TryRead(() => formation.Team?.Banner?.BannerCode);");
+        StringAssert.Contains(markers, "var culture = TryRead(() => CharacterCulture.Of(first?.Character)?.Banner?.BannerCode);");
+        Assert.IsNull(SeatBannerMarkers.TryRead<string>(() => throw new System.InvalidOperationException("boom")));
+        Assert.AreEqual("fallback", SeatBannerMarkers.TryRead(() => "fallback"));
+    }
+
+    [TestMethod]
+    public void Build_LoadsTheMovieBeforeAddingTheLayer_AndFinalizesVmOnFailure()
+    {
+        var markers = Source("Client/Adapters/SeatBannerMarkers.cs");
+        var loadAt = markers.IndexOf("layer.LoadMovie(PrefabName, vm);", System.StringComparison.Ordinal);
+        var addAt = markers.IndexOf("_screen.AddLayer(layer);", System.StringComparison.Ordinal);
+
+        Assert.IsTrue(loadAt > 0 && addAt > loadAt);
+        StringAssert.Contains(markers, "vm?.OnFinalize();");
+    }
+
+    [TestMethod]
+    public void Build_ReleasesLoadedMovieAndClearsFieldBeforeFinalizingVm_WhenBuildFails()
+    {
+        var markers = Source("Client/Adapters/SeatBannerMarkers.cs");
+        var buildAt = markers.IndexOf("private bool Build()", System.StringComparison.Ordinal);
+        var build = markers.Substring(buildAt);
+        var catchAt = build.IndexOf("catch (Exception ex)", System.StringComparison.Ordinal);
+        var catchBlock = build.Substring(catchAt);
+        var clearAt = catchBlock.IndexOf("_movie = null;", System.StringComparison.Ordinal);
+        var releaseAt = catchBlock.IndexOf("layer.ReleaseMovie(movie);", System.StringComparison.Ordinal);
+        var finalizeAt = catchBlock.IndexOf("vm?.OnFinalize();", System.StringComparison.Ordinal);
+
+        Assert.IsTrue(clearAt > 0 && releaseAt > 0 && finalizeAt > releaseAt);
     }
 }

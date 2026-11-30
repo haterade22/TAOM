@@ -852,4 +852,17 @@ public class MarshalsWordChecksRenderTests
         Assert.AreEqual("[Marshal] slot company=1 units=30 qualified=30 flagOff=30 anchored=30 far=2 max=1.3 mean=0.4 order=Stop wounded=5 struck=0 why=none closer=0 farther=0 steered=0 loose=2", line);
         MarshalFireTable.Clear();
     }
+
+    [TestMethod]
+    public void MarshalFullPassFixture_HasNonDecreasingTimestamps()
+    {
+        var lines = Fixture("marshal_full_pass.txt");
+        string prev = "";
+        for (var i = 0; i < lines.Length; i++)
+        {
+            var stamp = lines[i].Substring(1, 19);
+            Assert.IsTrue(string.CompareOrdinal(stamp, prev) >= 0, $"line {i + 1} ({stamp}) precedes {prev}");
+            prev = stamp;
+        }
+    }
 }

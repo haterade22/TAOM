@@ -2730,7 +2730,7 @@ public class TaomSettings : AttributeGlobalSettings<TaomSettings>
 
     [SettingPropertyGroup("{=taom_mcm_group_large_battles}Large Battles", GroupOrder = 102)]
     [SettingPropertyBool("{=taom_mcm_EnableLargeBattles}Enable Large Battles", Order = 0, RequireRestart = false,
-        HintText = "{=taom_mcm_EnableLargeBattles_hint}Lets field battles and Custom Battles start with more soldiers than the Battle Size option allows. The game holds a fixed number of units in a battle and a horse counts as a unit, so the limit is in slots: a foot soldier takes one, a rider two. Sieges and sally-outs are unchanged. Singleplayer only: in a co-op session the usual size applies. Heavy on the CPU and the memory of the PC. Default: off.")]
+        HintText = "{=taom_mcm_EnableLargeBattles_hint}Lets field battles and Custom Battle field battles start with more soldiers than the Battle Size option allows. The game holds a fixed number of units in a battle and a horse counts as a unit, so the limit is in slots: a foot soldier takes one, a rider two. Siege and sally-out battle sizes are unchanged, though Custom Battle siege setups also get the raised army size limit, with the extra soldiers arriving as reinforcements. Singleplayer only: in a co-op session the usual size applies. Heavy on the CPU and the memory of the PC. Default: off.")]
     public bool EnableLargeBattles { get; set; } = TAOM.Features.LargeBattles.LargeBattlesSettingsProvider.DefaultEnabled;
 
     [SettingPropertyGroup("{=taom_mcm_group_large_battles}Large Battles")]
@@ -3385,12 +3385,12 @@ public class TaomSettings : AttributeGlobalSettings<TaomSettings>
 
     [SettingPropertyGroup("{=taom_mcm_group_seat_of_seeing}Seat of Seeing")]
     [SettingPropertyBool("{=taom_seat_mcm_command_mouse}Command with the mouse", Order = 9, RequireRestart = false,
-        HintText = "{=taom_seat_mcm_command_mouse_hint}While you are in the Seat in a battle where you give orders, the mouse commands your companies: a left click on a soldier selects that soldier's company (Shift adds or removes one, a click on nothing clears), a right click on the ground moves the selected companies there, dragging with the right button draws their line, and a right click on an enemy sends them to charge it. A left drag selects the companies inside its box, and Ctrl and a number moves the selected companies' soldiers into that company. The cursor shows all the time, and every other battle key works as before. Default: on.")]
+        HintText = "{=taom_seat_mcm_command_mouse_hint}While you are in the Seat in a battle where you give orders, the mouse commands your companies: a left click on a soldier selects that soldier's company (Shift adds or removes one; a click on nothing clears when the order panel is closed), a right click on the ground moves the selected companies there, dragging with the right button draws their line, and a right click on an enemy sends them to charge it. A left drag selects the companies inside its box, and Ctrl and a number moves the selected companies' soldiers into that company. The cursor shows all the time, and every other battle key works as before. Default: on.")]
     public bool SeatCommandMouse { get; set; } = TAOM.Features.SeatOfSeeing.SeatSettingsProvider.DefaultCommandMouse;
 
     [SettingPropertyGroup("{=taom_mcm_group_seat_of_seeing}Seat of Seeing")]
     [SettingPropertyBool("{=taom_seat_mcm_company_cards}Company cards", Order = 10, RequireRestart = false,
-        HintText = "{=taom_seat_mcm_company_cards_hint}While you are in the Seat in a battle, a row of cards along the bottom of the screen shows each of your companies: its soldiers, how much of its strength is left, its morale, the ammunition of a ranged company, its role and tier, and a + while reinforcements have just joined it. Click a card to select that company, hold Ctrl or Shift to add or remove it, and double-click to fly the view to it. While the cards show, the order panel hides its own company cards. Default: on.")]
+        HintText = "{=taom_seat_mcm_company_cards_hint}While you are in the Seat in a battle, a row of cards along the bottom of the screen shows each of your companies: its soldiers, how much of its strength is left, its morale, the ammunition of a ranged company, its role and tier, and a + while reinforcements have just joined it. Click a card to select that company, Ctrl-click to add or remove one, Shift-click to select a range from the last clicked card, and double-click to fly the view to it. While the cards show, the order panel hides its own company cards. Default: on.")]
     public bool SeatCompanyCards { get; set; } = TAOM.Features.SeatOfSeeing.SeatSettingsProvider.DefaultCompanyCards;
 
     [SettingPropertyGroup("{=taom_mcm_group_seat_of_seeing}Seat of Seeing")]
@@ -3442,17 +3442,17 @@ public class TaomSettings : AttributeGlobalSettings<TaomSettings>
     public bool MarshalOrderArrows { get; set; } = TAOM.Features.MarshalsWord.MarshalSettingsProvider.DefaultOrderArrows;
 
     [SettingPropertyGroup("{=taom_mcm_group_marshal_s_word}Marshal's Word")]
-    [SettingPropertyBool("{=taom_marshal_mcm_keep_shape}Keep the Shape", Order = 10, RequireRestart = false,
+    [SettingPropertyBool("{=taom_marshal_mcm_keep_shape}Keep the Shape", Order = 8, RequireRestart = false,
         HintText = "{=taom_marshal_mcm_keep_shape_hint}A lone company in a column, circle, square or skein keeps its shape when you drag a new line: the drag moves and turns it. Line, shield wall, loose and scatter companies still stretch to the line. A drag of two or more companies is laid out side by side as in the base game. Default: on.")]
     public bool MarshalKeepShape { get; set; } = TAOM.Features.MarshalsWord.MarshalSettingsProvider.DefaultKeepShape;
 
     [SettingPropertyGroup("{=taom_mcm_group_marshal_s_word}Marshal's Word")]
-    [SettingPropertyBool("{=taom_marshal_mcm_stances}Ride to Ruin, Keep Watch", Order = 8, RequireRestart = false,
+    [SettingPropertyBool("{=taom_marshal_mcm_stances}Ride to Ruin, Keep Watch", Order = 9, RequireRestart = false,
         HintText = "{=taom_marshal_mcm_stances_hint}Hold the Ride to Ruin key (default Semicolon) while you give a Move or a line, and the company walks there and charges any enemy company that comes near on the way, then walks on. Hold the Keep Watch key (default Apostrophe) instead, and it holds the point and charges any enemy company that enters the circle around it, then walks back. Archers stop and shoot instead of charging. A new movement order (move, charge, follow, retreat or a mark) ends either one; formation and fire orders keep it. Both keys can be rebound in Options > Keybindings. Default: on.")]
     public bool MarshalStances { get; set; } = TAOM.Features.MarshalsWord.MarshalSettingsProvider.DefaultStances;
 
     [SettingPropertyGroup("{=taom_mcm_group_marshal_s_word}Marshal's Word")]
-    [SettingPropertyFloatingInteger("{=taom_marshal_mcm_guard_radius}Guard radius", 15f, 100f, "0", Order = 9, RequireRestart = false,
+    [SettingPropertyFloatingInteger("{=taom_marshal_mcm_guard_radius}Guard radius", 15f, 100f, "0", Order = 10, RequireRestart = false,
         HintText = "{=taom_marshal_mcm_guard_radius_hint}How far from its point, in metres, an enemy company must come before a company keeping watch charges it. Between 15 and 100. Default: 40.")]
     public float MarshalGuardRadius { get; set; } = TAOM.Features.MarshalsWord.Domain.MarshalTuning.GuardRadiusDefault;
 

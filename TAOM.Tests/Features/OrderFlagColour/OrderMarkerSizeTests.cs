@@ -87,4 +87,16 @@ public class OrderMarkerSizeTests
         Assert.AreEqual(1f, frame.rotation.f.y / 3f, Tolerance, "still faces the facing");
         Assert.AreEqual(3f, frame.origin.z, Tolerance);
     }
+
+    [TestMethod]
+    public void Smaller_IgnoresNonPositiveAndNonFinitePitches_InEitherOrder()
+    {
+        Assert.AreEqual(FilePitch, OrderMarkerSizing.Smaller(FilePitch, 0f), Tolerance);
+        Assert.AreEqual(FilePitch, OrderMarkerSizing.Smaller(OrderMarkerSizing.Smaller(float.NaN, 0f), FilePitch), Tolerance);
+        Assert.AreEqual(FilePitch, OrderMarkerSizing.Smaller(FilePitch, -1f), Tolerance);
+        Assert.AreEqual(FilePitch, OrderMarkerSizing.Smaller(FilePitch, float.NegativeInfinity), Tolerance);
+        Assert.AreEqual(FilePitch, OrderMarkerSizing.Smaller(FilePitch, float.PositiveInfinity), Tolerance);
+        Assert.AreEqual(FilePitch, OrderMarkerSizing.Smaller(FilePitch, float.NaN), Tolerance);
+        Assert.AreEqual(1.2f, OrderMarkerSizing.Smaller(FilePitch, 1.2f), Tolerance);
+    }
 }

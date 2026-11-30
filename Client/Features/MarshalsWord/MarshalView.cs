@@ -84,10 +84,11 @@ public sealed class MarshalView : MissionView
         _trialFire = false;
         _trialWord = false;
         _trialHold = false;
+        var overUi = SeatPresence.PointerOverPanel || SeatPresence.PointerOverCard || SeatPresence.PointerOverTimeButtons;
         session.OnScreenTick(new MarshalScreenInput(open && (_trialQueue || Down(_keys.Queue)), open && (_trialWidths || Down(_keys.KeepWidths)), open,
             Time.ApplicationTime, open && (_trialMark || Down(_keys.Mark)), Input.IsGameKeyDown((int)GameKeyDefinition.ShowIndicators),
             fire, word, hold, open && Down(_keys.MarchAndFight), open && Down(_keys.Guard),
-            open && SeatPresence.IsSeated && Down(_keys.AllRoutes)));
+            open && SeatPresence.IsSeated && Down(_keys.AllRoutes), overUi));
     }
 
     public override void OnMissionTick(float dt)

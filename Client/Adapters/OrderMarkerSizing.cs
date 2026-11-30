@@ -57,5 +57,6 @@ internal readonly struct OrderMarkerSizing
         return new OrderMarkerSizing(camera.Position, OrderMarkerSize.Cap(file, rank));
     }
 
-    private static float Smaller(float current, float next) => float.IsNaN(current) || next < current ? next : current;
+    internal static float Smaller(float current, float next) =>
+        next > 0f && !float.IsInfinity(next) && (float.IsNaN(current) || next < current) ? next : current;
 }

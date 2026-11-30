@@ -47,7 +47,7 @@ Patch (none) to service to adapter, as the rest of Marshal's Word:
   ammo (`Agent.IsRangedCached`, Agent.cs:917) or a throwing weapon with some left; his speed is that weapon's
   `GetModifiedMissileSpeedForUsage(usage)` times `AgentDrivenProperties.MissileSpeedMultiplier`, as `MarshalThrowerAdapter.Range` reads it.
   The company's speed is the median over the armed. A company has an arc when at least half its soldiers are armed.
-- **Flat range.** `Mission.GetMissileRange(speed, 0f)` (Mission.cs:1900-1903), the engine's own function. Its native body (0x6F4670) is the
+- **Flat range.** `Mission.GetMissileRange(speed, 0f)` (Mission.cs:1900-1903), the engine's own function. Its native body (0x6F46A0) is the
   speed squared over 9.806 for a height difference of 0 or less ([build-spec](marshals-word/build-spec.md) 651): the vacuum 45 degree reach,
   with no air drag. The engine gives arrows drag in flight (`AirFrictionArrow` 0.003, [ranged-ladders.md](ranged-ladders.md)), so real arrows
   fall short of it; the Elven Volley says the same of its own reach (`LongDefeatBattlefieldAdapter.Volley.cs`).
@@ -70,7 +70,7 @@ look is TAOM's own and reads apart from the green and red of the order arrows. E
 
 ## Configuration
 
-MCM group "Marshal's Word", `MarshalRangeArcs` ("Range arcs", Order 8), default on. It is client side only and is not in the co-op fingerprint
+MCM group "Marshal's Word", `MarshalRangeArcs` ("Range arcs", Order 12), default on. It is client side only and is not in the co-op fingerprint
 (`CoopSettingsRelevance`). Texts `taom_marshal_mcm_range_arcs` and `taom_marshal_mcm_range_arcs_hint`.
 
 The sizes are constants for the first look in the game: `RangeArcPool.DashWidth`, and `MissileRangeRules.ArcDegrees`, `ArcPoints`,

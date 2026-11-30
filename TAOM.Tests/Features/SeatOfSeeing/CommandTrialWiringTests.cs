@@ -253,7 +253,7 @@ public class CommandTrialWiringTests
         // Hold the line beyond the flag: reads of the driver's count of the line, the strike blows and the gap to the order point. The shield wall order is found by its verb.
         // Throwers on an advance: reads of the chosen company, the driver's facts and the cost buckets; MarshalThrowersOff stores the trial switch in MarshalHooks, a TAOM static. The Advance is found by its verb.
         "MarshalChooseThrowers", "MarshalThrowerRange", "MarshalThrowerRun", "MarshalThrowerWhy", "MarshalThrowerCostRead", "MarshalThrowerPublished", "MarshalThrowerFaulted",
-        "MarshalThrowerCensus", "MarshalFrontGap", "MarshalCompanyAt", "MarshalThrowersOff", "WhyNotIfAdvanced",
+        "MarshalThrowerCensus", "MarshalFrontGap", "MarshalCompanyAt", "MarshalThrowersOff", "MarshalKeepShapeOff", "WhyNotIfAdvanced",
         "MarshalHoldCensus", "MarshalStrikePassed", "MarshalStrikeBlows", "MarshalOrderGap", "MarshalSlotCloser", "MarshalSlotFarther", "MarshalSlotSteered", "MarshalSlotFailed", "MarshalSquareLaidOut", "MarshalClamps",
         // Command mouse, the six mouse steps: the in-memory setting of the trial, reads of the order controller's selection and of a formation's order position and facing, the
         // projection of a point, and a click, which only queues a pointer frame in the Seat's own adapter (no engine write). MouseSelectFirstCompany is a writer found by its verb.

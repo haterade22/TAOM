@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Text;
+using TAOM.Core.Validation;
 
 namespace TAOM.Features.LightenTheHost;
 
@@ -115,6 +116,15 @@ public static class LightenTheHostRules
         (restored.Count == 0 ? "nothing to write" : string.Join(", ", restored.Select(c => $"{c.Option} {I(c.Before)} -> {I(c.After)}"))) +
         (kept.Count == 0 ? string.Empty : $"; kept the player's own change to {string.Join(", ", kept)}") +
         (saved ? "." : "; the engine config save failed.");
+
+    public static bool AdvanceCheckClock(ref float accumulator, float dt, float interval)
+    {
+        if (FiniteFloatValidator.IsFinite(dt) && dt > 0f)
+            accumulator += dt;
+        if (!(accumulator >= interval)) return false;
+        accumulator = 0f;
+        return true;
+    }
 
     private static bool IsLevel(HostGraphicsOption option, int level) => level >= 0 && level <= MaxLevel(option);
 

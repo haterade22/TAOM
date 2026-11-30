@@ -8,6 +8,7 @@ using TAOM.Client.Features.MarshalsWord;
 using TAOM.Core.Logging;
 using TAOM.Features.MarshalsWord;
 using TAOM.Features.MarshalsWord.Domain;
+using TAOM.Features.SeatOfSeeing;
 using TAOM.Tests.Features.SeatOfSeeing;
 
 namespace TAOM.Tests.Features.MarshalsWord;
@@ -44,7 +45,11 @@ public class MarshalSessionTests
     }
 
     [TestCleanup]
-    public void Cleanup() => MarshalHooks.Clear();
+    public void Cleanup()
+    {
+        MarshalHooks.Clear();
+        SeatPresence.Set(false);
+    }
 
     internal FakeMarshalFire Fire { get; } = new();
 
@@ -776,25 +781,51 @@ public class MarshalSessionTests
     // ---- the hook sink ----
 
     [TestMethod]
-    public void ArraySolved_OneCompany_WritesTheShapeKeptLine_NotTheArrayLine()
+    public void ArraySolved_OneCompany_WritesNoArrayLine_BecauseShapeKeptJudgesTheWidths()
     {
         GoLive();
 
         _session.ArraySolved(click: false, companies: 1);
 
-        Assert.AreEqual(1, _log.Count("pass", MarshalChecks.ShapeKeptId));
+        Assert.AreEqual(0, _log.Count("pass", MarshalChecks.ShapeKeptId));
         Assert.AreEqual(0, _log.Count("pass", MarshalChecks.ArrayId));
-        StringAssert.Contains(_log.Lines.First(l => l.Id == MarshalChecks.ShapeKeptId).Detail, "kind=drag companies=1");
+        Assert.AreEqual(1, _session.ArraysSolved);
     }
 
     [TestMethod]
-    public void ShapeKept_LogsTheWidthBeforeAndAsked_OncePerCall()
+    public void ShapeKept_LogsAndPasses_WhenAskedMatchesBeforeWithinTolerance()
     {
         GoLive();
 
         _session.ShapeKept(12.345f, 12.355f);
 
         _logger.Received(1).LogInfo(Arg.Is<string>(s => s.Contains("[Marshal] shape-kept") && s.Contains("before=12.35") && s.Contains("asked=12.36")));
+        Assert.AreEqual(1, _log.Count("pass", MarshalChecks.ShapeKeptId));
+        StringAssert.Contains(_log.Lines.First(l => l.Id == MarshalChecks.ShapeKeptId).Detail, "kind=drag companies=1 before=12.35 asked=12.36");
+    }
+
+    [TestMethod]
+    public void ShapeKept_Fails_WhenAskedDiffersFromBefore()
+    {
+        GoLive();
+
+        _session.ShapeKept(12.0f, 20.0f);
+
+        Assert.AreEqual(1, _log.Count("fail", MarshalChecks.ShapeKeptId));
+        Assert.AreEqual(0, _log.Count("pass", MarshalChecks.ShapeKeptId));
+    }
+
+    [TestMethod]
+    public void ShapeKept_SkipsWithReason_WhenSpacingWasReducedByGround()
+    {
+        GoLive();
+
+        _session.ShapeKept(12.0f, 8.5f, spacingReduction: 1);
+
+        Assert.AreEqual(1, _log.Count("skip", MarshalChecks.ShapeKeptId));
+        Assert.AreEqual(0, _log.Count("fail", MarshalChecks.ShapeKeptId));
+        Assert.AreEqual(0, _log.Count("pass", MarshalChecks.ShapeKeptId));
+        StringAssert.Contains(_log.Lines.Single(l => l.Id == MarshalChecks.ShapeKeptId).Detail, "reason=ground-reduced");
     }
 
     [TestMethod]
@@ -997,7 +1028,7 @@ public class MarshalSessionTests
     // ---- stage M3 and M4: the pressed keys, the mark and the outlines ----
 
     private static MarshalScreenInput Keys(bool mark = false, bool queue = false, bool panel = true, bool indicators = false, bool fire = false,
-        bool word = false) => new(queue, false, panel, 0f, mark, indicators, fire, word);
+        bool word = false, float time = 0f, bool pointerOverUi = false) => new(queue, false, panel, time, mark, indicators, fire, word, pointerOverUi: pointerOverUi);
 
     private static MarshalOrderPayload ChargeOnACompany() =>
         MarshalOrderPayload.ForFormation(OrderType.Charge, (Formation)System.Runtime.Serialization.FormatterServices.GetUninitializedObject(typeof(Formation)));
@@ -1089,19 +1120,41 @@ public class MarshalSessionTests
         var session = new MarshalSession(_orders, Fire, new FakeMarshalThrowers(), service, _screen, _settings, () => true, _log, _logger, "14");
         session.OnMissionTick();
         _orders.Now = 1.0;
-        session.OnScreenTick(Keys(panel: true));
+        session.OnScreenTick(Keys(panel: true, time: 1f));
         session.OnMissionTick();
         Assert.AreEqual(3, service.PaintedCount, "painted while the setting holds and the panel is open");
         adapter.Painted.Clear();
 
         _settings.Outlines = false;
         _orders.Now = 1.25;
-        session.OnScreenTick(Keys(panel: true));
+        session.OnScreenTick(Keys(panel: true, time: 1.25f));
         session.OnMissionTick();
 
         Assert.AreEqual(0, service.PaintedCount, "one mission tick after the flip, nothing is left painted");
         CollectionAssert.AreEquivalent(new[] { (1, (uint?)null), (2, (uint?)null), (3, (uint?)null) }, adapter.Painted);
         Assert.IsTrue(MarshalHooks.IsLive, "turning the setting off hides the outlines and leaves the rest of the feature running");
+    }
+
+    [TestMethod]
+    public void OnMissionTick_OutlinesAdvanceOnRealTime_WhileMissionTimeStandsStill()
+    {
+        var adapter = new RecordingOutlineAdapter { Wanted = { [1] = MarshalTuning.SelectedOutline } };
+        var service = new MarshalOutlineService<int>(adapter);
+        var session = new MarshalSession(_orders, Fire, new FakeMarshalThrowers(), service, _screen, _settings, () => true, _log, _logger, "14b");
+        session.OnMissionTick();
+        _orders.Now = 1.0;
+        session.OnScreenTick(Keys(panel: true, time: 1f));
+        session.OnMissionTick();
+        Assert.AreEqual(1, service.PaintedCount);
+        adapter.Painted.Clear();
+
+        adapter.Wanted.Clear();
+        adapter.Wanted[2] = MarshalTuning.SelectedOutline;
+        session.OnScreenTick(Keys(panel: true, time: 1.25f));
+        session.OnMissionTick();
+
+        Assert.AreEqual(1, service.PaintedCount);
+        CollectionAssert.AreEquivalent(new[] { (1, (uint?)null), (2, (uint?)MarshalTuning.SelectedOutline) }, adapter.Painted);
     }
 
     [TestMethod]
@@ -1117,18 +1170,21 @@ public class MarshalSessionTests
     }
 
     [TestMethod]
-    public void OnMissionTick_TheHoverOutlineSetting_ReachesTheOutlines_WithThePanelClosed()
+    public void OnMissionTick_TheHoverOutlineSetting_ReachesTheOutlines_UnlessTheCursorIsOverTheSeatUi()
     {
         GoLive();
-        _session.OnScreenTick(Keys(panel: false));
+        _session.OnScreenTick(Keys(panel: false, pointerOverUi: false));
         _session.OnMissionTick();
         Assert.IsTrue(Outlines.Hovers.Last(), "the hover outline needs neither the panel nor the Outlines setting");
         Assert.IsFalse(Outlines.Shows.Last());
 
-        _settings.HoverOutline = false;
-        _session.OnScreenTick(Keys(panel: false));
+        _session.OnScreenTick(Keys(panel: false, pointerOverUi: true));
         _session.OnMissionTick();
+        Assert.IsFalse(Outlines.Hovers.Last(), "cursor over UI hides the hover outline");
 
+        _settings.HoverOutline = false;
+        _session.OnScreenTick(Keys(panel: false, pointerOverUi: false));
+        _session.OnMissionTick();
         Assert.IsFalse(Outlines.Hovers.Last());
     }
 

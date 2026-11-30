@@ -92,7 +92,7 @@ internal static class MarshalArrayLayout
         // One company has nothing to arrive together with: it walks to its place as vanilla's Move does. The Move applies after the prefix returns,
         // so Width is still the size before the order; the in-game check compares it with the size asked for.
         if (changes.Count == 1)
-            MarshalHooks.ReportShape(changes[0].Item1.Width, changes[0].Item3);
+            MarshalHooks.ReportShape(changes[0].Item1.Width, changes[0].Item3, changes[0].Item2);
         if (changes.Count < 2)
             return;
         var targets = new List<MarchTarget>(changes.Count);
@@ -107,11 +107,18 @@ internal static class MarshalArrayLayout
     /// </summary>
     internal static void AfterVanillaDrag(bool wantChanges, List<(Formation, int, float, WorldPosition, Vec2)>? changes)
     {
+        DragOrder = null;
         if (!DragLeftToVanilla)
             return;
         DragLeftToVanilla = false;
         if (wantChanges && changes != null && changes.Count > 0)
             AfterCommit(changes, isLineShort: false);
+    }
+
+    internal static void ClearDragState()
+    {
+        DragLeftToVanilla = false;
+        DragOrder = null;
     }
 
     // Every company must be the player's and orderable by the player. The commit's BeforeSetOrder lifts a company that has a player owner

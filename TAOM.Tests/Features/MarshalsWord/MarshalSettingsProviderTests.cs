@@ -42,6 +42,7 @@ public class MarshalSettingsProviderTests
         Assert.AreEqual(MarshalSettingsProvider.DefaultOrderArrows, settings.MarshalOrderArrows);
         Assert.AreEqual(MarshalSettingsProvider.DefaultStances, settings.MarshalStances);
         Assert.AreEqual(MarshalTuning.GuardRadiusDefault, settings.MarshalGuardRadius);
+        Assert.AreEqual(MarshalSettingsProvider.DefaultRangeArcs, settings.MarshalRangeArcs);
     }
 
     [TestMethod]
@@ -55,7 +56,6 @@ public class MarshalSettingsProviderTests
         Assert.IsFalse(sut.HoverOutline);
         settings.MarshalHoverOutline = true;
         Assert.IsTrue(sut.HoverOutline);
-        Assert.AreEqual(MarshalSettingsProvider.DefaultRangeArcs, settings.MarshalRangeArcs);
     }
 
     [TestMethod]
@@ -100,6 +100,8 @@ public class MarshalSettingsProviderTests
         Assert.AreEqual(MarshalSettingsProvider.DefaultOrderArrows, sut.OrderArrows);
         Assert.AreEqual(MarshalSettingsProvider.DefaultStances, sut.Stances);
         Assert.AreEqual(MarshalTuning.GuardRadiusDefault, sut.GuardRadius);
+        Assert.AreEqual(MarshalSettingsProvider.DefaultHoverOutline, sut.HoverOutline);
+        Assert.AreEqual(MarshalSettingsProvider.DefaultRangeArcs, sut.RangeArcs);
     }
 
     [TestMethod]
@@ -124,6 +126,16 @@ public class MarshalSettingsProviderTests
         var sut = new MarshalSettingsProvider(new TaomSettings { MarshalGuardRadius = value });
 
         Assert.AreEqual(value, sut.GuardRadius);
-        Assert.AreEqual(MarshalSettingsProvider.DefaultRangeArcs, sut.RangeArcs);
+    }
+
+    [TestMethod]
+    public void TheMcmProperties_HaveUniqueSequentialOrders_InDeclarationOrder()
+    {
+        var src = TAOM.Tests.Infrastructure.RepoPaths.ReadSource("Main/Features/TaomSettings.cs", stripComments: true);
+        var matches = System.Text.RegularExpressions.Regex.Matches(src,
+            @"taom_mcm_group_marshal_s_word[^\]]*\]\s*\[SettingProperty(?:Bool|FloatingInteger|Integer)\([^]]*\bOrder\s*=\s*(\d+)");
+        var orders = System.Linq.Enumerable.ToArray(System.Linq.Enumerable.Select(System.Linq.Enumerable.Cast<System.Text.RegularExpressions.Match>(matches), m => int.Parse(m.Groups[1].Value)));
+
+        CollectionAssert.AreEqual(System.Linq.Enumerable.ToArray(System.Linq.Enumerable.Range(0, 13)), orders);
     }
 }

@@ -68,7 +68,17 @@ public sealed class SeatBannersView : MissionView
 
     private void EndMarkers()
     {
-        _markers?.Finish();
+        var markers = _markers;
         _markers = null;
+        if (markers == null)
+            return;
+        try
+        {
+            markers.Finish();
+        }
+        catch (Exception ex)
+        {
+            _logger?.LogError($"[SeatOfSeeing][Standards] the company standards could not finish cleanly: {ex.Message}");
+        }
     }
 }

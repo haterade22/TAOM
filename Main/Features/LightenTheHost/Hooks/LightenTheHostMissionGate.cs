@@ -1,5 +1,6 @@
 using TaleWorlds.Core;
 using TaleWorlds.MountAndBlade;
+using TAOM.Features.CoopInterop;
 
 namespace TAOM.Features.LightenTheHost.Hooks;
 
@@ -11,11 +12,14 @@ namespace TAOM.Features.LightenTheHost.Hooks;
 /// </summary>
 public static class LightenTheHostMissionGate
 {
-    public static bool IsEligible(Mission mission)
+    public static bool IsEligible(Mission mission, ICoopSessionProvider coop, IDedicatedServerProvider dedicated)
     {
-        if (mission == null || GameNetwork.IsSessionActive || GameNetwork.IsDedicatedServer) return false;
+        if (mission == null || !IsSinglePlayer(GameNetwork.IsSessionActive, coop, dedicated)) return false;
         if (mission.Mode != MissionMode.Battle && mission.Mode != MissionMode.Deployment) return false;
         if (!mission.IsFieldBattle) return false;
         return mission.CombatType == Mission.MissionCombatType.Combat;
     }
+
+    internal static bool IsSinglePlayer(bool networkSessionActive, ICoopSessionProvider coop, IDedicatedServerProvider dedicated) =>
+        !networkSessionActive && CoopSessionPolicy.IsSinglePlayerAuthority(coop, dedicated);
 }

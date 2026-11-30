@@ -25,12 +25,15 @@ internal static class MarshalPanelRules
     /// set's row (OrderSetBar.xml:15-16), so the set added last, the tenth row of the default layout, put a four-entry column below the screen. Zero when the column fits,
     /// when the page or the column has no size yet, and when it is already above the top margin; never more than the room between the top margin and the column.
     /// </summary>
-    internal static float ColumnShift(float top, float height, float pageHeight, float margin)
+    internal static float ColumnShift(float top, float height, float pageHeight, float margin) =>
+        ColumnShift(top, height, pageHeight, margin, margin);
+
+    internal static float ColumnShift(float top, float height, float pageHeight, float topMargin, float bottomMargin)
     {
         if (!(pageHeight > 0f) || !(height > 0f) || float.IsNaN(top))
             return 0f;
-        var overflow = top + height - (pageHeight - margin);
-        var room = top - margin;
+        var overflow = top + height - (pageHeight - bottomMargin);
+        var room = top - topMargin;
         return overflow > 0f && room > 0f ? -Math.Min(overflow, room) : 0f;
     }
 }

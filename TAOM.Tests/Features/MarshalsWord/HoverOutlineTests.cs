@@ -1,9 +1,11 @@
 using System.Collections.Generic;
 using System.Linq;
+using System.Text.RegularExpressions;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using TAOM.Adapters;
 using TAOM.Features.MarshalsWord;
 using TAOM.Features.MarshalsWord.Domain;
+using TAOM.Tests.Infrastructure;
 
 namespace TAOM.Tests.Features.MarshalsWord;
 
@@ -48,6 +50,14 @@ public sealed class HoverOutlineTests
         Assert.IsFalse(HoverOutlineRule.Applies(false, 1, true), "setting off");
         Assert.IsFalse(HoverOutlineRule.Applies(true, 0, true), "no company selected");
         Assert.IsFalse(HoverOutlineRule.Applies(true, 2, false), "nothing hostile under the cursor");
+    }
+
+    [TestMethod]
+    public void Show_NeedsTheSettingAndTheCursorOffTheSeatUi()
+    {
+        Assert.IsTrue(HoverOutlineRule.Show(setting: true, pointerOverUi: false));
+        Assert.IsFalse(HoverOutlineRule.Show(setting: false, pointerOverUi: false));
+        Assert.IsFalse(HoverOutlineRule.Show(setting: true, pointerOverUi: true));
     }
 
     [TestMethod]
@@ -129,9 +139,35 @@ public sealed class HoverOutlineTests
         service.Pass(1.0, show: false, hover: true);
 
         service.ClearAll();
-
         Assert.AreEqual(0, service.PaintedCount);
         Assert.AreEqual((7, (uint?)null), adapter.Painted.Last());
+
+        service.Pass(1.25, show: false, hover: true);
+        Assert.AreEqual(1, service.PaintedCount);
+        var calls = adapter.Painted.Count;
+
+        service.Drop();
+        service.ClearAll();
+
+        Assert.AreEqual(0, service.PaintedCount);
+        Assert.AreEqual(calls, adapter.Painted.Count);
+    }
+
+    [TestMethod]
+    public void Wiring_HoverSourceReadHoverAndPicker_StayConnected()
+    {
+        var view = Regex.Replace(RepoPaths.ReadSource("Client/Features/MarshalsWord/MarshalView.cs", stripComments: true), @"\s+", " ");
+        var adapter = Regex.Replace(RepoPaths.ReadSource("Main/Adapters/MarshalOutlineAdapter.cs", stripComments: true), @"\s+", " ");
+        var picker = Regex.Replace(RepoPaths.ReadSource("Client/Adapters/MarshalHoverPicker.cs", stripComments: true), @"\s+", " ");
+
+        StringAssert.Contains(view, "if (outlineAdapter is MarshalOutlineAdapter hoverable) hoverable.HoverSource = new MarshalHoverPicker(MissionScreen, mission).Pick;");
+        StringAssert.Contains(adapter, "if (selected == null || selected.Count == 0 || HoverSource == null) return;");
+        StringAssert.Contains(adapter, "var hovered = HoverSource();");
+        StringAssert.Contains(adapter, "if (!HoverOutlineRule.Applies(true, selected.Count, hovered != null)) return;");
+        StringAssert.Contains(adapter, "Collect(hovered!, MarshalTuning.HoverOutline);");
+        StringAssert.Contains(picker, "if (team == null || camera == null || !_screen.MouseVisible) return null;");
+        StringAssert.Contains(picker, "SeatPick.Winner(_units, pixel.x, pixel.y, Screen.RealScreenResolutionHeight)");
+        StringAssert.Contains(picker, "SeatKeepRule.AgentCounts(blocked, terrainDistance, SeatPick.TestedDistance(distance))");
     }
 
     [TestMethod]

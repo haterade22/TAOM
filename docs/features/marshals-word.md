@@ -133,7 +133,7 @@ the mission tick, the shot callback and the mode change.
   sampled and logged but never judged (Deviations row 19). A company on Charge, Advance or ChargeToTarget is neither sampled nor logged:
   vanilla keeps a target with those orders (`OrderController.cs:812-824`, `MovementOrder.cs:684-685`), so it is a mark by accident, and
   sampling it cost a walk of the company, up to 20 native reads and one log line a second for every charging company.
-- **The outlines** (`MarshalOutlineService<TKey>`, `OutlineDiff`, `MarshalOutlineAdapter`): four times a second of mission time, while they
+- **The outlines** (`MarshalOutlineService<TKey>`, `OutlineDiff`, `MarshalOutlineAdapter`): four times a second of real time, while they
   should show or while anything is painted, the service asks the adapter for the colour of every unit that should wear one (gold for a
   selected company, red for the company a selected company marks or charges), plans with the pure generic `OutlineDiff` against what it
   last painted, and paints or clears through the adapter, which reads a rider's mount as a wanted unit of its own (so the dictionary remembers
@@ -225,7 +225,7 @@ IMarshalScreenAdapter     IMarshalOrderAdapter (master controller, formations, p
 
 ## Configuration
 
-MCM group "Marshal's Word", all defaults on, read once a frame through a lazy accessor (`MarshalSettingsProvider`). The nine settings are
+MCM group "Marshal's Word", all defaults on except Outlines (off), read once a frame through a lazy accessor (`MarshalSettingsProvider`). The 13 settings are
 excluded from the co-op fingerprint in `CoopSettingsRelevance`.
 
 | Setting | Default | Effect |
@@ -235,10 +235,13 @@ excluded from the co-op fingerprint in `CoopSettingsRelevance`.
 | `MarshalKeepShape` | on | A lone company in a column, circle, square or skein keeps its shape when a long drag gives it a new line, so the drag moves and turns it and does not resize it. Line, shield wall, loose and scatter companies still stretch. A drag of two or more companies is laid out side by side as in the base game. Copied once a frame; off after an array fault |
 | `MarshalArriveTogether` | on | Companies ordered together walk at paces that bring them in together. Needs Keep the Array |
 | `MarshalShowOutlines` | off | Gold and red outlines while the panel is open or the show-indicators key is held. Off, every outline is cleared at the next pass |
+| `MarshalHoverOutline` | on | "Hover Outline": ember-orange outline on the enemy company under the cursor while a company is selected and the cursor shows ([hover-enemy-outline.md](hover-enemy-outline.md)) |
 | `MarshalHollowSquare` | on | A Square order on a company you command forms the plain square of the base game. Off, vanilla's packed schiltron |
 | `MarshalThrowersFirst` | on | "Throwers Throw First": on an Advance, a company whose soldiers mostly carry javelins or other throwing weapons stops short of the enemy and throws before it goes in. Copied once a frame, so turning it off withdraws every stand within a quarter second (the next slow pass), and turning it on starts a stand for a company already on an Advance. Off, or a company holding the line, holding its fire, on a fire mode or in a shield wall, circle, square or column, advances as before |
 | `MarshalOrderArrows` | on | "Paths of the Host": while the panel is open, arrows on the ground show the road of each selected company ([order-arrows.md](order-arrows.md)). Off, they go at once and the flags stay |
 | `MarshalRangeArcs` | on | "Range arcs": while the panel is open, a dashed gold arc in front of each selected ranged company shows its missile range, longer downhill ([range-arc.md](range-arc.md)). Off, they go at once |
+| `MarshalStances` | on | "Ride to Ruin, Keep Watch": held stance keys on a Move or a line ([marshal-stances.md](marshal-stances.md)). Off, active stances are dropped |
+| `MarshalGuardRadius` | 40 | "Guard radius": distance in metres (15 to 100) at which a company keeping watch charges an enemy |
 | `MarshalSpacingRepair` | on | A company of foot soldiers with riders under a tenth of its soldiers keeps the foot soldiers' spacing limits. Read once when the first mission begins, with Marshal's Word, so a change needs a restart (`RequireRestart`) and it applies only if Marshal's Word is on at that start; off under co-op and on a dedicated server whatever its value |
 
 Keys (Options > Keybindings > Action, category `TaomMarshalHotKeyCategory`, ids from 540): **540 Give the order in turn**, default Left Shift,
@@ -513,7 +516,7 @@ paint are created only by a live session, so they follow the same answers. **Pre
 for every player. Those that read the session return at their first test unless it is live, which it never is in a session, and the two square-width prefixes test for a plain `SquareFormation`, which only the live arrangement prefix builds. **Session and role:** no
 session means the local machine owns the whole simulation; a session stops the feature before it begins. **Dedicated server:** no screen, so no
 view and no session; the patches other than the spacing repair are applied, and those that read the session see `IsLive` false and the two width prefixes find no plain square. **Whose party:** the player's own team in a single-player mission.
-`MarshalView` is a `Local` row in `CoopMissionRoles`. The seven settings are listed as non-simulation in `CoopSettingsRelevance`. **Throwers on an advance** answers the four questions like the session it hangs from: *presence* and *session*: the two patches are applied through the deferred `Patch_MissionTime_MarshalsWord` category whatever the settings say, and each returns after one read of `MarshalHooks.Throwers`, which only a live session writes, and a live session never exists in a network or co-op session, so both answer as vanilla there; *dedicated server*: no screen, so no view, no session and no table; *whose party*: the player's own companies, in a single-player battle. Nothing here is offered to a client.
+`MarshalView` is a `Local` row in `CoopMissionRoles`. The 13 settings are listed as non-simulation in `CoopSettingsRelevance`. **Throwers on an advance** answers the four questions like the session it hangs from: *presence* and *session*: the two patches are applied through the deferred `Patch_MissionTime_MarshalsWord` category whatever the settings say, and each returns after one read of `MarshalHooks.Throwers`, which only a live session writes, and a live session never exists in a network or co-op session, so both answer as vanilla there; *dedicated server*: no screen, so no view, no session and no table; *whose party*: the player's own companies, in a single-player battle. Nothing here is offered to a client.
 
 **The spacing repair answers the four questions for itself, because its patch is applied for every player and is not behind the session.** *Presence* (`IsCoopActive`): it decides the
 repair: with a co-op module present `MarshalSpacingPatch.Prepare` answers false and the seven methods stay vanilla, so a host and a client never compute different widths. *Session and

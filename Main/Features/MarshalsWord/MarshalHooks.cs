@@ -26,6 +26,7 @@ internal static class MarshalHooks
     private static volatile bool _arrayFaulted;
     private static volatile bool _throwersFirst;
     private static volatile bool _trialThrowersOff;
+    private static volatile bool _trialKeepShapeOff;
     private static volatile OrderController? _playerController;
     private static volatile IMarshalHookSink? _sink;
     private static volatile MarshalPaceTable? _paces;
@@ -55,7 +56,7 @@ internal static class MarshalHooks
     internal static bool KeepArray => _keepArray && !_arrayFaulted;
 
     /// <summary>The <c>MarshalKeepShape</c> setting, copied once a frame while live. False after the array takeover has thrown.</summary>
-    internal static bool KeepShape => _keepShape && !_arrayFaulted;
+    internal static bool KeepShape => _keepShape && !_arrayFaulted && !_trialKeepShapeOff;
 
     /// <summary>Key 546 (Ride to Ruin) or 547 (Keep Watch) is down, the order panel is open and the setting is on; written once a frame by the session. Ride to Ruin wins when both are down.</summary>
     internal static StanceKind StanceHeld => _stanceHeld;
@@ -74,6 +75,12 @@ internal static class MarshalHooks
     {
         get => _trialThrowersOff;
         set => _trialThrowersOff = value;
+    }
+
+    internal static bool TrialKeepShapeOff
+    {
+        get => _trialKeepShapeOff;
+        set => _trialKeepShapeOff = value;
     }
 
     internal static OrderController? PlayerController
@@ -112,6 +119,7 @@ internal static class MarshalHooks
         _paces = null;
         _throwers = null;
         MarshalFireTable.Begin();
+        Hooks.MarshalArrayLayout.ClearDragState();
         _sink = sink;
         _isLive = true;
     }
@@ -144,7 +152,7 @@ internal static class MarshalHooks
 
     internal static void ReportArray(bool click, int companies) => _sink?.ArraySolved(click, companies);
 
-    internal static void ReportShape(float widthBefore, float widthAsked) => _sink?.ShapeKept(widthBefore, widthAsked);
+    internal static void ReportShape(float widthBefore, float widthAsked, int spacingReduction = 0) => _sink?.ShapeKept(widthBefore, widthAsked, spacingReduction);
 
     internal static void RequestMarch(IReadOnlyList<MarchTarget> targets) => _sink?.MarchRequested(targets);
 
@@ -168,10 +176,12 @@ internal static class MarshalHooks
         _hollowSquare = false;
         _throwersFirst = false;
         _trialThrowersOff = false;
+        _trialKeepShapeOff = false;
         _throwers = null;
         _playerController = null;
         _sink = null;
         _paces = null;
         MarshalFireTable.Clear();
+        Hooks.MarshalArrayLayout.ClearDragState();
     }
 }

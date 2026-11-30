@@ -47,6 +47,7 @@ internal sealed class MarshalSession : IMarshalHookSink
     private float _flagDue;
     private bool _showOutlines;
     private bool _showHover;
+    private double _realTime;
 
     private bool _agentCleanupOwed;
 
@@ -138,8 +139,10 @@ internal sealed class MarshalSession : IMarshalHookSink
             MarshalHooks.Arm(input.QueueKeyDown && input.PanelOpen, input.WidthsKeyDown && input.PanelOpen, _settings.KeepArray, _settings.ArriveTogether,
                 input.MarkKeyDown && input.PanelOpen, _settings.HollowSquare, _settings.ThrowersFirst && !MarshalHooks.TrialThrowersOff, _settings.KeepShape,
                 StanceHeldBy(input));
+            if (!float.IsNaN(input.RealTime) && !float.IsInfinity(input.RealTime))
+                _realTime = input.RealTime;
             _showOutlines = MarshalOutlineRule.Show(_settings.Outlines, input.PanelOpen, input.IndicatorsDown, SeatPresence.CommandMouse);
-            _showHover = _settings.HoverOutline;
+            _showHover = HoverOutlineRule.Show(_settings.HoverOutline, input.PointerOverUi);
             if (input.FirePressed)
                 _fire.PressFire();
             if (input.WordPressed)
@@ -174,7 +177,7 @@ internal sealed class MarshalSession : IMarshalHookSink
             _stances?.Pass();
             _marks.Pass();
             _proofs.Pass();
-            _outlines.Pass(_orders.Now, _showOutlines, _showHover);
+            _outlines.Pass(_realTime, _showOutlines, _showHover);
         }
         catch (Exception ex)
         {
@@ -250,18 +253,27 @@ internal sealed class MarshalSession : IMarshalHookSink
         if (!_live)
             return;
         ArraysSolved++;
+        if (companies == 1)
+            return;
         var kind = click ? "click" : "drag";
-        // One company alone is the Keep the Shape path (a group is the array); its own check id says which setting worked.
-        _outcomes.Pass(companies == 1 ? MarshalChecks.ShapeKeptId : MarshalChecks.ArrayId, _key + ":" + kind,
+        _outcomes.Pass(MarshalChecks.ArrayId, _key + ":" + kind,
             "mission=" + _key + " kind=" + kind + " companies=" + companies.ToString(System.Globalization.CultureInfo.InvariantCulture));
     }
 
-    public void ShapeKept(float widthBefore, float widthAsked)
+    public void ShapeKept(float widthBefore, float widthAsked, int spacingReduction = 0)
     {
         if (!_live)
             return;
-        _logger.LogInfo("[Marshal] shape-kept mission=" + _key + " width before=" + widthBefore.ToString("F2", System.Globalization.CultureInfo.InvariantCulture)
-            + " asked=" + widthAsked.ToString("F2", System.Globalization.CultureInfo.InvariantCulture));
+        var before = widthBefore.ToString("F2", System.Globalization.CultureInfo.InvariantCulture);
+        var asked = widthAsked.ToString("F2", System.Globalization.CultureInfo.InvariantCulture);
+        _logger.LogInfo("[Marshal] shape-kept mission=" + _key + " width before=" + before + " asked=" + asked);
+        var detail = "mission=" + _key + " kind=drag companies=1 before=" + before + " asked=" + asked;
+        if (spacingReduction > 0)
+            _outcomes.Skip(MarshalChecks.ShapeKeptId, _key + ":ground-reduced", detail + " reason=ground-reduced");
+        else if (MarshalShapeRules.WidthKept(widthBefore, widthAsked))
+            _outcomes.Pass(MarshalChecks.ShapeKeptId, _key + ":drag", detail);
+        else
+            _outcomes.Fail(MarshalChecks.ShapeKeptId, _key + ":drag", detail);
     }
 
     public void ArrayFault(Exception exception)
@@ -357,6 +369,7 @@ internal sealed class MarshalSession : IMarshalHookSink
         _marks.OnPlayerTeamChanged();
         _proofs.OnPlayerTeamChanged();
         _throwers.OnPlayerTeamChanged();
+        _ranges.Hide();
     }
 
     private bool _allRoutes;
