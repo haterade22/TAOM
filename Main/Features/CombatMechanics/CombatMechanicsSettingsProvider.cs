@@ -55,6 +55,8 @@ public sealed class CombatMechanicsSettingsProvider : ICombatMechanicsSettingsPr
     public int CleavingBlowsMaxTargets
         => SettingClamp.Clamp(Settings?.CleavingBlowsMaxTargets, _defaults.CleavingBlows.MaxTargetsPerSwing, 3, 5);
 
+    public bool TrollStrikesEnabled => MasterEnabled && (Settings?.EnableTrollStrikes ?? _defaults.TrollStrikes.Enabled);
+
     // No JSON sibling — the race table itself is the JSON side; this is a pure MCM kill switch.
     public bool RaceCombatModifiersEnabled => MasterEnabled && (Settings?.EnableRaceCombatModifiers ?? true);
 

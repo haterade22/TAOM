@@ -8,15 +8,18 @@ public class ServiceAttachmentService : IServiceAttachmentService
 {
     private readonly IMobilePartyAttachmentAdapter _attachment;
     private readonly IGameMenuAdapter _gameMenu;
+    private readonly IRealTimeProvider _realTime;
     private readonly IModLogger _logger;
 
     public ServiceAttachmentService(
         IMobilePartyAttachmentAdapter attachment,
         IGameMenuAdapter gameMenu,
+        IRealTimeProvider realTime,
         IModLogger logger)
     {
         _attachment = attachment;
         _gameMenu = gameMenu;
+        _realTime = realTime;
         _logger = logger;
     }
 
@@ -24,7 +27,9 @@ public class ServiceAttachmentService : IServiceAttachmentService
     /// How long a placement is protected from the exit sweep. Calibrated from a live log where
     /// 1 campaign hour ran in about 3 real seconds under the wait menu's UnstoppableFastForward,
     /// so 6 hours is roughly 18 real seconds of standing still: long enough to read the screen,
-    /// short enough that the player is not left behind meaningfully.
+    /// short enough that the player is not left behind meaningfully. Measured in real time as well (#578):
+    /// the placement is held until BOTH 6 campaign hours and 18 real seconds (6 x 3.33 x 0.9, via EnlistmentRealTime) have passed, so a high
+    /// Extra Fast Forward multiplier cannot shrink the stop to a blink.
     /// </summary>
     public const double SettlementDwellHours = 6.0;
 
@@ -35,15 +40,23 @@ public class ServiceAttachmentService : IServiceAttachmentService
     /// <summary>Campaign hour of the last successful placement. Session state; see IsWithinSettlementDwell.</summary>
     private double? _settlementEntryHours;
 
+    private double _settlementEntryRealSeconds;
+
     /// <summary>
     /// Set by the follow path so the dwell can be measured. Taken as a parameter rather than read
     /// from CampaignTime here, because this service is pure of engine clocks and its tests depend
     /// on that.
     /// </summary>
-    public void StampSettlementEntry(double nowHours) => _settlementEntryHours = nowHours;
+    public void StampSettlementEntry(double nowHours)
+    {
+        _settlementEntryHours = nowHours;
+        _settlementEntryRealSeconds = _realTime.ElapsedSeconds;
+    }
 
     public bool IsWithinSettlementDwell(double nowHours) =>
-        _settlementEntryHours.HasValue && nowHours - _settlementEntryHours.Value < SettlementDwellHours;
+        _settlementEntryHours.HasValue
+        && (nowHours - _settlementEntryHours.Value < SettlementDwellHours
+            || _realTime.ElapsedSeconds - _settlementEntryRealSeconds < EnlistmentRealTime.Seconds(SettlementDwellHours));
 
     public void ResetForNewSession()
     {

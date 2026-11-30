@@ -5,6 +5,7 @@ using TAOM.Features.SeatOfSeeing;
 using TAOM.Features.SeatOfSeeing.Domain;
 using TAOM.Features.Stamina;
 using TAOM.Features.Stamina.Domain;
+using TAOM.Features.TroopRoles;
 
 namespace TAOM.Client.Features.SeatOfSeeing.Trial;
 
@@ -26,6 +27,7 @@ internal static class CommandTrialRun
     {
         Options = options;
         StaminaSettingsProvider.TrialOn = StaminaTrialRows.NamedIn(options.Steps);
+        TroopRoleSettingsProvider.TrialOn = RolesTrialRows.NamedIn(options.Steps);
     }
 
     /// <summary>The trial's own settings of the latest mission, which a step changes through the host; null until a mission asks for them.</summary>
@@ -36,8 +38,12 @@ internal static class CommandTrialRun
 
     internal static void Finish(string reason) => Outcome ??= reason;
 
-    /// <summary>Gives back what the run held for the whole process, when the autostart writes the done file. The stamina switch stays on until then: the mission is still open after the last step, and its last ticks and end-of-mission lines must read the settings its steps ran on.</summary>
-    internal static void Close() => StaminaSettingsProvider.TrialOn = false;
+    /// <summary>Gives back what the run held for the whole process, when the autostart writes the done file. The stamina and roles switches stay on until then: the mission is still open after the last step, and its last ticks and end-of-mission lines must read the settings its steps ran on.</summary>
+    internal static void Close()
+    {
+        StaminaSettingsProvider.TrialOn = false;
+        TroopRoleSettingsProvider.TrialOn = false;
+    }
 
     internal static void OnStep(string step) => Step = step;
 
@@ -58,7 +64,7 @@ internal static class CommandTrialRun
             }
 
             var host = makeHost();
-            logger.LogInfo("[SeatTrial] script armed: steps=" + string.Join(",", steps.Select(s => s.Name)) + (StaminaSettingsProvider.TrialOn ? " stamina_switch=on" : ""));
+            logger.LogInfo("[SeatTrial] script armed: steps=" + string.Join(",", steps.Select(s => s.Name)) + (StaminaSettingsProvider.TrialOn ? " stamina_switch=on" : "") + (TroopRoleSettingsProvider.TrialOn ? " roles_switch=on" : ""));
             return new CommandTrialScript(host, steps, logger, Finish, OnStep);
         }
         catch (Exception ex)
@@ -77,5 +83,6 @@ internal static class CommandTrialRun
         Step = "none";
         TrialSettings = null;
         StaminaSettingsProvider.TrialOn = false;
+        TroopRoleSettingsProvider.TrialOn = false;
     }
 }

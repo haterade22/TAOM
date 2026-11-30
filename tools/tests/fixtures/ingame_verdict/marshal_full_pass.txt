@@ -16,6 +16,7 @@
 [2026-11-04 14:07:00] [INFO] [Check] id=taom.marshals-word.array result=pass mission=1 kind=click companies=2
 [2026-11-04 14:07:10] [INFO] [Check] id=taom.marshals-word.array result=pass mission=1 kind=drag companies=2
 [2026-11-04 14:07:11] [INFO] [Check] id=taom.marshals-word.march result=pass mission=1 companies=2
+[2026-11-04 14:07:12] [INFO] [Check] id=taom.marshals-word.shape-kept result=pass mission=1 kind=drag companies=1 before=12.00 asked=12.00
 [2026-11-04 14:07:50] [INFO] [Check] id=taom.marshals-word.march-spread result=pass mission=1 spread=0.5 longest=24.0 shortest=12.0
 [2026-11-04 14:08:00] [INFO] [Check] id=taom.marshals-word.fire result=pass mission=1 mode=OnWord company=1
 [2026-11-04 14:08:30] [INFO] [Check] id=taom.marshals-word.fire result=pass mission=1 mode=Massed company=1
@@ -37,4 +38,8 @@
 [2026-11-04 14:19:10] [INFO] [Check] id=taom.marshals-word.throwers-throw result=pass mission=1 company=1 shots=12 stood_s=2.0
 [2026-11-04 14:19:15] [INFO] [Check] id=taom.marshals-word.throwers-melee result=pass mission=1 company=1 blows=1 melee_s=5.0 advanced_m=4.0
 [2026-11-04 14:19:16] [INFO] [Check] id=taom.marshals-word.throwers-cost result=pass mission=1 epoch=1 calls=400 mean_us=5.0 max_us=40.0
+[2026-11-04 14:19:17] [INFO] [Check] id=taom.marshals-word.arrows result=pass mission=1 arrows=2
+[2026-11-04 14:19:18] [INFO] [Check] id=taom.marshals-word.range-arc result=pass mission=1 company=2 armed=40/40 speed=58.0 flat=343.1 arc_up10=353.0 engine_up10=353.0 arc_down10=333.0 engine_down10=343.1 formation_max=343.1 dashes=180
+[2026-11-04 14:19:40] [INFO] [Check] id=taom.marshals-word.stance result=pass mission=1 stance=march event=engaged company=1
+[2026-11-04 14:19:41] [INFO] [Check] id=taom.marshals-word.stance result=pass mission=1 stance=march event=resumed company=1
 [2026-11-04 14:20:00] [INFO] [Shutdown] clean module unload

@@ -16,6 +16,7 @@ using TaleWorlds.MountAndBlade.View.Screens;
 using TaleWorlds.MountAndBlade.ViewModelCollection.Order;
 using TaleWorlds.MountAndBlade.ViewModelCollection.Order.Visual;
 using TaleWorlds.ScreenSystem;
+using TAOM.Features.SeatOfSeeing;
 using TAOM.Features.SeatOfSeeing.Domain;
 using Vector2 = SNV::System.Numerics.Vector2;
 
@@ -70,6 +71,7 @@ internal sealed class SeatPanelRelay : ISeatPanelTree<Widget>
         {
             _rule.Reset();
             _lastHit = default;
+            SeatPresence.SetPointerOverPanel(false);
         }
     }
 
@@ -102,6 +104,7 @@ internal sealed class SeatPanelRelay : ISeatPanelTree<Widget>
             holdsPanel = SeatPanelYieldRule.Holds(_cursorOn, true, false, hit.Kind != SeatPanelKind.None, hit.Kind != SeatPanelKind.None && AnotherLayerClaims());
         }
 
+        SeatPresence.SetPointerOverPanel(_lastHit.Kind != SeatPanelKind.None);
         return holdsPanel || (_commandLive && CommandHolds());
     }
 

@@ -40,6 +40,9 @@ internal static class SeatCameraMath
     /// <summary>Metres per second at the given height; the Fords camera's speed.</summary>
     internal static float PanSpeed(float height) => FordsCameraMath.PanSpeed(height);
 
+    /// <summary>The lift axis: the sink key alone moves it. Nothing rises on a key; the wheel sets the height (Space is the Show all routes key).</summary>
+    internal static float LiftAxis(bool sinkDown) => sinkDown ? -1f : 0f;
+
     /// <summary>Metres per second of rise or sink at the given height.</summary>
     internal static float LiftSpeed(float height) => LiftSpeedBase + LiftSpeedPerMetre * height;
 
@@ -86,6 +89,25 @@ internal static class SeatCameraMath
         var pitch = last.HasValue ? last.Value.Pitch : EntryPitch;
         return new SeatFlight(camera.X - back.X * EntryBackstep, camera.Y - back.Y * EntryBackstep,
             FordsCameraMath.Clamp(height, MinHeight, MaxHeight), camera.Yaw, FordsCameraMath.Clamp(pitch, MinPitch, MaxPitch));
+    }
+
+    /// <summary>The farthest the view backs off from a look-at point, in heights: a shallow look would otherwise put it far away.</summary>
+    internal const float LookAtBackoffHeights = 4f;
+
+    /// <summary>
+    /// The flight that shows a ground point where the view's own look line meets the ground: the same height, yaw and pitch, the position backed
+    /// off from the point against the yaw by <c>height / tan(pitch)</c>, capped at <see cref="LookAtBackoffHeights"/> heights (a look at or above the horizon
+    /// takes the cap). A point that is not a real number changes nothing.
+    /// </summary>
+    internal static SeatFlight LookAtFlight(SeatFlight flight, float targetX, float targetY)
+    {
+        if (!FiniteFloatValidator.IsFinite(targetX) || !FiniteFloatValidator.IsFinite(targetY))
+            return flight;
+
+        var cap = LookAtBackoffHeights * flight.Height;
+        var back = flight.Pitch > 0f ? Math.Min(flight.Height / (float)Math.Tan(flight.Pitch), cap) : cap;
+        var forward = FordsCameraMath.Forward(flight.Yaw);
+        return flight with { X = targetX - forward.X * back, Y = targetY - forward.Y * back };
     }
 
     /// <summary>The flight that holds the camera frame exactly where it is (a battle that begins in the Seat): no backstep, no blend.</summary>

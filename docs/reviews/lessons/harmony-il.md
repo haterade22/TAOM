@@ -902,6 +902,7 @@ runs in the bracket that encloses its method.
   `Mission.OnTick` does, and its tests carry a crash-capture-off case. Name every catcher between the throw and the
   engine, the default-on crash capture included, and follow each one's hand-back branches to the next finalizer on the
   same method, before sizing the follow-up.
+- **Update (2026-11-29):** the completion-aware recovery is Patch91b ([mission-tick-guard.md](../../features/mission-tick-guard.md)), ported from the 1.4.x line and re-verified on v1.5.7. It runs as a `Priority.First` finalizer so it sees the exception before PatchShield's, tells "launched" from "not launched" with a finalizer on `TickAgentsAndTeamsAsync`, and arms only when both patches and the field are verified at game start.
 
 ### A hook verified once at install can be stripped later by PatchShield: look again where each measurement starts (2026-10-03)
 Plan 039's installer checked at the first game start that all six Patch101 targets carried a profiler patch, then trusted
@@ -1545,3 +1546,7 @@ The first Patch169 draft swapped the operand of the one `WhereQ<TroopRosterEleme
 - **Why missed:** the patch was checked against vanilla IL only. The prefix lesson above says to grep the Coop source for the target, but it is worded for prefixes, and the path rule that loads on hook edits did not carry it.
 - **Prevent:** before any patch on an engine method, grep the Coop source for the method name. A transpiler inserts its own call beside the instructions another mod matches and leaves them in place. Its binding test runs that mod's matcher over the installed IL in both orders (`TheTranspiler_AndCoopsTranspiler_BothApply_InEitherOrder`). Each transpiler that inserts right after one anchor puts its call first when it runs later.
 - **Source:** [rca-retinue-disband-roster-2026-11-18.md](../rca-retinue-disband-roster-2026-11-18.md) F1.
+
+### A patch that skips a screen's load skips its save too (Patch179, #1649, 2026-11-29)
+
+Patch179 kept the Order of Battle screen from loading the player's saved layout in a battle with role formations. The screen still saved on the way out: `SPOrderOfBattleVM.SaveConfiguration` runs whenever the player is general. One role battle replaced the saved layout, and `SandboxBattleSpawnModel` applies the saved layout to every side of the next battle. The builder had seen that the save reads a private field the skipped load would have set, and set the field so the save would not crash, which is what made the overwrite work. **Why missed:** the design question was "what undoes the role split", and it named the load and the re-deal; nobody listed what the screen writes when it closes. **Prevent:** before a prefix skips a method that reads stored state, list every writer of that state in the same class and decide each one; a field you must set by reflection to keep a later method alive is a sign that the later method should be skipped as well. Prefixes that share one decision read it from one place (`RoleScreenDecision`), so a fault in one cannot leave the others skipping. **Source:** [RCA](../rca-troop-roles-2026-11-29.md) F3.

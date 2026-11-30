@@ -33,7 +33,7 @@ public class ServiceMaintenanceService : IServiceMaintenanceService
     private const float StatusIntervalSeconds = 2f;
 
     /// <summary>Campaign hours between attach/join attempts. Shared with the hourly reconciler.</summary>
-    private const double AttachRetryIntervalHours = 1.0;
+    internal const double AttachRetryIntervalHours = 1.0;
 
     /// <summary>Consecutive failed menu assertions before backing off, so a wedged menu cannot spin.</summary>
     private const int MaxMenuFailures = 3;
@@ -55,6 +55,7 @@ public class ServiceMaintenanceService : IServiceMaintenanceService
     private readonly SitOutLedger _sitOutLedger;
     private readonly Content.IBattleMeritAccumulator _meritAccumulator;
     private readonly Content.ContractRenewalService _renewal;
+    private readonly IRealTimeProvider _realTime;
     private readonly IModLogger _logger;
 
     private float _budget;
@@ -87,8 +88,10 @@ public class ServiceMaintenanceService : IServiceMaintenanceService
         SitOutLedger sitOutLedger,
         Content.IBattleMeritAccumulator meritAccumulator,
         Content.ContractRenewalService renewal,
+        IRealTimeProvider realTime,
         IModLogger logger)
     {
+        _realTime = realTime;
         _store = store;
         _machine = machine;
         _attachment = attachment;
@@ -370,6 +373,7 @@ public class ServiceMaintenanceService : IServiceMaintenanceService
         // without this edge the join waits for the next expensive pass at best.
         _store.Record.PendingCommanderAttachment = true;
         _store.Record.NextAttachRetryAtHours = null;   // retry immediately, this is a real edge
+        _store.Record.NextAttachRetryAtRealSeconds = 0.0;
         _logger?.LogInfo($"[EnlistDiag] commander '{partyId}' joined a running map event — arming an immediate join");
     }
 
@@ -411,19 +415,24 @@ public class ServiceMaintenanceService : IServiceMaintenanceService
         // write-only and its documented purpose — surviving a reload — was not implemented.
         // Clearing the token forces one immediate attempt for the battle still in progress.
         if (record.PendingCommanderAttachment && _lastJoinRequestedForMapEventToken == 0)
+        {
             record.NextAttachRetryAtHours = null;
+            record.NextAttachRetryAtRealSeconds = 0.0;
+        }
 
         // Dedupe on the map-event token so a battle we already tried and failed is not retried
         // every pass — only once per battle, then on the shared hourly budget.
         var sameBattleAlreadyTried = commander.MapEventToken != 0
             && commander.MapEventToken == _lastJoinRequestedForMapEventToken;
 
-        if (sameBattleAlreadyTried && !BudgetExpired(record, nowHours))
+        var realNow = _realTime.ElapsedSeconds;
+        if (sameBattleAlreadyTried && !BudgetExpired(record, nowHours, realNow))
             return;
 
         _lastJoinRequestedForMapEventToken = commander.MapEventToken;
         record.PendingCommanderAttachment = true;
         record.NextAttachRetryAtHours = nowHours + AttachRetryIntervalHours;
+        record.NextAttachRetryAtRealSeconds = realNow + EnlistmentRealTime.Seconds(AttachRetryIntervalHours);
 
         _logger?.LogInfo($"[EnlistDiag] maintenance BattleJoinRequested for '{record.CommanderHeroId}' (battle token {commander.MapEventToken})");
         RequestJoin(record.CommanderHeroId, commander.PartyIsInRaidEvent, commander.MapEventToken);
@@ -478,8 +487,9 @@ public class ServiceMaintenanceService : IServiceMaintenanceService
         }
     }
 
-    private static bool BudgetExpired(EnlistmentRecord record, double nowHours) =>
-        !record.NextAttachRetryAtHours.HasValue || nowHours >= record.NextAttachRetryAtHours.Value;
+    private static bool BudgetExpired(EnlistmentRecord record, double nowHours, double realNowSeconds) =>
+        !record.NextAttachRetryAtHours.HasValue
+        || (nowHours >= record.NextAttachRetryAtHours.Value && realNowSeconds >= record.NextAttachRetryAtRealSeconds);
 
     private void EnsureServiceMenu(EnlistmentRecord record, PlayerPresenceFlags presence)
     {

@@ -4,6 +4,7 @@ using TAOM.Features.AdvancedCombat;
 using TAOM.Features.HeroAbilities.Domain;
 using TaleWorlds.Core;
 using TaleWorlds.MountAndBlade;
+using TAOM.Core.Logging;
 
 namespace TAOM.Features.HeroAbilities.Hooks;
 
@@ -77,21 +78,24 @@ public sealed class HeroCombatLogic : MissionLogic
     public override void OnAgentRemoved(Agent affectedAgent, Agent affectorAgent, AgentState agentState, KillingBlow blow)
     {
         base.OnAgentRemoved(affectedAgent, affectorAgent, agentState, blow);
-        if (!_any || _disabled || affectedAgent == null)
-            return;
-        var downed = agentState == AgentState.Killed || agentState == AgentState.Unconscious;
-        var kill = downed && affectorAgent != null && affectedAgent.IsHuman && IsEnemy(affectorAgent, affectedAgent);
-        var killer = affectorAgent?.Character?.StringId ?? "none";
-        var kind = !blow.IsValid ? "none" : blow.IsMissile ? "missile" : "melee";
-        var health = downed ? 0f : affectedAgent.Health;
-        var now = Mission.CurrentTime;
-        _deferred.RunOrDefer("HeroCombatLogic.OnAgentRemoved", () =>
+        GuardedRemoval.Run("HeroAbilities", "HeroCombatLogic.OnAgentRemoved", () =>
         {
-            if (kill)
-                _ledger.Kill(affectorAgent!);
-            var fell = _ledger.Fell(affectedAgent, now, killer, kind, downed);
-            if (fell != null)
-                _runtime.Logger.LogInfo($"{Tag} {fell.Line(now, health)} state_engine={agentState}");
+            if (!_any || _disabled || affectedAgent == null)
+                return;
+            var downed = agentState == AgentState.Killed || agentState == AgentState.Unconscious;
+            var kill = downed && affectorAgent != null && affectedAgent.IsHuman && IsEnemy(affectorAgent, affectedAgent);
+            var killer = affectorAgent?.Character?.StringId ?? "none";
+            var kind = !blow.IsValid ? "none" : blow.IsMissile ? "missile" : "melee";
+            var health = downed ? 0f : affectedAgent.Health;
+            var now = Mission.CurrentTime;
+            _deferred.RunOrDefer("HeroCombatLogic.OnAgentRemoved", GuardedRemoval.Wrap("HeroAbilities", "HeroCombatLogic.OnAgentRemoved", () =>
+            {
+                if (kill)
+                    _ledger.Kill(affectorAgent!);
+                var fell = _ledger.Fell(affectedAgent, now, killer, kind, downed);
+                if (fell != null)
+                    _runtime.Logger.LogInfo($"{Tag} {fell.Line(now, health)} state_engine={agentState}");
+            }));
         });
     }
 

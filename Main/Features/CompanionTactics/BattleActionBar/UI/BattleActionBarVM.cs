@@ -3,6 +3,7 @@ using TaleWorlds.Library;
 using TaleWorlds.MountAndBlade;
 using TAOM.Adapters;
 using TAOM.Features.CompanionTactics.BattleActionBar.Models;
+using TAOM.Features.SeatOfSeeing;
 
 namespace TAOM.Features.CompanionTactics.BattleActionBar.UI;
 
@@ -14,10 +15,14 @@ namespace TAOM.Features.CompanionTactics.BattleActionBar.UI;
 /// </summary>
 public sealed class BattleActionBarVM : ViewModel
 {
+    /// <summary>The bar's distance from the bottom edge with nothing below it, unscaled.</summary>
+    public const float BaseBottomMargin = 120f;
+
     private readonly IBattleActionBarService _service;
     private readonly ITroopStanceManager _stances;
 
     private bool _isVisible;
+    private float _bottomMargin = BaseBottomMargin;
     private string _formationName = string.Empty;
     private int _currentFormationIndex = -1;
     private MBBindingList<ActionButtonVM> _actionButtons;
@@ -32,6 +37,21 @@ public sealed class BattleActionBarVM : ViewModel
             {
                 _isVisible = value;
                 OnPropertyChangedWithValue(value, nameof(IsVisible));
+            }
+        }
+    }
+
+    /// <summary>The distance from the bottom edge: the base, and the height of the company cards strip while it shows, so the bar rises above the cards.</summary>
+    [DataSourceProperty]
+    public float BottomMargin
+    {
+        get => _bottomMargin;
+        set
+        {
+            if (_bottomMargin != value)
+            {
+                _bottomMargin = value;
+                OnPropertyChangedWithValue(value, nameof(BottomMargin));
             }
         }
     }
@@ -79,6 +99,7 @@ public sealed class BattleActionBarVM : ViewModel
     /// </summary>
     public void UpdateForFormation(Formation? formation, IFormationAdapter? adapter)
     {
+        BottomMargin = BaseBottomMargin + SeatPresence.CardsBottomReserve;
         _actionButtons.Clear();
 
         var actions = formation != null && adapter != null ? _service.GetActionsForFormation(adapter) : null;

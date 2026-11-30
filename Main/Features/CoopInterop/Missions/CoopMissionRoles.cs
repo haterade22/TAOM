@@ -27,6 +27,7 @@ using TAOM.Features.FieldCommission.Hooks;
 using TAOM.Features.HeroAbilities.Hooks;
 using TAOM.Features.HeroAuras.Hooks;
 using TAOM.Features.HostReview.Hooks;
+using TAOM.Features.LightenTheHost.Hooks;
 using TAOM.Features.LostFooting.Hooks;
 using TAOM.Features.MissionDiagnostic.Hooks;
 using TAOM.Features.MissionPerf.AnimMemory.Hooks;
@@ -47,8 +48,11 @@ using TAOM.Features.StagedSiege.Hooks;
 using TAOM.Features.Stamina.Hooks;
 using TAOM.Features.TrainingGrounds.Waves.Hooks;
 using TAOM.Features.TrollBruteForce;
+using TAOM.Features.TrollSkills.Hooks;
+using TAOM.Features.TroopRoles.Hooks;
 using TAOM.Features.Warg;
 using TAOM.Features.WarRam;
+using TAOM.Features.WeaponChoice.Hooks;
 
 namespace TAOM.Features.CoopInterop.Missions;
 
@@ -73,6 +77,7 @@ public static class CoopMissionRoles
         // "stopped fleeing" message, so a rally would not replicate. LostFooting reuses FellFoes' gate.
         [nameof(FellFoesMissionLogic)] = CoopMissionRole.Unsafe,
         [nameof(LostFootingMissionLogic)] = CoopMissionRole.Unsafe,
+        [nameof(WeaponChoiceMissionBehavior)] = CoopMissionRole.Unsafe,
         [nameof(StagedSiegeMissionBehavior)] = CoopMissionRole.Unsafe,
         [nameof(TrainingWavesMissionLogic)] = CoopMissionRole.Unsafe,
 
@@ -88,6 +93,7 @@ public static class CoopMissionRoles
         [nameof(AnimaliaMissionBehavior)] = CoopMissionRole.AgentOwner,
         [nameof(TrollBruteForceMissionBehavior)] = CoopMissionRole.AgentOwner,
         [nameof(DwarfAttacksMissionBehavior)] = CoopMissionRole.AgentOwner,
+        [nameof(TrollSkillsMissionLogic)] = CoopMissionRole.AgentOwner,
         [nameof(MixedFormationsMissionBehavior)] = CoopMissionRole.AgentOwner,
         [nameof(SmartCavalryAIMissionBehavior)] = CoopMissionRole.AgentOwner,
         [nameof(BannerBearerAssignmentMissionLogic)] = CoopMissionRole.AgentOwner,
@@ -98,6 +104,8 @@ public static class CoopMissionRoles
         [nameof(CreatureBanditMissionBehavior)] = CoopMissionRole.AgentOwner,
         [nameof(RaceAbilitiesMissionLogic)] = CoopMissionRole.AgentOwner,
         [nameof(HeroAurasMissionLogic)] = CoopMissionRole.AgentOwner,
+        [nameof(TroopRolesMissionLogic)] = CoopMissionRole.AgentOwner,
+        [nameof(TroopRoleHitLogic)] = CoopMissionRole.AgentOwner,
         [nameof(HeroAbilitiesMissionLogic)] = CoopMissionRole.AgentOwner,
         [nameof(HeroRangedMissionLogic)] = CoopMissionRole.AgentOwner,
         [nameof(StaminaMissionLogic)] = CoopMissionRole.AgentOwner,
@@ -117,6 +125,7 @@ public static class CoopMissionRoles
         ["BattleActionBarMissionView"] = CoopMissionRole.Local,
         ["StagedSiegeMissionView"] = CoopMissionRole.Local,
         ["SeatView"] = CoopMissionRole.Local,
+        ["SeatBannersView"] = CoopMissionRole.Local,
         ["MarshalView"] = CoopMissionRole.Local,
         ["BattleCheatMenuView"] = CoopMissionRole.Local,
         [nameof(MissionDiagnosticBehavior)] = CoopMissionRole.Local,
@@ -126,6 +135,7 @@ public static class CoopMissionRoles
         [nameof(GaitVarietyMissionBehavior)] = CoopMissionRole.Local,
         [nameof(OrcBattleVoiceMissionBehavior)] = CoopMissionRole.Local,
         [nameof(BattleCorpseMissionBehavior)] = CoopMissionRole.Local,
+        [nameof(LightenTheHostMissionBehavior)] = CoopMissionRole.Local,
         [nameof(CreatureBanditDiagnosticsBehavior)] = CoopMissionRole.Local,
         [nameof(AnimMemoryProbeMissionBehavior)] = CoopMissionRole.Local,
         [nameof(SkeletonBufferWatchMissionBehavior)] = CoopMissionRole.Local,

@@ -32,4 +32,40 @@ public class MarshalPanelRulesTests
         Assert.AreEqual(0, MarshalPanelRules.SetIndex(MarshalPanelRules.LegacyLayout, setCount: 0, lastIsReturn: true));
         Assert.AreEqual(0, MarshalPanelRules.SetIndex(0, 0, false));
     }
+
+    // The screenshot case: the set is the tenth row, so its four-entry column starts at 867 of 1080 and ends at 1199.
+    [TestMethod]
+    public void ColumnShift_AColumnThatEndsBelowTheScreen_MovesUpByTheOverflowPlusTheMargin()
+    {
+        Assert.AreEqual(-(1199f - (1080f - 20f)), MarshalPanelRules.ColumnShift(top: 867f, height: 332f, pageHeight: 1080f, margin: 20f), 0.001f);
+    }
+
+    [TestMethod]
+    public void ColumnShift_AColumnThatFits_StaysWhereVanillaPutsIt()
+    {
+        Assert.AreEqual(0f, MarshalPanelRules.ColumnShift(top: 120f, height: 664f, pageHeight: 1080f, margin: 20f), 0.001f);
+        Assert.AreEqual(0f, MarshalPanelRules.ColumnShift(top: 700f, height: 360f, pageHeight: 1080f, margin: 20f), 0.001f, "ends exactly on the margin");
+    }
+
+    [TestMethod]
+    public void ColumnShift_AColumnTallerThanTheScreen_StopsAtTheTopMargin()
+    {
+        Assert.AreEqual(-(300f - 20f), MarshalPanelRules.ColumnShift(top: 300f, height: 2000f, pageHeight: 1080f, margin: 20f), 0.001f);
+        Assert.AreEqual(0f, MarshalPanelRules.ColumnShift(top: 10f, height: 2000f, pageHeight: 1080f, margin: 20f), 0.001f, "already above the margin: never pushed down");
+    }
+
+    [TestMethod]
+    public void ColumnShift_ANotYetMeasuredPage_IsZero()
+    {
+        Assert.AreEqual(0f, MarshalPanelRules.ColumnShift(top: 867f, height: 332f, pageHeight: 0f, margin: 20f));
+        Assert.AreEqual(0f, MarshalPanelRules.ColumnShift(top: 867f, height: 0f, pageHeight: 1080f, margin: 20f));
+        Assert.AreEqual(0f, MarshalPanelRules.ColumnShift(top: float.NaN, height: 332f, pageHeight: 1080f, margin: 20f));
+    }
+
+    [TestMethod]
+    public void ColumnShift_BottomReserveOnlyBlocksTheBottom_NotTheUpwardRoom()
+    {
+        Assert.AreEqual(-70f, MarshalPanelRules.ColumnShift(top: 150f, height: 450f, pageHeight: 720f, topMargin: 20f, bottomMargin: 190f), 0.001f);
+        Assert.AreEqual(-130f, MarshalPanelRules.ColumnShift(top: 150f, height: 600f, pageHeight: 720f, topMargin: 20f, bottomMargin: 190f), 0.001f);
+    }
 }

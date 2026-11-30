@@ -174,9 +174,11 @@ internal sealed partial class CommandTrialScript
             yield return Verdict.Failed("reason=no-side before=" + Num(sideBefore) + " min=" + Num(_host.MarshalSquareMinimum(0)) + " max=" + Num(_host.MarshalSquareMaximum(0)) + " unit=" + Num(unit));
 
         yield return Verdict.InMissionTick;
+        _host.MarshalKeepShapeOff(true);
         _host.MarshalSelect(0, 1);
         _host.MarshalPlanSideDrag(0, chosen);
         _host.MarshalDrag();
+        _host.MarshalKeepShapeOff(false);
         var sideAt = _now;
         while (!MarshalTrialRules.SideKept(chosen, _host.MarshalSquareSide(0), unit) && _now - sideAt < SquareSettleSeconds)
             yield return Verdict.Waiting("square-side");

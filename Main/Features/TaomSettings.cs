@@ -332,6 +332,11 @@ public class TaomSettings : AttributeGlobalSettings<TaomSettings>
         HintText = "{=taom_mcm_MomentumMinPlayerEvents_hint}How many battles/sieges you must take part in before either side can win. Default 5.")]
     public int MomentumMinPlayerEvents { get; set; } = 5;
 
+    [SettingPropertyGroup("{=taom_mcm_group_war_of_the_ring}War of the Ring/{=taom_mcm_group_momentum}Momentum")]
+    [SettingPropertyInteger("{=taom_mcm_MomentumMinWarDays}Minimum War Days Before Victory", 0, 840, Order = 7, RequireRestart = false,
+        HintText = "{=taom_mcm_MomentumMinWarDays_hint}Days the full War of the Ring must last before either side can win, by the threshold or by destroying the other side. A year is 84 days. Default 168 (two years).")]
+    public int MomentumMinWarDaysForVictory { get; set; } = 168;
+
     // --- War of the Ring / Rally (#765) ---
 
     [SettingPropertyGroup("{=taom_mcm_group_war_of_the_ring}War of the Ring/{=taom_mcm_group_rally}Rally")]
@@ -449,6 +454,21 @@ public class TaomSettings : AttributeGlobalSettings<TaomSettings>
     [SettingPropertyBool("{=taom_stamina_mcm_show_bar}Show Stamina Bar", Order = 4, RequireRestart = false,
         HintText = "{=taom_stamina_mcm_show_bar_hint}Shows your own stamina as a bar beside the battle HUD rings while Combat Stamina is on. The bar changes colour as you tire and turns grey while you are exhausted. Off hides the bar only: stamina still works. Drawn on this client only. Default: on.")]
     public bool ShowStaminaBar { get; set; } = true;
+
+    [SettingPropertyGroup("{=taom_mcm_group_battle_balance}Battle Balance/{=taom_mcm_group_troop_roles}Troop Roles")]
+    [SettingPropertyBool("{=taom_troop_roles_mcm_enabled}Enable Troop Roles", Order = 0, RequireRestart = false,
+        HintText = "{=taom_troop_roles_mcm_enabled_hint}Every troop fights by its role: a weight (light, medium or heavy) and a function (line, shock, spear, skirmisher, berserker, guard, bowman, crossbowman and the cavalry kinds). A role gives its soldiers traits, such as a charge that hits harder at speed, extra damage against riders, a chance to turn aside missiles, or an aura that steadies allies. A soldier's culture and people change them too. The roles and numbers live in troop_roles.json. Takes effect from the next battle. Default: on.")]
+    public bool EnableTroopRoles { get; set; } = true;
+
+    [SettingPropertyGroup("{=taom_mcm_group_battle_balance}Battle Balance/{=taom_mcm_group_troop_roles}Troop Roles")]
+    [SettingPropertyBool("{=taom_troop_roles_mcm_player_formations}Role Formations For Your Troops", Order = 1, RequireRestart = false,
+        HintText = "{=taom_troop_roles_mcm_player_formations_hint}When you lead the army, your own troops form up by role: shock and berserker troops in a formation of their own, bowmen and crossbowmen at the rear, skirmishers and spear troops in theirs, and so on. Your heroes and troops with no role keep the engine's split, and so do allied armies and the enemy. The Order of Battle screen then keeps this split instead of dealing the troops out again, and does not restore last battle's saved layout. Needs Enable Troop Roles. Takes effect from the next battle. Default: on.")]
+    public bool EnablePlayerRoleFormations { get; set; } = true;
+
+    [SettingPropertyGroup("{=taom_mcm_group_battle_balance}Battle Balance/{=taom_mcm_group_troop_roles}Troop Roles")]
+    [SettingPropertyBool("{=taom_troop_roles_mcm_ai_spear_brace}AI Spearmen Stand Against A Charge", Order = 2, RequireRestart = false,
+        HintText = "{=taom_troop_roles_mcm_ai_spear_brace_hint}A formation that the AI commands and that has enough spearmen stops, forms a square and holds its ground while enemy cavalry rides at it. Spearmen who stand still do more damage to a charging rider and can make his mount rear. Formations under your own orders are never changed. Takes effect in the next battle.")]
+    public bool EnableAiSpearBrace { get; set; } = true;
 
     // --- Battle Balance / Troop Power ---
 
@@ -1086,6 +1106,32 @@ public class TaomSettings : AttributeGlobalSettings<TaomSettings>
         HintText = "{=taom_mcm_CultureDoctrineHorseStand_hint}Dwarves, Isengard and Dale, defending outnumbered against an army of mostly horse, stand where horse cannot ride them down: a choke point, a forest, a slope, or where they are. Where the riders sit on ordinary horses, the cavalry dismount and join the shield wall with polearms ready. The AI sides only; your own army is never touched. Needs Enable Culture Doctrine. Applies from the next battle; tuning in culture_doctrines.json.")]
     public bool CultureDoctrineHorseStand { get; set; } = true;
 
+
+    [SettingPropertyGroup("{=taom_mcm_group_battle_tactics}Battle Tactics/{=taom_mcm_group_weapon_choice}Weapon Choice", GroupOrder = 92)]
+    [SettingPropertyBool("{=taom_mcm_WeaponFavorBySituation}Weapon Favour by Situation", Order = 0, RequireRestart = false,
+        HintText = "{=taom_mcm_WeaponFavorBySituation_hint}An AI foot soldier who carries both a polearm and a sword, axe or mace picks between them by the fight. In a siege or sally-out he prefers the sidearm, because a spear or pike is a poor weapon in the press on the walls. In a field battle he prefers the one he is more skilled with. Soldiers who carry a bow, crossbow or sling, banner carriers, riders and soldiers with a single melee weapon are not affected. Applies to both sides, your own troops included. The preference is set when a soldier's stats are computed, mostly as he enters the battle, so a change made during a battle shows fully in the next one. Default: on.")]
+    public bool WeaponFavorBySituation { get; set; } = true;
+
+    [SettingPropertyGroup("{=taom_mcm_group_battle_tactics}Battle Tactics/{=taom_mcm_group_weapon_choice}Weapon Choice")]
+    [SettingPropertyBool("{=taom_mcm_PolearmsAgainstCavalry}Polearms Against Cavalry", Order = 1, RequireRestart = false,
+        HintText = "{=taom_mcm_PolearmsAgainstCavalry_hint}In a field battle, when enemy melee cavalry rides at a foot formation, its soldiers who carry a polearm but hold a sword, axe or mace draw the polearm, and keep preferring it until the horse ride clear. A soldier with a shield draws only a polearm he can use beside it. Soldiers who are fleeing, mid-swing, carrying a banner or working a siege engine are not ordered to draw, and soldiers who carry a bow, crossbow or sling are left out. Applies to both sides, your own troops included; never to you. Not active in a co-op session. Default: on.")]
+    public bool PolearmsAgainstCavalry { get; set; } = true;
+
+    [SettingPropertyGroup("{=taom_mcm_group_battle_tactics}Battle Tactics/{=taom_mcm_group_weapon_choice}Weapon Choice")]
+    [SettingPropertyFloatingInteger("{=taom_mcm_WeaponSkillFavor}Skill Favour", 1.0f, 3.0f, "#0.00", Order = 2, RequireRestart = false,
+        HintText = "{=taom_mcm_WeaponSkillFavor_hint}How strongly a soldier in a field battle prefers the weapon he is more skilled with, polearm or sidearm. 1.00 is no preference; higher values make the choice firmer. Needs Weapon Favour by Situation. Default: 1.30.")]
+    public float WeaponSkillFavor { get; set; } = 1.3f;
+
+    [SettingPropertyGroup("{=taom_mcm_group_battle_tactics}Battle Tactics/{=taom_mcm_group_weapon_choice}Weapon Choice")]
+    [SettingPropertyFloatingInteger("{=taom_mcm_SiegePolearmFavor}Siege Polearm Favour", 0.1f, 1.0f, "#0.00", Order = 3, RequireRestart = false,
+        HintText = "{=taom_mcm_SiegePolearmFavor_hint}How much a foot soldier still likes his polearm in a siege or sally-out. 1.00 is the engine's own choice; lower values send him to his sidearm more often. Needs Weapon Favour by Situation. Default: 0.50.")]
+    public float SiegePolearmFavor { get; set; } = 0.5f;
+
+    [SettingPropertyGroup("{=taom_mcm_group_battle_tactics}Battle Tactics/{=taom_mcm_group_weapon_choice}Weapon Choice")]
+    [SettingPropertyFloatingInteger("{=taom_mcm_ChargePolearmFavor}Charge Polearm Favour", 1.0f, 4.0f, "#0.00", Order = 4, RequireRestart = false,
+        HintText = "{=taom_mcm_ChargePolearmFavor_hint}How strongly a foot soldier prefers his polearm while enemy cavalry rides at his formation. 1.00 is the engine's own choice; higher values keep the polearm in his hands. Needs Polearms Against Cavalry. Default: 3.00.")]
+    public float ChargePolearmFavor { get; set; } = 3.0f;
+
     // --- Performance / Dead Mount Cleanup ---
     // GroupOrder 49: 10, 15, 20-48 and 100 were taken as of 2026-09-03.
 
@@ -1141,6 +1187,46 @@ public class TaomSettings : AttributeGlobalSettings<TaomSettings>
                 $"[TAOM] Battle settings could not be applied: {ex.GetType().Name}: {ex.Message}", Colors.Red));
         }
     };
+
+    [SettingPropertyGroup("{=taom_mcm_group_performance}Performance/{=taom_mcm_group_lighten_the_host}Lighten the Host", GroupOrder = 92)]
+    [SettingPropertyBool("{=taom_mcm_EnableLightenTheHost}Lighten the Host", Order = 0, RequireRestart = false,
+        HintText = "{=taom_mcm_EnableLightenTheHost_hint}When a field battle grows to the host size below, lower five of your graphics options for that battle only: Animation Sampling, Character Detail, Cloth Simulation, Number of Ragdolls and Particle Detail, each to the level chosen below. Your own values come back when the battle ends; if the game closes during the battle, they come back at the next start. An option already at or below its level is left alone, and a change you make in Options during the battle is kept. Field battles and Custom Battles only, never sieges. Default Off.")]
+    public bool EnableLightenTheHost { get; set; } = false;
+
+    [SettingPropertyGroup("{=taom_mcm_group_performance}Performance/{=taom_mcm_group_lighten_the_host}Lighten the Host")]
+    [SettingPropertyInteger("{=taom_mcm_LightenTheHostAgentThreshold}Host Size (agents)", 500, 20000, Order = 1, RequireRestart = false,
+        HintText = "{=taom_mcm_LightenTheHostAgentThreshold_hint}How many people and mounts must be on the field at once before the options are lowered. Checked once a second, so reinforcements that bring a battle to this size lighten it too. Default 1500.")]
+    public int LightenTheHostAgentThreshold { get; set; } = TAOM.Features.LightenTheHost.LightenTheHostRules.DefaultAgentThreshold;
+
+    [SettingPropertyGroup("{=taom_mcm_group_performance}Performance/{=taom_mcm_group_lighten_the_host}Lighten the Host")]
+    [SettingPropertyDropdown("{=taom_mcm_LightenTheHostAnimationSampling}Animation Sampling in Great Battles", Order = 2, RequireRestart = false,
+        HintText = "{=taom_mcm_LightenTheHostAnimationSampling_hint}The Animation Sampling option used while a battle is lightened. 'Leave as is' keeps yours. Default Low.")]
+    public Dropdown<string> LightenTheHostAnimationSampling { get; set; } = new Dropdown<string>(
+        TAOM.Features.LightenTheHost.LightenTheHostChoices.AnimationSampling, TAOM.Features.LightenTheHost.LightenTheHostChoices.DefaultAnimationSampling);
+
+    [SettingPropertyGroup("{=taom_mcm_group_performance}Performance/{=taom_mcm_group_lighten_the_host}Lighten the Host")]
+    [SettingPropertyDropdown("{=taom_mcm_LightenTheHostCharacterDetail}Character Detail in Great Battles", Order = 3, RequireRestart = false,
+        HintText = "{=taom_mcm_LightenTheHostCharacterDetail_hint}The Character Detail option used while a battle is lightened. 'Leave as is' keeps yours. Default Low.")]
+    public Dropdown<string> LightenTheHostCharacterDetail { get; set; } = new Dropdown<string>(
+        TAOM.Features.LightenTheHost.LightenTheHostChoices.CharacterDetail, TAOM.Features.LightenTheHost.LightenTheHostChoices.DefaultCharacterDetail);
+
+    [SettingPropertyGroup("{=taom_mcm_group_performance}Performance/{=taom_mcm_group_lighten_the_host}Lighten the Host")]
+    [SettingPropertyDropdown("{=taom_mcm_LightenTheHostClothSimulation}Cloth Simulation in Great Battles", Order = 4, RequireRestart = false,
+        HintText = "{=taom_mcm_LightenTheHostClothSimulation_hint}The Cloth Simulation option used while a battle is lightened. 'Leave as is' keeps yours. Default Off.")]
+    public Dropdown<string> LightenTheHostClothSimulation { get; set; } = new Dropdown<string>(
+        TAOM.Features.LightenTheHost.LightenTheHostChoices.ClothSimulation, TAOM.Features.LightenTheHost.LightenTheHostChoices.DefaultClothSimulation);
+
+    [SettingPropertyGroup("{=taom_mcm_group_performance}Performance/{=taom_mcm_group_lighten_the_host}Lighten the Host")]
+    [SettingPropertyDropdown("{=taom_mcm_LightenTheHostRagdolls}Ragdolls in Great Battles", Order = 5, RequireRestart = false,
+        HintText = "{=taom_mcm_LightenTheHostRagdolls_hint}The Number of Ragdolls option used while a battle is lightened: how many falling bodies use full physics at once. 'Leave as is' keeps yours. Default 3.")]
+    public Dropdown<string> LightenTheHostRagdolls { get; set; } = new Dropdown<string>(
+        TAOM.Features.LightenTheHost.LightenTheHostChoices.Ragdolls, TAOM.Features.LightenTheHost.LightenTheHostChoices.DefaultRagdolls);
+
+    [SettingPropertyGroup("{=taom_mcm_group_performance}Performance/{=taom_mcm_group_lighten_the_host}Lighten the Host")]
+    [SettingPropertyDropdown("{=taom_mcm_LightenTheHostParticleDetail}Particle Detail in Great Battles", Order = 6, RequireRestart = false,
+        HintText = "{=taom_mcm_LightenTheHostParticleDetail_hint}The Particle Detail option used while a battle is lightened. 'Leave as is' keeps yours. Default Low.")]
+    public Dropdown<string> LightenTheHostParticleDetail { get; set; } = new Dropdown<string>(
+        TAOM.Features.LightenTheHost.LightenTheHostChoices.ParticleDetail, TAOM.Features.LightenTheHost.LightenTheHostChoices.DefaultParticleDetail);
 
     // --- Battle Tactics / Companion Roles ---
     // GroupOrder 22 was originally planned but SmartCavalryAI parallel port consumed it.
@@ -1583,6 +1669,21 @@ public class TaomSettings : AttributeGlobalSettings<TaomSettings>
         HintText = "{=taom_cleave_mcm_max_targets_hint}The most enemies one swing can strike, the first one included. Default 3. A swing often stops sooner: each enemy takes some of its force, and armour takes more.")]
     public int CleavingBlowsMaxTargets { get; set; } = 3;
 
+    [SettingPropertyGroup("{=taom_mcm_group_combat_mechanics}Combat Mechanics")]
+    [SettingPropertyBool("{=taom_troll_strikes_mcm_enable}Troll Strikes", Order = 21, RequireRestart = false,
+        HintText = "{=taom_troll_strikes_mcm_enable_hint}A cave or hill troll's weapon blows cannot be blocked and deal 50 to 70 damage whatever the armour. A weapon block is crushed and the blocker is hit in full. A shield takes the blow instead: it loses about a third of its strength, and the man behind it takes about half of the blow (25 to 35) and is thrown back but keeps his feet. One swing can strike up to five enemies, each is thrown back and floored, and a rider is knocked from the saddle. Other trolls and the great beasts are never thrown, and neither is a fighter who shrugs off the hit. The numbers live in combat_mechanics_config.json. Default: on.")]
+    public bool EnableTrollStrikes { get; set; } = true;
+
+    [SettingPropertyGroup("{=taom_mcm_group_combat_mechanics}Combat Mechanics")]
+    [SettingPropertyBool("{=taom_troll_stomp_mcm_enable}Troll Stomp", Order = 22, RequireRestart = false,
+        HintText = "{=taom_troll_stomp_mcm_enable_hint}A cave or hill troll's kick is a stomp: when the foot lands, every enemy within about 3 metres of it is hurt and knocked down, and a rider is thrown from the saddle. Other trolls and the great beasts are hurt but keep their feet. The numbers live in troll_skills_config.json. Default: on.")]
+    public bool EnableTrollStomp { get; set; } = true;
+
+    [SettingPropertyGroup("{=taom_mcm_group_combat_mechanics}Combat Mechanics")]
+    [SettingPropertyBool("{=taom_troll_skills_mcm_enable}Troll Skills", Order = 23, RequireRestart = false,
+        HintText = "{=taom_troll_skills_mcm_enable_hint}Trolls whose animations support it have four skills on cooldowns: a Roar that drains the morale of enemies around the troll and staggers the nearest, and three Ground Slams (both fists, left fist, right fist) that hurt and floor the enemies in front of it. AI trolls use them by themselves. When you control a troll, press the career ability key (V by default): alone or moving forward for the two-fisted slam, while moving left or right for that fist, and while moving backward for the Roar. The numbers live in troll_skills_config.json. Default: on.")]
+    public bool EnableTrollSkills { get; set; } = true;
+
     // --- Aura of Dread ---
 
     [SettingPropertyGroup("{=taom_mcm_group_aura_of_dread}Aura of Dread", GroupOrder = 34)]
@@ -1633,7 +1734,9 @@ public class TaomSettings : AttributeGlobalSettings<TaomSettings>
     [SettingPropertyGroup("{=taom_mcm_group_battle_tactics}Battle Tactics/{=taom_mcm_group_race_abilities}Race Abilities")]
     [SettingPropertyBool("{=taom_mcm_RaceAbilityGlow}Ability Glow and Sparks", Order = 4, RequireRestart = false,
         HintText = "{=taom_mcm_RaceAbilityGlow_hint}A soldier whose ability is active wears a coloured outline: red for fury, steel blue for a guard, violet for dread; the speed and aim abilities stay unlit. Sparks burst on the soldier who fires and on a few of the kin who join him. Only the soldiers nearest the camera are outlined (visuals.maxGlowing in race_abilities.json). Drawn on this client only, and hidden while Hide Battle UI is on.")]
-    public bool RaceAbilityGlow { get; set; } = true;
+    // Renamed from RaceAbilityGlow when the default changed to off: MCM keeps a saved value per property name,
+    // so going back to the old name would bring back every value saved as on.
+    public bool RaceAbilityGlowEffects { get; set; } = false;
 
     // --- Battle Tactics / Hero Auras (#1127) ---
 
@@ -2624,6 +2727,17 @@ public class TaomSettings : AttributeGlobalSettings<TaomSettings>
         HintText = "{=taom_mcm_BattleGearLootChancePercent_hint}The chance, from 0 to 100%, that each item of each beaten enemy drops. In a battle fought beside allies you loot your share of the enemies, as usual. Default: 10.")]
     public int BattleGearLootChancePercent { get; set; } = TAOM.Features.BattleGearLoot.BattleGearLootSettingsProvider.DefaultChancePercent;
 
+
+    [SettingPropertyGroup("{=taom_mcm_group_large_battles}Large Battles", GroupOrder = 102)]
+    [SettingPropertyBool("{=taom_mcm_EnableLargeBattles}Enable Large Battles", Order = 0, RequireRestart = false,
+        HintText = "{=taom_mcm_EnableLargeBattles_hint}Lets field battles and Custom Battle field battles start with more soldiers than the Battle Size option allows. The game holds a fixed number of units in a battle and a horse counts as a unit, so the limit is in slots: a foot soldier takes one, a rider two. Siege and sally-out battle sizes are unchanged, though Custom Battle siege setups also get the raised army size limit, with the extra soldiers arriving as reinforcements. Singleplayer only: in a co-op session the usual size applies. Heavy on the CPU and the memory of the PC. Default: off.")]
+    public bool EnableLargeBattles { get; set; } = TAOM.Features.LargeBattles.LargeBattlesSettingsProvider.DefaultEnabled;
+
+    [SettingPropertyGroup("{=taom_mcm_group_large_battles}Large Battles")]
+    [SettingPropertyInteger("{=taom_mcm_LargeBattleSlots}Battle Size in Slots", TAOM.Features.LargeBattles.LargeBattlesSettingsProvider.MinSlots, TAOM.Features.LargeBattles.LargeBattlesSettingsProvider.MaxSlots, Order = 1, RequireRestart = false,
+        HintText = "{=taom_mcm_LargeBattleSlots_hint}The most slots a battle may hold at the start, from 1,100 to 20,000 in steps of 100. This only raises the start up to that many slots: a battle never starts smaller than the Battle Size option gives. The game keeps a few slots free for you, your horse and the crews of war beasts, which are not counted, and never goes past what the engine holds. The engine holds 2,040 slots unless Host Size Limit (group Battle Size) is set higher, so with that option off, a value above 2,000 has no effect. A foot soldier takes one slot and a rider two. A battle of many thousands of soldiers needs much more memory and processor time and can run slowly. Default: 2000.")]
+    public int LargeBattleSlots { get; set; } = TAOM.Features.LargeBattles.LargeBattlesSettingsProvider.DefaultSlots;
+
     // --- Personal Relations (docs/features/personal-relations.md, #862) ---
     //
     // The master switch is read on every relation read (it gates TaomDiplomacyModel.GetHeroesForEffectiveRelation, on the
@@ -3241,7 +3355,7 @@ public class TaomSettings : AttributeGlobalSettings<TaomSettings>
 
     [SettingPropertyGroup("{=taom_mcm_group_seat_of_seeing}Seat of Seeing")]
     [SettingPropertyBool("{=taom_seat_mcm_keep_panel}Keep the order panel open", Order = 3, RequireRestart = false,
-        HintText = "{=taom_seat_mcm_keep_panel_hint}While you are in the Seat, the order panel opens again after an order. Closing it yourself (Escape, the right mouse button, or the panel key) keeps it closed. With the game option that slows time (on by default) while orders are given, the whole stay in the Seat runs at quarter speed apart from one frame per order. Default: off.")]
+        HintText = "{=taom_seat_mcm_keep_panel_hint}While you are in the Seat, the order panel opens again after an order. Closing it yourself (Escape, the right mouse button, or the panel key) keeps it closed. With the game option that slows time (on by default) while orders are given, the whole stay in the Seat runs at quarter speed apart from one frame per order. Does nothing while Command with the mouse is on: the panel then stays open for the whole stay in the Seat, time runs at normal speed, and the right mouse button gives an order and no longer closes the panel. Default: off.")]
     public bool SeatKeepPanelOpen { get; set; } = TAOM.Features.SeatOfSeeing.SeatSettingsProvider.DefaultKeepPanelOpen;
 
     [SettingPropertyGroup("{=taom_mcm_group_seat_of_seeing}Seat of Seeing")]
@@ -3271,8 +3385,18 @@ public class TaomSettings : AttributeGlobalSettings<TaomSettings>
 
     [SettingPropertyGroup("{=taom_mcm_group_seat_of_seeing}Seat of Seeing")]
     [SettingPropertyBool("{=taom_seat_mcm_command_mouse}Command with the mouse", Order = 9, RequireRestart = false,
-        HintText = "{=taom_seat_mcm_command_mouse_hint}While you are in the Seat in a battle where you give orders, the mouse commands your companies: a left click on a soldier selects that soldier's company (Shift adds or removes one, a click on nothing clears), a right click on the ground moves the selected companies there, dragging with the right button draws their line, and a right click on an enemy sends them to charge it. A left drag selects the companies inside its box, and Ctrl and a number moves the selected companies' soldiers into that company. The cursor shows all the time, and every other battle key works as before. Default: on.")]
+        HintText = "{=taom_seat_mcm_command_mouse_hint}While you are in the Seat in a battle where you give orders, the mouse commands your companies: a left click on a soldier selects that soldier's company (Shift adds or removes one; a click on nothing clears when the order panel is closed), a right click on the ground moves the selected companies there, dragging with the right button draws their line, and a right click on an enemy sends them to charge it. A left drag selects the companies inside its box, and Ctrl and a number moves the selected companies' soldiers into that company. The cursor shows all the time, and every other battle key works as before. Default: on.")]
     public bool SeatCommandMouse { get; set; } = TAOM.Features.SeatOfSeeing.SeatSettingsProvider.DefaultCommandMouse;
+
+    [SettingPropertyGroup("{=taom_mcm_group_seat_of_seeing}Seat of Seeing")]
+    [SettingPropertyBool("{=taom_seat_mcm_company_cards}Company cards", Order = 10, RequireRestart = false,
+        HintText = "{=taom_seat_mcm_company_cards_hint}While you are in the Seat in a battle, a row of cards along the bottom of the screen shows each of your companies: its soldiers, how much of its strength is left, its morale, the ammunition of a ranged company, its role and tier, and a + while reinforcements have just joined it. Click a card to select that company, Ctrl-click to add or remove one, Shift-click to select a range from the last clicked card, and double-click to fly the view to it. While the cards show, the order panel hides its own company cards. Default: on.")]
+    public bool SeatCompanyCards { get; set; } = TAOM.Features.SeatOfSeeing.SeatSettingsProvider.DefaultCompanyCards;
+
+    [SettingPropertyGroup("{=taom_mcm_group_seat_of_seeing}Seat of Seeing")]
+    [SettingPropertyBool("{=taom_seat_mcm_time_buttons}Time buttons", Order = 11, RequireRestart = false,
+        HintText = "{=taom_seat_mcm_time_buttons_hint}While you are in the Seat of a battle, buttons at the top of the screen slow, pause and quicken time, as the time keys do. Default: on.")]
+    public bool SeatTimeButtons { get; set; } = TAOM.Features.SeatOfSeeing.SeatSettingsProvider.DefaultTimeButtons;
 
     // --- Marshal's Word (docs/features/marshals-word.md) ---
 
@@ -3283,7 +3407,7 @@ public class TaomSettings : AttributeGlobalSettings<TaomSettings>
 
     [SettingPropertyGroup("{=taom_mcm_group_marshal_s_word}Marshal's Word")]
     [SettingPropertyBool("{=taom_marshal_mcm_keep_array}Keep the Array", Order = 1, RequireRestart = false,
-        HintText = "{=taom_marshal_mcm_keep_array_hint}Once the battle has begun, a click or a drag on the ground moves several selected companies as one body: they keep their places relative to each other, and a drag turns and stretches the whole group. Hold the keep-the-widths key (default Left Alt) to turn the group without stretching it. Off, the companies line up side by side as in the base game. Default: on.")]
+        HintText = "{=taom_marshal_mcm_keep_array_hint}Once the battle has begun, a click on the ground moves several selected companies as one body: they keep their places relative to each other. A drag lines the companies up side by side along the line you draw, as in the base game. Off, a click lines them up side by side too. Default: on.")]
     public bool MarshalKeepArray { get; set; } = TAOM.Features.MarshalsWord.MarshalSettingsProvider.DefaultKeepArray;
 
     [SettingPropertyGroup("{=taom_mcm_group_marshal_s_word}Marshal's Word")]
@@ -3293,7 +3417,7 @@ public class TaomSettings : AttributeGlobalSettings<TaomSettings>
 
     [SettingPropertyGroup("{=taom_mcm_group_marshal_s_word}Marshal's Word")]
     [SettingPropertyBool("{=taom_marshal_mcm_outlines}Outlines", Order = 3, RequireRestart = false,
-        HintText = "{=taom_marshal_mcm_outlines_hint}While the order panel is open, or while the show-indicators key (default Left Alt) is held, the soldiers of your selected companies wear a gold outline and an enemy company that one of them marks or charges wears a red one. Hold Mark, Do Not Move (default Left Ctrl) while you order a charge to mark an enemy company without moving: a mark steers archers and other ranged soldiers, and soldiers fighting hand to hand choose their own foe. This setting was renamed when its default changed to off, so a value you saved earlier was reset: turn it on again if you want it. Default: off.")]
+        HintText = "{=taom_marshal_mcm_outlines_hint}While the order panel is open, or while the show-indicators key (default Left Alt) is held, the soldiers of your selected companies wear a gold outline and an enemy company that one of them marks or charges wears a red one. Hold Mark, Do Not Move (default Left Ctrl) while you order a charge to mark an enemy company without moving: a mark steers archers and other ranged soldiers, and soldiers fighting hand to hand choose their own foe. This setting was renamed when its default changed to off, so a value you saved earlier was reset: turn it on again if you want it. In the Seat with Command with the mouse on, selected companies wear the outline whatever this setting says. Default: off.")]
     // Renamed from MarshalOutlines: MCM keeps a saved value per property name, so a flipped default under the old name would reach fresh installs only.
     public bool MarshalShowOutlines { get; set; } = TAOM.Features.MarshalsWord.MarshalSettingsProvider.DefaultOutlines;
 
@@ -3311,6 +3435,36 @@ public class TaomSettings : AttributeGlobalSettings<TaomSettings>
     [SettingPropertyBool("{=taom_marshal_mcm_throwers_first}Throwers Throw First", Order = 6, RequireRestart = false,
         HintText = "{=taom_marshal_mcm_throwers_first_hint}On an Advance, a company of yours whose soldiers mostly carry javelins or other throwing weapons stops short of the enemy and throws, then goes in to melee when most have thrown, when the enemy comes close or after 40 seconds standing. A company holding the line, holding its fire, on a fire mode or in a shield wall, circle, square or column advances as before. Default: on.")]
     public bool MarshalThrowersFirst { get; set; } = TAOM.Features.MarshalsWord.MarshalSettingsProvider.DefaultThrowersFirst;
+
+    [SettingPropertyGroup("{=taom_mcm_group_marshal_s_word}Marshal's Word")]
+    [SettingPropertyBool("{=taom_marshal_mcm_order_arrows}Paths of the Host", Order = 7, RequireRestart = false,
+        HintText = "{=taom_marshal_mcm_order_arrows_hint}While the order panel is open, arrows on the ground show the road of each selected company: green to where it walks and to its orders in turn, red to the enemy company it charges or marks. Default: on.")]
+    public bool MarshalOrderArrows { get; set; } = TAOM.Features.MarshalsWord.MarshalSettingsProvider.DefaultOrderArrows;
+
+    [SettingPropertyGroup("{=taom_mcm_group_marshal_s_word}Marshal's Word")]
+    [SettingPropertyBool("{=taom_marshal_mcm_keep_shape}Keep the Shape", Order = 8, RequireRestart = false,
+        HintText = "{=taom_marshal_mcm_keep_shape_hint}A lone company in a column, circle, square or skein keeps its shape when you drag a new line: the drag moves and turns it. Line, shield wall, loose and scatter companies still stretch to the line. A drag of two or more companies is laid out side by side as in the base game. Default: on.")]
+    public bool MarshalKeepShape { get; set; } = TAOM.Features.MarshalsWord.MarshalSettingsProvider.DefaultKeepShape;
+
+    [SettingPropertyGroup("{=taom_mcm_group_marshal_s_word}Marshal's Word")]
+    [SettingPropertyBool("{=taom_marshal_mcm_stances}Ride to Ruin, Keep Watch", Order = 9, RequireRestart = false,
+        HintText = "{=taom_marshal_mcm_stances_hint}Hold the Ride to Ruin key (default Semicolon) while you give a Move or a line, and the company walks there and charges any enemy company that comes near on the way, then walks on. Hold the Keep Watch key (default Apostrophe) instead, and it holds the point and charges any enemy company that enters the circle around it, then walks back. Archers stop and shoot instead of charging. A new movement order (move, charge, follow, retreat or a mark) ends either one; formation and fire orders keep it. Both keys can be rebound in Options > Keybindings. Default: on.")]
+    public bool MarshalStances { get; set; } = TAOM.Features.MarshalsWord.MarshalSettingsProvider.DefaultStances;
+
+    [SettingPropertyGroup("{=taom_mcm_group_marshal_s_word}Marshal's Word")]
+    [SettingPropertyFloatingInteger("{=taom_marshal_mcm_guard_radius}Guard radius", 15f, 100f, "0", Order = 10, RequireRestart = false,
+        HintText = "{=taom_marshal_mcm_guard_radius_hint}How far from its point, in metres, an enemy company must come before a company keeping watch charges it. Between 15 and 100. Default: 40.")]
+    public float MarshalGuardRadius { get; set; } = TAOM.Features.MarshalsWord.Domain.MarshalTuning.GuardRadiusDefault;
+
+    [SettingPropertyGroup("{=taom_mcm_group_marshal_s_word}Marshal's Word")]
+    [SettingPropertyBool("{=taom_marshal_mcm_hover_outline}Hover Outline", Order = 11, RequireRestart = false,
+        HintText = "{=taom_marshal_mcm_hover_outline_hint}While at least one of your companies is selected and the cursor shows (in the Seat or with the order panel open), the enemy company under the cursor wears an ember-orange outline, so you see what a right click will attack. It never replaces the gold outline of a selected company or the red one of a company you mark or charge, and it goes when the cursor moves off, the selection is cleared or the battle ends. Default: on.")]
+    public bool MarshalHoverOutline { get; set; } = TAOM.Features.MarshalsWord.MarshalSettingsProvider.DefaultHoverOutline;
+
+    [SettingPropertyGroup("{=taom_mcm_group_marshal_s_word}Marshal's Word")]
+    [SettingPropertyBool("{=taom_marshal_mcm_range_arcs}Range arcs", Order = 12, RequireRestart = false,
+        HintText = "{=taom_marshal_mcm_range_arcs_hint}While the order panel is open, a dashed gold arc on the ground in front of each selected company of archers, crossbowmen or throwers shows how far its missiles reach, farther downhill and shorter uphill. Default: on.")]
+    public bool MarshalRangeArcs { get; set; } = TAOM.Features.MarshalsWord.MarshalSettingsProvider.DefaultRangeArcs;
 
     // --- Battle Tactics / Dwarf Attacks (#1087) ---
 

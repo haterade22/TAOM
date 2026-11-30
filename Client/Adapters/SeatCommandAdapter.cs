@@ -33,6 +33,7 @@ internal sealed class SeatCommandAdapter : ISeatCommandAdapter
     private readonly List<Agent> _agents = new();
     private readonly List<FordsControlCandidate> _units = new();
     private readonly List<Vec3> _flagPoints = new();
+    private readonly List<Vec2> _flagFacings = new();
     private MissionFormationTargetSelectionHandler? _focus;
     private bool _focusSearched;
     private Formation? _focused;
@@ -282,10 +283,16 @@ internal sealed class SeatCommandAdapter : ISeatCommandAdapter
             return;
 
         controller.SimulateNewOrderWithPositionAndDirection(_lineBegin, end, out var frames, !horizontal);
+        OrderMarkerFacing.TryLine(controller, _lineBegin.AsVec2, end.AsVec2, !horizontal, out var facing);
         _flagPoints.Clear();
+        _flagFacings.Clear();
         foreach (var frame in frames)
+        {
             _flagPoints.Add(frame.GetGroundVec3());
-        _flags.Show(_flagPoints);
+            _flagFacings.Add(facing);
+        }
+
+        _flags.Show(_flagPoints, _flagFacings, OrderMarkerSizing.Read(_screen.CombatCamera, controller.SelectedFormations));
     }
 
     public void LineCommit(float rangedX, float rangedY, bool horizontal)

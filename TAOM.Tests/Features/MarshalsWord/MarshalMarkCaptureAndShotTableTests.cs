@@ -253,6 +253,10 @@ public class MarshalMarkCaptureAndShotTableTests
         {
         }
 
+        public void ShapeKept(float widthBefore, float widthAsked, int spacingReduction = 0)
+        {
+        }
+
         public void ArrayFault(Exception exception)
         {
         }

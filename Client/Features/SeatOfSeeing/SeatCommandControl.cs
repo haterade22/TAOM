@@ -19,6 +19,10 @@ internal sealed class SeatCommandControl
     private bool _lineStarted;
     private bool _refusalNoted;
     private bool _panelOpen;
+    private bool _boxArmed;
+    private bool _refused;
+    private float _boxX;
+    private float _boxY;
 
     internal SeatCommandControl(ISeatCommandAdapter adapter, IOutcomeLog outcomes, string missionKey, Action<SeatMessage>? say = null)
     {
@@ -28,9 +32,14 @@ internal sealed class SeatCommandControl
         _say = say ?? (_ => { });
     }
 
-    /// <summary>Called by the screen tick with what it read of the mouse; a frame with nothing to act on is not kept.</summary>
+    /// <summary>
+    /// Called by the screen tick with what it read of the mouse; a frame with nothing to act on is not kept. The rectangle is drawn here, from the
+    /// frame the screen shows, so it follows the pointer with no frame of delay and no wait for the mission tick; it only displays, and the
+    /// selection is still written by <see cref="OnMissionTick"/>.
+    /// </summary>
     internal void Capture(in SeatPointerFrame frame)
     {
+        ShowBox(in frame);
         if (frame.HasEdge || frame.RightDown || _rightDown || _leftArmed)
             _buffer.Capture(in frame);
     }
@@ -39,6 +48,8 @@ internal sealed class SeatCommandControl
     internal void Reset()
     {
         _buffer.Clear();
+        _boxArmed = false;
+        _refused = false;
         _leftArmed = false;
         _rightDown = false;
         _lineStarted = false;
@@ -50,7 +61,12 @@ internal sealed class SeatCommandControl
     /// <summary>The middle button is looking: hides the rectangle and drops the drag, so the release that follows selects nothing.</summary>
     internal void LookStarted()
     {
+        _buffer.Clear();
         _leftArmed = false;
+        _boxArmed = false;
+        _rightDown = false;
+        _lineStarted = false;
+        _adapter.LineCancel();
         _adapter.BoxHide();
     }
 
@@ -58,7 +74,7 @@ internal sealed class SeatCommandControl
     internal void Finish()
     {
         _buffer.Clear();
-        _leftArmed = _rightDown = _lineStarted = _refusalNoted = false;
+        _leftArmed = _rightDown = _lineStarted = _refusalNoted = _boxArmed = _refused = false;
         _adapter.Drop();
     }
 
@@ -82,6 +98,7 @@ internal sealed class SeatCommandControl
         }
 
         _refusalNoted = false;
+        _refused = false;
         if (transferTo >= 0)
             Transfer(transferTo);
         if (!hasFrame)
@@ -97,6 +114,8 @@ internal sealed class SeatCommandControl
 
     private void Refuse(in SeatPointerFrame frame, SeatCommandRefusal refusal, bool hasFrame, bool transferAsked)
     {
+        _refused = true;
+        _boxArmed = false;
         var edge = (hasFrame && frame.HasEdge) || transferAsked;
         if (_rightDown || _lineStarted)
         {
@@ -119,8 +138,7 @@ internal sealed class SeatCommandControl
 
     private void Left(in SeatPointerFrame frame)
     {
-        var held = frame.Seconds - frame.LeftPressSeconds;
-        var drag = SeatClickRule.IsDrag(frame.LeftPressPixelX, frame.LeftPressPixelY, frame.PixelX, frame.PixelY, held);
+        var drag = SeatClickRule.IsBoxDrag(frame.LeftPressPixelX, frame.LeftPressPixelY, frame.PixelX, frame.PixelY);
         if (frame.LeftReleased)
         {
             _leftArmed = false;
@@ -136,11 +154,34 @@ internal sealed class SeatCommandControl
         {
             _leftArmed = false;
             _adapter.BoxHide();
+        }
+    }
+
+    /// <summary>
+    /// The screen tick's view of the left button: the press arms the rectangle, a move of 4 pixels shows it, and a release, a button that went up
+    /// or a refusal hides it. A refused frame shows nothing (the mission tick hides it too).
+    /// </summary>
+    private void ShowBox(in SeatPointerFrame frame)
+    {
+        if (frame.LeftPressed)
+        {
+            _boxArmed = true;
+            _refused = false;
+            _boxX = frame.PixelX;
+            _boxY = frame.PixelY;
+        }
+
+        if (!_boxArmed)
+            return;
+        if (_refused || frame.LeftReleased || !frame.LeftDown)
+        {
+            _boxArmed = false;
+            _adapter.BoxHide();
             return;
         }
 
-        if (drag)
-            _adapter.BoxShow(Box(frame));
+        if (SeatClickRule.IsBoxDrag(_boxX, _boxY, frame.PixelX, frame.PixelY))
+            _adapter.BoxShow(SeatBox.Normalise(_boxX, _boxY, frame.PixelX, frame.PixelY));
         else
             _adapter.BoxHide();
     }

@@ -67,6 +67,7 @@ SKIP_FILES = set()
 SKIP_TROOP_IDS = {
     'cave_troll',
     'hill_troll',   # the cave troll's bespoke skills, copied (2026-09-25)
+    'gundabad_mountain_troll',   # the hill troll under the Gundabad culture (#1649)
     'harad_elephant_rider',
     'harad_mumakil_rider',
     'goblin_spider_rider',   # the Dol Guldur Spider Rider skills, copied (2026-09-29)

@@ -34,6 +34,12 @@ internal sealed class SeatSettingsProvider : ISeatSettingsProvider
     /// <summary>On: it acts only in the Seat, and the setting off gives back the vanilla mouse exactly.</summary>
     internal const bool DefaultCommandMouse = true;
 
+    /// <summary>On: it shows only in the Seat of a battle, and the setting off gives back the vanilla side cards exactly.</summary>
+    internal const bool DefaultCompanyCards = true;
+
+    /// <summary>On: they show only in the Seat of a battle, and the setting off gives today's screen exactly.</summary>
+    internal const bool DefaultTimeButtons = true;
+
     internal const float DefaultPanSpeed = 1f;
     internal const float MinPanSpeed = 0.25f;
     internal const float MaxPanSpeed = 4f;
@@ -63,6 +69,10 @@ internal sealed class SeatSettingsProvider : ISeatSettingsProvider
     public bool EdgeScroll => Settings?.SeatEdgeScroll ?? DefaultEdgeScroll;
 
     public bool CommandMouse => Settings?.SeatCommandMouse ?? DefaultCommandMouse;
+
+    public bool CompanyCards => Settings?.SeatCompanyCards ?? DefaultCompanyCards;
+
+    public bool TimeButtons => Settings?.SeatTimeButtons ?? DefaultTimeButtons;
 
     public float PanSpeed => Settings is { } settings && FiniteFloatValidator.IsFiniteInRange(settings.SeatPanSpeed, MinPanSpeed, MaxPanSpeed)
         ? settings.SeatPanSpeed

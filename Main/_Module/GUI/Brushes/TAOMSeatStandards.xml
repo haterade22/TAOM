@@ -1,0 +1,33 @@
+<Brushes>
+  <!-- The Seat of Seeing company standards (GUI/Prefabs/SeatOfSeeing/SeatCompanyStandards.xml, docs/features/seat-of-seeing.md "Company standards").
+       They draw in a mission, so the art is what a battle always has: the role glyphs are vanilla's compass icons, which vanilla's own formation
+       markers draw, and the text is minionpro from GUI/Fonts. Colours are TAOM's palette: gold #E6CC8C, cream #EFE7D2. -->
+
+  <!-- The company's role: OrderFormationClassVisualBrushWidget sets the state from FormationClassValue -->
+  <Brush Name="Seat.Standard.Glyph">
+    <Layers>
+      <BrushLayer Name="Default" Sprite="General\compass\Infantry_Light" Color="#E6CC8CFF" />
+    </Layers>
+    <Styles>
+      <Style Name="Infantry">
+        <BrushLayer Name="Default" Sprite="General\compass\Infantry_Light" />
+      </Style>
+      <Style Name="Ranged">
+        <BrushLayer Name="Default" Sprite="General\compass\Archer_Light" />
+      </Style>
+      <Style Name="Cavalry">
+        <BrushLayer Name="Default" Sprite="General\compass\Cavalry_Light" />
+      </Style>
+      <Style Name="HorseArcher">
+        <BrushLayer Name="Default" Sprite="General\compass\HorseArcher_Light" />
+      </Style>
+    </Styles>
+  </Brush>
+
+  <!-- The head count on the cloth -->
+  <Brush Name="Seat.Standard.Count" Font="minionpro" TextHorizontalAlignment="Center" TextVerticalAlignment="Center">
+    <Styles>
+      <Style Name="Default" FontColor="#EFE7D2FF" TextOutlineColor="#000000FF" TextOutlineAmount="0.25" FontSize="14" />
+    </Styles>
+  </Brush>
+</Brushes>

@@ -68,6 +68,14 @@ internal sealed class FakeMarshalOrders : IMarshalOrderAdapter
 
     public event Action? PlayerTeamChanged;
 
+    public event Action<IReadOnlyList<int>, float, float, StanceKind, float>? MoveGiven;
+
+    internal void RaiseMoveGiven(StanceKind kind, float x, float y, params int[] companies) => MoveGiven?.Invoke(companies, x, y, kind, float.NaN);
+
+    internal void RaiseMoveGivenAt(StanceKind kind, float x, float y, float z, params int[] companies) => MoveGiven?.Invoke(companies, x, y, kind, z);
+
+    internal bool HasMoveListeners => MoveGiven != null;
+
     internal void RaiseDirectOrder(params int[] companies) => DirectOrder?.Invoke(companies);
 
     internal void RaiseAdvanceGiven(params int[] companies) => AdvanceGiven?.Invoke(companies);
@@ -83,6 +91,10 @@ internal sealed class FakeMarshalOrders : IMarshalOrderAdapter
     public void Detach() => Detached++;
 
     public IReadOnlyList<int> SelectedCompanies() => Selected.ToList();
+
+    internal readonly List<int> Own = new();
+
+    public IReadOnlyList<int> OwnCompanies() => Own.ToList();
 
     public bool IsControllable(int company) => !Lost.Contains(company);
 
@@ -105,6 +117,14 @@ internal sealed class FakeMarshalOrders : IMarshalOrderAdapter
         return IssueResult;
     }
 
+    internal readonly Dictionary<object, StanceKind> Stances = new();
+
+    public StanceKind StanceOf(object payload) => Stances.TryGetValue(payload, out var kind) ? kind : StanceKind.None;
+
+    internal readonly HashSet<object> KeepsStance = new();
+
+    public bool ClearsStance(object payload) => !KeepsStance.Contains(payload);
+
     public bool TryPoint(object payload, out float x, out float y, out float z)
     {
         x = y = z = 0f;
@@ -114,6 +134,22 @@ internal sealed class FakeMarshalOrders : IMarshalOrderAdapter
         y = fake.Y;
         z = fake.Z;
         return true;
+    }
+
+    internal readonly Dictionary<int, RouteRead> Routes = new();
+
+    public RouteRead ReadRoute(int company) => Routes.TryGetValue(company, out var route) ? route : RouteRead.None(company);
+
+    internal readonly Dictionary<int, RangeFront> Fronts = new();
+    internal readonly Dictionary<int, RangeCensus> Censuses = new();
+    internal readonly List<int> CensusReads = new();
+
+    public RangeFront ReadRangeFront(int company) => Fronts.TryGetValue(company, out var front) ? front : RangeFront.None(company);
+
+    public RangeCensus ReadRangeCensus(int company)
+    {
+        CensusReads.Add(company);
+        return Censuses.TryGetValue(company, out var census) ? census : default;
     }
 
     public IReadOnlyList<MarchLeg> ReadMarch(IReadOnlyList<MarchTarget> targets)
@@ -149,6 +185,8 @@ internal sealed class FakeMarshalScreen : TAOM.Client.Adapters.IMarshalScreenAda
     internal readonly List<MarshalMessage> Said = new();
     internal readonly List<IReadOnlyList<TAOM.Client.Adapters.MarshalFlagPoint>> Shown = new();
     internal readonly List<string> Calls = new();
+    internal readonly List<IReadOnlyList<ArrowPiece>> ShownArrows = new();
+    internal readonly List<string> ArrowCalls = new();
     internal int Hidden;
     internal int Dropped;
     internal Exception? HideThrows;
@@ -156,6 +194,10 @@ internal sealed class FakeMarshalScreen : TAOM.Client.Adapters.IMarshalScreenAda
     public bool PlayerTeamExists { get; set; } = true;
 
     public void Say(MarshalMessage message) => Said.Add(message);
+
+    internal readonly List<(MarshalMessage Message, int Count)> SaidWithCount = new();
+
+    public void SayCount(MarshalMessage message, int count) => SaidWithCount.Add((message, count));
 
     public void ShowFlags(IReadOnlyList<TAOM.Client.Adapters.MarshalFlagPoint> points) => Shown.Add(points.ToList());
 
@@ -172,6 +214,29 @@ internal sealed class FakeMarshalScreen : TAOM.Client.Adapters.IMarshalScreenAda
         Dropped++;
         Calls.Add("drop");
     }
+
+    public void ShowArrows(IReadOnlyList<ArrowPiece> pieces) => ShownArrows.Add(pieces.ToList());
+
+    public void HideArrows() => ArrowCalls.Add("hide");
+
+    public void DropArrows() => ArrowCalls.Add("drop");
+
+    internal readonly List<IReadOnlyList<RangeDash>> ShownDashes = new();
+    internal readonly List<string> DashCalls = new();
+    internal Func<float, float, float, float> Ground = (_, _, _) => 0f;
+    internal int GroundProbes;
+
+    public void ShowRangeDashes(IReadOnlyList<RangeDash> dashes) => ShownDashes.Add(dashes.ToList());
+
+    public void HideRangeDashes() => DashCalls.Add("hide");
+
+    public void DropRangeDashes() => DashCalls.Add("drop");
+
+    public float GroundZ(float x, float y, float z)
+    {
+        GroundProbes++;
+        return Ground(x, y, z);
+    }
 }
 
 internal sealed class FakeMarshalSettings : IMarshalSettingsProvider
@@ -180,15 +245,27 @@ internal sealed class FakeMarshalSettings : IMarshalSettingsProvider
 
     public bool KeepArray { get; set; } = true;
 
+    public bool KeepShape { get; set; } = true;
+
     public bool ArriveTogether { get; set; } = true;
 
     public bool Outlines { get; set; } = true;
+
+    public bool HoverOutline { get; set; } = true;
 
     public bool HollowSquare { get; set; } = true;
 
     public bool SpacingRepair { get; set; } = true;
 
     public bool ThrowersFirst { get; set; } = true;
+
+    public bool OrderArrows { get; set; } = true;
+
+    public bool Stances { get; set; } = true;
+
+    public float GuardRadius { get; set; } = 40f;
+
+    public bool RangeArcs { get; set; } = true;
 }
 
 /// <summary>
@@ -284,13 +361,18 @@ internal sealed class FakeMarshalFire : IMarshalFireAdapter
 internal sealed class FakeMarshalOutlines : IMarshalOutlines
 {
     internal readonly List<bool> Shows = new();
+    internal readonly List<bool> Hovers = new();
     internal int Cleared;
     internal int Dropped;
     internal System.Exception? ClearThrows;
 
     public int PaintedCount { get; set; }
 
-    public void Pass(double now, bool show) => Shows.Add(show);
+    public void Pass(double now, bool show, bool hover = false)
+    {
+        Shows.Add(show);
+        Hovers.Add(hover);
+    }
 
     public void ClearAll()
     {

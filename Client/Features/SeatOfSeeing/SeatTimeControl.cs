@@ -17,9 +17,14 @@ internal sealed class SeatTimeControl
     private readonly Func<SeatPermissions> _permissions;
     private readonly IOutcomeLog _outcomes;
     private readonly string _key;
+    /// <summary>Seconds of real time between two publishes for the time buttons, unless the level changed.</summary>
+    internal const float PublishSeconds = 0.25f;
+
     private bool _touched;
     private bool _owed;
     private int _tries;
+    private float _publishIn;
+    private int _publishedIndex = -1;
 
     internal SeatTimeControl(ISeatScreenAdapter screen, ISeatHeroAdapter hero, ISeatSettingsProvider settings, Func<SeatPermissions> permissions,
         IOutcomeLog outcomes, string missionKey)
@@ -88,6 +93,27 @@ internal sealed class SeatTimeControl
 
         if (ReadFlag() == SeatTimeAction.Apply)
             _screen.ApplyFastTime(SeatTimeLadder.FastLevel(Index), dt);
+    }
+
+    /// <summary>
+    /// Once per real frame: hands the time buttons the level, the ceiling a key could reach and whether the Seat grants time. The permission and the
+    /// clock owner are read every quarter second, or at once when the level changed; nothing is published while the view is not seated.
+    /// </summary>
+    internal void Publish(bool seated, float dt)
+    {
+        if (!seated)
+        {
+            _publishIn = 0f;
+            _publishedIndex = -1;
+            return;
+        }
+
+        _publishIn -= dt;
+        if (_publishIn > 0f && _publishedIndex == Index)
+            return;
+        _publishIn = PublishSeconds;
+        _publishedIndex = Index;
+        SeatPresence.PublishTime(Index, SeatTimeLadder.Ceiling(true, _hero.HeroActive(), _screen.ClockOwnedElsewhere()), _settings.Enabled && _permissions().Time);
     }
 
     /// <summary>The Seat was left: level 10 with a living hero steps down to 4.</summary>

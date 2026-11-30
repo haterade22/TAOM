@@ -211,6 +211,17 @@ internal sealed class FakeSeatScreen : ISeatScreenAdapter
         return ReopenWorks;
     }
 
+    internal int Closes;
+    internal int SlowdownReleases;
+
+    public void ClosePanel()
+    {
+        Closes++;
+        PanelOpen = false;
+    }
+
+    public void ReleaseOrderSlowdown() => SlowdownReleases++;
+
     public bool TransferMenuOpen()
     {
         TransferReads++;
@@ -460,6 +471,12 @@ internal sealed class FakeSeatSettings : ISeatSettingsProvider
 
     /// <summary>The command mouse: off here so every older test keeps its cursor and its reads; the command tests turn it on. Not counted in <see cref="Reads"/>.</summary>
     public bool CommandMouse { get; set; }
+
+    /// <summary>The company cards: on here, and not counted in <see cref="Reads"/>, which pins the screen tick's reads.</summary>
+    public bool CompanyCards { get; set; } = true;
+
+    /// <summary>The time buttons: on here, and not counted in <see cref="Reads"/>.</summary>
+    public bool TimeButtons { get; set; } = true;
 
     public bool Enabled
     {
