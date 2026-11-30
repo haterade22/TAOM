@@ -62,7 +62,7 @@ public class AgentCapacityPlannerTests
         var plan = PlanOf(Shipped(), capacity);
         var golden = Golden(capacity);
 
-        Assert.AreEqual(1671, golden.Count);
+        Assert.AreEqual(1673, golden.Count);
         var actual = plan.Writes.OrderBy(w => w.SiteRva).ThenBy(w => w.FieldOffset)
             .Select(w => (w.SiteRva, w.FieldOffset, Hex(w.NewFieldBytes))).ToList();
         CollectionAssert.AreEqual(golden, actual);
@@ -85,7 +85,7 @@ public class AgentCapacityPlannerTests
         var plan = PlanOf(Shipped(), capacity);
         var allocSize = 18369344L + 8330L * (capacity - 2040);
 
-        Assert.AreEqual(1671, plan.Writes.Count);
+        Assert.AreEqual(1673, plan.Writes.Count);
         Assert.IsTrue(allocSize < int.MaxValue, $"Mission size {allocSize} fits a signed 32-bit displacement");
         Assert.IsTrue(plan.Writes.Any(w => BitConverter.ToInt32(w.NewFieldBytes, 0) == (int)allocSize),
             $"no write gives the Mission size {allocSize}");
@@ -98,7 +98,7 @@ public class AgentCapacityPlannerTests
     {
         var plan = PlanOf(Shipped(), AgentCapacityPlanner.MaxCapacity);
 
-        Assert.AreEqual(1671, plan.Writes.Count);
+        Assert.AreEqual(1673, plan.Writes.Count);
     }
 
     [TestMethod]
@@ -242,6 +242,37 @@ public class AgentCapacityPlannerTests
     }
 
     [DataTestMethod]
+    [DataRow("b8f8070000c3", 2, 4, 3271557127L, "overlap")]
+    [DataRow("b8f8070000c4", 5, 1, 196L, "bytes")]
+    public void Plan_TwoFieldsAtOneRva_OverlappingOrWithOtherRowBytes_RefusesWithResourceInconsistent(
+        string bytes, int off, int width, long old, string word)
+    {
+        var list = Small(d =>
+        {
+            var sites = (JArray)d["builds"]![0]!["sites"]!;
+            sites.Add(new JObject
+            {
+                ["rva"] = 4096, ["off"] = off, ["w"] = width, ["b"] = bytes, ["old"] = old, ["op"] = "div", ["k"] = 24,
+            });
+        });
+
+        var r = AgentCapacityPlanner.Plan(list, new AgentCapacityImage(V157Sha), 4080);
+
+        Assert.AreEqual(AgentCapacityRefusal.ResourceInconsistent, r.Refusal);
+        StringAssert.Contains(r.Detail, word);
+    }
+
+    [TestMethod]
+    public void Plan_CountWithScale8_WritesEightTimesTheCapacity()
+    {
+        var list = Small(d => ((JObject)d["builds"]![0]!["sites"]![0]!)["scale"] = 8);
+
+        var plan = PlanOf(list, 4080);
+
+        Assert.AreEqual(8 * 4080, BitConverter.ToInt32(plan.Writes.Single(w => w.SiteRva == 4096).NewFieldBytes, 0));
+    }
+
+    [DataTestMethod]
     [DataRow(2040, 11, 2046)]
     [DataRow(4080, 12, 4094)]
     [DataRow(8160, 13, 8190)]
@@ -316,7 +347,7 @@ public class AgentCapacityPlannerTests
         var pre = AgentCapacityPlanner.Compare(plan, ReaderOf(plan, after: false), AgentCapacityCompare.Before);
 
         Assert.IsTrue(pre.Ok);
-        Assert.AreEqual(1670, pre.Sites);
+        Assert.AreEqual(1672, pre.Sites);
         Assert.AreEqual(-1, pre.FirstMismatchRva);
     }
 

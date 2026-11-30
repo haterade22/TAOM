@@ -97,7 +97,7 @@ public sealed partial class NativeCodeWriterAdapter : INativeCodeWriterAdapter
         }
         catch (Exception)
         {
-            return new NativeBarrierOutcome(s.Written > 0 ? NativeBarrierResult.Poisoned : NativeBarrierResult.ThreadError,
+            return new NativeBarrierOutcome(s.WriteStarted ? NativeBarrierResult.Poisoned : NativeBarrierResult.ThreadError,
                 s.Reported, s.Passes, s.BusyThreadId, s.BusyRva, s.BusyOnStack, s.FirstFailedRva, s.Written,
                 Stopwatch.GetTimestamp() - s.T0);
         }
@@ -175,6 +175,8 @@ public sealed partial class NativeCodeWriterAdapter : INativeCodeWriterAdapter
     {
         if (Debugger.IsAttached)
             return "a managed debugger is attached";
+        if (NativeCodeWriterNative.IsDebuggerPresent() != 0)
+            return "a native debugger is attached";
 
         var s = new State
         {
@@ -238,22 +240,33 @@ public sealed partial class NativeCodeWriterAdapter : INativeCodeWriterAdapter
     }
 
     /// <summary>
-    /// One harmless real call of each P/Invoke the window uses while threads are held, so none binds for the first time
-    /// there. Each acts on this thread's own pseudo handle or on the buffer it just made, and its result is ignored.
+    /// One harmless real call of each P/Invoke the window uses while threads are held, so none runs for the first time
+    /// there. Each acts on this thread's own pseudo handle, on the buffer it just made, or on a thread handle it opens and
+    /// closes, and its result is ignored. <c>SuspendThread</c> has no harmless call and is only bound (PrelinkAll).
     /// </summary>
     private static void WarmUpNativeCalls(State s)
     {
         var self = new IntPtr(-2);
         var aux = new IntPtr(s.Aux);
         NativeCodeWriterNative.GetCurrentThreadId();
+        NativeCodeWriterNative.IsDebuggerPresent();
         NativeCodeWriterNative.GetCurrentThreadStackLimits(out _, out _);
         NativeCodeWriterNative.ReadProcessMemoryTo(s.Process, aux, aux, new IntPtr(8), IntPtr.Zero);
         NativeCodeWriterNative.WriteProcessMemory(s.Process, aux, aux, new IntPtr(8), IntPtr.Zero);
         NativeCodeWriterNative.FlushInstructionCache(s.Process, aux, new IntPtr(8));
         NativeCodeWriterNative.WaitForSingleObject(self, 0);
         NativeCodeWriterNative.ResumeThread(self);
+        unsafe
+        {
+            *(int*)((byte*)s.Ctx + Window.ContextFlagsAt) = Window.ContextControl;
+        }
+
         NativeCodeWriterNative.GetThreadContext(self, new IntPtr(s.Ctx));
-        NativeCodeWriterNative.CloseHandle(IntPtr.Zero);
+        if (NativeCodeWriterNative.NtGetNextThread(s.Process, IntPtr.Zero, Window.ThreadAccess, 0, 0, out var thread) >= 0)
+        {
+            NativeCodeWriterNative.NtQueryInformationThread(thread, 0, new IntPtr(s.Tbi), Window.InfoSize, IntPtr.Zero);
+            NativeCodeWriterNative.CloseHandle(thread);
+        }
     }
 
     /// <summary>Compiles every method the window runs, so no JIT or type load happens while another thread holds a lock.</summary>

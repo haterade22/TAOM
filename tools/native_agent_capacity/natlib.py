@@ -7,13 +7,17 @@ Nothing here writes to the game folder.
 """
 import bisect
 import hashlib
+import os
 import struct
 import sys
 
 import capstone
 
-DEFAULT_DLL = (r"C:\STEAM\steamapps\common\Mount & Blade II Bannerlord\bin"
-               r"\Win64_Shipping_Client\TaleWorlds.Native.dll")
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from _gamedir import DEFAULT_GAME_ROOT, game_dir  # noqa: E402
+
+# The installed engine file: under $BANNERLORD_GAME_DIR when it is set, else under the tools' default install root.
+DEFAULT_DLL = os.path.join(game_dir(DEFAULT_GAME_ROOT), "bin", "Win64_Shipping_Client", "TaleWorlds.Native.dll")
 
 
 class Image:

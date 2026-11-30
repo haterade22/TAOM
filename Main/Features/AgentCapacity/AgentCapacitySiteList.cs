@@ -294,6 +294,9 @@ internal static class AgentCapacitySiteListParser
                 delta = Int(s, "delta", at);
                 if (delta < -1 || delta > 1)
                     throw new FormatException($"{at}: delta {delta} is not -1, 0 or 1");
+                scale = s["scale"] == null ? 1 : Int(s, "scale", at);
+                if (scale != 1 && scale != 2 && scale != 4 && scale != 8)
+                    throw new FormatException($"{at}: scale {scale} is not 1, 2, 4 or 8");
                 break;
             case AgentCapacityOp.Div:
                 k = Int(s, "k", at);

@@ -49,6 +49,9 @@ public sealed partial class NativeCodeWriterAdapter
         public bool BusyOnStack;
         public int FirstFailedRva;
         public int Written;
+
+        /// <summary>Set before the first write of an attempt: from then on a throw may leave a region half written.</summary>
+        public bool WriteStarted;
         public long TebOfLastThread;
     }
 
@@ -63,20 +66,20 @@ public sealed partial class NativeCodeWriterAdapter
     private static class Window
     {
         /// <summary>THREAD_SUSPEND_RESUME | THREAD_GET_CONTEXT | THREAD_QUERY_INFORMATION | SYNCHRONIZE</summary>
-        private const uint ThreadAccess = 0x2 | 0x8 | 0x40 | 0x100000;
+        internal const uint ThreadAccess = 0x2 | 0x8 | 0x40 | 0x100000;
         private const int StatusNoMoreEntries = unchecked((int)0x8000001A);
         private const uint SuspendFailed = 0xFFFFFFFF;
 
         /// <summary>x64 CONTEXT offsets and CONTEXT_CONTROL.</summary>
-        private const int ContextFlagsAt = 0x30;
+        internal const int ContextFlagsAt = 0x30;
         private const int ContextRspAt = 0x98;
         private const int ContextRipAt = 0xF8;
-        private const int ContextControl = 0x00100001;
+        internal const int ContextControl = 0x00100001;
 
         /// <summary>THREAD_BASIC_INFORMATION offsets; TEB StackBase and StackLimit.</summary>
         private const int InfoTebAt = 0x8;
         private const int InfoThreadIdAt = 0x18;
-        private const int InfoSize = 48;
+        internal const int InfoSize = 48;
         private const int TebStackAt = 0x8;
 
         internal static void Run(State s)
@@ -90,6 +93,7 @@ public sealed partial class NativeCodeWriterAdapter
             s.BusyOnStack = false;
             s.FirstFailedRva = -1;
             s.Written = 0;
+            s.WriteStarted = false;
             s.Result = NativeBarrierResult.NotPrepared;
             try
             {
@@ -111,7 +115,7 @@ public sealed partial class NativeCodeWriterAdapter
                 return;
             }
 
-            if (Debugger.IsAttached)
+            if (Debugger.IsAttached || IsDebuggerPresent() != 0)
             {
                 s.Result = NativeBarrierResult.DebuggerAttached;
                 return;
@@ -310,6 +314,7 @@ public sealed partial class NativeCodeWriterAdapter
             }
 
             bool ok = true;
+            s.WriteStarted = true;
             for (int i = 0; i < s.RegionCount; i++)
             {
                 if (!WriteRegion(s, i, true))

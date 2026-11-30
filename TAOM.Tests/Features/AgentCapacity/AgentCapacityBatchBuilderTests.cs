@@ -51,7 +51,7 @@ public class AgentCapacityBatchBuilderTests
 
         var b = Built(plan, out _);
 
-        Assert.AreEqual(1670, b.RegionRva.Length);
+        Assert.AreEqual(1672, b.RegionRva.Length);
         CollectionAssert.AreEqual(plan.Regions.Select(r => r.Rva).ToArray(), b.RegionRva);
         for (int i = 1; i < b.RegionRva.Length; i++)
             Assert.IsTrue(b.RegionRva[i] > b.RegionRva[i - 1]);

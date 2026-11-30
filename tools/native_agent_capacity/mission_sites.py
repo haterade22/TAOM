@@ -29,6 +29,7 @@ from natlib import DEFAULT_DLL  # noqa: E402
 import mission_layout as ML  # noqa: E402
 
 HEX = re.compile(r"0x[0-9a-f]+")
+FLAG_MNEMONICS = ("test", "and", "or", "xor", "bt", "bts", "btr")  # 0x800 here is the 11-bit agent flag, never a size
 RIPLEA = re.compile(r"^(\w+), \[rip ([+-]) (0x[0-9a-f]+)\]$")
 
 
@@ -263,7 +264,9 @@ def load_decisions(decisions_path, key):
     """The manual decisions for the DLL whose SHA-256 starts with `key`, as {rva: "patch" | "keep"}. Any other value
     in the file is refused: a typo must not read as a decision."""
     doc = {}
-    if decisions_path and os.path.exists(decisions_path):
+    if decisions_path:
+        if not os.path.exists(decisions_path):
+            raise SystemExit(f"decisions file {decisions_path} is missing; without it every manual patch is lost")
         with open(decisions_path, encoding="utf-8") as f:
             doc = json.load(f)
     bad = [f"{block} {k}: {v!r}" for block, rows in doc.items() if isinstance(rows, dict)
@@ -386,12 +389,23 @@ def finish(img, L, fr, new, raw_sites, dropped, dec, rel, conf_v, out, review, n
             else:
                 dropped["constant or mask in the Mission range"] += 1
         elif fr_.startswith("size?:"):
-            if fr_ in ("size?:2048", "size?:2047", "size?:2046") or s["func"] not in rel:
+            k = fr_.split(":", 1)[1]
+            fixed = k in ("2048", "2047", "2046")
+            if fixed and d == "patch":
+                raise SystemExit(f"{s['rva']:#x}: a 'patch' decision on {k} has no new value; decide keep")
+            if s["func"] not in rel:
+                if d == "patch":
+                    raise SystemExit(f"{s['rva']:#x}: a 'patch' decision outside Mission code; decide keep")
                 dropped["power-of-two flag or size outside Mission code"] += 1
-            elif fr_ in ("size?:8C", "size?:2C"):
-                review.append(("KEEP (inline list storage size; the list spills to the heap)", s))
-            elif d != "keep" and d != "patch":
-                review.append(("derived size constant in a Mission function", s))
+            elif fixed and s["text"].split(" ", 1)[0] in FLAG_MNEMONICS:
+                dropped["flag test or mask in Mission code"] += 1
+            elif d == "patch" and k in ("8C", "2C"):
+                sc = int(k[0])
+                rows.append(dict(s, group=f"agent buffer size (x{sc})", segment="count", new=sc * n))
+            elif d == "patch":
+                raise SystemExit(f"{s['rva']:#x}: a 'patch' decision on size?:{k} has no rule for its new value")
+            elif d != "keep":
+                review.append(("size constant in a Mission function (decide patch or keep)", s))
         elif fr_.startswith("count:"):
             prev = [x for x in raw_sites if 0 < s["rva"] - x["rva"] < 24 and x["kind"] == "disp"]
             fins = [x for fs, fe in func_bounds(img, s["func"]) for x in img.dis(fs, fe)]
@@ -433,10 +447,11 @@ def finish(img, L, fr, new, raw_sites, dropped, dec, rel, conf_v, out, review, n
             mx = (1 << bits) + t["min"] - 1
             rows.append({"rva": t["rva"], "func": 0, "text": f"agent id compression max ({t['min']},{t['max']},{t['bits']})",
                          "bytes": img.read(t["rva"], 12).hex(), "kind": "data", "field_off": 4, "field_size": 4,
-                         "old": t["max"], "group": "agent id compression", "segment": "rdata", "new": mx})
+                         "old": t["max"], "group": "agent id compression", "segment": "rdata", "new": mx,
+                         "users": t["users"]})
             rows.append({"rva": t["rva"], "func": 0, "text": "agent id compression bits", "bytes": img.read(t["rva"], 12).hex(),
                          "kind": "data", "field_off": 8, "field_size": 4, "old": t["bits"], "group": "agent id compression",
-                         "segment": "rdata", "new": bits})
+                         "segment": "rdata", "new": bits, "users": t["users"]})
         elif dec.get(t["rva"]) != "keep":
             review.append(("compression table with the same shape, not the Mission one",
                            {"rva": t["rva"], "func": 0, "text": f"{t['min']},{t['max']},{t['bits']} users {len(t['users'])} "
@@ -509,10 +524,12 @@ def generate(dll, n, decisions_path, project_dir=None):
 
 
 def patched_ranges(img, rows):
-    """The .pdata fragments of every patched function, as sorted (start, end) pairs: no thread may run or
-    return into them while the patch is written."""
+    """The .pdata fragments of every patched function, and of every function that takes the address of a patched
+    .rdata row, as sorted (start, end) pairs: no thread may run or return into them while the patch is written. A
+    function that reads the row through a pointer it was passed is not found here."""
     out = set()
-    for key in {r["func"] for r in rows if r["func"]}:
+    keys = {r["func"] for r in rows if r["func"]} | {u for r in rows for u in r.get("users", ()) if u}
+    for key in keys:
         out.update(func_bounds(img, key))
     for r in rows:  # a leaf function has no .pdata entry: its own bytes are the range
         if r["kind"] != "data" and not any(s <= r["rva"] < e for s, e in out):

@@ -98,6 +98,9 @@ MOV_EDX_IDX_UNCONFIRMED = bytes.fromhex("8b94885" "0ca6200")    # mov edx, [rax 
 MOV_EAX_SLOT_INTERIOR = bytes.fromhex("8b81e0088100")           # mov eax, [rcx + 0x8108e0]
 INC_POOL_COUNTER = bytes.fromhex("ff81f0ac6200")                # inc dword [rcx + 0x62acf0]
 GET_MAX_AGENTS = bytes.fromhex("b8f8070000c3")                  # mov eax, 0x7f8; ret
+MOV_EDX_8C = bytes.fromhex("bac03f0000")                       # mov edx, 0x3fc0 (8 x 2040)
+MOV_ECX_800 = bytes.fromhex("b900080000")                      # mov ecx, 0x800
+TEST_FLAG_800 = bytes.fromhex("f7412400080000")                # test dword ptr [rcx + 0x24], 0x800
 # mov edx, 0xcc; top: add rcx, 0x7bc0; sub edx, 1; jne top; ret
 LOOP_X10 = bytes.fromhex("bacc000000" "4881c1c07b0000" "83ea01" "75f4") + RET
 ADD_FOLDED = bytes.fromhex("4881c7217f2000" "498d3cff") + RET  # add rdi, 0x207f21; lea rdi, [r15 + rdi*8]
@@ -275,6 +278,48 @@ class RuleTests(unittest.TestCase):
         self.assertEqual("capacity count", next(r["group"] for r in rows if r["func"] == 0x1300))
         self.assertEqual([], [s for w, s in review if s["func"] == 0x1300])
 
+    def size_image(self, code):
+        """The synthetic image plus one Mission function (it reads a confirmed tail field) holding `code`."""
+        funcs = {0x1000: CMP_EAX_POOLA_COUNTER + MOV_EAX_TAIL + RET, 0x1900: GET_MAX_AGENTS,
+                 0x1C00: MOV_EAX_TAIL_RDX + code + RET}
+        return build_image(funcs)
+
+    def test_8c_buffer_size_in_a_mission_function_needs_a_decision(self):
+        rows, review, *_ = finish(self.size_image(MOV_EDX_8C), 4080)
+        self.assertIn(("size constant in a Mission function (decide patch or keep)", 0x1C06),
+                      [(w, s["rva"]) for w, s in review])
+        self.assertNotIn(0x1C06, {r["rva"] for r in rows})
+
+    def test_8c_buffer_size_decided_patch_grows_to_8n(self):
+        rows, review, *_ = finish(self.size_image(MOV_EDX_8C), 4080, {0x1C06: "patch"})
+        site = next(r for r in rows if r["rva"] == 0x1C06)
+        self.assertEqual(("agent buffer size (x8)", 8 * 4080), (site["group"], site["new"]))
+        self.assertEqual({"op": "count", "delta": 0, "scale": 8}, ER.site_op(site))
+        self.assertEqual(8 * 20400, ER.evaluate(dict(ER.site_op(site), rva=0x1C06), LAYOUT, 20400))
+
+    def test_8c_buffer_size_decided_keep_is_neither_patched_nor_reviewed(self):
+        rows, review, *_ = finish(self.size_image(MOV_EDX_8C), 4080, {0x1C06: "keep"})
+        self.assertNotIn(0x1C06, {r["rva"] for r in rows} | {s["rva"] for w, s in review})
+
+    def test_flag_test_of_0x800_in_a_mission_function_is_dropped(self):
+        rows, review, dropped, *_ = finish(self.size_image(TEST_FLAG_800), 4080)
+        self.assertEqual(1, dropped["flag test or mask in Mission code"])
+        self.assertNotIn(0x1C06, {r["rva"] for r in rows} | {s["rva"] for w, s in review})
+
+    def test_0x800_moved_into_a_register_in_a_mission_function_needs_a_decision(self):
+        _, review, *_ = finish(self.size_image(MOV_ECX_800), 4080)
+        self.assertIn(0x1C06, {s["rva"] for w, s in review})
+
+    def test_patch_decision_on_0x800_is_refused(self):
+        with self.assertRaises(SystemExit):
+            finish(self.size_image(MOV_ECX_800), 4080, {0x1C06: "patch"})
+
+    def test_patch_decision_on_a_size_outside_mission_code_is_refused(self):
+        img = build_image({0x1000: CMP_EAX_POOLA_COUNTER + MOV_EAX_TAIL + RET, 0x1900: GET_MAX_AGENTS,
+                           0x1C00: MOV_EDX_8C + RET})
+        with self.assertRaises(SystemExit):
+            finish(img, 4080, {0x1C00: "patch"})
+
     def test_unrolled_loop_count_divides_n_by_the_unroll_factor(self):
         found = MS.loop_counters(self.img, LAYOUT, {0x1600})
         self.assertEqual([(0x1600, 0xCC, 10)], [(f["rva"], f["old"], f["k"]) for f in found])
@@ -392,8 +437,17 @@ class RuleTests(unittest.TestCase):
             with self.assertRaises(SystemExit):
                 MS.load_decisions(path, "abcd")
 
+    def test_missing_decisions_file_is_refused(self):
+        with self.assertRaises(SystemExit):
+            MS.load_decisions(os.path.join(TOOL_DIR, "no-such-decisions.json"), "abcd")
+
     def test_shipped_decisions_file_holds_only_patch_and_keep(self):
         MS.load_decisions(os.path.join(TOOL_DIR, "decisions.json"), "27df81f6a94555be")
+
+    def test_functions_that_read_the_compression_row_are_in_the_patched_ranges(self):
+        rows, *_ = finish(self.img, 4080)
+        ranges = MS.patched_ranges(self.img, rows)
+        self.assertTrue(any(s <= 0x1800 < e for s, e in ranges), "the reader of the .rdata row at 0x1800")
 
     def test_get_maximum_number_of_agents_becomes_n(self):
         rows, *_ = finish(self.img, 4080)
@@ -563,13 +617,14 @@ class ShippedResourceTests(unittest.TestCase):
         self.assertGreater(len(self.entries), 0)
         for entry in self.entries:
             with self.subTest(build=entry["sha256"][:16]):
+                self.assertGreater(len(entry["sites"]), 0, "a build with no sites patches nothing")
                 yield entry
 
     def test_v157_build_is_present_with_the_planned_site_count(self):
         self.assertEqual(1, ER.FORMAT)
         entry = next(e for e in self.entries if e["sha256"].startswith("27df81f6a94555be"))
         self.assertEqual("27df81f6a94555bed79d9bd9a61bf523b64066e5fdb0dd9ac69d9eded20bbc26", entry["sha256"])
-        self.assertEqual(1671, len(entry["sites"]))
+        self.assertEqual(1673, len(entry["sites"]))
 
     def test_every_site_is_identity_at_the_vanilla_capacity(self):
         for entry in self.each_build():
@@ -583,12 +638,13 @@ class ShippedResourceTests(unittest.TestCase):
                 raw = bytes.fromhex(s["b"])
                 self.assertEqual(s["old"], int.from_bytes(raw[s["off"]:s["off"] + s["w"]], "little"), hex(s["rva"]))
 
-    def test_every_new_value_at_8160_fits_its_field(self):
+    def test_every_new_value_at_every_offered_capacity_fits_its_field(self):
         for entry in self.each_build():
             L = layout_of(entry)
-            for s in entry["sites"]:
-                lim = 1 << (8 * s["w"] - (1 if s.get("sg") else 0))
-                self.assertTrue(0 <= ER.evaluate(s, L, 8160) < lim, hex(s["rva"]))
+            for n in ER.CHECK_CAPACITIES:
+                for s in entry["sites"]:
+                    lim = 1 << (8 * s["w"] - (1 if s.get("sg") else 0))
+                    self.assertTrue(0 <= ER.evaluate(s, L, n) < lim, f"{s['rva']:#x} at {n}")
 
     def test_function_ranges_are_sorted_and_cover_every_code_site(self):
         for entry in self.each_build():
@@ -605,8 +661,15 @@ PLAN_GROUPS = {
     "field displacement": 1423, "field displacement (add imm)": 117,
     "field offset folded into a x8 index": 1, "sub-object tail (cont)": 26, "sub-object tail (pool)": 53,
     "sub-object tail (recs)": 12, "terminal link (C+1)": 8, "unrolled loop count (x10)": 1,
-    "unrolled loop count (x3)": 1,
+    "unrolled loop count (x3)": 1, "agent buffer size (x8)": 2,
 }
+
+
+class CapstoneInCiTests(unittest.TestCase):
+    def test_capstone_is_installed_where_ci_runs_the_tools_tests(self):
+        """Every class here skips without capstone, so a CI run that lost it must fail, not pass empty."""
+        if os.environ.get("CI") and not HAVE_CAPSTONE:
+            self.fail("capstone is not installed in CI; the native agent capacity tests would all skip")
 
 
 def _installed_inputs():
@@ -624,7 +687,7 @@ def _installed_inputs():
 
 @unittest.skipIf(_installed_inputs(), _installed_inputs() or "")
 class InstalledDllTests(unittest.TestCase):
-    """About 30 s per capacity. Pins the v1.5.7 numbers; a different engine build skips (no decisions for it)."""
+    """About 30 s per capacity, at every offered capacity. The DLL is under $BANNERLORD_GAME_DIR when it is set. Pins the v1.5.7 numbers; a different engine build skips (no decisions for it)."""
 
     @classmethod
     def setUpClass(cls):
@@ -652,13 +715,18 @@ class InstalledDllTests(unittest.TestCase):
         for r in rows:
             counts[r["group"]] = counts.get(r["group"], 0) + 1
         self.assertEqual(PLAN_GROUPS, counts)
-        self.assertEqual(1671, len(rows))
+        self.assertEqual(1673, len(rows))
         self.assertEqual(280, len({r["func"] for r in rows if r["func"]}))
 
-    def test_every_site_bytes_equal_the_installed_file(self):
-        rows, _, _ = self.run_generator(4080)
+    def test_every_offered_capacity_is_decided_and_its_bytes_equal_the_installed_file(self):
         img = Image(DEFAULT_DLL)
-        self.assertEqual([], [r["rva"] for r in rows if img.read(r["rva"], len(r["bytes"]) // 2).hex() != r["bytes"]])
+        for n in ER.CHECK_CAPACITIES:
+            with self.subTest(capacity=n):
+                rows, undecided, _ = self.run_generator(n)
+                self.assertEqual([], undecided)
+                self.assertEqual(1673, len(rows))
+                self.assertEqual([], [r["rva"] for r in rows
+                                      if img.read(r["rva"], len(r["bytes"]) // 2).hex() != r["bytes"]])
 
 
 if __name__ == "__main__":

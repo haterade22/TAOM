@@ -508,7 +508,7 @@ public class AgentCapacityApplyServiceTests
     }
 
     [TestMethod]
-    public void Apply_ManagedReadThrows_StillClearsTheMarkerAfterIt()
+    public void Apply_ManagedReadThrows_KeepsTheMarkerSoTheNextLaunchSkips()
     {
         var w = new World().Ready();
         w.Environment.ThrowOnRead = new InvalidOperationException("boom");
@@ -516,7 +516,48 @@ public class AgentCapacityApplyServiceTests
         Apply(w);
 
         AssertFail(w, "exception");
-        Assert.AreEqual(1, w.Journal.Count("marker.Clear"));
+        Assert.AreEqual(0, w.Journal.Count("marker.Clear"));
+    }
+
+    [TestMethod]
+    public void Apply_Poisoned_ErrorLogThrows_StillShowsTheExitBoxAndKeepsTheMarker()
+    {
+        var w = new World().Ready();
+        w.Writer.Outcomes.Clear();
+        w.Writer.Outcomes.Enqueue(World.Result(NativeBarrierResult.Poisoned, 0x1008));
+        w.Logger.ThrowOnError = new InvalidOperationException("log file locked");
+
+        Apply(w);
+
+        Assert.AreEqual(1, w.Journal.Count("env.ShowExitBox"));
+        Assert.AreEqual(0, w.Journal.Count("marker.Clear"));
+    }
+
+    [TestMethod]
+    public void Apply_Poisoned_ReleaseThrows_StillShowsTheExitBoxAndKeepsTheMarker()
+    {
+        var w = new World().Ready();
+        w.Writer.Outcomes.Clear();
+        w.Writer.Outcomes.Enqueue(World.Result(NativeBarrierResult.Poisoned, 0x1008));
+        w.Writer.ThrowOnRelease = new InvalidOperationException("free failed");
+
+        Apply(w);
+
+        Assert.AreEqual(1, w.Journal.Count("env.ShowExitBox"));
+        Assert.AreEqual(0, w.Journal.Count("marker.Clear"));
+    }
+
+    [TestMethod]
+    public void Apply_WrittenThenReleaseThrows_KeepsTheMarker()
+    {
+        var w = new World().Ready();
+        w.Writer.ThrowOnRelease = new InvalidOperationException("free failed");
+
+        Apply(w);
+
+        AssertFail(w, "exception");
+        Assert.AreEqual(0, w.Journal.Count("marker.Clear"));
+        Assert.AreEqual(0, w.Journal.Count("env.ShowExitBox"));
     }
 
     [TestMethod]
@@ -610,6 +651,7 @@ public class AgentCapacityApplyServiceTests
 
         AssertFail(w, "managed-mismatch");
         Assert.IsTrue(w.Logger.Has("warning", "[AgentCapacity] managed capacity reads 2040, not 4080"));
+        Assert.AreEqual(0, w.Journal.Count("marker.Clear"), "the next launch must not repeat a raise that failed its check");
     }
 
     [TestMethod]

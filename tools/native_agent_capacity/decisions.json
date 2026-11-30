@@ -5,6 +5,8 @@
   "0x5e078e": "patch",
   "0x69ba3d": "patch", "0x69ba45": "patch", "0x69ba82": "patch", "0x69bb4f": "patch", "0x69bb57": "patch",
   "0x6c15e1": "patch", "0x6c15ea": "patch", "0x6c15fa": "patch", "0x6c1603": "patch",
+  "0x5b0dbe": "patch", "0x5b1448": "patch",
+  "0x5d8aed": "keep", "0x5f1e87": "keep", "0x5f2836": "keep", "0x66eea1": "keep", "0x6e5b27": "keep", "0x6e5c9d": "keep",
   "0x4814de": "keep",
   "0x7e29be": "keep", "0x7e29cd": "keep", "0x7e29dc": "keep",
   "0xae27f8": "keep", "0xae4340": "keep", "0xae4428": "keep", "0xae4808": "keep", "0xae4870": "keep"

@@ -16,7 +16,7 @@ Bannerlord's native Mission object holds 2,040 agent slots. TAOM raises that num
 
 ### Design Challenge
 
-The slot arrays sit inside one 18 MB Mission object, and every field after the first slot array is reached by a fixed displacement from the Mission pointer. Growing the arrays moves everything behind them: 1,671 field rewrites (1,669 instruction fields plus two fields of one `.rdata` row), each the same length as the bytes it replaces. No code cave, no new instruction, no detour.
+The slot arrays sit inside one 18 MB Mission object, and every field after the first slot array is reached by a fixed displacement from the Mission pointer. Growing the arrays moves everything behind them: 1,673 field rewrites (1,671 instruction fields plus two fields of one `.rdata` row), each the same length as the bytes it replaces. No code cave, no new instruction, no detour.
 
 ### Solution Approach
 
@@ -40,6 +40,7 @@ Four pieces:
 | Interior filter | A displacement deep inside a slot array belongs to another object |
 | Confirmation | A value is a Mission field when a confirmed function uses it, seeded from the constructor, the `IMBMission` engine methods and pool-table users; the rest is a review item |
 | Counts | C, C-1 and C+1 in Mission, pool, container and record-array code, or beside a vector call stride |
+| Sizes | 2C and 8C in Mission code need a decision; `patch` writes 2N or 8N (`count` with a scale). On v1.5.7 two agent buffers in 0x5b0440 are 8C bytes and are filled with `lock xadd` and no bounds check (0x6020f3), so they are patched. 2048, 2047 and 2046 are the 11-bit agent flag: dropped under `test`, `and`, `or`, `xor` or `bt`, a decision otherwise, and a `patch` on them stops the run |
 | Unrolled loops | `mov r32, C/k` with a `sub/dec` and backward `jne` and a pointer step of k x stride |
 | Folded index | `add reg, K` where K x scale is a moved field and `reg*scale` is used as an index |
 | Compression row | The `{min, max, bits}` row with the most Mission users holds agent ids on the wire. The run refuses (exit 1) when no row exists, the top row has no Mission user, or two rows tie; a `keep` decision takes a row out of the contest and a `patch` decision picks it |
@@ -48,9 +49,13 @@ Anything outside these rules is a review item. A person reads it and records `pa
 
 ### How a failed apply ends
 
-The apply service logs one outcome line and never throws. A window that stops before its first write (another thread busy in a patched function, a thread error, a timeout) is tried again, 5 attempts 10 ms apart. Three results are not tried again: a no-GC region that another thread's allocation ended (the writer's prepare step is not redone), a managed debugger attached when the window opened (`reason=debugger`), and too many threads. A write that fails half way is rolled back, or completed (rolled forward) and verified; each has its own outcome line.
+The apply service logs one outcome line and never throws. A window that stops before its first write (another thread busy in a patched function, a thread error, a timeout) is tried again, 5 attempts 10 ms apart. Three results are not tried again: a no-GC region that another thread's allocation ended (the writer's prepare step is not redone), a managed or native debugger attached when the window opened (`reason=debugger`), and too many threads. A throw after the first write of an attempt has started counts as poisoned, not as a thread error. A write that fails half way is rolled back, or completed (rolled forward) and verified; each has its own outcome line.
 
-The breaker marker is written before the first window and removed after the first call into the patched engine code has returned, so a hang or crash in between leaves it. The next launch then skips the change with a one-button notice, and the launch after that tries again. A poisoned engine (a failed write that could be neither rolled back nor forward) shows the exit box, detaches the engine's watchdog by name when it exists, and ends the process. It keeps the marker on purpose: the next launch takes the breaker skip and shows its notice instead of running the same change into the same state.
+The breaker marker is written before the first window and removed after the first call into the patched engine code has returned and read N, so a hang or crash in between leaves it. It also stays when that check reads another value (`managed-mismatch`) or anything throws after the window opened. The next launch then skips the change with a one-button notice, and the launch after that tries again. A poisoned engine (a failed write that could be neither rolled back nor forward) shows the exit box, detaches the engine's watchdog by name when it exists, and ends the process. The exit runs in a `finally`: a throw in the log line, the outcome, the writer's release or the box itself does not stop it. It keeps the marker on purpose: the next launch takes the breaker skip and shows its notice instead of running the same change into the same state.
+
+### Residual risk: a collection while threads are held
+
+The window suspends other threads one at a time, managed ones included. If another managed thread starts a garbage collection in that gap (the no-GC region ends when its budget runs out), the collection waits for a thread the window already suspended, and the window's next native call return waits for the collection: this launch hangs. Every call the window makes is bound and run once before the window opens, and the window refuses to start when the region has already ended, but the gap is not closed. The marker makes the next launch skip. UNVERIFIED in game: no run has hit it.
 
 ### Capacity rules
 
@@ -58,7 +63,7 @@ N is a multiple of 120 (8 for 16-byte alignment, 3 and 10 for two unrolled loops
 
 ### Resource format
 
-`native_agent_sites.json`, one entry per DLL build, keyed by `sha256`, with the file size, PE timestamp and `SizeOfImage`, the layout numbers, the patched functions' `.pdata` ranges, and one row per site: `rva`, field offset `off`, width `w`, the whole instruction (or data row) bytes `bytes`, the old field value `old`, an `op` that says how the new value follows from N, and `sg` when the field is signed. Ops: `alloc`, `remap` (frame and scale), `count` (delta), `div` (k), `compMax` and `compBits`. The C# plan evaluates the ops from the layout, so one resource serves every N. Regenerate it with `tools/native_agent_capacity/emit_resource.py`; the generator's own output at every offered capacity is the golden data for the C# tests.
+`native_agent_sites.json`, one entry per DLL build, keyed by `sha256`, with the file size, PE timestamp and `SizeOfImage`, the layout numbers, the patched functions' `.pdata` ranges, and one row per site: `rva`, field offset `off`, width `w`, the whole instruction (or data row) bytes `bytes`, the old field value `old`, an `op` that says how the new value follows from N, and `sg` when the field is signed. Ops: `alloc`, `remap` (frame and scale), `count` (delta, and a scale of 1, 2, 4 or 8 that defaults to 1), `div` (k), `compMax` and `compBits`. The C# plan evaluates the ops from the layout, so one resource serves every N. Regenerate it with `tools/native_agent_capacity/emit_resource.py`; the generator's own output at every offered capacity is the golden data for the C# tests.
 
 ## Configuration
 
@@ -71,7 +76,7 @@ One MCM setting, Host Size Limit (see "Setting and in-game check"). It is not pa
 | `tools/native_agent_capacity/natlib.py` | PE sections, `.pdata` bounds, capstone sweep |
 | `tools/native_agent_capacity/mission_layout.py` | derives the Mission layout and the segment remap for any N |
 | `tools/native_agent_capacity/mission_sites.py` | the site generator |
-| `tools/native_agent_capacity/decisions.json` | manual decisions per DLL hash (11 patch, 9 keep on v1.5.7) |
+| `tools/native_agent_capacity/decisions.json` | manual decisions per DLL hash (13 patch, 15 keep on v1.5.7) |
 | `tools/native_agent_capacity/emit_resource.py` | writes the shipped resource and checks it against the generator |
 | `Main/_Module/ModuleData/agent_capacity/native_agent_sites.json` | the shipped site list |
 | `Main/Features/AgentCapacity/AgentCapacitySiteList.cs` | resource model and validating parser |
@@ -128,6 +133,7 @@ Still to check in game: a Custom Battle above 2,048 soldiers, a battle at 20,400
 
 ## Changelog
 
+- 2026-11-30: review fixes: the two 8C agent buffers in 0x5b0440 grow with N (they overflowed above 2,040 matching agents); the generator refuses a `patch` it cannot write and sends 2C, 8C and non-flag 2048 sites in Mission code to review.
 - 2026-11-29: three more choices, 12,240, 16,320 and 20,400, after 8,160 (saved indexes keep their N); the generator checks them and writes their golden files; the hint gives the memory per choice and warns about processor time.
 - 2026-11-28: the module, the setting (Battle Size, Host Size Limit), its provider and the 6,120 golden file; the player texts are keys with rows in a patch for the strings file.
 - 2026-11-28: the apply service and its log lines (gates, retries, rollback, roll forward, poisoned, breaker), tested with fakes; the module and the setting are not wired yet.

@@ -14,7 +14,7 @@ it at TAOM.Tests/Features/AgentCapacity/Golden after an engine update.
 Ops (new value for capacity n, D = n - vanilla):
   alloc            the new Mission size
   remap            frame ("mission", "pool", "cont", "recs"), scale: new offset of old*scale, divided by scale
-  count            n + delta
+  count            scale * n + delta (scale 1, 2, 4 or 8; absent means 1)
   div              n / k
   compMax          (1 << bits') + min - 1, bits' = max(bits, bit length of n - 1 - min)
   compBits         bits'
@@ -55,6 +55,9 @@ def site_op(row):
         return {"op": "count", "delta": 1}
     if g == "last index (C-1)":
         return {"op": "count", "delta": -1}
+    m = re.match(r"agent buffer size \(x(\d+)\)$", g)
+    if m:
+        return {"op": "count", "delta": 0, "scale": int(m.group(1))}
     m = re.match(r"unrolled loop count \(x(\d+)\)$", g)
     if m:
         return {"op": "div", "k": int(m.group(1))}
@@ -78,7 +81,7 @@ def evaluate(site, L, n):
             raise ValueError(f"site {site['rva']:#x}: {site['old']:#x} does not remap")
         return nv // scale
     if op == "count":
-        return n + site["delta"]
+        return site.get("scale", 1) * n + site["delta"]
     if op == "div":
         if n % site["k"]:
             raise ValueError(f"capacity {n} is not a multiple of {site['k']}")

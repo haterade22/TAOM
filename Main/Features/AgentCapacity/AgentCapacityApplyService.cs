@@ -92,14 +92,37 @@ public sealed class AgentCapacityApplyService
             return;
         }
 
+        var outcome = default(NativeBarrierOutcome);
+        var clean = false;
         try
         {
-            if (TryWriteBatch(batch, AgentCapacityLines.Marker(n, hash!.Substring(0, 16)), out var outcome, out var attempts))
-                Report(outcome, attempts, n, batch);
+            clean = !TryWriteBatch(batch, AgentCapacityLines.Marker(n, hash!.Substring(0, 16)), out outcome, out var attempts)
+                || Report(outcome, attempts, n, batch);
         }
         finally
         {
-            ClearMarker();
+            if (outcome.Result == NativeBarrierResult.Poisoned)
+                ExitPoisoned(outcome.FirstFailedRva);
+            if (clean)
+                ClearMarker();
+        }
+    }
+
+    /// <summary>
+    /// Half the sites hold the new capacity: the process must end, whatever throws on the way. The marker stays, so the next
+    /// launch takes the breaker skip.
+    /// </summary>
+    private void ExitPoisoned(int firstFailedRva)
+    {
+        _markerTouched = false;
+        try
+        {
+            _logger.LogError(AgentCapacityLines.Poisoned(firstFailedRva));
+            _outcomes.Fail(AgentCapacityLines.OutcomeId, "", AgentCapacityLines.Reason("poisoned"));
+        }
+        finally
+        {
+            _environment.ShowExitBox(AgentCapacityLines.ExitTitle, AgentCapacityLines.ExitText);
         }
     }
 
@@ -316,25 +339,22 @@ public sealed class AgentCapacityApplyService
         _marker.Clear();
     }
 
-    /// <summary>Step 7 and 8: the managed check after a write, and the one outcome line.</summary>
-    private void Report(NativeBarrierOutcome o, int attempts, int n, NativeWriteBatch batch)
+    /// <summary>
+    /// Step 7 and 8: the managed check after a write, and the one outcome line. False when the marker must stay: a write
+    /// whose managed check failed, or a poisoned engine (<see cref="ExitPoisoned"/> ends the process).
+    /// </summary>
+    private bool Report(NativeBarrierOutcome o, int attempts, int n, NativeWriteBatch batch)
     {
         switch (o.Result)
         {
             case NativeBarrierResult.Written:
-                PassAfterManagedCheck(o, attempts, n, batch, rolledForward: false);
-                break;
+                return PassAfterManagedCheck(o, attempts, n, batch, rolledForward: false);
             case NativeBarrierResult.RolledForward:
-                PassAfterManagedCheck(o, attempts, n, batch, rolledForward: true);
-                break;
+                return PassAfterManagedCheck(o, attempts, n, batch, rolledForward: true);
+            case NativeBarrierResult.Poisoned:
+                return false;
             case NativeBarrierResult.RolledBack:
                 Fail("rolled-back", AgentCapacityLines.RolledBack(o.FirstFailedRva), warn: true);
-                break;
-            case NativeBarrierResult.Poisoned:
-                _logger.LogError(AgentCapacityLines.Poisoned(o.FirstFailedRva));
-                _outcomes.Fail(AgentCapacityLines.OutcomeId, "", AgentCapacityLines.Reason("poisoned"));
-                _markerTouched = false;
-                _environment.ShowExitBox(AgentCapacityLines.ExitTitle, AgentCapacityLines.ExitText);
                 break;
             case NativeBarrierResult.Busy:
                 Fail("busy", AgentCapacityLines.BusyOnAllAttempts(attempts, o), warn: true);
@@ -349,7 +369,7 @@ public sealed class AgentCapacityApplyService
                 Fail("gc-region-ended", AgentCapacityLines.BarrierFailed(attempts, o), warn: true);
                 break;
             case NativeBarrierResult.DebuggerAttached:
-                Fail("debugger", AgentCapacityLines.Failed("a managed debugger was attached when the window opened"), warn: true);
+                Fail("debugger", AgentCapacityLines.Failed("a debugger was attached when the window opened"), warn: true);
                 break;
             case NativeBarrierResult.TooManyThreads:
                 Fail("too-many-threads", AgentCapacityLines.BarrierFailedOnce(o), warn: true);
@@ -361,13 +381,15 @@ public sealed class AgentCapacityApplyService
                 Fail("prepare", AgentCapacityLines.Failed("the writer was not prepared"), warn: true);
                 break;
         }
+
+        return true;
     }
 
     /// <summary>
     /// After a write the managed side must read N. A cache that holds another non-zero value is cleared first; the property
     /// then runs the patched engine function, an independent signal that also fills the cache with N.
     /// </summary>
-    private void PassAfterManagedCheck(NativeBarrierOutcome o, int attempts, int n, NativeWriteBatch batch, bool rolledForward)
+    private bool PassAfterManagedCheck(NativeBarrierOutcome o, int attempts, int n, NativeWriteBatch batch, bool rolledForward)
     {
         var cache = _environment.ReadManagedCapacityCache();
         if (cache.HasValue && cache.Value != 0 && cache.Value != n)
@@ -381,11 +403,12 @@ public sealed class AgentCapacityApplyService
         {
             _logger.LogWarning(AgentCapacityLines.ManagedMismatch(managed, n));
             _outcomes.Fail(AgentCapacityLines.OutcomeId, "", AgentCapacityLines.Reason("managed-mismatch"));
-            return;
+            return false;
         }
 
         _outcomes.Pass(AgentCapacityLines.OutcomeId, "",
             AgentCapacityLines.PassDetail(n, batch.RegionRva.Length, batch.PageAddress.Length, o, attempts, managed));
+        return true;
     }
 
     private bool Skip(string reason, string words) => SkipLine(reason, AgentCapacityLines.Off(words));

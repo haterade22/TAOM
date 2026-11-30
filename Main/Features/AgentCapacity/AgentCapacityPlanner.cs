@@ -181,6 +181,7 @@ internal static class AgentCapacityPlanner
         var map = SegmentMap.Build(build.Layout, capacity);
         var writes = new List<AgentCapacityWrite>(build.Sites.Count);
         var regions = new Dictionary<int, AgentCapacityRegion>();
+        var used = new Dictionary<int, bool[]>();
         foreach (var site in build.Sites)
         {
             if (!TryEvaluate(site, map, capacity, out long value, out string why))
@@ -194,7 +195,23 @@ internal static class AgentCapacityPlanner
             writes.Add(new AgentCapacityWrite(site.Rva, site.FieldOffset,
                 Slice(site.Bytes, site.FieldOffset, site.Width), newBytes));
             if (!regions.TryGetValue(site.Rva, out var region))
+            {
                 regions[site.Rva] = region = new AgentCapacityRegion(site.Rva, site.Bytes, (byte[])site.Bytes.Clone());
+                used[site.Rva] = new bool[site.Bytes.Length];
+            }
+            else if (!region.Before.SequenceEqual(site.Bytes))
+                return AgentCapacityPlanResult.Refused(AgentCapacityRefusal.ResourceInconsistent,
+                    $"site {site.Rva:X}: two rows at one RVA hold different bytes");
+
+            var taken = used[site.Rva];
+            for (int i = site.FieldOffset; i < site.FieldOffset + site.Width; i++)
+            {
+                if (taken[i])
+                    return AgentCapacityPlanResult.Refused(AgentCapacityRefusal.ResourceInconsistent,
+                        $"site {site.Rva:X}: two fields overlap at byte {i}");
+                taken[i] = true;
+            }
+
             Array.Copy(newBytes, 0, region.After, site.FieldOffset, site.Width);
         }
 
@@ -278,7 +295,7 @@ internal static class AgentCapacityPlanner
                 value = moved / site.Scale;
                 return true;
             case AgentCapacityOp.Count:
-                value = n + site.Delta;
+                value = site.Scale * n + site.Delta;
                 return true;
             case AgentCapacityOp.Div:
                 if (n % site.K != 0)

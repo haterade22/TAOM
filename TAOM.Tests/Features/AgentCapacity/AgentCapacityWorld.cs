@@ -78,6 +78,7 @@ internal sealed class FakeWriter : INativeCodeWriterAdapter
     public readonly Queue<NativeBarrierOutcome> Outcomes = new();
     public int PagesNotRestored;
     public string? ReleaseWarning;
+    public Exception? ThrowOnRelease;
     public readonly List<int> Pauses = new();
     public NativeWriteBatch? Batch;
 
@@ -118,6 +119,8 @@ internal sealed class FakeWriter : INativeCodeWriterAdapter
     public string? Release()
     {
         _journal.Calls.Add("writer.Release");
+        if (ThrowOnRelease != null)
+            throw ThrowOnRelease;
         return ReleaseWarning;
     }
 
@@ -243,7 +246,14 @@ internal sealed class FakeLogger : IModLogger
 
     public void LogWarning(string message) => Lines.Add(("warning", message));
 
-    public void LogError(string message) => Lines.Add(("error", message));
+    public Exception? ThrowOnError;
+
+    public void LogError(string message)
+    {
+        Lines.Add(("error", message));
+        if (ThrowOnError != null)
+            throw ThrowOnError;
+    }
 
     public string? LogFilePath => null;
 

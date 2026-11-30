@@ -49,13 +49,19 @@ public sealed class AgentCapacityEnvironmentAdapter : IAgentCapacityEnvironmentA
     /// process ends here: a poisoned engine must not run on into a Mission. <c>ExitProcess</c> by P/Invoke, because the
     /// engine's abort lives in TaleWorlds.Engine, a client assembly (ADR-013). Like that abort, it first detaches the engine's
     /// watchdog, looked up by name because the same client assembly holds <c>Utilities.DetachWatchdog</c>; a miss or a throw
-    /// is ignored. The caller has already logged the error.
+    /// is ignored. The caller has already logged the error. The process ends even when the box throws.
     /// </summary>
     public void ShowExitBox(string title, string text)
     {
-        TaleWorlds.Library.Debug.ShowMessageBox(new TextObject(text).ToString(), new TextObject(title).ToString(), EngineErrorBoxFlags);
-        DetachEngineWatchdog();
-        ExitProcess(1);
+        try
+        {
+            TaleWorlds.Library.Debug.ShowMessageBox(new TextObject(text).ToString(), new TextObject(title).ToString(), EngineErrorBoxFlags);
+        }
+        finally
+        {
+            DetachEngineWatchdog();
+            ExitProcess(1);
+        }
     }
 
     private static void DetachEngineWatchdog()

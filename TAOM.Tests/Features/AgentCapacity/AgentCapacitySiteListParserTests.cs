@@ -49,12 +49,12 @@ public class AgentCapacitySiteListParserTests
     }
 
     [TestMethod]
-    public void TryParse_ShippedResource_HoldsTheV157BuildWith1671Sites()
+    public void TryParse_ShippedResource_HoldsTheV157BuildWith1673Sites()
     {
         Assert.IsTrue(AgentCapacitySiteListParser.TryParse(ShippedJson(), out var list, out var error), error);
         var build = list.Find(V157Sha);
         Assert.IsNotNull(build, "the engine build this feature was derived on must be in the shipped list");
-        Assert.AreEqual(1671, build!.Sites.Count);
+        Assert.AreEqual(1673, build!.Sites.Count);
         Assert.AreEqual(14219104L, build.Size);
         Assert.AreEqual(0x6AF2FF4Cu, build.PeTimestamp);
         Assert.AreEqual(2040, build.Layout.VanillaCapacity);
@@ -199,6 +199,33 @@ public class AgentCapacitySiteListParserTests
         var doc = ValidDoc();
         Site(doc, 0)["delta"] = 2;
         StringAssert.Contains(Refuse(doc), "delta");
+    }
+
+    [TestMethod]
+    public void TryParse_CountWithScale8_ParsesTheScale()
+    {
+        var doc = ValidDoc();
+        Site(doc, 0)["scale"] = 8;
+        Assert.IsTrue(AgentCapacitySiteListParser.TryParse(doc.ToString(), out var list, out var error), error);
+        Assert.AreEqual(8, list.Find(V157Sha)!.Sites[0].Scale);
+    }
+
+    [TestMethod]
+    public void TryParse_CountWithoutScale_DefaultsToOne()
+    {
+        AgentCapacitySiteListParser.TryParse(ValidDoc().ToString(), out var list, out _);
+        Assert.AreEqual(1, list.Find(V157Sha)!.Sites[0].Scale);
+    }
+
+    [DataTestMethod]
+    [DataRow(3)]
+    [DataRow(0)]
+    [DataRow(16)]
+    public void TryParse_CountScaleNotOneTwoFourOrEight_IsRefused(int scale)
+    {
+        var doc = ValidDoc();
+        Site(doc, 0)["scale"] = scale;
+        StringAssert.Contains(Refuse(doc), "scale");
     }
 
     [DataTestMethod]
