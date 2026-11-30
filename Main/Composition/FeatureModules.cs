@@ -111,6 +111,7 @@ internal static class FeatureModules
         new Features.StoryMissions.StoryMissionsModule(),
         new Features.SeatOfSeeing.SeatOfSeeingModule(),
         new Features.MarshalsWord.MarshalsWordModule(),
+        new Features.OrderFlagColour.OrderFlagColourModule(),
         new Features.DeadTargetReset.DeadTargetResetModule(),
         new Features.KingdomAllegiance.KingdomAllegianceModule(),
         new Features.WarPledge.WarPledgeModule(),
