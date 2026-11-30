@@ -177,5 +177,5 @@ public class SeatPanelRulesTests
     [DataRow(false, true, true)]
     [DataRow(true, true, true)]
     public void PressOverPanel_ARelayTargetOrACard_KeepsThePressFromTheGround(bool relayTarget, bool overCard, bool expected) =>
-        Assert.AreEqual(expected, SeatPanelYieldRule.PressOverPanel(relayTarget, overCard));
+        Assert.AreEqual(expected, SeatPanelYieldRule.PressOverPanel(relayTarget, overCard, false));
 }

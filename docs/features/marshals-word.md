@@ -5,7 +5,7 @@
 Marshal's Word gives the player richer orders for companies (formations) in a battle. This file covers the stages built so far, of
 the six in [marshals-word/build-spec.md](marshals-word/build-spec.md). **M1, Orders in turn:** hold the queue key (Give the order in turn,
 default Left Shift) while giving an order with the order panel open (or with the Seat's command mouse live, where a Shift right click queues), and the company carries it out after its current orders. Flags on the
-ground show the road ahead. **M2, Keep the array:** several selected companies given one click move as one body and keep their places
+ground show the road ahead, and arrows on the ground show each selected company's road ([order-arrows.md](order-arrows.md)), with a dashed gold arc at the missile range of each selected ranged company ([range-arc.md](range-arc.md)), and two held keys give a Move the Ride to Ruin or Keep Watch stance ([marshal-stances.md](marshal-stances.md)). **M2, Keep the array:** several selected companies given one click move as one body and keep their places
 relative to each other (a drag of two or more companies lines them up side by side as in the base game, Luiz, build 28), and walk at paces that bring them in together. **Keep the shape (v2.0.43):** a lone company in a column, circle, square or skein keeps its shape when a long drag gives it a new line; the drag moves and turns it (a drag of two or more companies is laid out side by side as in the base game). **M3, Loose on my word:** key 543 (Change the
 Archers' Fire, default Comma) cycles the selected companies through firing at will, holding a drawn bow until the word, and Massed fire, and key 544 (Give the Word,
 default M) looses every archer who was already holding, a fraction of a second apart. On Massed fire the word is given by itself once 70 percent of the archers who
@@ -225,7 +225,7 @@ IMarshalScreenAdapter     IMarshalOrderAdapter (master controller, formations, p
 
 ## Configuration
 
-MCM group "Marshal's Word", all defaults on, read once a frame through a lazy accessor (`MarshalSettingsProvider`). The eight settings are
+MCM group "Marshal's Word", all defaults on, read once a frame through a lazy accessor (`MarshalSettingsProvider`). The nine settings are
 excluded from the co-op fingerprint in `CoopSettingsRelevance`.
 
 | Setting | Default | Effect |
@@ -237,10 +237,12 @@ excluded from the co-op fingerprint in `CoopSettingsRelevance`.
 | `MarshalShowOutlines` | off | Gold and red outlines while the panel is open or the show-indicators key is held. Off, every outline is cleared at the next pass |
 | `MarshalHollowSquare` | on | A Square order on a company you command forms the plain square of the base game. Off, vanilla's packed schiltron |
 | `MarshalThrowersFirst` | on | "Throwers Throw First": on an Advance, a company whose soldiers mostly carry javelins or other throwing weapons stops short of the enemy and throws before it goes in. Copied once a frame, so turning it off withdraws every stand within a quarter second (the next slow pass), and turning it on starts a stand for a company already on an Advance. Off, or a company holding the line, holding its fire, on a fire mode or in a shield wall, circle, square or column, advances as before |
+| `MarshalOrderArrows` | on | "Paths of the Host": while the panel is open, arrows on the ground show the road of each selected company ([order-arrows.md](order-arrows.md)). Off, they go at once and the flags stay |
+| `MarshalRangeArcs` | on | "Range arcs": while the panel is open, a dashed gold arc in front of each selected ranged company shows its missile range, longer downhill ([range-arc.md](range-arc.md)). Off, they go at once |
 | `MarshalSpacingRepair` | on | A company of foot soldiers with riders under a tenth of its soldiers keeps the foot soldiers' spacing limits. Read once when the first mission begins, with Marshal's Word, so a change needs a restart (`RequireRestart`) and it applies only if Marshal's Word is on at that start; off under co-op and on a dedicated server whatever its value |
 
 Keys (Options > Keybindings > Action, category `TaomMarshalHotKeyCategory`, ids from 540): **540 Give the order in turn**, default Left Shift,
-held. **541 Mark, do not move**, default Left Ctrl, held. **542 Keep the widths**, default Left Alt, held: it kept the group's widths on a drag turned as one body. A drag now lines up side by side as in the base game, which has no such key, so the key does nothing to a drag (the queue still records it). **543 Change the archers' fire**, default Comma, pressed (free, on-word, Massed). **544 Give the word**, default M, pressed. **545 Hold the line**, default Period, pressed. The three held keys are
+held. **541 Mark, do not move**, default Left Ctrl, held. **542 Keep the widths**, default Left Alt, held: it kept the group's widths on a drag turned as one body. A drag now lines up side by side as in the base game, which has no such key, so the key does nothing to a drag (the queue still records it). **543 Change the archers' fire**, default Comma, pressed (free, on-word, Massed). **544 Give the word**, default M, pressed. **545 Hold the line**, default Period, pressed. **546 Ride to Ruin**, default Semicolon, and **547 Keep Watch**, default Apostrophe, held with a Move or a line ([marshal-stances.md](marshal-stances.md)); **548 Show all routes**, default Space, held in the Seat only ([order-arrows.md](order-arrows.md)). The three held keys above are
 read only while the order panel is open, or while the Seat's command mouse is live (the mouse gives orders with the panel shut: Shift with a right click queues, Control with a right click on an enemy marks, Alt keeps the widths; Seat contract Deviations row 140, this contract's row 59); the three pressed keys act on the selected companies whenever the player commands the team
 (`IsPlayerGeneral || IsPlayerSergeant`, the question the panel asks before it opens), and their defaults are in none of the eight
 categories the mission's scene layer reads; they are vanilla's keys too, so they still act with the panel closed (zoom, banners), and Left Alt has one more

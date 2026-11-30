@@ -186,7 +186,7 @@ public class CompanyCardsWiringTests
     {
         var screen = Flat(Source("Client/Adapters/SeatScreenAdapter.cs"));
 
-        StringAssert.Contains(screen, "|| _relay is { PointerOverTarget: true } || SeatPresence.PointerOverCard)");
+        StringAssert.Contains(screen, "|| _relay is { PointerOverTarget: true } || SeatPresence.PointerOverCard || SeatPresence.PointerOverTimeButtons)");
     }
 
     [TestMethod]
@@ -194,7 +194,7 @@ public class CompanyCardsWiringTests
     {
         var screen = Flat(Source("Client/Adapters/SeatScreenAdapter.cs"));
 
-        StringAssert.Contains(screen, "var overPanel = SeatPanelYieldRule.PressOverPanel(_relay is { PointerOverTarget: true }, SeatPresence.PointerOverCard);");
+        StringAssert.Contains(screen, "var overPanel = SeatPanelYieldRule.PressOverPanel(_relay is { PointerOverTarget: true }, SeatPresence.PointerOverCard, SeatPresence.PointerOverTimeButtons);");
     }
 
     [TestMethod]

@@ -3189,6 +3189,7 @@
 	<string id="str_formation_ai_sergeant_instruction_behavior_text.BehaviorCycleCharge" text="{=taom_behavior.cycle_charge}Charge through, reform, and charge again" />
 	<string id="str_formation_ai_sergeant_instruction_behavior_text.BehaviorEnvelopWing" text="{=taom_behavior.envelop_wing}Swing round their flank and strike from the side" />
 	<string id="str_formation_ai_sergeant_instruction_behavior_text.BehaviorSetSpears" text="{=taom_behavior.set_spears}Stand fast and set your spears against the horse" />
+	<string id="str_formation_ai_sergeant_instruction_behavior_text.BehaviorShelterInRing" text="{=taom_behavior.shelter_in_ring}Shelter inside the ring of spears and keep shooting" />
 	<string id="str_formation_ai_sergeant_instruction_behavior_text.BehaviorFootCharge" text="{=taom_behavior.foot_charge}Charge their foot; square up if horse come at you" />
 	<string id="str_formation_ai_sergeant_instruction_behavior_text.BehaviorArcherFlank" text="{=taom_behavior.archer_flank}Stand beside the wall and shoot; fall in behind it if they come for you" />
 	<!-- MissionOrderVM.OnDelegateCommandToAI (F6): "Infantry are ..." keyed str_formation_ai_behavior_text on the behaviour type name;
@@ -3199,6 +3200,7 @@
 	<string id="str_formation_ai_behavior_text.BehaviorCycleCharge" text="{=taom_behavior_f6.cycle_charge}{TROOP_NAMES_BEGIN}{?IS_PLURAL} and {?}{\?}{TROOP_NAMES_END} are charging in cycles." />
 	<string id="str_formation_ai_behavior_text.BehaviorEnvelopWing" text="{=taom_behavior_f6.envelop_wing}{TROOP_NAMES_BEGIN}{?IS_PLURAL} and {?}{\?}{TROOP_NAMES_END} are swinging round the flank." />
 	<string id="str_formation_ai_behavior_text.BehaviorSetSpears" text="{=taom_behavior_f6.set_spears}{TROOP_NAMES_BEGIN}{?IS_PLURAL} and {?}{\?}{TROOP_NAMES_END} are standing fast with spears set against the horse." />
+	<string id="str_formation_ai_behavior_text.BehaviorShelterInRing" text="{=taom_behavior_f6.shelter_in_ring}{TROOP_NAMES_BEGIN}{?IS_PLURAL} and {?}{\?}{TROOP_NAMES_END} are sheltering inside the ring of spears." />
 	<string id="str_formation_ai_behavior_text.BehaviorFootCharge" text="{=taom_behavior_f6.foot_charge}{TROOP_NAMES_BEGIN}{?IS_PLURAL} and {?}{\?}{TROOP_NAMES_END} are charging the enemy foot." />
 	<string id="str_formation_ai_behavior_text.BehaviorArcherFlank" text="{=taom_behavior_f6.archer_flank}{TROOP_NAMES_BEGIN}{?IS_PLURAL} and {?}{\?}{TROOP_NAMES_END} are taking the flank of the wall." />
 	<!-- harvested by tools/harvest_literal_loc_keys.py -->
@@ -7622,10 +7624,20 @@
 	<!-- ===== END Lore greetings ===== -->
 	<!-- harvested by tools/harvest_literal_loc_keys.py -->
 	<!-- TaomSettings.cs -->
-	<string id="taom_marshal_mcm_keep_shape" text="{=taom_marshal_mcm_keep_shape}Keep the Shape" />
-	<string id="taom_marshal_mcm_keep_shape_hint" text="{=taom_marshal_mcm_keep_shape_hint}A lone company in a column, circle, square or skein keeps its shape when you drag a new line: the drag moves and turns it. Line, shield wall, loose and scatter companies still stretch to the line. A drag of two or more companies is laid out side by side as in the base game. Default: on." />
+	<string id="taom_marshal_mcm_order_arrows" text="{=taom_marshal_mcm_order_arrows}Paths of the Host" />
+	<string id="taom_marshal_mcm_order_arrows_hint" text="{=taom_marshal_mcm_order_arrows_hint}While the order panel is open, arrows on the ground show the road of each selected company: green to where it walks and to its orders in turn, red to the enemy company it charges or marks. Default: on." />
+	<!-- SeatTimeButtonsAdapter -->
+	<string id="taom_seat_time_button_paused" text="{=taom_seat_time_button_paused}Paused" />
+	<string id="taom_seat_time_button_level" text="{=taom_seat_time_button_level}{LEVEL}x" />
+	<string id="taom_seat_time_button_slower" text="{=taom_seat_time_button_slower}Slower ({KEY})" />
+	<string id="taom_seat_time_button_pause" text="{=taom_seat_time_button_pause}Pause or resume ({KEY})" />
+	<string id="taom_seat_time_button_faster" text="{=taom_seat_time_button_faster}Faster ({KEY})" />
 	<string id="taom_seat_mcm_company_cards" text="{=taom_seat_mcm_company_cards}Company cards" />
 	<string id="taom_seat_mcm_company_cards_hint" text="{=taom_seat_mcm_company_cards_hint}While you are in the Seat in a battle, a row of cards along the bottom of the screen shows each of your companies: its soldiers, how much of its strength is left, its morale, the ammunition of a ranged company, its role and tier, and a + while reinforcements have just joined it. Click a card to select that company, hold Ctrl or Shift to add or remove it, and double-click to fly the view to it. While the cards show, the order panel hides its own company cards. Default: on." />
+	<string id="taom_seat_mcm_time_buttons" text="{=taom_seat_mcm_time_buttons}Time buttons" />
+	<string id="taom_seat_mcm_time_buttons_hint" text="{=taom_seat_mcm_time_buttons_hint}While you are in the Seat of a battle, buttons at the top of the screen slow, pause and quicken time, as the time keys do. Default: on." />
+	<string id="taom_marshal_mcm_keep_shape" text="{=taom_marshal_mcm_keep_shape}Keep the Shape" />
+	<string id="taom_marshal_mcm_keep_shape_hint" text="{=taom_marshal_mcm_keep_shape_hint}A lone company in a column, circle, square or skein keeps its shape when you drag a new line: the drag moves and turns it. Line, shield wall, loose and scatter companies still stretch to the line. A drag of two or more companies is laid out side by side as in the base game. Default: on." />
 	<!-- CustomBattles -->
 	<string id="taom_tcb_total_per_side" text="{=taom_tcb_total_per_side}{SUM} / {MAX} TROOPS ON THE LARGER SIDE" />
 	<string id="taom_tcb_too_many_per_side" text="{=taom_tcb_too_many_per_side}Too many men on one side: the engine takes at most {MAX} for each side" />
@@ -7730,6 +7742,19 @@
 	<string id="taom_mcm_HordePlunderApplyToPlayer_hint" text="{=taom_mcm_HordePlunderApplyToPlayer_hint}When ON (default), your own raids get the bonus when your culture is one of these realms. When OFF, your raids pay as normal (AI lords still get it if 'Apply To AI Lords' is on)." />
 	<string id="taom_mcm_HordePlunderApplyToAi" text="{=taom_mcm_HordePlunderApplyToAi}Apply To AI Lords" />
 	<string id="taom_mcm_HordePlunderApplyToAi_hint" text="{=taom_mcm_HordePlunderApplyToAi_hint}When ON (default), AI lords of these realms get the raid bonus and choose raids more often. When OFF, they raid and loot as normal (you still get it if 'Apply To Player' is on)." />
+	<!-- harvested by tools/harvest_literal_loc_keys.py -->
+	<!-- TaomSettings.cs -->
+	<string id="taom_marshal_mcm_hover_outline" text="{=taom_marshal_mcm_hover_outline}Hover Outline" />
+	<string id="taom_marshal_mcm_hover_outline_hint" text="{=taom_marshal_mcm_hover_outline_hint}While at least one of your companies is selected and the cursor shows (in the Seat or with the order panel open), the enemy company under the cursor wears an ember-orange outline, so you see what a right click will attack. It never replaces the gold outline of a selected company or the red one of a company you mark or charge, and it goes when the cursor moves off, the selection is cleared or the battle ends. Default: on." />
+	<!-- harvested by tools/harvest_literal_loc_keys.py -->
+	<!-- MarshalScreenAdapter -->
+	<string id="taom_marshal_msg_march_and_fight" text="{=taom_marshal_msg_march_and_fight}{COUNT} companies ride to ruin." />
+	<string id="taom_marshal_msg_guard" text="{=taom_marshal_msg_guard}{COUNT} companies keep watch." />
+	<!-- TaomSettings.cs -->
+	<string id="taom_marshal_mcm_stances" text="{=taom_marshal_mcm_stances}Ride to Ruin, Keep Watch" />
+	<string id="taom_marshal_mcm_stances_hint" text="{=taom_marshal_mcm_stances_hint}Hold the Ride to Ruin key (default Semicolon) while you give a Move or a line, and the company walks there and charges any enemy company that comes near on the way, then walks on. Hold the Keep Watch key (default Apostrophe) instead, and it holds the point and charges any enemy company that enters the circle around it, then walks back. Archers stop and shoot instead of charging. A new movement order (move, charge, follow, retreat or a mark) ends either one; formation and fire orders keep it. Both keys can be rebound in Options &gt; Keybindings. Default: on." />
+	<string id="taom_marshal_mcm_guard_radius" text="{=taom_marshal_mcm_guard_radius}Guard radius" />
+	<string id="taom_marshal_mcm_guard_radius_hint" text="{=taom_marshal_mcm_guard_radius_hint}How far from its point, in metres, an enemy company must come before a company keeping watch charges it. Between 15 and 100. Default: 40." />
 	<string id="taom_mcm_group_weapon_choice" text="{=taom_mcm_group_weapon_choice}Weapon Choice" />
 	<string id="taom_mcm_WeaponFavorBySituation" text="{=taom_mcm_WeaponFavorBySituation}Weapon Favour by Situation" />
 	<string id="taom_mcm_WeaponFavorBySituation_hint" text="{=taom_mcm_WeaponFavorBySituation_hint}An AI foot soldier who carries both a polearm and a sword, axe or mace picks between them by the fight. In a siege or sally-out he prefers the sidearm, because a spear or pike is a poor weapon in the press on the walls. In a field battle he prefers the one he is more skilled with. Soldiers who carry a bow, crossbow or sling, banner carriers, riders and soldiers with a single melee weapon are not affected. Applies to both sides, your own troops included. The preference is set when a soldier's stats are computed, mostly as he enters the battle, so a change made during a battle shows fully in the next one. Default: on." />
@@ -7743,5 +7768,24 @@
 	<string id="taom_mcm_ChargePolearmFavor_hint" text="{=taom_mcm_ChargePolearmFavor_hint}How strongly a foot soldier prefers his polearm while enemy cavalry rides at his formation. 1.00 is the engine's own choice; higher values keep the polearm in his hands. Needs Polearms Against Cavalry. Default: 3.00." />
 	<string id="taom_mcm_MomentumMinWarDays" text="{=taom_mcm_MomentumMinWarDays}Minimum War Days Before Victory" />
 	<string id="taom_mcm_MomentumMinWarDays_hint" text="{=taom_mcm_MomentumMinWarDays_hint}Days the full War of the Ring must last before either side can win, by the threshold or by destroying the other side. A year is 84 days. Default 168 (two years)." />
+	<string id="taom_marshal_mcm_range_arcs" text="{=taom_marshal_mcm_range_arcs}Range arcs" />
+	<string id="taom_marshal_mcm_range_arcs_hint" text="{=taom_marshal_mcm_range_arcs_hint}While the order panel is open, a dashed gold arc on the ground in front of each selected company of archers, crossbowmen or throwers shows how far its missiles reach, farther downhill and shorter uphill. Default: on." />
+	<!-- harvested by tools/harvest_literal_loc_keys.py -->
+	<!-- TaomSettings.cs -->
+	<string id="taom_mcm_group_lighten_the_host" text="{=taom_mcm_group_lighten_the_host}Lighten the Host" />
+	<string id="taom_mcm_EnableLightenTheHost" text="{=taom_mcm_EnableLightenTheHost}Lighten the Host" />
+	<string id="taom_mcm_EnableLightenTheHost_hint" text="{=taom_mcm_EnableLightenTheHost_hint}When a field battle grows to the host size below, lower five of your graphics options for that battle only: Animation Sampling, Character Detail, Cloth Simulation, Number of Ragdolls and Particle Detail, each to the level chosen below. Your own values come back when the battle ends; if the game closes during the battle, they come back at the next start. An option already at or below its level is left alone, and a change you make in Options during the battle is kept. Field battles and Custom Battles only, never sieges. Default Off." />
+	<string id="taom_mcm_LightenTheHostAgentThreshold" text="{=taom_mcm_LightenTheHostAgentThreshold}Host Size (agents)" />
+	<string id="taom_mcm_LightenTheHostAgentThreshold_hint" text="{=taom_mcm_LightenTheHostAgentThreshold_hint}How many people and mounts must be on the field at once before the options are lowered. Checked once a second, so reinforcements that bring a battle to this size lighten it too. Default 1500." />
+	<string id="taom_mcm_LightenTheHostAnimationSampling" text="{=taom_mcm_LightenTheHostAnimationSampling}Animation Sampling in Great Battles" />
+	<string id="taom_mcm_LightenTheHostAnimationSampling_hint" text="{=taom_mcm_LightenTheHostAnimationSampling_hint}The Animation Sampling option used while a battle is lightened. 'Leave as is' keeps yours. Default Low." />
+	<string id="taom_mcm_LightenTheHostCharacterDetail" text="{=taom_mcm_LightenTheHostCharacterDetail}Character Detail in Great Battles" />
+	<string id="taom_mcm_LightenTheHostCharacterDetail_hint" text="{=taom_mcm_LightenTheHostCharacterDetail_hint}The Character Detail option used while a battle is lightened. 'Leave as is' keeps yours. Default Low." />
+	<string id="taom_mcm_LightenTheHostClothSimulation" text="{=taom_mcm_LightenTheHostClothSimulation}Cloth Simulation in Great Battles" />
+	<string id="taom_mcm_LightenTheHostClothSimulation_hint" text="{=taom_mcm_LightenTheHostClothSimulation_hint}The Cloth Simulation option used while a battle is lightened. 'Leave as is' keeps yours. Default Off." />
+	<string id="taom_mcm_LightenTheHostRagdolls" text="{=taom_mcm_LightenTheHostRagdolls}Ragdolls in Great Battles" />
+	<string id="taom_mcm_LightenTheHostRagdolls_hint" text="{=taom_mcm_LightenTheHostRagdolls_hint}The Number of Ragdolls option used while a battle is lightened: how many falling bodies use full physics at once. 'Leave as is' keeps yours. Default 3." />
+	<string id="taom_mcm_LightenTheHostParticleDetail" text="{=taom_mcm_LightenTheHostParticleDetail}Particle Detail in Great Battles" />
+	<string id="taom_mcm_LightenTheHostParticleDetail_hint" text="{=taom_mcm_LightenTheHostParticleDetail_hint}The Particle Detail option used while a battle is lightened. 'Leave as is' keeps yours. Default Low." />
 
 </strings>
