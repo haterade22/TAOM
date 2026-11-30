@@ -15,6 +15,12 @@ internal static class SeatPresence
     private static volatile bool _holdsBoundary;
     private static volatile bool _commandMouse;
     private static int _transferTo = -1;
+    private static volatile float _cardsBottomReserve;
+    private static volatile bool _pointerOverCard;
+    private static readonly object LookAtLock = new();
+    private static bool _lookAtPending;
+    private static float _lookAtX;
+    private static float _lookAtY;
 
     internal static bool IsSeated => _seated;
 
@@ -54,6 +60,43 @@ internal static class SeatPresence
     /// <summary>The stored transfer target, once; -1 when none was asked for.</summary>
     internal static int TakeTransfer() => Interlocked.Exchange(ref _transferTo, -1);
 
+    /// <summary>The height of bottom space the company cards strip takes now, unscaled; 0 while it does not show. Marshal's Word keeps its column above it.</summary>
+    internal static float CardsBottomReserve => _cardsBottomReserve;
+
+    internal static void SetCardsBottomReserve(float reserve) =>
+        _cardsBottomReserve = !float.IsNaN(reserve) && !float.IsInfinity(reserve) && reserve > 0f ? reserve : 0f;
+
+    /// <summary>The pointer is over a company card: the Seat's edge scroll stands still.</summary>
+    internal static bool PointerOverCard => _pointerOverCard;
+
+    internal static void SetPointerOverCard(bool over) => _pointerOverCard = over;
+
+    /// <summary>A double click on a company card stores the ground point to fly the view to. Ignored while the view is not in the Seat.</summary>
+    internal static void RequestLookAt(float x, float y)
+    {
+        if (!_seated)
+            return;
+        lock (LookAtLock)
+        {
+            _lookAtX = x;
+            _lookAtY = y;
+            _lookAtPending = true;
+        }
+    }
+
+    /// <summary>The stored look-at point, once; false when none was asked for.</summary>
+    internal static bool TakeLookAt(out float x, out float y)
+    {
+        lock (LookAtLock)
+        {
+            x = _lookAtX;
+            y = _lookAtY;
+            var pending = _lookAtPending;
+            _lookAtPending = false;
+            return pending;
+        }
+    }
+
     /// <summary>Sets the seated flag and the boundary hold, which only the entry's fight-on permission raises; leaving also clears the cursor and the focus mark.</summary>
     internal static void Set(bool seated, bool holdsBoundary = false)
     {
@@ -65,6 +108,9 @@ internal static class SeatPresence
             _focusSet = false;
             _commandMouse = false;
             Interlocked.Exchange(ref _transferTo, -1);
+            _cardsBottomReserve = 0f;
+            _pointerOverCard = false;
+            TakeLookAt(out _, out _);
         }
     }
 

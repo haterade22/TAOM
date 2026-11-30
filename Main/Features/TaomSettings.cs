@@ -1106,6 +1106,32 @@ public class TaomSettings : AttributeGlobalSettings<TaomSettings>
         HintText = "{=taom_mcm_CultureDoctrineHorseStand_hint}Dwarves, Isengard and Dale, defending outnumbered against an army of mostly horse, stand where horse cannot ride them down: a choke point, a forest, a slope, or where they are. Where the riders sit on ordinary horses, the cavalry dismount and join the shield wall with polearms ready. The AI sides only; your own army is never touched. Needs Enable Culture Doctrine. Applies from the next battle; tuning in culture_doctrines.json.")]
     public bool CultureDoctrineHorseStand { get; set; } = true;
 
+
+    [SettingPropertyGroup("{=taom_mcm_group_battle_tactics}Battle Tactics/{=taom_mcm_group_weapon_choice}Weapon Choice", GroupOrder = 92)]
+    [SettingPropertyBool("{=taom_mcm_WeaponFavorBySituation}Weapon Favour by Situation", Order = 0, RequireRestart = false,
+        HintText = "{=taom_mcm_WeaponFavorBySituation_hint}An AI foot soldier who carries both a polearm and a sword, axe or mace picks between them by the fight. In a siege or sally-out he prefers the sidearm, because a spear or pike is a poor weapon in the press on the walls. In a field battle he prefers the one he is more skilled with. Soldiers who carry a bow, crossbow or sling, banner carriers, riders and soldiers with a single melee weapon are not affected. Applies to both sides, your own troops included. The preference is set when a soldier's stats are computed, mostly as he enters the battle, so a change made during a battle shows fully in the next one. Default: on.")]
+    public bool WeaponFavorBySituation { get; set; } = true;
+
+    [SettingPropertyGroup("{=taom_mcm_group_battle_tactics}Battle Tactics/{=taom_mcm_group_weapon_choice}Weapon Choice")]
+    [SettingPropertyBool("{=taom_mcm_PolearmsAgainstCavalry}Polearms Against Cavalry", Order = 1, RequireRestart = false,
+        HintText = "{=taom_mcm_PolearmsAgainstCavalry_hint}In a field battle, when enemy melee cavalry rides at a foot formation, its soldiers who carry a polearm but hold a sword, axe or mace draw the polearm, and keep preferring it until the horse ride clear. A soldier with a shield draws only a polearm he can use beside it. Soldiers who are fleeing, mid-swing, carrying a banner or working a siege engine are not ordered to draw, and soldiers who carry a bow, crossbow or sling are left out. Applies to both sides, your own troops included; never to you. Not active in a co-op session. Default: on.")]
+    public bool PolearmsAgainstCavalry { get; set; } = true;
+
+    [SettingPropertyGroup("{=taom_mcm_group_battle_tactics}Battle Tactics/{=taom_mcm_group_weapon_choice}Weapon Choice")]
+    [SettingPropertyFloatingInteger("{=taom_mcm_WeaponSkillFavor}Skill Favour", 1.0f, 3.0f, "#0.00", Order = 2, RequireRestart = false,
+        HintText = "{=taom_mcm_WeaponSkillFavor_hint}How strongly a soldier in a field battle prefers the weapon he is more skilled with, polearm or sidearm. 1.00 is no preference; higher values make the choice firmer. Needs Weapon Favour by Situation. Default: 1.30.")]
+    public float WeaponSkillFavor { get; set; } = 1.3f;
+
+    [SettingPropertyGroup("{=taom_mcm_group_battle_tactics}Battle Tactics/{=taom_mcm_group_weapon_choice}Weapon Choice")]
+    [SettingPropertyFloatingInteger("{=taom_mcm_SiegePolearmFavor}Siege Polearm Favour", 0.1f, 1.0f, "#0.00", Order = 3, RequireRestart = false,
+        HintText = "{=taom_mcm_SiegePolearmFavor_hint}How much a foot soldier still likes his polearm in a siege or sally-out. 1.00 is the engine's own choice; lower values send him to his sidearm more often. Needs Weapon Favour by Situation. Default: 0.50.")]
+    public float SiegePolearmFavor { get; set; } = 0.5f;
+
+    [SettingPropertyGroup("{=taom_mcm_group_battle_tactics}Battle Tactics/{=taom_mcm_group_weapon_choice}Weapon Choice")]
+    [SettingPropertyFloatingInteger("{=taom_mcm_ChargePolearmFavor}Charge Polearm Favour", 1.0f, 4.0f, "#0.00", Order = 4, RequireRestart = false,
+        HintText = "{=taom_mcm_ChargePolearmFavor_hint}How strongly a foot soldier prefers his polearm while enemy cavalry rides at his formation. 1.00 is the engine's own choice; higher values keep the polearm in his hands. Needs Polearms Against Cavalry. Default: 3.00.")]
+    public float ChargePolearmFavor { get; set; } = 3.0f;
+
     // --- Performance / Dead Mount Cleanup ---
     // GroupOrder 49: 10, 15, 20-48 and 100 were taken as of 2026-09-03.
 
@@ -3322,6 +3348,11 @@ public class TaomSettings : AttributeGlobalSettings<TaomSettings>
         HintText = "{=taom_seat_mcm_command_mouse_hint}While you are in the Seat in a battle where you give orders, the mouse commands your companies: a left click on a soldier selects that soldier's company (Shift adds or removes one, a click on nothing clears), a right click on the ground moves the selected companies there, dragging with the right button draws their line, and a right click on an enemy sends them to charge it. A left drag selects the companies inside its box, and Ctrl and a number moves the selected companies' soldiers into that company. The cursor shows all the time, and every other battle key works as before. Default: on.")]
     public bool SeatCommandMouse { get; set; } = TAOM.Features.SeatOfSeeing.SeatSettingsProvider.DefaultCommandMouse;
 
+    [SettingPropertyGroup("{=taom_mcm_group_seat_of_seeing}Seat of Seeing")]
+    [SettingPropertyBool("{=taom_seat_mcm_company_cards}Company cards", Order = 10, RequireRestart = false,
+        HintText = "{=taom_seat_mcm_company_cards_hint}While you are in the Seat in a battle, a row of cards along the bottom of the screen shows each of your companies: its soldiers, how much of its strength is left, its morale, the ammunition of a ranged company, its role and tier, and a + while reinforcements have just joined it. Click a card to select that company, hold Ctrl or Shift to add or remove it, and double-click to fly the view to it. While the cards show, the order panel hides its own company cards. Default: on.")]
+    public bool SeatCompanyCards { get; set; } = TAOM.Features.SeatOfSeeing.SeatSettingsProvider.DefaultCompanyCards;
+
     // --- Marshal's Word (docs/features/marshals-word.md) ---
 
     [SettingPropertyGroup("{=taom_mcm_group_marshal_s_word}Marshal's Word", GroupOrder = 83)]
@@ -3359,6 +3390,11 @@ public class TaomSettings : AttributeGlobalSettings<TaomSettings>
     [SettingPropertyBool("{=taom_marshal_mcm_throwers_first}Throwers Throw First", Order = 6, RequireRestart = false,
         HintText = "{=taom_marshal_mcm_throwers_first_hint}On an Advance, a company of yours whose soldiers mostly carry javelins or other throwing weapons stops short of the enemy and throws, then goes in to melee when most have thrown, when the enemy comes close or after 40 seconds standing. A company holding the line, holding its fire, on a fire mode or in a shield wall, circle, square or column advances as before. Default: on.")]
     public bool MarshalThrowersFirst { get; set; } = TAOM.Features.MarshalsWord.MarshalSettingsProvider.DefaultThrowersFirst;
+
+    [SettingPropertyGroup("{=taom_mcm_group_marshal_s_word}Marshal's Word")]
+    [SettingPropertyBool("{=taom_marshal_mcm_keep_shape}Keep the Shape", Order = 10, RequireRestart = false,
+        HintText = "{=taom_marshal_mcm_keep_shape_hint}A company in a column, circle, square or skein keeps its size when you drag a new line: the drag moves and turns it. Line, shield wall, loose and scatter companies still stretch to the line. With two or more companies selected, the shapes keep their size only while Keep the Array is on. Default: on.")]
+    public bool MarshalKeepShape { get; set; } = TAOM.Features.MarshalsWord.MarshalSettingsProvider.DefaultKeepShape;
 
     // --- Battle Tactics / Dwarf Attacks (#1087) ---
 

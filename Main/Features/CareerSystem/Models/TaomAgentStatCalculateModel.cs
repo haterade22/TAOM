@@ -15,6 +15,7 @@ using TAOM.Features.Mumakil;
 using TAOM.Features.RaceAbilities.Hooks;
 using TAOM.Features.Spider;
 using TAOM.Features.Stamina.Hooks;
+using TAOM.Features.WeaponChoice.Hooks;
 using TAOM.Features.TroopRoles.Hooks;
 using TaleWorlds.Core;
 
@@ -130,6 +131,8 @@ public class TaomAgentStatCalculateModel : SandboxAgentStatCalculateModel
             AgentAggressionApplier.Apply(agentDrivenProperties, _aggression.Profile(AgentAggressionApplier.CultureOf(agent)));
             StandWeaponFavor.Apply(agent, agentDrivenProperties, _aggression.StandPolearmFavor);
         }
+
+        WeaponChoiceHooks.ApplyStats(agent, agentDrivenProperties);
 
         // Race Abilities: a live ability's speeds and AI temperament, after the aggression pass so it scales
         // the culture's values; inert unless the soldier's ability is running or he carries a hero aura (#1127).

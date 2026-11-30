@@ -6179,3 +6179,11 @@ The command trial runner got a pattern for a failed `taom.troop-roles.*` check l
   When a stacked base PR lands as a squash, the next PR conflicts with its whole diff: merge it with the
   tested review tree as the result, after `git diff origin/<base> <review tree before this PR>` is empty.
 - **Source:** this batch; review-outside-pr batch mode steps 5 and 7.
+
+### A tool that reads the install fails on an id it cannot class, not on an empty registry
+
+**Why missed:** `tools/weapon_kit_report.py` promised exit 2 when the install could not be read and guarded that with `if not classes`. Vanilla alone fills the class registry, so with the Armory missing the guard passed, 587 of 748 roster weapons had no class and the tool would have printed about 1,064 troops as unarmed with exit 0. The run on the full install was correct, which is why no test and no real run showed it.
+
+**Prevent:** A tool whose answer depends on a registry built from the install checks coverage of what it is about to judge: every id its input names must resolve, and one that does not stops the run with the count and the first ids. "The registry is not empty" proves only that one module loaded. Give the check a test with a registry that lacks one id.
+
+**Source:** `/deep-review` of #1666, 2026-11-29, Tooling lens finding 1.

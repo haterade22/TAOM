@@ -13,7 +13,7 @@ namespace TAOM.Features.MarshalsWord.Hooks;
 /// Patch141 (docs/features/marshals-word.md, build-spec 6.1): keep the array. A prefix on the private static
 /// <c>OrderController.SimulateNewOrderWithPositionAndDirectionAux</c>, the one place both the order preview and the commit
 /// (<c>MoveToLineSegment</c>) go through. While Marshal's Word is live and the setting holds, a vertical layout of two or more of the
-/// player's companies is laid out as one body by <see cref="MarshalArrayLayout"/>, and the method returns the same outputs, so vanilla's
+/// player's companies (Keep the Array), or of one company in a shaped arrangement (Keep the Shape), is laid out as one body by <see cref="MarshalArrayLayout"/>, and the method returns the same outputs, so vanilla's
 /// commit code still runs. Any other call returns true at once. A throw latches the takeover off and lets vanilla run.
 /// </summary>
 [HarmonyPatch(typeof(OrderController), "SimulateNewOrderWithPositionAndDirectionAux")]
@@ -31,7 +31,7 @@ public static class MarshalArrayPatch
         simulationAgentFrames = null!;
         simulationFormationChanges = null!;
         isLineShort = false;
-        if (!MarshalHooks.IsLive || !MarshalHooks.KeepArray || !isFormationLayoutVertical)
+        if (!MarshalHooks.IsLive || !isFormationLayoutVertical || (!MarshalHooks.KeepArray && !MarshalHooks.KeepShape))
             return true;
 
         try

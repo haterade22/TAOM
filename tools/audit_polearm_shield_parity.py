@@ -546,6 +546,24 @@ def primary_usage(item_pieces, template, descs, templs, pieces_meta):
     return None, None
 
 
+def blocking_melee(crafted, plain, descs, templs, pieces_meta, flags) -> dict[str, tuple[str, str, str]]:
+    """item id -> (item type, description id, usage set) for every melee weapon whose PRIMARY usage
+    set is flagged `requires_no_shield`: the weapons a shield carrier never draws. main() judges the
+    rosters with it and tools/weapon_kit_report.py reads a polearm's grip from it (#1666)."""
+    blocking: dict[str, tuple[str, str, str]] = {}
+    for item_id, (template, item_pieces) in crafted.items():
+        item_type = templs.get(template, ("", []))[0]
+        if item_type not in MELEE_TYPES:
+            continue
+        desc_id, usage = primary_usage(item_pieces, template, descs, templs, pieces_meta)
+        if usage and BLOCKING_FLAG in flags.get(usage, set()):
+            blocking[item_id] = (item_type, desc_id, usage)
+    for item_id, (item_type, usage) in plain.items():
+        if item_type in MELEE_TYPES and BLOCKING_FLAG in flags.get(usage, set()):
+            blocking[item_id] = (item_type, "<plain item_usage>", usage)
+    return blocking
+
+
 def rosters(root: Path):
     """(owner id, file, roster index, item ids) for every EquipmentRoster under `root`.
 
@@ -640,17 +658,7 @@ def main() -> int:
          if p not in pieces_meta and (desc, p) not in vanilla}
     )
 
-    blocking: dict[str, tuple[str, str, str]] = {}
-    for item_id, (template, item_pieces) in crafted.items():
-        item_type = templs.get(template, ("", []))[0]
-        if item_type not in MELEE_TYPES:
-            continue
-        desc_id, usage = primary_usage(item_pieces, template, descs, templs, pieces_meta)
-        if usage and BLOCKING_FLAG in flags.get(usage, set()):
-            blocking[item_id] = (item_type, desc_id, usage)
-    for item_id, (item_type, usage) in plain.items():
-        if item_type in MELEE_TYPES and BLOCKING_FLAG in flags.get(usage, set()):
-            blocking[item_id] = (item_type, "<plain item_usage>", usage)
+    blocking = blocking_melee(crafted, plain, descs, templs, pieces_meta, flags)
 
     # Check 3. A roster weapon that resolves to no usage cannot be judged by check 1, and passing it
     # in silence is how all 20 placeholder weapons went unchecked (#1354).

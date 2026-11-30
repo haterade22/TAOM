@@ -15,6 +15,7 @@
 [2026-11-04 14:06:20] [INFO] [Check] id=taom.marshals-word.declined result=skip mission=1 reason=none-selected
 [2026-11-04 14:07:00] [INFO] [Check] id=taom.marshals-word.array result=pass mission=1 kind=click companies=2
 [2026-11-04 14:07:10] [INFO] [Check] id=taom.marshals-word.array result=pass mission=1 kind=drag companies=2
+[2026-11-04 14:07:12] [INFO] [Check] id=taom.marshals-word.shape-kept result=pass mission=1 kind=drag companies=1
 [2026-11-04 14:07:11] [INFO] [Check] id=taom.marshals-word.march result=pass mission=1 companies=2
 [2026-11-04 14:07:50] [INFO] [Check] id=taom.marshals-word.march-spread result=pass mission=1 spread=0.5 longest=24.0 shortest=12.0
 [2026-11-04 14:08:00] [INFO] [Check] id=taom.marshals-word.fire result=pass mission=1 mode=OnWord company=1

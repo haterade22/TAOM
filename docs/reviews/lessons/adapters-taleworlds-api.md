@@ -2201,6 +2201,22 @@ The free heroes of a story mission stand as one group, off AI control, under a M
 
 **Source:** [rca-coop-themed-fallback-2026-11-23.md](../rca-coop-themed-fallback-2026-11-23.md) rows 1 and 2.
 
+### A value written in the stat pass stays until the next stat update: ask for that update yourself
+
+**Why missed:** Weapon Choice (#1666) raised `AiWeaponFavorMultiplierPolearm` for a charged formation and put it back by refreshing the formation's members at the release. The first version assumed a soldier's stats are recomputed often. They are not: the engine runs `UpdateAgentProperties` at spawn, on a mount or dismount, when an order changes the formation's defensiveness, on an arrangement order, on a captain change, on a banner change, on a weapon usage change and on ammunition, drop and pickup (`Agent.cs:1040, 1123, 1791, 1816, 2383`, `Formation.cs:2832, 2837`, `ArrangementOrder.cs:143`, `BannerBearerLogic.cs:148`, v1.5.7). A wield (`Agent.OnWieldedItemIndexChange`) runs none, and a change of formation runs one only for a soldier `AmmoSupplyLogic` supplies (`Formation.cs:2286`). A soldier who left the charged formation kept the raised value for the rest of the battle, and a hint text promised a slider change "at each soldier's next weapon decision".
+
+**Prevent:** A feature that makes a stat-pass value depend on state that changes during a mission lists the events that refresh that agent's stats, each with its line, and asks for the update itself on every change of the state. It remembers the agents it changed and refreshes those, not the present members of a group, and it does the same on its error path. A hint or doc says "at the next stat update" and names when that is, never "at once".
+
+**Source:** `/deep-review` of #1666, 2026-11-29, lens 5 traces 3 and 4; `docs/features/weapon-choice.md` "Design Challenge".
+
+### Test for a busy weapon arm the way the engine does: name the codes, never compare with `Other` alone
+
+**Why missed:** `ChargeOrders.TryOrder` gave a wield order only when `Agent.GetCurrentActionType(1) == ActionCodeType.Other`. The enum also has `Idle` (35) and `Guard` (36), and `Native/ModuleData/action_types.xml` types 132 actions `actt_idle` and 55 `actt_guard`. Which code a resting soldier reports is action-set data nobody had read, so the test could have refused every soldier and the feature would have done nothing with all unit tests green. Vanilla tests the other way round: `HumanAIComponent.IsInImportantCombatAction` (`HumanAIComponent.cs:397`) names the busy codes.
+
+**Prevent:** A guard on an action code lists every code it accepts or every code it refuses, with the enum read from the installed build, and its in-game check has a line that shows the guard refusing everyone (for #1666: `orders=0` with `onsets` above 0).
+
+**Source:** `/deep-review` of #1666, 2026-11-29, lens 2 finding 1.
+
 ### The Square arrangement ignores its form order; only a Circle can be opened (archers in the square, 2026-11-29)
 
 A build put archers inside a spear square by ordering the square to its widest form. `FormOrder.OnApplyToArrangement` sends a `RectilinearSchiltronFormation` (what `ArrangementOrderSquare` makes) to `Form()`, which always takes the maximum rank count (`FormOrder.cs:95-97`, `RectilinearSchiltronFormation.cs:25-30`), so every form order gives the same tight block: 5.3 m wide for 40 men, with a hollow of about 2.3 m. `CircularFormation` reads the form order (a custom width is the ring's diameter). Before a design leans on a form order, read the branch of `OnApplyToArrangement` for the arrangement type it will meet. The build was removed before commit; the lens read the engine where the builder had read only the class name. Record: [troop-roles.md](../../features/troop-roles.md) "Archers inside the square: tried and taken out".
