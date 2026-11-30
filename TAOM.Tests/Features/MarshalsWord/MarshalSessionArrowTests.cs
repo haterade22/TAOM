@@ -217,15 +217,17 @@ public class MarshalSessionArrowTests
     public void HoldingTheAllRoutesKey_SkipsACompanyOfOnlyThePlayersLord_AndKeepsTheRest()
     {
         Walk();
+        Walk(company: 2, toX: 30f);
         _orders.Routes[3] = new RouteRead(3, new RoutePoint(0f, 0f, 0f), true, new RoutePoint(0f, 30f, 0f), false, default, playerAlone: true);
+        _orders.Routes[4] = new RouteRead(4, new RoutePoint(0f, 0f, 0f), true, new RoutePoint(0f, 40f, 0f), false, default, playerAlone: true);
         _orders.Selected.Add(3);
-        _orders.Own.AddRange(new[] { 1, 3 });
+        _orders.Own.AddRange(new[] { 1, 2, 3, 4 });
 
         _session.OnScreenTick(Frame(time: 1f));
         Assert.AreEqual(1, _screen.ShownArrows.Last().Count(p => p.IsHead), "selected: the lord's own company draws no arrow");
 
         _session.OnScreenTick(AllRoutesFrame(1.01f));
-        Assert.AreEqual(1, _screen.ShownArrows.Last().Count(p => p.IsHead), "the all routes key does not add it either");
+        Assert.AreEqual(2, _screen.ShownArrows.Last().Count(p => p.IsHead), "the all routes key adds the unselected normal company and skips the unselected lord's own company");
     }
 
     [TestMethod]

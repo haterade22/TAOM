@@ -41,6 +41,7 @@ internal sealed class SeatBannerMarkers
     private readonly Dictionary<string, BannerImageIdentifierVM> _sigils = new(StringComparer.Ordinal);
     private SeatBannersVM? _vm;
     private GauntletLayer? _layer;
+    private GauntletMovieIdentifier? _movie;
     private bool _failed;
     private int _stamp;
     private float _sinceSigils;
@@ -70,10 +71,7 @@ internal sealed class SeatBannerMarkers
         }
 
         _stamp++;
-        _sinceSigils += dt;
-        var reread = _sinceSigils >= SigilRereadSeconds;
-        if (reread)
-            _sinceSigils = 0f;
+        _sinceSigils = SeatBannerRules.AdvanceSigilClock(_sinceSigils, dt, SigilRereadSeconds, out var reread);
 
         var width = Screen.RealScreenResolutionWidth * ScreenManager.UsableArea.x;
         var height = Screen.RealScreenResolutionHeight * ScreenManager.UsableArea.y;
@@ -82,7 +80,7 @@ internal sealed class SeatBannerMarkers
         for (var t = 0; t < teams.Count; t++)
         {
             var team = teams[t];
-            var formations = team.FormationsIncludingEmpty;
+            var formations = team.FormationsIncludingSpecialAndEmpty;
             for (var i = 0; i < formations.Count; i++)
             {
                 var formation = formations[i];
@@ -119,15 +117,35 @@ internal sealed class SeatBannerMarkers
     /// </summary>
     internal void Finish()
     {
-        Hide();
         _failed = true;
+        SeatBannerPresence.Set(false);
+        var layer = _layer;
+        var movie = _movie;
+        var vm = _vm;
+        _layer = null;
+        _movie = null;
+        _vm = null;
         _byFormation.Clear();
+        try
+        {
+            if (vm != null)
+            {
+                vm.IsShown = false;
+                vm.Items.Clear();
+            }
+
+            if (layer != null && movie != null && !layer.IsFinalized)
+                layer.ReleaseMovie(movie);
+        }
+        catch (Exception ex)
+        {
+            _logError($"[SeatOfSeeing][Standards] the company standards could not release their movie: {ex.Message}");
+        }
+
         foreach (var sigil in _sigils.Values)
             sigil.OnFinalize();
         _sigils.Clear();
-        _vm?.OnFinalize();
-        _vm = null;
-        _layer = null;
+        vm?.OnFinalize();
     }
 
     private void Hide()
@@ -179,21 +197,26 @@ internal sealed class SeatBannerMarkers
     /// </summary>
     private static string? SigilOf(Formation formation)
     {
-        string? captain = null, company = null, team = null, culture = null;
+        var captain = TryRead(() => formation.Captain?.Origin?.Banner?.BannerCode);
+        var first = TryRead(() => formation.GetFirstUnit());
+        var company = TryRead(() => first?.Origin?.Banner?.BannerCode);
+        var team = TryRead(() => formation.Team?.Banner?.BannerCode);
+        var culture = TryRead(() => CharacterCulture.Of(first?.Character)?.Banner?.BannerCode);
+        return SeatBannerRules.Sigil(captain, company, team, culture);
+    }
+
+    internal static T? TryRead<T>(Func<T?> read)
+        where T : class
+    {
         try
         {
-            captain = formation.Captain?.Origin?.Banner?.BannerCode;
-            var first = formation.GetFirstUnit();
-            company = first?.Origin?.Banner?.BannerCode;
-            team = formation.Team?.Banner?.BannerCode;
-            culture = CharacterCulture.Of(first?.Character)?.Banner?.BannerCode;
+            return read();
         }
         catch (Exception)
         {
             /* swallow-ok: a sigil source that throws is treated as empty; the next source or the plain standard stands */
+            return null;
         }
-
-        return SeatBannerRules.Sigil(captain, company, team, culture);
     }
 
     /// <summary>One image view model per banner code for the mission; the texture behind it is the engine's thumbnail cache, keyed by the code.</summary>
@@ -213,6 +236,9 @@ internal sealed class SeatBannerMarkers
     /// <summary>LoadMovie keeps the movie even when the prefab lookup finds nothing (SeatBoxView), so the prefab is checked first.</summary>
     private bool Build()
     {
+        SeatBannersVM? vm = null;
+        GauntletLayer? layer = null;
+        GauntletMovieIdentifier? movie = null;
         try
         {
             if (UIResourceManager.WidgetFactory?.IsCustomType(PrefabName) != true)
@@ -222,11 +248,12 @@ internal sealed class SeatBannerMarkers
                 return false;
             }
 
-            var vm = new SeatBannersVM();
-            var layer = new GauntletLayer(PrefabName, LayerOrder);
+            vm = new SeatBannersVM();
+            layer = new GauntletLayer(PrefabName, LayerOrder);
             layer.InputRestrictions.SetInputRestrictions(false, InputUsageMask.Invalid);
+            movie = layer.LoadMovie(PrefabName, vm);
             _screen.AddLayer(layer);
-            layer.LoadMovie(PrefabName, vm);
+            _movie = movie;
             _vm = vm;
             _layer = layer;
             return true;
@@ -234,6 +261,20 @@ internal sealed class SeatBannerMarkers
         catch (Exception ex)
         {
             _failed = true;
+            _movie = null;
+            if (layer != null && movie != null)
+            {
+                try
+                {
+                    layer.ReleaseMovie(movie);
+                }
+                catch (Exception releaseEx)
+                {
+                    _logError($"[SeatOfSeeing][Standards] the company standards could not release their movie: {releaseEx.Message}");
+                }
+            }
+
+            vm?.OnFinalize();
             _logError($"[SeatOfSeeing][Standards] the company standards failed to load: {ex.Message}");
             return false;
         }

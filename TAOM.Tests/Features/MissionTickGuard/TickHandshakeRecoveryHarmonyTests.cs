@@ -12,6 +12,7 @@ public class TickHandshakeRecoveryHarmonyTests
 {
     private const string Owner = "taom.tests.tick-recovery";
     private static TickHandshakeRecovery _recovery = null!;
+    private static int _noStateLogs;
     private Harmony _harmony = null!;
 
     public sealed class FakeMission
@@ -39,7 +40,10 @@ public class TickHandshakeRecoveryHarmonyTests
 
         public static void Finalizer(FakeMission __instance, Exception? __exception, bool __state)
         {
-            if (_recovery.Exit(__state, __exception != null, __instance.tickCompleted) != RecoveryDecision.None)
+            var decision = _recovery.Exit(__state, __exception != null, __instance.tickCompleted);
+            if (decision == RecoveryDecision.LogNoState)
+                _noStateLogs++;
+            else if (decision == RecoveryDecision.Restore || decision == RecoveryDecision.RestoreAndLog)
                 __instance.tickCompleted = true;
         }
 
@@ -51,6 +55,7 @@ public class TickHandshakeRecoveryHarmonyTests
     [TestInitialize]
     public void Setup()
     {
+        _noStateLogs = 0;
         _recovery = new TickHandshakeRecovery();
         _recovery.Arm(true, true, true);
         _harmony = new Harmony(Owner);
@@ -119,5 +124,9 @@ public class TickHandshakeRecoveryHarmonyTests
         Assert.ThrowsException<InvalidOperationException>(() => fake.OnTick(true));
 
         Assert.IsFalse(fake.tickCompleted, "no prefix means __state stays false, so no restore");
+        Assert.AreEqual(1, _noStateLogs);
+
+        Assert.ThrowsException<InvalidOperationException>(() => fake.OnTick(true));
+        Assert.AreEqual(1, _noStateLogs);
     }
 }

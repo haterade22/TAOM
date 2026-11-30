@@ -24,7 +24,7 @@ It rides on Marshal's Word's outline service, so it adds no pass of its own and 
 
 Precedence: gold selected and red marked win; hover adds only where the unit has no outline of Marshal's Word. A hovered company that becomes a marked target takes the red, and keeps it when the cursor leaves.
 
-Cost: one pick per outline pass (every 0.25 s of mission time), and a contour is written only for units whose wanted colour changed.
+Cost: one pick per outline pass (every 0.25 s of real time), and a contour is written only for units whose wanted colour changed.
 
 Restore: the diff clears hover outlines when the cursor leaves the company, no company is selected, the setting goes off, a soldier is no longer an active agent in its slot (`AgentSlotIdentity`), and `ClearAll` / `Drop` at the end of the session or mission, as for Marshal's outlines.
 

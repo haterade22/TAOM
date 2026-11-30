@@ -53,7 +53,7 @@ public class MarshalPatchTests
 
         public void ArraySolved(bool click, int companies) => ArraysSolved.Add((click, companies));
 
-        public void ShapeKept(float widthBefore, float widthAsked)
+        public void ShapeKept(float widthBefore, float widthAsked, int spacingReduction = 0)
         {
         }
 
@@ -432,6 +432,20 @@ public class MarshalPatchTests
     }
 
     [TestMethod]
+    public void TrialKeepShapeOff_TurnsKeepShapeOffAtOnce_AndClearResetsIt()
+    {
+        MarshalHooks.Begin(new Sink());
+        MarshalHooks.Arm(queue: false, keepWidths: false, keepArray: false, arriveTogether: false, keepShape: true);
+        Assert.IsTrue(MarshalHooks.KeepShape);
+
+        MarshalHooks.TrialKeepShapeOff = true;
+        Assert.IsFalse(MarshalHooks.KeepShape);
+
+        MarshalHooks.Clear();
+        Assert.IsFalse(MarshalHooks.TrialKeepShapeOff);
+    }
+
+    [TestMethod]
     public void Array_WithBothSettingsOff_RunsVanillaAtTheFirstTest()
     {
         var sink = new Sink();
@@ -578,6 +592,90 @@ public class MarshalPatchTests
 
         Assert.AreEqual(0, sink.ArraysSolved.Count);
         Assert.AreEqual(0, sink.Marches.Count);
+    }
+
+    [TestMethod]
+    public void AfterVanillaDrag_ClearsDragOrder_EvenWhenNotLeftToVanilla()
+    {
+        MarshalArrayLayout.DragOrder = new List<Formation> { Blank<Formation>() };
+
+        MarshalArrayLayout.AfterVanillaDrag(wantChanges: false, changes: null);
+
+        Assert.IsNull(MarshalArrayLayout.DragOrder);
+    }
+
+    [TestMethod]
+    public void Clear_DropsDragOrderAndDragLeftToVanilla_WhenTheMissionEnds()
+    {
+        MarshalArrayLayout.DragLeftToVanilla = true;
+        MarshalArrayLayout.DragOrder = new List<Formation> { Blank<Formation>() };
+
+        MarshalHooks.Clear();
+
+        Assert.IsFalse(MarshalArrayLayout.DragLeftToVanilla);
+        Assert.IsNull(MarshalArrayLayout.DragOrder);
+    }
+
+    [TestMethod]
+    public void Prefix_EarlyReturn_ClearsStaleDragState_SoAfterVanillaDragReportsNothing()
+    {
+        var sink = new Sink();
+        MarshalHooks.Begin(sink);
+        MarshalHooks.Arm(queue: false, keepWidths: false, keepArray: true, arriveTogether: true);
+        MarshalArrayLayout.DragLeftToVanilla = true;
+        MarshalArrayLayout.DragOrder = new List<Formation> { Blank<Formation>() };
+        IEnumerable<Formation> group = Array.Empty<Formation>();
+        var changes = new List<(Formation, int, float, WorldPosition, Vec2)> { Change(2, 5f, 6f), Change(4, 15f, 16f) };
+
+        var runVanilla = MarshalArrayPatch.Prefix(ref group, new Dictionary<Formation, Formation>(), default, default, false,
+            out _, true, out _, out _, isFormationLayoutVertical: false);
+        MarshalArrayLayout.AfterVanillaDrag(wantChanges: true, changes);
+
+        Assert.IsTrue(runVanilla);
+        Assert.IsFalse(MarshalArrayLayout.DragLeftToVanilla);
+        Assert.IsNull(MarshalArrayLayout.DragOrder);
+        Assert.AreEqual(0, sink.ArraysSolved.Count);
+        Assert.AreEqual(0, sink.Marches.Count);
+    }
+
+    private sealed class FormationsThatSetDragStateAndThrow : IEnumerable<Formation>
+    {
+        public IEnumerator<Formation> GetEnumerator()
+        {
+            MarshalArrayLayout.DragLeftToVanilla = true;
+            MarshalArrayLayout.DragOrder = new List<Formation> { Blank<Formation>() };
+            throw new InvalidOperationException("drag setup broke");
+        }
+
+        System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => GetEnumerator();
+    }
+
+    [TestMethod]
+    public void Prefix_ThrowAfterSettingDragState_ClearsDragState_SoAfterVanillaDragReportsNothing()
+    {
+        try
+        {
+            var sink = new Sink();
+            MarshalHooks.Begin(sink);
+            MarshalHooks.Arm(queue: false, keepWidths: false, keepArray: true, arriveTogether: true);
+            SetCurrentMission(Blank<Mission>());
+            IEnumerable<Formation> group = new FormationsThatSetDragStateAndThrow();
+            var changes = new List<(Formation, int, float, WorldPosition, Vec2)> { Change(2, 5f, 6f), Change(4, 15f, 16f) };
+
+            var runVanilla = MarshalArrayPatch.Prefix(ref group, new Dictionary<Formation, Formation>(), default, default, false,
+                out _, true, out _, out _, isFormationLayoutVertical: true);
+            MarshalArrayLayout.AfterVanillaDrag(wantChanges: true, changes);
+
+            Assert.IsTrue(runVanilla);
+            Assert.IsFalse(MarshalArrayLayout.DragLeftToVanilla);
+            Assert.IsNull(MarshalArrayLayout.DragOrder);
+            Assert.AreEqual(0, sink.ArraysSolved.Count);
+            Assert.AreEqual(0, sink.Marches.Count);
+        }
+        finally
+        {
+            SetCurrentMission(null);
+        }
     }
 
     [TestMethod]

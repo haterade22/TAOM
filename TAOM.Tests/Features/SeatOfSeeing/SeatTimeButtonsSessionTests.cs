@@ -300,4 +300,19 @@ public class SeatTimeButtonsSessionTests
         var clicks = _log.Lines.Where(l => l.Id == SeatChecks.TimeButtonsId && l.Detail.StartsWith("event=click")).Select(l => l.Detail).ToList();
         CollectionAssert.AreEqual(new[] { "event=click key=Quicken" }, clicks);
     }
+
+    [TestMethod]
+    public void Tick_ShowThrowsOrFails_WritesNoShownLine()
+    {
+        _adapter.ShowThrows = new InvalidOperationException("show broke");
+        _sut.Tick();
+        Assert.AreEqual(0, _log.Lines.Count(l => l.Id == SeatChecks.TimeButtonsId));
+
+        var failedAdapter = new FakeSeatTimeButtonsAdapter { ShowSucceeds = false };
+        var failedLog = new RecordingOutcomeLog();
+        var failedSession = new SeatTimeButtonsSession(failedAdapter, _settings, _logger, failedLog);
+        failedSession.Tick();
+        Assert.AreEqual(0, failedLog.Lines.Count(l => l.Id == SeatChecks.TimeButtonsId));
+        Assert.IsFalse(failedSession.ViewModel.IsShown);
+    }
 }

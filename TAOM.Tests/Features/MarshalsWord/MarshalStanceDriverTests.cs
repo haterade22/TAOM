@@ -320,6 +320,27 @@ public class MarshalStanceDriverTests
     }
 
     [TestMethod]
+    public void TheSettingTurnedOffMidBattle_StopsIsEngagedAtOnce_AndResetsThePassCadence()
+    {
+        Begin(StanceKind.MarchAndFight, 1);
+        _field.Enemies = new List<EnemyRead> { new(33, 25f, 0f, 0f, 60) };
+        Pass(1.0);
+        Assert.IsTrue(_driver.IsEngaged(1));
+
+        _settings.Stances = false;
+        Assert.IsFalse(_driver.IsEngaged(1));
+        Pass(1.05);
+        Assert.AreEqual(0, _driver.Count);
+
+        _settings.Stances = true;
+        Begin(StanceKind.MarchAndFight, 1);
+        Pass(1.1);
+
+        Assert.AreEqual(1, _driver.Count);
+        Assert.IsTrue(_driver.IsEngaged(1));
+    }
+
+    [TestMethod]
     public void AQueuedStanceStep_EndsTheOldStanceAtOnce_EvenWhenItsOwnBeginFails()
     {
         Begin(StanceKind.Guard, 1);

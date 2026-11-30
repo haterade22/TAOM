@@ -105,4 +105,19 @@ public class MarshalSessionRangeTests
 
         CollectionAssert.AreEqual(new[] { "drop" }, _screen.DashCalls);
     }
+
+    [TestMethod]
+    public void AChangeOfPlayerTeam_HidesTheArc_AndCountsTheNewTeamAfresh()
+    {
+        _session.OnScreenTick(Frame(time: 1f));
+        Assert.AreEqual(1, _orders.CensusReads.Count);
+
+        _orders.RaiseTeamChanged();
+
+        CollectionAssert.AreEqual(new[] { "hide" }, _screen.DashCalls);
+
+        _session.OnScreenTick(Frame(time: 1.3f));
+
+        Assert.AreEqual(2, _orders.CensusReads.Count);
+    }
 }

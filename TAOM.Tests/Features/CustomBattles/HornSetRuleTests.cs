@@ -20,4 +20,12 @@ public class HornSetRuleTests
         Assert.IsTrue(HornSetRule.CanSwitchSetNow(HornSetRule.StandingSpeedSq - 0.001f));
         Assert.IsFalse(HornSetRule.CanSwitchSetNow(HornSetRule.StandingSpeedSq));
     }
+
+    [TestMethod]
+    public void ABlowerPlayingAHorn_MustWait()
+    {
+        Assert.IsFalse(HornSetRule.CanSwitchSetNow(speedSq: 0f, blowingUntil: 12.5f));
+        Assert.IsFalse(HornSetRule.CanSwitchSetNow(speedSq: 0f, blowingUntil: 0f));
+        Assert.IsTrue(HornSetRule.CanSwitchSetNow(speedSq: 0f, blowingUntil: -1f));
+    }
 }

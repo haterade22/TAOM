@@ -16,6 +16,7 @@ public class MarshalAdapterPinTests
     private const string Module = "Main/Features/MarshalsWord/MarshalsWordModule.cs";
     private const string ScreenAdapter = "Client/Adapters/OrderFlagPool.cs";
     private const string Payload = "Main/Adapters/MarshalOrderPayload.cs";
+    private const string TrialHost = "Client/Features/MarshalsWord/Trial/CommandTrialHost.Marshal.cs";
 
     // Comments stripped and every run of white space made one space, so a pin survives a reformat but not a changed statement.
     private static string Code(string path) => Regex.Replace(RepoPaths.ReadSource(path, stripComments: true), @"\s+", " ");
@@ -195,6 +196,15 @@ public class MarshalAdapterPinTests
     }
 
     [TestMethod]
+    public void MarshalPlanFrontDrag_PlansAClickAtTheShiftedOrigin_BecauseAGroupDragGoesToVanilla()
+    {
+        var plan = Member(TrialHost, "public FrontDrag? MarshalPlanFrontDrag(");
+
+        StringAssert.Contains(plan, "MarshalTrialRules.ClickShift(group, shiftMetres)");
+        StringAssert.Contains(plan, "_dragBegin = point; _dragEnd = point;");
+    }
+
+    [TestMethod]
     public void Read_MapsEveryShapedArrangement_AndKeepsWidthByTheRule()
     {
         // ArrangementOrder.cs:12-22: Circle, Column, Skein and Square keep a width; Line, Loose, Scatter and ShieldWall stretch to the line.
@@ -212,6 +222,12 @@ public class MarshalAdapterPinTests
     public void AfterCommit_AsksForAMarchOnlyForTwoOrMoreCompanies()
     {
         StringAssert.Contains(Member(ArrayLayout, "internal static void AfterCommit("), "if (changes.Count < 2) return;");
+    }
+
+    [TestMethod]
+    public void AfterCommit_PassesSpacingReductionToReportShape()
+    {
+        StringAssert.Contains(Member(ArrayLayout, "internal static void AfterCommit("), "MarshalHooks.ReportShape(changes[0].Item1.Width, changes[0].Item3, changes[0].Item2);");
     }
 
     [TestMethod]
@@ -289,7 +305,8 @@ public class MarshalAdapterPinTests
         // The main agent counts as a unit of his formation: the Formation setter calls AddUnit (v1.5.7 Agent.cs:1176).
         var route = Member(OrderAdapter, "public RouteRead ReadRoute(");
 
-        StringAssert.Contains(route, "var alone = MarshalRouteRules.PlayerAlone(formation.CountOfUnits, ReferenceEquals(Mission.Current?.MainAgent?.Formation, formation));");
+        StringAssert.Contains(route, "var main = Mission.Current?.MainAgent;");
+        StringAssert.Contains(route, "var alone = MarshalRouteRules.PlayerAlone(formation.CountOfUnits, main != null && main.IsPlayerControlled && ReferenceEquals(main.Formation, formation));");
         StringAssert.Contains(route, "aimed, targetPoint, alone);");
     }
 }

@@ -123,7 +123,8 @@ public sealed class HeroAbilitiesMissionLogic : MissionLogic
         {
             if (!_scanned || affectedAgent == null)
                 return;
-            _deferred.RunOrDefer("HeroAbilitiesMissionLogic.OnAgentRemoved", () => _host.Forget(affectedAgent));
+            _deferred.RunOrDefer("HeroAbilitiesMissionLogic.OnAgentRemoved",
+                GuardedRemoval.Wrap("HeroAbilities", "HeroAbilitiesMissionLogic.OnAgentRemoved", () => _host.Forget(affectedAgent)));
         });
     }
 

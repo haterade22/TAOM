@@ -165,7 +165,7 @@ public class ReflectionSiteBindingTests
     // --- Seat of Seeing, the order panel's slowdown: releasing it clears the handler's protected _slowedDownMission with request 864. Missing: the release does nothing, and the battle stays slowed while the panel is held open.
     [DataRow("TaleWorlds.MountAndBlade.GauntletUI.GauntletOrderUIHandler", "GauntletOrderUIHandler", "_slowedDownMission", "Field", "SeatScreenAdapter.cs:392")]
     // --- Seat of Seeing, order panel clicks (Marshal's Word stage M7): the click shield and the relay read the view model a panel widget is bound to through GauntletView's private _viewModel. Missing: the shield falls back to the widget types, the relay is off, and the session writes a fail line on taom.seat-of-seeing.panel-click (reason=site).
-    [DataRow("TaleWorlds.GauntletUI.Data.GauntletView", "GauntletView", "_viewModel", "Field", "SeatPanelRelay.cs:36")]
+    [DataRow("TaleWorlds.GauntletUI.Data.GauntletView", "GauntletView", "_viewModel", "Field", "SeatPanelRelay.cs:37")]
     // --- Seat of Seeing (S2), the field trial only: the focus step reads the handler's reference point (MissionFormationTargetSelectionHandler.cs:36) to see that the pointer reached it. Missing: the step reads NaN and fails.
     [DataRow("TaleWorlds.MountAndBlade.View.MissionViews.MissionFormationTargetSelectionHandler", "MissionFormationTargetSelectionHandler", "_centerOfScreen", "Field", "CommandTrialHost.Seat.cs:24, Patch140_FormationFocusPoint.cs:23")]
     // --- Seat of Seeing (S4): the order panel's transpiler finds the one read of Agent.IsPlayerControlled by its getter, and the classifier asks a view type whether it declares UpdateOverridenCamera. Each is a compile-checked nameof of a public member; a miss fails safe.

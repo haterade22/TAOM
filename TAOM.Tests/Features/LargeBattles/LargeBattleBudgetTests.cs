@@ -143,4 +143,32 @@ public class LargeBattleBudgetTests
                 || largest.Value.BattleSize == 4300, $"{mountedPercent}% / {budget}");
         }
     }
+
+    [DataTestMethod]
+    [DataRow(float.NaN, 1f)]
+    [DataRow(0.75f, float.NaN)]
+    [DataRow(float.PositiveInfinity, 1f)]
+    [DataRow(0.75f, float.PositiveInfinity)]
+    [DataRow(float.NegativeInfinity, 1f)]
+    [DataRow(0.75f, float.NegativeInfinity)]
+    public void Split_NonFiniteRatios_ReturnNull(float ratio, float advantage)
+    {
+        var input = Input(new SideForces(3000, 0), new SideForces(3000, 0), ratio: ratio, advantage: advantage);
+
+        Assert.IsNull(LargeBattleBudget.Split(2000, input));
+        Assert.IsNull(LargeBattleBudget.Largest(2000, 1000, input));
+    }
+
+    [DataTestMethod]
+    [DataRow(-0.01f)]
+    [DataRow(-1f)]
+    [DataRow(1.01f)]
+    [DataRow(2f)]
+    public void Split_MaxSideRatioOutsideZeroToOne_ReturnsNull(float ratio)
+    {
+        var input = Input(new SideForces(300, 0), new SideForces(300, 0), ratio: ratio);
+
+        Assert.IsNull(LargeBattleBudget.Split(100, input));
+        Assert.IsNull(LargeBattleBudget.Largest(100, 50, input));
+    }
 }

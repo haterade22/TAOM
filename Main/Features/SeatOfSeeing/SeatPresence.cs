@@ -23,6 +23,7 @@ internal static class SeatPresence
     private static volatile int _timeCeiling = SeatTimeLadder.Normal;
     private static volatile bool _timeAllowed;
     private static volatile bool _pointerOverTimeButtons;
+    private static volatile bool _pointerOverPanel;
     private static readonly object LookAtLock = new();
     private static bool _lookAtPending;
     private static float _lookAtX;
@@ -114,6 +115,10 @@ internal static class SeatPresence
 
     internal static void SetPointerOverTimeButtons(bool over) => _pointerOverTimeButtons = over;
 
+    internal static bool PointerOverPanel => _pointerOverPanel;
+
+    internal static void SetPointerOverPanel(bool over) => _pointerOverPanel = over;
+
     /// <summary>A double click on a company card stores the ground point to fly the view to. Ignored while the view is not in the Seat.</summary>
     internal static void RequestLookAt(float x, float y)
     {
@@ -158,6 +163,7 @@ internal static class SeatPresence
             _timeCeiling = SeatTimeLadder.Normal;
             _timeAllowed = false;
             _pointerOverTimeButtons = false;
+            _pointerOverPanel = false;
             TakeLookAt(out _, out _);
         }
     }

@@ -319,7 +319,8 @@ internal sealed class MarshalOrderAdapter : IMarshalOrderAdapter
         var aimed = target != null && target.CountOfUnits > 0;
         var there = aimed ? target!.CurrentPosition : default;
         var targetPoint = aimed ? new RoutePoint(there.x, there.y, target!.CachedMedianPosition.GetGroundVec3().z) : default;
-        var alone = MarshalRouteRules.PlayerAlone(formation.CountOfUnits, ReferenceEquals(Mission.Current?.MainAgent?.Formation, formation));
+        var main = Mission.Current?.MainAgent;
+        var alone = MarshalRouteRules.PlayerAlone(formation.CountOfUnits, main != null && main.IsPlayerControlled && ReferenceEquals(main.Formation, formation));
         return new RouteRead(company, position, WalkUnderWay(company), new RoutePoint(order.x, order.y, order.z), aimed, targetPoint, alone);
     }
 
@@ -334,7 +335,7 @@ internal sealed class MarshalOrderAdapter : IMarshalOrderAdapter
     }
 
     /// <remarks>
-    /// The flat range is the engine's own, <c>Mission.GetMissileRange(speed, 0f)</c> (Mission.cs:1900-1903, native 0x6F4670: the speed squared over
+    /// The flat range is the engine's own, <c>Mission.GetMissileRange(speed, 0f)</c> (Mission.cs:1900-1903, native 0x6F46A0: the speed squared over
     /// 9.806 for a height difference of 0 or less, build-spec 651). The two reads at <see cref="MissileRangeRules.CheckHeightMetres"/> are for the
     /// in-game check, so the line shows what the engine answers for a shot from above and from below beside the arc's own vacuum maths, and so is the
     /// formation's own <c>MaximumMissileRange</c> (FormationQuerySystem.cs:448-463: the longest native <c>Agent.GetMissileRange</c> of its soldiers,

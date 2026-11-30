@@ -40,6 +40,17 @@ public class MarshalShapeRulesTests
         Assert.AreEqual(10f, MarshalShapeRules.WidthToSet(ArrayShape.Column, 10f));
     }
 
+    [TestMethod]
+    public void WidthKept_AcceptsEqualOrNudgedWidths_AndRejectsResizedOrBadWidths()
+    {
+        Assert.IsTrue(MarshalShapeRules.WidthKept(12f, 12f));
+        Assert.IsTrue(MarshalShapeRules.WidthKept(12f, 12f + MarshalShapeRules.CircleWidthNudge));
+        Assert.IsFalse(MarshalShapeRules.WidthKept(12f, 20f));
+        Assert.IsFalse(MarshalShapeRules.WidthKept(0f, 0f));
+        Assert.IsFalse(MarshalShapeRules.WidthKept(float.NaN, 12f));
+        Assert.IsFalse(MarshalShapeRules.WidthKept(12f, float.PositiveInfinity));
+    }
+
     // The engine's round trip in float32 (CircularFormation.cs:15-25, 215-225; LineFormation.cs:198): width out of a file count, back into a file count.
     private const float Pi = (float)System.Math.PI;
 

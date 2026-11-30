@@ -125,6 +125,7 @@ public static class CoopMissionRoles
         ["BattleActionBarMissionView"] = CoopMissionRole.Local,
         ["StagedSiegeMissionView"] = CoopMissionRole.Local,
         ["SeatView"] = CoopMissionRole.Local,
+        ["SeatBannersView"] = CoopMissionRole.Local,
         ["MarshalView"] = CoopMissionRole.Local,
         ["BattleCheatMenuView"] = CoopMissionRole.Local,
         [nameof(MissionDiagnosticBehavior)] = CoopMissionRole.Local,

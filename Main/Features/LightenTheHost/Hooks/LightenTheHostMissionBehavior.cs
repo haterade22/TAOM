@@ -2,6 +2,7 @@ using System;
 using TaleWorlds.MountAndBlade;
 using TAOM.Core.Logging;
 using TAOM.Features.AdvancedCombat;
+using TAOM.Features.CoopInterop;
 
 namespace TAOM.Features.LightenTheHost.Hooks;
 
@@ -19,6 +20,8 @@ public sealed class LightenTheHostMissionBehavior : MissionBehavior
     private const float CheckIntervalSeconds = 1f;
 
     private readonly LightenTheHostSession _session;
+    private readonly ICoopSessionProvider _coop;
+    private readonly IDedicatedServerProvider _dedicated;
     private readonly IModLogger _logger;
 
     private float _accumulator = CheckIntervalSeconds;
@@ -27,9 +30,12 @@ public sealed class LightenTheHostMissionBehavior : MissionBehavior
     /// <summary>Other, not Logic: this class derives from MissionBehavior, and Logic makes vanilla add a null to MissionLogics.</summary>
     public override MissionBehaviorType BehaviorType => MissionBehaviorType.Other;
 
-    public LightenTheHostMissionBehavior(LightenTheHostSession session, IModLogger logger)
+    public LightenTheHostMissionBehavior(LightenTheHostSession session, ICoopSessionProvider coop,
+        IDedicatedServerProvider dedicated, IModLogger logger)
     {
         _session = session ?? throw new ArgumentNullException(nameof(session));
+        _coop = coop ?? throw new ArgumentNullException(nameof(coop));
+        _dedicated = dedicated ?? throw new ArgumentNullException(nameof(dedicated));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
     }
 
@@ -38,14 +44,12 @@ public sealed class LightenTheHostMissionBehavior : MissionBehavior
         base.OnMissionTick(dt);
         if (_disabled || _session.IsFinished) return;
 
-        _accumulator += dt;
-        if (_accumulator < CheckIntervalSeconds) return;
-        _accumulator = 0f;
+        if (!LightenTheHostRules.AdvanceCheckClock(ref _accumulator, dt, CheckIntervalSeconds)) return;
 
         try
         {
             var mission = Mission;
-            if (!_session.IsLightened && !LightenTheHostMissionGate.IsEligible(mission)) return;
+            if (!_session.IsLightened && !LightenTheHostMissionGate.IsEligible(mission, _coop, _dedicated)) return;
 
             MissionThreadGuard.NoteCall("LightenTheHostMissionBehavior.Evaluate", _logger.LogWarning);
             _session.Evaluate(mission.Agents.Count);

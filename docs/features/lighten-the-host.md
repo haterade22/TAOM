@@ -35,8 +35,9 @@ override: the global option is the only lever.
   battle whose first wave reaches the threshold is lightened before the fighting; reinforcements that
   bring a battle to the threshold later lighten it then. Once restored, a battle is never lightened
   again.
-- **Gate** (`LightenTheHostMissionGate`): single player (`GameNetwork.IsSessionActive` false, no
-  dedicated server), `Mission.IsFieldBattle`, mode Battle or Deployment, combat type Combat. Campaign
+- **Gate** (`LightenTheHostMissionGate`): single player (`GameNetwork.IsSessionActive` false and
+  `CoopSessionPolicy.IsSinglePlayerAuthority`, so co-op sessions and dedicated servers stand down),
+  `Mission.IsFieldBattle`, mode Battle or Deployment, combat type Combat. Campaign
   field battles and Custom Battle field battles pass; sieges, sally-outs, hideouts, arenas and towns
   never do.
 - **Lowering** (`LightenTheHostRules.Plan`): an option is lowered only when its dropdown names a level,
@@ -140,6 +141,7 @@ would never fire on a standard install.
 
 - `IHostGraphicsOptionsAdapter` (Adapters): `NativeOptions` reads, writes, apply and save.
 - `GraphicsOptionsAdapter.ToOptionIndex`: the shared NaN-safe float-to-index read.
+- `ICoopSessionProvider`, `IDedicatedServerProvider` and `CoopSessionPolicy.IsSinglePlayerAuthority` (CoopInterop): the single-player gate.
 
 ## Tests
 

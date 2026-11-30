@@ -30,7 +30,7 @@ public class TaomOrderColumnClampWidget : Widget
 
         var offset = column.ScaledPositionYOffset;
         var naturalTop = column.GlobalPosition.Y - offset;
-        var shift = MarshalPanelRules.ColumnShift(naturalTop, column.Size.Y, EventManager.PageSize.Y, (BottomMargin + SeatPresence.CardsBottomReserve) * _scaleToUse);
+        var shift = MarshalPanelRules.ColumnShift(naturalTop, column.Size.Y, EventManager.PageSize.Y, BottomMargin * _scaleToUse, (BottomMargin + SeatPresence.CardsBottomReserve) * _scaleToUse);
         column.ScaledPositionYOffset = shift;
     }
 }

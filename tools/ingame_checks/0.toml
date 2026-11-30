@@ -40,6 +40,9 @@ fail = [
   '\[SeatOfSeeing\] expected exactly one Agent\.IsPlayerControlled read',
   '\[PatchApply\] \S*Patch140_\S* (?:FAILED|SKIPPED)',
   '\[ERROR\] \[TAOM\] Seat(?:Hero|Screen)Adapter\.\w+ ran off the main mission thread',
+  '\[SeatOfSeeing\]\[Cards\] (?:the company cards (?:failed|could not|layer failed|prefab is missing)|the order panel.s cards could not be restored)',
+  '\[SeatOfSeeing\]\[Standards\] the company standards (?:failed|could not|prefab is missing)',
+  '\[SeatOfSeeing\]\[Mouse\] the selection rectangle (?:prefab is missing|failed to load)',
 ]
 # A latched fault anywhere in the session fails the entry check too: the fault line must stay at zero, and so must the lines of the
 # feature's own failures (the view could not start, the key could not register, the order ray threw, the order panel's transpiler found
@@ -336,9 +339,10 @@ absence = "not-reached"
 [[check]]
 id = "taom.marshals-word.shape-kept"
 needs = "put one company in Column, Circle, Square or Skein and, with the order panel open, drag a long line on the ground (Keep the Shape on)"
-reached = ['\[Check\] id=taom\.marshals-word\.shape-kept result=pass']
-pass = ['\[Check\] id=taom\.marshals-word\.shape-kept result=pass mission=[0-9]+ kind=drag companies=1$']
+reached = ['\[Check\] id=taom\.marshals-word\.shape-kept result=(pass|fail)']
+pass = ['\[Check\] id=taom\.marshals-word\.shape-kept result=pass mission=[0-9]+ kind=drag companies=1 before=[0-9.]+ asked=[0-9.]+$']
 fail = [
+  '\[Check\] id=taom\.marshals-word\.shape-kept result=fail',
   '\[Check\] id=taom\.marshals-word\.fault result=fail',
   '\[Check\] id=taom\.marshals-word\.array result=fail',
 ]
@@ -686,7 +690,7 @@ absence = "not-reached"
 claim = "a dashed pale gold arc of about 120 degrees lies on the ground in front of each selected company of archers, crossbowmen or javelin throwers, centred on the way it faces; it reaches farther down a slope and less far up one, follows the ground, turns and moves with the company, does not show for a company of mostly melee soldiers, and goes when the panel closes or Range arcs is turned off; arrows loosed at the arc's distance on level ground land near it (they may fall short: the engine's range has no air drag)"
 
 [[human]]
-claim = "the view rises over about 0.7 seconds, then flies with WASD, Space and Z (game keys 14 and 15, rebindable) for up and down, the wheel for height and the mouse to look; the hero takes no movement or combat input"
+claim = "the view rises over about 0.7 seconds, then flies with WASD, Z (game key 15, rebindable) to sink, the wheel for height and the mouse to look (Space shows all routes and does not lift the view); the hero takes no movement or combat input"
 
 [[human]]
 claim = "the same key brings the view back to the hero: in third person with a short glide, from first person at once; the hero's controls work again at once"

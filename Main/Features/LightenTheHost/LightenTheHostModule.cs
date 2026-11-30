@@ -4,6 +4,7 @@ using DryIoc;
 using TAOM.Adapters;
 using TAOM.Composition;
 using TAOM.Core.Logging;
+using TAOM.Features.CoopInterop;
 using TAOM.Features.LightenTheHost.Hooks;
 
 namespace TAOM.Features.LightenTheHost;
@@ -26,6 +27,8 @@ internal sealed class LightenTheHostModule : TaomFeatureModule
                 r.Resolve<LightenTheHostRestorer>(),
                 r.Resolve<ILightenTheHostSettingsProvider>(),
                 r.Resolve<IModLogger>()),
+            r.Resolve<ICoopSessionProvider>(),
+            r.Resolve<IDedicatedServerProvider>(),
             r.Resolve<IModLogger>())),
     };
 

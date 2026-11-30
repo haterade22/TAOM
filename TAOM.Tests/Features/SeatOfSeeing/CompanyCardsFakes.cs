@@ -20,11 +20,13 @@ internal sealed class FakeCompanyCardsAdapter : ICompanyCardsAdapter
     internal bool Panel;
     internal CardKeys Keys;
     internal Exception? ReadThrows;
+    internal bool StripBuilds = true;
     internal (float X, float Y)? Centre = (10f, 20f);
 
     internal readonly List<(bool Shown, bool Clickable)> Strips = new();
     internal readonly List<bool> VanillaWrites = new();
     internal readonly List<(int Index, SeatSelectAction Action)> Selects = new();
+    internal readonly List<int[]> SelectRanges = new();
     internal readonly List<bool> PollDetails = new();
     internal readonly List<string> PortraitAsks = new();
     internal int Drops;
@@ -60,6 +62,14 @@ internal sealed class FakeCompanyCardsAdapter : ICompanyCardsAdapter
 
     public void Select(int index, SeatSelectAction action) => Selects.Add((index, action));
 
+    public void SelectRange(IReadOnlyList<int> indices)
+    {
+        var copy = new int[indices.Count];
+        for (var i = 0; i < indices.Count; i++)
+            copy[i] = indices[i];
+        SelectRanges.Add(copy);
+    }
+
     public bool TryCentre(int index, out float x, out float y)
     {
         x = Centre?.X ?? 0f;
@@ -69,7 +79,11 @@ internal sealed class FakeCompanyCardsAdapter : ICompanyCardsAdapter
 
     public void SetPortrait(CompanyCardVM card, string troopId) => PortraitAsks.Add(troopId);
 
-    public void ShowStrip(CompanyCardsVM vm, bool shown, bool clickable) => Strips.Add((shown, clickable));
+    public bool ShowStrip(CompanyCardsVM vm, bool shown, bool clickable)
+    {
+        Strips.Add((shown, clickable));
+        return shown && StripBuilds;
+    }
 
     public void HideVanillaCards(bool hide) => VanillaWrites.Add(hide);
 

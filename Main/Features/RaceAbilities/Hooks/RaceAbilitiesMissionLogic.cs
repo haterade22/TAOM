@@ -128,7 +128,8 @@ public class RaceAbilitiesMissionLogic : MissionLogic
             var culture = affectedAgent.IsHuman ? CharacterCulture.IdOf(affectedAgent.Character) : null;
             var now = Mission.CurrentTime;
             _deferred.RunOrDefer("RaceAbilitiesMissionLogic.OnAgentRemoved",
-                () => _runtime.Deaths.OnAgentRemoved(affectedAgent, soldier, killer, died, position, team, race, culture, now));
+                GuardedRemoval.Wrap("RaceAbilities", "RaceAbilitiesMissionLogic.OnAgentRemoved",
+                    () => _runtime.Deaths.OnAgentRemoved(affectedAgent, soldier, killer, died, position, team, race, culture, now)));
         });
     }
 

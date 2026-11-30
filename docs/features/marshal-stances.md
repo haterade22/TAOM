@@ -86,12 +86,11 @@ keeps a company in a chase. The distance to an enemy company is its centre less 
 
 ## Configuration
 
-MCM group "Marshal's Word": `MarshalStances` ("Ride to Ruin, Keep Watch", Order 8), default on; `MarshalGuardRadius` ("Guard radius", Order 9),
+MCM group "Marshal's Word": `MarshalStances` ("Ride to Ruin, Keep Watch", Order 9), default on; `MarshalGuardRadius` ("Guard radius", Order 10),
 15 to 100 m, default 40, a value outside the range or not a number reads as 40. Both are client side only and are listed in `CoopSettingsRelevance`
 as not simulation relevant, because Marshal's Word is off in a network session. Texts: `taom_marshal_mcm_stances`, `taom_marshal_mcm_stances_hint`,
 `taom_marshal_mcm_guard_radius`, `taom_marshal_mcm_guard_radius_hint`, `taom_marshal_msg_march_and_fight`, `taom_marshal_msg_guard`, and the key
-rows `str_key_name.TaomMarshalHotKeyCategory_546` and `_547` with their descriptions. The rows are held in `marshal-stances-rows.patch` until they
-can be committed.
+rows `str_key_name.TaomMarshalHotKeyCategory_546` and `_547` with their descriptions. The English rows live in `Main/_Module/ModuleData/taom_module_strings.xml` and `Main/_Module/ModuleData/global_strings.xml`.
 
 ### The keys
 

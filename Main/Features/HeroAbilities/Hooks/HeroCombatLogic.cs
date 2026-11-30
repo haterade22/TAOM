@@ -88,14 +88,14 @@ public sealed class HeroCombatLogic : MissionLogic
             var kind = !blow.IsValid ? "none" : blow.IsMissile ? "missile" : "melee";
             var health = downed ? 0f : affectedAgent.Health;
             var now = Mission.CurrentTime;
-            _deferred.RunOrDefer("HeroCombatLogic.OnAgentRemoved", () =>
+            _deferred.RunOrDefer("HeroCombatLogic.OnAgentRemoved", GuardedRemoval.Wrap("HeroAbilities", "HeroCombatLogic.OnAgentRemoved", () =>
             {
                 if (kill)
                     _ledger.Kill(affectorAgent!);
                 var fell = _ledger.Fell(affectedAgent, now, killer, kind, downed);
                 if (fell != null)
                     _runtime.Logger.LogInfo($"{Tag} {fell.Line(now, health)} state_engine={agentState}");
-            });
+            }));
         });
     }
 

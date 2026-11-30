@@ -43,7 +43,7 @@ internal sealed class MarshalStanceDriver
     internal StanceEntry? EntryOf(int company) => _entries.TryGetValue(company, out var entry) ? entry : null;
 
     /// <summary>The company is charging or halted to shoot on its stance, so the order point it holds is not where its road ends.</summary>
-    internal bool IsEngaged(int company) => _entries.TryGetValue(company, out var entry) && entry.State == StanceState.Engaging;
+    internal bool IsEngaged(int company) => _settings.Stances && _entries.TryGetValue(company, out var entry) && entry.State == StanceState.Engaging;
 
     /// <summary>A Move was given with a stance key held (height last, NaN when unknown): remember it until the next tick.</summary>
     internal void OnMoveGiven(IReadOnlyList<int> companies, float x, float y, StanceKind kind, float z = float.NaN)
@@ -82,7 +82,11 @@ internal sealed class MarshalStanceDriver
     {
         ApplyPending();
         if (!_settings.Stances)
+        {
             _entries.Clear();
+            _nextPass = double.NegativeInfinity;
+            return;
+        }
         var now = _orders.Now;
         if (now < _nextPass)
             return;

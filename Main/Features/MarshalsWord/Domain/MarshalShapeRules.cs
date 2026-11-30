@@ -34,6 +34,13 @@ internal static class MarshalShapeRules
     /// </summary>
     internal const float CircleWidthNudge = 0.01f;
 
+    internal const float WidthMatchTolerance = 0.05f;
+
     /// <summary>The width to hand the engine for a kept shape: a circle's own width nudged up by <see cref="CircleWidthNudge"/>, any other shape's unchanged.</summary>
     internal static float WidthToSet(ArrayShape shape, float width) => shape == ArrayShape.Circle ? width + CircleWidthNudge : width;
+
+    internal static bool WidthKept(float widthBefore, float widthAsked) =>
+        !float.IsNaN(widthBefore) && !float.IsInfinity(widthBefore) && widthBefore > 0f
+        && !float.IsNaN(widthAsked) && !float.IsInfinity(widthAsked)
+        && System.Math.Abs(widthAsked - widthBefore) <= WidthMatchTolerance;
 }
