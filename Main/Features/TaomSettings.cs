@@ -1653,7 +1653,9 @@ public class TaomSettings : AttributeGlobalSettings<TaomSettings>
     [SettingPropertyGroup("{=taom_mcm_group_battle_tactics}Battle Tactics/{=taom_mcm_group_race_abilities}Race Abilities")]
     [SettingPropertyBool("{=taom_mcm_RaceAbilityGlow}Ability Glow and Sparks", Order = 4, RequireRestart = false,
         HintText = "{=taom_mcm_RaceAbilityGlow_hint}A soldier whose ability is active wears a coloured outline: red for fury, steel blue for a guard, violet for dread; the speed and aim abilities stay unlit. Sparks burst on the soldier who fires and on a few of the kin who join him. Only the soldiers nearest the camera are outlined (visuals.maxGlowing in race_abilities.json). Drawn on this client only, and hidden while Hide Battle UI is on.")]
-    public bool RaceAbilityGlow { get; set; } = true;
+    // Renamed from RaceAbilityGlow when the default changed to off: MCM keeps a saved value per property name,
+    // so going back to the old name would bring back every value saved as on.
+    public bool RaceAbilityGlowEffects { get; set; } = false;
 
     // --- Battle Tactics / Hero Auras (#1127) ---
 
