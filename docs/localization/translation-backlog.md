@@ -520,3 +520,17 @@ Record each pending feature's module, source file, exact keys and English text, 
 | `taom_mcm_HordePlunderApplyToPlayer_hint` | When ON (default), your own raids get the bonus when your culture is one of these realms. When OFF, your raids pay as normal (AI lords still get it if 'Apply To AI Lords' is on). | MCM switch tooltip |
 | `taom_mcm_HordePlunderApplyToAi` | Apply To AI Lords | MCM switch |
 | `taom_mcm_HordePlunderApplyToAi_hint` | When ON (default), AI lords of these realms get the raid bonus and choose raids more often. When OFF, they raid and loot as normal (you still get it if 'Apply To Player' is on). | MCM switch tooltip |
+
+## Minimum war length before a War of the Ring victory (#1665)
+
+- Status: pending project-lead translation pass.
+- Source: [issue #1665](https://github.com/haterade22/TAOM/issues/1665).
+- Module: TAOM.
+- English source: `Main/_Module/ModuleData/taom_module_strings.xml`, the two `taom_mcm_MomentumMinWarDays` rows.
+- Target languages: BR, CNs, CNt, DE, FR, IT, JP, KO, PL, RU, SP, TR.
+- Keep the numbers 84 and 168. "Victory" and "War of the Ring" match the wording of the other Momentum settings.
+
+| Key | English source | Context |
+| --- | --- | --- |
+| `taom_mcm_MomentumMinWarDays` | Minimum War Days Before Victory | MCM slider under War of the Ring/Momentum |
+| `taom_mcm_MomentumMinWarDays_hint` | Days the full War of the Ring must last before either side can win, by the threshold or by destroying the other side. A year is 84 days. Default 168 (two years). | MCM slider tooltip |

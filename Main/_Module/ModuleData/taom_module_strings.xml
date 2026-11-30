@@ -7634,5 +7634,9 @@
 	<string id="taom_mcm_HordePlunderApplyToPlayer_hint" text="{=taom_mcm_HordePlunderApplyToPlayer_hint}When ON (default), your own raids get the bonus when your culture is one of these realms. When OFF, your raids pay as normal (AI lords still get it if 'Apply To AI Lords' is on)." />
 	<string id="taom_mcm_HordePlunderApplyToAi" text="{=taom_mcm_HordePlunderApplyToAi}Apply To AI Lords" />
 	<string id="taom_mcm_HordePlunderApplyToAi_hint" text="{=taom_mcm_HordePlunderApplyToAi_hint}When ON (default), AI lords of these realms get the raid bonus and choose raids more often. When OFF, they raid and loot as normal (you still get it if 'Apply To Player' is on)." />
+	<!-- harvested by tools/harvest_literal_loc_keys.py -->
+	<!-- TaomSettings.cs -->
+	<string id="taom_mcm_MomentumMinWarDays" text="{=taom_mcm_MomentumMinWarDays}Minimum War Days Before Victory" />
+	<string id="taom_mcm_MomentumMinWarDays_hint" text="{=taom_mcm_MomentumMinWarDays_hint}Days the full War of the Ring must last before either side can win, by the threshold or by destroying the other side. A year is 84 days. Default 168 (two years)." />
 
 </strings>

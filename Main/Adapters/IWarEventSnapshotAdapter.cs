@@ -18,4 +18,7 @@ public interface IWarEventSnapshotAdapter
     SiegeOutcomeSnapshot FromSiege(Settlement settlement, MobileParty capturerParty);
     RaidOutcomeSnapshot FromRaid(BattleSideEnum winnerSide, RaidEventComponent component);
     ArmyGatheredSnapshot FromArmyGathered(Army army);
+
+    /// <summary>Days since the campaign start, with the fraction; NaN with no campaign.</summary>
+    double GetElapsedCampaignDays();
 }

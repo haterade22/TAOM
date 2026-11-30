@@ -332,6 +332,11 @@ public class TaomSettings : AttributeGlobalSettings<TaomSettings>
         HintText = "{=taom_mcm_MomentumMinPlayerEvents_hint}How many battles/sieges you must take part in before either side can win. Default 5.")]
     public int MomentumMinPlayerEvents { get; set; } = 5;
 
+    [SettingPropertyGroup("{=taom_mcm_group_war_of_the_ring}War of the Ring/{=taom_mcm_group_momentum}Momentum")]
+    [SettingPropertyInteger("{=taom_mcm_MomentumMinWarDays}Minimum War Days Before Victory", 0, 840, Order = 7, RequireRestart = false,
+        HintText = "{=taom_mcm_MomentumMinWarDays_hint}Days the full War of the Ring must last before either side can win, by the threshold or by destroying the other side. A year is 84 days. Default 168 (two years).")]
+    public int MomentumMinWarDaysForVictory { get; set; } = 168;
+
     // --- War of the Ring / Rally (#765) ---
 
     [SettingPropertyGroup("{=taom_mcm_group_war_of_the_ring}War of the Ring/{=taom_mcm_group_rally}Rally")]
