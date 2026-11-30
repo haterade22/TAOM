@@ -5,6 +5,7 @@ using TAOM.Client.Adapters;
 using TAOM.Core.Logging;
 using TAOM.Features.MarshalsWord;
 using TAOM.Features.MarshalsWord.Domain;
+using TAOM.Features.SeatOfSeeing;
 using TAOM.Features.OrderFlagColour;
 
 namespace TAOM.Client.Features.MarshalsWord;
@@ -122,7 +123,7 @@ internal sealed class MarshalSession : IMarshalHookSink
         {
             MarshalHooks.Arm(input.QueueKeyDown && input.PanelOpen, input.WidthsKeyDown && input.PanelOpen, _settings.KeepArray, _settings.ArriveTogether,
                 input.MarkKeyDown && input.PanelOpen, _settings.HollowSquare, _settings.ThrowersFirst && !MarshalHooks.TrialThrowersOff);
-            _showOutlines = _settings.Outlines && (input.PanelOpen || input.IndicatorsDown);
+            _showOutlines = MarshalOutlineRule.Show(_settings.Outlines, input.PanelOpen, input.IndicatorsDown, SeatPresence.CommandMouse);
             if (input.FirePressed)
                 _fire.PressFire();
             if (input.WordPressed)

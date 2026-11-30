@@ -437,6 +437,9 @@ ends up controlling, resolving it from the character-creation culture and the li
   raid included) pay. A militia-only fight and the loot do not.
 - **`per_raid`:** once per raid, only when the village ends Looted (the engine sets that state just
   before it raises `RaidCompleted`), and only to the attacker. Beating the militia first pays nothing.
+  A hero of a culture listed in `configs/horde_plunder.json` earns `per_raid` times that culture's
+  `ResourceRaidMultiplier` (Gundabad, Misty Mountain Orcs, Goblin-town, Blue Craig: x2, so 200;
+  [Horde Plunder](horde-plunder.md), #1645). The tooltip's "Per raid" row shows the scaled value.
 - **`per_siege_victory`:** a won siege assault or siege outside fight.
 - **Hideout clear:** pays both the battle credit and `per_hideout_clear`, on purpose. A "send
   troops" clear raises the completed event twice (from its success menu, then at finalize); only

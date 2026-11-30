@@ -1,0 +1,184 @@
+{
+  "_about": "Troop roles (#1649). A troop's role is a weight and a function. Its traits are the weight row plus the function row, scaled by the culture row, plus the race row, with the troop's own override last. The roles themselves are in troop_roles_generated.json (python tools/troop_roles.py --apply). Doc: docs/features/troop-roles.md.",
+
+  "classifier": {
+    "_armourByTier": "The median armour total of all troops at each engine tier 0 to 10, measured 2026-11-28 with tools/troop_roles.py.",
+    "armourByTier": [18, 20, 23, 41, 72, 118, 155, 177, 194, 195, 205],
+    "lightBelow": 0.8,
+    "heavyFrom": 1.15,
+    "_racesWithoutRole": "A troop of one of these races gets no role from the tool and takes its rules from its race row alone.",
+    "racesWithoutRole": ["cave_troll", "hill_troll"]
+  },
+
+  "_conditions": "Static battle conditions (#1652), read once when a battle opens. dayFrom <= hour < nightFrom is day. A density from its threshold counts as rain, snow or fog. The rain and snow thresholds are estimates: read rain= and snow= on the [TroopRoles] conditions line of a run and tune. Fog is not in use: no conditional row names it. A clear noon battle reported fog=1.00 (run 20261129-015912), so the engine's fog value is not a share of fogginess and its scale is not known; the threshold of 100 is a placeholder, not a measured limit. Measure several atmospheres before a row uses fog.",
+  "conditions": { "dayFrom": 6, "nightFrom": 20, "rainFrom": 0.1, "snowFrom": 0.1, "fogFrom": 100 },
+  "_board": "The team battle board (#1652). winningMargin: how far below the enemy's removed share a side's own must be for the side to be winning, a fraction above 0 and up to 1. driftCeiling: the highest morale the slow drift can lift a soldier to, 50 to 100.",
+  "board": { "winningMargin": 0.1, "driftCeiling": 100 },
+  "_grounds": "Scene-name start to ground (plain, steppe, desert, forest, snow, swamp, mountain). The longest start wins, case ignored. A scene with no start falls back to the battle's map terrain when it has one, so a campaign field battle on a generic battle scene needs no row. The code also reads the map's Mountain, Canyon and Cliff terrain as mountain; whether a campaign battle ever reports them is not verified, so a mountain realm needs its scenes in this table.",
+  "grounds": { "scenes": {
+    "taom_dwarven_moria": "mountain",
+    "taom_dwarves_battle": "mountain",
+    "taom_dwarf_town": "mountain",
+    "taom_haterade_erebor": "mountain",
+    "taom_rohan_castle_helms_deep": "mountain",
+    "taom_mordor_battle_dead_marshes": "swamp"
+  } },
+
+  "_traits": "chargeImpact: melee damage and knockdown chance grow from minSpeed to fullSpeed (the attacker's own speed, m/s). bonusVs: percent more damage against a rider or a mount (mountedPercent) and against a race (races). weakTo: percent more damage taken from the named weapon classes. missileWard: chance to ignore a missile while a shield is in the hand. armorPiercing: share of the victim's armour ignored. rallyAura: morale a second for allies inside radius, up to ceiling. stamina: pool and regen multipliers. might: percent more or less damage dealt, melee or missile. resist: percent less damage taken by type or from missiles, and percent harder to knock down, knock back, unhorse, stagger or frighten (a resistance of the engine's is multiplied by 1 + percent/100; fear scales the dread aura's drain). holdNerve: the troop does not rout. setSpear: a polearm thrust by a man who stands still does more damage to a charging rider or mount and can make the mount rear, shield or no shield. reach: a polearm thrust that hits with the tip can push a man back, and one that misses the tip loses less damage.",
+
+  "weights": {
+    "light": { "stamina": { "pool": 1.15, "regen": 1.1 } },
+    "medium": {},
+    "heavy": { "stamina": { "pool": 0.9, "regen": 0.9 }, "missileWard": { "chance": 0.1 }, "resist": { "knockdownPercent": 20, "staggerPercent": 15 } }
+  },
+
+  "functions": {
+    "line": { "missileWard": { "chance": 0.15 } },
+    "shock": { "chargeImpact": { "minSpeed": 2.0, "fullSpeed": 4.5, "damagePercent": 25, "knockdownChance": 0.15 } },
+    "spear": {
+      "bonusVs": { "mountedPercent": 30, "races": { "cave_troll": 30, "hill_troll": 30 } },
+      "setSpear": { "mountedPercent": 40, "rearChance": 0.35 },
+      "reach": { "knockbackPenetration": 0.08, "nonTipPercent": 100 },
+      "conditional": [ { "when": { "braced": true }, "traits": { "resist": { "piercePercent": 10 } } } ]
+    },
+    "skirmisher": { "stamina": { "pool": 1.1, "regen": 1.1 } },
+    "berserker": {
+      "chargeImpact": { "minSpeed": 2.0, "fullSpeed": 4.5, "damagePercent": 40, "knockdownChance": 0.3 },
+      "armorPiercing": { "share": 0.25 },
+      "stamina": { "pool": 1.2, "regen": 1.0 },
+      "resist": { "staggerPercent": 30, "fearPercent": 50 }
+    },
+    "guard": {
+      "missileWard": { "chance": 0.5 },
+      "rallyAura": { "radius": 8, "moralePerSecond": 1.5, "ceiling": 70 },
+      "resist": { "knockdownPercent": 30, "knockbackPercent": 30, "fearPercent": 25 }
+    },
+    "bowman": {},
+    "crossbowman": { "armorPiercing": { "share": 0.1 } },
+    "melee_cavalry": {},
+    "shock_cavalry": { "chargeImpact": { "minSpeed": 5.0, "fullSpeed": 10.0, "damagePercent": 30, "knockdownChance": 0.0 } },
+    "horse_archer": {},
+    "support": {},
+    "commander": { "rallyAura": { "radius": 12, "moralePerSecond": 2.0, "ceiling": 80 } },
+    "captain": { "rallyAura": { "radius": 8, "moralePerSecond": 1.0, "ceiling": 70 } }
+  },
+
+  "_heroes": "A hero has no weight and no generated row. The general of a side is a commander; every other hero is a captain.",
+
+  "_playerFormations": "The formation each function forms up in for the troops of the player's team, in a field battle (the eight formation names of the order screen). A formation's start position usually follows its name: Infantry, Skirmisher and HeavyInfantry at the front, Ranged at the rear, Cavalry and HeavyCavalry on the left, HorseArcher and LightCavalry on the right (docs/features/troop-roles.md has the engine's exception). siege replaces the mounted formations, which a siege does not have. enabled false gives the engine's own split back.",
+  "playerFormations": {
+    "enabled": true,
+    "field": {
+      "line": "Infantry", "guard": "Infantry",
+      "bowman": "Ranged", "crossbowman": "Ranged",
+      "melee_cavalry": "Cavalry",
+      "horse_archer": "HorseArcher",
+      "skirmisher": "Skirmisher",
+      "shock": "HeavyInfantry", "berserker": "HeavyInfantry",
+      "spear": "LightCavalry",
+      "shock_cavalry": "HeavyCavalry",
+      "support": "Infantry"
+    },
+    "siege": {
+      "line": "Infantry", "guard": "Infantry", "melee_cavalry": "Infantry",
+      "bowman": "Ranged", "crossbowman": "Ranged", "horse_archer": "Ranged",
+      "skirmisher": "Skirmisher", "spear": "Skirmisher",
+      "shock": "HeavyInfantry", "berserker": "HeavyInfantry", "shock_cavalry": "HeavyInfantry",
+      "support": "Infantry"
+    }
+  },
+
+  "_cultures": "scale multiplies every strength value of the culture's troops; functions and weights multiply the strength values that row gives. Strength values are damagePercent, knockdownChance, mountedPercent, race percents, chance, share, moralePerSecond, the might and resist percents, an aura's value, growth and cap, setSpear's percent and rearChance, reach's penetration and nonTipPercent, and the poison rate (TraitMerge.cs); speeds, radius, ceiling and stamina are not scaled.",
+  "_homeGround": "Culture identity (#1652, every culture since 2026-11-29; start values): sway says how a people takes its dead, its numbers and its general's fall; functions scales a function's strengths; a conditional row adds traits on the people's own ground, at night, in a siege, in the shield wall or against odds. The dwarves have mountain and snow and a little on the steppe: their halls use scenes with no row in the ground table, so a battle there takes its ground from the map under the player's party. A bandit culture has its parent people's row. Home ground (#1652): a culture's conditional rows add plain traits on its own ground. Gundabad is a realm of the northern mountains, so snow and mountain are its ground; the Snow Orc tree shares the culture. Last Stand (#1652): a culture's guards and berserkers take less damage and do not rout while their side is outnumbered two to one. Sway (#1652): how a culture's morale answers the battle. casualtyLoss and killGain scale the engine's morale loss when a friend falls and its gain from a kill; numbers and winning weigh the slow drift from the numbers ratio and from who is losing more; leaderLoss is the morale a soldier loses when his side's general falls, leaderRage a melee bonus for some seconds instead. The orc cultures care little about their dead and much about numbers, winning and their chieftain; Isengard's Uruk-hai have no row. Banner aura (#1652): a culture's banner bearers give the allies near them an aura that grows while the bearer lives. Gundabad's standard already gives melee damage in the engine, so its aura is a charge aura (a different value, but on a running melee blow the two multiply): 5 percent more charge damage within 10 m, 3 more each minute up to 20, lost when the bearer falls.",
+  "cultures": {
+    "gundabad": {"functions": {"shock": 1.3, "berserker": 1.3, "shock_cavalry": 1.2}, "bannerAura": [{"kind": "charge", "radius": 10, "value": 5, "growthPerMinute": 3, "cap": 20, "stepSeconds": 30}], "sway": {"casualtyLoss": 0.5, "killGain": 1.2, "numbers": 1.5, "winning": 1.0, "leaderLoss": 35}, "conditional": [{"when": {"ground": ["snow", "mountain"]}, "traits": {"might": {"meleePercent": 8, "missilePercent": 8}}}, {"when": {"outnumbered": 2.0}, "functions": ["guard", "berserker"], "traits": {"resist": {"cutPercent": 15, "piercePercent": 15, "bluntPercent": 15}, "holdNerve": true}}, {"when": {"ground": "steppe"}, "traits": {"might": {"meleePercent": 4, "missilePercent": 4}}}]},
+    "gundabad_raiders": {"functions": {"shock": 1.3, "berserker": 1.3, "shock_cavalry": 1.2}, "bannerAura": [{"kind": "charge", "radius": 10, "value": 5, "growthPerMinute": 3, "cap": 20, "stepSeconds": 30}], "sway": {"casualtyLoss": 0.5, "killGain": 1.2, "numbers": 1.5, "winning": 1.0, "leaderLoss": 35}, "conditional": [{"when": {"ground": ["snow", "mountain"]}, "traits": {"might": {"meleePercent": 8, "missilePercent": 8}}}, {"when": {"outnumbered": 2.0}, "functions": ["guard", "berserker"], "traits": {"resist": {"cutPercent": 15, "piercePercent": 15, "bluntPercent": 15}, "holdNerve": true}}, {"when": {"ground": "steppe"}, "traits": {"might": {"meleePercent": 4, "missilePercent": 4}}}]},
+    "goblin": {"sway": {"casualtyLoss": 0.5, "killGain": 1.2, "numbers": 1.5, "winning": 1.0, "leaderLoss": 35}, "conditional": [{"when": {"ground": "mountain"}, "traits": {"might": {"meleePercent": 6, "missilePercent": 6}}}]},
+    "bluecraig": {"sway": {"casualtyLoss": 0.5, "killGain": 1.2, "numbers": 1.5, "winning": 1.0, "leaderLoss": 35}, "conditional": [{"when": {"ground": "mountain"}, "traits": {"might": {"meleePercent": 6, "missilePercent": 6}}}]},
+    "mistymountainorcs": {"sway": {"casualtyLoss": 0.5, "killGain": 1.2, "numbers": 1.5, "winning": 1.0, "leaderLoss": 35}, "conditional": [{"when": {"ground": "mountain"}, "traits": {"might": {"meleePercent": 6, "missilePercent": 6}}}]},
+    "feral_orcs": {"sway": {"casualtyLoss": 0.5, "killGain": 1.2, "numbers": 1.5, "winning": 1.0, "leaderLoss": 35}},
+    "mordor": {"sway": {"casualtyLoss": 0.5, "killGain": 1.2, "numbers": 1.5, "winning": 1.0, "leaderLoss": 35}, "conditional": [{"when": {"ground": ["desert", "swamp"]}, "traits": {"might": {"meleePercent": 6, "missilePercent": 6}}}]},
+    "dolguldur": {"sway": {"casualtyLoss": 0.5, "killGain": 1.2, "numbers": 1.5, "winning": 1.0, "leaderLoss": 35}, "conditional": [{"when": {"ground": "forest"}, "traits": {"might": {"meleePercent": 6, "missilePercent": 6}}}]},
+    "isengard": {"functions": {"shock": 1.15, "berserker": 1.2}, "sway": {"casualtyLoss": 0.8, "killGain": 1.0, "numbers": 0.5, "winning": 0.5, "leaderLoss": 20}, "conditional": [{"when": {"shieldWall": true}, "functions": ["line", "guard", "spear"], "traits": {"resist": {"cutPercent": 8, "piercePercent": 8, "bluntPercent": 8}}}]},
+    "rivendell": {"sway": {"casualtyLoss": 1.3, "killGain": 1.0, "numbers": 0.3, "winning": 0.5, "leaderLoss": 25}, "conditional": [{"when": {"ground": "forest"}, "traits": {"might": {"meleePercent": 8, "missilePercent": 8}}}, {"when": {"light": "night"}, "functions": ["bowman"], "traits": {"might": {"missilePercent": 5}}}]},
+    "lindon": {"sway": {"casualtyLoss": 1.3, "killGain": 1.0, "numbers": 0.3, "winning": 0.5, "leaderLoss": 25}, "conditional": [{"when": {"ground": "forest"}, "traits": {"might": {"meleePercent": 8, "missilePercent": 8}}}, {"when": {"light": "night"}, "functions": ["bowman"], "traits": {"might": {"missilePercent": 5}}}]},
+    "lothlorien": {"sway": {"casualtyLoss": 1.3, "killGain": 1.0, "numbers": 0.3, "winning": 0.5, "leaderLoss": 25}, "conditional": [{"when": {"ground": "forest"}, "traits": {"might": {"meleePercent": 10, "missilePercent": 10}}}, {"when": {"light": "night"}, "functions": ["bowman"], "traits": {"might": {"missilePercent": 5}}}]},
+    "mirkwood": {"sway": {"casualtyLoss": 1.3, "killGain": 1.0, "numbers": 0.3, "winning": 0.5, "leaderLoss": 25}, "conditional": [{"when": {"ground": "forest"}, "traits": {"might": {"meleePercent": 10, "missilePercent": 10}}}, {"when": {"light": "night"}, "functions": ["bowman"], "traits": {"might": {"missilePercent": 5}}}]},
+    "mirkwood_stalkers": {"conditional": [{"when": {"ground": "forest"}, "traits": {"might": {"meleePercent": 10, "missilePercent": 10}}}]},
+    "erebor": {"sway": {"casualtyLoss": 0.6, "killGain": 1.0, "numbers": 0.3, "winning": 0.5, "leaderLoss": 15}, "conditional": [{"when": {"ground": ["mountain", "snow"]}, "traits": {"resist": {"cutPercent": 10, "piercePercent": 10, "bluntPercent": 10}}}, {"when": {"ground": "steppe"}, "traits": {"resist": {"cutPercent": 5, "piercePercent": 5, "bluntPercent": 5}}}, {"when": {"outnumbered": 1.5}, "functions": ["line", "guard", "spear"], "traits": {"resist": {"cutPercent": 10, "piercePercent": 10, "bluntPercent": 10}, "holdNerve": true}}]},
+    "eredluin": {"sway": {"casualtyLoss": 0.6, "killGain": 1.0, "numbers": 0.3, "winning": 0.5, "leaderLoss": 15}, "conditional": [{"when": {"ground": ["mountain", "snow"]}, "traits": {"resist": {"cutPercent": 10, "piercePercent": 10, "bluntPercent": 10}}}, {"when": {"ground": "steppe"}, "traits": {"resist": {"cutPercent": 5, "piercePercent": 5, "bluntPercent": 5}}}, {"when": {"outnumbered": 1.5}, "functions": ["line", "guard", "spear"], "traits": {"resist": {"cutPercent": 10, "piercePercent": 10, "bluntPercent": 10}, "holdNerve": true}}]},
+    "erebor_warriors": {"conditional": [{"when": {"ground": ["mountain", "snow"]}, "traits": {"resist": {"cutPercent": 10, "piercePercent": 10, "bluntPercent": 10}}}, {"when": {"ground": "steppe"}, "traits": {"resist": {"cutPercent": 5, "piercePercent": 5, "bluntPercent": 5}}}]},
+    "gondor": {"sway": {"casualtyLoss": 0.8, "killGain": 1.0, "numbers": 0.5, "winning": 0.5, "leaderLoss": 20}, "conditional": [{"when": {"siege": true}, "traits": {"resist": {"cutPercent": 8, "piercePercent": 8, "bluntPercent": 8}}}, {"when": {"shieldWall": true}, "functions": ["line", "guard", "spear"], "traits": {"resist": {"cutPercent": 8, "piercePercent": 8, "bluntPercent": 8}}}]},
+    "arthedain": {"sway": {"casualtyLoss": 0.8, "killGain": 1.0, "numbers": 0.5, "winning": 0.5, "leaderLoss": 20}, "conditional": [{"when": {"ground": "forest"}, "functions": ["bowman"], "traits": {"might": {"missilePercent": 6}}}, {"when": {"outnumbered": 1.5}, "traits": {"might": {"meleePercent": 8}}}]},
+    "cardolan": {"sway": {"casualtyLoss": 0.9, "killGain": 1.0, "numbers": 0.5, "winning": 0.5, "leaderLoss": 20}, "conditional": [{"when": {"ground": "plain"}, "functions": ["shock_cavalry"], "traits": {"might": {"meleePercent": 6}}}, {"when": {"outnumbered": 1.5}, "traits": {"might": {"meleePercent": 6}}}]},
+    "rhudaur": {"functions": {"shock": 1.15}, "sway": {"casualtyLoss": 1.2, "killGain": 1.2, "numbers": 1.0, "winning": 0.8, "leaderLoss": 30}, "conditional": [{"when": {"ground": ["mountain", "forest"]}, "traits": {"might": {"meleePercent": 6}}}]},
+    "umbar": {"sway": {"casualtyLoss": 1.0, "killGain": 1.2, "numbers": 0.8, "winning": 1.0, "leaderLoss": 25}, "conditional": [{"when": {"winning": true}, "traits": {"might": {"meleePercent": 6}}}]},
+    "vlandia": {"sway": {"casualtyLoss": 1.0, "killGain": 1.0, "numbers": 0.3, "winning": 0.5, "leaderRage": {"seconds": 30, "meleePercent": 15}}, "conditional": [{"when": {"ground": ["plain", "steppe"]}, "functions": ["melee_cavalry", "shock_cavalry", "horse_archer"], "traits": {"might": {"meleePercent": 10}}}], "functions": {"shock_cavalry": 1.2}, "bannerAura": [{"kind": "charge", "radius": 10, "value": 5, "growthPerMinute": 3, "cap": 20, "stepSeconds": 30}]},
+    "sturgia": {"sway": {"casualtyLoss": 0.9, "killGain": 1.0, "numbers": 0.5, "winning": 0.5, "leaderLoss": 20}, "conditional": [{"when": {"ground": ["plain", "snow"]}, "functions": ["bowman", "crossbowman"], "traits": {"might": {"missilePercent": 8}}}, {"when": {"siege": true}, "functions": ["bowman", "crossbowman"], "traits": {"might": {"missilePercent": 6}}}]},
+    "southrhovanion": {"sway": {"casualtyLoss": 0.9, "killGain": 1.1, "numbers": 0.5, "winning": 0.5, "leaderLoss": 20}, "conditional": [{"when": {"ground": ["plain", "steppe"]}, "functions": ["shock_cavalry", "horse_archer"], "traits": {"might": {"meleePercent": 8}}}]},
+    "dorwinion": {"sway": {"casualtyLoss": 1.1, "killGain": 1.0, "numbers": 0.8, "winning": 0.5, "leaderLoss": 20}, "conditional": [{"when": {"ground": "plain"}, "traits": {"might": {"meleePercent": 5, "missilePercent": 5}}}]},
+    "anduinvale": {"functions": {"shock": 1.2}, "sway": {"casualtyLoss": 0.8, "killGain": 1.2, "numbers": 0.3, "winning": 0.5, "leaderRage": {"seconds": 30, "meleePercent": 15}}, "conditional": [{"when": {"ground": ["forest", "mountain"]}, "traits": {"might": {"meleePercent": 8}}}]},
+    "angaladh": {"sway": {"casualtyLoss": 0.9, "killGain": 1.0, "numbers": 0.5, "winning": 0.5, "leaderLoss": 20}, "conditional": [{"when": {"ground": "forest"}, "traits": {"might": {"meleePercent": 8, "missilePercent": 8}}}]},
+    "khuzait": {"functions": {"shock_cavalry": 1.1}, "sway": {"casualtyLoss": 0.9, "killGain": 1.1, "numbers": 0.8, "winning": 0.8, "leaderLoss": 25}, "conditional": [{"when": {"ground": ["steppe", "plain"]}, "functions": ["melee_cavalry", "shock_cavalry", "horse_archer"], "traits": {"might": {"meleePercent": 8, "missilePercent": 8}}}]},
+    "aserai": {"functions": {"shock_cavalry": 1.15}, "sway": {"casualtyLoss": 1.0, "killGain": 1.2, "numbers": 0.8, "winning": 0.8, "leaderLoss": 30}, "conditional": [{"when": {"ground": "desert"}, "traits": {"might": {"meleePercent": 8, "missilePercent": 8}}}]},
+    "shaghana": {"sway": {"casualtyLoss": 1.0, "killGain": 1.1, "numbers": 0.8, "winning": 0.8, "leaderLoss": 25}, "conditional": [{"when": {"ground": ["desert", "steppe"]}, "traits": {"might": {"meleePercent": 6, "missilePercent": 6}}}]},
+    "empire": {"functions": {"shock": 1.2}, "sway": {"casualtyLoss": 1.2, "killGain": 1.3, "numbers": 1.2, "winning": 1.0, "leaderLoss": 30}, "conditional": [{"when": {"ground": ["mountain", "forest"]}, "traits": {"might": {"meleePercent": 8}}}]},
+    "battania": {"functions": {"shock_cavalry": 1.1}, "sway": {"casualtyLoss": 0.9, "killGain": 1.1, "numbers": 0.8, "winning": 0.8, "leaderLoss": 25}, "conditional": [{"when": {"ground": ["steppe", "plain"]}, "traits": {"might": {"meleePercent": 6, "missilePercent": 6}}}]},
+    "abanissa": {"sway": {"casualtyLoss": 1.0, "killGain": 1.2, "numbers": 0.8, "winning": 0.8, "leaderLoss": 30}, "conditional": [{"when": {"ground": "desert"}, "traits": {"might": {"meleePercent": 8, "missilePercent": 8}}}]},
+    "dunland_raiders": {"functions": {"shock": 1.2}, "sway": {"casualtyLoss": 1.2, "killGain": 1.3, "numbers": 1.2, "winning": 1.0, "leaderLoss": 30}, "conditional": [{"when": {"ground": ["mountain", "forest"]}, "traits": {"might": {"meleePercent": 8}}}]},
+    "gondor_soldiers": {"sway": {"casualtyLoss": 0.8, "killGain": 1.0, "numbers": 0.5, "winning": 0.5, "leaderLoss": 20}, "conditional": [{"when": {"siege": true}, "traits": {"resist": {"cutPercent": 8, "piercePercent": 8, "bluntPercent": 8}}}, {"when": {"shieldWall": true}, "functions": ["line", "guard", "spear"], "traits": {"resist": {"cutPercent": 8, "piercePercent": 8, "bluntPercent": 8}}}]},
+    "harad_raiders": {"functions": {"shock_cavalry": 1.15}, "sway": {"casualtyLoss": 1.0, "killGain": 1.2, "numbers": 0.8, "winning": 0.8, "leaderLoss": 30}, "conditional": [{"when": {"ground": "desert"}, "traits": {"might": {"meleePercent": 8, "missilePercent": 8}}}]},
+    "rhun_raiders": {"functions": {"shock_cavalry": 1.1}, "sway": {"casualtyLoss": 0.9, "killGain": 1.1, "numbers": 0.8, "winning": 0.8, "leaderLoss": 25}, "conditional": [{"when": {"ground": ["steppe", "plain"]}, "functions": ["melee_cavalry", "shock_cavalry", "horse_archer"], "traits": {"might": {"meleePercent": 8, "missilePercent": 8}}}]},
+    "umbar_corsairs": {"sway": {"casualtyLoss": 1.0, "killGain": 1.2, "numbers": 0.8, "winning": 1.0, "leaderLoss": 25}, "conditional": [{"when": {"winning": true}, "traits": {"might": {"meleePercent": 6}}}]}
+  },
+
+  "_banes": "Bane weapons (#1652): a weapon that does more damage to the listed races. A rule matches by item id, or by the item's culture and weapon class. A missile is matched by its ammunition, so an elven bow's bane is written against elven arrows. wielderCultures limits a rule to the troops of the listed cultures: Gondor and Umbar archers carry elven arrows, and the arrow rule is for elves only. The blade list is every one- and two-handed weapon in the battle kits of the four elven troop files that no other culture's troop carries (2026-11-29); a blade rule has no wielder list, so a player who buys one of these blades gets its bane.",
+  "banes": [
+    { "itemCultures": ["rivendell", "lindon", "lothlorien", "mirkwood"], "weaponClasses": ["Arrow"], "wielderCultures": ["rivendell", "lindon", "lothlorien", "mirkwood", "mirkwood_stalkers"], "races": { "orc": 15, "goblin": 15, "pale_uruk": 15, "uruk": 15, "uruk_hai": 15, "dg_uruk": 15, "berserker": 15 } },
+    { "items": ["he_sword", "mirkwood_sword_a01", "taom_ph_mirkwood_sword_t10", "taom_ph_mirkwood_sword_t8", "taom_ph_wm_rivendell_sword_a01_black_t10", "wm_gf_knight_broadsword", "wm_gf_knight_longsword", "wm_rivendell_sword_a01", "wm_rivendell_sword_a01_black", "wm_rivendell_sword_a01_silver", "wm_rivendell_sword_a02", "wm_rivendell_sword_a02_black", "wm_rivendell_sword_a02_silver"], "races": { "orc": 15, "goblin": 15, "pale_uruk": 15, "uruk": 15, "uruk_hai": 15, "dg_uruk": 15, "berserker": 15 } }
+  ],
+  "_races": "Rules a race carries, added to its troops' role traits. Sun and shadow (#1652): orcs, goblins, the pale Uruks of Gundabad and trolls are weaker by day and stronger at night; uruk, uruk_hai, dg_uruk and berserker have no row and so are exempt. A race under classifier.racesWithoutRole (the trolls) has no role, so this row is all its troops have. Poison (#1652): the missiles of orcs, goblins and the pale Uruks of Gundabad poison the man they hit, on foot or mounted (never a mount), 1.5 health a second for 8 seconds; poison never takes the last point of health.",
+  "races": {
+    "orc": { "poison": { "damagePerSecond": 1.5, "seconds": 8 }, "conditional": [
+      { "when": { "light": "day" }, "traits": { "might": { "meleePercent": -10, "missilePercent": -10 } } },
+      { "when": { "light": "night" }, "traits": { "might": { "meleePercent": 10 } } } ] },
+    "goblin": { "poison": { "damagePerSecond": 1.5, "seconds": 8 }, "conditional": [
+      { "when": { "light": "day" }, "traits": { "might": { "meleePercent": -10, "missilePercent": -10 } } },
+      { "when": { "light": "night" }, "traits": { "might": { "meleePercent": 10 } } } ] },
+    "pale_uruk": { "poison": { "damagePerSecond": 1.5, "seconds": 8 }, "conditional": [
+      { "when": { "light": "day" }, "traits": { "might": { "meleePercent": -10, "missilePercent": -10 } } },
+      { "when": { "light": "night" }, "traits": { "might": { "meleePercent": 10 } } } ] },
+    "cave_troll": { "weakTo": [ { "weaponClasses": ["OneHandedPolearm", "TwoHandedPolearm", "LowGripPolearm"], "thrustOnly": true, "percent": 50 } ], "conditional": [
+      { "when": { "light": "day" }, "traits": { "might": { "meleePercent": -10, "missilePercent": -10 } } },
+      { "when": { "light": "night" }, "traits": { "might": { "meleePercent": 10 } } } ] },
+    "hill_troll": { "weakTo": [ { "weaponClasses": ["OneHandedPolearm", "TwoHandedPolearm", "LowGripPolearm"], "thrustOnly": true, "percent": 50 } ], "conditional": [
+      { "when": { "light": "day" }, "traits": { "might": { "meleePercent": -10, "missilePercent": -10 } } },
+      { "when": { "light": "night" }, "traits": { "might": { "meleePercent": 10 } } } ] }
+  },
+
+  "_overrides": "Berserker and guard cannot be read from a kit. A troop named a berserker is one, at any level. A guard is a high foot troop whose kit role was line and who carries a shield, so the change costs him no trait and his missile ward can work; a spear or shock troop is never made a guard. A role belongs to the troop, so a promoted soldier takes the role of his new troop (the maintainer, 2026-11-29). A row replaces only the part it names: weight, function, or one trait under traits.",
+  "overrides": {
+    "gundabad_berserker": { "function": "berserker" },
+    "gundabad_veteran_berserker": { "function": "berserker" },
+    "gundabad_chosen_of_tharzog": { "function": "guard" },
+    "gundabad_bolgs_ironfang": { "function": "guard" },
+    "goblin_chosen_of_tharzog": { "function": "guard" },
+    "goblin_bolgs_ironfang": { "function": "guard" },
+    "bluecraig_bolgs_ironfang": { "function": "guard" },
+    "mistymountainorcs_bolgs_ironfang": { "function": "guard" },
+    "goblin_berserker": { "function": "berserker" },
+    "goblin_veteran_berserker": { "function": "berserker" },
+    "urukhai_berserker": { "function": "berserker" },
+    "isengard_orc_berserker": { "function": "berserker" },
+    "dunland_bear_berserker": { "function": "berserker" },
+    "gondor_mt_fountain_guard": { "function": "guard" },
+    "erebor_noble_royal_warden": { "function": "guard" },
+    "iron_hills_noble_royal_warden": { "function": "guard" },
+    "eredluin_kings_guard": { "function": "guard" },
+    "orthanc_bodyguard": { "function": "guard" },
+    "dg_khamul_shadow_guard": { "function": "guard" },
+    "mordor_num_temple_guard": { "function": "guard" },
+    "dale_royal_guard": { "function": "guard" },
+    "dragon_wrath_ash_shieldguard": { "function": "guard" }
+  }
+}

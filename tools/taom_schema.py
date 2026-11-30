@@ -1587,6 +1587,7 @@ class Validator:
         "urukhai_berserker": "Uruk-hai berserkers fight bare-chested by design",
         "hill_troll": "KEYForce's hill troll model wears its own cloth; the lotr_troll_* armour is skinned to "
                       "human_skeleton and would float on troll_skeleton_a (2026-09-25)",
+        "gundabad_mountain_troll": "the hill troll under the Gundabad culture (#1649): the same model and reason",
     }
 
     def _armour_slot_coverage(self) -> list:
@@ -2364,6 +2365,7 @@ class Validator:
     _ARMOUR_LADDER_EXEMPT = {
         "cave_troll": "non-humanoid; troll plate at level 51 is its own scale",
         "hill_troll": "non-humanoid, no armour by design (the troll pieces are skinned to human_skeleton)",
+        "gundabad_mountain_troll": "the hill troll under the Gundabad culture (#1649): non-humanoid, no armour by design",
         "harad_elephant_rider": "bespoke mount rider at level 51 in light kit (rebalance_troops.SKIP_TROOP_IDS)",
         "harad_mumakil_rider": "bespoke mount rider at level 51 in light kit (rebalance_troops.SKIP_TROOP_IDS)",
         "gondor_ithilien_ranger": "tier-10 light ranger kit by design (docs/features/gondor-ithilien-ranger.md)",

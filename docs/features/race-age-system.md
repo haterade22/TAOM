@@ -194,17 +194,13 @@ The daily tick iterates all alive heroes to check age-based death. Several optim
 - **Hero lookup:** `KillByOldAge` uses `Hero.Find(heroId)`, a loop over only the dead-or-disabled and alive hero lists in `CampaignObjectManager`, instead of `Hero.FindFirst`, a scan over every character, troops included. The heroes it ages are alive, so the alive list holds them.
 - **Race entry cache** — `RaceAgeService` caches `raceId → RaceAgeEntry` in a `Dictionary<int, RaceAgeEntry>`. The string-based race name lookup (`IRaceManager.GetRaceNameFromId`) happens once per race ID ever, not on every property access for every hero every tick. This cache is purely in-memory on the singleton service — no save/load impact.
 
+## Life and Death Cycle Option
+
+The campaign option that turns ageing, old-age death and births off, and its effect on race lifespans: [life-death-option.md](life-death-option.md).
+
 ---
 
 <!-- backlinks-start auto-generated; edit lint_docs.py / build_backlinks.py to change -->
-
-## Life and Death Cycle Option
-
-TAOM offers the engine's "life and death cycle" switch (option id `IsLifeDeathCycleEnabled`) on its own campaign options screen, so a player does not need the official optional module `BirthAndDeath`. `TaomLifeDeathOptionProvider` (`Client/Features/LifeDeathOption/`) is an `ICampaignOptionProvider` that `CampaignOptionsManager.Initialize` instantiates by reflection. It yields the box on the new-campaign screen (editable, `DisabledLater`) and on the in-game screen (read-only, `Disabled`). `LifeDeathOptionService.ShouldOffer()` returns false when `BirthAndDeath` is among the loaded modules, because the manager does not dedupe and the box would show twice. The option text comes from SandBox's `str_campaign_options_type.IsLifeDeathCycleEnabled` rows, so TAOM adds no string.
-
-With the switch off the engine freezes `Hero.Age` at `Hero._defaultAge` (`Hero.Age`, `BirthDay`, `DeathDay`) and `Hero.CanDie` refuses `DiedOfOldAge`. `_defaultAge` is the template's age, not the age a creator asks for (`Hero.SetInitialValuesFromCharacter`, Hero.cs:2313); only `SetBirthDay` recomputes it. So `ChildCreatorAdapter` calls `SetBirthDay` with the requested age, or every start-of-campaign child would freeze at its adult template's age. Other created heroes (Refuge wardens, field commissions) keep the template's age while the switch is off, which is cosmetic.
-
-Takeover and adoption starts skip the character-creation Options stage (`FactionPickService`), and the in-game copy of the box is read-only, so those starts always keep the cycle on. The engine also stops showing the battle-death hint that asks for the `BirthAndDeath` module, because the option id now exists (`DefaultCampaignOptionsProvider.GetBattleDeathDisabledStatusWithReason`). `RaceAgeBehavior` needs no change: `KillCharacterAction.ApplyByOldAge` goes through `CanDie`, and `PregnancyCampaignBehavior.DailyTickHero` already skips every hero while the switch is off, so `TaomPregnancyModel` is never asked.
 
 ## Referenced by
 

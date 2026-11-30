@@ -222,7 +222,8 @@ first target only, so diff its other targets by hand (#1038): `grep -rlE 'IEnume
     `Modules/<module>/Shaders/D3D11/compressed_shader_cache.sack` (TAOM, `LOTRLOME_Armory`) to a
     backup on E:. The engine reads a sack compiled for the old build and recompiles nothing
     ([engine-bump-history.md](../../../docs/migration/engine-bump-history.md), "Stale shader sack of v1.5.7").
-    Done when the first start rewrites the folder and a kingdom page shows its leader portrait.
+    Done when the first start rewrites the folder and a kingdom page shows its leader portrait. The kingdom page is a
+    campaign screen no driver opens: report the folder rewrite, and name the portrait as a check Mike makes.
 
 ## Phase 5 — Control battles before believing anything
 

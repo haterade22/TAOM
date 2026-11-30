@@ -29,6 +29,7 @@ public class EnlistmentReconcilerTests
     private IServiceDiplomacyService _diplomacy = null!;
     private IInquiryAdapter _inquiry = null!;
     private EnlistmentReconciler _reconciler = null!;
+    private readonly FakeRealTime _clock = new FakeRealTime();
 
     private const double Now = 200.0;
     private const double Grace = 7.0; // EnlistmentCoreConfig default
@@ -44,7 +45,7 @@ public class EnlistmentReconcilerTests
         _partyAdapter.RestorePresence().Returns(true);
         _partyAdapter.ParkNear(Arg.Any<string>()).Returns(true);
         _partyAdapter.SyncPositionTo(Arg.Any<string>()).Returns(true);
-        _attachment = new ServiceAttachmentService(_partyAdapter, Substitute.For<IGameMenuAdapter>(), _logger);
+        _attachment = new ServiceAttachmentService(_partyAdapter, Substitute.For<IGameMenuAdapter>(), _clock, _logger);
         _discharge = new DischargeService(_store, _machine, _partyAdapter, Substitute.For<IEncounterAdapter>(), new EncounterOwnershipPolicy(), Substitute.For<ICommanderLordAdapter>(), Substitute.For<IGameMenuAdapter>(), Substitute.For<IServiceDiplomacyService>(), Substitute.For<IArmyMembershipAdapter>(), Substitute.For<IDesertionPenaltyService>(), _logger, Substitute.For<IServiceHistoryService>());
         _encounter = Substitute.For<IEncounterAdapter>();
         _army = Substitute.For<IArmyMembershipAdapter>();
@@ -52,7 +53,7 @@ public class EnlistmentReconcilerTests
         _inquiry = Substitute.For<IInquiryAdapter>();
         _reconciler = new EnlistmentReconciler(_store, _machine, _attachment, _commander, _discharge,
             new EnlistmentConfigProvider(), _encounter, new EncounterOwnershipPolicy(), Substitute.For<IEnlistmentDiagnosticsSettingsProvider>(),
-            EnlistmentTestDoubles.FeatureOn(), _inquiry, _army, _diplomacy, _logger);
+            EnlistmentTestDoubles.FeatureOn(), _inquiry, _army, _diplomacy, _clock, _logger);
     }
 
     private void MakeEnlisted(EnlistmentState state = EnlistmentState.EnlistedAttached)
@@ -950,6 +951,7 @@ public class EnlistmentReconcilerTests
         LatchedInBattleState();
 
         _reconciler.ReconcileHourly(Now);
+        _clock.ElapsedSeconds += 10.0;
         _reconciler.ReconcileHourly(Now + 1.0);
 
         _encounter.Received(1).Finish(true);
@@ -1027,6 +1029,7 @@ public class EnlistmentReconcilerTests
         _encounter.DidNotReceive().Finish(Arg.Any<bool>());
 
         // Re-anchored, so the ordinary wait still works from the new clock.
+        _clock.ElapsedSeconds += 10.0;
         _reconciler.ReconcileHourly(Now - 100.0 + 1.0);
 
         _encounter.Received(1).Finish(true);
@@ -1058,6 +1061,7 @@ public class EnlistmentReconcilerTests
         OrphanJoinedEncounterWhileAttached();
 
         _reconciler.ReconcileHourly(Now);
+        _clock.ElapsedSeconds += 10.0;
         _reconciler.ReconcileHourly(Now + 1.0);
 
         _encounter.Received(1).Finish(true);
@@ -1134,6 +1138,7 @@ public class EnlistmentReconcilerTests
         OrphanInsideTown();
 
         _reconciler.ReconcileHourly(Now);
+        _clock.ElapsedSeconds += 10.0;
         _reconciler.ReconcileHourly(Now + 1.0);
 
         Assert.AreEqual(EnlistmentState.EnlistedAttached, _store.Record.State);

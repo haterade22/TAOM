@@ -13,6 +13,7 @@
     <TroopWeight id="cave_troll" weight="4.0" />
     -->
     <TroopWeight id="hill_troll" weight="4.0" />
+    <TroopWeight id="gundabad_mountain_troll" weight="4.0" />
 
     <!-- ===== RIVENDELL / IMLADRIS — High Elves ===== -->
     <!-- Level 51 (3.0) -->

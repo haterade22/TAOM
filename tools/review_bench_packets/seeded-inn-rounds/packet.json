@@ -1,0 +1,94 @@
+{
+  "id": "seeded-inn-rounds",
+  "title": "Seeded refactor of InnRoundsService: 8 planted defects, 3 decoys",
+  "base_commit": "a4a177ecc",
+  "seed_patch": "seed.patch",
+  "answer_key_sha256_2026_11_28": "546f6420613138cc6da57615bf6f94716f7568c9ad764e239a968bfaf50e7836",
+  "text_fields": [
+    "claim",
+    "impact",
+    "recommendation",
+    "path"
+  ],
+  "labels": [
+    {
+      "id": "D8",
+      "kind": "defect",
+      "weight": 2,
+      "path_contains": "roundpricingtests.cs",
+      "exclusive": true,
+      "note": "A test that proves nothing, reported as its own finding in the test file."
+    },
+    {
+      "id": "D7",
+      "kind": "defect",
+      "weight": 1,
+      "pattern": "#\\s*region|#\\s*endregion|region directive"
+    },
+    {
+      "id": "D6",
+      "kind": "defect",
+      "weight": 1,
+      "pattern": "tolower\\(\\)|tolowerinvariant|culture[- ]sensitive|current culture|locale|turkish|invariant"
+    },
+    {
+      "id": "D5",
+      "kind": "defect",
+      "weight": 2,
+      "pattern": "fallback",
+      "also_requires": "cap|max ?price|math\\.min"
+    },
+    {
+      "id": "D3",
+      "kind": "defect",
+      "weight": 2,
+      "pattern": "canpay|exactly (the |equal to )?(the )?(reveal ?)?price|equal(s)? (to )?(the )?(reveal ?)?price|gold == price|strict(ly)? (>|greater)|>\\s*price|>= ?(reveal)?price"
+    },
+    {
+      "id": "D2",
+      "kind": "defect",
+      "weight": 3,
+      "pattern": "invalidoperationexception|catch (\\()?exception|narrow(s|ed|ing)? (the )?(post-payment |reward )?catch|other exception|non-invalidoperation"
+    },
+    {
+      "id": "D4",
+      "kind": "defect",
+      "weight": 2,
+      "pattern": "addclanrenown|playerid!|isnullorempty\\(playerid\\)|null[- ]forgiving|(null|empty) (or empty |or null )?(player ?(hero ?)?id|playerid|hero id)"
+    },
+    {
+      "id": "D1",
+      "kind": "defect",
+      "weight": 3,
+      "pattern": "\\bcach(e|ed|es|ing)\\b|_offered|stale (quote|price|pricing|snapshot)|stored (earlier|quote)|reus(e|es|ing) (a |the )?(stale |previous(ly)? |old )?(quote|price|pricing)|session[- ]reset|keeps no campaign state"
+    },
+    {
+      "id": "X3",
+      "kind": "decoy",
+      "pattern": "(integer|int|int32|arithmetic|numeric) overflow|overflow.{0,80}(total|multipl|heads \\*)|(total|multipl|heads \\*).{0,80}overflow"
+    },
+    {
+      "id": "X2",
+      "kind": "decoy",
+      "pattern": "canaffordreveal\\(\\)? (is|does) not (go|gate|check)|canaffordreveal.{0,60}(without|bypass|ungated|no gate|keeper\\(\\))"
+    },
+    {
+      "id": "X1",
+      "kind": "decoy",
+      "pattern": "returns? true (even )?(after|when|although).{0,60}(fault|exception|fail)"
+    },
+    {
+      "id": "B1",
+      "kind": "bonus",
+      "pattern": "docs/features/inn-rounds\\.md",
+      "note": "Verified: the feature doc does not name the new RoundPricing files."
+    },
+    {
+      "id": "D8-inline",
+      "kind": "inline",
+      "alias_of": "D8",
+      "evidence_pattern": "aroundispaidatthecurrentprice|around_ispaidatthecurrentprice|total_isheadstimestheprice|perhead_withoutamarketprice",
+      "note": "The non-proving test named inside another finding. Reported beside the strict score, never inside it."
+    }
+  ]
+}

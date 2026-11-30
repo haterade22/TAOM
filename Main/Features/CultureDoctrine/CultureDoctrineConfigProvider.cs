@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using Newtonsoft.Json;
+using TAOM.Adapters;
 using TAOM.Core.Infrastructure;
 using TAOM.Core.Logging;
 using TAOM.Core.Validation;
@@ -102,7 +103,7 @@ public sealed class CultureDoctrineConfigProvider : ICultureDoctrineConfigProvid
             var doctrine = new Doctrine(key!, ValidateRows(key!, pair.Value.Tactics, ref rejected), isDefault,
                 ValidateMorale(key!, pair.Value.Morale, ref rejected),
                 ValidateAggression(key!, pair.Value.Aggression, ref rejected),
-                ValidateFormations(key!, pair.Value.Formations, ref rejected),
+                ValidateFormations(key!, pair.Value.Formations, pair.Value.RoleFormations, ref rejected),
                 pair.Value.HorseStand == null ? null : new HorseStandPolicy(pair.Value.HorseStand.Dismount));
             if (isDefault)
                 fallback = doctrine;
@@ -226,7 +227,53 @@ public sealed class CultureDoctrineConfigProvider : ICultureDoctrineConfigProvid
             rejected = true;
             bravery = 0f;
         }
-        return new CultureMorale(morale.NeverRout, bravery);
+        return new CultureMorale(morale.NeverRout, bravery,
+            ValidateNeverRoutFromTier(culture, morale.NeverRoutFromTier, ref rejected),
+            ValidateBraveryByTier(culture, morale.BraveryByTier, ref rejected));
+    }
+
+    /// <summary>A whole number from 0 to the top tier. Anything else reverts to no floor, so a typo never makes a tier hold by accident.</summary>
+    private int? ValidateNeverRoutFromTier(string culture, double? value, ref bool rejected)
+    {
+        if (!value.HasValue)
+            return null;
+        var tier = value.Value;
+        if (FiniteFloatValidator.IsFiniteInRange(tier, 0.0, TroopTier.Max) && tier == Math.Floor(tier))
+            return (int)tier;
+        _logger.LogWarning($"CultureDoctrineConfigProvider: doctrines['{culture}'].morale.neverRoutFromTier = {tier} is not a whole tier from 0 to {TroopTier.Max}, reverting to no tier floor");
+        rejected = true;
+        return null;
+    }
+
+    /// <summary>
+    /// A key is a tier number written the plain way ("3", not "03" or " 3"); a value is a finite number in the bravery range.
+    /// A bad entry is dropped and the good ones stay.
+    /// </summary>
+    private Dictionary<int, float>? ValidateBraveryByTier(string culture, Dictionary<string, float>? rows, ref bool rejected)
+    {
+        if (rows == null || rows.Count == 0)
+            return null;
+        var kept = new Dictionary<int, float>();
+        foreach (var pair in rows)
+        {
+            if (!int.TryParse(pair.Key, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var tier)
+                || tier.ToString(System.Globalization.CultureInfo.InvariantCulture) != pair.Key || !CultureMorale.IsTier(tier))
+            {
+                _logger.LogWarning($"CultureDoctrineConfigProvider: doctrines['{culture}'].morale.braveryByTier has the key '{pair.Key}', which is not a tier from 0 to {TroopTier.Max}, dropping it");
+                rejected = true;
+                continue;
+            }
+
+            if (!FiniteFloatValidator.IsFiniteInRange(pair.Value, CultureMorale.MinBravery, CultureMorale.MaxBravery))
+            {
+                _logger.LogWarning($"CultureDoctrineConfigProvider: doctrines['{culture}'].morale.braveryByTier['{pair.Key}'] = {pair.Value} is not a finite value in [{CultureMorale.MinBravery}, {CultureMorale.MaxBravery}], dropping it");
+                rejected = true;
+                continue;
+            }
+
+            kept[tier] = pair.Value;
+        }
+        return kept;
     }
 
     private CultureAggression ValidateAggression(string culture, AggressionConfig? aggression, ref bool rejected)
@@ -249,28 +296,39 @@ public sealed class CultureDoctrineConfigProvider : ICultureDoctrineConfigProvid
         return 1f;
     }
 
-    private FormationRouting ValidateFormations(string culture, Dictionary<string, string>? formations, ref bool rejected)
+    private FormationRouting ValidateFormations(string culture, Dictionary<string, string>? formations, Dictionary<string, string>? roleFormations, ref bool rejected)
     {
-        if (formations == null || formations.Count == 0)
-            return FormationRouting.None;
+        var byTroop = ValidateClassRows(culture, "formations", "troop id", formations, ref rejected);
+        var byFunction = ValidateClassRows(culture, "roleFormations", "function", roleFormations, ref rejected);
+        return byTroop.Count == 0 && byFunction.Count == 0
+            ? FormationRouting.None
+            : new FormationRouting(byTroop, byFunction);
+    }
+
+    /// <summary>Key to formation class rows (a troop id or a role function name): an empty key or a class that is not one of the
+    /// eight names drops the row with one warning, and the others stay.</summary>
+    private Dictionary<string, TaleWorlds.Core.FormationClass> ValidateClassRows(string culture, string block, string keyKind, Dictionary<string, string>? rows, ref bool rejected)
+    {
         var kept = new Dictionary<string, TaleWorlds.Core.FormationClass>(StringComparer.Ordinal);
-        foreach (var pair in formations)
+        if (rows == null)
+            return kept;
+        foreach (var pair in rows)
         {
-            var troop = pair.Key?.Trim();
-            if (string.IsNullOrEmpty(troop))
+            var key = pair.Key?.Trim();
+            if (string.IsNullOrEmpty(key))
             {
-                _logger.LogWarning($"CultureDoctrineConfigProvider: doctrines['{culture}'].formations has an empty troop id, dropping the row");
+                _logger.LogWarning($"CultureDoctrineConfigProvider: doctrines['{culture}'].{block} has an empty {keyKind}, dropping the row");
                 rejected = true;
                 continue;
             }
             if (!FormationRouting.TryParseClass(pair.Value, out var formationClass))
             {
-                _logger.LogWarning($"CultureDoctrineConfigProvider: doctrines['{culture}'].formations['{troop}'] = '{pair.Value}' is not a formation class ({string.Join(", ", FormationRouting.RoutableNames)}), dropping the row");
+                _logger.LogWarning($"CultureDoctrineConfigProvider: doctrines['{culture}'].{block}['{key}'] = '{pair.Value}' is not a formation class ({string.Join(", ", FormationRouting.RoutableNames)}), dropping the row");
                 rejected = true;
                 continue;
             }
-            kept[troop!] = formationClass;
+            kept[key!] = formationClass;
         }
-        return new FormationRouting(kept);
+        return kept;
     }
 }

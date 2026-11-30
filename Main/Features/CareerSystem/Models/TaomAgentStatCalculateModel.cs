@@ -15,6 +15,7 @@ using TAOM.Features.Mumakil;
 using TAOM.Features.RaceAbilities.Hooks;
 using TAOM.Features.Spider;
 using TAOM.Features.Stamina.Hooks;
+using TAOM.Features.TroopRoles.Hooks;
 using TaleWorlds.Core;
 
 namespace TAOM.Features.CareerSystem.Models;
@@ -72,19 +73,19 @@ public class TaomAgentStatCalculateModel : SandboxAgentStatCalculateModel
 
     // Race Abilities: a live ability's knockdown, knock-back and dismount resistance. The engine floors a
     // soldier when the hit beats HealthLimit x (resistance - penetration) (MissionCombatMechanicsHelper).
-    // The player's career counter (#769 E10) raises it last, for the leader's own troops. The engine's weapon, charge
+    // A troop role's resistance (#1652) follows the ability's step; the player's career counter (#769 E10) raises it last, for the leader's own troops. The engine's weapon, charge
     // and dismount knockdown checks all read this; Hammerhand's bashes and kicks get the counter through
     // CombatMechanicsHooks.BuildShieldBashContext instead. TAOM's forced knockdowns never do (Sauron's overhead slam, the
     // elephant-like creature attacks: elephant, mumakil trample and tusk swing, war ram, great elk, Animalia elk and
     // moose; the troll brute-force ring), and the heavy-charge Branch A ignores it.
     public override float GetKnockDownResistance(Agent agent, StrikeType strikeType = StrikeType.Invalid)
-        => CareerTroopHooks.KnockDownResistance(_agentStatService, agent, RaceAbilityHooks.KnockDownResistance(agent, base.GetKnockDownResistance(agent, strikeType)));
+        => CareerTroopHooks.KnockDownResistance(_agentStatService, agent, TroopRoleHooks.KnockDownResistance(agent, RaceAbilityHooks.KnockDownResistance(agent, base.GetKnockDownResistance(agent, strikeType))));
 
     public override float GetKnockBackResistance(Agent agent)
-        => RaceAbilityHooks.KnockBackResistance(agent, base.GetKnockBackResistance(agent));
+        => TroopRoleHooks.KnockBackResistance(agent, RaceAbilityHooks.KnockBackResistance(agent, base.GetKnockBackResistance(agent)));
 
     public override float GetDismountResistance(Agent agent)
-        => RaceAbilityHooks.DismountResistance(agent, base.GetDismountResistance(agent));
+        => TroopRoleHooks.DismountResistance(agent, RaceAbilityHooks.DismountResistance(agent, base.GetDismountResistance(agent)));
 
     // Creature Siege Role: +Infinity for a creature of an active wall battle, base (a banner bearer's 10, else 1) for every other
     // agent. The engine reads this from its asynchronous AI thread, so the hook is a lock-free read of one snapshot.

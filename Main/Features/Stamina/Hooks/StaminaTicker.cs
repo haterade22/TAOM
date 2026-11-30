@@ -313,9 +313,10 @@ public sealed class StaminaTicker
         var character = agent.Character;
         var hero = agent.IsHero;
         var race = _runtime.RaceNameOf(character?.Race);
+        var role = StaminaHooks.RoleOf(character);
         var profile = StaminaService.Profile(tuning.Economy, tuning.Peoples, character?.GetBattleTier() ?? 0, hero,
             hero ? character?.Level ?? 0 : 0, race, CharacterCulture.IdOf(character),
-            agent.SpawnEquipment?.GetTotalWeightOfArmor(true) ?? 0f);
+            agent.SpawnEquipment?.GetTotalWeightOfArmor(true) ?? 0f, role);
         cell.Enrolled = true;
         cell.People = race ?? "unknown";
         cell.Exempt = profile.Exempt;
@@ -338,7 +339,8 @@ public sealed class StaminaTicker
                 held = Math.Min(past, dt);
         }
 
-        return new StaminaSample(now, dt, running, StaminaService.IsBlocking(cell.Type1), held);
+        var boost = running ? 1f : StaminaHooks.RegenBoostOf(agent);
+        return new StaminaSample(now, dt, running, StaminaService.IsBlocking(cell.Type1), held, boost);
     }
 
     // The band for the soldier's stamina now, published for the other threads; then the lock for his controller.

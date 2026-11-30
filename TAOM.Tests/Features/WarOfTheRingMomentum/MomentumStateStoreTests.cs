@@ -85,6 +85,68 @@ public class MomentumStateStoreTests
         Assert.AreEqual(WarOutcome.EvilVictory, restored.State.Victor);
     }
 
+    // ---- War start day (#1665) ----
+
+    [TestMethod]
+    public void SerializeDeserialize_WarStartDay_RoundTrips()
+    {
+        _sut.State.MarkWarStarted();
+        _sut.State.NoteWarStartDay(301.25);
+
+        var restored = new MomentumStateStore(_logger);
+        restored.Deserialize(_sut.Serialize());
+
+        Assert.AreEqual(301.25, restored.State.WarStartDay);
+    }
+
+    [TestMethod]
+    public void Deserialize_StartedWarWithoutStartDay_RestoresZeroSoTheConfiguredDayRules()
+    {
+        _sut.State.MarkWarStarted();
+        var data = _sut.Serialize();
+        data.Remove("warStartDay");
+
+        var restored = new MomentumStateStore(_logger);
+        restored.Deserialize(data);
+
+        Assert.AreEqual(0d, restored.State.WarStartDay);
+    }
+
+    [TestMethod]
+    public void Deserialize_WarNotStarted_HasNoStartDay()
+    {
+        var restored = new MomentumStateStore(_logger);
+        restored.Deserialize(_sut.Serialize());
+
+        Assert.IsNull(restored.State.WarStartDay);
+    }
+
+    [TestMethod]
+    [DataRow("NaN")]
+    [DataRow("Infinity")]
+    [DataRow("abc")]
+    public void Deserialize_BadStartDay_RestoresZeroAndWarns(string raw)
+    {
+        _sut.State.MarkWarStarted();
+        var data = _sut.Serialize();
+        data["warStartDay"] = raw;
+
+        var restored = new MomentumStateStore(_logger);
+        restored.Deserialize(data);
+
+        Assert.AreEqual(0d, restored.State.WarStartDay);
+        _logger.Received().LogWarning(Arg.Is<string>(s => s.Contains("warStartDay")));
+    }
+
+    [TestMethod]
+    public void NoteWarStartDay_SecondCall_KeepsTheFirstDay()
+    {
+        _sut.State.NoteWarStartDay(50);
+        _sut.State.NoteWarStartDay(300);
+
+        Assert.AreEqual(50d, _sut.State.WarStartDay);
+    }
+
     [TestMethod]
     public void SerializeDeserialize_MomentumDivergedFromQueues_PreservesMomentum()
     {
@@ -317,6 +379,7 @@ public class MomentumStateStoreTests
     {
         var server = new MomentumStateStore(_logger);
         server.State.MarkWarStarted();
+        server.State.NoteWarStartDay(45);
         server.State.Evil.AddKingdom("empire_s");
         server.State.Evil.AddEvent(Event(300, 80.0, MomentumActionType.BattleWon, "orcs won"));
         server.PlayerEvents.Add(MomentumActionType.Sieges);
@@ -326,6 +389,7 @@ public class MomentumStateStoreTests
         Assert.IsTrue(_sut.ApplyWarState(server.CaptureWarState()));
 
         Assert.IsTrue(_sut.State.HasWarStarted);
+        Assert.AreEqual(45d, _sut.State.WarStartDay);
         Assert.AreEqual(0, _sut.State.Free.SideMomentum);
         Assert.AreEqual(300, _sut.State.Evil.SideMomentum);
         CollectionAssert.AreEqual(new[] { "empire_s" }, _sut.State.Evil.KingdomIds.ToArray());

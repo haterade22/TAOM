@@ -27,7 +27,8 @@ ALWAYS decompile the target method with `ilspycmd` (`pwsh tools/taom-src.ps1 pat
 - Whether the method is virtual, sealed, or static
 - Correct namespace and class hierarchy
 - Method existence in the installed engine version (see `.claude/pinned-game-version.txt`)
-- Every caller of the target, with the actor each one supplies, whenever the patch infers an actor
+- Every managed caller of the target (name the scope searched; a native caller of an `[MBCallback]` is
+  decompiled or marked UNVERIFIED), with the actor each one supplies, whenever the patch infers an actor
   the signature does not carry (the player, the killer, the owner). Write that caller list into the
   patch doc beside the claim (`lessons/harmony-il.md` "A seam that lacks the actor has more than
   one caller").
@@ -99,10 +100,10 @@ A behavior added through `AddTaomBehavior` gets `OnCreated`, `EarlyStart` and `A
 `EarlyStart`/`AfterStart` reads no campaign static unguarded (adapters.md), keeps every adapter call inside a
 `try` (an exception leaving `AfterStart` is survived by Patch103 and cuts that setup short; with its toggle off it
 restarts the mission load every frame, #699), and a change that makes
-such code run for the first time gets one Custom Battle run.
+such code run for the first time gets one Custom Battle run (`/game-run`; when no run is possible, the `Not-tested:` trailer, `triage-needs-ingame`).
 
 A static a patch reads clears from both teardown paths, `OnMissionScreenFinalize` (or `OnEndMission`) and `OnRemoveBehavior`, through one safe-to-repeat method. A view's finished session is dropped there too: the screen can still tick a removed view (`MissionScreen.cs:3688`).
 
 ## Which thread runs your target (MANDATORY before the first line of a patch)
 
-Read the caller chain up to the thread first. `[MBCallback]` methods run where native decides; off-main is observed for `OnAgentRemoved`, `OnAgentHit` and siblings. On any off-main target shared state takes a lock or a concurrent collection, never registers a blow or spawns, and a team filter is not a thread filter. Table: [mission-frame-threads-and-native-costs.md](../../docs/reference/engine/mission-frame-threads-and-native-costs.md) "Which thread runs your target".
+Read the caller chain up to the thread first. Treat a target the table does not list, whose chain ends in native code, as off-main. `[MBCallback]` methods run where native decides; off-main is observed for `OnAgentRemoved`, `OnAgentHit` and siblings. On any off-main target shared state takes a lock or a concurrent collection, never registers a blow or spawns, and a team filter is not a thread filter. Table: [mission-frame-threads-and-native-costs.md](../../docs/reference/engine/mission-frame-threads-and-native-costs.md) "Which thread runs your target".

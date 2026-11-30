@@ -1,10 +1,17 @@
 ---
 name: review-codex
-description: Use when the maintainer asks for a Codex review, or /ship reaches its Codex phase with a go-ahead. Writes the adversarial prompt, dispatches `codex exec`, verifies each finding.
+description: "Retired 2026-11-28 (#1648), use /review-gemini. User-only; kept because the /improve pipeline still reads this folder."
 argument-hint: "[optional: feature-name or path-to-review.md]"
+disable-model-invocation: true
 ---
 
 # Codex Adversarial Review Pipeline
+
+> **Retired 2026-11-28 (#1648).** Gemini is the outside adversarial reviewer: use `/review-gemini`
+> ([why](../../../docs/features/review-benchmark.md)). This skill is user-only and stays until the
+> `/improve` pipeline (`tools/improve_ctl.py`, its workflows), which reads this folder, is moved.
+> Its Phase 2c sends suspects in the first prompt; `/review-gemini` sends a blind one, on purpose.
+
 
 Codex cost is not a constraint, so do not hedge on it; the consent gate stays (Mike, 2026-08-01). `/deep-review` Step 0 says when his word covers a pass.
 

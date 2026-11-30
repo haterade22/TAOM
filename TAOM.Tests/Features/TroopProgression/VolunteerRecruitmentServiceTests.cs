@@ -3025,6 +3025,7 @@ public class VolunteerRecruitmentServiceTests
            || troopId.EndsWith("_merc")           // tavern mercenaries — hired for gold, not volunteered
            || troopId == "cave_troll"             // non-humanoid monster; deferred pending spider-style spawn support
            || troopId == "hill_troll"             // the same monster rule: a Mordor lord's troll, never a volunteer (2026-09-25)
+           || troopId == "gundabad_mountain_troll" // the same rule for a Gundabad lord's troll (#1649)
            // The howdah crew are placed on an elephant's platform by HowdahCrewSpawner, one per crew frame, and never
            // enter a party roster: no pool offers them and no troop upgrades into them (#627).
            || troopId == ElephantConfig.HowdahCrewCharacterId

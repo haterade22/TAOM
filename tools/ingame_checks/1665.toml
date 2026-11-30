@@ -1,0 +1,34 @@
+# In-game checks for #1665, read by tools/ingame_verdict.py. The lines come from
+# Main/Features/WarOfTheRingMomentum/MomentumVictoryService.cs (MinWarDaysCheckId): when a win is due
+# (threshold or elimination) before the earliest day, it writes "stage=held" and returns no outcome;
+# when a due win passes the earliest day, it writes "stage=allowed" just before the war ends. Each
+# stage writes once per game process. earliest= is the later of the configured Full War day and the
+# day before the war really started, plus Minimum War Days Before Victory.
+# A held line is pass by itself: the win was due and the war went on. The allowed line passes only
+# when its day is not before its earliest day, which the code guarantees, so this check proves the
+# gate ran in a real campaign. It has no fail branch: the code writes no line for a win that ends the
+# war early, so the [[human]] items cover what the log cannot show. Days are whole numbers.
+issue = 1665
+title = "War of the Ring: no victory before a minimum war length"
+fixed_in = "d26a2aafb"   # the trunk commit this change is rebased on; a build before it has no [Check] line
+logs = ["taom"]
+
+[[check]]
+id = "taom.wotr-victory.min-days.held"
+needs = "a campaign with War can be won on and Require Player Participation For Victory off: after the Full War starts, make one side lose its last enrolled kingdom before the earliest day (212 on defaults)"
+reached = ['\[Check\] id=taom\.wotr-victory\.min-days result=\S+ stage=held ']
+pass = ['\[Check\] id=taom\.wotr-victory\.min-days result=pass stage=held day=[0-9]+ earliest=[0-9]+ outcome=(FreeVictory|EvilVictory)']
+absence = "not-reached"
+
+[[check]]
+id = "taom.wotr-victory.min-days.allowed"
+needs = "the same campaign advanced to the earliest day (212 on defaults)"
+reached = ['\[Check\] id=taom\.wotr-victory\.min-days result=\S+ stage=allowed ']
+pass = ['\[Check\] id=taom\.wotr-victory\.min-days result=pass stage=allowed day=[0-9]+ earliest=[0-9]+ outcome=(FreeVictory|EvilVictory)']
+absence = "not-reached"
+
+[[human]]
+claim = "before the earliest day no victory inquiry shows and the War of the Ring map meter stays"
+
+[[human]]
+claim = "on the earliest day the victory inquiry shows and the cross-side wars end in peace"

@@ -20,6 +20,7 @@ Update ALL of the following (checklist):
 | 5. Recruitment tests | `TAOM.Tests/Features/TroopProgression/VolunteerRecruitmentServiceTests.cs` | TDD: write tests FIRST, then implement |
 | 6. NPC references | `Main/_Module/ModuleData/characters/npcs_{culture}.xml` | Check villager upgrade_targets, caravan guard references |
 | 7. Other consumers | villager, lord kits, enlistment, career kits, weights, crown guard, clan spec, art cache | [new-culture-authoring.md](../../docs/ai-includes/new-culture-authoring.md) 3d, with the generator order |
+| 8. A troop made by copying another | every file that names the donor by id | `python tools/check_troop_copy.py <donor id> <new id>` lists each file that names the donor and not the copy: decide every one before review. A validator pass says the references resolve, not that the per-id tables are complete ([lesson](../../docs/reviews/lessons/data-content-cultures.md), "A new troop is a row in every per-id ledger of its line") |
 
 ## Equipment sets are mixed PER SLOT, not chosen whole (MANDATORY before editing any troop roster)
 

@@ -72,6 +72,37 @@ public class DeferredCallbackQueueTests
     }
 
     [TestMethod]
+    public void Drain_AThrowingCallback_StillLeavesDrain_AndKeepsTheRestQueued()
+    {
+        var queue = new DeferredCallbackQueue();
+        var order = new List<int>();
+        queue.Enqueue(() => order.Add(1));
+        queue.Enqueue(() => throw new InvalidOperationException("boom"));
+        queue.Enqueue(() => order.Add(3));
+
+        Assert.ThrowsException<InvalidOperationException>(() => queue.Drain());
+
+        CollectionAssert.AreEqual(new[] { 1 }, order);
+        Assert.AreEqual(1, queue.Count, "Drain keeps its old contract: a guarded caller's own catch decides what happens");
+    }
+
+    [TestMethod]
+    public void DrainEach_AThrowingCallback_DoesNotStopTheOnesBehindIt()
+    {
+        var queue = new DeferredCallbackQueue();
+        var order = new List<int>();
+        queue.Enqueue(() => order.Add(1));
+        queue.Enqueue(() => throw new InvalidOperationException("boom"));
+        queue.Enqueue(() => order.Add(3));
+
+        int ran = queue.DrainEach("TestFeature");
+
+        Assert.AreEqual(3, ran);
+        CollectionAssert.AreEqual(new[] { 1, 3 }, order);
+        Assert.AreEqual(0, queue.Count);
+    }
+
+    [TestMethod]
     public void Enqueue_Null_Throws()
     {
         var queue = new DeferredCallbackQueue();

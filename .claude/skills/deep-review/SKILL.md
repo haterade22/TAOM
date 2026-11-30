@@ -6,7 +6,7 @@ argument-hint: "[feature-name]"
 
 # Deep Review
 
-Scale the review to the risk of the change (Step 2 "Risk tier", Mike 2026-10-22): the tier picks the lenses and the Codex effort, and a second wave runs only when the first finds a HIGH or CRITICAL. Within a tier there is no limit on agents, at most four at a time (Step 2 "Waves of four").
+Scale the review to the risk of the change (Step 2 "Risk tier", Mike 2026-10-22): the tier picks the lenses and the outside review, and a second wave runs only when the first finds a HIGH or CRITICAL. Within a tier there is no limit on agents, at most four at a time (Step 2 "Waves of four").
 
 Run this AFTER completing a feature or fix, BEFORE closing out.
 
@@ -18,22 +18,15 @@ Run this AFTER completing a feature or fix, BEFORE closing out.
 
 The feature or area to review: `$ARGUMENTS` (if empty, review all uncommitted changes).
 
-## Step 0: Codex Independent Pre-Review
+## Step 0: Gates first, then the outside pre-review (Gemini)
 
-**Trigger when:** the Step 2 risk tier is 1 or 2, or `$ARGUMENTS` contains `--codex` (strip `--codex` from the feature name before proceeding). Codex costs no Claude usage and, on 2026-10-22, found the B3 defects that seven Claude lenses missed. Tier 1 runs it under Mike's standing word (2026-11-03); a skipped pass is named in the report as owed before merge. Tier 2 asks once per session; without a yes, report `CODEX: NOT AUTHORIZED` and name the pass as owed before merge. `--codex` is the user's word for that run.
+**Gates first.** Before any reviewer starts, the last `/verify` on this exact diff must be green; when none exists, run the gate tests (`dotnet test TAOM.Tests -p:DisableModuleCopy=true -p:ModuleId= --filter "FullyQualifiedName~GateTests"`) and, for XML, `python tools/data_gates.py`. A red gate is fixed first, or goes into SCOPE NOTES as a fact: a machine check beats a reviewer on a rule.
 
-If triggered:
-1. Identify changed files (same logic as Step 1 below).
-2. **Dispatch Codex directly via Bash** -- Claude does this itself, no terminal hand-off:
-   - Pre-flight: `codex login status` -- expect `Logged in using ChatGPT`. If not, surface the message and continue WITHOUT the Codex pre-review (don't block the Claude agents).
-   - Then read `.claude/skills/deep-review/references/codex-dispatch.md` before you dispatch: follow it to write the focused prompt and run `codex exec` in the background with `timeout: 7200000`.
-3. Continue to Step 1 immediately; do NOT wait for Codex here. The Claude agents run in parallel with the Codex background job.
-4. After all Claude agents complete (Step 2), check if the Codex background job has notified. If yes, read `docs/reviews/raw/codex-prereview-{feature}-{date}.md`. If not yet (Claude agents finish faster on this kind of work), Codex result will arrive later -- proceed with Step 3 using just the Claude agent results and append Codex when it arrives.
-5. Include Codex findings in the Step 3 compiled report as its own section (the CODEX REVIEW block in `.claude/skills/deep-review/references/step3-template.md`).
+**Outside pre-review, trigger when:** the Step 2 risk tier is 1 or 2, or `$ARGUMENTS` contains `--outside` (strip it from the feature name). The outside reviewer is Gemini 4 Neon (Mike, 2026-11-28, #1648; measured in [review-benchmark.md](../../../docs/features/review-benchmark.md)). Tier 1 runs it under Mike's standing word for the outside pass (2026-11-03). Tier 2 asks once per session; without a yes, report `OUTSIDE REVIEW: NOT AUTHORIZED`. A skipped pass is named in the report as owed before merge. `--outside` is the user's word for that run.
 
-If Codex and any Claude agent disagree on a finding, flag the disagreement explicitly — it is valuable signal.
+If triggered, read `.claude/skills/deep-review/references/gemini-dispatch.md` and follow it: it writes the blind prompt, starts the dispatcher in the background and says where the output lands. Do NOT wait for it: go to Step 1, and the lenses run in parallel. Its findings go through Step 2d, then into the Step 3 report as the OUTSIDE REVIEW block. If the dispatcher exits 2 (`agy` missing), surface the message and continue without the outside pass; install nothing.
 
-At tier 3 without `--codex`, skip this step entirely.
+At tier 3 without `--outside`, skip the outside pass; the gates still run.
 
 ## Step 1: Identify Scope
 
@@ -56,13 +49,13 @@ Each lens is a prompt file under `lenses/` (next to this file) that the reviewer
 
 Pick the highest tier any file in scope reaches, and say the tier and why in one line before launching.
 
-| Tier | The change touches | Codex (Step 0) | Claude lenses, one wave |
+| Tier | The change touches | Outside review (Step 0) | Claude lenses, one wave |
 |---|---|---|---|
-| 1 | A Harmony patch, a GameModel, save data or a save definer, co-op authority or sync, DI timing or composition, native or engine calls, a mission or campaign tick, live `TAOM_Map` or Armory data | `ultra` | 5 Data flow, 2 Engine compatibility, plus 7 XML for XML and Tooling for scripts |
-| 2 | Moves between assemblies, build and deploy targets, release tooling, gates and tests, UI that reads game state, plain C# and repo XML or XSLT that no tier 1 row names | `xhigh` | 5 Data flow, plus 7 XML for XML and Tooling for scripts |
+| 1 | A Harmony patch, a GameModel, save data or a save definer, co-op authority or sync, DI timing or composition, native or engine calls, a mission or campaign tick, live `TAOM_Map` or Armory data | 2 runs, merged | 5 Data flow, 2 Engine compatibility, plus 7 XML for XML and Tooling for scripts |
+| 2 | Moves between assemblies, build and deploy targets, release tooling, gates and tests, UI that reads game state, plain C# and repo XML or XSLT that no tier 1 row names | 1 run | 5 Data flow, plus 7 XML for XML and Tooling for scripts |
 | 3 | Docs, comments, harness text only | none | none: `python tools/lint_docs.py --fail-on-drift` and a read |
 
-**Second wave:** only when the first wave or Codex reports a CRITICAL or HIGH. It runs the remaining lenses in scope from the table below on the files involved, with those findings in SCOPE NOTES. A finding at MEDIUM or below is fixed and verified with tests, not re-reviewed. Lens 1 Standards, 3 Efficiency, 4 Completeness and 6 Design run only in a second wave or when Mike asks for a full review: on 2026-10-22 they found mostly naming, citation and comment items that the fix pass and `/verify` catch. Step 3e says which confirmed findings need an RCA file.
+**Second wave:** only when the first wave or the outside review reports a CRITICAL or HIGH that Step 2d confirmed. It runs the remaining lenses in scope from the table below on the files involved, with those findings in SCOPE NOTES. A finding at MEDIUM or below is fixed and verified with tests, not re-reviewed. Lens 1 Standards, 3 Efficiency, 4 Completeness and 6 Design run only in a second wave or when Mike asks for a full review: on 2026-10-22 they found mostly naming, citation and comment items that the fix pass and `/verify` catch. Step 3e says which confirmed findings need an RCA file.
 
 ### Which lenses run (their domains)
 
@@ -93,7 +86,7 @@ SCOPE NOTES: <the change's intent; in shared files, which hunks are this change'
 
 Add only what the lens cannot know. The agent definition already carries the operating-manual briefing and the read-only rules.
 
-**Brief with decisions and facts you read, never your own conclusions stated as facts.** Every lens, and Codex, inherits the premise in the brief, and a false one (an unchecked "nothing else changes") comes back repeated. Under "Deliberate choices" list only what the maintainer decided; put your own readings of the code in SCOPE NOTES as questions. When two lenses disagree on an engine or data fact, read the source yourself before you write either claim into code or a doc ([RCA](../../../docs/reviews/rca-arnor-elite-troops-2026-11-06.md) F8).
+**Brief with decisions and facts you read, never your own conclusions stated as facts.** Every lens inherits the premise in the brief, and a false one (an unchecked "nothing else changes") comes back repeated. Under "Deliberate choices" list only what the maintainer decided; put your own readings of the code in SCOPE NOTES as questions. When two lenses disagree on an engine or data fact, read the source yourself before you write either claim into code or a doc ([RCA](../../../docs/reviews/rca-arnor-elite-troops-2026-11-06.md) F8).
 
 **Triage ordering, spec before quality** (`docs/ai-includes/agent-teams.md` "Subagent review ordering"): resolve Agent 1, 2, 5 and 7 findings before acting on Agent 3 and 6 proposals. A standards violation can make quality feedback moot; don't optimise code that is about to be restructured.
 
@@ -107,9 +100,11 @@ After the core agents complete, assess whether the findings warrant additional f
 
 **Launch additional agents when** the findings or the scope match a trigger in `.claude/skills/deep-review/references/expansions.md`; read it before you decide.
 
-**When a Claude agent and Codex disagree:** re-read the code first. Offer a focused Codex pass only if that leaves it open; it runs on Mike's word.
-
 **The review is done when:** All agents have reported, all disagreements are resolved, no agent's findings suggest an unexplored area, and Step 4 has applied or accounted for every proposal.
+
+## Step 2d: Cross-examination (before any finding becomes a fix)
+
+Read `.claude/skills/review-gemini/references/cross-exam.md` and follow its "Procedure": every outside finding gets a refute pass by a `deep-reviewer`, every Claude CRITICAL or HIGH gets one by Gemini when Step 0 authorized the outside run (without it, send nothing to Gemini and name that pass in the report as owed before merge), and a finding dropped there goes in the report under REFUTED with the line that refutes it.
 
 ## Step 3: Compile Report
 
@@ -117,7 +112,7 @@ After every launched agent completes, compile their results into a single report
 
 ## Step 3e: Root Cause Analysis (a blocking gate before commit, for the findings named here)
 
-Write an RCA file when a confirmed finding (from any agent, or from the Codex pre-review if Step 0 ran) is CRITICAL or HIGH (Agent 7's CRITICAL and a Codex P1 count), reached a player, or repeats a cause already recorded (grep `docs/reviews/rca-*.md` and `docs/reviews/lessons/`). Every other confirmed finding, MEDIUM or LOW, is fixed and proved by its tests and needs no RCA file; when it shows a systemic pattern it still gets its lessons entry below. The goal is to make the same category of bug impossible in future features.
+Write an RCA file when a confirmed finding (from any agent, or from the outside review if Step 0 ran) is CRITICAL or HIGH after Step 2d (Agent 7's CRITICAL counts), reached a player, or repeats a cause already recorded (grep `docs/reviews/rca-*.md` and `docs/reviews/lessons/`). Every other confirmed finding, MEDIUM or LOW, is fixed and proved by its tests and needs no RCA file; when it shows a systemic pattern it still gets its lessons entry below. The goal is to make the same category of bug impossible in future features.
 
 The recurring failure is patching a symptom and never extracting the systemic lesson, so the same category of bug ships again. Severity decides whether an RCA file is written, never whether the lesson is recorded.
 
@@ -157,7 +152,7 @@ Then fill in the IMPROVEMENTS lists and the VERDICT in the Step 3 report. READY 
 
 ## HIGH findings: no silent deferrals
 
-If any agent reports a HIGH-severity finding (Agent 7's CRITICAL counts, as does a Codex P1):
+If any agent reports a HIGH-severity finding (Agent 7's CRITICAL counts, as does an outside HIGH that Step 2d confirmed):
 1. The default action is FIX. Implement the fix in the same session.
 2. If the user explicitly chooses to defer, the deferral MUST be recorded in one of:
    - A GitHub issue (`gh issue create`) with the finding text
@@ -172,4 +167,4 @@ When the verdict is NEEDS FIXES and the user chooses to address findings now:
 
 - If a finding is structural (root cause unclear, multiple symptoms in one area), invoke **`/investigate`** instead of fixing directly — its 6-phase workflow auto-engages `/freeze` and enforces the Iron Law.
 - **Verify each fix at the OUTERMOST gate, not just the layer you edited.** When a fix makes a method's behavior unconditional (or changes its guard semantics), grep every CALLER of that method for early-outs that re-condition it before marking the finding fixed, and note that layer-local regression tests cannot see caller-level gates.
-- After fixes land, re-review the fix diff only when it fixed a CRITICAL or HIGH, or changed runtime behaviour in a tier 1 area: one Codex pass at `high` plus the lens that found it. Fixes for MEDIUM and lower are proven by their tests and `/verify`.
+- After fixes land, re-review the fix diff only when it fixed a CRITICAL or HIGH, or changed runtime behaviour in a tier 1 area: one outside pass (`/review-gemini` Phase 2, one run) when Step 0 authorized the outside run (without it, report that pass as owed), plus the lens that found it. Fixes for MEDIUM and lower are proven by their tests and `/verify`.
