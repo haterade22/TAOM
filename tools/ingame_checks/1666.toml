@@ -16,11 +16,9 @@
 # switches of Battle Tactics/Weapon Choice on.
 issue = 1666
 title = "Weapon Choice: AI soldiers pick polearm or sidearm by siege, skill and cavalry charge"
-# fixed_in names the commit the branch was cut from, already on origin, as docs/features/ingame-verdicts.md asks: the
-# feature commit's own hash is not known when this file is written. A build without the feature writes no
-# taom.weaponchoice [Check] line, so the check below is absence = "not-reached". Pin the feature commit once it is
-# on origin.
-fixed_in = "7b5c4d78c"
+# fixed_in is the feature commit, on origin since 2026-11-29 (feat/polearm-readiness). A build without it writes no
+# taom.weaponchoice [Check] line, so the check below is absence = "not-reached".
+fixed_in = "bf6438d6f"
 logs = ["taom"]
 
 [[check]]
