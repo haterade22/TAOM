@@ -7606,5 +7606,9 @@
 	<string id="taom_loregreet_shagrat_gothmog" text="{=taom_loregreet_shagrat_gothmog}Lieutenant. The pass is watched." />
 	<string id="taom_loregreet_shagrat_gorbag" text="{=taom_loregreet_shagrat_gorbag}Gorbag. Keep your Morgul scum off my stairs." />
 	<!-- ===== END Lore greetings ===== -->
+	<!-- harvested by tools/harvest_literal_loc_keys.py -->
+	<!-- TaomSettings.cs -->
+	<string id="taom_marshal_mcm_order_arrows" text="{=taom_marshal_mcm_order_arrows}Paths of the Host" />
+	<string id="taom_marshal_mcm_order_arrows_hint" text="{=taom_marshal_mcm_order_arrows_hint}While the order panel is open, arrows on the ground show the road of each selected company: green to where it walks and to its orders in turn, red to the enemy company it charges or marks. Default: on." />
 
 </strings>
