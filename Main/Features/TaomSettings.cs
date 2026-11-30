@@ -3393,7 +3393,7 @@ public class TaomSettings : AttributeGlobalSettings<TaomSettings>
 
     [SettingPropertyGroup("{=taom_mcm_group_marshal_s_word}Marshal's Word")]
     [SettingPropertyBool("{=taom_marshal_mcm_keep_shape}Keep the Shape", Order = 10, RequireRestart = false,
-        HintText = "{=taom_marshal_mcm_keep_shape_hint}A company in a column, circle, square or skein keeps its size when you drag a new line: the drag moves and turns it. Line, shield wall, loose and scatter companies still stretch to the line. With two or more companies selected, the shapes keep their size only while Keep the Array is on. Default: on.")]
+        HintText = "{=taom_marshal_mcm_keep_shape_hint}A lone company in a column, circle, square or skein keeps its shape when you drag a new line: the drag moves and turns it. Line, shield wall, loose and scatter companies still stretch to the line. A drag of two or more companies is laid out side by side as in the base game. Default: on.")]
     public bool MarshalKeepShape { get; set; } = TAOM.Features.MarshalsWord.MarshalSettingsProvider.DefaultKeepShape;
 
     // --- Battle Tactics / Dwarf Attacks (#1087) ---

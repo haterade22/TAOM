@@ -53,12 +53,13 @@ internal static class MarshalArrayLayout
         var read = group.Select(Read).ToArray();
         var bipedalRadius = ManagedParameters.Instance.GetManagedParameter(ManagedParametersEnum.BipedalRadius);
         var kind = MarshalArraySolver.Classify(read, lineBegin.AsVec2.x, lineBegin.AsVec2.y, lineEnd.AsVec2.x, lineEnd.AsVec2.y, bipedalRadius);
-        if (kind != ArrayKind.Click)
+        if (kind == ArrayKind.Unusable)
+            return false;
+        if (MarshalShapeRules.LeavesDragToVanilla(kind, group.Count))
         {
-            DragLeftToVanilla = kind == ArrayKind.Drag;
-            if (DragLeftToVanilla)
-                DragOrder = MarshalArraySolver.LineOrder(read, lineBegin.AsVec2.x, lineBegin.AsVec2.y, lineEnd.AsVec2.x, lineEnd.AsVec2.y)
-                    .Select(i => group[i]).ToList();
+            DragLeftToVanilla = true;
+            DragOrder = MarshalArraySolver.LineOrder(read, lineBegin.AsVec2.x, lineBegin.AsVec2.y, lineEnd.AsVec2.x, lineEnd.AsVec2.y)
+                .Select(i => group[i]).ToList();
             return false;
         }
 

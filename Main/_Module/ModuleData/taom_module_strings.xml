@@ -7623,7 +7623,7 @@
 	<!-- harvested by tools/harvest_literal_loc_keys.py -->
 	<!-- TaomSettings.cs -->
 	<string id="taom_marshal_mcm_keep_shape" text="{=taom_marshal_mcm_keep_shape}Keep the Shape" />
-	<string id="taom_marshal_mcm_keep_shape_hint" text="{=taom_marshal_mcm_keep_shape_hint}A company in a column, circle, square or skein keeps its size when you drag a new line: the drag moves and turns it. Line, shield wall, loose and scatter companies still stretch to the line. With two or more companies selected, the shapes keep their size only while Keep the Array is on. Default: on." />
+	<string id="taom_marshal_mcm_keep_shape_hint" text="{=taom_marshal_mcm_keep_shape_hint}A lone company in a column, circle, square or skein keeps its shape when you drag a new line: the drag moves and turns it. Line, shield wall, loose and scatter companies still stretch to the line. A drag of two or more companies is laid out side by side as in the base game. Default: on." />
 	<string id="taom_seat_mcm_company_cards" text="{=taom_seat_mcm_company_cards}Company cards" />
 	<string id="taom_seat_mcm_company_cards_hint" text="{=taom_seat_mcm_company_cards_hint}While you are in the Seat in a battle, a row of cards along the bottom of the screen shows each of your companies: its soldiers, how much of its strength is left, its morale, the ammunition of a ranged company, its role and tier, and a + while reinforcements have just joined it. Click a card to select that company, hold Ctrl or Shift to add or remove it, and double-click to fly the view to it. While the cards show, the order panel hides its own company cards. Default: on." />
 	<!-- CustomBattles -->

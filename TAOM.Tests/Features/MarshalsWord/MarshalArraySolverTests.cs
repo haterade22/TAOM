@@ -339,6 +339,45 @@ public class MarshalArraySolverTests
     }
 
     [TestMethod]
+    public void Solve_DistinctMinWidthAndMax_KeepsWidthOnlyWhenFlagged_AndClampsUnkeptBetweenMinAndMax()
+    {
+        var kept = new[] { Company(1, 0, 0, width: 12f, keepsWidth: true, min: 6f, max: 30f) };
+        var unkept = new[] { Company(1, 0, 0, width: 12f, keepsWidth: false, min: 6f, max: 30f) };
+
+        var keptWide = Drag(kept, 10, 50, 10, 0);
+        Assert.IsTrue(keptWide.Ok);
+        Assert.IsFalse(keptWide.IsLineShort);
+        Assert.AreEqual(12f, Of(keptWide, 1).Width, 1e-5f);
+        Assert.AreEqual(10f, Of(keptWide, 1).X, Tolerance);
+        Assert.AreEqual(25f, Of(keptWide, 1).Y, Tolerance);
+        Assert.AreEqual(1f, Of(keptWide, 1).DirX, 1e-4f);
+        Assert.AreEqual(0f, Of(keptWide, 1).DirY, 1e-4f);
+
+        var keptNarrow = Drag(kept, 20, 5, 12, 5);
+        Assert.IsTrue(keptNarrow.Ok);
+        Assert.IsFalse(keptNarrow.IsLineShort);
+        Assert.AreEqual(12f, Of(keptNarrow, 1).Width, 1e-5f);
+        Assert.AreEqual(16f, Of(keptNarrow, 1).X, Tolerance);
+        Assert.AreEqual(5f, Of(keptNarrow, 1).Y, Tolerance);
+        Assert.AreEqual(0f, Of(keptNarrow, 1).DirX, 1e-4f);
+        Assert.AreEqual(-1f, Of(keptNarrow, 1).DirY, 1e-4f);
+
+        var shortLine = Drag(kept, 0, 0, 5, 0);
+        Assert.IsTrue(shortLine.Ok);
+        Assert.IsTrue(shortLine.IsLineShort);
+
+        var stretched = Drag(unkept, 0, 0, 20, 0);
+        Assert.IsTrue(stretched.Ok);
+        Assert.IsFalse(stretched.IsLineShort);
+        Assert.AreEqual(20f, Of(stretched, 1).Width, 1e-4f);
+
+        var capped = Drag(unkept, 0, 0, 50, 0);
+        Assert.IsTrue(capped.Ok);
+        Assert.IsFalse(capped.IsLineShort);
+        Assert.AreEqual(30f, Of(capped, 1).Width, 1e-4f);
+    }
+
+    [TestMethod]
     public void Solve_OneCompanyThatDoesNotKeepItsWidth_StretchesToTheLine()
     {
         var result = Drag(new[] { Company(1, 0, 0) }, -20, 0, 20, 0);

@@ -24,6 +24,9 @@ internal static class MarshalShapeRules
     /// <summary>The company alone can only be taken in a shaped arrangement with the setting on; checked before the solver runs, so a line company costs no solve per preview frame.</summary>
     internal static bool MayTakeOne(ArrayShape shape, bool keepShape) => TakesOne(shape, keepShape, isLineShort: false);
 
+    internal static bool LeavesDragToVanilla(ArrayKind kind, int companies) =>
+        kind == ArrayKind.Drag && companies >= 2;
+
     /// <summary>
     /// Metres added to a kept circle's width. The width goes in as (FlankWidth + Interval) / PI and comes out through PI * width, the clamp and
     /// GetFileCountFromWidth's truncation (CircularFormation.cs:15-18, 215-225; LineFormation.cs:198); in float32 that round trip can land a hair under
