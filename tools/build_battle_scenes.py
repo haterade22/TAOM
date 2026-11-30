@@ -58,7 +58,8 @@ REGIONS: list[tuple[str, list[int], list[str]]] = [
     ("Gondor: Lamedon, Ringlo, Morthond", [98, 99], MOUNTAIN),
     # Comprehend terrains for the south and west of Gondor.
     ("Gondor: south and west (Comprehend terrains)", rng(97, 108),
-     ["Lotraom_comprehend_battle_terrain_01", "Lotraom_comprehend_battle_terrain_02"]),
+     ["Lotraom_comprehend_battle_terrain_01", "Lotraom_comprehend_battle_terrain_02",
+      "Lotraom_comprehend_battle_terrain_03"]),
     ("Ithilien", [94, 95, 96], FOREST),
     # Rohan, Dunland, Isengard
     ("Rohan", [80, 81, 87, 88, 89],
@@ -131,6 +132,7 @@ CUSTOM: dict[str, tuple[str, str | None]] = {
     "taom_gondor_pelennor_fields_forceatmo": ("Plain", "Low"),
     "Lotraom_comprehend_battle_terrain_01": ("Plain", "Low"),
     "Lotraom_comprehend_battle_terrain_02": ("Plain", "Low"),
+    "Lotraom_comprehend_battle_terrain_03": ("Plain", "Low"),
     CATCH_ALL: ("Plain", None),
 }
 
