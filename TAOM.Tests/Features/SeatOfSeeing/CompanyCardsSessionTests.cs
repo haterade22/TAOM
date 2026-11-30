@@ -351,7 +351,7 @@ public class CompanyCardsSessionTests
     public void Click_WithAModifier_AddsAndRemoves()
     {
         _adapter.Companies = new List<CompanyRead> { Company(0, 50), Company(2, 30) };
-        _adapter.Modifier = true;
+        _adapter.Keys = CardKeys.Ctrl;
         Tick(0f);
         _adapter.Selected.Add(0);
 
@@ -361,6 +361,21 @@ public class CompanyCardsSessionTests
         CardOf(2).ExecuteClick();
 
         CollectionAssert.AreEqual(new[] { (2, SeatSelectAction.Add), (2, SeatSelectAction.Remove) }, _adapter.Selects);
+    }
+
+    [TestMethod]
+    public void Click_ShiftAfterAPlainClick_SelectsTheRangeThroughTheSameWrites()
+    {
+        _adapter.Companies = new List<CompanyRead> { Company(0, 50), Company(2, 30), Company(3, 30), Company(5, 30) };
+        Tick(0f);
+        CardOf(2).ExecuteClick();
+        _adapter.Selects.Clear();
+        _adapter.Keys = CardKeys.Shift;
+        _adapter.Real = 5f;
+
+        CardOf(5).ExecuteClick();
+
+        CollectionAssert.AreEqual(new[] { (2, SeatSelectAction.ReplaceWith), (3, SeatSelectAction.Add), (5, SeatSelectAction.Add) }, _adapter.Selects);
     }
 
     [TestMethod]

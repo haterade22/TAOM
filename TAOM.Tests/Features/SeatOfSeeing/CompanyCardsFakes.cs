@@ -18,7 +18,7 @@ internal sealed class FakeCompanyCardsAdapter : ICompanyCardsAdapter
     internal List<CompanyRead> Companies = new();
     internal readonly HashSet<int> Selected = new();
     internal bool Panel;
-    internal bool Modifier;
+    internal CardKeys Keys;
     internal Exception? ReadThrows;
     internal (float X, float Y)? Centre = (10f, 20f);
 
@@ -56,7 +56,7 @@ internal sealed class FakeCompanyCardsAdapter : ICompanyCardsAdapter
 
     public bool PanelOpen() => Panel;
 
-    public bool ModifierDown() => Modifier;
+    public CardKeys KeysDown() => Keys;
 
     public void Select(int index, SeatSelectAction action) => Selects.Add((index, action));
 
