@@ -13,7 +13,7 @@ public enum DynamicNeeds
     Health = 8,
 }
 
-/// <summary>The troop's formation as the dynamic keys see it: whether he has one, whether it is in the shield wall or the square, how many units it holds.</summary>
+/// <summary>The troop's formation as the dynamic keys see it: whether he has one, whether it is in the shield wall, whether it is braced (a square or a circle), how many units it holds.</summary>
 public readonly struct FormationReading
 {
     public FormationReading(bool known, bool shieldWall, int count, bool square = false)
@@ -28,7 +28,7 @@ public readonly struct FormationReading
 
     public bool ShieldWall { get; }
 
-    /// <summary>The formation stands in the Square arrangement: the stance of a formation braced against horse.</summary>
+    /// <summary>The formation stands in the Square or the Circle arrangement: the two stances of a formation braced against horse.</summary>
     public bool Square { get; }
 
     public int Count { get; }
@@ -96,7 +96,7 @@ public sealed class DynamicCondition
 
     public bool ShieldWall { get; }
 
-    /// <summary>The troop's formation must stand in the Square arrangement (<c>braced</c>): what the two brace behaviours order, and what a player orders himself.</summary>
+    /// <summary>The troop's formation must stand in the Square or the Circle arrangement (<c>braced</c>): what the brace behaviours order, and what a player orders himself.</summary>
     public bool Braced { get; }
 
     /// <summary>The units the troop's formation must hold; zero when the key is not named.</summary>

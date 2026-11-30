@@ -1304,7 +1304,7 @@ class BraceProbeStepTests(unittest.TestCase):
         rows = tuple(names[key] for key in re.findall(r"new SeatTrialStep\((\w+),", source))
         self.assertEqual(rows[-2:], trial.BRACE_STEPS)
         self.assertEqual(trial.BRACE_STEPS, ("brace_probe", "brace_probe_spear"))
-        self.assertEqual(trial.ROLES_STEPS, ("roles_battle", "roles_outnumbered", "roles_spears") + trial.BRACE_STEPS)
+        self.assertEqual(trial.ROLES_STEPS, ("roles_battle", "roles_outnumbered", "roles_spears", "roles_screen") + trial.BRACE_STEPS)
 
     def test_the_brace_row_has_a_handler_in_the_clients_script(self):
         source = (REPO / "Client" / "Features" / "TroopRoles" / "Trial" / "CommandTrialScript.Roles.cs").read_text(encoding="utf-8")
@@ -1441,7 +1441,7 @@ class RolesStepTests(unittest.TestCase):
         names = dict(re.findall(r'const string (\w+) = "(\w+)"', source))
         rows = tuple(names[key] for key in re.findall(r"new SeatTrialStep\((\w+),", source))
         self.assertEqual(rows, trial.ROLES_STEPS)
-        self.assertEqual(trial.ROLES_STEPS, ("roles_battle", "roles_outnumbered", "roles_spears", "brace_probe", "brace_probe_spear"))
+        self.assertEqual(trial.ROLES_STEPS, ("roles_battle", "roles_outnumbered", "roles_spears", "roles_screen", "brace_probe", "brace_probe_spear"))
 
     def test_every_roles_row_has_a_handler_in_the_clients_script(self):
         source = (REPO / "Client" / "Features" / "TroopRoles" / "Trial" / "CommandTrialScript.Roles.cs").read_text(encoding="utf-8")
@@ -1690,6 +1690,80 @@ class RolesSpearsStepTests(unittest.TestCase):
         self.assertTrue(skip_re.search("[Check] id=taom.troop-roles.spear result=skip reason=none-fired set_blows=0 rear_rolls=0 rears=0 reach_thrusts=120 reach_asks=70 reach_knockbacks=0 nontip_blows=0 ai_braces=0 ai_screens=0"))
         self.assertTrue(skip_re.search("[Check] id=taom.troop-roles.spear result=skip reason=no-spear-blows set_blows=0 rear_rolls=0 rears=0 reach_thrusts=0 reach_asks=0 reach_knockbacks=0 nontip_blows=0 ai_braces=0 ai_screens=0"))
         self.assertFalse(pass_re.search("[Check] id=taom.troop-roles.spear result=pass set_blows=1 rear_rolls=0 rears=0 reach_knockbacks=0 nontip_blows=0"), "the old five-count line no longer matches")
+
+
+class RolesScreenStepTests(unittest.TestCase):
+    """The roles_screen step (#1649): the AI side of the spear behaviour. Known by name, left out of a run with no step list, run in a battle of its own beside enter at most, and judged with the step's line."""
+
+    RUN = ("roles_screen",)
+    FACTS = ("live=true calls=912 ai_screens=12 ai_braces=3 ai_rings=4 set_blows=7 rears=2 bonus=5 seconds=91.5 "
+             "watched=88.0 ended=loss allies_start=60 allies_left=40 enemies_start=70 enemies_left=17 archers_start=30 archers_left=11 pictures=1")
+
+    def screen_log(self, line=None, extra=()):
+        return "\n".join([CLEAN_STAMP_LINE, line or pass_line("roles_screen", self.FACTS)] + list(extra) + [UNLOAD_LINE])
+
+    def test_the_screen_step_is_in_the_roles_tuple_where_the_rows_list_has_it(self):
+        source = (REPO / "Main" / "Features" / "TroopRoles" / "RolesTrialRows.cs").read_text(encoding="utf-8")
+        names = dict(re.findall(r'const string (\w+) = "(\w+)"', source))
+        rows = tuple(names[key] for key in re.findall(r"new SeatTrialStep\((\w+),", source))
+        self.assertEqual(rows, trial.ROLES_STEPS)
+        self.assertEqual(trial.ROLES_STEPS.index("roles_screen"), trial.ROLES_STEPS.index("roles_spears") + 1)
+
+    def test_the_screen_row_has_a_handler_in_the_clients_script(self):
+        source = (REPO / "Client" / "Features" / "TroopRoles" / "Trial" / "CommandTrialScript.Roles.cs").read_text(encoding="utf-8")
+        self.assertIn("into[RolesTrialRows.Screen] = s => s.RolesScreen();", source)
+        self.assertIn("IEnumerable<Verdict> RolesScreen()", (REPO / "Client" / "Features" / "TroopRoles" / "Trial" / "CommandTrialScript.RolesScreen.cs").read_text(encoding="utf-8"))
+
+    def test_the_screen_step_is_known_and_is_not_in_the_default_list(self):
+        self.assertIn("roles_screen", trial.KNOWN_STEPS)
+        self.assertNotIn("roles_screen", trial.STEPS)
+        self.assertNotIn("roles_screen", trial.normalised_steps(None))
+        self.assertEqual(len(set(trial.KNOWN_STEPS)), len(trial.KNOWN_STEPS), "no step name is shared by two features")
+
+    def test_the_screen_step_alone_or_beside_enter_is_accepted_in_the_tables_order(self):
+        self.assertEqual(trial.normalised_steps(" Roles_Screen "), self.RUN)
+        self.assertEqual(trial.normalised_steps("roles_screen,enter"), ("enter", "roles_screen"))
+
+    def test_the_screen_step_cannot_share_a_battle_with_another_roles_step(self):
+        for text in ("roles_screen,roles_battle", "roles_battle,roles_screen", "roles_screen,roles_spears", "roles_spears,roles_screen",
+                     "roles_screen,roles_outnumbered", "roles_screen,brace_probe", "brace_probe_spear,roles_screen", "enter,roles_screen,roles_spears"):
+            with self.subTest(steps=text):
+                with self.assertRaisesRegex(ValueError, "roles steps each run in a battle of their own.*roles_screen"):
+                    trial.normalised_steps(text)
+
+    def test_the_screen_step_beside_another_features_step_is_refused(self):
+        for text in ("enter,fly,roles_screen", "roles_screen,hero_falls", "roles_screen,stamina_gate", "enter,crew_mumakil,roles_screen",
+                     "warg_gaits,enter,roles_screen", "enter,spider_gaits,roles_screen", "advance_throwers,roles_screen"):
+            with self.subTest(steps=text):
+                with self.assertRaises(ValueError):
+                    trial.normalised_steps(text)
+
+    def test_the_help_and_the_arm_text_carry_the_screen_step(self):
+        action = next(a for a in trial.build_parser()._actions if a.dest == "steps")
+        self.assertIn("roles_screen", action.help)
+        known = SimpleNamespace(scene="battle_terrain_a", live_limit=420, steps="roles_screen")
+        self.assertIn(("steps", "roles_screen"), trial.arm_pairs(known, "E:/out"))
+
+    def test_a_screen_run_that_passes_exits_zero(self):
+        code, why = judge(FINAL, None, self.screen_log(), steps=self.RUN)
+        self.assertEqual(code, 0, why)
+        self.assertIn("1 steps with a PASS line", why)
+
+    def test_a_screen_run_with_no_line_for_the_step_fails_and_names_it(self):
+        code, why = judge(FINAL, None, "\n".join([CLEAN_STAMP_LINE, UNLOAD_LINE]), steps=self.RUN)
+        self.assertEqual(code, 1)
+        self.assertIn("roles_screen", why)
+
+    def test_a_failed_screen_step_fails_the_run_and_names_the_step(self):
+        line = fail_line("roles_screen", "why=ai_idle live=true calls=300 ai_screens=0 ai_braces=0")
+        code, why = judge(FINAL, None, self.screen_log(line=line), steps=self.RUN)
+        self.assertEqual(code, 1)
+        self.assertIn("roles_screen", why)
+
+    def test_the_picture_name_is_one_the_runner_turns_into_a_png(self):
+        source = (REPO / "Main" / "Features" / "TroopRoles" / "ScreenTrialRules.cs").read_text(encoding="utf-8")
+        self.assertIn('Picture = "hud_roles_screen.bmp"', source)
+        self.assertIn('glob("hud_*.bmp")', (REPO / "tools" / "run_fords_autorun.py").read_text(encoding="utf-8"))
 
 
 if __name__ == "__main__":

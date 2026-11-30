@@ -73,11 +73,12 @@ public class SpearBraceRulesTests
     {
         Assert.IsTrue(SpearBraceRules.TryScreenPoint(0f, 0f, 100f, 0f, out var x, out var y));
         Assert.AreEqual(SpearBraceRules.StandoffMetres, x, 0.001f);
+        Assert.AreEqual(10f, SpearBraceRules.StandoffMetres);
         Assert.AreEqual(0f, y, 0.001f);
 
-        Assert.IsTrue(SpearBraceRules.TryScreenPoint(10f, 10f, 10f, 30f, out x, out y), "horse nearer than twice the standoff: halfway");
+        Assert.IsTrue(SpearBraceRules.TryScreenPoint(10f, 10f, 10f, 22f, out x, out y), "horse 12 m off, nearer than twice the standoff: halfway");
         Assert.AreEqual(10f, x, 0.001f);
-        Assert.AreEqual(20f, y, 0.001f);
+        Assert.AreEqual(16f, y, 0.001f);
     }
 
     [TestMethod]
@@ -90,4 +91,62 @@ public class SpearBraceRulesTests
         Assert.IsFalse(SpearBraceRules.TryScreenPoint(float.NaN, 0f, 10f, 0f, out _, out _));
         Assert.IsFalse(SpearBraceRules.TryScreenPoint(0f, 0f, float.PositiveInfinity, 0f, out _, out _));
     }
+
+    // Spacing chosen for the arithmetic, not read from the game: spear unit 0.5, interval 0.5 (a pitch of 1 m round a rank), rank distance 0.5; archer unit 0.5.
+    // Thirty archers at line spacing stand five a side: a half-diagonal of (5 * 0.5 + 4 * 0.5) / 2 * 1.414213 = 3.18198 m.
+    private static bool Ring(int spears, int friends, out float radius) =>
+        SpearBraceRules.TryRingRadius(spears, friends, 0.5f, 0.5f, 0.5f, 0.5f, out radius);
+
+    [TestMethod]
+    public void TryRingRadius_AddsRanksOutsideTheFriendsBlock_AsTheEnginesDefensiveRingDoes()
+    {
+        Assert.IsTrue(Ring(40, 30, out var radius), "forty spearmen close a ring round thirty archers");
+        Assert.AreEqual(4.68198f, radius, 0.001f, "rank one at 3.68 m holds 24, rank two at 4.68 m holds the other 16: BehaviorDefensiveRing.cs:46-56");
+
+        Assert.IsTrue(Ring(24, 30, out radius), "twenty-four fill the first rank exactly");
+        Assert.AreEqual(3.68198f, radius, 0.001f);
+    }
+
+    [TestMethod]
+    public void TryRingRadius_TooFewToCloseTheFirstRank_OrNobodyToGuard_FormsNoRing()
+    {
+        Assert.IsFalse(Ring(23, 30, out _), "the first rank round thirty archers needs twenty-four");
+        Assert.IsFalse(Ring(40, 0, out _), "nobody to guard");
+        Assert.IsFalse(Ring(SpearBraceRules.MinSpears - 1, 1, out _), "six close a ring round one archer, but seven are no hedge");
+        Assert.IsTrue(Ring(SpearBraceRules.MinSpears, 1, out _));
+    }
+
+    [TestMethod]
+    public void TryRingRadius_NeverPassesTheRingTheSpearmenCanStandInOneRank()
+    {
+        Assert.IsTrue(Ring(SpearBraceRules.MinSpears, 1, out var radius));
+        Assert.AreEqual(8f / (2f * (float)System.Math.PI), radius, 0.001f, "two ranks would reach 1.85 m; the engine clamps a circle to the count times the pitch (CircularFormation.cs:222-223)");
+    }
+
+    [TestMethod]
+    public void TryRingRadius_ASpacingThatIsNotAPositiveNumber_FormsNoRing()
+    {
+        Assert.IsFalse(SpearBraceRules.TryRingRadius(40, 30, 0.5f, float.NaN, 0.5f, 0.5f, out _));
+        Assert.IsFalse(SpearBraceRules.TryRingRadius(40, 30, 0.5f, 0.5f, -0.5f, 0.5f, out _), "a pitch of zero");
+        Assert.IsFalse(SpearBraceRules.TryRingRadius(40, 30, 0.5f, 0.5f, float.NaN, 0.5f, out _));
+        Assert.IsFalse(SpearBraceRules.TryRingRadius(40, 30, 0.5f, 0.5f, 0.5f, float.NaN, out _));
+        Assert.IsFalse(SpearBraceRules.TryRingRadius(40, 30, float.NaN, 0.5f, 0.5f, 0.5f, out _));
+        Assert.IsFalse(SpearBraceRules.TryRingRadius(40, 30, float.PositiveInfinity, 0.5f, 0.5f, 0.5f, out _));
+        Assert.IsFalse(SpearBraceRules.TryRingRadius(40, 30, 0.5f, 0.5f, 0.5f, float.PositiveInfinity, out _));
+    }
+
+    [TestMethod]
+    public void HoldsPost_IsTheRing_OrALineScreenNearItsPoint()
+    {
+        Assert.IsTrue(SpearBraceRules.HoldsPost(true, false, float.NaN), "a ring is its post wherever it stands");
+        Assert.IsTrue(SpearBraceRules.HoldsPost(false, true, SpearBraceRules.AtPostMetres));
+        Assert.IsFalse(SpearBraceRules.HoldsPost(false, true, SpearBraceRules.AtPostMetres + 0.1f), "a line still on its march squares up nowhere near the friends");
+        Assert.IsFalse(SpearBraceRules.HoldsPost(false, false, 0f), "a formation that does not screen has no post");
+        Assert.IsFalse(SpearBraceRules.HoldsPost(false, true, float.NaN));
+        Assert.IsFalse(SpearBraceRules.HoldsPost(false, true, -1f));
+    }
+
+    [TestMethod]
+    public void WeightOf_TheShelter_IsAScreensWeight() =>
+        Assert.AreEqual(SpearBraceRules.ScreenWeight, SpearBraceRules.WeightOf(SpearBraceMode.Shelter));
 }

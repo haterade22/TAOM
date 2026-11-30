@@ -20,6 +20,9 @@ internal static class RolesTrialRows
     /// <summary>The step of #1652 slice 10 that measures the reach trait: sixty spearmen charge sixty swordsmen on foot, and the counts say whether a polearm thrust on a man on foot reached the knock-back seam.</summary>
     internal const string Spears = "roles_spears";
 
+    /// <summary>The step of #1649 that fields the spear behaviour on the AI side: sixty riders of the player charge forty AI spearmen who stand before thirty AI archers, and the counts say whether the AI screened or braced.</summary>
+    internal const string Screen = "roles_screen";
+
     /// <summary>
     /// The step of #1652 slice 10, an experiment: forty pikemen without shields hold a line against forty riders while twelve of them are asked, through their AI input, to brace, and the counts show
     /// whether the engine keeps an AI soldier braced. It changes no gameplay outside the trial.
@@ -38,6 +41,7 @@ internal static class RolesTrialRows
         new SeatTrialStep(Battle, Array.Empty<string>(), 200f),
         new SeatTrialStep(Outnumbered, Array.Empty<string>(), 170f),
         new SeatTrialStep(Spears, Array.Empty<string>(), SpearsTrialRules.BudgetSeconds),
+        new SeatTrialStep(Screen, Array.Empty<string>(), ScreenTrialRules.BudgetSeconds),
         new SeatTrialStep(BraceProbe, Array.Empty<string>(), BraceProbeTrialRules.BudgetSeconds),
         new SeatTrialStep(BraceProbeSpear, Array.Empty<string>(), BraceProbeTrialRules.BudgetSeconds),
     };
@@ -68,6 +72,9 @@ internal static class RolesTrialRows
 
     /// <summary>True when the step list names the spears step (60 spearmen against 60 swordsmen).</summary>
     internal static bool SpearsNamedIn(string? steps) => Names(steps).Contains(Spears);
+
+    /// <summary>True when the step list names the screen step (60 riders against 40 spearmen and 30 archers).</summary>
+    internal static bool ScreenNamedIn(string? steps) => Names(steps).Contains(Screen);
 
     /// <summary>True when the step list names the brace probe (40 pikemen against 40 riders).</summary>
     internal static bool BraceProbeNamedIn(string? steps) => Names(steps).Contains(BraceProbe);

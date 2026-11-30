@@ -192,6 +192,9 @@ public sealed class TroopRoleSnapshot
     /// <summary>Times an AI spear formation began to screen friends from enemy horse.</summary>
     public long AiScreens { get; set; }
 
+    /// <summary>Times an AI spear formation closed a ring round the friends it screens.</summary>
+    public long AiRings { get; set; }
+
     /// <summary>Blows whose non-tip thrust damage a reach raised.</summary>
     public long NonTipBlows { get; set; }
 

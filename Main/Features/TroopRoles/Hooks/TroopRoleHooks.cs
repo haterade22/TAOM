@@ -107,14 +107,15 @@ public static partial class TroopRoleHooks
     internal static DynamicInputs InputsFor(TroopRoleRuntime runtime, int teamIndex, in FormationReading formation, float speed, float healthRate) =>
         new DynamicInputs(runtime.Board.Read(teamIndex), formation, speed, healthRate);
 
-    /// <summary>A formation's shield wall and square flags and its unit count: two managed reads, no allocation.</summary>
+    /// <summary>A formation's shield wall flag, its braced flag (a square or a circle) and its unit count: two managed reads, no allocation.</summary>
     private static FormationReading FormationOf(Formation? formation) =>
         formation == null
             ? default
             : ReadingOf(formation.ArrangementOrder.OrderEnum, formation.CountOfUnits);
 
     private static FormationReading ReadingOf(ArrangementOrder.ArrangementOrderEnum arrangement, int count) =>
-        new FormationReading(true, arrangement == ArrangementOrder.ArrangementOrderEnum.ShieldWall, count, arrangement == ArrangementOrder.ArrangementOrderEnum.Square);
+        new FormationReading(true, arrangement == ArrangementOrder.ArrangementOrderEnum.ShieldWall, count,
+            arrangement == ArrangementOrder.ArrangementOrderEnum.Square || arrangement == ArrangementOrder.ArrangementOrderEnum.Circle);
 
     /// <summary>
     /// CanPanicDueToMorale of both TAOM morale models (#1652 slice 3, Last Stand): true when the troop's profile holds nerve now. The engine asks

@@ -68,7 +68,8 @@ public sealed class TroopRoleTelemetry
         ReachAsks,
         AiBraces,
         AiScreens,
-        Last = AiScreens,
+        AiRings,
+        Last = AiRings,
     }
 
     /// <summary>The key of this mission's check lines: each battle writes its own.</summary>
@@ -215,6 +216,9 @@ public sealed class TroopRoleTelemetry
     /// <summary>An AI spear formation began to screen a friendly ranged formation from enemy horse (#1652).</summary>
     public void CountAiScreen() => Count(Counter.AiScreens);
 
+    /// <summary>An AI spear formation closed a ring round the friends it screens (#1652): one for each ring formed, so a screen count says ring or line.</summary>
+    public void CountAiRing() => Count(Counter.AiRings);
+
     /// <summary>
     /// A troop the spawn model placed by role, in this formation class index; an index out of range is not counted. The engine
     /// asks for one troop's formation more than once (the deployment plan, then the spawn), so a troop counts the first time only.
@@ -271,6 +275,7 @@ public sealed class TroopRoleTelemetry
             ReachAsks = Read(Counter.ReachAsks),
             AiBraces = Read(Counter.AiBraces),
             AiScreens = Read(Counter.AiScreens),
+            AiRings = Read(Counter.AiRings),
             NerveHeld = Read(Counter.NerveHeld),
             KnockResisted = Read(Counter.KnockResisted),
             StaggerResisted = Read(Counter.StaggerResisted),

@@ -52,6 +52,11 @@ The roles_spears step (#1652 slice 10, alone, or with enter, and never beside an
 watches about 90 real seconds or until a side has lost 70 percent, saves hud_roles_spears.png and reports reach_thrusts, reach_asks and reach_knockbacks. It is a measurement: it passes when it ran
 (reach_thrusts above 0), and reach_knockbacks is reported, not required (docs/features/troop-roles.md, "Spears that matter: set spear and reach (#1652)").
 
+The roles_screen step (#1649, alone, or with enter, and never beside another roles step) measures the AI side of the spear behaviour, which never runs for the player's side: the player fields 60 Rohan
+riders (culture vlandia) against 40 Gundabad spearmen and 30 Gundabad archers (culture gundabad) on the AI side, orders the charge, watches about 100 real seconds or until a side has lost 70 percent,
+saves hud_roles_screen.png 25 seconds after the charge and reports ai_screens, ai_braces, ai_rings (the screens that were a ring), set_blows, rears and bonus, and how many of the enemy archers stood at the start and the end (archers_start,
+archers_left). It is a measurement: it passes when the mission was live and the AI placed a screen or formed a brace (ai_screens plus ai_braces above 0); why=ai_idle names a run where it did neither.
+
 The brace probe (#1652 slice 10) is the last roles step: --steps brace_probe (alone, or with enter, and never beside another step) fields 40 Gundabad war-pikes with no shield against 40 Rohirrim riders, orders
 the player's army to hold in a line, arms 12 of the pikemen through their AI input when the nearest rider is within 40 m, holds them for 6 real seconds, saves hud_brace_probe.png and reports how many could brace,
 were asked to, held the bracing usage, met the passive usage conditions and played the passive usage action, and what the AI showed alone before the arming (pre_*) and at the last look
@@ -164,7 +169,8 @@ WARG_STEPS = ("warg_gaits",)
 # Its sibling brace_probe_spear is the same experiment with 40 Gundabad spearmen: a spear's first usage is a thrust and its bracing usage an alternative one. Same rules, same handler, never both in one run.
 BRACE_STEPS = ("brace_probe", "brace_probe_spear")
 # roles_spears (#1652 slice 10) fields 60 Gundabad Spearmen against 60 Rohan foot swordsmen and measures the reach trait; it sits before the brace probes in the rows list and shares a battle with no other step.
-ROLES_STEPS = ("roles_battle", "roles_outnumbered", "roles_spears") + BRACE_STEPS
+# roles_screen (#1649) fields 60 Rohan riders against 40 Gundabad spearmen and 30 Gundabad archers, so the spear behaviour runs on the AI side; it follows roles_spears in the rows list and shares a battle with no other step.
+ROLES_STEPS = ("roles_battle", "roles_outnumbered", "roles_spears", "roles_screen") + BRACE_STEPS
 KNOWN_STEPS = STEPS + CREW_STEPS + STAMINA_STEPS + SPIDER_STEPS + WARG_STEPS + ROLES_STEPS
 # The two thrower steps each run in a battle of their own: the roster swaps javelineers in for the spearmen for the whole battle (SeatTrialRoster.PlayerFor).
 THROWER_STEPS = ("advance_throwers", "advance_throwers_vanilla")

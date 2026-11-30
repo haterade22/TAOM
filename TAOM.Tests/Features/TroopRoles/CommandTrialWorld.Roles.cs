@@ -34,6 +34,17 @@ internal sealed partial class CommandTrialWorld
     internal long? ReachAsksOverride;
     internal long? ReachKnockbacksOverride;
     internal long NerveHeldCount;
+
+    /// <summary>The AI counts of the roles_screen step; null grows them from the charge, a value is read as it stands.</summary>
+    internal long? AiScreensOverride;
+
+    internal long? AiBracesOverride;
+
+    /// <summary>The enemy archers of the roles_screen step and the share of them that falls every second after the charge.</summary>
+    internal int EnemyArchers = 30;
+
+    internal float ArchersLostPerSecond = 0.004f;
+    internal readonly List<string> TroopCounted = new();
     internal int RatioReadsOutsideTheMissionTick;
     internal readonly List<float> RatioReadTimes = new();
 
@@ -82,6 +93,9 @@ internal sealed partial class CommandTrialWorld
             ReachKnockbacks = ReachKnockbacksOverride ?? (long)(since * 0.5f),
             NonTipBlows = (long)(since * 0.4f),
             SetBlows = (long)(since * 0.2f),
+            Rears = (long)(since * 0.05f),
+            AiScreens = AiScreensOverride ?? (long)(since * 0.3f),
+            AiBraces = AiBracesOverride ?? (long)(since * 0.1f),
             BoardTicks = BoardTicksOverride ?? (long)(Time * 2f),
             NerveHeld = NerveHeldCount,
         };
@@ -93,6 +107,14 @@ internal sealed partial class CommandTrialWorld
         NoteRolesRead();
         var lost = Math.Min(1f, (enemies ? EnemiesLostPerSecond : AlliesLostPerSecond) * SinceCharge);
         return (int)Math.Round((enemies ? EnemyArmy ?? RolesArmy : RolesArmy) * (1f - lost));
+    }
+
+    public int CountEnemyTroop(string troopId)
+    {
+        NoteRolesRead();
+        TroopCounted.Add(troopId);
+        var lost = Math.Min(1f, ArchersLostPerSecond * SinceCharge);
+        return troopId == "gundabad_archer" ? (int)Math.Round(EnemyArchers * (1f - lost)) : 0;
     }
 
     public float ReadPlayerRatio()

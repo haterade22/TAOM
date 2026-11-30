@@ -204,3 +204,6 @@ claim = "#1652: a horse that charges a spearman who stands still can rear, and a
 
 [[human]]
 claim = "#1652: in a co-op battle a poisoned soldier's health is the same on both peers."
+
+[[human]]
+claim = "#1652: in a roles_screen run the AI spearmen close a ring round their archers, not on them, and the archers inside shoot out over the spearmen."

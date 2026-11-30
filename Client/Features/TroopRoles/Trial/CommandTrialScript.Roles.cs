@@ -4,7 +4,7 @@ using TAOM.Features.TroopRoles;
 
 namespace TAOM.Client.Features.SeatOfSeeing.Trial;
 
-/// <summary>The roles steps of the command trial (#1649, #1652): <see cref="RolesTrialRows"/> names them, <see cref="RolesTrialRules"/> judges the battle, <see cref="OutnumberedTrialRules"/> the outnumbered step (<c>CommandTrialScript.RolesOutnumbered.cs</c>), <see cref="SpearsTrialRules"/> the spears step (<c>CommandTrialScript.RolesSpears.cs</c>), and <see cref="BraceProbeTrialRules"/> the brace probe (<c>CommandTrialScript.Brace.cs</c>).</summary>
+/// <summary>The roles steps of the command trial (#1649, #1652): <see cref="RolesTrialRows"/> names them, <see cref="RolesTrialRules"/> judges the battle, <see cref="OutnumberedTrialRules"/> the outnumbered step (<c>CommandTrialScript.RolesOutnumbered.cs</c>), <see cref="SpearsTrialRules"/> the spears step (<c>CommandTrialScript.RolesSpears.cs</c>), <see cref="ScreenTrialRules"/> the screen step (<c>CommandTrialScript.RolesScreen.cs</c>), and <see cref="BraceProbeTrialRules"/> the brace probe (<c>CommandTrialScript.Brace.cs</c>).</summary>
 internal sealed partial class CommandTrialScript
 {
     private static void RolesSteps(Dictionary<string, Func<CommandTrialScript, IEnumerable<Verdict>>> into)
@@ -12,6 +12,7 @@ internal sealed partial class CommandTrialScript
         into[RolesTrialRows.Battle] = s => s.RolesBattle();
         into[RolesTrialRows.Outnumbered] = s => s.RolesOutnumbered();
         into[RolesTrialRows.Spears] = s => s.RolesSpears();
+        into[RolesTrialRows.Screen] = s => s.RolesScreen();
         into[RolesTrialRows.BraceProbe] = s => s.BraceProbe();
         into[RolesTrialRows.BraceProbeSpear] = s => s.BraceProbe();
     }

@@ -21,4 +21,23 @@ internal sealed partial class CommandTrialHost
 
     /// <summary>The stamina steps already count the live humans of a side with mounts left out: the same count this step needs.</summary>
     public int CountRoleSoldiers(bool enemies) => CountStaminaSoldiers(enemies);
+
+    /// <summary>The live humans of the troop on the side of the player's enemies, counted the way <see cref="CountRoleSoldiers"/> counts a side: a mount is not a soldier.</summary>
+    public int CountEnemyTroop(string troopId)
+    {
+        var team = _mission.PlayerTeam;
+        if (team == null)
+            return 0;
+
+        var count = 0;
+        foreach (var agent in _mission.AllAgents)
+        {
+            if (!IsLive(agent) || !agent.IsHuman || agent.IsMount || agent.Team == null)
+                continue;
+            if (agent.Team.IsEnemyOf(team) && agent.Character?.StringId == troopId)
+                count++;
+        }
+
+        return count;
+    }
 }
