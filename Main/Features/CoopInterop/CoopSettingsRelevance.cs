@@ -173,6 +173,9 @@ public static class CoopSettingsRelevance
         // player's own engine config, which co-op never compares; the corpse cleanup settings
         // beside it change battles and stay relevant.
         "ShowBattleSettingsAdvice",
+        "EnableLightenTheHost", "LightenTheHostAgentThreshold", "LightenTheHostAnimationSampling",
+        "LightenTheHostCharacterDetail", "LightenTheHostClothSimulation", "LightenTheHostRagdolls",
+        "LightenTheHostParticleDetail",
     };
 
     /// <summary>Presentation, and the clock BT already owns.</summary>

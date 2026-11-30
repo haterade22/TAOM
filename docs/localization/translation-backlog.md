@@ -571,3 +571,29 @@ Record each pending feature's module, source file, exact keys and English text, 
 | --- | --- | --- |
 | `taom_behavior.shelter_in_ring` | Shelter inside the ring of spears and keep shooting | The sergeant's order text for AI archers who stand inside their spearmen's ring |
 | `taom_behavior_f6.shelter_in_ring` | {TROOP_NAMES_BEGIN}{?IS_PLURAL} and {?}{\?}{TROOP_NAMES_END} are sheltering inside the ring of spears. | The battle feed line after the player hands those archers to the AI (F6) |
+
+## Lighten the Host (no issue, 2026-11-29)
+
+- Status: pending project-lead translation pass.
+- Module: TAOM.
+- English source: `Main/_Module/ModuleData/taom_module_strings.xml`, the `LightenTheHost` block.
+- Target languages: BR, CNs, CNt, DE, FR, IT, JP, KO, PL, RU, SP, TR.
+- The option names (Animation Sampling, Character Detail, Cloth Simulation, Number of Ragdolls, Particle Detail) follow the game's own Options screen in each language.
+
+| Key | English source | Context |
+| --- | --- | --- |
+| `taom_mcm_group_lighten_the_host` | Lighten the Host | MCM group name under Performance |
+| `taom_mcm_EnableLightenTheHost` | Lighten the Host | MCM switch |
+| `taom_mcm_EnableLightenTheHost_hint` | When a field battle grows to the host size below, lower five of your graphics options for that battle only: Animation Sampling, Character Detail, Cloth Simulation, Number of Ragdolls and Particle Detail, each to the level chosen below. Your own values come back when the battle ends; if the game closes during the battle, they come back at the next start. An option already at or below its level is left alone, and a change you make in Options during the battle is kept. Field battles and Custom Battles only, never sieges. Default Off. | MCM hint |
+| `taom_mcm_LightenTheHostAgentThreshold` | Host Size (agents) | MCM slider |
+| `taom_mcm_LightenTheHostAgentThreshold_hint` | How many people and mounts must be on the field at once before the options are lowered. Checked once a second, so reinforcements that bring a battle to this size lighten it too. Default 1500. | MCM hint |
+| `taom_mcm_LightenTheHostAnimationSampling` | Animation Sampling in Great Battles | MCM dropdown |
+| `taom_mcm_LightenTheHostAnimationSampling_hint` | The Animation Sampling option used while a battle is lightened. 'Leave as is' keeps yours. Default Low. | MCM hint |
+| `taom_mcm_LightenTheHostCharacterDetail` | Character Detail in Great Battles | MCM dropdown |
+| `taom_mcm_LightenTheHostCharacterDetail_hint` | The Character Detail option used while a battle is lightened. 'Leave as is' keeps yours. Default Low. | MCM hint |
+| `taom_mcm_LightenTheHostClothSimulation` | Cloth Simulation in Great Battles | MCM dropdown |
+| `taom_mcm_LightenTheHostClothSimulation_hint` | The Cloth Simulation option used while a battle is lightened. 'Leave as is' keeps yours. Default Off. | MCM hint |
+| `taom_mcm_LightenTheHostRagdolls` | Ragdolls in Great Battles | MCM dropdown |
+| `taom_mcm_LightenTheHostRagdolls_hint` | The Number of Ragdolls option used while a battle is lightened: how many falling bodies use full physics at once. 'Leave as is' keeps yours. Default 3. | MCM hint |
+| `taom_mcm_LightenTheHostParticleDetail` | Particle Detail in Great Battles | MCM dropdown |
+| `taom_mcm_LightenTheHostParticleDetail_hint` | The Particle Detail option used while a battle is lightened. 'Leave as is' keeps yours. Default Low. | MCM hint |
