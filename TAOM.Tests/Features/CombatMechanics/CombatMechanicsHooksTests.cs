@@ -34,6 +34,8 @@ public class CombatMechanicsHooksTests
     private ICombatMechanicsSettingsProvider _settings = null!;
     private ICleavingBlowService _cleave = null!;
     private TAOM.Features.BlowDiagnostics.IBlowDiagnosticService _diag = null!;
+    private ITrollStrikeService _troll = null!;
+    private IRaceCombatModifiersResolver _race = null!;
     private CombatMechanicsHooks _sut = null!;
 
     [TestInitialize]
@@ -48,7 +50,9 @@ public class CombatMechanicsHooksTests
         _settings = Substitute.For<ICombatMechanicsSettingsProvider>();
         _cleave = Substitute.For<ICleavingBlowService>();
         _diag = Substitute.For<TAOM.Features.BlowDiagnostics.IBlowDiagnosticService>();
-        _sut = new CombatMechanicsHooks(_crush, _charge, _creature, _shield, _bash, _career, _settings, _cleave, _diag);
+        _troll = Substitute.For<ITrollStrikeService>();
+        _race = Substitute.For<IRaceCombatModifiersResolver>();
+        _sut = new CombatMechanicsHooks(_crush, _charge, _creature, _shield, _bash, _career, _settings, _cleave, _diag, _troll, _race);
         _savedPierce = CombatMechanicsHooks.ShooterPiercesShields;
         CombatMechanicsHooks.ShooterPiercesShields = null;
     }
@@ -119,7 +123,7 @@ public class CombatMechanicsHooksTests
         _creature.ShouldForceSliceThrough(null!, 3f, true, 25).Returns(true);
 
         Assert.AreEqual(MeleeCollisionReaction.SlicedThrough,
-            _sut.CollisionReaction(null!, 3f, CollisionDataFixture.With(inflictedDamage: 25, isColliderAgent: true), MeleeCollisionReaction.Bounced));
+            _sut.CollisionReaction(null!, 3f, default, CollisionDataFixture.With(inflictedDamage: 25, isColliderAgent: true), MeleeCollisionReaction.Bounced));
     }
 
     [TestMethod]
@@ -127,7 +131,7 @@ public class CombatMechanicsHooksTests
     {
         _creature.ShouldForceSliceThrough(Arg.Any<string>(), Arg.Any<float>(), Arg.Any<bool>(), Arg.Any<int>()).Returns(false);
 
-        Assert.AreEqual(MeleeCollisionReaction.Bounced, _sut.CollisionReaction(null!, 3f, default, MeleeCollisionReaction.Bounced));
+        Assert.AreEqual(MeleeCollisionReaction.Bounced, _sut.CollisionReaction(null!, 3f, default, default, MeleeCollisionReaction.Bounced));
     }
 
     [TestMethod]
@@ -426,5 +430,189 @@ public class CombatMechanicsHooksTests
         _settings.CleavingBlowsAiEnabled.Returns(aiEnabled);
 
         Assert.AreEqual(expected, _sut.CleaveKindMayApply(kind));
+    }
+
+    // ---- Troll Strikes (2026-11-23) ----
+
+    [TestMethod]
+    public void TrollStrikeMomentum_AttackerIsNoListedTroll_NeverAsks()
+    {
+        var blow = default(Blow);
+        blow.InflictedDamage = 40;
+
+        Assert.IsNull(_sut.TrollStrikeMomentum(1f, in blow, CollisionDataFixture.With(isColliderAgent: true), null!, null!, isCrushThrough: false));
+
+        _troll.DidNotReceiveWithAnyArgs().CalculateMomentum(default, default);
+    }
+
+    [TestMethod]
+    public void TrollStrikeMomentum_AfterAHit_AsksWithTheCollisionAndTheBlowsDamage()
+    {
+        TrollStrikeMomentumContext seen = default;
+        _troll.Applies(null).Returns(true);
+        _troll.CalculateMomentum(Arg.Do<TrollStrikeMomentumContext>(c => seen = c), 0.9f).Returns(0.81f);
+        var blow = default(Blow);
+        blow.InflictedDamage = 40;
+
+        var result = _sut.TrollStrikeMomentum(0.9f, in blow, CollisionDataFixture.With(isColliderAgent: true, attackBlockedWithShield: true), null!, null!, isCrushThrough: false);
+
+        Assert.AreEqual(0.81f, result);
+        Assert.IsFalse(seen.IsCrushThrough);
+        Assert.IsFalse(seen.DefendItemIsShield);
+        Assert.IsTrue(seen.IsColliderAgent);
+        Assert.IsFalse(seen.IsAlternativeAttack);
+        Assert.IsTrue(seen.BlockedByShield);
+        Assert.AreEqual(40, seen.InflictedDamage);
+        Assert.IsNull(seen.AttackerIdentity);
+        Assert.IsNull(seen.AttackerMonsterId);
+    }
+
+    [TestMethod]
+    public void TrollStrikeMomentum_CrushThroughCall_CarriesTheFlag_AndNoVictimMeansNoShield()
+    {
+        TrollStrikeMomentumContext seen = default;
+        _troll.Applies(null).Returns(true);
+        _troll.CalculateMomentum(Arg.Do<TrollStrikeMomentumContext>(c => seen = c), 1f).Returns(1f);
+        var blow = default(Blow);
+
+        _sut.TrollStrikeMomentum(1f, in blow, CollisionDataFixture.With(isAlternativeAttack: true), null!, null!, isCrushThrough: true);
+
+        Assert.IsTrue(seen.IsCrushThrough);
+        Assert.IsFalse(seen.DefendItemIsShield);
+        Assert.IsFalse(seen.IsColliderAgent);
+        Assert.IsTrue(seen.IsAlternativeAttack);
+        Assert.AreEqual(0, seen.InflictedDamage);
+    }
+
+    [TestMethod]
+    public void TrollStrikeMomentum_ServiceHasNoOpinion_ReturnsNull()
+    {
+        _troll.Applies(null).Returns(true);
+        _troll.CalculateMomentum(Arg.Any<TrollStrikeMomentumContext>(), Arg.Any<float>()).Returns((float?)null);
+        var blow = default(Blow);
+
+        Assert.IsNull(_sut.TrollStrikeMomentum(1f, in blow, default, null!, null!, isCrushThrough: false));
+    }
+
+    [TestMethod]
+    public void TrollStrikeVerdicts_AttackerIsNoListedTroll_NeverAsk()
+    {
+        var blow = default(Blow);
+        var collision = CollisionDataFixture.With(inflictedDamage: 40, isColliderAgent: true);
+
+        Assert.IsNull(_sut.TrollStrikeKnockBack(null!, BareAgent(), in collision, in blow));
+        Assert.IsNull(_sut.TrollStrikeKnockDown(null!, BareAgent(), in collision, in blow));
+        Assert.IsNull(_sut.TrollStrikeDismount(null!, BareAgent(), in collision, in blow));
+
+        _troll.DidNotReceiveWithAnyArgs().DecideKnockBack(default);
+        _troll.DidNotReceiveWithAnyArgs().DecideKnockDown(default);
+        _troll.DidNotReceiveWithAnyArgs().DecideDismount(default);
+    }
+
+    // Unreachable per the engine's contract (Mission.CreateMeleeBlow dereferences the victim first); guarded all the same.
+    [TestMethod]
+    public void TrollStrikeVerdicts_NoVictim_NeverAsk()
+    {
+        _troll.Applies(null).Returns(true);
+        var blow = default(Blow);
+        var collision = CollisionDataFixture.With(inflictedDamage: 40, isColliderAgent: true);
+
+        Assert.IsNull(_sut.TrollStrikeKnockBack(null!, null!, in collision, in blow));
+        Assert.IsNull(_sut.TrollStrikeKnockDown(null!, null!, in collision, in blow));
+        Assert.IsNull(_sut.TrollStrikeDismount(null!, null!, in collision, in blow));
+
+        _troll.DidNotReceiveWithAnyArgs().DecideKnockDown(default);
+    }
+
+    [TestMethod]
+    public void CollisionReaction_TrollStrikeSweep_SlicesThrough_WithTheShieldBlockPassedOn()
+    {
+        _creature.ShouldForceSliceThrough(Arg.Any<string>(), Arg.Any<float>(), Arg.Any<bool>(), Arg.Any<int>()).Returns(false);
+        _troll.ShouldSliceThrough(null, 0.9f, true, false, 25).Returns(true);
+
+        Assert.AreEqual(MeleeCollisionReaction.SlicedThrough,
+            _sut.CollisionReaction(null!, 0.9f, default, CollisionDataFixture.With(inflictedDamage: 25, isColliderAgent: true), MeleeCollisionReaction.Stuck));
+        Assert.AreEqual(MeleeCollisionReaction.Bounced,
+            _sut.CollisionReaction(null!, 0.9f, default, CollisionDataFixture.With(inflictedDamage: 25, isColliderAgent: true, attackBlockedWithShield: true), MeleeCollisionReaction.Bounced),
+            "the troll rule was asked with blockedByShield true, which this substitute does not answer");
+    }
+
+    // ---- Troll Strikes: the fixed damage and the shield's share ----
+
+    [TestMethod]
+    public void TrollStrikeDamage_AttackerIsNoListedTroll_KeepsTheDamage_AndNeverAsks()
+    {
+        Assert.AreEqual(12f, _sut.TrollStrikeDamage(new AttackInformation(), CollisionDataFixture.With(inflictedDamage: 12, isColliderAgent: true), 12f));
+
+        _troll.DidNotReceiveWithAnyArgs().StrikeDamage(default, default);
+    }
+
+    [TestMethod]
+    public void TrollStrikeDamage_AStrikeOnABody_ReturnsTheServicesDamage()
+    {
+        TrollStrikeDamageContext seen = default;
+        _troll.Applies(null).Returns(true);
+        _troll.StrikeDamage(Arg.Do<TrollStrikeDamageContext>(c => seen = c), 12f).Returns(60f);
+        var attack = new AttackInformation { CombatDifficultyMultiplier = 0.5f };
+
+        Assert.AreEqual(60f, _sut.TrollStrikeDamage(in attack, CollisionDataFixture.With(inflictedDamage: 12, isColliderAgent: true), 12f));
+        Assert.AreEqual(0.5f, seen.DifficultyMultiplier);
+        Assert.IsTrue(seen.Roll >= 0f && seen.Roll <= 1f);
+    }
+
+    [TestMethod]
+    public void TrollStrikeDamage_AHitThatIsNoStrikeOnABody_KeepsTheDamage_AndNeverAsks()
+    {
+        _troll.Applies(null).Returns(true);
+
+        Assert.AreEqual(12f, _sut.TrollStrikeDamage(new AttackInformation(), CollisionDataFixture.With(), 12f), "an entity: a gate, a wall");
+        Assert.AreEqual(12f, _sut.TrollStrikeDamage(new AttackInformation(), CollisionDataFixture.With(isColliderAgent: true, attackBlockedWithShield: true), 12f), "the shield's damage");
+        Assert.AreEqual(12f, _sut.TrollStrikeDamage(new AttackInformation(), CollisionDataFixture.With(isColliderAgent: true, isMissile: true), 12f), "a thrown rock");
+        Assert.AreEqual(12f, _sut.TrollStrikeDamage(new AttackInformation(), CollisionDataFixture.With(isColliderAgent: true, isAlternativeAttack: true), 12f), "a kick");
+        Assert.AreEqual(12f, _sut.TrollStrikeDamage(new AttackInformation(), CollisionDataFixture.With(isColliderAgent: true, chargeVelocity: 3f), 12f), "a charge");
+        Assert.AreEqual(12f, _sut.TrollStrikeDamage(new AttackInformation { IsVictimAgentNull = true }, CollisionDataFixture.With(isColliderAgent: true), 12f), "no victim");
+
+        _troll.DidNotReceiveWithAnyArgs().StrikeDamage(default, default);
+    }
+
+    [TestMethod]
+    public void ShieldDamage_AttackerIsNoListedTroll_NeverAsksForTheShieldsShare()
+    {
+        _shield.ApplyRuntimeFlagCorrection(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<bool>(), 9f).Returns(9f);
+
+        Assert.AreEqual(9f, _sut.ShieldDamage(new AttackInformation(), 9f));
+        _troll.DidNotReceiveWithAnyArgs().ShieldDamage(default, default, default);
+    }
+
+    // ---- the race table's damage-taken row ----
+
+    [TestMethod]
+    public void RaceDamageTaken_ScalesTheHitByTheVictimRacesMultiplier()
+    {
+        // No victim character: the race reads as null, which the substitute answers for.
+        _race.IncomingDamageMultiplier(null).Returns(0.5f);
+
+        Assert.AreEqual(30f, _sut.RaceDamageTaken(new AttackInformation(), CollisionDataFixture.With(isColliderAgent: true), 60f), 0.0001f);
+        Assert.AreEqual(30f, _sut.RaceDamageTaken(new AttackInformation(), CollisionDataFixture.With(isMissile: true), 60f), 0.0001f, "a missile is scaled too");
+    }
+
+    [TestMethod]
+    public void RaceDamageTaken_AHitAShieldStopped_IsTheShieldsDamage_AndIsLeftAlone()
+    {
+        _race.IncomingDamageMultiplier(Arg.Any<int?>()).Returns(0.5f);
+
+        Assert.AreEqual(60f, _sut.RaceDamageTaken(new AttackInformation(), CollisionDataFixture.With(attackBlockedWithShield: true), 60f));
+        _race.DidNotReceiveWithAnyArgs().IncomingDamageMultiplier(default);
+    }
+
+    [DataTestMethod]
+    [DataRow(0f)]
+    [DataRow(-0.5f)]
+    [DataRow(float.NaN)]
+    public void RaceDamageTaken_AMultiplierThatIsNotPositive_IsNeverApplied(float multiplier)
+    {
+        _race.IncomingDamageMultiplier(Arg.Any<int?>()).Returns(multiplier);
+
+        Assert.AreEqual(60f, _sut.RaceDamageTaken(new AttackInformation(), default, 60f));
     }
 }

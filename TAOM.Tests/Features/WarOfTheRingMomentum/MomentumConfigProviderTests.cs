@@ -206,6 +206,30 @@ public class MomentumConfigProviderTests
     }
 
     [TestMethod]
+    public void GetConfig_MinimumWarDaysOmitted_DefaultsToTwoYears()
+    {
+        WriteConfig(@"{ }");
+        Assert.AreEqual(168, _sut.GetConfig().MinimumWarDaysForVictory);
+    }
+
+    [TestMethod]
+    public void GetConfig_MinimumWarDaysValid_IsRead()
+    {
+        WriteConfig(@"{ ""minimumWarDaysForVictory"": 0 }");
+        Assert.AreEqual(0, _sut.GetConfig().MinimumWarDaysForVictory);
+    }
+
+    [TestMethod]
+    [DataRow(-1)]
+    [DataRow(3651)]
+    public void GetConfig_MinimumWarDaysOutOfRange_RevertsToDefault(int days)
+    {
+        WriteConfig(@"{ ""minimumWarDaysForVictory"": " + days + " }");
+        Assert.AreEqual(168, _sut.GetConfig().MinimumWarDaysForVictory);
+        _logger.Received().LogWarning(Arg.Is<string>(s => s.Contains("minimumWarDaysForVictory")));
+    }
+
+    [TestMethod]
     public void GetConfig_StrengthRatioAtOne_RevertsToDefault()
     {
         // The strength award divides by (ratio − 1) — ratio must be strictly > 1.

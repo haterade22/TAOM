@@ -3188,6 +3188,8 @@
 	<string id="str_formation_ai_sergeant_instruction_behavior_text.BehaviorInfantrySkirmish" text="{=taom_behavior.infantry_skirmish}Close to throwing range, throw, and fall back" />
 	<string id="str_formation_ai_sergeant_instruction_behavior_text.BehaviorCycleCharge" text="{=taom_behavior.cycle_charge}Charge through, reform, and charge again" />
 	<string id="str_formation_ai_sergeant_instruction_behavior_text.BehaviorEnvelopWing" text="{=taom_behavior.envelop_wing}Swing round their flank and strike from the side" />
+	<string id="str_formation_ai_sergeant_instruction_behavior_text.BehaviorSetSpears" text="{=taom_behavior.set_spears}Stand fast and set your spears against the horse" />
+	<string id="str_formation_ai_sergeant_instruction_behavior_text.BehaviorShelterInRing" text="{=taom_behavior.shelter_in_ring}Shelter inside the ring of spears and keep shooting" />
 	<string id="str_formation_ai_sergeant_instruction_behavior_text.BehaviorFootCharge" text="{=taom_behavior.foot_charge}Charge their foot; square up if horse come at you" />
 	<string id="str_formation_ai_sergeant_instruction_behavior_text.BehaviorArcherFlank" text="{=taom_behavior.archer_flank}Stand beside the wall and shoot; fall in behind it if they come for you" />
 	<!-- MissionOrderVM.OnDelegateCommandToAI (F6): "Infantry are ..." keyed str_formation_ai_behavior_text on the behaviour type name;
@@ -3197,6 +3199,8 @@
 	<string id="str_formation_ai_behavior_text.BehaviorInfantrySkirmish" text="{=taom_behavior_f6.infantry_skirmish}{TROOP_NAMES_BEGIN}{?IS_PLURAL} and {?}{\?}{TROOP_NAMES_END} are throwing and falling back." />
 	<string id="str_formation_ai_behavior_text.BehaviorCycleCharge" text="{=taom_behavior_f6.cycle_charge}{TROOP_NAMES_BEGIN}{?IS_PLURAL} and {?}{\?}{TROOP_NAMES_END} are charging in cycles." />
 	<string id="str_formation_ai_behavior_text.BehaviorEnvelopWing" text="{=taom_behavior_f6.envelop_wing}{TROOP_NAMES_BEGIN}{?IS_PLURAL} and {?}{\?}{TROOP_NAMES_END} are swinging round the flank." />
+	<string id="str_formation_ai_behavior_text.BehaviorSetSpears" text="{=taom_behavior_f6.set_spears}{TROOP_NAMES_BEGIN}{?IS_PLURAL} and {?}{\?}{TROOP_NAMES_END} are standing fast with spears set against the horse." />
+	<string id="str_formation_ai_behavior_text.BehaviorShelterInRing" text="{=taom_behavior_f6.shelter_in_ring}{TROOP_NAMES_BEGIN}{?IS_PLURAL} and {?}{\?}{TROOP_NAMES_END} are sheltering inside the ring of spears." />
 	<string id="str_formation_ai_behavior_text.BehaviorFootCharge" text="{=taom_behavior_f6.foot_charge}{TROOP_NAMES_BEGIN}{?IS_PLURAL} and {?}{\?}{TROOP_NAMES_END} are charging the enemy foot." />
 	<string id="str_formation_ai_behavior_text.BehaviorArcherFlank" text="{=taom_behavior_f6.archer_flank}{TROOP_NAMES_BEGIN}{?IS_PLURAL} and {?}{\?}{TROOP_NAMES_END} are taking the flank of the wall." />
 	<!-- harvested by tools/harvest_literal_loc_keys.py -->
@@ -4742,7 +4746,7 @@
 	<string id="taom_seat_mcm_cursor" text="{=taom_seat_mcm_cursor}Show a cursor with the order panel" />
 	<string id="taom_seat_mcm_cursor_hint" text="{=taom_seat_mcm_cursor_hint}While you are in the Seat and the order panel is open, a cursor shows and orders land where it points. Hold the middle mouse button to look around with the cursor hidden. A click on one of the panel's buttons presses it, as its number key does. Default: on." />
 	<string id="taom_seat_mcm_keep_panel" text="{=taom_seat_mcm_keep_panel}Keep the order panel open" />
-	<string id="taom_seat_mcm_keep_panel_hint" text="{=taom_seat_mcm_keep_panel_hint}While you are in the Seat, the order panel opens again after an order. Closing it yourself (Escape, the right mouse button, or the panel key) keeps it closed. With the game option that slows time (on by default) while orders are given, the whole stay in the Seat runs at quarter speed apart from one frame per order. Default: off." />
+	<string id="taom_seat_mcm_keep_panel_hint" text="{=taom_seat_mcm_keep_panel_hint}While you are in the Seat, the order panel opens again after an order. Closing it yourself (Escape, the right mouse button, or the panel key) keeps it closed. With the game option that slows time (on by default) while orders are given, the whole stay in the Seat runs at quarter speed apart from one frame per order. Does nothing while Command with the mouse is on: the panel then stays open for the whole stay in the Seat, time runs at normal speed, and the right mouse button gives an order and no longer closes the panel. Default: off." />
 	<string id="TAOM_LD_Ability_Summon_Isengard" text="{=TAOM_LD_Ability_Summon_Isengard}Uruk-hai of Isengard" />
 	<string id="TAOM_LD_Ability_Summon_Mordor" text="{=TAOM_LD_Ability_Summon_Mordor}Uruks of Mordor" />
 	<string id="TAOM_LD_Ability_WarCry_Isengard" text="{=TAOM_LD_Ability_WarCry_Isengard}The White Hand Calls" />
@@ -5029,7 +5033,7 @@
 	<string id="taom_marshal_word_given" text="{=taom_marshal_word_given}The word is given." />
 	<!-- TaomSettings.cs -->
 	<string id="taom_marshal_mcm_outlines" text="{=taom_marshal_mcm_outlines}Outlines" />
-	<string id="taom_marshal_mcm_outlines_hint" text="{=taom_marshal_mcm_outlines_hint}While the order panel is open, or while the show-indicators key (default Left Alt) is held, the soldiers of your selected companies wear a gold outline and an enemy company that one of them marks or charges wears a red one. Hold Mark, Do Not Move (default Left Ctrl) while you order a charge to mark an enemy company without moving: a mark steers archers and other ranged soldiers, and soldiers fighting hand to hand choose their own foe. This setting was renamed when its default changed to off, so a value you saved earlier was reset: turn it on again if you want it. Default: off." />
+	<string id="taom_marshal_mcm_outlines_hint" text="{=taom_marshal_mcm_outlines_hint}While the order panel is open, or while the show-indicators key (default Left Alt) is held, the soldiers of your selected companies wear a gold outline and an enemy company that one of them marks or charges wears a red one. Hold Mark, Do Not Move (default Left Ctrl) while you order a charge to mark an enemy company without moving: a mark steers archers and other ranged soldiers, and soldiers fighting hand to hand choose their own foe. This setting was renamed when its default changed to off, so a value you saved earlier was reset: turn it on again if you want it. In the Seat with Command with the mouse on, selected companies wear the outline whatever this setting says. Default: off." />
 	<!-- SeatScreenAdapter -->
 	<string id="taom_seat_hero_fell" text="{=taom_seat_hero_fell}Your hero has fallen. Press Take this soldier (Delete unless rebound) to take a soldier." />
 	<string id="taom_seat_take_nobody" text="{=taom_seat_take_nobody}There is nobody there to take." />
@@ -6961,6 +6965,18 @@
 	<string id="taom_cleave_mcm_ai_hint" text="{=taom_cleave_mcm_ai_hint}AI soldiers who swing a two-handed axe, mace or sword cut through enemies by the same rules. Every two-handed troop in both armies then hits a packed line harder. Needs Cleaving Blows on. Default: off." />
 	<string id="taom_cleave_mcm_max_targets" text="{=taom_cleave_mcm_max_targets}Cleaving Blows Max Targets" />
 	<string id="taom_cleave_mcm_max_targets_hint" text="{=taom_cleave_mcm_max_targets_hint}The most enemies one swing can strike, the first one included. Default 3. A swing often stops sooner: each enemy takes some of its force, and armour takes more." />
+	<string id="taom_troll_strikes_mcm_enable" text="{=taom_troll_strikes_mcm_enable}Troll Strikes" />
+	<string id="taom_troll_strikes_mcm_enable_hint" text="{=taom_troll_strikes_mcm_enable_hint}A cave or hill troll's weapon blows cannot be blocked and deal 50 to 70 damage whatever the armour. A weapon block is crushed and the blocker is hit in full. A shield takes the blow instead: it loses about a third of its strength, and the man behind it takes about half of the blow (25 to 35) and is thrown back but keeps his feet. One swing can strike up to five enemies, each is thrown back and floored, and a rider is knocked from the saddle. Other trolls and the great beasts are never thrown, and neither is a fighter who shrugs off the hit. The numbers live in combat_mechanics_config.json. Default: on." />
+	<string id="taom_troll_stomp_mcm_enable" text="{=taom_troll_stomp_mcm_enable}Troll Stomp" />
+	<string id="taom_troll_stomp_mcm_enable_hint" text="{=taom_troll_stomp_mcm_enable_hint}A cave or hill troll's kick is a stomp: when the foot lands, every enemy within about 3 metres of it is hurt and knocked down, and a rider is thrown from the saddle. Other trolls and the great beasts are hurt but keep their feet. The numbers live in troll_skills_config.json. Default: on." />
+	<string id="taom_troll_skills_mcm_enable" text="{=taom_troll_skills_mcm_enable}Troll Skills" />
+	<string id="taom_troll_skills_mcm_enable_hint" text="{=taom_troll_skills_mcm_enable_hint}Trolls whose animations support it have four skills on cooldowns: a Roar that drains the morale of enemies around the troll and staggers the nearest, and three Ground Slams (both fists, left fist, right fist) that hurt and floor the enemies in front of it. AI trolls use them by themselves. When you control a troll, press the career ability key (V by default): alone or moving forward for the two-fisted slam, while moving left or right for that fist, and while moving backward for the Roar. The numbers live in troll_skills_config.json. Default: on." />
+	<string id="taom_troll_skill_roar" text="{=taom_troll_skill_roar}Roar" />
+	<string id="taom_troll_skill_slam_overhead" text="{=taom_troll_skill_slam_overhead}Ground Slam" />
+	<string id="taom_troll_skill_slam_left" text="{=taom_troll_skill_slam_left}Left Fist Slam" />
+	<string id="taom_troll_skill_slam_right" text="{=taom_troll_skill_slam_right}Right Fist Slam" />
+	<string id="taom_troll_skill_cooldown" text="{=taom_troll_skill_cooldown}{SKILL} is ready in {SECONDS} seconds." />
+	<string id="taom_troll_skill_no_clip" text="{=taom_troll_skill_no_clip}{SKILL} is not available to this troll." />
 	<!-- harvested by tools/harvest_literal_loc_keys.py -->
 	<!-- EngineBugGuards -->
 	<string id="taom_load_failed_title" text="{=taom_load_failed_title}The saved game failed to load" />
@@ -7607,6 +7623,111 @@
 	<string id="taom_loregreet_shagrat_gorbag" text="{=taom_loregreet_shagrat_gorbag}Gorbag. Keep your Morgul scum off my stairs." />
 	<!-- ===== END Lore greetings ===== -->
 	<!-- harvested by tools/harvest_literal_loc_keys.py -->
+	<!-- TaomSettings.cs -->
+	<string id="taom_marshal_mcm_order_arrows" text="{=taom_marshal_mcm_order_arrows}Paths of the Host" />
+	<string id="taom_marshal_mcm_order_arrows_hint" text="{=taom_marshal_mcm_order_arrows_hint}While the order panel is open, arrows on the ground show the road of each selected company: green to where it walks and to its orders in turn, red to the enemy company it charges or marks. Default: on." />
+	<!-- SeatTimeButtonsAdapter -->
+	<string id="taom_seat_time_button_paused" text="{=taom_seat_time_button_paused}Paused" />
+	<string id="taom_seat_time_button_level" text="{=taom_seat_time_button_level}{LEVEL}x" />
+	<string id="taom_seat_time_button_slower" text="{=taom_seat_time_button_slower}Slower ({KEY})" />
+	<string id="taom_seat_time_button_pause" text="{=taom_seat_time_button_pause}Pause or resume ({KEY})" />
+	<string id="taom_seat_time_button_faster" text="{=taom_seat_time_button_faster}Faster ({KEY})" />
+	<string id="taom_seat_mcm_company_cards" text="{=taom_seat_mcm_company_cards}Company cards" />
+	<string id="taom_seat_mcm_company_cards_hint" text="{=taom_seat_mcm_company_cards_hint}While you are in the Seat in a battle, a row of cards along the bottom of the screen shows each of your companies: its soldiers, how much of its strength is left, its morale, the ammunition of a ranged company, its role and tier, and a + while reinforcements have just joined it. Click a card to select that company, hold Ctrl or Shift to add or remove it, and double-click to fly the view to it. While the cards show, the order panel hides its own company cards. Default: on." />
+	<string id="taom_seat_mcm_time_buttons" text="{=taom_seat_mcm_time_buttons}Time buttons" />
+	<string id="taom_seat_mcm_time_buttons_hint" text="{=taom_seat_mcm_time_buttons_hint}While you are in the Seat of a battle, buttons at the top of the screen slow, pause and quicken time, as the time keys do. Default: on." />
+	<string id="taom_marshal_mcm_keep_shape" text="{=taom_marshal_mcm_keep_shape}Keep the Shape" />
+	<string id="taom_marshal_mcm_keep_shape_hint" text="{=taom_marshal_mcm_keep_shape_hint}A company in a column, circle, square or skein keeps its size when you drag a new line: the drag moves and turns it. Line, shield wall, loose and scatter companies still stretch to the line. With two or more companies selected, the shapes keep their size only while Keep the Array is on. Default: on." />
+	<!-- CustomBattles -->
+	<string id="taom_tcb_total_per_side" text="{=taom_tcb_total_per_side}{SUM} / {MAX} TROOPS ON THE LARGER SIDE" />
+	<string id="taom_tcb_too_many_per_side" text="{=taom_tcb_too_many_per_side}Too many men on one side: the engine takes at most {MAX} for each side" />
+	<string id="taom_mcm_group_large_battles" text="{=taom_mcm_group_large_battles}Large Battles" />
+	<string id="taom_mcm_EnableLargeBattles" text="{=taom_mcm_EnableLargeBattles}Enable Large Battles" />
+	<string id="taom_mcm_EnableLargeBattles_hint" text="{=taom_mcm_EnableLargeBattles_hint}Lets field battles and Custom Battles start with more soldiers than the Battle Size option allows. The game holds a fixed number of units in a battle and a horse counts as a unit, so the limit is in slots: a foot soldier takes one, a rider two. Sieges and sally-outs are unchanged. Singleplayer only: in a co-op session the usual size applies. Heavy on the CPU and the memory of the PC. Default: off." />
+	<string id="taom_mcm_LargeBattleSlots" text="{=taom_mcm_LargeBattleSlots}Battle Size in Slots" />
+	<string id="taom_mcm_LargeBattleSlots_hint" text="{=taom_mcm_LargeBattleSlots_hint}The most slots a battle may hold at the start, from 1,100 to 20,000 in steps of 100. This only raises the start up to that many slots: a battle never starts smaller than the Battle Size option gives. The game keeps a few slots free for you, your horse and the crews of war beasts, which are not counted, and never goes past what the engine holds. The engine holds 2,040 slots unless Host Size Limit (group Battle Size) is set higher, so with that option off, a value above 2,000 has no effect. A foot soldier takes one slot and a rider two. A battle of many thousands of soldiers needs much more memory and processor time and can run slowly. Default: 2000." />
+	<string id="taom_mcm_group_troop_roles" text="{=taom_mcm_group_troop_roles}Troop Roles" />
+	<string id="taom_troop_roles_mcm_enabled" text="{=taom_troop_roles_mcm_enabled}Enable Troop Roles" />
+	<string id="taom_troop_roles_mcm_enabled_hint" text="{=taom_troop_roles_mcm_enabled_hint}Every troop fights by its role: a weight (light, medium or heavy) and a function (line, shock, spear, skirmisher, berserker, guard, bowman, crossbowman and the cavalry kinds). A role gives its soldiers traits, such as a charge that hits harder at speed, extra damage against riders, a chance to turn aside missiles, or an aura that steadies allies. A soldier's culture and people change them too. The roles and numbers live in troop_roles.json. Takes effect from the next battle. Default: on." />
+	<string id="taom_troop_roles_mcm_player_formations" text="{=taom_troop_roles_mcm_player_formations}Role Formations For Your Troops" />
+	<string id="taom_troop_roles_mcm_player_formations_hint" text="{=taom_troop_roles_mcm_player_formations_hint}When you lead the army, your own troops form up by role: shock and berserker troops in a formation of their own, bowmen and crossbowmen at the rear, skirmishers and spear troops in theirs, and so on. Your heroes and troops with no role keep the engine's split, and so do allied armies and the enemy. The Order of Battle screen then keeps this split instead of dealing the troops out again, and does not restore last battle's saved layout. Needs Enable Troop Roles. Takes effect from the next battle. Default: on." />
+	<!-- TroopRoles -->
+	<string id="taom_troop_role_label" text="{=taom_troop_role_label}Role" />
+	<string id="taom_troop_role_name" text="{=taom_troop_role_name}{WEIGHT} {FUNCTION}" />
+	<string id="taom_troop_trait_ward" text="{=taom_troop_trait_ward}Missile ward: {PERCENT}% chance to turn a missile with shield in hand" />
+	<string id="taom_troop_trait_pierce" text="{=taom_troop_trait_pierce}Armour piercing: ignores {PERCENT}% of the armour of the man hit" />
+	<string id="taom_troop_weight_light" text="{=taom_troop_weight_light}Light" />
+	<string id="taom_troop_weight_heavy" text="{=taom_troop_weight_heavy}Heavy" />
+	<string id="taom_troop_weight_medium" text="{=taom_troop_weight_medium}Medium" />
+	<string id="taom_troop_function_shock" text="{=taom_troop_function_shock}Shock Infantry" />
+	<string id="taom_troop_function_spear" text="{=taom_troop_function_spear}Spear Infantry" />
+	<string id="taom_troop_function_skirmisher" text="{=taom_troop_function_skirmisher}Skirmisher" />
+	<string id="taom_troop_function_berserker" text="{=taom_troop_function_berserker}Berserker" />
+	<string id="taom_troop_function_guard" text="{=taom_troop_function_guard}Guard" />
+	<string id="taom_troop_function_bowman" text="{=taom_troop_function_bowman}Bowman" />
+	<string id="taom_troop_function_crossbowman" text="{=taom_troop_function_crossbowman}Crossbowman" />
+	<string id="taom_troop_function_melee_cavalry" text="{=taom_troop_function_melee_cavalry}Melee Cavalry" />
+	<string id="taom_troop_function_shock_cavalry" text="{=taom_troop_function_shock_cavalry}Shock Cavalry" />
+	<string id="taom_troop_function_horse_archer" text="{=taom_troop_function_horse_archer}Horse Archer" />
+	<string id="taom_troop_function_commander" text="{=taom_troop_function_commander}Commander" />
+	<string id="taom_troop_function_captain" text="{=taom_troop_function_captain}Captain" />
+	<string id="taom_troop_function_line" text="{=taom_troop_function_line}Line Infantry" />
+	<string id="taom_troop_trait_charge_knockdown" text="{=taom_troop_trait_charge_knockdown}Charge: up to +{PERCENT}% melee damage and a {CHANCE}% chance to knock a man down at full speed" />
+	<string id="taom_troop_trait_charge" text="{=taom_troop_trait_charge}Charge: up to +{PERCENT}% melee damage at full speed" />
+	<string id="taom_troop_trait_charge_only_knockdown" text="{=taom_troop_trait_charge_only_knockdown}Charge: a {CHANCE}% chance to knock a man down at full speed" />
+	<string id="taom_troop_trait_bonus_mounted" text="{=taom_troop_trait_bonus_mounted}Against riders and mounts: +{PERCENT}% damage" />
+	<string id="taom_troop_trait_bonus_race" text="{=taom_troop_trait_bonus_race}Against certain peoples: up to +{PERCENT}% damage" />
+	<string id="taom_troop_trait_weak_polearm_thrust" text="{=taom_troop_trait_weak_polearm_thrust}Weak to polearm thrusts: +{PERCENT}% damage taken" />
+	<string id="taom_troop_trait_weak_polearm" text="{=taom_troop_trait_weak_polearm}Weak to polearms: +{PERCENT}% damage taken" />
+	<string id="taom_troop_trait_weak_thrust" text="{=taom_troop_trait_weak_thrust}Weak to some weapon thrusts: +{PERCENT}% damage taken" />
+	<string id="taom_troop_trait_weak" text="{=taom_troop_trait_weak}Weak to some weapons: +{PERCENT}% damage taken" />
+	<string id="taom_troop_trait_rally" text="{=taom_troop_trait_rally}Rally: allies within {RADIUS} m regain morale, up to a morale of {CEILING}" />
+	<string id="taom_troop_trait_stamina" text="{=taom_troop_trait_stamina}Stamina: {POOL}% of the usual pool and {REGEN}% of the usual recovery rate" />
+	<!-- TroopRoles -->
+	<string id="taom_troop_trait_might_melee" text="{=taom_troop_trait_might_melee}Might: +{PERCENT}% melee damage" />
+	<string id="taom_troop_trait_might_melee_less" text="{=taom_troop_trait_might_melee_less}Might: {PERCENT}% less melee damage" />
+	<string id="taom_troop_trait_might_missile" text="{=taom_troop_trait_might_missile}Might: +{PERCENT}% missile damage" />
+	<string id="taom_troop_trait_might_missile_less" text="{=taom_troop_trait_might_missile_less}Might: {PERCENT}% less missile damage" />
+	<string id="taom_troop_trait_resist_cut" text="{=taom_troop_trait_resist_cut}Resists cutting blows: {PERCENT}% less damage" />
+	<string id="taom_troop_trait_resist_cut_weak" text="{=taom_troop_trait_resist_cut_weak}Weak to cutting blows: takes {PERCENT}% more damage" />
+	<string id="taom_troop_trait_resist_pierce" text="{=taom_troop_trait_resist_pierce}Resists piercing blows: {PERCENT}% less damage" />
+	<string id="taom_troop_trait_resist_pierce_weak" text="{=taom_troop_trait_resist_pierce_weak}Weak to piercing blows: takes {PERCENT}% more damage" />
+	<string id="taom_troop_trait_resist_blunt" text="{=taom_troop_trait_resist_blunt}Resists blunt blows: {PERCENT}% less damage" />
+	<string id="taom_troop_trait_resist_blunt_weak" text="{=taom_troop_trait_resist_blunt_weak}Weak to blunt blows: takes {PERCENT}% more damage" />
+	<string id="taom_troop_trait_resist_missile" text="{=taom_troop_trait_resist_missile}Resists missiles: {PERCENT}% less damage" />
+	<string id="taom_troop_trait_resist_missile_weak" text="{=taom_troop_trait_resist_missile_weak}Weak to missiles: takes {PERCENT}% more damage" />
+	<!-- TroopRoles -->
+	<string id="taom_troop_trait_nerve" text="{=taom_troop_trait_nerve}Never routs" />
+	<!-- TroopRoles -->
+	<string id="taom_troop_trait_resist_knockdown" text="{=taom_troop_trait_resist_knockdown}Resists being knocked down: +{PERCENT}%" />
+	<string id="taom_troop_trait_resist_knockdown_weak" text="{=taom_troop_trait_resist_knockdown_weak}Easily knocked down: {PERCENT}% less resistance" />
+	<string id="taom_troop_trait_resist_knockback" text="{=taom_troop_trait_resist_knockback}Resists being knocked back: +{PERCENT}%" />
+	<string id="taom_troop_trait_resist_knockback_weak" text="{=taom_troop_trait_resist_knockback_weak}Easily knocked back: {PERCENT}% less resistance" />
+	<string id="taom_troop_trait_resist_dismount" text="{=taom_troop_trait_resist_dismount}Resists being unhorsed: +{PERCENT}%" />
+	<string id="taom_troop_trait_resist_dismount_weak" text="{=taom_troop_trait_resist_dismount_weak}Easily unhorsed: {PERCENT}% less resistance" />
+	<string id="taom_troop_trait_resist_stagger" text="{=taom_troop_trait_resist_stagger}Resists staggering: +{PERCENT}%" />
+	<string id="taom_troop_trait_resist_stagger_weak" text="{=taom_troop_trait_resist_stagger_weak}Easily staggered: {PERCENT}% less resistance" />
+	<string id="taom_troop_trait_resist_fear" text="{=taom_troop_trait_resist_fear}Resists fear: dread drains {PERCENT}% less of his morale" />
+	<string id="taom_troop_trait_resist_fear_weak" text="{=taom_troop_trait_resist_fear_weak}Weak to fear: dread drains {PERCENT}% more of his morale" />
+	<!-- TroopRoles -->
+	<string id="taom_troop_function_support" text="{=taom_troop_function_support}Support" />
+	<string id="taom_troop_trait_aura_morale" text="{=taom_troop_trait_aura_morale}Aura: allies within {RADIUS} m regain morale" />
+	<string id="taom_troop_trait_aura_melee" text="{=taom_troop_trait_aura_melee}Aura: allies within {RADIUS} m deal {PERCENT}% more melee damage" />
+	<string id="taom_troop_trait_aura_charge" text="{=taom_troop_trait_aura_charge}Aura: allies within {RADIUS} m charge {PERCENT}% harder" />
+	<string id="taom_troop_trait_aura_stamina" text="{=taom_troop_trait_aura_stamina}Aura: allies within {RADIUS} m recover stamina {PERCENT}% faster" />
+	<string id="taom_troop_trait_aura_grows" text="{=taom_troop_trait_aura_grows}It grows while he lives" />
+	<!-- TroopRoles -->
+	<string id="taom_troop_trait_resist_poison" text="{=taom_troop_trait_resist_poison}Resists poison: {PERCENT}% less damage" />
+	<string id="taom_troop_trait_resist_poison_weak" text="{=taom_troop_trait_resist_poison_weak}Weak to poison: takes {PERCENT}% more damage" />
+	<string id="taom_troop_trait_poison" text="{=taom_troop_trait_poison}Poisoned missiles: {DPS} damage a second for {SECONDS} s" />
+	<!-- TroopRoles -->
+	<string id="taom_troop_trait_set_spear" text="{=taom_troop_trait_set_spear}Set spear: +{PERCENT}% damage to a charging rider or mount while standing still, and a {CHANCE}% chance to make the mount rear" />
+	<string id="taom_troop_trait_set_spear_damage" text="{=taom_troop_trait_set_spear_damage}Set spear: +{PERCENT}% damage to a charging rider or mount while standing still" />
+	<string id="taom_troop_trait_set_spear_rear" text="{=taom_troop_trait_set_spear_rear}Set spear: a {CHANCE}% chance to make a charging mount rear while standing still" />
+	<string id="taom_troop_trait_reach" text="{=taom_troop_trait_reach}Reach: polearm thrusts push an enemy back" />
+	<string id="taom_troop_trait_reach_nontip" text="{=taom_troop_trait_reach_nontip}Reach: a polearm thrust that misses with the tip does {PERCENT}% more damage" />
+	<string id="taom_troop_roles_mcm_ai_spear_brace" text="{=taom_troop_roles_mcm_ai_spear_brace}AI Spearmen Stand Against A Charge" />
+	<string id="taom_troop_roles_mcm_ai_spear_brace_hint" text="{=taom_troop_roles_mcm_ai_spear_brace_hint}A formation that the AI commands and that has enough spearmen stops, forms a square and holds its ground while enemy cavalry rides at it. Spearmen who stand still do more damage to a charging rider and can make his mount rear. Formations under your own orders are never changed. Takes effect in the next battle." />
 	<!-- WreckageRecovery -->
 	<string id="taom_wreckage_recover_all_you" text="{=taom_wreckage_recover_all_you}You found {TOTAL_WOUNDED_COUNT} wounded survivors of the battle. As your party's surgeon, you believe that all of them can be saved. Treating them will take {RECOVER_DURATION_HOURS} more hours. Or, you can focus on gathering loot." />
 	<string id="taom_wreckage_recover_all_surgeon" text="{=taom_wreckage_recover_all_surgeon}You found {TOTAL_WOUNDED_COUNT} wounded survivors of the battle. As your party's surgeon, {SURGEON} believes that all of them can be saved. Treating them will take {RECOVER_DURATION_HOURS} more hours. Or, you can focus on gathering loot." />
@@ -7614,7 +7735,6 @@
 	<string id="taom_wreckage_recover_only_surgeon" text="{=taom_wreckage_recover_only_surgeon}You found {TOTAL_WOUNDED_COUNT} wounded survivors of the battle. As your party's surgeon, {SURGEON} believes that only {EFFECTIVE_COUNT} can be saved. Treating them will take {RECOVER_DURATION_HOURS} more hours. Or, you can focus on gathering loot." />
 	<!-- HordePlunder -->
 	<string id="taom_horde_plunder_food" text="{=taom_horde_plunder_food}Your horde carries off {GRAIN} grain from the burning village." />
-	<!-- TaomSettings.cs -->
 	<string id="taom_mcm_group_horde_plunder" text="{=taom_mcm_group_horde_plunder}Horde Plunder" />
 	<string id="taom_mcm_EnableHordePlunder" text="{=taom_mcm_EnableHordePlunder}Enable Horde Plunder" />
 	<string id="taom_mcm_EnableHordePlunder_hint" text="{=taom_mcm_EnableHordePlunder_hint}When ON (default), Gundabad, the Misty Mountain Orcs, the Goblins and Blue Craig take more from each raid (more gold and loot, extra grain, more of their special resource) and their lords raid villages more often. The amounts are in configs/horde_plunder.json. When OFF, raids pay as for every other realm." />
@@ -7622,6 +7742,34 @@
 	<string id="taom_mcm_HordePlunderApplyToPlayer_hint" text="{=taom_mcm_HordePlunderApplyToPlayer_hint}When ON (default), your own raids get the bonus when your culture is one of these realms. When OFF, your raids pay as normal (AI lords still get it if 'Apply To AI Lords' is on)." />
 	<string id="taom_mcm_HordePlunderApplyToAi" text="{=taom_mcm_HordePlunderApplyToAi}Apply To AI Lords" />
 	<string id="taom_mcm_HordePlunderApplyToAi_hint" text="{=taom_mcm_HordePlunderApplyToAi_hint}When ON (default), AI lords of these realms get the raid bonus and choose raids more often. When OFF, they raid and loot as normal (you still get it if 'Apply To Player' is on)." />
+	<!-- harvested by tools/harvest_literal_loc_keys.py -->
+	<!-- TaomSettings.cs -->
+	<string id="taom_marshal_mcm_hover_outline" text="{=taom_marshal_mcm_hover_outline}Hover Outline" />
+	<string id="taom_marshal_mcm_hover_outline_hint" text="{=taom_marshal_mcm_hover_outline_hint}While at least one of your companies is selected and the cursor shows (in the Seat or with the order panel open), the enemy company under the cursor wears an ember-orange outline, so you see what a right click will attack. It never replaces the gold outline of a selected company or the red one of a company you mark or charge, and it goes when the cursor moves off, the selection is cleared or the battle ends. Default: on." />
+	<!-- harvested by tools/harvest_literal_loc_keys.py -->
+	<!-- MarshalScreenAdapter -->
+	<string id="taom_marshal_msg_march_and_fight" text="{=taom_marshal_msg_march_and_fight}{COUNT} companies ride to ruin." />
+	<string id="taom_marshal_msg_guard" text="{=taom_marshal_msg_guard}{COUNT} companies keep watch." />
+	<!-- TaomSettings.cs -->
+	<string id="taom_marshal_mcm_stances" text="{=taom_marshal_mcm_stances}Ride to Ruin, Keep Watch" />
+	<string id="taom_marshal_mcm_stances_hint" text="{=taom_marshal_mcm_stances_hint}Hold the Ride to Ruin key (default Semicolon) while you give a Move or a line, and the company walks there and charges any enemy company that comes near on the way, then walks on. Hold the Keep Watch key (default Apostrophe) instead, and it holds the point and charges any enemy company that enters the circle around it, then walks back. Archers stop and shoot instead of charging. A new movement order (move, charge, follow, retreat or a mark) ends either one; formation and fire orders keep it. Both keys can be rebound in Options &gt; Keybindings. Default: on." />
+	<string id="taom_marshal_mcm_guard_radius" text="{=taom_marshal_mcm_guard_radius}Guard radius" />
+	<string id="taom_marshal_mcm_guard_radius_hint" text="{=taom_marshal_mcm_guard_radius_hint}How far from its point, in metres, an enemy company must come before a company keeping watch charges it. Between 15 and 100. Default: 40." />
+	<string id="taom_mcm_group_weapon_choice" text="{=taom_mcm_group_weapon_choice}Weapon Choice" />
+	<string id="taom_mcm_WeaponFavorBySituation" text="{=taom_mcm_WeaponFavorBySituation}Weapon Favour by Situation" />
+	<string id="taom_mcm_WeaponFavorBySituation_hint" text="{=taom_mcm_WeaponFavorBySituation_hint}An AI foot soldier who carries both a polearm and a sword, axe or mace picks between them by the fight. In a siege or sally-out he prefers the sidearm, because a spear or pike is a poor weapon in the press on the walls. In a field battle he prefers the one he is more skilled with. Soldiers who carry a bow, crossbow or sling, banner carriers, riders and soldiers with a single melee weapon are not affected. Applies to both sides, your own troops included. The preference is set when a soldier's stats are computed, mostly as he enters the battle, so a change made during a battle shows fully in the next one. Default: on." />
+	<string id="taom_mcm_PolearmsAgainstCavalry" text="{=taom_mcm_PolearmsAgainstCavalry}Polearms Against Cavalry" />
+	<string id="taom_mcm_PolearmsAgainstCavalry_hint" text="{=taom_mcm_PolearmsAgainstCavalry_hint}In a field battle, when enemy melee cavalry rides at a foot formation, its soldiers who carry a polearm but hold a sword, axe or mace draw the polearm, and keep preferring it until the horse ride clear. A soldier with a shield draws only a polearm he can use beside it. Soldiers who are fleeing, mid-swing, carrying a banner or working a siege engine are not ordered to draw, and soldiers who carry a bow, crossbow or sling are left out. Applies to both sides, your own troops included; never to you. Not active in a co-op session. Default: on." />
+	<string id="taom_mcm_WeaponSkillFavor" text="{=taom_mcm_WeaponSkillFavor}Skill Favour" />
+	<string id="taom_mcm_WeaponSkillFavor_hint" text="{=taom_mcm_WeaponSkillFavor_hint}How strongly a soldier in a field battle prefers the weapon he is more skilled with, polearm or sidearm. 1.00 is no preference; higher values make the choice firmer. Needs Weapon Favour by Situation. Default: 1.30." />
+	<string id="taom_mcm_SiegePolearmFavor" text="{=taom_mcm_SiegePolearmFavor}Siege Polearm Favour" />
+	<string id="taom_mcm_SiegePolearmFavor_hint" text="{=taom_mcm_SiegePolearmFavor_hint}How much a foot soldier still likes his polearm in a siege or sally-out. 1.00 is the engine's own choice; lower values send him to his sidearm more often. Needs Weapon Favour by Situation. Default: 0.50." />
+	<string id="taom_mcm_ChargePolearmFavor" text="{=taom_mcm_ChargePolearmFavor}Charge Polearm Favour" />
+	<string id="taom_mcm_ChargePolearmFavor_hint" text="{=taom_mcm_ChargePolearmFavor_hint}How strongly a foot soldier prefers his polearm while enemy cavalry rides at his formation. 1.00 is the engine's own choice; higher values keep the polearm in his hands. Needs Polearms Against Cavalry. Default: 3.00." />
+	<string id="taom_mcm_MomentumMinWarDays" text="{=taom_mcm_MomentumMinWarDays}Minimum War Days Before Victory" />
+	<string id="taom_mcm_MomentumMinWarDays_hint" text="{=taom_mcm_MomentumMinWarDays_hint}Days the full War of the Ring must last before either side can win, by the threshold or by destroying the other side. A year is 84 days. Default 168 (two years)." />
+	<string id="taom_marshal_mcm_range_arcs" text="{=taom_marshal_mcm_range_arcs}Range arcs" />
+	<string id="taom_marshal_mcm_range_arcs_hint" text="{=taom_marshal_mcm_range_arcs_hint}While the order panel is open, a dashed gold arc on the ground in front of each selected company of archers, crossbowmen or throwers shows how far its missiles reach, farther downhill and shorter uphill. Default: on." />
 	<!-- harvested by tools/harvest_literal_loc_keys.py -->
 	<!-- TaomSettings.cs -->
 	<string id="taom_mcm_group_lighten_the_host" text="{=taom_mcm_group_lighten_the_host}Lighten the Host" />

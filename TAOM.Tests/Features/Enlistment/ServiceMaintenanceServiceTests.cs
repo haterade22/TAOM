@@ -30,6 +30,7 @@ public class ServiceMaintenanceServiceTests
     private SitOutLedger _sitOutLedger = null!;
     private BattleMeritAccumulator _accumulator = null!;
     private ServiceMaintenanceService _pump = null!;
+    private readonly FakeRealTime _clock = new FakeRealTime();
 
     [TestInitialize]
     public void Setup()
@@ -57,7 +58,7 @@ public class ServiceMaintenanceServiceTests
         _pump = new ServiceMaintenanceService(
             _store, _machine, _attachment, _commander, _gameMenu, _menuService,
             _status, _army, _encounter, new EncounterOwnershipPolicy(),
-            _reconciler, _presenter, _sitOutLedger, _accumulator, EnlistmentTestDoubles.ContractRenewal(), _logger);
+            _reconciler, _presenter, _sitOutLedger, _accumulator, EnlistmentTestDoubles.ContractRenewal(), _clock, _logger);
 
         Commander(followable: true);
         Presence(parked: true);
@@ -620,6 +621,7 @@ public class ServiceMaintenanceServiceTests
         _pump.BattleJoinRequested += _ => raised++;
 
         PumpExpensive(100.0);
+        _clock.ElapsedSeconds += 10.0;
         PumpExpensive(200.0);   // well past the 1-hour budget
 
         Assert.AreEqual(2, raised);

@@ -10,7 +10,7 @@ using TAOM.Features.MarshalsWord.Domain;
 namespace TAOM.Features.MarshalsWord.Hooks;
 
 /// <summary>
-/// The engine half of keep-the-array (build-spec 6.1 and 6.3), called by <see cref="MarshalArrayPatch"/> alone: it reads the selected
+/// The engine half of keep-the-array and keep-the-shape (build-spec 6.1 and 6.3), called by <see cref="MarshalArrayPatch"/> alone: it reads the selected
 /// companies into the pure solver, then writes the outputs that <c>OrderController.SimulateNewOrderWithPositionAndDirectionAux</c> would,
 /// with public calls only, so vanilla's commit code still runs. It solves first and writes no output until everything has been built, so a
 /// throw leaves vanilla untouched outputs. The preview runs it at 30 Hz with the mouse held (OrderTroopPlacer.cs:300, 799), so it writes
@@ -30,12 +30,22 @@ internal static class MarshalArrayLayout
         if (mission == null || mission.Mode == MissionMode.Deployment)
             return false;
         var group = formations.ToList();
-        if (group.Count < 2 || !group.All(f => IsOurs(f, mission.PlayerTeam)))
+        // Two or more need Keep the Array; one company alone needs Keep the Shape (and passes the shape test below).
+        if (group.Count == 0 || (group.Count < 2 ? !MarshalHooks.KeepShape : !MarshalHooks.KeepArray))
+            return false;
+        if (!group.All(f => IsOurs(f, mission.PlayerTeam)))
+            return false;
+
+        // A line company alone is never taken: skip the solve, which would run every preview frame for nothing.
+        if (group.Count == 1 && !MarshalShapeRules.MayTakeOne(ShapeOf(group[0]), MarshalHooks.KeepShape))
             return false;
 
         var solved = MarshalArraySolver.Solve(group.Select(Read).ToArray(), lineBegin.AsVec2.x, lineBegin.AsVec2.y, lineEnd.AsVec2.x,
             lineEnd.AsVec2.y, MarshalHooks.KeepWidthsHeld, ManagedParameters.Instance.GetManagedParameter(ManagedParametersEnum.BipedalRadius));
         if (!solved.Ok)
+            return false;
+        // A short line is a click, and vanilla already keeps a lone company's width.
+        if (group.Count == 1 && !MarshalShapeRules.TakesOne(ShapeOf(group[0]), MarshalHooks.KeepShape, solved.IsLineShort))
             return false;
 
         var builtFrames = wantFrames ? new List<WorldPosition>(group.Sum(f => f.CountOfUnitsWithoutDetachedOnes)) : null;
@@ -56,6 +66,12 @@ internal static class MarshalArrayLayout
     internal static void AfterCommit(List<(Formation, int, float, WorldPosition, Vec2)> changes, bool isLineShort)
     {
         MarshalHooks.ReportArray(isLineShort, changes.Count);
+        // One company has nothing to arrive together with: it walks to its place as vanilla's Move does. The Move applies after the prefix returns,
+        // so Width is still the size before the order; the in-game check compares it with the size asked for.
+        if (changes.Count == 1)
+            MarshalHooks.ReportShape(changes[0].Item1.Width, changes[0].Item3);
+        if (changes.Count < 2)
+            return;
         var targets = new List<MarchTarget>(changes.Count);
         foreach (var change in changes)
             targets.Add(new MarchTarget(change.Item1.Index, change.Item4.AsVec2.x, change.Item4.AsVec2.y));
@@ -72,8 +88,17 @@ internal static class MarshalArrayLayout
     {
         var place = PlaceOf(f);
         return new ArrayCompany(f.Index, place.x, place.y, f.Width, f.MinimumWidth, f.MaximumWidth, f.Depth, f.CountOfUnitsWithoutDetachedOnes,
-            IsColumn(f), f.Direction.x, f.Direction.y);
+            MarshalShapeRules.KeepsWidth(ShapeOf(f), MarshalHooks.KeepShape), f.Direction.x, f.Direction.y);
     }
+
+    private static ArrayShape ShapeOf(Formation f) => f.ArrangementOrder.OrderEnum switch
+    {
+        ArrangementOrder.ArrangementOrderEnum.Column => ArrayShape.Column,
+        ArrangementOrder.ArrangementOrderEnum.Circle => ArrayShape.Circle,
+        ArrangementOrder.ArrangementOrderEnum.Square => ArrayShape.Square,
+        ArrangementOrder.ArrangementOrderEnum.Skein => ArrayShape.Skein,
+        _ => ArrayShape.Line,
+    };
 
     private static Vec2 PlaceOf(Formation f) =>
         f.OrderPositionIsValid && f.GetReadonlyMovementOrderReference().MovementState == MovementOrder.MovementStateEnum.Hold ? f.OrderPosition : f.CurrentPosition;
@@ -83,8 +108,12 @@ internal static class MarshalArrayLayout
     private static void Build(Mission mission, Formation f, Formation? simulation, ArrayPlacement placement, WorldPosition lineBegin,
         List<WorldPosition>? frames, List<(Formation, int, float, WorldPosition, Vec2)>? changes)
     {
-        // A column's custom width must be its own, or the long line branch transposes it (6.3).
+        // A column's custom width must be its own, or the long line branch transposes it (6.3). A kept circle, square or skein carries its
+        // own width through the solver (the placement width is the company's width), so FormOrder.cs:116-146 rebuilds the size it already has.
         var width = IsColumn(f) ? f.Arrangement.FlankWidth : placement.Width;
+        // A kept circle's width is nudged so the engine's float round trip keeps every file (MarshalShapeRules.CircleWidthNudge).
+        if (MarshalShapeRules.KeepsWidth(ShapeOf(f), MarshalHooks.KeepShape))
+            width = MarshalShapeRules.WidthToSet(ShapeOf(f), width);
         var direction = new Vec2(placement.DirX, placement.DirY);
         var position = mission.GetStraightPathToTarget(new Vec2(placement.X, placement.Y), lineBegin);
 

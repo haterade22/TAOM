@@ -31,7 +31,7 @@ public class SettlementFollowingTests
         _attachment.LeaveSettlement().Returns(true);
         _attachment.ParkNear(Arg.Any<string>()).Returns(true);
         _gameMenu.EnsureMenuOpen(Arg.Any<string>()).Returns(true);
-        _sut = new ServiceAttachmentService(_attachment, _gameMenu, Substitute.For<IModLogger>());
+        _sut = new ServiceAttachmentService(_attachment, _gameMenu, new FakeRealTime(), Substitute.For<IModLogger>());
     }
 
     private static CommanderSnapshot Commander(
@@ -331,7 +331,7 @@ public class SettlementFollowingReconcilerTests
             new EncounterOwnershipPolicy(),
             Substitute.For<IEnlistmentDiagnosticsSettingsProvider>(),
             EnlistmentTestDoubles.FeatureOn(), Substitute.For<IInquiryAdapter>(),
-            Substitute.For<IArmyMembershipAdapter>(), Substitute.For<IServiceDiplomacyService>(), _logger);
+            Substitute.For<IArmyMembershipAdapter>(), Substitute.For<IServiceDiplomacyService>(), new FakeRealTime(), _logger);
     }
 
     private void Commander(string settlementId = null)
@@ -578,6 +578,7 @@ public class CommanderSettlementIdentityTests
         var attachment = new ServiceAttachmentService(
             Substitute.For<IMobilePartyAttachmentAdapter>(),
             Substitute.For<IGameMenuAdapter>(),
+            new FakeRealTime(),
             Substitute.For<IModLogger>());
 
         var commander = new CommanderSnapshot(

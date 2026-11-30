@@ -25,6 +25,7 @@ public class EnlistmentPumpAuthorityTests
     private ICommanderLordAdapter _commander = null!;
     private IEncounterAdapter _encounter = null!;
     private IDischargeService _discharge = null!;
+    private readonly FakeRealTime _realClock = new FakeRealTime();
     private EnlistmentReconciler _reconciler = null!;
     private ServiceMaintenanceService _pump = null!;
 
@@ -47,13 +48,13 @@ public class EnlistmentPumpAuthorityTests
         _reconciler = new EnlistmentReconciler(_store, _machine, _attachment, _commander, _discharge,
             new EnlistmentConfigProvider(), _encounter, new EncounterOwnershipPolicy(), Substitute.For<IEnlistmentDiagnosticsSettingsProvider>(),
             EnlistmentTestDoubles.FeatureOn(), Substitute.For<IInquiryAdapter>(),
-            Substitute.For<IArmyMembershipAdapter>(), Substitute.For<IServiceDiplomacyService>(), _logger);
+            Substitute.For<IArmyMembershipAdapter>(), Substitute.For<IServiceDiplomacyService>(), _realClock, _logger);
         _pump = new ServiceMaintenanceService(
             _store, _machine, _attachment, _commander, menu, menuService,
             Substitute.For<IServiceStatusService>(), Substitute.For<IArmyMembershipAdapter>(),
             _encounter, new EncounterOwnershipPolicy(),
             Substitute.For<IEnlistmentReconciler>(), Substitute.For<IEnlistmentWaitMenuPresenter>(),
-            new SitOutLedger(), new BattleMeritAccumulator(), EnlistmentTestDoubles.ContractRenewal(), _logger);
+            new SitOutLedger(), new BattleMeritAccumulator(), EnlistmentTestDoubles.ContractRenewal(), new FakeRealTime(), _logger);
 
         _store.Record.State = EnlistmentState.EnlistedAttached;
         _store.Record.EnlistedHeroId = "main_hero";
@@ -158,6 +159,29 @@ public class EnlistmentPumpAuthorityTests
         _reconciler.ReconcileHourly(nowDays);
 
         Assert.AreEqual(1, raised, "budget expired — recovery must fire, or S2 returns");
+    }
+
+    [TestMethod]
+    public void Reconciler_BattleJoinRequired_HoursExpiredButRealFloorNot_WaitsForTheFloor()
+    {
+        _store.Record.NextAttachRetryAtHours = 100.0 * 24.0 - 0.5;
+        _store.Record.NextAttachRetryAtRealSeconds = 50.0;
+        _realClock.ElapsedSeconds = 40.0;
+        _commander.GetSnapshot(Arg.Any<string>()).Returns(new CommanderSnapshot(
+            exists: true, isAlive: true, partyId: "lord_party_1", partyIsActive: true, partyIsInMapEvent: true));
+        _attachment.GetPresence(Arg.Any<string>()).Returns(new PlayerPresenceSnapshot(mainPartyExists: true, isActive: false, isVisible: false));
+        _attachment.Assess(Arg.Any<EnlistmentState>(), Arg.Any<CommanderSnapshot>(), Arg.Any<PlayerPresenceSnapshot>(), Arg.Any<bool>())
+            .Returns(new AttachmentAssessment(AttachmentStatus.BattleJoinRequired));
+        var raised = 0;
+        _reconciler.BattleJoinRequested += _ => raised++;
+
+        _reconciler.ReconcileHourly(100.0);
+        Assert.AreEqual(0, raised, "campaign hours expired but the real-time floor has not: no retry");
+
+        _realClock.ElapsedSeconds = 50.0;
+        _reconciler.ReconcileHourly(100.0);
+        Assert.AreEqual(1, raised, "real floor passed: the retry fires");
+        Assert.IsTrue(_store.Record.NextAttachRetryAtRealSeconds > 50.0, "the raise re-arms the real floor");
     }
 
     [TestMethod]

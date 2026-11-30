@@ -75,6 +75,11 @@
           "troop": "gundabad_despoiler_of_the_vale",
           "min": 0,
           "max": 20
+        },
+        {
+          "troop": "gundabad_mountain_troll",
+          "min": 0,
+          "max": 2
         }
       ],
       "template_id": "kingdom_hero_party_gundabad_gundabad_1_template"
@@ -155,6 +160,11 @@
           "troop": "gundabad_despoiler_of_the_vale",
           "min": 0,
           "max": 18
+        },
+        {
+          "troop": "gundabad_mountain_troll",
+          "min": 0,
+          "max": 2
         }
       ],
       "template_id": "kingdom_hero_party_gundabad_gundabad_2_template"
@@ -235,6 +245,11 @@
           "troop": "gundabad_despoiler_of_the_vale",
           "min": 0,
           "max": 18
+        },
+        {
+          "troop": "gundabad_mountain_troll",
+          "min": 0,
+          "max": 2
         }
       ],
       "template_id": "kingdom_hero_party_gundabad_gundabad_3_template"
@@ -300,6 +315,11 @@
           "troop": "gundabad_despoiler_of_the_vale",
           "min": 0,
           "max": 23
+        },
+        {
+          "troop": "gundabad_mountain_troll",
+          "min": 0,
+          "max": 2
         }
       ],
       "template_id": "kingdom_hero_party_gundabad_gundabad_4_template"
@@ -365,6 +385,11 @@
           "troop": "gundabad_despoiler_of_the_vale",
           "min": 0,
           "max": 23
+        },
+        {
+          "troop": "gundabad_mountain_troll",
+          "min": 0,
+          "max": 2
         }
       ],
       "template_id": "kingdom_hero_party_gundabad_gundabad_5_template"

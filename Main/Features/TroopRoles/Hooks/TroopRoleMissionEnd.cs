@@ -1,0 +1,59 @@
+using TAOM.Core.Logging;
+using TaleWorlds.Core;
+
+namespace TAOM.Features.TroopRoles.Hooks;
+
+/// <summary>
+/// The mission end's check lines (#1649): gathers the counts the hooks kept, the aura pulse's totals (the rally's and, since #1652 slice 7, the auras') and the generals named, and
+/// hands them to <see cref="TroopRoleChecks.AtMissionEnd"/>. Main thread, once per mission, before the runtime is cleared.
+/// Boundary code, game-tested (ADR-008): the formatting and every branch of it are TroopRoleChecks'.
+/// </summary>
+internal static class TroopRoleMissionEnd
+{
+    internal static void Write(IOutcomeLog log, TroopRoleRuntime runtime, AuraPulse pulse, double liveSeconds)
+    {
+        var snapshot = Read(runtime, pulse, liveSeconds);
+        TroopRoleChecks.AtMissionEnd(log, runtime.Telemetry.MissionKey, runtime.Live, snapshot, SlotName);
+    }
+
+    /// <summary>The counts so far: what <see cref="Write"/> hands the check lines, and what the command trial's roles step reads while the battle runs.</summary>
+    internal static TroopRoleSnapshot Read(TroopRoleRuntime runtime, AuraPulse pulse, double liveSeconds)
+    {
+        var snapshot = runtime.Telemetry.Snapshot();
+        snapshot.Seconds = liveSeconds;
+        snapshot.RallySources = pulse.SourcesRegistered;
+        snapshot.RallyPulses = pulse.Pulses;
+        snapshot.RallyAllies = pulse.AlliesRallied;
+        snapshot.RallyMorale = pulse.MoraleGiven;
+        snapshot.RallySlowestMs = pulse.SlowestFrameMs;
+        snapshot.RallyFirstMs = pulse.FirstFrameMs;
+        snapshot.RallyNearby = pulse.NearbySeen;
+        snapshot.RallySlowestAt = pulse.SlowestAtSeconds;
+        snapshot.RallyTotalMs = pulse.TotalFrameMs;
+        snapshot.RallyStoodDown = pulse.StoodDown;
+        snapshot.AuraSources = pulse.AuraSources;
+        snapshot.AuraBearers = pulse.AuraBearers;
+        snapshot.AuraPulses = pulse.AuraPulses;
+        snapshot.AuraMorale = pulse.AuraMorale;
+        snapshot.AuraMaxStrength = pulse.AuraMaxStrength;
+        snapshot.AuraSlowestMs = pulse.SlowestFrameMs;
+        snapshot.AuraTotalMs = pulse.TotalFrameMs;
+        snapshot.AuraRowsDropped = pulse.RowsDropped;
+        snapshot.PoisonHits = runtime.Poison.Hits;
+        snapshot.PoisonVictims = runtime.Poison.Victims;
+        snapshot.PoisonTicks = runtime.Poison.Ticks;
+        snapshot.PoisonHealth = runtime.Poison.HealthRemoved;
+        snapshot.PoisonDropped = runtime.Poison.Dropped;
+        snapshot.PoisonStoodDown = runtime.Poison.StoodDown;
+        snapshot.Commanders = runtime.CommanderCount();
+        snapshot.BoardTicks = runtime.Board.Ticks;
+        snapshot.BoardTeams = runtime.Board.TeamsSeen;
+        snapshot.BoardMaxRatio = runtime.Board.MaxRatio;
+        snapshot.LeaderDeaths = runtime.Board.LeaderDeaths;
+        snapshot.SwayConfigured = runtime.Resolver.HasAnySway;
+        return snapshot;
+    }
+
+    /// <summary>The engine's name for a formation class index, for the slot list.</summary>
+    private static string SlotName(int slot) => ((FormationClass)slot).ToString();
+}

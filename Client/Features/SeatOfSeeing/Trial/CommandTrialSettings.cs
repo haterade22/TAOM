@@ -32,4 +32,8 @@ internal sealed class CommandTrialSettings : ISeatSettingsProvider
     public float PanSpeed => 1f;
 
     public bool CommandMouse { get; set; }
+
+    public bool CompanyCards => true;
+
+    public bool TimeButtons => false;
 }

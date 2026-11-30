@@ -1587,6 +1587,7 @@ class Validator:
         "urukhai_berserker": "Uruk-hai berserkers fight bare-chested by design",
         "hill_troll": "KEYForce's hill troll model wears its own cloth; the lotr_troll_* armour is skinned to "
                       "human_skeleton and would float on troll_skeleton_a (2026-09-25)",
+        "gundabad_mountain_troll": "the hill troll under the Gundabad culture (#1649): the same model and reason",
     }
 
     def _armour_slot_coverage(self) -> list:
@@ -1781,6 +1782,17 @@ class Validator:
                 if entry_id in SKIP_TROOP_IDS:
                     continue
                 id_kits = self._battle_kits(body)
+                extra = [k["Item4"] for k in id_kits if classes.get(k.get("Item4"))]
+                if extra:
+                    issues.append(Issue(
+                        severity=Severity.ERROR, code="TROOP_WEAPON_IN_EXTRA_SLOT", file=rel,
+                        line=_lineno(text, m.start()), entry_id=entry_id,
+                        message=(f"{len(extra)} of {len(id_kits)} battle sets hold a weapon, shield or "
+                                 f"ammunition in Item4 ({extra[0]}). Item4 is the engine's extra slot for a "
+                                 f"banner picked up in battle, and the engine reads the slots in the order "
+                                 f"Item4, Item0, Item1, Item2, Item3: a main-hand weapon there is in hand at "
+                                 f"spawn whatever Item0 holds, and a shield there takes the off hand first. "
+                                 f"Move it to Item0..Item3")))
                 kits = [{s: classes.get(v) for s, v in k.items() if s in self._WEAPON_SLOTS}
                         for k in id_kits]
                 kit = tp.kit_of(kits)
@@ -2364,6 +2376,7 @@ class Validator:
     _ARMOUR_LADDER_EXEMPT = {
         "cave_troll": "non-humanoid; troll plate at level 51 is its own scale",
         "hill_troll": "non-humanoid, no armour by design (the troll pieces are skinned to human_skeleton)",
+        "gundabad_mountain_troll": "the hill troll under the Gundabad culture (#1649): non-humanoid, no armour by design",
         "harad_elephant_rider": "bespoke mount rider at level 51 in light kit (rebalance_troops.SKIP_TROOP_IDS)",
         "harad_mumakil_rider": "bespoke mount rider at level 51 in light kit (rebalance_troops.SKIP_TROOP_IDS)",
         "gondor_ithilien_ranger": "tier-10 light ranger kit by design (docs/features/gondor-ithilien-ranger.md)",

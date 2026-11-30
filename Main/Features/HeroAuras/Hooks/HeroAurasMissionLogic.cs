@@ -1,4 +1,5 @@
 using System;
+using TAOM.Core.Logging;
 using TAOM.Features.SignatureStrikes.Hooks;
 using TaleWorlds.Core;
 using TaleWorlds.MountAndBlade;
@@ -119,8 +120,11 @@ public sealed class HeroAurasMissionLogic : MissionLogic
     public override void OnAgentRemoved(Agent affectedAgent, Agent affectorAgent, AgentState agentState, KillingBlow blow)
     {
         base.OnAgentRemoved(affectedAgent, affectorAgent, agentState, blow);
-        if (affectedAgent != null)
-            _runtime.Ledger.Remove(affectedAgent);
+        GuardedRemoval.Run("HeroAuras", "HeroAurasMissionLogic.OnAgentRemoved", () =>
+        {
+            if (affectedAgent != null)
+                _runtime.Ledger.Remove(affectedAgent);
+        });
     }
 
     public override void OnRemoveBehavior()

@@ -14,8 +14,8 @@ public class MarshalArraySolverTests
     private const float Tolerance = 0.01f;
 
     private static ArrayCompany Company(int id, float x, float y, float width = 10f, int units = 50, float min = 4f, float max = 40f,
-        float depth = 6f, bool column = false, float dirX = 0f, float dirY = 1f) =>
-        new(id, x, y, width, min, max, depth, units, column, dirX, dirY);
+        float depth = 6f, bool keepsWidth = false, float dirX = 0f, float dirY = 1f) =>
+        new(id, x, y, width, min, max, depth, units, keepsWidth, dirX, dirY);
 
     private static ArrayResult Drag(IReadOnlyList<ArrayCompany> group, float bx, float by, float ex, float ey, bool keepWidths = false) =>
         MarshalArraySolver.Solve(group, bx, by, ex, ey, keepWidths, Radius);
@@ -252,12 +252,57 @@ public class MarshalArraySolverTests
     [TestMethod]
     public void Solve_AColumn_KeepsItsWidthOnADrag()
     {
-        var group = new[] { Company(1, -6, 0), Company(2, 6, 0, width: 6f, column: true, min: 6f, max: 6f) };
+        var group = new[] { Company(1, -6, 0), Company(2, 6, 0, width: 6f, keepsWidth: true, min: 6f, max: 6f) };
 
         var result = Drag(group, -44, 0, 44, 0);
 
         Assert.AreEqual(6f, Of(result, 2).Width, 1e-5f);
         Assert.IsTrue(Of(result, 1).Width > 10f);
+    }
+
+    [TestMethod]
+    public void Solve_OneKeptCompany_StandsAtTheLinesMiddle_KeepsItsWidth_AndFacesTheNewFront()
+    {
+        var group = new[] { Company(1, 0, 0, width: 12f, keepsWidth: true, min: 12f, max: 12f) };
+
+        var result = Drag(group, -40, 10, 40, 10);
+
+        Assert.IsTrue(result.Ok);
+        Assert.IsFalse(result.IsLineShort);
+        Assert.AreEqual(12f, Of(result, 1).Width, 1e-5f);
+        Assert.AreEqual(0f, Of(result, 1).X, Tolerance);
+        Assert.AreEqual(10f, Of(result, 1).Y, Tolerance);
+        Assert.AreEqual(0f, Of(result, 1).DirX, 1e-4f);
+        Assert.AreEqual(1f, Of(result, 1).DirY, 1e-4f);
+    }
+
+    [TestMethod]
+    public void Solve_OneCompanyThatDoesNotKeepItsWidth_StretchesToTheLine()
+    {
+        var result = Drag(new[] { Company(1, 0, 0) }, -20, 0, 20, 0);
+
+        Assert.AreEqual(40f, Of(result, 1).Width, 1e-4f);
+    }
+
+    [TestMethod]
+    public void Solve_AMixedGroup_KeptCompaniesKeepWidth_LineCompaniesStretch_AndNoneOverlap()
+    {
+        var group = new[] { Company(1, -6, 0), Company(2, 6, 0, width: 8f, keepsWidth: true, min: 8f, max: 8f) };
+
+        var result = Drag(group, -40, 0, 40, 0);
+
+        Assert.AreEqual(8f, Of(result, 2).Width, 1e-5f);
+        Assert.IsTrue(Of(result, 1).Width > 10f);
+        var gap = Of(result, 2).X - Of(result, 2).Width / 2f - (Of(result, 1).X + Of(result, 1).Width / 2f);
+        Assert.IsTrue(gap >= -Tolerance, "the line company and the kept company must not overlap");
+    }
+
+    [TestMethod]
+    public void Solve_OneKeptCompanyWithANaNWidth_Fails_SoVanillaRuns()
+    {
+        var result = Drag(new[] { Company(1, 0, 0, width: float.NaN, keepsWidth: true) }, -40, 0, 40, 0);
+
+        Assert.IsFalse(result.Ok);
     }
 
     [TestMethod]

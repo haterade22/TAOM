@@ -7,7 +7,7 @@ namespace TAOM.Client.Features.MarshalsWord;
 internal readonly struct MarshalScreenInput
 {
     internal MarshalScreenInput(bool queueKeyDown, bool widthsKeyDown, bool panelOpen, float realTime, bool markKeyDown = false,
-        bool indicatorsDown = false, bool firePressed = false, bool wordPressed = false, bool holdPressed = false)
+        bool indicatorsDown = false, bool firePressed = false, bool wordPressed = false, bool holdPressed = false, bool marchKeyDown = false, bool guardKeyDown = false, bool allRoutesDown = false)
     {
         QueueKeyDown = queueKeyDown;
         WidthsKeyDown = widthsKeyDown;
@@ -18,6 +18,9 @@ internal readonly struct MarshalScreenInput
         FirePressed = firePressed;
         WordPressed = wordPressed;
         HoldPressed = holdPressed;
+        MarchKeyDown = marchKeyDown;
+        GuardKeyDown = guardKeyDown;
+        AllRoutesDown = allRoutesDown;
     }
 
     internal bool QueueKeyDown { get; }
@@ -37,4 +40,11 @@ internal readonly struct MarshalScreenInput
     internal bool WordPressed { get; }
 
     internal bool HoldPressed { get; }
+
+    internal bool MarchKeyDown { get; }
+
+    internal bool GuardKeyDown { get; }
+
+    /// <summary>The Seat is up and the Show all routes key (548, default Space) is held: the arrows show the roads of every own company.</summary>
+    internal bool AllRoutesDown { get; }
 }

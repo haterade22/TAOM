@@ -600,6 +600,7 @@
 	<string id="aom_gundabad_guardian_of_the_tower_name" text="{=aom_gundabad_guardian_of_the_tower_name}[Gundabad] Pale Uruk War-Pike" />
 	<string id="aom_gundabad_hunter_name" text="{=aom_gundabad_hunter_name}[Gundabad] Hunter" />
 	<string id="aom_gundabad_lurker_name" text="{=aom_gundabad_lurker_name}[Gundabad] Lurker" />
+	<string id="aom_gundabad_mountain_troll_name" text="{=aom_gundabad_mountain_troll_name}[Gundabad] Mountain Troll" />
 	<string id="aom_gundabad_scout_name" text="{=aom_gundabad_scout_name}[Gundabad] Scout" />
 	<string id="aom_gundabad_sentry_name" text="{=aom_gundabad_sentry_name}[Gundabad] Sentry" />
 	<string id="aom_gundabad_snaga_name" text="{=aom_gundabad_snaga_name}[Gundabad] Pale Uruk Warrior" />

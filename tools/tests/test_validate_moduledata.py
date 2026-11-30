@@ -3630,7 +3630,77 @@ class TroopPurposeTests(unittest.TestCase):
                             party_templates=set(),
                             item_classes=self.CLASSES if classes is None else classes, couchable_ids=couch)
         return [i for i in ts.Validator(self.md, self.schemas, reg).run()
-                if i.code in ("TROOP_SKILL_KIT_MISMATCH", "TROOP_ITEM_ZERO_NOT_MAIN", "TROOP_MAIN_WEAPON_NOT_ITEM0")]
+                if i.code in ("TROOP_SKILL_KIT_MISMATCH", "TROOP_ITEM_ZERO_NOT_MAIN", "TROOP_MAIN_WEAPON_NOT_ITEM0",
+                              "TROOP_WEAPON_IN_EXTRA_SLOT")]
+
+    # Item4 is ExtraWeaponSlot, which Equipment.GetInitialWeaponIndicesToEquip reads before Item0
+    # (Equipment.cs:623-630, v1.5.7): a weapon there is in hand at spawn whatever Item0 holds.
+    def test_a_weapon_in_item4_is_an_error_naming_the_slot_order(self):
+        found = self._issues([{"Item0": "sword", "Item4": "spear"}], {"OneHanded": 230, "Polearm": 200})
+        self.assertEqual([(i.code, i.severity) for i in found], [("TROOP_WEAPON_IN_EXTRA_SLOT", ts.Severity.ERROR)])
+        self.assertIn("Item4, Item0, Item1, Item2, Item3", found[0].message)
+        self.assertIn("spear", found[0].message)
+
+    def test_a_shield_in_item4_is_an_error_too(self):
+        found = self._issues([{"Item0": "sword", "Item4": "shield"}], {"OneHanded": 230})
+        self.assertEqual([i.code for i in found], ["TROOP_WEAPON_IN_EXTRA_SLOT"])
+
+    def test_an_item4_item_with_no_weapon_class_is_not_judged(self):
+        # A banner has no weapon class in the registry; the engine's own banner logic owns that slot.
+        self.assertEqual(self._issues([{"Item0": "sword", "Item4": "banner"}], {"OneHanded": 230}), [])
+
+    def test_a_troop_whose_only_weapon_is_in_item4_is_still_reported(self):
+        found = self._issues([{"Item4": "spear"}], {"Polearm": 200})
+        self.assertEqual([i.code for i in found], ["TROOP_WEAPON_IN_EXTRA_SLOT"])
+
+    def test_item4_counts_once_per_troop_with_the_set_count(self):
+        found = self._issues([{"Item0": "sword", "Item4": "spear"}, {"Item0": "sword"},
+                              {"Item0": "sword", "Item4": "spear"}], {"OneHanded": 230, "Polearm": 200})
+        self.assertEqual([i.code for i in found], ["TROOP_WEAPON_IN_EXTRA_SLOT"])
+        self.assertIn("2 of 3 battle sets", found[0].message)
+
+    def _item4_issues(self, equipments, tid="umbar_x", attrs=""):
+        """The Item4 findings for one troop whose <Equipments> body is given as written."""
+        _write(self.md / "troops/troops_test.xml",
+               '<?xml version="1.0" encoding="utf-8"?>\n<NPCCharacters>\n'
+               f'  <NPCCharacter id="{tid}" default_group="Infantry" level="21" culture="Culture.umbar"{attrs}>\n'
+               f'    <skills><skill id="OneHanded" value="230" /></skills>\n    <Equipments>{equipments}</Equipments>\n'
+               "  </NPCCharacter>\n</NPCCharacters>\n")
+        reg = ts.Registries(items=set(), item_def_files={}, npccharacters=set(), cultures={"umbar"},
+                            party_templates=set(), item_classes=self.CLASSES, couchable_ids=frozenset())
+        return [i.code for i in ts.Validator(self.md, self.schemas, reg).run() if i.code == "TROOP_WEAPON_IN_EXTRA_SLOT"]
+
+    SWORD_SET = '<EquipmentRoster><equipment slot="Item0" id="Item.sword" /></EquipmentRoster>'
+
+    def test_a_troop_level_item4_row_is_laid_over_every_set_and_reported(self):
+        found = self._item4_issues(self.SWORD_SET + '<equipment slot="Item4" id="Item.spear" />')
+        self.assertEqual(found, ["TROOP_WEAPON_IN_EXTRA_SLOT"])
+
+    def test_an_item4_row_inside_a_comment_is_not_read(self):
+        commented = ('<EquipmentRoster><equipment slot="Item0" id="Item.sword" />'
+                     '<!-- <equipment slot="Item4" id="Item.spear" /> --></EquipmentRoster>')
+        self.assertEqual(self._item4_issues(commented), [])
+
+    def test_an_item4_weapon_in_a_civilian_set_is_not_judged(self):
+        civilian = '<EquipmentRoster civilian="true"><equipment slot="Item4" id="Item.spear" /></EquipmentRoster>'
+        self.assertEqual(self._item4_issues(self.SWORD_SET + civilian), [])
+
+    def test_a_hero_with_an_item4_weapon_is_not_judged(self):
+        row = '<EquipmentRoster><equipment slot="Item0" id="Item.sword" /><equipment slot="Item4" id="Item.spear" /></EquipmentRoster>'
+        self.assertEqual(self._item4_issues(row, attrs=' is_hero="true"'), [])
+        self.assertEqual(self._item4_issues(row), ["TROOP_WEAPON_IN_EXTRA_SLOT"])
+
+    def test_a_skipped_troop_id_with_an_item4_weapon_is_not_judged(self):
+        row = '<EquipmentRoster><equipment slot="Item0" id="Item.sword" /><equipment slot="Item4" id="Item.spear" /></EquipmentRoster>'
+        import rebalance_troops
+        self.assertEqual(self._item4_issues(row, tid=sorted(rebalance_troops.SKIP_TROOP_IDS)[0]), [])
+
+    def test_ammunition_in_item4_is_reported_and_the_message_names_it(self):
+        found = self._issues([{"Item0": "bow", "Item4": "arrows"}], {"Bow": 100}, group="Ranged")
+        item4 = [i for i in found if i.code == "TROOP_WEAPON_IN_EXTRA_SLOT"]
+        self.assertEqual(len(item4), 1)
+        self.assertIn("ammunition", item4[0].message)
+        self.assertIn("off hand", item4[0].message)
 
     def test_a_swordsman_with_polearm_on_top_is_reported(self):
         found = self._issues([{"Item0": "sword", "Item1": "shield"}],

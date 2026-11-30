@@ -107,7 +107,7 @@ Register the new folder in `LOTRLOME_Armory/SubModule.xml`:
 
 **Smoke test**: `python -c "import xml.etree.ElementTree as ET; ET.parse('<armory>/.../<culture>/head_armors.xml')"` — fast well-formedness check before booting the game.
 
-> ⚠ Well-formedness ≠ loaded in-engine. A NEW armor XML file (and a NEW `<XmlName id="Items">` folder registration) only takes effect after a full game **RESTART**, Bannerlord registers the item directory at process launch and globs it (`GetFiles("*.xml")`) at campaign start, with no hot-reload. `validate_moduledata.py` passing does NOT prove the engine loaded the new files; restart + visually confirm troops are clothed in-game (naked-with-green-validator = new-file-not-loaded-until-restart). See `.claude/rules/moduledata-validation.md` ("PASS ≠ in-game loaded").
+> ⚠ Well-formedness ≠ loaded in-engine. A NEW armor XML file (and a NEW `<XmlName id="Items">` folder registration) only takes effect after a full game **RESTART**, Bannerlord registers the item directory at process launch and globs it (`GetFiles("*.xml")`) at campaign start, with no hot-reload. `validate_moduledata.py` passing does NOT prove the engine loaded the new files; restart + visually confirm troops are clothed in-game (naked-with-green-validator = new-file-not-loaded-until-restart). When you cannot, the check is owed in the form Phase 4 gives, never confirmed. See `.claude/rules/moduledata-validation.md` ("PASS ≠ in-game loaded").
 
 ---
 
@@ -306,7 +306,7 @@ A tree that loads, validates and passes the test suite can still hand out anothe
 | Clan specs | `build_clan_specs.py` `CULTURE_TABLE` | Move the culture out of `TROOPLESS_TABLE` |
 | Armour classes | `generate_armour_classes.py --check`, then `--apply` | New and newly worn pieces change the table |
 | Art cache | `check_rdc_entries.py --under <folder>` | A mesh (`_geo`) or animation clip (`_anm`) package without `RuntimeDataCache/<GUID>.rdc` is skipped whole, with no log line (observed). Material and texture packages and skeletal animation masters load without one |
-| Loc | `check_external_loc_coverage.py`, issue #763 | Raise the baseline in the same change and add the #763 row |
+| Loc | `check_external_loc_coverage.py`, the open translation backlog (#1129 since #763 closed) | Raise the baseline in the same change and add the row to that backlog |
 
 **Order of generator runs.** Each step reads the output of the one before it, and the order lives nowhere but here:
 

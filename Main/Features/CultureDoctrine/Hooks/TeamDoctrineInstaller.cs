@@ -64,6 +64,6 @@ public static class TeamDoctrineInstaller
             }
             standLine = $"on chokes={chokes} forests={forests} dismount={(stand.Dismount ? "yes" : "no")}";
         }
-        return $"[Doctrine] team={team.TeamIndex} side={team.Side} player={(team.IsPlayerTeam ? "yes" : "no")} culture={profile.CultureId ?? "none"} doctrine={doctrine.CultureId} troops={profile.TroopCount} tacticsSkill={profile.TacticsSkill} morale={(doctrine.Morale.NeverRout ? "never-rout" : "routs")}{(doctrine.Morale.Bravery == 0f ? "" : "/bravery " + doctrine.Morale.Bravery.ToString("+0;-0", CultureInfo.InvariantCulture))} horseStand={standLine} registered=[{registered}]";
+        return $"[Doctrine] team={team.TeamIndex} side={team.Side} player={(team.IsPlayerTeam ? "yes" : "no")} culture={profile.CultureId ?? "none"} doctrine={doctrine.CultureId} troops={profile.TroopCount} tacticsSkill={profile.TacticsSkill} morale={(doctrine.Morale.NeverRout ? "never-rout" : doctrine.Morale.NeverRoutFromTier is int fromTier ? "routs below tier " + fromTier : "routs")}{(doctrine.Morale.Bravery == 0f ? "" : "/bravery " + doctrine.Morale.Bravery.ToString("+0;-0", CultureInfo.InvariantCulture))} horseStand={standLine} registered=[{registered}]";
     }
 }

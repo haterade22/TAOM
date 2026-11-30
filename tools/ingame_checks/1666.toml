@@ -1,0 +1,42 @@
+# In-game checks for #1666 (Weapon Choice), read by tools/ingame_verdict.py.
+# The line comes from Main/Features/WeaponChoice/WeaponChoiceChecks.cs, written once at the end of a mission that was a
+# field battle (WeaponChoiceMissionBehavior.Finish). The key is the mission's serial (m1, m2, ...), so each battle
+# writes its own line. A town, an arena, a siege and a sally-out write none.
+# charge: onsets= the times enemy cavalry started to ride at a foot formation; orders= the soldiers who held a sidearm
+#   and were told to draw their polearm; sampled= those of them alive 5 s later with their formation still under the
+#   charge; held= those of the sampled who held a polearm then. It passes when at least 60 percent of the sampled held
+#   it, and fails below that: the engine took the spear back, so the order only cost the soldiers a draw. It also fails
+#   with reason=behaviour-error when the charge watch stopped on an exception. It skips with reason=setting-off
+#   (Polearms Against Cavalry off), reason=no-charge (no cavalry rode at a foot formation), reason=no-sidearm-in-hand
+#   (every polearm carrier already held his polearm) or reason=none-sampled (every charge ended, or every ordered
+#   soldier fell, before its sample).
+# The favour half has no check line: `[Session] counter id=taom.weaponchoice.favor pass=<n>` in the session summary
+# counts the stat updates that changed a polearm favour.
+# The proof: a Custom Battle, field, polearm-and-sidearm infantry against infantry and melee cavalry, with both
+# switches of Battle Tactics/Weapon Choice on.
+issue = 1666
+title = "Weapon Choice: AI soldiers pick polearm or sidearm by siege, skill and cavalry charge"
+# fixed_in is the feature commit, on origin since 2026-11-29 (feat/polearm-readiness). A build without it writes no
+# taom.weaponchoice [Check] line, so the check below is absence = "not-reached".
+fixed_in = "bf6438d6f"
+logs = ["taom"]
+
+[[check]]
+id = "taom.weaponchoice.charge"
+needs = "a field battle with Polearms Against Cavalry on in which enemy melee cavalry rides at a foot formation whose polearm carriers hold their sidearms"
+reached = ['\[Check\] id=taom\.weaponchoice\.charge result=(pass|fail)']
+pass = ['\[Check\] id=taom\.weaponchoice\.charge result=pass onsets=[1-9][0-9]* orders=[1-9][0-9]* sampled=[1-9][0-9]* held=[1-9][0-9]*$']
+fail = ['\[Check\] id=taom\.weaponchoice\.charge result=fail', '\[WeaponChoice\] (charge watch off|stopped) for this mission']
+absence = "not-reached"
+
+[[human]]
+claim = "In a field battle, spearmen who fight infantry with their swords draw their spears when enemy cavalry rides at them, and no soldier swaps weapons back and forth during the charge"
+
+[[human]]
+claim = "In a siege, pikemen and spearmen on the walls fight with their sidearms in the press"
+
+[[human]]
+claim = "Archers keep their bows when cavalry rides at them, and a banner carrier keeps his banner"
+
+[[human]]
+claim = "MCM shows Battle Tactics, Weapon Choice with five settings in English, and the sliders read 1.30, 0.50 and 3.00"

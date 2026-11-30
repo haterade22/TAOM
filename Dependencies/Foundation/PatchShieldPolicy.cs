@@ -192,8 +192,8 @@ public static class PatchShieldPolicy
         // The first two stop a swallow only at their own method: their callers (OnPreTick for the wait, OnTick for the
         // synchronous agent tick) are shielded, so the exception is swallowed one level up. A throw in OnTick after it
         // clears tickCompleted and before the agent tick sets it again, swallowed by any catcher above it, still hangs
-        // the next WaitTickCompletion, and no entry here prevents that (read from the v1.5.3 decompile, not seen in a
-        // game; left to the PatchShield follow-up plan). Throw positions, catchers and the remedy:
+        // the next WaitTickCompletion, and no entry here prevents that (read from the decompile, not seen in a game;
+        // Patch91b recovers it, docs/features/mission-tick-guard.md). Throw positions, catchers and the remedy:
         // docs/features/mission-perf-heartbeat.md, "PatchShield".
         // MissionTickProfilerBindingTests and HitchProbeBindingTests walk the real targets and pin both halves
         // of the split; PatchShieldPolicyTests pins it without the game.

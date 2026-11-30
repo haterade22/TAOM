@@ -3,6 +3,7 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 using TAOM.Client.Features.FordsOfWar;
 using TAOM.Client.Features.SeatOfSeeing;
 using TAOM.Features.SeatOfSeeing.Domain;
+using TAOM.Tests.Infrastructure;
 
 namespace TAOM.Tests.Features.SeatOfSeeing;
 
@@ -738,5 +739,35 @@ public class SeatCameraMathTests
         Assert.IsFalse(SeatCameraMath.IsFinite(new SeatPose(float.NaN, 2f, 3f, 0.1f, 0.2f)));
         Assert.IsFalse(SeatCameraMath.IsFinite(new SeatPose(1f, 2f, float.PositiveInfinity, 0.1f, 0.2f)));
         Assert.IsFalse(SeatCameraMath.IsFinite(new SeatPose(1f, 2f, 3f, 0.1f, float.NegativeInfinity)));
+    }
+
+    [TestMethod]
+    public void LiftAxis_OnlySinks_SoSpaceNoLongerRises()
+    {
+        Assert.AreEqual(-1f, SeatCameraMath.LiftAxis(sinkDown: true));
+        Assert.AreEqual(0f, SeatCameraMath.LiftAxis(sinkDown: false));
+    }
+
+    [TestMethod]
+    public void TheWheelAlone_ReachesBothEndsOfTheHeightRange()
+    {
+        var up = new SeatFlight(0f, 0f, SeatCameraMath.MinHeight, 0f, 0f);
+        var down = new SeatFlight(0f, 0f, SeatCameraMath.MaxHeight, 0f, 0f);
+        for (var i = 0; i < 60; i++)
+        {
+            up = SeatCameraMath.Step(up, new SeatInput(0f, 0f, 0f, -1f, 0f, 0f, false), 0.016f);
+            down = SeatCameraMath.Step(down, new SeatInput(0f, 0f, 0f, 1f, 0f, 0f, false), 0.016f);
+        }
+
+        Assert.AreEqual(SeatCameraMath.MaxHeight, up.Height, 1e-3f, "wheel back up to the same top the rise key reached");
+        Assert.AreEqual(SeatCameraMath.MinHeight, down.Height, 1e-3f, "wheel forward down to the same bottom");
+    }
+
+    [TestMethod]
+    public void TheScreenAdapter_DoesNotReadTheJumpKeyForFlight()
+    {
+        var code = RepoPaths.ReadSource("Client/Adapters/SeatScreenAdapter.cs", stripComments: true);
+
+        Assert.IsFalse(code.Contains("GameKeyDefinition.Jump"), "Space is the Show all routes key in the Seat; the flight must not rise on it");
     }
 }
