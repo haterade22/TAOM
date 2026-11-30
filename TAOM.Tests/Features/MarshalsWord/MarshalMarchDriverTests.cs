@@ -65,6 +65,21 @@ public class MarshalMarchDriverTests
     }
 
     [TestMethod]
+    public void Pass_WhileACompanyFightsOnItsStance_ClearsThePaces_SoTheOthersWalkAtFullSpeed()
+    {
+        _driver.Request(Pair);
+        _orders.Legs = new[] { Leg(1, 100), Leg(2, 50) };
+        Pass(0);
+        Assert.AreNotEqual(0, _orders.Published.Last().Count, "the march paces its companies");
+        _driver.Engaged = company => company == 2;
+
+        Pass(1);
+
+        Assert.IsTrue(_driver.IsMarching);
+        Assert.AreEqual(0, _orders.Published.Last().Count, "a held march leaves no company slowed");
+    }
+
+    [TestMethod]
     public void Request_OfOneCompany_StartsNoMarch()
     {
         _driver.Request(new[] { new MarchTarget(1, 0f, 0f) });

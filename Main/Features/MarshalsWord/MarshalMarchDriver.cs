@@ -70,7 +70,10 @@ internal sealed class MarshalMarchDriver
             return;
 
         if (Engaged != null && _targets.Any(t => Engaged(t.Company)))
+        {
+            _orders.PublishPaces(Array.Empty<MarchPace>());
             return;
+        }
         var pass = _march.Update(now, _orders.ReadMarch(_targets));
         if (!pass.Ended)
         {
