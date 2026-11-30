@@ -1,0 +1,41 @@
+<Brushes>
+  <!-- Battle HUD look, kill feed. Each brush names OverrideBrush (see TAOMBattleHud.Order.xml for the mechanism). The row plate
+       and its side edge are prefab extensions (KillFeedPlatePrefabs.cs); the text and the personal feed are brushes. The personal
+       feed brushes live in the multiplayer HUD file but are the ones the singleplayer movie uses; only fonts and tints change.
+       Colours: stone #15110D, gold #D6B266, cream #EFE7D2, deep red #B03A2E. Gate: HudBrushOverrideGateTests. -->
+
+  <Brush Name="TAOM.Hud.SPHUD.KillFeed.Text" OverrideBrush="SPHUD.KillFeed.Text" Font="minionpro">
+    <Styles>
+      <Style Name="Default" FontColor="#EFE7D2FF" FontSize="19" TextOutlineAmount="0.3" TextOutlineColor="#000000FF" />
+    </Styles>
+  </Brush>
+
+  <Brush Name="TAOM.Hud.MPHUD.PersonalNotification.MessageText" OverrideBrush="MPHUD.PersonalNotification.MessageText" Font="minionpro">
+    <Styles>
+      <Style Name="Normal" FontColor="#EFE7D2FF" />
+      <Style Name="GoldChangePositive" FontColor="#D6B266FF" />
+      <Style Name="GoldChangeNegative" FontColor="#B03A2EFF" />
+    </Styles>
+  </Brush>
+
+  <!-- The red kill and assist icons take the TAOM deep red. The layer colour and the style layer carry it both. -->
+  <Brush Name="TAOM.Hud.MPHUD.PersonalNotification.TypeIcon" OverrideBrush="MPHUD.PersonalNotification.TypeIcon">
+    <Layers>
+      <BrushLayer Name="NormalKill" Color="#B03A2EFF" />
+      <BrushLayer Name="NormalKillHeadshot" Color="#B03A2EFF" />
+      <BrushLayer Name="Assist" Color="#B03A2EFF" />
+    </Layers>
+    <Styles>
+      <Style Name="NormalKill">
+        <BrushLayer Name="NormalKill" Color="#B03A2EFF" />
+      </Style>
+      <Style Name="NormalKillHeadshot">
+        <BrushLayer Name="NormalKillHeadshot" Color="#B03A2EFF" />
+      </Style>
+      <Style Name="Assist">
+        <BrushLayer Name="Assist" Color="#B03A2EFF" />
+      </Style>
+    </Styles>
+  </Brush>
+
+</Brushes>

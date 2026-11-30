@@ -1,0 +1,226 @@
+<Brushes>
+  <!-- Battle HUD look, markers over formations, crosshair and hits taken. Each brush names OverrideBrush (see
+       TAOMBattleHud.Order.xml for the mechanism). Colours: player pale gold #F0CE80, ally cream #EFE7D2, enemy deep red #B03A2E,
+       neutral grey #9A9387. Gold or cream against deep red differ in brightness as well as hue, so they stay apart for
+       colour-blind players. A vanilla animation name cannot be repeated in an override (Brush.AddAnimation uses Add), so the
+       crosshair hit animations are new ones that the styles point to. Gate: HudBrushOverrideGateTests. Feature doc:
+       docs/features/battle-hud-look.md. -->
+
+  <Brush Name="TAOM.Hud.FormationMarker.TeamType" OverrideBrush="FormationMarker.TeamType">
+    <Styles>
+      <Style Name="Ally">
+        <BrushLayer Name="Default" Color="#EFE7D2CC" />
+      </Style>
+      <Style Name="Player">
+        <BrushLayer Name="Default" Color="#F0CE80CC" />
+      </Style>
+      <Style Name="Enemy">
+        <BrushLayer Name="Default" Color="#B03A2ECC" />
+      </Style>
+      <Style Name="Neutral">
+        <BrushLayer Name="Default" Color="#9A9387CC" />
+      </Style>
+    </Styles>
+  </Brush>
+
+  <!-- Also used by town and village name markers: the distance text and the formation size. -->
+  <Brush Name="TAOM.Hud.NameMarker.Distance.Text" OverrideBrush="NameMarker.Distance.Text" Font="minionpro">
+    <Styles>
+      <Style Name="Default" FontColor="#EFE7D2FF" FontSize="20" />
+    </Styles>
+  </Brush>
+
+  <!-- Crosshair arms: cream at alpha AA; the Invalid style (nothing to hit) is deep red. -->
+  <Brush Name="TAOM.Hud.Crosshair.Top" OverrideBrush="Crosshair.Top">
+    <Layers>
+      <BrushLayer Name="Default" Color="#EFE7D2AA" />
+    </Layers>
+    <Styles>
+      <Style Name="Default">
+        <BrushLayer Name="Default" Color="#EFE7D2AA" />
+      </Style>
+      <Style Name="Invalid">
+        <BrushLayer Name="Default" Color="#B03A2EAA" />
+      </Style>
+    </Styles>
+  </Brush>
+
+  <Brush Name="TAOM.Hud.Crosshair.Bottom" OverrideBrush="Crosshair.Bottom">
+    <Layers>
+      <BrushLayer Name="Default" Color="#EFE7D2AA" />
+    </Layers>
+    <Styles>
+      <Style Name="Default">
+        <BrushLayer Name="Default" Color="#EFE7D2AA" />
+      </Style>
+      <Style Name="Invalid">
+        <BrushLayer Name="Default" Color="#B03A2EAA" />
+      </Style>
+    </Styles>
+  </Brush>
+
+  <Brush Name="TAOM.Hud.Crosshair.Right" OverrideBrush="Crosshair.Right">
+    <Layers>
+      <BrushLayer Name="Default" Color="#EFE7D2AA" />
+    </Layers>
+    <Styles>
+      <Style Name="Default">
+        <BrushLayer Name="Default" Color="#EFE7D2AA" />
+      </Style>
+      <Style Name="Invalid">
+        <BrushLayer Name="Default" Color="#B03A2EAA" />
+      </Style>
+    </Styles>
+  </Brush>
+
+  <Brush Name="TAOM.Hud.Crosshair.Left" OverrideBrush="Crosshair.Left">
+    <Layers>
+      <BrushLayer Name="Default" Color="#EFE7D2AA" />
+    </Layers>
+    <Styles>
+      <Style Name="Default">
+        <BrushLayer Name="Default" Color="#EFE7D2AA" />
+      </Style>
+      <Style Name="Invalid">
+        <BrushLayer Name="Default" Color="#B03A2EAA" />
+      </Style>
+    </Styles>
+  </Brush>
+
+  <Brush Name="TAOM.Hud.Crosshair.Left.Square" OverrideBrush="Crosshair.Left.Square">
+    <Layers>
+      <BrushLayer Name="Default" Color="#EFE7D2AA" />
+    </Layers>
+    <Styles>
+      <Style Name="Default">
+        <BrushLayer Name="Default" Color="#EFE7D2AA" />
+      </Style>
+      <Style Name="Invalid">
+        <BrushLayer Name="Default" Color="#B03A2EAA" />
+      </Style>
+    </Styles>
+  </Brush>
+
+  <Brush Name="TAOM.Hud.Crosshair.Right.Square" OverrideBrush="Crosshair.Right.Square">
+    <Layers>
+      <BrushLayer Name="Default" Color="#EFE7D2AA" />
+    </Layers>
+    <Styles>
+      <Style Name="Default">
+        <BrushLayer Name="Default" Color="#EFE7D2AA" />
+      </Style>
+      <Style Name="Invalid">
+        <BrushLayer Name="Default" Color="#B03A2EAA" />
+      </Style>
+    </Styles>
+  </Brush>
+
+  <!-- Hit marker: pale gold for a hit, ember for the style vanilla names ShowDeath. -->
+  <Brush Name="TAOM.Hud.Crosshair.HitMarker" OverrideBrush="Crosshair.HitMarker">
+    <Layers>
+      <BrushLayer Name="Default" Color="#F0CE80AA" />
+    </Layers>
+    <Styles>
+      <Style Name="Show" AnimationToPlayOnBegin="TaomShowAnimation">
+        <BrushLayer Name="Default" Color="#F0CE80AA" />
+      </Style>
+      <Style Name="ShowDeath" AnimationToPlayOnBegin="TaomShowDeathAnimation">
+        <BrushLayer Name="Default" Color="#FF8C1AAA" />
+      </Style>
+    </Styles>
+    <Animations>
+      <Animation Name="TaomShowAnimation" Duration="0.375" Loop="false">
+        <AnimationProperty LayerName="Default" PropertyName="AlphaFactor">
+          <KeyFrame Time="0.0" Value="0.0" />
+          <KeyFrame Time="0.01" Value="1.0" />
+          <KeyFrame Time="0.25" Value="1.0" />
+          <KeyFrame Time="0.375" Value="0.0" />
+        </AnimationProperty>
+        <AnimationProperty LayerName="Default" PropertyName="Color">
+          <KeyFrame Time="0" Value="#F0CE80AA" />
+        </AnimationProperty>
+      </Animation>
+      <Animation Name="TaomShowDeathAnimation" Duration="0.375" Loop="false">
+        <AnimationProperty LayerName="Default" PropertyName="AlphaFactor">
+          <KeyFrame Time="0.0" Value="0.0" />
+          <KeyFrame Time="0.01" Value="1.0" />
+          <KeyFrame Time="0.25" Value="1.0" />
+          <KeyFrame Time="0.375" Value="0.0" />
+        </AnimationProperty>
+        <AnimationProperty LayerName="Default" PropertyName="Color">
+          <KeyFrame Time="0" Value="#FF8C1AAA" />
+        </AnimationProperty>
+      </Animation>
+    </Animations>
+  </Brush>
+
+  <Brush Name="TAOM.Hud.Crosshair.HeadshotMarker" OverrideBrush="Crosshair.HeadshotMarker">
+    <Layers>
+      <BrushLayer Name="Default" Color="#FF8C1AAA" />
+    </Layers>
+    <Styles>
+      <Style Name="Show" AnimationToPlayOnBegin="TaomShowAnimation">
+        <BrushLayer Name="Default" Color="#FF8C1AAA" />
+      </Style>
+    </Styles>
+    <Animations>
+      <Animation Name="TaomShowAnimation" Duration="0.375" Loop="false">
+        <AnimationProperty LayerName="Default" PropertyName="AlphaFactor">
+          <KeyFrame Time="0.0" Value="0.0" />
+          <KeyFrame Time="0.01" Value="1.0" />
+          <KeyFrame Time="0.25" Value="1.0" />
+          <KeyFrame Time="0.375" Value="0.0" />
+        </AnimationProperty>
+        <AnimationProperty LayerName="Default" PropertyName="Color">
+          <KeyFrame Time="0" Value="#FF8C1AAA" />
+        </AnimationProperty>
+      </Animation>
+    </Animations>
+  </Brush>
+
+  <!-- Hits taken: the four screen-edge flashes go from #93130D to the TAOM deep red. -->
+  <Brush Name="TAOM.Hud.Mission.TakenDamage.Left" OverrideBrush="Mission.TakenDamage.Left">
+    <Layers>
+      <BrushLayer Name="Default" Color="#B03A2EFF" />
+    </Layers>
+    <Styles>
+      <Style Name="Default">
+        <BrushLayer Name="Default" Color="#B03A2EFF" />
+      </Style>
+    </Styles>
+  </Brush>
+
+  <Brush Name="TAOM.Hud.Mission.TakenDamage.Right" OverrideBrush="Mission.TakenDamage.Right">
+    <Layers>
+      <BrushLayer Name="Default" Color="#B03A2EFF" />
+    </Layers>
+    <Styles>
+      <Style Name="Default">
+        <BrushLayer Name="Default" Color="#B03A2EFF" />
+      </Style>
+    </Styles>
+  </Brush>
+
+  <Brush Name="TAOM.Hud.Mission.TakenDamage.Top" OverrideBrush="Mission.TakenDamage.Top">
+    <Layers>
+      <BrushLayer Name="Default" Color="#B03A2EFF" />
+    </Layers>
+    <Styles>
+      <Style Name="Default">
+        <BrushLayer Name="Default" Color="#B03A2EFF" />
+      </Style>
+    </Styles>
+  </Brush>
+
+  <Brush Name="TAOM.Hud.Mission.TakenDamage.Bottom" OverrideBrush="Mission.TakenDamage.Bottom">
+    <Layers>
+      <BrushLayer Name="Default" Color="#B03A2EFF" />
+    </Layers>
+    <Styles>
+      <Style Name="Default">
+        <BrushLayer Name="Default" Color="#B03A2EFF" />
+      </Style>
+    </Styles>
+  </Brush>
+
+</Brushes>
