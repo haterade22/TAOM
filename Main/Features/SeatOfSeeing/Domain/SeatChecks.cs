@@ -24,6 +24,7 @@ internal static class SeatChecks
     internal const string RiseId = "taom.seat-of-seeing.rise";
     internal const string PanelClickId = "taom.seat-of-seeing.panel-click";
     internal const string CommandId = "taom.seat-of-seeing.command";
+    internal const string TimeButtonsId = "taom.seat-of-seeing.time-buttons";
 
     /// <summary>The hot-path counter of owned frames: one increment a frame, no string and no I/O.</summary>
     internal const string FrameCounterId = "taom.seat-of-seeing.owned-frame";

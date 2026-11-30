@@ -107,10 +107,12 @@ internal static class SeatPanelYieldRule
 
     /// <summary>
     /// Whether a mouse press is kept from the command mouse (move orders, box select): the pointer is over a panel target the relay serves,
-    /// or over a company card. The shield's IsKeyPressed reads only its layer's mask, not whether the mouse is on a widget of another layer,
-    /// so a press on a card would otherwise also reach the ground.
+    /// a company card or the time buttons. The shield layer reads a press whatever layer holds the mouse (<c>InputContext.IsKeyPressed</c>
+    /// checks only the mask, InputContext.cs:498-505, while a release needs <c>MouseOnMe</c>, :507-512), so a press on a card or a time
+    /// button, whose own layer holds the mouse, would otherwise also reach the ground.
     /// </summary>
-    internal static bool PressOverPanel(bool relayTarget, bool pointerOverCard) => relayTarget || pointerOverCard;
+    internal static bool PressOverPanel(bool relayTarget, bool pointerOverCard, bool pointerOverTimeButtons) =>
+        relayTarget || pointerOverCard || pointerOverTimeButtons;
 }
 
 /// <summary>

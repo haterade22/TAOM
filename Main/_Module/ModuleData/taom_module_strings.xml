@@ -7623,11 +7623,19 @@
 	<string id="taom_loregreet_shagrat_gorbag" text="{=taom_loregreet_shagrat_gorbag}Gorbag. Keep your Morgul scum off my stairs." />
 	<!-- ===== END Lore greetings ===== -->
 	<!-- harvested by tools/harvest_literal_loc_keys.py -->
+	<!-- SeatTimeButtonsAdapter -->
+	<string id="taom_seat_time_button_paused" text="{=taom_seat_time_button_paused}Paused" />
+	<string id="taom_seat_time_button_level" text="{=taom_seat_time_button_level}{LEVEL}x" />
+	<string id="taom_seat_time_button_slower" text="{=taom_seat_time_button_slower}Slower ({KEY})" />
+	<string id="taom_seat_time_button_pause" text="{=taom_seat_time_button_pause}Pause or resume ({KEY})" />
+	<string id="taom_seat_time_button_faster" text="{=taom_seat_time_button_faster}Faster ({KEY})" />
 	<!-- TaomSettings.cs -->
-	<string id="taom_marshal_mcm_keep_shape" text="{=taom_marshal_mcm_keep_shape}Keep the Shape" />
-	<string id="taom_marshal_mcm_keep_shape_hint" text="{=taom_marshal_mcm_keep_shape_hint}A company in a column, circle, square or skein keeps its size when you drag a new line: the drag moves and turns it. Line, shield wall, loose and scatter companies still stretch to the line. With two or more companies selected, the shapes keep their size only while Keep the Array is on. Default: on." />
 	<string id="taom_seat_mcm_company_cards" text="{=taom_seat_mcm_company_cards}Company cards" />
 	<string id="taom_seat_mcm_company_cards_hint" text="{=taom_seat_mcm_company_cards_hint}While you are in the Seat in a battle, a row of cards along the bottom of the screen shows each of your companies: its soldiers, how much of its strength is left, its morale, the ammunition of a ranged company, its role and tier, and a + while reinforcements have just joined it. Click a card to select that company, hold Ctrl or Shift to add or remove it, and double-click to fly the view to it. While the cards show, the order panel hides its own company cards. Default: on." />
+	<string id="taom_seat_mcm_time_buttons" text="{=taom_seat_mcm_time_buttons}Time buttons" />
+	<string id="taom_seat_mcm_time_buttons_hint" text="{=taom_seat_mcm_time_buttons_hint}While you are in the Seat of a battle, buttons at the top of the screen slow, pause and quicken time, as the time keys do. Default: on." />
+	<string id="taom_marshal_mcm_keep_shape" text="{=taom_marshal_mcm_keep_shape}Keep the Shape" />
+	<string id="taom_marshal_mcm_keep_shape_hint" text="{=taom_marshal_mcm_keep_shape_hint}A company in a column, circle, square or skein keeps its size when you drag a new line: the drag moves and turns it. Line, shield wall, loose and scatter companies still stretch to the line. With two or more companies selected, the shapes keep their size only while Keep the Array is on. Default: on." />
 	<!-- CustomBattles -->
 	<string id="taom_tcb_total_per_side" text="{=taom_tcb_total_per_side}{SUM} / {MAX} TROOPS ON THE LARGER SIDE" />
 	<string id="taom_tcb_too_many_per_side" text="{=taom_tcb_too_many_per_side}Too many men on one side: the engine takes at most {MAX} for each side" />

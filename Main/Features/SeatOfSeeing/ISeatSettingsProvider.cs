@@ -41,4 +41,7 @@ internal interface ISeatSettingsProvider
     /// panel hides its own side cards.
     /// </summary>
     bool CompanyCards { get; }
+
+    /// <summary>While seated in a battle, three buttons at the top of the screen slow, pause and quicken time, as the time keys do.</summary>
+    bool TimeButtons { get; }
 }

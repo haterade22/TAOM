@@ -34,4 +34,6 @@ internal sealed class CommandTrialSettings : ISeatSettingsProvider
     public bool CommandMouse { get; set; }
 
     public bool CompanyCards => true;
+
+    public bool TimeButtons => false;
 }

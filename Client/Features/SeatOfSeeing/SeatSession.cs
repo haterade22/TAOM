@@ -126,12 +126,20 @@ internal sealed class SeatSession
         }
     }
 
+    /// <summary>A click on a time button, taken from the mailbox on the screen tick: the same rule as the key, once.</summary>
+    internal void TakeTimeClick()
+    {
+        if (SeatPresence.TakeTime(out var key))
+            PressTime(key);
+    }
+
     /// <summary>Once per real frame, in any state and ahead of any fault return: the per-frame rule of mission time, then the lift of the view.</summary>
     internal void OnFrameTick(float dt)
     {
         try
         {
             _time.OnFrame(dt);
+            _time.Publish(State == SeatState.Seated, dt);
         }
         catch (Exception ex)
         {

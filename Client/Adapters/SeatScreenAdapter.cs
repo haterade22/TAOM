@@ -162,7 +162,7 @@ internal sealed class SeatScreenAdapter : ISeatScreenAdapter
     // trial's pointer stands in for it.
     public (float Right, float Forward) ReadEdgeScroll()
     {
-        if (!SceneOrShieldFocused() || (TrialRanged == null && !Input.IsMouseActive) || _relay is { PointerOverTarget: true } || SeatPresence.PointerOverCard)
+        if (!SceneOrShieldFocused() || (TrialRanged == null && !Input.IsMouseActive) || _relay is { PointerOverTarget: true } || SeatPresence.PointerOverCard || SeatPresence.PointerOverTimeButtons)
             return (0f, 0f);
 
         var at = TrialRanged ?? Input.MousePositionRanged;
@@ -292,7 +292,7 @@ internal sealed class SeatScreenAdapter : ISeatScreenAdapter
             return default;
         }
 
-        var overPanel = SeatPanelYieldRule.PressOverPanel(_relay is { PointerOverTarget: true }, SeatPresence.PointerOverCard);
+        var overPanel = SeatPanelYieldRule.PressOverPanel(_relay is { PointerOverTarget: true }, SeatPresence.PointerOverCard, SeatPresence.PointerOverTimeButtons);
         var left = shield.IsKeyPressed(InputKey.LeftMouseButton);
         var right = shield.IsKeyPressed(InputKey.RightMouseButton);
         var edges = _edges.Take(left, shield.IsKeyReleased(InputKey.LeftMouseButton), right, shield.IsKeyReleased(InputKey.RightMouseButton), overPanel,
