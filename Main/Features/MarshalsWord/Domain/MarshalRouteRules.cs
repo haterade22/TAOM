@@ -33,7 +33,7 @@ internal readonly struct RoutePoint
 /// <summary>One company's road as the adapter read it this refresh: where it stands, its walk, and the company it aims at.</summary>
 internal readonly struct RouteRead
 {
-    internal RouteRead(int company, RoutePoint position, bool walking, RoutePoint orderPoint, bool hasTarget, RoutePoint targetPoint)
+    internal RouteRead(int company, RoutePoint position, bool walking, RoutePoint orderPoint, bool hasTarget, RoutePoint targetPoint, bool playerAlone = false)
     {
         Company = company;
         Position = position;
@@ -41,7 +41,11 @@ internal readonly struct RouteRead
         OrderPoint = orderPoint;
         HasTarget = hasTarget;
         TargetPoint = targetPoint;
+        PlayerAlone = playerAlone;
     }
+
+    /// <summary>The company's one unit is the player's own agent (<see cref="MarshalRouteRules.PlayerAlone"/>): it draws no road.</summary>
+    internal bool PlayerAlone { get; }
 
     internal int Company { get; }
 
@@ -150,12 +154,13 @@ internal static class MarshalRouteRules
 
     /// <summary>
     /// The legs of one company's road: a walk to the order point when it walks, a queued leg to each queued point in turn, and an attack leg to
-    /// the company it aims at. A point that is not finite drops its leg and is not the start of the next.
+    /// the company it aims at. A point that is not finite drops its leg and is not the start of the next. A company that is only the player's own
+    /// lord has no road.
     /// </summary>
     internal static IReadOnlyList<RouteLeg> Legs(RouteRead route, IReadOnlyList<RoutePoint> queuedPoints)
     {
         var legs = new List<RouteLeg>();
-        if (!route.Position.IsFinite)
+        if (route.PlayerAlone || !route.Position.IsFinite)
             return legs;
         var cursor = route.Position;
         if (route.Walking && route.OrderPoint.IsFinite)
@@ -179,6 +184,13 @@ internal static class MarshalRouteRules
             legs.Add(Leg(LegKind.Attack, route.Position, route.TargetPoint));
         return legs;
     }
+
+    /// <summary>
+    /// Whether a company is only the player's own lord: one unit, and that unit is the main agent. The player moves himself, not by the
+    /// company's order, so such a company's walk is his own steps and its road would start at his feet. A company with the player and at least
+    /// one soldier is a real company and keeps its road.
+    /// </summary>
+    internal static bool PlayerAlone(int units, bool holdsMainAgent) => units == 1 && holdsMainAgent;
 
     /// <summary>A number the ground can use: neither NaN nor infinite.</summary>
     internal static bool IsFinite(float value) => !float.IsNaN(value) && !float.IsInfinity(value);
