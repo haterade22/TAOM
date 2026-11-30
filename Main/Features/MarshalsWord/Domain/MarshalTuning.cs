@@ -240,4 +240,33 @@ internal static class MarshalTuning
 
     /// <summary>The longest single published call, in microseconds, above which the cost check fails (9.4).</summary>
     internal const double CostMaxMicros = 5000.0;
+
+    /// <summary>Ride to Ruin: how far from its centre a foot company charges an enemy company, less the enemy's half depth, in metres.</summary>
+    internal const float StanceFootRange = 35f;
+
+    /// <summary>Ride to Ruin: the same for a company of riders.</summary>
+    internal const float StanceRiderRange = 60f;
+
+    /// <summary>Ride to Ruin: a ranged company engages at this share of its missile range, up to <see cref="StanceRangedCap"/> metres.</summary>
+    internal const float StanceRangedShare = 0.8f;
+
+    /// <summary>Ride to Ruin: the farthest a ranged company engages, in metres.</summary>
+    internal const float StanceRangedCap = 80f;
+
+    /// <summary>A stance leaves its engagement when the target is beyond this multiple of the range (or of the guard radius), so a target on the edge cannot flap it.</summary>
+    internal const float StanceHysteresis = 1.5f;
+
+    /// <summary>Seconds with no enemy in reach before a marching company that has been engaging walks on again.</summary>
+    internal const double StanceResumeSeconds = 2.0;
+
+    /// <summary>Guard: a company this many radii from its point walks back to it.</summary>
+    internal const float StanceStrayFactor = 2f;
+
+    /// <summary>Mission seconds between two passes of the stance driver.</summary>
+    internal const double StancePassSeconds = 0.25;
+
+    /// <summary>Guard radius, in metres: the least, the most and the default of the MCM setting.</summary>
+    internal const float GuardRadiusMin = 15f;
+    internal const float GuardRadiusMax = 100f;
+    internal const float GuardRadiusDefault = 40f;
 }

@@ -7742,6 +7742,15 @@
 	<string id="taom_mcm_HordePlunderApplyToPlayer_hint" text="{=taom_mcm_HordePlunderApplyToPlayer_hint}When ON (default), your own raids get the bonus when your culture is one of these realms. When OFF, your raids pay as normal (AI lords still get it if 'Apply To AI Lords' is on)." />
 	<string id="taom_mcm_HordePlunderApplyToAi" text="{=taom_mcm_HordePlunderApplyToAi}Apply To AI Lords" />
 	<string id="taom_mcm_HordePlunderApplyToAi_hint" text="{=taom_mcm_HordePlunderApplyToAi_hint}When ON (default), AI lords of these realms get the raid bonus and choose raids more often. When OFF, they raid and loot as normal (you still get it if 'Apply To Player' is on)." />
+	<!-- harvested by tools/harvest_literal_loc_keys.py -->
+	<!-- MarshalScreenAdapter -->
+	<string id="taom_marshal_msg_march_and_fight" text="{=taom_marshal_msg_march_and_fight}{COUNT} companies ride to ruin." />
+	<string id="taom_marshal_msg_guard" text="{=taom_marshal_msg_guard}{COUNT} companies keep watch." />
+	<!-- TaomSettings.cs -->
+	<string id="taom_marshal_mcm_stances" text="{=taom_marshal_mcm_stances}Ride to Ruin, Keep Watch" />
+	<string id="taom_marshal_mcm_stances_hint" text="{=taom_marshal_mcm_stances_hint}Hold the Ride to Ruin key (default Semicolon) while you give a Move or a line, and the company walks there and charges any enemy company that comes near on the way, then walks on. Hold the Keep Watch key (default Apostrophe) instead, and it holds the point and charges any enemy company that enters the circle around it, then walks back. Archers stop and shoot instead of charging. A new movement order (move, charge, follow, retreat or a mark) ends either one; formation and fire orders keep it. Both keys can be rebound in Options &gt; Keybindings. Default: on." />
+	<string id="taom_marshal_mcm_guard_radius" text="{=taom_marshal_mcm_guard_radius}Guard radius" />
+	<string id="taom_marshal_mcm_guard_radius_hint" text="{=taom_marshal_mcm_guard_radius_hint}How far from its point, in metres, an enemy company must come before a company keeping watch charges it. Between 15 and 100. Default: 40." />
 	<string id="taom_mcm_group_weapon_choice" text="{=taom_mcm_group_weapon_choice}Weapon Choice" />
 	<string id="taom_mcm_WeaponFavorBySituation" text="{=taom_mcm_WeaponFavorBySituation}Weapon Favour by Situation" />
 	<string id="taom_mcm_WeaponFavorBySituation_hint" text="{=taom_mcm_WeaponFavorBySituation_hint}An AI foot soldier who carries both a polearm and a sword, axe or mace picks between them by the fight. In a siege or sally-out he prefers the sidearm, because a spear or pike is a poor weapon in the press on the walls. In a field battle he prefers the one he is more skilled with. Soldiers who carry a bow, crossbow or sling, banner carriers, riders and soldiers with a single melee weapon are not affected. Applies to both sides, your own troops included. The preference is set when a soldier's stats are computed, mostly as he enters the battle, so a change made during a battle shows fully in the next one. Default: on." />

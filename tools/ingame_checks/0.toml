@@ -646,6 +646,26 @@ fail = [
 # Written once per mission, at the first refresh that drew at least one arrow. The line proves the road was read and handed to the pool; that the arrows lie on the ground and point along it is for a person (the human claim below).
 absence = "not-reached"
 
+[[check]]
+id = "taom.marshals-word.stance"
+needs = "in a single-player battle with Ride to Ruin, Keep Watch on, hold the Ride to Ruin key (default Semicolon) with the order panel open, give a company a Move past an enemy company, and let the enemy come near; then hold the Keep Watch key (default Apostrophe), give a Move, and let an enemy company walk into its circle: each stance writes a pass line when it engages, and another when it walks on, walks back to its point or arrives"
+reached = ['\[Check\] id=taom\.marshals-word\.stance result=(pass|fail)']
+pass = [
+  '\[Check\] id=taom\.marshals-word\.stance result=pass mission=[0-9]+ stance=(march|guard) event=engaged company=[0-9]+$',
+  '\[Check\] id=taom\.marshals-word\.stance result=pass mission=[0-9]+ stance=(march|guard) event=(resumed|returned|arrived) company=[0-9]+$',
+]
+fail = [
+  '\[Check\] id=taom\.marshals-word\.fault result=fail',
+]
+# One line per mission, stance and event. The lines prove the table and the driver's orders; that the company charges, shoots, holds and faces as ordered is for a person (the human claims below).
+absence = "not-reached"
+
+[[human]]
+claim = "Ride to Ruin: a company given a Move with the Ride to Ruin key held charges an enemy company that comes within reach of its road (foot about 35 m, riders about 60 m), archers stop and shoot instead, and each walks on to the same point when the enemy is gone or has been out of reach for two seconds; it ends on arrival"
+
+[[human]]
+claim = "Keep Watch: a company given a Move with the Keep Watch key held walks there and holds, charges an enemy company that enters the circle around the point (40 m by default), walks back to the point facing as it was ordered, and keeps guarding until it gets any other order; archers hold and shoot"
+
 [[human]]
 claim = "one long arrow per leg on the ground shows each selected company's road: a shaft along the leg and one head at its end pointing the way the company goes, bright green along its walk and its queued steps in order, bright red to the enemy company it charges or marks; the shaft follows the ground over hills, even in a siege, and the arrows go when the panel closes or Paths of the Host is turned off"
 

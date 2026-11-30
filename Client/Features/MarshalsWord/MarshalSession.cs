@@ -31,6 +31,7 @@ internal sealed class MarshalSession : IMarshalHookSink
     private readonly MarshalMarchDriver _march;
     private readonly MarshalFireDriver _fire;
     private readonly MarshalThrowerDriver _throwers;
+    private readonly MarshalStanceDriver? _stances;
     private readonly MarshalMarkWatch _marks;
     private readonly MarshalProofWatch _proofs;
     private readonly OutcomeCounter _arrowRefreshes;
@@ -51,7 +52,7 @@ internal sealed class MarshalSession : IMarshalHookSink
     private volatile bool _decisionDue = true;
 
     internal MarshalSession(IMarshalOrderAdapter orders, IMarshalFireAdapter fire, IMarshalThrowerAdapter throwers, IMarshalOutlines outlines, IMarshalScreenAdapter screen,
-        IMarshalSettingsProvider settings, Func<bool> mayRun, IOutcomeLog outcomes, IModLogger logger, string missionKey)
+        IMarshalSettingsProvider settings, Func<bool> mayRun, IOutcomeLog outcomes, IModLogger logger, string missionKey, IMarshalStanceAdapter? stances = null)
     {
         _orders = orders;
         _outlines = outlines;
@@ -65,6 +66,9 @@ internal sealed class MarshalSession : IMarshalHookSink
         _march = new MarshalMarchDriver(orders, outcomes, missionKey);
         _fire = new MarshalFireDriver(orders, fire, outcomes, logger, _screen.Say, missionKey);
         _throwers = new MarshalThrowerDriver(throwers, outcomes, logger, missionKey);
+        _stances = stances == null ? null : new MarshalStanceDriver(orders, stances, settings, outcomes, _screen.SayCount, missionKey);
+        if (_stances != null)
+            _queue.Engaged = _march.Engaged = _stances.IsEngaged;
         _marks = new MarshalMarkWatch(orders, outcomes, logger, missionKey);
         _proofs = new MarshalProofWatch(orders, outcomes, logger, missionKey);
         _arrowRefreshes = outcomes.Counter(MarshalChecks.ArrowRefreshCounterId);
@@ -81,6 +85,9 @@ internal sealed class MarshalSession : IMarshalHookSink
 
     /// <summary>Field trial: the throwers' driver, for the runs it holds and the table it publishes.</summary>
     internal MarshalThrowerDriver Throwers => _throwers;
+
+    /// <summary>The stance driver (Ride to Ruin, Keep Watch), or null when the session was built with no stance adapter.</summary>
+    internal MarshalStanceDriver? Stances => _stances;
 
     /// <summary>Field trial: the queue driver's counters of finished steps, of steps that patience ended and of steps that ended by arrival.</summary>
     internal (int Finished, int ByPatience, int ByArrival) StepsFinished => (_queue.Finished, _queue.EndedByPatience, _queue.EndedByArrival);
@@ -126,7 +133,8 @@ internal sealed class MarshalSession : IMarshalHookSink
         try
         {
             MarshalHooks.Arm(input.QueueKeyDown && input.PanelOpen, input.WidthsKeyDown && input.PanelOpen, _settings.KeepArray, _settings.ArriveTogether,
-                input.MarkKeyDown && input.PanelOpen, _settings.HollowSquare, _settings.ThrowersFirst && !MarshalHooks.TrialThrowersOff, _settings.KeepShape);
+                input.MarkKeyDown && input.PanelOpen, _settings.HollowSquare, _settings.ThrowersFirst && !MarshalHooks.TrialThrowersOff, _settings.KeepShape,
+                StanceHeldBy(input));
             _showOutlines = MarshalOutlineRule.Show(_settings.Outlines, input.PanelOpen, input.IndicatorsDown, SeatPresence.CommandMouse);
             if (input.FirePressed)
                 _fire.PressFire();
@@ -159,6 +167,7 @@ internal sealed class MarshalSession : IMarshalHookSink
             _march.Pass(MarshalHooks.ArriveTogether);
             _throwers.Pass(MarshalHooks.ThrowersFirst);
             _fire.Pass();
+            _stances?.Pass();
             _marks.Pass();
             _proofs.Pass();
             _outlines.Pass(_orders.Now, _showOutlines);
@@ -302,6 +311,7 @@ internal sealed class MarshalSession : IMarshalHookSink
         _orders.DirectOrder += _queue.OnDirectOrder;
         _orders.AdvanceGiven += _throwers.OnAdvanceGiven;
         _orders.PlayerTeamChanged += OnPlayerTeamChanged;
+        SubscribeStances();
         _orders.Attach();
         MarshalHooks.Begin(this);
         MarshalHooks.Arm(queue: false, keepWidths: false, _settings.KeepArray, _settings.ArriveTogether, hollowSquare: _settings.HollowSquare,
@@ -309,8 +319,34 @@ internal sealed class MarshalSession : IMarshalHookSink
         _live = true;
     }
 
+    private void SubscribeStances()
+    {
+        if (_stances == null)
+            return;
+        _orders.DirectOrder += _stances.OnDirectOrder;
+        _orders.MoveGiven += _stances.OnMoveGiven;
+        _queue.StepIssued += _stances.OnStepIssued;
+    }
+
+    private void UnsubscribeStances()
+    {
+        if (_stances == null)
+            return;
+        _orders.DirectOrder -= _stances.OnDirectOrder;
+        _orders.MoveGiven -= _stances.OnMoveGiven;
+        _queue.StepIssued -= _stances.OnStepIssued;
+    }
+
+    private StanceKind StanceHeldBy(MarshalScreenInput input)
+    {
+        if (!_settings.Stances || !input.PanelOpen)
+            return StanceKind.None;
+        return input.MarchKeyDown ? StanceKind.MarchAndFight : input.GuardKeyDown ? StanceKind.Guard : StanceKind.None;
+    }
+
     private void OnPlayerTeamChanged()
     {
+        _stances?.OnPlayerTeamChanged();
         _queue.OnPlayerTeamChanged();
         _march.OnPlayerTeamChanged();
         _fire.OnPlayerTeamChanged();
@@ -318,6 +354,8 @@ internal sealed class MarshalSession : IMarshalHookSink
         _proofs.OnPlayerTeamChanged();
         _throwers.OnPlayerTeamChanged();
     }
+
+    private bool _allRoutes;
 
     private void RefreshFlags(MarshalScreenInput input)
     {
@@ -332,7 +370,8 @@ internal sealed class MarshalSession : IMarshalHookSink
 
         var version = _queue.Queue.Version;
         var changed = version != _flagVersion;
-        if (!changed && input.RealTime < _flagDue)
+        var viewChanged = input.AllRoutesDown != _allRoutes;
+        if (!changed && !viewChanged && input.RealTime < _flagDue)
             return;
         _flagDue = input.RealTime + FlagRefreshSeconds;
         if (changed || !_queue.Queue.IsEmpty)
@@ -341,7 +380,8 @@ internal sealed class MarshalSession : IMarshalHookSink
             DrawFlags();
         }
 
-        RefreshArrows();
+        _allRoutes = input.AllRoutesDown;
+        RefreshArrows(input.AllRoutesDown);
     }
 
     private void DrawFlags()
@@ -385,7 +425,7 @@ internal sealed class MarshalSession : IMarshalHookSink
         _arrowsShown = false;
     }
 
-    private void RefreshArrows()
+    private void RefreshArrows(bool all)
     {
         if (!_settings.OrderArrows || _orders.IsDeployment)
         {
@@ -394,7 +434,17 @@ internal sealed class MarshalSession : IMarshalHookSink
         }
 
         var legs = new List<RouteLeg>();
-        foreach (var company in _orders.SelectedCompanies())
+        var companies = new List<int>(_orders.SelectedCompanies());
+        if (all)
+        {
+            foreach (var own in _orders.OwnCompanies())
+            {
+                if (!companies.Contains(own))
+                    companies.Add(own);
+            }
+        }
+
+        foreach (var company in companies)
             legs.AddRange(MarshalRouteRules.Legs(_orders.ReadRoute(company), QueuedPoints(company)));
         var pieces = MarshalRouteRules.Pieces(legs, MarshalRouteRules.ShaftSegmentMetres, MarshalRouteRules.HeadMetres, MarshalRouteRules.ArrowBudget);
         _screen.ShowArrows(pieces);
@@ -445,6 +495,7 @@ internal sealed class MarshalSession : IMarshalHookSink
             _orders.DirectOrder -= _queue.OnDirectOrder;
             _orders.AdvanceGiven -= _throwers.OnAdvanceGiven;
             _orders.PlayerTeamChanged -= OnPlayerTeamChanged;
+            UnsubscribeStances();
             _orders.Detach();
         });
         if (owner)

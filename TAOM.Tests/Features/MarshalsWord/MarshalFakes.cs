@@ -68,6 +68,14 @@ internal sealed class FakeMarshalOrders : IMarshalOrderAdapter
 
     public event Action? PlayerTeamChanged;
 
+    public event Action<IReadOnlyList<int>, float, float, StanceKind, float>? MoveGiven;
+
+    internal void RaiseMoveGiven(StanceKind kind, float x, float y, params int[] companies) => MoveGiven?.Invoke(companies, x, y, kind, float.NaN);
+
+    internal void RaiseMoveGivenAt(StanceKind kind, float x, float y, float z, params int[] companies) => MoveGiven?.Invoke(companies, x, y, kind, z);
+
+    internal bool HasMoveListeners => MoveGiven != null;
+
     internal void RaiseDirectOrder(params int[] companies) => DirectOrder?.Invoke(companies);
 
     internal void RaiseAdvanceGiven(params int[] companies) => AdvanceGiven?.Invoke(companies);
@@ -83,6 +91,10 @@ internal sealed class FakeMarshalOrders : IMarshalOrderAdapter
     public void Detach() => Detached++;
 
     public IReadOnlyList<int> SelectedCompanies() => Selected.ToList();
+
+    internal readonly List<int> Own = new();
+
+    public IReadOnlyList<int> OwnCompanies() => Own.ToList();
 
     public bool IsControllable(int company) => !Lost.Contains(company);
 
@@ -104,6 +116,14 @@ internal sealed class FakeMarshalOrders : IMarshalOrderAdapter
         OnIssue?.Invoke(payload);
         return IssueResult;
     }
+
+    internal readonly Dictionary<object, StanceKind> Stances = new();
+
+    public StanceKind StanceOf(object payload) => Stances.TryGetValue(payload, out var kind) ? kind : StanceKind.None;
+
+    internal readonly HashSet<object> KeepsStance = new();
+
+    public bool ClearsStance(object payload) => !KeepsStance.Contains(payload);
 
     public bool TryPoint(object payload, out float x, out float y, out float z)
     {
@@ -163,6 +183,10 @@ internal sealed class FakeMarshalScreen : TAOM.Client.Adapters.IMarshalScreenAda
 
     public void Say(MarshalMessage message) => Said.Add(message);
 
+    internal readonly List<(MarshalMessage Message, int Count)> SaidWithCount = new();
+
+    public void SayCount(MarshalMessage message, int count) => SaidWithCount.Add((message, count));
+
     public void ShowFlags(IReadOnlyList<TAOM.Client.Adapters.MarshalFlagPoint> points) => Shown.Add(points.ToList());
 
     public void HideFlags()
@@ -205,6 +229,10 @@ internal sealed class FakeMarshalSettings : IMarshalSettingsProvider
     public bool ThrowersFirst { get; set; } = true;
 
     public bool OrderArrows { get; set; } = true;
+
+    public bool Stances { get; set; } = true;
+
+    public float GuardRadius { get; set; } = 40f;
 }
 
 /// <summary>
