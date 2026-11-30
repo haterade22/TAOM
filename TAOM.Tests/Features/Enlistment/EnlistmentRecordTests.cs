@@ -286,6 +286,17 @@ public class EnlistmentRecordTests
     }
 
     [TestMethod]
+    public void CopyFrom_ResetsTheSessionOnlyRealTimeFloor()
+    {
+        var target = new EnlistmentRecord { NextAttachRetryAtRealSeconds = 123.0 };
+
+        target.CopyFrom(new EnlistmentRecord { NextAttachRetryAtHours = 5.0 });
+
+        Assert.AreEqual(0.0, target.NextAttachRetryAtRealSeconds);
+        Assert.AreEqual(5.0, target.NextAttachRetryAtHours.Value, 1e-9);
+    }
+
+    [TestMethod]
     public void RoundTrip_PendingAttachmentAndRetryBudget_Survive()
     {
         var record = new EnlistmentRecord

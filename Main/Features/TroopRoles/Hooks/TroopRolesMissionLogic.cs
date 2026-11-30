@@ -129,8 +129,8 @@ public sealed class TroopRolesMissionLogic : MissionLogic
     /// <summary>A removal can come off the main thread (#634): the board only marks a general's death for its next tick (#1652).</summary>
     public override void OnAgentRemoved(Agent affectedAgent, Agent affectorAgent, AgentState agentState, KillingBlow blow)
     {
-        base.OnAgentRemoved(affectedAgent, affectorAgent, agentState, blow);
-        _board.NoteRemoved(affectedAgent, agentState);
+        GuardedRemoval.Run("TroopRoles", "TroopRolesMissionLogic.OnAgentRemoved",
+            () => { base.OnAgentRemoved(affectedAgent, affectorAgent, agentState, blow); _board.NoteRemoved(affectedAgent, agentState); });
     }
 
     protected override void OnEndMission()

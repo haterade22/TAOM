@@ -54,6 +54,8 @@ public class RaceCombatModifiersResolver : IRaceCombatModifiersResolver
         return baseHitPoints > 0 ? baseHitPoints - RaceCombatModifiers.EngineBaseHitPoints : 0;
     }
 
+    public float IncomingDamageMultiplier(int? raceId) => Resolve(raceId).IncomingDamageMultiplier;
+
     private Dictionary<int, RaceCombatModifiers> BuildMap()
     {
         lock (_buildGate)

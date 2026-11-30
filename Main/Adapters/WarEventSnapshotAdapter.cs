@@ -152,6 +152,9 @@ public class WarEventSnapshotAdapter : IWarEventSnapshotAdapter
         }
     }
 
+    public double GetElapsedCampaignDays() =>
+        Campaign.Current?.Models?.CampaignTimeModel?.CampaignStartTime.ElapsedDaysUntilNow ?? double.NaN;
+
     // PartyBase.Owner is a BANNED throwing computed getter (PartyOwnerGetterBanTests,
     // crash 0b462fd8) — the owner hero resolves via MobileParty?.Owner instead, which
     // also matches LOTRAOM's semantics (its leader parties are mobile parties).

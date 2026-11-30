@@ -4744,7 +4744,7 @@
 	<string id="taom_seat_mcm_cursor" text="{=taom_seat_mcm_cursor}Show a cursor with the order panel" />
 	<string id="taom_seat_mcm_cursor_hint" text="{=taom_seat_mcm_cursor_hint}While you are in the Seat and the order panel is open, a cursor shows and orders land where it points. Hold the middle mouse button to look around with the cursor hidden. A click on one of the panel's buttons presses it, as its number key does. Default: on." />
 	<string id="taom_seat_mcm_keep_panel" text="{=taom_seat_mcm_keep_panel}Keep the order panel open" />
-	<string id="taom_seat_mcm_keep_panel_hint" text="{=taom_seat_mcm_keep_panel_hint}While you are in the Seat, the order panel opens again after an order. Closing it yourself (Escape, the right mouse button, or the panel key) keeps it closed. With the game option that slows time (on by default) while orders are given, the whole stay in the Seat runs at quarter speed apart from one frame per order. Default: off." />
+	<string id="taom_seat_mcm_keep_panel_hint" text="{=taom_seat_mcm_keep_panel_hint}While you are in the Seat, the order panel opens again after an order. Closing it yourself (Escape, the right mouse button, or the panel key) keeps it closed. With the game option that slows time (on by default) while orders are given, the whole stay in the Seat runs at quarter speed apart from one frame per order. Does nothing while Command with the mouse is on: the panel then stays open for the whole stay in the Seat, time runs at normal speed, and the right mouse button gives an order and no longer closes the panel. Default: off." />
 	<string id="TAOM_LD_Ability_Summon_Isengard" text="{=TAOM_LD_Ability_Summon_Isengard}Uruk-hai of Isengard" />
 	<string id="TAOM_LD_Ability_Summon_Mordor" text="{=TAOM_LD_Ability_Summon_Mordor}Uruks of Mordor" />
 	<string id="TAOM_LD_Ability_WarCry_Isengard" text="{=TAOM_LD_Ability_WarCry_Isengard}The White Hand Calls" />
@@ -5031,7 +5031,7 @@
 	<string id="taom_marshal_word_given" text="{=taom_marshal_word_given}The word is given." />
 	<!-- TaomSettings.cs -->
 	<string id="taom_marshal_mcm_outlines" text="{=taom_marshal_mcm_outlines}Outlines" />
-	<string id="taom_marshal_mcm_outlines_hint" text="{=taom_marshal_mcm_outlines_hint}While the order panel is open, or while the show-indicators key (default Left Alt) is held, the soldiers of your selected companies wear a gold outline and an enemy company that one of them marks or charges wears a red one. Hold Mark, Do Not Move (default Left Ctrl) while you order a charge to mark an enemy company without moving: a mark steers archers and other ranged soldiers, and soldiers fighting hand to hand choose their own foe. This setting was renamed when its default changed to off, so a value you saved earlier was reset: turn it on again if you want it. Default: off." />
+	<string id="taom_marshal_mcm_outlines_hint" text="{=taom_marshal_mcm_outlines_hint}While the order panel is open, or while the show-indicators key (default Left Alt) is held, the soldiers of your selected companies wear a gold outline and an enemy company that one of them marks or charges wears a red one. Hold Mark, Do Not Move (default Left Ctrl) while you order a charge to mark an enemy company without moving: a mark steers archers and other ranged soldiers, and soldiers fighting hand to hand choose their own foe. This setting was renamed when its default changed to off, so a value you saved earlier was reset: turn it on again if you want it. In the Seat with Command with the mouse on, selected companies wear the outline whatever this setting says. Default: off." />
 	<!-- SeatScreenAdapter -->
 	<string id="taom_seat_hero_fell" text="{=taom_seat_hero_fell}Your hero has fallen. Press Take this soldier (Delete unless rebound) to take a soldier." />
 	<string id="taom_seat_take_nobody" text="{=taom_seat_take_nobody}There is nobody there to take." />
@@ -6963,6 +6963,18 @@
 	<string id="taom_cleave_mcm_ai_hint" text="{=taom_cleave_mcm_ai_hint}AI soldiers who swing a two-handed axe, mace or sword cut through enemies by the same rules. Every two-handed troop in both armies then hits a packed line harder. Needs Cleaving Blows on. Default: off." />
 	<string id="taom_cleave_mcm_max_targets" text="{=taom_cleave_mcm_max_targets}Cleaving Blows Max Targets" />
 	<string id="taom_cleave_mcm_max_targets_hint" text="{=taom_cleave_mcm_max_targets_hint}The most enemies one swing can strike, the first one included. Default 3. A swing often stops sooner: each enemy takes some of its force, and armour takes more." />
+	<string id="taom_troll_strikes_mcm_enable" text="{=taom_troll_strikes_mcm_enable}Troll Strikes" />
+	<string id="taom_troll_strikes_mcm_enable_hint" text="{=taom_troll_strikes_mcm_enable_hint}A cave or hill troll's weapon blows cannot be blocked and deal 50 to 70 damage whatever the armour. A weapon block is crushed and the blocker is hit in full. A shield takes the blow instead: it loses about a third of its strength, and the man behind it takes about half of the blow (25 to 35) and is thrown back but keeps his feet. One swing can strike up to five enemies, each is thrown back and floored, and a rider is knocked from the saddle. Other trolls and the great beasts are never thrown, and neither is a fighter who shrugs off the hit. The numbers live in combat_mechanics_config.json. Default: on." />
+	<string id="taom_troll_stomp_mcm_enable" text="{=taom_troll_stomp_mcm_enable}Troll Stomp" />
+	<string id="taom_troll_stomp_mcm_enable_hint" text="{=taom_troll_stomp_mcm_enable_hint}A cave or hill troll's kick is a stomp: when the foot lands, every enemy within about 3 metres of it is hurt and knocked down, and a rider is thrown from the saddle. Other trolls and the great beasts are hurt but keep their feet. The numbers live in troll_skills_config.json. Default: on." />
+	<string id="taom_troll_skills_mcm_enable" text="{=taom_troll_skills_mcm_enable}Troll Skills" />
+	<string id="taom_troll_skills_mcm_enable_hint" text="{=taom_troll_skills_mcm_enable_hint}Trolls whose animations support it have four skills on cooldowns: a Roar that drains the morale of enemies around the troll and staggers the nearest, and three Ground Slams (both fists, left fist, right fist) that hurt and floor the enemies in front of it. AI trolls use them by themselves. When you control a troll, press the career ability key (V by default): alone or moving forward for the two-fisted slam, while moving left or right for that fist, and while moving backward for the Roar. The numbers live in troll_skills_config.json. Default: on." />
+	<string id="taom_troll_skill_roar" text="{=taom_troll_skill_roar}Roar" />
+	<string id="taom_troll_skill_slam_overhead" text="{=taom_troll_skill_slam_overhead}Ground Slam" />
+	<string id="taom_troll_skill_slam_left" text="{=taom_troll_skill_slam_left}Left Fist Slam" />
+	<string id="taom_troll_skill_slam_right" text="{=taom_troll_skill_slam_right}Right Fist Slam" />
+	<string id="taom_troll_skill_cooldown" text="{=taom_troll_skill_cooldown}{SKILL} is ready in {SECONDS} seconds." />
+	<string id="taom_troll_skill_no_clip" text="{=taom_troll_skill_no_clip}{SKILL} is not available to this troll." />
 	<!-- harvested by tools/harvest_literal_loc_keys.py -->
 	<!-- EngineBugGuards -->
 	<string id="taom_load_failed_title" text="{=taom_load_failed_title}The saved game failed to load" />
@@ -7719,5 +7731,9 @@
 	<string id="taom_mcm_HordePlunderApplyToPlayer_hint" text="{=taom_mcm_HordePlunderApplyToPlayer_hint}When ON (default), your own raids get the bonus when your culture is one of these realms. When OFF, your raids pay as normal (AI lords still get it if 'Apply To AI Lords' is on)." />
 	<string id="taom_mcm_HordePlunderApplyToAi" text="{=taom_mcm_HordePlunderApplyToAi}Apply To AI Lords" />
 	<string id="taom_mcm_HordePlunderApplyToAi_hint" text="{=taom_mcm_HordePlunderApplyToAi_hint}When ON (default), AI lords of these realms get the raid bonus and choose raids more often. When OFF, they raid and loot as normal (you still get it if 'Apply To Player' is on)." />
+	<!-- harvested by tools/harvest_literal_loc_keys.py -->
+	<!-- TaomSettings.cs -->
+	<string id="taom_mcm_MomentumMinWarDays" text="{=taom_mcm_MomentumMinWarDays}Minimum War Days Before Victory" />
+	<string id="taom_mcm_MomentumMinWarDays_hint" text="{=taom_mcm_MomentumMinWarDays_hint}Days the full War of the Ring must last before either side can win, by the threshold or by destroying the other side. A year is 84 days. Default 168 (two years)." />
 
 </strings>

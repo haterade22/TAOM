@@ -902,6 +902,7 @@ runs in the bracket that encloses its method.
   `Mission.OnTick` does, and its tests carry a crash-capture-off case. Name every catcher between the throw and the
   engine, the default-on crash capture included, and follow each one's hand-back branches to the next finalizer on the
   same method, before sizing the follow-up.
+- **Update (2026-11-29):** the completion-aware recovery is Patch91b ([mission-tick-guard.md](../../features/mission-tick-guard.md)), ported from the 1.4.x line and re-verified on v1.5.7. It runs as a `Priority.First` finalizer so it sees the exception before PatchShield's, tells "launched" from "not launched" with a finalizer on `TickAgentsAndTeamsAsync`, and arms only when both patches and the field are verified at game start.
 
 ### A hook verified once at install can be stripped later by PatchShield: look again where each measurement starts (2026-10-03)
 Plan 039's installer checked at the first game start that all six Patch101 targets carried a profiler patch, then trusted

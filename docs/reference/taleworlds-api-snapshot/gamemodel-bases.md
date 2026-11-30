@@ -151,6 +151,7 @@ Models: 77. Regenerate after any patch, GameModel or engine change: `pwsh tools/
 - `Single CalculateShieldDamage(ref AttackInformation attackInformation, Single baseDamage)`
 - `Single CalculateStaggerThresholdDamage(Agent defenderAgent, ref Blow blow)`
 - `Boolean CanWeaponKnockback(Agent attackerAgent, WeaponComponentData attackerWeapon, ref Blow blow, ref AttackCollisionData collisionData)`
+- `Boolean DecideAgentDismountedByBlow(Agent attackerAgent, Agent victimAgent, ref AttackCollisionData collisionData, WeaponComponentData attackerWeapon, ref Blow blow)`
 - `Boolean DecideAgentKnockedBackByBlow(Agent attackerAgent, Agent victimAgent, ref AttackCollisionData collisionData, WeaponComponentData attackerWeapon, ref Blow blow)`
 - `Boolean DecideAgentKnockedDownByBlow(Agent attackerAgent, Agent victimAgent, ref AttackCollisionData collisionData, WeaponComponentData attackerWeapon, ref Blow blow)`
 - `Boolean DecideAgentShrugOffBlow(Agent victimAgent, ref AttackCollisionData collisionData, ref Blow blow)`
@@ -202,6 +203,7 @@ Models: 77. Regenerate after any patch, GameModel or engine change: `pwsh tools/
 - `Single CalculateShieldDamage(ref AttackInformation attackInformation, Single baseDamage)`
 - `Single CalculateStaggerThresholdDamage(Agent defenderAgent, ref Blow blow)`
 - `Boolean CanWeaponKnockback(Agent attackerAgent, WeaponComponentData attackerWeapon, ref Blow blow, ref AttackCollisionData collisionData)`
+- `Boolean DecideAgentDismountedByBlow(Agent attackerAgent, Agent victimAgent, ref AttackCollisionData collisionData, WeaponComponentData attackerWeapon, ref Blow blow)`
 - `Boolean DecideAgentKnockedBackByBlow(Agent attackerAgent, Agent victimAgent, ref AttackCollisionData collisionData, WeaponComponentData attackerWeapon, ref Blow blow)`
 - `Boolean DecideAgentKnockedDownByBlow(Agent attackerAgent, Agent victimAgent, ref AttackCollisionData collisionData, WeaponComponentData attackerWeapon, ref Blow blow)`
 - `Boolean DecideAgentShrugOffBlow(Agent victimAgent, ref AttackCollisionData collisionData, ref Blow blow)`

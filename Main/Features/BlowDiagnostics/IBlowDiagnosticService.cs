@@ -18,4 +18,10 @@ public interface IBlowDiagnosticService
 
     // Cleaving Blows: the two skills a fatal hit read, to show whether the victim's reads 0 once his weapon has dropped.
     void LogCleaveFatalSkill(int attackerSkill, int victimSkill);
+
+    /// <summary>
+    /// Troll Strikes: one line per seam a listed troll's swing reaches (momentum, damage, shield, knock verdicts), to read the
+    /// engine's crush-through sequence off a test battle.
+    /// </summary>
+    void LogTrollStrike(string detail);
 }

@@ -369,7 +369,7 @@ public class CreatureBanditRulesTests
         foreach (var twin in new[] { "taom_troll_bandit_cave", "taom_troll_bandit_hill" })
         {
             Assert.AreEqual(100, CreatureBanditRules.TrollBanditHitPointsBonus(twin), twin);
-            Assert.AreEqual(0.7f, CreatureBanditRules.TrollBanditDamageTakenFactor(twin), 1e-6f, twin);
+            Assert.AreEqual(1f, CreatureBanditRules.TrollBanditDamageTakenFactor(twin), 1e-6f, twin);
         }
         foreach (var other in new[] { "cave_troll", "hill_troll", Brood, "looter", null })
         {

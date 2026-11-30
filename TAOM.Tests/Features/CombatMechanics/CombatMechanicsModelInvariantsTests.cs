@@ -41,6 +41,9 @@ public class CombatMechanicsModelInvariantsTests
         // one from a CanKnockDown weapon such as Sauron's mace), so this is the one place that verdict
         // can come from for a signature side swing. Every non-signature case falls through to base.
         "DecideAgentKnockedBackByBlow",
+        // Troll Strikes (2026-11-23): the engine asks about a rider's seat in place of a knock-back or knockdown, so a listed
+        // troll's hard hit unhorses him here. Every other hit falls through to base. The Custom Battle model carries the same call.
+        "DecideAgentDismountedByBlow",
         "DecideMissileWeaponFlags",
         "CalculateShieldDamage",
         "GetHorseChargePenetration",
@@ -144,14 +147,19 @@ public class CombatMechanicsModelInvariantsTests
     [DataRow("ApplyDamageReductions", "RefugeDamageHooks.Reduce(_refugeDefense, in attackInformation, result)")]
     [DataRow("CalculateShieldDamage", "_combat.ShieldDamage(in attackInformation, base.CalculateShieldDamage(in attackInformation, baseDamage))")]
     [DataRow("DecideCrushedThrough", "_combat.CrushThrough(attackerAgent, defenderAgent, totalAttackEnergy, attackDirection, strikeType, defendItem, isPassiveUsageHit)")]
+    [DataRow("CalculateRemainingMomentum", "_combat.TrollStrikeMomentum(originalMomentum, in b, in collisionData, attacker, victim, isCrushThrough)")]
     [DataRow("CalculateRemainingMomentum", "_combat.CleaveMomentum(attacker, originalMomentum, in collisionData)")]
     [DataRow("CalculateRemainingMomentum", "_combat.CleavingBlowMomentum(originalMomentum, in b, in collisionData, attacker, victim, in attackerWeapon, isCrushThrough)")]
-    [DataRow("DecideWeaponCollisionReaction", "_combat.CollisionReaction(attacker, momentumRemaining, in collisionData, colReaction)")]
+    [DataRow("DecideWeaponCollisionReaction", "_combat.CollisionReaction(attacker, momentumRemaining, in registeredBlow, in collisionData, colReaction)")]
     [DataRow("DecideWeaponCollisionReaction", "_combat.CleavingBlowReaction(in registeredBlow, in collisionData, attacker, defender, in attackerWeapon, momentumRemaining, colReaction)")]
     [DataRow("DecideAgentKnockedDownByBlow", "_combat.ChargeKnockdown(attackerAgent, victimAgent, in collisionData, in blow)")]
     [DataRow("DecideAgentKnockedDownByBlow", "_combat.ShieldBashKnockdown(attackerAgent, victimAgent, in collisionData, attackerWeapon)")]
     [DataRow("DecideAgentKnockedDownByBlow", "SignatureStrikeVerdicts.Decide(_signatureStrikes, _signatureRoster, attackerAgent, victimAgent, in collisionData, in blow, knockdown: true)")]
     [DataRow("DecideAgentKnockedBackByBlow", "SignatureStrikeVerdicts.Decide(_signatureStrikes, _signatureRoster, attackerAgent, victimAgent, in collisionData, in blow, knockdown: false)")]
+    [DataRow("DecideAgentKnockedDownByBlow", "_combat.TrollStrikeKnockDown(attackerAgent, victimAgent, in collisionData, in blow)")]
+    [DataRow("DecideAgentKnockedBackByBlow", "_combat.TrollStrikeKnockBack(attackerAgent, victimAgent, in collisionData, in blow)")]
+    [DataRow("DecideAgentDismountedByBlow", "_combat.TrollStrikeDismount(attackerAgent, victimAgent, in collisionData, in blow) ?? base.DecideAgentDismountedByBlow(attackerAgent, victimAgent, in collisionData, attackerWeapon, in blow)")]
+    [DataRow("ApplyDamageReductions", "_combat.RaceDamageTaken(in attackInformation, in collisionData, RaceAbilityHooks.ReduceDamage(in attackInformation, in collisionData, result))")]
     [DataRow("DecideMissileWeaponFlags", "_combat.PenetrationFlags(attackerAgent, in missileWeapon, missileWeaponFlags)")]
     [DataRow("ApplyGeneralDamageModifiers", "_combat.ShieldPierceFloor(in attackInformation, in collisionData, base.ApplyGeneralDamageModifiers(in attackInformation, in collisionData, baseDamage))")]
     [DataRow("DecideMountRearedByBlow", "TroopRoleHooks.SetSpearRears(attackerAgent, victimAgent, in collisionData, attackerWeapon, in blow)")]
