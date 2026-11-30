@@ -20,6 +20,16 @@ internal static class SeatClickRule
     /// <summary>A drag has gone far enough and long enough to draw a line.</summary>
     internal static bool IsDrag(float pressX, float pressY, float nowX, float nowY, float heldSeconds) =>
         !IsClick(pressX, pressY, nowX, nowY, heldSeconds);
+
+    /// <summary>
+    /// A left press that moved this many pixels on either axis is a box, whatever the time: a rectangle that waits for a time or a long
+    /// move lags behind the hand, and a quick flick across the field is a box and no click on the ground.
+    /// </summary>
+    internal const float BoxPixels = 4f;
+
+    /// <summary>The left button's drag: a box from the press to the pointer. The line drag of the right button keeps the placer's rule, <see cref="IsDrag"/>.</summary>
+    internal static bool IsBoxDrag(float pressX, float pressY, float nowX, float nowY) =>
+        Math.Abs(pressX - nowX) >= BoxPixels || Math.Abs(pressY - nowY) >= BoxPixels;
 }
 
 /// <summary>What a left click does to the selection.</summary>

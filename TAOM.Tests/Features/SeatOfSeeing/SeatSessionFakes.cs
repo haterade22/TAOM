@@ -211,6 +211,17 @@ internal sealed class FakeSeatScreen : ISeatScreenAdapter
         return ReopenWorks;
     }
 
+    internal int Closes;
+    internal int SlowdownReleases;
+
+    public void ClosePanel()
+    {
+        Closes++;
+        PanelOpen = false;
+    }
+
+    public void ReleaseOrderSlowdown() => SlowdownReleases++;
+
     public bool TransferMenuOpen()
     {
         TransferReads++;
