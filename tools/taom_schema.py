@@ -1781,6 +1781,17 @@ class Validator:
                 if entry_id in SKIP_TROOP_IDS:
                     continue
                 id_kits = self._battle_kits(body)
+                extra = [k["Item4"] for k in id_kits if classes.get(k.get("Item4"))]
+                if extra:
+                    issues.append(Issue(
+                        severity=Severity.ERROR, code="TROOP_WEAPON_IN_EXTRA_SLOT", file=rel,
+                        line=_lineno(text, m.start()), entry_id=entry_id,
+                        message=(f"{len(extra)} of {len(id_kits)} battle sets hold a weapon, shield or "
+                                 f"ammunition in Item4 ({extra[0]}). Item4 is the engine's extra slot for a "
+                                 f"banner picked up in battle, and the engine reads the slots in the order "
+                                 f"Item4, Item0, Item1, Item2, Item3: a main-hand weapon there is in hand at "
+                                 f"spawn whatever Item0 holds, and a shield there takes the off hand first. "
+                                 f"Move it to Item0..Item3")))
                 kits = [{s: classes.get(v) for s, v in k.items() if s in self._WEAPON_SLOTS}
                         for k in id_kits]
                 kit = tp.kit_of(kits)

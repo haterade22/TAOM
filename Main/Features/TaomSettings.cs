@@ -1086,6 +1086,32 @@ public class TaomSettings : AttributeGlobalSettings<TaomSettings>
         HintText = "{=taom_mcm_CultureDoctrineHorseStand_hint}Dwarves, Isengard and Dale, defending outnumbered against an army of mostly horse, stand where horse cannot ride them down: a choke point, a forest, a slope, or where they are. Where the riders sit on ordinary horses, the cavalry dismount and join the shield wall with polearms ready. The AI sides only; your own army is never touched. Needs Enable Culture Doctrine. Applies from the next battle; tuning in culture_doctrines.json.")]
     public bool CultureDoctrineHorseStand { get; set; } = true;
 
+
+    [SettingPropertyGroup("{=taom_mcm_group_battle_tactics}Battle Tactics/{=taom_mcm_group_weapon_choice}Weapon Choice", GroupOrder = 92)]
+    [SettingPropertyBool("{=taom_mcm_WeaponFavorBySituation}Weapon Favour by Situation", Order = 0, RequireRestart = false,
+        HintText = "{=taom_mcm_WeaponFavorBySituation_hint}An AI foot soldier who carries both a polearm and a sword, axe or mace picks between them by the fight. In a siege or sally-out he prefers the sidearm, because a spear or pike is a poor weapon in the press on the walls. In a field battle he prefers the one he is more skilled with. Soldiers who carry a bow, crossbow or sling, banner carriers, riders and soldiers with a single melee weapon are not affected. Applies to both sides, your own troops included. The preference is set when a soldier's stats are computed, mostly as he enters the battle, so a change made during a battle shows fully in the next one. Default: on.")]
+    public bool WeaponFavorBySituation { get; set; } = true;
+
+    [SettingPropertyGroup("{=taom_mcm_group_battle_tactics}Battle Tactics/{=taom_mcm_group_weapon_choice}Weapon Choice")]
+    [SettingPropertyBool("{=taom_mcm_PolearmsAgainstCavalry}Polearms Against Cavalry", Order = 1, RequireRestart = false,
+        HintText = "{=taom_mcm_PolearmsAgainstCavalry_hint}In a field battle, when enemy melee cavalry rides at a foot formation, its soldiers who carry a polearm but hold a sword, axe or mace draw the polearm, and keep preferring it until the horse ride clear. A soldier with a shield draws only a polearm he can use beside it. Soldiers who are fleeing, mid-swing, carrying a banner or working a siege engine are not ordered to draw, and soldiers who carry a bow, crossbow or sling are left out. Applies to both sides, your own troops included; never to you. Not active in a co-op session. Default: on.")]
+    public bool PolearmsAgainstCavalry { get; set; } = true;
+
+    [SettingPropertyGroup("{=taom_mcm_group_battle_tactics}Battle Tactics/{=taom_mcm_group_weapon_choice}Weapon Choice")]
+    [SettingPropertyFloatingInteger("{=taom_mcm_WeaponSkillFavor}Skill Favour", 1.0f, 3.0f, "#0.00", Order = 2, RequireRestart = false,
+        HintText = "{=taom_mcm_WeaponSkillFavor_hint}How strongly a soldier in a field battle prefers the weapon he is more skilled with, polearm or sidearm. 1.00 is no preference; higher values make the choice firmer. Needs Weapon Favour by Situation. Default: 1.30.")]
+    public float WeaponSkillFavor { get; set; } = 1.3f;
+
+    [SettingPropertyGroup("{=taom_mcm_group_battle_tactics}Battle Tactics/{=taom_mcm_group_weapon_choice}Weapon Choice")]
+    [SettingPropertyFloatingInteger("{=taom_mcm_SiegePolearmFavor}Siege Polearm Favour", 0.1f, 1.0f, "#0.00", Order = 3, RequireRestart = false,
+        HintText = "{=taom_mcm_SiegePolearmFavor_hint}How much a foot soldier still likes his polearm in a siege or sally-out. 1.00 is the engine's own choice; lower values send him to his sidearm more often. Needs Weapon Favour by Situation. Default: 0.50.")]
+    public float SiegePolearmFavor { get; set; } = 0.5f;
+
+    [SettingPropertyGroup("{=taom_mcm_group_battle_tactics}Battle Tactics/{=taom_mcm_group_weapon_choice}Weapon Choice")]
+    [SettingPropertyFloatingInteger("{=taom_mcm_ChargePolearmFavor}Charge Polearm Favour", 1.0f, 4.0f, "#0.00", Order = 4, RequireRestart = false,
+        HintText = "{=taom_mcm_ChargePolearmFavor_hint}How strongly a foot soldier prefers his polearm while enemy cavalry rides at his formation. 1.00 is the engine's own choice; higher values keep the polearm in his hands. Needs Polearms Against Cavalry. Default: 3.00.")]
+    public float ChargePolearmFavor { get; set; } = 3.0f;
+
     // --- Performance / Dead Mount Cleanup ---
     // GroupOrder 49: 10, 15, 20-48 and 100 were taken as of 2026-09-03.
 

@@ -49,6 +49,7 @@ using TAOM.Features.TrainingGrounds.Waves.Hooks;
 using TAOM.Features.TrollBruteForce;
 using TAOM.Features.Warg;
 using TAOM.Features.WarRam;
+using TAOM.Features.WeaponChoice.Hooks;
 
 namespace TAOM.Features.CoopInterop.Missions;
 
@@ -73,6 +74,7 @@ public static class CoopMissionRoles
         // "stopped fleeing" message, so a rally would not replicate. LostFooting reuses FellFoes' gate.
         [nameof(FellFoesMissionLogic)] = CoopMissionRole.Unsafe,
         [nameof(LostFootingMissionLogic)] = CoopMissionRole.Unsafe,
+        [nameof(WeaponChoiceMissionBehavior)] = CoopMissionRole.Unsafe,
         [nameof(StagedSiegeMissionBehavior)] = CoopMissionRole.Unsafe,
         [nameof(TrainingWavesMissionLogic)] = CoopMissionRole.Unsafe,
 
