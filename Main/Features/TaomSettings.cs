@@ -3407,7 +3407,7 @@ public class TaomSettings : AttributeGlobalSettings<TaomSettings>
 
     [SettingPropertyGroup("{=taom_mcm_group_marshal_s_word}Marshal's Word")]
     [SettingPropertyBool("{=taom_marshal_mcm_keep_array}Keep the Array", Order = 1, RequireRestart = false,
-        HintText = "{=taom_marshal_mcm_keep_array_hint}Once the battle has begun, a click or a drag on the ground moves several selected companies as one body: they keep their places relative to each other, and a drag turns and stretches the whole group. Hold the keep-the-widths key (default Left Alt) to turn the group without stretching it. Off, the companies line up side by side as in the base game. Default: on.")]
+        HintText = "{=taom_marshal_mcm_keep_array_hint}Once the battle has begun, a click on the ground moves several selected companies as one body: they keep their places relative to each other. A drag lines the companies up side by side along the line you draw, as in the base game. Off, a click lines them up side by side too. Default: on.")]
     public bool MarshalKeepArray { get; set; } = TAOM.Features.MarshalsWord.MarshalSettingsProvider.DefaultKeepArray;
 
     [SettingPropertyGroup("{=taom_mcm_group_marshal_s_word}Marshal's Word")]
@@ -3443,7 +3443,7 @@ public class TaomSettings : AttributeGlobalSettings<TaomSettings>
 
     [SettingPropertyGroup("{=taom_mcm_group_marshal_s_word}Marshal's Word")]
     [SettingPropertyBool("{=taom_marshal_mcm_keep_shape}Keep the Shape", Order = 10, RequireRestart = false,
-        HintText = "{=taom_marshal_mcm_keep_shape_hint}A company in a column, circle, square or skein keeps its size when you drag a new line: the drag moves and turns it. Line, shield wall, loose and scatter companies still stretch to the line. With two or more companies selected, the shapes keep their size only while Keep the Array is on. Default: on.")]
+        HintText = "{=taom_marshal_mcm_keep_shape_hint}A lone company in a column, circle, square or skein keeps its shape when you drag a new line: the drag moves and turns it. Line, shield wall, loose and scatter companies still stretch to the line. A drag of two or more companies is laid out side by side as in the base game. Default: on.")]
     public bool MarshalKeepShape { get; set; } = TAOM.Features.MarshalsWord.MarshalSettingsProvider.DefaultKeepShape;
 
     [SettingPropertyGroup("{=taom_mcm_group_marshal_s_word}Marshal's Word")]

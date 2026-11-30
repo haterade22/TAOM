@@ -183,6 +183,18 @@ public class MarshalAdapterPinTests
     }
 
     [TestMethod]
+    public void TryTakeOver_LeavesADragToVanillaOnlyForTwoOrMoreCompanies_SoALoneShapedCompanyStaysWithTaom()
+    {
+        var take = Member(ArrayLayout, "internal static bool TryTakeOver(");
+
+        Assert.IsFalse(take.Contains("kind != ArrayKind.Click"));
+        StringAssert.Contains(take, "if (kind == ArrayKind.Unusable) return false;");
+        StringAssert.Contains(take, "if (MarshalShapeRules.LeavesDragToVanilla(kind, group.Count))");
+        Assert.IsTrue(take.IndexOf("MarshalShapeRules.LeavesDragToVanilla(kind, group.Count)", System.StringComparison.Ordinal)
+            < take.IndexOf("MarshalArraySolver.Solve(", System.StringComparison.Ordinal));
+    }
+
+    [TestMethod]
     public void Read_MapsEveryShapedArrangement_AndKeepsWidthByTheRule()
     {
         // ArrangementOrder.cs:12-22: Circle, Column, Skein and Square keep a width; Line, Loose, Scatter and ShieldWall stretch to the line.

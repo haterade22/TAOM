@@ -46,6 +46,68 @@ public class MarshalArraySolverTests
         Assert.IsFalse(MarshalArraySolver.IsLineShort(9.6f, Radius, sumMinimumWidth: 8f, count: 2));
     }
 
+    // ---- click keeps the shape, drag lines up (Luiz, build 28) ----
+
+    [TestMethod]
+    public void Classify_AClick_KeepsTheShape()
+    {
+        Assert.AreEqual(ArrayKind.Click, MarshalArraySolver.Classify(SideBySide, 100, 50, 100, 50, Radius));
+    }
+
+    [TestMethod]
+    public void Classify_ALineLongEnoughForTheCompanies_IsADragThatLinesUpSideBySide()
+    {
+        Assert.AreEqual(ArrayKind.Drag, MarshalArraySolver.Classify(SideBySide, -11, 0, 11, 0, Radius));
+    }
+
+    [TestMethod]
+    public void Classify_ALineJustUnderTheMinimumWidthsAndGaps_IsStillAClick()
+    {
+        // Two companies of minimum width 4 need 9.5 m: the same test vanilla calls a short line.
+        Assert.AreEqual(ArrayKind.Click, MarshalArraySolver.Classify(SideBySide, 0, 0, 9.4f, 0, Radius));
+        Assert.AreEqual(ArrayKind.Drag, MarshalArraySolver.Classify(SideBySide, 0, 0, 9.6f, 0, Radius));
+    }
+
+    [TestMethod]
+    public void Classify_AnUnusableInput_IsUnusable()
+    {
+        Assert.AreEqual(ArrayKind.Unusable, MarshalArraySolver.Classify(SideBySide, float.NaN, 0, 5, 0, Radius));
+        Assert.AreEqual(ArrayKind.Unusable, MarshalArraySolver.Classify(Array.Empty<ArrayCompany>(), 0, 0, 5, 0, Radius));
+    }
+
+    [TestMethod]
+    public void LineOrder_PutsTheCompanyNearestTheLineStartFirst_WhateverTheSelectionOrder()
+    {
+        // Selected right to left, line drawn left to right: the left company must take the first slot.
+        var group = new[] { Company(1, 30, 0), Company(2, -30, 0), Company(3, 0, 0) };
+
+        CollectionAssert.AreEqual(new[] { 1, 2, 0 }, MarshalArraySolver.LineOrder(group, -50, 100, 50, 100).ToArray());
+    }
+
+    [TestMethod]
+    public void LineOrder_FollowsTheLinesDirection_SoADragTheOtherWayReversesIt()
+    {
+        var group = new[] { Company(1, -30, 0), Company(2, 30, 0) };
+
+        CollectionAssert.AreEqual(new[] { 1, 0 }, MarshalArraySolver.LineOrder(group, 50, 100, -50, 100).ToArray());
+    }
+
+    [TestMethod]
+    public void LineOrder_MeasuresAlongTheLineOnly_SoDepthDoesNotReorderTheGroups()
+    {
+        var group = new[] { Company(1, 10, -80), Company(2, -10, 40) };
+
+        CollectionAssert.AreEqual(new[] { 1, 0 }, MarshalArraySolver.LineOrder(group, -50, 100, 50, 100).ToArray());
+    }
+
+    [TestMethod]
+    public void LineOrder_KeepsTheSelectionOrderWhenTwoStandAtTheSameSpotAlongTheLine()
+    {
+        var group = new[] { Company(1, 0, 0), Company(2, 0, -20), Company(3, 0, 20) };
+
+        CollectionAssert.AreEqual(new[] { 0, 1, 2 }, MarshalArraySolver.LineOrder(group, -50, 100, 50, 100).ToArray());
+    }
+
     // ---- a click ----
 
     [TestMethod]
@@ -274,6 +336,45 @@ public class MarshalArraySolverTests
         Assert.AreEqual(10f, Of(result, 1).Y, Tolerance);
         Assert.AreEqual(0f, Of(result, 1).DirX, 1e-4f);
         Assert.AreEqual(1f, Of(result, 1).DirY, 1e-4f);
+    }
+
+    [TestMethod]
+    public void Solve_DistinctMinWidthAndMax_KeepsWidthOnlyWhenFlagged_AndClampsUnkeptBetweenMinAndMax()
+    {
+        var kept = new[] { Company(1, 0, 0, width: 12f, keepsWidth: true, min: 6f, max: 30f) };
+        var unkept = new[] { Company(1, 0, 0, width: 12f, keepsWidth: false, min: 6f, max: 30f) };
+
+        var keptWide = Drag(kept, 10, 50, 10, 0);
+        Assert.IsTrue(keptWide.Ok);
+        Assert.IsFalse(keptWide.IsLineShort);
+        Assert.AreEqual(12f, Of(keptWide, 1).Width, 1e-5f);
+        Assert.AreEqual(10f, Of(keptWide, 1).X, Tolerance);
+        Assert.AreEqual(25f, Of(keptWide, 1).Y, Tolerance);
+        Assert.AreEqual(1f, Of(keptWide, 1).DirX, 1e-4f);
+        Assert.AreEqual(0f, Of(keptWide, 1).DirY, 1e-4f);
+
+        var keptNarrow = Drag(kept, 20, 5, 12, 5);
+        Assert.IsTrue(keptNarrow.Ok);
+        Assert.IsFalse(keptNarrow.IsLineShort);
+        Assert.AreEqual(12f, Of(keptNarrow, 1).Width, 1e-5f);
+        Assert.AreEqual(16f, Of(keptNarrow, 1).X, Tolerance);
+        Assert.AreEqual(5f, Of(keptNarrow, 1).Y, Tolerance);
+        Assert.AreEqual(0f, Of(keptNarrow, 1).DirX, 1e-4f);
+        Assert.AreEqual(-1f, Of(keptNarrow, 1).DirY, 1e-4f);
+
+        var shortLine = Drag(kept, 0, 0, 5, 0);
+        Assert.IsTrue(shortLine.Ok);
+        Assert.IsTrue(shortLine.IsLineShort);
+
+        var stretched = Drag(unkept, 0, 0, 20, 0);
+        Assert.IsTrue(stretched.Ok);
+        Assert.IsFalse(stretched.IsLineShort);
+        Assert.AreEqual(20f, Of(stretched, 1).Width, 1e-4f);
+
+        var capped = Drag(unkept, 0, 0, 50, 0);
+        Assert.IsTrue(capped.Ok);
+        Assert.IsFalse(capped.IsLineShort);
+        Assert.AreEqual(30f, Of(capped, 1).Width, 1e-4f);
     }
 
     [TestMethod]
