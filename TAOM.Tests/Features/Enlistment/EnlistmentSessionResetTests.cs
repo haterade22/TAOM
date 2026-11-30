@@ -29,11 +29,13 @@ public class EnlistmentSessionResetTests
 {
     // ---- settlement-dwell anchor (ServiceAttachmentService) ------------------------------------
 
-    private static ServiceAttachmentService NewAttachment() =>
+    private readonly FakeRealTime _clock = new FakeRealTime();
+
+    private ServiceAttachmentService NewAttachment() =>
         NewAttachment(Substitute.For<IMobilePartyAttachmentAdapter>());
 
-    private static ServiceAttachmentService NewAttachment(IMobilePartyAttachmentAdapter adapter) =>
-        new ServiceAttachmentService(adapter, Substitute.For<IGameMenuAdapter>(), Substitute.For<IModLogger>());
+    private ServiceAttachmentService NewAttachment(IMobilePartyAttachmentAdapter adapter) =>
+        new ServiceAttachmentService(adapter, Substitute.For<IGameMenuAdapter>(), _clock, Substitute.For<IModLogger>());
 
     [TestMethod]
     public void AttachmentReset_AlsoDropsTheAdaptersCachedCommanderParty()
@@ -72,6 +74,7 @@ public class EnlistmentSessionResetTests
         sut.StampSettlementEntry(10.0);
 
         Assert.IsTrue(sut.IsWithinSettlementDwell(12.0));
+        _clock.ElapsedSeconds += 25.0;
         Assert.IsFalse(sut.IsWithinSettlementDwell(16.0));
     }
 
