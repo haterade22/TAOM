@@ -316,7 +316,8 @@ internal sealed class MarshalOrderAdapter : IMarshalOrderAdapter
         var aimed = target != null && target.CountOfUnits > 0;
         var there = aimed ? target!.CurrentPosition : default;
         var targetPoint = aimed ? new RoutePoint(there.x, there.y, target!.CachedMedianPosition.GetGroundVec3().z) : default;
-        return new RouteRead(company, position, WalkUnderWay(company), new RoutePoint(order.x, order.y, order.z), aimed, targetPoint);
+        var alone = MarshalRouteRules.PlayerAlone(formation.CountOfUnits, ReferenceEquals(Mission.Current?.MainAgent?.Formation, formation));
+        return new RouteRead(company, position, WalkUnderWay(company), new RoutePoint(order.x, order.y, order.z), aimed, targetPoint, alone);
     }
 
     public IReadOnlyList<MarchLeg> ReadMarch(IReadOnlyList<MarchTarget> targets)
