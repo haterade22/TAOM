@@ -45,21 +45,21 @@ From the Seat a 0.7 m arrowhead is a few pixels wide (Luiz, build 30, 29 Nov 202
 - scale = clamp(distance / 25 m, 1, min(6, cap)): up to 25 m the marker keeps its own size, then it grows in step with the distance, so it covers about the same part of the screen; it stops at 6 times (4.2 m).
 - cap = min(file pitch / 0.52 m, rank pitch / 0.7 m), from the tightest selected formation with soldiers: file pitch `UnitDiameter + Interval`, rank pitch `UnitDiameter + Distance` (Formation.cs:220, :516, :540). Neighbouring arrowheads may touch but never overlap. The cap never goes below 1, so a tight formation keeps the 0.7 m marker. With no formation (Marshal's Word route flags), only the 6 times limit holds.
 
-`OrderMarkerSizing` reads the camera position (one native read) and the spacing once per drawing; each marker then costs a distance and a clamp inside the `SetFrame` that already places it. Patch179 reads it at index 0, where every drawing method starts (`int num = 0` at :299, :312, :330, :418), into a thread-static that the next drawing overwrites; the Seat line preview reads it on each preview; Marshal's Word flags read it at their own 0.25 s refresh, from the camera of the mission screen on top.
+`OrderMarkerSizing` reads the camera position (one native read) and the spacing once per drawing; each marker then costs a distance and a clamp inside the `SetFrame` that already places it. Patch181 reads it at index 0, where every drawing method starts (`int num = 0` at :299, :312, :330, :418), into a thread-static that the next drawing overwrites; the Seat line preview reads it on each preview; Marshal's Word flags read it at their own 0.25 s refresh, from the camera of the mission screen on top.
 
 Every path that draws a position marker reaches `Apply`:
 
 | Path | Where it is drawn | How it gets the arrowhead and its facing |
 |---|---|---|
-| Drag preview (planned destination, `giveOrder` false) | `UpdateFormationDrawingForMovementOrder` (:421) and the facing and forming previews (:303, :335, :348) | Patch179 |
-| Placed markers after release (`giveOrder` true, `FadeOut`) | the same methods with `giveOrder` true | Patch179: the same list, the same entities |
-| Destination preview (alpha 0.7) | `UpdateFormationDrawingForDestination` (:316) | Patch179 |
+| Drag preview (planned destination, `giveOrder` false) | `UpdateFormationDrawingForMovementOrder` (:421) and the facing and forming previews (:303, :335, :348) | Patch181 |
+| Placed markers after release (`giveOrder` true, `FadeOut`) | the same methods with `giveOrder` true | Patch181: the same list, the same entities |
+| Destination preview (alpha 0.7) | `UpdateFormationDrawingForDestination` (:316) | Patch181 |
 | Seat line preview | `SeatCommandAdapter.LinePreview` through `OrderFlagPool` | `OrderFlagPool.FlagAt`; facing from `OrderMarkerFacing.TryLine`, the same rule as a drag |
 | Marshal's Word queued orders | `MarshalScreenAdapter` through `OrderFlagPool` | `OrderFlagPool.FlagAt`; facing from `MarshalSession`: along the leg that arrives at the flag, the first along the leg that leaves it, none for a lone flag |
 
-The placer keeps one list of marker entities, `_orderPositionEntities`, and every method above draws into it by index (:503-514). `Patch179_OrderFlagColour`, a prefix and postfix on the private `AddOrderPositionEntity`, keeps the list's count in the prefix and passes the flags the loop just created to `Apply` in the postfix, so each marker changes its mesh once, when it is created and still hidden; the postfix then turns the marker at the index on every call. All five patches stand down when `GameNetwork.IsMultiplayer` is true, so the order code of a multiplayer session is left as it was. The normal camera and the Seat both use this placer, so both are covered. The big cursor flag (`OrderFlag`, `order_flag_a`) is not a position marker and is unchanged.
+The placer keeps one list of marker entities, `_orderPositionEntities`, and every method above draws into it by index (:503-514). `Patch181_OrderFlagColour`, a prefix and postfix on the private `AddOrderPositionEntity`, keeps the list's count in the prefix and passes the flags the loop just created to `Apply` in the postfix, so each marker changes its mesh once, when it is created and still hidden; the postfix then turns the marker at the index on every call. All five patches stand down when `GameNetwork.IsMultiplayer` is true, so the order code of a multiplayer session is left as it was. The normal camera and the Seat both use this placer, so both are covered. The big cursor flag (`OrderFlag`, `order_flag_a`) is not a position marker and is unchanged.
 
-There is no setting. The patch category `Patch179_OrderFlagColour` is declared by `OrderFlagColourModule` and applies at the first game initialization; the patched methods reach no type initializer that needs a mission.
+There is no setting. The patch category `Patch181_OrderFlagColour` is declared by `OrderFlagColourModule` and applies at the first game initialization; the patched methods reach no type initializer that needs a mission.
 
 Known gaps: with Marshal's Word's keep-the-array layout (two or more companies), a click keeps each company's own direction, while the markers of a short line follow the largest company's direction. The forming preview's width marks (:348) face the nearest formation, not the order flag's frame. A Marshal's Word flag faces along the queued route, not the facing the order will give.
 
@@ -73,8 +73,8 @@ Known gaps: with Marshal's Word's keep-the-array layout (two or more companies),
 | `Client/Features/OrderFlagColour/OrderMarkerSize.cs` | Pure: the size rule (distance, 6 times limit, spacing cap) |
 | `Client/Adapters/OrderMarkerSizing.cs` | The camera position and soldier spacing of one drawing, and the scale per marker |
 | `Client/Adapters/OrderFlagPool.cs` | The pool of markers for the Seat and Marshal's Word, made arrowheads at construction and turned per point |
-| `Client/Features/OrderFlagColour/Hooks/Patch179_OrderFlagColour.cs` | The prefix and postfix on the base game's markers |
-| `Client/Features/OrderFlagColour/Hooks/Patch179_MarkerFacing*.cs` | One prefix and finalizer per drawing method (Movement, Facing, Destination, Forming) |
+| `Client/Features/OrderFlagColour/Hooks/Patch181_OrderFlagColour.cs` | The prefix and postfix on the base game's markers |
+| `Client/Features/OrderFlagColour/Hooks/Patch181_MarkerFacing*.cs` | One prefix and finalizer per drawing method (Movement, Facing, Destination, Forming) |
 | `Main/Features/OrderFlagColour/OrderFlagColourModule.cs` | Feature module: the patch category |
 
 ## Dependencies

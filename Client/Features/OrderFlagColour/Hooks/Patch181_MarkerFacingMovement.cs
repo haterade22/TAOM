@@ -7,7 +7,7 @@ using TAOM.Client.Adapters;
 namespace TAOM.Features.OrderFlagColour.Hooks;
 
 /// <summary>
-/// Patch179 (docs/features/order-flag-colour.md): the facing of a drawn line's markers. A prefix on the private
+/// Patch181 (docs/features/order-flag-colour.md): the facing of a drawn line's markers. A prefix on the private
 /// <c>OrderTroopPlacer.UpdateFormationDrawingForMovementOrder</c> (v1.5.7 OrderTroopPlacer.cs:403), which simulates the line from the start to
 /// the end position and calls <c>AddOrderPositionEntity</c> for each soldier (:421). The simulation hands back positions only, so the prefix sets
 /// the line's front as the facing (<see cref="OrderMarkerFacing.SetLine"/>) and the finalizer clears it. Its caller is
@@ -16,7 +16,7 @@ namespace TAOM.Features.OrderFlagColour.Hooks;
 /// </summary>
 [HarmonyPatch(typeof(OrderTroopPlacer), "UpdateFormationDrawingForMovementOrder")]
 [HarmonyPatchCategory(OrderFlagColourModule.PatchCategory)]
-public static class Patch179_MarkerFacingMovement
+public static class Patch181_MarkerFacingMovement
 {
     [HarmonyPrefix]
     public static void Prefix(OrderController? ____orderController, WorldPosition formationRealStartingPosition, WorldPosition formationRealEndingPosition,

@@ -12,7 +12,7 @@ namespace TAOM.Client.Adapters;
 /// The facing the order markers of the current drawing are turned to (docs/features/order-flag-colour.md). The base game places every marker
 /// with an identity rotation (OrderTroopPlacer.cs:515-516) and its simulations hand back positions only, so each drawing method's prefix sets
 /// the facing here first: one facing for a drawn line or a facing order, or the selected formations' own directions for the destination and
-/// forming previews, of which each marker takes the nearest. Patch179's postfix on <c>AddOrderPositionEntity</c> reads it for each marker, and
+/// forming previews, of which each marker takes the nearest. Patch181's postfix on <c>AddOrderPositionEntity</c> reads it for each marker, and
 /// each drawing method's finalizer clears it. The placer draws from the mission screen tick; the state is thread-static all the same, as two
 /// patches on one call chain share it.
 /// </summary>

@@ -83,7 +83,7 @@ public class OrderFlagColourTests
     [TestMethod]
     public void TheVanillaPatch_RemembersTheCountInThePrefix_AndMakesArrowheadsOfOnlyTheFlagsTheLoopCreated_InSinglePlayer()
     {
-        var code = Code(Hooks + "Patch179_OrderFlagColour.cs");
+        var code = Code(Hooks + "Patch181_OrderFlagColour.cs");
 
         StringAssert.Contains(code, "[HarmonyPatch(typeof(OrderTroopPlacer), \"AddOrderPositionEntity\")]");
         StringAssert.Contains(code, "[HarmonyPatchCategory(OrderFlagColourModule.PatchCategory)]");
@@ -95,7 +95,7 @@ public class OrderFlagColourTests
     [TestMethod]
     public void TheVanillaPatch_TurnsTheMarkerAtTheIndexOnEveryCall_AfterTheCreatedOnesAreArrowheads()
     {
-        var code = Code(Hooks + "Patch179_OrderFlagColour.cs");
+        var code = Code(Hooks + "Patch181_OrderFlagColour.cs");
 
         StringAssert.Contains(code, "public static void Postfix(OrderTroopPlacer __instance, List<GameEntity> ____orderPositionEntities, OrderController? ____orderController, int entityIndex, in Vec3 groundPosition, int __state)");
         StringAssert.Contains(code, "if (entityIndex < 0 || entityIndex >= ____orderPositionEntities.Count) return;");
@@ -107,7 +107,7 @@ public class OrderFlagColourTests
     [TestMethod]
     public void TheVanillaPatch_ReadsTheCameraAndSpacingOncePerDrawing_AtTheFirstMarker()
     {
-        var code = Code(Hooks + "Patch179_OrderFlagColour.cs");
+        var code = Code(Hooks + "Patch181_OrderFlagColour.cs");
 
         StringAssert.Contains(code, "[ThreadStatic] private static OrderMarkerSizing _sizing;");
         StringAssert.Contains(code, "if (entityIndex == 0) _sizing = OrderMarkerSizing.Read(__instance.MissionScreen?.CombatCamera, (____orderController ?? Mission.Current?.PlayerTeam?.PlayerOrderController)?.SelectedFormations); var scale = _sizing.At(in groundPosition);");
@@ -126,10 +126,10 @@ public class OrderFlagColourTests
     }
 
     [DataTestMethod]
-    [DataRow("Patch179_MarkerFacingMovement", "UpdateFormationDrawingForMovementOrder", "OrderMarkerFacing.SetLine(____orderController ?? Mission.Current?.PlayerTeam?.PlayerOrderController, formationRealStartingPosition.AsVec2, formationRealEndingPosition.AsVec2, isFormationLayoutVertical);")]
-    [DataRow("Patch179_MarkerFacingFacing", "UpdateFormationDrawingForFacingOrder", "OrderMarkerFacing.SetLookAt(____orderController ?? Mission.Current?.PlayerTeam?.PlayerOrderController, screen.GetOrderFlagPosition().AsVec2);")]
-    [DataRow("Patch179_MarkerFacingDestination", "UpdateFormationDrawingForDestination", "OrderMarkerFacing.SetOwnDirections(____orderController ?? Mission.Current?.PlayerTeam?.PlayerOrderController);")]
-    [DataRow("Patch179_MarkerFacingForming", "UpdateFormationDrawingForFormingOrder", "OrderMarkerFacing.SetOwnDirections(____orderController ?? Mission.Current?.PlayerTeam?.PlayerOrderController);")]
+    [DataRow("Patch181_MarkerFacingMovement", "UpdateFormationDrawingForMovementOrder", "OrderMarkerFacing.SetLine(____orderController ?? Mission.Current?.PlayerTeam?.PlayerOrderController, formationRealStartingPosition.AsVec2, formationRealEndingPosition.AsVec2, isFormationLayoutVertical);")]
+    [DataRow("Patch181_MarkerFacingFacing", "UpdateFormationDrawingForFacingOrder", "OrderMarkerFacing.SetLookAt(____orderController ?? Mission.Current?.PlayerTeam?.PlayerOrderController, screen.GetOrderFlagPosition().AsVec2);")]
+    [DataRow("Patch181_MarkerFacingDestination", "UpdateFormationDrawingForDestination", "OrderMarkerFacing.SetOwnDirections(____orderController ?? Mission.Current?.PlayerTeam?.PlayerOrderController);")]
+    [DataRow("Patch181_MarkerFacingForming", "UpdateFormationDrawingForFormingOrder", "OrderMarkerFacing.SetOwnDirections(____orderController ?? Mission.Current?.PlayerTeam?.PlayerOrderController);")]
     public void EachDrawingMethod_SetsTheFacingInAPrefix_AndClearsItInAFinalizer_InSinglePlayer(string patch, string method, string set)
     {
         var code = Code(Hooks + patch + ".cs");
