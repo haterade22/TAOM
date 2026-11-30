@@ -52,7 +52,7 @@ exception. `EnsureLoaded()` returns true on the stub `refasm-game` folder, so an
 `RequiresGame` removes a test only from the unit step, and `RequiresGameIL` only from the gate.
 
 Capture test totals, failures and skips. Empty discovery is not success. The
-Python tool tests (`/verify` Step 2b) treat fewer than 6,500 discovered tests as broken; record skips affecting the
+Python tool tests (`/verify` Step 2b) treat fewer than 10,000 discovered tests as broken; record skips affecting the
 assigned scope as incomplete evidence. The ModuleData validator can auto-skip
 engine-dependent checks without the game install: exit zero alone is insufficient.
 Review the validator's documented coverage limits before asserting correctness.
@@ -76,7 +76,7 @@ tool, not a repository dependency; it requires PyYAML in the selected Python
 environment. Report a missing dependency rather than silently installing into
 the user's environment. Static checks do not prove that a particular Codex session
 discovered or followed a skill. Confirm discovery in a fresh client session;
-launching another model to test behavior needs dispatch authorization.
+launching another model to test behavior needs dispatch authorization. Without that session, report discovery as not confirmed.
 
 ## Shared-worktree test caution
 

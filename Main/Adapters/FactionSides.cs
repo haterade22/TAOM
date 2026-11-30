@@ -1,4 +1,5 @@
 using TaleWorlds.CampaignSystem;
+using TaleWorlds.CampaignSystem.Settlements;
 using TAOM.Features.Execution;
 
 namespace TAOM.Adapters;
@@ -48,6 +49,12 @@ internal static class FactionSides
         return new SideIds(string.Empty, hero.Culture?.StringId ?? string.Empty);
     }
 
+    /// <summary>An entity with no faction of its own (a settlement of no realm) reads its culture alone; <see cref="SideIds.None"/> for null.</summary>
+    public static SideIds OfCulture(CultureObject? culture)
+    {
+        return culture == null ? SideIds.None : new SideIds(string.Empty, culture.StringId ?? string.Empty);
+    }
+
     /// <summary>A hero character reads <see cref="OfHero"/>; a troop has no faction and reads its own culture.</summary>
     public static SideIds OfCharacter(CharacterObject? character)
     {
@@ -56,6 +63,20 @@ internal static class FactionSides
         if (character.IsHero)
             return OfHero(character.HeroObject);
         return new SideIds(string.Empty, character.Culture?.StringId ?? string.Empty);
+    }
+
+    /// <summary>
+    /// A settlement by its owner: the owner clan's map faction (the kingdom, or the clan itself) with that faction's culture.
+    /// A settlement with no owner clan reads its own culture and no faction id.
+    /// </summary>
+    public static SideIds OfSettlementOwner(Settlement? settlement)
+    {
+        if (settlement == null)
+            return SideIds.None;
+        var owner = Of(settlement.OwnerClan?.MapFaction);
+        return owner == SideIds.None
+            ? new SideIds(string.Empty, settlement.Culture?.StringId ?? string.Empty)
+            : owner;
     }
 
     /// <summary>

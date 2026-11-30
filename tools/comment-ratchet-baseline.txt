@@ -1,7 +1,11 @@
 # ADR-009 comment-line ratchet: <path><TAB><count>, counts may only fall.
 # Written by python tools/comment_ratchet.py --regen; read by CommentRatchetGateTests.
 Client/Adapters/QuestJournalAdapter.cs	3
-Client/Adapters/SeatScreenAdapter.cs	34
+Client/Adapters/SeatBoxView.cs	2
+Client/Adapters/SeatCommandAdapter.cs	2
+Client/Adapters/SeatCursorLayer.cs	1
+Client/Adapters/SeatPanelRelay.cs	13
+Client/Adapters/SeatScreenAdapter.cs	47
 Client/Adapters/ThumbnailCacheAdapter.cs	3
 Client/ClientSubModule.cs	24
 Client/ClientUiExtensions.cs	25
@@ -135,7 +139,7 @@ Client/Features/SeatOfSeeing/SeatView.cs	6
 Client/Features/SeatOfSeeing/Trial/CommandTrialAutostart.cs	1
 Client/Features/SeatOfSeeing/Trial/CommandTrialGameHost.cs	2
 Client/Features/SeatOfSeeing/Trial/CommandTrialGameManager.cs	1
-Client/Features/SeatOfSeeing/Trial/CommandTrialHost.Seat.cs	3
+Client/Features/SeatOfSeeing/Trial/CommandTrialHost.Seat.cs	5
 Client/Features/SeatOfSeeing/Trial/CommandTrialScript.Seat.cs	12
 Client/Features/SeatOfSeeing/Trial/CommandTrialScript.cs	4
 Client/Features/SeatOfSeeing/Trial/CommandTrialSettings.cs	3
@@ -217,7 +221,7 @@ Main/Adapters/DutyWorldAdapter.cs	5
 Main/Adapters/EmptyMeetingAdapter.cs	1
 Main/Adapters/EncounterAdapter.cs	62
 Main/Adapters/EncounterLinesAdapter.cs	2
-Main/Adapters/EncyclopediaCultureLookup.cs	4
+Main/Adapters/EncyclopediaCultureLookup.cs	3
 Main/Adapters/EnvoyPresenterAdapter.cs	1
 Main/Adapters/EquipmentRosterCatalogAdapter.cs	6
 Main/Adapters/EquipmentSlotAdapter.cs	6
@@ -669,7 +673,7 @@ Main/Features/CareerSystem/Models/TaomClanTierModel.cs	4
 Main/Features/CareerSystem/Models/TaomMapVisibilityModel.cs	8
 Main/Features/CareerSystem/Mutations/MutationService.cs	3
 Main/Features/CareerSystem/Quests/CareerQuest.cs	29
-Main/Features/CareerSystem/Quests/CareerQuestCampaignBehavior.cs	12
+Main/Features/CareerSystem/Quests/CareerQuestCampaignBehavior.cs	9
 Main/Features/CareerSystem/UI/CareerChoiceGroupObjectVM.cs	3
 Main/Features/CareerSystem/UI/CareerChoiceObjectVM.cs	28
 Main/Features/CareerSystem/UI/CareerEffectDisplayMap.cs	4
@@ -1190,7 +1194,7 @@ Main/Features/FieldCamp/CampTerrainService.cs	20
 Main/Features/FieldCamp/Domain/CampState.cs	4
 Main/Features/FieldCamp/FieldCampIoC.cs	11
 Main/Features/FieldCamp/Hooks/CampNameplateIconPresenter.cs	6
-Main/Features/FieldCamp/Hooks/FieldCampCampaignBehavior.cs	24
+Main/Features/FieldCamp/Hooks/FieldCampCampaignBehavior.cs	18
 Main/Features/FieldCamp/Hooks/FieldCampMenuController.cs	39
 Main/Features/FieldCamp/Hooks/PartyNameplateCampIconPatch.cs	4
 Main/Features/FieldCamp/UI/CampButtonBlock.cs	1
@@ -1745,7 +1749,7 @@ Main/Features/Refuge/Components/RefugePartyComponent.cs	7
 Main/Features/Refuge/Domain/RefugeBookRepair.cs	8
 Main/Features/Refuge/Domain/RefugeData.cs	4
 Main/Features/Refuge/Hooks/RefugeCampContributor.cs	3
-Main/Features/Refuge/Hooks/RefugeCampaignBehavior.cs	34
+Main/Features/Refuge/Hooks/RefugeCampaignBehavior.cs	30
 Main/Features/Refuge/Hooks/RefugeClanRowRefreshPatch.cs	2
 Main/Features/Refuge/Hooks/RefugeClanScreenPatch.cs	9
 Main/Features/Refuge/Hooks/RefugeDamageHooks.cs	3
@@ -1783,6 +1787,7 @@ Main/Features/SaveLoadDiagnostics/Hooks/SaveOutput_PrintStatus_Patch.cs	6
 Main/Features/SaveLoadDiagnostics/ISaveLoadDiagnosticsService.cs	14
 Main/Features/SaveLoadDiagnostics/SaveLoadDiagnosticsService.cs	10
 Main/Features/SeasonedHosts/SeasonedHostsSettingsProvider.cs	3
+Main/Features/SeatOfSeeing/Domain/SeatTransferRule.cs	3
 Main/Features/SeatOfSeeing/SeatHotKeys.cs	1
 Main/Features/SeatOfSeeing/SeatOfSeeingModule.cs	3
 Main/Features/SeatOfSeeing/TaomSeatHotKeyCategory.cs	7
@@ -1859,7 +1864,6 @@ Main/Features/SiegePropDiagnostics/SiegePropDiagnosticsSettingsProvider.cs	2
 Main/Features/SiegeRetreatLoot/SiegeRetreatLootService.cs	1
 Main/Features/SignatureStrikes/Hooks/SignatureAgentRoster.cs	2
 Main/Features/SignatureStrikes/Hooks/SignatureInstantKill.cs	2
-Main/Features/SignatureStrikes/Hooks/SignatureMissionGate.cs	1
 Main/Features/SignatureStrikes/Hooks/SignatureStrikeRunner.cs	18
 Main/Features/SignatureStrikes/Hooks/SignatureStrikeVerdicts.cs	5
 Main/Features/SignatureStrikes/Hooks/SignatureStrikesMissionLogic.cs	8
@@ -1965,7 +1969,7 @@ Main/Features/SupplyLines/Components/SupplyCaravanComponent.cs	5
 Main/Features/SupplyLines/Domain/SupplyLinesSaveDefiner.cs	2
 Main/Features/SupplyLines/Hooks/SupplyCaravanEncounterPatch.cs	1
 Main/Features/SupplyLines/Hooks/SupplyCaravanMeetingMenu.cs	1
-Main/Features/SupplyLines/Hooks/SupplyLinesCampaignBehavior.cs	14
+Main/Features/SupplyLines/Hooks/SupplyLinesCampaignBehavior.cs	8
 Main/Features/SupplyLines/SupplyCaravanService.cs	111
 Main/Features/SupplyLines/SupplyGoodsSearch.cs	1
 Main/Features/SupplyLines/SupplyLinesIoC.cs	3

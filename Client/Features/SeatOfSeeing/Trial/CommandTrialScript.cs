@@ -41,6 +41,8 @@ internal sealed partial class CommandTrialScript
         MarshalSteps(Handlers);
         CrewSteps(Handlers);
         StaminaSteps(Handlers);
+        SpiderSteps(Handlers);
+        WargSteps(Handlers);
     }
 
     internal CommandTrialScript(ICommandTrialHost host, IReadOnlyList<SeatTrialStep> steps, IModLogger logger, Action<string> finished,
@@ -136,6 +138,7 @@ internal sealed partial class CommandTrialScript
             return;
         // A step that ends, by a verdict or by a failure deep inside a wait, leaves no key held for the next one.
         _host.MarshalReleaseKeys();
+        _host.ReleaseMouseTrial();
         if (!verdict.Pass)
             ReleaseAfterFailure();
 
@@ -151,6 +154,7 @@ internal sealed partial class CommandTrialScript
     private void ReleaseAfterFailure()
     {
         _host.SetInput(NoInput);
+        _host.ReleaseCameraTrial();
         _host.ReleaseTime();
         _host.StaminaReleaseForced();
         if (_host.PanelOpen)
@@ -185,6 +189,7 @@ internal sealed partial class CommandTrialScript
     {
         IsDone = true;
         _host.SetInput(null);
+        _host.ReleaseCameraTrial();
         _host.StaminaReleaseForced();
         var name = _index < _steps.Count ? _steps[_index].Name : "none";
         _logger.LogError($"[SeatTrial] the script failed in step {name}: {ex}");

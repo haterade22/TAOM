@@ -410,7 +410,9 @@ Models: 73. Regenerate after any patch, GameModel or engine change: `pwsh tools/
 ## TaomSettlementMilitiaModel : DefaultSettlementMilitiaModel
 `Base: TaleWorlds.CampaignSystem.GameComponents.DefaultSettlementMilitiaModel`
 
+- `ExplainedNumber CalculateMilitiaChange(Settlement settlement, Boolean includeDescriptions)`
 - `ExplainedNumber CalculateVeteranMilitiaSpawnChance(Settlement settlement)`
+- `Int32 MilitiaToSpawnAfterSiege(Town town)`
 
 ## TaomSettlementPatrolModel : DefaultSettlementPatrolModel
 `Base: TaleWorlds.CampaignSystem.GameComponents.DefaultSettlementPatrolModel`

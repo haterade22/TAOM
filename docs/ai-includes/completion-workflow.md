@@ -22,6 +22,10 @@ Every feature, bug fix, crash fix or system change gets a GitHub issue before im
 
 **Issue content — be exhaustive:**
 
+An issue opened before the work cannot know its solution, its files or its tests. Start each such section
+with `Planned:` and state only what you read; the rewrite before the commit (below) replaces the plan with
+what shipped. A crash known only from a log has no reproduction steps: write `UNVERIFIED: no reproduction`.
+
 For **bug/crash fixes**, the issue body MUST include:
 1. **Problem** — exact error message, stack trace, reproduction steps
 2. **Analysis** — root cause investigation, what was examined, why it happened

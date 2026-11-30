@@ -290,7 +290,12 @@ public class CareerCampaignPassivesTests
         }),
         new Pin(RaidModel, "public override float GetRaidLootMultiplier(", new[]
         {
-            "_careerPassives.ScaleByPassive(receivingParty?.LeaderHero?.StringId, base.GetRaidLootMultiplier(receivingParty), PassiveEffectType.RaidLoot)",
+            // Horde Plunder (#1645) scales vanilla's multiplier first; the career RaidLoot passive scales the result.
+            "_careerPassives.ScaleByPassive(",
+            "receivingParty?.LeaderHero?.StringId,",
+            "_hordePlunder.ScaleLoot(",
+            "base.GetRaidLootMultiplier(receivingParty)),",
+            "PassiveEffectType.RaidLoot);",
         }),
         new Pin(TrainingModel, "public override ExplainedNumber GetEffectiveDailyExperience(", new[]
         {

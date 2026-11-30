@@ -4,11 +4,12 @@
 Idempotent: each inserted region is wrapped in <!-- TAOM-NEWFACTIONS:<id>:BEGIN/END -->
 markers and replaced where it stands, or refused when the file is damaged (tools/_marker_region.py,
 #976). Every output is parsed before anything is written (#979). Its older regions have drifted
-from what a run would produce, so do not run it without reading the diff first.
+from what a run would produce, so do not run it without reading the diff first. The wanderer
+companion rosters (equipmentsets/taom_wanderer_equipment.xml) are no longer written: since #1571
+they carry each culture's own race gear, and a rerun cloned Gundabad's roster over them.
 
 Targets:
   taom_wanderers.xml                       <- 10 wanderers per culture
-  equipmentsets/taom_wanderer_equipment.xml<- wanderer companion roster per culture
   taom_partyTemplates.xml                  <- 10 standard party templates per culture
   taom_spcultures.xml                      <- <Culture> block per culture (NO cultural_feats)
   taom_module_strings.xml                  <- str_faction_*/str_culture_* per culture
@@ -169,10 +170,44 @@ def refuse_unparsable(outputs):
         raise SystemExit("REFUSING: these outputs do not parse, so nothing was written:\n  " + "\n  ".join(bad))
 
 
+def extract_gundabad_strings(src_strings):
+    """Gundabad localisation <string> elements (faction + culture + parent-name), whole elements.
+
+    A string with <tags> children spans several lines, so a one-line copy kept the opening tag and
+    dropped the rest (#1590). The liege titles (str_liege_title*.gundabad) are left out: the Liege
+    Titles feature writes one row pair per realm by hand, so a clone would define the id twice
+    (the same exclusion tools/promote_borrowed_cultures.py makes). Comments are removed first and
+    the opening tag is read quote by quote, so a "<string>" in a comment or a ">" in a text value
+    cannot end one element early and silently drop the rows after it.
+    """
+    body = re.sub(r'<!--.*?-->', '', src_strings, flags=re.S)
+    elements = re.findall(r'[ \t]*<string\b(?:[^>"]|"[^"]*")*?(?:/>|>.*?</string>)', body, re.S)
+    keep = []
+    for e in elements:
+        m = re.search(r'\bid="([^"]*)"', e)
+        sid = m.group(1) if m else ""
+        if "gundabad" in sid and "taom_faction_" not in sid and "str_liege_title" not in sid:
+            keep.append(e)
+    return "".join("  " + e.strip() + "\n" for e in keep)
+
+
+def refuse_duplicate_string_ids(path, content):
+    """Exit before any write when a <string> id occurs twice: a cloned row whose id a hand-written
+    row already uses would define the id twice, and the parse check alone lets that through."""
+    seen, dupes = set(), []
+    for el in ET.fromstring(content.encode("utf-8")).iter("string"):
+        sid = el.get("id")
+        if sid in seen and sid not in dupes:
+            dupes.append(sid)
+        seen.add(sid)
+    if dupes:
+        raise SystemExit(f"REFUSING: {path} would define these <string> ids twice, so nothing was written:\n  "
+                         + "\n  ".join(dupes))
+
+
 def main():
     src_cult = open(os.path.join(MD, "taom_spcultures.xml"), encoding="utf-8").read()
     src_wand = open(os.path.join(MD, "taom_wanderers.xml"), encoding="utf-8").read()
-    src_wequip = open(os.path.join(MD, "equipmentsets", "taom_wanderer_equipment.xml"), encoding="utf-8").read()
     src_party = open(os.path.join(MD, "taom_partyTemplates.xml"), encoding="utf-8").read()
     src_strings = open(os.path.join(MD, "taom_module_strings.xml"), encoding="utf-8").read()
     src_child = open(os.path.join(MD, "equipmentsets", "taom_child_equipment_templates.xml"), encoding="utf-8").read()
@@ -184,7 +219,6 @@ def main():
     gund_wanderers = "".join(
         extract(src_wand, r'([ \t]*<NPCCharacter\b[^>]*\bid="spc_wanderer_gundabad_%d".*?</NPCCharacter>\n)' % n)
         for n in range(10))
-    gund_wroster = extract(src_wequip, r'([ \t]*<EquipmentRoster\b[^>]*\bid="npc_companion_equipment_template_gundabad".*?</EquipmentRoster>\n)')
     party_ids = ["villager_gundabad_template", "caravan_template_gundabad", "elite_caravan_template_gundabad",
                  "kingdom_hero_party_gundabad_template", "militia_gundabad_template",
                  "patrol_party_gundabad_template_level_1", "patrol_party_gundabad_template_level_2",
@@ -192,10 +226,7 @@ def main():
     gund_party = "".join(
         extract(src_party, r'([ \t]*<MBPartyTemplate\b[^>]*\bid="%s".*?</MBPartyTemplate>\n)' % re.escape(t))
         for t in party_ids)
-    # gundabad localisation <string> lines (faction + culture + parent-name)
-    gund_str_lines = [ln for ln in src_strings.splitlines()
-                      if "gundabad" in ln and "<string" in ln and "taom_faction_" not in ln]
-    gund_strings = "\n".join("  " + ln.strip() for ln in gund_str_lines) + "\n"
+    gund_strings = extract_gundabad_strings(src_strings)
     # child / lord(+teen) / education equipment templates — cloned from gundabad; the armor+weapon
     # remap happens inside transform(). The orc cultures lacked these, so vanilla
     # EquipmentSelectionModel.GetEquipmentForInitialChildrenGeneration found no culture-matching
@@ -204,7 +235,7 @@ def main():
     gund_lord = extract_rosters_with_id_substr(src_lord, "gundabad")
     gund_edu = extract_rosters_with_id_substr(src_edu, "gundabad")
 
-    out_cult, out_wand, out_wequip, out_party, out_strings = src_cult, src_wand, src_wequip, src_party, src_strings
+    out_cult, out_wand, out_party, out_strings = src_cult, src_wand, src_party, src_strings
     out_child, out_lord, out_edu = src_child, src_lord, src_edu
 
     for culture, cfg in ORC.items():
@@ -223,9 +254,6 @@ def main():
         # --- wanderers ---
         out_wand = upsert_before(out_wand, "</NPCCharacters>", transform(gund_wanderers, culture, cfg),
                                  f"TAOM-NEWFACTIONS:{culture}")
-        # --- wanderer roster ---
-        out_wequip = upsert_before(out_wequip, "</EquipmentRosters>", transform(gund_wroster, culture, cfg),
-                                   f"TAOM-NEWFACTIONS:{culture}")
         # --- party templates (strip stacks referencing dropped cavalry troops) ---
         party_text = transform(gund_party, culture, cfg)
         party_text = strip_cavalry_stacks(party_text, DROPPED_CAV.get(culture, []))
@@ -244,7 +272,6 @@ def main():
 
     outputs = [(os.path.join(MD, "taom_spcultures.xml"), out_cult),
                (os.path.join(MD, "taom_wanderers.xml"), out_wand),
-               (os.path.join(MD, "equipmentsets", "taom_wanderer_equipment.xml"), out_wequip),
                (os.path.join(MD, "taom_partyTemplates.xml"), out_party),
                (os.path.join(MD, "taom_module_strings.xml"), out_strings),
                (os.path.join(MD, "equipmentsets", "taom_child_equipment_templates.xml"), out_child),
@@ -281,6 +308,7 @@ def main():
     # Every output, SubModule.xml included, is built and parsed before the first write (#979).
     outputs.append((SUBMODULE, sm))
     refuse_unparsable(outputs)
+    refuse_duplicate_string_ids(os.path.join(MD, "taom_module_strings.xml"), out_strings)
     for path, content in outputs:
         open(path, "w", encoding="utf-8").write(content)
         ET.parse(path)

@@ -23,6 +23,9 @@ public class EncounterLinesDataTests
 
     internal static readonly string[] Groups = { "west", "rohirrim", "northmen", "dunlendings", "southrons", "easterlings", "elves", "dwarves", "orcs" };
 
+    /// <summary>The dark-lord groups: one lord each (Sauron, Saruman) or one family (the Nine). Their race family is none, so they have no kin rows.</summary>
+    internal static readonly string[] DarkGroups = { "sauron", "saruman", "nazgul" };
+
     internal static readonly string[] Clans =
     {
         "dunland_raiders", "rhun_raiders", "harad_raiders", "gundabad_raiders", "umbar_corsairs",
@@ -31,9 +34,62 @@ public class EncounterLinesDataTests
 
     private static readonly string[] AllLordBuckets = { "liege", "ally", "rival", "foe", "kin" };
     private static readonly string[] WarBuckets = { "rival", "foe", "kin" };
+    private static readonly string[] DarkLordBuckets = { "liege", "ally", "rival", "foe" };
+    private static readonly string[] DarkWarBuckets = { "rival", "foe" };
     private static readonly string[] TradeBuckets = { "kin", "friend", "foe" };
     private static readonly string[] BanditBuckets = { "kin", "side", "foe" };
     private static readonly string[] RobberyKinds = { "threat", "pay_agreement", "conclusion", "start_fight" };
+
+    /// <summary>
+    /// The liege beats and the text variables of the vanilla line each replaces, which its rows must carry exactly (a missing
+    /// one loses the player's name or the award; an extra one shows unresolved). Vanilla's gender switch is left out on purpose.
+    /// </summary>
+    internal static readonly Dictionary<string, string[]> LiegeBeats = new()
+    {
+        ["leave_ask"] = new[] { "PLAYER.NAME" },
+        ["leave_confirm"] = new string[0],
+        ["leave_granted"] = new[] { "PLAYER.NAME" },
+        ["leave_farewell"] = new[] { "PLAYER.NAME" },
+        ["merc_end"] = new string[0],
+        ["merc_end_final"] = new string[0],
+        ["join_how"] = new string[0],
+        ["vassal_low"] = new[] { "PLAYER.NAME" },
+        ["vassal_reject"] = new[] { "PLAYER.NAME" },
+        ["vassal_accept"] = new[] { "PLAYER.NAME" },
+        ["vassal_bond"] = new string[0],
+        ["vassal_welcome"] = new[] { "PLAYER.NAME" },
+        ["merc_pitch"] = new[] { "MERCENARY_AWARD", "GOLD_ICON" },
+        ["merc_accept"] = new[] { "KINGDOM_FORMAL_NAME" },
+        ["merc_decline"] = new string[0],
+    };
+
+    /// <summary>The notable introductions and the text variables of the vanilla line each replaces (<c>NotableIntroLines</c>).</summary>
+    internal static readonly Dictionary<string, string[]> NotableBeats = new()
+    {
+        ["artisan"] = new[] { "CONVERSATION_HERO.FIRSTNAME", "TOWN_NAME" },
+        ["headman"] = new[] { "CONVERSATION_HERO.FIRSTNAME", "VILLAGE_NAME" },
+        ["rural"] = new[] { "CONVERSATION_HERO.FIRSTNAME" },
+    };
+
+    internal static readonly string[] NotableFamilies = { "dwarf", "elf", "orc" };
+
+    /// <summary>The beats a realm's ruler speaks in the realm's own words (<c>LiegeLines.RealmTexts</c>).</summary>
+    internal static readonly string[] RealmBeats = { "leave_ask", "leave_granted", "vassal_accept", "merc_accept" };
+
+    private static readonly Regex Variable = new(@"\{(?<name>[A-Z_.]+)\}");
+
+    /// <summary>Every kingdom id the shipped data defines: the vanilla kingdoms spkingdoms.xslt rewrites and the kingdoms of taom_spkingdoms.xml.</summary>
+    internal static List<string> RealmIds()
+    {
+        var vanilla = Regex.Matches(File.ReadAllText(ModuleData("spkingdoms.xslt")), @"match=""Kingdom\[@id='(?<id>[^']+)'\]""")
+            .Cast<Match>().Select(m => m.Groups["id"].Value);
+        var taom = XDocument.Load(ModuleData("taom_spkingdoms.xml")).Descendants("Kingdom").Select(k => (string)k.Attribute("id")!);
+        return vanilla.Concat(taom).Distinct().ToList();
+    }
+
+    private static bool IsLiege(Row row) => row.TextId.StartsWith("str_taom_liege_", StringComparison.Ordinal);
+
+    private static bool IsNotable(Row row) => row.TextId.StartsWith("str_taom_notable_", StringComparison.Ordinal);
 
     /// <summary>A lord row's text id and the short name its key uses.</summary>
     private static readonly Dictionary<string, string> LordShort = new()
@@ -61,7 +117,8 @@ public class EncounterLinesDataTests
         var path = ModuleData(file);
         Assert.IsTrue(File.Exists(path), file + " is missing from ModuleData");
 
-        return XDocument.Load(path).Descendants("string").Select(e =>
+        // The Incident Voices block (str_taom_inc.*) shares this file; IncidentVoices tests own it.
+        return XDocument.Load(path).Descendants("string").Where(e => !((string?)e.Attribute("id") ?? "").StartsWith("str_taom_inc.", StringComparison.Ordinal)).Select(e =>
         {
             var m = Keyed.Match((string?)e.Attribute("text") ?? "");
             var tags = e.Elements("tags").Elements("tag")
@@ -83,21 +140,28 @@ public class EncounterLinesDataTests
         void Add(string textId, string variation, string shortName, string keyVariation) =>
             ids.Add(textId + "." + variation, "taom_enc_" + shortName + "_" + keyVariation);
 
-        foreach (var g in Groups)
+        void AddLordRows(string g, string[] buckets, string[] warBuckets)
         {
-            foreach (var b in AllLordBuckets)
+            foreach (var b in buckets)
             {
                 foreach (var when in new[] { "first", "met" })
                     Add("str_context_line", $"taom_{g}_{b}_{when}", "context_line", $"{g}_{b}_{when}");
                 Add("hero_leave", $"taom_{g}_{b}", "hero_leave", $"{g}_{b}");
             }
-            foreach (var b in WarBuckets)
+            foreach (var b in warBuckets)
             {
                 foreach (var n in new[] { 1, 2 })
                     Add("str_surrender_demand_hero", $"taom_{g}_{b}_{n}", "surrender_demand", $"{g}_{b}_{n}");
                 Add("str_surrender_offer", $"taom_{g}_{b}", "surrender_offer", $"{g}_{b}");
                 Add("str_prisoner_released", $"taom_{g}_{b}", "prisoner_released", $"{g}_{b}");
             }
+        }
+
+        foreach (var g in DarkGroups)
+            AddLordRows(g, DarkLordBuckets, DarkWarBuckets);
+        foreach (var g in Groups)
+        {
+            AddLordRows(g, AllLordBuckets, WarBuckets);
             foreach (var b in TradeBuckets)
             {
                 foreach (var beat in new[] { "caravan_greet", "caravan_defy", "villager_greet", "villager_defy" })
@@ -119,16 +183,38 @@ public class EncounterLinesDataTests
                     Add("str_taom_enc_hideout_boss", $"{c}_{b}", "hideout_boss", $"{c}_{b}");
             }
         }
+        foreach (var beat in LiegeBeats.Keys)
+        {
+            foreach (var g in Groups.Concat(DarkGroups))
+                Add("str_taom_liege_" + beat, "group_" + g, "liege_" + beat, "group_" + g);
+            if (RealmBeats.Contains(beat))
+            {
+                foreach (var realm in RealmIds())
+                    Add("str_taom_liege_" + beat, "realm_" + realm, "liege_" + beat, "realm_" + realm);
+            }
+        }
+        foreach (var beat in NotableBeats.Keys)
+        {
+            foreach (var family in NotableFamilies)
+            {
+                for (var n = 1; n <= TAOM.Features.EncounterLines.NotableIntroLines.Variants; n++)
+                    Add("str_taom_notable_" + beat, $"{family}_{n}", "notable_" + beat, $"{family}_{n}");
+            }
+        }
         return ids;
     }
 
     [TestMethod]
-    public void TheSpecMatrix_Is678Ids_243ForLordsAnd435Keyed()
+    public void TheSpecMatrix_Is1065Ids_303ForLords_435KeyedEncounterRows_300LiegeRows_And27NotableRows()
     {
         var ids = ExpectedIds();
 
-        Assert.AreEqual(678, ids.Count);
-        Assert.AreEqual(243, ids.Keys.Count(k => k.Contains(".taom_")));
+        Assert.AreEqual(30, RealmIds().Count, "a kingdom was added or removed: give it its realm lines");
+        Assert.AreEqual(1065, ids.Count);
+        Assert.AreEqual(300, ids.Keys.Count(k => k.StartsWith("str_taom_liege_", StringComparison.Ordinal)));
+        Assert.AreEqual(27, ids.Keys.Count(k => k.StartsWith("str_taom_notable_", StringComparison.Ordinal)));
+        Assert.AreEqual(303, ids.Keys.Count(k => k.Contains(".taom_")));
+        Assert.AreEqual(60, ids.Keys.Count(k => DarkGroups.Any(g => k.Contains(".taom_" + g + "_"))));
     }
 
     [TestMethod]
@@ -141,9 +227,9 @@ public class EncounterLinesDataTests
         var extra = actual.Select(r => r.Id).Except(expected.Keys).ToList();
         Assert.AreEqual(0, missing.Count, "missing: " + string.Join(", ", missing.Take(20)));
         Assert.AreEqual(0, extra.Count, "extra: " + string.Join(", ", extra.Take(20)));
-        Assert.AreEqual(678, actual.Count, "an id appears twice");
-        Assert.AreEqual(243, LordRows.Value.Count);
-        Assert.AreEqual(435, KeyedRows.Value.Count);
+        Assert.AreEqual(1065, actual.Count, "an id appears twice");
+        Assert.AreEqual(303, LordRows.Value.Count);
+        Assert.AreEqual(762, KeyedRows.Value.Count);
         foreach (var row in actual)
             Assert.AreEqual(expected[row.Id], row.Key, row.Id + " key");
     }
@@ -221,10 +307,65 @@ public class EncounterLinesDataTests
         var gendered = new Regex(@"\b(lads?|boys?|sir|sirs|brothers?|gentlemen|fellows?|sons?|he|him|his|himself|woman|women|lady|ladies|she|her|hers|herself|sisters?|girls?|lass|lasses|maids?|(?!human)[\w-]*(?:man|men))\b", RegexOptions.IgnoreCase);
         foreach (var row in AllRows)
         {
-            Assert.IsFalse(gendered.IsMatch(row.Body), row.Id + " names a gender: " + row.Body);
-            Assert.IsFalse(row.Body.IndexOfAny(new[] { '{', '}', '[', ']' }) >= 0, row.Id + " carries a placeholder or a tag: " + row.Body);
+            var body = IsLiege(row) || IsNotable(row) ? Variable.Replace(row.Body, "") : row.Body;
+            Assert.IsFalse(gendered.IsMatch(body), row.Id + " names a gender: " + row.Body);
+            Assert.IsFalse(body.IndexOfAny(new[] { '{', '}', '[', ']' }) >= 0, row.Id + " carries a placeholder or a tag: " + row.Body);
             Assert.IsFalse(row.Body.Contains('—') || row.Body.Contains('–'), row.Id + " has an em or en dash");
         }
+    }
+
+    [TestMethod]
+    public void EveryLiegeRow_CarriesExactlyTheTextVariablesOfTheVanillaLineItReplaces()
+    {
+        var liege = KeyedRows.Value.Where(IsLiege).ToList();
+        Assert.AreEqual(300, liege.Count);
+        foreach (var row in liege)
+        {
+            var beat = row.TextId.Substring("str_taom_liege_".Length);
+            var found = Variable.Matches(row.Body).Cast<Match>().Select(m => m.Groups["name"].Value).Distinct().ToList();
+            CollectionAssert.AreEquivalent(LiegeBeats[beat], found, row.Id + ": " + row.Body);
+        }
+    }
+
+    [TestMethod]
+    public void EveryNotableRow_CarriesExactlyTheTextVariablesOfTheVanillaLineItReplaces()
+    {
+        var notable = KeyedRows.Value.Where(IsNotable).ToList();
+        Assert.AreEqual(27, notable.Count);
+        foreach (var row in notable)
+        {
+            var beat = row.TextId.Substring("str_taom_notable_".Length);
+            var found = Variable.Matches(row.Body).Cast<Match>().Select(m => m.Groups["name"].Value).Distinct().ToList();
+            CollectionAssert.AreEquivalent(NotableBeats[beat], found, row.Id + ": " + row.Body);
+        }
+    }
+
+    [TestMethod]
+    public void NoNotableRow_KeepsTheWordsOfVanillasHumanLine()
+    {
+        var human = new Regex(@"working man|honest men|common farmers|work with their hands", RegexOptions.IgnoreCase);
+        foreach (var row in KeyedRows.Value.Where(IsNotable))
+            Assert.IsFalse(human.IsMatch(row.Body), row.Id + " keeps vanilla's human wording: " + row.Body);
+    }
+
+    [TestMethod]
+    public void TheNotableBeats_AreTheTextsTheServiceAsksFor()
+    {
+        CollectionAssert.AreEquivalent(
+            NotableBeats.Keys.Select(b => "str_taom_notable_" + b).ToList(),
+            TAOM.Features.EncounterLines.NotableIntroLines.TextOfSentence.Values.ToList());
+        CollectionAssert.AreEquivalent(NotableFamilies, TAOM.Features.EncounterLines.NotableIntroLines.Families.ToList());
+    }
+
+    [TestMethod]
+    public void TheLiegeBeats_AreTheTextsTheServiceAsksFor()
+    {
+        CollectionAssert.AreEquivalent(
+            LiegeBeats.Keys.Select(b => "str_taom_liege_" + b).ToList(),
+            TAOM.Features.EncounterLines.LiegeLines.TextOfSentence.Values.Distinct().ToList());
+        CollectionAssert.AreEquivalent(
+            RealmBeats.Select(b => "str_taom_liege_" + b).ToList(),
+            TAOM.Features.EncounterLines.LiegeLines.RealmTexts.ToList());
     }
 
     [TestMethod]

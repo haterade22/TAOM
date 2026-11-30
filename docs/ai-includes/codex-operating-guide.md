@@ -14,6 +14,11 @@ Read root [AGENTS.md](../../AGENTS.md), the shared policy, and the applicable
 explain; do not turn it into a fix without authority. Use [docs/INDEX.md](../INDEX.md)
 to find the current feature and research references, not old review totals.
 
+Before the first edit, run `python tools/knowledge.py for <the files you will change>`. It prints the knowledge
+entries for those files, each marked with how it acts today
+([knowledge-library.md](../features/knowledge-library.md)); no Claude hook runs in Codex to print them for you.
+If `tools/knowledge.py` is not in the checkout, the branch predates the store: skip this step.
+
 Before choosing commands, check the actual workspace and available executables:
 
 ```powershell
@@ -66,7 +71,7 @@ subagents or automatic paid dispatchers. Choosing a skill does not authorize
 extra writes or paid model calls. Plain `.ai/roles/` documents are not Codex
 runtime profiles.
 
-Claude's `/verify`, `/deep-review`, `/review-codex` and `/ship` are
+Claude's `/verify`, `/deep-review`, `/review-gemini` and `/ship` are
 not Codex commands. Use the workflows above; do not simulate success by claiming
 to have invoked unavailable skills or hooks. Technical Markdown rules under
 `.claude/rules/` are shared by explicit links in the scope map. Claude-specific

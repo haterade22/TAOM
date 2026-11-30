@@ -1,6 +1,6 @@
 ---
 name: issue
-description: Create a GitHub issue for a feature, bug fix, or crash with all required TAOM sections
+description: Use when the maintainer asks for a GitHub issue, or a standing word covers the one the work needs. Creating one is public. Writes the required TAOM sections.
 argument-hint: "[bug|feature|crash] [brief description]"
 ---
 
@@ -36,9 +36,9 @@ Same procedure, with these sections:
 
 ## Steps
 
-1. Search the open issues for the same file, tool or symptom first: `gh issue list --state open --search "<file or symptom>"`. If one exists, update or comment on it instead of filing a duplicate (#922 duplicated #781).
+1. Search open and closed issues for the same file, tool, symptom or feature name first: `gh issue list --state all --search "<terms> in:title,body"`. If one matches, update or comment on it (a closed one: say what recurred) instead of filing a duplicate (#922 duplicated #781).
 2. Determine issue type from `$ARGUMENTS`
-3. Fill in all sections; do NOT leave placeholder text
+3. Fill in all sections; do NOT leave template placeholder text. Before the work, a section whose facts do not exist yet (Solution, Files Changed, Testing) starts with `Planned:` and is rewritten before the commit
 4. Write the body to a file, run `check_public_text.py`, then `gh issue create --body-file`
 5. Output the created issue URL
 6. Reference the issue number in your next commit message

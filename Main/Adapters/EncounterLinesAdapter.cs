@@ -63,7 +63,35 @@ public sealed class EncounterLinesAdapter : IEncounterLinesAdapter
             FactionSides.OfHero(hero),
             faction != null && playerFaction != null && FactionManager.IsAtWarAgainstFaction(faction, playerFaction),
             faction != null && faction.IsKingdomFaction && faction == playerFaction && playerFaction.Leader == main,
-            hero.StringId ?? string.Empty);
+            hero.StringId ?? string.Empty,
+            faction is Kingdom kingdom && kingdom.Leader == hero ? kingdom.StringId ?? string.Empty : string.Empty);
+    }
+
+    public LordFacts? ConversationLord() =>
+        Campaign.Current == null ? null : DescribeLord(Hero.OneToOneConversationHero?.CharacterObject);
+
+    /// <summary><c>Hero.IsNotable</c> is the engine's own test (<c>Hero.cs</c>: artisan, gang leader, preacher, merchant, rural notable or headman).</summary>
+    public NotableFacts? ConversationNotable()
+    {
+        var hero = Campaign.Current == null ? null : Hero.OneToOneConversationHero;
+        if (hero == null)
+            return null;
+
+        return new NotableFacts(hero.IsNotable, RaceName(hero.CharacterObject?.Race ?? -1), hero.StringId ?? string.Empty);
+    }
+
+    public bool TrySetMercenaryPitch(string variable, string textId, string variation)
+    {
+        var models = Campaign.Current?.Models;
+        var kingdom = models == null ? null : Hero.OneToOneConversationHero?.Clan?.Kingdom;
+        if (kingdom == null || models?.MinorFactionsModel == null || Clan.PlayerClan == null)
+            return false;
+        if (!GameTexts.TryGetText(textId, out var text, variation))
+            return false;
+
+        text.SetTextVariable("MERCENARY_AWARD", models.MinorFactionsModel.GetMercenaryAwardFactorToJoinKingdom(Clan.PlayerClan, kingdom));
+        MBTextManager.SetTextVariable(variable, text);
+        return true;
     }
 
     public PlayerFacts? Player()

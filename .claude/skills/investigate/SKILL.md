@@ -171,7 +171,7 @@ Once root cause is confirmed:
 
 2. **Minimal diff.** Fewest files, fewest lines. Resist refactoring adjacent code while debugging — log it for a follow-up.
 
-3. **Write a regression test.** Per `tests.md` (TDD-mandatory):
+3. **Write a regression test.** Per `test-workflow.md` (TDD-mandatory) and `tests.md`:
    - **Fails** without the fix (proves the test is meaningful)
    - **Passes** with the fix (proves the fix works)
 
@@ -227,4 +227,4 @@ After verification passes, ask the user whether to release the scope lock or kee
 
 - This skill auto-attaches the `/freeze` hook to its own session. It works whether or not the user explicitly ran `/freeze` first.
 - For multi-feature bugs, run `/investigate` once per feature in sequence, releasing freeze between runs.
-- Pair with `/review-codex` after the fix lands, before merge, for an adversarial second opinion on the root-cause analysis (paid: only on the user's word).
+- Pair with `/review-gemini` after the fix lands, before merge, for an adversarial second opinion on the root-cause analysis (only on the user's word).

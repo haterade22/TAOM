@@ -44,6 +44,11 @@ Main/_Module/Shaders/Sources/* -text
 tools/armour_band_clones.json text eol=lf
 Main/_Module/ModuleData/armour_band_clones/armour_band_clones.xml text eol=crlf
 
+# The reviewer benchmark packets: the answer key is checked against the hash recorded before the first
+# model saw the code, and `review_bench.py prepare` gives seed.patch to `git apply`, so a checkout must
+# keep every byte (#1648; test_review_bench.py caught the converted copy on the first commit).
+tools/review_bench_packets/** -text
+
 # The lessons files are append-only: two branches that each append a lesson at the end used to conflict,
 # and merge 70c164bb3 resolved that by keeping one side, which silently dropped the Dale lesson. union keeps
 # both sides' new lines. It cannot see a conflict, so two edits of the SAME existing line both survive:

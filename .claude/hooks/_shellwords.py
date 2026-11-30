@@ -323,11 +323,25 @@ def to_posix(cmd, tool):
     return bash_to_posix(cmd)
 
 
-def segments(text, esc="\\"):
-    """Text split at ; & | and newlines outside quotes, one segment per line. A newline inside
-    quotes becomes a space, an escaped newline joins its lines, and a # that starts a word outside
-    quotes drops the rest of its line. esc is the shell's escape: \\ for POSIX text, a backtick for
-    a raw PowerShell command."""
+# Every ; & | and newline: the default split of segments() and of the push reader's blind pieces.
+EVERY_SEPARATOR = re.compile(r"[;&|\n]")
+# A & or | that belongs to a redirection (2>&1, >&2, &>log, >|log, <&0, 2>&-) is not a command
+# separator: cutting there dropped every word after it from the line holding the push (#1556).
+# && , || and |& stay separators. It cannot see an escaped < or > (echo \>|git push ...), so
+# push_candidates reads it beside EVERY_SEPARATOR, never instead of it: a second set of lines can
+# only refuse more.
+COMMAND_SEPARATOR = re.compile(r"[;\n]|(?<![<>])&(?!>)|(?<!>)\|")
+# The only text where COMMAND_SEPARATOR cuts differently from EVERY_SEPARATOR, so the push reader
+# skips the second split where it cannot add a line (the 7i deadline, #1556 review).
+REDIRECTION_PAIR = re.compile(r"[<>]&|&>|>\|")
+
+
+def segments(text, esc="\\", separator=EVERY_SEPARATOR):
+    """Text split at the separator's ; & | and newlines outside quotes, one segment per line. A
+    newline inside quotes becomes a space, an escaped newline joins its lines, and a # that starts a
+    word outside quotes drops the rest of its line. esc is the shell's escape: \\ for POSIX text, a
+    backtick for a raw PowerShell command. COMMAND_SEPARATOR keeps a redirection's & or | in its
+    segment (the push judge's extra reading, #1556)."""
     text = text.replace("\r", "")
     out, q, i, n = [], "", 0, len(text)
     while i < n:
@@ -348,7 +362,7 @@ def segments(text, esc="\\"):
             j = text.find("\n", i)
             i = n if j < 0 else j
             continue
-        elif c in ";&|\n":
+        elif c in ";&|\n" and separator.match(text, i):
             out.append("\n")
         else:
             out.append(c)
@@ -365,13 +379,14 @@ QUOTE = re.compile("['\"`\u2018-\u201e]")
 WORD_HASH = re.compile(r"(?:^|(?<=[ \t]))#")
 
 
-def _blind_pieces(text):
-    """text cut at every ; & | and newline whatever the quotes, a # that starts a word dropped with
-    the rest of its piece only when no quote occurs anywhere in text before it. Linear."""
+def _blind_pieces(text, separator=EVERY_SEPARATOR):
+    """text cut at every separator match (each a single character) whatever the quotes, a # that
+    starts a word dropped with the rest of its piece only when no quote occurs anywhere in text
+    before it. Linear."""
     q = QUOTE.search(text)
     limit = q.start() if q else len(text)
     out, start = [], 0
-    for piece in re.split(r"[;&|\n]", text):
+    for piece in separator.split(text):  # every separator match is one character
         m = WORD_HASH.search(piece) if start < limit else None
         out.append(piece[:m.start()] if m and start + m.start() < limit else piece)
         start += len(piece) + 1
@@ -386,15 +401,36 @@ def _blind_pieces(text):
 WORDS_KEPT_MAX = 4096
 
 
+def _quoted_redirs_marked(seg):
+    """seg with each < or > that bash reads as a plain character (inside quotes, or after a
+    backslash) written as \x1f, so the judge, which strips quotes, never takes it for a redirection
+    (#691). Quote state follows shlex's posix rules; an unclosed quote fails the split that follows."""
+    out, quote, i = [], "", 0
+    while i < len(seg):
+        c = seg[i]
+        nxt = seg[i + 1] if i + 1 < len(seg) else ""
+        if c == "\\" and nxt and quote != "'" and (not quote or nxt in '"\\'):
+            out.append("\x1f" if nxt in "<>" else c + nxt)
+            i += 2
+            continue
+        if c in "<>" and quote:
+            c = "\x1f"
+        elif c in "'\"" and quote in ("", c):
+            quote = "" if quote else c
+        out.append(c)
+        i += 1
+    return "".join(out)
+
+
 def _words_kept(seg):
     """One quote-aware segment with each argument's boundary kept: a blank inside an argument
-    becomes \\x1f, and an empty argument \\x1e, so `-o "ci skip" origin` and `-o "" origin` still
-    hand validate-push the value as one word. None when it does not parse as POSIX words or is
-    longer than WORDS_KEPT_MAX."""
+    becomes \\x1f (as does a quoted or escaped < or >, #691), and an empty argument \\x1e, so
+    `-o "ci skip" origin` and `-o "" origin` still hand validate-push the value as one word.
+    None when it does not parse as POSIX words or is longer than WORDS_KEPT_MAX."""
     if len(seg) > WORDS_KEPT_MAX:
         return None
     try:
-        words = shlex.split(seg, comments=False, posix=True)
+        words = shlex.split(_quoted_redirs_marked(seg), comments=False, posix=True)
     except ValueError:
         return None
     return " ".join(re.sub(r"[\s'\"]", "\x1f", w) or "\x1e" for w in words)
@@ -409,7 +445,13 @@ def push_candidates(cmd, tool):
        together), and each such segment up to WORDS_KEPT_MAX again with its argument boundaries
        kept;
     3. the raw command split outside quotes with the tool's own escape, the split validate-push ran
-       before plan 027, so reading PowerShell never loses a push the raw text showed.
+       before plan 027, so reading PowerShell never loses a push the raw text showed;
+    Each of 1 to 3 is read a second time with COMMAND_SEPARATOR when its text holds a
+    REDIRECTION_PAIR, so the words after a redirection stay on the push's line (#1556). The first
+    reading stays, so the extra lines can only refuse more;
+    4. each line above again with its quoted or escaped < and > marked as words (#691): linear, so
+       it also covers a segment too long for the shlex pass, a bash -c script and a $( ) body. A
+       real redirection inside a nested script then reads as a word, which can only refuse more.
     In the order they are produced, never sorted: the judge stops at the first refused line, so the
     order only decides which target a message names, and it answers inside its deadline in any
     order (#680)."""
@@ -419,17 +461,20 @@ def push_candidates(cmd, tool):
     texts = [unfold(posix)]
     if unfold(cmd) != texts[0]:
         texts.append(unfold(cmd))
-    lines = [p for t in texts for p in _blind_pieces(t)]
-    quoted = segments(posix).split("\n")
+    def readings(t):
+        # segments() drops \r before it reads, so the pair test does too (a >\r& is a >&).
+        return (EVERY_SEPARATOR, COMMAND_SEPARATOR) if REDIRECTION_PAIR.search(t.replace("\r", "")) \
+            else (EVERY_SEPARATOR,)
+    lines = [p for t in texts for sep in readings(t) for p in _blind_pieces(t, sep)]
+    quoted = list(dict.fromkeys(s for sep in readings(posix) for s in segments(posix, separator=sep).split("\n")
+                                if "push" in s))
     lines += quoted
-    lines += [w for w in (_words_kept(q) for q in quoted if "push" in q) if w]
-    lines += segments(cmd, "`" if tool == "PowerShell" else "\\").split("\n")
-    seen, keep = set(), []
-    for line in lines:
-        if "push" in line and line not in seen:
-            seen.add(line)
-            keep.append(line)
-    return keep
+    lines += [w for w in map(_words_kept, quoted) if w]
+    esc = "`" if tool == "PowerShell" else "\\"
+    lines += [s for sep in readings(cmd) for s in segments(cmd, esc, sep).split("\n")]
+    lines = list(dict.fromkeys(line for line in lines if "push" in line))
+    lines += [_quoted_redirs_marked(line) for line in lines]
+    return list(dict.fromkeys(line for line in lines if "push" in line))
 
 
 # ---- git invocations and the repository each runs in (2026-10-16) -------------------------------

@@ -689,7 +689,8 @@ arrives) or `item_source="item:X"`; a named weapon (it stays on sale) or an upgr
 lord's gear ladder's weapon picks and lord's materials and their cultures (never handed out), and each
 rung's quest, which must be a root-level `<CareerQuest>` in `taom_career_quests.xml` as the game reads
 it (the rung never starts); a marketplace `<Culture id>` or `armour_from` (the culture draws on no
-armour), and a `<Stock>` row's `from` culture or a `match` that does not compile or finds no item id
+armour), a `<Routing>` row's bare item id or `cultures` token (a typo never matches, so `min_stock` never
+injects, #639; the gate reads only the first direct `<Routing>` child and its direct `<Item>` rows as the game does, and reports a row with no id, an id padded with spaces (the game keys it untrimmed) or no culture token (the game skips it)), and a `<Stock>` row's `from` culture or a `match` that does not compile or finds no item id
 (the row silently stocks nothing, #755), and a `<LadderPieces><Piece>` culture or item (the rung offers nothing). Each resolves against `Registries.items` and `Registries.cultures`, plus the items the engine
 registers in C# (`DefaultItems`: the metals among them), which no XML defines. The item registry counts
 only documents with an `<Items>` root, so a config or the generated class table quoting an id never
@@ -799,7 +800,7 @@ have passed. Test: `test_loose_assets_win_when_both_trees_exist` in
 
 ## Dependencies
 
-The **engine + query API + CLI** use the **Python 3 standard library only** (`re`, `json`, `glob`, `fnmatch`, `dataclasses`, `enum`, `pathlib`), no pip install. The **MCP server** additionally needs the **`mcp` Python SDK** (FastMCP); it is present in this environment. The **XSD layer** (`validate_xml_schemas.py`, `SCHEMA_INVALID`) needs **`lxml`** and the engine's `XmlSchemas` folder; without either it reports that it did not run (the CLI exits 2, the validator pass emits one WARNING), and its lxml tests skip on a machine without lxml (they run from `/verify` Step 2b; the CI workflows were removed in `c8d69a0dc`). Registries are built from the installed game at `E:\Steam\...\Modules` (override with `--game-modules`, or the `BANNERLORD_GAME_MODULES` env var for the MCP server) + `Main/_Module/ModuleData`.
+The **engine + query API + CLI** use the **Python 3 standard library only** (`re`, `json`, `glob`, `fnmatch`, `dataclasses`, `enum`, `pathlib`), no pip install. The **MCP server** additionally needs the **`mcp` Python SDK** (FastMCP); it is present in this environment. The **XSD layer** (`validate_xml_schemas.py`, `SCHEMA_INVALID`) needs **`lxml`** and the engine's `XmlSchemas` folder; without either it reports that it did not run (the CLI exits 2, the validator pass emits one WARNING), and its lxml tests skip on a machine without lxml (they run from `/verify` Step 2b; the older CI workflows were removed in `c8d69a0dc`; the PR checks of #1543 run them with lxml installed). Registries are built from the installed game at `E:\Steam\...\Modules` (override with `--game-modules`, or the `BANNERLORD_GAME_MODULES` env var for the MCP server) + `Main/_Module/ModuleData`.
 
 ## Tests
 

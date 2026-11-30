@@ -215,8 +215,8 @@ Record each pending feature's module, source file, exact keys and English text, 
 | `taom_ph_sm_dwarf_erebor_spear_a_t6_blade_name` | Erebor Spear Blade A (placeholder) (tier clone, #631) |
 | `taom_ph_sm_dwarf_erebor_spear_b_t4_blade_name` | Erebor Spear Blade B (placeholder) (tier clone, #631) |
 | `taom_ph_sm_dwarf_erebor_spear_a_t2_blade_name` | Erebor Spear Blade A (placeholder) (tier clone, #631) |
-| `taom_ph_sm_dwarf_iron_sword_a_t6_blade_name` | Iron Hills  Sword Blade A (placeholder) (tier clone, #631) |
-| `taom_ph_sm_dwarf_iron_sword_b_t6_blade_name` | Iron Hills  Sword Blade A (placeholder) (tier clone, #631) |
+| `taom_ph_sm_dwarf_iron_sword_a_t6_blade_name` | Iron Hills Sword Blade A (placeholder) (tier clone, #631) |
+| `taom_ph_sm_dwarf_iron_sword_b_t6_blade_name` | Iron Hills Sword Blade A (placeholder) (tier clone, #631) |
 | `taom_ph_sm_rh_drag_2h_mace_b_t9_blade_name` | Dragon Mace 2H Head B (placeholder) (tier clone, #631) |
 | `taom_ph_sm_uruk_halberd_b_t9_blade_name` | Uruk Halberd Blade A2 (placeholder) (tier clone, #631) |
 | `taom_ph_sm_uruk_halberd_j_t7_blade_name` | Uruk Halberd Blade A3 (placeholder) (tier clone, #631) |
@@ -331,3 +331,192 @@ Record each pending feature's module, source file, exact keys and English text, 
 - English source: `Main/_Module/ModuleData/taom_module_strings.xml` (MCM options read by the Realms settings).
 - Target languages: BR, CNs, CNt, DE, FR, IT, JP, KO, PL, RU, SP, TR.
 - Keys: `taom_realms_mcm_rename_own`, `taom_realms_mcm_rename_own_hint`, `taom_realms_mcm_rename_ai`, `taom_realms_mcm_rename_ai_hint`, `taom_realms_mcm_own_banner`, `taom_realms_mcm_own_banner_hint`, `taom_realms_mcm_ai_banners`, `taom_realms_mcm_ai_banners_hint`. Read the English in the source file; the hints are long.
+
+## Faction power realm wage relief
+
+- Status: pending project-lead translation pass.
+- Source: [PR #1611](https://github.com/haterade22/TAOM/pull/1611).
+- Module: TAOM.
+- English source: `Main/_Module/ModuleData/taom_module_strings.xml`.
+- Target languages: BR, CNs, CNt, DE, FR, IT, JP, KO, PL, RU, SP, TR.
+- No placeholders.
+
+| Key | English source | Context |
+| --- | --- | --- |
+| `taom_fp_realm_wage_relief` | Realm power wage relief | Wage explanation line |
+
+## Encounter Lines notable introductions
+
+- Status: pending project-lead translation pass.
+- Source: [PR #1615](https://github.com/haterade22/TAOM/pull/1615).
+- Module: TAOM.
+- English source: `Main/_Module/ModuleData/taom_encounter_strings.xml`.
+- Target languages: BR, CNs, CNt, DE, FR, IT, JP, KO, PL, RU, SP, TR.
+- Each row keeps the variables of the vanilla line it replaces.
+
+| Key | English source | Context |
+| --- | --- | --- |
+| `taom_enc_notable_artisan_dwarf_1` | I am {CONVERSATION_HERO.FIRSTNAME}, a smith of the old guild. The stonecutters and metalworkers of {TOWN_NAME} bring their quarrels to my anvil, and I speak for them in the halls. | Notable introduction (artisan, dwarf); preserve {CONVERSATION_HERO.FIRSTNAME} and {TOWN_NAME} |
+| `taom_enc_notable_artisan_dwarf_2` | {CONVERSATION_HERO.FIRSTNAME}, at your service. I work the forge, as my kin have done since the first halls were hewn. The craft guilds of {TOWN_NAME} trust me to speak for them. | Notable introduction (artisan, dwarf); preserve {CONVERSATION_HERO.FIRSTNAME} and {TOWN_NAME} |
+| `taom_enc_notable_artisan_dwarf_3` | I am {CONVERSATION_HERO.FIRSTNAME}. Stone and steel are my trade. When the masons and jewellers of {TOWN_NAME} need a voice before the lords, it is mine they send. | Notable introduction (artisan, dwarf); preserve {CONVERSATION_HERO.FIRSTNAME} and {TOWN_NAME} |
+| `taom_enc_notable_artisan_elf_1` | I am {CONVERSATION_HERO.FIRSTNAME}. I am a maker, as the Eldar reckon it: wood, thread and silver take shape under my hands. The makers of {TOWN_NAME} ask me to give their counsel a voice. | Notable introduction (artisan, elf); preserve {CONVERSATION_HERO.FIRSTNAME} and {TOWN_NAME} |
+| `taom_enc_notable_artisan_elf_2` | I am {CONVERSATION_HERO.FIRSTNAME}. For many long years I have shaped bows and fine things in {TOWN_NAME}, and the weavers and carvers here let me speak for them. | Notable introduction (artisan, elf); preserve {CONVERSATION_HERO.FIRSTNAME} and {TOWN_NAME} |
+| `taom_enc_notable_artisan_elf_3` | I am {CONVERSATION_HERO.FIRSTNAME}. Some of us keep the old crafts alive, so that they are not lost as the years pass. Those who work with skill in {TOWN_NAME} have chosen me to speak for them. | Notable introduction (artisan, elf); preserve {CONVERSATION_HERO.FIRSTNAME} and {TOWN_NAME} |
+| `taom_enc_notable_artisan_orc_1` | I'm {CONVERSATION_HERO.FIRSTNAME}. I run the forges in {TOWN_NAME}. Every smith and driver in the work pits answers to me, so if you want something made, you talk to me. | Notable introduction (artisan, orc); preserve {CONVERSATION_HERO.FIRSTNAME} and {TOWN_NAME} |
+| `taom_enc_notable_artisan_orc_2` | {CONVERSATION_HERO.FIRSTNAME}. I'm boss of the pits here in {TOWN_NAME}. The hammer gangs do what I say, and they speak when I let them. | Notable introduction (artisan, orc); preserve {CONVERSATION_HERO.FIRSTNAME} and {TOWN_NAME} |
+| `taom_enc_notable_artisan_orc_3` | I'm {CONVERSATION_HERO.FIRSTNAME}. Iron, rope, arrows, whatever the war needs, my gangs in {TOWN_NAME} make it, and they make it fast or they answer to me. | Notable introduction (artisan, orc); preserve {CONVERSATION_HERO.FIRSTNAME} and {TOWN_NAME} |
+| `taom_enc_notable_headman_dwarf_1` | I'm {CONVERSATION_HERO.FIRSTNAME}. My kin have worked the mines and terraces of {VILLAGE_NAME} for more generations than the elders can count. The miners and herders here ask me to speak for them. | Notable introduction (headman, dwarf); preserve {CONVERSATION_HERO.FIRSTNAME} and {VILLAGE_NAME} |
+| `taom_enc_notable_headman_dwarf_2` | I'm {CONVERSATION_HERO.FIRSTNAME}. I keep the stores and the tally of {VILLAGE_NAME}, as my elders did before me. Every hearth here sends its word through me. | Notable introduction (headman, dwarf); preserve {CONVERSATION_HERO.FIRSTNAME} and {VILLAGE_NAME} |
+| `taom_enc_notable_headman_dwarf_3` | I'm {CONVERSATION_HERO.FIRSTNAME}. Ore and barley both come out of the ground at {VILLAGE_NAME}, and both need careful hands. The diggers and growers of this place, my kin among them, let me speak for them. | Notable introduction (headman, dwarf); preserve {CONVERSATION_HERO.FIRSTNAME} and {VILLAGE_NAME} |
+| `taom_enc_notable_headman_elf_1` | I am {CONVERSATION_HERO.FIRSTNAME}. I keep watch over the glades about {VILLAGE_NAME}, as my kindred have since the trees were young. Those who tend the woods here speak through me. | Notable introduction (headman, elf); preserve {CONVERSATION_HERO.FIRSTNAME} and {VILLAGE_NAME} |
+| `taom_enc_notable_headman_elf_2` | I am {CONVERSATION_HERO.FIRSTNAME}, warden of {VILLAGE_NAME}. We take from the land only what it gives freely, and the growers and gatherers here trust me to keep it so. | Notable introduction (headman, elf); preserve {CONVERSATION_HERO.FIRSTNAME} and {VILLAGE_NAME} |
+| `taom_enc_notable_headman_elf_3` | I am {CONVERSATION_HERO.FIRSTNAME}. Many seasons have I watched turn over {VILLAGE_NAME}. The gardeners and foresters of this place, my kindred among them, ask me to speak for them. | Notable introduction (headman, elf); preserve {CONVERSATION_HERO.FIRSTNAME} and {VILLAGE_NAME} |
+| `taom_enc_notable_headman_orc_1` | I'm {CONVERSATION_HERO.FIRSTNAME}, taskmaster of {VILLAGE_NAME}. The thralls work the fields because I keep them at it. Anything this place says, it says through me. | Notable introduction (headman, orc); preserve {CONVERSATION_HERO.FIRSTNAME} and {VILLAGE_NAME} |
+| `taom_enc_notable_headman_orc_2` | I'm {CONVERSATION_HERO.FIRSTNAME}. I keep the pens and the fields of {VILLAGE_NAME}, and the grubbers here do as I tell them, or they don't eat. | Notable introduction (headman, orc); preserve {CONVERSATION_HERO.FIRSTNAME} and {VILLAGE_NAME} |
+| `taom_enc_notable_headman_orc_3` | I'm {CONVERSATION_HERO.FIRSTNAME}. Somebody has to drive the thralls and fill the carts in {VILLAGE_NAME}. That somebody is me, so you talk to me. | Notable introduction (headman, orc); preserve {CONVERSATION_HERO.FIRSTNAME} and {VILLAGE_NAME} |
+| `taom_enc_notable_rural_dwarf_1` | I am {CONVERSATION_HERO.FIRSTNAME}. I hold the claim to the seams and pastures hereabouts, and many in this village answer to my word. | Notable introduction (rural, dwarf); preserve {CONVERSATION_HERO.FIRSTNAME} |
+| `taom_enc_notable_rural_dwarf_2` | I am {CONVERSATION_HERO.FIRSTNAME}. The quarry above this village is my family's by old right, and the workers here look to me. | Notable introduction (rural, dwarf); preserve {CONVERSATION_HERO.FIRSTNAME} |
+| `taom_enc_notable_rural_dwarf_3` | I am {CONVERSATION_HERO.FIRSTNAME}. These lands were granted to my house when the halls were young. I speak for many who dwell in this village. | Notable introduction (rural, dwarf); preserve {CONVERSATION_HERO.FIRSTNAME} |
+| `taom_enc_notable_rural_elf_1` | I am {CONVERSATION_HERO.FIRSTNAME}. The groves around this village are in my keeping, and many here heed my counsel. | Notable introduction (rural, elf); preserve {CONVERSATION_HERO.FIRSTNAME} |
+| `taom_enc_notable_rural_elf_2` | I am {CONVERSATION_HERO.FIRSTNAME}. My kindred were given the care of these lands long ago, and I speak for many who dwell in this village. | Notable introduction (rural, elf); preserve {CONVERSATION_HERO.FIRSTNAME} |
+| `taom_enc_notable_rural_elf_3` | I am {CONVERSATION_HERO.FIRSTNAME}. I hold the woods and meadows hereabouts in trust, and this village looks to me when it must be heard. | Notable introduction (rural, elf); preserve {CONVERSATION_HERO.FIRSTNAME} |
+| `taom_enc_notable_rural_orc_1` | I am {CONVERSATION_HERO.FIRSTNAME}. This land is mine because I took it and I hold it. The village does what I say. | Notable introduction (rural, orc); preserve {CONVERSATION_HERO.FIRSTNAME} |
+| `taom_enc_notable_rural_orc_2` | I am {CONVERSATION_HERO.FIRSTNAME}. Every field and pen around here pays its share to me, and the whole lot of this village answers to my word. | Notable introduction (rural, orc); preserve {CONVERSATION_HERO.FIRSTNAME} |
+| `taom_enc_notable_rural_orc_3` | I am {CONVERSATION_HERO.FIRSTNAME}. The big boss gave me these lands to squeeze. I speak for this village, whether it likes it or not. | Notable introduction (rural, orc); preserve {CONVERSATION_HERO.FIRSTNAME} |
+
+## Wanderers Stay On Their Side setting
+
+- Status: pending project-lead translation pass.
+- Source: [PR #1616](https://github.com/haterade22/TAOM/pull/1616).
+- Module: TAOM.
+- English source: `Main/_Module/ModuleData/taom_module_strings.xml`.
+- Target languages: BR, CNs, CNt, DE, FR, IT, JP, KO, PL, RU, SP, TR.
+- No placeholders.
+
+| Key | English source | Context |
+| --- | --- | --- |
+| `taom_mcm_EnableWandererSideTowns` | Wanderers Stay On Their Side | MCM setting name |
+| `taom_mcm_EnableWandererSideTowns_hint` | When ON (default), a new, dismissed or relocated wanderer goes to a town whose owner is on their side when such a town has room: an orc to an Evil town, a Gondor ranger to a Free one. Neutral wanderers and Neutral towns mix with everyone. A wanderer already standing in a wrong-side town stays until vanilla's daily swap picks them. When OFF, vanilla picks any town. | MCM hint |
+
+## Seat of Seeing edge scroll and pan speed settings
+
+- Status: pending project-lead translation pass.
+- Source: [PR #1617](https://github.com/haterade22/TAOM/pull/1617).
+- Module: TAOM.
+- English source: `Main/_Module/ModuleData/taom_module_strings.xml`.
+- Target languages: BR, CNs, CNt, DE, FR, IT, JP, KO, PL, RU, SP, TR.
+- No placeholders.
+
+| Key | English source | Context |
+| --- | --- | --- |
+| `taom_seat_mcm_edge` | Edge scroll | MCM setting name |
+| `taom_seat_mcm_edge_hint` | While you are in the Seat with the cursor shown, moving the pointer to the edge of the window flies the view that way, faster the nearer the edge. It stops while you hold the middle mouse button, and while a menu or a popup has the focus. Default: on. | MCM hint |
+| `taom_seat_mcm_pan_speed` | Seat pan speed | MCM setting name |
+| `taom_seat_mcm_pan_speed_hint` | Multiplies how fast the view flies with the movement keys and the edge scroll in the Seat. 1 is the usual speed. Between 0.25 and 4. Default: 1. | MCM hint |
+
+## Seat of Seeing cursor hint, changed English
+
+- Status: pending project-lead translation pass.
+- Source: [PR #1614](https://github.com/haterade22/TAOM/pull/1614).
+- Module: TAOM.
+- English source: `Main/_Module/ModuleData/taom_module_strings.xml`.
+- Target languages: BR, CNs, CNt, DE, FR, IT, JP, KO, PL, RU, SP, TR.
+- The English changed: a click on a panel button now presses it. All 12 language rows still say it gives a Move order (`check_stale_loc_rows.py --staged`); redo the rows and their cache entries.
+
+| Key | English source | Context |
+| --- | --- | --- |
+| `taom_seat_mcm_cursor_hint` | While you are in the Seat and the order panel is open, a cursor shows and orders land where it points. Hold the middle mouse button to look around with the cursor hidden. A click on one of the panel's buttons presses it, as its number key does. Default: on. | MCM hint |
+
+## Incident Voices: the map incident texts
+
+- Status: pending project-lead translation pass.
+- Source: [PR #1618](https://github.com/haterade22/TAOM/pull/1618).
+- Module: TAOM.
+- English source: `Main/_Module/ModuleData/taom_encounter_strings.xml`, the generated block between `INCIDENT-VOICES-BEGIN` and `INCIDENT-VOICES-END`. Every row in it is pending; `grep -c 'str_taom_inc\.' Main/_Module/ModuleData/taom_encounter_strings.xml` prints the count (571 on 2026-11-27).
+- Keys: `taom_inc_<incident>_<all|free|shadow>_<title|desc|optN>` for the popup texts, and `taom_inc_voc_<scope>_<word>` for the vocabulary words the texts insert by people.
+- Target languages: BR, CNs, CNt, DE, FR, IT, JP, KO, PL, RU, SP, TR.
+- Context: the title, description and option buttons of the vanilla map incident popup, a fixed-size window. Keep a translation close to the English length.
+- Preserve every `{VARIABLE}` exactly. The vocabulary words (`{GODS}`, `{HOLY_PLACE}`, `{HOLY_PERSON}`, `{COIN}`) are filled from the `voc_` rows, so translate each `voc_` row to fit the sentences that use it: `{GODS}` follows a preposition, `{HOLY_PLACE}` and `{HOLY_PERSON}` carry their own article, `{COIN}` is a mass noun.
+
+## Seat of Seeing command with the mouse setting
+
+- Status: pending project-lead translation pass.
+- Source: [PR #1622](https://github.com/haterade22/TAOM/pull/1622).
+- Module: TAOM.
+- English source: `Main/_Module/ModuleData/taom_module_strings.xml`.
+- Target languages: BR, CNs, CNt, DE, FR, IT, JP, KO, PL, RU, SP, TR.
+- No placeholders.
+
+| Key | English source | Context |
+| --- | --- | --- |
+| `taom_seat_mcm_command_mouse` | Command with the mouse | MCM setting name |
+| `taom_seat_mcm_command_mouse_hint` | While you are in the Seat in a battle where you give orders, the mouse commands your companies: a left click on a soldier selects that soldier's company (Shift adds or removes one, a click on nothing clears), a right click on the ground moves the selected companies there, dragging with the right button draws their line, and a right click on an enemy sends them to charge it. A left drag selects the companies inside its box, and Ctrl and a number moves the selected companies' soldiers into that company. The cursor shows all the time, and every other battle key works as before. Default: on. | MCM hint |
+
+## Seat of Seeing Ctrl and number transfer messages
+
+- Status: pending project-lead translation pass.
+- Source: [PR #1624](https://github.com/haterade22/TAOM/pull/1624).
+- Module: TAOM.
+- English source: `Main/_Module/ModuleData/taom_module_strings.xml`.
+- Target languages: BR, CNs, CNt, DE, FR, IT, JP, KO, PL, RU, SP, TR.
+- No placeholders.
+
+| Key | English source | Context |
+| --- | --- | --- |
+| `taom_seat_transfer_refused` | Select the companies to move first. Ctrl and a number moves them into that company, which cannot be one of them. | Message when Ctrl and a number is pressed with no usable selection |
+| `taom_seat_transfer_unavailable` | Troops cannot be moved between companies now. | Message when the troop transfer cannot run now |
+
+## Lore greetings (PR #1631)
+
+- Status: pending project-lead translation pass.
+- Source: [PR #1631](https://github.com/haterade22/TAOM/pull/1631).
+- Module: TAOM.
+- English source: `Main/_Module/ModuleData/taom_module_strings.xml`, the block between the `Lore greetings` sentinel comments, written from `lore_greetings/lore_greetings.json` by `tools/harvest_lore_greeting_strings.py`. Every row in it is pending; `grep -c taom_loregreet_ Main/_Module/ModuleData/taom_module_strings.xml` prints the count (464 on 2026-11-28).
+- Keys: `taom_loregreet_<speaker>_<listener>`, plus `_hostile` (the two are at war or on opposed sides) and `_first` (the first meeting with the player).
+- Target languages: BR, CNs, CNt, DE, FR, IT, JP, KO, PL, RU, SP, TR.
+- Context: what the speaker says to the listener when a conversation opens. The speaker and listener are named characters of the books (Thranduil to Legolas, Elrond to Aragorn); keep the register and the forms of address (Estel, sister-son) they use there.
+- No placeholders.
+
+## Realm power on the new-campaign screen (PR #1632)
+
+- Status: pending project-lead translation pass.
+- Source: [PR #1632](https://github.com/haterade22/TAOM/pull/1632).
+- Module: TAOM.
+- English source: `Main/_Module/ModuleData/global_strings.xml` (the Advanced Start Options rows, which the main menu reads from that file only), and `taom_module_strings.xml` for the slider tooltip.
+- Target languages: BR, CNs, CNt, DE, FR, IT, JP, KO, PL, RU, SP, TR.
+- No placeholders. The slider names are the realm names, already translated.
+
+| Key | English source | Context |
+| --- | --- | --- |
+| `taom_aso_cat_realm_power` | Realm power | Category heading on the new-campaign options screen |
+| `taom_aso_name_fp_preset` | Realm power | Name of the preset list |
+| `taom_aso_desc_fp_preset` | How strong the realms are in this campaign. Standard changes nothing, the two side presets set that side's realms to 150 percent of their usual strength, and Custom shows one slider per realm. Your own clan is never changed. | Tooltip of the preset list |
+| `taom_aso_item_fp_standard` | Standard | List item |
+| `taom_aso_item_desc_fp_standard` | Every realm at its usual strength. | List item tooltip |
+| `taom_aso_item_fp_evil50` | Shadow +50% | List item; Shadow is the evil side |
+| `taom_aso_item_desc_fp_evil50` | Every realm of the Shadow at 150 percent of its usual strength. | List item tooltip |
+| `taom_aso_item_fp_free50` | Free Peoples +50% | List item; the Free Peoples are the good side |
+| `taom_aso_item_desc_fp_free50` | Every realm of the Free Peoples at 150 percent of its usual strength. | List item tooltip |
+| `taom_aso_item_fp_custom` | Custom | List item |
+| `taom_aso_item_desc_fp_custom` | Set each realm yourself with the sliders below, from 50 to 200 percent. | List item tooltip |
+| `taom_fp_slider_desc` | How strong this realm is, in percent of its usual strength: party size of its lords, garrisons, militia, volunteers and auto-resolved fights. 100 changes nothing. Your own clan is never changed. | Tooltip of each realm slider (`taom_module_strings.xml`) |
+
+## Horde Plunder (#1645)
+
+- Status: pending project-lead translation pass.
+- Source: [issue #1645](https://github.com/haterade22/TAOM/issues/1645).
+- Module: TAOM.
+- English source: `Main/_Module/ModuleData/taom_module_strings.xml`, the `HordePlunder` block.
+- Target languages: BR, CNs, CNt, DE, FR, IT, JP, KO, PL, RU, SP, TR.
+- Preserve `{GRAIN}` exactly. "Apply To Player" and "Apply To AI Lords" match the wording of the other MCM groups.
+
+| Key | English source | Context |
+| --- | --- | --- |
+| `taom_horde_plunder_food` | Your horde carries off {GRAIN} grain from the burning village. | Message shown when the player's raid loots a village; preserve {GRAIN} |
+| `taom_mcm_group_horde_plunder` | Horde Plunder | MCM group name under World |
+| `taom_mcm_EnableHordePlunder` | Enable Horde Plunder | MCM switch |
+| `taom_mcm_EnableHordePlunder_hint` | When ON (default), Gundabad, the Misty Mountain Orcs, the Goblins and Blue Craig take more from each raid (more gold and loot, extra grain, more of their special resource) and their lords raid villages more often. The amounts are in configs/horde_plunder.json. When OFF, raids pay as for every other realm. | MCM switch tooltip |
+| `taom_mcm_HordePlunderApplyToPlayer` | Apply To Player | MCM switch |
+| `taom_mcm_HordePlunderApplyToPlayer_hint` | When ON (default), your own raids get the bonus when your culture is one of these realms. When OFF, your raids pay as normal (AI lords still get it if 'Apply To AI Lords' is on). | MCM switch tooltip |
+| `taom_mcm_HordePlunderApplyToAi` | Apply To AI Lords | MCM switch |
+| `taom_mcm_HordePlunderApplyToAi_hint` | When ON (default), AI lords of these realms get the raid bonus and choose raids more often. When OFF, they raid and loot as normal (you still get it if 'Apply To Player' is on). | MCM switch tooltip |

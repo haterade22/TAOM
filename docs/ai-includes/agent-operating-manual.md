@@ -8,7 +8,7 @@ not a grant of authority or a description of Codex's available tools.
 
 **Audience:** any subagent spawned in the TAOM project (the custom agents in `.claude/agents/`, and ad-hoc `Explore` / `Plan` / `general-purpose` agents). Explore and Plan agents read this at the start of the run; other agents consult it. It tells you the execution model, which tools to run and how, and which skills exist (so you can *recommend* them; see below).
 
-> **What reaches you:** custom and general-purpose agents get CLAUDE.md, its imports (AGENTS.md and `docs/ai-includes/orientation.md`) and the unscoped `.claude/rules/` automatically, and a path rule loads when you read a matching file. The built-in Explore and Plan agents get none of these. Against the docs, `MEMORY.md` reaches custom agents too: treat it as a stale index, never as evidence. This manual adds the execution model and the tool catalog.
+> **What reaches you:** custom and general-purpose agents get CLAUDE.md, its imports (AGENTS.md and `docs/ai-includes/orientation.md`) and the unscoped `.claude/rules/` automatically, and a path rule loads when you read a matching file in the checkout the session started in. In a sibling worktree a hook names the rule files a file matches: read them. The built-in Explore and Plan agents get none of these. Against the docs, `MEMORY.md` reaches custom agents too: treat it as a stale index, never as evidence. This manual adds the execution model and the tool catalog.
 
 ---
 
@@ -67,7 +67,7 @@ not a grant of authority or a description of Codex's available tools.
 Grouped by purpose. Authoritative list + when-to-use routing: the **Skills** index in [`CLAUDE.md`](../../CLAUDE.md).
 
 - **Build/debug:** `/investigate` (root-cause C# debugging), `/native-crash-triage` (native CTDs — Event Log offsets + `tools/native_crash_triage.py` + debugger protocol), `/engine-bump` (game version changed — baseline-preserve, regen, re-verify).
-- **Build/verify a change:** `/verify` (build+test+git), `/deep-review` (multi-agent review), `/review-codex` (Codex, costs money), `/ship` (full completion sequence).
+- **Build/verify a change:** `/verify` (build+test+git), `/deep-review` (multi-agent review), `/review-gemini` (outside reviewer, on the maintainer's word), `/ship` (full completion sequence).
 - **Authoring:** `/new-feature`, `/localize`, `/issue`. Cultures, lords, armor, creatures and ADRs have no skill: follow `new-culture-authoring.md`, `lord-skills-authoring.md`, `creature-mount-authoring.md` (warg parity) and `docs/adrs/000-template.md`.
 - **Scope/hygiene:** `/freeze` + `/unfreeze` (edit lock).
 - **Adoption/security:** `/adopt-external` (review an external repo/article and fold useful parts into TAOM — if your job is evaluating an outside source, recommend this), `/security-scan` (audit TAOM's own Claude config for secrets / permission / hook-exfil / MCP risk via `tools/audit_claude_config.py`; for a FOREIGN/untrusted skill repo run `python tools/audit_claude_config.py --root <repo> --external` to fire the SkillSpector-derived threat categories at full severity BEFORE recommending adoption — the automated supplement to `/adopt-external`'s manual security-pass).
@@ -81,7 +81,7 @@ When your job hits one of these situations, finish your analysis and **name the 
 Custom agents already hold AGENTS.md's invariants. Read these when your task touches them (Explore and Plan agents especially):
 
 - Architecture / layers: [`architecture.md`](./architecture.md) · patterns: [`patterns.md`](./patterns.md)
-- TDD and tests: `.claude/rules/tests.md` (loads when you open a test) · shipped-data tests: [`testing-guide.md`](./testing-guide.md)
+- TDD and tests: `.claude/rules/test-workflow.md` and, for C#, `.claude/rules/tests.md` (both load when you open a C# test) · shipped-data tests: [`testing-guide.md`](./testing-guide.md)
 - Adapter pattern (ADR-007), thin entry points (ADR-002), no #region/[Obsolete]/#if outside IoC.cs (ADR-003/004/005): [`docs/adrs/`](../adrs/README.md)
 - TaleWorlds research workflow: [`taleworlds-research-guide.md`](./taleworlds-research-guide.md)
 - The path-scoped `.claude/rules/*.md` load by themselves when a custom or general-purpose agent reads a matching file. Explore and Plan agents: no document says they do for you, so read the area's rule directly before touching its files.

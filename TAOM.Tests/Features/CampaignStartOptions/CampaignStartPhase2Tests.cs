@@ -131,7 +131,7 @@ public class CampaignStartPhase2Tests
         _data.Values[CampaignStartOptionKeys.AlignmentPresetOption] = CampaignStartOptionKeys.AlignmentStrictItem;
         var store = Store();
 
-        new CampaignStartSession(_data, store, _defaults, _logger).Begin();
+        new CampaignStartSession(_data, store, _defaults, _logger, Substitute.For<TAOM.Features.FactionPower.IFactionPowerSession>()).Begin();
 
         Assert.AreEqual(true, store.MomentumVictory);
         Assert.AreEqual(true, store.EyeOfSauron, "left alone: the default");
@@ -267,6 +267,7 @@ public class CampaignStartPhase2Tests
         shown2.DidNotReceive().ShowCampaignKeepsStartChoices();
     }
 
+    [TestCategory("RequiresGame")]   // constructs CampaignBehaviorBase
     [TestMethod]
     public void Behavior_AsksOncePerSession_AndSwallowsAFault()
     {

@@ -5,7 +5,8 @@ module's `AssetPackages/` folder. Source: yotthani's MithrilForge (MIT, (c) yott
 README and `TpacPropWriter`, read in full at commit `91149e11` (2026-09-27); measured by its author on Bannerlord
 1.4.6 (its name-check tests were updated for 1.5.3 on 2026-09-27). Review:
 [adopt-mithrilforge-2026-09-29.md](../reviews/adopt-mithrilforge-2026-09-29.md). Lines marked **TAOM** were
-measured here; everything else is MithrilForge's finding, restated, and has not been re-measured by TAOM.
+measured here; everything else is MithrilForge's finding, restated, and has not been re-measured by TAOM. A second
+source, measured by its author on 1.5.7, has its own section: "Second source: tpac-importer on game 1.5.7".
 
 ## What TAOM has built this way, and why none of it renders
 
@@ -50,7 +51,8 @@ GUID repeats, and every package is structurally sound. It cannot see whether the
 2. **The material lives in another package.** `map_icon_parts.tpac` holds no materials. The donor's material,
    `arab_map_icons` (`6db07f83-8320-4e54-ab33-44c68d84fc24`), is in `materials.tpac`. Clone it under a new GUID and
    name; editing it in place would repaint every Aserai map icon. **Set no shader:** the clone carries
-   `c3479109-ae83-4ed8-ab3d-082599f08526`, the general-purpose shader (`328d3572-...` is a head-project shader).
+   `c3479109-ae83-4ed8-ab3d-082599f08526` (`pbr_main_map` in `core.tpac`, the shader of the donor's material;
+   `328d3572-...` is `pbr_metallic`, a different shader, which 53 of the 55 Gondor kit materials use).
 3. **Repoint diffuse slots 0 and 1**, which vanilla points at the same texture. **Slots 2 (normal) and 4
    (specular) get flat 8x8 maps** (normal `128,128,255`): the donor's maps are authored for the tent's UV, and on
    foreign UV the engine samples them at random, so the prop renders dark and mushy. Slot 8 stays. Clear the
@@ -90,11 +92,14 @@ GUID repeats, and every package is structurally sound. It cannot see whether the
    spike measured the opposite on game 1.4.6: "UV: no flip. tpac and glTF are both top-down", derived from `dumpobj`'s
    `1 - Uv1.Y` export and settled by one in-game screenshot where exactly one flip had come out mirrored
    (`yotthani/MithrilForge` `docs/donor-findings.md@ea7a7bfb` section 10), which explains the older warning as a conflation. This doc's rule follows the spike (a measurement
-   in game); TAOM has not rendered either variant.
+   in game); TAOM has not rendered either variant. **The source format decides it** [Likely, TAOM's reading]: FBX
+   stores V bottom-up and glTF top-down, so a writer that reads FBX flips V once (`1 - v`), and one that reads glTF
+   does not. The tpac importer ("Second source", below) reads FBX, flips once, and renders right on 1.5.7.
 7. **Build textures from scratch; do not clone a texture.** The donor's diffuse is a 4096x4096 BC7 texture streamed
    from the tile store (`UnknownUlong2 != 0`); a module must ship embedded pixels (`UnknownUlong2 == 0`). A new
    `Texture` needs `GeneratedAssets` and `BillboardMaterial` set, or `Texture.WriteMetadata` throws on save. Raw
-   `R8G8B8A8_UNORM` is a quality choice; DXT1 also loads.
+   `R8G8B8A8_UNORM` is a quality choice; DXT1 also loads. DXT1, BC5 and DXT1 with full mip chains load on 1.5.7
+   ("Second source", below); that is the game only, and tool-built textures have crashed the Kit (chariot work).
 8. **Force alpha to 255 when the source has none.** The donor material carries `alpha_test` (threshold 0.314). A
    JPEG decoded with alpha 0 discards every pixel: no prop, no error.
 9. **One package** holding the metamesh, its material and every texture it references. A split into `mesh.tpac`
@@ -104,7 +109,7 @@ GUID repeats, and every package is structurally sound. It cannot see whether the
    `AssetPackages/` is not read on a dev install (see above).
 10. **Fresh GUIDs** for the metamesh, the mesh and every data segment's owner, or the clone collides with the donor.
     **A zero item checksum is tolerated** in MithrilForge's 1.4.6 tests; TAOM has not seen it load without an RDC
-    entry (below).
+    entry (below). A second source reports the same on 1.5.7 ("Second source", below).
     **An override of an existing item by name needs new GUIDs too** [yotthani, `yotthani/MithrilForge`
     `src/MithrilForge.Crowd/CrowdCommand.ClothRefit.cs@ea7a7bfb:243-246`, repeated at `CrowdCommand.MeshOverride.cs:11-14`,
     commit `544b15b`; found in game with test packages, engine version and PC not stated]: "The engine ignores an item whose
@@ -132,7 +137,8 @@ engine is known to load in four ways, so a success in game proves all four harml
   three, the third being the `f6304064` binding segment that names each LOD's mesh and material, and so do all 228
   metameshes in `map_icon_parts.tpac`. `TpacPropWriter` rebuilds the segment list without it.
 - **Zero item checksums and no `RuntimeDataCache` entry.** TAOM has seen zero checksums load only where an RDC entry
-  existed ([animation system map](bannerlord-animation-system-map.md) section 6).
+  existed ([animation system map](bannerlord-animation-system-map.md) section 6). Conflicting evidence from 1.5.7:
+  "Second source", below.
 - **The donor's name survives:** the inner LOD mesh is still `mi_market_tent_b`; the writer renames the Metamesh
   only. `tpac_clone_metamesh.py` renames every LOD name. What the engine does with the duplicate is UNVERIFIED.
 
@@ -147,6 +153,56 @@ moves a mesh it rebuilds only the vertex streams from the edit data and keeps th
 difference is cited, so this is a design choice, not a measurement. The "stream equals edit data" check compares streams,
 not triangle order. TAOM has not checked `tools/tpac_clone_metamesh.py` or any other TAOM write that rebuilds streams
 against this.
+
+## Second source: tpac-importer on game 1.5.7
+
+Urien586's `bannerlord-tpac-importer` (MIT; `src/` read in full at commit `41ac1ffd`, 2026-11-27; review in
+[adoption-history.md](../reviews/adoption-history.md), #1642) writes static props from an FBX with no Kit, and its
+author reports them loading and rendering in game on **1.5.7**. Its proof is narrow: a test module calls
+`MetaMesh.GetCopy` at the main menu, logs the mesh, material and texture links, and draws the prefab in
+`scn_item_tableau`. The module holds only `AssetPackages/` and `Prefabs/`, no loose `Assets/` tree. Everything here
+is the author's finding unless marked **TAOM**.
+
+- **Zero item checksum, no RDC entry, still drawn.** The writer leaves every item checksum at 0 and nothing cooks a
+  `RuntimeDataCache` entry, yet the prop renders. This conflicts with the rule in `tools/tpac_clone_metamesh.py` and
+  [creature-mount-authoring.md](../ai-includes/creature-mount-authoring.md) row 7b ("the client renders only cached
+  packages"), which TAOM measured on a skinned creature package inside the Armory (#616). The two cases differ in
+  module layout (packages only, against a loose `Assets/` tree) and in item kind, so neither settles the other.
+  **UNVERIFIED by TAOM** for any TAOM module.
+- **The 4 bytes after a segment's hash are its data version** (the "u2" field; `Hash.cs` `SegVersion`). The native
+  reader parses the segment in the layout of that version: mesh vertex stream 1, SkeletonUserData 3, every other type
+  the author writes 0. The author read these from the native type table (RVAs `0xae5d38` and `0xae98c0` in their
+  build) and found the rule through a boot crash on 2026-11-16: a SkeletonUserData segment written as version 0 was
+  read in the old layout, a string length came out as `1.0f`, and a `memcpy` faulted. **TAOM, 2026-11-28:** no TAOM
+  tool writes this field; the field writes in `tpac_clone_metamesh.py` and `tpac_slim_package.py` touch the offset,
+  the storage size, the hash and the metadata length only, so a copied entry keeps its version. A writer that builds
+  a segment entry from nothing must set it. This agrees with yotthani's commit
+  `478587b482` above (vertex stream segment 1).
+- **A 1.5.7 donor set.** Mesh `european_castle_ladder` in `Native/AssetPackages/archhitecture_shared.tpac` (the file
+  name is misspelt in the game): static, not skinned, bump-map vertex layout. Material `roman_column_a` in
+  `materials.tpac`: `pbr_shading` (`cea0b671`), opaque, `use_specular`, slots 0 diffuse, 2 normal, 4 specular. Its
+  three textures (DXT1, BC5, DXT1) serve as metadata templates only; the pixels are new, with a full mip chain. It
+  is an alternative to the market-tent donor of the recipe, which is a map icon with `pbr_main_map`.
+- **Textures built by a tool load in game.** DXT1 diffuse, BC5 normal, DXT1 specular; missing maps become flat 4x4
+  textures. The Kit was not tested. **TAOM:** in the chariot work a tool-built texture package crashed the Kit, so
+  "loads in game" is not "opens in the Kit".
+- **The mesh edit data claim.** The author's dedup tool warns that the game reads mesh edit data when
+  `Mission.BuildAgent` batches an agent's last LOD (`BatchLastLodMeshes`) with no null check, so a package with its
+  `MeshEditData` segments removed would crash at spawn. **TAOM, 2026-11-28:** `Mission.BuildAgent` does call
+  `agent.AgentVisuals.BatchLastLodMeshes()` (`TaleWorlds.MountAndBlade.Mission.cs:4055`, v1.5.7), but in the v1.5.7
+  `Win64_Shipping_Client` the native binding resolves to `0x28B70`, a 3-byte stub shared with more than 80
+  editor-only methods (`python tools/native_decompile.py --engine-method BatchLastLodMeshes`). In the game client the
+  call does nothing, so the claim can hold only in the editor build, which TAOM has not decompiled. TAOM strips no
+  edit data, and `tpac_dedup.py` does not take the author's experimental strip.
+- **Identical segment data can be stored once.** Many packages store the same texture or mesh data under several
+  items. A copy that writes each distinct stored blob once and points every segment entry at it loads in game on
+  1.5.7 (the author: helmets and gloves render the same as from the original). **TAOM:**
+  `python tools/tpac_dedup.py dedup <tpac> --out <copy>` writes such a copy and checks it against the source;
+  `tools/tpac_dedup.py compare A B` compares two packages item by item on unpacked payloads. Measured 2026-11-28:
+  Armory `pack0.tpac` 362.0 MB to 342.6 MB (5.4 percent, 172 segments share data, payloads identical);
+  `archhitecture_shared.tpac` 0.2 percent. No deduplicated TAOM package has run in game, and whether one still
+  needs a Kit save for its RDC entry is not known. Shared offsets break the packed layout, so
+  `tpac_clone_metamesh.serialize` no longer round-trips such a file byte for byte.
 
 ## Names
 

@@ -6004,3 +6004,49 @@ Report `docs/reviews/deep-review-047-fold-safe-twins-2026-11-13.md`; RCA `docs/r
 
 - **Not changed:** F2 (the Ents after a repulsed assault) and F3 (the morale effect on a co-op client) wait for the maintainer; F6 (runtime validation of two config references) declined as a speculative guard, the shipped file being gated by tests.
 - **In-game owed:** one unattended Breaking offer run on the fixed build; play by a person of every mission and offer.
+
+## Review (number assigned at merge): PR review automation (#1543, PR #1546), tier-2 deep review in two waves, Codex xhigh (2026-11-22)
+
+- **Scope:** `feat/pr-automation`: `.github/workflows/pr-checks.yml`, `tools/pr_review_watch.py` and its tests, `tools/register_pr_review_task.ps1`, the `/review-outside-pr` Phase 1 list, `tools/_gamedir.py`, and the `RequiresGame` and `RequiresGameIL` tags on the C# tests.
+- **Lenses:** wave 1 Lens 5 and Tooling, wave 2 Lenses 3, 4 and 6: four HIGH Phase 1 gaps, fixed before the first commit (`rca-pr-review-watcher-2026-11-22.md` F1 to F4).
+- **Codex:** `codex-adversarial-pr-automation-2026-11-22.md` at `xhigh` on `b0960772a`: two HIGH, six MEDIUM. All eight were confirmed and fixed; S2 (the read-only fence) and the live GitHub and fork behaviour stay UNVERIFIED in its report. Each fix, broken in a copy, fails a test.
+
+| # | Bug | Category | Why missed | Preventive action |
+|---|-----|----------|-----------|-------------------|
+| Codex F1 (HIGH) | File list and diff read by PR number, contents at the listed head: a push between the calls mixed two heads | Stale state / lifecycle | Only the read that took a `ref` was pinned | Compare API at the listed head; test that every read names it |
+| Codex F2 (HIGH) | A new `tools/<name>/` package, or a standard library name in `tools/`, replaced a module a hook script imports | Other: port narrower than Python's import order | The guard listed trunk's files, not the resolution order | Imported and standard library names guarded as packages and import suffixes; lesson line in `build-tooling-workflow.md` |
+| Codex F3 (MEDIUM) | A fake verdict quoted above the real one set the verdict | Logic error | First regex match anywhere | First line only; the report marks model text untrusted |
+| Codex F4 to F8 (MEDIUM) | Case collisions, a 100-PR window, a 7-character folder, a non-atomic lock, a tool floor that counted skips | Logic error | Each a Windows, scale or race case no fixture tried | Phase 1 collision stop, 1,000 PRs, whole SHA and a fresh `files/`, `O_EXCL`, executed-count floor |
+| Tooling re-review 1 (HIGH) | Generators that the pre-commit validator runs or loads by a path string were not guarded | Other: port narrower than the mechanism | The closure followed imports only | String constants followed too; test with a subprocess and a load by path |
+
+- **In-game owed:** none (no game code). Owed: the first scheduled run on a real PR after registration, and a fork PR through the compare API.
+
+## Review (number assigned at merge): harness debloat tooling (the worktree rule hook, the Armory banner stamp, the skill size gate; no issue, waived), tier-2 deep review with every lens, Codex xhigh after the merge (2026-11-26)
+
+- **Scope:** `0e92a28f9` on trunk: `.claude/hooks/point-worktree-rules.sh`, the stamp in `.claude/hooks/session-start.sh`, the growth gates in `tools/lint_docs.py`, the rule delivery table in `tools/harness_retro.py`, and their tests.
+- **Lenses:** all, before the commit: one HIGH (the hook parsed a whole payload before the file path), fixed (`rca-armory-drift-fresh-checkout-2026-11-25.md`).
+- **Codex:** `codex-adversarial-harness-worktree-rules-2026-11-26.md` at `xhigh`, after the merge on Mike's word: six P2 and five P3, no P1. Four acted on (F5 and F6 fixed with tests, F11 a test made strict, F4 wording), seven confirmed in the code and not applied, each with its reason in the RCA. Live delivery by Claude Code stays UNVERIFIED in its report and was proven by hand.
+
+| # | Bug | Category | Why missed | Preventive action |
+|---|-----|----------|-----------|-------------------|
+| Codex F5 (P2) | The retro miner did not resolve a relative `gitdir:` line | Other: one question, two tools | The hook got the case from the Tooling lens; the miner was not read again | Test `test_a_linked_worktree_with_a_relative_gitdir_counts` |
+| Codex F6 (P2) | The miner counted a plain folder under `.claude/worktrees/` as a worktree | Other: one question, two tools | The same | Test `test_a_plain_folder_under_dot_claude_worktrees_is_the_main_checkout` |
+| Codex F11 (P3) | The Armory quiet rows passed for a hook that died | Logic error | A row that asserts absence never looked at the exit code | Every Armory row requires exit 0 |
+
+- **In-game owed:** none (no game code).
+
+## Review (number assigned at merge): Horde Plunder (#1645), tier-1 deep review (Lens 5, Lens 2, Lens 7), Gemini two-run adversarial review with cross-examination (2026-11-28)
+
+- **Scope:** the uncommitted `feat/horde-plunder` tree on base `33ceac99c` in `E:/repos/taom-horde-plunder`: `Main/Features/HordePlunder/`, the loot factor in `TaomRaidModel`, the raider factor in `ArmyTargetingService`, `SpecialResourceService.RaidPay`, three MCM switches, `horde_plunder.json`, the `1645.toml` manifest and their tests.
+- **Lenses:** no CRITICAL or HIGH, so no second wave. Lens 7: the hint said "Goblin-town" where the game says "Goblins". Lens 5: a co-op guest's loot and grain followed the AI switch while the guest's resource pay followed the player switch; no production wiring test. Lens 2: 17 engine claims verified, 0 incompatible; a dead `DefaultItems.Grain == null` check.
+- **Gemini:** `gemini-review-horde-plunder-2026-11-28-1.md` and `-2.md` (gemini-4-neon-high, two runs). 19 findings, cross-examined by one `deep-reviewer`: 2 refuted (language rows, a known intended state), 17 confirmed as one MEDIUM and nine distinct LOWs. All fixed with tests or doc edits; one convergence pass found no defects. No RCA: nothing reached a player and nothing was HIGH.
+
+| # | Bug | Category | Why missed | Preventive action |
+|---|-----|----------|-----------|-------------------|
+| Gemini F2 (MEDIUM) | The food-grant `[Check]` line latched on the empty key, so the first AI raid hid the player's line and the verdict read FAIL | Other: outcome latch shared by two populations | No Claude lens reads the manifest against the `OutcomeLog` latch | Latch key per side; `reached` requires `player=True` |
+| Gemini F3 (LOW) | `IsMainParty` in place of `IPlayerControlQuery.OfParty` split a co-op guest across two switches | Co-op attribution | Lens 5 found it as LOW; the design note had chosen it | `OfParty` in `TaomRaidModel` and the behavior |
+| Gemini F4, F5 (LOW) | No container or read-through test for the settings provider; consumer wiring tests hand-registered the service | Test gap | Hand-registered containers looked like wiring tests | `HordePlunderWiringTests`, the hot-path DataRow and read-through test |
+| Gemini F6 (LOW) | The NaN and zero guard tests passed with the guards deleted | Test gap | Two-edit test not applied to guard tests | NaN test asserts no settings read; a negative-score test |
+| Own miss | The 8 new keys were not in `translation-backlog.md` | Process | The localize step stopped at the English rows | Backlog entry added |
+
+- **In-game owed:** #1645, label `triage-needs-ingame` after the merge (`tools/ingame_checks/1645.toml`).

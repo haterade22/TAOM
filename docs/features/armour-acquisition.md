@@ -91,7 +91,8 @@ whether or not gating is enabled.
    HandArmor or Cape, never by the file it sits in) and writes `armour_classes.xml`: named hero kit
    (`rebalance_armor.is_excluded`) first, then the `_lord` token (a lord variant is a lord variant
    whoever wears it), then `_civ` kit, then `derive_armor_tiers`' tier (the lowest battle wearer's band,
-   else the id token), then the band whose kingdom-cap target is nearest the piece's primary stat. Each
+   else the id token, one band higher for an unworn Mallorn `sk_ll_ml_` piece below elite, as
+   `generate_lothlorien_armor.py` prices it), then the band whose kingdom-cap target is nearest the piece's primary stat. Each
    row also names the piece the armoury upgrades it into: the nearest class above it with a candidate,
    in the piece's own tokened line first (`fix_armour_mesh_ladder.split_id`), then among same-slot pieces
    of the same kit line (`rebalance_armor.kingdom_key`, else the Armory folder: the mordor folder holds
@@ -139,7 +140,9 @@ whether or not gating is enabled.
    hideout, a raid, a naval battle, a duel, a town's alley fight that starts a battle) and in no other (an
    arena, a tournament, a plain settlement scene, a custom battle); `LordsLadderBehavior` credits the
    tally to the owner's running rung quest through `CareerQuest.AddProgress` when the battle ends, then
-   rolls the lord's material find. After a Player Switcher change, the next daily tick cancels the former
+   rolls the lord's material find. The credit, and the mission counter that feeds it, do not depend on the Armour Acquisition switch (the armoury's
+   hand-in is hidden while it is off, so a running quest must still be able to finish by its deeds); the
+   find does, and a co-op guest or a dedicated server gets neither. After a Player Switcher change, the next daily tick cancels the former
    hero's rung quest, because it could never finish; the ladder state stays, so that hero can start the rung
    again on a return. A rung readies for the quest's owner when its quest completes, or at once when the materials are handed over (which also completes
    a running quest); a rung with no piece to claim offers no hand-in. The claim offers the culture's lord
@@ -303,7 +306,7 @@ routed to Mirkwood with `min_stock="1"`.
 
 `Enable Armour Acquisition`, `Lord's Harness After Battle`, `Visiting Master Armourers` (all on). The master
 switch applies from the next game load; the two sub-toggles are read live, and matter only while that
-game's gate is on. The ladder has no toggle of its own: it runs while the gate is on.
+game's gate is on. The ladder has no toggle of its own: it starts from the armoury, so only while the gate is on, and a rung already running keeps counting its kills and battles with the gate off.
 
 ### Data rows elsewhere
 

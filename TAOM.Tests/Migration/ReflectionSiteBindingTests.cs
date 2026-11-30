@@ -156,11 +156,15 @@ public class ReflectionSiteBindingTests
     [DataRow("TaleWorlds.CampaignSystem.CharacterObject", "CharacterObject", "set_UpgradeTargets", "Method", "TroopMountCatalogAdapter.cs:21")]
     [DataRow("TaleWorlds.Core.BasicCharacterObject", "BasicCharacterObject", "set_IsObsolete", "Method", "TroopMountCatalogAdapter.cs:24")]
     // --- Seat of Seeing (S1): the return glide reads CameraElevation, whose setter is private (SeatScreenAdapter.cs). Missing: CameraElevation keeps the mouse's integral from the stay (MissionScreen:3051-3053, 3249-3251), so the glide's vertical angle starts from an unrelated value (4569), a visible jump.
-    [DataRow("TaleWorlds.MountAndBlade.View.Screens.MissionScreen", "MissionScreen", "set_CameraElevation", "Method", "SeatScreenAdapter.cs:50")]
+    [DataRow("TaleWorlds.MountAndBlade.View.Screens.MissionScreen", "MissionScreen", "set_CameraElevation", "Method", "SeatScreenAdapter.cs:52")]
     // --- Seat of Seeing (S2): keep the order panel open reaches the panel's view model through the handler's protected _dataSource. Missing: the reopen cannot run, and the session writes a fail line on taom.seat-of-seeing.panel-reopened.
-    [DataRow("TaleWorlds.MountAndBlade.GauntletUI.GauntletOrderUIHandler", "GauntletOrderUIHandler", "_dataSource", "Field", "SeatScreenAdapter.cs:54")]
+    [DataRow("TaleWorlds.MountAndBlade.GauntletUI.GauntletOrderUIHandler", "GauntletOrderUIHandler", "_dataSource", "Field", "SeatScreenAdapter.cs:55")]
+    // --- Seat of Seeing, order panel clicks: a click runs an order with the handler's own execution parameters (its focused formation and the order flag), as a number key does. Missing: the relay reports site-missing and runs no order.
+    [DataRow("TaleWorlds.MountAndBlade.GauntletUI.GauntletOrderUIHandler", "GauntletOrderUIHandler", "GetVisualOrderExecutionParameters", "Method", "SeatScreenAdapter.cs:59")]
+    // --- Seat of Seeing, order panel clicks (Marshal's Word stage M7): the click shield and the relay read the view model a panel widget is bound to through GauntletView's private _viewModel. Missing: the shield falls back to the widget types, the relay is off, and the session writes a fail line on taom.seat-of-seeing.panel-click (reason=site).
+    [DataRow("TaleWorlds.GauntletUI.Data.GauntletView", "GauntletView", "_viewModel", "Field", "SeatPanelRelay.cs:36")]
     // --- Seat of Seeing (S2), the field trial only: the focus step reads the handler's reference point (MissionFormationTargetSelectionHandler.cs:36) to see that the pointer reached it. Missing: the step reads NaN and fails.
-    [DataRow("TaleWorlds.MountAndBlade.View.MissionViews.MissionFormationTargetSelectionHandler", "MissionFormationTargetSelectionHandler", "_centerOfScreen", "Field", "CommandTrialHost.Seat.cs:23, Patch140_FormationFocusPoint.cs:23")]
+    [DataRow("TaleWorlds.MountAndBlade.View.MissionViews.MissionFormationTargetSelectionHandler", "MissionFormationTargetSelectionHandler", "_centerOfScreen", "Field", "CommandTrialHost.Seat.cs:24, Patch140_FormationFocusPoint.cs:23")]
     // --- Seat of Seeing (S4): the order panel's transpiler finds the one read of Agent.IsPlayerControlled by its getter, and the classifier asks a view type whether it declares UpdateOverridenCamera. Each is a compile-checked nameof of a public member; a miss fails safe.
     [DataRow("TaleWorlds.MountAndBlade.Agent", "Agent", "get_IsPlayerControlled", "Method", "SeatOrderPanelGate.cs:21")]
     [DataRow("TaleWorlds.MountAndBlade.View.MissionViews.MissionView", "MissionView", "UpdateOverridenCamera", "Method", "SeatMissionClassifier.cs:72")]
@@ -182,9 +186,13 @@ public class ReflectionSiteBindingTests
     // fonts' glyphs are not drawn, vanilla retries menu mode every frame on the main menu, the face
     // generator skips its fade-in, the backstory Random button presses nothing.
     [DataRow("TaleWorlds.TwoDimension.SpriteCategory", "SpriteCategory", "set_IsLoaded", "Method", "FrontEndResourceAdapter.cs:27")]
+    [DataRow("TaleWorlds.MountAndBlade.MBMusicManager", "MBMusicManager", "DeactivateMenuMode", "Method", "MenuMusicAdapter.cs:15")]
     [DataRow("TaleWorlds.MountAndBlade.MBMusicManager", "MBMusicManager", "set_CurrentMode", "Method", "MenuMusicAdapter.cs:12")]
     [DataRow("TaleWorlds.MountAndBlade.ViewModelCollection.FaceGenerator.FaceGenVM", "FaceGenVM", "_faceGeneratorScreen", "Field", "CharacterCreationWidgets.cs:44")]
     [DataRow("TaleWorlds.GauntletUI.BaseTypes.ButtonWidget", "ButtonWidget", "HandleClick", "Method", "NarrativeRandomButton.cs:22")]
+    // #1545: a half-built themed movie whose Release threw leaves the layer's list here; missing, the layer
+    // releases it again at teardown and throws.
+    [DataRow("TaleWorlds.Engine.GauntletUI.GauntletLayer", "GauntletLayer", "_movieIdentifiers", "Field", "GauntletLayerLoadMoviePatch.cs:100")]
     // --- LoadTimeStamps (plan 040): the [Lifecycle] listener swap walks MbEvent's private listener records and
     // sets their private Action. Missing: per-handler timing is off for the session, dispatch totals only.
     [DataRow("TaleWorlds.CampaignSystem.MbEvent`1", "MbEvent`1", "_nonSerializedListenerList", "Field", "CampaignListenerAdapter.cs")]
@@ -292,11 +300,20 @@ public class ReflectionSiteBindingTests
     [DataRow("SandBox.Missions.MissionLogics.Arena.ArenaPracticeFightMissionController", "ArenaPracticeFightMissionController", "_AIParticipantTeams", "Field", "TeamPracticeAccess.cs:29")]
     [DataRow("SandBox.Missions.MissionLogics.Arena.ArenaPracticeFightMissionController", "ArenaPracticeFightMissionController", "_aliveOpponentCount", "Field", "TeamPracticeAccess.cs:31")]
     [DataRow("SandBox.CampaignBehaviors.ArenaMasterCampaignBehavior", "ArenaMasterCampaignBehavior", "conversation_arena_practice_fight_explain_reward_on_condition", "Method", "TeamPracticeDialogBehavior.cs:28")]
+    [DataRow("SandBox.ViewModelCollection.Missions.MissionArenaPracticeFightVM", "MissionArenaPracticeFightVM", "_practiceMissionController", "Field", "MissionArenaPracticeFightVM_Tick_TeamPractice_Patch.cs:26")]
     // --- Training Waves (ArenaPracticeControllerAccess.cs, #1529): the four private members of the practice controller that the wave fight reaches. Missing: a binding returns false and the wave refunds the stake.
     [DataRow("SandBox.Missions.MissionLogics.Arena.ArenaPracticeFightMissionController", "ArenaPracticeFightMissionController", "_participantAgents", "Field", "ArenaPracticeControllerAccess.cs:19")]
     [DataRow("SandBox.Missions.MissionLogics.Arena.ArenaPracticeFightMissionController", "ArenaPracticeFightMissionController", "_spawnedOpponentAgentCount", "Field", "ArenaPracticeControllerAccess.cs:22")]
     [DataRow("SandBox.Missions.MissionLogics.Arena.ArenaPracticeFightMissionController", "ArenaPracticeFightMissionController", "StartPractice", "Method", "ArenaPracticeControllerAccess.cs:25")]
     [DataRow("SandBox.Missions.MissionLogics.Arena.ArenaPracticeFightMissionController", "ArenaPracticeFightMissionController", "SpawnPlayerNearTournamentMaster", "Method", "ArenaPracticeControllerAccess.cs:28")]
+    // --- Wreckage Recovery, Patch178 (WreckageRecoveryAccess.cs, #1644) ---
+    [DataRow("TaleWorlds.CampaignSystem.CampaignBehaviors.BattleWreckageCampaignBehavior", "BattleWreckageCampaignBehavior", "_encounteredBattleWreckage", "Field", "WreckageRecoveryAccess.cs:28")]
+    [DataRow("TaleWorlds.CampaignSystem.CampaignBehaviors.BattleWreckageCampaignBehavior", "BattleWreckageCampaignBehavior", "_recoverTroopCountsToAdd", "Field", "WreckageRecoveryAccess.cs:31")]
+    [DataRow("TaleWorlds.CampaignSystem.CampaignBehaviors.BattleWreckageCampaignBehavior", "BattleWreckageCampaignBehavior", "_requiredInvestigationDuration", "Field", "WreckageRecoveryAccess.cs:34")]
+    [DataRow("TaleWorlds.CampaignSystem.CampaignBehaviors.BattleWreckageCampaignBehavior", "BattleWreckageCampaignBehavior", "GetRecoverTroopsTierLimit", "Method", "WreckageRecoveryAccess.cs:38")]
+    [DataRow("TaleWorlds.CampaignSystem.CampaignBehaviors.BattleWreckageCampaignBehavior", "BattleWreckageCampaignBehavior", "GetEffectiveTroopCountToRecover", "Method", "WreckageRecoveryAccess.cs:42")]
+    [DataRow("TaleWorlds.CampaignSystem.CampaignBehaviors.BattleWreckageCampaignBehavior", "BattleWreckageCampaignBehavior", "AddLootedTroop", "Method", "WreckageRecoveryAccess.cs:46")]
+    [DataRow("TaleWorlds.CampaignSystem.CampaignBehaviors.BattleWreckageCampaignBehavior", "BattleWreckageCampaignBehavior", "AddConsequenceExplanation", "Method", "WreckageRecoveryAccess.cs:50")]
     public void ReflectionSite_ResolvesAgainstInstalledEngine(string fullName, string simpleName, string member, string kind, string source)
     {
         if (!_gameLoaded)

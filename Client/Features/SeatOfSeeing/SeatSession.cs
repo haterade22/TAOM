@@ -21,6 +21,8 @@ internal sealed class SeatSession
     private readonly OutcomeCounter _frameCounter;
     private readonly SeatTimeControl _time;
     private readonly SeatRiseControl _rise;
+    private readonly SeatCommandControl? _command;
+    private readonly Func<bool> _networkSession;
 
     private SeatFlight _flight;
     private SeatFlight? _last;
@@ -34,8 +36,14 @@ internal sealed class SeatSession
     private bool _controllerShut;
     private bool _firstEntryShown;
     private bool _focusNoted;
+    private bool _clickNoted;
+    private bool _clickSiteNoted;
     private SeatKeepKind _keep;
     private SeatOrbitState _orbit;
+    private SeatOrbitState _pivot;
+    private bool _rotating;
+    private bool _lookWasHeld;
+    private float _zoomTarget = float.NaN;
     private bool _cursorShown;
     private bool _hideInForce;
     private bool _hideSaved;
@@ -50,13 +58,18 @@ internal sealed class SeatSession
     private bool _takeOwed;
     private bool _fallSaid;
     private bool _riseBroken;
+    private bool _commandLive;
+    private bool _commandOrdersAllowed;
+    private bool _commandNetwork;
+    private bool _finishing;
+    private float _commandCheckDue = float.NaN;
 
     // Set from the engine's callbacks (a mode change, a main agent change), which may not run on the thread that reads them.
     private volatile bool _deploymentEnded;
     private volatile bool _standFastOwed;
 
     internal SeatSession(ISeatScreenAdapter screen, ISeatHeroAdapter hero, ISeatSettingsProvider settings, Func<SeatPermissions> permissions,
-        IOutcomeLog outcomes, IModLogger logger, string missionKey)
+        IOutcomeLog outcomes, IModLogger logger, string missionKey, ISeatCommandAdapter? command = null, Func<bool>? networkSession = null)
     {
         _screen = screen;
         _hero = hero;
@@ -68,7 +81,13 @@ internal sealed class SeatSession
         _frameCounter = outcomes.Counter(SeatChecks.FrameCounterId);
         _time = new SeatTimeControl(screen, hero, settings, permissions, outcomes, missionKey);
         _rise = new SeatRiseControl(screen, settings, permissions, outcomes, missionKey);
+        _networkSession = networkSession ?? (() => false);
+        if (command != null)
+            _command = new SeatCommandControl(command, outcomes, missionKey, message => _screen.Say(message));
     }
+
+    /// <summary>The command mouse is live now (<see cref="SeatCommandRule.IsLive"/>); the field trial reads it.</summary>
+    internal bool CommandLive => _commandLive;
 
     internal SeatState State { get; private set; }
 
@@ -174,8 +193,17 @@ internal sealed class SeatSession
             else
             {
                 var read = input ?? _screen.ReadInput(dt);
-                if (!TryOrbitPose(read, dt, out pose))
+                var lookHeld = _screen.LookHeld();
+                read = WithEdgeScroll(read, lookHeld);
+                if (TryOrbitPose(read, dt, out pose))
+                {
+                    _rotating = false;
+                    _lookWasHeld = lookHeld;
+                }
+                else if (!TryRotatePose(read, lookHeld, dt, out pose))
+                {
                     pose = FlightPose(false, read, dt, out _);
+                }
             }
 
             _screen.ApplyFrame(pose, _viewAngle, SeatCameraMath.ListenerHeight(pose.Z, _ground));
@@ -227,6 +255,9 @@ internal sealed class SeatSession
                 if (State != SeatState.Off && !_screen.ReadFacts().PhotoMode)
                     TakePress();
             }
+
+            if (_commandLive && State == SeatState.Seated)
+                _command?.OnMissionTick(SeatPresence.TakeTransfer());
         }
         catch (Exception ex)
         {
@@ -300,6 +331,7 @@ internal sealed class SeatSession
     /// <summary>The mission screen is going away: hands the hero back with no glide and no look. Safe to call twice, and from both teardown paths.</summary>
     internal void Finish()
     {
+        _finishing = true;
         try
         {
             if (State != SeatState.Off)
@@ -312,6 +344,7 @@ internal sealed class SeatSession
 
         // Fast forward is a process-global byte (Mission.cs:1268-1279), so the cancel sits outside the test of the state and after the try.
         _time.Cancel();
+        Swallow(() => _command?.Finish());
         _handBackOwed = false;
         Swallow(() => SeatPresence.SetHeroFightsOn(false));
     }
@@ -551,6 +584,11 @@ internal sealed class SeatSession
             Leave("key", facts.BattleMode);
         else if (!facts.PhotoMode && State == SeatState.Seated)
             PanelWork();
+        else if (facts.PhotoMode && _commandLive)
+        {
+            SetCommandLive(false);
+            ShowCursor(false);
+        }
     }
 
     private void PanelWork()
@@ -568,11 +606,20 @@ internal sealed class SeatSession
         _panelWasOpen = open;
         _previousSignals = signals;
 
-        var wanted = open && _settings.CursorWithPanel;
+        SetCommandLive(CommandWanted());
+        var wanted = (open && _settings.CursorWithPanel) || _commandLive;
         var look = wanted && _screen.LookHeld();
         if (look)
+        {
             _screen.HoldCursorPosition();
+            if (_commandLive)
+                _command?.LookStarted();
+        }
         ShowCursor(wanted && !look);
+        if (_cursorShown && open)
+            NoteRelay(_screen.RelayPanelClicks());
+        if (_cursorShown && _commandLive)
+            _command?.Capture(_screen.ReadPointer());
         if (_cursorShown && !_focusNoted && SeatPresence.TakeFocusSet())
         {
             _focusNoted = true;
@@ -584,6 +631,53 @@ internal sealed class SeatSession
             var why = SeatHideRule.RestoreReason(open, _screen.DialogShown(), _screen.OtherLayerFocused());
             if (why != null)
                 RestoreHide(why);
+        }
+    }
+
+    private bool CommandWanted()
+    {
+        if (_command == null || !_settings.CommandMouse)
+            return false;
+
+        var now = _screen.RealSeconds();
+        if (float.IsNaN(_commandCheckDue) || now >= _commandCheckDue)
+        {
+            _commandCheckDue = now + 1f;
+            _commandOrdersAllowed = _permissions().Orders;
+            _commandNetwork = _networkSession();
+        }
+
+        return SeatCommandRule.IsLive(true, State == SeatState.Seated, _commandOrdersAllowed, _commandNetwork);
+    }
+
+    private void SetCommandLive(bool live)
+    {
+        if (live == _commandLive)
+            return;
+        _commandLive = live;
+        _commandCheckDue = float.NaN;
+        SeatPresence.SetCommandMouse(live);
+        _screen.SetCommandMouse(live);
+        if (live)
+            return;
+
+        if (_finishing)
+            _command?.Finish();
+        else
+            _command?.Reset();
+    }
+
+    private void NoteRelay(SeatRelayResult result)
+    {
+        if (result == SeatRelayResult.Acted && !_clickNoted)
+        {
+            _clickNoted = true;
+            _outcomes.Pass(SeatChecks.PanelClickId, _key, "mission=" + _key + " click=relayed");
+        }
+        else if (result == SeatRelayResult.SiteMissing && !_clickSiteNoted)
+        {
+            _clickSiteNoted = true;
+            _outcomes.Fail(SeatChecks.PanelClickId, _key, "mission=" + _key + " reason=site");
         }
     }
 
@@ -675,7 +769,7 @@ internal sealed class SeatSession
         }
         else
         {
-            _flight = Bounded(SeatCameraMath.Step(_flight, read, dt), _flight);
+            _flight = ZoomedStep(read, dt);
         }
 
         var flightGround = _screen.GroundHeight(_flight.X, _flight.Y, _applied.Z);
@@ -687,6 +781,51 @@ internal sealed class SeatSession
 
         var rawGroundUnderPose = rising ? _screen.GroundHeight(pose.X, pose.Y, pose.Z) : flightGround;
         return SeatCameraMath.AboveGround(pose, rawGroundUnderPose);
+    }
+
+    private SeatFlight ZoomedStep(SeatInput read, float dt)
+    {
+        var target = FiniteFloatValidator.IsFinite(_zoomTarget) ? _zoomTarget : _flight.Height;
+        var ceiling = SeatCameraMath.HeightCeiling(_heightLimit, _ground);
+        var zoom = SeatZoom.Step(_flight.Height, target, read.ZoomNotches, dt, ceiling);
+        var next = Bounded(SeatCameraMath.Step(_flight with { Height = zoom.Height }, read with { ZoomNotches = 0f }, dt, _settings.PanSpeed), _flight);
+        var lifted = read.Lift != 0f ? next.Height - zoom.Height : 0f;
+        _zoomTarget = lifted == 0f ? zoom.Target : Math.Max(SeatCameraMath.MinHeight, Math.Min(zoom.Target + lifted, ceiling));
+        return next;
+    }
+
+    private SeatInput WithEdgeScroll(SeatInput read, bool lookHeld)
+    {
+        if (!_cursorShown || lookHeld || !_settings.EdgeScroll || _keep != SeatKeepKind.None)
+            return read;
+        var (right, forward) = _screen.ReadEdgeScroll();
+        return read with { Right = Math.Max(-1f, Math.Min(1f, read.Right + right)), Forward = Math.Max(-1f, Math.Min(1f, read.Forward + forward)) };
+    }
+
+    private bool TryRotatePose(SeatInput read, bool held, float dt, out SeatPose pose)
+    {
+        pose = default;
+        var pressed = held && !_lookWasHeld;
+        _lookWasHeld = held;
+        if (!held)
+        {
+            _rotating = false;
+            return false;
+        }
+
+        if (pressed)
+        {
+            var found = SeatPivot.Find(_applied, _ground);
+            _rotating = found.Found;
+            if (found.Found)
+                _pivot = SeatPivot.Begin(_applied, found);
+        }
+
+        if (!_rotating)
+            return false;
+        _pivot = SeatPivot.Step(_pivot, read.LookYaw, read.LookPitch, SeatCameraMath.HeightCeiling(_heightLimit, _ground));
+        pose = OrbitFrame(_pivot, dt);
+        return true;
     }
 
     private bool TryOrbitPose(SeatInput read, float dt, out SeatPose pose)
@@ -708,15 +847,22 @@ internal sealed class SeatSession
         }
 
         _orbit = SeatOrbit.Step(_orbit, read, target.X, target.Y, target.Z, dt);
-        var raw = SeatOrbit.Pose(_orbit);
+        pose = OrbitFrame(_orbit, dt);
+        return true;
+    }
+
+    private SeatPose OrbitFrame(SeatOrbitState orbit, float dt)
+    {
+        var raw = SeatOrbit.Pose(orbit);
         var (x, y) = _screen.ClampToBoundary(raw.X, raw.Y);
         var inside = FiniteFloatValidator.IsFinite(x) && FiniteFloatValidator.IsFinite(y);
-        pose = SeatCameraMath.CapHeight(new SeatPose(inside ? x : _applied.X, inside ? y : _applied.Y, raw.Z, raw.Yaw, raw.Pitch), _heightLimit);
+        var pose = SeatCameraMath.CapHeight(new SeatPose(inside ? x : _applied.X, inside ? y : _applied.Y, raw.Z, raw.Yaw, raw.Pitch), _heightLimit);
         var rawGround = _screen.GroundHeight(pose.X, pose.Y, pose.Z);
         pose = SeatCameraMath.AboveGround(pose, rawGround, SeatCameraMath.MinHeight);
         _ground = SeatCameraMath.SmoothGround(_ground, rawGround, dt);
         _flight = SeatCameraMath.FlightOf(pose, _ground);
-        return true;
+        _zoomTarget = float.NaN;
+        return pose;
     }
 
     private void Enter(bool blend)
@@ -744,6 +890,9 @@ internal sealed class SeatSession
         _elapsed = 0f;
         _frames = 0;
         _panelWasOpen = false;
+        _rotating = false;
+        _lookWasHeld = false;
+        _zoomTarget = float.NaN;
 
         _rise.Zero();
         _controllerShut = true;
@@ -798,6 +947,7 @@ internal sealed class SeatSession
         if (_controllerShut)
             Step(latching, ReleaseController);
         Step(latching, () => ShowCursor(false));
+        Step(latching, () => SetCommandLive(false));
         if (_hideInForce)
             Step(latching, () => RestoreHide(latching ? "fault" : "leave"));
         Step(latching, () => LetGo("leave"));

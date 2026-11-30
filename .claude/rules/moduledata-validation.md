@@ -55,7 +55,8 @@ dotnet row without `--with-tests`) has not passed. The `/deep-review` XML lens
   `--code` line to `check-moduledata-validation.sh`. `CommitGateCoverageTests` fails until you do.
 - **Warnings:** the commit hook runs the errors only, so run the tool yourself to see them.
 - **PASS is not loaded in game.** New or edited item and equipment XML is not done until a full game restart and an
-  in-game visual check: the engine registers those folders at launch.
+  in-game visual check: the engine registers those folders at launch. When you cannot make that check it is
+  owed, not done: `/game-run` when a driver shows the item, else the `Not-tested:` trailer and `triage-needs-ingame`.
 - **Data applied at runtime** (career rosters, for example) is invisible to the sweep, because no `NPCCharacter`
   names it. Cover it with a shipped-data test.
 

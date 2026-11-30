@@ -1,3 +1,5 @@
+using TAOM.Core.Validation;
+
 namespace TAOM.Features.SeatOfSeeing;
 
 /// <summary>
@@ -26,6 +28,16 @@ internal sealed class SeatSettingsProvider : ISeatSettingsProvider
     /// <summary>Off by default: a player who never asks sees vanilla behaviour (build-spec section 1).</summary>
     internal const bool DefaultRiseWithPanel = false;
 
+    /// <summary>On: it acts only with the cursor shown, which is with the order panel open, or all the time while the command mouse is on (turn this off for a windowed game).</summary>
+    internal const bool DefaultEdgeScroll = true;
+
+    /// <summary>On: it acts only in the Seat, and the setting off gives back the vanilla mouse exactly.</summary>
+    internal const bool DefaultCommandMouse = true;
+
+    internal const float DefaultPanSpeed = 1f;
+    internal const float MinPanSpeed = 0.25f;
+    internal const float MaxPanSpeed = 4f;
+
     private TaomSettings? _settings;
 
     private TaomSettings? Settings => _settings ??= TaomSettings.Instance;
@@ -47,4 +59,12 @@ internal sealed class SeatSettingsProvider : ISeatSettingsProvider
     public bool TakeSoldierAfterFall => Settings?.SeatTakeSoldierAfterFall ?? DefaultTakeSoldierAfterFall;
 
     public bool RiseWithPanel => Settings?.SeatRiseWithPanel ?? DefaultRiseWithPanel;
+
+    public bool EdgeScroll => Settings?.SeatEdgeScroll ?? DefaultEdgeScroll;
+
+    public bool CommandMouse => Settings?.SeatCommandMouse ?? DefaultCommandMouse;
+
+    public float PanSpeed => Settings is { } settings && FiniteFloatValidator.IsFiniteInRange(settings.SeatPanSpeed, MinPanSpeed, MaxPanSpeed)
+        ? settings.SeatPanSpeed
+        : DefaultPanSpeed;
 }

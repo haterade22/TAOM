@@ -16156,15 +16156,50 @@
    "how": "measured",
    "texture": "t_rh_prop_a1_d"
   },
+  "taom_chariot_armour_dwarf": {
+   "family": "silver",
+   "how": "measured",
+   "texture": "t_eb_ram_barding_a1_d"
+  },
+  "taom_chariot_armour_dwarf_b": {
+   "family": "silver",
+   "how": "measured",
+   "texture": "t_eb_ram_barding_a1_d"
+  },
   "taom_chariot_armour_imperial": {
-   "family": "unknown",
-   "how": "no image",
-   "texture": ""
+   "family": "bronze",
+   "how": "measured",
+   "texture": "rhun_war_chariot_front_d"
   },
   "taom_chariot_armour_rhun": {
    "family": "bronze",
    "how": "measured",
-   "texture": "LRD_horse_armour_4_body_d"
+   "texture": "rhun_war_chariot_front_d"
+  },
+  "taom_chariot_armour_rhun_black": {
+   "family": "black",
+   "how": "word black",
+   "texture": ""
+  },
+  "taom_chariot_armour_rhun_horned": {
+   "family": "bronze",
+   "how": "measured",
+   "texture": "rhun_war_chariot_e_front_d"
+  },
+  "taom_chariot_armour_rhun_lacquer": {
+   "family": "bronze",
+   "how": "measured",
+   "texture": "rhun_war_chariot_d_front_d"
+  },
+  "taom_chariot_armour_rhun_raider": {
+   "family": "bronze",
+   "how": "measured",
+   "texture": "rhun_war_chariot_b_front_d"
+  },
+  "taom_chariot_armour_rhun_sun": {
+   "family": "bronze",
+   "how": "measured",
+   "texture": "rhun_war_chariot_c_front_d"
   },
   "taom_elk_saddle_a": {
    "family": "neutral",

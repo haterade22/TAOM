@@ -179,7 +179,10 @@ not for sale; each is a row of the mission's `heroes` list.
   campaign. For the same reason the adapter puts each hero's own body and age on the build data, so the
   story mission's face cache cannot give him a garrison soldier's face. A fallen player can take over a
   hero there; the hero keeps his own health, counts as near his place in the `hunters` line, and his
-  later death is booked as his fall and as the player's death. The detail for abilities, take-over,
+  later death is booked as his fall and as the player's death. In an attack the player's team is the
+  wave, so a soldier he takes over is one of the wave's count: the wave check books him as taken
+  (`taom.story-missions.hosted.wave ... taken=1`), because his later fall is the player's and a fell
+  skips him. The detail for abilities, take-over,
   faces and the aura is in [hero-abilities.md](hero-abilities.md) and [hero-auras.md](hero-auras.md).
 - **Check lines:** the hero spawn line reads `taom.story-missions.hosted.hero` with
   `is_hero=0 campaign=1`; the `hunters` line is `taom.story-missions.hosted.hunters`. The ability,
@@ -188,6 +191,13 @@ not for sale; each is a row of the mission's `heroes` list.
   or a loaded save, through `StoryRosterBehavior` and `StoryRosterService`): the troop ids of every
   mission's plan and the extra arrow item of every hero kit that resolve to nothing. It is a log line
   at session start, so a new game and a loaded save in the same process write one line, not two.
+- **Spoken line (#1569):** a free hero with rows in `long_defeat/hero_lines.json` speaks one line when the
+  field takes his spawn and he fights on the player's side; today that is Legolas, in `helms_deep_defend`
+  and `parth_galen_save`. In `helms_deep_attack` and `parth_galen_kill` he is the player's enemy and says
+  nothing. `StoryMissionLauncher` takes the Long Defeat's config catalog and hands its lines to
+  `StoryPlanBuilder.Build`, so the hosted director plays them as the Long Defeat does. The check reads
+  `taom.story-missions.hosted.hero-line` (`HostedRunOutcomeLog.HeroLineId`). The rule, the engine call
+  and the limits are in [long-defeat.md](long-defeat.md), "Heroes at the shop". Not heard in game yet.
 - **Not done:** no hero strip on the HUD, no message when a hero falls, no per-hero position (the three
   stand where the heroes' home place puts them, at the nearest wall lane), no `<Hero>` entry, and no
   unattended driver beyond the one defence mission of #1368 ([scenario autorun](scenario-autorun.md)).
@@ -609,6 +619,14 @@ assault on the Hornburg (#1409): both of its results are proven by unattended ru
 
 ## Known limits
 
+- **A lore hero you play is not fielded twice.** `LoreHeroPersons` (`Main/Features/StoryMissions/Domain/LoreHeroPersons.cs`) holds one row per
+  person: `taom_hero_gimli` and `named_companion_gimli`; `taom_hero_legolas`, `named_companion_legolas` and the lord `lord_M1_11`;
+  `taom_hero_aragorn` and `named_companion_aragorn`; `taom_hero_boromir` and the lord `lord_1_75`. `StoryMissionLauncher.Launch` passes the
+  plan through `WithoutPlayed` with the local main hero's hero id and character id (`LorePlayerIds`), so a free hero who is the player is left out
+  and his slot stays empty, with no substitute. The must-live condition goes with him; the War Chronicle never offers Parth Galen to a Boromir player, so only the dev console reaches that. Only the local main hero counts: story
+  missions run on single-player authority only, and no companion of the player's party is fielded, so nothing else can double a hero. A later hero
+  is one more row. Not verified in game.
+
 - **The assault on Helm's Deep is not balanced yet (#1409).** With the bot as the commander it lost at 250 attackers and in all three
   runs at 350, and did not finish at 450. The defenders lost between 17 and 125 of their 153 (a garrison of 150 and three heroes), and the
   spread between runs of one size is large: 34, 56 and 125 at 350. So no single run says how close the assault is. Unattended runs,
@@ -639,6 +657,7 @@ assault on the Hornburg (#1409): both of its results are proven by unattended ru
 
 ## Changelog
 
+- 2026-11-26: a free hero is left out when the player is that person (Player Switcher on Gimli no longer meets a second Gimli at Helm's Deep). See "Known limits".
 - 2026-11-22: Slice 5 proven for the lost assault by an unattended run of the Hornburg offer as an Isengard player (`20261121-230907`):
   `'hornburg' Held on day 8 (the player's assault was thrown back)`, `[Diplomacy] Permanent alliance ended: isengard <-> empire_s`, and
   `taom.war-chronicle.alliance-ended result=pass ... result=Ended allied=False`. The attack host is 350 after the tuning runs
@@ -709,4 +728,5 @@ assault on the Hornburg (#1409): both of its results are proven by unattended ru
 
 - **Issue:** #1105
 - **Issue:** #1366, Phase 6 of #1325: the free heroes (built, in-game proof owed)
+- **Issue:** #1569, a free hero's spoken line (built, in-game check owed)
 - **Status:** Open (Slices 1 to 5 built; the machine rows of slices 1 to 4 pass in unattended runs; slice 5's run and a person's play are owed)

@@ -87,14 +87,15 @@ public class TroopResourceCostDataTests
     }
 
     [TestMethod]
-    public void EveryEmissaryPrice_ExceptWarDrums_IsAtLeastOneHundred()
+    public void EveryEmissaryPrice_EqualsItsMerchantCost()
     {
-        // Income pays about 50 for a full 100-man battle, so an elite troop must cost several battles (2026-11-12).
-        // War Drums keeps its own scale: its two creature rows were priced by hand at 70 and 2,800.
-        var cheap = EmissaryPrices().Where(p => p.Resource != "war_drums" && p.Price < 100)
-            .Select(p => $"{p.Troop} costs {p.Price}").ToList();
+        // The x20 multiplier of 2026-11-12 priced a Rohan rider at 360 Marks against about 25 Marks for a 50-man win.
+        // Mike removed it on 2026-11-25: the shipped resources set no emissary_price_multiplier.
+        var merchantCost = CostRows().ToDictionary(c => c.TroopId, c => c.MerchantCost);
+        var scaled = EmissaryPrices().Where(p => p.Price != merchantCost[p.Troop])
+            .Select(p => $"{p.Troop} costs {p.Price}, merchant_cost {merchantCost[p.Troop]}").ToList();
 
-        Assert.AreEqual(0, cheap.Count, "Emissary prices under 100: " + string.Join("; ", cheap));
+        Assert.AreEqual(0, scaled.Count, "Emissary prices scaled by a multiplier: " + string.Join("; ", scaled));
     }
 
     [TestMethod]
@@ -135,6 +136,43 @@ public class TroopResourceCostDataTests
 
         Assert.AreEqual(0, free.Count,
             $"Of {elites.Count} Gondor troops at level 41+, these carry no upgrade_cost or no daily_upkeep: " + string.Join(", ", free));
+    }
+
+    /// <summary>
+    /// The Ironpass ram line pays Gems from the Ram-Breaker (level 31) up. The two chariot troops were added
+    /// beside the Ram Marshal with no row, so the Ram Vanguard had a free upgrade next to one that costs 5 Gems.
+    /// Every troop an upgrade reaches from <c>ironpass_ram_breaker</c> must carry an upgrade cost and a daily
+    /// upkeep, so a later branch of the line fails here. Erebor's other troops pay no Gems and are not read.
+    /// </summary>
+    [TestMethod]
+    public void EveryTroopOnTheIronpassRamLineFromTheBreaker_CarriesUpgradeCostAndDailyUpkeep()
+    {
+        var troopsPath = Path.Combine(CultureDataFixture.ModuleDataPath(), "troops", "troops_erebor.xml");
+        var upgrades = XDocument.Load(troopsPath).Root.Elements("NPCCharacter").ToDictionary(
+            c => (string)c.Attribute("id"),
+            c => c.Descendants("upgrade_target").Select(u => ((string)u.Attribute("id")).Replace("NPCCharacter.", "")).ToList());
+        Assert.IsTrue(upgrades.ContainsKey("ironpass_ram_breaker"), "troops_erebor.xml has no ironpass_ram_breaker");
+
+        var line = new List<string>();
+        var open = new Queue<string>(new[] { "ironpass_ram_breaker" });
+        while (open.Count > 0)
+        {
+            var id = open.Dequeue();
+            if (line.Contains(id) || !upgrades.ContainsKey(id))
+                continue;
+            line.Add(id);
+            foreach (var target in upgrades[id])
+                open.Enqueue(target);
+        }
+        Assert.IsTrue(line.Count >= 5, "the ram line from the Ram-Breaker has fewer than 5 troops: " + string.Join(", ", line));
+
+        var rows = CostRows().ToDictionary(r => r.TroopId);
+        var free = line
+            .Where(id => !rows.TryGetValue(id, out var row) || row.UpgradeCost <= 0 || row.DailyUpkeep <= 0f)
+            .ToList();
+
+        Assert.AreEqual(0, free.Count,
+            $"Of {line.Count} troops on the Ironpass ram line from the Ram-Breaker, these carry no upgrade_cost or no daily_upkeep: " + string.Join(", ", free));
     }
 
     /// <summary>

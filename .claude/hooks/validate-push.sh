@@ -3,7 +3,9 @@
 # (AGENTS.md "Git and commits"). It is the only force-push guard: GitHub protects no branch (D29).
 
 # The deadline starts at the first command (#680). A killed gate fails open, so the judge gets what
-# is left of 3.0 s and an overrun asks; the 30 s registration is only a backstop. The digits of
+# is left of 20 s and an overrun asks; the 30 s registration is only a backstop. The budget was
+# 3.0 s until an ordinary push under load ran out of it and prompted the maintainer, who prefers a
+# longer wait to a prompt (2026-11-28); 20 s stays inside the 24 s bar of test 4b. The digits of
 # EPOCHREALTIME (bash 5.0 or later) are microseconds; it is empty in an older bash.
 T0=${EPOCHREALTIME//[!0-9]/}
 INPUT=$(cat)
@@ -79,11 +81,11 @@ taom_pybin_degraded "validate-push" "a push whose raw text holds no force marker
 # of quoted text holding `push` outran the 5 s registration it then had, and the push ran unjudged
 # (#680). The payload goes in through a pipe, never a here-string (#681: that hangs in bash itself,
 # beyond any timeout). EPOCHREALTIME is the wall clock, which can be set back, so the budget is
-# capped at 3.0 s as well.
-LEFT=2500000
+# capped at 20 s as well.
+LEFT=19000000
 if [[ -n $T0 ]]; then
-  LEFT=$(( 3000000 - ${EPOCHREALTIME//[!0-9]/} + T0 ))
-  (( LEFT > 3000000 )) && LEFT=3000000
+  LEFT=$(( 20000000 - ${EPOCHREALTIME//[!0-9]/} + T0 ))
+  (( LEFT > 20000000 )) && LEFT=20000000
   (( LEFT < 300000 )) && ask "time ran out before it could be judged"
 fi
 printf -v BUDGET '%d.%06d' $(( LEFT / 1000000 )) $(( LEFT % 1000000 ))

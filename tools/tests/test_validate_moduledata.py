@@ -1287,7 +1287,7 @@ class MountedDwarfTests(unittest.TestCase):
         self.md.mkdir(parents=True)
         self.registries = ts.Registries(
             items={"None", "good_sword", "saddle_horse", "sumpter_horse",
-                   "taom_war_ram_a", "taom_war_ram_b"},
+                   "taom_war_ram_a", "taom_war_ram_b", "taom_ram_chariot_a", "taom_chariot_a"},
             item_def_files={},
             npccharacters=set(),
             cultures={"erebor", "vlandia"},
@@ -1450,6 +1450,19 @@ class MountedDwarfTests(unittest.TestCase):
     def test_dwarf_on_the_second_war_ram_variant_is_clean(self):
         self._write_lord(group="Cavalry", body=self._inline("taom_war_ram_b"))
         self.assertEqual(self._mounted(), [])
+
+    def test_dwarf_cavalry_on_the_ram_chariot_is_clean(self):
+        # The ram team of the dwarven war chariot is on the allowlist (why: docs/features/chariot.md,
+        # "A dwarf on a chariot").
+        # This case fails without that entry.
+        self._write_lord(group="Cavalry", body=self._inline("taom_ram_chariot_a"))
+        self.assertEqual(self._mounted(), [])
+
+    def test_dwarf_on_the_wainrider_chariot_is_still_reported(self):
+        # The horse team is not a dwarf mount: only the ram team is listed. Both halves fire, the group and the mount.
+        # It passes with or without the ram team's entry; it fails if the allowlist is ever widened to a name pattern.
+        self._write_lord(group="Cavalry", body=self._inline("taom_chariot_a"))
+        self.assertEqual(len(self._mounted()), 2)
 
     def test_dwarf_infantry_on_a_war_ram_is_clean(self):
         self._write_lord(group="Infantry", body=self._inline("taom_war_ram_a"))
@@ -5451,6 +5464,36 @@ class ArmourAcquisitionRefTests(unittest.TestCase):
     def test_a_stock_row_culture_nothing_defines_is_an_error(self):
         self._one(self._run(MARKET='<CultureMarketplaceConfig><Culture id="lindon">'
                                    '<Stock from="gondr" /></Culture></CultureMarketplaceConfig>'), "'gondr'")
+
+    ROUTING = ('<CultureMarketplaceConfig><Routing><Item id="%s" cultures="%s" min_stock="1" /></Routing>'
+               '</CultureMarketplaceConfig>')
+
+    def test_a_routing_row_that_resolves_raises_nothing(self):
+        self.assertEqual(self._run(MARKET=self.ROUTING % ("riv_chest", "lindon, gondor")), [])
+
+    def test_a_routing_item_id_nothing_defines_is_an_error(self):
+        self._one(self._run(MARKET=self.ROUTING % ("taom_elk_typo", "lindon")), "'taom_elk_typo'")
+
+    def test_a_routing_culture_nothing_defines_is_an_error(self):
+        self._one(self._run(MARKET=self.ROUTING % ("riv_chest", "lindon,mirkwod")), "'mirkwod'")
+
+    def test_a_routing_row_with_no_id_is_an_error(self):
+        self._one(self._run(MARKET='<CultureMarketplaceConfig><Routing><Item cultures="lindon" />'
+                                   '</Routing></CultureMarketplaceConfig>'), "has no id; the game skips it")
+
+    def test_a_routing_row_naming_no_cultures_is_an_error(self):
+        for cultures in (None, "", " , "):
+            attr = "" if cultures is None else f' cultures="{cultures}"'
+            self._one(self._run(MARKET='<CultureMarketplaceConfig><Routing><Item id="riv_chest"%s />'
+                                       '</Routing></CultureMarketplaceConfig>' % attr),
+                      "names no cultures; the game skips it")
+
+    def test_a_routing_item_id_with_spaces_is_an_error(self):
+        self._one(self._run(MARKET=self.ROUTING % (" riv_chest ", "lindon")),
+                  "id has spaces; the game does not trim it")
+
+    def test_a_routing_culture_list_with_a_trailing_comma_is_still_clean(self):
+        self.assertEqual(self._run(MARKET=self.ROUTING % ("riv_chest", "lindon,")), [])
 
     def test_a_stock_match_that_does_not_compile_is_an_error(self):
         self._one(self._run(MARKET='<CultureMarketplaceConfig><Culture id="lindon">'

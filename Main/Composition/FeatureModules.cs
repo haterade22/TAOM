@@ -99,6 +99,7 @@ internal static class FeatureModules
         new Features.ManyHammers.ManyHammersModule(),
         new Features.BanditVoices.BanditVoicesModule(),
         new Features.EncounterLines.EncounterLinesModule(),
+        new Features.IncidentVoices.IncidentVoicesModule(),
         new Features.InnRounds.InnRoundsModule(),
         new Features.TimeAcceleration.TimeAccelerationModule(),
         new Features.WardensTally.WardensTallyModule(),
@@ -128,5 +129,8 @@ internal static class FeatureModules
         new Features.NavalTravel.NavalTravelModule(),
         new Features.TrainingGrounds.Teams.TeamPracticeModule(),
         new Features.TrainingGrounds.Waves.TrainingWavesModule(),
+        new Features.LoreGreetings.LoreGreetingsModule(),
+        new Features.WreckageRecovery.WreckageRecoveryModule(),
+        new Features.HordePlunder.HordePlunderModule(),
     };
 }
