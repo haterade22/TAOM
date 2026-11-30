@@ -2661,6 +2661,17 @@ public class TaomSettings : AttributeGlobalSettings<TaomSettings>
         HintText = "{=taom_mcm_BattleGearLootChancePercent_hint}The chance, from 0 to 100%, that each item of each beaten enemy drops. In a battle fought beside allies you loot your share of the enemies, as usual. Default: 10.")]
     public int BattleGearLootChancePercent { get; set; } = TAOM.Features.BattleGearLoot.BattleGearLootSettingsProvider.DefaultChancePercent;
 
+
+    [SettingPropertyGroup("{=taom_mcm_group_large_battles}Large Battles", GroupOrder = 102)]
+    [SettingPropertyBool("{=taom_mcm_EnableLargeBattles}Enable Large Battles", Order = 0, RequireRestart = false,
+        HintText = "{=taom_mcm_EnableLargeBattles_hint}Lets field battles and Custom Battles start with more soldiers than the Battle Size option allows. The game holds a fixed number of units in a battle and a horse counts as a unit, so the limit is in slots: a foot soldier takes one, a rider two. Sieges and sally-outs are unchanged. Singleplayer only: in a co-op session the usual size applies. Heavy on the CPU and the memory of the PC. Default: off.")]
+    public bool EnableLargeBattles { get; set; } = TAOM.Features.LargeBattles.LargeBattlesSettingsProvider.DefaultEnabled;
+
+    [SettingPropertyGroup("{=taom_mcm_group_large_battles}Large Battles")]
+    [SettingPropertyInteger("{=taom_mcm_LargeBattleSlots}Battle Size in Slots", TAOM.Features.LargeBattles.LargeBattlesSettingsProvider.MinSlots, TAOM.Features.LargeBattles.LargeBattlesSettingsProvider.MaxSlots, Order = 1, RequireRestart = false,
+        HintText = "{=taom_mcm_LargeBattleSlots_hint}The most slots a battle may hold at the start, from 1,100 to 20,000 in steps of 100. This only raises the start up to that many slots: a battle never starts smaller than the Battle Size option gives. The game keeps a few slots free for you, your horse and the crews of war beasts, which are not counted, and never goes past what the engine holds. The engine holds 2,040 slots unless Host Size Limit (group Battle Size) is set higher, so with that option off, a value above 2,000 has no effect. A foot soldier takes one slot and a rider two. A battle of many thousands of soldiers needs much more memory and processor time and can run slowly. Default: 2000.")]
+    public int LargeBattleSlots { get; set; } = TAOM.Features.LargeBattles.LargeBattlesSettingsProvider.DefaultSlots;
+
     // --- Personal Relations (docs/features/personal-relations.md, #862) ---
     //
     // The master switch is read on every relation read (it gates TaomDiplomacyModel.GetHeroesForEffectiveRelation, on the

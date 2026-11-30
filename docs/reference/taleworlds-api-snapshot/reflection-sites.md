@@ -45,6 +45,7 @@ Reflection against engine members performed *outside* a patch's target resolutio
 | `TaleWorlds.CampaignSystem.CharacterObject` | `_originCharacter` | field | `HeroCharacterStateAdapter.cs:13` | StaleCharacterRepair: a hollow parent takes its registered XML twin as origin |
 | `…ViewModelCollection.Inventory.SPInventoryVM` | `_currentCharacter` | field | `InventoryScreenAdapter.cs:29` | EquipPresets active hero |
 | `…ViewModelCollection.Inventory.SPInventoryVM` | `_inventoryLogic` | field | `InventoryScreenAdapter.cs:32` | EquipPresets transfer commands |
+| `TaleWorlds.MountAndBlade.DefaultBattleMissionAgentSpawnLogic` | `_battleSize` | field | `LargeBattleAdapter.cs:40` | LargeBattles raises the readonly battle size before the initial split |
 | `…ViewModelCollection.Inventory.SPInventoryVM` | `UpdateRightCharacter` | method | `InventoryVMAdapter.cs:29` | QuickActions and EquipPresets paper doll and stats after a batch transfer |
 | `…ViewModelCollection.Inventory.SPInventoryVM` | `RefreshInformationValues` | method | `InventoryVMAdapter.cs:30` | QuickActions and EquipPresets capacity and Done state after a batch transfer |
 | `…ViewModelCollection.Inventory.SPInventoryVM` | `UpdateFilteredStatusOfItem` | method | `InventoryUpgradeScreen.cs:102` | Telchar's Mark "show only better items" filter re-run |

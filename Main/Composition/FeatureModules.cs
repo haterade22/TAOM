@@ -31,6 +31,7 @@ internal static class FeatureModules
         new Features.RaceAbilities.RaceAbilitiesModule(),
         new Features.TrollSkills.TrollSkillsModule(),
         new Features.SiegeForces.SiegeForcesModule(),
+        new Features.LargeBattles.LargeBattlesModule(),
         new Features.CreatureSiegeRole.CreatureSiegeRoleModule(),
         new Features.ButterLibDistanceMatrix.ButterLibDistanceMatrixModule(),
         new Features.MapEventGuard.StuckBattleModule(),
