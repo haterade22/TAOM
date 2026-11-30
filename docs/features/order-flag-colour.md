@@ -16,10 +16,10 @@ The order flags, the markers on the ground that show where each soldier of a for
 
 `OrderFlagTint.Apply` sets the flag entity's factor colour to one constant, `OrderFlagTint.Colour` (`0xFF39FF14`, the one value to change). There is no contour: the base game fades and hides these flags (`OrderTroopPlacer.cs:516-528`), and an always-visible contour could stay bright after a fade. Two callers use it:
 
-- `Patch179_OrderFlagColour`, a prefix and postfix on the private `OrderTroopPlacer.AddOrderPositionEntity`, tints the base game's own flags once each, at creation: the prefix keeps the list's count, the postfix tints the flags added since. The base game's alpha and fades are then never overwritten. It stands down when `GameNetwork.IsMultiplayer` is true, so the order code of a multiplayer session is left as it was. The normal camera and the Seat both use this placer, so both are covered.
+- `Patch181_OrderFlagColour`, a prefix and postfix on the private `OrderTroopPlacer.AddOrderPositionEntity`, tints the base game's own flags once each, at creation: the prefix keeps the list's count, the postfix tints the flags added since. The base game's alpha and fades are then never overwritten. It stands down when `GameNetwork.IsMultiplayer` is true, so the order code of a multiplayer session is left as it was. The normal camera and the Seat both use this placer, so both are covered.
 - `OrderFlagPool.FlagAt` tints the flags the Seat's line preview and Marshal's Word build for themselves, when it builds them.
 
-There is no setting. The patch category `Patch179_OrderFlagColour` is declared by `OrderFlagColourModule` and applies at the first game initialization; the patched method reaches no type initializer that needs a mission.
+There is no setting. The patch category `Patch181_OrderFlagColour` is declared by `OrderFlagColourModule` and applies at the first game initialization; the patched method reaches no type initializer that needs a mission.
 
 ## Key Files
 
@@ -27,7 +27,7 @@ There is no setting. The patch category `Patch179_OrderFlagColour` is declared b
 |------|---------|
 | `Client/Adapters/OrderFlagTint.cs` | The colour and the two engine calls |
 | `Client/Adapters/OrderFlagPool.cs` | The pool of flags for the Seat and Marshal's Word, tinted at construction |
-| `Client/Features/OrderFlagColour/Hooks/Patch179_OrderFlagColour.cs` | The prefix and postfix on the base game's flags |
+| `Client/Features/OrderFlagColour/Hooks/Patch181_OrderFlagColour.cs` | The prefix and postfix on the base game's flags |
 | `Main/Features/OrderFlagColour/OrderFlagColourModule.cs` | Feature module: the patch category |
 
 ## Dependencies
