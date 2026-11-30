@@ -337,6 +337,8 @@ Patches: 471. Regenerate after any patch, GameModel or engine change: `pwsh tool
 | `TAOM.Features.MissionPerf.Hooks.MissionScreen_UpdateCamera_HitchProbe_Patch` | `TaleWorlds.MountAndBlade.View.Screens.MissionScreen.Void TaleWorlds.MountAndBlade.IMissionSystemHandler.UpdateCamera(Mission mission, Single realDt)` |
 | `TAOM.Features.MissionStartGuard.Hooks.Mission_AddMissionBehavior_MissionStartGuard_Patch` | `TaleWorlds.MountAndBlade.Mission.Void AddMissionBehavior(MissionBehavior missionBehavior)` |
 | `TAOM.Features.MissionStartGuard.Hooks.Mission_AfterStart_MissionStartGuard_Patch` | `TaleWorlds.MountAndBlade.Mission.Void AfterStart()` |
+| `TAOM.Features.MissionTickGuard.Hooks.Mission_OnTick_TickRecovery_Patch` | `TaleWorlds.MountAndBlade.Mission.Void OnTick(Single dt, Single realDt, Boolean updateCamera, Boolean doAsyncAITick)` |
+| `TAOM.Features.MissionTickGuard.Hooks.Mission_TickAgentsAndTeamsAsync_LaunchMark_Patch` | `TaleWorlds.MountAndBlade.Mission.Void TickAgentsAndTeamsAsync(Single dt)` |
 | `TAOM.Features.MixedFormations.Hooks.Patch30_FormationGetOrderPositionOfUnit` | `TaleWorlds.MountAndBlade.Formation.WorldPosition GetOrderPositionOfUnit(Agent unit)` |
 | `TAOM.Features.MountReins.Hooks.Patch153_MountReinsGuard` | `TaleWorlds.MountAndBlade.View.MountVisualCreator.MountVisualCreationOutput AddMountMesh(MBAgentVisuals agentVisual, ItemObject mountItem, ItemObject harnessItem, String mountCreationKeyStr, Agent agent)` |
 | `TAOM.Features.NameplateCull.Hooks.SettlementNameplatesVM_Update_NameplateCull_Patch` | `SandBox.ViewModelCollection.Nameplate.SettlementNameplatesVM.Void Update()` |
@@ -389,6 +391,7 @@ Patches: 471. Regenerate after any patch, GameModel or engine change: `pwsh tool
 | `TAOM.Features.SeatOfSeeing.Hooks.Patch140_EquipmentViewDropTick` | `TaleWorlds.MountAndBlade.GauntletUI.Mission.MissionGauntletMainAgentEquipmentControllerView.Void DropWeaponTick(Single dt)` |
 | `TAOM.Features.SeatOfSeeing.Hooks.Patch140_EquipmentViewEquipTick` | `TaleWorlds.MountAndBlade.GauntletUI.Mission.MissionGauntletMainAgentEquipmentControllerView.Void EquipWeaponTick(Single dt)` |
 | `TAOM.Features.SeatOfSeeing.Hooks.Patch140_FormationFocusPoint` | `TaleWorlds.MountAndBlade.View.MissionViews.MissionFormationTargetSelectionHandler.Void TryGetFormationDistanceToCenter(Formation formation, Vec3 cameraPosition, ref Boolean isFormationFocusable, ref Single distanceToScreenCenter)` |
+| `TAOM.Features.SeatOfSeeing.Hooks.Patch140_FormationMarkersOn` | `TaleWorlds.MountAndBlade.ViewModelCollection.HUD.FormationMarker.MissionFormationMarkerVM.Void set_IsEnabled(Boolean value)` |
 | `TAOM.Features.SeatOfSeeing.Hooks.Patch140_MissionScreenScreenPointToWorldRay` | `TaleWorlds.MountAndBlade.View.Screens.MissionScreen.Void ScreenPointToWorldRay(Vec2 screenPoint, ref Vec3 rayBegin, ref Vec3 rayEnd)` |
 | `TAOM.Features.SeatOfSeeing.Hooks.Patch140_OrderFlagGetCollidedEntity` | `TaleWorlds.MountAndBlade.View.MissionViews.Order.OrderFlag.WeakGameEntity GetCollidedEntity(ref Vec3 closestPoint)` |
 | `TAOM.Features.SeatOfSeeing.Hooks.Patch140_OrderPanelCheck` | `TaleWorlds.MountAndBlade.ViewModelCollection.Order.MissionOrderVM.Boolean CheckCanBeOpened(Boolean displayMessage)` |
