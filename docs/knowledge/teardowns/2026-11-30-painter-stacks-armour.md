@@ -257,6 +257,52 @@ Per texture set. The gold wheel mesh is a part of a larger atlas, so its covered
 
 How our two meshes were unwrapped is not recorded in the files that were measured.
 
+## The trial: maker A's steel built again from the stock shelf
+
+The maintainer's word (2026-11-30): build one material by maker A's recipe and show it beside his. Test piece: a copy
+of the chest project. A script built a new group inside his steel group, so his id mask applied, and his own layers
+were hidden beside it. Files: `E:\TAOM_Library_Vault\trials\keyforce_recipe\` (`STATE.md`, the scripts, the
+pictures `pair_r1.png` to `pair_r6.png`, the per-layer exports).
+
+| Round | How it was built | Result |
+|---|---|---|
+| 1 | Written by the session from the role table of the second pass: a base at roughness 0.28 and 12 faint layers | Chrome white with speckles |
+| 2 | His layer data from the stack dump, stock resources, masks only | His grey value and hammered relief; strong blotches |
+| 3 | With the content effects of his layers (levels, warp, gradient) | A sandy, blotchy coat |
+| 5 | With the image inputs of his generators, his anchors, and one calibration | His value, relief and dark cavities; a little warmer |
+| 6 | The same from a recipe file alone, with `tools/painter/painter_recipe.py` | The picture of round 5 (mean difference 0.0 of 255) |
+
+18 of the 27 fill layers of his steel group were built. Not built: 3 base colours with a colour selection mask (the copper, dark and
+bright plates), 2 layers with his own pattern textures, 1 painted mask, 1 layer that reads an anchor of another
+layer, 1 with a generator the stock shelf lacks, and 1 hidden layer. The HSL paint layer of the group is not a
+fill and is not built. One built layer (rust dirt) lacks a fill effect on its content. So the rebuilt steel is one
+steel on every metal part.
+
+The effect of each layer alone, his against the build, over the metal area (`layer_diff_report.py`): 8 of the 17
+layers over the base have a correlation of 0.87 to 1.00. The grunge layer has 0.024 mean roughness change against his
+0.031 and +0.021 colour change against his +0.003. "Grim & Dust" has +0.042 roughness against +0.024. The roughness
+variation layer has his strength (+0.005) with another pattern (correlation 0.03).
+
+What the trial found, each now an entry:
+
+1. His steel is a glossy base (roughness 0.1 and 0.01) under matte coats (roughness 0.65 to 1.0) with narrow masks.
+   The role table of the second pass did not show this, because it gave channels and opacity and no values.
+2. The colour of a coat is a noise mapped by a gradient filter on the layer content; a warp bends it, and a levels
+   effect (gamma 10) acts on the coat's height. The second pass counted mask effects only.
+3. A generator's curvature input can read an anchor point on a texture. The dark spot layer changed 78% of the
+   metal area with the mesh curvature and 13% with the anchor (his 18%).
+4. His generators take a texture on an image input. The stack dump did not hold these inputs.
+5. A fill colour is sRGB.
+6. The stock shelf of Painter 12.2.0 holds newer versions of his resources: other names, other parameter names, and
+   for `grunge_dust_spread` another result (on the grunge layer, half his Balance gave his roughness change; on a
+   second layer the same factor was too much).
+
+The recipe then built on a project of ours (a copy of the gold wheel pilot): 18 layers, no failure
+(`wheel_pair.png`). The maintainer has not judged either result yet.
+
+Limits: one project, one material. The recipe file is a copy of maker A's layer data and stays outside the
+repository. Why the grunge colour is seven times his is open.
+
 ## The three lists
 
 A mechanism below is my reading of why the difference changes the look. No test compared one part with and without
@@ -307,6 +353,9 @@ it. "The references" are makers A, B and C.
   (`mg_ambient_occlusion`, `mg_dirt`, `mg_metal_edge_wear`, `mg_world_space_normals`) or one triplanar texture. The
   maintainer approved the fortress look as stone colour alone at 1K, so its short stack is right for that use.
 - The armour and chariot stacks are built by scripts of the chariot job, outside the repository. They are instances.
+- `tools/painter/painter_recipe.py` exports a group of an open project to a recipe file and builds a recipe from the
+  stock shelf: masks of any length, content effects, anchors and generator inputs ([painter-recipe.md](../../features/painter-recipe.md)).
+  No recipe of our own exists yet.
 - No gate or report reads the mask forms, the roughness bands or the colour spread of a painted asset.
 - One entry limits these techniques: `gold-is-a-clean-worked-metal`. See the next section.
 
