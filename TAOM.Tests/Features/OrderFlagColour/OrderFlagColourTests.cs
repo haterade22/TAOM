@@ -110,7 +110,7 @@ public class OrderFlagColourTests
         var code = Code(Hooks + "Patch179_OrderFlagColour.cs");
 
         StringAssert.Contains(code, "[ThreadStatic] private static OrderMarkerSizing _sizing;");
-        StringAssert.Contains(code, "if (entityIndex == 0) _sizing = OrderMarkerSizing.Read(__instance.MissionScreen?.CombatCamera, ____orderController?.SelectedFormations); var scale = _sizing.At(in groundPosition);");
+        StringAssert.Contains(code, "if (entityIndex == 0) _sizing = OrderMarkerSizing.Read(__instance.MissionScreen?.CombatCamera, (____orderController ?? Mission.Current?.PlayerTeam?.PlayerOrderController)?.SelectedFormations); var scale = _sizing.At(in groundPosition);");
         Assert.AreEqual(1, Regex.Matches(code, @"OrderMarkerSizing\.Read\(").Count, "one read per drawing, never one per marker");
     }
 

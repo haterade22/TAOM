@@ -46,7 +46,7 @@ public static class Patch179_OrderFlagColour
         if (entityIndex < 0 || entityIndex >= ____orderPositionEntities.Count)
             return;
         if (entityIndex == 0)
-            _sizing = OrderMarkerSizing.Read(__instance.MissionScreen?.CombatCamera, ____orderController?.SelectedFormations);
+            _sizing = OrderMarkerSizing.Read(__instance.MissionScreen?.CombatCamera, (____orderController ?? Mission.Current?.PlayerTeam?.PlayerOrderController)?.SelectedFormations);
         var scale = _sizing.At(in groundPosition);
         var faced = OrderMarkerFacing.TryAt(groundPosition.AsVec2, out var x, out var y);
         if (!faced && !(scale > 1f))
