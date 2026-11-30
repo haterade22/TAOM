@@ -1989,7 +1989,7 @@ Main/Features/SwornAnew/SwornAnewService.cs	4
 Main/Features/TaomBuildings/Hooks/Patch108_TaomBuildings.cs	3
 Main/Features/TaomBuildings/Hooks/TaomBuildingUiHooks.cs	2
 Main/Features/TaomBuildings/TaomBuildingsModule.cs	1
-Main/Features/TaomSettings.cs	481
+Main/Features/TaomSettings.cs	483
 Main/Features/TelcharsMark/ItemUpgradeScorer.cs	5
 Main/Features/TelcharsMark/TelcharsMarkLog.cs	1
 Main/Features/TelcharsMark/TelcharsMarkSettingsProvider.cs	1
