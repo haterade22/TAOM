@@ -100,7 +100,7 @@ internal sealed class ScoreboardBarTrimPrefab : PrefabExtensionInsertPatch
 
 /// <summary>
 /// The parchment overlay of the Tab board, inside <c>MainContents</c> (so it exists only while the board is shown) at index 1:
-/// above the dark highscore bar (index 0), below the time text and the contents. The item widget finds its parts by id path.
+/// above the dark highscore bar (index 0), below the time text and the contents. <c>ScoreboardScreenWidget</c> finds its parts by id path.
 /// </summary>
 [PrefabExtension(ScoreboardLookPaths.Movie, ScoreboardLookPaths.BoardChildren)]
 internal sealed class ScoreboardBoardOverlayPrefab : PrefabExtensionInsertPatch

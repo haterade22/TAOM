@@ -15,7 +15,6 @@ namespace TAOM.Tests.Features.BattleHudLook;
 /// binding, and the item widget must still find its parts by id path under the background (no positional access).
 /// </summary>
 [TestClass]
-[TestCategory("LiveInstall")]
 public class KillFeedLookPinTests
 {
     private static string GameDir()
@@ -39,6 +38,7 @@ public class KillFeedLookPinTests
     private static XmlNodeList Select(XmlDocument doc, string xpath) => doc.SelectNodes(xpath)!;
 
     [TestMethod]
+    [TestCategory("LiveInstall")]
     public void BothPaths_TargetTheKillfeedMovie_AndMatchTheBackgroundWidgetOnce()
     {
         foreach (var type in new[] { typeof(KillFeedPlatePrefab), typeof(KillFeedEdgePrefab) })
@@ -50,6 +50,7 @@ public class KillFeedLookPinTests
     }
 
     [TestMethod]
+    [TestCategory("LiveInstall")]
     public void TheBackgroundWidget_IsTheBoundRowBackground_InsideTheGeneralFeedItem()
     {
         var node = (XmlElement)Select(Vanilla(), Attr(typeof(KillFeedPlatePrefab)).XPath!).Item(0)!;

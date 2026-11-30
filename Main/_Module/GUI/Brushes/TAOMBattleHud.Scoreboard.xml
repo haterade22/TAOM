@@ -1,7 +1,8 @@
 <Brushes>
   <!-- Battle HUD look, army power bar and Tab board text. Each brush names OverrideBrush (see TAOMBattleHud.Order.xml for the
-       mechanism). The plate, trim and overlay are prefab extensions (ScoreboardLookPrefabs.cs). The three text brushes are also used
-       by the tournament screens and the spectator control, which take the same cream minionpro. The title brush's Opened style
+       mechanism). The plate, trim and overlay are prefab extensions (ScoreboardLookPrefabs.cs). ScoreboardDefaultFontBrush is also
+       used by the tournament screens and the spectator control, which take the same cream minionpro (ScoreboardTitleFontBrush and
+       Scoreboard.Time.Text are not). The title brush's Opened style
        played a 0.02 s animation that ends in white (an override cannot repeat the animation name), so Opened stops playing it and
        carries the cream itself. The row and header sort brushes
        (ScoreboardKillItem and the like) carry colour keyframes in animations of the same kind and are left as vanilla.

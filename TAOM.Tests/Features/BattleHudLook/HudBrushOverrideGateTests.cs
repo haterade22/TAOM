@@ -2,8 +2,14 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Reflection;
+using System.Xml;
 using System.Xml.Linq;
+using Bannerlord.UIExtenderEx.Attributes;
+using Bannerlord.UIExtenderEx.Prefabs2;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using TAOM.Features.BattleHudLook.UI;
+using TAOM.Tests.Migration;
 using static TAOM.Tests.Infrastructure.RepoPaths;
 
 namespace TAOM.Tests.Features.BattleHudLook;
@@ -101,15 +107,28 @@ public class HudBrushOverrideGateTests
         if (!HasNative()) Assert.Inconclusive("No Native brushes under " + NativeGui("Brushes"));
         // Brush.AddAnimation uses Dictionary.Add: an override animation named like one the copied target already holds throws at load.
         var nativeAnimations = new Dictionary<string, HashSet<string>>(StringComparer.Ordinal);
+        var nativeBase = new Dictionary<string, string?>(StringComparer.Ordinal);
         foreach (var file in Directory.GetFiles(NativeGui("Brushes"), "*.xml"))
             foreach (var b in BrushesOf(file))
                 if (b.Attribute("Name") != null)
-                    nativeAnimations[(string)b.Attribute("Name")!] = b.Descendants("Animation")
+                {
+                    var name = (string)b.Attribute("Name")!;
+                    nativeAnimations[name] = b.Descendants("Animation")
                         .Select(a => (string?)a.Attribute("Name")).Where(n => n != null).Select(n => n!).ToHashSet(StringComparer.Ordinal);
+                    nativeBase[name] = (string?)b.Attribute("BaseBrush");
+                }
         foreach (var b in HudFiles().SelectMany(BrushesOf).Where(b => b.Attribute("OverrideBrush") != null))
         {
             var target = (string)b.Attribute("OverrideBrush")!;
-            if (!nativeAnimations.TryGetValue(target, out var held)) continue;
+            Assert.IsTrue(nativeAnimations.ContainsKey(target), $"OverrideBrush target '{target}' is not a Native brush; the engine would assert at load");
+            var held = new HashSet<string>(StringComparer.Ordinal);
+            var visited = new HashSet<string>(StringComparer.Ordinal);
+            string? current = target;
+            while (current != null && visited.Add(current) && nativeAnimations.TryGetValue(current, out var anims))
+            {
+                held.UnionWith(anims);
+                nativeBase.TryGetValue(current, out current);
+            }
             foreach (var a in b.Descendants("Animation"))
                 Assert.IsFalse(held.Contains((string)a.Attribute("Name")!), $"override of '{target}' repeats animation '{(string)a.Attribute("Name")!}'; the engine would throw");
         }
@@ -154,19 +173,61 @@ public class HudBrushOverrideGateTests
         Assert.IsTrue(nativeAlways.Contains("ui_group1"), "ui_group1 must be AlwaysLoad");
 
         var problems = new List<string>();
+        void CheckSprite(string source, string? sprite, bool allowOrder)
+        {
+            if (string.IsNullOrEmpty(sprite) || "{@!*".IndexOf(sprite![0]) >= 0) return;
+            if (!map.TryGetValue(sprite!, out var cat)) { problems.Add($"{source}: sprite '{sprite}' is not defined"); return; }
+            bool ok = cat == "ui_taom" || cat == "ui_group1" || (allowOrder && cat == "ui_order");
+            if (!ok) problems.Add($"{source}: sprite '{sprite}' is in category '{cat}', not loaded in a mission");
+        }
         foreach (var file in HudFiles())
         {
             // ui_order is loaded by the order handler (MissionGauntletSingleplayerOrderUIHandler), so only Order brush files may use it.
             bool orderFile = Path.GetFileName(file).StartsWith("TAOMBattleHud.Order", StringComparison.Ordinal);
             foreach (var layer in XDocument.Load(file).Descendants("BrushLayer"))
+                CheckSprite(Path.GetFileName(file), (string?)layer.Attribute("Sprite"), orderFile);
+        }
+
+        GameAssemblies.EnsureLoaded();
+        Type[] clientTypes;
+        try { clientTypes = typeof(OrderPointerTintPrefab).Assembly.GetTypes(); }
+        catch (ReflectionTypeLoadException ex) { clientTypes = ex.Types.Where(t => t != null).Cast<Type>().ToArray(); }
+
+        var extensions = clientTypes
+            .Where(t => !t.IsAbstract
+                && t.Namespace != null && t.Namespace.StartsWith("TAOM.Features.BattleHudLook", StringComparison.Ordinal)
+                && t.IsDefined(typeof(PrefabExtensionAttribute), false))
+            .ToList();
+        Assert.IsTrue(extensions.Count > 0, "no BattleHudLook prefab extensions found");
+        int extensionSprites = 0;
+        foreach (var type in extensions)
+        {
+            bool orderMovie = type.GetCustomAttributes<PrefabExtensionAttribute>(false)
+                .All(a => a.Movie.StartsWith("Order", StringComparison.Ordinal));
+            var instance = Activator.CreateInstance(type, nonPublic: true)!;
+            if (instance is PrefabExtensionSetAttributePatch setAttr)
+                foreach (var a in setAttr.Attributes)
+                    if (a.Name == "Sprite")
+                    {
+                        extensionSprites++;
+                        CheckSprite(type.Name, a.Value, orderMovie);
+                    }
+            foreach (var method in type.GetMethods(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic))
             {
-                var sprite = (string?)layer.Attribute("Sprite");
-                if (string.IsNullOrEmpty(sprite)) continue;
-                if (!map.TryGetValue(sprite!, out var cat)) { problems.Add($"{Path.GetFileName(file)}: sprite '{sprite}' is not defined"); continue; }
-                bool ok = cat == "ui_taom" || cat == "ui_group1" || (orderFile && cat == "ui_order");
-                if (!ok) problems.Add($"{Path.GetFileName(file)}: sprite '{sprite}' is in category '{cat}', not loaded in a mission");
+                if (!method.GetCustomAttributes(false).Any(a => a.GetType().Name.StartsWith("PrefabExtensionXml", StringComparison.Ordinal)))
+                    continue;
+                var result = method.Invoke(instance, null);
+                var nodes = result is XmlNode single ? new[] { single } : result as IEnumerable<XmlNode>;
+                if (nodes == null) continue;
+                foreach (var node in nodes)
+                    foreach (XmlElement el in node.SelectNodes("descendant-or-self::*[@Sprite]")!)
+                    {
+                        extensionSprites++;
+                        CheckSprite(type.Name, el.GetAttribute("Sprite"), orderMovie);
+                    }
             }
         }
+        Assert.IsTrue(extensionSprites > 0, "no Sprite attributes found in BattleHudLook prefab extensions");
         Assert.AreEqual(0, problems.Count, string.Join(Environment.NewLine, problems));
     }
 

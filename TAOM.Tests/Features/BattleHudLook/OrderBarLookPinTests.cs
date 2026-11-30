@@ -22,7 +22,6 @@ namespace TAOM.Tests.Features.BattleHudLook;
 /// (146 square) is a different layer that does not take part in the size.
 /// </summary>
 [TestClass]
-[TestCategory("LiveInstall")]
 public class OrderBarLookPinTests
 {
     private static string GameDir()
@@ -47,6 +46,7 @@ public class OrderBarLookPinTests
     private static int Matches(XmlDocument doc, string xpath) => doc.CreateNavigator()!.Select(xpath).Count;
 
     [TestMethod]
+    [TestCategory("LiveInstall")]
     public void PointerTint_TargetsOrderSetBar_AndMatchesTheVanillaPointerOnce()
     {
         var attr = typeof(OrderPointerTintPrefab).GetCustomAttribute<PrefabExtensionAttribute>()!;
@@ -58,6 +58,7 @@ public class OrderBarLookPinTests
     }
 
     [TestMethod]
+    [TestCategory("LiveInstall")]
     public void SubMenuColumn_StillMatchesTheMarginLeft115Path_Once()
     {
         var vanilla = Vanilla("Prefabs", "Order", "Bar", "OrderSetBar.xml");
@@ -66,6 +67,7 @@ public class OrderBarLookPinTests
     }
 
     [TestMethod]
+    [TestCategory("LiveInstall")]
     public void SeatRelayWidgetTypes_AreStillInTheVanillaOrderPrefabs()
     {
         Assert.IsTrue(Matches(Vanilla("Prefabs", "Order", "Bar", "OrderItemBar.xml"), "descendant::OrderItemButtonWidget") >= 1);
@@ -77,6 +79,7 @@ public class OrderBarLookPinTests
             .Single(b => (string?)b.Attribute("OverrideBrush") == "Order.Item.Background.Square");
 
     [TestMethod]
+    [TestCategory("LiveInstall")]
     public void ButtonSizeLayer_IsLeftToTheVanilla100By100Sprite()
     {
         var layer = SquareOverride().Element("Layers")!.Elements("BrushLayer").Single(l => (string?)l.Attribute("Name") == "Default");
@@ -84,14 +87,17 @@ public class OrderBarLookPinTests
             Assert.IsNull(layer.Attribute(attribute), $"the Default layer must not set {attribute}: the size constants read it");
         Assert.AreEqual("true", (string?)layer.Attribute("IsHidden"), "the sizing layer is hidden, the plate is another layer");
 
-        var brush = XDocument.Load(Native("Brushes", "Order.xml")).Root!.Elements("Brush").Single(b => (string?)b.Attribute("Name") == "Order.Item.Background.Square");
-        var vanillaLayer = brush.Element("Layers")!.Elements("BrushLayer").Single(l => (string?)l.Attribute("Name") == "Default");
-        Assert.AreEqual("Order\\OrderItem", (string?)vanillaLayer.Attribute("Sprite"));
-        Assert.IsNull(vanillaLayer.Attribute("ExtendLeft"));
+        var vanillaLayer = Vanilla("Brushes", "Order.xml")
+            .SelectNodes("/Brushes/Brush[@Name='Order.Item.Background.Square']/Layers/BrushLayer[@Name='Default']")!
+            .Cast<XmlElement>().Single();
+        Assert.AreEqual("Order\\OrderItem", vanillaLayer.GetAttribute("Sprite"));
+        Assert.IsFalse(vanillaLayer.HasAttribute("ExtendLeft"));
 
-        var sprite = XDocument.Load(Native("NativeSpriteData.xml")).Root!.Descendants("SpritePart").Single(p => (string?)p.Element("Name") == "Order\\OrderItem");
-        Assert.AreEqual("100", (string?)sprite.Element("Width"));
-        Assert.AreEqual("100", (string?)sprite.Element("Height"));
+        var sprite = Vanilla("NativeSpriteData.xml")
+            .SelectNodes("//SpritePart[Name='Order\\OrderItem']")!
+            .Cast<XmlElement>().Single();
+        Assert.AreEqual("100", sprite["Width"]?.InnerText);
+        Assert.AreEqual("100", sprite["Height"]?.InnerText);
     }
 
     [TestMethod]

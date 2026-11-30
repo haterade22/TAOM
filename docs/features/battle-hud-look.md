@@ -2,9 +2,13 @@
 
 ## Overview
 
-The standard battle HUD (the order bar and its troop cards first) wears the TAOM look: stone tiles, pale gold for the selected
-state, cream text in `minionpro`. It is done with brushes and small UIExtenderEx extensions only. No vanilla prefab is replaced, no
-Harmony patch is added, no art file is added, and there is no switch back to the vanilla look.
+The standard battle HUD wears the TAOM look across the order bar and troop cards, formation markers, crosshair and hits-taken
+flashes, kill feed, and army power bar and Tab board: stone plates, pale gold for selected states, cream text in `minionpro` and
+`ringbearer` titles. It uses four brush override files (`TAOMBattleHud.Order.xml`, `TAOMBattleHud.Markers.xml`,
+`TAOMBattleHud.KillFeed.xml`, `TAOMBattleHud.Scoreboard.xml`) and nine small UIExtenderEx prefab extensions under
+`Client/Features/BattleHudLook/UI/`, pinned by `HudBrushOverrideGateTests`, `OrderBarLookPinTests`, `KillFeedLookPinTests` and
+`ScoreboardLookPinTests`. No vanilla prefab is replaced, no Harmony patch is added, no art file is added, and there is no switch
+back to the vanilla look.
 
 ## Why This Exists
 
@@ -22,7 +26,9 @@ break every state TAOM does not restate.
 
 ### Solution Approach
 
-`Main/_Module/GUI/Brushes/TAOMBattleHud.Order.xml` declares brushes with `OverrideBrush="<vanilla name>"`. Engine facts, read in the
+Four files under `Main/_Module/GUI/Brushes/` (`TAOMBattleHud.Order.xml`, `TAOMBattleHud.Markers.xml`, `TAOMBattleHud.KillFeed.xml`
+and `TAOMBattleHud.Scoreboard.xml`) declare brushes with `OverrideBrush="<vanilla name>"`, paired with nine prefab extensions in
+`Client/Features/BattleHudLook/UI/`. Engine facts, read in the
 v1.5.7 decompile (`pwsh tools/taom-src.ps1 path BrushFactory`):
 
 - `BrushFactory.LoadBrushFrom` queues a brush that names `OverrideBrush` and asserts if it also names `BaseBrush` (lines 469-475).
@@ -33,11 +39,13 @@ v1.5.7 decompile (`pwsh tools/taom-src.ps1 path BrushFactory`):
   `LoadBrushLayerInto`, `brush.GetStyle(name)` then `LoadStyleInto`); unnamed ones are added, and a new layer is added to every style
   (`Brush.AddLayer`).
 - The depot lists files in module order, Native first (`ResourceDepot.CollectResources` fills one dictionary in location order),
-  so Native's `Order.xml` has loaded when `TAOMBattleHud.Order.xml` does.
+  so Native's brush files have loaded when `TAOMBattleHud.Order.xml`, `TAOMBattleHud.Markers.xml`, `TAOMBattleHud.KillFeed.xml` and
+  `TAOMBattleHud.Scoreboard.xml` do.
 - **The override needs its own `Name`.** The first store uses `brush.Name`; with no `Name` that key is null and the dictionary
   throws, which `LoadBrushFile` catches and the rest of the file is dropped. With the target's own name the brush would be its own
   "current brush" and copy an empty brush into itself. The vanilla NavalDLC brushes follow the same pattern (a new `Name` plus
-  `OverrideBrush`). `HudBrushOverrideGateTests` pins this.
+  `OverrideBrush`). `HudBrushOverrideGateTests` gates all four brush files; `OrderBarLookPinTests`, `KillFeedLookPinTests` and
+  `ScoreboardLookPinTests` pin the vanilla prefab paths and sizing layers.
 - A vanilla brush that another vanilla brush copied with `BaseBrush` at load (`Order.Card.Highlight.Ranged` from `...Melee`) is not
   changed by overriding its source, so each gets its own entry.
 
@@ -66,7 +74,7 @@ None. No MCM setting.
 | Order button | stone plate; Active: pale gold glow (#F0CE80, ColorFactor 1.6, alpha 0.55); PartiallyActive: gold (#D6B266, alpha 0.6); Disabled: ColorFactor 0.4 |
 | Order icon | cream #EFE7D2; pale gold #F0CE80 selected or hovered |
 | Button name | `minionpro` 13 (radial 16), cream, black outline 0.3 |
-| Key letter | `minionpro` 18, gold #D6B266 |
+| Key shortcut text (`Order.Item.ShortcutText`) | `minionpro` 18, gold #D6B266 (used only by `OrderTroopItem` alternative-layout hints, which override `Brush.FontSize` to 16; order bar and radial shortcut keys draw with `InputKeyVisualWidget` key-cap sprites) |
 | Card selection glow | pale gold #F0CE80, ColorFactor 2, alpha 0.5 (melee and ranged) |
 | Card count | `minionpro`, cream |
 | Disabled card | TAOM default card at ColorFactor 0.45 |
@@ -81,7 +89,7 @@ None. No MCM setting.
 | Power bar | stone plate #15110D (alpha E6) on the box, 1 px gold rules above and below, a 14 px pale gold lozenge at the centre; vanilla frame hidden; side colours stay as the code sets them |
 | Power bar banner boxes | gold #D6B266 (a 2 px frame around the banner) instead of the olive square |
 | Tab board | parchment overlay (`TAOM\SPScoreboard\background_overlay`, alpha 0.3) in `MainContents`; row text `minionpro` 22 cream; title `ringbearer` cream; time text `minionpro` 22 cream |
-| Personal feed | message text `minionpro` (gold change gold #D6B266 or deep red), kill and assist icons deep red |
+| Personal feed | message text `minionpro` cream #EFE7D2 in singleplayer (`Normal` state; the shared `MPHUD.PersonalNotification.MessageText` override also styles multiplayer-only `GoldChangePositive` gold #D6B266 and `GoldChangeNegative` deep red #B03A2E), kill and assist icons deep red |
 
 ## Key Files
 
@@ -101,18 +109,31 @@ None. No MCM setting.
 
 ## Dependencies
 
-Native brushes `Order.*` and the prefabs `OrderSetBar`, `OrderItemBar`, `OrderTroopItem`. The Seat relay finds
-`OrderItemButtonWidget` and `OrderTroopItemBrushWidget` by type; neither is touched. A TAOM branch that inserts into `OrderSetBar` at
-`descendant::Widget[@MarginLeft='115']/Children` keeps working; that attribute is pinned. A mod loaded later that restyles the same
-`Order.*` brushes wins.
+Native brushes overridden by `TAOMBattleHud.Order.xml` (`Order.*`), `TAOMBattleHud.Markers.xml` (`FormationMarker.TeamType`,
+`NameMarker.Distance.Text`, `Crosshair.*`, `Mission.TakenDamage.*`), `TAOMBattleHud.KillFeed.xml` (`SPHUD.KillFeed.Text`,
+`MPHUD.PersonalNotification.*`) and `TAOMBattleHud.Scoreboard.xml` (`ScoreboardDefaultFontBrush`, `ScoreboardTitleFontBrush`,
+`Scoreboard.Time.Text`), and Native prefabs `OrderSetBar`, `OrderItemBar`, `OrderTroopItem`, `SingleplayerKillfeed` and
+`SPScoreboard`. The Seat relay finds `OrderItemButtonWidget` and `OrderTroopItemBrushWidget` by type; neither is touched. A TAOM
+branch that inserts into `OrderSetBar` at `descendant::Widget[@MarginLeft='115']/Children` keeps working; that attribute is pinned
+(`OrderBarLookPinTests`). A mod loaded later that restyles the same brushes wins.
 
 ## Tests
 
-- `HudBrushOverrideGateTests`: each `OverrideBrush` target is a Native brush (LiveInstall); none names both `OverrideBrush` and
+- `HudBrushOverrideGateTests`: gates `TAOMBattleHud.Order.xml`, `TAOMBattleHud.Markers.xml`, `TAOMBattleHud.KillFeed.xml` and
+  `TAOMBattleHud.Scoreboard.xml`. Each `OverrideBrush` target is a Native brush (LiveInstall); none names both `OverrideBrush` and
   `BaseBrush`; each override has a unique `Name` that is not its target's; each target is overridden once; every sprite is in
-  `ui_taom` or `ui_group1` (AlwaysLoad), or `ui_order` for `TAOMBattleHud.Order*` files; every font is a `GUI/Fonts` file. No override repeats an animation name of its target (the engine would throw).
-- `OrderBarLookPinTests`: the pointer path matches the vanilla arrow once; the `@MarginLeft='115'` paths match once; the size layer
-  keeps the vanilla 100 by 100 sprite with no extends; the plate is on the `Highlight` layer.
+  `ui_taom` or `ui_group1` (AlwaysLoad), or `ui_order` for `TAOMBattleHud.Order*` files; every font is a `GUI/Fonts` file; no override
+  repeats an animation name of its target (the engine would throw).
+- `OrderBarLookPinTests`: the pointer path matches the vanilla arrow once; the `@MarginLeft='115'` paths match once; the Seat relay
+  widget types remain in `OrderItemBar` and `OrderTroopItem`; the size layer keeps the vanilla 100 by 100 sprite with no extends; the
+  plate is on the `Highlight` layer.
+- `KillFeedLookPinTests`: both `SingleplayerKillfeed` paths match `BackgroundWidget` once; `BackgroundWidget` carries `@BackgroundColor`
+  and holds `ItemContainer`; `KillFeedEdgePrefab` inserts first with `@BackgroundColor`; `KillFeedPlatePrefab` sets `BlankWhiteSquare_9`
+  and `#15110DFF`.
+- `ScoreboardLookPinTests`: every `SPScoreboard` extension path matches once; the outer power bar box keeps its constant size and no
+  extension touches its layout; no `TAOMBattleHud.*.xml` overrides `Scoreboard.PowerLevelComparer.Background` or its battle fill
+  brushes; the trim and board overlay insert at index 1; inserted widgets set `DoNotAcceptEvents="true"`; both banner boxes keep their
+  2 px margins.
 
 ## How to verify in game
 
@@ -120,8 +141,10 @@ Native brushes `Order.*` and the prefabs `OrderSetBar`, `OrderItemBar`, `OrderTr
 
 1. F1 with a formation selected: the selected card glows pale gold, not green. UNVERIFIED until played.
 2. F1 to F9 menu: buttons are stone tiles of the same size as before, the sub-menu opens in the same place, the active order is
-   gold, names are cream, key letters gold, the arrow gold. UNVERIFIED until played.
-3. Radial option: same colours and fonts. No `Failed to find brush for override` or `Failed to load brush from file` in the rgl log.
+   gold, names are cream, the arrow is gold, and shortcut keys keep their `InputKeyVisualWidget` key-cap sprites. UNVERIFIED until played.
+3. Radial option: icons and radial order descriptions use the TAOM colours and `minionpro` font; radial button backgrounds
+   (`Order.Item.Background`) and the selected-order title (`Order.SelectedOrder.Text`) remain vanilla because they are not overridden.
+   No `Failed to find brush for override` or `Failed to load brush from file` in the rgl log. UNVERIFIED until played.
 4. With the Seat panel clicks branch installed: clicks on order buttons and cards still act.
 
 ### Kill feed
@@ -145,8 +168,9 @@ the board is shown.
 
 Not done, with the reason: the stat icon and header sort brushes (`ScoreboardKillItem` and the like) carry colour keyframes in
 animations, so tinting them gold needs new animations per brush; the side headers on `divider_nameplate` replace `ally_bar` and
-`enemy_bar`, which are the friend or foe cue, so they wait for a look at the board in game. The three text brushes are also used by the
-tournament screens and the spectator control.
+`enemy_bar`, which are the friend or foe cue, so they wait for a look at the board in game. `ScoreboardDefaultFontBrush` is also used
+by the tournament screens (`Tournament.xml`, `Tournament.Round.xml`) and the spectator control (`SpectatorControl.xml`);
+`ScoreboardTitleFontBrush` and `Scoreboard.Time.Text` are not.
 
 ## Art request list
 
@@ -155,13 +179,14 @@ to replace the vanilla skull.
 
 ## Changelog
 
-- 2026-11-30: power bar plate, trim and banner frames, Tab board overlay and fonts (plan job 5); client extension count 68 to 74.
-- 2026-11-30: kill feed plate and text (plan job 4); client extension count 66 to 68.
+- 2026-11-30: power bar plate, trim and banner frames, Tab board overlay and fonts (plan job 5); client extension count 70 to 76.
+- 2026-11-30: kill feed plate and text (plan job 4); client extension count 68 to 70.
 - 2026-11-30: markers, crosshair, hit marker and hits-taken colours (plan job 3). `Crosshair.HitMarker` animations carry a fixed
   colour and `Brush.AddAnimation` uses `Dictionary.Add`, so the override adds new animations (`TaomShowAnimation`,
   `TaomShowDeathAnimation`) that the `Show` styles point to; `HudBrushOverrideGateTests` fails an override that repeats a target
-  animation name. Which hit style is the kill state: vanilla names it `ShowDeath`, taken as the kill state (UNVERIFIED in play).
-- 2026-11-30: order bar brushes and the arrow tint (plan jobs 1 and 2); the `OverrideBrush` mechanism checked in the engine source.
+  animation name. `CrosshairWidget.ShowHitMarkerChanged` sets `"ShowDeath"` when `IsVictimDead` is true and `"Show"` otherwise
+  (visual look in play still UNVERIFIED).
+- 2026-11-30: order bar brushes and the arrow tint (plan jobs 1 and 2); the `OverrideBrush` mechanism checked in the engine source; client extension count 67 to 68.
 
 ## GitHub Issue
 

@@ -5,8 +5,10 @@ using System.Reflection;
 using System.Xml;
 using System.Xml.Linq;
 using Bannerlord.UIExtenderEx.Attributes;
+using Bannerlord.UIExtenderEx.Prefabs2;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using TAOM.Features.BattleHudLook.UI;
+using TAOM.Tests.Migration;
 using static TAOM.Tests.Infrastructure.RepoPaths;
 
 namespace TAOM.Tests.Features.BattleHudLook;
@@ -18,7 +20,6 @@ namespace TAOM.Tests.Features.BattleHudLook;
 /// margin or alignment on it, and no TAOM brush may override that brush.
 /// </summary>
 [TestClass]
-[TestCategory("LiveInstall")]
 public class ScoreboardLookPinTests
 {
     private static readonly Type[] Setters =
@@ -55,6 +56,7 @@ public class ScoreboardLookPinTests
     }
 
     [TestMethod]
+    [TestCategory("LiveInstall")]
     public void EveryPath_TargetsSPScoreboard_AndMatchesTheVanillaFileOnce()
     {
         var doc = Vanilla();
@@ -67,6 +69,7 @@ public class ScoreboardLookPinTests
     }
 
     [TestMethod]
+    [TestCategory("LiveInstall")]
     public void ThePowerBarBox_KeepsItsConstantSize_AndNoExtensionTouchesItsLayout()
     {
         var box = One(Vanilla(), ScoreboardLookPaths.PowerBarBox);
@@ -80,9 +83,24 @@ public class ScoreboardLookPinTests
             "SuggestedWidth", "SuggestedHeight", "WidthSizePolicy", "HeightSizePolicy", "HorizontalAlignment", "VerticalAlignment",
             "MarginLeft", "MarginRight", "MarginTop", "MarginBottom", "PositionXOffset", "PositionYOffset", "MinWidth", "MinHeight",
         };
-        var plate = new ScoreboardBarPlatePrefab().Attributes.Select(a => a.Name).ToList();
-        CollectionAssert.AreEquivalent(new[] { "Sprite", "Color" }, plate);
-        Assert.IsFalse(plate.Intersect(forbidden).Any());
+        GameAssemblies.EnsureLoaded();
+        Type[] clientTypes;
+        try { clientTypes = typeof(ScoreboardBarPlatePrefab).Assembly.GetTypes(); }
+        catch (ReflectionTypeLoadException ex) { clientTypes = ex.Types.Where(t => t != null).Cast<Type>().ToArray(); }
+
+        var targeting = clientTypes
+            .Where(t => !t.IsAbstract && t.GetCustomAttributes<PrefabExtensionAttribute>(false)
+                .Any(a => a.Movie == ScoreboardLookPaths.Movie && a.XPath == ScoreboardLookPaths.PowerBarBox))
+            .ToList();
+        CollectionAssert.Contains(targeting, typeof(ScoreboardBarPlatePrefab));
+        foreach (var type in targeting)
+        {
+            var patch = Activator.CreateInstance(type, nonPublic: true) as PrefabExtensionSetAttributePatch;
+            Assert.IsNotNull(patch, $"{type.Name} targets PowerBarBox and must be a SetAttribute patch");
+            var layoutAttributes = patch!.Attributes.Select(a => a.Name).Intersect(forbidden, StringComparer.Ordinal).ToList();
+            Assert.AreEqual(0, layoutAttributes.Count,
+                $"{type.Name} sets layout attribute(s) on PowerBarBox: {string.Join(", ", layoutAttributes)}");
+        }
     }
 
     [TestMethod]
@@ -98,6 +116,7 @@ public class ScoreboardLookPinTests
     }
 
     [TestMethod]
+    [TestCategory("LiveInstall")]
     public void TheTrim_SitsAfterTheComparerAndBeforeTheFrame()
     {
         var children = One(Vanilla(), ScoreboardLookPaths.PowerBarChildren).ChildNodes.Cast<XmlNode>().ToList();
@@ -109,6 +128,7 @@ public class ScoreboardLookPinTests
     }
 
     [TestMethod]
+    [TestCategory("LiveInstall")]
     public void TheBoardOverlay_SitsInsideMainContents_AboveTheHighscoreBar()
     {
         var children = One(Vanilla(), ScoreboardLookPaths.BoardChildren).ChildNodes.Cast<XmlNode>().ToList();
@@ -127,6 +147,7 @@ public class ScoreboardLookPinTests
     }
 
     [TestMethod]
+    [TestCategory("LiveInstall")]
     public void TheBannerBoxes_AreTheTwoOliveSquares_AndKeepTheirBannerMargin()
     {
         var doc = Vanilla();
