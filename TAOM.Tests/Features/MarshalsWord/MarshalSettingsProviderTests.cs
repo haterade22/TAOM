@@ -1,6 +1,7 @@
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using TAOM.Features;
 using TAOM.Features.MarshalsWord;
+using TAOM.Features.MarshalsWord.Domain;
 
 namespace TAOM.Tests.Features.MarshalsWord;
 
@@ -14,11 +15,14 @@ public class MarshalSettingsProviderTests
     {
         Assert.IsTrue(MarshalSettingsProvider.DefaultEnabled);
         Assert.IsTrue(MarshalSettingsProvider.DefaultKeepArray);
+        Assert.IsTrue(MarshalSettingsProvider.DefaultKeepShape);
         Assert.IsTrue(MarshalSettingsProvider.DefaultArriveTogether);
         Assert.IsFalse(MarshalSettingsProvider.DefaultOutlines);
         Assert.IsTrue(MarshalSettingsProvider.DefaultHollowSquare);
         Assert.IsTrue(MarshalSettingsProvider.DefaultSpacingRepair);
         Assert.IsTrue(MarshalSettingsProvider.DefaultThrowersFirst);
+        Assert.IsTrue(MarshalSettingsProvider.DefaultOrderArrows);
+        Assert.IsTrue(MarshalSettingsProvider.DefaultStances);
     }
 
     [TestMethod]
@@ -28,11 +32,15 @@ public class MarshalSettingsProviderTests
 
         Assert.AreEqual(MarshalSettingsProvider.DefaultEnabled, settings.MarshalEnabled);
         Assert.AreEqual(MarshalSettingsProvider.DefaultKeepArray, settings.MarshalKeepArray);
+        Assert.AreEqual(MarshalSettingsProvider.DefaultKeepShape, settings.MarshalKeepShape);
         Assert.AreEqual(MarshalSettingsProvider.DefaultArriveTogether, settings.MarshalArriveTogether);
         Assert.AreEqual(MarshalSettingsProvider.DefaultOutlines, settings.MarshalShowOutlines);
         Assert.AreEqual(MarshalSettingsProvider.DefaultHollowSquare, settings.MarshalHollowSquare);
         Assert.AreEqual(MarshalSettingsProvider.DefaultSpacingRepair, settings.MarshalSpacingRepair);
         Assert.AreEqual(MarshalSettingsProvider.DefaultThrowersFirst, settings.MarshalThrowersFirst);
+        Assert.AreEqual(MarshalSettingsProvider.DefaultOrderArrows, settings.MarshalOrderArrows);
+        Assert.AreEqual(MarshalSettingsProvider.DefaultStances, settings.MarshalStances);
+        Assert.AreEqual(MarshalTuning.GuardRadiusDefault, settings.MarshalGuardRadius);
     }
 
     [TestMethod]
@@ -51,16 +59,20 @@ public class MarshalSettingsProviderTests
     [TestMethod]
     public void EachValue_ReadsThroughToItsOwnProperty()
     {
-        var settings = new TaomSettings { MarshalEnabled = false, MarshalKeepArray = true, MarshalArriveTogether = false, MarshalShowOutlines = false, MarshalHollowSquare = false, MarshalSpacingRepair = false, MarshalThrowersFirst = false };
+        var settings = new TaomSettings { MarshalEnabled = false, MarshalKeepArray = true, MarshalKeepShape = false, MarshalArriveTogether = false, MarshalShowOutlines = false, MarshalHollowSquare = false, MarshalSpacingRepair = false, MarshalThrowersFirst = false, MarshalOrderArrows = false, MarshalStances = false, MarshalGuardRadius = 60f };
         var sut = new MarshalSettingsProvider(settings);
 
         Assert.IsFalse(sut.Enabled);
         Assert.IsTrue(sut.KeepArray);
+        Assert.IsFalse(sut.KeepShape);
         Assert.IsFalse(sut.ArriveTogether);
         Assert.IsFalse(sut.Outlines);
         Assert.IsFalse(sut.HollowSquare);
         Assert.IsFalse(sut.SpacingRepair);
         Assert.IsFalse(sut.ThrowersFirst);
+        Assert.IsFalse(sut.OrderArrows);
+        Assert.IsFalse(sut.Stances);
+        Assert.AreEqual(60f, sut.GuardRadius);
 
         settings.MarshalKeepArray = false;
         settings.MarshalThrowersFirst = true;
@@ -76,10 +88,38 @@ public class MarshalSettingsProviderTests
         // TaomSettings.Instance is null in a unit-test process (no MCM), so the accessor returns the compiled defaults.
         Assert.AreEqual(MarshalSettingsProvider.DefaultEnabled, sut.Enabled);
         Assert.AreEqual(MarshalSettingsProvider.DefaultKeepArray, sut.KeepArray);
+        Assert.AreEqual(MarshalSettingsProvider.DefaultKeepShape, sut.KeepShape);
         Assert.AreEqual(MarshalSettingsProvider.DefaultArriveTogether, sut.ArriveTogether);
         Assert.AreEqual(MarshalSettingsProvider.DefaultOutlines, sut.Outlines);
         Assert.AreEqual(MarshalSettingsProvider.DefaultHollowSquare, sut.HollowSquare);
         Assert.AreEqual(MarshalSettingsProvider.DefaultSpacingRepair, sut.SpacingRepair);
         Assert.AreEqual(MarshalSettingsProvider.DefaultThrowersFirst, sut.ThrowersFirst);
+        Assert.AreEqual(MarshalSettingsProvider.DefaultOrderArrows, sut.OrderArrows);
+        Assert.AreEqual(MarshalSettingsProvider.DefaultStances, sut.Stances);
+        Assert.AreEqual(MarshalTuning.GuardRadiusDefault, sut.GuardRadius);
+    }
+
+    [TestMethod]
+    [DataRow(float.NaN)]
+    [DataRow(float.PositiveInfinity)]
+    [DataRow(14.9f)]
+    [DataRow(100.1f)]
+    [DataRow(0f)]
+    public void GuardRadius_ABadValue_ReadsTheDefault(float value)
+    {
+        var sut = new MarshalSettingsProvider(new TaomSettings { MarshalGuardRadius = value });
+
+        Assert.AreEqual(MarshalTuning.GuardRadiusDefault, sut.GuardRadius);
+    }
+
+    [TestMethod]
+    [DataRow(15f)]
+    [DataRow(40f)]
+    [DataRow(100f)]
+    public void GuardRadius_AValueInRange_IsKept(float value)
+    {
+        var sut = new MarshalSettingsProvider(new TaomSettings { MarshalGuardRadius = value });
+
+        Assert.AreEqual(value, sut.GuardRadius);
     }
 }

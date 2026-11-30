@@ -73,6 +73,8 @@ the soldier's own actions, a soldier who attacks less often recovers more, which
 While Exhausted a soldier pays nothing and his pace does not count as running, so nothing can hold him at
 zero: he is back at 30% in about 4 to 5.5 s.
 
+A recovery boost from outside the feature multiplies the rate of a soldier at rest (#1652 slice 7, the stamina recovery aura of Troop Roles). `StaminaHooks.RegenBoost` is a static `Func<Agent, float>` that `TroopRolesModule.InitializeStatics` sets, so Stamina names no other feature; `StaminaTicker.Sample` asks it for each soldier who is not running, the answer rides in `StaminaSample.RegenBoost`, and `StaminaService.Step` multiplies the rate by it (`StaminaService.RegenBoostFactor`: above 0 and at most 5, anything else is no boost). It scales recovery only, not the pool, a cost or the pause after an action. Unset it asks nobody, and with `Enable Combat Stamina` off, its default, the ticker never looks at a soldier, so the boost does nothing.
+
 ### What a band does
 
 | Band | Swing, thrust and draw speed | Handling | Move speed on foot | AI attack chance |
@@ -85,6 +87,19 @@ zero: he is back at 30% in about 4 to 5.5 s.
 
 A soldier's race and culture multiply his pool and his regeneration. The two multipliers are multiplied and
 kept between `multiplierMin` (0.7) and `multiplierMax` (1.6). An exempt people has no stamina at all.
+
+A third factor, the soldier's role, joins that product before the clamp (Troop Roles, #1649). A troop's weight,
+function, culture, race or own row can carry a `stamina { pool, regen }` trait, and Troop Roles merges them into
+one pair of multipliers. Stamina does not name Troop Roles: `StaminaHooks.RoleMultipliers` is a static
+`Func<BasicCharacterObject?, (float pool, float regen)?>` that `TroopRolesModule.InitializeStatics` sets, and
+`StaminaTicker.Enrol` asks it once for each soldier, on the first look, and hands the answer to
+`StaminaService.Profile`. With no hook set, or for a troop whose role has no stamina trait or while Troop Roles'
+gate is closed, the answer is null and the profile is what it was. A role multiplier that is not a finite number
+of zero or more counts as 1, so a bad one never wipes out the race and culture factors. An exempt people stays
+exempt. Troop Roles' mission logic is listed after Stamina's module, so it ticks first (`Mission.OnTick` runs the
+behaviors from the last added to the first, `Mission.cs:3750-3753`) and its gate is open before Stamina enrols the
+first soldier; `TroopRolesModule_IsListedAfterStamina_SoItsGateOpensBeforeStaminaEnrolsAnyone` pins the order.
+Stamina's own MCM switch is untouched: with it off, no soldier has a pool and the role does nothing. Limit: the multipliers are copied once, when a soldier is enrolled, so a hero enrolled as a captain before he is named general keeps the captain's multipliers. The commander and captain rows carry no stamina trait today, so nothing differs; a row that gains one needs a re-enrolment hook first.
 
 | People | Pool | Regeneration | Pointer |
 |---|---|---|---|
@@ -317,6 +332,7 @@ saved value over a later default (`python tools/check_mcm_default_flips.py`).
 |------|---------|
 | `Main/Features/Stamina/StaminaModule.cs` | Feature module: services, the mission logic, the patch category |
 | `Main/Features/Stamina/StaminaService.cs` | The rules: pool, profile, costs, the drain and regeneration step, the bands |
+| `Main/Features/Stamina/Hooks/StaminaHooks.cs` | Also `RegenBoost`: the hook an aura feature sets for a recovery boost (#1652 slice 7) |
 | `Main/Features/Stamina/Domain/StaminaEconomy.cs`, `StaminaPeoples.cs`, `StaminaTuning.cs` | The numbers, immutable once loaded |
 | `Main/Features/Stamina/Domain/StaminaLockRules.cs`, `StaminaInputRules.cs` | The lock path and what the strip removes |
 | `Main/Features/Stamina/Domain/StaminaRefreshQueue.cs` | Which soldiers get their stats recomputed this frame |
@@ -358,6 +374,8 @@ saved value over a later default (`python tools/check_mcm_default_flips.py`).
   opponent, 60% parried): spike S4 measures them, and the constants at the top of the file take the result.
 - `StaminaPeoplesTests`: the profile (race, culture, the limits, exempt peoples), the armour factor, hero
   level, the `peoples` and `armour` sections, and the shipped names against the mod's race list and id sheet.
+- `StaminaRoleTests`: the role multiplier (multiplied in before the clamp, a null or bad one changes nothing, an
+  exempt people stays exempt), the unset hook, and the two wiring pins (`Enrol` asks the hook; Stamina names no Troop Roles type).
 - `StaminaConfigProviderTests`: missing and broken files, every range and order rule, unknown names, the
   shipped file against the compiled defaults.
 - `StaminaChecksAndSettingsTests`: every pass, fail and skip branch of the three checks; the cost scale.

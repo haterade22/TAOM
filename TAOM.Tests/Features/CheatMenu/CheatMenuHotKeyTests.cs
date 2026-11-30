@@ -99,6 +99,7 @@ public class CheatMenuHotKeyTests
             TaomSeatHotKeyCategory.HideTheInterfaceKeyId,
             TaomMarshalHotKeyCategory.QueueKeyId, TaomMarshalHotKeyCategory.MarkKeyId, TaomMarshalHotKeyCategory.KeepWidthsKeyId,
             TaomMarshalHotKeyCategory.FireModeKeyId, TaomMarshalHotKeyCategory.WordKeyId, TaomMarshalHotKeyCategory.HoldLineKeyId,
+            TaomMarshalHotKeyCategory.MarchAndFightKeyId, TaomMarshalHotKeyCategory.GuardKeyId,
         };
 
         Assert.IsTrue(TaomCheatMenuHotKeyCategory.OpenCheatMenuKeyId > others.Max(),

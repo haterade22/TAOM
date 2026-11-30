@@ -520,3 +520,54 @@ Record each pending feature's module, source file, exact keys and English text, 
 | `taom_mcm_HordePlunderApplyToPlayer_hint` | When ON (default), your own raids get the bonus when your culture is one of these realms. When OFF, your raids pay as normal (AI lords still get it if 'Apply To AI Lords' is on). | MCM switch tooltip |
 | `taom_mcm_HordePlunderApplyToAi` | Apply To AI Lords | MCM switch |
 | `taom_mcm_HordePlunderApplyToAi_hint` | When ON (default), AI lords of these realms get the raid bonus and choose raids more often. When OFF, they raid and loot as normal (you still get it if 'Apply To Player' is on). | MCM switch tooltip |
+
+## Weapon Choice (#1666)
+
+- Status: pending project-lead translation pass.
+- Source: [issue #1666](https://github.com/haterade22/TAOM/issues/1666).
+- Module: TAOM.
+- English source: `Main/_Module/ModuleData/taom_module_strings.xml`, the rows harvested from `TaomSettings.cs` on 2026-11-29.
+- Target languages: BR, CNs, CNt, DE, FR, IT, JP, KO, PL, RU, SP, TR.
+- "Polearm" is the weapon class (spear, pike, glaive); "sidearm" is the sword, axe or mace carried beside it. Keep the numbers as written.
+
+| Key | English source | Context |
+| --- | --- | --- |
+| `taom_mcm_group_weapon_choice` | Weapon Choice | MCM group name under Battle Tactics |
+| `taom_mcm_WeaponFavorBySituation` | Weapon Favour by Situation | MCM switch |
+| `taom_mcm_WeaponFavorBySituation_hint` | An AI foot soldier who carries both a polearm and a sword, axe or mace picks between them by the fight. In a siege or sally-out he prefers the sidearm, because a spear or pike is a poor weapon in the press on the walls. In a field battle he prefers the one he is more skilled with. Soldiers who carry a bow or crossbow, riders and soldiers with a single melee weapon are not affected. Applies to both sides, your own troops included. The preference is set when a soldier's stats are computed, mostly as he enters the battle, so a change made during a battle shows fully in the next one. Default: on. | MCM hint |
+| `taom_mcm_PolearmsAgainstCavalry` | Polearms Against Cavalry | MCM switch |
+| `taom_mcm_PolearmsAgainstCavalry_hint` | In a field battle, when enemy melee cavalry rides at a foot formation, its soldiers who carry a polearm but hold a sword, axe or mace draw the polearm, and keep preferring it until the horse ride clear. A soldier with a shield draws only a polearm he can use beside it. Soldiers who are fleeing, mid-swing, carrying a banner or working a siege engine are not ordered to draw, and soldiers who carry a bow or crossbow are left out. Applies to both sides, your own troops included; never to you. Not active in a co-op session. Default: on. | MCM hint |
+| `taom_mcm_WeaponSkillFavor` | Skill Favour | MCM slider |
+| `taom_mcm_WeaponSkillFavor_hint` | How strongly a soldier in a field battle prefers the weapon he is more skilled with, polearm or sidearm. 1.00 is no preference; higher values make the choice firmer. Needs Weapon Favour by Situation. Default: 1.30. | MCM hint |
+| `taom_mcm_SiegePolearmFavor` | Siege Polearm Favour | MCM slider |
+| `taom_mcm_SiegePolearmFavor_hint` | How much a foot soldier still likes his polearm in a siege or sally-out. 1.00 is the engine's own choice; lower values send him to his sidearm more often. Needs Weapon Favour by Situation. Default: 0.50. | MCM hint |
+| `taom_mcm_ChargePolearmFavor` | Charge Polearm Favour | MCM slider |
+| `taom_mcm_ChargePolearmFavor_hint` | How strongly a foot soldier prefers his polearm while enemy cavalry rides at his formation. 1.00 is the engine's own choice; higher values keep the polearm in his hands. Needs Polearms Against Cavalry. Default: 3.00. | MCM hint |
+
+## Minimum war length before a War of the Ring victory (#1665)
+
+- Status: pending project-lead translation pass.
+- Source: [issue #1665](https://github.com/haterade22/TAOM/issues/1665).
+- Module: TAOM.
+- English source: `Main/_Module/ModuleData/taom_module_strings.xml`, the two `taom_mcm_MomentumMinWarDays` rows.
+- Target languages: BR, CNs, CNt, DE, FR, IT, JP, KO, PL, RU, SP, TR.
+- Keep the numbers 84 and 168. "Victory" and "War of the Ring" match the wording of the other Momentum settings.
+
+| Key | English source | Context |
+| --- | --- | --- |
+| `taom_mcm_MomentumMinWarDays` | Minimum War Days Before Victory | MCM slider under War of the Ring/Momentum |
+| `taom_mcm_MomentumMinWarDays_hint` | Days the full War of the Ring must last before either side can win, by the threshold or by destroying the other side. A year is 84 days. Default 168 (two years). | MCM slider tooltip |
+
+## The archers' lines inside a spear ring (#1652)
+
+- Status: pending project-lead translation pass.
+- Source: [issue #1652](https://github.com/haterade22/TAOM/issues/1652).
+- Module: TAOM.
+- English source: `Main/_Module/ModuleData/taom_module_strings.xml`, the two `BehaviorShelterInRing` rows.
+- Target languages: BR, CNs, CNt, DE, FR, IT, JP, KO, PL, RU, SP, TR.
+- Preserve `{TROOP_NAMES_BEGIN}`, `{?IS_PLURAL}`, `{?}`, `{\?}` and `{TROOP_NAMES_END}` exactly in the second row, as in the `taom_behavior_f6.set_spears` row beside it.
+
+| Key | English source | Context |
+| --- | --- | --- |
+| `taom_behavior.shelter_in_ring` | Shelter inside the ring of spears and keep shooting | The sergeant's order text for AI archers who stand inside their spearmen's ring |
+| `taom_behavior_f6.shelter_in_ring` | {TROOP_NAMES_BEGIN}{?IS_PLURAL} and {?}{\?}{TROOP_NAMES_END} are sheltering inside the ring of spears. | The battle feed line after the player hands those archers to the AI (F6) |

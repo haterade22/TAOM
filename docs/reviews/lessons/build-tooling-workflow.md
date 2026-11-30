@@ -6149,6 +6149,10 @@ the saved file. A separate reopen compared camera framing and verified
 packed dependencies. Preflight the queued views against the exact saved
 blend before starting a long render.
 [Mirkwood build record](../../kitbash/mirkwood-kit.md#updated-render-proof)
+
+### A judge that reads check lines reads the feature's error lines too (#1649, 2026-11-29)
+
+The command trial runner got a pattern for a failed `taom.troop-roles.*` check line and nothing for the feature's `[ERROR]` lines, while the manifest for the same issue counts three of those error lines as a fail. A run whose mission end threw would have passed the runner and failed the manifest. **Why missed:** the builder's scope in `tools/` was the step tuple and the failed-check pattern; its report said the error scan was left out, and the orchestrator did not pick that up. **Prevent:** when a feature gets a trial step, add its error scan in the same change (its tag, its config provider and its patch category, as `STAMINA_ERROR` does), and read a builder's "I did not" list as work owed, not as a note. **Source:** [RCA](../rca-troop-roles-2026-11-29.md) F6.
 ### A merge resolved to a tested tree is checked against trunk as it is at the commit, not as it was fetched (PR batch #1614 to #1617, 2026-11-27)
 
 - **Why missed:** after #1614 was squashed, the stacked #1617 conflicted with trunk. The tested combined
@@ -6175,3 +6179,11 @@ blend before starting a long render.
   When a stacked base PR lands as a squash, the next PR conflicts with its whole diff: merge it with the
   tested review tree as the result, after `git diff origin/<base> <review tree before this PR>` is empty.
 - **Source:** this batch; review-outside-pr batch mode steps 5 and 7.
+
+### A tool that reads the install fails on an id it cannot class, not on an empty registry
+
+**Why missed:** `tools/weapon_kit_report.py` promised exit 2 when the install could not be read and guarded that with `if not classes`. Vanilla alone fills the class registry, so with the Armory missing the guard passed, 587 of 748 roster weapons had no class and the tool would have printed about 1,064 troops as unarmed with exit 0. The run on the full install was correct, which is why no test and no real run showed it.
+
+**Prevent:** A tool whose answer depends on a registry built from the install checks coverage of what it is about to judge: every id its input names must resolve, and one that does not stops the run with the count and the first ids. "The registry is not empty" proves only that one module loaded. Give the check a test with a registry that lacks one id.
+
+**Source:** `/deep-review` of #1666, 2026-11-29, Tooling lens finding 1.

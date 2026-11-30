@@ -53,6 +53,10 @@ public class MarshalPatchTests
 
         public void ArraySolved(bool click, int companies) => ArraysSolved.Add((click, companies));
 
+        public void ShapeKept(float widthBefore, float widthAsked)
+        {
+        }
+
         public void ArrayFault(Exception exception) => Fault = exception;
 
         public void MarchRequested(IReadOnlyList<MarchTarget> targets) => Marches.Add(targets.ToList());
@@ -401,6 +405,37 @@ public class MarshalPatchTests
 
         MarshalHooks.Begin(sink);
         Assert.IsTrue(MarshalHooks.KeepArray, "a new mission starts with the takeover available again");
+    }
+
+    [TestMethod]
+    public void KeepShape_IsCopiedByArm_AndOffAfterALatchedFault_UntilTheNextMission()
+    {
+        var sink = new Sink();
+        MarshalHooks.Begin(sink);
+        Assert.IsFalse(MarshalHooks.KeepShape);
+        MarshalHooks.Arm(queue: false, keepWidths: false, keepArray: false, arriveTogether: false, keepShape: true);
+        Assert.IsTrue(MarshalHooks.KeepShape);
+
+        MarshalHooks.LatchArrayOff(new InvalidOperationException("layout broke"));
+        MarshalHooks.Arm(queue: false, keepWidths: false, keepArray: false, arriveTogether: false, keepShape: true);
+        Assert.IsFalse(MarshalHooks.KeepShape, "the setting copied on the next frame does not undo the latch");
+
+        MarshalHooks.Begin(sink);
+        MarshalHooks.Arm(queue: false, keepWidths: false, keepArray: false, arriveTogether: false, keepShape: true);
+        Assert.IsTrue(MarshalHooks.KeepShape);
+        MarshalHooks.Clear();
+        Assert.IsFalse(MarshalHooks.KeepShape);
+    }
+
+    [TestMethod]
+    public void Array_WithBothSettingsOff_RunsVanillaAtTheFirstTest()
+    {
+        var sink = new Sink();
+        MarshalHooks.Begin(sink);
+        MarshalHooks.Arm(queue: false, keepWidths: false, keepArray: false, arriveTogether: false, keepShape: false);
+
+        Assert.IsTrue(RunArray(vertical: true, out _));
+        Assert.IsNull(sink.Fault);
     }
 
     [TestMethod]

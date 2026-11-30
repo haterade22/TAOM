@@ -165,8 +165,8 @@ public class WarOfTheRingMomentumBehavior : CampaignBehaviorBase
         }
 
         // Authority already established above — only the feature toggle remains.
-        if (_settings.MomentumEnabled)
-            _enrollmentService.SweepEnrollment(state);
+        if (_settings.MomentumEnabled && _enrollmentService.SweepEnrollment(state))
+            _victoryService.NoteWarStart(state, _snapshotAdapter.GetElapsedCampaignDays());
     }
 
     private void OnDailyTick()
@@ -190,7 +190,7 @@ public class WarOfTheRingMomentumBehavior : CampaignBehaviorBase
         if (!state.HasWarStarted || state.HasWarEnded)
             return;
 
-        var outcome = _victoryService.CheckAndApplyVictory(state);
+        var outcome = _victoryService.CheckAndApplyVictory(state, _snapshotAdapter.GetElapsedCampaignDays());
         if (outcome != WarOutcome.None)
         {
             ShowVictoryInquiry(outcome);
@@ -302,7 +302,7 @@ public class WarOfTheRingMomentumBehavior : CampaignBehaviorBase
         if (!_enrollmentService.RemoveKingdom(state, kingdom?.StringId))
             return;
 
-        var outcome = _victoryService.CheckAndApplyVictory(state);
+        var outcome = _victoryService.CheckAndApplyVictory(state, _snapshotAdapter.GetElapsedCampaignDays());
         if (outcome != WarOutcome.None)
         {
             ShowVictoryInquiry(outcome);

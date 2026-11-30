@@ -1,6 +1,7 @@
 using System;
 using TAOM.Core.Logging;
 using TAOM.Core.Validation;
+using TAOM.Features.LifeDeathOption;
 using TAOM.Features.StoryMissions.Domain;
 
 namespace TAOM.Features.Autorun.Scenario;
@@ -38,6 +39,8 @@ internal sealed partial class ScenarioAutorunDriver
     private StoryOutcome? _verdict;
     private readonly System.Text.StringBuilder _commandsText = new();
     private readonly System.Collections.Generic.List<string> _commandOutputs = new();
+
+    private int _lifeDeathOffered = -1;
 
     public ScenarioAutorunDriver(ScenarioPlan plan, ICampaignAutorunHost host, IModLogger logger, IOutcomeLog outcomes)
     {
@@ -151,6 +154,7 @@ internal sealed partial class ScenarioAutorunDriver
             _host.FinishVideo();
         else if (screen == AutorunScreen.CharacterCreation)
         {
+            SetLifeDeathOption();
             if (_host.TryFinishCreation(_plan.Culture, out var problem))
                 Enter(Phase.WaitMap);
             else if (problem != null)
@@ -387,6 +391,7 @@ internal sealed partial class ScenarioAutorunDriver
         Guarded("log the result", () => _logger.LogInfo(Prefix + "done reason=" + reason + " scenario=" + _plan.Scenario + DoneDetail(facts)
             + " quit=" + (_plan.Quit ? 1 : 0)));
         Guarded("report the outcome", () => ScenarioOutcomes.Report(_outcomes, _plan, facts));
+        Guarded("report the birth and aging check", () => ReportLifeDeath(reason));
         Guarded("end the campaign", _host.EndCampaign);
     }
 
@@ -410,6 +415,31 @@ internal sealed partial class ScenarioAutorunDriver
         var title = _host.HideInquiry();
         if (title != null && ScenarioRules.TitleLogged(++_inquiries))
             _logger.LogInfo(Prefix + "inquiry hidden n=" + _inquiries + " phase=" + _phase + " title=" + title);
+    }
+
+    /// <summary>
+    /// Once, at the first character creation tick, before the culture stage finishes: the engine reads the switch when creation ends
+    /// (AgingCampaignBehavior.OnCharacterCreationIsOver ages the start's children only while it is on). <see cref="_lifeDeathOffered"/> stays -1 until then.
+    /// </summary>
+    private void SetLifeDeathOption()
+    {
+        if (_plan.LifeDeath == ScenarioPlan.LifeDeathUnset || _lifeDeathOffered >= 0)
+            return;
+
+        _lifeDeathOffered = _host.SetCreationOption(LifeDeathOptionService.OptionId, _plan.LifeDeath);
+        _logger.LogInfo(Prefix + "creation option " + LifeDeathOptionService.OptionId + "=" + _plan.LifeDeath + " offered=" + _lifeDeathOffered);
+    }
+
+    private void ReportLifeDeath(string reason)
+    {
+        if (_plan.LifeDeath == ScenarioPlan.LifeDeathUnset)
+            return;
+
+        var (pass, detail) = LifeDeathCheck.Judge(_plan.LifeDeath, Math.Max(_lifeDeathOffered, 0), reason, _host.LifeDeathFacts);
+        if (pass)
+            _outcomes.Pass(ScenarioOutcomes.LifeDeathId, "", detail);
+        else
+            _outcomes.Fail(ScenarioOutcomes.LifeDeathId, "", detail);
     }
 
     private void Enter(Phase next)

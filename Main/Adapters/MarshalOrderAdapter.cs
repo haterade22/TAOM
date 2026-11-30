@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using TaleWorlds.Core;
+using TaleWorlds.Engine;
 using TaleWorlds.Library;
 using TaleWorlds.MountAndBlade;
 using TAOM.Core.Logging;
@@ -43,6 +44,8 @@ internal sealed class MarshalOrderAdapter : IMarshalOrderAdapter
 
     public event Action? PlayerTeamChanged;
 
+    public event Action<IReadOnlyList<int>, float, float, StanceKind, float>? MoveGiven;
+
     public double Now => Mission.Current?.CurrentTime ?? 0.0;
 
     public bool IsDeployment => Mission.Current?.Mode == MissionMode.Deployment;
@@ -84,6 +87,21 @@ internal sealed class MarshalOrderAdapter : IMarshalOrderAdapter
         var companies = new List<int>(selected.Count);
         foreach (var formation in selected)
             companies.Add(formation.Index);
+        return companies;
+    }
+
+    public IReadOnlyList<int> OwnCompanies()
+    {
+        var formations = Mission.Current?.PlayerTeam?.FormationsIncludingSpecialAndEmpty;
+        if (formations == null)
+            return Array.Empty<int>();
+        var companies = new List<int>();
+        foreach (var formation in formations)
+        {
+            if (formation.CountOfUnits > 0)
+                companies.Add(formation.Index);
+        }
+
         return companies;
     }
 
@@ -280,7 +298,27 @@ internal sealed class MarshalOrderAdapter : IMarshalOrderAdapter
             _onTarget++;
     }
 
+    public StanceKind StanceOf(object payload) => (payload as MarshalOrderPayload)?.Stance ?? StanceKind.None;
+
+    public bool ClearsStance(object payload) => payload is MarshalOrderPayload order && MarshalOrderPayload.ClearsQueue(order.Type);
+
     public bool TryPoint(object payload, out float x, out float y, out float z) => ((MarshalOrderPayload)payload).TryPoint(out x, out y, out z);
+
+    public RouteRead ReadRoute(int company)
+    {
+        var formation = FormationOf(company);
+        if (formation == null || formation.CountOfUnits <= 0)
+            return RouteRead.None(company);
+        var here = formation.CurrentPosition;
+        var position = new RoutePoint(here.x, here.y, formation.CachedMedianPosition.GetGroundVec3().z);
+        var order = formation.OrderPositionIsValid ? formation.OrderGroundPosition : new Vec3(float.NaN, float.NaN, float.NaN, -1f);
+        var target = formation.TargetFormation;
+        var aimed = target != null && target.CountOfUnits > 0;
+        var there = aimed ? target!.CurrentPosition : default;
+        var targetPoint = aimed ? new RoutePoint(there.x, there.y, target!.CachedMedianPosition.GetGroundVec3().z) : default;
+        var alone = MarshalRouteRules.PlayerAlone(formation.CountOfUnits, ReferenceEquals(Mission.Current?.MainAgent?.Formation, formation));
+        return new RouteRead(company, position, WalkUnderWay(company), new RoutePoint(order.x, order.y, order.z), aimed, targetPoint, alone);
+    }
 
     public IReadOnlyList<MarchLeg> ReadMarch(IReadOnlyList<MarchTarget> targets)
     {
@@ -360,12 +398,16 @@ internal sealed class MarshalOrderAdapter : IMarshalOrderAdapter
     {
         var direct = MarshalOrderPayload.ClearsQueue(orderType) ? DirectOrder : null;
         var advance = orderType == OrderType.Advance ? AdvanceGiven : null;
-        if ((direct == null && advance == null) || appliedFormations.Count == 0)
+        var stance = MarshalHooks.StanceHeld;
+        var moved = orderType == OrderType.Move && stance != StanceKind.None ? MoveGiven : null;
+        if ((direct == null && advance == null && moved == null) || appliedFormations.Count == 0)
             return;
         var companies = new List<int>(appliedFormations.Count);
         foreach (var formation in appliedFormations)
             companies.Add(formation.Index);
         direct?.Invoke(companies);
         advance?.Invoke(companies);
+        if (moved != null && delegateParams.Length > 0 && delegateParams[0] is WorldPosition point)
+            moved(companies, point.AsVec2.x, point.AsVec2.y, stance, point.GetGroundZ());
     }
 }

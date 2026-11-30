@@ -336,6 +336,46 @@
 				name="Cleanface" />
     </tattoo_tags>
   </BodyProperty>
+  <!-- KEY 2026-11-23: hill troll test template, slimmer body morph than fighter_cave_troll (0.983/1 pushed the belly into the 2H hammer); kept for a future hill troll lord; no user since 2026-11-29 (lord_key_troll_test removed) -->
+  <BodyProperty
+		id="fighter_hill_troll_key">
+    <BodyPropertiesMin
+			version="4"
+			age="30"
+			weight="0.25"
+			build="0.25"
+			key="000000054000200079766434475CDCAAC34E866255A096777441DA49838BF6A5FF1F162407A7B7A5FF0FF0001000000F0000000000000027000000003CE40000" />
+    <BodyPropertiesMax
+			version="4"
+			age="40"
+			weight="0.25"
+			build="0.25"
+			key="000000054000200079766434475CDCAAC34E866255A096777441DA49838BF6A5FF1F16240AA7B7A5FF0FF0001000000F000000000000002A000000003D4C0000" />
+    <hair_tags>
+      <hair_tag
+				name="empire" />
+      <hair_tag
+				name="sturgia" />
+      <hair_tag
+				name="battania" />
+      <hair_tag
+				name="khuzait" />
+    </hair_tags>
+    <beard_tags>
+      <beard_tag
+				name="empire" />
+      <beard_tag
+				name="sturgia" />
+      <beard_tag
+				name="battania" />
+      <beard_tag
+				name="khuzait" />
+    </beard_tags>
+    <tattoo_tags>
+      <tattoo_tag
+				name="Cleanface" />
+    </tattoo_tags>
+  </BodyProperty>
   <BodyProperty
 		id="fighter_uruk_hai">
     <BodyPropertiesMin

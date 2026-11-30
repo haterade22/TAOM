@@ -4,6 +4,7 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 using TAOM.Client.Features.SeatOfSeeing.Trial;
 using TAOM.Features.SeatOfSeeing.Domain;
 using TAOM.Features.Stamina;
+using TAOM.Features.TroopRoles;
 
 namespace TAOM.Tests.Features.SeatOfSeeing;
 
@@ -215,6 +216,59 @@ public class CommandTrialRunTests
         CommandTrialRun.Reset();
 
         Assert.IsFalse(StaminaSettingsProvider.TrialOn);
+    }
+
+    [TestMethod]
+    public void Arm_WithTheRolesStep_TurnsTheRolesSwitchOn_AndAnyOtherListLeavesItOff()
+    {
+        Arm("out=E:/trial-out", "steps=roles_battle");
+        Assert.IsTrue(TroopRoleSettingsProvider.TrialOn);
+        Assert.IsFalse(StaminaSettingsProvider.TrialOn, "the two switches are independent");
+
+        Arm("out=E:/trial-out", "steps=enter,fly");
+        Assert.IsFalse(TroopRoleSettingsProvider.TrialOn);
+
+        Arm("out=E:/trial-out");
+        Assert.IsFalse(TroopRoleSettingsProvider.TrialOn);
+    }
+
+    [TestMethod]
+    public void Finish_KeepsTheRolesSwitch_BecauseTheMissionEndWritesItsLines_AndCloseGivesItBack()
+    {
+        Arm("out=E:/trial-out", "steps=enter,roles_battle");
+
+        CommandTrialRun.Finish("final");
+
+        Assert.IsTrue(TroopRoleSettingsProvider.TrialOn, "the check lines of the mission end read the settings the steps ran on");
+
+        CommandTrialRun.Close();
+
+        Assert.IsFalse(TroopRoleSettingsProvider.TrialOn);
+        Assert.AreEqual("final", CommandTrialRun.Outcome, "closing changes nothing else");
+    }
+
+    [TestMethod]
+    public void Reset_ClearsTheRolesSwitch()
+    {
+        Arm("out=E:/trial-out", "steps=roles_battle");
+
+        CommandTrialRun.Reset();
+
+        Assert.IsFalse(TroopRoleSettingsProvider.TrialOn);
+    }
+
+    [TestMethod]
+    public void Script_LogsTheRolesSwitch_OnlyForARolesRun()
+    {
+        Arm("out=E:/trial-out", "steps=roles_battle");
+        Assert.IsNotNull(Script());
+        StringAssert.EndsWith(_log.Lines.Single(), "steps=roles_battle roles_switch=on");
+
+        CommandTrialRun.Reset();
+        _log.Lines.Clear();
+        Arm("out=E:/trial-out", "steps=enter,fly");
+        Assert.IsNotNull(Script());
+        Assert.IsFalse(_log.Lines.Single().Contains("roles_switch"));
     }
 
     [TestMethod]

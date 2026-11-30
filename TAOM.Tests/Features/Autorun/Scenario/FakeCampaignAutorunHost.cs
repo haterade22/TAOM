@@ -228,4 +228,18 @@ internal sealed class FakeCampaignAutorunHost : ICampaignAutorunHost
         OfferChoices.Add((string.Join("|", optionIds), botPlays));
         return OfferedOptions.FirstOrDefault(optionIds.Contains);
     }
+
+    public int OptionOffers = 1;
+    public readonly List<string> OptionsSet = new();
+    public int CreationCallsWhenOptionSet = -1;
+    public LifeDeathFacts LifeDeathFactsValue = new(false, 0, 0, 0);
+
+    public int SetCreationOption(string optionId, float value)
+    {
+        OptionsSet.Add(optionId + "=" + value.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        CreationCallsWhenOptionSet = CreationCalls;
+        return OptionOffers;
+    }
+
+    public LifeDeathFacts LifeDeathFacts => LifeDeathFactsValue;
 }

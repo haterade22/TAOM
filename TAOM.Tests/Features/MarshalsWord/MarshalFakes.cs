@@ -68,6 +68,14 @@ internal sealed class FakeMarshalOrders : IMarshalOrderAdapter
 
     public event Action? PlayerTeamChanged;
 
+    public event Action<IReadOnlyList<int>, float, float, StanceKind, float>? MoveGiven;
+
+    internal void RaiseMoveGiven(StanceKind kind, float x, float y, params int[] companies) => MoveGiven?.Invoke(companies, x, y, kind, float.NaN);
+
+    internal void RaiseMoveGivenAt(StanceKind kind, float x, float y, float z, params int[] companies) => MoveGiven?.Invoke(companies, x, y, kind, z);
+
+    internal bool HasMoveListeners => MoveGiven != null;
+
     internal void RaiseDirectOrder(params int[] companies) => DirectOrder?.Invoke(companies);
 
     internal void RaiseAdvanceGiven(params int[] companies) => AdvanceGiven?.Invoke(companies);
@@ -83,6 +91,10 @@ internal sealed class FakeMarshalOrders : IMarshalOrderAdapter
     public void Detach() => Detached++;
 
     public IReadOnlyList<int> SelectedCompanies() => Selected.ToList();
+
+    internal readonly List<int> Own = new();
+
+    public IReadOnlyList<int> OwnCompanies() => Own.ToList();
 
     public bool IsControllable(int company) => !Lost.Contains(company);
 
@@ -105,6 +117,14 @@ internal sealed class FakeMarshalOrders : IMarshalOrderAdapter
         return IssueResult;
     }
 
+    internal readonly Dictionary<object, StanceKind> Stances = new();
+
+    public StanceKind StanceOf(object payload) => Stances.TryGetValue(payload, out var kind) ? kind : StanceKind.None;
+
+    internal readonly HashSet<object> KeepsStance = new();
+
+    public bool ClearsStance(object payload) => !KeepsStance.Contains(payload);
+
     public bool TryPoint(object payload, out float x, out float y, out float z)
     {
         x = y = z = 0f;
@@ -115,6 +135,10 @@ internal sealed class FakeMarshalOrders : IMarshalOrderAdapter
         z = fake.Z;
         return true;
     }
+
+    internal readonly Dictionary<int, RouteRead> Routes = new();
+
+    public RouteRead ReadRoute(int company) => Routes.TryGetValue(company, out var route) ? route : RouteRead.None(company);
 
     public IReadOnlyList<MarchLeg> ReadMarch(IReadOnlyList<MarchTarget> targets)
     {
@@ -149,6 +173,8 @@ internal sealed class FakeMarshalScreen : TAOM.Client.Adapters.IMarshalScreenAda
     internal readonly List<MarshalMessage> Said = new();
     internal readonly List<IReadOnlyList<TAOM.Client.Adapters.MarshalFlagPoint>> Shown = new();
     internal readonly List<string> Calls = new();
+    internal readonly List<IReadOnlyList<ArrowPiece>> ShownArrows = new();
+    internal readonly List<string> ArrowCalls = new();
     internal int Hidden;
     internal int Dropped;
     internal Exception? HideThrows;
@@ -156,6 +182,10 @@ internal sealed class FakeMarshalScreen : TAOM.Client.Adapters.IMarshalScreenAda
     public bool PlayerTeamExists { get; set; } = true;
 
     public void Say(MarshalMessage message) => Said.Add(message);
+
+    internal readonly List<(MarshalMessage Message, int Count)> SaidWithCount = new();
+
+    public void SayCount(MarshalMessage message, int count) => SaidWithCount.Add((message, count));
 
     public void ShowFlags(IReadOnlyList<TAOM.Client.Adapters.MarshalFlagPoint> points) => Shown.Add(points.ToList());
 
@@ -172,6 +202,12 @@ internal sealed class FakeMarshalScreen : TAOM.Client.Adapters.IMarshalScreenAda
         Dropped++;
         Calls.Add("drop");
     }
+
+    public void ShowArrows(IReadOnlyList<ArrowPiece> pieces) => ShownArrows.Add(pieces.ToList());
+
+    public void HideArrows() => ArrowCalls.Add("hide");
+
+    public void DropArrows() => ArrowCalls.Add("drop");
 }
 
 internal sealed class FakeMarshalSettings : IMarshalSettingsProvider
@@ -179,6 +215,8 @@ internal sealed class FakeMarshalSettings : IMarshalSettingsProvider
     public bool Enabled { get; set; } = true;
 
     public bool KeepArray { get; set; } = true;
+
+    public bool KeepShape { get; set; } = true;
 
     public bool ArriveTogether { get; set; } = true;
 
@@ -191,6 +229,12 @@ internal sealed class FakeMarshalSettings : IMarshalSettingsProvider
     public bool SpacingRepair { get; set; } = true;
 
     public bool ThrowersFirst { get; set; } = true;
+
+    public bool OrderArrows { get; set; } = true;
+
+    public bool Stances { get; set; } = true;
+
+    public float GuardRadius { get; set; } = 40f;
 }
 
 /// <summary>

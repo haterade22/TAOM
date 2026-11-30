@@ -196,6 +196,22 @@ fail = [
 absence = "not-reached"
 
 [[check]]
+id = "taom.seat-of-seeing.time-buttons"
+needs = "in a single player battle take the Seat (Q unless rebound) with Time buttons on, then click Slower, Pause or resume and Faster at the top centre of the screen"
+reached = ['\[Check\] id=taom\.seat-of-seeing\.time-buttons result=pass']
+pass = [
+  '\[Check\] id=taom\.seat-of-seeing\.time-buttons result=pass event=shown$',
+  '\[Check\] id=taom\.seat-of-seeing\.time-buttons result=pass event=click key=(Slow|Stay|Quicken)$',
+]
+fail = [
+  '\[Check\] id=taom\.seat-of-seeing\.fault result=fail',
+  '\[SeatOfSeeing\]\[TimeButtons\] the time buttons (?:failed|could not|layer failed|prefab is missing)',
+]
+# The shown line is written once a run, the first time the buttons rise; each click line once a run for each button. The click's own effect is
+# the time check's level, stay and resume lines, because a click presses the same key. A click on a greyed button writes nothing.
+absence = "not-reached"
+
+[[check]]
 id = "taom.seat-of-seeing.rise"
 needs = "with Rise to give orders on and your hero's view in third person in a field battle or a siege (the Seat down), open the order panel"
 reached = ['\[Check\] id=taom\.seat-of-seeing\.rise result=pass']
@@ -315,6 +331,18 @@ reached = ['\[Check\] id=taom\.marshals-word\.declined result=skip']
 pass = ['\[Check\] id=taom\.marshals-word\.declined result=skip mission=[0-9]+ reason=(none-selected|not-allowed|deployment|ai-controlled)$']
 fail = ['\[Check\] id=taom\.marshals-word\.fault result=fail']
 # The decline path is judged by its line: it must name its reason, and vanilla runs the order at once.
+absence = "not-reached"
+
+[[check]]
+id = "taom.marshals-word.shape-kept"
+needs = "put one company in Column, Circle, Square or Skein and, with the order panel open, drag a long line on the ground (Keep the Shape on)"
+reached = ['\[Check\] id=taom\.marshals-word\.shape-kept result=pass']
+pass = ['\[Check\] id=taom\.marshals-word\.shape-kept result=pass mission=[0-9]+ kind=drag companies=1$']
+fail = [
+  '\[Check\] id=taom\.marshals-word\.fault result=fail',
+  '\[Check\] id=taom\.marshals-word\.array result=fail',
+]
+# A drag of one shaped company is laid out by the same prefix as a group; a fail line on the array id is that prefix throwing.
 absence = "not-reached"
 
 [[check]]
@@ -607,6 +635,39 @@ fail = [
 # reason=mean or reason=max is a fail; a skip with reason=too-few-calls is NOT REACHED. If the first run fails it, an exclusion of the target from the patch shield is the first thing to try (build-spec 9.4).
 absence = "not-reached"
 
+[[check]]
+id = "taom.marshals-word.arrows"
+needs = "in a single-player battle with Paths of the Host on, select a company, open the order panel and give it a Move order far away: the first show of arrows on the ground writes one pass line with the arrow count (one arrow per leg)"
+reached = ['\[Check\] id=taom\.marshals-word\.arrows result=(pass|fail)']
+pass = ['\[Check\] id=taom\.marshals-word\.arrows result=pass mission=[0-9]+ arrows=[1-9][0-9]*$']
+fail = [
+  '\[Check\] id=taom\.marshals-word\.fault result=fail',
+]
+# Written once per mission, at the first refresh that drew at least one arrow. The line proves the road was read and handed to the pool; that the arrows lie on the ground and point along it is for a person (the human claim below).
+absence = "not-reached"
+
+[[check]]
+id = "taom.marshals-word.stance"
+needs = "in a single-player battle with Ride to Ruin, Keep Watch on, hold the Ride to Ruin key (default Semicolon) with the order panel open, give a company a Move past an enemy company, and let the enemy come near; then hold the Keep Watch key (default Apostrophe), give a Move, and let an enemy company walk into its circle: each stance writes a pass line when it engages, and another when it walks on, walks back to its point or arrives"
+reached = ['\[Check\] id=taom\.marshals-word\.stance result=(pass|fail)']
+pass = [
+  '\[Check\] id=taom\.marshals-word\.stance result=pass mission=[0-9]+ stance=(march|guard) event=engaged company=[0-9]+$',
+  '\[Check\] id=taom\.marshals-word\.stance result=pass mission=[0-9]+ stance=(march|guard) event=(resumed|returned|arrived) company=[0-9]+$',
+]
+fail = [
+  '\[Check\] id=taom\.marshals-word\.fault result=fail',
+]
+# One line per mission, stance and event. The lines prove the table and the driver's orders; that the company charges, shoots, holds and faces as ordered is for a person (the human claims below).
+absence = "not-reached"
+
+[[human]]
+claim = "Ride to Ruin: a company given a Move with the Ride to Ruin key held charges an enemy company that comes within reach of its road (foot about 35 m, riders about 60 m), archers stop and shoot instead, and each walks on to the same point when the enemy is gone or has been out of reach for two seconds; it ends on arrival"
+
+[[human]]
+claim = "Keep Watch: a company given a Move with the Keep Watch key held walks there and holds, charges an enemy company that enters the circle around the point (40 m by default), walks back to the point facing as it was ordered, and keeps guarding until it gets any other order; archers hold and shoot"
+
+[[human]]
+claim = "one long arrow per leg on the ground shows each selected company's road: a shaft along the leg and one head at its end pointing the way the company goes, bright green along its walk and its queued steps in order, bright red to the enemy company it charges or marks; the shaft follows the ground over hills, even in a siege, and the arrows go when the panel closes or Paths of the Host is turned off"
 
 [[human]]
 claim = "the view rises over about 0.7 seconds, then flies with WASD, Space and Z (game keys 14 and 15, rebindable) for up and down, the wheel for height and the mouse to look; the hero takes no movement or combat input"

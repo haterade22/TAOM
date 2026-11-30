@@ -57,6 +57,12 @@
 	<string id="str_key_description.TaomMarshalHotKeyCategory_544" text="{=taom_key_marshal_word_desc}Press with a company selected, and its archers who hold a drawn bow loose together. Defaults to M." />
 	<string id="str_key_name.TaomMarshalHotKeyCategory_545" text="{=taom_key_marshal_hold}Hold the Line (TAOM)" />
 	<string id="str_key_description.TaomMarshalHotKeyCategory_545" text="{=taom_key_marshal_hold_desc}Press with a company selected: its shielded foot soldiers in a shield wall, circle or square stop attacking and keep their places, and strike back for a few seconds when wounded. A charge, a retreat or a second press lets them fight. Defaults to Period." />
+	<string id="str_key_name.TaomMarshalHotKeyCategory_546" text="{=taom_key_marshal_ride_to_ruin}Ride to Ruin (TAOM)" />
+	<string id="str_key_description.TaomMarshalHotKeyCategory_546" text="{=taom_key_marshal_ride_to_ruin_desc}Hold while you give a Move or a line, and the company walks there and charges any enemy company that comes near on the way, then walks on. Archers stop and shoot instead. Defaults to Semicolon." />
+	<string id="str_key_name.TaomMarshalHotKeyCategory_547" text="{=taom_key_marshal_keep_watch}Keep Watch (TAOM)" />
+	<string id="str_key_description.TaomMarshalHotKeyCategory_547" text="{=taom_key_marshal_keep_watch_desc}Hold while you give a Move or a line, and the company holds the point and charges any enemy company that enters the circle around it, then walks back. Archers stop and shoot instead. Defaults to Apostrophe." />
+	<string id="str_key_name.TaomMarshalHotKeyCategory_548" text="{=taom_key_marshal_all_routes}Show All Routes (TAOM)" />
+	<string id="str_key_description.TaomMarshalHotKeyCategory_548" text="{=taom_key_marshal_all_routes_desc}Hold in the Seat of Seeing to show the road of every company of yours that has soldiers, beside the selected ones. Defaults to Space." />
 
 	<!-- Realm Borders (#698), under Options > Keybindings > Campaign Map. Same numbering rule as
 	     above: the trailing number is the game key id, kept in step with

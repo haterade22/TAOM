@@ -1,4 +1,5 @@
 using System;
+using TAOM.Core.Logging;
 using TAOM.Features.AdvancedCombat;
 using TAOM.Features.FordsOfWar;
 using TAOM.Features.Stamina.Domain;
@@ -111,8 +112,11 @@ public class StaminaMissionLogic : MissionLogic
     public override void OnAgentRemoved(Agent affectedAgent, Agent affectorAgent, AgentState agentState, KillingBlow blow)
     {
         base.OnAgentRemoved(affectedAgent, affectorAgent, agentState, blow);
-        if (_runtime.Armed && affectedAgent != null)
-            _runtime.Store.MarkRemoved(affectedAgent);
+        GuardedRemoval.Run("Stamina", "StaminaMissionLogic.OnAgentRemoved", () =>
+        {
+            if (_runtime.Armed && affectedAgent != null)
+                _runtime.Store.MarkRemoved(affectedAgent);
+        });
     }
 
     public override void OnAgentDeleted(Agent affectedAgent)
