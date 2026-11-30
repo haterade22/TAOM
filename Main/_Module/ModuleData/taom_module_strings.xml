@@ -4742,7 +4742,7 @@
 	<string id="taom_seat_mcm_cursor" text="{=taom_seat_mcm_cursor}Show a cursor with the order panel" />
 	<string id="taom_seat_mcm_cursor_hint" text="{=taom_seat_mcm_cursor_hint}While you are in the Seat and the order panel is open, a cursor shows and orders land where it points. Hold the middle mouse button to look around with the cursor hidden. A click on one of the panel's buttons presses it, as its number key does. Default: on." />
 	<string id="taom_seat_mcm_keep_panel" text="{=taom_seat_mcm_keep_panel}Keep the order panel open" />
-	<string id="taom_seat_mcm_keep_panel_hint" text="{=taom_seat_mcm_keep_panel_hint}While you are in the Seat, the order panel opens again after an order. Closing it yourself (Escape, the right mouse button, or the panel key) keeps it closed. With the game option that slows time (on by default) while orders are given, the whole stay in the Seat runs at quarter speed apart from one frame per order. Default: off." />
+	<string id="taom_seat_mcm_keep_panel_hint" text="{=taom_seat_mcm_keep_panel_hint}While you are in the Seat, the order panel opens again after an order. Closing it yourself (Escape, the right mouse button, or the panel key) keeps it closed. With the game option that slows time (on by default) while orders are given, the whole stay in the Seat runs at quarter speed apart from one frame per order. Does nothing while Command with the mouse is on: the panel then stays open for the whole stay in the Seat, time runs at normal speed, and the right mouse button gives an order and no longer closes the panel. Default: off." />
 	<string id="TAOM_LD_Ability_Summon_Isengard" text="{=TAOM_LD_Ability_Summon_Isengard}Uruk-hai of Isengard" />
 	<string id="TAOM_LD_Ability_Summon_Mordor" text="{=TAOM_LD_Ability_Summon_Mordor}Uruks of Mordor" />
 	<string id="TAOM_LD_Ability_WarCry_Isengard" text="{=TAOM_LD_Ability_WarCry_Isengard}The White Hand Calls" />
@@ -5029,7 +5029,7 @@
 	<string id="taom_marshal_word_given" text="{=taom_marshal_word_given}The word is given." />
 	<!-- TaomSettings.cs -->
 	<string id="taom_marshal_mcm_outlines" text="{=taom_marshal_mcm_outlines}Outlines" />
-	<string id="taom_marshal_mcm_outlines_hint" text="{=taom_marshal_mcm_outlines_hint}While the order panel is open, or while the show-indicators key (default Left Alt) is held, the soldiers of your selected companies wear a gold outline and an enemy company that one of them marks or charges wears a red one. Hold Mark, Do Not Move (default Left Ctrl) while you order a charge to mark an enemy company without moving: a mark steers archers and other ranged soldiers, and soldiers fighting hand to hand choose their own foe. This setting was renamed when its default changed to off, so a value you saved earlier was reset: turn it on again if you want it. Default: off." />
+	<string id="taom_marshal_mcm_outlines_hint" text="{=taom_marshal_mcm_outlines_hint}While the order panel is open, or while the show-indicators key (default Left Alt) is held, the soldiers of your selected companies wear a gold outline and an enemy company that one of them marks or charges wears a red one. Hold Mark, Do Not Move (default Left Ctrl) while you order a charge to mark an enemy company without moving: a mark steers archers and other ranged soldiers, and soldiers fighting hand to hand choose their own foe. This setting was renamed when its default changed to off, so a value you saved earlier was reset: turn it on again if you want it. In the Seat with Command with the mouse on, selected companies wear the outline whatever this setting says. Default: off." />
 	<!-- SeatScreenAdapter -->
 	<string id="taom_seat_hero_fell" text="{=taom_seat_hero_fell}Your hero has fallen. Press Take this soldier (Delete unless rebound) to take a soldier." />
 	<string id="taom_seat_take_nobody" text="{=taom_seat_take_nobody}There is nobody there to take." />
@@ -7606,5 +7606,17 @@
 	<string id="taom_loregreet_shagrat_gothmog" text="{=taom_loregreet_shagrat_gothmog}Lieutenant. The pass is watched." />
 	<string id="taom_loregreet_shagrat_gorbag" text="{=taom_loregreet_shagrat_gorbag}Gorbag. Keep your Morgul scum off my stairs." />
 	<!-- ===== END Lore greetings ===== -->
+	<!-- harvested by tools/harvest_literal_loc_keys.py -->
+	<!-- SeatTimeButtonsAdapter -->
+	<string id="taom_seat_time_button_paused" text="{=taom_seat_time_button_paused}Paused" />
+	<string id="taom_seat_time_button_level" text="{=taom_seat_time_button_level}{LEVEL}x" />
+	<string id="taom_seat_time_button_slower" text="{=taom_seat_time_button_slower}Slower ({KEY})" />
+	<string id="taom_seat_time_button_pause" text="{=taom_seat_time_button_pause}Pause or resume ({KEY})" />
+	<string id="taom_seat_time_button_faster" text="{=taom_seat_time_button_faster}Faster ({KEY})" />
+	<!-- TaomSettings.cs -->
+	<string id="taom_seat_mcm_company_cards" text="{=taom_seat_mcm_company_cards}Company cards" />
+	<string id="taom_seat_mcm_company_cards_hint" text="{=taom_seat_mcm_company_cards_hint}While you are in the Seat in a battle, a row of cards along the bottom of the screen shows each of your companies: its soldiers, how much of its strength is left, its morale, the ammunition of a ranged company, its role and tier, and a + while reinforcements have just joined it. Click a card to select that company, hold Ctrl or Shift to add or remove it, and double-click to fly the view to it. While the cards show, the order panel hides its own company cards. Default: on." />
+	<string id="taom_seat_mcm_time_buttons" text="{=taom_seat_mcm_time_buttons}Time buttons" />
+	<string id="taom_seat_mcm_time_buttons_hint" text="{=taom_seat_mcm_time_buttons_hint}While you are in the Seat of a battle, buttons at the top of the screen slow, pause and quicken time, as the time keys do. Default: on." />
 
 </strings>
