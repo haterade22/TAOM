@@ -10,8 +10,8 @@ namespace TAOM.Client.Features.MarshalsWord;
 /// <summary>
 /// The range arcs of the selected ranged companies (docs/features/range-arc.md): a dashed gold front arc at the engine's missile range, stretched
 /// downhill and shortened uphill. The session calls <see cref="Refresh"/> beside the order arrows; each company's soldiers are counted every
-/// <see cref="MissileRangeRules.CensusSeconds"/>, and its arc is laid again only when it moved, turned or changed range, at most every
-/// <see cref="MissileRangeRules.LaySeconds"/>. Main thread only.
+/// <see cref="MissileRangeRules.CensusSeconds"/> by <see cref="ReadCensus"/> in the mission tick, and its arc is laid again only when it moved,
+/// turned or changed range, at most every <see cref="MissileRangeRules.LaySeconds"/>. Main thread only.
 /// </summary>
 internal sealed class MarshalRangeArcs
 {
@@ -48,13 +48,8 @@ internal sealed class MarshalRangeArcs
         var ranged = 0;
         foreach (var company in selected)
         {
-            if (!_companies.TryGetValue(company, out var arc))
-            {
-                arc = new CompanyArc { Company = company };
-                _companies[company] = arc;
-            }
-
-            changed |= Count(arc, now);
+            var arc = ArcOf(company);
+            changed |= Count(arc);
             if (arc.Ranged)
                 ranged++;
         }
@@ -71,6 +66,33 @@ internal sealed class MarshalRangeArcs
 
         _screen.ShowRangeDashes(_dashes);
         _shown = true;
+    }
+
+    /// <summary>
+    /// Mission tick: counts the soldiers of each <paramref name="selected"/> company whose census is due, at real time <paramref name="now"/>.
+    /// The walk over a formation's units must not run in the screen tick, where the engine's agent tick can change the unit lists. A read that
+    /// throws is logged once, leaves that company with no arc until the next census, and never reaches the session's fault latch.
+    /// </summary>
+    internal void ReadCensus(float now, IReadOnlyList<int> selected)
+    {
+        foreach (var company in selected)
+        {
+            var arc = ArcOf(company);
+            if (arc.Counted && now < arc.CensusDue)
+                continue;
+            try
+            {
+                arc.Census = _orders.ReadRangeCensus(company);
+            }
+            catch (Exception ex)
+            {
+                arc.Census = default;
+                _outcomes.Swallowed("MarshalsWord", "RangeCensus", ex);
+            }
+
+            arc.CensusDue = now + MissileRangeRules.CensusSeconds;
+            arc.Counted = true;
+        }
     }
 
     /// <summary>Hides every arc and forgets the companies, so the next show counts and lays them afresh.</summary>
@@ -96,18 +118,22 @@ internal sealed class MarshalRangeArcs
         return _gone.Count > 0;
     }
 
-    /// <summary>Reads the census when it is due and says whether the company is ranged. True when the company stopped being ranged.</summary>
-    private bool Count(CompanyArc arc, float now)
+    private CompanyArc ArcOf(int company)
     {
-        if (!arc.Counted || now >= arc.CensusDue)
+        if (!_companies.TryGetValue(company, out var arc))
         {
-            arc.Census = _orders.ReadRangeCensus(arc.Company);
-            arc.CensusDue = now + MissileRangeRules.CensusSeconds;
-            arc.Counted = true;
+            arc = new CompanyArc { Company = company };
+            _companies[company] = arc;
         }
 
+        return arc;
+    }
+
+    /// <summary>Judges the census the mission tick read (none yet: not ranged). True when the company stopped being ranged.</summary>
+    private bool Count(CompanyArc arc)
+    {
         var census = arc.Census;
-        arc.Ranged = MissileRangeRules.IsRangedCompany(census.Units, census.Armed) && census.FlatRange >= MissileRangeRules.MinRangeMetres;
+        arc.Ranged = arc.Counted && MissileRangeRules.IsRangedCompany(census.Units, census.Armed) && census.FlatRange >= MissileRangeRules.MinRangeMetres;
         if (arc.Ranged)
             return false;
         var had = arc.Laid;

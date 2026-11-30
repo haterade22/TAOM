@@ -31,7 +31,8 @@ Patch (none) to service to adapter, as the rest of Marshal's Word:
 - `Domain/MissileRangeRules` (pure, BCL only): `IsRangedCompany`, `HeightRange`, `FrontArc`, `Dashes`, `NeedsNewArc`, the sizes and the colour.
 - `IMarshalOrderAdapter.ReadRangeCensus(company)` walks the soldiers (`Formation.ApplyActionOnEachUnit`) and answers the units, the armed, the
   median launch speed and the engine's flat range for it; `ReadRangeFront(company)` answers the centre and `Formation.Direction`.
-- `MarshalRangeArcs` (client service) keeps one record per selected company: the census every 2 s, the arc laid again only when the centre
+- `MarshalRangeArcs` (client service) keeps one record per selected company: the census every 2 s (read by `ReadCensus` in the mission tick,
+  where the agent tick cannot change the unit lists; a read that throws is logged once and leaves that company with no arc until the next census), the arc laid again only when the centre
   moved more than 1 m, the facing turned more than 2 degrees or the flat range changed more than 0.5 m, and at most every 0.5 s. It hands the
   dashes of all selected companies (at most 640) to `IMarshalScreenAdapter.ShowRangeDashes` only when one of them changed. Every ranged
   company gets an equal share of the 640 (`640 / ranged companies`), and `MissileRangeRules.FitScale` grows its dash and gap by one factor
@@ -40,7 +41,8 @@ Patch (none) to service to adapter, as the rest of Marshal's Word:
 - `RangeArcPool` (client) keeps one scene entity per dash, built once and reused, each a unit quad in vertex colour made by
   `OrderArrowPool.BuildPieceMesh` on `OrderArrowPool.CreateGroundMaterial`, laid by `OrderArrowPool.Lay` 0.15 m above the ground.
   `IMarshalScreenAdapter.GroundZ` is the arrows' probe (`OrderArrowPool.ProbeGround`).
-- `MarshalSession.RefreshFlags` calls `MarshalRangeArcs.Refresh` every 0.25 s beside the arrows, with the selected companies.
+- `MarshalSession.RefreshFlags` calls `MarshalRangeArcs.Refresh` every 0.25 s beside the arrows, with the selected companies, and keeps
+  that list for `OnMissionTick`, which calls `ReadCensus`. An arc therefore appears one refresh after the company is first selected.
 
 ### The range
 
@@ -148,6 +150,8 @@ change or a change of the share, at most twice a second per company. A company s
 ## Changelog
 
 - 2026-11-29: built on the order arrows (front arc, dashed gold, Luiz's pick); not yet played.
+- 2026-11-30: the soldier census moved from the screen tick to the mission tick, with its own catch, so a throw no longer switches Marshal's
+  Word off for the battle (as the Space field was moved).
 - 2026-11-30: each ranged company gets an equal share of the dash budget and its dash and gap grow to fit the whole arc; the doc's dash and
   probe counts corrected (they were 2 to 3 times too low).
 
