@@ -740,8 +740,8 @@ Main/Features/CombatMechanics/ICrushThroughService.cs	3
 Main/Features/CombatMechanics/IRaceCombatModifiersResolver.cs	7
 Main/Features/CombatMechanics/IShieldBashKnockdownService.cs	2
 Main/Features/CombatMechanics/IShieldPenetrationService.cs	8
-Main/Features/CombatMechanics/Models/TaomCombatMechanicsModel.cs	39
-Main/Features/CombatMechanics/Models/TaomCustomBattleDamageModel.cs	33
+Main/Features/CombatMechanics/Models/TaomCombatMechanicsModel.cs	38
+Main/Features/CombatMechanics/Models/TaomCustomBattleDamageModel.cs	34
 Main/Features/CombatMechanics/RaceCombatModifiersResolver.cs	8
 Main/Features/CombatMechanics/ShieldBashKnockdownService.cs	11
 Main/Features/CombatMechanics/ShieldPenetrationService.cs	19

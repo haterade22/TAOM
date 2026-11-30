@@ -41,10 +41,19 @@ public sealed class BlowDiagnosticService : IBlowDiagnosticService
 
     public void LogCleaveFatalSkill(int attackerSkill, int victimSkill)
     {
-        if (!IsEnabled) return;
+        if (IsEnabled) EmitLine($"cleave-fatal attackerSkill={attackerSkill} victimSkill={victimSkill}");
+    }
+
+    public void LogTrollStrike(string detail)
+    {
+        if (IsEnabled) EmitLine($"troll {detail}");
+    }
+
+    private void EmitLine(string line)
+    {
         try
         {
-            _logger.LogInfo($"{Tag} cleave-fatal attackerSkill={attackerSkill} victimSkill={victimSkill}");
+            _logger.LogInfo($"{Tag} {line}");
         }
         catch { /* the diagnostic must never propagate */ }
     }

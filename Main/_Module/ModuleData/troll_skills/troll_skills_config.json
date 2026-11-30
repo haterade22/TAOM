@@ -1,0 +1,76 @@
+{
+  "_comment": "Troll Skills (docs/features/troll-skills.md). Restart to reload. enabled is the master for both parts when MCM settings are not loaded; with MCM loaded the options Troll Stomp and Troll Skills decide (stomp.enabled stays a second switch for the stomp). monsterIds are Monster ids; a troll whose action set binds no clip to a skill's action lacks that skill, and the stomp needs no clip of its own. knockdownImmuneMonsterIds are hurt by an area blow but never floored. sharedCooldownSeconds: after any skill the same troll starts no other for this long. verticalReachMeters: an enemy further above or below the troll's feet is out of reach. Distances are metres. impactProgress is the share of the clip that has played when the blow lands (stomp: the kick action).",
+  "enabled": true,
+  "monsterIds": ["cave_troll", "hill_troll"],
+  "knockdownImmuneMonsterIds": ["cave_troll", "hill_troll", "taom_war_elephant", "taom_mumakil", "spider", "sauron"],
+  "sharedCooldownSeconds": 4.0,
+  "verticalReachMeters": 2.5,
+  "_comment_stomp": "The kick as an area attack. The moment the engine starts a troll's kick, the kick is replaced by action (the whole stomp clip), and the ring lands when that action's progress reaches impactProgress (0.42 = frame 44 of the 104-frame stomp clip). uninterruptible: until the clip ends, an attack, block, kick or weapon switch of the troll is cleared and whatever replaces the clip is replaced by it again; it cannot restart mid-clip. A troll whose action set binds no clip to action keeps the engine's kick, and the ring lands at impactProgress of the kick action or when the engine moves on to the kick's continue or hit action first. Every enemy within radius of the point forwardOffset ahead of the troll takes damage (Blunt, armour ignored) and is floored when knockDown is on; maxTargets 0 means everyone in the ring, otherwise the nearest that many.",
+  "stomp": {
+    "enabled": true,
+    "action": "act_troll_stomp",
+    "uninterruptible": true,
+    "impactProgress": 0.42,
+    "radius": 3.0,
+    "forwardOffset": 0.7,
+    "damage": 30,
+    "knockDown": true,
+    "maxTargets": 0
+  },
+  "_comment_roar": "Fear. At impactProgress every enemy within radius loses up to fearMorale morale (all of it at the troll's feet, half at the edge; the Dread Aura rules scale it per victim: tier, heroes, race resistance, career). Enemies within staggerRadius also take staggerDamage and are knocked back; staggerDamage 0 staggers nobody.",
+  "roar": {
+    "enabled": true,
+    "action": "act_troll_roar",
+    "cooldownSeconds": 60.0,
+    "impactProgress": 0.45,
+    "radius": 12.0,
+    "fearMorale": 30.0,
+    "staggerRadius": 4.0,
+    "staggerDamage": 1
+  },
+  "_comment_slams": "Ground Slams. At impactProgress every enemy within radius of the point forwardOffset ahead and sideOffset to the right (negative is left) takes damage and is floored. The impact progresses and offsets were measured on the Blender finals, 2026-11-23: overhead both fists down at frame 48 of 82 and 1.4 m ahead, left fist at frame 28 of 67 and 1.1 m ahead, right fist at frame 27 of 76 and 1.0 m ahead.",
+  "slamOverhead": {
+    "enabled": true,
+    "action": "act_troll_ground_slam_overhead",
+    "cooldownSeconds": 30.0,
+    "impactProgress": 0.59,
+    "forwardOffset": 1.4,
+    "sideOffset": 0.0,
+    "radius": 3.5,
+    "damage": 45,
+    "knockDown": true,
+    "maxTargets": 10
+  },
+  "slamLeft": {
+    "enabled": true,
+    "action": "act_troll_ground_slam_left",
+    "cooldownSeconds": 20.0,
+    "impactProgress": 0.42,
+    "forwardOffset": 1.1,
+    "sideOffset": -0.2,
+    "radius": 2.5,
+    "damage": 35,
+    "knockDown": true,
+    "maxTargets": 6
+  },
+  "slamRight": {
+    "enabled": true,
+    "action": "act_troll_ground_slam_right",
+    "cooldownSeconds": 20.0,
+    "impactProgress": 0.36,
+    "forwardOffset": 1.0,
+    "sideOffset": 0.2,
+    "radius": 2.5,
+    "damage": 35,
+    "knockDown": true,
+    "maxTargets": 6
+  },
+  "_comment_ai": "When an AI troll uses a skill by itself: every decisionIntervalSeconds it roars when at least roarMinEnemies stand within roarTriggerRadius, and otherwise starts one of the ready slams whose ring holds at least slamMinEnemies.",
+  "ai": {
+    "enabled": true,
+    "decisionIntervalSeconds": 0.5,
+    "slamMinEnemies": 2,
+    "roarMinEnemies": 5,
+    "roarTriggerRadius": 8.0
+  }
+}

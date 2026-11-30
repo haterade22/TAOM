@@ -9,6 +9,7 @@ public static class CombatMechanicsIoC
         container.Register<ICombatMechanicsConfigProvider, CombatMechanicsConfigProvider>(Reuse.Singleton);
         container.Register<ICombatMechanicsSettingsProvider, CombatMechanicsSettingsProvider>(Reuse.Singleton);
         container.Register<IRaceCombatModifiersResolver, RaceCombatModifiersResolver>(Reuse.Singleton);
+        container.Register<ITrollStrikeService, TrollStrikeService>(Reuse.Singleton);
         container.Register<ICrushThroughService, CrushThroughService>(Reuse.Singleton);
         container.Register<IChargeKnockdownService, ChargeKnockdownService>(Reuse.Singleton);
         container.Register<IShieldBashKnockdownService, ShieldBashKnockdownService>(Reuse.Singleton);
