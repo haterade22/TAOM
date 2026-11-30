@@ -347,26 +347,25 @@ public class BehaviorTreeMissionLogic : MissionLogic
 
     public override void OnAgentRemoved(Agent affectedAgent, Agent affectorAgent, AgentState agentState, KillingBlow blow)
     {
-        bool offThread = OffMainThread("BehaviorTreeMissionLogic.OnAgentRemoved");
-        if (!Listens(Callback.OnAgentRemoved, SubscriptionPossibilities.OnSelfRemoved, SubscriptionPossibilities.OnSelfKilledEnemy,
-                SubscriptionPossibilities.OnAgentRemoved)) return;
-        if (offThread)
+        try
         {
-            Defer((affectedAgent, affectorAgent, agentState, blow),
-                t => OnAgentRemoved(t.affectedAgent, t.affectorAgent, t.agentState, t.blow));
-            return;
+            bool offThread = OffMainThread("BehaviorTreeMissionLogic.OnAgentRemoved");
+            if (!Listens(Callback.OnAgentRemoved, SubscriptionPossibilities.OnSelfRemoved, SubscriptionPossibilities.OnSelfKilledEnemy,
+                    SubscriptionPossibilities.OnAgentRemoved)) return;
+            if (offThread) { Defer((affectedAgent, affectorAgent, agentState, blow), t => OnAgentRemoved(t.affectedAgent, t.affectorAgent, t.agentState, t.blow)); return; }
+            var selfRemoved = FindCalledListeners(affectedAgent, SubscriptionPossibilities.OnSelfRemoved);
+            if (selfRemoved.Count > 0)
+                NotifyAll(selfRemoved, new object[] { affectorAgent, agentState, blow });
+            if (affectorAgent != null)
+            {
+                var killedEnemy = FindCalledListeners(affectorAgent, SubscriptionPossibilities.OnSelfKilledEnemy);
+                if (killedEnemy.Count > 0)
+                    NotifyAll(killedEnemy, new object[] { affectedAgent, agentState, blow });
+            }
+            if (actions.TryGetValue(SubscriptionPossibilities.OnAgentRemoved, out var globalListeners) && globalListeners != null && globalListeners.Count > 0)
+                NotifyAll(globalListeners, new object[] { affectedAgent, affectorAgent, agentState, blow });
         }
-        var selfRemoved = FindCalledListeners(affectedAgent, SubscriptionPossibilities.OnSelfRemoved);
-        if (selfRemoved.Count > 0)
-            NotifyAll(selfRemoved, new object[] { affectorAgent, agentState, blow });
-        if (affectorAgent != null)
-        {
-            var killedEnemy = FindCalledListeners(affectorAgent, SubscriptionPossibilities.OnSelfKilledEnemy);
-            if (killedEnemy.Count > 0)
-                NotifyAll(killedEnemy, new object[] { affectedAgent, agentState, blow });
-        }
-        if (actions.TryGetValue(SubscriptionPossibilities.OnAgentRemoved, out var globalListeners) && globalListeners != null && globalListeners.Count > 0)
-            NotifyAll(globalListeners, new object[] { affectedAgent, affectorAgent, agentState, blow });
+        catch (Exception ex) { Outcomes.Swallowed("BehaviorTreeWrapper", "BehaviorTreeMissionLogic.OnAgentRemoved", ex); }
     }
 
     public override void OnAgentShootMissile(Agent shooterAgent, EquipmentIndex weaponIndex, Vec3 position, Vec3 velocity, Mat3 orientation, bool hasRigidBody, int forcedMissileIndex)

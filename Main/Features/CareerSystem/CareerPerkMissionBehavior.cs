@@ -144,18 +144,17 @@ public class CareerPerkMissionBehavior : MissionBehavior
             () => _attributionReporter.ReportHit(heroId, targetName, damagedHp));
     }
 
-    public override void OnAgentRemoved(Agent affectedAgent, Agent affectorAgent, AgentState agentState, KillingBlow blow)
-    {
-        if (agentState != AgentState.Killed && agentState != AgentState.Unconscious) return;
-        if (Campaign.Current == null) return;
-
-        var hero = CharacterObject.PlayerCharacter?.HeroObject;
-        if (hero == null) return;
-
-        var mainAgent = Mission.Current?.MainAgent;
-        if (affectedAgent == mainAgent)
-            EndAbilitiesForFallenHero(hero.StringId);
-    }
+    public override void OnAgentRemoved(Agent affectedAgent, Agent affectorAgent, AgentState agentState, KillingBlow blow) =>
+        GuardedRemoval.Run("CareerSystem", "CareerPerkMissionBehavior.OnAgentRemoved", () =>
+        {
+            if (agentState != AgentState.Killed && agentState != AgentState.Unconscious) return;
+            if (Campaign.Current == null) return;
+            var hero = CharacterObject.PlayerCharacter?.HeroObject;
+            if (hero == null) return;
+            var mainAgent = Mission.Current?.MainAgent;
+            if (affectedAgent == mainAgent)
+                EndAbilitiesForFallenHero(hero.StringId);
+        });
 
     // Empties the list OnMissionTick walks and recomputes other agents' stats, so off the main thread
     // it waits for the next mission tick.
