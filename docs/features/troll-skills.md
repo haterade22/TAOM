@@ -212,7 +212,9 @@ MCM, group "Combat Mechanics", both read live: **Troll Stomp** (`EnableTrollStom
 
 ## How to verify in game
 
-**Preconditions:** Custom Battle, the local build, the player as a hill troll (`lord_key_troll_test`) against infantry;
+**Preconditions:** Custom Battle, the local build, the player as a hill troll against infantry. No Custom Battle commander
+is a hill troll since 2026-11-29 (the `lord_key_troll_test` commander was removed: two of its items
+exist in no module), so the player steps are owed until a whole-lord hill troll exists;
 the Armory rows of "What the Armory must provide" for steps 3 to 6. The log is `taom_debug_*.log`.
 
 1. Start the battle. `[TrollSkills] first-tick scan` and, on the troll's first tick, `[TrollSkills] Action set

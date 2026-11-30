@@ -250,30 +250,4 @@
   <NPCCharacter id="lord_B8_s" culture="Culture.battania" />
   <NPCCharacter id="lord_B8_c" culture="Culture.battania" />
 
-  <!-- KEY TEST 2026-11-22: hill troll test commander for the new key_troll animations (Custom Battle only) -->
-  <NPCCharacter id="lord_key_troll_test" name="{=key_hill_troll_trial_name}Hill Troll Trial" race="hill_troll" culture="Culture.mordor"
-                default_group="Infantry" level="51" is_hero="true" occupation="Lord" is_female="false">
-    <face>
-      <face_key_template value="BodyProperty.fighter_hill_troll_key" />
-    </face>
-    <skills>
-      <skill id="Athletics" value="185" />
-      <skill id="Riding" value="35" />
-      <skill id="OneHanded" value="350" />
-      <skill id="TwoHanded" value="335" />
-      <skill id="Polearm" value="345" />
-      <skill id="Throwing" value="400" />
-      <skill id="Leadership" value="200" />
-      <skill id="Tactics" value="200" />
-    </skills>
-    <Equipments>
-      <EquipmentRoster>
-        <equipment slot="Item0" id="Item.wm_hill_troll_2h_hammer_a" />
-        <equipment slot="Item1" id="Item.wm_hill_troll_1h_hammer_test" />
-        <equipment slot="Item2" id="Item.wm_cave_troll_1h_mace_a" />
-        <equipment slot="Item3" id="Item.troll_throwing_stone" />
-      </EquipmentRoster>
-    </Equipments>
-  </NPCCharacter>
-
 </NPCCharacters>
