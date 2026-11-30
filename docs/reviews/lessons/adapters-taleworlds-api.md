@@ -2200,3 +2200,7 @@ The free heroes of a story mission stand as one group, off AI control, under a M
 **Prevent:** to learn whether a method threw when another patcher may swallow it, mark in a prefix and clear in a postfix: Harmony skips every postfix when the original throws, whoever's finalizer handles it (`HarmonyPatchSemanticsTests`). Before cleaning up a half-built engine object, read its `Release` for fields the failed build left null.
 
 **Source:** [rca-coop-themed-fallback-2026-11-23.md](../rca-coop-themed-fallback-2026-11-23.md) rows 1 and 2.
+
+### The Square arrangement ignores its form order; only a Circle can be opened (archers in the square, 2026-11-29)
+
+A build put archers inside a spear square by ordering the square to its widest form. `FormOrder.OnApplyToArrangement` sends a `RectilinearSchiltronFormation` (what `ArrangementOrderSquare` makes) to `Form()`, which always takes the maximum rank count (`FormOrder.cs:95-97`, `RectilinearSchiltronFormation.cs:25-30`), so every form order gives the same tight block: 5.3 m wide for 40 men, with a hollow of about 2.3 m. `CircularFormation` reads the form order (a custom width is the ring's diameter). Before a design leans on a form order, read the branch of `OnApplyToArrangement` for the arrangement type it will meet. The build was removed before commit; the lens read the engine where the builder had read only the class name. Record: [troop-roles.md](../../features/troop-roles.md) "Archers inside the square: tried and taken out".
