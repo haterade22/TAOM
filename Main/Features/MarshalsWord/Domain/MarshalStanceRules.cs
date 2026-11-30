@@ -117,8 +117,6 @@ internal static class MarshalStanceRules
             return Retarget(entry, company, next.Key);
         }
 
-        // The target stays while it is inside the leash, even with a nearer enemy: a new target must be inside the reach and the old one outside
-        // the leash (1.5 times the reach), so two enemies near the edge cannot swap the target every pass.
         if (Gap(company.X, company.Y, target.Value) <= leash)
             return Stay(entry with { ClearSince = double.NaN });
         if (TryNearest(enemies, company.X, company.Y, range, out var other))
