@@ -145,8 +145,4 @@ public class SpearBraceRulesTests
         Assert.IsFalse(SpearBraceRules.HoldsPost(false, true, float.NaN));
         Assert.IsFalse(SpearBraceRules.HoldsPost(false, true, -1f));
     }
-
-    [TestMethod]
-    public void WeightOf_TheShelter_IsAScreensWeight() =>
-        Assert.AreEqual(SpearBraceRules.ScreenWeight, SpearBraceRules.WeightOf(SpearBraceMode.Shelter));
 }

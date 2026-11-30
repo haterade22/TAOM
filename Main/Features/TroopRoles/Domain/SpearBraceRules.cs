@@ -1,15 +1,14 @@
 namespace TAOM.Features.TroopRoles.Domain;
 
 /// <summary>
-/// What the set-spears behaviour does with a formation: nothing, screen the friends the horse threaten (a ring round them, or a line in front), stand fast
-/// against a charge, or, for the friends themselves, shelter in the middle of the ring.
+/// What the set-spears behaviour does with a formation: nothing, screen the friends the horse threaten (a ring round them, or a line in front), or stand fast
+/// against a charge.
 /// </summary>
 public enum SpearBraceMode
 {
     None,
     Screen,
     Set,
-    Shelter,
 }
 
 /// <summary>
@@ -78,9 +77,8 @@ public static class SpearBraceRules
     public static SpearBraceMode ModeOf(bool spearFormation, bool chargeInboundOrRecent, bool screenWanted) =>
         !spearFormation ? SpearBraceMode.None : chargeInboundOrRecent ? SpearBraceMode.Set : screenWanted ? SpearBraceMode.Screen : SpearBraceMode.None;
 
-    /// <summary>The weight of a mode. The friends who shelter inside a ring weigh what a screen weighs, so a side in the all-out charge takes its archers with it.</summary>
-    public static float WeightOf(SpearBraceMode mode) =>
-        mode == SpearBraceMode.Set ? SetWeight : mode == SpearBraceMode.Screen || mode == SpearBraceMode.Shelter ? ScreenWeight : 0f;
+    /// <summary>The weight of a mode.</summary>
+    public static float WeightOf(SpearBraceMode mode) => mode == SpearBraceMode.Set ? SetWeight : mode == SpearBraceMode.Screen ? ScreenWeight : 0f;
 
     /// <summary>A line screen this near its point holds its post, in metres: the engine's own arrival distance for a ring (<c>BehaviorDefensiveRing.cs:40</c>).</summary>
     public const float AtPostMetres = 10f;

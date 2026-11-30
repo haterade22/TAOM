@@ -15,7 +15,7 @@ namespace TAOM.Features.TroopRoles.Hooks;
 /// is not mistaken for a lost battle), <c>Mission.GetRemovedAgentRatioForSide</c> (the engine's own share of a side removed, over the side's
 /// whole strength) and one <c>IsEnemyOf</c> per pair of teams. A tick costs a few dozen managed reads and, for four teams, twelve native
 /// hostility calls; after the first tick it allocates nothing. On its first run, and when the number of teams changes, it also gives every formation the
-/// set-spears behaviour (<see cref="SpearBraceInstaller"/>), when the option is on. A throw stands the board down for the mission after one log line.
+/// set-spears and shelter behaviours (<see cref="SpearBraceInstaller"/>), when the option is on. A throw stands the board down for the mission after one log line.
 /// Boundary code, game-tested (ADR-008): the arithmetic is <see cref="TeamBattleMath"/>'s.
 /// </summary>
 public sealed class TeamBattleTicker

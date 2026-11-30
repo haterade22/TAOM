@@ -534,3 +534,17 @@ Record each pending feature's module, source file, exact keys and English text, 
 | --- | --- | --- |
 | `taom_mcm_MomentumMinWarDays` | Minimum War Days Before Victory | MCM slider under War of the Ring/Momentum |
 | `taom_mcm_MomentumMinWarDays_hint` | Days the full War of the Ring must last before either side can win, by the threshold or by destroying the other side. A year is 84 days. Default 168 (two years). | MCM slider tooltip |
+
+## The archers' lines inside a spear ring (#1652)
+
+- Status: pending project-lead translation pass.
+- Source: [issue #1652](https://github.com/haterade22/TAOM/issues/1652).
+- Module: TAOM.
+- English source: `Main/_Module/ModuleData/taom_module_strings.xml`, the two `BehaviorShelterInRing` rows.
+- Target languages: BR, CNs, CNt, DE, FR, IT, JP, KO, PL, RU, SP, TR.
+- Preserve `{TROOP_NAMES_BEGIN}`, `{?IS_PLURAL}`, `{?}`, `{\?}` and `{TROOP_NAMES_END}` exactly in the second row, as in the `taom_behavior_f6.set_spears` row beside it.
+
+| Key | English source | Context |
+| --- | --- | --- |
+| `taom_behavior.shelter_in_ring` | Shelter inside the ring of spears and keep shooting | The sergeant's order text for AI archers who stand inside their spearmen's ring |
+| `taom_behavior_f6.shelter_in_ring` | {TROOP_NAMES_BEGIN}{?IS_PLURAL} and {?}{\?}{TROOP_NAMES_END} are sheltering inside the ring of spears. | The battle feed line after the player hands those archers to the AI (F6) |

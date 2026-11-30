@@ -6,7 +6,7 @@ using TAOM.Features.TroopRoles;
 using TAOM.Tests.Infrastructure;
 
 // The wiring of the AI part of slice 10 (#1652): the set-spears behaviour is boundary code (ADR-008), so these pin what it calls and in which order. The decision
-// itself is SpearBraceRules, with behaviour tests of its own.
+// itself is SpearBraceRules and the states are SpearBraceMachine's, each with behaviour tests of its own.
 
 namespace TAOM.Tests.Features.TroopRoles;
 
@@ -14,6 +14,7 @@ namespace TAOM.Tests.Features.TroopRoles;
 public class SpearBraceWiringTests
 {
     private const string BehaviorPath = "Main/Features/TroopRoles/Hooks/Behaviors/BehaviorSetSpears.cs";
+    private const string ShelterPath = "Main/Features/TroopRoles/Hooks/Behaviors/BehaviorShelterInRing.cs";
     private const string InstallerPath = "Main/Features/TroopRoles/Hooks/Behaviors/SpearBraceInstaller.cs";
     private const string TickerPath = "Main/Features/TroopRoles/Hooks/TeamBattleTicker.cs";
 
@@ -42,17 +43,19 @@ public class SpearBraceWiringTests
         var few = body.IndexOf("if (!_spearFormation)");
         var scan = body.IndexOf("EnemyScan.Pick(");
         var screen = body.IndexOf("FindScreen(formation, out var friendsCharged)");
-        var shelter = body.IndexOf("if (query.IsRangedFormation && !_ring && (_host = FindHost(formation)) != null)");
-        Assert.IsTrue(gate >= 0 && horse > gate && shelter > horse && wall > shelter && count > wall && few > count && scan > few && screen > scan,
-            "a formation with few spears pays the count once in five seconds and no scan; a braced wall of the Culture Doctrine braces by itself");
+        var shelter = body.IndexOf("if (query.IsRangedFormation && !_machine.Ring && HostOf(formation) != null)");
+        Assert.IsTrue(gate >= 0 && horse > gate && wall > horse && count > wall && few > count && shelter > few && scan > shelter && screen > scan,
+            "a formation with few spears pays the count once in five seconds, no scan and no walk for a ring round it; a braced wall of the Culture Doctrine braces by itself");
         StringAssert.Contains(body, "SpearBraceRules.CountIsStale(now, _countedAt)");
         StringAssert.Contains(body, "var screen = FindScreen(formation, out var friendsCharged);");
-        StringAssert.Contains(body, "if (!screen && !_ring)", "a ring keeps its friends while the horse pull back");
-        StringAssert.Contains(body, "SpearBraceRules.HoldsPost(_ring, _applied == SpearBraceMode.Screen || _applied == SpearBraceMode.Set, formation.CachedAveragePosition.Distance(_screenPoint))", "a line set at its post stays at its post: no flapping between line and square");
+        StringAssert.Contains(body, "if (!screen && !_machine.Ring)", "a ring keeps its friends while the horse pull back");
+        StringAssert.Contains(body, "SpearBraceRules.HoldsPost(_machine.Ring, _machine.Applied == SpearBraceMode.Screen || _machine.Applied == SpearBraceMode.Set, formation.CachedAveragePosition.Distance(_screenPoint))", "a line set at its post stays at its post: no flapping between line and square");
         StringAssert.Contains(body, "WallStances.Braced(charge || (friendsCharged && atPost), ref _lastChargeSignal)", "a charge at the friends sets the spears only at their post: run 20261129-204009 squared up far off");
         StringAssert.Contains(body, "_mode = SpearBraceRules.ModeOf(true, charged, screen);");
         StringAssert.Contains(body, "return SpearBraceRules.WeightOf(_mode);");
         Assert.IsFalse(Regex.IsMatch(body, @"\bnew\b|IoC\.|Settings|Log"), "the AI thread: no allocation, no container, no setting, no log");
+        var sheltered = body.Substring(shelter, scan - shelter);
+        StringAssert.Contains(sheltered, "return 0f;", "friends inside a ring never set spears of their own: they shelter");
     }
 
     [TestMethod]
@@ -66,7 +69,7 @@ public class SpearBraceWiringTests
         StringAssert.Contains(source, "CavalryThreat.IsSignificant(enemy.CountOfUnits, friendCount)", "a few riders are no reason to leave the line");
         StringAssert.Contains(source, "Formation.SetArrangementOrder(ArrangementOrder.ArrangementOrderLine);");
         StringAssert.Contains(source, "Telemetry.CountAiScreen();");
-        StringAssert.Contains(source, "if (_mode == _applied || _mode == SpearBraceMode.None)", "the arrangement and the count are for a mode that has just begun");
+        StringAssert.Contains(source, "Do(_machine.Enter(_mode, _ward != null));", "the machine says what a mode that has just begun needs");
     }
 
     [TestMethod]
@@ -86,8 +89,12 @@ public class SpearBraceWiringTests
         var source = Source(InstallerPath);
 
         StringAssert.Contains(source, "FormationsIncludingSpecialAndEmpty");
-        StringAssert.Contains(source, "ai.GetBehavior<BehaviorSetSpears>() != null");
-        StringAssert.Contains(source, "ai.AddAiBehavior(new BehaviorSetSpears(formations[i]));");
+        var spearsMissing = source.IndexOf("if (ai.GetBehavior<BehaviorSetSpears>() == null)");
+        var spears = source.IndexOf("ai.AddAiBehavior(new BehaviorSetSpears(formations[i]));", spearsMissing);
+        var shelterMissing = source.IndexOf("if (ai.GetBehavior<BehaviorShelterInRing>() == null)", spears);
+        var shelter = source.IndexOf("ai.AddAiBehavior(new BehaviorShelterInRing(formations[i]));", shelterMissing);
+        Assert.IsTrue(spearsMissing >= 0 && spears > spearsMissing && shelterMissing > spears && shelter > shelterMissing,
+            "the spear behaviour first: with every weight at nothing the engine runs the first behaviour in the list, and the shelter's activation squares a formation up");
     }
 
     [TestMethod]
@@ -150,7 +157,7 @@ public class SpearBraceWiringTests
     public void TheScreen_ForgetsTheGroundOfAnEarlierSquare()
     {
         var source = Source(BehaviorPath);
-        var start = source.IndexOf("private void Apply()");
+        var start = source.IndexOf("private void Do(SpearBraceActs acts)");
         var body = source.Substring(start, source.IndexOf("private static bool WallIsArmed(", start) - start);
 
         var line = body.IndexOf("ArrangementOrder.ArrangementOrderLine");
@@ -178,36 +185,73 @@ public class SpearBraceWiringTests
     }
 
     [TestMethod]
-    public void TheRing_FormsOnlyWhenTheSpearmenCanCloseIt_AndOnlyRangedFormationsShelter()
+    public void TheRing_IsOfferedInTheCircle_WithTheEnginesCounts_AndPlacedByItsFrontRank()
     {
         var source = Source(BehaviorPath);
+        var start = source.IndexOf("private void OfferRing()");
+        var body = source.Substring(start, source.IndexOf("private void Do(SpearBraceActs acts)", start) - start);
 
-        StringAssert.Contains(source, "if (ward != null && TryRing(ward))", "too few spearmen: a line in front");
-        StringAssert.Contains(source, "SpearBraceRules.TryRingRadius(Formation.CountOfUnits, ward.CountOfUnits, ward.UnitDiameter, Formation.UnitDiameter, Formation.Interval, Formation.Distance, out var radius)");
-        StringAssert.Contains(source, "Formation.SetFormOrder(FormOrder.FormOrderCustom(radius * 2f));", "a circle's circumference is pi times its custom width");
-        var formed = source.IndexOf("_ring = true;");
-        var counted = source.IndexOf("Telemetry.CountAiRing();", formed);
-        Assert.IsTrue(formed >= 0 && counted > formed, "the roles_screen line says whether the screen was a ring (ai_rings) or a line");
-        StringAssert.Contains(source, "_ringFacing = _screenFacing;", "the facing is fixed when the ring forms: a circle that turns moves its centre");
-        StringAssert.Contains(source, "front.SetVec2(_ringCentre.AsVec2 + _ringFacing * _ringRadius);", "the order position of a circle is its front rank");
-        StringAssert.Contains(source, "FacingOrder.FacingOrderLookAtDirection(_ringFacing);");
-        StringAssert.Contains(source, "middle.SetVec2(_host._ringCentre.AsVec2 + _host._ringFacing * (half > 0f && half < 50f ? half : 0f));",
-            "a square's order position is its front side (SquareFormation.cs:157): half its depth ahead puts its middle on the ring's centre");
-        StringAssert.Contains(source, "var half = Formation.Depth * 0.5f;");
-        StringAssert.Contains(source, "if (!_ring && FindHost(friend) is { } other && other != this)", "one ring round one body of friends");
-        var apply = source.IndexOf("private void Apply()");
-        var shelter = source.IndexOf("if (_mode == SpearBraceMode.Shelter)", apply);
-        var block = source.IndexOf("Formation.SetArrangementOrder(ArrangementOrder.ArrangementOrderSquare);", shelter);
-        var sheltering = source.IndexOf("SetStatus(\"Sheltering\");", shelter);
-        Assert.IsTrue(apply >= 0 && shelter > apply && block > shelter && sheltering > block, "the friends stand in a tight block in the ring's middle");
-        StringAssert.Contains(source, "(_ring && friend != _ward)", "a ring keeps the friends it was formed round");
-        StringAssert.Contains(source, "host._ring && ReferenceEquals(host._ward, formation) && ReferenceEquals(other.AI.ActiveBehavior, host)", "the friends shelter only while their own guards run a ring round them");
-        Assert.IsFalse(source.Contains("Environment"), "the trial switch is gone");
+        var circle = body.IndexOf("Formation.SetArrangementOrder(ArrangementOrder.ArrangementOrderCircle);");
+        var offer = body.IndexOf("Do(_machine.OfferRing(Formation.Arrangement.UnitCount, ward.CountOfUnits, ward.UnitDiameter, Formation.UnitDiameter, Formation.Interval, Formation.Distance));");
+        Assert.IsTrue(circle >= 0 && offer > circle, "the Circle first: its own spacing sizes the ring; the spearmen are the arrangement's, as BehaviorDefensiveRing.cs:48 counts them");
         Assert.AreEqual(1, Regex.Matches(source, "ArrangementOrderCircle").Count);
+        Assert.IsFalse(Regex.IsMatch(source, @"OfferRing\(Formation\.CountOfUnits|Keep\(Formation\.CountOfUnits"), "CountOfUnits adds the detached soldiers, who stand in no ring");
+
+        StringAssert.Contains(source, "Formation.SetFormOrder(FormOrder.FormOrderCustom(_machine.RingRadius * 2f));", "a circle's circumference is pi times its custom width");
+        StringAssert.Contains(source, "_ringFacing = _screenFacing;", "the facing is fixed when the ring forms: a circle that turns moves its centre");
+        StringAssert.Contains(source, "_ringCentre = WallStances.Here(ward);");
+        StringAssert.Contains(source, "front.SetVec2(_ringCentre.AsVec2 + _ringFacing * _machine.RingRadius);", "the order position of a circle is its front rank");
+        StringAssert.Contains(source, "FacingOrder.FacingOrderLookAtDirection(_ringFacing);");
+        StringAssert.Contains(source, "if (!_machine.Ring && HostOf(friend) is { } other && other != this)", "one ring round one body of friends");
+        StringAssert.Contains(source, "(_machine.Ring && friend != _ward)", "a ring keeps the friends it was formed round");
+        StringAssert.Contains(source, "host._machine.Ring && ReferenceEquals(host._ward, formation) && ReferenceEquals(other.AI.ActiveBehavior, host)", "the friends shelter only while their own guards run a ring round them");
+        Assert.IsFalse(source.Contains("Environment"), "the trial switch is gone");
     }
 
     [TestMethod]
-    public void TheRing_IsSizedAgainWhenACountChanges_AndEndsWhenItCannotClose()
+    public void TheBehaviour_DoesEveryActTheMachineCanAsk_EachUnderItsOwnFlag_InTheEnumsOrder()
+    {
+        var source = Source(BehaviorPath);
+        var start = source.IndexOf("private void Do(SpearBraceActs acts)");
+        var body = source.Substring(start, source.IndexOf("private static bool WallIsArmed(", start) - start);
+        var does = new System.Collections.Generic.Dictionary<string, string>
+        {
+            ["Wide"] = "Formation.SetFormOrder(FormOrder.FormOrderWide);",
+            ["DropRing"] = "_ringCentre = WorldPosition.Invalid;",
+            ["ForgetGround"] = "_ground = WorldPosition.Invalid;",
+            ["HoldGround"] = "_ground = WallStances.Here(Formation);",
+            ["Square"] = "Formation.SetArrangementOrder(ArrangementOrder.ArrangementOrderSquare);",
+            ["Line"] = "Formation.SetArrangementOrder(ArrangementOrder.ArrangementOrderLine);",
+            ["CountBrace"] = "Telemetry.CountAiBrace();",
+            ["CountScreen"] = "Telemetry.CountAiScreen();",
+            ["TryRing"] = "OfferRing();",
+            ["CountRing"] = "Telemetry.CountAiRing();",
+            ["FixRing"] = "_ringCentre = WallStances.Here(ward);",
+            ["SizeRing"] = "Formation.SetFormOrder(FormOrder.FormOrderCustom(_machine.RingRadius * 2f));",
+        };
+        var acts = System.Linq.Enumerable.ToList(System.Linq.Enumerable.Where(System.Enum.GetNames(typeof(TAOM.Features.TroopRoles.Domain.SpearBraceActs)), a => a != "None"));
+        Assert.AreEqual(does.Count, acts.Count, "a new act needs its line here");
+
+        var last = -1;
+        for (var i = 0; i < acts.Count; i++)
+        {
+            var at = body.IndexOf("(acts & SpearBraceActs." + acts[i] + ") != 0");
+            Assert.IsTrue(at > last, acts[i] + ": every act is done, in the order the enum declares (wide before a square or a line, the ring fixed before it is sized)");
+            var next = i + 1 < acts.Count ? body.IndexOf("(acts & SpearBraceActs." + acts[i + 1] + ") != 0", at) : body.Length;
+            Assert.IsTrue(next > at, acts[i] + ": the next act's test follows");
+            StringAssert.Contains(body.Substring(at, next - at), does[acts[i]], acts[i] + " does its own work under its own flag");
+            last = at;
+        }
+
+        var enter = source.IndexOf("Do(_machine.Enter(_mode, _ward != null));");
+        var word = source.IndexOf("SetStatus(_machine.Status);", enter);
+        Assert.IsTrue(enter >= 0 && word > enter && word - enter < 80, "the status word follows the machine after each change of mode");
+        var offer = source.Substring(source.IndexOf("private void OfferRing()"), start - source.IndexOf("private void OfferRing()"));
+        StringAssert.Contains(offer, "Do(SpearBraceActs.Line);", "no friends known: a line, and no circle");
+    }
+
+    [TestMethod]
+    public void TheRing_IsKeptOnEachTick_BeforeTheMode()
     {
         var source = Source(BehaviorPath);
         var tick = source.IndexOf("protected override void OnActiveTick()");
@@ -216,53 +260,74 @@ public class SpearBraceWiringTests
         Assert.IsTrue(tick >= 0 && keep > tick && apply > keep);
 
         var start = source.IndexOf("private void KeepRing()");
-        var body = source.Substring(start, source.IndexOf("private void SizeRing(", start) - start);
-        StringAssert.Contains(body, "Formation.CountOfUnits == _ringSpears && ward.CountOfUnits == _ringFriends", "nothing to do while both counts stay");
-        StringAssert.Contains(body, "SizeRing(radius, ward.CountOfUnits);");
-        StringAssert.Contains(body, "Formation.SetFormOrder(FormOrder.FormOrderWide);");
-        var set = body.IndexOf("if (_applied == SpearBraceMode.Set)");
-        var square = body.IndexOf("Formation.SetArrangementOrder(ArrangementOrder.ArrangementOrderSquare);", set);
-        var otherwise = body.IndexOf("else", square);
-        var line = body.IndexOf("Formation.SetArrangementOrder(ArrangementOrder.ArrangementOrderLine);", otherwise);
-        Assert.IsTrue(set >= 0 && square > set && otherwise > square && line > otherwise, "a charge still on: the square where they stand; else a line");
+        var body = source.Substring(start, source.IndexOf("private void OfferRing()", start) - start);
+        StringAssert.Contains(body, "if (!_machine.Ring)", "no ring: no read of the arrangement");
+        StringAssert.Contains(body, "_machine.Keep(Formation.Arrangement.UnitCount, ward.CountOfUnits, ward.UnitDiameter, Formation.UnitDiameter, Formation.Interval, Formation.Distance)");
+        StringAssert.Contains(body, "_machine.Keep(Formation.Arrangement.UnitCount, 0, 0f, 0f, 0f, 0f)", "friends that are gone close no ring");
     }
 
     [TestMethod]
-    public void TheBehaviour_GivesTheFormationsANormalArrangementBack_AndForgetsAStaleRing()
+    public void TheBehaviour_StopsAndStartsThroughTheMachine_WithTheAisHoldOnTheFormation()
     {
         var source = Source(BehaviorPath);
         var start = source.IndexOf("protected override void Canceled()");
         var body = source.Substring(start, source.IndexOf("private void Apply()", start) - start);
-        var gate = body.IndexOf("if (Formation.IsAIControlled)");
-        var ring = body.IndexOf("if (_ring)", gate);
-        var wide = body.IndexOf("Formation.SetFormOrder(FormOrder.FormOrderWide);", ring);
-        var shelter = body.IndexOf("else if (_applied == SpearBraceMode.Shelter)", wide);
-        var clear = body.IndexOf("_ring = false;", shelter);
-        Assert.IsTrue(gate >= 0 && ring > gate && wide > ring && shelter > wide && clear > shelter,
+        StringAssert.Contains(body, "Do(_machine.Stop(Formation.IsAIControlled));",
             "orders only for a formation the AI still holds (the engine cancels with no such test, BehaviorComponent.cs:117 tests it only on activation); the state always");
-        StringAssert.Contains(body, "_ringCentre = WorldPosition.Invalid;");
-        Assert.AreEqual(2, Regex.Matches(body, @"SetArrangementOrder\(ArrangementOrder\.ArrangementOrderLine\)").Count);
+        StringAssert.Contains(body, "_ward = null;");
+        StringAssert.Contains(body, "SetStatus(_machine.Status);", "a canceled behaviour shows no stale word");
+        Assert.IsFalse(body.Contains("SetArrangementOrder") || body.Contains("SetFormOrder"), "the machine decides the orders of a cancel");
 
         start = source.IndexOf("protected override void Activate()");
         body = source.Substring(start, source.IndexOf("protected override void OnActiveTick()", start) - start);
-        var wideFirst = body.IndexOf("Formation.SetFormOrder(FormOrder.FormOrderWide);");
-        var reset = body.IndexOf("_ring = false;");
-        var centre = body.IndexOf("_ringCentre = WorldPosition.Invalid;");
+        var begin = body.IndexOf("Do(_machine.Start());");
         var apply = body.IndexOf("Apply();");
-        Assert.IsTrue(wideFirst >= 0 && reset > wideFirst && centre > reset && apply > centre, "a formation taken by the player and handed back may never have seen Canceled");
-        StringAssert.Contains(body, "_screenCounted = false;");
+        Assert.IsTrue(begin >= 0 && apply > begin, "a formation taken by the player and handed back may never have seen Canceled");
     }
 
     [TestMethod]
-    public void TheScreen_IsCountedOnceInEachActivation_WhateverCameFirst()
+    public void TheShelter_WeighsOnlyForAiArchersOnFootInsideARing_AndStandsInATightBlockInItsMiddle()
     {
-        var source = Source(BehaviorPath);
+        var source = Source(ShelterPath);
+        var start = source.IndexOf("protected override float Weigh()");
+        var body = source.Substring(start, source.IndexOf("protected override void Plan()", start) - start);
 
-        var check = source.IndexOf("if (!_screenCounted)");
-        var mark = source.IndexOf("_screenCounted = true;", check);
-        var count = source.IndexOf("Telemetry.CountAiScreen();", check);
-        Assert.IsTrue(check >= 0 && mark > check && count > mark);
-        Assert.IsFalse(source.Contains("was == SpearBraceMode.None"), "a square before the screen hid the screen from the count");
+        var gate = body.IndexOf("!runtime.Live || !formation.IsAIControlled || formation.CountOfUnits <= 0");
+        var ranged = body.IndexOf("if (!query.IsRangedFormation || query.IsCavalryFormation || query.IsRangedCavalryFormation)");
+        var host = body.IndexOf("var host = BehaviorSetSpears.HostOf(formation);");
+        var none = body.IndexOf("if (host == null)", host);
+        var own = body.IndexOf("if (own != null && own.RingStands)", none);
+        var weight = body.IndexOf("return SpearBraceRules.ScreenWeight;", own);
+        Assert.IsTrue(gate >= 0 && ranged > gate && host > ranged && none > host && own > none && weight > own,
+            "the player's formations and horse archers never shelter; a formation that rings other friends keeps its ring; a screen's weight, so the all-out charge takes the archers along");
+        Assert.IsFalse(Regex.IsMatch(body, @"\bnew\b|IoC\.|Settings|Log"), "the AI thread: no allocation, no container, no setting, no log");
+        var forget = body.IndexOf("_host = null;");
+        var keep = body.IndexOf("_host = host;");
+        Assert.IsTrue(forget >= 0 && forget < gate && keep > own && keep < weight, "the ring to stand in is forgotten on each weighing and kept only with the weight");
+        var ctor = source.Substring(source.IndexOf("public BehaviorShelterInRing(Formation formation)"), source.IndexOf("public override void ResetBehavior()") - source.IndexOf("public BehaviorShelterInRing(Formation formation)"));
+        StringAssert.Contains(ctor, "WeightFactor = 1f;", "a factor of nothing would keep the behaviour out until a tactic reset it");
+        StringAssert.Contains(source, "CurrentOrder = MovementOrder.MovementOrderMove(middle);", "the order that takes them into the ring");
+
+        StringAssert.Contains(source, ": TaomBehaviorBase", "its own type: the engine keys the sergeant's text and the F6 line on the type name");
+        StringAssert.Contains(source, "public override void ResetBehavior() => WeightFactor = 1f;", "every vanilla tactic zeroes the behaviours it does not name");
+        StringAssert.Contains(source, "middle.SetVec2(host.RingCentre.AsVec2 + host.RingFacing * (half > 0f && half < 50f ? half : 0f));",
+            "a square's order position is its front side (SquareFormation.cs:157): half its depth ahead puts its middle on the ring's centre");
+        StringAssert.Contains(source, "var half = Formation.Depth * 0.5f;");
+        StringAssert.Contains(source, "if (host == null || !host.RingCentre.IsValid)", "no ring to stand in: hold where they are");
+        StringAssert.Contains(source, "FacingOrder.FacingOrderLookAtDirection(host.RingFacing);");
+
+        start = source.IndexOf("protected override void Activate()");
+        body = source.Substring(start, source.IndexOf("protected override void Canceled()", start) - start);
+        StringAssert.Contains(body, "Formation.SetArrangementOrder(ArrangementOrder.ArrangementOrderSquare);", "the friends stand in a tight block");
+        StringAssert.Contains(body, "Formation.SetFiringOrder(FiringOrder.FiringOrderFireAtWill);");
+        StringAssert.Contains(body, "SetStatus(\"Sheltering\");");
+
+        body = source.Substring(source.IndexOf("protected override void Canceled()"));
+        var ai = body.IndexOf("if (Formation.IsAIControlled)");
+        var line = body.IndexOf("Formation.SetArrangementOrder(ArrangementOrder.ArrangementOrderLine);", ai);
+        var clear = body.IndexOf("_host = null;", line);
+        var status = body.IndexOf("SetStatus(\"\");", clear);
+        Assert.IsTrue(ai >= 0 && line > ai && clear > line && status > clear, "a line again only for a formation the AI still holds; the state and the status word always");
     }
 
     [TestMethod]

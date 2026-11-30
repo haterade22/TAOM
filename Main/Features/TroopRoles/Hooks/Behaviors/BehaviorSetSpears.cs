@@ -17,7 +17,7 @@ namespace TAOM.Features.TroopRoles.Hooks.Behaviors;
 /// nothing until the formation is the AI's, on foot and a spear formation (<see cref="SpearBraceRules.IsSpearFormation"/>). Then, under a charge
 /// (<see cref="EnemyScan"/>, the braced walls' own test, held three seconds after the signal ends), it holds the ground the charge found it on, in a square; and
 /// with horse near a friendly ranged formation it can reach, it forms a ring round those friends when it has men enough to close one, sized and placed as the
-/// engine's own <c>BehaviorDefensiveRing</c> does it (the friends' own copy of this behaviour takes them into its middle, in a tight block), and otherwise marches
+/// engine's own <c>BehaviorDefensiveRing</c> does it (<see cref="BehaviorShelterInRing"/> takes the friends into its middle, in a tight block), and otherwise marches
 /// to a point between the two and stands in a line. A charge at the friends sets the spears only once they hold that post (<see cref="SpearBraceRules.HoldsPost"/>):
 /// the ring holds as it stands, and the line squares up where it is. Eight game runs of 2026-11-29 chose the ring over the line (docs/features/troop-roles.md).
 /// It weighs nothing while a braced wall of the Culture Doctrine or the engine's own defensive ring is armed for the formation: that wall braces by itself, and
@@ -25,8 +25,8 @@ namespace TAOM.Features.TroopRoles.Hooks.Behaviors;
 /// because every vanilla tactic zeroes the factors of the behaviours it does not name, so the square works under every tactic, the all-out charge too
 /// (<see cref="SpearBraceRules.SetWeight"/>), and with the Culture Doctrine off. Everything runs on the formation's AI tick (twice a second, the async AI thread in
 /// play): a count of the formation's own soldiers at most once in five seconds, and for a spear formation one walk of the enemy formations and one of its own
-/// team's; for an AI ranged formation on foot, one walk of its team's formations as well. No allocation after construction. Boundary code, game-tested
-/// (ADR-008): the decisions are <see cref="SpearBraceRules"/>'s.
+/// team's; a ranged spear formation walks its team's formations once more, to see whether it stands inside a ring (it then shelters and sets no spears). No allocation after construction. Boundary code, game-tested
+/// (ADR-008): the decisions are <see cref="SpearBraceRules"/>'s and the states are <see cref="SpearBraceMachine"/>'s, which says what to do; <see cref="Do"/> does it.
 /// </summary>
 public sealed class BehaviorSetSpears : TaomBehaviorBase
 {
@@ -36,21 +36,23 @@ public sealed class BehaviorSetSpears : TaomBehaviorBase
     private bool _spearFormation;
     private int _spears;
     private TroopRoleRuntime? _counting;
+    private readonly SpearBraceMachine _machine = new SpearBraceMachine();
     private SpearBraceMode _mode;
-    private SpearBraceMode _applied;
-    private bool _screenCounted;
     private WorldPosition _ground = WorldPosition.Invalid;
     private Vec2 _screenPoint;
     private Vec2 _screenFacing;
     private WorldPosition _screenAnchor = WorldPosition.Invalid;
     private Formation? _ward;
-    private BehaviorSetSpears? _host;
-    private bool _ring;
     private WorldPosition _ringCentre = WorldPosition.Invalid;
     private Vec2 _ringFacing;
-    private float _ringRadius;
-    private int _ringSpears;
-    private int _ringFriends;
+
+    /// <summary>True while this formation stands in a ring round its friends.</summary>
+    internal bool RingStands => _machine.Ring;
+
+    /// <summary>The middle of the ring, where the friends stand; invalid with no ring.</summary>
+    internal WorldPosition RingCentre => _ringCentre;
+
+    internal Vec2 RingFacing => _ringFacing;
 
     public BehaviorSetSpears(Formation formation)
         : base(formation)
@@ -73,11 +75,6 @@ public sealed class BehaviorSetSpears : TaomBehaviorBase
         var query = formation.QuerySystem;
         if (query.IsCavalryFormation || query.IsRangedCavalryFormation)
             return 0f;
-        if (query.IsRangedFormation && !_ring && (_host = FindHost(formation)) != null)
-        {
-            _mode = SpearBraceMode.Shelter;
-            return SpearBraceRules.WeightOf(_mode);
-        }
         if (WallIsArmed(formation.AI))
             return 0f;
         var now = Mission.Current.CurrentTime;
@@ -85,11 +82,13 @@ public sealed class BehaviorSetSpears : TaomBehaviorBase
             Count(runtime, now);
         if (!_spearFormation)
             return 0f;
-        EnemyScan.Pick(formation, Targets, in Engagement, _applied == SpearBraceMode.Set, out var charge);
+        if (query.IsRangedFormation && !_machine.Ring && HostOf(formation) != null)
+            return 0f;
+        EnemyScan.Pick(formation, Targets, in Engagement, _machine.Applied == SpearBraceMode.Set, out var charge);
         var screen = FindScreen(formation, out var friendsCharged);
-        if (!screen && !_ring)
+        if (!screen && !_machine.Ring)
             _ward = null;
-        var atPost = SpearBraceRules.HoldsPost(_ring, _applied == SpearBraceMode.Screen || _applied == SpearBraceMode.Set, formation.CachedAveragePosition.Distance(_screenPoint));
+        var atPost = SpearBraceRules.HoldsPost(_machine.Ring, _machine.Applied == SpearBraceMode.Screen || _machine.Applied == SpearBraceMode.Set, formation.CachedAveragePosition.Distance(_screenPoint));
         var charged = WallStances.Braced(charge || (friendsCharged && atPost), ref _lastChargeSignal);
         _mode = SpearBraceRules.ModeOf(true, charged, screen);
         return SpearBraceRules.WeightOf(_mode);
@@ -97,19 +96,10 @@ public sealed class BehaviorSetSpears : TaomBehaviorBase
 
     protected override void Plan()
     {
-        if (_mode == SpearBraceMode.Shelter && _host != null && _host._ringCentre.IsValid)
-        {
-            var half = Formation.Depth * 0.5f;
-            var middle = _host._ringCentre;
-            middle.SetVec2(_host._ringCentre.AsVec2 + _host._ringFacing * (half > 0f && half < 50f ? half : 0f));
-            CurrentOrder = MovementOrder.MovementOrderMove(middle);
-            CurrentFacingOrder = FacingOrder.FacingOrderLookAtDirection(_host._ringFacing);
-            return;
-        }
-        if (_ring && _ringCentre.IsValid)
+        if (_machine.Ring && _ringCentre.IsValid)
         {
             var front = _ringCentre;
-            front.SetVec2(_ringCentre.AsVec2 + _ringFacing * _ringRadius);
+            front.SetVec2(_ringCentre.AsVec2 + _ringFacing * _machine.RingRadius);
             CurrentOrder = MovementOrder.MovementOrderMove(front);
             CurrentFacingOrder = FacingOrder.FacingOrderLookAtDirection(_ringFacing);
             return;
@@ -128,12 +118,7 @@ public sealed class BehaviorSetSpears : TaomBehaviorBase
 
     protected override void Activate()
     {
-        if (_ring)
-            Formation.SetFormOrder(FormOrder.FormOrderWide);
-        _ring = false;
-        _ringCentre = WorldPosition.Invalid;
-        _screenCounted = false;
-        _applied = SpearBraceMode.None;
+        Do(_machine.Start());
         Formation.SetFiringOrder(FiringOrder.FiringOrderFireAtWill);
         Apply();
     }
@@ -147,115 +132,84 @@ public sealed class BehaviorSetSpears : TaomBehaviorBase
 
     protected override void Canceled()
     {
-        if (Formation.IsAIControlled)
-        {
-            if (_ring)
-            {
-                Formation.SetFormOrder(FormOrder.FormOrderWide);
-                Formation.SetArrangementOrder(ArrangementOrder.ArrangementOrderLine);
-            }
-            else if (_applied == SpearBraceMode.Shelter)
-            {
-                Formation.SetArrangementOrder(ArrangementOrder.ArrangementOrderLine);
-            }
-        }
-        _applied = SpearBraceMode.None;
-        _screenCounted = false;
-        _ground = WorldPosition.Invalid;
+        Do(_machine.Stop(Formation.IsAIControlled));
         _ward = null;
-        _host = null;
-        _ring = false;
-        _ringCentre = WorldPosition.Invalid;
-        SetStatus("");
+        SetStatus(_machine.Status);
     }
 
-    /// <summary>The arrangement, the held ground and the count of the mode that has just begun; nothing while the mode stays.</summary>
     private void Apply()
     {
-        if (_mode == _applied || _mode == SpearBraceMode.None)
-            return;
-        _applied = _mode;
-        if (_mode == SpearBraceMode.Shelter)
-        {
-            Formation.SetArrangementOrder(ArrangementOrder.ArrangementOrderSquare);
-            SetStatus("Sheltering");
-            return;
-        }
-        if (_mode == SpearBraceMode.Set)
-        {
-            TroopRoleHooks.Runtime?.Telemetry.CountAiBrace();
-            SetStatus("SpearsSet");
-            if (_ring)
-                return;
-            _ground = WallStances.Here(Formation);
-            Formation.SetArrangementOrder(ArrangementOrder.ArrangementOrderSquare);
-            return;
-        }
-        _ground = WorldPosition.Invalid;
-        if (!_screenCounted)
-        {
-            _screenCounted = true;
-            TroopRoleHooks.Runtime?.Telemetry.CountAiScreen();
-        }
-        SetStatus("Screening");
-        if (_ring)
-            return;
-        var ward = _ward;
-        if (ward != null && TryRing(ward))
-            return;
-        Formation.SetArrangementOrder(ArrangementOrder.ArrangementOrderLine);
+        Do(_machine.Enter(_mode, _ward != null));
+        SetStatus(_machine.Status);
     }
 
     /// <summary>
-    /// Forms the ring round <paramref name="ward"/> when the spearmen can close one: the Circle first, so its own spacing sizes the ring, as the engine's defensive
-    /// ring reads it. The centre is where the friends stand now and the facing is toward the horse, both fixed while the ring stands. A circle's order position is
-    /// its front rank, one radius ahead of its centre (<c>CircularFormation.cs:145</c>), so <see cref="Plan"/> orders the ring to the centre plus the facing times the radius.
+    /// The ring counts its spearmen as the engine's defensive ring does: the soldiers in the arrangement (<c>BehaviorDefensiveRing.cs:48</c>), not
+    /// <c>CountOfUnits</c>, which adds the detached ones (<c>Formation.cs:192</c>). The friends' count is the engine's too (<c>CountOfUnits</c>, <c>:46</c>).
     /// </summary>
-    private bool TryRing(Formation ward)
-    {
-        Formation.SetArrangementOrder(ArrangementOrder.ArrangementOrderCircle);
-        if (!SpearBraceRules.TryRingRadius(Formation.CountOfUnits, ward.CountOfUnits, ward.UnitDiameter, Formation.UnitDiameter, Formation.Interval, Formation.Distance, out var radius))
-            return false;
-        _ring = true;
-        TroopRoleHooks.Runtime?.Telemetry.CountAiRing();
-        _ringCentre = WallStances.Here(ward);
-        _ringFacing = _screenFacing;
-        SizeRing(radius, ward.CountOfUnits);
-        return true;
-    }
-
-    /// <summary>Sizes the ring again when either count changes, as the engine's defensive ring does on each tick; a ring that can no longer close ends.</summary>
     private void KeepRing()
     {
+        if (!_machine.Ring)
+            return;
         var ward = _ward;
-        if (!_ring || (ward != null && Formation.CountOfUnits == _ringSpears && ward.CountOfUnits == _ringFriends))
-            return;
-        if (ward != null && SpearBraceRules.TryRingRadius(Formation.CountOfUnits, ward.CountOfUnits, ward.UnitDiameter, Formation.UnitDiameter, Formation.Interval, Formation.Distance, out var radius))
-        {
-            SizeRing(radius, ward.CountOfUnits);
-            return;
-        }
-        _ring = false;
-        _ringCentre = WorldPosition.Invalid;
-        Formation.SetFormOrder(FormOrder.FormOrderWide);
-        if (_applied == SpearBraceMode.Set)
-        {
-            _ground = WallStances.Here(Formation);
-            Formation.SetArrangementOrder(ArrangementOrder.ArrangementOrderSquare);
-        }
-        else
-        {
-            Formation.SetArrangementOrder(ArrangementOrder.ArrangementOrderLine);
-        }
+        Do(ward == null
+            ? _machine.Keep(Formation.Arrangement.UnitCount, 0, 0f, 0f, 0f, 0f)
+            : _machine.Keep(Formation.Arrangement.UnitCount, ward.CountOfUnits, ward.UnitDiameter, Formation.UnitDiameter, Formation.Interval, Formation.Distance));
     }
 
-    /// <summary>A circle's circumference is pi times its custom width (<c>FormOrder.cs:116</c>), so the width is the diameter.</summary>
-    private void SizeRing(float radius, int friends)
+    /// <summary>
+    /// Offers the machine a ring round the friends: the Circle first, so its own spacing sizes the ring, as the engine's defensive ring reads it.
+    /// </summary>
+    private void OfferRing()
     {
-        _ringRadius = radius;
-        _ringSpears = Formation.CountOfUnits;
-        _ringFriends = friends;
-        Formation.SetFormOrder(FormOrder.FormOrderCustom(radius * 2f));
+        var ward = _ward;
+        if (ward == null)
+        {
+            Do(SpearBraceActs.Line);
+            return;
+        }
+        Formation.SetArrangementOrder(ArrangementOrder.ArrangementOrderCircle);
+        Do(_machine.OfferRing(Formation.Arrangement.UnitCount, ward.CountOfUnits, ward.UnitDiameter, Formation.UnitDiameter, Formation.Interval, Formation.Distance));
+    }
+
+    /// <summary>
+    /// Does what the machine asked, in the order of <see cref="SpearBraceActs"/>. The ring's centre is where the friends stand when it forms and its facing is
+    /// toward the horse, both fixed while the ring stands. A circle's order position is its front rank, one radius ahead of its centre
+    /// (<c>CircularFormation.cs:145</c>), so <see cref="Plan"/> orders the ring to the centre plus the facing times the radius. A circle's circumference is pi
+    /// times its custom width (<c>FormOrder.cs:116</c>), so the width is the diameter.
+    /// </summary>
+    private void Do(SpearBraceActs acts)
+    {
+        if (acts == SpearBraceActs.None)
+            return;
+        if ((acts & SpearBraceActs.Wide) != 0)
+            Formation.SetFormOrder(FormOrder.FormOrderWide);
+        if ((acts & SpearBraceActs.DropRing) != 0)
+            _ringCentre = WorldPosition.Invalid;
+        if ((acts & SpearBraceActs.ForgetGround) != 0)
+            _ground = WorldPosition.Invalid;
+        if ((acts & SpearBraceActs.HoldGround) != 0)
+            _ground = WallStances.Here(Formation);
+        if ((acts & SpearBraceActs.Square) != 0)
+            Formation.SetArrangementOrder(ArrangementOrder.ArrangementOrderSquare);
+        if ((acts & SpearBraceActs.Line) != 0)
+            Formation.SetArrangementOrder(ArrangementOrder.ArrangementOrderLine);
+        if ((acts & SpearBraceActs.CountBrace) != 0)
+            TroopRoleHooks.Runtime?.Telemetry.CountAiBrace();
+        if ((acts & SpearBraceActs.CountScreen) != 0)
+            TroopRoleHooks.Runtime?.Telemetry.CountAiScreen();
+        if ((acts & SpearBraceActs.TryRing) != 0)
+            OfferRing();
+        if ((acts & SpearBraceActs.CountRing) != 0)
+            TroopRoleHooks.Runtime?.Telemetry.CountAiRing();
+        var ward = _ward;
+        if ((acts & SpearBraceActs.FixRing) != 0 && ward != null)
+        {
+            _ringCentre = WallStances.Here(ward);
+            _ringFacing = _screenFacing;
+        }
+        if ((acts & SpearBraceActs.SizeRing) != 0)
+            Formation.SetFormOrder(FormOrder.FormOrderCustom(_machine.RingRadius * 2f));
     }
 
     /// <summary>
@@ -278,7 +232,7 @@ public sealed class BehaviorSetSpears : TaomBehaviorBase
     /// The set-spears behaviour of a formation of the same team that runs a ring formed round this formation, or null. One walk of the team's
     /// formations with one look through each one's behaviour list; a team's formations tick one after another on one thread, so the read is of settled state.
     /// </summary>
-    private static BehaviorSetSpears? FindHost(Formation formation)
+    internal static BehaviorSetSpears? HostOf(Formation formation)
     {
         var formations = formation.Team.FormationsIncludingSpecialAndEmpty;
         for (var i = 0; i < formations.Count; i++)
@@ -287,7 +241,7 @@ public sealed class BehaviorSetSpears : TaomBehaviorBase
             if (other == formation || other.CountOfUnits <= 0 || !other.IsAIControlled)
                 continue;
             var host = other.AI.GetBehavior<BehaviorSetSpears>();
-            if (host != null && host._ring && ReferenceEquals(host._ward, formation) && ReferenceEquals(other.AI.ActiveBehavior, host))
+            if (host != null && host._machine.Ring && ReferenceEquals(host._ward, formation) && ReferenceEquals(other.AI.ActiveBehavior, host))
                 return host;
         }
         return null;
@@ -303,19 +257,19 @@ public sealed class BehaviorSetSpears : TaomBehaviorBase
         friendsCharged = false;
         var team = formation.Team;
         var ours = formation.CachedAveragePosition;
-        var screening = _applied == SpearBraceMode.Screen || _ring;
+        var screening = _machine.Applied == SpearBraceMode.Screen || _machine.Ring;
         var best = float.MaxValue;
         var found = false;
         var friends = team.FormationsIncludingSpecialAndEmpty;
         for (var i = 0; i < friends.Count; i++)
         {
             var friend = friends[i];
-            if (friend == formation || friend.CountOfUnits <= 0 || (_ring && friend != _ward))
+            if (friend == formation || friend.CountOfUnits <= 0 || (_machine.Ring && friend != _ward))
                 continue;
             var friendQuery = friend.QuerySystem;
             if (!friendQuery.IsRangedFormation || friendQuery.IsRangedCavalryFormation)
                 continue;
-            if (!_ring && FindHost(friend) is { } other && other != this)
+            if (!_machine.Ring && HostOf(friend) is { } other && other != this)
                 continue;
             var friendPosition = friend.CachedAveragePosition;
             var horse = NearestHorse(team, friendPosition, friend.CountOfUnits, out var horseDistance, out var horseCharging);
