@@ -278,7 +278,14 @@ internal sealed class MarshalFireDriver
         for (var company = 0; company < MarshalFireTable.Companies; company++)
         {
             var mode = MarshalFireTable.ModeOf(company);
-            var hold = MarshalFireTable.HoldOf(company) && !_fire.CallbackFaulted;
+            if (MarshalFireTable.HoldOf(company) && _fire.CallbackFaulted)
+            {
+                // The callback is dead for the process: the soldiers are given back by the sweep, so the bit must not stay lit or keep the thrower stand off.
+                MarshalFireTable.SetHold(company, false);
+                HoldLine.End(company);
+            }
+
+            var hold = MarshalFireTable.HoldOf(company);
             if (mode == FireMode.Free && !hold)
                 continue;
             if (_orders.IsControllable(company))

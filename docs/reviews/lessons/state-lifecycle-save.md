@@ -1411,3 +1411,9 @@ TAOM.CoopCompat registered TAOM's fief election type with BannerlordCoop from `O
 - **Why missed:** the fix for the Space view was scoped to that view; nobody listed the other screen-tick readers of formation units.
 - **Prevent:** after moving one read out of the screen tick, grep every adapter call the screen tick reaches for a walk over units (`ApplyActionOnEachUnit`, `Units`, `GetUnitsWithoutDetachedOnes`) and move each the same way: the screen tick says what is wanted, the mission tick reads, and a failed read is swallowed with `IOutcomeLog.Swallowed` instead of faulting. `MarshalRangeArcsTests.Refresh_NeverWalksTheSoldiers_ThatIsTheMissionTicksJob` and `MarshalSessionRangeTests.AThrowingCensus_DoesNotSwitchTheFeatureOff` pin it.
 - **Source:** Marshal's Word review, item E1, 2026-11-30.
+
+### A latch that turns a feature off must also clear the state the feature published (Hold the line, 2026-11-30)
+After `MarshalWordComponent` latched its callback off, the fire driver treated every held company as not held for its sweep, but left the Hold the line bit set. The panel still showed the line as on, and the thrower stand (`MarshalThrowerAdapter` reads `MarshalFireTable.HoldOf`) stayed off for that company, though no soldier was held any more.
+- **Why missed:** the wiring test pinned the expression that skipped the held company, which proved the soldiers were given back and said nothing about the table the other readers consult.
+- **Prevent:** when a latch makes the owner ignore a piece of published state, list its other readers and clear the state once at the latch; test the state, not the expression. `MarshalHoldLinePassTests.Pass_ACallbackThatFaulted_ClearsEveryHoldBit_SoThePanelAndTheThrowerStandAreFreeAgain` does.
+- **Source:** Marshal's Word review, item 3-12, 2026-11-30.

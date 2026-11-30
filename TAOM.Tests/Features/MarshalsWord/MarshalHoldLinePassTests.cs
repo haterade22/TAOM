@@ -412,6 +412,22 @@ public class MarshalHoldLinePassTests
     }
 
     [TestMethod]
+    public void Pass_ACallbackThatFaulted_ClearsEveryHoldBit_SoThePanelAndTheThrowerStandAreFreeAgain()
+    {
+        GoHeld();
+        _driver.HoldLine.Press(new[] { Company + 1 });
+        Pass(0.5);
+        Assert.IsTrue(MarshalFireTable.HoldOf(Company) && MarshalFireTable.HoldOf(Company + 1), "both lines are held while the callback lives");
+        _fire.HasTouched = true;
+        _fire.CallbackFaulted = true;
+
+        Pass(1.0);
+
+        Assert.IsFalse(MarshalFireTable.HoldOf(Company), "Hold the line is not left lit, and the thrower stand no longer reads it as held");
+        Assert.IsFalse(MarshalFireTable.HoldOf(Company + 1));
+    }
+
+    [TestMethod]
     public void Pass_ACallbackThatIsAlive_KeepsReadingTheLine_AndSweepsTheCompanyAsHeld()
     {
         GoHeld();

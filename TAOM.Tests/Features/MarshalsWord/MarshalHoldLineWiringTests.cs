@@ -117,7 +117,7 @@ public class MarshalHoldLineWiringTests
 
         StringAssert.Contains(refresh, "holdOn &= !_faulted; ReadHold(holdOn, now);");
         StringAssert.Contains(Code("Main/Adapters/MarshalFireAdapter.cs"), "public bool CallbackFaulted => MarshalWordComponent.IsFaulted;");
-        StringAssert.Contains(Code("Main/Features/MarshalsWord/MarshalFireDriver.cs"), "var hold = MarshalFireTable.HoldOf(company) && !_fire.CallbackFaulted;");
+        StringAssert.Contains(Code("Main/Features/MarshalsWord/MarshalFireDriver.cs"), "if (MarshalFireTable.HoldOf(company) && _fire.CallbackFaulted)");
     }
 
     [TestMethod]
