@@ -87,6 +87,7 @@ public class Patch91bMissionTickRecoveryBindingTests
     }
 
     [TestMethod]
+    [TestCategory("RequiresGameIL")]
     [TestCategory("BindingVerification")]
     public void OnTick_ClearsTheFlagOnce_ThenRunsTheBehaviours_ThenStartsTheAgentTick()
     {
@@ -110,6 +111,7 @@ public class Patch91bMissionTickRecoveryBindingTests
     }
 
     [TestMethod]
+    [TestCategory("RequiresGameIL")]
     [TestCategory("BindingVerification")]
     public void OnlyTheAgentTickSetsTheFlag_AndNoOtherMethodWritesIt()
     {
