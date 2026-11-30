@@ -1231,8 +1231,8 @@ class StaminaStepTests(unittest.TestCase):
             "[2026-11-28 23:35:36] [ERROR] [TroopRoles] gate failed, no troop has a role this mission: x",
             "[2026-11-28 23:36:00] [ERROR] [TroopRoles] the rally aura stands down for this mission after NullReferenceException: x",
             "[2026-11-28 23:34:06] [ERROR] TroopRolesConfigProvider: Failed to parse troop_roles.json: x",
-            "[2026-11-28 23:34:06] [ERROR] [PatchApply] Patch178_PlayerRoleFormations FAILED: x",
-            "[2026-11-28 23:34:06] [ERROR] [PatchApply] TAOM.Features.TroopRoles.Hooks.Patch178_SaveLayout SKIPPED: x",
+            "[2026-11-28 23:34:06] [ERROR] [PatchApply] Patch179_PlayerRoleFormations FAILED: x",
+            "[2026-11-28 23:34:06] [ERROR] [PatchApply] TAOM.Features.TroopRoles.Hooks.Patch179_SaveLayout SKIPPED: x",
         )
         for line in forms:
             with self.subTest(line=line):

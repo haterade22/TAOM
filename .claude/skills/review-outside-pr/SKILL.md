@@ -133,7 +133,9 @@ file follow-ups. Codex still needs its own word. A cross-repo PR gets a report, 
    squash in PR order with `gh pr merge <N> --squash --match-head-commit <full sha> --subject
    "<type>(scope): vX.Y.Z - ..." --body-file <file>`: a release-note body that credits the
    contributor by name, no bare `@`, and `Closes #<issue>`. Write scripts with the Write tool; one
-   repository per git command.
+   repository per git command. A stacked PR that conflicts once its base is squashed takes the
+   combined tree only after a fetch in the same command shows trunk unmoved since the check
+   ([lesson](../../../docs/reviews/lessons/build-tooling-workflow.md)).
 8. **After.** `git diff <combined branch> origin/<base>` is empty. Closed issues with an owed
    in-game check get `triage-needs-ingame`. LOW findings left open go in one follow-up issue.
    Remove every worktree and `pr-<N>` and review branch, and release the claim.

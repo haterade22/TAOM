@@ -4,7 +4,7 @@ using TaleWorlds.MountAndBlade.ViewModelCollection.OrderOfBattle;
 namespace TAOM.Features.TroopRoles.Hooks;
 
 /// <summary>
-/// Patch178 (docs/reference/harmony-patch-registry.md, "Patch178_PlayerRoleFormations"): a prefix on the private
+/// Patch179 (docs/reference/harmony-patch-registry.md, "Patch179_PlayerRoleFormations"): a prefix on the private
 /// <c>OrderOfBattleVM.DistributeAllTroops()</c> (v1.5.7 OrderOfBattleVM.cs:1532), which <c>Initialize</c> calls once, after
 /// <c>LoadConfiguration</c> (:791, :794). It pools the troops of every class and deals them out again by each card's class and
 /// weight, which would undo the split by role the spawn models made. When the player's own team forms by role in this mission
@@ -14,7 +14,7 @@ namespace TAOM.Features.TroopRoles.Hooks;
 /// </summary>
 [HarmonyPatch(typeof(OrderOfBattleVM), "DistributeAllTroops")]
 [HarmonyPatchCategory(TroopRolesModule.PatchCategory)]
-public static class Patch178_DistributeAllTroops
+public static class Patch179_DistributeAllTroops
 {
     [HarmonyPrefix]
     public static bool Prefix(object __instance)

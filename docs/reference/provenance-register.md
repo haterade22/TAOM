@@ -80,7 +80,7 @@ is ever treated as a token, which is what keeps the bare word "Alliance" from ma
 | QuietEditor (Urien586) | `QuietEditor` `Urien586/QuietEditor` | MIT | behavioural-port | `Dependencies/Foundation/{Dinen,DinenPolicy}.cs`, the answer table in `Native/Dinen/dinen_proxy.c`; notice in `Dependencies/_Module/THIRD-PARTY-LICENSES.txt` | cleared |
 | tpac-importer (Urien586) | `bannerlord-tpac-importer` `Urien586/bannerlord-tpac-importer` | MIT | behavioural-port | `tools/tpac_dedup.py` (dedup and check from its `src/Compress.cs`, notice in the tool's docstring; the tool does not ship); restated facts in `docs/reference/tpac-static-prop-authoring.md` | cleared |
 | scene-viewer (Urien586) | `bannerlord-scene-viewer` `Urien586/bannerlord-scene-viewer` | MIT | behavioural-port | `tools/scene_bin.py` (the first map of both files from its `FORMATS.md`, notice in the module's docstring; the tool does not ship), `tools/audit_scene_navmesh.py` (the island idea), `tools/scene_map.py` (the idea of a scene map page; no code); restated and corrected facts in `docs/reference/scene-binary-formats.md` | cleared |
-| BannerlordBlenderLink (Urien586) | `BannerlordBlenderLink` `Urien586/BannerlordBlenderLink` | MIT | comparison-only | (none; restated facts in `docs/reference/engine/agent-spawn-and-render-pipeline.md` and `docs/reference/bannerlord-animation-system-map.md`) | cleared |
+| BannerlordBlenderLink (Urien586) | `BannerlordBlenderLink` `Urien586/BannerlordBlenderLink` | MIT | behavioural-port | `tools/anim_retarget.py` (the world-aim retarget from its `anim.py`, notice in the docstring), `tools/tpac_anim.py` (the first map of the skeleton, animation and clip layouts from its `tpac.py`, itself after TpacTool), `tools/blender/anim_preview.py`; none of them ships. Restated facts in `docs/reference/engine/agent-spawn-and-render-pipeline.md` and `docs/reference/bannerlord-animation-system-map.md` | cleared |
 | ROT-Core | `ROT-Core` `ROT.dll` `ROTTownTradersBehavior` | UNKNOWN | behavioural-port | `Main/Features/EliteEmissary/**` | uncleared |
 | TOR_Core | `TOR_Core` `TheOldRealms/TOR_Core` | GPL-3.0 | behavioural-port | `Main/Features/CreatureSiegeRole/**` | pending-license |
 | module audio | `ModuleSounds` `taom_music_module_sounds.xml` | UNKNOWN | redistributed | `Main/_Module/ModuleSounds/**` except `StoryMusic/` (next row) | uncleared |
@@ -127,7 +127,7 @@ is ever treated as a token, which is what keeps the bare word "Alliance" from ma
 | Headroom | `headroom` `headroomlabs-ai/headroom` `headroom-ai` | Apache-2.0 | comparison-only | (none: measured and not adopted; see detail) | cleared |
 | ponytail | `ponytail` `DietrichGebert/ponytail` | MIT | behavioural-port | `.claude/rules/think-before-coding.md` ("Reuse before writing", the ordered reuse ladder; see detail) | cleared |
 | Articles on instruction-file bloat | `aihero.dev` `techloom.it` `the-agent-daily.org` | UNKNOWN | comparison-only | (none; ideas only, written in TAOM's words: [adopt-instruction-debloat-2026-11-25.md](../reviews/adopt-instruction-debloat-2026-11-25.md)) | cleared |
-| mattpocock/skills | `mattpocock/skills` | MIT | behavioural-port | `.claude/skills/improve/references/audit-playbook.md` (the shallow-module bullet); a suggested-skills field for the since-removed `/context-save`; additions to `/deep-review` lens 4, `/investigate`, `/issue`, `external-skill-ports.md`, `agent-teams.md`, `000-template.md` and `session-phase-boundaries.md`; see detail | cleared |
+| mattpocock/skills | `mattpocock/skills` | MIT | behavioural-port | `.claude/skills/improve/references/audit-playbook.md` (the shallow-module bullet); a suggested-skills field for the since-removed `/context-save`; additions to `/deep-review` lens 4, `/investigate`, `/issue`, `external-skill-ports.md`, `agent-teams.md`, `000-template.md` and `session-phase-boundaries.md`; `.claude/skills/marshal/SKILL.md`; see detail | cleared |
 | pstack | `pstack` `backnotprop/pstack` | MIT | behavioural-port | `.claude/skills/deep-review/lenses/{1-standards,4-completeness}.md`, `tools/worktree_audit.py` (idea only), `docs/ai-includes/perf-method.md`, `.claude/rules/output-style.md` Part 2; see detail | cleared |
 | kepano (Steph Ango): kepano-obsidian, obsidian-skills, defuddle | `kepano/kepano-obsidian` `kepano/obsidian-skills` `kepano/defuddle` | MIT | comparison-only | (none) | cleared |
 | agent-browser | `agent-browser` `vercel-labs/agent-browser` | Apache-2.0 | behavioural-port | `tools/run_skill_evals.py`, `tools/evals/**` (ideas only: a routing eval with a negative control, and a hostile case that must prove delivery; no text or code; [record](../reviews/adopt-agent-browser-2026-11-08.md)) | cleared |
@@ -1118,6 +1118,11 @@ A review on 2026-11-08 at `4ae2317dd` restated ideas from `code-review`, `diagno
 new page. No upstream file was vendored and nothing was installed, so no MIT notice is carried; the additions name the
 source inline. Record:
 [`docs/reviews/adopt-mattpocock-skills-2026-11-08.md`](../reviews/adopt-mattpocock-skills-2026-11-08.md).
+
+A review on 2026-11-28 at `bbadaa631` restated the delegation and after-friction parts of `chief-of-staff` in TAOM's words as
+the user-only skill `/marshal`, and added one phrase to the spawn preamble in `agent-teams.md`. No upstream file was
+vendored and nothing was installed, so no MIT notice is carried; the skill names the source inline. Record:
+[`docs/reviews/adopt-mattpocock-skills-2026-11-28.md`](../reviews/adopt-mattpocock-skills-2026-11-28.md).
 
 ### pstack
 

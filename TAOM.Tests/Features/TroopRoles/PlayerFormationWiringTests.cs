@@ -27,9 +27,9 @@ public class PlayerFormationWiringTests
     private const string CustomBattleModel = "Main/Features/TroopRoles/Models/TaomCustomBattleSpawnModel.cs";
     private const string HooksPath = "Main/Features/TroopRoles/Hooks/SpawnAssignmentHooks.cs";
     private const string RuntimePath = "Main/Features/TroopRoles/Hooks/SpawnAssignmentRuntime.cs";
-    private const string DistributePatch = "Client/Features/TroopRoles/Hooks/Patch178_DistributeAllTroops.cs";
-    private const string LoadPatch = "Client/Features/TroopRoles/Hooks/Patch178_LoadSavedLayout.cs";
-    private const string SavePatch = "Client/Features/TroopRoles/Hooks/Patch178_SaveLayout.cs";
+    private const string DistributePatch = "Client/Features/TroopRoles/Hooks/Patch179_DistributeAllTroops.cs";
+    private const string LoadPatch = "Client/Features/TroopRoles/Hooks/Patch179_LoadSavedLayout.cs";
+    private const string SavePatch = "Client/Features/TroopRoles/Hooks/Patch179_SaveLayout.cs";
 
     private static string Source(string path) => RepoPaths.ReadSource(path, stripComments: true);
 
@@ -147,12 +147,12 @@ public class PlayerFormationWiringTests
     }
 
     [TestMethod]
-    public void Module_DeclaresPatch178_AtGameInit()
+    public void Module_DeclaresPatch179_AtGameInit()
     {
         var module = new TroopRolesModule();
 
         var category = module.PatchCategories.Single();
-        Assert.AreEqual("Patch178_PlayerRoleFormations", category.Category);
+        Assert.AreEqual("Patch179_PlayerRoleFormations", category.Category);
         Assert.AreEqual(ApplyPhase.GameInit, category.Phase);
     }
 
@@ -213,10 +213,10 @@ public class PlayerFormationWiringTests
     [TestMethod]
     public void ThePatchCategory_HoldsExactlyTheThreeOrderOfBattlePrefixes()
     {
-        var files = System.IO.Directory.GetFiles(RepoPaths.RepoPath("Client", "Features", "TroopRoles", "Hooks"), "Patch178_*.cs")
+        var files = System.IO.Directory.GetFiles(RepoPaths.RepoPath("Client", "Features", "TroopRoles", "Hooks"), "Patch179_*.cs")
             .Select(System.IO.Path.GetFileNameWithoutExtension).OrderBy(n => n).ToArray();
 
-        CollectionAssert.AreEqual(new[] { "Patch178_DistributeAllTroops", "Patch178_LoadSavedLayout", "Patch178_SaveLayout" }, files);
+        CollectionAssert.AreEqual(new[] { "Patch179_DistributeAllTroops", "Patch179_LoadSavedLayout", "Patch179_SaveLayout" }, files);
     }
 
     [DataTestMethod]
@@ -228,16 +228,16 @@ public class PlayerFormationWiringTests
         var source = Source(path);
 
         Assert.IsFalse(Regex.IsMatch(source, @"(try|catch)"), "RoleScreenDecision catches the activity check; the prefix has nothing else that can throw");
-        Assert.IsTrue(Patch178_SaveLayout.Prefix(null!), "no screen is not active, so the engine's own method runs (RoleScreenDecisionTests holds the fault path)");
+        Assert.IsTrue(Patch179_SaveLayout.Prefix(null!), "no screen is not active, so the engine's own method runs (RoleScreenDecisionTests holds the fault path)");
     }
 
     [TestMethod]
     public void AllThreePatches_LiveInTheClientProject_AndNoneIsInCore()
     {
-        Assert.IsTrue(System.IO.File.Exists(RepoPaths.RepoPath("Client", "Features", "TroopRoles", "Hooks", "Patch178_DistributeAllTroops.cs")));
-        Assert.IsTrue(System.IO.File.Exists(RepoPaths.RepoPath("Client", "Features", "TroopRoles", "Hooks", "Patch178_LoadSavedLayout.cs")));
-        Assert.IsTrue(System.IO.File.Exists(RepoPaths.RepoPath("Client", "Features", "TroopRoles", "Hooks", "Patch178_SaveLayout.cs")));
-        var core = System.IO.Directory.GetFiles(RepoPaths.RepoPath("Main", "Features", "TroopRoles"), "Patch178*.cs", System.IO.SearchOption.AllDirectories);
+        Assert.IsTrue(System.IO.File.Exists(RepoPaths.RepoPath("Client", "Features", "TroopRoles", "Hooks", "Patch179_DistributeAllTroops.cs")));
+        Assert.IsTrue(System.IO.File.Exists(RepoPaths.RepoPath("Client", "Features", "TroopRoles", "Hooks", "Patch179_LoadSavedLayout.cs")));
+        Assert.IsTrue(System.IO.File.Exists(RepoPaths.RepoPath("Client", "Features", "TroopRoles", "Hooks", "Patch179_SaveLayout.cs")));
+        var core = System.IO.Directory.GetFiles(RepoPaths.RepoPath("Main", "Features", "TroopRoles"), "Patch179*.cs", System.IO.SearchOption.AllDirectories);
         Assert.AreEqual(0, core.Length, "a patch that names a ViewModelCollection type goes in TAOM.Client (ADR-013)");
     }
 }

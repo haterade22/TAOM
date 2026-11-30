@@ -306,6 +306,14 @@ public class ReflectionSiteBindingTests
     [DataRow("SandBox.Missions.MissionLogics.Arena.ArenaPracticeFightMissionController", "ArenaPracticeFightMissionController", "_spawnedOpponentAgentCount", "Field", "ArenaPracticeControllerAccess.cs:22")]
     [DataRow("SandBox.Missions.MissionLogics.Arena.ArenaPracticeFightMissionController", "ArenaPracticeFightMissionController", "StartPractice", "Method", "ArenaPracticeControllerAccess.cs:25")]
     [DataRow("SandBox.Missions.MissionLogics.Arena.ArenaPracticeFightMissionController", "ArenaPracticeFightMissionController", "SpawnPlayerNearTournamentMaster", "Method", "ArenaPracticeControllerAccess.cs:28")]
+    // --- Wreckage Recovery, Patch178 (WreckageRecoveryAccess.cs, #1644) ---
+    [DataRow("TaleWorlds.CampaignSystem.CampaignBehaviors.BattleWreckageCampaignBehavior", "BattleWreckageCampaignBehavior", "_encounteredBattleWreckage", "Field", "WreckageRecoveryAccess.cs:28")]
+    [DataRow("TaleWorlds.CampaignSystem.CampaignBehaviors.BattleWreckageCampaignBehavior", "BattleWreckageCampaignBehavior", "_recoverTroopCountsToAdd", "Field", "WreckageRecoveryAccess.cs:31")]
+    [DataRow("TaleWorlds.CampaignSystem.CampaignBehaviors.BattleWreckageCampaignBehavior", "BattleWreckageCampaignBehavior", "_requiredInvestigationDuration", "Field", "WreckageRecoveryAccess.cs:34")]
+    [DataRow("TaleWorlds.CampaignSystem.CampaignBehaviors.BattleWreckageCampaignBehavior", "BattleWreckageCampaignBehavior", "GetRecoverTroopsTierLimit", "Method", "WreckageRecoveryAccess.cs:38")]
+    [DataRow("TaleWorlds.CampaignSystem.CampaignBehaviors.BattleWreckageCampaignBehavior", "BattleWreckageCampaignBehavior", "GetEffectiveTroopCountToRecover", "Method", "WreckageRecoveryAccess.cs:42")]
+    [DataRow("TaleWorlds.CampaignSystem.CampaignBehaviors.BattleWreckageCampaignBehavior", "BattleWreckageCampaignBehavior", "AddLootedTroop", "Method", "WreckageRecoveryAccess.cs:46")]
+    [DataRow("TaleWorlds.CampaignSystem.CampaignBehaviors.BattleWreckageCampaignBehavior", "BattleWreckageCampaignBehavior", "AddConsequenceExplanation", "Method", "WreckageRecoveryAccess.cs:50")]
     public void ReflectionSite_ResolvesAgainstInstalledEngine(string fullName, string simpleName, string member, string kind, string source)
     {
         if (!_gameLoaded)

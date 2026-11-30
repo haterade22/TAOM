@@ -130,5 +130,7 @@ internal static class FeatureModules
         new Features.TrainingGrounds.Waves.TrainingWavesModule(),
         new Features.LoreGreetings.LoreGreetingsModule(),
         new Features.TroopRoles.TroopRolesModule(),
+        new Features.WreckageRecovery.WreckageRecoveryModule(),
+        new Features.HordePlunder.HordePlunderModule(),
     };
 }

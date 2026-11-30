@@ -5,7 +5,7 @@ using TAOM.Core.Logging;
 namespace TAOM.Features.TroopRoles.Hooks;
 
 /// <summary>
-/// One answer per Order of Battle screen instance for the three Patch178 prefixes (#1649): the first prefix to ask runs the
+/// One answer per Order of Battle screen instance for the three Patch179 prefixes (#1649): the first prefix to ask runs the
 /// activity check, and the others read what it said. A fault in the check is an answer too, "not active", so all three run
 /// vanilla together; without this a fault in one prefix would leave the others skipping, and the cards would show saved
 /// classes over role troops. The table holds each screen weakly. Main thread.

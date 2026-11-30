@@ -5,7 +5,7 @@ using TAOM.Features.TroopRoles.Hooks;
 namespace TAOM.Tests.Features.TroopRoles;
 
 /// <summary>
-/// Patch178 (#1649): the three Order of Battle prefixes share one answer for each screen instance, so a fault in the first
+/// Patch179 (#1649): the three Order of Battle prefixes share one answer for each screen instance, so a fault in the first
 /// question cannot leave one prefix running vanilla while another skips.
 /// </summary>
 [TestClass]
@@ -70,7 +70,7 @@ public class RoleScreenDecisionTests
         {
             SpawnAssignmentHooks.Runtime = null;
 
-            Assert.IsTrue(Patch178_SaveLayout.Prefix(new object()));
+            Assert.IsTrue(Patch179_SaveLayout.Prefix(new object()));
         }
         finally
         {

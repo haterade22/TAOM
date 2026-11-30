@@ -22,13 +22,13 @@ namespace TAOM.Features.TroopRoles;
 /// Formations by role: the troops of the player's team form up by their function (<see cref="PlayerFormationService"/>) through the
 /// two spawn models, which SubModule also adds by hand (the campaign one derives from a SandBox type too), and a doctrine
 /// may route troops by function (<see cref="FormationRoutingHooks.FunctionOf"/>, set here so CultureDoctrine never names
-/// this feature). Patch178 keeps the Order of Battle screen from dealing the split out again; it lives in TAOM.Client,
+/// this feature). Patch179 keeps the Order of Battle screen from dealing the split out again; it lives in TAOM.Client,
 /// and this module declares its category.
 /// No save data: a role is read from data at every battle.
 /// </summary>
 internal sealed class TroopRolesModule : TaomFeatureModule
 {
-    internal const string PatchCategory = "Patch178_PlayerRoleFormations";
+    internal const string PatchCategory = "Patch179_PlayerRoleFormations";
 
     private static readonly PatchCategoryDecl[] Categories =
     {

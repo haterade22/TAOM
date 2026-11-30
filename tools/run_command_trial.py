@@ -179,10 +179,10 @@ CREW_CHECK_FAIL = re.compile(r"\bid=(taom\.crew-seats\.[a-z0-9.-]+) result=fail\
 # a line that says result=skip does not fail. It can come after the roles step's own PASS line.
 ROLES_CHECK_FAIL = re.compile(r"\bid=(taom\.troop-roles\.[a-z0-9.-]+) result=fail\b")
 # An [ERROR] line of the troop roles feature (#1649): its own tag (a gate, a spawn assignment, a rally aura or a mission end that failed), the
-# config provider that could not read a data file, and a patch class of its namespace or the Patch178_PlayerRoleFormations category that failed
+# config provider that could not read a data file, and a patch class of its namespace or the Patch179_PlayerRoleFormations category that failed
 # to apply or was skipped. tools/ingame_checks/1649.toml counts the same tagged lines as a fail.
 ROLES_ERROR = re.compile(
-    r"\] \[ERROR\] (?:\[TroopRoles\]|TroopRolesConfigProvider: |\[PatchApply\] (?:Patch178_PlayerRoleFormations|TAOM\.Features\.TroopRoles\.\S+) (?:FAILED|SKIPPED))")
+    r"\] \[ERROR\] (?:\[TroopRoles\]|TroopRolesConfigProvider: |\[PatchApply\] (?:Patch179_PlayerRoleFormations|TAOM\.Features\.TroopRoles\.\S+) (?:FAILED|SKIPPED))")
 # A failed stamina check line (Main/Features/Stamina/StaminaChecks.cs). A run that turns the stamina rules on writes the armed line at its first tick and the lock and refresh lines at its end; a lock line that
 # says result=skip does not fail.
 STAMINA_CHECK_FAIL = re.compile(r"\bid=(taom\.stamina\.[a-z0-9.-]+) result=fail\b")

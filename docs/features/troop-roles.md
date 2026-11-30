@@ -101,7 +101,7 @@ there and a culture row would multiply onto it.
   when the deployment ends. The saved layout is left as it was, so the player's own layout is still
   there after a role battle, and last battle's captains and filters are not restored in a role battle
   (the player assigns them again). `Role Formations For Your Troops` in the mod options turns all of
-  this off. Three prefixes do this (Patch178: the deal, the load and the save); they share one answer for
+  this off. Three prefixes do this (Patch179: the deal, the load and the save); they share one answer for
   each screen, so a fault in the check puts all three back to vanilla.
 - **AI teams.** A doctrine may carry `roleFormations`. Gundabad routes shock and berserker troops to
   HeavyInfantry, and the InfantryMass tactic sends that block ahead of the main infantry. A doctrine
@@ -1136,7 +1136,7 @@ the encyclopedia line, and gets neither morale by tier nor the vanguard until th
 | `Main/Features/TroopRoles/RallyPulseScheduler.cs`, `AuraSourceBook.cs`, `Hooks/AuraPulse.cs` | The pulse's clock (one scheduler for the rally and the auras), the book of sources with its nomination queue, and the pulse's engine side (#1652 slice 7; `AuraPulse` replaces `RallyPulse`) |
 | `Main/Features/TroopRoles/PlayerFormationService.cs`, `SpawnAssignmentRules.cs` | The formation decision |
 | `Main/Features/TroopRoles/Models/` | The two spawn models and the two strike magnitude models |
-| `Client/Features/TroopRoles/Hooks/Patch178_*.cs` | The three Order of Battle prefixes and `RoleScreenDecision`, their shared answer |
+| `Client/Features/TroopRoles/Hooks/Patch179_*.cs` | The three Order of Battle prefixes and `RoleScreenDecision`, their shared answer |
 | `Client/Features/TroopRoles/UI/EncyclopediaTroopRoleMixin.cs`, `TroopRoleDescriber.cs` | The encyclopedia line |
 | `Main/Features/TroopRoles/TroopRoleChecks.cs`, `TroopRoleTelemetry.cs` | The check lines and their counters |
 | `Main/Adapters/TroopTier.cs` | The engine's troop tier from a character's level |
@@ -1470,7 +1470,7 @@ be compared with the battle's events. No battle of 1000 soldiers has been run, a
 
 - 2026-11-28: first build (#1649). The classifier tool and the generated roles; the core resolver and
   cache; the damage traits and two strike magnitude models; hero roles; morale by tier; the rally aura;
-  stamina by role; formations by role with two spawn models and Patch178; the encyclopedia line; the check
+  stamina by role; formations by role with two spawn models and Patch179; the encyclopedia line; the check
   lines; the troop `gundabad_mountain_troll`.
 - 2026-11-29: slice 3 of #1652. The team battle board, seven dynamic `when` keys, the `holdNerve` trait (Last Stand), the `board`, `nerve` check lines, `dynamic=` on the damage line,
   fog off unless the data sets `fogFrom`, and the time of the slowest rally frame (`slowest_at=`).

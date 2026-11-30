@@ -7,12 +7,12 @@ using TAOM.Tests.Migration;
 namespace TAOM.Tests.Features.TroopRoles;
 
 /// <summary>
-/// Patch178 (#1649): the three Order of Battle targets resolve to one declared method each with the shape the prefixes bind, and no target is small enough for the CLR to
+/// Patch179 (#1649): the three Order of Battle targets resolve to one declared method each with the shape the prefixes bind, and no target is small enough for the CLR to
 /// inline into its caller, where a patch would never run (#1189). <c>HarmonyPatchBindingTests</c> already proves each name
 /// resolves; these pin what it does not.
 /// </summary>
 [TestClass]
-public class Patch178BindingTests
+public class Patch179BindingTests
 {
     private const string Base = "TaleWorlds.MountAndBlade.ViewModelCollection.OrderOfBattle.OrderOfBattleVM";
     private const string Single = "SandBox.ViewModelCollection.SPOrderOfBattleVM";
@@ -30,7 +30,7 @@ public class Patch178BindingTests
         var type = AccessTools.TypeByName(typeName);
         Assert.IsNotNull(type, typeName);
         var matches = type.GetMethods(Declared).Where(m => m.Name == name).ToArray();
-        Assert.AreEqual(1, matches.Length, $"{typeName}.{name} must resolve to exactly one method declared on the type (Patch178).");
+        Assert.AreEqual(1, matches.Length, $"{typeName}.{name} must resolve to exactly one method declared on the type (Patch179).");
         return matches[0];
     }
 

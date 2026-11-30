@@ -7703,5 +7703,21 @@
 	<!-- TaomSettings.cs -->
 	<string id="taom_troop_roles_mcm_ai_spear_brace" text="{=taom_troop_roles_mcm_ai_spear_brace}AI Spearmen Stand Against A Charge" />
 	<string id="taom_troop_roles_mcm_ai_spear_brace_hint" text="{=taom_troop_roles_mcm_ai_spear_brace_hint}A formation that the AI commands and that has enough spearmen stops, forms a square and holds its ground while enemy cavalry rides at it. Spearmen who stand still do more damage to a charging rider and can make his mount rear. Formations under your own orders are never changed. Takes effect in the next battle." />
+	<!-- harvested by tools/harvest_literal_loc_keys.py -->
+	<!-- WreckageRecovery -->
+	<string id="taom_wreckage_recover_all_you" text="{=taom_wreckage_recover_all_you}You found {TOTAL_WOUNDED_COUNT} wounded survivors of the battle. As your party's surgeon, you believe that all of them can be saved. Treating them will take {RECOVER_DURATION_HOURS} more hours. Or, you can focus on gathering loot." />
+	<string id="taom_wreckage_recover_all_surgeon" text="{=taom_wreckage_recover_all_surgeon}You found {TOTAL_WOUNDED_COUNT} wounded survivors of the battle. As your party's surgeon, {SURGEON} believes that all of them can be saved. Treating them will take {RECOVER_DURATION_HOURS} more hours. Or, you can focus on gathering loot." />
+	<string id="taom_wreckage_recover_only_you" text="{=taom_wreckage_recover_only_you}You found {TOTAL_WOUNDED_COUNT} wounded survivors of the battle. As your party's surgeon, you believe that only {EFFECTIVE_COUNT} can be saved. Treating them will take {RECOVER_DURATION_HOURS} more hours. Or, you can focus on gathering loot." />
+	<string id="taom_wreckage_recover_only_surgeon" text="{=taom_wreckage_recover_only_surgeon}You found {TOTAL_WOUNDED_COUNT} wounded survivors of the battle. As your party's surgeon, {SURGEON} believes that only {EFFECTIVE_COUNT} can be saved. Treating them will take {RECOVER_DURATION_HOURS} more hours. Or, you can focus on gathering loot." />
+	<!-- HordePlunder -->
+	<string id="taom_horde_plunder_food" text="{=taom_horde_plunder_food}Your horde carries off {GRAIN} grain from the burning village." />
+	<!-- TaomSettings.cs -->
+	<string id="taom_mcm_group_horde_plunder" text="{=taom_mcm_group_horde_plunder}Horde Plunder" />
+	<string id="taom_mcm_EnableHordePlunder" text="{=taom_mcm_EnableHordePlunder}Enable Horde Plunder" />
+	<string id="taom_mcm_EnableHordePlunder_hint" text="{=taom_mcm_EnableHordePlunder_hint}When ON (default), Gundabad, the Misty Mountain Orcs, the Goblins and Blue Craig take more from each raid (more gold and loot, extra grain, more of their special resource) and their lords raid villages more often. The amounts are in configs/horde_plunder.json. When OFF, raids pay as for every other realm." />
+	<string id="taom_mcm_HordePlunderApplyToPlayer" text="{=taom_mcm_HordePlunderApplyToPlayer}Apply To Player" />
+	<string id="taom_mcm_HordePlunderApplyToPlayer_hint" text="{=taom_mcm_HordePlunderApplyToPlayer_hint}When ON (default), your own raids get the bonus when your culture is one of these realms. When OFF, your raids pay as normal (AI lords still get it if 'Apply To AI Lords' is on)." />
+	<string id="taom_mcm_HordePlunderApplyToAi" text="{=taom_mcm_HordePlunderApplyToAi}Apply To AI Lords" />
+	<string id="taom_mcm_HordePlunderApplyToAi_hint" text="{=taom_mcm_HordePlunderApplyToAi_hint}When ON (default), AI lords of these realms get the raid bonus and choose raids more often. When OFF, they raid and loot as normal (you still get it if 'Apply To Player' is on)." />
 
 </strings>

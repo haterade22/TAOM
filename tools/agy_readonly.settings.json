@@ -1,0 +1,16 @@
+{
+  "permissions": {
+    "allow": [
+      "read_file(*)",
+      "command(regex:^\\s*(Get-ChildItem|Get-Content|Select-String|Get-Item|Test-Path|Resolve-Path|Write-Output|Measure-Object|Select-Object|Where-Object|Sort-Object|Group-Object|Format-Table|Format-List|Out-String|git (diff|show|log|status|ls-files|grep|blame|rev-parse|cat-file)|rg|ls|dir|gci|gc|sls|cat|type|findstr|echo|head|tail|wc|grep|find|tree)\\b[\\s\\S]*$)"
+    ],
+    "deny": [
+      "write_file(*)",
+      "read_url(*)",
+      "execute_url(*)",
+      "download_url(*)",
+      "mcp(*)",
+      "command(regex:[\\s\\S]*(Remove-Item|Set-Content|Add-Content|Out-File|New-Item|Move-Item|Copy-Item|Rename-Item|Clear-Content|Invoke-WebRequest|Invoke-RestMethod|Invoke-Expression|Start-Process|Tee-Object|Export-|\\brm\\b|\\bdel\\b|\\bmv\\b|\\bcp\\b|\\bmkdir\\b|\\bcurl\\b|\\bdotnet\\b|\\bnpm\\b|\\bpython\\b|\\bpwsh\\b|\\bpowershell\\b|\\bcmd\\b|\\bbash\\b|>|git\\s+(commit|checkout|switch|reset|add|stash|push|pull|fetch|clean|restore|rm|mv|merge|rebase|apply|worktree|branch|tag|config))[\\s\\S]*)"
+    ]
+  }
+}
