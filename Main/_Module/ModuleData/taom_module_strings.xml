@@ -7606,5 +7606,9 @@
 	<string id="taom_loregreet_shagrat_gothmog" text="{=taom_loregreet_shagrat_gothmog}Lieutenant. The pass is watched." />
 	<string id="taom_loregreet_shagrat_gorbag" text="{=taom_loregreet_shagrat_gorbag}Gorbag. Keep your Morgul scum off my stairs." />
 	<!-- ===== END Lore greetings ===== -->
+	<!-- harvested by tools/harvest_literal_loc_keys.py -->
+	<!-- TaomSettings.cs -->
+	<string id="taom_marshal_mcm_keep_shape" text="{=taom_marshal_mcm_keep_shape}Keep the Shape" />
+	<string id="taom_marshal_mcm_keep_shape_hint" text="{=taom_marshal_mcm_keep_shape_hint}A company in a column, circle, square or skein keeps its size when you drag a new line: the drag moves and turns it. Line, shield wall, loose and scatter companies still stretch to the line. With two or more companies selected, the shapes keep their size only while Keep the Array is on. Default: on." />
 
 </strings>
