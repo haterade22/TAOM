@@ -31,6 +31,7 @@ public class SeatSettingsProviderTests
         Assert.IsTrue(sut.EdgeScroll, "it acts only with the cursor shown");
         Assert.AreEqual(1f, sut.PanSpeed);
         Assert.IsTrue(sut.CommandMouse, "it acts only in the Seat, and off gives the vanilla mouse back");
+        Assert.IsTrue(sut.CompanyCards, "the strip shows only in the Seat of a battle, and off gives the vanilla side cards back");
     }
 
     [TestMethod]
@@ -48,6 +49,7 @@ public class SeatSettingsProviderTests
         Assert.AreEqual(SeatSettingsProvider.DefaultEdgeScroll, settings.SeatEdgeScroll);
         Assert.AreEqual(SeatSettingsProvider.DefaultPanSpeed, settings.SeatPanSpeed);
         Assert.AreEqual(SeatSettingsProvider.DefaultCommandMouse, settings.SeatCommandMouse);
+        Assert.AreEqual(SeatSettingsProvider.DefaultCompanyCards, settings.SeatCompanyCards);
         Assert.IsTrue(SeatSettingsProvider.DefaultEdgeScroll);
         Assert.AreEqual(1f, SeatSettingsProvider.DefaultPanSpeed, "1 is the speed the Seat always flew at");
         Assert.IsFalse(SeatSettingsProvider.DefaultRiseWithPanel, "a new setting whose default is off, so a player who never asks sees vanilla behaviour");
@@ -63,7 +65,8 @@ public class SeatSettingsProviderTests
     public void SavedValues_AreRead()
     {
         var settings = new TaomSettings { SeatEnabled = false, BeginBattlesInSeat = true, SeatCursorWithPanel = false, SeatKeepPanelOpen = true,
-            SeatHeroFightsOn = true, SeatTakeSoldierAfterFall = false, SeatRiseWithPanel = true, SeatEdgeScroll = false, SeatPanSpeed = 2.5f, SeatCommandMouse = false };
+            SeatHeroFightsOn = true, SeatTakeSoldierAfterFall = false, SeatRiseWithPanel = true, SeatEdgeScroll = false, SeatPanSpeed = 2.5f, SeatCommandMouse = false,
+            SeatCompanyCards = false };
 
         var sut = new SeatSettingsProvider(settings);
 
@@ -77,6 +80,7 @@ public class SeatSettingsProviderTests
         Assert.IsFalse(sut.EdgeScroll);
         Assert.AreEqual(2.5f, sut.PanSpeed);
         Assert.IsFalse(sut.CommandMouse);
+        Assert.IsFalse(sut.CompanyCards);
     }
 
     [DataTestMethod]
@@ -148,6 +152,7 @@ public class SeatSettingsProviderTests
     [DataRow(nameof(TaomSettings.SeatRiseWithPanel))]
     [DataRow(nameof(TaomSettings.SeatEdgeScroll))]
     [DataRow(nameof(TaomSettings.SeatCommandMouse))]
+    [DataRow(nameof(TaomSettings.SeatCompanyCards))]
     public void EachSetting_SitsInTheSeatGroup_NeedsNoRestart_AndStatesItsDefault(string name)
     {
         var property = typeof(TaomSettings).GetProperty(name)!;
@@ -197,5 +202,6 @@ public class SeatSettingsProviderTests
         Assert.AreEqual(7, OrderOf(nameof(TaomSettings.SeatEdgeScroll)));
         Assert.AreEqual(8, OrderOf(nameof(TaomSettings.SeatPanSpeed)));
         Assert.AreEqual(6, OrderOf(nameof(TaomSettings.SeatRiseWithPanel)));
+        Assert.AreEqual(10, OrderOf(nameof(TaomSettings.SeatCompanyCards)), "after the command mouse, which is 9");
     }
 }

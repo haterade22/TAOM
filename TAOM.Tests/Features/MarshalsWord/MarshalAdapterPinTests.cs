@@ -160,15 +160,54 @@ public class MarshalAdapterPinTests
     // ---- keep the array (build-spec 6.1 to 6.3) ----
 
     [TestMethod]
-    public void TryTakeOver_RefusesDeploymentFewerThanTwoCompaniesAndAnotherTeam()
+    public void TryTakeOver_RefusesDeploymentNoCompanyAndAnotherTeam_AndAsksTheSettingThatMatchesTheCount()
     {
-        // 6.1: Deployment has its own position rules (OrderController.cs, SimulateNewOrderWithFrameAndWidth), a takeover needs two or more
-        // companies, and every one must be the player's team's.
+        // 6.1: Deployment has its own position rules (OrderController.cs, SimulateNewOrderWithFrameAndWidth), and every company must be the player's
+        // team's. Two or more need Keep the Array, one alone needs Keep the Shape.
         var take = Member(ArrayLayout, "internal static bool TryTakeOver(");
 
         StringAssert.Contains(take, "if (mission == null || mission.Mode == MissionMode.Deployment) return false;");
-        StringAssert.Contains(take, "if (group.Count < 2 || !group.All(f => IsOurs(f, mission.PlayerTeam))) return false;");
+        StringAssert.Contains(take, "if (group.Count == 0 || (group.Count < 2 ? !MarshalHooks.KeepShape : !MarshalHooks.KeepArray)) return false;");
+        StringAssert.Contains(take, "if (!group.All(f => IsOurs(f, mission.PlayerTeam))) return false;");
         StringAssert.Contains(Member(ArrayLayout, "private static bool IsOurs("), "f.Team == playerTeam && !(f.IsAIControlled && f.PlayerOwner == null) && f.CountOfUnitsWithoutDetachedOnes > 0;");
+    }
+
+    [TestMethod]
+    public void TryTakeOver_OneCompany_NeedsAShapedArrangementAndALongLine_BecauseAShortLineIsAClickVanillaAlreadyKeeps()
+    {
+        // OrderController.cs:1564 spares a width on the short line branch; :1576 writes FormOrderCustom on the long one, which stretches a circle
+        // (FormOrder.cs:116-118) or a square (:132) and transposes a column (:89-93).
+        var take = Member(ArrayLayout, "internal static bool TryTakeOver(");
+
+        StringAssert.Contains(take, "if (group.Count == 1 && !MarshalShapeRules.TakesOne(ShapeOf(group[0]), MarshalHooks.KeepShape, solved.IsLineShort)) return false;");
+    }
+
+    [TestMethod]
+    public void Read_MapsEveryShapedArrangement_AndKeepsWidthByTheRule()
+    {
+        // ArrangementOrder.cs:12-22: Circle, Column, Skein and Square keep a width; Line, Loose, Scatter and ShieldWall stretch to the line.
+        var shape = Member(ArrayLayout, "private static ArrayShape ShapeOf(");
+
+        StringAssert.Contains(shape, "ArrangementOrderEnum.Column => ArrayShape.Column");
+        StringAssert.Contains(shape, "ArrangementOrderEnum.Circle => ArrayShape.Circle");
+        StringAssert.Contains(shape, "ArrangementOrderEnum.Square => ArrayShape.Square");
+        StringAssert.Contains(shape, "ArrangementOrderEnum.Skein => ArrayShape.Skein");
+        StringAssert.Contains(shape, "_ => ArrayShape.Line");
+        StringAssert.Contains(Member(ArrayLayout, "internal static ArrayCompany Read("), "MarshalShapeRules.KeepsWidth(ShapeOf(f), MarshalHooks.KeepShape)");
+    }
+
+    [TestMethod]
+    public void AfterCommit_AsksForAMarchOnlyForTwoOrMoreCompanies()
+    {
+        StringAssert.Contains(Member(ArrayLayout, "internal static void AfterCommit("), "if (changes.Count < 2) return;");
+    }
+
+    [TestMethod]
+    public void Prefix_RunsForOneSettingOrTheOther_OnTheVerticalLayoutOnly()
+    {
+        var prefix = Member("Main/Features/MarshalsWord/Hooks/MarshalArrayPatch.cs", "public static bool Prefix(");
+
+        StringAssert.Contains(prefix, "if (!MarshalHooks.IsLive || !isFormationLayoutVertical || (!MarshalHooks.KeepArray && !MarshalHooks.KeepShape)) return true;");
     }
 
     [TestMethod]

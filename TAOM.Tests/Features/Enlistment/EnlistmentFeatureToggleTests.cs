@@ -53,7 +53,7 @@ public class EnlistmentFeatureToggleTests
             new EnlistmentConfigProvider(), _encounter,
             new EncounterOwnershipPolicy(), Substitute.For<IEnlistmentDiagnosticsSettingsProvider>(),
             _feature, Substitute.For<IInquiryAdapter>(),
-            Substitute.For<IArmyMembershipAdapter>(), Substitute.For<IServiceDiplomacyService>(), logger);
+            Substitute.For<IArmyMembershipAdapter>(), Substitute.For<IServiceDiplomacyService>(), new FakeRealTime(), logger);
     }
 
     private EnlistmentDialogGateService Gate()
@@ -226,7 +226,7 @@ public class EnlistmentReviewGuardTests
             _config, Substitute.For<IEncounterAdapter>(), new EncounterOwnershipPolicy(),
             Substitute.For<IEnlistmentDiagnosticsSettingsProvider>(),
             EnlistmentTestDoubles.FeatureOn(), Substitute.For<IInquiryAdapter>(),
-            Substitute.For<IArmyMembershipAdapter>(), Substitute.For<IServiceDiplomacyService>(), logger);
+            Substitute.For<IArmyMembershipAdapter>(), Substitute.For<IServiceDiplomacyService>(), new FakeRealTime(), logger);
     }
 
     [DataTestMethod]

@@ -143,6 +143,7 @@ public class CombatMechanicsSettingsProviderTests
             (s => s.EnableCleavingBlows = false, p => p.CleavingBlowsEnabled, false),
             (s => s.EnableCleavingBlowsForAi = true, p => p.CleavingBlowsAiEnabled, true),
             (s => s.CleavingBlowsMaxTargets = 5, p => p.CleavingBlowsMaxTargets, 5),
+            (s => s.EnableTrollStrikes = false, p => p.TrollStrikesEnabled, false),
             (s => s.CrushThroughMaxChance = 0.25f, p => p.CrushThroughMaxChance, 0.25f),
             (s => s.ChargeAutoKnockdownRatio = 10, p => p.ChargeAutoKnockdownWeightRatio, 10f),
             (s => s.ChargeNeutralWeightRatio = 4f, p => p.ChargeNeutralWeightRatio, 4f),
@@ -223,6 +224,7 @@ public class CombatMechanicsSettingsProviderTests
         Assert.IsFalse(sut.ShieldBashKnockdownEnabled, nameof(sut.ShieldBashKnockdownEnabled));
         Assert.IsFalse(sut.CleavingBlowsEnabled, nameof(sut.CleavingBlowsEnabled));
         Assert.IsFalse(sut.CleavingBlowsAiEnabled, nameof(sut.CleavingBlowsAiEnabled));
+        Assert.IsFalse(sut.TrollStrikesEnabled, nameof(sut.TrollStrikesEnabled));
     }
 
     [TestMethod]
@@ -289,5 +291,53 @@ public class CombatMechanicsSettingsProviderTests
         var sut = WarmProviderOn(mcm);
 
         Assert.AreEqual(expected, sut.CleavingBlowsMaxTargets);
+    }
+
+    // ---- Troll Strikes (2026-11-23) ----
+
+    [TestMethod]
+    public void McmDefault_TrollStrikes_MatchesTheCompiledJsonDefault()
+    {
+        Assert.AreEqual(new TrollStrikesConfig().Enabled, new TaomSettings().EnableTrollStrikes);
+        Assert.IsTrue(new TaomSettings().EnableTrollStrikes);
+    }
+
+    [TestMethod]
+    public void NoMcm_TrollStrikesEnabled_FallsBackToJson_AndFoldsTheJsonMaster()
+    {
+        Assert.IsTrue(_sut.TrollStrikesEnabled);
+
+        _config.TrollStrikes.Enabled = false;
+        Assert.IsFalse(_sut.TrollStrikesEnabled);
+
+        _config.TrollStrikes.Enabled = true;
+        _config.Enabled = false;
+        Assert.IsFalse(_sut.TrollStrikesEnabled, "the JSON master is off");
+    }
+
+    [TestMethod]
+    public void TrollStrikesEnabled_FollowsTheMcmToggleLive_AndFoldsTheMaster()
+    {
+        var mcm = new TaomSettings();
+        var sut = WarmProviderOn(mcm);
+        Assert.IsTrue(sut.TrollStrikesEnabled);
+
+        mcm.EnableTrollStrikes = false;
+        Assert.IsFalse(sut.TrollStrikesEnabled);
+
+        mcm.EnableTrollStrikes = true;
+        mcm.EnableCombatMechanics = false;
+        Assert.IsFalse(sut.TrollStrikesEnabled, "the master toggle is off");
+    }
+
+    [TestMethod]
+    public void TrollStrikesEnabled_McmWinsOverTheJson()
+    {
+        _config.TrollStrikes.Enabled = false;
+        var provider = Substitute.For<ICombatMechanicsConfigProvider>();
+        provider.GetConfig().Returns(_config);
+        var sut = new CombatMechanicsSettingsProvider(provider, new TaomSettings { EnableTrollStrikes = true });
+
+        Assert.IsTrue(sut.TrollStrikesEnabled);
     }
 }

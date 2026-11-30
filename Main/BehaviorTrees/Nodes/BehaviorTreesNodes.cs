@@ -304,7 +304,7 @@ public class Sequence : BTControlNode
         {
             if (decorator is BTEventDecorator)
             {
-                AddDecoratorsListeners();
+                currentChild.AddDecoratorsListeners();
                 base.Status = BTStatus.WaitingForEvent;
                 return this;
             }

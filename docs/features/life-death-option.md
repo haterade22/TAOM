@@ -84,9 +84,13 @@ No config file. The constants are in `LifeDeathOptionService`:
 
 The provider is a thin entry point with no unit test of its own.
 
+- `TAOM.Tests/Features/Autorun/Scenario/ScenarioLifeDeathTests.cs`: the unattended check below. It covers the arm key, the box set once before creation ends, and the judge (a run that ends early, a birth, an old-age death, a pregnancy, a switch that reads on, no box or two boxes each fail).
+
 ## How to verify in game
 
-**Preconditions:** a new campaign; TAOM loaded without `BirthAndDeath` for steps 1 to 3, and with it for step 4. No `taom.*` command or `[Check]` line exists for this feature, so each result is one only a person can see.
+**Unattended check:** `python tools/run_scenario.py --days 120 --life-death 0` (after `pwsh ./build.ps1`). At character creation the run sets the box off through `CampaignOptionsManager.GetCharacterCreationCampaignOptions`, the list the Options stage shows, so the engine must find TAOM's provider. When the run ends it writes `[Check] id=taom.autorun.life-death.cycle` (manifest `tools/ingame_checks/1521.toml`). Pass: `offered=1 disabled=1 reason=ok` (all days run), no births, no deaths of old age and no pregnant hero. While the switch is off, `Hero.Age` reads a fixed default age, so the run reads no age; the counts carry the proof. `run_scenario.py` fails the run when this line is missing or fails. The run covers step 3 and the data half of steps 1 and 4; it does not look at the screen.
+
+**Preconditions:** a new campaign; TAOM loaded without `BirthAndDeath` for steps 1 to 3, and with it for step 4. Steps 1, 2 and 4 are screens only a person can see.
 
 1. Start a new campaign through the normal culture start. On the Options stage, look for one "Enable Birth and Aging" box, ticked. Pass: the box shows once.
 2. Untick the box and finish character creation. Open the in-game campaign options. Pass: the box shows unticked and cannot be changed.

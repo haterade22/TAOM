@@ -195,7 +195,7 @@ The finding line, grouping, totals and verdict are in [report-format.md](report-
   `OnPushScreen` AFTER `HandleInitialize` and `OnPopScreen` AFTER `HandleFinalize`, so a diagnostic
   could report `+0 MB` for the screen actually responsible. Nine Claude agents missed it.
 - **Audits whether a claimed fix was actually applied.** Given an RCA of 19 fixes it found two
-  documented-but-not-made. ALWAYS hand Codex the RCA and ask it to check the remediation too.
+  documented-but-not-made. When the maintainer authorized an outside run, ALWAYS hand it the RCA and ask it to check the remediation too.
 - **Catches defects introduced BY fixes.** 3 of its 4 HIGHs were in code written during the
   preceding review; fixes get no automatic scrutiny.
 - **Refuses to inflate:** disputed 2 of 6 handed suspects, with arithmetic.
@@ -217,7 +217,7 @@ gets one line here, and durable patterns go into `docs/reviews/lessons/<category
 - **A remedy that depends on how the real process behaves** (2026-11-01, Fords of War: a Codex miss that Claude caught against in-game
   runs). Codex told the unattended launcher to fail on a nonzero exit code; Bannerlord exits -1 (4294967295) after a normal
   `QuitGame`, so that remedy would fail every run. When a finding's fix hinges on an exit code, a log line or a timing of the live
-  game, ask the reviewer to name the run it observed, and check the claim against a real run before applying it.
+  game, ask the reviewer to name the run it observed, and check the claim against a real run before applying it. With no run to check against, the finding stays UNVERIFIED and the remedy is not applied.
 - **Input routing: read the full click handler, not only the predicate a patch targets** (2026-10-27, engine bump v1.5.6: a
   Codex miss the engine-compatibility lens caught). Codex did not reach the click route, so it missed
   that `HandleMouse` sends every Left Ctrl click on a party or settlement to the parley handler, so a Ctrl + Space turbo click stopped

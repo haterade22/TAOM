@@ -49,8 +49,8 @@ or speed up the archers around him. His kit works where the gate opens: the Long
   `shocked=`) but cannot rout an attacker while the Long Defeat holds him: `LongDefeatMorale.HoldsAttacker` is read by
   both morale models, and the engine then sets his morale to a floor instead of panicking. What fear should do there
   is an open decision for the maintainer. Then the war cry (only while the race abilities' MCM war-cry switch is on,
-  `RaceAbilitySettingsProvider.WarCries`, the switch `RaceAbilityActivator` reads), a burst of sparks, the hero's
-  outline in his `glow` colour and one message line ("Enemy" and red when he is against the player).
+  `RaceAbilitySettingsProvider.WarCries`, the switch `RaceAbilityActivator` reads), a burst of sparks and the hero's
+  outline in his `glow` colour (only while MCM `Ability Glow and Sparks` is on, off by default), and one message line ("Enemy" and red when he is against the player).
 - `HeroBuffLedger` holds one grant per source per soldier. Each change builds a new dictionary and swaps it, so the
   models read a whole snapshot through `RaceAbilityHooks.BuffEffects`. `RaceAbilityHooks.EffectsOf` merges the
   soldier's own race ability, his hero aura and his buff: the stronger value per channel, never the sum. Each grant
@@ -285,7 +285,7 @@ outline `#7FD4FF`. "A ranged target within
    aura reached the men around him. The manifest reads this plain line, not the `taom.hero-auras.reached` [Check]
    line, because that line names no aura and trunk already writes it.
 7. No `[HeroAbilities] disabled for this mission after` line.
-8. Only a person can see: the war cry, the sparks and the outline at a cast, and the message line. Enemies do not
+8. Only a person can see: the war cry, the sparks and the outline at a cast (each behind its MCM switch), and the message line. Enemies do not
    break and run from the shock in the Long Defeat: the drain is applied (`shocked=` in the fired line) but cannot
    rout an attacker while the Long Defeat holds him. What fear should do there is an open decision for the maintainer.
 

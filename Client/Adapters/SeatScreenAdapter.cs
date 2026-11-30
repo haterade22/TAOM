@@ -27,6 +27,7 @@ using TAOM.Features.Elephant;
 using TAOM.Features.FordsOfWar.Domain;
 using TAOM.Features.LongDefeat.Hooks;
 using TAOM.Features.Mumakil;
+using TAOM.Features.SeatOfSeeing;
 using TAOM.Features.SeatOfSeeing.Domain;
 using TAOM.Features.SeatOfSeeing.Hooks;
 
@@ -51,9 +52,6 @@ internal sealed class SeatScreenAdapter : ISeatScreenAdapter
     private static readonly MethodInfo? CameraElevationSetter =
         AccessTools.PropertySetter(typeof(MissionScreen), nameof(MissionScreen.CameraElevation));
 
-    // GauntletOrderUIHandler._dataSource is protected (v1.5.6 GauntletOrderUIHandler.cs:41). Cached once, never per call.
-    private static readonly FieldInfo? OrderDataSource = AccessTools.Field(typeof(GauntletOrderUIHandler), "_dataSource");
-
     // GauntletOrderUIHandler.GetVisualOrderExecutionParameters is protected (v1.5.7 :117). The panel clicks run an order with the same
     // arguments a number key does, the handler's focused formation included. Cached once.
     private static readonly MethodInfo? OrderParametersGetter = AccessTools.Method(typeof(GauntletOrderUIHandler), "GetVisualOrderExecutionParameters");
@@ -66,6 +64,8 @@ internal sealed class SeatScreenAdapter : ISeatScreenAdapter
     private MissionMainAgentController? _controller;
     private IAutonomousMovementController? _rage;
     private GauntletOrderUIHandler? _orderHandler;
+    private FieldInfo? _slowedField;
+    private const int OrderSlowdownRequestId = 864;
     private SeatCursorLayer? _cursorLayer;
     private SeatBoxView? _box;
     private SeatPanelRelay? _relay;
@@ -162,7 +162,7 @@ internal sealed class SeatScreenAdapter : ISeatScreenAdapter
     // trial's pointer stands in for it.
     public (float Right, float Forward) ReadEdgeScroll()
     {
-        if (!SceneOrShieldFocused() || (TrialRanged == null && !Input.IsMouseActive) || _relay is { PointerOverTarget: true })
+        if (!SceneOrShieldFocused() || (TrialRanged == null && !Input.IsMouseActive) || _relay is { PointerOverTarget: true } || SeatPresence.PointerOverCard)
             return (0f, 0f);
 
         var at = TrialRanged ?? Input.MousePositionRanged;
@@ -292,7 +292,7 @@ internal sealed class SeatScreenAdapter : ISeatScreenAdapter
             return default;
         }
 
-        var overPanel = _relay is { PointerOverTarget: true };
+        var overPanel = SeatPanelYieldRule.PressOverPanel(_relay is { PointerOverTarget: true }, SeatPresence.PointerOverCard);
         var left = shield.IsKeyPressed(InputKey.LeftMouseButton);
         var right = shield.IsKeyPressed(InputKey.RightMouseButton);
         var edges = _edges.Take(left, shield.IsKeyReleased(InputKey.LeftMouseButton), right, shield.IsKeyReleased(InputKey.RightMouseButton), overPanel,
@@ -378,17 +378,38 @@ internal sealed class SeatScreenAdapter : ISeatScreenAdapter
         return panel != null;
     }
 
-    internal void ClosePanel() => OrderPanel()?.TryCloseToggleOrder();
+    public void ClosePanel() => OrderPanel()?.TryCloseToggleOrder();
+
+    /// <summary>
+    /// The handler's <c>SetLayerEnabled</c> adds request 864 and sets <c>_slowedDownMission</c> (:221-226) and removes both on its close (:233-238); its option
+    /// handler removes the request when the flag is set (:171-174). Clearing the flag with the request keeps those paths from removing an absent id.
+    /// </summary>
+    public void ReleaseOrderSlowdown()
+    {
+        _orderHandler ??= _mission.GetMissionBehavior<GauntletOrderUIHandler>();
+        if (_orderHandler == null)
+            return;
+        var field = _slowedField ??= AccessTools.Field(_orderHandler.GetType(), "_slowedDownMission");
+        if (field == null || field.GetValue(_orderHandler) is not true)
+            return;
+        MissionThreadGuard.NoteCall("SeatScreenAdapter.ReleaseOrderSlowdown", _report);
+        if (_mission.GetRequestedTimeSpeed(OrderSlowdownRequestId, out _))
+            _mission.RemoveTimeSpeedRequest(OrderSlowdownRequestId);
+        field.SetValue(_orderHandler, false);
+    }
 
     private MissionOrderVM? OrderPanel()
     {
-        if (OrderDataSource == null)
+        if (!OrderPanelAccess.Available)
             return null;
         _orderHandler ??= _mission.GetMissionBehavior<GauntletOrderUIHandler>();
-        return _orderHandler == null ? null : OrderDataSource.GetValue(_orderHandler) as MissionOrderVM;
+        return OrderPanelAccess.Of(_orderHandler);
     }
 
-    public bool ReadUiHidden() => MBDebug.DisableAllUI;
+    public bool ReadUiHidden() => UiHiddenNow();
+
+    /// <summary>The engine's hide-the-interface flag now; the one place TAOM names it besides the write, for the company cards to read.</summary>
+    internal static bool UiHiddenNow() => MBDebug.DisableAllUI;
 
     public void WriteUiHidden(bool hidden) => MBDebug.DisableAllUI = hidden;
 

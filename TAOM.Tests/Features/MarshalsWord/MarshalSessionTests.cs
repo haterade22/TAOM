@@ -240,6 +240,19 @@ public class MarshalSessionTests
     }
 
     [TestMethod]
+    public void OnScreenTick_CopiesKeepShape_AndFollowsItsChange()
+    {
+        GoLive();
+        _session.OnScreenTick(Frame());
+        Assert.IsTrue(MarshalHooks.KeepShape);
+
+        _settings.KeepShape = false;
+        _session.OnScreenTick(Frame());
+
+        Assert.IsFalse(MarshalHooks.KeepShape);
+    }
+
+    [TestMethod]
     public void OnScreenTick_WhenNotLive_ArmsNothing()
     {
         _session.OnScreenTick(Frame(queue: true));
@@ -763,6 +776,28 @@ public class MarshalSessionTests
     // ---- the hook sink ----
 
     [TestMethod]
+    public void ArraySolved_OneCompany_WritesTheShapeKeptLine_NotTheArrayLine()
+    {
+        GoLive();
+
+        _session.ArraySolved(click: false, companies: 1);
+
+        Assert.AreEqual(1, _log.Count("pass", MarshalChecks.ShapeKeptId));
+        Assert.AreEqual(0, _log.Count("pass", MarshalChecks.ArrayId));
+        StringAssert.Contains(_log.Lines.First(l => l.Id == MarshalChecks.ShapeKeptId).Detail, "kind=drag companies=1");
+    }
+
+    [TestMethod]
+    public void ShapeKept_LogsTheWidthBeforeAndAsked_OncePerCall()
+    {
+        GoLive();
+
+        _session.ShapeKept(12.345f, 12.355f);
+
+        _logger.Received(1).LogInfo(Arg.Is<string>(s => s.Contains("[Marshal] shape-kept") && s.Contains("before=12.35") && s.Contains("asked=12.36")));
+    }
+
+    [TestMethod]
     public void ArraySolved_WritesOneLinePerKind()
     {
         GoLive();
@@ -831,6 +866,38 @@ public class MarshalSessionTests
         Assert.AreEqual(1, points.Count);
         Assert.AreEqual(5f, points[0].X);
         Assert.AreEqual(7f, points[0].Z);
+    }
+
+    [TestMethod]
+    public void OnScreenTick_TwoQueuedStepsOfOneCompany_EachFlagFacesAlongTheLeg()
+    {
+        GoLive();
+        _orders.Selected.Add(1);
+        _session.Queue.Enqueue(new[] { 1 }, StepEnd.Arrival, new FakePayload("a") { HasPoint = true, X = 0f, Y = 0f }, needsWaitTest: false);
+        _session.Queue.Enqueue(new[] { 1 }, StepEnd.Arrival, new FakePayload("b") { HasPoint = true, X = 0f, Y = 10f }, needsWaitTest: false);
+
+        _session.OnScreenTick(Frame(panel: true, time: 1f));
+
+        var points = _screen.Shown.Last();
+        Assert.AreEqual(2, points.Count);
+        foreach (var point in points)
+        {
+            Assert.AreEqual(0f, point.DirX, 1e-5f);
+            Assert.AreEqual(1f, point.DirY, 1e-5f);
+        }
+    }
+
+    [TestMethod]
+    public void OnScreenTick_ALoneQueuedStep_HasNoFacing()
+    {
+        GoLive();
+        _orders.Selected.Add(1);
+        _session.Queue.Enqueue(new[] { 1 }, StepEnd.Arrival, new FakePayload("move") { HasPoint = true, X = 5f, Y = 6f }, needsWaitTest: false);
+
+        _session.OnScreenTick(Frame(panel: true, time: 1f));
+
+        var point = _screen.Shown.Last().Single();
+        Assert.AreEqual((0f, 0f), (point.DirX, point.DirY));
     }
 
     [TestMethod]

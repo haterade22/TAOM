@@ -1,5 +1,6 @@
 using System;
 using BehaviorTrees;
+using TAOM.Core.Logging;
 using TAOM.Features.AdvancedCombat;
 using TaleWorlds.MountAndBlade;
 using TAOM.Features.CoopInterop.Missions;
@@ -38,14 +39,30 @@ public class BehaviorTreeAgentComponent : AgentComponent
     // on whichever thread native raised the removal; a player's log caught one off the main thread (#634). The
     // schedule list and tree map belong to the mission tick, so the cleanup queues behind the logic's
     // own parked callbacks for this removal. No logic means no mission, and nothing left to dispose.
-    public override void OnAgentRemoved() =>
-        BehaviorTreeBannerlordWrapper.Instance.CurrentMissionLogic?.RunOnMissionThread(
-            "BehaviorTreeAgentComponent.OnAgentRemoved", Retire);
+    public override void OnAgentRemoved()
+    {
+        try
+        {
+            BehaviorTreeBannerlordWrapper.Instance.CurrentMissionLogic?.RunOnMissionThread(
+                "BehaviorTreeAgentComponent.OnAgentRemoved", Retire);
+        }
+        catch (Exception ex)
+        {
+            Outcomes.Swallowed("BehaviorTreeWrapper", "BehaviorTreeAgentComponent.OnAgentRemoved", ex);
+        }
+    }
 
     private void Retire()
     {
-        BehaviorTreeBannerlordWrapper.Instance.CurrentMissionLogic?.Unschedule(this);
-        BehaviorTreeBannerlordWrapper.Instance.DisposeTree(base.Agent);
+        try
+        {
+            BehaviorTreeBannerlordWrapper.Instance.CurrentMissionLogic?.Unschedule(this);
+            BehaviorTreeBannerlordWrapper.Instance.DisposeTree(base.Agent);
+        }
+        catch (Exception ex)
+        {
+            Outcomes.Swallowed("BehaviorTreeWrapper", "BehaviorTreeAgentComponent.Retire", ex);
+        }
     }
 
     // The engine calls this from Agent.Tick, which single-player runs on an asynchronous AI thread

@@ -28,7 +28,8 @@ public struct SlotAssignment
 /// formation power, the strongest taking the first slot. The 2/1/2/1 and 3/1/2/1 splits hand
 /// the second and third infantry blocks to the second line or the wings; the vanguard split
 /// takes the team's <c>HeavyCavalry</c> formation, which the tactic keeps out of the cavalry
-/// consolidation so the routed troops stay a block of their own. Sides are written the way
+/// consolidation so the routed troops stay a block of their own, and the foot vanguard split
+/// takes its <c>HeavyInfantry</c> formation, kept out of the infantry consolidation the same way. Sides are written the way
 /// vanilla writes them: the main infantry Middle, the cavalry Left and Right, and the wings
 /// Left and Right so <c>BehaviorEnvelopWing</c> knows which flank it owns.
 /// </summary>
@@ -83,13 +84,20 @@ public static class FormationSlots
         return slots;
     }
 
-    /// <summary>The team's HeavyCavalry formation when it holds troops, else null.</summary>
-    public static Formation? VanguardOf(MBList<Formation> formations)
+    /// <summary>The class the mumakil vanguard rides in (<c>TaomTacticMumakVanguard</c>).</summary>
+    public const FormationClass MumakVanguardClass = FormationClass.HeavyCavalry;
+
+    /// <summary>The class a foot vanguard forms in (<c>TaomTacticInfantryMass</c>): the doctrine's role formations route the
+    /// shock troops here.</summary>
+    public const FormationClass FootVanguardClass = FormationClass.HeavyInfantry;
+
+    /// <summary>The team's formation of the given class when it holds troops, else null.</summary>
+    public static Formation? VanguardOf(MBList<Formation> formations, FormationClass vanguardClass)
     {
         for (var i = 0; i < formations.Count; i++)
         {
             var f = formations[i];
-            if (f.FormationIndex == FormationClass.HeavyCavalry && f.CountOfUnits > 0)
+            if (f.FormationIndex == vanguardClass && f.CountOfUnits > 0)
                 return f;
         }
         return null;

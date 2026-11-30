@@ -1,6 +1,7 @@
 using System;
 using TaleWorlds.Core;
 using TaleWorlds.MountAndBlade;
+using TAOM.Core.Logging;
 
 namespace TAOM.Features.CreatureBandits.Diagnostics;
 
@@ -54,11 +55,14 @@ public class CreatureBanditDiagnosticsBehavior : MissionLogic
 
     public override void OnAgentRemoved(Agent affectedAgent, Agent affectorAgent, AgentState agentState, KillingBlow blow)
     {
-        if (!CreatureBanditDiag.Ledger.AnyRegistered) return;
-        int victim = CreatureBanditDiag.SerialOf(affectedAgent);
-        int killer = CreatureBanditDiag.SerialOf(affectorAgent);
-        if (victim == 0 && killer == 0) return;
-        CreatureDiagCapture.Removed(victim, killer, affectedAgent, affectorAgent, agentState, blow);
+        GuardedRemoval.Run("CreatureBandits", "CreatureBanditDiagnosticsBehavior.OnAgentRemoved", () =>
+        {
+            if (!CreatureBanditDiag.Ledger.AnyRegistered) return;
+            int victim = CreatureBanditDiag.SerialOf(affectedAgent);
+            int killer = CreatureBanditDiag.SerialOf(affectorAgent);
+            if (victim == 0 && killer == 0) return;
+            CreatureDiagCapture.Removed(victim, killer, affectedAgent, affectorAgent, agentState, blow);
+        });
     }
 
     public override void OnAgentDeleted(Agent affectedAgent)

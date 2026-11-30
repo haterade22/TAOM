@@ -29,6 +29,7 @@ internal sealed class ScenarioPlan
     internal const double DefaultStallSeconds = 600.0;
     internal const double DefaultWallLimitSeconds = 3600.0;
     internal const double DefaultMissionLimitSeconds = 1200.0;
+    internal const int LifeDeathUnset = -1;
 
     // Each of these also drives the game from the main menu (CommandTrialAutostart is the Seat's field trial), so two would both start one.
     private static readonly string[] OtherEnvVars = { "TAOM_FORDS_AUTORUN", "TAOM_LONGDEFEAT_AUTORUN", "TAOM_COMMAND_TRIAL" };
@@ -87,6 +88,12 @@ internal sealed class ScenarioPlan
     /// <summary>Console command lines (<c>after=</c>, repeatable) run once after the story offer finished, in order; only the <see cref="KindStoryOffer"/> kind reads them.</summary>
     public IReadOnlyList<string> AfterCommands { get; internal init; } = Array.Empty<string>();
 
+    /// <summary>
+    /// The value a <see cref="KindCampaignNew"/> run gives the "Enable Birth and Aging" box at character creation (<c>life_death=</c>): 0 off, 1 on, or
+    /// <see cref="LifeDeathUnset"/> to leave it alone. A set value also writes the <see cref="ScenarioOutcomes.LifeDeathId"/> check when the run ends.
+    /// </summary>
+    public int LifeDeath { get; internal init; } = LifeDeathUnset;
+
     internal static ScenarioPlan Resolve() =>
         Resolve(Environment.GetEnvironmentVariable, File.Exists, path => File.ReadAllText(path, Encoding.UTF8));
 
@@ -121,7 +128,7 @@ internal sealed class ScenarioPlan
     internal string Describe() =>
         "kind=" + Kind + " scenario=" + Scenario + " mission=" + MissionId + " mission_limit_seconds=" + Num(MissionLimitSeconds) + " culture=" + Culture + " days=" + Days + " speed=" + Num(Speed)
         + " stall_seconds=" + Num(StallSeconds) + " wall_limit_seconds=" + Num(WallLimitSeconds) + " quit=" + (Quit ? 1 : 0) + " commands=" + Commands.Count
-        + " event=" + EventId + " choice=" + Choice + " open_by_date=" + (OpenByDate ? 1 : 0) + " after=" + AfterCommands.Count + " out=" + OutFolder + " arm=" + ArmPath;
+        + " event=" + EventId + " choice=" + Choice + " open_by_date=" + (OpenByDate ? 1 : 0) + " after=" + AfterCommands.Count + " life_death=" + LifeDeath + " out=" + OutFolder + " arm=" + ArmPath;
 
     internal static string Num(double value) => value.ToString("0.###", CultureInfo.InvariantCulture);
 

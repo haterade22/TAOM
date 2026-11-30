@@ -14,6 +14,7 @@ public class MarshalSettingsProviderTests
     {
         Assert.IsTrue(MarshalSettingsProvider.DefaultEnabled);
         Assert.IsTrue(MarshalSettingsProvider.DefaultKeepArray);
+        Assert.IsTrue(MarshalSettingsProvider.DefaultKeepShape);
         Assert.IsTrue(MarshalSettingsProvider.DefaultArriveTogether);
         Assert.IsFalse(MarshalSettingsProvider.DefaultOutlines);
         Assert.IsTrue(MarshalSettingsProvider.DefaultHollowSquare);
@@ -28,6 +29,7 @@ public class MarshalSettingsProviderTests
 
         Assert.AreEqual(MarshalSettingsProvider.DefaultEnabled, settings.MarshalEnabled);
         Assert.AreEqual(MarshalSettingsProvider.DefaultKeepArray, settings.MarshalKeepArray);
+        Assert.AreEqual(MarshalSettingsProvider.DefaultKeepShape, settings.MarshalKeepShape);
         Assert.AreEqual(MarshalSettingsProvider.DefaultArriveTogether, settings.MarshalArriveTogether);
         Assert.AreEqual(MarshalSettingsProvider.DefaultOutlines, settings.MarshalShowOutlines);
         Assert.AreEqual(MarshalSettingsProvider.DefaultHollowSquare, settings.MarshalHollowSquare);
@@ -38,11 +40,12 @@ public class MarshalSettingsProviderTests
     [TestMethod]
     public void EachValue_ReadsThroughToItsOwnProperty()
     {
-        var settings = new TaomSettings { MarshalEnabled = false, MarshalKeepArray = true, MarshalArriveTogether = false, MarshalShowOutlines = false, MarshalHollowSquare = false, MarshalSpacingRepair = false, MarshalThrowersFirst = false };
+        var settings = new TaomSettings { MarshalEnabled = false, MarshalKeepArray = true, MarshalKeepShape = false, MarshalArriveTogether = false, MarshalShowOutlines = false, MarshalHollowSquare = false, MarshalSpacingRepair = false, MarshalThrowersFirst = false };
         var sut = new MarshalSettingsProvider(settings);
 
         Assert.IsFalse(sut.Enabled);
         Assert.IsTrue(sut.KeepArray);
+        Assert.IsFalse(sut.KeepShape);
         Assert.IsFalse(sut.ArriveTogether);
         Assert.IsFalse(sut.Outlines);
         Assert.IsFalse(sut.HollowSquare);
@@ -63,6 +66,7 @@ public class MarshalSettingsProviderTests
         // TaomSettings.Instance is null in a unit-test process (no MCM), so the accessor returns the compiled defaults.
         Assert.AreEqual(MarshalSettingsProvider.DefaultEnabled, sut.Enabled);
         Assert.AreEqual(MarshalSettingsProvider.DefaultKeepArray, sut.KeepArray);
+        Assert.AreEqual(MarshalSettingsProvider.DefaultKeepShape, sut.KeepShape);
         Assert.AreEqual(MarshalSettingsProvider.DefaultArriveTogether, sut.ArriveTogether);
         Assert.AreEqual(MarshalSettingsProvider.DefaultOutlines, sut.Outlines);
         Assert.AreEqual(MarshalSettingsProvider.DefaultHollowSquare, sut.HollowSquare);

@@ -19,5 +19,8 @@ public interface IMomentumSettingsProvider
     float ParticipationMultiplier { get; }
     bool RequireParticipationForVictory { get; }
     int MinimumPlayerEventsForVictory { get; }
+
+    /// <summary>Days after the Full War begins before either side can win, by threshold or by elimination.</summary>
+    int MinimumWarDaysForVictory { get; }
     bool ShowMapMeter { get; }
 }

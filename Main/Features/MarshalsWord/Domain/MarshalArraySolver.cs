@@ -6,10 +6,10 @@ namespace TAOM.Features.MarshalsWord.Domain;
 
 /// <summary>
 /// One company as the solver sees it (build-spec 6.2): <c>X</c>, <c>Y</c> is its position (the order point when it holds one, else the
-/// current position) and <c>DirX</c>, <c>DirY</c> its facing.
+/// current position) and <c>DirX</c>, <c>DirY</c> its facing. <c>KeepsWidth</c> holds for a column and, with Keep the Shape, a circle, square or skein.
 /// </summary>
 internal readonly record struct ArrayCompany(
-    int Company, float X, float Y, float Width, float MinWidth, float MaxWidth, float Depth, int Units, bool Column, float DirX, float DirY);
+    int Company, float X, float Y, float Width, float MinWidth, float MaxWidth, float Depth, int Units, bool KeepsWidth, float DirX, float DirY);
 
 /// <summary>Where one company goes and how wide it stands, with the direction it faces (a drag turns them all to the new front).</summary>
 internal readonly record struct ArrayPlacement(int Company, float X, float Y, float Width, float DirX, float DirY);
@@ -118,7 +118,7 @@ internal static class MarshalArraySolver
         for (var i = 0; i < widths.Length; i++)
         {
             var c = companies[i];
-            widths[i] = c.Column ? c.Width : Math.Max(c.MinWidth, Math.Min(c.MaxWidth, c.Width * stretch));
+            widths[i] = c.KeepsWidth ? c.Width : Math.Max(c.MinWidth, Math.Min(c.MaxWidth, c.Width * stretch));
             across[i] = shape[i].Across * stretch;
         }
 
