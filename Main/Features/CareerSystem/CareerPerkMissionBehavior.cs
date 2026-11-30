@@ -62,7 +62,7 @@ public class CareerPerkMissionBehavior : MissionBehavior
     public override void OnMissionTick(float dt)
     {
         MissionThreadGuard.MarkMainThread();
-        _deferred.Drain();
+        _deferred.DrainEach("CareerSystem");
 
         if (Campaign.Current == null) return;
         var hero = CharacterObject.PlayerCharacter?.HeroObject;
