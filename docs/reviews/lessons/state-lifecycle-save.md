@@ -1417,3 +1417,9 @@ After `MarshalWordComponent` latched its callback off, the fire driver treated e
 - **Why missed:** the wiring test pinned the expression that skipped the held company, which proved the soldiers were given back and said nothing about the table the other readers consult.
 - **Prevent:** when a latch makes the owner ignore a piece of published state, list its other readers and clear the state once at the latch; test the state, not the expression. `MarshalHoldLinePassTests.Pass_ACallbackThatFaulted_ClearsEveryHoldBit_SoThePanelAndTheThrowerStandAreFreeAgain` does.
 - **Source:** Marshal's Word review, item 3-12, 2026-11-30.
+
+### A callback reads a mission static once, into a local, and skips when it is null (Marshal's Word, 2026-11-30)
+`MarshalWordComponent.OnAIInputSet` read `Mission.Current.CurrentTime` inside the one try whose catch latches the soldiers' hold off for the process, and `MarshalCombatReader.OnShot` read `Mission.Current` twice (the second time with `!`). A native callback still in flight when the mission goes away would meet null: in the component that kills the hold for every later battle, in the shot reader it is a throw on a native-called path.
+- **Why missed:** the normal end of a mission leaves no callback in flight (the view is removed before `Mission.Current` is cleared), so no log showed it; the abnormal end was judged theory.
+- **Prevent:** in a callback the engine calls, read each static once into a local, test the local, and return on null before the latching try can see it. Source pins: `TheComponent_ACallbackWithNoMissionOrAnotherOne_ReturnsBeforeAnyRead_SoItNeverLatchesTheProcessOff`, `TheShotReader_ReadsMissionCurrentOnce_SoAShotAtTheEndOfAMissionCannotMeetNull`.
+- **Source:** Marshal's Word review, items 3-11 and 3-1, 2026-11-30.

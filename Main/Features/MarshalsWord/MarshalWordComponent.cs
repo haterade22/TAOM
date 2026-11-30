@@ -154,7 +154,11 @@ internal sealed class MarshalWordComponent : AgentComponent
             return;
         try
         {
-            var now = Mission.Current.CurrentTime;
+            // A late callback can run with no mission: skip it, so the catch below never latches the soldiers' hold off for the process.
+            var mission = Mission.Current;
+            if (mission == null || mission != Agent.Mission)
+                return;
+            var now = mission.CurrentTime;
             var formation = Agent.Formation;
             var company = formation?.Index ?? -1;
             if (now >= _nextAsideRead)

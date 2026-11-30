@@ -61,7 +61,8 @@ the mission tick, the shot callback and the mode change.
   one field; a fault in the mission tick pays it at once. The release turns off the callback flag of every soldier the archers' driver touched
   and resets its component (`IMarshalFireAdapter.ReleaseAll`, the one teardown of the hold that makes native calls); without it the mission would
   go on with a native-to-managed call per touched soldier for the rest of the battle. A fault of the callback itself (`OnAIInputSet` catches and
-  latches `MarshalWordComponent.IsFaulted` for the process) is not a session fault: the fire driver's next pass clears every Hold the line bit
+  latches `MarshalWordComponent.IsFaulted` for the process, so the callback reads `Mission.Current` once and returns when it is null or not the
+  agent's own mission, instead of throwing into that latch) is not a session fault: the fire driver's next pass clears every Hold the line bit
   and ends its run, so the panel does not stay lit and the thrower stand is not blocked by a hold nobody keeps. The finish makes no native call and forgets both debts. The other entries have no try of
   their own: `ArraySolved`, `ArrayFault` and `MarchRequested` run inside the array prefix's try or catch, and the team-change and
   direct-order callbacks call only list work, the outcome log and a pace publication, none of which throws.
