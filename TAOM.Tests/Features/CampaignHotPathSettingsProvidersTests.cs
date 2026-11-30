@@ -137,6 +137,8 @@ public class CampaignHotPathSettingsProvidersTests
     [DataRow(typeof(FireAndTributeSettingsProvider))]
     // #887: read per foreign candidate per AI lord think (Patch114) and per notable per party-hour (TaomVolunteerModel).
     [DataRow(typeof(RecruitmentAlignmentSettingsProvider))]
+    // #1645: the raid loot model asks it once per drawn item while a village burns.
+    [DataRow(typeof(TAOM.Features.HordePlunder.HordePlunderSettingsProvider))]
     // #872: read on the AI worker thread for every avoid question; the constructor takes the settings once, on the main thread.
     [DataRow(typeof(UnlookedForAidSettingsProvider))]
     // #869: read at each conversation question and by the ruler's prisoner line's condition; the accessor takes the settings once.
@@ -319,6 +321,7 @@ public class CampaignHotPathSettingsProvidersTests
     [DataRow(typeof(TAOM.Features.KingdomAllegiance.IKingdomAllegianceSettingsProvider), typeof(TAOM.Features.KingdomAllegiance.KingdomAllegianceSettingsProvider))]
     [DataRow(typeof(TAOM.Features.TroopWeight.ITroopWeightSettingsProvider), typeof(TAOM.Features.TroopWeight.TroopWeightSettingsProvider))]
     [DataRow(typeof(TAOM.Features.AiPartySize.IAiPartyScalingSettingsProvider), typeof(TAOM.Features.AiPartySize.AiPartyScalingSettingsProvider))]
+    [DataRow(typeof(TAOM.Features.HordePlunder.IHordePlunderSettingsProvider), typeof(TAOM.Features.HordePlunder.HordePlunderSettingsProvider))]
     public void Provider_ResolvesFromARealContainer(Type service, Type implementation)
     {
         using var container = new Container();
@@ -346,6 +349,40 @@ public class CampaignHotPathSettingsProvidersTests
 
         Assert.IsFalse(sut.Get().Enabled);
         Assert.AreEqual(21, sut.Get().CooldownDays);
+    }
+
+    [TestMethod]
+    public void HordePlunder_ReadsThroughTheCachedSettings()
+    {
+        var mcm = new TaomSettings();
+        var config = Substitute.For<TAOM.Features.HordePlunder.IHordePlunderConfigProvider>();
+        config.GetConfig().Returns(new TAOM.Features.HordePlunder.HordePlunderConfig());
+        var sut = new TAOM.Features.HordePlunder.HordePlunderSettingsProvider(config, mcm);
+        Assert.IsTrue(sut.IsEnabled);
+        Assert.IsTrue(sut.ApplyToPlayer);
+        Assert.IsTrue(sut.ApplyToAi);
+
+        mcm.EnableHordePlunder = false;
+        mcm.HordePlunderApplyToAi = false;
+
+        Assert.IsFalse(sut.IsEnabled);
+        Assert.IsTrue(sut.ApplyToPlayer);
+        Assert.IsFalse(sut.ApplyToAi);
+
+        mcm.HordePlunderApplyToPlayer = false;
+        mcm.HordePlunderApplyToAi = true;
+
+        Assert.IsFalse(sut.ApplyToPlayer);
+        Assert.IsTrue(sut.ApplyToAi);
+    }
+
+    [TestMethod]
+    public void HordePlunder_NullConfig_FallsBackToDefaults()
+    {
+        var config = Substitute.For<TAOM.Features.HordePlunder.IHordePlunderConfigProvider>();
+        config.GetConfig().Returns((TAOM.Features.HordePlunder.HordePlunderConfig)null!);
+        var sut = new TAOM.Features.HordePlunder.HordePlunderSettingsProvider(config);
+        Assert.IsTrue(sut.IsEnabled);
     }
 
     [TestMethod]

@@ -1,0 +1,290 @@
+using System;
+using System.Globalization;
+using System.Text;
+using TAOM.Core.Logging;
+using TAOM.Features.TroopRoles.Domain;
+
+namespace TAOM.Features.TroopRoles;
+
+/// <summary>
+/// Troop roles' in-game check lines (#1649, docs/features/ingame-verdicts.md), read by tools/ingame_verdict.py. Each takes
+/// plain numbers, so every pass, fail and skip branch has a unit test. The key is the mission's serial, so each battle writes
+/// its own lines. <see cref="Armed"/> runs at the first tick; <see cref="AtMissionEnd"/> writes the other fourteen once, from
+/// counts the hooks kept with one Interlocked add each: nothing here runs on a hot path. An id has hyphens, not underscores,
+/// because the outcome log accepts only <c>[a-z0-9]+(\.[a-z0-9-]+)+</c> and counts anything else as an error that writes nothing.
+/// </summary>
+public static class TroopRoleChecks
+{
+    public const string ArmedId = "taom.troop-roles.armed";
+    public const string DamageId = "taom.troop-roles.damage";
+    public const string WardId = "taom.troop-roles.ward";
+    public const string KnockdownId = "taom.troop-roles.knockdown";
+    public const string PierceId = "taom.troop-roles.pierce";
+    public const string RallyId = "taom.troop-roles.rally";
+    public const string FormationsId = "taom.troop-roles.formations";
+    public const string GeneralId = "taom.troop-roles.general";
+    public const string BoardId = "taom.troop-roles.board";
+    public const string NerveId = "taom.troop-roles.nerve";
+    public const string ResistId = "taom.troop-roles.resist";
+    public const string SwayId = "taom.troop-roles.sway";
+    public const string AuraId = "taom.troop-roles.aura";
+    public const string PoisonId = "taom.troop-roles.poison";
+    public const string SpearId = "taom.troop-roles.spear";
+
+    /// <summary>
+    /// At a mission's first tick: whether the roles are live, and why not when they are not. <paramref name="profiles"/> is
+    /// the number of rows the data files gave (troops, races and overrides). The pass line ends with the mission's static conditions
+    /// (#1652): light, weather, ground and siege, each by its data-file name, <c>none</c> for one that was not read. A skip carries none.
+    /// </summary>
+    public static void Armed(IOutcomeLog log, string key, bool enabled, bool hasRows, bool missionEligible, int profiles, in MissionConditions conditions = default)
+    {
+        if (!enabled)
+            log.Skip(ArmedId, key, "reason=toggle-off");
+        else if (!hasRows)
+            log.Skip(ArmedId, key, "reason=no-rows");
+        else if (!missionEligible)
+            log.Skip(ArmedId, key, "reason=gate-closed");
+        else
+            log.Pass(ArmedId, key, Text("armed=true profiles={0} light={1} weather={2} ground={3} siege={4}", profiles, ConditionNames.NameOf(conditions.Light),
+                ConditionNames.NameOf(conditions.Weather), ConditionNames.NameOf(conditions.Ground), conditions.Siege ? "true" : "false"));
+    }
+
+    /// <summary>
+    /// At a mission's end, when the gate was open: the fourteen lines. A mission whose gate stayed shut writes none of them, so a
+    /// mission with the switch off writes only the armed skip.
+    /// </summary>
+    public static void AtMissionEnd(IOutcomeLog log, string key, bool live, TroopRoleSnapshot s, Func<int, string> slotName)
+    {
+        if (!live)
+            return;
+        Damage(log, key, s);
+        Ward(log, key, s.WardRolls, s.Warded);
+        Knockdown(log, key, s.KnockdownRolls, s.Knockdowns);
+        Pierce(log, key, s.Pierced);
+        Rally(log, key, s.RallySources, s.RallyPulses, s.RallyAllies, s.RallyMorale, s.RallySlowestMs, s.RallySlowestAt, s.RallyTotalMs, s.RallyStoodDown, s.RallyFirstMs, s.RallyNearby);
+        Formations(log, key, s.FormationGate, s.Placed, FormatSlots(s.Slots, slotName), s.RoutedBack);
+        General(log, key, s.Commanders);
+        Board(log, key, s.BoardTicks, s.BoardTeams, s.BoardMaxRatio, s.LeaderDeaths);
+        Nerve(log, key, s.NerveHeld);
+        Resist(log, key, s.KnockResisted, s.StaggerResisted, s.FearResisted);
+        Sway(log, key, s);
+        Aura(log, key, s);
+        Poison(log, key, s);
+        Spear(log, key, s);
+    }
+
+    public static void Damage(IOutcomeLog log, string key, TroopRoleSnapshot s)
+    {
+        if (s.Calls > 0)
+            log.Pass(DamageId, key, Text("calls={0} seconds={1:0.0} scaled={2} charge={3} bonus={4} weak={5} might={6} resist={7} dynamic={8} bane={9}", s.Calls, s.Seconds, s.Scaled, s.Charge, s.Bonus, s.Weak, s.Might, s.Resist, s.Dynamic, s.Bane));
+        else
+            log.Skip(DamageId, key, "reason=no-blows");
+    }
+
+    /// <summary>More warded than rolled is a count that cannot be true, so it fails; the rest is pass or a skip with its reason.</summary>
+    public static void Ward(IOutcomeLog log, string key, long rolls, long warded)
+    {
+        var detail = Text("rolls={0} warded={1}", rolls, warded);
+        if (warded > rolls)
+            log.Fail(WardId, key, detail);
+        else if (rolls == 0)
+            log.Skip(WardId, key, "reason=no-rolls");
+        else if (warded == 0)
+            log.Skip(WardId, key, "reason=none-warded");
+        else
+            log.Pass(WardId, key, detail);
+    }
+
+    /// <summary>More knocked down than rolled is a count that cannot be true, so it fails, as the ward line does.</summary>
+    public static void Knockdown(IOutcomeLog log, string key, long rolls, long knockdowns)
+    {
+        if (knockdowns > rolls)
+            log.Fail(KnockdownId, key, Text("rolls={0} knockdowns={1}", rolls, knockdowns));
+        else if (knockdowns > 0)
+            log.Pass(KnockdownId, key, Text("rolls={0} knockdowns={1}", rolls, knockdowns));
+        else
+            log.Skip(KnockdownId, key, rolls == 0 ? "reason=no-rolls" : "reason=none");
+    }
+
+    public static void Pierce(IOutcomeLog log, string key, long pierced)
+    {
+        if (pierced > 0)
+            log.Pass(PierceId, key, Text("pierced={0}", pierced));
+        else
+            log.Skip(PierceId, key, "reason=none");
+    }
+
+    /// <summary>
+    /// The aura fails when it stood down after a throw, whatever else it did, because it then stopped for the mission. The pass
+    /// line ends with the slowest pulsing frame in milliseconds, the seconds after the gate opened at which it ran, and the total of the frames
+    /// in milliseconds, then the first pulsing frame on its own (the slowest excludes it) and the allies the queries returned in all.
+    /// </summary>
+    public static void Rally(IOutcomeLog log, string key, long sources, long pulses, long allies, double morale, double slowestMs, double slowestAt, double totalMs,
+        bool stoodDown, double firstMs, long nearby)
+    {
+        var detail = Text("sources={0} pulses={1} allies={2} morale={3:0.0}", sources, pulses, allies, morale);
+        if (stoodDown)
+            log.Fail(RallyId, key, detail);
+        else if (sources == 0)
+            log.Skip(RallyId, key, "reason=no-sources");
+        else if (allies == 0)
+            log.Skip(RallyId, key, "reason=none-rallied");
+        else
+            log.Pass(RallyId, key, detail + Text(" slowest_ms={0:0.000} slowest_at={1:0.0} total_ms={2:0.0} first_ms={3:0.000} nearby={4}", slowestMs, slowestAt, totalMs, firstMs, nearby));
+    }
+
+    /// <summary>A troop placed by role passes whatever the last gate answer was; with none placed, the gate gives the reason.</summary>
+    public static void Formations(IOutcomeLog log, string key, PlayerFormationGate gate, long placed, string slots, long routedBack)
+    {
+        if (placed > 0)
+        {
+            log.Pass(FormationsId, key, Text("placed={0} slots={1} routed_back={2}", placed, slots, routedBack));
+            return;
+        }
+
+        switch (gate)
+        {
+            case PlayerFormationGate.ToggleOff:
+                log.Skip(FormationsId, key, "reason=toggle-off");
+                break;
+            case PlayerFormationGate.NotGeneral:
+                log.Skip(FormationsId, key, "reason=not-general");
+                break;
+            case PlayerFormationGate.NotBattle:
+                log.Skip(FormationsId, key, "reason=not-battle");
+                break;
+            case PlayerFormationGate.NotSinglePlayer:
+                log.Skip(FormationsId, key, "reason=not-single-player");
+                break;
+            default:
+                log.Skip(FormationsId, key, Text("reason=none-with-role routed_back={0}", routedBack));
+                break;
+        }
+    }
+
+    public static void General(IOutcomeLog log, string key, long commanders)
+    {
+        if (commanders > 0)
+            log.Pass(GeneralId, key, Text("commanders={0}", commanders));
+        else
+            log.Skip(GeneralId, key, "reason=none");
+    }
+
+    /// <summary>
+    /// The team battle board's run (#1652 slice 3): the ticks it made, the teams it published, the largest ratio of enemy to own soldiers any
+    /// team showed, and the generals whose death it applied. A mission whose board never ticked (no battle phase) skips.
+    /// </summary>
+    public static void Board(IOutcomeLog log, string key, long ticks, long teams, double maxRatio, long leaderDeaths)
+    {
+        if (ticks > 0)
+            log.Pass(BoardId, key, Text("ticks={0} teams={1} max_ratio={2:0.00} leader_deaths={3}", ticks, teams, maxRatio, leaderDeaths));
+        else
+            log.Skip(BoardId, key, "reason=no-ticks");
+    }
+
+    /// <summary>The nerve hook's true answers (#1652 slice 3, Last Stand): one for each time the engine found a troop at the floor of his morale and he was kept from panicking.</summary>
+    public static void Nerve(IOutcomeLog log, string key, long held)
+    {
+        if (held > 0)
+            log.Pass(NerveId, key, Text("held={0}", held));
+        else
+            log.Skip(NerveId, key, "reason=none");
+    }
+
+    /// <summary>
+    /// The resistances of #1652 slice 4: how many times a troop's knock resistance changed the value a knockdown, knock-back or dismount decision reads, a stagger
+    /// resistance changed a blow's threshold, and a fear resistance scaled a dread pulse's drain. Any count above zero passes with all three; none skips.
+    /// </summary>
+    public static void Resist(IOutcomeLog log, string key, long knock, long stagger, long fear)
+    {
+        if (knock > 0 || stagger > 0 || fear > 0)
+            log.Pass(ResistId, key, Text("knock={0} stagger={1} fear={2}", knock, stagger, fear));
+        else
+            log.Skip(ResistId, key, "reason=none");
+    }
+
+    /// <summary>
+    /// Morale sway (#1652 slices 5 and 6): the per-death calls a sway row changed, the soldiers the drift moved and the signed sum of its changes, the chieftain
+    /// passes and the soldiers they shook, the blows a rage changed, and the timing of the sway work in the frames that touched a soldier. A per-death call, a
+    /// drift visit, a chieftain pass or a rage blow passes. A skip says whether no culture in the data has a row (<c>no-sway</c>) or none changed anything (<c>none</c>).
+    /// </summary>
+    public static void Sway(IOutcomeLog log, string key, TroopRoleSnapshot s)
+    {
+        if (s.SwayDeaths > 0 || s.DriftVisits > 0 || s.LeaderPasses > 0 || s.RageBlows > 0)
+            log.Pass(SwayId, key, Text("deaths={0} drift_visits={1} drift_sum={2:0.0} leader_passes={3} shaken={4} rage_blows={5} drift_slowest_ms={6:0.000} drift_total_ms={7:0.0}",
+                s.SwayDeaths, s.DriftVisits, NoNegativeZero(s.DriftSum, 1), s.LeaderPasses, s.Shaken, s.RageBlows, s.DriftSlowestMs, s.DriftTotalMs));
+        else
+            log.Skip(SwayId, key, s.SwayConfigured ? "reason=none" : "reason=no-sway");
+    }
+
+    /// <summary>
+    /// The auras of #1652 slice 7 (a soldier's own aura rows and a banner bearer's): the sources that are not plain rally rows, how many of them carried a standard, the pulses
+    /// that served them, the morale their morale rows gave, the blows a melee or a charge aura changed, the looks at which a stamina aura changed a recovery rate, the
+    /// highest strength an aura grew to, and the timing of the shared pulse. The aura fails when the pulse stood down after a throw (the rally's line fails too: the pulse is one),
+    /// skips with <c>no-sources</c> when no aura source existed, and otherwise passes.
+    /// </summary>
+    public static void Aura(IOutcomeLog log, string key, TroopRoleSnapshot s)
+    {
+        var detail = Text("sources={0} bearers={1} pulses={2} morale={3:0.0}", s.AuraSources, s.AuraBearers, s.AuraPulses, s.AuraMorale);
+        if (s.RallyStoodDown)
+            log.Fail(AuraId, key, detail);
+        else if (!(s.AuraSources > 0))
+            log.Skip(AuraId, key, "reason=no-sources");
+        else
+            log.Pass(AuraId, key, detail + Text(" melee_blows={0} charge_blows={1} stamina_boosts={2} max_strength={3:0.0} slowest_ms={4:0.000} total_ms={5:0.0} rows_dropped={6}",
+                s.AuraMeleeBlows, s.AuraChargeBlows, s.AuraStaminaBoosts, s.AuraMaxStrength, s.AuraSlowestMs, s.AuraTotalMs, s.AuraRowsDropped));
+    }
+
+    /// <summary>
+    /// The poisoned missiles of #1652 slice 9: the hits that poisoned (the engine's hit callback accepted them), the victims they started, the entry ticks that
+    /// lowered a health, the total health removed and the hits lost to a full table. A stand-down after a throw fails, whatever else it did; else a hit passes and none skips.
+    /// </summary>
+    public static void Poison(IOutcomeLog log, string key, TroopRoleSnapshot s)
+    {
+        if (s.PoisonStoodDown)
+            log.Fail(PoisonId, key, Text("reason=stood-down hits={0}", s.PoisonHits));
+        else if (s.PoisonHits > 0)
+            log.Pass(PoisonId, key, Text("hits={0} victims={1} ticks={2} health={3:0.0} dropped={4}", s.PoisonHits, s.PoisonVictims, s.PoisonTicks, s.PoisonHealth, s.PoisonDropped));
+        else
+            log.Skip(PoisonId, key, "reason=none");
+    }
+
+    /// <summary>
+    /// The two spear traits of #1652 slice 10: the blows a set spear raised, the rolls drawn for a rear and the rolls that reared, the polearm thrusts and the knock-back asks a reach met, the
+    /// knock-back decisions it raised (decisions, not men pushed) and the non-tip thrusts it raised. ai_braces is the times an AI formation set its spears against a charge. A set blow, a reach knock-back or an AI brace passes. ai_screens is the times an AI spear formation began to screen friends. Otherwise it skips with the same nine counts:
+    /// <c>none-fired</c> when a reach saw a thrust or an ask, <c>no-spear-blows</c> when it saw neither.
+    /// </summary>
+    public static void Spear(IOutcomeLog log, string key, TroopRoleSnapshot s)
+    {
+        var counts = Text("set_blows={0} rear_rolls={1} rears={2} reach_thrusts={3} reach_asks={4} reach_knockbacks={5} nontip_blows={6} ai_braces={7} ai_screens={8}",
+            s.SetBlows, s.RearRolls, s.Rears, s.ReachThrusts, s.ReachAsks, s.ReachKnockbacks, s.NonTipBlows, s.AiBraces, s.AiScreens);
+        if (s.SetBlows > 0 || s.ReachKnockbacks > 0 || s.AiBraces > 0 || s.AiScreens > 0)
+            log.Pass(SpearId, key, counts);
+        else
+            log.Skip(SpearId, key, (s.ReachThrusts > 0 || s.ReachAsks > 0 ? "reason=none-fired " : "reason=no-spear-blows ") + counts);
+    }
+
+    /// <summary>The value rounded to the digits it is written with, with a negative zero turned into zero: "0.0" would otherwise print "-0.0".</summary>
+    private static double NoNegativeZero(double value, int digits)
+    {
+        var rounded = Math.Round(value, digits);
+        return rounded == 0d ? 0d : rounded;
+    }
+
+    /// <summary>"name:count" for each slot that was used, in slot order, joined by commas; empty when none was.</summary>
+    public static string FormatSlots(long[] counts, Func<int, string> slotName)
+    {
+        var text = new StringBuilder();
+        for (var i = 0; i < counts.Length; i++)
+        {
+            if (counts[i] <= 0)
+                continue;
+            if (text.Length > 0)
+                text.Append(',');
+            text.Append(slotName(i)).Append(':').Append(counts[i].ToString(CultureInfo.InvariantCulture));
+        }
+        return text.ToString();
+    }
+
+    private static string Text(string format, params object[] args) => string.Format(CultureInfo.InvariantCulture, format, args);
+}

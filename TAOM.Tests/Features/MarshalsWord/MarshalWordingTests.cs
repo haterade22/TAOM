@@ -45,7 +45,7 @@ public class MarshalWordingTests
             "On an Advance, a company of yours whose soldiers mostly carry javelins or other throwing weapons stops short of the enemy and throws, then goes in to melee when most have thrown, when the enemy comes close or after 40 seconds standing. A company holding the line, holding its fire, on a fire mode or in a shield wall, circle, square or column advances as before. Default: on."),
         (SettingsFile, "taom_marshal_mcm_outlines", "Outlines"),
         (SettingsFile, "taom_marshal_mcm_outlines_hint",
-            "While the order panel is open, or while the show-indicators key (default Left Alt) is held, the soldiers of your selected companies wear a gold outline and an enemy company that one of them marks or charges wears a red one. Hold Mark, Do Not Move (default Left Ctrl) while you order a charge to mark an enemy company without moving: a mark steers archers and other ranged soldiers, and soldiers fighting hand to hand choose their own foe. This setting was renamed when its default changed to off, so a value you saved earlier was reset: turn it on again if you want it. Default: off."),
+            "While the order panel is open, or while the show-indicators key (default Left Alt) is held, the soldiers of your selected companies wear a gold outline and an enemy company that one of them marks or charges wears a red one. Hold Mark, Do Not Move (default Left Ctrl) while you order a charge to mark an enemy company without moving: a mark steers archers and other ranged soldiers, and soldiers fighting hand to hand choose their own foe. This setting was renamed when its default changed to off, so a value you saved earlier was reset: turn it on again if you want it. In the Seat with Command with the mouse on, selected companies wear the outline whatever this setting says. Default: off."),
     };
 
     // The key rows of global_strings.xml, by the engine's id (category and game key id), with the English each language file seeds.
@@ -236,6 +236,7 @@ public class MarshalWordingTests
         {
             ("taom_marshal_mcm_enabled_hint", MarshalSettingsProvider.DefaultEnabled),
             ("taom_marshal_mcm_keep_array_hint", MarshalSettingsProvider.DefaultKeepArray),
+            ("taom_marshal_mcm_keep_shape_hint", MarshalSettingsProvider.DefaultKeepShape),
             ("taom_marshal_mcm_arrive_together_hint", MarshalSettingsProvider.DefaultArriveTogether),
             ("taom_marshal_mcm_outlines_hint", MarshalSettingsProvider.DefaultOutlines),
         };

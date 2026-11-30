@@ -1,0 +1,209 @@
+# In-game checks for #1649 (troop roles), read by tools/ingame_verdict.py.
+# The lines come from Main/Features/TroopRoles/TroopRoleChecks.cs: "armed" at a mission's first tick, the other
+# fourteen at its end, only when the gate was open. The key is the mission's serial, so each battle writes its own lines.
+# armed: pass when the mission runs the role rules; skip reason=toggle-off with Enable Troop Roles off,
+#   reason=gate-closed in a mission that is not eligible, reason=no-rows when the data files hold no row.
+#   profiles= is the number of data rows (troops, races and overrides), not the soldiers in the battle.
+#   light=, weather=, ground= and siege= are the battle's conditions (#1652), read once when the gate opens.
+# damage: calls= every entry to the damage hook while the gate was open, seconds= the mission seconds in that state,
+#   so calls / seconds is the damage-model call rate that the cost estimates of #1652 depend on. scaled= the blows
+#   whose damage a role rule changed; charge=, bonus=, weak=, might= and resist= the blows each rule changed, dynamic= the blows a rule with a
+#   condition that changes during the battle (outnumbered, winning, leader dead and the rest) changed.
+# ward: rolls= the missiles that hit a soldier with a ward and a shield in hand, warded= the ones turned. More
+#   warded than rolls is a fail.
+# knockdown: rolls= the charge blows that could knock a man down, knockdowns= the ones that did. More knockdowns
+#   than rolls is a fail.
+# pierce: pierced= the blows whose victim lost armour to an armour-piercing attacker.
+# rally: sources= every rally source registered in the mission, pulses= the pulses they made, allies= the morale
+#   gifts made, morale= their sum. slowest_ms= the longest the rally work took in one frame and total_ms= its sum over
+#   the mission, on the main thread, counted only on frames in which a source was due to pulse. A rally aura that stood down
+#   after a throw is a fail.
+# Skip reasons of the end lines: damage no-blows; ward no-rolls or none-warded; knockdown no-rolls or none (rolls were
+#   made and nobody fell: that line carries no count); pierce none; rally no-sources or none-rallied; general none.
+# formations: placed= the player's troops put in a formation by role, slots= the count for each formation,
+#   routed_back= the AI troops whose doctrine formation was restored after the engine's answer. Skip reasons:
+#   toggle-off, not-battle, not-general, not-single-player, none-with-role.
+# general: commanders= the generals named commander.
+# board: ticks= the times the team board was written (twice a second), teams= the teams on it, max_ratio= the
+#   highest enemy-to-own numbers ratio any team saw, leader_deaths= the generals who fell. slowest_at= on the
+#   rally line is the mission second of its slowest frame.
+# resist: knock= the knockdown, knock-back and dismount decisions whose resistance a role changed, stagger= the
+#   stagger thresholds it changed, fear= the dread aura targets whose drain it scaled.
+# sway: deaths= the deaths whose morale loss or kill gain a culture's sway row changed, drift_visits= the soldiers
+#   whose morale the slow drift changed and drift_sum= the signed sum, leader_passes= the generals whose fall shook
+#   or enraged a side, shaken= the soldiers who lost morale to it, rage_blows= the blows a rage changed,
+#   drift_slowest_ms= and drift_total_ms= the drift's own time on the main thread.
+# aura: sources= the aura sources that are not plain rally rows, bearers= how many of them carried a banner,
+#   morale= the morale their morale auras gave, melee_blows= and charge_blows= the blows a boost changed,
+#   stamina_boosts= the looks at a resting soldier whose recovery a boost raised, max_strength= the highest grown
+#   strength any aura reached. Its slowest_ms= and total_ms= are the rally line's: one pulse serves both.
+# poison: hits= the poisoning missile hits accepted, victims= the soldiers poisoned, ticks= the once-a-second
+#   steps that lowered health, health= the health removed, dropped= the hits lost to a full table. bane= on the
+#   damage line is the blows a bane weapon changed.
+# spear: set_blows= the thrusts a set spear changed, rear_rolls= and rears= its rolls to make a mount rear and the
+#   mounts that did, reach_thrusts= the polearm thrusts of reach holders on men on foot, reach_asks= the times the
+#   engine asked for a polearm's knock-back penetration, reach_knockbacks= the knock-back decisions reach raised, nontip_blows= the thrusts that missed
+#   the tip and lost less damage.
+# rally (after the review of 2026-11-29): first_ms= the first frame on which a source pulsed, which slowest_ms= no
+#   longer counts; nearby= the allies the nearby-ally queries returned in all.
+# Skip reasons of the #1652 lines: board no-ticks; nerve, resist and poison none; sway none or no-sway; aura
+#   no-sources; spear none-fired or no-spear-blows.
+# aura: rows_dropped= the aura rows that did not fit in a pulse (a source may carry 16); above 0 means the data gives a
+#   source too many rows. spear: ai_braces= the times an AI formation set its spears against a charge, ai_screens= the
+#   times one began to screen friendly archers from enemy horse.
+# nerve: held= the times a soldier at the panic floor was kept from routing by a hold-nerve rule (Last Stand).
+#   One count is one fall to the floor, not one tick.
+# The unattended proof: /game-run (a Custom Battle) with Enable Troop Roles on. It covers AI soldiers; the
+# formations check needs a battle the player leads, and the encyclopedia line needs a person.
+issue = 1649
+title = "Troop roles: a weight and a function for each troop, with traits, morale by tier and formations by role"
+# fixed_in is the feature's commit on feat/troop-traits.
+fixed_in = "b2f2d72bc"
+logs = ["taom"]
+
+[[check]]
+id = "taom.troop-roles.armed"
+needs = "a field battle, siege or Custom Battle with Enable Troop Roles on"
+reached = ['\[Check\] id=taom\.troop-roles\.armed result=(pass|fail)']
+pass = ['\[Check\] id=taom\.troop-roles\.armed result=pass armed=true profiles=[0-9]+ light=(day|night|none) weather=(clear|rain|snow|fog|none) ground=[a-z]+ siege=(true|false)$']
+fail = ['\[Check\] id=taom\.troop-roles\.armed result=fail', '\[TroopRoles\] gate failed']
+absence = "not-reached"
+
+[[check]]
+id = "taom.troop-roles.damage"
+needs = "a battle with Enable Troop Roles on in which at least one blow lands"
+reached = ['\[Check\] id=taom\.troop-roles\.damage result=(pass|fail)']
+pass = ['\[Check\] id=taom\.troop-roles\.damage result=pass calls=[1-9][0-9]* seconds=[0-9]+\.[0-9] scaled=[0-9]+ charge=[0-9]+ bonus=[0-9]+ weak=[0-9]+ might=[0-9]+ resist=[0-9]+ dynamic=[0-9]+ bane=[0-9]+$']
+fail = ['\[Check\] id=taom\.troop-roles\.damage result=fail', '\[TroopRoles\] the mission end failed']
+absence = "not-reached"
+
+[[check]]
+id = "taom.troop-roles.ward"
+needs = "a battle in which a missile hits a soldier who has a missile ward and a shield in hand, and a ward turns one"
+reached = ['\[Check\] id=taom\.troop-roles\.ward result=(pass|fail)']
+pass = ['\[Check\] id=taom\.troop-roles\.ward result=pass rolls=[1-9][0-9]* warded=[1-9][0-9]*$']
+fail = ['\[Check\] id=taom\.troop-roles\.ward result=fail']
+absence = "not-reached"
+
+[[check]]
+id = "taom.troop-roles.knockdown"
+needs = "a battle in which a shock or berserker soldier strikes at speed and knocks a man down"
+reached = ['\[Check\] id=taom\.troop-roles\.knockdown result=(pass|fail)']
+pass = ['\[Check\] id=taom\.troop-roles\.knockdown result=pass rolls=[1-9][0-9]* knockdowns=[1-9][0-9]*$']
+fail = ['\[Check\] id=taom\.troop-roles\.knockdown result=fail']
+absence = "not-reached"
+
+[[check]]
+id = "taom.troop-roles.pierce"
+needs = "a battle in which a soldier with armour piercing (a berserker or a crossbowman) lands a blow"
+reached = ['\[Check\] id=taom\.troop-roles\.pierce result=(pass|fail)']
+pass = ['\[Check\] id=taom\.troop-roles\.pierce result=pass pierced=[1-9][0-9]*$']
+fail = ['\[Check\] id=taom\.troop-roles\.pierce result=fail']
+absence = "not-reached"
+
+[[check]]
+id = "taom.troop-roles.rally"
+needs = "a battle with a guard, a captain or a commander near allies whose morale is under the aura's ceiling"
+reached = ['\[Check\] id=taom\.troop-roles\.rally result=(pass|fail)']
+pass = ['\[Check\] id=taom\.troop-roles\.rally result=pass sources=[1-9][0-9]* pulses=[1-9][0-9]* allies=[1-9][0-9]* morale=[0-9]+\.[0-9] slowest_ms=[0-9]+\.[0-9]{3} slowest_at=[0-9]+\.[0-9] total_ms=[0-9]+\.[0-9] first_ms=[0-9]+\.[0-9]{3} nearby=[0-9]+$']
+fail = ['\[Check\] id=taom\.troop-roles\.rally result=fail', '\[TroopRoles\] the aura pulse stands down']
+absence = "not-reached"
+
+[[check]]
+id = "taom.troop-roles.formations"
+needs = "a single-player field battle or siege that the player leads as general, with Role Formations For Your Troops on and troops that have a role"
+reached = ['\[Check\] id=taom\.troop-roles\.formations result=(pass|fail)']
+pass = ['\[Check\] id=taom\.troop-roles\.formations result=pass placed=[1-9][0-9]* slots=[A-Za-z]+:[0-9]+(,[A-Za-z]+:[0-9]+)* routed_back=[0-9]+$']
+fail = ['\[Check\] id=taom\.troop-roles\.formations result=fail', "\\[TroopRoles\\] spawn assignment kept the engine's formations"]
+absence = "not-reached"
+
+[[check]]
+id = "taom.troop-roles.general"
+needs = "a battle in which a side's general spawns"
+reached = ['\[Check\] id=taom\.troop-roles\.general result=(pass|fail)']
+pass = ['\[Check\] id=taom\.troop-roles\.general result=pass commanders=[1-9][0-9]*$']
+fail = ['\[Check\] id=taom\.troop-roles\.general result=fail']
+absence = "not-reached"
+
+[[check]]
+id = "taom.troop-roles.board"
+needs = "a field battle, siege or Custom Battle with Enable Troop Roles on that lasts at least a second"
+reached = ['\[Check\] id=taom\.troop-roles\.board result=(pass|fail)']
+pass = ['\[Check\] id=taom\.troop-roles\.board result=pass ticks=[1-9][0-9]* teams=[0-9]+ max_ratio=[0-9]+\.[0-9]{2} leader_deaths=[0-9]+$']
+fail = ['\[Check\] id=taom\.troop-roles\.board result=fail', '\[TroopRoles\] the team board stands down']
+absence = "not-reached"
+
+[[check]]
+id = "taom.troop-roles.nerve"
+needs = "a battle in which a side with a hold-nerve rule (Gundabad guards or berserkers) is outnumbered two to one and one of them falls to the panic floor"
+reached = ['\[Check\] id=taom\.troop-roles\.nerve result=(pass|fail)']
+pass = ['\[Check\] id=taom\.troop-roles\.nerve result=pass held=[1-9][0-9]*$']
+fail = ['\[Check\] id=taom\.troop-roles\.nerve result=fail']
+absence = "not-reached"
+
+[[check]]
+id = "taom.troop-roles.resist"
+needs = "a battle in which a troop with a knockdown, knock-back, dismount, stagger or fear resistance in the data is struck or frightened"
+reached = ['\[Check\] id=taom\.troop-roles\.resist result=(pass|fail)']
+pass = ['\[Check\] id=taom\.troop-roles\.resist result=pass knock=[0-9]+ stagger=[0-9]+ fear=[0-9]+$']
+fail = ['\[Check\] id=taom\.troop-roles\.resist result=fail']
+absence = "not-reached"
+
+[[check]]
+id = "taom.troop-roles.sway"
+needs = "a battle in which a culture with a sway row loses or kills a soldier, or loses its general"
+reached = ['\[Check\] id=taom\.troop-roles\.sway result=(pass|fail)']
+pass = ['\[Check\] id=taom\.troop-roles\.sway result=pass deaths=[0-9]+ drift_visits=[0-9]+ drift_sum=-?[0-9]+\.[0-9] leader_passes=[0-9]+ shaken=[0-9]+ rage_blows=[0-9]+ drift_slowest_ms=[0-9]+\.[0-9]{3} drift_total_ms=[0-9]+\.[0-9]$']
+fail = ['\[Check\] id=taom\.troop-roles\.sway result=fail', '\[TroopRoles\] the morale sway stands down']
+absence = "not-reached"
+
+[[check]]
+id = "taom.troop-roles.aura"
+needs = "a battle with an aura source: a support troop, or a banner bearer of a culture with a banner aura"
+reached = ['\[Check\] id=taom\.troop-roles\.aura result=(pass|fail)']
+pass = ['\[Check\] id=taom\.troop-roles\.aura result=pass sources=[1-9][0-9]* bearers=[0-9]+ pulses=[0-9]+ morale=[0-9]+\.[0-9] melee_blows=[0-9]+ charge_blows=[0-9]+ stamina_boosts=[0-9]+ max_strength=[0-9]+\.[0-9] slowest_ms=[0-9]+\.[0-9]{3} total_ms=[0-9]+\.[0-9] rows_dropped=[0-9]+$']
+fail = ['\[Check\] id=taom\.troop-roles\.aura result=fail']
+absence = "not-reached"
+
+[[check]]
+id = "taom.troop-roles.poison"
+needs = "a battle in which a troop with a poison trait (an orc or goblin archer) hits a man with a missile"
+reached = ['\[Check\] id=taom\.troop-roles\.poison result=(pass|fail)']
+pass = ['\[Check\] id=taom\.troop-roles\.poison result=pass hits=[1-9][0-9]* victims=[0-9]+ ticks=[0-9]+ health=[0-9]+\.[0-9] dropped=[0-9]+$']
+fail = ['\[Check\] id=taom\.troop-roles\.poison result=fail']
+absence = "not-reached"
+
+[[check]]
+id = "taom.troop-roles.spear"
+needs = "a battle in which a set spear changes a blow (spearmen who stand against a cavalry charge) or reach raises a knock-back decision"
+reached = ['\[Check\] id=taom\.troop-roles\.spear result=(pass|fail)']
+pass = ['\[Check\] id=taom\.troop-roles\.spear result=pass set_blows=[0-9]+ rear_rolls=[0-9]+ rears=[0-9]+ reach_thrusts=[0-9]+ reach_asks=[0-9]+ reach_knockbacks=[0-9]+ nontip_blows=[0-9]+ ai_braces=[0-9]+ ai_screens=[0-9]+$']
+fail = ['\[Check\] id=taom\.troop-roles\.spear result=fail']
+absence = "not-reached"
+
+[[human]]
+claim = "The encyclopedia troop page shows the line 'Role' with the weight and function, the hover lists one line for each trait, the line does not collide with the equipment icons, and the troop tree and the previous and next buttons still work."
+
+[[human]]
+claim = "With the player as general, the Order of Battle screen opens with the role formations, does not deal the troops out again, and ending the deployment raises no error."
+
+[[human]]
+claim = "An AI Gundabad army sends its shock and berserker block ahead of the main infantry in the infantry mass tactic."
+
+[[human]]
+claim = "#1652: a heavy, guard or berserker soldier stays on his feet under blows that knock a light soldier of the same battle down."
+
+[[human]]
+claim = "#1652: an orc host that is winning or outnumbers its enemy holds, and one that loses its general wavers and does not break at once."
+
+[[human]]
+claim = "#1652: a man hit by an orc or goblin arrow loses health for some seconds after the hit, and poison alone never kills him."
+
+[[human]]
+claim = "#1652: a horse that charges a spearman who stands still can rear, and a spear thrust that hits with the tip can push a man on foot back."
+
+[[human]]
+claim = "#1652: in a co-op battle a poisoned soldier's health is the same on both peers."
+
+[[human]]
+claim = "#1652: in a roles_screen run the AI spearmen close a ring round their archers, not on them, and the archers inside shoot out over the spearmen."

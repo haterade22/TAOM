@@ -50,7 +50,7 @@ The AI target-selection system runs deep inside `AiMilitaryBehavior.AiHourlyTick
 
 Priority list advancement is stateless — captured settlements disappear from the enemy settlement pool, so the next unconquered entry naturally becomes the highest-boosted target with no tracking required.
 
-Only `Besieger` receives the priority and theater terms; only `Defender` receives the defence multiplier. Both receive the army focus. `Raider` is deliberately untouched because vanilla already hard-zeroes raiders past 5 town gaps in `GetDistanceScoreForRaiding`. A non-finite or non-positive `BaseScore` returns unchanged.
+Only `Besieger` receives the priority and theater terms; only `Defender` receives the defence multiplier. Both receive the army focus. `Raider` gets no reach term because vanilla already hard-zeroes raiders past 5 town gaps in `GetDistanceScoreForRaiding`; it gets only the [Horde Plunder](horde-plunder.md) kingdom factor (#1645), which its own MCM switches gate and which applies with this feature's master switch off. A non-finite or non-positive `BaseScore` returns unchanged.
 
 ### Component Diagram
 
@@ -100,7 +100,7 @@ ArmyTargetingSettingsProvider (reads TaomSettings.Instance with defaults)
 
 | Setting | Default | Range | Description |
 |---------|---------|-------|-------------|
-| Enable AI Strategic Intelligence | true | bool | Master toggle. When off, all service methods return 1.0 immediately (no-op). |
+| Enable AI Strategic Intelligence | true | bool | Master toggle. When off, all service methods return 1.0 immediately (no-op), except the [Horde Plunder](horde-plunder.md) raider factor, which its own switches gate. |
 | Commitment Multiplier | 4.0 | 1.0–10.0 | How strongly an army commits to its current target. Vanilla implicit = 1.3. |
 | Priority List Boost | 3.0 | 1.0–5.0 | Score multiplier for the first entry in a faction's priority list. Decays to 1.0 at last entry. |
 | Evil Faction Aggression Scale | 1.0 | 0.5–3.0 | Global multiplier on top of per-faction `FactionAggressionMultipliers`. Raise to make evil factions siege when outnumbered. |
@@ -319,7 +319,7 @@ No TaleWorlds adapter interfaces are required — the service works exclusively 
 | `GetTheaterWeight` | O(1): 2 dict lookups + a scan of ≤4 strings | Linear scan beats a HashSet alloc at this list length |
 | `IMapReachAdapter` | O(1) on a hit; O(fiefs) on a miss, at most **27** on this map (Gondor) | **Off the scoring path entirely.** Reached only from `Patch22`, which itself only runs when vanilla already scored the target unreachable. Invalidated on campaign identity, on fief transfer (via `ArmyTargetingLifecycleBehavior`), on a fief-count change, and on the campaign day as a backstop |
 
-- Feature disabled: `GetTargetMultiplier`, `GetStrengthMultiplier` and `GetTheaterWeight` return `1.0f`, `IsWithinBorderRescueRange` returns true, `ApplyTargetScoreModifiers` returns the base score, and `Patch22` returns before touching `bestDistanceScore`, so no fief walk and no distance-cache access happens
+- Feature disabled: `GetTargetMultiplier`, `GetStrengthMultiplier` and `GetTheaterWeight` return `1.0f`, `IsWithinBorderRescueRange` returns true, `ApplyTargetScoreModifiers` returns the base score (a `Raider` score still takes the Horde Plunder factor), and `Patch22` returns before touching `bestDistanceScore`, so no fief walk and no distance-cache access happens
 - All three indexes (`_priorityIndex`, `_aggressionIndex`, `_theaterIndex`) built once at service construction, zero rebuilding at runtime
 - The theater verdict is two dictionary lookups and needs no distance, so an out-of-theater target is cheap to weight
 - All lookups use `TryGetValue` — no `ContainsKey` + indexer double-lookup

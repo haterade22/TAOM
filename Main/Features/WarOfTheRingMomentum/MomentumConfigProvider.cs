@@ -17,6 +17,7 @@ namespace TAOM.Features.WarOfTheRingMomentum;
 public class MomentumConfigProvider : IMomentumConfigProvider
 {
     private const int MaxIntValue = 1000000;
+    public const int MaxMinimumWarDays = 3650;
 
     private readonly IPathService _pathService;
     private readonly IModLogger _logger;
@@ -70,6 +71,13 @@ public class MomentumConfigProvider : IMomentumConfigProvider
         {
             Warn($"victoryThreshold={parsed.VictoryThreshold} outside [1,{MaxIntValue}]", defaults.VictoryThreshold);
             parsed.VictoryThreshold = defaults.VictoryThreshold;
+            rejected = true;
+        }
+
+        if (parsed.MinimumWarDaysForVictory < 0 || parsed.MinimumWarDaysForVictory > MaxMinimumWarDays)
+        {
+            Warn($"minimumWarDaysForVictory={parsed.MinimumWarDaysForVictory} outside [0,{MaxMinimumWarDays}]", defaults.MinimumWarDaysForVictory);
+            parsed.MinimumWarDaysForVictory = defaults.MinimumWarDaysForVictory;
             rejected = true;
         }
 

@@ -35,4 +35,13 @@ internal interface ISeatSettingsProvider
     /// a number moves troops.
     /// </summary>
     bool CommandMouse { get; }
+
+    /// <summary>
+    /// While seated in a battle, a row of company cards along the bottom of the screen shows each of the player's companies, and the order
+    /// panel hides its own side cards.
+    /// </summary>
+    bool CompanyCards { get; }
+
+    /// <summary>While seated in a battle, three buttons at the top of the screen slow, pause and quicken time, as the time keys do.</summary>
+    bool TimeButtons { get; }
 }

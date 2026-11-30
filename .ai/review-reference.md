@@ -24,6 +24,8 @@ Historical model names, patch counts and review totals are context, not live fac
 - **LOW**: Style violation, missing comment explaining non-obvious behavior
 
 ### Evidence Calibration Rule
+A HIGH or CRITICAL names the caller or path that makes the fault visible to a player. When an outer handler or a guard contains the fault (an exception that `ScreenFaultLog.Run` catches, a null that the adapter rejects), quote that line and rate the finding one level lower.
+
 If you cannot quote decompiled vanilla code supporting your claim, **downgrade severity by one level**. "I believe vanilla does X" is not evidence: read the installed source with `pwsh tools/taom-src.ps1 path <Type>`, or the dump at `E:\Decompiled_Bannerlord\` naming its version, and include the relevant code in your finding. Prior reviews produced false positives when vanilla behavior was assumed rather than verified (e.g., `characterObject.IsMounted` was flagged as a bug but matches vanilla `KhuzaitRecruitUpgradeFeat` exactly).
 
 ### Output Format
@@ -193,7 +195,7 @@ The finding line, grouping, totals and verdict are in [report-format.md](report-
   `OnPushScreen` AFTER `HandleInitialize` and `OnPopScreen` AFTER `HandleFinalize`, so a diagnostic
   could report `+0 MB` for the screen actually responsible. Nine Claude agents missed it.
 - **Audits whether a claimed fix was actually applied.** Given an RCA of 19 fixes it found two
-  documented-but-not-made. ALWAYS hand Codex the RCA and ask it to check the remediation too.
+  documented-but-not-made. When the maintainer authorized an outside run, ALWAYS hand it the RCA and ask it to check the remediation too.
 - **Catches defects introduced BY fixes.** 3 of its 4 HIGHs were in code written during the
   preceding review; fixes get no automatic scrutiny.
 - **Refuses to inflate:** disputed 2 of 6 handed suspects, with arithmetic.
@@ -215,7 +217,7 @@ gets one line here, and durable patterns go into `docs/reviews/lessons/<category
 - **A remedy that depends on how the real process behaves** (2026-11-01, Fords of War: a Codex miss that Claude caught against in-game
   runs). Codex told the unattended launcher to fail on a nonzero exit code; Bannerlord exits -1 (4294967295) after a normal
   `QuitGame`, so that remedy would fail every run. When a finding's fix hinges on an exit code, a log line or a timing of the live
-  game, ask the reviewer to name the run it observed, and check the claim against a real run before applying it.
+  game, ask the reviewer to name the run it observed, and check the claim against a real run before applying it. With no run to check against, the finding stays UNVERIFIED and the remedy is not applied.
 - **Input routing: read the full click handler, not only the predicate a patch targets** (2026-10-27, engine bump v1.5.6: a
   Codex miss the engine-compatibility lens caught). Codex did not reach the click route, so it missed
   that `HandleMouse` sends every Left Ctrl click on a party or settlement to the parley handler, so a Ctrl + Space turbo click stopped
@@ -275,6 +277,15 @@ gets one line here, and durable patterns go into `docs/reviews/lessons/<category
 - No port to `bannerlord-1.4.5` is owed or recommended (Mike, 2026-10-06); an outside contributor's fix PR to it goes through `/review-outside-pr` (Mike, 2026-10-29)
 - No new `DependedModule` row on a TAOM `SubModule.xml`, and no issue proposing one, because the Kit force-loads each one (Mike, 2026-09-21); the rows #371 added stay
 - The `TAOM.dll` original-work line in `THIRD-PARTY-LICENSES.txt` is the maintainer's settled wording: do not reword it or raise it (Mike, 2026-10-05)
+
+### Known intended states (do NOT report these)
+
+States that look like defects and are not. A reviewer that lacks one reports it in every run (the
+language-row item below: 6 of 6 blind runs on 2026-11-28). Add a line whenever a cross-examination
+refutes a finding that can come back.
+
+- `LanguageFileCoverageTests.EveryLanguage_DeclaresARowForEveryEnglishKey` red for the change's own new keys, and no rows for them under `Languages/<LANG>/`: the translation files are the project lead's and feature work must not seed them (`.claude/skills/localize/SKILL.md`). The duty a change does have is its keys in `docs/localization/translation-backlog.md`: report a miss there.
+- A feature without a `tools/ingame_checks/<issue>.toml` manifest when it has no issue number and `0.toml` is another feature's draft: only one draft can exist at a time (`docs/features/ingame-verdicts.md`). Whether such a feature still owes `IOutcomeLog` lines is undecided (two reviewers each way, 2026-11-28): report it as a question for the maintainer.
 
 ### When reviewing `.claude/` harness changes (not C# features)
 - Check whether claims about Claude Code's load semantics are verified — official docs at https://code.claude.com/docs/en/skills and /docs/en/hooks and /docs/en/memory are authoritative.

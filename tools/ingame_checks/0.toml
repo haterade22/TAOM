@@ -196,6 +196,22 @@ fail = [
 absence = "not-reached"
 
 [[check]]
+id = "taom.seat-of-seeing.time-buttons"
+needs = "in a single player battle take the Seat (Q unless rebound) with Time buttons on, then click Slower, Pause or resume and Faster at the top centre of the screen"
+reached = ['\[Check\] id=taom\.seat-of-seeing\.time-buttons result=pass']
+pass = [
+  '\[Check\] id=taom\.seat-of-seeing\.time-buttons result=pass event=shown$',
+  '\[Check\] id=taom\.seat-of-seeing\.time-buttons result=pass event=click key=(Slow|Stay|Quicken)$',
+]
+fail = [
+  '\[Check\] id=taom\.seat-of-seeing\.fault result=fail',
+  '\[SeatOfSeeing\]\[TimeButtons\] the time buttons (?:failed|could not|layer failed|prefab is missing)',
+]
+# The shown line is written once a run, the first time the buttons rise; each click line once a run for each button. The click's own effect is
+# the time check's level, stay and resume lines, because a click presses the same key. A click on a greyed button writes nothing.
+absence = "not-reached"
+
+[[check]]
 id = "taom.seat-of-seeing.rise"
 needs = "with Rise to give orders on and your hero's view in third person in a field battle or a siege (the Seat down), open the order panel"
 reached = ['\[Check\] id=taom\.seat-of-seeing\.rise result=pass']
@@ -315,6 +331,18 @@ reached = ['\[Check\] id=taom\.marshals-word\.declined result=skip']
 pass = ['\[Check\] id=taom\.marshals-word\.declined result=skip mission=[0-9]+ reason=(none-selected|not-allowed|deployment|ai-controlled)$']
 fail = ['\[Check\] id=taom\.marshals-word\.fault result=fail']
 # The decline path is judged by its line: it must name its reason, and vanilla runs the order at once.
+absence = "not-reached"
+
+[[check]]
+id = "taom.marshals-word.shape-kept"
+needs = "put one company in Column, Circle, Square or Skein and, with the order panel open, drag a long line on the ground (Keep the Shape on)"
+reached = ['\[Check\] id=taom\.marshals-word\.shape-kept result=pass']
+pass = ['\[Check\] id=taom\.marshals-word\.shape-kept result=pass mission=[0-9]+ kind=drag companies=1$']
+fail = [
+  '\[Check\] id=taom\.marshals-word\.fault result=fail',
+  '\[Check\] id=taom\.marshals-word\.array result=fail',
+]
+# A drag of one shaped company is laid out by the same prefix as a group; a fail line on the array id is that prefix throwing.
 absence = "not-reached"
 
 [[check]]

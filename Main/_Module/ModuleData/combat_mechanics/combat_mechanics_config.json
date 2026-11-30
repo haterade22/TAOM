@@ -81,13 +81,37 @@
     "maxTargetsPerSwing": 3,
     "includeMountedAttackers": false
   },
+  "_comment_trollStrikes": "Troll Strikes: a listed troll's weapon blows cannot be blocked, sweep through several enemies and send them flying. monsterIds are Monster ids (settlement variants are matched too). unblockable: every block is crushed, shields included (a chamber block, a soldier standing fast and the career crush hold still stand). shieldCrushDamageMultiplier and weaponCrushDamageMultiplier: the share of the blow that reaches the man behind a crushed shield or weapon block, in (0, 1]. sweepEnabled, maxTargetsPerSwing (1 to 10, the first enemy included) and momentumCarryFactor (in (0, 0.99]: each enemy after the first is hit with this share of the one before). knockdownEnabled: every hit the victim does not shrug off throws him back, and one of at least knockdownMinDamage (times the victim race's knockdownResistanceMultiplier) floors him; shieldBlockerKnockedDown false keeps the man whose shield block was crushed on his feet; dismountRiders unhorses a rider instead; knockdownImmuneMonsterIds are never thrown. minDamage and maxDamage: a strike on a body deals a rolled damage between the two, whatever the armour (0 and 0 keep the engine's own damage; the victim's own reductions, such as a troll's incomingDamageMultiplier, still apply). shieldBearerDamageShare: the man behind a crushed shield takes this share of the rolled damage (0.5: 25 to 35) and the shield absorbs the rest. shieldDamageShare: a shield that meets a strike loses at least this share of its full hit points (0.3 breaks it on the fourth strike; 0 keeps the engine's shield damage). blockFollowThrough: a blocker whose block was crushed and whom the engine's own blow has not reached after blockFollowThroughDelaySeconds is struck by a blow TAOM registers itself (a weapon blocker takes the rolled damage and is floored, a shield bearer takes his share and is thrown back). throwAnimation: the mission side plays the heavy fall (or the knock-back, for a man who keeps his feet) on every man a strike throws, from the side the blow came. A blocker whose block was crushed counts as one of the swing's maxTargetsPerSwing. The MCM option Troll Strikes overrides enabled; that JSON value applies only when MCM settings are not loaded. Restart to reload.",
+  "trollStrikes": {
+    "enabled": true,
+    "monsterIds": ["cave_troll", "hill_troll"],
+    "unblockable": true,
+    "shieldCrushDamageMultiplier": 0.5,
+    "weaponCrushDamageMultiplier": 1.0,
+    "sweepEnabled": true,
+    "maxTargetsPerSwing": 5,
+    "momentumCarryFactor": 0.9,
+    "knockdownEnabled": true,
+    "knockdownMinDamage": 10,
+    "shieldBlockerKnockedDown": false,
+    "dismountRiders": true,
+    "knockdownImmuneMonsterIds": ["cave_troll", "hill_troll", "taom_war_elephant", "taom_mumakil", "spider", "sauron"],
+    "minDamage": 50,
+    "maxDamage": 70,
+    "shieldBearerDamageShare": 0.5,
+    "shieldDamageShare": 0.3,
+    "blockFollowThrough": true,
+    "blockFollowThroughDelaySeconds": 0.1,
+    "throwAnimation": true
+  },
+  "_comment_raceModifiers": "Per-race rows, keyed by race name. incomingDamageMultiplier scales every hit a fighter of that race takes, melee and ranged (0.5 = half; range (0, 10]; a hit a raised shield stops is not scaled). baseHitPoints is the campaign base health; Custom Battle reads the race Monster's hit_points in LOTRLOME_Armory monsters.xml, so the two must carry the same number.",
   "raceModifiers": {
     "dwarf": { "ctbDefenseBonus": 10, "knockdownResistanceMultiplier": 2.5, "staggerThresholdMultiplier": 1.5 },
     "elf": { "ctbAttackBonus": 13, "removeNonOverheadPenalty": true },
     "sauron": { "ctbAttackBonus": 13, "removeNonOverheadPenalty": true, "knockdownResistanceMultiplier": 3.0, "swingEnergyBonusFactor": 0.20 },
     "orc": { "swingEnergyBonusFactor": 0.15 },
     "uruk_hai": { "swingEnergyBonusFactor": 0.10 },
-    "cave_troll": { "knockdownResistanceMultiplier": 4.0, "baseHitPoints": 200 },
-    "hill_troll": { "knockdownResistanceMultiplier": 4.0, "baseHitPoints": 200 }
+    "cave_troll": { "knockdownResistanceMultiplier": 4.0, "baseHitPoints": 1000, "incomingDamageMultiplier": 0.5 },
+    "hill_troll": { "knockdownResistanceMultiplier": 4.0, "baseHitPoints": 1000, "incomingDamageMultiplier": 0.5 }
   }
 }

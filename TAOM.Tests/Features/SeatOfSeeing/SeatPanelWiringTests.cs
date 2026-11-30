@@ -50,7 +50,7 @@ public class SeatPanelWiringTests
         StringAssert.Contains(keys, "key != InputKey.Invalid && TaleWorlds.InputSystem.Input.IsKeyPressed(key) && input.IsKeyPressed(key)");
         // Key 532 is tested only while the state is not Off; keys 531 and 536 only while Seated (build-spec 6.0). The three time keys come first and are tested in every state.
         StringAssert.Contains(keys, "if (state == SeatState.Off) return; if (Pressed(_keys.TakeThisSoldier, input)) _session.PressTake(); if (state != SeatState.Seated) return; if (Pressed(_keys.HideTheInterface, input))");
-        StringAssert.Contains(keys, "if (Pressed(_keys.QuickenTime, input)) _session.PressTime(SeatTimeKey.Quicken); if (Pressed(_keys.SlowTime, input)) _session.PressTime(SeatTimeKey.Slow); if (Pressed(_keys.StayTime, input)) _session.PressTime(SeatTimeKey.Stay); _session.OnFrameTick(dt);");
+        StringAssert.Contains(keys, "if (Pressed(_keys.QuickenTime, input)) _session.PressTime(SeatTimeKey.Quicken); if (Pressed(_keys.SlowTime, input)) _session.PressTime(SeatTimeKey.Slow); if (Pressed(_keys.StayTime, input)) _session.PressTime(SeatTimeKey.Stay); _session.TakeTimeClick(); _session.OnFrameTick(dt);");
         Assert.IsTrue(keys.IndexOf("_keys.StayTime", System.StringComparison.Ordinal) < keys.IndexOf("var state = _session.State;", System.StringComparison.Ordinal),
             "the time keys are tested before the state test that returns for Off");
         Assert.AreEqual(1, Regex.Matches(keys, @"_keys\.QuickenTime").Count);

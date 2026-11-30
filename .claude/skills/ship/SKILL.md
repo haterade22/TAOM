@@ -1,6 +1,6 @@
 ---
 name: ship
-description: Use when a C# change (2+ files or a feature module) or any XML/XSLT change is ready to merge. Runs /verify, /deep-review, fixes, /review-codex on a go-ahead, close-out.
+description: Use when a C# change (2+ files or a feature module) or any XML/XSLT change is ready to merge. Runs /verify, /deep-review, fixes, /review-gemini on a go-ahead, close-out.
 argument-hint: [feature-name]
 ---
 
@@ -11,7 +11,7 @@ Run the **mandatory** completion sequence from [completion-workflow.md](../../..
 ## When to invoke
 
 - A C# feature or fix touching **≥2 files or any feature module**, or any XML/XSLT change (repo or live install), is ready to merge.
-- **Skip for** one-line C# fixes and config/docs-only changes; running 6+ review agents plus Codex on those is wasteful and costs money. An XML-only change still gets `/deep-review` (CLAUDE.md Skills: every commit touching C# or XML); Codex on it is the user's call.
+- **Skip for** one-line C# fixes and config/docs-only changes; running the review lenses plus the outside reviewer on those is wasteful. An XML-only change still gets `/deep-review` (CLAUDE.md Skills: every commit touching C# or XML); the outside review on it is the user's call.
 
 ## Phases (do not skip any — each exists because the prior proved insufficient)
 
@@ -20,12 +20,12 @@ Run the **mandatory** completion sequence from [completion-workflow.md](../../..
 2. `/deep-review $ARGUMENTS`: its Step 2 sets the tier, the lenses and the waves.
 3. Handle findings as `/deep-review` requires.
 
-### Phase 2 — Codex adversarial review (costs money — explicit go-ahead only)
-4. `/review-codex`: writes the prompt and dispatches Codex via `codex exec` in the background, at a reasoning effort the session sizes to the change; tells the user the level, the reason and the expected window once.
-5. Harness notifies on completion — auto-resume, verify each finding against TAOM source + decompiled vanilla, implement confirmed fixes.
+### Phase 2: Outside adversarial review (explicit go-ahead only)
+4. `/review-gemini`: writes the blind prompt and dispatches Gemini read-only in the background (two runs at tier 1); tells the user once what was dispatched.
+5. The harness notifies on completion: auto-resume, cross-examine and verify each finding against TAOM source (engine claims with `taom-src`), implement confirmed fixes.
 
 ### Phase 3 — Self-review of our fixes
-6. `/review-codex` again against the post-fix diff. Verify + fix. Write the Phase 3e RCA for a confirmed bug that is CRITICAL or HIGH, reached a player or repeats a recorded cause; Step 3e in `.claude/skills/deep-review/SKILL.md` has the rule, and a systemic MEDIUM or LOW finding gets a lessons entry only.
+6. `/review-gemini` again against the post-fix diff when a fix was for a CRITICAL or HIGH. Verify + fix. Write the Phase 3e RCA for a confirmed bug that is CRITICAL or HIGH, reached a player or repeats a recorded cause; Step 3e in `.claude/skills/deep-review/SKILL.md` has the rule, and a systemic MEDIUM or LOW finding gets a lessons entry only.
 
 ### Phase 4 — Close out
 7. `/verify` — final build + tests green.
@@ -35,6 +35,6 @@ Run the **mandatory** completion sequence from [completion-workflow.md](../../..
 11. If the work ran in a worktree, run `python tools/worktree_audit.py` once it lands and report its bucket for that worktree. Remove nothing without Mike's word.
 
 ## Gotchas
-- `/review-codex` costs real money: confirm with the user before Phase 2 unless they already authorized the ship.
+- `/review-gemini` sends the change to an outside model: confirm with the user before Phase 2 unless they already authorized the ship.
 - Do not commit before Phases 1–3 are clean — they are blocking gates.
 - This skill **invokes** the sub-skills; it does not reimplement them. Treat each sub-skill's SKILL.md as the source of truth for that step.

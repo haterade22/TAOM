@@ -31,7 +31,7 @@ public static class TeamQuerySnapshotFactory
             isDefender: team.Side == BattleSideEnum.Defender,
             infantryCount: infantry?.CountOfUnits ?? 0,
             throwingRatio: infantry?.QuerySystem.HasThrowingUnitRatio ?? 0f,
-            hasVanguard: FormationSlots.VanguardOf(formations) != null,
+            hasVanguard: FormationSlots.VanguardOf(formations, FormationSlots.MumakVanguardClass) != null,
             infantryTotal: infantryTotal,
             enemyCavalryRatio: q.EnemyCavalryRatio,
             allyUnitCount: q.AllyUnitCount);

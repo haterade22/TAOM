@@ -158,6 +158,27 @@ public class SeatPanelRelayRuleTests
         Assert.AreEqual(expected, SeatPanelYieldRule.LayerMayClaim(active, mouseButtons, scene, order, self));
     }
 
+    [DataTestMethod]
+    [DataRow(false, false, false, DisplayName = "the ground")]
+    [DataRow(true, false, true, DisplayName = "a panel button")]
+    [DataRow(false, true, true, DisplayName = "a time button")]
+    [DataRow(true, true, true, DisplayName = "both")]
+    public void PressOverPanel_CountsThePanelButtonsAndTheTimeButtons(bool relayTarget, bool timeButtons, bool expected)
+    {
+        Assert.AreEqual(expected, SeatPanelYieldRule.PressOverPanel(relayTarget, false, timeButtons));
+    }
+
+    [TestMethod]
+    public void APressOnATimeButton_NeverBecomesAGroundClick_AndItsReleaseIsDropped()
+    {
+        var edges = new SeatPointerEdges();
+        var press = edges.Take(true, false, false, false, SeatPanelYieldRule.PressOverPanel(false, false, true), true, false);
+        var release = edges.Take(false, true, false, false, SeatPanelYieldRule.PressOverPanel(false, false, true), false, false);
+
+        Assert.IsFalse(press.LeftPressed);
+        Assert.IsFalse(release.LeftReleased);
+    }
+
     // ---- The zoom wheel ----
 
     [DataTestMethod]

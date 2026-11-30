@@ -8,6 +8,7 @@ internal sealed class MarshalSettingsProvider : IMarshalSettingsProvider
 {
     internal const bool DefaultEnabled = true;
     internal const bool DefaultKeepArray = true;
+    internal const bool DefaultKeepShape = true;
     internal const bool DefaultArriveTogether = true;
     internal const bool DefaultOutlines = false;
     internal const bool DefaultHollowSquare = true;
@@ -26,6 +27,8 @@ internal sealed class MarshalSettingsProvider : IMarshalSettingsProvider
     public bool Enabled => Settings?.MarshalEnabled ?? DefaultEnabled;
 
     public bool KeepArray => Settings?.MarshalKeepArray ?? DefaultKeepArray;
+
+    public bool KeepShape => Settings?.MarshalKeepShape ?? DefaultKeepShape;
 
     public bool ArriveTogether => Settings?.MarshalArriveTogether ?? DefaultArriveTogether;
 

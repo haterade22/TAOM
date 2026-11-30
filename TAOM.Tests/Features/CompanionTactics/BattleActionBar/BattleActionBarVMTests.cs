@@ -7,6 +7,7 @@ using TAOM.Adapters;
 using TAOM.Features.CompanionTactics.BattleActionBar;
 using TAOM.Features.CompanionTactics.BattleActionBar.Models;
 using TAOM.Features.CompanionTactics.BattleActionBar.UI;
+using TAOM.Features.SeatOfSeeing;
 
 namespace TAOM.Tests.Features.CompanionTactics.BattleActionBar;
 
@@ -42,6 +43,30 @@ public class BattleActionBarVMTests
         Assert.IsFalse(_sut.IsVisible);
         Assert.AreEqual(0, _sut.ActionButtons.Count);
         Assert.AreEqual(string.Empty, _sut.FormationName);
+    }
+
+    [TestMethod]
+    public void UpdateForFormation_TheCompanyCardsStripShowing_RaisesTheBarByTheStripsReserve_AndLowersItAgainAfter()
+    {
+        var adapter = Substitute.For<IFormationAdapter>();
+        _service.GetActionsForFormation(adapter).Returns(new List<BattleAction>());
+        try
+        {
+            _sut.UpdateForFormation(null, null);
+            Assert.AreEqual(BattleActionBarVM.BaseBottomMargin, _sut.BottomMargin);
+
+            SeatPresence.SetCardsBottomReserve(170f);
+            _sut.UpdateForFormation(null, null);
+            Assert.AreEqual(BattleActionBarVM.BaseBottomMargin + 170f, _sut.BottomMargin);
+
+            SeatPresence.SetCardsBottomReserve(0f);
+            _sut.UpdateForFormation(BareFormation(), adapter);
+            Assert.AreEqual(BattleActionBarVM.BaseBottomMargin, _sut.BottomMargin);
+        }
+        finally
+        {
+            SeatPresence.SetCardsBottomReserve(0f);
+        }
     }
 
     [TestMethod]

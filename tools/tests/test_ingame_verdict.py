@@ -1856,13 +1856,14 @@ class SeatOfSeeingManifestTests(unittest.TestCase):
     FIGHT_ON = "taom.seat-of-seeing.fight-on"
     TAKE = "taom.seat-of-seeing.take"
     TIME = "taom.seat-of-seeing.time"
+    TIME_BUTTONS = "taom.seat-of-seeing.time-buttons"
     RISE = "taom.seat-of-seeing.rise"
     PANEL_CLICK = "taom.seat-of-seeing.panel-click"
     COMMAND = "taom.seat-of-seeing.command"
     STAGE_ONE = (ENTER, FRAMES, LEAVE, GLIDE)
     NEW = (CURSOR, FOCUS, REOPENED, HIDE, KEEP, LET_GO)
     STAGE_FOUR_FIVE = (FIGHT_ON, TAKE)
-    STAGE_SIX_SEVEN = (TIME, RISE)
+    STAGE_SIX_SEVEN = (TIME, TIME_BUTTONS, RISE)
     STAGE_M7 = (PANEL_CLICK, COMMAND)
     EARLIER = STAGE_ONE + NEW
     ALL = EARLIER + STAGE_FOUR_FIVE + STAGE_SIX_SEVEN + STAGE_M7
@@ -1907,6 +1908,19 @@ class SeatOfSeeingManifestTests(unittest.TestCase):
         for check_id in self.ALL:
             with self.subTest(check_id=check_id):
                 self.assertEqual(verdict_of(out, check_id), "PASS", out)
+
+    def test_a_time_buttons_fault_fails_the_time_buttons_check(self):
+        # SeatTimeButtonsSession.Fault writes only its own [SeatOfSeeing][TimeButtons] line, never the Seat fault check.
+        code, out, _ = self.judge("seat_time_buttons_fault.txt")
+        self.assertEqual(code, 1, out)
+        self.assertEqual(verdict_of(out, self.TIME_BUTTONS), "FAIL", out)
+        self.assertEqual(verdict_of(out, self.ENTER), "PASS", out)
+
+    def test_a_missing_time_buttons_prefab_fails_the_time_buttons_check(self):
+        # SeatTimeButtonsAdapter logs a missing prefab or a failed layer build after the shown pass line.
+        code, out, _ = self.judge("seat_time_buttons_prefab_missing.txt")
+        self.assertEqual(code, 1, out)
+        self.assertEqual(verdict_of(out, self.TIME_BUTTONS), "FAIL", out)
 
     def test_a_latched_fault_fails_every_check(self):
         code, out, _ = self.judge("seat_fault.txt")
@@ -2323,6 +2337,7 @@ class MarshalsWordManifestTests(unittest.TestCase):
     PATIENCE = PREFIX + "patience"
     CLEARED = PREFIX + "cleared"
     DECLINED = PREFIX + "declined"
+    SHAPE_KEPT = PREFIX + "shape-kept"
     ARRAY = PREFIX + "array"
     MARCH = PREFIX + "march"
     SPREAD = PREFIX + "march-spread"
@@ -2344,7 +2359,7 @@ class MarshalsWordManifestTests(unittest.TestCase):
     THROWERS_MELEE = PREFIX + "throwers-melee"
     THROWERS_COST = PREFIX + "throwers-cost"
     ARROWS = PREFIX + "arrows"
-    STAGE_TWO = [CAPTURED, STARTED, FINISHED, PATIENCE, CLEARED, DECLINED, ARRAY, MARCH, SPREAD]
+    STAGE_TWO = [CAPTURED, STARTED, FINISHED, PATIENCE, CLEARED, DECLINED, SHAPE_KEPT, ARRAY, MARCH, SPREAD]
     NEW = [FIRE, WORD, HOLD, RELEASE, MARK, EFFECT, MASSED, HOLD_TOGGLE, HOLD_LINE, HOLD_SLOT, HOLD_STRIKE, SQUARE, SPACING, THROWERS_STAND, THROWERS_THROW, THROWERS_MELEE, THROWERS_COST, ARROWS]
     ALL = STAGE_TWO + NEW
 

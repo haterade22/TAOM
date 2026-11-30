@@ -20,4 +20,6 @@
 [2026-11-03 14:06:41] [INFO] [Check] id=taom.seat-of-seeing.time result=pass mission=1 level=1 event=stay
 [2026-11-03 14:06:42] [INFO] [Check] id=taom.seat-of-seeing.time result=pass mission=1 level=1 event=resume
 [2026-11-03 14:06:50] [INFO] [Check] id=taom.seat-of-seeing.rise result=pass mission=1 height=7.0
+[2026-11-03 14:07:03] [INFO] [Check] id=taom.seat-of-seeing.time-buttons result=pass event=shown
+[2026-11-03 14:07:04] [INFO] [Check] id=taom.seat-of-seeing.time-buttons result=pass event=click key=Slow
 [2026-11-03 14:20:00] [INFO] [Shutdown] clean module unload

@@ -1,0 +1,18 @@
+# In-game checks for #1645 (Horde Plunder), read by tools/ingame_verdict.py.
+# The line comes from Main/Features/HordePlunder/Hooks/HordePlunderBehavior.cs (FoodGrantCheckId) through IOutcomeLog.
+issue = 1645
+title = "Horde Plunder: orc and goblin realms gain more from raids, and raid more"
+fixed_in = "ac4924ed5"   # the feature commit
+logs = ["taom"]
+
+[[check]]
+id = "taom.horde-plunder.food-grant"
+needs = "as a Gundabad, Misty Mountain Orcs, Goblin-town or Blue Craig character, raid a village until it is looted"
+reached = ['\[Check\] id=taom\.horde-plunder\.food-grant .*player=True']   # AI raids log player=False; only the player's raid reaches this check
+pass = ['\[Check\] id=taom\.horde-plunder\.food-grant result=pass culture=(gundabad|mistymountainorcs|goblin|bluecraig) grain=[1-9][0-9]* player=True']
+
+[[human]]
+claim = "a horde raid pays twice the plunder gold of a raid by another culture, and +200 War Spoils against +100"
+
+[[human]]
+claim = "over 30 in-game days, AI lords of the four realms raid more villages than with Apply To AI Lords off"

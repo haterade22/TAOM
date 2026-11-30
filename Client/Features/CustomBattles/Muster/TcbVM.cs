@@ -54,8 +54,11 @@ namespace TAOM.Client.Features.CustomBattles.Muster
         [DataSourceProperty] public string RandomText => new TextObject("{=taom_tcb_randomise}RANDOMISE").ToString();
         [DataSourceProperty] public bool IsArmiesTab => !_fieldTab;
         [DataSourceProperty] public bool IsFieldTab => _fieldTab;
-        private int Sum => (Player?.Total ?? 0) + (Enemy?.Total ?? 0);
-        [DataSourceProperty] public string TotalText => new TextObject("{=taom_tcb_total_troops}{SUM} / {MAX} TROOPS").SetTextVariable("SUM", Sum).SetTextVariable("MAX", ArmySpec.MaxTroops).ToString();
+        private int Sum => ArmySpec.CountAgainstLimit(Player?.Total ?? 0, Enemy?.Total ?? 0);
+        [DataSourceProperty]
+        public string TotalText => ArmySpec.LimitIsPerSide
+            ? new TextObject("{=taom_tcb_total_per_side}{SUM} / {MAX} TROOPS ON THE LARGER SIDE").SetTextVariable("SUM", Sum).SetTextVariable("MAX", ArmySpec.MaxTroops).ToString()
+            : new TextObject("{=taom_tcb_total_troops}{SUM} / {MAX} TROOPS").SetTextVariable("SUM", Sum).SetTextVariable("MAX", ArmySpec.MaxTroops).ToString();
         [DataSourceProperty] public bool IsOverLimit => Sum > ArmySpec.MaxTroops;
         [DataSourceProperty]
         public string SummaryText => Player == null || Enemy == null || Field == null ? "" :
@@ -88,13 +91,14 @@ namespace TAOM.Client.Features.CustomBattles.Muster
         }
 
         // ArmySpec.Validate reports the same limit in English for spec files, so START checks it here first.
-        private static string TooManyText =>
-            new TextObject("{=taom_tcb_too_many}Too many men: the engine takes at most {MAX}").SetTextVariable("MAX", ArmySpec.MaxTroops).ToString();
+        private static string TooManyText => ArmySpec.LimitIsPerSide
+            ? new TextObject("{=taom_tcb_too_many_per_side}Too many men on one side: the engine takes at most {MAX} for each side").SetTextVariable("MAX", ArmySpec.MaxTroops).ToString()
+            : new TextObject("{=taom_tcb_too_many}Too many men: the engine takes at most {MAX}").SetTextVariable("MAX", ArmySpec.MaxTroops).ToString();
 
         public void ExecuteArmiesTab() { _fieldTab = false; OnPropertyChanged(nameof(IsArmiesTab)); OnPropertyChanged(nameof(IsFieldTab)); }
         public void ExecuteFieldTab() { _fieldTab = true; OnPropertyChanged(nameof(IsArmiesTab)); OnPropertyChanged(nameof(IsFieldTab)); }
         public void ExecuteBack() => Game.Current?.GameStateManager?.PopState(0);
-        public void ExecuteRandomise() => Active?.Randomise(ArmySpec.MaxTroops - (Sum - (Active?.Total ?? 0)));
+        public void ExecuteRandomise() => Active?.Randomise(ArmySpec.RoomForSide((Player?.Total ?? 0) + (Enemy?.Total ?? 0) - (Active?.Total ?? 0)));
 
         public void ExecuteStart()
         {

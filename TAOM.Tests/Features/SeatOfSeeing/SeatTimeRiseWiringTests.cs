@@ -132,7 +132,7 @@ public class SeatTimeRiseWiringTests
     {
         var session = Session();
 
-        StringAssert.Contains(session, "internal void OnFrameTick(float dt) { try { _time.OnFrame(dt); }");
+        StringAssert.Contains(session, "internal void OnFrameTick(float dt) { try { _time.OnFrame(dt); _time.Publish(State == SeatState.Seated, dt); }");
         Assert.AreEqual(1, Regex.Matches(session, @"_rise\.OnTick\(").Count);
         StringAssert.Contains(session, "Swallow(_rise.Zero);");
         StringAssert.Contains(session, "_rise.Zero(); _controllerShut = true;");

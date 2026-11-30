@@ -192,6 +192,8 @@ internal sealed class FakeMarshalSettings : IMarshalSettingsProvider
 
     public bool KeepArray { get; set; } = true;
 
+    public bool KeepShape { get; set; } = true;
+
     public bool ArriveTogether { get; set; } = true;
 
     public bool Outlines { get; set; } = true;

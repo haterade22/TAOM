@@ -5,6 +5,8 @@ using TAOM.Client.Adapters;
 using TAOM.Core.Logging;
 using TAOM.Features.MarshalsWord;
 using TAOM.Features.MarshalsWord.Domain;
+using TAOM.Features.SeatOfSeeing;
+using TAOM.Features.OrderFlagColour;
 
 namespace TAOM.Client.Features.MarshalsWord;
 
@@ -124,8 +126,8 @@ internal sealed class MarshalSession : IMarshalHookSink
         try
         {
             MarshalHooks.Arm(input.QueueKeyDown && input.PanelOpen, input.WidthsKeyDown && input.PanelOpen, _settings.KeepArray, _settings.ArriveTogether,
-                input.MarkKeyDown && input.PanelOpen, _settings.HollowSquare, _settings.ThrowersFirst && !MarshalHooks.TrialThrowersOff);
-            _showOutlines = _settings.Outlines && (input.PanelOpen || input.IndicatorsDown);
+                input.MarkKeyDown && input.PanelOpen, _settings.HollowSquare, _settings.ThrowersFirst && !MarshalHooks.TrialThrowersOff, _settings.KeepShape);
+            _showOutlines = MarshalOutlineRule.Show(_settings.Outlines, input.PanelOpen, input.IndicatorsDown, SeatPresence.CommandMouse);
             if (input.FirePressed)
                 _fire.PressFire();
             if (input.WordPressed)
@@ -236,8 +238,17 @@ internal sealed class MarshalSession : IMarshalHookSink
             return;
         ArraysSolved++;
         var kind = click ? "click" : "drag";
-        _outcomes.Pass(MarshalChecks.ArrayId, _key + ":" + kind,
+        // One company alone is the Keep the Shape path (a group is the array); its own check id says which setting worked.
+        _outcomes.Pass(companies == 1 ? MarshalChecks.ShapeKeptId : MarshalChecks.ArrayId, _key + ":" + kind,
             "mission=" + _key + " kind=" + kind + " companies=" + companies.ToString(System.Globalization.CultureInfo.InvariantCulture));
+    }
+
+    public void ShapeKept(float widthBefore, float widthAsked)
+    {
+        if (!_live)
+            return;
+        _logger.LogInfo("[Marshal] shape-kept mission=" + _key + " width before=" + widthBefore.ToString("F2", System.Globalization.CultureInfo.InvariantCulture)
+            + " asked=" + widthAsked.ToString("F2", System.Globalization.CultureInfo.InvariantCulture));
     }
 
     public void ArrayFault(Exception exception)
@@ -294,7 +305,7 @@ internal sealed class MarshalSession : IMarshalHookSink
         _orders.Attach();
         MarshalHooks.Begin(this);
         MarshalHooks.Arm(queue: false, keepWidths: false, _settings.KeepArray, _settings.ArriveTogether, hollowSquare: _settings.HollowSquare,
-            throwersFirst: _settings.ThrowersFirst && !MarshalHooks.TrialThrowersOff);
+            throwersFirst: _settings.ThrowersFirst && !MarshalHooks.TrialThrowersOff, keepShape: _settings.KeepShape);
         _live = true;
     }
 
@@ -337,12 +348,29 @@ internal sealed class MarshalSession : IMarshalHookSink
     {
         var points = new List<MarshalFlagPoint>();
         var seen = new HashSet<long>();
+        var route = new List<(float X, float Y)>();
+        var heights = new List<float>();
+        var ids = new List<long>();
         foreach (var company in _orders.SelectedCompanies())
         {
+            route.Clear();
+            heights.Clear();
+            ids.Clear();
             foreach (var step in _queue.Queue.StepsOf(company))
             {
-                if (step.Payload != null && seen.Add(step.Id) && _orders.TryPoint(step.Payload, out var x, out var y, out var z))
-                    points.Add(new MarshalFlagPoint(x, y, z));
+                if (step.Payload == null || !_orders.TryPoint(step.Payload, out var x, out var y, out var z))
+                    continue;
+                route.Add((x, y));
+                heights.Add(z);
+                ids.Add(step.Id);
+            }
+
+            for (var i = 0; i < route.Count; i++)
+            {
+                if (!seen.Add(ids[i]))
+                    continue;
+                OrderArrowhead.RouteHeading(route, i, out var dirX, out var dirY);
+                points.Add(new MarshalFlagPoint(route[i].X, route[i].Y, heights[i], dirX, dirY));
             }
         }
 

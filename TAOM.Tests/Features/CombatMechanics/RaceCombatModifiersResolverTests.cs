@@ -171,4 +171,50 @@ public class RaceCombatModifiersResolverTests
         Assert.AreSame(RaceCombatModifiers.Neutral, result);
         _ = _settings.DidNotReceive().RaceCombatModifiersEnabled;
     }
+
+    // ---- Incoming damage (2026-11-23: both trolls take half of every hit) ----
+
+    [TestMethod]
+    public void IncomingDamageMultiplier_RowWithAMultiplier_ReturnsIt()
+    {
+        AddRace("hill_troll", 9, new RaceCombatModifiers { IncomingDamageMultiplier = 0.5f });
+
+        Assert.AreEqual(0.5f, _sut.IncomingDamageMultiplier(9), 0.0001f);
+    }
+
+    [TestMethod]
+    public void IncomingDamageMultiplier_RowWithoutOne_IsNeutral()
+    {
+        AddRace("dwarf", 3, new RaceCombatModifiers { KnockdownResistanceMultiplier = 2.5f });
+
+        Assert.AreEqual(1f, _sut.IncomingDamageMultiplier(3), 0.0001f);
+    }
+
+    [TestMethod]
+    public void IncomingDamageMultiplier_RaceModifiersDisabled_IsNeutral()
+    {
+        AddRace("hill_troll", 9, new RaceCombatModifiers { IncomingDamageMultiplier = 0.5f });
+        _settings.RaceCombatModifiersEnabled.Returns(false);
+
+        Assert.AreEqual(1f, _sut.IncomingDamageMultiplier(9), 0.0001f);
+    }
+
+    [TestMethod]
+    public void IncomingDamageMultiplier_InvalidUnknownOrNullRaceId_IsNeutral()
+    {
+        AddRace("hill_troll", 9, new RaceCombatModifiers { IncomingDamageMultiplier = 0.5f });
+        _raceManager.IsValidRaceId(42).Returns(false);
+        _raceManager.IsValidRaceId(7).Returns(true);
+
+        Assert.AreEqual(1f, _sut.IncomingDamageMultiplier(42), 0.0001f, "an invalid id never reaches the human fallback row");
+        Assert.AreEqual(1f, _sut.IncomingDamageMultiplier(7), 0.0001f, "a race with no row");
+        Assert.AreEqual(1f, _sut.IncomingDamageMultiplier(null), 0.0001f);
+    }
+
+    [TestMethod]
+    public void NeutralRow_TakesFullDamage()
+    {
+        Assert.AreEqual(1f, RaceCombatModifiers.Neutral.IncomingDamageMultiplier);
+        Assert.AreEqual(1f, new RaceCombatModifiers().IncomingDamageMultiplier);
+    }
 }

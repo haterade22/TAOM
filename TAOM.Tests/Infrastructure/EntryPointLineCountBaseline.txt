@@ -3,9 +3,9 @@
 # The list may only shrink. Never add a line: move the logic into a service. To prune: set TAOM_WRITE_ENTRY_POINT_BASELINE=1,
 # run EntryPointLineCountGateTests.Baseline_Regenerate_WhenAsked.
 # Entries: 17.
-BehaviorTreeWrapper.BehaviorTreeMissionLogic 468
+BehaviorTreeWrapper.BehaviorTreeMissionLogic 467
 TAOM.Features.AdvancedCombat.AutonomousMovementPlayerController 661
-TAOM.Features.CareerSystem.CareerPerkMissionBehavior 214
+TAOM.Features.CareerSystem.CareerPerkMissionBehavior 213
 TAOM.Features.CareerSystem.Quests.CareerQuestCampaignBehavior 169
 TAOM.Features.CompanionTactics.BattleActionBar.Hooks.BattleActionBarMissionView 160
 TAOM.Features.CultureMarketplace.CultureMarketplaceBehavior 161
@@ -13,7 +13,7 @@ TAOM.Features.Elephant.ElephantMissionBehavior 220
 TAOM.Features.EliteEmissary.Hooks.EliteEmissaryBehavior 203
 TAOM.Features.Enlistment.Hooks.EnlistmentBattleBehavior 289
 TAOM.Features.Messengers.MessengerCampaignBehavior 656
-TAOM.Features.MountDespawn.Hooks.MountDespawnMissionBehavior 173
+TAOM.Features.MountDespawn.Hooks.MountDespawnMissionBehavior 172
 TAOM.Features.NavalTravel.Models.TaomPartyNavigationModel 197
 TAOM.Features.Refuge.Hooks.RefugeCampaignBehavior 170
 TAOM.Features.SpecialResources.SpecialResourcesBehavior 261

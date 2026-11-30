@@ -1038,6 +1038,13 @@ These docs were read and not edited here; each line is a finding from the report
 
 Everything below is UNVERIFIED. Grouped by where it sits.
 
+**Package data, from a second reader** (Urien586's BannerlordBlenderLink `tpac.py` and README at `ddd9447`, MIT, a pure-Python reader its author ran on v1.5.7 `Native` data)
+- Measured by TAOM since (2026-11-28, `tools/tpac_anim.py`, whose docstring holds the layouts): all 6,177 Native clip items are metadata version 6; a skeleton's rest matrices hold junk near 1e-42 in the fourth column and 0 in `M44`; a rotation key is stored w first; no bone's position track holds a key (0 in 13,552 tracks over the human, horse, camel, warg, troll, elephant, spider and chariot rig skeletons); root motion is in its own track.
+- Still the source's claim: the fields of clip metadata past the master GUID parse with the layout TpacTool calls version 5.
+- The `w` of a root position key is sometimes NaN; only x, y and z carry meaning.
+- Some master animations hold no keys at all (placeholders); no v1.5.7 clip uses one.
+- In about 940 vanilla human animations (walk, run, many two-handed attacks) `*_upperarm_twist1` and `*_foretwist1` are not animated while the hand rolls up to about 120 degrees. Whether the game corrects the twist at run time is not known.
+
 **Kit**
 - How Save reaches per-clip RDC cooking (Kit 0xB8A080).
 - How an FBX take name becomes the master's item name.
