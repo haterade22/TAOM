@@ -7747,6 +7747,19 @@
 	<string id="taom_mcm_HordePlunderApplyToAi_hint" text="{=taom_mcm_HordePlunderApplyToAi_hint}When ON (default), AI lords of these realms get the raid bonus and choose raids more often. When OFF, they raid and loot as normal (you still get it if 'Apply To Player' is on)." />
 	<!-- harvested by tools/harvest_literal_loc_keys.py -->
 	<!-- TaomSettings.cs -->
+	<string id="taom_mcm_group_weapon_choice" text="{=taom_mcm_group_weapon_choice}Weapon Choice" />
+	<string id="taom_mcm_WeaponFavorBySituation" text="{=taom_mcm_WeaponFavorBySituation}Weapon Favour by Situation" />
+	<string id="taom_mcm_WeaponFavorBySituation_hint" text="{=taom_mcm_WeaponFavorBySituation_hint}An AI foot soldier who carries both a polearm and a sword, axe or mace picks between them by the fight. In a siege or sally-out he prefers the sidearm, because a spear or pike is a poor weapon in the press on the walls. In a field battle he prefers the one he is more skilled with. Soldiers who carry a bow, crossbow or sling, banner carriers, riders and soldiers with a single melee weapon are not affected. Applies to both sides, your own troops included. The preference is set when a soldier's stats are computed, mostly as he enters the battle, so a change made during a battle shows fully in the next one. Default: on." />
+	<string id="taom_mcm_PolearmsAgainstCavalry" text="{=taom_mcm_PolearmsAgainstCavalry}Polearms Against Cavalry" />
+	<string id="taom_mcm_PolearmsAgainstCavalry_hint" text="{=taom_mcm_PolearmsAgainstCavalry_hint}In a field battle, when enemy melee cavalry rides at a foot formation, its soldiers who carry a polearm but hold a sword, axe or mace draw the polearm, and keep preferring it until the horse ride clear. A soldier with a shield draws only a polearm he can use beside it. Soldiers who are fleeing, mid-swing, carrying a banner or working a siege engine are not ordered to draw, and soldiers who carry a bow, crossbow or sling are left out. Applies to both sides, your own troops included; never to you. Not active in a co-op session. Default: on." />
+	<string id="taom_mcm_WeaponSkillFavor" text="{=taom_mcm_WeaponSkillFavor}Skill Favour" />
+	<string id="taom_mcm_WeaponSkillFavor_hint" text="{=taom_mcm_WeaponSkillFavor_hint}How strongly a soldier in a field battle prefers the weapon he is more skilled with, polearm or sidearm. 1.00 is no preference; higher values make the choice firmer. Needs Weapon Favour by Situation. Default: 1.30." />
+	<string id="taom_mcm_SiegePolearmFavor" text="{=taom_mcm_SiegePolearmFavor}Siege Polearm Favour" />
+	<string id="taom_mcm_SiegePolearmFavor_hint" text="{=taom_mcm_SiegePolearmFavor_hint}How much a foot soldier still likes his polearm in a siege or sally-out. 1.00 is the engine's own choice; lower values send him to his sidearm more often. Needs Weapon Favour by Situation. Default: 0.50." />
+	<string id="taom_mcm_ChargePolearmFavor" text="{=taom_mcm_ChargePolearmFavor}Charge Polearm Favour" />
+	<string id="taom_mcm_ChargePolearmFavor_hint" text="{=taom_mcm_ChargePolearmFavor_hint}How strongly a foot soldier prefers his polearm while enemy cavalry rides at his formation. 1.00 is the engine's own choice; higher values keep the polearm in his hands. Needs Polearms Against Cavalry. Default: 3.00." />
+	<!-- harvested by tools/harvest_literal_loc_keys.py -->
+	<!-- TaomSettings.cs -->
 	<string id="taom_mcm_MomentumMinWarDays" text="{=taom_mcm_MomentumMinWarDays}Minimum War Days Before Victory" />
 	<string id="taom_mcm_MomentumMinWarDays_hint" text="{=taom_mcm_MomentumMinWarDays_hint}Days the full War of the Ring must last before either side can win, by the threshold or by destroying the other side. A year is 84 days. Default 168 (two years)." />
 

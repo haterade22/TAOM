@@ -35,6 +35,7 @@ using TAOM.Features.SignatureStrikes;
 using TAOM.Features.SignatureStrikes.Domain;
 using TAOM.Features.SmartCavalryAI;
 using TAOM.Features.Stamina;
+using TAOM.Features.WeaponChoice;
 using TAOM.Features.TroopRoles;
 using TAOM.Tests.Migration;
 
@@ -79,6 +80,7 @@ public class HotPathSettingsProvidersTests
     [DataRow(typeof(SiegePropDiagnosticsSettingsProvider))]
     [DataRow(typeof(RaceAbilitySettingsProvider))]
     [DataRow(typeof(StaminaSettingsProvider))]
+    [DataRow(typeof(WeaponChoiceSettingsProvider))]
     [DataRow(typeof(TroopRoleSettingsProvider))]
     [DataRow(typeof(DwarfAttacksSettingsProvider))]
     [DataRow(typeof(RefugeSettingsProvider))]
@@ -138,6 +140,7 @@ public class HotPathSettingsProvidersTests
     [DataRow(typeof(ISiegePropDiagnosticsSettingsProvider), typeof(SiegePropDiagnosticsSettingsProvider))]
     [DataRow(typeof(RaceAbilitySettingsProvider), typeof(RaceAbilitySettingsProvider))]
     [DataRow(typeof(StaminaSettingsProvider), typeof(StaminaSettingsProvider))]
+    [DataRow(typeof(WeaponChoiceSettingsProvider), typeof(WeaponChoiceSettingsProvider))]
     [DataRow(typeof(TroopRoleSettingsProvider), typeof(TroopRoleSettingsProvider))]
     [DataRow(typeof(DwarfAttacksSettingsProvider), typeof(DwarfAttacksSettingsProvider))]
     [DataRow(typeof(IRefugeSettingsProvider), typeof(RefugeSettingsProvider))]
@@ -207,6 +210,9 @@ public class HotPathSettingsProvidersTests
         // #1497: the cost scale is read once per mission tick while a battle runs.
         [typeof(StaminaSettingsProvider)] = (() => new StaminaSettingsProvider(),
             nameof(StaminaSettingsProvider.Enabled), nameof(TaomSettings.EnableStamina), () => new TaomSettings()),
+        // #1666: read on every stat update of an AI foot soldier in a battle.
+        [typeof(WeaponChoiceSettingsProvider)] = (() => new WeaponChoiceSettingsProvider(),
+            nameof(WeaponChoiceSettingsProvider.IsSituationEnabled), nameof(TaomSettings.WeaponFavorBySituation), () => new TaomSettings()),
         // #1649: read once per mission, on the first tick that decides the gate.
         [typeof(TroopRoleSettingsProvider)] = (() => new TroopRoleSettingsProvider(),
             nameof(TroopRoleSettingsProvider.Enabled), nameof(TaomSettings.EnableTroopRoles), () => new TaomSettings()),
@@ -266,6 +272,7 @@ public class HotPathSettingsProvidersTests
     [DataRow(typeof(SiegePropDiagnosticsSettingsProvider))]
     [DataRow(typeof(RaceAbilitySettingsProvider))]
     [DataRow(typeof(StaminaSettingsProvider))]
+    [DataRow(typeof(WeaponChoiceSettingsProvider))]
     [DataRow(typeof(TroopRoleSettingsProvider))]
     [DataRow(typeof(DwarfAttacksSettingsProvider))]
     [DataRow(typeof(RefugeSettingsProvider))]

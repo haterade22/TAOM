@@ -118,6 +118,7 @@ internal static class FeatureModules
         new Features.Realms.RealmsModule(),
         new Features.HeroAuras.HeroAurasModule(),
         new Features.Stamina.StaminaModule(),
+        new Features.WeaponChoice.WeaponChoiceModule(),
         new Features.HallSeats.HallSeatsModule(),
         new Features.CheatMenu.CheatMenuModule(),
         new Features.Autorun.AutorunModule(),
