@@ -8,7 +8,7 @@ using TAOM.Client.Adapters;
 namespace TAOM.Features.OrderFlagColour.Hooks;
 
 /// <summary>
-/// Patch179 (docs/features/order-flag-colour.md): a prefix and postfix on the private <c>OrderTroopPlacer.AddOrderPositionEntity</c> (v1.5.7
+/// Patch181 (docs/features/order-flag-colour.md): a prefix and postfix on the private <c>OrderTroopPlacer.AddOrderPositionEntity</c> (v1.5.7
 /// OrderTroopPlacer.cs:503), which builds and places the base game's order flags for a move, a drag or a formation preview, in the normal camera as
 /// in the Seat. The loop at lines 505-512 creates the missing flags; the method then calls SetAlpha, FadeIn or FadeOut on the flag at the index
 /// (lines 516-528). The prefix keeps the list's count in <c>__state</c> and the postfix tints only the flags the loop just created, so each flag is tinted
@@ -18,7 +18,7 @@ namespace TAOM.Features.OrderFlagColour.Hooks;
 /// </summary>
 [HarmonyPatch(typeof(OrderTroopPlacer), "AddOrderPositionEntity")]
 [HarmonyPatchCategory(OrderFlagColourModule.PatchCategory)]
-public static class Patch179_OrderFlagColour
+public static class Patch181_OrderFlagColour
 {
     [HarmonyPrefix]
     public static void Prefix(List<GameEntity> ____orderPositionEntities, out int __state) =>

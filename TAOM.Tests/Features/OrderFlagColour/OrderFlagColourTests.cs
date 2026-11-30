@@ -50,7 +50,7 @@ public class OrderFlagColourTests
     [TestMethod]
     public void TheVanillaPatch_RemembersTheCountInThePrefix_AndTintsOnlyTheFlagsTheLoopCreated_InSinglePlayer()
     {
-        var code = Code("Client/Features/OrderFlagColour/Hooks/Patch179_OrderFlagColour.cs");
+        var code = Code("Client/Features/OrderFlagColour/Hooks/Patch181_OrderFlagColour.cs");
 
         StringAssert.Contains(code, "[HarmonyPatch(typeof(OrderTroopPlacer), \"AddOrderPositionEntity\")]");
         StringAssert.Contains(code, "[HarmonyPatchCategory(OrderFlagColourModule.PatchCategory)]");

@@ -4,13 +4,13 @@ using TAOM.Composition;
 namespace TAOM.Features.OrderFlagColour;
 
 /// <summary>
-/// Order flag colour (docs/features/order-flag-colour.md): Patch179 tints the base game's order flags neon green in every single-player
+/// Order flag colour (docs/features/order-flag-colour.md): Patch181 tints the base game's order flags neon green in every single-player
 /// battle, so the markers of a move, a drag or a formation preview show on sand and grass. No services, no settings. The patched method
 /// reaches no type initializer that needs a mission, so the category applies at the first game initialization.
 /// </summary>
 internal sealed class OrderFlagColourModule : TaomFeatureModule
 {
-    internal const string PatchCategory = "Patch179_OrderFlagColour";
+    internal const string PatchCategory = "Patch181_OrderFlagColour";
 
     private static readonly PatchCategoryDecl[] Categories =
     {
