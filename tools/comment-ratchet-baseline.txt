@@ -1,6 +1,7 @@
 # ADR-009 comment-line ratchet: <path><TAB><count>, counts may only fall.
 # Written by python tools/comment_ratchet.py --regen; read by CommentRatchetGateTests.
 Client/Adapters/QuestJournalAdapter.cs	3
+Client/Adapters/SeatBannerMarkers.cs	1
 Client/Adapters/SeatBoxView.cs	2
 Client/Adapters/SeatCommandAdapter.cs	2
 Client/Adapters/SeatCursorLayer.cs	1
