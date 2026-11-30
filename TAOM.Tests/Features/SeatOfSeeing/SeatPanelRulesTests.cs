@@ -11,6 +11,44 @@ public class SeatPanelRulesTests
 
     // ---- Keep the panel open ----
 
+
+    [DataTestMethod]
+    [DataRow(false, false, false, false, DisplayName = "off, no mouse")]
+    [DataRow(true, false, false, true, DisplayName = "the setting decides with the mouse off")]
+    [DataRow(false, true, false, true, DisplayName = "the live mouse holds it with the setting off")]
+    [DataRow(true, true, false, true)]
+    [DataRow(false, true, true, false, DisplayName = "a hidden interface wins over the live mouse")]
+    [DataRow(true, true, true, false, DisplayName = "the setting does nothing with the mouse live")]
+    public void KeepWanted_LiveMouseHoldsUnlessHidden_ElseTheSetting(bool setting, bool live, bool hidden, bool expected) =>
+        Assert.AreEqual(expected, SeatPanelRule.KeepWanted(setting, live, hidden));
+
+    [TestMethod]
+    public void Signals_WithTheCommandMouseLive_DropOnlyTheRightButton()
+    {
+        var read = new SeatCloseSignals(Escape: true, RightMouse: true, ViewOrders: true, HoldOrder: true);
+
+        var live = SeatPanelRule.Signals(read, commandMouseLive: true);
+
+        Assert.AreEqual(new SeatCloseSignals(true, false, true, true), live);
+        Assert.AreEqual(read, SeatPanelRule.Signals(read, commandMouseLive: false));
+    }
+
+    [TestMethod]
+    public void Signals_ARightClickAloneUnderTheCommandMouse_IsNoCloseAndTheOrderPanelReopens()
+    {
+        var live = SeatPanelRule.Signals(new SeatCloseSignals(false, true, false, false), commandMouseLive: true);
+
+        Assert.IsTrue(SeatPanelRule.ShouldReopen(live, None, transferOpen: false));
+    }
+
+    [DataTestMethod]
+    [DataRow(true, true, false, true)]
+    [DataRow(false, true, false, false, DisplayName = "nothing owed")]
+    [DataRow(true, false, false, false, DisplayName = "mouse not live")]
+    [DataRow(true, true, true, false, DisplayName = "hidden interface wins")]
+    public void OpenOwed_OnlyWhenOwedLiveAndNotHidden(bool owed, bool live, bool hidden, bool expected) =>
+        Assert.AreEqual(expected, SeatPanelRule.OpenOwed(owed, live, hidden));
+
     private static readonly SeatCloseSignals None = default;
 
     [TestMethod]

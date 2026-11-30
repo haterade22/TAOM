@@ -543,3 +543,17 @@ Record each pending feature's module, source file, exact keys and English text, 
 | `taom_mcm_SiegePolearmFavor_hint` | How much a foot soldier still likes his polearm in a siege or sally-out. 1.00 is the engine's own choice; lower values send him to his sidearm more often. Needs Weapon Favour by Situation. Default: 0.50. | MCM hint |
 | `taom_mcm_ChargePolearmFavor` | Charge Polearm Favour | MCM slider |
 | `taom_mcm_ChargePolearmFavor_hint` | How strongly a foot soldier prefers his polearm while enemy cavalry rides at his formation. 1.00 is the engine's own choice; higher values keep the polearm in his hands. Needs Polearms Against Cavalry. Default: 3.00. | MCM hint |
+
+## Minimum war length before a War of the Ring victory (#1665)
+
+- Status: pending project-lead translation pass.
+- Source: [issue #1665](https://github.com/haterade22/TAOM/issues/1665).
+- Module: TAOM.
+- English source: `Main/_Module/ModuleData/taom_module_strings.xml`, the two `taom_mcm_MomentumMinWarDays` rows.
+- Target languages: BR, CNs, CNt, DE, FR, IT, JP, KO, PL, RU, SP, TR.
+- Keep the numbers 84 and 168. "Victory" and "War of the Ring" match the wording of the other Momentum settings.
+
+| Key | English source | Context |
+| --- | --- | --- |
+| `taom_mcm_MomentumMinWarDays` | Minimum War Days Before Victory | MCM slider under War of the Ring/Momentum |
+| `taom_mcm_MomentumMinWarDays_hint` | Days the full War of the Ring must last before either side can win, by the threshold or by destroying the other side. A year is 84 days. Default 168 (two years). | MCM slider tooltip |

@@ -26,6 +26,7 @@ public class CrushThroughService : ICrushThroughService
     private readonly ICombatMechanicsSettingsProvider _settings;
     private readonly IRaceCombatModifiersResolver _resolver;
     private readonly IRaceManager _raceManager;
+    private readonly ITrollStrikeService _trollStrikes;
     private readonly CrushThroughConfig _config;
     private readonly HashSet<string> _monsterCrushIds;
     private readonly HashSet<string> _orcShieldCrushRaces;
@@ -41,11 +42,13 @@ public class CrushThroughService : ICrushThroughService
         ICombatMechanicsSettingsProvider settings,
         IRaceCombatModifiersResolver resolver,
         IRaceManager raceManager,
+        ITrollStrikeService trollStrikes,
         IModLogger logger)
     {
         _settings = settings;
         _resolver = resolver;
         _raceManager = raceManager;
+        _trollStrikes = trollStrikes;
         _config = configProvider.GetConfig().CrushThrough;
 
         _monsterCrushIds = new HashSet<string>(StringComparer.Ordinal);
@@ -81,6 +84,9 @@ public class CrushThroughService : ICrushThroughService
 
     public bool? DecideCrushThrough(in CrushThroughContext context)
     {
+        if (_trollStrikes.CrushesEveryBlock(context.AttackerMonsterId))
+            return true;
+
         // Mechanic 2 — monster auto-CTB: a listed monster crushes any non-shield block outright
         // (no swing/skill eligibility); a shield block falls through to the orc/skill paths.
         if (context.AttackerMonsterId != null

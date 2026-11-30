@@ -104,7 +104,7 @@ public sealed class MountDespawnMissionBehavior : MissionBehavior
             _deferred.RunOrDefer("MountDespawnMissionBehavior.OnAgentDeleted", () => ForgetNow(index));
             return;
         }
-        _deferred.Drain();
+        _deferred.DrainEach("MountDespawn");
         ForgetNow(index);
     }
 
@@ -118,7 +118,7 @@ public sealed class MountDespawnMissionBehavior : MissionBehavior
     {
         base.OnMissionTick(dt);
         MissionThreadGuard.MarkMainThread();
-        _deferred.Drain();
+        _deferred.DrainEach("MountDespawn");
 
         if (_pending.Count == 0) return;
 

@@ -106,22 +106,22 @@ public class BehaviorTreeMissionLogic : MissionLogic
     {
         if (!actions.TryGetValue(listener.SubscribesTo, out List<BannerlordBTListener> value))
         {
-            value = new List<BannerlordBTListener>();
-            actions[listener.SubscribesTo] = value;
+            value = actions[listener.SubscribesTo] = new List<BannerlordBTListener>();
         }
+        if (value.Contains(listener)) return;
         value.Add(listener);
         Interlocked.Increment(ref _listenerCounts[(int)listener.SubscribesTo]);
     }
 
     public void UnSubscribe(BannerlordBTListener listener)
     {
-        if (actions[listener.SubscribesTo].Remove(listener))
+        if (actions.TryGetValue(listener.SubscribesTo, out List<BannerlordBTListener> value) && value.Remove(listener))
             Interlocked.Decrement(ref _listenerCounts[(int)listener.SubscribesTo]);
     }
 
     public void Subscribe(BannerlordBTTickListener listener)
     {
-        tickListeners.Add((listener, 0.0));
+        if (!tickListeners.Exists(t => t.listener == listener)) tickListeners.Add((listener, 0.0));
     }
 
     public void UnSubscribe(BannerlordBTTickListener listener)
@@ -171,7 +171,7 @@ public class BehaviorTreeMissionLogic : MissionLogic
         // This is the main mission thread, the only thread that may touch the maps above. Callbacks
         // that arrived from another thread since the last tick are replayed first (#595).
         MissionThreadGuard.MarkMainThread();
-        _deferred.Drain();
+        _deferred.DrainEach("BehaviorTreeWrapper");
 
         // Every scheduled tree runs here, in the managed mission-tick phase, where the engine's agent
         // callbacks cannot interleave with it. A run can kill an agent and unschedule its component
@@ -197,7 +197,7 @@ public class BehaviorTreeMissionLogic : MissionLogic
             {
                 elapsedTime = 0.0;
                 tickListeners[num] = (listener, elapsedTime);
-                listener.Notify(_dtArgs);
+                listener.TryNotify(_dtArgs);
                 if (tickListeners.Count == 0)
                     break;
             }

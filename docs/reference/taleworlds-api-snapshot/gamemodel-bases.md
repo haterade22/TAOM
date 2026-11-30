@@ -143,6 +143,7 @@ Models: 73. Regenerate after any patch, GameModel or engine change: `pwsh tools/
 - `Single CalculateRemainingMomentum(Single originalMomentum, ref Blow b, ref AttackCollisionData collisionData, Agent attacker, Agent victim, ref MissionWeapon attackerWeapon, Boolean isCrushThrough)`
 - `Single CalculateShieldDamage(ref AttackInformation attackInformation, Single baseDamage)`
 - `Single CalculateStaggerThresholdDamage(Agent defenderAgent, ref Blow blow)`
+- `Boolean DecideAgentDismountedByBlow(Agent attackerAgent, Agent victimAgent, ref AttackCollisionData collisionData, WeaponComponentData attackerWeapon, ref Blow blow)`
 - `Boolean DecideAgentKnockedBackByBlow(Agent attackerAgent, Agent victimAgent, ref AttackCollisionData collisionData, WeaponComponentData attackerWeapon, ref Blow blow)`
 - `Boolean DecideAgentKnockedDownByBlow(Agent attackerAgent, Agent victimAgent, ref AttackCollisionData collisionData, WeaponComponentData attackerWeapon, ref Blow blow)`
 - `Boolean DecideAgentShrugOffBlow(Agent victimAgent, ref AttackCollisionData collisionData, ref Blow blow)`
@@ -190,6 +191,7 @@ Models: 73. Regenerate after any patch, GameModel or engine change: `pwsh tools/
 - `Single CalculateRemainingMomentum(Single originalMomentum, ref Blow b, ref AttackCollisionData collisionData, Agent attacker, Agent victim, ref MissionWeapon attackerWeapon, Boolean isCrushThrough)`
 - `Single CalculateShieldDamage(ref AttackInformation attackInformation, Single baseDamage)`
 - `Single CalculateStaggerThresholdDamage(Agent defenderAgent, ref Blow blow)`
+- `Boolean DecideAgentDismountedByBlow(Agent attackerAgent, Agent victimAgent, ref AttackCollisionData collisionData, WeaponComponentData attackerWeapon, ref Blow blow)`
 - `Boolean DecideAgentKnockedBackByBlow(Agent attackerAgent, Agent victimAgent, ref AttackCollisionData collisionData, WeaponComponentData attackerWeapon, ref Blow blow)`
 - `Boolean DecideAgentKnockedDownByBlow(Agent attackerAgent, Agent victimAgent, ref AttackCollisionData collisionData, WeaponComponentData attackerWeapon, ref Blow blow)`
 - `Boolean DecideAgentShrugOffBlow(Agent victimAgent, ref AttackCollisionData collisionData, ref Blow blow)`

@@ -332,6 +332,11 @@ public class TaomSettings : AttributeGlobalSettings<TaomSettings>
         HintText = "{=taom_mcm_MomentumMinPlayerEvents_hint}How many battles/sieges you must take part in before either side can win. Default 5.")]
     public int MomentumMinPlayerEvents { get; set; } = 5;
 
+    [SettingPropertyGroup("{=taom_mcm_group_war_of_the_ring}War of the Ring/{=taom_mcm_group_momentum}Momentum")]
+    [SettingPropertyInteger("{=taom_mcm_MomentumMinWarDays}Minimum War Days Before Victory", 0, 840, Order = 7, RequireRestart = false,
+        HintText = "{=taom_mcm_MomentumMinWarDays_hint}Days the full War of the Ring must last before either side can win, by the threshold or by destroying the other side. A year is 84 days. Default 168 (two years).")]
+    public int MomentumMinWarDaysForVictory { get; set; } = 168;
+
     // --- War of the Ring / Rally (#765) ---
 
     [SettingPropertyGroup("{=taom_mcm_group_war_of_the_ring}War of the Ring/{=taom_mcm_group_rally}Rally")]
@@ -1609,6 +1614,21 @@ public class TaomSettings : AttributeGlobalSettings<TaomSettings>
         HintText = "{=taom_cleave_mcm_max_targets_hint}The most enemies one swing can strike, the first one included. Default 3. A swing often stops sooner: each enemy takes some of its force, and armour takes more.")]
     public int CleavingBlowsMaxTargets { get; set; } = 3;
 
+    [SettingPropertyGroup("{=taom_mcm_group_combat_mechanics}Combat Mechanics")]
+    [SettingPropertyBool("{=taom_troll_strikes_mcm_enable}Troll Strikes", Order = 21, RequireRestart = false,
+        HintText = "{=taom_troll_strikes_mcm_enable_hint}A cave or hill troll's weapon blows cannot be blocked and deal 50 to 70 damage whatever the armour. A weapon block is crushed and the blocker is hit in full. A shield takes the blow instead: it loses about a third of its strength, and the man behind it takes about half of the blow (25 to 35) and is thrown back but keeps his feet. One swing can strike up to five enemies, each is thrown back and floored, and a rider is knocked from the saddle. Other trolls and the great beasts are never thrown, and neither is a fighter who shrugs off the hit. The numbers live in combat_mechanics_config.json. Default: on.")]
+    public bool EnableTrollStrikes { get; set; } = true;
+
+    [SettingPropertyGroup("{=taom_mcm_group_combat_mechanics}Combat Mechanics")]
+    [SettingPropertyBool("{=taom_troll_stomp_mcm_enable}Troll Stomp", Order = 22, RequireRestart = false,
+        HintText = "{=taom_troll_stomp_mcm_enable_hint}A cave or hill troll's kick is a stomp: when the foot lands, every enemy within about 3 metres of it is hurt and knocked down, and a rider is thrown from the saddle. Other trolls and the great beasts are hurt but keep their feet. The numbers live in troll_skills_config.json. Default: on.")]
+    public bool EnableTrollStomp { get; set; } = true;
+
+    [SettingPropertyGroup("{=taom_mcm_group_combat_mechanics}Combat Mechanics")]
+    [SettingPropertyBool("{=taom_troll_skills_mcm_enable}Troll Skills", Order = 23, RequireRestart = false,
+        HintText = "{=taom_troll_skills_mcm_enable_hint}Trolls whose animations support it have four skills on cooldowns: a Roar that drains the morale of enemies around the troll and staggers the nearest, and three Ground Slams (both fists, left fist, right fist) that hurt and floor the enemies in front of it. AI trolls use them by themselves. When you control a troll, press the career ability key (V by default): alone or moving forward for the two-fisted slam, while moving left or right for that fist, and while moving backward for the Roar. The numbers live in troll_skills_config.json. Default: on.")]
+    public bool EnableTrollSkills { get; set; } = true;
+
     // --- Aura of Dread ---
 
     [SettingPropertyGroup("{=taom_mcm_group_aura_of_dread}Aura of Dread", GroupOrder = 34)]
@@ -1659,7 +1679,9 @@ public class TaomSettings : AttributeGlobalSettings<TaomSettings>
     [SettingPropertyGroup("{=taom_mcm_group_battle_tactics}Battle Tactics/{=taom_mcm_group_race_abilities}Race Abilities")]
     [SettingPropertyBool("{=taom_mcm_RaceAbilityGlow}Ability Glow and Sparks", Order = 4, RequireRestart = false,
         HintText = "{=taom_mcm_RaceAbilityGlow_hint}A soldier whose ability is active wears a coloured outline: red for fury, steel blue for a guard, violet for dread; the speed and aim abilities stay unlit. Sparks burst on the soldier who fires and on a few of the kin who join him. Only the soldiers nearest the camera are outlined (visuals.maxGlowing in race_abilities.json). Drawn on this client only, and hidden while Hide Battle UI is on.")]
-    public bool RaceAbilityGlow { get; set; } = true;
+    // Renamed from RaceAbilityGlow when the default changed to off: MCM keeps a saved value per property name,
+    // so going back to the old name would bring back every value saved as on.
+    public bool RaceAbilityGlowEffects { get; set; } = false;
 
     // --- Battle Tactics / Hero Auras (#1127) ---
 
@@ -3267,7 +3289,7 @@ public class TaomSettings : AttributeGlobalSettings<TaomSettings>
 
     [SettingPropertyGroup("{=taom_mcm_group_seat_of_seeing}Seat of Seeing")]
     [SettingPropertyBool("{=taom_seat_mcm_keep_panel}Keep the order panel open", Order = 3, RequireRestart = false,
-        HintText = "{=taom_seat_mcm_keep_panel_hint}While you are in the Seat, the order panel opens again after an order. Closing it yourself (Escape, the right mouse button, or the panel key) keeps it closed. With the game option that slows time (on by default) while orders are given, the whole stay in the Seat runs at quarter speed apart from one frame per order. Default: off.")]
+        HintText = "{=taom_seat_mcm_keep_panel_hint}While you are in the Seat, the order panel opens again after an order. Closing it yourself (Escape, the right mouse button, or the panel key) keeps it closed. With the game option that slows time (on by default) while orders are given, the whole stay in the Seat runs at quarter speed apart from one frame per order. Does nothing while Command with the mouse is on: the panel then stays open for the whole stay in the Seat, time runs at normal speed, and the right mouse button gives an order and no longer closes the panel. Default: off.")]
     public bool SeatKeepPanelOpen { get; set; } = TAOM.Features.SeatOfSeeing.SeatSettingsProvider.DefaultKeepPanelOpen;
 
     [SettingPropertyGroup("{=taom_mcm_group_seat_of_seeing}Seat of Seeing")]
@@ -3319,7 +3341,7 @@ public class TaomSettings : AttributeGlobalSettings<TaomSettings>
 
     [SettingPropertyGroup("{=taom_mcm_group_marshal_s_word}Marshal's Word")]
     [SettingPropertyBool("{=taom_marshal_mcm_outlines}Outlines", Order = 3, RequireRestart = false,
-        HintText = "{=taom_marshal_mcm_outlines_hint}While the order panel is open, or while the show-indicators key (default Left Alt) is held, the soldiers of your selected companies wear a gold outline and an enemy company that one of them marks or charges wears a red one. Hold Mark, Do Not Move (default Left Ctrl) while you order a charge to mark an enemy company without moving: a mark steers archers and other ranged soldiers, and soldiers fighting hand to hand choose their own foe. This setting was renamed when its default changed to off, so a value you saved earlier was reset: turn it on again if you want it. Default: off.")]
+        HintText = "{=taom_marshal_mcm_outlines_hint}While the order panel is open, or while the show-indicators key (default Left Alt) is held, the soldiers of your selected companies wear a gold outline and an enemy company that one of them marks or charges wears a red one. Hold Mark, Do Not Move (default Left Ctrl) while you order a charge to mark an enemy company without moving: a mark steers archers and other ranged soldiers, and soldiers fighting hand to hand choose their own foe. This setting was renamed when its default changed to off, so a value you saved earlier was reset: turn it on again if you want it. In the Seat with Command with the mouse on, selected companies wear the outline whatever this setting says. Default: off.")]
     // Renamed from MarshalOutlines: MCM keeps a saved value per property name, so a flipped default under the old name would reach fresh installs only.
     public bool MarshalShowOutlines { get; set; } = TAOM.Features.MarshalsWord.MarshalSettingsProvider.DefaultOutlines;
 

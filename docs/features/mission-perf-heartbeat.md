@@ -411,15 +411,7 @@ services, and `Game.OnTick`'s game handlers, `AfterTick` and save-completion han
 for a postfix that threw on every frame after `Mission.OnTick` had ended the mission, `MissionState.OnTick` never
 popping it, so the battle never closed; the 2026-10-02 lesson in `harmony-il.md`).
 
-It is UNVERIFIED in game (read from the v1.5.3 decompile, and no test exercises it) and not fixed here: it
-belongs to the PatchShield follow-up plan. A strip of only the owner whose patch threw (FOLLOW-UP L1 in the
-plan 028 review record) changes none of the catchers above; the remedy is a completion-aware recovery on
-`Mission.OnTick`, for example a TAOM finalizer that completes the tick when the body unwinds after `:3756`,
-tested for a throw before the clear, between the clear and the agent tick launch, inside the inline agent
-tick, in a postfix after the asynchronous launch (where the flag is false only because the job still runs, so a
-recovery that set it then would let the next frame overlap the agent tick) and with crash capture off. A recovery
-finalizer ordered after PatchShield's sees no exception once PatchShield has swallowed it. Decision D13 gives the
-remedy to the PatchShield follow-up plan. A second hazard of the same kind: a
+It is UNVERIFIED in game (read from the decompile; v1.5.7 `Mission.cs` has the clear at `:3748`, the flag set at `:3621` and the wait at `:3593-3598`) and is now covered by Patch91b ([mission-tick-guard.md](mission-tick-guard.md)): a `Priority.First` finalizer on `Mission.OnTick`, ordered before PatchShield's, sets the flag back when the call threw with no agent tick launched (a launch mark on `TickAgentsAndTeamsAsync` tells), so a throw before the launch no longer freezes the next frame; the exception still reaches Patch37. Not recovered: a throw after the launch (the job owns the flag) and an exception on the agent-tick thread. After a PatchShield swallow strips Patch91b's prefix on `Mission.OnTick`, later calls are not recovered. A second hazard of the same kind: a
 swallowed foreign prefix throw on `Mission.OnPreTick` skips that method's whole body, whose first call is
 `WaitTickCompletion` (`Mission.cs:3548`), so that frame's `OnTick` can run while the previous agent tick
 still runs (consequence UNVERIFIED; older than the profiler, since a foreign patch on it was shielded the

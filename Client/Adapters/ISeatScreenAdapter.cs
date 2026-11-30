@@ -101,6 +101,16 @@ internal interface ISeatScreenAdapter
     /// </summary>
     bool OpenPanel();
 
+    /// <summary>Closes the order panel the way the engine's own close does (<c>MissionOrderVM.TryCloseToggleOrder</c>); a no-op when it cannot be reached.</summary>
+    void ClosePanel();
+
+    /// <summary>
+    /// Ends the order panel's slow-down of mission time (the engine's request 864, added when the panel opens with the game option on) and tells the
+    /// order handler it is gone, so the handler's own close and option paths never remove an id that is absent (<c>Mission.RemoveTimeSpeedRequest</c>
+    /// throws on one). A no-op when the handler holds no such request. The Seat's own time request is another id and is not touched.
+    /// </summary>
+    void ReleaseOrderSlowdown();
+
     /// <summary>The troop transfer menu is open (<c>Mission.IsTransferMenuOpen</c>). The Transfer order closes the panel on purpose.</summary>
     bool TransferMenuOpen();
 

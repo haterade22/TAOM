@@ -1482,6 +1482,14 @@ The spider's `IsSameSide` began to answer "does the bite spare this agent", whic
 
 **Source:** [rca-stamina-phases-1-2-2026-11-19.md](../rca-stamina-phases-1-2-2026-11-19.md), addendum 2.
 
+### A timer that counts from a War of the Ring phase counts from the day the phase really began (#1665, 2026-11-29)
+
+**Why missed:** the minimum war length gate counted 168 days from `IWarOfTheRingService.GetEffectivePhaseDay(WarPhase.FullWar)`. That method returns the configured day, and its doc comment says it is not the day the phase was entered: a war switched on late, a lowered phase day or Test Mode starts the phase later. The War Chronicle fixed the same cause in October (C04), and Fire and Tribute anchors the same way, but the rule lived only in that doc comment. The author read the call and not the comment, and the lens brief repeated the author's anchor as a premise.
+
+**Prevent:** a feature that waits a number of days after a phase saves the first day it saw the phase and counts from the later of that day and the configured day (`ChronicleService.PhaseDay`, `FireAndTributeService.ProjectedWarSeenDay`, `MomentumVictoryService.EarliestVictoryDay`). An old save without the saved day falls back to the configured day. Test a late start: the phase begins after its configured day, and the wait still runs in full.
+
+**Source:** [rca-wotr-victory-min-days-2026-11-29.md](../rca-wotr-victory-min-days-2026-11-29.md) row G2 (Gemini, both runs).
+
 ### Validate a user-editable config's semantics at load, not only its syntax
 
 Review #25 (RevoltTuning) found a HIGH bug where the provider logged "Loaded" success for any parseable file. A plausible user edit like a sign-flipped penalty `1.0` (should be `-1.0`) would silently flip the feature from "soften revolts" to "accelerate revolts" with no warning. Syntax-error tests (missing file, malformed JSON) did not cover this class of failure.

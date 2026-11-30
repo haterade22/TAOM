@@ -21,10 +21,10 @@ public class RaceAbilitySettingsProviderTests
         Assert.AreEqual(defaults.RaceAbilityWarCries, sut.WarCries, nameof(sut.WarCries));
         Assert.AreEqual(defaults.RaceAbilityMessages, sut.Messages, nameof(sut.Messages));
         Assert.AreEqual(defaults.RaceAbilityDebugLog, sut.DebugLog, nameof(sut.DebugLog));
-        Assert.AreEqual(defaults.RaceAbilityGlow, sut.Glow, nameof(sut.Glow));
+        Assert.AreEqual(defaults.RaceAbilityGlowEffects, sut.Glow, nameof(sut.Glow));
         Assert.IsTrue(sut.Enabled);
         Assert.IsFalse(sut.DebugLog);
-        Assert.IsTrue(sut.Glow);
+        Assert.IsFalse(sut.Glow);
     }
 
     [TestMethod]
@@ -37,12 +37,12 @@ public class RaceAbilitySettingsProviderTests
         mcm.RaceAbilityWarCries = false;
         mcm.RaceAbilityMessages = false;
         mcm.RaceAbilityDebugLog = true;
-        mcm.RaceAbilityGlow = false;
+        mcm.RaceAbilityGlowEffects = true;
 
         Assert.IsFalse(sut.Enabled, nameof(sut.Enabled));
         Assert.IsFalse(sut.WarCries, nameof(sut.WarCries));
         Assert.IsFalse(sut.Messages, nameof(sut.Messages));
         Assert.IsTrue(sut.DebugLog, nameof(sut.DebugLog));
-        Assert.IsFalse(sut.Glow, nameof(sut.Glow));
+        Assert.IsTrue(sut.Glow, nameof(sut.Glow));
     }
 }

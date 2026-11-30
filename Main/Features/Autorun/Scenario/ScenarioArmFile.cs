@@ -22,6 +22,7 @@ internal static class ScenarioArmFile
         var commands = new List<string>();
         var after = new List<string>();
         string offerEvent = "-", choice = "-";
+        var lifeDeath = ScenarioPlan.LifeDeathUnset;
 
         foreach (var raw in text.TrimStart('﻿').Split('\n'))
         {
@@ -60,6 +61,7 @@ internal static class ScenarioArmFile
                 case "event": offerEvent = value.Length == 0 ? "-" : value; break;
                 case "choice": choice = value.Length == 0 ? "-" : value.ToLowerInvariant(); break;
                 case "open_by_date": openByDate = Flag(key, value, openByDate, warnings); break;
+                case "life_death": lifeDeath = LifeDeath(key, value, warnings); break;
                 default: warnings.Add("unknown key '" + key + "' ignored"); break;
             }
         }
@@ -88,7 +90,7 @@ internal static class ScenarioArmFile
             Days = days, Speed = speed, StallSeconds = stall, WallLimitSeconds = wallLimit, Quit = quit,
             MissionId = story ? mission : "-", MissionLimitSeconds = missionLimit, Commands = commands,
             EventId = offer ? offerEvent : "-", Choice = offer ? choice : "-", AfterCommands = offer ? after : new List<string>(),
-            OpenByDate = offer && openByDate,
+            OpenByDate = offer && openByDate, LifeDeath = kind == ScenarioPlan.KindCampaignNew ? lifeDeath : ScenarioPlan.LifeDeathUnset,
         };
     }
 
@@ -131,6 +133,15 @@ internal static class ScenarioArmFile
 
         warnings.Add(key + "='" + value + "' is not a positive number; using " + ScenarioPlan.Num(fallback));
         return fallback;
+    }
+
+    private static int LifeDeath(string key, string value, List<string> warnings)
+    {
+        if (value == "0" || value == "1")
+            return value[0] - '0';
+
+        warnings.Add(key + "='" + value + "' is not 0 or 1; the box is left alone");
+        return ScenarioPlan.LifeDeathUnset;
     }
 
     private static bool Flag(string key, string value, bool fallback, List<string> warnings)

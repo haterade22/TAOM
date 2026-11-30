@@ -47,6 +47,7 @@ public class CustomBattleDamageModelTests
         "CalculateStaggerThresholdDamage",
         "DecideAgentKnockedDownByBlow",
         "DecideAgentKnockedBackByBlow",
+        "DecideAgentDismountedByBlow",
         "DecideMissileWeaponFlags",
         "CalculateShieldDamage",
         "GetHorseChargePenetration",
@@ -56,17 +57,18 @@ public class CustomBattleDamageModelTests
     // same calls in the same order apart from CampaignOnly, so the twin test below compares the two.
     private static readonly Dictionary<string, string> ExpectedCallOrder = new()
     {
-        ["ApplyDamageReductions"] = "base,CreatureBanditDamage.Reduce,RaceAbilityHooks.ReduceDamage,FordsUpgradeHooks.Reduce,LongDefeatCombatHooks.Reduce",
+        ["ApplyDamageReductions"] = "base,CreatureBanditDamage.Reduce,RaceAbilityHooks.ReduceDamage,CombatMechanicsHooks.RaceDamageTaken,FordsUpgradeHooks.Reduce,LongDefeatCombatHooks.Reduce",
         ["ApplyDamageAmplifications"] = "base,RaceAbilityHooks.AmplifyDamage,FordsUpgradeHooks.Amplify,LongDefeatCombatHooks.Amplify",
-        ["ApplyDamageScaling"] = "base,CreatureSiegeHooks.ScaleGateDamage",
+        ["ApplyDamageScaling"] = "base,CreatureSiegeHooks.ScaleGateDamage,CombatMechanicsHooks.TrollStrikeDamage",
         ["ApplyGeneralDamageModifiers"] = "base,CombatMechanicsHooks.ShieldPierceFloor",
         ["DecideCrushedThrough"] = "RaceAbilityHooks.CrushVerdict,CombatMechanicsHooks.CrushThrough,base",
-        ["CalculateRemainingMomentum"] = "CombatMechanicsHooks.CleaveMomentum,CombatMechanicsHooks.CleavingBlowMomentum,base",
+        ["CalculateRemainingMomentum"] = "CombatMechanicsHooks.TrollStrikeMomentum,CombatMechanicsHooks.CleaveMomentum,CombatMechanicsHooks.CleavingBlowMomentum,base",
         ["DecideWeaponCollisionReaction"] = "base,CombatMechanicsHooks.CollisionReaction,CombatMechanicsHooks.CleavingBlowReaction",
         ["DecideAgentShrugOffBlow"] = "base,CombatMechanicsHooks.IsUnstoppable,RaceAbilityHooks.ShrugsOff",
         ["CalculateStaggerThresholdDamage"] = "base,CombatMechanicsHooks.StaggerThreshold",
-        ["DecideAgentKnockedDownByBlow"] = "SignatureStrikeVerdicts.Decide,CombatMechanicsHooks.ChargeKnockdown,CombatMechanicsHooks.ShieldBashKnockdown,base",
-        ["DecideAgentKnockedBackByBlow"] = "SignatureStrikeVerdicts.Decide,base",
+        ["DecideAgentKnockedDownByBlow"] = "SignatureStrikeVerdicts.Decide,CombatMechanicsHooks.ChargeKnockdown,CombatMechanicsHooks.ShieldBashKnockdown,CombatMechanicsHooks.TrollStrikeKnockDown,base",
+        ["DecideAgentKnockedBackByBlow"] = "SignatureStrikeVerdicts.Decide,CombatMechanicsHooks.TrollStrikeKnockBack,base",
+        ["DecideAgentDismountedByBlow"] = "CombatMechanicsHooks.TrollStrikeDismount,base",
         ["DecideMissileWeaponFlags"] = "base,CombatMechanicsHooks.PenetrationFlags",
         ["CalculateShieldDamage"] = "base,CombatMechanicsHooks.ShieldDamage",
         ["GetHorseChargePenetration"] = "CombatMechanicsHooks.HorseChargePenetration,base",
@@ -143,6 +145,7 @@ public class CustomBattleDamageModelTests
     [DataRow("ApplyDamageReductions", "base.ApplyDamageReductions(in attackInformation, in collisionData, baseDamage)")]
     [DataRow("ApplyDamageReductions", "CreatureBanditDamage.Reduce(in attackInformation, in collisionData, result)")]
     [DataRow("ApplyDamageReductions", "RaceAbilityHooks.ReduceDamage(in attackInformation, in collisionData, result)")]
+    [DataRow("ApplyDamageReductions", "_combat.RaceDamageTaken(in attackInformation, in collisionData, RaceAbilityHooks.ReduceDamage(in attackInformation, in collisionData, result))")]
     [DataRow("ApplyDamageReductions", "LongDefeatCombatHooks.Reduce(in attackInformation, in collisionData, FordsUpgradeHooks.Reduce(")]
     [DataRow("ApplyDamageAmplifications", "RaceAbilityHooks.AmplifyDamage(in attackInformation, in collisionData,")]
     [DataRow("ApplyDamageAmplifications", "base.ApplyDamageAmplifications(in attackInformation, in collisionData, baseDamage)")]
@@ -152,11 +155,12 @@ public class CustomBattleDamageModelTests
     [DataRow("DecideCrushedThrough", "RaceAbilityHooks.CrushVerdict(attackerAgent, defenderAgent, strikeType, isPassiveUsageHit)")]
     [DataRow("DecideCrushedThrough", "_combat.CrushThrough(attackerAgent, defenderAgent, totalAttackEnergy, attackDirection, strikeType, defendItem, isPassiveUsageHit)")]
     [DataRow("DecideCrushedThrough", "base.DecideCrushedThrough(attackerAgent, defenderAgent, totalAttackEnergy, attackDirection, strikeType, defendItem, isPassiveUsageHit)")]
+    [DataRow("CalculateRemainingMomentum", "_combat.TrollStrikeMomentum(originalMomentum, in b, in collisionData, attacker, victim, isCrushThrough)")]
     [DataRow("CalculateRemainingMomentum", "_combat.CleaveMomentum(attacker, originalMomentum, in collisionData)")]
     [DataRow("CalculateRemainingMomentum", "_combat.CleavingBlowMomentum(originalMomentum, in b, in collisionData, attacker, victim, in attackerWeapon, isCrushThrough)")]
     [DataRow("CalculateRemainingMomentum", "base.CalculateRemainingMomentum(originalMomentum, in b, in collisionData, attacker, victim, in attackerWeapon, isCrushThrough)")]
     [DataRow("DecideWeaponCollisionReaction", "base.DecideWeaponCollisionReaction(in registeredBlow, in collisionData, attacker, defender, in attackerWeapon, isFatalHit, isShruggedOff, momentumRemaining, out colReaction)")]
-    [DataRow("DecideWeaponCollisionReaction", "_combat.CollisionReaction(attacker, momentumRemaining, in collisionData, colReaction)")]
+    [DataRow("DecideWeaponCollisionReaction", "_combat.CollisionReaction(attacker, momentumRemaining, in registeredBlow, in collisionData, colReaction)")]
     [DataRow("DecideWeaponCollisionReaction", "_combat.CleavingBlowReaction(in registeredBlow, in collisionData, attacker, defender, in attackerWeapon, momentumRemaining, colReaction)")]
     [DataRow("DecideAgentShrugOffBlow", "base.DecideAgentShrugOffBlow(victimAgent, in collisionData, in blow)")]
     [DataRow("DecideAgentShrugOffBlow", "_combat.IsUnstoppable(victimAgent, in collisionData)")]
@@ -165,9 +169,12 @@ public class CustomBattleDamageModelTests
     [DataRow("DecideAgentKnockedDownByBlow", "SignatureStrikeVerdicts.Decide(_signatureStrikes, _signatureRoster, attackerAgent, victimAgent, in collisionData, in blow, knockdown: true)")]
     [DataRow("DecideAgentKnockedDownByBlow", "_combat.ChargeKnockdown(attackerAgent, victimAgent, in collisionData, in blow)")]
     [DataRow("DecideAgentKnockedDownByBlow", "_combat.ShieldBashKnockdown(attackerAgent, victimAgent, in collisionData, attackerWeapon)")]
+    [DataRow("DecideAgentKnockedDownByBlow", "_combat.TrollStrikeKnockDown(attackerAgent, victimAgent, in collisionData, in blow)")]
     [DataRow("DecideAgentKnockedDownByBlow", "base.DecideAgentKnockedDownByBlow(attackerAgent, victimAgent, in collisionData, attackerWeapon, in blow)")]
     [DataRow("DecideAgentKnockedBackByBlow", "SignatureStrikeVerdicts.Decide(_signatureStrikes, _signatureRoster, attackerAgent, victimAgent, in collisionData, in blow, knockdown: false)")]
+    [DataRow("DecideAgentKnockedBackByBlow", "_combat.TrollStrikeKnockBack(attackerAgent, victimAgent, in collisionData, in blow)")]
     [DataRow("DecideAgentKnockedBackByBlow", "base.DecideAgentKnockedBackByBlow(attackerAgent, victimAgent, in collisionData, attackerWeapon, in blow)")]
+    [DataRow("DecideAgentDismountedByBlow", "_combat.TrollStrikeDismount(attackerAgent, victimAgent, in collisionData, in blow) ?? base.DecideAgentDismountedByBlow(attackerAgent, victimAgent, in collisionData, attackerWeapon, in blow)")]
     [DataRow("DecideMissileWeaponFlags", "base.DecideMissileWeaponFlags(attackerAgent, in missileWeapon, ref missileWeaponFlags)")]
     [DataRow("DecideMissileWeaponFlags", "_combat.PenetrationFlags(attackerAgent, in missileWeapon, missileWeaponFlags)")]
     [DataRow("ApplyGeneralDamageModifiers", "_combat.ShieldPierceFloor(in attackInformation, in collisionData, base.ApplyGeneralDamageModifiers(in attackInformation, in collisionData, baseDamage))")]
@@ -322,7 +329,8 @@ public class CustomBattleDamageModelTests
         var creature = Substitute.For<ICreatureCombatService>();
         var hooks = new CombatMechanicsHooks(Substitute.For<ICrushThroughService>(), Substitute.For<IChargeKnockdownService>(),
             creature, Substitute.For<IShieldPenetrationService>(), Substitute.For<IShieldBashKnockdownService>(), Substitute.For<ICareerAgentStatService>(), settings,
-            Substitute.For<ICleavingBlowService>(), Substitute.For<TAOM.Features.BlowDiagnostics.IBlowDiagnosticService>());
+            Substitute.For<ICleavingBlowService>(), Substitute.For<TAOM.Features.BlowDiagnostics.IBlowDiagnosticService>(),
+            Substitute.For<ITrollStrikeService>(), Substitute.For<IRaceCombatModifiersResolver>());
         return (Activator.CreateInstance(Twin, hooks, null, null)!, settings, creature);
     }
 
