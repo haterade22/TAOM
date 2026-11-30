@@ -7622,5 +7622,9 @@
 	<string id="taom_mcm_HordePlunderApplyToPlayer_hint" text="{=taom_mcm_HordePlunderApplyToPlayer_hint}When ON (default), your own raids get the bonus when your culture is one of these realms. When OFF, your raids pay as normal (AI lords still get it if 'Apply To AI Lords' is on)." />
 	<string id="taom_mcm_HordePlunderApplyToAi" text="{=taom_mcm_HordePlunderApplyToAi}Apply To AI Lords" />
 	<string id="taom_mcm_HordePlunderApplyToAi_hint" text="{=taom_mcm_HordePlunderApplyToAi_hint}When ON (default), AI lords of these realms get the raid bonus and choose raids more often. When OFF, they raid and loot as normal (you still get it if 'Apply To Player' is on)." />
+	<!-- harvested by tools/harvest_literal_loc_keys.py -->
+	<!-- TaomSettings.cs -->
+	<string id="taom_marshal_mcm_hover_outline" text="{=taom_marshal_mcm_hover_outline}Hover Outline" />
+	<string id="taom_marshal_mcm_hover_outline_hint" text="{=taom_marshal_mcm_hover_outline_hint}While at least one of your companies is selected and the cursor shows (in the Seat or with the order panel open), the enemy company under the cursor wears an ember-orange outline, so you see what a right click will attack. It never replaces the gold outline of a selected company or the red one of a company you mark or charge, and it goes when the cursor moves off, the selection is cleared or the battle ends. Default: on." />
 
 </strings>
