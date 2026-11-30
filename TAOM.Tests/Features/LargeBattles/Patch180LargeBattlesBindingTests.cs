@@ -53,6 +53,7 @@ public class Patch180LargeBattlesBindingTests
     }
 
     [TestMethod]
+    [TestCategory("RequiresGameIL")]
     [TestCategory("BindingVerification")]
     public void SetBattleSize_WritesTheReadonlyField_AndTheEngineReadsItBack()
     {
