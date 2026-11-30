@@ -1,0 +1,83 @@
+<Brushes>
+  <!-- The Seat of Seeing company cards (GUI/PreFabs/SeatOfSeeing/SeatCompanyCards.xml, docs/features/seat-company-cards.md). The cards draw
+       in a mission, where the FactionUI runtime images (ec_*, fs_*, cc_*) are not loaded, so the frame is TAOM's own stone troop card from the
+       always-loaded ui_taom sheet, and the text is minionpro from GUI/Fonts. Colours are TAOM's palette: gold #D6B266 / #F0CE80, cream #EFE7D2.
+       The card art has a soft shadow around its stone body (7 px of 106 at the sides, 6 and 14 of 162 at the top and bottom); the Extend
+       values push that shadow outside the card, so the stone fills the card at its nominal 110 by 150. -->
+
+  <!-- The card itself (the ButtonWidget's brush, so it draws under the content). Hover lifts the stone and lights the rim. -->
+  <Brush Name="Seat.Card.Frame">
+    <Layers>
+      <BrushLayer Name="Default" Sprite="Order\melee_unit_troop_card_default" ExtendLeft="6" ExtendRight="6" ExtendTop="5" ExtendBottom="13" />
+      <BrushLayer Name="Glow" Sprite="Order\melee_unit_troop_card_selected" ExtendLeft="6" ExtendRight="6" ExtendTop="5" ExtendBottom="13" />
+    </Layers>
+    <Styles>
+      <Style Name="Default">
+        <BrushLayer Name="Default" ColorFactor="1" />
+        <BrushLayer Name="Glow" AlphaFactor="0" />
+      </Style>
+      <Style Name="Hovered">
+        <BrushLayer Name="Default" ColorFactor="1.2" />
+        <BrushLayer Name="Glow" AlphaFactor="0.6" ColorFactor="1.2" />
+      </Style>
+      <Style Name="Pressed">
+        <BrushLayer Name="Default" ColorFactor="0.85" />
+        <BrushLayer Name="Glow" AlphaFactor="0.6" ColorFactor="0.85" />
+      </Style>
+      <Style Name="Disabled">
+        <BrushLayer Name="Default" ColorFactor="1" />
+        <BrushLayer Name="Glow" AlphaFactor="0" />
+      </Style>
+    </Styles>
+  </Brush>
+
+  <!-- A selected card: the selected art warmed to gold, under the portrait, so only its rim and its glow show. -->
+  <Brush Name="Seat.Card.Selected">
+    <Layers>
+      <BrushLayer Name="Default" Sprite="Order\melee_unit_troop_card_selected" ExtendLeft="6" ExtendRight="6" ExtendTop="5" ExtendBottom="13"
+                  Color="#FFE7B0FF" ColorFactor="1.8" />
+    </Layers>
+  </Brush>
+
+  <!-- The troop count over the portrait -->
+  <Brush Name="Seat.Card.Count" Font="minionpro" TextHorizontalAlignment="Center" TextVerticalAlignment="Center">
+    <Styles>
+      <Style Name="Default" FontColor="#EFE7D2FF" TextOutlineColor="#000000FF" TextOutlineAmount="0.2" FontSize="15" />
+    </Styles>
+  </Brush>
+
+  <!-- The morale in the bottom row -->
+  <Brush Name="Seat.Card.Stat" Font="minionpro" TextHorizontalAlignment="Center" TextVerticalAlignment="Center">
+    <Styles>
+      <Style Name="Default" FontColor="#D6B266FF" TextOutlineColor="#000000FF" TextOutlineAmount="0.2" FontSize="15" />
+    </Styles>
+  </Brush>
+
+  <!-- The plus of a company reinforcements have just joined -->
+  <Brush Name="Seat.Card.Reinforced" Font="minionpro" TextHorizontalAlignment="Center" TextVerticalAlignment="Center">
+    <Styles>
+      <Style Name="Default" FontColor="#F0CE80FF" TextOutlineColor="#000000FF" TextOutlineAmount="0.25" FontSize="20" />
+    </Styles>
+  </Brush>
+
+  <!-- The company's role: Native's Order.Troop.Icon styles (OrderFormationClassVisualBrushWidget sets the state), tinted gold -->
+  <Brush Name="Seat.Card.RoleIcon">
+    <Layers>
+      <BrushLayer Name="Default" Sprite="Order\FormationTypeIcons\Infantry" Color="#E6CC8CFF" />
+    </Layers>
+    <Styles>
+      <Style Name="Infantry">
+        <BrushLayer Name="Default" Sprite="Order\FormationTypeIcons\Infantry" />
+      </Style>
+      <Style Name="Ranged">
+        <BrushLayer Name="Default" Sprite="Order\FormationTypeIcons\Ranged" />
+      </Style>
+      <Style Name="Cavalry">
+        <BrushLayer Name="Default" Sprite="Order\FormationTypeIcons\Cavalry" />
+      </Style>
+      <Style Name="HorseArcher">
+        <BrushLayer Name="Default" Sprite="Order\FormationTypeIcons\HorseArcher" />
+      </Style>
+    </Styles>
+  </Brush>
+</Brushes>

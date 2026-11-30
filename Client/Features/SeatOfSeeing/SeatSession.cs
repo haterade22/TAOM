@@ -44,6 +44,10 @@ internal sealed class SeatSession
     private bool _rotating;
     private bool _lookWasHeld;
     private float _zoomTarget = float.NaN;
+    private bool _flying;
+    private SeatPose _flyFrom;
+    private SeatPose _flyGoal;
+    private float _flyElapsed;
     private bool _cursorShown;
     private bool _hideInForce;
     private bool _openOwed;
@@ -190,6 +194,7 @@ internal sealed class SeatSession
             SeatPose pose;
             if (rising)
             {
+                SeatPresence.TakeLookAt(out _, out _);
                 pose = FlightPose(true, default, dt, out fraction);
             }
             else
@@ -197,7 +202,14 @@ internal sealed class SeatSession
                 var read = input ?? _screen.ReadInput(dt);
                 var lookHeld = _screen.LookHeld();
                 read = WithEdgeScroll(read, lookHeld);
-                if (TryOrbitPose(read, dt, out pose))
+                if (SeatPresence.TakeLookAt(out var lookAtX, out var lookAtY))
+                    StartFlyTo(lookAtX, lookAtY);
+                if (TryFlyPose(read, lookHeld, dt, out pose))
+                {
+                    _rotating = false;
+                    _lookWasHeld = lookHeld;
+                }
+                else if (TryOrbitPose(read, dt, out pose))
                 {
                     _rotating = false;
                     _lookWasHeld = lookHeld;
@@ -873,9 +885,53 @@ internal sealed class SeatSession
         return true;
     }
 
-    private SeatPose OrbitFrame(SeatOrbitState orbit, float dt)
+    /// <summary>
+    /// A company card's double click: the view glides to the flight that shows the point, at its own height and angles. A keep is let go, as
+    /// the flight keys let it go. A goal with no real ground or position starts nothing.
+    /// </summary>
+    private void StartFlyTo(float x, float y)
     {
-        var raw = SeatOrbit.Pose(orbit);
+        var goal = SeatCameraMath.LookAtFlight(_flight, x, y);
+        var (goalX, goalY) = _screen.ClampToBoundary(goal.X, goal.Y);
+        if (!FiniteFloatValidator.IsFinite(goalX) || !FiniteFloatValidator.IsFinite(goalY))
+            return;
+
+        var ground = _screen.GroundHeight(goalX, goalY, _applied.Z);
+        if (!FiniteFloatValidator.IsFinite(ground))
+            return;
+
+        LetGo("fly");
+        _flyFrom = _applied;
+        _flyGoal = SeatCameraMath.CapHeight(SeatCameraMath.Pose(goal with { X = goalX, Y = goalY }, ground), _heightLimit);
+        _flyElapsed = 0f;
+        _flying = true;
+        _rotating = false;
+    }
+
+    /// <summary>The glide's frame. Any flight key, the wheel, a held look or a keep ends it where the view is, because every frame keeps the flight at the pose it showed.</summary>
+    private bool TryFlyPose(SeatInput read, bool lookHeld, float dt, out SeatPose pose)
+    {
+        pose = default;
+        if (!_flying)
+            return false;
+
+        if (SeatKeepRule.LetsGo(read) || read.ZoomNotches != 0f || lookHeld || _keep != SeatKeepKind.None)
+        {
+            _flying = false;
+            return false;
+        }
+
+        if (FiniteFloatValidator.IsFinite(dt) && dt > 0f)
+            _flyElapsed += dt;
+        pose = FinishFrame(SeatFlyTo.Step(_flyFrom, _flyGoal, _flyElapsed), dt);
+        _flying = _flyElapsed < SeatFlyTo.Seconds;
+        return true;
+    }
+
+    private SeatPose OrbitFrame(SeatOrbitState orbit, float dt) => FinishFrame(SeatOrbit.Pose(orbit), dt);
+
+    private SeatPose FinishFrame(SeatPose raw, float dt)
+    {
         var (x, y) = _screen.ClampToBoundary(raw.X, raw.Y);
         var inside = FiniteFloatValidator.IsFinite(x) && FiniteFloatValidator.IsFinite(y);
         var pose = SeatCameraMath.CapHeight(new SeatPose(inside ? x : _applied.X, inside ? y : _applied.Y, raw.Z, raw.Yaw, raw.Pitch), _heightLimit);
@@ -916,6 +972,7 @@ internal sealed class SeatSession
         _openOwed = false;
         _rotating = false;
         _lookWasHeld = false;
+        _flying = false;
         _zoomTarget = float.NaN;
 
         _rise.Zero();

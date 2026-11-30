@@ -43,7 +43,7 @@ public class MarshalColumnClampPrefabTests
         var code = Regex.Replace(RepoPaths.ReadSource("Client/Features/MarshalsWord/UI/TaomOrderColumnClampWidget.cs", stripComments: true), @"\s+", " ");
 
         StringAssert.Contains(code, "var naturalTop = column.GlobalPosition.Y - offset;");
-        StringAssert.Contains(code, "MarshalPanelRules.ColumnShift(naturalTop, column.Size.Y, EventManager.PageSize.Y, BottomMargin * _scaleToUse);");
+        StringAssert.Contains(code, "MarshalPanelRules.ColumnShift(naturalTop, column.Size.Y, EventManager.PageSize.Y, (BottomMargin + SeatPresence.CardsBottomReserve) * _scaleToUse);");
         StringAssert.Contains(code, "column.ScaledPositionYOffset = shift;");
     }
 
