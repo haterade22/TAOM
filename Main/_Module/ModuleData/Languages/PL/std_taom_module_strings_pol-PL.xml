@@ -9671,6 +9671,18 @@
     <string id="taom_cleave_mcm_ai_hint" text="AI soldiers who swing a two-handed axe, mace or sword cut through enemies by the same rules. Every two-handed troop in both armies then hits a packed line harder. Needs Cleaving Blows on. Default: off." />
     <string id="taom_cleave_mcm_max_targets" text="Cleaving Blows Max Targets" />
     <string id="taom_cleave_mcm_max_targets_hint" text="The most enemies one swing can strike, the first one included. Default 3. A swing often stops sooner: each enemy takes some of its force, and armour takes more." />
+    <string id="taom_troll_strikes_mcm_enable" text="Troll Strikes" />
+    <string id="taom_troll_strikes_mcm_enable_hint" text="A cave or hill troll's weapon blows cannot be blocked and deal 50 to 70 damage whatever the armour. A weapon block is crushed and the blocker is hit in full. A shield takes the blow instead: it loses about a third of its strength, and the man behind it takes about half of the blow (25 to 35) and is thrown back but keeps his feet. One swing can strike up to five enemies, each is thrown back and floored, and a rider is knocked from the saddle. Other trolls and the great beasts are never thrown, and neither is a fighter who shrugs off the hit. The numbers live in combat_mechanics_config.json. Default: on." />
+    <string id="taom_troll_stomp_mcm_enable" text="Troll Stomp" />
+    <string id="taom_troll_stomp_mcm_enable_hint" text="A cave or hill troll's kick is a stomp: when the foot lands, every enemy within about 3 metres of it is hurt and knocked down, and a rider is thrown from the saddle. Other trolls and the great beasts are hurt but keep their feet. The numbers live in troll_skills_config.json. Default: on." />
+    <string id="taom_troll_skills_mcm_enable" text="Troll Skills" />
+    <string id="taom_troll_skills_mcm_enable_hint" text="Trolls whose animations support it have four skills on cooldowns: a Roar that drains the morale of enemies around the troll and staggers the nearest, and three Ground Slams (both fists, left fist, right fist) that hurt and floor the enemies in front of it. AI trolls use them by themselves. When you control a troll, press the career ability key (V by default): alone or moving forward for the two-fisted slam, while moving left or right for that fist, and while moving backward for the Roar. The numbers live in troll_skills_config.json. Default: on." />
+    <string id="taom_troll_skill_roar" text="Roar" />
+    <string id="taom_troll_skill_slam_overhead" text="Ground Slam" />
+    <string id="taom_troll_skill_slam_left" text="Left Fist Slam" />
+    <string id="taom_troll_skill_slam_right" text="Right Fist Slam" />
+    <string id="taom_troll_skill_cooldown" text="{SKILL} is ready in {SECONDS} seconds." />
+    <string id="taom_troll_skill_no_clip" text="{SKILL} is not available to this troll." />
     <string id="taom_load_failed_title" text="The saved game failed to load" />
     <string id="taom_load_failed_body" text="An error occurred while this save loaded, and the game cannot continue the load. The error is in the TAOM log. Quit the game, then send that log with a bug report." />
     <string id="taom_load_failed_quit" text="Quit Game" />

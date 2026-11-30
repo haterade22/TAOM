@@ -1563,6 +1563,21 @@ public class TaomSettings : AttributeGlobalSettings<TaomSettings>
         HintText = "{=taom_cleave_mcm_max_targets_hint}The most enemies one swing can strike, the first one included. Default 3. A swing often stops sooner: each enemy takes some of its force, and armour takes more.")]
     public int CleavingBlowsMaxTargets { get; set; } = 3;
 
+    [SettingPropertyGroup("{=taom_mcm_group_combat_mechanics}Combat Mechanics")]
+    [SettingPropertyBool("{=taom_troll_strikes_mcm_enable}Troll Strikes", Order = 21, RequireRestart = false,
+        HintText = "{=taom_troll_strikes_mcm_enable_hint}A cave or hill troll's weapon blows cannot be blocked and deal 50 to 70 damage whatever the armour. A weapon block is crushed and the blocker is hit in full. A shield takes the blow instead: it loses about a third of its strength, and the man behind it takes about half of the blow (25 to 35) and is thrown back but keeps his feet. One swing can strike up to five enemies, each is thrown back and floored, and a rider is knocked from the saddle. Other trolls and the great beasts are never thrown, and neither is a fighter who shrugs off the hit. The numbers live in combat_mechanics_config.json. Default: on.")]
+    public bool EnableTrollStrikes { get; set; } = true;
+
+    [SettingPropertyGroup("{=taom_mcm_group_combat_mechanics}Combat Mechanics")]
+    [SettingPropertyBool("{=taom_troll_stomp_mcm_enable}Troll Stomp", Order = 22, RequireRestart = false,
+        HintText = "{=taom_troll_stomp_mcm_enable_hint}A cave or hill troll's kick is a stomp: when the foot lands, every enemy within about 3 metres of it is hurt and knocked down, and a rider is thrown from the saddle. Other trolls and the great beasts are hurt but keep their feet. The numbers live in troll_skills_config.json. Default: on.")]
+    public bool EnableTrollStomp { get; set; } = true;
+
+    [SettingPropertyGroup("{=taom_mcm_group_combat_mechanics}Combat Mechanics")]
+    [SettingPropertyBool("{=taom_troll_skills_mcm_enable}Troll Skills", Order = 23, RequireRestart = false,
+        HintText = "{=taom_troll_skills_mcm_enable_hint}Trolls whose animations support it have four skills on cooldowns: a Roar that drains the morale of enemies around the troll and staggers the nearest, and three Ground Slams (both fists, left fist, right fist) that hurt and floor the enemies in front of it. AI trolls use them by themselves. When you control a troll, press the career ability key (V by default): alone or moving forward for the two-fisted slam, while moving left or right for that fist, and while moving backward for the Roar. The numbers live in troll_skills_config.json. Default: on.")]
+    public bool EnableTrollSkills { get; set; } = true;
+
     // --- Aura of Dread ---
 
     [SettingPropertyGroup("{=taom_mcm_group_aura_of_dread}Aura of Dread", GroupOrder = 34)]
