@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using TAOM.Core.Logging;
+using TAOM.Features.LargeBattles;
 using TAOM.Features.SeatOfSeeing;
 using TAOM.Features.SeatOfSeeing.Domain;
 using TAOM.Features.Stamina;
@@ -27,7 +28,9 @@ internal static class CommandTrialRun
     {
         Options = options;
         StaminaSettingsProvider.TrialOn = StaminaTrialRows.NamedIn(options.Steps);
-        TroopRoleSettingsProvider.TrialOn = RolesTrialRows.NamedIn(options.Steps);
+        TroopRoleSettingsProvider.TrialOff = RolesTrialRows.ThousandOffNamedIn(options.Steps);
+        TroopRoleSettingsProvider.TrialOn = RolesTrialRows.NamedIn(options.Steps) && !TroopRoleSettingsProvider.TrialOff;
+        LargeBattlesSettingsProvider.TrialOn = RolesTrialRows.ThousandNamedIn(options.Steps);
     }
 
     /// <summary>The trial's own settings of the latest mission, which a step changes through the host; null until a mission asks for them.</summary>
@@ -43,6 +46,8 @@ internal static class CommandTrialRun
     {
         StaminaSettingsProvider.TrialOn = false;
         TroopRoleSettingsProvider.TrialOn = false;
+        TroopRoleSettingsProvider.TrialOff = false;
+        LargeBattlesSettingsProvider.TrialOn = false;
     }
 
     internal static void OnStep(string step) => Step = step;
@@ -64,7 +69,7 @@ internal static class CommandTrialRun
             }
 
             var host = makeHost();
-            logger.LogInfo("[SeatTrial] script armed: steps=" + string.Join(",", steps.Select(s => s.Name)) + (StaminaSettingsProvider.TrialOn ? " stamina_switch=on" : "") + (TroopRoleSettingsProvider.TrialOn ? " roles_switch=on" : ""));
+            logger.LogInfo("[SeatTrial] script armed: steps=" + string.Join(",", steps.Select(s => s.Name)) + (StaminaSettingsProvider.TrialOn ? " stamina_switch=on" : "") + (TroopRoleSettingsProvider.TrialOn ? " roles_switch=on" : "") + (TroopRoleSettingsProvider.TrialOff ? " roles_switch=off" : "") + (LargeBattlesSettingsProvider.TrialOn ? " large_battles=on" : ""));
             return new CommandTrialScript(host, steps, logger, Finish, OnStep);
         }
         catch (Exception ex)
@@ -84,5 +89,7 @@ internal static class CommandTrialRun
         TrialSettings = null;
         StaminaSettingsProvider.TrialOn = false;
         TroopRoleSettingsProvider.TrialOn = false;
+        TroopRoleSettingsProvider.TrialOff = false;
+        LargeBattlesSettingsProvider.TrialOn = false;
     }
 }

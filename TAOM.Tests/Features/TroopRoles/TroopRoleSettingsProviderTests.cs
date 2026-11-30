@@ -81,4 +81,30 @@ public class TroopRoleSettingsProviderTests
         Assert.IsFalse(sut.PlayerFormationsEnabled);
         Assert.IsTrue(sut.Enabled, "the two switches are independent");
     }
+
+    // The control of the thousand-soldier comparison (#1649) turns every switch off in memory for its run, whatever is saved and whatever TrialOn says.
+    [TestMethod]
+    public void TrialOff_WinsOverASavedOn_AndOverTrialOn_ForEverySwitch_AndGivesTheSavedValueBack()
+    {
+        var sut = new TroopRoleSettingsProvider(new TaomSettings());
+        Assert.IsTrue(sut.Enabled);
+        try
+        {
+            TroopRoleSettingsProvider.TrialOff = true;
+            TroopRoleSettingsProvider.TrialOn = true;
+
+            Assert.IsFalse(sut.Enabled);
+            Assert.IsFalse(sut.AiSpearBraceEnabled);
+            Assert.IsFalse(sut.PlayerFormationsEnabled);
+        }
+        finally
+        {
+            TroopRoleSettingsProvider.TrialOff = false;
+            TroopRoleSettingsProvider.TrialOn = false;
+        }
+
+        Assert.IsTrue(sut.Enabled);
+        Assert.IsTrue(sut.AiSpearBraceEnabled);
+        Assert.IsTrue(sut.PlayerFormationsEnabled);
+    }
 }

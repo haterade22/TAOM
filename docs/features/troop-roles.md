@@ -1254,6 +1254,7 @@ the encyclopedia line, and gets neither morale by tier nor the vanguard until th
 - Slice 10 (#1652): `BraceProbeTrialRulesTests`, `BraceProbeInputRulesTests`, `CommandTrialBraceStepsTests`, `BraceProbeRosterTests` (the roster, the troop data and the cannot-share rules) and the source pins of `BraceProbeWiringTests`; `BraceProbeStepTests` in `tools/tests/test_run_command_trial.py`.
 - Slice 10, spears that matter (#1652): `SpearTraitTests` (the loader, merge, builder and resolver), `SpearRulesTests` (every condition broken alone, the rear, the push, the non-tip factor), `SpearHooksTests` (the blow reading and the three seams), `SpearChecksTests`, `TroopRoleDescriberSpearTests` and the source pins of `SpearWiringTests`; the spear rows in `TraitSetCompletenessTests`; `CollisionDataFixture` takes a strike type, a tip hit, a body part and an attack bone.
 - `tools/tests/test_troop_roles.py`: the classifier, the generated file and the shipped tables.
+- The thousand-soldier steps (#1649): `FrameTallyTests` (`TAOM.Tests/Features/SeatOfSeeing/`), `ThousandTrialRulesTests`, `ThousandRosterTests`, `CommandTrialThousandStepsTests`, the switch tests in `TroopRoleSettingsProviderTests`, `LargeBattlesSettingsProviderTests` and `CommandTrialRunTests`, and `ThousandStepsTests` in `tools/tests/test_run_command_trial.py`.
 - The AI part of slice 10 (#1652): `SpearBraceRulesTests` (every condition of the weight broken alone, the share rule at its edges, the ring's size from the engine's formula, the post), `SpearBraceMachineTests` (every step of the states: the acts of each mode, a ring formed, sized again and ended, a cancel with and without the AI's hold, a new activation) and the source pins of `SpearBraceWiringTests` (the two behaviours and the installer); for the `roles_screen` step `ScreenTrialRulesTests`, `ScreenRosterTests`, `CommandTrialScreenStepsTests` and `RolesScreenStepTests` in `tools/tests/test_run_command_trial.py`.
 - `tools/tests/test_bane_reach.py`: the shipped bane rules reach only the troops they were written for (a culture-selected rule names its wielders; an item rule for everyone names only items that elven troops alone carry; every wielder culture is a real one).
 - Co-op: `TroopRolesMissionLogic` is in the Mission behaviors table of [coop-interop.md](coop-interop.md).
@@ -1471,6 +1472,20 @@ The log line each second while armed is `[BraceProbe] t=<s> probes= can_brace= u
 
 **Pictures and what a pass does not prove.** One, `hud_brace_probe.png`, next to the log in the run folder. The camera is the hero's view; `--steps enter,brace_probe` gives the Seat's higher view. A pass proves the probe ran, not that bracing works, and the stand-in tests run the script against a fake world, so each count is the game's to show. `brace_probe_spear` ran in the game once (run `20261129-101020`, above).
 
+### The thousand-soldier steps (frame time)
+
+`python tools/run_command_trial.py --steps roles_thousand` measures the frame time of a large battle with the roles on, and `--steps roles_thousand_off` is its control with the roles off. Run each in a game of its own and compare the two `[SeatTrial] step=` lines; one pair is not enough, because two runs of the same step differ by about a millisecond a frame (see "Performance").
+
+**The armies.** The hero commands 500 Gundabad troops, the ids of the roles battle: 130 `gundabad_grunt`, 70 `gundabad_sword_warrior`, 100 `gundabad_brute`, 100 `gundabad_veteran_spear_warrior`, 34 `gundabad_veteran_berserker`, 26 `gundabad_bolgs_ironfang`, 26 `gundabad_archer` and 14 `gundabad_tracker`. The enemy is 500 Rohirrim: 100 `rohan_westemnet_elite_rider`, 150 `rohan_eastfold_veteran_bowman` and 250 `rohan_edoras_veteran_swordsman` (`SeatTrialRoster.ThousandPlayer`, `ThousandEnemy`). The riders are few because a rider takes two engine slots.
+
+**The switches.** Both steps turn [Large Battles](large-battles.md) on at 2,000 slots in memory (`LargeBattlesSettingsProvider.TrialOn`), so all 1,001 soldiers stand at the start whatever the Battle Size option says; the log line `[LargeBattles] battle size 400 -> 1001` shows it. `roles_thousand` turns the roles on as the other roles steps do. `roles_thousand_off` turns every Troop Roles switch off (`TroopRoleSettingsProvider.TrialOff`, which wins over `TrialOn`), so the mission gate reads `eligible=False`. No settings file is written, and `CommandTrialRun.Close` gives every switch back.
+
+**What it does.** It waits 6 s after the deployment ends, takes `hud_roles_thousand.png`, waits 2 s more, orders the charge, and then counts the length of every frame for 120 s or until a side has lost 70 percent. A frame's length is the time between two screen ticks on the trial host's own stopwatch (`ICommandTrialHost.RealSeconds`), not the frame time the engine hands the tick: the first four runs used the engine's value, which stops at 66.7 ms (one fifteenth of a second), so a longer stall was cut short ("Performance"). The first counted frame starts at the screen tick after the charge order, so neither the picture nor the order is a measured frame. The counts and the live soldiers are read once a second. `watched=` is still summed from the engine's frame time.
+
+**The line.** `frames`, `fps`, `frame_mean_ms`, the marks `frame_p50_ms`, `frame_p95_ms` and `frame_p99_ms` (the time that share of the frames stayed under, to a whole millisecond), `frame_slowest_ms`, `frames_over_33ms` (frames under 30 a second), `soldiers_peak` and `soldiers_mean` (live soldiers of both sides over the once-a-second reads), then the timed work of the roles (`rally_total_ms`, `drift_total_ms`) and the armies at the end.
+
+**The pass rule** (`ThousandTrialRules.FirstUnmet`). The step is a measurement: no frame time fails it. `roles_thousand` needs the gate open and blows at the damage hook; `roles_thousand_off` needs the gate closed (`why=roles_on` otherwise, because it would measure the same thing twice). Both need frames and a field that held 900 soldiers at one read (`why=field`: the battle size kept part of an army back).
+
 ## How to give a culture its roles
 
 1. Run `python tools/troop_roles.py --report <troop file token>` and read the role each troop gets from its
@@ -1510,7 +1525,26 @@ run `20261129-011026` the rally work of nine sources took 20.1 ms in total over 
 1.911 ms in its slowest frame. In that run the nine sources pulsed in the same frame, and the first such frame also paid
 for the first run of the code. Slice 1 spread the sources over tenths of a second, and run `20261129-015912` showed the total falling (20.1 to 15.6 ms)
 with the slowest frame rising (1.911 to 2.580 ms), so the slowest frame is an outlier whose cause is not known. `slowest_at=` on the rally line records when it happened, so the next run can
-be compared with the battle's events. No battle of 1000 soldiers has been run, and no whole-frame time was measured.
+be compared with the battle's events.
+
+**The battle of 1,000 soldiers** (2026-11-30, branch builds of trunk `14dd08354`, 1,001 soldiers on the field at the start, `battle_terrain_a`, the steps of "The thousand-soldier steps"). Each row is one battle; the frame time is the whole frame, rendering included, from the charge to the end of the watch.
+
+Timed by the step's stopwatch, the picture and the charge order left out (the method the step has now):
+
+| Run folder (`E:/Temp/command-trial-runs/`) | Roles | Mean frame | 95 percent under | 99 percent under | Slowest | Frames over 33 ms | Soldiers alive, mean |
+|---|---|---|---|---|---|---|---|
+| `20261130-170442` | on | 9.0 ms (112 fps) | 13 ms | 16 ms | 746.3 ms | 6 of 11,964 | 836 |
+| `20261130-170940` | off | 9.1 ms (110 fps) | 12 ms | 14 ms | 47.8 ms | 3 of 13,311 | 822 |
+| `20261130-171247` | off | 8.5 ms (117 fps) | 11 ms | 13 ms | 42.4 ms | 2 of 12,346 | 836 |
+| `20261130-171538` | on | 8.3 ms (120 fps) | 11 ms | 12 ms | 35.8 ms | 1 of 14,441 | 862 |
+
+The two runs with the roles on average 8.65 ms a frame and the two with them off 8.8 ms. Two runs of the same step differ by 0.6 to 0.7 ms, so the frame cost of the roles is smaller than what this test can see. The work the roles time themselves agrees: the aura pulses took 165.4 ms and 252.5 ms in total and the morale sway 28.4 ms and 39.1 ms, over 106.5 s and 120.5 s, which is about 0.2 percent of the battle, or about 0.02 ms of a mean frame. The damage hooks saw 3,995 and 4,575 calls, about 38 a second; their time is not measured by itself.
+
+One frame of 746.3 ms stands in the first run with the roles on, the first game start after a build. Its cause is not known: it did not come back in the second run with the roles on (35.8 ms at most), the roles' own timed work has no slow piece near it (0.7 ms and 1.4 ms at most), and the line does not record when the slowest frame fell, so it cannot be set beside the battle's events. One sighting in four runs neither clears the roles nor blames them.
+
+Four earlier runs used the step's first method, the frame time the engine hands the screen tick, with the picture's frame and the charge order's frame inside the count. Their means agree with the table above (roles on 9.5 and 10.2 ms, off 9.0 and 10.7 ms; run folders `20261130-155825`, `-160133`, `-160449`, `-160803`). Two of them reported a slowest frame of exactly 66.7 ms, one fifteenth of a second, and the stopwatch then showed a frame of 746.3 ms, so the engine's value stops at 66.7 ms (the native side was not decompiled). Their slowest-frame numbers are not used.
+
+What this does not show: one machine, one scene, one pair of cultures, eight battles; no battle past 1,001 soldiers; no siege and no campaign battle; no co-op session. A battle differs from the next (who dies when), so a cost under about a millisecond a frame needs many more runs to measure.
 
 ## Changelog
 
@@ -1535,6 +1569,7 @@ be compared with the battle's events. No battle of 1000 soldiers has been run, a
 - 2026-11-29 (evening, on the maintainer's word): the `braced` condition key; the screen mode of the set-spears behaviour; identity rows for every culture, with mountain, snow and steppe for the dwarves; one guard override for each culture and the berserkers by name; a role charge declines a blow that did no damage (the parry probe).
 - 2026-11-29 (night): the ring. A screen is a ring round the guarded archers when the spearmen can close one, with the archers in its middle, and a line 10 m in front otherwise; the square also forms when the horse charge the archers; a ring counts as braced. The trial step `roles_screen`. Eight game runs chose the ring.
 - 2026-11-30: the ring rebuilt from the engine's own `BehaviorDefensiveRing` after a review (own lenses and two outside runs): its size, its place (a circle's order position is its front rank), a fixed facing, the archers' block centred, a re-size when a count changes, a charge at the archers sets the spears only at their post, one ring for one body of archers, no orders on cancel to a formation the player holds; `ai_rings=` on the `roles_screen` line. Eight more runs.
+- 2026-11-30 (the frame time steps, #1649): `roles_thousand` and its control `roles_thousand_off` field 500 against 500 and time every frame of the watch; eight game runs found no difference in the mean frame between the roles on and off. A review found the first method (the engine's frame time) capped at 66.7 ms and with the picture's frame inside it, so the step times frames with a stopwatch; one stall of 746 ms in one run with the roles on is unexplained ("Performance").
 - 2026-11-30 (later, on the maintainer's word): the three points the ring review left open. The archers inside a ring run a behaviour of their own, `BehaviorShelterInRing`, with its own sergeant line and F6 line. The states of `BehaviorSetSpears` moved into the pure `SpearBraceMachine`. The ring counts the spearmen in the arrangement, not the detached ones. Cost: as before for archers (one walk of the team's formations in each AI tick, now in the shelter behaviour); a ranged formation that is also a spear formation walks them once more. Every formation carries one more behaviour object, and weighs it with a few flag reads in each AI tick. The installer adds the spear behaviour first: with every weight at nothing the engine runs the first behaviour in the list (`FormationAI.cs:172-201`), and that must not be the one whose activation squares a formation up. Game run 20261130-053822 (`roles_screen`, build 9b86934fc with this change): PASS, one ring, the spearmen in `BehaviorSetSpears` (Circle) and the archers in `BehaviorShelterInRing` (Square) from second 30, 30 of 30 archers alive, 17 of 60 riders lost. The archers' two texts were not seen on a screen: the run's side is the AI's.
 
 ## GitHub Issue

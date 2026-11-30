@@ -69,6 +69,8 @@ MCM group "Large Battles" (`TaomSettings.EnableLargeBattles`, `LargeBattleSlots`
 | Enable Large Battles | on / off | off |
 | Battle Size in Slots | 1,100 to 20,000, steps of 100 (above 2,000 only with Host Size Limit raised) | 2,000 |
 
+The thousand-soldier steps of the command trial (`roles_thousand`, `roles_thousand_off`, [troop-roles.md](troop-roles.md)) read the feature as on at 2,000 slots for their own run, in memory (`LargeBattlesSettingsProvider.TrialOn`).
+
 Off is vanilla exactly: the prefix returns before any engine read, and the setup postfix leaves the limit alone. The five English
 rows are held in `large-battles-rows.patch` until the pre-commit hook on the maintainer's machine allows ModuleData staging.
 

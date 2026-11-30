@@ -47,4 +47,26 @@ public class LargeBattlesSettingsProviderTests
     [TestMethod]
     public void From_TheSwitch_PassesThrough() =>
         Assert.IsTrue(LargeBattlesSettingsProvider.From(new TaomSettings { EnableLargeBattles = true }).Enabled);
+
+    // The thousand-soldier steps of the command trial (#1649) need the whole field at the start, whatever is saved.
+    [TestMethod]
+    public void TrialOn_GivesTheDefaultSlotsSwitchedOn_WhateverIsSaved_AndGivesTheSavedValueBack()
+    {
+        var sut = new LargeBattlesSettingsProvider(new TaomSettings { EnableLargeBattles = false, LargeBattleSlots = 1100 });
+        Assert.IsFalse(sut.Get().Enabled);
+        try
+        {
+            LargeBattlesSettingsProvider.TrialOn = true;
+
+            Assert.IsTrue(sut.Get().Enabled);
+            Assert.AreEqual(LargeBattlesSettingsProvider.DefaultSlots, sut.Get().Slots);
+        }
+        finally
+        {
+            LargeBattlesSettingsProvider.TrialOn = false;
+        }
+
+        Assert.IsFalse(sut.Get().Enabled);
+        Assert.AreEqual(1100, sut.Get().Slots);
+    }
 }
