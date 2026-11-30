@@ -203,7 +203,10 @@ pass = [
   '\[Check\] id=taom\.seat-of-seeing\.time-buttons result=pass event=shown$',
   '\[Check\] id=taom\.seat-of-seeing\.time-buttons result=pass event=click key=(Slow|Stay|Quicken)$',
 ]
-fail = ['\[Check\] id=taom\.seat-of-seeing\.fault result=fail']
+fail = [
+  '\[Check\] id=taom\.seat-of-seeing\.fault result=fail',
+  '\[SeatOfSeeing\]\[TimeButtons\] the time buttons (?:failed|could not)',
+]
 # The shown line is written once a run, the first time the buttons rise; each click line once a run for each button. The click's own effect is
 # the time check's level, stay and resume lines, because a click presses the same key. A click on a greyed button writes nothing.
 absence = "not-reached"

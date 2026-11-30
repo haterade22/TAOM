@@ -1909,6 +1909,13 @@ class SeatOfSeeingManifestTests(unittest.TestCase):
             with self.subTest(check_id=check_id):
                 self.assertEqual(verdict_of(out, check_id), "PASS", out)
 
+    def test_a_time_buttons_fault_fails_the_time_buttons_check(self):
+        # SeatTimeButtonsSession.Fault writes only its own [SeatOfSeeing][TimeButtons] line, never the Seat fault check.
+        code, out, _ = self.judge("seat_time_buttons_fault.txt")
+        self.assertEqual(code, 1, out)
+        self.assertEqual(verdict_of(out, self.TIME_BUTTONS), "FAIL", out)
+        self.assertEqual(verdict_of(out, self.ENTER), "PASS", out)
+
     def test_a_latched_fault_fails_every_check(self):
         code, out, _ = self.judge("seat_fault.txt")
         self.assertEqual(code, 1, out)
