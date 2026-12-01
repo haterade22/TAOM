@@ -6187,3 +6187,13 @@ The command trial runner got a pattern for a failed `taom.troop-roles.*` check l
 **Prevent:** A tool whose answer depends on a registry built from the install checks coverage of what it is about to judge: every id its input names must resolve, and one that does not stops the run with the count and the first ids. "The registry is not empty" proves only that one module loaded. Give the check a test with a registry that lacks one id.
 
 **Source:** `/deep-review` of #1666, 2026-11-29, Tooling lens finding 1.
+
+### A player post written from release notes and commit subjects states wrong facts; a gate on its form does not see them (2026-11-30)
+
+**Problem:** The first Discord progress post in the player frame passed `check_discord_post.py` and still held wrong facts. Four fact checks, each against the notes, the commit bodies and the shipped data, confirmed them: work listed as "coming" that the last release already held (two Erebor chariots, then two Rhun chariots), a leaderboard that is not built, an instruction to "switch on" a setting that is on by default, a raid change stated for every orc realm when four cultures get it, and co-op or single-player limits left out of seven bullets. Each round after a fix found more, because each rewrite added new sentences.
+
+**Root cause:** The writer worked from the release notes and from commit subjects and first lines. The limits sit lower: in a commit body's later paragraphs, in a settings hint, in a feature doc's table. A plain-language rewrite also drops conditions ("after a sally-out", "in English") unless the writer looks for them. The gate checks length, words and frame, which are not facts.
+
+**Prevent:** `/discord-post` Step 5 checks part, who and where, and source by hand, and its item 4 sends the post to an independent fact check before the hand-over. For each bullet read the whole commit body and, for a setting, its default in the settings class. Compare every "coming" item with the newest tag's data, not with the last note's wording.
+
+**Source:** review workflows of 2026-11-30 on `docs/releases/2026-11-30-progress-discord.md` (branch `docs/discord-post-skill`).
