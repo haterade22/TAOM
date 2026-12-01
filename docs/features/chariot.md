@@ -210,7 +210,7 @@ speed 70, charge 80 since #615, riding difficulty 120) and the Monster XML.
 | `docs/reference/lotrlome-armory-snapshot/` | Five of the rig's ModuleData files as they were on 2026-11-24 |
 | `Main/_Module/DsAssetPackages/taom_creature_skeletons.tpac` | The creature skeletons a dedicated server needs, the chariot's two among them |
 | `Main/_Module/ModuleData/troops/troops_erebor.xml` | The three Ironpass chariot troops and the Ram-Breaker's second upgrade |
-| `Main/_Module/ModuleData/TroopWeights/troop_weights.xml`, `special_resources/troop_resource_costs.xml` | Party weights of the Ironpass chariots (Ram Chariot 2.0, War and Steel Chariot 3.0; the Rhûn chariots have no row and count 1.0) and the cost rows of every chariot |
+| `Main/_Module/ModuleData/TroopWeights/troop_weights.xml`, `special_resources/troop_resource_costs.xml` | Party weights of the Ironpass chariots (Ram Chariot 2.0, War and Steel Chariot 3.0) and of Khamûl's Black Chariot (3.0, as the Khamûl line whose kit it wears; the other Rhûn chariots have no row and count 1.0), and the cost rows of every chariot |
 | `tools/apply_dwarf_chariot_armory.py` | Holds the four dwarf chariot items and their names for the unversioned Armory, in two units (the war chariot's three rows, and the lord's car `taom_chariot_armour_dwarf_d`): `--check`, `--apply`, `--remove`; gate `dwarf-chariot-armory` in `tools/data_gates.py` |
 | `tools/taom_schema.py` (`DWARF_MOUNT_IDS`) | The ram team is a mount a dwarf may ride |
 | `E:\LOTRAOMAssets\_auto_workspace\chariot\*.ps1` | The first rig's TpacTool-based generators (clips, skeleton wiring, inspection) |

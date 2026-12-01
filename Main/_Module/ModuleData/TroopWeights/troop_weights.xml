@@ -203,6 +203,9 @@
     <TroopWeight id="dg_khamul_veiled_knight" weight="3.0" />
     <TroopWeight id="dg_khamul_veiled_marksman" weight="3.0" />
     <TroopWeight id="dg_khamul_veiled_reaper" weight="3.0" />
+    <!-- Khamul's Black Chariot (Rhun, level 46) wears this line's kit and pays as it does (Mike, 2026-11-30).
+         The other Rhun chariots have no row and count 1.0. -->
+    <TroopWeight id="rhun_khamul_black_chariot" weight="3.0" />
     <!-- Uruk Black Guard Line (Weight 2.0) -->
     <TroopWeight id="dg_uruk_black_guard" weight="2.0" />
     <TroopWeight id="dg_uruk_black_slayer" weight="2.0" />
