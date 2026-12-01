@@ -13,6 +13,8 @@
 > 2026-11-20); the stand after a stop is not yet watched. Gates: `python tools/check_gait_stride.py`,
 > `python tools/bind_elephant_clips.py --check`.
 
+> **Troop Roles (2026-11-30).** The trample of a war beast troop (the Harad mumak and war elephant riders) grows with the beast's speed, up to +30% from 4.5 m/s, through `TroopRoleHooks.TrampleCharge`; outside a Fords of War match the tusk swing does not. Numbers and limits: [troop-roles.md](troop-roles.md) "Why the beast rows have these numbers".
+
 ## Overview
 
 The Mûmakil (the Oliphaunt) is a giant ridden Harad mount. Mechanically it is the War Elephant at **3× scale** with

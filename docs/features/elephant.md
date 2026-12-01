@@ -170,6 +170,8 @@
 > runtime. The C# was verified call-by-call against v1.4.5 (the one drift — `ActionIndexCache.Name` → `GetName()`
 > — was caught by the compiler and fixed); the data is authored fresh for 1.4.5.
 
+> **Troop Roles (2026-11-30).** The trample of a war beast troop (the Harad mumak and war elephant riders) grows with the beast's speed, up to +30% from 4.5 m/s, through `TroopRoleHooks.TrampleCharge`; outside a Fords of War match the tusk swing does not. Numbers and limits: [troop-roles.md](troop-roles.md) "Why the beast rows have these numbers".
+
 ## Slide root-cause isolation (2026-06-10 — DIAGNOSED; fix DEFERRED)
 
 The elephant "slides" — the body translates across the battlefield while the legs don't run a walk/run cycle.

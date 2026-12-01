@@ -218,6 +218,13 @@ public class TroopRoleService
     private static float ChargeDamageFactor(ChargeImpactTrait? charge, in TroopBlow blow, float extraPercent) =>
         charge == null || !blow.Melee ? 1f : 1f + (charge.DamagePercent + extraPercent) / 100f * ChargeScale(charge, blow.AttackerSpeed);
 
+    /// <summary>
+    /// The charge of an attack that writes its own damage (a war beast's trample): one for no charge trait or a speed under the minimum, one plus the
+    /// damage percent over a hundred from the full speed, a straight line between.
+    /// </summary>
+    public float ChargeFactor(TroopTraits attacker, float speed) =>
+        attacker.Charge == null ? 1f : 1f + attacker.Charge.DamagePercent / 100f * ChargeScale(attacker.Charge, speed);
+
     /// <summary>An aura's percent counts only as a positive number that is not infinite.</summary>
     private static bool IsBoost(float percent) => percent > 0f && !float.IsInfinity(percent);
 
