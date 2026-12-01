@@ -74,6 +74,13 @@ public class HeroAbilitiesWiringTests
     }
 
     [TestMethod]
+    public void AgentRemoved_GuardsTheDeferredActionToo()
+    {
+        StringAssert.Contains(Body(Read("Hooks/HeroAbilitiesMissionLogic.cs"), "public override void OnAgentRemoved("), "GuardedRemoval.Wrap(");
+        StringAssert.Contains(Body(Read("Hooks/HeroCombatLogic.cs"), "public override void OnAgentRemoved("), "GuardedRemoval.Wrap(");
+    }
+
+    [TestMethod]
     public void MissionLogic_ChecksTheBattlePhaseEachTick_AndStandsDownOnAThrow()
     {
         var logic = Read("Hooks/HeroAbilitiesMissionLogic.cs");

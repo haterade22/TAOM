@@ -8,7 +8,7 @@ namespace TAOM.Features.FactionPower;
 /// <summary>
 /// The list of sliders, built from factions.json: one per distinct realm culture id, which is an entry's power_culture when it
 /// has one and its game_faction otherwise. power_culture exists for a kingdom whose culture is not the start culture its map
-/// entry picks (Shaghana starts as aserai, Abanissa has no start culture); nothing else reads it. Where several
+/// entry picks (Shaghana starts as aserai, Abanissa has no start culture); the kingdom screen's catalog reads it too, through RealmCulture, to find a kingdom's troop roles. Where several
 /// entries share a culture, the playable entry's side and name win; with none playable, the entry whose key sorts first
 /// (ordinal) wins, because the provider returns a Dictionary and file order is not stable. A culture whose entries disagree on
 /// the side logs one warning. A new factions.json entry with a game_faction and a side needs no code.
@@ -43,7 +43,7 @@ public static class FactionPowerCatalog
         return result;
     }
 
-    private static string RealmCulture(FactionData faction)
+    internal static string RealmCulture(FactionData faction)
         => (string.IsNullOrWhiteSpace(faction.PowerCulture) ? faction.GameFaction ?? "" : faction.PowerCulture).Trim();
 
     private static string NormaliseSide(string? side)

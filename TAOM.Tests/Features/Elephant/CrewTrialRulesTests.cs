@@ -5,6 +5,7 @@ using TAOM.Features.Chariot;
 using TAOM.Features.Elephant;
 using TAOM.Features.SeatOfSeeing.Domain;
 using TAOM.Features.Spider;
+using TAOM.Features.TroopRoles;
 using TAOM.Features.Warg;
 using TAOM.Features.Stamina.Domain;
 using TAOM.Tests.Infrastructure;
@@ -67,11 +68,11 @@ public class CrewTrialRulesTests
     }
 
     [TestMethod]
-    public void KnownSteps_AreTheDefaultOnesThenTheCrewOnesThenTheStaminaOnesThenTheSpiderOneThenTheWargOneThenTheChariotOne_EachNameOnce()
+    public void KnownSteps_AreTheDefaultOnesThenTheCrewOnesThenTheStaminaOnesThenTheSpiderOneThenTheWargOneThenTheRolesOnesThenTheChariotOne_EachNameOnce()
     {
         var known = SeatTrialSteps.Known.Select(s => s.Name).ToArray();
 
-        CollectionAssert.AreEqual(SeatTrialSteps.All.Concat(CrewTrialRows.Rows).Concat(StaminaTrialRows.Rows).Concat(SpiderTrialRows.Rows).Concat(WargTrialRows.Rows).Concat(ChariotTrialRows.Rows).Select(s => s.Name).ToArray(), known);
+        CollectionAssert.AreEqual(SeatTrialSteps.All.Concat(CrewTrialRows.Rows).Concat(StaminaTrialRows.Rows).Concat(SpiderTrialRows.Rows).Concat(WargTrialRows.Rows).Concat(RolesTrialRows.Rows).Concat(ChariotTrialRows.Rows).Select(s => s.Name).ToArray(), known);
         Assert.AreEqual(known.Length, known.Distinct().Count());
     }
 

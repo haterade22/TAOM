@@ -7,7 +7,7 @@ The mission reads roster i of a template for team member i, so a template with f
 crashes the arena; the traps pinned here: roster counts per team size, weapon slots only (the fighter's own
 armour fills slots 5-9), arrows and bolts swapped for the blunt tournament ones with no second quiver, a
 launcher without its ammunition dropped, a Horse written under <Equipments> joining every roster, a banned
-(creature or dwarf-ram) mount dropping the kit, a class the culture lacks falling back instead of failing,
+(creature, chariot team or dwarf-ram) mount dropping the kit, a class the culture lacks falling back instead of failing,
 and the shipped file matching a fresh run when the game install is there.
 """
 import collections
@@ -226,6 +226,36 @@ class DwarfRenderTests(unittest.TestCase):
             self.assertIsNone(ch.find("Equipments").find("EquipmentSet"))
             civilian = [r for r in ch.find("Equipments").findall("EquipmentRoster") if r.get("civilian") == "true"]
             self.assertEqual(len(civilian), 1)
+
+
+class ChariotMountTests(unittest.TestCase):
+    """A chariot team is a Horse item on a chariot Monster: its cart has no place in an arena (2026-11-30)."""
+
+    def _items_dir(self, tmp):
+        items = os.path.join(tmp, "LOTRLOME_items", "sub")
+        os.makedirs(items)
+        with open(os.path.join(items, "horses.xml"), "w", encoding="utf-8") as f:
+            f.write('<Items>'
+                    '<Item id="team_a" Type="Horse"><ItemComponent><Horse monster="Monster.chariot" /></ItemComponent></Item>'
+                    '<Item id="team_w" Type="Horse"><ItemComponent><Horse monster="Monster.chariot_warg" /></ItemComponent></Item>'
+                    '<Item id="steed" Type="Horse"><ItemComponent><Horse monster="Monster.horse" /></ItemComponent></Item>'
+                    '<Item id="barding" Type="HorseHarness"><ItemComponent><Armor /></ItemComponent></Item>'
+                    '<!-- <Item id="team_c" Type="Horse"><ItemComponent><Horse monster="Monster.chariot" /></ItemComponent></Item> -->'
+                    '</Items>')
+        return os.path.join(tmp, "LOTRLOME_items")
+
+    def test_horse_items_on_a_chariot_monster_are_chariot_mounts_and_others_are_not(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            self.assertEqual(gtt.chariot_mount_item_ids(self._items_dir(tmp)), frozenset({"team_a", "team_w"}))
+
+    def test_a_kit_on_a_chariot_team_is_no_kit(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            banned = gtt.chariot_mount_item_ids(self._items_dir(tmp))
+        rows = [("Item0", "spear"), ("Item1", "shield"), ("Horse", "team_a"), ("HorseHarness", "barding")]
+        self.assertIsNone(kit(rows, banned=banned))
+        self.assertIsNotNone(kit([("Item0", "spear"), ("Horse", "steed")], banned=banned))
 
 
 class ShippedFileTests(unittest.TestCase):

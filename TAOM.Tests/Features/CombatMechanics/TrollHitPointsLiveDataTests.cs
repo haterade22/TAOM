@@ -5,7 +5,7 @@ using System.Xml.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using TAOM.Features.CombatMechanics;
 
-// Mike, 2026-09-25: the cave and the hill troll have 200 health. A troll's health comes from two places the engine
+// The cave and the hill troll have 1000 health (the user, 2026-11-23; 200 since Mike, 2026-09-25). A troll's health comes from two places the engine
 // never reconciles: Custom Battle reads the race Monster's hit_points (BasicCharacterObject.MaxHitPoints), and the
 // campaign starts every troop at 100 (DefaultCharacterStatsModel.MaxHitpoints), which TAOM lifts through the race's
 // baseHitPoints row. The Monster lives in the UNVERSIONED LOTRLOME_Armory, so this pins the two to one number.

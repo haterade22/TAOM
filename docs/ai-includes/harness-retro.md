@@ -154,6 +154,12 @@ Never copy transcript text into the record. Cite a session id and timestamp, and
 happened in a few words. The miner redacts secrets in its own output, but the repo is public and
 the transcripts hold Mike's words.
 
+### 7. Review the decisions
+
+Run `/decision-review`. The [decision ledger](../features/decision-ledger.md) holds why each
+session chose what it chose, which the transcript counts above cannot show. Its record is its own
+file, `docs/reviews/decision-review-<YYYY-MM-DD>.md`.
+
 ## Pitfalls
 
 - The transcript format is internal to Claude Code and changes between versions. A drop in a

@@ -202,6 +202,8 @@ clip tagged, no phantom bindings) and the raw state of #8 (the skeleton of the c
 action set with no typed body, or with no joint: the mount is built and no mesh is drawn), and exits non-zero on any FAIL. **PASS is necessary but not
 sufficient**, it cannot see in-game behavior, so a PASS still requires
 an **in-game spawn-with-rider check** (the mount must appear *with* its rider, not a lone rider).
+A custom battle step under `/game-run` can make this check; when no run is possible, report it as owed
+(`Not-tested:` trailer, `triage-needs-ingame`), never as passed.
 Of #8 it sees only that raw state, not a partial loss: dump the skeleton and compare Bodies and Constraints to a known-good compile. And before ANY tool rewrites a tpac, make it re-serialise the file unmodified and prove the output is byte-identical to the input; a writer that invents a field the parser skipped corrupts every file it touches (see the 2026-08-31 TOC-size defect). It also cannot see #7: **diff the mesh-to-material bindings against the donor yourself after every re-import**, because a missing binding is not an error to any tool in this repo. Add a new creature to the tool's `CREATURES` config. Skeleton/tag/binding internals:
 `tools/tpac_skeleton_scan.py` + `docs/tools/spider-skeleton-tpac-tools.md`. Lessons: `docs/reviews/lessons/animation-skeleton.md`.
 
@@ -469,6 +471,8 @@ monster leaves null native entries → spawn AV.
 
 ## Phase 8 — Validation instruments (run them ALL before battle-testing)
 
+An in-game probe or control battle that no session can run is reported as owed, in the form the post-deploy gate gives (`Not-tested:` trailer, `triage-needs-ingame`), never skipped in silence.
+
 | Instrument | What it catches |
 |---|---|
 | `python tools/audit_mount_parity.py` | ANY divergence from warg/elephant/horse across Monster XML, usage sets, action types, action-set binding coverage, rider partial: the tool that found 5 of the spider's 7 deltas in one pass. **Extend its `FILES`/`MOUNTS` maps for each new creature**. `--strict` exits 1 when a behaviour-tree-driven mount in `STRICT_MOUNTS` (spider, elephant, mumakil; add yours) misses a verb, a jump row of the 45 or a per-pace reference row |
@@ -507,7 +511,7 @@ CTDs because the rewritten native lookups stopped tolerating misses. After ANY e
 run the binding gate ([Running the gate](../reference/taleworlds-api-snapshot/README.md)), re-run the parity audit + control battles, and check the Event Log fault
 offsets against the previous version's known sites before assuming your last change caused a
 crash. **Include a mounted-death pass in the control battle** — kill the ridden creature, and kill
-its rider while mounted. That is the one path a data-only creature can regress on with zero managed
+its rider while mounted (under `/game-run` when a driver can do it; else the pass stays owed: `Not-tested:` trailer, `triage-needs-ingame`). That is the one path a data-only creature can regress on with zero managed
 diff (1.4.6 melee-death Die-path AV → Patch47; v1.4.8 native rein fix → the rein-attribute
 invariant under Phase 2, still unverified). Since 2026-11-08 Patch47 dismounts first, so on the `Agent.Die` route this pass tests the sever, not the native mounted branches. Keep the previous decompile as
 `_shipping_build_vX.Y.Z` (the 1.4.5 baseline lives at

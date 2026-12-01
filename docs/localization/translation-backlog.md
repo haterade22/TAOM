@@ -450,7 +450,7 @@ Record each pending feature's module, source file, exact keys and English text, 
 | Key | English source | Context |
 | --- | --- | --- |
 | `taom_seat_mcm_command_mouse` | Command with the mouse | MCM setting name |
-| `taom_seat_mcm_command_mouse_hint` | While you are in the Seat in a battle where you give orders, the mouse commands your companies: a left click on a soldier selects that soldier's company (Shift adds or removes one, a click on nothing clears), a right click on the ground moves the selected companies there, dragging with the right button draws their line, and a right click on an enemy sends them to charge it. A left drag selects the companies inside its box, and Ctrl and a number moves the selected companies' soldiers into that company. The cursor shows all the time, and every other battle key works as before. Default: on. | MCM hint |
+| `taom_seat_mcm_command_mouse_hint` | While you are in the Seat in a battle where you give orders, the mouse commands your companies: a left click on a soldier selects that soldier's company (Shift adds or removes one; a click on nothing clears when the order panel is closed), a right click on the ground moves the selected companies there, dragging with the right button draws their line, and a right click on an enemy sends them to charge it. A left drag selects the companies inside its box, and Ctrl and a number moves the selected companies' soldiers into that company. The cursor shows all the time, and every other battle key works as before. Default: on. | MCM hint |
 
 ## Seat of Seeing Ctrl and number transfer messages
 
@@ -520,3 +520,232 @@ Record each pending feature's module, source file, exact keys and English text, 
 | `taom_mcm_HordePlunderApplyToPlayer_hint` | When ON (default), your own raids get the bonus when your culture is one of these realms. When OFF, your raids pay as normal (AI lords still get it if 'Apply To AI Lords' is on). | MCM switch tooltip |
 | `taom_mcm_HordePlunderApplyToAi` | Apply To AI Lords | MCM switch |
 | `taom_mcm_HordePlunderApplyToAi_hint` | When ON (default), AI lords of these realms get the raid bonus and choose raids more often. When OFF, they raid and loot as normal (you still get it if 'Apply To Player' is on). | MCM switch tooltip |
+
+## Weapon Choice (#1666)
+
+- Status: pending project-lead translation pass.
+- Source: [issue #1666](https://github.com/haterade22/TAOM/issues/1666).
+- Module: TAOM.
+- English source: `Main/_Module/ModuleData/taom_module_strings.xml`, the rows harvested from `TaomSettings.cs` on 2026-11-29.
+- Target languages: BR, CNs, CNt, DE, FR, IT, JP, KO, PL, RU, SP, TR.
+- "Polearm" is the weapon class (spear, pike, glaive); "sidearm" is the sword, axe or mace carried beside it. Keep the numbers as written.
+
+| Key | English source | Context |
+| --- | --- | --- |
+| `taom_mcm_group_weapon_choice` | Weapon Choice | MCM group name under Battle Tactics |
+| `taom_mcm_WeaponFavorBySituation` | Weapon Favour by Situation | MCM switch |
+| `taom_mcm_WeaponFavorBySituation_hint` | An AI foot soldier who carries both a polearm and a sword, axe or mace picks between them by the fight. In a siege or sally-out he prefers the sidearm, because a spear or pike is a poor weapon in the press on the walls. In a field battle he prefers the one he is more skilled with. Soldiers who carry a bow or crossbow, riders and soldiers with a single melee weapon are not affected. Applies to both sides, your own troops included. The preference is set when a soldier's stats are computed, mostly as he enters the battle, so a change made during a battle shows fully in the next one. Default: on. | MCM hint |
+| `taom_mcm_PolearmsAgainstCavalry` | Polearms Against Cavalry | MCM switch |
+| `taom_mcm_PolearmsAgainstCavalry_hint` | In a field battle, when enemy melee cavalry rides at a foot formation, its soldiers who carry a polearm but hold a sword, axe or mace draw the polearm, and keep preferring it until the horse ride clear. A soldier with a shield draws only a polearm he can use beside it. Soldiers who are fleeing, mid-swing, carrying a banner or working a siege engine are not ordered to draw, and soldiers who carry a bow or crossbow are left out. Applies to both sides, your own troops included; never to you. Not active in a co-op session. Default: on. | MCM hint |
+| `taom_mcm_WeaponSkillFavor` | Skill Favour | MCM slider |
+| `taom_mcm_WeaponSkillFavor_hint` | How strongly a soldier in a field battle prefers the weapon he is more skilled with, polearm or sidearm. 1.00 is no preference; higher values make the choice firmer. Needs Weapon Favour by Situation. Default: 1.30. | MCM hint |
+| `taom_mcm_SiegePolearmFavor` | Siege Polearm Favour | MCM slider |
+| `taom_mcm_SiegePolearmFavor_hint` | How much a foot soldier still likes his polearm in a siege or sally-out. 1.00 is the engine's own choice; lower values send him to his sidearm more often. Needs Weapon Favour by Situation. Default: 0.50. | MCM hint |
+| `taom_mcm_ChargePolearmFavor` | Charge Polearm Favour | MCM slider |
+| `taom_mcm_ChargePolearmFavor_hint` | How strongly a foot soldier prefers his polearm while enemy cavalry rides at his formation. 1.00 is the engine's own choice; higher values keep the polearm in his hands. Needs Polearms Against Cavalry. Default: 3.00. | MCM hint |
+
+## Minimum war length before a War of the Ring victory (#1665)
+
+- Status: pending project-lead translation pass.
+- Source: [issue #1665](https://github.com/haterade22/TAOM/issues/1665).
+- Module: TAOM.
+- English source: `Main/_Module/ModuleData/taom_module_strings.xml`, the two `taom_mcm_MomentumMinWarDays` rows.
+- Target languages: BR, CNs, CNt, DE, FR, IT, JP, KO, PL, RU, SP, TR.
+- Keep the numbers 84 and 168. "Victory" and "War of the Ring" match the wording of the other Momentum settings.
+
+| Key | English source | Context |
+| --- | --- | --- |
+| `taom_mcm_MomentumMinWarDays` | Minimum War Days Before Victory | MCM slider under War of the Ring/Momentum |
+| `taom_mcm_MomentumMinWarDays_hint` | Days the full War of the Ring must last before either side can win, by the threshold or by destroying the other side. A year is 84 days. Default 168 (two years). | MCM slider tooltip |
+
+## The archers' lines inside a spear ring (#1652)
+
+- Status: pending project-lead translation pass.
+- Source: [issue #1652](https://github.com/haterade22/TAOM/issues/1652).
+- Module: TAOM.
+- English source: `Main/_Module/ModuleData/taom_module_strings.xml`, the two `BehaviorShelterInRing` rows.
+- Target languages: BR, CNs, CNt, DE, FR, IT, JP, KO, PL, RU, SP, TR.
+- Preserve `{TROOP_NAMES_BEGIN}`, `{?IS_PLURAL}`, `{?}`, `{\?}` and `{TROOP_NAMES_END}` exactly in the second row, as in the `taom_behavior_f6.set_spears` row beside it.
+
+| Key | English source | Context |
+| --- | --- | --- |
+| `taom_behavior.shelter_in_ring` | Shelter inside the ring of spears and keep shooting | The sergeant's order text for AI archers who stand inside their spearmen's ring |
+| `taom_behavior_f6.shelter_in_ring` | {TROOP_NAMES_BEGIN}{?IS_PLURAL} and {?}{\?}{TROOP_NAMES_END} are sheltering inside the ring of spears. | The battle feed line after the player hands those archers to the AI (F6) |
+
+## Chariot troop and chariot harness names (2026-11-30, no issue)
+
+- Status: pending project-lead translation pass.
+- Source: the chariot work; the maintainer waived the public issue.
+- Module: TAOM for the troop names; LOTRLOME_Armory for the six item names.
+- English source: `Main/_Module/ModuleData/taom_troop_name_strings.xml` (the troops); the Armory's `ModuleData/Languages/loc_LOTRAOM_horses.xml` (the items; the lord's car row is written by `tools/apply_dwarf_chariot_armory.py --apply`).
+- Target languages: BR, CNs, CNt, DE, FR, IT, JP, KO, PL, RU, SP, TR.
+- Keep the bracketed culture tag (`[Rhûn]`, `[Erebor]`, and `[Ironpass]` on the Ram Chariot name) as the other troop and item names keep it. Khamûl is a proper name.
+
+| Key | English source | Context |
+| --- | --- | --- |
+| `aom_rhun_khamul_black_chariot_name` | [Rhûn] Khamûl's Black Chariot | A level 46 chariot troop sold by the Elite Emissary |
+| `aom_wainrider_raider_chariot_name` | [Rhûn] Wainrider Raider-Chariot | A level 26 chariot troop, the first of the Wainrider chariot line |
+| `aom_wainrider_war_chariot_name` | [Rhûn] Wainrider War-Chariot | A level 31 chariot troop |
+| `aom_wainrider_sun_chariot_name` | [Rhûn] Wainrider Sun-Chariot | A level 36 chariot troop |
+| `aom_ironpass_ram_chariot_name` | [Ironpass] Ram Chariot | A level 36 dwarven chariot troop drawn by war rams |
+| `aom_wainrider_swift_chariot_name` | [Rhûn] Wainrider Swift-Chariot | Existing key: the English text lost a stray "A" (`[ARhûn]`); check the translation's tag only |
+| `taom_chariot_armour_dwarf_d` | [Erebor] Lord's War Chariot Plating | The harness item of the dwarven lord's chariot (cart and ram barding) |
+| `taom_chariot_armour_rhun_black` | [Rhûn] Black Easterling Chariot Barding | A chariot harness item (cart and horse armour) |
+| `taom_chariot_armour_rhun_raider` | [Rhûn] Raider Chariot Barding | A chariot harness item |
+| `taom_chariot_armour_rhun_sun` | [Rhûn] Sun Chariot Barding | A chariot harness item |
+| `taom_chariot_armour_rhun_lacquer` | [Rhûn] Lacquer Chariot Barding | A chariot harness item |
+| `taom_chariot_armour_rhun_horned` | [Rhûn] Horned Chariot Barding | A chariot harness item |
+
+## Lighten the Host (no issue, 2026-11-29)
+
+- Status: pending project-lead translation pass.
+- Module: TAOM.
+- English source: `Main/_Module/ModuleData/taom_module_strings.xml`, the `LightenTheHost` block.
+- Target languages: BR, CNs, CNt, DE, FR, IT, JP, KO, PL, RU, SP, TR.
+- The option names (Animation Sampling, Character Detail, Cloth Simulation, Number of Ragdolls, Particle Detail) follow the game's own Options screen in each language.
+
+| Key | English source | Context |
+| --- | --- | --- |
+| `taom_mcm_group_lighten_the_host` | Lighten the Host | MCM group name under Performance |
+| `taom_mcm_EnableLightenTheHost` | Lighten the Host | MCM switch |
+| `taom_mcm_EnableLightenTheHost_hint` | When a field battle grows to the host size below, lower five of your graphics options for that battle only: Animation Sampling, Character Detail, Cloth Simulation, Number of Ragdolls and Particle Detail, each to the level chosen below. Your own values come back when the battle ends; if the game closes during the battle, they come back at the next start. An option already at or below its level is left alone, and a change you make in Options during the battle is kept. Field battles and Custom Battles only, never sieges. Default Off. | MCM hint |
+| `taom_mcm_LightenTheHostAgentThreshold` | Host Size (agents) | MCM slider |
+| `taom_mcm_LightenTheHostAgentThreshold_hint` | How many people and mounts must be on the field at once before the options are lowered. Checked once a second, so reinforcements that bring a battle to this size lighten it too. Default 1500. | MCM hint |
+| `taom_mcm_LightenTheHostAnimationSampling` | Animation Sampling in Great Battles | MCM dropdown |
+| `taom_mcm_LightenTheHostAnimationSampling_hint` | The Animation Sampling option used while a battle is lightened. 'Leave as is' keeps yours. Default Low. | MCM hint |
+| `taom_mcm_LightenTheHostCharacterDetail` | Character Detail in Great Battles | MCM dropdown |
+| `taom_mcm_LightenTheHostCharacterDetail_hint` | The Character Detail option used while a battle is lightened. 'Leave as is' keeps yours. Default Low. | MCM hint |
+| `taom_mcm_LightenTheHostClothSimulation` | Cloth Simulation in Great Battles | MCM dropdown |
+| `taom_mcm_LightenTheHostClothSimulation_hint` | The Cloth Simulation option used while a battle is lightened. 'Leave as is' keeps yours. Default Off. | MCM hint |
+| `taom_mcm_LightenTheHostRagdolls` | Ragdolls in Great Battles | MCM dropdown |
+| `taom_mcm_LightenTheHostRagdolls_hint` | The Number of Ragdolls option used while a battle is lightened: how many falling bodies use full physics at once. 'Leave as is' keeps yours. Default 3. | MCM hint |
+| `taom_mcm_LightenTheHostParticleDetail` | Particle Detail in Great Battles | MCM dropdown |
+| `taom_mcm_LightenTheHostParticleDetail_hint` | The Particle Detail option used while a battle is lightened. 'Leave as is' keeps yours. Default Low. | MCM hint |
+
+## Company cards and Large Battles MCM hints, changed English
+
+- Status: pending project-lead translation pass.
+- Module: TAOM.
+- English source: `Main/_Module/ModuleData/taom_module_strings.xml`.
+- Target languages: BR, CNs, CNt, DE, FR, IT, JP, KO, PL, RU, SP, TR.
+- The English changed: `taom_seat_mcm_company_cards_hint` now describes Shift-click range selection (instead of Ctrl or Shift toggling one card), and `taom_mcm_EnableLargeBattles_hint` clarifies that Custom Battle siege setups also get the raised army size limit with extra soldiers arriving as reinforcements.
+- No placeholders.
+
+| Key | English source | Context |
+| --- | --- | --- |
+| `taom_seat_mcm_company_cards_hint` | While you are in the Seat in a battle, a row of cards along the bottom of the screen shows each of your companies: its soldiers, how much of its strength is left, its morale, the ammunition of a ranged company, its role and tier, and a + while reinforcements have just joined it. Click a card to select that company, Ctrl-click to add or remove one, Shift-click to select a range from the last clicked card, and double-click to fly the view to it. While the cards show, the order panel hides its own company cards. Default: on. | MCM hint |
+| `taom_mcm_EnableLargeBattles_hint` | Lets field battles and Custom Battle field battles start with more soldiers than the Battle Size option allows. The game holds a fixed number of units in a battle and a horse counts as a unit, so the limit is in slots: a foot soldier takes one, a rider two. Siege and sally-out battle sizes are unchanged, though Custom Battle siege setups also get the raised army size limit, with the extra soldiers arriving as reinforcements. Singleplayer only: in a co-op session the usual size applies. Heavy on the CPU and the memory of the PC. Default: off. | MCM hint |
+
+## Troop Roles: the marksman lines, the beast role and its two weights (#1649, 2026-11-30)
+
+- Status: pending project-lead translation pass.
+- Module: TAOM.
+- English source: `Main/_Module/ModuleData/taom_module_strings.xml`.
+- Target languages: BR, CNs, CNt, DE, FR, IT, JP, KO, PL, RU, SP, TR.
+- Placeholder: `{PERCENT}`, a whole number.
+
+| Key | English source | Context |
+| --- | --- | --- |
+| `taom_troop_trait_marksman_reload` | Quick hands: reloads {PERCENT}% faster | A trait line under "Role" on a troop's encyclopedia page |
+| `taom_troop_trait_marksman_reload_slow` | Slow hands: reloads {PERCENT}% slower | The same line for a negative value |
+| `taom_troop_trait_marksman_accuracy` | Steady aim: {PERCENT}% less missile spread | A trait line under "Role" on a troop's encyclopedia page |
+| `taom_troop_trait_marksman_accuracy_poor` | Unsteady aim: {PERCENT}% more missile spread | The same line for a negative value |
+| `taom_troop_weight_extraheavy` | Extra Heavy | A troop's weight in its role name, as in "Extra Heavy Beast" (a troll, a war elephant) |
+| `taom_troop_weight_colossal` | Colossal | A troop's weight in its role name, as in "Colossal Beast" (a mumak) |
+| `taom_troop_function_beast` | Beast | A troop's function in its role name |
+| `taom_troop_trait_bonus_beast` | Against beasts: +{PERCENT}% damage | A trait line under "Role" on a troop's encyclopedia page |
+
+## Troop Roles: culture specialties on the troop and kingdom pages (#1670, 2026-12-01)
+
+- Status: pending project-lead translation pass.
+- Module: TAOM.
+- English source: `Main/_Module/ModuleData/taom_module_strings.xml`.
+- Target languages: BR, CNs, CNt, DE, FR, IT, JP, KO, PL, RU, SP, TR.
+- Placeholders: `{TIER}` is "Uncommon", "Rare" or "Legendary" (the three tier keys below; #1671 replaced "Specialist" by the first two); `{ROLES}` is one role or a comma-joined list of roles (vanilla's comma, `kfdxjIad`); `{WEIGHT}` is a weight name such as "Heavy". Keep each exactly.
+- Length: the marker row under "Role" is 290 px wide at 18 px; "Legendary role" is about 102 px in English.
+
+| Key | English source | Context |
+| --- | --- | --- |
+| `taom_troop_tier_uncommon` | Uncommon | A tier name, the lowest of the three (#1671; shown in green) |
+| `taom_troop_tier_rare` | Rare | A tier name, the middle one (#1671; it replaces `taom_troop_tier_specialist`, shown in purple) |
+| `taom_troop_tier_legendary` | Legendary | A tier name, the highest of the three |
+| `taom_troop_tier_marker` | {TIER} role | The coloured row under "Role" on a troop's encyclopedia page, as in "Legendary role" |
+| `taom_troop_tier_row` | {TIER}: {ROLES} | A hover line on a troop page and a row on a kingdom page, as in "Legendary: Melee Infantry, Guard" |
+| `taom_troop_specialty_weight` | {WEIGHT} troops | A weight named as a role, as in "Rare: Heavy troops" |
+| `taom_troop_specialties_title` | Specialist roles | The heading of the section on a kingdom's encyclopedia page |
+
+## Troop Roles: the assassin mark on the troop and kingdom pages (#1670 slice 2, 2026-12-01)
+
+- Status: pending project-lead translation pass.
+- Module: TAOM.
+- English source: `Main/_Module/ModuleData/taom_module_strings.xml`.
+- Target languages: BR, CNs, CNt, DE, FR, IT, JP, KO, PL, RU, SP, TR.
+- Length: the marker row under "Role" is 290 px wide at 18 px; "Assassin, Legendary role" is the longest English form.
+
+| Key | English source | Context |
+| --- | --- | --- |
+| `taom_troop_assassin` | Assassin | A mark some troops carry beside their role, shown alone ("Assassin") or before the tier ("Assassin, Legendary role") on a troop page, and in a list of roles on a kingdom page ("Rare: Archer, Assassin") |
+
+## Troop Roles: the war machine on the troop page (#1670 slice 3, 2026-12-01)
+
+- Status: pending project-lead translation pass.
+- Module: TAOM.
+- English source: `Main/_Module/ModuleData/taom_module_strings.xml`.
+- Target languages: BR, CNs, CNt, DE, FR, IT, JP, KO, PL, RU, SP, TR.
+- Placeholders: `{PERCENT}` is a whole number. Keep it exactly, and keep the `%` after it.
+
+| Key | English source | Context |
+| --- | --- | --- |
+| `taom_troop_function_machinery` | Machinery | A function name. It follows a weight in the role name under "Role" on a troop's encyclopedia page, as in "Heavy Machinery" (the crew of a war machine such as a ballista; no troop has it yet, and the chariots are Charioteers). The English was "War Machine" until #1671 and "Charioteer" from #1671 until slice 2 of #1671 split the role in two |
+| `taom_troop_function_charioteer` | Charioteer | A function name, as in "Heavy Charioteer" (a chariot of Rhun or a ram chariot of the Iron Hills). New in #1671 slice 2 |
+| `taom_troop_trait_ram` | Ram charge: +{PERCENT}% damage to whatever it runs down | A trait line under "Role" on a troop's encyclopedia page: the chariot's horses hit harder when they run into a man, a horse or a beast |
+| `taom_troop_trait_mount_weak` | Its animals are weak to missiles: they take {PERCENT}% more damage | A trait line under "Role" on a troop's encyclopedia page: arrows and bolts hurt the chariot's horses more |
+
+## Troop Roles: nine functions, role codes and the Troops section (#1671, 2026-12-01)
+
+- Status: pending project-lead translation pass.
+- Module: TAOM.
+- English source: `Main/_Module/ModuleData/taom_module_strings.xml`.
+- Target languages: BR, CNs, CNt, DE, FR, IT, JP, KO, PL, RU, SP, TR.
+- Length: a role code sits at the top left of a troop tree card in two fixed-width holders (11 px a capital plus 2, an estimate), so a translated code should stay at one to three capitals.
+- Changed English (the key exists, its default was edited in place, so its 12 translations are stale): `taom_troop_function_line` (Line Infantry to Melee Infantry), `taom_troop_function_bowman` (Bowman to Archer), `taom_troop_function_shock_cavalry` (Shock Cavalry to Lancer), `taom_troop_function_melee_cavalry` (Melee Cavalry to Cuirassier), `taom_troop_function_machinery` (War Machine to Charioteer, then Charioteer to Machinery in #1671 slice 2, in its row above; no `Languages/` file holds a row for it, so nothing is stale), and the hints `taom_troop_roles_mcm_enabled_hint` and `taom_troop_roles_mcm_player_formations_hint`, which name the functions.
+
+| Key | English source | Context |
+| --- | --- | --- |
+| `taom_fui_troops` | Troops | The heading of a section on the kingdom selection screen, after the Difficulty line, over one row for each tier |
+| `taom_troop_function_beast_rider` | Beast Rider | A function name, as in "Medium Beast Rider" under "Role" on a troop page |
+| `taom_troop_function_outrider` | Outrider | A function name |
+| `taom_troop_function_cataphract` | Cataphract | A function name |
+| `taom_troop_function_mounted_skirmisher` | Mounted Skirmisher | A function name |
+| `taom_troop_function_pike` | Pike Infantry | A function name |
+| `taom_troop_function_shieldbearer` | Shieldbearer | A function name |
+| `taom_troop_function_dual_wielder` | Dual Wielder | A function name |
+| `taom_troop_function_hybrid_archer` | Hybrid Archer | A function name |
+| `taom_troop_function_longbowman` | Longbowman | A function name |
+| `taom_troop_role_code_line` | MI | The role code of Melee Infantry, a short code on a troop tree card |
+| `taom_troop_role_code_shock` | SI | The role code of Shock Infantry |
+| `taom_troop_role_code_spear` | SP | The role code of Spear Infantry |
+| `taom_troop_role_code_pike` | PK | The role code of Pike Infantry |
+| `taom_troop_role_code_shieldbearer` | SB | The role code of a Shieldbearer |
+| `taom_troop_role_code_guard` | G | The role code of a Guard |
+| `taom_troop_role_code_berserker` | B | The role code of a Berserker |
+| `taom_troop_role_code_dual_wielder` | DW | The role code of a Dual Wielder |
+| `taom_troop_role_code_skirmisher` | SK | The role code of a Skirmisher |
+| `taom_troop_role_code_bowman` | AR | The role code of an Archer |
+| `taom_troop_role_code_longbowman` | LB | The role code of a Longbowman |
+| `taom_troop_role_code_crossbowman` | XB | The role code of a Crossbowman |
+| `taom_troop_role_code_hybrid_archer` | HYA | The role code of a Hybrid Archer |
+| `taom_troop_role_code_shock_cavalry` | L | The role code of a Lancer |
+| `taom_troop_role_code_melee_cavalry` | CU | The role code of a Cuirassier |
+| `taom_troop_role_code_cataphract` | CT | The role code of a Cataphract |
+| `taom_troop_role_code_outrider` | OR | The role code of an Outrider |
+| `taom_troop_role_code_horse_archer` | HA | The role code of a Horse Archer |
+| `taom_troop_role_code_mounted_skirmisher` | MS | The role code of a Mounted Skirmisher |
+| `taom_troop_role_code_beast_rider` | BR | The role code of a Beast Rider |
+| `taom_troop_role_code_beast` | BE | The role code of a Beast |
+| `taom_troop_role_code_machinery` | MA | The role code of Machinery (the crew of a war machine; no troop has it yet). It was CH until #1671 slice 2; no `Languages/` file holds a row for it |
+| `taom_troop_role_code_charioteer` | CH | The role code of a Charioteer (a chariot of Rhun or a ram chariot of the Iron Hills). New in #1671 slice 2 |
+| `taom_troop_role_code_support` | SU | The role code of a Support troop |
+| `taom_troop_role_code_commander` | CO | The role code of a general's commander role |
+| `taom_troop_role_code_captain` | CP | The role code of a captain, shown for a hero |
+| `taom_troop_role_code_assassin` | A | The second code beside a role code, for a troop with the assassin mark |

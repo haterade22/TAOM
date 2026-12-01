@@ -9,7 +9,7 @@
         <Widget WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren"
                 HorizontalAlignment="Center" VerticalAlignment="Bottom"
                 Sprite="BlankWhiteSquare_9" Color="#00000099"
-                MarginBottom="120" DoNotAcceptEvents="true">
+                MarginBottom="@BottomMargin" DoNotAcceptEvents="true">
           <Children>
             <!-- Formation Name Header -->
             <TextWidget WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren"

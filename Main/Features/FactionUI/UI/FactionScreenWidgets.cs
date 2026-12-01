@@ -9,8 +9,8 @@ namespace TAOM.Features.FactionUI.UI;
 /// The faction screen's live touches (#704), from Kysaro's <c>FogDrift</c>, <c>PortraitReveal</c>,
 /// <c>MinimapPopup</c> and <c>RightColumnScroll</c>: two layers of drifting fog, the 3D character
 /// sliding in on each new faction or pick, the minimap opening into a large
-/// clickable map, and the right column scrolling back to the top on a new faction. Widgets are found by
-/// id once the screen is built.
+/// clickable map, and both scrolling columns (left and right) going back to the top on a new faction.
+/// Widgets are found by id once the screen is built.
 /// </summary>
 public sealed class FactionScreenWidgets
 {
@@ -37,6 +37,8 @@ public sealed class FactionScreenWidgets
     private Widget? _viewport;
     private float _portraitTime = -1f;
 
+    private static readonly string[] ColumnScrollIds = { "LeftColumnScroll", "RightColumnScroll" };
+
     private Widget? _popup;
     private Widget? _popupButton;
     private Widget? _popupPin;
@@ -49,8 +51,6 @@ public sealed class FactionScreenWidgets
     private float _closedOffsetX;
     private float _closedOffsetY;
     private float _ignoreClicksRemaining;
-
-    private ScrollablePanel? _rightColumn;
 
     /// <summary>The faction screen is about to load on <paramref name="layer"/>; its widgets are looked
     /// up when first needed.</summary>
@@ -70,7 +70,6 @@ public sealed class FactionScreenWidgets
         }
         _root = _fogNear = _fogNear2 = _fogFar = _fogFar2 = _viewport = null;
         _popup = _popupButton = _popupPin = _smallPin = _popupMap = _closeCatcher = null;
-        _rightColumn = null;
         _fogNearTime = _fogFarTime = 0f;
         _portraitTime = -1f;
         _minimapTime = 0f;
@@ -80,14 +79,16 @@ public sealed class FactionScreenWidgets
 
     public void OnCharacterShown() => _portraitTime = 0f;
 
-    public void ResetRightColumnToTop()
+    public void ResetColumnsToTop()
     {
         if (_root == null)
             return;
-        _rightColumn ??= Find("RightColumnScroll") as ScrollablePanel;
-        var scrollbar = _rightColumn?.VerticalScrollbar;
-        if (scrollbar != null)
-            scrollbar.ValueFloat = scrollbar.MinValue;
+        foreach (var id in ColumnScrollIds)
+        {
+            var scrollbar = (Find(id) as ScrollablePanel)?.VerticalScrollbar;
+            if (scrollbar != null)
+                scrollbar.ValueFloat = scrollbar.MinValue;
+        }
     }
 
     public void ToggleMinimap()

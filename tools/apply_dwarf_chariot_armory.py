@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Hold the dwarven war chariot's rows in the LIVE LOTRLOME_Armory: three items and their English names.
+"""Hold the dwarven war chariot's rows in the LIVE LOTRLOME_Armory: four items and their English names, in two units.
 
     python tools/apply_dwarf_chariot_armory.py            # dry run: prints what would change, writes nothing
     python tools/apply_dwarf_chariot_armory.py --check    # exit 1 when the Armory differs from this file
@@ -9,19 +9,32 @@
 The Armory is unversioned, so a reinstall loses these rows while troops_erebor.xml still names the items. This file
 is their record (docs/features/chariot.md "Dwarven war chariot"), and --check is the gate.
 
-  1. ModuleData/LOTRLOME_items/LOTRAOM_horses.xml: ITEMS_BLOCK after the item taom_chariot_armour_imperial. The Horse
-     row copies taom_chariot_a without its skeleton_scale: the engine applies a scale by bone index of horse_skeleton,
-     and on horse_skeleton_chariot those indices are the rig root and bones of one animal only.
-  2. ModuleData/Languages/loc_LOTRAOM_horses.xml (the root English file only): one row per item after taom_chariot_a.
+  1. ModuleData/LOTRLOME_items/LOTRAOM_horses.xml: each unit's block of items. The Horse row of unit 1 takes the
+     values of taom_chariot_a except speed 70 and maneuver 20 (75 and 25 there): the rams are slower and turn wider
+     (the maintainer, 2026-12-01). It has no skeleton_scale: the engine applies a scale by bone index of
+     horse_skeleton, and on horse_skeleton_chariot those indices are the rig root and bones of one animal only.
+  2. ModuleData/Languages/loc_LOTRAOM_horses.xml (the root English file only): one row per item.
 
-An item row that names a mesh with no cooked package can hang the game at load. So the rows go in, and count as
-right, only while each mesh has its package <mesh>_geo.tpac with a RuntimeDataCache entry and each material its
-<material>_mtl.tpac (a material package has no cache entry). The file name must be exact: dwarf_war_chariot_b_geo.tpac
-holds the bytes "dwarf_war_chariot" too. The Modding Kit writes those packages from AssetSources/creature/chariot.
+The two units are separate (the tuple UNITS): each has its own block, rows, meshes, materials, anchors and state.
+  - Unit 1, the war chariot: taom_ram_chariot_a, taom_chariot_armour_dwarf and taom_chariot_armour_dwarf_b. Its items
+    go after the item taom_chariot_armour_imperial, its rows after the row of taom_chariot_a.
+  - Unit 2, the lord's car: taom_chariot_armour_dwarf_d. Its item goes directly after taom_chariot_armour_dwarf_b, its
+    row directly after that item's row. Unit 1 is not changed by it: the unit 1 block reads "present" with or without it.
+    Because its anchor is a unit 1 row, unit 2 goes in only with unit 1 or after it: on an Armory without unit 1, and
+    with unit 1's packages missing, --apply reports ANCHOR and writes nothing.
+
+An item row that names a mesh with no cooked package can hang the game at load. So a unit's rows go in, and count as
+right, only while each of its meshes has its package <mesh>_geo.tpac with a RuntimeDataCache entry and each of its
+materials its <material>_mtl.tpac (a material package has no cache entry). When unit 1 is in, one unit's packages do
+not gate the other: --apply writes the unit whose packages are all there, prints the PACKAGE lines of the other, and
+exits 1. An item row whose packages are gone is a PROBLEM even when its name row is gone too. The file
+name must be exact: dwarf_war_chariot_b_geo.tpac holds the bytes "dwarf_war_chariot" too. The Modding Kit writes
+those packages from AssetSources/creature/chariot. --check is red while a unit is absent.
 
 Byte-faithful: BOM and line endings kept, every changed file parsed before anything is written, a write-once backup
 with a non-.xml suffix (.bak-dwarfchariot-<YYYYMMDD-HHMMSS>). A block that is in the file with other bytes than this
-file's is DRIFT: --check fails, and --apply and --remove refuse, because a person changed it and must decide. --remove
+file's is DRIFT: --check fails, and --apply and --remove refuse, because a person changed it, or this file changed
+after the apply, and someone must decide which. --remove
 takes out only this file's bytes, so an edit made after the apply stays. Rows that are in a file two times are DRIFT
 too. Exit 1 on drift, a missing anchor, a missing or doubled package or rows partly present; exit 2 when the Armory
 is not there or the game or the Kit runs; exit 3 when an input cannot be read (the codes of tools/data_gates.py).
@@ -33,6 +46,7 @@ import os
 import re
 import sys
 import xml.etree.ElementTree as ET
+from typing import NamedTuple
 from xml.sax.saxutils import escape
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -55,8 +69,9 @@ MATERIALS = ("m_eb_ram_a1", "dwarf_war_chariot_iron", "dwarf_war_chariot_wood", 
 
 ITEMS_BLOCK = '''    <!-- Dwarven war chariot. Two war rams (the Horse item) pull an iron-plated cart; the cart and the rams' harness
          are one HorseHarness mesh. Both meshes are on horse_skeleton_chariot and use Monster.chariot, as the
-         Wainrider chariot above; the Horse row copies its values. family_type 4 is the chariot's. The rams carry
-         no mane mesh, so mane_cover_type is inert. Sources: AssetSources/creature/chariot. -->
+         Wainrider chariot above; the Horse row takes its values except speed 70 and maneuver 20 (75 and 25 there),
+         so the rams are slower and turn wider (the maintainer, 2026-12-01). family_type 4 is the chariot's. The
+         rams carry no mane mesh, so mane_cover_type is inert. Sources: AssetSources/creature/chariot. -->
     <Item
         id="taom_ram_chariot_a"
         name="{=taom_ram_chariot_a}Dwarven War Chariot"
@@ -70,7 +85,7 @@ ITEMS_BLOCK = '''    <!-- Dwarven war chariot. Two war rams (the Horse item) pul
         <ItemComponent>
             <Horse
                 monster="Monster.chariot"
-                maneuver="25"
+                maneuver="20"
                 speed="70"
                 charge_damage="80"
                 body_length="100"
@@ -117,6 +132,50 @@ ITEMS_BLOCK = '''    <!-- Dwarven war chariot. Two war rams (the Horse item) pul
         <Flags Civilian="true" UseTeamColor="true" />
     </Item>'''
 
+LORD_ITEM_NAMES = {"taom_chariot_armour_dwarf_d": "[Erebor] Lord's War Chariot Plating"}
+LORD_MESHES = ("dwarf_war_chariot_d",)
+LORD_MATERIALS = ("dwarf_ram_armour_d", "dwarf_war_chariot_d_base", "dwarf_war_chariot_d_front",
+                  "dwarf_war_chariot_d_harness")
+LORD_ITEMS_BLOCK = '''    <!-- Dwarven war chariot d, the lord's car: cart d with the gilt shield front, the blue scale ram barding with its
+         crinet lames on both rams, the collar and reins. One mesh on horse_skeleton_chariot. Values equal to chariot b. -->
+    <Item
+        id="taom_chariot_armour_dwarf_d"
+        name="{=taom_chariot_armour_dwarf_d}[Erebor] Lord's War Chariot Plating"
+        mesh="dwarf_war_chariot_d"
+        culture="Culture.erebor"
+        weight="50"
+        is_merchandise="false"
+        appearance="0.65"
+        Type="HorseHarness">
+        <ItemComponent>
+            <Armor
+                body_armor="54"
+                mane_cover_type="all"
+                family_type="4"
+                material_type="Plate" />
+        </ItemComponent>
+        <Flags Civilian="true" UseTeamColor="true" />
+    </Item>'''
+
+
+class Unit(NamedTuple):
+    """One independent set of rows: its items block, loc rows, packages, anchors and the tag its report lines carry."""
+    label: str
+    tag: str
+    block: str
+    names: dict
+    meshes: tuple
+    materials: tuple
+    item_anchor: str
+    loc_anchor: str
+
+
+UNITS = (
+    Unit("war chariot", "", ITEMS_BLOCK, ITEM_NAMES, MESHES, MATERIALS, ITEM_ANCHOR, LOC_ANCHOR),
+    Unit("lord's car", " (lord's car)", LORD_ITEMS_BLOCK, LORD_ITEM_NAMES, LORD_MESHES, LORD_MATERIALS,
+         "taom_chariot_armour_dwarf_b", "taom_chariot_armour_dwarf_b"),
+)
+
 
 def backup_suffix():
     return BACKUP_PREFIX + dt.datetime.now().strftime("%Y%m%d-%H%M%S")
@@ -138,7 +197,7 @@ def _masked(text):
     return re.sub(r"<!--.*?-->", lambda m: " " * len(m.group(0)), text, flags=re.S)
 
 
-def _state(text, block, what, problems):
+def _state(text, unit, block, what, problems):
     """'present' when the block is there one time, byte for byte, and each id one time; 'absent' when none of its
     ids is; else a problem and None. The ids are read from the parsed document, so a row written with other
     quotes or spacing counts, and a document that does not parse is a problem whatever it holds."""
@@ -147,83 +206,96 @@ def _state(text, block, what, problems):
     except ET.ParseError as exc:
         problems.append("PARSE FAILED: %s: %s" % (what, exc))
         return None
-    ids = [e.get("id") for e in root.iter() if e.get("id") in ITEM_NAMES]
-    present = [i for i in ITEM_NAMES if i in ids]
-    if text.count(block) == 1 and len(ids) == len(ITEM_NAMES) == len(present):
+    names = unit.names
+    ids = [e.get("id") for e in root.iter() if e.get("id") in names]
+    present = [i for i in names if i in ids]
+    if text.count(block) == 1 and len(ids) == len(names) == len(present):
         return "present"
     if not present:
         return "absent"
     if len(ids) > len(present):
-        problems.append("DRIFT: %s: a dwarf chariot id is in the file more than one time; "
-                        "a person pasted it and must decide" % what)
-    elif len(present) == len(ITEM_NAMES):
-        problems.append("DRIFT: %s: the three dwarf chariot rows are there but differ from this file's; "
-                        "a person changed them and must decide" % what)
+        problems.append("DRIFT: %s: a dwarf chariot id of the %s is in the file more than one time; "
+                        "a person pasted it and must decide" % (what, unit.label))
+    elif len(present) == len(names):
+        problems.append("DRIFT: %s: the %d %s rows are there but differ from this file's; "
+                        "a person changed them, or this file's rows changed after they were applied "
+                        "(git log -p tools/apply_dwarf_chariot_armory.py); decide which" % (what, len(names), unit.label))
     else:
-        problems.append("%s: the dwarf chariot rows are partly present: %s" % (what, present))
+        problems.append("%s: the %s rows are partly present: %s" % (what, unit.label, present))
     return None
 
 
-def plan_items(path, remove, report, problems, changed):
-    """Returns True when the items are, or will be, in the file after this run."""
-    text = read(path)
+def _count(n, noun):
+    return "%d %s%s" % (n, noun, "" if n == 1 else "s")
+
+
+def plan_items(text, unit, remove, add, report, problems):
+    """Returns (the text after this unit, the unit's state in it or None). add is False while the unit's packages
+    are missing: an absent unit is then left out."""
+    what = "LOTRAOM_horses.xml"
     nl = nl_of(text)
-    block = nl + ITEMS_BLOCK.replace("\n", nl)
-    state = _state(text, block, "LOTRAOM_horses.xml", problems)
+    block = nl + unit.block.replace("\n", nl)
+    state = _state(text, unit, block, what, problems)
     if state is None:
-        return False
+        return text, None
+    n = _count(len(unit.names), "item")
     if remove:
         if state == "present":
-            changed.append((path, text.replace(block, "", 1)))
-            report.append("LOTRAOM_horses.xml: remove %d items" % len(ITEM_NAMES))
-        else:
-            report.append("LOTRAOM_horses.xml: already absent")
-        return False
+            report.append("%s%s: remove %s" % (what, unit.tag, n))
+            return text.replace(block, "", 1), state
+        report.append("%s%s: already absent" % (what, unit.tag))
+        return text, state
     if state == "present":
-        report.append("LOTRAOM_horses.xml: already present")
-        return True
+        report.append("%s%s: already present" % (what, unit.tag))
+        return text, state
+    if not add:
+        report.append("%s%s: absent, not added: its packages are missing" % (what, unit.tag))
+        return text, state
     live = _masked(text)
-    marks = [m.start() for m in re.finditer(re.escape('id="%s"' % ITEM_ANCHOR), live)]
+    marks = [m.start() for m in re.finditer(re.escape('id="%s"' % unit.item_anchor), live)]
     end = live.find("</Item>", marks[0]) if len(marks) == 1 else -1
     # the next <Item ...> element, not <ItemComponent>: a self-closing anchor would end at another item's </Item>
     following = re.compile(r"<Item[\s/>]").search(live, marks[0]) if len(marks) == 1 else None
     nxt = following.start() if following else -1
     if end < 0 or (0 <= nxt < end):
-        problems.append("ANCHOR: LOTRAOM_horses.xml has no single item %s that closes with </Item>" % ITEM_ANCHOR)
-        return False
+        problems.append("ANCHOR: %s has no single item %s that closes with </Item>" % (what, unit.item_anchor))
+        return text, state
     end += len("</Item>")
-    changed.append((path, text[:end] + block + text[end:]))
-    report.append("LOTRAOM_horses.xml: add %d items" % len(ITEM_NAMES))
-    return True
+    report.append("%s%s: add %s" % (what, unit.tag, n))
+    return text[:end] + block + text[end:], state
 
 
-def plan_loc(path, remove, report, problems, changed):
-    text = read(path)
+def plan_loc(text, unit, remove, add, report, problems):
+    """As plan_items, for the unit's English rows."""
+    what = "loc_LOTRAOM_horses.xml"
     nl = nl_of(text)
-    rows = "".join('    <string id="%s" text="%s"/>%s' % (i, escape(n, {'"': "&quot;"}), nl) for i, n in ITEM_NAMES.items())
-    state = _state(text, rows, "loc_LOTRAOM_horses.xml", problems)
+    rows = "".join('    <string id="%s" text="%s"/>%s' % (i, escape(n, {'"': "&quot;"}), nl) for i, n in unit.names.items())
+    state = _state(text, unit, rows, what, problems)
     if state is None:
-        return
+        return text, None
+    n = _count(len(unit.names), "row")
     if remove:
         if state == "present":
-            changed.append((path, text.replace(rows, "", 1)))
-            report.append("loc_LOTRAOM_horses.xml: remove %d rows" % len(ITEM_NAMES))
-        else:
-            report.append("loc_LOTRAOM_horses.xml: already absent")
-        return
+            report.append("%s%s: remove %s" % (what, unit.tag, n))
+            return text.replace(rows, "", 1), state
+        report.append("%s%s: already absent" % (what, unit.tag))
+        return text, state
     if state == "present":
-        report.append("loc_LOTRAOM_horses.xml: already present")
-        return
-    found = list(re.finditer(r'[ \t]*<string id="%s"[^>]*/>\r?\n' % re.escape(LOC_ANCHOR), _masked(text)))
+        report.append("%s%s: already present" % (what, unit.tag))
+        return text, state
+    if not add:
+        report.append("%s%s: absent, not added: its packages are missing" % (what, unit.tag))
+        return text, state
+    found = list(re.finditer(r'[ \t]*<string id="%s"[^>]*/>\r?\n' % re.escape(unit.loc_anchor), _masked(text)))
     if len(found) != 1:
-        problems.append("ANCHOR: loc_LOTRAOM_horses.xml has no single %s row outside a comment" % LOC_ANCHOR)
-        return
-    changed.append((path, text[:found[0].end()] + rows + text[found[0].end():]))
-    report.append("loc_LOTRAOM_horses.xml: add %d rows" % len(ITEM_NAMES))
+        problems.append("ANCHOR: %s has no single %s row outside a comment" % (what, unit.loc_anchor))
+        return text, state
+    report.append("%s%s: add %s" % (what, unit.tag, n))
+    return text[:found[0].end()] + rows + text[found[0].end():], state
 
 
-def missing_packages(assets, cache):
-    """One line per package the items need and the Armory lacks. The file name is matched whole, without case."""
+def missing_packages(assets, cache, unit):
+    """One line per package the unit's items need and the Armory lacks. The file name is matched whole, without case."""
     by_name = {}
     for folder, _dirs, files in os.walk(assets):
         for name in files:
@@ -231,7 +303,7 @@ def missing_packages(assets, cache):
                 by_name.setdefault(name.lower(), []).append(os.path.join(folder, name))
     cached = {n.lower() for n in os.listdir(cache)} if os.path.isdir(cache) else set()
     lines = []
-    for names, tail, needs_cache in ((MESHES, "_geo.tpac", True), (MATERIALS, "_mtl.tpac", False)):
+    for names, tail, needs_cache in ((unit.meshes, "_geo.tpac", True), (unit.materials, "_mtl.tpac", False)):
         for name in names:
             found = by_name.get(name + tail, [])
             if not found:
@@ -278,11 +350,17 @@ def _main(argv):
     for key in ("armory", "horses", "loc"):
         ensure_exists(paths[key], "the Armory's %s" % key)
 
-    report, problems, changed = [], [], []
-    items_stay = plan_items(paths["horses"], args.remove, report, problems, changed)
-    plan_loc(paths["loc"], args.remove, report, problems, changed)
-    if items_stay:
-        problems.extend(missing_packages(paths["assets"], paths["cache"]))
+    report, problems, package_lines, held, changed = [], [], [], [], []
+    originals = {key: read(paths[key]) for key in ("horses", "loc")}
+    texts = dict(originals)
+    for unit in UNITS:                  # each unit on the text the units before it left, so a later anchor can be a new row
+        lines = [] if args.remove else missing_packages(paths["assets"], paths["cache"], unit)
+        texts["horses"], item_state = plan_items(texts["horses"], unit, args.remove, not lines, report, problems)
+        texts["loc"], loc_state = plan_loc(texts["loc"], unit, args.remove, not lines, report, problems)
+        package_lines.extend(lines)
+        if lines:
+            held.append((unit, item_state == "present"))    # the item row alone names the mesh: the load hazard
+    changed = [(paths[key], texts[key]) for key in ("horses", "loc") if texts[key] != originals[key]]
 
     suffix = backup_suffix()
     for path, text in changed:  # parse every document before writing any
@@ -290,25 +368,30 @@ def _main(argv):
             write(path, text, apply=False, suffix=suffix)
         except ET.ParseError as exc:
             problems.append("PARSE FAILED: %s: %s" % (os.path.basename(path), exc))
-    for line in report + problems:
+    for line in report + problems + package_lines:
         print(line)
     if problems:
-        print("refusing to write: no drift, every anchor found, every package cooked, every file must parse")
+        print("refusing to write: no drift, every anchor found, every file must parse")
         return 1
     names = ", ".join(os.path.basename(p) for p, _ in changed)
-    if not changed:
-        print("nothing to write: the Armory holds this file's rows" if not args.remove else "nothing to write: the rows are absent")
-        return 0
-    if args.check:
+    if args.check and changed:
         print("CHECK FAILED: %d file(s) differ from this file (%s); run --apply with the Kit and the game closed" % (len(changed), names))
-        return 1
-    if args.apply or args.remove:
+    elif changed and (args.apply or args.remove):
         for path, text in changed:
             write(path, text, apply=True, suffix=suffix)
         print("%s %d file(s): %s (backups: *%s)" % ("APPLIED" if args.apply else "REMOVED", len(changed), names, suffix))
-    else:
+    elif changed:
         print("dry run: %d file(s) would change (%s), all parse; nothing written (--apply to write, Kit and game closed)"
               % (len(changed), names))
+    elif not held:
+        print("nothing to write: the Armory holds this file's rows" if not args.remove else "nothing to write: the rows are absent")
+    for unit, installed in held:
+        if installed:
+            print("PROBLEM: the %s rows are in the Armory but its packages are missing (the PACKAGE lines above)" % unit.label)
+        else:
+            print("NOT WRITTEN: the %s rows were not written: its packages are missing (the PACKAGE lines above)" % unit.label)
+    if held or (args.check and changed):
+        return 1
     return 0
 
 

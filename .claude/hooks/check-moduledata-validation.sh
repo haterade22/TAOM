@@ -137,6 +137,7 @@ OUT=$(timeout -k 2 45 "$PY" tools/validate_moduledata.py \
         --code CREATURE_GEAR_OBTAINABLE --code BROKEN_FACTION_REF \
         --code TROOP_ID_REMOVED --code BROKEN_ROSTER_REF --code BROKEN_SETTLEMENT_REF \
         --code PRISON_SCENE_NOT_STEALTH --code TROOP_ITEM_ZERO_NOT_MAIN \
+        --code TROOP_WEAPON_IN_EXTRA_SLOT \
         2>"$ERR_FILE")
 RC=$?
 

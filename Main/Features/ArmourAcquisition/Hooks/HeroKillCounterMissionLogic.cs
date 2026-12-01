@@ -3,6 +3,7 @@ using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Encounters;
 using TaleWorlds.Core;
 using TaleWorlds.MountAndBlade;
+using TAOM.Core.Logging;
 
 namespace TAOM.Features.ArmourAcquisition.Hooks;
 
@@ -54,15 +55,18 @@ public sealed class HeroKillCounterMissionLogic : MissionLogic
 
     public override void OnAgentRemoved(Agent affectedAgent, Agent affectorAgent, AgentState agentState, KillingBlow blow)
     {
-        // Can arrive off the main thread (#634). The managed identity checks come first: a removal the hero did
-        // not cause reads no native memory (a mount's rider is a managed field), and the native enmity check runs
-        // only for the hero's own kills, never on a cached hero whose body the engine has since deleted.
-        var hero = _hero;
-        if (hero == null || affectedAgent == null || affectorAgent == null
-            || (affectorAgent != hero && !(affectorAgent.RiderAgent == hero && affectorAgent.IsMount)))
-            return;
-        if (HeroKillTally.Counts(agentState == AgentState.Killed, agentState == AgentState.Unconscious, _countsKnockouts)
-            && affectedAgent.IsHuman && affectedAgent.IsEnemyOf(hero))
-            _tally.Add(1);
+        GuardedRemoval.Run("ArmourAcquisition", "HeroKillCounterMissionLogic.OnAgentRemoved", () =>
+        {
+            // Can arrive off the main thread (#634). The managed identity checks come first: a removal the hero did
+            // not cause reads no native memory (a mount's rider is a managed field), and the native enmity check runs
+            // only for the hero's own kills, never on a cached hero whose body the engine has since deleted.
+            var hero = _hero;
+            if (hero == null || affectedAgent == null || affectorAgent == null
+                || (affectorAgent != hero && !(affectorAgent.RiderAgent == hero && affectorAgent.IsMount)))
+                return;
+            if (HeroKillTally.Counts(agentState == AgentState.Killed, agentState == AgentState.Unconscious, _countsKnockouts)
+                && affectedAgent.IsHuman && affectedAgent.IsEnemyOf(hero))
+                _tally.Add(1);
+        });
     }
 }

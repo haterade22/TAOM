@@ -25,6 +25,10 @@ together in the Modding Kit. A kit bash is one of four jobs:
 - build a whole scene from the owner's picture and cut it into pieces that serve elsewhere. Trees,
   water, terrain and natural rock stay with the editor.
 
+**A new method gets a trial first** (Mike, 2026-12-01): test a new build, sculpt or retopology
+method on one small part against its number target before a whole rebuild. Show him a result only
+when it meets its targets, or name each miss first.
+
 ## Execution model (read first)
 
 You run with the tool allowlist of the frontmatter and **cannot invoke skills or spawn agents**.

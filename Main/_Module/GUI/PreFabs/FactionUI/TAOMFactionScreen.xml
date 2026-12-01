@@ -48,9 +48,15 @@
         <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="800" SuggestedHeight="16" HorizontalAlignment="Center" VerticalAlignment="Top" MarginTop="214" Sprite="fs_divider_wide" />
 
         <!-- LEFT COLUMN: what the faction is -->
-        <Widget WidthSizePolicy="Fixed" HeightSizePolicy="StretchToParent" SuggestedWidth="480" HorizontalAlignment="Left" MarginLeft="96" MarginTop="322" MarginBottom="40" DataSource="{Selected}">
+        <!-- Scrolls like the right column (#1671): with the Troops section the longest kingdoms run past the bottom of a
+             1080p screen (the column has 630px between MarginTop 322 and MarginBottom 128; the Home button reaches 120px up from the bottom edge, so the clip area stops above it). -->
+        <Widget WidthSizePolicy="Fixed" HeightSizePolicy="StretchToParent" SuggestedWidth="480" HorizontalAlignment="Left" MarginLeft="96" MarginTop="322" MarginBottom="128" DataSource="{Selected}">
           <Children>
-            <ListPanel WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" StackLayout.LayoutMethod="VerticalTopToBottom">
+            <ScrollablePanel Id="LeftColumnScroll" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" AutoHideScrollBars="true" ClipRect="LeftClipRect" InnerPanel="LeftClipRect\LeftList" VerticalScrollbar="..\LeftScrollbar">
+              <Children>
+                <Widget Id="LeftClipRect" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" ClipContents="true">
+                  <Children>
+            <ListPanel Id="LeftList" WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" StackLayout.LayoutMethod="VerticalTopToBottom">
               <Children>
                 <RichTextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" Brush="Preview.BodyLeft" Text="@Description" />
 
@@ -94,8 +100,42 @@
 
                 <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="2" MarginTop="14" MarginBottom="10" Sprite="fs_divider_thin" />
                 <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" Brush="Preview.Difficulty" Text="@DifficultyText" />
+
+                <!-- troops (#1671): one row for each tier the kingdom names, Legendary first; the tier's name in its colour, then its roles.
+                     The text widget of the roles takes the rest of the row, so a long list wraps under itself. -->
+                <ListPanel IsVisible="@HasTroopRoles" WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" StackLayout.LayoutMethod="VerticalTopToBottom">
+                  <Children>
+                    <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="2" MarginTop="14" MarginBottom="10" Sprite="fs_divider_thin" />
+                    <FrontEndTextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" MarginBottom="8" Brush="Preview.Section" LocalizedText="{=taom_fui_troops}Troops" />
+                    <ListPanel DataSource="{TroopRoles}" WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" StackLayout.LayoutMethod="VerticalTopToBottom">
+                      <ItemTemplate>
+                        <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" MarginBottom="3">
+                          <Children>
+                            <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="14" SuggestedHeight="14" VerticalAlignment="Top" MarginTop="8" MarginLeft="1" Sprite="fs_bullet" />
+                            <ListPanel WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" MarginLeft="26" StackLayout.LayoutMethod="HorizontalLeftToRight">
+                              <Children>
+                                <TextWidget WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" MarginRight="8" Brush="Preview.RowPos" Brush.FontColor="@Color" Text="@TierName" />
+                                <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" Brush="Preview.BodyLeft" Brush.FontSize="20" Text="@Roles" />
+                              </Children>
+                            </ListPanel>
+                          </Children>
+                        </Widget>
+                      </ItemTemplate>
+                    </ListPanel>
+                  </Children>
+                </ListPanel>
               </Children>
             </ListPanel>
+                  </Children>
+                </Widget>
+              </Children>
+            </ScrollablePanel>
+            <ScrollbarWidget Id="LeftScrollbar" WidthSizePolicy="Fixed" HeightSizePolicy="StretchToParent" SuggestedWidth="6" HorizontalAlignment="Right" VerticalAlignment="Center" MarginTop="4" MarginBottom="4" AlignmentAxis="Vertical" Handle="LeftScrollbarHandle" MaxValue="100" MinValue="0">
+              <Children>
+                <Widget WidthSizePolicy="Fixed" HeightSizePolicy="StretchToParent" SuggestedWidth="3" HorizontalAlignment="Center" Sprite="BlankWhiteSquare_9" Color="#C9AB69FF" AlphaFactor="0.2" />
+                <ImageWidget Id="LeftScrollbarHandle" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedHeight="10" SuggestedWidth="6" HorizontalAlignment="Center" Brush="Preview.ScrollHandle" />
+              </Children>
+            </ScrollbarWidget>
           </Children>
         </Widget>
 

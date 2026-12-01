@@ -45,7 +45,7 @@ public class MarshalWordingTests
             "On an Advance, a company of yours whose soldiers mostly carry javelins or other throwing weapons stops short of the enemy and throws, then goes in to melee when most have thrown, when the enemy comes close or after 40 seconds standing. A company holding the line, holding its fire, on a fire mode or in a shield wall, circle, square or column advances as before. Default: on."),
         (SettingsFile, "taom_marshal_mcm_outlines", "Outlines"),
         (SettingsFile, "taom_marshal_mcm_outlines_hint",
-            "While the order panel is open, or while the show-indicators key (default Left Alt) is held, the soldiers of your selected companies wear a gold outline and an enemy company that one of them marks or charges wears a red one. Hold Mark, Do Not Move (default Left Ctrl) while you order a charge to mark an enemy company without moving: a mark steers archers and other ranged soldiers, and soldiers fighting hand to hand choose their own foe. This setting was renamed when its default changed to off, so a value you saved earlier was reset: turn it on again if you want it. Default: off."),
+            "While the order panel is open, or while the show-indicators key (default Left Alt) is held, the soldiers of your selected companies wear a gold outline and an enemy company that one of them marks or charges wears a red one. Hold Mark, Do Not Move (default Left Ctrl) while you order a charge to mark an enemy company without moving: a mark steers archers and other ranged soldiers, and soldiers fighting hand to hand choose their own foe. This setting was renamed when its default changed to off, so a value you saved earlier was reset: turn it on again if you want it. In the Seat with Command with the mouse on, selected companies wear the outline whatever this setting says. Default: off."),
     };
 
     // The key rows of global_strings.xml, by the engine's id (category and game key id), with the English each language file seeds.
@@ -216,7 +216,7 @@ public class MarshalWordingTests
     {
         var labels = new Dictionary<InputKey, string>
         {
-            [InputKey.LeftShift] = "Left Shift", [InputKey.LeftControl] = "Left Ctrl", [InputKey.LeftAlt] = "Left Alt", [InputKey.Comma] = "Comma", [InputKey.M] = "M", [InputKey.Period] = "Period",
+            [InputKey.LeftShift] = "Left Shift", [InputKey.LeftControl] = "Left Ctrl", [InputKey.LeftAlt] = "Left Alt", [InputKey.Comma] = "Comma", [InputKey.M] = "M", [InputKey.Period] = "Period", [InputKey.SemiColon] = "Semicolon", [InputKey.Apostrophe] = "Apostrophe", [InputKey.Space] = "Space",
         };
         var sut = new TaomMarshalHotKeyCategory();
         var rows = System.Xml.Linq.XDocument.Load(GlobalStrings()).Root!.Elements("string").ToList();
@@ -236,6 +236,7 @@ public class MarshalWordingTests
         {
             ("taom_marshal_mcm_enabled_hint", MarshalSettingsProvider.DefaultEnabled),
             ("taom_marshal_mcm_keep_array_hint", MarshalSettingsProvider.DefaultKeepArray),
+            ("taom_marshal_mcm_keep_shape_hint", MarshalSettingsProvider.DefaultKeepShape),
             ("taom_marshal_mcm_arrive_together_hint", MarshalSettingsProvider.DefaultArriveTogether),
             ("taom_marshal_mcm_outlines_hint", MarshalSettingsProvider.DefaultOutlines),
         };
@@ -261,5 +262,21 @@ public class MarshalWordingTests
         {
             StringAssert.DoesNotMatch(wording, new Regex("[\u2013\u2014{}]"), wording);
         }
+    }
+
+    [TestMethod]
+    public void TheKeepShapeHint_MatchesTheEnglishRow_AndStatesTheLoneDragRule()
+    {
+        const string key = "taom_marshal_mcm_keep_shape_hint";
+        var literal = LiteralIn(SettingsFile, key);
+        var rows = Rows(ModuleStrings(), key);
+
+        Assert.AreEqual(1, rows.Count, "one English row for " + key);
+        Assert.AreEqual(literal, rows[0]);
+        StringAssert.Contains(literal, "lone company");
+        StringAssert.Contains(literal, "side by side as in the base game");
+        Assert.IsFalse(literal.Contains("only while Keep the Array is on"));
+        Assert.IsFalse(literal.Contains("alone or in a group"));
+        StringAssert.DoesNotMatch(literal.Substring(key.Length + 3), new Regex("[\u2013\u2014{}]"));
     }
 }

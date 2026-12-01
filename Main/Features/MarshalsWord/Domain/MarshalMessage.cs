@@ -11,4 +11,6 @@ internal enum MarshalMessage
     HoldOn,
     HoldOff,
     WordGiven,
+    MarchAndFight,
+    Guard,
 }

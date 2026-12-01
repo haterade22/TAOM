@@ -42,6 +42,7 @@
 			<PartyTemplateStack min_value="1" max_value="16" troop="NPCCharacter.gundabad_tracker" />
 			<PartyTemplateStack min_value="1" max_value="15" troop="NPCCharacter.gundabad_bolgs_ironfang" />
 			<PartyTemplateStack min_value="1" max_value="15" troop="NPCCharacter.gundabad_dread_rider_of_the_tower" />
+			<PartyTemplateStack min_value="0" max_value="2" troop="NPCCharacter.gundabad_mountain_troll" />
 		</stacks>
 	</MBPartyTemplate>
 
@@ -173,16 +174,16 @@
 			<PartyTemplateStack min_value="1" max_value="3" troop="NPCCharacter.iron_hills_reg_axe_warrior" />
 			<!-- Ironpass Line -->
 			<PartyTemplateStack min_value="2" max_value="4" troop="NPCCharacter.ironpass_recruit" />
-			<PartyTemplateStack min_value="2" max_value="5" troop="NPCCharacter.ironpass_warrior" />
-			<PartyTemplateStack min_value="1" max_value="4" troop="NPCCharacter.ironpass_infantry" />
-			<PartyTemplateStack min_value="1" max_value="4" troop="NPCCharacter.ironpass_arbalest" />
-			<PartyTemplateStack min_value="1" max_value="4" troop="NPCCharacter.ironpass_axeman" />
+			<PartyTemplateStack min_value="2" max_value="4" troop="NPCCharacter.ironpass_warrior" />
+			<PartyTemplateStack min_value="1" max_value="3" troop="NPCCharacter.ironpass_infantry" />
+			<PartyTemplateStack min_value="1" max_value="3" troop="NPCCharacter.ironpass_arbalest" />
+			<PartyTemplateStack min_value="1" max_value="3" troop="NPCCharacter.ironpass_axeman" />
 			<!-- Ironpass Ram Cavalry (#515) -->
 			<PartyTemplateStack min_value="1" max_value="3" troop="NPCCharacter.ironpass_ram_herder" />
-			<PartyTemplateStack min_value="0" max_value="3" troop="NPCCharacter.ironpass_ram_rider" />
-			<PartyTemplateStack min_value="0" max_value="3" troop="NPCCharacter.ironpass_goat_charger" />
-			<PartyTemplateStack min_value="0" max_value="3" troop="NPCCharacter.ironpass_ram_breaker" />
-			<PartyTemplateStack min_value="0" max_value="3" troop="NPCCharacter.ironpass_ram_vanguard" />
+			<PartyTemplateStack min_value="0" max_value="2" troop="NPCCharacter.ironpass_ram_rider" />
+			<PartyTemplateStack min_value="0" max_value="2" troop="NPCCharacter.ironpass_goat_charger" />
+			<PartyTemplateStack min_value="0" max_value="2" troop="NPCCharacter.ironpass_ram_breaker" />
+			<PartyTemplateStack min_value="0" max_value="2" troop="NPCCharacter.ironpass_ram_vanguard" />
 			<PartyTemplateStack min_value="0" max_value="2" troop="NPCCharacter.ironpass_ram_marshal" />
 			<!-- Oathsworn Line (rare) -->
 			<PartyTemplateStack min_value="1" max_value="4" troop="NPCCharacter.erebor_oathsworn" />
@@ -200,6 +201,8 @@
 			<PartyTemplateStack min_value="2" max_value="4" troop="NPCCharacter.iron_hills_noble_hammer_guard" />
 			<PartyTemplateStack min_value="1" max_value="3" troop="NPCCharacter.iron_hills_noble_anvilguard" />
 			<PartyTemplateStack min_value="1" max_value="3" troop="NPCCharacter.iron_hills_noble_ironbreaker" />
+			<PartyTemplateStack min_value="0" max_value="2" troop="NPCCharacter.ironpass_war_chariot" />
+			<PartyTemplateStack min_value="0" max_value="1" troop="NPCCharacter.ironpass_steel_chariot" />
 		</stacks>
 	</MBPartyTemplate>
 
@@ -239,6 +242,7 @@
 			<PartyTemplateStack min_value="3" max_value="3" troop="NPCCharacter.erebor_noble_veteran_archer" />
 			<PartyTemplateStack min_value="2" max_value="2" troop="NPCCharacter.erebor_oathsworn" />
 			<PartyTemplateStack min_value="2" max_value="2" troop="NPCCharacter.ironpass_ram_vanguard" />
+			<PartyTemplateStack min_value="1" max_value="1" troop="NPCCharacter.ironpass_war_chariot" />
 		</stacks>
 	</MBPartyTemplate>
 
@@ -256,6 +260,7 @@
 			<PartyTemplateStack min_value="3" max_value="3" troop="NPCCharacter.erebor_oathsworn_legionary" />
 			<PartyTemplateStack min_value="2" max_value="2" troop="NPCCharacter.erebor_noble_shield_breaker" />
 			<PartyTemplateStack min_value="1" max_value="1" troop="NPCCharacter.ironpass_ram_marshal" />
+			<PartyTemplateStack min_value="1" max_value="1" troop="NPCCharacter.ironpass_steel_chariot" />
 		</stacks>
 	</MBPartyTemplate>
 
@@ -302,7 +307,7 @@
 			<PartyTemplateStack min_value="2" max_value="7" troop="NPCCharacter.dg_uruk_fell_infantry" />
 			<PartyTemplateStack min_value="2" max_value="7" troop="NPCCharacter.dg_uruk_bowman" />
 			<PartyTemplateStack min_value="2" max_value="7" troop="NPCCharacter.dg_warg_scout" />
-			<PartyTemplateStack min_value="1" max_value="7" troop="NPCCharacter.dg_uruk_black_guard" />
+			<PartyTemplateStack min_value="1" max_value="6" troop="NPCCharacter.dg_uruk_black_guard" />
 			<PartyTemplateStack min_value="1" max_value="7" troop="NPCCharacter.dg_warg_raider" />
 			<PartyTemplateStack min_value="1" max_value="7" troop="NPCCharacter.dg_uruk_black_slayer" />
 			<PartyTemplateStack min_value="1" max_value="7" troop="NPCCharacter.dg_fell_warg_rider" />
@@ -317,6 +322,7 @@
 			<PartyTemplateStack min_value="1" max_value="7" troop="NPCCharacter.dg_khamul_veiled_guard" />
 			<PartyTemplateStack min_value="1" max_value="7" troop="NPCCharacter.dg_khamul_veiled_reaper" />
 			<PartyTemplateStack min_value="1" max_value="7" troop="NPCCharacter.dg_khamul_veiled_marksman" />
+			<PartyTemplateStack min_value="0" max_value="1" troop="NPCCharacter.rhun_khamul_black_chariot" />
 		</stacks>
 	</MBPartyTemplate>
 
@@ -1180,11 +1186,13 @@
 			<PartyTemplateStack min_value="10" max_value="28" troop="NPCCharacter.loke_rim_initiate" />
 			<PartyTemplateStack min_value="5" max_value="26" troop="NPCCharacter.loke_rim_footman" />
 			<PartyTemplateStack min_value="5" max_value="26" troop="NPCCharacter.loke_rim_shieldguard" />
-			<PartyTemplateStack min_value="3" max_value="25" troop="NPCCharacter.loke_rim_marksman" />
-			<PartyTemplateStack min_value="2" max_value="24" troop="NPCCharacter.loke_rim_cavalry" />
-			<PartyTemplateStack min_value="1" max_value="23" troop="NPCCharacter.loke_rim_gilded_shieldguard" />
-			<PartyTemplateStack min_value="2" max_value="24" troop="NPCCharacter.black_sun_trainee" />
-			<PartyTemplateStack min_value="2" max_value="24" troop="NPCCharacter.darkhun_recruit" />
+			<PartyTemplateStack min_value="3" max_value="26" troop="NPCCharacter.loke_rim_marksman" />
+			<PartyTemplateStack min_value="2" max_value="23" troop="NPCCharacter.loke_rim_cavalry" />
+			<PartyTemplateStack min_value="1" max_value="22" troop="NPCCharacter.loke_rim_gilded_shieldguard" />
+			<PartyTemplateStack min_value="2" max_value="23" troop="NPCCharacter.black_sun_trainee" />
+			<PartyTemplateStack min_value="2" max_value="23" troop="NPCCharacter.darkhun_recruit" />
+			<PartyTemplateStack min_value="0" max_value="2" troop="NPCCharacter.wainrider_swift_chariot" />
+			<PartyTemplateStack min_value="0" max_value="1" troop="NPCCharacter.wainrider_warlord_chariot" />
 		</stacks>
 	</MBPartyTemplate>
 
@@ -1219,6 +1227,7 @@
 			<PartyTemplateStack min_value="3" max_value="6" troop="NPCCharacter.loke_rim_gilded_champion" />
 			<PartyTemplateStack min_value="3" max_value="6" troop="NPCCharacter.loke_rim_gilded_marksman" />
 			<PartyTemplateStack min_value="2" max_value="4" troop="NPCCharacter.loke_rim_gilded_cataphract" />
+			<PartyTemplateStack min_value="1" max_value="1" troop="NPCCharacter.wainrider_swift_chariot" />
 		</stacks>
 	</MBPartyTemplate>
 
@@ -1234,6 +1243,7 @@
 		<stacks>
 			<PartyTemplateStack min_value="1" max_value="1" troop="NPCCharacter.loke_rim_gilded_cataphract" />
 			<PartyTemplateStack min_value="5" max_value="5" troop="NPCCharacter.loke_rim_gilded_shieldguard" />
+			<PartyTemplateStack min_value="1" max_value="1" troop="NPCCharacter.rhun_khamul_black_chariot" />
 		</stacks>
 	</MBPartyTemplate>
 
@@ -2053,7 +2063,7 @@
 		<stacks>
 			<PartyTemplateStack min_value="2" max_value="22" troop="NPCCharacter.dg_goblin_slave" />
 			<PartyTemplateStack min_value="2" max_value="22" troop="NPCCharacter.dg_goblin_crawler" />
-			<PartyTemplateStack min_value="1" max_value="22" troop="NPCCharacter.dg_orc_warrior" />
+			<PartyTemplateStack min_value="1" max_value="21" troop="NPCCharacter.dg_orc_warrior" />
 			<PartyTemplateStack min_value="1" max_value="22" troop="NPCCharacter.dg_uruk_veteran_warrior" />
 			<PartyTemplateStack min_value="0" max_value="21" troop="NPCCharacter.dg_khamul_shadow_disciple" />
 			<PartyTemplateStack min_value="2" max_value="22" troop="NPCCharacter.dg_goblin_hunter" />
@@ -2063,6 +2073,7 @@
 			<PartyTemplateStack min_value="2" max_value="22" troop="NPCCharacter.dg_warg_scout" />
 			<PartyTemplateStack min_value="0" max_value="21" troop="NPCCharacter.dg_khamul_veiled_knight" />
 			<PartyTemplateStack min_value="2" max_value="22" troop="NPCCharacter.dg_warg_red_fang" />
+			<PartyTemplateStack min_value="0" max_value="1" troop="NPCCharacter.rhun_khamul_black_chariot" />
 		</stacks>
 	</MBPartyTemplate>
 
@@ -2327,9 +2338,9 @@
 			<PartyTemplateStack min_value="2" max_value="17" troop="NPCCharacter.erebor_militia_spearman" />
 			<PartyTemplateStack min_value="2" max_value="17" troop="NPCCharacter.erebor_reg_miner" />
 			<PartyTemplateStack min_value="2" max_value="17" troop="NPCCharacter.iron_hills_reg_recruit" />
-			<PartyTemplateStack min_value="1" max_value="18" troop="NPCCharacter.iron_hills_noble_swordsman" />
-			<PartyTemplateStack min_value="1" max_value="18" troop="NPCCharacter.erebor_reg_fighter" />
-			<PartyTemplateStack min_value="0" max_value="18" troop="NPCCharacter.iron_hills_noble_hammer_guard" />
+			<PartyTemplateStack min_value="1" max_value="17" troop="NPCCharacter.iron_hills_noble_swordsman" />
+			<PartyTemplateStack min_value="1" max_value="17" troop="NPCCharacter.erebor_reg_fighter" />
+			<PartyTemplateStack min_value="0" max_value="17" troop="NPCCharacter.iron_hills_noble_hammer_guard" />
 			<PartyTemplateStack min_value="0" max_value="17" troop="NPCCharacter.erebor_noble_shield_guard" />
 			<PartyTemplateStack min_value="2" max_value="17" troop="NPCCharacter.erebor_militia_archer" />
 			<PartyTemplateStack min_value="2" max_value="17" troop="NPCCharacter.erebor_militia_veteran_archer" />
@@ -2338,6 +2349,8 @@
 			<PartyTemplateStack min_value="0" max_value="16" troop="NPCCharacter.ironpass_veteran_arbalest" />
 			<PartyTemplateStack min_value="0" max_value="6" troop="NPCCharacter.ironpass_ram_rider" />
 			<PartyTemplateStack min_value="0" max_value="6" troop="NPCCharacter.ironpass_goat_charger" />
+			<PartyTemplateStack min_value="0" max_value="2" troop="NPCCharacter.ironpass_war_chariot" />
+			<PartyTemplateStack min_value="0" max_value="1" troop="NPCCharacter.ironpass_steel_chariot" />
 		</stacks>
 	</MBPartyTemplate>
 
@@ -2347,16 +2360,18 @@
 			<PartyTemplateStack min_value="2" max_value="17" troop="NPCCharacter.iron_hills_reg_recruit" />
 			<PartyTemplateStack min_value="2" max_value="17" troop="NPCCharacter.ironpass_recruit" />
 			<PartyTemplateStack min_value="2" max_value="17" troop="NPCCharacter.erebor_militia_veteran_spearman" />
-			<PartyTemplateStack min_value="1" max_value="18" troop="NPCCharacter.erebor_reg_fighter" />
-			<PartyTemplateStack min_value="1" max_value="18" troop="NPCCharacter.erebor_noble_infantry" />
+			<PartyTemplateStack min_value="1" max_value="17" troop="NPCCharacter.erebor_reg_fighter" />
+			<PartyTemplateStack min_value="1" max_value="17" troop="NPCCharacter.erebor_noble_infantry" />
 			<PartyTemplateStack min_value="1" max_value="18" troop="NPCCharacter.iron_hills_reg_fighter" />
 			<PartyTemplateStack min_value="1" max_value="18" troop="NPCCharacter.ironpass_axeman" />
-			<PartyTemplateStack min_value="0" max_value="18" troop="NPCCharacter.erebor_noble_shield_guard" />
+			<PartyTemplateStack min_value="0" max_value="17" troop="NPCCharacter.erebor_noble_shield_guard" />
 			<PartyTemplateStack min_value="0" max_value="17" troop="NPCCharacter.erebor_noble_veteran_axe_guard" />
 			<PartyTemplateStack min_value="2" max_value="17" troop="NPCCharacter.erebor_militia_veteran_archer" />
 			<PartyTemplateStack min_value="0" max_value="16" troop="NPCCharacter.iron_hills_noble_sharpshooter" />
 			<PartyTemplateStack min_value="0" max_value="6" troop="NPCCharacter.ironpass_ram_rider" />
 			<PartyTemplateStack min_value="0" max_value="6" troop="NPCCharacter.ironpass_goat_charger" />
+			<PartyTemplateStack min_value="0" max_value="2" troop="NPCCharacter.ironpass_war_chariot" />
+			<PartyTemplateStack min_value="0" max_value="1" troop="NPCCharacter.ironpass_steel_chariot" />
 		</stacks>
 	</MBPartyTemplate>
 
@@ -2364,9 +2379,9 @@
 		<stacks>
 			<PartyTemplateStack min_value="2" max_value="17" troop="NPCCharacter.iron_hills_reg_recruit" />
 			<PartyTemplateStack min_value="2" max_value="17" troop="NPCCharacter.ironpass_recruit" />
-			<PartyTemplateStack min_value="1" max_value="18" troop="NPCCharacter.erebor_noble_infantry" />
-			<PartyTemplateStack min_value="1" max_value="18" troop="NPCCharacter.iron_hills_reg_fighter" />
-			<PartyTemplateStack min_value="0" max_value="18" troop="NPCCharacter.erebor_noble_veteran_axe_guard" />
+			<PartyTemplateStack min_value="1" max_value="17" troop="NPCCharacter.erebor_noble_infantry" />
+			<PartyTemplateStack min_value="1" max_value="17" troop="NPCCharacter.iron_hills_reg_fighter" />
+			<PartyTemplateStack min_value="0" max_value="17" troop="NPCCharacter.erebor_noble_veteran_axe_guard" />
 			<PartyTemplateStack min_value="2" max_value="17" troop="NPCCharacter.erebor_reg_skirmisher" />
 			<PartyTemplateStack min_value="2" max_value="17" troop="NPCCharacter.erebor_noble_ranger" />
 			<PartyTemplateStack min_value="2" max_value="17" troop="NPCCharacter.iron_hills_reg_skirmisher" />
@@ -2376,6 +2391,8 @@
 			<PartyTemplateStack min_value="0" max_value="16" troop="NPCCharacter.ironpass_sharpshooter" />
 			<PartyTemplateStack min_value="0" max_value="6" troop="NPCCharacter.ironpass_ram_rider" />
 			<PartyTemplateStack min_value="0" max_value="6" troop="NPCCharacter.ironpass_ram_breaker" />
+			<PartyTemplateStack min_value="0" max_value="2" troop="NPCCharacter.ironpass_war_chariot" />
+			<PartyTemplateStack min_value="0" max_value="1" troop="NPCCharacter.ironpass_steel_chariot" />
 		</stacks>
 	</MBPartyTemplate>
 
@@ -2384,17 +2401,19 @@
 			<PartyTemplateStack min_value="1" max_value="18" troop="NPCCharacter.iron_hills_reg_fighter" />
 			<PartyTemplateStack min_value="1" max_value="18" troop="NPCCharacter.ironpass_axeman" />
 			<PartyTemplateStack min_value="1" max_value="17" troop="NPCCharacter.iron_hills_noble_infantry" />
-			<PartyTemplateStack min_value="0" max_value="18" troop="NPCCharacter.erebor_oathsworn" />
-			<PartyTemplateStack min_value="0" max_value="18" troop="NPCCharacter.ironpass_mountain_guard" />
+			<PartyTemplateStack min_value="0" max_value="17" troop="NPCCharacter.erebor_oathsworn" />
+			<PartyTemplateStack min_value="0" max_value="17" troop="NPCCharacter.ironpass_mountain_guard" />
 			<PartyTemplateStack min_value="0" max_value="16" troop="NPCCharacter.iron_hills_noble_shield_guard" />
 			<PartyTemplateStack min_value="0" max_value="16" troop="NPCCharacter.iron_hills_noble_anvilguard" />
 			<PartyTemplateStack min_value="1" max_value="17" troop="NPCCharacter.erebor_noble_archer" />
 			<PartyTemplateStack min_value="1" max_value="17" troop="NPCCharacter.iron_hills_reg_bowman" />
 			<PartyTemplateStack min_value="1" max_value="17" troop="NPCCharacter.ironpass_arbalest" />
-			<PartyTemplateStack min_value="0" max_value="18" troop="NPCCharacter.ironpass_sharpshooter" />
+			<PartyTemplateStack min_value="0" max_value="17" troop="NPCCharacter.ironpass_sharpshooter" />
 			<PartyTemplateStack min_value="0" max_value="18" troop="NPCCharacter.iron_hills_noble_veteran_sharpshooter" />
 			<PartyTemplateStack min_value="0" max_value="6" troop="NPCCharacter.ironpass_goat_charger" />
 			<PartyTemplateStack min_value="0" max_value="6" troop="NPCCharacter.ironpass_ram_breaker" />
+			<PartyTemplateStack min_value="0" max_value="2" troop="NPCCharacter.ironpass_war_chariot" />
+			<PartyTemplateStack min_value="0" max_value="1" troop="NPCCharacter.ironpass_steel_chariot" />
 		</stacks>
 	</MBPartyTemplate>
 
@@ -2402,18 +2421,20 @@
 		<stacks>
 			<PartyTemplateStack min_value="2" max_value="17" troop="NPCCharacter.erebor_militia_veteran_spearman" />
 			<PartyTemplateStack min_value="2" max_value="17" troop="NPCCharacter.erebor_reg_militia" />
-			<PartyTemplateStack min_value="1" max_value="18" troop="NPCCharacter.ironpass_axeman" />
-			<PartyTemplateStack min_value="0" max_value="17" troop="NPCCharacter.ironpass_mountain_guard" />
+			<PartyTemplateStack min_value="1" max_value="17" troop="NPCCharacter.ironpass_axeman" />
+			<PartyTemplateStack min_value="0" max_value="16" troop="NPCCharacter.ironpass_mountain_guard" />
 			<PartyTemplateStack min_value="2" max_value="17" troop="NPCCharacter.iron_hills_reg_skirmisher" />
 			<PartyTemplateStack min_value="2" max_value="17" troop="NPCCharacter.erebor_militia_archer" />
 			<PartyTemplateStack min_value="2" max_value="17" troop="NPCCharacter.erebor_militia_veteran_archer" />
 			<PartyTemplateStack min_value="2" max_value="17" troop="NPCCharacter.erebor_reg_skirmisher" />
 			<PartyTemplateStack min_value="1" max_value="18" troop="NPCCharacter.iron_hills_reg_bowman" />
 			<PartyTemplateStack min_value="1" max_value="18" troop="NPCCharacter.ironpass_arbalest" />
-			<PartyTemplateStack min_value="0" max_value="18" troop="NPCCharacter.iron_hills_noble_veteran_sharpshooter" />
+			<PartyTemplateStack min_value="0" max_value="17" troop="NPCCharacter.iron_hills_noble_veteran_sharpshooter" />
 			<PartyTemplateStack min_value="0" max_value="17" troop="NPCCharacter.ironpass_veteran_arbalest" />
 			<PartyTemplateStack min_value="0" max_value="6" troop="NPCCharacter.ironpass_goat_charger" />
 			<PartyTemplateStack min_value="0" max_value="6" troop="NPCCharacter.ironpass_ram_breaker" />
+			<PartyTemplateStack min_value="0" max_value="2" troop="NPCCharacter.ironpass_war_chariot" />
+			<PartyTemplateStack min_value="0" max_value="1" troop="NPCCharacter.ironpass_steel_chariot" />
 		</stacks>
 	</MBPartyTemplate>
 
@@ -2422,9 +2443,9 @@
 			<PartyTemplateStack min_value="2" max_value="17" troop="NPCCharacter.erebor_reg_militia" />
 			<PartyTemplateStack min_value="2" max_value="17" troop="NPCCharacter.erebor_noble" />
 			<PartyTemplateStack min_value="2" max_value="17" troop="NPCCharacter.iron_hills_reg_militia" />
-			<PartyTemplateStack min_value="1" max_value="18" troop="NPCCharacter.iron_hills_noble_infantry" />
-			<PartyTemplateStack min_value="1" max_value="18" troop="NPCCharacter.erebor_reg_mattock_warrior" />
-			<PartyTemplateStack min_value="0" max_value="18" troop="NPCCharacter.iron_hills_noble_shield_guard" />
+			<PartyTemplateStack min_value="1" max_value="17" troop="NPCCharacter.iron_hills_noble_infantry" />
+			<PartyTemplateStack min_value="1" max_value="17" troop="NPCCharacter.erebor_reg_mattock_warrior" />
+			<PartyTemplateStack min_value="0" max_value="17" troop="NPCCharacter.iron_hills_noble_shield_guard" />
 			<PartyTemplateStack min_value="0" max_value="17" troop="NPCCharacter.iron_hills_noble_anvilguard" />
 			<PartyTemplateStack min_value="2" max_value="17" troop="NPCCharacter.erebor_militia_archer" />
 			<PartyTemplateStack min_value="2" max_value="17" troop="NPCCharacter.erebor_militia_veteran_archer" />
@@ -2433,6 +2454,8 @@
 			<PartyTemplateStack min_value="0" max_value="16" troop="NPCCharacter.ironpass_veteran_arbalest" />
 			<PartyTemplateStack min_value="0" max_value="6" troop="NPCCharacter.ironpass_ram_breaker" />
 			<PartyTemplateStack min_value="0" max_value="6" troop="NPCCharacter.ironpass_ram_marshal" />
+			<PartyTemplateStack min_value="0" max_value="2" troop="NPCCharacter.ironpass_war_chariot" />
+			<PartyTemplateStack min_value="0" max_value="1" troop="NPCCharacter.ironpass_steel_chariot" />
 		</stacks>
 	</MBPartyTemplate>
 
@@ -2442,16 +2465,18 @@
 			<PartyTemplateStack min_value="2" max_value="17" troop="NPCCharacter.iron_hills_reg_militia" />
 			<PartyTemplateStack min_value="2" max_value="17" troop="NPCCharacter.ironpass_warrior" />
 			<PartyTemplateStack min_value="2" max_value="17" troop="NPCCharacter.iron_hills_noble" />
-			<PartyTemplateStack min_value="1" max_value="18" troop="NPCCharacter.erebor_reg_mattock_warrior" />
-			<PartyTemplateStack min_value="1" max_value="18" troop="NPCCharacter.erebor_reg_warrior" />
+			<PartyTemplateStack min_value="1" max_value="17" troop="NPCCharacter.erebor_reg_mattock_warrior" />
+			<PartyTemplateStack min_value="1" max_value="17" troop="NPCCharacter.erebor_reg_warrior" />
 			<PartyTemplateStack min_value="1" max_value="18" troop="NPCCharacter.erebor_noble_guard" />
 			<PartyTemplateStack min_value="1" max_value="18" troop="NPCCharacter.erebor_noble_axe_guard" />
-			<PartyTemplateStack min_value="0" max_value="18" troop="NPCCharacter.iron_hills_noble_anvilguard" />
+			<PartyTemplateStack min_value="0" max_value="17" troop="NPCCharacter.iron_hills_noble_anvilguard" />
 			<PartyTemplateStack min_value="0" max_value="17" troop="NPCCharacter.erebor_noble_gate_warden" />
 			<PartyTemplateStack min_value="2" max_value="17" troop="NPCCharacter.erebor_militia_veteran_archer" />
 			<PartyTemplateStack min_value="0" max_value="16" troop="NPCCharacter.iron_hills_noble_sharpshooter" />
 			<PartyTemplateStack min_value="0" max_value="6" troop="NPCCharacter.ironpass_ram_breaker" />
 			<PartyTemplateStack min_value="0" max_value="6" troop="NPCCharacter.ironpass_ram_marshal" />
+			<PartyTemplateStack min_value="0" max_value="2" troop="NPCCharacter.ironpass_war_chariot" />
+			<PartyTemplateStack min_value="0" max_value="1" troop="NPCCharacter.ironpass_steel_chariot" />
 		</stacks>
 	</MBPartyTemplate>
 
@@ -2632,6 +2657,7 @@
 			<PartyTemplateStack min_value="0" max_value="20" troop="NPCCharacter.gundabad_dread_rider_of_the_tower" />
 			<PartyTemplateStack min_value="2" max_value="20" troop="NPCCharacter.gundabad_scout" />
 			<PartyTemplateStack min_value="0" max_value="20" troop="NPCCharacter.gundabad_despoiler_of_the_vale" />
+			<PartyTemplateStack min_value="0" max_value="2" troop="NPCCharacter.gundabad_mountain_troll" />
 		</stacks>
 	</MBPartyTemplate>
 
@@ -2651,6 +2677,7 @@
 			<PartyTemplateStack min_value="0" max_value="18" troop="NPCCharacter.gundabad_dread_rider_of_the_tower" />
 			<PartyTemplateStack min_value="2" max_value="19" troop="NPCCharacter.gundabad_scout" />
 			<PartyTemplateStack min_value="0" max_value="18" troop="NPCCharacter.gundabad_despoiler_of_the_vale" />
+			<PartyTemplateStack min_value="0" max_value="2" troop="NPCCharacter.gundabad_mountain_troll" />
 		</stacks>
 	</MBPartyTemplate>
 
@@ -2670,6 +2697,7 @@
 			<PartyTemplateStack min_value="0" max_value="18" troop="NPCCharacter.gundabad_dread_rider_of_the_tower" />
 			<PartyTemplateStack min_value="2" max_value="19" troop="NPCCharacter.gundabad_scout" />
 			<PartyTemplateStack min_value="0" max_value="18" troop="NPCCharacter.gundabad_despoiler_of_the_vale" />
+			<PartyTemplateStack min_value="0" max_value="2" troop="NPCCharacter.gundabad_mountain_troll" />
 		</stacks>
 	</MBPartyTemplate>
 
@@ -2686,6 +2714,7 @@
 			<PartyTemplateStack min_value="0" max_value="23" troop="NPCCharacter.gundabad_dread_rider_of_the_tower" />
 			<PartyTemplateStack min_value="2" max_value="24" troop="NPCCharacter.gundabad_scout" />
 			<PartyTemplateStack min_value="0" max_value="23" troop="NPCCharacter.gundabad_despoiler_of_the_vale" />
+			<PartyTemplateStack min_value="0" max_value="2" troop="NPCCharacter.gundabad_mountain_troll" />
 		</stacks>
 	</MBPartyTemplate>
 
@@ -2702,6 +2731,7 @@
 			<PartyTemplateStack min_value="1" max_value="24" troop="NPCCharacter.gundabad_tracker" />
 			<PartyTemplateStack min_value="0" max_value="23" troop="NPCCharacter.gundabad_dread_rider_of_the_tower" />
 			<PartyTemplateStack min_value="0" max_value="23" troop="NPCCharacter.gundabad_despoiler_of_the_vale" />
+			<PartyTemplateStack min_value="0" max_value="2" troop="NPCCharacter.gundabad_mountain_troll" />
 		</stacks>
 	</MBPartyTemplate>
 
@@ -3405,7 +3435,7 @@
 
 	<MBPartyTemplate id="kingdom_hero_party_rhun_khuzait_1_template">
 		<stacks>
-			<PartyTemplateStack min_value="2" max_value="16" troop="NPCCharacter.easterling_recruit" />
+			<PartyTemplateStack min_value="2" max_value="15" troop="NPCCharacter.easterling_recruit" />
 			<PartyTemplateStack min_value="2" max_value="16" troop="NPCCharacter.balcoth_volunteer" />
 			<PartyTemplateStack min_value="1" max_value="15" troop="NPCCharacter.balcoth_axeman" />
 			<PartyTemplateStack min_value="1" max_value="15" troop="NPCCharacter.far_rhun_infantry" />
@@ -3413,17 +3443,20 @@
 			<PartyTemplateStack min_value="2" max_value="16" troop="NPCCharacter.easterling_bowman" />
 			<PartyTemplateStack min_value="2" max_value="16" troop="NPCCharacter.rhun_militia_archer" />
 			<PartyTemplateStack min_value="1" max_value="15" troop="NPCCharacter.sagarun_skirmisher" />
-			<PartyTemplateStack min_value="0" max_value="15" troop="NPCCharacter.dragon_wrath_archer" />
+			<PartyTemplateStack min_value="0" max_value="14" troop="NPCCharacter.dragon_wrath_archer" />
 			<PartyTemplateStack min_value="2" max_value="16" troop="NPCCharacter.kharaghul_youth" />
-			<PartyTemplateStack min_value="0" max_value="15" troop="NPCCharacter.kharaghul_ashkur_nokor" />
+			<PartyTemplateStack min_value="0" max_value="14" troop="NPCCharacter.kharaghul_ashkur_nokor" />
 			<PartyTemplateStack min_value="2" max_value="16" troop="NPCCharacter.kharaghul_horse_scout" />
-			<PartyTemplateStack min_value="0" max_value="15" troop="NPCCharacter.kharaghul_keshig" />
+			<PartyTemplateStack min_value="0" max_value="14" troop="NPCCharacter.kharaghul_keshig" />
+			<PartyTemplateStack min_value="0" max_value="2" troop="NPCCharacter.wainrider_swift_chariot" />
+			<PartyTemplateStack min_value="0" max_value="1" troop="NPCCharacter.wainrider_warlord_chariot" />
+			<PartyTemplateStack min_value="0" max_value="1" troop="NPCCharacter.rhun_khamul_black_chariot" />
 		</stacks>
 	</MBPartyTemplate>
 
 	<MBPartyTemplate id="kingdom_hero_party_rhun_khuzait_10_template">
 		<stacks>
-			<PartyTemplateStack min_value="2" max_value="15" troop="NPCCharacter.balcoth_volunteer" />
+			<PartyTemplateStack min_value="2" max_value="14" troop="NPCCharacter.balcoth_volunteer" />
 			<PartyTemplateStack min_value="2" max_value="15" troop="NPCCharacter.far_rhun_levy" />
 			<PartyTemplateStack min_value="2" max_value="15" troop="NPCCharacter.sagarun_deckhand" />
 			<PartyTemplateStack min_value="2" max_value="15" troop="NPCCharacter.easterling_militia" />
@@ -3432,31 +3465,35 @@
 			<PartyTemplateStack min_value="0" max_value="13" troop="NPCCharacter.loke_rim_shieldguard" />
 			<PartyTemplateStack min_value="0" max_value="13" troop="NPCCharacter.loke_rim_maceman" />
 			<PartyTemplateStack min_value="2" max_value="15" troop="NPCCharacter.rhun_militia_archer" />
-			<PartyTemplateStack min_value="0" max_value="14" troop="NPCCharacter.black_sun_longbowman" />
+			<PartyTemplateStack min_value="0" max_value="13" troop="NPCCharacter.black_sun_longbowman" />
 			<PartyTemplateStack min_value="2" max_value="15" troop="NPCCharacter.far_rhun_horseman" />
-			<PartyTemplateStack min_value="0" max_value="14" troop="NPCCharacter.loke_rim_gilded_cataphract" />
+			<PartyTemplateStack min_value="0" max_value="13" troop="NPCCharacter.loke_rim_gilded_cataphract" />
 			<PartyTemplateStack min_value="2" max_value="15" troop="NPCCharacter.balcoth_horse_archer" />
 			<PartyTemplateStack min_value="0" max_value="13" troop="NPCCharacter.kharaghul_karash_keshig" />
+			<PartyTemplateStack min_value="0" max_value="2" troop="NPCCharacter.wainrider_swift_chariot" />
+			<PartyTemplateStack min_value="0" max_value="1" troop="NPCCharacter.wainrider_warlord_chariot" />
 		</stacks>
 	</MBPartyTemplate>
 
 	<MBPartyTemplate id="kingdom_hero_party_rhun_khuzait_11_template">
 		<stacks>
-			<PartyTemplateStack min_value="2" max_value="14" troop="NPCCharacter.far_rhun_levy" />
+			<PartyTemplateStack min_value="2" max_value="13" troop="NPCCharacter.far_rhun_levy" />
 			<PartyTemplateStack min_value="2" max_value="14" troop="NPCCharacter.sagarun_deckhand" />
 			<PartyTemplateStack min_value="1" max_value="13" troop="NPCCharacter.easterling_swordsman_new" />
 			<PartyTemplateStack min_value="1" max_value="13" troop="NPCCharacter.easterling_halberdier_new" />
-			<PartyTemplateStack min_value="0" max_value="14" troop="NPCCharacter.loke_rim_maceman" />
+			<PartyTemplateStack min_value="0" max_value="13" troop="NPCCharacter.loke_rim_maceman" />
 			<PartyTemplateStack min_value="2" max_value="14" troop="NPCCharacter.easterling_skirmisher_new" />
 			<PartyTemplateStack min_value="2" max_value="14" troop="NPCCharacter.rhun_militia_veteran_archer" />
 			<PartyTemplateStack min_value="2" max_value="14" troop="NPCCharacter.balcoth_archer" />
 			<PartyTemplateStack min_value="1" max_value="13" troop="NPCCharacter.easterling_veteran_archer_new" />
-			<PartyTemplateStack min_value="0" max_value="13" troop="NPCCharacter.sagarun_storm_helmed_naffatun" />
+			<PartyTemplateStack min_value="0" max_value="12" troop="NPCCharacter.sagarun_storm_helmed_naffatun" />
 			<PartyTemplateStack min_value="0" max_value="12" troop="NPCCharacter.sagarun_storm_marked_arbalest" />
 			<PartyTemplateStack min_value="2" max_value="14" troop="NPCCharacter.kharaghul_rider" />
 			<PartyTemplateStack min_value="0" max_value="12" troop="NPCCharacter.dragon_wrath_lancer" />
 			<PartyTemplateStack min_value="2" max_value="14" troop="NPCCharacter.kharaghul_horse_scout" />
 			<PartyTemplateStack min_value="0" max_value="12" troop="NPCCharacter.kharaghul_keshig" />
+			<PartyTemplateStack min_value="0" max_value="2" troop="NPCCharacter.wainrider_swift_chariot" />
+			<PartyTemplateStack min_value="0" max_value="1" troop="NPCCharacter.wainrider_warlord_chariot" />
 		</stacks>
 	</MBPartyTemplate>
 
@@ -3467,14 +3504,16 @@
 			<PartyTemplateStack min_value="1" max_value="15" troop="NPCCharacter.easterling_halberdier_new" />
 			<PartyTemplateStack min_value="0" max_value="14" troop="NPCCharacter.dragon_wrath_disciple" />
 			<PartyTemplateStack min_value="2" max_value="16" troop="NPCCharacter.rhun_militia_veteran_archer" />
-			<PartyTemplateStack min_value="0" max_value="15" troop="NPCCharacter.sagarun_storm_marked_arbalest" />
+			<PartyTemplateStack min_value="0" max_value="14" troop="NPCCharacter.sagarun_storm_marked_arbalest" />
 			<PartyTemplateStack min_value="2" max_value="16" troop="NPCCharacter.far_rhun_cavalry" />
 			<PartyTemplateStack min_value="2" max_value="16" troop="NPCCharacter.far_rhun_horse_master" />
 			<PartyTemplateStack min_value="1" max_value="15" troop="NPCCharacter.darkhun_cavalry" />
 			<PartyTemplateStack min_value="1" max_value="15" troop="NPCCharacter.kharaghul_horse_master" />
-			<PartyTemplateStack min_value="0" max_value="15" troop="NPCCharacter.darkhun_knight" />
+			<PartyTemplateStack min_value="0" max_value="14" troop="NPCCharacter.darkhun_knight" />
 			<PartyTemplateStack min_value="2" max_value="16" troop="NPCCharacter.balcoth_horse_archer" />
-			<PartyTemplateStack min_value="0" max_value="15" troop="NPCCharacter.kharaghul_karash_keshig" />
+			<PartyTemplateStack min_value="0" max_value="14" troop="NPCCharacter.kharaghul_karash_keshig" />
+			<PartyTemplateStack min_value="0" max_value="2" troop="NPCCharacter.wainrider_swift_chariot" />
+			<PartyTemplateStack min_value="0" max_value="1" troop="NPCCharacter.wainrider_warlord_chariot" />
 		</stacks>
 	</MBPartyTemplate>
 
@@ -3486,56 +3525,61 @@
 			<PartyTemplateStack min_value="0" max_value="16" troop="NPCCharacter.wain_iron_glaive" />
 			<PartyTemplateStack min_value="0" max_value="16" troop="NPCCharacter.black_sun_executioner" />
 			<PartyTemplateStack min_value="1" max_value="17" troop="NPCCharacter.black_sun_archer" />
-			<PartyTemplateStack min_value="0" max_value="17" troop="NPCCharacter.loke_rim_gilded_marksman" />
-			<PartyTemplateStack min_value="0" max_value="17" troop="NPCCharacter.dragon_wrath_longbowman" />
+			<PartyTemplateStack min_value="0" max_value="16" troop="NPCCharacter.loke_rim_gilded_marksman" />
+			<PartyTemplateStack min_value="0" max_value="16" troop="NPCCharacter.dragon_wrath_longbowman" />
 			<PartyTemplateStack min_value="1" max_value="17" troop="NPCCharacter.kharaghul_horse_master" />
-			<PartyTemplateStack min_value="0" max_value="17" troop="NPCCharacter.dragon_wrath_ash_knight" />
+			<PartyTemplateStack min_value="0" max_value="16" troop="NPCCharacter.dragon_wrath_ash_knight" />
 			<PartyTemplateStack min_value="0" max_value="16" troop="NPCCharacter.wainrider_khans_chosen" />
 			<PartyTemplateStack min_value="0" max_value="16" troop="NPCCharacter.kharaghul_keshig" />
+			<PartyTemplateStack min_value="0" max_value="2" troop="NPCCharacter.wainrider_swift_chariot" />
+			<PartyTemplateStack min_value="0" max_value="1" troop="NPCCharacter.wainrider_warlord_chariot" />
 		</stacks>
 	</MBPartyTemplate>
 
 	<MBPartyTemplate id="kingdom_hero_party_rhun_khuzait_14_template">
 		<stacks>
-			<PartyTemplateStack min_value="2" max_value="14" troop="NPCCharacter.rhun_militia_spearman" />
+			<PartyTemplateStack min_value="2" max_value="13" troop="NPCCharacter.rhun_militia_spearman" />
 			<PartyTemplateStack min_value="2" max_value="14" troop="NPCCharacter.black_sun_trainee" />
 			<PartyTemplateStack min_value="1" max_value="13" troop="NPCCharacter.dragon_wrath_acolyte" />
-			<PartyTemplateStack min_value="0" max_value="14" troop="NPCCharacter.black_sun_executioner" />
+			<PartyTemplateStack min_value="0" max_value="13" troop="NPCCharacter.black_sun_executioner" />
 			<PartyTemplateStack min_value="2" max_value="14" troop="NPCCharacter.easterling_archer_new" />
 			<PartyTemplateStack min_value="2" max_value="14" troop="NPCCharacter.loke_rim_bowman" />
 			<PartyTemplateStack min_value="2" max_value="14" troop="NPCCharacter.black_sun_scout" />
 			<PartyTemplateStack min_value="1" max_value="13" troop="NPCCharacter.wainrider_wind_arrow_sharpshooter" />
 			<PartyTemplateStack min_value="1" max_value="13" troop="NPCCharacter.sagarun_naffatun" />
-			<PartyTemplateStack min_value="0" max_value="13" troop="NPCCharacter.dragon_wrath_longbowman" />
+			<PartyTemplateStack min_value="0" max_value="12" troop="NPCCharacter.dragon_wrath_longbowman" />
 			<PartyTemplateStack min_value="0" max_value="12" troop="NPCCharacter.black_sun_marksman" />
 			<PartyTemplateStack min_value="2" max_value="14" troop="NPCCharacter.kharaghul_raider" />
 			<PartyTemplateStack min_value="0" max_value="12" troop="NPCCharacter.wainrider_khans_chosen" />
 			<PartyTemplateStack min_value="2" max_value="14" troop="NPCCharacter.balcoth_horse_archer" />
 			<PartyTemplateStack min_value="0" max_value="12" troop="NPCCharacter.kharaghul_karash_keshig" />
+			<PartyTemplateStack min_value="0" max_value="2" troop="NPCCharacter.wainrider_swift_chariot" />
+			<PartyTemplateStack min_value="0" max_value="1" troop="NPCCharacter.wainrider_warlord_chariot" />
 		</stacks>
 	</MBPartyTemplate>
 
 	<MBPartyTemplate id="kingdom_hero_party_rhun_khuzait_15_template">
 		<stacks>
-			<PartyTemplateStack min_value="2" max_value="16" troop="NPCCharacter.black_sun_trainee" />
-			<PartyTemplateStack min_value="2" max_value="16" troop="NPCCharacter.darkhun_recruit" />
-			<PartyTemplateStack min_value="1" max_value="15" troop="NPCCharacter.wain_footman" />
-			<PartyTemplateStack min_value="1" max_value="15" troop="NPCCharacter.black_sun_raider" />
-			<PartyTemplateStack min_value="0" max_value="14" troop="NPCCharacter.darkhun_guard" />
-			<PartyTemplateStack min_value="2" max_value="16" troop="NPCCharacter.loke_rim_bowman" />
-			<PartyTemplateStack min_value="2" max_value="16" troop="NPCCharacter.black_sun_scout" />
-			<PartyTemplateStack min_value="1" max_value="15" troop="NPCCharacter.sagarun_naffatun" />
-			<PartyTemplateStack min_value="0" max_value="15" troop="NPCCharacter.black_sun_marksman" />
-			<PartyTemplateStack min_value="2" max_value="16" troop="NPCCharacter.easterling_cavalry_new" />
-			<PartyTemplateStack min_value="0" max_value="15" troop="NPCCharacter.wainrider_swift_chariot" />
-			<PartyTemplateStack min_value="2" max_value="16" troop="NPCCharacter.kharaghul_horse_scout" />
-			<PartyTemplateStack min_value="0" max_value="15" troop="NPCCharacter.kharaghul_keshig" />
+			<PartyTemplateStack min_value="2" max_value="17" troop="NPCCharacter.black_sun_trainee" />
+			<PartyTemplateStack min_value="2" max_value="17" troop="NPCCharacter.darkhun_recruit" />
+			<PartyTemplateStack min_value="1" max_value="16" troop="NPCCharacter.wain_footman" />
+			<PartyTemplateStack min_value="1" max_value="16" troop="NPCCharacter.black_sun_raider" />
+			<PartyTemplateStack min_value="0" max_value="15" troop="NPCCharacter.darkhun_guard" />
+			<PartyTemplateStack min_value="2" max_value="17" troop="NPCCharacter.loke_rim_bowman" />
+			<PartyTemplateStack min_value="2" max_value="17" troop="NPCCharacter.black_sun_scout" />
+			<PartyTemplateStack min_value="1" max_value="16" troop="NPCCharacter.sagarun_naffatun" />
+			<PartyTemplateStack min_value="0" max_value="16" troop="NPCCharacter.black_sun_marksman" />
+			<PartyTemplateStack min_value="2" max_value="17" troop="NPCCharacter.easterling_cavalry_new" />
+			<PartyTemplateStack min_value="0" max_value="2" troop="NPCCharacter.wainrider_swift_chariot" />
+			<PartyTemplateStack min_value="2" max_value="17" troop="NPCCharacter.kharaghul_horse_scout" />
+			<PartyTemplateStack min_value="0" max_value="16" troop="NPCCharacter.kharaghul_keshig" />
+			<PartyTemplateStack min_value="0" max_value="1" troop="NPCCharacter.wainrider_warlord_chariot" />
 		</stacks>
 	</MBPartyTemplate>
 
 	<MBPartyTemplate id="kingdom_hero_party_rhun_khuzait_16_template">
 		<stacks>
-			<PartyTemplateStack min_value="2" max_value="15" troop="NPCCharacter.darkhun_recruit" />
+			<PartyTemplateStack min_value="2" max_value="14" troop="NPCCharacter.darkhun_recruit" />
 			<PartyTemplateStack min_value="2" max_value="15" troop="NPCCharacter.balcoth_footman" />
 			<PartyTemplateStack min_value="2" max_value="15" troop="NPCCharacter.far_rhun_footman" />
 			<PartyTemplateStack min_value="2" max_value="15" troop="NPCCharacter.sagarun_watchman" />
@@ -3544,49 +3588,54 @@
 			<PartyTemplateStack min_value="0" max_value="13" troop="NPCCharacter.sagarun_storm_forged_marine" />
 			<PartyTemplateStack min_value="0" max_value="13" troop="NPCCharacter.loke_rim_gilded_shieldguard" />
 			<PartyTemplateStack min_value="2" max_value="15" troop="NPCCharacter.black_sun_scout" />
-			<PartyTemplateStack min_value="0" max_value="14" troop="NPCCharacter.dragon_wrath_ash_marksman" />
+			<PartyTemplateStack min_value="0" max_value="13" troop="NPCCharacter.dragon_wrath_ash_marksman" />
 			<PartyTemplateStack min_value="2" max_value="15" troop="NPCCharacter.darkhun_horseman" />
-			<PartyTemplateStack min_value="0" max_value="14" troop="NPCCharacter.darkhun_cultist_knight" />
+			<PartyTemplateStack min_value="0" max_value="13" troop="NPCCharacter.darkhun_cultist_knight" />
 			<PartyTemplateStack min_value="2" max_value="15" troop="NPCCharacter.balcoth_horse_archer" />
 			<PartyTemplateStack min_value="0" max_value="13" troop="NPCCharacter.kharaghul_karash_keshig" />
+			<PartyTemplateStack min_value="0" max_value="2" troop="NPCCharacter.wainrider_swift_chariot" />
+			<PartyTemplateStack min_value="0" max_value="1" troop="NPCCharacter.wainrider_warlord_chariot" />
 		</stacks>
 	</MBPartyTemplate>
 
 	<MBPartyTemplate id="kingdom_hero_party_rhun_khuzait_17_template">
 		<stacks>
-			<PartyTemplateStack min_value="2" max_value="14" troop="NPCCharacter.balcoth_footman" />
+			<PartyTemplateStack min_value="2" max_value="13" troop="NPCCharacter.balcoth_footman" />
 			<PartyTemplateStack min_value="2" max_value="14" troop="NPCCharacter.far_rhun_footman" />
 			<PartyTemplateStack min_value="1" max_value="13" troop="NPCCharacter.darkhun_infantry" />
 			<PartyTemplateStack min_value="1" max_value="13" troop="NPCCharacter.balcoth_veteran_axeman" />
-			<PartyTemplateStack min_value="0" max_value="14" troop="NPCCharacter.loke_rim_gilded_shieldguard" />
+			<PartyTemplateStack min_value="0" max_value="13" troop="NPCCharacter.loke_rim_gilded_shieldguard" />
 			<PartyTemplateStack min_value="2" max_value="14" troop="NPCCharacter.wainrider_veteran_archer" />
 			<PartyTemplateStack min_value="2" max_value="14" troop="NPCCharacter.easterling_bowman" />
 			<PartyTemplateStack min_value="2" max_value="14" troop="NPCCharacter.rhun_militia_archer" />
 			<PartyTemplateStack min_value="1" max_value="13" troop="NPCCharacter.loke_rim_marksman" />
-			<PartyTemplateStack min_value="0" max_value="13" troop="NPCCharacter.black_sun_chosen_marksman" />
+			<PartyTemplateStack min_value="0" max_value="12" troop="NPCCharacter.black_sun_chosen_marksman" />
 			<PartyTemplateStack min_value="0" max_value="12" troop="NPCCharacter.dragon_wrath_obsidian_warbow" />
 			<PartyTemplateStack min_value="2" max_value="14" troop="NPCCharacter.far_rhun_cataphract" />
 			<PartyTemplateStack min_value="0" max_value="12" troop="NPCCharacter.dragon_wrath_obsidian_knight" />
 			<PartyTemplateStack min_value="2" max_value="14" troop="NPCCharacter.kharaghul_horse_scout" />
 			<PartyTemplateStack min_value="0" max_value="12" troop="NPCCharacter.kharaghul_keshig" />
+			<PartyTemplateStack min_value="0" max_value="2" troop="NPCCharacter.wainrider_swift_chariot" />
+			<PartyTemplateStack min_value="0" max_value="1" troop="NPCCharacter.wainrider_warlord_chariot" />
 		</stacks>
 	</MBPartyTemplate>
 
 	<MBPartyTemplate id="kingdom_hero_party_rhun_khuzait_18_template">
 		<stacks>
-			<PartyTemplateStack min_value="2" max_value="16" troop="NPCCharacter.far_rhun_footman" />
-			<PartyTemplateStack min_value="2" max_value="16" troop="NPCCharacter.sagarun_watchman" />
-			<PartyTemplateStack min_value="1" max_value="15" troop="NPCCharacter.balcoth_veteran_axeman" />
-			<PartyTemplateStack min_value="0" max_value="14" troop="NPCCharacter.loke_rim_gilded_champion" />
-			<PartyTemplateStack min_value="2" max_value="16" troop="NPCCharacter.easterling_bowman" />
-			<PartyTemplateStack min_value="0" max_value="15" troop="NPCCharacter.dragon_wrath_obsidian_warbow" />
-			<PartyTemplateStack min_value="2" max_value="16" troop="NPCCharacter.kharaghul_youth" />
-			<PartyTemplateStack min_value="2" max_value="16" troop="NPCCharacter.far_rhun_horseman" />
-			<PartyTemplateStack min_value="1" max_value="15" troop="NPCCharacter.darkhun_veteran_cavalry" />
-			<PartyTemplateStack min_value="1" max_value="15" troop="NPCCharacter.easterling_veteran_cavalry" />
-			<PartyTemplateStack min_value="0" max_value="15" troop="NPCCharacter.wainrider_warlord_chariot" />
-			<PartyTemplateStack min_value="2" max_value="16" troop="NPCCharacter.balcoth_horse_archer" />
-			<PartyTemplateStack min_value="0" max_value="15" troop="NPCCharacter.kharaghul_karash_keshig" />
+			<PartyTemplateStack min_value="2" max_value="17" troop="NPCCharacter.far_rhun_footman" />
+			<PartyTemplateStack min_value="2" max_value="17" troop="NPCCharacter.sagarun_watchman" />
+			<PartyTemplateStack min_value="1" max_value="16" troop="NPCCharacter.balcoth_veteran_axeman" />
+			<PartyTemplateStack min_value="0" max_value="15" troop="NPCCharacter.loke_rim_gilded_champion" />
+			<PartyTemplateStack min_value="2" max_value="17" troop="NPCCharacter.easterling_bowman" />
+			<PartyTemplateStack min_value="0" max_value="16" troop="NPCCharacter.dragon_wrath_obsidian_warbow" />
+			<PartyTemplateStack min_value="2" max_value="17" troop="NPCCharacter.kharaghul_youth" />
+			<PartyTemplateStack min_value="2" max_value="17" troop="NPCCharacter.far_rhun_horseman" />
+			<PartyTemplateStack min_value="1" max_value="16" troop="NPCCharacter.darkhun_veteran_cavalry" />
+			<PartyTemplateStack min_value="1" max_value="16" troop="NPCCharacter.easterling_veteran_cavalry" />
+			<PartyTemplateStack min_value="0" max_value="1" troop="NPCCharacter.wainrider_warlord_chariot" />
+			<PartyTemplateStack min_value="2" max_value="17" troop="NPCCharacter.balcoth_horse_archer" />
+			<PartyTemplateStack min_value="0" max_value="16" troop="NPCCharacter.kharaghul_karash_keshig" />
+			<PartyTemplateStack min_value="0" max_value="2" troop="NPCCharacter.wainrider_swift_chariot" />
 		</stacks>
 	</MBPartyTemplate>
 
@@ -3598,32 +3647,36 @@
 			<PartyTemplateStack min_value="0" max_value="16" troop="NPCCharacter.dragon_wrath_infantry" />
 			<PartyTemplateStack min_value="0" max_value="16" troop="NPCCharacter.wain_darkhan" />
 			<PartyTemplateStack min_value="1" max_value="17" troop="NPCCharacter.sagarun_crossbowman" />
-			<PartyTemplateStack min_value="0" max_value="17" troop="NPCCharacter.dragon_wrath_archer" />
-			<PartyTemplateStack min_value="0" max_value="17" troop="NPCCharacter.black_sun_longbowman" />
+			<PartyTemplateStack min_value="0" max_value="16" troop="NPCCharacter.dragon_wrath_archer" />
+			<PartyTemplateStack min_value="0" max_value="16" troop="NPCCharacter.black_sun_longbowman" />
 			<PartyTemplateStack min_value="1" max_value="17" troop="NPCCharacter.easterling_veteran_cavalry" />
-			<PartyTemplateStack min_value="0" max_value="17" troop="NPCCharacter.kharaghul_ashkur_nokor" />
+			<PartyTemplateStack min_value="0" max_value="16" troop="NPCCharacter.kharaghul_ashkur_nokor" />
 			<PartyTemplateStack min_value="0" max_value="16" troop="NPCCharacter.loke_rim_gilded_cataphract" />
 			<PartyTemplateStack min_value="0" max_value="16" troop="NPCCharacter.kharaghul_keshig" />
+			<PartyTemplateStack min_value="0" max_value="2" troop="NPCCharacter.wainrider_swift_chariot" />
+			<PartyTemplateStack min_value="0" max_value="1" troop="NPCCharacter.wainrider_warlord_chariot" />
 		</stacks>
 	</MBPartyTemplate>
 
 	<MBPartyTemplate id="kingdom_hero_party_rhun_khuzait_2_template">
 		<stacks>
-			<PartyTemplateStack min_value="2" max_value="14" troop="NPCCharacter.easterling_footman_new" />
+			<PartyTemplateStack min_value="2" max_value="13" troop="NPCCharacter.easterling_footman_new" />
 			<PartyTemplateStack min_value="2" max_value="14" troop="NPCCharacter.loke_rim_initiate" />
 			<PartyTemplateStack min_value="1" max_value="13" troop="NPCCharacter.easterling_veteran_swordsman_new" />
-			<PartyTemplateStack min_value="0" max_value="14" troop="NPCCharacter.wain_darkhan" />
+			<PartyTemplateStack min_value="0" max_value="13" troop="NPCCharacter.wain_darkhan" />
 			<PartyTemplateStack min_value="2" max_value="14" troop="NPCCharacter.easterling_skirmisher_new" />
 			<PartyTemplateStack min_value="2" max_value="14" troop="NPCCharacter.rhun_militia_veteran_archer" />
 			<PartyTemplateStack min_value="2" max_value="14" troop="NPCCharacter.balcoth_archer" />
 			<PartyTemplateStack min_value="1" max_value="13" troop="NPCCharacter.easterling_veteran_archer_new" />
 			<PartyTemplateStack min_value="1" max_value="13" troop="NPCCharacter.loke_rim_archer" />
-			<PartyTemplateStack min_value="0" max_value="13" troop="NPCCharacter.black_sun_longbowman" />
+			<PartyTemplateStack min_value="0" max_value="12" troop="NPCCharacter.black_sun_longbowman" />
 			<PartyTemplateStack min_value="0" max_value="12" troop="NPCCharacter.sagarun_storm_helmed_naffatun" />
 			<PartyTemplateStack min_value="2" max_value="14" troop="NPCCharacter.kharaghul_rider" />
 			<PartyTemplateStack min_value="0" max_value="12" troop="NPCCharacter.loke_rim_gilded_cataphract" />
 			<PartyTemplateStack min_value="2" max_value="14" troop="NPCCharacter.balcoth_horse_archer" />
 			<PartyTemplateStack min_value="0" max_value="12" troop="NPCCharacter.kharaghul_karash_keshig" />
+			<PartyTemplateStack min_value="0" max_value="2" troop="NPCCharacter.wainrider_swift_chariot" />
+			<PartyTemplateStack min_value="0" max_value="1" troop="NPCCharacter.wainrider_warlord_chariot" />
 		</stacks>
 	</MBPartyTemplate>
 
@@ -3637,17 +3690,19 @@
 			<PartyTemplateStack min_value="2" max_value="16" troop="NPCCharacter.rhun_militia_veteran_archer" />
 			<PartyTemplateStack min_value="2" max_value="16" troop="NPCCharacter.balcoth_archer" />
 			<PartyTemplateStack min_value="1" max_value="15" troop="NPCCharacter.loke_rim_archer" />
-			<PartyTemplateStack min_value="0" max_value="15" troop="NPCCharacter.sagarun_storm_helmed_naffatun" />
+			<PartyTemplateStack min_value="0" max_value="14" troop="NPCCharacter.sagarun_storm_helmed_naffatun" />
 			<PartyTemplateStack min_value="2" max_value="16" troop="NPCCharacter.far_rhun_cavalry" />
-			<PartyTemplateStack min_value="0" max_value="15" troop="NPCCharacter.dragon_wrath_lancer" />
+			<PartyTemplateStack min_value="0" max_value="14" troop="NPCCharacter.dragon_wrath_lancer" />
 			<PartyTemplateStack min_value="2" max_value="16" troop="NPCCharacter.kharaghul_horse_scout" />
-			<PartyTemplateStack min_value="0" max_value="15" troop="NPCCharacter.kharaghul_keshig" />
+			<PartyTemplateStack min_value="0" max_value="14" troop="NPCCharacter.kharaghul_keshig" />
+			<PartyTemplateStack min_value="0" max_value="2" troop="NPCCharacter.wainrider_swift_chariot" />
+			<PartyTemplateStack min_value="0" max_value="1" troop="NPCCharacter.wainrider_warlord_chariot" />
 		</stacks>
 	</MBPartyTemplate>
 
 	<MBPartyTemplate id="kingdom_hero_party_rhun_khuzait_4_template">
 		<stacks>
-			<PartyTemplateStack min_value="2" max_value="15" troop="NPCCharacter.wain_youngblood" />
+			<PartyTemplateStack min_value="2" max_value="14" troop="NPCCharacter.wain_youngblood" />
 			<PartyTemplateStack min_value="2" max_value="15" troop="NPCCharacter.rhun_militia_veteran_spearman" />
 			<PartyTemplateStack min_value="2" max_value="15" troop="NPCCharacter.black_sun_footman" />
 			<PartyTemplateStack min_value="2" max_value="15" troop="NPCCharacter.darkhun_footman" />
@@ -3656,31 +3711,35 @@
 			<PartyTemplateStack min_value="0" max_value="13" troop="NPCCharacter.darkhun_ironbound" />
 			<PartyTemplateStack min_value="0" max_value="13" troop="NPCCharacter.dragon_wrath_ash_shieldguard" />
 			<PartyTemplateStack min_value="2" max_value="15" troop="NPCCharacter.balcoth_archer" />
-			<PartyTemplateStack min_value="0" max_value="14" troop="NPCCharacter.sagarun_storm_marked_arbalest" />
+			<PartyTemplateStack min_value="0" max_value="13" troop="NPCCharacter.sagarun_storm_marked_arbalest" />
 			<PartyTemplateStack min_value="2" max_value="15" troop="NPCCharacter.far_rhun_horse_master" />
-			<PartyTemplateStack min_value="0" max_value="14" troop="NPCCharacter.darkhun_knight" />
+			<PartyTemplateStack min_value="0" max_value="13" troop="NPCCharacter.darkhun_knight" />
 			<PartyTemplateStack min_value="2" max_value="15" troop="NPCCharacter.balcoth_horse_archer" />
 			<PartyTemplateStack min_value="0" max_value="13" troop="NPCCharacter.kharaghul_karash_keshig" />
+			<PartyTemplateStack min_value="0" max_value="2" troop="NPCCharacter.wainrider_swift_chariot" />
+			<PartyTemplateStack min_value="0" max_value="1" troop="NPCCharacter.wainrider_warlord_chariot" />
 		</stacks>
 	</MBPartyTemplate>
 
 	<MBPartyTemplate id="kingdom_hero_party_rhun_khuzait_5_template">
 		<stacks>
-			<PartyTemplateStack min_value="2" max_value="14" troop="NPCCharacter.rhun_militia_veteran_spearman" />
+			<PartyTemplateStack min_value="2" max_value="13" troop="NPCCharacter.rhun_militia_veteran_spearman" />
 			<PartyTemplateStack min_value="2" max_value="14" troop="NPCCharacter.black_sun_footman" />
 			<PartyTemplateStack min_value="1" max_value="13" troop="NPCCharacter.wain_glaiveman" />
 			<PartyTemplateStack min_value="1" max_value="13" troop="NPCCharacter.black_sun_reaver" />
-			<PartyTemplateStack min_value="0" max_value="14" troop="NPCCharacter.dragon_wrath_ash_shieldguard" />
+			<PartyTemplateStack min_value="0" max_value="13" troop="NPCCharacter.dragon_wrath_ash_shieldguard" />
 			<PartyTemplateStack min_value="2" max_value="14" troop="NPCCharacter.easterling_archer_new" />
 			<PartyTemplateStack min_value="2" max_value="14" troop="NPCCharacter.loke_rim_bowman" />
 			<PartyTemplateStack min_value="2" max_value="14" troop="NPCCharacter.black_sun_scout" />
 			<PartyTemplateStack min_value="1" max_value="13" troop="NPCCharacter.wainrider_wind_arrow_sharpshooter" />
-			<PartyTemplateStack min_value="0" max_value="13" troop="NPCCharacter.loke_rim_gilded_marksman" />
+			<PartyTemplateStack min_value="0" max_value="12" troop="NPCCharacter.loke_rim_gilded_marksman" />
 			<PartyTemplateStack min_value="0" max_value="12" troop="NPCCharacter.dragon_wrath_longbowman" />
 			<PartyTemplateStack min_value="2" max_value="14" troop="NPCCharacter.kharaghul_raider" />
 			<PartyTemplateStack min_value="0" max_value="12" troop="NPCCharacter.dragon_wrath_ash_knight" />
 			<PartyTemplateStack min_value="2" max_value="14" troop="NPCCharacter.kharaghul_horse_scout" />
 			<PartyTemplateStack min_value="0" max_value="12" troop="NPCCharacter.kharaghul_keshig" />
+			<PartyTemplateStack min_value="0" max_value="2" troop="NPCCharacter.wainrider_swift_chariot" />
+			<PartyTemplateStack min_value="0" max_value="1" troop="NPCCharacter.wainrider_warlord_chariot" />
 		</stacks>
 	</MBPartyTemplate>
 
@@ -3691,51 +3750,56 @@
 			<PartyTemplateStack min_value="1" max_value="15" troop="NPCCharacter.black_sun_reaver" />
 			<PartyTemplateStack min_value="0" max_value="14" troop="NPCCharacter.dragon_wrath_ash_executioner" />
 			<PartyTemplateStack min_value="2" max_value="16" troop="NPCCharacter.loke_rim_bowman" />
-			<PartyTemplateStack min_value="0" max_value="15" troop="NPCCharacter.dragon_wrath_longbowman" />
+			<PartyTemplateStack min_value="0" max_value="14" troop="NPCCharacter.dragon_wrath_longbowman" />
 			<PartyTemplateStack min_value="2" max_value="16" troop="NPCCharacter.easterling_cavalry_new" />
 			<PartyTemplateStack min_value="2" max_value="16" troop="NPCCharacter.darkhun_horseman" />
 			<PartyTemplateStack min_value="1" max_value="15" troop="NPCCharacter.far_rhun_iron_cataphract" />
 			<PartyTemplateStack min_value="1" max_value="15" troop="NPCCharacter.kharaghul_nokor" />
-			<PartyTemplateStack min_value="0" max_value="15" troop="NPCCharacter.wainrider_khans_chosen" />
+			<PartyTemplateStack min_value="0" max_value="14" troop="NPCCharacter.wainrider_khans_chosen" />
 			<PartyTemplateStack min_value="2" max_value="16" troop="NPCCharacter.balcoth_horse_archer" />
-			<PartyTemplateStack min_value="0" max_value="15" troop="NPCCharacter.kharaghul_karash_keshig" />
+			<PartyTemplateStack min_value="0" max_value="14" troop="NPCCharacter.kharaghul_karash_keshig" />
+			<PartyTemplateStack min_value="0" max_value="2" troop="NPCCharacter.wainrider_swift_chariot" />
+			<PartyTemplateStack min_value="0" max_value="1" troop="NPCCharacter.wainrider_warlord_chariot" />
 		</stacks>
 	</MBPartyTemplate>
 
 	<MBPartyTemplate id="kingdom_hero_party_rhun_khuzait_7_template">
 		<stacks>
-			<PartyTemplateStack min_value="1" max_value="17" troop="NPCCharacter.darkhun_veteran_infantry" />
-			<PartyTemplateStack min_value="1" max_value="17" troop="NPCCharacter.far_rhun_iron_legionary" />
-			<PartyTemplateStack min_value="1" max_value="17" troop="NPCCharacter.balcoth_axeman" />
-			<PartyTemplateStack min_value="0" max_value="16" troop="NPCCharacter.dragon_wrath_obsidian_shieldmaster" />
-			<PartyTemplateStack min_value="0" max_value="16" troop="NPCCharacter.dragon_wrath_obsidian_war_reaver" />
-			<PartyTemplateStack min_value="1" max_value="17" troop="NPCCharacter.sagarun_arbalest" />
-			<PartyTemplateStack min_value="0" max_value="17" troop="NPCCharacter.black_sun_marksman" />
-			<PartyTemplateStack min_value="0" max_value="17" troop="NPCCharacter.dragon_wrath_ash_marksman" />
-			<PartyTemplateStack min_value="1" max_value="17" troop="NPCCharacter.kharaghul_nokor" />
-			<PartyTemplateStack min_value="0" max_value="17" troop="NPCCharacter.wainrider_swift_chariot" />
-			<PartyTemplateStack min_value="0" max_value="16" troop="NPCCharacter.darkhun_cultist_knight" />
-			<PartyTemplateStack min_value="0" max_value="16" troop="NPCCharacter.kharaghul_keshig" />
+			<PartyTemplateStack min_value="1" max_value="19" troop="NPCCharacter.darkhun_veteran_infantry" />
+			<PartyTemplateStack min_value="1" max_value="18" troop="NPCCharacter.far_rhun_iron_legionary" />
+			<PartyTemplateStack min_value="1" max_value="18" troop="NPCCharacter.balcoth_axeman" />
+			<PartyTemplateStack min_value="0" max_value="17" troop="NPCCharacter.dragon_wrath_obsidian_shieldmaster" />
+			<PartyTemplateStack min_value="0" max_value="17" troop="NPCCharacter.dragon_wrath_obsidian_war_reaver" />
+			<PartyTemplateStack min_value="1" max_value="18" troop="NPCCharacter.sagarun_arbalest" />
+			<PartyTemplateStack min_value="0" max_value="19" troop="NPCCharacter.black_sun_marksman" />
+			<PartyTemplateStack min_value="0" max_value="19" troop="NPCCharacter.dragon_wrath_ash_marksman" />
+			<PartyTemplateStack min_value="1" max_value="18" troop="NPCCharacter.kharaghul_nokor" />
+			<PartyTemplateStack min_value="0" max_value="2" troop="NPCCharacter.wainrider_swift_chariot" />
+			<PartyTemplateStack min_value="0" max_value="17" troop="NPCCharacter.darkhun_cultist_knight" />
+			<PartyTemplateStack min_value="0" max_value="17" troop="NPCCharacter.kharaghul_keshig" />
+			<PartyTemplateStack min_value="0" max_value="1" troop="NPCCharacter.wainrider_warlord_chariot" />
 		</stacks>
 	</MBPartyTemplate>
 
 	<MBPartyTemplate id="kingdom_hero_party_rhun_khuzait_8_template">
 		<stacks>
-			<PartyTemplateStack min_value="2" max_value="14" troop="NPCCharacter.easterling_recruit" />
+			<PartyTemplateStack min_value="2" max_value="13" troop="NPCCharacter.easterling_recruit" />
 			<PartyTemplateStack min_value="2" max_value="14" troop="NPCCharacter.balcoth_volunteer" />
 			<PartyTemplateStack min_value="1" max_value="13" troop="NPCCharacter.far_rhun_iron_legionary" />
-			<PartyTemplateStack min_value="0" max_value="14" troop="NPCCharacter.dragon_wrath_obsidian_war_reaver" />
+			<PartyTemplateStack min_value="0" max_value="13" troop="NPCCharacter.dragon_wrath_obsidian_war_reaver" />
 			<PartyTemplateStack min_value="2" max_value="14" troop="NPCCharacter.wainrider_veteran_archer" />
 			<PartyTemplateStack min_value="2" max_value="14" troop="NPCCharacter.easterling_bowman" />
 			<PartyTemplateStack min_value="2" max_value="14" troop="NPCCharacter.rhun_militia_archer" />
 			<PartyTemplateStack min_value="1" max_value="13" troop="NPCCharacter.loke_rim_marksman" />
 			<PartyTemplateStack min_value="1" max_value="13" troop="NPCCharacter.sagarun_skirmisher" />
-			<PartyTemplateStack min_value="0" max_value="13" troop="NPCCharacter.dragon_wrath_ash_marksman" />
+			<PartyTemplateStack min_value="0" max_value="12" troop="NPCCharacter.dragon_wrath_ash_marksman" />
 			<PartyTemplateStack min_value="0" max_value="12" troop="NPCCharacter.black_sun_chosen_marksman" />
 			<PartyTemplateStack min_value="2" max_value="14" troop="NPCCharacter.far_rhun_cataphract" />
 			<PartyTemplateStack min_value="0" max_value="12" troop="NPCCharacter.darkhun_cultist_knight" />
 			<PartyTemplateStack min_value="2" max_value="14" troop="NPCCharacter.balcoth_horse_archer" />
 			<PartyTemplateStack min_value="0" max_value="12" troop="NPCCharacter.kharaghul_karash_keshig" />
+			<PartyTemplateStack min_value="0" max_value="2" troop="NPCCharacter.wainrider_swift_chariot" />
+			<PartyTemplateStack min_value="0" max_value="1" troop="NPCCharacter.wainrider_warlord_chariot" />
 		</stacks>
 	</MBPartyTemplate>
 
@@ -3749,11 +3813,13 @@
 			<PartyTemplateStack min_value="2" max_value="16" troop="NPCCharacter.easterling_bowman" />
 			<PartyTemplateStack min_value="2" max_value="16" troop="NPCCharacter.rhun_militia_archer" />
 			<PartyTemplateStack min_value="1" max_value="15" troop="NPCCharacter.sagarun_skirmisher" />
-			<PartyTemplateStack min_value="0" max_value="15" troop="NPCCharacter.black_sun_chosen_marksman" />
+			<PartyTemplateStack min_value="0" max_value="14" troop="NPCCharacter.black_sun_chosen_marksman" />
 			<PartyTemplateStack min_value="2" max_value="16" troop="NPCCharacter.kharaghul_youth" />
-			<PartyTemplateStack min_value="0" max_value="15" troop="NPCCharacter.dragon_wrath_obsidian_knight" />
+			<PartyTemplateStack min_value="0" max_value="14" troop="NPCCharacter.dragon_wrath_obsidian_knight" />
 			<PartyTemplateStack min_value="2" max_value="16" troop="NPCCharacter.kharaghul_horse_scout" />
-			<PartyTemplateStack min_value="0" max_value="15" troop="NPCCharacter.kharaghul_keshig" />
+			<PartyTemplateStack min_value="0" max_value="14" troop="NPCCharacter.kharaghul_keshig" />
+			<PartyTemplateStack min_value="0" max_value="2" troop="NPCCharacter.wainrider_swift_chariot" />
+			<PartyTemplateStack min_value="0" max_value="1" troop="NPCCharacter.wainrider_warlord_chariot" />
 		</stacks>
 	</MBPartyTemplate>
 

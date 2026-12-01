@@ -16,7 +16,8 @@ namespace TAOM.Features.CombatMechanics.Hooks;
 /// engine's arguments into the primitives or context its service takes and returns the service's answer; the model keeps
 /// the order the features run in. Three gates live here rather than in a service: <see cref="ChargeKnockdown"/> and
 /// <see cref="ShieldBashKnockdown"/> each decline a hit that is not their kind before they build a context, and
-/// <see cref="HorseChargePenetration"/> applies the charge toggle to the engine's own fall-through. The services keep every
+/// <see cref="HorseChargePenetration"/> applies the charge toggle to the engine's own fall-through. Troll Strikes (2026-11-23) added
+/// a seventh service and one more gate, in <see cref="RaceDamageTaken"/>: a hit a shield stopped keeps its damage. The services keep every
 /// other decision, the NaN gates included. Like the model it came from, it holds only the service references and a read-only
 /// enum-name cache.
 /// </summary>
@@ -35,6 +36,8 @@ public sealed class CombatMechanicsHooks
     private readonly ICombatMechanicsSettingsProvider _settingsProvider;
     private readonly ICleavingBlowService _cleavingBlowService;
     private readonly TAOM.Features.BlowDiagnostics.IBlowDiagnosticService _blowDiagnostics;
+    private readonly ITrollStrikeService _trollStrikeService;
+    private readonly IRaceCombatModifiersResolver _raceModifiers;
 
     public CombatMechanicsHooks(
         ICrushThroughService crushThroughService,
@@ -45,7 +48,9 @@ public sealed class CombatMechanicsHooks
         ICareerAgentStatService careerAgentStatService,
         ICombatMechanicsSettingsProvider settingsProvider,
         ICleavingBlowService cleavingBlowService,
-        TAOM.Features.BlowDiagnostics.IBlowDiagnosticService blowDiagnostics)
+        TAOM.Features.BlowDiagnostics.IBlowDiagnosticService blowDiagnostics,
+        ITrollStrikeService trollStrikeService,
+        IRaceCombatModifiersResolver raceModifiers)
     {
         _crushThroughService = crushThroughService;
         _chargeKnockdownService = chargeKnockdownService;
@@ -56,6 +61,8 @@ public sealed class CombatMechanicsHooks
         _settingsProvider = settingsProvider;
         _cleavingBlowService = cleavingBlowService;
         _blowDiagnostics = blowDiagnostics;
+        _trollStrikeService = trollStrikeService;
+        _raceModifiers = raceModifiers;
     }
 
     // The crush context (two skill lookups and a roll) is built only when the model asks, after the race abilities.
@@ -65,10 +72,20 @@ public sealed class CombatMechanicsHooks
     public float? CleaveMomentum(Agent attacker, float originalMomentum, in AttackCollisionData collisionData)
         => _creatureCombatService.CalculateCleaveMomentum(attacker?.Monster?.StringId, originalMomentum, collisionData.IsColliderAgent);
 
-    public MeleeCollisionReaction CollisionReaction(Agent attacker, float momentumRemaining, in AttackCollisionData collisionData, MeleeCollisionReaction colReaction)
+    /// <summary>
+    /// The creature cleave's forced slice-through, or a Troll Strikes sweep's. A troll's weapon also passes the blocked collision
+    /// of a block it crushed (the blow carries the engine's CrushThrough flag, Mission.cs:5604): the engine's own answer for a
+    /// blocked collision is Bounced (MissionCombatMechanicsHelper.cs:126-130), which would end the swing on the crushed block.
+    /// </summary>
+    public MeleeCollisionReaction CollisionReaction(Agent attacker, float momentumRemaining, in Blow registeredBlow, in AttackCollisionData collisionData, MeleeCollisionReaction colReaction)
         => _creatureCombatService.ShouldForceSliceThrough(attacker?.Monster?.StringId, momentumRemaining, collisionData.IsColliderAgent, collisionData.InflictedDamage)
+           || _trollStrikeService.ShouldSliceThrough(attacker?.Monster?.StringId, momentumRemaining, collisionData.IsColliderAgent, collisionData.AttackBlockedWithShield, collisionData.InflictedDamage,
+               crushedBlock: (registeredBlow.BlowFlag & BlowFlags.CrushThrough) != 0 && IsBlockedCollision(in collisionData))
             ? MeleeCollisionReaction.SlicedThrough
             : colReaction;
+
+    private static bool IsBlockedCollision(in AttackCollisionData collisionData)
+        => collisionData.CollisionResult == CombatCollisionResult.Blocked || collisionData.CollisionResult == CombatCollisionResult.Parried;
 
     // Cleaving Blows. The crush call carries a default Blow and keeps vanilla's 0.3. A non-collider, an alternative attack and a
     // hit without damage never qualify, and neither does an attacker whose kind is off (no controller match, the feature off, or
@@ -184,11 +201,29 @@ public sealed class CombatMechanicsHooks
     {
         var weapon = attackInformation.AttackerWeapon;
         var usage = weapon.CurrentUsageItem;
-        return _shieldPenetrationService.ApplyRuntimeFlagCorrection(
+        float result = _shieldPenetrationService.ApplyRuntimeFlagCorrection(
             weapon.Item?.StringId,
             GetWeaponClassName(usage),
             usage != null && (usage.WeaponFlags & WeaponFlags.CanPenetrateShield) != 0,
             baseResult);
+        return TrollShieldDamage(in attackInformation, usage, result);
+    }
+
+    /// <summary>
+    /// Troll Strikes: a shield that meets a listed troll's melee strike loses at least a share of its full hit points. A thrown
+    /// rock arrives with its missile weapon as the attacker's weapon, so it keeps the engine's shield damage.
+    /// </summary>
+    private float TrollShieldDamage(in AttackInformation attackInformation, WeaponComponentData usage, float shieldDamage)
+    {
+        var monsterId = attackInformation.AttackerAgent?.Monster?.StringId;
+        bool isMelee = usage == null || !(usage.IsConsumable || usage.IsRangedWeapon);
+        if (!isMelee || attackInformation.VictimShield.IsEmpty || !_trollStrikeService.Applies(monsterId))
+            return shieldDamage;
+
+        float result = _trollStrikeService.ShieldDamage(monsterId, shieldDamage, attackInformation.VictimShield.ModifiedMaxHitPoints);
+        if (_blowDiagnostics.IsEnabled)
+            _blowDiagnostics.LogTrollStrike($"shield engine={shieldDamage:0.#} final={result:0.#} hp={attackInformation.VictimShield.HitPoints}/{attackInformation.VictimShield.ModifiedMaxHitPoints}");
+        return result;
     }
 
     // The charge penetration for the engine's own Branch-B-style fall-through: the same
@@ -201,7 +236,128 @@ public sealed class CombatMechanicsHooks
             ? _settingsProvider.ChargeHorsePenetration
             : null;
 
+    /// <summary>
+    /// Troll Strikes: declines on the attacker's Monster id before any context is built. The engine's crush-through call
+    /// carries a default Blow (Mission.cs:5381, v1.5.7), so what the defender blocks with is read off him.
+    /// </summary>
+    public float? TrollStrikeMomentum(float originalMomentum, in Blow b, in AttackCollisionData collisionData, Agent attacker, Agent victim, bool isCrushThrough)
+    {
+        var monsterId = attacker?.Monster?.StringId;
+        if (!_trollStrikeService.Applies(monsterId))
+            return null;
+
+        var context = new TrollStrikeMomentumContext(
+            attackerIdentity: attacker,
+            attackerMonsterId: monsterId,
+            isCrushThrough: isCrushThrough,
+            defendItemIsShield: isCrushThrough && WieldsShield(victim),
+            isColliderAgent: collisionData.IsColliderAgent,
+            isAlternativeAttack: collisionData.IsAlternativeAttack,
+            blockedByShield: collisionData.AttackBlockedWithShield,
+            inflictedDamage: b.InflictedDamage,
+            victimIdentity: victim,
+            now: MissionTime());
+        float? result = _trollStrikeService.CalculateMomentum(in context, originalMomentum);
+        if (_blowDiagnostics.IsEnabled)
+            _blowDiagnostics.LogTrollStrike($"momentum crushCall={isCrushThrough} in={originalMomentum:0.###} out={(result.HasValue ? result.Value.ToString("0.###") : "older rules")} result={collisionData.CollisionResult} shieldBlock={collisionData.AttackBlockedWithShield} collider={collisionData.IsColliderAgent} dmg={b.InflictedDamage} flags={b.BlowFlag} victim='{victim?.Name}'");
+        return result;
+    }
+
+    /// <summary>
+    /// Troll Strikes: a listed troll's melee strike on a body deals the rolled fixed damage (the shield bearer's after a crushed
+    /// shield), in place of the engine's own number, whatever the armour. It sits in ApplyDamageScaling, so the victim's own
+    /// reductions (a soldier standing fast, a troll's damage-taken row, a career passive) still apply after it. A hit a shield
+    /// stopped is the shield's damage and is left alone, like a missile, a kick, a charge and a fall. The engine asks only for a
+    /// hit whose damage is above 0 (Mission.cs:6533-6534), so a cancelled blow on a friend never reaches this.
+    /// </summary>
+    public float TrollStrikeDamage(in AttackInformation attackInformation, in AttackCollisionData collisionData, float damage)
+    {
+        bool isStrikeOnABody = collisionData.IsColliderAgent && !collisionData.AttackBlockedWithShield && !collisionData.IsMissile
+            && !collisionData.IsHorseCharge && !collisionData.IsFallDamage && !collisionData.IsAlternativeAttack;
+        var attacker = attackInformation.AttackerAgent;
+        var monsterId = attacker?.Monster?.StringId;
+        if (!isStrikeOnABody || attackInformation.IsVictimAgentNull || !_trollStrikeService.Applies(monsterId))
+            return damage;
+
+        var context = new TrollStrikeDamageContext(attacker, attackInformation.VictimAgent, monsterId, MBRandom.RandomFloat,
+            attackInformation.CombatDifficultyMultiplier, MissionTime());
+        float result = _trollStrikeService.StrikeDamage(in context, damage);
+        if (_blowDiagnostics.IsEnabled)
+            _blowDiagnostics.LogTrollStrike($"damage engine={damage:0.#} fixed={result:0.#} armHit={MissionCombatMechanicsHelper.IsCollisionBoneDifferentThanWeaponAttachBone(in collisionData, attackInformation.WeaponAttachBoneIndex)} result={collisionData.CollisionResult} progress={collisionData.AttackProgress:0.##} victim='{attackInformation.VictimAgent?.Name}'");
+        return result;
+    }
+
+    private static float MissionTime() => Mission.Current?.CurrentTime ?? 0f;
+
+    /// <summary>
+    /// The engine asks for a knock-back and a knockdown only for a humanoid on foot, and for a dismount only for a rider,
+    /// after it has set the blow's CrushThrough and ShrugOff flags (Mission.CreateMeleeBlow, Mission.cs:5604-5634, v1.5.7).
+    /// </summary>
+    public bool? TrollStrikeKnockBack(Agent attackerAgent, Agent victimAgent, in AttackCollisionData collisionData, in Blow blow)
+    {
+        if (!TryBuildTrollStrikeBlow(attackerAgent, victimAgent, in collisionData, in blow, out var context))
+            return null;
+
+        bool? thrown = _trollStrikeService.DecideKnockBack(in context);
+        if (_blowDiagnostics.IsEnabled)
+            _blowDiagnostics.LogTrollStrike($"verdict knockBack={thrown == true} knockDown={_trollStrikeService.DecideKnockDown(in context) == true} dmg={collisionData.InflictedDamage} shrugOff={context.VictimShruggedOff} crushFlag={context.IsCrushThrough} result={collisionData.CollisionResult} victim='{victimAgent?.Name}'");
+        return thrown;
+    }
+
+    public bool? TrollStrikeKnockDown(Agent attackerAgent, Agent victimAgent, in AttackCollisionData collisionData, in Blow blow)
+        => TryBuildTrollStrikeBlow(attackerAgent, victimAgent, in collisionData, in blow, out var context) ? _trollStrikeService.DecideKnockDown(in context) : null;
+
+    public bool? TrollStrikeDismount(Agent attackerAgent, Agent victimAgent, in AttackCollisionData collisionData, in Blow blow)
+        => TryBuildTrollStrikeBlow(attackerAgent, victimAgent, in collisionData, in blow, out var context) ? _trollStrikeService.DecideDismount(in context) : null;
+
+    /// <summary>
+    /// The race table's damage-taken row, on every hit a raised shield did not stop: the engine runs shield damage through
+    /// the same step (Mission.GetAttackCollisionResults calls CalculateDamage for a shield-blocked hit too), and that damage
+    /// is the shield's. A mount has no Character and reads as no race.
+    /// </summary>
+    public float RaceDamageTaken(in AttackInformation attackInformation, in AttackCollisionData collisionData, float damage)
+    {
+        if (collisionData.AttackBlockedWithShield)
+            return damage;
+
+        float multiplier = _raceModifiers.IncomingDamageMultiplier(attackInformation.VictimAgentCharacter?.Race);
+        return multiplier > 0f ? damage * multiplier : damage;
+    }
+
     // Primitive extractors — pure boundary conversion, no decisions (parent-model idiom).
+
+    private bool TryBuildTrollStrikeBlow(Agent attackerAgent, Agent victimAgent, in AttackCollisionData collisionData, in Blow blow, out TrollStrikeBlowContext context)
+    {
+        var monsterId = attackerAgent?.Monster?.StringId;
+        if (victimAgent == null || !_trollStrikeService.Applies(monsterId))
+        {
+            context = default;
+            return false;
+        }
+
+        context = new TrollStrikeBlowContext(
+            attackerMonsterId: monsterId,
+            victimMonsterId: victimAgent.Monster?.StringId,
+            victimRaceId: GetRaceId(victimAgent),
+            isMissile: collisionData.IsMissile,
+            isHorseCharge: collisionData.IsHorseCharge,
+            isAlternativeAttack: collisionData.IsAlternativeAttack,
+            victimShruggedOff: (blow.BlowFlag & BlowFlags.ShrugOff) != 0,
+            isCrushThrough: (blow.BlowFlag & BlowFlags.CrushThrough) != 0,
+            victimWieldsShield: WieldsShield(victimAgent),
+            inflictedDamage: collisionData.InflictedDamage,
+            victimSurvives: victimAgent.Health - collisionData.InflictedDamage >= 1f,
+            attackerIdentity: attackerAgent,
+            victimIdentity: victimAgent,
+            swingX: blow.SwingDirection.x,
+            swingY: blow.SwingDirection.y,
+            stoppedByShield: collisionData.AttackBlockedWithShield);
+        return true;
+    }
+
+    /// <summary>The item the agent would block with is a shield.</summary>
+    private static bool WieldsShield(Agent agent)
+        => CanWield(agent) && GetWieldedUsageItem(agent) is { IsShield: true };
 
     private CrushThroughContext BuildCrushThroughContext(Agent attackerAgent, Agent defenderAgent, float totalAttackEnergy, Agent.UsageDirection attackDirection, StrikeType strikeType, WeaponComponentData defendItem, bool isPassiveUsageHit)
     {

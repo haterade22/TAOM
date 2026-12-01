@@ -78,7 +78,7 @@ public class CareerTroopHooksWiringTests
         var source = Squash(ReadSource("Main/Features/CareerSystem/Models/TaomAgentStatCalculateModel.cs", stripComments: true));
 
         StringAssert.Contains(source,
-            "=> CareerTroopHooks.KnockDownResistance(_agentStatService, agent, RaceAbilityHooks.KnockDownResistance(agent, base.GetKnockDownResistance(agent, strikeType)));");
+            "=> CareerTroopHooks.KnockDownResistance(_agentStatService, agent, TroopRoleHooks.KnockDownResistance(agent, RaceAbilityHooks.KnockDownResistance(agent, base.GetKnockDownResistance(agent, strikeType))));");
     }
 
     [TestMethod]

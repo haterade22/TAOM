@@ -7,6 +7,7 @@ using TAOM.Features.AdvancedCombat;
 using TAOM.Features.SignatureStrikes.Hooks;
 using TaleWorlds.Core;
 using TaleWorlds.MountAndBlade;
+using TAOM.Core.Logging;
 
 namespace TAOM.Features.RaceAbilities.Hooks;
 
@@ -114,18 +115,22 @@ public class RaceAbilitiesMissionLogic : MissionLogic
     public override void OnAgentRemoved(Agent affectedAgent, Agent affectorAgent, AgentState agentState, KillingBlow blow)
     {
         base.OnAgentRemoved(affectedAgent, affectorAgent, agentState, blow);
-        if (!_treesAdded || affectedAgent == null)
-            return;
-        var soldier = affectedAgent.Character != null;
-        var died = agentState == AgentState.Killed || agentState == AgentState.Unconscious;
-        var killer = affectorAgent != null && affectorAgent.IsMount ? affectorAgent.RiderAgent : affectorAgent;
-        var position = affectedAgent.Position.AsVec2;
-        var team = affectedAgent.Team;
-        var race = affectedAgent.IsHuman ? affectedAgent.Character?.Race : null;
-        var culture = affectedAgent.IsHuman ? CharacterCulture.IdOf(affectedAgent.Character) : null;
-        var now = Mission.CurrentTime;
-        _deferred.RunOrDefer("RaceAbilitiesMissionLogic.OnAgentRemoved",
-            () => _runtime.Deaths.OnAgentRemoved(affectedAgent, soldier, killer, died, position, team, race, culture, now));
+        GuardedRemoval.Run("RaceAbilities", "RaceAbilitiesMissionLogic.OnAgentRemoved", () =>
+        {
+            if (!_treesAdded || affectedAgent == null)
+                return;
+            var soldier = affectedAgent.Character != null;
+            var died = agentState == AgentState.Killed || agentState == AgentState.Unconscious;
+            var killer = affectorAgent != null && affectorAgent.IsMount ? affectorAgent.RiderAgent : affectorAgent;
+            var position = affectedAgent.Position.AsVec2;
+            var team = affectedAgent.Team;
+            var race = affectedAgent.IsHuman ? affectedAgent.Character?.Race : null;
+            var culture = affectedAgent.IsHuman ? CharacterCulture.IdOf(affectedAgent.Character) : null;
+            var now = Mission.CurrentTime;
+            _deferred.RunOrDefer("RaceAbilitiesMissionLogic.OnAgentRemoved",
+                GuardedRemoval.Wrap("RaceAbilities", "RaceAbilitiesMissionLogic.OnAgentRemoved",
+                    () => _runtime.Deaths.OnAgentRemoved(affectedAgent, soldier, killer, died, position, team, race, culture, now)));
+        });
     }
 
     public override void OnRemoveBehavior()

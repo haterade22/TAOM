@@ -176,6 +176,38 @@ public class TroopResourceCostDataTests
     }
 
     /// <summary>
+    /// Every chariot is a special resource troop (Mike, 2026-11-30). Until then the Rhûn chariots were sold for War
+    /// Banners and nothing else, so a Rhûn player upgraded Wainrider cavalry into them and kept them for free while the
+    /// Erebor chariots paid Gems. A chariot is a troop that rides a chariot team in any slot of any set. Each one carries a
+    /// recruit cost and a daily upkeep, and also an upgrade cost when another troop upgrades into it.
+    /// </summary>
+    [TestMethod]
+    public void EveryChariotTroop_CarriesRecruitCostAndDailyUpkeep_AndUpgradeCostWhenATroopUpgradesIntoIt()
+    {
+        var teams = new HashSet<string> { "Item.taom_chariot_a", "Item.taom_ram_chariot_a" };
+        var troops = Directory.GetFiles(Path.Combine(CultureDataFixture.ModuleDataPath(), "troops"), "*.xml")
+            .SelectMany(f => XDocument.Load(f).Root.Elements("NPCCharacter")).ToList();
+        var chariots = troops
+            .Where(c => c.Descendants("equipment").Any(e => (string)e.Attribute("slot") == "Horse" && teams.Contains((string)e.Attribute("id"))))
+            .Select(c => (string)c.Attribute("id"))
+            .ToList();
+        var upgradeTargets = new HashSet<string>(troops.SelectMany(c => c.Descendants("upgrade_target"))
+            .Select(u => ((string)u.Attribute("id")).Replace("NPCCharacter.", "")));
+        CollectionAssert.IsSubsetOf(
+            new[] { "wainrider_raider_chariot", "wainrider_war_chariot", "wainrider_sun_chariot", "wainrider_swift_chariot", "wainrider_warlord_chariot", "rhun_khamul_black_chariot", "ironpass_ram_chariot", "ironpass_war_chariot", "ironpass_steel_chariot" },
+            chariots, "a known chariot troop no longer rides a chariot team: " + string.Join(", ", chariots));
+
+        var rows = CostRows().ToDictionary(r => r.TroopId);
+        var free = chariots
+            .Where(id => !rows.TryGetValue(id, out var row) || row.RecruitCost <= 0 || row.DailyUpkeep <= 0f
+                         || (upgradeTargets.Contains(id) && row.UpgradeCost <= 0))
+            .ToList();
+
+        Assert.AreEqual(0, free.Count,
+            $"Of {chariots.Count} chariot troops, these lack a recruit_cost, a daily_upkeep, or (as an upgrade target) an upgrade_cost: " + string.Join(", ", free));
+    }
+
+    /// <summary>
     /// Arthedain troops cost no special resource (Mike, 2026-10-21, #963). Its four elites were priced
     /// on Gondor's Castar band when the realm was cloned (2026-10-07). Any row for a troop in
     /// <c>troops_arthedain.xml</c> fails here, an Elite Emissary price included, so no cost, gate or
@@ -204,7 +236,7 @@ public class TroopResourceCostDataTests
     [TestMethod]
     public void NoTreeTroopUpkeep_ExceedsTheBandCeiling()
     {
-        var creatures = new HashSet<string> { "harad_elephant_rider", "harad_mumakil_rider", "taom_spider_creature", "taom_spider_rider_brown", "taom_spider_rider_pale", "cave_troll", "hill_troll" };
+        var creatures = new HashSet<string> { "harad_elephant_rider", "harad_mumakil_rider", "taom_spider_creature", "taom_spider_rider_brown", "taom_spider_rider_pale", "cave_troll", "hill_troll", "gundabad_mountain_troll" };
         var rows = CostRows().Where(r => r.DailyUpkeep > 0f && !creatures.Contains(r.TroopId)).ToList();
         Assert.IsTrue(rows.Count > 0, "no tree troop carries a daily_upkeep, so the ceiling gates nothing");
 

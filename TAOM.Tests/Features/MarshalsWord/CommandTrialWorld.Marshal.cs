@@ -291,6 +291,7 @@ internal sealed partial class CommandTrialWorld
         _queueHeld = false;
         _markHeld = false;
         _widthsHeld = false;
+        _keepShapeOff = false;
     }
 
     public bool MarshalQueueArmed => _queueHeld && QueueKeyArms && (PanelOpen || PanelShutsWhenTheKeyIsHeld || CommandLive);

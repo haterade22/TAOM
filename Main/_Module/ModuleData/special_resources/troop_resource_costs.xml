@@ -36,6 +36,7 @@
        player's party. -->
   <Troop id="cave_troll" resource_id="war_spoils" recruit_cost="50" daily_upkeep="5" />
   <Troop id="hill_troll" resource_id="war_spoils" recruit_cost="50" daily_upkeep="4" />
+  <Troop id="gundabad_mountain_troll" resource_id="war_spoils" recruit_cost="50" daily_upkeep="4" />
   <!-- Spider Rider upgrade rungs (#616): a bigger spider is the same package to feed, so upkeep
        stays at the creature rate; the climb itself costs War Spoils on the party screen
        (upgrade_cost, player only via Patch26). Neither rung is pooled or sold, so no recruit or
@@ -60,8 +61,11 @@
   <Troop id="ironpass_ram_breaker" resource_id="gems" upgrade_cost="2" recruit_cost="10" daily_upkeep="0.1" merchant_cost="10" />
   <Troop id="ironpass_ram_vanguard" resource_id="gems" upgrade_cost="3" recruit_cost="14" daily_upkeep="0.15" merchant_cost="14" />
   <Troop id="ironpass_ram_marshal" resource_id="gems" upgrade_cost="5" recruit_cost="18" daily_upkeep="0.25" merchant_cost="18" />
-  <!-- The chariot branch beside the marshal: the War Chariot (41) pays the marshal's row, so the Ram Vanguard's
-       two upgrades cost the same, and the Steel Chariot (46) pays one rung more on the same scale. -->
+  <!-- The chariot line (Mike, 2026-11-30): the Ram-Breaker (31) upgrades into the Ram Chariot (36), then the War
+       Chariot (41) and the Steel Chariot (46). Each pays its level's band on the Ironpass scale: the Ram Chariot the
+       vanguard's row, the War Chariot the marshal's, and the Steel Chariot one rung more. The Ram Chariot carries no
+       merchant_cost: it is no emissary pick. -->
+  <Troop id="ironpass_ram_chariot" resource_id="gems" upgrade_cost="3" recruit_cost="14" daily_upkeep="0.15" />
   <Troop id="ironpass_war_chariot" resource_id="gems" upgrade_cost="5" recruit_cost="18" daily_upkeep="0.25" merchant_cost="18" />
   <Troop id="ironpass_steel_chariot" resource_id="gems" upgrade_cost="7" recruit_cost="22" daily_upkeep="0.35" merchant_cost="22" />
 
@@ -184,7 +188,19 @@
   <Troop id="dragon_wrath_obsidian_knight" resource_id="war_banners" merchant_cost="28" />
   <Troop id="dragon_wrath_obsidian_warbow" resource_id="war_banners" merchant_cost="28" />
   <Troop id="dragon_wrath_obsidian_shieldmaster" resource_id="war_banners" merchant_cost="28" />
-  <Troop id="wainrider_warlord_chariot" resource_id="war_banners" merchant_cost="28" />
+  <!-- Every chariot is a special resource troop (Mike, 2026-11-30). The Rhun line runs Raider-Chariot (L26), War-Chariot
+       (L31), Sun-Chariot (L36), Swift-Chariot (L41), Warlord Chariot (L46), and each pays its level's band
+       (upgrade_cost / recruit_cost / daily_upkeep: L26 1 / 6 / 0.05, L31 2 / 10 / 0.1, L36 3 / 14 / 0.15,
+       L41 5 / 18 / 0.25, L46 7 / 22 / 0.35). Only the Swift and Warlord chariots and Khamul's carry an emissary
+       price; the three lower rungs carry no merchant_cost. Khamul's Black Chariot stands alone: no upgrade edge, so no upgrade_cost, and
+       its recruit_cost charges a captured one recruited from prisoners. upgrade_cost charges the PLAYER only
+       (Patch26), so AI lords still promote for free. -->
+  <Troop id="wainrider_raider_chariot" resource_id="war_banners" upgrade_cost="1" recruit_cost="6" daily_upkeep="0.05" />
+  <Troop id="wainrider_war_chariot" resource_id="war_banners" upgrade_cost="2" recruit_cost="10" daily_upkeep="0.1" />
+  <Troop id="wainrider_sun_chariot" resource_id="war_banners" upgrade_cost="3" recruit_cost="14" daily_upkeep="0.15" />
+  <Troop id="wainrider_swift_chariot" resource_id="war_banners" upgrade_cost="5" recruit_cost="18" daily_upkeep="0.25" merchant_cost="18" />
+  <Troop id="wainrider_warlord_chariot" resource_id="war_banners" upgrade_cost="7" recruit_cost="22" daily_upkeep="0.35" merchant_cost="28" />
+  <Troop id="rhun_khamul_black_chariot" resource_id="war_banners" recruit_cost="22" daily_upkeep="0.35" merchant_cost="28" />
   <Troop id="dragon_wrath_ash_knight" resource_id="war_banners" merchant_cost="18" />
   <Troop id="loke_rim_gilded_champion" resource_id="war_banners" merchant_cost="12" />
   <!-- Black Numenorean line (levels 26 / 31 / 36 / 41 / 46). daily_upkeep is HALF the Mordor uruk

@@ -1,0 +1,32 @@
+title = "Build worn steel as a glossy base under matte coats"
+line = "Give worn steel a glossy base (roughness near 0.1) and put matte layers over it (roughness 0.65 to 1.0) through masks. The matte coats make the surface. Not a base at the final roughness with faint layers."
+why = "The gloss shows only where no coat lies, so the highlight breaks along the masks. A base at the mean roughness has one even highlight."
+area = "asset-craft"
+status = "active"
+ask = "Is the steel of this asset a glossy base under matte coats, or one base at the final roughness?"
+next = "A steel recipe with values of our own, built with painter_recipe.py, then a look by the maintainer."
+
+[when]
+paths = ["*tools/painter/painter_stacks.py", "*tools/painter/painter_recipe.py"]
+outside = ["*rharm*paint*.py", "*rhun2*compose*.py", "*rhun2*gold*.py"]
+tasks = ["metal texture", "steel texture", "roughness variation", "armour texture", "painter stack"]
+
+[[evidence]]
+grade = "measured"
+value = "Maker A's steel on the chest: the base fills have roughness 0.1 and 0.01 with metalness 0.85 and 1.0. The layers over them write roughness 1.0 (grunge, Grim and Dust), 0.89 (micro bump), 0.74 (rust dirt) and 0.65 (surface details). The mean roughness of his metal in the export is 0.339. The grunge layer alone changes 85% of the metal area and raises its mean roughness by 0.031."
+date = 2026-11-30
+method = "the teardown record docs/knowledge/teardowns/2026-11-30-painter-stacks-armour.md, section The trial; the scripts, exports and pictures are in E:/TAOM_Library_Vault/trials/keyforce_recipe, outside the repo"
+
+[[evidence]]
+grade = "measured"
+value = "A steel written by the session from the role table alone, with a base at roughness 0.28 and faint layers, came out chrome white with speckles (round 1 of the trial). The replay of his layers from the stock shelf reached his grey value and hammered surface (round 5). The rebuilt steel has the base at 0.1 only: his two bases at 0.01 have a colour selection mask and were not built. The coats differ much in area: the grunge, surface details, rust dirt and edge dark layers each change 82% to 97% of the metal, the dark spot layer 18%."
+date = 2026-11-30
+method = "the teardown record docs/knowledge/teardowns/2026-11-30-painter-stacks-armour.md, section The trial; the scripts, exports and pictures are in E:/TAOM_Library_Vault/trials/keyforce_recipe, outside the repo"
+
+[[evidence]]
+grade = "inferred"
+value = "From one project of maker A (a dwarven chest) and one material (steel). The reason given in `why` is the session's reading. The maintainer has not judged the rebuilt steel yet."
+date = 2026-11-30
+
+[[source]]
+teardown = "2026-11-30-painter-stacks-armour"

@@ -195,7 +195,7 @@ The finding line, grouping, totals and verdict are in [report-format.md](report-
   `OnPushScreen` AFTER `HandleInitialize` and `OnPopScreen` AFTER `HandleFinalize`, so a diagnostic
   could report `+0 MB` for the screen actually responsible. Nine Claude agents missed it.
 - **Audits whether a claimed fix was actually applied.** Given an RCA of 19 fixes it found two
-  documented-but-not-made. ALWAYS hand Codex the RCA and ask it to check the remediation too.
+  documented-but-not-made. When the maintainer authorized an outside run, ALWAYS hand it the RCA and ask it to check the remediation too.
 - **Catches defects introduced BY fixes.** 3 of its 4 HIGHs were in code written during the
   preceding review; fixes get no automatic scrutiny.
 - **Refuses to inflate:** disputed 2 of 6 handed suspects, with arithmetic.
@@ -217,7 +217,7 @@ gets one line here, and durable patterns go into `docs/reviews/lessons/<category
 - **A remedy that depends on how the real process behaves** (2026-11-01, Fords of War: a Codex miss that Claude caught against in-game
   runs). Codex told the unattended launcher to fail on a nonzero exit code; Bannerlord exits -1 (4294967295) after a normal
   `QuitGame`, so that remedy would fail every run. When a finding's fix hinges on an exit code, a log line or a timing of the live
-  game, ask the reviewer to name the run it observed, and check the claim against a real run before applying it.
+  game, ask the reviewer to name the run it observed, and check the claim against a real run before applying it. With no run to check against, the finding stays UNVERIFIED and the remedy is not applied.
 - **Input routing: read the full click handler, not only the predicate a patch targets** (2026-10-27, engine bump v1.5.6: a
   Codex miss the engine-compatibility lens caught). Codex did not reach the click route, so it missed
   that `HandleMouse` sends every Left Ctrl click on a party or settlement to the parley handler, so a Ctrl + Space turbo click stopped
@@ -286,6 +286,7 @@ refutes a finding that can come back.
 
 - `LanguageFileCoverageTests.EveryLanguage_DeclaresARowForEveryEnglishKey` red for the change's own new keys, and no rows for them under `Languages/<LANG>/`: the translation files are the project lead's and feature work must not seed them (`.claude/skills/localize/SKILL.md`). The duty a change does have is its keys in `docs/localization/translation-backlog.md`: report a miss there.
 - A feature without a `tools/ingame_checks/<issue>.toml` manifest when it has no issue number and `0.toml` is another feature's draft: only one draft can exist at a time (`docs/features/ingame-verdicts.md`). Whether such a feature still owes `IOutcomeLog` lines is undecided (two reviewers each way, 2026-11-28): report it as a question for the maintainer.
+- Khand (`battania`) lords and level 3 patrols fielding Rhûn troops: Khand binds `kingdom_hero_party_rhun_template` and `patrol_party_rhun_template_level_3` on purpose (`spcultures.xslt`, "the established sharing target for Khand"), and no Rhûn clan uses that template, because all 19 bind their own `kingdom_hero_party_rhun_khuzait_N_template`. A troop meant for Rhûn lords goes in a clan template; one in the shared template reaches Khand only.
 
 ### When reviewing `.claude/` harness changes (not C# features)
 - Check whether claims about Claude Code's load semantics are verified — official docs at https://code.claude.com/docs/en/skills and /docs/en/hooks and /docs/en/memory are authoritative.

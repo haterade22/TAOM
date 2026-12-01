@@ -1,0 +1,119 @@
+<Brushes>
+  <!-- Battle HUD look, order bar (F1 to F9 menu, its radial form and the troop cards). Each brush names OverrideBrush: after this
+       file loads, the engine copies the vanilla brush of that name into it and applies only what is written here
+       (BrushFactory.LoadBrushFromFileAux). The Name must be new, never the target's. Fonts come from GUI/Fonts, sprites from
+       ui_taom, ui_group1 or ui_order. Palette: stone #15110D, gold #D6B266, pale gold #F0CE80, cream #EFE7D2.
+       Gate: HudBrushOverrideGateTests. Pins: OrderBarLookPinTests. Feature doc: docs/features/battle-hud-look.md. -->
+
+  <!-- Selected troop card: the neon green glow becomes pale gold. Vanilla builds the Ranged brush from the Melee one with
+       BaseBrush at load, so the Ranged glow is a separate entry. -->
+  <Brush Name="TAOM.Hud.Order.Card.Highlight.Melee" OverrideBrush="Order.Card.Highlight.Melee">
+    <Styles>
+      <Style Name="Default">
+        <BrushLayer Name="Default" Color="#F0CE80FF" ColorFactor="2" AlphaFactor="0.5" />
+      </Style>
+    </Styles>
+  </Brush>
+
+  <Brush Name="TAOM.Hud.Order.Card.Highlight.Ranged" OverrideBrush="Order.Card.Highlight.Ranged">
+    <Styles>
+      <Style Name="Default">
+        <BrushLayer Name="Default" Color="#F0CE80FF" ColorFactor="2" AlphaFactor="0.5" />
+      </Style>
+    </Styles>
+  </Brush>
+
+  <!-- A disabled card was the vanilla disabled sprite; it is now the TAOM card dimmed. -->
+  <Brush Name="TAOM.Hud.Order.Card.Background.Melee" OverrideBrush="Order.Card.Background.Melee">
+    <Layers>
+      <BrushLayer Name="Disabled" Sprite="Order\melee_unit_troop_card_default" />
+    </Layers>
+    <Styles>
+      <Style Name="Disabled">
+        <BrushLayer Name="Disabled" ColorFactor="0.45" />
+      </Style>
+    </Styles>
+  </Brush>
+
+  <Brush Name="TAOM.Hud.Order.Card.Background.Ranged" OverrideBrush="Order.Card.Background.Ranged">
+    <Layers>
+      <BrushLayer Name="Disabled" Sprite="Order\ranged_unit_troop_card_default" />
+    </Layers>
+    <Styles>
+      <Style Name="Disabled">
+        <BrushLayer Name="Disabled" ColorFactor="0.45" />
+      </Style>
+    </Styles>
+  </Brush>
+
+  <!-- Order button. The button size is read from the sprite of the "Default" layer (OrderItemBar.xml and OrderSetBar.xml
+       constants: sprite width minus extends, times 0.75). That layer keeps the vanilla 100 by 100 sprite, hidden, so every
+       button, the sub-menu place and the Seat panel hit areas keep their size. The stone plate is the "Highlight" layer
+       (drawn above it), and the new "Glow" layer above that carries the gold of the active states. -->
+  <Brush Name="TAOM.Hud.Order.Item.Background.Square" OverrideBrush="Order.Item.Background.Square">
+    <Layers>
+      <BrushLayer Name="Default" IsHidden="true" />
+      <BrushLayer Name="Highlight" Sprite="Order\SiegeItemBackground" />
+      <BrushLayer Name="Glow" Sprite="Order\SiegeItemBackground" Color="#F0CE80FF" AlphaFactor="0" />
+    </Layers>
+    <Styles>
+      <Style Name="Default">
+        <BrushLayer Name="Highlight" AlphaFactor="1" />
+        <BrushLayer Name="Glow" AlphaFactor="0" />
+      </Style>
+      <Style Name="Disabled">
+        <BrushLayer Name="Highlight" ColorFactor="0.4" AlphaFactor="1" />
+        <BrushLayer Name="Glow" AlphaFactor="0" />
+      </Style>
+      <Style Name="Active">
+        <BrushLayer Name="Highlight" AlphaFactor="1" HueFactor="0" SaturationFactor="0" />
+        <BrushLayer Name="Glow" Color="#F0CE80FF" ColorFactor="1.6" AlphaFactor="0.55" />
+      </Style>
+      <Style Name="PartiallyActive">
+        <BrushLayer Name="Highlight" AlphaFactor="1" HueFactor="0" SaturationFactor="0" />
+        <BrushLayer Name="Glow" Color="#D6B266FF" AlphaFactor="0.6" />
+      </Style>
+    </Styles>
+  </Brush>
+
+  <!-- The icon widget takes its picture from Order.Icons.Square and its colour from this brush (IconBrushWidget.UpdateIcon copies
+       only the sprite), so the tint goes here: cream, pale gold when the button is selected or hovered. -->
+  <Brush Name="TAOM.Hud.Order.Icon" OverrideBrush="Order.Icon">
+    <Layers>
+      <BrushLayer Name="Default" Color="#EFE7D2FF" />
+    </Layers>
+    <Styles>
+      <Style Name="Selected">
+        <BrushLayer Name="Default" Color="#F0CE80FF" />
+      </Style>
+      <Style Name="Hovered">
+        <BrushLayer Name="Default" Color="#F0CE80FF" />
+      </Style>
+    </Styles>
+  </Brush>
+
+  <Brush Name="TAOM.Hud.Order.Item.DescriptionText.Bar" OverrideBrush="Order.Item.DescriptionText.Bar" Font="minionpro">
+    <Styles>
+      <Style Name="Default" FontColor="#EFE7D2FF" FontSize="13" TextOutlineAmount="0.3" TextOutlineColor="#000000FF" />
+    </Styles>
+  </Brush>
+
+  <Brush Name="TAOM.Hud.Order.Item.DescriptionText.Radial" OverrideBrush="Order.Item.DescriptionText.Radial" Font="minionpro">
+    <Styles>
+      <Style Name="Default" FontColor="#EFE7D2FF" FontSize="16" TextOutlineAmount="0.3" TextOutlineColor="#000000FF" />
+    </Styles>
+  </Brush>
+
+  <Brush Name="TAOM.Hud.Order.Item.ShortcutText" OverrideBrush="Order.Item.ShortcutText" Font="minionpro">
+    <Styles>
+      <Style Name="Default" FontColor="#D6B266FF" FontSize="18" />
+    </Styles>
+  </Brush>
+
+  <Brush Name="TAOM.Hud.Order.Troop.CountText" OverrideBrush="Order.Troop.CountText" Font="minionpro">
+    <Styles>
+      <Style Name="Default" FontColor="#EFE7D2FF" />
+    </Styles>
+  </Brush>
+
+</Brushes>

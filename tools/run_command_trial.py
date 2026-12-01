@@ -11,7 +11,7 @@ controls in order, and writes one line per step:
     [SeatTrial] step=<name> result=<PASS|FAIL> <facts>
 
 Exit 0 means every step in --steps has a PASS line and no FAIL line, the done file says reason=final, the log has no CrashReport block,
-no failed Seat, Marshal's Word or crew seat check line, no [ERROR] line of the Seat or its trial (a Seat patch that failed to apply and the thread guard's
+no failed Seat, Marshal's Word, crew seat, stamina or troop roles check line, no [ERROR] line of the Seat or its trial (a Seat patch that failed to apply and the thread guard's
 line for a trial or Seat site count), no [ERROR] line of Marshal's Word (a hotkey registration that failed, a session that could not start, a patch
 class of its category that failed or was skipped, the Patch_MissionTime_MarshalsWord category that failed to apply (the two thrower patches), the thrower stand that failed, the order panel's registration failure, the spacing repair's degraded method, and the thread guard's line for one of its adapters' sites), and a clean module unload line, the game left by itself, and the log's [BuildStamp] is this checkout, read once at launch before the game starts
 (tools/autorun_build.py, shared with run_scenario.py and run_long_defeat.py): the stamp's sha is HEAD, no tier of the stamp says MISMATCH, its .dirty mark agrees with the tree (dirty with uncommitted files,
@@ -45,6 +45,42 @@ The stamina steps (#1506) are not in that list either: --steps stamina_gate,stam
 for the run, fields 300 orc fighters against the player's army and forces bands on soldiers (docs/features/stamina.md, "The stamina steps of the command
 trial"). They run beside no step of another feature. A failed taom.stamina.* check line or an [ERROR] line of the stamina feature fails every run of
 this tool, a Seat, Marshal's Word or crew run too: the stamina mission logic and its patch load in every mission.
+
+The roles steps (#1649) are not in that list either. --steps roles_outnumbered (#1652, alone, or with enter, and never beside roles_battle) fields 60 Gundabad guards and berserkers against
+180 Rohirrim on foot, orders the charge, watches about 120 real seconds or until the player's side has lost 80 percent or the enemy 70, saves hud_roles_outnumbered.png and reports whether the
+team board read the player's side as outnumbered and a dynamic rule changed blows. --steps roles_battle (alone, or with enter) fields 150 Gundabad troops of every role against 150 Rohirrim,
+turns Enable Troop Roles and Role Formations For Your Troops on in memory for the run, orders the player's army to charge, watches about 150 real seconds or until a side has lost 70 percent,
+saves hud_roles_start.png and hud_roles_fight.png and reports the Troop Roles counts (docs/features/troop-roles.md, "The command trial step"). A failed taom.troop-roles.* check line fails every run
+of this tool, a Seat, Marshal's Word, crew or stamina run too: the Troop Roles mission logic loads in every mission.
+
+The roles_thousand step (#1649, alone, or with enter, and never beside another roles step) measures the frame time of a large battle: it fields 500 Gundabad troops of every role against
+500 Rohirrim, turns Large Battles and the Troop Roles switches on in memory for the run, so that the whole field stands at the start whatever the Battle Size option says, takes
+hud_roles_thousand.png, orders the charge two seconds later and counts the length of every frame, by a stopwatch of its own, for about 120 real seconds or until a side has lost 70 percent. Its line reports frames, fps, frame_mean_ms, frame_p50_ms, frame_p95_ms,
+frame_p99_ms, frame_slowest_ms, frame_slowest_at (seconds after the charge), frames_over_33ms, soldiers_peak and soldiers_mean. roles_thousand_off is its control: the same armies and the same watch with every Troop Roles switch
+off in memory. Run each in a game of its own and compare the two lines: the difference is the cost of the feature. Each passes when it measured the state its name says and the field
+held 900 soldiers; no frame time fails a step.
+
+The roles_spears step (#1652 slice 10, alone, or with enter, and never beside another roles step) measures the reach trait: it fields 60 Gundabad Spearmen against 60 Rohan foot swordsmen, orders the charge,
+watches about 90 real seconds or until a side has lost 70 percent, saves hud_roles_spears.png and reports reach_thrusts, reach_asks and reach_knockbacks. It is a measurement: it passes when it ran
+(reach_thrusts above 0), and reach_knockbacks is reported, not required (docs/features/troop-roles.md, "Spears that matter: set spear and reach (#1652)").
+
+The roles_screen step (#1649, alone, or with enter, and never beside another roles step) measures the AI side of the spear behaviour, which never runs for the player's side: the player fields 60 Rohan
+riders (culture vlandia) against 40 Gundabad spearmen and 30 Gundabad archers (culture gundabad) on the AI side, orders the charge, watches about 100 real seconds or until a side has lost 70 percent,
+saves hud_roles_screen.png 25 seconds after the charge and reports ai_screens, ai_braces, ai_rings (the screens that were a ring), set_blows, rears and bonus, and how many of the enemy archers stood at the start and the end (archers_start,
+archers_left). It is a measurement: it passes when the mission was live and the AI placed a screen or formed a brace (ai_screens plus ai_braces above 0); why=ai_idle names a run where it did neither.
+
+The brace probe (#1652 slice 10) is the last roles step: --steps brace_probe (alone, or with enter, and never beside another step) fields 40 Gundabad war-pikes with no shield against 40 Rohirrim riders, orders
+the player's army to hold in a line, arms 12 of the pikemen through their AI input when the nearest rider is within 40 m, holds them for 6 real seconds, saves hud_brace_probe.png and reports how many could brace,
+were asked to, held the bracing usage, met the passive usage conditions and played the passive usage action, and what the AI showed alone before the arming (pre_*) and at the last look
+(end_usage_is_brace). It is an experiment: it passes when the probe ran, whatever the counts are (docs/features/troop-roles.md, "The brace probe (#1652 slice 10, an experiment)").
+--steps brace_probe_spear is the same experiment with 40 Gundabad spearmen, whose bracing usage is an alternative one, and it too runs alone or beside enter and never beside another roles step.
+
+The duel step (#1670, alone, or with enter, and never beside another step) fights troop A against troop B for the balance runs: --steps roles_duel --duel-a <id> --duel-b <id>
+--count-a N --count-b N [--a-side player|enemy] writes the four values and the side into the arm file (keys duel_a, duel_count_a, duel_b, duel_count_b, duel_a_side). Each count is a whole
+number from 1 to 99. The game fields the two troops alone, moves the hero behind his own side and out of every count, orders both sides to charge, watches until a side has no fighting man
+left or 150 real seconds, and writes one line with both sides' numbers. The wrapper refuses the step without its four values, and the flags without the step; the game refuses an id it
+does not have with a FAIL line (why=refused). tools/run_troop_duels.py runs a list of pairs through this wrapper (docs/reference/unattended-game-runs.md,
+"The duel step and the duel runner").
 
 This reuses the Fords runner (tools/run_fords_autorun.py): its preflight, idle gate, launch recipe, dialog handling, crash scan and
 log collection. It only changes the arm variable, the done and status files, the arm text and the judge. The standing permission
@@ -144,12 +180,33 @@ SPIDER_STEPS = ("spider_gaits",)
 # The warg step (#1563), the step name of Main/Features/Warg/WargTrialRows.cs: twelve warg riders beside the army's horsemen against the crew battle's melee enemy,
 # held and charged. It runs only when --steps names it, beside enter and no other step.
 WARG_STEPS = ("warg_gaits",)
+# The roles steps (#1649, #1652), the step names of Main/Features/TroopRoles/RolesTrialRows.cs: roles_battle fields 150 Gundabad troops of every role against 150 Rohirrim, and
+# roles_outnumbered 60 Gundabad guards and berserkers against 180 Rohirrim on foot; each is charged and watched. They run only when --steps names one, alone or beside enter, never
+# both in one battle, and turn the two Troop Roles switches on in memory for the run.
+# The brace probe (#1652 slice 10, an experiment), the last row of the same list: 40 Gundabad war-pikes hold a line against 40 Rohirrim riders, and 12 of them are armed through their AI input
+# to brace. It runs only when --steps names it, alone or beside enter, and shares a battle with no other step, the roles steps included.
+# Its sibling brace_probe_spear is the same experiment with 40 Gundabad spearmen: a spear's first usage is a thrust and its bracing usage an alternative one. Same rules, same handler, never both in one run.
+BRACE_STEPS = ("brace_probe", "brace_probe_spear")
+# roles_spears (#1652 slice 10) fields 60 Gundabad Spearmen against 60 Rohan foot swordsmen and measures the reach trait; it sits before the brace probes in the rows list and shares a battle with no other step.
+# roles_screen (#1649) fields 60 Rohan riders against 40 Gundabad spearmen and 30 Gundabad archers, so the spear behaviour runs on the AI side; it follows roles_spears in the rows list and shares a battle with no other step.
+# roles_thousand and roles_thousand_off (#1649) field 500 Gundabad troops against 500 Rohirrim and time every frame of the watch, the first with the roles on and the second, its
+# control, with them off; they follow roles_screen in the rows list, each runs in a battle of its own, and both turn Large Battles on in memory for the run.
+THOUSAND_STEPS = ("roles_thousand", "roles_thousand_off")
+# roles_duel (#1670) fights troop A against troop B, the ids and the counts from the arm file; it follows the thousand rows and comes before the brace probes in the rows list.
+DUEL_STEPS = ("roles_duel",)
+ROLES_STEPS = ("roles_battle", "roles_outnumbered", "roles_spears", "roles_screen") + THOUSAND_STEPS + DUEL_STEPS + BRACE_STEPS
 # The chariot step, the step name of Main/Features/Chariot/ChariotTrialRows.cs: six chariot riders in the player's army against the crew battle's melee enemy,
 # held, charged and held again while the Seat follows one of them from close by. It runs only when --steps names it, beside enter and no other step.
 CHARIOT_STEPS = ("chariot_gaits",)
-KNOWN_STEPS = STEPS + CREW_STEPS + STAMINA_STEPS + SPIDER_STEPS + WARG_STEPS + CHARIOT_STEPS
+KNOWN_STEPS = STEPS + CREW_STEPS + STAMINA_STEPS + SPIDER_STEPS + WARG_STEPS + ROLES_STEPS + CHARIOT_STEPS
 # The two thrower steps each run in a battle of their own: the roster swaps javelineers in for the spearmen for the whole battle (SeatTrialRoster.PlayerFor).
 THROWER_STEPS = ("advance_throwers", "advance_throwers_vanilla")
+
+# The duel's counts and ids, the game's rules (Main/Features/TroopRoles/DuelTrialRules.cs MaxCount and IdProblem), so the wrapper refuses what the game would.
+MAX_DUEL_COUNT = 99
+DUEL_ID = re.compile(r"[A-Za-z0-9_.-]+")
+# (flag, attribute, arm key) of the duel's four values, in the arm file's order.
+DUEL_VALUES = (("--duel-a", "duel_a", "duel_a"), ("--count-a", "count_a", "duel_count_a"), ("--duel-b", "duel_b", "duel_b"), ("--count-b", "count_b", "duel_count_b"))
 
 STEP_LINE = re.compile(r"\[SeatTrial\] step=(\w+) result=(PASS|FAIL)\b")
 SEAT_CHECK_FAIL = re.compile(r"\bid=(taom\.seat-of-seeing\.[a-z0-9.-]+) result=fail\b")
@@ -157,6 +214,14 @@ MARSHAL_CHECK_FAIL = re.compile(r"\bid=(taom\.marshals-word\.[a-z0-9.-]+) result
 # A crew seat that needed a rescue teleport writes a failed held line when it lets its archer go (Main/Features/Elephant/CrewSeatChecks.cs, #1482).
 # The line is written at the mission's end too, so it can come after the crew step's own PASS line.
 CREW_CHECK_FAIL = re.compile(r"\bid=(taom\.crew-seats\.[a-z0-9.-]+) result=fail\b")
+# A failed Troop Roles check line (Main/Features/TroopRoles/TroopRoleChecks.cs, #1649). The mission logic writes its armed line at the first tick and the other seven when the mission closes, in every battle;
+# a line that says result=skip does not fail. It can come after the roles step's own PASS line.
+ROLES_CHECK_FAIL = re.compile(r"\bid=(taom\.troop-roles\.[a-z0-9.-]+) result=fail\b")
+# An [ERROR] line of the troop roles feature (#1649): its own tag (a gate, a spawn assignment, a rally aura or a mission end that failed), the
+# config provider that could not read a data file, and a patch class of its namespace or the Patch179_PlayerRoleFormations category that failed
+# to apply or was skipped. tools/ingame_checks/1649.toml counts the same tagged lines as a fail.
+ROLES_ERROR = re.compile(
+    r"\] \[ERROR\] (?:\[TroopRoles\]|TroopRolesConfigProvider: |\[PatchApply\] (?:Patch179_PlayerRoleFormations|TAOM\.Features\.TroopRoles\.\S+) (?:FAILED|SKIPPED))")
 # A failed stamina check line (Main/Features/Stamina/StaminaChecks.cs). A run that turns the stamina rules on writes the armed line at its first tick and the lock and refresh lines at its end; a lock line that
 # says result=skip does not fail.
 STAMINA_CHECK_FAIL = re.compile(r"\bid=(taom\.stamina\.[a-z0-9.-]+) result=fail\b")
@@ -227,7 +292,7 @@ def judge(done, report_json, log_text=None, steps=STEPS, checkout=None):
             results.setdefault(match.group(1), []).append(match.group(2))
     failed = sorted({step for step, seen in results.items() if "FAIL" in seen})
     other_fails = [line.strip() for line in lines if "result=FAIL" in line and not STEP_LINE.search(line)]
-    faults = sorted({match.group(1) for pattern in (SEAT_CHECK_FAIL, MARSHAL_CHECK_FAIL, CREW_CHECK_FAIL, STAMINA_CHECK_FAIL) for match in map(pattern.search, lines) if match})
+    faults = sorted({match.group(1) for pattern in (SEAT_CHECK_FAIL, MARSHAL_CHECK_FAIL, CREW_CHECK_FAIL, STAMINA_CHECK_FAIL, ROLES_CHECK_FAIL) for match in map(pattern.search, lines) if match})
     if failed or other_fails:
         named = ", ".join(failed + [line[:120] for line in other_fails])
         return 1, f"FAIL lines: {named}" + (f"; failed checks: {', '.join(faults)}" if faults else "")
@@ -238,19 +303,20 @@ def judge(done, report_json, log_text=None, steps=STEPS, checkout=None):
     if block is not None:
         return 1, "the TAOM log holds a CrashReport block: " + block[:200]
     if faults:
-        return 1, "a Seat, Marshal's Word, crew seat or stamina check line failed: " + ", ".join(faults)
-    errors = [line.strip() for line in lines if SEAT_ERROR.search(line) or MARSHAL_ERROR.search(line) or STAMINA_ERROR.search(line)]
+        return 1, "a Seat, Marshal's Word, crew seat, stamina or troop roles check line failed: " + ", ".join(faults)
+    errors = [line.strip() for line in lines
+              if SEAT_ERROR.search(line) or MARSHAL_ERROR.search(line) or STAMINA_ERROR.search(line) or ROLES_ERROR.search(line)]
     if errors:
-        return 1, f"{len(errors)} [ERROR] line(s) of the Seat, Marshal's Word, the trial or stamina in the log, the first: " + errors[0][:200]
+        return 1, f"{len(errors)} [ERROR] line(s) of the Seat, Marshal's Word, the trial, stamina or troop roles in the log, the first: " + errors[0][:200]
     if UNLOAD_LINE not in log_text:
         return 1, "reason=final but the TAOM log has no clean module unload line"
     build = autorun_build.build_label(log_text)
-    return 0, f"reason=final, {len(steps)} steps with a PASS line, no FAIL line, no CrashReport block, no failed Seat, Marshal's Word, crew seat or stamina check, no Seat, Marshal's Word or stamina [ERROR] line, clean unload, {session_swallowed(log_text)}, build {build}"
+    return 0, f"reason=final, {len(steps)} steps with a PASS line, no FAIL line, no CrashReport block, no failed Seat, Marshal's Word, crew seat, stamina or troop roles check, no Seat, Marshal's Word, stamina or troop roles [ERROR] line, clean unload, {session_swallowed(log_text)}, build {build}"
 
 
 def normalised_steps(text):
     """The steps in the table's order, names lower-cased and trimmed, duplicates dropped. None means every step of STEPS, which holds no crew and no stamina step.
-    A name not in the table raises ValueError, and so does a list that names a thrower step beside any other step, a crew step beside any step but enter, the spider step, the warg step or the chariot step beside any step but enter, or a stamina step beside any step but another stamina step (the game refuses those lists too: SeatTrialSteps.TryChoose). Prerequisites are the game's to check: it refuses to start on a list that skips one, and the done file says start_refused."""
+    A name not in the table raises ValueError, and so does a list that names a thrower step beside any other step, a crew step beside any step but enter, the spider step, the warg step or the chariot step beside any step but enter, or a stamina step beside any step but another stamina step, or the roles step beside any step but enter (the game refuses those lists too: SeatTrialSteps.TryChoose). Prerequisites are the game's to check: it refuses to start on a list that skips one, and the done file says start_refused."""
     if text is None:
         return STEPS
     names = {name.strip().lower() for name in text.split(",") if name.strip()}
@@ -276,6 +342,11 @@ def normalised_steps(text):
     outside = sorted(names - set(STAMINA_STEPS))
     if names & set(STAMINA_STEPS) and outside:
         raise ValueError("a stamina step runs beside other stamina steps only, in a battle of its own; it cannot share it with: " + ", ".join(outside))
+    roles_beside = sorted(names - set(ROLES_STEPS) - {"enter"})
+    if names & set(ROLES_STEPS) and roles_beside:
+        raise ValueError("a roles step runs with enter only, in a battle of its own; it cannot share it with: " + ", ".join(roles_beside))
+    if len(names & set(ROLES_STEPS)) > 1:
+        raise ValueError("the roles steps each run in a battle of their own, with armies of their own; they cannot share one: " + ", ".join(step for step in ROLES_STEPS if step in names))
     return tuple(step for step in KNOWN_STEPS if step in names)
 
 
@@ -287,6 +358,29 @@ EPILOG = (
 )
 
 
+def duel_count(text):
+    """A duel count: a whole number from 1 to MAX_DUEL_COUNT, as the game reads it."""
+    if not re.fullmatch(r"[0-9]+", text or "") or not 1 <= int(text) <= MAX_DUEL_COUNT:
+        raise argparse.ArgumentTypeError(f"a duel count is a whole number from 1 to {MAX_DUEL_COUNT}, not {text!r}")
+    return int(text)
+
+
+def duel_id(text):
+    """A troop id the game can read from the arm file: ASCII letters, digits, underscores, dots and hyphens."""
+    if not DUEL_ID.fullmatch(text or ""):
+        raise argparse.ArgumentTypeError(f"{text!r} is not a troop id")
+    return text
+
+
+def duel_problem(known, steps):
+    """Why the duel flags cannot run, or None: the duel step needs all four values, and the values need the duel step."""
+    given = [flag for flag, attribute, _ in DUEL_VALUES + (("--a-side", "a_side", "duel_a_side"),) if getattr(known, attribute, None) is not None]
+    if "roles_duel" in steps:
+        missing = [flag for flag, attribute, _ in DUEL_VALUES if getattr(known, attribute, None) is None]
+        return "roles_duel needs " + ", ".join(missing) if missing else None
+    return ", ".join(given) + " are read only by the roles_duel step; name it in --steps" if given else None
+
+
 def build_parser():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0], epilog=EPILOG)
     parser.add_argument("--scene", default=DEFAULT_SCENE)
@@ -295,7 +389,14 @@ def build_parser():
                         + ", ".join(CREW_STEPS) + ". The stamina steps run only when named, beside each other and no other step: " + ", ".join(STAMINA_STEPS)
                         + ". The spider step runs only when named, with enter and no other step: " + ", ".join(SPIDER_STEPS)
                         + ". The warg step runs only when named, with enter and no other step: " + ", ".join(WARG_STEPS)
+                        + ". The roles steps run only when named, alone or with enter and no other step, and never two in one run: " + ", ".join(ROLES_STEPS)
                         + ". The chariot step runs only when named, with enter and no other step: " + ", ".join(CHARIOT_STEPS))
+    parser.add_argument("--duel-a", type=duel_id, help="roles_duel: the troop id of side A")
+    parser.add_argument("--duel-b", type=duel_id, help="roles_duel: the troop id of side B")
+    parser.add_argument("--count-a", type=duel_count, help=f"roles_duel: how many of A (1 to {MAX_DUEL_COUNT})")
+    parser.add_argument("--count-b", type=duel_count, help=f"roles_duel: how many of B (1 to {MAX_DUEL_COUNT})")
+    parser.add_argument("--a-side", choices=("player", "enemy"),
+                        help="roles_duel: the side A stands on, the player's (the defenders) or the enemy's (the attackers); default player")
     return parser
 
 
@@ -303,6 +404,9 @@ def arm_pairs(known, out):
     pairs = [("scene", known.scene), ("live_limit_seconds", f"{known.live_limit:g}")]
     if known.steps:
         pairs.append(("steps", known.steps))
+    if getattr(known, "duel_a", None) is not None:
+        pairs += [(key, getattr(known, attribute)) for _, attribute, key in DUEL_VALUES]
+        pairs.append(("duel_a_side", getattr(known, "a_side", None) or "player"))
     return pairs + [("out", out), ("quit", 1)]
 
 
@@ -313,6 +417,9 @@ def main(argv=None):
         steps = normalised_steps(known.steps)
     except ValueError as error:
         parser.error(str(error))
+    problem = duel_problem(known, steps)
+    if problem:
+        parser.error(problem)
     known.steps = ",".join(steps) if known.steps else None
 
     # The checkout is read once, here, before the game starts: the judge uses this state, so a commit or an edit made during the run is not seen.

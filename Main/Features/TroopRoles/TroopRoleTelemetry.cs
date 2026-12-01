@@ -1,0 +1,331 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Globalization;
+using System.Threading;
+using TAOM.Core.Collections;
+using TAOM.Features.TroopRoles.Domain;
+
+namespace TAOM.Features.TroopRoles;
+
+/// <summary>
+/// One mission's counts for the check lines (#1649). The damage hooks run on any thread, so every count is one Interlocked
+/// add: no string, no log and no allocation on a hot path. <see cref="Reset"/> runs when a mission ends, so one mission's
+/// numbers never reach the next; the mission serial survives it, because the end lines are written under the key their mission
+/// began with. A singleton, like the runtime that holds it.
+/// </summary>
+public sealed class TroopRoleTelemetry
+{
+    /// <summary>The formation classes the slot counts keep: more than the engine's own enum has.</summary>
+    public const int SlotCount = 16;
+
+    private readonly long[] _slots = new long[SlotCount];
+    private readonly long[] _counts = new long[(int)Counter.Last + 1];
+    private readonly HashSet<object> _assigned = new HashSet<object>(ReferenceIdentity.Instance);
+    private int _formationGate;
+    private int _missionSerial;
+    private long _driftMilli;
+    private long _swayTotalTicks;
+    private long _swaySlowestTicks;
+
+    /// <summary>The scalar counts, each one slot of <see cref="_counts"/>, so <see cref="Reset"/> clears them in one loop. Keep <c>Last</c> the final member.</summary>
+    private enum Counter
+    {
+        Calls,
+        Scaled,
+        Charge,
+        Bonus,
+        Weak,
+        Might,
+        Resist,
+        Dynamic,
+        Bane,
+        NerveHeld,
+        KnockResisted,
+        StaggerResisted,
+        FearResisted,
+        SwayDeaths,
+        DriftVisits,
+        LeaderPasses,
+        Shaken,
+        RageBlows,
+        AuraMeleeBlows,
+        AuraChargeBlows,
+        AuraStaminaBoosts,
+        WardRolls,
+        Warded,
+        KnockdownRolls,
+        Knockdowns,
+        Pierced,
+        Marksman,
+        Placed,
+        RoutedBack,
+        SetBlows,
+        NonTipBlows,
+        RearRolls,
+        Rears,
+        ReachKnockbacks,
+        ReachThrusts,
+        ReachAsks,
+        AiBraces,
+        AiScreens,
+        AiRings,
+        Ram,
+        MountWeak,
+        Last = MountWeak,
+    }
+
+    /// <summary>The key of this mission's check lines: each battle writes its own.</summary>
+    public string MissionKey { get; private set; } = "m0";
+
+    /// <summary>Main thread, at a mission's first tick.</summary>
+    public string BeginMission() => MissionKey = "m" + Interlocked.Increment(ref _missionSerial).ToString(CultureInfo.InvariantCulture);
+
+    /// <summary>An entry to the damage hook while the gate is open.</summary>
+    public void CountCall() => Count(Counter.Calls);
+
+    /// <summary>A blow the traits looked at: it counts once if its damage changed, and once for each rule that changed it (might, resist and a dynamic rule included).</summary>
+    public void CountBlow(DamageRules applied, bool changed)
+    {
+        if (changed)
+            Count(Counter.Scaled);
+        if ((applied & DamageRules.Charge) != 0)
+            Count(Counter.Charge);
+        if ((applied & DamageRules.Bonus) != 0)
+            Count(Counter.Bonus);
+        if ((applied & DamageRules.Weak) != 0)
+            Count(Counter.Weak);
+        if ((applied & DamageRules.Might) != 0)
+            Count(Counter.Might);
+        if ((applied & DamageRules.Resist) != 0)
+            Count(Counter.Resist);
+        if ((applied & DamageRules.Dynamic) != 0)
+            Count(Counter.Dynamic);
+        if ((applied & DamageRules.Rage) != 0)
+            Count(Counter.RageBlows);
+        if ((applied & DamageRules.AuraMelee) != 0)
+            Count(Counter.AuraMeleeBlows);
+        if ((applied & DamageRules.AuraCharge) != 0)
+            Count(Counter.AuraChargeBlows);
+        if ((applied & DamageRules.Bane) != 0)
+            Count(Counter.Bane);
+        if ((applied & DamageRules.SetSpear) != 0)
+            Count(Counter.SetBlows);
+        if ((applied & DamageRules.NonTip) != 0)
+            Count(Counter.NonTipBlows);
+        if ((applied & DamageRules.Ram) != 0)
+            Count(Counter.Ram);
+        if ((applied & DamageRules.MountWeak) != 0)
+            Count(Counter.MountWeak);
+    }
+
+    /// <summary>
+    /// A stamina recovery aura changed the rate Stamina asked about (#1652 slice 7): one Interlocked add, from the main thread's look at a soldier at rest. It counts looks,
+    /// not recoveries: Stamina's own pause after an action and its bands still apply to the look.
+    /// </summary>
+    public void CountStaminaBoost() => Count(Counter.AuraStaminaBoosts);
+
+    /// <summary>
+    /// A per-death call the morale model answered with a loss or a gain a sway row changed (#1652 slice 5). The engine can ask from any thread, so this is one
+    /// interlocked add. It counts calls, not soldiers: one death moves up to ten soldiers' morale.
+    /// </summary>
+    public void CountSwayDeath() => Count(Counter.SwayDeaths);
+
+    /// <summary>
+    /// A soldier whose morale the drift changed (#1652 slice 5), and by how much (signed, in morale points). The sum is kept in thousandths of a point.
+    /// A change that is not a finite number counts nothing.
+    /// </summary>
+    public void CountDriftVisit(float change)
+    {
+        if (float.IsNaN(change) || float.IsInfinity(change))
+            return;
+        Count(Counter.DriftVisits);
+        Interlocked.Add(ref _driftMilli, (long)Math.Round(change * 1000.0));
+    }
+
+    /// <summary>A chieftain pass started: one for a team whose general fell, once per team per mission (#1652 slice 6).</summary>
+    public void CountLeaderPass() => Count(Counter.LeaderPasses);
+
+    /// <summary>A soldier who lost morale in a chieftain pass (#1652 slice 6).</summary>
+    public void CountShaken() => Count(Counter.Shaken);
+
+    /// <summary>
+    /// The sway work of one frame that visited a soldier, in stopwatch ticks, for the check line's timing (drift visits and chieftain visits together).
+    /// Main thread only, like the rally pulse's timing; the slowest is the largest frame.
+    /// </summary>
+    public void NoteSwayFrame(long ticks)
+    {
+        if (ticks < 0)
+            return;
+        Interlocked.Add(ref _swayTotalTicks, ticks);
+        if (ticks > Interlocked.Read(ref _swaySlowestTicks))
+            Interlocked.Exchange(ref _swaySlowestTicks, ticks);
+    }
+
+    /// <summary>
+    /// The nerve hook answered true: the engine found a troop under 0.01 morale and not retreating, and he was kept from panicking. The engine then sets
+    /// his morale to 0.01 (CommonAIComponent.cs:84-93) and asks again only when it falls below the floor again, so this counts drops to the floor that
+    /// were held, not ticks and not troops.
+    /// </summary>
+    public void CountNerve() => Count(Counter.NerveHeld);
+
+    /// <summary>
+    /// A troop's resistance changed the value the engine reads for a knockdown, a knock-back or a dismount (#1652 slice 4): one count for the three, each time a
+    /// stat model asked and the answer differed from the engine's own. It counts asks, not decisions: the engine may ask and then not use the value.
+    /// </summary>
+    public void CountKnock() => Count(Counter.KnockResisted);
+
+    /// <summary>A troop's stagger resistance changed the threshold the engine read for a blow (#1652 slice 4).</summary>
+    public void CountStaggerResist() => Count(Counter.StaggerResisted);
+
+    /// <summary>A troop's fear resistance changed a dread pulse's factor for a target, so the drain was scaled (#1652 slice 4). The drain may then be zero for another reason.</summary>
+    public void CountFear() => Count(Counter.FearResisted);
+
+    public void CountWardRoll(bool warded)
+    {
+        Count(Counter.WardRolls);
+        if (warded)
+            Count(Counter.Warded);
+    }
+
+    public void CountKnockdownRoll(bool knockedDown)
+    {
+        Count(Counter.KnockdownRolls);
+        if (knockedDown)
+            Count(Counter.Knockdowns);
+    }
+
+    public void CountPierced() => Count(Counter.Pierced);
+
+    public void CountMarksman() => Count(Counter.Marksman);
+
+    /// <summary>A roll drawn for a set spear's chance to rear a mount (#1652 slice 10), and whether it reared him. Every condition held when it was drawn.</summary>
+    public void CountRearRoll(bool rears)
+    {
+        Count(Counter.RearRolls);
+        if (rears)
+            Count(Counter.Rears);
+    }
+
+    /// <summary>
+    /// A knock-back decision in which a reach raised the engine's penetration (#1652 slice 10). It counts decisions, not men pushed: the seam answers before the engine compares
+    /// the damage with the victim's resistance, and nothing at the seam sees the result.
+    /// </summary>
+    public void CountReachKnockback() => Count(Counter.ReachKnockbacks);
+
+    /// <summary>A melee polearm thrust by a troop with a reach on a man on foot, seen by the damage hook (#1652 slice 10). It says whether a thrust the reach could act on happened at all.</summary>
+    public void CountReachThrust() => Count(Counter.ReachThrusts);
+
+    /// <summary>The engine asked for the knock-back penetration of a troop with a reach and a polearm, before the thrust and tip tests (#1652 slice 10).</summary>
+    public void CountReachAsk() => Count(Counter.ReachAsks);
+
+    /// <summary>An AI formation set its spears against a charge (#1652): one for each time a formation went into the square.</summary>
+    public void CountAiBrace() => Count(Counter.AiBraces);
+
+    /// <summary>An AI spear formation began to screen a friendly ranged formation from enemy horse (#1652).</summary>
+    public void CountAiScreen() => Count(Counter.AiScreens);
+
+    /// <summary>An AI spear formation closed a ring round the friends it screens (#1652): one for each ring formed, so a screen count says ring or line.</summary>
+    public void CountAiRing() => Count(Counter.AiRings);
+
+    /// <summary>
+    /// A troop the spawn model placed by role, in this formation class index; an index out of range is not counted. The engine
+    /// asks for one troop's formation more than once (the deployment plan, then the spawn), so a troop counts the first time only.
+    /// </summary>
+    public void CountPlaced(object troop, int slot)
+    {
+        if ((uint)slot >= (uint)SlotCount || !FirstTime(troop))
+            return;
+        Count(Counter.Placed);
+        Interlocked.Increment(ref _slots[slot]);
+    }
+
+    /// <summary>An AI troop put back in the formation a doctrine routed it to, after the engine's own answer.</summary>
+    public void CountRoutedBack(object troop)
+    {
+        if (FirstTime(troop))
+            Count(Counter.RoutedBack);
+    }
+
+    private void Count(Counter counter) => Interlocked.Increment(ref _counts[(int)counter]);
+
+    private long Read(Counter counter) => Interlocked.Read(ref _counts[(int)counter]);
+
+    private bool FirstTime(object troop)
+    {
+        lock (_assigned)
+            return _assigned.Add(troop);
+    }
+
+    public void NoteFormationGate(PlayerFormationGate gate) => Volatile.Write(ref _formationGate, (int)gate);
+
+    public TroopRoleSnapshot Snapshot()
+    {
+        var slots = new long[SlotCount];
+        for (var i = 0; i < slots.Length; i++)
+            slots[i] = Interlocked.Read(ref _slots[i]);
+        return new TroopRoleSnapshot
+        {
+            Calls = Read(Counter.Calls),
+            Scaled = Read(Counter.Scaled),
+            Charge = Read(Counter.Charge),
+            Bonus = Read(Counter.Bonus),
+            Weak = Read(Counter.Weak),
+            Might = Read(Counter.Might),
+            Resist = Read(Counter.Resist),
+            Dynamic = Read(Counter.Dynamic),
+            Bane = Read(Counter.Bane),
+            Ram = Read(Counter.Ram),
+            MountWeak = Read(Counter.MountWeak),
+            SetBlows = Read(Counter.SetBlows),
+            NonTipBlows = Read(Counter.NonTipBlows),
+            RearRolls = Read(Counter.RearRolls),
+            Rears = Read(Counter.Rears),
+            ReachKnockbacks = Read(Counter.ReachKnockbacks),
+            ReachThrusts = Read(Counter.ReachThrusts),
+            ReachAsks = Read(Counter.ReachAsks),
+            AiBraces = Read(Counter.AiBraces),
+            AiScreens = Read(Counter.AiScreens),
+            AiRings = Read(Counter.AiRings),
+            NerveHeld = Read(Counter.NerveHeld),
+            KnockResisted = Read(Counter.KnockResisted),
+            StaggerResisted = Read(Counter.StaggerResisted),
+            FearResisted = Read(Counter.FearResisted),
+            SwayDeaths = Read(Counter.SwayDeaths),
+            DriftVisits = Read(Counter.DriftVisits),
+            DriftSum = Interlocked.Read(ref _driftMilli) / 1000.0,
+            LeaderPasses = Read(Counter.LeaderPasses),
+            Shaken = Read(Counter.Shaken),
+            RageBlows = Read(Counter.RageBlows),
+            AuraMeleeBlows = Read(Counter.AuraMeleeBlows),
+            AuraChargeBlows = Read(Counter.AuraChargeBlows),
+            AuraStaminaBoosts = Read(Counter.AuraStaminaBoosts),
+            DriftSlowestMs = Interlocked.Read(ref _swaySlowestTicks) * 1000.0 / Stopwatch.Frequency,
+            DriftTotalMs = Interlocked.Read(ref _swayTotalTicks) * 1000.0 / Stopwatch.Frequency,
+            WardRolls = Read(Counter.WardRolls),
+            Warded = Read(Counter.Warded),
+            KnockdownRolls = Read(Counter.KnockdownRolls),
+            Knockdowns = Read(Counter.Knockdowns),
+            Pierced = Read(Counter.Pierced),
+            MarksmanPasses = Read(Counter.Marksman),
+            Placed = Read(Counter.Placed),
+            Slots = slots,
+            RoutedBack = Read(Counter.RoutedBack),
+            FormationGate = (PlayerFormationGate)Volatile.Read(ref _formationGate),
+        };
+    }
+
+    public void Reset()
+    {
+        for (var i = 0; i < _counts.Length; i++)
+            Interlocked.Exchange(ref _counts[i], 0);
+        for (var i = 0; i < _slots.Length; i++)
+            Interlocked.Exchange(ref _slots[i], 0);
+        Interlocked.Exchange(ref _driftMilli, 0);
+        Interlocked.Exchange(ref _swayTotalTicks, 0);
+        Interlocked.Exchange(ref _swaySlowestTicks, 0);
+        Volatile.Write(ref _formationGate, (int)PlayerFormationGate.Unknown);
+        lock (_assigned)
+            _assigned.Clear();
+    }
+}

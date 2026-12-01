@@ -1,0 +1,30 @@
+title = "Take the wear of a cloth hem from the distance to the UV border"
+line = "Where the cut edges of a cloth piece are the borders of its UV islands, mask the hem's darkening and its frayed threads with the UV border distance generator. It is one maker's method, read on three designs."
+why = "A cut edge of cloth has no curvature for an edge generator to find. The island border is where the hem is."
+area = "asset-craft"
+status = "active"
+next = "Try it on one cloth piece of ours and show it to the maintainer. It needs an unwrap whose island borders are the hems."
+
+[when]
+paths = ["*tools/painter/painter_stacks.py"]
+outside = ["*rharm*paint*.py", "*rhun2*compose*.py", "*rhun2*gold*.py"]
+tasks = ["cloth texture", "fabric texture", "hem", "cape texture", "robe texture"]
+
+[[evidence]]
+grade = "measured"
+value = "The UV border distance generator: 14 masks on 4 of maker B's 5 projects, 0 for makers A and C. 12 of the 14 are on layers named for edge darkening and for a disruption of the threading, in a fabric group and a robe group; 2 are on leather pattern layers. That they act on hems is read from the layer names."
+date = 2026-11-30
+method = "the teardown record docs/knowledge/teardowns/2026-11-30-painter-stacks-armour.md; the reports full/top_group_report.txt, full/top_group_checks.json and full/by_maker.json are in E:/TAOM_Library_Vault/teardowns/painter_stack, outside the repo"
+
+[[evidence]]
+grade = "maintainer"
+value = "We want to rank them and learn from the best of them. Not all will make the cut"
+date = 2026-11-30
+
+[[evidence]]
+grade = "inferred"
+value = "The reason given in `why` is the session's reading. Makers A, B and C are the three whose work the maintainer called very good in chat on 2026-11-30. Maker A: 32 projects that repeat few designs. Maker B: 5 projects, of which three are near copies of one set. Maker C: 1 project. Layer roles and material classes come from layer names. No test compared a part with and without the technique, and the maintainer has not judged a part built with it."
+date = 2026-11-30
+
+[[source]]
+teardown = "2026-11-30-painter-stacks-armour"

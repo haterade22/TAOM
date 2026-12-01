@@ -160,7 +160,7 @@ TAOM.Features.FactionUI.UI.FactionScreenWidgets::Attach
 TAOM.Features.FactionUI.UI.FactionScreenWidgets::Detach
 TAOM.Features.FactionUI.UI.FactionScreenWidgets::Find
 TAOM.Features.FactionUI.UI.FactionScreenWidgets::PlaceFog
-TAOM.Features.FactionUI.UI.FactionScreenWidgets::ResetRightColumnToTop
+TAOM.Features.FactionUI.UI.FactionScreenWidgets::ResetColumnsToTop
 TAOM.Features.FactionUI.UI.FactionScreenWidgets::Tick
 TAOM.Features.FactionUI.UI.FactionScreenWidgets::TickFog
 TAOM.Features.FactionUI.UI.FactionScreenWidgets::TickMinimap

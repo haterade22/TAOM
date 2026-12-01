@@ -1405,3 +1405,10 @@ TAOM.CoopCompat registered TAOM's fief election type with BannerlordCoop from `O
 - **Why missed:** the plan saw the pile-up, judged it bounded and accepted it; the latch was checked against the producer that existed before the deferral queue, not against the queue the change added behind the same drain.
 - **Prevent:** when a change adds a queue, a buffer or a deferral whose drain sits behind a stop latch (a fault latch, a toggle, a window), list every path that enqueues into it and gate each on the same latch, or move the drain outside the latch. A test trips the latch, calls each producer, and asserts nothing was queued (`MissionDiagnosticOffThreadTests.AfterAReadFault_AnOffThreadDrop_IsNotParked` counts `MissionThreadGuard.OffThreadCalls`). Mirror of "Diagnostics latches: state transitions unconditional, closers enumerated per opener path" above, which enumerates closers per opener.
 - **Source:** [rca-agent-removed-off-thread-guards-2026-11-18.md](../rca-agent-removed-off-thread-guards-2026-11-18.md), row F1; #607.
+
+### A save key is not a cost to avoid (#1665, 2026-11-29)
+
+- **Problem:** the minimum war length before a momentum victory first derived the war's start from the configured Full War day and elapsed days, to add no save key and keep the behavior under its entry point line baseline. The shipped change (36d83cd3e) saves the start day with the war state, because a war switched on late or with a lowered phase day must still last the full length.
+- **Root cause:** the decision weighed a new save key and the line count gate as costs, and the persisted fact as optional.
+- **Prevent:** decide first what the feature must remember across a save and load; then fit the code to the gates. Move a read into an adapter to keep an entry point small, never the saved state out of the design. The maintainer, 2026-12-01: saving is a critical part of the game.
+- **Source:** decision review of 2026-12-01, record d-20261129235304-8a32.

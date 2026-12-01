@@ -168,6 +168,7 @@ public class TroopWeightCoverageTests
     /// The evil and dwarf trees weighed their level 31 to 40 troops one at a time and skipped many, so a
     /// level 36 Uruk sat at 2.0 above a level 31 Uruk at 1.0. Humans (Gondor, Rohan, Rhun, Harad, Dunland, ...)
     /// carry no weights by design and are not swept; this is haterade's call and is recorded in the PR.
+    /// The one human row is Khamûl's Black Chariot at 3.0, the weight of the Khamûl line whose kit it wears.
     /// The disabled cave troll is named because its row is commented out on purpose. Isengard is out of the sweep:
     /// its troops count as one man up to level 31 (Luiz, 2026-11-23, IsengardPartySlotTests).
     /// </summary>

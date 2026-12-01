@@ -1,0 +1,41 @@
+title = "Make a shared mask once and read it through an anchor point"
+line = "A shape that more than one layer or effect follows is made once with an anchor point and read from there. A generator can take an anchor as its curvature input, so a texture drives it in place of the mesh."
+why = "Colour, relief and wear then follow the same shape, and one change moves all of them."
+area = "asset-craft"
+status = "active"
+next = "A recipe of our own that uses an anchor. The API does not name the anchor that an input reads: the export takes the nearest anchor below the generator, which is an assumption."
+
+[when]
+paths = ["*tools/painter/painter_stacks.py", "*tools/painter/painter_recipe.py"]
+outside = ["*rharm*paint*.py", "*rhun2*compose*.py", "*rhun2*gold*.py"]
+tasks = ["anchor point", "pattern mask", "engraving", "woven cloth", "armour texture"]
+
+[[evidence]]
+grade = "measured"
+value = "Anchor points set in the masks of visible fills: 143, 82 and 4 for makers A, B and C. Anchors read as a mask source: 118, 127 and 16, so 0.8, 1.5 and 4 reads per anchor; maker A's anchors may also be read by effects the count does not see. Projects that set one: 30 of 32, 5 of 5, 1 of 1; projects that read one: the same counts (whether they are the same projects was not computed). Named anchors of maker B among his mask sources: a sleek pattern mask 42 times, a crease mask 12, a veins pattern 12. Our two stacks: 0."
+date = 2026-11-30
+method = "the teardown record docs/knowledge/teardowns/2026-11-30-painter-stacks-armour.md; the reports full/top_group_report.txt, full/top_group_checks.json and full/by_maker.json are in E:/TAOM_Library_Vault/teardowns/painter_stack, outside the repo"
+
+[[evidence]]
+grade = "maintainer"
+value = "We want to rank them and learn from the best of them. Not all will make the cut"
+date = 2026-11-30
+
+[[evidence]]
+grade = "inferred"
+value = "The reason given in `why` is the session's reading. Makers A, B and C are the three whose work the maintainer called very good in chat on 2026-11-30. Maker A: 32 projects that repeat few designs. Maker B: 5 projects, of which three are near copies of one set. Maker C: 1 project. Layer roles and material classes come from layer names. No test compared a part with and without the technique, and the maintainer has not judged a part built with it."
+date = 2026-11-30
+
+[[evidence]]
+grade = "measured"
+value = "Trial on maker A's chest: in three of his steel masks the curvature input of the dripping rust generator reads an anchor point on a grunge fill below it in the same mask. Built with the mesh curvature, the dark spot layer changed 78% of the metal area; with the anchor 13%; his 18%. Painter's remote scripting sets the anchor as the input (set_source with the anchor node)."
+date = 2026-11-30
+method = "the teardown record docs/knowledge/teardowns/2026-11-30-painter-stacks-armour.md, section The trial; the scripts, exports and pictures are in E:/TAOM_Library_Vault/trials/keyforce_recipe, outside the repo"
+
+[[acts]]
+state = "code"
+ref = "tools/painter/painter_recipe.py::            anchors[e[\"name\"]] = ls.insert_anchor_point_effect(pos, e[\"name\"])"
+scope = "a recipe that holds an anchor in a mask and a generator input that reads it; an anchor that another layer defines is not built"
+
+[[source]]
+teardown = "2026-11-30-painter-stacks-armour"

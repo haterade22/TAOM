@@ -6149,6 +6149,10 @@ the saved file. A separate reopen compared camera framing and verified
 packed dependencies. Preflight the queued views against the exact saved
 blend before starting a long render.
 [Mirkwood build record](../../kitbash/mirkwood-kit.md#updated-render-proof)
+
+### A judge that reads check lines reads the feature's error lines too (#1649, 2026-11-29)
+
+The command trial runner got a pattern for a failed `taom.troop-roles.*` check line and nothing for the feature's `[ERROR]` lines, while the manifest for the same issue counts three of those error lines as a fail. A run whose mission end threw would have passed the runner and failed the manifest. **Why missed:** the builder's scope in `tools/` was the step tuple and the failed-check pattern; its report said the error scan was left out, and the orchestrator did not pick that up. **Prevent:** when a feature gets a trial step, add its error scan in the same change (its tag, its config provider and its patch category, as `STAMINA_ERROR` does), and read a builder's "I did not" list as work owed, not as a note. **Source:** [RCA](../rca-troop-roles-2026-11-29.md) F6.
 ### A merge resolved to a tested tree is checked against trunk as it is at the commit, not as it was fetched (PR batch #1614 to #1617, 2026-11-27)
 
 - **Why missed:** after #1614 was squashed, the stacked #1617 conflicted with trunk. The tested combined
@@ -6194,3 +6198,45 @@ measurement gave the right gate.
   written for the parts that must close on each other, never for a whole view.
 - **Source:** the chariot work folder's log of 2026-11-29 (not in the repo). No issue: the maintainer waived the
   public issue for the chariot work.
+
+### A tool that reads the install fails on an id it cannot class, not on an empty registry
+
+**Why missed:** `tools/weapon_kit_report.py` promised exit 2 when the install could not be read and guarded that with `if not classes`. Vanilla alone fills the class registry, so with the Armory missing the guard passed, 587 of 748 roster weapons had no class and the tool would have printed about 1,064 troops as unarmed with exit 0. The run on the full install was correct, which is why no test and no real run showed it.
+
+**Prevent:** A tool whose answer depends on a registry built from the install checks coverage of what it is about to judge: every id its input names must resolve, and one that does not stops the run with the count and the first ids. "The registry is not empty" proves only that one module loaded. Give the check a test with a registry that lacks one id.
+
+**Source:** `/deep-review` of #1666, 2026-11-29, Tooling lens finding 1.
+
+### A duel model that counts whole blows hides a 5 to 15 percent bonus, and its first example was the wrong pair (#1670, 2026-12-01)
+
+**Why missed:** The troop duel calculator kills in `ceil(health / mean blow)` blows for each loadout. The #1670 tier factors and the assassin mark moved the overall win share of 69 of 670 troops there, and the first report line read "a tier changes almost nothing". Real battles on the same data changed their winner for three pairs (the kill margin moved 24 to 32 a battle; one battle varies with a standard deviation of 6.2 over 59 repeated pairs). The whole-blow reason then went into the calculator doc with the berserker pair as its example. A checker reproduced that pair from the model and found another cause: the goblin carries throwing weapons, so the model counts the walk in, and one blow kills with and without the mark.
+
+**Prevent:** Judge a small percentage change with a measure that has no step (damage a second with and without the change), beside the duel. Before a mechanism goes into a doc with an example, reproduce that example from the model: print the kill times and the blows needed with and without the change. A real battle result needs its noise beside it: run each pair more than once and state the standard deviation of one battle.
+
+**Source:** the night run of 2026-12-01 and its report check; `_step` in `tools/troop_duel_fight.py`; "What this calculator does not know" in `docs/features/troop-duel-calculator.md`.
+
+### Never remove a verdict from a tool's gate on an unchecked claim about what it covers
+
+**Why missed:** The role tool's loop skipped a character outside `troops/` whose mount row gave a function and no weight, with no message, on the strength of a claim that only tournament and Fords of War characters were affected. Nobody listed them. 41 characters were affected, 14 of them fighting characters (3 spider riders, 3 brood husks and 8 Fords of War riders), and they lost their report. A test named for the skip ("gets no role and no problem") kept it green.
+
+**Prevent:** Before a gate stops reporting a class of input, list the members of the class from the data and read each group. A skip that stays needs a named exemption in one constant and a printed line with its count and ids on every run, so the skip is a decision a reader can see. A test must not be named for the absence of a report.
+
+**Source:** the deep review of #1671, 2026-12-01 ([RCA](../rca-role-list-2026-12-01.md), finding 2).
+
+### A cache keyed on a file's time and size serves the old content after a fast rewrite
+
+**Why missed:** The role tool kept each parsed XML file in memory, keyed on its path, its modified time and its size. On this disk the modified time steps about once a millisecond, so a test that rewrote a file with text of the same length inside one step got the old tree. One test failed in 19 of 300 runs. A single earlier failure of the same test had been read as a fluke and passed on the next run.
+
+**Prevent:** Key a content cache on the content (a digest of the bytes), never on the time and the size. Give it a test that rewrites the file with the same size and sets the old time back with `os.utime`, so the case is exact and not a race. A test that fails once and passes on the next run is a finding: run its file many times before the result is called green.
+
+**Source:** the second deep review of #1671, 2026-12-01, Tooling lens finding T2-1 ([RCA](../rca-role-list-2026-12-01.md), "Second review").
+
+### A player post written from release notes and commit subjects states wrong facts; a gate on its form does not see them (2026-11-30)
+
+**Problem:** The first Discord progress post in the player frame passed `check_discord_post.py` and still held wrong facts. Four fact checks, each against the notes, the commit bodies and the shipped data, confirmed them: work listed as "coming" that the last release already held (two Erebor chariots, then two Rhun chariots), a leaderboard that is not built, an instruction to "switch on" a setting that is on by default, a raid change stated for every orc realm when four cultures get it, and co-op or single-player limits left out of seven bullets. Each round after a fix found more, because each rewrite added new sentences.
+
+**Root cause:** The writer worked from the release notes and from commit subjects and first lines. The limits sit lower: in a commit body's later paragraphs, in a settings hint, in a feature doc's table. A plain-language rewrite also drops conditions ("after a sally-out", "in English") unless the writer looks for them. The gate checks length, words and frame, which are not facts.
+
+**Prevent:** `/discord-post` Step 5 checks part, who and where, and source by hand, and its item 4 sends the post to an independent fact check before the hand-over. For each bullet read the whole commit body and, for a setting, its default in the settings class. Compare every "coming" item with the newest tag's data, not with the last note's wording.
+
+**Source:** review workflows of 2026-11-30 on `docs/releases/2026-11-30-progress-discord.md` (branch `docs/discord-post-skill`).

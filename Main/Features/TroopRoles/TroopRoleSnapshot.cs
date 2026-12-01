@@ -1,0 +1,219 @@
+using TAOM.Features.TroopRoles.Domain;
+
+namespace TAOM.Features.TroopRoles;
+
+/// <summary>
+/// One mission's check numbers, read at its end (<see cref="TroopRoleChecks.AtMissionEnd"/>) and, in the command trial, every second. The telemetry fills the counts
+/// the hooks made; the mission logic fills what only it knows: the seconds the gate was open, the rally aura's totals and the
+/// generals named.
+/// </summary>
+public sealed class TroopRoleSnapshot
+{
+    public long Calls { get; set; }
+
+    public double Seconds { get; set; }
+
+    public long Scaled { get; set; }
+
+    public long Charge { get; set; }
+
+    public long Bonus { get; set; }
+
+    public long Weak { get; set; }
+
+    /// <summary>Blows whose damage the attacker's might changed.</summary>
+    public long Might { get; set; }
+
+    /// <summary>Blows whose damage the victim's resist changed.</summary>
+    public long Resist { get; set; }
+
+    /// <summary>Blows whose might or resist factor a dynamic rule changed (#1652 slice 3).</summary>
+    public long Dynamic { get; set; }
+
+    /// <summary>Blows whose damage a bane weapon raised against the victim's race (#1652 slice 8).</summary>
+    public long Bane { get; set; }
+
+    /// <summary>Horse charges whose damage a war machine's ram raised (#1670 slice 3). Never counted under <see cref="Charge"/>.</summary>
+    public long Ram { get; set; }
+
+    /// <summary>Missiles at a mount whose damage the weakness of its rider's animals raised (#1670 slice 3).</summary>
+    public long MountWeak { get; set; }
+
+    /// <summary>The asks the nerve hook answered true: drops of a troop's morale to the floor that were held. It counts asks, so one troop can count several times.</summary>
+    public long NerveHeld { get; set; }
+
+    /// <summary>Times a troop's resistance changed the value a knockdown, knock-back or dismount decision reads (#1652 slice 4).</summary>
+    public long KnockResisted { get; set; }
+
+    /// <summary>Times a troop's stagger resistance changed the threshold a blow was judged against.</summary>
+    public long StaggerResisted { get; set; }
+
+    /// <summary>Dread pulses whose drain on a target a fear resistance scaled.</summary>
+    public long FearResisted { get; set; }
+
+    /// <summary>True when some culture in the data has a sway row (#1652 slices 5 and 6): the sway line skips with "no-sway" otherwise.</summary>
+    public bool SwayConfigured { get; set; }
+
+    /// <summary>Per-death calls a sway row changed the loss or the gain of.</summary>
+    public long SwayDeaths { get; set; }
+
+    /// <summary>Soldiers whose morale the drift changed.</summary>
+    public long DriftVisits { get; set; }
+
+    /// <summary>The signed sum of the changes the drift made, in morale points.</summary>
+    public double DriftSum { get; set; }
+
+    /// <summary>Chieftain passes: teams whose general fell and whose cultures name a leader loss.</summary>
+    public long LeaderPasses { get; set; }
+
+    /// <summary>Soldiers who lost morale in a chieftain pass.</summary>
+    public long Shaken { get; set; }
+
+    /// <summary>Blows a rage changed the damage of.</summary>
+    public long RageBlows { get; set; }
+
+    /// <summary>The slowest frame of sway work (drift and chieftain visits), in milliseconds.</summary>
+    public double DriftSlowestMs { get; set; }
+
+    /// <summary>The sway work of every frame that visited a soldier, added up, in milliseconds.</summary>
+    public double DriftTotalMs { get; set; }
+
+    /// <summary>Runs of the team board's ticker.</summary>
+    public long BoardTicks { get; set; }
+
+    /// <summary>Teams the board published at least once.</summary>
+    public long BoardTeams { get; set; }
+
+    /// <summary>The largest finite numbers ratio any team showed.</summary>
+    public double BoardMaxRatio { get; set; }
+
+    /// <summary>Generals removed whose death the board applied.</summary>
+    public long LeaderDeaths { get; set; }
+
+    public long WardRolls { get; set; }
+
+    public long Warded { get; set; }
+
+    public long KnockdownRolls { get; set; }
+
+    public long Knockdowns { get; set; }
+
+    public long Pierced { get; set; }
+
+    public long MarksmanPasses { get; set; }
+
+    public long RallySources { get; set; }
+
+    public long RallyPulses { get; set; }
+
+    public long RallyAllies { get; set; }
+
+    public double RallyMorale { get; set; }
+
+    /// <summary>The slowest frame of rally work, in milliseconds, among the frames on which a source was due to pulse, the first such frame excepted.</summary>
+    public double RallySlowestMs { get; set; }
+
+    public double RallyFirstMs { get; set; }
+
+    public long RallyNearby { get; set; }
+
+    /// <summary>Seconds after the gate opened at which the slowest rally frame ran.</summary>
+    public double RallySlowestAt { get; set; }
+
+    /// <summary>The rally work of every frame on which a source was due to pulse, added up, in milliseconds.</summary>
+    public double RallyTotalMs { get; set; }
+
+    public bool RallyStoodDown { get; set; }
+
+    /// <summary>Aura sources (#1652 slice 7) that are not plain rally rows: a soldier with an aura row of his own, or a banner bearer, counted once however often he took a standard up.</summary>
+    public long AuraSources { get; set; }
+
+    /// <summary>The aura sources that were banner bearers: they carried a standard while their culture had a banner aura.</summary>
+    public long AuraBearers { get; set; }
+
+    /// <summary>Pulses of a source that had an aura row (a pulse that also served a rally row counts here too).</summary>
+    public long AuraPulses { get; set; }
+
+    /// <summary>Morale the aura rows gave, in morale points.</summary>
+    public double AuraMorale { get; set; }
+
+    /// <summary>Blows a melee aura changed the damage of.</summary>
+    public long AuraMeleeBlows { get; set; }
+
+    /// <summary>Blows a charge aura changed the damage of.</summary>
+    public long AuraChargeBlows { get; set; }
+
+    /// <summary>Looks at a soldier at rest in which a stamina recovery aura changed his rate (not every look is a regeneration: Stamina's own pause and band apply).</summary>
+    public long AuraStaminaBoosts { get; set; }
+
+    /// <summary>The highest grown strength any aura of the data reached.</summary>
+    public double AuraMaxStrength { get; set; }
+
+    /// <summary>The slowest frame of pulse work, in milliseconds, the first pulsing frame excepted. The pulse is one for the rally and the auras, so this is the rally line's number.</summary>
+    public double AuraSlowestMs { get; set; }
+
+    /// <summary>The pulse work of every frame on which a source pulsed, in milliseconds (the rally line's number too).</summary>
+    public double AuraTotalMs { get; set; }
+
+    /// <summary>Aura rows past the per-pulse limit, summed over every pulse.</summary>
+    public long AuraRowsDropped { get; set; }
+
+    /// <summary>Poisoning missile hits accepted (#1652 slice 9).</summary>
+    public long PoisonHits { get; set; }
+
+    /// <summary>Distinct victims poisoned: entries started, a refresh not counted.</summary>
+    public long PoisonVictims { get; set; }
+
+    /// <summary>Entry ticks that lowered a victim's health.</summary>
+    public long PoisonTicks { get; set; }
+
+    /// <summary>The total health the poison removed, in health points.</summary>
+    public double PoisonHealth { get; set; }
+
+    /// <summary>Hits that replaced a live entry because the table was full, or were refused because the inbox was.</summary>
+    public long PoisonDropped { get; set; }
+
+    /// <summary>The poison tick threw and stopped for the mission.</summary>
+    public bool PoisonStoodDown { get; set; }
+
+    /// <summary>Blows a set spear raised the damage of (#1652 slice 10).</summary>
+    public long SetBlows { get; set; }
+
+    /// <summary>Rolls made for a set spear's chance to rear a mount.</summary>
+    public long RearRolls { get; set; }
+
+    /// <summary>Rolls that reared a mount.</summary>
+    public long Rears { get; set; }
+
+    /// <summary>Knock-back decisions in which a reach raised the engine's penetration. It counts decisions, not men pushed: the engine decides after the seam has answered.</summary>
+    public long ReachKnockbacks { get; set; }
+
+    /// <summary>Melee polearm thrusts by a troop with a reach on a man on foot, counted in the damage hook.</summary>
+    public long ReachThrusts { get; set; }
+
+    /// <summary>Asks for the knock-back penetration of a troop with a reach and a polearm, counted before the thrust and tip tests.</summary>
+    public long ReachAsks { get; set; }
+
+    /// <summary>Times an AI formation set its spears against a charge.</summary>
+    public long AiBraces { get; set; }
+
+    /// <summary>Times an AI spear formation began to screen friends from enemy horse.</summary>
+    public long AiScreens { get; set; }
+
+    /// <summary>Times an AI spear formation closed a ring round the friends it screens.</summary>
+    public long AiRings { get; set; }
+
+    /// <summary>Blows whose non-tip thrust damage a reach raised.</summary>
+    public long NonTipBlows { get; set; }
+
+    public long Placed { get; set; }
+
+    /// <summary>Troops placed by role, by formation class index.</summary>
+    public long[] Slots { get; set; } = new long[0];
+
+    public long RoutedBack { get; set; }
+
+    public PlayerFormationGate FormationGate { get; set; }
+
+    public long Commanders { get; set; }
+}

@@ -1,0 +1,36 @@
+title = "Colour a coat with a noise mapped by a gradient filter"
+line = "For the colour of a grunge or dust coat, use a noise as the colour source and map it to two or three colours with a gradient filter on the layer content. A warp on the content bends the noise."
+why = "The coat gets a tone that varies a little in a chosen colour range. A noise used raw is a strong pattern."
+area = "asset-craft"
+status = "active"
+next = "A coat layer of this form in a recipe of our own. Why the stock shelf gives seven times his colour change is open."
+
+[when]
+paths = ["*tools/painter/painter_stacks.py", "*tools/painter/painter_recipe.py"]
+outside = ["*rharm*paint*.py", "*rhun2*compose*.py", "*rhun2*gold*.py"]
+tasks = ["grunge layer", "dust layer", "colour variation", "gradient filter", "content effects", "armour texture"]
+
+[[evidence]]
+grade = "measured"
+value = "Maker A's grunge layer on the chest: base colour from the noise bnw_spots_2 and height from the noise bnw_spots_1; on the content a gradient filter on the base colour, a warp at 0.23 on all channels, and a levels effect with gamma 10 on the height. 5 of his visible steel fills carry a gradient filter on the content, 2 a warp, and 2 a levels effect on the height."
+date = 2026-11-30
+method = "the teardown record docs/knowledge/teardowns/2026-11-30-painter-stacks-armour.md, section The trial; the scripts, exports and pictures are in E:/TAOM_Library_Vault/trials/keyforce_recipe, outside the repo"
+
+[[evidence]]
+grade = "measured"
+value = "Pictures only: the replay without the content effects (round 2) had strong dark and light patches in a grey tone; with them (round 3) the coat took the colours of the gradient. No measure isolates the content effects. In the final build the grunge layer changes the colour by +0.021 over the metal against his +0.003; that gap is not explained."
+date = 2026-11-30
+method = "the teardown record docs/knowledge/teardowns/2026-11-30-painter-stacks-armour.md, section The trial; the scripts, exports and pictures are in E:/TAOM_Library_Vault/trials/keyforce_recipe, outside the repo"
+
+[[evidence]]
+grade = "inferred"
+value = "From one project of maker A (a dwarven chest) and one material (steel). The reason given in `why` is the session's reading. The maintainer has not judged the rebuilt steel yet."
+date = 2026-11-30
+
+[[acts]]
+state = "code"
+ref = "tools/painter/painter_recipe.py::            effect(f, ls.NodeStack.Content, e, {}, lay)"
+scope = "a recipe that holds content effects: export writes levels and filters of a layer's content, build makes them again. No recipe of our own uses them yet"
+
+[[source]]
+teardown = "2026-11-30-painter-stacks-armour"

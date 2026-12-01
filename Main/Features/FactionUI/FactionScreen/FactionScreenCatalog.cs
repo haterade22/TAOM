@@ -1,9 +1,11 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using TAOM.Adapters;
 using TAOM.Core.Logging;
 using TAOM.Features.FactionMap;
 using TAOM.Features.FactionMap.Models;
+using TAOM.Features.FactionPower;
 using TAOM.Features.FactionUI.Resources;
 
 namespace TAOM.Features.FactionUI.FactionScreen;
@@ -23,20 +25,24 @@ public sealed class FactionScreenCatalog
     private readonly FrontEndSpriteService _sprites;
     private readonly ITextLocalizerAdapter _localizer;
     private readonly IFactionSelectionService _selection;
+    private readonly IFactionTroopRoles _troopRoles;
     private readonly IModLogger _logger;
     private bool _tuningKeysChecked;
+    private bool _troopRolesFailureLogged;
 
     public FactionScreenCatalog(
         FactionScreenConfigProvider config,
         FrontEndSpriteService sprites,
         ITextLocalizerAdapter localizer,
         IFactionSelectionService selection,
+        IFactionTroopRoles troopRoles,
         IModLogger logger)
     {
         _config = config;
         _sprites = sprites;
         _localizer = localizer;
         _selection = selection;
+        _troopRoles = troopRoles;
         _logger = logger;
     }
 
@@ -91,11 +97,29 @@ public sealed class FactionScreenCatalog
                 info.Benefits.Add(new KeyValuePair<string, bool>(Localize(bonus.Text), bonus.Positive));
             info.Strengths.AddRange(data.Strengths.Select(Localize));
             info.Weaknesses.AddRange(data.Weaknesses.Select(Localize));
+            info.TroopRoles.AddRange(TroopRolesOf(data));
             result.Add(info);
         }
 
         ReportTuningKeysThatNameNoFaction(config, new HashSet<string>(result.Select(f => f.Key)));
         return result;
+    }
+
+    private IReadOnlyList<FactionTroopRoleRow> TroopRolesOf(FactionData data)
+    {
+        try
+        {
+            return _troopRoles.RowsFor(FactionPowerCatalog.RealmCulture(data));
+        }
+        catch (Exception ex)
+        {
+            if (!_troopRolesFailureLogged)
+            {
+                _troopRolesFailureLogged = true;
+                _logger.LogWarning($"[FactionUI] troop role rows could not be read; kingdoms show no Troops section: {ex}");
+            }
+            return Array.Empty<FactionTroopRoleRow>();
+        }
     }
 
     // TAOM's config-provider rule: a mistyped faction key in one of Kysaro's tuning files would

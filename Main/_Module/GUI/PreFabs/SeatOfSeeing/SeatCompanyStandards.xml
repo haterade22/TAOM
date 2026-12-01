@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Prefab>
+  <Window>
+    <!-- The Seat's company standards (docs/features/seat-of-seeing.md, "Company standards"): over each company, a hanging standard with the
+         company's sigil, its role glyph and its head count, in place of vanilla's round formation marker. Display only: every widget ignores
+         events, so the mouse keeps going to the Seat's click shield. Each item spans the usable area with its standard bottom-aligned and centred
+         across; the view model shifts it in real pixels through ScaledPositionXOffset/YOffset so the standard's lower tip lands on the company's
+         point (the TaomRealmNames pattern), and the UI scale never enters the maths.
+         The heavy frame is layered from always-loaded art, no new texture: TAOM's swallow-tailed clan_banner plate tinted with the border band
+         (@Band: iron, bronze, blood red, or gold when selected), a second, smaller clan_banner in dark iron as the cloth, so the band shows as a
+         thick rim between the two dark edges, and an iron crossbar with band-coloured caps. The sigil is the engine's banner thumbnail
+         (BannerImageTextureProvider) on a band-coloured square. -->
+    <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" DoNotAcceptEvents="true" DoNotPassEventsToChildren="true"
+            IsVisible="@IsShown">
+      <Children>
+        <!-- A plain Widget, not a ListPanel: a ListPanel stacks its children, and these must overlap. -->
+        <Widget DataSource="{Items}" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" DoNotAcceptEvents="true">
+          <ItemTemplate>
+            <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" DoNotAcceptEvents="true" IsVisible="@IsVisible"
+                    ScaledPositionXOffset="@OffsetX" ScaledPositionYOffset="@OffsetY">
+              <Children>
+                <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="44" SuggestedHeight="92" HorizontalAlignment="Center"
+                        VerticalAlignment="Bottom" DoNotAcceptEvents="true">
+                  <Children>
+                    <!-- The crossbar the standard hangs from, with band-coloured caps -->
+                    <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="44" SuggestedHeight="5" HorizontalAlignment="Center"
+                            VerticalAlignment="Top" DoNotAcceptEvents="true" Sprite="BlankWhiteSquare_9" Color="#1E1A16FF" />
+                    <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="6" SuggestedHeight="7" HorizontalAlignment="Left"
+                            VerticalAlignment="Top" PositionYOffset="-1" DoNotAcceptEvents="true" Sprite="BlankWhiteSquare_9" Color="@Band" />
+                    <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="6" SuggestedHeight="7" HorizontalAlignment="Right"
+                            VerticalAlignment="Top" PositionYOffset="-1" DoNotAcceptEvents="true" Sprite="BlankWhiteSquare_9" Color="@Band" />
+
+                    <!-- The plate: the band, inside the plate art's own dark rim -->
+                    <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="38" SuggestedHeight="86" HorizontalAlignment="Center"
+                            VerticalAlignment="Bottom" DoNotAcceptEvents="true" Sprite="clan_banner" Color="@Band" />
+                    <!-- The cloth: the same swallow-tailed shape, smaller, in dark iron -->
+                    <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="28" SuggestedHeight="75" HorizontalAlignment="Center"
+                            VerticalAlignment="Top" MarginTop="11" DoNotAcceptEvents="true" Sprite="clan_banner" Color="#3A342DFF" />
+
+                    <!-- The sigil on a band-coloured square -->
+                    <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="24" SuggestedHeight="24" HorizontalAlignment="Center"
+                            VerticalAlignment="Top" MarginTop="16" DoNotAcceptEvents="true" Sprite="BlankWhiteSquare_9" Color="@Band" IsVisible="@HasSigil">
+                      <Children>
+                        <ImageIdentifierWidget DataSource="{Sigil}" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginLeft="2"
+                                               MarginRight="2" MarginTop="2" MarginBottom="2" DoNotAcceptEvents="true"
+                                               ImageId="@Id" AdditionalArgs="@AdditionalArgs" TextureProviderName="@TextureProviderName" />
+                      </Children>
+                    </Widget>
+
+                    <!-- The role glyph and the head count -->
+                    <OrderFormationClassVisualBrushWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="16" SuggestedHeight="16"
+                                                          HorizontalAlignment="Center" VerticalAlignment="Top" MarginTop="43" DoNotAcceptEvents="true"
+                                                          FormationClassValue="@Glyph" Brush="Seat.Standard.Glyph" />
+                    <TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="40" SuggestedHeight="15" HorizontalAlignment="Center"
+                                VerticalAlignment="Top" MarginTop="59" DoNotAcceptEvents="true" IntText="@Count" Brush="Seat.Standard.Count" />
+                  </Children>
+                </Widget>
+              </Children>
+            </Widget>
+          </ItemTemplate>
+        </Widget>
+      </Children>
+    </Widget>
+  </Window>
+</Prefab>

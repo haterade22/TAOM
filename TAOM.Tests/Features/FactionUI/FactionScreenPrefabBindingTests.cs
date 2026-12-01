@@ -26,7 +26,7 @@ public class FactionScreenPrefabBindingTests
     private static readonly Type[] TaomVmTypes =
     {
         typeof(FactionScreenVM), typeof(FactionItemVM), typeof(FactionDetailVM),
-        typeof(HeroItemVM), typeof(TextItemVM), typeof(BenefitItemVM),
+        typeof(HeroItemVM), typeof(TextItemVM), typeof(BenefitItemVM), typeof(TroopRoleItemVM),
     };
 
     private static XElement LoadPrefab()

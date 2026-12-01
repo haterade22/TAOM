@@ -1,0 +1,574 @@
+using System.Globalization;
+using System.Linq;
+using System.Threading;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+using NSubstitute;
+using TAOM.Core.Logging;
+using TAOM.Features.TroopRoles;
+using TAOM.Features.TroopRoles.Domain;
+
+// Troop roles' in-game check lines (#1649, docs/features/ingame-verdicts.md): each takes plain numbers, so every pass,
+// fail and skip shape is pinned here with a fake outcome log. The manifest regexes the main session writes read these
+// exact detail strings.
+
+namespace TAOM.Tests.Features.TroopRoles;
+
+[TestClass]
+public class TroopRoleChecksTests
+{
+    private const string Key = "m3";
+
+    private IOutcomeLog _log = null!;
+
+    [TestInitialize]
+    public void Setup() => _log = Substitute.For<IOutcomeLog>();
+
+    private static TroopRoleSnapshot Busy() => new TroopRoleSnapshot
+    {
+        Calls = 40,
+        Seconds = 12.34,
+        Scaled = 10,
+        Charge = 4,
+        Bonus = 5,
+        Weak = 1,
+        Might = 3,
+        Resist = 2,
+        Dynamic = 1,
+        Bane = 6,
+        Ram = 8,
+        MountWeak = 9,
+        PoisonHits = 41,
+        PoisonVictims = 33,
+        PoisonTicks = 120,
+        PoisonHealth = 355.25,
+        PoisonDropped = 2,
+        SetBlows = 12,
+        RearRolls = 40,
+        Rears = 9,
+        ReachThrusts = 25,
+        ReachAsks = 22,
+        ReachKnockbacks = 31,
+        NonTipBlows = 7,
+        NerveHeld = 9,
+        KnockResisted = 11,
+        StaggerResisted = 4,
+        FearResisted = 7,
+        SwayConfigured = true,
+        SwayDeaths = 31,
+        DriftVisits = 240,
+        DriftSum = -12.46,
+        LeaderPasses = 1,
+        Shaken = 87,
+        RageBlows = 19,
+        DriftSlowestMs = 0.1234,
+        DriftTotalMs = 4.56,
+        BoardTicks = 240,
+        BoardTeams = 2,
+        BoardMaxRatio = 2.456,
+        LeaderDeaths = 1,
+        WardRolls = 10,
+        Warded = 3,
+        KnockdownRolls = 8,
+        Knockdowns = 2,
+        Pierced = 6,
+        MarksmanPasses = 52,
+        RallySources = 2,
+        RallyPulses = 14,
+        RallyAllies = 30,
+        RallyMorale = 45.46,
+        RallySlowestMs = 0.4567,
+        RallyFirstMs = 3.4567,
+        RallyNearby = 420,
+        RallySlowestAt = 33.26,
+        RallyTotalMs = 12.34,
+        AuraSources = 3,
+        AuraBearers = 1,
+        AuraPulses = 120,
+        AuraMorale = 30.46,
+        AuraMeleeBlows = 12,
+        AuraChargeBlows = 3,
+        AuraStaminaBoosts = 40,
+        AuraMaxStrength = 8.04,
+        AuraSlowestMs = 0.1234,
+        AuraTotalMs = 4.56,
+        Placed = 7,
+        Slots = new long[] { 4, 3 },
+        RoutedBack = 2,
+        FormationGate = PlayerFormationGate.Open,
+        Commanders = 2,
+    };
+
+    [TestMethod]
+    public void EveryId_IsAValidOutcomeId()
+    {
+        foreach (var id in new[]
+        {
+            TroopRoleChecks.ArmedId, TroopRoleChecks.DamageId, TroopRoleChecks.WardId, TroopRoleChecks.KnockdownId,
+            TroopRoleChecks.PierceId, TroopRoleChecks.MarksmanId, TroopRoleChecks.RallyId, TroopRoleChecks.FormationsId, TroopRoleChecks.GeneralId,
+        })
+            Assert.IsTrue(OutcomeLog.IsValidId(id), id + " would be counted as an error and write no line");
+    }
+
+    [TestMethod]
+    public void Armed_Live_PassesWithTheRowCountAndTheMissionsConditions()
+    {
+        var conditions = new MissionConditions(LightCondition.Night, WeatherCondition.Rain, GroundCondition.Forest, siege: true);
+
+        TroopRoleChecks.Armed(_log, Key, enabled: true, hasRows: true, missionEligible: true, profiles: 12, conditions);
+
+        _log.Received(1).Pass(TroopRoleChecks.ArmedId, Key, "armed=true profiles=12 light=night weather=rain ground=forest siege=true");
+    }
+
+    [TestMethod]
+    public void Armed_Live_AMissionThatReadNothing_SaysNoneOnEveryAxisAndSiegeFalse()
+    {
+        var conditions = new MissionConditions(LightCondition.None, WeatherCondition.None, GroundCondition.None, siege: false);
+
+        TroopRoleChecks.Armed(_log, Key, enabled: true, hasRows: true, missionEligible: true, profiles: 12, conditions);
+
+        _log.Received(1).Pass(TroopRoleChecks.ArmedId, Key, "armed=true profiles=12 light=none weather=none ground=none siege=false");
+    }
+
+    [DataTestMethod]
+    [DataRow(LightCondition.Day, WeatherCondition.Clear, GroundCondition.Plain, false, "light=day weather=clear ground=plain siege=false")]
+    [DataRow(LightCondition.Night, WeatherCondition.Snow, GroundCondition.Mountain, true, "light=night weather=snow ground=mountain siege=true")]
+    [DataRow(LightCondition.Day, WeatherCondition.Fog, GroundCondition.Swamp, false, "light=day weather=fog ground=swamp siege=false")]
+    [DataRow(LightCondition.None, WeatherCondition.Clear, GroundCondition.Steppe, false, "light=none weather=clear ground=steppe siege=false")]
+    [DataRow(LightCondition.None, WeatherCondition.None, GroundCondition.Desert, false, "light=none weather=none ground=desert siege=false")]
+    [DataRow(LightCondition.None, WeatherCondition.None, GroundCondition.Snow, false, "light=none weather=none ground=snow siege=false")]
+    public void Armed_Live_TheConditionsAreTheNamesTheDataFilesUse(LightCondition light, WeatherCondition weather, GroundCondition ground, bool siege, string tail)
+    {
+        TroopRoleChecks.Armed(_log, Key, enabled: true, hasRows: true, missionEligible: true, profiles: 3, new MissionConditions(light, weather, ground, siege));
+
+        _log.Received(1).Pass(TroopRoleChecks.ArmedId, Key, "armed=true profiles=3 " + tail);
+    }
+
+    [TestMethod]
+    public void Armed_SkipsCarryNoConditions()
+    {
+        var conditions = new MissionConditions(LightCondition.Night, WeatherCondition.Rain, GroundCondition.Forest, siege: true);
+
+        TroopRoleChecks.Armed(_log, Key, enabled: true, hasRows: true, missionEligible: false, profiles: 12, conditions);
+
+        _log.Received(1).Skip(TroopRoleChecks.ArmedId, Key, "reason=gate-closed");
+    }
+
+    [TestMethod]
+    public void Armed_ToggleOff_SkipsWhatEverElseIsTrue()
+    {
+        TroopRoleChecks.Armed(_log, Key, enabled: false, hasRows: false, missionEligible: false, profiles: 0);
+
+        _log.Received(1).Skip(TroopRoleChecks.ArmedId, Key, "reason=toggle-off");
+    }
+
+    [TestMethod]
+    public void Armed_NoRows_Skips()
+    {
+        TroopRoleChecks.Armed(_log, Key, enabled: true, hasRows: false, missionEligible: false, profiles: 0);
+
+        _log.Received(1).Skip(TroopRoleChecks.ArmedId, Key, "reason=no-rows");
+    }
+
+    [TestMethod]
+    public void Armed_MissionNotEligible_SkipsGateClosed()
+    {
+        TroopRoleChecks.Armed(_log, Key, enabled: true, hasRows: true, missionEligible: false, profiles: 12);
+
+        _log.Received(1).Skip(TroopRoleChecks.ArmedId, Key, "reason=gate-closed");
+    }
+
+    [TestMethod]
+    public void Damage_WithCalls_PassesWithEveryCount_InOneDecimalForTheSeconds()
+    {
+        var s = Busy();
+
+        TroopRoleChecks.Damage(_log, Key, s);
+
+        _log.Received(1).Pass(TroopRoleChecks.DamageId, Key, "calls=40 seconds=12.3 scaled=10 charge=4 bonus=5 weak=1 might=3 resist=2 dynamic=1 bane=6 ram=8 mountweak=9");
+    }
+
+    [TestMethod]
+    public void Damage_NumbersAreInvariant_UnderAnotherCulture()
+    {
+        var previous = Thread.CurrentThread.CurrentCulture;
+        try
+        {
+            Thread.CurrentThread.CurrentCulture = CultureInfo.GetCultureInfo("de-DE");
+            TroopRoleChecks.Damage(_log, Key, Busy());
+        }
+        finally
+        {
+            Thread.CurrentThread.CurrentCulture = previous;
+        }
+
+        _log.Received(1).Pass(TroopRoleChecks.DamageId, Key, "calls=40 seconds=12.3 scaled=10 charge=4 bonus=5 weak=1 might=3 resist=2 dynamic=1 bane=6 ram=8 mountweak=9");
+    }
+
+    [TestMethod]
+    public void Damage_NoCalls_SkipsNoBlows()
+    {
+        TroopRoleChecks.Damage(_log, Key, new TroopRoleSnapshot());
+
+        _log.Received(1).Skip(TroopRoleChecks.DamageId, Key, "reason=no-blows");
+    }
+
+    [TestMethod]
+    public void Ward_SomeWarded_Passes()
+    {
+        TroopRoleChecks.Ward(_log, Key, rolls: 10, warded: 3);
+
+        _log.Received(1).Pass(TroopRoleChecks.WardId, Key, "rolls=10 warded=3");
+    }
+
+    [TestMethod]
+    public void Ward_AllWarded_StillPasses()
+    {
+        TroopRoleChecks.Ward(_log, Key, rolls: 4, warded: 4);
+
+        _log.Received(1).Pass(TroopRoleChecks.WardId, Key, "rolls=4 warded=4");
+    }
+
+    [TestMethod]
+    public void Ward_MoreWardedThanRolls_Fails_EvenWithNoRolls()
+    {
+        TroopRoleChecks.Ward(_log, Key, rolls: 2, warded: 3);
+        TroopRoleChecks.Ward(_log, "m4", rolls: 0, warded: 1);
+
+        _log.Received(1).Fail(TroopRoleChecks.WardId, Key, "rolls=2 warded=3");
+        _log.Received(1).Fail(TroopRoleChecks.WardId, "m4", "rolls=0 warded=1");
+    }
+
+    [TestMethod]
+    public void Ward_NoRolls_Skips()
+    {
+        TroopRoleChecks.Ward(_log, Key, rolls: 0, warded: 0);
+
+        _log.Received(1).Skip(TroopRoleChecks.WardId, Key, "reason=no-rolls");
+    }
+
+    [TestMethod]
+    public void Ward_RollsButNoneWarded_Skips()
+    {
+        TroopRoleChecks.Ward(_log, Key, rolls: 5, warded: 0);
+
+        _log.Received(1).Skip(TroopRoleChecks.WardId, Key, "reason=none-warded");
+    }
+
+    [TestMethod]
+    public void Knockdown_SomeKnockedDown_Passes()
+    {
+        TroopRoleChecks.Knockdown(_log, Key, rolls: 8, knockdowns: 2);
+
+        _log.Received(1).Pass(TroopRoleChecks.KnockdownId, Key, "rolls=8 knockdowns=2");
+    }
+
+    [TestMethod]
+    public void Knockdown_MoreKnockedDownThanRolled_Fails()
+    {
+        TroopRoleChecks.Knockdown(_log, Key, rolls: 3, knockdowns: 4);
+
+        _log.Received(1).Fail(TroopRoleChecks.KnockdownId, Key, "rolls=3 knockdowns=4");
+        _log.DidNotReceive().Pass(TroopRoleChecks.KnockdownId, Arg.Any<string>(), Arg.Any<string>());
+    }
+
+    [TestMethod]
+    public void Knockdown_NoRolls_SkipsNoRolls()
+    {
+        TroopRoleChecks.Knockdown(_log, Key, rolls: 0, knockdowns: 0);
+
+        _log.Received(1).Skip(TroopRoleChecks.KnockdownId, Key, "reason=no-rolls");
+    }
+
+    [TestMethod]
+    public void Knockdown_RollsButNoneKnockedDown_SkipsNone()
+    {
+        TroopRoleChecks.Knockdown(_log, Key, rolls: 9, knockdowns: 0);
+
+        _log.Received(1).Skip(TroopRoleChecks.KnockdownId, Key, "reason=none");
+    }
+
+    [TestMethod]
+    public void Pierce_SomePierced_Passes_NonePierced_Skips()
+    {
+        TroopRoleChecks.Pierce(_log, Key, pierced: 6);
+        TroopRoleChecks.Pierce(_log, "m4", pierced: 0);
+
+        _log.Received(1).Pass(TroopRoleChecks.PierceId, Key, "pierced=6");
+        _log.Received(1).Skip(TroopRoleChecks.PierceId, "m4", "reason=none");
+    }
+
+    [TestMethod]
+    public void Rally_AlliesRallied_PassesWithMoraleInOneDecimal()
+    {
+        TroopRoleChecks.Rally(_log, Key, sources: 2, pulses: 14, allies: 30, morale: 45.46, slowestMs: 0.4567, slowestAt: 33.26, totalMs: 12.34, stoodDown: false, firstMs: 0, nearby: 0);
+
+        _log.Received(1).Pass(TroopRoleChecks.RallyId, Key, "sources=2 pulses=14 allies=30 morale=45.5 slowest_ms=0.457 slowest_at=33.3 total_ms=12.3 first_ms=0.000 nearby=0");
+    }
+
+    [TestMethod]
+    public void Rally_TheTimingFieldsAreInvariantCulture_AtTheEndOfThePassLine()
+    {
+        var previous = Thread.CurrentThread.CurrentCulture;
+        try
+        {
+            Thread.CurrentThread.CurrentCulture = new CultureInfo("de-DE");
+            TroopRoleChecks.Rally(_log, Key, sources: 1, pulses: 2, allies: 3, morale: 1.0, slowestMs: 2.0006, slowestAt: 4.04, totalMs: 7.26, stoodDown: false, firstMs: 0, nearby: 0);
+        }
+        finally
+        {
+            Thread.CurrentThread.CurrentCulture = previous;
+        }
+
+        _log.Received(1).Pass(TroopRoleChecks.RallyId, Key, "sources=1 pulses=2 allies=3 morale=1.0 slowest_ms=2.001 slowest_at=4.0 total_ms=7.3 first_ms=0.000 nearby=0");
+    }
+
+    [TestMethod]
+    public void Rally_StoodDownAfterAThrow_Fails_EvenWithAlliesRallied()
+    {
+        TroopRoleChecks.Rally(_log, Key, sources: 2, pulses: 1, allies: 0, morale: 0, slowestMs: 0, slowestAt: 0, totalMs: 0, stoodDown: true, firstMs: 0, nearby: 0);
+        TroopRoleChecks.Rally(_log, "m4", sources: 2, pulses: 9, allies: 5, morale: 12, slowestMs: 0, slowestAt: 0, totalMs: 0, stoodDown: true, firstMs: 0, nearby: 0);
+
+        _log.Received(1).Fail(TroopRoleChecks.RallyId, Key, "sources=2 pulses=1 allies=0 morale=0.0");
+        _log.Received(1).Fail(TroopRoleChecks.RallyId, "m4", "sources=2 pulses=9 allies=5 morale=12.0");
+    }
+
+    [TestMethod]
+    public void Rally_NoSources_Skips()
+    {
+        TroopRoleChecks.Rally(_log, Key, sources: 0, pulses: 0, allies: 0, morale: 0, slowestMs: 0, slowestAt: 0, totalMs: 0, stoodDown: false, firstMs: 0, nearby: 0);
+
+        _log.Received(1).Skip(TroopRoleChecks.RallyId, Key, "reason=no-sources");
+    }
+
+    [TestMethod]
+    public void Rally_SourcesButNobodyRallied_Skips()
+    {
+        TroopRoleChecks.Rally(_log, Key, sources: 3, pulses: 11, allies: 0, morale: 0, slowestMs: 0, slowestAt: 0, totalMs: 0, stoodDown: false, firstMs: 0, nearby: 0);
+
+        _log.Received(1).Skip(TroopRoleChecks.RallyId, Key, "reason=none-rallied");
+    }
+
+    [TestMethod]
+    public void Formations_PlacedByRole_PassesWithTheSlotsAndTheRoutesRestored()
+    {
+        TroopRoleChecks.Formations(_log, Key, PlayerFormationGate.Open, placed: 7, slots: "Infantry:4,Ranged:3", routedBack: 2);
+
+        _log.Received(1).Pass(TroopRoleChecks.FormationsId, Key, "placed=7 slots=Infantry:4,Ranged:3 routed_back=2");
+    }
+
+    [TestMethod]
+    public void Formations_PlacedUnderAnyLastGate_StillPasses()
+    {
+        TroopRoleChecks.Formations(_log, Key, PlayerFormationGate.NotGeneral, placed: 1, slots: "Infantry:1", routedBack: 0);
+
+        _log.Received(1).Pass(TroopRoleChecks.FormationsId, Key, "placed=1 slots=Infantry:1 routed_back=0");
+    }
+
+    [DataTestMethod]
+    [DataRow(PlayerFormationGate.ToggleOff, "reason=toggle-off")]
+    [DataRow(PlayerFormationGate.NotGeneral, "reason=not-general")]
+    [DataRow(PlayerFormationGate.NotBattle, "reason=not-battle")]
+    [DataRow(PlayerFormationGate.NotSinglePlayer, "reason=not-single-player")]
+    public void Formations_GateClosed_SkipsWithItsReason(PlayerFormationGate gate, string reason)
+    {
+        TroopRoleChecks.Formations(_log, Key, gate, placed: 0, slots: "", routedBack: 0);
+
+        _log.Received(1).Skip(TroopRoleChecks.FormationsId, Key, reason);
+    }
+
+    [DataTestMethod]
+    [DataRow(PlayerFormationGate.Open)]
+    [DataRow(PlayerFormationGate.Unknown)]
+    public void Formations_OpenButNobodyHadARole_SkipsNoneWithRole_AndKeepsTheRoutes(PlayerFormationGate gate)
+    {
+        TroopRoleChecks.Formations(_log, Key, gate, placed: 0, slots: "", routedBack: 4);
+
+        _log.Received(1).Skip(TroopRoleChecks.FormationsId, Key, "reason=none-with-role routed_back=4");
+    }
+
+    [TestMethod]
+    public void FormatSlots_ListsTheUsedSlotsInOrder_ByTheNameTheCallerGives()
+    {
+        var text = TroopRoleChecks.FormatSlots(new long[] { 4, 0, 3, 0, 0 }, i => "S" + i);
+
+        Assert.AreEqual("S0:4,S2:3", text);
+        Assert.AreEqual("", TroopRoleChecks.FormatSlots(new long[3], i => "S" + i));
+    }
+
+    [TestMethod]
+    public void General_SomeCommanders_Passes_NoneSkips()
+    {
+        TroopRoleChecks.General(_log, Key, commanders: 2);
+        TroopRoleChecks.General(_log, "m4", commanders: 0);
+
+        _log.Received(1).Pass(TroopRoleChecks.GeneralId, Key, "commanders=2");
+        _log.Received(1).Skip(TroopRoleChecks.GeneralId, "m4", "reason=none");
+    }
+
+    [TestMethod]
+    public void Damage_TheDynamicCountIsTheLastField()
+    {
+        TroopRoleChecks.Damage(_log, Key, new TroopRoleSnapshot { Calls = 5, Seconds = 1, Dynamic = 12 });
+
+        _log.Received(1).Pass(TroopRoleChecks.DamageId, Key, "calls=5 seconds=1.0 scaled=0 charge=0 bonus=0 weak=0 might=0 resist=0 dynamic=12 bane=0 ram=0 mountweak=0");
+    }
+
+    [TestMethod]
+    public void Damage_TheRamAndMountWeaknessCounts_EndTheLine_AndNeverJoinTheCharge()
+    {
+        TroopRoleChecks.Damage(_log, Key, new TroopRoleSnapshot { Calls = 7, Seconds = 2, Ram = 3, MountWeak = 4 });
+
+        _log.Received(1).Pass(TroopRoleChecks.DamageId, Key, "calls=7 seconds=2.0 scaled=0 charge=0 bonus=0 weak=0 might=0 resist=0 dynamic=0 bane=0 ram=3 mountweak=4");
+    }
+
+    [TestMethod]
+    public void Rally_SlowestAtIsOneDecimal_BetweenSlowestMsAndTotalMs_InvariantCulture()
+    {
+        var previous = Thread.CurrentThread.CurrentCulture;
+        try
+        {
+            Thread.CurrentThread.CurrentCulture = new CultureInfo("de-DE");
+            TroopRoleChecks.Rally(_log, Key, sources: 1, pulses: 2, allies: 3, morale: 1.0, slowestMs: 1.5, slowestAt: 61.04, totalMs: 7.26, stoodDown: false, firstMs: 0, nearby: 0);
+        }
+        finally
+        {
+            Thread.CurrentThread.CurrentCulture = previous;
+        }
+
+        _log.Received(1).Pass(TroopRoleChecks.RallyId, Key, "sources=1 pulses=2 allies=3 morale=1.0 slowest_ms=1.500 slowest_at=61.0 total_ms=7.3 first_ms=0.000 nearby=0");
+    }
+
+    [TestMethod]
+    public void Board_WithTicks_PassesWithTheFourFacts()
+    {
+        TroopRoleChecks.Board(_log, Key, ticks: 237, teams: 3, maxRatio: 3.456, leaderDeaths: 2);
+
+        _log.Received(1).Pass(TroopRoleChecks.BoardId, Key, "ticks=237 teams=3 max_ratio=3.46 leader_deaths=2");
+    }
+
+    [TestMethod]
+    public void Board_MaxRatioIsInvariantCulture_AndZeroWhenNoRatioWasSeen()
+    {
+        var previous = Thread.CurrentThread.CurrentCulture;
+        try
+        {
+            Thread.CurrentThread.CurrentCulture = new CultureInfo("de-DE");
+            TroopRoleChecks.Board(_log, Key, ticks: 4, teams: 2, maxRatio: 0, leaderDeaths: 0);
+        }
+        finally
+        {
+            Thread.CurrentThread.CurrentCulture = previous;
+        }
+
+        _log.Received(1).Pass(TroopRoleChecks.BoardId, Key, "ticks=4 teams=2 max_ratio=0.00 leader_deaths=0");
+    }
+
+    [DataTestMethod]
+    [DataRow(0)]
+    [DataRow(-3)]
+    public void Board_NoTicks_Skips(int ticks)
+    {
+        TroopRoleChecks.Board(_log, Key, ticks: ticks, teams: 2, maxRatio: 2.0, leaderDeaths: 0);
+
+        _log.Received(1).Skip(TroopRoleChecks.BoardId, Key, "reason=no-ticks");
+        _log.DidNotReceive().Pass(TroopRoleChecks.BoardId, Arg.Any<string>(), Arg.Any<string>());
+    }
+
+    [TestMethod]
+    public void Nerve_HeldSomeTimes_PassesWithTheCount_NoneSkips()
+    {
+        TroopRoleChecks.Nerve(_log, Key, held: 1250);
+        TroopRoleChecks.Nerve(_log, "m4", held: 0);
+
+        _log.Received(1).Pass(TroopRoleChecks.NerveId, Key, "held=1250");
+        _log.Received(1).Skip(TroopRoleChecks.NerveId, "m4", "reason=none");
+    }
+
+    [TestMethod]
+    public void Resist_AnyCountAboveZero_PassesWithAllThree_NoneSkips()
+    {
+        TroopRoleChecks.Resist(_log, Key, knock: 12, stagger: 0, fear: 0);
+        TroopRoleChecks.Resist(_log, "m4", knock: 0, stagger: 3, fear: 0);
+        TroopRoleChecks.Resist(_log, "m5", knock: 0, stagger: 0, fear: 1);
+        TroopRoleChecks.Resist(_log, "m6", knock: 0, stagger: 0, fear: 0);
+
+        _log.Received(1).Pass(TroopRoleChecks.ResistId, Key, "knock=12 stagger=0 fear=0");
+        _log.Received(1).Pass(TroopRoleChecks.ResistId, "m4", "knock=0 stagger=3 fear=0");
+        _log.Received(1).Pass(TroopRoleChecks.ResistId, "m5", "knock=0 stagger=0 fear=1");
+        _log.Received(1).Skip(TroopRoleChecks.ResistId, "m6", "reason=none");
+    }
+
+    [TestMethod]
+    public void Resist_ACountBelowZero_IsNotACount_AndSkips()
+    {
+        TroopRoleChecks.Resist(_log, Key, knock: -1, stagger: -5, fear: -2);
+
+        _log.Received(1).Skip(TroopRoleChecks.ResistId, Key, "reason=none");
+        _log.DidNotReceive().Pass(TroopRoleChecks.ResistId, Arg.Any<string>(), Arg.Any<string>());
+    }
+
+    [TestMethod]
+    public void Ids_OfTheNewLines_AreTheOnesTheManifestWillRead()
+    {
+        Assert.AreEqual("taom.troop-roles.board", TroopRoleChecks.BoardId);
+        Assert.AreEqual("taom.troop-roles.nerve", TroopRoleChecks.NerveId);
+        Assert.AreEqual("taom.troop-roles.resist", TroopRoleChecks.ResistId);
+    }
+
+    [TestMethod]
+    public void AtMissionEnd_Live_WritesEachOfTheFifteenLinesOnce()
+    {
+        TroopRoleChecks.AtMissionEnd(_log, Key, live: true, Busy(), i => "S" + i);
+
+        _log.Received(1).Pass(TroopRoleChecks.DamageId, Key, Arg.Any<string>());
+        _log.Received(1).Pass(TroopRoleChecks.WardId, Key, "rolls=10 warded=3");
+        _log.Received(1).Pass(TroopRoleChecks.KnockdownId, Key, "rolls=8 knockdowns=2");
+        _log.Received(1).Pass(TroopRoleChecks.PierceId, Key, "pierced=6");
+        _log.Received(1).Pass(TroopRoleChecks.MarksmanId, Key, "passes=52");
+        _log.Received(1).Pass(TroopRoleChecks.RallyId, Key, "sources=2 pulses=14 allies=30 morale=45.5 slowest_ms=0.457 slowest_at=33.3 total_ms=12.3 first_ms=3.457 nearby=420");
+        _log.Received(1).Pass(TroopRoleChecks.FormationsId, Key, "placed=7 slots=S0:4,S1:3 routed_back=2");
+        _log.Received(1).Pass(TroopRoleChecks.GeneralId, Key, "commanders=2");
+        _log.Received(1).Pass(TroopRoleChecks.BoardId, Key, "ticks=240 teams=2 max_ratio=2.46 leader_deaths=1");
+        _log.Received(1).Pass(TroopRoleChecks.NerveId, Key, "held=9");
+        _log.Received(1).Pass(TroopRoleChecks.ResistId, Key, "knock=11 stagger=4 fear=7");
+        _log.Received(1).Pass(TroopRoleChecks.SwayId, Key, "deaths=31 drift_visits=240 drift_sum=-12.5 leader_passes=1 shaken=87 rage_blows=19 drift_slowest_ms=0.123 drift_total_ms=4.6");
+        _log.Received(1).Pass(TroopRoleChecks.AuraId, Key, "sources=3 bearers=1 pulses=120 morale=30.5 melee_blows=12 charge_blows=3 stamina_boosts=40 max_strength=8.0 slowest_ms=0.123 total_ms=4.6 rows_dropped=0");
+        _log.Received(1).Pass(TroopRoleChecks.PoisonId, Key, "hits=41 victims=33 ticks=120 health=355.3 dropped=2");
+        _log.Received(1).Pass(TroopRoleChecks.SpearId, Key, "set_blows=12 rear_rolls=40 rears=9 reach_thrusts=25 reach_asks=22 reach_knockbacks=31 nontip_blows=7 ai_braces=0 ai_screens=0");
+        Assert.AreEqual(15, _log.ReceivedCalls().Count());
+    }
+
+    [TestMethod]
+    public void AtMissionEnd_LiveWithNothingHappening_WritesFifteenSkips()
+    {
+        TroopRoleChecks.AtMissionEnd(_log, Key, live: true, new TroopRoleSnapshot(), i => "S" + i);
+
+        _log.Received(1).Skip(TroopRoleChecks.DamageId, Key, "reason=no-blows");
+        _log.Received(1).Skip(TroopRoleChecks.WardId, Key, "reason=no-rolls");
+        _log.Received(1).Skip(TroopRoleChecks.KnockdownId, Key, "reason=no-rolls");
+        _log.Received(1).Skip(TroopRoleChecks.PierceId, Key, "reason=none");
+        _log.Received(1).Skip(TroopRoleChecks.MarksmanId, Key, "reason=none");
+        _log.Received(1).Skip(TroopRoleChecks.RallyId, Key, "reason=no-sources");
+        _log.Received(1).Skip(TroopRoleChecks.FormationsId, Key, "reason=none-with-role routed_back=0");
+        _log.Received(1).Skip(TroopRoleChecks.GeneralId, Key, "reason=none");
+        _log.Received(1).Skip(TroopRoleChecks.BoardId, Key, "reason=no-ticks");
+        _log.Received(1).Skip(TroopRoleChecks.NerveId, Key, "reason=none");
+        _log.Received(1).Skip(TroopRoleChecks.ResistId, Key, "reason=none");
+        _log.Received(1).Skip(TroopRoleChecks.SwayId, Key, "reason=no-sway");
+        _log.Received(1).Skip(TroopRoleChecks.AuraId, Key, "reason=no-sources");
+        _log.Received(1).Skip(TroopRoleChecks.PoisonId, Key, "reason=none");
+        _log.Received(1).Skip(TroopRoleChecks.SpearId, Key, "reason=no-spear-blows set_blows=0 rear_rolls=0 rears=0 reach_thrusts=0 reach_asks=0 reach_knockbacks=0 nontip_blows=0 ai_braces=0 ai_screens=0");
+        Assert.AreEqual(15, _log.ReceivedCalls().Count());
+    }
+
+    [TestMethod]
+    public void MissionWithTheToggleOff_WritesOnlyTheArmedSkip()
+    {
+        TroopRoleChecks.Armed(_log, Key, enabled: false, hasRows: true, missionEligible: true, profiles: 12);
+        TroopRoleChecks.AtMissionEnd(_log, Key, live: false, Busy(), i => "S" + i);
+
+        var calls = _log.ReceivedCalls().ToList();
+        Assert.AreEqual(1, calls.Count);
+        _log.Received(1).Skip(TroopRoleChecks.ArmedId, Key, "reason=toggle-off");
+    }
+}

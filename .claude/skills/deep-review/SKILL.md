@@ -22,7 +22,7 @@ The feature or area to review: `$ARGUMENTS` (if empty, review all uncommitted ch
 
 **Gates first.** Before any reviewer starts, the last `/verify` on this exact diff must be green; when none exists, run the gate tests (`dotnet test TAOM.Tests -p:DisableModuleCopy=true -p:ModuleId= --filter "FullyQualifiedName~GateTests"`) and, for XML, `python tools/data_gates.py`. A red gate is fixed first, or goes into SCOPE NOTES as a fact: a machine check beats a reviewer on a rule.
 
-**Outside pre-review, trigger when:** the Step 2 risk tier is 1 or 2, or `$ARGUMENTS` contains `--outside` (strip it from the feature name). The outside reviewer is Gemini 4 Neon (Mike, 2026-11-28, #1648; measured in [review-benchmark.md](../../../docs/features/review-benchmark.md)). Tier 1 runs it under Mike's standing word for the outside pass (2026-11-03). Tier 2 asks once per session; without a yes, report `OUTSIDE REVIEW: NOT AUTHORIZED`. A skipped pass is named in the report as owed before merge. `--outside` is the user's word for that run.
+**Outside pre-review, trigger when:** the Step 2 risk tier is 1 or 2, or `$ARGUMENTS` contains `--outside` (strip it from the feature name). The outside reviewer is Gemini 4 Neon (Mike, 2026-11-28, #1648; measured in [review-benchmark.md](../../../docs/features/review-benchmark.md)). Tiers 1 and 2 run it under Mike's standing word for outside models (2026-11-03, 2026-12-01). A skipped pass is named in the report as owed before merge. `--outside` is the user's word for that run.
 
 If triggered, read `.claude/skills/deep-review/references/gemini-dispatch.md` and follow it: it writes the blind prompt, starts the dispatcher in the background and says where the output lands. Do NOT wait for it: go to Step 1, and the lenses run in parallel. Its findings go through Step 2d, then into the Step 3 report as the OUTSIDE REVIEW block. If the dispatcher exits 2 (`agy` missing), surface the message and continue without the outside pass; install nothing.
 
@@ -104,7 +104,7 @@ After the core agents complete, assess whether the findings warrant additional f
 
 ## Step 2d: Cross-examination (before any finding becomes a fix)
 
-Read `.claude/skills/review-gemini/references/cross-exam.md` and follow its "Procedure": every outside finding gets a refute pass by a `deep-reviewer`, every Claude CRITICAL or HIGH gets one by Gemini, and a finding dropped there goes in the report under REFUTED with the line that refutes it.
+Read `.claude/skills/review-gemini/references/cross-exam.md` and follow its "Procedure": every outside finding gets a refute pass by a `deep-reviewer`, every Claude CRITICAL or HIGH gets one by Gemini when Step 0 authorized the outside run (without it, send nothing to Gemini and name that pass in the report as owed before merge), and a finding dropped there goes in the report under REFUTED with the line that refutes it.
 
 ## Step 3: Compile Report
 
@@ -167,4 +167,4 @@ When the verdict is NEEDS FIXES and the user chooses to address findings now:
 
 - If a finding is structural (root cause unclear, multiple symptoms in one area), invoke **`/investigate`** instead of fixing directly — its 6-phase workflow auto-engages `/freeze` and enforces the Iron Law.
 - **Verify each fix at the OUTERMOST gate, not just the layer you edited.** When a fix makes a method's behavior unconditional (or changes its guard semantics), grep every CALLER of that method for early-outs that re-condition it before marking the finding fixed, and note that layer-local regression tests cannot see caller-level gates.
-- After fixes land, re-review the fix diff only when it fixed a CRITICAL or HIGH, or changed runtime behaviour in a tier 1 area: one outside pass (`/review-gemini` Phase 2, one run) plus the lens that found it. Fixes for MEDIUM and lower are proven by their tests and `/verify`.
+- After fixes land, re-review the fix diff only when it fixed a CRITICAL or HIGH, or changed runtime behaviour in a tier 1 area: one outside pass (`/review-gemini` Phase 2, one run) when Step 0 authorized the outside run (without it, report that pass as owed), plus the lens that found it. Fixes for MEDIUM and lower are proven by their tests and `/verify`.

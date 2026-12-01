@@ -1,0 +1,36 @@
+title = "On metal, a relief layer writes height and roughness, not colour"
+line = "On metal, a layer that is only relief (grain, dents, hammer marks) writes height, with roughness, and no colour. On leather and cloth a relief layer often writes colour too. On gold keep it very fine."
+why = "Fine relief catches light at a low angle. Painter makes the normal detail from the height channel."
+area = "asset-craft"
+status = "active"
+next = "Height layers in the armour and chariot stack builders. The limit on gold is the entry gold-is-a-clean-worked-metal."
+
+[when]
+paths = ["*tools/painter/painter_stacks.py"]
+outside = ["*rharm*paint*.py", "*rhun2*compose*.py", "*rhun2*gold*.py"]
+tasks = ["height channel", "normal detail", "micro detail", "surface scratches", "armour texture"]
+
+[[evidence]]
+grade = "measured"
+value = "Relief layers by role (from layer names). Maker A, metal: 101 layers, 73 write height and roughness, 17 height alone. Maker B, metal: 10 layers, 5 height and roughness, 4 height alone. It does not hold off metal or for scratch layers: maker A's metal scratch layers write all channels on 30 of 39; his cloth relief writes colour and height on 15 of 19; his leather relief is height alone on 38 of 70 and colour, height and roughness on 30; maker B's cloth relief writes colour on at least 21 of 28. On the one project of maker A that the first pass read layer by layer, 30 of 30 fills that write height use the Linear Dodge blend."
+date = 2026-11-30
+method = "the teardown record docs/knowledge/teardowns/2026-11-30-painter-stacks-armour.md; the reports full/top_group_report.txt, full/top_group_checks.json and full/by_maker.json are in E:/TAOM_Library_Vault/teardowns/painter_stack, outside the repo"
+
+[[evidence]]
+grade = "measured"
+value = "Share of the area with a height that is not flat, median per maker group: 0.333, 0.111 and 0.411 for makers A, B and C; 0 to 0.676 for the seven other groups. It does not separate the three makers. Both of our stacks: 0.000."
+date = 2026-11-30
+method = "the teardown record docs/knowledge/teardowns/2026-11-30-painter-stacks-armour.md; the reports full/top_group_report.txt, full/top_group_checks.json and full/by_maker.json are in E:/TAOM_Library_Vault/teardowns/painter_stack, outside the repo"
+
+[[evidence]]
+grade = "maintainer"
+value = "We want to rank them and learn from the best of them. Not all will make the cut"
+date = 2026-11-30
+
+[[evidence]]
+grade = "inferred"
+value = "The reason given in `why` is the session's reading. Makers A, B and C are the three whose work the maintainer called very good in chat on 2026-11-30. Maker A: 32 projects that repeat few designs. Maker B: 5 projects, of which three are near copies of one set. Maker C: 1 project. Layer roles and material classes come from layer names. No test compared a part with and without the technique, and the maintainer has not judged a part built with it."
+date = 2026-11-30
+
+[[source]]
+teardown = "2026-11-30-painter-stacks-armour"

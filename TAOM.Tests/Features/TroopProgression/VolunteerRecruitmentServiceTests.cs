@@ -3025,20 +3025,25 @@ public class VolunteerRecruitmentServiceTests
            || troopId.EndsWith("_merc")           // tavern mercenaries — hired for gold, not volunteered
            || troopId == "cave_troll"             // non-humanoid monster; deferred pending spider-style spawn support
            || troopId == "hill_troll"             // the same monster rule: a Mordor lord's troll, never a volunteer (2026-09-25)
+           || troopId == "gundabad_mountain_troll" // the same rule for a Gundabad lord's troll (#1649)
            // The howdah crew are placed on an elephant's platform by HowdahCrewSpawner, one per crew frame, and never
            // enter a party roster: no pool offers them and no troop upgrades into them (#627).
            || troopId == ElephantConfig.HowdahCrewCharacterId
            || BorrowedCultureCapstones.Contains(troopId)
-           || EmissaryOnlyCreatureRiders.Contains(troopId)
+           || EmissaryOnlyTroops.Contains(troopId)
            || BlackNumenoreanLine.Contains(troopId);
 
-    // Bought from the Elite Emissary for War Drums (special resources), never volunteered
-    // (maintainer, 2026-10-15). An EXPLICIT SET, not a prefix, for the reason under BlackNumenoreanLine.
-    private static readonly System.Collections.Generic.HashSet<string> EmissaryOnlyCreatureRiders =
+    // Bought from the Elite Emissary for a special resource, never volunteered, and reached by no upgrade.
+    // An EXPLICIT SET, not a prefix, for the reason under BlackNumenoreanLine.
+    private static readonly System.Collections.Generic.HashSet<string> EmissaryOnlyTroops =
         new System.Collections.Generic.HashSet<string>
         {
+            // Harad's creature riders, for War Drums (maintainer, 2026-10-15).
             "harad_elephant_rider",
             "harad_mumakil_rider",
+            // Khamul's black chariot, for War Banners (maintainer, 2026-11-30). Also a Rhun vassal reward, and in the
+            // party templates of the Rhun ruling clan and of Dol Guldur.
+            "rhun_khamul_black_chariot",
         };
 
     // Blue Craig and the Misty Mountain Orcs field the shared goblin tree. Each kept exactly one
@@ -3616,7 +3621,7 @@ public class VolunteerRecruitmentServiceTests
 
     // --- Erebor ram-cavalry branch (#515): reached by upgrade, never offered as a volunteer ---
 
-    // The five ARMOURED Ironpass ram troops. None of them is pooled, and none of them may become
+    // The ARMOURED Ironpass ram troops, the three chariots included. None of them is pooled, and none of them may become
     // pooled: the branch is entered through ironpass_ram_herder (16), an is_basic_troop root that
     // IS pooled and upgrades into ironpass_ram_rider (21). A player who wants rams therefore starts
     // at the bottom of a branch instead of being handed an armoured level-21 rider by a village
@@ -3632,6 +3637,7 @@ public class VolunteerRecruitmentServiceTests
         "ironpass_ram_breaker",
         "ironpass_ram_vanguard",
         "ironpass_ram_marshal",
+        "ironpass_ram_chariot",
         "ironpass_war_chariot",
         "ironpass_steel_chariot",
     };
@@ -3648,6 +3654,30 @@ public class VolunteerRecruitmentServiceTests
                    + "deliberately want this one recruitable too, add it to BOTH EreborMix and "
                    + "CultureMap[\"erebor\"] and retune every Next(16) stub in this file, then "
                    + "delete this assertion.");
+    }
+
+    // The Rhun chariot troops (2026-11-30). No pool lists one: the Raider-Chariot is reached by
+    // the wain_footman upgrade, and Khamul's Black Chariot only by templates and the emissary.
+    // Notable growth can still promote a pooled wain_youngblood up to the War-Chariot (tier 6);
+    // the maintainer accepted that (docs/features/chariot.md).
+    private static readonly string[] RhunChariotLine =
+    {
+        "wainrider_raider_chariot",
+        "wainrider_war_chariot",
+        "wainrider_sun_chariot",
+        "wainrider_swift_chariot",
+        "wainrider_warlord_chariot",
+        "rhun_khamul_black_chariot",
+    };
+
+    [TestMethod]
+    public void RhunChariots_AreNotOfferedByAnyVolunteerPool()
+    {
+        var pooled = new HashSet<string>(VolunteerRecruitmentService.AllPooledTroopIds());
+
+        foreach (var id in RhunChariotLine)
+            Assert.IsFalse(pooled.Contains(id),
+                id + " is a special resource chariot and must not be listed in a volunteer pool.");
     }
 
     [TestMethod]

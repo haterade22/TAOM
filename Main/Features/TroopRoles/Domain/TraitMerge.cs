@@ -1,0 +1,236 @@
+using System;
+using System.Collections.Generic;
+
+namespace TAOM.Features.TroopRoles.Domain;
+
+/// <summary>
+/// Combines trait rows. Each side carries the factor its strength values are multiplied by as they are added
+/// (percents, chances, shares, a rally's rate, the percents of might and resist, the value, growth and cap of an aura, a set spear's percent and chance, a reach's penetration and percent, a ram's percent, and the part of a stamina value above one: a stamina penalty is never scaled); speeds, radius, ceiling, step and a mount weakness are never scaled. The second
+/// side wins where the rows cannot add: a charge's speeds, and a tie between two rally rates. Never changes a row.
+/// </summary>
+public static class TraitMerge
+{
+    public static TraitSet Combine(TraitSet? first, float firstFactor, TraitSet? second, float secondFactor) =>
+        new TraitSet
+        {
+            ChargeImpact = Charge(first?.ChargeImpact, firstFactor, second?.ChargeImpact, secondFactor),
+            BonusVs = Bonus(first?.BonusVs, firstFactor, second?.BonusVs, secondFactor),
+            WeakTo = Weakness(first?.WeakTo, second?.WeakTo),
+            MissileWard = Ward(first?.MissileWard, firstFactor, second?.MissileWard, secondFactor),
+            ArmorPiercing = Pierce(first?.ArmorPiercing, firstFactor, second?.ArmorPiercing, secondFactor),
+            RallyAura = Rally(first?.RallyAura, firstFactor, second?.RallyAura, secondFactor),
+            Stamina = Stamina(first?.Stamina, firstFactor, second?.Stamina, secondFactor),
+            Might = MightOf(first?.Might, firstFactor, second?.Might, secondFactor),
+            Resist = ResistOf(first?.Resist, firstFactor, second?.Resist, secondFactor),
+            HoldNerve = first?.HoldNerve == null && second?.HoldNerve == null ? (bool?)null : first?.HoldNerve == true || second?.HoldNerve == true,
+            Auras = AurasOf(first?.Auras, firstFactor, second?.Auras, secondFactor),
+            Poison = PoisonOf(first?.Poison, firstFactor, second?.Poison, secondFactor),
+            SetSpear = SetSpearOf(first?.SetSpear, firstFactor, second?.SetSpear, secondFactor),
+            Reach = ReachOf(first?.Reach, firstFactor, second?.Reach, secondFactor),
+            Marksman = MarksmanOf(first?.Marksman, firstFactor, second?.Marksman, secondFactor),
+            RamCharge = first?.RamCharge == null && second?.RamCharge == null
+                ? null
+                : new RamChargeRow { DamagePercent = Scaled(first?.RamCharge?.DamagePercent, firstFactor) + Scaled(second?.RamCharge?.DamagePercent, secondFactor) },
+            MountWeakness = MountWeaknessOf(first?.MountWeakness, second?.MountWeakness),
+        };
+
+    /// <summary>The traits the override names replace the base's whole; the rest of the base stays.</summary>
+    public static TraitSet Replace(TraitSet baseSet, TraitSet? overrides) =>
+        overrides == null
+            ? baseSet
+            : new TraitSet
+            {
+                ChargeImpact = overrides.ChargeImpact ?? baseSet.ChargeImpact,
+                BonusVs = overrides.BonusVs ?? baseSet.BonusVs,
+                WeakTo = overrides.WeakTo ?? baseSet.WeakTo,
+                MissileWard = overrides.MissileWard ?? baseSet.MissileWard,
+                ArmorPiercing = overrides.ArmorPiercing ?? baseSet.ArmorPiercing,
+                RallyAura = overrides.RallyAura ?? baseSet.RallyAura,
+                Stamina = overrides.Stamina ?? baseSet.Stamina,
+                Might = overrides.Might ?? baseSet.Might,
+                Resist = overrides.Resist ?? baseSet.Resist,
+                HoldNerve = overrides.HoldNerve ?? baseSet.HoldNerve,
+                Auras = overrides.Auras ?? baseSet.Auras,
+                Poison = overrides.Poison ?? baseSet.Poison,
+                SetSpear = overrides.SetSpear ?? baseSet.SetSpear,
+                Reach = overrides.Reach ?? baseSet.Reach,
+                Marksman = overrides.Marksman ?? baseSet.Marksman,
+                RamCharge = overrides.RamCharge ?? baseSet.RamCharge,
+                MountWeakness = overrides.MountWeakness ?? baseSet.MountWeakness,
+            };
+
+    private static ChargeImpactRow? Charge(ChargeImpactRow? a, float aFactor, ChargeImpactRow? b, float bFactor)
+    {
+        if (a == null && b == null)
+            return null;
+        var speeds = b ?? a!;
+        return new ChargeImpactRow
+        {
+            MinSpeed = speeds.MinSpeed,
+            FullSpeed = speeds.FullSpeed,
+            DamagePercent = Scaled(a?.DamagePercent, aFactor) + Scaled(b?.DamagePercent, bFactor),
+            KnockdownChance = Scaled(a?.KnockdownChance, aFactor) + Scaled(b?.KnockdownChance, bFactor),
+        };
+    }
+
+    private static BonusVsRow? Bonus(BonusVsRow? a, float aFactor, BonusVsRow? b, float bFactor)
+    {
+        if (a == null && b == null)
+            return null;
+        var races = new Dictionary<string, float>(StringComparer.Ordinal);
+        AddRaces(races, a, aFactor);
+        AddRaces(races, b, bFactor);
+        return new BonusVsRow
+        {
+            MountedPercent = Scaled(a?.MountedPercent, aFactor) + Scaled(b?.MountedPercent, bFactor),
+            BeastPercent = Scaled(a?.BeastPercent, aFactor) + Scaled(b?.BeastPercent, bFactor),
+            Races = races,
+        };
+    }
+
+    private static void AddRaces(Dictionary<string, float> sum, BonusVsRow? row, float factor)
+    {
+        if (row?.Races == null)
+            return;
+        foreach (var pair in row.Races)
+            sum[pair.Key] = (sum.TryGetValue(pair.Key, out var so) ? so : 0f) + pair.Value * factor;
+    }
+
+    private static List<WeakToRow>? Weakness(List<WeakToRow>? a, List<WeakToRow>? b)
+    {
+        if (a == null && b == null)
+            return null;
+        var all = new List<WeakToRow>();
+        if (a != null)
+            all.AddRange(a);
+        if (b != null)
+            all.AddRange(b);
+        return all;
+    }
+
+    private static ChanceRow? Ward(ChanceRow? a, float aFactor, ChanceRow? b, float bFactor) =>
+        a == null && b == null ? null : new ChanceRow { Chance = Scaled(a?.Chance, aFactor) + Scaled(b?.Chance, bFactor) };
+
+    private static ShareRow? Pierce(ShareRow? a, float aFactor, ShareRow? b, float bFactor) =>
+        a == null && b == null ? null : new ShareRow { Share = Scaled(a?.Share, aFactor) + Scaled(b?.Share, bFactor) };
+
+    private static RallyAuraRow? Rally(RallyAuraRow? a, float aFactor, RallyAuraRow? b, float bFactor)
+    {
+        if (a == null && b == null)
+            return null;
+        var useFirst = b == null || (a != null && a.MoralePerSecond > b.MoralePerSecond);
+        var winner = useFirst ? a! : b!;
+        return new RallyAuraRow
+        {
+            Radius = winner.Radius,
+            MoralePerSecond = winner.MoralePerSecond * (useFirst ? aFactor : bFactor),
+            Ceiling = winner.Ceiling,
+        };
+    }
+
+    private static StaminaRow? Stamina(StaminaRow? a, float aFactor, StaminaRow? b, float bFactor) =>
+        a == null && b == null
+            ? null
+            : new StaminaRow
+            {
+                Pool = StaminaScaled(a?.Pool, aFactor) * StaminaScaled(b?.Pool, bFactor),
+                Regen = StaminaScaled(a?.Regen, aFactor) * StaminaScaled(b?.Regen, bFactor),
+            };
+
+    /// <summary>A stamina multiplier above one is a bonus and its excess is scaled by the side's factor (<c>1 + (value - 1) * factor</c>); one or below is a penalty and is taken as it is. A missing value is one.</summary>
+    private static float StaminaScaled(float? value, float factor) =>
+        value is > 1f ? 1f + (value.Value - 1f) * factor : value ?? 1f;
+
+    private static MarksmanRow? MarksmanOf(MarksmanRow? a, float aFactor, MarksmanRow? b, float bFactor) =>
+        a == null && b == null
+            ? null
+            : new MarksmanRow
+            {
+                ReloadPercent = Scaled(a?.ReloadPercent, aFactor) + Scaled(b?.ReloadPercent, bFactor),
+                AccuracyPercent = Scaled(a?.AccuracyPercent, aFactor) + Scaled(b?.AccuracyPercent, bFactor),
+            };
+
+    /// <summary>The weakness of a troop's animals (#1670 slice 3) is never scaled: a culture that has made the war machine its own has no weaker horses. The larger row stands.</summary>
+    private static MountWeaknessRow? MountWeaknessOf(MountWeaknessRow? a, MountWeaknessRow? b) =>
+        a == null && b == null
+            ? null
+            : new MountWeaknessRow { MissilePercent = Math.Max(a?.MissilePercent ?? 0f, b?.MissilePercent ?? 0f) };
+
+    private static MightRow? MightOf(MightRow? a, float aFactor, MightRow? b, float bFactor) =>
+        a == null && b == null
+            ? null
+            : new MightRow
+            {
+                MeleePercent = Scaled(a?.MeleePercent, aFactor) + Scaled(b?.MeleePercent, bFactor),
+                MissilePercent = Scaled(a?.MissilePercent, aFactor) + Scaled(b?.MissilePercent, bFactor),
+            };
+
+    private static ResistRow? ResistOf(ResistRow? a, float aFactor, ResistRow? b, float bFactor) =>
+        a == null && b == null
+            ? null
+            : new ResistRow
+            {
+                CutPercent = Scaled(a?.CutPercent, aFactor) + Scaled(b?.CutPercent, bFactor),
+                PiercePercent = Scaled(a?.PiercePercent, aFactor) + Scaled(b?.PiercePercent, bFactor),
+                BluntPercent = Scaled(a?.BluntPercent, aFactor) + Scaled(b?.BluntPercent, bFactor),
+                MissilePercent = Scaled(a?.MissilePercent, aFactor) + Scaled(b?.MissilePercent, bFactor),
+                KnockdownPercent = Scaled(a?.KnockdownPercent, aFactor) + Scaled(b?.KnockdownPercent, bFactor),
+                KnockbackPercent = Scaled(a?.KnockbackPercent, aFactor) + Scaled(b?.KnockbackPercent, bFactor),
+                DismountPercent = Scaled(a?.DismountPercent, aFactor) + Scaled(b?.DismountPercent, bFactor),
+                StaggerPercent = Scaled(a?.StaggerPercent, aFactor) + Scaled(b?.StaggerPercent, bFactor),
+                FearPercent = Scaled(a?.FearPercent, aFactor) + Scaled(b?.FearPercent, bFactor),
+                PoisonPercent = Scaled(a?.PoisonPercent, aFactor) + Scaled(b?.PoisonPercent, bFactor),
+            };
+
+    /// <summary>The rates add, each scaled by its side's factor; the seconds are never scaled, and the longer of the two stands.</summary>
+    private static PoisonRow? PoisonOf(PoisonRow? a, float aFactor, PoisonRow? b, float bFactor) =>
+        a == null && b == null
+            ? null
+            : new PoisonRow
+            {
+                DamagePerSecond = Scaled(a?.DamagePerSecond, aFactor) + Scaled(b?.DamagePerSecond, bFactor),
+                Seconds = Math.Max(a?.Seconds ?? 0f, b?.Seconds ?? 0f),
+            };
+
+    /// <summary>The percent and the chance add, each scaled by its side's factor (the builder holds the chance to one); the speeds are never scaled, and the second side's stand, as a charge's do.</summary>
+    private static SetSpearRow? SetSpearOf(SetSpearRow? a, float aFactor, SetSpearRow? b, float bFactor)
+    {
+        if (a == null && b == null)
+            return null;
+        var speeds = b ?? a!;
+        return new SetSpearRow
+        {
+            MountedPercent = Scaled(a?.MountedPercent, aFactor) + Scaled(b?.MountedPercent, bFactor),
+            RearChance = Scaled(a?.RearChance, aFactor) + Scaled(b?.RearChance, bFactor),
+            MaxOwnSpeed = speeds.MaxOwnSpeed,
+            MinClosingSpeed = speeds.MinClosingSpeed,
+        };
+    }
+
+    /// <summary>The penetration and the percent add, each scaled by its side's factor; the builder holds each to its range.</summary>
+    private static ReachRow? ReachOf(ReachRow? a, float aFactor, ReachRow? b, float bFactor) =>
+        a == null && b == null
+            ? null
+            : new ReachRow
+            {
+                KnockbackPenetration = Scaled(a?.KnockbackPenetration, aFactor) + Scaled(b?.KnockbackPenetration, bFactor),
+                NonTipPercent = Scaled(a?.NonTipPercent, aFactor) + Scaled(b?.NonTipPercent, bFactor),
+            };
+
+    /// <summary>The rows of both sides, one list: a source carries every row it was given. Each row's value, growth and cap are scaled by its side's factor.</summary>
+    private static List<AuraRow>? AurasOf(List<AuraRow>? a, float aFactor, List<AuraRow>? b, float bFactor)
+    {
+        if (a == null && b == null)
+            return null;
+        var all = new List<AuraRow>();
+        if (a != null)
+            foreach (var row in a)
+                all.Add(row.Scaled(aFactor));
+        if (b != null)
+            foreach (var row in b)
+                all.Add(row.Scaled(bFactor));
+        return all;
+    }
+
+    private static float Scaled(float? value, float factor) => (value ?? 0f) * factor;
+}

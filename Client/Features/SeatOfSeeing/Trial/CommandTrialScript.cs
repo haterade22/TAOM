@@ -27,6 +27,7 @@ internal sealed partial class CommandTrialScript
     private bool _awaitsMissionTick;
     // Real seconds, summed from the screen tick's dt, which runs under a pause. Mission time is only ever a measured fact.
     private float _now;
+    private FrameTally? _watchFrames;
     private float _stepStart;
     private int _passed;
     private int _failed;
@@ -43,6 +44,7 @@ internal sealed partial class CommandTrialScript
         StaminaSteps(Handlers);
         SpiderSteps(Handlers);
         WargSteps(Handlers);
+        RolesSteps(Handlers);
         ChariotSteps(Handlers);
     }
 
@@ -77,6 +79,7 @@ internal sealed partial class CommandTrialScript
         {
             if (FiniteFloatValidator.IsFinite(dt) && dt > 0f)
                 _now += dt;
+            CountWatchFrame();
             FinishDeploymentWhenDue();
             if (_running == null)
                 Begin();
@@ -123,6 +126,7 @@ internal sealed partial class CommandTrialScript
     {
         var step = _steps[_index];
         _stepStart = _now;
+        _watchFrames = null;
         _running = _handlers[step.Name](this).GetEnumerator();
         _stepBegan?.Invoke(step.Name);
     }
@@ -158,6 +162,7 @@ internal sealed partial class CommandTrialScript
         _host.ReleaseCameraTrial();
         _host.ReleaseTime();
         _host.StaminaReleaseForced();
+        _host.BraceReleaseLater();
         if (_host.PanelOpen)
             _host.ClosePanel(asPlayer: true);
     }
@@ -192,6 +197,7 @@ internal sealed partial class CommandTrialScript
         _host.SetInput(null);
         _host.ReleaseCameraTrial();
         _host.StaminaReleaseForced();
+        _host.BraceReleaseLater();
         var name = _index < _steps.Count ? _steps[_index].Name : "none";
         _logger.LogError($"[SeatTrial] the script failed in step {name}: {ex}");
         _finished("script_failed");

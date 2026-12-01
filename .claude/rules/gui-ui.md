@@ -17,6 +17,9 @@ paths:
 
 A new or changed screen also passes the [Gauntlet screen checklist](../../docs/reference/gauntlet-screen-checklist.md)
 in game: empty, many and long-text states, disabled reasons, a way out, consistency with vanilla.
+No unattended driver reaches a campaign screen or moves a pointer. A "look in game" or "hover it in game"
+line below that you cannot do goes in the commit body's `Not-tested:` trailer and stays owed on the issue
+(`triage-needs-ingame`); it is never written as seen.
 ## Sprite AND Brush References
 
 Before writing ANY `Sprite="X"` in XML or `GetSprite("X")` in C#:
