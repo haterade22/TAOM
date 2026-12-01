@@ -70,7 +70,7 @@ public class FactionScreenLauncherTests
         _picks = new FactionPickService(_presets, new System.Lazy<IHeroPickerService>(() => _heroes), _playerSwitcher, _session, identity, _logger);
         _sut = new FactionScreenLauncher(
             _settings,
-            new FactionScreenCatalog(config, sprites, Substitute.For<ITextLocalizerAdapter>(), Substitute.For<IFactionSelectionService>(), _logger),
+            new FactionScreenCatalog(config, sprites, Substitute.For<ITextLocalizerAdapter>(), Substitute.For<IFactionSelectionService>(), Substitute.For<IFactionTroopRoles>(), _logger),
             sprites,
             _files,
             _picks,

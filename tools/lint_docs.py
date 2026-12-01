@@ -56,7 +56,8 @@ AUDITS_DIR = DOCS_DIR / "audits"
 # 2026-11-25 one set the entry-doc and unscoped-rule caps to the sizes that pass reached plus about 5%. AGENTS.md
 # alone is also capped at 8,192 bytes by tools/reviewctl.py (the provider-neutral bootstrap every
 # Codex session pays for), which is stricter than anything here. Bytes are counted with CRLF
-# folded to LF, so a Windows and any other checkout agree.
+# folded to LF, so a Windows and any other checkout agree; AGENTS.md alone is counted with CRLF,
+# because reviewctl reads its size on disk and a Windows checkout holds CRLF.
 ENTRY_DOC_ROOT = "CLAUDE.md"
 IMPORT_MAX_HOPS = 4                # Claude Code follows nested @-imports this deep (memory docs)
 ENTRY_DOCS_MAX_BYTES = 20_000      # hard cap on the entry docs together (fails --fail-on-drift)
@@ -64,6 +65,8 @@ ENTRY_DOCS_WARN_BYTES = 19_500     # report-only early warning
 ENTRY_DOC_MAX_LINES = 200          # per file: the Claude Code docs' adherence ceiling
 ENTRY_DOC_MAX_TABLE_ROW = 400      # chars; a row is an index entry
 ENTRY_DOC_MAX_PROSE_LINE = 600     # chars; catches paragraph bloat outside tables
+AGENTS_MD_MAX_BYTES = 8_192        # tools/reviewctl.py lint: AGENTS.md must be smaller than this
+AGENTS_MD_WARN_BYTES = 7_900       # report-only early warning
 TRAP_INDEX_DOC = "docs/ai-includes/orientation.md"
 TRAP_INDEX_HEADING = "## Trap index"
 TRAP_INDEX_MAX_ROWS = 24           # when full, merge a line or move one into its trap sheet
@@ -1181,6 +1184,24 @@ def check_context_budget(commit: CommitView | None = None, base: str = "HEAD") -
         findings.append((claude_md, 0, "size-warn",
                          f"CLAUDE.md with its imports is {total:,} B, approaching the "
                          f"{ENTRY_DOCS_MAX_BYTES:,} B budget (warn at {ENTRY_DOCS_WARN_BYTES:,} B)."))
+
+    agents_md = REPO_ROOT / "AGENTS.md"   # Codex reads it whether or not CLAUDE.md imports it
+    if commit is not None:
+        commit.load([agents_md])
+    agents_text = _commit_text(agents_md, commit)
+    if agents_text is not None:
+        lf = agents_text.replace("\r\n", "\n")
+        agents_size = len(lf.encode("utf-8")) + lf.count("\n")   # as a Windows checkout holds it
+        if agents_size >= AGENTS_MD_MAX_BYTES:
+            findings.append((agents_md, 0, "agents-size",
+                             f"AGENTS.md is {agents_size:,} B with CRLF line ends; tools/reviewctl.py "
+                             f"needs it under {AGENTS_MD_MAX_BYTES:,} B. Shorten a row, or move detail "
+                             f"to the doc the row links."))
+        elif agents_size > AGENTS_MD_WARN_BYTES:
+            findings.append((agents_md, 0, "size-warn",
+                             f"AGENTS.md is {agents_size:,} B with CRLF line ends, approaching the "
+                             f"{AGENTS_MD_MAX_BYTES:,} B limit of tools/reviewctl.py; a new row needs "
+                             f"a cut in the same change."))
 
     rules_dir = REPO_ROOT / RULES_DIR_REL
     unscoped_total = 0

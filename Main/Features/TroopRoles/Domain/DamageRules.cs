@@ -33,4 +33,10 @@ public enum DamageRules
 
     /// <summary>A reach (#1652 slice 10) softened the engine's non-tip thrust multiplier for this blow. Counts once for the blow, beside the other rules that changed it.</summary>
     NonTip = 2048,
+
+    /// <summary>A war machine's ram (#1670 slice 3) raised the damage of its mount's horse charge. Never set beside Charge: charge= counts the weapon's charge alone.</summary>
+    Ram = 4096,
+
+    /// <summary>A missile hit the mount of a troop whose animals are weak to missiles (#1670 slice 3). Counts once for the blow, beside the other rules that changed it.</summary>
+    MountWeak = 8192,
 }

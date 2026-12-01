@@ -33,6 +33,7 @@ Campaign behaviors, ticks, menus, map events, capture, marriage, settings, conso
 | Enlisted service | Only `DischargeService` ends it; parked, or visible in the commander's settlement, is legitimate | [enlistment](../../../docs/features/enlistment.md) |
 | Leaving a map event | Clearing `MainParty.AttachedTo` mid-event nulls the upgrade tracker; vanilla CTDs later | [guard](../../../docs/features/map-event-guard.md) |
 | Menus stop time | Land on the map after timed work; a false WAIT condition hides every option; no `TickEvent` in a menu | [field camp](../../../docs/features/field-camp.md) |
+| Saved state | Decide first what a feature must save; never drop a save key to keep an entry point small | [lesson](../../../docs/reviews/lessons/state-lifecycle-save.md) |
 | Daily tick after load | A save in an elapsed day's first half reruns that day: gate daily work on a saved day | [ticks](../../../docs/reference/engine/campaign-tick-time-and-party-ai.md) |
 | Event listener order | Newest first: a listener added after the engine's runs before it on the same event | [ticks](../../../docs/reference/engine/campaign-tick-time-and-party-ai.md) |
 | "Frozen" game | Can be a stuck kingdom vote waiting on an `IsKingsDecisionOver` edge: `Patch80` | [diplomacy](../../../docs/features/diplomacy.md) |

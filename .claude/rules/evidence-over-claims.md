@@ -16,7 +16,8 @@ A review finding (Codex, a `/deep-review` lens, a subagent, the user) is a hypot
 3. **When you were wrong, say so briefly and fix it:** "Checked `GetCharacterWage`: it falls back to
    `DeadBattleEquipment`. Fixing."
 4. **Spot-check a subagent's load-bearing claims before relaying them**, security claims above all.
-   Relaying an unchecked report is the same failure as trusting an agent's "done".
+   Relaying an unchecked report is the same failure as trusting an agent's "done". A spot check
+   that finds one error leaves the whole batch unchecked: check every row or redo it.
 5. **When the user rejects the same result a second time, stop patching.** Review the whole result
    and its inputs before the next edit, and report what the review found.
 
@@ -32,10 +33,15 @@ effect by an independent signal: the dialog closed, the file changed on disk, th
 Stop and verify if you are about to type "Done!" or commit on an
 unrun build.
 
+**Never loosen a gate to pass** (Mike, 2026-12-01). A gate, limit, tolerance or check, one you set
+included, changes only with Mike's approval for that case and its reason. Report the
+failure with its evidence; a named exception or a "too tight" judgement is a loosening.
+
 This gates claims, not edits. The cadence that keeps it cheap: a compile after each edit; the filtered
 suite while iterating (`python tools/graphify_taom.py tests "<changed type or file>"` prints its
 `dotnet test --filter` line); and at each work-item boundary, before the review gate and after any
 generator ran, the full suite, C# and `tools/tests` (`/verify` Steps 2 and 2b). That is the run you quote.
+A test whose failure you can name: fix a small cause first; skip the run only by `test-workflow.md`.
 
 Batch related `taom-src` lookups into one command. A verification you ran this turn and have not
 invalidated is still evidence; re-running it adds none.

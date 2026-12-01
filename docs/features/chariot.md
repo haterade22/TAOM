@@ -191,12 +191,26 @@ directly, and vanilla rein/harness systems (`horse_harness_rein_skel`) work unmo
 | `monster_usage_sets.xml` | upstream-pack `chariot` usage set verbatim |
 | `action_sets.xslt` | `act_chariot_*` → `chariot_rider_*` rows injected into `as_human_warrior` (rider STANDS; same mechanism as the elephant block) + 4 mount actions → `chariot_mount_rider_from_right` |
 | `monster_usage_sets.xslt` | `mount_id="chariot"`: 6 mountings (chariot mount actions + vanilla horse dismounts), 8 falls + 8 strikes (vanilla `act_fall_rider_*`/`act_rider_only_fall_*`) |
-| `LOTRLOME_items/LOTRAOM_horses.xml` | `taom_chariot_a`: mesh `chariot_horse_brown` (a single mesh with BOTH horses, 54 active bones — the per-horse split was reverted, see above); AdditionalMeshes = mane + `chariot_harness_e_rein` + `chariot_ride` (NOT `chariot_ride_alt` — dead texture refs in the upstream pack itself); maneuver 25 / speed 70 / charge 80 (speed 55 / charge 90 until #615, 2026-09-17); `is_merchandise=false` |
+| `LOTRLOME_items/LOTRAOM_horses.xml` | `taom_chariot_a`: mesh `chariot_horse_brown` (a single mesh with BOTH horses, 54 active bones; the per-horse split was reverted, see above); AdditionalMeshes = mane + `chariot_harness_e_rein` + `chariot_ride` (NOT `chariot_ride_alt`: dead texture refs in the upstream pack itself); maneuver 25 / speed 75 / charge 80 (speed 55 / charge 90 until #615, 2026-09-17; speed 70 until 2026-12-01); `is_merchandise=false` |
 
 ## Configuration
 
 No JSON/MCM config and no C#. Tuning lives in the item (`taom_chariot_a` Horse params: maneuver 25,
-speed 70, charge 80 since #615, riding difficulty 120) and the Monster XML.
+speed 75, charge 80, riding difficulty 120) and the Monster XML.
+
+Speed 75 makes the Rhûn chariot the fastest mount. The best horse, `noble_horse_southern`, has 68.
+The rider's Riding skill multiplies the item speed (0.2 % a point, `DefaultSkillEffects` HorseSpeed),
+so a chariot crew with low Riding can still be slower than elite cavalry. The maintainer chose 75
+over 90 on 2026-12-01: with maneuver 25 and the engine's acceleration floor (`DefaultRidingModel`
+clamps it at 0.15), a faster chariot is expected to overshoot its target and loop wide under the AI
+(no game run has measured it yet). The ram
+chariot stays at 70, because rams are slow animals.
+
+The ram chariot's maneuver is 20, against 25 for the Rhûn chariot: the maintainer wanted the dwarven
+machine harder to control (2026-12-01). The item maneuver is the base of the agent's `MountManeuver`,
+which sets how tight the mount turns (`SandboxAgentStatCalculateModel`, v1.5.7). It also enters the
+acceleration value, but the ram crews already sit at or near the 0.15 floor: only the Steel Chariot
+crew (Riding 210) drops, from about 0.16 to 0.15. No game run has measured the wider turn yet.
 
 ## Key Files
 
@@ -411,7 +425,7 @@ the neck plates.
 
 | Item | Type | Notes |
 |---|---|---|
-| `taom_ram_chariot_a` | Horse | The ram team. Its Horse row copies `taom_chariot_a` (maneuver 25, speed 70, charge 80, riding difficulty 120, `Monster.chariot`); neither has a `skeleton_scale` (see below). |
+| `taom_ram_chariot_a` | Horse | The ram team. Its Horse row copies `taom_chariot_a` (charge 80, riding difficulty 120, `Monster.chariot`) except speed and maneuver: 70 and 20 against the Rhûn chariot's 75 and 25; neither has a `skeleton_scale` (see below). |
 | `taom_chariot_armour_dwarf` | HorseHarness | Chariot a. `family_type="4"`, `UseTeamColor`. |
 | `taom_chariot_armour_dwarf_b` | HorseHarness | Chariot b. `family_type="4"`, `UseTeamColor`. |
 | `taom_chariot_armour_dwarf_d` | HorseHarness | The lord's car (mesh `dwarf_war_chariot_d`, four materials). The values of chariot b. Worn in both battle sets of `ironpass_steel_chariot`. Its row was applied to the live Armory on 2026-11-30 (`--apply`; `--check` passes). |

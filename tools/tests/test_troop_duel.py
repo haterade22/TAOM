@@ -172,7 +172,7 @@ class ShippedParityTests(unittest.TestCase):
         self.assertAlmostEqual(self.traits("gundabad_dire_wolf_rider", "gundabad")["chargeImpact"]["damagePercent"], 39.0, places=4)
         self.assertAlmostEqual(self.traits("rohan_eastemnet_lance_rider", "vlandia")["chargeImpact"]["damagePercent"], 45.0, places=4)
         self.assertAlmostEqual(self.traits("rohan_eastemnet_lance_rider", "battania")["chargeImpact"]["damagePercent"], 33.0, places=4)
-        self.assertAlmostEqual(self.traits("erebor_noble_royal_warden", "erebor")["missileWard"]["chance"], 0.75, places=4)
+        self.assertAlmostEqual(self.traits("erebor_noble_royal_warden", "erebor")["missileWard"]["chance"], 0.65, places=4)
         self.assertAlmostEqual(self.traits("eredluin_kings_guard", "eredluin")["missileWard"]["chance"], 0.75, places=4)
 
 

@@ -5,7 +5,7 @@ namespace TAOM.Features.TroopRoles.Domain;
 
 /// <summary>
 /// Combines trait rows. Each side carries the factor its strength values are multiplied by as they are added
-/// (percents, chances, shares, a rally's rate, the percents of might and resist, the value, growth and cap of an aura, a set spear's percent and chance, a reach's penetration and percent); speeds, radius, ceiling, step and stamina are never scaled. The second
+/// (percents, chances, shares, a rally's rate, the percents of might and resist, the value, growth and cap of an aura, a set spear's percent and chance, a reach's penetration and percent, a ram's percent, and the part of a stamina value above one: a stamina penalty is never scaled); speeds, radius, ceiling, step and a mount weakness are never scaled. The second
 /// side wins where the rows cannot add: a charge's speeds, and a tie between two rally rates. Never changes a row.
 /// </summary>
 public static class TraitMerge
@@ -19,7 +19,7 @@ public static class TraitMerge
             MissileWard = Ward(first?.MissileWard, firstFactor, second?.MissileWard, secondFactor),
             ArmorPiercing = Pierce(first?.ArmorPiercing, firstFactor, second?.ArmorPiercing, secondFactor),
             RallyAura = Rally(first?.RallyAura, firstFactor, second?.RallyAura, secondFactor),
-            Stamina = Stamina(first?.Stamina, second?.Stamina),
+            Stamina = Stamina(first?.Stamina, firstFactor, second?.Stamina, secondFactor),
             Might = MightOf(first?.Might, firstFactor, second?.Might, secondFactor),
             Resist = ResistOf(first?.Resist, firstFactor, second?.Resist, secondFactor),
             HoldNerve = first?.HoldNerve == null && second?.HoldNerve == null ? (bool?)null : first?.HoldNerve == true || second?.HoldNerve == true,
@@ -28,6 +28,10 @@ public static class TraitMerge
             SetSpear = SetSpearOf(first?.SetSpear, firstFactor, second?.SetSpear, secondFactor),
             Reach = ReachOf(first?.Reach, firstFactor, second?.Reach, secondFactor),
             Marksman = MarksmanOf(first?.Marksman, firstFactor, second?.Marksman, secondFactor),
+            RamCharge = first?.RamCharge == null && second?.RamCharge == null
+                ? null
+                : new RamChargeRow { DamagePercent = Scaled(first?.RamCharge?.DamagePercent, firstFactor) + Scaled(second?.RamCharge?.DamagePercent, secondFactor) },
+            MountWeakness = MountWeaknessOf(first?.MountWeakness, second?.MountWeakness),
         };
 
     /// <summary>The traits the override names replace the base's whole; the rest of the base stays.</summary>
@@ -51,6 +55,8 @@ public static class TraitMerge
                 SetSpear = overrides.SetSpear ?? baseSet.SetSpear,
                 Reach = overrides.Reach ?? baseSet.Reach,
                 Marksman = overrides.Marksman ?? baseSet.Marksman,
+                RamCharge = overrides.RamCharge ?? baseSet.RamCharge,
+                MountWeakness = overrides.MountWeakness ?? baseSet.MountWeakness,
             };
 
     private static ChargeImpactRow? Charge(ChargeImpactRow? a, float aFactor, ChargeImpactRow? b, float bFactor)
@@ -122,10 +128,18 @@ public static class TraitMerge
         };
     }
 
-    private static StaminaRow? Stamina(StaminaRow? a, StaminaRow? b) =>
+    private static StaminaRow? Stamina(StaminaRow? a, float aFactor, StaminaRow? b, float bFactor) =>
         a == null && b == null
             ? null
-            : new StaminaRow { Pool = (a?.Pool ?? 1f) * (b?.Pool ?? 1f), Regen = (a?.Regen ?? 1f) * (b?.Regen ?? 1f) };
+            : new StaminaRow
+            {
+                Pool = StaminaScaled(a?.Pool, aFactor) * StaminaScaled(b?.Pool, bFactor),
+                Regen = StaminaScaled(a?.Regen, aFactor) * StaminaScaled(b?.Regen, bFactor),
+            };
+
+    /// <summary>A stamina multiplier above one is a bonus and its excess is scaled by the side's factor (<c>1 + (value - 1) * factor</c>); one or below is a penalty and is taken as it is. A missing value is one.</summary>
+    private static float StaminaScaled(float? value, float factor) =>
+        value is > 1f ? 1f + (value.Value - 1f) * factor : value ?? 1f;
 
     private static MarksmanRow? MarksmanOf(MarksmanRow? a, float aFactor, MarksmanRow? b, float bFactor) =>
         a == null && b == null
@@ -135,6 +149,12 @@ public static class TraitMerge
                 ReloadPercent = Scaled(a?.ReloadPercent, aFactor) + Scaled(b?.ReloadPercent, bFactor),
                 AccuracyPercent = Scaled(a?.AccuracyPercent, aFactor) + Scaled(b?.AccuracyPercent, bFactor),
             };
+
+    /// <summary>The weakness of a troop's animals (#1670 slice 3) is never scaled: a culture that has made the war machine its own has no weaker horses. The larger row stands.</summary>
+    private static MountWeaknessRow? MountWeaknessOf(MountWeaknessRow? a, MountWeaknessRow? b) =>
+        a == null && b == null
+            ? null
+            : new MountWeaknessRow { MissilePercent = Math.Max(a?.MissilePercent ?? 0f, b?.MissilePercent ?? 0f) };
 
     private static MightRow? MightOf(MightRow? a, float aFactor, MightRow? b, float bFactor) =>
         a == null && b == null

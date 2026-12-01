@@ -53,6 +53,7 @@ public static class FactionUIIoC
         // Takes over a living hero through Player Switcher's own registrations (the hero picker is taken lazily).
         container.Register<FactionPickService>(Reuse.Singleton);
         container.Register<FactionScreenConfigProvider>(Reuse.Singleton);
+        container.Register<IFactionTroopRoles, FactionTroopRoles>(Reuse.Singleton);
         container.Register<FactionScreenCatalog>(Reuse.Singleton);
         container.Register<FactionRoster>(Reuse.Singleton);
 

@@ -304,7 +304,7 @@ public class RolesOutnumberedRulesTests
         SeatTrialRoster.Missing(_ => true, id => { characters.Add(id); return true; }, Step);
 
         CollectionAssert.DoesNotContain(characters, "gundabad_grunt");
-        CollectionAssert.DoesNotContain(characters, "rohan_westemnet_elite_rider");
+        CollectionAssert.DoesNotContain(characters, "rohan_eastemnet_elite_lancer");
         CollectionAssert.Contains(characters, SeatTrialRoster.Hero);
     }
 

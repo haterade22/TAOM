@@ -11,7 +11,8 @@ is their record (docs/features/chariot.md "Dwarven war chariot"), and --check is
 
   1. ModuleData/LOTRLOME_items/LOTRAOM_horses.xml: each unit's block of items. The Horse row of unit 1 copies
      taom_chariot_a without its skeleton_scale: the engine applies a scale by bone index of horse_skeleton, and on
-     horse_skeleton_chariot those indices are the rig root and bones of one animal only.
+     horse_skeleton_chariot those indices are the rig root and bones of one animal only. Its maneuver is 20, not 25:
+     the rams turn wider than the Wainrider chariot (the maintainer, 2026-12-01).
   2. ModuleData/Languages/loc_LOTRAOM_horses.xml (the root English file only): one row per item.
 
 The two units are separate (the tuple UNITS): each has its own block, rows, meshes, materials, anchors and state.
@@ -67,8 +68,9 @@ MATERIALS = ("m_eb_ram_a1", "dwarf_war_chariot_iron", "dwarf_war_chariot_wood", 
 
 ITEMS_BLOCK = '''    <!-- Dwarven war chariot. Two war rams (the Horse item) pull an iron-plated cart; the cart and the rams' harness
          are one HorseHarness mesh. Both meshes are on horse_skeleton_chariot and use Monster.chariot, as the
-         Wainrider chariot above; the Horse row copies its values. family_type 4 is the chariot's. The rams carry
-         no mane mesh, so mane_cover_type is inert. Sources: AssetSources/creature/chariot. -->
+         Wainrider chariot above; the Horse row copies its values, except maneuver 20 (25 there), so the rams turn
+         wider (the maintainer, 2026-12-01). family_type 4 is the chariot's. The rams carry no mane mesh, so
+         mane_cover_type is inert. Sources: AssetSources/creature/chariot. -->
     <Item
         id="taom_ram_chariot_a"
         name="{=taom_ram_chariot_a}Dwarven War Chariot"
@@ -82,7 +84,7 @@ ITEMS_BLOCK = '''    <!-- Dwarven war chariot. Two war rams (the Horse item) pul
         <ItemComponent>
             <Horse
                 monster="Monster.chariot"
-                maneuver="25"
+                maneuver="20"
                 speed="70"
                 charge_damage="80"
                 body_length="100"

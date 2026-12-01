@@ -102,6 +102,7 @@ public class TroopRolesConfigProvider : ITroopRolesConfigProvider
                 Keep(config.FunctionConditionals, function, conditionals);
             }
         }
+        SpecialtyConfigReader.ReadTiers(hand, config.SpecialtyTiers, (section, name, problem) => Skip(config, section, name, problem));
         foreach (var row in Rows(hand, "cultures", config))
             LoadCulture(row, config);
         foreach (var row in Rows(hand, RacesSection, config))
@@ -126,18 +127,23 @@ public class TroopRolesConfigProvider : ITroopRolesConfigProvider
         ConditionsConfigReader.Read(hand, config.Conditions, (section, name, problem) => Skip(config, section, name, problem));
         BoardConfigReader.Read(hand, config.Board, (section, name, problem) => Skip(config, section, name, problem));
         BaneConfigReader.Read(hand, config.Banes, (section, name, problem) => Skip(config, section, name, problem));
+        AssassinConfigReader.Read(hand, config, (member, traits) => ReadTraits(member, traits, AssassinConfigReader.Section, config),
+            (section, name, problem) => Skip(config, section, name, problem));
+        WarMachineMountReader.Read(hand, config.WarMachineMounts, (section, name, problem) => Skip(config, section, name, problem));
     }
 
     private void LoadCulture(JProperty row, TroopRolesConfig config)
     {
         var withoutBanner = WithoutMember(WithoutConditional(row.Value, out var conditionalToken), "bannerAura", out var bannerToken);
-        var body = WithoutMember(withoutBanner, "sway", out var swayToken);
+        var withoutSway = WithoutMember(withoutBanner, "sway", out var swayToken);
+        var body = WithoutMember(withoutSway, "specialties", out var specialtiesToken);
         if (ReadCulture(body, out var problem) is { } culture)
         {
             config.Cultures[row.Name] = culture;
             Keep(config.CultureConditionals, row.Name, ReadConditionals(conditionalToken, row.Name, "cultures", config, allowFunctions: true));
             LoadSway(row.Name, swayToken, config);
             LoadBannerAura(row.Name, bannerToken, config);
+            LoadSpecialties(row.Name, specialtiesToken, culture, config);
         }
         else
         {
@@ -241,6 +247,17 @@ public class TroopRolesConfigProvider : ITroopRolesConfigProvider
             config.Sways[culture] = sway;
         else
             Skip(config, "cultures", culture + ".sway", problem);
+    }
+
+    /// <summary>A culture's specialties (#1670): a bad member is skipped whole with one warning and the culture row stays, as a bad sway block is.</summary>
+    private void LoadSpecialties(string cultureId, JToken? token, CultureRow culture, TroopRolesConfig config)
+    {
+        if (token == null || token.Type == JTokenType.Null)
+            return;
+        if (SpecialtyConfigReader.Read(token, config.SpecialtyTiers, culture, out var problem) is { } specialties)
+            culture.Specialties = specialties;
+        else
+            Skip(config, "cultures", cultureId + ".specialties", problem);
     }
 
     /// <summary>

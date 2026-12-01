@@ -13,7 +13,7 @@ public sealed class TroopRoleProfile
     public static readonly TroopRoleProfile None = new TroopRoleProfile(false, TroopRoleWeight.Medium, TroopRoleFunction.Line, TroopTraits.None);
 
     public TroopRoleProfile(bool hasRole, TroopRoleWeight weight, TroopRoleFunction function, TroopTraits traits, SwayTrait? sway = null,
-        AuraTrait[]? bannerAuras = null)
+        AuraTrait[]? bannerAuras = null, TroopRoleTier functionTier = TroopRoleTier.None, TroopRoleTier weightTier = TroopRoleTier.None, bool isAssassin = false)
     {
         HasRole = hasRole;
         Weight = weight;
@@ -21,7 +21,19 @@ public sealed class TroopRoleProfile
         Traits = traits;
         Sway = sway;
         BannerAuras = bannerAuras ?? NoAuras;
+        FunctionTier = functionTier;
+        WeightTier = weightTier;
+        IsAssassin = isAssassin;
     }
+
+    /// <summary>True when the troop carries the assassin mark (#1670 slice 2): his id is on the data's list, and the assassins row is in <see cref="Traits"/>. Never a hero.</summary>
+    public bool IsAssassin { get; }
+
+    /// <summary>The tier the troop's culture gives its function (#1670); None for a troop with no role, a hero, and a function the culture does not name.</summary>
+    public TroopRoleTier FunctionTier { get; }
+
+    /// <summary>The tier the troop's culture gives its weight (#1670); None as for <see cref="FunctionTier"/>.</summary>
+    public TroopRoleTier WeightTier { get; }
 
     public bool HasRole { get; }
 

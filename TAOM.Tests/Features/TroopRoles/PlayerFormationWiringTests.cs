@@ -86,6 +86,7 @@ public class PlayerFormationWiringTests
         var source = Source(HooksPath);
 
         StringAssert.Contains(source, "SpawnAssignmentRules.TakesRoleSlot(slotsOn, isPlayerSide, originTeamIsPlayerTeam, troop.IsHero)");
+        StringAssert.Contains(source, "slot = SpawnAssignmentRules.SlotFor(troop.DefaultFormationClass, slot);");
         StringAssert.Contains(source, "if (routing && !slot.HasValue)");
         StringAssert.Contains(source, "routed = ClassUnder(mission, side, troop, isPlayerTeam ? RoutingScope.TroopIdsOnly : RoutingScope.Full);");
         StringAssert.Contains(source, "unrouted = ClassUnder(mission, side, troop, RoutingScope.None);");

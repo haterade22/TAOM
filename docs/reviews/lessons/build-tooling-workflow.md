@@ -6195,3 +6195,29 @@ The command trial runner got a pattern for a failed `taom.troop-roles.*` check l
 **Prevent:** Judge a small percentage change with a measure that has no step (damage a second with and without the change), beside the duel. Before a mechanism goes into a doc with an example, reproduce that example from the model: print the kill times and the blows needed with and without the change. A real battle result needs its noise beside it: run each pair more than once and state the standard deviation of one battle.
 
 **Source:** the night run of 2026-12-01 and its report check; `_step` in `tools/troop_duel_fight.py`; "What this calculator does not know" in `docs/features/troop-duel-calculator.md`.
+
+### Never remove a verdict from a tool's gate on an unchecked claim about what it covers
+
+**Why missed:** The role tool's loop skipped a character outside `troops/` whose mount row gave a function and no weight, with no message, on the strength of a claim that only tournament and Fords of War characters were affected. Nobody listed them. 41 characters were affected, 14 of them fighting characters (3 spider riders, 3 brood husks and 8 Fords of War riders), and they lost their report. A test named for the skip ("gets no role and no problem") kept it green.
+
+**Prevent:** Before a gate stops reporting a class of input, list the members of the class from the data and read each group. A skip that stays needs a named exemption in one constant and a printed line with its count and ids on every run, so the skip is a decision a reader can see. A test must not be named for the absence of a report.
+
+**Source:** the deep review of #1671, 2026-12-01 ([RCA](../rca-role-list-2026-12-01.md), finding 2).
+
+### A cache keyed on a file's time and size serves the old content after a fast rewrite
+
+**Why missed:** The role tool kept each parsed XML file in memory, keyed on its path, its modified time and its size. On this disk the modified time steps about once a millisecond, so a test that rewrote a file with text of the same length inside one step got the old tree. One test failed in 19 of 300 runs. A single earlier failure of the same test had been read as a fluke and passed on the next run.
+
+**Prevent:** Key a content cache on the content (a digest of the bytes), never on the time and the size. Give it a test that rewrites the file with the same size and sets the old time back with `os.utime`, so the case is exact and not a race. A test that fails once and passes on the next run is a finding: run its file many times before the result is called green.
+
+**Source:** the second deep review of #1671, 2026-12-01, Tooling lens finding T2-1 ([RCA](../rca-role-list-2026-12-01.md), "Second review").
+
+### A player post written from release notes and commit subjects states wrong facts; a gate on its form does not see them (2026-11-30)
+
+**Problem:** The first Discord progress post in the player frame passed `check_discord_post.py` and still held wrong facts. Four fact checks, each against the notes, the commit bodies and the shipped data, confirmed them: work listed as "coming" that the last release already held (two Erebor chariots, then two Rhun chariots), a leaderboard that is not built, an instruction to "switch on" a setting that is on by default, a raid change stated for every orc realm when four cultures get it, and co-op or single-player limits left out of seven bullets. Each round after a fix found more, because each rewrite added new sentences.
+
+**Root cause:** The writer worked from the release notes and from commit subjects and first lines. The limits sit lower: in a commit body's later paragraphs, in a settings hint, in a feature doc's table. A plain-language rewrite also drops conditions ("after a sally-out", "in English") unless the writer looks for them. The gate checks length, words and frame, which are not facts.
+
+**Prevent:** `/discord-post` Step 5 checks part, who and where, and source by hand, and its item 4 sends the post to an independent fact check before the hand-over. For each bullet read the whole commit body and, for a setting, its default in the settings class. Compare every "coming" item with the newest tag's data, not with the last note's wording.
+
+**Source:** review workflows of 2026-11-30 on `docs/releases/2026-11-30-progress-discord.md` (branch `docs/discord-post-skill`).

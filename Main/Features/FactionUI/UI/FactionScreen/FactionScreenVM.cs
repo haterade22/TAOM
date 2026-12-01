@@ -178,7 +178,7 @@ public sealed class FactionScreenVM : ViewModel
         BackgroundSprite = info.BackgroundSprite;
         HoveredFactionName = info.Name;
         ShowFactionCharacter(info);
-        _services.Widgets.ResetRightColumnToTop();
+        _services.Widgets.ResetColumnsToTop();
 
         _services.Picks.Clear();
 

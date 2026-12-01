@@ -71,11 +71,19 @@ public class BeastChargeTests
     // A war beast troop with the charge as its own override, a troll that is a beast with none, a lancer with a charge of his own and a bowman.
     private static TroopRoleRuntime Arm(bool live = true)
     {
-        var config = OneTroop("mumak_rider", TroopRoleWeight.Colossal, TroopRoleFunction.Beast);
+        var config = OneTroop("mumak_rider", TroopRoleWeight.Colossal, TroopRoleFunction.BeastRider);
+        config.Troops["elephant_rider"] = new TroopRoleRow(TroopRoleWeight.ExtraHeavy, TroopRoleFunction.BeastRider);
+        config.Troops["ram_rider"] = new TroopRoleRow(TroopRoleWeight.Heavy, TroopRoleFunction.BeastRider);
+        config.Troops["charging_troll"] = new TroopRoleRow(TroopRoleWeight.Colossal, TroopRoleFunction.Beast);
+        config.Troops["captain"] = new TroopRoleRow(TroopRoleWeight.Colossal, TroopRoleFunction.Captain);
         config.Troops["troll"] = new TroopRoleRow(TroopRoleWeight.ExtraHeavy, TroopRoleFunction.Beast);
         config.Troops["lancer"] = new TroopRoleRow(TroopRoleWeight.Heavy, TroopRoleFunction.ShockCavalry);
         config.Troops["bowman"] = new TroopRoleRow(TroopRoleWeight.Light, TroopRoleFunction.Bowman);
         config.TraitOverrides["mumak_rider"] = Charge(30f, 0f, minSpeed: 2f, fullSpeed: 4.5f);
+        config.TraitOverrides["elephant_rider"] = Charge(30f, 0f, minSpeed: 2f, fullSpeed: 4.5f);
+        config.TraitOverrides["ram_rider"] = Charge(30f, 0f, minSpeed: 5f, fullSpeed: 10f);
+        config.TraitOverrides["charging_troll"] = Charge(30f, 0f, minSpeed: 2f, fullSpeed: 4.5f);
+        config.TraitOverrides["captain"] = Charge(30f, 0f, minSpeed: 2f, fullSpeed: 4.5f);
         config.Functions[TroopRoleFunction.ShockCavalry] = Charge(30f, 0f, minSpeed: 5f, fullSpeed: 10f);
         var runtime = new TroopRoleRuntime(Resolver(config), new TroopRoleService(), new TroopRoleSettingsProvider(), Substitute.For<IModLogger>(), new TroopRoleTelemetry());
         runtime.Live = live;
@@ -96,9 +104,10 @@ public class BeastChargeTests
 
         Assert.AreEqual(1.3f, Trample("mumak_rider", 5f), Delta);
         Assert.AreEqual(1f, Trample("mumak_rider", 1f), Delta, "a standing beast tramples as before");
+        Assert.AreEqual(1.3f, Trample("elephant_rider", 5f), Delta, "an extra heavy mount (the war elephant) takes it too");
         var counts = runtime.Telemetry.Snapshot();
-        Assert.AreEqual(1, counts.Charge, "only the trample that grew counts");
-        Assert.AreEqual(1, counts.Calls, "a charge never stands above the calls on the damage line");
+        Assert.AreEqual(2, counts.Charge, "only a trample that grew counts");
+        Assert.AreEqual(2, counts.Calls, "a charge never stands above the calls on the damage line");
     }
 
     [TestMethod]
@@ -108,6 +117,9 @@ public class BeastChargeTests
 
         Assert.IsNull(TroopRoleHooks.TrampleChargeTraits(Troop("lancer"), fordsLive: false), "a shock cavalryman on a war ram: his charge is for his weapon");
         Assert.IsNull(TroopRoleHooks.TrampleChargeTraits(Troop("troll"), fordsLive: false), "a beast with no charge");
+        Assert.IsNull(TroopRoleHooks.TrampleChargeTraits(Troop("charging_troll"), fordsLive: false), "a troll is a beast, not a beast rider: the gate wants the rider's function");
+        Assert.IsNull(TroopRoleHooks.TrampleChargeTraits(Troop("ram_rider"), fordsLive: false), "a beast rider on a heavy mount (a ram or an elk): his charge is for his weapon");
+        Assert.IsNull(TroopRoleHooks.TrampleChargeTraits(Troop("captain"), fordsLive: false), "a hero on a war beast is a captain");
         Assert.IsNull(TroopRoleHooks.TrampleChargeTraits(Troop("bowman"), fordsLive: false));
         Assert.IsNull(TroopRoleHooks.TrampleChargeTraits(null, fordsLive: false));
         Assert.AreEqual(1f, TroopRoleHooks.TrampleCharge(null), Delta, "no rider");
@@ -163,12 +175,40 @@ public class BeastChargeTests
     {
         var profile = Shipped(id, "aserai", HumanRaceId);
 
-        AssertBeastBody(profile, id);
+        Assert.AreEqual(TroopRoleFunction.BeastRider, profile.Function, id + ": the mount gives the beast rider function, a beast is a troll");
+        Assert.IsTrue(profile.Weight >= TroopRoleWeight.ExtraHeavy, id + ": the mount row keeps the colossal or extra heavy weight the trample gate reads");
+        Assert.IsNull(profile.Traits.Stamina, id + ": a rider does not carry his beast's stamina");
+        Assert.IsNotNull(profile.Traits.ShockResist, id);
+        Assert.IsTrue(profile.Traits.ShockResist!.KnockdownPercent >= 100f, id + ": no role charge floors it");
+        Assert.AreEqual(0f, profile.Traits.ShockResist.DismountPercent, Delta, id + ": Patch48 already stops every unseat from a creature mount");
+        Assert.AreEqual(0f, profile.Traits.ShockResist.KnockbackPercent, Delta, id + ": the beast row's knock-back resistance is gone, the engine never asks a rider for it");
         var charge = profile.Traits.Charge;
         Assert.IsNotNull(charge, id + " has the war beast's charge");
         Assert.AreEqual(30f, charge!.DamagePercent, Delta, id);
         Assert.AreEqual(0f, charge.KnockdownChance, Delta, id + ": the trample floors its victims itself");
         Assert.IsTrue(charge.FullSpeed <= 5f, id + ": a mumak reached 5 m/s in the measured runs (docs/features/mumakil.md), so the slowest war beast gets the whole percent");
+    }
+
+    [DataTestMethod]
+    [DataRow("harad_elephant_rider")]
+    [DataRow("harad_mumakil_rider")]
+    [DataRow("fow_harad_elephant_rider")]
+    [DataRow("fow_harad_mumakil_rider")]
+    public void TheTrample_OfAShippedWarBeastTroop_TakesTheCharge_ThroughTheGate(string id)
+    {
+        var profile = Shipped(id, "aserai", HumanRaceId);
+        TroopRoleHooks.Runtime = new TroopRoleRuntime(Resolver(new TroopRolesConfigProvider(PathsOfTheRepo(), Substitute.For<IModLogger>()).GetConfig(), ("cave_troll", CaveTrollRace), ("hill_troll", HillTrollRace)),
+            new TroopRoleService(), new TroopRoleSettingsProvider(), Substitute.For<IModLogger>(), new TroopRoleTelemetry()) { Live = true };
+
+        Assert.AreEqual(TroopRoleFunction.BeastRider, profile.Function, id);
+        Assert.IsNotNull(TroopRoleHooks.TrampleChargeTraits(Troop(id, "aserai"), fordsLive: false), id + " keeps the trample charge: BeastRider, extra heavy or more, with a charge");
+    }
+
+    private static IPathService PathsOfTheRepo()
+    {
+        var pathService = Substitute.For<IPathService>();
+        pathService.ModuleDataPath.Returns(RepoPaths.RepoPath("Main", "_Module", "ModuleData"));
+        return pathService;
     }
 
     [DataTestMethod]

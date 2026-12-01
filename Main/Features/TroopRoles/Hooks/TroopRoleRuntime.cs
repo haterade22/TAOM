@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Concurrent;
 using TAOM.Adapters;
 using TAOM.Core.Collections;
@@ -103,6 +104,16 @@ public sealed class TroopRoleRuntime
     }
 
     private static BaneItemInfo ReadItem(ItemObject item) => new BaneItemInfo(item.StringId, item.Culture?.StringId);
+
+    /// <summary>
+    /// The item id a mount agent stands on (#1670 review L5-1): the Horse slot of its spawn equipment, which Mission.SpawnAgent and SpawnMonster fill with the
+    /// mount's own item (Mission.cs:4319-4325, 4445-4450, v1.5.7). Null for no agent and no item. Managed reads only, so any damage thread may ask it. A test
+    /// that builds no agent sets its own.
+    /// </summary>
+    internal Func<Agent?, string?> MountItemOf { get; set; } = mount => mount?.SpawnEquipment?[EquipmentIndex.Horse].Item?.StringId;
+
+    /// <summary>True when the mount agent stands on a war machine's item (<see cref="TroopRoleResolver.IsWarMachineMount"/>).</summary>
+    internal bool IsWarMachineMount(Agent? mount) => Resolver.IsWarMachineMount(MountItemOf(mount));
 
     /// <summary>A hero is a captain or a commander, a soldier has his troop role. A mount has no character, so a null one gets none.</summary>
     public TroopRoleProfile ProfileOf(BasicCharacterObject? character) => _cache.Get(character);

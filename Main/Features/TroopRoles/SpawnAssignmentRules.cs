@@ -21,6 +21,20 @@ public static class SpawnAssignmentRules
     public static bool TakesRoleSlot(bool slotsOn, bool isPlayerSide, bool originTeamIsPlayerTeam, bool isHero) =>
         slotsOn && !isHero && IsPlayerTeam(isPlayerSide, originTeamIsPlayerTeam);
 
+    /// <summary>
+    /// The role slot a troop may take: a horse archer class troop is never moved to a cavalry slot (Cavalry, LightCavalry,
+    /// HeavyCavalry), so the Order of Battle keeps a card for its class and Begin is not blocked (the four Gundabad warg
+    /// archers are beast riders of that class). Every other pairing stands, the foot spear and pike troops in LightCavalry
+    /// included. One enum compare, no allocation.
+    /// </summary>
+    public static FormationClass? SlotFor(FormationClass troopClass, FormationClass? roleSlot)
+    {
+        if (troopClass == FormationClass.HorseArcher
+            && (roleSlot == FormationClass.Cavalry || roleSlot == FormationClass.LightCavalry || roleSlot == FormationClass.HeavyCavalry))
+            return null;
+        return roleSlot;
+    }
+
     /// <param name="engineIndex">What the engine's spawn model answered, a formation index 0 to 7.</param>
     /// <param name="isPlayerTeam">The troop's team is the player's own (not an allied or enemy team).</param>
     /// <param name="roleSlot">The slot the troop's function takes, for the player's team; null for no slot.</param>

@@ -5,6 +5,7 @@ using System.Linq;
 using System.Text.RegularExpressions;
 using System.Xml.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using Newtonsoft.Json.Linq;
 using TAOM.Features.SeatOfSeeing.Domain;
 using TAOM.Features.TroopRoles;
 using TAOM.Tests.Infrastructure;
@@ -20,7 +21,7 @@ public class BraceProbeRosterTests
 {
     private const string Step = "brace_probe";
     private const string PikeTroop = "gundabad_guardian_of_the_tower";
-    private const string RiderTroop = "rohan_westemnet_elite_rider";
+    private const string RiderTroop = "rohan_eastemnet_elite_lancer";
     private const string SpearStep = "brace_probe_spear";
     private const string SpearTroop = "gundabad_spear_warrior";
     private const string SpearItem = "taom_ph_gundabad_spear_a02_t4";
@@ -122,6 +123,14 @@ public class BraceProbeRosterTests
         Assert.IsTrue(SeatTrialRoster.RolesEnemy.Any(g => g.Id == RiderTroop), "the same rider the roles battle fields");
         var rider = Troop("troops_rohan.xml", RiderTroop);
         Assert.AreEqual("Cavalry", (string?)rider.Attribute("default_group"));
+    }
+
+    [TestMethod]
+    public void TheRider_IsALancerWithAChargeRow_InTheGeneratedFile()
+    {
+        var generated = (JObject)JObject.Parse(RepoPaths.Text(RepoPaths.RepoPath("Main", "_Module", "ModuleData", "troop_roles", "troop_roles_generated.json")))["troops"]!;
+
+        Assert.AreEqual("shock_cavalry", (string?)generated[RiderTroop]?["function"], RiderTroop);
     }
 
     // ---- the data under the choice ----
