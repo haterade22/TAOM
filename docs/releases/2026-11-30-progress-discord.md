@@ -65,7 +65,7 @@ Until now a troop was infantry, archer or cavalry, and that was all the game kne
 - **Spearmen** are your answer to cavalry and beasts. They do more damage to riders, mounts and trolls. A spearman who stands his ground hits a charging rider harder still, and can make the horse rear.
 - **Shock troops** fight with a two-handed weapon or without a shield. The faster they run at the enemy, the harder they hit, and they can knock a man flat. **Berserkers** hit harder again and cut through armour.
 - **Line infantry and guards** can turn an arrow with the shield in their hand. Guards also steady the nerve of the soldiers around them.
-- **Bowmen** reload a little faster. **Crossbowmen** punch through more armour. **Horse archers** shoot straighter. **Melee cavalry** hit harder and are harder to unhorse.
+- **Bowmen** and **horse archers** reload a little faster. **Crossbowmen** punch through more armour. **Melee cavalry** hit harder and are harder to unhorse.
 - **Heavy troops** are harder to knock down and to stagger.
 
 **Each people has its own nature**
