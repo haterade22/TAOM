@@ -220,6 +220,54 @@ class ContextBudgetTests(_TempRepo):
         self._entry(agents="line\n" * 250)
         self.assertIn("lines", self._kinds())
 
+    # AGENTS.md alone: tools/reviewctl.py fails a size on disk of 8,192 B or more, and a Windows
+    # checkout holds CRLF, so the lint counts every line end as two bytes.
+    def _agents_of(self, lf_bytes, lines):
+        # `lines` lines of equal length, `lf_bytes` bytes in all with LF ends.
+        width = lf_bytes // lines - 1
+        assert (width + 1) * lines == lf_bytes
+        return ("a" * width + "\n") * lines
+
+    def test_agents_md_counts_each_line_end_as_two_bytes(self):
+        # 95 bytes with LF, 100 with CRLF: at the cap of 100, so it fails.
+        self._entry(agents=self._agents_of(95, 5))
+        with mock.patch.object(ld, "AGENTS_MD_MAX_BYTES", 100), \
+                mock.patch.object(ld, "AGENTS_MD_WARN_BYTES", 50):
+            self.assertIn("agents-size", self._kinds())
+
+    def test_agents_md_one_byte_under_the_cap_passes_with_a_warning(self):
+        # 94 + 5 = 99 bytes with CRLF: reviewctl needs a size under 8,192, so one under passes.
+        self._entry(agents=self._agents_of(90, 5) + "abcd")
+        with mock.patch.object(ld, "AGENTS_MD_MAX_BYTES", 100), \
+                mock.patch.object(ld, "AGENTS_MD_WARN_BYTES", 50):
+            self.assertEqual(self._kinds(), ["size-warn"])
+
+    def test_agents_md_under_the_warn_line_is_silent(self):
+        self._entry(agents=self._agents_of(40, 4))
+        with mock.patch.object(ld, "AGENTS_MD_MAX_BYTES", 100), \
+                mock.patch.object(ld, "AGENTS_MD_WARN_BYTES", 50):
+            self.assertEqual(self._kinds(), [])
+
+    def test_agents_md_with_crlf_on_disk_counts_the_same(self):
+        self._entry()
+        (self.root / "AGENTS.md").write_bytes((b"a" * 18 + b"\r\n") * 5)   # 100 B on disk, 95 with LF
+        with mock.patch.object(ld, "AGENTS_MD_MAX_BYTES", 100), \
+                mock.patch.object(ld, "AGENTS_MD_WARN_BYTES", 50):
+            self.assertIn("agents-size", self._kinds())
+
+    def test_agents_md_is_checked_when_claude_md_does_not_import_it(self):
+        # Codex reads AGENTS.md whether or not CLAUDE.md imports it.
+        self._entry(agents=self._agents_of(95, 5))
+        _write(self.root / "CLAUDE.md", "@docs/ai-includes/orientation.md\n\n# c\n")
+        with mock.patch.object(ld, "AGENTS_MD_MAX_BYTES", 100), \
+                mock.patch.object(ld, "AGENTS_MD_WARN_BYTES", 50):
+            self.assertIn("agents-size", self._kinds())
+
+    def test_agents_md_cap_is_the_one_reviewctl_enforces(self):
+        reviewctl = Path(ld.__file__).resolve().parent / "reviewctl.py"
+        self.assertEqual(ld.AGENTS_MD_MAX_BYTES, 8192)
+        self.assertIn('(repo / "AGENTS.md").stat().st_size < 8192', reviewctl.read_text(encoding="utf-8"))
+
     def test_trap_index_row_over_cap(self):
         row = "| T | " + "r" * 200 + " | [d](x.md) |\n"
         self._entry(orientation=self.TRAP_HEAD + row)
