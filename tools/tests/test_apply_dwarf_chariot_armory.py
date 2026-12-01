@@ -141,6 +141,12 @@ class CheckAndApplyTests(Tree):
         # The engine applies a scale by bone index of horse_skeleton, which lands on the wrong bones of the chariot rig.
         self.assertNotIn("skeleton_scale", dc.ITEMS_BLOCK)
 
+    def test_the_ram_team_turns_wider_than_the_rhun_chariot(self):
+        # The maintainer's word of 2026-12-01: the dwarven machine is harder to steer, so maneuver 20 against 25.
+        root = ET.fromstring("<Items>" + dc.ITEMS_BLOCK + "</Items>")
+        horse = root.find("Item[@id='taom_ram_chariot_a']/ItemComponent/Horse")
+        self.assertEqual((horse.get("maneuver"), horse.get("speed")), ("20", "70"))
+
     def test_an_unknown_flag_is_refused(self):
         self.cook_all()
         before = self.bytes_of(self.horses)

@@ -122,7 +122,12 @@ file follow-ups. Codex still needs its own word. A cross-repo PR gets a report, 
    `chore(merge): vX.Y.Z - take PR #<N> into the review branch`. A conflict with trunk that already
    fixed the same issue: keep trunk's code, keep only the PR's other half, and comment on the PR.
 4. **Review.** Read every diff line yourself, then `/deep-review` at the PR's tier, one lens set
-   across the batch. Fix a finding as its own commit on `pr-<N>` in that PR's worktree.
+   across the batch. A batch too large for the context: read the patches, adapters, ticks, file
+   I/O, process and network code yourself, give the rest to the lenses, and name the files you did
+   not read in the report. Fix a finding as its own commit on `pr-<N>` in that PR's worktree,
+   a design-level one too: send a PR back to its author only on Mike's word (2026-12-01). Before
+   you report that a head lacks what its body or a comment names, fetch the head again and compare
+   `gh pr view <N> --json headRefOid` with the sha you read.
 5. **The full suite, never only a filtered run,** on the combined tree after the last fix commit
    is merged into it. Gate tests (comment ratchet, entry point line baseline, popup gates) catch a
    fix commit that its feature's filtered tests pass. Add `tools/tests`, the validator and

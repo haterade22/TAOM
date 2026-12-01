@@ -53,8 +53,8 @@ release note around what a channel folder holds.
    test in [`release-process.md`](../../../docs/reference/release-process.md) ("Since #1226") reports `Passed: 1`.
 7. **Owed in-game checks (never blocks):** `python tools/ingame_ledger.py` lists the issues closed since
    the last tag that still carry `triage-needs-ingame`. Tell Mike the count; Phase 5 hands the list to
-   the testers. Exit 3 is a `gh` or `git` failure: report it, and note in the release note that the
-   list is missing.
+   the testers. Exit 3 is a `gh` or `git` failure: report it, and note in the release note's Sources
+   section that the list is missing.
 
 ## Phase 2 — Verify
 
@@ -110,11 +110,11 @@ show the user the message, and never delete a hand-written heading without their
 
 ## Phase 5: release note
 
-`docs/releases/vX.Y.Z-discord.md`, following `docs/releases/v2.0.15-discord.md`: emoji section
-headers, player-facing framing (what changed for them, not which class was refactored), and an
-explicit ⚠️ line whenever MCM-persisted settings mean **existing players keep old values** and must
-reset them by hand. Write the prose by [writing-tells.md](../../../docs/reference/writing-tells.md);
-the emoji headers stay.
+`docs/releases/vX.Y.Z-discord.md` is a release post for players who do not code: write it with
+`/discord-post` (its frame, word list and gate are in
+[discord-post-style.md](../../../docs/reference/discord-post-style.md)), after the `ingame_verdict.py` run and
+the CHANGELOG listing below. What this phase adds: an explicit ⚠️ line in "Before you install" whenever a setting the
+game saved means **existing players keep old values** and must reset them by hand.
 
 First, before writing a line of either note, run
 `python tools/ingame_verdict.py --owed --sessions 10` and read its output
@@ -229,7 +229,7 @@ Rebuild at the tag before anything ships.
 5. ShaderCacheKeeper, which ships beside the modules: at the tag, `python Native/ShaderCacheKeeper/build.py`
    and `pwsh -File Native/ShaderCacheKeeper/test/run_tests.ps1` both exit 0. Offer to copy
    `Native/ShaderCacheKeeper/out/xinput9_1_0.dll` to `E:\LOTRAOM_Releases\<channel>\bin\Win64_Shipping_Client\`
-   before the launcher manifest is generated, and put its SHA-256 in the release note. Patreon and public
+   before the launcher manifest is generated, and put its SHA-256 in the release note's Sources section. Patreon and public
    only after its in-game check has passed on testing
    ([shader-cache-keeper.md](../../../docs/features/shader-cache-keeper.md)).
 

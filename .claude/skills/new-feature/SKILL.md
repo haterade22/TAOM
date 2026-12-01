@@ -53,7 +53,7 @@ Before scaffolding, suggest `/freeze` to the user with the new feature dir as th
 
 ## Checklist
 - [ ] Touched TAOM types mapped with `tools/graphify_taom.py explain` / `affected` before the first file
-- [ ] Tests written first (RED state verified)
+- [ ] Tests written first (RED state verified, or `not run` by `test-workflow.md`)
 - [ ] All services use adapter interfaces, not sealed types
 - [ ] IoC registered in `Main/IoC.cs`
 - [ ] Entry points <150 lines

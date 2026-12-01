@@ -6,7 +6,7 @@ argument-hint: "[optional: feature-name, or the path of a finished review file]"
 
 # Outside adversarial review (Gemini)
 
-Gemini 4 Neon through the Antigravity CLI is the outside reviewer (Mike, 2026-11-28, #1648). The choice and every rule below rest on the reviewer benchmark: [review-benchmark.md](../../../docs/features/review-benchmark.md). It runs on the maintainer's word; `/deep-review` Step 0 says when his word covers a pass.
+Gemini 4 Neon through the Antigravity CLI is the outside reviewer (Mike, 2026-11-28, #1648). The choice and every rule below rest on the reviewer benchmark: [review-benchmark.md](../../../docs/features/review-benchmark.md). It runs under his standing word for outside models (2026-12-01, [outside-models.md](../../../docs/reference/outside-models.md)); `/deep-review` Step 0 says when a pass is due.
 
 **Argument:** none means the uncommitted changes plus the last commits of this branch; a feature name means that feature's files; a path to a finished review file means start at Phase 3.
 
