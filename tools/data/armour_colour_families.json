@@ -16166,6 +16166,11 @@
    "how": "measured",
    "texture": "t_eb_ram_barding_a1_d"
   },
+  "taom_chariot_armour_dwarf_d": {
+   "family": "bronze",
+   "how": "measured",
+   "texture": "dwarf_ram_armour_d_d"
+  },
   "taom_chariot_armour_imperial": {
    "family": "bronze",
    "how": "measured",

@@ -537,15 +537,15 @@ Simple XML format with one element per weighted troop. Any troop not listed defa
 
 > **Note (2026-05-14):** `cave_troll`'s weight-4.0 row sits inside a comment block in `troop_weights.xml` (WIP: see CHANGELOG "Phase 9c: Disable troll content in-place"), so it is NOT one of the live rows counted below. Re-enable by uncommenting.
 
-**214 live rows** (re-measured 2026-11-24, with the two Ironpass chariot troops at 3.0; 212 on 2026-11-23, after the Isengard numbers pass removed 12 rows; the 133 the older tables carried had already drifted to 160 on trunk), measured rather than estimated:
+**214 live rows** (re-measured 2026-11-24, with the two Ironpass chariot troops at 3.0; `ironpass_ram_chariot` (level 36) got its own row on 2026-11-30 at 2.0 and `rhun_khamul_black_chariot` (level 46) one at 3.0, and a re-count of the file that day, comments left out, gave 217 rows: 126 at 2.0, 82 at 3.0, 7 at 4.0, one at 12.0 and one at 20.0, so the table below is the 2026-11-24 measure plus those two rows; 212 on 2026-11-23, after the Isengard numbers pass removed 12 rows; the 133 the older tables carried had already drifted to 160 on trunk), measured rather than estimated:
 
 | Weight | Count | Troop ids |
 |--------|-------|-----------|
 | 20.0 | 1 | `harad_mumakil_rider` |
 | 12.0 | 1 | `harad_elephant_rider` |
-| 4.0 | 6 | `hill_troll`, `taom_spider_creature`, `taom_spider_rider_brown`, `taom_spider_rider_pale` (the three Spider Rider rungs, #616), `goblin_spider_rider`, `goblin_spider_lord` (`cave_troll` would be one more, but is commented out) |
-| 3.0 | 81 | Every other listed troop at level 41 or above (the two Ironpass chariot troops, `ironpass_war_chariot` and `ironpass_steel_chariot`, among them): the Rivendell and Lindon Gondolin lines (5 each) and Mirkwood palace guard + Thingol's heir (2) at level 51, and at level 41 to 46 the Imladris, Lindon and Mirkwood elites, the Erebor/Iron Hills royal wardens and nobles' tips, `ironpass_ram_marshal`, Khamûl's shadow and veiled lines, the Black Númenórean knight/warden/marksman and temple tips, `orthanc_bodyguard`, `battlemaster_of_the_first_age` |
-| 2.0 | 125 | Every other listed troop below level 41: the lower Imladris/Lindon/Mirkwood elves, warg riders (every culture but Isengard), the Black Númenórean initiate to veteran rungs, Dol Guldur uruk black guard, Mordor elite captains, the Orthanc warden and Nazg-hai (level 36), the lower Erebor/Iron Hills nobles, Ironpass ram cavalry rungs, Gundabad elites, `gondor_pg_vet_cavalry`, the Hired copies of 2.0 troops, the level 31 Dual Wield troops but Isengard's, and every level 31 to 36 troop of the evil and dwarf cultures (the 2026-11-15 sweep), except Isengard at level 31. Isengard counts as one man per troop up to level 31 since 2026-11-23 ([faction-balance.md](faction-balance.md) "Isengard's numbers") |
+| 4.0 | 7 | `hill_troll`, `gundabad_mountain_troll`, `taom_spider_creature`, `taom_spider_rider_brown`, `taom_spider_rider_pale` (the three Spider Rider rungs, #616), `goblin_spider_rider`, `goblin_spider_lord` (`cave_troll` would be one more, but is commented out) |
+| 3.0 | 82 | Every other listed troop at level 41 or above (the two Ironpass chariot troops, `ironpass_war_chariot` and `ironpass_steel_chariot`, and Khamûl's Black Chariot, `rhun_khamul_black_chariot`, among them): the Rivendell and Lindon Gondolin lines (5 each) and Mirkwood palace guard + Thingol's heir (2) at level 51, and at level 41 to 46 the Imladris, Lindon and Mirkwood elites, the Erebor/Iron Hills royal wardens and nobles' tips, `ironpass_ram_marshal`, Khamûl's shadow and veiled lines, the Black Númenórean knight/warden/marksman and temple tips, `orthanc_bodyguard`, `battlemaster_of_the_first_age` |
+| 2.0 | 126 | Every other listed troop below level 41: the lower Imladris/Lindon/Mirkwood elves, warg riders (every culture but Isengard), the Black Númenórean initiate to veteran rungs, Dol Guldur uruk black guard, Mordor elite captains, the Orthanc warden and Nazg-hai (level 36), the lower Erebor/Iron Hills nobles, Ironpass ram cavalry rungs (the Ram Chariot, `ironpass_ram_chariot`, included), Gundabad elites, `gondor_pg_vet_cavalry`, the Hired copies of 2.0 troops, the level 31 Dual Wield troops but Isengard's, and every level 31 to 36 troop of the evil and dwarf cultures (the 2026-11-15 sweep), except Isengard at level 31. Isengard counts as one man per troop up to level 31 since 2026-11-23 ([faction-balance.md](faction-balance.md) "Isengard's numbers") |
 | 1.0 | default | Every unlisted troop, stated in the file's own header comment, and there is no other default anywhere |
 
 **The level rule (#585, 2026-09-13).** A listed troop at level 41 or above pays 3.0 and a listed troop
@@ -567,7 +567,8 @@ found three kinds. The level 26 Imladris and Mithlond Infantry now match their B
 their original. The Dual Wield troops (module `DualWield`, its TAOM troop set, defined outside this repo, rows kept here because the
 service reads only this file) follow the level rule and never sit below the troop they upgrade from. The evil and dwarf
 trees' level 31 to 36 troops now pay 2.0. `TroopWeightCoverageTests` pins all of it and fails on any upgrade that lowers
-the weight. Left open: Gondor, Rohan, Rhun, Harad and Dunland carry no weights even at level 41+ (design call), and the
+the weight. Left open: Gondor, Rohan, Rhun, Harad and Dunland carry no weights even at level 41+ (design call; the one exception
+is Khamûl's Black Chariot at 3.0, 2026-11-30), and the
 Rivendell block comment says "level 21 to 36 (2.0)" while the Lothlorien one says "listed from level 31".
 
 <!-- measured: python -c "import xml.etree.ElementTree as ET,collections;r=ET.parse('Main/_Module/ModuleData/TroopWeights/troop_weights.xml').getroot();d=collections.defaultdict(list);[d[x.get('weight')].append(x.get('id')) for x in r.findall('.//TroopWeight')];print({k:len(v) for k,v in d.items()})" 2026-10-06 -->

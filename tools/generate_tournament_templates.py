@@ -138,7 +138,7 @@ def classify(rows: Sequence[Tuple[str, str]], classes: Dict[str, str],
 
     Weapon slots only; arrows and bolts become the tournament ones, a second quiver is dropped. A roster
     holding an item the class registry does not know in a weapon slot (a banner, a tool) is no kit, and
-    neither is one whose mount is banned (a creature, or a dwarf ram a rider cannot sit).
+    neither is one whose mount is banned (a creature, a chariot team, or a dwarf ram a rider cannot sit).
     """
     slots = []
     seen_ammo = set()
@@ -349,11 +349,30 @@ def generate(troops_by_culture, classes, cultures: Sequence[str], banned_mounts:
     return text
 
 
+def chariot_mount_item_ids(items_dir) -> frozenset:
+    """Ids of the Horse items under `items_dir` (recursive) whose Monster is a chariot one: a cart has no place in an arena."""
+    ids = set()
+    for path in sorted(Path(items_dir).rglob("*.xml")):
+        try:
+            root = ET.parse(path).getroot()
+        except ET.ParseError as exc:
+            print(f"  WARN: parse error in {path.name}: {exc}", file=sys.stderr)
+            continue
+        for item in root.iter("Item"):
+            horse = item.find(".//Horse")
+            if item.get("Type") == "Horse" and horse is not None \
+                    and (horse.get("monster") or "").startswith("Monster.chariot"):
+                ids.add(item.get("id", ""))
+    ids.discard("")
+    return frozenset(ids)
+
+
 def banned_mount_ids(modules: Path) -> frozenset:
-    """Creature mounts a rider cannot use plus the dwarf ram family (Patch46 strips a dwarf's mount)."""
+    """Creature mounts a rider cannot use, chariot teams, and the dwarf ram family (Patch46 strips a dwarf's mount)."""
     import generate_enlistment_rosters as ger
     import taom_schema as ts
-    return frozenset(ger.creature_mount_item_ids(str(modules / "LOTRLOME_Armory" / "ModuleData" / "LOTRLOME_items"))) \
+    items = modules / "LOTRLOME_Armory" / "ModuleData" / "LOTRLOME_items"
+    return frozenset(ger.creature_mount_item_ids(str(items))) | chariot_mount_item_ids(items) \
         | frozenset(ts.DWARF_MOUNT_IDS)
 
 

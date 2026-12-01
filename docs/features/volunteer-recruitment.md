@@ -161,7 +161,7 @@ The predicate is evaluated **per-lookup**, not at registration time — kingdom 
   - `BuildPool` validation: empty entries, non-positive weight, blank troop id
   - **Reachability guard** (`AllNonMilitiaNonBossTroops_AreReachableFromARecruitmentPoolRoot`): floods the `troops_*.xml` upgrade graph from all pool roots and asserts only militia/`*_boss`/`cave_troll` are unreachable — see [Reachability invariant](#reachability-invariant-every-troop-is-accounted-for). Plus `AllPooledTroopIds_ResolveToRealTroops_NoTypos` (every pooled id resolves to a real troop, except the `taom_spider_creature` anchor).
   - Newly-wired cultures Mirkwood (`mirkwood_recruit`) + Umbar (`aux_basic` / `umbar_elite`), and the reachability-fix line entries (Gundabad archer/scout, Isengard orc/Orthanc, Dol Guldur orc/uruk at settlement + clan).
-  - Harad creature riders: `AllPooledTroopIds_HaradCreatureRiders_AreNeverPooled` pins that `harad_elephant_rider` and `harad_mumakil_rider` appear in no pool; the reachability test exempts them through `EmissaryOnlyCreatureRiders`, since the Elite Emissary sells them.
+  - Harad creature riders: `AllPooledTroopIds_HaradCreatureRiders_AreNeverPooled` pins that `harad_elephant_rider` and `harad_mumakil_rider` appear in no pool; the reachability test exempts them through `EmissaryOnlyTroops`, since the Elite Emissary sells them. Khamûl's Black Chariot (`rhun_khamul_black_chariot`) is in the same set: the emissary sells it for War Banners and no troop upgrades into it.
 
 ## How to add a new culture's pool
 

@@ -740,6 +740,7 @@
     "ironpass_infantry": {"weight": "heavy", "function": "spear"},
     "ironpass_mountain_guard": {"weight": "heavy", "function": "shock"},
     "ironpass_ram_breaker": {"weight": "heavy", "function": "shock_cavalry"},
+    "ironpass_ram_chariot": {"weight": "heavy", "function": "shock_cavalry"},
     "ironpass_ram_herder": {"weight": "light", "function": "shock_cavalry"},
     "ironpass_ram_marshal": {"weight": "medium", "function": "shock_cavalry"},
     "ironpass_ram_rider": {"weight": "heavy", "function": "shock_cavalry"},
@@ -967,6 +968,7 @@
     "rhudaur_veteran_axeman": {"weight": "medium", "function": "line"},
     "rhudaur_veteran_guard": {"weight": "medium", "function": "shock"},
     "rhudaur_veteran_ranger": {"weight": "medium", "function": "bowman"},
+    "rhun_khamul_black_chariot": {"weight": "medium", "function": "shock_cavalry"},
     "rhun_militia_archer": {"weight": "medium", "function": "bowman"},
     "rhun_militia_spearman": {"weight": "medium", "function": "spear"},
     "rhun_militia_veteran_archer": {"weight": "medium", "function": "bowman"},
@@ -1126,8 +1128,11 @@
     "wainrider_cavalry": {"weight": "heavy", "function": "shock_cavalry"},
     "wainrider_horseman": {"weight": "medium", "function": "shock_cavalry"},
     "wainrider_khans_chosen": {"weight": "medium", "function": "shock_cavalry"},
+    "wainrider_raider_chariot": {"weight": "medium", "function": "shock_cavalry"},
+    "wainrider_sun_chariot": {"weight": "medium", "function": "shock_cavalry"},
     "wainrider_swift_chariot": {"weight": "medium", "function": "shock_cavalry"},
     "wainrider_veteran_archer": {"weight": "heavy", "function": "bowman"},
+    "wainrider_war_chariot": {"weight": "heavy", "function": "shock_cavalry"},
     "wainrider_warlord_chariot": {"weight": "medium", "function": "shock_cavalry"},
     "wainrider_wind_arrow_sharpshooter": {"weight": "medium", "function": "bowman"}
   }

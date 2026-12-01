@@ -7,10 +7,11 @@ tree. One Monster (`chariot`), one 60-bone skeleton carrying both horses + cart 
 stands in the cart. Vanilla cavalry spawn via a Horse-slot item — no spawn patch, no behavior tree,
 no mission behavior, **no C# at all** (a 100% data port). Issue #279.
 
-Erebor has a second chariot on the same rig, pulled by two war rams, with two Ironpass troops: see
-[Dwarven war chariot](#dwarven-war-chariot-erebor-2026-11-24). Five more Rhûn carts and five new horse armours
-are in work; the black set (cart F with armour 5) has its sources and its Kit packages in the Armory since 2026-11-26.
-No item draws it yet, so it is not in the game: see [the variants section](#rhûn-cart-variants-and-new-horse-armours-in-work-since-2026-11-24).
+Erebor has a second chariot on the same rig, pulled by two war rams, with three Ironpass troops: see
+[Dwarven war chariot](#dwarven-war-chariot-erebor-2026-11-24). Rhûn has five more carts with their horse armours, and
+every chariot mesh is the harness of its own troop (nine chariot troops in all, see [Recruitment](#recruitment)). The
+black set (cart F with armour 5) is worn by Khamûl's Black Chariot; its sources and its Kit packages are in the Armory
+since 2026-11-26. The history of the sets is in [the variants section](#rhûn-cart-variants-and-new-horse-armours-in-work-since-2026-11-24).
 
 ## The rig since 2026-11-23
 
@@ -68,7 +69,7 @@ upstream chariot pack, taken whole:
 files as they were on 2026-11-24: `action_sets.xml`, `action_types.xml`, `monster_usage_sets.xml`,
 `monster_usage_sets.xslt` and `project.mbproj`. The rig package, the Monster file, the rider rows of
 `action_sets.xslt`, the sounds with their wave files, the collision class, the cloth bodies, the voice file and the
-three Wainrider item rows and the black set's harness row (`taom_chariot_armour_rhun_black`, 2026-11-26; its text is kept in the variants section) are only in the Armory, which is not versioned, and no tool puts any of it back after a
+three Wainrider item rows and the five set harness rows (black, raider, sun, lacquer, horned; their text is kept in "Rhûn set harness rows: the record for a reinstall") are only in the Armory, which is not versioned, and no tool puts any of it back after a
 reinstall. Only the dwarven chariot's item rows have a tool (`tools/apply_dwarf_chariot_armory.py`). The gate
 `chariot-body` goes red when the rig or a clip is gone. The asset mirror still holds the first rig.
 
@@ -201,16 +202,16 @@ speed 70, charge 80 since #615, riding difficulty 120) and the Monster XML.
 
 | File | Purpose |
 |---|---|
-| `Main/_Module/ModuleData/troops/troops_rhun_new.xml` | Horse-slot swap on the two wainrider chariot tiers (Horse `taom_chariot_a` plus HorseHarness `taom_chariot_armour_rhun`, see the barding section) |
+| `Main/_Module/ModuleData/troops/troops_rhun_new.xml` | The five Wainrider chariot troops, one Rhûn set each (Horse `taom_chariot_a`): Raider-Chariot `raider`, War-Chariot `rhun`, Sun-Chariot `sun`, Swift-Chariot `horned`, Warlord Chariot `lacquer`; and Khamûl's Black Chariot (`rhun_khamul_black_chariot`, level 46, harness `black`, the kit of `dg_khamul_shadow_knight`) |
 | LOTRLOME_Armory (see "The rig since 2026-11-23") | Monster, actions, usage set, stylesheets, sounds, items, and the compiled packages under `Assets/creature/chariot/` |
 | `tools/verify_mount_assets.py chariot`, gate `chariot-body` | The rig's two skeletons, the tag on each gait clip, and every clip a mount or rider row names |
 | `tools/audit_mount_parity.py` section F, gate `mount-parity` | The chariot against the vanilla horse: attributes, usage rows, bindings |
 | `tools/tpac_slim_package.py` | Built the rig package from the upstream chariot pack's package |
 | `docs/reference/lotrlome-armory-snapshot/` | Five of the rig's ModuleData files as they were on 2026-11-24 |
 | `Main/_Module/DsAssetPackages/taom_creature_skeletons.tpac` | The creature skeletons a dedicated server needs, the chariot's two among them |
-| `Main/_Module/ModuleData/troops/troops_erebor.xml` | The two Ironpass chariot troops and the Ram Vanguard's second upgrade |
-| `Main/_Module/ModuleData/TroopWeights/troop_weights.xml`, `special_resources/troop_resource_costs.xml` | Party weight (3.0) and Gems rows of the two troops |
-| `tools/apply_dwarf_chariot_armory.py` | Holds the three dwarf chariot items and their names for the unversioned Armory: `--check`, `--apply`, `--remove`; gate `dwarf-chariot-armory` in `tools/data_gates.py` |
+| `Main/_Module/ModuleData/troops/troops_erebor.xml` | The three Ironpass chariot troops and the Ram-Breaker's second upgrade |
+| `Main/_Module/ModuleData/TroopWeights/troop_weights.xml`, `special_resources/troop_resource_costs.xml` | Party weights of the Ironpass chariots (Ram Chariot 2.0, War and Steel Chariot 3.0) and of Khamûl's Black Chariot (3.0, as the Khamûl line whose kit it wears; the other Rhûn chariots have no row and count 1.0), and the cost rows of every chariot |
+| `tools/apply_dwarf_chariot_armory.py` | Holds the four dwarf chariot items and their names for the unversioned Armory, in two units (the war chariot's three rows, and the lord's car `taom_chariot_armour_dwarf_d`): `--check`, `--apply`, `--remove`; gate `dwarf-chariot-armory` in `tools/data_gates.py` |
 | `tools/taom_schema.py` (`DWARF_MOUNT_IDS`) | The ram team is a mount a dwarf may ride |
 | `E:\LOTRAOMAssets\_auto_workspace\chariot\*.ps1` | The first rig's TpacTool-based generators (clips, skeleton wiring, inspection) |
 | `LOTRLOME_Armory/AssetSources/creature/chariot/mesh/rhun_war_chariot_f.fbx` and nine maps `rhun_war_chariot_f_front_*`, `rhun_war_chariot_f_base_*`, `rhun_horse_armour_5_*` (`_d`, `_n`, `_s`) in `.../chariot/textures` | Sources of the black set (cart F v22 with the maps of v24, armour 5 `v18ay`, set v27), copied 2026-11-26, 09:22, and imported by the maintainer in the Kit at 09:36 to 09:38 (packages `Assets/creature/chariot/mesh/rhun_war_chariot_f_geo.tpac` and twelve map and material packages in `.../chariot/textures`). The harness item `taom_chariot_armour_rhun_black` in `ModuleData/LOTRLOME_items/LOTRAOM_horses.xml` draws the mesh |
@@ -218,12 +219,42 @@ speed 70, charge 80 since #615, riding difficulty 120) and the Monster XML.
 
 ## Recruitment
 
-None added — the existing Wain tree upgrade path delivers the chariot (wain_youngblood → … →
-wainrider_cavalry T6 → swift_chariot T8 → warlord_chariot T9). No VolunteerRecruitmentService
-change, no clan wiring.
+Every chariot is a special resource troop, and each chariot mesh is the harness of one troop (the maintainer,
+2026-11-30: "Each mesh needs to be a unique troop"). No volunteer pool lists a chariot troop directly, but Rhûn
+notables reach two of them through volunteer growth (accepted by the maintainer, 2026-11-30). Vanilla promotes a
+notable's slot while its tier is under TAOM's `MaxVolunteerTier` of 6, and a troop's tier is `ceil((level - 5) / 5)`.
+A slot that grows through the Wain Footman can so reach the Raider-Chariot (level 26, tier 5) and the War-Chariot
+(level 31, tier 6), and the player pays their War Banners recruit cost. The Sun-Chariot (level 36) and Erebor's Ram
+Chariot (level 36) are tier 7, so no notable reaches them or the troops above them. Otherwise a player gets one by
+upgrade, from the Elite Emissary, as a vassal reward, or by recruiting a captured one. Each line is its own branch: the
+Wain Footman (level 21) has three upgrades (Glaiveman, Horseman, Raider-Chariot), and the Ram-Breaker (level 31) two
+(Ram Vanguard, Ram Chariot). The Wainrider Cavalry upgrades only to Khan's Chosen, the Ram Vanguard only to the Ram
+Marshal, and Khamûl's Black Chariot has no upgrade edge.
 
-Erebor: no pool and no party template lists the two chariot troops. They are reached by upgrade only, from
-`ironpass_ram_vanguard`, as the Ram Marshal is; `EreborRamCavalry_IsNotOfferedByAnyVolunteerPool` holds that.
+| Troop | Level | Harness (set) | Reached by | Party templates (`taom_partyTemplates.xml`) | Cost (`special_resources/troop_resource_costs.xml`: upgrade / recruit / upkeep / emissary) |
+|---|---|---|---|---|---|
+| `wainrider_raider_chariot` | 26 | `taom_chariot_armour_rhun_raider` (B) | Upgrade from `wain_footman`; Rhûn notable growth (tier 5) | none | War Banners 1 / 6 / 0.05 / - |
+| `wainrider_war_chariot` | 31 | `taom_chariot_armour_rhun` (A) | Upgrade from the Raider-Chariot; Rhûn notable growth (tier 6) | none | War Banners 2 / 10 / 0.1 / - |
+| `wainrider_sun_chariot` | 36 | `taom_chariot_armour_rhun_sun` (C) | Upgrade from the War-Chariot | none | War Banners 3 / 14 / 0.15 / - |
+| `wainrider_swift_chariot` | 41 | `taom_chariot_armour_rhun_horned` (E) | Upgrade from the Sun-Chariot; emissary | Rhûn lord templates (the shared one and the 19 clan ones) 0 to 2; Rhûn patrol level 3, 1 | War Banners 5 / 18 / 0.25 / 18 |
+| `wainrider_warlord_chariot` | 46 | `taom_chariot_armour_rhun_lacquer` (D) | Upgrade from the Swift-Chariot; emissary | Rhûn lord templates 0 to 1 | War Banners 7 / 22 / 0.35 / 28 |
+| `rhun_khamul_black_chariot` | 46 | `taom_chariot_armour_rhun_black` (F) | Emissary only, no upgrade edge; Rhûn vassal reward (1) | `kingdom_hero_party_rhun_khuzait_1_template` (the tier 6 ruling clan) and Dol Guldur's default and `dolguldur_1` templates, 0 to 1 | War Banners - / 22 / 0.35 / 28 |
+| `ironpass_ram_chariot` | 36 | `taom_chariot_armour_dwarf` (chariot a) | Upgrade from `ironpass_ram_breaker` | none | Gems 3 / 14 / 0.15 / - |
+| `ironpass_war_chariot` | 41 | `taom_chariot_armour_dwarf_b` (chariot b) | Upgrade from the Ram Chariot; emissary | Erebor lord templates 0 to 2; Erebor patrol level 3, 1 | Gems 5 / 18 / 0.25 / 18 |
+| `ironpass_steel_chariot` | 46 | `taom_chariot_armour_dwarf_d` (the lord's car) | Upgrade from the War Chariot; emissary; Erebor vassal reward (1) | Erebor lord templates 0 to 1 | Gems 7 / 22 / 0.35 / 22 |
+
+The four lower chariots (Raider, War, Sun, Ram Chariot) are in no party template and on no emissary list. AI lords
+recruit and upgrade into the chariot lines free of the special resource. At a troop with more than one upgrade target
+(the Wain Footman, the Ram-Breaker) the AI upgrader sends a share of lords, chosen by a hash of the troop id, into one
+branch. So some Rhûn and Erebor lords can field many chariots, beyond the 0 to 2 of the template stacks (accepted by the
+maintainer, 2026-11-30).
+
+A lord template holds at most two chariot troops of one level. The shared template
+`kingdom_hero_party_rhun_template` is Khand's default too (`spcultures.xslt`), so Khand lords and Khand level 3
+patrols field the Wainrider chariots. A clan template binding is a saved field, so the new stacks reach new campaigns
+only. A patrol's single chariot is the last stack, and `PatrolRosterService.Fit` rounds it to 0 when the patrol's
+limit is under the template's total. `EveryChariotTroop_CarriesRecruitCostAndDailyUpkeep_AndUpgradeCostWhenATroopUpgradesIntoIt`
+holds the cost rule; `EreborRamCavalry_IsNotOfferedByAnyVolunteerPool` holds that no pool offers the Erebor chariots.
 
 ## Tests
 
@@ -276,8 +307,8 @@ guard, drift and removal, and the live install), two `MountedDwarfTests` cases i
   IK intact (deep-review fixes + the single-mesh re-merge landed).
 - ✅ `/deep-review` complete (6 reviewers + adversarial verify; HIGH jump-clip typo + parity gaps fixed, RCA filed).
 - Black set (cart F with horse armour 5, 2026-11-26): sources, Kit packages and the harness item
-  `taom_chariot_armour_rhun_black` in the Armory; owed: the check in game, and a troop that wears it (see the
-  variants section).
+  `taom_chariot_armour_rhun_black` in the Armory, worn by `rhun_khamul_black_chariot` since 2026-11-30; owed: the
+  check in game (see the variants section).
 - Follow-ups: black/white horse variants + `wide_chariot` (drop-in: single merged mesh, items exist in the
   upstream pack), proper mount-death clips (currently `chariot_stand_1` freeze), localization pass for
   `{=taom_chariot_a}`, fix `tools/blender/creature_anim_ops.py` stale `primary_bone_axis='X'` (L13).
@@ -316,6 +347,46 @@ Two non-obvious authoring rules came out of this (both in `feedback_custom_mount
   always render; only the mane stays an AdditionalMesh (hidden by the barding's `mane_cover_type="all"`
   anyway). All three render together, verified in-game.
 
+### Rhûn set harness rows: the record for a reinstall
+
+The five set harness items are only in the Armory's `ModuleData/LOTRLOME_items/LOTRAOM_horses.xml`, after
+`taom_chariot_armour_rhun`, and no tool writes them. Since 2026-11-30 troops wear all five, so a reinstall that drops
+them leaves those battle sets with no harness, and the validator reports `BROKEN_ITEM_REF`. Each row is this block,
+with the id, the name and the mesh of its line in the table:
+
+```xml
+    <Item
+        id="ID"
+        name="{=ID}NAME"
+        mesh="MESH"
+        culture="Culture.khuzait"
+        weight="50"
+        is_merchandise="false"
+        appearance="0.65"
+        Type="HorseHarness">
+        <ItemComponent>
+            <Armor
+                body_armor="50"
+                mane_cover_type="all"
+                family_type="4"
+                material_type="Chainmail" />
+        </ItemComponent>
+        <Flags Civilian="true" />
+    </Item>
+```
+
+| ID | NAME | MESH | Worn by |
+|---|---|---|---|
+| `taom_chariot_armour_rhun_black` | `[Rhûn] Black Easterling Chariot Barding` | `rhun_war_chariot_f` | `rhun_khamul_black_chariot` |
+| `taom_chariot_armour_rhun_raider` | `[Rhûn] Raider Chariot Barding` | `rhun_war_chariot_b` | `wainrider_raider_chariot` |
+| `taom_chariot_armour_rhun_sun` | `[Rhûn] Sun Chariot Barding` | `rhun_war_chariot_c` | `wainrider_sun_chariot` |
+| `taom_chariot_armour_rhun_lacquer` | `[Rhûn] Lacquer Chariot Barding` | `rhun_war_chariot_d` | `wainrider_warlord_chariot` |
+| `taom_chariot_armour_rhun_horned` | `[Rhûn] Horned Chariot Barding` | `rhun_war_chariot_e` | `wainrider_swift_chariot` |
+
+Each also has its English name row in `ModuleData/Languages/loc_LOTRAOM_horses.xml`:
+`<string id="ID" text="NAME"/>`. Copied from the live files on 2026-11-30. The meshes come from the Kit packages
+under `Assets/creature/chariot`, which the Kit cooks from `AssetSources/creature/chariot`.
+
 ## Dwarven war chariot (Erebor, 2026-11-24)
 
 Two war rams pull an armoured cart for the Ironpass line of Erebor. It reuses the chariot rig as it is: the same
@@ -343,23 +414,28 @@ the neck plates.
 | `taom_ram_chariot_a` | Horse | The ram team. Its Horse row copies `taom_chariot_a` (maneuver 25, speed 70, charge 80, riding difficulty 120, `Monster.chariot`); neither has a `skeleton_scale` (see below). |
 | `taom_chariot_armour_dwarf` | HorseHarness | Chariot a. `family_type="4"`, `UseTeamColor`. |
 | `taom_chariot_armour_dwarf_b` | HorseHarness | Chariot b. `family_type="4"`, `UseTeamColor`. |
+| `taom_chariot_armour_dwarf_d` | HorseHarness | The lord's car (mesh `dwarf_war_chariot_d`, four materials). The values of chariot b. Worn in both battle sets of `ironpass_steel_chariot`. Its row was applied to the live Armory on 2026-11-30 (`--apply`; `--check` passes). |
 
-The Armory is unversioned, so `tools/apply_dwarf_chariot_armory.py` holds these three rows and their three English
-name rows: `--check` fails when the live files differ from it, `--apply` puts them back after a reinstall (it
+The Armory is unversioned, so `tools/apply_dwarf_chariot_armory.py` holds these four rows and their four English
+name rows, in two units (the first three rows, and the lord's car, which goes in directly after chariot b's row): `--check` fails when the live files differ from it, `--apply` puts them back after a reinstall (it
 refuses while a mesh or material has no Kit-cooked package), and `--remove` takes out only its own rows.
 
 The cloth of the barding and the two rear pennants of chariot b take the team colour: `t_eb_ram_barding_a2_d2.png`
 is non-zero only over the grey cloth area of the A2 sheet, and the pennants are mapped inside that area.
 
-**Troops** (`troops_erebor.xml`): `ironpass_ram_vanguard` (level 36) gains a second upgrade, to
-`ironpass_war_chariot` (level 41, chariot a, the Ram Marshal's kit), which upgrades to `ironpass_steel_chariot`
-(level 46, chariot b, the top iron armour, with a second helmet and bracers in its second set). Both keep the line's weapons: spear, shield and axe. The Erebor emissary sells both for Gems (`elite_emissary/elite_emissary_config.xml`, 18 and 22 before the resource's multiplier), beside the three ram troops it already sold. Their skills are
-what `tools/rebalance_troops.py` writes for their level and kit. Each counts 3.0 party slots
-(`TroopWeights/troop_weights.xml`, the level rule, as the Ram Marshal). In Gems
-(`special_resources/troop_resource_costs.xml`) the War Chariot pays the Ram Marshal's row, so the Ram Vanguard's two
-upgrades cost the same, and the Steel Chariot pays one rung more. The line's axe is two-handed, so a rider draws it
-only after the shield breaks; the two troops have the same ratchet rows in `tools/audit_polearm_shield_parity.py` as
-the ram riders.
+**Troops** (`troops_erebor.xml`, since 2026-11-30): `ironpass_ram_breaker` (level 31) gains a second upgrade, to
+`ironpass_ram_chariot` (level 36, chariot a, the Ram Vanguard's kit), which upgrades to `ironpass_war_chariot`
+(level 41, chariot b, the Ram Marshal's kit), which upgrades to `ironpass_steel_chariot` (level 46, the lord's car,
+the top iron armour, with a second helmet and bracers in its second set). Until 2026-11-30 the Ram Vanguard upgraded
+into the War Chariot, which wore chariot a, and the Steel Chariot wore chariot b and the lord's car. All three keep the
+line's weapons: spear, shield and axe. The Erebor emissary sells the War and Steel Chariots for Gems
+(`elite_emissary/elite_emissary_config.xml`, 18 and 22 before the resource's multiplier), beside the three ram troops
+it already sold; the Ram Chariot is no emissary pick. Their skills are what `tools/rebalance_troops.py` writes for
+their level and kit. The Ram Chariot counts 2.0 party slots and the other two 3.0 (`TroopWeights/troop_weights.xml`,
+the level rule, as the Ram Vanguard and the Ram Marshal). In Gems (`special_resources/troop_resource_costs.xml`) each
+pays its level's band: the Ram Chariot the Ram Vanguard's row, the War Chariot the Ram Marshal's, and the Steel
+Chariot one rung more. The line's axe is two-handed, so a rider draws it only after the shield breaks; the three
+troops have the same ratchet rows in `tools/audit_polearm_shield_parity.py` as the ram riders.
 
 **A dwarf on a chariot.** `MOUNTED_DWARF` forbids a dwarf on a mount because the dwarf skeleton does not fit the
 horse seat. The ram team is on the allowlist (`DWARF_MOUNT_IDS` in `tools/taom_schema.py`) for another reason than
@@ -384,7 +460,7 @@ fitted to the unscaled rig.
   ram voices is not made.
 - Both chariots are `family_type="4"`, so in the inventory the Rhûn barding fits the ram team and a dwarf harness
   fits the horse team. No troop is equipped that way. The dwarf cart is part of the harness mesh, so a ram team
-  with no harness, or with the Rhûn harness, has no dwarf cart. All three items are `is_merchandise="false"`.
+  with no harness, or with the Rhûn harness, has no dwarf cart. All four items are `is_merchandise="false"`.
 - `UseTeamColor` reaches every material of the harness mesh, the cart's iron and wood too. What it does on a
   material with no colour mask is not proven.
 - `mesh_preflight` reports the far LODs of both harness meshes as FAIL ("seen only from behind") on the barding's
@@ -554,7 +630,7 @@ versioned and no tool puts this row back, so its text is kept here:
 ```
 
 The display name and the copied values (armour 50, weight 50) are the session's choice until he gives others.
-No troop wears the item yet; the two older Rhûn harness items still draw cart A's `rhun_war_chariot`. Its English
+Since 2026-11-30 `rhun_khamul_black_chariot` wears the item; the two older Rhûn harness items still draw cart A's `rhun_war_chariot`. Its English
 name row is in the Armory's `Languages\loc_LOTRAOM_horses.xml` (`tools/register_armory_names.py`), and the twelve
 translations wait for the language pass. The repo's per-item tables hold it on this branch:
 `tools/armour_cover_flags.json`, `tools/data/armour_colour_families.json` (family black),
@@ -610,7 +686,7 @@ its text is kept here:
 
 The id, the display name and the copied values are the session's choice until he gives others: the set is a light
 cart with neck bands and a back cloth, so a lower armour value than the Wainrider barding's 50 may fit it better.
-No troop wears the item. Its English name row is in `Languages\loc_LOTRAOM_horses.xml`, and the twelve
+Since 2026-11-30 `wainrider_raider_chariot` (level 26) wears the item. Its English name row is in `Languages\loc_LOTRAOM_horses.xml`, and the twelve
 translations wait for the language pass. The repo's tables hold the item: `tools/armour_cover_flags.json`,
 `tools/data/armour_colour_families.json` (family bronze, measured on `rhun_war_chariot_b_front_d`) and
 `tools/external-loc-coverage-baseline.json`. Owed in game, by a person: add `taom_chariot_armour_rhun_raider` and
@@ -724,7 +800,7 @@ form). No tool puts the rows back, so their ids, names and meshes are kept here:
 | D | `taom_chariot_armour_rhun_lacquer` | `[Rhûn] Lacquer Chariot Barding` | `rhun_war_chariot_d` | 58,353; 44,359; 27,497; 16,301; 6,638; 4,456 |
 | E | `taom_chariot_armour_rhun_horned` | `[Rhûn] Horned Chariot Barding` | `rhun_war_chariot_e` | 58,991; 43,819; 26,333; 15,835; 7,444; 4,541 |
 
-The ids and the display names are the session's choice until he gives others. No troop wears the items. Their
+The ids and the display names are the session's choice until he gives others. Since 2026-11-30 troops wear the items: the Sun-Chariot the sun set, the Swift-Chariot the horned set, the Warlord Chariot the lacquer set. Their
 English name rows are in `Languages\loc_LOTRAOM_horses.xml`, and the twelve translations wait for the language
 pass. The repo's tables hold the items: `tools/armour_cover_flags.json` (mane cover `all`),
 `tools/data/armour_colour_families.json` (family bronze for each, measured on the set's front map; the lacquer
@@ -1262,8 +1338,8 @@ confirmed (26 at normal distance, 34 close up only), 3 refuted, 20 added. Groups
 - A commit of the uncommitted doc edits and a push of the docs branch.
 - The black set (F, v27): in the Armory's `AssetSources` since 2026-11-26, 09:22 (his word), and imported by him in
   the Kit at 09:36 to 09:38 ("done, looks good!"); its harness item `taom_chariot_armour_rhun_black` exists since
-  09:56 (his word). Owed: the check in game, the twelve translations of its name, the troop of Khamûl's line that
-  will wear it (his plan), and a commit that takes its repo entries to trunk.
+  09:56 (his word). Since 2026-11-30 Khamûl's Black Chariot (`rhun_khamul_black_chariot`) wears it. Owed: the check
+  in game, the twelve translations of its name, and a commit that takes its repo entries to trunk.
 - Sets B to E, each on his word: a set into the Armory's `AssetSources`, the harness item rows and names, the checks
   in game.
 - From before: the provenance register line, the `is_compressed` fault, stale comments in the live Armory.
@@ -1276,9 +1352,11 @@ game and the Kit, build this branch into the game, then:
 1. In a campaign with cheat mode on, run `campaign.add_item_to_player_party taom_ram_chariot_a`, then the same for
    `taom_chariot_armour_dwarf` and `taom_chariot_armour_dwarf_b`. Equip the ram team and one harness and enter a
    battle. Expect two armoured rams and the cart: iron for the first harness, steel plate courses for the second.
-2. Give a party `ironpass_ram_vanguard` troops and open the upgrade screen. Expect two upgrades, Ram Marshal and War
-   Chariot, each for 5 Gems, and from the War Chariot one upgrade to Steel Chariot for 7 Gems.
-3. Field both chariot troops in a battle. Expect a dwarf standing on the cart, not inside a ram or below the floor.
+2. Give a party `ironpass_ram_breaker` troops and open the upgrade screen. Expect two upgrades, Ram Vanguard and Ram
+   Chariot, each for 3 Gems; from the Ram Chariot one upgrade to War Chariot for 5 Gems, and from that one to Steel
+   Chariot for 7 Gems. A Ram Vanguard offers one upgrade only, Ram Marshal. Also check a Rhûn notable after a volunteer
+   refresh: it may offer the Raider-Chariot and the War-Chariot for War Banners, and no higher chariot.
+3. Field all three chariot troops in a battle. Expect a dwarf standing on the cart, not inside a ram or below the floor.
    If he stands wrong, take `taom_ram_chariot_a` out of `DWARF_MOUNT_IDS` and report it.
 4. Watch one chariot in a gallop and in a tight turn. Expect the collar on the armour and the reins attached at
    both ends. A rein that stretches or cuts the armour is a known risk: the long rein is one part of the harness and
@@ -1318,6 +1396,7 @@ no missing mesh or material line in the log. Then, for each set, the two checks 
 
 ## Changelog
 
+- 2026-11-30: The chariots are on troops and in party templates, and every chariot mesh is a unique troop (the maintainer's word): nine troops, six Rhûn and three Erebor. Rhûn: the Raider-Chariot (level 26, set B), War-Chariot (31, set A), Sun-Chariot (36, set C), Swift-Chariot (41, set E) and Warlord Chariot (46, set D), one line from the Wain Footman. Khamûl's Black Chariot (46, set F) stands alone with no upgrade edge, wears the black set and the kit of Khamûl's Shadow Knight, is sold by the Elite Emissary and is granted by the Rhûn vassal reward. Erebor: the Ironpass Ram Chariot (36, chariot a), War Chariot (41, chariot b) and Steel Chariot (46, the lord's car `taom_chariot_armour_dwarf_d` in both battle sets), one line from the Ram-Breaker. The Wain Footman has three upgrade targets, the Wainrider Cavalry only Khan's Chosen, the Ram-Breaker two, and the Ram Vanguard only the Ram Marshal. Each troop pays its culture's special resource to upgrade into, to recruit and to keep (the maintainer's word). Lord, level 3 patrol and vassal reward templates of Rhûn, Erebor and Dol Guldur field the top chariots, at most two of one level in a template. The Ram Chariot has a party weight row (2.0). Accepted by the maintainer: Rhûn notables can offer the Raider-Chariot and the War-Chariot through volunteer growth, and the AI upgrader's branch share lets some lords field many chariots. The five Rhûn set harness rows are recorded in this doc for a reinstall. The lord's car's Armory row was applied to the live Armory with the tool's `--apply`, and `--check` passes. Owed: the look in game. No issue: waived for the chariot work.
 - 2026-11-28: The eye openings of the sun and lacquer sets are one piece with the face plate: a raised rim welded into the plate in place of a loose ring, and on the sun set no rectangular cut behind it (set C v32 and set D v30, meshes only, 19:28). The maintainer updated both in the Kit. Accepted by him: a thin dark line inside the top of the opening at steep angles, and a small strap tab beside two eyes of the sun set at LOD2. His look in the Kit is owed. This ends the work on the five Rhûn sets.
 - 2026-11-27: Two repairs from the maintainer's second look in the Kit are in `AssetSources`. The lacquer set's back plate lies over the rump armour with one unbroken gold rim at every level (set D v25, mesh only, 19:15); in the game's clips the two plates still cross, and a cure needs a change of form. The sun set's neck is eight wide bands over a matt dark liner in place of thin strips over red cloth, and no red cloth shows in any pose measured (set C v30, the mesh and three armour 2 maps, 22:20); when the head drops the plates fan open as dark slots, 7 to 10 cm2 of the horse's skin shows at the lower band ends, and the red edging reads as red lines across the neck. His update of both meshes and the three maps in the Kit is owed.
 - 2026-11-27: The sun set's neck no longer shows red through or on its lames at any level, and its head has one strap round the ears (set C v26: the mesh and two armour 2 maps). The red that stayed after the cloth was lowered was paint in the lame texture from an older bake. Cart B's slit beside the floor is closed too. With this, every order of the maintainer's look in the Kit is in `AssetSources`; the updates in the Kit and the check in game are owed.

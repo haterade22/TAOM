@@ -572,6 +572,30 @@ Record each pending feature's module, source file, exact keys and English text, 
 | `taom_behavior.shelter_in_ring` | Shelter inside the ring of spears and keep shooting | The sergeant's order text for AI archers who stand inside their spearmen's ring |
 | `taom_behavior_f6.shelter_in_ring` | {TROOP_NAMES_BEGIN}{?IS_PLURAL} and {?}{\?}{TROOP_NAMES_END} are sheltering inside the ring of spears. | The battle feed line after the player hands those archers to the AI (F6) |
 
+## Chariot troop and chariot harness names (2026-11-30, no issue)
+
+- Status: pending project-lead translation pass.
+- Source: the chariot work; the maintainer waived the public issue.
+- Module: TAOM for the troop names; LOTRLOME_Armory for the six item names.
+- English source: `Main/_Module/ModuleData/taom_troop_name_strings.xml` (the troops); the Armory's `ModuleData/Languages/loc_LOTRAOM_horses.xml` (the items; the lord's car row is written by `tools/apply_dwarf_chariot_armory.py --apply`).
+- Target languages: BR, CNs, CNt, DE, FR, IT, JP, KO, PL, RU, SP, TR.
+- Keep the bracketed culture tag (`[Rhûn]`, `[Erebor]`, and `[Ironpass]` on the Ram Chariot name) as the other troop and item names keep it. Khamûl is a proper name.
+
+| Key | English source | Context |
+| --- | --- | --- |
+| `aom_rhun_khamul_black_chariot_name` | [Rhûn] Khamûl's Black Chariot | A level 46 chariot troop sold by the Elite Emissary |
+| `aom_wainrider_raider_chariot_name` | [Rhûn] Wainrider Raider-Chariot | A level 26 chariot troop, the first of the Wainrider chariot line |
+| `aom_wainrider_war_chariot_name` | [Rhûn] Wainrider War-Chariot | A level 31 chariot troop |
+| `aom_wainrider_sun_chariot_name` | [Rhûn] Wainrider Sun-Chariot | A level 36 chariot troop |
+| `aom_ironpass_ram_chariot_name` | [Ironpass] Ram Chariot | A level 36 dwarven chariot troop drawn by war rams |
+| `aom_wainrider_swift_chariot_name` | [Rhûn] Wainrider Swift-Chariot | Existing key: the English text lost a stray "A" (`[ARhûn]`); check the translation's tag only |
+| `taom_chariot_armour_dwarf_d` | [Erebor] Lord's War Chariot Plating | The harness item of the dwarven lord's chariot (cart and ram barding) |
+| `taom_chariot_armour_rhun_black` | [Rhûn] Black Easterling Chariot Barding | A chariot harness item (cart and horse armour) |
+| `taom_chariot_armour_rhun_raider` | [Rhûn] Raider Chariot Barding | A chariot harness item |
+| `taom_chariot_armour_rhun_sun` | [Rhûn] Sun Chariot Barding | A chariot harness item |
+| `taom_chariot_armour_rhun_lacquer` | [Rhûn] Lacquer Chariot Barding | A chariot harness item |
+| `taom_chariot_armour_rhun_horned` | [Rhûn] Horned Chariot Barding | A chariot harness item |
+
 ## Lighten the Host (no issue, 2026-11-29)
 
 - Status: pending project-lead translation pass.
