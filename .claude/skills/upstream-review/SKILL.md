@@ -14,7 +14,7 @@ whose security pass applies here too.
 
 ArmorySim (`E:\Tools\ArmorySim-0.1\ArmorySim.exe`) stays a standalone tool: never port, vendor or wire it into TAOM (Mike, 2026-10-18). Its proposals are yotthani's claims: check each against our data before any change.
 
-**Gates:** AGENTS.md "Paid AI dispatch", "Untrusted input" and "Git and commits" apply unchanged; push, merge and public
+**Gates:** AGENTS.md "Outside models", "Untrusted input" and "Git and commits" apply unchanged; push, merge and public
 issues need the maintainer's word for this run; the main checkout is never touched (other sessions work there).
 
 ## P1. Detect
