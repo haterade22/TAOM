@@ -70,6 +70,13 @@ were asked to, held the bracing usage, met the passive usage conditions and play
 (end_usage_is_brace). It is an experiment: it passes when the probe ran, whatever the counts are (docs/features/troop-roles.md, "The brace probe (#1652 slice 10, an experiment)").
 --steps brace_probe_spear is the same experiment with 40 Gundabad spearmen, whose bracing usage is an alternative one, and it too runs alone or beside enter and never beside another roles step.
 
+The duel step (#1670, alone, or with enter, and never beside another step) fights troop A against troop B for the balance runs: --steps roles_duel --duel-a <id> --duel-b <id>
+--count-a N --count-b N [--a-side player|enemy] writes the four values and the side into the arm file (keys duel_a, duel_count_a, duel_b, duel_count_b, duel_a_side). Each count is a whole
+number from 1 to 99. The game fields the two troops alone, moves the hero behind his own side and out of every count, orders both sides to charge, watches until a side has no fighting man
+left or 150 real seconds, and writes one line with both sides' numbers. The wrapper refuses the step without its four values, and the flags without the step; the game refuses an id it
+does not have with a FAIL line (why=refused). tools/run_troop_duels.py runs a list of pairs through this wrapper (docs/reference/unattended-game-runs.md,
+"The duel step and the duel runner").
+
 This reuses the Fords runner (tools/run_fords_autorun.py): its preflight, idle gate, launch recipe, dialog handling, crash scan and
 log collection. It only changes the arm variable, the done and status files, the arm text and the judge. The standing permission
 and its gate are in docs/reference/unattended-game-runs.md. A builder never launches this; the orchestrator does.
@@ -180,10 +187,18 @@ BRACE_STEPS = ("brace_probe", "brace_probe_spear")
 # roles_thousand and roles_thousand_off (#1649) field 500 Gundabad troops against 500 Rohirrim and time every frame of the watch, the first with the roles on and the second, its
 # control, with them off; they follow roles_screen in the rows list, each runs in a battle of its own, and both turn Large Battles on in memory for the run.
 THOUSAND_STEPS = ("roles_thousand", "roles_thousand_off")
-ROLES_STEPS = ("roles_battle", "roles_outnumbered", "roles_spears", "roles_screen") + THOUSAND_STEPS + BRACE_STEPS
+# roles_duel (#1670) fights troop A against troop B, the ids and the counts from the arm file; it follows the thousand rows and comes before the brace probes in the rows list.
+DUEL_STEPS = ("roles_duel",)
+ROLES_STEPS = ("roles_battle", "roles_outnumbered", "roles_spears", "roles_screen") + THOUSAND_STEPS + DUEL_STEPS + BRACE_STEPS
 KNOWN_STEPS = STEPS + CREW_STEPS + STAMINA_STEPS + SPIDER_STEPS + WARG_STEPS + ROLES_STEPS
 # The two thrower steps each run in a battle of their own: the roster swaps javelineers in for the spearmen for the whole battle (SeatTrialRoster.PlayerFor).
 THROWER_STEPS = ("advance_throwers", "advance_throwers_vanilla")
+
+# The duel's counts and ids, the game's rules (Main/Features/TroopRoles/DuelTrialRules.cs MaxCount and IdProblem), so the wrapper refuses what the game would.
+MAX_DUEL_COUNT = 99
+DUEL_ID = re.compile(r"[A-Za-z0-9_.-]+")
+# (flag, attribute, arm key) of the duel's four values, in the arm file's order.
+DUEL_VALUES = (("--duel-a", "duel_a", "duel_a"), ("--count-a", "count_a", "duel_count_a"), ("--duel-b", "duel_b", "duel_b"), ("--count-b", "count_b", "duel_count_b"))
 
 STEP_LINE = re.compile(r"\[SeatTrial\] step=(\w+) result=(PASS|FAIL)\b")
 SEAT_CHECK_FAIL = re.compile(r"\bid=(taom\.seat-of-seeing\.[a-z0-9.-]+) result=fail\b")
@@ -332,6 +347,29 @@ EPILOG = (
 )
 
 
+def duel_count(text):
+    """A duel count: a whole number from 1 to MAX_DUEL_COUNT, as the game reads it."""
+    if not re.fullmatch(r"[0-9]+", text or "") or not 1 <= int(text) <= MAX_DUEL_COUNT:
+        raise argparse.ArgumentTypeError(f"a duel count is a whole number from 1 to {MAX_DUEL_COUNT}, not {text!r}")
+    return int(text)
+
+
+def duel_id(text):
+    """A troop id the game can read from the arm file: ASCII letters, digits, underscores, dots and hyphens."""
+    if not DUEL_ID.fullmatch(text or ""):
+        raise argparse.ArgumentTypeError(f"{text!r} is not a troop id")
+    return text
+
+
+def duel_problem(known, steps):
+    """Why the duel flags cannot run, or None: the duel step needs all four values, and the values need the duel step."""
+    given = [flag for flag, attribute, _ in DUEL_VALUES + (("--a-side", "a_side", "duel_a_side"),) if getattr(known, attribute, None) is not None]
+    if "roles_duel" in steps:
+        missing = [flag for flag, attribute, _ in DUEL_VALUES if getattr(known, attribute, None) is None]
+        return "roles_duel needs " + ", ".join(missing) if missing else None
+    return ", ".join(given) + " are read only by the roles_duel step; name it in --steps" if given else None
+
+
 def build_parser():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0], epilog=EPILOG)
     parser.add_argument("--scene", default=DEFAULT_SCENE)
@@ -341,6 +379,12 @@ def build_parser():
                         + ". The spider step runs only when named, with enter and no other step: " + ", ".join(SPIDER_STEPS)
                         + ". The warg step runs only when named, with enter and no other step: " + ", ".join(WARG_STEPS)
                         + ". The roles steps run only when named, alone or with enter and no other step, and never two in one run: " + ", ".join(ROLES_STEPS))
+    parser.add_argument("--duel-a", type=duel_id, help="roles_duel: the troop id of side A")
+    parser.add_argument("--duel-b", type=duel_id, help="roles_duel: the troop id of side B")
+    parser.add_argument("--count-a", type=duel_count, help=f"roles_duel: how many of A (1 to {MAX_DUEL_COUNT})")
+    parser.add_argument("--count-b", type=duel_count, help=f"roles_duel: how many of B (1 to {MAX_DUEL_COUNT})")
+    parser.add_argument("--a-side", choices=("player", "enemy"),
+                        help="roles_duel: the side A stands on, the player's (the defenders) or the enemy's (the attackers); default player")
     return parser
 
 
@@ -348,6 +392,9 @@ def arm_pairs(known, out):
     pairs = [("scene", known.scene), ("live_limit_seconds", f"{known.live_limit:g}")]
     if known.steps:
         pairs.append(("steps", known.steps))
+    if getattr(known, "duel_a", None) is not None:
+        pairs += [(key, getattr(known, attribute)) for _, attribute, key in DUEL_VALUES]
+        pairs.append(("duel_a_side", getattr(known, "a_side", None) or "player"))
     return pairs + [("out", out), ("quit", 1)]
 
 
@@ -358,6 +405,9 @@ def main(argv=None):
         steps = normalised_steps(known.steps)
     except ValueError as error:
         parser.error(str(error))
+    problem = duel_problem(known, steps)
+    if problem:
+        parser.error(problem)
     known.steps = ",".join(steps) if known.steps else None
 
     # The checkout is read once, here, before the game starts: the judge uses this state, so a commit or an edit made during the run is not seen.

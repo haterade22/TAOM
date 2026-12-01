@@ -29,6 +29,9 @@ internal static class RolesTrialRows
     /// <summary>The control of <see cref="Thousand"/>: the same armies and the same watch with every Troop Roles switch off for the run, so the difference between the two lines is the cost of the feature.</summary>
     internal const string ThousandOff = "roles_thousand_off";
 
+    /// <summary>The step of #1670 that fights one troop against another for the balance runs: the ids and the counts come from the arm file, both sides charge, and one line holds the numbers.</summary>
+    internal const string Duel = "roles_duel";
+
     /// <summary>
     /// The step of #1652 slice 10, an experiment: forty pikemen without shields hold a line against forty riders while twelve of them are asked, through their AI input, to brace, and the counts show
     /// whether the engine keeps an AI soldier braced. It changes no gameplay outside the trial.
@@ -50,6 +53,7 @@ internal static class RolesTrialRows
         new SeatTrialStep(Screen, Array.Empty<string>(), ScreenTrialRules.BudgetSeconds),
         new SeatTrialStep(Thousand, Array.Empty<string>(), ThousandTrialRules.BudgetSeconds),
         new SeatTrialStep(ThousandOff, Array.Empty<string>(), ThousandTrialRules.BudgetSeconds),
+        new SeatTrialStep(Duel, Array.Empty<string>(), DuelTrialRules.BudgetSeconds),
         new SeatTrialStep(BraceProbe, Array.Empty<string>(), BraceProbeTrialRules.BudgetSeconds),
         new SeatTrialStep(BraceProbeSpear, Array.Empty<string>(), BraceProbeTrialRules.BudgetSeconds),
     };
@@ -89,6 +93,9 @@ internal static class RolesTrialRows
 
     /// <summary>True when the step list names the control of the thousand-soldier step, which runs with the roles off.</summary>
     internal static bool ThousandOffNamedIn(string? steps) => Names(steps).Contains(ThousandOff);
+
+    /// <summary>True when the step list names the duel step (troop A against troop B, from the arm file).</summary>
+    internal static bool DuelNamedIn(string? steps) => Names(steps).Contains(Duel);
 
     /// <summary>True when the step list names the brace probe (40 pikemen against 40 riders).</summary>
     internal static bool BraceProbeNamedIn(string? steps) => Names(steps).Contains(BraceProbe);

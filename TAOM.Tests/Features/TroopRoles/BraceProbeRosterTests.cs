@@ -318,7 +318,7 @@ public class BraceProbeRosterTests
         Assert.IsFalse(RolesTrialRows.BraceProbeNamedIn("roles_battle"));
         Assert.IsFalse(RolesTrialRows.BraceProbeNamedIn(null));
         Assert.IsTrue(RolesTrialRows.NamedIn(Step), "the roles battle's cultures and settings follow any roles row");
-        Assert.AreEqual(8, RolesTrialRows.Rows.Count);
+        Assert.AreEqual(9, RolesTrialRows.Rows.Count);
         Assert.AreEqual(Step, RolesTrialRows.BraceProbe);
         Assert.AreEqual(SpearStep, RolesTrialRows.BraceProbeSpear);
         Assert.AreEqual(SpearStep, RolesTrialRows.Rows.Last().Name, "the spear step is the last row, beside its sibling");

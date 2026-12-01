@@ -4,12 +4,14 @@ using TaleWorlds.Core;
 using TaleWorlds.Localization;
 using TaleWorlds.MountAndBlade;
 using TaleWorlds.ObjectSystem;
+using TAOM.Adapters;
 using TAOM.Core.Logging;
 using TAOM.Features.SeatOfSeeing.Domain;
+using TAOM.Features.TroopRoles;
 
 namespace TAOM.Client.Features.SeatOfSeeing.Trial;
 
-/// <summary>Opens the field trial's battle (build-spec section 12): the vanilla custom battle mission with the two armies of <see cref="SeatTrialRoster"/>, refusing a roster id the game does not have.</summary>
+/// <summary>Opens the field trial's battle (build-spec section 12): the vanilla custom battle mission with the two armies of <see cref="SeatTrialRoster"/>, refusing a roster id the game does not have. A refused duel (#1670) also writes the duel step's FAIL line, so a runner reads why.</summary>
 internal sealed class CommandTrialLauncher
 {
     private const float Noon = 12f;
@@ -29,10 +31,13 @@ internal sealed class CommandTrialLauncher
         try
         {
             var objects = MBObjectManager.Instance;
+            var duel = RolesTrialRows.DuelNamedIn(_options.Steps) ? _options.Duel : null;
             var missing = SeatTrialRoster.Missing(id => objects.GetObject<BasicCultureObject>(id) != null,
-                id => objects.GetObject<BasicCharacterObject>(id) != null, _options.Steps);
+                id => objects.GetObject<BasicCharacterObject>(id) != null, _options.Steps, duel);
             if (missing.Count > 0)
             {
+                if (RolesTrialRows.DuelNamedIn(_options.Steps))
+                    _logger.LogWarning(SeatTrialRules.Line(RolesTrialRows.Duel, false, DuelTrialRules.RefusedFacts(_options.DuelA, _options.DuelB, _options.DuelProblem, missing)));
                 _logger.LogError($"[SeatTrial] refused to start: the game has no [{string.Join(", ", missing)}]");
                 return "start_refused";
             }
@@ -40,13 +45,13 @@ internal sealed class CommandTrialLauncher
             var hero = objects.GetObject<BasicCharacterObject>(SeatTrialRoster.Hero);
             Game.Current.PlayerTroop = hero;
 
-            var player = Combatant("{=!}Seat trial, defenders", objects.GetObject<BasicCultureObject>(SeatTrialRoster.PlayerCultureFor(_options.Steps)), BattleSideEnum.Defender);
+            var player = Combatant("{=!}Seat trial, defenders", CultureOf(duel?.PlayerGroup.Id, objects) ?? objects.GetObject<BasicCultureObject>(SeatTrialRoster.PlayerCultureFor(_options.Steps)), BattleSideEnum.Defender);
             player.AddCharacter(hero, 1);
             player.SetGeneral(hero);
-            Fill(player, SeatTrialRoster.PlayerFor(_options.Steps), objects);
+            Fill(player, SeatTrialRoster.PlayerFor(_options.Steps, duel), objects);
 
-            var enemy = Combatant("{=!}Seat trial, attackers", objects.GetObject<BasicCultureObject>(SeatTrialRoster.EnemyCultureFor(_options.Steps)), BattleSideEnum.Attacker);
-            Fill(enemy, SeatTrialRoster.EnemyFor(_options.Steps), objects);
+            var enemy = Combatant("{=!}Seat trial, attackers", CultureOf(duel?.EnemyGroup.Id, objects) ?? objects.GetObject<BasicCultureObject>(SeatTrialRoster.EnemyCultureFor(_options.Steps)), BattleSideEnum.Attacker);
+            Fill(enemy, SeatTrialRoster.EnemyFor(_options.Steps, duel), objects);
 
             _logger.LogInfo($"[SeatTrial] launching scene {_options.Scene}: {player.CountOfCharacters} defenders with {SeatTrialRoster.Hero}, {enemy.CountOfCharacters} attackers");
             BannerlordMissions.OpenCustomBattleMission(_options.Scene, hero, player, enemy, true, null, "", "", Noon);
@@ -64,6 +69,10 @@ internal sealed class CommandTrialLauncher
         foreach (var group in groups)
             side.AddCharacter(objects.GetObject<BasicCharacterObject>(group.Id), group.Count);
     }
+
+    /// <summary>A duel side opens with its troop's own culture; null for any other step, or a troop with no culture, so the step list's culture is used.</summary>
+    private static BasicCultureObject? CultureOf(string? troopId, MBObjectManager objects) =>
+        troopId == null ? null : CharacterCulture.Of(objects.GetObject<BasicCharacterObject>(troopId));
 
     private static CustomBattleCombatant Combatant(string name, BasicCultureObject culture, BattleSideEnum side) =>
         new(new TextObject(name), culture, new Banner(culture.Banner, culture.Color, culture.Color2)) { Side = side };

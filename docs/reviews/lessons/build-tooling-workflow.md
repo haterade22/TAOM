@@ -6187,3 +6187,11 @@ The command trial runner got a pattern for a failed `taom.troop-roles.*` check l
 **Prevent:** A tool whose answer depends on a registry built from the install checks coverage of what it is about to judge: every id its input names must resolve, and one that does not stops the run with the count and the first ids. "The registry is not empty" proves only that one module loaded. Give the check a test with a registry that lacks one id.
 
 **Source:** `/deep-review` of #1666, 2026-11-29, Tooling lens finding 1.
+
+### A duel model that counts whole blows hides a 5 to 15 percent bonus, and its first example was the wrong pair (#1670, 2026-12-01)
+
+**Why missed:** The troop duel calculator kills in `ceil(health / mean blow)` blows for each loadout. The #1670 tier factors and the assassin mark moved the overall win share of 69 of 670 troops there, and the first report line read "a tier changes almost nothing". Real battles on the same data changed their winner for three pairs (the kill margin moved 24 to 32 a battle; one battle varies with a standard deviation of 6.2 over 59 repeated pairs). The whole-blow reason then went into the calculator doc with the berserker pair as its example. A checker reproduced that pair from the model and found another cause: the goblin carries throwing weapons, so the model counts the walk in, and one blow kills with and without the mark.
+
+**Prevent:** Judge a small percentage change with a measure that has no step (damage a second with and without the change), beside the duel. Before a mechanism goes into a doc with an example, reproduce that example from the model: print the kill times and the blows needed with and without the change. A real battle result needs its noise beside it: run each pair more than once and state the standard deviation of one battle.
+
+**Source:** the night run of 2026-12-01 and its report check; `_step` in `tools/troop_duel_fight.py`; "What this calculator does not know" in `docs/features/troop-duel-calculator.md`.
