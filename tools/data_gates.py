@@ -378,12 +378,13 @@ GATES = (
               "entry carries its record's checksum; the two side clips, the pack's turn clips, are printed, and "
               "their stance, slip (a limit of their own), Duration, master and cook are held"),
     Gate("dire-wolf-body", "dire wolf action sets, usage rows, clip packages and the mount asset check",
-         CREATURE_GLOBS + ("*/creature/direwolf/*.tpac", "*tools/verify_mount_assets.py"),
+         CREATURE_GLOBS + ("*/creature/direwolf/*.tpac", "*tools/verify_mount_assets.py", "*tools/tpac_skeleton_dump.py"),
          ("python", "tools/verify_mount_assets.py", "dire_wolf"), ("docs/features/dire-wolf.md",),
          note="every clip on a moving row carries its quad_movement tag and no row names a clip that is not there; "
               "a new in-place twin needs its exact (action, clip) pair in the tool's untagged_ok list (#1565)"),
     Gate("chariot-body", "war chariot action sets, usage rows, the rig package and the mount asset check",
-         CREATURE_GLOBS + ("*/action_sets.xslt", "*/creature/chariot/*.tpac", "*tools/verify_mount_assets.py"),
+         CREATURE_GLOBS + ("*/action_sets.xslt", "*/creature/chariot/*.tpac", "*tools/verify_mount_assets.py",
+                           "*tools/tpac_skeleton_dump.py"),
          ("python", "tools/verify_mount_assets.py", "chariot"), ("docs/features/chariot.md",),
          note="the action set's skeleton and the Monster's rein skeleton are in a live package, every clip on a "
               "moving row carries a quad_movement usage record (read per clip: the rig is one package), and no row "

@@ -198,10 +198,11 @@ python tools/verify_mount_assets.py <creature>   # a key of the tool's CREATURES
 ```
 
 It statically checks all of #1–#3 (skeleton present in a live loose tpac, every measured-gait
-clip tagged, no phantom bindings) and exits non-zero on any FAIL. **PASS is necessary but not
+clip tagged, no phantom bindings) and the raw state of #8 (the skeleton of the creature's first
+action set with no typed body, or with no joint: the mount is built and no mesh is drawn), and exits non-zero on any FAIL. **PASS is necessary but not
 sufficient**, it cannot see in-game behavior, so a PASS still requires
 an **in-game spawn-with-rider check** (the mount must appear *with* its rider, not a lone rider).
-It cannot see #8 either: dump the skeleton and compare Bodies and Constraints to a known-good compile. And before ANY tool rewrites a tpac, make it re-serialise the file unmodified and prove the output is byte-identical to the input; a writer that invents a field the parser skipped corrupts every file it touches (see the 2026-08-31 TOC-size defect). It also cannot see #7: **diff the mesh-to-material bindings against the donor yourself after every re-import**, because a missing binding is not an error to any tool in this repo. Add a new creature to the tool's `CREATURES` config. Skeleton/tag/binding internals:
+Of #8 it sees only that raw state, not a partial loss: dump the skeleton and compare Bodies and Constraints to a known-good compile. And before ANY tool rewrites a tpac, make it re-serialise the file unmodified and prove the output is byte-identical to the input; a writer that invents a field the parser skipped corrupts every file it touches (see the 2026-08-31 TOC-size defect). It also cannot see #7: **diff the mesh-to-material bindings against the donor yourself after every re-import**, because a missing binding is not an error to any tool in this repo. Add a new creature to the tool's `CREATURES` config. Skeleton/tag/binding internals:
 `tools/tpac_skeleton_scan.py` + `docs/tools/spider-skeleton-tpac-tools.md`. Lessons: `docs/reviews/lessons/animation-skeleton.md`.
 
 ---

@@ -6,6 +6,7 @@ Run:  python -m unittest tools.tests.test_verify_mount_assets
 A clip name that is a prefix of another clip's name must not hide a lost tag or a deleted clip, an empty input must not
 read as a pass, and an exemption covers one action and one clip, never the clip wherever it is bound.
 """
+import importlib.util
 import io
 import os
 import re
@@ -18,6 +19,11 @@ from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import verify_mount_assets as vma  # noqa: E402
+
+# The gate reads each skeleton through tools/tpac_skeleton_dump.py, which imports the lz4 module. Only the tests that
+# read a skeleton need it: the tests of a machine without the reader run everywhere.
+NEEDS_LZ4 = unittest.skipIf(importlib.util.find_spec("lz4") is None,
+                            "tools/tpac_skeleton_dump.py needs the lz4 module, which is not installed")
 
 MASTER_TYPE = bytes.fromhex("07b0faba3f7e3f45bac6e7640043112b")
 
@@ -57,6 +63,47 @@ def _clip(name, tagged=True):
     return _tpac([(vma.CLIP_GUID, name, _meta(tagged))])
 
 
+SKELETON_DEFINITION = bytes.fromhex("377dd01120e76b40ab67c846f96a8771")
+SKELETON_USER_DATA = bytes.fromhex("6dc06a9b46a5af40a55540d301ab4b2f")
+TYPED = (b"chest", b"legs")           # two bodies, each with a body type: what a working mount's skeleton holds
+
+
+def _user_data(bodies=TYPED, joints=1, usage=b"horse"):
+    """A skeleton's user data in the order tools/tpac_skeleton_dump.py reads it: the bounding box, the usage, one
+    body per bone (`bodies` gives each one's body type) and `joints` d6 joints."""
+    out = bytes(4 + 16 + 16) + _text(usage) + _text() + bytes(16) + struct.pack("<i", len(bodies))
+    for n, kind in enumerate(bodies):
+        out += _text(b"bone%d" % n) + b"\x00" + _text(b"capsule") + _text(kind) + bytes(4 + 16 + 16 + 4 + 16 + 16 + 4 + 4)
+    out += struct.pack("<ii", 0, joints)
+    for n in range(joints):
+        out += bytes(4) + _text(b"d6") + _text(b"joint%d" % n) + _text(b"bone0") + _text(b"bone1") + bytes(16 + 16)
+        out += _text() * 6 + bytes(20)
+    return out
+
+
+def _skeleton(name, user=None, bones=2, more=()):
+    """A package that holds one Skeleton item with its definition and, unless `user` is False, its user data, both
+    stored uncompressed after the table of contents. `user` is the user data's bytes (an intact one by default).
+    `more` are further (type_guid, name, meta) items of the same package, as a rig in one package holds its clips."""
+    rest = _tpac(more)[36:]
+    raw = name.encode("utf-8")
+    definition = _text(raw) + struct.pack("<i", bones)
+    for n in range(bones):
+        definition += _text(b"bone%d" % n) + struct.pack("<i", n - 1) + bytes(64)
+    parts = [(SKELETON_DEFINITION, definition)]
+    if user is not False:
+        parts.append((SKELETON_USER_DATA, _user_data() if user is None else user))
+    head = vma.SKELETON_GUID + b"\x00" * 16 + struct.pack("<I", 1) + _text(raw) + struct.pack("<q", 0) + b"\x00" * 8
+    at = 36 + len(head) + 4 + 69 * len(parts) + 4 + len(rest)
+    segments = b""
+    for kind, data in parts:
+        segments += struct.pack("<QQQ", at, len(data), len(data)) + b"\x00" * 16 + kind + bytes(8 + 4) + b"\x00"
+        at += len(data)
+    header = struct.pack("<II", vma.MAGIC, 2) + b"\x00" * 16 + struct.pack("<I", 1 + len(more)) + b"\x00" * 8
+    return (header + head + struct.pack("<i", len(parts)) + segments + struct.pack("<i", 0) + rest
+            + b"".join(d for _, d in parts))
+
+
 USAGE = ('<monster_usage_sets><monster_usage_set id="x"><monster_usage_movements>'
          '<monster_usage_movement direction="front" turn_direction="none" action="act_x_trot" />'
          '<monster_usage_movement direction="right" turn_direction="none" action="act_x_strafe" />'
@@ -79,7 +126,9 @@ CONFIG = {
 }
 
 
-class GateTests(unittest.TestCase):
+class _GateCase(unittest.TestCase):
+    """A synthetic install with one mount, and the tool's main run on it."""
+
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
@@ -87,7 +136,7 @@ class GateTests(unittest.TestCase):
         os.makedirs(self.assets)
         self._write("usage.xml", USAGE)
         self._write("action_sets.xml", SETS)
-        self._package("x_geo", _tpac([(vma.SKELETON_GUID, "x_skel", b"")]))
+        self._package("x_geo", _skeleton("x_skel"))
         self._package("x_trot_anm", _clip("x_trot"))
         self._package("x_trot_strafe_anm", _clip("x_trot_strafe"))
         self._package("x_trot_stand_anm", _clip("x_trot_stand", tagged=False))
@@ -110,6 +159,9 @@ class GateTests(unittest.TestCase):
                 code = exc.code
         return code or 0, out.getvalue()
 
+
+@NEEDS_LZ4
+class GateTests(_GateCase):
     def test_an_intact_mount_passes(self):
         code, out = self._run()
         self.assertEqual(code, 0, out)
@@ -128,6 +180,96 @@ class GateTests(unittest.TestCase):
         self.assertEqual(code, 0, out)
         self.assertIn("the body capsule holds the body", out)
 
+    def test_the_pass_line_gives_the_skeletons_typed_bodies_joints_and_usage(self):
+        code, out = self._run()
+        self.assertEqual(code, 0, out)
+        self.assertIn("physics data of skeleton 'x_skel' in x_geo.tpac: 2 of 2 bodies typed, 1 joint(s), usage 'horse'", out)
+
+    def test_a_skeleton_as_the_kit_imported_it_fails(self):
+        """The state of the twin chariot skeleton on 2026-11-28: every body 'none', no joint, usage 'other'. The game
+        built that mount and drew no mesh (docs/features/chariot.md, "The warg team test")."""
+        self._package("x_geo", _skeleton("x_skel", _user_data((b"none", b"none"), joints=0, usage=b"other")))
+        code, out = self._run()
+        self.assertEqual(code, 1, out)
+        self.assertRegex(out, r"FAIL.*physics data of skeleton 'x_skel' in x_geo\.tpac")
+        self.assertIn("none of its 2 bodies has a body type", out)
+        self.assertIn("it has no joint", out)
+        self.assertIn("usage 'other'", out)
+        self.assertIn("tpac_skeleton_transplant.py", out)
+        self.assertRegex(out, r"RESULT: FAIL \(.*skeleton_physics")
+
+    def test_untyped_bodies_fail_although_the_joints_are_there(self):
+        for kinds in ((b"none", b"none"), (b"", b"")):
+            self._package("x_geo", _skeleton("x_skel", _user_data(kinds, joints=1)))
+            code, out = self._run()
+            self.assertEqual(code, 1, out)
+            self.assertIn("none of its 2 bodies has a body type", out)
+            self.assertNotIn("it has no joint", out)
+            self.assertNotIn("tpac_skeleton_transplant.py", out)      # it would write default bodies over real joints
+            self.assertIn("tpac_skeleton_dump.py", out)
+
+    def test_no_joint_fails_although_the_bodies_are_typed(self):
+        self._package("x_geo", _skeleton("x_skel", _user_data(TYPED, joints=0)))
+        code, out = self._run()
+        self.assertEqual(code, 1, out)
+        self.assertIn("it has no joint", out)
+        self.assertNotIn("has a body type", out)
+        self.assertNotIn("tpac_skeleton_transplant.py", out)          # it would write default bodies over the typed ones
+
+    def test_one_typed_body_among_untyped_ones_is_no_finding(self):
+        """The check holds the raw state only. How many bodies a mount needs is not known, so it is not judged."""
+        self._package("x_geo", _skeleton("x_skel", _user_data((b"none", b"chest"), joints=1)))
+        code, out = self._run()
+        self.assertEqual(code, 0, out)
+        self.assertIn("1 of 2 bodies typed", out)
+
+    def test_a_raw_copy_of_the_skeleton_in_a_second_live_package_fails_and_is_named(self):
+        self._package("x_old_geo", _skeleton("x_skel", _user_data((b"none", b"none"), joints=0)))
+        code, out = self._run()
+        self.assertEqual(code, 1, out)
+        self.assertRegex(out, r"PASS.*physics data of skeleton 'x_skel' in x_geo\.tpac")
+        self.assertRegex(out, r"FAIL.*physics data of skeleton 'x_skel' in x_old_geo\.tpac")
+        self._package("x_geo", _skeleton("x_skel", _user_data((b"none", b"none"), joints=0)))
+        code, out = self._run()
+        self.assertEqual(code, 1, out)
+        self.assertIn("RESULT: FAIL (skeleton_physics)", out)         # two raw copies, one name in the result
+
+    def test_a_skeleton_with_no_user_data_fails_and_is_no_traceback(self):
+        self._package("x_geo", _skeleton("x_skel", user=False))
+        code, out = self._run()
+        self.assertEqual(code, 1, out)
+        self.assertIn("the package holds no user data for it", out)
+        self.assertNotIn("tpac_skeleton_transplant.py", out)
+
+    def test_user_data_that_cannot_be_read_fails_and_is_no_traceback(self):
+        whole = _user_data()
+        for user, why in ((whole[:-9], "cannot be read"), (whole + b"\x00" * 5, "5 byte(s) after its last joint")):
+            self._package("x_geo", _skeleton("x_skel", user))
+            code, out = self._run()
+            self.assertEqual(code, 1, out)
+            self.assertIn(why, out)
+            self.assertNotIn("tpac_skeleton_transplant.py", out)      # data that was not read is not known to be empty
+            self.assertIn("tpac_skeleton_dump.py", out)
+
+    def test_empty_data_with_bytes_left_unread_gets_no_transplant_advice(self):
+        """No typed body and no joint is the Kit import's state only when the whole of the data was read. With bytes
+        left over the bodies and joints that were counted are not known to be all of them."""
+        self._package("x_geo", _skeleton("x_skel", _user_data((b"none", b"none"), joints=0) + b"\x00" * 5))
+        code, out = self._run()
+        self.assertEqual(code, 1, out)
+        self.assertIn("5 byte(s) after its last joint", out)
+        self.assertNotIn("tpac_skeleton_transplant.py", out)
+        self.assertIn("tpac_skeleton_dump.py", out)
+
+    def test_the_physics_rule_judges_the_bodies_and_the_joints_alone(self):
+        typed, why = vma.physics_findings([{"body_type": "chest"}, {"body_type": "none"}, {"body_type": ""}], 2)
+        self.assertEqual((typed, why), (1, []))
+        typed, why = vma.physics_findings([], 3)
+        self.assertEqual((typed, why), (0, ["none of its 0 bodies has a body type"]))
+        self.assertEqual(vma.physics_findings([{"body_type": "legs"}], 0), (1, ["it has no joint"]))
+        self.assertEqual(vma.physics_findings([{"body_type": "none"}], 0),
+                         (0, ["none of its 1 bodies has a body type", "it has no joint"]))
+
     def test_the_pass_line_counts_only_the_clips_that_carry_the_tag(self):
         _, out = self._run()
         self.assertIn("all 2 measured-gait clips", out)
@@ -143,8 +285,7 @@ class GateTests(unittest.TestCase):
         """The whole rig in one package, as the war chariot's is: the skeleton and every clip."""
         for stem in ("x_geo", "x_trot_anm", "x_trot_strafe_anm", "x_trot_stand_anm"):
             os.remove(os.path.join(self.assets, stem + ".tpac"))
-        self._package("x_rig_geo", _tpac([
-            (vma.SKELETON_GUID, "x_skel", b""),
+        self._package("x_rig_geo", _skeleton("x_skel", more=[
             (vma.CLIP_GUID, "x_trot", _meta(trot_tagged)),
             (vma.CLIP_GUID, "x_trot_strafe", _meta()),
             (vma.CLIP_GUID, "x_trot_stand", _meta(False))]))
@@ -340,6 +481,47 @@ class GateTests(unittest.TestCase):
         self.assertEqual(caught.exception.code, 2)
 
 
+class ReaderMissingTests(_GateCase):
+    """tools/tpac_skeleton_dump.py needs the lz4 module. Without it the data was not read: exit 2 with an ERROR line,
+    which tools/data_gates.py reports as NOT RUN, and no word of a fault in the mount. These tests take the reader
+    away themselves, so they run on a machine with it and on one without."""
+
+    def _run_without_the_reader(self, config=None):
+        with mock.patch.dict(sys.modules, {"tpac_skeleton_dump": None}):
+            return self._run(config)
+
+    def test_a_machine_without_the_reader_is_not_run_and_not_a_failure(self):
+        code, out = self._run_without_the_reader()
+        self.assertEqual(code, 2, out)
+        self.assertRegex(out, r"(?m)^ERROR: the physics data of skeleton 'x_skel' was not read")
+        self.assertNotIn("[FAIL]", out)
+        self.assertNotIn("RESULT: PASS", out)
+        self.assertNotIn("tpac_skeleton_transplant.py", out)
+
+    def test_a_failed_check_wins_over_a_reader_that_is_missing(self):
+        self._package("x_trot_anm", _clip("x_trot", tagged=False))
+        code, out = self._run_without_the_reader()
+        self.assertEqual(code, 1, out)
+        self.assertRegex(out, r"(?m)^ERROR: the physics data of skeleton 'x_skel' was not read")
+        self.assertIn("RESULT: FAIL (quad_movement)", out)
+
+    def test_the_body_capsule_check_is_not_run_without_the_reader_and_is_no_traceback(self):
+        """A creature with a `body` entry (the spider) reads its skeleton a second time for the capsule check."""
+        code, out = self._run_without_the_reader(dict(CONFIG, body={"monster_id": "x"}))
+        self.assertEqual(code, 2, out)
+        self.assertRegex(out, r"(?m)^ERROR: the body capsule of x was not read")
+        self.assertNotIn("[FAIL]", out)
+        self.assertNotIn("RESULT: PASS", out)
+        self.assertIn("RESULT: NOT RUN", out)
+
+    def test_a_failed_check_prints_its_result_when_the_capsule_check_cannot_read(self):
+        self._package("x_trot_anm", _clip("x_trot", tagged=False))
+        code, out = self._run_without_the_reader(dict(CONFIG, body={"monster_id": "x"}))
+        self.assertEqual(code, 1, out)
+        self.assertRegex(out, r"(?m)^ERROR: the body capsule of x was not read")
+        self.assertIn("RESULT: FAIL (quad_movement)", out)
+
+
 class BodyCapsuleTests(unittest.TestCase):
     """The body capsule is what keeps two beasts, or a soldier and a beast, out of each other. On 2026-11-23 the
     spider's was a pill around its chest, 1.9 m of a 3.6 m body, and the spiders ran into each other."""
@@ -403,6 +585,7 @@ class BodyCapsuleTests(unittest.TestCase):
         self.assertEqual(len(got), 1, got)
         self.assertIn("radius is not checked", got[0])
 
+    @NEEDS_LZ4
     def test_body_findings_holds_the_capsule_it_read_to_the_bones_it_read(self):
         # the main test mocks body_findings and the geometry tests call capsule_findings: this one fails when
         # body_findings stops passing what it read to capsule_findings
@@ -422,6 +605,7 @@ class BodyCapsuleTests(unittest.TestCase):
                          .replace('pos2="0.0, -0.45, 0.60"', 'pos2="0.0, -1.95, 0.90"'))
             self.assertEqual(vma.body_findings(game, body)[1], [])
 
+    @NEEDS_LZ4
     def test_a_monster_file_that_is_not_there_is_a_finding_not_a_traceback(self):
         with tempfile.TemporaryDirectory() as game:
             capsule, why = vma.body_findings(game, vma.CREATURES["spider"]["body"])

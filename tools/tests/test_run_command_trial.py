@@ -980,8 +980,8 @@ class CrewStepTests(unittest.TestCase):
         source = (DOMAIN_SOURCE / "SeatTrialSteps.cs").read_text(encoding="utf-8")
         self.assertIn("All = SeatTrialRows.Rows.Concat(MarshalTrialRows.Rows)", source)
         self.assertIn("Known = All.Concat(CrewTrialRows.Rows).Concat(StaminaTrialRows.Rows).Concat(SpiderTrialRows.Rows)"
-                      ".Concat(WargTrialRows.Rows).ToList();", source)
-        self.assertEqual(trial.KNOWN_STEPS, trial.SEAT_STEPS + trial.MARSHAL_STEPS + trial.CREW_STEPS + trial.STAMINA_STEPS + trial.SPIDER_STEPS + trial.WARG_STEPS)
+                      ".Concat(WargTrialRows.Rows).Concat(ChariotTrialRows.Rows).ToList();", source)
+        self.assertEqual(trial.KNOWN_STEPS, trial.SEAT_STEPS + trial.MARSHAL_STEPS + trial.CREW_STEPS + trial.STAMINA_STEPS + trial.SPIDER_STEPS + trial.WARG_STEPS + trial.CHARIOT_STEPS)
         self.assertEqual(len(set(trial.KNOWN_STEPS)), len(trial.KNOWN_STEPS), "no step name is shared by two features")
 
     def test_a_crew_step_beside_a_step_other_than_enter_is_refused_as_the_game_refuses_it(self):
@@ -1255,6 +1255,65 @@ class WargStepTests(unittest.TestCase):
         source = (REPO / "Main" / "Features" / "Warg" / "WargTrialRows.cs").read_text(encoding="utf-8")
         self.assertIn('Gaits = "warg_gaits"', source)
         self.assertEqual(trial.WARG_STEPS, ("warg_gaits",))
+
+
+class ChariotStepTests(unittest.TestCase):
+    """The chariot step: known by name, left out of a run with no step list, and refused beside any step but enter."""
+
+    CHARIOT_RUN = ("enter", "chariot_gaits")
+
+    def test_the_chariot_steps_are_the_chariot_row_lists_names_in_order(self):
+        source = (REPO / "Main" / "Features" / "Chariot" / "ChariotTrialRows.cs").read_text(encoding="utf-8")
+        names = dict(re.findall(r'const string (\w+) = "(\w+)"', source))
+        rows = tuple(names[key] for key in re.findall(r"new SeatTrialStep\((\w+),", source))
+        self.assertEqual(rows, trial.CHARIOT_STEPS)
+
+    def test_a_run_with_no_step_list_arms_no_chariot_step(self):
+        self.assertFalse(set(trial.CHARIOT_STEPS) & set(trial.STEPS))
+        self.assertFalse(set(trial.normalised_steps(None)) & set(trial.CHARIOT_STEPS))
+
+    def test_a_named_chariot_step_is_accepted_with_enter_and_put_in_the_tables_order(self):
+        self.assertEqual(trial.normalised_steps(" Chariot_Gaits , ENTER "), self.CHARIOT_RUN)
+
+    def test_the_chariot_step_beside_a_step_other_than_enter_is_refused_as_the_game_refuses_it(self):
+        for text, other in (("enter,fly,chariot_gaits", "fly"), ("chariot_gaits,enter,let_go_on_death", "let_go_on_death"), ("enter,crew_mumakil,chariot_gaits", "crew_mumakil"),
+                            ("enter,stamina_gate,chariot_gaits", "stamina_gate"), ("chariot_gaits,hero_falls,enter", "hero_falls")):
+            with self.subTest(steps=text):
+                with self.assertRaisesRegex(ValueError, "chariot step runs with enter only.*" + other):
+                    trial.normalised_steps(text)
+        self.assertIn("a chariot step runs with 'enter' only", (DOMAIN_SOURCE / "SeatTrialSteps.cs").read_text(encoding="utf-8"))
+
+    def test_the_chariot_step_beside_the_spider_or_the_warg_step_is_refused(self):
+        # The spider and the warg rules run before the chariot rule, so it is their message that names the chariot step.
+        for text, earlier in (("enter,spider_gaits,chariot_gaits", "spider"), ("enter,warg_gaits,chariot_gaits", "warg")):
+            with self.subTest(steps=text):
+                with self.assertRaisesRegex(ValueError, "a " + earlier + " step runs with enter only.*chariot_gaits"):
+                    trial.normalised_steps(text)
+
+    def test_an_unknown_step_is_refused_and_the_text_names_the_chariot_step(self):
+        with self.assertRaisesRegex(ValueError, "unknown step: chariot_gait; known: .*chariot_gaits"):
+            trial.normalised_steps("enter,chariot_gait")
+
+    def test_the_help_of_steps_names_the_chariot_step(self):
+        action = next(a for a in trial.build_parser()._actions if a.dest == "steps")
+        for step in trial.CHARIOT_STEPS:
+            self.assertIn(step, action.help)
+
+    def test_the_picture_name_is_one_the_runner_turns_into_a_png(self):
+        step = (REPO / "Client" / "Features" / "Chariot" / "Trial" / "CommandTrialScript.Chariot.cs").read_text(encoding="utf-8")
+        # The runner's hud_*.bmp glob depends on the rule, and the doc's hud_chariot_gaits_<n>.png names on the step's own name.
+        self.assertIn("SeatTrialRules.PictureName(ChariotTrialRows.Gaits,", step)
+
+    def test_the_view_facts_of_the_line_do_not_change_how_the_runner_reads_it(self):
+        for facts in ("riders=6 view_pitch=0.05 view_distance=6.0 kind=Soldier", "riders=6 view_pitch=none view_distance=none kind=Soldier"):
+            with self.subTest(facts=facts):
+                match = trial.STEP_LINE.search(pass_line("chariot_gaits", facts))
+                self.assertEqual(match.groups(), ("chariot_gaits", "PASS"))
+
+    def test_the_docstring_points_at_the_heading_of_the_feature_doc_for_the_chariot_step(self):
+        heading = "The chariot gait step of the command trial"
+        self.assertIn('"' + heading + '"', " ".join(trial.__doc__.split()))
+        self.assertIn("### " + heading, (REPO / "docs" / "features" / "chariot.md").read_text(encoding="utf-8"))
 
 
 if __name__ == "__main__":

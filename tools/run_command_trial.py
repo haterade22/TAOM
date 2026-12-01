@@ -36,6 +36,11 @@ The warg step (#1563) is not in that list either: --steps enter,warg_gaits adds 
 charges it and reports the wargs' top speed, speed limit and scale beside the horsemen's top speed. It cannot see which gait clip
 plays, so a PASS means the wargs ran, not that their gaits are right (docs/reference/lotrlome-warg-gait-changes.md).
 
+The chariot step is not in that list either: --steps enter,chariot_gaits adds six Wainrider Warlord chariot riders to the player's army against 300 melee orcs, holds the army,
+charges it, holds it again while the Seat follows one rider from close by, saves hud_chariot_gaits_*.png pictures and reports the team's speeds and which skeleton the mount
+used (skeleton, monster, visual, bones, scale). It names the troop, never a mount item: edit the deployed troop's Horse and HorseHarness to test another team
+(docs/features/chariot.md, "The chariot gait step of the command trial").
+
 The stamina steps (#1506) are not in that list either: --steps stamina_gate,stamina_walk,stamina_fight (stamina_gate alone, or with either or both of the others) turns the stamina rules on
 for the run, fields 300 orc fighters against the player's army and forces bands on soldiers (docs/features/stamina.md, "The stamina steps of the command
 trial"). They run beside no step of another feature. A failed taom.stamina.* check line or an [ERROR] line of the stamina feature fails every run of
@@ -139,7 +144,10 @@ SPIDER_STEPS = ("spider_gaits",)
 # The warg step (#1563), the step name of Main/Features/Warg/WargTrialRows.cs: twelve warg riders beside the army's horsemen against the crew battle's melee enemy,
 # held and charged. It runs only when --steps names it, beside enter and no other step.
 WARG_STEPS = ("warg_gaits",)
-KNOWN_STEPS = STEPS + CREW_STEPS + STAMINA_STEPS + SPIDER_STEPS + WARG_STEPS
+# The chariot step, the step name of Main/Features/Chariot/ChariotTrialRows.cs: six chariot riders in the player's army against the crew battle's melee enemy,
+# held, charged and held again while the Seat follows one of them from close by. It runs only when --steps names it, beside enter and no other step.
+CHARIOT_STEPS = ("chariot_gaits",)
+KNOWN_STEPS = STEPS + CREW_STEPS + STAMINA_STEPS + SPIDER_STEPS + WARG_STEPS + CHARIOT_STEPS
 # The two thrower steps each run in a battle of their own: the roster swaps javelineers in for the spearmen for the whole battle (SeatTrialRoster.PlayerFor).
 THROWER_STEPS = ("advance_throwers", "advance_throwers_vanilla")
 
@@ -242,7 +250,7 @@ def judge(done, report_json, log_text=None, steps=STEPS, checkout=None):
 
 def normalised_steps(text):
     """The steps in the table's order, names lower-cased and trimmed, duplicates dropped. None means every step of STEPS, which holds no crew and no stamina step.
-    A name not in the table raises ValueError, and so does a list that names a thrower step beside any other step, a crew step beside any step but enter, the spider step or the warg step beside any step but enter, or a stamina step beside any step but another stamina step (the game refuses those lists too: SeatTrialSteps.TryChoose). Prerequisites are the game's to check: it refuses to start on a list that skips one, and the done file says start_refused."""
+    A name not in the table raises ValueError, and so does a list that names a thrower step beside any other step, a crew step beside any step but enter, the spider step, the warg step or the chariot step beside any step but enter, or a stamina step beside any step but another stamina step (the game refuses those lists too: SeatTrialSteps.TryChoose). Prerequisites are the game's to check: it refuses to start on a list that skips one, and the done file says start_refused."""
     if text is None:
         return STEPS
     names = {name.strip().lower() for name in text.split(",") if name.strip()}
@@ -259,6 +267,9 @@ def normalised_steps(text):
     warg_beside = sorted(names - set(WARG_STEPS) - {"enter"})
     if names & set(WARG_STEPS) and warg_beside:
         raise ValueError("a warg step runs with enter only, in a battle of its own; it cannot share it with: " + ", ".join(warg_beside))
+    chariot_beside = sorted(names - set(CHARIOT_STEPS) - {"enter"})
+    if names & set(CHARIOT_STEPS) and chariot_beside:
+        raise ValueError("a chariot step runs with enter only, in a battle of its own; it cannot share it with: " + ", ".join(chariot_beside))
     beside = sorted(names - set(CREW_STEPS) - {"enter"})
     if names & set(CREW_STEPS) and beside:
         raise ValueError("a crew step runs with enter only, in a battle of its own; it cannot share it with: " + ", ".join(beside))
@@ -283,7 +294,8 @@ def build_parser():
     parser.add_argument("--steps", help="a comma list of steps (default: all of " + ", ".join(STEPS) + "). The crew steps run only when named, each with enter: "
                         + ", ".join(CREW_STEPS) + ". The stamina steps run only when named, beside each other and no other step: " + ", ".join(STAMINA_STEPS)
                         + ". The spider step runs only when named, with enter and no other step: " + ", ".join(SPIDER_STEPS)
-                        + ". The warg step runs only when named, with enter and no other step: " + ", ".join(WARG_STEPS))
+                        + ". The warg step runs only when named, with enter and no other step: " + ", ".join(WARG_STEPS)
+                        + ". The chariot step runs only when named, with enter and no other step: " + ", ".join(CHARIOT_STEPS))
     return parser
 
 
