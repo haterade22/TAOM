@@ -141,8 +141,8 @@ class CheckAndApplyTests(Tree):
         # The engine applies a scale by bone index of horse_skeleton, which lands on the wrong bones of the chariot rig.
         self.assertNotIn("skeleton_scale", dc.ITEMS_BLOCK)
 
-    def test_the_ram_team_turns_wider_than_the_rhun_chariot(self):
-        # The maintainer's word of 2026-12-01: the dwarven machine is harder to steer, so maneuver 20 against 25.
+    def test_the_ram_team_row_has_speed_70_and_maneuver_20(self):
+        # The maintainer's word of 2026-12-01: the dwarven machine is slower and harder to steer than the Rhun chariot.
         root = ET.fromstring("<Items>" + dc.ITEMS_BLOCK + "</Items>")
         horse = root.find("Item[@id='taom_ram_chariot_a']/ItemComponent/Horse")
         self.assertEqual((horse.get("maneuver"), horse.get("speed")), ("20", "70"))
@@ -532,6 +532,17 @@ class LiveArmoryTests(unittest.TestCase):
         self.assertNotIn("PARSE FAILED", text)
         self.assertNotIn("PROBLEM:", text)
         self.assertEqual([line for line in text.splitlines() if line.startswith("PACKAGE:")], [])
+
+    def test_the_live_rhun_chariot_keeps_its_tuning_and_the_ram_team_turns_wider(self):
+        # No tool writes taom_chariot_a, so this test is the repo's record of its live Horse values (speed 75 since
+        # 2026-12-01, the maintainer). An Armory reinstall resets them, and this test then fails: type them back by hand.
+        with open(self.live["horses"], "rb") as fh:
+            root = ET.fromstring(fh.read().lstrip(BOM))
+        horse = {item.get("id"): item.find("ItemComponent/Horse") for item in root.iter("Item")
+                 if item.get("id") in ("taom_chariot_a", "taom_ram_chariot_a")}
+        rhun = horse["taom_chariot_a"]
+        self.assertEqual((rhun.get("maneuver"), rhun.get("speed"), rhun.get("charge_damage")), ("25", "75", "80"))
+        self.assertLess(int(horse["taom_ram_chariot_a"].get("maneuver")), int(rhun.get("maneuver")))
 
     def test_remove_then_apply_on_a_copy_of_the_live_files_gives_the_live_bytes_back(self):
         # The restore after a reinstall, on the real documents: their anchor item holds an <ItemComponent>.
