@@ -185,7 +185,8 @@ public class MarksmanWiringTests
         Assert.AreEqual(0.05, (double)functions["bowman"]!["armorPiercing"]!["share"]!, 1e-9);
         Assert.IsTrue((double)functions["bowman"]!["armorPiercing"]!["share"]! < (double)functions["crossbowman"]!["armorPiercing"]!["share"]!, "a bow pierces less than a crossbow");
         Assert.AreEqual(8.0, (double)functions["bowman"]!["marksman"]!["reloadPercent"]!, 1e-9);
-        Assert.AreEqual(15.0, (double)functions["horse_archer"]!["marksman"]!["accuracyPercent"]!, 1e-9);
+        Assert.AreEqual(10.0, (double)functions["horse_archer"]!["marksman"]!["reloadPercent"]!, 1e-9);
+        Assert.IsNull(functions["horse_archer"]!["marksman"]!["accuracyPercent"], "the maintainer, 2026-11-30: a horse archer reloads faster and has no accuracy bonus");
         Assert.AreEqual(1.15, (double)functions["horse_archer"]!["stamina"]!["pool"]!, 1e-9);
         Assert.AreEqual(1.1, (double)functions["horse_archer"]!["stamina"]!["regen"]!, 1e-9);
         Assert.AreEqual(30.0, (double)functions["melee_cavalry"]!["resist"]!["dismountPercent"]!, 1e-9);

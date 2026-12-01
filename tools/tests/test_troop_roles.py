@@ -267,7 +267,10 @@ class TroopRolesTests(unittest.TestCase):
 
     def test_every_override_in_the_repo_names_a_real_troop_and_a_real_role(self):
         hand = tr.load_hand_file()
+        # A troop of the troop files, or a character the hand file gives a role by race or mount (a Fords
+        # of War war beast troop): the two sets the tool itself accepts an override for.
         ids = {npc.get("id") for _, npc in tr.troop_elements(tr.MODULEDATA_DIR)}
+        ids |= set(tr.fixed_roles(tr.MODULEDATA_DIR, hand)[0])
         for name, row in hand["overrides"].items():
             self.assertIn(name, ids)
             self.assertIn(row.get("function", "line"), tr.FUNCTIONS)

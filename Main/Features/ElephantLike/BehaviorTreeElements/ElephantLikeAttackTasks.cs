@@ -3,6 +3,7 @@ using BehaviorTrees;
 using BehaviorTrees.Nodes;
 using BehaviorTreeWrapper.BlackBoardClasses;
 using TAOM.Features.AdvancedCombat;
+using TAOM.Features.TroopRoles.Hooks;
 using TaleWorlds.Core;
 using TaleWorlds.Library;
 using TaleWorlds.MountAndBlade;
@@ -21,6 +22,7 @@ public abstract class ElephantLikeAttackTaskBase : BTTask, IBTBannerlordBase, IB
 {
     private readonly MBList<Agent> _scratch = new();
     private IElephantLikeAttackService _service;
+    private float _roleCharge = 1f;
 
     /// <summary>The creature's boundary tuning (ranges, clips, service resolver).</summary>
     protected readonly ElephantLikeCombatProfile Profile;
@@ -56,6 +58,7 @@ public abstract class ElephantLikeAttackTaskBase : BTTask, IBTBannerlordBase, IB
         StampCooldown(DateTime.UtcNow);
 
         _service ??= Profile.ResolveService();
+        _roleCharge = AttackKind == ElephantLikeAttackKind.Trample ? TroopRoleHooks.TrampleCharge(rider) : 1f;
         Mission.Current.GetNearbyAgents(creature.Position.AsVec2, Profile.TrampleRadius * Profile.ReachScaleOf(creature), _scratch);
         Agent single = null;
         var pick = new SingleVictimPick();
@@ -92,6 +95,8 @@ public abstract class ElephantLikeAttackTaskBase : BTTask, IBTBannerlordBase, IB
         // face the creature: one raised toward another enemy does not cover a charge from behind.
         bool blocking = CustomAttacksUtils.ShieldBlocks(victim, creature.Position);
         float riderMultiplier = Profile.RiderMultiplier?.Invoke(rider) ?? 1f;
+        if (!blocking)
+            riderMultiplier *= _roleCharge;
         int damage = _service.ComputeInflictedDamage(AttackKind, blocking, MBRandom.RandomFloat, riderMultiplier);
         Agent owner = rider.IsActive() ? rider : creature;
         CustomAttacksUtils.TakeDamage(victim, owner, damage, Profile.TrampleBlowMagnitude, knockDown: !blocking, damageType: Profile.DamageType,

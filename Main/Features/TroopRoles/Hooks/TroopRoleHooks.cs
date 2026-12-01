@@ -14,7 +14,7 @@ namespace TAOM.Features.TroopRoles.Hooks;
 /// is open it adds one Interlocked count per event to <see cref="TroopRoleTelemetry"/>, which the mission end turns into the check lines.
 /// The damage hooks read the engine's blow, decline the blows no trait covers (a shield-blocked blow, a fall, a horse
 /// charge), and leave the arithmetic to <see cref="TroopRoleService"/>. Blows written outside the damage model
-/// (DamageCalculated set by a creature attack, a ford, Long Defeat or a cheat) never reach these hooks.
+/// (DamageCalculated set by a creature attack, a ford, Long Defeat or a cheat) never reach these hooks outside a Fords of War match, where FordsScriptedBlows sends them through the model; a war beast's trample asks <see cref="TrampleCharge"/> itself.
 /// </summary>
 public static partial class TroopRoleHooks
 {
