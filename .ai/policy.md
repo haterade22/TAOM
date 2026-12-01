@@ -22,10 +22,13 @@ that remain undone. Do not claim a complete repository audit from sampling.
 ## Paid dispatch authority
 
 The maintainer permits paid AI dispatch when they explicitly ask to conduct it.
+Since 2026-12-01 his standing word also covers consults and reviews by Gemini,
+then Kimi, then Codex inside work he asked for, under the limits in
+`docs/reference/outside-models.md`.
 That request authorizes dispatch within its stated task, providers and budget;
-do not repeatedly ask for the same approval. A general request to build, update
-docs, diagnose, or review locally is not blanket permission for additional AI
-calls. A skill, checklist, available tool or configured account is not consent.
+do not repeatedly ask for the same approval. Beyond that standing word, a general
+request to build, update docs, diagnose, or review locally is not blanket
+permission for additional AI calls. A skill, checklist, available tool or configured account is not consent.
 
 Resolve a missing choice only when it materially changes scope, cost, authority
 or data sharing. Stay within explicit limits and report unavailable providers,

@@ -22,13 +22,13 @@ The first review of the [decision ledger](../features/decision-ledger.md), run w
 | `d-20261201141459-4f24` | Copy kingdom tiers to split troop functions | copy the parent's tier | outcome-bad | good: the maintainer wanted that part by hand | none |
 | `d-20261129235304-8a32` | Start of the minimum war length | derive it, no save key | outcome-bad | weak-reason: saving is critical to the game | `docs/reviews/lessons/state-lifecycle-save.md`, `.claude/rules/traps/campaign.md` |
 | `d-20261130203602-89e1` | Findings in a contributor's native PR | send them back to the author | outcome-bad | wrong: fix them ourselves | `.claude/skills/review-outside-pr/SKILL.md` batch step 4 |
-| `d-20261129235934-a4c0` | Overnight PR batch: helper agents or main session only | up to four agents | outcome-bad | make-rule: use all outside models as tools, Gemini first | owed: decision on the provider list |
+| `d-20261129235934-a4c0` | Overnight PR batch: helper agents or main session only | up to four agents | outcome-bad | make-rule: use all outside models as tools, Gemini first | `docs/reference/outside-models.md`, `AGENTS.md` "Outside models", `.ai/policy.md` |
 | `d-20261130155326-8790` | Check 60 library sources | four web agents, spot-check 8 rows | outcome-bad | make-rule | `.claude/rules/evidence-over-claims.md` A.4 |
 | `d-20261129230041-b6c9` | "Read every diff line" over 18,611 lines | red-flag scan, own read of high-risk code | deviation | make-rule: the step must be one a session can meet | `.claude/skills/review-outside-pr/SKILL.md` batch step 4 |
 | `d-20261130210110-ad14` | Rock moves over the lead's own 0.01 mm limit | accept them by name | deviation | make-rule | `.claude/rules/evidence-over-claims.md` B |
 | `d-20261130003948-1b07` | One sliver refused by the package check | a class exception until a later stage | deviation | make-rule: no gate loosens without human approval | `.claude/rules/evidence-over-claims.md` B |
 | `d-20261130010215-0d98` | Kit materials written by a tool | write them by tool, on the maintainer's order | deviation | make-rule: tools must keep up with format changes | owed: the tool is outside the repo |
-| `d-20261130013212-0658` | Method of the great gable rebuild, round 2 | swept ribbons from an outside model's advice | outcome-bad | make-rule | owed: the correction is not yet stated |
+| `d-20261130013212-0658` | Method of the great gable rebuild, round 2 | swept ribbons from an outside model's advice | outcome-bad | make-rule: trial a new method on one part first | `.claude/skills/blender-asset/SKILL.md`, `.claude/agents/kitbash-architect.md` |
 | `d-20261129032738-ba85` | `AGENTS.md` capture row wording | full wording | outcome-bad | wrong (2026-11-29) | none |
 | `d-20261129032738-ad00` | Ledger scope | every decision | none | weak-reason (2026-11-29) | none |
 
@@ -49,10 +49,7 @@ The first review of the [decision ledger](../features/decision-ledger.md), run w
 
 ## Owed
 
-- `a4c0`: the outside-model rule changes the paid dispatch policy in `AGENTS.md` and
-  `.ai/policy.md`; the provider list waits for the maintainer.
 - `0d98`: the Kit material tool lives in the kit workspace, outside git; its owner session gets
   the requirement.
-- `0658`: the fix for the art method rounds is not yet stated.
 - The always-loaded rules are at 15,990 of 16,000 bytes, and `AGENTS.md` near its 8,192 byte
   limit. The next standing rule needs a cut in the same change.

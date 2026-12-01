@@ -11,6 +11,10 @@ owns it, and pass two gates before anything goes to the Modding Kit. The check t
 failure behind each check, the view set and the two templates are in
 [blender-asset-gates.md](../../../docs/features/blender-asset-gates.md).
 
+**A new method gets a trial first** (Mike, 2026-12-01): test a new build, sculpt or retopology
+method on one small part against its number target before a whole rebuild. Show him a result only
+when it meets its targets, or name each miss first.
+
 ## 1. Rules for a live session (Blender MCP)
 
 1. **Confirm the target before the first change.** Call `get_blendfile_summary_path_info` and
