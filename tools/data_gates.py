@@ -253,10 +253,10 @@ GATES = (
          ARMORY_GLOBS + ("*tools/apply_dwarf_chariot_armory.py", "*/troops/troops_erebor.xml",
                          "*/lotrlome_armory/assets/creature/chariot/*", "*/lotrlome_armory/assets/creature/ram/*"),
          ("python", "tools/apply_dwarf_chariot_armory.py", "--check"), ("docs/features/chariot.md",),
-         note="exit 1 when a reinstall dropped either unit's items (four in two units) or their names, a row "
-              "differs from the tool's, or a "
+         note="exit 1 when a reinstall dropped either unit's items (four in two units) or their names, or a "
               "mesh or material package is gone: --apply with the Kit and the game closed puts the rows back, the "
-              "Modding Kit writes the packages; exit 2 is NOT RUN (no install), exit 3 a crash"),
+              "Modding Kit writes the packages; exit 1 with DRIFT when a row differs from the tool's: --apply "
+              "refuses and a person decides; exit 2 is NOT RUN (no install), exit 3 a crash"),
     Gate("placeholder-weapons", "placeholder weapons, their spec, the melee tools, donors and carriers", PLACEHOLDER_GLOBS,
          ("python", "tools/generate_placeholder_weapons.py", "--verify"), ("docs/features/placeholder-weapons.md",),
          note="exit 1 when a generated file differs from the render or a placeholder is over its carriers' tier "

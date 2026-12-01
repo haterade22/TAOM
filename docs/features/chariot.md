@@ -191,7 +191,7 @@ directly, and vanilla rein/harness systems (`horse_harness_rein_skel`) work unmo
 | `monster_usage_sets.xml` | upstream-pack `chariot` usage set verbatim |
 | `action_sets.xslt` | `act_chariot_*` → `chariot_rider_*` rows injected into `as_human_warrior` (rider STANDS; same mechanism as the elephant block) + 4 mount actions → `chariot_mount_rider_from_right` |
 | `monster_usage_sets.xslt` | `mount_id="chariot"`: 6 mountings (chariot mount actions + vanilla horse dismounts), 8 falls + 8 strikes (vanilla `act_fall_rider_*`/`act_rider_only_fall_*`) |
-| `LOTRLOME_items/LOTRAOM_horses.xml` | `taom_chariot_a`: mesh `chariot_horse_brown` (a single mesh with BOTH horses, 54 active bones; the per-horse split was reverted, see above); AdditionalMeshes = mane + `chariot_harness_e_rein` + `chariot_ride` (NOT `chariot_ride_alt`: dead texture refs in the upstream pack itself); maneuver 25 / speed 75 / charge 80 (speed 55 / charge 90 until #615, 2026-09-17; speed 70 until 2026-12-01); `is_merchandise=false` |
+| `LOTRLOME_items/LOTRAOM_horses.xml` | `taom_chariot_a`: mesh `horse_chariot_brown` (the pack's two horse bodies in one mesh); AdditionalMeshes = `horse_mane_2_chariot`; the cart is the HorseHarness item (see "The rig since 2026-11-23"); maneuver 25 / speed 75 / charge 80 (speed 55 / charge 90 until #615, 2026-09-17; speed 70 until 2026-12-01); `is_merchandise=false`. No tool writes this row: `LiveArmoryTests` in `tools/tests/test_apply_dwarf_chariot_armory.py` fails when a reinstall resets its maneuver, speed or charge, and the values must then be typed back by hand |
 
 ## Configuration
 
@@ -199,18 +199,23 @@ No JSON/MCM config and no C#. Tuning lives in the item (`taom_chariot_a` Horse p
 speed 75, charge 80, riding difficulty 120) and the Monster XML.
 
 Speed 75 makes the Rhûn chariot the fastest mount. The best horse, `noble_horse_southern`, has 68.
-The rider's Riding skill multiplies the item speed (0.2 % a point, `DefaultSkillEffects` HorseSpeed),
-so a chariot crew with low Riding can still be slower than elite cavalry. The maintainer chose 75
-over 90 on 2026-12-01: with maneuver 25 and the engine's acceleration floor (`DefaultRidingModel`
-clamps it at 0.15), a faster chariot is expected to overshoot its target and loop wide under the AI
-(no game run has measured it yet). The ram
-chariot stays at 70, because rams are slow animals.
+The rider's Riding skill multiplies the item speed: 0.2 % a point in the campaign (`DefaultSkillEffects`
+HorseSpeed) and 0.1 % a point in a custom battle (`CustomBattleAgentStatCalculateModel`). So a chariot crew with
+low Riding can still be slower than elite cavalry. A charge hit grows with the square of the closing speed
+(`MissionCombatMechanicsHelper.ComputeBlowMagnitudeFromHorseCharge`), so at top speed the Rhûn chariot's charge is
+about 14 % stronger than at speed 70. The maintainer chose 75 over 90 on 2026-12-01: a faster chariot is expected
+to overshoot its target and loop wide under the AI. No game run has measured that. The ram chariot stays at 70,
+because rams are slow animals.
 
 The ram chariot's maneuver is 20, against 25 for the Rhûn chariot: the maintainer wanted the dwarven
-machine harder to control (2026-12-01). The item maneuver is the base of the agent's `MountManeuver`,
-which sets how tight the mount turns (`SandboxAgentStatCalculateModel`, v1.5.7). It also enters the
-acceleration value, but the ram crews already sit at or near the 0.15 floor: only the Steel Chariot
-crew (Riding 210) drops, from about 0.16 to 0.15. No game run has measured the wider turn yet.
+machine harder to control (2026-12-01). The item maneuver is the base of the agent's `MountManeuver`
+(`SandboxAgentStatCalculateModel`, v1.5.7). Native code reads that value, and that it sets how tight the mount
+turns is UNVERIFIED. The item maneuver also enters `DefaultRidingModel.CalculateAcceleration` (maneuver x 0.008 x
+(0.7 + 0.003 x (Riding - 1.5 x difficulty)), clamped to 0.15 to 0.7), and the engine stores the result in
+`TopSpeedReachDuration`. Of the ram crews, only the Steel Chariot crew (Riding 210) gets another value, about 0.16
+at maneuver 25 against 0.15 at 20; the Ram and War Chariot crews are at 0.15 with either maneuver. Which way native
+code reads this value for a mount (a higher value as a faster or as a slower start) is UNVERIFIED. No game run has
+measured the wider turn yet.
 
 ## Key Files
 
@@ -1408,7 +1413,18 @@ no missing mesh or material line in the log. Then, for each set, the two checks 
 - Move the camera away from the chariot until it is small on the screen, and back. Expect no cloth through the
   neck lames at any distance, no hole in a plate field and no sudden change of shape at a level switch.
 
+Owed for the speed and turn values (2026-12-01; no issue, waived by the maintainer): close the game fully first,
+because the Armory values load at start.
+
+- In a custom battle, put a Rhûn chariot troop and an Erebor ram chariot troop on open ground. Order both to charge,
+  then to turn. Expect the Rhûn chariot to outrun cavalry on `noble_horse_southern`, the ram chariot to turn in a
+  wider arc than the Rhûn chariot, and no chariot to circle wide past its target again and again.
+- Time both chariots from a stand to top speed. The time tells which way the engine reads the acceleration value of
+  a mount (see "Configuration").
+
 ## Changelog
+
+- 2026-12-01: The Rhûn chariot runs at speed 75, faster than any horse (the best has 68), and the dwarven ram chariot keeps 70. The ram chariot has maneuver 20 against the Rhûn chariot's 25, so it is meant to turn wider. Both values are in the live Armory; `tools/apply_dwarf_chariot_armory.py` holds the ram row, and a live test holds the Rhûn row. Owed: the turn, the start and the AI's handling at speed, in game. No issue, waived by the maintainer.
 
 - 2026-11-30: The chariots are on troops and in party templates, and every chariot mesh is a unique troop (the maintainer's word): nine troops, six Rhûn and three Erebor. Rhûn: the Raider-Chariot (level 26, set B), War-Chariot (31, set A), Sun-Chariot (36, set C), Swift-Chariot (41, set E) and Warlord Chariot (46, set D), one line from the Wain Footman. Khamûl's Black Chariot (46, set F) stands alone with no upgrade edge, wears the black set and the kit of Khamûl's Shadow Knight, is sold by the Elite Emissary and is granted by the Rhûn vassal reward. Erebor: the Ironpass Ram Chariot (36, chariot a), War Chariot (41, chariot b) and Steel Chariot (46, the lord's car `taom_chariot_armour_dwarf_d` in both battle sets), one line from the Ram-Breaker. The Wain Footman has three upgrade targets, the Wainrider Cavalry only Khan's Chosen, the Ram-Breaker two, and the Ram Vanguard only the Ram Marshal. Each troop pays its culture's special resource to upgrade into, to recruit and to keep (the maintainer's word). Lord, level 3 patrol and vassal reward templates of Rhûn, Erebor and Dol Guldur field the top chariots, at most two of one level in a template. The Ram Chariot has a party weight row (2.0). Accepted by the maintainer: Rhûn notables can offer the Raider-Chariot and the War-Chariot through volunteer growth, and the AI upgrader's branch share lets some lords field many chariots. The five Rhûn set harness rows are recorded in this doc for a reinstall. The lord's car's Armory row was applied to the live Armory with the tool's `--apply`, and `--check` passes. Owed: the look in game. No issue: waived for the chariot work.
 - 2026-11-28: The eye openings of the sun and lacquer sets are one piece with the face plate: a raised rim welded into the plate in place of a loose ring, and on the sun set no rectangular cut behind it (set C v32 and set D v30, meshes only, 19:28). The maintainer updated both in the Kit. Accepted by him: a thin dark line inside the top of the opening at steep angles, and a small strap tab beside two eyes of the sun set at LOD2. His look in the Kit is owed. This ends the work on the five Rhûn sets.
