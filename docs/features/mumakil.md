@@ -151,7 +151,7 @@ The mûmakil stays mount-locked, so a player only rides one they spawned on.
 
 - `MumakilAttackServiceTests` — 24 tests (IsCreatureMonster, ShouldEngage, IsOffCooldown, ComputeInflictedDamage),
   mirroring the elephant's. BT elements + mission behavior are tested via game (warg/elephant/ADR-008 precedent).
-- `VolunteerRecruitmentServiceTests.AllPooledTroopIds_HaradCreatureRiders_AreNeverPooled`: pins that the Mûmakil rider (and the elephant rider) are in no pool; the reachability exemption is `EmissaryOnlyCreatureRiders`.
+- `VolunteerRecruitmentServiceTests.AllPooledTroopIds_HaradCreatureRiders_AreNeverPooled`: pins that the Mûmakil rider (and the elephant rider) are in no pool; the reachability exemption is `EmissaryOnlyTroops`.
 
 ## How-to
 

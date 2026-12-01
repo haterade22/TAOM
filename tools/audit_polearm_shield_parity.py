@@ -163,6 +163,7 @@ KNOWN_FAILURES: dict[tuple[str, str], tuple[int, str]] = {
     ("ironpass_goat_charger", "sm_dwarf_iron_axe_b"): (4, "#1312: backup after the shield breaks"),
     ("ironpass_ram_breaker", "sm_dwarf_iron_axe_b"): (2, "#1312: backup after the shield breaks"),
     ("ironpass_ram_breaker", "sm_dwarf_iron_axe_c"): (2, "#1312: backup after the shield breaks"),
+    ("ironpass_ram_chariot", "sm_dwarf_iron_axe_c"): (2, "#1312 policy, new troop 2026-11-30: kit of ironpass_war_chariot"),
     ("ironpass_ram_herder", "sm_dwarf_iron_axe_a"): (4, "#1312: backup after the shield breaks"),
     ("ironpass_ram_marshal", "sm_dwarf_iron_axe_c"): (4, "#1312: backup after the shield breaks"),
     ("ironpass_ram_rider", "sm_dwarf_iron_axe_a"): (4, "#1312: backup after the shield breaks"),

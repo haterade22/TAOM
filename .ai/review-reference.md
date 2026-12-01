@@ -286,6 +286,7 @@ refutes a finding that can come back.
 
 - `LanguageFileCoverageTests.EveryLanguage_DeclaresARowForEveryEnglishKey` red for the change's own new keys, and no rows for them under `Languages/<LANG>/`: the translation files are the project lead's and feature work must not seed them (`.claude/skills/localize/SKILL.md`). The duty a change does have is its keys in `docs/localization/translation-backlog.md`: report a miss there.
 - A feature without a `tools/ingame_checks/<issue>.toml` manifest when it has no issue number and `0.toml` is another feature's draft: only one draft can exist at a time (`docs/features/ingame-verdicts.md`). Whether such a feature still owes `IOutcomeLog` lines is undecided (two reviewers each way, 2026-11-28): report it as a question for the maintainer.
+- Khand (`battania`) lords and level 3 patrols fielding Rhûn troops: Khand binds `kingdom_hero_party_rhun_template` and `patrol_party_rhun_template_level_3` on purpose (`spcultures.xslt`, "the established sharing target for Khand"), and no Rhûn clan uses that template, because all 19 bind their own `kingdom_hero_party_rhun_khuzait_N_template`. A troop meant for Rhûn lords goes in a clan template; one in the shared template reaches Khand only.
 
 ### When reviewing `.claude/` harness changes (not C# features)
 - Check whether claims about Claude Code's load semantics are verified — official docs at https://code.claude.com/docs/en/skills and /docs/en/hooks and /docs/en/memory are authoritative.

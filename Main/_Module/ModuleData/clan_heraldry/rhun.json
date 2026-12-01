@@ -14,7 +14,7 @@
         {
           "troop": "easterling_recruit",
           "min": 2,
-          "max": 16
+          "max": 15
         },
         {
           "troop": "balcoth_volunteer",
@@ -54,7 +54,7 @@
         {
           "troop": "dragon_wrath_archer",
           "min": 0,
-          "max": 15
+          "max": 14
         },
         {
           "troop": "kharaghul_youth",
@@ -64,7 +64,7 @@
         {
           "troop": "kharaghul_ashkur_nokor",
           "min": 0,
-          "max": 15
+          "max": 14
         },
         {
           "troop": "kharaghul_horse_scout",
@@ -74,7 +74,22 @@
         {
           "troop": "kharaghul_keshig",
           "min": 0,
-          "max": 15
+          "max": 14
+        },
+        {
+          "troop": "wainrider_swift_chariot",
+          "min": 0,
+          "max": 2
+        },
+        {
+          "troop": "wainrider_warlord_chariot",
+          "min": 0,
+          "max": 1
+        },
+        {
+          "troop": "rhun_khamul_black_chariot",
+          "min": 0,
+          "max": 1
         }
       ],
       "template_id": "kingdom_hero_party_rhun_khuzait_1_template"
@@ -89,7 +104,7 @@
         {
           "troop": "balcoth_volunteer",
           "min": 2,
-          "max": 15
+          "max": 14
         },
         {
           "troop": "far_rhun_levy",
@@ -134,7 +149,7 @@
         {
           "troop": "black_sun_longbowman",
           "min": 0,
-          "max": 14
+          "max": 13
         },
         {
           "troop": "far_rhun_horseman",
@@ -144,7 +159,7 @@
         {
           "troop": "loke_rim_gilded_cataphract",
           "min": 0,
-          "max": 14
+          "max": 13
         },
         {
           "troop": "balcoth_horse_archer",
@@ -155,6 +170,16 @@
           "troop": "kharaghul_karash_keshig",
           "min": 0,
           "max": 13
+        },
+        {
+          "troop": "wainrider_swift_chariot",
+          "min": 0,
+          "max": 2
+        },
+        {
+          "troop": "wainrider_warlord_chariot",
+          "min": 0,
+          "max": 1
         }
       ],
       "template_id": "kingdom_hero_party_rhun_khuzait_10_template"
@@ -169,7 +194,7 @@
         {
           "troop": "far_rhun_levy",
           "min": 2,
-          "max": 14
+          "max": 13
         },
         {
           "troop": "sagarun_deckhand",
@@ -189,7 +214,7 @@
         {
           "troop": "loke_rim_maceman",
           "min": 0,
-          "max": 14
+          "max": 13
         },
         {
           "troop": "easterling_skirmisher_new",
@@ -214,7 +239,7 @@
         {
           "troop": "sagarun_storm_helmed_naffatun",
           "min": 0,
-          "max": 13
+          "max": 12
         },
         {
           "troop": "sagarun_storm_marked_arbalest",
@@ -240,6 +265,16 @@
           "troop": "kharaghul_keshig",
           "min": 0,
           "max": 12
+        },
+        {
+          "troop": "wainrider_swift_chariot",
+          "min": 0,
+          "max": 2
+        },
+        {
+          "troop": "wainrider_warlord_chariot",
+          "min": 0,
+          "max": 1
         }
       ],
       "template_id": "kingdom_hero_party_rhun_khuzait_11_template"
@@ -279,7 +314,7 @@
         {
           "troop": "sagarun_storm_marked_arbalest",
           "min": 0,
-          "max": 15
+          "max": 14
         },
         {
           "troop": "far_rhun_cavalry",
@@ -304,7 +339,7 @@
         {
           "troop": "darkhun_knight",
           "min": 0,
-          "max": 15
+          "max": 14
         },
         {
           "troop": "balcoth_horse_archer",
@@ -314,7 +349,17 @@
         {
           "troop": "kharaghul_karash_keshig",
           "min": 0,
-          "max": 15
+          "max": 14
+        },
+        {
+          "troop": "wainrider_swift_chariot",
+          "min": 0,
+          "max": 2
+        },
+        {
+          "troop": "wainrider_warlord_chariot",
+          "min": 0,
+          "max": 1
         }
       ],
       "template_id": "kingdom_hero_party_rhun_khuzait_12_template"
@@ -359,12 +404,12 @@
         {
           "troop": "loke_rim_gilded_marksman",
           "min": 0,
-          "max": 17
+          "max": 16
         },
         {
           "troop": "dragon_wrath_longbowman",
           "min": 0,
-          "max": 17
+          "max": 16
         },
         {
           "troop": "kharaghul_horse_master",
@@ -374,7 +419,7 @@
         {
           "troop": "dragon_wrath_ash_knight",
           "min": 0,
-          "max": 17
+          "max": 16
         },
         {
           "troop": "wainrider_khans_chosen",
@@ -385,6 +430,16 @@
           "troop": "kharaghul_keshig",
           "min": 0,
           "max": 16
+        },
+        {
+          "troop": "wainrider_swift_chariot",
+          "min": 0,
+          "max": 2
+        },
+        {
+          "troop": "wainrider_warlord_chariot",
+          "min": 0,
+          "max": 1
         }
       ],
       "template_id": "kingdom_hero_party_rhun_khuzait_13_template"
@@ -399,7 +454,7 @@
         {
           "troop": "rhun_militia_spearman",
           "min": 2,
-          "max": 14
+          "max": 13
         },
         {
           "troop": "black_sun_trainee",
@@ -414,7 +469,7 @@
         {
           "troop": "black_sun_executioner",
           "min": 0,
-          "max": 14
+          "max": 13
         },
         {
           "troop": "easterling_archer_new",
@@ -444,7 +499,7 @@
         {
           "troop": "dragon_wrath_longbowman",
           "min": 0,
-          "max": 13
+          "max": 12
         },
         {
           "troop": "black_sun_marksman",
@@ -470,6 +525,16 @@
           "troop": "kharaghul_karash_keshig",
           "min": 0,
           "max": 12
+        },
+        {
+          "troop": "wainrider_swift_chariot",
+          "min": 0,
+          "max": 2
+        },
+        {
+          "troop": "wainrider_warlord_chariot",
+          "min": 0,
+          "max": 1
         }
       ],
       "template_id": "kingdom_hero_party_rhun_khuzait_14_template"
@@ -484,67 +549,72 @@
         {
           "troop": "black_sun_trainee",
           "min": 2,
-          "max": 16
+          "max": 17
         },
         {
           "troop": "darkhun_recruit",
           "min": 2,
-          "max": 16
+          "max": 17
         },
         {
           "troop": "wain_footman",
           "min": 1,
-          "max": 15
+          "max": 16
         },
         {
           "troop": "black_sun_raider",
           "min": 1,
-          "max": 15
+          "max": 16
         },
         {
           "troop": "darkhun_guard",
           "min": 0,
-          "max": 14
+          "max": 15
         },
         {
           "troop": "loke_rim_bowman",
           "min": 2,
-          "max": 16
+          "max": 17
         },
         {
           "troop": "black_sun_scout",
           "min": 2,
-          "max": 16
+          "max": 17
         },
         {
           "troop": "sagarun_naffatun",
           "min": 1,
-          "max": 15
+          "max": 16
         },
         {
           "troop": "black_sun_marksman",
           "min": 0,
-          "max": 15
+          "max": 16
         },
         {
           "troop": "easterling_cavalry_new",
           "min": 2,
-          "max": 16
+          "max": 17
         },
         {
           "troop": "wainrider_swift_chariot",
           "min": 0,
-          "max": 15
+          "max": 2
         },
         {
           "troop": "kharaghul_horse_scout",
           "min": 2,
-          "max": 16
+          "max": 17
         },
         {
           "troop": "kharaghul_keshig",
           "min": 0,
-          "max": 15
+          "max": 16
+        },
+        {
+          "troop": "wainrider_warlord_chariot",
+          "min": 0,
+          "max": 1
         }
       ],
       "template_id": "kingdom_hero_party_rhun_khuzait_15_template"
@@ -559,7 +629,7 @@
         {
           "troop": "darkhun_recruit",
           "min": 2,
-          "max": 15
+          "max": 14
         },
         {
           "troop": "balcoth_footman",
@@ -604,7 +674,7 @@
         {
           "troop": "dragon_wrath_ash_marksman",
           "min": 0,
-          "max": 14
+          "max": 13
         },
         {
           "troop": "darkhun_horseman",
@@ -614,7 +684,7 @@
         {
           "troop": "darkhun_cultist_knight",
           "min": 0,
-          "max": 14
+          "max": 13
         },
         {
           "troop": "balcoth_horse_archer",
@@ -625,6 +695,16 @@
           "troop": "kharaghul_karash_keshig",
           "min": 0,
           "max": 13
+        },
+        {
+          "troop": "wainrider_swift_chariot",
+          "min": 0,
+          "max": 2
+        },
+        {
+          "troop": "wainrider_warlord_chariot",
+          "min": 0,
+          "max": 1
         }
       ],
       "template_id": "kingdom_hero_party_rhun_khuzait_16_template"
@@ -639,7 +719,7 @@
         {
           "troop": "balcoth_footman",
           "min": 2,
-          "max": 14
+          "max": 13
         },
         {
           "troop": "far_rhun_footman",
@@ -659,7 +739,7 @@
         {
           "troop": "loke_rim_gilded_shieldguard",
           "min": 0,
-          "max": 14
+          "max": 13
         },
         {
           "troop": "wainrider_veteran_archer",
@@ -684,7 +764,7 @@
         {
           "troop": "black_sun_chosen_marksman",
           "min": 0,
-          "max": 13
+          "max": 12
         },
         {
           "troop": "dragon_wrath_obsidian_warbow",
@@ -710,6 +790,16 @@
           "troop": "kharaghul_keshig",
           "min": 0,
           "max": 12
+        },
+        {
+          "troop": "wainrider_swift_chariot",
+          "min": 0,
+          "max": 2
+        },
+        {
+          "troop": "wainrider_warlord_chariot",
+          "min": 0,
+          "max": 1
         }
       ],
       "template_id": "kingdom_hero_party_rhun_khuzait_17_template"
@@ -724,67 +814,72 @@
         {
           "troop": "far_rhun_footman",
           "min": 2,
-          "max": 16
+          "max": 17
         },
         {
           "troop": "sagarun_watchman",
           "min": 2,
-          "max": 16
+          "max": 17
         },
         {
           "troop": "balcoth_veteran_axeman",
           "min": 1,
-          "max": 15
+          "max": 16
         },
         {
           "troop": "loke_rim_gilded_champion",
           "min": 0,
-          "max": 14
+          "max": 15
         },
         {
           "troop": "easterling_bowman",
           "min": 2,
-          "max": 16
+          "max": 17
         },
         {
           "troop": "dragon_wrath_obsidian_warbow",
           "min": 0,
-          "max": 15
+          "max": 16
         },
         {
           "troop": "kharaghul_youth",
           "min": 2,
-          "max": 16
+          "max": 17
         },
         {
           "troop": "far_rhun_horseman",
           "min": 2,
-          "max": 16
+          "max": 17
         },
         {
           "troop": "darkhun_veteran_cavalry",
           "min": 1,
-          "max": 15
+          "max": 16
         },
         {
           "troop": "easterling_veteran_cavalry",
           "min": 1,
-          "max": 15
+          "max": 16
         },
         {
           "troop": "wainrider_warlord_chariot",
           "min": 0,
-          "max": 15
+          "max": 1
         },
         {
           "troop": "balcoth_horse_archer",
           "min": 2,
-          "max": 16
+          "max": 17
         },
         {
           "troop": "kharaghul_karash_keshig",
           "min": 0,
-          "max": 15
+          "max": 16
+        },
+        {
+          "troop": "wainrider_swift_chariot",
+          "min": 0,
+          "max": 2
         }
       ],
       "template_id": "kingdom_hero_party_rhun_khuzait_18_template"
@@ -829,12 +924,12 @@
         {
           "troop": "dragon_wrath_archer",
           "min": 0,
-          "max": 17
+          "max": 16
         },
         {
           "troop": "black_sun_longbowman",
           "min": 0,
-          "max": 17
+          "max": 16
         },
         {
           "troop": "easterling_veteran_cavalry",
@@ -844,7 +939,7 @@
         {
           "troop": "kharaghul_ashkur_nokor",
           "min": 0,
-          "max": 17
+          "max": 16
         },
         {
           "troop": "loke_rim_gilded_cataphract",
@@ -855,6 +950,16 @@
           "troop": "kharaghul_keshig",
           "min": 0,
           "max": 16
+        },
+        {
+          "troop": "wainrider_swift_chariot",
+          "min": 0,
+          "max": 2
+        },
+        {
+          "troop": "wainrider_warlord_chariot",
+          "min": 0,
+          "max": 1
         }
       ],
       "template_id": "kingdom_hero_party_rhun_khuzait_19_template"
@@ -869,7 +974,7 @@
         {
           "troop": "easterling_footman_new",
           "min": 2,
-          "max": 14
+          "max": 13
         },
         {
           "troop": "loke_rim_initiate",
@@ -884,7 +989,7 @@
         {
           "troop": "wain_darkhan",
           "min": 0,
-          "max": 14
+          "max": 13
         },
         {
           "troop": "easterling_skirmisher_new",
@@ -914,7 +1019,7 @@
         {
           "troop": "black_sun_longbowman",
           "min": 0,
-          "max": 13
+          "max": 12
         },
         {
           "troop": "sagarun_storm_helmed_naffatun",
@@ -940,6 +1045,16 @@
           "troop": "kharaghul_karash_keshig",
           "min": 0,
           "max": 12
+        },
+        {
+          "troop": "wainrider_swift_chariot",
+          "min": 0,
+          "max": 2
+        },
+        {
+          "troop": "wainrider_warlord_chariot",
+          "min": 0,
+          "max": 1
         }
       ],
       "template_id": "kingdom_hero_party_rhun_khuzait_2_template"
@@ -994,7 +1109,7 @@
         {
           "troop": "sagarun_storm_helmed_naffatun",
           "min": 0,
-          "max": 15
+          "max": 14
         },
         {
           "troop": "far_rhun_cavalry",
@@ -1004,7 +1119,7 @@
         {
           "troop": "dragon_wrath_lancer",
           "min": 0,
-          "max": 15
+          "max": 14
         },
         {
           "troop": "kharaghul_horse_scout",
@@ -1014,7 +1129,17 @@
         {
           "troop": "kharaghul_keshig",
           "min": 0,
-          "max": 15
+          "max": 14
+        },
+        {
+          "troop": "wainrider_swift_chariot",
+          "min": 0,
+          "max": 2
+        },
+        {
+          "troop": "wainrider_warlord_chariot",
+          "min": 0,
+          "max": 1
         }
       ],
       "template_id": "kingdom_hero_party_rhun_khuzait_3_template"
@@ -1029,7 +1154,7 @@
         {
           "troop": "wain_youngblood",
           "min": 2,
-          "max": 15
+          "max": 14
         },
         {
           "troop": "rhun_militia_veteran_spearman",
@@ -1074,7 +1199,7 @@
         {
           "troop": "sagarun_storm_marked_arbalest",
           "min": 0,
-          "max": 14
+          "max": 13
         },
         {
           "troop": "far_rhun_horse_master",
@@ -1084,7 +1209,7 @@
         {
           "troop": "darkhun_knight",
           "min": 0,
-          "max": 14
+          "max": 13
         },
         {
           "troop": "balcoth_horse_archer",
@@ -1095,6 +1220,16 @@
           "troop": "kharaghul_karash_keshig",
           "min": 0,
           "max": 13
+        },
+        {
+          "troop": "wainrider_swift_chariot",
+          "min": 0,
+          "max": 2
+        },
+        {
+          "troop": "wainrider_warlord_chariot",
+          "min": 0,
+          "max": 1
         }
       ],
       "template_id": "kingdom_hero_party_rhun_khuzait_4_template"
@@ -1109,7 +1244,7 @@
         {
           "troop": "rhun_militia_veteran_spearman",
           "min": 2,
-          "max": 14
+          "max": 13
         },
         {
           "troop": "black_sun_footman",
@@ -1129,7 +1264,7 @@
         {
           "troop": "dragon_wrath_ash_shieldguard",
           "min": 0,
-          "max": 14
+          "max": 13
         },
         {
           "troop": "easterling_archer_new",
@@ -1154,7 +1289,7 @@
         {
           "troop": "loke_rim_gilded_marksman",
           "min": 0,
-          "max": 13
+          "max": 12
         },
         {
           "troop": "dragon_wrath_longbowman",
@@ -1180,6 +1315,16 @@
           "troop": "kharaghul_keshig",
           "min": 0,
           "max": 12
+        },
+        {
+          "troop": "wainrider_swift_chariot",
+          "min": 0,
+          "max": 2
+        },
+        {
+          "troop": "wainrider_warlord_chariot",
+          "min": 0,
+          "max": 1
         }
       ],
       "template_id": "kingdom_hero_party_rhun_khuzait_5_template"
@@ -1219,7 +1364,7 @@
         {
           "troop": "dragon_wrath_longbowman",
           "min": 0,
-          "max": 15
+          "max": 14
         },
         {
           "troop": "easterling_cavalry_new",
@@ -1244,7 +1389,7 @@
         {
           "troop": "wainrider_khans_chosen",
           "min": 0,
-          "max": 15
+          "max": 14
         },
         {
           "troop": "balcoth_horse_archer",
@@ -1254,7 +1399,17 @@
         {
           "troop": "kharaghul_karash_keshig",
           "min": 0,
-          "max": 15
+          "max": 14
+        },
+        {
+          "troop": "wainrider_swift_chariot",
+          "min": 0,
+          "max": 2
+        },
+        {
+          "troop": "wainrider_warlord_chariot",
+          "min": 0,
+          "max": 1
         }
       ],
       "template_id": "kingdom_hero_party_rhun_khuzait_6_template"
@@ -1269,62 +1424,67 @@
         {
           "troop": "darkhun_veteran_infantry",
           "min": 1,
-          "max": 17
+          "max": 19
         },
         {
           "troop": "far_rhun_iron_legionary",
           "min": 1,
-          "max": 17
+          "max": 18
         },
         {
           "troop": "balcoth_axeman",
           "min": 1,
-          "max": 17
+          "max": 18
         },
         {
           "troop": "dragon_wrath_obsidian_shieldmaster",
           "min": 0,
-          "max": 16
+          "max": 17
         },
         {
           "troop": "dragon_wrath_obsidian_war_reaver",
           "min": 0,
-          "max": 16
+          "max": 17
         },
         {
           "troop": "sagarun_arbalest",
           "min": 1,
-          "max": 17
+          "max": 18
         },
         {
           "troop": "black_sun_marksman",
           "min": 0,
-          "max": 17
+          "max": 19
         },
         {
           "troop": "dragon_wrath_ash_marksman",
           "min": 0,
-          "max": 17
+          "max": 19
         },
         {
           "troop": "kharaghul_nokor",
           "min": 1,
-          "max": 17
+          "max": 18
         },
         {
           "troop": "wainrider_swift_chariot",
           "min": 0,
-          "max": 17
+          "max": 2
         },
         {
           "troop": "darkhun_cultist_knight",
           "min": 0,
-          "max": 16
+          "max": 17
         },
         {
           "troop": "kharaghul_keshig",
           "min": 0,
-          "max": 16
+          "max": 17
+        },
+        {
+          "troop": "wainrider_warlord_chariot",
+          "min": 0,
+          "max": 1
         }
       ],
       "template_id": "kingdom_hero_party_rhun_khuzait_7_template"
@@ -1339,7 +1499,7 @@
         {
           "troop": "easterling_recruit",
           "min": 2,
-          "max": 14
+          "max": 13
         },
         {
           "troop": "balcoth_volunteer",
@@ -1354,7 +1514,7 @@
         {
           "troop": "dragon_wrath_obsidian_war_reaver",
           "min": 0,
-          "max": 14
+          "max": 13
         },
         {
           "troop": "wainrider_veteran_archer",
@@ -1384,7 +1544,7 @@
         {
           "troop": "dragon_wrath_ash_marksman",
           "min": 0,
-          "max": 13
+          "max": 12
         },
         {
           "troop": "black_sun_chosen_marksman",
@@ -1410,6 +1570,16 @@
           "troop": "kharaghul_karash_keshig",
           "min": 0,
           "max": 12
+        },
+        {
+          "troop": "wainrider_swift_chariot",
+          "min": 0,
+          "max": 2
+        },
+        {
+          "troop": "wainrider_warlord_chariot",
+          "min": 0,
+          "max": 1
         }
       ],
       "template_id": "kingdom_hero_party_rhun_khuzait_8_template"
@@ -1464,7 +1634,7 @@
         {
           "troop": "black_sun_chosen_marksman",
           "min": 0,
-          "max": 15
+          "max": 14
         },
         {
           "troop": "kharaghul_youth",
@@ -1474,7 +1644,7 @@
         {
           "troop": "dragon_wrath_obsidian_knight",
           "min": 0,
-          "max": 15
+          "max": 14
         },
         {
           "troop": "kharaghul_horse_scout",
@@ -1484,7 +1654,17 @@
         {
           "troop": "kharaghul_keshig",
           "min": 0,
-          "max": 15
+          "max": 14
+        },
+        {
+          "troop": "wainrider_swift_chariot",
+          "min": 0,
+          "max": 2
+        },
+        {
+          "troop": "wainrider_warlord_chariot",
+          "min": 0,
+          "max": 1
         }
       ],
       "template_id": "kingdom_hero_party_rhun_khuzait_9_template"

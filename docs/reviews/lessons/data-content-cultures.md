@@ -2592,3 +2592,7 @@ The elven arrow bane of #1652 selected arrows by item culture, and Gondor and Um
 ### A role override is chosen by the kit and by what it takes away, never by the name (guard overrides, 2026-11-29)
 
 Ten troops were made guards because their ids say guard or warden. Five carry no shield, so the guard's missile ward could not work, and nine lost every spear trait, because a function override replaces the whole function. Before an override: read the troop's battle sets for what the new function needs, and list the traits of the old function it will lose. The rule for guards is in the `_overrides` note of `troop_roles.json`. Record: [RCA](../rca-troop-roles-phase2-2026-11-29.md) E1.
+
+### A new kind of mount reaches every generator that copies a troop's kit (chariot teams, 2026-11-30)
+
+Khamûl's Black Chariot (level 46, Rhûn) was the first chariot troop whose kit outranked the others in its culture, and the tournament generator copied its spear, shield, chariot team and harness into the Rhûn arena kits. Three Claude lenses and a Gemini pass missed it; the generator's own shipped-file test caught it in `/verify`. The generators that copy kits ban mounts by a list (creature monsters, the dwarf rams), so a mount on a new Monster passes until someone adds it. Before a troop rides a new Monster, run every kit generator's `--check` and read what it would write. Gate: `ChariotMountTests` in `tools/tests/test_generate_tournament_templates.py`. Record: REVIEW-LOG row of 2026-11-30 (re-review of the chariot restructure).

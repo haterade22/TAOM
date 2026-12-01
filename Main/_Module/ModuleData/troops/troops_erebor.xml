@@ -6631,6 +6631,8 @@
         <upgrade_targets>
             <upgrade_target
                 id="NPCCharacter.ironpass_ram_vanguard" />
+            <upgrade_target
+                id="NPCCharacter.ironpass_ram_chariot" />
         </upgrade_targets>
         <Equipments>
             <EquipmentRoster>
@@ -6805,8 +6807,6 @@
         <upgrade_targets>
             <upgrade_target
                 id="NPCCharacter.ironpass_ram_marshal" />
-            <upgrade_target
-                id="NPCCharacter.ironpass_war_chariot" />
         </upgrade_targets>
         <Equipments>
             <EquipmentRoster>
@@ -7110,6 +7110,115 @@
         </Equipments>
     </NPCCharacter>
     <NPCCharacter
+        id="ironpass_ram_chariot"
+        race="dwarf"
+        default_group="Cavalry"
+        level="36"
+        name="{=aom_ironpass_ram_chariot_name}[Ironpass] Ram Chariot"
+        occupation="Soldier"
+        culture="Culture.erebor">
+        <face>
+            <face_key_template
+                value="BodyProperty.fighter_erebor" />
+        </face>
+        <skills>
+            <skill
+                id="Athletics"
+                value="95" />
+            <skill
+                id="Riding"
+                value="165" />
+            <skill
+                id="OneHanded"
+                value="90" />
+            <skill
+                id="TwoHanded"
+                value="185" />
+            <skill
+                id="Polearm"
+                value="195" />
+            <skill
+                id="Bow"
+                value="75" />
+            <skill
+                id="Crossbow"
+                value="75" />
+            <skill
+                id="Throwing"
+                value="75" />
+        </skills>
+        <upgrade_targets>
+            <upgrade_target
+                id="NPCCharacter.ironpass_war_chariot" />
+        </upgrade_targets>
+        <Equipments>
+            <EquipmentRoster>
+                <equipment
+                    slot="Item0"
+                    id="Item.taom_ph_erebor_spear_b_t8" />
+                <equipment
+                    slot="Item1"
+                    id="Item.sm_dwarf_erebor_shield_metal_d" />
+                <equipment
+                    slot="Item2"
+                    id="Item.sm_dwarf_iron_axe_c" />
+                <equipment
+                    slot="Head"
+                    id="Item.sk_dwarf_iron_helmet_elite_c1" />
+                <equipment
+                    slot="Body"
+                    id="Item.sk_dwarf_iron_chest_heavy_e" />
+                <equipment
+                    slot="Cape"
+                    id="Item.sk_dwarf_iron_pauldron_heavy_cape_c" />
+                <equipment
+                    slot="Gloves"
+                    id="Item.sk_dwarf_iron_bracer_heavy_c1" />
+                <equipment
+                    slot="Leg"
+                    id="Item.sk_dwarf_iron_boots_elite_a1" />
+                <equipment
+                    slot="Horse"
+                    id="Item.taom_ram_chariot_a" />
+                <equipment
+                    slot="HorseHarness"
+                    id="Item.taom_chariot_armour_dwarf" />
+            </EquipmentRoster>
+            <EquipmentRoster>
+                <equipment
+                    slot="Item0"
+                    id="Item.taom_ph_erebor_spear_b_t8" />
+                <equipment
+                    slot="Item1"
+                    id="Item.sm_dwarf_erebor_shield_metal_d2" />
+                <equipment
+                    slot="Item2"
+                    id="Item.sm_dwarf_iron_axe_c" />
+                <equipment
+                    slot="Head"
+                    id="Item.sk_dwarf_iron_helmet_elite_c2" />
+                <equipment
+                    slot="Body"
+                    id="Item.sk_dwarf_iron_chest_heavy_e" />
+                <equipment
+                    slot="Cape"
+                    id="Item.sk_dwarf_erebor_pauldron_plate_cape_elite_a" />
+                <equipment
+                    slot="Gloves"
+                    id="Item.sk_dwarf_iron_bracer_heavy_c3" />
+                <equipment
+                    slot="Leg"
+                    id="Item.sk_dwarf_iron_boots_elite_a1" />
+                <equipment
+                    slot="Horse"
+                    id="Item.taom_ram_chariot_a" />
+                <equipment
+                    slot="HorseHarness"
+                    id="Item.taom_chariot_armour_dwarf" />
+            </EquipmentRoster>
+        </Equipments>
+    </NPCCharacter>
+    <NPCCharacter
         id="ironpass_war_chariot"
         race="dwarf"
         default_group="Cavalry"
@@ -7182,7 +7291,7 @@
                     id="Item.taom_ram_chariot_a" />
                 <equipment
                     slot="HorseHarness"
-                    id="Item.taom_chariot_armour_dwarf" />
+                    id="Item.taom_chariot_armour_dwarf_b" />
             </EquipmentRoster>
             <EquipmentRoster>
                 <equipment
@@ -7214,7 +7323,7 @@
                     id="Item.taom_ram_chariot_a" />
                 <equipment
                     slot="HorseHarness"
-                    id="Item.taom_chariot_armour_dwarf" />
+                    id="Item.taom_chariot_armour_dwarf_b" />
             </EquipmentRoster>
         </Equipments>
     </NPCCharacter>
@@ -7287,7 +7396,7 @@
                     id="Item.taom_ram_chariot_a" />
                 <equipment
                     slot="HorseHarness"
-                    id="Item.taom_chariot_armour_dwarf_b" />
+                    id="Item.taom_chariot_armour_dwarf_d" />
             </EquipmentRoster>
             <EquipmentRoster>
                 <equipment
@@ -7319,7 +7428,7 @@
                     id="Item.taom_ram_chariot_a" />
                 <equipment
                     slot="HorseHarness"
-                    id="Item.taom_chariot_armour_dwarf_b" />
+                    id="Item.taom_chariot_armour_dwarf_d" />
             </EquipmentRoster>
         </Equipments>
     </NPCCharacter>
