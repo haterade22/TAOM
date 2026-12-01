@@ -138,12 +138,13 @@ also what `bash tools/context_budget_scan.sh` reads, so the report and the gate 
 | `ENTRY_DOC_MAX_TABLE_ROW` / `ENTRY_DOC_MAX_PROSE_LINE` | 400 / 600 chars | each entry doc line; fenced code exempt |
 | `TRAP_INDEX_MAX_ROWS` / `TRAP_INDEX_MAX_ROW_CHARS` | 24 / 180 | the `## Trap index` table in orientation.md; the trap sheets in `.claude/rules/traps/` are path rules under `SCOPED_RULE_MAX_BYTES` |
 | `UNSCOPED_RULES_MAX_BYTES` / `UNSCOPED_RULES_WARN_BYTES` | 16,000 / 14,500 B | the rules without `paths:`, together |
+| `AGENTS_MD_MAX_BYTES` / `AGENTS_MD_WARN_BYTES` | 8,192 / 7,900 B | AGENTS.md alone, imported or not: `tools/reviewctl.py` fails a size on disk of 8,192 B or more. Counted with CRLF line ends, the size a Windows checkout holds; a finding at the cap is `agents-size` |
 | `SCOPED_RULE_MAX_BYTES` | 12,288 B | each path-scoped rule; over it, `size-warn`, unless the rule is larger than its HEAD copy (the staged copy under `--staged`), which fails `--fail-on-drift` |
 | `SKILL_BODY_MAX_BYTES` | 20,480 B | each `.claude/skills/<name>/SKILL.md`, about the 5,000 tokens of an invoked skill that come back after a compaction; judged like a path rule (`size-warn`, or `skill-size` when larger than its HEAD copy). A reference file beside the SKILL.md is not measured: that is where the text over the cap goes |
 
 The entry docs are CLAUDE.md and its `@`-imports, followed four hops the way Claude Code follows
 them, with imports inside code ignored. Bytes are counted with CRLF folded to LF, so a Windows
-checkout and any other agree. Two findings exist so a check cannot be switched off in silence: an import
+checkout and any other agree; AGENTS.md alone is counted with CRLF, as its row says. Two findings exist so a check cannot be switched off in silence: an import
 that resolves to no file (`import-missing`), and a trap index that is no longer imported or has
 lost its heading (`trap-index-missing`). Both gate. The import scan reads Markdown as Claude Code
 does (a fence closes only with a run of its own character at least as long; a code span may
