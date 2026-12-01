@@ -235,6 +235,8 @@ public class TroopRoleService
         if (bonus == null)
             return 0f;
         var percent = blow.VictimMounted ? bonus.MountedPercent : 0f;
+        if (blow.VictimIsBeast && bonus.BeastPercent > percent)
+            percent = bonus.BeastPercent;
         if (!blow.VictimIsMount && bonus.RacePercents.TryGetValue(blow.VictimRaceId, out var race))
             percent += race;
         return percent;

@@ -22,4 +22,7 @@ public enum TroopRoleFunction
 
     /// <summary>A hero function: every hero who is not the general of a side.</summary>
     Captain,
+
+    /// <summary>A troll, or a troop whose mount is a war beast (#1649): given by the classifier's <c>raceRoles</c> and <c>mountRoles</c>, never read from a kit.</summary>
+    Beast,
 }

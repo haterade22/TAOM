@@ -2592,3 +2592,9 @@ The elven arrow bane of #1652 selected arrows by item culture, and Gondor and Um
 ### A role override is chosen by the kit and by what it takes away, never by the name (guard overrides, 2026-11-29)
 
 Ten troops were made guards because their ids say guard or warden. Five carry no shield, so the guard's missile ward could not work, and nine lost every spear trait, because a function override replaces the whole function. Before an override: read the troop's battle sets for what the new function needs, and list the traits of the old function it will lose. The rule for guards is in the `_overrides` note of `troop_roles.json`. Record: [RCA](../rca-troop-roles-phase2-2026-11-29.md) E1.
+
+### When a rule moves from a race to a role, list every character of the race first (beast role, 2026-11-30)
+
+**Why missed:** The spear bonus named two troll races, which reaches every character of those races. It became a bonus against the beast function, which comes from a generated file, and the generator read only `troops/troops_*.xml`. Four troll characters in `characters/` and `fords_of_war/` lost the bonus and got no role. The builder's test named the three troop ids the generated file had gained.
+**Prevent:** Before a rule's key changes (race to role, item to troop, culture to kingdom), grep every `NPCCharacter` that the old key reaches across all of ModuleData and check each against the new key. Write the test over the data ("every character of race X resolves as Y"), never over the ids you happened to see.
+**Source:** [rca-troop-roles-beasts-2026-11-30.md](../rca-troop-roles-beasts-2026-11-30.md), finding 1.

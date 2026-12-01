@@ -78,6 +78,10 @@ public class TroopRoleDescriber
         AddRally(lines, traits.Rally);
         AddAuras(lines, traits.Auras);
         AddStamina(lines, traits.Stamina);
+        AddResistLine(lines, traits.Marksman?.ReloadPercent ?? 0f,
+            "{=taom_troop_trait_marksman_reload}Quick hands: reloads {PERCENT}% faster", "{=taom_troop_trait_marksman_reload_slow}Slow hands: reloads {PERCENT}% slower");
+        AddResistLine(lines, traits.Marksman?.AccuracyPercent ?? 0f,
+            "{=taom_troop_trait_marksman_accuracy}Steady aim: {PERCENT}% less missile spread", "{=taom_troop_trait_marksman_accuracy_poor}Unsteady aim: {PERCENT}% more missile spread");
         if (traits.HoldsNerve)
             lines.Add(new TextObject("{=taom_troop_trait_nerve}Never routs"));
         return lines;
@@ -91,6 +95,10 @@ public class TroopRoleDescriber
                 return new TextObject("{=taom_troop_weight_light}Light");
             case TroopRoleWeight.Heavy:
                 return new TextObject("{=taom_troop_weight_heavy}Heavy");
+            case TroopRoleWeight.ExtraHeavy:
+                return new TextObject("{=taom_troop_weight_extraheavy}Extra Heavy");
+            case TroopRoleWeight.Colossal:
+                return new TextObject("{=taom_troop_weight_colossal}Colossal");
             default:
                 return new TextObject("{=taom_troop_weight_medium}Medium");
         }
@@ -126,6 +134,8 @@ public class TroopRoleDescriber
                 return new TextObject("{=taom_troop_function_commander}Commander");
             case TroopRoleFunction.Captain:
                 return new TextObject("{=taom_troop_function_captain}Captain");
+            case TroopRoleFunction.Beast:
+                return new TextObject("{=taom_troop_function_beast}Beast");
             default:
                 return new TextObject("{=taom_troop_function_line}Line Infantry");
         }
@@ -163,6 +173,9 @@ public class TroopRoleDescriber
         var mounted = Whole(bonus.MountedPercent);
         if (mounted > 0)
             lines.Add(new TextObject("{=taom_troop_trait_bonus_mounted}Against riders and mounts: +{PERCENT}% damage").SetTextVariable("PERCENT", mounted));
+        var beast = Whole(bonus.BeastPercent);
+        if (beast > 0)
+            lines.Add(new TextObject("{=taom_troop_trait_bonus_beast}Against beasts: +{PERCENT}% damage").SetTextVariable("PERCENT", beast));
         var race = bonus.RacePercents.Count == 0 ? 0 : Whole(bonus.RacePercents.Values.Max());
         if (race > 0)
             lines.Add(new TextObject("{=taom_troop_trait_bonus_race}Against certain peoples: up to +{PERCENT}% damage").SetTextVariable("PERCENT", race));

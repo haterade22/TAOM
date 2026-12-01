@@ -27,6 +27,7 @@ public static class TraitMerge
             Poison = PoisonOf(first?.Poison, firstFactor, second?.Poison, secondFactor),
             SetSpear = SetSpearOf(first?.SetSpear, firstFactor, second?.SetSpear, secondFactor),
             Reach = ReachOf(first?.Reach, firstFactor, second?.Reach, secondFactor),
+            Marksman = MarksmanOf(first?.Marksman, firstFactor, second?.Marksman, secondFactor),
         };
 
     /// <summary>The traits the override names replace the base's whole; the rest of the base stays.</summary>
@@ -49,6 +50,7 @@ public static class TraitMerge
                 Poison = overrides.Poison ?? baseSet.Poison,
                 SetSpear = overrides.SetSpear ?? baseSet.SetSpear,
                 Reach = overrides.Reach ?? baseSet.Reach,
+                Marksman = overrides.Marksman ?? baseSet.Marksman,
             };
 
     private static ChargeImpactRow? Charge(ChargeImpactRow? a, float aFactor, ChargeImpactRow? b, float bFactor)
@@ -75,6 +77,7 @@ public static class TraitMerge
         return new BonusVsRow
         {
             MountedPercent = Scaled(a?.MountedPercent, aFactor) + Scaled(b?.MountedPercent, bFactor),
+            BeastPercent = Scaled(a?.BeastPercent, aFactor) + Scaled(b?.BeastPercent, bFactor),
             Races = races,
         };
     }
@@ -123,6 +126,15 @@ public static class TraitMerge
         a == null && b == null
             ? null
             : new StaminaRow { Pool = (a?.Pool ?? 1f) * (b?.Pool ?? 1f), Regen = (a?.Regen ?? 1f) * (b?.Regen ?? 1f) };
+
+    private static MarksmanRow? MarksmanOf(MarksmanRow? a, float aFactor, MarksmanRow? b, float bFactor) =>
+        a == null && b == null
+            ? null
+            : new MarksmanRow
+            {
+                ReloadPercent = Scaled(a?.ReloadPercent, aFactor) + Scaled(b?.ReloadPercent, bFactor),
+                AccuracyPercent = Scaled(a?.AccuracyPercent, aFactor) + Scaled(b?.AccuracyPercent, bFactor),
+            };
 
     private static MightRow? MightOf(MightRow? a, float aFactor, MightRow? b, float bFactor) =>
         a == null && b == null

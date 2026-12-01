@@ -111,6 +111,7 @@ public static class TraitValidator
         ?? PoisonProblem(set.Poison)
         ?? SetSpearProblem(set.SetSpear)
         ?? ReachProblem(set.Reach)
+        ?? MarksmanProblem(set.Marksman)
         ?? AuraValidator.Problem(set.Auras, "auras");
 
     private static string? ChargeProblem(ChargeImpactRow? charge)
@@ -128,7 +129,7 @@ public static class TraitValidator
     {
         if (bonus == null)
             return null;
-        var problem = Single(bonus.MountedPercent, "bonusVs.mountedPercent");
+        var problem = Single(bonus.MountedPercent, "bonusVs.mountedPercent") ?? Single(bonus.BeastPercent, "bonusVs.beastPercent");
         if (problem != null || bonus.Races == null)
             return problem;
         foreach (var pair in bonus.Races)
@@ -168,6 +169,12 @@ public static class TraitValidator
 
     private static string? StaminaProblem(StaminaRow? stamina) =>
         stamina == null ? null : Single(stamina.Pool, "stamina.pool") ?? Single(stamina.Regen, "stamina.regen");
+
+    private static string? MarksmanProblem(MarksmanRow? marksman) =>
+        marksman == null
+            ? null
+            : Ranged(marksman.ReloadPercent, "marksman.reloadPercent", MarksmanMath.ReloadMin, MarksmanMath.ReloadMax)
+              ?? Ranged(marksman.AccuracyPercent, "marksman.accuracyPercent", MarksmanMath.AccuracyMin, MarksmanMath.AccuracyMax);
 
     private static string? MightProblem(MightRow? might) =>
         might == null

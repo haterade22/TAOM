@@ -94,6 +94,8 @@ public sealed class TroopRoleSnapshot
 
     public long Pierced { get; set; }
 
+    public long MarksmanPasses { get; set; }
+
     public long RallySources { get; set; }
 
     public long RallyPulses { get; set; }

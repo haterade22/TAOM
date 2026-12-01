@@ -27,7 +27,7 @@ public class SupportFunctionTests
             .ToList();
 
         CollectionAssert.Contains(troopFunctions, TroopRoleFunction.Support);
-        Assert.AreEqual(12, troopFunctions.Count, "the eleven kit functions and support: a new function needs its slot rows, its name and its describer text");
+        Assert.AreEqual(13, troopFunctions.Count, "the eleven kit functions, support and beast: a new function needs its slot rows (or the reason it has none), its name and its describer text");
     }
 
     [TestMethod]

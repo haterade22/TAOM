@@ -7,7 +7,17 @@
     "lightBelow": 0.8,
     "heavyFrom": 1.15,
     "_racesWithoutRole": "A troop of one of these races gets no role from the tool and takes its rules from its race row alone.",
-    "racesWithoutRole": ["cave_troll", "hill_troll"]
+    "racesWithoutRole": [],
+    "_raceRoles": "A troop of one of these races gets this role from the tool, whatever its kit holds (the maintainer, 2026-11-30: a troll is an extra heavy beast). Its race row under races still adds to it.",
+    "raceRoles": {
+      "cave_troll": { "weight": "extra_heavy", "function": "beast" },
+      "hill_troll": { "weight": "extra_heavy", "function": "beast" }
+    },
+    "_mountRoles": "A troop whose mount (the Horse slot of any battle set) is one of these items gets this role from the tool, whatever its kit holds: the troop is the beast and its rider together (the maintainer, 2026-11-30). The role's traits act on the rider, who is the troop; the animal is a mount and takes what a mount takes.",
+    "mountRoles": {
+      "taom_mumakil": { "weight": "colossal", "function": "beast" },
+      "taom_war_elephant": { "weight": "extra_heavy", "function": "beast" }
+    }
   },
 
   "_conditions": "Static battle conditions (#1652), read once when a battle opens. dayFrom <= hour < nightFrom is day. A density from its threshold counts as rain, snow or fog. The rain and snow thresholds are estimates: read rain= and snow= on the [TroopRoles] conditions line of a run and tune. Fog is not in use: no conditional row names it. A clear noon battle reported fog=1.00 (run 20261129-015912), so the engine's fog value is not a share of fogginess and its scale is not known; the threshold of 100 is a placeholder, not a measured limit. Measure several atmospheres before a row uses fog.",
@@ -24,19 +34,21 @@
     "taom_mordor_battle_dead_marshes": "swamp"
   } },
 
-  "_traits": "chargeImpact: melee damage and knockdown chance grow from minSpeed to fullSpeed (the attacker's own speed, m/s). bonusVs: percent more damage against a rider or a mount (mountedPercent) and against a race (races). weakTo: percent more damage taken from the named weapon classes. missileWard: chance to ignore a missile while a shield is in the hand. armorPiercing: share of the victim's armour ignored. rallyAura: morale a second for allies inside radius, up to ceiling. stamina: pool and regen multipliers. might: percent more or less damage dealt, melee or missile. resist: percent less damage taken by type or from missiles, and percent harder to knock down, knock back, unhorse, stagger or frighten (a resistance of the engine's is multiplied by 1 + percent/100; fear scales the dread aura's drain). holdNerve: the troop does not rout. setSpear: a polearm thrust by a man who stands still does more damage to a charging rider or mount and can make the mount rear, shield or no shield. reach: a polearm thrust that hits with the tip can push a man back, and one that misses the tip loses less damage.",
+  "_traits": "chargeImpact: melee damage and knockdown chance grow from minSpeed to fullSpeed (the attacker's own speed, m/s). bonusVs: percent more damage against a rider or a mount (mountedPercent), against a beast (beastPercent: a troop whose function is beast, and the animal such a troop rides; the larger of the two counts, they are never added) and against a race (races). marksman: percent faster reload (reloadPercent) and percent less missile spread and AI aim error (accuracyPercent). weakTo: percent more damage taken from the named weapon classes. missileWard: chance to ignore a missile while a shield is in the hand. armorPiercing: share of the victim's armour ignored. rallyAura: morale a second for allies inside radius, up to ceiling. stamina: pool and regen multipliers. might: percent more or less damage dealt, melee or missile. resist: percent less damage taken by type or from missiles, and percent harder to knock down, knock back, unhorse, stagger or frighten (a resistance of the engine's is multiplied by 1 + percent/100; fear scales the dread aura's drain). holdNerve: the troop does not rout. setSpear: a polearm thrust by a man who stands still does more damage to a charging rider or mount and can make the mount rear, shield or no shield. reach: a polearm thrust that hits with the tip can push a man back, and one that misses the tip loses less damage.",
 
   "weights": {
     "light": { "stamina": { "pool": 1.15, "regen": 1.1 } },
     "medium": {},
-    "heavy": { "stamina": { "pool": 0.9, "regen": 0.9 }, "missileWard": { "chance": 0.1 }, "resist": { "knockdownPercent": 20, "staggerPercent": 15 } }
+    "heavy": { "stamina": { "pool": 0.9, "regen": 0.9 }, "missileWard": { "chance": 0.1 }, "resist": { "knockdownPercent": 20, "staggerPercent": 15 } },
+    "extra_heavy": { "stamina": { "pool": 0.85, "regen": 0.85 }, "resist": { "knockdownPercent": 40, "staggerPercent": 30 } },
+    "colossal": { "stamina": { "pool": 0.8, "regen": 0.8 }, "resist": { "knockdownPercent": 60, "staggerPercent": 50 } }
   },
 
   "functions": {
     "line": { "missileWard": { "chance": 0.15 } },
     "shock": { "chargeImpact": { "minSpeed": 2.0, "fullSpeed": 4.5, "damagePercent": 25, "knockdownChance": 0.15 } },
     "spear": {
-      "bonusVs": { "mountedPercent": 30, "races": { "cave_troll": 30, "hill_troll": 30 } },
+      "bonusVs": { "mountedPercent": 30, "beastPercent": 30 },
       "setSpear": { "mountedPercent": 40, "rearChance": 0.35 },
       "reach": { "knockbackPenetration": 0.08, "nonTipPercent": 100 },
       "conditional": [ { "when": { "braced": true }, "traits": { "resist": { "piercePercent": 10 } } } ]
@@ -53,19 +65,21 @@
       "rallyAura": { "radius": 8, "moralePerSecond": 1.5, "ceiling": 70 },
       "resist": { "knockdownPercent": 30, "knockbackPercent": 30, "fearPercent": 25 }
     },
-    "bowman": {},
+    "bowman": { "armorPiercing": { "share": 0.05 }, "marksman": { "reloadPercent": 8 } },
     "crossbowman": { "armorPiercing": { "share": 0.1 } },
-    "melee_cavalry": {},
+    "melee_cavalry": { "might": { "meleePercent": 10 }, "resist": { "dismountPercent": 30 } },
     "shock_cavalry": { "chargeImpact": { "minSpeed": 5.0, "fullSpeed": 10.0, "damagePercent": 30, "knockdownChance": 0.0 } },
-    "horse_archer": {},
+    "horse_archer": { "stamina": { "pool": 1.15, "regen": 1.1 }, "marksman": { "accuracyPercent": 15 } },
     "support": {},
     "commander": { "rallyAura": { "radius": 12, "moralePerSecond": 2.0, "ceiling": 80 } },
-    "captain": { "rallyAura": { "radius": 8, "moralePerSecond": 1.0, "ceiling": 70 } }
+    "captain": { "rallyAura": { "radius": 8, "moralePerSecond": 1.0, "ceiling": 70 } },
+    "beast": { "resist": { "knockbackPercent": 50, "fearPercent": 50 } }
   },
 
   "_heroes": "A hero has no weight and no generated row. The general of a side is a commander; every other hero is a captain.",
 
   "_playerFormations": "The formation each function forms up in for the troops of the player's team, in a field battle (the eight formation names of the order screen). A formation's start position usually follows its name: Infantry, Skirmisher and HeavyInfantry at the front, Ranged at the rear, Cavalry and HeavyCavalry on the left, HorseArcher and LightCavalry on the right (docs/features/troop-roles.md has the engine's exception). siege replaces the mounted formations, which a siege does not have. enabled false gives the engine's own split back.",
+  "_playerFormationsBeast": "The beast function has no row in either table, so the engine's own class places a beast: a troll on foot with the infantry, a mumak or a war elephant with the cavalry.",
   "playerFormations": {
     "enabled": true,
     "field": {
@@ -137,7 +151,7 @@
     { "itemCultures": ["rivendell", "lindon", "lothlorien", "mirkwood"], "weaponClasses": ["Arrow"], "wielderCultures": ["rivendell", "lindon", "lothlorien", "mirkwood", "mirkwood_stalkers"], "races": { "orc": 15, "goblin": 15, "pale_uruk": 15, "uruk": 15, "uruk_hai": 15, "dg_uruk": 15, "berserker": 15 } },
     { "items": ["he_sword", "mirkwood_sword_a01", "taom_ph_mirkwood_sword_t10", "taom_ph_mirkwood_sword_t8", "taom_ph_wm_rivendell_sword_a01_black_t10", "wm_gf_knight_broadsword", "wm_gf_knight_longsword", "wm_rivendell_sword_a01", "wm_rivendell_sword_a01_black", "wm_rivendell_sword_a01_silver", "wm_rivendell_sword_a02", "wm_rivendell_sword_a02_black", "wm_rivendell_sword_a02_silver"], "races": { "orc": 15, "goblin": 15, "pale_uruk": 15, "uruk": 15, "uruk_hai": 15, "dg_uruk": 15, "berserker": 15 } }
   ],
-  "_races": "Rules a race carries, added to its troops' role traits. Sun and shadow (#1652): orcs, goblins, the pale Uruks of Gundabad and trolls are weaker by day and stronger at night; uruk, uruk_hai, dg_uruk and berserker have no row and so are exempt. A race under classifier.racesWithoutRole (the trolls) has no role, so this row is all its troops have. Poison (#1652): the missiles of orcs, goblins and the pale Uruks of Gundabad poison the man they hit, on foot or mounted (never a mount), 1.5 health a second for 8 seconds; poison never takes the last point of health.",
+  "_races": "Rules a race carries, added to its troops' role traits. Sun and shadow (#1652): orcs, goblins, the pale Uruks of Gundabad and trolls are weaker by day and stronger at night; uruk, uruk_hai, dg_uruk and berserker have no row and so are exempt. The trolls are beasts by classifier.raceRoles, and their race row here adds to that role. Poison (#1652): the missiles of orcs, goblins and the pale Uruks of Gundabad poison the man they hit, on foot or mounted (never a mount), 1.5 health a second for 8 seconds; poison never takes the last point of health.",
   "races": {
     "orc": { "poison": { "damagePerSecond": 1.5, "seconds": 8 }, "conditional": [
       { "when": { "light": "day" }, "traits": { "might": { "meleePercent": -10, "missilePercent": -10 } } },

@@ -96,4 +96,17 @@ public class TroopRoleDescriberSpearTests
 
         Assert.AreEqual(0, Lines(new TraitSet(), entry).Length, "the page resolves with neutral conditions, so no conditional row matches");
     }
+
+    // ---- the marksman trait (#1649) ----
+
+    [TestMethod]
+    public void AMarksman_GetsOneLineForEachPercentThatIsNotZero_AndAnotherWordingBelowZero()
+    {
+        CollectionAssert.AreEqual(new[] { "Quick hands: reloads 8% faster" },
+            Lines(new TraitSet { Marksman = new MarksmanRow { ReloadPercent = 8f } }));
+        CollectionAssert.AreEqual(new[] { "Steady aim: 15% less missile spread" },
+            Lines(new TraitSet { Marksman = new MarksmanRow { AccuracyPercent = 15f } }));
+        CollectionAssert.AreEqual(new[] { "Slow hands: reloads 10% slower", "Unsteady aim: 20% more missile spread" },
+            Lines(new TraitSet { Marksman = new MarksmanRow { ReloadPercent = -10f, AccuracyPercent = -20f } }));
+    }
 }

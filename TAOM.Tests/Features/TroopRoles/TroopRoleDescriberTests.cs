@@ -278,6 +278,7 @@ public class TroopRoleDescriberTests
             [TroopRoleFunction.Support] = "Support",
             [TroopRoleFunction.Commander] = "Commander",
             [TroopRoleFunction.Captain] = "Captain",
+            [TroopRoleFunction.Beast] = "Beast",
         };
 
         Assert.AreEqual(Enum.GetValues(typeof(TroopRoleFunction)).Length, expected.Count, "a new function needs its name here");

@@ -37,6 +37,7 @@ public static class TroopTraitsBuilder
             Poison = BuildPoison(set.Poison),
             SetSpear = BuildSetSpear(set.SetSpear),
             Reach = BuildReach(set.Reach),
+            Marksman = BuildMarksman(set.Marksman),
             PoisonPercent = set.Resist == null ? 0f : Bound(set.Resist.PoisonPercent, TraitValidator.ResistMin, TraitValidator.ResistMax),
             HoldsNerve = set.HoldNerve == true,
             DynamicRules = dynamicRules == null || dynamicRules.Count == 0 ? Array.Empty<DynamicRule>() : ToArray(dynamicRules),
@@ -53,7 +54,9 @@ public static class TroopTraitsBuilder
             foreach (var pair in row.Races)
                 if (raceIds.TryGetValue(pair.Key, out var id))
                     percents[id] = pair.Value;
-        return row.MountedPercent <= 0f && percents.Count == 0 ? null : new BonusVsTrait(row.MountedPercent, percents);
+        var mounted = row.MountedPercent > 0f ? row.MountedPercent : 0f;
+        var beast = row.BeastPercent > 0f ? row.BeastPercent : 0f;
+        return mounted <= 0f && beast <= 0f && percents.Count == 0 ? null : new BonusVsTrait(mounted, percents, beast);
     }
 
     private static WeakToRule[] BuildWeakTo(List<WeakToRow>? rows)
@@ -143,6 +146,16 @@ public static class TroopTraitsBuilder
         var penetration = Bound(row.KnockbackPenetration, 0f, SpearLimits.PenetrationMax);
         var nonTip = Bound(row.NonTipPercent, 0f, SpearLimits.NonTipMax);
         return penetration > 0f || nonTip > 0f ? new ReachTrait(penetration, nonTip) : null;
+    }
+
+    /// <summary>The marksman trait of a merged row (#1649): both percents held to their limits; no trait for a row of zeros.</summary>
+    internal static MarksmanTrait? BuildMarksman(MarksmanRow? row)
+    {
+        if (row == null)
+            return null;
+        var reload = Bound(row.ReloadPercent, MarksmanMath.ReloadMin, MarksmanMath.ReloadMax);
+        var accuracy = Bound(row.AccuracyPercent, MarksmanMath.AccuracyMin, MarksmanMath.AccuracyMax);
+        return reload != 0f || accuracy != 0f ? new MarksmanTrait(reload, accuracy) : null;
     }
 
     private static float Speed(float value, float fallback) => float.IsNaN(value) ? fallback : Math.Max(0f, Math.Min(SpearLimits.SpeedMax, value));

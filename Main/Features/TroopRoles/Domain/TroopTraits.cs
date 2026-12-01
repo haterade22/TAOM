@@ -24,13 +24,17 @@ public sealed class ChargeImpactTrait
 
 public sealed class BonusVsTrait
 {
-    public BonusVsTrait(float mountedPercent, IReadOnlyDictionary<int, float> racePercents)
+    public BonusVsTrait(float mountedPercent, IReadOnlyDictionary<int, float> racePercents, float beastPercent = 0f)
     {
         MountedPercent = mountedPercent;
         RacePercents = racePercents;
+        BeastPercent = beastPercent;
     }
 
     public float MountedPercent { get; }
+
+    /// <summary>Percent more damage against a victim whose function is beast. A rider, a mount and a beast are one bonus: the larger of this and <see cref="MountedPercent"/> counts.</summary>
+    public float BeastPercent { get; }
 
     /// <summary>Percent more damage by engine race id.</summary>
     public IReadOnlyDictionary<int, float> RacePercents { get; }
@@ -50,6 +54,20 @@ public sealed class RallyAuraTrait
     public float MoralePerSecond { get; }
 
     public float Ceiling { get; }
+}
+
+/// <summary>A ranged troop's reload speed and missile spread (#1649): percent faster to reload, and percent less spread and AI aim error.</summary>
+public sealed class MarksmanTrait
+{
+    public MarksmanTrait(float reloadPercent, float accuracyPercent)
+    {
+        ReloadPercent = reloadPercent;
+        AccuracyPercent = accuracyPercent;
+    }
+
+    public float ReloadPercent { get; }
+
+    public float AccuracyPercent { get; }
 }
 
 public sealed class StaminaTrait
@@ -145,6 +163,8 @@ public sealed class TroopTraits
 
     public StaminaTrait? Stamina { get; init; }
 
+    public MarksmanTrait? Marksman { get; init; }
+
     public MightTrait? Might { get; init; }
 
     public ResistTrait? Resist { get; init; }
@@ -218,7 +238,7 @@ public sealed class TroopTraits
     }
 
     /// <summary>True when no trait does anything; <see cref="TroopTraitsBuilder"/> then returns <see cref="None"/>.</summary>
-    public bool IsEmpty => !(HasAttackerTraits || HasVictimTraits || HasRally || HasAuras || HasStamina || HoldsNerve || HasDynamic || ShockResist != null || HasPoison || PoisonPercent != 0f || Reach != null);
+    public bool IsEmpty => !(HasAttackerTraits || HasVictimTraits || HasRally || HasAuras || HasStamina || HoldsNerve || HasDynamic || ShockResist != null || HasPoison || PoisonPercent != 0f || Reach != null || Marksman != null);
 
     private static readonly Func<DynamicRule, bool> MightRules = rule => rule.Might != null;
 

@@ -9,7 +9,7 @@ namespace TAOM.Features.TroopRoles.Hooks;
 
 /// <summary>
 /// Mission boundary for the troop roles (#1649): opens the gate, warms the profile cache, runs the rally aura and closes
-/// the gate again. The damage and stamina traits act through the models and hooks that read the profiles
+/// the gate again, and asks one stat update of each marksman already on the field once the gate is open (#1649). The damage, stamina and marksman traits act through the models and hooks that read the profiles
 /// (<see cref="TroopRoleHooks"/>); the rally aura and the auras of #1652 slice 7 are the traits this behavior applies itself, through
 /// <see cref="AuraPulse"/>, which writes the morale of the allied soldiers this peer owns (co-op role AgentOwner, by
 /// the invariant <c>DreadAgentGate.CanAffect</c> holds: an AI controller and a morale component). A hero is warmed as a
@@ -97,6 +97,7 @@ public sealed class TroopRolesMissionLogic : MissionLogic
         _liveFrom = _lastLiveTick = Mission.CurrentTime;
         _pulse.GateOpened(Mission, _liveFrom);
         _runtime.Live = true;
+        TroopRoleHooks.RefreshMarksmen(Mission.AllAgents);
     }
 
     public override void OnBattleSideSpawned(BattleSideEnum side)

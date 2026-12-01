@@ -57,6 +57,7 @@ public class TaomCustomBattleAgentStatCalculateModel : CustomBattleAgentStatCalc
         AgentAggressionApplier.Apply(agentDrivenProperties, _aggression.Profile(AgentAggressionApplier.CultureOf(agent)));
         StandWeaponFavor.Apply(agent, agentDrivenProperties, _aggression.StandPolearmFavor);
         WeaponChoiceHooks.ApplyStats(agent, agentDrivenProperties);
+        TroopRoleHooks.ApplyStats(agent, agentDrivenProperties);
         // Race Abilities: the same post-pass as the campaign slot, so a Custom Battle shows the live ability.
         RaceAbilityHooks.ApplyStats(agent, agentDrivenProperties);
         // Stamina (#1497): the same post-pass as the campaign slot; without it stamina does nothing in a Custom Battle.

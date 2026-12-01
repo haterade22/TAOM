@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Troop roles (#1649): each troop's weight and function, read from its kit.
 
-A role is a weight (light, medium, heavy) and a function (line, shock, spear, skirmisher, berserker,
-guard, bowman, crossbowman, melee_cavalry, shock_cavalry, horse_archer, support). The game reads the roles from
+A role is a weight (light, medium, heavy, extra_heavy, colossal) and a function (line, shock, spear,
+skirmisher, berserker, guard, bowman, crossbowman, melee_cavalry, shock_cavalry, horse_archer, support,
+beast). The game reads the roles from
 Main/_Module/ModuleData/troop_roles/troop_roles_generated.json, which this tool writes. The hand-kept
 file beside it, troop_roles.json, holds the weight limits, the overrides (berserker, guard and
 support cannot be read from a kit) and the trait tables; this tool never writes that file.
@@ -19,9 +20,12 @@ battle sets only, troop-level <equipment> rows laid over every set.
             over the battle sets, against the usual armour of the troop's engine tier
             (classifier.armourByTier): heavy from heavyFrom times it, light under lightBelow times it.
 
-A troop of a race named under classifier.racesWithoutRole in troop_roles.json (a troll) takes its
-rules from the race's row and gets no role. A race row alone (orcs in daylight) adds traits to the
-troops of that race, and they keep their roles.
+A character of a race under classifier.raceRoles (a troll), or one whose mount is an item under
+classifier.mountRoles (the mumak, the war elephant), takes the role that row names and its kit is not
+read; a mount's role wins over a race's, and one such mount in any battle set fixes the troop. These
+are read from every character file under ModuleData, not only troops/. A race under
+classifier.racesWithoutRole (none today) gets no role and takes its rules from its race row. A race
+row alone (orcs in daylight) adds traits to the troops of that race, and they keep their roles.
 
 Usage:
     python tools/troop_roles.py                    # dry run: counts and problems
@@ -51,9 +55,9 @@ ROLES_DIR = "troop_roles"
 HAND_FILE = "troop_roles.json"
 GENERATED_FILE = "troop_roles_generated.json"
 
-WEIGHTS = ("light", "medium", "heavy")
+WEIGHTS = ("light", "medium", "heavy", "extra_heavy", "colossal")
 FUNCTIONS = ("line", "shock", "spear", "skirmisher", "berserker", "guard", "bowman", "crossbowman",
-             "melee_cavalry", "shock_cavalry", "horse_archer", "support")
+             "melee_cavalry", "shock_cavalry", "horse_archer", "support", "beast")
 # Heroes take these in the game (the general of a side, and every other hero). No kit gives
 # them and no override may name them.
 HERO_FUNCTIONS = ("commander", "captain")
@@ -154,8 +158,11 @@ def troop_elements(moduledata):
             yield token, npc
 
 
-def build_roles(moduledata, item_classes, armour_totals, thresholds, overrides, skip=()):
-    """({troop id: {"weight", "function"}} sorted by id, problems)."""
+def build_roles(moduledata, item_classes, armour_totals, thresholds, overrides, skip=(), fixed=None):
+    """({troop id: {"weight", "function"}} sorted by id, problems). A troop in fixed (troop id to a
+    role, from fixed_roles) takes that role and its kit is not read; an override still replaces the
+    part it names."""
+    fixed = fixed or {}
     roles, problems, seen = {}, [], set()
     # A key that starts with "_" is a note, as in the game's reader.
     overrides = {name: row for name, row in overrides.items() if not name.startswith("_")}
@@ -178,6 +185,8 @@ def build_roles(moduledata, item_classes, armour_totals, thresholds, overrides, 
                 problems.append(f"override {troop_id}: this troop takes its rules from its race and has no role")
             continue
         override = overrides.get(troop_id, {})
+        if troop_id in fixed:
+            continue
         try:
             role = classify_troop(npc, item_classes, armour_totals, thresholds, strict=True)
         except UnknownItem as exc:
@@ -190,6 +199,14 @@ def build_roles(moduledata, item_classes, armour_totals, thresholds, overrides, 
                             f"weight and a function")
             continue
         roles[troop_id] = {"weight": weight, "function": function}
+    # Every character with a fixed role, in troops/ or outside it (a troll bandit, a Fords of War troll): the one place the row is built.
+    for troop_id, given in fixed.items():
+        if troop_id in skip:
+            continue
+        seen.add(troop_id)
+        override = overrides.get(troop_id, {})
+        roles[troop_id] = {"weight": override.get("weight") or given["weight"],
+                           "function": override.get("function") or given["function"]}
     for name in overrides:
         if name not in seen:
             problems.append(f"override {name}: no troop file holds this troop")
@@ -229,11 +246,72 @@ def roleless_races(hand) -> set:
     return set(hand.get("classifier", {}).get("racesWithoutRole", []))
 
 
+def character_elements(moduledata):
+    """Every NPCCharacter element of every XML file under ModuleData, the language files left out: the
+    troop files and also the characters that live elsewhere (the troll bandits of characters/, the
+    troops of fords_of_war/). A file that does not parse is not this tool's to report."""
+    root = Path(moduledata)
+    for path in sorted(root.rglob("*.xml")):
+        if "Languages" in path.relative_to(root).parts:
+            continue
+        try:
+            tree = ET.parse(path)
+        except ET.ParseError:
+            continue
+        for npc in tree.getroot().iter("NPCCharacter"):
+            yield npc
+
+
+def fixed_roles(moduledata, hand):
+    """({character id: {"weight", "function"}}, problems) for the characters whose role the hand file
+    gives by race (classifier.raceRoles) or by mount (classifier.mountRoles, the item in the Horse slot
+    of any battle set, with or without the "Item." prefix). A mount's role wins over a race's. It reads
+    every character file, not only troops/: a troll bandit is a troll too. A row that is not a weight
+    and a function, a race that is also under racesWithoutRole, and a race or a mount that no character
+    has are problems."""
+    classifier = hand.get("classifier", {})
+    problems = []
+    tables = {}
+    for kind in ("raceRoles", "mountRoles"):
+        table = classifier.get(kind) or {}
+        if not isinstance(table, dict):
+            problems.append(f"classifier.{kind}: needs a table of names to roles")
+            table = {}
+        tables[kind] = {k.replace("Item.", ""): v for k, v in table.items() if not k.startswith("_")}
+    by_race, by_mount = tables["raceRoles"], tables["mountRoles"]
+    for kind, table in (("raceRoles", by_race), ("mountRoles", by_mount)):
+        for name, row in table.items():
+            if not isinstance(row, dict) or row.get("weight") not in WEIGHTS or row.get("function") not in FUNCTIONS:
+                problems.append(f"classifier.{kind}.{name}: needs a weight of {', '.join(WEIGHTS)} and a function of {', '.join(FUNCTIONS)}")
+    for race in sorted(set(by_race) & roleless_races(hand)):
+        problems.append(f"classifier.raceRoles.{race}: this race is also under racesWithoutRole, which gives it no role")
+    if problems:
+        return {}, problems
+    fixed, used_races, used_mounts = {}, set(), set()
+    for npc in character_elements(moduledata):
+        troop_id = npc.get("id")
+        if not troop_id:
+            continue
+        rows, _ = rb.troop_battle_rows(npc)
+        mounts = {(row.get("Horse") or "").replace("Item.", "") for _, row in rows}
+        mount = next((m for m in sorted(mounts) if m in by_mount), None)
+        if npc.get("race") in by_race:
+            used_races.add(npc.get("race"))
+        if mount is not None:
+            used_mounts.add(mount)
+            fixed[troop_id] = dict(by_mount[mount])
+        elif npc.get("race") in by_race:
+            fixed[troop_id] = dict(by_race[npc.get("race")])
+    problems += [f"classifier.raceRoles.{name}: no character is of this race" for name in by_race if name not in used_races]
+    problems += [f"classifier.mountRoles.{name}: no character rides this item" for name in by_mount if name not in used_mounts]
+    return fixed, problems
+
+
 def race_skips(moduledata, races) -> set:
     return {npc.get("id") for _, npc in troop_elements(moduledata) if npc.get("race") in races}
 
 
-def _report(moduledata, token, item_classes, armour_totals, thresholds, roles):
+def _report(moduledata, token, item_classes, armour_totals, thresholds, roles, fixed=()):
     print(f"{'troop':<44}{'lvl':>4}{'armour':>8}  kit role{'':<14}final role")
     for file_token, npc in troop_elements(moduledata):
         if file_token != token:
@@ -246,7 +324,7 @@ def _report(moduledata, token, item_classes, armour_totals, thresholds, roles):
         kit_text = f"{kit_role.weight} {kit_role.function}" if kit_role else "-"
         final = roles.get(troop_id)
         final_text = f"{final['weight']} {final['function']}" if final else "(no role)"
-        mark = "" if final_text == kit_text else "  <- override"
+        mark = "" if final_text == kit_text else "  <- race or mount" if troop_id in fixed else "  <- override"
         armour = kit_role.armour if kit_role else 0
         print(f"{troop_id:<44}{npc.get('level', ''):>4}{armour:>8}  {kit_text:<22}{final_text}{mark}")
 
@@ -283,15 +361,17 @@ def _run(args) -> int:
     armour_totals = ts._armour_totals(
         ts.build_item_armour_stats(rl.default_item_roots(args.game_modules, moduledata)))
     skip = race_skips(moduledata, roleless_races(hand))
+    fixed, fixed_problems = fixed_roles(moduledata, hand)
     roles, problems = build_roles(moduledata, item_classes, armour_totals, thresholds,
-                                  hand.get("overrides", {}), skip)
+                                  hand.get("overrides", {}), skip, fixed)
+    problems = fixed_problems + problems
     out = moduledata / ROLES_DIR / GENERATED_FILE
     if not roles and not problems:
         print(f"ERROR: no troop with a role under {moduledata / 'troops'}. Nothing was written.")
         return 2
 
     if args.report:
-        _report(moduledata, args.report, item_classes, armour_totals, thresholds, roles)
+        _report(moduledata, args.report, item_classes, armour_totals, thresholds, roles, fixed)
     counts = Counter(f"{r['weight']} {r['function']}" for r in roles.values())
     print(f"\n{len(roles)} troops with a role, {len(skip)} left to their race, {len(problems)} problems")
     if not args.report:

@@ -159,8 +159,10 @@ public class PlayerFormationConfigTests
     {
         var formations = Shipped().PlayerFormations;
         var troopFunctions = Enum.GetValues(typeof(TroopRoleFunction)).Cast<TroopRoleFunction>()
-            .Where(f => f != TroopRoleFunction.Commander && f != TroopRoleFunction.Captain)
+            .Where(f => f != TroopRoleFunction.Commander && f != TroopRoleFunction.Captain && f != TroopRoleFunction.Beast)
             .ToList();
+        Assert.IsFalse(formations.Field.ContainsKey(TroopRoleFunction.Beast) || formations.Siege.ContainsKey(TroopRoleFunction.Beast),
+            "a beast has no slot row: a troll on foot and a mumak with a rider need different formations, so the engine's own class places each");
         Assert.IsTrue(formations.Enabled, "the shipped block is on");
         Assert.AreEqual(12, troopFunctions.Count, "a function added to the enum needs a slot row: update this count with it");
 

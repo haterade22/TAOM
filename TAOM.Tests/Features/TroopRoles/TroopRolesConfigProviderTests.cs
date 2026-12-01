@@ -384,8 +384,8 @@ public class TroopRolesConfigProviderTests
         Assert.AreEqual(0, config.SkippedRows, "the shipped files hold no row the loader skips");
         Assert.IsTrue(config.Troops.Count >= 1000, "troops loaded: " + config.Troops.Count);
         Assert.IsTrue(config.HasAnyRows);
-        Assert.AreEqual(3, config.Weights.Count);
-        Assert.AreEqual(14, config.Functions.Count, "twelve troop functions (support, #1652 slice 7, is the twelfth) and the two hero functions");
+        Assert.AreEqual(5, config.Weights.Count, "light, medium, heavy, and extra heavy and colossal for the beasts");
+        Assert.AreEqual(15, config.Functions.Count, "thirteen troop functions (support, #1652 slice 7, and beast, #1649) and the two hero functions");
         logger.DidNotReceive().LogWarning(Arg.Any<string>());
         logger.DidNotReceive().LogError(Arg.Any<string>());
     }

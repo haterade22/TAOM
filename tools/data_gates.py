@@ -190,7 +190,7 @@ GATES = (
                         "*tools/generate_armour_band_clones.py") + ARMOUR_CURVE_GLOBS,
          ("python", "tools/generate_career_kits.py", "--verify"), ("docs/features/career-system.md",),
          note="after any troop add or delete, re-run every generator check, not only the validator"),
-    Gate("troop-roles", "troops, the troop role tables and their tool", TROOP_GLOBS + ("*/troop_roles/*", "*tools/troop_roles.py"),
+    Gate("troop-roles", "troops, the troop role tables and their tool", TROOP_GLOBS + ("*/troop_roles/*", "*tools/troop_roles.py", "*/fords_of_war/*.xml"),
          ("python", "tools/troop_roles.py", "--check"), ("docs/features/troop-roles.md",),
          note="exit 1 stale or a problem, 2 no install or an unreadable file; when stale, re-run with --apply and read the diff"),
     Gate("name-loc", "troops, characters, language files, name generator sources", TROOP_GLOBS + LANG_GLOBS + NAME_LOC_GLOBS,

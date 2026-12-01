@@ -11,6 +11,8 @@ public static class TroopRoleNames
         ["light"] = TroopRoleWeight.Light,
         ["medium"] = TroopRoleWeight.Medium,
         ["heavy"] = TroopRoleWeight.Heavy,
+        ["extra_heavy"] = TroopRoleWeight.ExtraHeavy,
+        ["colossal"] = TroopRoleWeight.Colossal,
     };
 
     private static readonly Dictionary<string, TroopRoleFunction> Functions = new Dictionary<string, TroopRoleFunction>(StringComparer.Ordinal)
@@ -29,6 +31,7 @@ public static class TroopRoleNames
         ["support"] = TroopRoleFunction.Support,
         ["commander"] = TroopRoleFunction.Commander,
         ["captain"] = TroopRoleFunction.Captain,
+        ["beast"] = TroopRoleFunction.Beast,
     };
 
     /// <summary>The name a function has in the data files, or null for a value that is not one.</summary>

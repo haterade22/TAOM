@@ -350,6 +350,9 @@ class TroopRolesTests(unittest.TestCase):
             if row is None:
                 continue
             group = element.get("default_group", "Infantry")
+            if row["function"] == "beast":
+                # A beast's role comes from its race or its mount, not from its kit: a troll is on foot and a mumak has a rider.
+                continue
             if fold.get(group, group) != natural.get(row["function"], "Infantry"):
                 wrong.append(f"{element.get('id')}: {group} troop with the function {row['function']}")
         self.assertEqual(wrong, [])
@@ -362,11 +365,139 @@ class TroopRolesTests(unittest.TestCase):
         self.assertEqual(tr.roleless_races(hand), {"cave_troll"})
         self.assertEqual(tr.roleless_races({"classifier": dict(THRESHOLDS), "races": {"orc": {}}}), set())
 
-    def test_the_repo_names_both_troll_races_as_roleless_and_gives_each_a_race_row(self):
+    def test_the_repo_gives_both_troll_races_the_beast_role_and_keeps_each_race_row(self):
         hand = tr.load_hand_file()
-        roleless = tr.roleless_races(hand)
-        self.assertEqual(roleless, {"cave_troll", "hill_troll"})
-        self.assertTrue(roleless <= set(hand["races"]), "a roleless race with no race row has no rules at all")
+        self.assertEqual(tr.roleless_races(hand), set(), "a troll has a role since 2026-11-30")
+        race_roles = hand["classifier"]["raceRoles"]
+        self.assertEqual(set(race_roles), {"cave_troll", "hill_troll"})
+        for row in race_roles.values():
+            self.assertEqual(row, {"weight": "extra_heavy", "function": "beast"})
+        self.assertTrue(set(race_roles) <= set(hand["races"]), "the race row still carries the trolls' own rules")
+
+    def test_the_repo_gives_the_mumak_and_the_war_elephant_troops_the_beast_role_by_their_mount(self):
+        hand = tr.load_hand_file()
+        self.assertEqual(hand["classifier"]["mountRoles"], {
+            "taom_mumakil": {"weight": "colossal", "function": "beast"},
+            "taom_war_elephant": {"weight": "extra_heavy", "function": "beast"}})
+        fixed, problems = tr.fixed_roles(tr.MODULEDATA_DIR, hand)
+        self.assertEqual(problems, [])
+        self.assertEqual(fixed["harad_mumakil_rider"], {"weight": "colossal", "function": "beast"})
+        self.assertEqual(fixed["harad_elephant_rider"], {"weight": "extra_heavy", "function": "beast"})
+        self.assertEqual(fixed["hill_troll"], {"weight": "extra_heavy", "function": "beast"})
+
+    def test_a_troop_with_a_fixed_role_takes_it_whatever_its_kit_holds_and_an_override_still_names_a_part(self):
+        hand = {"classifier": {**THRESHOLDS,
+                               "raceRoles": {"cave_troll": {"weight": "extra_heavy", "function": "beast"}},
+                               "mountRoles": {"big_beast": {"weight": "colossal", "function": "beast"}}}}
+        troll = troop([{"Item0": "maul"}], "Infantry", "a_troll")
+        troll.set("race", "cave_troll")
+        body = (ET.tostring(troll, encoding="unicode")
+                + npc("a_rider", [{"Item0": "maul", "Horse": "Item.big_beast"}], "Cavalry")
+                + npc("a_snaga", [{"Item0": "maul"}]))
+        md = write_troops(self.tmp, body)
+        fixed, problems = tr.fixed_roles(md, hand)
+        self.assertEqual(problems, [])
+        self.assertEqual(fixed, {"a_troll": {"weight": "extra_heavy", "function": "beast"},
+                                 "a_rider": {"weight": "colossal", "function": "beast"}})
+        roles, problems = tr.build_roles(md, CLASSES, ARMOUR, THRESHOLDS, {"a_troll": {"weight": "colossal"}}, (), fixed)
+        self.assertEqual(problems, [])
+        self.assertEqual(roles["a_troll"], {"weight": "colossal", "function": "beast"})
+        self.assertEqual(roles["a_rider"], {"weight": "colossal", "function": "beast"})
+        self.assertNotEqual(roles["a_snaga"]["function"], "beast")
+
+    def test_a_troll_that_lives_outside_the_troop_files_is_a_beast_too(self):
+        hand = {"classifier": {**THRESHOLDS, "raceRoles": {"cave_troll": {"weight": "extra_heavy", "function": "beast"}}}}
+        md = write_troops(self.tmp, npc("a_snaga", [{"Item0": "maul"}]))
+        bandit = troop([{"Item0": "maul"}], "Infantry", "a_troll_bandit")
+        bandit.set("race", "cave_troll")
+        (md / "characters").mkdir()
+        (md / "characters" / "bandits.xml").write_text(
+            "<NPCCharacters>" + ET.tostring(bandit, encoding="unicode") + "</NPCCharacters>", encoding="utf-8")
+        (md / "Languages").mkdir()
+        (md / "Languages" / "copy.xml").write_text(
+            "<NPCCharacters>" + ET.tostring(bandit, encoding="unicode").replace("a_troll_bandit", "a_language_row") + "</NPCCharacters>", encoding="utf-8")
+        (md / "characters" / "broken.xml").write_text("<NPCCharacters><NPCCharacter", encoding="utf-8")
+        fixed, problems = tr.fixed_roles(md, hand)
+        self.assertEqual(problems, [])
+        self.assertEqual(fixed, {"a_troll_bandit": {"weight": "extra_heavy", "function": "beast"}})
+        roles, problems = tr.build_roles(md, CLASSES, ARMOUR, THRESHOLDS, {}, (), fixed)
+        self.assertEqual(problems, [])
+        self.assertEqual(roles["a_troll_bandit"], {"weight": "extra_heavy", "function": "beast"})
+        self.assertIn("a_snaga", roles)
+
+    def test_the_repo_gives_the_troll_bandits_and_the_fords_trolls_the_beast_role(self):
+        generated = json.loads((tr.MODULEDATA_DIR / tr.ROLES_DIR / tr.GENERATED_FILE).read_text(encoding="utf-8"))["troops"]
+        for name in ("taom_troll_bandit_cave", "taom_troll_bandit_hill", "fow_cave_troll", "fow_hill_troll"):
+            self.assertEqual(generated.get(name), {"weight": "extra_heavy", "function": "beast"}, name)
+
+    def test_a_fixed_troop_whose_id_is_in_the_troop_files_twice_is_still_a_problem(self):
+        fixed = {"a_troll": {"weight": "extra_heavy", "function": "beast"}}
+        body = npc("a_troll", [{"Item0": "maul"}]) + npc("a_troll", [{"Item0": "maul"}])
+        roles, problems = tr.build_roles(write_troops(self.tmp, body), CLASSES, ARMOUR, THRESHOLDS, {}, (), fixed)
+        self.assertEqual(problems, ["a_troll: the troop files hold this id more than once"])
+        self.assertEqual(roles, {"a_troll": {"weight": "extra_heavy", "function": "beast"}})
+
+    def test_a_mounts_role_wins_over_a_races(self):
+        hand = {"classifier": {**THRESHOLDS,
+                               "raceRoles": {"cave_troll": {"weight": "extra_heavy", "function": "beast"}},
+                               "mountRoles": {"Item.big_beast": {"weight": "colossal", "function": "beast"}}}}
+        rider = troop([{"Item0": "maul", "Horse": "big_beast"}], "Cavalry", "a_troll_on_a_beast")
+        rider.set("race", "cave_troll")
+        md = write_troops(self.tmp, ET.tostring(rider, encoding="unicode"))
+        fixed, problems = tr.fixed_roles(md, hand)
+        self.assertEqual(problems, [])
+        self.assertEqual(fixed, {"a_troll_on_a_beast": {"weight": "colossal", "function": "beast"}})
+
+    def test_a_race_or_a_mount_that_no_character_has_is_a_problem(self):
+        hand = {"classifier": {**THRESHOLDS,
+                               "raceRoles": {"cave_trol": {"weight": "extra_heavy", "function": "beast"}},
+                               "mountRoles": {"no_such_beast": {"weight": "colossal", "function": "beast"}}}}
+        md = write_troops(self.tmp, npc("a_snaga", [{"Item0": "maul"}]))
+        fixed, problems = tr.fixed_roles(md, hand)
+        self.assertEqual(fixed, {})
+        self.assertEqual(problems, ["classifier.raceRoles.cave_trol: no character is of this race",
+                                    "classifier.mountRoles.no_such_beast: no character rides this item"])
+
+    def test_a_race_with_a_role_and_under_races_without_role_is_a_problem(self):
+        hand = {"classifier": {**THRESHOLDS, "racesWithoutRole": ["cave_troll"],
+                               "raceRoles": {"cave_troll": {"weight": "extra_heavy", "function": "beast"}}}}
+        md = write_troops(self.tmp, npc("a_snaga", [{"Item0": "maul"}]))
+        fixed, problems = tr.fixed_roles(md, hand)
+        self.assertEqual(fixed, {})
+        self.assertEqual(len(problems), 1)
+        self.assertIn("also under racesWithoutRole", problems[0])
+
+    def test_a_fixed_role_block_that_is_no_table_is_a_problem_not_a_crash(self):
+        for block in (None, ["cave_troll"], "beast"):
+            with self.subTest(block=block):
+                hand = {"classifier": {**THRESHOLDS, "raceRoles": block}}
+                md = write_troops(self.tmp, npc("a_snaga", [{"Item0": "maul"}]))
+                fixed, problems = tr.fixed_roles(md, hand)
+                self.assertEqual(fixed, {})
+                self.assertEqual(problems, [] if block is None else ["classifier.raceRoles: needs a table of names to roles"])
+
+    def test_the_data_gate_runs_this_tool_when_a_fords_of_war_troop_file_changes(self):
+        import tools.data_gates as gates
+        gate = next(g for g in gates.GATES if g.id == "troop-roles")
+        for path in ("Main/_Module/ModuleData/fords_of_war/fords_troops.xml", "Main/_Module/ModuleData/characters/troll_bandits.xml",
+                     "Main/_Module/ModuleData/troops/troops_harad.xml"):
+            self.assertTrue(gates.matches(gate, path), path)
+
+    def test_a_fixed_role_row_that_is_no_table_is_a_problem_not_a_crash(self):
+        hand = {"classifier": {**THRESHOLDS, "mountRoles": {"big_beast": "beast"}}}
+        md = write_troops(self.tmp, npc("a_snaga", [{"Item0": "maul"}]))
+        fixed, problems = tr.fixed_roles(md, hand)
+        self.assertEqual(fixed, {})
+        self.assertEqual(len(problems), 1)
+        self.assertIn("classifier.mountRoles.big_beast", problems[0])
+
+    def test_a_fixed_role_with_a_name_that_is_no_weight_or_function_is_a_problem_and_fixes_nothing(self):
+        hand = {"classifier": {**THRESHOLDS, "raceRoles": {"cave_troll": {"weight": "huge", "function": "beast"}}}}
+        md = write_troops(self.tmp, npc("a_snaga", [{"Item0": "maul"}]))
+        fixed, problems = tr.fixed_roles(md, hand)
+        self.assertEqual(fixed, {})
+        self.assertEqual(len(problems), 1)
+        self.assertIn("classifier.raceRoles.cave_troll", problems[0])
 
     def test_sun_and_shadow_in_the_repo_exempts_the_uruk_breeds(self):
         # The Uruks of Mordor, Isengard and Dol Guldur and the berserkers do not fear the sun (#1652).

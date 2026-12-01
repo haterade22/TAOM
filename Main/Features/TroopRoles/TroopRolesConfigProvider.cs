@@ -85,7 +85,7 @@ public class TroopRolesConfigProvider : ITroopRolesConfigProvider
         foreach (var row in Rows(hand, "weights", config))
         {
             if (!TroopRoleNames.TryWeight(row.Name, out var weight))
-                Skip(config, "weights", row.Name, "not a weight (light, medium or heavy)");
+                Skip(config, "weights", row.Name, "not a weight (light, medium, heavy, extra_heavy or colossal)");
             else if (ReadRow(row.Name, row.Value, "weights", config, out var conditionals) is { } set)
             {
                 config.Weights[weight] = set;

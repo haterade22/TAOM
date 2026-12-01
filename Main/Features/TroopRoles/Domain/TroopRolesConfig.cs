@@ -20,6 +20,8 @@ public sealed class BonusVsRow
 {
     public float MountedPercent { get; set; }
 
+    public float BeastPercent { get; set; }
+
     public Dictionary<string, float>? Races { get; set; }
 }
 
@@ -140,6 +142,14 @@ public sealed class ReachRow
     public float NonTipPercent { get; set; }
 }
 
+/// <summary>marksman (#1649): percent faster reload (below zero, slower) and percent less missile spread and AI aim error (below zero, more). Baked only.</summary>
+public sealed class MarksmanRow
+{
+    public float ReloadPercent { get; set; }
+
+    public float AccuracyPercent { get; set; }
+}
+
 /// <summary>The traits one row names. A trait the row does not name is null, which is what lets an override replace by name.</summary>
 public sealed class TraitSet
 {
@@ -175,6 +185,9 @@ public sealed class TraitSet
 
     /// <summary>reach (#1652 slice 10): a polearm thrust's knock-back penetration and its non-tip softening. Baked only. Null when the row names none; an override that names it replaces the base's whole.</summary>
     public ReachRow? Reach { get; set; }
+
+    /// <summary>marksman (#1649): a ranged troop's reload speed and missile spread. Baked only. Null when the row names none; an override that names it replaces the base's whole.</summary>
+    public MarksmanRow? Marksman { get; set; }
 }
 
 /// <summary>One culture's tuning: Scale on every strength value, and a multiplier per function or weight row.</summary>

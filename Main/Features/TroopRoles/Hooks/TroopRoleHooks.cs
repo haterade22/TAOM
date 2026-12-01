@@ -60,13 +60,15 @@ public static partial class TroopRoleHooks
         var attacker = attackerProfile.Traits;
         if (attacker.Reach != null)
             NoteReachThrust(runtime, attacker, in attack, in collision, WeaponBitOf(in attack));
-        var victim = attack.IsVictimAgentMount ? TroopTraits.None : runtime.ProfileOf(attack.VictimAgentCharacter).Traits;
+        var victimProfile = attack.IsVictimAgentMount ? TroopRoleProfile.None : runtime.ProfileOf(attack.VictimAgentCharacter);
+        var victim = victimProfile.Traits;
         var rage = RageOf(runtime, attackerProfile.Sway, in attack, in collision);
         AuraBoostsOf(runtime, in attack, out var auraMelee, out var auraCharge);
         var bane = BaneOf(runtime, in attack);
         if (!attacker.HasAttackerTraits && !victim.HasVictimTraits && rage == 0f && auraMelee == 0f && bane == 0f)
             return damage;
-        var blow = BlowOf(in attack, in collision);
+        var beastProfile = attack.IsVictimAgentMount ? runtime.ProfileOf(attack.VictimRiderAgentCharacter) : victimProfile;
+        var blow = BlowOf(in attack, in collision, WeaponBitOf(in attack), beastProfile.Function == TroopRoleFunction.Beast);
         DamageRules applied;
         float scaled;
         if (attacker.HasDynamic || victim.HasDynamic)
@@ -213,9 +215,6 @@ public static partial class TroopRoleHooks
     private static BasicCharacterObject? AttackerCharacter(in AttackInformation attack) =>
         attack.IsAttackerAgentMount ? attack.AttackerRiderAgentCharacter : attack.AttackerAgentCharacter;
 
-    private static TroopBlow BlowOf(in AttackInformation attack, in AttackCollisionData collision) =>
-        BlowOf(in attack, in collision, WeaponBitOf(in attack));
-
     /// <summary>The attacker's weapon class as its bit, zero for a bare hand.</summary>
     private static ulong WeaponBitOf(in AttackInformation attack)
     {
@@ -229,7 +228,7 @@ public static partial class TroopRoleHooks
     /// speed along the mount's heading (MissionCombatMechanicsHelper.cs:410). The non-tip thrust is the engine's own case (MissionCombatMechanicsHelper.cs:687-695): not a hit with another bone, a
     /// thrust that missed with the tip, and (declined above) not blocked by a shield. No native call.
     /// </summary>
-    internal static TroopBlow BlowOf(in AttackInformation attack, in AttackCollisionData collision, ulong weaponClassBit)
+    internal static TroopBlow BlowOf(in AttackInformation attack, in AttackCollisionData collision, ulong weaponClassBit, bool victimIsBeast = false)
     {
         var velocity = attack.AttackerAgentMovementVelocity;
         var victim = attack.VictimAgentCharacter;
@@ -245,7 +244,8 @@ public static partial class TroopRoleHooks
             damageType: collision.DamageType,
             attackerMounted: attack.DoesAttackerHaveMountAgent,
             victimSpeed: attack.VictimAgentMovementVelocity.y,
-            nonTipThrust: thrust && !collision.ThrustTipHit && !MissionCombatMechanicsHelper.IsCollisionBoneDifferentThanWeaponAttachBone(in collision, attack.WeaponAttachBoneIndex));
+            nonTipThrust: thrust && !collision.ThrustTipHit && !MissionCombatMechanicsHelper.IsCollisionBoneDifferentThanWeaponAttachBone(in collision, attack.WeaponAttachBoneIndex),
+            victimIsBeast: victimIsBeast);
     }
 
     /// <summary>The same reading as <see cref="BlowOf"/> takes from the attack information, taken from the agent: a rider's forward speed, a man on foot's speed.</summary>
