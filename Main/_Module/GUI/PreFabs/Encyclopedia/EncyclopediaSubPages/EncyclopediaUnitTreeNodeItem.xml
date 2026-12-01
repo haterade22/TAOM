@@ -31,12 +31,34 @@
                   </Children>
                 </Widget>
 
-                <!-- Troop Type Icon -->
-                <Widget DataSource="{TypeIconData}" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="20" SuggestedHeight="20" HorizontalAlignment="Left" VerticalAlignment="Top" PositionXOffset="6" PositionYOffset="5" Sprite="@Text">
+                <!-- Troop Type Icon, shown while the card has no role code (TAOM #1671) -->
+                <Widget IsVisible="@ShowTypeIcon" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="20" SuggestedHeight="20" HorizontalAlignment="Left" VerticalAlignment="Top" PositionXOffset="6" PositionYOffset="5">
                   <Children>
-                    <HintWidget DataSource="{Hint}" DoNotAcceptEvents="true" Command.HoverBegin="ExecuteBeginHint" Command.HoverEnd="ExecuteEndHint" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent"/>
+                    <Widget DataSource="{TypeIconData}" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="20" SuggestedHeight="20" Sprite="@Text">
+                      <Children>
+                        <HintWidget DataSource="{Hint}" DoNotAcceptEvents="true" Command.HoverBegin="ExecuteBeginHint" Command.HoverEnd="ExecuteEndHint" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent"/>
+                      </Children>
+                    </Widget>
                   </Children>
                 </Widget>
+
+                <!-- TAOM #1671: role code in the tier's colour, and the assassin mark beside it; one hover with the role name, tier and traits -->
+                <ListPanel WidthSizePolicy="CoverChildren" HeightSizePolicy="Fixed" SuggestedHeight="20" HorizontalAlignment="Left" VerticalAlignment="Top" PositionXOffset="6" PositionYOffset="5" StackLayout.LayoutMethod="HorizontalLeftToRight">
+                  <Children>
+                    <Widget IsVisible="@HasRoleCode" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="@RoleCodeWidth" SuggestedHeight="20">
+                      <Children>
+                        <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Text="@RoleCode" Brush="TAOM.Encyclopedia.ListMutedCentered" Brush.FontSize="16" Brush.FontColor="@RoleCodeColor" DoNotAcceptEvents="true"/>
+                        <HintWidget DataSource="{RoleCodeHint}" DoNotAcceptEvents="true" Command.HoverBegin="ExecuteBeginHint" Command.HoverEnd="ExecuteEndHint" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent"/>
+                      </Children>
+                    </Widget>
+                    <Widget IsVisible="@HasAssassinCode" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="@AssassinCodeWidth" SuggestedHeight="20" MarginLeft="4">
+                      <Children>
+                        <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Text="@AssassinCode" Brush="TAOM.Encyclopedia.ListMutedCentered" Brush.FontSize="16" Brush.FontColor="@AssassinCodeColor" DoNotAcceptEvents="true"/>
+                        <HintWidget DataSource="{RoleCodeHint}" DoNotAcceptEvents="true" Command.HoverBegin="ExecuteBeginHint" Command.HoverEnd="ExecuteEndHint" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent"/>
+                      </Children>
+                    </Widget>
+                  </Children>
+                </ListPanel>
       
                 <!-- TAOM #590: special-resource badge, shown on a troop that costs a resource to upgrade, recruit or keep -->
                 <Widget IsVisible="@HasSpecialResourceCost" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="22" SuggestedHeight="22" HorizontalAlignment="Right" VerticalAlignment="Bottom" PositionXOffset="-2" PositionYOffset="-5" Sprite="@SpecialResourceIconSprite">

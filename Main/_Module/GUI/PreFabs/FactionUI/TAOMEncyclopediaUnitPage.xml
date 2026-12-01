@@ -35,6 +35,12 @@
                         <HintWidget DataSource="{TroopRoleHint}" DoNotAcceptEvents="true" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Command.HoverBegin="ExecuteBeginHint" Command.HoverEnd="ExecuteEndHint" />
                       </Children>
                     </Widget>
+                    <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="24" IsVisible="@HasTroopRoleTier">
+                      <Children>
+                        <TextWidget WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" HorizontalAlignment="Center" Text="@TroopRoleTierText" Brush="TAOM.Encyclopedia.ListMutedCentered" Brush.FontSize="18" Brush.FontColor="@TroopRoleTierColor" DoNotAcceptEvents="true" />
+                        <HintWidget DataSource="{TroopRoleHint}" DoNotAcceptEvents="true" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Command.HoverBegin="ExecuteBeginHint" Command.HoverEnd="ExecuteEndHint" />
+                      </Children>
+                    </Widget>
                     <Widget DataSource="{CurrentSelectedEquipmentSet}" WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" MarginTop="12" DoNotAcceptEvents="true">
                       <Children>
                         <NavigationScopeTargeter ScopeID="EncyclopediaUnitLeftEquipmentListScope" ScopeParent="..\LeftEquipmentList" ScopeMovements="Vertical" />
@@ -129,11 +135,31 @@
                                                 <EncyclopediaMaskedImageWidget Id="ElementImage" DataSource="{ImageIdentifier}" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" ImageId="@Id" AdditionalArgs="@AdditionalArgs" TextureProviderName="@TextureProviderName" Brush="TAOM.Encyclopedia.TroopCardMask" DoNotAcceptEvents="true" GamepadNavigationIndex="0" />
                                                 <ImageWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Sprite="ec_troop_card_rim" DoNotAcceptEvents="true" />
                                                 <ImageWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Sprite="ec_troop_card_rim" Brush.ColorFactor="1.25" IsVisible="@IsActiveUnit" DoNotAcceptEvents="true" />
-                                                <Widget DataSource="{TypeIconData}" SuggestedWidth="24" SuggestedHeight="24" MarginLeft="8" MarginTop="7" Sprite="@Text">
+                                                <Widget IsVisible="@ShowTypeIcon" SuggestedWidth="24" SuggestedHeight="24" MarginLeft="8" MarginTop="7">
                                                   <Children>
-                                                    <HintWidget DataSource="{Hint}" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Command.HoverBegin="ExecuteBeginHint" Command.HoverEnd="ExecuteEndHint" DoNotAcceptEvents="true" />
+                                                    <Widget DataSource="{TypeIconData}" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Sprite="@Text">
+                                                      <Children>
+                                                        <HintWidget DataSource="{Hint}" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Command.HoverBegin="ExecuteBeginHint" Command.HoverEnd="ExecuteEndHint" DoNotAcceptEvents="true" />
+                                                      </Children>
+                                                    </Widget>
                                                   </Children>
                                                 </Widget>
+                                                <ListPanel WidthSizePolicy="CoverChildren" SuggestedHeight="24" HorizontalAlignment="Left" VerticalAlignment="Top" MarginLeft="8" MarginTop="7" StackLayout.LayoutMethod="HorizontalLeftToRight">
+                                                  <Children>
+                                                    <Widget IsVisible="@HasRoleCode" WidthSizePolicy="Fixed" SuggestedWidth="@RoleCodeWidth" SuggestedHeight="24">
+                                                      <Children>
+                                                        <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Text="@RoleCode" Brush="TAOM.Encyclopedia.ListMutedCentered" Brush.FontSize="16" Brush.FontColor="@RoleCodeColor" DoNotAcceptEvents="true" />
+                                                        <HintWidget DataSource="{RoleCodeHint}" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Command.HoverBegin="ExecuteBeginHint" Command.HoverEnd="ExecuteEndHint" DoNotAcceptEvents="true" />
+                                                      </Children>
+                                                    </Widget>
+                                                    <Widget IsVisible="@HasAssassinCode" WidthSizePolicy="Fixed" SuggestedWidth="@AssassinCodeWidth" SuggestedHeight="24" MarginLeft="4">
+                                                      <Children>
+                                                        <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Text="@AssassinCode" Brush="TAOM.Encyclopedia.ListMutedCentered" Brush.FontSize="16" Brush.FontColor="@AssassinCodeColor" DoNotAcceptEvents="true" />
+                                                        <HintWidget DataSource="{RoleCodeHint}" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Command.HoverBegin="ExecuteBeginHint" Command.HoverEnd="ExecuteEndHint" DoNotAcceptEvents="true" />
+                                                      </Children>
+                                                    </Widget>
+                                                  </Children>
+                                                </ListPanel>
                                                 <Widget DataSource="{TierIconData}" SuggestedWidth="24" SuggestedHeight="24" HorizontalAlignment="Right" MarginRight="8" MarginTop="7" Sprite="@Text">
                                                   <Children>
                                                     <HintWidget DataSource="{Hint}" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Command.HoverBegin="ExecuteBeginHint" Command.HoverEnd="ExecuteEndHint" DoNotAcceptEvents="true" />

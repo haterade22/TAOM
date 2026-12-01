@@ -103,7 +103,7 @@ public class PoisonChecksTests
     {
         TroopRoleChecks.Damage(_log, Key, new TroopRoleSnapshot { Calls = 40, Seconds = 12.3, Scaled = 10, Charge = 4, Bonus = 5, Weak = 1, Might = 3, Resist = 2, Dynamic = 1, Bane = 7 });
 
-        _log.Received(1).Pass(TroopRoleChecks.DamageId, Key, "calls=40 seconds=12.3 scaled=10 charge=4 bonus=5 weak=1 might=3 resist=2 dynamic=1 bane=7");
+        _log.Received(1).Pass(TroopRoleChecks.DamageId, Key, "calls=40 seconds=12.3 scaled=10 charge=4 bonus=5 weak=1 might=3 resist=2 dynamic=1 bane=7 ram=0 mountweak=0");
     }
 
     [TestMethod]

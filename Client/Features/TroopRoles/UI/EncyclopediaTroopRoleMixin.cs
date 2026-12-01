@@ -4,6 +4,7 @@ using Bannerlord.UIExtenderEx.Attributes;
 using Bannerlord.UIExtenderEx.ViewModels;
 using TAOM.Adapters;
 using TAOM.Core.Logging;
+using TAOM.Features.TroopRoles.Domain;
 using TaleWorlds.CampaignSystem.ViewModelCollection.Encyclopedia.Pages;
 using TaleWorlds.Core;
 using TaleWorlds.Core.ViewModelCollection.Information;
@@ -21,6 +22,8 @@ namespace TAOM.Features.TroopRoles.UI;
 /// resolve on first use as well, so a page whose first refresh is missed still shows its role. A refresh notifies with
 /// <c>OnPropertyChanged(name)</c> and never <c>OnPropertyChangedWithValue</c>, as <c>EncyclopediaTroopTreeMixin</c> does: on
 /// v1.5.6 UIExtenderEx 2.13.3 falls back to the value's type, so a null value throws. A throw leaves the line hidden.
+/// The row under it (#1670) names the tier the troop's culture gives its role, "Legendary role", in the tier's colour, and the assassin mark in the
+/// legendary colour (slice 2), and shows only for a troop with either; both rows share the hover, whose first lines are the tiered parts. A hidden row still holds a colour Gauntlet can parse.
 /// </summary>
 [ViewModelMixin(nameof(EncyclopediaUnitPageVM.RefreshValues))]
 internal sealed class EncyclopediaTroopRoleMixin : BaseViewModelMixin<EncyclopediaUnitPageVM>
@@ -31,6 +34,9 @@ internal sealed class EncyclopediaTroopRoleMixin : BaseViewModelMixin<Encycloped
     private bool _hasRole;
     private string _label = "";
     private string _roleText = "";
+    private bool _hasTier;
+    private string _tierText = "";
+    private string _tierColor = TroopRoleDescriber.TierColor(TroopRoleTier.None);
 
     public EncyclopediaTroopRoleMixin(EncyclopediaUnitPageVM page) : base(page)
     {
@@ -67,7 +73,37 @@ internal sealed class EncyclopediaTroopRoleMixin : BaseViewModelMixin<Encycloped
         }
     }
 
-    /// <summary>The traits of the troop, one line each; empty text when it has none.</summary>
+    [DataSourceProperty]
+    public bool HasTroopRoleTier
+    {
+        get
+        {
+            Resolve();
+            return _hasTier;
+        }
+    }
+
+    [DataSourceProperty]
+    public string TroopRoleTierText
+    {
+        get
+        {
+            Resolve();
+            return _tierText;
+        }
+    }
+
+    [DataSourceProperty]
+    public string TroopRoleTierColor
+    {
+        get
+        {
+            Resolve();
+            return _tierColor;
+        }
+    }
+
+    /// <summary>The tier lines and then the traits of the troop, one line each; empty text when it has none.</summary>
     [DataSourceProperty]
     public HintViewModel TroopRoleHint
     {
@@ -85,6 +121,9 @@ internal sealed class EncyclopediaTroopRoleMixin : BaseViewModelMixin<Encycloped
         OnPropertyChanged(nameof(HasTroopRole));
         OnPropertyChanged(nameof(TroopRoleLabel));
         OnPropertyChanged(nameof(TroopRoleText));
+        OnPropertyChanged(nameof(HasTroopRoleTier));
+        OnPropertyChanged(nameof(TroopRoleTierText));
+        OnPropertyChanged(nameof(TroopRoleTierColor));
         OnPropertyChanged(nameof(TroopRoleHint));
     }
 
@@ -105,8 +144,12 @@ internal sealed class EncyclopediaTroopRoleMixin : BaseViewModelMixin<Encycloped
             }
             _label = _describer.RoleLabel().ToString();
             _roleText = name.ToString();
-            _hint.HintText = new TextObject(string.Join("\n", _describer.TraitLines(troop.Value).Select(line => line.ToString())));
+            _hint.HintText = new TextObject(string.Join("\n", _describer.TierLines(troop.Value).Concat(_describer.TraitLines(troop.Value)).Select(line => line.ToString())));
             _hasRole = true;
+            var marker = _describer.TierMarker(troop.Value);
+            _tierText = marker?.ToString() ?? "";
+            _tierColor = _describer.MarkerColor(troop.Value);
+            _hasTier = marker != null;
         }
         catch (Exception ex)
         {
@@ -120,6 +163,9 @@ internal sealed class EncyclopediaTroopRoleMixin : BaseViewModelMixin<Encycloped
         _hasRole = false;
         _label = "";
         _roleText = "";
+        _hasTier = false;
+        _tierText = "";
+        _tierColor = TroopRoleDescriber.TierColor(TroopRoleTier.None);
         _hint.HintText = TextObject.GetEmpty();
     }
 }

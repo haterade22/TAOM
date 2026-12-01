@@ -35,6 +35,8 @@ public class TroopRoleChecksTests
         Resist = 2,
         Dynamic = 1,
         Bane = 6,
+        Ram = 8,
+        MountWeak = 9,
         PoisonHits = 41,
         PoisonVictims = 33,
         PoisonTicks = 120,
@@ -182,7 +184,7 @@ public class TroopRoleChecksTests
 
         TroopRoleChecks.Damage(_log, Key, s);
 
-        _log.Received(1).Pass(TroopRoleChecks.DamageId, Key, "calls=40 seconds=12.3 scaled=10 charge=4 bonus=5 weak=1 might=3 resist=2 dynamic=1 bane=6");
+        _log.Received(1).Pass(TroopRoleChecks.DamageId, Key, "calls=40 seconds=12.3 scaled=10 charge=4 bonus=5 weak=1 might=3 resist=2 dynamic=1 bane=6 ram=8 mountweak=9");
     }
 
     [TestMethod]
@@ -199,7 +201,7 @@ public class TroopRoleChecksTests
             Thread.CurrentThread.CurrentCulture = previous;
         }
 
-        _log.Received(1).Pass(TroopRoleChecks.DamageId, Key, "calls=40 seconds=12.3 scaled=10 charge=4 bonus=5 weak=1 might=3 resist=2 dynamic=1 bane=6");
+        _log.Received(1).Pass(TroopRoleChecks.DamageId, Key, "calls=40 seconds=12.3 scaled=10 charge=4 bonus=5 weak=1 might=3 resist=2 dynamic=1 bane=6 ram=8 mountweak=9");
     }
 
     [TestMethod]
@@ -408,7 +410,15 @@ public class TroopRoleChecksTests
     {
         TroopRoleChecks.Damage(_log, Key, new TroopRoleSnapshot { Calls = 5, Seconds = 1, Dynamic = 12 });
 
-        _log.Received(1).Pass(TroopRoleChecks.DamageId, Key, "calls=5 seconds=1.0 scaled=0 charge=0 bonus=0 weak=0 might=0 resist=0 dynamic=12 bane=0");
+        _log.Received(1).Pass(TroopRoleChecks.DamageId, Key, "calls=5 seconds=1.0 scaled=0 charge=0 bonus=0 weak=0 might=0 resist=0 dynamic=12 bane=0 ram=0 mountweak=0");
+    }
+
+    [TestMethod]
+    public void Damage_TheRamAndMountWeaknessCounts_EndTheLine_AndNeverJoinTheCharge()
+    {
+        TroopRoleChecks.Damage(_log, Key, new TroopRoleSnapshot { Calls = 7, Seconds = 2, Ram = 3, MountWeak = 4 });
+
+        _log.Received(1).Pass(TroopRoleChecks.DamageId, Key, "calls=7 seconds=2.0 scaled=0 charge=0 bonus=0 weak=0 might=0 resist=0 dynamic=0 bane=0 ram=3 mountweak=4");
     }
 
     [TestMethod]

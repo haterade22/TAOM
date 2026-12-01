@@ -128,6 +128,6 @@ public class SpearWiringTests
     {
         var source = Squashed("Main/Features/TroopRoles/TroopRoleService.cs");
 
-        StringAssert.Contains(source, "* might * resist * bane * spear * nonTip;");
+        StringAssert.Contains(source, "* might * resist * bane * spear * nonTip * mountWeak;");
     }
 }

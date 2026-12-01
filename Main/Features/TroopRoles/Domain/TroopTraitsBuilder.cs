@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 namespace TAOM.Features.TroopRoles.Domain;
 
-/// <summary>Turns merged trait rows into the immutable <see cref="TroopTraits"/>: race names to ids, weapon class names to a mask, chances clamped.</summary>
+/// <summary>Turns merged trait rows into the immutable <see cref="TroopTraits"/>: race names to ids, weapon class names to a mask, chances clamped (the missile ward to <see cref="TraitValidator.MissileWardMax"/>).</summary>
 public static class TroopTraitsBuilder
 {
     /// <summary>The traits of a merged row, and the dynamic rules (#1652 slice 3) of the entries that were not baked, in the order they were read.</summary>
@@ -14,7 +14,7 @@ public static class TroopTraitsBuilder
             : new ChargeImpactTrait(set.ChargeImpact.MinSpeed, set.ChargeImpact.FullSpeed, set.ChargeImpact.DamagePercent, Clamp01(set.ChargeImpact.KnockdownChance));
         var bonus = BuildBonus(set.BonusVs, raceIds);
         var weakTo = BuildWeakTo(set.WeakTo);
-        var ward = set.MissileWard == null ? 0f : Clamp01(set.MissileWard.Chance);
+        var ward = set.MissileWard == null ? 0f : Bound(set.MissileWard.Chance, 0f, TraitValidator.MissileWardMax);
         var pierce = set.ArmorPiercing == null ? 0f : Clamp01(set.ArmorPiercing.Share);
         var rally = set.RallyAura == null ? null : new RallyAuraTrait(set.RallyAura.Radius, set.RallyAura.MoralePerSecond, set.RallyAura.Ceiling);
         var stamina = set.Stamina == null ? null : new StaminaTrait(set.Stamina.Pool, set.Stamina.Regen);
@@ -38,6 +38,8 @@ public static class TroopTraitsBuilder
             SetSpear = BuildSetSpear(set.SetSpear),
             Reach = BuildReach(set.Reach),
             Marksman = BuildMarksman(set.Marksman),
+            RamChargePercent = set.RamCharge == null ? 0f : Bound(set.RamCharge.DamagePercent, 0f, TraitValidator.RamChargeMax),
+            MountWeaknessPercent = set.MountWeakness == null ? 0f : Bound(set.MountWeakness.MissilePercent, 0f, TraitValidator.MountWeaknessMax),
             PoisonPercent = set.Resist == null ? 0f : Bound(set.Resist.PoisonPercent, TraitValidator.ResistMin, TraitValidator.ResistMax),
             HoldsNerve = set.HoldNerve == true,
             DynamicRules = dynamicRules == null || dynamicRules.Count == 0 ? Array.Empty<DynamicRule>() : ToArray(dynamicRules),

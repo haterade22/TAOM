@@ -93,7 +93,10 @@ public static class SpawnAssignmentHooks
             var isPlayerTeam = SpawnAssignmentRules.IsPlayerTeam(isPlayerSide, originTeamIsPlayerTeam);
             FormationClass? slot = null;
             if (SpawnAssignmentRules.TakesRoleSlot(slotsOn, isPlayerSide, originTeamIsPlayerTeam, troop.IsHero))
+            {
                 slot = runtime.Service.SlotFor(runtime.Service.FunctionOf(troop.StringId), kind, playerIsGeneral: true);
+                slot = SpawnAssignmentRules.SlotFor(troop.DefaultFormationClass, slot);
+            }
             var unrouted = FormationClass.NumberOfAllFormations;
             var routed = FormationClass.NumberOfAllFormations;
             if (routing && !slot.HasValue)

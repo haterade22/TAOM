@@ -31,6 +31,19 @@ public static class TraitValidator
 
     public const float ShockMax = 300f;
 
+    /// <summary>The most a ram (#1670 slice 3) may add to a horse charge: six times the damage. The builder holds the sum of rows to it too.</summary>
+    public const float RamChargeMax = 500f;
+
+    /// <summary>The most a mount weakness (#1670 slice 3) may add to a missile at the mount: six times the damage.</summary>
+    public const float MountWeaknessMax = 500f;
+
+    /// <summary>
+    /// The most the merged missile ward (#1670 slice 5) may be: three missiles in four. Rows add and tiers multiply, so a heavy guard of a culture with a
+    /// legendary guard came to 0.88 to 0.90 and was close to proof against arrows while his shield was in hand. One row may still name more; the builder
+    /// holds the sum to this. Before the specialty tiers no troop passed it (the guard's 0.5 and the heavy weight's 0.1 times a culture factor of 1.2 at most).
+    /// </summary>
+    public const float MissileWardMax = 0.75f;
+
     private const string CombatMechanicsFile = "combat_mechanics/combat_mechanics_config.json";
 
     private const string DreadAuraFile = "dread_aura/dread_aura_config.json";
@@ -112,6 +125,8 @@ public static class TraitValidator
         ?? SetSpearProblem(set.SetSpear)
         ?? ReachProblem(set.Reach)
         ?? MarksmanProblem(set.Marksman)
+        ?? (set.RamCharge == null ? null : Ranged(set.RamCharge.DamagePercent, "ramCharge.damagePercent", 0f, RamChargeMax))
+        ?? (set.MountWeakness == null ? null : Ranged(set.MountWeakness.MissilePercent, "mountWeakness.missilePercent", 0f, MountWeaknessMax))
         ?? AuraValidator.Problem(set.Auras, "auras");
 
     private static string? ChargeProblem(ChargeImpactRow? charge)

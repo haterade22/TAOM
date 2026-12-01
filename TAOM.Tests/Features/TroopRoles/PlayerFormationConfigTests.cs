@@ -159,18 +159,41 @@ public class PlayerFormationConfigTests
     {
         var formations = Shipped().PlayerFormations;
         var troopFunctions = Enum.GetValues(typeof(TroopRoleFunction)).Cast<TroopRoleFunction>()
-            .Where(f => f != TroopRoleFunction.Commander && f != TroopRoleFunction.Captain && f != TroopRoleFunction.Beast)
+            .Where(f => f != TroopRoleFunction.Commander && f != TroopRoleFunction.Captain && f != TroopRoleFunction.Beast && f != TroopRoleFunction.BeastRider)
             .ToList();
         Assert.IsFalse(formations.Field.ContainsKey(TroopRoleFunction.Beast) || formations.Siege.ContainsKey(TroopRoleFunction.Beast),
-            "a beast has no slot row: a troll on foot and a mumak with a rider need different formations, so the engine's own class places each");
+            "a beast has no slot row: a troll on foot goes to the infantry, so the engine's own class places it");
+        Assert.AreEqual(FormationClass.HeavyCavalry, formations.Field[TroopRoleFunction.BeastRider], "a beast rider has a field row and no siege row");
+        Assert.IsFalse(formations.Siege.ContainsKey(TroopRoleFunction.BeastRider), "in a siege the engine's dismounted class places a creature rider");
         Assert.IsTrue(formations.Enabled, "the shipped block is on");
-        Assert.AreEqual(12, troopFunctions.Count, "a function added to the enum needs a slot row: update this count with it");
+        Assert.AreEqual(22, troopFunctions.Count, "a function added to the enum needs a slot row: update this count with it");
 
         var noField = troopFunctions.Where(f => !formations.Field.ContainsKey(f)).ToList();
         var noSiege = troopFunctions.Where(f => !formations.Siege.ContainsKey(f)).ToList();
 
         Assert.AreEqual(0, noField.Count, "no field slot for: " + string.Join(", ", noField));
         Assert.AreEqual(0, noSiege.Count, "no siege slot for: " + string.Join(", ", noSiege));
+    }
+
+    [TestMethod]
+    public void ShippedConfig_FieldSlots_FollowThePlanOfTheMountedFormations()
+    {
+        var field = Shipped().PlayerFormations.Field;
+
+        var expected = new (TroopRoleFunction Function, FormationClass Slot)[]
+        {
+            (TroopRoleFunction.Charioteer, FormationClass.HeavyCavalry),
+            (TroopRoleFunction.Machinery, FormationClass.HeavyCavalry),
+            (TroopRoleFunction.BeastRider, FormationClass.HeavyCavalry),
+            (TroopRoleFunction.ShockCavalry, FormationClass.Cavalry),
+            (TroopRoleFunction.Cataphract, FormationClass.Cavalry),
+            (TroopRoleFunction.MeleeCavalry, FormationClass.Cavalry),
+            (TroopRoleFunction.Outrider, FormationClass.Cavalry),
+            (TroopRoleFunction.MountedSkirmisher, FormationClass.Cavalry),
+            (TroopRoleFunction.HorseArcher, FormationClass.HorseArcher),
+        };
+        foreach (var (function, slot) in expected)
+            Assert.AreEqual(slot, field[function], function.ToString());
     }
 
     [TestMethod]

@@ -385,7 +385,7 @@ public class TroopRolesConfigProviderTests
         Assert.IsTrue(config.Troops.Count >= 1000, "troops loaded: " + config.Troops.Count);
         Assert.IsTrue(config.HasAnyRows);
         Assert.AreEqual(5, config.Weights.Count, "light, medium, heavy, and extra heavy and colossal for the beasts");
-        Assert.AreEqual(15, config.Functions.Count, "thirteen troop functions (support, #1652 slice 7, and beast, #1649) and the two hero functions");
+        Assert.AreEqual(26, config.Functions.Count, "twenty-four troop functions (support, #1652 slice 7, beast, #1649, machinery and charioteer, #1670 slice 3, and the nine of #1671: beast rider, outrider, cataphract, mounted skirmisher, pike, shieldbearer, dual wielder, hybrid archer, longbowman) and the two hero functions");
         logger.DidNotReceive().LogWarning(Arg.Any<string>());
         logger.DidNotReceive().LogError(Arg.Any<string>());
     }

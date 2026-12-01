@@ -136,7 +136,7 @@ public class TeamBattleWiringTests
         Assert.IsTrue(guard >= 0, "the hook tests the flag");
         Assert.IsTrue(guard < body.IndexOf("AttackerInputs("), "the attacker's inputs are read after the flag");
         Assert.IsTrue(guard < body.IndexOf("VictimInputs("), "the victim's inputs are read after the flag");
-        Assert.IsTrue(body.Contains("Service.ScaleDamage(attacker, victim, in blow, damage, out applied, rage, auraMelee, auraCharge, bane)"), "the profile without a rule takes the slice 1 path, unchanged but for the boosts it is handed");
+        Assert.IsTrue(body.Contains("Service.ScaleDamage(attacker, victim, in blow, damage, out applied, rage, auraMelee, auraCharge, bane, mountWeak)"), "the profile without a rule takes the slice 1 path, unchanged but for the boosts it is handed");
     }
 
     [TestMethod]

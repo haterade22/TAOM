@@ -1,0 +1,81 @@
+# In-game checks for #1670 (culture specialties, the assassin mark, the war machine), read by tools/ingame_verdict.py.
+# The one line this issue reads is the #1649 damage line from Main/Features/TroopRoles/TroopRoleChecks.cs, written at
+# a mission's end when the troop roles gate was open; the key is the mission's serial, so each battle writes its own.
+# ram= the horse charges of a war machine's mount (a chariot item under classifier.mountRoles with the function
+#   machinery or charioteer) whose rider has a ram; it never counts under charge=. mountweak= the missiles at such a mount whose
+#   damage the weakness of its rider's animals raised. A plain horse a crewman rides counts under neither.
+# The two pass patterns must each be seen: one battle with chariots charging, one with missiles at their animals (the
+# same battle may give both). A damage line with ram=0 and mountweak=0 is not this check's evidence, so the check
+# is absence = "not-reached" until a battle with chariots is played.
+# The specialties, the assassin mark and the page text write no line: the [[human]] items below are steps 17 to 19
+# of "How to verify in game" in docs/features/troop-roles.md. The items marked #1671 are its steps 20 to 33, step 31 dropped (the troops, tiers and roles named below are those of the maintainer's worksheet of 2026-12-01). #1671 has no
+# manifest of its own: no log line proves any of it, so a #1671 check would hold only [[human]] items, which a manifest
+# cannot (it needs a [[check]]).
+issue = 1670
+title = "Troop roles: culture specialties, the assassin mark and the war machine"
+# fixed_in is the last #1670 base on origin (feat/roles-ranged-traits and bannerlord-1.5.x); the #1670 change itself
+# was not committed when this manifest was written, and a build of an uncommitted tree is .dirty, which never counts.
+fixed_in = "a5cde9833"
+logs = ["taom"]
+
+[[check]]
+id = "taom.troop-roles.damage"
+needs = "a battle with Enable Troop Roles on in which Rhun's or Erebor's chariots run into enemy troops, and archers shoot at the chariots' animals"
+reached = ['\[Check\] id=taom\.troop-roles\.damage result=(pass|fail) .* ram=[1-9][0-9]* ', '\[Check\] id=taom\.troop-roles\.damage result=(pass|fail) .* mountweak=[1-9][0-9]*$']
+pass = ['\[Check\] id=taom\.troop-roles\.damage result=pass calls=[1-9][0-9]* seconds=[0-9]+\.[0-9] scaled=[1-9][0-9]* charge=[0-9]+ bonus=[0-9]+ weak=[0-9]+ might=[0-9]+ resist=[0-9]+ dynamic=[0-9]+ bane=[0-9]+ ram=[1-9][0-9]* mountweak=[0-9]+$', '\[Check\] id=taom\.troop-roles\.damage result=pass calls=[1-9][0-9]* seconds=[0-9]+\.[0-9] scaled=[1-9][0-9]* charge=[0-9]+ bonus=[0-9]+ weak=[0-9]+ might=[0-9]+ resist=[0-9]+ dynamic=[0-9]+ bane=[0-9]+ ram=[0-9]+ mountweak=[1-9][0-9]*$']
+fail = ['\[Check\] id=taom\.troop-roles\.damage result=fail']
+absence = "not-reached"
+
+[[human]]
+claim = "#1670 slice 1b: the troop page of orthanc_chosen shows 'Uncommon role' in green under the Role line (#1671: it read Legendary before), gondor_ith_veteran 'Uncommon role' in green (Gondor names medium uncommon), and gondor_bel_infantry (a light Melee Infantry troop) no such row and no gap; the row does not overlap the portrait, and its hover starts with the tiered parts and then the trait lines. (#1671) No tier is named Specialist."
+
+[[human]]
+claim = "#1670 slice 1b: Isengard's kingdom page shows 'Specialist roles' with an orange, a purple and a green row (Legendary, Rare, Uncommon) after the realm title, a long row wraps inside the column, and Khand's page shows no section; with Enable Troop Roles off neither the row nor the section shows."
+
+[[human]]
+claim = "#1670 slice 2: mordor_num_cavalry's page shows 'Assassin' alone in orange, gondor_da_swan_knight's 'Assassin, Legendary role', gondor_ithilien_ranger's 'Assassin, Legendary role' with missile might (22%) and reload (27%) lines in its hover, and urukhai_berserker's a melee might line and no missile might or reload line; Gondor's kingdom page ends its Legendary row with 'Assassin'."
+
+[[human]]
+claim = "#1670 slice 3: wainrider_warlord_chariot's page reads 'Heavy Charioteer' (#1671: it read 'Heavy War Machine'; wainrider_war_chariot is light since the worksheet) with the ram line and the mount weakness line."
+
+[[human]]
+claim = "#1670 slice 3: a chariot looks right in battle (its horses, its car and its crew move as one), and its horse charge hits a man harder than a horse's bump, once in a campaign battle and once in a Custom Battle; whether the chariot reaches the engine's charge callback at all is unverified until a ram= count above 0 is seen."
+
+[[human]]
+claim = "#1670 slice 3: a chariot's animals fall faster under arrows than a horse's, and a crewman who takes a free horse after his chariot falls rides it as a plain horse."
+
+[[human]]
+claim = "#1671: the Role line reads Melee Infantry, Archer, Lancer, Cuirassier and Charioteer (the Rhun chariots and, since 2026-12-01 night, the Iron Hills ram chariots) where it read Line Infantry, Bowman, Shock Cavalry, Melee Cavalry and War Machine, and the Mod Options hints for Troop Roles use the same words."
+
+[[human]]
+claim = "#1671: the pages of a war elephant troop, a mumak troop and a Gundabad warg rider read 'Beast Rider' with the charge line and a fear resist line, and a troll's page still reads 'Beast' with the knock-back and fear lines; a war ram's, elk's, warg's or spider's trample or bite deals no more damage than before."
+
+[[human]]
+claim = "#1671: in a Fords of War match a mumak or elephant twin's scripted blows take its rider's role, and a Fords warg or spider bite takes no beast rider charge (the eight Fords creature riders have no role), as in a campaign battle."
+
+[[human]]
+claim = "#1671: the four Gundabad warg archers (gundabad_scout, gundabad_raiders_boss, gundabad_despoiler_of_the_vale, gundabad_scout_merc) reload as fast as before, and a beast rider stands in a sensible formation in a siege (no siege row: the engine's class)."
+
+[[human]]
+claim = "#1671: the pages of urukhai_pikeman and urukhai_veteranpikeman read 'Pike Infantry' and 'Legendary role' with the set spear line at 75% (the row's 50 times the legendary 1.5); gundabad_veteran_spear_warrior reads 'Pike Infantry', rohan_westemnet_elite_rider 'Outrider', gondor_da_swan_knight 'Cataphract', harad_pz_camel_rider 'Mounted Skirmisher', arthedain_ranger 'Hybrid Archer', arthedain_steel_bowman 'Longbowman' and erebor_noble_shield_guard 'Shieldbearer'; no troop reads 'Dual Wielder'."
+
+[[human]]
+claim = "#1671: each card of the encyclopedia troop tree shows its role code at the top left in place of the type icon, in pure white, green, purple or orange by the tier its culture gives the function, a marked assassin has a second 'A', the hover shows the role name, the assassin line for a marked assassin, then the tier and trait lines, nothing overlaps for the longest code (HYA), and with Enable Troop Roles off or for a troop with no role the type icon shows."
+
+[[human]]
+claim = "#1671 slice 2: with Enable Combat Stamina on, a light troop recovers stamina visibly faster than a medium troop of the same kingdom and a medium troop is no slower than before (its row is pool 1.0, recovery 1.05); a light troop's stamina line shows recovery 125% and a medium troop's resist lines show knockdown 10% and stagger 8%."
+
+[[human]]
+claim = "#1671 slice 2: the stamina line of a Vlandian light horse archer shows the scaled rare-tier values as whole percentages (about 137% of the usual pool and 141% of the usual recovery rate; the role gives 1.37425 and 1.4125), a Vlandian medium horse archer's about 120% and 119% (1.195 and 1.1865), and a heavy troop of a culture with a tier on its weight still shows 90% and 90%."
+
+[[human]]
+claim = "#1671, rams are chariots (2026-12-01 night): wainrider_warlord_chariot and ironpass_ram_chariot both read 'Heavy Charioteer' (code CH, weakness line 200%); the Rhun and Erebor kingdom pages list Charioteer in their legendary rows and no Machinery; no troop reads Machinery."
+
+[[human]]
+claim = "#1671: the kingdom selection screen shows a Troops section after the Difficulty line on Rohan, Mordor and Isengard (one row for each tier, Legendary first, tier name coloured), a long row wraps inside the column, the left column stops above the Home button and its scrollbar reaches the end, choosing another kingdom puts both columns back at the top, Blue Craig and the Orcs of the Misty Mountains (playable kingdoms with no tier) show no section, and with Enable Troop Roles off no section shows."
+
+[[human]]
+claim = "#1671 worksheet: the page of anduinvale_bear_warden reads 'Assassin, Legendary role' and 'Extra Heavy Beast' (code BE) with the knock-back (75%), fear (75%), knockdown (100%) and stagger (30%) resist lines and no charge line; in a battle he stands with the infantry, a spear thrust at him takes the beast bonus, and a charge does not knock him down."
+
+[[human]]
+claim = "#1671 formations of the heavy mounted (2026-12-01 night): with a Gundabad or Isengard army the Order of Battle screen shows the warg riders and any chariots on the Heavy Cavalry card, the lancers of a Rohan army on the Cavalry card and the four warg archers (gundabad_scout, gundabad_raiders_boss, gundabad_despoiler_of_the_vale, gundabad_scout_merc) on the Horse Archer card, and Begin is not blocked."

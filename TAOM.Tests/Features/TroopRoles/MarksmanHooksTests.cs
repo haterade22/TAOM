@@ -222,6 +222,7 @@ public class BeastDamageHookTests
     {
         var config = OneTroop("spearman", TroopRoleWeight.Medium, TroopRoleFunction.Spear);
         config.Troops["troll"] = new TroopRoleRow(TroopRoleWeight.ExtraHeavy, TroopRoleFunction.Beast);
+        // A fake beast on purpose: the mechanism under test is the victim-is-beast flag, which reads the Beast function only. The shipped mumak rider is a beast rider and takes the larger of 30 and 30.
         config.Troops["mumak_rider"] = new TroopRoleRow(TroopRoleWeight.Colossal, TroopRoleFunction.Beast);
         config.Troops["horseman"] = new TroopRoleRow(TroopRoleWeight.Medium, TroopRoleFunction.MeleeCavalry);
         config.Functions[TroopRoleFunction.Spear] = new TraitSet { BonusVs = new BonusVsRow { MountedPercent = 30f, BeastPercent = 50f } };

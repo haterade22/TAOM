@@ -216,8 +216,8 @@ public class SwayWiringTests
 
         StringAssert.Contains(body, "RageOf(");
         StringAssert.Contains(body, "attackerProfile.Sway");
-        StringAssert.Contains(body, "damage, out applied, rage, auraMelee, auraCharge, bane)");
-        Assert.IsTrue(body.Contains("Service.ScaleDamage(attacker, victim, in blow, damage, out applied, rage, auraMelee, auraCharge, bane)"), "a profile with no rage and no rule takes the earlier path, with no rage to add");
+        StringAssert.Contains(body, "damage, out applied, rage, auraMelee, auraCharge, bane, mountWeak)");
+        Assert.IsTrue(body.Contains("Service.ScaleDamage(attacker, victim, in blow, damage, out applied, rage, auraMelee, auraCharge, bane, mountWeak)"), "a profile with no rage and no rule takes the earlier path, with no rage to add");
         var rageOf = MethodBody(sway, "private static float RageOf(");
         Assert.IsTrue(rageOf.IndexOf("HasRage") >= 0 && rageOf.IndexOf("HasRage") < rageOf.IndexOf("RagePercentOf("), "the flag test comes first");
         StringAssert.Contains(rageOf, "collision.IsMissile");

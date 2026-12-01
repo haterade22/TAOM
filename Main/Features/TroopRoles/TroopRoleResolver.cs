@@ -16,7 +16,9 @@ namespace TAOM.Features.TroopRoles;
 /// and before the override, every conditional entry (#1652) whose <c>when</c> matches the mission's conditions is added, from the
 /// weight row, the function row, the culture row and the race row in that order, by the same merge rule and without the culture's
 /// scale. The conditions are an input, so the answer is pure; with <see cref="MissionConditions.Neutral"/> (outside a mission) no
-/// conditional entry matches, and the answer is the role a troop has unconditionally.
+/// conditional entry matches, and the answer is the role a troop has unconditionally. A troop on the assassins list (#1670 slice 2) has the assassins row
+/// added to his role's traits, times the tier factor his culture's specialties give the mark (one when they name none; never the culture's scale), so the
+/// override still replaces it; his role does not change. The assassins ranged row is added the same way only when his function shoots (review L7-1).
 /// </summary>
 public class TroopRoleResolver
 {
@@ -81,15 +83,61 @@ public class TroopRoleResolver
             maps.RaceTraits.TryGetValue(raceId.Value, out race);
         var sway = SwayOf(config, cultureId);
         var banner = BannerAurasOf(config, cultureId);
-        if (role == null && overrides == null && race == null && sway == null && banner == null)
+        var assassin = troopId != null && config.AssassinTraits != null && config.Assassins.Contains(troopId);
+        if (role == null && overrides == null && race == null && sway == null && banner == null && !assassin)
             return TroopRoleProfile.None;
 
-        var roleTraits = role == null ? new TraitSet() : RoleTraits(config, role.Weight, role.Function, cultureId);
+        var specialties = SpecialtiesOf(config, cultureId);
+        var roleTraits = role == null ? new TraitSet() : RoleTraits(config, role.Weight, role.Function, cultureId, specialties);
+        if (assassin)
+            roleTraits = AddMark(config, roleTraits, role?.Function, TierFactor(config, specialties.Assassin));
         var scope = new Scope(role?.Weight, role?.Function, cultureId, raceId);
         var traits = Compose(config, maps, roleTraits, race, scope, overrides, in conditions);
         return role == null
-            ? new TroopRoleProfile(false, TroopRoleWeight.Medium, TroopRoleFunction.Line, traits, sway, banner)
-            : new TroopRoleProfile(true, role.Weight, role.Function, traits, sway, banner);
+            ? new TroopRoleProfile(false, TroopRoleWeight.Medium, TroopRoleFunction.Line, traits, sway, banner, isAssassin: assassin)
+            : new TroopRoleProfile(true, role.Weight, role.Function, traits, sway, banner, TierOf(specialties.Functions, role.Function), TierOf(specialties.Weights, role.Weight),
+                assassin);
+    }
+
+    /// <summary>
+    /// The roles a culture has made its own and their tiers (#1670): the same lookup <see cref="Resolve"/> scales by, so a page built from it cannot
+    /// disagree with the battle. The shared empty row for a null culture, a culture with no row, and a culture that names none.
+    /// </summary>
+    public SpecialtyRow SpecialtiesOf(string? cultureId) => SpecialtiesOf(_configProvider.GetConfig(), cultureId);
+
+    private static SpecialtyRow SpecialtiesOf(TroopRolesConfig config, string? cultureId) =>
+        cultureId != null && config.Cultures.TryGetValue(cultureId, out var culture) ? culture.Specialties : SpecialtyRow.Empty;
+
+    private static TroopRoleTier TierOf<TKey>(IReadOnlyDictionary<TKey, TroopRoleTier> tiers, TKey key) =>
+        tiers.TryGetValue(key, out var tier) ? tier : TroopRoleTier.None;
+
+    /// <summary>
+    /// True when the data marks somebody (#1670 slice 2): the assassins row loaded and its list names a troop. A kingdom page names the mark among a culture's
+    /// specialties only then, so it never names a mark the battle does not give (outside review R1-F5).
+    /// </summary>
+    public bool HasAssassinMark
+    {
+        get
+        {
+            var config = _configProvider.GetConfig();
+            return config.AssassinTraits != null && config.Assassins.Count > 0;
+        }
+    }
+
+    /// <summary>True when the item is a war machine's mount (#1670 review L5-1, <see cref="TroopRolesConfig.WarMachineMounts"/>): the ram and the mount weakness need it. False for a null id.</summary>
+    public bool IsWarMachineMount(string? itemId) => itemId != null && _configProvider.GetConfig().WarMachineMounts.Contains(itemId);
+
+    /// <summary>The functions that shoot (#1670 review L7-1): only a listed troop of one of these takes the mark's ranged row.</summary>
+    private static bool Shoots(TroopRoleFunction? function) =>
+        function == TroopRoleFunction.Bowman || function == TroopRoleFunction.Crossbowman || function == TroopRoleFunction.HorseArcher
+        || function == TroopRoleFunction.Skirmisher || function == TroopRoleFunction.HybridArcher || function == TroopRoleFunction.Longbowman
+        || function == TroopRoleFunction.MountedSkirmisher;
+
+    /// <summary>The mark's row, and its ranged row for a troop whose function shoots, both at the tier factor his culture gives the mark.</summary>
+    private static TraitSet AddMark(TroopRolesConfig config, TraitSet roleTraits, TroopRoleFunction? function, float factor)
+    {
+        var marked = TraitMerge.Combine(roleTraits, 1f, config.AssassinTraits, factor);
+        return Shoots(function) && config.AssassinRangedTraits != null ? TraitMerge.Combine(marked, 1f, config.AssassinRangedTraits, factor) : marked;
     }
 
     /// <summary>
@@ -107,7 +155,7 @@ public class TroopRoleResolver
         if (raceId.HasValue)
             maps.RaceTraits.TryGetValue(raceId.Value, out race);
 
-        var traits = Compose(config, maps, RoleTraits(config, null, function, cultureId), race, new Scope(null, function, cultureId, raceId), null, in conditions);
+        var traits = Compose(config, maps, RoleTraits(config, null, function, cultureId, SpecialtyRow.Empty), race, new Scope(null, function, cultureId, raceId), null, in conditions);
         return new TroopRoleProfile(true, TroopRoleWeight.Medium, function, traits, SwayOf(config, cultureId), BannerAurasOf(config, cultureId));
     }
 
@@ -165,7 +213,11 @@ public class TroopRoleResolver
         return merged;
     }
 
-    private static TraitSet RoleTraits(TroopRolesConfig config, TroopRoleWeight? weight, TroopRoleFunction function, string? cultureId)
+    /// <summary>
+    /// The weight row and the function row, each times the culture's scale and the factor for that row: the tier's factor when the culture names the role
+    /// in <paramref name="specialties"/> (#1670), else the culture's own multiplier, else one. A hero passes the empty row, so no tier reaches him.
+    /// </summary>
+    private static TraitSet RoleTraits(TroopRolesConfig config, TroopRoleWeight? weight, TroopRoleFunction function, string? cultureId, SpecialtyRow specialties)
     {
         var scale = 1f;
         var weightFactor = 1f;
@@ -173,8 +225,14 @@ public class TroopRoleResolver
         if (cultureId != null && config.Cultures.TryGetValue(cultureId, out var culture))
         {
             scale = culture.Scale;
-            weightFactor = weight.HasValue && culture.Weights.TryGetValue(weight.Value, out var byWeight) ? byWeight : 1f;
-            functionFactor = culture.Functions.TryGetValue(function, out var byFunction) ? byFunction : 1f;
+            if (weight.HasValue && specialties.Weights.TryGetValue(weight.Value, out var weightTier))
+                weightFactor = TierFactor(config, weightTier);
+            else if (weight.HasValue && culture.Weights.TryGetValue(weight.Value, out var byWeight))
+                weightFactor = byWeight;
+            if (specialties.Functions.TryGetValue(function, out var functionTier))
+                functionFactor = TierFactor(config, functionTier);
+            else if (culture.Functions.TryGetValue(function, out var byFunction))
+                functionFactor = byFunction;
         }
         TraitSet? weightRow = null;
         if (weight.HasValue)
@@ -182,6 +240,10 @@ public class TroopRoleResolver
         config.Functions.TryGetValue(function, out var functionRow);
         return TraitMerge.Combine(weightRow, scale * weightFactor, functionRow, scale * functionFactor);
     }
+
+    /// <summary>A tier's factor; one for <see cref="TroopRoleTier.None"/> and for a tier the data gave no factor, which the loader never lets a culture name.</summary>
+    private static float TierFactor(TroopRolesConfig config, TroopRoleTier tier) =>
+        config.SpecialtyTiers.TryGetValue(tier, out var factor) ? factor : 1f;
 
     private BaneBook BuildBaneBook()
     {
@@ -231,6 +293,10 @@ public class TroopRoleResolver
             yield return set;
         foreach (var set in ConditionalSets(config))
             yield return set;
+        if (config.AssassinTraits != null)
+            yield return config.AssassinTraits;
+        if (config.AssassinRangedTraits != null)
+            yield return config.AssassinRangedTraits;
     }
 
     /// <summary>The trait rows of every conditional entry, so a race named only inside one still gets its id.</summary>

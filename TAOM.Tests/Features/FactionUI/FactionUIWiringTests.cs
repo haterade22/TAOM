@@ -3,6 +3,7 @@ using DryIoc;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NSubstitute;
 using TAOM.Adapters;
+using TAOM.Core.Domain;
 using TAOM.Core.Infrastructure;
 using TAOM.Core.Logging;
 using TAOM.Features.CharacterCreation;
@@ -16,6 +17,7 @@ using TAOM.Features.FactionUI.Presets;
 using TAOM.Features.FactionUI.Resources;
 using TAOM.Features.FactionUI.UI;
 using TAOM.Features.PlayerSwitcher;
+using TAOM.Features.TroopRoles;
 using TAOM.Tests.Infrastructure;
 
 namespace TAOM.Tests.Features.FactionUI;
@@ -38,6 +40,8 @@ public class FactionUIWiringTests
         container.RegisterInstance(Substitute.For<IModLogger>());
         container.RegisterInstance(Substitute.For<IPathService>());
         container.RegisterInstance(Substitute.For<IFactionSelectionService>());
+        // TroopRoles' describer belongs to another feature's registration (the whole game has it, this container does not).
+        container.RegisterInstance(Substitute.For<IFactionTroopRoles>(), IfAlreadyRegistered.Replace);
         container.RegisterInstance(Substitute.For<IPlayerSwitchPolicyProvider>());
         container.RegisterInstance(Substitute.For<IHeroPickerService>());
         container.RegisterInstance(Substitute.For<IPlayerSwitchSessionWriter>());
@@ -65,12 +69,32 @@ public class FactionUIWiringTests
                  {
                      typeof(IFrontEndResourceAdapter), typeof(IMenuMusicAdapter), typeof(IFrontEndStateAdapter),
                      typeof(ITextLocalizerAdapter), typeof(IPresetAppearanceAdapter), typeof(IFactionRosterAdapter),
-                     typeof(IFrontEndSpriteTableAdapter),
+                     typeof(IFrontEndSpriteTableAdapter), typeof(IFactionTroopRoles),
                  })
         {
             Assert.IsTrue(container.IsRegistered(adapter),
                 adapter.Name + " is not registered: SubModule's FactionUI init would throw and keep the vanilla menus");
         }
+    }
+
+    [TestMethod]
+    public void TheTroopRolesSeam_ResolvesFromTheRealFactionUIAndTroopRolesRegistrations()
+    {
+        // No substitute stands in for IFactionTroopRoles here: deleting its registration in FactionUIIoC, or the describer's in TroopRolesModule, fails this.
+        using var container = new Container();
+        FactionUIIoC.RegisterFactionUIFeature(container);
+        new TroopRolesModule().RegisterServices(container);
+        container.RegisterInstance(Substitute.For<IModLogger>());
+        container.RegisterInstance(Substitute.For<IPathService>());
+        container.RegisterInstance(Substitute.For<IRaceManager>());
+        container.RegisterInstance(Substitute.For<IFactionSelectionService>());
+        container.RegisterInstance(Substitute.For<TAOM.Features.CoopInterop.ICoopSessionProvider>());
+        container.RegisterInstance(Substitute.For<TAOM.Features.CoopInterop.IDedicatedServerProvider>());
+        container.RegisterInstance(Substitute.For<IFrontEndResourceAdapter>(), IfAlreadyRegistered.Replace);
+        container.RegisterInstance(Substitute.For<ITextLocalizerAdapter>(), IfAlreadyRegistered.Replace);
+
+        Assert.IsInstanceOfType(container.Resolve<IFactionTroopRoles>(), typeof(FactionTroopRoles));
+        Assert.IsNotNull(container.Resolve<FactionScreenCatalog>());
     }
 
     [TestMethod]
@@ -128,6 +152,8 @@ public class FactionUIWiringTests
         container.RegisterInstance(Substitute.For<IModLogger>());
         container.RegisterInstance(Substitute.For<IPathService>());
         container.RegisterInstance(Substitute.For<IFactionSelectionService>());
+        // TroopRoles' describer belongs to another feature's registration (the whole game has it, this container does not).
+        container.RegisterInstance(Substitute.For<IFactionTroopRoles>(), IfAlreadyRegistered.Replace);
         container.RegisterInstance(Substitute.For<INarrativeDataProvider>());
         container.RegisterInstance(Substitute.For<TAOM.Features.BattleShaderNotice.IScreenShaderNotice>());
         container.RegisterInstance(Substitute.For<IPlayerIdentityAdapter>(), IfAlreadyRegistered.Replace);
@@ -147,6 +173,8 @@ public class FactionUIWiringTests
         container.RegisterInstance(Substitute.For<IModLogger>());
         container.RegisterInstance(Substitute.For<IPathService>());
         container.RegisterInstance(Substitute.For<IFactionSelectionService>());
+        // TroopRoles' describer belongs to another feature's registration (the whole game has it, this container does not).
+        container.RegisterInstance(Substitute.For<IFactionTroopRoles>(), IfAlreadyRegistered.Replace);
         container.RegisterInstance(Substitute.For<INarrativeDataProvider>());
         container.RegisterInstance(Substitute.For<TAOM.Features.BattleShaderNotice.IScreenShaderNotice>());
         container.RegisterInstance(Substitute.For<TAOM.Features.UncapturableHeroes.IUncapturableRegistry>());
