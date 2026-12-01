@@ -90,6 +90,8 @@
 | Add or change a check that runs when a commit lands, or work out why a commit was refused or skipped a gate | [commit-gates.md](../features/commit-gates.md): the `.githooks/` gates, what each reads, and the limits (POSIX `sh`, fail open, `core.hooksPath` must be set) |
 | Use agent teams | [agent-teams.md](../../docs/ai-includes/agent-teams.md) |
 | Choose between continuing, `/clear`, a resume card, a subagent and `/compact` when a phase of work ends | [session-phase-boundaries.md](session-phase-boundaries.md) |
+| Give a tool-written mesh package its `RuntimeDataCache` entry without a Kit save, or check that a module's cache entries still belong to their packages | [rdc-format.md](rdc-format.md): `python tools/tpac_rdc.py cook <package> --apply` (clones only), `python tools/tpac_rdc.py check` |
+| Skin a new armour piece to the human skeleton (weights by slot, `_slim` twin, glove morphs, bracers) | [armour-piece-skinning.md](armour-piece-skinning.md): an outside recipe, trial it on one piece first |
 | Author a custom static prop (camp, landmark) without the Kit | [tpac-static-prop-authoring.md](tpac-static-prop-authoring.md): follow it once told "do it" |
 | Change a troop tree, or a culture's armor and weapons across its tiers | [troop-tree-revamp.md](../features/troop-tree-revamp.md), beside the culture, lord-skill and weapon authoring rows below |
 | Re-verify patch, model or reflection bindings after an engine or patch change | the binding gate: [taleworlds-api-snapshot/README.md](taleworlds-api-snapshot/README.md) |

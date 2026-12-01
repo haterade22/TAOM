@@ -60,6 +60,8 @@ This skill owns none of these procedures. Open the owner and follow it; come bac
 | Kit buildings from measured parts | [erebor-buildings.md](../../../docs/kitbash/erebor-buildings.md), [gondor-buildings.md](../../../docs/kitbash/gondor-buildings.md) |
 | Bought UE or FBX kit to a Bannerlord kit | [ue-to-bannerlord-asset-pipeline.md](../../../docs/reference/ue-to-bannerlord-asset-pipeline.md) |
 | Static prop straight into a tpac, no Kit | [tpac-static-prop-authoring.md](../../../docs/reference/tpac-static-prop-authoring.md) |
+| Armour piece onto the human skeleton: weights by slot, `_slim` twin, glove morphs | [armour-piece-skinning.md](../../../docs/reference/armour-piece-skinning.md) (an outside recipe, untested here: trial values) |
+| Cache file for a tool-written mesh clone, no Kit save | `python tools/tpac_rdc.py cook`; [rdc-format.md](../../../docs/reference/rdc-format.md) |
 | Head mesh | [head-mesh-and-groom-authoring.md](../../../docs/reference/head-mesh-and-groom-authoring.md) |
 | Quad remesh or retopology | [cube-map-remesh.md](../../../docs/features/cube-map-remesh.md#required-workflow-selection): the required selection; never `xremesh.exe` |
 | Add or fill LODs | `tools/blender/add_mesh_lods.py`, `tools/lod_fill_batch.py`; rule in [armory-guide.md](../../../docs/reference/armory-guide.md) "LODs in the FBX sources" |
