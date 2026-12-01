@@ -13,9 +13,8 @@
 # cannot (it needs a [[check]]).
 issue = 1670
 title = "Troop roles: culture specialties, the assassin mark and the war machine"
-# fixed_in is the last #1670 base on origin (feat/roles-ranged-traits and bannerlord-1.5.x); the #1670 change itself
-# was not committed when this manifest was written, and a build of an uncommitted tree is .dirty, which never counts.
-fixed_in = "a5cde9833"
+# fixed_in is the commit that holds the #1670 and #1671 changes on bannerlord-1.5.x.
+fixed_in = "4cc51c2a3"
 logs = ["taom"]
 
 [[check]]

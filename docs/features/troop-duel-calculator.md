@@ -359,4 +359,4 @@ prints the count and time). The view adds the duels of each tiered troop's "with
 ## GitHub Issue
 
 - **Issue:** #1670
-- **Status:** Open
+- **Status:** Closed on 2026-12-01 with `triage-needs-ingame`; the calculator's fit against real battles is still owed
