@@ -313,6 +313,9 @@ internal sealed partial class CommandTrialWorld
     private bool _squareOrdered;
     private float _squareSide = float.NaN;
     private float _plannedSide = float.NaN;
+    private bool _keepShapeOff;
+
+    internal bool KeepShapeIsOff => _keepShapeOff;
 
     public int MarshalChoosePureInfantry()
     {
@@ -358,9 +361,11 @@ internal sealed partial class CommandTrialWorld
         return true;
     }
 
+    public void MarshalKeepShapeOff(bool off) => _keepShapeOff = off;
+
     private void ApplySquareDrag()
     {
-        if (_squareOrdered && !float.IsNaN(_plannedSide) && !SquareDragDoesNothing)
+        if (_squareOrdered && !float.IsNaN(_plannedSide) && !SquareDragDoesNothing && _keepShapeOff)
             _squareSide = _plannedSide;
     }
 

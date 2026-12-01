@@ -450,7 +450,7 @@ Record each pending feature's module, source file, exact keys and English text, 
 | Key | English source | Context |
 | --- | --- | --- |
 | `taom_seat_mcm_command_mouse` | Command with the mouse | MCM setting name |
-| `taom_seat_mcm_command_mouse_hint` | While you are in the Seat in a battle where you give orders, the mouse commands your companies: a left click on a soldier selects that soldier's company (Shift adds or removes one, a click on nothing clears), a right click on the ground moves the selected companies there, dragging with the right button draws their line, and a right click on an enemy sends them to charge it. A left drag selects the companies inside its box, and Ctrl and a number moves the selected companies' soldiers into that company. The cursor shows all the time, and every other battle key works as before. Default: on. | MCM hint |
+| `taom_seat_mcm_command_mouse_hint` | While you are in the Seat in a battle where you give orders, the mouse commands your companies: a left click on a soldier selects that soldier's company (Shift adds or removes one; a click on nothing clears when the order panel is closed), a right click on the ground moves the selected companies there, dragging with the right button draws their line, and a right click on an enemy sends them to charge it. A left drag selects the companies inside its box, and Ctrl and a number moves the selected companies' soldiers into that company. The cursor shows all the time, and every other battle key works as before. Default: on. | MCM hint |
 
 ## Seat of Seeing Ctrl and number transfer messages
 
@@ -595,3 +595,43 @@ Record each pending feature's module, source file, exact keys and English text, 
 | `taom_chariot_armour_rhun_sun` | [Rhûn] Sun Chariot Barding | A chariot harness item |
 | `taom_chariot_armour_rhun_lacquer` | [Rhûn] Lacquer Chariot Barding | A chariot harness item |
 | `taom_chariot_armour_rhun_horned` | [Rhûn] Horned Chariot Barding | A chariot harness item |
+
+## Lighten the Host (no issue, 2026-11-29)
+
+- Status: pending project-lead translation pass.
+- Module: TAOM.
+- English source: `Main/_Module/ModuleData/taom_module_strings.xml`, the `LightenTheHost` block.
+- Target languages: BR, CNs, CNt, DE, FR, IT, JP, KO, PL, RU, SP, TR.
+- The option names (Animation Sampling, Character Detail, Cloth Simulation, Number of Ragdolls, Particle Detail) follow the game's own Options screen in each language.
+
+| Key | English source | Context |
+| --- | --- | --- |
+| `taom_mcm_group_lighten_the_host` | Lighten the Host | MCM group name under Performance |
+| `taom_mcm_EnableLightenTheHost` | Lighten the Host | MCM switch |
+| `taom_mcm_EnableLightenTheHost_hint` | When a field battle grows to the host size below, lower five of your graphics options for that battle only: Animation Sampling, Character Detail, Cloth Simulation, Number of Ragdolls and Particle Detail, each to the level chosen below. Your own values come back when the battle ends; if the game closes during the battle, they come back at the next start. An option already at or below its level is left alone, and a change you make in Options during the battle is kept. Field battles and Custom Battles only, never sieges. Default Off. | MCM hint |
+| `taom_mcm_LightenTheHostAgentThreshold` | Host Size (agents) | MCM slider |
+| `taom_mcm_LightenTheHostAgentThreshold_hint` | How many people and mounts must be on the field at once before the options are lowered. Checked once a second, so reinforcements that bring a battle to this size lighten it too. Default 1500. | MCM hint |
+| `taom_mcm_LightenTheHostAnimationSampling` | Animation Sampling in Great Battles | MCM dropdown |
+| `taom_mcm_LightenTheHostAnimationSampling_hint` | The Animation Sampling option used while a battle is lightened. 'Leave as is' keeps yours. Default Low. | MCM hint |
+| `taom_mcm_LightenTheHostCharacterDetail` | Character Detail in Great Battles | MCM dropdown |
+| `taom_mcm_LightenTheHostCharacterDetail_hint` | The Character Detail option used while a battle is lightened. 'Leave as is' keeps yours. Default Low. | MCM hint |
+| `taom_mcm_LightenTheHostClothSimulation` | Cloth Simulation in Great Battles | MCM dropdown |
+| `taom_mcm_LightenTheHostClothSimulation_hint` | The Cloth Simulation option used while a battle is lightened. 'Leave as is' keeps yours. Default Off. | MCM hint |
+| `taom_mcm_LightenTheHostRagdolls` | Ragdolls in Great Battles | MCM dropdown |
+| `taom_mcm_LightenTheHostRagdolls_hint` | The Number of Ragdolls option used while a battle is lightened: how many falling bodies use full physics at once. 'Leave as is' keeps yours. Default 3. | MCM hint |
+| `taom_mcm_LightenTheHostParticleDetail` | Particle Detail in Great Battles | MCM dropdown |
+| `taom_mcm_LightenTheHostParticleDetail_hint` | The Particle Detail option used while a battle is lightened. 'Leave as is' keeps yours. Default Low. | MCM hint |
+
+## Company cards and Large Battles MCM hints, changed English
+
+- Status: pending project-lead translation pass.
+- Module: TAOM.
+- English source: `Main/_Module/ModuleData/taom_module_strings.xml`.
+- Target languages: BR, CNs, CNt, DE, FR, IT, JP, KO, PL, RU, SP, TR.
+- The English changed: `taom_seat_mcm_company_cards_hint` now describes Shift-click range selection (instead of Ctrl or Shift toggling one card), and `taom_mcm_EnableLargeBattles_hint` clarifies that Custom Battle siege setups also get the raised army size limit with extra soldiers arriving as reinforcements.
+- No placeholders.
+
+| Key | English source | Context |
+| --- | --- | --- |
+| `taom_seat_mcm_company_cards_hint` | While you are in the Seat in a battle, a row of cards along the bottom of the screen shows each of your companies: its soldiers, how much of its strength is left, its morale, the ammunition of a ranged company, its role and tier, and a + while reinforcements have just joined it. Click a card to select that company, Ctrl-click to add or remove one, Shift-click to select a range from the last clicked card, and double-click to fly the view to it. While the cards show, the order panel hides its own company cards. Default: on. | MCM hint |
+| `taom_mcm_EnableLargeBattles_hint` | Lets field battles and Custom Battle field battles start with more soldiers than the Battle Size option allows. The game holds a fixed number of units in a battle and a horse counts as a unit, so the limit is in slots: a foot soldier takes one, a rider two. Siege and sally-out battle sizes are unchanged, though Custom Battle siege setups also get the raised army size limit, with the extra soldiers arriving as reinforcements. Singleplayer only: in a co-op session the usual size applies. Heavy on the CPU and the memory of the PC. Default: off. | MCM hint |

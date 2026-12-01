@@ -48,9 +48,19 @@ public static class MissionTickRecoveryWiring
         }
     }
 
-    internal static void LogRestore(Exception? exception, long count)
+    internal static void LogRestore(Exception? exception, long count) =>
+        SafeLog(l => l.LogError($"{Tag} Mission.OnTick threw {exception?.GetType().Name}: {exception?.Message} after it cleared tickCompleted without launching an async agent tick; restored the flag so the next frame does not wait forever (restore #{count})."));
+
+    internal static void LogNoState(Exception? exception) =>
+        SafeLog(l => l.LogWarning($"{Tag} Mission.OnTick threw {exception?.GetType().Name}: {exception?.Message} while armed but with no prefix state (prefix likely stripped); recovery did not run."));
+
+    private static void SafeLog(Action<IModLogger> write)
     {
-        try { _logger?.LogError($"{Tag} Mission.OnTick threw {exception?.GetType().Name}: {exception?.Message} after it cleared tickCompleted and before the agent tick started; restored the flag so the next frame does not wait forever. This frame's agent tick is skipped (restore #{count})."); }
+        try
+        {
+            var logger = _logger;
+            if (logger != null) write(logger);
+        }
         catch { /* swallow-ok: a log failure must never replace the mission's exception */ }
     }
 
@@ -104,6 +114,11 @@ public static class Mission_OnTick_TickRecovery_Patch
         if (field == null) return;
         var decision = TickHandshakeRecovery.Instance.Exit(__state, __exception != null, field(__instance));
         if (decision == RecoveryDecision.None) return;
+        if (decision == RecoveryDecision.LogNoState)
+        {
+            MissionTickRecoveryWiring.LogNoState(__exception);
+            return;
+        }
         field(__instance) = true;
         if (decision == RecoveryDecision.RestoreAndLog)
             MissionTickRecoveryWiring.LogRestore(__exception, TickHandshakeRecovery.Instance.RestoreCount);

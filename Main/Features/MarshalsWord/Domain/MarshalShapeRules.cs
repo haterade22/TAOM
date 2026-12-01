@@ -24,6 +24,9 @@ internal static class MarshalShapeRules
     /// <summary>The company alone can only be taken in a shaped arrangement with the setting on; checked before the solver runs, so a line company costs no solve per preview frame.</summary>
     internal static bool MayTakeOne(ArrayShape shape, bool keepShape) => TakesOne(shape, keepShape, isLineShort: false);
 
+    internal static bool LeavesDragToVanilla(ArrayKind kind, int companies) =>
+        kind == ArrayKind.Drag && companies >= 2;
+
     /// <summary>
     /// Metres added to a kept circle's width. The width goes in as (FlankWidth + Interval) / PI and comes out through PI * width, the clamp and
     /// GetFileCountFromWidth's truncation (CircularFormation.cs:15-18, 215-225; LineFormation.cs:198); in float32 that round trip can land a hair under
@@ -31,6 +34,13 @@ internal static class MarshalShapeRules
     /// </summary>
     internal const float CircleWidthNudge = 0.01f;
 
+    internal const float WidthMatchTolerance = 0.05f;
+
     /// <summary>The width to hand the engine for a kept shape: a circle's own width nudged up by <see cref="CircleWidthNudge"/>, any other shape's unchanged.</summary>
     internal static float WidthToSet(ArrayShape shape, float width) => shape == ArrayShape.Circle ? width + CircleWidthNudge : width;
+
+    internal static bool WidthKept(float widthBefore, float widthAsked) =>
+        !float.IsNaN(widthBefore) && !float.IsInfinity(widthBefore) && widthBefore > 0f
+        && !float.IsNaN(widthAsked) && !float.IsInfinity(widthAsked)
+        && System.Math.Abs(widthAsked - widthBefore) <= WidthMatchTolerance;
 }

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using TAOM.Adapters;
 using TAOM.Core.Logging;
 using TAOM.Features.MarshalsWord.Domain;
@@ -29,6 +30,9 @@ internal sealed class MarshalMarchDriver
     }
 
     internal bool IsMarching => _march != null;
+
+    /// <summary>Whether a company's own stance has it fighting: a charge or a halt it gave itself moves its order point, and the march does not read that as a new order (set by the session).</summary>
+    internal Func<int, bool>? Engaged { get; set; }
 
     /// <summary>How the latest march ended: pass, fail, no-test, or the skip line's reason; "none" before any march has ended.</summary>
     internal string Conclusion { get; private set; } = "none";
@@ -65,6 +69,11 @@ internal sealed class MarshalMarchDriver
         if (_march == null)
             return;
 
+        if (Engaged != null && _targets.Any(t => Engaged(t.Company)))
+        {
+            _orders.PublishPaces(Array.Empty<MarchPace>());
+            return;
+        }
         var pass = _march.Update(now, _orders.ReadMarch(_targets));
         if (!pass.Ended)
         {

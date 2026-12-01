@@ -42,6 +42,8 @@ internal interface ICompanyCardsAdapter
     /// <summary>Writes the order controller's selection, as a click on a soldier does.</summary>
     void Select(int index, SeatSelectAction action);
 
+    void SelectRange(IReadOnlyList<int> indices);
+
     /// <summary>The ground point under the company, for the view to fly to; false when it has no soldiers.</summary>
     bool TryCentre(int index, out float x, out float y);
 
@@ -49,7 +51,7 @@ internal interface ICompanyCardsAdapter
     void SetPortrait(CompanyCardVM card, string troopId);
 
     /// <summary>Puts the strip on the screen or takes it off. <paramref name="clickable"/> gives the layer the mouse buttons.</summary>
-    void ShowStrip(CompanyCardsVM vm, bool shown, bool clickable);
+    bool ShowStrip(CompanyCardsVM vm, bool shown, bool clickable);
 
     /// <summary>Hides the order panel's own company cards, or gives them back.</summary>
     void HideVanillaCards(bool hide);

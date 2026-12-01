@@ -24,6 +24,12 @@ internal interface IMarshalOrderAdapter
     /// <summary>The player gave an Advance through the player's controller; the companies it ordered. Only this, or a change of movement order, ends a thrower run.</summary>
     event Action<IReadOnlyList<int>>? AdvanceGiven;
 
+    /// <summary>
+    /// The player gave a Move to these companies while a stance key was held, through the player's controller: where the company was sent (ground height last, NaN when unknown), and which stance.
+    /// A line fires one per company, each with its own point. Raised after <see cref="DirectOrder"/> for the same order.
+    /// </summary>
+    event Action<IReadOnlyList<int>, float, float, StanceKind, float>? MoveGiven;
+
     /// <summary>The mission's player team changed. Every stored company number named a formation of the old team.</summary>
     event Action? PlayerTeamChanged;
 
@@ -38,6 +44,9 @@ internal interface IMarshalOrderAdapter
 
     /// <summary>The companies the player has selected on the panel.</summary>
     IReadOnlyList<int> SelectedCompanies();
+
+    /// <summary>Every own company that has soldiers, selected or not.</summary>
+    IReadOnlyList<int> OwnCompanies();
 
     /// <summary>The company has units and is not under AI control, so a step may still order it (5.3, rule 2).</summary>
     bool IsControllable(int company);
@@ -66,6 +75,12 @@ internal interface IMarshalOrderAdapter
     /// </summary>
     bool Issue(IReadOnlyList<int> companies, object payload);
 
+    /// <summary>The stance a payload was given under (the key held when the Move or line was given), or <see cref="StanceKind.None"/>.</summary>
+    StanceKind StanceOf(object payload);
+
+    /// <summary>Issuing the payload is a new movement order for its companies, so it ends a stance: the orders <c>MarshalOrderPayload.ClearsQueue</c> names, and a mark.</summary>
+    bool ClearsStance(object payload);
+
     /// <summary>The ground point a payload orders toward, for the flag that shows the road; false when it has none.</summary>
     bool TryPoint(object payload, out float x, out float y, out float z);
 
@@ -74,6 +89,16 @@ internal interface IMarshalOrderAdapter
     /// or has no units reads as <see cref="RouteRead.None"/>. Heights are the engine's ground reads and may be rough: the arrow pool probes each arrow again.
     /// </summary>
     RouteRead ReadRoute(int company);
+
+    /// <summary>Where a company stands and the way it faces, for its range arc; <see cref="RangeFront.None"/> for a company that cannot be found or has no units.</summary>
+    RangeFront ReadRangeFront(int company);
+
+    /// <summary>
+    /// A company's missile census for its range arc: its soldiers, those with a ranged weapon and something to loose, their median launch speed and the
+    /// engine's range for it on level ground (docs/features/range-arc.md). Walks every soldier, so the caller reads it at a low cadence. Default for a
+    /// company that cannot be found or has no units.
+    /// </summary>
+    RangeCensus ReadRangeCensus(int company);
 
     /// <summary>
     /// One leg per march target, read from the formations (6.4). A company with no units has no leg, and one that left its Move or went to

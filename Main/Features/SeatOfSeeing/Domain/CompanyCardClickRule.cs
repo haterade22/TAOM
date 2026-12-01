@@ -34,8 +34,6 @@ internal sealed class CompanyCardClickRule
                 _lastIndex = -1;
                 return new CardClick(SeatSelectAction.ReplaceWith, Fly: false, range);
             }
-
-            keys = CardKeys.None;
         }
 
         var since = nowReal - _lastAt;
@@ -46,7 +44,7 @@ internal sealed class CompanyCardClickRule
         }
 
         _anchor = index;
-        if (keys == CardKeys.Ctrl)
+        if (keys != CardKeys.None)
         {
             _lastIndex = -1;
         }

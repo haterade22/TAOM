@@ -55,8 +55,8 @@ CompanyCardsView ([DefaultView], screen tick)
 ### What the strip does each frame
 
 - Reads the engine's facts every frame: setting on, seated, not Fords of War, no network session, not Deployment, the order interface
-  present, the player's own "hide battle interface" option off. The strip also stands down while the hide-interface key is in force, because
-  the hidden interface should show no cards; its mouse mask drops to nothing.
+  present, the player's own "hide battle interface" option off. While the hide-interface key is in force the strip stays up (keeping the
+  order panel's own cards hidden and the bottom reserve steady), and drops its mouse mask to nothing so hidden cards take no clicks.
 - While the strip shows, reads the companies every 0.5 s (soldiers, morale, ammunition, troop kinds) and the selection every frame.
 - While the setting is on in a mission that can use it but the strip does not show, it reads only the soldier counts every 2 s, so the
   strength baselines are right when the view enters the Seat late.
@@ -74,7 +74,7 @@ CompanyCardsView ([DefaultView], screen tick)
 | Count | as the order panel shows it: the hero is not counted in his own company; soldiers moved to the General or Bodyguard formations and back are followed, so they never count as joiners |
 | Main troop | most soldiers, then higher tier, then lower id; the tier icon is the vanilla `icon_tier_1` to `icon_tier_7` |
 | Double click | a second plain click on the same card within 0.35 s real time; a Shift or Ctrl click never pairs |
-| Range select | Shift+click selects the strip cards from the anchor to the clicked card, inclusive, in strip order, replacing the selection (first card `ReplaceWith`, the rest `Add`, the writes a plain click makes). The anchor is the last plain or Ctrl-clicked card and a Shift click keeps it. No anchor on the strip: a plain click. Ctrl+click toggles one card and becomes the anchor; Ctrl wins when both keys are down. The Seat field keeps Shift for add/remove. Rule: `CompanyCardClickRule` |
+| Range select | Shift+click selects the strip cards from the anchor to the clicked card, inclusive, in strip order: the adapter selects the selectable cards in the range first, then drops the rest, and keeps the current selection if none in the range is selectable (`SelectRange`). The anchor is the last plain or Ctrl-clicked card and a Shift click keeps it. No anchor on the strip: a plain click. Ctrl+click toggles one card and becomes the anchor; Ctrl wins when both keys are down. The Seat field keeps Shift for add/remove. Rule: `CompanyCardClickRule` |
 | Size | nominal 110 by 150, narrowed to fit the page (gap 4, margin 24), never under 64 wide |
 | Reserve | 12 below, the card, 8 above: 170 at nominal size |
 | Frame | content sits 7 in from the sides, 7 from the top and 9 from the bottom; the portrait and the bars span the inner width (96 at nominal size); the portrait is 90 tall at nominal size |
@@ -126,7 +126,7 @@ narrow window the strip can reach them (check in game).
 | `Main/Features/SeatOfSeeing/Domain/CompanyCardTally.cs` | The baselines and the "+" timer |
 | `Main/Features/SeatOfSeeing/Domain/CompanyCardLayout.cs` | Card size, frame insets, portrait size, bottom reserve |
 | `Main/_Module/GUI/PreFabs/SeatOfSeeing/SeatCompanyCards.xml`, `Main/_Module/GUI/Brushes/TAOMSeatCards.xml` | The strip, the card's look |
-| `Main/Features/SeatOfSeeing/Domain/CompanyCardClickRule.cs` | Single against double click |
+| `Main/Features/SeatOfSeeing/Domain/CompanyCardClickRule.cs` | Single, Ctrl toggle, Shift range and double click |
 | `Main/Features/SeatOfSeeing/Domain/CompanyCardTypes.cs` | Plain data records |
 | `Main/Features/SeatOfSeeing/SeatPresence.cs` | Look-at mailbox, bottom reserve, pointer-over-card flag |
 | `Client/Features/SeatOfSeeing/CompanyCards/CompanyCardsView.cs` | `[DefaultView]` entry point |

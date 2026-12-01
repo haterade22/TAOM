@@ -48,6 +48,13 @@ turns Enable Troop Roles and Role Formations For Your Troops on in memory for th
 saves hud_roles_start.png and hud_roles_fight.png and reports the Troop Roles counts (docs/features/troop-roles.md, "The command trial step"). A failed taom.troop-roles.* check line fails every run
 of this tool, a Seat, Marshal's Word, crew or stamina run too: the Troop Roles mission logic loads in every mission.
 
+The roles_thousand step (#1649, alone, or with enter, and never beside another roles step) measures the frame time of a large battle: it fields 500 Gundabad troops of every role against
+500 Rohirrim, turns Large Battles and the Troop Roles switches on in memory for the run, so that the whole field stands at the start whatever the Battle Size option says, takes
+hud_roles_thousand.png, orders the charge two seconds later and counts the length of every frame, by a stopwatch of its own, for about 120 real seconds or until a side has lost 70 percent. Its line reports frames, fps, frame_mean_ms, frame_p50_ms, frame_p95_ms,
+frame_p99_ms, frame_slowest_ms, frame_slowest_at (seconds after the charge), frames_over_33ms, soldiers_peak and soldiers_mean. roles_thousand_off is its control: the same armies and the same watch with every Troop Roles switch
+off in memory. Run each in a game of its own and compare the two lines: the difference is the cost of the feature. Each passes when it measured the state its name says and the field
+held 900 soldiers; no frame time fails a step.
+
 The roles_spears step (#1652 slice 10, alone, or with enter, and never beside another roles step) measures the reach trait: it fields 60 Gundabad Spearmen against 60 Rohan foot swordsmen, orders the charge,
 watches about 90 real seconds or until a side has lost 70 percent, saves hud_roles_spears.png and reports reach_thrusts, reach_asks and reach_knockbacks. It is a measurement: it passes when it ran
 (reach_thrusts above 0), and reach_knockbacks is reported, not required (docs/features/troop-roles.md, "Spears that matter: set spear and reach (#1652)").
@@ -170,7 +177,10 @@ WARG_STEPS = ("warg_gaits",)
 BRACE_STEPS = ("brace_probe", "brace_probe_spear")
 # roles_spears (#1652 slice 10) fields 60 Gundabad Spearmen against 60 Rohan foot swordsmen and measures the reach trait; it sits before the brace probes in the rows list and shares a battle with no other step.
 # roles_screen (#1649) fields 60 Rohan riders against 40 Gundabad spearmen and 30 Gundabad archers, so the spear behaviour runs on the AI side; it follows roles_spears in the rows list and shares a battle with no other step.
-ROLES_STEPS = ("roles_battle", "roles_outnumbered", "roles_spears", "roles_screen") + BRACE_STEPS
+# roles_thousand and roles_thousand_off (#1649) field 500 Gundabad troops against 500 Rohirrim and time every frame of the watch, the first with the roles on and the second, its
+# control, with them off; they follow roles_screen in the rows list, each runs in a battle of its own, and both turn Large Battles on in memory for the run.
+THOUSAND_STEPS = ("roles_thousand", "roles_thousand_off")
+ROLES_STEPS = ("roles_battle", "roles_outnumbered", "roles_spears", "roles_screen") + THOUSAND_STEPS + BRACE_STEPS
 KNOWN_STEPS = STEPS + CREW_STEPS + STAMINA_STEPS + SPIDER_STEPS + WARG_STEPS + ROLES_STEPS
 # The two thrower steps each run in a battle of their own: the roster swaps javelineers in for the spearmen for the whole battle (SeatTrialRoster.PlayerFor).
 THROWER_STEPS = ("advance_throwers", "advance_throwers_vanilla")

@@ -27,6 +27,7 @@ using TAOM.Features.FieldCommission.Hooks;
 using TAOM.Features.HeroAbilities.Hooks;
 using TAOM.Features.HeroAuras.Hooks;
 using TAOM.Features.HostReview.Hooks;
+using TAOM.Features.LightenTheHost.Hooks;
 using TAOM.Features.LostFooting.Hooks;
 using TAOM.Features.MissionDiagnostic.Hooks;
 using TAOM.Features.MissionPerf.AnimMemory.Hooks;
@@ -124,6 +125,7 @@ public static class CoopMissionRoles
         ["BattleActionBarMissionView"] = CoopMissionRole.Local,
         ["StagedSiegeMissionView"] = CoopMissionRole.Local,
         ["SeatView"] = CoopMissionRole.Local,
+        ["SeatBannersView"] = CoopMissionRole.Local,
         ["MarshalView"] = CoopMissionRole.Local,
         ["BattleCheatMenuView"] = CoopMissionRole.Local,
         [nameof(MissionDiagnosticBehavior)] = CoopMissionRole.Local,
@@ -133,6 +135,7 @@ public static class CoopMissionRoles
         [nameof(GaitVarietyMissionBehavior)] = CoopMissionRole.Local,
         [nameof(OrcBattleVoiceMissionBehavior)] = CoopMissionRole.Local,
         [nameof(BattleCorpseMissionBehavior)] = CoopMissionRole.Local,
+        [nameof(LightenTheHostMissionBehavior)] = CoopMissionRole.Local,
         [nameof(CreatureBanditDiagnosticsBehavior)] = CoopMissionRole.Local,
         [nameof(AnimMemoryProbeMissionBehavior)] = CoopMissionRole.Local,
         [nameof(SkeletonBufferWatchMissionBehavior)] = CoopMissionRole.Local,

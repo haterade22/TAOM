@@ -1,0 +1,31 @@
+title = "Check a rebuilt stack against its source layer by layer, not by eye"
+line = "After a stack is built again from a reference, export the maps with one layer shown at a time, for source and build, and compare the change. For a layer that differs, cut both mask chains after each effect."
+why = "A picture of the whole stack shows that something is wrong and not where. The first mask stage that differs names the resource at fault."
+area = "asset-craft"
+status = "active"
+next = "The two probes are scripts on the build machine (layer_diff_export.py, mask_stage_probe.py and their reports). Bring them into tools/painter with tests when the next material is rebuilt."
+
+[when]
+paths = ["*tools/painter/painter_stacks.py", "*tools/painter/painter_recipe.py"]
+outside = ["*rharm*paint*.py", "*rhun2*compose*.py", "*rhun2*gold*.py"]
+tasks = ["painter stack", "painter recipe", "stack check", "mask debug", "armour texture"]
+
+[[evidence]]
+grade = "measured"
+value = "In the trial the picture of round 3 was sandy and blotchy with no visible cause. The measure per layer showed one layer at fault: grunge, +0.205 mean roughness against his +0.031. The cut of its mask chain showed the stage: with the stock grunge_dust_spread the mean roughness change rose by 0.19 where his rose by 0.008 (printed in the session; the stage files were overwritten by a later probe). A second cut found a generator whose curvature input was an anchor: the layer changed 78% of the metal area with the mesh curvature, 13% with the anchor, his 18%."
+date = 2026-11-30
+method = "the teardown record docs/knowledge/teardowns/2026-11-30-painter-stacks-armour.md, section The trial; the scripts, exports and pictures are in E:/TAOM_Library_Vault/trials/keyforce_recipe, outside the repo"
+
+[[evidence]]
+grade = "measured"
+value = "After the fixes, 8 of the 17 layers over the base match his effect with a correlation of 0.87 to 1.00, and the grunge layer has 0.024 mean roughness change against his 0.031."
+date = 2026-11-30
+method = "the teardown record docs/knowledge/teardowns/2026-11-30-painter-stacks-armour.md, section The trial; the scripts, exports and pictures are in E:/TAOM_Library_Vault/trials/keyforce_recipe, outside the repo"
+
+[[evidence]]
+grade = "inferred"
+value = "From one project of maker A (a dwarven chest) and one material (steel). The reason given in `why` is the session's reading. The maintainer has not judged the rebuilt steel yet."
+date = 2026-11-30
+
+[[source]]
+teardown = "2026-11-30-painter-stacks-armour"

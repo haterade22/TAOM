@@ -124,4 +124,13 @@ public class TickHandshakeRecoveryTests
         }
         Assert.AreEqual(10, recovery.RestoreCount);
     }
+
+    [TestMethod]
+    public void Exit_WhenArmedWithNoPrefixState_LogsOnceAndNeverRestores()
+    {
+        var recovery = Armed();
+        Assert.AreEqual(RecoveryDecision.LogNoState, recovery.Exit(enteredArmed: false, threw: true, tickCompletedNow: false));
+        Assert.AreEqual(RecoveryDecision.None, recovery.Exit(enteredArmed: false, threw: true, tickCompletedNow: false));
+        Assert.AreEqual(0, recovery.RestoreCount);
+    }
 }

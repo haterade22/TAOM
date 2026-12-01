@@ -4,6 +4,7 @@ using System.Linq;
 using System.Reflection;
 using HarmonyLib;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using NSubstitute;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.Core;
 using TaleWorlds.MountAndBlade;
@@ -495,5 +496,24 @@ public class CreatureBanditsWiringTests
         var team = src.IndexOf("Mission.GetAgentTeam(origin, isPlayerSide)", StringComparison.Ordinal);
         Assert.IsTrue(rule >= 0, "spawn_troops must take its side from CreatureBanditRules.SpawnsOnPlayerSide");
         Assert.IsTrue(team > rule, "the side must be settled before the team is resolved");
+    }
+
+    [TestMethod]
+    public void RoutedBackstop_DoesNotCountWhenSetRoutedThrowsOrOriginIsNull()
+    {
+        Assert.IsFalse(CreatureBanditMissionBehavior.TryBackstopRouted(null));
+
+        var throwing = Substitute.For<IAgentOriginBase>();
+        throwing.When(o => o.SetRouted(false)).Do(_ => throw new InvalidOperationException("boom"));
+        Assert.IsFalse(CreatureBanditMissionBehavior.TryBackstopRouted(throwing));
+
+        var ok = Substitute.For<IAgentOriginBase>();
+        Assert.IsTrue(CreatureBanditMissionBehavior.TryBackstopRouted(ok));
+        ok.Received(1).SetRouted(false);
+
+        var src = RepoPaths.ReadSource("Main/Features/CreatureBandits/CreatureBanditMissionBehavior.cs", stripComments: true);
+        int guard = src.IndexOf("if (!TryBackstopRouted(affectedAgent.Origin))", StringComparison.Ordinal);
+        int count = src.IndexOf("Interlocked.Increment(ref CreatureBanditDiag.BackstopCount);", StringComparison.Ordinal);
+        Assert.IsTrue(guard >= 0 && count > guard);
     }
 }

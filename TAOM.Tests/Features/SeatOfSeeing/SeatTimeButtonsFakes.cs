@@ -13,6 +13,8 @@ internal sealed class FakeSeatTimeButtonsAdapter : ISeatTimeButtonsAdapter
         CursorShown: true, Paused: false, Index: SeatTimeLadder.Normal, Ceiling: SeatTimeLadder.Fastest);
 
     internal Exception? ReadThrows;
+    internal Exception? ShowThrows;
+    internal bool ShowSucceeds = true;
     internal readonly List<(bool Shown, bool Clickable)> Shows = new();
     internal readonly List<TimeButtonLabel> Labels = new();
     internal int HintReads;
@@ -37,7 +39,13 @@ internal sealed class FakeSeatTimeButtonsAdapter : ISeatTimeButtonsAdapter
         return new TimeButtonHints("Slower (PageDown)", "Pause or resume (Home)", "Faster (PageUp)");
     }
 
-    public void Show(SeatTimeButtonsVM vm, bool shown, bool clickable) => Shows.Add((shown, clickable));
+    public bool Show(SeatTimeButtonsVM vm, bool shown, bool clickable)
+    {
+        Shows.Add((shown, clickable));
+        if (shown && ShowThrows != null)
+            throw ShowThrows;
+        return shown && ShowSucceeds;
+    }
 
     public void Drop() => Drops++;
 }

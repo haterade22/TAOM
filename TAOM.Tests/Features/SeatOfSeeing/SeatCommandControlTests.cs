@@ -419,4 +419,19 @@ public class SeatCommandControlTests
 
         CollectionAssert.AreEqual(new[] { "drop" }, _engine.Calls);
     }
+
+    [TestMethod]
+    public void LookStartedMidRightDrag_CancelsTheLineAndCommitsNothingOnRelease()
+    {
+        Tick(Frame(rightPressed: true, rightDown: true, seconds: 1f, x: 100f, y: 100f));
+        Tick(Frame(rightDown: true, seconds: 1.5f, x: 300f, y: 120f));
+        Assert.IsTrue(_engine.LineShown);
+
+        _sut.LookStarted();
+
+        Assert.IsFalse(_engine.LineShown);
+        Tick(Frame(rightReleased: true, seconds: 1.7f, x: 340f, y: 140f));
+        Assert.AreEqual(0, _engine.Count("line-commit"));
+        Assert.AreEqual(0, _engine.Count("move"));
+    }
 }

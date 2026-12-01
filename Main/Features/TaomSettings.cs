@@ -1188,6 +1188,46 @@ public class TaomSettings : AttributeGlobalSettings<TaomSettings>
         }
     };
 
+    [SettingPropertyGroup("{=taom_mcm_group_performance}Performance/{=taom_mcm_group_lighten_the_host}Lighten the Host", GroupOrder = 92)]
+    [SettingPropertyBool("{=taom_mcm_EnableLightenTheHost}Lighten the Host", Order = 0, RequireRestart = false,
+        HintText = "{=taom_mcm_EnableLightenTheHost_hint}When a field battle grows to the host size below, lower five of your graphics options for that battle only: Animation Sampling, Character Detail, Cloth Simulation, Number of Ragdolls and Particle Detail, each to the level chosen below. Your own values come back when the battle ends; if the game closes during the battle, they come back at the next start. An option already at or below its level is left alone, and a change you make in Options during the battle is kept. Field battles and Custom Battles only, never sieges. Default Off.")]
+    public bool EnableLightenTheHost { get; set; } = false;
+
+    [SettingPropertyGroup("{=taom_mcm_group_performance}Performance/{=taom_mcm_group_lighten_the_host}Lighten the Host")]
+    [SettingPropertyInteger("{=taom_mcm_LightenTheHostAgentThreshold}Host Size (agents)", 500, 20000, Order = 1, RequireRestart = false,
+        HintText = "{=taom_mcm_LightenTheHostAgentThreshold_hint}How many people and mounts must be on the field at once before the options are lowered. Checked once a second, so reinforcements that bring a battle to this size lighten it too. Default 1500.")]
+    public int LightenTheHostAgentThreshold { get; set; } = TAOM.Features.LightenTheHost.LightenTheHostRules.DefaultAgentThreshold;
+
+    [SettingPropertyGroup("{=taom_mcm_group_performance}Performance/{=taom_mcm_group_lighten_the_host}Lighten the Host")]
+    [SettingPropertyDropdown("{=taom_mcm_LightenTheHostAnimationSampling}Animation Sampling in Great Battles", Order = 2, RequireRestart = false,
+        HintText = "{=taom_mcm_LightenTheHostAnimationSampling_hint}The Animation Sampling option used while a battle is lightened. 'Leave as is' keeps yours. Default Low.")]
+    public Dropdown<string> LightenTheHostAnimationSampling { get; set; } = new Dropdown<string>(
+        TAOM.Features.LightenTheHost.LightenTheHostChoices.AnimationSampling, TAOM.Features.LightenTheHost.LightenTheHostChoices.DefaultAnimationSampling);
+
+    [SettingPropertyGroup("{=taom_mcm_group_performance}Performance/{=taom_mcm_group_lighten_the_host}Lighten the Host")]
+    [SettingPropertyDropdown("{=taom_mcm_LightenTheHostCharacterDetail}Character Detail in Great Battles", Order = 3, RequireRestart = false,
+        HintText = "{=taom_mcm_LightenTheHostCharacterDetail_hint}The Character Detail option used while a battle is lightened. 'Leave as is' keeps yours. Default Low.")]
+    public Dropdown<string> LightenTheHostCharacterDetail { get; set; } = new Dropdown<string>(
+        TAOM.Features.LightenTheHost.LightenTheHostChoices.CharacterDetail, TAOM.Features.LightenTheHost.LightenTheHostChoices.DefaultCharacterDetail);
+
+    [SettingPropertyGroup("{=taom_mcm_group_performance}Performance/{=taom_mcm_group_lighten_the_host}Lighten the Host")]
+    [SettingPropertyDropdown("{=taom_mcm_LightenTheHostClothSimulation}Cloth Simulation in Great Battles", Order = 4, RequireRestart = false,
+        HintText = "{=taom_mcm_LightenTheHostClothSimulation_hint}The Cloth Simulation option used while a battle is lightened. 'Leave as is' keeps yours. Default Off.")]
+    public Dropdown<string> LightenTheHostClothSimulation { get; set; } = new Dropdown<string>(
+        TAOM.Features.LightenTheHost.LightenTheHostChoices.ClothSimulation, TAOM.Features.LightenTheHost.LightenTheHostChoices.DefaultClothSimulation);
+
+    [SettingPropertyGroup("{=taom_mcm_group_performance}Performance/{=taom_mcm_group_lighten_the_host}Lighten the Host")]
+    [SettingPropertyDropdown("{=taom_mcm_LightenTheHostRagdolls}Ragdolls in Great Battles", Order = 5, RequireRestart = false,
+        HintText = "{=taom_mcm_LightenTheHostRagdolls_hint}The Number of Ragdolls option used while a battle is lightened: how many falling bodies use full physics at once. 'Leave as is' keeps yours. Default 3.")]
+    public Dropdown<string> LightenTheHostRagdolls { get; set; } = new Dropdown<string>(
+        TAOM.Features.LightenTheHost.LightenTheHostChoices.Ragdolls, TAOM.Features.LightenTheHost.LightenTheHostChoices.DefaultRagdolls);
+
+    [SettingPropertyGroup("{=taom_mcm_group_performance}Performance/{=taom_mcm_group_lighten_the_host}Lighten the Host")]
+    [SettingPropertyDropdown("{=taom_mcm_LightenTheHostParticleDetail}Particle Detail in Great Battles", Order = 6, RequireRestart = false,
+        HintText = "{=taom_mcm_LightenTheHostParticleDetail_hint}The Particle Detail option used while a battle is lightened. 'Leave as is' keeps yours. Default Low.")]
+    public Dropdown<string> LightenTheHostParticleDetail { get; set; } = new Dropdown<string>(
+        TAOM.Features.LightenTheHost.LightenTheHostChoices.ParticleDetail, TAOM.Features.LightenTheHost.LightenTheHostChoices.DefaultParticleDetail);
+
     // --- Battle Tactics / Companion Roles ---
     // GroupOrder 22 was originally planned but SmartCavalryAI parallel port consumed it.
     // CompanionTactics settings live at GroupOrder 27/28/29.
@@ -2690,7 +2730,7 @@ public class TaomSettings : AttributeGlobalSettings<TaomSettings>
 
     [SettingPropertyGroup("{=taom_mcm_group_large_battles}Large Battles", GroupOrder = 102)]
     [SettingPropertyBool("{=taom_mcm_EnableLargeBattles}Enable Large Battles", Order = 0, RequireRestart = false,
-        HintText = "{=taom_mcm_EnableLargeBattles_hint}Lets field battles and Custom Battles start with more soldiers than the Battle Size option allows. The game holds a fixed number of units in a battle and a horse counts as a unit, so the limit is in slots: a foot soldier takes one, a rider two. Sieges and sally-outs are unchanged. Singleplayer only: in a co-op session the usual size applies. Heavy on the CPU and the memory of the PC. Default: off.")]
+        HintText = "{=taom_mcm_EnableLargeBattles_hint}Lets field battles and Custom Battle field battles start with more soldiers than the Battle Size option allows. The game holds a fixed number of units in a battle and a horse counts as a unit, so the limit is in slots: a foot soldier takes one, a rider two. Siege and sally-out battle sizes are unchanged, though Custom Battle siege setups also get the raised army size limit, with the extra soldiers arriving as reinforcements. Singleplayer only: in a co-op session the usual size applies. Heavy on the CPU and the memory of the PC. Default: off.")]
     public bool EnableLargeBattles { get; set; } = TAOM.Features.LargeBattles.LargeBattlesSettingsProvider.DefaultEnabled;
 
     [SettingPropertyGroup("{=taom_mcm_group_large_battles}Large Battles")]
@@ -3345,12 +3385,12 @@ public class TaomSettings : AttributeGlobalSettings<TaomSettings>
 
     [SettingPropertyGroup("{=taom_mcm_group_seat_of_seeing}Seat of Seeing")]
     [SettingPropertyBool("{=taom_seat_mcm_command_mouse}Command with the mouse", Order = 9, RequireRestart = false,
-        HintText = "{=taom_seat_mcm_command_mouse_hint}While you are in the Seat in a battle where you give orders, the mouse commands your companies: a left click on a soldier selects that soldier's company (Shift adds or removes one, a click on nothing clears), a right click on the ground moves the selected companies there, dragging with the right button draws their line, and a right click on an enemy sends them to charge it. A left drag selects the companies inside its box, and Ctrl and a number moves the selected companies' soldiers into that company. The cursor shows all the time, and every other battle key works as before. Default: on.")]
+        HintText = "{=taom_seat_mcm_command_mouse_hint}While you are in the Seat in a battle where you give orders, the mouse commands your companies: a left click on a soldier selects that soldier's company (Shift adds or removes one; a click on nothing clears when the order panel is closed), a right click on the ground moves the selected companies there, dragging with the right button draws their line, and a right click on an enemy sends them to charge it. A left drag selects the companies inside its box, and Ctrl and a number moves the selected companies' soldiers into that company. The cursor shows all the time, and every other battle key works as before. Default: on.")]
     public bool SeatCommandMouse { get; set; } = TAOM.Features.SeatOfSeeing.SeatSettingsProvider.DefaultCommandMouse;
 
     [SettingPropertyGroup("{=taom_mcm_group_seat_of_seeing}Seat of Seeing")]
     [SettingPropertyBool("{=taom_seat_mcm_company_cards}Company cards", Order = 10, RequireRestart = false,
-        HintText = "{=taom_seat_mcm_company_cards_hint}While you are in the Seat in a battle, a row of cards along the bottom of the screen shows each of your companies: its soldiers, how much of its strength is left, its morale, the ammunition of a ranged company, its role and tier, and a + while reinforcements have just joined it. Click a card to select that company, hold Ctrl or Shift to add or remove it, and double-click to fly the view to it. While the cards show, the order panel hides its own company cards. Default: on.")]
+        HintText = "{=taom_seat_mcm_company_cards_hint}While you are in the Seat in a battle, a row of cards along the bottom of the screen shows each of your companies: its soldiers, how much of its strength is left, its morale, the ammunition of a ranged company, its role and tier, and a + while reinforcements have just joined it. Click a card to select that company, Ctrl-click to add or remove one, Shift-click to select a range from the last clicked card, and double-click to fly the view to it. While the cards show, the order panel hides its own company cards. Default: on.")]
     public bool SeatCompanyCards { get; set; } = TAOM.Features.SeatOfSeeing.SeatSettingsProvider.DefaultCompanyCards;
 
     [SettingPropertyGroup("{=taom_mcm_group_seat_of_seeing}Seat of Seeing")]
@@ -3367,7 +3407,7 @@ public class TaomSettings : AttributeGlobalSettings<TaomSettings>
 
     [SettingPropertyGroup("{=taom_mcm_group_marshal_s_word}Marshal's Word")]
     [SettingPropertyBool("{=taom_marshal_mcm_keep_array}Keep the Array", Order = 1, RequireRestart = false,
-        HintText = "{=taom_marshal_mcm_keep_array_hint}Once the battle has begun, a click or a drag on the ground moves several selected companies as one body: they keep their places relative to each other, and a drag turns and stretches the whole group. Hold the keep-the-widths key (default Left Alt) to turn the group without stretching it. Off, the companies line up side by side as in the base game. Default: on.")]
+        HintText = "{=taom_marshal_mcm_keep_array_hint}Once the battle has begun, a click on the ground moves several selected companies as one body: they keep their places relative to each other. A drag lines the companies up side by side along the line you draw, as in the base game. Off, a click lines them up side by side too. Default: on.")]
     public bool MarshalKeepArray { get; set; } = TAOM.Features.MarshalsWord.MarshalSettingsProvider.DefaultKeepArray;
 
     [SettingPropertyGroup("{=taom_mcm_group_marshal_s_word}Marshal's Word")]
@@ -3397,14 +3437,34 @@ public class TaomSettings : AttributeGlobalSettings<TaomSettings>
     public bool MarshalThrowersFirst { get; set; } = TAOM.Features.MarshalsWord.MarshalSettingsProvider.DefaultThrowersFirst;
 
     [SettingPropertyGroup("{=taom_mcm_group_marshal_s_word}Marshal's Word")]
-    [SettingPropertyBool("{=taom_marshal_mcm_keep_shape}Keep the Shape", Order = 10, RequireRestart = false,
-        HintText = "{=taom_marshal_mcm_keep_shape_hint}A company in a column, circle, square or skein keeps its size when you drag a new line: the drag moves and turns it. Line, shield wall, loose and scatter companies still stretch to the line. With two or more companies selected, the shapes keep their size only while Keep the Array is on. Default: on.")]
-    public bool MarshalKeepShape { get; set; } = TAOM.Features.MarshalsWord.MarshalSettingsProvider.DefaultKeepShape;
-
-    [SettingPropertyGroup("{=taom_mcm_group_marshal_s_word}Marshal's Word")]
     [SettingPropertyBool("{=taom_marshal_mcm_order_arrows}Paths of the Host", Order = 7, RequireRestart = false,
         HintText = "{=taom_marshal_mcm_order_arrows_hint}While the order panel is open, arrows on the ground show the road of each selected company: green to where it walks and to its orders in turn, red to the enemy company it charges or marks. Default: on.")]
     public bool MarshalOrderArrows { get; set; } = TAOM.Features.MarshalsWord.MarshalSettingsProvider.DefaultOrderArrows;
+
+    [SettingPropertyGroup("{=taom_mcm_group_marshal_s_word}Marshal's Word")]
+    [SettingPropertyBool("{=taom_marshal_mcm_keep_shape}Keep the Shape", Order = 8, RequireRestart = false,
+        HintText = "{=taom_marshal_mcm_keep_shape_hint}A lone company in a column, circle, square or skein keeps its shape when you drag a new line: the drag moves and turns it. Line, shield wall, loose and scatter companies still stretch to the line. A drag of two or more companies is laid out side by side as in the base game. Default: on.")]
+    public bool MarshalKeepShape { get; set; } = TAOM.Features.MarshalsWord.MarshalSettingsProvider.DefaultKeepShape;
+
+    [SettingPropertyGroup("{=taom_mcm_group_marshal_s_word}Marshal's Word")]
+    [SettingPropertyBool("{=taom_marshal_mcm_stances}Ride to Ruin, Keep Watch", Order = 9, RequireRestart = false,
+        HintText = "{=taom_marshal_mcm_stances_hint}Hold the Ride to Ruin key (default Semicolon) while you give a Move or a line, and the company walks there and charges any enemy company that comes near on the way, then walks on. Hold the Keep Watch key (default Apostrophe) instead, and it holds the point and charges any enemy company that enters the circle around it, then walks back. Archers stop and shoot instead of charging. A new movement order (move, charge, follow, retreat or a mark) ends either one; formation and fire orders keep it. Both keys can be rebound in Options > Keybindings. Default: on.")]
+    public bool MarshalStances { get; set; } = TAOM.Features.MarshalsWord.MarshalSettingsProvider.DefaultStances;
+
+    [SettingPropertyGroup("{=taom_mcm_group_marshal_s_word}Marshal's Word")]
+    [SettingPropertyFloatingInteger("{=taom_marshal_mcm_guard_radius}Guard radius", 15f, 100f, "0", Order = 10, RequireRestart = false,
+        HintText = "{=taom_marshal_mcm_guard_radius_hint}How far from its point, in metres, an enemy company must come before a company keeping watch charges it. Between 15 and 100. Default: 40.")]
+    public float MarshalGuardRadius { get; set; } = TAOM.Features.MarshalsWord.Domain.MarshalTuning.GuardRadiusDefault;
+
+    [SettingPropertyGroup("{=taom_mcm_group_marshal_s_word}Marshal's Word")]
+    [SettingPropertyBool("{=taom_marshal_mcm_hover_outline}Hover Outline", Order = 11, RequireRestart = false,
+        HintText = "{=taom_marshal_mcm_hover_outline_hint}While at least one of your companies is selected and the cursor shows (in the Seat or with the order panel open), the enemy company under the cursor wears an ember-orange outline, so you see what a right click will attack. It never replaces the gold outline of a selected company or the red one of a company you mark or charge, and it goes when the cursor moves off, the selection is cleared or the battle ends. Default: on.")]
+    public bool MarshalHoverOutline { get; set; } = TAOM.Features.MarshalsWord.MarshalSettingsProvider.DefaultHoverOutline;
+
+    [SettingPropertyGroup("{=taom_mcm_group_marshal_s_word}Marshal's Word")]
+    [SettingPropertyBool("{=taom_marshal_mcm_range_arcs}Range arcs", Order = 12, RequireRestart = false,
+        HintText = "{=taom_marshal_mcm_range_arcs_hint}While the order panel is open, a dashed gold arc on the ground in front of each selected company of archers, crossbowmen or throwers shows how far its missiles reach, farther downhill and shorter uphill. Default: on.")]
+    public bool MarshalRangeArcs { get; set; } = TAOM.Features.MarshalsWord.MarshalSettingsProvider.DefaultRangeArcs;
 
     // --- Battle Tactics / Dwarf Attacks (#1087) ---
 

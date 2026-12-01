@@ -135,6 +135,18 @@ public class CompanyCardsWiringTests
     }
 
     [TestMethod]
+    public void TheAdapter_SelectRange_AddsTargetsBeforeDeselecting_AndKeepsSelectionWhenNoneAreSelectable()
+    {
+        var adapter = Flat(Source("Client/Adapters/CompanyCardsAdapter.cs"));
+
+        StringAssert.Contains(adapter, "public void SelectRange(IReadOnlyList<int> indices)");
+        StringAssert.Contains(adapter, "if (targets.Count == 0) return;");
+        var selectAt = adapter.IndexOf("controller.SelectFormation(formation);", adapter.IndexOf("SelectRange", System.StringComparison.Ordinal), System.StringComparison.Ordinal);
+        var deselectAt = adapter.IndexOf("controller.DeselectFormation(kept);", adapter.IndexOf("SelectRange", System.StringComparison.Ordinal), System.StringComparison.Ordinal);
+        Assert.IsTrue(selectAt > 0 && deselectAt > selectAt);
+    }
+
+    [TestMethod]
     public void TheAdapter_PutsTheLayerAboveTheSeatsCursorLayer_WithTheMouseButtonsOnlyWhileClickable_AndTheMouseHidden()
     {
         var adapter = Flat(Source("Client/Adapters/CompanyCardsAdapter.cs"));

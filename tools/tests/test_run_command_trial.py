@@ -1304,7 +1304,7 @@ class BraceProbeStepTests(unittest.TestCase):
         rows = tuple(names[key] for key in re.findall(r"new SeatTrialStep\((\w+),", source))
         self.assertEqual(rows[-2:], trial.BRACE_STEPS)
         self.assertEqual(trial.BRACE_STEPS, ("brace_probe", "brace_probe_spear"))
-        self.assertEqual(trial.ROLES_STEPS, ("roles_battle", "roles_outnumbered", "roles_spears", "roles_screen") + trial.BRACE_STEPS)
+        self.assertEqual(trial.ROLES_STEPS, ("roles_battle", "roles_outnumbered", "roles_spears", "roles_screen") + trial.THOUSAND_STEPS + trial.BRACE_STEPS)
 
     def test_the_brace_row_has_a_handler_in_the_clients_script(self):
         source = (REPO / "Client" / "Features" / "TroopRoles" / "Trial" / "CommandTrialScript.Roles.cs").read_text(encoding="utf-8")
@@ -1441,7 +1441,7 @@ class RolesStepTests(unittest.TestCase):
         names = dict(re.findall(r'const string (\w+) = "(\w+)"', source))
         rows = tuple(names[key] for key in re.findall(r"new SeatTrialStep\((\w+),", source))
         self.assertEqual(rows, trial.ROLES_STEPS)
-        self.assertEqual(trial.ROLES_STEPS, ("roles_battle", "roles_outnumbered", "roles_spears", "roles_screen", "brace_probe", "brace_probe_spear"))
+        self.assertEqual(trial.ROLES_STEPS, ("roles_battle", "roles_outnumbered", "roles_spears", "roles_screen", "roles_thousand", "roles_thousand_off", "brace_probe", "brace_probe_spear"))
 
     def test_every_roles_row_has_a_handler_in_the_clients_script(self):
         source = (REPO / "Client" / "Features" / "TroopRoles" / "Trial" / "CommandTrialScript.Roles.cs").read_text(encoding="utf-8")
@@ -1765,6 +1765,74 @@ class RolesScreenStepTests(unittest.TestCase):
         self.assertIn('Picture = "hud_roles_screen.bmp"', source)
         self.assertIn('glob("hud_*.bmp")', (REPO / "tools" / "run_fords_autorun.py").read_text(encoding="utf-8"))
 
+
+class ThousandStepsTests(unittest.TestCase):
+    """The two thousand-soldier steps (#1649): the frame time of 500 against 500 with the roles on, and its control with them off. Known by name, left out of a run with no step list, each run in a battle of its own beside enter at most."""
+
+    ROWS_SOURCE = REPO / "Main" / "Features" / "TroopRoles" / "RolesTrialRows.cs"
+
+    def test_the_thousand_tuple_is_the_two_rows_after_roles_screen_in_order(self):
+        source = self.ROWS_SOURCE.read_text(encoding="utf-8")
+        names = dict(re.findall(r'const string (\w+) = "(\w+)"', source))
+        rows = tuple(names[key] for key in re.findall(r"new SeatTrialStep\((\w+),", source))
+        self.assertEqual(trial.THOUSAND_STEPS, ("roles_thousand", "roles_thousand_off"))
+        at = rows.index("roles_screen")
+        self.assertEqual(rows[at + 1:at + 3], trial.THOUSAND_STEPS)
+
+    def test_the_steps_are_known_and_run_only_when_named(self):
+        for step in trial.THOUSAND_STEPS:
+            with self.subTest(step=step):
+                self.assertIn(step, trial.KNOWN_STEPS)
+                self.assertNotIn(step, trial.STEPS)
+                self.assertNotIn(step, trial.normalised_steps(None))
+                self.assertEqual(trial.normalised_steps(step), (step,))
+                self.assertEqual(trial.normalised_steps(step + ",enter"), ("enter", step))
+
+    def test_the_two_steps_never_share_a_game_and_share_one_with_no_other_roles_step(self):
+        for text in ("roles_thousand,roles_thousand_off", "roles_thousand_off,roles_thousand", "roles_thousand,roles_battle", "roles_spears,roles_thousand_off"):
+            with self.subTest(text=text):
+                with self.assertRaisesRegex(ValueError, "roles steps each run in a battle of their own.*roles_thousand"):
+                    trial.normalised_steps(text)
+
+    def test_a_seat_step_beside_one_is_refused_by_the_roles_rule(self):
+        for text in ("enter,fly,roles_thousand", "roles_thousand_off,select_box", "roles_thousand,hero_stands"):
+            with self.subTest(text=text):
+                with self.assertRaisesRegex(ValueError, "a roles step runs with enter only"):
+                    trial.normalised_steps(text)
+
+    def test_the_picture_name_is_one_the_runner_turns_into_a_png(self):
+        source = (REPO / "Main" / "Features" / "TroopRoles" / "ThousandTrialRules.cs").read_text(encoding="utf-8")
+        self.assertIn('Picture = "hud_roles_thousand.bmp"', source)
+        self.assertIn('glob("hud_*.bmp")', (REPO / "tools" / "run_fords_autorun.py").read_text(encoding="utf-8"))
+
+    def test_the_help_text_names_both_steps_the_switches_and_what_to_compare(self):
+        self.assertIn("roles_thousand_off is its control", trial.__doc__)
+        self.assertIn("frame_p95_ms", trial.__doc__)
+        self.assertIn("turns Large Battles and the Troop Roles switches on in memory", trial.__doc__)
+
+    ON_FACTS = "roles=on live=true calls=4395 frames=11231 fps=105.4 frame_mean_ms=9.5 soldiers_peak=1001 watched=106.5 ended=loss pictures=1"
+    OFF_FACTS = "roles=off live=false calls=0 frames=13433 fps=111.4 frame_mean_ms=9.0 soldiers_peak=1001 watched=120.6 ended=budget pictures=1"
+    SKIP_LINE = "[2026-11-30 16:02:22] [INFO] [Check] id=taom.troop-roles.armed result=skip reason=toggle-off"
+
+    def thousand_log(self, line, extra=()):
+        return "\n".join([CLEAN_STAMP_LINE, line] + list(extra) + [UNLOAD_LINE])
+
+    def test_a_run_of_each_step_that_passes_exits_zero_and_the_controls_skipped_check_fails_nothing(self):
+        code, why = judge(FINAL, None, self.thousand_log(pass_line("roles_thousand", self.ON_FACTS)), steps=("roles_thousand",))
+        self.assertEqual(code, 0, why)
+        code, why = judge(FINAL, None, self.thousand_log(pass_line("roles_thousand_off", self.OFF_FACTS), extra=[self.SKIP_LINE]), steps=("roles_thousand_off",))
+        self.assertEqual(code, 0, why)
+
+    def test_a_run_with_no_line_for_the_step_fails_and_names_it(self):
+        code, why = judge(FINAL, None, "\n".join([CLEAN_STAMP_LINE, UNLOAD_LINE]), steps=("roles_thousand_off",))
+        self.assertEqual(code, 1)
+        self.assertIn("roles_thousand_off", why)
+
+    def test_a_failed_step_fails_the_run_and_names_the_step(self):
+        line = fail_line("roles_thousand", "why=field roles=on live=true calls=300 soldiers_peak=400")
+        code, why = judge(FINAL, None, self.thousand_log(line), steps=("roles_thousand",))
+        self.assertEqual(code, 1)
+        self.assertIn("roles_thousand", why)
 
 if __name__ == "__main__":
     unittest.main()

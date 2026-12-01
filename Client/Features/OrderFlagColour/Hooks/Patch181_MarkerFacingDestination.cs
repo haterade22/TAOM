@@ -25,5 +25,9 @@ public static class Patch181_MarkerFacingDestination
     }
 
     [HarmonyFinalizer]
-    public static void Finalizer() => OrderMarkerFacing.Clear();
+    public static void Finalizer()
+    {
+        OrderMarkerFacing.Clear();
+        Patch181_OrderFlagColour.ClearSizing();
+    }
 }

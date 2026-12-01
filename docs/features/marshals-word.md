@@ -5,8 +5,8 @@
 Marshal's Word gives the player richer orders for companies (formations) in a battle. This file covers the stages built so far, of
 the six in [marshals-word/build-spec.md](marshals-word/build-spec.md). **M1, Orders in turn:** hold the queue key (Give the order in turn,
 default Left Shift) while giving an order with the order panel open (or with the Seat's command mouse live, where a Shift right click queues), and the company carries it out after its current orders. Flags on the
-ground show the road ahead, and arrows on the ground show each selected company's road ([order-arrows.md](order-arrows.md)). **M2, Keep the array:** several selected companies given one click or drag move as one body, keep their places
-relative to each other, and walk at paces that bring them in together. **Keep the shape (v2.0.43):** a company in a column, circle, square or skein keeps its size when a long drag gives it a new line, alone or in a group; the drag moves and turns it. **M3, Loose on my word:** key 543 (Change the
+ground show the road ahead, and arrows on the ground show each selected company's road ([order-arrows.md](order-arrows.md)), with a dashed gold arc at the missile range of each selected ranged company ([range-arc.md](range-arc.md)), and two held keys give a Move the Ride to Ruin or Keep Watch stance ([marshal-stances.md](marshal-stances.md)). **M2, Keep the array:** several selected companies given one click move as one body and keep their places
+relative to each other (a drag of two or more companies lines them up side by side as in the base game, Luiz, build 28), and walk at paces that bring them in together. **Keep the shape (v2.0.43):** a lone company in a column, circle, square or skein keeps its shape when a long drag gives it a new line; the drag moves and turns it (a drag of two or more companies is laid out side by side as in the base game). **M3, Loose on my word:** key 543 (Change the
 Archers' Fire, default Comma) cycles the selected companies through firing at will, holding a drawn bow until the word, and Massed fire, and key 544 (Give the Word,
 default M) looses every archer who was already holding, a fraction of a second apart. On Massed fire the word is given by itself once 70 percent of the archers who
 can still shoot hold a drawn bow. The game has shown that a bow stays drawn (35 of 40 held, 36 of 37 loosed at the word), so Massed is built. **M4, Mark and show:** hold Mark, Do Not Move (default Left Ctrl) while
@@ -74,9 +74,8 @@ the mission tick, the shot callback and the mode change.
   a Move already under way, selects the members on the master controller, issues the stored call, clears the selection, and finishes steps by
   arrival (`CurrentPosition` within 3 m of the order point), target gone, entity order ended, or patience
   (`max(25 s, 2.5 * distance / speed)`, the largest over the members).
-- **The array** (`MarshalArrayPatch` and `MarshalArraySolver`): for two or more companies of the player's team in a vertical layout outside
-  Deployment, the solver (pure, doubles inside) turns a click into the same offset for every company, and a drag into a turn, a stretch of
-  widths and spacing, a shoulder pass, and a placement that puts the front of the group on the drawn line. `MarshalArrayLayout` then builds
+- **The array** (`MarshalArrayPatch` and `MarshalArraySolver`): for two or more companies of the player's team, or one shaped company with Keep the Shape on, in a vertical layout outside
+  Deployment, `MarshalArraySolver.Classify` tells a click (vanilla's own short-line test) from a drag. The solver (pure, doubles inside) turns a click into the same offset for every company, and keeps a lone shaped company's size on a drag. A drag of two or more companies is left to vanilla's side-by-side line (`MarshalShapeRules.LeavesDragToVanilla`), with the companies handed to it left to right along the dragged line by where each stands now (`MarshalArraySolver.LineOrder`; vanilla lays them out in selection order, so groups could cross on the way): the prefix takes `formations` by ref, replaces it with that order, returns true, and the patch's postfix (`AfterVanillaDrag`) still logs `kind=drag` and asks for the march, so Arrive Together and the queued drag (`MarshalOrderPayload` carries the line) behave as before. The solver's drag branch handles a lone shaped company's drag and the field trial's planner. `MarshalArrayLayout` builds
   the outputs with public engine calls only (the position from `Mission.GetStraightPathToTarget`, the fit loop over the public
   `GetUnitPositionWithIndexAccordingToNewOrder` overload that Patch92 scopes). It solves first and writes no output until everything is built.
 - **The march** (`MarshalMarch`, `MarshalMarchDriver`, `MarshalPacePatch`): a commit of two or more companies starts a march. On each slow
@@ -134,7 +133,7 @@ the mission tick, the shot callback and the mode change.
   sampled and logged but never judged (Deviations row 19). A company on Charge, Advance or ChargeToTarget is neither sampled nor logged:
   vanilla keeps a target with those orders (`OrderController.cs:812-824`, `MovementOrder.cs:684-685`), so it is a mark by accident, and
   sampling it cost a walk of the company, up to 20 native reads and one log line a second for every charging company.
-- **The outlines** (`MarshalOutlineService<TKey>`, `OutlineDiff`, `MarshalOutlineAdapter`): four times a second of mission time, while they
+- **The outlines** (`MarshalOutlineService<TKey>`, `OutlineDiff`, `MarshalOutlineAdapter`): four times a second of real time, while they
   should show or while anything is painted, the service asks the adapter for the colour of every unit that should wear one (gold for a
   selected company, red for the company a selected company marks or charges), plans with the pure generic `OutlineDiff` against what it
   last painted, and paints or clears through the adapter, which reads a rider's mount as a wanted unit of its own (so the dictionary remembers
@@ -226,24 +225,27 @@ IMarshalScreenAdapter     IMarshalOrderAdapter (master controller, formations, p
 
 ## Configuration
 
-MCM group "Marshal's Word", all defaults on, read once a frame through a lazy accessor (`MarshalSettingsProvider`). The eight settings are
+MCM group "Marshal's Word", all defaults on except Outlines (off), read once a frame through a lazy accessor (`MarshalSettingsProvider`). The 13 settings are
 excluded from the co-op fingerprint in `CoopSettingsRelevance`.
 
 | Setting | Default | Effect |
 |---|---|---|
 | `MarshalEnabled` | on | Read when the session decides whether to go live. Off, none of this acts from the next battle on, except Spacing Repair, which is decided when the game starts and needs this on at that start; a battle already running keeps the feature (build-spec Deviations, row 3) |
-| `MarshalKeepArray` | on | A click or drag moves several companies as one body. Off, vanilla lays them out |
-| `MarshalKeepShape` | on | A company in a column, circle, square or skein keeps its own width when a long drag gives it a new line, so the drag moves and turns it and does not resize it; one company alone is laid out too. Line, shield wall, loose and scatter companies still stretch. A column keeps its width even with this off, but only inside a group drag with Keep the Array on. With Keep the Array off and this on, a group drag stays vanilla. Copied once a frame; off after an array fault |
+| `MarshalKeepArray` | on | A click moves several companies as one body; a drag lines them up side by side along the drawn line, as in the base game. Off, vanilla lays out both. The English hint changed, so the 12 translations of `taom_marshal_mcm_keep_array_hint` are stale |
+| `MarshalKeepShape` | on | A lone company in a column, circle, square or skein keeps its shape when a long drag gives it a new line, so the drag moves and turns it and does not resize it. Line, shield wall, loose and scatter companies still stretch. A drag of two or more companies is laid out side by side as in the base game. Copied once a frame; off after an array fault |
 | `MarshalArriveTogether` | on | Companies ordered together walk at paces that bring them in together. Needs Keep the Array |
 | `MarshalShowOutlines` | off | Gold and red outlines while the panel is open or the show-indicators key is held. Off, every outline is cleared at the next pass |
+| `MarshalHoverOutline` | on | "Hover Outline": ember-orange outline on the enemy company under the cursor while a company is selected and the cursor shows ([hover-enemy-outline.md](hover-enemy-outline.md)) |
 | `MarshalHollowSquare` | on | A Square order on a company you command forms the plain square of the base game. Off, vanilla's packed schiltron |
 | `MarshalThrowersFirst` | on | "Throwers Throw First": on an Advance, a company whose soldiers mostly carry javelins or other throwing weapons stops short of the enemy and throws before it goes in. Copied once a frame, so turning it off withdraws every stand within a quarter second (the next slow pass), and turning it on starts a stand for a company already on an Advance. Off, or a company holding the line, holding its fire, on a fire mode or in a shield wall, circle, square or column, advances as before |
 | `MarshalOrderArrows` | on | "Paths of the Host": while the panel is open, arrows on the ground show the road of each selected company ([order-arrows.md](order-arrows.md)). Off, they go at once and the flags stay |
+| `MarshalRangeArcs` | on | "Range arcs": while the panel is open, a dashed gold arc in front of each selected ranged company shows its missile range, longer downhill ([range-arc.md](range-arc.md)). Off, they go at once |
+| `MarshalStances` | on | "Ride to Ruin, Keep Watch": held stance keys on a Move or a line ([marshal-stances.md](marshal-stances.md)). Off, active stances are dropped |
+| `MarshalGuardRadius` | 40 | "Guard radius": distance in metres (15 to 100) at which a company keeping watch charges an enemy |
 | `MarshalSpacingRepair` | on | A company of foot soldiers with riders under a tenth of its soldiers keeps the foot soldiers' spacing limits. Read once when the first mission begins, with Marshal's Word, so a change needs a restart (`RequireRestart`) and it applies only if Marshal's Word is on at that start; off under co-op and on a dedicated server whatever its value |
 
 Keys (Options > Keybindings > Action, category `TaomMarshalHotKeyCategory`, ids from 540): **540 Give the order in turn**, default Left Shift,
-held. **541 Mark, do not move**, default Left Ctrl, held. **542 Keep the widths**, default Left Alt, held: a drag turns the group without
-stretching it. **543 Change the archers' fire**, default Comma, pressed (free, on-word, Massed). **544 Give the word**, default M, pressed. **545 Hold the line**, default Period, pressed. The three held keys are
+held. **541 Mark, do not move**, default Left Ctrl, held. **542 Keep the widths**, default Left Alt, held: it kept the group's widths on a drag turned as one body. A drag now lines up side by side as in the base game, which has no such key, so the key does nothing to a drag (the queue still records it). **543 Change the archers' fire**, default Comma, pressed (free, on-word, Massed). **544 Give the word**, default M, pressed. **545 Hold the line**, default Period, pressed. **546 Ride to Ruin**, default Semicolon, and **547 Keep Watch**, default Apostrophe, held with a Move or a line ([marshal-stances.md](marshal-stances.md)); **548 Show all routes**, default Space, held in the Seat only ([order-arrows.md](order-arrows.md)). The three held keys above are
 read only while the order panel is open, or while the Seat's command mouse is live (the mouse gives orders with the panel shut: Shift with a right click queues, Control with a right click on an enemy marks, Alt keeps the widths; Seat contract Deviations row 140, this contract's row 59); the three pressed keys act on the selected companies whenever the player commands the team
 (`IsPlayerGeneral || IsPlayerSergeant`, the question the panel asks before it opens), and their defaults are in none of the eight
 categories the mission's scene layer reads; they are vanilla's keys too, so they still act with the panel closed (zoom, banners), and Left Alt has one more
@@ -514,7 +516,7 @@ paint are created only by a live session, so they follow the same answers. **Pre
 for every player. Those that read the session return at their first test unless it is live, which it never is in a session, and the two square-width prefixes test for a plain `SquareFormation`, which only the live arrangement prefix builds. **Session and role:** no
 session means the local machine owns the whole simulation; a session stops the feature before it begins. **Dedicated server:** no screen, so no
 view and no session; the patches other than the spacing repair are applied, and those that read the session see `IsLive` false and the two width prefixes find no plain square. **Whose party:** the player's own team in a single-player mission.
-`MarshalView` is a `Local` row in `CoopMissionRoles`. The seven settings are listed as non-simulation in `CoopSettingsRelevance`. **Throwers on an advance** answers the four questions like the session it hangs from: *presence* and *session*: the two patches are applied through the deferred `Patch_MissionTime_MarshalsWord` category whatever the settings say, and each returns after one read of `MarshalHooks.Throwers`, which only a live session writes, and a live session never exists in a network or co-op session, so both answer as vanilla there; *dedicated server*: no screen, so no view, no session and no table; *whose party*: the player's own companies, in a single-player battle. Nothing here is offered to a client.
+`MarshalView` is a `Local` row in `CoopMissionRoles`. The 13 settings are listed as non-simulation in `CoopSettingsRelevance`. **Throwers on an advance** answers the four questions like the session it hangs from: *presence* and *session*: the two patches are applied through the deferred `Patch_MissionTime_MarshalsWord` category whatever the settings say, and each returns after one read of `MarshalHooks.Throwers`, which only a live session writes, and a live session never exists in a network or co-op session, so both answer as vanilla there; *dedicated server*: no screen, so no view, no session and no table; *whose party*: the player's own companies, in a single-player battle. Nothing here is offered to a client.
 
 **The spacing repair answers the four questions for itself, because its patch is applied for every player and is not behind the session.** *Presence* (`IsCoopActive`): it decides the
 repair: with a co-op module present `MarshalSpacingPatch.Prepare` answers false and the seven methods stay vanilla, so a host and a client never compute different widths. *Session and
@@ -526,14 +528,14 @@ consistency fix, and so it reads no `IsLive`. The setting is therefore not simul
 
 - **Keep the shape (v2.0.43).** Vanilla writes a custom width from the dragged line's length for every company on a long line
   (`OrderController.cs:1576`): a circle is rebuilt from it as a diameter (`FormOrder.cs:116-118`), a square from it as a side (`:132`), a skein takes
-  it as its flank width (`:146`), and a column given a custom width unlike its own is transposed into a line formation (`:89-93`): it walks as a line and re-forms a new column on arrival (`Formation.cs:2586-2588`, `TickForColumnArrangementInitialPositioning` into `RearrangeAux`). With the setting on, `MarshalArrayLayout` also takes
+  it as its flank width (`:146`), and a column given a custom width unlike its own is transposed into a line formation (`:89-93`): it walks as a line and re-forms a new column on arrival (`Formation.cs:2586-2588`, `TickForColumnArrangementInitialPositioning` into `RearrangeAux`). With the setting on, `MarshalArrayLayout` takes
   over a drag of one company in one of those arrangements and gives it its own width, so `FormOrder.cs:89` sees no change. A short line (a
   click) stays vanilla, which keeps the width. The player resizes a kept circle or square with the panel's Form orders (Deep, Wide, Wider); that
   needs the in-game check. A single company gets no march request: it has nothing to arrive together with. A kept circle's width goes in nudged up by 1 cm
   (`MarshalShapeRules.CircleWidthNudge`): the engine turns the width into a file count through float32 maths (`CircularFormation.cs:15-18, 215-225`,
   `LineFormation.cs:198`) that can come out a hair under a whole file, and a drag would lose one file each time on a large circle; 1 cm is about 3 cm of
   flank width, far under one file spacing, so none is gained. A committed single-company keep logs once `[Marshal] shape-kept width before=.. asked=..`.
-  With two or more companies selected the shapes keep their size only while Keep the Array is on; with it off the drag is vanilla.
+  A drag of two or more companies is laid out side by side as in the base game.
 - **Keep the shape on a siege wall.** A single shaped company ordered onto a wall segment goes through `SetOrderWithOrderableObject` into
   `MoveToLineSegment` over the defence points (`OrderController.cs:1055-1066`), which is a plain line order, so it keeps its size and stands at the
   middle of the section instead of spreading along it. Accepted: Line companies still stretch along the wall as before.

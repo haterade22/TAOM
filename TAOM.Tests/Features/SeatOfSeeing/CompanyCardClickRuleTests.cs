@@ -209,4 +209,15 @@ public class CompanyCardClickRuleTests
 
         Assert.IsNull(Click(rule, 6, 20f, CardKeys.Shift).Range);
     }
+
+    [TestMethod]
+    public void Step_ShiftClickWithNoAnchor_NeverArmsDoubleClick_ForAFollowingPlainClick()
+    {
+        var rule = new CompanyCardClickRule();
+        Click(rule, 2, 10f, CardKeys.Shift);
+
+        var followUp = Click(rule, 2, 10.2f, CardKeys.None, selected: true, count: 1);
+
+        Assert.IsFalse(followUp.Fly);
+    }
 }

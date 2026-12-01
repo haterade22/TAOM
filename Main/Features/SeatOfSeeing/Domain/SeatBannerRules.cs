@@ -86,4 +86,12 @@ internal static class SeatBannerRules
     /// </summary>
     internal static bool VanillaMarkersOn(bool written, bool seated, bool standardsStand) =>
         seated ? !standardsStand : written;
+
+    internal static float AdvanceSigilClock(float elapsed, float dt, float period, out bool reread)
+    {
+        if (!float.IsNaN(dt) && !float.IsInfinity(dt) && dt > 0f)
+            elapsed += dt;
+        reread = elapsed >= period;
+        return reread ? 0f : elapsed;
+    }
 }

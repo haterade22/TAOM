@@ -88,6 +88,7 @@ public class CoopMissionRolePolicyTests
             "TAOM.Features.CompanionTactics.BattleActionBar.Hooks.BattleActionBarMissionView",
             "TAOM.Features.StagedSiege.Hooks.StagedSiegeMissionView",
             "TAOM.Client.Features.SeatOfSeeing.SeatView",
+            "TAOM.Client.Features.SeatOfSeeing.SeatBannersView",
             "TAOM.Client.Features.MarshalsWord.MarshalView",
             "TAOM.Client.Features.CheatMenu.UI.BattleCheatMenuView",
         })
@@ -107,14 +108,14 @@ public class CoopMissionRolePolicyTests
         Assert.AreEqual(30, added.Count, "AddTaomBehavior(() => new ...) call sites in SubModule.cs changed; recount and update the table");
 
         var declared = FeatureModules.All.SelectMany(m => m.MissionBehaviors).Select(d => d.BehaviorType.Name).ToList();
-        Assert.AreEqual(25, declared.Count, "module mission behavior declarations changed; update the table");
+        Assert.AreEqual(26, declared.Count, "module mission behavior declarations changed; update the table");
 
         // Added outside AddTaomBehavior: the load-phase closer (SubModule), the custom battle patches, the
         // host review launcher. All local by construction.
         var outside = new[] { "BattleLoadPhaseBehavior", "CustomBattleTeamFixBehavior", "HostReviewMissionLogic" };
 
         // Built by the engine from [DefaultView] (TAOM.Client, ADR-013), outside AddTaomBehavior; Local by construction.
-        var defaultViews = new[] { "AutonomousMovementPlayerController", "BattleActionBarMissionView", "StagedSiegeMissionView", "SeatView", "MarshalView", "BattleCheatMenuView" };
+        var defaultViews = new[] { "AutonomousMovementPlayerController", "BattleActionBarMissionView", "StagedSiegeMissionView", "SeatView", "SeatBannersView", "MarshalView", "BattleCheatMenuView" };
         int variableAdds = Regex.Matches(subModule, @"AddTaomBehavior\(\s*\w+\s*\)").Count;
         Assert.AreEqual(0, variableAdds,
             "an AddTaomBehavior(variable) site appeared: a MissionView added there never ticks; make it a [DefaultView]");

@@ -34,6 +34,8 @@ public static class Patch181_OrderFlagColour
     [ThreadStatic]
     private static OrderMarkerSizing _sizing;
 
+    internal static void ClearSizing() => _sizing = default;
+
     [HarmonyPostfix]
     public static void Postfix(OrderTroopPlacer __instance, List<GameEntity> ____orderPositionEntities, OrderController? ____orderController, int entityIndex,
         in Vec3 groundPosition, int __state)

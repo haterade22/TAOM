@@ -40,6 +40,17 @@ public class MarshalShapeRulesTests
         Assert.AreEqual(10f, MarshalShapeRules.WidthToSet(ArrayShape.Column, 10f));
     }
 
+    [TestMethod]
+    public void WidthKept_AcceptsEqualOrNudgedWidths_AndRejectsResizedOrBadWidths()
+    {
+        Assert.IsTrue(MarshalShapeRules.WidthKept(12f, 12f));
+        Assert.IsTrue(MarshalShapeRules.WidthKept(12f, 12f + MarshalShapeRules.CircleWidthNudge));
+        Assert.IsFalse(MarshalShapeRules.WidthKept(12f, 20f));
+        Assert.IsFalse(MarshalShapeRules.WidthKept(0f, 0f));
+        Assert.IsFalse(MarshalShapeRules.WidthKept(float.NaN, 12f));
+        Assert.IsFalse(MarshalShapeRules.WidthKept(12f, float.PositiveInfinity));
+    }
+
     // The engine's round trip in float32 (CircularFormation.cs:15-25, 215-225; LineFormation.cs:198): width out of a file count, back into a file count.
     private const float Pi = (float)System.Math.PI;
 
@@ -87,5 +98,38 @@ public class MarshalShapeRulesTests
     public void TakesOne_NeedsTheSetting_AShapedArrangement_AndALongLine(ArrayShape shape, bool keepShape, bool isLineShort, bool expected)
     {
         Assert.AreEqual(expected, MarshalShapeRules.TakesOne(shape, keepShape, isLineShort));
+    }
+
+    [TestMethod]
+    public void LeavesDragToVanilla_OnlyForADragOfTwoOrMoreCompanies()
+    {
+        Assert.IsTrue(MarshalShapeRules.LeavesDragToVanilla(ArrayKind.Drag, 2));
+        Assert.IsTrue(MarshalShapeRules.LeavesDragToVanilla(ArrayKind.Drag, 3));
+        Assert.IsFalse(MarshalShapeRules.LeavesDragToVanilla(ArrayKind.Drag, 1));
+        Assert.IsFalse(MarshalShapeRules.LeavesDragToVanilla(ArrayKind.Drag, 0));
+        Assert.IsFalse(MarshalShapeRules.LeavesDragToVanilla(ArrayKind.Click, 2));
+        Assert.IsFalse(MarshalShapeRules.LeavesDragToVanilla(ArrayKind.Click, 1));
+        Assert.IsFalse(MarshalShapeRules.LeavesDragToVanilla(ArrayKind.Unusable, 2));
+        Assert.IsFalse(MarshalShapeRules.LeavesDragToVanilla(ArrayKind.Unusable, 1));
+    }
+
+    [TestMethod]
+    public void LoneShapedCompanyOnADrag_StaysWithTaom_WhileTwoCompaniesGoToVanilla()
+    {
+        var lone = new[] { new ArrayCompany(1, 0f, 0f, Width: 12f, MinWidth: 6f, MaxWidth: 30f, Depth: 6f, Units: 40, KeepsWidth: true, DirX: 0f, DirY: 1f) };
+        var pair = new[] { lone[0], new ArrayCompany(2, 16f, 0f, Width: 10f, MinWidth: 4f, MaxWidth: 40f, Depth: 6f, Units: 40, KeepsWidth: false, DirX: 0f, DirY: 1f) };
+
+        var loneKind = MarshalArraySolver.Classify(lone, -20f, 10f, 20f, 10f, 0.6f);
+        var pairKind = MarshalArraySolver.Classify(pair, -20f, 10f, 20f, 10f, 0.6f);
+
+        Assert.AreEqual(ArrayKind.Drag, loneKind);
+        Assert.IsFalse(MarshalShapeRules.LeavesDragToVanilla(loneKind, lone.Length));
+        var solved = MarshalArraySolver.Solve(lone, -20f, 10f, 20f, 10f, keepWidths: false, bipedalRadius: 0.6f);
+        Assert.IsTrue(solved.Ok);
+        Assert.IsTrue(MarshalShapeRules.TakesOne(ArrayShape.Square, keepShape: true, solved.IsLineShort));
+        Assert.AreEqual(12f, solved.Placements[0].Width, 1e-5f);
+
+        Assert.AreEqual(ArrayKind.Drag, pairKind);
+        Assert.IsTrue(MarshalShapeRules.LeavesDragToVanilla(pairKind, pair.Length));
     }
 }

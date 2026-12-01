@@ -70,21 +70,22 @@ lighter than `0xFFFF3B30`.
 - A walk leg runs from the company to its order point while its Move has not arrived. Each queued step adds one leg from the point before it.
   A point less than 2 m from the one before is skipped. An attack leg runs from the company to the target company when that has soldiers left.
 - A coordinate that is NaN or infinite drops its leg. A company that cannot be found, or has no soldiers, has no road.
-- A company whose one unit is the player's own lord (`MarshalRouteRules.PlayerAlone`: one unit, and it is `Mission.MainAgent`, which the
-  Formation setter adds as a unit, Agent.cs:1176) has no road. The player walks by his own keys, not by the company's order, so its walk leg
-  started at his feet (Luiz, build 30, 29 Nov 2026). A company the player stands in with at least one soldier is a real company and keeps
+- A company whose one unit is the player-controlled lord (`MarshalRouteRules.PlayerAlone`: one unit, `Mission.MainAgent` with
+  `IsPlayerControlled` true; the Formation setter adds him as a unit, Agent.cs:1176) has no road. The player walks by his own keys, not by the
+  company's order, so its walk leg started at his feet (Luiz, build 30, 29 Nov 2026); when `SeatHeroFightsOn` hands him to the AI, he obeys his company's order and keeps its road. A company the player stands in with at least one soldier is a real company and keeps
   its road. `ReadRoute` sets `RouteRead.PlayerAlone`, and `Legs` returns no leg for it; other readers of `ReadRoute` are unchanged.
 - Each leg is one arrow: a head 4 m long (the whole leg when it is shorter) that ends on the leg's end, and a shaft from the leg's start to the
   head in stretches of at most 5 m. The stretches step back from the head, so while a company walks only the stretch at its feet changes and
   the others keep their ground probes. The head is 3.5 m wide, the shaft 1.2 m.
 - At most 160 pieces are drawn. When the roads want more, every leg keeps its head while any is left, the rest are shared in turn, and a cut
   shaft is split evenly over its whole length.
+- **All routes:** while the Seat is up, holding the "Show all routes" key (game key 548, category `TaomMarshalHotKeyCategory`, default Space, rebindable under Options > Keybindings > Action, read as a game key) adds the roads of every own company that has soldiers, after the selected ones; release removes them. The press or release redraws at once, and the 4 Hz refresh and the pool are unchanged. Outside the Seat the key does nothing. The Seat's controller is shut, so the hero does not jump, and the Seat's flight no longer reads the jump key (the wheel sets the height), so Space only shows routes. The Paths of the Host setting still applies.
 - Hidden when the panel is closed, in a deployment (no road to show), when the setting is off, after a fault and at teardown.
 
 ## Configuration
 
 MCM group "Marshal's Word", `MarshalOrderArrows` ("Paths of the Host", Order 7), default on. It is client side only and is not in the co-op
-fingerprint (`CoopSettingsRelevance`). Texts `taom_marshal_mcm_order_arrows` and `taom_marshal_mcm_order_arrows_hint`.
+fingerprint (`CoopSettingsRelevance`). Key 548 name and description rows: `taom_key_marshal_all_routes`, `taom_key_marshal_all_routes_desc`. Texts `taom_marshal_mcm_order_arrows` and `taom_marshal_mcm_order_arrows_hint`.
 
 The sizes are constants for the first look in the game: `OrderArrowPool.ShaftWidth`, `HeadWidth` and `Lift`, and
 `MarshalRouteRules.HeadMetres` and `ShaftSegmentMetres`.
@@ -113,6 +114,7 @@ The sizes are constants for the first look in the game: `OrderArrowPool.ShaftWid
   head on the leg's end, an unbroken shaft, stretches that stay put while the company walks, a short leg, kind and height, the shared budget.
 - `TAOM.Tests/Features/MarshalsWord/MarshalSessionArrowTests.cs`: the session: one arrow for a walk, a queued step, a started step and a target;
   the 4 Hz refresh; panel closed, setting off, deployment, fault, teardown; the pass line.
+- `MarshalSessionArrowTests`: the all-routes key adds unselected companies at once, release drops them, the setting off shows nothing, and the 4 Hz hold stays.
 - `MarshalSettingsProviderTests`, `SettingsFingerprintTests`, `ServerSettingsSchemaTests`: the setting and the pinned counts.
 
 ## How to verify in game
@@ -130,8 +132,8 @@ The sizes are constants for the first look in the game: `OrderArrowPool.ShaftWid
 6. In a siege, queue a move from a wall into the yard: the arrow stays near the ground, no stretch hangs in the air for long (a probe takes the
    first body under it). Only a person can judge this.
 7. Close the panel: all arrows go. Turn "Paths of the Host" off in MCM: they go at once, the flags stay.
-8. Select every company with the player's lord alone in his own company, and walk him about from the Seat: no arrow starts at his feet; the
-   other companies keep theirs.
+8. Select every company with the player's lord alone in his own company (with `SeatHeroFightsOn` off) and order them to move, either from the
+   Seat or on foot with the order panel open: no arrow starts at his feet; the other companies keep theirs.
 9. In a battle of 500 or more soldiers, open the panel with all companies selected: no hitch.
 
 ## Accepted limits
@@ -152,3 +154,5 @@ The sizes are constants for the first look in the game: `OrderArrowPool.ShaftWid
 ## GitHub Issue
 
 - **Issue:** none; Luiz waived new GitHub issues for this work.
+
+**All routes (in game):** In the Seat, hold the Show all routes key (default Space) with two companies walking and one selected: the other company's arrow shows while held and goes on release, and the hero does not jump.

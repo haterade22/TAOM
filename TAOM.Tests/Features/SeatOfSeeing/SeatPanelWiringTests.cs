@@ -80,6 +80,17 @@ public class SeatPanelWiringTests
     }
 
     [TestMethod]
+    public void SeatPresence_LeavingClearsPointerOverPanel()
+    {
+        TAOM.Features.SeatOfSeeing.SeatPresence.Set(true);
+        TAOM.Features.SeatOfSeeing.SeatPresence.SetPointerOverPanel(true);
+
+        TAOM.Features.SeatOfSeeing.SeatPresence.Set(false);
+
+        Assert.IsFalse(TAOM.Features.SeatOfSeeing.SeatPresence.PointerOverPanel);
+    }
+
+    [TestMethod]
     public void SeatPresence_TheFocusMarkIsTakenOnce_AndAHiddenCursorClearsIt()
     {
         TAOM.Features.SeatOfSeeing.SeatPresence.SetCursor(true);

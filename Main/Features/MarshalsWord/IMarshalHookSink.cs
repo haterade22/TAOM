@@ -15,7 +15,7 @@ internal interface IMarshalHookSink
     void ArraySolved(bool click, int companies);
 
     /// <summary>One company alone kept its shape on a committed order: its width before and the width asked for.</summary>
-    void ShapeKept(float widthBefore, float widthAsked);
+    void ShapeKept(float widthBefore, float widthAsked, int spacingReduction = 0);
 
     /// <summary>The array takeover threw; it latched itself off for the mission and vanilla ran.</summary>
     void ArrayFault(Exception exception);

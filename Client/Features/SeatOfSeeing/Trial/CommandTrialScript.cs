@@ -27,6 +27,7 @@ internal sealed partial class CommandTrialScript
     private bool _awaitsMissionTick;
     // Real seconds, summed from the screen tick's dt, which runs under a pause. Mission time is only ever a measured fact.
     private float _now;
+    private FrameTally? _watchFrames;
     private float _stepStart;
     private int _passed;
     private int _failed;
@@ -77,6 +78,7 @@ internal sealed partial class CommandTrialScript
         {
             if (FiniteFloatValidator.IsFinite(dt) && dt > 0f)
                 _now += dt;
+            CountWatchFrame();
             FinishDeploymentWhenDue();
             if (_running == null)
                 Begin();
@@ -123,6 +125,7 @@ internal sealed partial class CommandTrialScript
     {
         var step = _steps[_index];
         _stepStart = _now;
+        _watchFrames = null;
         _running = _handlers[step.Name](this).GetEnumerator();
         _stepBegan?.Invoke(step.Name);
     }

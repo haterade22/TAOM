@@ -61,4 +61,11 @@ public class MarshalPanelRulesTests
         Assert.AreEqual(0f, MarshalPanelRules.ColumnShift(top: 867f, height: 0f, pageHeight: 1080f, margin: 20f));
         Assert.AreEqual(0f, MarshalPanelRules.ColumnShift(top: float.NaN, height: 332f, pageHeight: 1080f, margin: 20f));
     }
+
+    [TestMethod]
+    public void ColumnShift_BottomReserveOnlyBlocksTheBottom_NotTheUpwardRoom()
+    {
+        Assert.AreEqual(-70f, MarshalPanelRules.ColumnShift(top: 150f, height: 450f, pageHeight: 720f, topMargin: 20f, bottomMargin: 190f), 0.001f);
+        Assert.AreEqual(-130f, MarshalPanelRules.ColumnShift(top: 150f, height: 600f, pageHeight: 720f, topMargin: 20f, bottomMargin: 190f), 0.001f);
+    }
 }

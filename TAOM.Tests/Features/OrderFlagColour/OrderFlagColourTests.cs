@@ -1,7 +1,11 @@
+using System;
 using System.Linq;
+using System.Reflection;
 using System.Text.RegularExpressions;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using TaleWorlds.Library;
 using TAOM.Client.Adapters;
+using TAOM.Features.OrderFlagColour.Hooks;
 using TAOM.Tests.Infrastructure;
 
 namespace TAOM.Tests.Features.OrderFlagColour;
@@ -137,7 +141,7 @@ public class OrderFlagColourTests
         StringAssert.Contains(code, $"[HarmonyPatch(typeof(OrderTroopPlacer), \"{method}\")] [HarmonyPatchCategory(OrderFlagColourModule.PatchCategory)] public static class {patch}");
         StringAssert.Contains(code, set);
         StringAssert.Contains(code, "GameNetwork.IsMultiplayer");
-        StringAssert.Contains(code, "[HarmonyFinalizer] public static void Finalizer() => OrderMarkerFacing.Clear();");
+        StringAssert.Contains(code, "[HarmonyFinalizer] public static void Finalizer() { OrderMarkerFacing.Clear(); Patch181_OrderFlagColour.ClearSizing(); }");
     }
 
     [TestMethod]
@@ -147,5 +151,19 @@ public class OrderFlagColourTests
 
         foreach (var field in new[] { "private static List<FacingSource>? _sources;", "private static bool _hasOne;", "private static float _x;", "private static float _y;" })
             StringAssert.Contains(code, "[ThreadStatic] " + field);
+    }
+
+    [TestMethod]
+    [TestCategory("RequiresGame")]
+    public void Finalizer_ClearsSizing_SoAStaleCameraDoesNotOutliveTheDrawing()
+    {
+        var field = typeof(Patch181_OrderFlagColour).GetField("_sizing", BindingFlags.Static | BindingFlags.NonPublic)!;
+        var populated = (OrderMarkerSizing)Activator.CreateInstance(typeof(OrderMarkerSizing), BindingFlags.Instance | BindingFlags.NonPublic, null, new object[] { Vec3.Zero, 6f }, null)!;
+        field.SetValue(null, populated);
+        Assert.AreEqual(4f, ((OrderMarkerSizing)field.GetValue(null)!).At(new Vec3(100f, 0f, 0f)), 1e-4f);
+
+        Patch181_MarkerFacingMovement.Finalizer();
+
+        Assert.AreEqual(1f, ((OrderMarkerSizing)field.GetValue(null)!).At(new Vec3(100f, 0f, 0f)), 1e-4f);
     }
 }

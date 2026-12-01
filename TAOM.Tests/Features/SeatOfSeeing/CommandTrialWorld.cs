@@ -58,6 +58,7 @@ internal sealed partial class CommandTrialWorld : ICommandTrialHost
     {
         Screenshots.Add(fileName);
         ScreenshotTimes.Add(Time);
+        _realExtra += ScreenshotCostSeconds;
     }
 
     /// <summary>One screen tick: the key is taken first (as the view does), then the script runs.</summary>

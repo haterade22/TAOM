@@ -51,6 +51,18 @@ public class AgentRemovedGuardGateTests
         Assert.IsFalse(IsEnclosed("=> Drop(\"site\", agent);"));
     }
 
+    [TestMethod]
+    public void TheEnclosureRule_RequiresAnUnfilteredExceptionCatch()
+    {
+        Assert.IsTrue(IsEnclosed("{ try { x(); } catch { y(); } }"));
+        Assert.IsTrue(IsEnclosed("{ try { x(); } catch (System.Exception ex) { y(ex); } }"));
+        Assert.IsTrue(IsEnclosed("{ try { x(); } catch (InvalidOperationException) { } catch (Exception ex) { y(ex); } finally { z(); } }"));
+        Assert.IsFalse(IsEnclosed("{ try { x(); } finally { y(); } }"));
+        Assert.IsFalse(IsEnclosed("{ try { x(); } catch (InvalidOperationException ex) { y(ex); } }"));
+        Assert.IsFalse(IsEnclosed("{ try { x(); } catch (Exception ex) when (ok) { y(ex); } }"));
+        Assert.IsFalse(IsEnclosed("{ try { x(); } catch (Exception ex) when (IsOk(ex)) { y(ex); } }"));
+    }
+
     private static bool IsEnclosed(string body)
     {
         var s = body.Trim();
@@ -67,15 +79,44 @@ public class AgentRemovedGuardGateTests
         }
         if (!Regex.IsMatch(s, @"^try\s*\{")) return false;
         var i = MatchClose(s, s.IndexOf('{'));
-        var sawCatch = false;
+        var sawCatchAll = false;
         while (i > 0)
         {
-            var rest = Regex.Match(s.Substring(i + 1), @"^\s*(catch|finally)\b\s*(\([^)]*\))?\s*(when\s*\([^)]*\))?\s*\{");
-            if (!rest.Success) break;
-            sawCatch = true;
-            i = MatchClose(s, i + 1 + rest.Length - 1);
+            var kw = Regex.Match(s.Substring(i + 1), @"^\s*(catch|finally)\b");
+            if (!kw.Success) break;
+            var pos = i + 1 + kw.Length;
+            if (kw.Groups[1].Value == "finally")
+            {
+                var brace = Regex.Match(s.Substring(pos), @"^\s*\{");
+                if (!brace.Success) return false;
+                i = MatchClose(s, pos + brace.Length - 1);
+                continue;
+            }
+            var spec = "";
+            var openParen = Regex.Match(s.Substring(pos), @"^\s*\(");
+            if (openParen.Success)
+            {
+                var closeParen = MatchClose(s, pos + openParen.Length - 1);
+                if (closeParen < 0) return false;
+                spec = s.Substring(pos + openParen.Length, closeParen - (pos + openParen.Length)).Trim();
+                pos = closeParen + 1;
+            }
+            var filtered = false;
+            var whenClause = Regex.Match(s.Substring(pos), @"^\s*when\s*\(");
+            if (whenClause.Success)
+            {
+                var closeWhen = MatchClose(s, pos + whenClause.Length - 1);
+                if (closeWhen < 0) return false;
+                filtered = true;
+                pos = closeWhen + 1;
+            }
+            var catchBrace = Regex.Match(s.Substring(pos), @"^\s*\{");
+            if (!catchBrace.Success) return false;
+            if (!filtered && (spec.Length == 0 || Regex.IsMatch(spec, @"^(global::)?(System\.)?Exception(\s+@?[A-Za-z_]\w*)?$")))
+                sawCatchAll = true;
+            i = MatchClose(s, pos + catchBrace.Length - 1);
         }
-        return sawCatch && i > 0 && s.Substring(i + 1).Trim().Length == 0;
+        return sawCatchAll && i > 0 && s.Substring(i + 1).Trim().Length == 0;
     }
 
     private static int MatchClose(string s, int open)

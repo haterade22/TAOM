@@ -21,4 +21,6 @@ internal partial interface ICommandTrialHost
     /// A read of the board, which its ticker fills twice a second. It reads the mission's behavior: call it after the in-mission-tick marker.
     /// </summary>
     float ReadPlayerRatio();
+
+    double RealSeconds { get; }
 }

@@ -18,6 +18,14 @@ namespace TAOM.Features.MarshalsWord.Hooks;
 /// </summary>
 internal static class MarshalArrayLayout
 {
+    /// <summary>True when the last <see cref="TryTakeOver"/> on this thread met a drag and left it to vanilla's side-by-side line; the patch's postfix reads and clears it.</summary>
+    [ThreadStatic]
+    internal static bool DragLeftToVanilla;
+
+    /// <summary>The companies of the drag left to vanilla, left to right along the line (<see cref="MarshalArraySolver.LineOrder"/>); the prefix hands them to vanilla in this order.</summary>
+    [ThreadStatic]
+    internal static List<Formation>? DragOrder;
+
     internal static bool TryTakeOver(IEnumerable<Formation> formations, Dictionary<Formation, Formation>? simulationFormations,
         WorldPosition lineBegin, WorldPosition lineEnd, bool wantFrames, out List<WorldPosition>? frames, bool wantChanges,
         out List<(Formation, int, float, WorldPosition, Vec2)>? changes, out bool isLineShort)
@@ -25,6 +33,8 @@ internal static class MarshalArrayLayout
         frames = null;
         changes = null;
         isLineShort = false;
+        DragLeftToVanilla = false;
+        DragOrder = null;
 
         var mission = Mission.Current;
         if (mission == null || mission.Mode == MissionMode.Deployment)
@@ -40,8 +50,21 @@ internal static class MarshalArrayLayout
         if (group.Count == 1 && !MarshalShapeRules.MayTakeOne(ShapeOf(group[0]), MarshalHooks.KeepShape))
             return false;
 
-        var solved = MarshalArraySolver.Solve(group.Select(Read).ToArray(), lineBegin.AsVec2.x, lineBegin.AsVec2.y, lineEnd.AsVec2.x,
-            lineEnd.AsVec2.y, MarshalHooks.KeepWidthsHeld, ManagedParameters.Instance.GetManagedParameter(ManagedParametersEnum.BipedalRadius));
+        var read = group.Select(Read).ToArray();
+        var bipedalRadius = ManagedParameters.Instance.GetManagedParameter(ManagedParametersEnum.BipedalRadius);
+        var kind = MarshalArraySolver.Classify(read, lineBegin.AsVec2.x, lineBegin.AsVec2.y, lineEnd.AsVec2.x, lineEnd.AsVec2.y, bipedalRadius);
+        if (kind == ArrayKind.Unusable)
+            return false;
+        if (MarshalShapeRules.LeavesDragToVanilla(kind, group.Count))
+        {
+            DragLeftToVanilla = true;
+            DragOrder = MarshalArraySolver.LineOrder(read, lineBegin.AsVec2.x, lineBegin.AsVec2.y, lineEnd.AsVec2.x, lineEnd.AsVec2.y)
+                .Select(i => group[i]).ToList();
+            return false;
+        }
+
+        var solved = MarshalArraySolver.Solve(read, lineBegin.AsVec2.x, lineBegin.AsVec2.y, lineEnd.AsVec2.x,
+            lineEnd.AsVec2.y, MarshalHooks.KeepWidthsHeld, bipedalRadius);
         if (!solved.Ok)
             return false;
         // A short line is a click, and vanilla already keeps a lone company's width.
@@ -69,13 +92,33 @@ internal static class MarshalArrayLayout
         // One company has nothing to arrive together with: it walks to its place as vanilla's Move does. The Move applies after the prefix returns,
         // so Width is still the size before the order; the in-game check compares it with the size asked for.
         if (changes.Count == 1)
-            MarshalHooks.ReportShape(changes[0].Item1.Width, changes[0].Item3);
+            MarshalHooks.ReportShape(changes[0].Item1.Width, changes[0].Item3, changes[0].Item2);
         if (changes.Count < 2)
             return;
         var targets = new List<MarchTarget>(changes.Count);
         foreach (var change in changes)
             targets.Add(new MarchTarget(change.Item1.Index, change.Item4.AsVec2.x, change.Item4.AsVec2.y));
         MarshalHooks.RequestMarch(targets);
+    }
+
+    /// <summary>
+    /// A drag that vanilla laid out side by side was still a commit of Marshal's Word: log it and ask for the march (arrive together), as
+    /// <see cref="AfterCommit"/> does for a click. The preview reports nothing.
+    /// </summary>
+    internal static void AfterVanillaDrag(bool wantChanges, List<(Formation, int, float, WorldPosition, Vec2)>? changes)
+    {
+        DragOrder = null;
+        if (!DragLeftToVanilla)
+            return;
+        DragLeftToVanilla = false;
+        if (wantChanges && changes != null && changes.Count > 0)
+            AfterCommit(changes, isLineShort: false);
+    }
+
+    internal static void ClearDragState()
+    {
+        DragLeftToVanilla = false;
+        DragOrder = null;
     }
 
     // Every company must be the player's and orderable by the player. The commit's BeforeSetOrder lifts a company that has a player owner

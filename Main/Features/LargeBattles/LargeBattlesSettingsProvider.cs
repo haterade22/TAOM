@@ -25,7 +25,13 @@ public sealed class LargeBattlesSettingsProvider : ILargeBattlesSettingsProvider
 
     private TaomSettings? Settings => _settings ??= TaomSettings.Instance;
 
-    public LargeBattlesSettings Get() => From(Settings);
+    /// <summary>
+    /// True for the length of a command trial run that names a thousand-soldier step (#1649): <see cref="Get"/> then gives the feature switched on at <see cref="DefaultSlots"/>,
+    /// whatever is saved, so the whole field stands at the start. Set at <c>CommandTrialRun.Arm</c>, cleared at <c>Close</c>.
+    /// </summary>
+    internal static bool TrialOn { get; set; }
+
+    public LargeBattlesSettings Get() => TrialOn ? new LargeBattlesSettings(true, DefaultSlots) : From(Settings);
 
     internal static LargeBattlesSettings From(TaomSettings? s) => new(
         s?.EnableLargeBattles ?? DefaultEnabled,

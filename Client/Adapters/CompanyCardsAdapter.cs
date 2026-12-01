@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using TaleWorlds.Core;
 using TaleWorlds.Core.ViewModelCollection.ImageIdentifiers;
 using TaleWorlds.Engine;
@@ -217,6 +218,31 @@ internal sealed class CompanyCardsAdapter : ICompanyCardsAdapter
         }
     }
 
+    public void SelectRange(IReadOnlyList<int> indices)
+    {
+        MissionThreadGuard.NoteCall("CompanyCardsAdapter.SelectRange", _logger.LogError);
+        var controller = Controller;
+        if (controller == null)
+            return;
+
+        var targets = new List<Formation>(indices.Count);
+        for (var i = 0; i < indices.Count; i++)
+        {
+            var formation = FormationAt(indices[i]);
+            if (formation != null && controller.IsFormationSelectable(formation) && !targets.Contains(formation))
+                targets.Add(formation);
+        }
+
+        if (targets.Count == 0)
+            return;
+        foreach (var formation in targets)
+            if (!controller.SelectedFormations.Contains(formation))
+                controller.SelectFormation(formation);
+        foreach (var kept in controller.SelectedFormations.ToList())
+            if (!targets.Contains(kept))
+                controller.DeselectFormation(kept);
+    }
+
     public bool TryCentre(int index, out float x, out float y)
     {
         x = 0f;
@@ -254,21 +280,22 @@ internal sealed class CompanyCardsAdapter : ICompanyCardsAdapter
     /// finalizes its layers itself at teardown (ScreenBase.cs:60-63), and RemoveLayer would finalize it for good. Its mask names the mouse buttons
     /// only while the strip is clickable; the mouse stays hidden here because the Seat's own cursor layer owns the cursor.
     /// </summary>
-    public void ShowStrip(CompanyCardsVM vm, bool shown, bool clickable)
+    public bool ShowStrip(CompanyCardsVM vm, bool shown, bool clickable)
     {
         if (_layer == null)
         {
             if (!shown || _layerFailed)
-                return;
+                return false;
             Build(vm);
             if (_layer == null)
-                return;
+                return false;
         }
 
         var take = shown && clickable;
         _layer.InputRestrictions.SetInputRestrictions(false, take ? InputUsageMask.MouseButtons : InputUsageMask.Invalid);
         if (!take)
             _layer.Reset();
+        return shown;
     }
 
     private void Build(CompanyCardsVM vm)

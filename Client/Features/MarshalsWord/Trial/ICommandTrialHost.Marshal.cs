@@ -323,4 +323,6 @@ internal partial interface ICommandTrialHost
 
     /// <summary>Turns Throwers Throw First off for the battle, or back on. The step that turns it off turns it on at its end.</summary>
     void MarshalThrowersOff(bool off);
+
+    void MarshalKeepShapeOff(bool off);
 }

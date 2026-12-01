@@ -23,6 +23,12 @@ internal static class RolesTrialRows
     /// <summary>The step of #1649 that fields the spear behaviour on the AI side: sixty riders of the player charge forty AI spearmen who stand before thirty AI archers, and the counts say whether the AI screened or braced.</summary>
     internal const string Screen = "roles_screen";
 
+    /// <summary>The frame time step of #1649: five hundred Gundabad troops of every role charge five hundred Rohirrim with the roles on, and every frame of the watch is timed.</summary>
+    internal const string Thousand = "roles_thousand";
+
+    /// <summary>The control of <see cref="Thousand"/>: the same armies and the same watch with every Troop Roles switch off for the run, so the difference between the two lines is the cost of the feature.</summary>
+    internal const string ThousandOff = "roles_thousand_off";
+
     /// <summary>
     /// The step of #1652 slice 10, an experiment: forty pikemen without shields hold a line against forty riders while twelve of them are asked, through their AI input, to brace, and the counts show
     /// whether the engine keeps an AI soldier braced. It changes no gameplay outside the trial.
@@ -42,6 +48,8 @@ internal static class RolesTrialRows
         new SeatTrialStep(Outnumbered, Array.Empty<string>(), 170f),
         new SeatTrialStep(Spears, Array.Empty<string>(), SpearsTrialRules.BudgetSeconds),
         new SeatTrialStep(Screen, Array.Empty<string>(), ScreenTrialRules.BudgetSeconds),
+        new SeatTrialStep(Thousand, Array.Empty<string>(), ThousandTrialRules.BudgetSeconds),
+        new SeatTrialStep(ThousandOff, Array.Empty<string>(), ThousandTrialRules.BudgetSeconds),
         new SeatTrialStep(BraceProbe, Array.Empty<string>(), BraceProbeTrialRules.BudgetSeconds),
         new SeatTrialStep(BraceProbeSpear, Array.Empty<string>(), BraceProbeTrialRules.BudgetSeconds),
     };
@@ -75,6 +83,12 @@ internal static class RolesTrialRows
 
     /// <summary>True when the step list names the screen step (60 riders against 40 spearmen and 30 archers).</summary>
     internal static bool ScreenNamedIn(string? steps) => Names(steps).Contains(Screen);
+
+    /// <summary>True when the step list names either thousand-soldier step (500 against 500): both field the same armies and need the whole field at the start.</summary>
+    internal static bool ThousandNamedIn(string? steps) => Names(steps).Any(name => name == Thousand || name == ThousandOff);
+
+    /// <summary>True when the step list names the control of the thousand-soldier step, which runs with the roles off.</summary>
+    internal static bool ThousandOffNamedIn(string? steps) => Names(steps).Contains(ThousandOff);
 
     /// <summary>True when the step list names the brace probe (40 pikemen against 40 riders).</summary>
     internal static bool BraceProbeNamedIn(string? steps) => Names(steps).Contains(BraceProbe);

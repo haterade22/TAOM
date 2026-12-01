@@ -1,4 +1,5 @@
 using System;
+using TAOM.Core.Validation;
 
 namespace TAOM.Features.LargeBattles.Domain;
 
@@ -92,6 +93,13 @@ public static class LargeBattleBudget
     /// <summary>The initial spawn of both sides for one battle size, or null when no troops spawn at all.</summary>
     public static BattleSplit? Split(int battleSize, SplitInput input)
     {
+        if (battleSize < 0
+            || !FiniteFloatValidator.IsFinite(input.MaxSideRatio)
+            || input.MaxSideRatio < 0f
+            || input.MaxSideRatio > 1f
+            || !FiniteFloatValidator.IsFinite(input.DefenderAdvantage))
+            return null;
+
         int defTotal = input.Defender.Troops;
         int attTotal = input.Attacker.Troops;
         int sum = defTotal + attTotal;
@@ -112,7 +120,10 @@ public static class LargeBattleBudget
 
         int[] totals = { defTotal, attTotal };
         int[] split = new int[2];
-        int val = (int)Math.Ceiling((double)(shares[smaller] * (float)battleSize));
+        double scaled = Math.Ceiling((double)(shares[smaller] * (float)battleSize));
+        if (!FiniteFloatValidator.IsFinite(scaled) || scaled < 0d || scaled > int.MaxValue)
+            return null;
+        int val = (int)scaled;
         split[smaller] = Math.Min(val, totals[smaller]);
         split[larger] = battleSize - split[smaller];
 

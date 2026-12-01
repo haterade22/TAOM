@@ -61,7 +61,7 @@ in a pure type.
 - `SeatScreenAdapter` (client) owns every read and write on `MissionScreen` and `MissionMainAgentController`, including the controller
   gate. `SeatView` builds one per mission with `new SeatScreenAdapter(MissionScreen, Mission)`; its fields are readonly and never null,
   nothing registers it, and a server has no null for it because no core code calls it and TAOM.Client does not load there. The flight keys
-  are the engine's named `GameKeyDefinition.Jump`, `Crouch` and `Zoom`. The frame ends the way the tail of `MissionScreen.UpdateCamera` ends (camera frame and bearing, vertical field of view from the
+  are the engine's named `GameKeyDefinition.Crouch` and `Zoom` (the Seat no longer reads `Jump`). The frame ends the way the tail of `MissionScreen.UpdateCamera` ends (camera frame and bearing, vertical field of view from the
   view angle the player had at entry, floored at 50 degrees, `SceneView.SetCamera`, `Mission.SetCameraFrame` with the listener at most
   16 m above the ground), then keeps the view sharp: `scene.SetDepthOfFieldParameters(0f, 0f, false)` and
   `scene.SetDepthOfFieldFocus(0f)`, the two calls of the tail of `UpdateCamera`, which a Seat frame skips. Without them the view stays
@@ -356,7 +356,7 @@ mission tick `OrderController.SimulateNewOrderWithPositionAndDirection(begin, en
 the placer builds, and shared by both). The release commits `SetOrderWithTwoPositions`. A press on ground that takes no company draws nothing. A release with nothing selected gives one skip line; a button that goes
 up with no release edge (another layer took it) hides the line and orders nothing. Marshal's Word's `SimulateNewOrderWithPositionAndDirectionAux` prefix lays out several companies as one body for the preview and the commit alike.
 
-**The panel stays open (Luiz, 28 November 2026).** While the command mouse is live the order panel is held open for the whole Seat whatever `Keep the order panel open` says (`SeatPanelRule.KeepWanted`), because vanilla closes it after every order (`MissionOrderTroopControllerVM.OrderController_OnTroopOrderIssued` ends with `TryCloseToggleOrder`, v1.5.7 :826-828) and the troop list that shows the selection went with it. The panel opens once on the frame the command mouse goes live with it shut (`SeatPanelRule.OpenWhenLive`), and a closing edge reopens it the next screen tick (`OpenToggleOrder` keeps a non-empty selection). With the command mouse live the right button is no close signal (`SeatPanelRule.Signals`: a right click is an order); Escape, the view-orders key and the hold key stay the player's own closes and are not undone. A left click or box on nothing keeps the selection while the panel is open, as before.
+**The panel stays open (Luiz, 28 November 2026).** While the command mouse is live the order panel is held open for the whole Seat whatever `Keep the order panel open` says (`SeatPanelRule.KeepWanted`), because vanilla closes it after every order (`MissionOrderTroopControllerVM.OrderController_OnTroopOrderIssued` ends with `TryCloseToggleOrder`, v1.5.7 :826-828) and the troop list that shows the selection went with it. The panel opens once on the frame the command mouse goes live with it shut (`SeatPanelRule.OpenOwed`), and a closing edge reopens it the next screen tick (`OpenToggleOrder` keeps a non-empty selection). With the command mouse live the right button is no close signal (`SeatPanelRule.Signals`: a right click is an order); Escape, the view-orders key and the hold key stay the player's own closes and are not undone. A left click or box on nothing keeps the selection while the panel is open, as before.
 
 *Time.* Holding the panel would keep the engine's slow-down on order (request 864, added by `MissionGauntletSingleplayerOrderUIHandler.SetLayerEnabled` when the game option is on, :221-226) for the whole Seat, so while the command mouse holds the panel the Seat ends it: `ISeatScreenAdapter.ReleaseOrderSlowdown` removes request 864 (guarded by `GetRequestedTimeSpeed`, because `Mission.RemoveTimeSpeedRequest` throws on an absent id) and clears the handler's `_slowedDownMission` flag, so the handler's own close and option paths never remove an absent id. It runs on every opening while live (the Seat's, the player's, the reopen after an order). The Seat's own request (`SeatTimeLadder.RequestId`) and its levels are another id and are untouched. With the command mouse off nothing changes.
 
@@ -430,7 +430,7 @@ Owner ask (Luiz, 29 November 2026, from build 30): the round cyan marker gone, a
 
 **Vanilla's marker.** `Patch140_FormationMarkersOn`, the prefix on the `MissionFormationMarkerVM.IsEnabled` setter, now asks `SeatBannerRules.VanillaMarkersOn`: while seated with the standards up (`SeatBannerPresence.Stand`) it writes false, so vanilla's markers fade out and the show-indicators key and an open order panel bring none back in the Seat; seated with no standards (the prefab missing or a fault) it writes true, the earlier always-on behaviour; off the Seat the written value stands. Vanilla's focus ring on a charge target, drawn on its marker, is not shown in the Seat.
 
-**Engine side.** `SeatBannersView` (`[DefaultView]`, TAOM.Client) builds `SeatBannerMarkers` (`Client/Adapters/SeatBannerMarkers.cs`) per mission and ticks it each mission screen tick; a fault logs one line and ends the standards for the mission. The markers build their own `GauntletLayer` (order 13, under the order panel's 14 and the cursor layer's 30) on the first seated tick, after `WidgetFactory.IsCustomType("SeatCompanyStandards")` (the `SeatBoxView` reason); a missing prefab writes one error line and leaves vanilla's markers on. Each tick walks `Mission.Teams` and `FormationsIncludingEmpty` by index, keeps one `SeatBannerVM` per company in a dictionary keyed by the formation, projects the point with `MBWindowManager.WorldToScreenInsideUsableArea` and places it with `SeatBannerRules.Place` (behind the camera or a fifth of the screen off its edge hides it), and drops the standards of companies not seen that tick. Leaving the Seat hides the root and drops the flag; the layer stays, and the screen finalizes it at teardown.
+**Engine side.** `SeatBannersView` (`[DefaultView]`, TAOM.Client) builds `SeatBannerMarkers` (`Client/Adapters/SeatBannerMarkers.cs`) per mission and ticks it each mission screen tick; a fault logs one line and ends the standards for the mission. The markers build their own `GauntletLayer` (order 13, under the order panel's 14 and the cursor layer's 30) on the first seated tick, after `WidgetFactory.IsCustomType("SeatCompanyStandards")` (the `SeatBoxView` reason); a missing prefab writes one error line and leaves vanilla's markers on. Each tick walks `Mission.Teams` and `FormationsIncludingSpecialAndEmpty` by index, keeps one `SeatBannerVM` per company in a dictionary keyed by the formation, projects the point with `MBWindowManager.WorldToScreenInsideUsableArea` and places it with `SeatBannerRules.Place` (behind the camera or a fifth of the screen off its edge hides it), and drops the standards of companies not seen that tick. Leaving the Seat hides the root and drops the flag; the layer stays, and the screen finalizes it at teardown.
 
 ### Component Diagram
 
@@ -492,7 +492,7 @@ and every mission would pay that each frame. An unbound key reads as not pressed
 | Action | Source |
 |--------|--------|
 | Fly along the ground | movement axes, with the engine's 0.2 dead zone; with the cursor shown, a pointer within 0.01 of a window edge adds a full push that way, fading to nothing over a further 0.02 (`SeatEdgeScroll`, `Input.MousePositionRanged`); the sum is held to 1 and the speed is multiplied by `SeatPanSpeed` |
-| Rise, sink | game keys 14 (jump, default Space) and 15 (crouch, default Z), rebindable |
+| Sink | game key 15 (crouch, default Z), rebindable. There is no rise key: Space is Marshal's Word's "Show all routes" key in the Seat (game key 548, [order-arrows.md](order-arrows.md)), and the height comes from the wheel (below), which reaches the same lowest and highest height the rise did (1.5 m to 110 m, or the scene's room) |
 | Fly twice as fast | game key 24 (zoom); doubles the ground speed and the rise speed |
 | Change height | mouse wheel: a notch away from you multiplies the target height by 0.88, and the view eases toward it by `1 - exp(-12 dt)` a frame (`SeatZoom`); the target is held to the lowest height and to the highest, or the room under the scene's height limit, so the cap and the target agree; a lift key moves the target by what it moved the height, so a notch during a lift still takes its full step, and any other change of the flight's height (an entry, a hand-back) clears the target |
 | Look | the mouse, with the engine's sensitivity and invert setting; the sticks when no mouse is active; with a cursor shown, the middle button |
@@ -664,7 +664,7 @@ NOT REACHED; `--issue 0 --sessions 2` over one session of each feature exits 0.
 1. Press Q after the deployment ends. The view rises and the log shows `[Check] id=taom.seat-of-seeing.enter result=pass`. A result only
    a person can see: the blend is smooth, the hero stands still. The first press in a mission shows one message that the same key
    returns to the hero.
-2. Fly: WASD, Space and Z (game keys 14 and 15, rebindable), the wheel, the mouse. After about a second
+2. Fly: WASD, Z to sink (game key 15, rebindable), the wheel to go up or down, the mouse. Space shows all routes and does not rise. After about a second
    `taom.seat-of-seeing.frames result=pass` appears (60 frames).
 3. Press Q again. In third person the view glides back to the hero; from first person it is at once. The log shows
    `taom.seat-of-seeing.leave ... reason=key` and, in third person, `taom.seat-of-seeing.glide result=pass ... elevation=set`.
@@ -942,7 +942,7 @@ PASS text names the build, the `[Session]` swallowed counts and `errors=` of the
 
 **What a PASS does not prove**, because only a person or a further run can:
 
-- The physical key and the engine's input reads. `TrialInput` stands in for `ReadInput`, so the game keys 14, 15 and 24, the movement
+- The physical key and the engine's input reads. `TrialInput` stands in for `ReadInput`, so the game keys 15 and 24, the movement
   axes, the wheel and the mouse are not exercised, and neither is the two-part key test or a rebind.
 - How the blend and the glide look, whether the picture stays sharp, and whether the hero shows or hides correctly. The five pictures are
   the only look at the frame.

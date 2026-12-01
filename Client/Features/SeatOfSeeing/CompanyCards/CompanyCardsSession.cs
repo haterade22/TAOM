@@ -32,6 +32,7 @@ internal sealed class CompanyCardsSession
     private bool _shown;
     private bool _clickable;
     private bool _vanillaHidden;
+    private bool _stripFailed;
     private bool _finished;
     private float _nextPoll = float.NaN;
 
@@ -56,9 +57,9 @@ internal sealed class CompanyCardsSession
         {
             var facts = _adapter.ReadFacts(_settings.CompanyCards);
             var visible = CompanyCardRules.Visible(facts);
-            Place(visible, CompanyCardRules.Clickable(facts));
-            Poll(facts, visible);
-            if (!visible)
+            var shown = Place(visible, CompanyCardRules.Clickable(facts));
+            Poll(facts, shown);
+            if (!shown)
                 return;
             HideVanilla(true);
             SyncSelection();
@@ -97,12 +98,8 @@ internal sealed class CompanyCardsSession
         }
     }
 
-    /// <summary>A Shift click: the first card replaces the selection and the rest are added, the writes a plain click and an add make.</summary>
-    private void SelectRange(IReadOnlyList<int> range)
-    {
-        for (var i = 0; i < range.Count; i++)
-            _adapter.Select(range[i], i == 0 ? SeatSelectAction.ReplaceWith : SeatSelectAction.Add);
-    }
+    /// <summary>A Shift click: selects the selectable cards in the range first, then drops the rest, leaving the selection unchanged if none is selectable.</summary>
+    private void SelectRange(IReadOnlyList<int> range) => _adapter.SelectRange(range);
 
     /// <summary>The mission screen is going away. Safe to call twice, and from both teardown paths.</summary>
     internal void Finish()
@@ -126,21 +123,34 @@ internal sealed class CompanyCardsSession
     /// <summary>
     /// The strip goes up or down, and its mouse mask follows the cursor and the hide key.
     /// </summary>
-    private void Place(bool visible, bool clickable)
+    private bool Place(bool visible, bool clickable)
     {
+        if (_stripFailed)
+            return false;
         if (visible == _shown && clickable == _clickable)
-            return;
+            return _shown;
 
         var rose = visible && !_shown;
-        var fell = !visible && _shown;
-        _shown = visible;
-        _clickable = visible && clickable;
-        ViewModel.IsShown = visible;
-        _adapter.ShowStrip(ViewModel, visible, _clickable);
+        if (!visible)
+        {
+            _adapter.ShowStrip(ViewModel, false, false);
+            Release();
+            return false;
+        }
+
+        ViewModel.IsShown = true;
+        if (!_adapter.ShowStrip(ViewModel, true, clickable))
+        {
+            _stripFailed = true;
+            Release();
+            return false;
+        }
+
+        _shown = true;
+        _clickable = clickable;
         if (rose)
             _nextPoll = float.NaN;
-        if (fell)
-            Release();
+        return true;
     }
 
     private void Poll(CardFacts facts, bool visible)
@@ -199,7 +209,8 @@ internal sealed class CompanyCardsSession
         card.PortraitHeight = portraitHeight;
         card.PortraitWidth = CompanyCardLayout.PortraitWidth(CompanyCardLayout.InnerWidth(width), portraitHeight);
         card.CountText = read.Units.ToString(CultureInfo.InvariantCulture);
-        card.MoraleText = ((int)read.Morale).ToString(CultureInfo.InvariantCulture);
+        var morale = !float.IsNaN(read.Morale) && !float.IsInfinity(read.Morale) ? (int)Math.Max(0f, Math.Min(100f, read.Morale)) : 0;
+        card.MoraleText = morale.ToString(CultureInfo.InvariantCulture);
         card.StrengthWidth = CompanyCardLayout.InnerWidth(width) * CompanyCardRules.Strength(read.Units, _tally.Baseline(read.Index));
         card.HasAmmo = read.HasAmmo;
         card.AmmoWidth = CompanyCardLayout.InnerWidth(width) * Math.Max(0f, Math.Min(1f, read.Ammo));

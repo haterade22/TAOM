@@ -216,7 +216,7 @@ public class MarshalWordingTests
     {
         var labels = new Dictionary<InputKey, string>
         {
-            [InputKey.LeftShift] = "Left Shift", [InputKey.LeftControl] = "Left Ctrl", [InputKey.LeftAlt] = "Left Alt", [InputKey.Comma] = "Comma", [InputKey.M] = "M", [InputKey.Period] = "Period",
+            [InputKey.LeftShift] = "Left Shift", [InputKey.LeftControl] = "Left Ctrl", [InputKey.LeftAlt] = "Left Alt", [InputKey.Comma] = "Comma", [InputKey.M] = "M", [InputKey.Period] = "Period", [InputKey.SemiColon] = "Semicolon", [InputKey.Apostrophe] = "Apostrophe", [InputKey.Space] = "Space",
         };
         var sut = new TaomMarshalHotKeyCategory();
         var rows = System.Xml.Linq.XDocument.Load(GlobalStrings()).Root!.Elements("string").ToList();
@@ -262,5 +262,21 @@ public class MarshalWordingTests
         {
             StringAssert.DoesNotMatch(wording, new Regex("[\u2013\u2014{}]"), wording);
         }
+    }
+
+    [TestMethod]
+    public void TheKeepShapeHint_MatchesTheEnglishRow_AndStatesTheLoneDragRule()
+    {
+        const string key = "taom_marshal_mcm_keep_shape_hint";
+        var literal = LiteralIn(SettingsFile, key);
+        var rows = Rows(ModuleStrings(), key);
+
+        Assert.AreEqual(1, rows.Count, "one English row for " + key);
+        Assert.AreEqual(literal, rows[0]);
+        StringAssert.Contains(literal, "lone company");
+        StringAssert.Contains(literal, "side by side as in the base game");
+        Assert.IsFalse(literal.Contains("only while Keep the Array is on"));
+        Assert.IsFalse(literal.Contains("alone or in a group"));
+        StringAssert.DoesNotMatch(literal.Substring(key.Length + 3), new Regex("[\u2013\u2014{}]"));
     }
 }

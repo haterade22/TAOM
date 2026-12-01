@@ -1,0 +1,36 @@
+title = "On leather, tone and edge layers work at about half opacity"
+line = "On leather, tone variation and edge layers change colour at 0.5 to 0.6, stronger than the 0.2 on metal. Maker A uses Colour Burn for tone and Soft Light for edges; maker B uses Overlay and Screen for edges."
+why = "Leather is not a mirror, so its worn and rubbed places show as a change of tone, and a faint layer is lost."
+area = "asset-craft"
+status = "active"
+next = "A recipe for leather in a shared stack builder, then a look by the maintainer."
+
+[when]
+paths = ["*tools/painter/painter_stacks.py"]
+outside = ["*rharm*paint*.py", "*rhun2*compose*.py", "*rhun2*gold*.py"]
+tasks = ["leather texture", "strap texture", "belt texture", "colour variation", "armour texture"]
+
+[[evidence]]
+grade = "measured"
+value = "Leather layers by role (from layer names). Maker A (390 visible fills): variation, 89 layers, 73 write colour and roughness, blends Colour Burn 41, Normal 19, Overlay 17, opacity median 0.6; edge, 76 layers, Soft Light 25, Divide 17, Overlay 14, opacity 0.51. Maker B (203 fills): edge, 39 layers, Overlay 15, Screen 13, Soft Light 6, opacity 0.5; variation, 23 layers, Normal 9, Colour Dodge 6, Soft Light 4, opacity 0.55. The edge layers on maker A's metal have a median of 0.2."
+date = 2026-11-30
+method = "the teardown record docs/knowledge/teardowns/2026-11-30-painter-stacks-armour.md; the reports full/top_group_report.txt, full/top_group_checks.json and full/by_maker.json are in E:/TAOM_Library_Vault/teardowns/painter_stack, outside the repo"
+
+[[evidence]]
+grade = "measured"
+value = "Not shared: the base roughness of leather (median 0.3 for maker A over 43 base layers, 0.835 for maker B over 6), and leather relief (height alone on 38 of maker A's 70 relief layers; maker B's write colour)."
+date = 2026-11-30
+method = "the teardown record docs/knowledge/teardowns/2026-11-30-painter-stacks-armour.md; the reports full/top_group_report.txt, full/top_group_checks.json and full/by_maker.json are in E:/TAOM_Library_Vault/teardowns/painter_stack, outside the repo"
+
+[[evidence]]
+grade = "maintainer"
+value = "We want to rank them and learn from the best of them. Not all will make the cut"
+date = 2026-11-30
+
+[[evidence]]
+grade = "inferred"
+value = "The reason given in `why` is the session's reading. Makers A, B and C are the three whose work the maintainer called very good in chat on 2026-11-30. Maker A: 32 projects that repeat few designs. Maker B: 5 projects, of which three are near copies of one set. Maker C: 1 project. Layer roles and material classes come from layer names. No test compared a part with and without the technique, and the maintainer has not judged a part built with it."
+date = 2026-11-30
+
+[[source]]
+teardown = "2026-11-30-painter-stacks-armour"

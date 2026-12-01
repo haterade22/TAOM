@@ -1,0 +1,42 @@
+title = "Give metal layers that write roughness alone"
+line = "Give metal layers that write the roughness channel alone: gloss marks with a long mask, and tone variation. The roughness bands of the result do not rank quality; report them only to find a metal of one value."
+why = "A highlight that moves over the metal breaks into brighter and duller patches. One roughness value gives one even highlight."
+area = "asset-craft"
+status = "active"
+ask = "Does the metal of this asset have layers that change roughness alone, or one roughness value with one mask?"
+next = "A report that prints the three roughness bands of the metal area of a painted set (the measure exists in analyse_maps.py, outside the repo)."
+
+[when]
+paths = ["*tools/painter/painter_stacks.py"]
+outside = ["*rharm*paint*.py", "*rhun2*compose*.py", "*rhun2*gold*.py"]
+tasks = ["metal texture", "roughness variation", "steel texture", "gold texture", "armour texture"]
+
+[[evidence]]
+grade = "measured"
+value = "Metal layers of maker A by role: gloss, 17 layers, 14 write roughness alone, mask median 6 effects; variation, 22 layers, 14 write roughness alone. Maker B: gloss, 5 layers, 4 write metalness and roughness, mask median 7 effects. Base of the metal, median of the base layers: roughness 0.1 and metalness 0.85 (A, 17 layers), 0.3 and 1.0 (B, 6), 0.45 and 1.0 (C, 3)."
+date = 2026-11-30
+method = "the teardown record docs/knowledge/teardowns/2026-11-30-painter-stacks-armour.md; the reports full/top_group_report.txt, full/top_group_checks.json and full/by_maker.json are in E:/TAOM_Library_Vault/teardowns/painter_stack, outside the repo"
+
+[[evidence]]
+grade = "measured"
+value = "Roughness bands (micro, meso, macro), median per maker group: A 0.039, 0.041, 0.047; B 0.058, 0.036, 0.053; C 0.034, 0.026, 0.115; the seven other groups 0.000 to 0.098. A band is of the metal only where a set is half metal or more, which holds for maker A's median set (metal share 0.63) and not for B's or C's. The bands do not separate the three makers from the rest. Our gold wheel, all metal: 0.009, 0.010, 0.014."
+date = 2026-11-30
+method = "the teardown record docs/knowledge/teardowns/2026-11-30-painter-stacks-armour.md; the reports full/top_group_report.txt, full/top_group_checks.json and full/by_maker.json are in E:/TAOM_Library_Vault/teardowns/painter_stack, outside the repo"
+
+[[evidence]]
+grade = "inferred"
+value = "The maintainer called an earlier gold of ours very rough (2026-11-24), so on gold the variation belongs in the roughness value and the colour, in fine steps, and a look by him is owed. No number is a target here."
+date = 2026-11-30
+
+[[evidence]]
+grade = "maintainer"
+value = "We want to rank them and learn from the best of them. Not all will make the cut"
+date = 2026-11-30
+
+[[evidence]]
+grade = "inferred"
+value = "The reason given in `why` is the session's reading. Makers A, B and C are the three whose work the maintainer called very good in chat on 2026-11-30. Maker A: 32 projects that repeat few designs. Maker B: 5 projects, of which three are near copies of one set. Maker C: 1 project. Layer roles and material classes come from layer names. No test compared a part with and without the technique, and the maintainer has not judged a part built with it."
+date = 2026-11-30
+
+[[source]]
+teardown = "2026-11-30-painter-stacks-armour"

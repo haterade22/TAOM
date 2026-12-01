@@ -1,0 +1,36 @@
+title = "On metal, edge layers are faint and dirt layers are stronger"
+line = "On metal, an edge layer changes colour at about 0.2 to 0.3 with a short mask, and a dirt layer at 0.5 to 0.75 (makers A and B). Maker A's grunge layers are at full opacity with a long mask. Luminance spread is no target."
+why = "A faint layer over a wide area shifts the tone with no visible border. A strong layer needs a mask that limits it to few places, or it covers the base."
+area = "asset-craft"
+status = "active"
+next = "A recipe for metal in a shared stack builder with these roles, then a look by the maintainer at one part built with it beside a part of maker A."
+
+[when]
+paths = ["*tools/painter/painter_stacks.py"]
+outside = ["*rharm*paint*.py", "*rhun2*compose*.py", "*rhun2*gold*.py"]
+tasks = ["metal texture", "colour variation", "steel texture", "gold texture", "armour texture"]
+
+[[evidence]]
+grade = "measured"
+value = "Metal layers of maker A by role (865 visible fills; 182 have no role): edge, 167 layers, colour opacity median 0.2, blends Normal 74, Overlay 29, Soft Light 17, mask median 1 effect; dirt, 110 layers, 0.5, Normal 73, Multiply 22; grunge, 83 layers, 1.0, Normal 83, mask median 8 effects; variation, 22 layers, 8 with colour at 0.4. Maker B (89 metal fills): edge, 15 layers, 0.32, Linear Dodge 9, Normal 6; dirt, 11 layers, 0.74; grunge, 7 layers, mask median 2. Maker C's one project differs: edge, 6 layers at 1.0 with a mask median of 3.5; dirt, 3 layers at 0.2."
+date = 2026-11-30
+method = "the teardown record docs/knowledge/teardowns/2026-11-30-painter-stacks-armour.md; the reports full/top_group_report.txt, full/top_group_checks.json and full/by_maker.json are in E:/TAOM_Library_Vault/teardowns/painter_stack, outside the repo"
+
+[[evidence]]
+grade = "measured"
+value = "Luminance deviation of the base colour, median per maker group: 0.082, 0.094 and 0.098 for makers A, B and C; 0.024 to 0.117 for the seven other groups. It does not separate the three makers from the rest. Our gold wheel has 0.035, and more than nine tenths of its area is one value."
+date = 2026-11-30
+method = "the teardown record docs/knowledge/teardowns/2026-11-30-painter-stacks-armour.md; the reports full/top_group_report.txt, full/top_group_checks.json and full/by_maker.json are in E:/TAOM_Library_Vault/teardowns/painter_stack, outside the repo"
+
+[[evidence]]
+grade = "maintainer"
+value = "We want to rank them and learn from the best of them. Not all will make the cut"
+date = 2026-11-30
+
+[[evidence]]
+grade = "inferred"
+value = "The reason given in `why` is the session's reading. Makers A, B and C are the three whose work the maintainer called very good in chat on 2026-11-30. Maker A: 32 projects that repeat few designs. Maker B: 5 projects, of which three are near copies of one set. Maker C: 1 project. Layer roles and material classes come from layer names. No test compared a part with and without the technique, and the maintainer has not judged a part built with it."
+date = 2026-11-30
+
+[[source]]
+teardown = "2026-11-30-painter-stacks-armour"

@@ -37,7 +37,7 @@ rule. The label reads "0.25x" to "10x", or "Paused". Part of the [Seat of Seeing
 ### Solution Approach
 
 Pure rules in `Main/Features/SeatOfSeeing/Domain/SeatTimeButtonRules.cs` (`TimeButtonFacts`, `TimeButtonLabel`, `Visible`, `Clickable`,
-`SlowerEnabled`, `FasterEnabled`, `Label`, `Claims`). `SeatTimeButtonsSession` (the service) takes an adapter, the Seat settings, a logger and
+`SlowerEnabled`, `FasterEnabled`, `Label`, `StripTop`, `LevelShown`). `SeatTimeButtonsSession` (the service) takes an adapter, the Seat settings, a logger and
 the outcome log. `SeatTimeButtonsAdapter` holds every engine read and write. `SeatPresence` carries the click mailbox, the published level, and
 the pointer-over flag.
 
@@ -80,7 +80,7 @@ SeatTimeButtonsView (screen tick) --> SeatTimeButtonsSession.Tick --> ISeatTimeB
 It is `Presentation` in `CoopSettingsRelevance`: the buttons draw on this peer's screen and press the time keys, which the Seat denies in a
 network session. The English rows are `taom_seat_mcm_time_buttons` and `taom_seat_mcm_time_buttons_hint`; the button hints are
 `taom_seat_time_button_slower`, `_pause` and `_faster` (each with the bound key as `{KEY}`), and the label is `taom_seat_time_button_paused` and
-`taom_seat_time_button_level` (`{LEVEL}x`). The rows are held out as a patch for the translation owner (not applied to the module strings).
+`taom_seat_time_button_level` (`{LEVEL}x`). The English rows live in `Main/_Module/ModuleData/taom_module_strings.xml`.
 
 ### Co-op, Fords of War, siege, deployment
 
@@ -123,7 +123,7 @@ network session. The English rows are `taom_seat_mcm_time_buttons` and `taom_sea
 
 ## How to verify in game
 
-**Preconditions:** a custom battle, then a siege; the strings patch applied (or the keys read raw).
+**Preconditions:** a custom battle, then a siege.
 
 1. Custom battle, press Q. Check: three buttons and "1x" at the top centre.
 2. Click Faster four times. Check: 2x, 4x, 10x, then Faster greys. Click Slower down to 0.25x. Check: Slower greys.
@@ -138,7 +138,7 @@ A result only a person can see says so: the overlap with other top-centre text h
 
 ## How to change the buttons
 
-1. Sizes and margins are in `SeatTimeButtons.xml` (unscaled). Move the strip with `MarginTop` on the `ListPanel`.
+1. Sizes and horizontal margins are in `SeatTimeButtons.xml` (unscaled). `MarginTop` on the `ListPanel` is bound to `@StripTop`; change the vertical offset in `SeatTimeButtonRules.StripTop`.
 2. A new button needs a command on the view model, a mailbox key (or a new rule), and a row in `SeatTimeButtonsWiringTests` (the command count).
 
 ## Performance

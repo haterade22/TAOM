@@ -115,4 +115,24 @@ public class SeatBannerRulesTests
         Assert.IsTrue(SeatBannerRules.VanillaMarkersOn(written: true, seated: false, standardsStand: false));
         Assert.IsTrue(SeatBannerRules.VanillaMarkersOn(written: true, seated: false, standardsStand: true));
     }
+
+    [TestMethod]
+    public void AdvanceSigilClock_IgnoresNonFiniteAndNegativeDt_SoRereadsNeverStop()
+    {
+        var elapsed = SeatBannerRules.AdvanceSigilClock(0.5f, float.NaN, 1f, out var reread);
+        Assert.IsFalse(reread);
+        Assert.AreEqual(0.5f, elapsed, 0.0001f);
+
+        elapsed = SeatBannerRules.AdvanceSigilClock(elapsed, float.NegativeInfinity, 1f, out reread);
+        Assert.IsFalse(reread);
+        Assert.AreEqual(0.5f, elapsed, 0.0001f);
+
+        elapsed = SeatBannerRules.AdvanceSigilClock(elapsed, -0.4f, 1f, out reread);
+        Assert.IsFalse(reread);
+        Assert.AreEqual(0.5f, elapsed, 0.0001f);
+
+        elapsed = SeatBannerRules.AdvanceSigilClock(elapsed, 0.5f, 1f, out reread);
+        Assert.IsTrue(reread);
+        Assert.AreEqual(0f, elapsed, 0.0001f);
+    }
 }
