@@ -9,9 +9,24 @@ paths:
 # Testing Rules (TDD Mandatory)
 
 ## Workflow: RED -> GREEN -> REFACTOR
-1. Write a failing test FIRST (verify RED state)
+1. Write a failing test FIRST (verify RED state, unless the paragraph below says not to run it)
 2. Write minimum production code to pass (GREEN)
 3. Refactor while keeping tests green
+
+**Never run a test whose failure you can name before it starts** (Mike, 2026-11-30). Examples: the
+type or module it calls does not exist yet, the test is red on record, a skill says red is expected.
+Three cases:
+
+- The fix is small: fix the cause, then run the test.
+- The fix is too large for your task, and the task does not need it: skip the run, write
+  `not run: <test>, <reason>` in your next message and in the report, and go on.
+- The task needs the fix: make it, or stop and report the blocker. Never go on past it.
+
+A cause outside the repo's tracked files follows `environment-failures.md`. Still run RED when the
+test could pass by accident: the code under test exists, or the test pins a bug in present
+behaviour. A skipped run is never evidence; the GREEN run and the full suite at the work-item
+boundary stay. The full suite runs unfiltered: a test you skipped that fails there is reported with
+its `not run` reason as a known failure and does not block the task. Any other failure blocks.
 
 Judge every test by the two-edit test: break the behaviour (it must fail), change only the internals (it must pass); see `4-completeness.md` item 9 in `.claude/skills/deep-review/lenses/`.
 

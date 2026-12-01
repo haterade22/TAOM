@@ -36,6 +36,7 @@ This gates claims, not edits. The cadence that keeps it cheap: a compile after e
 suite while iterating (`python tools/graphify_taom.py tests "<changed type or file>"` prints its
 `dotnet test --filter` line); and at each work-item boundary, before the review gate and after any
 generator ran, the full suite, C# and `tools/tests` (`/verify` Steps 2 and 2b). That is the run you quote.
+A test whose failure you can name: fix a small cause first; skip the run only by `test-workflow.md`.
 
 Batch related `taom-src` lookups into one command. A verification you ran this turn and have not
 invalidated is still evidence; re-running it adds none.
