@@ -26,7 +26,9 @@ public class TroopRoleEncyclopediaWiringTests
 {
     private const string MixinPath = "Client/Features/TroopRoles/UI/EncyclopediaTroopRoleMixin.cs";
     private const string PrefabPath = "Main/_Module/GUI/PreFabs/FactionUI/TAOMEncyclopediaUnitPage.xml";
-    private static readonly string[] Properties = { "HasTroopRole", "TroopRoleLabel", "TroopRoleText", "TroopRoleHint" };
+    private static readonly string[] RoleProperties = { "HasTroopRole", "TroopRoleLabel", "TroopRoleText", "TroopRoleHint" };
+    private static readonly string[] TierProperties = { "HasTroopRoleTier", "TroopRoleTierText", "TroopRoleTierColor", "TroopRoleHint" };
+    private static readonly string[] Properties = RoleProperties.Union(TierProperties).ToArray();
 
     private static XmlDocument Prefab()
     {
@@ -37,6 +39,12 @@ public class TroopRoleEncyclopediaWiringTests
 
     private static XmlElement RoleWidget() =>
         (XmlElement)Prefab().SelectSingleNode("//Widget[@IsVisible='@HasTroopRole']")!;
+
+    private static XmlElement TierWidget() =>
+        (XmlElement)Prefab().SelectSingleNode("//Widget[@IsVisible='@HasTroopRoleTier']")!;
+
+    private static string[] BindingsIn(XmlElement widget) =>
+        Regex.Matches(widget.OuterXml, "(?:=\"@|=\"\\{)([A-Za-z]+)").Cast<Match>().Select(m => m.Groups[1].Value).Distinct().OrderBy(n => n).ToArray();
 
     [TestMethod]
     public void Mixin_IsAViewModelMixinOnTheUnitPage_ReplayedAtRefreshValues()
@@ -59,6 +67,27 @@ public class TroopRoleEncyclopediaWiringTests
         StringAssert.Contains(source, "new TroopRoleSubject(character.StringId, CharacterCulture.IdOf(character), character.Race, character.IsHero)");
         StringAssert.Contains(source, "_describer.RoleName(troop.Value)");
         StringAssert.Contains(source, "_describer.TraitLines(troop.Value)");
+        StringAssert.Contains(source, "_describer.MarkerColor(troop.Value)");
+        StringAssert.Contains(source, "_describer.TierMarker(troop.Value)");
+        StringAssert.Contains(source, "_describer.TierLines(troop.Value)");
+    }
+
+    [TestMethod]
+    public void Mixin_TheHintStartsWithTheTierLines_ThenTheTraitLines()
+    {
+        var source = RepoPaths.ReadSource(MixinPath, stripComments: true);
+
+        StringAssert.Contains(source, "_describer.TierLines(troop.Value).Concat(_describer.TraitLines(troop.Value))");
+    }
+
+    [TestMethod]
+    public void Mixin_TheTierColour_ComesFromTheDescriber_AndAHiddenRowStillHoldsOneGauntletCanParse()
+    {
+        var source = RepoPaths.ReadSource(MixinPath, stripComments: true);
+
+        StringAssert.Contains(source, "_tierColor = _describer.MarkerColor(troop.Value);", "the marker colour, which is the legendary colour for an assassin (#1670 slice 2)");
+        Assert.AreEqual(2, Regex.Matches(source, @"_tierColor = TroopRoleDescriber\.TierColor\(TroopRoleTier\.None\);").Count,
+            "the field and Hide: an empty string reaches Color.ConvertStringToColor, which cuts it by Substring and throws");
     }
 
     [TestMethod]
@@ -81,7 +110,7 @@ public class TroopRoleEncyclopediaWiringTests
 
     [TestMethod]
     [TestCategory("RequiresGame")]
-    public void Mixin_ExposesExactlyTheFourBoundProperties_EachADataSourceProperty()
+    public void Mixin_ExposesExactlyTheSevenBoundProperties_EachADataSourceProperty()
     {
         var properties = typeof(EncyclopediaTroopRoleMixin)
             .GetProperties(BindingFlags.Instance | BindingFlags.Public | BindingFlags.DeclaredOnly)
@@ -90,6 +119,7 @@ public class TroopRoleEncyclopediaWiringTests
             .OrderBy(n => n)
             .ToArray();
 
+        Assert.AreEqual(7, Properties.Length);
         CollectionAssert.AreEqual(Properties.OrderBy(n => n).ToArray(), properties);
     }
 
@@ -110,10 +140,35 @@ public class TroopRoleEncyclopediaWiringTests
     [TestMethod]
     public void Prefab_EveryBindingInTheRoleWidget_IsAMixinProperty()
     {
-        var xml = RoleWidget().OuterXml;
-        var bound = Regex.Matches(xml, "(?:=\"@|=\"\\{)([A-Za-z]+)").Cast<Match>().Select(m => m.Groups[1].Value).Distinct().OrderBy(n => n).ToArray();
+        CollectionAssert.AreEqual(RoleProperties.OrderBy(n => n).ToArray(), BindingsIn(RoleWidget()));
+    }
 
-        CollectionAssert.AreEqual(Properties.OrderBy(n => n).ToArray(), bound);
+    [TestMethod]
+    public void Prefab_TheTierRow_BindsItsTextItsColourAndTheSameHint()
+    {
+        var widget = TierWidget();
+
+        Assert.IsNotNull(widget, "the tier row is shown only while HasTroopRoleTier");
+        var text = (XmlElement)widget.SelectSingleNode("Children/TextWidget")!;
+        Assert.AreEqual("@TroopRoleTierText", text.GetAttribute("Text"));
+        Assert.AreEqual("@TroopRoleTierColor", text.GetAttribute("Brush.FontColor"));
+        Assert.AreEqual("true", text.GetAttribute("DoNotAcceptEvents"));
+        CollectionAssert.AreEqual(TierProperties.OrderBy(n => n).ToArray(), BindingsIn(widget));
+    }
+
+    [TestMethod]
+    public void Prefab_TheTierRowsHintsParent_AcceptsEvents()
+    {
+        var widget = TierWidget();
+        var hint = (XmlElement)widget.SelectSingleNode("Children/HintWidget")!;
+
+        Assert.AreEqual("{TroopRoleHint}", hint.GetAttribute("DataSource"));
+        Assert.AreEqual("ExecuteBeginHint", hint.GetAttribute("Command.HoverBegin"));
+        Assert.AreEqual("ExecuteEndHint", hint.GetAttribute("Command.HoverEnd"));
+        Assert.AreEqual("true", hint.GetAttribute("DoNotAcceptEvents"));
+        Assert.AreEqual("", widget.GetAttribute("DoNotAcceptEvents"), "a hint whose parent refuses events never shows (PrefabHintParentGateTests)");
+        Assert.AreEqual("StretchToParent", hint.GetAttribute("WidthSizePolicy"));
+        Assert.AreEqual("StretchToParent", hint.GetAttribute("HeightSizePolicy"));
     }
 
     [TestMethod]
@@ -129,7 +184,7 @@ public class TroopRoleEncyclopediaWiringTests
     }
 
     [TestMethod]
-    public void Prefab_TheRoleSitsBetweenThePropertyIconsAndTheEquipmentLists_InTheSameColumn()
+    public void Prefab_TheRoleThenTheTierSitBetweenThePropertyIconsAndTheEquipmentLists_InTheSameColumn()
     {
         var doc = Prefab();
         var widget = RoleWidget();
@@ -137,9 +192,10 @@ public class TroopRoleEncyclopediaWiringTests
         var siblings = column.SelectNodes("Children/*")!.Cast<XmlElement>().ToList();
 
         var index = siblings.IndexOf(widget);
-        Assert.IsTrue(index > 0 && index < siblings.Count - 1);
+        Assert.IsTrue(index > 0 && index < siblings.Count - 2);
         Assert.AreEqual("{PropertiesList}", siblings[index - 1].GetAttribute("DataSource"));
-        Assert.AreEqual("{CurrentSelectedEquipmentSet}", siblings[index + 1].GetAttribute("DataSource"));
+        Assert.AreEqual("@HasTroopRoleTier", siblings[index + 1].GetAttribute("IsVisible"));
+        Assert.AreEqual("{CurrentSelectedEquipmentSet}", siblings[index + 2].GetAttribute("DataSource"));
         Assert.IsNotNull(doc.SelectSingleNode("//Widget[@DataSource='{TroopTreeLayout}']"), "the troop tree's own widget is untouched");
     }
 

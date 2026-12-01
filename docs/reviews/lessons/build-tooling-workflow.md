@@ -6187,3 +6187,19 @@ The command trial runner got a pattern for a failed `taom.troop-roles.*` check l
 **Prevent:** A tool whose answer depends on a registry built from the install checks coverage of what it is about to judge: every id its input names must resolve, and one that does not stops the run with the count and the first ids. "The registry is not empty" proves only that one module loaded. Give the check a test with a registry that lacks one id.
 
 **Source:** `/deep-review` of #1666, 2026-11-29, Tooling lens finding 1.
+
+### Never remove a verdict from a tool's gate on an unchecked claim about what it covers
+
+**Why missed:** The role tool's loop skipped a character outside `troops/` whose mount row gave a function and no weight, with no message, on the strength of a claim that only tournament and Fords of War characters were affected. Nobody listed them. 41 characters were affected, 14 of them fighting characters (3 spider riders, 3 brood husks and 8 Fords of War riders), and they lost their report. A test named for the skip ("gets no role and no problem") kept it green.
+
+**Prevent:** Before a gate stops reporting a class of input, list the members of the class from the data and read each group. A skip that stays needs a named exemption in one constant and a printed line with its count and ids on every run, so the skip is a decision a reader can see. A test must not be named for the absence of a report.
+
+**Source:** the deep review of #1671, 2026-12-01 ([RCA](../rca-role-list-2026-12-01.md), finding 2).
+
+### A cache keyed on a file's time and size serves the old content after a fast rewrite
+
+**Why missed:** The role tool kept each parsed XML file in memory, keyed on its path, its modified time and its size. On this disk the modified time steps about once a millisecond, so a test that rewrote a file with text of the same length inside one step got the old tree. One test failed in 19 of 300 runs. A single earlier failure of the same test had been read as a fluke and passed on the next run.
+
+**Prevent:** Key a content cache on the content (a digest of the bytes), never on the time and the size. Give it a test that rewrites the file with the same size and sets the old time back with `os.utime`, so the case is exact and not a race. A test that fails once and passes on the next run is a finding: run its file many times before the result is called green.
+
+**Source:** the second deep review of #1671, 2026-12-01, Tooling lens finding T2-1 ([RCA](../rca-role-list-2026-12-01.md), "Second review").

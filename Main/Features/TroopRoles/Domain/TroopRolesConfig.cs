@@ -150,6 +150,18 @@ public sealed class MarksmanRow
     public float AccuracyPercent { get; set; }
 }
 
+/// <summary>ramCharge (#1670 slice 3): percent more damage on the horse charge of the troop's war machine mount (review L5-1: a mount that is no war machine item gets none). Scaled by the culture factor, as every percent is.</summary>
+public sealed class RamChargeRow
+{
+    public float DamagePercent { get; set; }
+}
+
+/// <summary>mountWeakness (#1670 slice 3): percent more damage any missile does to the troop's war machine mount (review L5-1: a mount that is no war machine item gets none). Never scaled; where two rows name it, the larger stands.</summary>
+public sealed class MountWeaknessRow
+{
+    public float MissilePercent { get; set; }
+}
+
 /// <summary>The traits one row names. A trait the row does not name is null, which is what lets an override replace by name.</summary>
 public sealed class TraitSet
 {
@@ -188,9 +200,18 @@ public sealed class TraitSet
 
     /// <summary>marksman (#1649): a ranged troop's reload speed and missile spread. Baked only. Null when the row names none; an override that names it replaces the base's whole.</summary>
     public MarksmanRow? Marksman { get; set; }
+
+    /// <summary>ramCharge (#1670 slice 3): the horse charge of the troop's mount. Baked only. Null when the row names none; an override that names it replaces the base's whole.</summary>
+    public RamChargeRow? RamCharge { get; set; }
+
+    /// <summary>mountWeakness (#1670 slice 3): what a missile does to the troop's mount. Baked only. Null when the row names none; an override that names it replaces the base's whole.</summary>
+    public MountWeaknessRow? MountWeakness { get; set; }
 }
 
-/// <summary>One culture's tuning: Scale on every strength value, and a multiplier per function or weight row.</summary>
+/// <summary>
+/// One culture's tuning: Scale on every strength value, and a multiplier per function or weight row. A role named in <see cref="Specialties"/> takes its
+/// tier's factor in place of the multiplier; the loader refuses a row that names a role in both.
+/// </summary>
 public sealed class CultureRow
 {
     public float Scale { get; set; } = 1f;
@@ -198,6 +219,35 @@ public sealed class CultureRow
     public Dictionary<TroopRoleFunction, float> Functions { get; } = new Dictionary<TroopRoleFunction, float>();
 
     public Dictionary<TroopRoleWeight, float> Weights { get; } = new Dictionary<TroopRoleWeight, float>();
+
+    /// <summary>The roles the culture has made its own (#1670), the <c>specialties</c> member; the shared empty row when it names none or its member was skipped.</summary>
+    public SpecialtyRow Specialties { get; set; } = SpecialtyRow.Empty;
+}
+
+/// <summary>
+/// A culture's specialties (#1670): each function or weight it names, with its tier, and the tier it gives the assassin mark (slice 2), None when it names
+/// none. Read-only once loaded, so the shared <see cref="Empty"/> row is safe to hand out. A hero function is never here: the loader refuses commander and captain.
+/// </summary>
+public sealed class SpecialtyRow
+{
+    public static readonly SpecialtyRow Empty = new SpecialtyRow(new Dictionary<TroopRoleFunction, TroopRoleTier>(), new Dictionary<TroopRoleWeight, TroopRoleTier>());
+
+    public SpecialtyRow(IReadOnlyDictionary<TroopRoleFunction, TroopRoleTier> functions, IReadOnlyDictionary<TroopRoleWeight, TroopRoleTier> weights,
+        TroopRoleTier assassin = TroopRoleTier.None)
+    {
+        Functions = functions;
+        Weights = weights;
+        Assassin = assassin;
+    }
+
+    public IReadOnlyDictionary<TroopRoleFunction, TroopRoleTier> Functions { get; }
+
+    public IReadOnlyDictionary<TroopRoleWeight, TroopRoleTier> Weights { get; }
+
+    /// <summary>The tier whose factor scales the assassins row for the culture's listed troops (#1670 slice 2); None when the culture does not name the mark.</summary>
+    public TroopRoleTier Assassin { get; }
+
+    public bool IsEmpty => Functions.Count == 0 && Weights.Count == 0 && Assassin == TroopRoleTier.None;
 }
 
 /// <summary>One row of troop_roles_generated.json.</summary>
@@ -226,12 +276,33 @@ public sealed class TroopRolesConfig
 
     public Dictionary<string, CultureRow> Cultures { get; } = new Dictionary<string, CultureRow>(StringComparer.Ordinal);
 
+    /// <summary>The factor of each tier that loaded from <c>specialtyTiers</c> (#1670), a number from 1 to 3.</summary>
+    public Dictionary<TroopRoleTier, float> SpecialtyTiers { get; } = new Dictionary<TroopRoleTier, float>();
+
     public Dictionary<string, TraitSet> Races { get; } = new Dictionary<string, TraitSet>(StringComparer.Ordinal);
 
     /// <summary>Only the traits of each override: its weight and function are already merged into the generated file.</summary>
     public Dictionary<string, TraitSet> TraitOverrides { get; } = new Dictionary<string, TraitSet>(StringComparer.Ordinal);
 
     public Dictionary<string, TroopRoleRow> Troops { get; } = new Dictionary<string, TroopRoleRow>(StringComparer.Ordinal);
+
+    /// <summary>The assassins row (#1670 slice 2, the <c>assassins</c> block's <c>traits</c>); null when the block is absent or was skipped, and then nobody is marked.</summary>
+    public TraitSet? AssassinTraits { get; set; }
+
+    /// <summary>
+    /// The missile part of the mark (#1670 review L7-1, the block's <c>rangedTraits</c>): added beside <see cref="AssassinTraits"/>, at the same tier factor, only for a
+    /// listed troop whose function shoots, so no page of a man with no bow names a missile line. Null when the block names none.
+    /// </summary>
+    public TraitSet? AssassinRangedTraits { get; set; }
+
+    /// <summary>The troops that carry the assassin mark, by troop id. They keep their roles; the resolver adds <see cref="AssassinTraits"/> to each.</summary>
+    public HashSet<string> Assassins { get; } = new HashSet<string>(StringComparer.Ordinal);
+
+    /// <summary>
+    /// The mount items of a war machine (#1670 review L5-1): the item ids of <c>classifier.mountRoles</c> whose function is machinery or charioteer, without the Item. prefix. The ram
+    /// and the mount weakness act only on a mount that stands on one of these, so a crewman on a plain horse gives it neither.
+    /// </summary>
+    public HashSet<string> WarMachineMounts { get; } = new HashSet<string>(StringComparer.Ordinal);
 
     /// <summary>Which formation each function of the player's own troops forms up in (troop_roles.json "playerFormations"); off when the block is absent.</summary>
     public PlayerFormationsConfig PlayerFormations { get; } = new PlayerFormationsConfig();
@@ -266,8 +337,9 @@ public sealed class TroopRolesConfig
 
     public int SkippedRows { get; set; }
 
-    /// <summary>False when nothing would give any troop a role, a trait, a sway, a banner aura or a bane, so a mission can leave the feature off.</summary>
-    public bool HasAnyRows => Troops.Count > 0 || Races.Count > 0 || TraitOverrides.Count > 0 || Sways.Count > 0 || BannerAuras.Count > 0 || Banes.Count > 0;
+    /// <summary>False when nothing would give any troop a role, a trait, a sway, a banner aura, a bane or the assassin mark, so a mission can leave the feature off.</summary>
+    public bool HasAnyRows => Troops.Count > 0 || Races.Count > 0 || TraitOverrides.Count > 0 || Sways.Count > 0 || BannerAuras.Count > 0 || Banes.Count > 0
+        || (AssassinTraits != null && Assassins.Count > 0);
 
     public bool HasAnySway => Sways.Count > 0;
 

@@ -33,6 +33,12 @@ public sealed class TroopRoleSnapshot
     /// <summary>Blows whose damage a bane weapon raised against the victim's race (#1652 slice 8).</summary>
     public long Bane { get; set; }
 
+    /// <summary>Horse charges whose damage a war machine's ram raised (#1670 slice 3). Never counted under <see cref="Charge"/>.</summary>
+    public long Ram { get; set; }
+
+    /// <summary>Missiles at a mount whose damage the weakness of its rider's animals raised (#1670 slice 3).</summary>
+    public long MountWeak { get; set; }
+
     /// <summary>The asks the nerve hook answered true: drops of a troop's morale to the floor that were held. It counts asks, so one troop can count several times.</summary>
     public long NerveHeld { get; set; }
 

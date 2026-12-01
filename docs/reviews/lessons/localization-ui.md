@@ -1721,3 +1721,11 @@ A widget that reads a value another layer's widget writes reads it in `OnLateUpd
 **Prevent:** Before renaming a player-facing term, list the things renamed (the place, its keeper, its menu), then every wording each one has in vanilla's English rows and in TAOM's sources. Start from the data that points at the thing (`CultureObject.TournamentMaster`, the `ArenaMaster` occupation), not from the word. Give the gate the same list: `TrainingGroundsTextTests` rejects both wordings and asserts the name of every `ArenaMaster` character.
 
 **Source:** the deep review of #1527: lens 5 F9, lens 7 finding 1 and the P2 of the Codex pre-review (prompt: [codex-prereview-training-grounds-rename-2026-11-22.prompt.md](../codex-prereview-training-grounds-rename-2026-11-22.prompt.md); its output is in the untracked `docs/reviews/raw/`).
+
+### Point a UI test at the prefab the game loads, not at the file you edited
+
+**Why missed:** The role code widgets for #1671 went into `EncyclopediaUnitTreeNodeItem.xml`. The page the game loads for a troop is `TAOMEncyclopediaUnitPage.xml` (`FrontEndMovieService` swaps the movie), and its inline card template kept the bare type icon. The prefab tests and the feature doc named the same wrong file, so every gate passed and reading the doc back confirmed the mistake. The mixin binds properties on the view model, so the C# worked whichever prefab loaded.
+
+**Prevent:** Before a UI feature goes into a prefab, find which prefab the game loads for that page (grep the movie swap, not the base prefab list) and name it in the doc. A test for the feature loops over every template that can show the widget (here both card templates) and compares their binding shapes. Where no precedent proves that an included prefab binds its parent's data source inside an `ItemTemplate`, copy the widgets and test the copies against each other.
+
+**Source:** the deep review of #1671, 2026-12-01 ([RCA](../rca-role-list-2026-12-01.md), finding 1).

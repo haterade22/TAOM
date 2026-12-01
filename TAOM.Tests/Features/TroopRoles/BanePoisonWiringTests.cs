@@ -92,9 +92,9 @@ public class BanePoisonWiringTests
         var body = source.Substring(start, source.IndexOf("public static bool? ChargeKnockdown(", start) - start);
 
         var read = body.IndexOf("var bane = BaneOf(runtime, in attack);");
-        var exit = body.IndexOf("&& bane == 0f)");
+        var exit = body.IndexOf("&& bane == 0f && mountWeak == 0f)");
         Assert.IsTrue(read >= 0 && exit > read, "a bane alone must keep the blow in the arithmetic");
-        Assert.AreEqual(2, Regex.Matches(body, @"auraCharge, bane\)").Count, "the dynamic and the plain overload both get it");
+        Assert.AreEqual(2, Regex.Matches(body, @"auraCharge, bane, mountWeak\)").Count, "the dynamic and the plain overload both get it");
     }
 
     [TestMethod]

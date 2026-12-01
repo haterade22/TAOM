@@ -43,8 +43,8 @@ internal static class SeatTrialRoster
     internal const string RolesEnemyCulture = "vlandia";
 
     /// <summary>
-    /// The player's army of the roles battle: one hundred fifty Gundabad troops that cover every role of the Gundabad rows (shock, line, spear,
-    /// berserker, guard, bowman, shock cavalry), weighted to shock, line and spear (<c>troops/troops_gundabad.xml</c>, roles in <c>troop_roles_generated.json</c>).
+    /// The player's army of the roles battle: one hundred fifty Gundabad troops that cover every role of the Gundabad rows (shock, line, pike,
+    /// berserker, guard, bowman, beast rider), weighted to shock, line and pike (<c>troops/troops_gundabad.xml</c>, roles in <c>troop_roles_generated.json</c>).
     /// </summary>
     internal static readonly IReadOnlyList<SeatTrialGroup> RolesPlayer = new[]
     {
@@ -64,7 +64,7 @@ internal static class SeatTrialRoster
     /// </summary>
     internal static readonly IReadOnlyList<SeatTrialGroup> RolesEnemy = new[]
     {
-        new SeatTrialGroup("rohan_westemnet_elite_rider", 50),
+        new SeatTrialGroup("rohan_eastemnet_elite_lancer", 50),
         new SeatTrialGroup("rohan_eastfold_veteran_bowman", 45),
         new SeatTrialGroup("rohan_edoras_veteran_swordsman", 55),
     };
@@ -108,7 +108,7 @@ internal static class SeatTrialRoster
     /// </summary>
     internal static readonly IReadOnlyList<SeatTrialGroup> ScreenPlayer = new[]
     {
-        new SeatTrialGroup("rohan_westemnet_elite_rider", 60),
+        new SeatTrialGroup("rohan_eastemnet_elite_lancer", 60),
     };
 
     /// <summary>The AI side of the roles_screen step: forty Gundabad spearmen and thirty Gundabad archers (<c>troops/troops_gundabad.xml</c>), the spears to screen and brace and the archers they cover.</summary>
@@ -139,7 +139,7 @@ internal static class SeatTrialRoster
     /// </summary>
     internal static readonly IReadOnlyList<SeatTrialGroup> ThousandEnemy = new[]
     {
-        new SeatTrialGroup("rohan_westemnet_elite_rider", 100),
+        new SeatTrialGroup("rohan_eastemnet_elite_lancer", 100),
         new SeatTrialGroup("rohan_eastfold_veteran_bowman", 150),
         new SeatTrialGroup("rohan_edoras_veteran_swordsman", 250),
     };
@@ -165,7 +165,7 @@ internal static class SeatTrialRoster
     /// <summary>The enemy of the brace probe and of its spear sibling: forty Rohirrim riders, the cavalry id of the roles battle (<c>troops/troops_rohan.xml</c>), so there is a charge for a brace to meet.</summary>
     internal static readonly IReadOnlyList<SeatTrialGroup> BraceEnemy = new[]
     {
-        new SeatTrialGroup("rohan_westemnet_elite_rider", 40),
+        new SeatTrialGroup("rohan_eastemnet_elite_lancer", 40),
     };
 
     internal const string SpearmenTroop = "fow_gondor_militia_spearman";

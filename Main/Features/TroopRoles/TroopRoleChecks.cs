@@ -78,7 +78,8 @@ public static class TroopRoleChecks
     public static void Damage(IOutcomeLog log, string key, TroopRoleSnapshot s)
     {
         if (s.Calls > 0)
-            log.Pass(DamageId, key, Text("calls={0} seconds={1:0.0} scaled={2} charge={3} bonus={4} weak={5} might={6} resist={7} dynamic={8} bane={9}", s.Calls, s.Seconds, s.Scaled, s.Charge, s.Bonus, s.Weak, s.Might, s.Resist, s.Dynamic, s.Bane));
+            log.Pass(DamageId, key, Text("calls={0} seconds={1:0.0} scaled={2} charge={3} bonus={4} weak={5} might={6} resist={7} dynamic={8} bane={9} ram={10} mountweak={11}",
+                s.Calls, s.Seconds, s.Scaled, s.Charge, s.Bonus, s.Weak, s.Might, s.Resist, s.Dynamic, s.Bane, s.Ram, s.MountWeak));
         else
             log.Skip(DamageId, key, "reason=no-blows");
     }

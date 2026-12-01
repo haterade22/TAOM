@@ -27,6 +27,7 @@ public class FactionScreenCatalogTests
     private FakeFrontEndResourceAdapter _adapter = null!;
     private FactionUIPaths _paths = null!;
     private IModLogger _logger = null!;
+    private IFactionTroopRoles _roles = null!;
     private Dictionary<string, FactionData> _factions = null!;
     private Dictionary<string, RegionData> _regions = null!;
 
@@ -41,6 +42,8 @@ public class FactionScreenCatalogTests
         _adapter.AddFile(Path.Combine(_paths.RuntimeSprites, "fs_emblem_kingdom_of_rohan.png"));
         _adapter.AddFile(Path.Combine(_paths.RuntimeSprites, "fs_territory_kingdom_of_rohan.png"));
         _logger = Substitute.For<IModLogger>();
+        _roles = Substitute.For<IFactionTroopRoles>();
+        _roles.RowsFor(Arg.Any<string>()).Returns(new List<FactionTroopRoleRow>());
 
         _factions = new Dictionary<string, FactionData>
         {
@@ -76,12 +79,61 @@ public class FactionScreenCatalogTests
             new FrontEndSpriteService(_adapter, _paths, _logger),
             localizer,
             selection,
+            _roles,
             _logger);
     }
 
     private List<FactionInfo> LoadPlayable() => Catalog().LoadPlayable(_regions, _factions);
 
     private void WriteConfig(string file, string json) => _adapter.AddFile(Path.Combine(_paths.ConfigDirectory, file), json);
+
+    [TestMethod]
+    public void LoadPlayable_GivesEachFactionTheTroopRoleRowsOfItsStartCulture()
+    {
+        var rows = new List<FactionTroopRoleRow> { new FactionTroopRoleRow("Legendary", "Lancer", "#FF8000FF") };
+        _roles.RowsFor("vlandia").Returns(rows);
+
+        var factions = LoadPlayable();
+
+        Assert.AreEqual(1, factions[0].TroopRoles.Count);
+        Assert.AreEqual("Lancer", factions[0].TroopRoles[0].Roles);
+        Assert.AreEqual(0, factions[1].TroopRoles.Count, "umbar has no rows");
+    }
+
+    [TestMethod]
+    public void LoadPlayable_ATroopRoleLookupThatThrows_GivesThoseKingdomsNoRows_AndLogsOnce()
+    {
+        _roles.RowsFor(Arg.Any<string>()).Returns(_ => throw new System.InvalidOperationException("role data broke"));
+
+        var factions = LoadPlayable();
+
+        CollectionAssert.AreEqual(new[] { "kingdom_of_rohan", "havens_of_umbar" }, factions.Select(f => f.Key).ToList(), "the screen still lists every kingdom");
+        Assert.IsTrue(factions.All(f => f.TroopRoles.Count == 0));
+        _logger.Received(1).LogWarning(Arg.Is<string>(m => m.Contains("troop role") && m.Contains("role data broke") && m.Contains("InvalidOperationException") && m.Contains(" at ")));
+    }
+
+    [TestMethod]
+    public void LoadPlayable_ReadsTheRolesOfTheTrimmedStartCulture()
+    {
+        _factions["kingdom_of_rohan"].GameFaction = " vlandia ";
+        _roles.RowsFor("vlandia").Returns(new List<FactionTroopRoleRow> { new FactionTroopRoleRow("Rare", "Archer", "#C28BFFFF") });
+
+        var factions = LoadPlayable();
+
+        Assert.AreEqual("Archer", factions[0].TroopRoles.Single().Roles, "the rule of FactionPowerCatalog.RealmCulture trims the id");
+    }
+
+    [TestMethod]
+    public void LoadPlayable_ReadsTheRolesOfThePowerCultureWhenTheFactionNamesOne()
+    {
+        _factions["kingdom_of_rohan"].PowerCulture = "rohan_kingdom";
+        _roles.RowsFor("rohan_kingdom").Returns(new List<FactionTroopRoleRow> { new FactionTroopRoleRow("Rare", "Archer", "#C28BFFFF") });
+
+        var factions = LoadPlayable();
+
+        Assert.AreEqual("Archer", factions[0].TroopRoles.Single().Roles);
+        _roles.DidNotReceive().RowsFor("vlandia");
+    }
 
     [TestMethod]
     public void LoadPlayable_ListsOnlyPlayableFactionsThatOwnARegion()

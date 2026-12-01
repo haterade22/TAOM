@@ -654,3 +654,98 @@ Record each pending feature's module, source file, exact keys and English text, 
 | `taom_troop_weight_colossal` | Colossal | A troop's weight in its role name, as in "Colossal Beast" (a mumak) |
 | `taom_troop_function_beast` | Beast | A troop's function in its role name |
 | `taom_troop_trait_bonus_beast` | Against beasts: +{PERCENT}% damage | A trait line under "Role" on a troop's encyclopedia page |
+
+## Troop Roles: culture specialties on the troop and kingdom pages (#1670, 2026-12-01)
+
+- Status: pending project-lead translation pass.
+- Module: TAOM.
+- English source: `Main/_Module/ModuleData/taom_module_strings.xml`.
+- Target languages: BR, CNs, CNt, DE, FR, IT, JP, KO, PL, RU, SP, TR.
+- Placeholders: `{TIER}` is "Uncommon", "Rare" or "Legendary" (the three tier keys below; #1671 replaced "Specialist" by the first two); `{ROLES}` is one role or a comma-joined list of roles (vanilla's comma, `kfdxjIad`); `{WEIGHT}` is a weight name such as "Heavy". Keep each exactly.
+- Length: the marker row under "Role" is 290 px wide at 18 px; "Legendary role" is about 102 px in English.
+
+| Key | English source | Context |
+| --- | --- | --- |
+| `taom_troop_tier_uncommon` | Uncommon | A tier name, the lowest of the three (#1671; shown in green) |
+| `taom_troop_tier_rare` | Rare | A tier name, the middle one (#1671; it replaces `taom_troop_tier_specialist`, shown in purple) |
+| `taom_troop_tier_legendary` | Legendary | A tier name, the highest of the three |
+| `taom_troop_tier_marker` | {TIER} role | The coloured row under "Role" on a troop's encyclopedia page, as in "Legendary role" |
+| `taom_troop_tier_row` | {TIER}: {ROLES} | A hover line on a troop page and a row on a kingdom page, as in "Legendary: Melee Infantry, Guard" |
+| `taom_troop_specialty_weight` | {WEIGHT} troops | A weight named as a role, as in "Rare: Heavy troops" |
+| `taom_troop_specialties_title` | Specialist roles | The heading of the section on a kingdom's encyclopedia page |
+
+## Troop Roles: the assassin mark on the troop and kingdom pages (#1670 slice 2, 2026-12-01)
+
+- Status: pending project-lead translation pass.
+- Module: TAOM.
+- English source: `Main/_Module/ModuleData/taom_module_strings.xml`.
+- Target languages: BR, CNs, CNt, DE, FR, IT, JP, KO, PL, RU, SP, TR.
+- Length: the marker row under "Role" is 290 px wide at 18 px; "Assassin, Legendary role" is the longest English form.
+
+| Key | English source | Context |
+| --- | --- | --- |
+| `taom_troop_assassin` | Assassin | A mark some troops carry beside their role, shown alone ("Assassin") or before the tier ("Assassin, Legendary role") on a troop page, and in a list of roles on a kingdom page ("Rare: Archer, Assassin") |
+
+## Troop Roles: the war machine on the troop page (#1670 slice 3, 2026-12-01)
+
+- Status: pending project-lead translation pass.
+- Module: TAOM.
+- English source: `Main/_Module/ModuleData/taom_module_strings.xml`.
+- Target languages: BR, CNs, CNt, DE, FR, IT, JP, KO, PL, RU, SP, TR.
+- Placeholders: `{PERCENT}` is a whole number. Keep it exactly, and keep the `%` after it.
+
+| Key | English source | Context |
+| --- | --- | --- |
+| `taom_troop_function_machinery` | Machinery | A function name. It follows a weight in the role name under "Role" on a troop's encyclopedia page, as in "Heavy Machinery" (the crew of a war machine such as a ballista; no troop has it yet, and the chariots are Charioteers). The English was "War Machine" until #1671 and "Charioteer" from #1671 until slice 2 of #1671 split the role in two |
+| `taom_troop_function_charioteer` | Charioteer | A function name, as in "Heavy Charioteer" (a chariot of Rhun or a ram chariot of the Iron Hills). New in #1671 slice 2 |
+| `taom_troop_trait_ram` | Ram charge: +{PERCENT}% damage to whatever it runs down | A trait line under "Role" on a troop's encyclopedia page: the chariot's horses hit harder when they run into a man, a horse or a beast |
+| `taom_troop_trait_mount_weak` | Its animals are weak to missiles: they take {PERCENT}% more damage | A trait line under "Role" on a troop's encyclopedia page: arrows and bolts hurt the chariot's horses more |
+
+## Troop Roles: nine functions, role codes and the Troops section (#1671, 2026-12-01)
+
+- Status: pending project-lead translation pass.
+- Module: TAOM.
+- English source: `Main/_Module/ModuleData/taom_module_strings.xml`.
+- Target languages: BR, CNs, CNt, DE, FR, IT, JP, KO, PL, RU, SP, TR.
+- Length: a role code sits at the top left of a troop tree card in two fixed-width holders (11 px a capital plus 2, an estimate), so a translated code should stay at one to three capitals.
+- Changed English (the key exists, its default was edited in place, so its 12 translations are stale): `taom_troop_function_line` (Line Infantry to Melee Infantry), `taom_troop_function_bowman` (Bowman to Archer), `taom_troop_function_shock_cavalry` (Shock Cavalry to Lancer), `taom_troop_function_melee_cavalry` (Melee Cavalry to Cuirassier), `taom_troop_function_machinery` (War Machine to Charioteer, then Charioteer to Machinery in #1671 slice 2, in its row above; no `Languages/` file holds a row for it, so nothing is stale), and the hints `taom_troop_roles_mcm_enabled_hint` and `taom_troop_roles_mcm_player_formations_hint`, which name the functions.
+
+| Key | English source | Context |
+| --- | --- | --- |
+| `taom_fui_troops` | Troops | The heading of a section on the kingdom selection screen, after the Difficulty line, over one row for each tier |
+| `taom_troop_function_beast_rider` | Beast Rider | A function name, as in "Medium Beast Rider" under "Role" on a troop page |
+| `taom_troop_function_outrider` | Outrider | A function name |
+| `taom_troop_function_cataphract` | Cataphract | A function name |
+| `taom_troop_function_mounted_skirmisher` | Mounted Skirmisher | A function name |
+| `taom_troop_function_pike` | Pike Infantry | A function name |
+| `taom_troop_function_shieldbearer` | Shieldbearer | A function name |
+| `taom_troop_function_dual_wielder` | Dual Wielder | A function name |
+| `taom_troop_function_hybrid_archer` | Hybrid Archer | A function name |
+| `taom_troop_function_longbowman` | Longbowman | A function name |
+| `taom_troop_role_code_line` | MI | The role code of Melee Infantry, a short code on a troop tree card |
+| `taom_troop_role_code_shock` | SI | The role code of Shock Infantry |
+| `taom_troop_role_code_spear` | SP | The role code of Spear Infantry |
+| `taom_troop_role_code_pike` | PK | The role code of Pike Infantry |
+| `taom_troop_role_code_shieldbearer` | SB | The role code of a Shieldbearer |
+| `taom_troop_role_code_guard` | G | The role code of a Guard |
+| `taom_troop_role_code_berserker` | B | The role code of a Berserker |
+| `taom_troop_role_code_dual_wielder` | DW | The role code of a Dual Wielder |
+| `taom_troop_role_code_skirmisher` | SK | The role code of a Skirmisher |
+| `taom_troop_role_code_bowman` | AR | The role code of an Archer |
+| `taom_troop_role_code_longbowman` | LB | The role code of a Longbowman |
+| `taom_troop_role_code_crossbowman` | XB | The role code of a Crossbowman |
+| `taom_troop_role_code_hybrid_archer` | HYA | The role code of a Hybrid Archer |
+| `taom_troop_role_code_shock_cavalry` | L | The role code of a Lancer |
+| `taom_troop_role_code_melee_cavalry` | CU | The role code of a Cuirassier |
+| `taom_troop_role_code_cataphract` | CT | The role code of a Cataphract |
+| `taom_troop_role_code_outrider` | OR | The role code of an Outrider |
+| `taom_troop_role_code_horse_archer` | HA | The role code of a Horse Archer |
+| `taom_troop_role_code_mounted_skirmisher` | MS | The role code of a Mounted Skirmisher |
+| `taom_troop_role_code_beast_rider` | BR | The role code of a Beast Rider |
+| `taom_troop_role_code_beast` | BE | The role code of a Beast |
+| `taom_troop_role_code_machinery` | MA | The role code of Machinery (the crew of a war machine; no troop has it yet). It was CH until #1671 slice 2; no `Languages/` file holds a row for it |
+| `taom_troop_role_code_charioteer` | CH | The role code of a Charioteer (a chariot of Rhun or a ram chariot of the Iron Hills). New in #1671 slice 2 |
+| `taom_troop_role_code_support` | SU | The role code of a Support troop |
+| `taom_troop_role_code_commander` | CO | The role code of a general's commander role |
+| `taom_troop_role_code_captain` | CP | The role code of a captain, shown for a hero |
+| `taom_troop_role_code_assassin` | A | The second code beside a role code, for a troop with the assassin mark |

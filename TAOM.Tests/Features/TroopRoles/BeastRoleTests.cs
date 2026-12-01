@@ -87,7 +87,12 @@ public class BeastRoleTests
         var hooks = RepoPaths.ReadSource("Main/Features/TroopRoles/Hooks/TroopRoleHooks.cs", stripComments: true);
 
         StringAssert.Contains(hooks, "var victimProfile = attack.IsVictimAgentMount ? TroopRoleProfile.None : runtime.ProfileOf(attack.VictimAgentCharacter);");
-        StringAssert.Contains(hooks, "var beastProfile = attack.IsVictimAgentMount ? runtime.ProfileOf(attack.VictimRiderAgentCharacter) : victimProfile;");
+        StringAssert.Contains(hooks, "var beastProfile = attack.IsVictimAgentMount && collision.IsMissile ? runtime.ProfileOf(attack.VictimRiderAgentCharacter) : victimProfile;");
+        var mountReturn = hooks.IndexOf("if (attack.IsVictimAgentMount && !collision.IsMissile)", System.StringComparison.Ordinal);
+        var earlyReturn = hooks.IndexOf("&& mountWeak == 0f)", System.StringComparison.Ordinal);
+        Assert.IsTrue(mountReturn >= 0 && earlyReturn >= 0, "both anchors are in the hook source");
+        Assert.IsTrue(mountReturn > earlyReturn,
+            "a melee blow at a mount reads the rider's profile only after the early return");
         StringAssert.Contains(hooks, "BlowOf(in attack, in collision, WeaponBitOf(in attack), beastProfile.Function == TroopRoleFunction.Beast);");
         Assert.AreEqual(1, System.Text.RegularExpressions.Regex.Matches(hooks, @"runtime\.ProfileOf\(attack\.VictimAgentCharacter\)").Count - 1,
             "the damage path and the missile ward each read it once, and the blow reads none");
@@ -123,8 +128,10 @@ public class BeastRoleTests
         CollectionAssert.Contains(trolls, "taom_troll_bandit_cave", "the read found the troll bandits of characters/");
         CollectionAssert.Contains(trolls, "fow_hill_troll", "the read found the trolls of fords_of_war/");
         CollectionAssert.Contains(riders, "harad_mumakil_rider");
-        foreach (var id in trolls.Concat(riders).Distinct())
+        foreach (var id in trolls.Distinct())
             Assert.AreEqual("beast", (string?)generated["troops"]![id]?["function"], id + " has no beast role: a spearman's bonus against beasts would miss it");
+        foreach (var id in riders.Distinct())
+            Assert.AreEqual("beast_rider", (string?)generated["troops"]![id]?["function"], id + ": the rider of a mumak or a war elephant is a beast rider by his mount, a beast is a troll");
     }
 
     // ---- the shipped data ----
@@ -156,7 +163,9 @@ public class BeastRoleTests
         Assert.AreEqual("colossal", (string?)mountRoles["taom_mumakil"]!["weight"]);
         Assert.AreEqual("extra_heavy", (string?)mountRoles["taom_war_elephant"]!["weight"]);
         foreach (var mount in new[] { "taom_mumakil", "taom_war_elephant" })
-            Assert.AreEqual("beast", (string?)mountRoles[mount]!["function"], mount);
+            Assert.AreEqual("beast_rider", (string?)mountRoles[mount]!["function"], mount);
+        Assert.AreEqual("HeavyCavalry", (string?)hand["playerFormations"]!["field"]!["beast_rider"], "a beast rider takes the Heavy Cavalry card in a field battle");
+        Assert.IsNull(hand["playerFormations"]!["siege"]!["beast_rider"], "a beast rider has no siege row: the engine's dismounted class places it");
     }
 }
 

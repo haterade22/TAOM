@@ -58,6 +58,8 @@ public class TroopRoleDescriber
         var traits = profile.Traits;
         var lines = new List<TextObject>();
         AddCharge(lines, traits.Charge);
+        if (Whole(traits.RamChargePercent) > 0)
+            lines.Add(new TextObject("{=taom_troop_trait_ram}Ram charge: +{PERCENT}% damage to whatever it runs down").SetTextVariable("PERCENT", Whole(traits.RamChargePercent)));
         AddBonus(lines, traits.BonusVs);
         AddMight(lines, traits.Might);
         AddPoison(lines, traits.Poison);
@@ -65,6 +67,9 @@ public class TroopRoleDescriber
         AddReach(lines, traits.Reach);
         foreach (var rule in traits.WeakTo)
             lines.Add(WeaknessLine(rule));
+        if (Whole(traits.MountWeaknessPercent) > 0)
+            lines.Add(new TextObject("{=taom_troop_trait_mount_weak}Its animals are weak to missiles: they take {PERCENT}% more damage")
+                .SetTextVariable("PERCENT", Whole(traits.MountWeaknessPercent)));
         AddResist(lines, traits.Resist);
         AddShockResist(lines, traits.ShockResist);
         AddResistLine(lines, traits.PoisonPercent,
@@ -104,42 +109,211 @@ public class TroopRoleDescriber
         }
     }
 
-    public TextObject FunctionText(TroopRoleFunction function)
+    private static readonly Dictionary<TroopRoleFunction, (string Name, string Code)> FunctionTexts = new Dictionary<TroopRoleFunction, (string Name, string Code)>
     {
-        switch (function)
+        { TroopRoleFunction.Line, ("{=taom_troop_function_line}Melee Infantry", "{=taom_troop_role_code_line}MI") },
+        { TroopRoleFunction.Shock, ("{=taom_troop_function_shock}Shock Infantry", "{=taom_troop_role_code_shock}SI") },
+        { TroopRoleFunction.Spear, ("{=taom_troop_function_spear}Spear Infantry", "{=taom_troop_role_code_spear}SP") },
+        { TroopRoleFunction.Skirmisher, ("{=taom_troop_function_skirmisher}Skirmisher", "{=taom_troop_role_code_skirmisher}SK") },
+        { TroopRoleFunction.Berserker, ("{=taom_troop_function_berserker}Berserker", "{=taom_troop_role_code_berserker}B") },
+        { TroopRoleFunction.Guard, ("{=taom_troop_function_guard}Guard", "{=taom_troop_role_code_guard}G") },
+        { TroopRoleFunction.Bowman, ("{=taom_troop_function_bowman}Archer", "{=taom_troop_role_code_bowman}AR") },
+        { TroopRoleFunction.Crossbowman, ("{=taom_troop_function_crossbowman}Crossbowman", "{=taom_troop_role_code_crossbowman}XB") },
+        { TroopRoleFunction.MeleeCavalry, ("{=taom_troop_function_melee_cavalry}Cuirassier", "{=taom_troop_role_code_melee_cavalry}CU") },
+        { TroopRoleFunction.ShockCavalry, ("{=taom_troop_function_shock_cavalry}Lancer", "{=taom_troop_role_code_shock_cavalry}L") },
+        { TroopRoleFunction.HorseArcher, ("{=taom_troop_function_horse_archer}Horse Archer", "{=taom_troop_role_code_horse_archer}HA") },
+        { TroopRoleFunction.Support, ("{=taom_troop_function_support}Support", "{=taom_troop_role_code_support}SU") },
+        { TroopRoleFunction.Commander, ("{=taom_troop_function_commander}Commander", "{=taom_troop_role_code_commander}CO") },
+        { TroopRoleFunction.Captain, ("{=taom_troop_function_captain}Captain", "{=taom_troop_role_code_captain}CP") },
+        { TroopRoleFunction.Beast, ("{=taom_troop_function_beast}Beast", "{=taom_troop_role_code_beast}BE") },
+        { TroopRoleFunction.Machinery, ("{=taom_troop_function_machinery}Machinery", "{=taom_troop_role_code_machinery}MA") },
+        { TroopRoleFunction.BeastRider, ("{=taom_troop_function_beast_rider}Beast Rider", "{=taom_troop_role_code_beast_rider}BR") },
+        { TroopRoleFunction.Outrider, ("{=taom_troop_function_outrider}Outrider", "{=taom_troop_role_code_outrider}OR") },
+        { TroopRoleFunction.Cataphract, ("{=taom_troop_function_cataphract}Cataphract", "{=taom_troop_role_code_cataphract}CT") },
+        { TroopRoleFunction.MountedSkirmisher, ("{=taom_troop_function_mounted_skirmisher}Mounted Skirmisher", "{=taom_troop_role_code_mounted_skirmisher}MS") },
+        { TroopRoleFunction.Pike, ("{=taom_troop_function_pike}Pike Infantry", "{=taom_troop_role_code_pike}PK") },
+        { TroopRoleFunction.Shieldbearer, ("{=taom_troop_function_shieldbearer}Shieldbearer", "{=taom_troop_role_code_shieldbearer}SB") },
+        { TroopRoleFunction.DualWielder, ("{=taom_troop_function_dual_wielder}Dual Wielder", "{=taom_troop_role_code_dual_wielder}DW") },
+        { TroopRoleFunction.HybridArcher, ("{=taom_troop_function_hybrid_archer}Hybrid Archer", "{=taom_troop_role_code_hybrid_archer}HYA") },
+        { TroopRoleFunction.Longbowman, ("{=taom_troop_function_longbowman}Longbowman", "{=taom_troop_role_code_longbowman}LB") },
+        { TroopRoleFunction.Charioteer, ("{=taom_troop_function_charioteer}Charioteer", "{=taom_troop_role_code_charioteer}CH") },
+    };
+
+    public TextObject FunctionText(TroopRoleFunction function) => new TextObject(FunctionTextsOf(function).Name);
+
+    /// <summary>
+    /// The short code of a function on a card of the encyclopedia troop tree (#1671 B6): "MI", "SI", "AR". Each is a keyed string, so a translator can change it.
+    /// </summary>
+    public TextObject RoleCodeText(TroopRoleFunction function) => new TextObject(FunctionTextsOf(function).Code);
+
+    private static (string Name, string Code) FunctionTextsOf(TroopRoleFunction function) => FunctionTexts.TryGetValue(function, out var texts) ? texts : FunctionTexts[TroopRoleFunction.Line];
+
+    /// <summary>The code of the assassin mark on a card (#1671 B6).</summary>
+    public TextObject AssassinCodeText() => new TextObject("{=taom_troop_role_code_assassin}A");
+
+    /// <summary>The card's role code (#1671 B6): the function's code, "CP" for a hero; null for a troop with no role and with the switch off.</summary>
+    public TextObject? RoleCode(TroopRoleSubject troop)
+    {
+        var profile = ProfileOf(troop);
+        return profile == null || !profile.HasRole ? null : RoleCodeText(profile.Function);
+    }
+
+    /// <summary>The colour of the card's role code: the tier the kingdom gives the function, pure white for none. The weight's tier shows in the hover.</summary>
+    public string RoleCodeColor(TroopRoleSubject troop)
+    {
+        var profile = ProfileOf(troop);
+        return TierColor(profile != null && profile.HasRole ? profile.FunctionTier : TroopRoleTier.None);
+    }
+
+    /// <summary>The card's second code "A" for a troop with the assassin mark (#1671 B6); null for any other troop and with the switch off.</summary>
+    public TextObject? AssassinCode(TroopRoleSubject troop)
+    {
+        var profile = ProfileOf(troop);
+        return profile != null && profile.IsAssassin ? AssassinCodeText() : null;
+    }
+
+    /// <summary>The colour of the "A": the tier the troop's kingdom gives the assassin mark, pure white for none, for an unmarked troop and with the switch off.</summary>
+    public string AssassinCodeColor(TroopRoleSubject troop)
+    {
+        var profile = ProfileOf(troop);
+        return TierColor(profile != null && profile.IsAssassin ? _resolver.SpecialtiesOf(troop.CultureId).Assassin : TroopRoleTier.None);
+    }
+
+    /// <summary>The assassin line of a card's hover (#1671): "Assassin", or "Rare: Assassin" when the kingdom gives the mark a tier; null for any other troop and with the switch off.</summary>
+    public TextObject? AssassinLine(TroopRoleSubject troop)
+    {
+        var profile = ProfileOf(troop);
+        if (profile == null || !profile.IsAssassin)
+            return null;
+        var tier = _resolver.SpecialtiesOf(troop.CultureId).Assassin;
+        return tier == TroopRoleTier.None ? AssassinText() : TierRow(tier, AssassinText());
+    }
+
+    /// <summary>A tier's name (#1670): "Uncommon", "Rare", "Legendary". The empty text for <see cref="TroopRoleTier.None"/>, which is never shown.</summary>
+    public TextObject TierText(TroopRoleTier tier)
+    {
+        switch (tier)
         {
-            case TroopRoleFunction.Shock:
-                return new TextObject("{=taom_troop_function_shock}Shock Infantry");
-            case TroopRoleFunction.Spear:
-                return new TextObject("{=taom_troop_function_spear}Spear Infantry");
-            case TroopRoleFunction.Skirmisher:
-                return new TextObject("{=taom_troop_function_skirmisher}Skirmisher");
-            case TroopRoleFunction.Berserker:
-                return new TextObject("{=taom_troop_function_berserker}Berserker");
-            case TroopRoleFunction.Guard:
-                return new TextObject("{=taom_troop_function_guard}Guard");
-            case TroopRoleFunction.Bowman:
-                return new TextObject("{=taom_troop_function_bowman}Bowman");
-            case TroopRoleFunction.Crossbowman:
-                return new TextObject("{=taom_troop_function_crossbowman}Crossbowman");
-            case TroopRoleFunction.MeleeCavalry:
-                return new TextObject("{=taom_troop_function_melee_cavalry}Melee Cavalry");
-            case TroopRoleFunction.ShockCavalry:
-                return new TextObject("{=taom_troop_function_shock_cavalry}Shock Cavalry");
-            case TroopRoleFunction.HorseArcher:
-                return new TextObject("{=taom_troop_function_horse_archer}Horse Archer");
-            case TroopRoleFunction.Support:
-                return new TextObject("{=taom_troop_function_support}Support");
-            case TroopRoleFunction.Commander:
-                return new TextObject("{=taom_troop_function_commander}Commander");
-            case TroopRoleFunction.Captain:
-                return new TextObject("{=taom_troop_function_captain}Captain");
-            case TroopRoleFunction.Beast:
-                return new TextObject("{=taom_troop_function_beast}Beast");
+            case TroopRoleTier.Uncommon:
+                return new TextObject("{=taom_troop_tier_uncommon}Uncommon");
+            case TroopRoleTier.Rare:
+                return new TextObject("{=taom_troop_tier_rare}Rare");
+            case TroopRoleTier.Legendary:
+                return new TextObject("{=taom_troop_tier_legendary}Legendary");
             default:
-                return new TextObject("{=taom_troop_function_line}Line Infantry");
+                return TextObject.GetEmpty();
         }
     }
+
+    /// <summary>
+    /// The colour a tier is drawn in (#1670): legendary orange, rare the purple below it, uncommon the green below that. <see cref="TroopRoleTier.None"/> (the Normal tier) has no name
+    /// on a page and is drawn pure white: the role code of a card shows it, and Gauntlet parses a bound colour by Substring, so an empty string would throw. A new tier needs an enum value, a name and a colour here.
+    /// </summary>
+    public static string TierColor(TroopRoleTier tier)
+    {
+        switch (tier)
+        {
+            case TroopRoleTier.Uncommon:
+                return "#6FD66AFF";
+            case TroopRoleTier.Rare:
+                return "#C28BFFFF";
+            case TroopRoleTier.Legendary:
+                return "#FF8000FF";
+            default:
+                return "#FFFFFFFF";
+        }
+    }
+
+    /// <summary>The higher of the tier the troop's culture gives its function and the one it gives its weight (#1670); None for a hero, no role, and the switch off.</summary>
+    public TroopRoleTier TierOf(TroopRoleSubject troop) => TierOf(ProfileOf(troop));
+
+    /// <summary>
+    /// The words of the row under the Role line (#1670): "Legendary role", "Assassin" for a troop with the assassin mark (slice 2), and "Assassin, Legendary role"
+    /// for one with both; null when the row is hidden. The parts are joined by the engine's comma, so the mark stands before the tier without a new sentence.
+    /// </summary>
+    public TextObject? TierMarker(TroopRoleSubject troop)
+    {
+        var parts = MarkerParts(ProfileOf(troop));
+        return parts.Count == 0 ? null : GameTexts.GameTextHelper.MergeTextObjectsWithComma(parts, false);
+    }
+
+    /// <summary>The colour of the row under the Role line: the legendary colour for a troop with the assassin mark (#1670 slice 2), whatever his tier, else his tier's.</summary>
+    public string MarkerColor(TroopRoleSubject troop)
+    {
+        var profile = ProfileOf(troop);
+        return TierColor(profile != null && profile.IsAssassin ? TroopRoleTier.Legendary : TierOf(profile));
+    }
+
+    /// <summary>The assassin mark's name (#1670 slice 2), on the troop page's marker row and among a kingdom's tiered roles.</summary>
+    public TextObject AssassinText() => new TextObject("{=taom_troop_assassin}Assassin");
+
+    /// <summary>One line for each tiered part of the troop's role (#1670), highest first and the function before the weight at one tier: "Legendary: Melee Infantry", "Rare: Heavy troops".</summary>
+    public IReadOnlyList<TextObject> TierLines(TroopRoleSubject troop)
+    {
+        var profile = ProfileOf(troop);
+        if (profile == null || !profile.HasRole)
+            return Array.Empty<TextObject>();
+        var parts = new[]
+        {
+            (Tier: profile.FunctionTier, Text: FunctionText(profile.Function)),
+            (Tier: profile.WeightTier, Text: WeightRoleText(profile.Weight)),
+        };
+        return parts.Where(p => p.Tier != TroopRoleTier.None).OrderByDescending(p => p.Tier).Select(p => TierRow(p.Tier, p.Text)).ToList();
+    }
+
+    /// <summary>
+    /// The rows of a kingdom page's "Specialist roles" (#1670): one for each tier the culture uses, highest first, its functions in enum order, then
+    /// its weights, then the assassin mark (slice 2) when the mark loaded (<see cref="TroopRoleResolver.HasAssassinMark"/>), joined by the engine's comma, each in its tier's colour. It reads <see cref="TroopRoleResolver.SpecialtiesOf"/>, the lookup the battle
+    /// scales by, so the page cannot disagree with the battle. Empty for a null or unknown culture, a culture with none, and the switch off.
+    /// </summary>
+    public IReadOnlyList<TroopRoleSpecialtyLine> SpecialtyLines(string? cultureId)
+    {
+        if (!_settings.Enabled)
+            return Array.Empty<TroopRoleSpecialtyLine>();
+        var specialties = _resolver.SpecialtiesOf(cultureId);
+        var hasMark = _resolver.HasAssassinMark;
+        var lines = new List<TroopRoleSpecialtyLine>();
+        foreach (var tier in Enum.GetValues(typeof(TroopRoleTier)).Cast<TroopRoleTier>().Where(t => t != TroopRoleTier.None).OrderByDescending(t => t))
+        {
+            var roles = specialties.Functions.Where(p => p.Value == tier).Select(p => p.Key).OrderBy(f => f).Select(FunctionText)
+                .Concat(specialties.Weights.Where(p => p.Value == tier).Select(p => p.Key).OrderBy(w => w).Select(WeightRoleText))
+                .ToList();
+            if (specialties.Assassin == tier && hasMark)
+                roles.Add(AssassinText());
+            if (roles.Count > 0)
+            {
+                var merged = GameTexts.GameTextHelper.MergeTextObjectsWithComma(roles, false);
+                lines.Add(new TroopRoleSpecialtyLine(tier, TierRow(tier, merged), merged, TierColor(tier)));
+            }
+        }
+        return lines;
+    }
+
+    public TextObject SpecialtiesTitle() => new TextObject("{=taom_troop_specialties_title}Specialist roles");
+
+    private static TroopRoleTier TierOf(TroopRoleProfile? profile)
+    {
+        if (profile == null || !profile.HasRole)
+            return TroopRoleTier.None;
+        return profile.FunctionTier > profile.WeightTier ? profile.FunctionTier : profile.WeightTier;
+    }
+
+    private List<TextObject> MarkerParts(TroopRoleProfile? profile)
+    {
+        var parts = new List<TextObject>();
+        if (profile != null && profile.IsAssassin)
+            parts.Add(AssassinText());
+        var tier = TierOf(profile);
+        if (tier != TroopRoleTier.None)
+            parts.Add(new TextObject("{=taom_troop_tier_marker}{TIER} role").SetTextVariable("TIER", TierText(tier)));
+        return parts;
+    }
+
+    private TextObject TierRow(TroopRoleTier tier, TextObject roles) =>
+        new TextObject("{=taom_troop_tier_row}{TIER}: {ROLES}").SetTextVariable("TIER", TierText(tier)).SetTextVariable("ROLES", roles);
+
+    private TextObject WeightRoleText(TroopRoleWeight weight) =>
+        new TextObject("{=taom_troop_specialty_weight}{WEIGHT} troops").SetTextVariable("WEIGHT", WeightText(weight));
 
     /// <summary>The page is outside a battle, so it resolves with neutral conditions: it shows the role a troop has unconditionally, never a conditional row.</summary>
     private TroopRoleProfile? ProfileOf(TroopRoleSubject troop)

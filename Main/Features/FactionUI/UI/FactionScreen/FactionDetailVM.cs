@@ -20,6 +20,10 @@ public sealed class FactionDetailVM : ViewModel
         foreach (var weakness in info.Weaknesses)
             Weaknesses.Add(new TextItemVM(weakness));
 
+        TroopRoles = new MBBindingList<TroopRoleItemVM>();
+        foreach (var row in info.TroopRoles)
+            TroopRoles.Add(new TroopRoleItemVM(row));
+
         MapPinMarginLeft = (float)(info.MapX * 472.0 - 14.0);
         MapPinMarginTop = (float)(info.MapY * 222.0 - 49.0);
         MapPinMarginLeftBig = (float)(info.MapX * 952.0 - 20.0);
@@ -41,6 +45,10 @@ public sealed class FactionDetailVM : ViewModel
     [DataSourceProperty] public bool HasStrengths => Strengths.Count > 0;
 
     [DataSourceProperty] public bool HasWeaknesses => Weaknesses.Count > 0;
+
+    [DataSourceProperty] public MBBindingList<TroopRoleItemVM> TroopRoles { get; }
+
+    [DataSourceProperty] public bool HasTroopRoles => TroopRoles.Count > 0;
 
     [DataSourceProperty] public float MapPinMarginLeft { get; }
 

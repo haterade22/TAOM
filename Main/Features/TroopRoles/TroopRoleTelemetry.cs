@@ -70,7 +70,9 @@ public sealed class TroopRoleTelemetry
         AiBraces,
         AiScreens,
         AiRings,
-        Last = AiRings,
+        Ram,
+        MountWeak,
+        Last = MountWeak,
     }
 
     /// <summary>The key of this mission's check lines: each battle writes its own.</summary>
@@ -111,6 +113,10 @@ public sealed class TroopRoleTelemetry
             Count(Counter.SetBlows);
         if ((applied & DamageRules.NonTip) != 0)
             Count(Counter.NonTipBlows);
+        if ((applied & DamageRules.Ram) != 0)
+            Count(Counter.Ram);
+        if ((applied & DamageRules.MountWeak) != 0)
+            Count(Counter.MountWeak);
     }
 
     /// <summary>
@@ -269,6 +275,8 @@ public sealed class TroopRoleTelemetry
             Resist = Read(Counter.Resist),
             Dynamic = Read(Counter.Dynamic),
             Bane = Read(Counter.Bane),
+            Ram = Read(Counter.Ram),
+            MountWeak = Read(Counter.MountWeak),
             SetBlows = Read(Counter.SetBlows),
             NonTipBlows = Read(Counter.NonTipBlows),
             RearRolls = Read(Counter.RearRolls),

@@ -9,13 +9,15 @@
 #   so calls / seconds is the damage-model call rate that the cost estimates of #1652 depend on. scaled= the blows
 #   whose damage a role rule changed; charge=, bonus=, weak=, might= and resist= the blows each rule changed, dynamic= the blows a rule with a
 #   condition that changes during the battle (outnumbered, winning, leader dead and the rest) changed.
+#   ram= the horse charges a war machine's ram raised (#1670 slice 3), never counted under charge=; mountweak= the
+#   missiles at a mount whose damage the weakness of its rider's animals raised.
 # ward: rolls= the missiles that hit a soldier with a ward and a shield in hand, warded= the ones turned. More
 #   warded than rolls is a fail.
 # knockdown: rolls= the charge blows that could knock a man down, knockdowns= the ones that did. More knockdowns
 #   than rolls is a fail.
 # pierce: pierced= the blows whose victim lost armour to an armour-piercing attacker.
 # marksman: passes= the stat updates in which the marksman trait changed a soldier's reload speed or spread
-#   (a bowman, a horse archer); skip reason=none when no soldier with the trait had a stat update.
+#   (an archer, a longbowman, a hybrid archer, a horse archer); skip reason=none when no soldier with the trait had a stat update.
 # rally: sources= every rally source registered in the mission, pulses= the pulses they made, allies= the morale
 #   gifts made, morale= their sum. slowest_ms= the longest the rally work took in one frame and total_ms= its sum over
 #   the mission, on the main thread, counted only on frames in which a source was due to pulse. A rally aura that stood down
@@ -75,7 +77,7 @@ absence = "not-reached"
 id = "taom.troop-roles.damage"
 needs = "a battle with Enable Troop Roles on in which at least one blow lands"
 reached = ['\[Check\] id=taom\.troop-roles\.damage result=(pass|fail)']
-pass = ['\[Check\] id=taom\.troop-roles\.damage result=pass calls=[1-9][0-9]* seconds=[0-9]+\.[0-9] scaled=[0-9]+ charge=[0-9]+ bonus=[0-9]+ weak=[0-9]+ might=[0-9]+ resist=[0-9]+ dynamic=[0-9]+ bane=[0-9]+$']
+pass = ['\[Check\] id=taom\.troop-roles\.damage result=pass calls=[1-9][0-9]* seconds=[0-9]+\.[0-9] scaled=[0-9]+ charge=[0-9]+ bonus=[0-9]+ weak=[0-9]+ might=[0-9]+ resist=[0-9]+ dynamic=[0-9]+ bane=[0-9]+ ram=[0-9]+ mountweak=[0-9]+$']
 fail = ['\[Check\] id=taom\.troop-roles\.damage result=fail', '\[TroopRoles\] the mission end failed']
 absence = "not-reached"
 
@@ -97,7 +99,7 @@ absence = "not-reached"
 
 [[check]]
 id = "taom.troop-roles.marksman"
-needs = "a battle with a soldier who has the marksman trait (a bowman or a horse archer)"
+needs = "a battle with a soldier who has the marksman trait (an archer, a longbowman, a hybrid archer or a horse archer)"
 reached = ['\[Check\] id=taom\.troop-roles\.marksman result=(pass|fail)']
 pass = ['\[Check\] id=taom\.troop-roles\.marksman result=pass passes=[1-9][0-9]*$']
 fail = ['\[Check\] id=taom\.troop-roles\.marksman result=fail']
@@ -105,7 +107,7 @@ absence = "not-reached"
 
 [[check]]
 id = "taom.troop-roles.pierce"
-needs = "a battle in which a soldier with armour piercing (a berserker, a crossbowman or a bowman) lands a blow"
+needs = "a battle in which a soldier with armour piercing (a berserker, a crossbowman, an archer, a longbowman or a hybrid archer) lands a blow"
 reached = ['\[Check\] id=taom\.troop-roles\.pierce result=(pass|fail)']
 pass = ['\[Check\] id=taom\.troop-roles\.pierce result=pass pierced=[1-9][0-9]*$']
 fail = ['\[Check\] id=taom\.troop-roles\.pierce result=fail']
