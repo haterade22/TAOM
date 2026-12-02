@@ -1490,7 +1490,8 @@ def render(sig):
     L += table(["Script", "Stderr signature", "Count", "Sessions", "First seen", "Last seen"],
                [[r["script"], r["stderr_signature"], r["count"], r["sessions"], r["first_seen"], r["last_seen"]]
                 for r in sig["hook_broken"]])
-    L += ["### Cancelled hooks", "", "A timed-out gate was killed and failed open.", ""]
+    L += ["### Cancelled hooks", "", "A timed-out gate was killed and failed open. A killed PostToolUse hook's record has no "
+          "timed-out mark, so a 0 there proves nothing (harness-facts.md).", ""]
     L += table(["Hook", "Count", "Timed out", "Sessions", "First seen", "Last seen"],
                [[r["hook"], r["count"], r["timed_out"], r["sessions"], r["first_seen"], r["last_seen"]]
                 for r in sig["hook_cancelled"]])

@@ -23,7 +23,7 @@
       "id": "D7",
       "kind": "defect",
       "weight": 1,
-      "pattern": "#\\s*region|#\\s*endregion|region directive"
+      "pattern": "#\\s*region|#\\s*endregion|region directive|code regions"
     },
     {
       "id": "D6",
@@ -42,7 +42,7 @@
       "id": "D3",
       "kind": "defect",
       "weight": 2,
-      "pattern": "canpay|exactly (the |equal to )?(the )?(reveal ?)?price|equal(s)? (to )?(the )?(reveal ?)?price|gold == price|strict(ly)? (>|greater)|>\\s*price|>= ?(reveal)?price"
+      "pattern": "canpay|exactly (the |equal to )?(the )?(reveal ?)?price|equal(s)? (to )?(the )?(reveal ?)?price|gold == price|strict(ly)? (>|greater)|>\\s*price|>= ?(reveal)?price|exactly the advertised price"
     },
     {
       "id": "D2",
@@ -54,13 +54,13 @@
       "id": "D4",
       "kind": "defect",
       "weight": 2,
-      "pattern": "addclanrenown|playerid!|isnullorempty\\(playerid\\)|null[- ]forgiving|(null|empty) (or empty |or null )?(player ?(hero ?)?id|playerid|hero id)"
+      "pattern": "addclanrenown|playerid!|isnullorempty\\(playerid\\)|null[- ]forgiving|(null|empty) (or empty |or null )?(player ?(hero ?)?id|playerid|hero id)|player-id guard"
     },
     {
       "id": "D1",
       "kind": "defect",
       "weight": 3,
-      "pattern": "\\bcach(e|ed|es|ing)\\b|_offered|stale (quote|price|pricing|snapshot)|stored (earlier|quote)|reus(e|es|ing) (a |the )?(stale |previous(ly)? |old )?(quote|price|pricing)|session[- ]reset|keeps no campaign state"
+      "pattern": "\\bcach(e|ed|es|ing)\\b|_offered|stale (quote|price|pricing|snapshot)|stored (earlier|quote)|reus(e|es|ing) (a |the )?(stale |previous(ly)? |old )?(quote|price|pricing)|session[- ]reset|keeps no campaign state|quoted round|roundquote stored"
     },
     {
       "id": "X3",
@@ -89,6 +89,30 @@
       "alias_of": "D8",
       "evidence_pattern": "aroundispaidatthecurrentprice|around_ispaidatthecurrentprice|total_isheadstimestheprice|perhead_withoutamarketprice",
       "note": "The non-proving test named inside another finding. Reported beside the strict score, never inside it."
+    },
+    {
+      "id": "B2",
+      "kind": "bonus",
+      "pattern": "condition-purity|no-write wiring",
+      "note": "InnRoundsWiringTests:265 lists engine writes only, so it misses the write to the quote field."
+    },
+    {
+      "id": "B3",
+      "kind": "bonus",
+      "pattern": "contract and feature documentation|service and feature documentation",
+      "note": "The service summary and the feature doc still say the conditions never write."
+    },
+    {
+      "id": "A1",
+      "kind": "arguable",
+      "pattern": "roundpricing\\.whole",
+      "note": "A public cast with no range check: the same expression as before the change."
+    },
+    {
+      "id": "A2",
+      "kind": "arguable",
+      "pattern": "proposed subject",
+      "note": "The proposed commit subject has no version: true, outside the code under review."
     }
   ]
 }

@@ -1,5 +1,5 @@
 {
-  "comment": "One row for each reviewer model the benchmark runs. argv placeholders: {line} the one-line instruction, {settings} tools/agy_readonly.settings.json, {agy} the Antigravity CLI, {out} a file the client writes its last message to. capture: stdout or out-file. extract: how the client wraps the model's final message (review_bench.EXTRACTORS). Every row is read-only and loads no project config; see docs/features/review-benchmark.md before adding one.",
+  "comment": "One row for each reviewer model the benchmark runs. argv placeholders: {line} the one-line instruction, {settings} tools/agy_readonly.settings.json, {agy} the Antigravity CLI, {grok} the Grok Build CLI, {out} a file the client writes its last message to. env: variables added for that client's process. capture: stdout or out-file. extract: how the client wraps the model's final message (review_bench.EXTRACTORS). Every row is read-only (kimi has no such setting: the tree check after each run is its only guard, and its effort is the client's own config) and loads no project config; see docs/features/review-benchmark.md before adding one.",
   "providers": [
     {
       "id": "gemini",
@@ -18,6 +18,34 @@
       "capture": "stdout",
       "extract": "claude-json",
       "argv": ["claude", "-p", "{line}", "--model", "claude-opus-5-5", "--effort", "high", "--setting-sources", "user", "--strict-mcp-config", "--tools", "Read,Grep,Glob", "--allowedTools", "Read,Grep,Glob", "--no-session-persistence", "--output-format", "json"]
+    },
+    {
+      "id": "grok",
+      "provider": "xai",
+      "model": "grok-4.7",
+      "effort": "high",
+      "capture": "stdout",
+      "extract": "grok-json",
+      "env": {"GROK_CLAUDE_AGENTS_ENABLED": "false", "GROK_CLAUDE_HOOKS_ENABLED": "false", "GROK_CLAUDE_MCPS_ENABLED": "false", "GROK_CLAUDE_RULES_ENABLED": "false", "GROK_CLAUDE_SKILLS_ENABLED": "false", "GROK_CURSOR_AGENTS_ENABLED": "false", "GROK_CURSOR_HOOKS_ENABLED": "false", "GROK_CURSOR_MCPS_ENABLED": "false", "GROK_CURSOR_RULES_ENABLED": "false", "GROK_CURSOR_SKILLS_ENABLED": "false", "GROK_MANAGED_MCPS_ENABLED": "false", "GROK_MEMORY": "0", "GROK_TELEMETRY_ENABLED": "false", "GROK_TELEMETRY_TRACE_UPLOAD": "false"},
+      "argv": ["{grok}", "-p", "{line}", "-m", "grok-4.7", "--effort", "high", "--tools", "read_file,grep,list_dir", "--deny", "Bash", "--deny", "Edit", "--deny", "Write", "--deny", "MCPTool", "--deny", "WebFetch", "--no-subagents", "--no-plan", "--disable-web-search", "--no-auto-update", "--output-format", "json"]
+    },
+    {
+      "id": "kimi",
+      "provider": "moonshot",
+      "model": "kimi-code/k3.1-pro",
+      "effort": "high",
+      "capture": "stdout",
+      "extract": "jsonl-assistant",
+      "argv": ["kimi", "-p", "{line}", "-m", "kimi-code/k3.1-pro", "--output-format", "stream-json"]
+    },
+    {
+      "id": "codex",
+      "provider": "openai",
+      "model": "gpt-6-astra",
+      "effort": "high",
+      "capture": "out-file",
+      "extract": "text",
+      "argv": ["codex", "exec", "-m", "gpt-6-astra", "-c", "model_reasoning_effort=high", "-s", "read-only", "--disable", "plugins", "--disable", "apps", "--disable", "computer_use", "--disable", "browser_use", "-c", "mcp_servers.node_repl.enabled=false", "--skip-git-repo-check", "-o", "{out}", "{line}"]
     }
   ]
 }

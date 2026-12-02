@@ -6268,3 +6268,11 @@ measurement gave the right gate.
 **Prevent:** For a claim about which assembly copy loads, read the loader loop, then run a .NET Framework console program with the rival DLL beside it and the real mod DLLs loaded through `Assembly.LoadFrom`. Compare the bound version with and without the change. Before you build a warning for a bad install, ask whether the mod can start anyway.
 
 **Source:** [rca-old-harmony-2026-12-02.md](../rca-old-harmony-2026-12-02.md), #1692.
+
+### Limit the whole output, not the part that was too long when you looked (2026-12-02)
+
+**Why missed:** The note after a compaction arrived cut, because over 10,000 characters the harness passes only a preview. The fix limited the longest part, the "Dead ends" list, and measured one real note at 8,773 bytes. The second part, the list of live claims, had no limit. It tripled the same evening, and 3 of the next 17 notes arrived cut again.
+
+**Prevent:** When a reader cuts a message at a fixed size, give the size limit to the whole message. Name each part that can grow, read the part that matters most first, and let the others share the rest. Test with each part at a size it has not reached yet, not with today's data.
+
+**Source:** [harness-retro-2026-12-02.md](../harness-retro-2026-12-02.md) "Owed items, worked off the same evening"; `tools/test_hooks.sh`, the rows with 30 and 90 claims.

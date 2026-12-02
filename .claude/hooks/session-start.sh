@@ -43,6 +43,9 @@ main_checkout_name() {
 # tools/work_claims.py; this lists the live claims of the other sessions, on a fresh start, after
 # a compaction, a resume or a /clear, so a session that starts later or moves on to its next task sees them. The payload's
 # session_id leaves out the session's own claims. Bounded by $1 seconds; fail open, never silent.
+# The list is cut at a whole line at SS_CLAIMS_MAX characters: with the rest of the output it has to stay
+# under the harness limit of 10,000 (see the compaction below).
+SS_CLAIMS_MAX=6500
 ss_claims() {
   local budget=${1:-3} claims rc
   [[ -f tools/work_claims.py ]] || return 0
@@ -59,6 +62,10 @@ ss_claims() {
   if (( rc != 0 )); then
     echo "NOTE: work claims UNCHECKED this session (tools/work_claims.py exited $rc)."
   elif [[ -n "$claims" ]]; then
+    if (( ${#claims} > SS_CLAIMS_MAX )); then
+      claims=${claims:0:SS_CLAIMS_MAX}
+      claims="${claims%$'\n'*}"$'\n'"More claims are live than fit here; all of them: python tools/work_claims.py list"
+    fi
     printf '%s\n' "$claims"
   fi
 }
@@ -67,8 +74,8 @@ ss_claims() {
 # the only compact-time hook whose stdout reaches Claude (harness-facts.md "Visibility"). One find
 # bounded at 3 s, run folders and memory cards edited in the last two days,
 # at most 40 lines; a heading "## Dead ends" or a bold "**Dead ends:**" line opens a section.
-# Over 10,000 characters the harness passes only a 2 KB preview, so a line is cut at 200 and the list
-# stops at 5,500, which leaves room for the claims.
+# Over 10,000 characters the harness passes only a 2 KB preview. So the claims are read first, a Dead ends
+# line is cut at 200, and that list stops at what the claims leave of 9,500, at most 5,500.
 # A compaction inside a subagent (its payload carries agent_id) prints nothing: the cards belong to the
 # main sessions, mostly to other jobs, and the main session holds the claims (retro 2026-12-02, P4).
 if [[ "$SOURCE" == compact ]]; then
@@ -76,11 +83,14 @@ if [[ "$SOURCE" == compact ]]; then
   source "$(dirname "${BASH_SOURCE[0]}")/_session_ledger.sh" 2>/dev/null && taom_agent_id "$INPUT"
   [[ -n "$TAOM_AID" ]] && exit 0
   cd "${CLAUDE_PROJECT_DIR:-$(pwd)}" || exit 0
+  CLAIMS=$(ss_claims 3)
+  DE_MAX=$(( 9500 - ${#CLAIMS} ))
+  (( DE_MAX > 5500 )) && DE_MAX=5500
   DE=$(timeout -k 1 3 find plans/_audit "$HOME"/.claude/projects/*-"$(main_checkout_name)"/memory -maxdepth 2 \
        -type f \( -name PROGRESS.md -o -path '*/features/*.md' \) -mmin -2880 \
-       -exec awk 'FNR==1{s=0} /^## /{s=/^## Dead ends/; next} /^\*\*[^*]+\*\*/{s=/^\*\*Dead ends/} s&&NF{f=FILENAME; sub(/.*\/memory\//,"memory/",f); l=f": "substr($0,1,200); if((t+=length(l)+1)>5500) exit; print l; if(++n>=40) exit}' {} + 2>/dev/null)
+       -exec awk -v max="$DE_MAX" 'FNR==1{s=0} /^## /{s=/^## Dead ends/; next} /^\*\*[^*]+\*\*/{s=/^\*\*Dead ends/} s&&NF{f=FILENAME; sub(/.*\/memory\//,"memory/",f); l=f": "substr($0,1,200); if((t+=length(l)+1)>max) exit; print l; if(++n>=40) exit}' {} + 2>/dev/null)
   [[ -n "$DE" ]] && printf 'Dead ends recorded in the last two days (do not retry these; long lines and a long list are cut, so read the named file):\n%s\n' "$DE"
-  ss_claims 3
+  [[ -n "$CLAIMS" ]] && printf '%s\n' "$CLAIMS"
   exit 0
 fi
 

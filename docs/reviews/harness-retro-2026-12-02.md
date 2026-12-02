@@ -250,17 +250,50 @@ Added on Mike's second word of the same day, to go on with every recommendation:
 - **A longer cache lifetime for subagents.** Rebuilds after 5 to 60 idle minutes cost $561, 3.9% of the
   window; a longer lifetime makes every cache write dearer.
 
+## Owed items, worked off the same evening
+
+Mike asked for the rest of the owed list the same day. Decision records: `d-20261202232002-89d6`,
+`d-20261202231953-9a59`, `d-20261202231953-0fb4` and `d-20261202231953-37cd`.
+
+- **Live proof of P2 and P3:** done after the merge, in fresh headless sessions from the main checkout:
+  `implementer` ended a background job with `TaskStop`, and `architect` wrote a file with `Write`. A session that
+  was open before the merge keeps the old tool lists until it restarts.
+- **Live proof of P4, subagents:** 13 compactions inside subagents between the merge (19:54 UTC) and 22:58 UTC, and
+  none got a note. From 12-01 to the merge it was 16 of 16, on the same client version.
+- **P4 was not enough for main sessions, now fixed.** 3 of their 17 notes in those three hours still arrived as a
+  2 KB preview (10,639 to 10,978 characters). P4 limited the "Dead ends" part to 5,500 characters and left the claim
+  list without a limit; it grew from 11 claims to 31 that evening. `session-start.sh` now reads the claims first,
+  cuts them at 6,500 characters, and gives the "Dead ends" what is left of 9,500. On the real data the old hook
+  printed 11,434 characters and the new one 9,478, both with all 34 claims. Two new rows in `tools/test_hooks.sh`
+  failed on the old hook.
+- **The PostToolUse cancel records are kills at the limit.** A headless session on 2.1.332 ran one PreToolUse and
+  one PostToolUse hook of 12 s, each with a limit of 5 s. The PreToolUse record held the command, the duration and
+  `timedOut`. The PostToolUse record held none of them, which is the shape of the records counted above. Since the
+  merge there were 0 such records in 4,710 tool calls, against 10 in 24,452 from 12-01 to the merge. That is an early
+  sign only, because the load was far lower than from 11-26 to 11-30. `harness-facts.md` and the miner's report
+  now say that a 0 under "Timed out" proves nothing for these hooks.
+- **Harness facts on Claude Code 2.1.325 to 2.1.334:** re-checked. I filtered the changelog of the ten versions on
+  the subjects of the three fact sheets, and searched 12 pages of the docs for the facts. One fact was wrong since 2.1.334: the
+  window `auto` is now 400K on a 1M model, not 1M. New rows or sentences: the limit of 10,000 characters per hook
+  output, calls the client asks about in bypass mode, the header fault of files with Windows line ends, what a
+  compaction no longer brings back, and the question before a scheduled skill that declares tools or hooks. Both
+  lists of frontmatter fields are unchanged.
+- **The second-occurrence rule (G8-048), decided: yes.** A cause that is already recorded now needs a gate in the
+  same change, or the RCA says why a machine cannot check it. It is in `rca-format.md`, so it costs nothing until an
+  RCA is written. Of the 149 RCAs since 2026-11-10, at least ten record a cause that came back.
+- **The lens 5 deletion item (G8-A03), decided: yes, as one sentence.** Item 13 of lens 5 (2026-11-28) already judges
+  each new test. It now also asks for the test that fails when a new guard is deleted. The item stood under the
+  heading for the output format, and now stands with the others.
+- **`review.js` line 262:** it still asked for an RCA for any confirmed finding. It now names the findings of
+  `/deep-review` Step 3e.
+- **`point-knowledge.sh`:** a compaction inside a subagent now deletes that subagent's markers only; before, it
+  deleted the main session's. Its planned registration is 30 s, because `tools/test_hooks.sh` 2a refuses 10 s. The
+  registration itself stays Mike's.
+
 ## Owed
 
-- **Harness facts on Claude Code 2.1.325 to 2.1.332:** not re-checked, second window.
-- **Decisions from the 2026-11-03 list, still open:** the second-occurrence rule (G8-048) and the lens 5
-  deletion item (G8-A03).
-- **The PostToolUse cancel records:** that they are kills at 5 s is an inference. With P1 applied, the
-  next retro settles it: the count should fall to near zero under the same load.
-- **`.claude/skills/improve/workflows/review.js` line 262:** not re-checked since 2026-11-17.
-- **`point-knowledge.sh`, not yet registered:** it has the same reset as `point-worktree-rules.sh` had (above). Fix
-  it before its registration.
-- **Live proof of P4:** a subagent compaction with no note. The next retro's transcripts show it. P2 and P3 were
-  proven after the merge, in fresh headless sessions from the main checkout: `implementer` ended a background
-  job with `TaskStop`, and `architect` wrote a file with `Write`. A session that was open before the merge keeps
-  the old tool lists until it restarts.
+- **The PostToolUse count under heavy load:** the next retro compares it with the 436 above.
+- **A `/loop` or a scheduled task whose prompt is a skill with `allowed-tools` or `hooks`:** whether the question of
+  2.1.325 also appears in bypass mode is UNVERIFIED.
+- **`review.js` still names the retired Codex review.** The change to Gemini is uncommitted in the worktree of
+  `feat/improve-gemini`, and it edits the same line as the fix above.

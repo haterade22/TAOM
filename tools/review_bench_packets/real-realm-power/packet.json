@@ -31,14 +31,17 @@
     {
       "id": "T4",
       "kind": "true",
-      "pattern": "100 everywhere|save from before|old[- ]save|loaded save.{0,80}100|predating|pre-existing (custom|values)",
+      "pattern": "100 everywhere|save from before|old[- ]save|loaded save.{0,80}100|predating|pre-existing (custom|values)|older-save verification",
       "note": "Doc check step 4 says an old save shows 100 everywhere; stored values survive a load."
     },
     {
       "id": "T3",
       "kind": "true",
-      "pattern": "\\b56\\b",
-      "note": "Doc and test comment say 56 fallback rows; 30 realm cultures give 60."
+      "pattern": "\\b56\\b|fallback label count",
+      "note": "Doc and test comment say 56 fallback rows; 30 realm cultures give 60.",
+      "dropped_by": [
+        "T13"
+      ]
     },
     {
       "id": "T2",
@@ -58,7 +61,7 @@
     {
       "id": "U1",
       "kind": "undecided",
-      "pattern": "outcome logg|verification manifest|ioutcomelog|outcome (check|line|instrument)|ingame_checks|verdict manifest|\\[check\\]",
+      "pattern": "outcome logg|verification manifest|ioutcomelog|outcome (check|line|instrument)|ingame_checks|verdict manifest|\\[check\\]|outcome reporting",
       "note": "No outcome lines for the feature; the one draft manifest slot was taken. The maintainer's call."
     },
     {
@@ -69,8 +72,80 @@
         "T5"
       ],
       "unless_text": "isnewcampaign",
-      "pattern": "isnewcampaign|forwards?|campaignstartsession\\.begin|begin\\(false\\)|handoff",
+      "pattern": "isnewcampaign|forwards?|campaignstartsession\\.begin|begin\\(false\\)|handoff|campaignstartsession passes",
       "note": "No test proves CampaignStartSession.Begin passes isNewCampaign=true to the pin."
+    },
+    {
+      "id": "T8",
+      "kind": "true",
+      "pattern": "same (production )?array",
+      "note": "TaomStartOptionsProviderTests:324 compares the list with PresetItems, the array FactionPowerStartScreen.Add builds it from."
+    },
+    {
+      "id": "T9",
+      "kind": "true",
+      "pattern": "leftover-slider|leftover slider",
+      "note": "FactionPowerStartTests:60 asserts only that gondor is absent: an empty result passes."
+    },
+    {
+      "id": "T10",
+      "kind": "true",
+      "pattern": "failed-write|awritethatfails",
+      "note": "FactionPowerStartTests:242 looks for mordor in a message that also prints the whole table, which always holds mordor."
+    },
+    {
+      "id": "T11",
+      "kind": "true",
+      "pattern": "realmpowerlabelrows",
+      "note": "The test checks one name and two ids: no description text, no second realm."
+    },
+    {
+      "id": "T12",
+      "kind": "true",
+      "pattern": "ai-party-size\\.md",
+      "note": "ai-party-size.md:272 puts realm power before the flat bonuses; ApplyAiLordScaling adds its flat bonus first (TaomPartySizeModel, AiPartySizeService)."
+    },
+    {
+      "id": "T13",
+      "kind": "true",
+      "pattern": "labelmanager|module\\.currentmodule|label seam",
+      "note": "Every screen test replaces LabelManager, so none shows that the shipped delegate gives the manager the screen reads."
+    },
+    {
+      "id": "T14",
+      "kind": "true",
+      "pattern": "empty-catalog|catalog\\.count == 0",
+      "note": "No test gives FactionPowerStartScreen.Add an empty catalog."
+    },
+    {
+      "id": "T15",
+      "kind": "true",
+      "pattern": "begin_nocampaign",
+      "note": "The test sets no preset and its fake refuses every access, so it passes without the IsAvailable guard."
+    },
+    {
+      "id": "T16",
+      "kind": "true",
+      "pattern": "over a real store",
+      "note": "faction-power.md:165 says a refused write runs over a real store; the test substitutes IFactionPowerSettings."
+    },
+    {
+      "id": "T17",
+      "kind": "true",
+      "pattern": "waived-issue|waiver attribution",
+      "note": "completion-workflow.md asks for \"no issue, waived by <name>\" in the changelog line and a Not-tested paragraph that names each check."
+    },
+    {
+      "id": "A7",
+      "kind": "arguable",
+      "pattern": "feature-map\\.md",
+      "note": "The AdvancedStartOptions row says fourteen kingdoms, the code has 22: true, but older than this commit."
+    },
+    {
+      "id": "A8",
+      "kind": "arguable",
+      "pattern": "unused .?using",
+      "note": "FactionPowerStartScreen.cs:4: true, and no rule here asks for it."
     }
   ]
 }
