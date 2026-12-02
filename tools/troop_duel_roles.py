@@ -48,6 +48,7 @@ BOUNDS = {
     "marksman": {"reloadPercent": (-50.0, 100.0), "accuracyPercent": (-100.0, 90.0)},
     "ramCharge": {"damagePercent": (0.0, 500.0)},
     "mountWeakness": {"missilePercent": (0.0, 500.0)},
+    "shieldBreak": {"damagePercent": (0.0, 200.0)},
     "missileWard": {"chance": (0.0, 0.75)},
 }
 
@@ -61,6 +62,7 @@ _SCALED_SUMS = {
     "reach": ("knockbackPenetration", "nonTipPercent"),
     "marksman": ("reloadPercent", "accuracyPercent"),
     "ramCharge": ("damagePercent",),
+    "shieldBreak": ("damagePercent",),
 }
 _AURA_SCALED = ("value", "growthPerMinute", "cap")
 
