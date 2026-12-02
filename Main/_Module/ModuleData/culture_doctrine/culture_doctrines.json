@@ -267,7 +267,7 @@
         { "id": "Charge", "multiplier": 2.0 },
         { "id": "FullScaleAttack", "multiplier": 0.5 },
         { "id": "FrontalCavalryCharge", "multiplier": 0.8 },
-        { "id": "DefensiveEngagement", "multiplier": 0.3, "side": "defender" }
+        { "id": "DefensiveEngagement", "minTactics": 20, "multiplier": 0.3, "side": "defender" }
       ],
       "morale": { "neverRout": false, "bravery": 0, "neverRoutFromTier": 6, "braveryByTier": { "1": -15, "2": -10, "3": -5 } },
       "aggression": { "attack": 1.4, "shield": 0.7, "shooterError": 1.3, "chargeDistance": 1.0 },
@@ -280,7 +280,7 @@
         { "id": "Charge", "multiplier": 2.0 },
         { "id": "FullScaleAttack", "multiplier": 0.5 },
         { "id": "FrontalCavalryCharge", "multiplier": 0.8 },
-        { "id": "DefensiveEngagement", "multiplier": 0.3, "side": "defender" }
+        { "id": "DefensiveEngagement", "minTactics": 20, "multiplier": 0.3, "side": "defender" }
       ],
       "morale": { "neverRout": true, "bravery": 0 },
       "aggression": { "attack": 1.4, "shield": 0.7, "shooterError": 1.3, "chargeDistance": 1.0 }
@@ -349,10 +349,10 @@
       "tactics": [
         { "id": "HitAndRun", "side": "attacker" },
         { "id": "InfantryMass", "side": "attacker" },
-        { "id": "DefensiveEngagement", "multiplier": 2.0, "side": "defender" },
-        { "id": "HoldChokePoint", "multiplier": 2.0, "side": "defender" },
+        { "id": "DefensiveEngagement", "minTactics": 20, "multiplier": 2.0, "side": "defender" },
+        { "id": "HoldChokePoint", "minTactics": 20, "multiplier": 2.0, "side": "defender" },
         { "id": "RangedHarrassmentOffensive", "multiplier": 1.2, "side": "attacker" },
-        { "id": "CoordinatedRetreat", "multiplier": 1.5, "side": "attacker" },
+        { "id": "CoordinatedRetreat", "minTactics": 20, "multiplier": 1.5, "side": "attacker" },
         { "id": "Charge", "multiplier": 0.7 },
         { "id": "FullScaleAttack", "multiplier": 0.5 }
       ],

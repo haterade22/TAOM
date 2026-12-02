@@ -247,4 +247,19 @@ public class ShippedCultureDoctrinesConfigTests
         Assert.AreEqual(HorseStandTunables.Default.OutnumberedRatio, t.OutnumberedRatio);
         Assert.AreEqual(HorseStandTunables.Default.PolearmFavor, t.PolearmFavor);
     }
+
+    [TestMethod]
+    public void LeaderlessOrcAndDunlandBandits_RegisterNoTacticThatWaits()
+    {
+        var catalog = _sut.GetCatalog();
+        var waits = new[] { DoctrineTactic.DefensiveEngagement, DoctrineTactic.DefensiveLine, DoctrineTactic.HoldChokePoint, DoctrineTactic.DefensiveRing, DoctrineTactic.CoordinatedRetreat };
+        foreach (var bandit in new[] { "gundabad_raiders", "feral_orcs", "dunland_raiders" })
+        foreach (var side in new[] { DoctrineSide.Attacker, DoctrineSide.Defender })
+        {
+            var roster = TacticRoster.Build(catalog.Resolve(bandit), 0, side);
+            Assert.IsFalse(roster.Any(r => waits.Contains(r.Tactic)), bandit + " " + side + " with no leader charges as vanilla bandits do");
+            Assert.IsTrue(TacticRoster.Build(catalog.Resolve(bandit), 20, DoctrineSide.Defender).Any(r => waits.Contains(r.Tactic)), bandit + " led by a skilled hero may still hold");
+        }
+    }
+
 }
