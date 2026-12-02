@@ -1,6 +1,6 @@
 # Translation backlog
 
-Feature work registers English source strings only. Per-language XMLs, translation caches and overrides belong to the project lead. Do not seed, generate or hand-edit them to clear coverage failures. See [the localization rule](../../.claude/skills/localize/SKILL.md).
+Feature work registers English source strings and seeds an English row for each new key in the 12 language files with the `--seed-only` command (Mike, 2026-12-02). Translation, translation caches, overrides and translated rows belong to the project lead. See [the localization rule](../../.claude/skills/localize/SKILL.md).
 
 Record each pending feature's module, source file, exact keys and English text, placeholders, UI context, target languages and status. Update existing entries instead of duplicating keys. The project lead marks entries complete after the translation pass.
 

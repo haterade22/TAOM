@@ -10581,6 +10581,7 @@
     <string id="taom_troop_function_hybrid_archer" text="Hybrid Archer" />
     <string id="taom_troop_function_longbowman" text="Longbowman" />
     <string id="taom_troop_trait_shield_break" text="Shield breaker: +{PERCENT}% damage to a shield that blocks its melee blow" />
+    <string id="taom_troop_trait_marksman_range" text="Long shot: shoots from up to {PERCENT}% farther away" />
   </strings>
 
 </base>

@@ -18,8 +18,8 @@ CLAUDE.md imports it ([ADR-011](../adrs/011-knowledge-delivery-tiers.md)).
 - **Two machines:** every `E:\` path is the desktop. The laptop holds a partial install, so
   reference failures there are environment gaps, never repo defects
   ([development-machines.md](../reference/development-machines.md)).
-- **Localization:** new player-facing text is `{=KEY}default` plus its English row, through
-  `/localize`. The translation files are the project lead's
+- **Localization:** new player-facing text is `{=KEY}default` plus its English row and its English
+  seed rows, through `/localize`. Translating the language files is the project lead's
   ([TRANSLATOR_GUIDE.md](../localization/TRANSLATOR_GUIDE.md)).
 - **Lessons:** the evidence archive per subsystem is `docs/reviews/lessons/<category>.md`
   ([index](../reviews/LESSONS-LEARNED.md)). Before touching a subsystem, list its headings with
