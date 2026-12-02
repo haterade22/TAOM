@@ -257,6 +257,7 @@ Added on Mike's second word of the same day, to go on with every recommendation:
 - **`.claude/skills/improve/workflows/review.js` line 262:** not re-checked since 2026-11-17.
 - **`point-knowledge.sh`, not yet registered:** it has the same reset as `point-worktree-rules.sh` had (above). Fix
   it before its registration.
-- **Live proof of P2, P3 and P4:** a session reads its hooks and agent definitions from the checkout it
-  started in, so a subagent that ends a job with `TaskStop`, an `architect` that writes a file and a
-  subagent compaction with no note can be seen only after the merge.
+- **Live proof of P4:** a subagent compaction with no note. The next retro's transcripts show it. P2 and P3 were
+  proven after the merge, in fresh headless sessions from the main checkout: `implementer` ended a background
+  job with `TaskStop`, and `architect` wrote a file with `Write`. A session that was open before the merge keeps
+  the old tool lists until it restarts.
