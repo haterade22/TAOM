@@ -44,3 +44,9 @@ lord_material_10	gundabad	prop	the lord's material bar for Gundabad Orc-steel, t
 lord_material_11	rhun	prop	the lord's material bar for Rhunic Gilt-bronze, taom_lords_material_khuzait (khuzait is Rhun) (Main/_Module/ModuleData/armour_acquisition/taom_lords_materials.xml); a smithing material, no armour slot
 lord_material_12	harad	prop	the lord's material bar for Haradric Bronze, taom_lords_material_aserai (aserai is Harad) (Main/_Module/ModuleData/armour_acquisition/taom_lords_materials.xml); a smithing material, no armour slot
 lord_material_13	dunland	prop	the lord's material bar for Dunland Bog-iron, taom_lords_material_empire (empire is Dunland) (Main/_Module/ModuleData/armour_acquisition/taom_lords_materials.xml); a smithing material, no armour slot
+dire_wolf_grey	creature	body	the grey dire wolf's body mesh (#1081), worn by the Horse item dire_wolf_grey in LOTRAOM_horses.xml; filed as warg_low is
+dire_wolf_white	creature	body	the white dire wolf's body mesh (#1081), worn by the Horse item dire_wolf_white in LOTRAOM_horses.xml; filed as warg_low is
+dire_wolf_black	creature	body	the black dire wolf's body mesh (#1081), worn by the Horse item dire_wolf_black in LOTRAOM_horses.xml; filed as warg_low is
+dire_wolf_brown	creature	body	the brown dire wolf's body mesh (#1081), worn by the Horse item dire_wolf_brown in LOTRAOM_horses.xml; filed as warg_low is
+dwarf_chariot_rams	creature	body	the war rams that pull the dwarven chariot, worn by the Horse item taom_ram_chariot_a in LOTRAOM_horses.xml; 'chariot' parses as barding, but this mesh is the mount, filed as sk_eb_goat_* is
+chariot_warg_team	creature	body	the warg team that pulls a chariot (tpac creature/chariot/mesh/horse_skeleton_chariot_warg_geo); 'chariot' parses as barding, but this mesh is the mount, filed as warg_low is; no item wears it yet

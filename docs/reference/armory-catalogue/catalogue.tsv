@@ -314,7 +314,7 @@ bo_wm_faramir_sword_blade	physicsshape	bo	gondor	-	weapon	-	-	gondor_weapons	gon
 bo_wm_finarin_sword_blade	physicsshape	bo	elf	-	weapon	-	-	weapons	weapons/Rivendell/Thyrell Elf/wm_elven_sword_weapon_set_a_geo.tpac	Y	parsed
 bo_wm_fingon_sword_blade	physicsshape	bo	elf	-	weapon	-	-	weapons	weapons/Rivendell/Thyrell Elf/wm_elven_sword_weapon_set_a_geo.tpac	Y	parsed
 bo_wm_finwe_sword_blade	physicsshape	bo	elf	-	weapon	-	-	weapons	weapons/Rivendell/Thyrell Elf/wm_elven_sword_weapon_set_a_geo.tpac	Y	parsed
-bo_wm_galadriel_sword_blade	physicsshape	bo	elf	-	weapon	-	-	weapons	weapons/Lothlorien/Anranruth_Galadriel_Legolas/wm_aranruth_legolas_galadriel_geo.tpac	Y	parsed
+bo_wm_galadriel_sword_blade	physicsshape	bo	lothlorien	-	weapon	-	-	weapons	weapons/Lothlorien/Anranruth_Galadriel_Legolas/wm_aranruth_legolas_galadriel_geo.tpac	Y	parsed
 bo_wm_gf_knight_broadsword_blade	physicsshape	bo	rivendell	knight	weapon	-	-	weapons	weapons/Rivendell/Flower Knights/wm_flower_knights_ws_geo.tpac	Y	parsed
 bo_wm_gf_knight_longsword_blade	physicsshape	bo	rivendell	knight	weapon	-	-	weapons	weapons/Rivendell/Flower Knights/wm_flower_knights_ws_geo.tpac	Y	parsed
 bo_wm_gf_knight_shield	physicsshape	bo	rivendell	knight	shield	-	-	weapons	weapons/Rivendell/Flower Knights/wm_flower_knights_ws_geo.tpac	Y	parsed
@@ -439,7 +439,7 @@ boromir_bracers	metamesh	-	gondor	-	bracer	-	-	gondor_assets	gondor_assets/borom
 boromir_cloak	metamesh	-	gondor	-	cape	-	-	gondor_assets	gondor_assets/boromir/boromir_rigged_geo.tpac	Y	parsed
 boromir_jerkin	metamesh	-	gondor	-	chest	-	-	gondor_assets	gondor_assets/boromir/boromir_rigged_geo.tpac	Y	parsed
 boromir_jerkin_slim	metamesh	-	gondor	-	chest	-	-	gondor_assets	gondor_assets/boromir/boromir_rigged_geo.tpac	SLIM	parsed
-chariot_warg_team	metamesh	-	creature	-	body	-	-	creature	creature/chariot/mesh/horse_skeleton_chariot_warg_geo.tpac	N	parsed
+chariot_warg_team	metamesh	-	creature	-	body	-	-	creature	creature/chariot/mesh/horse_skeleton_chariot_warg_geo.tpac	N	override
 clo_am_glorfindel_body	metamesh	clo	rivendell	-	body	-	-	Rivendell	Rivendell/Glorfindel/am_glorfindel_armor_geo.tpac	N	parsed
 clo_am_golden_flower_knight_body_a01	metamesh	clo	rivendell	-	body	-	a01	Rivendell	Rivendell/Flower Knights/am_golden_knight_body_geo.tpac	N	parsed
 clo_boromir_cloak	metamesh	clo	gondor	-	cape	-	-	gondor_assets	gondor_assets/boromir/boromir_rigged_geo.tpac	N	parsed
@@ -657,14 +657,14 @@ clo_sk_hr_st_chest_b	metamesh	sk	harad	-	chest	-	b	harad_armors	harad_armors/reg
 clo_sk_hr_st_chest_c	metamesh	sk	harad	-	chest	-	c	harad_armors	harad_armors/regular/SK_HD_ST_Chests_A_geo.tpac	N	parsed
 clo_sk_hr_st_pauld_inf_elite	metamesh	sk	harad	-	pauldron	elite	-	harad_armors	harad_armors/regular/SK_HD_ST_Pauldrons_A_geo.tpac	N	parsed
 clo_sk_hr_st_saddle_a	metamesh	sk	harad	-	barding	-	a	harad_barding	harad_barding/SK_HD_ST_Barding_A_geo.tpac	N	parsed
-clo_sk_ll_gl_chest_a1	metamesh	sk	unknown	-	chest	-	a1	lorien_armors	lorien_armors/SK_LL_GL_Chests_A_geo.tpac	N	parsed
-clo_sk_ll_gl_chest_b1	metamesh	sk	unknown	-	chest	-	b1	lorien_armors	lorien_armors/SK_LL_GL_Chests_A_geo.tpac	N	parsed
-clo_sk_ll_gl_galad_chest_a	metamesh	sk	unknown	-	chest	-	a	lorien_armors	lorien_armors/SK_LL_GL_Galad_Chests_A_geo.tpac	N	parsed
-clo_sk_ll_ml_chest_a1	metamesh	sk	unknown	-	chest	-	a1	lorien_armors	lorien_armors/SK_LL_ML_Chests_A_geo.tpac	N	parsed
-clo_sk_ll_ml_chest_a2	metamesh	sk	unknown	-	chest	-	a2	lorien_armors	lorien_armors/SK_LL_ML_Chests_A_geo.tpac	N	parsed
-clo_sk_ll_mw_chest_a	metamesh	sk	unknown	-	chest	-	a	lorien_armors	lorien_armors/SK_LL_MW_Chests_A_geo.tpac	N	parsed
-clo_sk_ll_rg_chest_a	metamesh	sk	unknown	-	chest	-	a	lorien_armors	lorien_armors/SK_LL_RG_Chests_A_geo.tpac	N	parsed
-clo_sk_ll_rg_chest_b	metamesh	sk	unknown	-	chest	-	b	lorien_armors	lorien_armors/SK_LL_RG_Chests_A_geo.tpac	N	parsed
+clo_sk_ll_gl_chest_a1	metamesh	sk	lothlorien	gl	chest	-	a1	lorien_armors	lorien_armors/SK_LL_GL_Chests_A_geo.tpac	N	parsed
+clo_sk_ll_gl_chest_b1	metamesh	sk	lothlorien	gl	chest	-	b1	lorien_armors	lorien_armors/SK_LL_GL_Chests_A_geo.tpac	N	parsed
+clo_sk_ll_gl_galad_chest_a	metamesh	sk	lothlorien	gl	chest	-	a	lorien_armors	lorien_armors/SK_LL_GL_Galad_Chests_A_geo.tpac	N	parsed
+clo_sk_ll_ml_chest_a1	metamesh	sk	lothlorien	ml	chest	-	a1	lorien_armors	lorien_armors/SK_LL_ML_Chests_A_geo.tpac	N	parsed
+clo_sk_ll_ml_chest_a2	metamesh	sk	lothlorien	ml	chest	-	a2	lorien_armors	lorien_armors/SK_LL_ML_Chests_A_geo.tpac	N	parsed
+clo_sk_ll_mw_chest_a	metamesh	sk	lothlorien	mw	chest	-	a	lorien_armors	lorien_armors/SK_LL_MW_Chests_A_geo.tpac	N	parsed
+clo_sk_ll_rg_chest_a	metamesh	sk	lothlorien	rg	chest	-	a	lorien_armors	lorien_armors/SK_LL_RG_Chests_A_geo.tpac	N	parsed
+clo_sk_ll_rg_chest_b	metamesh	sk	lothlorien	rg	chest	-	b	lorien_armors	lorien_armors/SK_LL_RG_Chests_A_geo.tpac	N	parsed
 clo_sk_md_mor_chest_a	metamesh	sk	mordor	mor	chest	-	a	Mordor	Mordor/morannon_armors/SK_MD_Mor_Arc_Chest_A_geo.tpac	N	parsed
 clo_sk_md_mor_chest_heavy_a	metamesh	sk	mordor	mor	chest	heavy	a	Mordor	Mordor/morannon_armors/SK_MD_Mor_Arc_Chest_A_geo.tpac	N	parsed
 clo_sk_md_mor_chest_heavy_b	metamesh	sk	mordor	mor	chest	heavy	b	Mordor	Mordor/morannon_armors/SK_MD_Mor_Arc_Chest_A_geo.tpac	N	parsed
@@ -772,11 +772,11 @@ cts_rohan_shield2	metamesh	-	rohan	rohan	shield	-	-	shield	shield/Rohan/cts_roha
 cts_rohan_shield3	metamesh	-	rohan	rohan	shield	-	-	shield	shield/Rohan/cts_rohan_shield_3_geo.tpac	N	parsed
 cts_rohan_shoulder_captain1	metamesh	-	rohan	rohan	pauldron	-	-	rohan_assets	rohan_assets/Rohan_Scorilo_Lords/Captain 2/cts_rohan_captain1_geo.tpac	Y	parsed
 dg_uruk_skirt_b2_low	metamesh	-	dol_guldur	uruk	chest	-	-	Dol Guldur	Dol Guldur/SK_DG_Uruk_Chests_A_geo.tpac	N	parsed
-dire_wolf_black	metamesh	-	unknown	-	unknown	-	-	creature	creature/direwolf/mesh/dire_wolf_black_geo.tpac	Y	parsed
-dire_wolf_brown	metamesh	-	unknown	-	unknown	-	-	creature	creature/direwolf/mesh/dire_wolf_brown_geo.tpac	Y	parsed
-dire_wolf_grey	metamesh	-	unknown	-	unknown	-	-	creature	creature/direwolf/mesh/dire_wolf_grey_geo.tpac	Y	parsed
-dire_wolf_saddle	metamesh	-	unknown	-	barding	-	-	creature	creature/direwolf/mesh/dire_wolf_grey_geo.tpac	Y	parsed
-dire_wolf_white	metamesh	-	unknown	-	unknown	-	-	creature	creature/direwolf/mesh/dire_wolf_white_geo.tpac	Y	parsed
+dire_wolf_black	metamesh	-	creature	-	body	-	-	creature	creature/direwolf/mesh/dire_wolf_black_geo.tpac	Y	override
+dire_wolf_brown	metamesh	-	creature	-	body	-	-	creature	creature/direwolf/mesh/dire_wolf_brown_geo.tpac	Y	override
+dire_wolf_grey	metamesh	-	creature	-	body	-	-	creature	creature/direwolf/mesh/dire_wolf_grey_geo.tpac	Y	override
+dire_wolf_saddle	metamesh	-	creature	-	barding	-	-	creature	creature/direwolf/mesh/dire_wolf_grey_geo.tpac	Y	parsed
+dire_wolf_white	metamesh	-	creature	-	body	-	-	creature	creature/direwolf/mesh/dire_wolf_white_geo.tpac	Y	override
 dunland_caerdh_axe_blade_1h_a	metamesh	-	dunland	caerdh	weapon	-	a	dunland_weapons	dunland_weapons/dunland_caerdh_weapons_a_geo.tpac	Y	parsed
 dunland_caerdh_axe_blade_1h_b	metamesh	-	dunland	caerdh	weapon	-	b	dunland_weapons	dunland_weapons/dunland_caerdh_weapons_a_geo.tpac	Y	parsed
 dunland_caerdh_axe_blade_2h_a	metamesh	-	dunland	caerdh	weapon	-	a	dunland_weapons	dunland_weapons/dunland_caerdh_weapons_a_geo.tpac	Y	parsed
@@ -1005,7 +1005,7 @@ dunland_wulf_shield_medium_c	metamesh	-	dunland	wulf	shield	medium	c	dunland_wea
 dunland_wulf_shield_medium_d	metamesh	-	dunland	wulf	shield	medium	d	dunland_weapons	dunland_weapons/dunland_wulf_shields_geo.tpac	Y	parsed
 dunland_wulf_shield_medium_e	metamesh	-	dunland	wulf	shield	medium	e	dunland_weapons	dunland_weapons/dunland_wulf_shields_geo.tpac	Y	parsed
 dunland_wulf_shield_medium_f	metamesh	-	dunland	wulf	shield	medium	f	dunland_weapons	dunland_weapons/dunland_wulf_shields_geo.tpac	Y	parsed
-dwarf_chariot_rams	metamesh	-	dwarf	chariot	unknown	-	-	creature	creature/chariot/mesh/dwarf_chariot_rams_geo.tpac	Y	parsed
+dwarf_chariot_rams	metamesh	-	creature	-	body	-	-	creature	creature/chariot/mesh/dwarf_chariot_rams_geo.tpac	Y	override
 dwarf_hair_a	metamesh	-	dwarf	-	hair	-	a	Race Test	Race Test/Hair/Dwarf_Hairs_geo.tpac	N	parsed
 dwarf_hair_b	metamesh	-	dwarf	-	hair	-	b	Race Test	Race Test/Hair/Dwarf_Hairs_geo.tpac	N	parsed
 dwarf_hair_c	metamesh	-	dwarf	-	hair	-	c	Race Test	Race Test/Hair/Dwarf_Hairs_geo.tpac	N	parsed
@@ -1017,9 +1017,9 @@ dwarf_hair_h	metamesh	-	dwarf	-	hair	-	h	Race Test	Race Test/Hair/Dwarf_Hairs_Se
 dwarf_hair_i	metamesh	-	dwarf	-	hair	-	i	Race Test	Race Test/Hair/Dwarf_Hairs_SecondBatch_geo.tpac	N	parsed
 dwarf_hair_j	metamesh	-	dwarf	-	hair	-	j	Race Test	Race Test/Hair/Dwarf_Hairs_SecondBatch_geo.tpac	N	parsed
 dwarf_hair_k	metamesh	-	dwarf	-	hair	-	k	Race Test	Race Test/Hair/Dwarf_Hairs_ThirdBatch_geo.tpac	N	parsed
-dwarf_war_chariot	metamesh	-	dwarf	war	unknown	-	-	creature	creature/chariot/mesh/dwarf_war_chariot_geo.tpac	Y	parsed
-dwarf_war_chariot_b	metamesh	-	dwarf	war	unknown	-	b	creature	creature/chariot/mesh/dwarf_war_chariot_b_geo.tpac	Y	parsed
-dwarf_war_chariot_d	metamesh	-	dwarf	war	unknown	-	d	creature	creature/chariot/mesh/dwarf_war_chariot_d_geo.tpac	Y	parsed
+dwarf_war_chariot	metamesh	-	dwarf	war	barding	-	-	creature	creature/chariot/mesh/dwarf_war_chariot_geo.tpac	Y	parsed
+dwarf_war_chariot_b	metamesh	-	dwarf	war	barding	-	b	creature	creature/chariot/mesh/dwarf_war_chariot_b_geo.tpac	Y	parsed
+dwarf_war_chariot_d	metamesh	-	dwarf	war	barding	-	d	creature	creature/chariot/mesh/dwarf_war_chariot_d_geo.tpac	Y	parsed
 elephant_mesh	metamesh	-	creature	-	body	-	-	creature	creature/elephant/mesh/adod_elephant_geo.tpac	N	parsed
 elk_001	metamesh	-	creature	-	body	-	001	creature	creature/elk/elk_001_geo.tpac	Y	override
 elk_saddle_001	metamesh	-	creature	-	barding	-	001	creature	creature/elk/elk_001_geo.tpac	Y	override
@@ -1207,12 +1207,12 @@ orc_a_feet	metamesh	-	orc	a	boots	-	-	Race Test	Race Test/Mordor/Orc/orc_male_a_
 orc_a_hands	metamesh	-	orc	a	body	-	-	Race Test	Race Test/Mordor/Orc/orc_male_a_basemesh_a_geo.tpac	Y	parsed
 orc_a_head	metamesh	-	orc	a	body	-	-	Race Test	Race Test/Mordor/Orc/orc_male_a_basemesh_a_geo.tpac	Y	parsed
 orc_rider_saddle	metamesh	-	orc	rider	barding	-	-	creature	creature/warg/mesh/Warg_Rig_V5_geo.tpac	Y	parsed
-rhun_war_chariot	metamesh	-	rhun	war	unknown	-	-	creature	creature/chariot/mesh/rhun_war_chariot_geo.tpac	Y	parsed
-rhun_war_chariot_b	metamesh	-	rhun	war	unknown	-	b	creature	creature/chariot/mesh/rhun_war_chariot_b_geo.tpac	Y	parsed
-rhun_war_chariot_c	metamesh	-	rhun	war	unknown	-	c	creature	creature/chariot/mesh/rhun_war_chariot_c_geo.tpac	Y	parsed
-rhun_war_chariot_d	metamesh	-	rhun	war	unknown	-	d	creature	creature/chariot/mesh/rhun_war_chariot_d_geo.tpac	Y	parsed
-rhun_war_chariot_e	metamesh	-	rhun	war	unknown	-	e	creature	creature/chariot/mesh/rhun_war_chariot_e_geo.tpac	Y	parsed
-rhun_war_chariot_f	metamesh	-	rhun	war	unknown	-	f	creature	creature/chariot/mesh/rhun_war_chariot_f_geo.tpac	Y	parsed
+rhun_war_chariot	metamesh	-	rhun	war	barding	-	-	creature	creature/chariot/mesh/rhun_war_chariot_geo.tpac	Y	parsed
+rhun_war_chariot_b	metamesh	-	rhun	war	barding	-	b	creature	creature/chariot/mesh/rhun_war_chariot_b_geo.tpac	Y	parsed
+rhun_war_chariot_c	metamesh	-	rhun	war	barding	-	c	creature	creature/chariot/mesh/rhun_war_chariot_c_geo.tpac	Y	parsed
+rhun_war_chariot_d	metamesh	-	rhun	war	barding	-	d	creature	creature/chariot/mesh/rhun_war_chariot_d_geo.tpac	Y	parsed
+rhun_war_chariot_e	metamesh	-	rhun	war	barding	-	e	creature	creature/chariot/mesh/rhun_war_chariot_e_geo.tpac	Y	parsed
+rhun_war_chariot_f	metamesh	-	rhun	war	barding	-	f	creature	creature/chariot/mesh/rhun_war_chariot_f_geo.tpac	Y	parsed
 rivendell_body_clo	metamesh	-	rivendell	-	body	-	-	Rivendell	Rivendell/rivendell_armor/Rivendell_armor_geo.tpac	N	parsed
 rivendell_body_gold_a	metamesh	-	rivendell	-	body	-	a	Rivendell	Rivendell/rivendell_armor/Rivendell_armor_geo.tpac	Y	parsed
 rivendell_body_gold_b	metamesh	-	rivendell	-	body	-	b	Rivendell	Rivendell/rivendell_armor/Rivendell_armor_geo.tpac	Y	parsed
@@ -3071,103 +3071,103 @@ sk_is_orc_sly_helmet_heavy_a	metamesh	sk	isengard	orc	helmet	heavy	a	Mordor	Mord
 sk_is_orc_sly_helmet_med_a	metamesh	sk	isengard	orc	helmet	med	a	Mordor	Mordor/orc_armors/SK_GN_Orc_Sly_Helmet_A_geo.tpac	Y	parsed
 sk_is_orc_vgd_helmet_heavy_a	metamesh	sk	isengard	orc	helmet	heavy	a	Mordor	Mordor/orc_armors/SK_GN_Orc_Vgd_Helmet_A_geo.tpac	Y	parsed
 sk_is_orc_vgd_helmet_med_a	metamesh	sk	isengard	orc	helmet	med	a	Mordor	Mordor/orc_armors/SK_GN_Orc_Vgd_Helmet_A_geo.tpac	Y	parsed
-sk_ll_gl_bracer_heavy_a	metamesh	sk	unknown	-	bracer	heavy	a	lorien_armors	lorien_armors/SK_LL_GL_Bracers_A_geo.tpac	Y	parsed
-sk_ll_gl_bracer_med_a	metamesh	sk	unknown	-	bracer	med	a	lorien_armors	lorien_armors/SK_LL_GL_Bracers_A_geo.tpac	Y	parsed
-sk_ll_gl_chest_elite_a	metamesh	sk	unknown	-	chest	elite	a	lorien_armors	lorien_armors/SK_LL_GL_Chests_A_geo.tpac	Y	parsed
-sk_ll_gl_chest_elite_a_slim	metamesh	sk	unknown	-	chest	elite	-	lorien_armors	lorien_armors/SK_LL_GL_Chests_A_geo.tpac	SLIM	parsed
-sk_ll_gl_chest_elite_b	metamesh	sk	unknown	-	chest	elite	b	lorien_armors	lorien_armors/SK_LL_GL_Chests_A_geo.tpac	Y	parsed
-sk_ll_gl_chest_elite_b_slim	metamesh	sk	unknown	-	chest	elite	-	lorien_armors	lorien_armors/SK_LL_GL_Chests_A_geo.tpac	SLIM	parsed
-sk_ll_gl_chest_heavy_a	metamesh	sk	unknown	-	chest	heavy	a	lorien_armors	lorien_armors/SK_LL_GL_Chests_A_geo.tpac	Y	parsed
-sk_ll_gl_chest_heavy_a_slim	metamesh	sk	unknown	-	chest	heavy	-	lorien_armors	lorien_armors/SK_LL_GL_Chests_A_geo.tpac	SLIM	parsed
-sk_ll_gl_chest_heavy_b	metamesh	sk	unknown	-	chest	heavy	b	lorien_armors	lorien_armors/SK_LL_GL_Chests_A_geo.tpac	Y	parsed
-sk_ll_gl_chest_heavy_b_slim	metamesh	sk	unknown	-	chest	heavy	-	lorien_armors	lorien_armors/SK_LL_GL_Chests_A_geo.tpac	SLIM	parsed
-sk_ll_gl_chest_med_a	metamesh	sk	unknown	-	chest	med	a	lorien_armors	lorien_armors/SK_LL_GL_Chests_A_geo.tpac	Y	parsed
-sk_ll_gl_chest_med_a_slim	metamesh	sk	unknown	-	chest	med	-	lorien_armors	lorien_armors/SK_LL_GL_Chests_A_geo.tpac	SLIM	parsed
-sk_ll_gl_chest_med_b	metamesh	sk	unknown	-	chest	med	b	lorien_armors	lorien_armors/SK_LL_GL_Chests_A_geo.tpac	Y	parsed
-sk_ll_gl_chest_med_b_slim	metamesh	sk	unknown	-	chest	med	-	lorien_armors	lorien_armors/SK_LL_GL_Chests_A_geo.tpac	SLIM	parsed
-sk_ll_gl_crown_b	metamesh	sk	unknown	-	helmet	-	b	lorien_armors	lorien_armors/SK_LL_GL_Galad_Crowns_A_geo.tpac	Y	parsed
-sk_ll_gl_galad_bracer_a	metamesh	sk	unknown	-	bracer	-	a	lorien_armors	lorien_armors/SK_LL_GL_Galad_Pauldrons_A_geo.tpac	Y	parsed
-sk_ll_gl_galad_chest_a	metamesh	sk	unknown	-	chest	-	a	lorien_armors	lorien_armors/SK_LL_GL_Galad_Chests_A_geo.tpac	Y	parsed
-sk_ll_gl_galad_chest_a_slim	metamesh	sk	unknown	-	chest	-	-	lorien_armors	lorien_armors/SK_LL_GL_Galad_Chests_A_geo.tpac	SLIM	parsed
-sk_ll_gl_galad_crown_a	metamesh	sk	unknown	-	helmet	-	a	lorien_armors	lorien_armors/SK_LL_GL_Galad_Crowns_A_geo.tpac	Y	parsed
-sk_ll_gl_galad_pauld_a	metamesh	sk	unknown	-	pauldron	-	a	lorien_armors	lorien_armors/SK_LL_GL_Galad_Pauldrons_A_geo.tpac	Y	parsed
-sk_ll_gl_grvs_heavy_a	metamesh	sk	unknown	-	greaves	heavy	a	lorien_armors	lorien_armors/SK_LL_GL_Greaves_A_geo.tpac	Y	parsed
-sk_ll_gl_grvs_med_a	metamesh	sk	unknown	-	greaves	med	a	lorien_armors	lorien_armors/SK_LL_GL_Greaves_A_geo.tpac	Y	parsed
-sk_ll_gl_helmet_heavy_a	metamesh	sk	unknown	-	helmet	heavy	a	lorien_armors	lorien_armors/SK_LL_GL_Helmets_A_geo.tpac	Y	parsed
-sk_ll_gl_helmet_heavy_b	metamesh	sk	unknown	-	helmet	heavy	b	lorien_armors	lorien_armors/SK_LL_GL_Helmets_A_geo.tpac	Y	parsed
-sk_ll_gl_helmet_heavy_c	metamesh	sk	unknown	-	helmet	heavy	c	lorien_armors	lorien_armors/SK_LL_GL_Helmets_A_geo.tpac	Y	parsed
-sk_ll_gl_helmet_med_a	metamesh	sk	unknown	-	helmet	med	a	lorien_armors	lorien_armors/SK_LL_GL_Helmets_A_geo.tpac	Y	parsed
-sk_ll_gl_helmet_med_b	metamesh	sk	unknown	-	helmet	med	b	lorien_armors	lorien_armors/SK_LL_GL_Helmets_A_geo.tpac	Y	parsed
-sk_ll_gl_helmet_med_c	metamesh	sk	unknown	-	helmet	med	c	lorien_armors	lorien_armors/SK_LL_GL_Helmets_A_geo.tpac	Y	parsed
-sk_ll_gl_pauld_cape_heavy_a	metamesh	sk	unknown	-	pauldron	heavy	a	lorien_armors	lorien_armors/SK_LL_GL_Pauldrons_A_geo.tpac	Y	parsed
-sk_ll_gl_pauld_heavy_a	metamesh	sk	unknown	-	pauldron	heavy	a	lorien_armors	lorien_armors/SK_LL_GL_Pauldrons_A_geo.tpac	Y	parsed
-sk_ll_gl_pauld_med_a	metamesh	sk	unknown	-	pauldron	med	a	lorien_armors	lorien_armors/SK_LL_GL_Pauldrons_A_geo.tpac	Y	parsed
-sk_ll_ml_bracer_heavy_a	metamesh	sk	unknown	-	bracer	heavy	a	lorien_armors	lorien_armors/SK_LL_ML_Bracers_A_geo.tpac	Y	parsed
-sk_ll_ml_bracer_med_a	metamesh	sk	unknown	-	bracer	med	a	lorien_armors	lorien_armors/SK_LL_ML_Bracers_A_geo.tpac	Y	parsed
-sk_ll_ml_chest_elite_a	metamesh	sk	unknown	-	chest	elite	a	lorien_armors	lorien_armors/SK_LL_ML_Chests_A_geo.tpac	Y	parsed
-sk_ll_ml_chest_elite_a_slim	metamesh	sk	unknown	-	chest	elite	-	lorien_armors	lorien_armors/SK_LL_ML_Chests_A_geo.tpac	SLIM	parsed
-sk_ll_ml_chest_elite_b	metamesh	sk	unknown	-	chest	elite	b	lorien_armors	lorien_armors/SK_LL_ML_Chests_A_geo.tpac	Y	parsed
-sk_ll_ml_chest_elite_b_slim	metamesh	sk	unknown	-	chest	elite	-	lorien_armors	lorien_armors/SK_LL_ML_Chests_A_geo.tpac	SLIM	parsed
-sk_ll_ml_chest_heavy_a	metamesh	sk	unknown	-	chest	heavy	a	lorien_armors	lorien_armors/SK_LL_ML_Chests_A_geo.tpac	Y	parsed
-sk_ll_ml_chest_heavy_a_slim	metamesh	sk	unknown	-	chest	heavy	-	lorien_armors	lorien_armors/SK_LL_ML_Chests_A_geo.tpac	SLIM	parsed
-sk_ll_ml_chest_heavy_b	metamesh	sk	unknown	-	chest	heavy	b	lorien_armors	lorien_armors/SK_LL_ML_Chests_A_geo.tpac	Y	parsed
-sk_ll_ml_chest_heavy_b_slim	metamesh	sk	unknown	-	chest	heavy	-	lorien_armors	lorien_armors/SK_LL_ML_Chests_A_geo.tpac	SLIM	parsed
-sk_ll_ml_grvs_heavy_a	metamesh	sk	unknown	-	greaves	heavy	a	lorien_armors	lorien_armors/SK_LL_ML_Greaves_A_geo.tpac	Y	parsed
-sk_ll_ml_grvs_med_a	metamesh	sk	unknown	-	greaves	med	a	lorien_armors	lorien_armors/SK_LL_ML_Greaves_A_geo.tpac	Y	parsed
-sk_ll_ml_helmet_elite_a	metamesh	sk	unknown	-	helmet	elite	a	lorien_armors	lorien_armors/SK_LL_ML_Helmets_A_geo.tpac	Y	parsed
-sk_ll_ml_helmet_elite_b	metamesh	sk	unknown	-	helmet	elite	b	lorien_armors	lorien_armors/SK_LL_ML_Helmets_A_geo.tpac	Y	parsed
-sk_ll_ml_helmet_elite_c	metamesh	sk	unknown	-	helmet	elite	c	lorien_armors	lorien_armors/SK_LL_ML_Helmets_A_geo.tpac	Y	parsed
-sk_ll_ml_helmet_heavy_a	metamesh	sk	unknown	-	helmet	heavy	a	lorien_armors	lorien_armors/SK_LL_ML_Helmets_A_geo.tpac	Y	parsed
-sk_ll_ml_helmet_heavy_b	metamesh	sk	unknown	-	helmet	heavy	b	lorien_armors	lorien_armors/SK_LL_ML_Helmets_A_geo.tpac	Y	parsed
-sk_ll_ml_helmet_heavy_c	metamesh	sk	unknown	-	helmet	heavy	c	lorien_armors	lorien_armors/SK_LL_ML_Helmets_A_geo.tpac	Y	parsed
-sk_ll_ml_helmet_med_a	metamesh	sk	unknown	-	helmet	med	a	lorien_armors	lorien_armors/SK_LL_ML_Helmets_A_geo.tpac	Y	parsed
-sk_ll_ml_helmet_med_b	metamesh	sk	unknown	-	helmet	med	b	lorien_armors	lorien_armors/SK_LL_ML_Helmets_A_geo.tpac	Y	parsed
-sk_ll_ml_helmet_med_c	metamesh	sk	unknown	-	helmet	med	c	lorien_armors	lorien_armors/SK_LL_ML_Helmets_A_geo.tpac	Y	parsed
-sk_ll_ml_pauld_cape_heavy_a	metamesh	sk	unknown	-	pauldron	heavy	a	lorien_armors	lorien_armors/SK_LL_ML_Pauldrons_A_geo.tpac	Y	parsed
-sk_ll_ml_pauld_heavy_a	metamesh	sk	unknown	-	pauldron	heavy	a	lorien_armors	lorien_armors/SK_LL_ML_Pauldrons_A_geo.tpac	Y	parsed
-sk_ll_ml_pauld_med_a	metamesh	sk	unknown	-	pauldron	med	a	lorien_armors	lorien_armors/SK_LL_ML_Pauldrons_A_geo.tpac	Y	parsed
-sk_ll_mw_bracer_heavy_a	metamesh	sk	unknown	-	bracer	heavy	a	lorien_armors	lorien_armors/SK_LL_MW_Bracers_A_geo.tpac	Y	parsed
-sk_ll_mw_bracer_med_a	metamesh	sk	unknown	-	bracer	med	a	lorien_armors	lorien_armors/SK_LL_MW_Bracers_A_geo.tpac	Y	parsed
-sk_ll_mw_chest_heavy_a	metamesh	sk	unknown	-	chest	heavy	a	lorien_armors	lorien_armors/SK_LL_MW_Chests_A_geo.tpac	Y	parsed
-sk_ll_mw_chest_heavy_a_slim	metamesh	sk	unknown	-	chest	heavy	-	lorien_armors	lorien_armors/SK_LL_MW_Chests_A_geo.tpac	SLIM	parsed
-sk_ll_mw_chest_heavy_b	metamesh	sk	unknown	-	chest	heavy	b	lorien_armors	lorien_armors/SK_LL_MW_Chests_A_geo.tpac	Y	parsed
-sk_ll_mw_chest_heavy_b_slim	metamesh	sk	unknown	-	chest	heavy	-	lorien_armors	lorien_armors/SK_LL_MW_Chests_A_geo.tpac	SLIM	parsed
-sk_ll_mw_chest_med_a	metamesh	sk	unknown	-	chest	med	a	lorien_armors	lorien_armors/SK_LL_MW_Chests_A_geo.tpac	Y	parsed
-sk_ll_mw_chest_med_a_slim	metamesh	sk	unknown	-	chest	med	-	lorien_armors	lorien_armors/SK_LL_MW_Chests_A_geo.tpac	SLIM	parsed
-sk_ll_mw_chest_med_b	metamesh	sk	unknown	-	chest	med	b	lorien_armors	lorien_armors/SK_LL_MW_Chests_A_geo.tpac	Y	parsed
-sk_ll_mw_chest_med_b_slim	metamesh	sk	unknown	-	chest	med	-	lorien_armors	lorien_armors/SK_LL_MW_Chests_A_geo.tpac	SLIM	parsed
-sk_ll_mw_grvs_heavy_a	metamesh	sk	unknown	-	greaves	heavy	a	lorien_armors	lorien_armors/SK_LL_MW_Greaves_A_geo.tpac	Y	parsed
-sk_ll_mw_grvs_med_a	metamesh	sk	unknown	-	greaves	med	a	lorien_armors	lorien_armors/SK_LL_MW_Greaves_A_geo.tpac	Y	parsed
-sk_ll_mw_helmet_arc_heavy_a	metamesh	sk	unknown	-	helmet	heavy	a	lorien_armors	lorien_armors/SK_LL_MW_Helmets_A_geo.tpac	Y	parsed
-sk_ll_mw_helmet_arc_heavy_b	metamesh	sk	unknown	-	helmet	heavy	b	lorien_armors	lorien_armors/SK_LL_MW_Helmets_A_geo.tpac	Y	parsed
-sk_ll_mw_helmet_arc_med_a	metamesh	sk	unknown	-	helmet	med	a	lorien_armors	lorien_armors/SK_LL_MW_Helmets_A_geo.tpac	Y	parsed
-sk_ll_mw_helmet_arc_med_b	metamesh	sk	unknown	-	helmet	med	b	lorien_armors	lorien_armors/SK_LL_MW_Helmets_A_geo.tpac	Y	parsed
-sk_ll_mw_helmet_elite_a	metamesh	sk	unknown	-	helmet	elite	a	lorien_armors	lorien_armors/SK_LL_MW_Helmets_A_geo.tpac	Y	parsed
-sk_ll_mw_helmet_elite_b	metamesh	sk	unknown	-	helmet	elite	b	lorien_armors	lorien_armors/SK_LL_MW_Helmets_A_geo.tpac	Y	parsed
-sk_ll_mw_helmet_heavy_a	metamesh	sk	unknown	-	helmet	heavy	a	lorien_armors	lorien_armors/SK_LL_MW_Helmets_A_geo.tpac	Y	parsed
-sk_ll_mw_helmet_heavy_b	metamesh	sk	unknown	-	helmet	heavy	b	lorien_armors	lorien_armors/SK_LL_MW_Helmets_A_geo.tpac	Y	parsed
-sk_ll_mw_helmet_lord_a	metamesh	sk	unknown	-	helmet	lord	a	lorien_armors	lorien_armors/SK_LL_MW_Helmets_A_geo.tpac	Y	parsed
-sk_ll_mw_helmet_lord_b	metamesh	sk	unknown	-	helmet	lord	b	lorien_armors	lorien_armors/SK_LL_MW_Helmets_A_geo.tpac	Y	parsed
-sk_ll_mw_helmet_med_a	metamesh	sk	unknown	-	helmet	med	a	lorien_armors	lorien_armors/SK_LL_MW_Helmets_A_geo.tpac	Y	parsed
-sk_ll_mw_pauld_elite_a	metamesh	sk	unknown	-	pauldron	elite	a	lorien_armors	lorien_armors/SK_LL_MW_Pauldrons_A_geo.tpac	Y	parsed
-sk_ll_mw_pauld_heavy_a	metamesh	sk	unknown	-	pauldron	heavy	a	lorien_armors	lorien_armors/SK_LL_MW_Pauldrons_A_geo.tpac	Y	parsed
-sk_ll_mw_pauld_med_a	metamesh	sk	unknown	-	pauldron	med	a	lorien_armors	lorien_armors/SK_LL_MW_Pauldrons_A_geo.tpac	Y	parsed
-sk_ll_rg_boots_light_a	metamesh	sk	unknown	-	boots	light	a	lorien_armors	lorien_armors/SK_LL_RG_Greaves_A_geo.tpac	Y	parsed
-sk_ll_rg_bracer_med_a	metamesh	sk	unknown	-	bracer	med	a	lorien_armors	lorien_armors/SK_LL_RG_Bracers_A_geo.tpac	Y	parsed
-sk_ll_rg_chest_heavy_a	metamesh	sk	unknown	-	chest	heavy	a	lorien_armors	lorien_armors/SK_LL_RG_Chests_A_geo.tpac	Y	parsed
-sk_ll_rg_chest_heavy_a_slim	metamesh	sk	unknown	-	chest	heavy	-	lorien_armors	lorien_armors/SK_LL_RG_Chests_A_geo.tpac	SLIM	parsed
-sk_ll_rg_chest_light_a	metamesh	sk	unknown	-	chest	light	a	lorien_armors	lorien_armors/SK_LL_RG_Chests_A_geo.tpac	Y	parsed
-sk_ll_rg_chest_light_a_slim	metamesh	sk	unknown	-	chest	light	-	lorien_armors	lorien_armors/SK_LL_RG_Chests_A_geo.tpac	SLIM	parsed
-sk_ll_rg_chest_light_b	metamesh	sk	unknown	-	chest	light	b	lorien_armors	lorien_armors/SK_LL_RG_Chests_A_geo.tpac	Y	parsed
-sk_ll_rg_chest_light_b_slim	metamesh	sk	unknown	-	chest	light	-	lorien_armors	lorien_armors/SK_LL_RG_Chests_A_geo.tpac	SLIM	parsed
-sk_ll_rg_chest_med_a	metamesh	sk	unknown	-	chest	med	a	lorien_armors	lorien_armors/SK_LL_RG_Chests_A_geo.tpac	Y	parsed
-sk_ll_rg_chest_med_a_slim	metamesh	sk	unknown	-	chest	med	-	lorien_armors	lorien_armors/SK_LL_RG_Chests_A_geo.tpac	SLIM	parsed
-sk_ll_rg_grvs_med_a	metamesh	sk	unknown	-	greaves	med	a	lorien_armors	lorien_armors/SK_LL_RG_Greaves_A_geo.tpac	Y	parsed
-sk_ll_rg_helmet_light_a	metamesh	sk	unknown	-	helmet	light	a	lorien_armors	lorien_armors/SK_LL_RG_Helmets_A_geo.tpac	Y	parsed
-sk_ll_rg_helmet_med_a	metamesh	sk	unknown	-	helmet	med	a	lorien_armors	lorien_armors/SK_LL_RG_Helmets_A_geo.tpac	Y	parsed
-sk_ll_rg_helmet_med_b	metamesh	sk	unknown	-	helmet	med	b	lorien_armors	lorien_armors/SK_LL_RG_Helmets_A_geo.tpac	Y	parsed
-sk_ll_rg_pauld_light_a	metamesh	sk	unknown	-	pauldron	light	a	lorien_armors	lorien_armors/SK_LL_RG_Pauldrons_A_geo.tpac	Y	parsed
-sk_ll_rg_pauld_med_a	metamesh	sk	unknown	-	pauldron	med	a	lorien_armors	lorien_armors/SK_LL_RG_Pauldrons_A_geo.tpac	Y	parsed
+sk_ll_gl_bracer_heavy_a	metamesh	sk	lothlorien	gl	bracer	heavy	a	lorien_armors	lorien_armors/SK_LL_GL_Bracers_A_geo.tpac	Y	parsed
+sk_ll_gl_bracer_med_a	metamesh	sk	lothlorien	gl	bracer	med	a	lorien_armors	lorien_armors/SK_LL_GL_Bracers_A_geo.tpac	Y	parsed
+sk_ll_gl_chest_elite_a	metamesh	sk	lothlorien	gl	chest	elite	a	lorien_armors	lorien_armors/SK_LL_GL_Chests_A_geo.tpac	Y	parsed
+sk_ll_gl_chest_elite_a_slim	metamesh	sk	lothlorien	gl	chest	elite	-	lorien_armors	lorien_armors/SK_LL_GL_Chests_A_geo.tpac	SLIM	parsed
+sk_ll_gl_chest_elite_b	metamesh	sk	lothlorien	gl	chest	elite	b	lorien_armors	lorien_armors/SK_LL_GL_Chests_A_geo.tpac	Y	parsed
+sk_ll_gl_chest_elite_b_slim	metamesh	sk	lothlorien	gl	chest	elite	-	lorien_armors	lorien_armors/SK_LL_GL_Chests_A_geo.tpac	SLIM	parsed
+sk_ll_gl_chest_heavy_a	metamesh	sk	lothlorien	gl	chest	heavy	a	lorien_armors	lorien_armors/SK_LL_GL_Chests_A_geo.tpac	Y	parsed
+sk_ll_gl_chest_heavy_a_slim	metamesh	sk	lothlorien	gl	chest	heavy	-	lorien_armors	lorien_armors/SK_LL_GL_Chests_A_geo.tpac	SLIM	parsed
+sk_ll_gl_chest_heavy_b	metamesh	sk	lothlorien	gl	chest	heavy	b	lorien_armors	lorien_armors/SK_LL_GL_Chests_A_geo.tpac	Y	parsed
+sk_ll_gl_chest_heavy_b_slim	metamesh	sk	lothlorien	gl	chest	heavy	-	lorien_armors	lorien_armors/SK_LL_GL_Chests_A_geo.tpac	SLIM	parsed
+sk_ll_gl_chest_med_a	metamesh	sk	lothlorien	gl	chest	med	a	lorien_armors	lorien_armors/SK_LL_GL_Chests_A_geo.tpac	Y	parsed
+sk_ll_gl_chest_med_a_slim	metamesh	sk	lothlorien	gl	chest	med	-	lorien_armors	lorien_armors/SK_LL_GL_Chests_A_geo.tpac	SLIM	parsed
+sk_ll_gl_chest_med_b	metamesh	sk	lothlorien	gl	chest	med	b	lorien_armors	lorien_armors/SK_LL_GL_Chests_A_geo.tpac	Y	parsed
+sk_ll_gl_chest_med_b_slim	metamesh	sk	lothlorien	gl	chest	med	-	lorien_armors	lorien_armors/SK_LL_GL_Chests_A_geo.tpac	SLIM	parsed
+sk_ll_gl_crown_b	metamesh	sk	lothlorien	gl	helmet	-	b	lorien_armors	lorien_armors/SK_LL_GL_Galad_Crowns_A_geo.tpac	Y	parsed
+sk_ll_gl_galad_bracer_a	metamesh	sk	lothlorien	gl	bracer	-	a	lorien_armors	lorien_armors/SK_LL_GL_Galad_Pauldrons_A_geo.tpac	Y	parsed
+sk_ll_gl_galad_chest_a	metamesh	sk	lothlorien	gl	chest	-	a	lorien_armors	lorien_armors/SK_LL_GL_Galad_Chests_A_geo.tpac	Y	parsed
+sk_ll_gl_galad_chest_a_slim	metamesh	sk	lothlorien	gl	chest	-	-	lorien_armors	lorien_armors/SK_LL_GL_Galad_Chests_A_geo.tpac	SLIM	parsed
+sk_ll_gl_galad_crown_a	metamesh	sk	lothlorien	gl	helmet	-	a	lorien_armors	lorien_armors/SK_LL_GL_Galad_Crowns_A_geo.tpac	Y	parsed
+sk_ll_gl_galad_pauld_a	metamesh	sk	lothlorien	gl	pauldron	-	a	lorien_armors	lorien_armors/SK_LL_GL_Galad_Pauldrons_A_geo.tpac	Y	parsed
+sk_ll_gl_grvs_heavy_a	metamesh	sk	lothlorien	gl	greaves	heavy	a	lorien_armors	lorien_armors/SK_LL_GL_Greaves_A_geo.tpac	Y	parsed
+sk_ll_gl_grvs_med_a	metamesh	sk	lothlorien	gl	greaves	med	a	lorien_armors	lorien_armors/SK_LL_GL_Greaves_A_geo.tpac	Y	parsed
+sk_ll_gl_helmet_heavy_a	metamesh	sk	lothlorien	gl	helmet	heavy	a	lorien_armors	lorien_armors/SK_LL_GL_Helmets_A_geo.tpac	Y	parsed
+sk_ll_gl_helmet_heavy_b	metamesh	sk	lothlorien	gl	helmet	heavy	b	lorien_armors	lorien_armors/SK_LL_GL_Helmets_A_geo.tpac	Y	parsed
+sk_ll_gl_helmet_heavy_c	metamesh	sk	lothlorien	gl	helmet	heavy	c	lorien_armors	lorien_armors/SK_LL_GL_Helmets_A_geo.tpac	Y	parsed
+sk_ll_gl_helmet_med_a	metamesh	sk	lothlorien	gl	helmet	med	a	lorien_armors	lorien_armors/SK_LL_GL_Helmets_A_geo.tpac	Y	parsed
+sk_ll_gl_helmet_med_b	metamesh	sk	lothlorien	gl	helmet	med	b	lorien_armors	lorien_armors/SK_LL_GL_Helmets_A_geo.tpac	Y	parsed
+sk_ll_gl_helmet_med_c	metamesh	sk	lothlorien	gl	helmet	med	c	lorien_armors	lorien_armors/SK_LL_GL_Helmets_A_geo.tpac	Y	parsed
+sk_ll_gl_pauld_cape_heavy_a	metamesh	sk	lothlorien	gl	pauldron	heavy	a	lorien_armors	lorien_armors/SK_LL_GL_Pauldrons_A_geo.tpac	Y	parsed
+sk_ll_gl_pauld_heavy_a	metamesh	sk	lothlorien	gl	pauldron	heavy	a	lorien_armors	lorien_armors/SK_LL_GL_Pauldrons_A_geo.tpac	Y	parsed
+sk_ll_gl_pauld_med_a	metamesh	sk	lothlorien	gl	pauldron	med	a	lorien_armors	lorien_armors/SK_LL_GL_Pauldrons_A_geo.tpac	Y	parsed
+sk_ll_ml_bracer_heavy_a	metamesh	sk	lothlorien	ml	bracer	heavy	a	lorien_armors	lorien_armors/SK_LL_ML_Bracers_A_geo.tpac	Y	parsed
+sk_ll_ml_bracer_med_a	metamesh	sk	lothlorien	ml	bracer	med	a	lorien_armors	lorien_armors/SK_LL_ML_Bracers_A_geo.tpac	Y	parsed
+sk_ll_ml_chest_elite_a	metamesh	sk	lothlorien	ml	chest	elite	a	lorien_armors	lorien_armors/SK_LL_ML_Chests_A_geo.tpac	Y	parsed
+sk_ll_ml_chest_elite_a_slim	metamesh	sk	lothlorien	ml	chest	elite	-	lorien_armors	lorien_armors/SK_LL_ML_Chests_A_geo.tpac	SLIM	parsed
+sk_ll_ml_chest_elite_b	metamesh	sk	lothlorien	ml	chest	elite	b	lorien_armors	lorien_armors/SK_LL_ML_Chests_A_geo.tpac	Y	parsed
+sk_ll_ml_chest_elite_b_slim	metamesh	sk	lothlorien	ml	chest	elite	-	lorien_armors	lorien_armors/SK_LL_ML_Chests_A_geo.tpac	SLIM	parsed
+sk_ll_ml_chest_heavy_a	metamesh	sk	lothlorien	ml	chest	heavy	a	lorien_armors	lorien_armors/SK_LL_ML_Chests_A_geo.tpac	Y	parsed
+sk_ll_ml_chest_heavy_a_slim	metamesh	sk	lothlorien	ml	chest	heavy	-	lorien_armors	lorien_armors/SK_LL_ML_Chests_A_geo.tpac	SLIM	parsed
+sk_ll_ml_chest_heavy_b	metamesh	sk	lothlorien	ml	chest	heavy	b	lorien_armors	lorien_armors/SK_LL_ML_Chests_A_geo.tpac	Y	parsed
+sk_ll_ml_chest_heavy_b_slim	metamesh	sk	lothlorien	ml	chest	heavy	-	lorien_armors	lorien_armors/SK_LL_ML_Chests_A_geo.tpac	SLIM	parsed
+sk_ll_ml_grvs_heavy_a	metamesh	sk	lothlorien	ml	greaves	heavy	a	lorien_armors	lorien_armors/SK_LL_ML_Greaves_A_geo.tpac	Y	parsed
+sk_ll_ml_grvs_med_a	metamesh	sk	lothlorien	ml	greaves	med	a	lorien_armors	lorien_armors/SK_LL_ML_Greaves_A_geo.tpac	Y	parsed
+sk_ll_ml_helmet_elite_a	metamesh	sk	lothlorien	ml	helmet	elite	a	lorien_armors	lorien_armors/SK_LL_ML_Helmets_A_geo.tpac	Y	parsed
+sk_ll_ml_helmet_elite_b	metamesh	sk	lothlorien	ml	helmet	elite	b	lorien_armors	lorien_armors/SK_LL_ML_Helmets_A_geo.tpac	Y	parsed
+sk_ll_ml_helmet_elite_c	metamesh	sk	lothlorien	ml	helmet	elite	c	lorien_armors	lorien_armors/SK_LL_ML_Helmets_A_geo.tpac	Y	parsed
+sk_ll_ml_helmet_heavy_a	metamesh	sk	lothlorien	ml	helmet	heavy	a	lorien_armors	lorien_armors/SK_LL_ML_Helmets_A_geo.tpac	Y	parsed
+sk_ll_ml_helmet_heavy_b	metamesh	sk	lothlorien	ml	helmet	heavy	b	lorien_armors	lorien_armors/SK_LL_ML_Helmets_A_geo.tpac	Y	parsed
+sk_ll_ml_helmet_heavy_c	metamesh	sk	lothlorien	ml	helmet	heavy	c	lorien_armors	lorien_armors/SK_LL_ML_Helmets_A_geo.tpac	Y	parsed
+sk_ll_ml_helmet_med_a	metamesh	sk	lothlorien	ml	helmet	med	a	lorien_armors	lorien_armors/SK_LL_ML_Helmets_A_geo.tpac	Y	parsed
+sk_ll_ml_helmet_med_b	metamesh	sk	lothlorien	ml	helmet	med	b	lorien_armors	lorien_armors/SK_LL_ML_Helmets_A_geo.tpac	Y	parsed
+sk_ll_ml_helmet_med_c	metamesh	sk	lothlorien	ml	helmet	med	c	lorien_armors	lorien_armors/SK_LL_ML_Helmets_A_geo.tpac	Y	parsed
+sk_ll_ml_pauld_cape_heavy_a	metamesh	sk	lothlorien	ml	pauldron	heavy	a	lorien_armors	lorien_armors/SK_LL_ML_Pauldrons_A_geo.tpac	Y	parsed
+sk_ll_ml_pauld_heavy_a	metamesh	sk	lothlorien	ml	pauldron	heavy	a	lorien_armors	lorien_armors/SK_LL_ML_Pauldrons_A_geo.tpac	Y	parsed
+sk_ll_ml_pauld_med_a	metamesh	sk	lothlorien	ml	pauldron	med	a	lorien_armors	lorien_armors/SK_LL_ML_Pauldrons_A_geo.tpac	Y	parsed
+sk_ll_mw_bracer_heavy_a	metamesh	sk	lothlorien	mw	bracer	heavy	a	lorien_armors	lorien_armors/SK_LL_MW_Bracers_A_geo.tpac	Y	parsed
+sk_ll_mw_bracer_med_a	metamesh	sk	lothlorien	mw	bracer	med	a	lorien_armors	lorien_armors/SK_LL_MW_Bracers_A_geo.tpac	Y	parsed
+sk_ll_mw_chest_heavy_a	metamesh	sk	lothlorien	mw	chest	heavy	a	lorien_armors	lorien_armors/SK_LL_MW_Chests_A_geo.tpac	Y	parsed
+sk_ll_mw_chest_heavy_a_slim	metamesh	sk	lothlorien	mw	chest	heavy	-	lorien_armors	lorien_armors/SK_LL_MW_Chests_A_geo.tpac	SLIM	parsed
+sk_ll_mw_chest_heavy_b	metamesh	sk	lothlorien	mw	chest	heavy	b	lorien_armors	lorien_armors/SK_LL_MW_Chests_A_geo.tpac	Y	parsed
+sk_ll_mw_chest_heavy_b_slim	metamesh	sk	lothlorien	mw	chest	heavy	-	lorien_armors	lorien_armors/SK_LL_MW_Chests_A_geo.tpac	SLIM	parsed
+sk_ll_mw_chest_med_a	metamesh	sk	lothlorien	mw	chest	med	a	lorien_armors	lorien_armors/SK_LL_MW_Chests_A_geo.tpac	Y	parsed
+sk_ll_mw_chest_med_a_slim	metamesh	sk	lothlorien	mw	chest	med	-	lorien_armors	lorien_armors/SK_LL_MW_Chests_A_geo.tpac	SLIM	parsed
+sk_ll_mw_chest_med_b	metamesh	sk	lothlorien	mw	chest	med	b	lorien_armors	lorien_armors/SK_LL_MW_Chests_A_geo.tpac	Y	parsed
+sk_ll_mw_chest_med_b_slim	metamesh	sk	lothlorien	mw	chest	med	-	lorien_armors	lorien_armors/SK_LL_MW_Chests_A_geo.tpac	SLIM	parsed
+sk_ll_mw_grvs_heavy_a	metamesh	sk	lothlorien	mw	greaves	heavy	a	lorien_armors	lorien_armors/SK_LL_MW_Greaves_A_geo.tpac	Y	parsed
+sk_ll_mw_grvs_med_a	metamesh	sk	lothlorien	mw	greaves	med	a	lorien_armors	lorien_armors/SK_LL_MW_Greaves_A_geo.tpac	Y	parsed
+sk_ll_mw_helmet_arc_heavy_a	metamesh	sk	lothlorien	mw	helmet	heavy	a	lorien_armors	lorien_armors/SK_LL_MW_Helmets_A_geo.tpac	Y	parsed
+sk_ll_mw_helmet_arc_heavy_b	metamesh	sk	lothlorien	mw	helmet	heavy	b	lorien_armors	lorien_armors/SK_LL_MW_Helmets_A_geo.tpac	Y	parsed
+sk_ll_mw_helmet_arc_med_a	metamesh	sk	lothlorien	mw	helmet	med	a	lorien_armors	lorien_armors/SK_LL_MW_Helmets_A_geo.tpac	Y	parsed
+sk_ll_mw_helmet_arc_med_b	metamesh	sk	lothlorien	mw	helmet	med	b	lorien_armors	lorien_armors/SK_LL_MW_Helmets_A_geo.tpac	Y	parsed
+sk_ll_mw_helmet_elite_a	metamesh	sk	lothlorien	mw	helmet	elite	a	lorien_armors	lorien_armors/SK_LL_MW_Helmets_A_geo.tpac	Y	parsed
+sk_ll_mw_helmet_elite_b	metamesh	sk	lothlorien	mw	helmet	elite	b	lorien_armors	lorien_armors/SK_LL_MW_Helmets_A_geo.tpac	Y	parsed
+sk_ll_mw_helmet_heavy_a	metamesh	sk	lothlorien	mw	helmet	heavy	a	lorien_armors	lorien_armors/SK_LL_MW_Helmets_A_geo.tpac	Y	parsed
+sk_ll_mw_helmet_heavy_b	metamesh	sk	lothlorien	mw	helmet	heavy	b	lorien_armors	lorien_armors/SK_LL_MW_Helmets_A_geo.tpac	Y	parsed
+sk_ll_mw_helmet_lord_a	metamesh	sk	lothlorien	mw	helmet	lord	a	lorien_armors	lorien_armors/SK_LL_MW_Helmets_A_geo.tpac	Y	parsed
+sk_ll_mw_helmet_lord_b	metamesh	sk	lothlorien	mw	helmet	lord	b	lorien_armors	lorien_armors/SK_LL_MW_Helmets_A_geo.tpac	Y	parsed
+sk_ll_mw_helmet_med_a	metamesh	sk	lothlorien	mw	helmet	med	a	lorien_armors	lorien_armors/SK_LL_MW_Helmets_A_geo.tpac	Y	parsed
+sk_ll_mw_pauld_elite_a	metamesh	sk	lothlorien	mw	pauldron	elite	a	lorien_armors	lorien_armors/SK_LL_MW_Pauldrons_A_geo.tpac	Y	parsed
+sk_ll_mw_pauld_heavy_a	metamesh	sk	lothlorien	mw	pauldron	heavy	a	lorien_armors	lorien_armors/SK_LL_MW_Pauldrons_A_geo.tpac	Y	parsed
+sk_ll_mw_pauld_med_a	metamesh	sk	lothlorien	mw	pauldron	med	a	lorien_armors	lorien_armors/SK_LL_MW_Pauldrons_A_geo.tpac	Y	parsed
+sk_ll_rg_boots_light_a	metamesh	sk	lothlorien	rg	boots	light	a	lorien_armors	lorien_armors/SK_LL_RG_Greaves_A_geo.tpac	Y	parsed
+sk_ll_rg_bracer_med_a	metamesh	sk	lothlorien	rg	bracer	med	a	lorien_armors	lorien_armors/SK_LL_RG_Bracers_A_geo.tpac	Y	parsed
+sk_ll_rg_chest_heavy_a	metamesh	sk	lothlorien	rg	chest	heavy	a	lorien_armors	lorien_armors/SK_LL_RG_Chests_A_geo.tpac	Y	parsed
+sk_ll_rg_chest_heavy_a_slim	metamesh	sk	lothlorien	rg	chest	heavy	-	lorien_armors	lorien_armors/SK_LL_RG_Chests_A_geo.tpac	SLIM	parsed
+sk_ll_rg_chest_light_a	metamesh	sk	lothlorien	rg	chest	light	a	lorien_armors	lorien_armors/SK_LL_RG_Chests_A_geo.tpac	Y	parsed
+sk_ll_rg_chest_light_a_slim	metamesh	sk	lothlorien	rg	chest	light	-	lorien_armors	lorien_armors/SK_LL_RG_Chests_A_geo.tpac	SLIM	parsed
+sk_ll_rg_chest_light_b	metamesh	sk	lothlorien	rg	chest	light	b	lorien_armors	lorien_armors/SK_LL_RG_Chests_A_geo.tpac	Y	parsed
+sk_ll_rg_chest_light_b_slim	metamesh	sk	lothlorien	rg	chest	light	-	lorien_armors	lorien_armors/SK_LL_RG_Chests_A_geo.tpac	SLIM	parsed
+sk_ll_rg_chest_med_a	metamesh	sk	lothlorien	rg	chest	med	a	lorien_armors	lorien_armors/SK_LL_RG_Chests_A_geo.tpac	Y	parsed
+sk_ll_rg_chest_med_a_slim	metamesh	sk	lothlorien	rg	chest	med	-	lorien_armors	lorien_armors/SK_LL_RG_Chests_A_geo.tpac	SLIM	parsed
+sk_ll_rg_grvs_med_a	metamesh	sk	lothlorien	rg	greaves	med	a	lorien_armors	lorien_armors/SK_LL_RG_Greaves_A_geo.tpac	Y	parsed
+sk_ll_rg_helmet_light_a	metamesh	sk	lothlorien	rg	helmet	light	a	lorien_armors	lorien_armors/SK_LL_RG_Helmets_A_geo.tpac	Y	parsed
+sk_ll_rg_helmet_med_a	metamesh	sk	lothlorien	rg	helmet	med	a	lorien_armors	lorien_armors/SK_LL_RG_Helmets_A_geo.tpac	Y	parsed
+sk_ll_rg_helmet_med_b	metamesh	sk	lothlorien	rg	helmet	med	b	lorien_armors	lorien_armors/SK_LL_RG_Helmets_A_geo.tpac	Y	parsed
+sk_ll_rg_pauld_light_a	metamesh	sk	lothlorien	rg	pauldron	light	a	lorien_armors	lorien_armors/SK_LL_RG_Pauldrons_A_geo.tpac	Y	parsed
+sk_ll_rg_pauld_med_a	metamesh	sk	lothlorien	rg	pauldron	med	a	lorien_armors	lorien_armors/SK_LL_RG_Pauldrons_A_geo.tpac	Y	parsed
 sk_md_mor_arc_bracer_heavy_a	metamesh	sk	mordor	mor	bracer	heavy	a	Mordor	Mordor/morannon_armors/SK_MD_Mor_Bracer_A_geo.tpac	Y	parsed
 sk_md_mor_arc_bracer_heavy_b	metamesh	sk	mordor	mor	bracer	heavy	b	Mordor	Mordor/morannon_armors/SK_MD_Mor_Bracer_A_geo.tpac	Y	parsed
 sk_md_mor_arc_bracer_light_a	metamesh	sk	mordor	mor	bracer	light	a	Mordor	Mordor/morannon_armors/SK_MD_Mor_Bracer_A_geo.tpac	Y	parsed
@@ -4856,10 +4856,10 @@ wm_finwe_sword_blade	metamesh	wm	elf	-	weapon	-	-	weapons	weapons/Rivendell/Thyr
 wm_finwe_sword_guard	metamesh	wm	elf	-	weapon	-	-	weapons	weapons/Rivendell/Thyrell Elf/wm_elven_sword_weapon_set_a_geo.tpac	Y	parsed
 wm_finwe_sword_handle	metamesh	wm	elf	-	weapon	-	-	weapons	weapons/Rivendell/Thyrell Elf/wm_elven_sword_weapon_set_a_geo.tpac	Y	parsed
 wm_finwe_sword_pommel	metamesh	wm	elf	-	weapon	-	-	weapons	weapons/Rivendell/Thyrell Elf/wm_elven_sword_weapon_set_a_geo.tpac	Y	parsed
-wm_galadriel_sword_blade	metamesh	wm	elf	-	weapon	-	-	weapons	weapons/Lothlorien/Anranruth_Galadriel_Legolas/wm_aranruth_legolas_galadriel_geo.tpac	Y	parsed
-wm_galadriel_sword_guard	metamesh	wm	elf	-	weapon	-	-	weapons	weapons/Lothlorien/Anranruth_Galadriel_Legolas/wm_aranruth_legolas_galadriel_geo.tpac	Y	parsed
-wm_galadriel_sword_handle	metamesh	wm	elf	-	weapon	-	-	weapons	weapons/Lothlorien/Anranruth_Galadriel_Legolas/wm_aranruth_legolas_galadriel_geo.tpac	Y	parsed
-wm_galadriel_sword_pommel	metamesh	wm	elf	-	weapon	-	-	weapons	weapons/Lothlorien/Anranruth_Galadriel_Legolas/wm_aranruth_legolas_galadriel_geo.tpac	Y	parsed
+wm_galadriel_sword_blade	metamesh	wm	lothlorien	-	weapon	-	-	weapons	weapons/Lothlorien/Anranruth_Galadriel_Legolas/wm_aranruth_legolas_galadriel_geo.tpac	Y	parsed
+wm_galadriel_sword_guard	metamesh	wm	lothlorien	-	weapon	-	-	weapons	weapons/Lothlorien/Anranruth_Galadriel_Legolas/wm_aranruth_legolas_galadriel_geo.tpac	Y	parsed
+wm_galadriel_sword_handle	metamesh	wm	lothlorien	-	weapon	-	-	weapons	weapons/Lothlorien/Anranruth_Galadriel_Legolas/wm_aranruth_legolas_galadriel_geo.tpac	Y	parsed
+wm_galadriel_sword_pommel	metamesh	wm	lothlorien	-	weapon	-	-	weapons	weapons/Lothlorien/Anranruth_Galadriel_Legolas/wm_aranruth_legolas_galadriel_geo.tpac	Y	parsed
 wm_gf_knight_broadsword_blade	metamesh	wm	rivendell	knight	weapon	-	-	weapons	weapons/Rivendell/Flower Knights/wm_flower_knights_ws_geo.tpac	Y	parsed
 wm_gf_knight_broadsword_guard	metamesh	wm	rivendell	knight	weapon	-	-	weapons	weapons/Rivendell/Flower Knights/wm_flower_knights_ws_geo.tpac	Y	parsed
 wm_gf_knight_broadsword_handle	metamesh	wm	rivendell	knight	weapon	-	-	weapons	weapons/Rivendell/Flower Knights/wm_flower_knights_ws_geo.tpac	Y	parsed

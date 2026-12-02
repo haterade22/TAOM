@@ -102,6 +102,10 @@ CULTURE_TOKENS = {
     "celegorm": "elf", "tuors": "elf", "thranduil": "mirkwood",
     "legolas": "mirkwood", "boromir": "gondor", "faramir": "gondor",
     "witch": "nazgul", "khamul": "dol_guldur", "arnor": "arnor",
+    # The Lorien set is `sk_ll_*` in lorien_armors; `ll` is in no other live
+    # name (2026-12-02). The value is TAOM's culture id.
+    "ll": "lothlorien", "lorien": "lothlorien", "lothlorien": "lothlorien",
+    "wolf": "creature",
 }
 
 SLOTS = {
@@ -140,6 +144,9 @@ SLOTS = {
     "toso": "chest", "armourr": "chest", "roha": "cape",
     "crossbow": "weapon", "horn": "prop", "bag": "prop", "prop": "prop",
     "sol": "chest",
+    # Every `*_war_chariot*` mesh is worn by a HorseHarness item
+    # (taom_chariot_armour_*); the rams that pull one are an override row.
+    "chariot": "barding",
 }
 # Quality tier. Deliberately does NOT include the troop-class tokens below:
 # `sk_gd_dol_cav_helmet_elite_a` carries both, and mixing them into one set made
