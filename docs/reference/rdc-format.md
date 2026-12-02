@@ -11,7 +11,8 @@ SDK author's and have not been measured here.
 
 A mesh package in a loose `Assets/` tree holds edit data (segment type `5f98413d`), and the render data, the vertex
 stream (`97f81dbb`), is in `RuntimeDataCache/<package GUID>.rdc`. A loose mesh package with no cache file draws
-nothing and logs nothing (#616). **TAOM:** of the 57,796 edit segments in the Armory's mesh packages, 33 sit in a
+nothing and logs nothing (#616), though the engine finds it by name and counts its faces (run `20261202-112140`,
+[the mesh probe](../features/kitless-mesh-export.md#the-mesh-probe-step)). **TAOM:** of the 57,796 edit segments in the Armory's mesh packages, 33 sit in a
 package that also carries a stream segment of its own; the rest have their stream only in the cache.
 
 This is the likely reason the hand-written prop packages in
@@ -151,8 +152,8 @@ Armory packages whose edit data is also cooked under another package, the rows b
 the Kit's rows (keys, hashes, stored bytes) in 68; the 69th is `spider_correct_geo.tpac`, whose 12 rows match and
 whose Kit file holds the 11 left-over rows above.
 
-**Not covered:** no game run loaded a file this tool wrote. The claim is narrower and exact: for a clone, the tool
-writes the bytes the Kit writes.
+**In the game:** a helmet clone whose cache file this tool cooked draws, and the same clone with no cache file does not
+(run `20261202-112140`, one clone, on an entity). For a clone, the tool writes the bytes the Kit writes.
 
 ## New geometry: the stream builder is not ported
 

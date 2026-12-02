@@ -4,6 +4,7 @@ using System.Linq;
 using TAOM.Features.Chariot;
 using TAOM.Features.Elephant;
 using TAOM.Features.MarshalsWord.Domain;
+using TAOM.Features.MeshProbe;
 using TAOM.Features.Spider;
 using TAOM.Features.Stamina.Domain;
 using TAOM.Features.TroopRoles;
@@ -20,8 +21,8 @@ internal static class SeatTrialSteps
     /// <summary>The steps a run with no step list arms.</summary>
     internal static readonly IReadOnlyList<SeatTrialStep> All = SeatTrialRows.Rows.Concat(MarshalTrialRows.Rows).ToList();
 
-    /// <summary>Every step a list may name: <see cref="All"/>, then the crew rows, the stamina rows, the spider row, the warg row, the roles rows and the chariot row, which run only when they are named (<see cref="CrewTrialRows"/>, <see cref="StaminaTrialRows"/>, <see cref="SpiderTrialRows"/>, <see cref="WargTrialRows"/>, <see cref="RolesTrialRows"/>, <see cref="ChariotTrialRows"/>).</summary>
-    internal static readonly IReadOnlyList<SeatTrialStep> Known = All.Concat(CrewTrialRows.Rows).Concat(StaminaTrialRows.Rows).Concat(SpiderTrialRows.Rows).Concat(WargTrialRows.Rows).Concat(RolesTrialRows.Rows).Concat(ChariotTrialRows.Rows).ToList();
+    /// <summary>Every step a list may name: <see cref="All"/>, then the crew rows, the stamina rows, the spider row, the warg row, the roles rows, the chariot row and the mesh probe row, which run only when they are named (<see cref="CrewTrialRows"/>, <see cref="StaminaTrialRows"/>, <see cref="SpiderTrialRows"/>, <see cref="WargTrialRows"/>, <see cref="RolesTrialRows"/>, <see cref="ChariotTrialRows"/>, <see cref="MeshProbeTrialRows"/>).</summary>
+    internal static readonly IReadOnlyList<SeatTrialStep> Known = All.Concat(CrewTrialRows.Rows).Concat(StaminaTrialRows.Rows).Concat(SpiderTrialRows.Rows).Concat(WargTrialRows.Rows).Concat(RolesTrialRows.Rows).Concat(ChariotTrialRows.Rows).Concat(MeshProbeTrialRows.Rows).ToList();
 
     /// <summary>The form a step name is compared in, shared by the step chooser and the roster that depends on which steps were chosen.</summary>
     internal static string NameOf(string name) => name.Trim().ToLowerInvariant();

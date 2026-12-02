@@ -18,12 +18,12 @@ public class CommandTrialWiringTests
 {
     private const string TrialFolder = "Client/Features/SeatOfSeeing/Trial/";
 
-    // One partial class, seven folders: the Seat's own files, then Marshal's Word's, the crew steps', the stamina steps', the chariot step's, the spider step's and the warg step's.
+    // One partial class, eight folders: the Seat's own files, then Marshal's Word's, the crew steps', the stamina steps', the chariot step's, the spider step's, the warg step's and the mesh probe's.
     // The spider folder holds HoldAll, the Stop order that the spider, warg and chariot steps give: a folder that is not here is a host file the marker gate never reads.
     private static readonly string[] TrialFolders =
     {
         TrialFolder, "Client/Features/MarshalsWord/Trial/", "Client/Features/Elephant/Trial/", "Client/Features/Stamina/Trial/", "Client/Features/Chariot/Trial/",
-        "Client/Features/Spider/Trial/", "Client/Features/Warg/Trial/",
+        "Client/Features/Spider/Trial/", "Client/Features/Warg/Trial/", "Client/Features/MeshProbe/Trial/",
     };
 
     private static string View() => RepoPaths.ReadSource("Client/Features/SeatOfSeeing/SeatView.cs", stripComments: true);
@@ -218,7 +218,7 @@ public class CommandTrialWiringTests
 
         foreach (var known in new[] { "KillChosenSoldier", "KillChosenCompany", "SelectChosenCompany", "OpenPanel", "ClosePanel", "ChargeHeroFormation", "StopHeroFormation", "WriteHeroMorale", "KillHero", "SetOtherFastForward",
             "ChargeAll", "MarshalSelect", "MarshalMoveTo", "MarshalDrag", "MarshalStandGround", "MarshalChargeEnemy", "MarshalSplitInfantry", "MarshalMoveOneRider", "MarshalOrderSquare", "MarshalKillOne",
-            "ForceStaminaGroup", "StaminaReleaseForced", "InjectPanelClick", "ClearSelectedCompanies", "HoldAll" })
+            "ForceStaminaGroup", "StaminaReleaseForced", "InjectPanelClick", "ClearSelectedCompanies", "HoldAll", "MeshProbePlace", "MeshProbeRemove" })
             CollectionAssert.Contains(writers, known);
         CollectionAssert.DoesNotContain(writers, "PressSeatKey", "a key press is not an agent write");
         foreach (var held in new[] { "MarshalHoldQueue", "MarshalHoldMark", "MarshalHoldWidths", "MarshalPressFire", "MarshalPressWord" })
@@ -288,6 +288,8 @@ public class CommandTrialWiringTests
         "ReadSpiders", "LegTravel", "ChooseSpiderRider", "SpiderMountOf",
         // The warg step (CommandTrialHost.Warg.cs): reads of the riders, their mounts' speed, speed limit and scale.
         "ReadWargs", "IsWarg",
+        // The mesh_probe step (CommandTrialHost.MeshProbe.cs): the two lists, the lookup by name, the camera reads that place the row, and the picture. MeshProbePlace and MeshProbeRemove are writers found by their verbs.
+        "MeshProbeList", "MeshProbeProblem", "MeshProbeLook", "MeshProbePicture", "TryMeshProbeRow",
     };
 
     private static string[] Unclassified(string host, IEnumerable<string> writeNothing) =>
@@ -433,7 +435,7 @@ public class CommandTrialWiringTests
     {
         var members = HostMembers(host);
 
-        const string Write = @"\.KillAgentCheat\(|\.TransferUnits\(|ClearSelectedFormations|\.SelectFormation\(|_adapter\.OpenPanel\(|_adapter\.ClosePanel\(|IsOrderMenuOpen\s*=|\.SetOrder\w*\(|\.SetTargetFormation\(|\.SetMovementOrder\(|\.SetMorale\(|\.SetFastForwardingFromUI\(|\.InjectClick\(|\.Forced\s*=(?!=)";
+        const string Write = @"\.KillAgentCheat\(|\.TransferUnits\(|ClearSelectedFormations|\.SelectFormation\(|_adapter\.OpenPanel\(|_adapter\.ClosePanel\(|IsOrderMenuOpen\s*=|\.SetOrder\w*\(|\.SetTargetFormation\(|\.SetMovementOrder\(|\.SetMorale\(|\.SetFastForwardingFromUI\(|\.InjectClick\(|\.Forced\s*=(?!=)|GameEntity\.CreateEmpty\(|\.AddMultiMesh\(|\.SetGlobalFrame\(|\bentity\.Remove\(";
         var writers = members.Where(kv => Regex.IsMatch(kv.Value, Write)).Select(kv => kv.Key).ToList();
         for (var changed = true; changed;)
         {

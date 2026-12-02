@@ -980,8 +980,8 @@ class CrewStepTests(unittest.TestCase):
         source = (DOMAIN_SOURCE / "SeatTrialSteps.cs").read_text(encoding="utf-8")
         self.assertIn("All = SeatTrialRows.Rows.Concat(MarshalTrialRows.Rows)", source)
         self.assertIn("Known = All.Concat(CrewTrialRows.Rows).Concat(StaminaTrialRows.Rows).Concat(SpiderTrialRows.Rows)"
-                      ".Concat(WargTrialRows.Rows).Concat(RolesTrialRows.Rows).Concat(ChariotTrialRows.Rows).ToList();", source)
-        self.assertEqual(trial.KNOWN_STEPS, trial.SEAT_STEPS + trial.MARSHAL_STEPS + trial.CREW_STEPS + trial.STAMINA_STEPS + trial.SPIDER_STEPS + trial.WARG_STEPS + trial.ROLES_STEPS + trial.CHARIOT_STEPS)
+                      ".Concat(WargTrialRows.Rows).Concat(RolesTrialRows.Rows).Concat(ChariotTrialRows.Rows).Concat(MeshProbeTrialRows.Rows).ToList();", source)
+        self.assertEqual(trial.KNOWN_STEPS, trial.SEAT_STEPS + trial.MARSHAL_STEPS + trial.CREW_STEPS + trial.STAMINA_STEPS + trial.SPIDER_STEPS + trial.WARG_STEPS + trial.ROLES_STEPS + trial.CHARIOT_STEPS + trial.MESH_PROBE_STEPS)
         self.assertEqual(len(set(trial.KNOWN_STEPS)), len(trial.KNOWN_STEPS), "no step name is shared by two features")
 
     def test_a_crew_step_beside_a_step_other_than_enter_is_refused_as_the_game_refuses_it(self):
@@ -2041,6 +2041,162 @@ class DuelStepTests(unittest.TestCase):
         heading = "The duel step and the duel runner"
         self.assertIn('"' + heading + '"', " ".join(trial.__doc__.split()))
         self.assertIn("### " + heading, (REPO / "docs" / "reference" / "unattended-game-runs.md").read_text(encoding="utf-8"))
+
+
+class MeshProbeStepTests(unittest.TestCase):
+    """The mesh probe step (#1676): the metamesh names from two wrapper flags written into the arm file. Known by name, left out of a run with no step list, refused without a name or with a
+    name in both lists, and judged by its line."""
+
+    ROWS_SOURCE = REPO / "Main" / "Features" / "MeshProbe" / "MeshProbeTrialRows.cs"
+    RULES_SOURCE = REPO / "Main" / "Features" / "MeshProbe" / "MeshProbeTrialRules.cs"
+    PROBE = ["--steps", "enter,mesh_probe", "--mesh-probe", "a_mesh,b_mesh", "--mesh-probe-absent", "gone_mesh"]
+    FACTS = ("asked=2 found=2 missing=none meshes=a_mesh:2,b_mesh:1 faces=a_mesh:40,b_mesh:12 placed=2 picture=hud_mesh_probe.bmp absent_asked=1 absent_found=none")
+
+    def main_with(self, argv):
+        """main with the runner's own main faked: returns (exit code, the arm text main built)."""
+        seen = {}
+
+        def fake_main(rest):
+            seen["arm"] = runner.arm_text_for("E:/out", SimpleNamespace(wall_limit=None))[0]
+            return 0
+
+        with restoring_runner(main=fake_main), mock.patch.object(autorun_build, "checkout_state", return_value=(HEAD, {})):
+            code = trial.main(argv)
+        return code, seen.get("arm")
+
+    def refused(self, argv):
+        with restoring_runner(main=lambda rest: 0), mock.patch.object(autorun_build, "checkout_state", return_value=(HEAD, {})), \
+                contextlib.redirect_stderr(io.StringIO()) as err:
+            with self.assertRaises(SystemExit) as stop:
+                trial.main(argv)
+        self.assertEqual(stop.exception.code, 2)
+        return err.getvalue()
+
+    def test_the_mesh_probe_tuple_is_the_row_list_names_in_order(self):
+        source = self.ROWS_SOURCE.read_text(encoding="utf-8")
+        names = dict(re.findall(r'const string (\w+) = "(\w+)"', source))
+        rows = tuple(names[key] for key in re.findall(r"new SeatTrialStep\((\w+),", source))
+        self.assertEqual(rows, trial.MESH_PROBE_STEPS)
+
+    def test_the_row_needs_enter_and_the_known_steps_are_joined_the_way_the_game_joins_them(self):
+        self.assertRegex(self.ROWS_SOURCE.read_text(encoding="utf-8"), r'new SeatTrialStep\(Probe, new\[\] \{ "enter" \}, ')
+        source = (DOMAIN_SOURCE / "SeatTrialSteps.cs").read_text(encoding="utf-8")
+        self.assertIn(".Concat(ChariotTrialRows.Rows).Concat(MeshProbeTrialRows.Rows).ToList();", source)
+        self.assertEqual(trial.KNOWN_STEPS[-len(trial.MESH_PROBE_STEPS):], trial.MESH_PROBE_STEPS)
+        self.assertEqual(len(set(trial.KNOWN_STEPS)), len(trial.KNOWN_STEPS), "no step name is shared by two features")
+
+    def test_the_row_has_a_handler_in_the_clients_script(self):
+        source = (REPO / "Client" / "Features" / "MeshProbe" / "Trial" / "CommandTrialScript.MeshProbe.cs").read_text(encoding="utf-8")
+        self.assertIn("into[MeshProbeTrialRows.Probe] = s => s.MeshProbe();", source)
+        self.assertIn("MeshProbeSteps(Handlers);", (TRIAL_SOURCE / "CommandTrialScript.cs").read_text(encoding="utf-8"))
+
+    def test_the_step_is_known_left_out_of_the_default_list_and_runs_beside_enter(self):
+        self.assertIn("mesh_probe", trial.KNOWN_STEPS)
+        self.assertNotIn("mesh_probe", trial.STEPS)
+        self.assertNotIn("mesh_probe", trial.normalised_steps(None))
+        self.assertEqual(trial.normalised_steps(" Mesh_Probe , ENTER"), ("enter", "mesh_probe"))
+
+    def test_the_arm_text_carries_both_lists_trimmed(self):
+        known = SimpleNamespace(scene="battle_terrain_a", live_limit=420, steps="enter,mesh_probe", mesh_probe=" a_mesh , b_mesh", mesh_probe_absent="gone_mesh")
+        pairs = trial.arm_pairs(known, "E:/out")
+        self.assertIn(("mesh_probe", "a_mesh,b_mesh"), pairs)
+        self.assertIn(("mesh_probe_absent", "gone_mesh"), pairs)
+        self.assertEqual(pairs[-2:], [("out", "E:/out"), ("quit", 1)])
+
+    def test_an_empty_absent_list_writes_no_key(self):
+        for absent in (None, "", "  "):
+            known = SimpleNamespace(scene="battle_terrain_a", live_limit=420, steps="enter,mesh_probe", mesh_probe="a_mesh", mesh_probe_absent=absent)
+            self.assertEqual([key for key, _ in trial.arm_pairs(known, "E:/out") if key.startswith("mesh_probe")], ["mesh_probe"], absent)
+
+    def test_each_arm_key_is_one_the_options_read(self):
+        source = (TRIAL_SOURCE / "CommandTrialOptions.cs").read_text(encoding="utf-8")
+        known = SimpleNamespace(scene="battle_terrain_a", live_limit=420, steps="enter,mesh_probe", mesh_probe="a", mesh_probe_absent="b")
+        keys = [key for key, _ in trial.arm_pairs(known, "E:/out") if key.startswith("mesh_probe")]
+        self.assertEqual(keys, ["mesh_probe", "mesh_probe_absent"])
+        for key in keys:
+            self.assertIn(f'case "{key}":', source, key)
+
+    def test_no_probe_flag_means_no_probe_key(self):
+        known = SimpleNamespace(scene="battle_terrain_a", live_limit=420, steps="enter,fly")
+        self.assertFalse([key for key, _ in trial.arm_pairs(known, "E:/out") if key.startswith("mesh_probe")])
+
+    def test_main_writes_both_lists_into_the_arm_file(self):
+        code, arm = self.main_with([*self.PROBE, "--dry-run"])
+        self.assertEqual(code, 0)
+        for line in ("steps=enter,mesh_probe\n", "mesh_probe=a_mesh,b_mesh\n", "mesh_probe_absent=gone_mesh\n"):
+            self.assertIn(line, arm)
+
+    def test_the_step_with_one_name_and_no_control_is_accepted(self):
+        code, arm = self.main_with(["--steps", "enter,mesh_probe", "--mesh-probe", "some_mesh", "--dry-run"])
+        self.assertEqual(code, 0)
+        self.assertIn("mesh_probe=some_mesh\n", arm)
+        self.assertNotIn("mesh_probe_absent", arm)
+
+    def test_the_step_with_no_name_or_an_empty_list_is_refused_naming_the_flag(self):
+        for argv in (["--steps", "enter,mesh_probe", "--dry-run"], ["--steps", "enter,mesh_probe", "--mesh-probe", "", "--dry-run"],
+                     ["--steps", "enter,mesh_probe", "--mesh-probe", "  ", "--mesh-probe-absent", "gone_mesh", "--dry-run"],
+                     ["--steps", "enter,mesh_probe", "--mesh-probe-absent", "gone_mesh", "--dry-run"]):
+            with self.subTest(argv=argv):
+                self.assertIn("--mesh-probe", self.refused(argv))
+
+    def test_a_name_in_both_lists_is_refused_whatever_its_case(self):
+        for present, absent in (("a_mesh,b_mesh", "c_mesh,b_mesh"), ("A_Mesh", "a_mesh")):
+            with self.subTest(present=present):
+                message = self.refused(["--steps", "enter,mesh_probe", "--mesh-probe", present, "--mesh-probe-absent", absent, "--dry-run"])
+                self.assertIn("both", message)
+
+    def test_an_empty_or_illegal_name_in_either_list_is_refused(self):
+        for bad in ("a,,b", "a,", ",a", "a b", "a=b", "caf\u00e9", "a;b"):
+            with self.subTest(bad=bad):
+                self.refused(["--steps", "enter,mesh_probe", "--mesh-probe", bad, "--dry-run"])
+                self.refused(["--steps", "enter,mesh_probe", "--mesh-probe", "ok_mesh", "--mesh-probe-absent", bad, "--dry-run"])
+
+    def test_the_flags_without_the_step_are_refused(self):
+        self.assertIn("mesh_probe", self.refused(["--steps", "enter,fly", "--mesh-probe", "a_mesh", "--dry-run"]))
+        self.assertIn("mesh_probe", self.refused(["--mesh-probe-absent", "a_mesh", "--dry-run"]))
+
+    def test_the_name_rule_is_the_games(self):
+        source = self.RULES_SOURCE.read_text(encoding="utf-8")
+        self.assertIn("c < 128 && (char.IsLetterOrDigit(c) || c == '_' || c == '.' || c == '-')", source)
+        for good in ("a_mesh", "a.b-c_1"):
+            self.assertTrue(trial.MESH_NAME.fullmatch(good), good)
+        for bad in ("", "a b", "a,b", "a=b", "caf\u00e9", "b\u0661"):
+            self.assertFalse(trial.MESH_NAME.fullmatch(bad), bad)
+
+    def test_the_help_names_the_step_and_its_flags(self):
+        action = next(a for a in trial.build_parser()._actions if a.dest == "steps")
+        self.assertIn("mesh_probe", action.help)
+        flags = {flag for a in trial.build_parser()._actions for flag in a.option_strings}
+        self.assertTrue({"--mesh-probe", "--mesh-probe-absent"} <= flags)
+
+    def test_the_picture_is_one_the_runner_turns_into_a_png(self):
+        match = re.search(r'PictureFile = "([^"]+)"', self.RULES_SOURCE.read_text(encoding="utf-8"))
+        self.assertTrue(match)
+        self.assertTrue(match.group(1).startswith("hud_") and match.group(1).endswith(".bmp"), match.group(1))
+        self.assertIn('glob("hud_*.bmp")', (REPO / "tools" / "run_fords_autorun.py").read_text(encoding="utf-8"))
+
+    def test_a_mesh_probe_run_that_passes_exits_zero(self):
+        log = "\n".join([CLEAN_STAMP_LINE, pass_line("enter"), pass_line("mesh_probe", self.FACTS), UNLOAD_LINE])
+        code, why = judge(FINAL, None, log, steps=("enter", "mesh_probe"))
+        self.assertEqual(code, 0, why)
+
+    def test_a_failed_probe_fails_the_run_and_names_the_step(self):
+        line = fail_line("mesh_probe", "reason=absent-name-found " + self.FACTS.replace("absent_found=none", "absent_found=gone_mesh"))
+        log = "\n".join([CLEAN_STAMP_LINE, pass_line("enter"), line, UNLOAD_LINE])
+        code, why = judge(FINAL, None, log, steps=("enter", "mesh_probe"))
+        self.assertEqual(code, 1)
+        self.assertIn("mesh_probe", why)
+
+    def test_a_run_with_no_line_for_the_probe_fails_and_names_it(self):
+        log = "\n".join([CLEAN_STAMP_LINE, pass_line("enter"), UNLOAD_LINE])
+        code, why = judge(FINAL, None, log, steps=("enter", "mesh_probe"))
+        self.assertEqual(code, 1)
+        self.assertIn("mesh_probe", why)
+
+    def test_the_docstring_points_at_the_heading_of_the_doc_for_the_step(self):
+        heading = "The mesh probe step"
+        self.assertIn('"' + heading + '"', " ".join(trial.__doc__.split()))
+        self.assertIn("## " + heading, (REPO / "docs" / "features" / "kitless-mesh-export.md").read_text(encoding="utf-8"))
 
 
 if __name__ == "__main__":
