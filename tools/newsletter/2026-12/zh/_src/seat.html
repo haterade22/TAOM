@@ -1,0 +1,55 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><meta name="width" content="1200">
+<link rel="stylesheet" href="_base.css">
+<style>
+#card { width: 1200px; }
+.shot { aspect-ratio: 16/8; margin-bottom: 18px; }
+.cols { display: grid; grid-template-columns: 0.85fr 1.15fr; gap: 16px; }
+.box h3 { font-size: 26px; margin-bottom: 10px; }
+.k { display: grid; grid-template-columns: 170px 1fr; gap: 10px; align-items: center; margin: 9px 0; font-size: 22px; line-height: 1.25; }
+kbd { display: inline-block; font-family: 'Cinzel', 'Noto Serif SC', serif; font-size: 16px; font-weight: 700; color: #1a140d;
+      background: linear-gradient(180deg, #f0d68f, #b9944a); border-radius: 4px; padding: 5px 9px; margin: 2px 3px 2px 0;
+      box-shadow: 0 2px 0 #6e5428; white-space: nowrap; }
+kbd.m { font-family: Consolas, monospace; font-size: 22px; padding: 1px 12px; }
+.wide { grid-column: 1 / span 2; }
+.feat { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.feat .f { background: rgba(0,0,0,.3); border: 1px solid rgba(217,180,95,.35); border-radius: 5px; padding: 12px; }
+.feat .f b { display: block; font-family: 'Cinzel', 'Noto Serif SC', serif; font-size: 20px; margin-bottom: 4px; }
+.feat .f span { font-size: 20px; line-height: 1.25; }
+</style></head>
+<body><div id="card">
+  <div class="kicker">观望之椅 · 下一版本</div>
+  <h1>居高临下，统御全局</h1>
+  <div class="sub">在战斗中按 Q。视角从你的英雄身上升起，整支军队都听你的鼠标指挥。</div>
+  <div class="rule"></div>
+  <div class="photo shot"><img src="assets/g_bt_seat.jpg" style="object-position:50% 40%"><div class="cap">观望之椅<small>测试战斗，12月1日</small></div></div>
+  <div class="cols">
+    <div class="box"><h3>鼠标</h3>
+      <div class="k"><span><kbd>左键单击</kbd></span><span>选中一支部队</span></div>
+      <div class="k"><span><kbd>左键拖动</kbd></span><span>框选框内的所有部队</span></div>
+      <div class="k"><span><kbd>右键单击</kbd></span><span>移动，或冲锋光标下的敌人</span></div>
+      <div class="k"><span><kbd>右键拖动</kbd></span><span>画出战线</span></div>
+      <div class="k"><span><kbd>Shift</kbd>+ 单击</span><span>加入选择，或排队下达命令</span></div>
+      <div class="k"><span>双击卡片</span><span>视角飞向该部队</span></div>
+    </div>
+    <div class="box"><h3>按键</h3>
+      <div class="k"><span><kbd>Q</kbd></span><span>进入与离开观望之椅</span></div>
+      <div class="k"><span><kbd>Ctrl</kbd>+<kbd>1</kbd> 至 <kbd>8</kbd></span><span>将选中的士兵编入该部队</span></div>
+      <div class="k"><span>按住 <kbd>空格键</kbd></span><span>显示每支部队的行军路线</span></div>
+      <div class="k"><span>按住 <kbd class="m">;</kbd></span><span><b>奔袭（Ride to Ruin）：</b>行军，并冲锋路线附近的一切敌人</span></div>
+      <div class="k"><span>按住 <kbd class="m">'</kbd></span><span><b>警戒（Keep Watch）：</b>坚守一点，40 米内有敌靠近即冲锋</span></div>
+      <div class="k"><span><kbd>PgUp</kbd> <kbd>PgDn</kbd> <kbd>Home</kbd></span><span>加快、减慢、暂停（¼× 至 10×）</span></div>
+    </div>
+  </div>
+  <div class="box" style="margin-top:16px"><h3>你所见</h3>
+    <div class="feat">
+      <div class="f"><b>部队卡片</b><span>每支部队的人数、战力、士气和箭矢，显示在底部</span></div>
+      <div class="f"><b>行军路线（Paths of the Host）</b><span>绿色箭头表示部队行军的方向，红色表示冲锋的方向</span></div>
+      <div class="f"><b>射程弧线</b><span>选中的弓箭手会显示射程，在高处射得更远</span></div>
+      <div class="f"><b>橙红轮廓</b><span>光标下的敌人会发光：右键攻击的就是它</span></div>
+      <div class="f"><b>保持阵形（Keep the Shape）</b><span>圆形、方形或纵队在移动时保持原有的形状</span></div>
+      <div class="f"><b>时间按钮</b><span>减慢、暂停与加快，位于屏幕顶部</span></div>
+    </div>
+  </div>
+  <div class="note">单人战斗。联机合作中，Q 仍会给你镜头。观望之椅与姿态按键可在“按键设置”中更改。每个部分都可在模组选项中关闭。</div>
+</div></body></html>

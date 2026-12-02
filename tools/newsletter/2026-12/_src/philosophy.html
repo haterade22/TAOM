@@ -1,0 +1,27 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><meta name="width" content="1200">
+<link rel="stylesheet" href="_base.css">
+<style>
+#card { width: 1200px; padding: 56px 56px 52px; }
+.q { font-size: 38px; line-height: 1.3; text-align: center; color: var(--cream); font-style: italic; margin: 0 10px; }
+.q b { font-style: normal; }
+.cols { grid-template-columns: 1fr; margin-top: 44px; }
+.box { text-align: left; display: grid; grid-template-columns: 70px 1fr; column-gap: 10px; align-items: center; }
+.box h3, .box p { grid-column: 2; }
+.box .ic { grid-row: 1 / span 2; margin: 0; }
+.box .ic { font-size: 40px; color: var(--gold); line-height: 1; margin-bottom: 10px; font-family: 'Cinzel', serif; }
+.tree { position: absolute; left: 50%; top: 40px; width: 300px; transform: translateX(-50%); opacity: .06; }
+</style></head>
+<body><div id="card">
+  <img class="tree" src="assets/white_tree.png">
+  <div class="kicker">How we build Tales from the Age of Men</div>
+  <h1>Built in the Open</h1>
+  <div class="rule"></div>
+  <div class="q">Everything here is a <b>work in progress</b>. We ship it, we play it with you, and we polish it as we go.</div>
+  <div class="grid cols">
+    <div class="box"><div class="ic">I</div><h3>Ship early</h3><p>Supporters play new work weeks or months before it is finished. You see the rough edges, and you help us sand them.</p></div>
+    <div class="box"><div class="ic">II</div><h3>Polish as we go</h3><p>No feature is ever "done". Chariots, trolls, kits and troop roles all get another pass after you play them.</p></div>
+    <div class="box"><div class="ic">III</div><h3>Middle-earth first</h3><p>Our one goal: the most complete Lord of the Rings experience Bannerlord can hold. Every system serves that.</p></div>
+  </div>
+  <div class="note">Our way is not for everyone, and that is okay. If you enjoy the journey, thank you for walking it with us.</div>
+</div></body></html>

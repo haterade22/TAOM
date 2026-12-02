@@ -1,0 +1,57 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><meta name="width" content="1200">
+<link rel="stylesheet" href="_base.css">
+<style>
+#card { width: 1200px; }
+.hero { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.presets { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 12px 0 8px; }
+.pr { text-align: center; border: 1px solid rgba(217,180,95,.45); border-radius: 5px; padding: 10px 6px; background: rgba(0,0,0,.3); }
+.pr b { display: block; font-family: 'Cinzel', 'Noto Serif SC', serif; font-size: 18px; }
+.pr span { font-size: 18px; color: var(--cream-dim); }
+.cards { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 16px; }
+.box h3 { font-size: 26px; }
+.q { font-style: italic; color: var(--gold2); font-size: 23px; margin: 6px 0; }
+</style></head>
+<body><div id="card">
+  <div class="kicker">战役地图</div>
+  <h1>鲜活的中洲</h1>
+  <div class="sub">暗影势力有多强，奥克如何供养大军，以及你在路上会遇到谁。</div>
+  <div class="rule"></div>
+  <div class="box"><h3>势力强度（Realm power） <span class="tag blue" style="vertical-align:middle;margin-left:8px">下一版本</span></h3>
+    <p>开始新战役时，可以选择每个势力的强度。它会改变其领主部队与守军的规模增长、民兵与志愿兵的补充速度、自动结算中的战斗力，以及军饷的开销。</p>
+    <div class="presets">
+      <div class="pr"><b>标准</b><span>每个势力 100%</span></div>
+      <div class="pr"><b>暗影 +50%</b><span>每个暗影势力 150%</span></div>
+      <div class="pr"><b>自由人民 +50%</b><span>每个自由势力 150%</span></div>
+      <div class="pr"><b>自定义</b><span>每个势力一个滑块，50% 至 200%</span></div>
+    </div>
+    <p style="color:var(--cream-dim);font-style:italic;font-size:21px">你自己的家族不会被缩放。可在“高级开局选项”中找到。<br>v2.0.43 已推出：领主部队与守军的同类缩放，通过控制台命令设置。</p>
+  </div>
+  <div class="cards">
+    <div class="box"><h3>大军以劫掠为生 <span class="tag blue" style="vertical-align:middle;margin-left:8px">下一版本</span></h3><ul>
+      <li>贡达巴德、迷雾山脉奥克、半兽人与蓝岩</li>
+      <li>他们劫掠的每个村庄都会带来<b>双倍战利品</b>，还会掠走粮食</li>
+      <li>其领主更频繁地选择劫掠</li>
+      <li>扮演其中一方，你的劫掠收益也会翻倍</li></ul></div>
+    <div class="box"><h3>战争需要时间 <span class="tag blue" style="vertical-align:middle;margin-left:8px">下一版本</span></h3><ul>
+      <li>开启胜利条件后，战争现在要持续<b>至少两年</b>，才会有一方获胜</li>
+      <li>以前，全面战争开始后几分钟，战争就可能结束</li>
+      <li>你可以在模组选项中设置时长</li></ul></div>
+    <div class="box"><h3>中洲事件 <span class="tag blue" style="vertical-align:middle;margin-left:8px">下一版本</span></h3><ul>
+      <li>游戏的 101 个随机地图事件中，有 98 个现在读起来像中洲，另有一个已被移除</li>
+      <li>它们贴合你的阵营与民族。精灵从不生病，矮人向奥力祈祷。</li>
+      <li>不再有卡拉迪亚</li></ul></div>
+    <div class="box"><h3>故人相识 <span class="tag blue" style="vertical-align:middle;margin-left:8px">下一版本</span></h3>
+      <p class="q">“吾儿。大绿林想念你的弓。”</p>
+      <p>用角色切换扮演书中的英雄，或带上一位原著同伴，认识他们的领主就会直呼其名问候。瑟兰杜伊问候莱戈拉斯，埃尔隆德称阿拉贡为埃斯泰尔。</p></div>
+    <div class="box"><h3>暗影之声 <span class="tag green" style="vertical-align:middle;margin-left:8px">现已推出</span></h3><ul>
+      <li>你遇见索隆、萨茹曼与九戒灵时，他们会说出自己的话</li>
+      <li>每个势力的统治者都以自己的口吻说话：白塔的刚铎，埃奥尔之誓的洛汗</li>
+      <li>下一版本：矮人、精灵与奥克的显要人物会用自己的话问候你</li></ul></div>
+    <div class="box"><h3>流浪者 <span class="tag blue" style="vertical-align:middle;margin-left:8px">下一版本</span></h3><ul>
+      <li>自由流浪者在自由城镇等候，暗影流浪者在暗影城镇等候</li>
+      <li>自由人民的酒馆里不再有奥克在喝酒</li>
+      <li>现已推出：奥克与半兽人流浪者穿着自己民族的装备</li></ul></div>
+  </div>
+  <div class="note">单人战役。“现已推出”指 v2.0.43；“下一版本”随赞助者测试版推出。</div>
+</div></body></html>

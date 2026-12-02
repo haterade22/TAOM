@@ -1,0 +1,39 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><meta name="width" content="1920">
+<link rel="stylesheet" href="_base.css">
+<style>
+#card { width: 1920px; height: 1080px; padding: 0; overflow: hidden; display: flex; }
+.left { width: 1080px; height: 1080px; position: relative; flex: none; }
+.left img { width: 1080px; height: 1080px; display: block; }
+.left::after { content: ""; position: absolute; inset: 0;
+  background: linear-gradient(90deg, transparent 94%, #15110d 100%); }
+.right { flex: 1; padding: 90px 70px 70px 40px; display: flex; flex-direction: column; justify-content: center; position: relative; }
+.tree { position: absolute; right: -60px; top: 60px; width: 560px; opacity: .07; }
+.k { font-family: 'Cinzel', 'Noto Serif SC', serif; color: var(--gold); letter-spacing: 5px; font-size: 21px; text-transform: uppercase; }
+.t { font-family: 'Cinzel', 'Noto Serif SC', serif; font-weight: 900; color: var(--gold2); font-size: 92px; line-height: 1.02; margin: 18px 0 8px;
+     text-shadow: 0 3px 0 #000, 0 0 40px rgba(217,180,95,.25); }
+.v { font-family: 'Cinzel', 'Noto Serif SC', serif; font-size: 40px; color: var(--cream); letter-spacing: 3px; }
+.line { width: 420px; height: 2px; background: linear-gradient(90deg, var(--gold), transparent); margin: 34px 0 30px; }
+.items { font-size: 31px; line-height: 1.5; color: var(--cream); }
+.items span { color: var(--gold); margin-right: 12px; }
+.build { margin-top: 44px; display: inline-block; align-self: flex-start; border: 1px solid var(--gold); border-radius: 4px;
+         padding: 16px 26px; background: rgba(217,180,95,.08); font-family: 'Cinzel', 'Noto Serif SC', serif; font-size: 26px; color: var(--gold2); letter-spacing: 2px; }
+.build small { display: block; font-family: 'EB Garamond', 'Noto Serif SC', serif; font-size: 22px; color: var(--cream-dim); letter-spacing: 0; font-style: italic; margin-top: 4px; }
+</style></head>
+<body><div id="card">
+  <div class="left"><img src="assets/logo.png"></div>
+  <div class="right">
+    <img class="tree" src="assets/white_tree.png">
+    <div class="k">赞助者通讯 · 2026年12月</div>
+    <div class="t">大路长长，<br>延绵不绝</div>
+    <div class="v">v2.0.42 &amp; v2.0.43</div>
+    <div class="line"></div>
+    <div class="items">
+      <div><span>◆</span>孤山与鲁恩的战车</div>
+      <div><span>◆</span>每个民族各有战法</div>
+      <div><span>◆</span>从高处指挥战斗</div>
+      <div><span>◆</span>幽谷、洛丝罗瑞恩、黑森林、孤山</div>
+    </div>
+    <div class="build">赞助者开发测试版<small>12月11日前后，随黑森林盔甲重制一同推出</small></div>
+  </div>
+</div></body></html>

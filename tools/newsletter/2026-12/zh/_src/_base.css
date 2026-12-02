@@ -1,0 +1,87 @@
+@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=Noto+Serif+SC:wght@400;600;900&family=Cinzel+Decorative:wght@700&family=EB+Garamond:ital,wght@0,400;0,600;0,700;1,400&display=block');
+
+:root {
+  --stone: #17130f;
+  --stone2: #221c16;
+  --stone3: #2d251c;
+  --gold: #d9b45f;
+  --gold2: #f0d68f;
+  --gold-dim: #8a6f36;
+  --cream: #efe5cc;
+  --cream-dim: #b9ad92;
+  --red: #9b2a20;
+  --ember: #e0702c;
+  --green: #6f9a4a;
+  --blue: #6c8fb8;
+}
+
+html, body { margin: 0; padding: 0; background: #ff00ff; }
+* { box-sizing: border-box; }
+
+#card {
+  width: 100%;
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(217,180,95,.10), transparent 60%),
+    radial-gradient(ellipse at 50% 100%, rgba(0,0,0,.55), transparent 70%),
+    linear-gradient(180deg, #1c1712, #120f0b);
+  color: var(--cream);
+  font-family: 'EB Garamond', 'Noto Serif SC', 'Book Antiqua', Georgia, serif;
+  padding: 50px 48px 52px;
+  position: relative;
+  border: 2px solid var(--gold-dim);
+  outline: 6px solid #0b0907;
+  outline-offset: -10px;
+}
+
+#card::before {
+  content: ""; position: absolute; inset: 16px;
+  border: 1px solid rgba(217,180,95,.35); pointer-events: none;
+}
+
+h1, h2, h3, .cinzel { font-family: 'Cinzel', 'Noto Serif SC', 'Book Antiqua', serif; margin: 0; }
+h1 { font-size: 62px; font-weight: 900; color: var(--gold2); letter-spacing: 2px;
+     text-shadow: 0 2px 0 #000, 0 0 24px rgba(217,180,95,.25); text-align: center; }
+.kicker { font-family: 'Cinzel', 'Noto Serif SC', serif; text-align: center; color: var(--gold); letter-spacing: 6px;
+          font-size: 20px; text-transform: uppercase; margin-bottom: 8px; }
+.sub { text-align: center; font-size: 28px; color: var(--cream-dim); font-style: italic; margin: 10px 0 0; }
+
+.rule { height: 18px; margin: 22px auto 30px; width: 70%; position: relative; }
+.rule::before { content: ""; position: absolute; left: 0; right: 0; top: 8px; height: 1px;
+  background: linear-gradient(90deg, transparent, var(--gold), transparent); }
+.rule::after { content: "◆"; position: absolute; left: 50%; top: -4px; transform: translateX(-50%);
+  color: var(--gold); font-size: 16px; background: #1a1511; padding: 0 10px; }
+
+.grid { display: grid; gap: 18px; }
+.box { background: linear-gradient(180deg, rgba(45,37,28,.92), rgba(28,23,18,.92));
+       border: 1px solid rgba(217,180,95,.45); border-radius: 6px; padding: 18px 20px;
+       box-shadow: inset 0 1px 0 rgba(240,214,143,.12), 0 6px 18px rgba(0,0,0,.45); }
+.box h3 { color: var(--gold2); font-size: 28px; letter-spacing: 1px; margin-bottom: 6px; }
+.box p { margin: 4px 0; font-size: 25px; line-height: 1.32; }
+.box ul { margin: 6px 0 0; padding-left: 20px; font-size: 24px; line-height: 1.32; }
+.box li { margin: 3px 0; }
+.tag { display: inline-block; font-family: 'Cinzel', 'Noto Serif SC', serif; font-size: 16px; letter-spacing: 1.5px;
+       padding: 3px 9px; border-radius: 3px; border: 1px solid var(--gold-dim); color: var(--gold);
+       text-transform: uppercase; background: rgba(0,0,0,.35); }
+.tag.red { color: #ffb39a; border-color: #7a2a20; }
+.tag.green { color: #c4e29f; border-color: #4d6b33; }
+.tag.blue { color: #bcd3ef; border-color: #3f5a7a; }
+.note { text-align: center; color: var(--cream-dim); font-style: italic; font-size: 23px; margin-top: 26px; }
+.foot { text-align: center; font-family: 'Cinzel', 'Noto Serif SC', serif; color: var(--gold-dim); letter-spacing: 4px;
+        font-size: 16px; margin-top: 22px; text-transform: uppercase; }
+b, strong { color: var(--gold2); font-weight: 600; }
+.photo { border: 1px solid var(--gold-dim); border-radius: 4px; overflow: hidden; background: #000;
+         box-shadow: 0 8px 22px rgba(0,0,0,.6); position: relative; }
+.photo img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.cap { position: absolute; left: 0; right: 0; bottom: 0; padding: 22px 14px 10px;
+       background: linear-gradient(180deg, transparent, rgba(0,0,0,.85));
+       font-family: 'Cinzel', 'Noto Serif SC', serif; font-size: 22px; color: var(--cream); letter-spacing: 1px; }
+.cap small { display: block; font-family: 'EB Garamond', 'Noto Serif SC', serif; font-size: 19px; color: var(--cream-dim);
+             letter-spacing: 0; font-style: italic; }
+
+/* zh: no synthetic italics, gentler tracking */
+* { font-style: normal !important; }
+h1 { letter-spacing: 4px !important; }
+.kicker { letter-spacing: 3px !important; }
+.foot { letter-spacing: 2px !important; }
+.group { letter-spacing: 2px !important; }
+.kicker, .k, .tag, .foot, .group { text-transform: none !important; }

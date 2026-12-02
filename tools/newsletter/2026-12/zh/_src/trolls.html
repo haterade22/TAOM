@@ -1,0 +1,58 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><meta name="width" content="1200">
+<link rel="stylesheet" href="_base.css">
+<style>
+#card { width: 1200px; }
+.top { display: grid; grid-template-columns: 470px 1fr; gap: 24px; align-items: center; }
+svg { width: 470px; height: 470px; }
+.moves { display: grid; gap: 12px; }
+.m { display: grid; grid-template-columns: 1fr auto; padding: 12px 16px; align-items: center; }
+.m h3 { font-size: 25px; margin: 0; }
+.m p { font-size: 21px; margin: 2px 0 0; color: var(--cream); }
+.m .num { font-family: 'Cinzel', 'Noto Serif SC', serif; font-weight: 900; font-size: 30px; color: var(--gold2); text-align: right; line-height: 1; }
+.m .num small { display: block; font-size: 14px; letter-spacing: 1px; color: var(--cream-dim); font-weight: 500; }
+.bottom { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; margin-top: 20px; }
+.bottom .box h3 { font-size: 24px; }
+.bottom .box p { font-size: 22px; }
+</style></head>
+<body><div id="card">
+  <div class="kicker">食人妖 · 第一版</div>
+  <h1>食人妖挥击之时</h1>
+  <div class="sub">丘陵食人妖现在有了自己的动画，战斗方式也像真正的食人妖。</div>
+  <div class="rule"></div>
+  <div class="top">
+    <svg viewBox="-240 -240 480 480">
+      <defs><radialGradient id="g"><stop offset="0" stop-color="#3a3324"/><stop offset="1" stop-color="#1b1712"/></radialGradient></defs>
+      <circle r="236" fill="url(#g)" stroke="rgba(217,180,95,.35)"/>
+      <!-- roar 12 m = 220 px -->
+      <circle r="220" fill="none" stroke="#7fb0e0" stroke-width="2" stroke-dasharray="8 7" opacity=".8"/>
+      <text y="-200" text-anchor="middle" fill="#bcd3ef" font-family="Cinzel, Noto Serif SC, serif" font-size="17">咆哮 · 12 米</text>
+      <!-- stagger 4 m = 73 -->
+      <circle r="73" fill="rgba(127,176,224,.08)" stroke="#7fb0e0" stroke-width="1.5" opacity=".8"/>
+      <!-- overhead slam 3.5 m radius, 1.4 m forward: scale 18.3 px/m -->
+      <circle cx="0" cy="-26" r="64" fill="rgba(210,69,47,.22)" stroke="#d2452f" stroke-width="2"/>
+      <!-- stomp 3 m, 0.7 forward -->
+      <circle cx="0" cy="-13" r="55" fill="rgba(232,193,94,.18)" stroke="#e8c15e" stroke-width="2"/>
+      <!-- strike arc -->
+      <path d="M -85 -40 A 95 95 0 0 1 85 -40" fill="none" stroke="#ff8a3c" stroke-width="6" stroke-linecap="round"/>
+      <circle r="13" fill="#5a4a30" stroke="#f0d68f" stroke-width="2"/>
+      <text y="5" text-anchor="middle" fill="#f0d68f" font-family="Cinzel, Noto Serif SC, serif" font-size="13" font-weight="900">妖</text>
+      <text x="0" y="-108" text-anchor="middle" fill="#ffb27a" font-family="Cinzel, Noto Serif SC, serif" font-size="16">挥击弧 · 5 人</text>
+      <text x="0" y="78" text-anchor="middle" fill="#f0d68f" font-family="Cinzel, Noto Serif SC, serif" font-size="15">践踏 · 3 米</text>
+      <text x="0" y="98" text-anchor="middle" fill="#ffaa98" font-family="Cinzel, Noto Serif SC, serif" font-size="15">砸击 · 3.5 米</text>
+      <text x="0" y="128" text-anchor="middle" fill="#bcd3ef" font-family="Cinzel, Noto Serif SC, serif" font-size="14">踉跄 · 4 米</text>
+    </svg>
+    <div class="moves">
+      <div class="box m"><div><h3>食人妖挥击</h3><p>一次挥击最多命中弧内五人。无法格挡，还会把骑手掀下马背。</p></div><div class="num">50-70<small>伤害</small></div></div>
+      <div class="box m"><div><h3>践踏</h3><p>踢击现在是践踏。会放倒圈内每一个人，且无法被打断。</p></div><div class="num">30<small>伤害</small></div></div>
+      <div class="box m"><div><h3>地面砸击</h3><p>有过顶、左挥、右挥三种。过顶砸击最多放倒十人，侧向砸击最多六人。</p></div><div class="num">45 / 35<small>伤害</small></div></div>
+      <div class="box m"><div><h3>咆哮</h3><p>12 米内每个敌人最多损失 30 点士气。最近的敌人会踉跄。每分钟一次。</p></div><div class="num">−30<small>士气</small></div></div>
+    </div>
+  </div>
+  <div class="bottom">
+    <div class="box"><h3>盾牌</h3><p>盾牌能将攻击减半，持盾者也不会倒下。但每次挨打，盾牌会损失 30% 的强度，第四下就会碎裂。</p></div>
+    <div class="box"><h3>对策</h3><p>长矛与长枪。食人妖受到<b>突刺伤害 +50%</b>，长矛兵对巨兽的伤害还会再 +30%。</p></div>
+    <div class="box"><h3>阳光</h3><p>食人妖白天战力减弱 10%，夜晚增强 10%，与奥克相同。</p></div>
+  </div>
+  <div class="note">游戏中的食人妖会自行使用砸击和咆哮。由你扮演的食人妖则用 V 键加方向来使用（这些按键将会更改）。<br>新增：贡达巴德山地食人妖。食人妖 v2 将进一步完善动画。</div>
+</div></body></html>

@@ -1,0 +1,40 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="width" content="1200">
+<link rel="stylesheet" href="_base.css"><style>
+#card { width: 1200px; }
+.group { font-family: 'Cinzel', serif; color: var(--gold); font-size: 26px; letter-spacing: 3px; text-transform: uppercase;
+         margin: 28px 0 14px; display: flex; align-items: center; gap: 16px; }
+.group::after { content: ""; flex: 1; height: 1px; background: linear-gradient(90deg, var(--gold-dim), transparent); }
+.cards { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.r { display: grid; grid-template-columns: 74px 1fr; column-gap: 16px; padding: 16px 18px; align-content: start; }
+.code { grid-row: 1 / span 3; width: 74px; height: 74px; border-radius: 6px; display: flex; align-items: center; justify-content: center;
+        font-family: 'Cinzel', serif; font-weight: 900; font-size: 26px; color: #1a140d;
+        background: linear-gradient(180deg, #f0d68f, #b08a3e); box-shadow: inset 0 0 0 2px rgba(0,0,0,.35), 0 3px 8px rgba(0,0,0,.5); }
+.code.small { font-size: 21px; }
+.r h3 { font-size: 27px; margin: 2px 0 2px; }
+.r .who { font-style: italic; color: var(--cream-dim); font-size: 21px; margin-bottom: 4px; }
+.r ul { margin: 2px 0 0; padding-left: 20px; font-size: 23px; line-height: 1.3; }
+.wide { grid-column: 1 / span 2; }
+.w { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+.w .box { padding: 14px 14px; }
+.w h3 { font-size: 23px; }
+.w p { font-size: 21px; }
+.cardstrip { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; margin-top: 6px; }
+.tierchip { display: flex; align-items: center; gap: 12px; font-size: 22px; }
+.tierchip .code { width: 54px; height: 54px; font-size: 20px; grid-row: auto; color: #111; }
+</style></head><body><div id="card">
+<div class="kicker">Troop roles · part 2 of 2</div>
+<h1>Riders, Beasts and Leaders</h1>
+<div class="sub">Roles come from the gear a troop carries. A few elite roles we chose by hand.</div>
+<div class="rule"></div>
+<div class="group">On horseback</div><div class="cards"><div class="box r"><div class="code">L</div><h3>Lancers</h3><div class="who">A lance or polearm on a horse</div><ul><li>+30% damage when they hit at a gallop</li></ul></div><div class="box r"><div class="code">CU</div><h3>Cuirassiers</h3><div class="who">Every other melee rider</div><ul><li>+10% melee damage</li><li>30% harder to unhorse</li></ul></div><div class="box r"><div class="code">CT</div><h3>Cataphracts</h3><div class="who">Heavy lancers, hand picked</div><ul><li>The lancer's charge, and 30% harder to unhorse</li></ul></div><div class="box r"><div class="code">HA</div><h3>Horse Archers</h3><div class="who">A bow on a horse</div><ul><li>Reload 10% faster</li><li>15% more stamina, and it comes back faster</li></ul></div><div class="box r"><div class="code">OR</div><h3>Outriders</h3><div class="who">Light scouts, hand picked</div><ul><li>10% more stamina, and it comes back 10% faster</li></ul></div><div class="box r"><div class="code">MS</div><h3>Mounted Skirmishers</h3><div class="who">Light raiders, hand picked</div><ul><li>10% more stamina, and it comes back 10% faster</li></ul></div></div><div class="group">Beasts and war machines</div><div class="cards"><div class="box r"><div class="code">BE</div><h3>Beasts</h3><div class="who">Trolls and other creatures that fight on their own</div><ul><li>Half as easy to push back or frighten</li><li>Cannot be knocked down (extra heavy and colossal)</li></ul></div><div class="box r"><div class="code">BR</div><h3>Beast Riders</h3><div class="who">Wargs, spiders, rams, elks, mûmakil</div><ul><li>+30% damage when they hit at speed</li><li>Half as easy to frighten</li><li>A war mûmak or elephant tramples up to 30% harder at a run</li></ul></div><div class="box r"><div class="code">CH</div><h3>Chariots</h3><div class="who">Nine chariot troops of Rhûn and Erebor</div><ul><li>The team rams what it runs into: double charge damage</li><li>The crewman's weapon hits +30% at speed</li><li>The animals take three times the damage from missiles</li></ul></div><div class="box r"><div class="code">A</div><h3>Assassin mark</h3><div class="who">84 named troops. Orange on the troop page; in the tree, the tier colour</div><ul><li>+15% melee damage and 15% armour piercing</li><li>If they shoot: +15% missile damage and 10% faster reload</li></ul></div></div><div class="group">Leaders</div><div class="cards"><div class="box r"><div class="code">CO</div><h3>Commander</h3><div class="who">The general of each side</div><ul><li>Every friend within 12 m regains 2 morale a second, up to 80</li></ul></div><div class="box r"><div class="code">CP</div><h3>Captain</h3><div class="who">Every other hero on the field</div><ul><li>Every friend within 8 m regains 1 morale a second, up to 70</li></ul></div></div>
+
+<div class="group">Weight: how much armour they wear</div>
+<div class="w">
+ <div class="box"><h3>Light</h3><p>15% more stamina, and it comes back 25% faster.</p></div>
+ <div class="box"><h3>Medium</h3><p>10% harder to knock down, 8% harder to stagger.</p></div>
+ <div class="box"><h3>Heavy</h3><p>20% harder to knock down, 15% to stagger, 10% chance to turn an arrow. Less stamina.</p></div>
+ <div class="box"><h3>Extra heavy</h3><p>Trolls and great beasts. Cannot be knocked down at all.</p></div>
+</div>
+
+<div class="note">All numbers are starting values. We tune them as you play.<br>A kingdom's specialty multiplies these bonuses by 1.15, 1.3 or 1.5.</div>
+</div></body></html>
