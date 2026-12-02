@@ -120,11 +120,13 @@ def reload_factor(mode: Mode, launcher: str, skill: int, reload_percent: float =
 
 
 def mission_swing_magnitude(speed_stat: float, length: float, weight: float, inertia: float, com: float,
-                            extra_speed: float = 0.0, progress: float = C.PROGRESS_EFFECT,
-                            points=C.IMPACT_POINTS) -> float:
-    """CalculateBaseMeleeBlowMagnitude for a swing (MCMH.cs:582-598), averaged over the impact points."""
+                            extra_speed: float = 0.0, progress: float | None = None, points=None) -> float:
+    """CalculateBaseMeleeBlowMagnitude for a swing (MCMH.cs:582-598), averaged over the impact points. With no progress or
+    points given, PROGRESS_EFFECT and IMPACT_POINTS are read when the call is made, so the fit can set them (#1678)."""
     if length <= 0 or speed_stat <= 0:
         return 0.0
+    progress = C.PROGRESS_EFFECT if progress is None else progress
+    points = C.IMPACT_POINTS if points is None else points
     swing = speed_stat / md.SWING_SPEED_CONST * math.sqrt(progress)
     window = max(0.0, min(0.4 / length, 1.0))
     extra = extra_speed * 0.7
@@ -137,10 +139,11 @@ def mission_swing_magnitude(speed_stat: float, length: float, weight: float, ine
 
 
 def mission_thrust_magnitude(speed_stat: float, weight: float, extra_speed: float = 0.0,
-                             progress: float = C.PROGRESS_EFFECT) -> float:
+                             progress: float | None = None) -> float:
     """The thrust branch (MCMH.cs:576-580): the stat / 11.764706, half the attacker's speed added."""
     if speed_stat <= 0:
         return 0.0
+    progress = C.PROGRESS_EFFECT if progress is None else progress
     return md.strike_magnitude_thrust(speed_stat / md.THRUST_SPEED_CONST * math.sqrt(progress), weight, extra_speed * 0.5)
 
 
@@ -152,9 +155,10 @@ def couch_magnitude(weight: float, speed: float) -> float:
 
 
 def horse_charge_magnitude(speed: float, charge_damage: float, mode: Mode, culture_factor: float = 1.0,
-                           dot: float = C.CHARGE_DOT) -> float:
+                           dot: float | None = None) -> float:
     """ComputeBlowMagnitudeFromHorseCharge (MCMH.cs:688-697): (v x dot)^2 x dot x MountChargeDamage, where
     MountChargeDamage is charge x 0.01 (Custom) or 0.004 (campaign), times TAOM's culture factor."""
+    dot = C.CHARGE_DOT if dot is None else dot
     v = speed * dot
     return v * v * dot * charge_damage * mode.charge_per_point * culture_factor
 
