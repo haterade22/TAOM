@@ -269,6 +269,29 @@ public class TroopRoleDescriberTests
     }
 
     [TestMethod]
+    public void TraitLines_ATroopWithAShieldBreak_ShowsItAfterTheCharge_InWholePercent()
+    {
+        var config = OneTroop("mauler", TroopRoleWeight.Medium, TroopRoleFunction.Shock);
+        var shock = Charge(25f, 0.15f);
+        shock.ShieldBreak = new ShieldBreakRow { DamagePercent = 51.6f };
+        config.Functions[TroopRoleFunction.Shock] = shock;
+
+        var lines = Lines(NewDescriber(config), Troop("mauler"));
+
+        Assert.AreEqual(2, lines.Length);
+        Assert.AreEqual("Shield breaker: +52% damage to a shield that blocks its melee blow", lines[1]);
+    }
+
+    [TestMethod]
+    public void TraitLines_AShieldBreakThatRoundsToZero_ShowsNoLine()
+    {
+        var config = OneTroop("mauler", TroopRoleWeight.Medium, TroopRoleFunction.Shock);
+        config.Functions[TroopRoleFunction.Shock] = new TraitSet { ShieldBreak = new ShieldBreakRow { DamagePercent = 0.4f } };
+
+        Assert.AreEqual(0, Lines(NewDescriber(config), Troop("mauler")).Length);
+    }
+
+    [TestMethod]
     public void TraitLines_AWarMachine_ShowsItsRamAndItsAnimalsWeakness_AndItsRoleName()
     {
         var config = OneTroop("chariot", TroopRoleWeight.Medium, TroopRoleFunction.Machinery);

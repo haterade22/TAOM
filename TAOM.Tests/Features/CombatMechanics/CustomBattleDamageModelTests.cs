@@ -74,7 +74,7 @@ public class CustomBattleDamageModelTests
         ["DecideAgentKnockedBackByBlow"] = "SignatureStrikeVerdicts.Decide,CombatMechanicsHooks.TrollStrikeKnockBack,base",
         ["DecideAgentDismountedByBlow"] = "CombatMechanicsHooks.TrollStrikeDismount,base",
         ["DecideMissileWeaponFlags"] = "base,CombatMechanicsHooks.PenetrationFlags",
-        ["CalculateShieldDamage"] = "base,CombatMechanicsHooks.ShieldDamage",
+        ["CalculateShieldDamage"] = "base,CombatMechanicsHooks.ShieldDamage,TroopRoleHooks.ShieldDamage",
         ["GetHorseChargePenetration"] = "CombatMechanicsHooks.HorseChargePenetration,base",
         ["IsDamageIgnored"] = "base,TroopRoleHooks.WardsMissile",
         ["DecideMountRearedByBlow"] = "base,TroopRoleHooks.SetSpearRears",
@@ -187,6 +187,7 @@ public class CustomBattleDamageModelTests
     [DataRow("DecideMissileWeaponFlags", "_combat.PenetrationFlags(attackerAgent, in missileWeapon, missileWeaponFlags)")]
     [DataRow("ApplyGeneralDamageModifiers", "_combat.ShieldPierceFloor(in attackInformation, in collisionData, base.ApplyGeneralDamageModifiers(in attackInformation, in collisionData, baseDamage))")]
     [DataRow("CalculateShieldDamage", "_combat.ShieldDamage(in attackInformation, base.CalculateShieldDamage(in attackInformation, baseDamage))")]
+    [DataRow("CalculateShieldDamage", "TroopRoleHooks.ShieldDamage(in attackInformation, _combat.ShieldDamage(in attackInformation, base.CalculateShieldDamage(in attackInformation, baseDamage)))")]
     [DataRow("GetHorseChargePenetration", "_combat.HorseChargePenetration() ?? base.GetHorseChargePenetration()")]
     [DataRow("DecideMountRearedByBlow", "base.DecideMountRearedByBlow(attackerAgent, victimAgent, in collisionData, attackerWeapon, in blow) || TroopRoleHooks.SetSpearRears(attackerAgent, victimAgent, in collisionData, attackerWeapon, in blow)")]
     [DataRow("CanWeaponKnockback", "base.CanWeaponKnockback(attackerAgent, attackerWeapon, in blow, in collisionData) || TroopRoleHooks.ReachAllowsKnockback(attackerAgent, attackerWeapon, in blow, in collisionData)")]

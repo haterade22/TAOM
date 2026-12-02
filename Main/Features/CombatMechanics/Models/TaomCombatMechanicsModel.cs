@@ -141,7 +141,7 @@ public class TaomCombatMechanicsModel : TaomAgentApplyDamageModel
     }
 
     public override float CalculateShieldDamage(in AttackInformation attackInformation, float baseDamage)
-        => _combat.ShieldDamage(in attackInformation, base.CalculateShieldDamage(in attackInformation, baseDamage));
+        => TroopRoleHooks.ShieldDamage(in attackInformation, _combat.ShieldDamage(in attackInformation, base.CalculateShieldDamage(in attackInformation, baseDamage)));
 
     // Master off = exactly pre-feature behavior; the gate and its reason: CombatMechanicsHooks.HorseChargePenetration.
     public override float GetHorseChargePenetration()

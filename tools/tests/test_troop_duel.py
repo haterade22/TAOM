@@ -118,6 +118,14 @@ class TraitMergePortTests(unittest.TestCase):
         self.assertEqual(res.traits["might"], {"meleePercent": 50})
         self.assertAlmostEqual(res.traits["armorPiercing"]["share"], 0.15)
 
+    def test_shield_break_is_scaled_by_the_tier_and_bound(self):
+        data = roles()
+        data.hand["functions"]["machinery"]["shieldBreak"] = {"damagePercent": 40}
+        self.assertAlmostEqual(TR.resolve(data, "x_ram", "blue", None).traits["shieldBreak"]["damagePercent"], 52.0)
+        self.assertAlmostEqual(TR.resolve(data, "x_ram", None, None).traits["shieldBreak"]["damagePercent"], 40.0)
+        data.hand["functions"]["machinery"]["shieldBreak"] = {"damagePercent": 900}
+        self.assertAlmostEqual(TR.resolve(data, "x_ram", None, None).traits["shieldBreak"]["damagePercent"], 200.0)
+
     def test_ram_is_scaled_and_mount_weakness_is_not(self):
         traits = TR.resolve(roles(), "x_ram", "blue", None).traits
         self.assertAlmostEqual(traits["ramCharge"]["damagePercent"], 130.0)
@@ -174,6 +182,13 @@ class ShippedParityTests(unittest.TestCase):
         self.assertAlmostEqual(self.traits("rohan_eastemnet_lance_rider", "battania")["chargeImpact"]["damagePercent"], 33.0, places=4)
         self.assertAlmostEqual(self.traits("erebor_noble_royal_warden", "erebor")["missileWard"]["chance"], 0.65, places=4)
         self.assertAlmostEqual(self.traits("eredluin_kings_guard", "eredluin")["missileWard"]["chance"], 0.75, places=4)
+
+    def test_shield_break_literals(self):
+        if "shieldBreak" not in (self.roles.hand.get("functions", {}).get("shock") or {}):
+            self.skipTest("this tree's troop_roles.json has no shieldBreak row")
+        self.assertAlmostEqual(self.traits("gundabad_grunt", "no_such_culture")["shieldBreak"]["damagePercent"], 40.0, places=4)
+        self.assertAlmostEqual(self.traits("isengard_orc_berserker", "isengard")["shieldBreak"]["damagePercent"], 60.0, places=4)
+        self.assertNotIn("shieldBreak", self.traits("gundabad_bolgs_ironfang", "gundabad"))
 
 
 class BlowTests(unittest.TestCase):
@@ -956,6 +971,25 @@ class WarMachineGateTests(unittest.TestCase):
     def test_data_with_no_mount_roles_has_no_war_machine_mount(self):
         self.assertEqual(roles().war_machine_mounts, frozenset())
         self.assertEqual(roles(classifier={"mountRoles": None}).war_machine_mounts, frozenset())
+
+    def test_a_blocked_melee_blow_of_a_shield_breaker_hits_the_shield_harder_and_a_missile_does_not(self):
+        mode, cut = E.MODES["custom"], E.Strike("swing", "Cut", 20.0, 1.0)
+        vic = fighter("v", shield=100.0)
+        lo = vic.loadouts[0]
+        brk, plain = fighter("a", traits={"shieldBreak": {"damagePercent": 40}}), fighter("b")
+        self.assertEqual(F._blow(plain, cut, 20.0, vic, lo, mode).shield, 7.0)
+        self.assertEqual(F._blow(brk, cut, 20.0, vic, lo, mode).shield, 10.0, "the whole part is taken once, after the factor: 7.45 x 1.4")
+        self.assertEqual(F._blow(brk, cut, 20.0, vic, lo, mode, traits={}).shield, 7.0, "the traits argument stands for the attacker's")
+        arrow = E.Strike("missile", "Pierce", 100.0, 1.0, "Arrow")
+        self.assertEqual(F._blow(brk, arrow, 100.0, vic, lo, mode).shield, F._blow(plain, arrow, 100.0, vic, lo, mode).shield)
+
+    def test_a_shield_break_multiplies_a_melee_blow_on_a_shield_and_no_missile(self):
+        traits = {"shieldBreak": {"damagePercent": 40}}
+        self.assertAlmostEqual(E.shield_break_factor(traits, missile=False), 1.4)
+        self.assertEqual(E.shield_break_factor(traits, missile=True), 1.0)
+        self.assertEqual(E.shield_break_factor({}, missile=False), 1.0)
+        self.assertEqual(E.shield_break_factor({"shieldBreak": {"damagePercent": 0}}, missile=False), 1.0)
+        self.assertEqual(E.shield_break_factor({"shieldBreak": None}, missile=False), 1.0)
 
     def test_the_ram_needs_a_war_machine_mount(self):
         self.assertEqual(E.ram_factor(self.RAM, E.Mount(200.0, 0.0, 10.0, 20.0), shield_up=False), 1.0)

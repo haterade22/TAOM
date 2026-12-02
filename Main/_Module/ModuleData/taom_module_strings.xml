@@ -7843,6 +7843,7 @@
 	<!-- TroopRoles -->
 	<string id="taom_troop_trait_ram" text="{=taom_troop_trait_ram}Ram charge: +{PERCENT}% damage to whatever it runs down" />
 	<string id="taom_troop_trait_mount_weak" text="{=taom_troop_trait_mount_weak}Its animals are weak to missiles: they take {PERCENT}% more damage" />
+	<string id="taom_troop_trait_shield_break" text="{=taom_troop_trait_shield_break}Shield breaker: +{PERCENT}% damage to a shield that blocks its melee blow" />
 	<string id="taom_troop_function_machinery" text="{=taom_troop_function_machinery}Machinery" />
 	<string id="taom_troop_function_charioteer" text="{=taom_troop_function_charioteer}Charioteer" />
 	<string id="taom_troop_function_beast_rider" text="{=taom_troop_function_beast_rider}Beast Rider" />

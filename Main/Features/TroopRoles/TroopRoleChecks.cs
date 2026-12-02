@@ -9,7 +9,7 @@ namespace TAOM.Features.TroopRoles;
 /// <summary>
 /// Troop roles' in-game check lines (#1649, docs/features/ingame-verdicts.md), read by tools/ingame_verdict.py. Each takes
 /// plain numbers, so every pass, fail and skip branch has a unit test. The key is the mission's serial, so each battle writes
-/// its own lines. <see cref="Armed"/> runs at the first tick; <see cref="AtMissionEnd"/> writes the other fifteen once, from
+/// its own lines. <see cref="Armed"/> runs at the first tick; <see cref="AtMissionEnd"/> writes the other sixteen once, from
 /// counts the hooks kept with one Interlocked add each: nothing here runs on a hot path. An id has hyphens, not underscores,
 /// because the outcome log accepts only <c>[a-z0-9]+(\.[a-z0-9-]+)+</c> and counts anything else as an error that writes nothing.
 /// </summary>
@@ -31,6 +31,7 @@ public static class TroopRoleChecks
     public const string PoisonId = "taom.troop-roles.poison";
     public const string SpearId = "taom.troop-roles.spear";
     public const string MarksmanId = "taom.troop-roles.marksman";
+    public const string ShieldId = "taom.troop-roles.shield";
 
     /// <summary>
     /// At a mission's first tick: whether the roles are live, and why not when they are not. <paramref name="profiles"/> is
@@ -51,7 +52,7 @@ public static class TroopRoleChecks
     }
 
     /// <summary>
-    /// At a mission's end, when the gate was open: the fifteen lines. A mission whose gate stayed shut writes none of them, so a
+    /// At a mission's end, when the gate was open: the sixteen lines. A mission whose gate stayed shut writes none of them, so a
     /// mission with the switch off writes only the armed skip.
     /// </summary>
     public static void AtMissionEnd(IOutcomeLog log, string key, bool live, TroopRoleSnapshot s, Func<int, string> slotName)
@@ -62,6 +63,7 @@ public static class TroopRoleChecks
         Ward(log, key, s.WardRolls, s.Warded);
         Knockdown(log, key, s.KnockdownRolls, s.Knockdowns);
         Pierce(log, key, s.Pierced);
+        Shield(log, key, s.ShieldBreaks);
         Marksman(log, key, s.MarksmanPasses);
         Rally(log, key, s.RallySources, s.RallyPulses, s.RallyAllies, s.RallyMorale, s.RallySlowestMs, s.RallySlowestAt, s.RallyTotalMs, s.RallyStoodDown, s.RallyFirstMs, s.RallyNearby);
         Formations(log, key, s.FormationGate, s.Placed, FormatSlots(s.Slots, slotName), s.RoutedBack);
@@ -123,6 +125,14 @@ public static class TroopRoleChecks
             log.Pass(PierceId, key, Text("pierced={0}", pierced));
         else
             log.Skip(PierceId, key, "reason=none");
+    }
+
+    public static void Shield(IOutcomeLog log, string key, long blows)
+    {
+        if (blows > 0)
+            log.Pass(ShieldId, key, Text("blows={0}", blows));
+        else
+            log.Skip(ShieldId, key, "reason=none");
     }
 
     /// <summary>

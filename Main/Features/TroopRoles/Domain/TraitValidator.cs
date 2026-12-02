@@ -37,6 +37,9 @@ public static class TraitValidator
     /// <summary>The most a mount weakness (#1670 slice 3) may add to a missile at the mount: six times the damage.</summary>
     public const float MountWeaknessMax = 500f;
 
+    /// <summary>The most a shield break (#1675) may add to a melee blow's shield damage: three times the damage. The builder holds the sum of rows to it too.</summary>
+    public const float ShieldBreakMax = 200f;
+
     /// <summary>
     /// The most the merged missile ward (#1670 slice 5) may be: three missiles in four. Rows add and tiers multiply, so a heavy guard of a culture with a
     /// legendary guard came to 0.88 to 0.90 and was close to proof against arrows while his shield was in hand. One row may still name more; the builder
@@ -127,6 +130,7 @@ public static class TraitValidator
         ?? MarksmanProblem(set.Marksman)
         ?? (set.RamCharge == null ? null : Ranged(set.RamCharge.DamagePercent, "ramCharge.damagePercent", 0f, RamChargeMax))
         ?? (set.MountWeakness == null ? null : Ranged(set.MountWeakness.MissilePercent, "mountWeakness.missilePercent", 0f, MountWeaknessMax))
+        ?? (set.ShieldBreak == null ? null : Ranged(set.ShieldBreak.DamagePercent, "shieldBreak.damagePercent", 0f, ShieldBreakMax))
         ?? AuraValidator.Problem(set.Auras, "auras");
 
     private static string? ChargeProblem(ChargeImpactRow? charge)

@@ -5,7 +5,7 @@ namespace TAOM.Features.TroopRoles.Domain;
 
 /// <summary>
 /// Combines trait rows. Each side carries the factor its strength values are multiplied by as they are added
-/// (percents, chances, shares, a rally's rate, the percents of might and resist, the value, growth and cap of an aura, a set spear's percent and chance, a reach's penetration and percent, a ram's percent, and the part of a stamina value above one: a stamina penalty is never scaled); speeds, radius, ceiling, step and a mount weakness are never scaled. The second
+/// (percents, chances, shares, a rally's rate, the percents of might and resist, the value, growth and cap of an aura, a set spear's percent and chance, a reach's penetration and percent, a ram's percent, a shield break's percent, and the part of a stamina value above one: a stamina penalty is never scaled); speeds, radius, ceiling, step and a mount weakness are never scaled. The second
 /// side wins where the rows cannot add: a charge's speeds, and a tie between two rally rates. Never changes a row.
 /// </summary>
 public static class TraitMerge
@@ -32,6 +32,9 @@ public static class TraitMerge
                 ? null
                 : new RamChargeRow { DamagePercent = Scaled(first?.RamCharge?.DamagePercent, firstFactor) + Scaled(second?.RamCharge?.DamagePercent, secondFactor) },
             MountWeakness = MountWeaknessOf(first?.MountWeakness, second?.MountWeakness),
+            ShieldBreak = first?.ShieldBreak == null && second?.ShieldBreak == null
+                ? null
+                : new ShieldBreakRow { DamagePercent = Scaled(first?.ShieldBreak?.DamagePercent, firstFactor) + Scaled(second?.ShieldBreak?.DamagePercent, secondFactor) },
         };
 
     /// <summary>The traits the override names replace the base's whole; the rest of the base stays.</summary>
@@ -57,6 +60,7 @@ public static class TraitMerge
                 Marksman = overrides.Marksman ?? baseSet.Marksman,
                 RamCharge = overrides.RamCharge ?? baseSet.RamCharge,
                 MountWeakness = overrides.MountWeakness ?? baseSet.MountWeakness,
+                ShieldBreak = overrides.ShieldBreak ?? baseSet.ShieldBreak,
             };
 
     private static ChargeImpactRow? Charge(ChargeImpactRow? a, float aFactor, ChargeImpactRow? b, float bFactor)

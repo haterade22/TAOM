@@ -700,6 +700,7 @@ Record each pending feature's module, source file, exact keys and English text, 
 | `taom_troop_function_charioteer` | Charioteer | A function name, as in "Heavy Charioteer" (a chariot of Rhun or a ram chariot of the Iron Hills). New in #1671 slice 2 |
 | `taom_troop_trait_ram` | Ram charge: +{PERCENT}% damage to whatever it runs down | A trait line under "Role" on a troop's encyclopedia page: the chariot's horses hit harder when they run into a man, a horse or a beast |
 | `taom_troop_trait_mount_weak` | Its animals are weak to missiles: they take {PERCENT}% more damage | A trait line under "Role" on a troop's encyclopedia page: arrows and bolts hurt the chariot's horses more |
+| `taom_troop_trait_shield_break` | Shield breaker: +{PERCENT}% damage to a shield that blocks its melee blow | A trait line under "Role" on a troop's encyclopedia page, for Shock Infantry and Berserkers: their melee blows wear a shield down faster. New in #1675 |
 
 ## Troop Roles: nine functions, role codes and the Troops section (#1671, 2026-12-01)
 
