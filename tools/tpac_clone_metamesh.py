@@ -42,9 +42,11 @@ unchanged apart from zeroing a spurious second material slot the June export lef
 halves, which is how the formulas were confirmed on its output). Geometry segments are copied
 verbatim with their hashes.
 
-THE OUTPUT IS INVISIBLE TO THE GAME UNTIL THE MODDING KIT HAS SAVED THE MODULE ONCE. The shipping
-client renders meshes from `<module>/RuntimeDataCache/<package GUID>.rdc`, which only the editor
-writes (docs/investigations/native-commit-audit-2026-08.md). A package without its entry is skipped
+THE OUTPUT IS INVISIBLE TO THE GAME UNTIL IT HAS ITS CACHE FILE. Write it with
+`python tools/tpac_rdc.py cook <new_geo.tpac> --apply` (#1674: the streams the Kit cooked for the
+source, filed under the clone's GUIDs), or open the module in the Kit and save. The shipping
+client renders meshes from `<module>/RuntimeDataCache/<package GUID>.rdc`
+(docs/investigations/native-commit-audit-2026-08.md). A package without its entry is skipped
 whole: no log line, no `Overriding item`, items never registered, blank inventory icons. That is
 what the first run of this tool looked like on 2026-09-17 (#616); opening the Armoury in the Kit
 and saving cooked `E83E3AF3-....rdc` and the four meshes appeared. The package GUID this tool

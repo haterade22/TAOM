@@ -1,0 +1,41 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="width" content="1200">
+<link rel="stylesheet" href="_base.css"><style>
+#card { width: 1200px; }
+.group { font-family: 'Cinzel', 'Noto Serif SC', serif; color: var(--gold); font-size: 26px; letter-spacing: 3px; text-transform: uppercase;
+         margin: 28px 0 14px; display: flex; align-items: center; gap: 16px; }
+.group::after { content: ""; flex: 1; height: 1px; background: linear-gradient(90deg, var(--gold-dim), transparent); }
+.cards { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.r { display: grid; grid-template-columns: 74px 1fr; column-gap: 16px; padding: 16px 18px; align-content: start; }
+.code { grid-row: 1 / span 3; width: 74px; height: 74px; border-radius: 6px; display: flex; align-items: center; justify-content: center;
+        font-family: 'Cinzel', 'Noto Serif SC', serif; font-weight: 900; font-size: 26px; color: #1a140d;
+        background: linear-gradient(180deg, #f0d68f, #b08a3e); box-shadow: inset 0 0 0 2px rgba(0,0,0,.35), 0 3px 8px rgba(0,0,0,.5); }
+.code.small { font-size: 21px; }
+.r h3 { font-size: 27px; margin: 2px 0 2px; }
+.r .who { font-style: italic; color: var(--cream-dim); font-size: 21px; margin-bottom: 4px; }
+.r ul { margin: 2px 0 0; padding-left: 20px; font-size: 23px; line-height: 1.3; }
+.wide { grid-column: 1 / span 2; }
+.w { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+.w .box { padding: 14px 14px; }
+.w h3 { font-size: 23px; }
+.w p { font-size: 21px; }
+.cardstrip { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; margin-top: 6px; }
+.tierchip { display: flex; align-items: center; gap: 12px; font-size: 22px; }
+.r h3 .en { font-size: 16px; color: var(--cream-dim); font-weight: 500; margin-left: 6px; }
+.tierchip .code { width: 54px; height: 54px; font-size: 20px; grid-row: auto; color: #111; }
+</style></head><body><div id="card">
+<div class="kicker">兵种定位 · 第 2 部分，共 2 部分</div>
+<h1>骑手、巨兽与统领</h1>
+<div class="sub">定位取决于兵种携带的装备。少数精英定位由我们亲手指定。</div>
+<div class="rule"></div>
+<div class="group">骑乘作战</div><div class="cards"><div class="box r"><div class="code">L</div><h3>枪骑兵<span class="en">（Lancers）</span></h3><div class="who">马上的长枪或长柄武器</div><ul><li>疾驰中命中时伤害 +30%</li></ul></div><div class="box r"><div class="code">CU</div><h3>胸甲骑兵<span class="en">（Cuirassiers）</span></h3><div class="who">其余所有近战骑兵</div><ul><li>近战伤害 +10%</li><li>被击落马的难度提高 30%</li></ul></div><div class="box r"><div class="code">CT</div><h3>具装骑兵<span class="en">（Cataphracts）</span></h3><div class="who">重型枪骑兵，人工指定</div><ul><li>拥有枪骑兵的冲锋，且被击落马的难度提高 30%</li></ul></div><div class="box r"><div class="code">HA</div><h3>骑射手<span class="en">（Horse Archers）</span></h3><div class="who">马上的弓</div><ul><li>装填快 10%</li><li>耐力多 15%，恢复也更快</li></ul></div><div class="box r"><div class="code">OR</div><h3>斥骑<span class="en">（Outriders）</span></h3><div class="who">轻型斥候，人工指定</div><ul><li>耐力多 10%，恢复也快 10%</li></ul></div><div class="box r"><div class="code">MS</div><h3>骑乘散兵<span class="en">（Mounted Skirmishers）</span></h3><div class="who">轻型劫掠者，人工指定</div><ul><li>耐力多 10%，恢复也快 10%</li></ul></div></div><div class="group">巨兽与战争机械</div><div class="cards"><div class="box r"><div class="code">BE</div><h3>巨兽<span class="en">（Beasts）</span></h3><div class="who">食人妖与其他独自作战的生物</div><ul><li>被击退或吓退的几率减半</li><li>无法被击倒（超重型与巨型）</li></ul></div><div class="box r"><div class="code">BR</div><h3>兽骑<span class="en">（Beast Riders）</span></h3><div class="who">座狼、蜘蛛、战羊、麋鹿、猛犸</div><ul><li>高速命中时伤害 +30%</li><li>被吓退的几率减半</li><li>战争猛犸或战象奔跑时，践踏威力最多再高 30%</li></ul></div><div class="box r"><div class="code">CH</div><h3>战车<span class="en">（Chariots）</span></h3><div class="who">鲁恩与孤山的九种战车兵种</div><ul><li>拉车的牲畜会冲撞所遇之物：冲锋伤害翻倍</li><li>车手的武器在高速时命中伤害 +30%</li><li>牲畜受到的投射武器伤害为三倍</li></ul></div><div class="box r"><div class="code">A</div><h3>刺客标记<span class="en">（Assassin mark）</span></h3><div class="who">84 个具名兵种。在兵种页上为橙色；在兵种树中为品级颜色</div><ul><li>近战伤害 +15%，护甲穿透 +15%</li><li>若使用远程：远程伤害 +15%，装填快 10%</li></ul></div></div><div class="group">统领</div><div class="cards"><div class="box r"><div class="code">CO</div><h3>统帅<span class="en">（Commander）</span></h3><div class="who">双方的主将</div><ul><li>12 米内每位友军每秒恢复 2 点士气，最高 80</li></ul></div><div class="box r"><div class="code">CP</div><h3>队长<span class="en">（Captain）</span></h3><div class="who">战场上其余每位英雄</div><ul><li>8 米内每位友军每秒恢复 1 点士气，最高 70</li></ul></div></div>
+
+<div class="group">负重等级：所穿盔甲的轻重</div>
+<div class="w">
+ <div class="box"><h3>轻型</h3><p>耐力多 15%，恢复快 25%。</p></div>
+ <div class="box"><h3>中型</h3><p>被击倒的难度提高 10%，被打得踉跄的难度提高 8%。</p></div>
+ <div class="box"><h3>重型</h3><p>被击倒的难度提高 20%，踉跄的难度提高 15%，有 10% 几率挡开箭矢。耐力较少。</p></div>
+ <div class="box"><h3>超重型</h3><p>食人妖与大型巨兽。完全无法被击倒。</p></div>
+</div>
+
+<div class="note">所有数值均为起始值。我们会随着你的游玩继续调整。<br>王国的特长兵种会将这些加成乘以 1.15、1.3 或 1.5。</div>
+</div></body></html>

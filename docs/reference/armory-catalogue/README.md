@@ -59,7 +59,7 @@ prose against the TSV, so re-count here on every regeneration.
 python tools/generate_armory_catalogue.py                 # regenerate after an art drop
 python tools/generate_armory_catalogue.py --check         # drift gate, exits 1
 python tools/generate_armory_catalogue.py --diff          # rename-aware change report
-python tools/generate_armory_catalogue.py --compare-repo E:\repos\lotraom-assets\v1.4\LOTRLOME_Armory
+python tools/generate_armory_catalogue.py --compare-repo E:\repos\lotraom-assets\v1.5\LOTRLOME_Armory
 ```
 
 ## Reading a change report

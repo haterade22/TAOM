@@ -1,0 +1,202 @@
+# Kitless mesh export
+
+## Overview
+
+`tools/tpac_write_mesh.py` writes a mesh package (`_geo.tpac`) and its `RuntimeDataCache` file from an FBX, with no
+Modding Kit import. It changes nothing in the game: it is a tool for the asset pipeline. The conversion and the
+writer are the Bannerlord Bridge add-on's own two files, vendored unchanged; TAOM adds the frame, a rig check, a
+weld, the Kit's submesh names, the material binding and a gate that compares the result with a Kit-made package.
+
+**State (2026-12-01):** a trial tool. It stages packages that TAOM's readers accept, and on four of the five assets
+measured every position and UV equals the Kit's. No asset equals the Kit's package in everything the gate judges:
+on all of them about 45 percent of the triangles are quads split along the other diagonal, and three differ in skin
+weights (their FBX skin data is not clean, and the Kit repairs it by another rule) or in triangle counts (cause not
+found). No game run has loaded a staged package.
+
+## Why This Exists
+
+- **Today:** new geometry reaches the game only through a Modding Kit FBX import, by hand, one asset at a time. An
+  agent can build and check a mesh in Blender, and then the work waits for a person at the Kit.
+- **The source:** GuglagEnabler and katdou's Blender add-on (`kvilcins/bannerlord-bridge`, MIT) already writes mesh
+  packages for game 1.5.x and its authors use it for armour. The maintainer's word (2026-12-01): use what they
+  converted, do not write the conversion again. Reviews:
+  [adopt-bannerlord-bridge-2026-12-01.md](../reviews/adopt-bannerlord-bridge-2026-12-01.md),
+  [adopt-editor-free-sdk-2026-12-01.md](../reviews/adopt-editor-free-sdk-2026-12-01.md).
+- **Without it:** every new or changed mesh costs a Kit session, and #1674 only removed that cost for clones.
+
+## Architecture
+
+### Design Challenge
+
+The add-on is built for a mesh authored in its own Blender scene, on its own reference rig. TAOM's sources are FBX
+files on TAOM's rigs, bound to materials the Kit already made. Run as it is on a TAOM FBX, the add-on's converter
+gave a mesh a quarter turn away from the Kit's, with its own submesh names and its own materials and textures
+(uncompressed, no mips).
+
+### Solution Approach
+
+```
+FBX ── Blender (headless) ── vendor/bannerlord_blender_mesh.py ── arrays.npz
+                                                                      |
+   skeleton package ── engine bone origins ── check_rig               |
+   module Assets    ── material GUIDs by name                         |
+                                                                      v
+        arrays.py: engine frame, weld, Kit names, bind materials ── vendor/bannerlord_mesh_writer.py
+                                                                      |
+                                    <out>/Assets/<fbx>/<mesh>_geo.tpac, <out>/RuntimeDataCache/<GUID>.rdc
+                                                                      |
+                             read back: tpac_clone_metamesh parser, hashes, tpac_rdc check
+```
+
+- **Vendored, unchanged:** the two files in `tools/mesh_package/vendor/`. A test pins their git blob ids.
+- **Support:** the nine helper names those files import come from `xxhash`, `lz4` and `tools/tpac_rdc.py`, not from
+  the add-on's 1,400 lines of older SDK code. A test holds a package written through the support modules against
+  the content the add-on's own modules wrote for the same input.
+- **Staging only:** `build` writes into a new or empty folder outside any module. Moving files into a live module is
+  a separate step on the maintainer's word.
+
+### The frame
+
+Measured on `SK_GD_Lam_Bracer_Nob_A` (2026-12-01): the Kit's positions are the Blender world positions of the
+imported FBX turned half about the vertical axis (x and y change sign), with no shift. Under that map the largest
+distance between a built position and its Kit position is 0.0 on the bracers and the greaves and at most 4.3e-7 m
+on the other two assets below (apart from six Isengard submeshes, listed as open). The add-on's own rule (armature space) is a quarter turn off for TAOM's rigs.
+
+A first design fitted the frame to the skeleton's bones. It was wrong: TAOM's human rigs sit a uniform 2 cm off the
+engine skeleton, so the fit would have moved every mesh 2 cm against the Kit's package. The bones are now a check
+only.
+
+### The rig check
+
+`check_rig` moves the file's bone heads into the engine frame and measures their distance to the engine skeleton's
+bone origins. The build is refused when the **median** is over 0.05 m. The limit rests on these measurements:
+
+| Rig | Skeleton | Median | Worst bone |
+|---|---|---|---|
+| Four human rigs (Gondor, Harad, Isengard files) | `human_skeleton` | 20.2 mm | 22.7 mm (`r_finger0`) |
+| `horse_skeleton_notused` (Rohan horse armour) | `horse_skeleton` | 4.6 mm | 85.7 mm (`horserlegankle`) |
+| `dwarf_skeleton_a` (a dwarf crown) | `human_skeleton`, the wrong one | 218 mm | 297 mm |
+
+### The weld
+
+The add-on's converter gives a mesh with shape keys one vertex record for each triangle corner. The Kit joins equal
+corners. `weld` joins records whose position index, UVs, colour and normal are equal in the basis and in every morph
+frame. On the Gondor bracer (hand morphs on LOD0 and LOD1) the converter gives 17,627 records, the weld 7,886 and the
+Kit 7,451. On meshes without shape keys the converter already joins corners and the weld changes almost nothing.
+
+### What the gate found
+
+`compare` pairs the submeshes of a staged build with those of the Kit's package of the same FBX. It first checks
+that both record the same FBX hash. It then judges counts, positions (paired both ways, one to one), UVs, the
+positions each triangle joins, and skin weights. Batch of 2026-12-01, Blender 5.3, game v1.5.7:
+
+| FBX | Skeleton | Submeshes | Equal to the Kit's | Differ only in quad diagonals | Other differences |
+|---|---|---|---|---|---|
+| `SK_HD_ST_Bracers_A` (Harad, 6 meshes) | human | 72 | 0 | 66 | 6 with triangles a quad diagonal does not explain; weights within 0.007 |
+| `SK_GD_Sere_Greaves_Noble_A` (Gondor, 4 meshes) | human | 52 | 0 | 40 | 12 with such triangles; weights within 0.008 |
+| `SK_GD_Lam_Bracer_Nob_A` (Gondor) | human | 22 | 0 | 2 | skin weights on 18, up to 0.036; 8 with such triangles |
+| `SK_Uruk_Hai_Chainmail_B` (Isengard, 4 meshes) | human | 70 | 0 | 0 | skin weights on 56, up to 0.23; triangle count on 14; positions on 6 |
+| `LRD_horse_armour_10` (Rohan) | horse | 12 | 0 | 0 | skin weights on 5, up to 0.34; triangle count on 7 |
+| `SK_Dwarf_Dain_Crown_A` | human (wrong on purpose) | | | | refused by the rig check |
+| `SK_GD_Ano_Helmets_Inf_A` (Gondor) | human | | | | the converter refuses it: "vertex groups do not match" the skeleton; not examined |
+
+No submesh is unpaired, and UVs agree on every pair compared.
+
+**Explained:**
+- **Quad diagonals.** Where triangle counts are equal, 43 to 47 percent of the triangles are a quad that Blender
+  splits along one diagonal and the Kit along the other; the rest are identical. Blender's fixed and alternate split
+  rules were tried on the Gondor greaves and reproduce the Kit no better (54.5 and 54.1 percent of triangles
+  identical, against 54.5 with Blender's own choice), so the option was not kept. The surface is the same where a
+  quad is flat. The gate still fails on it: whether a build that differs only in this may count as equal is the
+  maintainer's decision.
+- **Vertex records.** See "The weld".
+- **Skin weights: the source files are not clean.** The skin clusters were read straight from each FBX, with no
+  importer between (2026-12-01). The weights agree with the Kit's exactly where the file's own data is clean, and
+  differ where it is not:
+
+  | FBX | Weight sums of a point in the file | Most influences on one point | Bones named | Against the Kit |
+  |---|---|---|---|---|
+  | Gondor greaves | 0.992 to 1.000 | 3 | 28 | agree (within 0.008) |
+  | Harad bracers | 0.992 to 1.000 | 4 | 28 | agree (within 0.007) |
+  | Gondor bracer | 0.309 to 1.003 | 4 | 28 | differ, up to 0.036 |
+  | Isengard chainmail | 0.760 to 1.241 | 14 | 28 | differ, up to 0.23 |
+  | Rohan horse armour | 0.292 to 1.602 | 5 | 39, for a skeleton of 32 | differ, up to 0.34 |
+
+  The engine skins four influences that sum to 1, so each reader must repair such a file, and the two repair it
+  differently. The converter keeps the four largest raw weights and scales them to 1. On the horse armour that is
+  the file's own data: the point that has 0.99 on `horse_head` here is 0.986, 0.0095 and 0.0004 in the file, and no
+  point of that mesh has the Kit's 0.65 and 0.35 for those two bones. What rule the Kit applies is not known.
+  So on these three assets the staged build follows the artist's file and the Kit's package does not, and today's
+  game shows the Kit's version. Which one the game should show is the maintainer's decision; the cleaner fix is at
+  the source, an FBX with at most four influences that sum to 1.
+
+**Open, cause not found:**
+- **Triangle counts and stray triangles.** Some submeshes have a few more or fewer triangles than the Kit's (a horse
+  LOD5 submesh has 6 here and 12 in the Kit's; an Isengard one has 858 here and 856 there), and some have triangles
+  no quad diagonal explains. Not examined.
+- **Positions on six Isengard submeshes** fail the two-way pairing. Not examined.
+- **Normals** are printed, not judged. On the Gondor greaves, the Isengard asset and the horse armour every normal
+  is within 2.6 degrees of the Kit's. On the two bracer assets most are not (median 14 and 18 percent of a submesh's
+  normals within 2.6 degrees). Not examined.
+
+Until these are explained, a staged package will not deform or shade exactly as the Kit's does. Run `compare` on an
+asset of the same kind before trusting a build.
+
+## Key Files
+
+| File | Purpose |
+|---|---|
+| `tools/tpac_write_mesh.py` | `build` and `compare` |
+| `tools/blender/mesh_to_arrays.py` | The headless Blender step: FBX to `arrays.npz` |
+| `tools/mesh_package/arrays.py` | Engine frame, rig check, weld, Kit names, material binding |
+| `tools/mesh_package/vendor/` | The add-on's converter and mesh writer, unchanged, with their licences |
+| `tools/mesh_package/support/` | The helper names the vendored files import |
+| `tools/mesh_package/README.md` | Origin and notices |
+
+## Dependencies
+
+- Blender 5.0 or later (the converter uses `mesh.corner_normals`); measured on 5.3 through `blender-launcher.exe`.
+- Python `numpy`, `lz4`, `xxhash`.
+- `tools/tpac_clone_metamesh.py` (parser), `tools/tpac_rdc.py` (cache file), `tools/tpac_skeleton_dump.py` (bones).
+- A game install for the skeleton, and a module whose `Assets` hold the materials the mesh names.
+
+## Tests
+
+`python -m unittest tools.tests.test_tpac_write_mesh`: the vendored files are the add-on's; the frame, the rig check
+with its refusals, the weld with and without morph frames, the names, the material binding, the arrays file, the
+skeleton reader, a full `build` from synthetic arrays read back with TAOM's own parsers, its refusals (each leaves
+no stage behind), each difference the gate must fail on, and the support modules against the add-on's own output.
+None of them starts Blender. An independent review ran 36 single-line mutations; the tests missed 8, and a test
+now covers each of those.
+
+## How to verify in game
+
+Owed; nothing below has been done.
+
+1. Stage the asset closest to the Kit's (the Harad bracers) and, on the maintainer's word, copy its package and
+   cache file into a test module under new mesh names.
+2. Point one item at a staged mesh and run a Custom Battle (`/game-run`) with a troop that wears it.
+3. Expect the piece drawn in place, textured by its Kit-made material, following the arm in motion, with LODs
+   switching at distance. Then compare a picture with the Kit-made piece on the next soldier.
+
+## How to stage and judge a mesh
+
+```
+python tools/tpac_write_mesh.py build --fbx <file.fbx> --module <module with the materials> --out <new folder>
+python tools/tpac_write_mesh.py compare <new folder>/Assets/<fbx name> <the Kit's _geo.tpac of the same FBX>
+```
+
+For a creature, name its skeleton: `--skeleton-tpac <package> --skeleton <name>`.
+
+## Performance
+
+No runtime cost: the tool runs offline. A staged mesh with shape keys can carry more vertex records than the Kit's
+(7,886 against 7,451 on the Gondor bracer), which is render cost on that mesh.
+
+## Changelog
+
+- 2026-12-01: first version (#1676).
+
+## GitHub Issue
+
+#1676

@@ -1,0 +1,57 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><meta name="width" content="1200">
+<link rel="stylesheet" href="_base.css">
+<style>
+#card { width: 1200px; }
+.hero { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.presets { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 12px 0 8px; }
+.pr { text-align: center; border: 1px solid rgba(217,180,95,.45); border-radius: 5px; padding: 10px 6px; background: rgba(0,0,0,.3); }
+.pr b { display: block; font-family: 'Cinzel', serif; font-size: 18px; }
+.pr span { font-size: 18px; color: var(--cream-dim); }
+.cards { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 16px; }
+.box h3 { font-size: 26px; }
+.q { font-style: italic; color: var(--gold2); font-size: 23px; margin: 6px 0; }
+</style></head>
+<body><div id="card">
+  <div class="kicker">The campaign map</div>
+  <h1>A Living Middle-earth</h1>
+  <div class="sub">How strong the Shadow is, how the orcs feed their hosts, and who you meet on the road.</div>
+  <div class="rule"></div>
+  <div class="box"><h3>Realm power <span class="tag blue" style="vertical-align:middle;margin-left:8px">next build</span></h3>
+    <p>When you start a new campaign, choose how strong each realm is. It changes how large its lords' parties and garrisons grow, how fast its militia and volunteers refill, how hard it fights in auto-resolve, and how much its wages cost.</p>
+    <div class="presets">
+      <div class="pr"><b>Standard</b><span>every realm at 100%</span></div>
+      <div class="pr"><b>Shadow +50%</b><span>every Shadow realm at 150%</span></div>
+      <div class="pr"><b>Free Peoples +50%</b><span>every Free realm at 150%</span></div>
+      <div class="pr"><b>Custom</b><span>one slider per realm, 50% to 200%</span></div>
+    </div>
+    <p style="color:var(--cream-dim);font-style:italic;font-size:21px">Your own clan is never scaled. Find it under Advanced Start Options.<br>Out now in v2.0.43: the same scaling of lords' parties and garrisons, set by console command.</p>
+  </div>
+  <div class="cards">
+    <div class="box"><h3>The hosts live off raids <span class="tag blue" style="vertical-align:middle;margin-left:8px">next build</span></h3><ul>
+      <li>Gundabad, the Misty Mountain Orcs, the Goblins and Blue Craig</li>
+      <li><b>Double loot</b> from every village they raid, and grain carried off</li>
+      <li>Their lords choose raids more often</li>
+      <li>Play one of them, and your raids pay double too</li></ul></div>
+    <div class="box"><h3>The war takes time <span class="tag blue" style="vertical-align:middle;margin-left:8px">next build</span></h3><ul>
+      <li>With victory switched on, the war now lasts <b>at least two years</b> before a side can win</li>
+      <li>Before, the war could end minutes after the Full War began</li>
+      <li>You set the length in Mod Options</li></ul></div>
+    <div class="box"><h3>Events of Middle-earth <span class="tag blue" style="vertical-align:middle;margin-left:8px">next build</span></h3><ul>
+      <li>98 of the game's 101 random map events now read as Middle-earth, and one is gone</li>
+      <li>They fit your side and your people. Elves never fall sick, and dwarves pray to Aulë.</li>
+      <li>No more Calradia</li></ul></div>
+    <div class="box"><h3>Old friends know you <span class="tag blue" style="vertical-align:middle;margin-left:8px">next build</span></h3>
+      <p class="q">"My son. The Greenwood has missed your bow."</p>
+      <p>Take a hero of the books with Player Switcher, or bring a lore companion, and the lords who know them greet them by name. Thranduil greets Legolas, Elrond greets Aragorn as Estel.</p></div>
+    <div class="box"><h3>Voices of the Shadow <span class="tag green" style="vertical-align:middle;margin-left:8px">out now</span></h3><ul>
+      <li>Sauron, Saruman and the Nine speak in their own words when you meet them</li>
+      <li>Every realm's ruler speaks in its own voice: Gondor of the White Tower, Rohan of the oath of Eorl</li>
+      <li>Next build: dwarf, elf and orc notables greet you in words of their own</li></ul></div>
+    <div class="box"><h3>Wanderers <span class="tag blue" style="vertical-align:middle;margin-left:8px">next build</span></h3><ul>
+      <li>Free wanderers wait in Free towns, Shadow wanderers in Shadow towns</li>
+      <li>No more orcs drinking in a Free Peoples tavern</li>
+      <li>Out now: orc and goblin wanderers wear their own people's gear</li></ul></div>
+  </div>
+  <div class="note">Single-player campaign. "Out now" is in v2.0.43; "next build" comes with the supporters' build.</div>
+</div></body></html>

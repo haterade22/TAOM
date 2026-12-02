@@ -6,6 +6,8 @@ and only the Modding Kit writes those (docs/reviews/lessons/animation-skeleton.m
 #616). A package written or patched outside the Kit, or imported into the Kit without a module
 save afterwards, is skipped whole: no log line, nothing on screen. Run this before any in-game
 test of new assets; a listed file means "open the Armory in the Kit and save", not "fix bytes".
+For a mesh clone, `python tools/tpac_rdc.py cook <package> --apply` writes the entry instead, and
+`tpac_rdc.py check` tests that an entry still belongs to its package (#1674).
 
 Usage:
     python tools/check_rdc_entries.py                       # LOTRLOME_Armory, all Assets/**/*.tpac

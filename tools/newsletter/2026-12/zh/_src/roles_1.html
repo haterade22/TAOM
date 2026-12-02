@@ -1,0 +1,33 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="width" content="1200">
+<link rel="stylesheet" href="_base.css"><style>
+#card { width: 1200px; }
+.group { font-family: 'Cinzel', 'Noto Serif SC', serif; color: var(--gold); font-size: 26px; letter-spacing: 3px; text-transform: uppercase;
+         margin: 28px 0 14px; display: flex; align-items: center; gap: 16px; }
+.group::after { content: ""; flex: 1; height: 1px; background: linear-gradient(90deg, var(--gold-dim), transparent); }
+.cards { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.r { display: grid; grid-template-columns: 74px 1fr; column-gap: 16px; padding: 16px 18px; align-content: start; }
+.code { grid-row: 1 / span 3; width: 74px; height: 74px; border-radius: 6px; display: flex; align-items: center; justify-content: center;
+        font-family: 'Cinzel', 'Noto Serif SC', serif; font-weight: 900; font-size: 26px; color: #1a140d;
+        background: linear-gradient(180deg, #f0d68f, #b08a3e); box-shadow: inset 0 0 0 2px rgba(0,0,0,.35), 0 3px 8px rgba(0,0,0,.5); }
+.code.small { font-size: 21px; }
+.r h3 { font-size: 27px; margin: 2px 0 2px; }
+.r .who { font-style: italic; color: var(--cream-dim); font-size: 21px; margin-bottom: 4px; }
+.r ul { margin: 2px 0 0; padding-left: 20px; font-size: 23px; line-height: 1.3; }
+.wide { grid-column: 1 / span 2; }
+.w { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+.w .box { padding: 14px 14px; }
+.w h3 { font-size: 23px; }
+.w p { font-size: 21px; }
+.cardstrip { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; margin-top: 6px; }
+.tierchip { display: flex; align-items: center; gap: 12px; font-size: 22px; }
+.r h3 .en { font-size: 16px; color: var(--cream-dim); font-weight: 500; margin-left: 6px; }
+.tierchip .code { width: 54px; height: 54px; font-size: 20px; grid-row: auto; color: #111; }
+</style></head><body><div id="card">
+<div class="kicker">兵种定位 · 第 1 部分，共 2 部分</div>
+<h1>每名士兵的用处</h1>
+<div class="sub">现在每个兵种都有定位。字母是你在兵种树中其卡片上看到的代码。</div>
+<div class="rule"></div>
+<div class="group">步行作战</div><div class="cards"><div class="box r"><div class="code">MI</div><h3>近战步兵<span class="en">（Melee Infantry）</span></h3><div class="who">单手武器加盾牌</div><ul><li>手持盾牌时，有 15% 几率挡开箭矢</li></ul></div><div class="box r"><div class="code">SI</div><h3>冲击步兵<span class="en">（Shock Infantry）</span></h3><div class="who">双手武器，或不持盾</div><ul><li>奔跑中命中时伤害 +25%，并有 15% 几率放倒对手</li><li><b>破盾：</b>对挡住自己的盾牌伤害 +40%</li></ul></div><div class="box r"><div class="code">SP</div><h3>长矛兵<span class="en">（Spearmen）</span></h3><div class="who">主手持矛</div><ul><li>对骑手、坐骑和巨兽的伤害 +30%</li><li>架矛站定：对冲锋的骑手伤害 +40%，有 35% 几率使战马人立</li><li>用矛尖突刺能将对手击退</li></ul></div><div class="box r"><div class="code">PK</div><h3>长枪兵<span class="en">（Pikemen）</span></h3><div class="who">长枪，人工指定</div><ul><li>拥有长矛兵的一切，但架好的长枪伤害 +50%，使战马人立的几率为 45%</li></ul></div><div class="box r"><div class="code">SB</div><h3>持盾兵<span class="en">（Shieldbearers）</span></h3><div class="who">大盾，人工指定</div><ul><li>有 40% 几率挡开箭矢</li><li>被击倒的难度提高 30%</li><li>对骑手、坐骑和巨兽的伤害 +30%</li></ul></div><div class="box r"><div class="code">G</div><h3>卫兵<span class="en">（Guards）</span></h3><div class="who">持盾的精锐步兵卫队</div><ul><li>有 50% 几率挡开箭矢</li><li>稳定 8 米内每位友军的心神（每秒恢复士气，最高 70）</li><li>难以被击倒、击退或吓退</li></ul></div><div class="box r"><div class="code">B</div><h3>狂战士<span class="en">（Berserkers）</span></h3><div class="who">所有名为狂战士的兵种</div><ul><li>奔跑中伤害 +40%，有 30% 几率放倒对手</li><li>无视敌人四分之一的盔甲</li><li>耐力更多，难以被打得踉跄或吓退，并具备破盾</li></ul></div><div class="box r"><div class="code">SK</div><h3>散兵<span class="en">（Skirmishers）</span></h3><div class="who">投掷武器</div><ul><li>耐力多 10%，恢复也快 10%</li></ul></div></div><div class="group">弓与弩</div><div class="cards"><div class="box r"><div class="code">AR</div><h3>弓箭手<span class="en">（Archers）</span></h3><div class="who">弓</div><ul><li><b>快手：</b>装填快 8%</li><li>箭矢穿透 5% 的盔甲</li></ul></div><div class="box r"><div class="code">LB</div><h3>长弓手<span class="en">（Longbowmen）</span></h3><div class="who">长弓，人工指定</div><ul><li>装填快 8%，穿透 5% 的盔甲</li><li>专属的射程优势尚待推出</li></ul></div><div class="box r"><div class="code small">HYA</div><h3>混合弓手<span class="en">（Hybrid Archers）</span></h3><div class="who">兼能近战的弓箭手，例如伊希利恩游侠</div><ul><li>装填快 8%，穿透 5% 的盔甲</li></ul></div><div class="box r"><div class="code">XB</div><h3>弩手<span class="en">（Crossbowmen）</span></h3><div class="who">弩</div><ul><li>弩矢穿透 10% 的盔甲</li></ul></div></div>
+
+<div class="note">所有数值均为起始值。我们会随着你的游玩继续调整。<br>王国的特长兵种会将这些加成乘以 1.15、1.3 或 1.5。</div>
+</div></body></html>

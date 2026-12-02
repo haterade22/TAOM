@@ -1,0 +1,32 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="width" content="1200">
+<link rel="stylesheet" href="_base.css"><style>
+#card { width: 1200px; }
+.group { font-family: 'Cinzel', serif; color: var(--gold); font-size: 26px; letter-spacing: 3px; text-transform: uppercase;
+         margin: 28px 0 14px; display: flex; align-items: center; gap: 16px; }
+.group::after { content: ""; flex: 1; height: 1px; background: linear-gradient(90deg, var(--gold-dim), transparent); }
+.cards { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.r { display: grid; grid-template-columns: 74px 1fr; column-gap: 16px; padding: 16px 18px; align-content: start; }
+.code { grid-row: 1 / span 3; width: 74px; height: 74px; border-radius: 6px; display: flex; align-items: center; justify-content: center;
+        font-family: 'Cinzel', serif; font-weight: 900; font-size: 26px; color: #1a140d;
+        background: linear-gradient(180deg, #f0d68f, #b08a3e); box-shadow: inset 0 0 0 2px rgba(0,0,0,.35), 0 3px 8px rgba(0,0,0,.5); }
+.code.small { font-size: 21px; }
+.r h3 { font-size: 27px; margin: 2px 0 2px; }
+.r .who { font-style: italic; color: var(--cream-dim); font-size: 21px; margin-bottom: 4px; }
+.r ul { margin: 2px 0 0; padding-left: 20px; font-size: 23px; line-height: 1.3; }
+.wide { grid-column: 1 / span 2; }
+.w { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+.w .box { padding: 14px 14px; }
+.w h3 { font-size: 23px; }
+.w p { font-size: 21px; }
+.cardstrip { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; margin-top: 6px; }
+.tierchip { display: flex; align-items: center; gap: 12px; font-size: 22px; }
+.tierchip .code { width: 54px; height: 54px; font-size: 20px; grid-row: auto; color: #111; }
+</style></head><body><div id="card">
+<div class="kicker">Troop roles · part 1 of 2</div>
+<h1>What Every Soldier Is For</h1>
+<div class="sub">Every troop now has a role. The letters are the code you see on its card in the troop tree.</div>
+<div class="rule"></div>
+<div class="group">On foot</div><div class="cards"><div class="box r"><div class="code">MI</div><h3>Melee Infantry</h3><div class="who">One-handed weapon and a shield</div><ul><li>15% chance to turn an arrow while the shield is in hand</li></ul></div><div class="box r"><div class="code">SI</div><h3>Shock Infantry</h3><div class="who">Two-handed weapon, or no shield</div><ul><li>+25% damage when they hit at a run, with a 15% chance to floor the man</li><li><b>Shield breaker:</b> +40% damage to a shield that blocks them</li></ul></div><div class="box r"><div class="code">SP</div><h3>Spearmen</h3><div class="who">A spear in the main hand</div><ul><li>+30% damage to riders, mounts and beasts</li><li>Spear set and standing: +40% against a charging rider, 35% chance the horse rears</li><li>A thrust with the tip pushes a man back</li></ul></div><div class="box r"><div class="code">PK</div><h3>Pikemen</h3><div class="who">Long pikes, hand picked</div><ul><li>Everything a spearman has, but the set pike hits +50% and rears a horse 45% of the time</li></ul></div><div class="box r"><div class="code">SB</div><h3>Shieldbearers</h3><div class="who">Big shields, hand picked</div><ul><li>40% chance to turn an arrow</li><li>30% harder to knock down</li><li>+30% damage to riders, mounts and beasts</li></ul></div><div class="box r"><div class="code">G</div><h3>Guards</h3><div class="who">Elite foot guards with shields</div><ul><li>50% chance to turn an arrow</li><li>Steady the nerve of every friend within 8 m (morale back each second, up to 70)</li><li>Hard to knock down, push back or frighten</li></ul></div><div class="box r"><div class="code">B</div><h3>Berserkers</h3><div class="who">Every troop named a berserker</div><ul><li>+40% damage at a run and a 30% chance to floor the man</li><li>Cut through a quarter of the enemy's armour</li><li>More stamina, hard to stagger or frighten, and a shield breaker</li></ul></div><div class="box r"><div class="code">SK</div><h3>Skirmishers</h3><div class="who">Throwing weapons</div><ul><li>10% more stamina, and it comes back 10% faster</li></ul></div></div><div class="group">Bows and crossbows</div><div class="cards"><div class="box r"><div class="code">AR</div><h3>Archers</h3><div class="who">Bows</div><ul><li><b>Quick hands:</b> reload 8% faster</li><li>Arrows pierce 5% of armour</li></ul></div><div class="box r"><div class="code">LB</div><h3>Longbowmen</h3><div class="who">Longbows, hand picked</div><ul><li>Reload 8% faster, pierce 5% of armour</li><li>Their own range edge is still to come</li></ul></div><div class="box r"><div class="code small">HYA</div><h3>Hybrid Archers</h3><div class="who">Archers who also fight hand to hand, such as the Rangers of Ithilien</div><ul><li>Reload 8% faster, pierce 5% of armour</li></ul></div><div class="box r"><div class="code">XB</div><h3>Crossbowmen</h3><div class="who">Crossbows</div><ul><li>Bolts pierce 10% of armour</li></ul></div></div>
+
+<div class="note">All numbers are starting values. We tune them as you play.<br>A kingdom's specialty multiplies these bonuses by 1.15, 1.3 or 1.5.</div>
+</div></body></html>

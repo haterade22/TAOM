@@ -1,0 +1,13 @@
+# A run writes about 100 MB of pictures and pages for each language. Run an edition in
+# E:\TAOM_Patreon\<YYYY-MM>-newsletter\ (README.md, step 1); this keeps a run in place out of git.
+_raw/
+assets/
+images/
+upload/
+upload_jpg/
+newsletter*.md
+newsletter*_PASTE.html
+newsletter*_PREVIEW.html
+afdian_body.html
+cover_2x1.jpg
+troop_roles*.json

@@ -1,0 +1,80 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><meta name="width" content="1200">
+<link rel="stylesheet" href="_base.css">
+<style>
+#card { width: 1200px; }
+.step { display: grid; grid-template-columns: 430px 1fr; gap: 26px; align-items: center; padding: 18px 22px; margin-bottom: 16px; }
+.step svg { width: 430px; height: 300px; background: radial-gradient(ellipse at center, #3a3324 0%, #201b14 75%); border: 1px solid rgba(217,180,95,.35); border-radius: 4px; }
+.step h3 { font-size: 30px; }
+.step .n { font-family: 'Cinzel', serif; color: var(--gold); font-size: 18px; letter-spacing: 3px; }
+.step p { font-size: 24px; }
+.legend { display: flex; justify-content: center; gap: 30px; font-size: 22px; color: var(--cream-dim); margin: -8px 0 22px; }
+.legend i { display: inline-block; width: 14px; height: 14px; border-radius: 50%; margin-right: 8px; vertical-align: -1px; }
+.stat { display: flex; justify-content: center; gap: 18px; margin-top: 8px; }
+.stat .box { text-align: center; padding: 14px 26px; }
+.stat .big { font-family: 'Cinzel', serif; font-size: 50px; color: var(--gold2); font-weight: 900; line-height: 1; }
+.stat .lbl { font-size: 21px; color: var(--cream-dim); margin-top: 6px; }
+</style></head>
+<body><div id="card">
+  <div class="kicker">The captains of the field</div>
+  <h1>The Enemy Thinks Too</h1>
+  <div class="sub">The game's own captains now use troop roles. Spearmen read the battle and protect their archers.</div>
+  <div class="rule"></div>
+  <div class="legend"><span><i style="background:#e8c15e"></i>Spearmen</span><span><i style="background:#7fb0e0"></i>Archers</span><span><i style="background:#d2452f"></i>Enemy cavalry</span></div>
+
+  <svg width="0" height="0" style="position:absolute"><defs>
+    <marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#d2452f"/></marker>
+    <marker id="ag" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#e8c15e"/></marker>
+  </defs></svg>
+
+  <div class="box step">
+    <svg viewBox="0 0 430 300" id="s1"></svg>
+    <div><div class="n">I · The square</div><h3>Stand fast against the horse</h3>
+      <p>When enemy horse ride at a company of spearmen, the company stops and forms a <b>square</b>, spears out. It holds until the riders are clear. Spearmen in a square take 10% less piercing damage.</p>
+      <p style="color:var(--cream-dim);font-style:italic;font-size:21px">Needs at least 8 spearmen, and 30% of the company. Your own orders always win.</p></div>
+  </div>
+
+  <div class="box step">
+    <svg viewBox="0 0 430 300" id="s2"></svg>
+    <div><div class="n">II · The screen</div><h3>Get between the riders and the bows</h3>
+      <p>Cavalry rides at the nearest company. Spearmen at the back were never charged, so they never helped. Now an AI spear company <b>moves into the path</b> between the enemy horse and its own archers.</p></div>
+  </div>
+
+  <div class="box step">
+    <svg viewBox="0 0 430 300" id="s3"></svg>
+    <div><div class="n">III · The ring</div><h3>A ring of spears</h3>
+      <p>With enough men, the spearmen <b>close a ring around the archers</b>, and the archers pack tight inside it. With too few, the spearmen form a line 10 m in front of them.</p></div>
+  </div>
+
+  <div class="stat">
+    <div class="box"><div class="big">235 / 240</div><div class="lbl">archers lived in our last eight test battles<br>with the ring, against 61 Rohan riders</div></div>
+  </div>
+  <div class="note">When you lead the army, your own soldiers also form up by role. Field battles; the ring is not used in sieges.</div>
+</div>
+<script>
+const NS='http://www.w3.org/2000/svg';
+function el(svg,tag,attrs){const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);svg.appendChild(e);return e;}
+function dot(svg,x,y,c,r=4.2,o=1){el(svg,'circle',{cx:x,cy:y,r:r,fill:c,stroke:'#000','stroke-width':0.8,opacity:o});}
+function horse(svg,x,y,ang){const g=el(svg,'g',{transform:`translate(${x},${y}) rotate(${ang})`});el(g,'path',{d:'M-10,-6 L10,0 L-10,6 Z',fill:'#d2452f',stroke:'#000','stroke-width':0.8});}
+function cav(svg,cx,cy,ang,tx,ty){for(let i=0;i<4;i++)for(let j=0;j<3;j++){horse(svg,cx+(j-1)*20+((i%2)?10:0),cy+(i-1.5)*18,ang);} el(svg,'line',{x1:cx+ (tx-cx)*0.25,y1:cy+(ty-cy)*0.25,x2:tx,y2:ty,stroke:'#d2452f','stroke-width':3,'stroke-dasharray':'7 5','marker-end':'url(#ah)'});}
+function label(svg,x,y,t){const e=el(svg,'text',{x:x,y:y,fill:'#efe5cc','font-family':'EB Garamond','font-size':19,'text-anchor':'middle','font-style':'italic'});e.textContent=t;}
+const Y='#e8c15e',B='#7fb0e0';
+// 1: square
+let s=document.getElementById('s1');
+for(let i=0;i<7;i++)for(let j=0;j<7;j++){ if(i===0||j===0||i===6||j===6) dot(s,250+i*13,110+j*13,Y); }
+cav(s,70,150,0,225,150); label(s,290,270,'the company squares up');
+// 2: screen
+s=document.getElementById('s2');
+for(let i=0;i<6;i++)for(let j=0;j<3;j++) dot(s,330+j*12,95+i*12,B);
+for(let i=0;i<8;i++)for(let j=0;j<2;j++) dot(s,250+j*12,80+i*13,Y);
+el(s,'path',{d:'M330,260 C300,262 270,240 262,195',stroke:Y,'stroke-width':3,fill:'none','stroke-dasharray':'6 5','marker-end':'url(#ag)'});
+for(let i=0;i<8;i++)for(let j=0;j<2;j++) dot(s,335+j*12,190+i*10,Y,3.6,0.3);
+cav(s,70,130,0,225,130); label(s,215,288,'spearmen move into the path');
+// 3: ring
+s=document.getElementById('s3');
+const cx=290,cy=150;
+for(let i=0;i<5;i++)for(let j=0;j<5;j++) dot(s,cx-24+i*12,cy-24+j*12,B);
+for(let r of [50,63]){const n=Math.round(2*Math.PI*r/13);for(let k=0;k<n;k++){const a=2*Math.PI*k/n;dot(s,cx+r*Math.cos(a),cy+r*Math.sin(a),Y);}}
+cav(s,60,150,0,215,150); label(s,cx,288,'archers stand inside the ring');
+</script>
+</body></html>

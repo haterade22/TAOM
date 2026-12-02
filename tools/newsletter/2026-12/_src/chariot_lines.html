@@ -1,0 +1,62 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><meta name="width" content="1200">
+<link rel="stylesheet" href="_base.css">
+<style>
+#card { width: 1200px; }
+.line { padding: 18px 20px 20px; margin-bottom: 18px; }
+.line h3 { font-size: 30px; }
+.line .pay { font-style: italic; color: var(--cream-dim); font-size: 22px; margin: 2px 0 14px; }
+.steps { display: flex; align-items: stretch; gap: 0; }
+.st { flex: 1; text-align: center; background: rgba(0,0,0,.35); border: 1px solid rgba(217,180,95,.4); border-radius: 5px; padding: 10px 6px; }
+.st.ch { border-color: var(--gold); background: rgba(217,180,95,.12); }
+.st .lv { font-family: 'Cinzel', serif; font-size: 15px; color: var(--gold); letter-spacing: 1px; }
+.st .nm { font-size: 22px; line-height: 1.15; margin-top: 4px; }
+.st .cost { font-size: 18px; color: var(--cream-dim); margin-top: 4px; }
+.arr { flex: none; width: 26px; display: flex; align-items: center; justify-content: center; color: var(--gold); font-size: 24px; }
+.solo { display: grid; grid-template-columns: 220px 1fr; gap: 18px; align-items: center; margin-top: 14px; }
+.facts { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; margin-top: 6px; }
+.facts .box { text-align: center; padding: 14px; }
+.facts .big { font-family: 'Cinzel', serif; font-size: 42px; color: var(--gold2); font-weight: 900; line-height: 1; }
+.facts p { font-size: 21px; margin-top: 6px; }
+</style></head>
+<body><div id="card">
+  <div class="kicker">Chariots · in the next build</div>
+  <h1>Nine Chariots, Two Lines</h1>
+  <div class="sub">Every chariot is now its own troop. Gold frames are chariots; the cost is what each upgrade asks.</div>
+  <div class="rule"></div>
+
+  <div class="box line">
+    <h3>Rhûn: the Wainriders</h3>
+    <div class="pay">Paid in War Banners. Khand's lords field them too.</div>
+    <div class="steps">
+      <div class="st"><div class="lv">Level 21</div><div class="nm">Wain Footman</div><div class="cost">start here</div></div><div class="arr">›</div>
+      <div class="st ch"><div class="lv">Level 26</div><div class="nm">Raider-Chariot</div><div class="cost">1 banner</div></div><div class="arr">›</div>
+      <div class="st ch"><div class="lv">Level 31</div><div class="nm">War-Chariot</div><div class="cost">2 banners</div></div><div class="arr">›</div>
+      <div class="st ch"><div class="lv">Level 36</div><div class="nm">Sun-Chariot</div><div class="cost">3 banners</div></div><div class="arr">›</div>
+      <div class="st ch"><div class="lv">Level 41</div><div class="nm">Swift-Chariot</div><div class="cost">5 banners</div></div><div class="arr">›</div>
+      <div class="st ch"><div class="lv">Level 46</div><div class="nm">Warlord Chariot</div><div class="cost">7 banners</div></div>
+    </div>
+    <div class="solo">
+      <div class="st ch"><div class="lv">Level 46</div><div class="nm">Khamûl's Black Chariot</div><div class="cost">emissary only</div></div>
+      <div style="font-size:23px">Stands alone, with no upgrade in or out. It carries Khamûl's own armour on the black chariot, takes 3 party slots, and is sold by the Rhûn emissary.</div>
+    </div>
+  </div>
+
+  <div class="box line">
+    <h3>Erebor: the Ironpass chariots</h3>
+    <div class="pay">Paid in Gems. Two armoured war rams pull each car.</div>
+    <div class="steps">
+      <div class="st"><div class="lv">Level 31</div><div class="nm">Ram-Breaker</div><div class="cost">start here</div></div><div class="arr">›</div>
+      <div class="st ch"><div class="lv">Level 36</div><div class="nm">Ram Chariot</div><div class="cost">3 gems</div></div><div class="arr">›</div>
+      <div class="st ch"><div class="lv">Level 41</div><div class="nm">War Chariot</div><div class="cost">5 gems</div></div><div class="arr">›</div>
+      <div class="st ch"><div class="lv">Level 46</div><div class="nm">Steel Chariot</div><div class="cost">7 gems · the lord's car</div></div>
+    </div>
+  </div>
+
+  <div class="facts">
+    <div class="box"><div class="big">75</div><p>Rhûn chariot speed. The fastest horse in Middle-earth has 68.</p></div>
+    <div class="box"><div class="big">×2</div><p>The team rams what it runs into. Legendary charioteers of Rhûn and Erebor hit harder still.</p></div>
+    <div class="box"><div class="big">×3</div><p>Damage the animals take from arrows. Shoot the team, not the crew.</p></div>
+  </div>
+  <div class="note">The dwarven ram chariots have a lower manoeuvre than Rhûn's (20 against 25): a heavier machine, harder to steer.<br>The Ram Vanguard no longer becomes a chariot; the Ram-Breaker does.</div>
+</div></body></html>

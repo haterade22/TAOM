@@ -1925,6 +1925,22 @@ colour fell to 0.00 cm2 in all 175 idle frames, and the second look said READY.
   lane and check records of set C of 2026-11-27 (not in the repo). No issue: the maintainer waived the public issue
   for the chariot work.
 
+### "Only the Kit writes it" was a limit of what we had read, not of the file (2026-12-01)
+Since #616 (2026-09-17) the rule was that only the Modding Kit can write a `RuntimeDataCache` entry, so every package
+`tpac_clone_metamesh.py` wrote waited for a Kit save, and `check_rdc_entries.py` could only say the file was absent.
+A community Blender add-on (Bannerlord Bridge) writes the file itself. Its layout, measured on the Armory, is a
+20-byte header and 145-byte rows, and a mesh row carries the xxHash64 of the edit data it was cooked from. A clone
+keeps its source's edit data, so its cache file can be assembled from rows the Kit already wrote: for the #616 clone
+package the result is byte identical to the Kit's file.
+- **Why missed:** the September work proved that a package without the file is invisible and stopped there. Nobody
+  opened a cache file to see what it held, and "the editor writes it" hardened into "only the editor can".
+- **Prevent:** a rule of the form "only tool X can produce file Y" names what was read to reach it. Before it goes
+  into a tool's docstring, parse one instance of Y and record its layout or the point where the read stopped. After
+  any tool rewrites a mesh package, run `python tools/tpac_rdc.py check`: a `STALE` row means the cache no longer
+  belongs to the package.
+- **Source:** #1674; [adopt-bannerlord-bridge-2026-12-01.md](../adopt-bannerlord-bridge-2026-12-01.md);
+  [rdc-format.md](../../reference/rdc-format.md).
+
 ### Dump a Kit-imported skeleton before the game run that tests it (2026-11-29)
 On 2026-11-28 a twin of the chariot skeleton at a warg's bone lengths went into the Modding Kit as a new FBX, to test
 whether the chariot's clips play on it. The first unattended battle on that package passed its step (six riders
