@@ -388,9 +388,12 @@ public sealed class TroopRolesConfig
 
     public int SkippedRows { get; set; }
 
-    /// <summary>False when nothing would give any troop a role, a trait, a sway, a banner aura, a bane or the assassin mark, so a mission can leave the feature off.</summary>
+    /// <summary>The careers block (#1690 slice 5): what a career adds to the hits of its hero and of his party's soldiers. Empty without the block.</summary>
+    public CareerEffectsConfig Careers { get; } = new CareerEffectsConfig();
+
+    /// <summary>False when nothing would give any troop a role, a trait, a sway, a banner aura, a bane, the assassin mark or a career's share, so a mission can leave the feature off.</summary>
     public bool HasAnyRows => Troops.Count > 0 || Races.Count > 0 || TraitOverrides.Count > 0 || Sways.Count > 0 || BannerAuras.Count > 0 || Banes.Count > 0
-        || (AssassinTraits != null && Assassins.Count > 0);
+        || (AssassinTraits != null && Assassins.Count > 0) || Careers.HasRows;
 
     public bool HasAnySway => Sways.Count > 0;
 

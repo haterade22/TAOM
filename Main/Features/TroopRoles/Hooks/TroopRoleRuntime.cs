@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Concurrent;
+using System.Collections.Generic;
 using TAOM.Adapters;
 using TAOM.Core.Collections;
 using TAOM.Core.Logging;
@@ -20,6 +21,10 @@ public sealed class TroopRoleRuntime
 {
     private readonly TroopRoleCache<BasicCharacterObject> _cache;
     private readonly ConcurrentDictionary<BasicCharacterObject, bool> _generals = new ConcurrentDictionary<BasicCharacterObject, bool>(ReferenceIdentity.Instance);
+
+    private readonly ConcurrentDictionary<Agent, (TroopTraits Sum, TroopTraits Share)> _led = new ConcurrentDictionary<Agent, (TroopTraits, TroopTraits)>(ReferenceIdentity.Instance);
+    private readonly Dictionary<(TroopTraits Own, TroopTraits Share), TroopTraits> _sums = new Dictionary<(TroopTraits, TroopTraits), TroopTraits>();
+    private volatile bool _anyLed;
 
     private readonly object _baneGate = new object();
     private volatile ConditionsBox _conditions = new ConditionsBox(MissionConditions.Neutral);
@@ -149,7 +154,52 @@ public sealed class TroopRoleRuntime
     /// <summary>A hero is a captain or a commander, a soldier has his troop role. A mount has no character, so a null one gets none.</summary>
     public TroopRoleProfile ProfileOf(BasicCharacterObject? character) => _cache.Get(character);
 
-    public void Warm(BasicCharacterObject? character) => _cache.Get(character);
+    /// <summary>
+    /// What a career adds to the hits of this agent (#1690 slice 5): the share of his leader's career, or null. The hero's own share for a hero, the troops' share for a soldier of
+    /// the player's party. <see cref="TroopRolesModule"/> sets it; none until then. Asked on the main thread, at the agent's spawn.
+    /// </summary>
+    internal Func<Agent, TroopTraits?> CareerShareOf { get; set; } = _ => null;
+
+    /// <summary>How many heroes and how many soldiers a career leads in this mission (#1690 slice 5); <see cref="Clear"/> resets them.</summary>
+    public int LedHeroes { get; private set; }
+
+    public int LedTroops { get; private set; }
+
+    /// <summary>
+    /// Builds the profile of a man at his spawn, and the sum of his own effects and his leader's career share when he is led (#1690 slice 5). Main thread: the table is written here and
+    /// read by the hit hook (<see cref="EffectTraitsOf"/>). It does not test <see cref="EffectsLive"/>, because <c>Open()</c> warms the men on the field before <see cref="GoLive"/> sets it; the hooks test it.
+    /// </summary>
+    public void Warm(Agent agent)
+    {
+        var own = ProfileOf(agent.Character).Traits;
+        if (!(CareerShareOf(agent) is { } share))
+            return;
+        if (!_sums.TryGetValue((own, share), out var sum))
+            _sums[(own, share)] = sum = CareerEffectRules.Add(own, share);
+        if (_led.TryAdd(agent, (sum, share)))
+        {
+            if (agent.IsHero)
+                LedHeroes++;
+            else
+                LedTroops++;
+        }
+        _anyLed = true;
+    }
+
+    /// <summary>
+    /// The effects of a hit by this man (#1690): the sum built at his spawn when a career leads him, with what the career gave of it, else his profile's own traits. A led man skips the profile
+    /// read. Reads only, on any thread: one flag, one concurrent read by reference, no lock and no allocation.
+    /// </summary>
+    internal TroopTraits EffectTraitsOf(Agent attacker, out TroopTraits? share)
+    {
+        if (_anyLed && _led.TryGetValue(attacker, out var led))
+        {
+            share = led.Share;
+            return led.Sum;
+        }
+        share = null;
+        return ProfileOf(attacker.Character).Traits;
+    }
 
     /// <summary>Opens the gate, once the conditions are set and the cache is warm. The Role Effects option is read here, once a mission. Main thread.</summary>
     public void GoLive()
@@ -191,6 +241,11 @@ public sealed class TroopRoleRuntime
         EffectsLive = false;
         _conditions = new ConditionsBox(MissionConditions.Neutral);
         _generals.Clear();
+        _anyLed = false;
+        _led.Clear();
+        _sums.Clear();
+        LedHeroes = 0;
+        LedTroops = 0;
         _cache.Clear();
         Board.Clear();
         Boosts.Clear();

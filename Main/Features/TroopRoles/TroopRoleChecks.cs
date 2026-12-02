@@ -9,7 +9,7 @@ namespace TAOM.Features.TroopRoles;
 /// <summary>
 /// Troop roles' in-game check lines (#1649, docs/features/ingame-verdicts.md), read by tools/ingame_verdict.py. Each takes
 /// plain numbers, so every pass, fail and skip branch has a unit test. The key is the mission's serial, so each battle writes
-/// its own lines. <see cref="Armed"/> runs at the first tick; <see cref="AtMissionEnd"/> writes the other twenty-two once, from
+/// its own lines. <see cref="Armed"/> runs at the first tick; <see cref="AtMissionEnd"/> writes the other twenty-three once, from
 /// counts the hooks kept with one Interlocked add each: nothing here runs on a hot path. An id has hyphens, not underscores,
 /// because the outcome log accepts only <c>[a-z0-9]+(\.[a-z0-9-]+)+</c> and counts anything else as an error that writes nothing.
 /// </summary>
@@ -38,6 +38,7 @@ public static class TroopRoleChecks
     public const string SunderId = "taom.troop-roles.sunder";
     public const string StunId = "taom.troop-roles.stun";
     public const string MoraleId = "taom.troop-roles.morale";
+    public const string CareerId = "taom.troop-roles.career";
 
     /// <summary>
     /// At a mission's first tick: whether the roles are live, and why not when they are not. <paramref name="profiles"/> is
@@ -58,7 +59,7 @@ public static class TroopRoleChecks
     }
 
     /// <summary>
-    /// At a mission's end, when the gate was open: the twenty-two lines. A mission whose gate stayed shut writes none of them, so a
+    /// At a mission's end, when the gate was open: the twenty-three lines. A mission whose gate stayed shut writes none of them, so a
     /// mission with the switch off writes only the armed skip.
     /// </summary>
     public static void AtMissionEnd(IOutcomeLog log, string key, bool live, TroopRoleSnapshot s, Func<int, string> slotName)
@@ -87,6 +88,7 @@ public static class TroopRoleChecks
         Sunder(log, key, s);
         Stun(log, key, s);
         Morale(log, key, s);
+        Career(log, key, s);
     }
 
     public static void Damage(IOutcomeLog log, string key, TroopRoleSnapshot s)
@@ -388,6 +390,22 @@ public static class TroopRoleChecks
                 s.MoraleVictims, s.MoraleTicks, s.MoraleTaken, s.MoraleMax, s.SuppressArrows, s.SuppressShields));
         else
             log.Skip(MoraleId, key, s.MoraleVictims > 0 ? Text("reason=none-paid victims={0}", s.MoraleVictims) : "reason=none");
+    }
+
+    /// <summary>
+    /// The career innate (#1690 slice 5): the men a career led at their spawn, and the hits of theirs that the inbox took. Skipped with the effects off, with nobody led (a Custom Battle, or a party whose
+    /// leader has no career) and when no man it led landed such a hit. A hit counts when the career's share has an effect for its kind: a share of dents counts no arrow.
+    /// </summary>
+    public static void Career(IOutcomeLog log, string key, TroopRoleSnapshot s)
+    {
+        if (!s.EffectsOn)
+            log.Skip(CareerId, key, "reason=effects-off");
+        else if (s.CareerHeroes + s.CareerTroops == 0)
+            log.Skip(CareerId, key, "reason=no-career");
+        else if (s.CareerHits == 0)
+            log.Skip(CareerId, key, Text("reason=no-hits heroes={0} troops={1}", s.CareerHeroes, s.CareerTroops));
+        else
+            log.Pass(CareerId, key, Text("heroes={0} troops={1} hits={2}", s.CareerHeroes, s.CareerTroops, s.CareerHits));
     }
 
     /// <summary>The value rounded to the digits it is written with, with a negative zero turned into zero: "0.0" would otherwise print "-0.0".</summary>

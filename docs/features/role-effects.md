@@ -1,8 +1,8 @@
 # Role Effects
 
 **Status (2026-12-02):** slices 1 and 2 are built and unit tested: the bleed, the dented armour, the stun
-and the two drains on morale. No game run of slice 2 yet, so its cost band is UNVERIFIED. Slices 3 to 5 are
-design; their sections say so.
+and the two drains on morale. Slice 5, the career innate, is built and unit tested on top of them. No game
+run of slice 2 or slice 5 yet, so their cost band is UNVERIFIED. Slices 3 and 4 are design; their sections say so.
 
 ## Overview
 
@@ -35,9 +35,25 @@ calculator's loadouts.
 
 **Stacking.** A hit adds its step to the value the man has, up to the hitter's own cap:
 `value = min(held + step, cap)`. It also keeps the stack alive for the hitter's seconds and never
-shortens it. A hit whose cap is under the value already held changes nothing and does not refresh the
-time, so a weak source neither lowers a strong stack nor keeps it alive. The whole stack ends at once
+shortens it. A hit whose cap is under the value already held never raises or lowers it. With a cap of at
+least three quarters of the value (`EffectStackTable.KeepsFrom`) it still keeps the stack alive; under that it
+changes nothing, so a weak source does not keep a strong stack alive. The whole stack ends at once
 when its time runs out. One value for each victim and effect keeps the cost fixed.
+
+The three quarters came with slice 5 and act on every side of every battle, a Custom Battle included, because the
+tiers of a culture mix caps as a career does: Gondor fields archers with caps of 4.5, 5.175, 5.85 and 6.75. What one
+strong hit leaves stays as long as men with at least three quarters of its value go on to hit, with no other limit of
+time; a weaker man never raises it, so what he keeps alive is at most 1.33 times his own cap. Mean held value
+against an army of plain men, where 10 percent of the hits come from the stronger men (a simulation with random
+hits, 2026-12-02):
+
+| Plain beside stronger | Hits a second on one man | First rule | Three quarters |
+|---|---|---|---|
+| arrows, cap 4.5 beside 5.175 (uncommon) | 0.5 / 1 | -6.4 / -3.8 percent | +9.5 / +14.6 |
+| arrows, cap 4.5 beside 5.85 (rare) | 0.5 / 1 | -3.0 / +2.2 | +18.9 / +29.2 |
+| an orc's blows, cap 4, beside arrows of 4.5 | 0.5 / 1 | -7.9 / -6.4 | +8.3 / +12.2 |
+| dents, cap 25 beside 32.5 (rare) | 0.5 / 1 | -6.5 / +1.6 | +23.9 / +29.9 |
+| arrows, cap 4.5 beside 6.75 (legendary, two thirds) | 0.5 / 1 | +1.6 / +10.2 | +3.2 / +11.2 |
 
 **Culture tiers.** A culture's `scale` and its specialty tiers multiply the step, the cap and the stun's
 chance. The seconds never scale, and neither does a race row, so every orc demoralizes alike. Isengard names the berserker legendary, so its berserkers leave 1.5
@@ -114,6 +130,8 @@ because a hero takes no override row and the twin has no role row.
 
 **The men who serve the evil side have no row** (Harad, Khand, Rhun, Dunland, Umbar). They share the race `human`
 with Gondor and Rohan, so a race row cannot tell them apart. An override row on a troop gives it the effect.
+The soldiers of a player's career hero are the one exception: a career of a Shadow culture gives them dread
+(see [Careers](#careers)).
 
 **Who is hit by what:**
 
@@ -140,6 +158,79 @@ no hit in a cutscene or a conversation.
 **A further hit counts for the whole running second.** A payment takes the rate the man has when his second
 ends, so a hit just before it adds at most its own step (1 to 1.5 health at the shipped numbers). A new stack
 pays from its first hit.
+
+## Careers
+
+Slice 5 of #1690. Every career gives its hero a free innate: one effect on his own hits, and a smaller one on
+the hits of the soldiers of his own party. There is no choice, no point and no level, and the tree versions,
+the saves and the perk texts do not change. A career id that no longer exists gives nothing. The mapping is
+the top-level `careers` block of `troop_roles.json`; no career, culture or troop id stands in code.
+
+| Theme | The role's own row (step / cap / seconds) | The hero, 1.5 of it | Each of his soldiers |
+|---|---|---|---|
+| `wounds` (bleed, health a second) | 1 / 5 / 6 | 1.5 / 7.5 / 6 | 0.2 / 1 / 6 |
+| `dents` (sunder, percent of armour) | 5 / 25 / 8 | 7.5 / 37.5 / 8 | 1 / 5 / 8 |
+| `volley` (suppress, morale a second) | 1.5 / 4.5 / 6 | 2.2 / 6.6 / 6 | 0.3 / 0.9 / 6 |
+| `dread` (demoralize, morale a second) | 1 / 4 / 6 | 1.5 / 6 / 6 | 0.5 / 2 / 6, and suppress 0.3 / 0.9 / 6 |
+
+The share adds to what the soldier's own role and race have, held to the same limits (`CareerEffectRules.Add`).
+The higher cap of the led men is why a stack accepts hits from three quarters of its value ("Stacking" above). Under
+the first rule, which refused every lower cap, an army in which 10 to 25 percent of the archers are led drained up
+to 5 percent less than with no career: their stack of 5.4 shut the plain archers' 4.5 out, ran out and began again.
+With the rule as it is the same army drains 7 to 20 percent more, and a fully led one 20 (a simulation of the rule
+with random hits, 0.3 to 2 a second on one man, 2026-12-02). One pair stays outside the rule: an orc's own 4 beside the 6 of a
+comrade led to dread is under three quarters above 5.33. With 5 to 10 percent led and a hit every 2 seconds that costs about one
+percent.
+
+**Which career gets which theme.** The archetype gives it: Infantry and TwoHanded `dents`, Ranged `volley`,
+Cavalry `wounds` (`byArchetype`). Fourteen heroes have a theme by hand (`heroByCareer`), where the root perk text
+already names the effect: five give `dread` (`mahud_beast_rider`, `shaghana_beast_rider`, `abanissa_ivory_rider`,
+`warg_scout`, `fell_rider`) and nine `wounds` (`tribesman_of_jelut`, `shaghana_zajana_tribesman`,
+`abanissa_house_guard`, `uruk_berserker`, the four troll drivers `cave_troll_master`, `goblin_troll_driver`,
+`misty_troll_goad` and `craig_pit_driver`, and `shadow_warrior`, who drains life). The soldiers of the 46 careers of the
+15 Shadow cultures give `dread` (`troopsByCulture`: mordor, isengard, gundabad, dolguldur, goblin, mistymountainorcs,
+bluecraig, empire, khuzait, aserai, battania, umbar, shaghana, abanissa, rhudaur); a career lists its cultures in order,
+and the first culture with a row wins, because Gondor and Mordor careers also list `empire_w` and `empire_s`.
+Khand, Umbar, Shaghana, Abanissa and Rhudaur are neutral in `execution/alignment.json` and lean to evil in
+`diplomacy/war_pledge.json` ([war-pledge.md](war-pledge.md)); the careers follow the second table, and a test pins it. `ShippedCareerEffectsTests` pins the totals: hero dents 24, volley 30, wounds 32, dread 5;
+troops dents 17, volley 15, wounds 13, dread 46. A new career fails its first test until the data names a theme.
+
+**Why the soldiers' share is small.** It reaches the whole party, so it stays under one troop perk and at most
+half of the role's own row (`TheTroopsShare_IsAtMostHalfOfTheRolesOwnRow`). Against the duel calculator's 21
+panel troops in campaign mode a line army kills 2.5 percent sooner with dents (3.5 percent against a man the
+comrades have brought to the cap) and 3.6 percent with wounds; shock troops 1.5 percent; cavalry 0.2 to 0.6
+percent. The morale shares are arithmetic, not a battle: three missiles 2 seconds apart take 14.4 morale from a
+tier 3 man with an archer's own row and 17.3 with an archer his hero leads, and a man held at the cap falls from
+50 to 10 in 20 seconds instead of 25. Dread may be half of the role and volley may not, because dread needs a
+blow that wounds, so few men live through four of them, and a shield wall takes missiles all day. If a battle
+shows that a player's orcs rout men too soon, set dread's `demoralize` to 0.3 / 1.2 in the data.
+
+**Who is led.** The player's hero, and the non-hero soldiers of the party whose `LeaderHero` has the career
+(`CareerTroopHooks.TryResolveTroop`, as for the troop damage perk). Not companions, not a companion's own party,
+not other lords of the army, not a garrison. AI lords have no career, so they get nothing. Two men who are not
+the player can have one: another co-op player's hero and a former main hero after a hero switch; each is treated as
+a career hero. A Custom Battle and The Long Defeat's own waves have no party and no hero, so nothing is led there. In a story
+mission of a campaign (`helms_deep_defend`) the soldiers have no party either, but the lord is the campaign's hero, so
+he has his own share, and each time he returns to the field he counts again in `heroes=`.
+The player is never the victim of an effect, as before, so the innate makes the player's side a little stronger
+and nobody else. The stacking rule that came with it acts for every side ("Stacking").
+
+**The mechanism.** `CareerShareReader` (boundary code) reads the career book and the engine once for each man, at
+his spawn on the main thread: the origin is set (`Mission.cs` line 4213, v1.5.7) before `OnAgentBuild` runs (line
+4391), and is still null in `OnAgentCreated` (line 4082); and the party tables are filled by the main thread, so no hit ever looks up a leader.
+`TroopRoleRuntime.Warm(Agent)` then writes the sum of his own effects and the share into a table by agent reference
+(`_led`, one new `TroopTraits` for each pair of troop kind and share, reused), and the hit hook reads it with
+`EffectTraitsOf`. A man warmed before the gate opens is led too: `Warm` does not test the Role Effects option,
+the hooks do, once a battle (`EffectsLive`). The player's hero is named the general later by the engine and his sum
+is not built again, which holds only because the captain and commander rows have no effect
+(`NoHeroRow_HasAnEffect` pins it). A merge of slice 3 or 4 that adds a stack effect to `TroopTraits` must add it to
+`CareerEffectRules.Add`; `Add_CarriesEveryStackEffectOfTheTraits` fails when it does not.
+
+**The career screen** ends "Active Effects" with "Your career adds to your own hits:" and "Your career adds to the hits
+of your party's soldiers:", each followed by the effect lines of the troop page (`TroopRoleDescriber.CareerLines`). They show only
+with Enable Troop Roles and Enable Role Effects on. The troop page of a soldier is unchanged: it shows the role alone.
+
+**Undo.** Data: delete the `careers` block or one row. Player: Enable Role Effects off. Code: one commit, no migration.
 
 ## Architecture
 
@@ -221,7 +312,7 @@ the effect whole.
 
 | Setting | Default | Effect |
 |---|---|---|
-| Enable Role Effects | on | Every effect above, and their lines on the troop page. Needs Enable Troop Roles. Read when a battle starts |
+| Enable Role Effects | on | Every effect above, and their lines on the troop page, and the career innate and its lines on the career screen. Needs Enable Troop Roles. Read when a battle starts |
 
 ### The troop page
 
@@ -267,6 +358,8 @@ The acceptance rule is [perf-method.md](../ai-includes/perf-method.md) section 8
 |---|---|---|---|
 | Hit, armour read or stun, option off or no row | each such call | one flag test | n/a |
 | Hit, option on | each hit that scores, melee or missile | field tests, one profile read, one lock around a few stores for a role with an effect | 256 hits a frame; a further hit is dropped and counted |
+| Hit by a man a career leads, or by a man who is not led while one is | each such hit | one volatile flag more; when somebody is led, one concurrent dictionary read by agent reference (no lock, no allocation, about 20 ns, ESTIMATE); a led man skips the profile read; a hit that posts and did not post before costs 42 ns (measured in slice 2) | at most 256 x 62 ns = 16 microseconds a frame |
+| Spawn of a man in a campaign battle, with Enable Role Effects on or off | each spawn | one party lookup; with a leader one dictionary read more; for a led man seven to nine reads, one write and two small allocations (the archetype's name, the cultures' enumerator), and one new `TroopTraits` for each pair of troop kind and share | n/a |
 | Armour read | each blow the strike model prices | one more flag test until the mission's first dent, then a few array reads for every blow | n/a |
 | Stun | each blow of a stunning role with its weapon | one roll; one stat model call when the roll wins (1 in 15 to 1 in 20, by culture) | n/a |
 | Frame, nobody hit and nobody who pays | each frame | one clock write, a few reads | n/a |
@@ -287,8 +380,14 @@ calls around it (the victim gate, the health write) are not in these numbers. Wi
 beside them, the same probe gave 42 ns, 20 ns, 82 microseconds (2,000 men who bleed and are shaken) and 140
 microseconds.
 
-**Owed measurements** (the band is UNVERIFIED until then): the rate of melee and missile hits in a battle of 900 to
-1,000 men, the inbox drops, and the A/B with the option on and off. The `taom.troop-roles.effects` line
+The career innate (slice 5) puts more men into the paid lists: slice 2's probe gave 82 microseconds a frame when all
+2,000 men bleed and are shaken, without the engine's setters, and each man pays once a second. The table of led men
+holds about 50 KB for 500 men (ESTIMATE) and is let go at the mission's end. Until then it also holds the engine's
+objects of the led men who died, which the engine itself would let go (their size is UNVERIFIED).
+
+**Owed measurements** (the band is UNVERIFIED until then; never green without a battle): the rate of melee and missile hits in a battle of 900 to
+1,000 men with a led party, the inbox drops, `slowest_ms` and `total_ms` of `taom.troop-roles.effects`, and the A/B with the option on and off.
+If the band is amber, the first cut is `suppress` out of dread's troops: it takes the most men out of the paid list. The `taom.troop-roles.effects` line
 carries `hits`, `dropped`, `slowest_ms` and `total_ms` for it.
 
 ## Key Files
@@ -305,7 +404,11 @@ All under `Main/Features/TroopRoles/` unless a path is given.
 | `Main/Features/DreadAura/Hooks/MoraleShock.cs` | `LossOf`: what a fear costs this man, shared with the signature strikes, the hero abilities and the troll's roar |
 | `Hooks/TroopRoleHooks.Effects.cs` | `NoteMeleeHit`, `NoteMissileHit`, `SunderArmor`, `Knockdown`, `StunKnockdown` |
 | `Hooks/TroopRoleHooks.Poison.cs` | `NoteScoreHit`: a missile goes to the poison and to the effects, a melee hit to the effects |
-| `Hooks/TroopRoleRuntime.cs` | `GoLive`, `EffectsLive`, the store, the two resistance reads of the stun |
+| `Hooks/TroopRoleRuntime.cs` | `GoLive`, `EffectsLive`, the store, the two resistance reads of the stun, `Warm(Agent)` and `EffectTraitsOf` (the led men) |
+| `Domain/CareerEffects.cs` | `CareerTheme`, `CareerEffectsConfig` (which theme a hero and his soldiers take), `CareerEffectRules.Add` |
+| `CareerConfigReader.cs` | The `careers` block of the data |
+| `Hooks/CareerShareReader.cs` | The career book and the party, read once for each man at his spawn |
+| `TroopRoleDescriber.cs` | `CareerLines`, for the end of the career screen's Active Effects |
 | `Hooks/TeamBattleTicker.cs`, `Hooks/TroopRolesMissionLogic.cs` | `TickHits`, the main thread's call of every live frame |
 | `Main/Adapters/CharacterWeaponClasses.cs` | The weapon classes of a character's battle sets, for the stun's line on the page |
 | `Domain/TraitMerge.cs`, `Domain/TraitValidator.cs`, `Domain/TroopTraitsBuilder.cs` | Merge, ranges, the built profile |
@@ -332,7 +435,10 @@ All in `TAOM.Tests/Features/TroopRoles/`. Run them with the filter `FullyQualifi
 - `RoleEffectStoreTests`: the inbox, the payments, the floors of one health and ten morale, stand-down, clear, allocation.
 - `EffectTraitTests`: the JSON rows, the ranges, the merge, the build.
 - `RoleEffectHooksTests`: which hits post, the armour read, every gate of the stun.
-- `RoleEffectChecksTests`: the five check lines, the counts, the three service rules.
+- `RoleEffectChecksTests`: the six check lines, the counts, the three service rules.
+- `CareerConfigTests`, `CareerEffectRulesTests`: the `careers` block and the sum.
+- `ShippedCareerEffectsTests`: the shipped block against the 91 careers, `alignment.json` and `war_pledge.json`.
+- `TAOM.Tests/Features/CareerSystem/CareerScreenVMTests` `ActiveEffects_EndWithTheBattleEffects`: the panel.
 - `RoleEffectRunnerTests`: the flag, the clock that moves with no work, a hit on an agent of no mission.
 - `RoleEffectWiringTests`: the models, the ticker and the mission logic ask the hooks in the right order.
 - `TroopRoleDescriberEffectTests`: the troop page lines.
@@ -346,7 +452,7 @@ All in `TAOM.Tests/Features/TroopRoles/`. Run them with the filter `FullyQualifi
 the default). No new campaign is needed.
 
 1. Custom Battle: berserkers, mace-armed shock infantry and archers against an armoured infantry line with
-   shields. At the battle's end the TAOM log holds five lines, judged by
+   shields. At the battle's end the TAOM log holds six lines, judged by
    `python tools/ingame_verdict.py --issue 1690`:
 
    | Line | Pass | Skip |
@@ -356,13 +462,17 @@ the default). No new campaign is needed.
    | `taom.troop-roles.sunder` | `victims= blows= strongest=` | `reason=none`, `reason=none-used victims=` |
    | `taom.troop-roles.stun` | `rolls= won= stuns=` | `reason=no-rolls`, `reason=none-stunned rolls= won= stuns=` |
    | `taom.troop-roles.morale` | `victims= ticks= morale= strongest= missiles= shields=` | `reason=none`, `reason=none-paid victims=` |
+   | `taom.troop-roles.career` | `heroes= troops= hits=` | `reason=effects-off`, `reason=no-career`, `reason=no-hits heroes= troops=` |
 
    `effects` fails with `reason=stood-down` after a throw in the tick. `stun` fails when a count cannot be true.
    `hits` counts every hit the inbox took, before the main thread refuses a horse, the player, a friend
    or another peer's soldier. A `dropped` above 0 is a fail of the issue's check although its line says
    `result=pass`: the manifest reads the number.
+   In a Custom Battle no career acts: `career` skips with `reason=no-career`. In a campaign the hits of a career's
+   men also reach `bleed`, `sunder` and `morale`, so a pass there no longer speaks for Berserkers, shock troops or orcs
+   alone (their manifest checks say "in a Custom Battle").
 2. The same battle with `Enable Role Effects` off: `effects` skips with `reason=effects-off`, and the
-   other four skip.
+   other five skip.
 3. On the encyclopedia page of `isengard_orc_berserker`, hover the Role line: the bleed line shows 1.5, 6
    and 7.5. On that of `gundabad_sword_warrior`, who carries a mace, it shows the dents and the stun; on that
    of `dg_uruk_warrior`, who has only a sword, the dents and no stun. An orc's page shows the line that begins
@@ -371,7 +481,19 @@ the default). No new campaign is needed.
    many men of the line rout. Keep `Enable Culture Doctrine` off (its default): with it on, dwarves, elves and
    Isengard never rout. The issue's `morale` check passes only with `missiles=` and `shields=` above 0. A second
    short battle, orcs with no archers on the field, reaches the `morale-blows` check.
-5. OWED: one Long Defeat defence and one `helms_deep_defend` story mission, each with the option on and off,
+5. Careers, with a save from before this build (it also proves that no save data changed), both options on.
+   a. The career screen: "Active Effects" ends with "Your career adds to your own hits:" and "Your career adds to the
+   hits of your party's soldiers:", each with its sentence and numbers. Scroll to the end: nothing is cut off. A person must look.
+   b. Gondor, an infantry career, a party of line infantry with no shock troops, against a lord: `career` passes with
+   `heroes=1`, `troops=` about the men he fielded (reinforcements count) and `hits` above 0, and the log's `sunder` line
+   has victims. `hits=` counts the hits that the share itself adds to: here blows, not arrows.
+   The manifest's `sunder` check itself passes in a Custom Battle only.
+   c. Harad or Umbar with no orc, no archer and nobody who throws on either side: `morale` passes with `missiles=0`. That is the dread
+   of men.
+   d. One of these with 900 to 1,000 men: `slowest_ms` and `total_ms` of `effects`, and the A/B with the option on and
+   off. That is the verdict on the cost, and the routs on both sides are the verdict on the morale numbers.
+   e. Co-op, owed: one session with two players, where no hit may be paid twice.
+6. OWED: one Long Defeat defence and one `helms_deep_defend` story mission, each with the option on and off,
    because only their defenders can be worn down. Winged Terror stops at 35 morale in The Long Defeat so that routs
    do not cascade ([phase2-plan.md](long-defeat/phase2-plan.md), D7). This drain stops at 10, so a higher floor in
    these modes is the lever if the walls break too soon.
@@ -391,7 +513,7 @@ the default). No new campaign is needed.
 | Puncture | `spear`, `pike` | a melee hit on a rider or his horse | horse 10 percent slower; the rider bleeds 0.5 a second | 20 percent; 1 a second | 4; 6 | 3 |
 | Harried | `skirmisher` | a thrown weapon's hit | 5 percent slower | 15 percent | 4 | 3 |
 | Shield wall | `shieldbearer` | each shieldbearer beside him | missile ward 0.05 more | 0.15, total at most 0.75 | n/a | 4 |
-| Career effects | heroes, and the troops they lead | as the role's own | by career theme | n/a | n/a | 5 |
+| Career effects | heroes, and the troops they lead | as the role's own | by career theme | n/a | n/a | 5, built (see Careers) |
 
 **Open points**, from the outside design review of 2026-12-02 (Gemini). Each one is a claim to check
 against the code before its slice starts:
@@ -405,8 +527,12 @@ against the code before its slice starts:
 - **Shield wall (slice 4).** The neighbour count needs a budget for each formation and a value the
   damage thread can read without a lock. Rivendell's heavy shieldbearers already reach the 0.75 limit of
   the missile ward.
-- **Careers (slice 5).** A profile is shared by every agent of a character, so a career's share needs a
-  table for each agent, filled when he spawns. There are 91 careers.
+- **Careers (slice 5), built.** A profile is shared by every agent of a character, so a career's share is a
+  table for each agent, filled when he spawns. Slice 3 gets a theme for the javelin careers (`pezarsani_javelineer`,
+  `shaghana_chatak_javelineer`, `abanissa_jiret_javelineer`) as `heroByCareer` rows, and its new fields in `CareerEffectRules.Add`.
+  Slice 4's shield wall is no effect of a hit, so the `careers` block does not carry it. A choice by the player
+  (fork options through the generator) would need new passive types, labels in 12 languages and higher tree
+  versions with refunds: only if he asks.
 - **Seen in play.** A bleed shows only as a health bar that falls. A small burst of blood on a payment
   (`Agent.CreateBloodBurstAtLimb`) is an idea; its cost was not read.
 
@@ -415,6 +541,10 @@ cost the most of any effect.
 
 ## Changelog
 
+- 2026-12-02: slice 5 (#1690). The career innate: the `careers` block of `troop_roles.json`, `CareerShareReader`, the table of
+  led men in `TroopRoleRuntime`, the sixth check line `taom.troop-roles.career`, and the two groups of lines on the career screen.
+  The stacking rule changed for every side: a hit with at least three quarters of the value held keeps it alive.
+  Not played yet: the frame cost and the morale numbers are UNVERIFIED.
 - 2026-12-02: slice 2 (#1690). One morale stack on the victim: suppressing fire for the five archer roles and
   `demoralize` for the orc, goblin and Uruk races; the fifth check line; two lines on the troop page;
   `MoraleShock.LossOf` taken out of `Apply`.

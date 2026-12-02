@@ -262,6 +262,15 @@ public sealed class TroopRoleSnapshot
     /// <summary>Those of them that a shield stopped.</summary>
     public long SuppressShields { get; set; }
 
+    /// <summary>Heroes a career led in this mission (#1690 slice 5): the player, another co-op player, or a former main hero.</summary>
+    public long CareerHeroes { get; set; }
+
+    /// <summary>Soldiers a career led in this mission, reinforcements included.</summary>
+    public long CareerTroops { get; set; }
+
+    /// <summary>Hits of the men a career led that the inbox took and the career's share adds to: a blow, a missile, or both, by the theme.</summary>
+    public long CareerHits { get; set; }
+
     /// <summary>Blows a set spear raised the damage of (#1652 slice 10).</summary>
     public long SetBlows { get; set; }
 

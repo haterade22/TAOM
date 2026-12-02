@@ -33,12 +33,23 @@ public class RoleEffectWiringTests
 
         var cheap = body.IndexOf("isBlocked || isSiegeEngineHit");
         var synthetic = body.IndexOf("CustomAttacksUtils.IsRegisteringSyntheticBlow");
-        var profile = body.IndexOf("runtime.ProfileOf(attacker.Character)");
+        var profile = body.IndexOf("runtime.EffectTraitsOf(attacker, out var share)");
         var post = body.IndexOf("runtime.Effects.Post(");
+        StringAssert.Contains(body, "share is { HasMeleeEffect: true }", "a career hit is one the share adds to");
         Assert.IsTrue(cheap >= 0 && synthetic > cheap && profile > synthetic && post > profile);
         Assert.IsFalse(Regex.IsMatch(body, @"\bnew\b"), "no allocation in a hit callback");
         foreach (var native in new[] { "IsEnemyOf", "IsFriendOf", "IsActive()", "IsHuman", "IsMount", "Position", ".Health =" })
             Assert.IsFalse(body.Contains(native), native + " is an engine call or a write: the main thread asks it at the drain");
+    }
+
+    [TestMethod]
+    public void EffectTraitsOf_OnlyReads()
+    {
+        var body = Body(Source(Hooks + "TroopRoleRuntime.cs"), "internal TroopTraits EffectTraitsOf(");
+
+        Assert.IsFalse(Regex.IsMatch(body, @"\bnew\b"), "no allocation on the hit thread");
+        Assert.IsFalse(body.Contains("Origin"), "the leader is looked up at the spawn, on the main thread, never at a hit");
+        Assert.IsFalse(body.Contains("lock"), "a concurrent read, no lock");
     }
 
     [TestMethod]
@@ -47,7 +58,7 @@ public class RoleEffectWiringTests
         var body = Body(Source(Hooks + "TroopRoleHooks.Effects.cs"), "private static void NoteMissileHit(");
 
         var cheap = body.IndexOf("isSiegeEngineHit || CustomAttacksUtils.IsRegisteringSyntheticBlow");
-        var profile = body.IndexOf("runtime.ProfileOf(attacker.Character)");
+        var profile = body.IndexOf("runtime.EffectTraitsOf(attacker, out var share)");
         Assert.IsTrue(cheap >= 0 && profile > cheap && body.IndexOf("runtime.Effects.Post(") > profile);
         Assert.IsFalse(Regex.IsMatch(body, @"\bnew\b"), "no allocation in a hit callback");
         foreach (var native in new[] { "IsEnemyOf", "IsFriendOf", "IsActive()", "IsHuman", "IsMount", "Position", "Morale(" })
@@ -64,6 +75,19 @@ public class RoleEffectWiringTests
 
         var module = Source("Main/Features/TroopRoles/TroopRolesModule.cs");
         StringAssert.Contains(module, "runtime.MoraleLossOf = (victim, fear) => MoraleShock.LossOf(victim, fear, MissionGameModels.Current?.BattleMoraleModel, careers.Value, dread.Value);");
+    }
+
+    [TestMethod]
+    public void TheCareerShare_ReachesTheSpawn_TheMissionEndAndTheCareerScreen()
+    {
+        StringAssert.Contains(Source("Main/Features/TroopRoles/TroopRolesModule.cs"), "runtime.CareerShareOf = agent => shares.Value.ShareOf(agent);",
+            "without it nobody is led, and the check line reads like a Custom Battle's");
+        var end = Source(Hooks + "TroopRoleMissionEnd.cs");
+        StringAssert.Contains(end, "snapshot.CareerHeroes = runtime.LedHeroes;");
+        StringAssert.Contains(end, "snapshot.CareerTroops = runtime.LedTroops;");
+        var screen = Source("Main/Features/CareerSystem/UI/GauntletCareerScreen.cs");
+        StringAssert.Contains(screen, "var shares = _careerShares.SharesOf(heroId);");
+        StringAssert.Contains(screen, "return _roleDescriber.CareerLines(shares.Hero, shares.Troops);");
     }
 
     [TestMethod]

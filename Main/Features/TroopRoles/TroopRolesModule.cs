@@ -57,6 +57,7 @@ internal sealed class TroopRolesModule : TaomFeatureModule
         registrator.Register<TroopRoleDescriber>(Reuse.Singleton);
         registrator.Register<TroopRoleTelemetry>(Reuse.Singleton);
         registrator.Register<TroopRoleRuntime>(Reuse.Singleton);
+        registrator.Register<CareerShareReader>(Reuse.Singleton);
         registrator.Register<PlayerFormationService>(Reuse.Singleton);
         registrator.Register<SpawnAssignmentRuntime>(Reuse.Singleton);
     }
@@ -68,6 +69,8 @@ internal sealed class TroopRolesModule : TaomFeatureModule
         runtime.RaceKnockDownFactorOf = race => races.Resolve(race).KnockdownResistanceMultiplier;
         var careers = resolver.Resolve<Lazy<ICareerAgentStatService>>();
         var dread = resolver.Resolve<Lazy<IDreadRegistry>>();
+        var shares = resolver.Resolve<Lazy<CareerShareReader>>();
+        runtime.CareerShareOf = agent => shares.Value.ShareOf(agent);
         runtime.MoraleLossOf = (victim, fear) => MoraleShock.LossOf(victim, fear, MissionGameModels.Current?.BattleMoraleModel, careers.Value, dread.Value);
         TroopRoleHooks.Runtime = runtime;
         StaminaHooks.RoleMultipliers = TroopRoleHooks.StaminaOf;

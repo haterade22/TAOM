@@ -123,7 +123,7 @@ public sealed class TroopRolesMissionLogic : MissionLogic
     {
         if (agent == null || !agent.IsHuman)
             return;
-        _runtime.Warm(agent.Character);
+        _runtime.Warm(agent);
         _pulse.TryRegister(agent, Mission.CurrentTime);
     }
 

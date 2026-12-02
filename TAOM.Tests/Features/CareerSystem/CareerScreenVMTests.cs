@@ -382,6 +382,38 @@ public class CareerScreenVMTests
     }
 
     [TestMethod]
+    public void ActiveEffects_EndWithTheBattleEffects()
+    {
+        SetupHeroWithCareer();
+        StubMaxChoices(10);
+        string askedFor = null;
+        var vm = new CareerScreenVM(_dataService, _registry, _passiveService, _configProvider, _logger, "hero1", 5, () => _closeCalled = true,
+            battleEffectLines: heroId =>
+            {
+                askedFor = heroId;
+                return new[] { "Your career adds to your own hits:", "Dents armour: 7.5%" };
+            });
+
+        Take(vm, "wb_brut_p1"); // Damage 0.1
+
+        Assert.AreEqual("hero1", askedFor);
+        CollectionAssert.AreEqual(new[] { "+10% damage", "Your career adds to your own hits:", "Dents armour: 7.5%" }, vm.PassiveEffectLines.Select(l => l.LineText).ToList(),
+            "the battle lines follow the passives");
+    }
+
+    [TestMethod]
+    public void ActiveEffects_WithNoDelegate_AreAsBefore()
+    {
+        SetupHeroWithCareer();
+        StubMaxChoices(10);
+        var vm = CreateVM();
+
+        Take(vm, "wb_brut_p1");
+
+        CollectionAssert.AreEqual(new[] { "+10% damage" }, vm.PassiveEffectLines.Select(l => l.LineText).ToList());
+    }
+
+    [TestMethod]
     public void ActiveEffects_TakenKeystone_ListsItsDescription()
     {
         SetupHeroWithCareer();

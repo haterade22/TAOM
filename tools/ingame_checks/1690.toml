@@ -1,6 +1,6 @@
 # In-game checks for #1690 (role effects, slice 1: the bleed of Berserkers, the dented armour and the stun of Shock
-# Infantry; slice 2: the drain on morale of missiles and of orcs' blows), read by tools/ingame_verdict.py. Design: docs/features/role-effects.md.
-# The lines come from Main/Features/TroopRoles/TroopRoleChecks.cs (Effects, Bleed, Sunder, Stun, Morale) at a mission's end when
+# Infantry; slice 2: the drain on morale of missiles and of orcs' blows; slice 5: the career innate), read by tools/ingame_verdict.py. Design: docs/features/role-effects.md.
+# The lines come from Main/Features/TroopRoles/TroopRoleChecks.cs (Effects, Bleed, Sunder, Stun, Morale, Career) at a mission's end when
 # the troop roles gate was open; the key is the mission's serial, so each battle writes its own.
 # effects: hits= the hits, melee and missile, of a role with an effect that the inbox took, before the main thread refuses a horse, the
 #   player, a friend or another peer's soldier (so bleed and sunder can be none beside hits above 0), dropped= the hits a
@@ -19,6 +19,11 @@
 #   man's rank, race, role and leader lessened it, strongest= the highest morale a second any stack held before that,
 #   missiles= the missile hits of a suppressing role that the inbox took, shields= how many of them a shield stopped.
 #   Skip reasons: none, none-paid victims=.
+# career (slice 5): heroes= and troops= the men a career led at their spawn (the player's hero, and the soldiers of his party, reinforcements
+#   included), hits= the hits of those men that the effect inbox took and to which the career's own share added an effect. Skip reasons: effects-off, no-career (nobody is
+#   led: a Custom Battle, or a party whose leader has no career), no-hits heroes= troops=. In a campaign the hits of a career's men also reach the
+#   bleed, sunder and morale lines above, so those four checks read one battle at a time (scope) and pass only beside
+#   a career line that says no-career: a Custom Battle, where a pass speaks for the roles alone.
 issue = 1690
 title = "Role effects: bleed, dented armour, stun and the drain on morale"
 fixed_in = "32c8e754e"   # trunk before the feature: the manifest ships with the emitter, and an older build writes no such line
@@ -34,16 +39,18 @@ absence = "not-reached"
 
 [[check]]
 id = "taom.troop-roles.bleed"
-needs = "a battle in which Berserkers land melee hits on AI soldiers who live on for a second"
+scope = '\[Check\] id=taom\.troop-roles\.armed '
+needs = "a battle fought in a Custom Battle, where no career acts, in which Berserkers land melee hits on AI soldiers who live on for a second"
 reached = ['\[Check\] id=taom\.troop-roles\.bleed result=pass']
-pass = ['\[Check\] id=taom\.troop-roles\.bleed result=pass victims=[1-9][0-9]* ticks=[1-9][0-9]* health=[0-9.]+ strongest=[0-9.]+$']
+pass = ['\[Check\] id=taom\.troop-roles\.bleed result=pass victims=[1-9][0-9]* ticks=[1-9][0-9]* health=[0-9.]+ strongest=[0-9.]+$', '\[Check\] id=taom\.troop-roles\.career result=skip reason=no-career']
 absence = "not-reached"
 
 [[check]]
 id = "taom.troop-roles.sunder"
-needs = "a battle in which Shock Infantry land melee hits on armoured AI soldiers"
+scope = '\[Check\] id=taom\.troop-roles\.armed '
+needs = "a battle fought in a Custom Battle, where no career acts, in which Shock Infantry land melee hits on armoured AI soldiers"
 reached = ['\[Check\] id=taom\.troop-roles\.sunder result=pass']
-pass = ['\[Check\] id=taom\.troop-roles\.sunder result=pass victims=[1-9][0-9]* blows=[1-9][0-9]* strongest=[0-9.]+$']
+pass = ['\[Check\] id=taom\.troop-roles\.sunder result=pass victims=[1-9][0-9]* blows=[1-9][0-9]* strongest=[0-9.]+$', '\[Check\] id=taom\.troop-roles\.career result=skip reason=no-career']
 absence = "not-reached"
 
 [[check]]
@@ -56,16 +63,26 @@ absence = "not-reached"
 
 [[check]]
 id = "taom.troop-roles.morale"
-needs = "a battle in which archers or crossbowmen hit AI soldiers who carry shields, with no orc, goblin or Uruk on the field, so that a pass speaks for the missiles"
+scope = '\[Check\] id=taom\.troop-roles\.armed '
+needs = "a battle fought in a Custom Battle, where no career acts, in which archers or crossbowmen hit AI soldiers who carry shields, with no orc, goblin or Uruk on the field, so that a pass speaks for the missiles"
 reached = ['\[Check\] id=taom\.troop-roles\.morale result=pass .* missiles=[1-9]']
-pass = ['\[Check\] id=taom\.troop-roles\.morale result=pass victims=[1-9][0-9]* ticks=[1-9][0-9]* morale=[0-9.]+ strongest=[0-9.]+ missiles=[1-9][0-9]* shields=[1-9][0-9]*$']
+pass = ['\[Check\] id=taom\.troop-roles\.morale result=pass victims=[1-9][0-9]* ticks=[1-9][0-9]* morale=[0-9.]+ strongest=[0-9.]+ missiles=[1-9][0-9]* shields=[1-9][0-9]*$', '\[Check\] id=taom\.troop-roles\.career result=skip reason=no-career']
 absence = "not-reached"
 
 [[check]]
 id = "taom.troop-roles.morale-blows"
-needs = "a battle in which orcs, goblins or Uruks land melee hits on AI soldiers and nobody on either side is an archer, so that a pass speaks for the blows"
+scope = '\[Check\] id=taom\.troop-roles\.armed '
+needs = "a battle fought in a Custom Battle, where no career acts, in which orcs, goblins or Uruks land melee hits on AI soldiers and nobody on either side is an archer, so that a pass speaks for the blows"
 reached = ['\[Check\] id=taom\.troop-roles\.morale result=pass .* missiles=0 shields=0$']
-pass = ['\[Check\] id=taom\.troop-roles\.morale result=pass victims=[1-9][0-9]* ticks=[1-9][0-9]* morale=[0-9.]+ strongest=[0-9.]+ missiles=0 shields=0$']
+pass = ['\[Check\] id=taom\.troop-roles\.morale result=pass victims=[1-9][0-9]* ticks=[1-9][0-9]* morale=[0-9.]+ strongest=[0-9.]+ missiles=0 shields=0$', '\[Check\] id=taom\.troop-roles\.career result=skip reason=no-career']
+absence = "not-reached"
+
+[[check]]
+id = "taom.troop-roles.career"
+needs = "a campaign battle with Enable Troop Roles and Enable Role Effects on, fought by a hero who has a career, at the head of a party of soldiers, against a lord; a pass says how many men were led and how many of their hits the career's own share added an effect to"
+reached = ['\[Check\] id=taom\.troop-roles\.career result=pass']
+pass = ['\[Check\] id=taom\.troop-roles\.career result=pass heroes=[1-9][0-9]* troops=[1-9][0-9]* hits=[1-9][0-9]*$']
+fail = ['\[TroopRoles\] the career share of a man could not be read']
 absence = "not-reached"
 
 [[human]]
@@ -75,7 +92,10 @@ claim = "#1690: on the troop page of a Berserker the hover of the Role line show
 claim = "#1690 slice 2: the Role hover of anduinvale_woodman_archer shows the 'Suppressing fire' line (1.5 morale a second for 6 s, up to 4.5) and that of a troop of the race uruk_hai the 'Demoralises' line (1 for 6 s, up to 4); with Enable Role Effects off neither shows. In a custom battle of archers against infantry, judge whether men who stand under fire waver sooner and whether too many rout, with Enable Culture Doctrine off (its default), because with it on dwarves, elves and Isengard never rout. A Custom Battle routs men sooner than a campaign does, so settle the numbers in a campaign battle: they are start values."
 
 [[human]]
-claim = "#1690 slice 2: one defence of The Long Defeat and one of the story mission helms_deep_defend, each with Enable Role Effects on and off. The attackers of both modes never panic, so only the defenders can be worn down. Compare how many defenders rout, and judge whether the wall breaks too soon (docs/features/role-effects.md, 'How to verify in game', step 5)."
+claim = "#1690 slice 2: one defence of The Long Defeat and one of the story mission helms_deep_defend, each with Enable Role Effects on and off. The attackers of both modes never panic, so only the defenders can be worn down. Compare how many defenders rout, and judge whether the wall breaks too soon (docs/features/role-effects.md, 'How to verify in game', step 6)."
 
 [[human]]
 claim = "#1690: in a custom battle with the option on, a man hit by a Berserker loses health between blows without a hit reaction, and nobody dies of it. Judge whether the effects can be felt in play; the numbers are start values (docs/features/role-effects.md, 'Balance')."
+
+[[human]]
+claim = "#1690 slice 5: with a save from before this build, a hero who has a career opens the career screen, and 'Active Effects' ends with the line 'Your career adds to your own hits:' and then 'Your career adds to the hits of your party's soldiers:', each followed by its effect lines with their numbers (a Gondor infantry career shows the dent for the hero and a smaller one for the soldiers; a Harad or Umbar career shows the troops' dread). Scroll to the end of the panel: nothing is cut off. With Enable Role Effects off the two groups are gone. A person must look; no log line proves the panel."

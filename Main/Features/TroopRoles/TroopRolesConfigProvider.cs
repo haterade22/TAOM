@@ -129,6 +129,8 @@ public class TroopRolesConfigProvider : ITroopRolesConfigProvider
         BaneConfigReader.Read(hand, config.Banes, (section, name, problem) => Skip(config, section, name, problem));
         AssassinConfigReader.Read(hand, config, (member, traits) => ReadTraits(member, traits, AssassinConfigReader.Section, config),
             (section, name, problem) => Skip(config, section, name, problem));
+        CareerConfigReader.Read(hand, config.Careers, (member, traits) => ReadTraits(member, traits, CareerConfigReader.Section, config),
+            (section, name, problem) => Skip(config, section, name, problem));
         WarMachineMountReader.Read(hand, config.WarMachineMounts, (section, name, problem) => Skip(config, section, name, problem));
     }
 

@@ -105,6 +105,33 @@ public class TroopRoleDescriber
         return lines;
     }
 
+    /// <summary>
+    /// What a career adds to a hero's own hits and to those of the soldiers of his party (#1690 slice 5), for the career screen: each group a heading and then the effect lines, the same
+    /// lines the troop page gives a role (<see cref="AddEffects"/>), with every weapon counted. Empty with the troop roles or the role effects off, and for a group the career gives no share.
+    /// </summary>
+    public IReadOnlyList<string> CareerLines(TroopTraits? hero, TroopTraits? troops)
+    {
+        var lines = new List<string>();
+        if (!_settings.Enabled || !_settings.RoleEffectsEnabled)
+            return lines;
+        AddCareerGroup(lines, hero, "{=taom_career_battle_hero}Your career adds to your own hits:");
+        AddCareerGroup(lines, troops, "{=taom_career_battle_troops}Your career adds to the hits of your party's soldiers:");
+        return lines;
+    }
+
+    private static void AddCareerGroup(List<string> lines, TroopTraits? traits, string heading)
+    {
+        if (traits == null)
+            return;
+        var effects = new List<TextObject>();
+        AddEffects(effects, traits, ulong.MaxValue);
+        if (effects.Count == 0)
+            return;
+        lines.Add(new TextObject(heading).ToString());
+        foreach (var effect in effects)
+            lines.Add(effect.ToString());
+    }
+
     public TextObject WeightText(TroopRoleWeight weight)
     {
         switch (weight)

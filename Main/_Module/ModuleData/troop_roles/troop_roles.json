@@ -644,5 +644,28 @@
       "urukhai_berserker", "urukhai_nazg_hai", "urukhai_veterancrossbowman",
       "wainrider_raider_chariot", "wainrider_sun_chariot", "wainrider_swift_chariot", "wainrider_war_chariot", "wainrider_warlord_chariot"
     ]
+  },
+  "careers": {
+    "_note": "#1690 slice 5. What a career adds to the hits of its hero and of the soldiers of his party, on top of their own role. Hero: 1.5 of the role's row. Soldiers: 0.2 of it for bleed, sunder and suppress, 0.5 for demoralize, which needs a blow that wounds. heroByCareer wins over byArchetype for the hero. troopsByCulture wins for the soldiers, by a culture of the career, not by the soldier's own.",
+    "themes": {
+      "wounds": { "hero": { "bleed": { "step": 1.5, "cap": 7.5, "seconds": 6 } }, "troops": { "bleed": { "step": 0.2, "cap": 1, "seconds": 6 } } },
+      "dents": { "hero": { "sunder": { "step": 7.5, "cap": 37.5, "seconds": 8 } }, "troops": { "sunder": { "step": 1, "cap": 5, "seconds": 8 } } },
+      "volley": { "hero": { "suppress": { "step": 2.2, "cap": 6.6, "seconds": 6 } }, "troops": { "suppress": { "step": 0.3, "cap": 0.9, "seconds": 6 } } },
+      "dread": {
+        "hero": { "demoralize": { "step": 1.5, "cap": 6, "seconds": 6 } },
+        "troops": { "demoralize": { "step": 0.5, "cap": 2, "seconds": 6 }, "suppress": { "step": 0.3, "cap": 0.9, "seconds": 6 } }
+      }
+    },
+    "byArchetype": { "Infantry": "dents", "TwoHanded": "dents", "Ranged": "volley", "Cavalry": "wounds" },
+    "troopsByCulture": {
+      "mordor": "dread", "isengard": "dread", "gundabad": "dread", "dolguldur": "dread", "goblin": "dread", "mistymountainorcs": "dread", "bluecraig": "dread",
+      "empire": "dread", "khuzait": "dread", "aserai": "dread", "battania": "dread", "umbar": "dread", "shaghana": "dread", "abanissa": "dread",
+      "rhudaur": "dread"
+    },
+    "heroByCareer": {
+      "mahud_beast_rider": "dread", "shaghana_beast_rider": "dread", "abanissa_ivory_rider": "dread", "warg_scout": "dread", "fell_rider": "dread",
+      "tribesman_of_jelut": "wounds", "shaghana_zajana_tribesman": "wounds", "abanissa_house_guard": "wounds", "uruk_berserker": "wounds", "cave_troll_master": "wounds",
+      "goblin_troll_driver": "wounds", "misty_troll_goad": "wounds", "craig_pit_driver": "wounds", "shadow_warrior": "wounds"
+    }
   }
 }
