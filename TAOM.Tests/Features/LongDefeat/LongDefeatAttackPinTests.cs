@@ -56,6 +56,15 @@ public class LongDefeatAttackPinTests
     }
 
     [TestMethod]
+    public void ANewBreachTactic_LogsTheCountThatVanillaTestsForItsOneLaneAssault()
+    {
+        var body = Body(Source(Field), "public void RefreshAttackerTactic()");
+        At(body, "team.QuerySystem.AllyUnitCount");
+        At(body, "vanilla one-lane shock assault expected: {(alive <= 100 ? \"yes\" : \"no\")}");
+        Assert.IsTrue(At(body, "[LongDefeat][Tactic] new TacticBreachWalls: attackers alive") < At(body, "SetOnlyTactic(team, new TacticBreachWalls(team))"));
+    }
+
+    [TestMethod]
     public void ThePlayersSideTeam_IsTheAttackerTeamOnlyWhenItIsThePlayersTeam_ElseTheDefenderTeam_AndNothingElseReadsPlayerTeam()
     {
         var side = Expression(Source(Field), "private Team PlayerSideTeam =>");

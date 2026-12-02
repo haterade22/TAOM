@@ -834,6 +834,7 @@ reason.
 | `FellFoesMissionLogic` | Unsafe | Not added. Mike kept the stand-down on 2026-10-19 (`FellFoesWiringTests`); co-op has no "stopped fleeing" message, so a rally would not replicate. |
 | `LostFootingMissionLogic` | Unsafe | Not added. It reuses Fell Foes' gate (`LostFootingModule`). |
 | `StagedSiegeMissionBehavior` | Unsafe | Not added. A staged siege moves flags, gates, a defender detachment and the reinforcement timer, none of which replicate to the other peers; the behavior also arms only on a non-client wall assault. |
+| `SiegeGateLinkMissionBehavior` | Unsafe | Not added ([Siege gate link](siege-gate-link.md)). It gives AI soldiers scripted positions and a gate target. Only the battle host may order them, and TAOM's agent-ownership probe does not name the battle host. The engine's client and replay check alone does not cover a co-op guest. A verified battle-host binding and a replicated order remain owed. |
 | `TrainingWavesMissionLogic` | Unsafe | Not added ([Training Waves](training-waves.md)). A wave run spawns the player's body and a team of fighters on the peer that runs it, and moves the player's gold and the town's coffers through the stake, the payout and the forfeit; none of that replicates. The offer is also closed in a session by `CoopSessionPolicy.IsSinglePlayerAuthority`, so the logic would have no run to drive. |
 | `CultureDoctrineMissionLogic` | Local | Added everywhere, no check. Tactics move only AI-controlled agents, and on a guest the host's AI teams are puppets (`Controller` `None`), so a tactic has no agent of the host's to move there. The per-unit riding and firing orders it sets (`Formation.RidingOrder`, `FiringOrder`) only set values. Not checked in game: see the owed list. |
 | `BehaviorTreeMissionLogic` | AgentOwner | The tree seam: `BehaviorTreeAgentComponent.TickOnMissionThread` skips `RunTree` when the agent is not owned, and restarts its cadence, which throttles only a tree whose delay is 1000 ms or more (see Cost above). Every row below marked "tree seam" is covered by it. |
@@ -874,7 +875,7 @@ reason.
 
 | Test class | What it holds |
 |---|---|
-| `CoopMissionRolePolicyTests` | The truth table, table coverage, `Table_UnsafeSet_IsExactlyTheNineDroppedInASession`, `Table_CultureDoctrine_IsLocalAndNotGated`. |
+| `CoopMissionRolePolicyTests` | The truth table, table coverage, `Table_UnsafeSet_IsExactlyTheTenDroppedInASession`, `Table_CultureDoctrine_IsLocalAndNotGated`. |
 | `CoopMissionAuthorityTests` | The bind, the three registry states, the mount-to-rider rule, the per-mission resolve, live answers, `Decide_CleanBind_LogsNoWarning`, and the failure paths: `Decide_TypeFinderThrows_FallsBackToControllerAndWarnsOnce`, `Decide_RegistryMemberRenamed_FallsBackToControllerAndWarnsOnce`, registry resolve throws, rider probe throws, a null agent in a session, a registry that throws in two missions (two warnings), and `LinkFor_BehaviorEnumerationAlwaysThrows_DoesNotReArmTheWarning`. |
 | `CoopMissionOwnershipTests` | The static face, including a resolver that returns null. |
 | `CoopMissionBindingTests` | Loads the installed Coop DLLs (skipped when absent) and asserts the members `CoopMissionAuthority` binds still exist with the shapes it expects, plus the two `CoopSessionProvider` members. |

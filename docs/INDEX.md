@@ -153,6 +153,7 @@ Codex, Claude, Kimi and other models use the same policy and evidence records.
 - See also: [taom-map-settlement-naming](reference/taom-map-settlement-naming.md) for why the live `TAOM_Map` `settlements.xml` is the only settlement file
 
 ### Sieges
+- [siege-gate-link](features/siege-gate-link.md): on listed siege scenes a small AI squad breaks the closed inner gate with its own blows after the outer gate falls (#1687)
 - [siege](features/siege.md) — vanilla siege overrides
 - [siege-defense](features/siege-defense.md) — watched-faction siege defense events with CampaignTime deadline
 - [siege-trebuchets](features/siege-trebuchets.md) — TaomSiegeEventModel: defender Trebuchet option
