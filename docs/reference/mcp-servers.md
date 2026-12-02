@@ -15,6 +15,7 @@
 | **blender** | Local (`E:\repos\TAOM` only) | Live Blender session for creature animation ([workflow](../ai-includes/creature-animation-blender-mcp-workflow.md)) and mesh work (session rules: [`/blender-asset`](../../.claude/skills/blender-asset/SKILL.md)) | `~/.claude.json` |
 | **substance-painter** | Local (`E:\repos\TAOM` only) | Live Substance Painter session for texturing | `~/.claude.json` |
 | **davinci-resolve** | User | DaVinci Resolve control; machine-local, no TAOM skill, agent or rule calls it | `~/.claude.json` |
+| **claude-in-chrome** | Browser extension (desktop: Microsoft Edge) | Drives Mike's own browser, with his logins, for jobs only a web page does ([below](#claude-in-chrome-browser)) | the extension, signed in to claude.ai |
 
 **Removed 2026-09-29: `github`, `git`, `filesystem`.** None was called by any TAOM skill, agent or rule; each
 duplicated a tool with gates of its own (`gh`, which is authenticated; git through Bash, where the git
@@ -37,9 +38,27 @@ worktree, check `/mcp` inside the session (a shell's `claude mcp list` resolves 
 
 The `imagine` server (`https://mcp.imagine.art`, HTTP, in `.mcp.json`) is the default source of 2D art for new features: building and map-bar icons, UI sprites, popup illustrations. Do not block a feature on hand-made art. Check first that the server is authorized: it needs a sign-in, and on 2026-10-18 a VS Code session had to run `/mcp` and authorize the connector before its tools worked. If it is still unauthorized, tell Mike.
 
-- **Uploads.** The `request_image_upload` widget does not render in the Claude Code VS Code extension, and `user_upload` wants base64 far too large to send inline. Mike uploads on the ImagineArt website; `list_assets` (with `service="user"`) then returns each upload's `mediaUrl` (`https://asset.imagine.art/processed/<id>`) for `generate_image`'s `image_url`. Identify a file by the width, height and size it reports, and fetch the `mediaUrl` to confirm a pixel match before spending a generation. The organisation id is internal: never write it in a doc, issue or commit.
+- **Uploads.** The `request_image_upload` widget does not render in the Claude Code VS Code extension, and `user_upload` wants base64 far too large to send inline. Mike uploads on the ImagineArt website (an upload there through the browser extension is untested); `list_assets` (with `service="user"`) then returns each upload's `mediaUrl` (`https://asset.imagine.art/processed/<id>`) for `generate_image`'s `image_url`. Identify a file by the width, height and size it reports, and fetch the `mediaUrl` to confirm a pixel match before spending a generation. The organisation id is internal: never write it in a doc, issue or commit.
 - **One reference image per layout.** To trace a layout, give the structure picture as the only `image_url` and describe the style in the prompt. On 2026-09-30, with a style picture as a second reference, nano-banana-pro copied that picture's geography (97 percent of the coast within 30 of 1600 units); with the guide alone it traced it (97 percent within 2.3). gpt-image-2 traced too, but looser (10.8) and darker. Measure alignment instead of judging by eye; the atlas parchment used `E:\LOTRAOMAssets\atlas_parchment\scripts\atlas_measure.py`.
 - **Provenance.** Record every generation in a `provenance.json` beside the files (model, asset id, prompt), as `tools/realm_border_art/provenance.json` does.
+
+## claude-in-chrome (browser)
+
+The Claude browser extension runs in Mike's browser on the desktop (Microsoft Edge since 2026-12-01) and uses the logins he has there: git.lotraom.com, GitHub, the ImagineArt website. A server earns its slot only when a CLI cannot do the job (above), so use it only where a web page is the one route:
+
+- **Forgejo settings at git.lotraom.com.** SSH can push but cannot create a repo or read or change settings, and this machine has no Forgejo API token. The browser reads webhooks, deploy keys, collaborators, units and branch rules, and can set them.
+- **Pages behind a login** that no CLI reaches, and any check of what a web page actually shows.
+
+Rules:
+
+- **Read freely; change only on Mike's word for that change.** Saving a setting, creating or renaming a repo, adding a person or submitting a form each needs his request in chat. Never type a password, token or key into a page, and never take the saved git credential out of the credential store for a script of your own.
+- **Read a setting back after you save it.** Open the saved page again and confirm each value.
+- **Start with `tabs_context_mcp`.** "Browser extension is not connected" means the extension is off or signed out. A 401 in the extension means its claude.ai login expired: Mike logs out and in again on claude.ai (2026-12-01). Do not wait on it: give Mike the page and the steps to do by hand.
+
+Forgejo traps found on 2026-12-01:
+
+- **A branch rule's "Protected branch name pattern" is the branch it protects.** The old `lotraom-assets` rule was saved with the pattern `Push Rules`, so it protected no branch and `main` stayed open to every writer. The pattern for the main branch is `main`.
+- **An empty repo has no branch settings:** `settings/branches` gives 404, and the Pull requests tab is hidden, until the first push.
 
 ## Denied write tools
 
