@@ -226,6 +226,7 @@ measured the wider turn yet.
 | `tools/verify_mount_assets.py chariot`, gate `chariot-body` | The rig's two skeletons, the tag on each gait clip, and every clip a mount or rider row names |
 | `tools/audit_mount_parity.py` section F, gate `mount-parity` | The chariot against the vanilla horse: attributes, usage rows, bindings |
 | `tools/tpac_slim_package.py` | Built the rig package from the upstream chariot pack's package |
+| `Main/Features/Chariot/`, `Client/Features/Chariot/Trial/`, `TAOM.Tests/Features/Chariot/` | The `chariot_gaits` step of the command trial: its rows and pass rule, its host reads and handler, and its tests (trial code only, no game feature) |
 | `docs/reference/lotrlome-armory-snapshot/` | Five of the rig's ModuleData files as they were on 2026-11-24 |
 | `Main/_Module/DsAssetPackages/taom_creature_skeletons.tpac` | The creature skeletons a dedicated server needs, the chariot's two among them |
 | `Main/_Module/ModuleData/troops/troops_erebor.xml` | The three Ironpass chariot troops and the Ram-Breaker's second upgrade |
@@ -281,7 +282,8 @@ The chariot has no C# of its own, so no unit test of behaviour. The data and the
 `DwarfMountRiderRowsTests` (the dwarf rider rows, snapshot against live), `tools/tests/test_verify_mount_assets.py`,
 `test_audit_mount_parity_strict.py`, `test_tpac_slim_package.py`, `test_apply_dwarf_chariot_armory.py` and
 `test_armory_kick_typed_actions.py`, and by the data gates `chariot-body`, `mount-parity`, `dwarf-chariot-armory`
-and `dwarf-rider-rows`. The in-game list is at the end of this doc.
+and `dwarf-rider-rows`. The `chariot_gaits` trial step has its own tests (`ChariotTrialRulesTests`, `CommandTrialChariotStepsTests`, and `ChariotStepTests` in
+`tools/tests/test_run_command_trial.py`); they check the step against a stand-in and prove no chariot behaviour. The in-game list is at the end of this doc.
 
 ## Provenance & rights
 
@@ -1422,8 +1424,8 @@ because the Armory values load at start.
 - Time both chariots from a stand to top speed. The time tells which way the engine reads the acceleration value of
   a mount (see "Configuration").
 
-Measured on 2026-12-01: the top speeds. The `chariot_gaits` step of the command trial (on the branch
-`feat/chariot-trial-step`, not on trunk yet) fields six `wainrider_warlord_chariot` (Riding 255). They stand, charge
+Measured on 2026-12-01: the top speeds. The `chariot_gaits` step of the command trial (the next
+section) fields six `wainrider_warlord_chariot` (Riding 255). They stand, charge
 for 14 s and stop, and the step reports the top speed. With the Rhûn team (speed 75) the top speed was 9.8 m/s (run
 `20261201-145748`). For the second run the deployed troop file gave the same troop the ram team (speed 70), and the
 file was restored after it: 9.2 m/s (run `20261201-145952`). The ratio is 1.065; the Custom Battle formula predicts
@@ -1431,11 +1433,120 @@ file was restored after it: 9.2 m/s (run `20261201-145952`). The ratio is 1.065;
 mounted, the skeleton was `horse_skeleton_chariot` with 60 bones, the log had no error line and the module unloaded
 cleanly. The step does not measure the turn or the time to top speed, so the two checks above stay owed.
 
+### The chariot gait step of the command trial
+
+The command trial (`tools/run_command_trial.py`, [unattended runs](../reference/unattended-game-runs.md)) has a step that shows a chariot
+team standing, charging and stopping in a real battle, with nobody at the keyboard: `chariot_gaits`. It is trial code only; the
+chariot in the game is still data with no C#. The step runs only when named, with `enter` and no other step, in a battle of its own: six
+`wainrider_warlord_chariot` troops (`Main/_Module/ModuleData/troops/troops_rhun_new.xml`) join the player's army against the crew
+battle's 300 melee orcs, so the chariots live through the watch.
+That is 407 soldiers with the hero. The spider step's runs (413 soldiers) showed the engine holding some back as reinforcements at the battle size
+setting of 400, so `riders` may read below 6. The three runs of 2026-11-28 read `riders=6`.
+
+Run it from a checkout built with `./build.ps1`, with no game running: `python tools/run_command_trial.py --steps enter,chariot_gaits`.
+Read `[SeatTrial] step=chariot_gaits` in the run folder's log and the pictures `hud_chariot_gaits_1.png` to `_7.png` beside it.
+
+The step names a troop and never a mount item. A chariot mount is a rider's mount whose action set's skeleton name starts with
+`horse_skeleton_chariot`: the Rhûn chariot and the ram chariot (both `horse_skeleton_chariot`) and a twin skeleton named
+`horse_skeleton_chariot_warg` or the like. The step waits up to 20 s for a rider of the troop on such a mount, holds the whole army with
+the Stop order and keeps the Seat's view on one rider. Once a keep holds, it gives the Seat's orbit one input in one camera frame: 7.67 wheel
+notches and a large negative look pitch. The orbit begins every keep 16 m out, so the notches set its own distance to 6 m exactly (it stops at 4 m), whatever the
+frame rate, and the pitch is clamped to the orbit's lowest (0.05 rad). The stills should then look level at the team from near, so a chariot should fill a good part
+of the picture with the horses' feet in it. A kept rider who falls ends the keep, and the next keep gets the same input. It then reads the highest mount speed (the length of `Agent.MovementVelocity`) in three
+phases: the last 2 s of 8 s held (`stand`), 14 s after the Charge order (`top`) and the last 2 s of 8 s held again (`stop`). It saves
+seven pictures: the end of the stand, 1.5 s, 4 s, 7 s, 10.5 s and 13 s into the charge, and the end of the stop. A person reads the
+pictures.
+
+The line is `[SeatTrial] step=chariot_gaits result=<PASS|FAIL> riders=<n> mounted=<n> mounted_end=<n> stand=<m/s> top=<m/s> stop=<m/s> pictures=<n>`,
+then `skeleton`, `monster`, `visual`, `bones`, `scale`, `view_pitch`, `view_distance`, `kind`, `chosen`, `letgo`, `seated` and `faulted`.
+
+- `riders` counts the troop's living riders at the first reading. `mounted` is how many of them sat on a chariot mount then, and
+  `mounted_end` is the same count at the last reading, so a team that fell shows it.
+- `skeleton`, `monster`, `visual`, `bones` and `scale` say which rig the game used, whatever the data asked for. They are read from
+  one living mount, the kept rider's when he lives, else the first rider's, on any skeleton. `skeleton` is the name in the mount's action set
+  (`MBActionSet.GetSkeletonName`). `monster` is its Monster id. `visual` and `bones` are the name and the bone count of the skeleton that
+  the agent's visuals really hold (`Skeleton.GetName`, `Skeleton.GetBoneCount`): they prove that the rig was built. Whether the engine
+  builds it from the action set's skeleton is not proved, so a `visual` equal to `skeleton` is expected and is no second proof. `scale` is `Agent.AgentScale`. Words with spaces are joined with an underscore; `none`, `-1` and `NaN` mean the engine gave nothing.
+- `view_pitch` (radians, two decimals, positive looking down) and `view_distance` (metres, camera to the kept rider's chest, one decimal) are read when the last
+  picture is taken. A close view that took reads about `0.05` and `6.0`. The Seat drops the input without a trace when it is off, faulted, rising, in photo mode or
+  under a custom camera, and then the two read an orbit that kept its start distance (about `16.0` once its point has eased) and the pitch the camera had, or a free camera's values. With no keep held at that
+  moment `view_distance` reads `none`. They are in no pass rule.
+- A run that finds no rider on a chariot mount in 20 s fails with `reason=no-chariots riders=<n> mounted=<n>` and the same five identity facts of
+  the mount that was read, so a swapped item on the wrong rig names itself.
+
+It passes with at least one rider, every rider on a chariot mount at the first reading, `top` of 6.0 or more, `stand` of 1.5 or less, at
+least six pictures and the keep facts. `stop` and `mounted_end` are not in the rule, because the riders may be fighting at the end. The two
+limits are borrowed: 6.0 is the warg step's floor, 1.5 the spider step's ceiling. The runs of 2026-11-28 read `top` from 9.9 to 10.6 and
+`stand` and `stop` of 0.0, on the horse team and on a warg team. A speed that is no number fails.
+
+**Testing another team.** The mount under test is the Horse and HorseHarness of the troop in the deployed file,
+`Modules\TAOM\ModuleData\troops\troops_rhun_new.xml` in the game folder. Build, edit those two slots of `wainrider_warlord_chariot` in the
+deployed copy, run the step, and read `skeleton`, `bones` and the pictures. The run starts a new game each time, so the file is read again.
+The repo's file is not touched. Keep a copy of the deployed file before the edit and put it back when the test is done, then compare
+the two by hash: do not count on the next `./build.ps1` to restore it. A twin skeleton whose name does not start with `horse_skeleton_chariot` gives `reason=no-chariots` with its own identity.
+
+What the step cannot see: which gait clip plays (the native movement node chooses it, as for the wargs, so a PASS means the team ran, not that
+its legs or wheels look right), a harness or cart that is wrong in motion, and any look of the team beyond the seven stills. It also cannot
+see a mount whose mesh is not drawn: run `20261128-222019` passed with no warg in any picture (the next section). A session reads every
+picture of a run. The step does not fail when the view stays far or the pitch does not take: the two view facts show it.
+
+What the low view should show, and what it cannot. It should show the team's feet, a paw or a wheel against the ground and the cart behind its horses,
+where the stills from 9 m and from above (four runs) could not show a paw in grass. It keeps the orbit's yaw, so it is no side view: the camera looks along
+the direction the view had when the keep began, and it sees the team from the front, the back or a slant, whichever that was. The camera
+stays at least 1.5 m above the ground (`SeatCameraMath.MinHeight`, applied in `SeatSession.OrbitFrame`) and aims at the rider's chest, so a
+picture shows the ground from a standing eye, never from a paw's height. Nothing in `OrbitFrame` keeps the camera out of agents, mounts or carts (it guards only the
+mission boundary, the scene's height cap and the ground or water), so at 6 m and a level pitch the camera can sit among other riders and a picture can show a
+back or a cart wall. A still cannot show slide or wheel slip. No run has used this view, so the 6 m and the pitch are expectations read from the code,
+and the first run's `view_pitch` and `view_distance` say whether they held.
+
+### The warg team test (2026-11-28)
+
+The question before any orc chariot art: do the chariot rig's clips play on a second skeleton with other bone lengths, or must an orc
+chariot's warg team be built on the horse team's proportions? The test says that they play. The test data is not in the game now.
+
+The test skeleton `horse_skeleton_chariot_warg` is a twin of `horse_skeleton_chariot`: 60 bones with the same names in the same order, at
+a warg's bone lengths, imported in the Modding Kit from one FBX with the skinned mesh `chariot_warg_team`. Three action sets
+(`as_chariot_warg` and its two suffixed sets) copied the chariot's rows onto the twin. A Monster `chariot_warg` took `base_monster="chariot"`
+and that action set, and a test horse item used the mesh and the Monster, with no cart and no harness. The trial's chariot troop rode the
+item by an edit of the deployed troop file. The first three runs used one build
+(`build.20261129-041120Z+1cdfd6d5849914d5e1a09f7b9be2bae0dfcd0dc6.dirty`), and each of the four runs ended with `reason=final` and a clean unload.
+The run folders are under `E:\Temp\command-trial-runs` on the desktop.
+
+| Run | Mount | The step's line | The pictures |
+|---|---|---|---|
+| `20261128-221154` | the Rhûn chariot as shipped | PASS, `riders=6 mounted=6 mounted_end=6 stand=0.0 top=10.3 stop=0.0`, `skeleton=horse_skeleton_chariot monster=chariot bones=60` | six chariots with their horse teams, standing and in the charge |
+| `20261128-222019` | the warg team, package as the Kit wrote it | PASS, `riders=6 mounted=6 mounted_end=6 stand=0.0 top=9.9 stop=0.0`, `skeleton=horse_skeleton_chariot_warg monster=chariot_warg bones=60` | the drivers move over the ground; no warg is drawn |
+| `20261128-222606` | the same, after `tools/tpac_skeleton_transplant.py <package> horse_skeleton_chariot_warg --usage horse` | PASS, `top=10.6`, the same identity | two wargs before each driver, standing and running, with their shape kept |
+| `20261129-100644` | the same patched team with the dwarven iron cart as its harness (`taom_chariot_armour_dwarf`, a mesh made for the ram team), build `build.20261129-160518Z+1cdfd6d5849914d5e1a09f7b9be2bae0dfcd0dc6.dirty` | PASS, `riders=6 mounted=6 mounted_end=6 stand=0.0 top=9.7 stop=0.0`, the same identity | each driver stands in an iron cart with its pole, yoke and reins; the cart follows the team in the charge; the rams' plates lie over the wargs |
+
+What the test settled:
+
+- **A twin skeleton works.** The engine took the twin by its name, built it with its 60 bones and moved the team with the chariot's
+  clips at the chariot's speed. In the stills of the third run no leg is stretched to a horse's length and no body is torn or collapsed.
+- **A Kit import of a skeleton writes its physics data empty, and the game then draws no mesh for the mount.** The Kit's package held
+  usage `other`, 60 bodies of type `none` and no joint. The same package with usage `horse`, 60 typed bodies and 59 joints drew the
+  team. The game read the changed package with no Kit save between. This is the fault the warg rig had on 2026-08-31
+  ([lotrlome-warg-changes.md](../reference/lotrlome-warg-changes.md), section 13), so the second run found nothing new: the dump of the
+  package would have shown it before the run. `python tools/verify_mount_assets.py <creature>` now fails a mount skeleton in that
+  state (check 4 of its header), on every creature of its table.
+- **A harness mesh made for the horse rig draws on the twin and follows it.** The fourth run put a cart that exists (the dwarven
+  iron cart, skinned to the same 60 bone names) on the warg team with no new import. The cart, its wheels, the pole, the yoke and the
+  reins drew, the driver stood in the cart, and the cart ran with the team. The ram plates of that mesh do not fit a warg, which the
+  run did not ask. An orc cart and a warg harness are therefore one harness mesh on the twin's bones, like every other set.
+- **An orc chariot's build has one more step than a new horse harness.** After each Kit import of the twin skeleton: write its physics
+  data (the transplant tool, or a copy of the horse team's own bodies and joints, which fit the same bone names), read it back with
+  `tools/tpac_skeleton_dump.py`, and give the new team an entry in `CREATURES` of `tools/verify_mount_assets.py`.
+
+Not judged from the stills: paws that slide on the ground, the timing of the gaits against a warg's stride, the faces, and the far levels.
+The test mesh carried no cart, so in the second and third runs the drivers stood on the ground.
+
 ## Changelog
 
 - 2026-12-01: The Rhûn chariot runs at speed 75, faster than any horse (the best has 68), and the dwarven ram chariot keeps 70. The ram chariot has maneuver 20 against the Rhûn chariot's 25, so it is meant to turn wider. Both values are in the live Armory; `tools/apply_dwarf_chariot_armory.py` holds the ram row, and a live test holds the Rhûn row. A game run measured the top speeds: 9.8 m/s for the Rhûn team and 9.2 m/s for the ram team, the ratio the speed values predict. Owed: the turn, the start and the AI's handling at speed, in game. No issue, waived by the maintainer.
 
 - 2026-11-30: The chariots are on troops and in party templates, and every chariot mesh is a unique troop (the maintainer's word): nine troops, six Rhûn and three Erebor. Rhûn: the Raider-Chariot (level 26, set B), War-Chariot (31, set A), Sun-Chariot (36, set C), Swift-Chariot (41, set E) and Warlord Chariot (46, set D), one line from the Wain Footman. Khamûl's Black Chariot (46, set F) stands alone with no upgrade edge, wears the black set and the kit of Khamûl's Shadow Knight, is sold by the Elite Emissary and is granted by the Rhûn vassal reward. Erebor: the Ironpass Ram Chariot (36, chariot a), War Chariot (41, chariot b) and Steel Chariot (46, the lord's car `taom_chariot_armour_dwarf_d` in both battle sets), one line from the Ram-Breaker. The Wain Footman has three upgrade targets, the Wainrider Cavalry only Khan's Chosen, the Ram-Breaker two, and the Ram Vanguard only the Ram Marshal. Each troop pays its culture's special resource to upgrade into, to recruit and to keep (the maintainer's word). Lord, level 3 patrol and vassal reward templates of Rhûn, Erebor and Dol Guldur field the top chariots, at most two of one level in a template. The Ram Chariot has a party weight row (2.0). Accepted by the maintainer: Rhûn notables can offer the Raider-Chariot and the War-Chariot through volunteer growth, and the AI upgrader's branch share lets some lords field many chariots. The five Rhûn set harness rows are recorded in this doc for a reinstall. The lord's car's Armory row was applied to the live Armory with the tool's `--apply`, and `--check` passes. Owed: the look in game. No issue: waived for the chariot work.
+- 2026-11-29: Recorded the warg team test of 2026-11-28 (four unattended runs of the `chariot_gaits` step, three that day and one with the cart on 2026-11-29): a twin of the chariot skeleton at a warg's bone lengths plays the chariot's clips, and a skeleton that the Kit imported draws no mesh until its physics data is written. `tools/verify_mount_assets.py` now fails a mount skeleton with no typed body or no joint. No issue: waived by the maintainer.
+- 2026-11-28: Added the `chariot_gaits` step to the command trial (no issue): six Wainrider Warlord chariot riders hold, charge and stop in an unattended custom battle, with seven pictures and the identity of the mount's skeleton on the result line. Its first runs are in "The warg team test".
 - 2026-11-28: The eye openings of the sun and lacquer sets are one piece with the face plate: a raised rim welded into the plate in place of a loose ring, and on the sun set no rectangular cut behind it (set C v32 and set D v30, meshes only, 19:28). The maintainer updated both in the Kit. Accepted by him: a thin dark line inside the top of the opening at steep angles, and a small strap tab beside two eyes of the sun set at LOD2. His look in the Kit is owed. This ends the work on the five Rhûn sets.
 - 2026-11-27: Two repairs from the maintainer's second look in the Kit are in `AssetSources`. The lacquer set's back plate lies over the rump armour with one unbroken gold rim at every level (set D v25, mesh only, 19:15); in the game's clips the two plates still cross, and a cure needs a change of form. The sun set's neck is eight wide bands over a matt dark liner in place of thin strips over red cloth, and no red cloth shows in any pose measured (set C v30, the mesh and three armour 2 maps, 22:20); when the head drops the plates fan open as dark slots, 7 to 10 cm2 of the horse's skin shows at the lower band ends, and the red edging reads as red lines across the neck. His update of both meshes and the three maps in the Kit is owed.
 - 2026-11-27: The sun set's neck no longer shows red through or on its lames at any level, and its head has one strap round the ears (set C v26: the mesh and two armour 2 maps). The red that stayed after the cloth was lowered was paint in the lame texture from an older bake. Cart B's slit beside the floor is closed too. With this, every order of the maintainer's look in the Kit is in `AssetSources`; the updates in the Kit and the check in game are owed.

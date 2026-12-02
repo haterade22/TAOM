@@ -20,6 +20,7 @@ paths:
   - "Main/_Module/ModuleData/action_sets.xml"
   - "Main/_Module/ModuleData/skins.xml"
   - "docs/ai-includes/creature-*.md"
+  - "docs/features/chariot.md"
   - "docs/reference/bannerlord-skeleton-authoring.md"
   - "docs/reference/ue-to-bannerlord-asset-pipeline.md"
   - "tools/rename_anim_clip_tpac.py"
@@ -27,6 +28,8 @@ paths:
   - "tools/bind_spider_clips.py"
   - "tools/check_gait_stride.py"
   - "tools/gen_elephant_anim_clips.ps1"
+  - "tools/verify_mount_assets.py"
+  - "tools/tpac_skeleton_*.py"
 ---
 
 # Trap sheet: creatures and assets
@@ -40,6 +43,7 @@ Mounts, creatures, race rigs, skeletons, animation clips, Modding Kit and Unreal
 | Creature rider rows | Rows given only to `as_human_warrior` miss the dwarf sets (no `base_set`): copy them into the Armory's `as_dwarf_warrior` (live file and repo snapshot together); `DwarfMountRiderRowsTests` | [war ram](../../../docs/features/war-ram.md) |
 | Riderless creatures | Soldiers ignore a riderless `Mountable` with no weapon state; fading a mount a soldier holds or chose CTDs | [bandits](../../../docs/features/creature-bandits.md) |
 | Animation | Engine skeleton: engine frames, rest pose at frame 0, list order; own skeleton: retarget the clips too | [skeleton](../../../docs/reference/bannerlord-skeleton-authoring.md) |
+| Kit skeleton import | A Kit import of a skeleton empties its bodies and joints: the mount is built and no mesh is drawn. Write them back, then `verify_mount_assets.py <creature>` | [authoring](../../../docs/ai-includes/creature-mount-authoring.md) |
 | Gait stride | A gait master's feet must cover its clip's `LoopDisplacement`, or it skates; never type the value, and never reimport the elephant's June FBX: `check_gait_stride.py` | [elephant](../../../docs/features/elephant.md) |
 | Cooked clip keys | The game plays a clip from the cache entry the Kit cooked, not from its master: a master or clip record written by a tool shows only after a Kit start; never bind a clip with no entry | [elephant](../../../docs/features/elephant.md) |
 | Quadruped clip records | The mount node takes cadence from `Duration` and pace from the limits, and a cloned record keeps its template's: backward limits negative, strafe `Duration` = (keys - 1) / the master's key rate (30; the spider's 60), each faster pace's minimum above the walk's: `check_gait_stride.py` | [elephant](../../../docs/features/elephant.md) |
