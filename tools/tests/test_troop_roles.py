@@ -423,6 +423,22 @@ class TroopRolesTests(unittest.TestCase):
         self.assertEqual(code, 2, text)
         self.assertIn("ERROR", text)
 
+    @staticmethod
+    def _characters_with_a_role(generated):
+        """Every character that has a generated role, once: the troop files and the characters outside them (the
+        Fords of War trolls and riders, the brood spiders), which a walk of troops/ alone would miss (#1673)."""
+        seen = set()
+        for element in tr.character_elements(tr.MODULEDATA_DIR):
+            troop_id = element.get("id")
+            if troop_id in generated and troop_id not in seen:
+                seen.add(troop_id)
+                yield element
+
+    def test_some_characters_with_a_role_live_outside_the_troop_files(self):
+        generated = json.loads((tr.MODULEDATA_DIR / tr.ROLES_DIR / tr.GENERATED_FILE).read_text(encoding="utf-8"))["troops"]
+        in_troop_files = {e.get("id") for _, e in tr.troop_elements(tr.MODULEDATA_DIR)}
+        self.assertTrue(set(generated) - in_troop_files, "the characters outside troops/ are the reason the gates walk every character file")
+
     def test_every_troop_in_the_repo_forms_up_among_its_own_engine_class(self):
         # The Order of Battle screen disables Begin while a class of the party's troops is neither the main class of a
         # formation nor the largest other class of a formation led by its pair (Infantry with Ranged, Cavalry with
@@ -434,8 +450,9 @@ class TroopRolesTests(unittest.TestCase):
         fold = {"Skirmisher": "Ranged", "HeavyInfantry": "Infantry", "LightCavalry": "Cavalry", "HeavyCavalry": "Cavalry"}
         generated = json.loads((tr.MODULEDATA_DIR / tr.ROLES_DIR / tr.GENERATED_FILE).read_text(encoding="utf-8"))["troops"]
         self.assertGreater(len(generated), 1000)
-        wrong = []
-        for _, element in tr.troop_elements(tr.MODULEDATA_DIR):
+        wrong, walked = [], set()
+        for element in self._characters_with_a_role(generated):
+            walked.add(element.get("id"))
             row = generated.get(element.get("id"))
             if row is None:
                 continue
@@ -447,6 +464,7 @@ class TroopRolesTests(unittest.TestCase):
             if fold.get(group, group) != natural.get(row["function"], "Infantry"):
                 wrong.append(f"{element.get('id')}: {group} troop with the function {row['function']}")
         self.assertEqual(wrong, [])
+        self.assertEqual(walked, set(generated), "the gate walks every character with a role, also those outside troops/")
 
     # The four warg archers of Gundabad: beast riders whose engine class is HorseArcher. The game leaves them in the
     # engine's formation, because HeavyCavalry would take a horse archer class troop out of its class.
@@ -461,8 +479,9 @@ class TroopRolesTests(unittest.TestCase):
         field = tr.load_hand_file()["playerFormations"]["field"]
         fold = {"Skirmisher": "Ranged", "HeavyInfantry": "Infantry", "LightCavalry": "Cavalry", "HeavyCavalry": "Cavalry"}
         generated = json.loads((tr.MODULEDATA_DIR / tr.ROLES_DIR / tr.GENERATED_FILE).read_text(encoding="utf-8"))["troops"]
-        wrong, left_in_engine_formation = [], []
-        for _, element in tr.troop_elements(tr.MODULEDATA_DIR):
+        wrong, left_in_engine_formation, walked = [], [], set()
+        for element in self._characters_with_a_role(generated):
+            walked.add(element.get("id"))
             row = generated.get(element.get("id"))
             slot = field.get(row["function"]) if row else None
             if slot is None:
@@ -478,6 +497,7 @@ class TroopRolesTests(unittest.TestCase):
                 continue
             wrong.append(f"{element.get('id')}: {group} troop with the function {row['function']} in the {slot} slot")
         self.assertEqual(wrong, [])
+        self.assertEqual(walked, set(generated), "the gate walks every character with a role, also those outside troops/")
         self.assertEqual(sorted(left_in_engine_formation), self.HORSE_ARCHER_BEAST_RIDERS,
                          "horse archer class beast riders, left by the game in their engine formation: " + ", ".join(sorted(left_in_engine_formation)))
 
@@ -1463,6 +1483,9 @@ class ConditionalFilterCheckTests(unittest.TestCase):
     def problems(self, hand, parents=None):
         return tr.conditional_filter_problems(hand, FILTER_TROOPS, FILTER_CULTURES, parents or {})
 
+    def filter_problems(self, hand, parents):
+        return [p for p in self.problems(hand, parents) if ".functions names " in p]
+
     def test_a_troop_of_a_specialised_function_left_out_of_a_filter_that_names_its_source_is_a_problem(self):
         problems = self.problems(filter_hand("c", ["bowman", "crossbowman"]))
         self.assertEqual(len(problems), 1, problems)
@@ -1486,12 +1509,51 @@ class ConditionalFilterCheckTests(unittest.TestCase):
     def test_a_troop_of_the_bandit_pair_counts_for_its_parent_and_the_other_way(self):
         parents = {"c_raiders": "c"}
         self.assertEqual(self.problems(filter_hand("c", ["spear"])), [], "no troop of c alone is a pike")
-        of_parent = self.problems(filter_hand("c", ["spear"]), parents)
+        of_parent = self.filter_problems(filter_hand("c", ["spear"]), parents)
         self.assertEqual(len(of_parent), 1, of_parent)
         self.assertIn("names spear and not pike", of_parent[0])
-        of_bandit = self.problems(filter_hand("c_raiders", ["bowman"]), parents)
+        of_bandit = self.filter_problems(filter_hand("c_raiders", ["bowman"]), parents)
         self.assertEqual(len(of_bandit), 1, of_bandit)
         self.assertIn("cultures.c_raiders.conditional[0].functions names bowman and not longbowman", of_bandit[0])
+
+    def test_a_bandit_culture_carries_the_conditional_entries_of_its_parent(self):
+        entry = {"when": {"light": "night"}, "functions": ["bowman", "longbowman"], "traits": {"might": {"missilePercent": 5}}}
+        other = {"when": {"ground": "forest"}, "traits": {"might": {"meleePercent": 8}}}
+        parents = {"d_raiders": "d"}
+        same = {"cultures": {"d": {"conditional": [entry, other]}, "d_raiders": {"conditional": [dict(entry), dict(other)]}}}
+        self.assertEqual(self.problems(same, parents), [])
+        text = "cultures.d_raiders.conditional: a bandit culture carries the conditional entries of its parent d "
+        cases = (({"conditional": [other]}, "(2 entries in d, 1 here; first difference at [0])"),
+                 ({}, "(2 entries in d, 0 here; first difference at [0])"),
+                 ({"conditional": None}, "(2 entries in d, 0 here; first difference at [0])"),
+                 ({"conditional": [entry]}, "(2 entries in d, 1 here; first difference at [1])"),
+                 ({"conditional": [other, entry]}, "(2 entries in d, 2 here; first difference at [0])"),
+                 ({"conditional": [entry, dict(other, _note="the game refuses an entry with a note key")]},
+                  "(2 entries in d, 2 here; first difference at [1])"))
+        for bandit_row, detail in cases:
+            with self.subTest(bandit_row=bandit_row):
+                problems = self.problems({"cultures": {"d": {"conditional": [entry, other]}, "d_raiders": bandit_row}}, parents)
+                self.assertEqual(problems, [text + detail])
+        self.assertEqual(self.problems({"cultures": {"d": {}, "d_raiders": {}}}, parents), [], "none on both sides")
+        self.assertEqual(self.problems({"cultures": {"d": {"conditional": None}, "d_raiders": {}}}, parents), [], "null and missing are both none")
+        self.assertEqual(self.problems({"cultures": {"d": {"conditional": [other]}}}, {"gone_raiders": "d"}),
+                         ["cultures.gone_raiders.conditional: a bandit culture carries the conditional entries of its parent d "
+                          "(1 entries in d, 0 here; first difference at [0])"])
+
+    def test_a_hand_file_with_unfiltered_entries_only_is_still_held_to_the_bandit_rule(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        md = Path(tmp.name)
+        body = "".join(ET.tostring(troop([{"Item0": "axe"}], "Infantry", troop_id), encoding="unicode").replace(
+            "<NPCCharacter ", f'<NPCCharacter culture="Culture.{culture}" ') for troop_id, culture in (("d_1", "d"), ("d_2", "d"), ("r_1", "d_raiders")))
+        write_troops(md, body)
+        (md / "taom_spcultures.xml").write_text('<SPCultures><Culture id="d"/><Culture id="d_raiders" is_bandit="true"/></SPCultures>', encoding="utf-8")
+        other = {"when": {"ground": "forest"}, "traits": {"might": {"meleePercent": 8}}}
+        hand = {"cultures": {"d": {"conditional": [other]}, "d_raiders": {}}}
+        roles = {t: {"weight": "medium", "function": "line"} for t in ("d_1", "d_2", "r_1")}
+        problems = tr.repo_specialty_problems(md, hand, roles)
+        self.assertEqual(len(problems), 1, problems)
+        self.assertIn("cultures.d_raiders.conditional: a bandit culture carries the conditional entries of its parent d", problems[0])
 
     def test_each_row_is_its_own_problem(self):
         problems = self.problems(filter_hand("c", ["bowman"], ["line", "bowman"]))

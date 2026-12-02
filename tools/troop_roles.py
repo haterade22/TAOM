@@ -641,14 +641,34 @@ def _filters(row):
             if isinstance(e, dict) and isinstance(e.get("functions"), list)]
 
 
+def _conditional(row):
+    """The conditional entries of a culture row, as written. A note key is not left out: the game refuses an entry
+    with any member but when, traits and functions (ConditionalRowsReader.ReadEntry), so a note on one side of a
+    bandit pair is a difference. A row with no list of entries has none."""
+    entries = row.get("conditional") if isinstance(row, dict) else None
+    return entries if isinstance(entries, list) else []
+
+
+def _parity_problem(bandit, parent, own, parents_entries):
+    first = next((i for i, (a, b) in enumerate(zip(own, parents_entries)) if a != b), min(len(own), len(parents_entries)))
+    return (f"cultures.{bandit}.conditional: a bandit culture carries the conditional entries of its parent {parent} "
+            f"({len(parents_entries)} entries in {parent}, {len(own)} here; first difference at [{first}])")
+
+
 def conditional_filter_problems(hand, roles, cultures, parents) -> list:
     """The conditional entries of hand["cultures"] whose functions filter names a source of a specialised function
     (FUNCTION_SOURCES) and not that function, while a troop of the culture or its bandit pair has it (#1671). The
     game matches a filter by exact function, so such a troop misses the row. An entry with no filter reaches every
-    troop. roles is {troop id: {"weight", "function"}}; with none there is nothing to count."""
+    troop. roles is {troop id: {"weight", "function"}}; with none there is nothing to count. A bandit culture also
+    carries the conditional entries of its parent, in the same order and as written, as it carries its specialties
+    (the maintainer's word of 2026-12-01, #1673)."""
     rows = hand.get("cultures")
-    if not isinstance(rows, dict) or not roles:
+    if not isinstance(rows, dict):
         return []
+    parity = [_parity_problem(bandit, parent, _conditional(rows.get(bandit)), _conditional(rows.get(parent)))
+              for bandit, parent in sorted(parents.items()) if _conditional(rows.get(bandit)) != _conditional(rows.get(parent))]
+    if not roles:
+        return parity
     have = {}
     for troop_id, role in roles.items():
         have.setdefault(cultures.get(troop_id), Counter())[role.get("function")] += 1
@@ -664,18 +684,18 @@ def conditional_filter_problems(hand, roles, cultures, parents) -> list:
                 if named and special not in names and count:
                     problems.append(f"cultures.{culture}.conditional[{index}].functions names {', '.join(named)} and not {special}: "
                                     f"{special} troops of {' or '.join(sorted(group))} that miss the row: {count}")
-    return problems
+    return problems + parity
 
 
 def repo_specialty_problems(moduledata, hand, roles) -> list:
     """specialty_problems and conditional_filter_problems for a ModuleData folder. It reads no game install, so
-    --check runs it on a machine with none. When no culture has a specialties member or a filtered conditional
-    entry only the tier table is checked."""
+    --check runs it on a machine with none. When no culture has a specialties member or a conditional entry only
+    the tier table is checked."""
     rows = hand.get("cultures") or {}
     if not isinstance(rows, dict):
         return specialty_problems(hand, roles, {}, {})
     named = [row for name, row in rows.items() if not name.startswith("_")]
-    if not any(_specialties(row) is not None or _filters(row) for row in named):
+    if not any(_specialties(row) is not None or _conditional(row) for row in named):
         return _tier_problems(hand.get("specialtyTiers"))[0]
     cultures = troop_cultures(moduledata)
     parents = bandit_parents(moduledata, cultures, roles)
