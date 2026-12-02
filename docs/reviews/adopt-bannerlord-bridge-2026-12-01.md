@@ -104,6 +104,30 @@ test each:
 Not changed: the reviewer noted that `tools/run_fords_autorun.py` also treats `Watchdog.exe` as a sign of an open
 Kit. `cook` keeps the three process names `tools/elephant_write_masters.py` uses.
 
+## Second pass: the exporter (2026-12-01, #1676)
+
+The maintainer's word after the SDK review: use what the add-on's authors converted, do not write the conversion
+again. A diff against the SDK at `21190772` showed what is theirs:
+
+- `bannerlord_mesh_writer.py` (454 lines) and `bannerlord_blender_mesh.py` (267 lines) are their own work: a mesh
+  writer with LODs, morph frames and input checks, and the Blender mesh converter.
+- `bannerlord_tpac_sdk.py`, `bannerlord_tw_formats.py` and `bannerlord_pngio.py` are an older copy of the SDK's
+  modules with the import names changed. The current SDK is ahead of them (more texture formats, more clip cache
+  layouts).
+- Its export writes textures as uncompressed RGBA with no mips, and a material from one Native template. TAOM does
+  not take that path: a staged mesh binds to the Kit-made material of the same name.
+
+A measured trial ran the two files, unchanged, in headless Blender 5.3 on TAOM assets and compared the result with
+the Kit's package of the same FBX. The outcome, the three things TAOM's wrapper adds (frame, weld of meshes with
+shape keys, Kit names and materials) and the open differences are in
+[kitless-mesh-export.md](../features/kitless-mesh-export.md). In short: positions and UVs equal the Kit's on four of
+five assets; none passes the whole gate, because about 45 percent of the triangles are quads split along the other
+diagonal; three assets also differ in skin weights or triangle counts, cause not found.
+
+The two files are vendored byte for byte in `tools/mesh_package/vendor/` with both licences. This was a measured
+trial of outside code on the maintainer's word: run from a scratch clone and then from the vendored copies, output
+only into scratch folders, nothing installed into Blender and nothing registered.
+
 ## Recommended next
 
 1. **Review theartur2000/bannerlord-editor-free-sdk as its own source.** It is the origin of the format code and is
