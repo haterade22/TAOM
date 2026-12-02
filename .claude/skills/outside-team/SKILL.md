@@ -21,7 +21,7 @@ and writing, and none saved on checking. How to run each CLI and the standing li
 2. **Privacy.** A packet holds TAOM code and repo docs only. **No engine code leaves the machine**
    (`/review-gemini` Phase 2): no decompiled file in a packet, no pointer to
    `E:\Decompiled_Bannerlord` or the game install, and each packet says "read only files in this
-   checkout". A claim about the engine comes back UNVERIFIED, and Claude settles it with
+   checkout" (for Kimi, "in this folder"). A claim about the engine comes back UNVERIFIED, and Claude settles it with
    `pwsh tools/taom-src.ps1 path <Type>`. No path with a user name in it, no person's name, no outside
    author's pack, no private module content.
 3. **Evidence or UNVERIFIED.** Every packet demands file, line and quoted line for each behaviour
@@ -68,7 +68,7 @@ Codex produce before it is used.
      Its exit codes are in `/review-gemini` Phase 2.
    - Codex: `codex exec -m gpt-6-astra -c model_reasoning_effort="high" -s read-only --skip-git-repo-check -C <worktree> -o <absolute report path> "Read <packet> and do exactly what it says."`
    - Kimi: make a new empty folder on E: outside every checkout, copy `kimi.prompt.md` into it as
-     `PROMPT.md` with the TAOM files it needs, and run from there:
+     `PROMPT.md` with the TAOM files it needs at their relative paths, and run from there:
      `kimi -p "Read PROMPT.md and do exactly what it says. Write nothing to disk." -m kimi-code/k3.1-pro --output-format stream-json > <absolute stream path>`.
      The answer is the last event whose role is `assistant`.
 
@@ -98,8 +98,8 @@ Codex produce before it is used.
 8. **Build** (only on a recommendation the runs support, in work he asked to be built). The GitHub
    issue exists first (`/issue`), or his waiver is recorded; move the claim to its number. Brief
    Gemini with the plan, the tests to write first, the paths it may change, the architecture rules
-   that apply and the proving command. It returns two unified diffs against the worktree's HEAD: the
-   tests, then the code.
+   that apply and the proving command. It returns two unified diffs: the tests against the worktree's
+   HEAD, then the code on top of the tests.
    - Apply each with `git apply --check`, then `git apply` (add `--recount` when only the hunk counts
      are wrong). Apply the tests first and see them fail for the stated reason, except where
      `test-workflow.md` says to skip a failure you can name. Then apply the code.
@@ -109,7 +109,8 @@ Codex produce before it is used.
      (`pwsh tools/taom-src.ps1 path <Type>`): the model does not see the engine, so it can call a
      member that is `internal` or does not exist.
    - Run the suite yourself (`dotnet test TAOM.Tests -p:DisableModuleCopy=true -p:ModuleId=`), give
-     the diff to Kimi for a blind review, and run the `/deep-review` gate before any commit. An empty
+     Kimi the diff, the changed files in full and the callers it needs in a new folder for a blind
+     review, and run the `/deep-review` gate before any commit. An empty
      Kimi list does not prove the diff clean.
 
    Git stays with Claude, on the maintainer's word.

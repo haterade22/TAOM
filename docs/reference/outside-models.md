@@ -18,7 +18,7 @@ is not the limit; a second opinion before a costly build is the goal. It came fr
 
 | Model | Command | Read-only |
 |---|---|---|
-| Gemini 4 Neon | `python tools/gemini_review.py --prompt-file <file> --out <file> [--cwd <checkout>]` | Yes: `tools/agy_readonly.settings.json` denies every write, URL and MCP call |
+| Gemini 4 Neon | `python tools/gemini_review.py --prompt-file <file> --out <file> [--cwd <checkout>]` | By filter: `tools/agy_readonly.settings.json` denies the file, URL and MCP tools and the write commands it names; the dispatcher then compares `git status` (exit 4), which does not show a write to an ignored file |
 | Kimi k3.1-pro | `kimi -p "<one line>" -m kimi-code/k3.1-pro --output-format stream-json` | Not proven: run it from a scratch folder that holds only a copied packet, never a checkout |
 | Codex gpt-6-astra | `codex exec -m gpt-6-astra -s read-only --skip-git-repo-check -o <file> "<one line>"` | Yes: `-s read-only` |
 
