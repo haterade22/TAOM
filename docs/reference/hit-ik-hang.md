@@ -54,8 +54,12 @@ skeletons:
 
 The troll's toes got their capsules in the physics copy of 2026-09-24: the fit sized a capsule for every body,
 and Native's `human_skeleton`, the donor, has none on its toes
-([ledger](lotrlome-hill-troll-changes.md)). The cure (no capsule on the toes, or a joint) is the maintainer's
-decision, and it must reach both packages.
+([ledger](lotrlome-hill-troll-changes.md)).
+
+**Cure, applied 2026-12-02 on the maintainer's word:** `tools/skeleton_hit_capsules.py patch` removed the capsule
+from `l_toe0` and `r_toe0` (radius -1, both points at 0, as on `human_skeleton`) in both packages. After it,
+`python tools/audit_hit_ik.py` read 170 skeletons and reported no HANG (exit 0). The live Armory is unversioned:
+a reinstall brings the capsules back, and the audit then names the toes again.
 
 ## UNVERIFIED
 
