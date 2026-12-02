@@ -193,6 +193,11 @@ GATES = (
     Gate("troop-roles", "troops, the troop role tables and their tool", TROOP_GLOBS + ("*/troop_roles/*", "*tools/troop_roles.py", "*/fords_of_war/*.xml"),
          ("python", "tools/troop_roles.py", "--check"), ("docs/features/troop-roles.md",),
          note="exit 1 stale or a problem, 2 no install or an unreadable file; when stale, re-run with --apply and read the diff"),
+    Gate("troop-roles-tests", "troops, the troop role tables and their tool", TROOP_GLOBS + ("*/troop_roles/*", "*tools/troop_roles.py", "*/fords_of_war/*.xml"),
+         ("python", "-m", "unittest", "tools.tests.test_troop_roles", "tools.tests.test_troop_duel", "tools.tests.test_bane_reach"),
+         ("docs/features/troop-roles.md",),
+         note="rules the check above has no code for: the sun rule, the formation slots, the bane reach, the calculator's literals; "
+              "a trait row's members and ranges are judged by the C# suite only"),
     Gate("name-loc", "troops, characters, language files, name generator sources", TROOP_GLOBS + LANG_GLOBS + NAME_LOC_GLOBS,
          ("python", "tools/generate_name_localization_strings.py", "--check"), ("docs/localization/TRANSLATOR_GUIDE.md",)),
     Gate("wanderers", "wanderers, wanderer strings", ("*/taom_wanderers.xml", "*/taom_wanderer_strings.xml"),

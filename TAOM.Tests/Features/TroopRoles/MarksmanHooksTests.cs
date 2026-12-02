@@ -278,17 +278,17 @@ public class MarksmanWiringTests
         var text = System.IO.File.ReadAllText(RepoPaths.RepoPath("Main", "_Module", "ModuleData", "troop_roles", "troop_roles.json"));
         var json = Newtonsoft.Json.Linq.JObject.Parse(text);
         var functions = (Newtonsoft.Json.Linq.JObject)json["functions"]!;
-        var archer = Newtonsoft.Json.Linq.JObject.Parse("{ \"armorPiercing\": { \"share\": 0.05 }, \"marksman\": { \"reloadPercent\": 8 } }");
+        var archer = Newtonsoft.Json.Linq.JObject.Parse("{ \"armorPiercing\": { \"share\": 0.05 }, \"marksman\": { \"reloadPercent\": 8 }, \"suppress\": { \"step\": 1.5, \"cap\": 4.5, \"seconds\": 6 } }");
 
         Assert.AreEqual(8.0, (double)functions["longbowman"]!["marksman"]!["rangePercent"]!, 1e-9);
         Assert.AreEqual(8.0, (double)functions["longbowman"]!["marksman"]!["reloadPercent"]!, 1e-9);
         Assert.AreEqual(0.05, (double)functions["longbowman"]!["armorPiercing"]!["share"]!, 1e-9);
         Assert.IsTrue(Newtonsoft.Json.Linq.JToken.DeepEquals(archer, functions["bowman"]), "the bowman row: " + functions["bowman"]);
         Assert.IsTrue(Newtonsoft.Json.Linq.JToken.DeepEquals(
-            Newtonsoft.Json.Linq.JObject.Parse("{ \"armorPiercing\": { \"share\": 0.08 }, \"marksman\": { \"reloadPercent\": 4 }, \"might\": { \"meleePercent\": 5 } }"), functions["hybrid_archer"]),
+            Newtonsoft.Json.Linq.JObject.Parse("{ \"armorPiercing\": { \"share\": 0.08 }, \"marksman\": { \"reloadPercent\": 4 }, \"might\": { \"meleePercent\": 5 }, \"suppress\": { \"step\": 1.5, \"cap\": 4.5, \"seconds\": 6 } }"), functions["hybrid_archer"]),
             "the hybrid archer row (#1681): a weaker shot than the archer, a stronger blow: " + functions["hybrid_archer"]);
         Assert.IsTrue(Newtonsoft.Json.Linq.JToken.DeepEquals(
-            Newtonsoft.Json.Linq.JObject.Parse("{ \"stamina\": { \"pool\": 1.15, \"regen\": 1.1 }, \"marksman\": { \"reloadPercent\": 10 } }"), functions["horse_archer"]),
+            Newtonsoft.Json.Linq.JObject.Parse("{ \"stamina\": { \"pool\": 1.15, \"regen\": 1.1 }, \"marksman\": { \"reloadPercent\": 10 }, \"suppress\": { \"step\": 1.5, \"cap\": 4.5, \"seconds\": 6 } }"), functions["horse_archer"]),
             "the horse archer row: " + functions["horse_archer"]);
         var named = json.Descendants().OfType<Newtonsoft.Json.Linq.JProperty>().Where(p => p.Name == "rangePercent").Select(p => p.Path).ToArray();
         CollectionAssert.AreEqual(new[] { "functions.longbowman.marksman.rangePercent" }, named,

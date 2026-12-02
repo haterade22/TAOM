@@ -1,5 +1,6 @@
 using System;
 using System.Diagnostics;
+using TAOM.Adapters;
 using TAOM.Features.AdvancedCombat;
 using TAOM.Features.DreadAura.Hooks;
 using TAOM.Features.TroopRoles.Domain;
@@ -9,7 +10,7 @@ namespace TAOM.Features.TroopRoles.Hooks;
 
 /// <summary>
 /// The engine side of the role effects (#1690, docs/features/role-effects.md). Main thread, from <see cref="TeamBattleTicker.TickHits"/> every frame while the gate is
-/// live, beside the poison. A frame in which nobody was hit and nobody bleeds costs one clock write and three reads. The health goes through <c>Agent.Health</c> alone, for the
+/// live, beside the poison. A frame in which nobody was hit, bleeds or is shaken costs one clock write and a few reads. The health goes through <c>Agent.Health</c> alone, for the
 /// reasons <see cref="PoisonRunner"/> names: no blow, no reaction, no kill credit, and the store never writes below one. A victim is the occupant of his slot, a live
 /// AI-controlled man this peer owns (<see cref="DreadAgentGate.CanAffect"/>: never a co-op puppet), not the player's own agent even while the AI drives him, and mortal. A throw stands the effects down for the
 /// mission after one log line. Boundary code, game-tested (ADR-008): every rule is the store's.
@@ -54,4 +55,21 @@ public sealed class RoleEffectRunner : IRoleEffectWorld<Agent>
     float IRoleEffectWorld<Agent>.HealthOf(Agent agent) => agent.Health;
 
     void IRoleEffectWorld<Agent>.SetHealth(Agent agent, float health) => agent.Health = health;
+
+    float IRoleEffectWorld<Agent>.MoraleOf(Agent agent)
+    {
+        var ai = agent.CommonAIComponent;
+        return ai == null || ai.IsPanicked || ai.IsRetreating ? -1f : ai.Morale;
+    }
+
+    /// <summary>
+    /// The fear, less by the man's role and by his rank where the engine's model will not count it (<see cref="TroopRoleService.RankFactor"/>), through the scale every fear of TAOM
+    /// has (<see cref="MoraleShock.LossOf"/>: the engine's morale model, the leader's career, the race). That scale ends with a limit, the morale the man has, so his own
+    /// factors come before it.
+    /// </summary>
+    float IRoleEffectWorld<Agent>.MoraleLossOf(Agent agent, float fear) =>
+        _runtime.MoraleLossOf(agent, fear * _runtime.Service.FearFactor(_runtime.ProfileOf(agent.Character).Traits.ShockResist?.FearPercent ?? 0f)
+            * _runtime.Service.RankFactor(agent.Character?.GetMoraleResistance() ?? 1f, TroopTier.Of(agent.Character)));
+
+    void IRoleEffectWorld<Agent>.LowerMorale(Agent agent, float by) => agent.ChangeMorale(-by);
 }

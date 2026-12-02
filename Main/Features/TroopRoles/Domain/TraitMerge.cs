@@ -5,7 +5,7 @@ namespace TAOM.Features.TroopRoles.Domain;
 
 /// <summary>
 /// Combines trait rows. Each side carries the factor its strength values are multiplied by as they are added
-/// (percents, chances, shares, a rally's rate, the percents of might and resist, the value, growth and cap of an aura, a set spear's percent and chance, a reach's penetration and percent, a marksman's three percents, a ram's percent, a shield break's percent, the step and cap of a bleed and of a sunder, a stun's chance, and the part of a stamina value above one: a stamina penalty is never scaled); speeds, radius, ceiling, an aura's step, an effect's seconds and a mount weakness are never scaled. The second
+/// (percents, chances, shares, a rally's rate, the percents of might and resist, the value, growth and cap of an aura, a set spear's percent and chance, a reach's penetration and percent, a marksman's three percents, a ram's percent, a shield break's percent, the step and cap of a bleed, a sunder, a suppress and a demoralize, a stun's chance, and the part of a stamina value above one: a stamina penalty is never scaled); speeds, radius, ceiling, an aura's step, an effect's seconds and a mount weakness are never scaled. The second
 /// side wins where the rows cannot add: a charge's speeds, and a tie between two rally rates. Never changes a row.
 /// </summary>
 public static class TraitMerge
@@ -38,6 +38,8 @@ public static class TraitMerge
             Bleed = StackOf(first?.Bleed, firstFactor, second?.Bleed, secondFactor),
             Sunder = StackOf(first?.Sunder, firstFactor, second?.Sunder, secondFactor),
             Stun = StunOf(first?.Stun, firstFactor, second?.Stun, secondFactor),
+            Suppress = StackOf(first?.Suppress, firstFactor, second?.Suppress, secondFactor),
+            Demoralize = StackOf(first?.Demoralize, firstFactor, second?.Demoralize, secondFactor),
         };
 
     /// <summary>The traits the override names replace the base's whole; the rest of the base stays.</summary>
@@ -67,6 +69,8 @@ public static class TraitMerge
                 Bleed = overrides.Bleed ?? baseSet.Bleed,
                 Sunder = overrides.Sunder ?? baseSet.Sunder,
                 Stun = overrides.Stun ?? baseSet.Stun,
+                Suppress = overrides.Suppress ?? baseSet.Suppress,
+                Demoralize = overrides.Demoralize ?? baseSet.Demoralize,
             };
 
     private static ChargeImpactRow? Charge(ChargeImpactRow? a, float aFactor, ChargeImpactRow? b, float bFactor)
@@ -203,7 +207,7 @@ public static class TraitMerge
                 Seconds = Math.Max(a?.Seconds ?? 0f, b?.Seconds ?? 0f),
             };
 
-    /// <summary>The steps and the caps of a bleed or a sunder (#1690) add, each scaled by its side's factor; the seconds are never scaled, and the longer of the two stands.</summary>
+    /// <summary>The steps and the caps of a stacking effect (#1690) add, each scaled by its side's factor; the seconds are never scaled, and the longer of the two stands.</summary>
     private static StackRow? StackOf(StackRow? a, float aFactor, StackRow? b, float bFactor) =>
         a == null && b == null
             ? null

@@ -135,14 +135,14 @@ public class BanePoisonWiringTests
     {
         var body = MethodBody(Source(PoisonHookPath), "private static void NotePoison(");
 
-        StringAssert.Contains(body, "runtime.Poison.Post(victim, victim.Index, poison!.DamagePerSecond, poison.Seconds);");
+        StringAssert.Contains(body, "runtime.Poison.Post(victim, victim.Index, poison.DamagePerSecond, poison.Seconds);");
         Assert.IsFalse(Regex.IsMatch(body, @"\.Health\s*[-+]?="), "the callback runs on a thread native chooses: it posts, the main thread writes");
         Assert.IsFalse(body.Contains("RegisterBlow") || body.Contains("TakeDamage") || body.Contains("Die("), "poison is no blow");
         Assert.IsFalse(Regex.IsMatch(body, @"\bnew\b"), "no allocation in a hit callback");
     }
 
     [TestMethod]
-    public void NoteScoreHit_TestsTheGateFirst_ThenHandsAMissileToThePoison_AndAMeleeHitToTheEffectsOnlyWhileTheyAreOn()
+    public void NoteScoreHit_TestsTheGateFirst_ThenHandsAMissileToThePoison_AndEachHitToTheEffectsOnlyWhileTheyAreOn()
     {
         var body = MethodBody(Source(PoisonHookPath), "public static void NoteScoreHit(");
 
@@ -152,6 +152,7 @@ public class BanePoisonWiringTests
         var effects = body.IndexOf("else if (runtime.EffectsLive)");
         var melee = body.IndexOf("NoteMeleeHit(runtime,");
         Assert.IsTrue(live >= 0 && missile > live && poison > missile && effects > poison && melee > effects);
+        StringAssert.Matches(body.Substring(poison, effects - poison), new Regex(@"if \(runtime\.EffectsLive\)\s+NoteMissileHit\(runtime,"));
         Assert.IsFalse(body.Contains("ProfileOf"), "no profile is read before the route is known");
     }
 
@@ -164,6 +165,7 @@ public class BanePoisonWiringTests
         var rules = body.IndexOf("PoisonRules.Applies(poison, true, isBlocked || collision.AttackBlockedWithShield, damagedHp, victim.IsMount, isSiegeEngineHit)");
         var enemy = body.IndexOf("attacker.IsEnemyOf(victim)");
         Assert.IsTrue(profile >= 0 && rules > profile && enemy > rules, "profile, rules, then the engine reads");
+        StringAssert.Contains(body, "if (poison == null || !PoisonRules.Applies(", "the rules' arguments ask the engine whether the victim is a mount: not for an archer with no poison");
         StringAssert.Contains(body, "victim.IsHuman");
         StringAssert.Contains(body, "victim.Health >= 1f");
         StringAssert.Contains(body, "CustomAttacksUtils.IsRegisteringSyntheticBlow");

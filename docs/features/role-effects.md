@@ -1,12 +1,13 @@
 # Role Effects
 
-**Status (2026-12-02):** slice 1 is built and unit tested: the bleed, the dented armour and the stun.
-No game run yet, so every cost band is UNVERIFIED. Slices 2 to 5 are design; their sections say so.
+**Status (2026-12-02):** slices 1 and 2 are built and unit tested: the bleed, the dented armour, the stun
+and the two drains on morale. No game run of slice 2 yet, so its cost band is UNVERIFIED. Slices 3 to 5 are
+design; their sections say so.
 
 ## Overview
 
-Role effects are short battle effects that a troop's role puts on the men it hits: a bleed from a
-berserker, dented armour from shock infantry. An effect grows with repeated hits up to a cap and ends
+Role effects are short battle effects that a troop's role or race puts on the men it hits: a bleed from a
+berserker, dented armour from shock infantry, a drain on morale from an archer or an orc. An effect grows with repeated hits up to a cap and ends
 a few seconds after the last hit. The effects are data rows in `troop_roles.json`, so a role gains or
 loses one without code.
 
@@ -19,13 +20,15 @@ loses one without code.
 - **Without this feature:** roles differ only in flat damage and resistance numbers, which a player
   cannot see in a fight.
 
-## The effects of slice 1
+## The effects
 
 | Effect | Role (function) | Trigger | Each hit | Cap | Seconds |
 |---|---|---|---|---|---|
 | Bleed | `berserker` (7 troops) | a melee hit that takes health | 1 health a second more | 5 a second | 6 |
 | Dented armour (`sunder`) | `shock` (151 troops) | a melee hit that takes health | 5 percent of the armour more | 25 percent | 8 |
 | Stun | `shock`, with a mace or a two-handed mace (18 troops carry one) | a melee hit on a man on foot | 5 percent chance of a knockdown | n/a | n/a |
+| Suppressing fire (`suppress`) | `bowman`, `longbowman`, `crossbowman`, `horse_archer`, `hybrid_archer` (301 troops), and the four warg archers of Gundabad by overrides | a missile that wounds a man, or that his shield stops | 1.5 morale a second more | 4.5 a second | 6 |
+| Demoralize (`demoralize`) | the races `orc`, `goblin`, `pale_uruk`, `uruk`, `uruk_hai`, `dg_uruk`, and the two troops of the race `berserker` | a melee hit that takes health | 1 morale a second more | 4 a second | 6 |
 
 The troop counts are of 2026-12-02: functions from `troop_roles_generated.json`, weapons from the duel
 calculator's loadouts.
@@ -37,7 +40,7 @@ time, so a weak source neither lowers a strong stack nor keeps it alive. The who
 when its time runs out. One value for each victim and effect keeps the cost fixed.
 
 **Culture tiers.** A culture's `scale` and its specialty tiers multiply the step, the cap and the stun's
-chance. The seconds never scale. Isengard names the berserker legendary, so its berserkers leave 1.5
+chance. The seconds never scale, and neither does a race row, so every orc demoralizes alike. Isengard names the berserker legendary, so its berserkers leave 1.5
 health a second a hit, up to 7.5.
 
 **Bleed** takes whole points of health once a second, because the engine's setter rounds health up; the
@@ -62,9 +65,59 @@ and a blow that kills draws no roll:
    the horse charge of Combat Mechanics, the shield bash, the troll strike and this one
    (`TroopRoleRuntime.RaceKnockDownFactorOf`). The role's own charge does not read it.
 
+**The two morale effects are one stack.** An arrow and an orc's blow add to the same value on the man, by the
+stacking rule above. Once a second the man loses what the stack says, after four factors lessen it
+(`RoleEffectRunner.MoraleLossOf`, then `MoraleShock.LossOf`):
+
+1. His rank. The engine's morale model divides by `0.5 x tier + 1` for a soldier of a campaign: a man of tier 3
+   loses 40 percent of the number, one of tier 6 loses 25 percent, and one of tier 10, TAOM's highest, 17 percent.
+   A hero's divisor is `1.5 x (0.5 x (level / 4 + 1) + 1)`, with `level / 4` in whole numbers. In a Custom Battle
+   the engine divides by nothing, because every character answers 1 there, so `TroopRoleService.RankFactor`
+   applies the soldier's rule in its place (a hero counts as tier 10). So the drain is as strong in a Custom
+   Battle as in a campaign. The routs are not: a comrade of his own tier who falls in melee costs a man 3 morale
+   there, and about 1.5 to 1.7 in a campaign from tier 3 up. A man at the floor of 10 breaks after 4 such deaths
+   in a Custom Battle and after 6 or 7 in a campaign.
+2. His leader's career (`TroopFearResistance`).
+3. His race, by the resistances of the Dread Aura's registry.
+4. His role's `resist.fearPercent` (berserkers, guards, beasts and beast riders).
+
+**A drain never routs a man by itself.** It takes nobody under 10 morale (`EffectLimits.MoraleFloor`), the floor
+the Dread Aura has too. The engine panics a man under 0.01, so a death or a panic beside him must do the rest, in
+the missions that have the engine's `AgentMoraleInteractionLogic` (field, siege, hideout, caravan and Custom
+Battle, and TAOM's Long Defeat and story missions). Fords of War has neither this logic nor the panic handler, so
+a drain routs nobody there. A man who panics or retreats is let go.
+
+**The engine gives morale back**, 0.4 a second, but only while a man is under half of his start morale. Above
+that half each drain counts in full. Under it only a drain above 0.4 a second takes him further down: on a man
+of tier 3 one arrow takes 0.6 and three arrows take 1.8, and one orc's blow takes 0.4, which the recovery cancels.
+
+**The missile effect counts a shield.** Men behind shields are the ones that fire pins down. For each missile
+that a wielded shield with hit points stops, native calls `Mission.OnAgentHitBlocked` after the missile callback,
+and that raises `OnScoreHit` with `isBlocked` and no damage (collision type 3; `TaleWorlds.Native.dll` v1.5.7
+at 0x652BE0, 0x651B40 and 0x5F62E0, read on 2026-12-02). A missile in a shield on the back is an ordinary hit and
+counts only if it takes health. A missile that a weapon stops raises no score hit and leaves nothing.
+
+**In The Long Defeat and in the campaign's story missions only the defenders can be worn down.** Both modes
+refuse panic to their attackers (`LongDefeatMorale.HoldsAttacker`). The waves of The Long Defeat
+(`long_defeat/waves.json`, `fow_` ids) have no role row, so there the orcs' race row alone acts. The waves of a
+story mission are ordinary troops, so their missiles suppress too.
+
+**Trolls have no row.** Their roar already frightens the enemies near them ([troll-skills.md](troll-skills.md)),
+and a race row in the Dread Aura's config would take the strength of
+the strongest profile and one of the two sources a man feels.
+
+**The race `berserker` has no race row.** That name is a function's too, and
+`TroopRolesCode_NamesNoCultureTroopOrRaceId` refuses a race name in the code. Its two troops,
+`urukhai_berserker` and `urukhai_nazg_hai`, carry the values as overrides. Its five lords and three wanderers,
+a player who picks that race for himself, and the Fords of War twin `fow_urukhai_berserker` do not demoralize,
+because a hero takes no override row and the twin has no role row.
+
+**The men who serve the evil side have no row** (Harad, Khand, Rhun, Dunland, Umbar). They share the race `human`
+with Gondor and Rohan, so a race row cannot tell them apart. An override row on a troop gives it the effect.
+
 **Who is hit by what:**
 
-| Victim | Bleed, dented armour | Stun |
+| Victim | Bleed, dented armour, morale | Stun |
 |---|---|---|
 | An AI soldier of an enemy side, on foot or mounted | yes | on foot only |
 | The player, also while the AI drives him | never | yes, as by a charge or a hard blow in vanilla |
@@ -73,10 +126,11 @@ and a blow that kills draws no roll:
 | A horse, a warg or another beast | never | never |
 | A friend struck by a stray blow | never | never: the engine takes the damage off such a blow |
 
-A blocked blow, a missile, a siege engine's hit, a kick, a shield bash, a horse charge, a fall and a
-blow that TAOM wrote itself (troll smashes, warg bites) leave nothing. One case in co-op escapes that
+A blocked blow, a siege engine's hit, a kick, a shield bash, a horse charge, a fall and a blow that TAOM
+wrote itself (troll smashes, warg bites) leave nothing, and a missile leaves the `suppress` drain alone. One case in co-op escapes that
 last test: the mark of a blow that TAOM wrote is a flag on the peer that wrote it, so on the peer that owns
-the victim such a blow of a shock soldier or a berserker can leave a dent or a bleed.
+the victim such a blow of a shock soldier, a berserker or an orc (a warg's bite is its rider's) can leave a dent, a
+bleed or a drain on morale.
 
 **In every mission mode.** A hideout assault is fought in the engine's Stealth mode to its end, and a sneak-in
 until its main camp fight, so the waiting hits are taken on every live frame and not only in Battle mode
@@ -102,10 +156,11 @@ pays from its first hit.
 
 | Part | Thread | What it does |
 |---|---|---|
-| `TroopRoleHooks.NoteMeleeHit` | the engine's hit thread | Tests managed fields only, reads the attacker's profile, posts to the inbox |
-| `RoleEffectStore` | inbox any thread (one lock), the rest main thread | 256-hit inbox, the bleed table, the dent table, the list of men who bleed |
+| `TroopRoleHooks.NoteMeleeHit`, `NoteMissileHit` | the engine's hit thread | Tests managed fields only, reads the attacker's profile, posts to the inbox |
+| `RoleEffectStore` | inbox any thread (one lock), the rest main thread | 256-hit inbox, the dent table, the bleeds and the drains |
+| `PaidStacks` (`BleedStacks`, `MoraleStacks`) | main thread | One effect that costs its man something once a second: its table, the packed list of the men who have one, their payment clocks, the counts |
 | `EffectStackTable` | one writer (main), readers on any thread | One value, end time and owner for each agent index, with a version so that a reader never sees half a write |
-| `RoleEffectRunner` | main thread, every live frame | Pays the bleeds, drains the inbox, gates each victim. A throw ends the effects for the mission after one log line |
+| `RoleEffectRunner` | main thread, every live frame | Pays the bleeds and the drains, empties the inbox, gates each victim. A throw ends the effects for the mission after one log line |
 | `TroopRoleHooks.SunderArmor` | the damage thread | Takes the dents off the armour in the two TAOM strike magnitude models |
 | `TroopRoleHooks.StunKnockdown` | the damage thread | `TroopRoleHooks.Knockdown`, the one line of the two TAOM damage models, asks the role's charge and then this |
 
@@ -119,15 +174,15 @@ relation read native memory. The hit thread reads none of them; the runner asks 
 ### Component Diagram
 
 ```
-troop_roles.json (bleed, sunder, stun rows)
+troop_roles.json (bleed, sunder, stun, suppress, demoralize rows)
         |
   TroopRolesConfigProvider -> TraitMerge / TroopTraitsBuilder -> TroopTraits (one profile for each character)
         |
-  OnScoreHit -> TroopRoleHooks.NoteScoreHit -> NoteMeleeHit --post--> RoleEffectStore inbox
+  OnScoreHit -> TroopRoleHooks.NoteScoreHit -> NoteMeleeHit, NoteMissileHit --post--> RoleEffectStore inbox
                                                                           |
   TeamBattleTicker.TickHits (main thread) -> RoleEffectRunner -> RoleEffectStore.Frame
                                               |                           |
-                                        Agent.Health (bleed)     EffectStackTable (dents)
+                          Agent.Health (bleed), ChangeMorale    EffectStackTable (dents)
                                                                           |
                                TaomStrikeMagnitudeModel, TaomCustomBattleStrikeMagnitudeModel (SunderArmor)
 
@@ -152,6 +207,9 @@ stand in a dynamic conditional entry (`DynamicProblem` refuses it).
 | `sunder` | `step` | above 0 to 25 | Percent of the armour that each hit takes |
 | | `cap` | `step` to 50 | The most percent |
 | | `seconds` | 1 to 30 | As above |
+| `suppress`, `demoralize` | `step` | above 0 to 10 | Morale a second that each hit adds |
+| | `cap` | `step` to 20 | The most morale a second |
+| | `seconds` | 1 to 30 | As above |
 | `stun` | `chance` | above 0 to 1 in one row | The chance for each hit. The sum of a troop's rows is held to 0.25 |
 | | `weaponClasses` | engine `WeaponClass` names | The weapons that stun |
 
@@ -163,14 +221,15 @@ the effect whole.
 
 | Setting | Default | Effect |
 |---|---|---|
-| Enable Role Effects | on | The bleed, the dents and the stun, and their lines on the troop page. Needs Enable Troop Roles. Read when a battle starts |
+| Enable Role Effects | on | Every effect above, and their lines on the troop page. Needs Enable Troop Roles. Read when a battle starts |
 
 ### The troop page
 
 The hover of the Role line gets one line for each effect of the troop, with its numbers, while the
 option is on (`TroopRoleDescriber.AddEffects`). The stun's line shows only for a troop with one of the
 stun's weapons in a battle set (`CharacterWeaponClasses.MaskOf`): 133 of the 151 shock troops have none,
-and a line on the page is true for that troop (troop-roles.md, design rule 12). Two older lines had the same
+and a line on the page is true for that troop (troop-roles.md, design rule 12). The suppressing fire's line shows
+only for a troop with a weapon that shoots or is thrown. Two older lines had the same
 fault and follow the same rule now: "Poisoned missiles" needs a weapon that shoots or is thrown, and "Missile
 ward" needs a shield.
 
@@ -193,8 +252,12 @@ too little of it: a man who is hit once and then left loses 6 health over the ne
 ends with the kill. The `bleed` check line of a real battle (victims, health removed) settles the number.
 The next step up is step 2, cap 8.
 
-**What the calculator cannot see:** the stun, the blows of other men on a dented man, and the bleed of a
+**What the calculator cannot see:** the stun, morale, the blows of other men on a dented man, and the bleed of a
 man whose enemy turns away. Auto-resolve models none of the effects.
+
+**The numbers of the two morale effects are start values** from the arithmetic above, not from a battle. A game
+run must compare the routs of both sides with the option on and off. A Custom Battle proves that the effects work.
+The numbers are judged in a campaign battle, because a Custom Battle routs men sooner (factor 1 above).
 
 ## Performance
 
@@ -203,13 +266,13 @@ The acceptance rule is [perf-method.md](../ai-includes/perf-method.md) section 8
 | Path | Runs | Cost in steady state | Cap |
 |---|---|---|---|
 | Hit, armour read or stun, option off or no row | each such call | one flag test | n/a |
-| Hit, option on | each melee hit that scores | field tests, one profile read, one lock around a few stores for a role with an effect | 256 hits a frame; a further hit is dropped and counted |
+| Hit, option on | each hit that scores, melee or missile | field tests, one profile read, one lock around a few stores for a role with an effect | 256 hits a frame; a further hit is dropped and counted |
 | Armour read | each blow the strike model prices | one more flag test until the mission's first dent, then a few array reads for every blow | n/a |
 | Stun | each blow of a stunning role with its weapon | one roll; one stat model call when the roll wins (1 in 15 to 1 in 20, by culture) | n/a |
-| Frame, nobody hit and nobody bleeding | each frame | one clock write, three reads | n/a |
-| Frame with work | each frame | the drain, and one pass over the men who bleed; a health write for each at most once a second | 2,048 agent indices |
+| Frame, nobody hit and nobody who pays | each frame | one clock write, a few reads | n/a |
+| Frame with work | each frame | the inbox, and one pass each over the men who bleed and the men who are shaken; for each man at most once a second one health write, or one morale read, one loss (model, career, race, role) and one morale write | 2,048 agent indices |
 
-Nothing allocates after the process has made its tables (about 130 KB, once):
+Nothing allocates after the process has made its tables (about 190 KB, once):
 `HitFrameAndRead_AllocateNothing` measures it. No path recalculates an agent's stats.
 
 **One deviation from design gate 5** ("a per-hit path makes no engine call"). A stun whose roll won asks the
@@ -220,9 +283,11 @@ thread risk, and it runs for 1 in 15 to 1 in 20 of the blows of 18 troops. The h
 **The store alone, measured on 2026-12-02** by a temporary probe (a Debug build, one thread, 2,000 men in the
 tables, the median of nine runs): 33 ns to post one hit, 17 ns to read one man's dents, 42 microseconds for a
 frame in which all 2,000 men bleed, and 80 microseconds for a frame that also moves 200 new hits. The engine
-calls around it (the victim gate, the health write) are not in these numbers.
+calls around it (the victim gate, the health write) are not in these numbers. With the morale stacks of slice 2
+beside them, the same probe gave 42 ns, 20 ns, 82 microseconds (2,000 men who bleed and are shaken) and 140
+microseconds.
 
-**Owed measurements** (the band is UNVERIFIED until then): the rate of melee hits in a battle of 900 to
+**Owed measurements** (the band is UNVERIFIED until then): the rate of melee and missile hits in a battle of 900 to
 1,000 men, the inbox drops, and the A/B with the option on and off. The `taom.troop-roles.effects` line
 carries `hits`, `dropped`, `slowest_ms` and `total_ms` for it.
 
@@ -232,17 +297,19 @@ All under `Main/Features/TroopRoles/` unless a path is given.
 
 | File | Purpose |
 |---|---|
-| `Domain/EffectTraits.cs` | The ranges, `StackTrait` and `StunTrait` |
+| `Domain/EffectTraits.cs` | The ranges, the morale floor, `StackTrait` and `StunTrait` |
 | `Domain/EffectStackTable.cs` | One value for each victim, read without a lock |
-| `Domain/RoleEffectStore.cs` | The inbox, the bleed payments, the dents, the counts; `IRoleEffectWorld` is its view of the engine |
-| `Hooks/RoleEffectRunner.cs` | The engine side: the victim gate, the health setter, the stand-down |
-| `Hooks/TroopRoleHooks.Effects.cs` | `NoteMeleeHit`, `SunderArmor`, `Knockdown`, `StunKnockdown` |
-| `Hooks/TroopRoleHooks.Poison.cs` | `NoteScoreHit`: a missile goes to the poison, a melee hit to the effects |
+| `Domain/PaidStacks.cs` | The bleed and the morale drain: who pays, when and how much |
+| `Domain/RoleEffectStore.cs` | The inbox, the dents, the counts; `IRoleEffectWorld` is its view of the engine |
+| `Hooks/RoleEffectRunner.cs` | The engine side: the victim gate, the health setter, the morale, the stand-down |
+| `Main/Features/DreadAura/Hooks/MoraleShock.cs` | `LossOf`: what a fear costs this man, shared with the signature strikes, the hero abilities and the troll's roar |
+| `Hooks/TroopRoleHooks.Effects.cs` | `NoteMeleeHit`, `NoteMissileHit`, `SunderArmor`, `Knockdown`, `StunKnockdown` |
+| `Hooks/TroopRoleHooks.Poison.cs` | `NoteScoreHit`: a missile goes to the poison and to the effects, a melee hit to the effects |
 | `Hooks/TroopRoleRuntime.cs` | `GoLive`, `EffectsLive`, the store, the two resistance reads of the stun |
 | `Hooks/TeamBattleTicker.cs`, `Hooks/TroopRolesMissionLogic.cs` | `TickHits`, the main thread's call of every live frame |
 | `Main/Adapters/CharacterWeaponClasses.cs` | The weapon classes of a character's battle sets, for the stun's line on the page |
 | `Domain/TraitMerge.cs`, `Domain/TraitValidator.cs`, `Domain/TroopTraitsBuilder.cs` | Merge, ranges, the built profile |
-| `TroopRoleService.cs` | `SunderArmor`, `StunLands` |
+| `TroopRoleService.cs` | `SunderArmor`, `StunLands`, `FearFactor`, `RankFactor` |
 | `TroopRoleChecks.cs`, `TroopRoleTelemetry.cs`, `TroopRoleSnapshot.cs` | The check lines and their counts |
 | `Models/TaomStrikeMagnitudeModel.cs`, `Models/TaomCustomBattleStrikeMagnitudeModel.cs` | The dented armour |
 | `Main/Features/CombatMechanics/Models/TaomCombatMechanicsModel.cs`, `TaomCustomBattleDamageModel.cs` | The stun |
@@ -253,6 +320,7 @@ All under `Main/Features/TroopRoles/` unless a path is given.
 
 - Troop Roles ([troop-roles.md](troop-roles.md)): the roles, the profile cache, the mission gate, the ticker.
 - `DreadAgentGate.CanAffect` (Dread Aura): a live AI man this peer controls.
+- `MoraleShock.LossOf` and `IDreadRegistry` (Dread Aura), `ICareerAgentStatService` (careers): what a fear costs.
 - `AgentSlotIdentity.IsCurrentOccupant`: the agent still holds his index.
 - Co-op: the [coop-interop.md](coop-interop.md) row of `TroopRoleHitLogic`.
 
@@ -261,14 +329,15 @@ All under `Main/Features/TroopRoles/` unless a path is given.
 All in `TAOM.Tests/Features/TroopRoles/`. Run them with the filter `FullyQualifiedName~TroopRoles`.
 
 - `EffectStackTableTests`: the stacking rule, the end time, a reused index, a reader against a writer.
-- `RoleEffectStoreTests`: the inbox, the payments, the floor of one health, stand-down, clear, allocation.
+- `RoleEffectStoreTests`: the inbox, the payments, the floors of one health and ten morale, stand-down, clear, allocation.
 - `EffectTraitTests`: the JSON rows, the ranges, the merge, the build.
 - `RoleEffectHooksTests`: which hits post, the armour read, every gate of the stun.
-- `RoleEffectChecksTests`: the four check lines, the counts, the two service rules.
+- `RoleEffectChecksTests`: the five check lines, the counts, the three service rules.
 - `RoleEffectRunnerTests`: the flag, the clock that moves with no work, a hit on an agent of no mission.
 - `RoleEffectWiringTests`: the models, the ticker and the mission logic ask the hooks in the right order.
 - `TroopRoleDescriberEffectTests`: the troop page lines.
-- `ShippedRoleEffectsTests`: the shipped rows through the real resolver; no other role has an effect.
+- `ShippedRoleEffectsTests`: the shipped rows through the real resolver; no other role or race has an effect.
+- `TAOM.Tests/Features/DreadAura/MoraleShockPinTests`: the order in which a fear is lessened; `LossOf` writes nothing.
 - `tools/tests/test_troop_duel.py` `RoleEffectTests` and `test_role_effect_literals`: the calculator's side.
 
 ## How to verify in game
@@ -276,8 +345,9 @@ All in `TAOM.Tests/Features/TroopRoles/`. Run them with the filter `FullyQualifi
 **Preconditions:** a build from this feature; `Enable Troop Roles` and `Enable Role Effects` on (both are
 the default). No new campaign is needed.
 
-1. Custom Battle: berserkers and mace-armed shock infantry against an armoured infantry line. At the
-   battle's end the TAOM log holds four lines, judged by `python tools/ingame_verdict.py --issue 1690`:
+1. Custom Battle: berserkers, mace-armed shock infantry and archers against an armoured infantry line with
+   shields. At the battle's end the TAOM log holds five lines, judged by
+   `python tools/ingame_verdict.py --issue 1690`:
 
    | Line | Pass | Skip |
    |---|---|---|
@@ -285,20 +355,30 @@ the default). No new campaign is needed.
    | `taom.troop-roles.bleed` | `victims= ticks= health= strongest=` | `reason=none`, `reason=none-paid victims=` |
    | `taom.troop-roles.sunder` | `victims= blows= strongest=` | `reason=none`, `reason=none-used victims=` |
    | `taom.troop-roles.stun` | `rolls= won= stuns=` | `reason=no-rolls`, `reason=none-stunned rolls= won= stuns=` |
+   | `taom.troop-roles.morale` | `victims= ticks= morale= strongest= missiles= shields=` | `reason=none`, `reason=none-paid victims=` |
 
    `effects` fails with `reason=stood-down` after a throw in the tick. `stun` fails when a count cannot be true.
-   `hits` counts every melee hit the inbox took, before the main thread refuses a horse, the player, a friend
+   `hits` counts every hit the inbox took, before the main thread refuses a horse, the player, a friend
    or another peer's soldier. A `dropped` above 0 is a fail of the issue's check although its line says
    `result=pass`: the manifest reads the number.
 2. The same battle with `Enable Role Effects` off: `effects` skips with `reason=effects-off`, and the
-   other three skip.
+   other four skip.
 3. On the encyclopedia page of `isengard_orc_berserker`, hover the Role line: the bleed line shows 1.5, 6
    and 7.5. On that of `gundabad_sword_warrior`, who carries a mace, it shows the dents and the stun; on that
-   of `dg_uruk_warrior`, who has only a sword, the dents alone. A person must look.
+   of `dg_uruk_warrior`, who has only a sword, the dents and no stun. An orc's page shows the line that begins
+   "Demoralises", and an archer's the line that begins "Suppressing fire". A person must look.
+4. Archers against an infantry line with shields, no orcs on either side, with the option on and off: compare how
+   many men of the line rout. Keep `Enable Culture Doctrine` off (its default): with it on, dwarves, elves and
+   Isengard never rout. The issue's `morale` check passes only with `missiles=` and `shields=` above 0. A second
+   short battle, orcs with no archers on the field, reaches the `morale-blows` check.
+5. OWED: one Long Defeat defence and one `helms_deep_defend` story mission, each with the option on and off,
+   because only their defenders can be worn down. Winged Terror stops at 35 morale in The Long Defeat so that routs
+   do not cascade ([phase2-plan.md](long-defeat/phase2-plan.md), D7). This drain stops at 10, so a higher floor in
+   these modes is the lever if the walls break too soon.
 
 ## How to give a role an effect
 
-1. Add the `bleed`, `sunder` or `stun` row to the function (or the race or troop override) in
+1. Add the `bleed`, `sunder`, `stun`, `suppress` or `demoralize` row to the function (or the race or troop override) in
    `troop_roles.json`, inside the ranges above.
 2. Run the duel calculator for the role before and after ([troop-duel-calculator.md](troop-duel-calculator.md)).
 3. Change the expected roles in `ShippedRoleEffectsTests.EveryShippedTroop_HasTheEffectsOfItsFunction_AndOnlyThose`.
@@ -308,9 +388,6 @@ the default). No new campaign is needed.
 
 | Effect | Role | Trigger | Start value | Cap | Seconds | Slice |
 |---|---|---|---|---|---|---|
-| Suppressed | `bowman`, `longbowman`, `crossbowman`, `horse_archer`, `hybrid_archer` | an arrow or bolt hit | 0.4 morale a second | 1.6 a second | 6 | 2 |
-| Demoralize | the evil side (`execution/alignment.json`) | a melee hit | 0.1 morale a second; orc, uruk and goblin races add 0.1 | 1.0 a second | 6 | 2 |
-| Fear | cave and hill trolls | the Dread Aura (existing) | a race row in `dread_aura_config.json` | the aura's floor of 10 | n/a | 2 |
 | Puncture | `spear`, `pike` | a melee hit on a rider or his horse | horse 10 percent slower; the rider bleeds 0.5 a second | 20 percent; 1 a second | 4; 6 | 3 |
 | Harried | `skirmisher` | a thrown weapon's hit | 5 percent slower | 15 percent | 4 | 3 |
 | Shield wall | `shieldbearer` | each shieldbearer beside him | missile ward 0.05 more | 0.15, total at most 0.75 | n/a | 4 |
@@ -319,12 +396,6 @@ the default). No new campaign is needed.
 **Open points**, from the outside design review of 2026-12-02 (Gemini). Each one is a claim to check
 against the code before its slice starts:
 
-- **Morale (slice 2).** A troll race row in the Dread Aura config takes the strength of the strongest
-  profile and fills the aura's limit of two sources a frame, so trolls need a weaker profile. The Dread
-  Aura does not run in Custom Battle. Vanilla gives 0.4 morale a second back to a man
-  under half of his initial morale, so the start values above may do nothing there: count arrows that a
-  shield stops too, or raise the steps. `alignment.json` leaves some
-  bandit cultures and Umbar neutral. Skip a man who already runs.
 - **Speed (slice 3).** `TroopRoleHooks.ApplyStats` skips mounts today. The horse gate must leave out
   wargs, creatures, chariots, the player's horse and a puppet's horse. A speed change needs
   `Agent.UpdateAgentProperties` (19 to 28 microseconds, [stamina.md](stamina.md) "Performance"), so it
@@ -344,6 +415,9 @@ cost the most of any effect.
 
 ## Changelog
 
+- 2026-12-02: slice 2 (#1690). One morale stack on the victim: suppressing fire for the five archer roles and
+  `demoralize` for the orc, goblin and Uruk races; the fifth check line; two lines on the troop page;
+  `MoraleShock.LossOf` taken out of `Apply`.
 - 2026-12-02: slice 1 (#1690). The stack table, the store and its runner; bleed for berserkers, dented
   armour and the stun for shock infantry; the MCM option; the troop page lines; four check lines; the
   duel calculator's bleed and dents.

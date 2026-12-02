@@ -32,6 +32,14 @@ public class RoleEffectRunnerTests
         public void SetHealth(Agent agent, float health)
         {
         }
+
+        public float MoraleOf(Agent agent) => 50f;
+
+        public float MoraleLossOf(Agent agent, float fear) => fear;
+
+        public void LowerMorale(Agent agent, float by)
+        {
+        }
     }
 
     private static Agent Bare() => (Agent)FormatterServices.GetUninitializedObject(typeof(Agent));

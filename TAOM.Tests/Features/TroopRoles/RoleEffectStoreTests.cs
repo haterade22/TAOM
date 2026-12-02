@@ -3,8 +3,8 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 using TAOM.Features.MissionPerf;
 using TAOM.Features.TroopRoles.Domain;
 
-// The effects a hit leaves behind (#1690): a hit is posted from any thread, the main thread moves it into the victim's stacks, pays the bleed once a second and
-// gives the damage thread the sunder. A plain class stands in for the agent and a fake for the engine's side of it.
+// The effects a hit leaves behind (#1690): a hit is posted from any thread, the main thread moves it into the victim's stacks, pays the bleed and the morale drain once a
+// second and gives the damage thread the sunder. A plain class stands in for the agent and a fake for the engine's side of it.
 
 namespace TAOM.Tests.Features.TroopRoles;
 
@@ -15,6 +15,8 @@ public class RoleEffectStoreTests
 
     private static readonly StackTrait Bleed = new StackTrait(1f, 5f, 6f);
     private static readonly StackTrait Sunder = new StackTrait(5f, 25f, 8f);
+    private static readonly StackTrait Arrows = new StackTrait(1.5f, 4.5f, 6f);
+    private static readonly StackTrait Dread = new StackTrait(1f, 4f, 6f);
 
     private static readonly FakeAgent Foe = new FakeAgent();
 
@@ -30,7 +32,14 @@ public class RoleEffectStoreTests
 
         public HashSet<FakeAgent> Friends { get; } = new HashSet<FakeAgent>();
 
+        public Dictionary<FakeAgent, float> Morale { get; } = new Dictionary<FakeAgent, float>();
+
+        /// <summary>The share of a fear that reaches the man: his rank, his race and his role come to it.</summary>
+        public float Share { get; set; } = 1f;
+
         public int Writes { get; private set; }
+
+        public int MoraleWrites { get; private set; }
 
         public bool AreEnemies(FakeAgent attacker, FakeAgent victim) => ReferenceEquals(attacker, Foe) && !Friends.Contains(victim);
 
@@ -43,6 +52,16 @@ public class RoleEffectStoreTests
         {
             Writes++;
             Health[agent] = (float)System.Math.Ceiling(health);
+        }
+
+        public float MoraleOf(FakeAgent agent) => Morale.TryGetValue(agent, out var morale) ? morale : 50f;
+
+        public float MoraleLossOf(FakeAgent agent, float fear) => fear * Share;
+
+        public void LowerMorale(FakeAgent agent, float by)
+        {
+            MoraleWrites++;
+            Morale[agent] = MoraleOf(agent) - by;
         }
     }
 
@@ -358,6 +377,206 @@ public class RoleEffectStoreTests
         Assert.AreEqual(0f, _store.SunderOf(-1, a));
     }
 
+    // ---- the morale drain (slice 2) ----
+
+    private void Frighten(FakeAgent agent, int index, StackTrait trait, float now)
+    {
+        Assert.IsTrue(_store.Post(Foe, agent, index, null, null, trait));
+        _store.Frame(now, _world);
+    }
+
+    [TestMethod]
+    public void Morale_PaysOnceASecond_TheRateTimesTheSecond_AndTouchesNoHealth()
+    {
+        var a = new FakeAgent();
+        Frighten(a, 5, Arrows, 10f);
+        Assert.IsTrue(_store.HasWork);
+        Assert.AreEqual(1, _store.Shaken);
+        _store.Frame(10.9f, _world);
+        Assert.AreEqual(0, _world.MoraleWrites, "a second has not passed");
+
+        _store.Frame(11f, _world);
+
+        Assert.AreEqual(48.5f, _world.Morale[a], Delta);
+        Assert.AreEqual((1L, 1L), (_store.MoraleVictims, _store.MoraleTicks));
+        Assert.AreEqual(1.5d, _store.MoraleTaken, 0.001);
+        Assert.AreEqual(1.5f, _store.MaxMorale, Delta);
+        Assert.AreEqual((0, 0), (_world.Writes, _store.Bleeding));
+    }
+
+    [TestMethod]
+    public void Morale_OneHit_TakesItsRateTimesItsSeconds_ThenStops()
+    {
+        var a = new FakeAgent();
+        Frighten(a, 5, Arrows, 10f);
+
+        for (var now = 10.1f; now < 30f; now += 0.1f)
+            _store.Frame(now, _world);
+
+        Assert.AreEqual(41f, _world.Morale[a], 0.01f, "1.5 morale a second for 6 seconds");
+        Assert.AreEqual(0, _store.Shaken);
+        Assert.IsFalse(_store.HasWork);
+    }
+
+    [TestMethod]
+    public void Morale_ArrowsAndDreadAreOneStack_AndTheWeakerCapLeavesTheStrongerAlone()
+    {
+        var a = new FakeAgent();
+        for (var i = 0; i < 4; i++)
+            Frighten(a, 5, Arrows, 10f);
+        Frighten(a, 5, Dread, 10f);
+        Assert.AreEqual(4.5f, _store.MaxMorale, Delta);
+        Assert.AreEqual(1, _store.MoraleVictims);
+
+        _store.Frame(11f, _world);
+
+        Assert.AreEqual(45.5f, _world.Morale[a], Delta);
+        Assert.AreEqual(1, _world.MoraleWrites, "one payment, whatever the number of hits and their kind");
+    }
+
+    [TestMethod]
+    public void Morale_WhatTheManLoses_IsTheWorldsAnswerForHim()
+    {
+        var a = new FakeAgent();
+        _world.Share = 0.25f;
+        Frighten(a, 5, new StackTrait(4f, 4f, 6f), 10f);
+
+        _store.Frame(11f, _world);
+
+        Assert.AreEqual(49f, _world.Morale[a], Delta, "a veteran loses a quarter");
+        Assert.AreEqual(1d, _store.MoraleTaken, 0.001);
+    }
+
+    [TestMethod]
+    public void Morale_NeverTakesAManUnderTheFloor_SoNoEffectRoutsHimItself()
+    {
+        var a = new FakeAgent();
+        _world.Morale[a] = 12f;
+        Frighten(a, 5, new StackTrait(4f, 4f, 6f), 10f);
+
+        for (var now = 11f; now < 20f; now += 1f)
+            _store.Frame(now, _world);
+
+        Assert.AreEqual(EffectLimits.MoraleFloor, _world.Morale[a], Delta);
+        Assert.AreEqual(1, _world.MoraleWrites, "a man at the floor is not written again");
+        Assert.AreEqual(2d, _store.MoraleTaken, 0.001);
+        Assert.AreEqual(0, _store.Shaken, "his stack still ends");
+    }
+
+    [TestMethod]
+    public void Morale_AManAlreadyUnderTheFloor_IsNotRaisedToIt()
+    {
+        var a = new FakeAgent();
+        _world.Morale[a] = 3f;
+        Frighten(a, 5, Arrows, 10f);
+
+        _store.Frame(11f, _world);
+
+        Assert.AreEqual(0, _world.MoraleWrites);
+        Assert.AreEqual(3f, _world.Morale[a]);
+    }
+
+    [TestMethod]
+    public void Morale_AHitOnAManWhoAlreadyRuns_ShakesNobody_AndStillBleedsHim()
+    {
+        foreach (var morale in new[] { -1f, float.NaN })
+        {
+            Setup();
+            var a = new FakeAgent();
+            _world.Morale[a] = morale;
+
+            Frighten(a, 5, Arrows, 10f);
+
+            Assert.AreEqual(0, _store.Shaken, "morale " + morale);
+            Assert.AreEqual(0L, _store.MoraleVictims, "morale " + morale);
+            Assert.AreEqual(0f, _store.MaxMorale, "morale " + morale);
+            Assert.IsFalse(_store.HasWork, "morale " + morale);
+
+            Assert.IsTrue(_store.Post(Foe, a, 5, Bleed, null, Arrows));
+            _store.Frame(10f, _world);
+            Assert.AreEqual((1, 0), (_store.Bleeding, _store.Shaken), "his wounds bleed while he runs");
+        }
+    }
+
+    [TestMethod]
+    public void Morale_AManWhoRunsOrHasNone_IsLetGoWithoutAWrite()
+    {
+        foreach (var morale in new[] { -1f, float.NaN })
+        {
+            Setup();
+            var a = new FakeAgent();
+            Frighten(a, 5, Arrows, 10f);
+            _world.Morale[a] = morale;
+
+            _store.Frame(11f, _world);
+
+            Assert.AreEqual(0, _world.MoraleWrites, "morale " + morale);
+            Assert.AreEqual(0, _store.Shaken, "morale " + morale);
+        }
+    }
+
+    [TestMethod]
+    public void Morale_ALossThatIsNoLoss_WritesNothing()
+    {
+        foreach (var share in new[] { 0f, -1f, float.NaN, float.PositiveInfinity })
+        {
+            Setup();
+            var a = new FakeAgent();
+            _world.Share = share;
+            Frighten(a, 5, Arrows, 10f);
+
+            _store.Frame(11f, _world);
+
+            Assert.AreEqual(0, _world.MoraleWrites, "share " + share);
+            Assert.AreEqual(1, _store.Shaken, "share " + share);
+        }
+    }
+
+    [TestMethod]
+    public void Morale_AVictimWhoLeft_OrAFriend_LosesNothing()
+    {
+        var gone = new FakeAgent();
+        var friend = new FakeAgent();
+        _world.Friends.Add(friend);
+        Frighten(gone, 5, Arrows, 10f);
+        Frighten(friend, 6, Arrows, 10f);
+        Assert.AreEqual(1, _store.Shaken);
+        _world.Gone.Add(gone);
+
+        _store.Frame(11f, _world);
+
+        Assert.AreEqual((0, 0), (_world.MoraleWrites, _store.Shaken));
+    }
+
+    [TestMethod]
+    public void Morale_AndABleedOnOneMan_PayBoth_AndEndApart()
+    {
+        var a = new FakeAgent();
+        Assert.IsTrue(_store.Post(Foe, a, 5, new StackTrait(1f, 5f, 2f), null, Dread));
+        _store.Frame(10f, _world);
+
+        _store.Frame(11f, _world);
+        Assert.AreEqual((99f, 49f), (_world.Health[a], _world.Morale[a]));
+        _store.Frame(12f, _world);
+
+        Assert.AreEqual((0, 1), (_store.Bleeding, _store.Shaken));
+    }
+
+    [TestMethod]
+    public void StandDown_AndClear_LetTheShakenGo_AndClearForgetsTheirCounts()
+    {
+        var a = new FakeAgent();
+        Frighten(a, 5, Arrows, 10f);
+        _store.Frame(11f, _world);
+
+        _store.StandDown();
+        Assert.AreEqual((0, 1L), (_store.Shaken, _store.MoraleVictims));
+        Assert.IsFalse(_store.HasWork);
+
+        _store.Clear();
+        Assert.AreEqual((0L, 0L, 0d, 0f), (_store.MoraleVictims, _store.MoraleTicks, _store.MoraleTaken, _store.MaxMorale));
+    }
+
     [TestMethod]
     public void StandDown_LetsEveryoneGo_KeepsTheCounts_AndTakesNoFurtherHit()
     {
@@ -408,6 +627,7 @@ public class RoleEffectStoreTests
         {
             agents[i] = new FakeAgent();
             _world.Health[agents[i]] = 100f;
+            _world.Morale[agents[i]] = 100f;
         }
         Run(agents, 0f);
 
@@ -416,7 +636,7 @@ public class RoleEffectStoreTests
         for (var run = 1; run <= 5 && allocated != 0; run++)
         {
             foreach (var agent in agents)
-                _world.Health[agent] = 100f; // a man at one health is never written to, so each run starts from whole men
+                _world.Health[agent] = _world.Morale[agent] = 100f; // a man at one health, or at the morale floor, is never written to, so each run starts from whole men
             var before = AllocationCounter.ReadOrZero();
             Run(agents, run * 100f);
             allocated = System.Math.Min(allocated, AllocationCounter.ReadOrZero() - before);
@@ -433,7 +653,7 @@ public class RoleEffectStoreTests
             for (var hit = 0; hit < 2; hit++)
             {
                 var i = (frame * 2 + hit) % agents.Length;
-                _store.Post(Foe, agents[i], i, Bleed, Sunder);
+                _store.Post(Foe, agents[i], i, Bleed, Sunder, Arrows);
                 read += _store.SunderOf(i, agents[i]);
             }
             _store.Frame(from + frame * 0.016f, _world);

@@ -45,6 +45,30 @@ public class TroopRoleDescriberEffectTests
             Lines(Effects()));
     }
 
+    private static TraitSet Fears() => new TraitSet
+    {
+        Suppress = new StackRow { Step = 1.5f, Cap = 4.5f, Seconds = 6f },
+        Demoralize = new StackRow { Step = 1f, Cap = 4f, Seconds = 6f },
+    };
+
+    [TestMethod]
+    public void TheTwoMoraleEffects_GetOneLineEach_WithTheirNumbers() =>
+        CollectionAssert.AreEqual(
+            new[]
+            {
+                "Suppressing fire: each missile that hits a man or his shield costs him up to 1.5 morale a second for 6 s, and more hits raise it to 4.5 a second. Seasoned men lose less",
+                "Demoralises: each melee hit costs the man up to 1 morale a second for 6 s, and more hits raise it to 4 a second. Seasoned men lose less",
+            },
+            Lines(Fears()));
+
+    [TestMethod]
+    public void SuppressingFire_ShowsOnlyForATroopWhoShootsOrThrows()
+    {
+        StringAssert.StartsWith(Lines(Fears(), weaponClasses: 1UL << (int)WeaponClass.OneHandedSword).Single(), "Demoralises");
+        Assert.AreEqual(2, Lines(Fears(), weaponClasses: 1UL << (int)WeaponClass.Bow).Length);
+        Assert.AreEqual(0, Lines(Fears(), new TaomSettings { EnableRoleEffects = false }).Length);
+    }
+
     [TestMethod]
     public void TheStun_ShowsOnlyForATroopWhoseKitHasOneOfItsWeapons()
     {

@@ -134,6 +134,8 @@ public static class TraitValidator
         ?? StackProblem(set.Bleed, "bleed", EffectLimits.BleedStepMax, EffectLimits.BleedCapMax)
         ?? StackProblem(set.Sunder, "sunder", EffectLimits.SunderStepMax, EffectLimits.SunderCapMax)
         ?? StunProblem(set.Stun)
+        ?? StackProblem(set.Suppress, "suppress", EffectLimits.MoraleStepMax, EffectLimits.MoraleCapMax)
+        ?? StackProblem(set.Demoralize, "demoralize", EffectLimits.MoraleStepMax, EffectLimits.MoraleCapMax)
         ?? AuraValidator.Problem(set.Auras, "auras");
 
     private static string? ChargeProblem(ChargeImpactRow? charge)
@@ -241,7 +243,7 @@ public static class TraitValidator
             : Ranged(row.KnockbackPenetration, "reach.knockbackPenetration", 0f, SpearLimits.PenetrationMax)
               ?? Ranged(row.NonTipPercent, "reach.nonTipPercent", 0f, SpearLimits.NonTipMax);
 
-    /// <summary>A bleed or a sunder row (#1690): a step above zero, a cap that is not below it, and the seconds, every one a finite number inside its limits. A missing member is zero and fails.</summary>
+    /// <summary>The row of a stacking effect (#1690): a step above zero, a cap that is not below it, and the seconds, every one a finite number inside its limits. A missing member is zero and fails.</summary>
     private static string? StackProblem(StackRow? row, string name, float stepMax, float capMax)
     {
         if (row == null)

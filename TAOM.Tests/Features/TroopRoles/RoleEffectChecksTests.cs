@@ -6,7 +6,7 @@ using NSubstitute;
 using TAOM.Core.Logging;
 using TAOM.Features.TroopRoles;
 
-// The four check lines of the role effects (#1690), the counts behind them and the service's two rules. tools/ingame_checks/1690.toml reads these exact detail strings.
+// The five check lines of the role effects (#1690), the counts behind them and the service's three rules. tools/ingame_checks/1690.toml reads these exact detail strings.
 
 namespace TAOM.Tests.Features.TroopRoles;
 
@@ -38,17 +38,23 @@ public class RoleEffectChecksTests
         StunRolls = 40,
         StunsWon = 3,
         Stuns = 2,
+        MoraleVictims = 71,
+        MoraleTicks = 260,
+        MoraleTaken = 301.75,
+        MoraleMax = 4.5f,
+        SuppressArrows = 190,
+        SuppressShields = 120,
     };
 
     [TestMethod]
     public void Ids_AreValidOutcomeIds()
     {
-        foreach (var id in new[] { TroopRoleChecks.EffectsId, TroopRoleChecks.BleedId, TroopRoleChecks.SunderId, TroopRoleChecks.StunId })
+        foreach (var id in new[] { TroopRoleChecks.EffectsId, TroopRoleChecks.BleedId, TroopRoleChecks.SunderId, TroopRoleChecks.StunId, TroopRoleChecks.MoraleId })
             Assert.IsTrue(OutcomeLog.IsValidId(id), id + " is counted as an error and writes no line");
     }
 
     [TestMethod]
-    public void AtMissionEnd_WritesTheFourLinesOnceEach()
+    public void AtMissionEnd_WritesTheFiveLinesOnceEach()
     {
         TroopRoleChecks.AtMissionEnd(_log, Key, live: true, Fought(), slot => slot.ToString(CultureInfo.InvariantCulture));
 
@@ -56,6 +62,7 @@ public class RoleEffectChecksTests
         _log.Received(1).Pass(TroopRoleChecks.BleedId, Key, "victims=33 ticks=120 health=355.3 strongest=5.0");
         _log.Received(1).Pass(TroopRoleChecks.SunderId, Key, "victims=12 blows=88 strongest=25.0");
         _log.Received(1).Pass(TroopRoleChecks.StunId, Key, "rolls=40 won=3 stuns=2");
+        _log.Received(1).Pass(TroopRoleChecks.MoraleId, Key, "victims=71 ticks=260 morale=301.8 strongest=4.5 missiles=190 shields=120");
     }
 
     [TestMethod]
@@ -83,9 +90,11 @@ public class RoleEffectChecksTests
     {
         TroopRoleChecks.Bleed(_log, Key, new TroopRoleSnapshot { BleedVictims = 2 });
         TroopRoleChecks.Sunder(_log, Key, new TroopRoleSnapshot { SunderVictims = 3 });
+        TroopRoleChecks.Morale(_log, Key, new TroopRoleSnapshot { MoraleVictims = 4 });
 
         _log.Received(1).Skip(TroopRoleChecks.BleedId, Key, "reason=none-paid victims=2");
         _log.Received(1).Skip(TroopRoleChecks.SunderId, Key, "reason=none-used victims=3");
+        _log.Received(1).Skip(TroopRoleChecks.MoraleId, Key, "reason=none-paid victims=4");
     }
 
     [TestMethod]
@@ -93,9 +102,11 @@ public class RoleEffectChecksTests
     {
         TroopRoleChecks.Bleed(_log, Key, new TroopRoleSnapshot());
         TroopRoleChecks.Sunder(_log, Key, new TroopRoleSnapshot());
+        TroopRoleChecks.Morale(_log, Key, new TroopRoleSnapshot());
 
         _log.Received(1).Skip(TroopRoleChecks.BleedId, Key, "reason=none");
         _log.Received(1).Skip(TroopRoleChecks.SunderId, Key, "reason=none");
+        _log.Received(1).Skip(TroopRoleChecks.MoraleId, Key, "reason=none");
     }
 
     [DataTestMethod]
@@ -125,7 +136,7 @@ public class RoleEffectChecksTests
         try
         {
             Thread.CurrentThread.CurrentCulture = new CultureInfo("de-DE");
-            AtMissionEnd_WritesTheFourLinesOnceEach();
+            AtMissionEnd_WritesTheFiveLinesOnceEach();
         }
         finally
         {
@@ -143,18 +154,22 @@ public class RoleEffectChecksTests
         telemetry.CountStunRoll(won: true, stunned: false);
         telemetry.CountStunRoll(won: true, stunned: true);
         telemetry.CountSundered();
+        telemetry.CountSuppressed(onShield: false);
+        telemetry.CountSuppressed(onShield: true);
         telemetry.NoteEffectFrame(System.Diagnostics.Stopwatch.Frequency / 1000);
         telemetry.NoteEffectFrame(System.Diagnostics.Stopwatch.Frequency / 500);
         telemetry.NoteEffectFrame(-5);
 
         var counts = telemetry.Snapshot();
         Assert.AreEqual((3L, 2L, 1L, 1L), (counts.StunRolls, counts.StunsWon, counts.Stuns, counts.Sundered));
+        Assert.AreEqual((2L, 1L), (counts.SuppressArrows, counts.SuppressShields));
         Assert.AreEqual(2.0, counts.EffectSlowestMs, 0.001);
         Assert.AreEqual(3.0, counts.EffectTotalMs, 0.001);
 
         telemetry.Reset();
         counts = telemetry.Snapshot();
         Assert.AreEqual((0L, 0L, 0L, 0L), (counts.StunRolls, counts.StunsWon, counts.Stuns, counts.Sundered));
+        Assert.AreEqual((0L, 0L), (counts.SuppressArrows, counts.SuppressShields));
         Assert.AreEqual(0.0, counts.EffectSlowestMs + counts.EffectTotalMs);
     }
 
@@ -183,4 +198,15 @@ public class RoleEffectChecksTests
     [DataRow(50f, float.NaN, 0.5f, false)]
     public void StunLands_AsksForAQuarterOfTheEnginesOwnKnockdownDamage(float damage, float healthLimit, float resistance, bool expected) =>
         Assert.AreEqual(expected, new TroopRoleService().StunLands(damage, healthLimit, resistance));
+
+    [DataTestMethod]
+    [DataRow(2.5f, 3, 1f)]
+    [DataRow(6.75f, 10, 1f)]
+    [DataRow(1f, 0, 1f)]
+    [DataRow(1f, 3, 0.4f)]
+    [DataRow(1f, 6, 0.25f)]
+    [DataRow(1f, 10, 1f / 6f)]
+    [DataRow(1f, -1, 1f)]
+    public void RankFactor_DividesByTheCampaignsRule_OnlyWhereTheEngineDividedByNothing(float engineResistance, int tier, float expected) =>
+        Assert.AreEqual(expected, new TroopRoleService().RankFactor(engineResistance, tier), Delta);
 }

@@ -29,7 +29,7 @@ public sealed class TroopRoleRuntime
     internal volatile bool Live;
 
     /// <summary>
-    /// True while the gate is open, the Role Effects option is on and a row of the data names an effect (#1690). The one flag a melee hit reads before the effects; a stand-down clears it.
+    /// True while the gate is open, the Role Effects option is on and a row of the data names an effect (#1690). The one flag every hook of the effects reads first; a stand-down clears it.
     /// </summary>
     internal volatile bool EffectsLive;
 
@@ -76,7 +76,7 @@ public sealed class TroopRoleRuntime
     public PoisonStore<Agent> Poison { get; } = new PoisonStore<Agent>();
 
     /// <summary>
-    /// What the melee hits of some roles leave on their victims (#1690): the hit callback posts into it from any thread, the effect runner moves the hits in and pays the bleeds on
+    /// What the hits of some roles leave on their victims (#1690): the hit callback posts into it from any thread, the effect runner moves the hits in and takes the bleeds and the morale drains on
     /// the main thread, and the armour hook reads the dents on any thread. Allocated once per process; <see cref="Clear"/> empties it and lets every agent go.
     /// </summary>
     public RoleEffectStore<Agent> Effects { get; } = new RoleEffectStore<Agent>();
@@ -134,6 +134,11 @@ public sealed class TroopRoleRuntime
     /// knockdown rule that wants it reads it itself, as the horse charge, the shield bash and the troll strike do. One until <see cref="TroopRolesModule"/> sets it.
     /// </summary>
     internal Func<int?, float> RaceKnockDownFactorOf { get; set; } = _ => 1f;
+
+    /// <summary>
+    /// What this much fear takes from a man (#1690): by the engine's morale model, his leader's career and his race. All of it until <see cref="TroopRolesModule"/> sets it. Main thread.
+    /// </summary>
+    internal Func<Agent, float, float> MoraleLossOf { get; set; } = (_, fear) => fear;
 
     /// <summary>The roll of a stun (#1690), from 0 to 1. The engine's random source, as the sibling rolls of these hooks take it. A test sets its own.</summary>
     internal Func<float> RollOf { get; set; } = () => MBRandom.RandomFloat;

@@ -47,13 +47,13 @@ public class TroopRoleResolver
     /// <summary>True when some culture has a sway row (#1652 slices 5 and 6): the sway runner does nothing at all without one.</summary>
     public bool HasAnySway => _configProvider.GetConfig().HasAnySway;
 
-    /// <summary>True when any row of the data names a bleed, a sunder or a stun (#1690). It walks every row, so it is asked once, when a mission's gate opens.</summary>
+    /// <summary>True when any row of the data names a role effect (#1690). It walks every row, so it is asked once, when a mission's gate opens.</summary>
     public bool HasAnyEffect
     {
         get
         {
             foreach (var set in AllSets(_configProvider.GetConfig()))
-                if (set.Bleed != null || set.Sunder != null || set.Stun != null)
+                if (set.Bleed != null || set.Sunder != null || set.Stun != null || set.Suppress != null || set.Demoralize != null)
                     return true;
             return false;
         }

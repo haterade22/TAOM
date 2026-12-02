@@ -103,7 +103,7 @@ public sealed class ResistRow
     /// <summary>Percent less of the poison a poisoned missile gives him (#1652 slice 9), from -300 to 90 like the damage percents. Baked: a dynamic entry may not carry it. A races row may, because no other file owns it.</summary>
     public float PoisonPercent { get; set; }
 
-    /// <summary>Percent less of the dread aura's drain. Race-level: dread_aura_config.json.</summary>
+    /// <summary>Percent less of the dread aura's drain, of the drain that suppress and demoralize leave, and of the morale lost when the side's general falls (sway). Race-level: dread_aura_config.json.</summary>
     public float FearPercent { get; set; }
 }
 
@@ -175,8 +175,8 @@ public sealed class ShieldBreakRow
 }
 
 /// <summary>
-/// bleed and sunder (#1690): an effect of the troop's melee hits that stacks on the victim. A hit adds <see cref="Step"/> up to <see cref="Cap"/> and keeps the stack for
-/// <see cref="Seconds"/>. The unit of the first two is the effect's: health a second for a bleed, percent of armour for a sunder. Both are scaled, the seconds never.
+/// bleed, sunder, suppress and demoralize (#1690): an effect of the troop's hits that stacks on the victim. A hit adds <see cref="Step"/> up to <see cref="Cap"/> and keeps the stack for
+/// <see cref="Seconds"/>. The unit of the first two is the effect's: health a second for a bleed, percent of armour for a sunder, morale a second for the last two. Both are scaled, the seconds never.
 /// </summary>
 public sealed class StackRow
 {
@@ -251,6 +251,12 @@ public sealed class TraitSet
 
     /// <summary>stun (#1690): the chance of a blunt weapon to knock a man down. Baked only. Null when the row names none; an override that names it replaces the base's whole.</summary>
     public StunRow? Stun { get; set; }
+
+    /// <summary>suppress (#1690): the morale a missile of the troop drains from the man it hits, or whose shield stops it. Baked only. Null when the row names none; an override that names it replaces the base's whole.</summary>
+    public StackRow? Suppress { get; set; }
+
+    /// <summary>demoralize (#1690): the morale a melee hit of the troop drains from the man hit. Baked only. Null when the row names none; an override that names it replaces the base's whole.</summary>
+    public StackRow? Demoralize { get; set; }
 }
 
 /// <summary>

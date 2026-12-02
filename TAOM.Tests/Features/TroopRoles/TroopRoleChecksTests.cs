@@ -51,6 +51,12 @@ public class TroopRoleChecksTests
         StunRolls = 60,
         StunsWon = 4,
         Stuns = 3,
+        MoraleVictims = 30,
+        MoraleTicks = 90,
+        MoraleTaken = 81.5,
+        MoraleMax = 3f,
+        SuppressArrows = 44,
+        SuppressShields = 21,
         PoisonHits = 41,
         PoisonVictims = 33,
         PoisonTicks = 120,
@@ -634,7 +640,7 @@ public class TroopRoleChecksTests
     }
 
     [TestMethod]
-    public void AtMissionEnd_Live_WritesEachOfTheTwentyOneLinesOnce()
+    public void AtMissionEnd_Live_WritesEachOfTheTwentyTwoLinesOnce()
     {
         TroopRoleChecks.AtMissionEnd(_log, Key, live: true, Busy(), i => "S" + i);
 
@@ -659,11 +665,12 @@ public class TroopRoleChecksTests
         _log.Received(1).Pass(TroopRoleChecks.BleedId, Key, "victims=20 ticks=70 health=140.5 strongest=4.0");
         _log.Received(1).Pass(TroopRoleChecks.SunderId, Key, "victims=9 blows=33 strongest=15.0");
         _log.Received(1).Pass(TroopRoleChecks.StunId, Key, "rolls=60 won=4 stuns=3");
-        Assert.AreEqual(21, _log.ReceivedCalls().Count());
+        _log.Received(1).Pass(TroopRoleChecks.MoraleId, Key, "victims=30 ticks=90 morale=81.5 strongest=3.0 missiles=44 shields=21");
+        Assert.AreEqual(22, _log.ReceivedCalls().Count());
     }
 
     [TestMethod]
-    public void AtMissionEnd_LiveWithNothingHappening_WritesTwentyOneSkips()
+    public void AtMissionEnd_LiveWithNothingHappening_WritesTwentyTwoSkips()
     {
         TroopRoleChecks.AtMissionEnd(_log, Key, live: true, new TroopRoleSnapshot(), i => "S" + i);
 
@@ -688,7 +695,8 @@ public class TroopRoleChecksTests
         _log.Received(1).Skip(TroopRoleChecks.BleedId, Key, "reason=none");
         _log.Received(1).Skip(TroopRoleChecks.SunderId, Key, "reason=none");
         _log.Received(1).Skip(TroopRoleChecks.StunId, Key, "reason=no-rolls");
-        Assert.AreEqual(21, _log.ReceivedCalls().Count());
+        _log.Received(1).Skip(TroopRoleChecks.MoraleId, Key, "reason=none");
+        Assert.AreEqual(22, _log.ReceivedCalls().Count());
     }
 
     [TestMethod]

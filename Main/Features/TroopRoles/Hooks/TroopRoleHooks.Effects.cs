@@ -6,8 +6,8 @@ using TaleWorlds.MountAndBlade;
 namespace TAOM.Features.TroopRoles.Hooks;
 
 /// <summary>
-/// The role effects of #1690 (docs/features/role-effects.md) as the engine reaches them: a melee hit that leaves a bleed or a dent, the armour a dented man has left, and a blunt
-/// weapon's chance to knock a man down. With the Role Effects option off, or no effect in the data, each costs one or two flag tests.
+/// The role effects of #1690 (docs/features/role-effects.md) as the engine reaches them: a melee hit that leaves a bleed, a dent or a drain on the morale, an arrow that leaves such a drain,
+/// the armour a dented man has left, and a blunt weapon's chance to knock a man down. With the Role Effects option off, or no effect in the data, each costs one or two flag tests.
 /// </summary>
 public static partial class TroopRoleHooks
 {
@@ -23,7 +23,22 @@ public static partial class TroopRoleHooks
             return;
         var traits = runtime.ProfileOf(attacker.Character).Traits;
         if (traits.HasMeleeEffect)
-            runtime.Effects.Post(attacker, victim, victim.Index, traits.Bleed, traits.Sunder);
+            runtime.Effects.Post(attacker, victim, victim.Index, traits.Bleed, traits.Sunder, traits.Demoralize);
+    }
+
+    /// <summary>
+    /// The missile half: an arrow, a bolt or a thrown weapon of a role that suppresses is posted when it wounded a man who lives on, and when a shield stopped it. For the second,
+    /// native calls <c>Mission.OnAgentHitBlocked</c> after the missile callback (collision type 3, a wielded shield with hit points: TaleWorlds.Native.dll v1.5.7, 0x651B40 and
+    /// 0x5F62E0), and that raises this hit with no damage. A siege engine's missile and a blow TAOM wrote itself leave nothing. Managed fields alone, as above.
+    /// </summary>
+    private static void NoteMissileHit(TroopRoleRuntime runtime, Agent victim, Agent attacker, bool isSiegeEngineHit, in AttackCollisionData collision, float damagedHp)
+    {
+        var onShield = collision.AttackBlockedWithShield;
+        if (isSiegeEngineHit || CustomAttacksUtils.IsRegisteringSyntheticBlow || !(onShield || (damagedHp > 0f && victim.Health >= 1f)))
+            return;
+        var suppress = runtime.ProfileOf(attacker.Character).Traits.Suppress;
+        if (suppress != null && runtime.Effects.Post(attacker, victim, victim.Index, null, null, suppress))
+            runtime.Telemetry.CountSuppressed(onShield);
     }
 
     /// <summary>

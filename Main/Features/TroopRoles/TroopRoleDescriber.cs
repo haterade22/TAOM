@@ -396,8 +396,8 @@ public class TroopRoleDescriber
     }
 
     /// <summary>
-    /// The role effects (#1690): the bleed, the dent and the stun, shown only while the Role Effects option is on. The steps and caps have at most one decimal, because a
-    /// culture's tier makes fractions of them (a legendary bleed is 1.5 up to 7.5). The stun shows only for a troop whose kit has one of its weapons: most shock troops have none.
+    /// The role effects (#1690), shown only while the Role Effects option is on. The steps and caps have at most one decimal, because a
+    /// culture's tier makes fractions of them (a legendary bleed is 1.5 up to 7.5). The stun shows only for a troop whose kit has one of its weapons: most shock troops have none. The suppressing fire needs a weapon that shoots or is thrown.
     /// </summary>
     private static void AddEffects(List<TextObject> lines, TroopTraits traits, ulong weaponClasses)
     {
@@ -410,6 +410,12 @@ public class TroopRoleDescriber
         if (((traits.Stun?.WeaponClassMask ?? 0UL) & weaponClasses) != 0UL && Whole(traits.Stun!.Chance * 100f) > 0)
             lines.Add(new TextObject("{=taom_troop_trait_stun}Stun: a {PERCENT}% chance that a hard hit with a mace or a hammer knocks a man down")
                 .SetTextVariable("PERCENT", Whole(traits.Stun!.Chance * 100f)));
+        if (traits.Suppress != null && (weaponClasses & MissileMask) != 0UL)
+            lines.Add(new TextObject("{=taom_troop_trait_suppress}Suppressing fire: each missile that hits a man or his shield costs him up to {STEP} morale a second for {SECONDS} s, and more hits raise it to {CAP} a second. Seasoned men lose less")
+                .SetTextVariable("STEP", OneDecimal(traits.Suppress.Step)).SetTextVariable("CAP", OneDecimal(traits.Suppress.Cap)).SetTextVariable("SECONDS", Whole(traits.Suppress.Seconds)));
+        if (traits.Demoralize != null)
+            lines.Add(new TextObject("{=taom_troop_trait_demoralize}Demoralises: each melee hit costs the man up to {STEP} morale a second for {SECONDS} s, and more hits raise it to {CAP} a second. Seasoned men lose less")
+                .SetTextVariable("STEP", OneDecimal(traits.Demoralize.Step)).SetTextVariable("CAP", OneDecimal(traits.Demoralize.Cap)).SetTextVariable("SECONDS", Whole(traits.Demoralize.Seconds)));
     }
 
     private static string OneDecimal(float value) => Math.Min(MaxShown, value).ToString("0.#", CultureInfo.InvariantCulture);
@@ -458,7 +464,7 @@ public class TroopRoleDescriber
 
     /// <summary>
     /// One line for each of the five resistances of #1652 slice 4 that the unconditional profile has: the first four raise or lower a resistance by a percent, and fear
-    /// changes how much of the dread aura's drain he takes, which the service holds to 0 to 2, so a fear resistance beyond 100 is shown as the 100 it comes to.
+    /// changes how much he takes of the dread aura's drain, of the drain of suppress and demoralize and of the loss when the general falls, which the service holds to 0 to 2, so a fear resistance beyond 100 is shown as the 100 it comes to.
     /// </summary>
     private static void AddShockResist(List<TextObject> lines, ShockResistTrait? shock)
     {

@@ -17,14 +17,21 @@ public interface IRoleEffectWorld<in TAgent>
 
     /// <summary>Writes the health through the engine's own setter: no blow, no hit reaction, no kill credit.</summary>
     void SetHealth(TAgent agent, float health);
+
+    /// <summary>The man's morale, or below zero for one who already runs or has none.</summary>
+    float MoraleOf(TAgent agent);
+
+    /// <summary>What this much fear takes from this man: less for his rank, and by his race and his role.</summary>
+    float MoraleLossOf(TAgent agent, float fear);
+
+    void LowerMorale(TAgent agent, float by);
 }
 
 /// <summary>
-/// The effects a hit leaves on its victim (#1690, docs/features/role-effects.md): a bleed, and dents in his armour that every attacker then hits through. The engine's
-/// hit callback runs on a thread native chooses, so it only <see cref="Post"/>s into a small inbox under a lock. <see cref="Frame"/>, on the main thread, pays each bleed
-/// once a second and then moves the hits into the stacks (<see cref="EffectStackTable{TAgent}"/>), so a hit never takes the place of what its man still owes. Bleed never kills: no write takes a victim below one health. The engine's
-/// health setter rounds a value up to a whole number, so a payment writes whole points and carries the fraction, and the last payment rounds it. Everything is
-/// allocated once per process (about 130 KB) and emptied by <see cref="Clear"/> at the mission's end. A frame costs one clock write, two reads and, while somebody bleeds, one pass over the men who do.
+/// The effects a hit leaves on its victim (#1690, docs/features/role-effects.md): a bleed, dents in his armour that every attacker then hits through, and a drain on his morale. The engine's
+/// hit callback runs on a thread native chooses, so it only <see cref="Post"/>s into a small inbox under a lock. <see cref="Frame"/>, on the main thread, takes each bleed and each drain
+/// once a second (<see cref="PaidStacks{TAgent}"/>) and then moves the hits into the stacks, so a hit never takes the place of what its man still owes. Everything is
+/// allocated once per process (about 190 KB) and emptied by <see cref="Clear"/> at the mission's end. A frame costs one clock write, a few reads and one pass each over the men who bleed and the men who are shaken.
 /// </summary>
 public sealed class RoleEffectStore<TAgent>
     where TAgent : class
@@ -32,23 +39,12 @@ public sealed class RoleEffectStore<TAgent>
     /// <summary>The hits one frame can hold. A frame of a thousand soldiers has a few; a hit past the last place is dropped and counted.</summary>
     public const int InboxSize = 256;
 
-    /// <summary>Seconds between two payments of one man's bleed.</summary>
-    public const float BleedInterval = 1f;
-
-    /// <summary>The longest time one payment may cover: a frame that ran long does not pay a whole bleed at once.</summary>
-    public const float MaxElapsedSeconds = 2f;
-
-    private readonly EffectStackTable<TAgent> _bleeds = new EffectStackTable<TAgent>();
+    private readonly BleedStacks<TAgent> _bleeds = new BleedStacks<TAgent>();
+    private readonly MoraleStacks<TAgent> _fears = new MoraleStacks<TAgent>();
     private readonly EffectStackTable<TAgent> _sunders = new EffectStackTable<TAgent>();
     private readonly Hit[] _inbox = new Hit[InboxSize];
     private readonly Hit[] _drained = new Hit[InboxSize];
     private readonly object _gate = new object();
-
-    /// <summary>The indices of the men who bleed, packed, and for each index whether it is listed, when he last paid and the fraction he still owes.</summary>
-    private readonly int[] _bleeding = new int[EffectStackTable<TAgent>.Slots];
-    private readonly bool[] _listed = new bool[EffectStackTable<TAgent>.Slots];
-    private readonly float[] _paidTo = new float[EffectStackTable<TAgent>.Slots];
-    private readonly float[] _carry = new float[EffectStackTable<TAgent>.Slots];
 
     private int _pending;
     private float _now;
@@ -63,23 +59,38 @@ public sealed class RoleEffectStore<TAgent>
     /// <summary>Hits lost to a full inbox.</summary>
     public long Dropped => Interlocked.Read(ref _dropped);
 
-    /// <summary>True when a frame has something to do: a hit to move in, or a man who bleeds. Main thread.</summary>
-    public bool HasWork => Volatile.Read(ref _pending) > 0 || Bleeding > 0;
+    /// <summary>True when a frame has something to do: a hit to move in, or a man who bleeds or is shaken. Main thread.</summary>
+    public bool HasWork => Volatile.Read(ref _pending) > 0 || Bleeding > 0 || Shaken > 0;
 
     /// <summary>The men who bleed now. Main thread, like every count below.</summary>
-    public int Bleeding { get; private set; }
+    public int Bleeding => _bleeds.Paying;
 
     /// <summary>Bleeds started: a further hit on a man who bleeds is not counted.</summary>
-    public long BleedVictims { get; private set; }
+    public long BleedVictims => _bleeds.Victims;
 
     /// <summary>Payments that lowered a health.</summary>
-    public long BleedTicks { get; private set; }
+    public long BleedTicks => _bleeds.Payments;
 
     /// <summary>The total health the payments removed, as the engine's setter kept it.</summary>
-    public double BleedHealth { get; private set; }
+    public double BleedHealth => _bleeds.Taken;
 
     /// <summary>The highest bleed any man had, in health a second.</summary>
-    public float MaxBleed { get; private set; }
+    public float MaxBleed => _bleeds.Strongest;
+
+    /// <summary>The men whose morale is drained now.</summary>
+    public int Shaken => _fears.Paying;
+
+    /// <summary>Morale drains started, counted as the bleeds are.</summary>
+    public long MoraleVictims => _fears.Victims;
+
+    /// <summary>Payments that lowered a morale.</summary>
+    public long MoraleTicks => _fears.Payments;
+
+    /// <summary>The total morale the payments took, after each man's rank, race and role.</summary>
+    public double MoraleTaken => _fears.Taken;
+
+    /// <summary>The strongest drain on any man, in morale a second before his rank lessens it.</summary>
+    public float MaxMorale => _fears.Strongest;
 
     /// <summary>Armour stacks started.</summary>
     public long SunderVictims { get; private set; }
@@ -91,12 +102,12 @@ public sealed class RoleEffectStore<TAgent>
     public bool StoodDown => _stoodDown;
 
     /// <summary>
-    /// A hit that leaves a bleed, a dent or both on <paramref name="agent"/>. Any thread; one lock around a few stores, no engine call. False, and nothing kept, for a hit that
+    /// A hit that leaves a bleed, a dent, a drain on the morale or several of them on <paramref name="agent"/>. Any thread; one lock around a few stores, no engine call. False, and nothing kept, for a hit that
     /// leaves nothing, no agent, an index the tables cannot hold, a store that stood down, and a full inbox (which counts as dropped).
     /// </summary>
-    public bool Post(TAgent attacker, TAgent agent, int index, StackTrait? bleed, StackTrait? sunder)
+    public bool Post(TAgent attacker, TAgent agent, int index, StackTrait? bleed, StackTrait? sunder, StackTrait? morale = null)
     {
-        if ((bleed == null && sunder == null) || attacker == null || agent == null || (uint)index >= EffectStackTable<TAgent>.Slots || _stoodDown)
+        if ((bleed == null && sunder == null && morale == null) || attacker == null || agent == null || (uint)index >= EffectStackTable<TAgent>.Slots || _stoodDown)
             return false;
         lock (_gate)
         {
@@ -105,7 +116,7 @@ public sealed class RoleEffectStore<TAgent>
                 Interlocked.Increment(ref _dropped);
                 return false;
             }
-            _inbox[_pending] = new Hit(attacker, agent, index, bleed, sunder);
+            _inbox[_pending] = new Hit(attacker, agent, index, bleed, sunder, morale);
             Volatile.Write(ref _pending, _pending + 1);
         }
         Interlocked.Increment(ref _hits);
@@ -119,9 +130,8 @@ public sealed class RoleEffectStore<TAgent>
     public void Frame(float now, IRoleEffectWorld<TAgent> world)
     {
         Volatile.Write(ref _now, now);
-        for (var i = Bleeding - 1; i >= 0; i--)
-            if (!Pay(_bleeding[i], now, world))
-                StopBleeding(i);
+        _bleeds.Pay(now, world);
+        _fears.Pay(now, world);
         if (Volatile.Read(ref _pending) > 0)
             Drain(now, world);
     }
@@ -139,9 +149,10 @@ public sealed class RoleEffectStore<TAgent>
         Forget();
         Interlocked.Exchange(ref _hits, 0);
         Interlocked.Exchange(ref _dropped, 0);
-        BleedVictims = BleedTicks = SunderVictims = 0;
-        BleedHealth = 0d;
-        MaxBleed = MaxSunder = 0f;
+        _bleeds.ResetCounts();
+        _fears.ResetCounts();
+        SunderVictims = 0;
+        MaxSunder = 0f;
         _stoodDown = false;
     }
 
@@ -154,9 +165,8 @@ public sealed class RoleEffectStore<TAgent>
             Volatile.Write(ref _pending, 0);
         }
         Array.Clear(_drained, 0, InboxSize);
-        Array.Clear(_listed, 0, _listed.Length);
-        Bleeding = 0;
-        _bleeds.Clear();
+        _bleeds.Forget();
+        _fears.Forget();
         _sunders.Clear();
     }
 
@@ -177,29 +187,12 @@ public sealed class RoleEffectStore<TAgent>
             if (!world.CanAffect(hit.Agent!) || !world.AreEnemies(hit.Attacker!, hit.Agent!))
                 continue;
             if (hit.Bleed != null)
-                AddBleed(in hit, hit.Bleed, now);
+                _bleeds.Add(hit.Agent!, hit.Index, hit.Bleed, now);
             if (hit.Sunder != null)
                 AddSunder(in hit, hit.Sunder, now);
+            if (hit.Morale != null && world.MoraleOf(hit.Agent!) >= 0f)
+                _fears.Add(hit.Agent!, hit.Index, hit.Morale, now);
         }
-    }
-
-    /// <summary>The payment clock starts with the stack, and again for a man who bleeds but left the list while he could not be touched (a soldier the player drove for a moment).</summary>
-    private void AddBleed(in Hit hit, StackTrait trait, float now)
-    {
-        var started = _bleeds.Add(hit.Index, hit.Agent!, trait.Step, trait.Cap, trait.Seconds, now);
-        if (started)
-            BleedVictims++;
-        if (started || !_listed[hit.Index])
-        {
-            _paidTo[hit.Index] = now;
-            _carry[hit.Index] = 0f;
-        }
-        if (!_listed[hit.Index])
-        {
-            _listed[hit.Index] = true;
-            _bleeding[Bleeding++] = hit.Index;
-        }
-        MaxBleed = Math.Max(MaxBleed, _bleeds.Read(hit.Index, hit.Agent, now));
     }
 
     private void AddSunder(in Hit hit, StackTrait trait, float now)
@@ -210,52 +203,16 @@ public sealed class RoleEffectStore<TAgent>
         _anySunder = true;
     }
 
-    /// <summary>Pays for the time since the last payment when a second has passed or the bleed has ended. False when the man stops bleeding.</summary>
-    private bool Pay(int index, float now, IRoleEffectWorld<TAgent> world)
-    {
-        var agent = _bleeds.Peek(index, out var rate, out var until);
-        var ended = !(now < until);
-        if (!ended && now - _paidTo[index] < BleedInterval)
-            return true;
-        if (agent == null || !world.CanAffect(agent))
-            return false;
-        var health = world.HealthOf(agent);
-        if (!(health >= 1f))
-            return false;
-        var owed = _carry[index] + rate * Math.Max(0f, Math.Min(MaxElapsedSeconds, Math.Min(now, until) - _paidTo[index]));
-        var whole = (float)(ended ? Math.Round(owed) : Math.Floor(owed));
-        _carry[index] = owed - whole;
-        _paidTo[index] = now;
-        var left = Math.Max(1f, health - whole);
-        if (left < health)
-        {
-            world.SetHealth(agent, left);
-            var removed = health - world.HealthOf(agent);
-            if (removed > 0f)
-            {
-                BleedTicks++;
-                BleedHealth += removed;
-            }
-        }
-        return !ended;
-    }
-
-    /// <summary>Takes the man at this place of the list off it: the last one fills his place.</summary>
-    private void StopBleeding(int place)
-    {
-        _listed[_bleeding[place]] = false;
-        _bleeding[place] = _bleeding[--Bleeding];
-    }
-
     private readonly struct Hit
     {
-        public Hit(TAgent attacker, TAgent agent, int index, StackTrait? bleed, StackTrait? sunder)
+        public Hit(TAgent attacker, TAgent agent, int index, StackTrait? bleed, StackTrait? sunder, StackTrait? morale)
         {
             Attacker = attacker;
             Agent = agent;
             Index = index;
             Bleed = bleed;
             Sunder = sunder;
+            Morale = morale;
         }
 
         public TAgent? Attacker { get; }
@@ -267,5 +224,7 @@ public sealed class RoleEffectStore<TAgent>
         public StackTrait? Bleed { get; }
 
         public StackTrait? Sunder { get; }
+
+        public StackTrait? Morale { get; }
     }
 }

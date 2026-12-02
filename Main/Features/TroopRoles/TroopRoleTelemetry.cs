@@ -88,7 +88,9 @@ public sealed class TroopRoleTelemetry
         StunRolls,
         StunsWon,
         Stuns,
-        Last = Stuns,
+        SuppressArrows,
+        SuppressShields,
+        Last = SuppressShields,
     }
 
     /// <summary>The key of this mission's check lines: each battle writes its own.</summary>
@@ -190,6 +192,14 @@ public sealed class TroopRoleTelemetry
 
     /// <summary>A blow met less armour because its victim was dented (#1690).</summary>
     public void CountSundered() => Count(Counter.Sundered);
+
+    /// <summary>A missile of a suppressing role went into the effect inbox (#1690), from a man's body or from his shield. The main thread may still refuse him.</summary>
+    public void CountSuppressed(bool onShield)
+    {
+        Count(Counter.SuppressArrows);
+        if (onShield)
+            Count(Counter.SuppressShields);
+    }
 
     /// <summary>A stun roll (#1690): whether it won, and whether the blow was also hard enough to knock the man down.</summary>
     public void CountStunRoll(bool won, bool stunned)
@@ -378,6 +388,8 @@ public sealed class TroopRoleTelemetry
             StunRolls = Read(Counter.StunRolls),
             StunsWon = Read(Counter.StunsWon),
             Stuns = Read(Counter.Stuns),
+            SuppressArrows = Read(Counter.SuppressArrows),
+            SuppressShields = Read(Counter.SuppressShields),
             EffectSlowestMs = Interlocked.Read(ref _effectSlowestTicks) * 1000.0 / Stopwatch.Frequency,
             EffectTotalMs = Interlocked.Read(ref _effectTotalTicks) * 1000.0 / Stopwatch.Frequency,
             MarksmanPasses = Read(Counter.Marksman),

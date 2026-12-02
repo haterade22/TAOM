@@ -202,10 +202,10 @@ public sealed class TroopRoleSnapshot
     /// <summary>The role effects threw and stopped for the mission.</summary>
     public bool EffectsStoodDown { get; set; }
 
-    /// <summary>Melee hits the effect inbox took.</summary>
+    /// <summary>Hits the effect inbox took, melee and missile.</summary>
     public long EffectHits { get; set; }
 
-    /// <summary>Melee hits lost because the inbox was full.</summary>
+    /// <summary>Hits lost because the inbox was full.</summary>
     public long EffectsDropped { get; set; }
 
     /// <summary>The slowest frame of the role effects, in milliseconds, of the frames that had work.</summary>
@@ -243,6 +243,24 @@ public sealed class TroopRoleSnapshot
 
     /// <summary>Men a stun knocked down.</summary>
     public long Stuns { get; set; }
+
+    /// <summary>Morale drains started, counted as the bleeds are (#1690).</summary>
+    public long MoraleVictims { get; set; }
+
+    /// <summary>Payments that lowered a man's morale.</summary>
+    public long MoraleTicks { get; set; }
+
+    /// <summary>The total morale the effects drained.</summary>
+    public double MoraleTaken { get; set; }
+
+    /// <summary>The strongest drain, in morale a second before the man's rank lessens it.</summary>
+    public float MoraleMax { get; set; }
+
+    /// <summary>Suppressing missiles that the inbox took, from a body or a shield, before the main thread refused any.</summary>
+    public long SuppressArrows { get; set; }
+
+    /// <summary>Those of them that a shield stopped.</summary>
+    public long SuppressShields { get; set; }
 
     /// <summary>Blows a set spear raised the damage of (#1652 slice 10).</summary>
     public long SetBlows { get; set; }

@@ -53,6 +53,10 @@ public class EffectTraitTests
 
     private static TraitSet Sunder(float step, float cap, float seconds) => new TraitSet { Sunder = Stack(step, cap, seconds) };
 
+    private static TraitSet Suppress(float step, float cap, float seconds) => new TraitSet { Suppress = Stack(step, cap, seconds) };
+
+    private static TraitSet Demoralize(float step, float cap, float seconds) => new TraitSet { Demoralize = Stack(step, cap, seconds) };
+
     private static TraitSet Stun(float chance, params string[] classes) => new TraitSet { Stun = new StunRow { Chance = chance, WeaponClasses = new List<string>(classes) } };
 
     [TestMethod]
@@ -68,6 +72,17 @@ public class EffectTraitTests
         Assert.AreEqual(25f, row.Sunder!.Cap, Delta);
         Assert.AreEqual(0.05f, row.Stun!.Chance, Delta);
         CollectionAssert.AreEqual(new[] { "Mace", "TwoHandedMace" }, row.Stun.WeaponClasses);
+    }
+
+    [TestMethod]
+    public void GetConfig_TheTwoMoraleRows_LoadWithNoSkip()
+    {
+        var config = LoadShock("\"suppress\": { \"step\": 1.5, \"cap\": 4.5, \"seconds\": 6 }, \"demoralize\": { \"step\": 1, \"cap\": 4, \"seconds\": 6 }");
+
+        Assert.AreEqual(0, config.SkippedRows);
+        var row = config.Functions[TroopRoleFunction.Shock];
+        Assert.AreEqual((1.5f, 4.5f, 6f), (row.Suppress!.Step, row.Suppress.Cap, row.Suppress.Seconds));
+        Assert.AreEqual((1f, 4f, 6f), (row.Demoralize!.Step, row.Demoralize.Cap, row.Demoralize.Seconds));
     }
 
     [DataTestMethod]
@@ -111,6 +126,17 @@ public class EffectTraitTests
     }
 
     [TestMethod]
+    public void Problem_TheMoraleRows_HaveTheirOwnLimits_AndNameTheMember()
+    {
+        Assert.IsNull(TraitValidator.Problem(Suppress(EffectLimits.MoraleStepMax, EffectLimits.MoraleCapMax, 6f)));
+        Assert.IsNull(TraitValidator.Problem(Demoralize(EffectLimits.MoraleStepMax, EffectLimits.MoraleCapMax, 6f)));
+        StringAssert.StartsWith(TraitValidator.Problem(Suppress(1.5f, EffectLimits.MoraleCapMax + 1f, 6f))!, "suppress.cap must be a number from 0 to 20");
+        StringAssert.StartsWith(TraitValidator.Problem(Demoralize(EffectLimits.MoraleStepMax + 1f, 20f, 6f))!, "demoralize.step must be a number from 0 to 10");
+        StringAssert.StartsWith(TraitValidator.Problem(Demoralize(5f, 4f, 6f))!, "demoralize.cap must not be below demoralize.step");
+        StringAssert.StartsWith(TraitValidator.Problem(Suppress(0f, 4f, 6f))!, "suppress.step must be above 0");
+    }
+
+    [TestMethod]
     public void Problem_AStunRow_NeedsAChanceAndARealWeaponClass()
     {
         Assert.IsNull(TraitValidator.Problem(Stun(0.05f, "Mace")));
@@ -126,15 +152,17 @@ public class EffectTraitTests
         StringAssert.StartsWith(TraitValidator.DynamicProblem(Bleed(1f, 5f, 6f))!, "Bleed cannot be");
         StringAssert.StartsWith(TraitValidator.DynamicProblem(Sunder(5f, 25f, 8f))!, "Sunder cannot be");
         StringAssert.StartsWith(TraitValidator.DynamicProblem(Stun(0.05f, "Mace"))!, "Stun cannot be");
+        StringAssert.StartsWith(TraitValidator.DynamicProblem(Suppress(1.5f, 4.5f, 6f))!, "Suppress cannot be");
+        StringAssert.StartsWith(TraitValidator.DynamicProblem(Demoralize(1f, 4f, 6f))!, "Demoralize cannot be");
     }
 
     [TestMethod]
     public void Combine_AStack_AddsStepAndCapScaledByEachSide_AndTakesTheLongerTimeUnscaled()
     {
-        foreach (var pick in new Func<TraitSet, StackRow?>[] { set => set.Bleed, set => set.Sunder })
+        foreach (var pick in new Func<TraitSet, StackRow?>[] { set => set.Bleed, set => set.Sunder, set => set.Suppress, set => set.Demoralize })
         {
-            var first = new TraitSet { Bleed = Stack(1f, 5f, 6f), Sunder = Stack(1f, 5f, 6f) };
-            var second = new TraitSet { Bleed = Stack(2f, 10f, 4f), Sunder = Stack(2f, 10f, 4f) };
+            var first = new TraitSet { Bleed = Stack(1f, 5f, 6f), Sunder = Stack(1f, 5f, 6f), Suppress = Stack(1f, 5f, 6f), Demoralize = Stack(1f, 5f, 6f) };
+            var second = new TraitSet { Bleed = Stack(2f, 10f, 4f), Sunder = Stack(2f, 10f, 4f), Suppress = Stack(2f, 10f, 4f), Demoralize = Stack(2f, 10f, 4f) };
 
             var merged = pick(TraitMerge.Combine(first, 1.5f, second, 2f))!;
 
@@ -170,6 +198,17 @@ public class EffectTraitTests
     }
 
     [TestMethod]
+    public void Replace_AnOverridesMoraleRow_ReplacesTheBasesWhole_AndLeavesTheOther()
+    {
+        var baseSet = new TraitSet { Suppress = Stack(1.5f, 4.5f, 6f), Demoralize = Stack(1f, 4f, 6f) };
+
+        var merged = TraitMerge.Replace(baseSet, Demoralize(2f, 3f, 4f));
+
+        Assert.AreSame(baseSet.Suppress, merged.Suppress);
+        Assert.AreEqual((2f, 3f, 4f), (merged.Demoralize!.Step, merged.Demoralize.Cap, merged.Demoralize.Seconds));
+    }
+
+    [TestMethod]
     public void Build_AStack_IsHeldToItsOwnLimits()
     {
         var traits = TroopTraitsBuilder.Build(new TraitSet { Bleed = Stack(99f, 99f, 99f), Sunder = Stack(99f, 99f, 0f) }, NoRaces);
@@ -180,6 +219,15 @@ public class EffectTraitTests
         Assert.AreEqual(EffectLimits.SunderStepMax, traits.Sunder!.Step, Delta);
         Assert.AreEqual(EffectLimits.SunderCapMax, traits.Sunder.Cap, Delta);
         Assert.AreEqual(EffectLimits.MinSeconds, traits.Sunder.Seconds, Delta);
+    }
+
+    [TestMethod]
+    public void Build_AMoraleStack_IsHeldToTheMoraleLimits()
+    {
+        var traits = TroopTraitsBuilder.Build(new TraitSet { Suppress = Stack(99f, 99f, 6f), Demoralize = Stack(99f, 99f, 6f) }, NoRaces);
+
+        foreach (var stack in new[] { traits.Suppress!, traits.Demoralize! })
+            Assert.AreEqual((EffectLimits.MoraleStepMax, EffectLimits.MoraleCapMax), (stack.Step, stack.Cap));
     }
 
     [TestMethod]
@@ -202,14 +250,14 @@ public class EffectTraitTests
     [TestMethod]
     public void Build_AnEffectAlone_IsAProfileThatOpensNeitherDamagePath()
     {
-        foreach (var set in new[] { Bleed(1f, 5f, 6f), Sunder(5f, 25f, 8f), Stun(0.05f, "Mace") })
+        foreach (var set in new[] { Bleed(1f, 5f, 6f), Sunder(5f, 25f, 8f), Stun(0.05f, "Mace"), Suppress(1.5f, 4.5f, 6f), Demoralize(1f, 4f, 6f) })
         {
             var traits = TroopTraitsBuilder.Build(set, NoRaces);
 
             Assert.IsFalse(traits.IsEmpty);
             Assert.IsFalse(traits.HasAttackerTraits, "a man with only an effect adds nothing to the damage hook");
             Assert.IsFalse(traits.HasVictimTraits);
-            Assert.AreEqual(set.Stun == null, traits.HasMeleeEffect);
+            Assert.AreEqual(set.Stun == null && set.Suppress == null, traits.HasMeleeEffect, "a stun is asked at the knockdown, and a suppressing missile is no melee hit");
         }
     }
 }

@@ -56,6 +56,14 @@ public class RoleEffectHooksTests
         public float HealthOf(Agent agent) => agent.Health;
 
         public void SetHealth(Agent agent, float health) => agent.Health = health;
+
+        public float MoraleOf(Agent agent) => 50f;
+
+        public float MoraleLossOf(Agent agent, float fear) => fear;
+
+        public void LowerMorale(Agent agent, float by)
+        {
+        }
     }
 
     private static Agent Man(string id, int index, float health = 100f)
@@ -95,6 +103,12 @@ public class RoleEffectHooksTests
             Stun = new StunRow { Chance = 0.05f, WeaponClasses = new List<string> { "Mace", "TwoHandedMace" } },
         };
         config.Functions[TroopRoleFunction.Line] = new TraitSet { Might = new MightRow { MeleePercent = 10f } };
+        config.Troops["steady"] = new TroopRoleRow(TroopRoleWeight.Medium, TroopRoleFunction.Spear);
+        config.Functions[TroopRoleFunction.Spear] = new TraitSet { Resist = new ResistRow { FearPercent = 50f } };
+        config.Troops["bowman"] = new TroopRoleRow(TroopRoleWeight.Medium, TroopRoleFunction.Bowman);
+        config.Functions[TroopRoleFunction.Bowman] = new TraitSet { Suppress = new StackRow { Step = 1.5f, Cap = 4.5f, Seconds = 6f } };
+        config.Troops["orc"] = new TroopRoleRow(TroopRoleWeight.Medium, TroopRoleFunction.Guard);
+        config.Functions[TroopRoleFunction.Guard] = new TraitSet { Demoralize = new StackRow { Step = 1f, Cap = 4f, Seconds = 6f } };
         var runtime = new TroopRoleRuntime(Resolver(config), new TroopRoleService(), new TroopRoleSettingsProvider(settings ?? new TaomSettings()), Substitute.For<IModLogger>(),
             new TroopRoleTelemetry())
         {
@@ -236,6 +250,94 @@ public class RoleEffectHooksTests
 
         TroopRoleHooks.Runtime = null;
         Hit(Man("swordsman", 7), Man("berserker", 3));
+    }
+
+    [TestMethod]
+    public void NoteScoreHit_AnOrcsMeleeHit_Demoralizes_AndHisMissileDoesNot()
+    {
+        var runtime = Arm();
+
+        Hit(Man("swordsman", 7), Man("orc", 3), CollisionDataFixture.With(isMissile: true));
+        Assert.IsFalse(runtime.Effects.HasWork);
+        Hit(Man("swordsman", 7), Man("orc", 3));
+        runtime.Effects.Frame(1f, Everyone);
+
+        Assert.AreEqual((1, 0), (runtime.Effects.Shaken, runtime.Effects.Bleeding));
+        Assert.AreEqual(0L, runtime.Telemetry.Snapshot().SuppressArrows);
+    }
+
+    // ---- a missile hit ----
+
+    [TestMethod]
+    public void NoteScoreHit_AnArrowThatWounds_AndOneThatAShieldStops_BothSuppress()
+    {
+        var runtime = Arm();
+
+        Hit(Man("swordsman", 7), Man("bowman", 3), CollisionDataFixture.With(isMissile: true));
+        Hit(Man("swordsman", 8), Man("bowman", 3), CollisionDataFixture.With(isMissile: true, attackBlockedWithShield: true), blocked: true, damage: 0f);
+        runtime.Effects.Frame(1f, Everyone);
+
+        Assert.AreEqual(2, runtime.Effects.Shaken);
+        var counts = runtime.Telemetry.Snapshot();
+        Assert.AreEqual((2L, 1L), (counts.SuppressArrows, counts.SuppressShields));
+    }
+
+    private sealed class CampaignSoldier : BasicCharacterObject
+    {
+        public override float GetMoraleResistance() => 4f;
+    }
+
+    [TestMethod]
+    public void TheRunner_LessensAFearByTheMansRank_InACustomBattleAsTheCampaignsModelDoes()
+    {
+        IRoleEffectWorld<Agent> world = new RoleEffectRunner(Arm());
+        var custom = Man("swordsman", 7);
+        custom.Character.Level = 31;
+        var campaign = Man("swordsman", 8);
+        Set(campaign, "_character", new CampaignSoldier { StringId = "swordsman", Race = HumanRaceId, Level = 31, Culture = new BasicCultureObject { StringId = "c" } });
+
+        Assert.AreEqual(1f, world.MoraleLossOf(custom, 4f), Delta, "a man of tier 6 whom the engine's model divided by nothing");
+        Assert.AreEqual(4f, world.MoraleLossOf(campaign, 4f), Delta, "the engine's model has divided already");
+    }
+
+    [TestMethod]
+    public void TheRunner_LessensAFearByTheMansOwnFactors_BeforeTheMoraleHeHasLimitsIt()
+    {
+        var runtime = Arm();
+        runtime.MoraleLossOf = (_, fear) => Math.Min(fear, 25f);
+        IRoleEffectWorld<Agent> world = new RoleEffectRunner(runtime);
+
+        Assert.AreEqual(20f, world.MoraleLossOf(Man("steady", 7), 40f), Delta, "half of 40: the limit of 25 morale is not halved with it");
+    }
+
+    [TestMethod]
+    public void NoteScoreHit_AMissileThatDoesNotSuppress_PostsNothing()
+    {
+        var runtime = Arm();
+        var victim = Man("swordsman", 7);
+        var bowman = Man("bowman", 3);
+        var arrow = CollisionDataFixture.With(isMissile: true);
+
+        Hit(victim, bowman, arrow, siege: true);
+        Hit(victim, bowman, arrow, damage: 0f);
+        Hit(victim, bowman, arrow, damage: float.NaN);
+        Hit(Man("swordsman", 8, health: 0f), bowman, arrow);
+        Hit(victim, Man("swordsman", 4), arrow);
+        Hit(victim, Man("berserker", 5), arrow);
+        Hit(victim, bowman);
+
+        Assert.IsFalse(runtime.Effects.HasWork, "a ballista, a miss, a dead man, a man with no such role, and the bowman's own sword");
+        Assert.AreEqual(0L, runtime.Telemetry.Snapshot().SuppressArrows);
+    }
+
+    [TestMethod]
+    public void NoteScoreHit_WithTheOptionOff_AnArrowSuppressesNobody()
+    {
+        var runtime = Arm(new TaomSettings { EnableRoleEffects = false });
+
+        Hit(Man("swordsman", 7), Man("bowman", 3), CollisionDataFixture.With(isMissile: true));
+
+        Assert.IsFalse(runtime.Effects.HasWork);
     }
 
     // ---- the armour of a dented man ----

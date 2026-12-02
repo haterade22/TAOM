@@ -44,6 +44,8 @@ public static class TroopTraitsBuilder
             Bleed = BuildStack(set.Bleed, EffectLimits.BleedStepMax, EffectLimits.BleedCapMax),
             Sunder = BuildStack(set.Sunder, EffectLimits.SunderStepMax, EffectLimits.SunderCapMax),
             Stun = BuildStun(set.Stun),
+            Suppress = BuildStack(set.Suppress, EffectLimits.MoraleStepMax, EffectLimits.MoraleCapMax),
+            Demoralize = BuildStack(set.Demoralize, EffectLimits.MoraleStepMax, EffectLimits.MoraleCapMax),
             PoisonPercent = set.Resist == null ? 0f : Bound(set.Resist.PoisonPercent, TraitValidator.ResistMin, TraitValidator.ResistMax),
             HoldsNerve = set.HoldNerve == true,
             DynamicRules = dynamicRules == null || dynamicRules.Count == 0 ? Array.Empty<DynamicRule>() : ToArray(dynamicRules),
@@ -166,7 +168,7 @@ public static class TroopTraitsBuilder
     }
 
     /// <summary>
-    /// A bleed or a sunder of a merged row (#1690): the step and the cap held to their limits and the seconds to their range; a step or a cap that is not above zero (or not a
+    /// The stacking effect of a merged row (#1690): the step and the cap held to their limits and the seconds to their range; a step or a cap that is not above zero (or not a
     /// number) builds no trait. A seconds value that is not a number is the shortest time.
     /// </summary>
     internal static StackTrait? BuildStack(StackRow? row, float stepMax, float capMax)

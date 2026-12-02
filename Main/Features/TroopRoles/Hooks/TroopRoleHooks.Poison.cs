@@ -4,14 +4,14 @@ using TaleWorlds.MountAndBlade;
 
 namespace TAOM.Features.TroopRoles.Hooks;
 
-/// <summary>The engine's hit callback: the poisoned missiles of #1652 slice 9 here, the melee effects of #1690 in <c>TroopRoleHooks.Effects.cs</c>.</summary>
+/// <summary>The engine's hit callback: the poisoned missiles of #1652 slice 9 here, the role effects of #1690 in <c>TroopRoleHooks.Effects.cs</c>.</summary>
 public static partial class TroopRoleHooks
 {
     /// <summary>
     /// <c>MissionBehavior.OnScoreHit</c> (<see cref="TroopRoleHitLogic"/>): one hit that took health, with the engine's own figure of the health it removed
     /// (<c>Agent.HandleBlow</c> sets the victim's health and then calls <c>Mission.OnAgentHit(..., isBlocked: false, num)</c>, <c>Agent.cs:5527</c>; a blocked blow
     /// comes with <c>isBlocked: true</c> and no damage, <c>Mission.cs:5550</c>). The callback runs on a thread native chooses, so it posts into an inbox under a lock and
-    /// never writes a health. A missile asks for the poison, a melee hit for the role effects (one flag test while they are off).
+    /// never writes a health. A missile asks for the poison, and every hit for the role effects (one flag test while they are off).
     /// </summary>
     public static void NoteScoreHit(Agent? victim, Agent? attacker, bool isBlocked, bool isSiegeEngineHit, in AttackCollisionData collision, float damagedHp)
     {
@@ -19,7 +19,11 @@ public static partial class TroopRoleHooks
         if (runtime == null || !runtime.Live || victim == null || attacker == null)
             return;
         if (collision.IsMissile)
+        {
             NotePoison(runtime, victim, attacker, isBlocked, isSiegeEngineHit, in collision, damagedHp);
+            if (runtime.EffectsLive)
+                NoteMissileHit(runtime, victim, attacker, isSiegeEngineHit, in collision, damagedHp);
+        }
         else if (runtime.EffectsLive)
             NoteMeleeHit(runtime, victim, attacker, isBlocked, isSiegeEngineHit, in collision, damagedHp);
     }
@@ -31,10 +35,10 @@ public static partial class TroopRoleHooks
     private static void NotePoison(TroopRoleRuntime runtime, Agent victim, Agent attacker, bool isBlocked, bool isSiegeEngineHit, in AttackCollisionData collision, float damagedHp)
     {
         var poison = runtime.ProfileOf(attacker.Character).Traits.Poison;
-        if (!PoisonRules.Applies(poison, true, isBlocked || collision.AttackBlockedWithShield, damagedHp, victim.IsMount, isSiegeEngineHit))
+        if (poison == null || !PoisonRules.Applies(poison, true, isBlocked || collision.AttackBlockedWithShield, damagedHp, victim.IsMount, isSiegeEngineHit))
             return;
         if (!victim.IsHuman || !(victim.Health >= 1f) || CustomAttacksUtils.IsRegisteringSyntheticBlow || !attacker.IsEnemyOf(victim))
             return;
-        runtime.Poison.Post(victim, victim.Index, poison!.DamagePerSecond, poison.Seconds);
+        runtime.Poison.Post(victim, victim.Index, poison.DamagePerSecond, poison.Seconds);
     }
 }

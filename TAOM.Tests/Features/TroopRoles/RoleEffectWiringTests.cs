@@ -42,6 +42,31 @@ public class RoleEffectWiringTests
     }
 
     [TestMethod]
+    public void NoteMissileHit_OnlyPosts_AndMakesNoEngineCall()
+    {
+        var body = Body(Source(Hooks + "TroopRoleHooks.Effects.cs"), "private static void NoteMissileHit(");
+
+        var cheap = body.IndexOf("isSiegeEngineHit || CustomAttacksUtils.IsRegisteringSyntheticBlow");
+        var profile = body.IndexOf("runtime.ProfileOf(attacker.Character)");
+        Assert.IsTrue(cheap >= 0 && profile > cheap && body.IndexOf("runtime.Effects.Post(") > profile);
+        Assert.IsFalse(Regex.IsMatch(body, @"\bnew\b"), "no allocation in a hit callback");
+        foreach (var native in new[] { "IsEnemyOf", "IsFriendOf", "IsActive()", "IsHuman", "IsMount", "Position", "Morale(" })
+            Assert.IsFalse(body.Contains(native), native + " is an engine call or a write: the main thread asks it at the drain");
+    }
+
+    [TestMethod]
+    public void TheRunner_LowersMoraleOnlyOnAManWhoStillFights_ThroughTheEnginesOwnScaleOfFear()
+    {
+        var runner = Source(Hooks + "RoleEffectRunner.cs");
+        StringAssert.Contains(runner, "ai == null || ai.IsPanicked || ai.IsRetreating ? -1f : ai.Morale");
+        Assert.AreEqual(1, Regex.Matches(runner, @"ChangeMorale\(|SetMorale\(").Count, "the one morale write of the feature's effects");
+        StringAssert.Contains(runner, "agent.ChangeMorale(-by);");
+
+        var module = Source("Main/Features/TroopRoles/TroopRolesModule.cs");
+        StringAssert.Contains(module, "runtime.MoraleLossOf = (victim, fear) => MoraleShock.LossOf(victim, fear, MissionGameModels.Current?.BattleMoraleModel, careers.Value, dread.Value);");
+    }
+
+    [TestMethod]
     public void TheStun_AsksTheStatModelOnlyOnAWonRoll()
     {
         var body = Body(Source(Hooks + "TroopRoleHooks.Effects.cs"), "public static bool? StunKnockdown(");
@@ -119,7 +144,7 @@ public class RoleEffectWiringTests
         var source = Source(Hooks + "TroopRoleMissionEnd.cs");
 
         StringAssert.Contains(source, "snapshot.EffectsOn = runtime.EffectsLive;");
-        foreach (var count in new[] { "StoodDown", "Hits", "Dropped", "BleedVictims", "BleedTicks", "BleedHealth", "MaxBleed", "SunderVictims", "MaxSunder" })
+        foreach (var count in new[] { "StoodDown", "Hits", "Dropped", "BleedVictims", "BleedTicks", "BleedHealth", "MaxBleed", "SunderVictims", "MaxSunder", "MoraleVictims", "MoraleTicks", "MoraleTaken", "MaxMorale" })
             StringAssert.Contains(source, "runtime.Effects." + count + ";");
     }
 }

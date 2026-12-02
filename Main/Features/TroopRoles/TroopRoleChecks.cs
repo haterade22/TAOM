@@ -9,7 +9,7 @@ namespace TAOM.Features.TroopRoles;
 /// <summary>
 /// Troop roles' in-game check lines (#1649, docs/features/ingame-verdicts.md), read by tools/ingame_verdict.py. Each takes
 /// plain numbers, so every pass, fail and skip branch has a unit test. The key is the mission's serial, so each battle writes
-/// its own lines. <see cref="Armed"/> runs at the first tick; <see cref="AtMissionEnd"/> writes the other twenty-one once, from
+/// its own lines. <see cref="Armed"/> runs at the first tick; <see cref="AtMissionEnd"/> writes the other twenty-two once, from
 /// counts the hooks kept with one Interlocked add each: nothing here runs on a hot path. An id has hyphens, not underscores,
 /// because the outcome log accepts only <c>[a-z0-9]+(\.[a-z0-9-]+)+</c> and counts anything else as an error that writes nothing.
 /// </summary>
@@ -37,6 +37,7 @@ public static class TroopRoleChecks
     public const string BleedId = "taom.troop-roles.bleed";
     public const string SunderId = "taom.troop-roles.sunder";
     public const string StunId = "taom.troop-roles.stun";
+    public const string MoraleId = "taom.troop-roles.morale";
 
     /// <summary>
     /// At a mission's first tick: whether the roles are live, and why not when they are not. <paramref name="profiles"/> is
@@ -57,7 +58,7 @@ public static class TroopRoleChecks
     }
 
     /// <summary>
-    /// At a mission's end, when the gate was open: the twenty-one lines. A mission whose gate stayed shut writes none of them, so a
+    /// At a mission's end, when the gate was open: the twenty-two lines. A mission whose gate stayed shut writes none of them, so a
     /// mission with the switch off writes only the armed skip.
     /// </summary>
     public static void AtMissionEnd(IOutcomeLog log, string key, bool live, TroopRoleSnapshot s, Func<int, string> slotName)
@@ -85,6 +86,7 @@ public static class TroopRoleChecks
         Bleed(log, key, s);
         Sunder(log, key, s);
         Stun(log, key, s);
+        Morale(log, key, s);
     }
 
     public static void Damage(IOutcomeLog log, string key, TroopRoleSnapshot s)
@@ -331,7 +333,7 @@ public static class TroopRoleChecks
     }
 
     /// <summary>
-    /// The role effects as a whole (#1690): the melee hits the inbox took (a horse, the player or a co-op puppet is refused after that), the hits a full inbox lost and the main-thread time, the numbers the cost bands of
+    /// The role effects as a whole (#1690): the hits the inbox took (a horse, the player or a co-op puppet is refused after that), the hits a full inbox lost and the main-thread time, the numbers the cost bands of
     /// docs/features/role-effects.md are judged by. A tick that threw fails. A mission with the option off, or a data set without an effect, skips.
     /// </summary>
     public static void Effects(IOutcomeLog log, string key, TroopRoleSnapshot s)
@@ -376,6 +378,16 @@ public static class TroopRoleChecks
             log.Skip(StunId, key, "reason=none-stunned " + detail);
         else
             log.Pass(StunId, key, detail);
+    }
+
+    /// <summary>The morale drains (#1690), by missiles and by melee hits: the men shaken, what they lost, and the suppressing missiles that the inbox took, with those a shield stopped.</summary>
+    public static void Morale(IOutcomeLog log, string key, TroopRoleSnapshot s)
+    {
+        if (s.MoraleTicks > 0)
+            log.Pass(MoraleId, key, Text("victims={0} ticks={1} morale={2:0.0} strongest={3:0.0} missiles={4} shields={5}",
+                s.MoraleVictims, s.MoraleTicks, s.MoraleTaken, s.MoraleMax, s.SuppressArrows, s.SuppressShields));
+        else
+            log.Skip(MoraleId, key, s.MoraleVictims > 0 ? Text("reason=none-paid victims={0}", s.MoraleVictims) : "reason=none");
     }
 
     /// <summary>The value rounded to the digits it is written with, with a negative zero turned into zero: "0.0" would otherwise print "-0.0".</summary>

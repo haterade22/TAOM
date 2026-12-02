@@ -13,6 +13,14 @@ public static class EffectLimits
 
     public const float SunderCapMax = 50f;
 
+    /// <summary>Morale a second one hit may add, and the most a man may lose a second, before his rank lessens it: a soldier starts a battle with 15 to 100.</summary>
+    public const float MoraleStepMax = 10f;
+
+    public const float MoraleCapMax = 20f;
+
+    /// <summary>No effect takes a man under this much morale, the dread aura's own floor: the engine routs him under 0.01, so an effect shakes him and the deaths around him rout him.</summary>
+    public const float MoraleFloor = 10f;
+
     public const float MinSeconds = 1f;
 
     public const float MaxSeconds = 30f;
@@ -23,7 +31,7 @@ public static class EffectLimits
 
 /// <summary>
 /// An effect that grows with every hit (#1690): a hit adds <see cref="Step"/> to the victim's stack up to <see cref="Cap"/> and keeps it for <see cref="Seconds"/>
-/// (<see cref="EffectStackTable{TAgent}"/>). For a bleed the two are health a second, for a sunder percent of armour. Built once with the profile; immutable.
+/// (<see cref="EffectStackTable{TAgent}"/>). For a bleed the two are health a second, for a sunder percent of armour, for a suppress and a demoralize morale a second. Built once with the profile; immutable.
 /// </summary>
 public sealed class StackTrait
 {

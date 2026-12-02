@@ -808,10 +808,11 @@ class TroopRolesTests(unittest.TestCase):
         self.assertIn("classifier.raceRoles.cave_troll", problems[0])
 
     def test_sun_and_shadow_in_the_repo_exempts_the_uruk_breeds(self):
-        # The Uruks of Mordor, Isengard and Dol Guldur and the berserkers do not fear the sun (#1652).
+        # The Uruks of Mordor, Isengard and Dol Guldur and the berserkers do not fear the sun (#1652). A race
+        # row may say something else of them (demoralize, #1690), so the rule is that none has a condition.
         races = tr.load_hand_file()["races"]
         for exempt in ("uruk", "uruk_hai", "dg_uruk", "berserker"):
-            self.assertNotIn(exempt, races)
+            self.assertNotIn("conditional", races.get(exempt, {}))
         for race in ("orc", "goblin", "pale_uruk", "cave_troll", "hill_troll"):
             lights = sorted(row["when"]["light"] for row in races[race]["conditional"])
             self.assertEqual(lights, ["day", "night"], race)

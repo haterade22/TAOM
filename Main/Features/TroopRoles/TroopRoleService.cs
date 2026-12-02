@@ -180,7 +180,7 @@ public class TroopRoleService
     public float ScaleStaggerThreshold(float threshold, float percent) => ScaleResistance(threshold, percent);
 
     /// <summary>
-    /// What the dread drain on this troop is multiplied by: one less his fear percent, held to 0 to <see cref="MaxFearFactor"/>. A resistance of
+    /// What the dread drain on this troop, the drain of suppress and demoralize and his loss when the general falls are multiplied by: one less his fear percent, held to 0 to <see cref="MaxFearFactor"/>. A resistance of
     /// 100 or more is no drain and never a gain; a percent that is not a number is no change.
     /// </summary>
     public float FearFactor(float percent)
@@ -189,6 +189,14 @@ public class TroopRoleService
             return 1f;
         return Math.Max(0f, Math.Min(MaxFearFactor, 1f - percent / 100f));
     }
+
+    /// <summary>
+    /// What a role's drain on morale (#1690) is multiplied by for the man's rank, where the engine left it out. Both morale models divide by <c>Max(1, GetMoraleResistance())</c>:
+    /// a campaign soldier answers <c>0.5 x tier + 1</c> and a hero more, but a Custom Battle's character answers 1 whatever his rank. An answer above 1 was divided by already;
+    /// for any other the soldier's rule applies here, so a drain is as strong in a Custom Battle as in a campaign.
+    /// </summary>
+    public float RankFactor(float engineResistance, int tier) =>
+        engineResistance > 1f ? 1f : 1f / (0.5f * Math.Max(0, tier) + 1f);
 
     /// <summary>True when a missile aimed at the victim is ignored: a shield in his hand and a roll under his ward chance.</summary>
     public bool WardsMissile(TroopTraits victim, bool shieldInHand, float roll) =>

@@ -388,6 +388,16 @@ class SelectionTests(unittest.TestCase):
         for path in ("Main/_Module/ModuleData/taom_lord_skill_sets.xml", "tools/apply_culture_skills_traits.py"):
             self.assertIn("generator-regions", _ids(dg.select(dg.GATES, [path])), path)
 
+    def test_the_role_tables_and_their_tool_select_the_python_tests_that_read_them(self):
+        for path in ("Main/_Module/ModuleData/troop_roles/troop_roles.json", "tools/troop_roles.py", TROOPS,
+                     "Main/_Module/ModuleData/fords_of_war/fords_troops.xml"):
+            ids = _ids(dg.select(dg.GATES, [path]))
+            self.assertIn("troop-roles", ids, path)
+            self.assertIn("troop-roles-tests", ids, path)
+        gate = next(g for g in dg.GATES if g.id == "troop-roles-tests")
+        for module in ("test_troop_roles", "test_troop_duel", "test_bane_reach"):
+            self.assertIn("tools.tests." + module, gate.cmd, "it asserts on the shipped troop_roles.json")
+
     def test_the_placeholder_inputs_select_the_placeholder_verify_gate(self):
         """The placeholders are priced from the donors' blades, the carriers' tiers and the class
         limits, so a change to any of them can leave a generated file stale (2026-11-14, #1271)."""
