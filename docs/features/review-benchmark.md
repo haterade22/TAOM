@@ -19,7 +19,7 @@ A review has no natural score. The test needs changes where the truth is known, 
 **Two packets** under `tools/review_bench_packets/`, each pinned to a commit so the result does not move with trunk:
 
 - `seeded-inn-rounds`: a refactor of `InnRoundsService` at `a4a177ecc` with 8 planted defects and 3 decoys (correct code that looks wrong). The answer key (`answer-key.md`) was hashed before the first model saw the code, and the Inn Rounds tests pass with 7 of the 8 defects in place, so a reviewer cannot find them by reading a red test. Score: the weights of the defects found, out of 16.
-- `real-realm-power`: the real commit `061ca88c1`. It has no answer key. Each finding was verified in the code; six are confirmed real, one is a known non-defect, one is undecided.
+- `real-realm-power`: the real commit `061ca88c1`. It has no answer key. Each finding was verified in the code; `packet.json` holds each verdict with the line that proves it.
 
 **Equal footing.** `prepare` makes one throwaway worktree for each packet and removes the files through which a client loads project context by itself (`CLAUDE.md`, `.mcp.json`, `.codex/`, `.agents/`, the `.claude` settings) and renames `.claude` to `_claude`. Every model gets the same prompt file through the same one-line instruction, reads the project rules because the prompt names them, runs read-only, and builds nothing. Every model runs at the same named effort level, and the level each run really used is recorded (a client's default is not proof).
 
@@ -66,7 +66,27 @@ Each model except Gemini had a fixed blind spot: Claude reported the banned `#re
 
 **Other measurements.** At its top level (`ultra`) Codex scored 10.8 on the seeded packet (6 runs), no better than at `high`. A debate round on the single runs (every model judges every finding, its own included) removed one false finding and corrected the judge on two of six verdicts on the real packet.
 
+## Results of 2026-12-02
+
+Five models at `high`, 5 runs each on each packet, all with the open wording: Gemini 4 Neon, Claude Opus 5.5, Codex gpt-6-astra, Kimi k3.1-pro, Grok 4.7. All 50 runs were valid and no tree changed.
+
+| | Gemini | Codex | Claude | Kimi | Grok |
+|---|---|---|---|---|---|
+| Seeded, weighted recall of 16: mean | 16.0 | 15.2 | 15.8 | 14.4 | 13.4 |
+| Seeded, lowest to highest run | 16 to 16 | 14 to 16 | 15 to 16 | 14 to 16 | 12 to 14 |
+| Decoys taken | 0 | 0 | 0 | 0 | 0 |
+| Real, verified problems of 16: mean | 5.2 | 6.2 | 5.0 | 3.2 | 2.4 |
+| Real, lowest to highest run | 5 to 6 | 5 to 10 | 4 to 6 | 1 to 5 | 2 to 3 |
+| Real, runs that reported the known non-defect | 5 | 0 | 2 | 0 | 4 |
+| Seconds for one run, mean (seeded, real) | 474, 741 | 260, 342 | 192, 249 | 490, 612 | 1075, 1080 |
+
+- **The labels changed after the runs.** Ten new `true` labels took the real total from 6 to 16, and patterns that missed a planted defect in other words were widened (D1, D3, D4, D7). The same labels score every model. A total made of what these models found grows with each series, so compare the means inside one series only.
+- **The placement rule gave Grok no place** (it was below Codex and Kimi on both packets). The maintainer gave it the fourth place the same day, with a stricter check of its work than the others get. It never reported the removed null guard (0 of 5).
+- **Codex was above Kimi on both packets.** The maintainer put Codex before Kimi the same day: the order is Gemini, Codex, Kimi, Grok, and Codex has the diff review in `/outside-team`.
+
 ### What the results changed
+
+The first benchmark (2026-11-28) changed these:
 
 - Gemini is the outside reviewer: the only model with a perfect, stable score on the seeded packet, and level with Claude on the real one.
 - The review prompt uses the open wording and is blind.
@@ -90,6 +110,31 @@ Each model except Gemini had a fixed blind spot: Claude reported the banned `#re
 - **`-p` takes the prompt as an argument only.** The dispatcher passes one line that names a prompt file inside the working directory.
 - **An empty answer still exits 0.** The dispatcher reads the envelope and exits 3 on an empty response.
 
+## Grok traps (closed in the `grok` row and `tools/grok_review.py`)
+
+From the Grok Build user guide, and a probe on this machine on 2026-12-02 with client 1.0.98: grok-4.7 at effort high wrote no file and reached no shell, web or MCP tool. No Claude file, MCP server or memory loaded; Grok's own bundled skills did. A read outside the working directory was not tested.
+
+- **No OS sandbox on Windows.** `--sandbox` uses Landlock or Seatbelt; where neither exists a built-in profile logs a warning and the run goes on without it. The row offers only `read_file`, `grep` and `list_dir`, and denies shell, edit, write, web and MCP calls.
+- **`--tools` leaves the MCP tools in place,** so the row also denies `MCPTool`.
+- **Grok loads the Claude and Cursor context of the machine by default:** `~/.claude` rules, skills and hooks, and the MCP servers in `~/.claude.json`. The row's `env` turns each source off. `grok inspect` lists what is left.
+- **Session traces follow the telemetry switch.** The row turns both off. The account setting "Coding data, retention, and training" (`/privacy` in the client) is separate, and only the maintainer can set it.
+- **An account in "Legacy (no storage)" mode gets a 403** and does not list grok-4.7. Privacy Mode works.
+- **A cut answer still has text.** The dispatcher accepts only `stopReason` `end_turn`.
+
+## Placement of a new model in `/outside-team`
+
+Written on 2026-12-02, before the first Grok run. The new model, Gemini, Kimi and Codex run in the same series, 5 runs for each packet, with every unmatched finding verified first. Take the first row that holds:
+
+| Result in that series | Place and work |
+|---|---|
+| Fewer than 4 valid runs of 5 on either packet, or a changed tree | No place |
+| Seeded mean within 1.0 of Gemini's, real mean within 0.5 of Gemini's, and no more decoys and known non-defects than Gemini | Second: the blind cross-check and the diff review, and the design work when Gemini fails |
+| Both means above Kimi's | Second: the blind cross-check and the diff review |
+| Both means above Codex's | Third: the census tables |
+| None of these | No place; asked only by name |
+
+Codex and Kimi changed places after that series, so for the next new model swap the two names in rows 3 and 4. An equal mean keeps the older model in its place. The benchmark measures review only, so no result here gives a model the build.
+
 ## Key Files
 
 | File | Purpose |
@@ -99,6 +144,7 @@ Each model except Gemini had a fixed blind spot: Claude reported the banned `#re
 | `tools/review_bench_packets/<packet>/packet.json` | The packet's commit and its labels |
 | `tools/review_bench_packets/<packet>/PROMPT.md` | The blind prompt of the packet |
 | `tools/review_bench_packets/seeded-inn-rounds/seed.patch`, `answer-key.md` | The planted change and its key |
+| `tools/grok_review.py` | The read-only Grok dispatcher; it runs the `grok` row of `providers.json` |
 | `tools/gemini_review.py`, `tools/agy_readonly.settings.json` | The read-only Gemini dispatcher that the review skills use |
 | `.claude/skills/review-gemini/` | The outside review skill, its prompt and its cross-examination text |
 
@@ -111,6 +157,7 @@ Each model except Gemini had a fixed blind spot: Claude reported the banned `#re
 
 - `tools/tests/test_review_bench.py`: the labels on the recorded findings, the score of a run, each client's output format, the provider table (no plan mode, no skipped permissions), the loader removal, and the packet files (the answer key's hash, a prompt that does not name the key).
 - `tools/tests/test_gemini_review.py`: the command line (never a mode), the judgment of an envelope with the recorded denied run, the settings file's allow and deny patterns, and the exit codes.
+- `tools/tests/test_grok_review.py`: the row's tool list, deny rules and environment, the judgment of an answer, and the exit codes.
 
 ## How to verify in game
 
@@ -133,12 +180,13 @@ Copy the provider's row with the changed setting, or change `PROMPT.md` in a cop
 
 ## Performance
 
-One run takes 3 to 10 minutes for each model and packet. Series of different providers run in parallel; the runs of one provider on one packet run one after the other.
+One run takes 3 to 20 minutes for each model and packet. Series of different providers run in parallel; the runs of one provider on one packet run one after the other.
 
 ## Changelog
 
 - 2026-11-28: first benchmark of four models, the tool and the packets (#1648).
 - 2026-12-02: the deny rules of `tools/agy_readonly.settings.json` refuse 15 write commands that passed before (chained, aliased or in another letter case), with tests; found by a Gemini read of the `/outside-team` handover and proven with two probe runs (#1648).
+- 2026-12-02: rows for Grok, Kimi and Codex, the Grok dispatcher, and the placement rule for `/outside-team`; a series of 50 runs; the order is now Gemini, Codex, Kimi, Grok, with a stricter check of Grok (#1648).
 
 ## GitHub Issue
 
