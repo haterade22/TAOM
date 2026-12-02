@@ -3,7 +3,7 @@
 > LOTRLOME_Armory item layout, canonical-folder-per-prefix table, Gondor prefixes, CC facegen action_sets. Extracted from CLAUDE.md 2026-07-18. Authoring workflow: `docs/features/troop-tree-revamp.md`.
 
 The Armory ships to players at the next editor package, and "unversioned" means untracked by git, not unshipped.
-Never edit, commit or push `E:\repos\lotraom-assets` unless Mike asks for that work; he syncs it himself. Name the live file you changed in your report (Mike, 2026-09-22). When he asks, keep its rules (its README): turn on its push checks with `bash setup-lfs.sh`, only `v1.5/` exists, cooked `AssetPackages/` stay out, and `main` takes pushes only from haterade22 and KEYforcez. On 2026-12-01 it was rebuilt as a new repo with a new history; the old one is `lotraom-assets-archive`, so a clone from before that date cannot push.
+Never edit, commit or push `E:\repos\lotraom-assets` unless Mike asks for that work; he syncs it himself. Name the live file you changed in your report (Mike, 2026-09-22). When he asks, keep its rules (its README): turn on its push checks with `bash setup-lfs.sh`, only `v1.5/` exists, cooked `AssetPackages/` stay out, and `main` takes pushes only from haterade22 and KEYforcez. On 2026-12-01 it was rebuilt as a new repo with a new history, and the old repo (471 GB of LFS history) was deleted, so a clone from before that date cannot push. The old history and Erkam's unmerged `balancing-pass-1` exist only on the desktop: local branches `archive-main` and `archive-balancing-pass-1` in that clone, and patches in `E:\LOTRAOMAssets\_archive\lotraom-assets-balancing-pass-1`.
 
 
 | Item | Details |

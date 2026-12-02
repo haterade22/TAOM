@@ -41,9 +41,11 @@ everything a run writes (`.gitignore`). The fixed art is in the last working fol
    then the body of every commit, then the feature doc of each item you explain in depth.
 3. Write `SOURCES.md` in the working folder as you go: the window, each source you read, and each
    claim that is UNVERIFIED. A claim with no source comes out of the text.
-4. Change the cards and the text blocks. Mark each section "Out now" (in the public build) or
-   "Supporters' build" (in the development build only). Check the public build against
-   `git tag --contains <sha>`.
+4. Change the cards and the text blocks. Mark each item "Public" (in the public build) or
+   "Supporters' build" (a newer tag or the development build). The newest tag is not the public
+   build: on 2026-12-01 the public build was v2.0.42 and v2.0.43 was for supporters only. Ask the
+   maintainer whether that changed before you write the first card. Find the build that holds an
+   item with `git tag --contains <sha>`.
 5. Run `python _src/gen_kingdoms.py <troop_roles.json>`, `python _src/gen_roles.py` and
    `python _src/gen_galleries.py`, then `python _src/render.py` and `python _src/gen_newsletter.py`.
 6. Run the player-post gate on a framed copy of `newsletter.md`: put
@@ -87,6 +89,9 @@ The maintainer publishes. A session prepares the post up to the Publish button.
 - **Erebor's gate:** show our own model only, never concept art (maintainer, 2026-12-01). The
   renders are in `kingdom_kits\erebor_gate\package\preview\`.
 - **Credits:** "Luiz" in commit bodies and REDACTEDSTUFF are the same person. Use the handle.
+- **The repo is public.** `SOURCES.md` goes into the `docs/releases/` record as it is. Write in it
+  only what may be public: a plan the maintainer tells you in chat stays out unless he says it may
+  go in.
 - **The browser's page translator** (Edge) can rewrite the Afdian editor into English. Afdian step 1
   stops it. Check for `_msthash` attributes before you hand over.
 - **The Afdian cover:** the file input looks filled, but the cover stays empty. Use step 6.

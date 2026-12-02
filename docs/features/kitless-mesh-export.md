@@ -11,7 +11,7 @@ weld, the Kit's submesh names, the material binding and a gate that compares the
 measured every position and UV equals the Kit's. No asset equals the Kit's package in everything the gate judges:
 on all of them about 45 percent of the triangles are quads split along the other diagonal, and three differ in skin
 weights (their FBX skin data is not clean, and the Kit repairs it by another rule) or in triangle counts (cause not
-found). No game run has loaded a staged package.
+found). No game run has loaded a staged package. `tools/audit_fbx_skin.py` lists the sources with unclean skin data.
 
 ## Why This Exists
 
@@ -142,6 +142,35 @@ No submesh is unpaired, and UVs agree on every pair compared.
 Until these are explained, a staged package will not deform or shade exactly as the Kit's does. Run `compare` on an
 asset of the same kind before trusting a build.
 
+### The source check: `tools/audit_fbx_skin.py`
+
+The weight finding above made a tool of its own (#1679). It reads the skin clusters straight from a binary FBX and
+names each skinned mesh whose data an importer must repair: weights that do not sum to 1 (`SUMS`), more than four
+bones on a point (`INFLUENCES`), or a bone the named skeleton does not have (`BONES`). It reads only.
+
+```
+python tools/audit_fbx_skin.py <file.fbx or folder> [--skeleton-tpac <package> --skeleton <name>] [--min-weight 0.01] [--quiet]
+```
+
+Its verdict agrees with the gate on all five assets above: the two whose weights equal the Kit's are clean, and the
+three that differ are not.
+
+Run over the Armory's `AssetSources` (2026-12-01; 1,590 FBX files, all read, 24,350 skinned meshes with their LODs):
+
+| | Meshes |
+|---|---|
+| Not clean | 16,855 (69 percent), in 432 files |
+| Weight sums off 1 by more than 0.01 | 9,680 |
+| More than four bones on a point | 14,438 |
+| The same, not counting a weight of 0.01 or less as a bone (`--min-weight 0.01`) | 9,956 |
+| Not clean, LOD0 or a mesh with no LOD suffix | 3,188 |
+
+So for most of the Armory's skinned meshes the weights in game are the Kit's repair of the file, not the file's own
+data. Nothing here says the repair looks wrong: these meshes ship and are played. It does mean that a build by
+another route will deform them differently until either the sources are clean or the Kit's rule is known. A source
+is clean when each point has at most four bones and its weights sum to 1; in Blender that is Limit Total (4) and
+Normalize All before the export.
+
 ## Key Files
 
 | File | Purpose |
@@ -152,6 +181,7 @@ asset of the same kind before trusting a build.
 | `tools/mesh_package/vendor/` | The add-on's converter and mesh writer, unchanged, with their licences |
 | `tools/mesh_package/support/` | The helper names the vendored files import |
 | `tools/mesh_package/README.md` | Origin and notices |
+| `tools/audit_fbx_skin.py` | The source check: reads FBX skin clusters and names meshes an importer must repair |
 
 ## Dependencies
 
@@ -196,7 +226,8 @@ No runtime cost: the tool runs offline. A staged mesh with shape keys can carry 
 ## Changelog
 
 - 2026-12-01: first version (#1676).
+- 2026-12-01: the FBX skin audit (#1679).
 
 ## GitHub Issue
 
-#1676
+#1676, #1679

@@ -52,8 +52,8 @@ The Claude browser extension runs in Mike's browser on the desktop (Microsoft Ed
 Rules:
 
 - **Read freely; change only on Mike's word for that change.** Saving a setting, creating or renaming a repo, adding a person or submitting a form each needs his request in chat. Never type a password, token or key into a page, and never take the saved git credential out of the credential store for a script of your own.
-- **Read a setting back after you save it.** Open the saved page again and confirm each value.
-- **Start with `tabs_context_mcp`.** "Browser extension is not connected" means the extension is off or signed out. A 401 in the extension means its claude.ai login expired: Mike logs out and in again on claude.ai (2026-12-01). Do not wait on it: give Mike the page and the steps to do by hand.
+- **Read a setting back after you save it.** Open the saved page again and confirm each value. A page that did not reload proves nothing: after a repo deletion, `git ls-remote` answering "Cannot find repository" is the proof.
+- **Start with `tabs_context_mcp`.** "Browser extension is not connected" means the extension is off or signed out. A 401 in the extension means its claude.ai login expired: Mike logs out and in again on claude.ai (2026-12-01). "Tab creation is restricted in standalone sidebar mode" means the Claude panel is open as its own sidebar: Mike closes it, opens a normal window and clicks the extension icon. Do not wait on it: give Mike the page and the steps to do by hand.
 
 Forgejo traps found on 2026-12-01:
 

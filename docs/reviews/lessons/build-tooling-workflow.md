@@ -6240,3 +6240,23 @@ measurement gave the right gate.
 **Prevent:** `/discord-post` Step 5 checks part, who and where, and source by hand, and its item 4 sends the post to an independent fact check before the hand-over. For each bullet read the whole commit body and, for a setting, its default in the settings class. Compare every "coming" item with the newest tag's data, not with the last note's wording.
 
 **Source:** review workflows of 2026-11-30 on `docs/releases/2026-11-30-progress-discord.md` (branch `docs/discord-post-skill`).
+
+### The newest tag is not the public build: ask which build players have before a post says "out now" (2026-12-01)
+
+**Problem:** The December supporters' newsletter called v2.0.43 "out now" in English and in Chinese. The public build was v2.0.42, and v2.0.43 and the December build were for supporters only. Afdian's newest download was still the v2.0.41 hotfix. The maintainer found it after the Chinese article was in the Afdian editor: the text and four cards in each language changed, and four pictures were uploaded again.
+
+**Root cause:** `/discord-post` Step 1 told the writer to assume the newest tag when the maintainer had not named the public build, and to carry the assumption to the hand-over. The assumption sat in the Sources section and one hand-over line, while the text and the graphics were built on it.
+
+**Prevent:** The skill and `discord-post-style.md` item 7 now hold his word: v2.0.42 is public, and v2.0.43 and later builds go to supporters only. A post that rests on any other build asks him before Step 3, not at the hand-over.
+
+**Source:** `docs/releases/2026-12-01-patreon-newsletter.md`, Sources section.
+
+### A sources file copied into a public record publishes every note in it (2026-12-01)
+
+**Problem:** The maintainer told us part of a release plan in chat, then chose to leave it out of the newsletter. A sentence about it had already gone into the newsletter's `SOURCES.md`, and the record generator copied that file into `docs/releases/`, so the pushed record on the public repo held it.
+
+**Root cause:** `SOURCES.md` was written as a private working note, and the record step copied it whole into a tracked file without a read for what may be public.
+
+**Prevent:** `tools/newsletter/README.md` Traps: write in `SOURCES.md` only what may be public, because it goes into the record as it is. A plan the maintainer tells you in chat stays out of tracked files unless he says it may go in.
+
+**Source:** the December 2026 newsletter record; the sentence was removed in the commit that adds this entry.

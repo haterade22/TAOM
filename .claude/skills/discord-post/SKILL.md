@@ -18,7 +18,12 @@ A **release post** (`release vX.Y.Z`, or a call from `/release` Phase 5) covers 
 
 ## Step 1: fix the window and the public build
 
-**Release post.** The public build is vX.Y.Z. The window is the previous tag to `HEAD`. The tag
+**Who has which build.** A tag is not a build in players' hands. The public build is v2.0.42, and
+v2.0.43 and later builds go to supporters only (Mike, 2026-12-01), until he says otherwise. A post
+marks "out now" for everyone only what the public build holds, and names the rest as the
+supporters' build. Ask him before Step 3 when a post rests on a build this paragraph does not cover.
+
+**Release post.** The post's build is vX.Y.Z. The window is the previous tag to `HEAD`. The tag
 itself does not exist yet when `/release` calls this skill, so never read "the newest tag" as this
 release. The post has no "coming" part.
 
@@ -29,10 +34,10 @@ release. The post has no "coming" part.
    in the file names of `docs/releases/*-discord.md`, not by file time.
 2. List the tags with their dates, and keep the ones inside the window:
    `git for-each-ref --sort=-creatordate --format='%(creatordate:short) %(refname:short)' 'refs/tags/v*'`.
-3. A tag is not a build in players' hands. If the maintainer did not say which build is public,
-   assume the newest tag and carry that assumption to Step 6.
+3. For each tag in the window, note whether it is public or for supporters only ("Who has which
+   build" above).
 
-Done when you can state the window's two ends and the build that "out now" names.
+Done when you can state the window's two ends, the public build, and the supporters' build.
 
 ## Step 2: collect what changed
 

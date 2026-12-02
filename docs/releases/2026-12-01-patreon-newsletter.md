@@ -1,6 +1,6 @@
 # Patreon newsletter: December 2026 (v2.0.42 and v2.0.43)
 
-The long newsletter for supporters, as written for Patreon on 2026-12-01, with 19 graphics. Each
+The long newsletter for supporters, published on Patreon on 2026-12-01, with 19 graphics. Each
 picture shows here as its number and caption; the pictures are not in git. The kit that builds
 it, and the steps for the next one, are in [tools/newsletter/](../../tools/newsletter/README.md).
 The Chinese edition for Afdian is [2026-12-01-afdian-newsletter-zh.md](2026-12-01-afdian-newsletter-zh.md).
@@ -271,8 +271,8 @@ Window: the v2.0.42 and v2.0.43 work, commits 2026-11-17 to 2026-12-01 on `banne
 ### What is public and what is not
 
 - CONFIRMED by the maintainer on 2026-12-01: v2.0.42 (tag of 2026-11-20) is the public build
-  everywhere, and v2.0.43 is for supporters only. The public build will not be updated again for a
-  year or more. Chinese players on Afdian get the new build around 11 to 12 December.
+  everywhere, and v2.0.43 and later builds are for supporters only. Chinese players on Afdian get
+  the new build around 11 to 12 December.
 - So the newsletter marks as "Public" only what tag v2.0.42 holds beyond v2.0.41: the
   eliminated-clan crash fix, the enlisted siege fix, the caravan guard wage and faster caravans
   (`docs/releases/v2.0.42-discord.md`). Everything else is "Supporters' build": tag v2.0.43
@@ -292,6 +292,9 @@ Window: the v2.0.42 and v2.0.43 work, commits 2026-11-17 to 2026-12-01 on `banne
 - Art state files: `kingdom_kits/*/STATE.md`, the chariot NIGHT_LOG and MORNING_REPORT.
 
 ### UNVERIFIED or owed
+
+Both editions were published on 2026-12-01 with the items below as written. The next edition checks
+them again.
 
 - **Mirkwood armour revamp:** no work record and no new pictures found on E: or in git. The
   dev-build card uses `Art Renders/mirkwood armor.png` (the gold set, file date 2026-09-28).
