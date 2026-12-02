@@ -439,6 +439,7 @@ behaviour's whole `RegisterEvents` and follow each handler to the service.
 | `EliteEmissaryBehavior` | the purchase, in `EliteEmissaryInquiryPresenter.ExecutePurchase` (`GuestTradeClient`, over `ShouldDeferToHost`) | With `TAOM.CoopCompat` a guest's purchase runs on the host (#1329); without it, see "Client-reachable entry points" below. The behavior's own handlers only register the menus and dialog. |
 | `FiefGrantingCampaignBehavior` | `MapEventEnded`, `OnSettlementOwnerChanged` (`IsAuthority`) | The saved siege participation record. Session launch and load only reset the in-memory service. |
 | `PlayerClanLeadershipRepairBehavior` | `OnSessionLaunched`, in `PlayerClanLeadershipService` (`IsAuthority`) | Promotes a clan leader. |
+| `ArmyTargetingLifecycleBehavior` | `OnMapEventEnded` (`IsAuthority`) | After a battle at a fort still under siege it writes `Settlement.LastAttackerParty` back to the camp leader, the value a sally or a relief battle overwrote, so that the engine's defender scoring does not reject the fort ([army-targeting.md](army-targeting.md)). Coop sends that field from the server. The owner-changed handler only clears a process-local cache. |
 | `FieldCommissionBehavior` | `MapEventStarted`, `MapEventEnded`, `OnTick`, `OnGameLoaded` (`IsAuthority`) | Merit, offers and pruning ([field-commission.md](field-commission.md)). Session launch and a new game only clear in-memory state. |
 | `FieldCommissionDismissDialogBehavior` | the dismiss line and `DismissAndReport` (`IsAuthority`) | Player action. Under BannerlordCoop the human host is a loopback client of the server, so this works for no human player in a session. |
 | `FieldCommissionDismissMenuBehavior` | the dismiss menu option (`IsAuthority`) | Player action, the same reach as the dismiss line. |
@@ -527,8 +528,6 @@ entry can never pay out. The authority half is pinned by two tests in `CoopAutho
 `FormationPresetCampaignBehavior` (the formation presets) is deliberately ungated: it saves and restores this peer's presets in `SyncData` and resets its service on a new campaign. The presets are battle order layouts, not world state.
 
 `MapLoadDiagnosticsBehavior` (the map load heartbeat) is deliberately ungated: it only resets diagnostics.
-
-`ArmyTargetingLifecycleBehavior` (the army reach cache) is deliberately ungated: it clears a process-local cache and saves nothing.
 
 `TroopCountDiagnosticsBehavior` (the troop count log) is deliberately ungated: it reads rosters and writes log lines.
 

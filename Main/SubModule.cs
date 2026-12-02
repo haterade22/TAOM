@@ -1285,10 +1285,15 @@ public class SubModule : MBSubModuleBase
         campaignStarter.AddModel(new TaomInformationRestrictionModel(IoC.Resolve<IEncyclopediaSettingsProvider>()));
 
         var armyTargetingService = IoC.Resolve<IArmyTargetingService>();
-        campaignStarter.AddModel(new TaomTargetScoreModel(armyTargetingService, IoC.Resolve<ITargetScoreContextFactory>()));
-        // Invalidates the reach cache on fief transfer and clears it on new game / load. Without it
-        // a same-count fief exchange leaves every cached distance measured against the old holdings.
-        campaignStarter.AddBehavior(IoC.Resolve<Features.ArmyTargeting.ArmyTargetingLifecycleBehavior>());
+        var targetScoreContextFactory = IoC.Resolve<ITargetScoreContextFactory>();
+        campaignStarter.AddModel(new TaomTargetScoreModel(armyTargetingService, targetScoreContextFactory));
+        // Invalidates the reach cache on fief transfer and repairs a besieged fort's last attacker after a battle.
+        // Without it a same-count fief exchange leaves every cached distance measured against the old holdings.
+        campaignStarter.AddBehavior(new Features.ArmyTargeting.ArmyTargetingLifecycleBehavior(
+            IoC.Resolve<TAOM.Adapters.IMapReachAdapter>(),
+            IoC.Resolve<Features.ArmyTargeting.ISiegeSituation>(),
+            targetScoreContextFactory,
+            IoC.Resolve<Features.CoopInterop.ICoopSessionProvider>()));
     }
 
     // Special-resource economy + the career system (behaviors, quests, and career GameModels).

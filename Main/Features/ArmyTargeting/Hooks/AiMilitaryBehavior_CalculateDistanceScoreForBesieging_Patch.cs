@@ -79,8 +79,7 @@ public static class AiMilitaryBehavior_CalculateDistanceScoreForBesieging_Patch
             // the list into an "ignore geography" list and is named in the Patch49 registry entry
             // as the cause of cross-map siege steering.
             //
-            // This is the ONE place TAOM consults metric distance, and its radius is its own
-            // setting rather than a shared one: an earlier version reused the score-side falloff
+            // The radius is its own setting rather than a shared one: an earlier version reused the score-side falloff
             // radius, so widening that falloff silently widened this gate from 3 to 6 gaps and it
             // stopped bounding anything (all 80 authored entries fit inside 6 gaps).
             float normalizedDistance = _reach.GetNormalizedDistanceToNearestFortification(

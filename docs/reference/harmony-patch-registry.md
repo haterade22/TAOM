@@ -190,9 +190,9 @@ Loading screen shader progress text
 
 ## Patch22_ArmyTargeting
 
-**Target:** `AiMilitaryBehavior`
+**Target:** `AiMilitaryBehavior.CalculateDistanceScoreForBesieging` (Postfix), `AiMilitaryBehavior.AiHourlyTick` (Postfix)
 
-Border proximity floor for priority-list targets
+Border proximity floor for priority-list targets (`AiMilitaryBehavior_CalculateDistanceScoreForBesieging_Patch`), plus relief army creation (`AiMilitaryBehavior_AiHourlyTick_Patch`, 2026-12-02): when a kingdom lord already passed `CanLordCreateArmy` (`p.PossibleArmyMembersUponArmyCreation` non-empty) and his kingdom has a fortification under hostile siege and no Defender army that still gathers (`ISiegeSituation.NeedsReliefArmy`), runs `FindBestTargetAndItsValueForFaction(Army.ArmyTypes.Defender, p, gatheredStrength)` with `p.WillGatherAnArmy = true` and restores `WillGatherAnArmy` in `finally`. Gated on `EnableArmyStrategicIntelligence`; vanilla's `AiPartyThinkBehavior.cs:135-143` already turns a winning `DefendSettlement` + `WillGatherArmy` candidate into a `Defender` army. See `docs/features/army-targeting.md`.
 
 ## Patch23_BannerColorPersistence
 
