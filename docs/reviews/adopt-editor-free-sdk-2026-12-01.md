@@ -63,6 +63,10 @@ All on the live install, game v1.5.7, 2026-12-01, with TAOM's own readers.
      recorded in `troll-race.md` or the animation lessons. Applied to every skeleton, the same test also flags the
      vanilla horse's four hooves, and vanilla horses are struck all day without a freeze, so the rule as written is
      wider than the fault. Treat the troll's toes as a risk to settle, not a proven defect.
+   - **Settled later the same day (#1682):** the v1.5.7 solver is at RVA `0x756B00` and its loop has no exit
+     for the troll's toes. Two corrections to the note: a blow that plays a light, medium or heavy reaction starts
+     the IK too, and only a humanoid agent reaches it, which is why horses never freeze. Any joint counts, not only
+     an IK joint. [hit-ik-hang.md](../reference/hit-ik-hang.md), `tools/audit_hit_ik.py`.
 3. **The mount freeze rule does not apply to today's data.** The note's second rule (a monster's
    `body_rotation_reference_bone` that is a skeleton root freezes a mounted battle) was joined over 71 monsters, 56
    action sets and 170 skeletons of Native, SandBox, SandBoxCore, the Armory, TAOM and TAOM_Map: one monster carries

@@ -3889,6 +3889,40 @@ if grep -q 'worktree count UNCHECKED this session (git worktree list exited 3)' 
 else
     bad "worktree banner: a failing git worktree list printed no UNCHECKED note"
 fi
+# The leftover process banner: a stand-in python answers `tools/stale_processes.py --brief` with FAKE_SP and the exit code FAKE_SP_RC, and
+# passes the interpreter probe for every other call, as $UPPY does. A line is passed on, no line prints nothing, and a failing tool says
+# UNCHECKED, not silence.
+mkdir -p "$UP/tools"
+: > "$UP/tools/stale_processes.py"
+SPPY="$UP/fakepy-sp"
+cat > "$SPPY" <<'FAKE'
+#!/bin/sh
+if [ "$1" != "tools/stale_processes.py" ]; then printf taompy; exit 0; fi
+[ "$2" = "--brief" ] || exit 9
+[ -n "$FAKE_SP" ] && echo "$FAKE_SP"
+exit "${FAKE_SP_RC:-0}"
+FAKE
+chmod +x "$SPPY" 2>/dev/null
+ss_sp() {   # $1 the line the tool prints, $2 its exit code; stdout of session-start.sh in $UP
+    printf '{"source":"startup"}' | timeout -k 2 20 env CLAUDE_PROJECT_DIR="$UP" TAOM_PYBIN="$SPPY" OS=Windows_NT \
+        FAKE_SP="$1" FAKE_SP_RC="${2:-0}" bash "$UP/.claude/hooks/session-start.sh" 2>/dev/null
+}
+if grep -q '^LEFTOVER PROCESSES: one test line$' <<< "$(ss_sp 'LEFTOVER PROCESSES: one test line')"; then
+    ok "leftover process banner: the tool's line is printed"
+else
+    bad "leftover process banner: the tool's line was not printed"
+fi
+if grep -qi 'leftover processes' <<< "$(ss_sp '')"; then
+    bad "leftover process banner: no finding still printed a line"
+else
+    ok "leftover process banner: no finding, nothing printed"
+fi
+if grep -q 'leftover processes UNCHECKED this session (tools/stale_processes.py exited 2)' <<< "$(ss_sp '' 2)"; then
+    ok "leftover process banner: a failing tool says UNCHECKED"
+else
+    bad "leftover process banner: a failing tool printed no UNCHECKED note"
+fi
+rm -f "$UP/tools/stale_processes.py" "$SPPY"
 # The core.hooksPath banner: a fake git answers `config core.hooksPath` with FAKE_HP. A value that
 # names a folder holding commit-msg (relative to the project root, where the hook has cd'd) is
 # silent; an unset value or a folder without commit-msg prints the NOTE.
