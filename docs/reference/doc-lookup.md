@@ -90,6 +90,7 @@
 | Add or change a check that runs when a commit lands, or work out why a commit was refused or skipped a gate | [commit-gates.md](../features/commit-gates.md): the `.githooks/` gates, what each reads, and the limits (POSIX `sh`, fail open, `core.hooksPath` must be set) |
 | Use agent teams | [agent-teams.md](../../docs/ai-includes/agent-teams.md) |
 | Choose between continuing, `/clear`, a resume card, a subagent and `/compact` when a phase of work ends | [session-phase-boundaries.md](session-phase-boundaries.md) |
+| Check if an FBX's skin weights are in the shape the engine skins (four bones, sum 1), or list the sources an importer must repair | `python tools/audit_fbx_skin.py <fbx or folder>`; [kitless-mesh-export.md](../features/kitless-mesh-export.md) "The source check" |
 | Turn a new or changed mesh into a package without a Kit import (trial) | [kitless-mesh-export.md](../features/kitless-mesh-export.md): `python tools/tpac_write_mesh.py build`, then `compare` against a Kit-made package of the same kind; read "What the gate found" first |
 | Give a tool-written mesh package its `RuntimeDataCache` entry without a Kit save, or check that a module's cache entries still belong to their packages | [rdc-format.md](rdc-format.md): `python tools/tpac_rdc.py cook <package> --apply` (clones only), `python tools/tpac_rdc.py check` |
 | Skin a new armour piece to the human skeleton (weights by slot, `_slim` twin, glove morphs, bracers) | [armour-piece-skinning.md](armour-piece-skinning.md): an outside recipe, trial it on one piece first |
