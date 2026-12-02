@@ -457,7 +457,7 @@ public class TaomSettings : AttributeGlobalSettings<TaomSettings>
 
     [SettingPropertyGroup("{=taom_mcm_group_battle_balance}Battle Balance/{=taom_mcm_group_troop_roles}Troop Roles")]
     [SettingPropertyBool("{=taom_troop_roles_mcm_enabled}Enable Troop Roles", Order = 0, RequireRestart = false,
-        HintText = "{=taom_troop_roles_mcm_enabled_hint}Every troop fights by its role: a weight (light, medium or heavy) and a function (melee infantry, shock, spear, pike, shieldbearer, dual wielder, skirmisher, berserker, guard, archer, longbowman, hybrid archer, crossbowman and the mounted kinds). A role gives its soldiers traits, such as a charge that hits harder at speed, extra damage against riders, a chance to turn aside missiles, or an aura that steadies allies. A soldier's culture and people change them too. The roles and numbers live in troop_roles.json. Takes effect from the next battle. Default: on.")]
+        HintText = "{=taom_troop_roles_mcm_enabled_hint}Every troop fights by its role: a weight (light, medium or heavy) and a function (melee infantry, shock, spear, pike, shieldbearer, dual wielder, skirmisher, berserker, archer, marksman, hybrid archer, crossbowman and the mounted kinds). A role gives its soldiers traits, such as a charge that hits harder at speed, extra damage against riders, a chance to turn aside missiles, or an aura that steadies allies. A soldier's culture and people change them too. The roles and numbers live in troop_roles.json. Takes effect from the next battle. Default: on.")]
     public bool EnableTroopRoles { get; set; } = true;
 
     [SettingPropertyGroup("{=taom_mcm_group_battle_balance}Battle Balance/{=taom_mcm_group_troop_roles}Troop Roles")]

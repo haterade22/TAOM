@@ -326,7 +326,7 @@ public class ConditionalRowsConfigTests
     public void Conditional_OnAnOverride_IsRejected()
     {
         Write("{ \"overrides\": { \"t\": { \"traits\": { \"conditional\": [ " + Entry("{ \"light\": \"night\" }") + " ] } }, "
-            + "\"u\": { \"function\": \"guard\", \"conditional\": [ " + Entry("{ \"light\": \"night\" }") + " ] } } }");
+            + "\"u\": { \"function\": \"shieldbearer\", \"conditional\": [ " + Entry("{ \"light\": \"night\" }") + " ] } } }");
 
         var config = _sut.GetConfig();
 

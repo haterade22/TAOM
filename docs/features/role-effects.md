@@ -79,7 +79,7 @@ stacking rule above. Once a second the man loses what the stack says, after four
    in a Custom Battle and after 6 or 7 in a campaign.
 2. His leader's career (`TroopFearResistance`).
 3. His race, by the resistances of the Dread Aura's registry.
-4. His role's `resist.fearPercent` (berserkers, guards, beasts and beast riders).
+4. His role's `resist.fearPercent` (berserkers, elite shieldbearers, beasts and beast riders).
 
 **A drain never routs a man by itself.** It takes nobody under 10 morale (`EffectLimits.MoraleFloor`), the floor
 the Dread Aura has too. The engine panics a man under 0.01, so a death or a panic beside him must do the rest, in
@@ -403,8 +403,9 @@ against the code before its slice starts:
   written gets zero, so that read needs one retry. Whether a horse's `MountSpeed` can change in battle
   for an AI rider is UNVERIFIED.
 - **Shield wall (slice 4).** The neighbour count needs a budget for each formation and a value the
-  damage thread can read without a lock. Rivendell's heavy shieldbearers already reach the 0.75 limit of
-  the missile ward.
+  damage thread can read without a lock. Since #1691 the role reaches 70 troops, not 23 (the guard merged
+  into it). Fourteen of them stand at or over the 0.75 limit of the missile ward before any wall, so a better
+  ward gives them nothing: eight over it, and the six heavy shieldbearers of the Blue Mountains below tier 7 at exactly 0.75.
 - **Careers (slice 5).** A profile is shared by every agent of a character, so a career's share needs a
   table for each agent, filled when he spawns. There are 91 careers.
 - **Seen in play.** A bleed shows only as a health bar that falls. A small burst of blood on a payment

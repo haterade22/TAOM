@@ -2,11 +2,12 @@
 """Troop roles (#1649): each troop's weight and function, read from its kit.
 
 A role is a weight (light, medium, heavy, extra_heavy, colossal) and a function (line, shock, spear,
-skirmisher, berserker, guard, bowman, crossbowman, melee_cavalry, shock_cavalry, horse_archer, support,
-beast, machinery, beast_rider, outrider, cataphract, mounted_skirmisher, pike, shieldbearer, dual_wielder,
-hybrid_archer, longbowman, charioteer). The game reads the roles from
+skirmisher, berserker, bowman, crossbowman, melee_cavalry, shock_cavalry, horse_archer, support,
+beast, machinery, beast_rider, outrider, mounted_skirmisher, pike, shieldbearer, dual_wielder,
+hybrid_archer, longbowman, charioteer). A function may have variants (#1691): small trait rows that some troops of it
+get in addition, by a rule of classifier.variants; the generated row names them. The game reads the roles from
 Main/_Module/ModuleData/troop_roles/troop_roles_generated.json, which this tool writes. The hand-kept
-file beside it, troop_roles.json, holds the weight limits, the overrides (berserker, guard and the eight
+file beside it, troop_roles.json, holds the weight limits, the overrides (berserker and the seven
 hand-assigned functions cannot be read from a kit) and the trait tables; this tool never writes that file.
 
 The kit is read as the skill table reads it (rebalance_troops.troop_battle_rows, troop_purpose):
@@ -38,8 +39,8 @@ traits to the troops of that race, and they keep their roles.
 
 An override that names beast_rider, machinery or charioteer is a problem unless the character's mount row gives that
 function, and one that names beast is a problem unless a race or a mount row fixes the character's role (a
-creature) or the same override names a weight (a deliberate, whole role, as for a man made a beast by hand). The eight hand-assigned functions (pike, shieldbearer, dual_wielder, hybrid_archer, longbowman,
-outrider, cataphract, mounted_skirmisher) each pass a sanity rule on the kit; the five that never shoot
+creature) or the same override names a weight (a deliberate, whole role, as for a man made a beast by hand). The seven hand-assigned functions (pike, shieldbearer, dual_wielder, hybrid_archer, longbowman,
+outrider, mounted_skirmisher) each pass a sanity rule on the kit; the four that never shoot
 refuse a launcher in every battle set.
 
 A culture row's "specialties" member (#1670) is checked here too, also with no game install: specialtyTiers
@@ -51,8 +52,10 @@ rangedTraits row and a list of troop ids: every id has a generated role, none is
 race under classifier.raceRoles. The classifier's race and mount rows are checked with no game install too. A
 culture's conditional row with a "functions" filter is matched by exact function in the game, so a row that names
 a function must also name each function specialised from it (FUNCTION_SOURCES) that a troop of the culture or its
-pair has: a troop moved to longbowman leaves a row that names only bowman, and nothing in the game shows it. A
-guard override is a foot troop with a shield in half his battle sets or more, whatever his main weapon (the _overrides note). A problem is exit 1.
+pair has: a troop moved to longbowman leaves a row that names only bowman, and nothing in the game shows it. The
+variants (#1691) are checked too, also with no game install: classifier.variants and the functions' variants
+members name the same variants, each rule is legal, each variant reaches a troop, and a generated row names only
+variants its function has. A problem is exit 1.
 
 Usage:
     python tools/troop_roles.py                    # dry run: counts and problems
@@ -84,21 +87,21 @@ HAND_FILE = "troop_roles.json"
 GENERATED_FILE = "troop_roles_generated.json"
 
 WEIGHTS = ("light", "medium", "heavy", "extra_heavy", "colossal")
-FUNCTIONS = ("line", "shock", "spear", "skirmisher", "berserker", "guard", "bowman", "crossbowman",
+FUNCTIONS = ("line", "shock", "spear", "skirmisher", "berserker", "bowman", "crossbowman",
              "melee_cavalry", "shock_cavalry", "horse_archer", "support", "beast", "machinery",
-             "beast_rider", "outrider", "cataphract", "mounted_skirmisher", "pike", "shieldbearer",
+             "beast_rider", "outrider", "mounted_skirmisher", "pike", "shieldbearer",
              "dual_wielder", "hybrid_archer", "longbowman", "charioteer")
-# The eight functions the maintainer gives a troop by hand (#1671): a kit never reads them, so an override names
+# The seven functions the maintainer gives a troop by hand (#1671): a kit never reads them, so an override names
 # them and build_roles holds each to the sanity rule of its function (_hand_role_problem). beast_rider is not here:
 # a mount row gives it.
 FOOT_ROLES = ("pike", "shieldbearer", "dual_wielder", "hybrid_archer", "longbowman")
-RIDER_ROLES = ("outrider", "cataphract", "mounted_skirmisher")
+RIDER_ROLES = ("outrider", "mounted_skirmisher")
 # The functions a kit gives the troops of each specialised function (#1671), from the worksheet of 2026-12-01: where a
 # troop of that function was before the maintainer moved it. conditional_filter_problems holds a culture's conditional
-# filter to it. A guard is no source of a shieldbearer (1 troop of 23 came from guard) and dual_wielder has none.
+# filter to it. dual_wielder has no source.
 FUNCTION_SOURCES = {"pike": ("spear",), "shieldbearer": ("line", "spear"),
                     "longbowman": ("bowman",), "hybrid_archer": ("bowman", "crossbowman"),
-                    "cataphract": ("shock_cavalry",), "outrider": ("shock_cavalry", "melee_cavalry"),
+                    "outrider": ("shock_cavalry", "melee_cavalry"),
                     "mounted_skirmisher": ("shock_cavalry", "melee_cavalry")}
 # Heroes take these in the game (the general of a side, and every other hero). No kit gives
 # them and no override may name them.
@@ -113,8 +116,9 @@ TIER_NAMES = ("uncommon", "rare", "legendary")
 TIER_FACTOR_RANGE = (1.0, 3.0)
 ARMOUR_SLOTS = ("Head", "Body", "Leg", "Gloves", "Cape")
 MOUNTED_GROUPS = ("Cavalry", "HorseArcher")
-# The five hand roles that never shoot (#1671): a kit with a launcher in every battle set is a shooter to the game.
-NON_SHOOTING_ROLES = ("pike", "shieldbearer", "dual_wielder", "outrider", "cataphract")
+# The four hand roles that never shoot (#1671): a kit with a launcher in every battle set is a shooter to the game. shieldbearer stays here: the
+# #1673 carry-over (a shield troop may carry a ranged weapon) is left to a troop that needs it, and none does (#1691).
+NON_SHOOTING_ROLES = ("pike", "shieldbearer", "dual_wielder", "outrider")
 # Files under ModuleData whose characters take no role (tool policy, not a key the game reads): a path relative to
 # ModuleData with "/" separators, a prefix when it ends in "/", and what its characters are, for the NOTE line.
 # The Fords of War roster may differ from the campaign (the maintainer, D-B), and the tournament templates are
@@ -175,6 +179,23 @@ def function_of(kit, group, mounted) -> str:
         return "shock"
     shielded = kit.counts.get("Shield", 0) * 2 >= kit.sets
     return "line" if shielded else "shock"
+
+
+def variants_of(rules, function, weight, main, tier):
+    """The names of the variants (#1691) a troop of this function gets, sorted: each variant of classifier.variants[function]
+    whose every condition holds. tierFrom holds from that engine tier up, mainWeapon when it is the kit's main class, weight when
+    it is the troop's final weight. A name that starts with an underscore is a note. A function with no rules gives none."""
+    table = rules.get(function) if isinstance(rules, dict) else None
+    if not isinstance(table, dict):
+        return []
+    found = []
+    for name, rule in table.items():
+        if name.startswith("_") or not isinstance(rule, dict):
+            continue
+        tier_from = rule.get("tierFrom", 0)
+        if isinstance(tier_from, int) and tier_from <= tier and rule.get("mainWeapon", main) == main and rule.get("weight", weight) == weight:
+            found.append(name)
+    return sorted(found)
 
 
 def classify_troop(npc, item_classes, armour_totals, thresholds, strict=False):
@@ -242,7 +263,7 @@ def _hand_role_problem(troop_id, function, npc, item_classes, given, weighted=Fa
     """The problem of an override that names a function a kit never gives, or None. beast_rider, machinery and
     charioteer come from a mount row of classifier.mountRoles: the override must name the function the row gives this
     character (given, its fixed role, or None). beast is for a creature, a character whose role a race or a
-    mount row fixes, or any troop whose override also names a weight (weighted). The eight hand-assigned functions take a character whose role is not fixed (npc may be None
+    mount row fixes, or any troop whose override also names a weight (weighted). The seven hand-assigned functions take a character whose role is not fixed (npc may be None
     when it is), whose kit fits the function's rule. A rider is a troop in a mounted group or with a Horse in any
     battle set, as classify_troop reads it. In every set means kit.counts[class] == kit.sets, with at least one
     set."""
@@ -293,7 +314,6 @@ def build_roles(moduledata, item_classes, armour_totals, thresholds, overrides, 
     a function a kit never gives is held to its sanity rule (_hand_role_problem)."""
     fixed = fixed or {}
     roles, problems, seen = {}, [], set()
-    guard_rule = "a guard is a foot troop with a shield in half his battle sets or more, whatever his main weapon, the _overrides note"
     # A key that starts with "_" is a note, as in the game's reader.
     overrides = {name: row for name, row in overrides.items() if not name.startswith("_")}
     for name, row in overrides.items():
@@ -316,21 +336,22 @@ def build_roles(moduledata, item_classes, armour_totals, thresholds, overrides, 
         except UnknownItem as exc:
             problems.append(exc.args[0])
             return
-        if override.get("function") == "guard":
-            rows, _ = rb.troop_battle_rows(npc)
-            if npc.get("default_group") in MOUNTED_GROUPS or any(row.get("Horse") for _, row in rows):
-                problems.append(f"override {troop_id}: {guard_rule}, and this one rides")
-            else:
-                kit = tp.kit_of([s for _, s in rb.troop_battle_sets(npc, item_classes)])
-                if kit.sets == 0 or kit.counts.get("Shield", 0) * 2 < kit.sets:
-                    problems.append(f"override {troop_id}: {guard_rule}, and this one carries a shield in {kit.counts.get('Shield', 0)} of {kit.sets} battle sets")
         weight = override.get("weight") or (role.weight if role else None)
         function = override.get("function") or (given or {}).get("function") or (role.function if role else None)
         if not weight or not function:
             problems.append(f"{troop_id}: no battle set holds a weapon, and no override gives it a "
                             f"weight and a function")
             return
-        roles[troop_id] = {"weight": weight, "function": function}
+        row = {"weight": weight, "function": function}
+        rules = thresholds.get("variants")
+        if isinstance(rules, dict) and function in rules:
+            # Only a function with rules reads the kit again: _main_class raises on a character with no weapon.
+            kit = tp.kit_of([s for _, s in rb.troop_battle_sets(npc, item_classes)])
+            main = _main_class(kit) if any(kit.counts.get(c) for c in tp.WEAPON_CLASSES) else None
+            found = variants_of(rules, function, weight, main, rl.engine_tier(int(npc.get("level") or 1)))
+            if found:
+                row["variants"] = found
+        roles[troop_id] = row
 
     for _, npc in troop_elements(moduledata):
         troop_id = npc.get("id")
@@ -368,8 +389,6 @@ def build_roles(moduledata, item_classes, armour_totals, thresholds, overrides, 
         sanity = _hand_role_problem(troop_id, override.get("function"), None, item_classes, given, "weight" in override)
         if sanity:
             problems.append(sanity)
-        if override.get("function") == "guard":
-            problems.append(f"override {troop_id}: {guard_rule}, and this one takes its role from its race or its mount")
         roles[troop_id] = {"weight": override.get("weight") or given["weight"],
                            "function": override.get("function") or given["function"]}
     unseen = [name for name in overrides if name not in seen]
@@ -768,6 +787,93 @@ def repo_assassin_problems(moduledata, hand, roles) -> list:
     return problems
 
 
+VARIANT_MEMBERS = ("tierFrom", "mainWeapon", "weight")
+
+
+def _variant_names(table):
+    """{function: {variant names}} of a block of tables, notes left out. A function whose member is not a table has no names."""
+    out = {}
+    for function, member in (table or {}).items():
+        if not function.startswith("_"):
+            out[function] = {n for n in member if not n.startswith("_")} if isinstance(member, dict) else set()
+    return out
+
+
+def _variant_rule_problem(where, rule):
+    """The problem of one classifier.variants rule, or None: a table of at least one of tierFrom, mainWeapon and weight, each with a legal value."""
+    if not isinstance(rule, dict) or not rule:
+        return f"{where}: a rule needs at least one of {', '.join(VARIANT_MEMBERS)}"
+    for member, value in rule.items():
+        if member not in VARIANT_MEMBERS:
+            return f"{where}.{member}: not a rule member ({', '.join(VARIANT_MEMBERS)})"
+        if member == "tierFrom" and (isinstance(value, bool) or not isinstance(value, int) or not 1 <= value <= 10):
+            return f"{where}.tierFrom: needs a whole number from 1 to 10, not {value!r}"
+        if member == "mainWeapon" and value not in tp.WEAPON_CLASSES:
+            return f"{where}.mainWeapon: {value!r} is not a weapon class ({', '.join(tp.WEAPON_CLASSES)})"
+        if member == "weight" and value not in WEIGHTS:
+            return f"{where}.weight: {value!r} is not a weight ({', '.join(WEIGHTS)})"
+    return None
+
+
+def variant_problems(hand, roles) -> list:
+    """The problems of the variants (#1691): classifier.variants (the rule that gives a troop a variant) and the variants member of each function row
+    (what it adds) must name the same functions and variants; each rule needs legal members; each variant must reach a troop; and a role must name only
+    the variants its function has. roles is {troop id: {"weight", "function", "variants"?}}, or None when there is nothing to count, which leaves out the
+    last two checks."""
+    classifier = hand.get("classifier") or {}
+    rules = classifier.get("variants")
+    problems = []
+    if rules is not None and not isinstance(rules, dict):
+        return ["classifier.variants: needs a table of function names to tables of variant rules"]
+    rules = rules or {}
+    functions = hand.get("functions") or {}
+    tables = {f: (row or {}).get("variants") for f, row in functions.items() if not f.startswith("_") and isinstance(row, dict) and "variants" in row}
+    for function, table in sorted(tables.items()):
+        if not isinstance(table, dict):
+            problems.append(f"functions.{function}.variants: needs a table of variant names to trait rows")
+            continue
+        for name, row in sorted(table.items()):
+            if not name.startswith("_") and (not isinstance(row, dict) or any(k == "conditional" or k.startswith("_") for k in row)):
+                problems.append(f"functions.{function}.variants.{name}: needs a trait row, with no conditional entry and no note")
+    tables = {f: t for f, t in tables.items() if isinstance(t, dict)}
+    by_rule, by_table = _variant_names(rules), _variant_names(tables)
+    for function in sorted(set(by_rule) | set(by_table)):
+        if function not in FUNCTIONS:
+            problems.append(f"variants: {function} is not one of {', '.join(FUNCTIONS)}")
+        for name in sorted(by_rule.get(function, set()) - by_table.get(function, set())):
+            problems.append(f"classifier.variants.{function}.{name}: functions.{function}.variants has no such variant")
+        for name in sorted(by_table.get(function, set()) - by_rule.get(function, set())):
+            problems.append(f"functions.{function}.variants.{name}: classifier.variants has no rule for it")
+    for function, table in sorted(rules.items()):
+        if function.startswith("_"):
+            continue
+        if not isinstance(table, dict):
+            problems.append(f"classifier.variants.{function}: needs a table of variant rules")
+            continue
+        for name, rule in sorted(table.items()):
+            if not name.startswith("_") and (problem := _variant_rule_problem(f"classifier.variants.{function}.{name}", rule)):
+                problems.append(problem)
+    if roles is None:
+        return problems
+    named = {}
+    for troop_id, row in sorted(roles.items()):
+        names = row.get("variants", [])
+        if not isinstance(names, list) or not all(isinstance(n, str) for n in names) or len(set(names)) != len(names):
+            problems.append(f"{troop_id}: variants needs a list of names, each once, not {names!r}")
+            names = []
+        named[troop_id] = names
+    given = Counter((row.get("function"), n) for troop_id, row in roles.items() for n in named[troop_id])
+    for function, names in sorted(by_rule.items()):
+        for name in sorted(names):
+            if not given[(function, name)]:
+                problems.append(f"classifier.variants.{function}.{name}: no troop gets this variant")
+    for troop_id, row in sorted(roles.items()):
+        for name in named[troop_id]:
+            if name not in by_table.get(row.get("function"), set()):
+                problems.append(f"{troop_id}: variant {name} is not one of the variants of {row.get('function')}")
+    return problems
+
+
 def generated_on_disk(moduledata):
     """The troops of troop_roles_generated.json as it is on disk, or None when there is no such file."""
     path = Path(moduledata) / ROLES_DIR / GENERATED_FILE
@@ -776,6 +882,11 @@ def generated_on_disk(moduledata):
 
 def race_skips(moduledata, races) -> set:
     return {npc.get("id") for _, npc in troop_elements(moduledata) if npc.get("race") in races}
+
+
+def _rank(names, name):
+    """The place of a name in its list, after the last one for a name an override invented: its PROBLEM line must still print."""
+    return names.index(name) if name in names else len(names)
 
 
 def _report(moduledata, token, item_classes, armour_totals, thresholds, roles, fixed=()):
@@ -823,7 +934,7 @@ def _run(args) -> int:
         # The race and mount rows, the specialty and the assassin checks read only the repo, so they still run here, against the generated file on disk.
         on_disk = generated_on_disk(moduledata)
         specialty = (fixed_roles(moduledata, hand)[1] + repo_specialty_problems(moduledata, hand, on_disk)
-                     + repo_assassin_problems(moduledata, hand, on_disk))
+                     + repo_assassin_problems(moduledata, hand, on_disk) + variant_problems(hand, on_disk))
         for p in specialty:
             print(f"PROBLEM {p}")
         print(f"ERROR: Bannerlord Modules folder not found: {args.game_modules}\n"
@@ -838,7 +949,7 @@ def _run(args) -> int:
     roles, problems = build_roles(moduledata, item_classes, armour_totals, thresholds,
                                   hand.get("overrides", {}), skip, fixed)
     problems = (fixed_problems + problems + repo_specialty_problems(moduledata, hand, roles)
-                + repo_assassin_problems(moduledata, hand, roles))
+                + repo_assassin_problems(moduledata, hand, roles) + variant_problems(hand, roles))
     out = moduledata / ROLES_DIR / GENERATED_FILE
     if not roles and not problems:
         print(f"ERROR: no troop with a role under {moduledata / 'troops'}. Nothing was written.")
@@ -851,8 +962,9 @@ def _run(args) -> int:
     for note in roleless_notes(moduledata, hand):
         print(note)
     if not args.report:
-        for name, n in sorted(counts.items(), key=lambda kv: (FUNCTIONS.index(kv[0].split()[1]),
-                                                               WEIGHTS.index(kv[0].split()[0]))):
+        for name, n in sorted(counts.items(), key=lambda kv: (_rank(FUNCTIONS, kv[0].split()[1]), _rank(WEIGHTS, kv[0].split()[0]))):
+            print(f"  {name:<24}{n:>5}")
+        for name, n in sorted(Counter(f"{r['function']}.{v}" for r in roles.values() for v in r.get("variants", [])).items()):
             print(f"  {name:<24}{n:>5}")
     for p in problems:
         print(f"PROBLEM {p}")

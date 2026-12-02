@@ -67,7 +67,7 @@ public class TroopRoleDescriberTests
     [TestMethod]
     public void RoleName_HeroFunctionOnly_IsTheCaptain_WithNoWeight()
     {
-        var config = OneTroop("lord", TroopRoleWeight.Heavy, TroopRoleFunction.Guard);
+        var config = OneTroop("lord", TroopRoleWeight.Heavy, TroopRoleFunction.Shieldbearer);
 
         Assert.AreEqual("Captain", NewDescriber(config).RoleName(Hero("lord"))!.ToString(), "a hero's generated row is not read, and he has no weight");
     }
@@ -149,8 +149,8 @@ public class TroopRoleDescriberTests
     [TestMethod]
     public void TraitLines_TheRallyRadius_IsTheOneTheAuraReaches()
     {
-        var config = OneTroop("t", TroopRoleWeight.Medium, TroopRoleFunction.Guard);
-        config.Functions[TroopRoleFunction.Guard] = new TraitSet { RallyAura = new RallyAuraRow { Radius = 40f, MoralePerSecond = 1f, Ceiling = 60f } };
+        var config = OneTroop("t", TroopRoleWeight.Medium, TroopRoleFunction.Shieldbearer);
+        config.Functions[TroopRoleFunction.Shieldbearer] = new TraitSet { RallyAura = new RallyAuraRow { Radius = 40f, MoralePerSecond = 1f, Ceiling = 60f } };
 
         StringAssert.Contains(Lines(NewDescriber(config), Troop("t")).Single(), "within 15 m", "the service caps a radius in the data at its maximum");
     }
@@ -336,11 +336,10 @@ public class TroopRoleDescriberTests
             [TroopRoleFunction.Spear] = "Spear Infantry",
             [TroopRoleFunction.Skirmisher] = "Skirmisher",
             [TroopRoleFunction.Berserker] = "Berserker",
-            [TroopRoleFunction.Guard] = "Guard",
             [TroopRoleFunction.Bowman] = "Archer",
             [TroopRoleFunction.Crossbowman] = "Crossbowman",
-            [TroopRoleFunction.MeleeCavalry] = "Cuirassier",
-            [TroopRoleFunction.ShockCavalry] = "Lancer",
+            [TroopRoleFunction.MeleeCavalry] = "Melee Cavalry",
+            [TroopRoleFunction.ShockCavalry] = "Shock Cavalry",
             [TroopRoleFunction.HorseArcher] = "Horse Archer",
             [TroopRoleFunction.Support] = "Support",
             [TroopRoleFunction.Commander] = "Commander",
@@ -350,13 +349,12 @@ public class TroopRoleDescriberTests
             [TroopRoleFunction.Charioteer] = "Charioteer",
             [TroopRoleFunction.BeastRider] = "Beast Rider",
             [TroopRoleFunction.Outrider] = "Outrider",
-            [TroopRoleFunction.Cataphract] = "Cataphract",
             [TroopRoleFunction.MountedSkirmisher] = "Mounted Skirmisher",
             [TroopRoleFunction.Pike] = "Pike Infantry",
             [TroopRoleFunction.Shieldbearer] = "Shieldbearer",
             [TroopRoleFunction.DualWielder] = "Dual Wielder",
             [TroopRoleFunction.HybridArcher] = "Hybrid Archer",
-            [TroopRoleFunction.Longbowman] = "Longbowman",
+            [TroopRoleFunction.Longbowman] = "Marksman",
         };
 
         Assert.AreEqual(Enum.GetValues(typeof(TroopRoleFunction)).Length, expected.Count, "a new function needs its name here");

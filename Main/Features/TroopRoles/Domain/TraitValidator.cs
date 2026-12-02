@@ -41,9 +41,9 @@ public static class TraitValidator
     public const float ShieldBreakMax = 200f;
 
     /// <summary>
-    /// The most the merged missile ward (#1670 slice 5) may be: three missiles in four. Rows add and tiers multiply, so a heavy guard of a culture with a
-    /// legendary guard came to 0.88 to 0.90 and was close to proof against arrows while his shield was in hand. One row may still name more; the builder
-    /// holds the sum to this. Before the specialty tiers no troop passed it (the guard's 0.5 and the heavy weight's 0.1 times a culture factor of 1.2 at most).
+    /// The most the merged missile ward (#1670 slice 5) may be: three missiles in four. Rows add and tiers multiply, so a heavy elite shieldbearer of a culture with a
+    /// legendary shieldbearer came to 0.88 to 0.90 and was close to proof against arrows while his shield was in hand. One row may still name more; the builder
+    /// holds the sum to this. Before the specialty tiers no troop passed it (the elite's 0.5 and the heavy weight's 0.1 times a culture factor of 1.2 at most).
     /// </summary>
     public const float MissileWardMax = 0.75f;
 

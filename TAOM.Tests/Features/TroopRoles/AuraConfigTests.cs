@@ -49,7 +49,7 @@ public class AuraConfigTests
         return _sut.GetConfig();
     }
 
-    private TroopRolesConfig LoadOnGuard(string auras) => Load("{ \"functions\": { \"guard\": { \"auras\": " + auras + " } } }");
+    private TroopRolesConfig LoadOnShieldbearer(string auras) => Load("{ \"functions\": { \"shieldbearer\": { \"auras\": " + auras + " } } }");
 
     private TroopRolesConfig LoadBanner(string bannerAura, string cultureExtra = "") =>
         Load("{ \"cultures\": { \"orcs\": { " + cultureExtra + "\"bannerAura\": " + bannerAura + " } } }");
@@ -59,11 +59,11 @@ public class AuraConfigTests
     [TestMethod]
     public void Auras_ListLoads_OneSourceSeveralKinds()
     {
-        var config = LoadOnGuard("[ { \"kind\": \"morale\", \"radius\": 10, \"value\": 1.5, \"ceiling\": 90 }, "
+        var config = LoadOnShieldbearer("[ { \"kind\": \"morale\", \"radius\": 10, \"value\": 1.5, \"ceiling\": 90 }, "
                                  + "{ \"kind\": \"melee\", \"radius\": 8, \"value\": 5, \"growthPerMinute\": 2, \"cap\": 15, \"stepSeconds\": 20 }, "
                                  + "{ \"kind\": \"staminaRegen\", \"radius\": 6, \"value\": 25 } ]");
 
-        var rows = config.Functions[TroopRoleFunction.Guard].Auras!;
+        var rows = config.Functions[TroopRoleFunction.Shieldbearer].Auras!;
         Assert.AreEqual(0, config.SkippedRows);
         Assert.AreEqual(3, rows.Count);
         CollectionAssert.AreEqual(new[] { "morale", "melee", "staminaRegen" }, rows.Select(r => r.Kind).ToArray());
@@ -105,10 +105,10 @@ public class AuraConfigTests
     [TestMethod]
     public void Auras_AttackSpeed_RejectedWithItsReason()
     {
-        var config = LoadOnGuard("[ { \"kind\": \"attackSpeed\", \"radius\": 8, \"value\": 5 } ]");
+        var config = LoadOnShieldbearer("[ { \"kind\": \"attackSpeed\", \"radius\": 8, \"value\": 5 } ]");
 
         Assert.AreEqual(1, config.SkippedRows);
-        Assert.IsFalse(config.Functions.ContainsKey(TroopRoleFunction.Guard), "the whole row goes with it");
+        Assert.IsFalse(config.Functions.ContainsKey(TroopRoleFunction.Shieldbearer), "the whole row goes with it");
         _logger.Received().LogWarning(Arg.Is<string>(s => s.Contains("attackSpeed") && s.Contains("not built") && s.Contains("measured")));
     }
 
@@ -127,26 +127,26 @@ public class AuraConfigTests
     [DataRow("{ \"kind\": \"swing\", \"radius\": 8, \"value\": 5 }", "kind")]
     public void Auras_BadRadiusOrValue_SkipsRowAndCounts(string row, string named)
     {
-        var config = LoadOnGuard("[ " + row + " ]");
+        var config = LoadOnShieldbearer("[ " + row + " ]");
 
         Assert.AreEqual(1, config.SkippedRows);
-        Assert.IsFalse(config.Functions.ContainsKey(TroopRoleFunction.Guard));
+        Assert.IsFalse(config.Functions.ContainsKey(TroopRoleFunction.Shieldbearer));
         _logger.Received().LogWarning(Arg.Is<string>(s => s.Contains(named)));
     }
 
     [TestMethod]
     public void Auras_OneBadRowInTheList_SkipsTheWholeTrait_NotJustThatRow()
     {
-        var config = LoadOnGuard("[ " + Melee + ", { \"kind\": \"melee\", \"radius\": 99, \"value\": 5 } ]");
+        var config = LoadOnShieldbearer("[ " + Melee + ", { \"kind\": \"melee\", \"radius\": 99, \"value\": 5 } ]");
 
         Assert.AreEqual(1, config.SkippedRows);
-        Assert.IsFalse(config.Functions.ContainsKey(TroopRoleFunction.Guard), "half a source never loads");
+        Assert.IsFalse(config.Functions.ContainsKey(TroopRoleFunction.Shieldbearer), "half a source never loads");
     }
 
     [TestMethod]
     public void Auras_AnUnknownMember_SkipsTheRow()
     {
-        var config = LoadOnGuard("[ { \"kind\": \"melee\", \"radius\": 8, \"value\": 5, \"speed\": 3 } ]");
+        var config = LoadOnShieldbearer("[ { \"kind\": \"melee\", \"radius\": 8, \"value\": 5, \"speed\": 3 } ]");
 
         Assert.AreEqual(1, config.SkippedRows);
     }
@@ -154,7 +154,7 @@ public class AuraConfigTests
     [TestMethod]
     public void Auras_NotAList_SkipsTheRow()
     {
-        var config = Load("{ \"functions\": { \"guard\": { \"auras\": " + Melee + " } } }");
+        var config = Load("{ \"functions\": { \"shieldbearer\": { \"auras\": " + Melee + " } } }");
 
         Assert.AreEqual(1, config.SkippedRows);
     }
@@ -162,7 +162,7 @@ public class AuraConfigTests
     [TestMethod]
     public void Auras_AnEmptyList_SkipsTheRow()
     {
-        Assert.AreEqual(1, LoadOnGuard("[]").SkippedRows);
+        Assert.AreEqual(1, LoadOnShieldbearer("[]").SkippedRows);
     }
 
     [TestMethod]
@@ -262,20 +262,20 @@ public class AuraConfigTests
     [TestMethod]
     public void RallyAura_StillLoadsAndBehavesAsBefore()
     {
-        var config = Load("{ \"functions\": { \"guard\": { \"rallyAura\": { \"radius\": 8, \"moralePerSecond\": 1.5, \"ceiling\": 70 } } } }");
+        var config = Load("{ \"functions\": { \"shieldbearer\": { \"rallyAura\": { \"radius\": 8, \"moralePerSecond\": 1.5, \"ceiling\": 70 } } } }");
 
-        var rally = config.Functions[TroopRoleFunction.Guard].RallyAura!;
+        var rally = config.Functions[TroopRoleFunction.Shieldbearer].RallyAura!;
         Assert.AreEqual(0, config.SkippedRows);
         Assert.AreEqual(8f, rally.Radius);
         Assert.AreEqual(1.5f, rally.MoralePerSecond);
         Assert.AreEqual(70f, rally.Ceiling);
-        Assert.IsNull(config.Functions[TroopRoleFunction.Guard].Auras, "the rally trait is not an aura row of the data; it is folded at build time");
+        Assert.IsNull(config.Functions[TroopRoleFunction.Shieldbearer].Auras, "the rally trait is not an aura row of the data; it is folded at build time");
     }
 
     [TestMethod]
     public void RallyAura_ANegativeRate_StillSkipsTheRow()
     {
-        var config = Load("{ \"functions\": { \"guard\": { \"rallyAura\": { \"radius\": 8, \"moralePerSecond\": -1, \"ceiling\": 70 } } } }");
+        var config = Load("{ \"functions\": { \"shieldbearer\": { \"rallyAura\": { \"radius\": 8, \"moralePerSecond\": -1, \"ceiling\": 70 } } } }");
 
         Assert.AreEqual(1, config.SkippedRows);
     }
@@ -283,11 +283,11 @@ public class AuraConfigTests
     [TestMethod]
     public void RallyAura_AndAurasOnOneRow_LoadTogether()
     {
-        var config = Load("{ \"functions\": { \"guard\": { \"rallyAura\": { \"radius\": 8, \"moralePerSecond\": 1.5, \"ceiling\": 70 }, \"auras\": [ " + Melee + " ] } } }");
+        var config = Load("{ \"functions\": { \"shieldbearer\": { \"rallyAura\": { \"radius\": 8, \"moralePerSecond\": 1.5, \"ceiling\": 70 }, \"auras\": [ " + Melee + " ] } } }");
 
         Assert.AreEqual(0, config.SkippedRows);
-        Assert.IsNotNull(config.Functions[TroopRoleFunction.Guard].RallyAura);
-        Assert.AreEqual(1, config.Functions[TroopRoleFunction.Guard].Auras!.Count);
+        Assert.IsNotNull(config.Functions[TroopRoleFunction.Shieldbearer].RallyAura);
+        Assert.AreEqual(1, config.Functions[TroopRoleFunction.Shieldbearer].Auras!.Count);
     }
 
     // ---- the support function ----

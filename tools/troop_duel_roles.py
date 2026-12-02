@@ -261,8 +261,13 @@ def resolve(roles: RolesData, troop_id: str, culture_id: str | None, race: str |
     scale = float(culture.get("scale", 1.0)) if culture else 1.0
     weight_factor, weight_tier = _factor(roles, culture, named, "weights", weight, forced)
     function_factor, function_tier = _factor(roles, culture, named, "functions", function, forced)
+    function_row = _row(hand.get("functions"), function)
+    variants = ((hand.get("functions") or {}).get(function) or {}).get("variants") or {}
+    for name in role.get("variants") or []:
+        # A variant is added to the function row at factor one, before the culture's factor (TroopRoleResolver.RoleTraits).
+        function_row = combine(function_row, 1.0, variants.get(name), 1.0)
     traits = combine(_row(hand.get("weights"), weight), scale * weight_factor,
-                     _row(hand.get("functions"), function), scale * function_factor)
+                     function_row, scale * function_factor)
     out = Resolved(weight=weight, function=function, traits=traits, function_tier=function_tier,
                    weight_tier=weight_tier)
     if assassins and troop_id in roles.assassins:

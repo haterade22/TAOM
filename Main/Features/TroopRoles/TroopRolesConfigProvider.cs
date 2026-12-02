@@ -96,10 +96,11 @@ public class TroopRolesConfigProvider : ITroopRolesConfigProvider
         {
             if (!TroopRoleNames.TryFunction(row.Name, out var function))
                 Skip(config, "functions", row.Name, "not a function");
-            else if (ReadRow(row.Name, row.Value, "functions", config, out var conditionals) is { } set)
+            else if (ReadRow(row.Name, WithoutMember(row.Value, "variants", out var variants), "functions", config, out var conditionals) is { } set)
             {
                 config.Functions[function] = set;
                 Keep(config.FunctionConditionals, function, conditionals);
+                LoadVariants(row.Name, function, variants, config);
             }
         }
         SpecialtyConfigReader.ReadTiers(hand, config.SpecialtyTiers, (section, name, problem) => Skip(config, section, name, problem));
@@ -208,8 +209,61 @@ public class TroopRolesConfigProvider : ITroopRolesConfigProvider
             else if (!TroopRoleNames.TryFunction(functionName, out var function))
                 Skip(config, "troops", row.Name, "function '" + functionName + "' is not a function");
             else
-                config.Troops[row.Name] = new TroopRoleRow(weight, function);
+                config.Troops[row.Name] = new TroopRoleRow(weight, function, ReadVariantNames(body!["variants"], row.Name, function, config));
         }
+    }
+
+    /// <summary>
+    /// A function's variants (#1691): each member that is not a note is a trait row, read as any trait row is. A bad one is skipped, warned and counted by
+    /// <see cref="ReadTraits"/> and the function row stays; a table that is not an object is skipped once.
+    /// </summary>
+    private void LoadVariants(string functionName, TroopRoleFunction function, JToken? token, TroopRolesConfig config)
+    {
+        if (token == null || token.Type == JTokenType.Null)
+            return;
+        if (!(token is JObject table))
+        {
+            Skip(config, "functions", functionName + ".variants", "variants must be an object of trait rows");
+            return;
+        }
+        foreach (var variant in table.Properties())
+        {
+            if (variant.Name.StartsWith("_", StringComparison.Ordinal) || !(ReadTraits(functionName + "." + variant.Name, variant.Value, "functions", config) is { } set))
+                continue;
+            if (!config.FunctionVariants.TryGetValue(function, out var byName))
+                config.FunctionVariants[function] = byName = new Dictionary<string, TraitSet>(StringComparer.Ordinal);
+            byName[variant.Name] = set;
+        }
+    }
+
+    /// <summary>
+    /// The variant names of one generated row. A name the function's table does not hold, a name that stands twice (its traits would add twice), and a value that is no string, is skipped
+    /// with one warning and left out; the troop keeps his role, so a stale file strips nothing else. The hand file is read first, so the table is there.
+    /// </summary>
+    private List<string> ReadVariantNames(JToken? token, string troopId, TroopRoleFunction function, TroopRolesConfig config)
+    {
+        var names = new List<string>();
+        if (token == null || token.Type == JTokenType.Null)
+            return names;
+        if (!(token is JArray items))
+        {
+            Skip(config, "troops", troopId, "variants must be an array of names");
+            return names;
+        }
+        config.FunctionVariants.TryGetValue(function, out var known);
+        foreach (var item in items)
+        {
+            var name = item.Type == JTokenType.String ? (string?)item : null;
+            if (name == null)
+                Skip(config, "troops", troopId, "a variant name must be a string");
+            else if (known == null || !known.ContainsKey(name))
+                Skip(config, "troops", troopId, "variant '" + name + "' is not one of the function's variants");
+            else if (names.Contains(name))
+                Skip(config, "troops", troopId, "variant '" + name + "' is named twice");
+            else
+                names.Add(name);
+        }
+        return names;
     }
 
     /// <summary>

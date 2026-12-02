@@ -304,15 +304,19 @@ public sealed class SpecialtyRow
 /// <summary>One row of troop_roles_generated.json.</summary>
 public sealed class TroopRoleRow
 {
-    public TroopRoleRow(TroopRoleWeight weight, TroopRoleFunction function)
+    public TroopRoleRow(TroopRoleWeight weight, TroopRoleFunction function, IReadOnlyList<string>? variants = null)
     {
         Weight = weight;
         Function = function;
+        Variants = variants ?? Array.Empty<string>();
     }
 
     public TroopRoleWeight Weight { get; }
 
     public TroopRoleFunction Function { get; }
+
+    /// <summary>The names of the function's variants this troop gets (#1691), in the file's order; empty for nearly every troop.</summary>
+    public IReadOnlyList<string> Variants { get; }
 }
 
 /// <summary>
@@ -324,6 +328,9 @@ public sealed class TroopRolesConfig
     public Dictionary<TroopRoleWeight, TraitSet> Weights { get; } = new Dictionary<TroopRoleWeight, TraitSet>();
 
     public Dictionary<TroopRoleFunction, TraitSet> Functions { get; } = new Dictionary<TroopRoleFunction, TraitSet>();
+
+    /// <summary>The small trait rows (#1691) a function's troops get in addition, by name: the row's <c>variants</c> member. The generated file says which troop gets which.</summary>
+    public Dictionary<TroopRoleFunction, Dictionary<string, TraitSet>> FunctionVariants { get; } = new Dictionary<TroopRoleFunction, Dictionary<string, TraitSet>>();
 
     public Dictionary<string, CultureRow> Cultures { get; } = new Dictionary<string, CultureRow>(StringComparer.Ordinal);
 

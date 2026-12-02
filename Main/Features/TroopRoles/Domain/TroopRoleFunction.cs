@@ -7,11 +7,13 @@ public enum TroopRoleFunction
     Spear,
     Skirmisher,
     Berserker,
-    Guard,
     Bowman,
     Crossbowman,
     MeleeCavalry,
+
+    /// <summary>A rider whose main weapon is a polearm (the kit gives it), shown as "Shock Cavalry". The <c>heavy</c> variant (#1691) adds dismount resistance to a heavy one: the cataphract function merged into it.</summary>
     ShockCavalry,
+
     HorseArcher,
 
     /// <summary>A function only the data gives, by an override (#1652 slice 7): a drummer, a horn-blower, a standard guard. No kit shows it; it stands with the line and carries aura rows.</summary>
@@ -35,16 +37,13 @@ public enum TroopRoleFunction
     /// <summary>A mounted scout (#1671): given by a hand override only; no kit shows it.</summary>
     Outrider,
 
-    /// <summary>An armoured lancer (#1671): given by a hand override only; no kit shows it.</summary>
-    Cataphract,
-
     /// <summary>A mounted thrower of javelins (#1671): given by a hand override only; it shoots, so the assassin mark gives it the ranged row.</summary>
     MountedSkirmisher,
 
     /// <summary>A foot troop with a polearm in every set (#1671): given by a hand override only.</summary>
     Pike,
 
-    /// <summary>A foot troop with a shield in every set (#1671): given by a hand override only.</summary>
+    /// <summary>A foot troop with a shield in every set (#1671): given by a hand override only. Its variants (#1691): <c>elite</c> from engine tier 7 (rally, knock-back and fear resistance, a stronger ward) and <c>spear</c> for a main weapon that is a polearm (the rider bonus, a set spear and reach). The guard function merged into it.</summary>
     Shieldbearer,
 
     /// <summary>A foot troop who fights with a weapon in each hand (#1671): given by a hand override only.</summary>
@@ -56,6 +55,6 @@ public enum TroopRoleFunction
     /// <summary>A foot troop with a bow in every set (#1671): given by a hand override only; it shoots.</summary>
     Longbowman,
 
-    /// <summary>A troop whose mount is a chariot (#1671 slice 2): given by the classifier's <c>mountRoles</c> (the chariots of Rhun and the ram chariots of the Iron Hills); its weight is its kit's unless an override names one. A war machine like <see cref="Machinery"/>. Appended last so no stored number moves.</summary>
+    /// <summary>A troop whose mount is a chariot (#1671 slice 2): given by the classifier's <c>mountRoles</c> (the chariots of Rhun and the ram chariots of the Iron Hills); its weight is its kit's unless an override names one. A war machine like <see cref="Machinery"/>.</summary>
     Charioteer,
 }

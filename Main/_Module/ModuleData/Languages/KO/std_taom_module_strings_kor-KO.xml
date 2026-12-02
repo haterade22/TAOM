@@ -10309,7 +10309,7 @@
     <string id="taom_mcm_LargeBattleSlots_hint" text="The most slots a battle may hold at the start, from 1,100 to 20,000 in steps of 100. This only raises the start up to that many slots: a battle never starts smaller than the Battle Size option gives. The game keeps a few slots free for you, your horse and the crews of war beasts, which are not counted, and never goes past what the engine holds. The engine holds 2,040 slots unless Host Size Limit (group Battle Size) is set higher, so with that option off, a value above 2,000 has no effect. A foot soldier takes one slot and a rider two. A battle of many thousands of soldiers needs much more memory and processor time and can run slowly. Default: 2000." />
     <string id="taom_mcm_group_troop_roles" text="Troop Roles" />
     <string id="taom_troop_roles_mcm_enabled" text="Enable Troop Roles" />
-    <string id="taom_troop_roles_mcm_enabled_hint" text="Every troop fights by its role: a weight (light, medium or heavy) and a function (melee infantry, shock, spear, pike, shieldbearer, dual wielder, skirmisher, berserker, guard, archer, longbowman, hybrid archer, crossbowman and the mounted kinds). A role gives its soldiers traits, such as a charge that hits harder at speed, extra damage against riders, a chance to turn aside missiles, or an aura that steadies allies. A soldier's culture and people change them too. The roles and numbers live in troop_roles.json. Takes effect from the next battle. Default: on." />
+    <string id="taom_troop_roles_mcm_enabled_hint" text="Every troop fights by its role: a weight (light, medium or heavy) and a function (melee infantry, shock, spear, pike, shieldbearer, dual wielder, skirmisher, berserker, archer, marksman, hybrid archer, crossbowman and the mounted kinds). A role gives its soldiers traits, such as a charge that hits harder at speed, extra damage against riders, a chance to turn aside missiles, or an aura that steadies allies. A soldier's culture and people change them too. The roles and numbers live in troop_roles.json. Takes effect from the next battle. Default: on." />
     <string id="taom_troop_roles_mcm_player_formations" text="Role Formations For Your Troops" />
     <string id="taom_troop_roles_mcm_player_formations_hint" text="When you lead the army, your own troops form up by role: shock and berserker troops in a formation of their own, archers and crossbowmen at the rear, skirmishers and spear troops in theirs, beast riders and chariots in theirs, and so on. Your heroes, troops with no role and beasts keep the engine's split, and so do allied armies and the enemy. The Order of Battle screen then keeps this split instead of dealing the troops out again, and does not restore last battle's saved layout. Needs Enable Troop Roles. Takes effect from the next battle. Default: on." />
     <string id="taom_troop_role_label" text="Role" />
@@ -10323,11 +10323,10 @@
     <string id="taom_troop_function_spear" text="Spear Infantry" />
     <string id="taom_troop_function_skirmisher" text="Skirmisher" />
     <string id="taom_troop_function_berserker" text="Berserker" />
-    <string id="taom_troop_function_guard" text="Guard" />
     <string id="taom_troop_function_bowman" text="Archer" />
     <string id="taom_troop_function_crossbowman" text="Crossbowman" />
-    <string id="taom_troop_function_melee_cavalry" text="Cuirassier" />
-    <string id="taom_troop_function_shock_cavalry" text="Lancer" />
+    <string id="taom_troop_function_melee_cavalry" text="Melee Cavalry" />
+    <string id="taom_troop_function_shock_cavalry" text="Shock Cavalry" />
     <string id="taom_troop_function_horse_archer" text="Horse Archer" />
     <string id="taom_troop_function_commander" text="Commander" />
     <string id="taom_troop_function_captain" text="Captain" />
@@ -10453,17 +10452,15 @@
     <string id="taom_troop_role_code_spear" text="SP" />
     <string id="taom_troop_role_code_pike" text="PK" />
     <string id="taom_troop_role_code_shieldbearer" text="SB" />
-    <string id="taom_troop_role_code_guard" text="G" />
     <string id="taom_troop_role_code_berserker" text="B" />
     <string id="taom_troop_role_code_dual_wielder" text="DW" />
     <string id="taom_troop_role_code_skirmisher" text="SK" />
     <string id="taom_troop_role_code_bowman" text="AR" />
-    <string id="taom_troop_role_code_longbowman" text="LB" />
+    <string id="taom_troop_role_code_longbowman" text="MK" />
     <string id="taom_troop_role_code_crossbowman" text="XB" />
     <string id="taom_troop_role_code_hybrid_archer" text="HYA" />
-    <string id="taom_troop_role_code_shock_cavalry" text="L" />
-    <string id="taom_troop_role_code_melee_cavalry" text="CU" />
-    <string id="taom_troop_role_code_cataphract" text="CT" />
+    <string id="taom_troop_role_code_shock_cavalry" text="SC" />
+    <string id="taom_troop_role_code_melee_cavalry" text="MC" />
     <string id="taom_troop_role_code_outrider" text="OR" />
     <string id="taom_troop_role_code_horse_archer" text="HA" />
     <string id="taom_troop_role_code_mounted_skirmisher" text="MS" />
@@ -10481,13 +10478,12 @@
     <string id="taom_troop_function_charioteer" text="Charioteer" />
     <string id="taom_troop_function_beast_rider" text="Beast Rider" />
     <string id="taom_troop_function_outrider" text="Outrider" />
-    <string id="taom_troop_function_cataphract" text="Cataphract" />
     <string id="taom_troop_function_mounted_skirmisher" text="Mounted Skirmisher" />
     <string id="taom_troop_function_pike" text="Pike Infantry" />
     <string id="taom_troop_function_shieldbearer" text="Shieldbearer" />
     <string id="taom_troop_function_dual_wielder" text="Dual Wielder" />
     <string id="taom_troop_function_hybrid_archer" text="Hybrid Archer" />
-    <string id="taom_troop_function_longbowman" text="Longbowman" />
+    <string id="taom_troop_function_longbowman" text="Marksman" />
     <string id="taom_troop_trait_shield_break" text="Shield breaker: +{PERCENT}% damage to a shield that blocks its melee blow" />
     <string id="taom_mcm_group_interface_tour" text="Interface Tour" />
     <string id="taom_mcm_InterfaceTourOffer" text="Offer the Interface Tour" />
