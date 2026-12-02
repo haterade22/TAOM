@@ -18,10 +18,12 @@ public class CommandTrialWiringTests
 {
     private const string TrialFolder = "Client/Features/SeatOfSeeing/Trial/";
 
-    // One partial class, four folders: the Seat's own files, then Marshal's Word's, the crew steps' and the stamina steps'.
+    // One partial class, seven folders: the Seat's own files, then Marshal's Word's, the crew steps', the stamina steps', the chariot step's, the spider step's and the warg step's.
+    // The spider folder holds HoldAll, the Stop order that the spider, warg and chariot steps give: a folder that is not here is a host file the marker gate never reads.
     private static readonly string[] TrialFolders =
     {
-        TrialFolder, "Client/Features/MarshalsWord/Trial/", "Client/Features/Elephant/Trial/", "Client/Features/Stamina/Trial/",
+        TrialFolder, "Client/Features/MarshalsWord/Trial/", "Client/Features/Elephant/Trial/", "Client/Features/Stamina/Trial/", "Client/Features/Chariot/Trial/",
+        "Client/Features/Spider/Trial/", "Client/Features/Warg/Trial/",
     };
 
     private static string View() => RepoPaths.ReadSource("Client/Features/SeatOfSeeing/SeatView.cs", stripComments: true);
@@ -216,7 +218,7 @@ public class CommandTrialWiringTests
 
         foreach (var known in new[] { "KillChosenSoldier", "KillChosenCompany", "SelectChosenCompany", "OpenPanel", "ClosePanel", "ChargeHeroFormation", "StopHeroFormation", "WriteHeroMorale", "KillHero", "SetOtherFastForward",
             "ChargeAll", "MarshalSelect", "MarshalMoveTo", "MarshalDrag", "MarshalStandGround", "MarshalChargeEnemy", "MarshalSplitInfantry", "MarshalMoveOneRider", "MarshalOrderSquare", "MarshalKillOne",
-            "ForceStaminaGroup", "StaminaReleaseForced", "InjectPanelClick", "ClearSelectedCompanies" })
+            "ForceStaminaGroup", "StaminaReleaseForced", "InjectPanelClick", "ClearSelectedCompanies", "HoldAll" })
             CollectionAssert.Contains(writers, known);
         CollectionAssert.DoesNotContain(writers, "PressSeatKey", "a key press is not an agent write");
         foreach (var held in new[] { "MarshalHoldQueue", "MarshalHoldMark", "MarshalHoldWidths", "MarshalPressFire", "MarshalPressWord" })
@@ -280,6 +282,12 @@ public class CommandTrialWiringTests
         // The stamina steps (CommandTrialHost.Stamina.cs): reads of the cells and the soldiers' action types, and a stored choice of groups. ForceStaminaGroup and StaminaReleaseForced are
         // not here: the write pattern finds them by the forced band they set, so a step must call them after the marker.
         "ReadStamina", "ChooseStaminaGroups", "SampleStaminaGroup", "CountStaminaSoldiers", "InStaminaGroups",
+        // The chariot step (CommandTrialHost.Chariot.cs): reads of the riders, their mounts' skeleton names and speeds, and a stored choice of the keep target. Its two orders are HoldAll (the spider step's folder) and ChargeAll (the crew steps').
+        "ReadChariots", "ChooseChariotRider", "ViewPitch", "IsChariotRider", "LiveMountOf", "SkeletonOf", "IdentityOf",
+        // The spider step (CommandTrialHost.Spider.cs): reads of the riders, their mounts' speed and leg tip bones into the host's own tables, and a stored choice of the keep target. HoldAll is a writer found by its verb.
+        "ReadSpiders", "LegTravel", "ChooseSpiderRider", "SpiderMountOf",
+        // The warg step (CommandTrialHost.Warg.cs): reads of the riders, their mounts' speed, speed limit and scale.
+        "ReadWargs", "IsWarg",
     };
 
     private static string[] Unclassified(string host, IEnumerable<string> writeNothing) =>

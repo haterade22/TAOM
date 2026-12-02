@@ -21,6 +21,7 @@ public class ShippedConditionalRowsResolveTests
     [DataRow("mirkwood_sentinels", "mirkwood", GroundCondition.Plain, LightCondition.Night, DisplayName = "Mirkwood longbowman at night")]
     [DataRow("lorien_gl_archer", "lothlorien", GroundCondition.Plain, LightCondition.Night, DisplayName = "Lothlorien hybrid archer at night")]
     [DataRow("arthedain_ranger", "arthedain", GroundCondition.Forest, LightCondition.Day, DisplayName = "Arthedain hybrid archer in the forest")]
+    [DataRow("mirkwood_stalkers_boss", "mirkwood_stalkers", GroundCondition.Plain, LightCondition.Night, DisplayName = "Mirkwood stalkers' boss at night, by his parent's row")]
     public void Resolve_AnArcherOfASpecialisedFunction_KeepsItsCulturesMissileRow(string troopId, string culture, GroundCondition ground, LightCondition light)
     {
         var there = Shipped().Resolve(troopId, culture, HumanRaceId, new MissionConditions(light, WeatherCondition.Clear, ground, false));

@@ -1940,3 +1940,23 @@ package the result is byte identical to the Kit's file.
   belongs to the package.
 - **Source:** #1674; [adopt-bannerlord-bridge-2026-12-01.md](../adopt-bannerlord-bridge-2026-12-01.md);
   [rdc-format.md](../../reference/rdc-format.md).
+
+### Dump a Kit-imported skeleton before the game run that tests it (2026-11-29)
+On 2026-11-28 a twin of the chariot skeleton at a warg's bone lengths went into the Modding Kit as a new FBX, to test
+whether the chariot's clips play on it. The first unattended battle on that package passed its step (six riders
+mounted, 9.9 m/s in the charge, the twin skeleton's name and 60 bones on the result line) and showed no warg in any
+picture. The package held what a Kit import of a skeleton always writes: usage `other`, every body `none`, no joint.
+After `tools/tpac_skeleton_transplant.py` wrote bodies and joints, the next run drew the team. The repo already held
+this fault twice: row 8 of the failure table in `creature-mount-authoring.md`, and section 13 of
+`lotrlome-warg-changes.md`, where the same empty data made the warg invisible on 2026-08-31. One command on the
+package before the run would have shown it.
+- **Why missed:** the session planned the test from the chariot's own notes and its test steps, and read neither the
+  authoring guide's failure table nor the trap sheet for creatures before the run. The post-deploy gate
+  (`tools/verify_mount_assets.py`) did not judge the physics data, so the guide's row was a thing to remember. The
+  step's pass rule reads speeds and names, and a mount with no drawn mesh has both.
+- **Prevent:** `tools/verify_mount_assets.py` fails a mount skeleton with no typed body or no joint (check 4 of its
+  header), and the trap sheet for creatures has the row "Kit skeleton import". Before a game run that tests a new or
+  re-imported skeleton, run that gate, or `tools/tpac_skeleton_dump.py` when the creature has no entry yet. A session
+  reads every picture of a run: a result line cannot say that a mesh was drawn.
+- **Source:** [chariot.md](../../features/chariot.md), "The warg team test (2026-11-28)"; the run folders
+  `20261128-222019` and `20261128-222606`. No issue: the maintainer waived the public issue for the chariot work.

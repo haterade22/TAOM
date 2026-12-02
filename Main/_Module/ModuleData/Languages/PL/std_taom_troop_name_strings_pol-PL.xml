@@ -1127,5 +1127,13 @@
     <string id="aom_arthedain_knight_of_annuminas_name" text="[Arthedain] Rycerz Annúminas" />
     <string id="aom_arthedain_steel_bowman_name" text="[Arthedain] Stalowy łucznik Dúnedainów" />
     <string id="aom_cardolan_tharbad_bridge_guard_name" text="[Cardolan] Strażnik mostu w Tharbad" />
+    <string id="aom_gundabad_mountain_troll_name" text="[Gundabad] Mountain Troll" />
+    <string id="aom_ironpass_ram_chariot_name" text="[Ironpass] Ram Chariot" />
+    <string id="aom_ironpass_steel_chariot_name" text="[Ironpass] Steel Chariot" />
+    <string id="aom_ironpass_war_chariot_name" text="[Ironpass] War Chariot" />
+    <string id="aom_rhun_khamul_black_chariot_name" text="[Rhûn] Khamûl's Black Chariot" />
+    <string id="aom_wainrider_raider_chariot_name" text="[Rhûn] Wainrider Raider-Chariot" />
+    <string id="aom_wainrider_sun_chariot_name" text="[Rhûn] Wainrider Sun-Chariot" />
+    <string id="aom_wainrider_war_chariot_name" text="[Rhûn] Wainrider War-Chariot" />
   </strings>
 </base>

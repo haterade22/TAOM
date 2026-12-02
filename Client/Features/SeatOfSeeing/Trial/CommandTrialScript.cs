@@ -45,6 +45,7 @@ internal sealed partial class CommandTrialScript
         SpiderSteps(Handlers);
         WargSteps(Handlers);
         RolesSteps(Handlers);
+        ChariotSteps(Handlers);
     }
 
     internal CommandTrialScript(ICommandTrialHost host, IReadOnlyList<SeatTrialStep> steps, IModLogger logger, Action<string> finished,

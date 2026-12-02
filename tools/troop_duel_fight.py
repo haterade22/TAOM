@@ -107,7 +107,10 @@ def _blow(att: E.Fighter, strike: E.Strike, magnitude: float, vic: E.Fighter, lo
           speed: float = 0.0, victim_mounted: bool = False, hit: float = 1.0, traits: dict | None = None) -> _Blow:
     flesh = E.flesh_damage(strike, magnitude, att, vic, speed=speed, attacker_traits=traits, victim_mounted=victim_mounted)
     mount = E.mount_damage(strike, magnitude, att, vic, speed) if victim_mounted and vic.mount else 0.0
-    shield = E.shield_damage(strike, magnitude, lo.shield_armour, mode) if lo.shield_hp > 0 else 0.0
+    shield = 0.0
+    if lo.shield_hp > 0:
+        breaks = E.shield_break_factor(att.traits if traits is None else traits, strike.missile)
+        shield = E.shield_damage(strike, magnitude, lo.shield_armour, mode, breaks)
     block = (C.MISSILE_SHIELD_BLOCK_SHARE if strike.missile else C.SHIELD_BLOCK_SHARE) if lo.shield_hp > 0 else 0.0
     ward = 0.0
     if strike.missile and lo.shield_hp > 0:

@@ -72,7 +72,8 @@ public sealed class TroopRoleTelemetry
         AiRings,
         Ram,
         MountWeak,
-        Last = MountWeak,
+        ShieldBreaks,
+        Last = ShieldBreaks,
     }
 
     /// <summary>The key of this mission's check lines: each battle writes its own.</summary>
@@ -197,6 +198,8 @@ public sealed class TroopRoleTelemetry
 
     public void CountPierced() => Count(Counter.Pierced);
 
+    public void CountShieldBreak() => Count(Counter.ShieldBreaks);
+
     public void CountMarksman() => Count(Counter.Marksman);
 
     /// <summary>A roll drawn for a set spear's chance to rear a mount (#1652 slice 10), and whether it reared him. Every condition held when it was drawn.</summary>
@@ -307,6 +310,7 @@ public sealed class TroopRoleTelemetry
             KnockdownRolls = Read(Counter.KnockdownRolls),
             Knockdowns = Read(Counter.Knockdowns),
             Pierced = Read(Counter.Pierced),
+            ShieldBreaks = Read(Counter.ShieldBreaks),
             MarksmanPasses = Read(Counter.Marksman),
             Placed = Read(Counter.Placed),
             Slots = slots,

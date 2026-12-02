@@ -171,6 +171,9 @@ public sealed class TroopTraits
     /// <summary>The weakness of the troop's animals (#1670 slice 3): percent more damage a missile does to his mount, zero for nearly every troop. Read when the mount is hit, so it is no victim trait of his own.</summary>
     public float MountWeaknessPercent { get; init; }
 
+    /// <summary>The shield break (#1675): percent more damage a melee blow of the troop does to the shield that blocks it, zero for most troops. Read where the engine asks for shield damage, so it is no attacker trait of a blow that wounds.</summary>
+    public float ShieldBreakPercent { get; init; }
+
     public MightTrait? Might { get; init; }
 
     public ResistTrait? Resist { get; init; }
@@ -245,7 +248,7 @@ public sealed class TroopTraits
 
     /// <summary>True when no trait does anything; <see cref="TroopTraitsBuilder"/> then returns <see cref="None"/>.</summary>
     public bool IsEmpty => !(HasAttackerTraits || HasVictimTraits || HasRally || HasAuras || HasStamina || HoldsNerve || HasDynamic || ShockResist != null || HasPoison || PoisonPercent != 0f || Reach != null || Marksman != null
-        || RamChargePercent > 0f || MountWeaknessPercent > 0f);
+        || RamChargePercent > 0f || MountWeaknessPercent > 0f || ShieldBreakPercent > 0f);
 
     private static readonly Func<DynamicRule, bool> MightRules = rule => rule.Might != null;
 

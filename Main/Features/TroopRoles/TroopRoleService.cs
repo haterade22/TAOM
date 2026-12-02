@@ -55,6 +55,13 @@ public class TroopRoleService
     public float MountWeaknessPercent(TroopTraits rider, bool victimIsMount, bool missile, bool mountIsWarMachine) =>
         victimIsMount && missile && mountIsWarMachine ? rider.MountWeaknessPercent : 0f;
 
+    /// <summary>
+    /// The damage a blocked blow does to the shield (#1675): the engine's shield damage times one plus the attacker's shield break percent, for a melee blow.
+    /// A missile, an attacker with no shield break, and a damage that is not above zero leave the damage as it was.
+    /// </summary>
+    public float ShieldDamage(TroopTraits attacker, bool melee, float damage) =>
+        melee && damage > 0f && IsBoost(attacker.ShieldBreakPercent) ? damage * (1f + attacker.ShieldBreakPercent / 100f) : damage;
+
     private static float Scale(TroopTraits attacker, TroopTraits victim, in TroopBlow blow, in DynamicInputs attackerInputs, in DynamicInputs victimInputs,
         bool dynamic, float damage, float ragePercent, float auraMeleePercent, float auraChargePercent, float banePercent, float mountWeakPercent, out DamageRules applied)
     {

@@ -249,5 +249,65 @@
     <string id="taom_enc_hero_leave_orcs_rival" text="滾吧。在我營地附近背對我太久，看會出什麼事。" />
     <string id="taom_enc_hero_leave_orcs_foe" text="快跑吧，蟲子。路還長，我的隊伍正餓着。" />
     <string id="taom_enc_hero_leave_orcs_kin" text="去吧，當心那些鞭子。他們總在找人頂罪。" />
+    <string id="taom_enc_context_line_sauron_liege_first" text="So the rule of this realm has passed to your hand. Hold it while you can. I am patient, and I am watching." />
+    <string id="taom_enc_context_line_sauron_liege_met" text="You come before me again, and I bend the knee as the realm requires. Do not mistake my service for surrender." />
+    <string id="taom_enc_context_line_sauron_ally_first" text="You stand in the gaze of the Eye, and it has judged you useful. Remain so." />
+    <string id="taom_enc_context_line_sauron_ally_met" text="Again you come before me. I have weighed your deeds since we last met, and they are enough. For now." />
+    <string id="taom_enc_context_line_sauron_rival_first" text="You fly a banner in my lands that I did not grant. Explain it quickly, while I still choose to listen." />
+    <string id="taom_enc_context_line_sauron_rival_met" text="You again. I forget nothing, and I have not forgotten your last insolence." />
+    <string id="taom_enc_context_line_sauron_foe_first" text="Kneel, or be broken. There is no third road for any who stand before the Dark Tower." />
+    <string id="taom_enc_context_line_sauron_foe_met" text="You were spared once by chance. Chance is a thing I do not permit twice." />
+    <string id="taom_enc_surrender_demand_sauron_rival_1" text="Lay down your arms. We march under the same darkness, and you will learn where you stand in it." />
+    <string id="taom_enc_surrender_demand_sauron_rival_2" text="Yield. A servant who forgets the Eye must be reminded, and I will remind you gently, once." />
+    <string id="taom_enc_surrender_demand_sauron_foe_1" text="Your strength is spent and your hope with it. Cast down your weapons and be taken to Barad-dûr." />
+    <string id="taom_enc_surrender_demand_sauron_foe_2" text="Yield, and you may yet be of use to me. Resist, and you will be of use to the crows." />
+    <string id="taom_enc_surrender_offer_sauron_rival" text="Enough. Take your hour of triumph. Every hour you take from me, I will take back a hundredfold." />
+    <string id="taom_enc_surrender_offer_sauron_foe" text="Hold. You have won the field, not the war. Do with me what you dare." />
+    <string id="taom_enc_prisoner_released_sauron_rival" text="You release me? Then you have learned nothing, and I have learned your weakness." />
+    <string id="taom_enc_prisoner_released_sauron_foe" text="Mercy, the folly of the West. I will not return it." />
+    <string id="taom_enc_hero_leave_sauron_liege" text="Go. I will do as the realm requires, and I will remember every command you gave." />
+    <string id="taom_enc_hero_leave_sauron_ally" text="Go, and do not linger in my sight longer than you must. The Eye does not blink." />
+    <string id="taom_enc_hero_leave_sauron_rival" text="Leave my presence. I will decide later what you are worth." />
+    <string id="taom_enc_hero_leave_sauron_foe" text="Run, then. Every road ends before my gate." />
+    <string id="taom_enc_context_line_saruman_liege_first" text="Ah, my sovereign. Isengard is at your service, and so, of course, is all my counsel. You will find it the wiser part of your strength." />
+    <string id="taom_enc_context_line_saruman_liege_met" text="Welcome back. I have been thinking on your affairs, as I always do. You need only ask, and I will set them in order." />
+    <string id="taom_enc_context_line_saruman_ally_first" text="Well met, traveller. We stand on the same side of the coming storm, you and I. Let us speak as reasonable minds." />
+    <string id="taom_enc_context_line_saruman_ally_met" text="You have done well since we last met. I notice such things. Few others do, and fewer still reward them." />
+    <string id="taom_enc_context_line_saruman_rival_first" text="You cross the lands of the White Hand without leave. I am inclined to forgive it, if you are inclined to explain." />
+    <string id="taom_enc_context_line_saruman_rival_met" text="Back again? I warned you once, gently. I do not care to repeat myself." />
+    <string id="taom_enc_context_line_saruman_foe_first" text="So you are the one who has been troubling my servants. A pity. You might have been useful, had you chosen better." />
+    <string id="taom_enc_context_line_saruman_foe_met" text="You again. You have been foolish, and the foolish are seldom given a third chance." />
+    <string id="taom_enc_surrender_demand_saruman_rival_1" text="Come now, there is no sense in bloodshed between those who serve the same end. Lay down your arms and we will talk." />
+    <string id="taom_enc_surrender_demand_saruman_rival_2" text="Yield, and this quarrel stays between us. Refuse, and I will speak of it where you would rather I did not." />
+    <string id="taom_enc_surrender_demand_saruman_foe_1" text="You are beaten, and you know it. Lay down your weapons. I can be generous to those who see reason." />
+    <string id="taom_enc_surrender_demand_saruman_foe_2" text="Yield to the White Hand. Resistance is a waste, and I do so dislike waste." />
+    <string id="taom_enc_surrender_offer_saruman_rival" text="Very well. Let us not ruin each other over a quarrel of the moment. I yield, and I will remember the courtesy." />
+    <string id="taom_enc_surrender_offer_saruman_foe" text="Stay your hand. I yield. A dead wizard is no use to you, and a living one may yet be." />
+    <string id="taom_enc_prisoner_released_saruman_rival" text="You let me go. A sensible choice. I shall see that it is repaid, in one coin or another." />
+    <string id="taom_enc_prisoner_released_saruman_foe" text="Free? You surprise me. Do not imagine I will be so careless as to need your mercy twice." />
+    <string id="taom_enc_hero_leave_saruman_liege" text="As you command. Isengard will see it done, and better than you asked." />
+    <string id="taom_enc_hero_leave_saruman_ally" text="Farewell. Think on what I said. Wisdom is rarely offered twice." />
+    <string id="taom_enc_hero_leave_saruman_rival" text="Go your way. I will be watching it from the tower." />
+    <string id="taom_enc_hero_leave_saruman_foe" text="Go, while I permit it. Orthanc sees farther than you think." />
+    <string id="taom_enc_context_line_nazgul_liege_first" text="Ruler of this realm. The Nine have bowed to one will before. We bow to yours, while it serves the Shadow." />
+    <string id="taom_enc_context_line_nazgul_liege_met" text="You are returned. Command, and it will be done in darkness and in silence." />
+    <string id="taom_enc_context_line_nazgul_ally_first" text="Do not fear the cold. It is not meant for you. Not today." />
+    <string id="taom_enc_context_line_nazgul_ally_met" text="We meet again. Your deeds have been seen. The Shadow is pleased, and so we spare our breath." />
+    <string id="taom_enc_context_line_nazgul_rival_first" text="You ride where the Nine ride. Turn aside, or be turned." />
+    <string id="taom_enc_context_line_nazgul_rival_met" text="Again you cross our path. Our patience is not the patience of the living." />
+    <string id="taom_enc_context_line_nazgul_foe_first" text="There is no hiding from us. We smell the warmth of your blood across the leagues." />
+    <string id="taom_enc_context_line_nazgul_foe_met" text="You escaped us once. None escapes twice." />
+    <string id="taom_enc_surrender_demand_nazgul_rival_1" text="Lay down your blade. Even servants of the Eye must answer to the Nine." />
+    <string id="taom_enc_surrender_demand_nazgul_rival_2" text="Yield, and you will be judged. Resist, and you will be forgotten." />
+    <string id="taom_enc_surrender_demand_nazgul_foe_1" text="Your strength fails. Cast down your sword and come into the Shadow." />
+    <string id="taom_enc_surrender_demand_nazgul_foe_2" text="Yield, little one. Your fear is already ours. Give us the rest." />
+    <string id="taom_enc_surrender_offer_nazgul_rival" text="Enough. The field is yours. The Shadow will weigh this, and so will we." />
+    <string id="taom_enc_surrender_offer_nazgul_foe" text="You have won a breath of time. Take it. Our master gives no more." />
+    <string id="taom_enc_prisoner_released_nazgul_rival" text="You loose us. Foolish. What is bound to the Ring is never truly freed." />
+    <string id="taom_enc_prisoner_released_nazgul_foe" text="Mercy does not bind the dead. We will come again, and you will hear us first." />
+    <string id="taom_enc_hero_leave_nazgul_liege" text="It shall be done. The night will carry your will." />
+    <string id="taom_enc_hero_leave_nazgul_ally" text="Go. Do not look back at us. It is better so." />
+    <string id="taom_enc_hero_leave_nazgul_rival" text="Leave us. The cold will follow you a while yet." />
+    <string id="taom_enc_hero_leave_nazgul_foe" text="Run. Your heart beats loud, and we will follow the sound." />
   </strings>
 </base>

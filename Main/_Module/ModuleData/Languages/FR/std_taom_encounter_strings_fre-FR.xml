@@ -441,5 +441,903 @@
     <string id="taom_enc_bandit_greet_looters_side_2" text="Come no closer! We starved through one winter already, and we will not die easy in this one." />
     <string id="taom_enc_bandit_greet_looters_foe_1" text="Back off! Your armies took our harvest, and you will not take our lives as well." />
     <string id="taom_enc_bandit_greet_looters_foe_2" text="Go on, then, cut us down. It is quicker than hunger." />
+    <string id="taom_enc_liege_leave_ask_group_west" text="Release from your oath, {PLAYER.NAME}? Such oaths are not lightly sworn in Gondor or in the North, and seldom lightly broken. Yet you have served with honour, and I will not hold you against your will." />
+    <string id="taom_enc_liege_leave_ask_group_rohirrim" text="You would be freed of your oath, {PLAYER.NAME}? It is a hard thing to ask in the Mark, where oaths are kept unto death. Still, you have ridden well for us, and I will not bind you if your heart is set on it." />
+    <string id="taom_enc_liege_leave_ask_group_northmen" text="You want to be free of your oath, {PLAYER.NAME}? That is a rare thing to ask in the North. But you have served us well, and I will not keep you against your will." />
+    <string id="taom_enc_liege_leave_ask_group_dunlendings" text="Cut loose from your oath, {PLAYER.NAME}? Among the hill-clans that is a hard thing. But you have bled beside us, and I will not hold you by force." />
+    <string id="taom_enc_liege_leave_ask_group_southrons" text="You ask to be loosed from your oath, {PLAYER.NAME}? Under the southern sun, an oath is a debt, and debts are paid. Yet you have served with honour, and I will not chain you." />
+    <string id="taom_enc_liege_leave_ask_group_easterlings" text="You wish to break your oath, {PLAYER.NAME}? In the East, the oath-breaker is cast out on the plains. But you have ridden with us and served well, so I will release you if you truly ask it." />
+    <string id="taom_enc_liege_leave_ask_group_elves" text="You would be released from your oath, {PLAYER.NAME}? Among the Eldar, few oaths are ever unsaid. But you have served with grace, and we hold none against their will." />
+    <string id="taom_enc_liege_leave_ask_group_dwarves" text="Unsay your oath, {PLAYER.NAME}? Dwarves do not break their oaths, and do not care for those who do. But you have served the halls honestly, so I will not hold you." />
+    <string id="taom_enc_liege_leave_ask_group_orcs" text="Wanting out, {PLAYER.NAME}? Nobody walks out on me. But you have done good killing for us, so I will let you go, and you had better be sure." />
+    <string id="taom_enc_liege_leave_ask_group_sauron" text="You ask to be released, {PLAYER.NAME}? None leaves my service. Yet I have weighed your service, and it was good. Go, if you truly will it, and know that I watch every road you take." />
+    <string id="taom_enc_liege_leave_ask_group_saruman" text="Release from your oath, {PLAYER.NAME}? How very disappointing. Still, I am a reasonable master. You have served well, and I will not hold you, if you are quite sure." />
+    <string id="taom_enc_liege_leave_ask_group_nazgul" text="You would be released, {PLAYER.NAME}? None is released from the Shadow. Yet your service has been seen. Go, if you will. The Shadow remembers." />
+    <string id="taom_enc_liege_leave_ask_realm_empire" text="You would cut yourself loose from the clans, {PLAYER.NAME}? We have been betrayed before, by Rohan and by the builders of stone towers. But you have bled for Dunland, and I will not keep you." />
+    <string id="taom_enc_liege_leave_ask_realm_empire_w" text="You would be released from your oath to Gondor, {PLAYER.NAME}? The White Tower does not lightly let its sworn captains go, with the Shadow so near. But you have served with honour, and I will not hold you." />
+    <string id="taom_enc_liege_leave_ask_realm_empire_s" text="You would leave Mordor, {PLAYER.NAME}? None leaves the Black Land unwatched. Yet your service has been useful, so go, if you will. The Eye will follow." />
+    <string id="taom_enc_liege_leave_ask_realm_sturgia" text="You wish to be free of your oath to Dale, {PLAYER.NAME}? Since the Dragon fell, we have rebuilt with the help of loyal hands. But you have served well, and I will not hold you." />
+    <string id="taom_enc_liege_leave_ask_realm_aserai" text="You would be loosed from your oath to Harad, {PLAYER.NAME}? Under the sun of Harad, an oath is sworn with blood. Yet your service has been worthy, and I will not bind you." />
+    <string id="taom_enc_liege_leave_ask_realm_vlandia" text="You ask to be released from your oath to the Mark, {PLAYER.NAME}? An oath sworn before the throne of the Mark is not lightly given back. But you have ridden well for Rohan, and I will not keep you against your will." />
+    <string id="taom_enc_liege_leave_ask_realm_battania" text="You would break with Khand, {PLAYER.NAME}? The Variags do not forget those who leave them. But you have fought well among us, and I will release you." />
+    <string id="taom_enc_liege_leave_ask_realm_khuzait" text="You wish to leave the Golden Realm, {PLAYER.NAME}? Few ride away from Rhûn of their own will. But you have served the host bravely, and I will let you go." />
+    <string id="taom_enc_liege_leave_ask_realm_erebor" text="You would unsay your oath to Erebor, {PLAYER.NAME}? Under the Mountain an oath is set in stone. But you have served the Mountain honestly, and I will not hold you." />
+    <string id="taom_enc_liege_leave_ask_realm_rivendell" text="You would be released from your oath to Imladris, {PLAYER.NAME}? The Last Homely House closes its doors to none who leave in good faith. You have served us well, and you may go." />
+    <string id="taom_enc_liege_leave_ask_realm_mirkwood" text="You would leave the service of the Woodland Realm, {PLAYER.NAME}? Our gates do not open often, in or out. But you have served the forest well, and I will let you go." />
+    <string id="taom_enc_liege_leave_ask_realm_lothlorien" text="You would be released from your oath to the Golden Wood, {PLAYER.NAME}? Few who enter Lórien wish to leave it. But you have served us truly, and we will not hold you." />
+    <string id="taom_enc_liege_leave_ask_realm_isengard" text="Leave Isengard, {PLAYER.NAME}? After all I have done for you? Well, I am not unreasonable. You have served the White Hand well, and you may go." />
+    <string id="taom_enc_liege_leave_ask_realm_gundabad" text="Want to leave Gundabad, {PLAYER.NAME}? Mount Gundabad does not let go easy. But you have killed plenty for us, so go, before I change my mind." />
+    <string id="taom_enc_liege_leave_ask_realm_umbar" text="You would cast off your oath to Umbar, {PLAYER.NAME}? The Havens keep long memories, and longer ledgers. Still, your service has been profitable, and I will release you." />
+    <string id="taom_enc_liege_leave_ask_realm_dolguldur" text="You would leave Dol Guldur, {PLAYER.NAME}? None leaves the hill of sorcery unmarked. Yet your service has been seen. Go, if you will." />
+    <string id="taom_enc_liege_leave_ask_realm_shaghana" text="You would be loosed from your oath to Shaghâna, {PLAYER.NAME}? Here an oath is a debt, and debts are collected. Yet you have served with honour, and I will free you." />
+    <string id="taom_enc_liege_leave_ask_realm_abanissa" text="You would break your oath to Âbanissa, {PLAYER.NAME}? We do not take such things lightly. But you have served faithfully, and I will release you." />
+    <string id="taom_enc_liege_leave_ask_realm_goblin" text="Leaving Goblin-town, {PLAYER.NAME}? Nobody leaves the tunnels. But you have brought us plenty of loot, so get out before I change my mind." />
+    <string id="taom_enc_liege_leave_ask_realm_mistymountainorcs" text="Leaving the Misty Mountains, {PLAYER.NAME}? The mountain doesn't let go easy. But you have done good killing, so go, while I'm in a good mood." />
+    <string id="taom_enc_liege_leave_ask_realm_bluecraig" text="Leaving Blue Craig, {PLAYER.NAME}? Nobody walks away from the Craig. But you've earned us plenty, so go on, scram." />
+    <string id="taom_enc_liege_leave_ask_realm_lindon" text="You would be released from your oath to Lindon, {PLAYER.NAME}? Many have left these shores, but few by choice of the heart alone. You have served us well, and you may go." />
+    <string id="taom_enc_liege_leave_ask_realm_arthedain" text="You would be released from your oath to Arthedain, {PLAYER.NAME}? Few remain to hold the North for the heirs of Elendil. But you have served with honour, and I will not hold you." />
+    <string id="taom_enc_liege_leave_ask_realm_cardolan" text="You would be released from your oath to Cardolan, {PLAYER.NAME}? Our realm is small, and every sword counts. But you have served us honestly, and I will not hold you." />
+    <string id="taom_enc_liege_leave_ask_realm_rhudaur" text="You would be free of your oath to Rhudaur, {PLAYER.NAME}? The hills breed hard loyalties. But you have served well, and I will not keep you." />
+    <string id="taom_enc_liege_leave_ask_realm_eredluin" text="You would unsay your oath to the Blue Mountains, {PLAYER.NAME}? Durin's folk in exile keep their oaths, as they keep their grudges. But you have served honestly, and I will not hold you." />
+    <string id="taom_enc_liege_leave_ask_realm_anduinvale" text="You want to be free of your oath to the Vale, {PLAYER.NAME}? We are a plain folk, and we keep our word. But you have served the Vale well, and I will not hold you." />
+    <string id="taom_enc_liege_leave_ask_realm_angaladh" text="You want to be free of your oath to Angáladh, {PLAYER.NAME}? We are few, and every sword counts. But you have served us well, and I will not keep you." />
+    <string id="taom_enc_liege_leave_ask_realm_dorwinion" text="You would be released from your oath to Dorwinion, {PLAYER.NAME}? It is a sad thing, like a cask left unfinished. But you have served well, and I will not hold you." />
+    <string id="taom_enc_liege_leave_ask_realm_southrhovanion" text="You want to be free of your oath to South Rhovanion, {PLAYER.NAME}? We are a plain people, and an oath is an oath. But you have served us well, and I will not hold you." />
+    <string id="taom_enc_liege_leave_confirm_group_west" text="Think well before you answer. If you go, every fief you hold in my name returns to my hand." />
+    <string id="taom_enc_liege_leave_confirm_group_rohirrim" text="Be sure of this. Ride from my service, and every hall and field you hold in my name comes back to me." />
+    <string id="taom_enc_liege_leave_confirm_group_northmen" text="Mark this. If you leave my service, every fief you hold of me comes back to my hand." />
+    <string id="taom_enc_liege_leave_confirm_group_dunlendings" text="Know this first. Walk out of my service and every holding you keep of me comes back to the clan." />
+    <string id="taom_enc_liege_leave_confirm_group_southrons" text="Weigh this well. If you leave my service, every holding you keep in my name returns to my hand." />
+    <string id="taom_enc_liege_leave_confirm_group_easterlings" text="Be certain. Leave my service, and every holding you keep of me returns to my tent." />
+    <string id="taom_enc_liege_leave_confirm_group_elves" text="Consider this before you choose. If you go, the lands you hold in our name return to our keeping." />
+    <string id="taom_enc_liege_leave_confirm_group_dwarves" text="Mark my words. Walk out of my service and every hold you keep in my name comes back to me, stone and gold alike." />
+    <string id="taom_enc_liege_leave_confirm_group_orcs" text="And mind this. Walk out and every scrap of land you hold from me comes back to me." />
+    <string id="taom_enc_liege_leave_confirm_group_sauron" text="Understand this. Every land you hold in my name returns to the Dark Tower the moment you go." />
+    <string id="taom_enc_liege_leave_confirm_group_saruman" text="But do consider. Every fief you hold of me returns to Isengard the moment you go." />
+    <string id="taom_enc_liege_leave_confirm_group_nazgul" text="Know this. All you hold in our name returns to the dark when you go." />
+    <string id="taom_enc_liege_leave_granted_group_west" text="Then hear me, {PLAYER.NAME}. Your oath is ended, your lands and titles return to the crown, and you owe no more service to my house. Go free." />
+    <string id="taom_enc_liege_leave_granted_group_rohirrim" text="Then it is done, {PLAYER.NAME}. Your oath is loosed, your lands return to the Mark, and you are bound to my house no longer. Ride free." />
+    <string id="taom_enc_liege_leave_granted_group_northmen" text="Then you are released, {PLAYER.NAME}. Your oath is void, your lands and titles are mine again, and you owe my house nothing more. You are free." />
+    <string id="taom_enc_liege_leave_granted_group_dunlendings" text="Then it is done, {PLAYER.NAME}. Your oath is broken by my word, your lands go back to the clan, and you owe us nothing more. Go free." />
+    <string id="taom_enc_liege_leave_granted_group_southrons" text="Then it is spoken, {PLAYER.NAME}. Your oath is void, your lands and titles return to me, and you owe my house no further service. Go in freedom." />
+    <string id="taom_enc_liege_leave_granted_group_easterlings" text="Then hear it, {PLAYER.NAME}. Your oath is broken by my word, your lands return to me, and my house has no further claim on you. Ride free." />
+    <string id="taom_enc_liege_leave_granted_group_elves" text="Then let it be so, {PLAYER.NAME}. Your oath is released, your lands and titles return to us, and you are bound to our house no longer. Go in freedom." />
+    <string id="taom_enc_liege_leave_granted_group_dwarves" text="Then it is done, {PLAYER.NAME}. Your oath is void, your lands and titles return to my halls, and my house has no more claim on you. You are free." />
+    <string id="taom_enc_liege_leave_granted_group_orcs" text="Fine, {PLAYER.NAME}. Your oath is done, your land is mine again, and I owe you nothing. Clear off." />
+    <string id="taom_enc_liege_leave_granted_group_sauron" text="Then go, {PLAYER.NAME}. Your oath is void, your lands and titles are mine again, and I have no further use for you. For now." />
+    <string id="taom_enc_liege_leave_granted_group_saruman" text="Very well, {PLAYER.NAME}. Your oath is void, your lands return to Isengard, and you are free of my house. I trust you will not regret it." />
+    <string id="taom_enc_liege_leave_granted_group_nazgul" text="Then it is done, {PLAYER.NAME}. Your oath is unmade, your lands return to us, and you are bound no longer. The cold will not forget you." />
+    <string id="taom_enc_liege_leave_granted_realm_empire" text="Then go, {PLAYER.NAME}. Your oath to the clans is ended, your holdings return to Dunland, and we owe each other nothing." />
+    <string id="taom_enc_liege_leave_granted_realm_empire_w" text="So be it, {PLAYER.NAME}. Your oath to Gondor is ended, your fiefs return to the White Tower, and you are free of its service." />
+    <string id="taom_enc_liege_leave_granted_realm_empire_s" text="Then you are cast out, {PLAYER.NAME}. Your oath is void, your lands return to Mordor, and every road from here is watched." />
+    <string id="taom_enc_liege_leave_granted_realm_sturgia" text="Then you are released, {PLAYER.NAME}. Your oath is ended, your lands return to Dale, and you owe the town nothing more." />
+    <string id="taom_enc_liege_leave_granted_realm_aserai" text="Then it is spoken, {PLAYER.NAME}. Your oath is void, your lands return to Harad, and my house has no further claim on you." />
+    <string id="taom_enc_liege_leave_granted_realm_vlandia" text="Then it is done, {PLAYER.NAME}. Your oath to the Mark is loosed, your lands return to Rohan, and you may ride where you will." />
+    <string id="taom_enc_liege_leave_granted_realm_battania" text="Then go, {PLAYER.NAME}. Your oath is broken by my word, your holdings return to Khand, and you owe our people nothing." />
+    <string id="taom_enc_liege_leave_granted_realm_khuzait" text="Then ride, {PLAYER.NAME}. Your oath is void, your lands return to Rhûn, and the host has no further claim on you." />
+    <string id="taom_enc_liege_leave_granted_realm_erebor" text="Then it is done, {PLAYER.NAME}. Your oath is void, your holdings return to Erebor, and the Mountain has no further claim on you." />
+    <string id="taom_enc_liege_leave_granted_realm_rivendell" text="Then let it be so, {PLAYER.NAME}. Your oath is released, your lands return to Imladris, and you go with our blessing." />
+    <string id="taom_enc_liege_leave_granted_realm_mirkwood" text="Then go, {PLAYER.NAME}. Your oath is void, your holdings return to the Woodland Realm, and you are free to walk the forest road." />
+    <string id="taom_enc_liege_leave_granted_realm_lothlorien" text="Then let it be, {PLAYER.NAME}. Your oath is released, your lands return to the Golden Wood, and you go in peace." />
+    <string id="taom_enc_liege_leave_granted_realm_isengard" text="Very well, {PLAYER.NAME}. Your oath is void, your lands return to Isengard, and you are free. Do not mistake that freedom for safety." />
+    <string id="taom_enc_liege_leave_granted_realm_gundabad" text="Fine, {PLAYER.NAME}. Your oath is done, your land goes back to Gundabad, and you are nothing to us now." />
+    <string id="taom_enc_liege_leave_granted_realm_umbar" text="Then it is settled, {PLAYER.NAME}. Your oath is void, your holdings return to the Havens, and you owe Umbar nothing more." />
+    <string id="taom_enc_liege_leave_granted_realm_dolguldur" text="Then it is unmade, {PLAYER.NAME}. Your oath is void, your lands return to Dol Guldur, and the shadow of the hill no longer covers you." />
+    <string id="taom_enc_liege_leave_granted_realm_shaghana" text="Then it is spoken, {PLAYER.NAME}. Your oath is void, your holdings return to Shaghâna, and our accounts are closed." />
+    <string id="taom_enc_liege_leave_granted_realm_abanissa" text="Then it is done, {PLAYER.NAME}. Your oath is void, your lands return to Âbanissa, and you owe us no further service." />
+    <string id="taom_enc_liege_leave_granted_realm_goblin" text="Fine, {PLAYER.NAME}. Your oath is done, your bit of the mountain goes back to us, and you can crawl off." />
+    <string id="taom_enc_liege_leave_granted_realm_mistymountainorcs" text="Fine, {PLAYER.NAME}. Your oath is done, your holes in the mountain go back to us, and you owe us nothing." />
+    <string id="taom_enc_liege_leave_granted_realm_bluecraig" text="Fine, {PLAYER.NAME}. Your oath is done, your bit of the Craig is ours again, and you're nothing to us now." />
+    <string id="taom_enc_liege_leave_granted_realm_lindon" text="Then let it be so, {PLAYER.NAME}. Your oath is released, your lands return to Lindon, and you go with our blessing." />
+    <string id="taom_enc_liege_leave_granted_realm_arthedain" text="So be it, {PLAYER.NAME}. Your oath is ended, your lands return to Arthedain, and you are free of its service." />
+    <string id="taom_enc_liege_leave_granted_realm_cardolan" text="Then it is done, {PLAYER.NAME}. Your oath is ended, your lands return to Cardolan, and you owe us nothing more." />
+    <string id="taom_enc_liege_leave_granted_realm_rhudaur" text="Then go, {PLAYER.NAME}. Your oath is ended, your holdings return to Rhudaur, and you owe the hill-country nothing." />
+    <string id="taom_enc_liege_leave_granted_realm_eredluin" text="Then it is done, {PLAYER.NAME}. Your oath is void, your holdings return to Ered Luin, and the halls have no more claim on you." />
+    <string id="taom_enc_liege_leave_granted_realm_anduinvale" text="Then you are released, {PLAYER.NAME}. Your oath is ended, your lands return to the Vale, and you owe us nothing more." />
+    <string id="taom_enc_liege_leave_granted_realm_angaladh" text="Then you are released, {PLAYER.NAME}. Your oath is ended, your lands return to Angáladh, and you owe us nothing more." />
+    <string id="taom_enc_liege_leave_granted_realm_dorwinion" text="Then it is done, {PLAYER.NAME}. Your oath is ended, your vineyards and lands return to Dorwinion, and you owe us nothing more." />
+    <string id="taom_enc_liege_leave_granted_realm_southrhovanion" text="Then you are released, {PLAYER.NAME}. Your oath is ended, your lands return to South Rhovanion, and you owe us nothing more." />
+    <string id="taom_enc_liege_leave_farewell_group_west" text="Farewell, {PLAYER.NAME}. May the stars of Elendil light your road." />
+    <string id="taom_enc_liege_leave_farewell_group_rohirrim" text="Farewell, {PLAYER.NAME}. May the wind be at your back and the grass long under your hooves." />
+    <string id="taom_enc_liege_leave_farewell_group_northmen" text="Fare well, {PLAYER.NAME}. May the river carry you safe home." />
+    <string id="taom_enc_liege_leave_farewell_group_dunlendings" text="Go well, {PLAYER.NAME}. Keep to the high paths, and watch for the horse-lords." />
+    <string id="taom_enc_liege_leave_farewell_group_southrons" text="Go in peace, {PLAYER.NAME}. May water and shade find you on the road." />
+    <string id="taom_enc_liege_leave_farewell_group_easterlings" text="Ride well, {PLAYER.NAME}. May the steppe be wide and open before you." />
+    <string id="taom_enc_liege_leave_farewell_group_elves" text="Farewell, {PLAYER.NAME}. May the stars shine upon the end of your road." />
+    <string id="taom_enc_liege_leave_farewell_group_dwarves" text="Farewell, {PLAYER.NAME}. May your beard grow long and your road be sound." />
+    <string id="taom_enc_liege_leave_farewell_group_orcs" text="Get going, {PLAYER.NAME}. And do not let me catch you on my road after dark." />
+    <string id="taom_enc_liege_leave_farewell_group_sauron" text="Begone, {PLAYER.NAME}. You will find that every road leads back to me." />
+    <string id="taom_enc_liege_leave_farewell_group_saruman" text="Farewell, {PLAYER.NAME}. Do remember who was kind to you." />
+    <string id="taom_enc_liege_leave_farewell_group_nazgul" text="Go, {PLAYER.NAME}. Do not look behind you." />
+    <string id="taom_enc_liege_merc_end_group_west" text="So be it. You are paid by the battle, not by the season, so you may end the contract when you choose." />
+    <string id="taom_enc_liege_merc_end_group_rohirrim" text="As you will. You are paid by the fight, not by the moon, so you may end it whenever you choose." />
+    <string id="taom_enc_liege_merc_end_group_northmen" text="Very well. You are paid by the fight, not by the year, so you may end it as you please." />
+    <string id="taom_enc_liege_merc_end_group_dunlendings" text="As you like. You are paid by the fight, not by the season. End it when you will." />
+    <string id="taom_enc_liege_merc_end_group_southrons" text="As you wish. You are paid by the battle, not by the season, so you may end it when you choose." />
+    <string id="taom_enc_liege_merc_end_group_easterlings" text="As you wish. You are paid by the battle, not by the season. End it when you will." />
+    <string id="taom_enc_liege_merc_end_group_elves" text="As you will. You are paid by the battle, not by the season, so the contract may end when you choose." />
+    <string id="taom_enc_liege_merc_end_group_dwarves" text="Fair enough. You are paid by the fight, not by the season, so you may end it whenever you like." />
+    <string id="taom_enc_liege_merc_end_group_orcs" text="Whatever you like. You get paid by the fight, not by the moon, so quit when you want." />
+    <string id="taom_enc_liege_merc_end_group_sauron" text="As you will. You are paid by the slaughter, not by the season. End it when you choose." />
+    <string id="taom_enc_liege_merc_end_group_saruman" text="As you wish. You are paid by the battle, not by the season, so you may end it when you like." />
+    <string id="taom_enc_liege_merc_end_group_nazgul" text="As you will. You are paid by the battle, not by the season. End it when you choose." />
+    <string id="taom_enc_liege_merc_end_final_group_west" text="It is done. If you would take up a contract again, you know where to find me." />
+    <string id="taom_enc_liege_merc_end_final_group_rohirrim" text="So be it. Should you want a new contract, my door is open." />
+    <string id="taom_enc_liege_merc_end_final_group_northmen" text="Done, then. Come back to me if you want another contract." />
+    <string id="taom_enc_liege_merc_end_final_group_dunlendings" text="So be it. Come find me if you want to take the silver again." />
+    <string id="taom_enc_liege_merc_end_final_group_southrons" text="So be it. Come again when you seek a new contract." />
+    <string id="taom_enc_liege_merc_end_final_group_easterlings" text="So be it. Come again if you want a new contract." />
+    <string id="taom_enc_liege_merc_end_final_group_elves" text="It is ended. Should you seek another contract, you may find us again." />
+    <string id="taom_enc_liege_merc_end_final_group_dwarves" text="So be it. A dwarf keeps a fair ledger. Come back if you want another contract." />
+    <string id="taom_enc_liege_merc_end_final_group_orcs" text="Done. Come back if you want more meat and coin." />
+    <string id="taom_enc_liege_merc_end_final_group_sauron" text="So be it. Return when greed moves you again." />
+    <string id="taom_enc_liege_merc_end_final_group_saruman" text="There. It is ended. My door remains open, for a reasonable price." />
+    <string id="taom_enc_liege_merc_end_final_group_nazgul" text="It is ended. Come again, if you dare." />
+    <string id="taom_enc_liege_join_how_group_west" text="And how would you serve the realm?" />
+    <string id="taom_enc_liege_join_how_group_rohirrim" text="And how would you ride for us?" />
+    <string id="taom_enc_liege_join_how_group_northmen" text="And what service would you offer us?" />
+    <string id="taom_enc_liege_join_how_group_dunlendings" text="And how would you serve the clans?" />
+    <string id="taom_enc_liege_join_how_group_southrons" text="And how would you serve us?" />
+    <string id="taom_enc_liege_join_how_group_easterlings" text="And how would you serve us?" />
+    <string id="taom_enc_liege_join_how_group_elves" text="And in what way would you serve us?" />
+    <string id="taom_enc_liege_join_how_group_dwarves" text="And how would you serve the halls?" />
+    <string id="taom_enc_liege_join_how_group_orcs" text="What do you want, then? What would you do for us?" />
+    <string id="taom_enc_liege_join_how_group_sauron" text="And what do you offer the Dark Tower?" />
+    <string id="taom_enc_liege_join_how_group_saruman" text="And how exactly do you mean to serve me?" />
+    <string id="taom_enc_liege_join_how_group_nazgul" text="And how would you serve the Shadow?" />
+    <string id="taom_enc_liege_vassal_low_group_west" text="I take oaths only from those I trust to keep them, {PLAYER.NAME}, and you are not yet among them." />
+    <string id="taom_enc_liege_vassal_low_group_rohirrim" text="I take oaths only from riders I trust, {PLAYER.NAME}, and I do not trust you yet." />
+    <string id="taom_enc_liege_vassal_low_group_northmen" text="I take oaths only from those I trust, {PLAYER.NAME}. You have not earned that from me." />
+    <string id="taom_enc_liege_vassal_low_group_dunlendings" text="I take oaths only from those I trust, {PLAYER.NAME}. You are not one of them." />
+    <string id="taom_enc_liege_vassal_low_group_southrons" text="I accept oaths only from those I trust, {PLAYER.NAME}. That trust you have not yet bought." />
+    <string id="taom_enc_liege_vassal_low_group_easterlings" text="I take oaths only from those I trust, {PLAYER.NAME}. I do not trust you." />
+    <string id="taom_enc_liege_vassal_low_group_elves" text="We take oaths only from those we trust, {PLAYER.NAME}, and our trust is slow to grow." />
+    <string id="taom_enc_liege_vassal_low_group_dwarves" text="I take oaths only from those I trust, {PLAYER.NAME}, and trust is mined slowly." />
+    <string id="taom_enc_liege_vassal_low_group_orcs" text="I don't take oaths from just anyone, {PLAYER.NAME}. I don't trust you." />
+    <string id="taom_enc_liege_vassal_low_group_sauron" text="I take oaths only from those whose wills I can trust, {PLAYER.NAME}. Yours I cannot." />
+    <string id="taom_enc_liege_vassal_low_group_saruman" text="I accept oaths only from those I can trust, {PLAYER.NAME}. You give me no reason to." />
+    <string id="taom_enc_liege_vassal_low_group_nazgul" text="We take oaths only from those we trust, {PLAYER.NAME}. We trust none." />
+    <string id="taom_enc_liege_vassal_reject_group_west" text="Your name is not yet known among the captains of the West, {PLAYER.NAME}. Prove it against our enemies, and we will speak of lands and oaths." />
+    <string id="taom_enc_liege_vassal_reject_group_rohirrim" text="The Mark does not know your name yet, {PLAYER.NAME}. Ride against our foes and earn it, and then we will speak of land." />
+    <string id="taom_enc_liege_vassal_reject_group_northmen" text="Your name is not yet sung in our halls, {PLAYER.NAME}. Fight our enemies and win it, and we will speak of land." />
+    <string id="taom_enc_liege_vassal_reject_group_dunlendings" text="The clans do not know you yet, {PLAYER.NAME}. Bring us the heads of our enemies, and then we will speak of land." />
+    <string id="taom_enc_liege_vassal_reject_group_southrons" text="Your name does not yet carry weight in the south, {PLAYER.NAME}. Spill our enemies' blood on the sand, and then we will speak of land." />
+    <string id="taom_enc_liege_vassal_reject_group_easterlings" text="The East does not know your name yet, {PLAYER.NAME}. Ride against our enemies and make it known, and then we will speak of land." />
+    <string id="taom_enc_liege_vassal_reject_group_elves" text="Your name is not yet known beneath our trees, {PLAYER.NAME}. Stand against the Shadow, and then we will speak of oaths and lands." />
+    <string id="taom_enc_liege_vassal_reject_group_dwarves" text="Your name is not yet carved in our halls, {PLAYER.NAME}. Prove your axe against our enemies, then we will speak of lands." />
+    <string id="taom_enc_liege_vassal_reject_group_orcs" text="No one knows your name yet, {PLAYER.NAME}. Go kill some of our enemies, then come back." />
+    <string id="taom_enc_liege_vassal_reject_group_sauron" text="You have done nothing yet that the Eye has noticed, {PLAYER.NAME}. Bring me the ruin of my enemies, then speak of lands." />
+    <string id="taom_enc_liege_vassal_reject_group_saruman" text="You have yet to prove your worth, {PLAYER.NAME}. Show me what you can do against my enemies, and we will speak of land." />
+    <string id="taom_enc_liege_vassal_reject_group_nazgul" text="You are not yet known in the dark, {PLAYER.NAME}. Bring death to our enemies, then speak of lands." />
+    <string id="taom_enc_liege_vassal_accept_group_west" text="You have shown courage and the wisdom to lead, {PLAYER.NAME}. I will gladly take your sword into my service, if you are ready to swear fealty." />
+    <string id="taom_enc_liege_vassal_accept_group_rohirrim" text="Your deeds are told in the mead-hall, {PLAYER.NAME}, and your riders follow you well. I will take your sword into my service, if you are ready to swear the oath." />
+    <string id="taom_enc_liege_vassal_accept_group_northmen" text="You are known as a bold fighter and a sound leader, {PLAYER.NAME}. I will take your sword into my service, if you are ready to swear your oath." />
+    <string id="taom_enc_liege_vassal_accept_group_dunlendings" text="You fight hard and lead well, {PLAYER.NAME}, and the clans have seen it. I will take your sword, if you will swear to me before the elders." />
+    <string id="taom_enc_liege_vassal_accept_group_southrons" text="You are known for courage and for command, {PLAYER.NAME}. I will accept your sword into my service, if you are ready to give your oath." />
+    <string id="taom_enc_liege_vassal_accept_group_easterlings" text="You are a hard fighter and a sure leader, {PLAYER.NAME}. I will take your sword into my service, if you will swear to me." />
+    <string id="taom_enc_liege_vassal_accept_group_elves" text="Your valour and your leadership have been seen, {PLAYER.NAME}. We will accept your sword into our service, if you are ready to swear your oath." />
+    <string id="taom_enc_liege_vassal_accept_group_dwarves" text="Your courage is well known, {PLAYER.NAME}, and you lead with a steady hand. I will take your service, if you will swear the oath before my hearth." />
+    <string id="taom_enc_liege_vassal_accept_group_orcs" text="You can fight, {PLAYER.NAME}, and your lot do what you tell them. I will have you, if you swear to me, here and now." />
+    <string id="taom_enc_liege_vassal_accept_group_sauron" text="Your deeds have not escaped the Eye, {PLAYER.NAME}. I will accept your sword, if you will swear yourself wholly to me." />
+    <string id="taom_enc_liege_vassal_accept_group_saruman" text="You are capable, {PLAYER.NAME}, and capable servants are rare. I will accept your sword, if you will swear your oath to the White Hand." />
+    <string id="taom_enc_liege_vassal_accept_group_nazgul" text="Your deeds have been seen, {PLAYER.NAME}, and you lead well. We will take your sword, if you will swear to the Shadow." />
+    <string id="taom_enc_liege_vassal_accept_realm_empire" text="The clans have watched you fight, {PLAYER.NAME}. If you will swear before the elders to stand with Dunland, I will take your sword." />
+    <string id="taom_enc_liege_vassal_accept_realm_empire_w" text="Gondor has need of captains, {PLAYER.NAME}, and you have proven yourself one. If you will swear fealty to the White Tower, I will accept it." />
+    <string id="taom_enc_liege_vassal_accept_realm_empire_s" text="Your deeds have not escaped the notice of Barad-dûr, {PLAYER.NAME}. Swear yourself to Mordor, wholly and forever, and I will take your sword." />
+    <string id="taom_enc_liege_vassal_accept_realm_sturgia" text="Dale has use for a bold leader, {PLAYER.NAME}. Swear your oath beneath the bells of Dale, and I will take you into my service." />
+    <string id="taom_enc_liege_vassal_accept_realm_aserai" text="Your name is spoken in the tents of Harad, {PLAYER.NAME}. Swear your oath before me, and I will take your sword into my service." />
+    <string id="taom_enc_liege_vassal_accept_realm_vlandia" text="Your deeds are sung in Meduseld, {PLAYER.NAME}. Kneel and swear the oath of the Mark, and I will gladly take your sword." />
+    <string id="taom_enc_liege_vassal_accept_realm_battania" text="Khand honours hard fighters, {PLAYER.NAME}, and you are one. Swear to me by blood and steel, and I will take you into my service." />
+    <string id="taom_enc_liege_vassal_accept_realm_khuzait" text="The host of Rhûn has seen your courage, {PLAYER.NAME}. Swear to me before the banners of the Golden Realm, and you will ride among us." />
+    <string id="taom_enc_liege_vassal_accept_realm_erebor" text="Your deeds are known in the halls of Erebor, {PLAYER.NAME}. Swear by the Arkenstone's light, and I will take your service." />
+    <string id="taom_enc_liege_vassal_accept_realm_rivendell" text="Your valour has been seen even in this hidden valley, {PLAYER.NAME}. If you will swear your oath to Imladris, we will accept it gladly." />
+    <string id="taom_enc_liege_vassal_accept_realm_mirkwood" text="You have fought well beneath the eaves of the forest, {PLAYER.NAME}. Swear your oath before my throne, and you will be counted among our sworn." />
+    <string id="taom_enc_liege_vassal_accept_realm_lothlorien" text="The Mirror has shown us your deeds, {PLAYER.NAME}. Swear your oath beneath the mallorn, and we will accept your service." />
+    <string id="taom_enc_liege_vassal_accept_realm_isengard" text="Your talents have not gone unnoticed in Orthanc, {PLAYER.NAME}. Swear your oath to the White Hand, and I will take you into my service." />
+    <string id="taom_enc_liege_vassal_accept_realm_gundabad" text="You can fight, {PLAYER.NAME}, and the tribes of Gundabad respect that. Swear to me, and you can have a place in the mountain." />
+    <string id="taom_enc_liege_vassal_accept_realm_umbar" text="Your deeds are known along every quay of Umbar, {PLAYER.NAME}. Swear your oath to the Havens, and I will take your sword." />
+    <string id="taom_enc_liege_vassal_accept_realm_dolguldur" text="The Necromancer's hill has seen your deeds, {PLAYER.NAME}. Swear yourself to Dol Guldur, and you will be taken into its service." />
+    <string id="taom_enc_liege_vassal_accept_realm_shaghana" text="Your deeds are told in Shaghâna, {PLAYER.NAME}. Give me your oath, and I will take your sword into my service." />
+    <string id="taom_enc_liege_vassal_accept_realm_abanissa" text="Âbanissa has heard of your courage, {PLAYER.NAME}. Swear your oath to me, and you will be counted among my sworn." />
+    <string id="taom_enc_liege_vassal_accept_realm_goblin" text="You're tough, {PLAYER.NAME}, and you bring back loot. Swear to me down here in the dark, and you can be one of us." />
+    <string id="taom_enc_liege_vassal_accept_realm_mistymountainorcs" text="You fight well, {PLAYER.NAME}, and the tribes have noticed. Swear to me under the mountain, and you are one of us." />
+    <string id="taom_enc_liege_vassal_accept_realm_bluecraig" text="You're handy with a blade, {PLAYER.NAME}. Swear to me here on the Craig, and you can run with us." />
+    <string id="taom_enc_liege_vassal_accept_realm_lindon" text="Your deeds are known even at the Grey Havens, {PLAYER.NAME}. If you will swear your oath to Lindon, we will gladly accept it." />
+    <string id="taom_enc_liege_vassal_accept_realm_arthedain" text="The North has need of captains, {PLAYER.NAME}, and you have proven yourself one. Swear fealty to the line of Isildur, and I will accept it." />
+    <string id="taom_enc_liege_vassal_accept_realm_cardolan" text="Cardolan needs loyal captains, {PLAYER.NAME}, and you have shown yourself one. Swear fealty to me, and I will take your sword." />
+    <string id="taom_enc_liege_vassal_accept_realm_rhudaur" text="Rhudaur has seen your worth, {PLAYER.NAME}. Swear your oath to me in the hills, and you will be counted among my sworn." />
+    <string id="taom_enc_liege_vassal_accept_realm_eredluin" text="Your deeds are known in the halls of the Blue Mountains, {PLAYER.NAME}. Swear your oath at my hearth, and I will take your service." />
+    <string id="taom_enc_liege_vassal_accept_realm_anduinvale" text="The Vale has seen your courage, {PLAYER.NAME}. Swear your oath to me, and you will keep the river with us." />
+    <string id="taom_enc_liege_vassal_accept_realm_angaladh" text="Angáladh has seen your courage, {PLAYER.NAME}. Swear your oath before my hall, and I will take you into my service." />
+    <string id="taom_enc_liege_vassal_accept_realm_dorwinion" text="Dorwinion has heard of your valour, {PLAYER.NAME}. Swear your oath to me, and you will share in the bounty of our vines." />
+    <string id="taom_enc_liege_vassal_accept_realm_southrhovanion" text="South Rhovanion has seen your courage, {PLAYER.NAME}. Swear your oath before my hall, and I will take you into my service." />
+    <string id="taom_enc_liege_vassal_bond_group_west" text="From this day you are my sworn vassal. I give you my protection and the right to bear arms in my name, and I will take nothing of yours save by the law of the realm." />
+    <string id="taom_enc_liege_vassal_bond_group_rohirrim" text="Hear me. From this day you are my sworn rider and vassal. You will have my shield over your hall, and the right to ride under my banner, and none shall take what is yours save by the law of the Mark." />
+    <string id="taom_enc_liege_vassal_bond_group_northmen" text="From this day you are my sworn vassal. My hall will shelter yours, you may bear arms in my name, and nothing that is yours will be taken but by our old law." />
+    <string id="taom_enc_liege_vassal_bond_group_dunlendings" text="Hear it said. From this day you are sworn to me. My clan will avenge your blood, you may carry steel in my name, and none will take what is yours but by the old custom." />
+    <string id="taom_enc_liege_vassal_bond_group_southrons" text="Let it be known that from this day you are my sworn vassal. You shelter under my protection, you bear arms in my name, and none shall take your goods but by the law of the land." />
+    <string id="taom_enc_liege_vassal_bond_group_easterlings" text="Let it be known that you are taken into my host. You may sit at my councils of war and peace, my riders will avenge your blood, and your herds may graze on my grass." />
+    <string id="taom_enc_liege_vassal_bond_group_elves" text="Hear these words. From this day you are sworn to our service. Our protection is upon you, you bear arms in our name, and nothing of yours shall be taken but by our ancient law." />
+    <string id="taom_enc_liege_vassal_bond_group_dwarves" text="Let it be carved in stone. From this day you are sworn to my halls. My axes guard your door, you may bear arms in my name, and nothing of yours shall be taken but by the law of the halls." />
+    <string id="taom_enc_liege_vassal_bond_group_orcs" text="Right. From now on you are mine. My band has your back, you carry steel for me, and nobody takes your share unless I say so." />
+    <string id="taom_enc_liege_vassal_bond_group_sauron" text="It is done. You are mine now. My power shelters you, you bear arms in my name, and nothing you hold is yours but by my will." />
+    <string id="taom_enc_liege_vassal_bond_group_saruman" text="Then it is agreed. From this day you are sworn to me. You have the protection of Isengard and the right to bear arms in my name, and none shall touch what is yours without my leave." />
+    <string id="taom_enc_liege_vassal_bond_group_nazgul" text="It is sealed. From this night you are sworn to us. Our shadow covers you, you bear arms in our name, and none will take what is yours." />
+    <string id="taom_enc_liege_vassal_welcome_group_west" text="You have chosen well, {PLAYER.NAME}. Serve faithfully, and the realm will not forget it." />
+    <string id="taom_enc_liege_vassal_welcome_group_rohirrim" text="A good choice, {PLAYER.NAME}. Serve the Mark well and you will ride high in it." />
+    <string id="taom_enc_liege_vassal_welcome_group_northmen" text="You have done well, {PLAYER.NAME}. Serve faithfully, and you will rise." />
+    <string id="taom_enc_liege_vassal_welcome_group_dunlendings" text="Wise, {PLAYER.NAME}. Stand with us, and the clans will lift you high." />
+    <string id="taom_enc_liege_vassal_welcome_group_southrons" text="A wise bargain, {PLAYER.NAME}. Serve me well, and you will be richly rewarded." />
+    <string id="taom_enc_liege_vassal_welcome_group_easterlings" text="You chose well, {PLAYER.NAME}. Ride with us, and you will rise high." />
+    <string id="taom_enc_liege_vassal_welcome_group_elves" text="You have chosen wisely, {PLAYER.NAME}. Serve us faithfully, and you will be honoured among us." />
+    <string id="taom_enc_liege_vassal_welcome_group_dwarves" text="A sound bargain, {PLAYER.NAME}. Serve well and you will have a place of honour in my halls." />
+    <string id="taom_enc_liege_vassal_welcome_group_orcs" text="Smart, {PLAYER.NAME}. Do as you are told and you will get a fat share." />
+    <string id="taom_enc_liege_vassal_welcome_group_sauron" text="You have chosen the only road that does not end in ruin, {PLAYER.NAME}. Serve me well, and you will rise." />
+    <string id="taom_enc_liege_vassal_welcome_group_saruman" text="A wise choice, {PLAYER.NAME}. Wiser than you know. Serve me well and you will rise." />
+    <string id="taom_enc_liege_vassal_welcome_group_nazgul" text="You have chosen, {PLAYER.NAME}. Serve, and you will be raised up." />
+    <string id="taom_enc_liege_merc_pitch_group_west" text="You would fight for coin? We have need of good swords on our borders. For every band of the enemy you break, or any deed of like worth, you will have {MERCENARY_AWARD}{GOLD_ICON}." />
+    <string id="taom_enc_liege_merc_pitch_group_rohirrim" text="Riding for pay, is it? The Mark can use spears. For every band of foes you break, or any deed as worthy, you will be paid {MERCENARY_AWARD}{GOLD_ICON}." />
+    <string id="taom_enc_liege_merc_pitch_group_northmen" text="Looking for paid work? We pay well for steel. Every band of enemies you put down, or any deed as good, earns you {MERCENARY_AWARD}{GOLD_ICON}." />
+    <string id="taom_enc_liege_merc_pitch_group_dunlendings" text="Want silver for your sword? We have plenty of enemies. For every band of them you break, or a deed as good, you get {MERCENARY_AWARD}{GOLD_ICON}." />
+    <string id="taom_enc_liege_merc_pitch_group_southrons" text="You seek paid work? The south pays in gold for good blades. For every band of enemies you destroy, or any deed of equal worth, you will have {MERCENARY_AWARD}{GOLD_ICON}." />
+    <string id="taom_enc_liege_merc_pitch_group_easterlings" text="Riding for pay? We have many enemies and much plunder. For every band of foes you scatter, or any deed as great, you take {MERCENARY_AWARD}{GOLD_ICON}." />
+    <string id="taom_enc_liege_merc_pitch_group_elves" text="You would serve for payment? We do not love it, but the Shadow grows. For every band of the enemy you defeat, or any deed of like worth, you will receive {MERCENARY_AWARD}{GOLD_ICON}." />
+    <string id="taom_enc_liege_merc_pitch_group_dwarves" text="You want paid work? Dwarves pay their debts. For every band of enemies you break, or any deed of like worth, you will have {MERCENARY_AWARD}{GOLD_ICON}, counted to the last coin." />
+    <string id="taom_enc_liege_merc_pitch_group_orcs" text="Want to kill for pay? Good, there's plenty to kill. Every enemy band you smash, or something as good, gets you {MERCENARY_AWARD}{GOLD_ICON}." />
+    <string id="taom_enc_liege_merc_pitch_group_sauron" text="You would serve for gold? The Tower has gold enough. For every band of my enemies you destroy, or any deed of like worth, you will be paid {MERCENARY_AWARD}{GOLD_ICON}." />
+    <string id="taom_enc_liege_merc_pitch_group_saruman" text="You seek employment? Isengard has work for capable hands. For every band of my enemies you break, or any deed of like worth, you will receive {MERCENARY_AWARD}{GOLD_ICON}." />
+    <string id="taom_enc_liege_merc_pitch_group_nazgul" text="You would serve for coin? There is coin enough in the dark. For every band of our enemies you destroy, or any deed as worthy, you will have {MERCENARY_AWARD}{GOLD_ICON}." />
+    <string id="taom_enc_liege_merc_accept_group_west" text="Good. The scribes will draw up the contract. In the name of the {KINGDOM_FORMAL_NAME}, I welcome you. Turn your blade against our enemies." />
+    <string id="taom_enc_liege_merc_accept_group_rohirrim" text="Good. The contract will be written. In the name of the {KINGDOM_FORMAL_NAME}, welcome. May your spear find our enemies." />
+    <string id="taom_enc_liege_merc_accept_group_northmen" text="Good. We will put it in writing. In the name of the {KINGDOM_FORMAL_NAME}, welcome. Put your blade to good use against our foes." />
+    <string id="taom_enc_liege_merc_accept_group_dunlendings" text="Good. It will be marked down. In the name of the {KINGDOM_FORMAL_NAME}, you are welcome. Turn your blade on those who stole our land." />
+    <string id="taom_enc_liege_merc_accept_group_southrons" text="Good. The contract will be sealed. In the name of the {KINGDOM_FORMAL_NAME}, I welcome you. May your blade drink deep of our enemies." />
+    <string id="taom_enc_liege_merc_accept_group_easterlings" text="Good. The terms will be written. In the name of the {KINGDOM_FORMAL_NAME}, welcome. Let our enemies learn your name." />
+    <string id="taom_enc_liege_merc_accept_group_elves" text="So be it. The terms will be set down. In the name of the {KINGDOM_FORMAL_NAME}, you are welcome. Let your blade be turned against the Enemy." />
+    <string id="taom_enc_liege_merc_accept_group_dwarves" text="Good. The contract will be cut in runes. In the name of the {KINGDOM_FORMAL_NAME}, welcome. Send our enemies back to the dark they crawled from." />
+    <string id="taom_enc_liege_merc_accept_group_orcs" text="Good. Somebody will scratch it down. For the {KINGDOM_FORMAL_NAME}, you are in. Now go and kill our enemies." />
+    <string id="taom_enc_liege_merc_accept_group_sauron" text="Good. It is recorded. In the name of the {KINGDOM_FORMAL_NAME}, you are taken into my service. Let my enemies fall before you." />
+    <string id="taom_enc_liege_merc_accept_group_saruman" text="Excellent. The terms will be written. In the name of the {KINGDOM_FORMAL_NAME}, I welcome you. Put your sword to good use." />
+    <string id="taom_enc_liege_merc_accept_group_nazgul" text="It is written. In the name of the {KINGDOM_FORMAL_NAME}, you are taken in. Go, and hunt." />
+    <string id="taom_enc_liege_merc_accept_realm_empire" text="Good. In the name of the {KINGDOM_FORMAL_NAME}, you take our silver. Help us win back the land the horse-lords stole." />
+    <string id="taom_enc_liege_merc_accept_realm_empire_w" text="Good. In the name of the {KINGDOM_FORMAL_NAME}, you are welcome. Gondor stands between the West and the Shadow; help it stand." />
+    <string id="taom_enc_liege_merc_accept_realm_empire_s" text="It is recorded. In the name of the {KINGDOM_FORMAL_NAME}, your sword belongs to Mordor. The West will learn to fear it." />
+    <string id="taom_enc_liege_merc_accept_realm_sturgia" text="Good. In the name of the {KINGDOM_FORMAL_NAME}, welcome. Keep the merchants' roads safe and our foes far from the Lonely Mountain." />
+    <string id="taom_enc_liege_merc_accept_realm_aserai" text="Good. In the name of the {KINGDOM_FORMAL_NAME}, welcome. Ride with the serpent banner, and let our enemies feel the heat of Harad." />
+    <string id="taom_enc_liege_merc_accept_realm_vlandia" text="Good. In the name of the {KINGDOM_FORMAL_NAME}, welcome. Ride with the Eorlingas, and let our foes hear the horns of Rohan." />
+    <string id="taom_enc_liege_merc_accept_realm_battania" text="Good. In the name of the {KINGDOM_FORMAL_NAME}, you take our pay. Fight hard and the plunder of the West is yours to share." />
+    <string id="taom_enc_liege_merc_accept_realm_khuzait" text="Good. In the name of the {KINGDOM_FORMAL_NAME}, welcome. Ride with the host, and share in the spoils of the West." />
+    <string id="taom_enc_liege_merc_accept_realm_erebor" text="Good. In the name of the {KINGDOM_FORMAL_NAME}, welcome. Erebor pays its debts in good gold. Earn it." />
+    <string id="taom_enc_liege_merc_accept_realm_rivendell" text="So be it. In the name of the {KINGDOM_FORMAL_NAME}, you are welcome. Guard the passes and the fords, and keep the Shadow from the valley." />
+    <string id="taom_enc_liege_merc_accept_realm_mirkwood" text="Very well. In the name of the {KINGDOM_FORMAL_NAME}, you are welcome. Clear the forest of spiders and orcs, and you will be paid in full." />
+    <string id="taom_enc_liege_merc_accept_realm_lothlorien" text="So be it. In the name of the {KINGDOM_FORMAL_NAME}, you are welcome. Guard the borders of the Golden Wood, and you will not go unrewarded." />
+    <string id="taom_enc_liege_merc_accept_realm_isengard" text="Excellent. In the name of the {KINGDOM_FORMAL_NAME}, you are taken into my employ. The White Hand rewards those who serve it well." />
+    <string id="taom_enc_liege_merc_accept_realm_gundabad" text="Good. For {KINGDOM_FORMAL_NAME}, you are in. Kill dwarves, kill elves, and get paid for it." />
+    <string id="taom_enc_liege_merc_accept_realm_umbar" text="Done. In the name of the {KINGDOM_FORMAL_NAME}, the Havens welcome you. Fill our ships with plunder and Gondor's ports with fear." />
+    <string id="taom_enc_liege_merc_accept_realm_dolguldur" text="It is written. In the name of the {KINGDOM_FORMAL_NAME}, you serve Dol Guldur now. Hunt our enemies through the dark of the forest." />
+    <string id="taom_enc_liege_merc_accept_realm_shaghana" text="Good. In the name of the {KINGDOM_FORMAL_NAME}, welcome. Fight well, and the riches of the south will be yours to share." />
+    <string id="taom_enc_liege_merc_accept_realm_abanissa" text="Good. In the name of the {KINGDOM_FORMAL_NAME}, welcome. Serve Âbanissa well, and you will be paid in full." />
+    <string id="taom_enc_liege_merc_accept_realm_goblin" text="Good. For the {KINGDOM_FORMAL_NAME}, you are in. Bring us loot and prisoners, and you get your cut." />
+    <string id="taom_enc_liege_merc_accept_realm_mistymountainorcs" text="Good. For the {KINGDOM_FORMAL_NAME}, you are in. Kill whatever comes up the passes, and you get paid." />
+    <string id="taom_enc_liege_merc_accept_realm_bluecraig" text="Good. For the {KINGDOM_FORMAL_NAME}, you're in. Bring back loot, and you get a share." />
+    <string id="taom_enc_liege_merc_accept_realm_lindon" text="So be it. In the name of the {KINGDOM_FORMAL_NAME}, you are welcome. Guard the last shores of the Eldar, and you will be rewarded." />
+    <string id="taom_enc_liege_merc_accept_realm_arthedain" text="Good. In the name of the {KINGDOM_FORMAL_NAME}, you are welcome. Hold the North against Angmar's shadow." />
+    <string id="taom_enc_liege_merc_accept_realm_cardolan" text="Good. In the name of the {KINGDOM_FORMAL_NAME}, welcome. Guard our downs and barrows, and keep our enemies from our borders." />
+    <string id="taom_enc_liege_merc_accept_realm_rhudaur" text="Good. In the name of the {KINGDOM_FORMAL_NAME}, welcome. Fight for the hills, and you will be paid." />
+    <string id="taom_enc_liege_merc_accept_realm_eredluin" text="Good. In the name of the {KINGDOM_FORMAL_NAME}, welcome. The halls of Ered Luin pay fair for honest work." />
+    <string id="taom_enc_liege_merc_accept_realm_anduinvale" text="Good. In the name of the {KINGDOM_FORMAL_NAME}, welcome. Keep the river and the passes safe, and you will be paid." />
+    <string id="taom_enc_liege_merc_accept_realm_angaladh" text="Good. In the name of the {KINGDOM_FORMAL_NAME}, welcome. Fight for Angáladh, and you will be paid." />
+    <string id="taom_enc_liege_merc_accept_realm_dorwinion" text="Good. In the name of the {KINGDOM_FORMAL_NAME}, welcome. Guard our vineyards and our river trade, and you will be paid in coin and in wine." />
+    <string id="taom_enc_liege_merc_accept_realm_southrhovanion" text="Good. In the name of the {KINGDOM_FORMAL_NAME}, welcome. Hold the plains against the East, and you will be paid." />
+    <string id="taom_enc_liege_merc_decline_group_west" text="Think on it, then. But when the Shadow comes, be sure you stand on the right side of the wall." />
+    <string id="taom_enc_liege_merc_decline_group_rohirrim" text="Think on it. But choose quickly. When the war-horns sound, there are only two sides of the field." />
+    <string id="taom_enc_liege_merc_decline_group_northmen" text="Think it over. Only do not end up on the losing side of the river." />
+    <string id="taom_enc_liege_merc_decline_group_dunlendings" text="Think on it. But when the clans march, I want to know whose side you are on." />
+    <string id="taom_enc_liege_merc_decline_group_southrons" text="Consider it. But be sure your coin does not come from the side that loses." />
+    <string id="taom_enc_liege_merc_decline_group_easterlings" text="Think on it. But the horde does not wait for the slow." />
+    <string id="taom_enc_liege_merc_decline_group_elves" text="Think on it. The years are long for us, but not for you, and the darkness is gathering." />
+    <string id="taom_enc_liege_merc_decline_group_dwarves" text="Weigh it, then. But a dwarf does not forget who stood beside the halls, and who stood aside." />
+    <string id="taom_enc_liege_merc_decline_group_orcs" text="Think on it. But don't end up with the losers. They end up in the pot." />
+    <string id="taom_enc_liege_merc_decline_group_sauron" text="Consider it. But know that those who stand apart fall with the rest." />
+    <string id="taom_enc_liege_merc_decline_group_saruman" text="Think it over. But do be careful not to end up on the losing side." />
+    <string id="taom_enc_liege_merc_decline_group_nazgul" text="Consider. But the Shadow does not wait." />
+    <string id="taom_enc_notable_artisan_dwarf_1" text="I am {CONVERSATION_HERO.FIRSTNAME}, a smith of the old guild. The stonecutters and metalworkers of {TOWN_NAME} bring their quarrels to my anvil, and I speak for them in the halls." />
+    <string id="taom_enc_notable_artisan_dwarf_2" text="{CONVERSATION_HERO.FIRSTNAME}, at your service. I work the forge, as my kin have done since the first halls were hewn. The craft guilds of {TOWN_NAME} trust me to speak for them." />
+    <string id="taom_enc_notable_artisan_dwarf_3" text="I am {CONVERSATION_HERO.FIRSTNAME}. Stone and steel are my trade. When the masons and jewellers of {TOWN_NAME} need a voice before the lords, it is mine they send." />
+    <string id="taom_enc_notable_headman_dwarf_1" text="I'm {CONVERSATION_HERO.FIRSTNAME}. My kin have worked the mines and terraces of {VILLAGE_NAME} for more generations than the elders can count. The miners and herders here ask me to speak for them." />
+    <string id="taom_enc_notable_headman_dwarf_2" text="I'm {CONVERSATION_HERO.FIRSTNAME}. I keep the stores and the tally of {VILLAGE_NAME}, as my elders did before me. Every hearth here sends its word through me." />
+    <string id="taom_enc_notable_headman_dwarf_3" text="I'm {CONVERSATION_HERO.FIRSTNAME}. Ore and barley both come out of the ground at {VILLAGE_NAME}, and both need careful hands. The diggers and growers of this place, my kin among them, let me speak for them." />
+    <string id="taom_enc_notable_rural_dwarf_1" text="I am {CONVERSATION_HERO.FIRSTNAME}. I hold the claim to the seams and pastures hereabouts, and many in this village answer to my word." />
+    <string id="taom_enc_notable_rural_dwarf_2" text="I am {CONVERSATION_HERO.FIRSTNAME}. The quarry above this village is my family's by old right, and the workers here look to me." />
+    <string id="taom_enc_notable_rural_dwarf_3" text="I am {CONVERSATION_HERO.FIRSTNAME}. These lands were granted to my house when the halls were young. I speak for many who dwell in this village." />
+    <string id="taom_enc_notable_artisan_elf_1" text="I am {CONVERSATION_HERO.FIRSTNAME}. I am a maker, as the Eldar reckon it: wood, thread and silver take shape under my hands. The makers of {TOWN_NAME} ask me to give their counsel a voice." />
+    <string id="taom_enc_notable_artisan_elf_2" text="I am {CONVERSATION_HERO.FIRSTNAME}. For many long years I have shaped bows and fine things in {TOWN_NAME}, and the weavers and carvers here let me speak for them." />
+    <string id="taom_enc_notable_artisan_elf_3" text="I am {CONVERSATION_HERO.FIRSTNAME}. Some of us keep the old crafts alive, so that they are not lost as the years pass. Those who work with skill in {TOWN_NAME} have chosen me to speak for them." />
+    <string id="taom_enc_notable_headman_elf_1" text="I am {CONVERSATION_HERO.FIRSTNAME}. I keep watch over the glades about {VILLAGE_NAME}, as my kindred have since the trees were young. Those who tend the woods here speak through me." />
+    <string id="taom_enc_notable_headman_elf_2" text="I am {CONVERSATION_HERO.FIRSTNAME}, warden of {VILLAGE_NAME}. We take from the land only what it gives freely, and the growers and gatherers here trust me to keep it so." />
+    <string id="taom_enc_notable_headman_elf_3" text="I am {CONVERSATION_HERO.FIRSTNAME}. Many seasons have I watched turn over {VILLAGE_NAME}. The gardeners and foresters of this place, my kindred among them, ask me to speak for them." />
+    <string id="taom_enc_notable_rural_elf_1" text="I am {CONVERSATION_HERO.FIRSTNAME}. The groves around this village are in my keeping, and many here heed my counsel." />
+    <string id="taom_enc_notable_rural_elf_2" text="I am {CONVERSATION_HERO.FIRSTNAME}. My kindred were given the care of these lands long ago, and I speak for many who dwell in this village." />
+    <string id="taom_enc_notable_rural_elf_3" text="I am {CONVERSATION_HERO.FIRSTNAME}. I hold the woods and meadows hereabouts in trust, and this village looks to me when it must be heard." />
+    <string id="taom_enc_notable_artisan_orc_1" text="I'm {CONVERSATION_HERO.FIRSTNAME}. I run the forges in {TOWN_NAME}. Every smith and driver in the work pits answers to me, so if you want something made, you talk to me." />
+    <string id="taom_enc_notable_artisan_orc_2" text="{CONVERSATION_HERO.FIRSTNAME}. I'm boss of the pits here in {TOWN_NAME}. The hammer gangs do what I say, and they speak when I let them." />
+    <string id="taom_enc_notable_artisan_orc_3" text="I'm {CONVERSATION_HERO.FIRSTNAME}. Iron, rope, arrows, whatever the war needs, my gangs in {TOWN_NAME} make it, and they make it fast or they answer to me." />
+    <string id="taom_enc_notable_headman_orc_1" text="I'm {CONVERSATION_HERO.FIRSTNAME}, taskmaster of {VILLAGE_NAME}. The thralls work the fields because I keep them at it. Anything this place says, it says through me." />
+    <string id="taom_enc_notable_headman_orc_2" text="I'm {CONVERSATION_HERO.FIRSTNAME}. I keep the pens and the fields of {VILLAGE_NAME}, and the grubbers here do as I tell them, or they don't eat." />
+    <string id="taom_enc_notable_headman_orc_3" text="I'm {CONVERSATION_HERO.FIRSTNAME}. Somebody has to drive the thralls and fill the carts in {VILLAGE_NAME}. That somebody is me, so you talk to me." />
+    <string id="taom_enc_notable_rural_orc_1" text="I am {CONVERSATION_HERO.FIRSTNAME}. This land is mine because I took it and I hold it. The village does what I say." />
+    <string id="taom_enc_notable_rural_orc_2" text="I am {CONVERSATION_HERO.FIRSTNAME}. Every field and pen around here pays its share to me, and the whole lot of this village answers to my word." />
+    <string id="taom_enc_notable_rural_orc_3" text="I am {CONVERSATION_HERO.FIRSTNAME}. The big boss gave me these lands to squeeze. I speak for this village, whether it likes it or not." />
+    <string id="taom_inc_voc_dunlendings_gods" text="the old powers" />
+    <string id="taom_inc_voc_dunlendings_holy_person" text="a hill seer" />
+    <string id="taom_inc_voc_dunlendings_holy_place" text="a ring of standing stones" />
+    <string id="taom_inc_voc_dwarves_coin" text="gold" />
+    <string id="taom_inc_voc_dwarves_gods" text="Aulë the Maker" />
+    <string id="taom_inc_voc_dwarves_holy_person" text="a rune keeper" />
+    <string id="taom_inc_voc_dwarves_holy_place" text="a carved shrine of the Maker" />
+    <string id="taom_inc_voc_elves_gods" text="the Valar" />
+    <string id="taom_inc_voc_elves_holy_person" text="a loremaster" />
+    <string id="taom_inc_voc_elves_holy_place" text="a hallowed glade" />
+    <string id="taom_inc_voc_free_coin" text="silver" />
+    <string id="taom_inc_voc_free_gods" text="the powers above" />
+    <string id="taom_inc_voc_free_holy_person" text="a hermit healer" />
+    <string id="taom_inc_voc_free_holy_place" text="a wayside shrine" />
+    <string id="taom_inc_voc_isengard_gods" text="the White Hand" />
+    <string id="taom_inc_voc_isengard_holy_person" text="a servant of the Wizard" />
+    <string id="taom_inc_voc_isengard_holy_place" text="a post of the White Hand" />
+    <string id="taom_inc_voc_orcs_holy_person" text="a bone reader" />
+    <string id="taom_inc_voc_shadow_coin" text="coin" />
+    <string id="taom_inc_voc_shadow_gods" text="the Dark Lord" />
+    <string id="taom_inc_voc_shadow_holy_person" text="a dark priest" />
+    <string id="taom_inc_voc_shadow_holy_place" text="a blood altar" />
+    <string id="taom_inc_voc_west_gods" text="the Valar" />
+    <string id="taom_inc_abundance_of_troublemakers_all_title" text="Abundance of Troublemakers" />
+    <string id="taom_inc_abundance_of_troublemakers_all_desc" text="As you prepare to leave, the village elder approaches you. A gang of four youths keeps picking fights with the other villagers, the elder says. Even their own families do not want them around, for fear they will kill someone and start a blood feud. The elder begs you to take them into your ranks, where they can learn a bit of discipline." />
+    <string id="taom_inc_abundance_of_troublemakers_all_opt1" text="Accept the recruits. At the first chance, find fault with their gear and give them a sound thrashing, so they learn to mend their ways." />
+    <string id="taom_inc_abundance_of_troublemakers_all_opt2" text="Take the recruits. Try not to be too hard on them at first, even though they will probably wear down your company's discipline." />
+    <string id="taom_inc_abundance_of_troublemakers_all_opt3" text="Tell the elder to find some other way to handle the troublemakers." />
+    <string id="taom_inc_an_affair_of_honor_all_title" text="An Affair of Honor" />
+    <string id="taom_inc_an_affair_of_honor_all_desc" text="Two of your riders ask leave to fight a duel. Both had been courting the same young merchant in {TOWN}, and one slighted the other in front of the whole street. Some captains encourage duels to feed a fiery pride, but others think such fights erode discipline and, of course, risk injury." />
+    <string id="taom_inc_an_affair_of_honor_all_opt1" text="You like that fiery spirit! Let them fight until one falls and cannot rise." />
+    <string id="taom_inc_an_affair_of_honor_all_opt2" text="Let them fight until the first blood is drawn." />
+    <string id="taom_inc_an_affair_of_honor_all_opt3" text="You will allow no such foolishness. Save their anger for the enemy." />
+    <string id="taom_inc_an_affair_of_honor_all_opt4" text="Tell your riders to cast lots and leave the matter to fate." />
+    <string id="taom_inc_apples_from_heaven_all_title" text="Wild Apples" />
+    <string id="taom_inc_apples_from_heaven_all_desc" text="As you enter the village, some of your soldiers tell you they have found a stand of wild apple trees in full bloom by a stream. The fruit would fetch a fine price in the village market. The land seems to belong to no one, but you know that once the trees are discovered, a half-dozen claimants will press their title." />
+    <string id="taom_inc_apples_from_heaven_all_opt1" text="Tell your soldiers to help themselves." />
+    <string id="taom_inc_apples_from_heaven_all_opt2" text="Tell the villagers of your discovery" />
+    <string id="taom_inc_arrow_proofing_all_title" text="Arrow-Proofing" />
+    <string id="taom_inc_arrow_proofing_all_desc" text="As you leave the village, one of your soldiers proudly shows you a charmed oil bought from a peddler, who swore that anyone who anoints themselves with it will not be wounded in battle." />
+    <string id="taom_inc_arrow_proofing_all_opt1" text="Congratulate the soldier on the wise purchase, and say you expect to see them in the thick of the fray in the next battle." />
+    <string id="taom_inc_arrow_proofing_all_opt2" text="Tell your soldiers they should rely on their own strength instead of charms." />
+    <string id="taom_inc_arrow_proofing_all_opt3" text="Chastise the soldier for being so gullible." />
+    <string id="taom_inc_at_the_breach_all_title" text="At the Breach" />
+    <string id="taom_inc_at_the_breach_all_desc" text="You have studied the walls of {FORTRESS_NAME} for days, and in one place you see what looks like a crack, perhaps from an old earthquake, or just neglect. It is hard to hit with your siege engines and the ground is too rocky to mine, but you reckon soldiers with pickaxes alone could bring it down, if they would brave the storm of arrows and stones that would pour from the battlements above." />
+    <string id="taom_inc_at_the_breach_all_opt1" text="&quot;A purse of {COIN} for every stone brought to me from that wall!&quot;" />
+    <string id="taom_inc_at_the_breach_all_opt2" text="Order your recruits to swarm the base of the wall and bring it down. They can be replaced." />
+    <string id="taom_inc_at_the_breach_all_opt3" text="A breach is not worth the losses." />
+    <string id="taom_inc_back_taxes_all_title" text="Back Taxes" />
+    <string id="taom_inc_back_taxes_all_desc" text="Your reputation as a skilled trader generally does you good, but there is always a downside. When you arrive in {TOWN}, the market inspector comes down from the tower to present you with a list of fees that you supposedly accumulated over the years, based on decrees that go back several centuries. The decrees may be genuine, but in all your talk with merchants, you never heard of anyone ever paying them." />
+    <string id="taom_inc_back_taxes_all_opt1" text="Erupt in fury, telling the inspector that there is no way you will be fleeced in this way, legally or illegally." />
+    <string id="taom_inc_back_taxes_all_opt2" text="Pay, but say for all to hear that selective use of obscure laws is little better than theft." />
+    <string id="taom_inc_back_taxes_all_opt3" text="Reason with the inspector over a splendid dinner and a cask of the finest wine that is of course on you." />
+    <string id="taom_inc_back_taxes_all_opt4" text="Just hand over the {COIN} to make the problem go away." />
+    <string id="taom_inc_besiegers_blues_all_title" text="Besiegers' Blues" />
+    <string id="taom_inc_besiegers_blues_all_desc" text="At first this siege gave your soldiers a welcome respite from the hardships of the march, but now inactivity and boredom have started to take a toll. Even dice and gossip have lost their charms, and you are starting to see quarrels and lapses in discipline." />
+    <string id="taom_inc_besiegers_blues_all_opt1" text="Drill your soldiers for the coming assault, even though the risk of injury might put several out of action when they are needed most." />
+    <string id="taom_inc_besiegers_blues_all_opt2" text="March about the camp, searching for specks of rust on blades or sentries who are not fully attentive to their watch. Give any offenders hard, pointless tasks to teach them to keep their standards up." />
+    <string id="taom_inc_besiegers_blues_all_opt3" text="Let your soldiers enjoy their rest." />
+    <string id="taom_inc_bloody_flux_all_title" text="Bloody Flux" />
+    <string id="taom_inc_bloody_flux_all_desc" text="As you inspect your siege camp, you find disgusting proof that one or more of your soldiers has the bloody flux. It will pass between soldiers who share food and water, and you know what it can do to a besieging army if left unchecked." />
+    <string id="taom_inc_bloody_flux_all_opt1" text="Identify the sick and make them camp outside your palisades, tending to themselves." />
+    <string id="taom_inc_bloody_flux_all_opt2" text="Treat your soldiers but trust in strict measures, like digging latrines outside camp and sending them far afield for water, which they are likely to resent." />
+    <string id="taom_inc_bloody_flux_all_opt3" text="Treat the sick and make no further demands on your soldiers, trusting in luck to see you through." />
+    <string id="taom_inc_boar_in_a_thicket_all_title" text="Boar in a Thicket" />
+    <string id="taom_inc_boar_in_a_thicket_all_desc" text="As you set out from the village, a local hunter says they can lead you to the nest of a particularly large boar in a nearby thicket. The beast is a threat to the village and too fierce for the hunter, who has already lost two dogs to it. Your soldiers could probably bring it down and claim a meal of fresh pork, though not without risk." />
+    <string id="taom_inc_boar_in_a_thicket_all_opt1" text="The hunt is on! Ring the thicket with spearmen and drive the boar out." />
+    <string id="taom_inc_boar_in_a_thicket_all_opt2" text="Leave the beast be." />
+    <string id="taom_inc_broken_wagon_all_title" text="Broken-down Wagon" />
+    <string id="taom_inc_broken_wagon_all_desc" text="You come across a trader whose wagon is stuck in the road after the draught horse went lame. The trader is desperate to sell the wares before they spoil, and offers them at a bargain price." />
+    <string id="taom_inc_broken_wagon_all_opt1" text="Give the trader a draught animal so they can continue on their way." />
+    <string id="taom_inc_broken_wagon_all_opt2" text="Sell the trader your cheapest horse so they can continue." />
+    <string id="taom_inc_broken_wagon_all_opt3" text="Buy the wares at the bargain price." />
+    <string id="taom_inc_broken_wagon_all_opt4" text="Explain that you cannot help." />
+    <string id="taom_inc_camp_fever_all_title" text="Camp Fever" />
+    <string id="taom_inc_camp_fever_all_desc" text="As you break camp, you find two of your soldiers bathed in sweat and unable to rouse themselves. They are confused, and one shows pock-marks on the chest. You know the signs of camp fever and fear it will spread fast. Their companions want to tend them, but unless the sick are kept apart, the sickness is likely to spread." />
+    <string id="taom_inc_camp_fever_all_opt1" text="Load the sick onto a cart and give them water, but keep their comrades from them as much as possible." />
+    <string id="taom_inc_camp_fever_all_opt2" text="Send some soldiers to fetch a healer and medicine, accepting that it will delay your march." />
+    <string id="taom_inc_camp_fever_all_opt3" text="Let your soldiers tend the sick as you march." />
+    <string id="taom_inc_charitable_acts_recognition_all_title" text="Charitable Reputation" />
+    <string id="taom_inc_charitable_acts_recognition_all_desc" text="As you leave town, you see a much larger number of beggars gathered than you would expect. Some of their limps look unconvincing. Your reputation for compassion and generosity may have gotten around." />
+    <string id="taom_inc_charitable_acts_recognition_all_opt1" text="If they come to you in need, it is not for you to question them. Have your soldiers hand out alms as usual." />
+    <string id="taom_inc_charitable_acts_recognition_all_opt2" text="Have some of your soldiers boil up a soup. Keep a watchful eye on all the beggars, especially those who push too eagerly to the front of the line, and serve only those who seem genuinely too frail to work." />
+    <string id="taom_inc_charitable_acts_recognition_all_opt3" text="Tell them that you are no goose to be plucked. You will reward neither liars nor those who keep company with liars." />
+    <string id="taom_inc_coin_clipping_all_title" text="Coin Clipping" />
+    <string id="taom_inc_coin_clipping_all_desc" text="Shortly after the loot is shared out, you find several of your soldiers rubbing the edges of the coins you paid them against a rock. You know what they are doing: clipping, shaving off a bit of the silver to melt down in the hope that no one notices." />
+    <string id="taom_inc_coin_clipping_all_opt1" text="Turn a blind eye, even though the practice is little better than counterfeiting" />
+    <string id="taom_inc_coin_clipping_all_opt2" text="Order your soldiers to stop, and warn the merchants in the next town to look very carefully at any coins your soldiers give them." />
+    <string id="taom_inc_coin_clipping_all_opt3" text="Show them a few dirty tricks of your own" />
+    <string id="taom_inc_colicky_horses_all_title" text="Colicky Horses" />
+    <string id="taom_inc_colicky_horses_all_desc" text="As you leave town, one of your riders finds their mount lying on the ground, whining in pain and refusing to get up. You are sure the rider was careless and fed the animal too fast after you arrived, eager for a hot meal in town." />
+    <string id="taom_inc_colicky_horses_all_opt1" text="Give what care you can, even though it will slow you down and success is far from sure." />
+    <string id="taom_inc_colicky_horses_all_opt2" text="Punish the careless rider for their negligence, and let them buy their own remount." />
+    <string id="taom_inc_colicky_horses_all_opt3" text="End the animal's misery quickly, and tell the rider you will not trust another poor beast to their care." />
+    <string id="taom_inc_conflict_over_commons_all_title" text="Conflict over Commons" />
+    <string id="taom_inc_conflict_over_commons_all_desc" text="Villagers from your fief of {VILLAGE} have started going to a marsh on the road to {VILLAGE2} to gather reeds for baskets, adding to their earnings. Hunters from {VILLAGE2}, held by {LORD.NAME}, say the villagers have been disturbing the local waterfowl. Neither of you holds title to the marsh, but {VILLAGE2} says its people went there first. Your tenants say it is not their problem if they have found a better use for the land." />
+    <string id="taom_inc_conflict_over_commons_all_opt1" text="Keep sending your reed gatherers there, and have them bring staves and slings to defend their rights" />
+    <string id="taom_inc_conflict_over_commons_all_opt2" text="Tell {NOBLE.NAME} that your people will get their reeds elsewhere and stop frightening off the game." />
+    <string id="taom_inc_conflict_over_commons_both_yours_all_title" text="Conflict over Commons" />
+    <string id="taom_inc_conflict_over_commons_both_yours_all_desc" text="Grazing land has grown scarce near {TOWN_OR_CASTLE_NAME}, and a heath between {POORER_VILLAGE} and {RICHER_VILLAGE}, covered with thistle and once of little value, has become a point of contention. {POORER_VILLAGE} claims that they have grazed goats there for generations, but {RICHER_VILLAGE} has produced a document showing rightful title." />
+    <string id="taom_inc_conflict_over_commons_both_yours_all_opt1" text="The laws of the realm are clear: however many years go by, the first owner keeps the land unless it is lawfully sold or given away." />
+    <string id="taom_inc_conflict_over_commons_both_yours_all_opt2" text="You hold to the old principle: the land belongs to the earth, not to any people, and goes to those who make the best use of it." />
+    <string id="taom_inc_conflict_over_commons_both_yours_all_opt3" text="Have them split it." />
+    <string id="taom_inc_conflict_over_commons_both_yours_all_opt4" text="Let them know that your decision is for sale at a price." />
+    <string id="taom_inc_cries_in_the_mist_all_title" text="Cries in the Mist" />
+    <string id="taom_inc_cries_in_the_mist_all_desc" text="The people of {VILLAGE_NAME} warned you to take care outside their village. When the mist gathers, the woods are haunted by spirits whose shrieks foretell death. Now the gloom is gathering, and you hear mutterings from your soldiers. You are certain they will soon hear wailing and see apparitions, real or imagined. The mounts are growing twitchy too, picking up the mood, and accidents are likely." />
+    <string id="taom_inc_cries_in_the_mist_all_opt1" text="Tell your soldiers to ignore the superstitions of villagers, and press on." />
+    <string id="taom_inc_cries_in_the_mist_all_opt2" text="Drive off the spirits in the old way, with loud prayers and charms against the ghosts of the dark." />
+    <string id="taom_inc_cries_in_the_mist_all_opt3" text="Appease the spirits as the villagers advised, by slaughtering a black cockerel they sold to one of your soldiers." />
+    <string id="taom_inc_deadly_reputation_all_title" text="A Deadly Reputation" />
+    <string id="taom_inc_deadly_reputation_all_desc" text="As you leave the village, a merchant who clearly wants your approval shouts out, &quot;{LOCAL_KING} has slain thousands, but {PLAYER} tens of thousands!&quot;" />
+    <string id="taom_inc_deadly_reputation_all_opt1" text="&quot;I have, and it is but a taste before the main feast.&quot;" />
+    <string id="taom_inc_deadly_reputation_all_opt2" text="&quot;All I have done has been in the service of {KING}. I am but their will made flesh.&quot;" />
+    <string id="taom_inc_deadly_reputation_all_opt3" text="&quot;Any blood I have shed may have been necessary, but I hope it will be forgiven me.&quot;" />
+    <string id="taom_inc_deadly_reputation_all_opt4" text="Acknowledge the merchant by howling like a beast and swirling your weapon about, as mad behavior makes for good stories." />
+    <string id="taom_inc_desperate_times_free_title" text="Desperate Times" />
+    <string id="taom_inc_desperate_times_free_desc" text="As you pass through the town gates, a crowd of refugees from the countryside throngs around you. They are gaunt, with sunken eyes. They say they could not sow their fields this year for fear of raiders, and were forced to eat their seed grain. They beg for any scraps you can spare." />
+    <string id="taom_inc_desperate_times_free_opt1" text="Break out your food and let them fill their bellies before you depart" />
+    <string id="taom_inc_desperate_times_free_opt2" text="Give them enough money to replace their seed grain, even though the townsfolk may complain that it raises prices" />
+    <string id="taom_inc_desperate_times_free_opt3" text="Tell them that you cannot help" />
+    <string id="taom_inc_desperate_times_shadow_title" text="Desperate Times" />
+    <string id="taom_inc_desperate_times_shadow_desc" text="As you pass through the town gates, a crowd of starving wretches from the countryside throngs around you. They are gaunt, with sunken eyes. They say raiders kept them from sowing this year, and they ate their seed grain. They beg for any scraps you can spare." />
+    <string id="taom_inc_desperate_times_shadow_opt1" text="Break out your food and let them eat before you move on" />
+    <string id="taom_inc_desperate_times_shadow_opt2" text="Throw them enough {COIN} to buy seed grain, though the townsfolk will grumble that prices rise" />
+    <string id="taom_inc_desperate_times_shadow_opt3" text="Tell them you have nothing to spare" />
+    <string id="taom_inc_dodgy_spice_all_title" text="Dodgy Spice" />
+    <string id="taom_inc_dodgy_spice_all_desc" text="Merchants are savvy to most attempts to pass off shoddy goods as top quality, but one of your {TROOP.NAME} knows a few tricks that are not in the usual rogue's repertoire. The plan: buy a selection of spices from the market, then sprinkle a bit of pomegranate rind in with the saffron, some cassia bark with the cinnamon, and a lead compound called litharge with the pepper." />
+    <string id="taom_inc_dodgy_spice_all_opt1" text="A bit of lead never hurt anyone! Try them all, and split the profits with your {TROOP.NAME}." />
+    <string id="taom_inc_dodgy_spice_all_opt2" text="You vaguely recall hearing that lead might be poisonous, but you will try the others." />
+    <string id="taom_inc_dodgy_spice_all_opt3" text="Tell your soldier to save that ingenuity for battle, not trade." />
+    <string id="taom_inc_dodgy_spice_all_opt4" text="Thank your soldier curtly and try the trick, but pay nothing." />
+    <string id="taom_inc_donative_demand_all_title" text="Donative Demand" />
+    <string id="taom_inc_donative_demand_all_desc" text="It has not escaped your soldiers' notice that you have gathered a fair sum in your treasury. A delegation approaches you and suggests this would be a good time for the traditional donative, as warlords of old were known to give their companies." />
+    <string id="taom_inc_donative_demand_all_opt1" text="Convince your soldiers that the {COIN} would be better spent on supplies and recruits to ensure their survival." />
+    <string id="taom_inc_donative_demand_all_opt2" text="Tell your soldiers they can do as they wish with their wages, but you are not in the habit of subsidizing wine sellers, dubious company and gambling sharks more than necessary." />
+    <string id="taom_inc_donative_demand_all_opt3" text="&quot;I am a river of wealth unto you, my brave warriors!&quot;" />
+    <string id="taom_inc_donative_demand_all_opt4" text="Erupt in a towering rage, so they will think twice about bothering you again." />
+    <string id="taom_inc_educational_advancements_all_title" text="Educational Advancements" />
+    <string id="taom_inc_educational_advancements_all_desc" text="Villagers say that a wanderer has recently arrived and offered to teach their children to read. The stranger is well-educated and has a gift for holding the attention of restless ten-year-olds. However, they seem to have spent time with one of the rebel bands that were common around here ten years back, and occasionally speak of a coming reign of justice, in a way that does not sound like an ironic joke." />
+    <string id="taom_inc_educational_advancements_all_opt1" text="Let the teacher stay. It is good for children to read, and it is not as if they take their elders seriously anyway." />
+    <string id="taom_inc_educational_advancements_all_opt2" text="Reading will not help a farmhand plough, but it might goad them into foolish things that get them killed." />
+    <string id="taom_inc_educational_advancements_all_opt3" text="Take the teacher aside and say the elder will pay a handsome stipend that will stop abruptly if they breathe a word about politics or worship." />
+    <string id="taom_inc_endebted_farmers_all_title" text="Indebted Farmers" />
+    <string id="taom_inc_endebted_farmers_all_desc" text="Several freeholding farmers on your lands have fallen into debt through a mix of bad luck and risky ventures: a plough horse that died, a crop ruined by frost. They cannot pay their dues, and ask for a reprieve of several years." />
+    <string id="taom_inc_endebted_farmers_all_opt1" text="You know an opportunity when you see one. Seize their lands. They can farm as your tenants" />
+    <string id="taom_inc_endebted_farmers_all_opt2" text="Grant a reprieve, but tack on a bit of interest so that you are not swamped with hard luck stories" />
+    <string id="taom_inc_endebted_farmers_all_opt3" text="Call in a favor with a moneylender in town to reduce their debts so they can pay their dues" />
+    <string id="taom_inc_endebted_farmers_all_opt4" text="Help them get back on their feet, even if some say that you are too trusting" />
+    <string id="taom_inc_ennoble_a_fighter_all_title" text="Ennoble a Fighter" />
+    <string id="taom_inc_ennoble_a_fighter_all_desc" text="After the battle, one of your {TROOPS} approaches you, dreaming of riding with your cavalry as a {NOBLE_TIER}. They have the money to buy a horse, and they certainly distinguished themselves in the fight. You know however that this will go down badly with the high-born riders, who prefer to mingle with their own class, and probably even more so with their comrades, who will think they scorn them." />
+    <string id="taom_inc_ennoble_a_fighter_all_opt1" text="Courage and skill deserve a reward, even if the result is not what you hoped." />
+    <string id="taom_inc_ennoble_a_fighter_all_opt2" text="Explain your reservations, even though you can tell they will not like to hear them, and let them make up their own mind." />
+    <string id="taom_inc_ennoble_a_fighter_all_opt3" text="Commend them, but tell them to stick with their comrades." />
+    <string id="taom_inc_failed_inspection_all_title" text="Failed Inspection" />
+    <string id="taom_inc_failed_inspection_all_desc" text="You take a quick look over your soldiers before you set out, and you are shocked by the state of their gear. In particular, several have frayed straps and shield bindings that look like they might snap in battle. They are supposed to oil and replace their leather at their own expense, and clearly have not been doing so." />
+    <string id="taom_inc_failed_inspection_all_opt1" text="Burst into a righteous fury and hand out extra punishments, so that no one will ever again dare neglect their gear." />
+    <string id="taom_inc_failed_inspection_all_opt2" text="Sternly lecture them on the risk of a strap snapping in battle. Have them do all their preparations for the march over again, from the beginning." />
+    <string id="taom_inc_failed_inspection_all_opt3" text="Buy them the best gear you can find to replace the worn kit." />
+    <string id="taom_inc_failed_inspection_all_opt4" text="Pretend you saw nothing." />
+    <string id="taom_inc_false_money_all_title" text="False Money" />
+    <string id="taom_inc_false_money_all_desc" text="As you leave town, a trader comes to you and says the coins some of your soldiers just paid with are only polished iron. You can indeed see some specks of rust. The trader demands full payment. Your soldiers may well have tried to pass off false coin, but the trader's evidence could as easily have come from the trader's own stock." />
+    <string id="taom_inc_false_money_all_opt1" text="Have your soldiers turn out their pockets. If any more false coins turn up, assume they are at fault." />
+    <string id="taom_inc_false_money_all_opt2" text="Tell the trader that once a coin is accepted, it is the trader's fault and responsibility." />
+    <string id="taom_inc_family_claims_bandit_all_title" text="A Bandit's Kin" />
+    <string id="taom_inc_family_claims_bandit_all_desc" text="As you leave {VILLAGE_NAME}, a villager steps into your path and grasps your bridle. Among your prisoners is their child, they say. You captured the youth as part of a gang of bandits, but the villager tells you tearfully that the youth is good at heart and fell in with bad company. They swear to make sure the youth never strays from the straight path again." />
+    <string id="taom_inc_family_claims_bandit_all_opt1" text="Release your captive, even if some will mutter that you have a soft heart and a soft head." />
+    <string id="taom_inc_family_claims_bandit_all_opt2" text="Tell the villager that the prisoner shall face the same penalties as any other bandit you caught." />
+    <string id="taom_inc_family_claims_bandit_all_opt3" text="Tell the village that they must pay the ransom, so that all will know there is no profit in banditry." />
+    <string id="taom_inc_feeling_the_bite_all_title" text="Feeling the Bite" />
+    <string id="taom_inc_feeling_the_bite_all_desc" text="As you leave {VILLAGE_NAME}, several villagers approach you. They warn that stagnant ponds left by the last rain have yet to dry and have bred mosquitos. They offer to sell you a concoction of oils including rosemary, catmint and other herbs that they say will ward off all flying vermin." />
+    <string id="taom_inc_feeling_the_bite_all_opt1" text="Buy vials of ointment for everyone in your company, at the risk of looking gullible." />
+    <string id="taom_inc_feeling_the_bite_all_opt2" text="Have your soldiers wrap themselves up as best they can and press on." />
+    <string id="taom_inc_feeling_the_bite_all_opt3" text="Take roundabout routes to avoid the ponds." />
+    <string id="taom_inc_fertility_festival_all_title" text="Fertility Festival" />
+    <string id="taom_inc_fertility_festival_all_desc" text="The village has seen an unexpected rise in births. Some of your villagers ask your permission to hold a festival in honor of the old harvest mother, keeper of cradle and field. The wise never blessed her rites, and many call her worship a rustic holdover. Her festivals tend to be raucous, as befits fertility, and rather expensive. It would certainly set tongues wagging in the district. Do you grant permission?" />
+    <string id="taom_inc_fertility_festival_all_opt1" text="A vat of wine to dance in, in honor of the harvest mother!" />
+    <string id="taom_inc_fertility_festival_all_opt2" text="Give the villagers a stern lecture on the importance of sound custom and lawful worship." />
+    <string id="taom_inc_fertility_festival_all_opt3" text="Tell the villagers to keep things discreet." />
+    <string id="taom_inc_glanders_outbreak_all_title" text="Glanders Outbreak" />
+    <string id="taom_inc_glanders_outbreak_all_desc" text="As you leave the village, you notice one of your horses has a swollen head and a bloody nose. You know this disease. It can spread to your soldiers, and not only this animal is at risk but every other animal that drank from the same trough." />
+    <string id="taom_inc_glanders_outbreak_all_opt1" text="Kill the horse and the two other horses that shared its stable." />
+    <string id="taom_inc_glanders_outbreak_all_opt2" text="Kill the horse alone, hoping for the best." />
+    <string id="taom_inc_glanders_outbreak_all_opt3" text="Allow the rider to care for the animal, even though it puts them and others at risk." />
+    <string id="taom_inc_gold_rush_all_title" text="Gold in the Stream" />
+    <string id="taom_inc_gold_rush_all_desc" text="The village is buzzing with a poorly kept secret. After a rare but fierce rainstorm in the dry hills, fishermen have begun to find small flakes of gold in a local stream. If word gets out, there will be a huge influx of fortune-seekers into the area. The gold will last a few months, and it is not clear how much of it will benefit the village or its owner." />
+    <string id="taom_inc_gold_rush_all_opt1" text="This region could use more people. Let word get out." />
+    <string id="taom_inc_gold_rush_all_opt2" text="The village is yours, and so is the gold. Post guards along the river to stop unauthorized prospecting." />
+    <string id="taom_inc_gold_rush_all_opt3" text="Encourage the villagers to mine it quietly, ensuring their cooperation by allowing them to keep it." />
+    <string id="taom_inc_hammer_of_the_sun_all_title" text="Hammer of the Sun" />
+    <string id="taom_inc_hammer_of_the_sun_all_desc" text="As you enter {TOWN_NAME}, one of your {ASERAI_TROOPS} approaches you. Many of their comrades are not used to the heat of the desert, they say. They march after drinking wine through the evening but are not careful to take water through the day, as the sun beats down on them. They have seen soldiers collapse and die from such carelessness and ignorance." />
+    <string id="taom_inc_hammer_of_the_sun_all_opt1" text="Your soldiers will resent any curbs on their celebrations, even for their own health. Warn them but take no other precautions." />
+    <string id="taom_inc_hammer_of_the_sun_all_opt2" text="Tell your soldiers that there shall be no wine tonight, and none henceforth until they learn how to handle themselves in the desert." />
+    <string id="taom_inc_hammer_of_the_sun_all_opt3" text="Let them celebrate, but move slowly in the morning, pausing to make sure that every soldier drinks from their water-skin." />
+    <string id="taom_inc_hand_in_the_strongbox_all_title" text="Hand in the Strongbox" />
+    <string id="taom_inc_hand_in_the_strongbox_all_desc" text="Your clerk at your {WORKSHOP} in {TOWN} has caught one of your overseers skimming from the funds you use to buy raw materials. Luckily, little was taken, and the overseer readily confessed. How do you prevent this from happening in the future?" />
+    <string id="taom_inc_hand_in_the_strongbox_all_opt1" text="Make an example of the overseer. Hand them over to the town authorities and urge the full penalty: branding as a thief and exile from the town." />
+    <string id="taom_inc_hand_in_the_strongbox_all_opt2" text="Appeal to your workers' better natures. Plead for leniency for the overseer, and beg the others not to take advantage." />
+    <string id="taom_inc_hand_in_the_strongbox_all_opt3" text="Institute a complex scheme of bookkeeping, even though it will make purchases more onerous and slow down production." />
+    <string id="taom_inc_hand_in_the_strongbox_all_opt4" text="Treat all your workers as potential thieves, and have them searched coming and going from the workshop." />
+    <string id="taom_inc_haunted_dreams_all_title" text="Haunted Dreams" />
+    <string id="taom_inc_haunted_dreams_all_desc" text="You lie down for a well-deserved nap, but slip into an uneasy dream. You are sailing on a wind-tossed sea. A wave crashes on your bow, sending spray across the decks. You look closely and see that it is not water but blood sloshing around your feet. You stare out over the sea, and the breakers take on the forms of those you have slain in battle." />
+    <string id="taom_inc_haunted_dreams_all_opt1" text="Have I killed without good reason? I must repent! I shall choose the peaceful path. When there is one, that is..." />
+    <string id="taom_inc_haunted_dreams_all_opt2" text="To where do we sail on this sea of blood? To glory, that is where!" />
+    <string id="taom_inc_haunted_dreams_all_opt3" text="Dreams are but a passing madness. No power speaks to us in this way." />
+    <string id="taom_inc_heat_and_dust_all_title" text="Heat and Dust" />
+    <string id="taom_inc_heat_and_dust_all_desc" text="Your soldiers did not expect to spend so long in the desert. They complain that baggage they would gladly carry in normal times becomes a crushing burden when the blazing sun is high in the sky. They have found camels for sale in the markets and ask you to buy them to lighten their loads." />
+    <string id="taom_inc_heat_and_dust_all_opt1" text="Agree to buy the camels." />
+    <string id="taom_inc_heat_and_dust_all_opt2" text="Tell them that you need the money for other purposes." />
+    <string id="taom_inc_honor_the_slain_foe_free_title" text="Honor the Slain Foe" />
+    <string id="taom_inc_honor_the_slain_foe_free_desc" text="Your {CULTURE_NAME} troops ask to take charge of the {CULTURE_BURIAL_STYLE} of the {CULTURE_NAME} warriors in the enemy's ranks, saying they owe a duty to their kin even if those kin fought in a bad cause." />
+    <string id="taom_inc_honor_the_slain_foe_free_opt1" text="Refuse, knowing that separate rites will breed suspicion among the different peoples in your ranks." />
+    <string id="taom_inc_honor_the_slain_foe_free_opt2" text="Grant their request, as there is no shame in honoring a valiant foe." />
+    <string id="taom_inc_honor_the_slain_foe_shadow_title" text="Respect for the Fallen" />
+    <string id="taom_inc_honor_the_slain_foe_shadow_desc" text="Your {CULTURE_NAME} warriors ask to see to the {CULTURE_BURIAL_STYLE} of the {CULTURE_NAME} warriors in the enemy's ranks, saying they owe their kin that much even if those kin fought for the wrong side." />
+    <string id="taom_inc_honor_the_slain_foe_shadow_opt1" text="Refuse; separate rites would breed suspicion among the different tribes in your ranks." />
+    <string id="taom_inc_honor_the_slain_foe_shadow_opt2" text="Grant their request; a valiant foe has earned it." />
+    <string id="taom_inc_horsefly_plague_all_title" text="Horsefly Plague" />
+    <string id="taom_inc_horsefly_plague_all_desc" text="One of your riders reports that some horses seem strangely weak. You see their listless eyes and swollen bellies and recognize it: swamp fever. Horseflies spread this plague, and it will infect other animals unless the sick horse is killed." />
+    <string id="taom_inc_horsefly_plague_all_opt1" text="Isolate the infected horses at once to stop the spread" />
+    <string id="taom_inc_horsefly_plague_all_opt2" text="Order the infected horses put down to avoid further contamination" />
+    <string id="taom_inc_horsefly_plague_all_opt3" text="Ignore the outbreak and keep marching" />
+    <string id="taom_inc_hunters_paradise_all_title" text="Hunter's Paradise" />
+    <string id="taom_inc_hunters_paradise_all_desc" text="Your soldiers spot several deer on the outskirts of the village, a rare thing in a land where meat and hides are valuable. The villagers tell you there was an unusual crop of acorns this year, while fear of bandits has kept them from hunting as they normally would. They invite you to shoot a few deer, as there will be plenty to go around anyway and the beasts are trampling the crops." />
+    <string id="taom_inc_hunters_paradise_all_opt1" text="Free meat, a bit of fun and practice for your soldiers. Sound the hunting horn." />
+    <string id="taom_inc_hunters_paradise_all_opt2" text="A crowd of loud amateur hunters will scare the game and probably injure themselves. Let your scout bag an animal or two, while the rest of your company marches ahead." />
+    <string id="taom_inc_hunters_paradise_all_opt3" text="Hunting requires patience. You have real battles to fight." />
+    <string id="taom_inc_ice_march_all_title" text="Ice March" />
+    <string id="taom_inc_ice_march_all_desc" text="Now that the fighting has ended, you notice the weather has turned bitterly cold and a wind is rising. Soon after you return to the march, several of your soldiers have fallen behind. The rest are shivering in the wind and in no mood to wait. You can march on and hope the stragglers catch up, or set a slower pace." />
+    <string id="taom_inc_ice_march_all_opt1" text="Continue at a normal marching pace." />
+    <string id="taom_inc_ice_march_all_opt2" text="Slow down until the stragglers can catch up." />
+    <string id="taom_inc_ill_conceived_plans_all_title" text="Ill-Conceived Plans" />
+    <string id="taom_inc_ill_conceived_plans_all_desc" text="Several of your {TROOP_TYPE} have an idea for the next battle. They suggest hiding in a supply wagon and being left for the enemy to find and drag into camp, whereupon they will leap out and wreak havoc. They are very proud of their scheme, even though you can think of half a dozen reasons it will not work." />
+    <string id="taom_inc_ill_conceived_plans_all_opt1" text="Tell them that every people has its own legend about warriors hidden in unlikely places, and you cannot imagine them getting away with it." />
+    <string id="taom_inc_ill_conceived_plans_all_opt2" text="Let them test the plan. Buy a hide, sew them into it with their weapons, and gather the company to watch in amusement as they struggle free." />
+    <string id="taom_inc_ill_conceived_plans_all_opt3" text="Nod quickly as though you were not listening and move on to some other task." />
+    <string id="taom_inc_injury_accident_all_title" text="Injury Accident" />
+    <string id="taom_inc_injury_accident_all_desc" text="As you pass through the village streets, a dog dashes out from among some spectators and bites at the heels of one of your {CAVALRYMAN}'s horses, panicking it. The mount rears and gallops down the street, trampling a vegetable vendor who could not get out of its way. The vendor will probably walk with a limp hereafter, and the family demands compensation." />
+    <string id="taom_inc_injury_accident_all_opt1" text="No rider can control a mount that is under attack from a dog. Refuse." />
+    <string id="taom_inc_injury_accident_all_opt2" text="You brought your company into their village, and you must take responsibility." />
+    <string id="taom_inc_injury_accident_all_opt3" text="Tell your {CAVALRYMAN} to sort it out." />
+    <string id="taom_inc_intriguing_rumors_all_title" text="Intriguing Rumors" />
+    <string id="taom_inc_intriguing_rumors_all_desc" text="A stranger dressed as a servant of a noble house approaches you. &quot;I hear that you and {RIVALLORD.NAME} are not on the best of terms. Well, what can you expect from someone who cannot keep their own household in order? I was recently employed there, and I know the spouse was unusually close to a stable hand... I can spread the word, if you make it worth my while.&quot;" />
+    <string id="taom_inc_intriguing_rumors_all_opt1" text="You will not sully anyone's good name with an obviously false rumor." />
+    <string id="taom_inc_intriguing_rumors_all_opt2" text="People will believe the former servant of a noble house. The stranger's favor is worth a purse of {COIN} to you." />
+    <string id="taom_inc_intriguing_rumors_all_opt3" text="Crack a few jokes to your soldiers at {RIVALLORD.NAME}'s expense, but otherwise do nothing." />
+    <string id="taom_inc_jobs_for_the_lads_all_title" text="Jobs for the Locals" />
+    <string id="taom_inc_jobs_for_the_lads_all_desc" text="One prominent resident of {TOWN}, {ARTISAN_NAME}, approaches you. Your {WORKSHOP} has been hiring workers who have recently migrated in from the countryside. The resident asks that you dismiss them and take on some local youths from the back alleys. If you refuse, they will not answer for it when the carts carrying your shipments get snarled in tight gates, slowing down production." />
+    <string id="taom_inc_jobs_for_the_lads_all_opt1" text="Sadly bid farewell to the migrants and wish them well in future endeavors." />
+    <string id="taom_inc_jobs_for_the_lads_all_opt2" text="Tell {ARTISAN_NAME} to do their worst; you are not dismissing workers who have served you well." />
+    <string id="taom_inc_jobs_for_the_lads_all_opt3" text="Ask {ARTISAN_NAME} if you can make a sizeable contribution to the guild's feast and funeral fund." />
+    <string id="taom_inc_just_rewards_all_title" text="Just Rewards" />
+    <string id="taom_inc_just_rewards_all_desc" text="Your soldiers fought heroically in the last battle. As they help their wounded comrades back to camp and gather the slain, their weary faces sometimes turn to you with expectation. If ever there was a time to give them some extra recognition of their valor and sacrifice, this would be it." />
+    <string id="taom_inc_just_rewards_all_opt1" text="Reach into your treasury and grab great fistfuls of {COIN}, hurling it to your soldiers and praising them by name for their deeds." />
+    <string id="taom_inc_just_rewards_all_opt2" text="Give them an extra week's pay as a bonus, telling them they deserve far more but it is all you can afford." />
+    <string id="taom_inc_just_rewards_all_opt3" text="Gruffly tell them that you were pleased they did their duty." />
+    <string id="taom_inc_kannic_splendors_all_title" text="Buried Splendors" />
+    <string id="taom_inc_kannic_splendors_all_desc" text="One of your soldiers comes to you excitedly. A peddler in the marketplace sold them a map to a treasure buried by a long-dead sorcerer in a dry gully near here. They want a little time to check it out and promise you a fifth share of anything they find. You have heard tales of gold in ancient tombs hereabouts, but you would give a hundred to one odds that this leads to a grave pillaged centuries ago or someone's underground cistern, and the locals will not welcome a soldier smashing things up with pick and shovel." />
+    <string id="taom_inc_kannic_splendors_all_opt1" text="Tell them that no one sells maps to treasure they could just as easily dig up themselves." />
+    <string id="taom_inc_kannic_splendors_all_opt2" text="Indulge your soldier, and wait for the errand to be done." />
+    <string id="taom_inc_kannic_splendors_all_opt3" text="Tell them the old sorcerers sealed wights into their treasure chambers with the power to turn a soul's skin inside out, and you cannot possibly let them go." />
+    <string id="taom_inc_letter_of_reference_all_title" text="Letter of Reference" />
+    <string id="taom_inc_letter_of_reference_all_desc" text="As you pass through the market, {NOTABLE.NAME} asks for a minute of your time. A cousin of theirs is planning some business in {TOWN} and would like a letter of reference from you. You know next to nothing about the youth, although {NOTABLE.NAME} swears the cousin is honest and conscientious. You find you are receiving a number of these requests as your fame spreads." />
+    <string id="taom_inc_letter_of_reference_all_opt1" text="Write truthfully that you do not know much about the bearer of the letter, but they come from a good family." />
+    <string id="taom_inc_letter_of_reference_all_opt2" text="Write effusively about the bearer's qualities." />
+    <string id="taom_inc_letter_of_reference_all_opt3" text="Tell {NOTABLE.NAME} that you will write whatever is wanted, for the proper price." />
+    <string id="taom_inc_letter_of_reference_all_opt4" text="Upbraid {NOTABLE.NAME} in the street for all to hear, for daring to presume you would recommend anyone you do not know." />
+    <string id="taom_inc_lice_and_fleas_all_title" text="Lice and Fleas" />
+    <string id="taom_inc_lice_and_fleas_all_desc" text="Lice are part of military life, but several of your soldiers are crawling with the vermin. Perhaps they are especially fierce in these parts, or perhaps they thrive in this weather. You fear they will spread camp fever or worse." />
+    <string id="taom_inc_lice_and_fleas_all_opt1" text="Force the afflicted to shave every strand of their hair and beard." />
+    <string id="taom_inc_lice_and_fleas_all_opt2" text="Make your soldiers go through the laborious work of picking their bodies and clothes clean." />
+    <string id="taom_inc_lice_and_fleas_all_opt3" text="Tell your soldiers to give themselves a good scratch and keep marching." />
+    <string id="taom_inc_local_hero_all_title" text="A Wedding Blessing" />
+    <string id="taom_inc_local_hero_all_desc" text="As you prepare to leave the village, the elder approaches you. A young relative of the elder is to be married, and it would be a great honor if a warrior of your renown would bless the couple. Your soldiers suppress grins and jostle each other, and you know they are looking forward to the chance to get royally drunk." />
+    <string id="taom_inc_local_hero_all_opt1" text="Accept the invitation and let your soldiers have their fun." />
+    <string id="taom_inc_local_hero_all_opt2" text="Accept the invitation, offering a handsome gift to the couple." />
+    <string id="taom_inc_local_hero_all_opt3" text="Apologize, even though it will disappoint your soldiers." />
+    <string id="taom_inc_love_marriage_all_title" text="A Love Match" />
+    <string id="taom_inc_love_marriage_all_desc" text="One of your {KNIGHT} asks you for a favor. Their daughter plans to marry someone from the back alleys of this town with a reputation as a no-good layabout. Permission has been refused, but they ask you to do what you can to make sure the two do not elope." />
+    <string id="taom_inc_love_marriage_all_opt1" text="Let them marry. Love must triumph over a parent's pride." />
+    <string id="taom_inc_love_marriage_all_opt2" text="Do your best to explain to the young one that marriages are affairs of the head, not of the heart, and that they had better think of their future and their children's and not elope." />
+    <string id="taom_inc_love_marriage_all_opt3" text="Order your soldiers to give the upstart a sound beating. Who do they think they are, the hero of some foolish romantic song?" />
+    <string id="taom_inc_mad_dog_all_title" text="Mad Dog" />
+    <string id="taom_inc_mad_dog_all_desc" text="Your soldiers are very proud of you, perhaps too proud. Every time they go into town, they spread exaggerated tales of your recklessness in battle. You imagine this could win you a few admiring recruits, but more and more you catch a look of fear or distrust, as though you were a wild beast or a monster." />
+    <string id="taom_inc_mad_dog_all_opt1" text="Let the tales spread! Sanity and caution do not inspire legend" />
+    <string id="taom_inc_mad_dog_all_opt2" text="In a towering rage, tell your soldiers that you will not tolerate lies of any sort." />
+    <string id="taom_inc_mad_dog_all_opt3" text="Try to play down the image of a raving lunatic by being as friendly as possible on your next visit to town." />
+    <string id="taom_inc_market_manipulation_all_title" text="Rigging the Market" />
+    <string id="taom_inc_market_manipulation_all_desc" text="As you come into town, the merchant {MERCHANT_NAME} makes you an offer. Local merchants are on edge awaiting an incoming caravan from {PLACE}. If you claim that you found its wreckage, looted by bandits, the prices of goods would rise considerably. The merchant offers to pay you 1000 in {COIN}, in addition to whatever extra you can make by selling your own wares once the prices rise." />
+    <string id="taom_inc_market_manipulation_all_opt1" text="Accept, but leave enough room for doubt in your account that it won't look too bad if the caravan turns up." />
+    <string id="taom_inc_market_manipulation_all_opt2" text="Say you will swear up and down that you saw the wreckage, damaging your reputation, but demand 2000 in {COIN} instead." />
+    <string id="taom_inc_market_manipulation_all_opt3" text="Erupt in anger for all to see, and curse {MERCHANT} for taking you for a base liar." />
+    <string id="taom_inc_market_manipulation_all_opt4" text="Take a pass on the matter." />
+    <string id="taom_inc_mining_all_title" text="Mining" />
+    <string id="taom_inc_mining_all_desc" text="After studying the ground around {FORTRESS_NAME}, you think conditions might suit mining: digging a tunnel under a wall, then collapsing it. This can open a breach but is slow and risky. If you hit rock underground, your efforts go to waste. If the ground is too soft, the tunnel may collapse and bury your soldiers. Most troops are reluctant to spend time in dark, cramped tunnels unless they are paid extra, or forced." />
+    <string id="taom_inc_mining_all_opt1" text="Double the pay of any soldiers willing to dig the mine, and tunnel carefully." />
+    <string id="taom_inc_mining_all_opt2" text="Tunnel quickly, threatening to execute anyone who refuses for insubordination." />
+    <string id="taom_inc_mining_all_opt3" text="Rely on the usual methods." />
+    <string id="taom_inc_misplaced_vengeance_all_title" text="Misplaced Vengeance" />
+    <string id="taom_inc_misplaced_vengeance_all_desc" text="Throughout your visit to {VILLAGE}, the villagers were worried that the enemy who sacked {LOOTED_VILLAGE} might be sending patrols their way. As you leave, you find out that their fears were not misplaced. The first thing you see is a flight of ravens in the sky. Your soldiers begin to mutter, but soon they come across a sight that silences them: a pile of burned corpses, stacked by a crossroad, left by the forces of {ENEMY} as their calling card. You press on, but soon notice your soldiers eyeing your prisoners. The prisoners may not have been involved in what happened in {LOOTED_VILLAGE}, but you doubt your soldiers care much." />
+    <string id="taom_inc_misplaced_vengeance_all_opt1" text="Take a brief walk to clear your head, and when you come back to find the prisoners gone, do not ask questions." />
+    <string id="taom_inc_misplaced_vengeance_all_opt2" text="Tell your soldiers that the prisoners must be kept safe and that you will hold them responsible for anything that happens." />
+    <string id="taom_inc_nearly_a_gift_horse_all_title" text="Nearly a Gift Horse" />
+    <string id="taom_inc_nearly_a_gift_horse_all_desc" text="As you leave {VILLAGE_NAME}, a scraggly youth waves to attract your attention. The youth leads a magnificent {RARE_HORSE} and says it can be yours for a mere 500 in {COIN}. The seller claims to have found it wandering on a heath, almost dead from exhaustion and neglect, and to have nursed it back to health. The seller will not go into town, fearing an unfair accusation of theft." />
+    <string id="taom_inc_nearly_a_gift_horse_all_opt1" text="Plausible enough, and you have no time to check the provenance of every bargain you find. Buy the horse!" />
+    <string id="taom_inc_nearly_a_gift_horse_all_opt2" text="A likely story... Place the seller under arrest and send word to the authorities of {TOWN_NAME}, who have the time to sort things out." />
+    <string id="taom_inc_nearly_a_gift_horse_all_opt3" text="You are not sure you trust the seller, but you will not hand them to officials who might just hang them and seize the horse themselves. Go on your way." />
+    <string id="taom_inc_nearly_a_gift_horse_all_opt4" text="Take the horse without paying. Tell the seller that thieves have no right to complain of theft." />
+    <string id="taom_inc_no_country_for_the_afflicted_free_title" text="No Welcome for the Afflicted" />
+    <string id="taom_inc_no_country_for_the_afflicted_free_desc" text="As you prepare to leave, a delegation of townsfolk approaches you. A band of the sick has camped before the walls and begs passers-by for alms. The townsfolk fear the sickness will spread and, at any rate, say the beggars are frightening away customers." />
+    <string id="taom_inc_no_country_for_the_afflicted_free_opt1" text="Tell the townsfolk that their compassion is being tested before {GODS}, and that they should treat the sick with kindness." />
+    <string id="taom_inc_no_country_for_the_afflicted_free_opt2" text="Give the sick some {COIN} and food on the condition that they seek a more welcoming town elsewhere." />
+    <string id="taom_inc_no_country_for_the_afflicted_free_opt3" text="Drive the sick away, telling them they must have wronged the world grievously to be so afflicted." />
+    <string id="taom_inc_no_country_for_the_afflicted_free_opt4" text="Do not get involved." />
+    <string id="taom_inc_no_country_for_the_afflicted_shadow_title" text="No Place for the Sick" />
+    <string id="taom_inc_no_country_for_the_afflicted_shadow_desc" text="As you make ready to leave, a delegation of townsfolk comes to you. A pack of the sick has camped before the walls, begging for scraps. The townsfolk fear the sickness will spread and say the beggars are scaring off trade." />
+    <string id="taom_inc_no_country_for_the_afflicted_shadow_opt1" text="Order the townsfolk to leave the sick in peace and treat them with kindness." />
+    <string id="taom_inc_no_country_for_the_afflicted_shadow_opt2" text="Give the sick some {COIN} and food on the condition that they find a more welcoming town elsewhere." />
+    <string id="taom_inc_no_country_for_the_afflicted_shadow_opt3" text="Drive the sick away, telling them only the weak fall to such afflictions." />
+    <string id="taom_inc_no_country_for_the_afflicted_shadow_opt4" text="Do not get involved." />
+    <string id="taom_inc_no_mood_for_mercy_free_title" text="No Mood for Mercy" />
+    <string id="taom_inc_no_mood_for_mercy_free_desc" text="It was a hard-fought battle, and among your fallen is a young, good-natured {TROOP_TYPE} who kept the spirits of their comrades up in hard times. Your soldiers' faces are grim as they go out to collect the wounded of both sides. You can tell that, if they have their way, few wounded enemies will be brought back to camp alive as prisoners." />
+    <string id="taom_inc_no_mood_for_mercy_free_opt1" text="Demand that your soldiers respect the customs of war and tend to those who gave quarter." />
+    <string id="taom_inc_no_mood_for_mercy_free_opt2" text="Remind your soldiers that war is war, the {TROOP_TYPE} knew the risks, and prisoners bring ransoms." />
+    <string id="taom_inc_no_mood_for_mercy_free_opt3" text="Tell your soldiers they may avenge their comrade as they see fit." />
+    <string id="taom_inc_no_mood_for_mercy_shadow_title" text="No Mood for Mercy" />
+    <string id="taom_inc_no_mood_for_mercy_shadow_desc" text="It was a hard-fought battle, and among your fallen is a young, cheerful {TROOP_TYPE} who kept the spirits of their comrades up in hard times. Your warriors' faces are grim as they go out to collect the wounded of both sides. You can tell that, if they have their way, few wounded enemies will be dragged back to camp alive as captives." />
+    <string id="taom_inc_no_mood_for_mercy_shadow_opt1" text="Order your warriors to spare those who yielded and tend to them." />
+    <string id="taom_inc_no_mood_for_mercy_shadow_opt2" text="Remind your warriors that war is war, the {TROOP_TYPE} knew the risks, and captives bring a price." />
+    <string id="taom_inc_no_mood_for_mercy_shadow_opt3" text="Tell your warriors they can settle the score for their fallen comrade as they like." />
+    <string id="taom_inc_no_time_to_mourn_all_title" text="No Time to Mourn" />
+    <string id="taom_inc_no_time_to_mourn_all_desc" text="It is time to bury your dead, but the ground is frozen solid and the wood from nearby trees is too wet to make a proper pyre. You can give the bodies a hasty burial in a gully, even though wolves or other beasts may find them, or carry the bodies with you and bury them as soon as you can." />
+    <string id="taom_inc_no_time_to_mourn_all_opt1" text="Carry the bodies with you until you find dry wood or softer ground" />
+    <string id="taom_inc_no_time_to_mourn_all_opt2" text="Cover the bodies as best you can and hope for the best" />
+    <string id="taom_inc_nomads_wish_to_settle_all_title" text="Nomads Seek a Home" />
+    <string id="taom_inc_nomads_wish_to_settle_all_desc" text="A desperate band of nomads has arrived at your village, seeking a place to settle down. Their herds were ravaged by a sickness, they say, and they are ready to take up farming or work as laborers. Otherwise, they must starve or give themselves to another tribe as servants. The villagers are skeptical. Nomads are too lazy to be farmers, they say, preferring horse theft and feuds." />
+    <string id="taom_inc_nomads_wish_to_settle_all_opt1" text="Welcome them with open arms and a small donation to buy plots of land for their homes." />
+    <string id="taom_inc_nomads_wish_to_settle_all_opt2" text="Sternly instruct them to respect the traditions of settled life, even though the cold welcome might scare some away." />
+    <string id="taom_inc_nomads_wish_to_settle_all_opt3" text="Agree with the villagers that nomads are more trouble than they are worth." />
+    <string id="taom_inc_occupational_safety_all_title" text="Occupational Safety" />
+    <string id="taom_inc_occupational_safety_all_desc" text="Business is good at your {WORKSHOP} in {TOWN}, but in the rush to keep up with demand the usual precautions are being skipped. {INJURY_TEXT} The worker will live, but is unlikely to do skilled work again, and the rest of the workers fear future accidents." />
+    <string id="taom_inc_occupational_safety_all_opt1" text="Pay the injured worker a pension and order your supervisors to take more care, even if it slows down production." />
+    <string id="taom_inc_occupational_safety_all_opt2" text="You will not pay for another's clumsiness. Let work go on at the same pace." />
+    <string id="taom_inc_occupational_safety_all_opt3" text="As on the battlefield, so on the workshop floor. Let each team work at its own pace, earning bonuses for output but taking responsibility for injuries." />
+    <string id="taom_inc_preemptive_work_all_title" text="Preemptive Work" />
+    <string id="taom_inc_preemptive_work_all_desc" text="In your absence, several families in your district have been hard at work draining a marsh and turning it into a field. The survey records in your treasury however show clearly that the marsh is part of your domain. They almost certainly did not know this, but you are entitled to claim the field or charge them for working it." />
+    <string id="taom_inc_preemptive_work_all_opt1" text="Transfer ownership to the farmers to encourage such enterprise, even if others may take advantage of you in the future." />
+    <string id="taom_inc_preemptive_work_all_opt2" text="Maintain your claim to the land, but allow the farmers to use it for only a token rent." />
+    <string id="taom_inc_preemptive_work_all_opt3" text="Demand the land for yourself." />
+    <string id="taom_inc_purebred_horse_all_title" text="A Purebred Horse" />
+    <string id="taom_inc_purebred_horse_all_desc" text="As you leave the village, one of your riders proudly shows you a new horse bought from a trader. It may not be the fastest beast on four legs, the rider says, but it is strong and spirited; they saw it fighting another of the trader's horses. You look the beast over and see that your rider was sold a mule, its ears cleverly cropped to look like a horse's. The creature is strong enough but far too stubborn to serve as a cavalry mount. Your rider will be the laughingstock of your company for weeks." />
+    <string id="taom_inc_purebred_horse_all_opt1" text="Give the rider one of your own horses, add the mule to your pack train, and tell them to come to you before making any more purchases." />
+    <string id="taom_inc_purebred_horse_all_opt2" text="Your company could use a laugh. Let the rider show off the prize and take the humiliation, even if it is enough to drive them to desert." />
+    <string id="taom_inc_purebred_horse_all_opt3" text="Tell the rider curtly what happened and that they must get the old mount back from the trader, even if it costs them some {COIN}." />
+    <string id="taom_inc_respect_for_the_slain_all_title" text="Respect for the Slain" />
+    <string id="taom_inc_respect_for_the_slain_all_desc" text="Throughout your visit to {VILLAGE}, one of your older {TROOP_TYPE} seems moody and downcast. As you march out, the old soldier suddenly stops, stares at a roadside stall, then breaks from your column and starts shouting at the vendor. The story tumbles out. They fought in a battle here against a {NEAREST_OTHER_CULTURE} host, and the vendor is selling scraps of metal clearly looted from the graves of the dead." />
+    <string id="taom_inc_respect_for_the_slain_all_opt1" text="Buy what old helmets and shield bosses you can and let your soldier build a small memorial on the battlefield, even though you know it will soon be looted afresh." />
+    <string id="taom_inc_respect_for_the_slain_all_opt2" text="Do you not loot whatever you can from the dead after your victories? Tell your soldier to save that anger for wrongs done to the living." />
+    <string id="taom_inc_respect_for_the_slain_all_opt3" text="Erupt in fury at the vendor and accuse them of grave robbing. The thefts will probably not stop, but your soldiers will be pleased." />
+    <string id="taom_inc_riddles_on_the_road_all_title" text="Riddles on the Road" />
+    <string id="taom_inc_riddles_on_the_road_all_desc" text="As you leave the village, an old wanderer in rags grabs hold of your sleeve and barks that you must tell what tale the sword tells. Your company gathers in to see whether you will humor this seemingly mad hermit." />
+    <string id="taom_inc_riddles_on_the_road_all_opt1" text="That steel is forged from iron, and long hard marches breed tough warriors." />
+    <string id="taom_inc_riddles_on_the_road_all_opt2" text="That a sword is all you need, because if you own one, you can take whatever else you need from those without." />
+    <string id="taom_inc_riddles_on_the_road_all_opt3" text="That the force of the blade lies only in the hand that wields it." />
+    <string id="taom_inc_riddles_on_the_road_all_opt4" text="Laugh madly, tell the wanderer to answer it themselves, and deal a slice that draws blood." />
+    <string id="taom_inc_right_of_pillage_free_title" text="Right of Plunder" />
+    <string id="taom_inc_right_of_pillage_free_desc" text="As you prepare to march from newly captured {TOWN_NAME}, your soldiers stop you. They shed their blood in your war, and you denied them the customary right to sack the town. They say that if you will not let them take their reward from the enemy, you should reward them from your own purse." />
+    <string id="taom_inc_right_of_pillage_free_opt1" text="Let your soldiers go back and sack the town while it is still defenseless" />
+    <string id="taom_inc_right_of_pillage_free_opt2" text="Pay them yourself" />
+    <string id="taom_inc_right_of_pillage_free_opt3" text="Punish the troublemakers for stirring up mutiny" />
+    <string id="taom_inc_right_of_pillage_free_opt4" text="Remind your soldiers that mercy to the innocent is a duty owed to {GODS}" />
+    <string id="taom_inc_right_of_pillage_shadow_title" text="Right of Plunder" />
+    <string id="taom_inc_right_of_pillage_shadow_desc" text="As you prepare to march from newly taken {TOWN_NAME}, your soldiers block the road. They bled for your war, and you denied them their plunder. They say that if you will not let them loot the enemy, you can pay them from your own purse." />
+    <string id="taom_inc_right_of_pillage_shadow_opt1" text="Let your soldiers go back and sack the town while it is still defenseless" />
+    <string id="taom_inc_right_of_pillage_shadow_opt2" text="Pay them yourself" />
+    <string id="taom_inc_right_of_pillage_shadow_opt3" text="Punish the troublemakers for stirring up mutiny" />
+    <string id="taom_inc_right_of_pillage_shadow_opt4" text="Order your soldiers to spare the townsfolk: those who did not fight do not deserve the sword" />
+    <string id="taom_inc_rooster_theft_all_title" text="The Stolen Rooster" />
+    <string id="taom_inc_rooster_theft_all_desc" text="As you leave, a villager runs after you accusing one of your soldiers of stealing a rooster. A few squawks silence the culprit's attempt to deny the crime. Honor requires you to uphold the laws of the land, but your soldiers expect a generous {RANK} to value those who shed blood for {PRONOUN} over those who do not." />
+    <string id="taom_inc_rooster_theft_all_opt1" text="Return the rooster and have the thief whipped." />
+    <string id="taom_inc_rooster_theft_all_opt2" text="Tell the villager that the rooster is just part of the debt owed to their protectors." />
+    <string id="taom_inc_rooster_theft_all_opt3" text="Throw the villager some {COIN} in compensation." />
+    <string id="taom_inc_saint_of_the_woods_free_title" text="The Hermit of the Woods" />
+    <string id="taom_inc_saint_of_the_woods_free_desc" text="As you depart the scene of your victory, a figure in plain white robes emerges from a nearby wood. The stranger says you owe your victory to the aid of a healer and wanderer from a century ago, who still helps those who fight in a just cause, and asks that you give half the spoils to {HOLY_PLACE} in gratitude, where it will be used to feed the poor." />
+    <string id="taom_inc_saint_of_the_woods_free_opt1" text="Give the spoils of battle as the stranger asks." />
+    <string id="taom_inc_saint_of_the_woods_free_opt2" text="Declare that you owe your victory to no wanderer but to your soldiers, and give them the spoils." />
+    <string id="taom_inc_saint_of_the_woods_free_opt3" text="Declare that you owe your victory to your own right arm, and keep the spoils." />
+    <string id="taom_inc_saint_of_the_woods_free_opt4" text="Fall on your knees in tears, repent of your wrongs, and leave a huge gift." />
+    <string id="taom_inc_saint_of_the_woods_shadow_title" text="The Spirit of the Woods" />
+    <string id="taom_inc_saint_of_the_woods_shadow_desc" text="As you depart the scene of your victory, a gaunt figure in black rags creeps out of a nearby wood. The figure says you owe your victory to the hunger of a war-spirit from a century ago, who still favors those who fight for {GODS}, and demands half the plunder for a blood altar in thanks, where it will be used to feed the faithful." />
+    <string id="taom_inc_saint_of_the_woods_shadow_opt1" text="Give the plunder to the altar, to feed the starving camp followers who gather there." />
+    <string id="taom_inc_saint_of_the_woods_shadow_opt2" text="Declare that you owe your victory to no spirit but to your warriors, and give them the plunder." />
+    <string id="taom_inc_saint_of_the_woods_shadow_opt3" text="Declare that you owe your victory to your own strong arm, and keep the plunder." />
+    <string id="taom_inc_saint_of_the_woods_shadow_opt4" text="Fall on your knees before the altar, beg pardon for the lives you took, and leave a huge offering." />
+    <string id="taom_inc_sandstorm_warning_all_title" text="Sandstorm Warning" />
+    <string id="taom_inc_sandstorm_warning_all_desc" text="As you set out again after the battle, you feel a few scattered drops of rain. Then there is a rush of wind, and a wall of dust engulfs you. The blowing grains sting your face, and you can see but a few arms' lengths ahead. You know how easily soldiers get lost in the notorious sandstorms of the wastes, only to be found later dead of thirst or buried in a dune." />
+    <string id="taom_inc_sandstorm_warning_all_opt1" text="Wait briefly in the lee of a dune until the wind eases up, then press cautiously ahead." />
+    <string id="taom_inc_sandstorm_warning_all_opt2" text="Keep marching, even though there is a good chance some of your soldiers might be separated." />
+    <string id="taom_inc_secession_of_the_plebs_all_title" text="The Workers Walk Out" />
+    <string id="taom_inc_secession_of_the_plebs_all_desc" text="Trade in {TOWN_NAME} has been booming, and prices and wages are rising. The workers at your {WORKSHOP} have taken notice. Your overseer reports that they have all refused to come in until they get a raise. Plenty of hungry mouths and willing hands remain in town, but the current workers might cause trouble if they are replaced." />
+    <string id="taom_inc_secession_of_the_plebs_all_opt1" text="Chide them gently for walking off the job before coming to you first, because of course you will raise their wages." />
+    <string id="taom_inc_secession_of_the_plebs_all_opt2" text="Sit down with them and negotiate a mutual understanding." />
+    <string id="taom_inc_secession_of_the_plebs_all_opt3" text="Dismiss the lot of them, hire new workers, and post some soldiers outside to protect your shop." />
+    <string id="taom_inc_servants_of_mercy_all_title" text="Servants of Mercy" />
+    <string id="taom_inc_servants_of_mercy_all_desc" text="As the dust of battle settles, you see a band of healers tending the wounded. They say they are the Servants of Hope, wandering folk pledged to help the afflicted in the hope of winning mercy from {GODS}. They offer to travel with your company for a few days and tend your wounded, asking nothing in return." />
+    <string id="taom_inc_servants_of_mercy_all_opt1" text="Tell the healers they will slow you down, and your wounded can mend on their own." />
+    <string id="taom_inc_servants_of_mercy_all_opt2" text="Accept the healers' help." />
+    <string id="taom_inc_singing_for_supper_all_title" text="Singing for Supper" />
+    <string id="taom_inc_singing_for_supper_all_desc" text="A wandering bard offers to compose an epic ballad about your heroic deeds, which could raise your renown for a little coin. Do you accept the offer, and if so, do you give any guidance on what to sing?" />
+    <string id="taom_inc_singing_for_supper_all_opt1" text="Let the bard do it and reward them generously, but tell them to describe your losses and faults as well." />
+    <string id="taom_inc_singing_for_supper_all_opt2" text="You do not need a bard to recount your heroic deeds." />
+    <string id="taom_inc_singing_for_supper_all_opt3" text="Shower the bard with {COIN} and tell them to feel free to embellish your story as they see fit." />
+    <string id="taom_inc_singing_for_supper_all_opt4" text="Tragic tales are always the most popular. Make sure the bard leaves out neither the doom that sits on your shoulder, nor your bouts of madness, nor {HOLY_PERSON} who foretold your terrible but heroic death." />
+    <string id="taom_inc_sleeping_sentry_all_title" text="Sleeping Sentry" />
+    <string id="taom_inc_sleeping_sentry_all_desc" text="One of your {RECRUIT} fell asleep on guard. The newcomer is not popular, and your soldiers are angry. The sleeper put their lives at risk, and they demand the sentry be handed over to face the old punishment: to run a gauntlet of soldiers with sticks, an ordeal that often ends in death." />
+    <string id="taom_inc_sleeping_sentry_all_opt1" text="Force the recruit to run the gauntlet." />
+    <string id="taom_inc_sleeping_sentry_all_opt2" text="Tell your soldiers to be forgiving, as they were once recruits themselves." />
+    <string id="taom_inc_soldier_in_debt_all_title" text="Soldier in Debt" />
+    <string id="taom_inc_soldier_in_debt_all_desc" text="As you leave town, a merchant approaches you with a document showing that one of your {TROOP_TYPE} took out a loan, to be repaid on departure with a quarter part as interest. The soldier shrugs, calls the merchant a thief for lending at such ruinous rates, and says the money was lost gambling anyway." />
+    <string id="taom_inc_soldier_in_debt_all_opt1" text="Force your soldier to repay the loan with full interest." />
+    <string id="taom_inc_soldier_in_debt_all_opt2" text="Tell the merchant to count themselves lucky not to be chased out of camp for gouging your soldiers." />
+    <string id="taom_inc_soldier_in_debt_all_opt3" text="Pay back the loan from your own purse, even if you earn a name for being easily played." />
+    <string id="taom_inc_solider_is_wanted_criminal_all_title" text="Soldier Wanted for Murder" />
+    <string id="taom_inc_solider_is_wanted_criminal_all_desc" text="On your way out of the village, a delegation led by the elder approaches you. They point to a {TROOP_TYPE} in your ranks, a good warrior but none too outgoing. They say the soldier used to farm in this village, but fled after killing a neighbor in a quarrel over boundary stones. The accused snaps back with sudden vehemence: the victim was a cheat, and deserved what came. By law, murder requires the death penalty, though custom allows blood money to be paid instead." />
+    <string id="taom_inc_solider_is_wanted_criminal_all_opt1" text="Your {TROOP_TYPE} confessed. There is no option but to let the law take its course." />
+    <string id="taom_inc_solider_is_wanted_criminal_all_opt2" text="Tell the villagers that they will have to accept blood money, even though they would prefer vengeance." />
+    <string id="taom_inc_solider_is_wanted_criminal_all_opt3" text="Tell the villagers that they will need to wait until the next life for justice, because you need your warrior in this one." />
+    <string id="taom_inc_sorrows_of_war_free_title" text="Sorrows of War" />
+    <string id="taom_inc_sorrows_of_war_free_desc" text="As you leave {TOWN_NAME}, a young woman throws herself in front of you. She raises her face to the sky, tears at her hair, and wails that her young husband took up arms for you and was slain in battle. &quot;You took him from me!&quot; she screams. It is not clear what she wants." />
+    <string id="taom_inc_sorrows_of_war_free_opt1" text="Tell her, as soberly as you can, that her husband gave his life for a worthy cause. Hand her a purse of 100 {COIN}, and say you are sure he would be glad if she wed again, as long as he remains in her memory." />
+    <string id="taom_inc_sorrows_of_war_free_opt2" text="Dismount, burst into tears, take her hands in yours and say that every life lost in your service tears at your heart, and that you want nothing more than for these wars to end." />
+    <string id="taom_inc_sorrows_of_war_free_opt3" text="Tell her that all must bear their fate with dignity, for such is the will of {GODS}." />
+    <string id="taom_inc_sorrows_of_war_free_opt4" text="Have your purser speak to her at length about what she might need, as you keep your distance." />
+    <string id="taom_inc_sorrows_of_war_shadow_title" text="Sorrows of War" />
+    <string id="taom_inc_sorrows_of_war_shadow_desc" text="As you leave {TOWN_NAME}, a young woman blocks your path. She raises her face to the sky, tears at her hair, and wails that her young husband marched with you and was slain in battle. &quot;You took him from me!&quot; she screams. It is not clear what she wants." />
+    <string id="taom_inc_sorrows_of_war_shadow_opt1" text="Tell her gruffly that her husband fell in service to {GODS}. Toss her a purse of 100 {COIN}, and say that he would want her to wed again, as long as she remembers him." />
+    <string id="taom_inc_sorrows_of_war_shadow_opt2" text="Dismount, take her hands in yours and say that every life lost in your service weighs on you, and that you want nothing more than for these wars to end." />
+    <string id="taom_inc_sorrows_of_war_shadow_opt3" text="Tell her to bear her loss in silence; such is the will of {GODS}." />
+    <string id="taom_inc_sorrows_of_war_shadow_opt4" text="Have your purser speak to her at length about what she might need, as you keep your distance." />
+    <string id="taom_inc_souvenirs_free_title" text="Souvenirs" />
+    <string id="taom_inc_souvenirs_free_desc" text="Some time recently, you are not sure exactly when, your soldiers started a new custom after battle: going about the field collecting grisly trophies from the slain. Now you cannot help noticing these prizes dangling from their belts or from saddle straps." />
+    <string id="taom_inc_souvenirs_free_opt1" text="Tell your soldiers as best you can that, while you respect their spirit, this will frighten local farmers who do not understand warriors' ways." />
+    <string id="taom_inc_souvenirs_free_opt2" text="Take a lively interest in each of these trophies, asking your soldiers at which battle and from which fallen foe they were taken." />
+    <string id="taom_inc_souvenirs_free_opt3" text="Harangue your soldiers for their barbarism, and tell them to honor rather than mock their fallen foes." />
+    <string id="taom_inc_souvenirs_free_opt4" text="Pretend you saw nothing." />
+    <string id="taom_inc_souvenirs_shadow_title" text="Trophies" />
+    <string id="taom_inc_souvenirs_shadow_desc" text="Some time recently, you are not sure exactly when, your warriors started picking over the field after each battle for grisly trophies from the slain. Now you cannot help noticing the prizes dangling from their belts and from saddle straps." />
+    <string id="taom_inc_souvenirs_shadow_opt1" text="Tell your warriors as best you can that, while you like their spirit, this will frighten local farmers who do not understand warriors' ways." />
+    <string id="taom_inc_souvenirs_shadow_opt2" text="Take a lively interest in each of these trophies, asking your warriors at which fight and from which fallen foe they were taken." />
+    <string id="taom_inc_souvenirs_shadow_opt3" text="Rebuke your warriors for their crude mockery, and tell them a fallen foe has earned respect." />
+    <string id="taom_inc_souvenirs_shadow_opt4" text="Pretend you saw nothing." />
+    <string id="taom_inc_speculative_investment_all_title" text="Speculative Investment" />
+    <string id="taom_inc_speculative_investment_all_desc" text="You strike up a conversation with a trader in town who is desperate for news of the wars. When you mention the looting of {VILLAGE_NAME}, the trader makes a proposition. The price of grain will almost certainly rise, and the trader means to buy up food now and sell it when hunger hits. Money is needed, so you are offered {OTHER_GOOD} at far below their market value of 1000 in {COIN}, if you keep this to yourself." />
+    <string id="taom_inc_speculative_investment_all_opt1" text="All is fair in trade and war. You accept the deal." />
+    <string id="taom_inc_speculative_investment_all_opt2" text="Tell the trader quietly that you will not profit from the misery of others." />
+    <string id="taom_inc_speculative_investment_all_opt3" text="Denounce the trader angrily in public as a food hoarder, so that word of your compassion and mercy gets around." />
+    <string id="taom_inc_spoiled_food_supplies_all_title" text="Spoiled Food Supplies" />
+    <string id="taom_inc_spoiled_food_supplies_all_desc" text="A band of your soldiers comes to you. They show you a heel of bread from your stores, crawling with maggots. A piece of dried meat is streaked with mold. Your quartermaster seems to have packed the goods carelessly, letting damp and vermin get inside." />
+    <string id="taom_inc_spoiled_food_supplies_all_opt1" text="Money is tight and you have eaten worse in your time. Tell your soldiers to think of it as seasoning." />
+    <string id="taom_inc_spoiled_food_supplies_all_opt2" text="Order your soldiers to throw away the spoiled food." />
+    <string id="taom_inc_spoiled_food_supplies_all_opt3" text="Punish the quartermaster for packing it badly, and take the cost of new stores out of the quartermaster's pay. Discipline must prevail." />
+    <string id="taom_inc_spoiled_food_supplies_all_opt4" text="Wolf down the food yourself and smack your lips, telling your company they are lucky to have such fine rations." />
+    <string id="taom_inc_successful_harvest_all_title" text="Successful Harvest" />
+    <string id="taom_inc_successful_harvest_all_desc" text="An early thaw and a warm spring have brought a bumper crop, which the prayers of the villagers and the efforts of the local cats have kept safe from rats and birds. Such bounty is rare. What will you do?" />
+    <string id="taom_inc_successful_harvest_all_opt1" text="Feast! Give thanks to {GODS} and the spirits of the land, and make merry" />
+    <string id="taom_inc_successful_harvest_all_opt2" text="Encourage the farmers to sell the crops and make much-needed improvements to irrigation and roads" />
+    <string id="taom_inc_successful_harvest_all_opt3" text="Go through your accounts to see who might owe you back dues" />
+    <string id="taom_inc_suitable_boy_all_title" text="A Suitable Match" />
+    <string id="taom_inc_suitable_boy_all_desc" text="As you leave the village, a young villager approaches you carrying a months-old baby, surrounded by relatives. They point at one of your soldiers and say that this soldier is the baby's parent, and should stay here and wed. The soldier, strong but not good with words, is too flustered to speak. You can't exactly recall whether you passed through here a year ago or not." />
+    <string id="taom_inc_suitable_boy_all_opt1" text="Tell the soldier to search their conscience and do what is right, under the eyes of {GODS}." />
+    <string id="taom_inc_suitable_boy_all_opt2" text="Congratulate the soldier on finding a spouse and throw the couple a purse of {COIN} as a wedding gift." />
+    <string id="taom_inc_suitable_boy_all_opt3" text="Give your blessing to the marriage and hurl huge handfuls of {COIN} to the villagers, declaring that this will be a day that all shall remember." />
+    <string id="taom_inc_suitable_boy_all_opt4" text="Tell the villagers to get themselves a plough horse instead of trying to poach one of your soldiers." />
+    <string id="taom_inc_swaggering_shield_brothers_all_title" text="Swaggering Sellswords" />
+    <string id="taom_inc_swaggering_shield_brothers_all_desc" text="You are approached by a pair of sellswords. They are anxious to fight for you and ask only that you pay them a token sum. They tell you that a commander like you deserves the services of warriors such as themselves, which is praise to you but a slight to the rest of your company. One of your soldiers tells you these two must have broken their oaths to their old band, or why else would they be so eager to join you?" />
+    <string id="taom_inc_swaggering_shield_brothers_all_opt1" text="Take them into your company. Your soldiers will need to bear any insult." />
+    <string id="taom_inc_swaggering_shield_brothers_all_opt2" text="Tell them that you believe them to be oathbreakers, and as such have no place in your ranks." />
+    <string id="taom_inc_swaggering_shield_brothers_all_opt3" text="Tell them they can join you and be as arrogant as they like, so long as they beat one of your soldiers in a duel to first blood." />
+    <string id="taom_inc_tempting_berries_all_title" text="Tempting Berries" />
+    <string id="taom_inc_tempting_berries_all_desc" text="Your company stumbles upon bushes of ripe berries near a village, a welcome break on the journey. You have not seen berries quite like these before, but they do look tasty." />
+    <string id="taom_inc_tempting_berries_all_opt1" text="Let your soldiers pick some berries from the bushes." />
+    <string id="taom_inc_tempting_berries_all_opt2" text="The bushes may belong to someone. Leave them to the local farmers." />
+    <string id="taom_inc_tempting_berries_all_opt3" text="If they are ripe, why have animals or villagers not already taken them? They might be poisonous. Avoid them." />
+    <string id="taom_inc_the_deer_departed_all_title" text="The Deer Departed" />
+    <string id="taom_inc_the_deer_departed_all_desc" text="You noticed that the deer around this village are unusually unafraid of people. One of your archers manages to shoot one. The villagers approach afterwards and beg your company not to eat the animal. Their old village seer took the shape of a deer some years ago, they say, and while they cannot tell whether the slain animal is the seer, they want to perform the burial rites properly, just to be sure." />
+    <string id="taom_inc_the_deer_departed_all_opt1" text="Let the villagers take the deer, even though your soldiers scoff at the superstition." />
+    <string id="taom_inc_the_deer_departed_all_opt2" text="Let your soldiers enjoy their meal, but commend the villagers for a good attempt at getting hold of a piece of perfectly good meat." />
+    <string id="taom_inc_the_deer_departed_all_opt3" text="Show genuine remorse and join the burial rites for the deer, just in case, even if your soldiers mutter behind your back." />
+    <string id="taom_inc_the_pavillon_all_title" text="The Pavilion" />
+    <string id="taom_inc_the_pavillon_all_desc" text="As you leave town you come across an encampment of traveling entertainers. You see tattered but colorful tents, hear wailing but enticing music, and smell cheap incense and meat that is probably slightly spoiled but spiced so you would never notice. A troupe in some noble's thrown-away silks, their faces skillfully made up with charcoal and sheep's blood, beckons to your soldiers. What do you do?" />
+    <string id="taom_inc_the_pavillon_all_opt1" text="Tell your soldiers to steer clear of such dubious enticements." />
+    <string id="taom_inc_the_pavillon_all_opt2" text="Let your soldiers have some fun, but tell them to watch their purses and stay out of fights." />
+    <string id="taom_inc_the_pavillon_all_opt3" text="The fun is on you! Hurl a fistful of {COIN} at the entertainers and tell them your soldiers deserve nothing but the best." />
+    <string id="taom_inc_the_pavillon_all_opt4" text="Rob the entertainers. Their wealth is surely ill-gotten, and to whom will they complain?" />
+    <string id="taom_inc_the_quiet_life_all_title" text="The Quiet Life" />
+    <string id="taom_inc_the_quiet_life_all_desc" text="As you pass through your lands, you see several of your {TROOP_NAME} casting envious eyes over the farmers in the fields. They are tired of wandering from place to place, they say, and hope to put down roots somewhere and start a family. Their term of service is not yet up, but it occurs to you that if they settled in your estates, it would be a boon to your local militia." />
+    <string id="taom_inc_the_quiet_life_all_opt1" text="Grant their wish, and encourage them to purchase land near {FORTRESS_NAME}." />
+    <string id="taom_inc_the_quiet_life_all_opt2" text="Give them {COIN} to purchase land near your holding in {VILLAGE_NAME}, so long as they take charge of training the local militia." />
+    <string id="taom_inc_the_quiet_life_all_opt3" text="Tell them they can go, but only if they forfeit back pay as compensation to you for losing them." />
+    <string id="taom_inc_the_quiet_life_all_opt4" text="Refuse them permission." />
+    <string id="taom_inc_third_party_arbitration_all_title" text="Third-Party Arbitration" />
+    <string id="taom_inc_third_party_arbitration_all_desc" text="Knowing your reputation as a trader, two merchants in {TOWN_NAME} ask you to arbitrate a dispute. They drew up a contract giving each a half-share in an incoming shipment of wine. When it arrived, the ship's captain demanded twice the price. The wealthier partner was at the docks, took the initiative and bought the goods, accepting a loss to protect a name as a reliable supplier to the local taverns, but the other partner is poorer and wants out of the deal." />
+    <string id="taom_inc_third_party_arbitration_all_opt1" text="The letter of the contract favors the wealthier partner. Merchants should be careful what they sign." />
+    <string id="taom_inc_third_party_arbitration_all_opt2" text="Never mind the letter of the contract: the reasonable, decent course for the richer merchant would have been to consult the partner." />
+    <string id="taom_inc_third_party_arbitration_all_opt3" text="Tell them that the whole thing gives you a headache." />
+    <string id="taom_inc_third_party_arbitration_all_opt4" text="Let the wealthier merchant know that your decision is for sale." />
+    <string id="taom_inc_through_proper_channels_all_title" text="Through Proper Channels" />
+    <string id="taom_inc_through_proper_channels_all_desc" text="One of your tenants has a proposal for you. They propose to dig a channel into a hillside, where the water table is high, which will let them flood some low-lying ground and turn it into an oasis garden. The barren hillside is your property, though at present it yields no income of any kind." />
+    <string id="taom_inc_through_proper_channels_all_opt1" text="Applaud the plan, and tell the tenant that you will charge nothing to sink a channel through your property." />
+    <string id="taom_inc_through_proper_channels_all_opt2" text="Insist the tenant purchase the hillside from you at market rate." />
+    <string id="taom_inc_through_proper_channels_all_opt3" text="Wait until the channel is dug and the fields cleared, then charge heavily for the water without which the effort will be for nothing." />
+    <string id="taom_inc_tiller_and_wanderer_all_title" text="Tiller and Wanderer" />
+    <string id="taom_inc_tiller_and_wanderer_all_desc" text="As you are leaving your fief you stumble across an altercation. A group of nomads, who pass by each year on their migration from summer to winter pastures, have let their herds graze in your tenants' crops. Your soldiers far outnumber the nomads and your tenants are urging you to teach them a lesson, but of course their kin might retaliate at a later date." />
+    <string id="taom_inc_tiller_and_wanderer_all_opt1" text="Seize the nomads' herds to compensate you and your tenants for their crops." />
+    <string id="taom_inc_tiller_and_wanderer_all_opt2" text="Demand that the nomads pay fair compensation for damaged crops, even though you know this will not settle the problem for long." />
+    <string id="taom_inc_tiller_and_wanderer_all_opt3" text="Tell the nomads that proud warriors such as themselves need not worry what these dirt-diggers think. Share a meal with them, and see if some will join you." />
+    <string id="taom_inc_tipping_the_scales_all_title" text="Tipping the Scales" />
+    <string id="taom_inc_tipping_the_scales_all_desc" text="Your company is taking longer than usual to get ready, and you have time to relax and watch the goings-on at the market. One vendor in particular catches your eye. The vendor always uses one set of weights for the sacks bought from local farmers, and another for the goods sold. You have little doubt that one or both of these sets is a false measure, used to cheat customers." />
+    <string id="taom_inc_tipping_the_scales_all_opt1" text="This is not your affair, and other merchants or corrupt officials may be in on it. Walk away." />
+    <string id="taom_inc_tipping_the_scales_all_opt2" text="Denounce the merchant loudly, even at the risk of making enemies among the town's leading folk." />
+    <string id="taom_inc_tipping_the_scales_all_opt3" text="Walk up to the merchant and insist on the lighter weights to buy one measure of goods. Then come back later and return it, insisting on the heavier weights." />
+    <string id="taom_inc_trade_proposal_all_title" text="Trade Proposal" />
+    <string id="taom_inc_trade_proposal_all_desc" text="A passing trader offers to buy {GOOD} from your company at well over the price it would fetch in the nearest town. No doubt some other merchant has fed the trader bad information on prices, either to ruin a rival or as a joke." />
+    <string id="taom_inc_trade_proposal_all_opt1" text="Traders should know their trade. Keep silent and take the offer" />
+    <string id="taom_inc_trade_proposal_all_opt2" text="Tell the trader that you have no wish to profit from their ignorance" />
+    <string id="taom_inc_trade_proposal_all_opt3" text="A fool and their money are soon parted: save the trader some time. Haggle for more" />
+    <string id="taom_inc_troops_fight_over_insult_all_title" text="Fight over an Insult" />
+    <string id="taom_inc_troops_fight_over_insult_all_desc" text="A fight breaks out in your camp. A proud {CAVALRYMAN} ordered a {FOOTMAN} to water the horses, even though the {FOOTMAN} is a veteran nearly twice the {CAVALRYMAN}'s age. The two traded insults, and now the {FOOTMAN} demands a duel while the {CAVALRYMAN}, who will duel only an equal, demands that the {FOOTMAN} be told to keep to their place." />
+    <string id="taom_inc_troops_fight_over_insult_all_opt1" text="Only blood can wipe out an insult! Let the two have it out, until one falls and cannot rise" />
+    <string id="taom_inc_troops_fight_over_insult_all_opt2" text="Reprimand the rider, even though they are fiery and might desert" />
+    <string id="taom_inc_troops_fight_over_insult_all_opt3" text="Reprimand the veteran, who will grumble but has the sense to swallow their pride" />
+    <string id="taom_inc_troops_fight_over_insult_all_opt4" text="Tell them both to stop behaving like fools" />
+    <string id="taom_inc_turn_pike_all_title" text="Turnpike" />
+    <string id="taom_inc_turn_pike_all_desc" text="You notice a footpath leading through your holding that could quickly be improved for wagons and made a shortcut between the main trade roads. You could charge tolls and turn it into a turnpike, though the locals would resent the added traffic and fees on their customary route." />
+    <string id="taom_inc_turn_pike_all_opt1" text="Widen the road for wagons but charge tolls to use it." />
+    <string id="taom_inc_turn_pike_all_opt2" text="Improve the road, but charge no tolls." />
+    <string id="taom_inc_turn_pike_all_opt3" text="Let it be." />
+    <string id="taom_inc_vedmaks_treasure_all_title" text="The Sorcerer's Hoard" />
+    <string id="taom_inc_vedmaks_treasure_all_desc" text="As you prepare to leave, one of your soldiers says a villager approached them. There is a particularly ill-tempered sorcerer on the edge of the village who lives not by healing or love-potions but by black magic, and who threatens to curse villagers unless they pay. They asked your soldiers to drive the sorcerer away and burn the hut, and told them they can have the ill-gotten gains." />
+    <string id="taom_inc_vedmaks_treasure_all_opt1" text="Convince your soldiers that those who anger sorcerers are likely to see their noses shrivel up or their fingers fall off." />
+    <string id="taom_inc_vedmaks_treasure_all_opt2" text="Let them go and demand they split their haul with you." />
+    <string id="taom_inc_vedmaks_treasure_all_opt3" text="Tell them that village disputes are a matter for a proper hearing before the elders." />
+    <string id="taom_inc_veteran_mentor_all_title" text="Veteran Mentor" />
+    <string id="taom_inc_veteran_mentor_all_desc" text="As you leave the village, a greybeard walks up to you carrying a cudgel. The old warrior is too old to fight now, but still knows a trick: suddenly closing with an opponent and tripping them with a spear. The greybeard offers to teach it to your soldiers for a price, and shows battle-scars that are indeed impressive." />
+    <string id="taom_inc_veteran_mentor_all_opt1" text="Tell the greybeard that tricks do not win battles, but bravery does." />
+    <string id="taom_inc_veteran_mentor_all_opt2" text="Accept, even if it costs you time, for a warrior who survived so many battles probably knows a thing or two." />
+    <string id="taom_inc_veteran_mentor_all_opt3" text="Accept, and have the greybeard demonstrate the technique with a blade on one of your soldiers, so that the lesson sticks." />
+    <string id="taom_inc_veterans_demand_privileges_all_title" text="Veterans Demand Privileges" />
+    <string id="taom_inc_veterans_demand_privileges_all_desc" text="Several of your newer recruits approach you. Your {HIGH_TIER_TROOPS} have been demanding the freshest cuts of meat and the best bread from your stores, leaving the rest to make do with gristle and stale crusts. The veterans say this is the privilege of experience, and that it will push your recruits to improve themselves." />
+    <string id="taom_inc_veterans_demand_privileges_all_opt1" text="Admonish the {HIGH_TIER_TROOPS} for their indiscipline, even though they will be shamed and may even desert." />
+    <string id="taom_inc_veterans_demand_privileges_all_opt2" text="Tell your recruits that your veterans have indeed earned the right to the best food." />
+    <string id="taom_inc_veterans_demand_privileges_all_opt3" text="Tell your soldiers that they have all earned your esteem, and break out an extra ration of {FOOD_OR_DRINK_ITEM} to show your appreciation." />
+    <string id="taom_inc_veterans_demand_privileges_all_opt4" text="Propose a compromise, a slightly better ration for the veterans, knowing it will avoid a fight but look indecisive." />
+    <string id="taom_inc_vintage_of_victory_all_title" text="Vintage of Victory" />
+    <string id="taom_inc_vintage_of_victory_all_desc" text="Among the loot from your last battle you find a vat of fine wine from {WINE_SETTLEMENT_NAME}. You could sell it for a considerable sum, but your soldiers just risked their lives and are not inclined to take {COIN} tomorrow in place of a drink today." />
+    <string id="taom_inc_vintage_of_victory_all_opt1" text="Keep it to sell, telling your company that the money will be spent on keeping them safe." />
+    <string id="taom_inc_vintage_of_victory_all_opt2" text="Break open the wine and let them drink their fill." />
+    <string id="taom_inc_wages_of_war_and_diseases_all_title" text="Wages of War and Diseases" />
+    <string id="taom_inc_wages_of_war_and_diseases_all_desc" text="Between the wars and an epidemic, the villages near {FIEF_NAME} are short of people, especially the young. Fields are going fallow for lack of hands to plough them, especially those cleared only in recent generations where title is in dispute. As holder of this land, you can redistribute it, but you will need to find labor." />
+    <string id="taom_inc_wages_of_war_and_diseases_all_opt1" text="Seize the land as your own, drawing desperate peasants from the surrounding districts with exploitative sharecropping terms." />
+    <string id="taom_inc_wages_of_war_and_diseases_all_opt2" text="Give the land to some of your veterans as a reward for their service." />
+    <string id="taom_inc_wages_of_war_and_diseases_all_opt3" text="Hand out money to the region's farmers so they can hire laborers or give their children generous marriage gifts." />
+    <string id="taom_inc_water_supplies_all_title" text="Water Supplies" />
+    <string id="taom_inc_water_supplies_all_desc" text="In dry country, often the most vulnerable part of a fortress is its water supply. Most depend on wells, but those can run dry. After days spent in front of {FORTRESS_NAME}, you have caught glimpses of the defenders slipping into the hills. You explore where they have gone, and eventually you come across a rough cistern. You suspect that they must be refreshing their water here." />
+    <string id="taom_inc_water_supplies_all_opt1" text="Poison it! Some of the folk of {FORTRESS_NAME} may well perish along with the defenders, but such is war." />
+    <string id="taom_inc_water_supplies_all_opt2" text="The best blows are struck not at the body but at the spirit. Let the defenders know you found it by diverting it to a pool where your soldiers can bathe on the hottest, thirstiest days of the siege." />
+    <string id="taom_inc_water_supplies_all_opt3" text="You respect the defenders' cunning. Simply observe how they slip out of the fortress, by ropes or hidden gates, and learn from it." />
+    <string id="taom_inc_wedding_celebration_all_title" text="Wedding Celebration" />
+    <string id="taom_inc_wedding_celebration_all_desc" text="As you break camp, several of your veterans come forward, looking sheepish. They push one of their number forward and say that this one married a young lass in the last village you visited. They ask if they may share one of the casks of wine they have noticed you carrying, in celebration." />
+    <string id="taom_inc_wedding_celebration_all_opt1" text="Indulge your soldiers, even though you have little doubt that the wedding is an invention" />
+    <string id="taom_inc_wedding_celebration_all_opt2" text="Tell them that you will not reward deceit" />
+    <string id="taom_inc_wedding_celebration_all_opt3" text="Pour all your wine onto the ground, telling them that you will not tolerate anything that erodes their morals and discipline" />
   </strings>
 </base>

@@ -105,6 +105,13 @@ def ram_factor(traits: dict, mount: Mount | None, shield_up: bool) -> float:
     return 1.0 + percent / 100.0 * mount.war_machine * unblocked
 
 
+def shield_break_factor(traits: dict, missile: bool) -> float:
+    """TroopRoleService.ShieldDamage (#1675): one plus the attacker's shield break percent, for a melee blow that a shield
+    blocks. A missile takes none (TroopRoleHooks.IsMeleeUsage)."""
+    percent = (traits.get("shieldBreak") or {}).get("damagePercent", 0.0)
+    return 1.0 + percent / 100.0 if percent > 0 and not missile else 1.0
+
+
 def reload_factor(mode: Mode, launcher: str, skill: int, reload_percent: float = 0.0) -> float:
     """ReloadSpeed: Custom 0.93 + 0.0007 x the launcher's skill; the campaign 0.93, plus 0.0007 x Crossbow
     for a crossbow; x0.95 on foot (BipedalRangedReloadSpeedMultiplier); x the marksman reload percent."""
@@ -342,8 +349,10 @@ def mount_damage(strike: Strike, magnitude: float, attacker: Fighter, victim: Fi
     return total
 
 
-def shield_damage(strike: Strike, magnitude: float, shield_armour: float, mode: Mode) -> float:
-    """ComputeBlowDamageOnShield (MCMH.cs:525-571), every block on the correct side, then Custom's x1.25."""
+def shield_damage(strike: Strike, magnitude: float, shield_armour: float, mode: Mode, factor: float = 1.0) -> float:
+    """ComputeBlowDamageOnShield (MCMH.cs:525-571), every block on the correct side, then Custom's x1.25 and the
+    role's shield break factor (shield_break_factor), which the model chain applies before the engine takes the whole
+    part once (MCMH.cs:568-569)."""
     dmg = compute_raw_damage(strike.damage_type, magnitude, shield_armour, 1.0)
     if strike.missile:
         dmg *= {"Javelin": 0.5, "ThrowingAxe": 0.3}.get(strike.weapon_class, 0.5 if strike.penetrates else 0.15)
@@ -351,4 +360,4 @@ def shield_damage(strike: Strike, magnitude: float, shield_armour: float, mode: 
         dmg *= 0.5 if strike.damage_type == "Pierce" else 0.7
     if strike.against_shield:
         dmg *= 2.0
-    return float(int(dmg * SHIELD_CORRECT_SIDE * mode.shield_damage)) if dmg > 0 else 0.0
+    return float(int(dmg * SHIELD_CORRECT_SIDE * mode.shield_damage * factor)) if dmg > 0 else 0.0

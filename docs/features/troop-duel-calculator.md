@@ -70,7 +70,7 @@ function row are combined (each scaled by its scale times the culture factor), t
 row at the same factor when the troop's function shoots (bowman, crossbowman, horse archer,
 skirmisher, hybrid archer, longbowman, mounted skirmisher), then the race row, then the troop override replaces what it names, and last each trait is
 held to the bounds of `TroopTraitsBuilder` and `TraitValidator` (might and shock -90 to 300, resist -300
-to 90, ram charge and mount weakness at most 500, marksman reload -50 to 100 and accuracy -100 to 90).
+to 90, ram charge and mount weakness at most 500, shield break at most 200, marksman reload -50 to 100 and accuracy -100 to 90).
 A stamina value is scaled by its row's factor only when it is above 1: it becomes 1 + (value - 1) x
 factor, and a value of 1 or below is taken as it is (`TraitMerge.StaminaScaled`, slice 2 of #1671). The
 two rows then multiply. The factor is the tier's, or the culture's old scale and function factor. A
@@ -148,7 +148,7 @@ the attacker's extra speed, the swing or thrust damage factor, the raw damage ag
 armour times the Monster's absorbed damage ratio, the bone multiplier (head, body, arm, leg), the skill
 damage multiplier, the role factor in `TroopRoleService.Scale` order, the victim's incoming damage
 multiplier, a ceiling, and the clamp to 0 to 2000. A shield takes the raw damage against its own
-armour with the melee or missile factors, the correct-side block and the mode's multiplier. A horse
+armour with the melee or missile factors, the correct-side block, the mode's multiplier and, for a melee blow, the attacker's shield break factor (`TroopRoleService.ShieldDamage`, #1675), with the whole part taken once. A horse
 charge is the speed squared times the charge factor; a lance couch is the passive usage magnitude.
 
 ### One duel
@@ -355,8 +355,9 @@ prints the count and time). The view adds the duels of each tiered troop's "with
   level table lists each troop once; the HTML sorts "never" last and equal numbers as equal; the
   cross table says its win share is inside its sample; the factor table's attack share is the time
   saved.
+- 2026-12-01 (#1675): the `shieldBreak` trait of Shock Infantry and Berserkers in the trait merge port and in a melee blow's shield damage.
 
 ## GitHub Issue
 
 - **Issue:** #1670
-- **Status:** Open
+- **Status:** Closed on 2026-12-01 with `triage-needs-ingame`; the calculator's fit against real battles is still owed

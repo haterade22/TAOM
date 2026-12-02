@@ -260,7 +260,7 @@ class SelectionTests(unittest.TestCase):
         armory = "E:/Steam/steamapps/common/Mount & Blade II Bannerlord/Modules/LOTRLOME_Armory/"
         for path in (armory + "ModuleData/action_sets.xml", armory + "ModuleData/monster_usage_sets.xml",
                      armory + "Assets/creature/direwolf/animations/dire_wolf_walk_stand_anm.tpac",
-                     "tools/verify_mount_assets.py"):
+                     "tools/verify_mount_assets.py", "tools/tpac_skeleton_dump.py"):
             self.assertIn("dire-wolf-body", _ids(dg.select(dg.GATES, [path])), path)
         self.assertNotIn("dire-wolf-body", _ids(dg.select(dg.GATES, [TROOPS])))
         gate = next(g for g in dg.GATES if g.id == "dire-wolf-body")
@@ -272,7 +272,8 @@ class SelectionTests(unittest.TestCase):
         armory = "E:/Steam/steamapps/common/Mount & Blade II Bannerlord/Modules/LOTRLOME_Armory/"
         for path in (armory + "ModuleData/action_sets.xml", armory + "ModuleData/monster_usage_sets.xml",
                      armory + "ModuleData/action_sets.xslt", armory + "ModuleData/Monsters/LOTR/lotr_monster_chariot.xml",
-                     armory + "Assets/creature/chariot/chariot_rig_geo.tpac", "tools/verify_mount_assets.py"):
+                     armory + "Assets/creature/chariot/chariot_rig_geo.tpac", "tools/verify_mount_assets.py",
+                     "tools/tpac_skeleton_dump.py"):          # the gate's tool reads every skeleton through it
             self.assertIn("chariot-body", _ids(dg.select(dg.GATES, [path])), path)
         self.assertNotIn("chariot-body", _ids(dg.select(dg.GATES, [TROOPS])))
         gate = next(g for g in dg.GATES if g.id == "chariot-body")

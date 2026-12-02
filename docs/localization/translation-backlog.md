@@ -700,6 +700,7 @@ Record each pending feature's module, source file, exact keys and English text, 
 | `taom_troop_function_charioteer` | Charioteer | A function name, as in "Heavy Charioteer" (a chariot of Rhun or a ram chariot of the Iron Hills). New in #1671 slice 2 |
 | `taom_troop_trait_ram` | Ram charge: +{PERCENT}% damage to whatever it runs down | A trait line under "Role" on a troop's encyclopedia page: the chariot's horses hit harder when they run into a man, a horse or a beast |
 | `taom_troop_trait_mount_weak` | Its animals are weak to missiles: they take {PERCENT}% more damage | A trait line under "Role" on a troop's encyclopedia page: arrows and bolts hurt the chariot's horses more |
+| `taom_troop_trait_shield_break` | Shield breaker: +{PERCENT}% damage to a shield that blocks its melee blow | A trait line under "Role" on a troop's encyclopedia page, for Shock Infantry and Berserkers: their melee blows wear a shield down faster. New in #1675 |
 
 ## Troop Roles: nine functions, role codes and the Troops section (#1671, 2026-12-01)
 
@@ -708,7 +709,7 @@ Record each pending feature's module, source file, exact keys and English text, 
 - English source: `Main/_Module/ModuleData/taom_module_strings.xml`.
 - Target languages: BR, CNs, CNt, DE, FR, IT, JP, KO, PL, RU, SP, TR.
 - Length: a role code sits at the top left of a troop tree card in two fixed-width holders (11 px a capital plus 2, an estimate), so a translated code should stay at one to three capitals.
-- Changed English (the key exists, its default was edited in place, so its 12 translations are stale): `taom_troop_function_line` (Line Infantry to Melee Infantry), `taom_troop_function_bowman` (Bowman to Archer), `taom_troop_function_shock_cavalry` (Shock Cavalry to Lancer), `taom_troop_function_melee_cavalry` (Melee Cavalry to Cuirassier), `taom_troop_function_machinery` (War Machine to Charioteer, then Charioteer to Machinery in #1671 slice 2, in its row above; no `Languages/` file holds a row for it, so nothing is stale), and the hints `taom_troop_roles_mcm_enabled_hint` and `taom_troop_roles_mcm_player_formations_hint`, which name the functions.
+- Changed English (the key exists, its default was edited in place, so its 12 translations are stale): `taom_troop_function_line` (Line Infantry to Melee Infantry), `taom_troop_function_bowman` (Bowman to Archer), `taom_troop_function_shock_cavalry` (Shock Cavalry to Lancer), `taom_troop_function_melee_cavalry` (Melee Cavalry to Cuirassier), `taom_troop_function_machinery` (War Machine to Charioteer, then Charioteer to Machinery in #1671 slice 2, in its row above; each language file holds only its English seed row, seeded 2026-12-01, so nothing is stale), and the hints `taom_troop_roles_mcm_enabled_hint` and `taom_troop_roles_mcm_player_formations_hint`, which name the functions.
 
 | Key | English source | Context |
 | --- | --- | --- |
@@ -743,7 +744,7 @@ Record each pending feature's module, source file, exact keys and English text, 
 | `taom_troop_role_code_mounted_skirmisher` | MS | The role code of a Mounted Skirmisher |
 | `taom_troop_role_code_beast_rider` | BR | The role code of a Beast Rider |
 | `taom_troop_role_code_beast` | BE | The role code of a Beast |
-| `taom_troop_role_code_machinery` | MA | The role code of Machinery (the crew of a war machine; no troop has it yet). It was CH until #1671 slice 2; no `Languages/` file holds a row for it |
+| `taom_troop_role_code_machinery` | MA | The role code of Machinery (the crew of a war machine; no troop has it yet). It was CH until #1671 slice 2; each language file holds only its English seed row, seeded 2026-12-01 |
 | `taom_troop_role_code_charioteer` | CH | The role code of a Charioteer (a chariot of Rhun or a ram chariot of the Iron Hills). New in #1671 slice 2 |
 | `taom_troop_role_code_support` | SU | The role code of a Support troop |
 | `taom_troop_role_code_commander` | CO | The role code of a general's commander role |

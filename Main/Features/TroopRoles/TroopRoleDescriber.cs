@@ -60,6 +60,9 @@ public class TroopRoleDescriber
         AddCharge(lines, traits.Charge);
         if (Whole(traits.RamChargePercent) > 0)
             lines.Add(new TextObject("{=taom_troop_trait_ram}Ram charge: +{PERCENT}% damage to whatever it runs down").SetTextVariable("PERCENT", Whole(traits.RamChargePercent)));
+        if (Whole(traits.ShieldBreakPercent) > 0)
+            lines.Add(new TextObject("{=taom_troop_trait_shield_break}Shield breaker: +{PERCENT}% damage to a shield that blocks its melee blow")
+                .SetTextVariable("PERCENT", Whole(traits.ShieldBreakPercent)));
         AddBonus(lines, traits.BonusVs);
         AddMight(lines, traits.Might);
         AddPoison(lines, traits.Poison);

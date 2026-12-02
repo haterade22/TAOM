@@ -1206,9 +1206,13 @@ from a colour word and 3113 from the measure.
 **Known limits of the measure.** Lothlorien lines share texture atlases (`t_ll_gl_props_a_d` holds gold
 trim for every line), so the measure cannot tell the Marchwarden silver pieces from the Galadhrim gold;
 prefix rows (`sk_ll_mw_bracer_`, `sk_ll_mw_pauld_`, `sk_ll_rg_chest_`) fix them, read from the Kit
-thumbnails on 2026-11-18. The Ranger chest reads gold from the shared Galadhrim atlas
-`t_ll_gl_chest_a_d`; its own texture `t_ll_rg_chest_a_d` is 94% brown leather, so it is neutral. A measured
-error is still in the table: the `sk_ll_ml_` line, which goes to step 2 (#1452), with the maintainer's eye on it.
+thumbnails on 2026-11-18. The Ranger chest reads warm from the shared Galadhrim atlas
+`t_ll_gl_chest_a_d`; its own texture `t_ll_rg_chest_a_d` is 94% brown leather, so it is neutral. The Armory
+repaint of `t_ll_gl_chest_a_d` (2026-11-22) measures 49% bronze and 0.1% gold, which turned 20 Galadhrim pieces
+and the four `sk_ll_ml_` chests bronze beside their gold crowns, pauldrons and helmets. Two prefix rows hold the
+reading of 2026-11-18: `sk_ll_gl_` and `sk_ll_ml_chest_` are gold, and a look at the repainted pieces is owed.
+A measured error is still in the table: the other `sk_ll_ml_` rows, which go to step 2 (#1452), with the
+maintainer's eye on them.
 The review of 2026-11-18 also found that a cloth or leather texture can make a piece read warm (34 rows):
 those need a Kit check per piece (step 2, #1452).
 

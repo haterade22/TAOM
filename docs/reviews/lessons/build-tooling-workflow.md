@@ -6180,6 +6180,25 @@ The command trial runner got a pattern for a failed `taom.troop-roles.*` check l
   tested review tree as the result, after `git diff origin/<base> <review tree before this PR>` is empty.
 - **Source:** this batch; review-outside-pr batch mode steps 5 and 7.
 
+### A gate number in an order to a builder needs the baseline's value beside it (2026-11-29)
+On 2026-11-29 the session wrote three numeric gates into orders for asset builders without first measuring the
+part that the candidate had to beat. The chest armour of a ram barding had to stay "under 10 mm" inside the
+skin in the trot turns: the builder measured that any part more than about 8 mm off the skin sinks there, so no
+barding that stands off the skin could pass. The driver's view had to show "0 cm2" of hide: the design leaves
+the animal bare in places, so the gate failed on the intended openings. The throat junction had to have "0
+crossing triangle pairs" at rest: the accepted earlier candidate itself had 450. Each time a builder spent a
+round, or stopped to ask, before the gate was corrected. In two of the three cases the builder's own
+measurement gave the right gate.
+- **Why missed:** the numbers were round figures that read as strict, written from the fault's description and
+  not from a measurement. No order asked for the baseline's value first.
+- **Prevent:** before a numeric gate goes into an order, the same measure runs on the baseline (the earlier
+  accepted candidate, the pilot, or the bare body), and the gate is written against that value ("not above the
+  baseline's", "0 between parts that do not touch in the baseline"). Where no baseline can be measured yet, the
+  order's first step is that measurement, with a stop if the gate cannot be met. A gate about what shows is
+  written for the parts that must close on each other, never for a whole view.
+- **Source:** the chariot work folder's log of 2026-11-29 (not in the repo). No issue: the maintainer waived the
+  public issue for the chariot work.
+
 ### A tool that reads the install fails on an id it cannot class, not on an empty registry
 
 **Why missed:** `tools/weapon_kit_report.py` promised exit 2 when the install could not be read and guarded that with `if not classes`. Vanilla alone fills the class registry, so with the Armory missing the guard passed, 587 of 748 roster weapons had no class and the tool would have printed about 1,064 troops as unarmed with exit 0. The run on the full install was correct, which is why no test and no real run showed it.

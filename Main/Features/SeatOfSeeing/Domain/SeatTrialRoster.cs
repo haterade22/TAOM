@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using TAOM.Features.Chariot;
 using TAOM.Features.Elephant;
 using TAOM.Features.Spider;
 using TAOM.Features.Stamina.Domain;
@@ -177,7 +178,7 @@ internal static class SeatTrialRoster
     /// <summary>
     /// The player's army for a step list: a list that names a thousand-soldier step fields <see cref="ThousandPlayer"/> alone, a list that names the roles step fields <see cref="RolesPlayer"/> alone, an explicit list that names a thrower step fields javelineers where the spearmen stand, so the infantry company is a pure thrower company,
     /// a list that names the outnumbered step fields <see cref="OutnumberedPlayer"/> alone, a list that names the duel step fields the troop of <paramref name="duel"/> that stands on the player's side alone (nobody when no duel is armed), a list that names the spears step fields <see cref="SpearsPlayer"/> alone, a list that names the brace probe fields <see cref="BracePlayer"/> alone, a list that names its spear sibling fields <see cref="BracePlayerSpear"/> alone,
-    /// a list that names the spider or the warg step adds the riders of <see cref="SpiderTrialRows.Riders"/> or <see cref="WargTrialRows.Riders"/>, and a list that names a crew step adds the beasts of <see cref="CrewTrialRows.Beasts"/> after the army.
+    /// a list that names the spider, the warg or the chariot step adds the riders of <see cref="SpiderTrialRows.Riders"/>, <see cref="WargTrialRows.Riders"/> or <see cref="ChariotTrialRows.Riders"/>, and a list that names a crew step adds the beasts of <see cref="CrewTrialRows.Beasts"/> after the army.
     /// </summary>
     internal static IReadOnlyList<SeatTrialGroup> PlayerFor(string? steps, DuelArmies? duel = null)
     {
@@ -205,11 +206,13 @@ internal static class SeatTrialRoster
             army = army.Concat(SpiderTrialRows.Riders).ToList();
         if (WargTrialRows.NamedIn(steps))
             army = army.Concat(WargTrialRows.Riders).ToList();
+        if (ChariotTrialRows.NamedIn(steps))
+            army = army.Concat(ChariotTrialRows.Riders).ToList();
         return CrewTrialRows.NamedIn(steps) ? army.Concat(CrewTrialRows.Beasts).ToList() : army;
     }
 
-    /// <summary>The enemy's army for a step list: the troop of <paramref name="duel"/> that stands on the enemy's side when the list names the duel step (nobody when no duel is armed), <see cref="ThousandEnemy"/> when the list names a thousand-soldier step, <see cref="SpearsEnemy"/> when the list names the spears step, <see cref="BraceEnemy"/> when the list names the brace probe or its spear sibling, <see cref="OutnumberedEnemy"/> when the list names the outnumbered step, <see cref="RolesEnemy"/> when it names the roles battle, else <see cref="Enemy"/>, or the melee army of <see cref="CrewTrialRows.Enemy"/> when the list names a crew, a stamina, the spider or the warg step.</summary>
-    internal static IReadOnlyList<SeatTrialGroup> EnemyFor(string? steps, DuelArmies? duel = null) => RolesTrialRows.DuelNamedIn(steps) ? (duel == null ? Array.Empty<SeatTrialGroup>() : new[] { duel.EnemyGroup }) : RolesTrialRows.ThousandNamedIn(steps) ? ThousandEnemy : RolesTrialRows.ScreenNamedIn(steps) ? ScreenEnemy : RolesTrialRows.SpearsNamedIn(steps) ? SpearsEnemy : RolesTrialRows.BraceProbeNamedIn(steps) || RolesTrialRows.BraceProbeSpearNamedIn(steps) ? BraceEnemy : RolesTrialRows.OutnumberedNamedIn(steps) ? OutnumberedEnemy : RolesTrialRows.BattleNamedIn(steps) ? RolesEnemy : CrewTrialRows.NamedIn(steps) || StaminaTrialRows.NamedIn(steps) || SpiderTrialRows.NamedIn(steps) || WargTrialRows.NamedIn(steps) ? CrewTrialRows.Enemy : Enemy;
+    /// <summary>The enemy's army for a step list: the troop of <paramref name="duel"/> that stands on the enemy's side when the list names the duel step (nobody when no duel is armed), <see cref="ThousandEnemy"/> when the list names a thousand-soldier step, <see cref="SpearsEnemy"/> when the list names the spears step, <see cref="BraceEnemy"/> when the list names the brace probe or its spear sibling, <see cref="OutnumberedEnemy"/> when the list names the outnumbered step, <see cref="RolesEnemy"/> when it names the roles battle, else <see cref="Enemy"/>, or the melee army of <see cref="CrewTrialRows.Enemy"/> when the list names a crew, a stamina, the spider, the warg or the chariot step.</summary>
+    internal static IReadOnlyList<SeatTrialGroup> EnemyFor(string? steps, DuelArmies? duel = null) => RolesTrialRows.DuelNamedIn(steps) ? (duel == null ? Array.Empty<SeatTrialGroup>() : new[] { duel.EnemyGroup }) : RolesTrialRows.ThousandNamedIn(steps) ? ThousandEnemy : RolesTrialRows.ScreenNamedIn(steps) ? ScreenEnemy : RolesTrialRows.SpearsNamedIn(steps) ? SpearsEnemy : RolesTrialRows.BraceProbeNamedIn(steps) || RolesTrialRows.BraceProbeSpearNamedIn(steps) ? BraceEnemy : RolesTrialRows.OutnumberedNamedIn(steps) ? OutnumberedEnemy : RolesTrialRows.BattleNamedIn(steps) ? RolesEnemy : CrewTrialRows.NamedIn(steps) || StaminaTrialRows.NamedIn(steps) || SpiderTrialRows.NamedIn(steps) || WargTrialRows.NamedIn(steps) || ChariotTrialRows.NamedIn(steps) ? CrewTrialRows.Enemy : Enemy;
 
     /// <summary>The culture of the player's side for a step list: the screen step's (the Rohan riders' own), the roles battle's own, else <see cref="PlayerCulture"/>.</summary>
     internal static string PlayerCultureFor(string? steps) => RolesTrialRows.ScreenNamedIn(steps) ? RolesEnemyCulture : RolesTrialRows.NamedIn(steps) ? RolesPlayerCulture : PlayerCulture;

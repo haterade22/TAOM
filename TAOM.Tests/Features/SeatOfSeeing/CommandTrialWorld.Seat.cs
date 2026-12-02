@@ -128,6 +128,7 @@ internal sealed partial class CommandTrialWorld
         MarshalFrame(dt);
         CrewFrame();
         SpiderFrame();
+        ChariotFrame();
         StaminaFrame(dt);
         ResolveStageTwoAndThree();
         ResolveStageFourAndFive();

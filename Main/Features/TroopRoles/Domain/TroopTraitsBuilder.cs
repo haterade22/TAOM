@@ -40,6 +40,7 @@ public static class TroopTraitsBuilder
             Marksman = BuildMarksman(set.Marksman),
             RamChargePercent = set.RamCharge == null ? 0f : Bound(set.RamCharge.DamagePercent, 0f, TraitValidator.RamChargeMax),
             MountWeaknessPercent = set.MountWeakness == null ? 0f : Bound(set.MountWeakness.MissilePercent, 0f, TraitValidator.MountWeaknessMax),
+            ShieldBreakPercent = set.ShieldBreak == null ? 0f : Bound(set.ShieldBreak.DamagePercent, 0f, TraitValidator.ShieldBreakMax),
             PoisonPercent = set.Resist == null ? 0f : Bound(set.Resist.PoisonPercent, TraitValidator.ResistMin, TraitValidator.ResistMax),
             HoldsNerve = set.HoldNerve == true,
             DynamicRules = dynamicRules == null || dynamicRules.Count == 0 ? Array.Empty<DynamicRule>() : ToArray(dynamicRules),

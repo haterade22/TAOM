@@ -162,6 +162,12 @@ public sealed class MountWeaknessRow
     public float MissilePercent { get; set; }
 }
 
+/// <summary>shieldBreak (#1675): percent more damage a melee blow of the troop does to the shield that blocks it. Scaled by the culture factor and the tier as the other bonuses are; two rows add.</summary>
+public sealed class ShieldBreakRow
+{
+    public float DamagePercent { get; set; }
+}
+
 /// <summary>The traits one row names. A trait the row does not name is null, which is what lets an override replace by name.</summary>
 public sealed class TraitSet
 {
@@ -206,6 +212,9 @@ public sealed class TraitSet
 
     /// <summary>mountWeakness (#1670 slice 3): what a missile does to the troop's mount. Baked only. Null when the row names none; an override that names it replaces the base's whole.</summary>
     public MountWeaknessRow? MountWeakness { get; set; }
+
+    /// <summary>shieldBreak (#1675): what a melee blow does to a shield that blocks it. Baked only. Null when the row names none; an override that names it replaces the base's whole.</summary>
+    public ShieldBreakRow? ShieldBreak { get; set; }
 }
 
 /// <summary>
