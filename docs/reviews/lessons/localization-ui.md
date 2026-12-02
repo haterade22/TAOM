@@ -1244,6 +1244,10 @@ option, which the menu's leave hotkey runs (v1.5.7 `MapScreen.cs`, `GameMenu.cs`
 - **Prevent:** option B of an inquiry and the first leave option of a menu are harmless (a snooze, a leave); a saved choice is
   never either. The rule is now a line in `.claude/rules/traps/campaign.md`.
 - **Source:** [rca-story-missions-slice4-2026-11-13.md](../rca-story-missions-slice4-2026-11-13.md), row 4.
+- **Where it was read too widely (the tour offer, #882, 2026-12-02):** a session gave the offer a "Not now" that saved nothing,
+  because of this rule, and the offer came back at every load. Mike reversed it: a player must be able to decline for a campaign.
+  The rule guards a choice that Escape makes for good. A decline may be saved in option B when the popup says so and another
+  control undoes it; [first-use-hints.md](../../features/first-use-hints.md) has both.
 ### A StretchToParent child of a CoverChildren panel fills the whole offered space (fief-vote count row, #866, 2026-10-23)
 The fief-count row was a `CoverChildren` `ListPanel` holding a `TextWidget` and a `HintWidget` with
 `StretchToParent` on both axes. A `StretchToParent` child of a `CoverChildren` stack panel is measured against the space the

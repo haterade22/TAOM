@@ -23,7 +23,7 @@
 #       counts when the file exists, is newer than <id>.verified (which mark-verification-run.sh
 #       touches; a missing marker counts every file), and git status in its own folder still
 #       lists it, so a reverted edit stays silent. -nt is checked first and git runs only for
-#       those, at most 50 times, inside the 10 s registration. The reason names up to three.
+#       those, at most 50 times, inside the 30 s registration. The reason names up to three.
 #    b. Only when (a) finds nothing, and only in a linked worktree (the shared main checkout skips
 #       this branch: C# changed there by a merge, a pull or another session is never this
 #       session's, harness-retro-2026-11-17 P1): C# no ledger holds. The recorder sees only Edit and Write,

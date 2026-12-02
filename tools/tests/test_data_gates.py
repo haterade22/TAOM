@@ -329,6 +329,19 @@ class SelectionTests(unittest.TestCase):
         self.assertIn("siege-walls", _ids(dg.select(dg.GATES, [scene])))
         self.assertNotIn("siege-walls", _ids(dg.select(dg.GATES, [scene.replace("scene.xscene", "terrain.bin"), TROOPS])))
 
+    def test_a_live_map_scene_selects_the_siege_contract_gate(self):
+        scene = "E:/Game/Modules/TAOM_Map/SceneObj/taom_castle/scene.xscene"
+        self.assertIn("siege-contract", _ids(dg.select(dg.GATES, [scene])))
+        self.assertNotIn("siege-gate-link", _ids(dg.select(dg.GATES, [scene])))
+        self.assertTrue(next(g for g in dg.GATES if g.id == "siege-contract").files)
+
+    def test_the_gate_link_list_is_judged_against_every_live_scene(self):
+        listed = "Main/_Module/ModuleData/siege/siege_gate_link.json"
+        ids = _ids(dg.select(dg.GATES, [listed]))
+        self.assertIn("siege-gate-link", ids)
+        self.assertNotIn("siege-contract", ids)
+        self.assertFalse(next(g for g in dg.GATES if g.id == "siege-gate-link").files)
+
     def test_the_siege_wall_gate_judges_the_scene_that_was_named(self):
         """Run bare, the tool reads the live install, so a staged or channel scene would get the install's PASS."""
         gate = next(g for g in dg.GATES if g.id == "siege-walls")

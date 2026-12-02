@@ -2611,3 +2611,25 @@ Khamûl's Black Chariot (level 46, Rhûn) was the first chariot troop whose kit 
 **Prevent:** When a change adds a member to a closed set (a function, a class, a tier) or moves entities between members, grep the data and the code for every list, map and switch that names a member, and for each one say whether the new member belongs. Then compare what each entity resolves to before and after (here: the generated role file on trunk against the tree's, joined with each troop's culture), because a diff of the hand file shows the move and not what the move takes away. `python tools/troop_roles.py --check` now fails for a specialised function left out of a filter (`FUNCTION_SOURCES`); it cannot see a move to another kind of role, so the before and after comparison is still owed for each worksheet.
 
 **Source:** the second deep review of #1671, 2026-12-01 ([RCA](../rca-role-list-2026-12-01.md), "Second review").
+
+### Prove a navmesh id edit with a path test before it reaches a scene (2026-12-02, #1687)
+
+Both breach walls at Helm's Deep use one navmesh id for all their ground and debris fields, and vanilla uses several.
+Claude called that a fault, took the faces for ground at the tower feet, and set the debris ids to `-1` in 17 live
+scenes. The faces are the breach passage through the wall. An intact wall must switch them off
+(`WallSegment.cs:255-266`), so the edit opened a 74 m path from the field to the courtyard through solid stone. It was
+undone the same day, before a game run. A gate rule written from the same belief passed vanilla and reported 182
+"faults", which looked like confirmation.
+
+**Rule:** a difference from vanilla is a question, not a defect. Before you change a face-group id or a script variable
+that holds one, read the navmesh with `tools/scene_bin.py`, block the groups the engine blocks at mission start, and
+compare the route from the field to the courtyard before and after. No path must stay no path. Never change data only to
+make a new gate pass.
+
+### A known scene fault needs a gate over every scene, not a paragraph (hidden gates, #1687, 2026-12-02)
+
+**Why missed:** Helm's Deep had a hidden inner gate that kept its lane shut, and `castle-gates.md` has explained it since November. Four more scenes held the same fault: Lossarnach and Gondor castles 001, 002 and 003. Two passes over "all scene faults" on 2026-12-02 compared barrier tags and wall ids and did not look at `visible="false"`. The fault came up by chance, when a distance of 92 m between two gates looked wrong.
+
+**Prevent:** When one scene gives a fault, write the rule for it into the scene gate in the same change, and run it on every live scene and on vanilla. `tools/check_siege_scene_contract.py` R4 does it for hidden gates.
+
+**Source:** `docs/reviews/rca-siege-gate-squad-2026-12-02.md` M3.

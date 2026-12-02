@@ -185,7 +185,7 @@ One run takes 3 to 20 minutes for each model and packet. Series of different pro
 ## Changelog
 
 - 2026-11-28: first benchmark of four models, the tool and the packets (#1648).
-- 2026-12-02: the deny rules of `tools/agy_readonly.settings.json` refuse 15 write commands that passed before (chained, aliased or in another letter case), with tests; found by a Gemini read of the `/outside-team` handover and proven with two probe runs (#1648).
+- 2026-12-02: the deny rules of `tools/agy_readonly.settings.json` refuse 15 write commands that passed before (chained, aliased or in another letter case), with tests; found by a Gemini read of the `/outside-team` handover and proven with two probe runs (#1648). Later that day the rules also refused `gh`, `--output`, `git format-patch`, `git archive` and `git bundle`, which passed when they followed a read command.
 - 2026-12-02: rows for Grok, Kimi and Codex, the Grok dispatcher, and the placement rule for `/outside-team`; a series of 50 runs; the order is now Gemini, Codex, Kimi, Grok, with a stricter check of Grok (#1648).
 
 ## GitHub Issue
