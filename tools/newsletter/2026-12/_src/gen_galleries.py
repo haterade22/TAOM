@@ -95,7 +95,7 @@ def pages():
          + photo("ch_sun_concept", "The Sun-Chariot", "concept art", "")
          + photo("ch_dwarf_concept", "The dwarven lord's car", "concept art: the Steel Chariot's look", "")
          + "</div>",
-         [("Rhûn sets: in the game", "green"), ("Nine chariot troops: dev build", "blue"),
+         [("Rhûn sets: supporters' build", "green"), ("Nine chariot troops: dev build", "blue"),
           ("Orc warg chariots: next", "red")])
     page("gal_rivendell", "Kingdom kits · Imladris", "Rivendell",
          "A full set of walls, halls and gardens for the Last Homely House, carved the way elves would carve it.",

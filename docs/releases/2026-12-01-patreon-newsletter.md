@@ -11,14 +11,14 @@ The Chinese edition for Afdian is [2026-12-01-afdian-newsletter-zh.md](2026-12-0
 
 Friends of the Free Peoples, and servants of the Shadow,
 
-It has been a while. Our last newsletter went out in October, and the team has not stopped since. This issue covers everything we built in **v2.0.42 and v2.0.43**: what you can play today, what reaches our supporters first in the **December development build**, and a deep dive into the new battle systems. It is long on purpose. Bookmark it, and come back whenever you want the numbers.
+It has been a while. Our last newsletter went out in October, and the team has not stopped since. This issue covers everything we built in **v2.0.42 and v2.0.43**, the work that reaches our supporters in the **December development build**, and a deep dive into the new battle systems. It is long on purpose. Bookmark it, and come back whenever you want the numbers.
 
-Every section is marked. **Out now** means it is in v2.0.43. **Supporters' build** means it arrives with the development build around 11 December.
+The public build stays at **v2.0.42**, and new builds now go to supporters only. Everything marked **Supporters' build** is in v2.0.43 and in the development build around 11 December. The few items marked **Public** are in v2.0.42, for everyone.
 
 **The short version**
-- **Out now:** defend **Minas Tirith** in The Long Defeat, on Normal or Hard
-- **Out now:** two story battles from the books: **the Breaking of the Fellowship**, and Helm's Deep from Isengard's side
-- **Out now:** Erebor's first **war chariots**, pulled by armoured rams
+- **Supporters' build:** defend **Minas Tirith** in The Long Defeat, on Normal or Hard
+- **Supporters' build:** two story battles from the books: **the Breaking of the Fellowship**, and Helm's Deep from Isengard's side
+- **Supporters' build:** Erebor's first **war chariots**, pulled by armoured rams
 - **Supporters' build:** every troop gets a **role**, 24 kingdoms their **specialists**, and every people its own way of war
 - **Supporters' build:** **Trolls v1**, nine chariot troops, and command of the whole battle with your mouse
 - **Supporters' build:** the **Mirkwood armour revamp**
@@ -128,7 +128,7 @@ Hill trolls finally have a full set of their own animations, and the code to fig
 
 ## The chariots roll
 
-*Erebor's first chariots: out now. Nine chariot troops: supporters' build.*
+*Supporters' build: Erebor's first chariots (v2.0.43) and the nine chariot troops.*
 
 In v2.0.43, Erebor's first war chariots rolled out: two armoured war rams pulling a dwarven car, with a dwarf on board who fights with spear, shield and axe.
 
@@ -169,30 +169,30 @@ Press **Q** in battle, and the Seat of Seeing lifts your view off your hero into
 
 ## A living Middle-earth
 
-On the campaign map, the work splits between v2.0.43 and the supporters' build. The graphic marks which is which.
+All of the campaign work below is in the supporters' build.
 
-- **Realm power** (supporters' build): when you start a campaign, make the Shadow or the Free Peoples 50% stronger, or set each realm yourself, from half to double. It changes the size of their lords' parties and garrisons, their militia and volunteers, their wages, and how hard they fight in auto-resolve. Your own clan is never scaled. (Out now in v2.0.43: the scaling of parties and garrisons, set by console command.)
+- **Realm power** (supporters' build): when you start a campaign, make the Shadow or the Free Peoples 50% stronger, or set each realm yourself, from half to double. It changes the size of their lords' parties and garrisons, their militia and volunteers, their wages, and how hard they fight in auto-resolve. Your own clan is never scaled. (A console command also sets the scaling of parties and garrisons.)
 - **The hosts live off raids** (supporters' build): Gundabad, the Misty Mountain Orcs, the Goblins and Blue Craig take double loot from every village they raid, and their lords raid more often. Play one of them, and so do you.
 - **The war takes time** (supporters' build): with victory switched on, the War of the Ring now lasts at least two years. Before, it could end minutes after the Full War began.
 - **Events of Middle-earth** (supporters' build, single-player): 98 of the game's 101 random map events now read as Middle-earth, for your side and your people, and one is gone. Elves never fall sick. No more Calradia.
 - **Old friends know you** (supporters' build, single-player): take a hero of the books with Player Switcher, or bring a lore companion, and old friends greet them. Thranduil greets Legolas as his son, and Elrond calls Aragorn "Estel".
-- **Voices** (out now): Sauron, Saruman and the Nine speak to you in their own words, and every realm's ruler speaks in its own voice. In the supporters' build, dwarf, elf and orc notables join them.
+- **Voices** (supporters' build): Sauron, Saruman and the Nine speak to you in their own words, and every realm's ruler speaks in its own voice. Dwarf, elf and orc notables join them.
 - **Wanderers** (supporters' build): wanderers stay on their own side. No more orcs drinking in a Free Peoples tavern.
 
 *[Picture 12: A living Middle-earth]*
 
-## Out now: new battles to fight
+## Supporters' build: new battles to fight
 
-*Out now in v2.0.43. Needs Bannerlord v1.5.7 (Steam beta branch). Your v2.0.42 campaigns still load.*
+*Supporters' build, in v2.0.43. Needs Bannerlord v1.5.7 (Steam beta branch). Your v2.0.42 campaigns still load.*
 
 - **The Long Defeat: Minas Tirith.** The second fortress. You are Prince Imrahil, holding the first circle against Mordor, and Gorbag, Gothmog and the Witch-king lead every fourth wave. Choose Normal or Hard. Hard sends a quarter more enemies, and each difficulty keeps its own best run.
 - **The Breaking of the Fellowship.** For 10 days, the War Chronicle offers the fight at Parth Galen. Free Peoples players stand with the Fellowship and keep Boromir alive. Shadow players lead 20 Uruk-hai and hunt him. **Boromir can live.**
 - **Helm's Deep from both sides.** Shadow players can now storm the walls with 350 Uruk-hai and men of Isengard. If the Deep falls, Rohan raises fewer volunteers for the rest of the campaign.
 - **The Training Grounds.** The town arena has a new name, wave fights where you bet on yourself, and team practice in Free Peoples towns.
 
-*[Picture 13: Out now: new battles to fight]*
+*[Picture 13: New battles to fight]*
 
-### Also out now, in v2.0.42 and v2.0.43
+### Also in the supporters' build
 
 - **Elven voices:** male elves fight and shout in their own voice. Legolas speaks when he joins the defence.
 - **Battle Gear Loot** (optional, off at first, in Mod Options): beaten enemies can drop the gear they fought in, but never heavy, elite or lord armour.
@@ -200,13 +200,13 @@ On the campaign map, the work splits between v2.0.43 and the supporters' build. 
 - **Isengard** fields bigger parties and armies. Its bigger clans come with a new campaign.
 - The faction screen shows every faction's character in 3D.
 - The giant spider has its own animations, and wargs and dire wolves move their legs at the right pace.
-- Caravan guards cost about a third less, and your own caravans travel faster.
+- **Public, in v2.0.42:** caravan guards cost about a third less, and your own caravans travel faster.
 - TAOM's pop-ups now pause the campaign map.
 - **Co-op:** your TAOM career is saved on the server.
 
-### Fixed in v2.0.42 and v2.0.43
+### Fixed in the supporters' build
 
-- The crash after "X has been eliminated".
+- The crash after "X has been eliminated" (**public**: also fixed in v2.0.42).
 - The crash when you clicked a battle that had half ended.
 - Battles that froze during dwarf attacks.
 - The Elite Emissary charged twenty times the price.
@@ -270,12 +270,15 @@ Window: the v2.0.42 and v2.0.43 work, commits 2026-11-17 to 2026-12-01 on `banne
 
 ### What is public and what is not
 
-- Public tag v2.0.43 (2026-11-25) holds the commits whose subject says `v2.0.42`. The newsletter
-  calls these "Out now".
-- Commits whose subject says `v2.0.43` are on trunk only. The newsletter calls these
-  "Supporters' build" and assumes the December development build is cut from trunk.
-- ASSUMED, not verified: that players have v2.0.43, and that the development build holds every
-  trunk item named here. Confirm before posting.
+- CONFIRMED by the maintainer on 2026-12-01: v2.0.42 (tag of 2026-11-20) is the public build
+  everywhere, and v2.0.43 is for supporters only. The public build will not be updated again for a
+  year or more. Chinese players on Afdian get the new build around 11 to 12 December.
+- So the newsletter marks as "Public" only what tag v2.0.42 holds beyond v2.0.41: the
+  eliminated-clan crash fix, the enlisted siege fix, the caravan guard wage and faster caravans
+  (`docs/releases/v2.0.42-discord.md`). Everything else is "Supporters' build": tag v2.0.43
+  (2026-11-25) and the trunk commits after it.
+- The first draft called the v2.0.43 tag "Out now". Both editions were corrected on 2026-12-01.
+- ASSUMED, not verified: that the development build holds every trunk item named here.
 
 ### Sources read
 
