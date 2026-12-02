@@ -14,7 +14,7 @@
 # agent's .aedits, newest first. One counts when the file exists, is newer than the agent's .averified
 # (a missing marker counts every file), and git status in its own folder still lists it, so a reverted
 # edit stays silent. -nt is checked first and git runs only for those, at most 50 times, inside the
-# 10 s registration. The reason names up to three. No session id or no agent id: silent.
+# 30 s registration. The reason names up to three. No session id or no agent id: silent.
 #
 # Channel: one JSON {"decision":"block","reason":...} on stdout through _stop_reminder.sh. SubagentStop
 # takes the same top-level decision as Stop: the block "prevents the subagent from stopping" (hooks

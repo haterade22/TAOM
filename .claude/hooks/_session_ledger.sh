@@ -92,7 +92,7 @@ taom_payload_file_path() {
     fi
     source "$(dirname "${BASH_SOURCE[0]}")/_pybin.sh" 2>/dev/null
     [[ -n "${PYBIN:-}" ]] || return 1
-    # Bounded below the 5 s registration. Prints the path; a path holding a control character (a
+    # Bounded far below the 30 s registration. Prints the path; a path holding a control character (a
     # decoded \u000a) is refused, because it would break the ledger's line format.
     out=$(printf '%s' "$1" | timeout -k 1 2 "$PYBIN" -c '
 import json, sys

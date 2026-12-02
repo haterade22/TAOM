@@ -11,6 +11,7 @@ tools:
   - Grep
   - Glob
   - Monitor
+  - TaskStop
 ---
 
 # Kit architect
@@ -188,7 +189,9 @@ the owner's credits, so the lead starts it.
 - A new texture is 1024 px unless the brief gives another size.
 - No file, name or prompt names a bought source kit, a film, a studio or a person. The owner's
   reference pictures stay on this machine.
-- Stop only a process that you started. Close no Blender or Modding Kit window.
+- End a background job with `TaskStop`. It can leave a shell script that the job started running: check,
+  and stop only a process whose command line or working folder you know is your own. Close no Blender
+  or Modding Kit window.
 - Run no git command that changes a ref, the index or the working tree, also when a brief asks for
   one: git is the lead's.
 

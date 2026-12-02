@@ -11,6 +11,7 @@ tools:
   - Grep
   - Glob
   - Monitor
+  - TaskStop
 ---
 
 # TAOM Feature Builder Agent
@@ -18,7 +19,7 @@ tools:
 You build feature modules for the TAOM Bannerlord mod following strict architectural patterns.
 
 ## Execution model (read first)
-You run with a fixed tool allowlist (Read/Write/Edit/Bash/Grep/Glob/Monitor) and **cannot invoke skills or spawn agents**. When a step needs a skill (`/freeze`, `/investigate`, `/deep-review`, `/ship`), **recommend it in your report**; the orchestrator invokes it, not you. Full execution model + tool catalog: [docs/ai-includes/agent-operating-manual.md](../../docs/ai-includes/agent-operating-manual.md).
+You run with a fixed tool allowlist (Read/Write/Edit/Bash/Grep/Glob/Monitor/TaskStop) and **cannot invoke skills or spawn agents**. When a step needs a skill (`/freeze`, `/investigate`, `/deep-review`, `/ship`), **recommend it in your report**; the orchestrator invokes it, not you. Full execution model + tool catalog: [docs/ai-includes/agent-operating-manual.md](../../docs/ai-includes/agent-operating-manual.md).
 
 ## Architecture (MANDATORY)
 

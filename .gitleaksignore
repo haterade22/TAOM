@@ -7,6 +7,8 @@
 # Added 2026-11-08: RCA prose where the word keys runs up to a plan file name.
 # Added 2026-11-13: three localization ids in the Italian translation cache (two career group ids, one
 # character creation text id) from the backlog translation of 2026-11-12.
+# Added 2026-12-02 (harness retro, the maintainer's word): six log.Skip calls whose second argument is named key
+# ("reason=gate-closed", "reason=no-ticks"), the checksum of a review bench answer key, and a repeated hex test constant.
 # Format: <commit>:<file>:<rule>:<line>. Add a line only after reading the match.
 066dcaf01ed6ac62a561097d09e067a2a8069fa7:Dependencies/ThirdParty/Harmony/System.Buffers/TlsOverPerCoreLockedStacksArrayPool.cs:generic-api-key:303
 0bd6abf330bbe8a605fdfef459ecdbb36aa8614d:tools/translation_cache/it.json:generic-api-key:5905
@@ -33,3 +35,11 @@ dca7fa41d5dc1addda1b725db063516513298444:tools/translation_cache/it.json:generic
 65914879c47d65c56994c15706ada2b56f0e610b:tools/translation_cache/it.json:generic-api-key:19917
 65914879c47d65c56994c15706ada2b56f0e610b:tools/translation_cache/it.json:generic-api-key:20056
 65914879c47d65c56994c15706ada2b56f0e610b:tools/translation_cache/it.json:generic-api-key:20957
+35bedf3372b0121fa8662d899e10dcb618569a04:Main/Features/TroopRoles/TroopRoleChecks.cs:generic-api-key:46
+35bedf3372b0121fa8662d899e10dcb618569a04:Main/Features/TroopRoles/TroopRoleChecks.cs:generic-api-key:182
+35bedf3372b0121fa8662d899e10dcb618569a04:TAOM.Tests/Features/TroopRoles/TroopRoleChecksTests.cs:generic-api-key:150
+35bedf3372b0121fa8662d899e10dcb618569a04:TAOM.Tests/Features/TroopRoles/TroopRoleChecksTests.cs:generic-api-key:174
+35bedf3372b0121fa8662d899e10dcb618569a04:TAOM.Tests/Features/TroopRoles/TroopRoleChecksTests.cs:generic-api-key:462
+35bedf3372b0121fa8662d899e10dcb618569a04:TAOM.Tests/Features/TroopRoles/TroopRoleChecksTests.cs:generic-api-key:541
+7178d934fe5f81902a6742111b4ba32d7f1fd474:tools/review_bench_packets/seeded-inn-rounds/packet.json:generic-api-key:6
+e601dc8cc91027b6b683f70d2cbe60dcb2d8827d:tools/tests/test_lindon_clan_expansion.py:generic-api-key:250
