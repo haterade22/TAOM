@@ -34,8 +34,8 @@ maintainer's word.
   all are current, an `UNCHECKED` note when gh is missing, logged out, offline or slow. Repos under `releases` get one
   latest-release read each and an `UPSTREAM RELEASE` line when the tag differs from the recorded `seen` (today
   BannerlordCoop, recorded in [coop-interop.md](coop-interop.md)); `seen` records the new tag.
-- `.claude/hooks/upstream-watch.sh` runs the check in a SessionStart registration of its own (10 s, the maintainer's
-  request of 2026-10-16; SessionStart hooks run in parallel), with a deadline of 8.5 s from its first command, so a slow
+- `.claude/hooks/upstream-watch.sh` runs the check in a SessionStart registration of its own (the maintainer's
+  request of 2026-10-16; 30 s since the harness retro of 2026-12-02; SessionStart hooks run in parallel), with a deadline of 8.5 s from its first command, so a slow
   GitHub can cost the upstream line but never the drift banners. The `UPSTREAM AHEAD` lines print at most once in
   seven days, by the stamp file `.claude/logs/.upstream-ahead-printed` (49 sessions printed the banner in the week
   to 2026-11-17 and one acted on it); `UPSTREAM RELEASE` and the UNCHECKED notes print at every start.

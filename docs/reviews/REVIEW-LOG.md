@@ -6062,6 +6062,14 @@ Report `docs/reviews/deep-review-047-fold-safe-twins-2026-11-13.md`; RCA `docs/r
 
 - **In-game owed:** #1645, label `triage-needs-ingame` after the merge (`tools/ingame_checks/1645.toml`).
 
+## Review (number assigned at merge): siege gate squad, siege scene gate and live scene repairs (#1687), tier-1 deep review (Lens 5, Lens 2, Lens 7, Tooling), Gemini in three blind runs, re-review of the fixes (2026-12-02)
+
+- **Scope:** the uncommitted `investigate/helms-deep-siege-ai` tree on base `f381d5e74` in `E:/repos/taom-helms-siege`: `Main/Features/SiegeGateLink/`, its adapters and tests, the `[LongDefeat][Tactic]` line, `tools/check_siege_scene_contract.py`, `1687.toml`, and the edits of the live `TAOM_Map` scenes.
+- **Lenses:** 2 HIGH, confirmed by lens 5 and lens 2: the release wiped another system's order, and recruiting took climbers and men inside the walls. A third HIGH of lens 2 (staging men with a gate target) is fixed in the squad's own orders; vanilla's repeated target is UNVERIFIED. The re-review closed the first, found the second open in part, and added 2 MEDIUM and 2 LOW.
+- **Gemini:** `gemini-prereview-gate-squad-2026-12-02-1.md`, `-2.md` (26 findings, MEDIUM and LOW) and `gemini-fixreview-gate-squad-2026-12-02.md` (1 HIGH that is MEDIUM here, 8 MEDIUM, 6 LOW); a last run on the final tree, `gemini-final-gate-squad-2026-12-02.md`, gave 4 MEDIUM and 4 LOW. The confirmed ones are fixed; those left have a reason in the RCA.
+- **RCA:** [rca-siege-gate-squad-2026-12-02.md](rca-siege-gate-squad-2026-12-02.md), with the findings table. Own miss: four scenes with a hidden inner gate, found by the lead's check of the approach faces and by no lens.
+- **In-game owed:** #1687 (`tools/ingame_checks/1687.toml`).
+
 ## Review (number assigned at merge): siege AI: home defence, siege clock, fort production (#1688, #1689), tier-1 deep review in two waves, Gemini in two blind runs and one cross-examination (2026-12-02)
 
 - **Scope:** the uncommitted `feat/siege-ai-landing` tree on base `e0aa28cf8` in `E:/repos/taom-siege-landing`: `Main/Features/ArmyTargeting/`, `Main/Features/SiegeClock/`, `Main/Features/FortProduction/`, four culture feats, `fort_production.json`, `siege_clock.json`, `tools/sim/siege_ai/`, the `1688.toml` manifest and their tests.
@@ -6070,3 +6078,4 @@ Report `docs/reviews/deep-review-047-fold-safe-twins-2026-11-13.md`; RCA `docs/r
 - **Second wave:** simpler code with equal behaviour, then one convergence pass on the applied fixes.
 - **RCA:** [rca-siege-ai-2026-12-02.md](rca-siege-ai-2026-12-02.md), with the findings table.
 - **In-game owed:** #1688 and #1689 (`tools/ingame_checks/1688.toml`).
+||||||| e0aa28cf8

@@ -2237,3 +2237,11 @@ The first spear ring ordered a Circle to the archers' position and the archers' 
 ### A bad game result is the code's until a read of the code clears it (#1652, 2026-11-30)
 
 Two of six ring runs showed "no screen phase", and the builder explained them by the riders' timing. The cause was the builder's own rule: a charge at the guarded archers (`friendsCharged`) set the spears at once, so the spearmen squared up where they stood, up to 80 m away, before any screen formed. The lens and two outside runs found it from the code in minutes. Before a game result goes into a doc as the enemy's or the engine's doing, trace the decision that produced it through your own code; a run log with a mode counter (`ai_rings=` on the `roles_screen` line) settles which branch ran. Record: [troop-roles.md](../../features/troop-roles.md) "The ring".
+
+### Before you clear an agent's scripted order, prove that you still own it (#1687, 2026-12-02)
+
+**Why missed:** A squad released a member when a siege machine or a ladder queue took him, and the release called `Agent.DisableScriptedMovement`. An agent has one scripted position. The machine had already overwritten the squad's order with its own (`UsableMachine.cs:1103`), so the release deleted the machine's order. Every unit test was green, because the fake agents had only one owner. The same build also recruited men by `Scene.DoesPathExistBetweenPositions`, which compares navmesh islands: it is true for a man on the wall who must walk 195 m back around.
+
+**Prevent:** A release asks who directs the agent now (`IsDetachedFromFormation`, `IsInLadderQueue`, `InteractingWithAnyGameObject`) and touches only what no other system took. Recruit with `CanBeAssignedForScriptedMovement` and a positive rule for where the man must stand (the face ids of the field), not with a list of places he must not stand. Give the fake agent a second owner in one test.
+
+**Source:** `/deep-review` of #1687, lens 5 and lens 2; `docs/reviews/rca-siege-gate-squad-2026-12-02.md` H1, H2.

@@ -126,8 +126,8 @@
 		.MBOptionScreen modules required.
 
 		Load order (matches BUTR's documented init sequence):
-		  0. 0Harmony.dll auto-loads (no SubModule — Lib.Harmony is pure
-		     managed library; CLR loads on first HarmonyLib type touch)
+		  0. 0Harmony.dll, from the Assemblies list of entry 1 (a dedicated
+		     server skips entry 1 and uses the Harmony its own setup supplies)
 		  1. Bannerlord.UIExtenderEx.SubModule — depends on Harmony
 		  2. TAOM.Dependencies.SubModule       — dependency stub (its NativeSkinFixes init moved into TAOM.dll on 2026-05-26; the feature itself was removed on 2026-10-05)
 		  3. ButterLib + ButterLib Impl Loader — depends on Harmony
@@ -140,10 +140,10 @@
 		-->
 
 		<!-- Note: 0Harmony.dll (Lib.Harmony NuGet) has NO SubModule class because
-		     HarmonyLib is a pure managed library. Mods reference HarmonyLib types
-		     directly via `using HarmonyLib;` and instantiate `new Harmony(id)` at
-		     OnSubModuleLoad. Bannerlord's CLR auto-loads 0Harmony.dll when first
-		     HarmonyLib type is touched; no SubModule registration needed. -->
+		     HarmonyLib is a pure managed library. The first entry loads it through
+		     its Assemblies list, before any DLL that references it: otherwise .NET
+		     takes an old 0Harmony.dll from the game's own bin folder before ours,
+		     and TAOM closes the game at startup (#1692). Keep it first. -->
 
 		<!-- UIExtenderEx bootstrap. Bannerlord.UIExtenderEx.dll is from
 		     Bannerlord.UIExtenderEx NuGet (deployed automatically). -->
@@ -151,7 +151,7 @@
 			<Name value="UIExtenderEx" />
 			<DLLName value="Bannerlord.UIExtenderEx.dll" />
 			<SubModuleClassType value="Bannerlord.UIExtenderEx.SubModule" />
-			<Assemblies />
+			<Assemblies><Assembly value="0Harmony.dll" /></Assemblies>
 			<Tags>
 				<Tag key="DumpXML" value="false" />
 				<Tag key="DedicatedServerType" value="none" />
