@@ -147,15 +147,14 @@ public class TroopRoleDescriberAssassinTests
         Assert.AreEqual("Assassin, Legendary role", describer.TierMarker(ranger)!.ToString());
         Assert.AreEqual(LegendaryColor, describer.MarkerColor(ranger));
         var lines = describer.TraitLines(ranger).Select(l => l.ToString()).ToList();
-        CollectionAssert.Contains(lines, "Might: +22% melee damage", "15 times Gondor's legendary 1.5 is 22.5, shown whole (the even neighbour): " + string.Join(" | ", lines));
-        CollectionAssert.Contains(lines, "Might: +22% missile damage");
-        CollectionAssert.Contains(lines, "Armour piercing: ignores 30% of the armour of the man hit", "the hybrid archer's 0.05 and the mark's 0.15, both times 1.5");
-        CollectionAssert.Contains(lines, "Quick hands: reloads 27% faster", "the hybrid archer's 8 and the mark's 10, both times 1.5");
+        CollectionAssert.Contains(lines, "Might: +30% melee damage", "the hybrid archer's 5 and the mark's 15, times Gondor's legendary 1.5: " + string.Join(" | ", lines));
+        CollectionAssert.Contains(lines, "Might: +22% missile damage", "the mark's 15 times 1.5 is 22.5, shown whole (the even neighbour)");
+        CollectionAssert.Contains(lines, "Armour piercing: ignores 34% of the armour of the man hit", "the hybrid archer's 0.08 and the mark's 0.15, both times 1.5, is 34.5 shown whole (the even neighbour)");
+        CollectionAssert.Contains(lines, "Quick hands: reloads 21% faster", "the hybrid archer's 4 and the mark's 10, both times 1.5");
     }
 
     [DataTestMethod]
     [DataRow("urukhai_berserker", "isengard")]
-    [DataRow("wainrider_war_chariot", "khuzait")]
     [DataRow("harad_elephant_rider", "aserai")]
     [DataRow("gondor_mt_fountain_guard", "gondor")]
     public void Shipped_AnAssassinWhoShootsNothing_ShowsNoReloadAndNoMissileMight(string troopId, string culture)

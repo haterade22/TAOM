@@ -23,6 +23,17 @@
           </Children>
         </CharacterBackdropWidget>
         <Widget Id="ValleyShade" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Sprite="BlankWhiteSquare_9" Color="#0605041F" DoNotAcceptEvents="true" />
+        <!-- The tutorial highlight frame, as on vanilla's page (#882): the native view model owns TutorialNotification,
+             and the frame moves onto the widget whose Id it names (the Career button, for the interface tour). -->
+        <Widget DataSource="{Native}" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" DoNotAcceptEvents="true">
+          <Children>
+            <ElementNotificationWidget DataSource="{TutorialNotification}" ElementID="@ElementID" TutorialFrameWidget="TutorialFrameWidget">
+              <Children>
+                <TutorialHighlightItemBrushWidget Id="TutorialFrameWidget" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Brush="TutorialHighlightBrush" IsDisabled="true" IsVisible="false" />
+              </Children>
+            </ElementNotificationWidget>
+          </Children>
+        </Widget>
 
         <Widget Id="CharacterRecord" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="1800" SuggestedHeight="850" HorizontalAlignment="Center" VerticalAlignment="Center">
           <Children>
@@ -145,7 +156,7 @@
                      career emblem), the label and a cc_arrow_r chevron, centred on the arch axis as one target. It spans
                      632 to 680, 6 px below the party role lines (bottom 626) and inside the 696 arch. Hover lifts only the
                      rim, label and chevron. -->
-                <ButtonWidget Id="CareerButton" DataSource="{Native}" WidthSizePolicy="CoverChildren" SuggestedHeight="48" HorizontalAlignment="Center" PositionYOffset="632" Command.Click="ExecuteOpenCareerScreen" IsVisible="@HasCareer" UpdateChildrenStates="true" DoNotPassEventsToChildren="true">
+                <ButtonWidget Id="TaomCareerButton" DataSource="{Native}" WidthSizePolicy="CoverChildren" SuggestedHeight="48" HorizontalAlignment="Center" PositionYOffset="632" Command.Click="ExecuteOpenCareerScreen" IsVisible="@HasCareer" UpdateChildrenStates="true" DoNotPassEventsToChildren="true">
                   <Children>
                     <ListPanel WidthSizePolicy="CoverChildren" HeightSizePolicy="StretchToParent" StackLayout.LayoutMethod="HorizontalLeftToRight" UpdateChildrenStates="true">
                       <Children>

@@ -6,6 +6,7 @@ import io
 import json
 import math
 import os
+import re
 import sys
 import tempfile
 import unittest
@@ -126,6 +127,17 @@ class TraitMergePortTests(unittest.TestCase):
         data.hand["functions"]["machinery"]["shieldBreak"] = {"damagePercent": 900}
         self.assertAlmostEqual(TR.resolve(data, "x_ram", None, None).traits["shieldBreak"]["damagePercent"], 200.0)
 
+    def test_a_marksman_range_percent_is_scaled_by_the_functions_tier_and_summed(self):
+        data = roles()
+        data.hand["functions"]["bowman"] = {"marksman": {"reloadPercent": 8, "rangePercent": 8}}
+        data.hand["cultures"]["dale"] = {"specialties": {"bowman": "legendary"}}
+        marks = TR.resolve(data, "x_bow", "dale", None).traits["marksman"]
+        self.assertAlmostEqual(marks["rangePercent"], 12.0)
+        self.assertAlmostEqual(marks["reloadPercent"], 8 * 1.5 + 10, msg="the assassins' ranged row adds its reload and no range")
+        self.assertAlmostEqual(TR.resolve(data, "x_bow", None, None).traits["marksman"]["rangePercent"], 8.0)
+        data.hand["functions"]["bowman"] = {"marksman": {"reloadPercent": 8}}
+        self.assertEqual(TR.resolve(data, "x_bow", "dale", None).traits["marksman"]["rangePercent"], 0.0)
+
     def test_ram_is_scaled_and_mount_weakness_is_not(self):
         traits = TR.resolve(roles(), "x_ram", "blue", None).traits
         self.assertAlmostEqual(traits["ramCharge"]["damagePercent"], 130.0)
@@ -189,6 +201,45 @@ class ShippedParityTests(unittest.TestCase):
         self.assertAlmostEqual(self.traits("gundabad_grunt", "no_such_culture")["shieldBreak"]["damagePercent"], 40.0, places=4)
         self.assertAlmostEqual(self.traits("isengard_orc_berserker", "isengard")["shieldBreak"]["damagePercent"], 60.0, places=4)
         self.assertNotIn("shieldBreak", self.traits("gundabad_bolgs_ironfang", "gundabad"))
+
+    def test_longbow_range_literals(self):
+        """ShippedLongbowRangeTests.cs (#1680): the longbowman row's range percent under each culture's longbowman tier."""
+        self.assertAlmostEqual(self.traits("dale_longbowman", "sturgia")["marksman"]["rangePercent"], 12.0, places=4)
+        self.assertAlmostEqual(self.traits("gondor_mt_sharpshooter", "gondor")["marksman"]["rangePercent"], 10.4, places=4)
+        self.assertAlmostEqual(self.traits("black_sun_longbowman", "khuzait")["marksman"]["rangePercent"], 8.0, places=4)
+        self.assertEqual(self.traits("dale_militia_archer", "sturgia")["marksman"]["rangePercent"], 0.0, "a Dale bowman")
+        self.assertEqual(self.traits("lorien_gl_archer", "lothlorien")["marksman"]["rangePercent"], 0.0, "a hybrid archer")
+        self.assertEqual(self.traits("balcoth_horse_archer", "khuzait")["marksman"]["rangePercent"], 0.0, "a horse archer")
+
+    def test_hybrid_skirmisher_and_charioteer_rows(self):
+        """ShippedHybridAndThrowerRolesTests.cs (#1681), through this port, with no culture tier."""
+        seen = {"charioteer": 0, "skirmisher": 0, "mounted_skirmisher": 0, "hybrid_archer": 0}
+        for tid in self.roles.troops:
+            r = TR.resolve(self.roles, tid, "a_culture_with_no_row", "human")
+            if r is None or r.function not in seen:
+                continue
+            seen[r.function] += 1
+            t, might = r.traits, r.traits.get("might") or {}
+            if r.function == "charioteer":
+                self.assertAlmostEqual(might.get("missilePercent", 0.0), 5.0, places=4, msg=tid)
+                self.assertNotIn("marksman", t, tid)
+            elif r.assassin:
+                continue
+            elif r.function == "hybrid_archer":
+                self.assertAlmostEqual(t["marksman"]["reloadPercent"], 4.0, places=4, msg=tid)
+                self.assertAlmostEqual(t["armorPiercing"]["share"], 0.08, places=4, msg=tid)
+                self.assertAlmostEqual(might.get("meleePercent", 0.0), 5.0, places=4, msg=tid)
+            else:
+                self.assertAlmostEqual(might.get("missilePercent", 0.0), 10.0, places=4, msg=tid)
+                self.assertAlmostEqual(might.get("meleePercent", 0.0), 0.0, places=4, msg=tid)
+        self.assertTrue(all(seen.values()), seen)
+
+    def test_the_range_bounds_are_the_ones_marksman_math_declares(self):
+        source = (REPO / "Main" / "Features" / "TroopRoles" / "Domain" / "MarksmanMath.cs").read_text(encoding="utf-8-sig")
+        low = re.search(r"public const float RangeMin = (-?[0-9.]+)f;", source)
+        high = re.search(r"public const float RangeMax = (-?[0-9.]+)f;", source)
+        self.assertTrue(low and high, "MarksmanMath.cs no longer declares RangeMin and RangeMax as plain literals")
+        self.assertEqual(TR.BOUNDS["marksman"]["rangePercent"], (float(low.group(1)), float(high.group(1))))
 
 
 class BlowTests(unittest.TestCase):
@@ -316,6 +367,30 @@ class BlowTests(unittest.TestCase):
         self.assertAlmostEqual(E.missile_spread(90, "Bow", 100), 10 * 0.91 * 0.001)
         self.assertAlmostEqual(E.missile_spread(90, "Crossbow", 100), 10 * 0.95 * 0.001)
         self.assertAlmostEqual(E.missile_spread(90, "Bow", 0, 50), 0.005)
+
+    def test_the_spread_takes_no_range_percent(self):
+        """#1680: the range percent moves the AI's range in the game and leaves WeaponInaccuracy and the shot
+        (TroopRoleHooks.Scale, MarksmanMath.RangeShift), so the spread has no such input."""
+        import inspect
+        self.assertEqual(list(inspect.signature(E.missile_spread).parameters),
+                         ["accuracy", "launcher", "skill", "accuracy_percent"])
+
+    def test_the_swing_and_thrust_follow_the_progress_constant(self):
+        # sqrt(progress) scales the weapon speed (MCMH.cs:573-583): a thrust with no body speed carries energy with
+        # speed squared, so a progress of 0.25 leaves a quarter of it. The constant is read when the call is made (#1678).
+        swing, thrust = E.mission_swing_magnitude(90, 1.0, 1.2, 0.1, 0.4), E.mission_thrust_magnitude(90, 2.0)
+        with mock.patch.object(C, "PROGRESS_EFFECT", 0.25):
+            self.assertLess(E.mission_swing_magnitude(90, 1.0, 1.2, 0.1, 0.4), swing)
+            self.assertAlmostEqual(E.mission_thrust_magnitude(90, 2.0), thrust * 0.25)
+        self.assertAlmostEqual(E.mission_thrust_magnitude(90, 2.0, progress=0.25), thrust * 0.25)
+
+    def test_the_swing_follows_the_impact_points_constant(self):
+        with mock.patch.object(C, "IMPACT_POINTS", (0.6,)):
+            self.assertAlmostEqual(E.mission_swing_magnitude(90, 1.0, 1.2, 0.05, 0.7), 22.93122953, places=6)
+
+    def test_the_horse_charge_follows_the_dot_constant(self):
+        with mock.patch.object(C, "CHARGE_DOT", 0.5):
+            self.assertAlmostEqual(E.horse_charge_magnitude(10, 20, CUSTOM), (10 * 0.5) ** 2 * 0.5 * 20 * 0.01)
 
 
 def fighter(fid="f", health=100.0, armour=None, strikes=(), shield=0.0, traits=None, mount=None, mounted=0.0, missile=None):
@@ -527,6 +602,76 @@ class DuelTests(unittest.TestCase):
             got = F.kill_time(att, att.loadouts[0], False, vic, vic.loadouts[0], True, False, CUSTOM)
             self.assertAlmostEqual(got, blows * 1.0, msg=f"horse hp {hp}")
 
+    def test_exchange_matches_the_hand_arithmetic(self):
+        # The pair of test_the_mode_is_chosen_by_kill_time: the swing (40.8 a blow) needs ceil(100 / (0.6 x 40.8)) = 5
+        # blows on a 1e6 shield, 0.4 of each blocked: 2 blocked and 3 on the man. With no shield: ceil(100 / 40.8) = 3.
+        self.assertEqual(C.SHIELD_BLOCK_SHARE, 0.40, "the hand arithmetic is for this block share")
+        swing = E.Strike("swing", "Cut", 40.0, 1.0, "OneHandedSword", stun=0.1)
+        att = fighter("a", strikes=[swing])
+        x = F.exchange(att, fighter("v", strikes=[SWORD], shield=1e6), CUSTOM)
+        self.assertAlmostEqual(x.blows, 5.0)
+        self.assertAlmostEqual(x.blocked, 2.0)
+        self.assertAlmostEqual(x.on_man, 3.0)
+        self.assertAlmostEqual(x.blocked_share, 0.4)
+        self.assertAlmostEqual(x.flesh, 40.8)
+        self.assertEqual((x.melee, x.shield_in_hand, x.bare, x.on_animal, x.missile, x.health), (1.0, 1.0, 0.0, 0.0, 0.0, 100.0))
+        bare = F.exchange(att, fighter("w", strikes=[SWORD]), CUSTOM)
+        self.assertEqual((bare.blows, bare.blocked, bare.on_man, bare.bare, bare.shield_in_hand), (3.0, 0.0, 3.0, 3.0, 0.0))
+
+    def test_exchange_counts_the_blows_after_a_shield_breaks(self):
+        # A blocked sword blow takes int(compute_raw(Cut, 40, armour 10) x 0.7 x 0.7 x 1.25) from the shield; a shield of
+        # one such blow's blocked share (0.4 of it a blow) is gone after the first blow, and the rest land bare.
+        att, probe = fighter("a", strikes=[SWORD]), fighter("p", strikes=[SWORD], shield=1e6)
+        per = F._blow(att, SWORD, 40.0, probe, probe.loadouts[0], CUSTOM).shield
+        x = F.exchange(att, fighter("v", strikes=[SWORD], shield=0.4 * per), CUSTOM)
+        # Blow 1: 0.4 blocked, 24.48 to the man, the shield gone. Then ceil(75.52 / 40.8) = 2 whole blows.
+        self.assertEqual((x.blows, x.bare), (3.0, 2.0))
+        self.assertAlmostEqual(x.blocked, 0.4)
+        self.assertAlmostEqual(x.on_man, 2.6)
+
+    def test_exchange_gives_the_animal_its_share_while_it_lives(self):
+        # test_the_animal_takes_its_share_of_blows_until_it_dies: a horse that never dies takes 0.3 of 4 blows.
+        vic = fighter("v", strikes=[SWORD], mount=E.Mount(1e6, 0.0, 10.0, 0.0), mounted=1.0)
+        x = F.exchange(fighter("a", strikes=[SWORD]), vic, CUSTOM)
+        self.assertEqual(x.blows, 4.0)
+        self.assertAlmostEqual(x.on_animal, 1.2)
+        self.assertAlmostEqual(x.animal_share, 0.3)
+
+    def test_exchange_gives_the_shot_of_a_missile_troop(self):
+        # test_an_archer_walked_at: spread 0 at half the engage range, 0.6 aim, 12.8 a hit, cycle 2, 30 shots.
+        archer = fighter("a", missile=E.Missile(E.Strike("missile", "Pierce", 12.0, 2.0, "Arrow"), 30, 0.0, "Bow", 60.0))
+        x = F.exchange(archer, fighter("s", strikes=[SWORD], shield=700.0), CUSTOM)
+        self.assertEqual((x.melee, x.missile, x.distance, x.capped, x.shots, x.shot_cycle, x.launchers),
+                         (0.0, 1.0, 30.0, 1.0, 30.0, 2.0, ("Bow",)))
+        self.assertAlmostEqual(x.hit, 0.6)
+        self.assertAlmostEqual(x.missile_flesh, 12.8)
+        self.assertEqual((x.missile_shield_in_hand, x.missile_block), (1.0, C.MISSILE_SHIELD_BLOCK_SHARE))
+        other = F.exchange(archer, fighter("b", strikes=[SWORD], shield=700.0, missile=archer.loadouts[0].missile), CUSTOM)
+        self.assertEqual((other.distance, other.missile_shield_in_hand), (60.0, 0.0))
+
+    def test_the_exchange_walk_counts_the_same_blows_as_the_step(self):
+        cases = ((100.0, 0.0, 0.0, F._Blow(34.0, 0.0, 0.0, 0.0), 100), (100.0, 50.0, 0.0, F._Blow(40.0, 30.0, 0.0, 0.4), 100),
+                 (100.0, 0.0, 0.0, F._Blow(100.0 / 3.0, 0.0, 0.0, 0.0), 100), (100.0, 1e6, 40.0, F._Blow(40.0, 1.0, 30.0, 0.4), 100),
+                 (100.0, 0.0, 0.0, F._Blow(10.0, 0.0, 0.0, 0.0), 4), (100.0, 80.0, 0.0, F._Blow(30.0, 50.0, 0.0, 0.5, 0.2, 0.6), 60))
+        for health, shield, mount, blow, limit in cases:
+            plain, counted, tally = F._Pools(health, shield, mount), F._Pools(health, shield, mount), F._Tally()
+            want = F._step(plain, blow, limit)
+            self.assertEqual(F._step(counted, blow, limit, tally), want, msg=str(blow))
+            self.assertEqual(counted, plain, msg=str(blow))
+            self.assertEqual(tally.blows, limit if want == F.INF else want, msg=str(blow))
+            self.assertAlmostEqual(tally.blocked + tally.on_man + tally.on_animal + tally.warded, tally.blows * blow.hit, msg=str(blow))
+        third = F._Tally()
+        self.assertEqual(F._step(F._Pools(100.0, 0.0, 0.0), F._Blow(100.0 / 3.0, 0.0, 0.0, 0.0), 100, third), 3)
+        self.assertEqual(third.blows, 3)
+
+    def test_exchange_changes_no_duel_time(self):
+        thrust = E.Strike("thrust", "Pierce", 20.0, 0.5, "OneHandedSword", stun=0.67)
+        a = fighter("a", strikes=[thrust, SWORD], traits={"chargeImpact": {"minSpeed": 2.0, "fullSpeed": 4.5, "damagePercent": 25}})
+        b = fighter("b", strikes=[SWORD], shield=300.0, mount=E.Mount(60.0, 0.0, 10.0, 20.0), mounted=0.5)
+        before = F.duel(a, b, CUSTOM)
+        F.exchange(a, b, CUSTOM), F.exchange(b, a, CUSTOM)
+        self.assertEqual(F.duel(a, b, CUSTOM), before)
+
     def test_blows_to_die_counts_resist_and_incoming(self):
         tough = fighter("t", traits={"resist": {"cutPercent": 50}})
         self.assertGreater(F.blows_to_die(tough, "Cut"), F.blows_to_die(fighter("p"), "Cut"))
@@ -620,6 +765,10 @@ class DataTests(unittest.TestCase):
                         race_rows={}, charge_factors={}, stun=(0.1, 0.67))
         missile = D._missile(world, {"Item0": "bow", "Item1": "qa", "Item2": "qb"}, {}, {}, CUSTOM)
         self.assertEqual((missile.shots, missile.launcher), (35, "Bow"))
+        longbow = D._missile(world, {"Item0": "bow", "Item1": "qa"}, {}, {"marksman": {"rangePercent": 25}}, CUSTOM)
+        self.assertEqual(longbow.spread, missile.spread, "a marksman's range percent leaves the launcher's spread as it was")
+        steady = D._missile(world, {"Item0": "bow", "Item1": "qa"}, {}, {"marksman": {"accuracyPercent": 25}}, CUSTOM)
+        self.assertAlmostEqual(steady.spread, missile.spread * 0.75, msg="the accuracy percent still reaches it")
 
     def test_mount_speed_is_022_times_two_plus_speed_plus_harness(self):
         horse = D.ItemRec("h", "Horse", 0.0, horse={"monster": "Monster.horse", "speed": "45", "charge_damage": "20"})
@@ -942,12 +1091,15 @@ class TraitBoundsTests(unittest.TestCase):
     def test_a_value_past_a_bound_is_held_at_the_bound(self):
         data = roles(overrides={"x_shock": {"traits": {
             "might": {"meleePercent": 500, "missilePercent": -95}, "resist": {"cutPercent": 200, "piercePercent": -400, "fearPercent": 400},
-            "marksman": {"reloadPercent": -80, "accuracyPercent": 95}, "ramCharge": {"damagePercent": 900},
+            "marksman": {"reloadPercent": -80, "accuracyPercent": 95, "rangePercent": 60}, "ramCharge": {"damagePercent": 900},
             "mountWeakness": {"missilePercent": -5}}}})
         t = TR.resolve(data, "x_shock", None, None).traits
         self.assertEqual((t["might"]["meleePercent"], t["might"]["missilePercent"]), (300.0, -90.0))
         self.assertEqual((t["resist"]["cutPercent"], t["resist"]["piercePercent"], t["resist"]["fearPercent"]), (90.0, -300.0, 300.0))
         self.assertEqual((t["marksman"]["reloadPercent"], t["marksman"]["accuracyPercent"]), (-50.0, 90.0))
+        self.assertEqual(t["marksman"]["rangePercent"], 50.0)
+        data.hand["overrides"]["x_shock"]["traits"]["marksman"]["rangePercent"] = -5
+        self.assertEqual(TR.resolve(data, "x_shock", None, None).traits["marksman"]["rangePercent"], 0.0, "a bonus is never below zero")
         self.assertEqual((t["ramCharge"]["damagePercent"], t["mountWeakness"]["missilePercent"]), (500.0, 0.0))
 
     def test_a_value_inside_the_bounds_is_kept(self):
@@ -1208,6 +1360,10 @@ class ReviewFixTests(unittest.TestCase):
     def test_the_unknowns_name_the_whole_blow_count(self):
         self.assertIn("Whole blows", [topic for topic, _ in R.UNKNOWNS])
         self.assertIn("removes no whole blow", dict(R.UNKNOWNS)["Whole blows"])
+
+    def test_the_unknowns_say_a_range_percent_moves_no_opening_range(self):
+        self.assertIn("ENGAGE_RANGE_M", dict(R.UNKNOWNS)["Opening range"])
+        self.assertIn("changes no number of a duel", dict(R.UNKNOWNS)["Opening range"])
 
 
 class CliTests(unittest.TestCase):

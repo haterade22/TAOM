@@ -1,0 +1,48 @@
+# In-game checks for #1680 (the longbowman's range percent), read by tools/ingame_verdict.py.
+# The line is written by Main/Features/TroopRoles/TroopRoleChecks.cs (Range) at a mission's end when the troop roles
+# gate was open; the key is the mission's serial, so each battle writes its own.
+# It reports one soldier: a longbowman who had a missile weapon in hand when the gate opened at the first mission tick.
+# The hook reads the engine's range for him (Agent.GetMissileRange) before and after the stat update the gate asks.
+# percent= his range percent after his culture's tier. before= and after= the two ranges in metres. gain= the growth in
+#   percent. expected= the growth the engine's rule gives for his numbers (it is under percent= when his bow's speed
+#   floor stops the gain short). speed= the missile speed of his weapon. spread= his WeaponInaccuracy plus AiShooterError
+#   after the update, in radians.
+# The first soldier whose range grew is the one reported. With none, the first soldier owed a gain that did not show
+# is reported (a fail); a soldier on his bow's speed floor is reported only when neither exists.
+# Only result=pass counts as evidence. The three skips prove nothing:
+#   reason=none: no longbowman had a missile weapon in hand at the first tick.
+#   reason=speed-cap: the soldier read is on his bow's speed floor, where the range percent adds no range (every elven
+#     longbowman with the shipped culture doctrine, and harad_serp_marksman on a clear day).
+#   reason=no-range: a reading was no usable number (a range, a spread or a missile speed of 0, or no number).
+# A fail means the engine's rule gives a gain for the soldier's numbers and the game showed none.
+# A pass says only that the range grew by more than a tenth of a percent. It proves the value only when gain= is within
+#   about half a point of expected=.
+# If every run gives reason=none, the owed proof is the [[human]] item with the two custom battles below.
+issue = 1680
+title = "Troop roles: Longbowmen of Men shoot from farther out than archers (17 of the 24 on a clear day)"
+# fixed_in is the commit that landed #1680 and #1681.
+fixed_in = "99eb35bbb"
+logs = ["taom"]
+
+[[check]]
+id = "taom.troop-roles.range"
+needs = "a battle with Enable Troop Roles on and Dale or Rhun longbowmen on the field with their bows in hand at the first mission tick"
+reached = ['\[Check\] id=taom\.troop-roles\.range result=(pass|fail)']
+pass = ['\[Check\] id=taom\.troop-roles\.range result=pass percent=[0-9]+\.[0-9] before=[0-9]+\.[0-9] after=[0-9]+\.[0-9] gain=[0-9]+\.[0-9] expected=[0-9]+\.[0-9] speed=[1-9][0-9]* spread=0\.[0-9]{5}$']
+fail = ['\[Check\] id=taom\.troop-roles\.range result=fail']
+absence = "not-reached"
+
+[[human]]
+claim = "#1680: the hover of the Role line on a longbowman's troop page shows 'Long shot: shoots from up to N% farther away' with N = 12 on dale_longbowman and mirkwood_sentinels, 10 on gondor_mt_sharpshooter and lorien_longbowman, and 8 on black_sun_longbowman and imladris_marksman. The line is absent on a bowman (dale_militia_archer), a hybrid archer (lorien_gl_archer) and a horse archer (balcoth_horse_archer)."
+
+[[human]]
+claim = "#1680: in a custom battle of Dale longbowmen against infantry, the longbowmen halt and loose from farther out than in the same battle with Enable Troop Roles off. If the range line gave reason=none, compare formation_max of the taom.marshals-word.range-arc line in the two battles instead. The spread of their shots is not changed, so at the added distance fewer arrows land. Judge whether 8 percent (12 for Dale) is the right start value: docs/features/troop-roles.md, 'Longbow range (#1680)', has the numbers and the fallback value 6."
+
+[[human]]
+claim = "#1680: in a custom battle with one Rhun or Dale archer formation that mixes longbowmen with bowmen of the same tier, watch the opening. The formation halts at the longbowmen's range. Say whether the bowmen stand idle there for long while only the longbowmen loose."
+
+[[human]]
+claim = "#1680: in a custom battle where Dale defends on hilly ground with longbowmen and infantry, the infantry's chosen high ground stops moving when the enemy is about 12 percent farther out than in the same battle with Enable Troop Roles off (HighGroundAnchor, docs/features/troop-roles.md, 'Longbow range (#1680)')."
+
+[[human]]
+claim = "#1680, a decision for the maintainer: the elven longbowmen (Mirkwood, Lothlorien, Rivendell) and harad_serp_marksman gain nothing from this change on a clear day, because their bows are already at the engine's range limit for their missile speed, and their pages still show the Long shot line. Say whether that is accepted, whether the follow-up (a faster longbow item for those lines) is wanted, or whether the first build's tighter shots for all 24 are wanted instead (docs/features/troop-roles.md, 'Longbow range (#1680)')."

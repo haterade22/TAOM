@@ -65,6 +65,7 @@ public sealed class ClientSubModule : MBSubModuleBase
     public override void OnGameEnd(Game game)
     {
         base.OnGameEnd(game);
+        Features.FirstUseHints.TutorialSystemAdapter.OnGameEnd();
         _scenarioAutorun?.GameEnded();
     }
 

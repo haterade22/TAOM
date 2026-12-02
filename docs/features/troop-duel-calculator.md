@@ -70,7 +70,7 @@ function row are combined (each scaled by its scale times the culture factor), t
 row at the same factor when the troop's function shoots (bowman, crossbowman, horse archer,
 skirmisher, hybrid archer, longbowman, mounted skirmisher), then the race row, then the troop override replaces what it names, and last each trait is
 held to the bounds of `TroopTraitsBuilder` and `TraitValidator` (might and shock -90 to 300, resist -300
-to 90, ram charge and mount weakness at most 500, shield break at most 200, marksman reload -50 to 100 and accuracy -100 to 90).
+to 90, ram charge and mount weakness at most 500, shield break at most 200, marksman reload -50 to 100, accuracy -100 to 90 and range 0 to 50).
 A stamina value is scaled by its row's factor only when it is above 1: it becomes 1 + (value - 1) x
 factor, and a value of 1 or below is taken as it is (`TraitMerge.StaminaScaled`, slice 2 of #1671). The
 two rows then multiply. The factor is the tier's, or the culture's old scale and function factor. A
@@ -243,6 +243,12 @@ None of these is measured. The pairs to check (below) are how they get fitted.
 | `tools/troop_duel.py` | The CLI and the report document |
 | `tools/troop_duel_*.py` | The package modules (table above) |
 | `tools/tests/test_troop_duel.py` | The unit tests |
+| `tools/troop_duel_fit.py` | The fit's CLI, its report text and its four output files (#1678) |
+| `tools/troop_duel_fit_data.py` | Results files, block checks, record rules, folds, noise from repeats |
+| `tools/troop_duel_fit_model.py` | One constants set for one call, fighters per results set, the twins, the map, the generator |
+| `tools/troop_duel_fit_solve.py` | Cells, the pair estimates, the hold-out, the gates, the outcome table and its bootstrap |
+| `tools/troop_duel_fit_stats.py` | The t quantile, the chi-square survival function, the t interval and Cochran's Q (standard library) |
+| `tools/tests/test_troop_duel_fit.py` | The fit's tests |
 | `Main/_Module/ModuleData/troop_roles/troop_roles.json` | The trait rows read |
 | `Main/_Module/ModuleData/troop_roles/troop_roles_generated.json` | Which troops have a role |
 
@@ -272,7 +278,23 @@ None of these is measured. The pairs to check (below) are how they get fitted.
   level fit, the level table listing each troop once, the HTML sort of a "never" cell and of equal
   numbers, the cross table note, the unpriced list's "and N more", and the rare fallback).
   Hand-worked literals pin the duel times; each was checked by a mutation that breaks it alone.
-- Run: `python -m unittest tools.tests.test_troop_duel`.
+- `tools/tests/test_troop_duel_fit.py` (#1678): every input refusal with nothing written (an empty
+  file, no ok record, one empty file among good ones, a torn line, no role folder, an unknown troop,
+  `--out` missing or inside the checkout), each block check broken alone, the record rules, each
+  measure's ratio from a hand record, the filters (blow and shot floors, a side that threw, a wide
+  cone, a missileWard victim, the blocked count of a shooting side), the killing blow cut and the map
+  as literals, recovery of the constants from generated battles without and with noise, the parry
+  share kept out of the shield share, interval coverage and false moves at the pair floor, each gate
+  tripped alone, one verdict for every constant against a literal list, the split by pair, a
+  held-out set that changes no fitted value, byte-equal reports for one seed, and no em or en dash.
+  Review fixes (2026-12-02): the hold-out wired by pair where the report makes its numbers (a pair far
+  off the rest, scored against a hand fit without it), the after arm running the moved constants,
+  `GameProvider` over two role folders, each bound and refusal broken alone (the 20 mutations that
+  survived the first pass), the meta refusal and `--variant-set`, bad numbers, the two weights, the two
+  held-out rows and the interval wording.
+  `tools/tests/test_troop_duel.py` holds the tests of the two calculator changes: the three
+  constants read at call time, and `exchange()` against hand arithmetic.
+- Run: `python -m unittest tools.tests.test_troop_duel tools.tests.test_troop_duel_fit`.
 
 ## How to verify in game
 
@@ -286,7 +308,8 @@ the pairs printed by `python tools/troop_duel.py --check-pairs`.
 2. A lopsided pair that the real battle reverses, or a near-even pair that ends lopsided, names a
    constant to fit (most likely `SHIELD_BLOCK_SHARE`, `HIT_WEIGHTS` or `AI_AIM_SHARE`).
 
-This check is owed: the calculator has not yet been compared with a real battle.
+This check is owed: the calculator has not yet been compared with a real battle. The fit tool of #1678
+(`tools/troop_duel_fit.py`, "Fitting the constants to battles") is the tool that reads real battles.
 
 ## How to run the calculator
 
@@ -301,6 +324,192 @@ This check is owed: the calculator has not yet been compared with a real battle.
    `tier_effect_by_opponent`; a positive log2 margin means the troop wins); war machines and war beasts; roles where a factor changes little; top troops across
    functions; the pairs to check; what this calculator does not know; every number it chose.
 
+## Fitting the constants to battles
+
+`tools/troop_duel_fit.py` (#1678, step 1) reads real duel battles and reports which constants they
+identify. It changes no default: it writes a report and a proposed constants file, and a person
+copies a value into `troop_duel_constants.py` after review.
+
+**Run it.** Every results file comes with the role folder its battles were fought under. A record's
+`meta` is the checkout's role data, never proof of what the game read, so there is no default.
+
+```
+python tools/troop_duel_fit.py --battles trunk:<dir>/results.jsonl=<role folder> --blocks-root <night>/results --out <dir outside the repo>
+```
+
+- `--battles [NAME:]RESULTS.jsonl=ROLEDIR` (repeatable): ROLEDIR holds `troop_roles/troop_roles.json`
+  and `troop_roles_generated.json`. NAME is two characters or more (the default is the results
+  file's folder name).
+- `--blocks-root DIR` (repeatable): every `DIR/<block>/results.jsonl` with `DIR/<block>/moduledata`.
+  A block is refused by name (exit 2) when `load_check.txt` has no clean line or has a dirty one,
+  when it holds a `SUSPECT.txt`, or when `data.sha256` does not match its two role files. A block
+  with no results file yet is named in the report and not read.
+- `--holdout-set NAME` (repeatable): a set that is never fitted, only scored. Its pairs are scored in
+  two rows: pairs that no fitted set holds ("never fitted", the hold-out by pair) and pairs that a
+  fitted set also holds ("same pair in a fitted set", a replication under other role data).
+- `--variant-set NAME` (repeatable): a set fought under changed role data, whose records' `meta` is the
+  checkout's by design. A set whose `meta` differs from its own role folder is refused (exit 2) unless
+  it is named here; the mismatch then stays in the report's "Meta check" column.
+- `--exclude-troops ID[,ID...]`, `--troop-data` (troops, items and combat data; never role data),
+  `--game-modules`, `--mode`, `--folds` (at least 2), `--seed`, `--bootstrap` (at least 20; it sets the rounds of
+  the stage B outcome intervals only and no longer controls stage A),
+  `--min-pairs` (at least 10: the pair floor is a gate, the command line only raises it).
+- Troops, items and the install are one tree for every set. The tool does not check that they equal
+  the tree a set was fought on; only the role data is per set.
+- `--out` is required and is refused inside the checkout. It gets `fit_report.md`,
+  `fit_report.json` (every number of the report), `proposed_constants.json` (each constant's
+  default, proposed value, interval and verdict, the new terms, the moved list, and the path and
+  sha256 of every input) and `units.csv` (one row per pair in a set: observed and predicted).
+- Exit 0: a constant moved. 3: the report is written and nothing moved. 2: an input error, nothing
+  written (no input, a missing file or role folder, a line that is not JSON, a file with no record
+  or no ok record, an ok record without its kill counts, a refused block or a blocks root with no
+  block, a set whose `meta` does not match its role folder, two sets that are one results file, an
+  unknown troop, a bad number, `--out` missing or inside the checkout).
+  1: an internal error, a constant not restored included.
+
+**Stage A, direct measures.** A constant is read only from the one record ratio that carries it, on
+the sides that isolate it, and never from who won. The reason: the calculator's structure error on
+the kill margin is larger than one battle's noise, and a per-blow ratio is tied to one constant.
+
+| Value | Read from | On |
+|---|---|---|
+| Parry share (a term the calculator lacks) | blocked blows over all blows | foot victims with no shield in any loadout, in battles where nobody shot or threw |
+| `SHIELD_BLOCK_SHARE` | the same ratio | foot victims with a shield in hand in every loadout |
+| `AI_AIM_SHARE` | missile hits on men per shot | bow and crossbow troops whose cone is no wider than a man at the model's range, at victims with no shield in hand |
+| `MISSILE_SHIELD_BLOCK_SHARE` | one shooter troop's hits per shot at shield foot over its hits per shot at foot with no shield | closing foot victims without the missileWard trait |
+| `MOUNT_HIT_SHARE` | blows on the animal over blows that got through | sides that did not shoot, against riders |
+
+A pair has one cell per results set and side. The cells of a pair are weighted by the inverse of their
+sampling variance inside the pair only, normalised to sum 1, so a pair weighs the same whatever its
+sets, repeats, blows or shots. The sampling variance of a cell is the one-battle noise (the input's own
+repeat pairs when there are ten, else the readers' figure) over the cell's battle count, and for a share
+or a hit rate never under the binomial count variance of its blows or shots. A pair's estimate is the
+fit of that pair alone with these weights (the same twin, the same bounds). The constant is the plain
+mean of the pair estimates: no precision or blow weighting across pairs. The full fit, every
+leave-pair-out refit, the proposal and the interval all use this one estimand; the error rows still
+weight cells by blows, and the report says so. The report also prints the range of the pooled share by
+victim troop.
+
+The twin of each ratio comes from `troop_duel_fight.exchange()`, which counts the blows of the same
+walk the kill time uses. The search is a grid of 41 values over the constant's bounds, then golden
+section; between grid values the twin is interpolated. Stage A is a per-pair weighted least squares and
+an unweighted mean over pairs. The Huber loss, whose corner is 2.5 robust standard deviations of the
+residuals themselves, belongs to stage B only (the slopes and the count exponent).
+
+**Stage B, the outcome.** With stage A frozen, `tanh(slope x log2(B's kill time over A's))` gives a
+kill share margin. A results set has a side term (the player side's bonus on the margin) only when
+six or more of its units were fought on both sides; a smaller set has none, since its one unit would
+be made equal by it. One slope for foot melee pairs and one for pairs where a side shoots, each fitted
+once under the default constants (before) and once under the moved ones (after), so the table shows
+what the constants add and not what a slope adds. A third arm predicts a margin of 0. Riders and
+machines, battles at the 150 s limit and battles with unequal counts are scored in their own rows.
+The count exponent needs 6 pairs with unequal counts; without them it takes no value.
+
+**Uncertainty.** The stage A interval is the mean of the n pair estimates plus or minus
+t(0.95, n - 1) x sd / sqrt(n), nominal two-sided 90 percent, with n the informing pairs (shooter
+troops for `MISSILE_SHIELD_BLOCK_SHARE`); the report prints n, the sd, the degrees of freedom and the
+range of the pair estimates beside it. Cochran's Q over the pair estimates, with each pair's sampling
+variance (the cell variances and the local slope of the twin), gives p_Q = P(chi-square with n - 1 df
+>= Q) and I2 = max(0, (Q - df) / Q). The stage B intervals (after minus before, no model minus before)
+keep a seeded bootstrap over pairs, whose rounds `--bootstrap` sets. Every hold-out is by pair, the same
+pair in one fold in every results set: five hash folds, or leave one pair out when a measure has fewer
+than 15 pairs. The t quantile and the chi-square survival function are standard library code in
+`troop_duel_fit_stats.py` (tools run without scipy), tested against table values.
+
+**Gates.** In order: 10 pairs (or shooter troops) inform it, else `TOO FEW PAIRS`, and the value stays
+in the report marked as descriptive and not decision-eligible; the twin moves between the bounds; the
+estimate and both interval ends are inside the bounds; the interval is narrower than half the bound
+range; the heterogeneity gate (p_Q under 0.01, or I2 of 0.50 and over, refuses every affirmative
+verdict and gives `HETEROGENEOUS PAIRS` with Q, df, p_Q, I2 and the range of the pair estimates in its
+reason; it applies to the new terms as well); the interval leaves the default out; and the error on
+held-out pairs is lower than the default's. Otherwise the proposed value is the default, with one
+verdict:
+
+| Verdict | Meaning |
+|---|---|
+| `MOVED` | every gate holds |
+| `NO DATA`, `TOO FEW PAIRS (n of 10)` | no battle, or too few pairs, of the kind that reads it |
+| `FLAT` | no twin moves between the bounds |
+| `AT BOUND` | the estimate or an interval end is on a bound: a structure error, not a value |
+| `WIDE INTERVAL`, `NO HOLD-OUT GAIN` | the interval, or the held-out error, does not support a move |
+| `HETEROGENEOUS PAIRS` | the pairs disagree (p_Q under 0.01 or I2 of 0.50 and over): the mean describes the mix of pairs, so no proposal and no exclusion of the default is given |
+| `DEFAULT NOT EXCLUDED` | the interval holds the default: not excluded, which is not evidence for it |
+| `BOUNDED` | `MOUNT_HIT_SHARE`: its ratio is a lower limit (blows on riders who lost the animal are in the denominator), so it is never proposed |
+| `TERM`, `NEEDS TERM (parry)` | the parry share, or `SHIELD_BLOCK_SHARE`, passed every gate, but the value holds only in a calculator with a parry term, which the calculator does not have: it is written under `new_terms`, never under `moved` |
+| `CONFOUNDED`, `NO DIRECT MEASURE` | the row names the partner it cannot be told from, or the record field that would give a measure |
+| `EXCLUDED` | a rider constant, a copy of a C# cap, a data stand-in or a setting |
+
+The first line of the report says "No constant proposed; no existing constant had sufficient eligible
+data to move" when no constant that can reach `MOVED` (`AI_AIM_SHARE`, `MISSILE_SHIELD_BLOCK_SHARE`) has
+10 pairs, and otherwise names the constants that were eligible and not moved, with the verdict of each.
+Exit 0 only when an existing constant moves, 3 for every other written report: `TOO FEW PAIRS`,
+`HETEROGENEOUS PAIRS` and `DEFAULT NOT EXCLUDED` all exit 3, so automation must read `moved` and the
+verdicts, never treat an exit 3 as the defaults validated.
+
+The thresholds (10 pairs, a heterogeneity p of 0.01 and I2 of 0.50, 50 blows a melee side, 100 shots a shooting side, half the bound range,
+a log2 margin of 0.5 for a clear pair, 10 repeat pairs before the input's own noise replaces the
+readers' figure) are choices, set once in `troop_duel_fit_solve.Settings`. They are gates.
+
+**What the fit cannot say.**
+
+- `PROGRESS_EFFECT`, `HIT_WEIGHTS` and `IMPACT_POINTS` act through damage per landed blow and cannot
+  be told apart there, nor from the weapon the AI really uses. The report prints the damage ratio
+  with the full blow and with the killing blow cut at the health left (whether the engine cuts it is
+  UNVERIFIED), and moves nothing.
+- Whether the game's blocked flag covers a weapon parry is UNVERIFIED. The parry share is every
+  blocked blow on a man with no shield.
+- A blocked blow is not split into missile and melee on the duel line, so a shooting side's blocked
+  count is never read.
+- Shot seconds, the engage range, the run speed and the missile drag need record fields the duel
+  line lacks (the time of the first shot, the distance of a hit, the time of first contact).
+- The rider model: its constants are excluded, since the rider duel showed no skill against the
+  battles.
+- The stage A interval is nominal. Its coverage at the real battle and pair mix is UNVERIFIED until a
+  run of 1000 seeds or more at that mix. The 40 seed tests pin regression limits only: the interval
+  holds the truth in at least 32 of 40 seeds (P(C <= 31) = 0.0155 for a correct 90 percent interval)
+  and a constant moves on default data in at most 8 of 40 (P(M >= 9) = 0.0155 for a 10 percent rate).
+  Forty seeds cannot tell 90 percent from 84 percent. The interval is approximate: pairs share troops
+  (n - 1 degrees of freedom can overstate the sample), pair estimates are skewed or bounded, the shield
+  pair estimates take the fitted parry mean as given (its uncertainty is not in the shield interval),
+  and the sampling variances rest on reader noise where the input has too few repeats. The older
+  percentile bootstrap interval was replaced; its measured coverage (72 to 84 of 100 at the real mix)
+  describes that method, not this one.
+- The parry share and the shield share are means over the pairs read, not identified constants. The
+  heterogeneity gate refuses a mean whose pairs disagree, but its power is low at these sizes, so a pass
+  does not show that one constant describes the cells, and "no constant proposed" does not show that the
+  defaults are good. The estimand is the equal-pair mean, not the value that minimises error over all
+  recorded blows.
+- Reader noise (damage per landed blow 9.2 percent, blocked share 24.4 percent, hits per shot 25.5
+  percent, kill share margin 0.241) comes from `reads_for_fit.json` of the second battle night
+  (`E:/Temp/troop-duels/night2`). It enters the cell weights and the pair variances, so it reaches Cochran's Q
+  and the heterogeneity gate, and it scales the reported noise; no constant is read from it. It has no mount row: under ten
+  repeat pairs the animal share's cells take the binomial count variance only. The noisy recovery test's tolerances
+  are one and a half times the largest departure of a 20 seed run (parry 0.022, shield share 0.016,
+  aim share 0.020, missile shield share 0.086, animal share 0.042).
+
+**First run** (2026-12-02, the equal-pair method; each number is a line of `fit_report.md`). The set
+variants that were fought under changed role data (`spec`, `rerun_v1` to `rerun_v4`, and the night's
+blocks 02, 04, 06 and 07) were named with `--variant-set`; trunk and the shipped blocks 01, 03 and 05
+matched their own role folders in every side.
+
+- Old inputs only (the 134 battles of the night before under their reconstructed role data, 38 pairs):
+  "No constant proposed; no existing constant had sufficient eligible data to move." `AI_AIM_SHARE`
+  0.369 on 5 pairs (`CONFOUNDED`), `MISSILE_SHIELD_BLOCK_SHARE` no data. Parry share 0.254 (0.219 to
+  0.289, n 6, sd 0.042, df 5, `TOO FEW PAIRS (6 of 10)`, Q 17.0, p_Q 0.0045, I2 0.71).
+  `SHIELD_BLOCK_SHARE` 0.413 (0.330 to 0.496, n 6, sd 0.101, `TOO FEW PAIRS (6 of 10)`, Q 94.3, I2
+  0.95). `MOUNT_HIT_SHARE` 0.201 on 5 pairs. Held out, the default calculator's kill margin error was
+  14.2 men of 30 against 17.5 with no model (24 pairs, noise floor 5.5); no model minus the calculator
+  is 0.5 to 6.4 men.
+- With the night's seven blocks added (215 battles, 55 pairs; block 07 holds 5 ok battles of the 10
+  planned, since the night stopped on two failures in a row): no constant proposed. Parry share 0.254
+  (0.232 to 0.275, n 13, sd 0.043, df 12, Q 42.2, p_Q 0.00003, I2 0.72): `HETEROGENEOUS PAIRS`.
+  `SHIELD_BLOCK_SHARE` 0.436 (0.404 to 0.469, n 18, sd 0.080, df 17, Q 198.8, p_Q under 0.00001, I2
+  0.91): `HETEROGENEOUS PAIRS`, so the default 0.40 is neither excluded nor shown to hold, and the pair
+  estimates run 0.257 to 0.581. Aim, animal and missile shield as above. Held out, 13.9 men against
+  16.5 with no model (41 pairs, noise floor 5.7); no model minus the calculator is 1.2 to 4.7 men. The
+  first fit's `NEEDS TERM (parry)` for the shield share is gone: it came from a blow weighted fit in
+  which one pair fought under many role files carried most of the weight.
+
 ## What this calculator does not know
 
 The report's own table lists these. In short: the AI's aim, block, parry and attack choice; hit
@@ -312,6 +521,8 @@ bloodlust, stand fast and the others in `race_abilities.json`). A rider charges 
 shield on the back adds to a hit from behind and the passive attack scaling of a couch are not
 modelled, and a horse charge is taken as blunt. A shield that blocks no missile (`CanBlockRanged`)
 is taken to block them, and a missile's launch speed (the 500 cap before the drag) is not read.
+Every missile troop opens at `ENGAGE_RANGE_M`, so a marksman's range percent (the longbowman's, #1680),
+which moves the game's AI range and leaves the shot as it was, shows nowhere in a duel.
 A `specialties` member with a bad entry is applied by its good entries here, where the game's
 `SpecialtyConfigReader` rejects the whole member at the first bad entry. The gate `python tools/troop_roles.py --check`
 refuses such data, so shipped data never shows the difference.
@@ -356,8 +567,27 @@ prints the count and time). The view adds the duels of each tiered troop's "with
   cross table says its win share is inside its sample; the factor table's attack share is the time
   saved.
 - 2026-12-01 (#1675): the `shieldBreak` trait of Shock Infantry and Berserkers in the trait merge port and in a melee blow's shield damage.
+- 2026-12-01 (#1680): the marksman `rangePercent` of the longbowman in the trait merge port (scaled, held to 0 to 50). It changes no number of a duel: in the game it moves the AI's range and not the spread of a shot, and the calculator opens every missile troop at one range.
+- 2026-12-01 (#1678, step 1): `troop_duel_fit.py` fits the constants to real battles and reports what
+  they identify. For it, `PROGRESS_EFFECT`, `IMPACT_POINTS` and `CHARGE_DOT` are read when a call is
+  made, and `troop_duel_fight.exchange()` gives the per-blow counts of a duel. No default and no
+  number of the report changed (the JSON and the HTML of the shipped data are byte-equal).
+- 2026-12-02 (#1678, step 1): the stage A estimand is the equal-weight mean over pairs, with a t
+  interval (n - 1 df), a pair floor of 10, a heterogeneity gate (Cochran Q, I2) before every affirmative
+  verdict, `DEFAULT HOLDS` renamed `DEFAULT NOT EXCLUDED`, a first line that names eligibility, and
+  the JSON rows carrying the pair estimates, sd, df, Q, p_Q and I2 (`bootstrap_rounds_with_a_fit` is
+  gone; `--bootstrap` sets the stage B rounds only). The two 40 seed limits are 32 (coverage) and 8
+  (false moves).
+- 2026-12-02 (#1678, step 1): review fixes of the fit. A meta mismatch is exit 2 unless the set is a
+  `--variant-set`; `--bootstrap`, `--folds` and `--min-pairs` are checked; an ok record without its kill
+  counts, a blocks root with no block and a results file given twice are refused; the interval carries
+  its measured coverage; held-out pairs also in a fitted set are scored in their own row; the report
+  prints the equal-pair-weight estimate, the heaviest pair's weight and the spread by victim troop;
+  a set under six two-sided units has no side term; decided battles and limit battles are counted;
+  the outcome table has the paired interval of no model minus before; the first line names the
+  constants that could move; the reader noise figures are those of `reads_for_fit.json`.
 
 ## GitHub Issue
 
 - **Issue:** #1670
-- **Status:** Closed on 2026-12-01 with `triage-needs-ingame`; the calculator's fit against real battles is still owed
+- **Status:** Closed on 2026-12-01 with `triage-needs-ingame`; the calculator's fit against real battles (#1678) is still owed

@@ -3536,4 +3536,26 @@ public class TaomSettings : AttributeGlobalSettings<TaomSettings>
     [SettingPropertyBool("{=taom_cheat_mcm_enable}Enable Cheat Menu", Order = 0, RequireRestart = false,
         HintText = "{=taom_cheat_mcm_enable_hint}Adds a Cheats button to the bottom bar of the campaign map. It opens a menu that teleports your party to a settlement and gives gold, troops, your special resource, influence, renown and relations, and heals your party. In a mission, the Esc menu has a Cheats item (or press H) that heals you or your side, routs or kills the enemy, or adds 10 allied or enemy troops. Cheats change your save, and most cannot be undone. The button appears the next time the campaign map opens, for example after loading a save. The H key on the campaign map also opens the menu (change either key under Options, Keybindings). Single-player only. Default: off.")]
     public bool EnableCheatMenu { get; set; } = false;
+
+    [SettingPropertyGroup("{=taom_mcm_group_interface_tour}Interface Tour", GroupOrder = 103)]
+    [SettingPropertyBool("{=taom_mcm_InterfaceTourOffer}Offer the Interface Tour", Order = 0, RequireRestart = false,
+        HintText = "{=taom_mcm_InterfaceTourOffer_hint}When you load a campaign that has not taken or declined the tour, ask whether you want it. No thanks is kept for that campaign. The tour is a set of short hints that point out the screens and controls this mod adds, each shown once when you reach its screen. Off = never ask in any campaign; the button below still starts the tour. Applies immediately. Default: on.")]
+    public bool InterfaceTourOffer { get; set; } = true;
+
+    [SettingPropertyGroup("{=taom_mcm_group_interface_tour}Interface Tour")]
+    [SettingPropertyButton("{=taom_mcm_StartInterfaceTourAction}Start the Interface Tour", Order = 1, RequireRestart = false,
+        Content = "{=taom_mcm_StartInterfaceTourAction_button}Start",
+        HintText = "{=taom_mcm_StartInterfaceTourAction_hint}Starts the interface tour in the loaded campaign from the first hint, also when you have already seen some or all of the hints. It also turns on Bannerlord's own tutorial hints option, which the tour needs. Requires a loaded campaign.")]
+    public System.Action StartInterfaceTourAction { get; set; } = static () =>
+    {
+        try
+        {
+            TAOM.IoC.Resolve<TAOM.Features.FirstUseHints.FirstUseHintsService>().StartTourFromSettings();
+        }
+        catch (System.Exception ex)
+        {
+            InformationManager.DisplayMessage(new InformationMessage(
+                $"[TAOM] The interface tour could not start: {ex.GetType().Name}: {ex.Message}", Colors.Red));
+        }
+    };
 }

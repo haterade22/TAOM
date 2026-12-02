@@ -1,0 +1,22 @@
+# In-game check for #1685 (the Character map badge clears while perks stay open), read by tools/ingame_verdict.py.
+# The [Check] line comes from Main/Features/CharacterAlert/CharacterAlertService.cs, written the first time in a
+# session that a character screen closes with open perks left: pass when the badge was written, fail when the
+# tracker could not be written. The mixin logs an exception in the recount. A session that never closes the screen
+# with an open perk writes no line, so the check is NOT REACHED there. The badge itself is seen only by eye.
+issue = 1685
+title = "Character map badge stays on while perks stay open"
+fixed_in = "f381d5e74"   # trunk before the fix: the manifest ships with the emitter
+logs = ["taom"]
+
+[[check]]
+id = "taom.character-alert.raised"
+needs = "a campaign: close the character screen with a perk left unpicked"
+pass = ['\[Check\] id=taom\.character-alert\.raised result=pass open_perks=\d+']
+fail = ['\[Check\] id=taom\.character-alert\.raised result=fail', '\[CharacterAlert\] character screen close recount threw']
+absence = "not-reached"
+
+[[human]]
+claim = "after closing the character screen with a perk left unpicked (by Done, Cancel or Escape, and after a visit to the Career screen), the Character button on the map bar shows its badge, and its tooltip gives the open perk count"
+
+[[human]]
+claim = "after picking every open perk and pressing Done, the Character button shows no badge; with auto-allocate clan member perks on, a companion's open perks alone do not raise it"

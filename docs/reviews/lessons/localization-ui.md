@@ -1729,3 +1729,11 @@ A widget that reads a value another layer's widget writes reads it in `OnLateUpd
 **Prevent:** Before a UI feature goes into a prefab, find which prefab the game loads for that page (grep the movie swap, not the base prefab list) and name it in the doc. A test for the feature loops over every template that can show the widget (here both card templates) and compares their binding shapes. Where no precedent proves that an included prefab binds its parent's data source inside an `ItemTemplate`, copy the widgets and test the copies against each other.
 
 **Source:** the deep review of #1671, 2026-12-01 ([RCA](../rca-role-list-2026-12-01.md), finding 1).
+
+### When TAOM starts or drives an engine UI subsystem, read its prefab, its tick and its teardown
+
+**Why missed:** #882 starts vanilla's tutorial system, which only StoryMode starts. Two review rounds read the calls TAOM makes and missed three faults in the loop around them: the bubble prefab shows its close button only with `MouseRequired` (`TutorialItemPanel.xml:38`, `:79`), the screen widget keeps a dead highlight frame when the step completes after its page finalized (`TutorialScreenWidget.cs:132-138`), and the constructor adds its layer before an uncaught `GetTypes()` scan, so a throw leaves a system that throws on every frame (`GauntletTutorialSystem.cs:62-79`, `:97`).
+
+**Prevent:** Before TAOM starts or feeds an engine UI subsystem, read three things and name them in the brief: the engine prefab that renders it (what its bindings show and hide), its tick against a partly built or torn down state, and the order of the events across a screen push and pop. Copy a vanilla caller's values (`StoryMode.GauntletUI` steps) before choosing a flag by its name.
+
+**Source:** the consequence review of #882, 2026-12-02 ([RCA](../rca-first-use-hints-2026-12-02.md), findings C01, C03, C05).

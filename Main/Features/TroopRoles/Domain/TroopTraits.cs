@@ -56,18 +56,24 @@ public sealed class RallyAuraTrait
     public float Ceiling { get; }
 }
 
-/// <summary>A ranged troop's reload speed and missile spread (#1649): percent faster to reload, and percent less spread and AI aim error.</summary>
+/// <summary>
+/// A ranged troop's reload speed and missile spread (#1649): percent faster to reload, and percent less spread and AI aim error. Since #1680 also the range
+/// percent of a longbowman: how much farther out the engine's AI judges a target in range, up to his bow's speed limit (0 or more).
+/// </summary>
 public sealed class MarksmanTrait
 {
-    public MarksmanTrait(float reloadPercent, float accuracyPercent)
+    public MarksmanTrait(float reloadPercent, float accuracyPercent, float rangePercent)
     {
         ReloadPercent = reloadPercent;
         AccuracyPercent = accuracyPercent;
+        RangePercent = rangePercent;
     }
 
     public float ReloadPercent { get; }
 
     public float AccuracyPercent { get; }
+
+    public float RangePercent { get; }
 }
 
 public sealed class StaminaTrait

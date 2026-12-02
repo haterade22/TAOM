@@ -9,7 +9,7 @@ namespace TAOM.Features.TroopRoles;
 /// <summary>
 /// Troop roles' in-game check lines (#1649, docs/features/ingame-verdicts.md), read by tools/ingame_verdict.py. Each takes
 /// plain numbers, so every pass, fail and skip branch has a unit test. The key is the mission's serial, so each battle writes
-/// its own lines. <see cref="Armed"/> runs at the first tick; <see cref="AtMissionEnd"/> writes the other sixteen once, from
+/// its own lines. <see cref="Armed"/> runs at the first tick; <see cref="AtMissionEnd"/> writes the other seventeen once, from
 /// counts the hooks kept with one Interlocked add each: nothing here runs on a hot path. An id has hyphens, not underscores,
 /// because the outcome log accepts only <c>[a-z0-9]+(\.[a-z0-9-]+)+</c> and counts anything else as an error that writes nothing.
 /// </summary>
@@ -32,6 +32,7 @@ public static class TroopRoleChecks
     public const string SpearId = "taom.troop-roles.spear";
     public const string MarksmanId = "taom.troop-roles.marksman";
     public const string ShieldId = "taom.troop-roles.shield";
+    public const string RangeId = "taom.troop-roles.range";
 
     /// <summary>
     /// At a mission's first tick: whether the roles are live, and why not when they are not. <paramref name="profiles"/> is
@@ -52,7 +53,7 @@ public static class TroopRoleChecks
     }
 
     /// <summary>
-    /// At a mission's end, when the gate was open: the sixteen lines. A mission whose gate stayed shut writes none of them, so a
+    /// At a mission's end, when the gate was open: the seventeen lines. A mission whose gate stayed shut writes none of them, so a
     /// mission with the switch off writes only the armed skip.
     /// </summary>
     public static void AtMissionEnd(IOutcomeLog log, string key, bool live, TroopRoleSnapshot s, Func<int, string> slotName)
@@ -65,6 +66,7 @@ public static class TroopRoleChecks
         Pierce(log, key, s.Pierced);
         Shield(log, key, s.ShieldBreaks);
         Marksman(log, key, s.MarksmanPasses);
+        Range(log, key, s);
         Rally(log, key, s.RallySources, s.RallyPulses, s.RallyAllies, s.RallyMorale, s.RallySlowestMs, s.RallySlowestAt, s.RallyTotalMs, s.RallyStoodDown, s.RallyFirstMs, s.RallyNearby);
         Formations(log, key, s.FormationGate, s.Placed, FormatSlots(s.Slots, slotName), s.RoutedBack);
         General(log, key, s.Commanders);
@@ -118,6 +120,41 @@ public static class TroopRoleChecks
         else
             log.Skip(MarksmanId, key, "reason=none");
     }
+
+    /// <summary>
+    /// The longbowman's range (#1680), from one soldier's native range read before and after the stat update at the gate. It passes when the range grew, and
+    /// the line carries his percent, the two ranges in metres, the gain and the gain the engine's rule gives for his numbers (<see cref="MarksmanMath.ReachFactor"/>),
+    /// both in percent, his weapon's missile speed and the sum of his spread and AI shooter error after the update. With no growth it skips with
+    /// <c>speed-cap</c> and the same numbers when that rule gives none (he is on his bow's speed floor), and fails when the rule gives a gain the game did
+    /// not show. It skips with <c>none</c> when no longbowman had a missile weapon in hand at the gate, and with <c>no-range</c> when a reading is no usable number.
+    /// </summary>
+    public static void Range(IOutcomeLog log, string key, TroopRoleSnapshot s)
+    {
+        if (!s.RangeProbed)
+        {
+            log.Skip(RangeId, key, "reason=none");
+            return;
+        }
+
+        if (!Usable(s.RangeBefore) || !Usable(s.RangeAfter) || !Usable(s.RangeSpread) || !Usable(s.RangeSpeed))
+        {
+            log.Skip(RangeId, key, "reason=no-range");
+            return;
+        }
+
+        var expected = MarksmanMath.ReachFactor(s.RangeSpread * (1f + s.RangePercent / 100f), s.RangePercent, s.RangeSpeed);
+        var detail = Text("percent={0:0.0} before={1:0.0} after={2:0.0} gain={3:0.0} expected={4:0.0} speed={5:0} spread={6:0.00000}", s.RangePercent, s.RangeBefore,
+            s.RangeAfter, NoNegativeZero(((double)s.RangeAfter / s.RangeBefore - 1d) * 100d, 1), NoNegativeZero((expected - 1d) * 100d, 1), s.RangeSpeed, s.RangeSpread);
+        if (MarksmanMath.Gained(s.RangeBefore, s.RangeAfter))
+            log.Pass(RangeId, key, detail);
+        else if (!(expected > MarksmanMath.GainStep))
+            log.Skip(RangeId, key, "reason=speed-cap " + detail);
+        else
+            log.Fail(RangeId, key, detail);
+    }
+
+    /// <summary>A reading the range line can use: a finite number above zero.</summary>
+    private static bool Usable(float value) => value > 0f && !float.IsInfinity(value);
 
     public static void Pierce(IOutcomeLog log, string key, long pierced)
     {

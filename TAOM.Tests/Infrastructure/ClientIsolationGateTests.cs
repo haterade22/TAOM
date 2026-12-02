@@ -102,8 +102,8 @@ public class ClientIsolationGateTests
 
         var inClient = CoopUiRegistrationPolicy.CollectUiExtensionTypes(typeof(TAOM.Client.ClientSubModule).Assembly);
 
-        Assert.AreEqual(78, inClient.Count,
-            "33 view model mixins and 45 prefab extension classes: " + string.Join(", ", inClient.Select(t => t.Name)));
+        Assert.AreEqual(79, inClient.Count,
+            "34 view model mixins and 45 prefab extension classes: " + string.Join(", ", inClient.Select(t => t.Name)));
         var names = inClient.Select(t => t.Name).ToArray();
         // #1095 circular battle HUD: its ring values, and the native AgentStatus bars and previews it replaces.
         foreach (var battleHud in new[]
@@ -127,9 +127,11 @@ public class ClientIsolationGateTests
                 "PrefabCenterPanel", "PrefabFastForwardButton", "PrefabPlayButton",
                 "PrefabPauseButton", "PrefabInsertExtraFastForward",
                 "MakeToolsMixin", "MakeToolsPrefab",
+                "CharacterDeveloperAlertMixin",
             },
             CoopUiRegistrationPolicy.Suppressed(inClient).Select(t => t.Name).ToArray(),
-            "the co-op registration drops exactly the vanilla map bar's time-control extensions and the Make Tools card; " +
+            "the co-op registration drops exactly the vanilla map bar's time-control extensions, the Make Tools card " +
+            "and the Character badge recount (#1685); " +
             "TimeAccelerationMixin stays, because the themed map bar's time buttons bind it");
     }
 

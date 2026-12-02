@@ -12,7 +12,8 @@ namespace TAOM.Features.TroopRoles;
 /// One mission's counts for the check lines (#1649). The damage hooks run on any thread, so every count is one Interlocked
 /// add: no string, no log and no allocation on a hot path. <see cref="Reset"/> runs when a mission ends, so one mission's
 /// numbers never reach the next; the mission serial survives it, because the end lines are written under the key their mission
-/// began with. A singleton, like the runtime that holds it.
+/// began with. A singleton, like the runtime that holds it. The range probe of #1680 is the one value that is no count: the mission's main thread writes it
+/// when the gate opens and reads it at the end, so it takes no lock.
 /// </summary>
 public sealed class TroopRoleTelemetry
 {
@@ -27,6 +28,14 @@ public sealed class TroopRoleTelemetry
     private long _driftMilli;
     private long _swayTotalTicks;
     private long _swaySlowestTicks;
+    private bool _rangeProbed;
+    private bool _rangeOwed;
+    private bool _rangeGained;
+    private float _rangeBefore;
+    private float _rangeAfter;
+    private float _rangePercent;
+    private float _rangeSpread;
+    private float _rangeSpeed;
 
     /// <summary>The scalar counts, each one slot of <see cref="_counts"/>, so <see cref="Reset"/> clears them in one loop. Keep <c>Last</c> the final member.</summary>
     private enum Counter
@@ -202,6 +211,31 @@ public sealed class TroopRoleTelemetry
 
     public void CountMarksman() => Count(Counter.Marksman);
 
+    /// <summary>True until a soldier's range was seen to grow (#1680): the walk at the gate reads no further soldier after that. Main thread.</summary>
+    public bool WantsRangeProbe => !_rangeGained;
+
+    /// <summary>
+    /// One longbowman's native range before and after the stat update at the gate (#1680), his range percent, the sum of his <c>WeaponInaccuracy</c> and
+    /// <c>AiShooterError</c> after it and his weapon's missile speed. The first soldier whose range grew is kept and nothing replaces him; until one has, the
+    /// first soldier read stands, so a mission in which every longbowman is on his bow's speed floor still has numbers to show. A soldier who was owed a gain
+    /// and got none replaces a kept soldier on his speed floor, so the check can fail. Main thread, at the gate.
+    /// </summary>
+    public void NoteRange(float before, float after, float percent, float spreadSum, float missileSpeed)
+    {
+        var gained = MarksmanMath.Gained(before, after);
+        var owed = MarksmanMath.ReachFactor(spreadSum * (1f + percent / 100f), percent, missileSpeed) > MarksmanMath.GainStep;
+        if (_rangeGained || (_rangeProbed && !gained && (_rangeOwed || !owed)))
+            return;
+        _rangeProbed = true;
+        _rangeOwed = owed;
+        _rangeGained = gained;
+        _rangeBefore = before;
+        _rangeAfter = after;
+        _rangePercent = percent;
+        _rangeSpread = spreadSum;
+        _rangeSpeed = missileSpeed;
+    }
+
     /// <summary>A roll drawn for a set spear's chance to rear a mount (#1652 slice 10), and whether it reared him. Every condition held when it was drawn.</summary>
     public void CountRearRoll(bool rears)
     {
@@ -312,6 +346,12 @@ public sealed class TroopRoleTelemetry
             Pierced = Read(Counter.Pierced),
             ShieldBreaks = Read(Counter.ShieldBreaks),
             MarksmanPasses = Read(Counter.Marksman),
+            RangeProbed = _rangeProbed,
+            RangeBefore = _rangeBefore,
+            RangeAfter = _rangeAfter,
+            RangePercent = _rangePercent,
+            RangeSpread = _rangeSpread,
+            RangeSpeed = _rangeSpeed,
             Placed = Read(Counter.Placed),
             Slots = slots,
             RoutedBack = Read(Counter.RoutedBack),
@@ -329,6 +369,8 @@ public sealed class TroopRoleTelemetry
         Interlocked.Exchange(ref _swayTotalTicks, 0);
         Interlocked.Exchange(ref _swaySlowestTicks, 0);
         Volatile.Write(ref _formationGate, (int)PlayerFormationGate.Unknown);
+        _rangeProbed = _rangeGained = _rangeOwed = false;
+        _rangeBefore = _rangeAfter = _rangePercent = _rangeSpread = _rangeSpeed = 0f;
         lock (_assigned)
             _assigned.Clear();
     }

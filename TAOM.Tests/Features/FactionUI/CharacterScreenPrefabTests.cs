@@ -269,7 +269,7 @@ public class CharacterScreenPrefabTests
         var progress = Rect(panel.Descendants().Single(x => x.Name.LocalName == "CharacterProgressWidget"));
         var traits = Rect(ById(root, "TraitsArea"));
         var role = Rect(ById(root, "PartyRoleArea"));
-        var career = Rect(ById(root, "CareerButton"));
+        var career = Rect(ById(root, "TaomCareerButton"));
         Assert.AreSame(panel, ById(root, "TraitsArea").Parent!.Parent);
         Assert.AreSame(panel, ById(root, "PartyRoleArea").Parent!.Parent);
         Assert.IsTrue(traits.Y >= progress.Y + progress.H + 4f, "the traits start below the level progress");
@@ -278,7 +278,7 @@ public class CharacterScreenPrefabTests
         foreach (var (name, r) in new[] { ("traits", traits), ("party role", role) })
             Assert.IsTrue(r.X >= archLeft + 20f && r.X + r.W <= archRight - 20f, $"the {name} stay inside the rim");
         // Career sizes to its medallion group and is centred in the identity panel, whose centre is the arch's.
-        var careerButton = ById(root, "CareerButton");
+        var careerButton = ById(root, "TaomCareerButton");
         Assert.AreSame(panel, careerButton.Parent!.Parent);
         Assert.AreEqual("CoverChildren", (string?)careerButton.Attribute("WidthSizePolicy"));
         Assert.AreEqual("Center", (string?)careerButton.Attribute("HorizontalAlignment"));
@@ -491,7 +491,7 @@ public class CharacterScreenPrefabTests
         // The approved Career link: a 48 rim around the 28 leadership icon, the gold label and a 12 by 16
         // chevron, 14 px apart in one row, 48 high from y 632. The button draws no box of its own.
         var root = LoadPrefab();
-        var career = ById(root, "CareerButton");
+        var career = ById(root, "TaomCareerButton");
         Assert.IsNull(career.Attribute("Brush"), "no fs_confirm ornament behind the link");
         Assert.AreEqual("632", (string?)career.Attribute("PositionYOffset"));
         Assert.AreEqual("48", (string?)career.Attribute("SuggestedHeight"));
@@ -1184,7 +1184,7 @@ public class CharacterScreenPrefabTests
         Assert.AreEqual("CoverChildren", (string?)stats.Attribute("HeightSizePolicy"));
         var scroll = stats.Ancestors().First(x => x.Name.LocalName == "ScrollablePanel");
         Assert.AreEqual("26", (string?)scroll.Attribute("SuggestedHeight"), "the viewport stays 26 px so Career keeps its place");
-        Assert.AreEqual("632", (string?)ById(root, "CareerButton").Attribute("PositionYOffset"));
+        Assert.AreEqual("632", (string?)ById(root, "TaomCareerButton").Attribute("PositionYOffset"));
     }
 
     [TestMethod]

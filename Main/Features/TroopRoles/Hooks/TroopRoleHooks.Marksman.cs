@@ -15,6 +15,16 @@ namespace TAOM.Features.TroopRoles.Hooks;
 /// leaves a stale value alone with a melee weapon out. How the native side joins these values into one shot's spread was not decompiled. A mount has no
 /// character and takes no role. The engine marks the stat update callback as not callable from several threads, and its managed callers are on the main
 /// thread; the hook is safe off it all the same.
+/// <para>
+/// The range percent of a longbowman (#1680) moves a share of <c>AiShooterError</c> into <c>AiShooterErrorWoRangeUpdate</c>, under the same ranged-in-hand
+/// test, so that <c>WeaponInaccuracy + AiShooterError</c> is that sum over one plus the percent (<see cref="MarksmanMath.RangeShift"/>). The native range of
+/// an AI soldier reads those two values and not the third (<see cref="MarksmanMath"/> has the rule and its addresses), so his range and his formation's
+/// stand-off grow by the percent until his bow's speed floor is reached. The native shot of an AI soldier adds both AI errors, so his shots are as wide as
+/// they were; <c>WeaponInaccuracy</c>, which a player's shot has too, and the missile's speed and damage are not changed. The engine writes
+/// <c>AiShooterErrorWoRangeUpdate</c> as 0 in <c>SetAiRelatedProperties</c> (:170) on every stat update, so the add never compounds. The culture aggression
+/// pass runs before this one in both stat models and has already multiplied <c>AiShooterError</c> (<c>AgentAggressionApplier.Apply</c>), so an elven
+/// soldier, whose culture halves it, is the closest to that floor.
+/// </para>
 /// </summary>
 public static partial class TroopRoleHooks
 {
@@ -50,6 +60,9 @@ public static partial class TroopRoleHooks
         {
             p.WeaponMaxMovementAccuracyPenalty = MarksmanMath.Spread(p.WeaponMaxMovementAccuracyPenalty, marksman.AccuracyPercent);
             p.WeaponMaxUnsteadyAccuracyPenalty = MarksmanMath.Spread(p.WeaponMaxUnsteadyAccuracyPenalty, marksman.AccuracyPercent);
+            var shift = MarksmanMath.RangeShift(p.WeaponInaccuracy, p.AiShooterError, marksman.RangePercent);
+            p.AiShooterError -= shift;
+            p.AiShooterErrorWoRangeUpdate += shift;
         }
 
         runtime.Telemetry.CountMarksman();
@@ -66,6 +79,8 @@ public static partial class TroopRoleHooks
     /// <summary>
     /// When the gate opens at a mission's first tick: a soldier who was built before it got the engine's own values, because the hook above answers only
     /// while the gate is open. This asks the engine for one more stat update of each live human with the trait, on the main thread, once a mission.
+    /// That update is also the one moment a soldier's range can be read with and without the range percent and no extra write (#1680), so
+    /// <see cref="Refresh"/> reads it there for the range check line.
     /// </summary>
     internal static void RefreshMarksmen(System.Collections.Generic.IReadOnlyList<Agent> agents)
     {
@@ -76,7 +91,24 @@ public static partial class TroopRoleHooks
         {
             var agent = agents[i];
             if (agent != null && agent.IsHuman && agent.IsActive() && runtime.ProfileOf(agent.Character).Traits.Marksman != null)
-                agent.UpdateAgentProperties();
+                Refresh(runtime, agent, runtime.ProfileOf(agent.Character).Traits.Marksman!.RangePercent);
         }
+    }
+
+    /// <summary>
+    /// One marksman's stat update at the gate. For a soldier with a range percent and a missile weapon in hand it also reads the engine's range for him
+    /// (<c>Agent.GetMissileRange</c>, a native call) before and after the update and hands both to the telemetry with the two values the range reads and his
+    /// weapon's missile speed. The telemetry keeps the first soldier whose range grew and then asks for no more, so a battle costs two native reads for each
+    /// longbowman up to that soldier, once. A soldier on his bow's speed floor shows no growth; one is kept only while no other soldier has shown any or was owed a gain and got none.
+    /// </summary>
+    private static void Refresh(TroopRoleRuntime runtime, Agent agent, float percent)
+    {
+        var probe = percent > 0f && runtime.Telemetry.WantsRangeProbe && RangedInHand(agent);
+        var before = probe ? agent.GetMissileRange() : 0f;
+        agent.UpdateAgentProperties();
+        var p = probe ? agent.AgentDrivenProperties : null;
+        if (p != null)
+            runtime.Telemetry.NoteRange(before, agent.GetMissileRange(), percent, p.WeaponInaccuracy + p.AiShooterError,
+                agent.Equipment[agent.GetPrimaryWieldedItemIndex()].GetModifiedMissileSpeedForCurrentUsage());
     }
 }

@@ -72,8 +72,30 @@ class _Blow:
     stun: float = 0.0    # the attacker's stun on a blocked blow
 
 
-def _step(pools: _Pools, blow: _Blow, limit: float) -> float:
-    """Blows (whole) until the body's health is gone, at most `limit`; INF when it is never gone."""
+@dataclass
+class _Tally:
+    """What the blows of one walk did, as expected counts: for exchange(), never for a kill time."""
+    blows: float = 0.0
+    blocked: float = 0.0     # stopped by the shield
+    on_man: float = 0.0
+    on_animal: float = 0.0
+    warded: float = 0.0      # missiles the missileWard trait ignored
+    bare: float = 0.0        # blows at a victim with no shield in hand or none left
+
+    def add(self, hit: float, block: float, on_mount: float, ward: float, shielded: bool, count: float = 1.0) -> None:
+        through = hit * (1.0 - block)
+        self.blows += count
+        self.blocked += hit * block * count
+        self.on_animal += through * on_mount * count
+        self.warded += through * (1.0 - on_mount) * ward * count
+        self.on_man += through * (1.0 - on_mount) * (1.0 - ward) * count
+        if not shielded:
+            self.bare += hit * count
+
+
+def _step(pools: _Pools, blow: _Blow, limit: float, tally: _Tally | None = None) -> float:
+    """Blows (whole) until the body's health is gone, at most `limit`; INF when it is never gone. A tally only counts
+    the blows this walk makes; it changes no number."""
     n = 0
     while n < limit:
         if pools.health <= 0:
@@ -88,6 +110,8 @@ def _step(pools: _Pools, blow: _Blow, limit: float) -> float:
                 return INF
             left = math.floor(max(0.0, limit - n))
             need = math.ceil(pools.health / body - 1e-9)
+            if tally is not None:
+                tally.add(blow.hit, 0.0, 0.0, 0.0, False, min(need, left))
             if need > left:
                 pools.health -= body * left
                 return INF
@@ -95,6 +119,8 @@ def _step(pools: _Pools, blow: _Blow, limit: float) -> float:
             return n + need
         if body <= 0 and blow.shield * block <= 0 and blow.mount * on_mount <= 0:
             return INF
+        if tally is not None:
+            tally.add(blow.hit, block, on_mount, ward, pools.shield > 0)
         pools.shield -= blow.hit * block * blow.shield
         pools.delay += blow.hit * block * blow.stun
         pools.mount -= through * on_mount * blow.mount
@@ -142,17 +168,17 @@ def _fresh(vic: E.Fighter, vlo: E.Loadout, v_mounted: bool) -> _Pools:
 
 
 def _melee_time(att, strike: E.Strike, a_mounted: bool, vic, vlo: E.Loadout, v_mounted: bool, mode: E.Mode,
-                pools: _Pools, t: float) -> float:
+                pools: _Pools, t: float, tally: _Tally | None = None) -> float:
     """From contact on, with this one mode: a foot charge's first blow, then blow after blow. Spends `pools`."""
     charge = att.traits.get("chargeImpact")
     if not a_mounted and charge and E._charge_scale(charge, C.FOOT_CHARGE_SPEED) > 0:
         first = _blow(att, strike, strike.magnitude, vic, vlo, mode, speed=C.FOOT_CHARGE_SPEED, victim_mounted=v_mounted)
-        if _step(pools, first, 1) != INF:
+        if _step(pools, first, 1, tally) != INF:
             return t + strike.cycle + pools.delay
         t += strike.cycle
     speed = C.MOUNTED_MELEE_SPEED if a_mounted else 0.0
     blow = _blow(att, strike, strike.magnitude, vic, vlo, mode, speed=speed, victim_mounted=v_mounted)
-    n = _step(pools, blow, max(0.0, (C.DUEL_TIME_CAP - t) / strike.cycle))
+    n = _step(pools, blow, max(0.0, (C.DUEL_TIME_CAP - t) / strike.cycle), tally)
     return t + n * strike.cycle + pools.delay if n != INF else INF
 
 
@@ -321,6 +347,93 @@ def expected_kill_time(att: E.Fighter, vic: E.Fighter, mode: E.Mode) -> float:
 
 def duel(a: E.Fighter, b: E.Fighter, mode: E.Mode) -> Duel:
     return Duel(a.id, b.id, expected_kill_time(a, b, mode), expected_kill_time(b, a, mode))
+
+
+@dataclass(frozen=True)
+class Exchange:
+    """What one attacker's blows and shots do to one victim, as expected values over the mounted states and loadouts that
+    expected_kill_time weighs (#1678). The melee numbers are one kill from contact with the mode best_strike picks, with no
+    missile phase and no rider's charge before it; a count is a mean over the cases with a melee mode. The missile numbers
+    are the shooting phase of kill_time: its range, its hit chance and the victim's shield while he is shot at."""
+    health: float
+    melee: float = 0.0                    # share of the attacker's cases with a melee mode
+    flesh: float = 0.0                    # body damage of one landed blow
+    cycle: float = 0.0                    # seconds of one blow
+    blows: float = 0.0                    # blows of one kill
+    blocked: float = 0.0
+    on_man: float = 0.0
+    on_animal: float = 0.0
+    bare: float = 0.0                     # blows at a victim with no shield in hand or none left
+    shield_in_hand: float = 0.0           # share of the victim's loadouts with a shield in hand in the melee
+    unfinished: float = 0.0               # share of the melee cases that do not kill inside the cap
+    missile: float = 0.0                  # share of the attacker's cases with a missile
+    spread: float = 0.0
+    distance: float = 0.0                 # the range the model shoots at
+    hit: float = 0.0                      # hit_chance at that range, before any shield
+    capped: float = 0.0                   # share of the missile cases whose cone is no wider than a man at that range
+    missile_shield_in_hand: float = 0.0   # share of the victim's loadouts with a shield in hand while he is shot at
+    missile_block: float = 0.0            # the share of shots at such a shield that it stops
+    missile_ward: float = 0.0             # the share of the rest that missileWard ignores
+    missile_flesh: float = 0.0            # body damage of one landed missile
+    shot_cycle: float = 0.0
+    shots: float = 0.0
+    launchers: tuple = ()
+
+    @property
+    def blocked_share(self) -> float:
+        """Blocked blows over all blows of the kill (a melee blow always arrives)."""
+        return self.blocked / self.blows if self.blows > 0 else 0.0
+
+    @property
+    def animal_share(self) -> float:
+        """The animal's share of the blows that got through."""
+        through = self.on_animal + self.on_man
+        return self.on_animal / through if through > 0 else 0.0
+
+
+_MELEE_KEYS = ("w", "flesh", "cycle", "blows", "blocked", "on_man", "on_animal", "bare", "in_hand", "unfinished")
+_SHOT_KEYS = ("w", "spread", "distance", "hit", "capped", "in_hand", "block", "ward", "flesh", "cycle", "shots")
+
+
+def exchange(att: E.Fighter, vic: E.Fighter, mode: E.Mode) -> Exchange:
+    """The per-blow quantities behind expected_kill_time(att, vic, mode). It reads the same choices and changes no result."""
+    v_ranged = is_ranged(vic)
+    melee, shot, launchers = dict.fromkeys(_MELEE_KEYS, 0.0), dict.fromkeys(_SHOT_KEYS, 0.0), set()
+    for a_share, a_mounted in _states(att):
+        for v_share, v_mounted in _states(vic):
+            for alo in att.loadouts:
+                for vlo in defence_loadouts(vic, att, v_mounted, a_mounted, mode):
+                    w = a_share * v_share * alo.share * vlo.share
+                    strikes = alo.saddle if a_mounted and alo.saddle else alo.foot
+                    if strikes:
+                        strike, _ = best_strike(att, strikes, a_mounted, vic, vlo, v_mounted, mode)
+                        tally = _Tally()
+                        done = _melee_time(att, strike, a_mounted, vic, vlo, v_mounted, mode, _fresh(vic, vlo, v_mounted), 0.0,
+                                           tally)
+                        blow = _blow(att, strike, strike.magnitude, vic, vlo, mode,
+                                     speed=C.MOUNTED_MELEE_SPEED if a_mounted else 0.0, victim_mounted=v_mounted)
+                        values = (1.0, blow.flesh, strike.cycle, tally.blows, tally.blocked, tally.on_man, tally.on_animal,
+                                  tally.bare, float(vlo.shield_hp > 0), float(done == INF))
+                        for key, value in zip(_MELEE_KEYS, values):
+                            melee[key] += w * value
+                    missile = alo.saddle_missile if a_mounted and alo.saddle_missile else alo.missile
+                    if missile and missile.strike.cycle > 0:
+                        distance = C.ENGAGE_RANGE_M if v_ranged else C.ENGAGE_RANGE_M / 2.0
+                        shooting = replace(vlo, shield_hp=0.0) if v_ranged and vlo.stows_shield_to_shoot else vlo
+                        strike, mag = _missile_strike(missile, distance)
+                        blow = _blow(att, strike, mag, vic, shooting, mode, victim_mounted=v_mounted)
+                        launchers.add(missile.launcher)
+                        values = (1.0, missile.spread, distance, E.hit_chance(missile.spread, distance),
+                                  float(missile.spread * distance <= C.TARGET_RADIUS_M), float(shooting.shield_hp > 0),
+                                  blow.block, blow.ward, blow.flesh, strike.cycle, float(missile.shots))
+                        for key, value in zip(_SHOT_KEYS, values):
+                            shot[key] += w * value
+    m, s, held = melee["w"] or 1.0, shot["w"] or 1.0, shot["in_hand"] or 1.0
+    return Exchange(vic.health, melee["w"], melee["flesh"] / m, melee["cycle"] / m, melee["blows"] / m, melee["blocked"] / m,
+                    melee["on_man"] / m, melee["on_animal"] / m, melee["bare"] / m, melee["in_hand"] / m, melee["unfinished"] / m,
+                    shot["w"], shot["spread"] / s, shot["distance"] / s, shot["hit"] / s, shot["capped"] / s, shot["in_hand"] / s,
+                    shot["block"] / held, shot["ward"] / held, shot["flesh"] / s, shot["cycle"] / s, shot["shots"] / s,
+                    tuple(sorted(launchers)))
 
 
 def reference_victim(armour: dict, fid: str = "reference") -> E.Fighter:
