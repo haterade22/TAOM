@@ -1,0 +1,21 @@
+# In-game checks for #1693 (the ladder queue's slot search), read by tools/ingame_verdict.py.
+# The line is written by SlotSearchReport when a search would have taken the engine 250,000 or more scoring calls.
+issue = 1693
+title = "Siege freeze: the ladder queue's slot search grows exponentially"
+# fixed_in: the origin commit this fix was built on.
+fixed_in = "c50ef5ca3"
+logs = ["taom"]
+
+[[check]]
+id = "taom.ladder-queue.slow-search-avoided"
+needs = "a siege assault with 1,000 or more soldiers at towers or ladders, with several Charge and Hold orders"
+reached = ['\[LadderQueue\] slow slot search avoided: ']
+pass = ['\[LadderQueue\] slow slot search avoided: engine_calls=[0-9]+ slots_scored=[0-9]+$']
+fail = [
+  '\[PatchApply\] Patch185_LadderQueue FAILED',
+  '\[PatchApply\] TAOM\.Features\.LadderQueue\.Hooks\.LadderQueue(?:Add|Score)Patch SKIPPED',
+  '\[Module\] LadderQueue failed in ',
+]
+
+[[human]]
+claim = "#1693: in a siege assault with 1,000 or more soldiers, the battle does not stand still after Charge orders at a tower, ladder or gate, and the TAOM log has no [MissionStall] line."

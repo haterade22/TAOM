@@ -154,6 +154,7 @@ Codex, Claude, Kimi and other models use the same policy and evidence records.
 
 ### Sieges
 - [siege-gate-link](features/siege-gate-link.md): on listed siege scenes a small AI squad breaks the closed inner gate with its own blows after the outer gate falls (#1687)
+- [ladder-queue](features/ladder-queue.md): the siege ladder and tower queue scores each place once, so a deep empty queue cannot freeze the battle (#1693)
 - [siege](features/siege.md) — vanilla siege overrides
 - [siege-defense](features/siege-defense.md) — watched-faction siege defense events with CampaignTime deadline
 - [siege-trebuchets](features/siege-trebuchets.md) — TaomSiegeEventModel: defender Trebuchet option

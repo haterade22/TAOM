@@ -139,5 +139,6 @@ internal static class FeatureModules
         new Features.HordePlunder.HordePlunderModule(),
         new Features.SiegeGateLink.SiegeGateLinkModule(),
         new Features.FirstUseHints.FirstUseHintsModule(),
+        new Features.LadderQueue.LadderQueueModule(),
     };
 }
