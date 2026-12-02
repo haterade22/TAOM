@@ -43,7 +43,7 @@ bone axis +X like the human's. The engine skeleton, re-dumped for clip work: `to
 whose capsules were reset first, so every body was refit): `Usage` `human`, 28 bodies, 34 joints (15 d6, 19 ik), all
 within 0.03 deg of the human's, 99.4% of the skin inside a hit capsule (backup `.bak-physics-20260924-160744`). Backups `hill_troll_a_geo.tpac.bak-physics-*` beside the package. A
 Kit re-import that keeps the skeleton kept the physics byte for byte; one that changes the skeleton (the grip bones)
-kept the old bodies and added empty ones, so re-run the procedure after any skeleton change.
+kept the old bodies and added empty ones, so re-run the procedure after any skeleton change. **Defect (#1682), cured 2026-12-02:** the fit gave `l_toe0` and `r_toe0` a hit capsule (radius 0.28); they have no joint and their feet have one, so a blow there can hang the game ([hit-ik-hang.md](hit-ik-hang.md)). On the maintainer's word, `tools/skeleton_hit_capsules.py patch` removed both toe capsules (radius -1, points at 0, as on `human_skeleton`) in this package and in `AssetPackages/pack9.tpac`. The backups (`*.bak-hitcapsules-20261202-*`) are in `E:\Temp\toe-fix-backups-20261202`, outside the module so the game does not see them. `tools/audit_hit_ik.py` then reported no HANG; it names the toes again if a reinstall brings the capsules back.
 
 ## ModuleData edits
 
