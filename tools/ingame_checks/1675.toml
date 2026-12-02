@@ -7,9 +7,8 @@
 # has Shock Infantry or Berserkers against troops with shields.
 issue = 1675
 title = "Troop roles: Shock Infantry and Berserkers do more damage to shields"
-# fixed_in is the base of the #1675 change on origin: the change was not committed when this manifest was written.
-# The commit after the feature commit sets it to that commit.
-fixed_in = "ca81b1cc6"
+# fixed_in is the commit that holds the #1675 change.
+fixed_in = "a891f7f13"
 logs = ["taom"]
 
 [[check]]
