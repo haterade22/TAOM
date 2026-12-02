@@ -300,6 +300,141 @@ class CheckTests(unittest.TestCase):
         self.assertEqual(self.run_check("--under", "set")[0], 1)
 
 
+OPTANIM = bytes.fromhex("6f131e6cb7d0ff41bb7a275f3630db25")
+ANIM_DEF = bytes.fromhex("6d817dd0ed3c1c42a6afb793e75dc2be")
+SKELANIM_ITEM = bytes.fromhex("07b0faba3f7e3f45bac6e7640043112b")
+CLIP_ITEM = bytes.fromhex("c809655063e5a44cb166a53b92e913a7")
+
+
+def animation_item(name: str, item_guid: bytes, keys: bytes):
+    """A master animation: one segment of key data."""
+    item = build_item(SKELANIM_ITEM, name, item_guid, b"animation-meta", [keys])
+    toc = bytearray(item.toc)
+    toc[item.segments[0].entry_pos + 40:item.segments[0].entry_pos + 56] = ANIM_DEF
+    out, end = tcm._read_item(bytes(toc), 0, 2)
+    assert end == len(toc)
+    out.blobs = list(item.blobs)
+    return out
+
+
+def clip_item(name: str, item_guid: bytes, master_guid: bytes, tail: bytes = b"flags"):
+    """A clip: no segments, and the master's GUID 40 bytes after the start of the metadata length field."""
+    return build_item(CLIP_ITEM, name, item_guid, b"\0" * 32 + master_guid + tail)
+
+
+def clip_row(clip, keys: bytes, **kw):
+    """The Kit's cache row for a clip: owner = id = the clip, h1 = the master's key data hash, h2 = the clip checksum."""
+    return rdc_entry(clip.item_guid, clip.item_guid, OPTANIM, b"COOKED:" + keys * 2, h1=_h(keys) + clip.checksum,
+                     version=kw.pop("version", 2), **kw)
+
+
+class ClipCheckTests(unittest.TestCase):
+    KEYS = b"animation keys " * 40
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.mod = Module(Path(self.tmp.name))
+        self.master = animation_item("troll_bash", _guid(1), self.KEYS)
+        self.clip = clip_item("anim_troll_bash", _guid(2), _guid(1))
+        self.mod.package("troll_bash_geo.tpac", _guid(100), [self.master])
+        self.clip_guid = _guid(200)
+        self.path = self.mod.package("anim_troll_bash_anm.tpac", self.clip_guid, [self.clip])
+        self.masters = {_guid(1): _h(self.KEYS)}
+
+    def problems(self, rows, masters=None):
+        self.mod.cache(self.clip_guid, rdc_bytes(rows))
+        pkg = rdc.read_toc(self.path)
+        found, checked, unknown = rdc.check_clips(pkg, rdc.read(self.mod.rdc_path(self.clip_guid).read_bytes()),
+                                                  self.masters if masters is None else masters)
+        return [p.kind for p in found], checked, unknown
+
+    def run_check(self, *extra):
+        buf = io.StringIO()
+        with redirect_stdout(buf):
+            code = rdc.main(["check", "--module", str(self.mod.root), *extra])
+        return code, buf.getvalue()
+
+    def test_a_kit_shaped_clip_row_passes_and_a_module_of_clips_alone_is_checked(self):
+        self.assertEqual(self.problems([clip_row(self.clip, self.KEYS)]), ([], 1, 0))
+        code, out = self.run_check()
+        self.assertEqual(code, 0, out)
+        self.assertIn("clips=1", out)
+        self.assertIn("masters-not-found=0", out)
+
+    def test_the_master_guid_is_read_from_the_clip_record(self):
+        self.assertEqual(rdc.clip_master(self.clip), _guid(1))
+        self.assertIsNone(rdc.clip_master(build_item(CLIP_ITEM, "short", _guid(9), b"tiny")))
+        self.assertEqual(rdc.animation_hashes(tcm.parse(tcm.serialize(_guid(100), [self.master]))), self.masters)
+
+    def test_a_clip_with_no_row_fails(self):
+        other = clip_item("anim_other", _guid(3), _guid(1))
+        self.assertEqual(self.problems([clip_row(other, self.KEYS)])[0], ["NO-CLIP-CACHE"])
+        self.assertEqual(self.run_check()[0], 1)
+
+    def test_a_row_cooked_from_another_clip_record_is_stale(self):
+        row = clip_row(self.clip, self.KEYS)
+        row["hashes"] = (_h(self.KEYS) + _h(b"the clip record before the patch")).ljust(64, b"\0")
+        self.assertEqual(self.problems([row])[0], ["STALE-RECORD"])
+        self.assertEqual(self.run_check()[0], 1)
+
+    def test_a_row_cooked_from_other_animation_data_is_stale(self):
+        row = clip_row(self.clip, b"the keys before the master changed")
+        self.assertEqual(self.problems([row])[0], ["STALE-ANIM"])
+        code, out = self.run_check()
+        self.assertEqual(code, 1)
+        self.assertIn("STALE-ANIM", out)
+
+    def test_a_row_of_another_data_version_fails(self):
+        self.assertEqual(self.problems([clip_row(self.clip, self.KEYS, version=1)])[0], ["VERSION"])
+
+    def test_a_row_of_another_type_under_the_clips_ids_does_not_count(self):
+        row = dict(clip_row(self.clip, self.KEYS), type=VSTREAM)
+        self.assertEqual(self.problems([row])[0], ["NO-CLIP-CACHE"])
+
+    def test_a_master_outside_the_index_is_counted_and_the_record_is_still_checked(self):
+        self.assertEqual(self.problems([clip_row(self.clip, b"any keys")], masters={}), ([], 1, 1))
+        row = clip_row(self.clip, self.KEYS)
+        row["hashes"] = (_h(self.KEYS) + bytes(8)).ljust(64, b"\0")
+        self.assertEqual(self.problems([row], masters={})[0], ["STALE-RECORD"])
+
+    def test_a_master_in_another_module_is_found_with_masters_module(self):
+        other = Module(Path(self.tmp.name), "Other")
+        clip = clip_item("anim_far", _guid(5), _guid(6))
+        other.package("anim_far_anm.tpac", _guid(300), [clip])
+        other.cache(_guid(300), rdc_bytes([clip_row(clip, b"stale keys")]))
+        native = Path(self.tmp.name) / "NativeLike"
+        (native / "AssetPackages").mkdir(parents=True)
+        (native / "AssetPackages" / "anims.tpac").write_bytes(tcm.serialize(_guid(400), [animation_item("far", _guid(6), b"current keys" * 30)]))
+        buf = io.StringIO()
+        with redirect_stdout(buf):
+            alone = rdc.main(["check", "--module", str(other.root)])
+            with_native = rdc.main(["check", "--module", str(other.root), "--masters-module", str(native)])
+        out = buf.getvalue()
+        self.assertEqual((alone, with_native), (0, 1), out)
+        self.assertIn("masters-not-found=1", out)
+        self.assertIn("STALE-ANIM", out)
+
+    def test_a_clip_package_without_a_cache_file_is_counted_not_failed(self):
+        self.mod.cache(self.clip_guid, rdc_bytes([clip_row(self.clip, self.KEYS)]))
+        lone = clip_item("anim_lone", _guid(7), _guid(1))
+        self.mod.package("anim_lone_anm.tpac", _guid(500), [lone])
+        code, out = self.run_check()
+        self.assertEqual(code, 0, out)
+        self.assertIn("clips-without-cache-file=1", out)
+
+    def test_check_reads_only_the_table_of_a_package(self):
+        truncated = self.mod.root / "Assets" / "set" / "cut_geo.tpac"
+        item = mesh_item("mesh_cut", _guid(8), [b"edit" * 200])
+        data = tcm.serialize(_guid(600), [item])
+        truncated.write_bytes(data[:tcm.HEADER_SIZE + len(item.toc)])            # the data is gone, the table is whole
+        self.mod.cache(_guid(600), rdc_bytes(stream_entries(item)))
+        self.mod.cache(self.clip_guid, rdc_bytes([clip_row(self.clip, self.KEYS)]))
+        code, out = self.run_check()
+        self.assertEqual(code, 0, out)
+        self.assertIn("edit-segments=1", out)
+
+
 class CookTests(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()

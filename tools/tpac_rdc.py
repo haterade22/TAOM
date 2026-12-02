@@ -23,15 +23,18 @@ reader and the packer; no code is copied, and every rule here was then measured 
 
 Usage:
   python tools/tpac_rdc.py list <file.rdc>
-  python tools/tpac_rdc.py check [--module <module folder>] [--under <Assets subfolder>]
+  python tools/tpac_rdc.py check [--module <module folder>] [--under <Assets subfolder>] [--masters-module <module> ...]
   python tools/tpac_rdc.py cook <package.tpac> [--donor-module <module folder> ...]
                                 [--rdc-dir <folder>] [--apply]
 
 `check` exits 1 when a cache file does not parse, when a mesh edit segment of a package that has a
 cache file lacks its stream entry (NO-STREAM), when the entry was cooked from other edit data
-(STALE) or carries another data version (VERSION), and when it compared no edit segment at all. A
-package with no cache file is `check_rdc_entries.py`'s finding; here it is only counted. A tpac
-that does not parse is named (UNPARSED) and not checked.
+(STALE) or carries another data version (VERSION), and when it compared no edit segment and no clip
+at all. For an animation clip of such a package it fails on a clip with no row (NO-CLIP-CACHE), a
+row cooked from another clip record (STALE-RECORD) or from other animation data (STALE-ANIM), and
+another data version. A package with no cache file is `check_rdc_entries.py`'s finding; here it is
+only counted. A tpac that does not parse is named (UNPARSED) and not checked. `check` reads tables
+of contents only, never segment data.
 `cook` exits 1 on a refusal and 2 when `--apply` meets a running game or Kit, or cannot read the
 process list.
 """
@@ -57,6 +60,13 @@ MARK = b"\xfa\xfa\xfa\xfa"
 VERTEX_STREAM_TYPE = bytes.fromhex("97f81dbb4f587047abf2663fe449f247")
 EDIT_DATA_TYPE = bytes.fromhex("5f98413dd224c14f82e46a6e0da3f4e2")
 VERTEX_STREAM_VERSION = 1
+# Clips. Measured on the Armory's 1,481 loose clips, 2026-12-01 (rdc-format.md "The clip rule").
+OPTIMIZED_ANIMATION_TYPE = bytes.fromhex("6f131e6cb7d0ff41bb7a275f3630db25")
+ANIMATION_DEFINITION_TYPE = bytes.fromhex("6d817dd0ed3c1c42a6afb793e75dc2be")
+SKELETAL_ANIMATION_ITEM = bytes.fromhex("07b0faba3f7e3f45bac6e7640043112b")
+ANIMATION_CLIP_ITEM = bytes.fromhex("c809655063e5a44cb166a53b92e913a7")
+CLIP_CACHE_VERSION = 2
+CLIP_MASTER_OFFSET = 40         # the master animation's item GUID, counted from the clip's metadata length field
 # Names for `list`. The six beside the two mesh types are the add-on's labels for the type GUIDs
 # seen in the live Armory caches; TAOM has measured only their counts (rdc-format.md).
 TYPE_NAMES = {
@@ -243,6 +253,72 @@ def check_package(pkg: tcm.Package, entries) -> list[Problem]:
     return problems
 
 
+def read_toc(path: Path) -> tcm.Package:
+    """A package's items from its header and table of contents alone: every GUID, checksum and segment
+    hash a check needs is there, and Native's packages are gigabytes of data."""
+    size = path.stat().st_size
+    with open(path, "rb") as fh:
+        head = fh.read(tcm.HEADER_SIZE)
+        if len(head) < tcm.HEADER_SIZE or head[:4] != tcm.MAGIC:
+            raise tcm.CloneError("not a tpac")
+        toc = struct.unpack_from("<Q", head, 28)[0]
+        if toc > size - tcm.HEADER_SIZE:
+            raise tcm.CloneError(f"table of contents of {toc} bytes in a file of {size}")
+        head += fh.read(toc)
+    return tcm.parse(head)
+
+
+def animation_hashes(pkg: tcm.Package) -> dict[bytes, bytes]:
+    """{skeletal animation item GUID: the stored hash of its key data segment}."""
+    out = {}
+    for it in pkg.items:
+        if it.type_guid != SKELETAL_ANIMATION_ITEM:
+            continue
+        for seg in it.segments:
+            if segment_type(it, seg) == ANIMATION_DEFINITION_TYPE:
+                out[it.item_guid] = segment_hash_bytes(it, seg)
+    return out
+
+
+def clip_master(item: tcm.Item) -> bytes | None:
+    """The item GUID of the animation a clip plays, or None when the record is too short to hold one."""
+    start, end = tcm._metadata_span(item)
+    if start + CLIP_MASTER_OFFSET + 16 > end:
+        return None
+    return bytes(item.toc[start + CLIP_MASTER_OFFSET:start + CLIP_MASTER_OFFSET + 16])
+
+
+def check_clips(pkg: tcm.Package, entries, masters: dict[bytes, bytes]) -> tuple[list[Problem], int, int]:
+    """(problems, clips checked, clips whose master is not in `masters`) for a package's animation clips.
+    A clip's row has owner = data id = the clip. Its second hash is the clip record's checksum, and
+    its first hash is the hash of the master animation's key data."""
+    by_key = {e.key: e for e in entries}
+    problems, checked, unknown = [], 0, 0
+    for item in pkg.items:
+        if item.type_guid != ANIMATION_CLIP_ITEM:
+            continue
+        checked += 1
+        e = by_key.get(item.item_guid + item.item_guid + OPTIMIZED_ANIMATION_TYPE)
+        if e is None:
+            problems.append(Problem("NO-CLIP-CACHE", item.name, item.item_guid, "no cache row for this clip"))
+            continue
+        if e.version != CLIP_CACHE_VERSION:
+            problems.append(Problem("VERSION", item.name, item.item_guid,
+                                    f"row has data version {e.version}, the client reads {CLIP_CACHE_VERSION}"))
+            continue
+        if e.hashes[8:16] != item.checksum:
+            problems.append(Problem("STALE-RECORD", item.name, item.item_guid,
+                                    f"row was cooked from clip record {e.hashes[8:16].hex()}, the package holds {item.checksum.hex()}"))
+            continue
+        want = masters.get(clip_master(item) or b"")
+        if want is None:
+            unknown += 1
+        elif e.h1 != want:
+            problems.append(Problem("STALE-ANIM", item.name, item.item_guid,
+                                    f"row was cooked from animation data {e.h1.hex()}, the master holds {want.hex()}"))
+    return problems, checked, unknown
+
+
 def module_of(package_path: Path) -> Path | None:
     """The module folder of a package under `<module>/Assets/`, else None."""
     for parent in package_path.resolve().parents:
@@ -350,33 +426,55 @@ def _cmd_check(args) -> int:
         except (RdcError, OSError, struct.error) as exc:
             unreadable += 1
             print(f"  UNREADABLE  {path.name}: {exc}")
-    packages = segments = no_file = unparsed = 0
+    # Masters: every animation of the module (a clip under --under may play one from another folder)
+    # and of the modules named with --masters-module.
+    masters: dict[bytes, bytes] = {}
+    packages: dict[Path, tcm.Package] = {}
+    unparsed = 0
+    folders = [module / "Assets"] + [Path(m) / sub for m in args.masters_module for sub in ("Assets", "AssetPackages", "EmAssetPackages")]
+    for folder in folders:
+        for path in sorted(folder.rglob("*.tpac")) if folder.is_dir() else []:
+            try:
+                pkg = read_toc(path)
+            except (tcm.CloneError, struct.error, OSError, ValueError, MemoryError, OverflowError) as exc:
+                if folder == module / "Assets" and (root == folder or root in path.parents):
+                    unparsed += 1
+                    print(f"  UNPARSED  {path.relative_to(module / 'Assets')}: {exc} (not checked)")
+                continue
+            masters.update(animation_hashes(pkg))
+            if folder == module / "Assets" and (root == folder or root in path.parents):
+                packages[path] = pkg
+    mesh_packages = segments = no_file = clips = unknown_masters = clips_without_file = 0
     problems = []
-    for path in sorted(root.rglob("*.tpac")):
-        try:
-            pkg = tcm.parse(path.read_bytes())
-        except (tcm.CloneError, struct.error, OSError) as exc:
-            unparsed += 1
-            print(f"  UNPARSED  {path.relative_to(module / 'Assets')}: {exc} (not checked)")
-            continue
+    for path, pkg in packages.items():
         edits = edit_segments(pkg)
-        if not edits:
+        has_clips = any(it.type_guid == ANIMATION_CLIP_ITEM for it in pkg.items)
+        if not edits and not has_clips:
             continue
-        packages += 1
         rows = tables.get(str(uuid.UUID(bytes_le=pkg.package_guid)).lower())
+        mesh_packages += bool(edits)
         if rows is None:
-            no_file += 1
+            no_file += bool(edits)
+            clips_without_file += sum(1 for it in pkg.items if it.type_guid == ANIMATION_CLIP_ITEM)
             continue
         segments += len(edits)
-        for p in check_package(pkg, rows):
+        found = check_package(pkg, rows)
+        clip_problems, checked, unknown = check_clips(pkg, rows, masters)
+        clips += checked
+        unknown_masters += unknown
+        for p in found + clip_problems:
             problems.append(p)
-            print(f"  {p.kind:9s} {path.relative_to(module / 'Assets')}  {p.item}  segment {p.segment.hex()[:8]}: {p.detail}")
-    print(f"cache-files={len(tables)} unreadable={unreadable} mesh-packages={packages} without-cache-file={no_file} "
-          f"edit-segments={segments} problems={len(problems)} unparsed-tpac={unparsed}  ({root})")
-    if no_file:
+            print(f"  {p.kind:13s} {path.relative_to(module / 'Assets')}  {p.item}  {p.segment.hex()[:8]}: {p.detail}")
+    print(f"cache-files={len(tables)} unreadable={unreadable} mesh-packages={mesh_packages} without-cache-file={no_file} "
+          f"edit-segments={segments} clips={clips} clips-without-cache-file={clips_without_file} "
+          f"masters-not-found={unknown_masters} problems={len(problems)} unparsed-tpac={unparsed}  ({root})")
+    if no_file or clips_without_file:
         print("  packages without a cache file: python tools/check_rdc_entries.py lists them")
-    if segments == 0:
-        print(f"no mesh package with a cache file under {root}: nothing checked")
+    if unknown_masters:
+        print("  a clip whose master animation is in another module is checked against its record only; "
+              "name that module with --masters-module to check its animation hash too")
+    if segments == 0 and clips == 0:
+        print(f"no mesh or clip package with a cache file under {root}: nothing checked")
         return 1
     return 1 if problems or unreadable else 0
 
@@ -459,6 +557,8 @@ def main(argv: list[str] | None = None, running=game_or_kit_running) -> int:
     p = sub.add_parser("check", help="gate: every cache file parses and matches its mesh package")
     p.add_argument("--module", default=DEFAULT_MODULE)
     p.add_argument("--under", default="", help="subfolder of Assets to restrict to, e.g. creature/troll")
+    p.add_argument("--masters-module", action="append", default=[],
+                   help="another module whose animations clips of this one play (e.g. Native); repeatable")
     p = sub.add_parser("cook", help="write the cache file of a tool-written mesh package from donor entries")
     p.add_argument("package")
     p.add_argument("--donor-module", action="append", default=[],

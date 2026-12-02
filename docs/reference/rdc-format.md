@@ -97,19 +97,45 @@ So a stream row names the exact edit data it was cooked from. Two consequences:
 The Kit leaves old rows behind. `spider_correct_geo.tpac` has 12 edit segments and its cache file has 23 stream
 rows; the 11 extra rows name owners that are no longer items of the package. `check` does not report them.
 
+## The clip rule
+
+**TAOM**, on the Armory's 1,481 animation clips in the loose `Assets` tree (2026-12-01):
+
+- Every clip has one row of type `6f131e6c` with owner = data id = the clip's item GUID, data version 2.
+- The row's second hash equals the clip item's stored checksum (the xxHash64 of its record) on 1,481 of 1,481.
+- The clip's record names its master animation: the master's item GUID sits 40 bytes after the start of the
+  record's length field (1,475 clips name a master in the Armory; the other 6 name one in a vanilla module).
+- The row's first hash equals the stored hash of that master's key data segment (type `6d817dd0`) on 1,475 of 1,475,
+  and on all 1,481 when the vanilla modules are indexed too.
+
+So a clip row names the exact record and the exact animation data it was cooked from. A clip whose record a tool
+patched after the cook, or whose master was imported again, is detectable (`STALE-RECORD`, `STALE-ANIM`). What the
+game does with such a row is not measured: the SDK's author says the game finds a row by its key alone and only the
+Kit compares the hashes.
+
+The 1,571 clip rows in the caches are 90 more than the clips: those rows belong to no clip in the loose tree
+(left-over rows, as with meshes).
+
+Writing a clip row is not done here. The row's data is an encoding of the master's keys over the clip's range, and
+the SDK's encoder reproduces the Kit's rotations only "within 0.006"; see the SDK review.
+
 ## `tools/tpac_rdc.py`
 
 ```
 python tools/tpac_rdc.py list <file.rdc>
-python tools/tpac_rdc.py check [--module <module folder>] [--under <Assets subfolder>]
+python tools/tpac_rdc.py check [--module <module folder>] [--under <Assets subfolder>] [--masters-module <module> ...]
 python tools/tpac_rdc.py cook <package.tpac> [--donor-module <module folder> ...] [--rdc-dir <folder>] [--apply]
 ```
 
-- `check` reads every table (not the data, so the 5.7 GB Armory cache takes about 13 seconds) and every package
-  under `Assets/`. It fails on a cache file that does not parse, a missing stream row (`NO-STREAM`), a row cooked
-  from other edit data (`STALE`), a row of another data version (`VERSION`), and a run that compared no edit
-  segment. A package with no cache file is counted, and a tpac that does not parse is named `UNPARSED`; neither is
-  checked, and neither fails the run.
+- `check` reads every cache table and every package's table of contents under `Assets/`, never the data. It fails
+  on a cache file that does not parse; for a mesh, on a missing stream row (`NO-STREAM`), a row cooked from other
+  edit data (`STALE`) and a row of another data version (`VERSION`); for a clip, on a missing row (`NO-CLIP-CACHE`),
+  a row cooked from another clip record (`STALE-RECORD`) or from other animation data (`STALE-ANIM`) and another
+  data version; and on a run that compared no edit segment and no clip. A package with no cache file is counted,
+  and a tpac that does not parse is named `UNPARSED`; neither is checked, and neither fails the run. A clip whose
+  master is in another module is checked against its record only, unless that module is named with
+  `--masters-module`. On the Armory with Native, SandBox and SandBoxCore as master modules: 57,796 edit segments and
+  1,481 clips, 0 problems (2026-12-01).
 - `cook` builds the cache file of a package whose items are all metameshes. For each edit segment it takes the first
   current-version stream row with the same `h1` from the donor modules' caches (default: the package's own module).
   It refuses a segment with no donor row, a segment whose stored hash is not the hash of its data, a donor row that
