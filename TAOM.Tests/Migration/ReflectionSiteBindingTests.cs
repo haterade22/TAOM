@@ -38,6 +38,9 @@ public class ReflectionSiteBindingTests
     // A Constructor row's member is its parameter types' simple names, comma-separated.
     [DataTestMethod]
     [TestCategory("BindingVerification")]
+    // --- CharacterAlert (CharacterAlertAdapter.cs, #1685) ---
+    [DataRow("TaleWorlds.CampaignSystem.CampaignBehaviors.ViewDataTrackerCampaignBehavior", "ViewDataTrackerCampaignBehavior", "_isCharacterNotificationActive", "Field", "CharacterAlertAdapter.cs:17")]
+    [DataRow("TaleWorlds.CampaignSystem.CampaignBehaviors.ViewDataTrackerCampaignBehavior", "ViewDataTrackerCampaignBehavior", "_numOfPerks", "Field", "CharacterAlertAdapter.cs:18")]
     // --- EquipPresets / inventory (InventoryScreenAdapter.cs) ---
     [DataRow("TaleWorlds.CampaignSystem.ViewModelCollection.Inventory.SPInventoryVM", "SPInventoryVM", "_currentCharacter", "Field", "InventoryScreenAdapter.cs:29")]
     [DataRow("TaleWorlds.CampaignSystem.ViewModelCollection.Inventory.SPInventoryVM", "SPInventoryVM", "_inventoryLogic", "Field", "InventoryScreenAdapter.cs:32")]

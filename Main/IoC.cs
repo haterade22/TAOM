@@ -128,6 +128,7 @@ public static class IoC
         StartupResourcesIoC.RegisterStartupResourcesFeature(container);
         TroopWeightIoC.RegisterTroopWeightFeature(container);
         Features.AiPartySize.AiPartySizeIoC.RegisterAiPartySizeFeature(container);
+        Features.CharacterAlert.CharacterAlertIoC.RegisterCharacterAlertFeature(container);
         AdvancedCombatIoC.RegisterAdvancedCombatFeature(container);
         WargIoC.RegisterWargFeature(container);
         SpiderIoC.RegisterSpiderFeature(container);

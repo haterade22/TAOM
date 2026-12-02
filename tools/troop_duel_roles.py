@@ -36,7 +36,7 @@ WAR_MACHINE_FUNCTIONS = ("machinery", "charioteer")
 ITEM_PREFIX = "Item."
 
 # The bounds TroopTraitsBuilder.Build holds a merged value to: TraitValidator (MightMin/Max, ResistMin/Max, ShockMin/Max,
-# RamChargeMax, MountWeaknessMax) and MarksmanMath (ReloadMin/Max, AccuracyMin/Max).
+# RamChargeMax, MountWeaknessMax) and MarksmanMath (ReloadMin/Max, AccuracyMin/Max, RangeMin/Max).
 _MIGHT = (-90.0, 300.0)
 _RESIST = (-300.0, 90.0)
 _SHOCK = (-90.0, 300.0)
@@ -45,7 +45,7 @@ BOUNDS = {
     "resist": {"cutPercent": _RESIST, "piercePercent": _RESIST, "bluntPercent": _RESIST, "missilePercent": _RESIST,
                "poisonPercent": _RESIST, "knockdownPercent": _SHOCK, "knockbackPercent": _SHOCK, "dismountPercent": _SHOCK,
                "staggerPercent": _SHOCK, "fearPercent": _SHOCK},
-    "marksman": {"reloadPercent": (-50.0, 100.0), "accuracyPercent": (-100.0, 90.0)},
+    "marksman": {"reloadPercent": (-50.0, 100.0), "accuracyPercent": (-100.0, 90.0), "rangePercent": (0.0, 50.0)},
     "ramCharge": {"damagePercent": (0.0, 500.0)},
     "mountWeakness": {"missilePercent": (0.0, 500.0)},
     "shieldBreak": {"damagePercent": (0.0, 200.0)},
@@ -60,7 +60,7 @@ _SCALED_SUMS = {
     "resist": ("cutPercent", "piercePercent", "bluntPercent", "missilePercent", "knockdownPercent",
                "knockbackPercent", "dismountPercent", "staggerPercent", "fearPercent", "poisonPercent"),
     "reach": ("knockbackPenetration", "nonTipPercent"),
-    "marksman": ("reloadPercent", "accuracyPercent"),
+    "marksman": ("reloadPercent", "accuracyPercent", "rangePercent"),
     "ramCharge": ("damagePercent",),
     "shieldBreak": ("damagePercent",),
 }

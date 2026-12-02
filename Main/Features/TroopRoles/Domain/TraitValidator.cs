@@ -193,7 +193,8 @@ public static class TraitValidator
         marksman == null
             ? null
             : Ranged(marksman.ReloadPercent, "marksman.reloadPercent", MarksmanMath.ReloadMin, MarksmanMath.ReloadMax)
-              ?? Ranged(marksman.AccuracyPercent, "marksman.accuracyPercent", MarksmanMath.AccuracyMin, MarksmanMath.AccuracyMax);
+              ?? Ranged(marksman.AccuracyPercent, "marksman.accuracyPercent", MarksmanMath.AccuracyMin, MarksmanMath.AccuracyMax)
+              ?? Ranged(marksman.RangePercent, "marksman.rangePercent", MarksmanMath.RangeMin, MarksmanMath.RangeMax);
 
     private static string? MightProblem(MightRow? might) =>
         might == null

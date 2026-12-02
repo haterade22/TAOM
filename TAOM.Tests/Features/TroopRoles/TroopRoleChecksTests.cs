@@ -73,6 +73,12 @@ public class TroopRoleChecksTests
         Pierced = 6,
         ShieldBreaks = 5,
         MarksmanPasses = 52,
+        RangeProbed = true,
+        RangeBefore = 101.1f,
+        RangeAfter = 113.2f,
+        RangePercent = 12f,
+        RangeSpread = 0.01607f,
+        RangeSpeed = 79f,
         RallySources = 2,
         RallyPulses = 14,
         RallyAllies = 30,
@@ -105,7 +111,7 @@ public class TroopRoleChecksTests
         foreach (var id in new[]
         {
             TroopRoleChecks.ArmedId, TroopRoleChecks.DamageId, TroopRoleChecks.WardId, TroopRoleChecks.KnockdownId,
-            TroopRoleChecks.PierceId, TroopRoleChecks.ShieldId, TroopRoleChecks.MarksmanId, TroopRoleChecks.RallyId, TroopRoleChecks.FormationsId, TroopRoleChecks.GeneralId,
+            TroopRoleChecks.PierceId, TroopRoleChecks.ShieldId, TroopRoleChecks.MarksmanId, TroopRoleChecks.RangeId, TroopRoleChecks.RallyId, TroopRoleChecks.FormationsId, TroopRoleChecks.GeneralId,
         })
             Assert.IsTrue(OutcomeLog.IsValidId(id), id + " would be counted as an error and write no line");
     }
@@ -296,6 +302,93 @@ public class TroopRoleChecksTests
 
         _log.Received(1).Pass(TroopRoleChecks.ShieldId, Key, "blows=5");
         _log.Received(1).Skip(TroopRoleChecks.ShieldId, "m4", "reason=none");
+    }
+
+    // ---- the longbowman's range (#1680): one soldier's native range, read before and after the stat update at the gate ----
+
+    private static TroopRoleSnapshot Probe(float before, float after, float percent = 12f, float spread = 0.01607f, float speed = 79f) =>
+        new TroopRoleSnapshot { RangeProbed = true, RangeBefore = before, RangeAfter = after, RangePercent = percent, RangeSpread = spread, RangeSpeed = speed };
+
+    [TestMethod]
+    public void Range_NoLongbowmanWasProbed_SkipsNone()
+    {
+        TroopRoleChecks.Range(_log, Key, new TroopRoleSnapshot());
+
+        _log.Received(1).Skip(TroopRoleChecks.RangeId, Key, "reason=none");
+    }
+
+    [DataTestMethod]
+    [DataRow(0f, 113.2f, 0.01607f, 79f, DisplayName = "no range before")]
+    [DataRow(101.1f, 0f, 0.01607f, 79f, DisplayName = "no range after")]
+    [DataRow(float.NaN, 113.2f, 0.01607f, 79f, DisplayName = "a range before that is no number")]
+    [DataRow(101.1f, float.NaN, 0.01607f, 79f, DisplayName = "a range after that is no number")]
+    [DataRow(101.1f, float.PositiveInfinity, 0.01607f, 79f, DisplayName = "an endless range")]
+    [DataRow(101.1f, 113.2f, float.NaN, 79f, DisplayName = "a spread that is no number")]
+    [DataRow(101.1f, 113.2f, 0.01607f, 0f, DisplayName = "no missile speed")]
+    [DataRow(101.1f, 113.2f, 0.01607f, float.NaN, DisplayName = "a missile speed that is no number")]
+    public void Range_AReadingThatIsNoUsableNumber_SkipsNoRange_AndNeverPassesOrFails(float before, float after, float spread, float speed)
+    {
+        TroopRoleChecks.Range(_log, Key, Probe(before, after, spread: spread, speed: speed));
+
+        _log.Received(1).Skip(TroopRoleChecks.RangeId, Key, "reason=no-range");
+        Assert.AreEqual(1, _log.ReceivedCalls().Count());
+    }
+
+    [TestMethod]
+    public void Range_TheRangeGrew_PassesWithThePercentTheTwoRangesTheGainAndWhatTheEnginesRuleExpects()
+    {
+        TroopRoleChecks.Range(_log, Key, Probe(101.1f, 113.2f));
+
+        _log.Received(1).Pass(TroopRoleChecks.RangeId, Key, "percent=12.0 before=101.1 after=113.2 gain=12.0 expected=12.0 speed=79 spread=0.01607");
+    }
+
+    [TestMethod]
+    public void Range_APartGain_Passes_BecauseTheBowsSpeedFloorStoppedItShortOfThePercent()
+    {
+        TroopRoleChecks.Range(_log, Key, Probe(179.6f, 183.1f, percent: 10.4f, spread: 0.00932f, speed: 99f));
+
+        _log.Received(1).Pass(TroopRoleChecks.RangeId, Key, "percent=10.4 before=179.6 after=183.1 gain=1.9 expected=1.9 speed=99 spread=0.00932");
+    }
+
+    [TestMethod]
+    public void Range_NoGain_WithTheSpreadBeforeTheTraitUnderTheSpeedFloor_SkipsSpeedCap_WithTheNumbers()
+    {
+        TroopRoleChecks.Range(_log, Key, Probe(199.8f, 199.8f, spread: 0.00759f, speed: 108f));
+
+        _log.Received(1).Skip(TroopRoleChecks.RangeId, Key, "reason=speed-cap percent=12.0 before=199.8 after=199.8 gain=0.0 expected=0.0 speed=108 spread=0.00759");
+    }
+
+    [TestMethod]
+    public void Range_NoGain_WithTheSpreadBeforeTheTraitAboveTheSpeedFloor_Fails_WithTheNumbers()
+    {
+        TroopRoleChecks.Range(_log, Key, Probe(101.1f, 101.1f));
+
+        _log.Received(1).Fail(TroopRoleChecks.RangeId, Key, "percent=12.0 before=101.1 after=101.1 gain=0.0 expected=12.0 speed=79 spread=0.01607");
+    }
+
+    [TestMethod]
+    public void Range_AShorterRangeAfter_WithAGainExpected_Fails()
+    {
+        TroopRoleChecks.Range(_log, Key, Probe(113.2f, 101.1f));
+
+        _log.Received(1).Fail(TroopRoleChecks.RangeId, Key, "percent=12.0 before=113.2 after=101.1 gain=-10.7 expected=12.0 speed=79 spread=0.01607");
+    }
+
+    [TestMethod]
+    public void Range_NumbersAreInvariant_UnderAnotherCulture()
+    {
+        var previous = Thread.CurrentThread.CurrentCulture;
+        try
+        {
+            Thread.CurrentThread.CurrentCulture = CultureInfo.GetCultureInfo("de-DE");
+            TroopRoleChecks.Range(_log, Key, Probe(101.1f, 113.2f));
+        }
+        finally
+        {
+            Thread.CurrentThread.CurrentCulture = previous;
+        }
+
+        _log.Received(1).Pass(TroopRoleChecks.RangeId, Key, "percent=12.0 before=101.1 after=113.2 gain=12.0 expected=12.0 speed=79 spread=0.01607");
     }
 
     [TestMethod]
@@ -527,7 +620,7 @@ public class TroopRoleChecksTests
     }
 
     [TestMethod]
-    public void AtMissionEnd_Live_WritesEachOfTheSixteenLinesOnce()
+    public void AtMissionEnd_Live_WritesEachOfTheSeventeenLinesOnce()
     {
         TroopRoleChecks.AtMissionEnd(_log, Key, live: true, Busy(), i => "S" + i);
 
@@ -537,6 +630,7 @@ public class TroopRoleChecksTests
         _log.Received(1).Pass(TroopRoleChecks.PierceId, Key, "pierced=6");
         _log.Received(1).Pass(TroopRoleChecks.ShieldId, Key, "blows=5");
         _log.Received(1).Pass(TroopRoleChecks.MarksmanId, Key, "passes=52");
+        _log.Received(1).Pass(TroopRoleChecks.RangeId, Key, "percent=12.0 before=101.1 after=113.2 gain=12.0 expected=12.0 speed=79 spread=0.01607");
         _log.Received(1).Pass(TroopRoleChecks.RallyId, Key, "sources=2 pulses=14 allies=30 morale=45.5 slowest_ms=0.457 slowest_at=33.3 total_ms=12.3 first_ms=3.457 nearby=420");
         _log.Received(1).Pass(TroopRoleChecks.FormationsId, Key, "placed=7 slots=S0:4,S1:3 routed_back=2");
         _log.Received(1).Pass(TroopRoleChecks.GeneralId, Key, "commanders=2");
@@ -547,11 +641,11 @@ public class TroopRoleChecksTests
         _log.Received(1).Pass(TroopRoleChecks.AuraId, Key, "sources=3 bearers=1 pulses=120 morale=30.5 melee_blows=12 charge_blows=3 stamina_boosts=40 max_strength=8.0 slowest_ms=0.123 total_ms=4.6 rows_dropped=0");
         _log.Received(1).Pass(TroopRoleChecks.PoisonId, Key, "hits=41 victims=33 ticks=120 health=355.3 dropped=2");
         _log.Received(1).Pass(TroopRoleChecks.SpearId, Key, "set_blows=12 rear_rolls=40 rears=9 reach_thrusts=25 reach_asks=22 reach_knockbacks=31 nontip_blows=7 ai_braces=0 ai_screens=0");
-        Assert.AreEqual(16, _log.ReceivedCalls().Count());
+        Assert.AreEqual(17, _log.ReceivedCalls().Count());
     }
 
     [TestMethod]
-    public void AtMissionEnd_LiveWithNothingHappening_WritesSixteenSkips()
+    public void AtMissionEnd_LiveWithNothingHappening_WritesSeventeenSkips()
     {
         TroopRoleChecks.AtMissionEnd(_log, Key, live: true, new TroopRoleSnapshot(), i => "S" + i);
 
@@ -561,6 +655,7 @@ public class TroopRoleChecksTests
         _log.Received(1).Skip(TroopRoleChecks.PierceId, Key, "reason=none");
         _log.Received(1).Skip(TroopRoleChecks.ShieldId, Key, "reason=none");
         _log.Received(1).Skip(TroopRoleChecks.MarksmanId, Key, "reason=none");
+        _log.Received(1).Skip(TroopRoleChecks.RangeId, Key, "reason=none");
         _log.Received(1).Skip(TroopRoleChecks.RallyId, Key, "reason=no-sources");
         _log.Received(1).Skip(TroopRoleChecks.FormationsId, Key, "reason=none-with-role routed_back=0");
         _log.Received(1).Skip(TroopRoleChecks.GeneralId, Key, "reason=none");
@@ -571,7 +666,7 @@ public class TroopRoleChecksTests
         _log.Received(1).Skip(TroopRoleChecks.AuraId, Key, "reason=no-sources");
         _log.Received(1).Skip(TroopRoleChecks.PoisonId, Key, "reason=none");
         _log.Received(1).Skip(TroopRoleChecks.SpearId, Key, "reason=no-spear-blows set_blows=0 rear_rolls=0 rears=0 reach_thrusts=0 reach_asks=0 reach_knockbacks=0 nontip_blows=0 ai_braces=0 ai_screens=0");
-        Assert.AreEqual(16, _log.ReceivedCalls().Count());
+        Assert.AreEqual(17, _log.ReceivedCalls().Count());
     }
 
     [TestMethod]

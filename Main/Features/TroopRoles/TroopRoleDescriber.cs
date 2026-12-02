@@ -90,6 +90,9 @@ public class TroopRoleDescriber
             "{=taom_troop_trait_marksman_reload}Quick hands: reloads {PERCENT}% faster", "{=taom_troop_trait_marksman_reload_slow}Slow hands: reloads {PERCENT}% slower");
         AddResistLine(lines, traits.Marksman?.AccuracyPercent ?? 0f,
             "{=taom_troop_trait_marksman_accuracy}Steady aim: {PERCENT}% less missile spread", "{=taom_troop_trait_marksman_accuracy_poor}Unsteady aim: {PERCENT}% more missile spread");
+        if (Whole(traits.Marksman?.RangePercent ?? 0f) > 0)
+            lines.Add(new TextObject("{=taom_troop_trait_marksman_range}Long shot: shoots from up to {PERCENT}% farther away")
+                .SetTextVariable("PERCENT", Whole(traits.Marksman?.RangePercent ?? 0f)));
         if (traits.HoldsNerve)
             lines.Add(new TextObject("{=taom_troop_trait_nerve}Never routs"));
         return lines;

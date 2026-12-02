@@ -70,7 +70,7 @@ function row are combined (each scaled by its scale times the culture factor), t
 row at the same factor when the troop's function shoots (bowman, crossbowman, horse archer,
 skirmisher, hybrid archer, longbowman, mounted skirmisher), then the race row, then the troop override replaces what it names, and last each trait is
 held to the bounds of `TroopTraitsBuilder` and `TraitValidator` (might and shock -90 to 300, resist -300
-to 90, ram charge and mount weakness at most 500, shield break at most 200, marksman reload -50 to 100 and accuracy -100 to 90).
+to 90, ram charge and mount weakness at most 500, shield break at most 200, marksman reload -50 to 100, accuracy -100 to 90 and range 0 to 50).
 A stamina value is scaled by its row's factor only when it is above 1: it becomes 1 + (value - 1) x
 factor, and a value of 1 or below is taken as it is (`TraitMerge.StaminaScaled`, slice 2 of #1671). The
 two rows then multiply. The factor is the tier's, or the culture's old scale and function factor. A
@@ -312,6 +312,8 @@ bloodlust, stand fast and the others in `race_abilities.json`). A rider charges 
 shield on the back adds to a hit from behind and the passive attack scaling of a couch are not
 modelled, and a horse charge is taken as blunt. A shield that blocks no missile (`CanBlockRanged`)
 is taken to block them, and a missile's launch speed (the 500 cap before the drag) is not read.
+Every missile troop opens at `ENGAGE_RANGE_M`, so a marksman's range percent (the longbowman's, #1680),
+which moves the game's AI range and leaves the shot as it was, shows nowhere in a duel.
 A `specialties` member with a bad entry is applied by its good entries here, where the game's
 `SpecialtyConfigReader` rejects the whole member at the first bad entry. The gate `python tools/troop_roles.py --check`
 refuses such data, so shipped data never shows the difference.
@@ -356,6 +358,7 @@ prints the count and time). The view adds the duels of each tiered troop's "with
   cross table says its win share is inside its sample; the factor table's attack share is the time
   saved.
 - 2026-12-01 (#1675): the `shieldBreak` trait of Shock Infantry and Berserkers in the trait merge port and in a melee blow's shield damage.
+- 2026-12-01 (#1680): the marksman `rangePercent` of the longbowman in the trait merge port (scaled, held to 0 to 50). It changes no number of a duel: in the game it moves the AI's range and not the spread of a shot, and the calculator opens every missile troop at one range.
 
 ## GitHub Issue
 

@@ -3791,7 +3791,7 @@
             <skill id="Polearm" value="140" />
             <skill id="Bow" value="50" />
             <skill id="Crossbow" value="50" />
-            <skill id="Throwing" value="50" />
+            <skill id="Throwing" value="115" />
         </skills>
         <upgrade_targets>
             <upgrade_target id="NPCCharacter.wainrider_war_chariot" />
@@ -3801,6 +3801,7 @@
                 <equipment slot="Item0" id="Item.khuzait_lance_1_t3" />
                 <equipment slot="Item1" id="Item.battered_kite_shield" />
                 <equipment slot="Item2" id="Item.sm_rh_drag_1h_sword_a" />
+                <equipment slot="Item3" id="Item.eastern_javelin_3_t4" />
                 <equipment slot="Head" id="Item.sk_rh_loke_helmet_arch_med_c" />
                 <equipment slot="Body" id="Item.sk_rh_loke_chest_med_b" />
                 <equipment slot="Cape" id="Item.sk_rh_loke_pauldron_lam_med_a" />
@@ -3830,7 +3831,7 @@
             <skill id="Polearm" value="170" />
             <skill id="Bow" value="60" />
             <skill id="Crossbow" value="60" />
-            <skill id="Throwing" value="60" />
+            <skill id="Throwing" value="135" />
         </skills>
         <upgrade_targets>
             <upgrade_target id="NPCCharacter.wainrider_sun_chariot" />
@@ -3840,6 +3841,7 @@
                 <equipment slot="Item0" id="Item.khuzait_lance_2_t4" />
                 <equipment slot="Item1" id="Item.battered_kite_shield" />
                 <equipment slot="Item2" id="Item.sm_rh_loke_1h_axe_b" />
+                <equipment slot="Item3" id="Item.eastern_javelin_3_t4" />
                 <equipment slot="Head" id="Item.sk_rh_loke_helmet_arch_heavy_b" />
                 <equipment slot="Body" id="Item.sk_rh_loke_chest_heavy_b" />
                 <equipment slot="Cape" id="Item.sk_rh_loke_pauldron_lam_heavy_a" />
@@ -3869,7 +3871,7 @@
             <skill id="Polearm" value="195" />
             <skill id="Bow" value="75" />
             <skill id="Crossbow" value="75" />
-            <skill id="Throwing" value="75" />
+            <skill id="Throwing" value="160" />
         </skills>
         <upgrade_targets>
             <upgrade_target id="NPCCharacter.wainrider_swift_chariot" />
@@ -3879,6 +3881,7 @@
                 <equipment slot="Item0" id="Item.khuzait_lance_2_t4" />
                 <equipment slot="Item1" id="Item.battered_kite_shield" />
                 <equipment slot="Item2" id="Item.sm_rh_loke_1h_axe_b" />
+                <equipment slot="Item3" id="Item.eastern_javelin_3_t4" />
                 <equipment slot="Head" id="Item.sk_rh_loke_helmet_arch_heavy_b" />
                 <equipment slot="Body" id="Item.sk_rh_loke_chest_heavy_b" />
                 <equipment slot="Cape" id="Item.sk_rh_loke_pauldron_lam_heavy_a" />
@@ -3908,7 +3911,7 @@
             <skill id="Polearm" value="225" />
             <skill id="Bow" value="85" />
             <skill id="Crossbow" value="85" />
-            <skill id="Throwing" value="85" />
+            <skill id="Throwing" value="160" />
         </skills>
         <upgrade_targets>
             <upgrade_target id="NPCCharacter.wainrider_warlord_chariot" />
@@ -3948,7 +3951,7 @@
             <skill id="Polearm" value="255" />
             <skill id="Bow" value="95" />
             <skill id="Crossbow" value="95" />
-            <skill id="Throwing" value="95" />
+            <skill id="Throwing" value="160" />
         </skills>
         <upgrade_targets />
         <Equipments>
@@ -3986,7 +3989,7 @@
             <skill id="Polearm" value="255" />
             <skill id="Bow" value="95" />
             <skill id="Crossbow" value="95" />
-            <skill id="Throwing" value="95" />
+            <skill id="Throwing" value="205" />
         </skills>
         <upgrade_targets />
         <Equipments>
@@ -3994,6 +3997,7 @@
                 <equipment slot="Item0" id="Item.sm_dg_khml_spear_b" />
                 <equipment slot="Item1" id="Item.sm_dg_khml_shield_cav_heavy_a" />
                 <equipment slot="Item2" id="Item.sm_dg_khml_1h_sword_b" />
+                <equipment slot="Item3" id="Item.eastern_javelin_3_t4" />
                 <equipment slot="Head" id="Item.sk_dg_khml_helmet_cav_heavy_a" />
                 <equipment slot="Body" id="Item.sk_dg_khml_plate_heavy_b" />
                 <equipment slot="Cape" id="Item.sk_dg_khml_pauldron_plate_heavy_a" />
@@ -4006,6 +4010,7 @@
                 <equipment slot="Item0" id="Item.sm_dg_khml_spear_b" />
                 <equipment slot="Item1" id="Item.sm_dg_khml_shield_cav_heavy_a" />
                 <equipment slot="Item2" id="Item.sm_dg_khml_1h_sword_b" />
+                <equipment slot="Item3" id="Item.eastern_javelin_3_t4" />
                 <equipment slot="Head" id="Item.sk_dg_khml_helmet_cav_heavy_b" />
                 <equipment slot="Body" id="Item.sk_dg_khml_plate_heavy_b" />
                 <equipment slot="Cape" id="Item.sk_dg_khml_pauldron_plate_heavy_a" />
@@ -4018,6 +4023,7 @@
                 <equipment slot="Item0" id="Item.sm_dg_khml_spear_b" />
                 <equipment slot="Item1" id="Item.sm_dg_khml_shield_cav_heavy_a" />
                 <equipment slot="Item2" id="Item.sm_dg_khml_1h_sword_b" />
+                <equipment slot="Item3" id="Item.eastern_javelin_3_t4" />
                 <equipment slot="Head" id="Item.sk_dg_khml_helmet_cav_heavy_c" />
                 <equipment slot="Body" id="Item.sk_dg_khml_plate_heavy_b" />
                 <equipment slot="Cape" id="Item.sk_dg_khml_pauldron_plate_heavy_a" />

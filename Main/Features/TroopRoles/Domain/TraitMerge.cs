@@ -5,7 +5,7 @@ namespace TAOM.Features.TroopRoles.Domain;
 
 /// <summary>
 /// Combines trait rows. Each side carries the factor its strength values are multiplied by as they are added
-/// (percents, chances, shares, a rally's rate, the percents of might and resist, the value, growth and cap of an aura, a set spear's percent and chance, a reach's penetration and percent, a ram's percent, a shield break's percent, and the part of a stamina value above one: a stamina penalty is never scaled); speeds, radius, ceiling, step and a mount weakness are never scaled. The second
+/// (percents, chances, shares, a rally's rate, the percents of might and resist, the value, growth and cap of an aura, a set spear's percent and chance, a reach's penetration and percent, a marksman's three percents, a ram's percent, a shield break's percent, and the part of a stamina value above one: a stamina penalty is never scaled); speeds, radius, ceiling, step and a mount weakness are never scaled. The second
 /// side wins where the rows cannot add: a charge's speeds, and a tie between two rally rates. Never changes a row.
 /// </summary>
 public static class TraitMerge
@@ -152,6 +152,7 @@ public static class TraitMerge
             {
                 ReloadPercent = Scaled(a?.ReloadPercent, aFactor) + Scaled(b?.ReloadPercent, bFactor),
                 AccuracyPercent = Scaled(a?.AccuracyPercent, aFactor) + Scaled(b?.AccuracyPercent, bFactor),
+                RangePercent = Scaled(a?.RangePercent, aFactor) + Scaled(b?.RangePercent, bFactor),
             };
 
     /// <summary>The weakness of a troop's animals (#1670 slice 3) is never scaled: a culture that has made the war machine its own has no weaker horses. The larger row stands.</summary>

@@ -51,6 +51,10 @@ public class MarksmanHooksTests
         config.Troops["plain"] = new TroopRoleRow(TroopRoleWeight.Medium, TroopRoleFunction.Line);
         config.Functions[TroopRoleFunction.Bowman] = new TraitSet { Marksman = new MarksmanRow { ReloadPercent = 10f, AccuracyPercent = 20f } };
         config.Functions[TroopRoleFunction.Line] = Ward(0.1f);
+        config.Troops["longbow"] = new TroopRoleRow(TroopRoleWeight.Medium, TroopRoleFunction.Longbowman);
+        config.Functions[TroopRoleFunction.Longbowman] = new TraitSet { Marksman = new MarksmanRow { RangePercent = 8f } };
+        config.Troops["sharp"] = new TroopRoleRow(TroopRoleWeight.Medium, TroopRoleFunction.HybridArcher);
+        config.Functions[TroopRoleFunction.HybridArcher] = new TraitSet { Marksman = new MarksmanRow { AccuracyPercent = 20f, RangePercent = 10f } };
         var runtime = new TroopRoleRuntime(Resolver(config), new TroopRoleService(), new TroopRoleSettingsProvider(), Substitute.For<IModLogger>(), new TroopRoleTelemetry());
         runtime.Live = live;
         return runtime;
@@ -65,6 +69,7 @@ public class MarksmanHooksTests
         Assert.AreEqual(0.02f, p.AiRangerHorizontalErrorMultiplier);
         Assert.AreEqual(0.15f, p.WeaponMaxMovementAccuracyPenalty);
         Assert.AreEqual(0.12f, p.WeaponMaxUnsteadyAccuracyPenalty);
+        Assert.AreEqual(0f, p.AiShooterErrorWoRangeUpdate);
     }
 
     [TestMethod]
@@ -97,6 +102,66 @@ public class MarksmanHooksTests
         Assert.AreEqual(1.1f, p.ReloadSpeed, Delta);
         Assert.AreEqual(0.15f, p.WeaponMaxMovementAccuracyPenalty, "a second multiply on a value the engine left would compound");
         Assert.AreEqual(0.12f, p.WeaponMaxUnsteadyAccuracyPenalty);
+    }
+
+    // ---- the range percent (#1680) ----
+
+    [TestMethod]
+    public void ALongbowmanWithABowInHand_HasASmallerSumForTheRange_TheSameSumForTheShot_AndNothingElseChanges()
+    {
+        TroopRoleHooks.Runtime = NewRuntime();
+        var p = Base();
+
+        Assert.IsTrue(TroopRoleHooks.MarksmanOf(Troop("longbow"), p, rangedInHand: true));
+
+        Assert.AreEqual(0.01f, p.WeaponInaccuracy, "the weapon's own spread is not touched: it is the player's too");
+        Assert.AreEqual(0.018f / 1.08f, p.WeaponInaccuracy + p.AiShooterError, 1e-7f, "the sum the engine's range reads");
+        Assert.AreEqual(0.008f, p.AiShooterError + p.AiShooterErrorWoRangeUpdate, 1e-7f, "the sum the engine's shot adds: an AI soldier's shot is as wide as it was");
+        Assert.IsTrue(p.AiShooterErrorWoRangeUpdate > 0f, "the engine's shot adds this value only when it is above zero");
+        Assert.AreEqual(1f, p.ReloadSpeed);
+        Assert.AreEqual(0.05f, p.AiRangerVerticalErrorMultiplier);
+        Assert.AreEqual(0.02f, p.AiRangerHorizontalErrorMultiplier);
+        Assert.AreEqual(0.15f, p.WeaponMaxMovementAccuracyPenalty);
+        Assert.AreEqual(0.12f, p.WeaponMaxUnsteadyAccuracyPenalty);
+    }
+
+    [TestMethod]
+    public void ALongbowmanWithAMeleeWeaponInHand_KeepsEveryEngineValue_BecauseTheEngineWritesAWideGripsInaccuracyToo()
+    {
+        TroopRoleHooks.Runtime = NewRuntime();
+        var p = Base();
+
+        Assert.IsTrue(TroopRoleHooks.MarksmanOf(Troop("longbow"), p, rangedInHand: false));
+
+        AssertUnchanged(p);
+    }
+
+    [TestMethod]
+    public void AValueAnotherPassLeftInTheErrorTheRangeDoesNotRead_IsKept_AndTheShareIsAddedToIt()
+    {
+        TroopRoleHooks.Runtime = NewRuntime();
+        var p = Base();
+        p.AiShooterErrorWoRangeUpdate = 0.001f;
+
+        Assert.IsTrue(TroopRoleHooks.MarksmanOf(Troop("longbow"), p, rangedInHand: true));
+
+        Assert.AreEqual(0.009f, p.AiShooterError + p.AiShooterErrorWoRangeUpdate, 1e-7f);
+        Assert.AreEqual(0.018f / 1.08f, p.WeaponInaccuracy + p.AiShooterError, 1e-7f);
+    }
+
+    [TestMethod]
+    public void AnAccuracyPercentAndARangePercent_StackByMultiplication_OnTheSumTheRangeReads()
+    {
+        TroopRoleHooks.Runtime = NewRuntime();
+        var p = Base();
+
+        Assert.IsTrue(TroopRoleHooks.MarksmanOf(Troop("sharp"), p, rangedInHand: true));
+
+        Assert.AreEqual(0.01f * 0.8f, p.WeaponInaccuracy, 1e-7f, "the accuracy percent alone");
+        Assert.AreEqual(0.018f * 0.8f / 1.1f, p.WeaponInaccuracy + p.AiShooterError, 1e-7f);
+        Assert.AreEqual(0.008f * 0.8f, p.AiShooterError + p.AiShooterErrorWoRangeUpdate, 1e-7f, "the shot keeps what the accuracy percent left");
+        Assert.AreEqual(0.04f, p.AiRangerVerticalErrorMultiplier, Delta, "the accuracy percent alone");
+        Assert.AreEqual(0.12f, p.WeaponMaxMovementAccuracyPenalty, Delta, "the accuracy percent alone");
     }
 
     [TestMethod]
@@ -173,6 +238,61 @@ public class MarksmanWiringTests
         StringAssert.Contains(hook, "if (runtime == null || !runtime.Live)");
         StringAssert.Contains(hook, "if (agent != null && agent.IsHuman && agent.IsActive() && runtime.ProfileOf(agent.Character).Traits.Marksman != null)");
         StringAssert.Contains(hook, "agent.UpdateAgentProperties();");
+        Assert.IsTrue(System.Text.RegularExpressions.Regex.IsMatch(hook,
+            @"Traits\.Marksman != null\)\s+Refresh\(runtime, agent, runtime\.ProfileOf\(agent\.Character\)\.Traits\.Marksman!\.RangePercent\);"),
+            "the walk hands each marksman to Refresh, which holds the stat update: without this call no soldier built before the gate gets his values");
+    }
+
+    [TestMethod]
+    public void TheRangePercent_MovesItsShareBetweenTheTwoAiErrors_InsideTheRangedInHandBlock_AndNowhereElse()
+    {
+        var hook = RepoPaths.ReadSource("Main/Features/TroopRoles/Hooks/TroopRoleHooks.Marksman.cs", stripComments: true);
+
+        Assert.IsTrue(System.Text.RegularExpressions.Regex.IsMatch(hook,
+            @"if \(rangedInHand\)\s*\{[^}]*var shift = MarksmanMath\.RangeShift\(p\.WeaponInaccuracy, p\.AiShooterError, marksman\.RangePercent\);\s*p\.AiShooterError -= shift;\s*p\.AiShooterErrorWoRangeUpdate \+= shift;\s*\}"),
+            "the three lines sit inside the block of the ranged-in-hand test, after the accuracy percent has acted");
+        Assert.AreEqual(1, System.Text.RegularExpressions.Regex.Matches(hook, @"MarksmanMath\.RangeShift\(").Count);
+        Assert.AreEqual(1, System.Text.RegularExpressions.Regex.Matches(hook, @"AiShooterErrorWoRangeUpdate [-+*/]?= ").Count);
+        Assert.AreEqual(1, System.Text.RegularExpressions.Regex.Matches(hook, @"p\.WeaponInaccuracy = ").Count, "the accuracy percent's line only: the range percent leaves the weapon's spread");
+    }
+
+    [TestMethod]
+    public void WhenTheGateOpens_TheRangeIsReadBeforeAndAfterTheStatUpdate_ForALongbowmanWithAMissileWeaponInHand()
+    {
+        var hook = RepoPaths.ReadSource("Main/Features/TroopRoles/Hooks/TroopRoleHooks.Marksman.cs", stripComments: true);
+
+        var probe = hook.IndexOf("var probe = percent > 0f && runtime.Telemetry.WantsRangeProbe && RangedInHand(agent);", System.StringComparison.Ordinal);
+        var before = hook.IndexOf("var before = probe ? agent.GetMissileRange() : 0f;", System.StringComparison.Ordinal);
+        var update = hook.IndexOf("agent.UpdateAgentProperties();", System.StringComparison.Ordinal);
+        var note = hook.IndexOf("runtime.Telemetry.NoteRange(before, agent.GetMissileRange(), percent,", System.StringComparison.Ordinal);
+        Assert.IsTrue(probe > 0 && before > probe && update > before && note > update, "probe " + probe + ", before " + before + ", update " + update + ", note " + note);
+        Assert.IsTrue(System.Text.RegularExpressions.Regex.IsMatch(hook,
+            @"NoteRange\(before, agent\.GetMissileRange\(\), percent, p\.WeaponInaccuracy \+ p\.AiShooterError,\s+agent\.Equipment\[agent\.GetPrimaryWieldedItemIndex\(\)\]\.GetModifiedMissileSpeedForCurrentUsage\(\)\);"),
+            "the spread sum comes before the missile speed: swapped, the check line would judge the speed floor by the wrong numbers");
+        Assert.AreEqual(1, System.Text.RegularExpressions.Regex.Matches(hook, @"agent\.UpdateAgentProperties\(\);").Count, "one stat update a marksman, as before");
+    }
+
+    [TestMethod]
+    public void TheShippedRows_GiveOnlyTheLongbowmanARangePercent_AndPinTheOtherArcherRows()
+    {
+        var text = System.IO.File.ReadAllText(RepoPaths.RepoPath("Main", "_Module", "ModuleData", "troop_roles", "troop_roles.json"));
+        var json = Newtonsoft.Json.Linq.JObject.Parse(text);
+        var functions = (Newtonsoft.Json.Linq.JObject)json["functions"]!;
+        var archer = Newtonsoft.Json.Linq.JObject.Parse("{ \"armorPiercing\": { \"share\": 0.05 }, \"marksman\": { \"reloadPercent\": 8 } }");
+
+        Assert.AreEqual(8.0, (double)functions["longbowman"]!["marksman"]!["rangePercent"]!, 1e-9);
+        Assert.AreEqual(8.0, (double)functions["longbowman"]!["marksman"]!["reloadPercent"]!, 1e-9);
+        Assert.AreEqual(0.05, (double)functions["longbowman"]!["armorPiercing"]!["share"]!, 1e-9);
+        Assert.IsTrue(Newtonsoft.Json.Linq.JToken.DeepEquals(archer, functions["bowman"]), "the bowman row: " + functions["bowman"]);
+        Assert.IsTrue(Newtonsoft.Json.Linq.JToken.DeepEquals(
+            Newtonsoft.Json.Linq.JObject.Parse("{ \"armorPiercing\": { \"share\": 0.08 }, \"marksman\": { \"reloadPercent\": 4 }, \"might\": { \"meleePercent\": 5 } }"), functions["hybrid_archer"]),
+            "the hybrid archer row (#1681): a weaker shot than the archer, a stronger blow: " + functions["hybrid_archer"]);
+        Assert.IsTrue(Newtonsoft.Json.Linq.JToken.DeepEquals(
+            Newtonsoft.Json.Linq.JObject.Parse("{ \"stamina\": { \"pool\": 1.15, \"regen\": 1.1 }, \"marksman\": { \"reloadPercent\": 10 } }"), functions["horse_archer"]),
+            "the horse archer row: " + functions["horse_archer"]);
+        var named = json.Descendants().OfType<Newtonsoft.Json.Linq.JProperty>().Where(p => p.Name == "rangePercent").Select(p => p.Path).ToArray();
+        CollectionAssert.AreEqual(new[] { "functions.longbowman.marksman.rangePercent" }, named,
+            "the request is for longbowmen only: no other function, no override and not the assassins' ranged row carries the member");
     }
 
     [TestMethod]

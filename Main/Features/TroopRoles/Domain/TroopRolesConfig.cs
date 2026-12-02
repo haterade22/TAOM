@@ -142,12 +142,18 @@ public sealed class ReachRow
     public float NonTipPercent { get; set; }
 }
 
-/// <summary>marksman (#1649): percent faster reload (below zero, slower) and percent less missile spread and AI aim error (below zero, more). Baked only.</summary>
+/// <summary>
+/// marksman (#1649): percent faster reload (below zero, slower) and percent less missile spread and AI aim error (below zero, more). Since #1680 also
+/// <see cref="RangePercent"/>: the percent the engine's AI missile range grows by until the bow's own speed limits it; the shot itself is not changed
+/// (<see cref="MarksmanMath"/>). A bonus only, 0 to 50, and only with a ranged weapon in hand. Baked only.
+/// </summary>
 public sealed class MarksmanRow
 {
     public float ReloadPercent { get; set; }
 
     public float AccuracyPercent { get; set; }
+
+    public float RangePercent { get; set; }
 }
 
 /// <summary>ramCharge (#1670 slice 3): percent more damage on the horse charge of the troop's war machine mount (review L5-1: a mount that is no war machine item gets none). Scaled by the culture factor, as every percent is.</summary>

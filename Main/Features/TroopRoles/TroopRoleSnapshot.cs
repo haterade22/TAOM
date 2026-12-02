@@ -104,6 +104,24 @@ public sealed class TroopRoleSnapshot
 
     public long MarksmanPasses { get; set; }
 
+    /// <summary>True when a longbowman's range was read at the gate (#1680): one soldier with a range percent and a missile weapon in hand.</summary>
+    public bool RangeProbed { get; set; }
+
+    /// <summary>That soldier's native missile range before the stat update the gate asks, in metres: the engine's own values.</summary>
+    public float RangeBefore { get; set; }
+
+    /// <summary>His native missile range after the stat update, in metres.</summary>
+    public float RangeAfter { get; set; }
+
+    /// <summary>His range percent, after his culture's tier.</summary>
+    public float RangePercent { get; set; }
+
+    /// <summary>His <c>WeaponInaccuracy</c> plus <c>AiShooterError</c> after the stat update, in radians.</summary>
+    public float RangeSpread { get; set; }
+
+    /// <summary>The missile speed of the weapon in his hand: the item's, with its modifier.</summary>
+    public float RangeSpeed { get; set; }
+
     public long RallySources { get; set; }
 
     public long RallyPulses { get; set; }

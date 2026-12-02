@@ -7145,7 +7145,7 @@
                 value="75" />
             <skill
                 id="Throwing"
-                value="75" />
+                value="170" />
         </skills>
         <upgrade_targets>
             <upgrade_target
@@ -7162,6 +7162,9 @@
                 <equipment
                     slot="Item2"
                     id="Item.sm_dwarf_iron_axe_c" />
+                <equipment
+                    slot="Item3"
+                    id="Item.southern_throwing_axe_1_t4" />
                 <equipment
                     slot="Head"
                     id="Item.sk_dwarf_iron_helmet_elite_c1" />
@@ -7194,6 +7197,9 @@
                 <equipment
                     slot="Item2"
                     id="Item.sm_dwarf_iron_axe_c" />
+                <equipment
+                    slot="Item3"
+                    id="Item.southern_throwing_axe_1_t4" />
                 <equipment
                     slot="Head"
                     id="Item.sk_dwarf_iron_helmet_elite_c2" />
@@ -7254,7 +7260,7 @@
                 value="85" />
             <skill
                 id="Throwing"
-                value="85" />
+                value="195" />
         </skills>
         <upgrade_targets>
             <upgrade_target
@@ -7271,6 +7277,9 @@
                 <equipment
                     slot="Item2"
                     id="Item.sm_dwarf_iron_axe_c" />
+                <equipment
+                    slot="Item3"
+                    id="Item.southern_throwing_axe_1_t4" />
                 <equipment
                     slot="Head"
                     id="Item.sk_dwarf_erebor_helmet_plate_lord_a" />
@@ -7303,6 +7312,9 @@
                 <equipment
                     slot="Item2"
                     id="Item.sm_dwarf_iron_axe_c" />
+                <equipment
+                    slot="Item3"
+                    id="Item.southern_throwing_axe_1_t4" />
                 <equipment
                     slot="Head"
                     id="Item.sk_dwarf_erebor_helmet_plate_lord_a2" />
@@ -7363,7 +7375,7 @@
                 value="95" />
             <skill
                 id="Throwing"
-                value="95" />
+                value="220" />
         </skills>
         <Equipments>
             <EquipmentRoster>
@@ -7376,6 +7388,9 @@
                 <equipment
                     slot="Item2"
                     id="Item.sm_dwarf_iron_axe_c" />
+                <equipment
+                    slot="Item3"
+                    id="Item.southern_throwing_axe_1_t4" />
                 <equipment
                     slot="Head"
                     id="Item.sk_dwarf_iron_helmet_lord_d1" />
@@ -7408,6 +7423,9 @@
                 <equipment
                     slot="Item2"
                     id="Item.sm_dwarf_iron_axe_c" />
+                <equipment
+                    slot="Item3"
+                    id="Item.southern_throwing_axe_1_t4" />
                 <equipment
                     slot="Head"
                     id="Item.sk_dwarf_iron_helmet_lord_d2" />

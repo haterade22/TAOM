@@ -151,14 +151,15 @@ public static class TroopTraitsBuilder
         return penetration > 0f || nonTip > 0f ? new ReachTrait(penetration, nonTip) : null;
     }
 
-    /// <summary>The marksman trait of a merged row (#1649): both percents held to their limits; no trait for a row of zeros.</summary>
+    /// <summary>The marksman trait of a merged row (#1649, and the range percent of #1680): each percent held to its limits; no trait for a row of zeros.</summary>
     internal static MarksmanTrait? BuildMarksman(MarksmanRow? row)
     {
         if (row == null)
             return null;
         var reload = Bound(row.ReloadPercent, MarksmanMath.ReloadMin, MarksmanMath.ReloadMax);
         var accuracy = Bound(row.AccuracyPercent, MarksmanMath.AccuracyMin, MarksmanMath.AccuracyMax);
-        return reload != 0f || accuracy != 0f ? new MarksmanTrait(reload, accuracy) : null;
+        var range = Bound(row.RangePercent, MarksmanMath.RangeMin, MarksmanMath.RangeMax);
+        return reload != 0f || accuracy != 0f || range != 0f ? new MarksmanTrait(reload, accuracy, range) : null;
     }
 
     private static float Speed(float value, float fallback) => float.IsNaN(value) ? fallback : Math.Max(0f, Math.Min(SpearLimits.SpeedMax, value));
