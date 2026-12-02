@@ -2,6 +2,7 @@ using System;
 using System.Globalization;
 using System.IO;
 using TAOM.Core.Logging;
+using TAOM.Features.MeshProbe;
 using TAOM.Features.TroopRoles;
 
 namespace TAOM.Client.Features.SeatOfSeeing.Trial;
@@ -32,6 +33,14 @@ internal sealed class CommandTrialOptions
     /// <summary>Why <see cref="Duel"/> is null, naming the first missing or bad key; null when the duel is armed.</summary>
     public string? DuelProblem { get; private set; }
 
+    /// <summary>The metamesh names of the mesh_probe step (#1676), or null when the <c>mesh_probe</c> key is missing, empty or holds a bad name, or a name is in both lists.</summary>
+    public MeshProbeNames? MeshProbe { get; private set; }
+
+    /// <summary>Why <see cref="MeshProbe"/> is null (a reason of <see cref="MeshProbeTrialRules"/>); null when the names are armed.</summary>
+    public string? MeshProbeProblem { get; private set; }
+
+    private string? _meshProbePresent;
+    private string? _meshProbeAbsent;
     private string? _duelCountA;
     private string? _duelCountB;
     private string? _duelASide;
@@ -73,6 +82,7 @@ internal sealed class CommandTrialOptions
         }
 
         options.SettleDuel(logger);
+        options.SettleMeshProbe(logger);
 
         if (options.OutFolder.Length == 0)
         {
@@ -103,6 +113,8 @@ internal sealed class CommandTrialOptions
             case "duel_count_a": _duelCountA = value; _anyDuelKey = true; break;
             case "duel_count_b": _duelCountB = value; _anyDuelKey = true; break;
             case "duel_a_side": _duelASide = value; _anyDuelKey = true; break;
+            case "mesh_probe": _meshProbePresent = value; break;
+            case "mesh_probe_absent": _meshProbeAbsent = value; break;
         }
     }
 
@@ -114,10 +126,19 @@ internal sealed class CommandTrialOptions
             logger.LogWarning("[SeatTrial] no duel armed: " + DuelProblem);
     }
 
+    private void SettleMeshProbe(IModLogger logger)
+    {
+        MeshProbeProblem = MeshProbeTrialRules.TryNames(_meshProbePresent, _meshProbeAbsent, out var names);
+        MeshProbe = names;
+        if (MeshProbeProblem != null && (_meshProbePresent != null || _meshProbeAbsent != null))
+            logger.LogWarning("[SeatTrial] no mesh probe armed: " + MeshProbeProblem);
+    }
+
     private static float Float(string text, float fallback) =>
         float.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out var value) && value > 0f && value < 100000f ? value : fallback;
 
     public override string ToString() =>
         $"scene={Scene} live_limit={LiveLimitSeconds.ToString(CultureInfo.InvariantCulture)} steps={Steps ?? "all"} quit={Quit} out={OutFolder}"
+        + (MeshProbe == null ? "" : $" mesh_probe={string.Join(",", MeshProbe.Present)} mesh_probe_absent={string.Join(",", MeshProbe.Absent)}")
         + (Duel == null ? "" : $" duel={Duel.A}:{Duel.CountA.ToString(CultureInfo.InvariantCulture)},{Duel.B}:{Duel.CountB.ToString(CultureInfo.InvariantCulture)},a_side={Duel.ASide}");
 }

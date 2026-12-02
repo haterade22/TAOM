@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """List tpac packages in a module that have no RuntimeDataCache/<package GUID>.rdc entry.
 
-Why: the shipping client renders and registers items only from packages that have an .rdc entry,
+Why: the shipping client draws a loose mesh only from a package that has an .rdc entry,
 and only the Modding Kit writes those (docs/reviews/lessons/animation-skeleton.md, 2026-09-17,
 #616). A package written or patched outside the Kit, or imported into the Kit without a module
-save afterwards, is skipped whole: no log line, nothing on screen. Run this before any in-game
+save afterwards, draws nothing and logs nothing, though a lookup finds its mesh. Run this before any in-game
 test of new assets; a listed file means "open the Armory in the Kit and save", not "fix bytes".
 For a mesh clone, `python tools/tpac_rdc.py cook <package> --apply` writes the entry instead, and
 `tpac_rdc.py check` tests that an entry still belongs to its package (#1674).

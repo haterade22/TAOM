@@ -10,7 +10,7 @@ material of the same name, and has the writer stage the result. docs/features/ki
 has the measurements behind each step.
 
   python tools/tpac_write_mesh.py build --fbx <file.fbx> --module <module with the materials> --out <new staging folder>
-        [--skeleton-tpac <package> --skeleton <name>] [--no-weld] [--rig-limit <metres>]
+        [--skeleton-tpac <package> --skeleton <name>] [--no-weld] [--rig-limit <metres>] [--name-suffix _x]
         [--arrays <arrays.npz from an earlier run>]
   python tools/tpac_write_mesh.py compare <built _geo.tpac, or the staged folder of them> <Kit-made _geo.tpac of the same FBX>
 
@@ -123,7 +123,7 @@ def verify_outputs(tpac_path: Path, rdc_path: Path) -> list[str]:
 
 
 def build_packages(subs, meta, engine_bones, material_idx, out: Path, fbx: Path, *, weld: bool, rig_limit: float,
-                   module_name: str, unread=None, log=print) -> list[dict]:
+                   module_name: str, unread=None, name_suffix: str = "", log=print) -> list[dict]:
     """Arrays to staged packages. Returns one row per package. Raises MeshError on a refusal."""
     arrays, writer = _modules()
     for name, bones in meta.get("armatures", {}).items():
@@ -137,7 +137,7 @@ def build_packages(subs, meta, engine_bones, material_idx, out: Path, fbx: Path,
             raise arrays.MeshError(f"{s['object']} has no armature: this tool checks the file against the skeleton")
         if s.get("W") is None:
             raise arrays.MeshError(f"{s['object']} has no skin weights on the skeleton's bones")
-        moved.append(arrays.apply_frame(s, arrays.ENGINE_FROM_BLENDER))
+        moved.append(dict(arrays.apply_frame(s, arrays.ENGINE_FROM_BLENDER), object=arrays.with_suffix(s["object"], name_suffix)))
     before = sum(len(s["pi"]) for s in moved)
     if weld:
         moved = [arrays.weld(s, writer.tangents) for s in moved]
@@ -223,7 +223,7 @@ def _cmd_build(a) -> int:
         subs, meta = arrays.load_arrays(arrays_path, writer.WEIGHT)
         index = arrays.material_index(modules, tcm, unread)
         rows = build_packages(subs, meta, engine_bones, index, out, fbx, weld=not a.no_weld, rig_limit=a.rig_limit,
-                              module_name=modules[0].name, unread=unread)
+                              module_name=modules[0].name, unread=unread, name_suffix=a.name_suffix)
     except (arrays.MeshError, ValueError, KeyError, OSError, zipfile.BadZipFile) as exc:
         print(f"refusing: {type(exc).__name__ if not str(exc) else exc}")
         discard()
@@ -417,6 +417,18 @@ def _cmd_compare(a) -> int:
     return 0 if ok else 1
 
 
+def _name_suffix(text: str) -> str:
+    """An argparse type: a bad suffix stops the command before Blender runs."""
+    if not text:
+        return text
+    arrays = _modules()[0]
+    try:
+        arrays.with_suffix("mesh", text)
+    except arrays.MeshError as e:
+        raise argparse.ArgumentTypeError(str(e)) from None
+    return text
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -428,6 +440,8 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--skeleton-tpac", default=None, help="package with the skeleton (default: Native core_game.tpac)")
     p.add_argument("--skeleton", default="human_skeleton")
     p.add_argument("--no-weld", action="store_true", help="keep the converter's vertex records as they are")
+    p.add_argument("--name-suffix", default="", type=_name_suffix,
+                   help="put this on every mesh name (before the LOD part), so the build can stand beside the Kit's package")
     p.add_argument("--rig-limit", type=float, default=RIG_LIMIT,
                    help="largest median distance in metres between the file's bones and the skeleton's before the file is refused")
     p.add_argument("--arrays", default=None, help="reuse an arrays.npz and skip Blender")

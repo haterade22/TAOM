@@ -50,6 +50,11 @@ Either way, one run proves as much as it can. Before Phase 4, list what else is 
 `python tools/ingame_verdict.py --owed`, and choose the driver, scene and arguments that reach the most of those checks beside your
 own. A longer run that settles five checks beats five runs.
 
+**A series is few runs that each record everything** (Mike, 2026-12-02, about a plan of 38 runs that became 6). List the questions
+first. Turn on every profiler and recorder that one run can carry, and put two subjects in one battle (`roles_duel` takes two troops).
+Replace a series of comparison runs with a direct reading where one exists: the share of time in .NET memory clean-up
+bounds what a setting for it can win. Repeat a run only when the difference is near the noise of two equal runs.
+
 ## Phase 2: Gate
 
 The maintainer's standing decision (2026-11-01): start without asking only when **no `Bannerlord.exe` is running and the PC has had

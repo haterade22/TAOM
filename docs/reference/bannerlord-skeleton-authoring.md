@@ -378,6 +378,8 @@ calls it nowhere yet.
 
 ## Ragdoll, IK and hit capsules for a humanoid on its own skeleton (2026-09-24, the hill troll)
 
+A hit capsule on a bone with no joint, under a bone with one, hangs the game on the first blow there ([hit-ik-hang.md](hit-ik-hang.md), #1682): the fit below gave the troll's toes such capsules. Run `python tools/audit_hit_ik.py` after any change to bodies or joints.
+
 A humanoid race on its own skeleton follows the dwarf: `Usage` `human`, the human's bodies (ragdoll capsule, hit
 capsule, mass, body type, zone) and its 34 joints (15 `d6` ragdoll joints, 19 `ik` joints). The Kit import gives a
 new skeleton `Usage` `other`, a body per bone with no capsule and no joints (the `creature-mount-authoring.md`
