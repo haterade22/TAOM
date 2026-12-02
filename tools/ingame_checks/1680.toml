@@ -20,9 +20,9 @@
 # If every run gives reason=none, the owed proof is the [[human]] item with the two custom battles below.
 issue = 1680
 title = "Troop roles: Longbowmen of Men shoot from farther out than archers (17 of the 24 on a clear day)"
-# fixed_in is the base of the #1680 change on origin: the change was not committed when this manifest was written.
+# fixed_in is the commit that landed #1680 and #1681.
 # The landing commit sets it to that commit.
-fixed_in = "e637c3f8a"
+fixed_in = "99eb35bbb"
 logs = ["taom"]
 
 [[check]]
