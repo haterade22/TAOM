@@ -896,6 +896,7 @@
 				<feat id="taom_rohan_loyalty" />
 				<feat id="taom_rohan_morale" />
 				<feat id="taom_rohan_plain_speed" />
+				<feat id="taom_rohan_horse_production" />
 			</cultural_feats>
 
 			<!-- Caravans. See the Dunland block above for why these are children, not attributes. -->

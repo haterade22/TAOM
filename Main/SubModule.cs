@@ -1249,7 +1249,7 @@ public class SubModule : MBSubModuleBase
         campaignStarter.AddModel(new TaomSettlementProsperityModel(culturalFeats));
         campaignStarter.AddModel(new TaomSettlementMilitiaModel(culturalFeats));
         campaignStarter.AddModel(new TaomBuildingConstructionModel(culturalFeats));
-        campaignStarter.AddModel(new TaomVillageProductionModel(culturalFeats));
+        campaignStarter.AddModel(new TaomVillageProductionModel(culturalFeats, IoC.Resolve<TAOM.Features.FortProduction.FortProductionService>()));
         campaignStarter.AddModel(new TaomCaravanModel(culturalFeats, IoC.Resolve<TAOM.Features.CaravanTrade.ICaravanTradeService>()));
         campaignStarter.AddModel(new TaomBattleRewardModel(culturalFeats, careerPassives));
         campaignStarter.AddModel(new TaomTournamentModel(IoC.Resolve<TAOM.Features.Arena.ITournamentService>()));

@@ -1533,6 +1533,7 @@
 	<string id="taom_faction_dominion_of_isengard_bonus_7" text="{=taom_faction_dominion_of_isengard_bonus_7}+2 Merchant + 1 Artisan + 12 Gang Leader notables in Isengard town (20 total)" />
 	<string id="taom_faction_dominion_of_isengard_bonus_8" text="{=taom_faction_dominion_of_isengard_bonus_8}+10% village notable count (Iron Press)" />
 	<string id="taom_faction_dominion_of_isengard_bonus_9" text="{=taom_faction_dominion_of_isengard_bonus_9}+25% relationship penalties (Saruman's Grip)" />
+	<string id="taom_faction_dominion_of_isengard_bonus_10" text="{=taom_faction_dominion_of_isengard_bonus_10}+40% village war goods production: iron and wood (Forges of Isengard)" />
 	<string id="taom_faction_dominion_of_isengard_desc" text="{=taom_faction_dominion_of_isengard_desc}Saruman's industrial fortress at Orthanc. The Ring of Isengard runs day and night — Uruk-hai legions, forge-line crossbows, war wargs. Isengard's one town swells to twenty notables: a recruitment hub equal to many cities of Rohan. Saruman's Grip alienates every neighbor." />
 	<string id="taom_faction_dominion_of_isengard_name" text="{=taom_faction_dominion_of_isengard_name}Dominion of Isengard" />
 	<string id="taom_faction_dominion_of_isengard_perk_0_desc" text="{=taom_faction_dominion_of_isengard_perk_0_desc}+10% party size limit and +10% march speed on plain and swamp." />
@@ -1561,7 +1562,7 @@
 	<string id="taom_faction_dominion_of_mordor_bonus_0" text="{=taom_faction_dominion_of_mordor_bonus_0}-60% army influence cost (The Dark Lord's Will)" />
 	<string id="taom_faction_dominion_of_mordor_bonus_1" text="{=taom_faction_dominion_of_mordor_bonus_1}+5% party size limit (Sauron's Hordes)" />
 	<string id="taom_faction_dominion_of_mordor_bonus_10" text="{=taom_faction_dominion_of_mordor_bonus_10}+15% smithing efficiency (Dark Smithing)" />
-	<string id="taom_faction_dominion_of_mordor_bonus_2" text="{=taom_faction_dominion_of_mordor_bonus_2}+20% Nurn grain production (Nurn Farmlands)" />
+	<string id="taom_faction_dominion_of_mordor_bonus_11" text="{=taom_faction_dominion_of_mordor_bonus_11}+15% village food and war goods production (Forges and Farmlands)" />
 	<string id="taom_faction_dominion_of_mordor_bonus_3" text="{=taom_faction_dominion_of_mordor_bonus_3}+25% raid damage (Sauron's Wrath)" />
 	<string id="taom_faction_dominion_of_mordor_bonus_4" text="{=taom_faction_dominion_of_mordor_bonus_4}+10% party speed at night (Creatures of the Dark)" />
 	<string id="taom_faction_dominion_of_mordor_bonus_5" text="{=taom_faction_dominion_of_mordor_bonus_5}+5% party speed on plains and swamps (Shadow March, Dead Marshes)" />
@@ -1569,7 +1570,7 @@
 	<string id="taom_faction_dominion_of_mordor_bonus_7" text="{=taom_faction_dominion_of_mordor_bonus_7}+2 Gang Leader notables per town (Black Speech Heralds)" />
 	<string id="taom_faction_dominion_of_mordor_bonus_8" text="{=taom_faction_dominion_of_mordor_bonus_8}+5% village notable count (Slave Drivers)" />
 	<string id="taom_faction_dominion_of_mordor_bonus_9" text="{=taom_faction_dominion_of_mordor_bonus_9}+20% party wages (Dark Tribute)" />
-	<string id="taom_faction_dominion_of_mordor_desc" text="{=taom_faction_dominion_of_mordor_desc}Sauron's Black Land. The Dark Lord's Will lets armies muster at minimal influence cost; Nurn Farmlands feed the hordes; Sauron's Wrath turns raids into slaughter; Creatures of the Dark march faster at night than any free people in daylight. Dark Tribute drains the treasury." />
+	<string id="taom_faction_dominion_of_mordor_desc" text="{=taom_faction_dominion_of_mordor_desc}Sauron's Black Land. The Dark Lord's Will lets armies muster at minimal influence cost; the farmlands of Nurn feed the hordes; Sauron's Wrath turns raids into slaughter; Creatures of the Dark march faster at night than any free people in daylight. Dark Tribute drains the treasury." />
 	<string id="taom_faction_dominion_of_mordor_name" text="{=taom_faction_dominion_of_mordor_name}Dominion of Mordor" />
 	<string id="taom_faction_dominion_of_mordor_perk_0_desc" text="{=taom_faction_dominion_of_mordor_perk_0_desc}Army influence cost reduced by 60% — Sauron's hordes need no consensus." />
 	<string id="taom_faction_dominion_of_mordor_perk_0_name" text="{=taom_faction_dominion_of_mordor_perk_0_name}The Dark Lord's Will" />
@@ -2153,6 +2154,7 @@
 	<string id="taom_faction_kingdom_of_rohan_bonus_4" text="{=taom_faction_kingdom_of_rohan_bonus_4}+5 party morale (Riders' Spirit)" />
 	<string id="taom_faction_kingdom_of_rohan_bonus_5" text="{=taom_faction_kingdom_of_rohan_bonus_5}+0.5 settlement loyalty per day (Horse-lord Fellowship)" />
 	<string id="taom_faction_kingdom_of_rohan_bonus_6" text="{=taom_faction_kingdom_of_rohan_bonus_6}-10% party speed when over 50% infantry (Cavalry Dependent)" />
+	<string id="taom_faction_kingdom_of_rohan_bonus_7" text="{=taom_faction_kingdom_of_rohan_bonus_7}+15% village horse and pack animal production (Horse Herds of the Mark)" />
 	<string id="taom_faction_kingdom_of_rohan_desc" text="{=taom_faction_kingdom_of_rohan_desc}The Riddermark of the Horse-lords. Horse-lord Heritage cheapens every mounted recruit and upgrade; Riders of the Mark cuts mounted wages; Horse-lord Fellowship binds the Mark in loyalty. Cavalry Dependent — parties heavy with infantry slow to a crawl." />
 	<string id="taom_faction_kingdom_of_rohan_name" text="{=taom_faction_kingdom_of_rohan_name}Kingdom of Rohan" />
 	<string id="taom_faction_kingdom_of_rohan_perk_0_desc" text="{=taom_faction_kingdom_of_rohan_perk_0_desc}-15% cost to recruit AND upgrade mounted troops — the Mark trains riders cheaply." />
@@ -2289,6 +2291,7 @@
 	<string id="taom_faction_stewardship_of_gondor_bonus_4" text="{=taom_faction_stewardship_of_gondor_bonus_4}+5 party morale (Gondorian Resolve)" />
 	<string id="taom_faction_stewardship_of_gondor_bonus_5" text="{=taom_faction_stewardship_of_gondor_bonus_5}+1 settlement loyalty per day (Tower Guard Discipline)" />
 	<string id="taom_faction_stewardship_of_gondor_bonus_6" text="{=taom_faction_stewardship_of_gondor_bonus_6}-15% village hearth growth (War-Depleted Lands)" />
+	<string id="taom_faction_stewardship_of_gondor_bonus_7" text="{=taom_faction_stewardship_of_gondor_bonus_7}+15% village food production (Granaries of the South)" />
 	<string id="taom_faction_stewardship_of_gondor_desc" text="{=taom_faction_stewardship_of_gondor_desc}The last bastion of the Dunedain in the south. Tower Guard hold the line, Gondorian Discipline rallies armies cheaply, and the Men of the Fields march on plains. War-Depleted Lands grow slowly — but Gondor stands." />
 	<string id="taom_faction_stewardship_of_gondor_name" text="{=taom_faction_stewardship_of_gondor_name}Stewardship of Gondor" />
 	<string id="taom_faction_stewardship_of_gondor_perk_0_desc" text="{=taom_faction_stewardship_of_gondor_perk_0_desc}-20% garrison wage and +1 settlement loyalty per day." />
@@ -2711,8 +2714,6 @@
 	<string id="taom_feat_gon_ps2_desc" text="{=taom_feat_gon_ps2_desc}Party movement speed increased by 10% on plains." />
 	<string id="taom_feat_mor_aic" text="{=taom_feat_mor_aic}The Dark Lord's Will" />
 	<string id="taom_feat_mor_aic_desc" text="{=taom_feat_mor_aic_desc}Army recruitment costs 60% less influence." />
-	<string id="taom_feat_mor_gp" text="{=taom_feat_mor_gp}Nurn Farmlands" />
-	<string id="taom_feat_mor_gp_desc" text="{=taom_feat_mor_gp_desc}Grain production increased by 20%." />
 	<string id="taom_feat_mor_w" text="{=taom_feat_mor_w}Dark Tribute" />
 	<string id="taom_feat_mor_w_desc" text="{=taom_feat_mor_w_desc}Party wages increased by 20%." />
 	<string id="taom_feat_mor_ps" text="{=taom_feat_mor_ps}Sauron's Hordes" />
@@ -7879,5 +7880,16 @@
 	<string id="str_campaign_tutorial_description.TaomCareerPageHint" text="{=taom_str_campaign_tutorial_description.TaomCareerPageHint}Each diamond is a choice. Click one to take it with a career point. Until you leave the page, a second click gives the point back. You earn career points as your hero gains levels. What you have taken is listed under Active Effects. Close the page when you are done." />
 	<string id="str_campaign_tutorial_title.TaomCareerAbilityHint" text="{=taom_str_campaign_tutorial_title.TaomCareerAbilityHint}Career Ability" />
 	<string id="str_campaign_tutorial_description.TaomCareerAbilityHint" text="{=taom_str_campaign_tutorial_description.TaomCareerAbilityHint}Your career gives you an ability in battle. Press {TAOM_CAREER_ABILITY_KEY} to use it. It then needs a short while before it is ready again; the career disc on the battle display shows when." />
+
+	<!-- harvested by tools/harvest_literal_loc_keys.py -->
+	<!-- CulturalFeats -->
+	<string id="taom_feat_mor_fwp" text="{=taom_feat_mor_fwp}Forges and Farmlands" />
+	<string id="taom_feat_mor_fwp_desc" text="{=taom_feat_mor_fwp_desc}Food and war goods (iron, wood) production increased by 15%." />
+	<string id="taom_feat_gon_fp" text="{=taom_feat_gon_fp}Granaries of the South" />
+	<string id="taom_feat_gon_fp_desc" text="{=taom_feat_gon_fp_desc}Food production increased by 15%." />
+	<string id="taom_feat_roh_hp" text="{=taom_feat_roh_hp}Horse Herds of the Mark" />
+	<string id="taom_feat_roh_hp_desc" text="{=taom_feat_roh_hp_desc}Horse and pack animal production increased by 15%." />
+	<string id="taom_feat_ise_wp" text="{=taom_feat_ise_wp}Forges of Isengard" />
+	<string id="taom_feat_ise_wp_desc" text="{=taom_feat_ise_wp_desc}War goods (iron, wood) production increased by 40%." />
 
 </strings>

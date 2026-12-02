@@ -179,6 +179,7 @@ Codex, Claude, Kimi and other models use the same policy and evidence records.
 - [revolt-tuning](features/revolt-tuning.md) — JSON-tunable revolt soft-nerf, TaomSettlementLoyaltyModel
 - [culture-conversion](features/culture-conversion.md) — conquered fiefs gradually adopt the owner's culture: Settlement.Culture flip + notable replacement (#325) + converted-recruitment branch
 - [settlement-food](features/settlement-food.md): why 70 of 72 towns started food-negative and could not hold a garrison (#546). Vanilla consumption is linear in prosperity while production is flat, so TAOM's high-prosperity map starves by arithmetic. Adds the prosperity-scaled `hinterlandFoodPerProsperity` production term (and its strict `< 1/prosperityFoodDivisor` invariant) and ships tuned defaults instead of vanilla ones. The original Troop-Weight garrison correction is an inert no-op today
+- [fort-production](features/fort-production.md): villages of a garrisoned castle make more, and four kingdoms get a production feat (#1689)
 - [settlement-economy](features/settlement-economy.md) — tunable town market-gold regen (drained markets recover), TaomSettlementEconomyModel (#317)
 - [settlement-building-levels](features/settlement-building-levels.md) — lore+role starting building levels for all 221 towns/castles (data pass on the LIVE settlements.xml; author/dump/apply tooling)
 - [caravan-trade](features/caravan-trade.md) — AI/player caravans range further, trade across the war, carry fuller baskets; 4 postfixes (Patch59) + TaomCaravanModel (#329)

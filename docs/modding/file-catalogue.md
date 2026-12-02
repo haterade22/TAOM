@@ -272,6 +272,7 @@ Precedence values in the table: **MCM wins on exposed knobs** (a wrapping settin
 | `configs/banner_color_config.json` | `BannerColorPersistence/BannerColorConfigProvider.cs` | full game restart | none | banner colour persistence toggles; example drift checked by `tools/lint_docs.py` |
 | `configs/battle_balance_config.json` | `BattleBalance/BattleBalanceConfigProvider.cs` | full game restart | MCM separate (`BattleBalanceSettingsProvider.cs:20-32`) | troop power and casualty ratios for simulated battles |
 | `configs/cache_rebuild_config.json` | `EditorCacheRebuild/CacheRebuildConfigProvider.cs` | full game restart | none | the distance-cache rebuild that writes `TAOM_Map/ModuleData/DistanceCaches/` |
+| `configs/fort_production.json` | `FortProduction/FortProductionConfigProvider.cs` | full game restart | none | the production bonus of villages bound to a garrisoned castle ([fort-production](../features/fort-production.md)) |
 | `configs/initial_child_generation.json` | `InitialChildGeneration/InitialChildGenerationConfigProvider.cs` | full game restart | none | starting children per lord |
 | `configs/revolt_tuning_config.json` | `RevoltTuning/RevoltTuningConfigProvider.cs` | full game restart | none | rebellion loyalty thresholds |
 | `culture_conversion/culture_conversion_config.json` | `CultureConversion/CultureConversionConfigProvider.cs` | full game restart | MCM wins on exposed knobs (`CultureConversionSettingsProvider.cs:24-37`); `MinLoyaltyToConvert` and `ConvertPlayerOwnedSettlements` are JSON-only | captured settlements converting culture |
