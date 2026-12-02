@@ -1925,6 +1925,19 @@ colour fell to 0.00 cm2 in all 175 idle frames, and the second look said READY.
   lane and check records of set C of 2026-11-27 (not in the repo). No issue: the maintainer waived the public issue
   for the chariot work.
 
+### A fitted hit capsule on a bone the donor left bare can hang the game (2026-12-01)
+On 2026-09-24 the hill troll's physics were copied from Native's `human_skeleton` and its hit capsules were fitted to
+the skin, after a reset that gave every body a fresh fit. The human's toes have no hit capsule and no joint; the
+fit gave the troll's toes one each (radius 0.28). On v1.5.7 a blow on a bone with a capsule and no joint, under a
+jointed bone, starts a hit-IK chain whose solver (RVA `0x756B00`) loops for ever, so a struck troll toe can freeze the
+game. Nobody saw a freeze: the rule came from an outside SDK's notes, read during an adoption review.
+- **Why missed:** the copy kept the donor's joints and replaced its capsules, and no check compared the two. A capsule
+  where the donor had none read as better coverage (99.4% of the skin inside a capsule), never as a new risk.
+- **Prevent:** `tools/tpac_skeleton_copy_physics.py` refuses such a result, dry run included, and
+  `python tools/audit_hit_ik.py` reports any such bone on a skeleton a humanoid monster uses. When a tool adds data
+  the donor or vanilla source lacks, name each added item and ask what the engine does with it.
+- **Source:** #1682; [hit-ik-hang.md](../../reference/hit-ik-hang.md).
+
 ### "Only the Kit writes it" was a limit of what we had read, not of the file (2026-12-01)
 Since #616 (2026-09-17) the rule was that only the Modding Kit can write a `RuntimeDataCache` entry, so every package
 `tpac_clone_metamesh.py` wrote waited for a Kit save, and `check_rdc_entries.py` could only say the file was absent.

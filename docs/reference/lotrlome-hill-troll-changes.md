@@ -43,7 +43,7 @@ bone axis +X like the human's. The engine skeleton, re-dumped for clip work: `to
 whose capsules were reset first, so every body was refit): `Usage` `human`, 28 bodies, 34 joints (15 d6, 19 ik), all
 within 0.03 deg of the human's, 99.4% of the skin inside a hit capsule (backup `.bak-physics-20260924-160744`). Backups `hill_troll_a_geo.tpac.bak-physics-*` beside the package. A
 Kit re-import that keeps the skeleton kept the physics byte for byte; one that changes the skeleton (the grip bones)
-kept the old bodies and added empty ones, so re-run the procedure after any skeleton change.
+kept the old bodies and added empty ones, so re-run the procedure after any skeleton change. **Open defect (#1682, 2026-12-01):** the fit gave `l_toe0` and `r_toe0` a hit capsule (radius 0.28); they have no joint and their feet have one, so a blow there can hang the game ([hit-ik-hang.md](hit-ik-hang.md)). The cure, in this package and in `AssetPackages/pack9.tpac`, is the maintainer's decision; `tools/audit_hit_ik.py` reports it until then.
 
 ## ModuleData edits
 
