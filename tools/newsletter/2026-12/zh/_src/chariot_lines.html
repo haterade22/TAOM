@@ -1,0 +1,62 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><meta name="width" content="1200">
+<link rel="stylesheet" href="_base.css">
+<style>
+#card { width: 1200px; }
+.line { padding: 18px 20px 20px; margin-bottom: 18px; }
+.line h3 { font-size: 30px; }
+.line .pay { font-style: italic; color: var(--cream-dim); font-size: 22px; margin: 2px 0 14px; }
+.steps { display: flex; align-items: stretch; gap: 0; }
+.st { flex: 1; text-align: center; background: rgba(0,0,0,.35); border: 1px solid rgba(217,180,95,.4); border-radius: 5px; padding: 10px 6px; }
+.st.ch { border-color: var(--gold); background: rgba(217,180,95,.12); }
+.st .lv { font-family: 'Cinzel', 'Noto Serif SC', serif; font-size: 15px; color: var(--gold); letter-spacing: 1px; }
+.st .nm { font-size: 22px; line-height: 1.15; margin-top: 4px; }
+.st .cost { font-size: 18px; color: var(--cream-dim); margin-top: 4px; }
+.arr { flex: none; width: 26px; display: flex; align-items: center; justify-content: center; color: var(--gold); font-size: 24px; }
+.solo { display: grid; grid-template-columns: 220px 1fr; gap: 18px; align-items: center; margin-top: 14px; }
+.facts { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; margin-top: 6px; }
+.facts .box { text-align: center; padding: 14px; }
+.facts .big { font-family: 'Cinzel', 'Noto Serif SC', serif; font-size: 42px; color: var(--gold2); font-weight: 900; line-height: 1; }
+.facts p { font-size: 21px; margin-top: 6px; }
+</style></head>
+<body><div id="card">
+  <div class="kicker">战车 · 下一版本</div>
+  <h1>九种战车，两条路线</h1>
+  <div class="sub">每辆战车现在都是独立的兵种。金色边框是战车；费用是每次升级所需。</div>
+  <div class="rule"></div>
+
+  <div class="box line">
+    <h3>鲁恩：战车民</h3>
+    <div class="pay">以旗帜支付。可汗德的领主也会派出战车。</div>
+    <div class="steps">
+      <div class="st"><div class="lv">21 级</div><div class="nm">战车民步卒</div><div class="cost">起点</div></div><div class="arr">›</div>
+      <div class="st ch"><div class="lv">26 级</div><div class="nm">劫掠战车</div><div class="cost">1 面旗帜</div></div><div class="arr">›</div>
+      <div class="st ch"><div class="lv">31 级</div><div class="nm">战争战车</div><div class="cost">2 面旗帜</div></div><div class="arr">›</div>
+      <div class="st ch"><div class="lv">36 级</div><div class="nm">太阳战车</div><div class="cost">3 面旗帜</div></div><div class="arr">›</div>
+      <div class="st ch"><div class="lv">41 级</div><div class="nm">迅捷战车</div><div class="cost">5 面旗帜</div></div><div class="arr">›</div>
+      <div class="st ch"><div class="lv">46 级</div><div class="nm">督军战车</div><div class="cost">7 面旗帜</div></div>
+    </div>
+    <div class="solo">
+      <div class="st ch"><div class="lv">46 级</div><div class="nm">可哈穆尔的黑战车</div><div class="cost">仅限使者</div></div>
+      <div style="font-size:23px">独立存在，没有升级来源，也没有升级去向。黑色战车上载着可哈穆尔自己的盔甲，占用 3 个队伍栏位，由鲁恩使者出售。</div>
+    </div>
+  </div>
+
+  <div class="box line">
+    <h3>孤山：铁隘口战车</h3>
+    <div class="pay">以宝石支付。每辆车由两头披甲战羊牵引。</div>
+    <div class="steps">
+      <div class="st"><div class="lv">31 级</div><div class="nm">破阵战羊手</div><div class="cost">起点</div></div><div class="arr">›</div>
+      <div class="st ch"><div class="lv">36 级</div><div class="nm">战羊战车</div><div class="cost">3 颗宝石</div></div><div class="arr">›</div>
+      <div class="st ch"><div class="lv">41 级</div><div class="nm">战争战车</div><div class="cost">5 颗宝石</div></div><div class="arr">›</div>
+      <div class="st ch"><div class="lv">46 级</div><div class="nm">钢铁战车</div><div class="cost">7 颗宝石 · 领主座驾</div></div>
+    </div>
+  </div>
+
+  <div class="facts">
+    <div class="box"><div class="big">75</div><p>鲁恩战车速度。中洲最快的马为 68。</p></div>
+    <div class="box"><div class="big">×2</div><p>拉车的牲畜会冲撞所遇之物。鲁恩与孤山的传奇车手威力更大。</p></div>
+    <div class="box"><div class="big">×3</div><p>牲畜受到的箭矢伤害。射牲畜，别射车手。</p></div>
+  </div>
+  <div class="note">矮人战羊战车的机动性低于鲁恩战车（20 对 25）：机器更重，更难操控。<br>战羊先锋不再升级为战车；升级为战车的是破阵战羊手。</div>
+</div></body></html>

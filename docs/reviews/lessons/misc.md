@@ -750,3 +750,11 @@ The maintainer's #563 decision A made the Patch26 prisoner recruit gate stand as
 - **Why missed:** the sweep for #563 and the hook covered the feature doc and the `CoopVeto` text only. At `96ea28e4a` a repo-wide `#563` grep returns both stale lines (the registry and the patch comment); only the hook's class name misses them. This repeats plan 019's registry miss (the "Recurred" note under the scope-word entry above).
 - **Prevent:** when a hook, service or policy change alters what a Harmony patch lets through, grep the patch class name, its category (`Patch26`), the issue number and the changed member (here `ClampRecruitCount`) repo-wide outside `docs/reviews/`, and update each sentence that states the old effect. A comment above a reflection site is rewritten in place: a new line shifts the line labels `ReflectionSiteBindingTests` checks.
 - **Source:** [rca-prisoner-recruit-resource-gate-decision-2026-11-19.md](../rca-prisoner-recruit-resource-gate-decision-2026-11-19.md) D1.
+
+### A TAOM.Dependencies line about a startup failure goes to DiagLog, never EarlyLog
+
+**Why missed:** The new OneDrive settings notice (#1677) wrote its one failure line with `EarlyLog.Error`, as the sibling `GameVersionNotice` does for its own line. `EarlyLog` keeps lines in memory until Main's `OnSubModuleLoad` flushes them (`EarlyLogBridge`). The notice fires only when ButterLib is about to close the game, before Main loads, so the line could never reach a file. The feature doc's in-game step told the tester to look for it. Both Claude lenses missed it; the first Gemini run found it.
+
+**Prevent:** A Dependencies line that must survive a failed start, or that describes a failure that ends the start, uses `DiagLog` (written at once to `Modules/TAOM.Dependencies/diag.log`). `EarlyLog` is for lines from a start that goes on to load Main. Quote the exact `DiagLog` format (`[Tag] message`) in a doc's in-game step.
+
+**Source:** the deep review of #1677, 2026-12-01, outside review run 1 finding F1 (`docs/features/startup-alerts.md`, "Settings file the game cannot read").
