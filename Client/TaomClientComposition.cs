@@ -74,5 +74,6 @@ internal sealed class TaomClientComposition : IClientComposition
         registrator.Register<IRealmsPopupAdapter, RealmsPopupAdapter>(Reuse.Singleton);
         registrator.Register<IEventWindowAdapter, EventWindowAdapter>(Reuse.Singleton);
         registrator.Register<TAOM.Features.ImeGuard.IImeWindowAdapter, TAOM.Client.Features.ImeGuard.ImeWindowAdapter>(Reuse.Singleton);
+        registrator.Register<ITutorialSystemAdapter, TAOM.Client.Features.FirstUseHints.TutorialSystemAdapter>(Reuse.Singleton);
     }
 }

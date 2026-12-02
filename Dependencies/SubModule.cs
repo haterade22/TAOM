@@ -190,8 +190,8 @@ public class SubModule : MBSubModuleBase
     {
         base.OnSubModuleLoad();
         DiagLog.Log("Dependencies", "OnSubModuleLoad: entered");
-        EarlyLog.Info($"[TAOM.Dependencies] Harmony forked v{typeof(Harmony).Assembly.GetName().Version} loaded from {typeof(Harmony).Assembly.GetName().Name}");
-        DiagLog.Log("Dependencies", $"OnSubModuleLoad: Harmony assembly = {typeof(Harmony).Assembly.GetName().Name} v{typeof(Harmony).Assembly.GetName().Version}");
+        EarlyLog.Info($"[TAOM.Dependencies] Harmony forked v{typeof(Harmony).Assembly.GetName().Version} loaded from {typeof(Harmony).Assembly.Location}");
+        DiagLog.Log("Dependencies", $"OnSubModuleLoad: Harmony assembly = {typeof(Harmony).Assembly.GetName().Name} v{typeof(Harmony).Assembly.GetName().Version} from {typeof(Harmony).Assembly.Location}");
 
         try
         {

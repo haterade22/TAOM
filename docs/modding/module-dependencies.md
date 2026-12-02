@@ -29,8 +29,8 @@ in [load-order-and-dependencies](load-order-and-dependencies.md); the other modu
   attaches a "prefix" that runs before the engine method or a "postfix" that runs after it.
   Everything in TAOM that alters vanilla behaviour goes through it
   (`Dependencies/_Module/THIRD-PARTY-LICENSES.txt:8-11`, `Dependencies/TAOM.Dependencies.csproj:70`).
-  Harmony has no SubModule class of its own; the runtime loads `0Harmony.dll` the first time any
-  code touches a `HarmonyLib` type (`Dependencies/_Module/SubModule.xml:142-146`).
+  Harmony has no SubModule class of its own; the first entry's `<Assemblies>` list loads `0Harmony.dll`
+  before any DLL that references it (`Dependencies/_Module/SubModule.xml:142-154`).
 - **UIExtenderEx** (`Bannerlord.UIExtenderEx.dll`, NuGet `Bannerlord.UIExtenderEx`, MIT, BUTR)
   does the same job for the game's screens: it injects widgets and view-model properties into
   TaleWorlds' Gauntlet UI instead of replacing whole screens
@@ -432,10 +432,10 @@ Lines 142-160, the note that Harmony has no SubModule class, and the first entry
 
 ```xml
 		<!-- Note: 0Harmony.dll (Lib.Harmony NuGet) has NO SubModule class because
-		     HarmonyLib is a pure managed library. Mods reference HarmonyLib types
-		     directly via `using HarmonyLib;` and instantiate `new Harmony(id)` at
-		     OnSubModuleLoad. Bannerlord's CLR auto-loads 0Harmony.dll when first
-		     HarmonyLib type is touched; no SubModule registration needed. -->
+		     HarmonyLib is a pure managed library. The first entry loads it through
+		     its Assemblies list, before any DLL that references it: otherwise .NET
+		     takes an old 0Harmony.dll from the game's own bin folder before ours,
+		     and TAOM closes the game at startup (#1692). Keep it first. -->
 
 		<!-- UIExtenderEx bootstrap. Bannerlord.UIExtenderEx.dll is from
 		     Bannerlord.UIExtenderEx NuGet (deployed automatically). -->
@@ -443,7 +443,7 @@ Lines 142-160, the note that Harmony has no SubModule class, and the first entry
 			<Name value="UIExtenderEx" />
 			<DLLName value="Bannerlord.UIExtenderEx.dll" />
 			<SubModuleClassType value="Bannerlord.UIExtenderEx.SubModule" />
-			<Assemblies />
+			<Assemblies><Assembly value="0Harmony.dll" /></Assemblies>
 			<Tags>
 				<Tag key="DumpXML" value="false" />
 				<Tag key="DedicatedServerType" value="none" />
@@ -540,7 +540,7 @@ The seven `<SubModule>` entries, in construction order: <!-- measured: rg -c '^\
 
 | # | `Name` | `DLLName` | `SubModuleClassType` | Lines | What it is |
 |---|---|---|---|---|---|
-| 1 | `UIExtenderEx` | `Bannerlord.UIExtenderEx.dll` (NuGet) | `Bannerlord.UIExtenderEx.SubModule` | 150-160 | boots UIExtenderEx; `DumpXML=false` is a UIExtenderEx debug switch the engine drops; the two server tags (B2) keep it off the dedicated server |
+| 1 | `UIExtenderEx` | `Bannerlord.UIExtenderEx.dll` (NuGet) | `Bannerlord.UIExtenderEx.SubModule` | 150-160 | boots UIExtenderEx; `DumpXML=false` is a UIExtenderEx debug switch the engine drops; the two server tags (B2) keep it off the dedicated server; its one `<Assembly>` row pre-loads TAOM's `0Harmony.dll` |
 | 2 | `TAOM.Dependencies` | `TAOM.Dependencies.dll` (built) | `TAOM.Dependencies.SubModule` | 165-171 | this module's own class: the redirect, the Harmony guards and the shields (`Dependencies/SubModule.cs`) |
 | 3 | `ButterLib` | `Bannerlord.ButterLib.dll` (vendored) | `Bannerlord.ButterLib.ButterLibSubModule` | 174-188 | ButterLib core; its 4 `<Assembly>` rows pre-load `Microsoft.Bcl.HashCode` and the three Serilog DLLs <!-- measured: sed -n '178,183p' Dependencies/_Module/SubModule.xml | rg -c '<Assembly ' 2026-10-22 --> |
 | 4 | `ButterLib Implementation Loader` | `Bannerlord.ButterLib.dll` (same file) | `Bannerlord.ButterLib.ImplementationLoaderSubModule` | 192-201 | picks the `Implementation.1.4.N.dll` for the running engine |
@@ -729,7 +729,7 @@ The three runtime pins, lines 70-72, and the Unsafe pin with its comment, lines 
    `IsNoRenderModeElement` skip tag, and the `DeployTAOMDependenciesStubs` target
    (`Dependencies/TAOM.Dependencies.csproj`), which must write each to `Modules/<Id>/SubModule.xml`;
    ship them in the release beside TAOM.Dependencies (`tools/package_release.py` does).
-10. Copy `BundledDependencyManifestTests.cs` (11 tests), `DependenciesPairingTests.cs` (2) and
+10. Copy `BundledDependencyManifestTests.cs` (13 tests), `DependenciesPairingTests.cs` (2) and
     `AssemblyRedirectListTests.cs` (5) and point them at your paths; they assert relationships
     between declarations, never version literals (`BundledDependencyManifestTests.cs:20-22`).
     <!-- measured: rg -c '\[TestMethod\]' over the three test files 2026-09-05 -->
@@ -824,7 +824,7 @@ Code: No code changes needed
   `CopyModule`. A checkout without them (a sparse checkout skipping `*.dll`) left the
   module unloadable on 2026-11-15 ("Cannot load: Microsoft.Bcl.HashCode.dll"). `FailOnMissingBundledDlls`
   now fails such a deploy before the clean when a DLL named in `_Module/SubModule.xml` is neither built
-  nor staged (pinned by `BundledDllDeployGuardTests`, which also reads the pinned package's `Basic.targets`). The guard checks only the DLLs named in `Dependencies/_Module/SubModule.xml` (9 names, 6 of them among the 44 vendored files; `TAOM.Dependencies.dll`, `Bannerlord.UIExtenderEx.dll` and `MCMv5.dll` come from the build output); that catches the real failure, since a sparse checkout drops all 44 together, but not a partial set. <!-- measured: git ls-files Dependencies/_Module/bin | wc -l 2026-11-16 -->
+  nor staged (pinned by `BundledDllDeployGuardTests`, which also reads the pinned package's `Basic.targets`). The guard checks only the DLLs named in `Dependencies/_Module/SubModule.xml` (10 names, 6 of them among the 44 vendored files; `0Harmony.dll`, `TAOM.Dependencies.dll`, `Bannerlord.UIExtenderEx.dll` and `MCMv5.dll` come from the build output); that catches the real failure, since a sparse checkout drops all 44 together, but not a partial set. <!-- measured: git ls-files Dependencies/_Module/bin | wc -l 2026-11-16 -->
 - **The build output overwrites the vendored files on every deploy.** That is how the Unsafe 6.0.0
   regression shipped: the vendored file was right and the csproj pin clobbered it
   (`TAOM.Tests/Infrastructure/DependenciesPairingTests.cs:70-71`).
@@ -848,6 +848,18 @@ Code: No code changes needed
 - **The redirect discards the requested version.** It returns the first loaded assembly with the same
   simple name (`Dependencies/SubModule.cs:144-162`), safe only while TAOM's copy is the newest in the
   process.
+- **An old `0Harmony.dll` in the game's `bin\Win64_Shipping_Client` wins unless ours loads first.** .NET
+  looks in the program's folder before a module's folder. The game ships no such file, but another mod or
+  tool can leave one. A player's 2.2.0.0 copy made TAOM throw `MissingFieldException:
+  'HarmonyLib.HarmonyMethod.category'` at startup, and a TAOM update did not remove it (#1692). The engine
+  loads a submodule's `<Assemblies>` before its `DLLName` (`Module.LoadSubModules`, v1.5.7 `Module.cs:1102`),
+  so the first entry lists `0Harmony.dll`; `DependenciesManifest_FirstSubModule_LoadsOurHarmonyFirst` pins
+  it. A dedicated server skips that entry: its setup removes the modules' Harmony copies and supplies its
+  own, so do not add the row to the `TAOM.Dependencies` entry. A module above TAOM.Dependencies in the load
+  order that loads its own old Harmony still wins, so a player who has the old file should still delete it.
+  The `Harmony forked v...` line in the TAOM log and `diag.log` give the path in use. To check in game: put
+  `0Harmony.dll` from the Lib.Harmony 2.2.0 package in that `bin` folder and start the game; the main menu
+  opens and the log line shows version 2.4 and the `TAOM.Dependencies` path. Delete the file afterwards.
 - **`Harmony.UnpatchAll(null)` is blocked.** A prefix returns `false` for a null id because that call
   would wipe every Harmony patch in the process (`Dependencies/SubModule.cs:294-309`).
 - **An add-on module must list Harmony, ButterLib, UIExtenderEx, MCM and `TAOM.Dependencies` as optional
@@ -906,7 +918,7 @@ were added (a later manifest edit moves them again).
 | 13 | `!` allow patterns at `.gitignore:52-64` | `sed -n '52,64p' .gitignore \| rg -c '^!'` |
 | 19 | `.cs` files in `Dependencies/Foundation/` | `ls Dependencies/Foundation/*.cs \| wc -l` |
 | 17 | simple names in `RedirectedSimpleNames` | `sed -n '39,98p' Dependencies/SubModule.cs \| rg -c '^\s*"[^"]+",'` |
-| 11 / 2 / 5 | `[TestMethod]` in `BundledDependencyManifestTests` / `DependenciesPairingTests` / `AssemblyRedirectListTests` | `rg -c '\[TestMethod\]' <file>` |
+| 13 / 2 / 5 | `[TestMethod]` in `BundledDependencyManifestTests` / `DependenciesPairingTests` / `AssemblyRedirectListTests` | `rg -c '\[TestMethod\]' <file>` |
 | 2.12.0.0, 5.12.3.0, 1.0.1.50, 14.0.0.99 | FileVersion of `Bannerlord.ButterLib.dll`, `MCM.UI.Adapter.MCMv5.dll`, `Bannerlord.ModuleLoader.Bannerlord.MBOptionScreen.dll`, `BUTR.CrashReport.dll` | `[Diagnostics.FileVersionInfo]::GetVersionInfo(<dll>).FileVersion` |
 | 2.4.2.0, 2.13.2.0, 5.12.3.0 | FileVersion of the live `0Harmony.dll`, `Bannerlord.UIExtenderEx.dll`, `MCMv5.dll` | same, over the live `bin/Win64_Shipping_Client` |
 | 4.0.4.1 / 4.0.1.1 | assembly version of `System.Runtime.CompilerServices.Unsafe.dll` (repo and live) / vendored `System.Memory.dll` | `[Reflection.AssemblyName]::GetAssemblyName(<dll>).Version` |

@@ -110,6 +110,27 @@ class SettingsFileTests(unittest.TestCase):
         self.assertTrue(pattern.match("git status; git checkout -- ."))
         self.assertFalse(pattern.match("Get-Content a.cs | Select-String foo"))
 
+    def is_allowed(self, command):
+        import re
+        rules = {kind: [re.compile(r[len("command(regex:"):-1]) for r in self.settings["permissions"][kind] if r.startswith("command(regex:")]
+                 for kind in ("allow", "deny")}
+        return any(p.search(command) for p in rules["allow"]) and not any(p.search(command) for p in rules["deny"])
+
+    def test_a_write_program_at_a_command_position_is_denied(self):
+        for command in ("ls && touch b.txt", "ls | tee b.txt", "ls; python3 x.py", "ls; perl -e 1", "ls; wget http://x", "ls; TOUCH b",
+                        "ls | xargs -n 1 touch", "find . -name '*.cs' -exec touch {} ;", "find . -name '*.cs' -delete",
+                        "ls; sed -i s/a/b/ c.cs", "ls; git am x.patch", "ls; git -C . commit -m x", "ls; set-content b.txt x",
+                        "ls; [IO.File]::WriteAllText('b','x')", "ls | % { copy a b }"):
+            with self.subTest(command=command):
+                self.assertFalse(self.is_allowed(command))
+
+    def test_a_read_that_only_mentions_a_write_word_stays_allowed(self):
+        for command in ("grep -rn touch src", "cat tools/run.sh", "rg -l install docs | xargs grep -n make", "git log -S 'start' -- docs",
+                        "git grep -n 'New game' -- docs", "git show HEAD:tools/sh/x.py", "Select-String -Pattern 'node|perl' -Path a.cs",
+                        "Get-ChildItem | Where-Object { $_.Name -like '*.md' } | Sort-Object Name", "find . -name '*.cs' | head -5"):
+            with self.subTest(command=command):
+                self.assertTrue(self.is_allowed(command))
+
 
 class RunTests(unittest.TestCase):
     def setUp(self):

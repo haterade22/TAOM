@@ -774,6 +774,15 @@ failing test, and the recompute's absence was not even logged.
 - **Prevent:** every `AccessTools` / `GetMethod` / `GetField` / `TypeByName` by literal name lands with its DataRow and
   catalogue row (`/verify-bindings`); the engine-compatibility lens now reports a missing row.
 - **Source:** `docs/reviews/rca-animalia-2026-09-23.md` "Final review", finding F3.
+
+### Give a drafting model the rule files for the paths it writes, not only the examples (#1685, 2026-12-02)
+`CharacterAlertAdapter` was drafted by an outside model from a copied packet and bound two private
+`ViewDataTrackerCampaignBehavior` fields by name with no binding-gate rows: the #646 repeat. The packet carried
+`adapters.md`, which did not state the rule; the rule lived only in this file.
+- **Why missed:** the review gate (lens 2) knew the rule, the authoring path did not; a drafting model sees only its packet.
+- **Prevent:** a rule an author needs while writing a file type goes in that type's path rule (now `adapters.md` item 5),
+  and an outside drafting packet copies the path rules for every path it will write.
+- **Source:** `docs/reviews/rca-character-alert-2026-12-02.md` finding 1.
 ### Fetch an engine NativeObject wrapper once per tick, and range-gate before fetching it (plan 015, 2026-09-24)
 `MBAgentVisuals.GetSkeleton()` returns a new managed `Skeleton` on every call (v1.5.3 `ScriptingInterfaceOfIMBAgentVisuals.cs:776-786`): a native ref-count increase, a process-wide lock, a `NativeObjectKeeper` and a `GCHandle` (`NativeObject.cs:32-43`), then a finalizer that calls native again (`:45-51`). `BoneCheck` fetched the attacker's skeleton twice per tick and every captured target's before testing the 4.5 m gate. Other `NativeObject` getters built through the scripting interface behave the same.
 - **Why missed:** a getter reads as a field read, and an adapter that passes straight through (`AgentVisualsAdapter.GetSkeleton`) hides the allocation.

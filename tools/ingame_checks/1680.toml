@@ -21,7 +21,6 @@
 issue = 1680
 title = "Troop roles: Longbowmen of Men shoot from farther out than archers (17 of the 24 on a clear day)"
 # fixed_in is the commit that landed #1680 and #1681.
-# The landing commit sets it to that commit.
 fixed_in = "99eb35bbb"
 logs = ["taom"]
 
@@ -41,6 +40,9 @@ claim = "#1680: in a custom battle of Dale longbowmen against infantry, the long
 
 [[human]]
 claim = "#1680: in a custom battle with one Rhun or Dale archer formation that mixes longbowmen with bowmen of the same tier, watch the opening. The formation halts at the longbowmen's range. Say whether the bowmen stand idle there for long while only the longbowmen loose."
+
+[[human]]
+claim = "#1680: in a custom battle where Dale defends on hilly ground with longbowmen and infantry, the infantry's chosen high ground stops moving when the enemy is about 12 percent farther out than in the same battle with Enable Troop Roles off (HighGroundAnchor, docs/features/troop-roles.md, 'Longbow range (#1680)')."
 
 [[human]]
 claim = "#1680, a decision for the maintainer: the elven longbowmen (Mirkwood, Lothlorien, Rivendell) and harad_serp_marksman gain nothing from this change on a clear day, because their bows are already at the engine's range limit for their missile speed, and their pages still show the Long shot line. Say whether that is accepted, whether the follow-up (a faster longbow item for those lines) is wanted, or whether the first build's tighter shots for all 24 are wanted instead (docs/features/troop-roles.md, 'Longbow range (#1680)')."

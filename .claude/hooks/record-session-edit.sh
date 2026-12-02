@@ -81,7 +81,7 @@ HOME_RE='^(/[a-z]|[a-z]:)/users/[^/]+/\.claude/'
 
 # The same repo file in another worktree of this checkout (#1248): two sessions in two worktrees of
 # one repo edit two absolute paths for one file, so an absolute match alone never sees the other.
-# One git call, bounded below the 5 s registration, lists the worktrees. The longest root that holds
+# One git call, bounded far below the 30 s registration, lists the worktrees. The longest root that holds
 # this path is this file's worktree; the same relative path under each other root is a candidate,
 # and each root's own ledger folder is read too, because a session started in a sibling worktree
 # keeps its ledger there. Outside a git checkout, or when git fails, only the absolute path matches.
