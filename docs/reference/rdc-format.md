@@ -253,8 +253,30 @@ intervals contain (kept): 1,266, 1,174 and 1,199, with 2 blobs identical. Run 3 
 float32 steps: 1,266, 1,178, 1,203 and 657. Run 4, and a last run on the finished gate code, added nothing to the rules and gave the same numbers as run 3. No pass limit
 was changed in any run.
 
-UNVERIFIED: no game run has loaded a cache file this tool wrote. The engine may read a row by its key alone (the SDK's
-claim) and may not mind a different key count, but nothing here shows it.
+### In the game (2026-12-02, v1.5.7)
+
+The same custom battle ran three times, with eleven warg riders held, charged and held again. Only the cache files of 70 of
+the 74 warg clip packages (`Assets/creature/warg/animations`) changed between the runs; the tool refused the other four.
+
+| Cache files | Run | Result |
+|---|---|---|
+| the Kit's | `20261202-113552` | no seconds of sliding legs in 155.7 judged; the paws moved 0.845 of the body's way |
+| cooked by this tool | `20261202-113738` | none in 124.3 judged; 0.802; whole, natural poses in the four pictures |
+| none | `20261202-113919` | the game crashed as the battle started: a null read at `TaleWorlds.Native.dll+0x47EB42` |
+
+Of the 70 cooked blobs 59 differ from the Kit's, the warg's walk, canter, gallop, stand and idle among them, so the engine
+accepts this encoder's keys. Each case ran once, so the gap between 0.845 and 0.802 is not explained. The measure came from a
+diagnostic build that is not in the repo: the spider step (`spider_gaits`), pointed at `fow_mordor_warg_raider` and the
+bones `Fingers1_L/R` and `Toes1_L/R`, plus the sum of its judged paw and body travel.
+
+**A clip with no cache row crashes the game when it plays.** The function at RVA `0x47EAC0` samples one bone of a clip at
+`base + bone * 0x4A`, and its caller (`0x47D3B0`) passes the clip's key data on with no null test. In the dump of the third run the
+clip was the rider's `rider_warg_stand_for_movement`: registered by name, key data 0, first and last frame 0. There is no
+log line before the crash. A mesh with no row only draws nothing. So never ship a clip package without its cache file:
+`python tools/check_rdc_entries.py` lists them.
+
+UNVERIFIED: any creature but the warg. The tool refuses every spider clip: bone 25's measured tolerance (1.4e-07) is
+tighter than 20-bit keys hold.
 
 ## `tools/tpac_rdc.py`
 
