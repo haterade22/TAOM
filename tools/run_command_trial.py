@@ -69,7 +69,12 @@ riders (culture vlandia) against 40 Gundabad spearmen and 30 Gundabad archers (c
 saves hud_roles_screen.png 25 seconds after the charge and reports ai_screens, ai_braces, ai_rings (the screens that were a ring), set_blows, rears and bonus, and how many of the enemy archers stood at the start and the end (archers_start,
 archers_left). It is a measurement: it passes when the mission was live and the AI placed a screen or formed a brace (ai_screens plus ai_braces above 0); why=ai_idle names a run where it did neither.
 
-The brace probe (#1652 slice 10) is the last roles step: --steps brace_probe (alone, or with enter, and never beside another step) fields 40 Gundabad war-pikes with no shield against 40 Rohirrim riders, orders
+The slow probe (#1690, alone, or with enter, and never beside another roles step) asks whether an AI rider's horse runs slower when its speed falls in mid-battle: --steps roles_slow fields the armies of
+roles_screen, gives the mounts of 60 riders a slow of 0, 20, 30 and 50 percent in four groups, charges twice (the engine's formation speed limiter on, then off), slows the free group at the gallop and
+times the fall, and writes slow_write, slow_rest, slow_row, slow_brake and slow_refresh lines. It is a measurement: it passes when it is complete and valid, whatever the speeds are
+(docs/reference/unattended-game-runs.md, "The slow probe").
+
+The brace probe (#1652 slice 10) comes after it in the rows list: --steps brace_probe (alone, or with enter, and never beside another step) fields 40 Gundabad war-pikes with no shield against 40 Rohirrim riders, orders
 the player's army to hold in a line, arms 12 of the pikemen through their AI input when the nearest rider is within 40 m, holds them for 6 real seconds, saves hud_brace_probe.png and reports how many could brace,
 were asked to, held the bracing usage, met the passive usage conditions and played the passive usage action, and what the AI showed alone before the arming (pre_*) and at the last look
 (end_usage_is_brace). It is an experiment: it passes when the probe ran, whatever the counts are (docs/features/troop-roles.md, "The brace probe (#1652 slice 10, an experiment)").
@@ -200,7 +205,9 @@ BRACE_STEPS = ("brace_probe", "brace_probe_spear")
 THOUSAND_STEPS = ("roles_thousand", "roles_thousand_off")
 # roles_duel (#1670) fights troop A against troop B, the ids and the counts from the arm file; it follows the thousand rows and comes before the brace probes in the rows list.
 DUEL_STEPS = ("roles_duel",)
-ROLES_STEPS = ("roles_battle", "roles_outnumbered", "roles_spears", "roles_screen") + THOUSAND_STEPS + DUEL_STEPS + BRACE_STEPS
+# roles_slow (#1690) is a probe: the roles_screen armies, 60 riders in four groups whose mounts get a MountSpeed slow of 0, 20, 30 and 50 percent, two charges and a braking time; it follows roles_duel in the rows list.
+SLOW_STEPS = ("roles_slow",)
+ROLES_STEPS = ("roles_battle", "roles_outnumbered", "roles_spears", "roles_screen") + THOUSAND_STEPS + DUEL_STEPS + SLOW_STEPS + BRACE_STEPS
 # The chariot step, the step name of Main/Features/Chariot/ChariotTrialRows.cs: six chariot riders in the player's army against the crew battle's melee enemy,
 # held, charged and held again while the Seat follows one of them from close by. It runs only when --steps names it, beside enter and no other step.
 CHARIOT_STEPS = ("chariot_gaits",)

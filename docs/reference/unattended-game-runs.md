@@ -317,6 +317,55 @@ of the file's last done record as the night's build, so a rebuild of the same tr
 run ended without a stop: every planned battle ran, or `--max-battles` was reached with battles still unrun. Exit 1 is an early
 stop, a refused resume or a refused dry-run preflight; exit 2 a bad pair file.
 
+### The slow probe
+
+The step `roles_slow` (#1690) is a probe, not a check of a feature: it asks whether an AI rider's horse runs visibly slower when its
+`MountSpeed` falls in mid-battle, and from what percent. It runs alone or with `enter` and no other step, in the armies of
+`roles_screen` (60 riders against 40 spearmen and 30 archers):
+
+```
+python tools/run_command_trial.py --steps roles_slow
+```
+
+The 60 riders, in agent order and without the hero, are dealt out in turn to four groups of 15 whose mounts get a slow of 0, 20, 30 and 50 percent. The
+step holds 4 s, writes each slow once (`mount.AgentDrivenProperties.MountSpeed *= 1 - s`, then
+`mount.UpdateCustomDrivenProperties()`, in the mission tick), reads the ceilings while the horses stand, and charges for 8 s with the engine's formation speed limiter on. Then it
+holds 6 s and charges for 8 s with `HumanAIComponent.FormationSpeedAdjustmentEnabled` off. While the free group still gallops it writes 50
+percent on it and times the fall to its new ceiling; then it puts the flag back. Last it times `mount.UpdateAgentProperties()` once for
+each mount; that call rebuilds the stats, so it ends every slow.
+
+The charge with the limiter comes first because the limiter slows a rider by his distance ahead of his place in the formation
+(`HumanAIComponent.GetDesiredSpeedInFormation`, v1.5.7). It must start from the formed line: after a charge without the limiter the free
+group is in front, the hold does not form the line again, and the free group would read slower than the slowed ones. The flag goes back
+at the step's end and when a read in it throws; a run that ends inside that charge gets it back from `CommandTrialRun.Close`.
+
+It writes one line for each write (`[SeatTrial] slow_write group= percent= written=`; no mount written fails the step with
+`reason=not-written`), one line for each group at the stand (`slow_rest group= percent= ceiling= ceiling_ratio=`), one line for each group
+and phase (`[SeatTrial] slow_row phase= group= percent= alive= lost= ceiling= ceiling_ratio= speed_start= speed_mean= speed_top=
+moved_2s= moved_4s= moved_8s= enemy_min=`), one braking line (`slow_brake percent= speed_before= target= ceiling= speed= alive= lost=
+brake_ms=`), one refresh line (`slow_refresh count= mean_us= p95_us=`), and the step line the runner reads.
+`ceiling_ratio` is the mean `GetMaximumForwardUnlimitedSpeed` of the group's mounts over the free group's. The one of `slow_rest` shows
+whether the write arrived: at a stand the slope has no part in it. The one of `slow_row` is read at the gallop and holds the slope under
+each group too, at about 0.8 of the slope (v1.5.7), so do not judge it to a few percent. `speed_start` is the forward speed at the charge
+order, and `speed_mean` and `speed_top` are the forward speed of the mounts over the last second of the charge. `lost` counts the mounts
+whose `MountSpeed` is not what was written: a banner bearer who falls makes the engine rebuild the stats of his formation's mounts.
+In `slow_brake`, `target` is the old ceiling with the slow on it, and `ceiling` and `speed` are the last ones read. `brake_ms=none` says
+that the group did not come to its new ceiling in 4 s: with `ceiling` near the old one the write did not reach a galloping horse, and with
+`ceiling` near `target` the horses kept their speed.
+
+**Two limits of the numbers.** A free horse gains speed as about 5 times the root of the seconds, so it reaches 14 m/s only near the
+end of the 8 s, and a slow of 20 percent binds after about 5 s. And in the charge with the limiter 45 of the 60 riders are slowed: the
+limiter scales every rider by the formation's mean ceiling, here 0.75 of the free one, so that phase shows a formation that is slowed
+almost whole, not one slowed rider among free ones.
+
+PASS means the measurement is complete and valid: each group has at least 10 riders alive and mounted at the end of each phase, no
+mount lost its slow (`why=slow_lost`), and the nearest enemy stayed more than 40 m away. It does not mean the slow works; the numbers decide that. Whether the field has room
+for two charges of 8 s is not known yet (in 19 `roles_screen` runs the first enemy was within 30 m after 24 to 29 s of one charge): when `enemy_min` is 40 or less, the step fails with `why=row_invalid`, or with
+`why=brake_enemy_near` when only the braking came that near. `why=brake_not_fast` says that the free group was already at its new
+ceiling before the write, so there was no braking to time, and `why=brake_group_lost` that fewer than 10 of its riders were left or a mount lost its
+slow in the braking. The step ends at once with `reason=no-battle`, or with `reason=no-riders riders= needed=40`; `why=no_refresh` says that no
+refresh was timed.
+
 ## Scope today and what is planned
 
 The Fords driver plays a Fords of War match, so it serves Fords checks and any change a Fords match exercises

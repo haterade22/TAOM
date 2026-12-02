@@ -7,6 +7,7 @@ using TAOM.Features.SeatOfSeeing.Domain;
 using TAOM.Features.Stamina;
 using TAOM.Features.Stamina.Domain;
 using TAOM.Features.TroopRoles;
+using TaleWorlds.MountAndBlade;
 
 namespace TAOM.Client.Features.SeatOfSeeing.Trial;
 
@@ -41,13 +42,14 @@ internal static class CommandTrialRun
 
     internal static void Finish(string reason) => Outcome ??= reason;
 
-    /// <summary>Gives back what the run held for the whole process, when the autostart writes the done file. The stamina and roles switches stay on until then: the mission is still open after the last step, and its last ticks and end-of-mission lines must read the settings its steps ran on.</summary>
+    /// <summary>Gives back what the run held for the whole process, when the autostart writes the done file. The stamina and roles switches stay on until then: the mission is still open after the last step, and its last ticks and end-of-mission lines must read the settings its steps ran on. The engine's formation speed limiter goes back to its default: a run that ends while roles_slow has it off never reaches the step's own restore.</summary>
     internal static void Close()
     {
         StaminaSettingsProvider.TrialOn = false;
         TroopRoleSettingsProvider.TrialOn = false;
         TroopRoleSettingsProvider.TrialOff = false;
         LargeBattlesSettingsProvider.TrialOn = false;
+        HumanAIComponent.FormationSpeedAdjustmentEnabled = true;
     }
 
     internal static void OnStep(string step) => Step = step;

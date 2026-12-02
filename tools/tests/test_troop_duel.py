@@ -208,6 +208,8 @@ class ShippedParityTests(unittest.TestCase):
             self.skipTest("this tree's troop_roles.json has no bleed row")
         self.assertEqual(self.traits("isengard_orc_berserker", "no_such_culture")["bleed"], {"step": 1.0, "cap": 5.0, "seconds": 6.0})
         self.assertEqual(self.traits("isengard_orc_berserker", "isengard")["bleed"], {"step": 1.5, "cap": 7.5, "seconds": 6.0})
+        for troop in ("mordor_orc_impaler", "urukhai_pikeman"):
+            self.assertEqual(self.traits(troop, "no_such_culture")["bleed"], {"step": 0.5, "cap": 1.0, "seconds": 6.0}, troop)
         shock = self.traits("dg_uruk_warrior", "no_such_culture")
         self.assertEqual(shock["sunder"], {"step": 5.0, "cap": 25.0, "seconds": 8.0})
         self.assertEqual(shock["stun"], {"chance": 0.05, "weaponClasses": ["Mace", "TwoHandedMace"]})

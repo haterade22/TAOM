@@ -78,6 +78,7 @@
       "bonusVs": { "mountedPercent": 30, "beastPercent": 30 },
       "setSpear": { "mountedPercent": 40, "rearChance": 0.35 },
       "reach": { "knockbackPenetration": 0.08, "nonTipPercent": 100 },
+      "bleed": { "step": 0.5, "cap": 1, "seconds": 6 },
       "conditional": [ { "when": { "braced": true }, "traits": { "resist": { "piercePercent": 10 } } } ]
     },
     "skirmisher": { "stamina": { "pool": 1.1, "regen": 1.1 }, "might": { "missilePercent": 10 } },
@@ -128,6 +129,7 @@
       "bonusVs": { "mountedPercent": 30, "beastPercent": 30 },
       "setSpear": { "mountedPercent": 50, "rearChance": 0.45 },
       "reach": { "knockbackPenetration": 0.08, "nonTipPercent": 100 },
+      "bleed": { "step": 0.5, "cap": 1, "seconds": 6 },
       "conditional": [ { "when": { "braced": true }, "traits": { "resist": { "piercePercent": 10 } } } ]
     },
     "shieldbearer": {

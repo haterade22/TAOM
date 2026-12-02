@@ -1709,7 +1709,7 @@ The numbers are start values, chosen before any game run.
 | line | missile ward 15% |
 | shock | dents armour 5% a hit to 25% for 8 s, and a 5% stun with a mace (#1690); shield break +40% (#1675); charge +25% damage and 15% knockdown between 2 and 4.5 m/s (3 to 6 gave no knockdown in 191 rolls in run `20261128-233329`: a soldier on foot does not reach 6 m/s) |
 | berserker | charge +40% and 30% knockdown between 2 and 4.5 m/s; armour piercing 25%; stamina pool 1.2; shield break +40% (#1675); bleed 1 health a second a hit to 5 for 6 s (#1690) |
-| spear | +30% against riders, mounts and beasts (one bonus: a mumak that is a mount and a beast takes 30%, not 60%) |
+| spear | +30% against riders, mounts and beasts (one bonus: a mumak that is a mount and a beast takes 30%, not 60%); bleed 0.5 health a second a hit to 1 for 6 s (#1690), the pike's row too |
 | guard | missile ward 50%; rally 1.5 morale a second within 8 m, to a ceiling of 70 |
 | crossbowman | armour piercing 10% |
 | bowman | armour piercing 5%; reloads 8% faster (the maintainer, 2026-11-30: less piercing than a crossbow, a slightly faster reload) |
@@ -1824,7 +1824,7 @@ In the sway column, death and kill multiply what a death costs the dying soldier
 | Enable Troop Roles | on | The traits, the rally aura, the stamina multipliers, the encyclopedia line and tier row, the kingdom page's specialist roles, the role codes on the troop tree and the Troops section of the kingdom selection screen (#1671) |
 | Role Formations For Your Troops | on | The player's formations by role and the Order of Battle change; needs the first switch |
 | AI Spearmen Stand Against A Charge | on | AI formations with enough spearmen stop and form a square while enemy cavalry rides at them; read once a battle; needs the first switch |
-| Enable Role Effects | on | The bleed of Berserkers, the dented armour and the stun of Shock Infantry, the drain on morale of archers and orcs, and their lines on the troop page (#1690, [role-effects.md](role-effects.md)); read when a battle starts; needs the first switch |
+| Enable Role Effects | on | The bleed of Berserkers and the slight one of spearmen and pikemen, the dented armour and the stun of Shock Infantry, the drain on morale of archers and orcs, and their lines on the troop page (#1690, [role-effects.md](role-effects.md)); read when a battle starts; needs the first switch |
 
 Morale by tier and the AI shock vanguard follow the Culture Doctrine's switches, not these, and `Enable Culture
 Doctrine` is off by default. A player with default settings therefore gets the traits, the role formations and

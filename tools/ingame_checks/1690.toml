@@ -1,5 +1,5 @@
 # In-game checks for #1690 (role effects, slice 1: the bleed of Berserkers, the dented armour and the stun of Shock
-# Infantry; slice 2: the drain on morale of missiles and of orcs' blows), read by tools/ingame_verdict.py. Design: docs/features/role-effects.md.
+# Infantry; slice 2: the drain on morale of missiles and of orcs' blows; slice 3: the slight bleed of spears and pikes), read by tools/ingame_verdict.py. Design: docs/features/role-effects.md.
 # The lines come from Main/Features/TroopRoles/TroopRoleChecks.cs (Effects, Bleed, Sunder, Stun, Morale) at a mission's end when
 # the troop roles gate was open; the key is the mission's serial, so each battle writes its own.
 # effects: hits= the hits, melee and missile, of a role with an effect that the inbox took, before the main thread refuses a horse, the
@@ -8,8 +8,8 @@
 #   slowest_ms= the longest the effects took in one frame on the main thread and total_ms= their sum over the mission,
 #   counted only on frames with a hit to move in or a man who bleeds or is shaken. A tick that threw fails with reason=stood-down.
 #   Skip reasons: effects-off (the MCM option, or no effect row in the data), no-hits.
-# bleed: victims= the bleeds started, ticks= the payments that lowered a health, health= the health they removed,
-#   strongest= the highest health a second any man lost. Skip reasons: none, none-paid victims=.
+# bleed: victims= the bleeds started by Berserkers, spearmen and pikemen, ticks= the payments that lowered a health,
+#   health= the health they removed, strongest= the highest health a second any man lost: above 1.5 it was a Berserker's. Skip reasons: none, none-paid victims=.
 # sunder: victims= the armour stacks started, blows= the blows that met less armour for a dent, by whoever struck,
 #   strongest= the highest percent of armour any man lost. Skip reasons: none, none-used victims=.
 # stun: rolls= the blows of a stunning role with one of its weapons that drew a roll, won= the rolls the chance won,
@@ -26,7 +26,7 @@ logs = ["taom"]
 
 [[check]]
 id = "taom.troop-roles.effects"
-needs = "a battle with Enable Troop Roles and Enable Role Effects on in which Berserkers, Shock Infantry or orcs land melee hits on AI soldiers, or archers shoot them"
+needs = "a battle with Enable Troop Roles and Enable Role Effects on in which Berserkers, spearmen, pikemen, Shock Infantry or orcs land melee hits on AI soldiers, or archers shoot them"
 reached = ['\[Check\] id=taom\.troop-roles\.effects result=(pass|fail)']
 pass = ['\[Check\] id=taom\.troop-roles\.effects result=pass hits=[1-9][0-9]* dropped=0 slowest_ms=[0-9.]+ total_ms=[0-9.]+$']
 fail = ['\[Check\] id=taom\.troop-roles\.effects result=fail', '\[Check\] id=taom\.troop-roles\.effects result=pass hits=[0-9]+ dropped=[1-9]', '\[TroopRoles\] the role effects stand down for this mission']
@@ -34,9 +34,16 @@ absence = "not-reached"
 
 [[check]]
 id = "taom.troop-roles.bleed"
-needs = "a battle in which Berserkers land melee hits on AI soldiers who live on for a second"
+needs = "a battle in which Berserkers, spearmen or pikemen land melee hits on AI soldiers who live on for a second (for two after one hit of a spear or a pike: health goes in whole points)"
 reached = ['\[Check\] id=taom\.troop-roles\.bleed result=pass']
 pass = ['\[Check\] id=taom\.troop-roles\.bleed result=pass victims=[1-9][0-9]* ticks=[1-9][0-9]* health=[0-9.]+ strongest=[0-9.]+$']
+absence = "not-reached"
+
+[[check]]
+id = "taom.troop-roles.bleed-slight"
+needs = "a battle with spearmen or pikemen and no Berserker on either side, so that a pass speaks for the spear"
+reached = ['\[Check\] id=taom\.troop-roles\.bleed result=pass .* strongest=(0\.[0-9]|1\.[0-5])$']
+pass = ['\[Check\] id=taom\.troop-roles\.bleed result=pass victims=[1-9][0-9]* ticks=[1-9][0-9]* health=[0-9.]+ strongest=(0\.[0-9]|1\.[0-5])$']
 absence = "not-reached"
 
 [[check]]
@@ -69,7 +76,7 @@ pass = ['\[Check\] id=taom\.troop-roles\.morale result=pass victims=[1-9][0-9]* 
 absence = "not-reached"
 
 [[human]]
-claim = "#1690: on the troop page of a Berserker the hover of the Role line shows 'Bleeding wounds: each melee hit costs the man 1.5 health a second for 6 s, and more hits raise it to 7.5 a second' for isengard_orc_berserker (Isengard names the berserker legendary) and 1 and 5 for a culture with no tier. For gundabad_sword_warrior, who carries a mace, it shows the 'Dents armour' line and the 'Stun' line; for dg_uruk_warrior, who has only a sword, it shows the 'Dents armour' line (5% for 8 s, up to 25%) and no 'Stun' line. With Enable Role Effects off, none of the three lines shows."
+claim = "#1690: on the troop page of a Berserker the hover of the Role line shows 'Bleeding wounds: each melee hit costs the man 1.5 health a second for 6 s, and more hits raise it to 7.5 a second' for isengard_orc_berserker (Isengard names the berserker legendary) and 1 and 5 for a culture with no tier. For urukhai_pikeman it shows the same line with 0.8, 6 and 1.5 (Isengard names the pike legendary: 0.75 a hit, shown with one decimal). For gundabad_sword_warrior, who carries a mace, it shows the 'Dents armour' line and the 'Stun' line; for dg_uruk_warrior, who has only a sword, it shows the 'Dents armour' line (5% for 8 s, up to 25%) and no 'Stun' line. With Enable Role Effects off, none of the three lines shows."
 
 [[human]]
 claim = "#1690 slice 2: the Role hover of anduinvale_woodman_archer shows the 'Suppressing fire' line (1.5 morale a second for 6 s, up to 4.5) and that of a troop of the race uruk_hai the 'Demoralises' line (1 for 6 s, up to 4); with Enable Role Effects off neither shows. In a custom battle of archers against infantry, judge whether men who stand under fire waver sooner and whether too many rout, with Enable Culture Doctrine off (its default), because with it on dwarves, elves and Isengard never rout. A Custom Battle routs men sooner than a campaign does, so settle the numbers in a campaign battle: they are start values."

@@ -1,13 +1,14 @@
 # Role Effects
 
 **Status (2026-12-02):** slices 1 and 2 are built and unit tested: the bleed, the dented armour, the stun
-and the two drains on morale. No game run of slice 2 yet, so its cost band is UNVERIFIED. Slices 3 to 5 are
-design; their sections say so.
+and the two drains on morale. Of slice 3 the slight bleed of spear and pike is built. No game run of slices 2
+and 3 yet, so their cost band is UNVERIFIED. The slow of slice 3 and the slices 4 and 5 are design; their
+sections say so.
 
 ## Overview
 
 Role effects are short battle effects that a troop's role or race puts on the men it hits: a bleed from a
-berserker, dented armour from shock infantry, a drain on morale from an archer or an orc. An effect grows with repeated hits up to a cap and ends
+berserker and a slight one from a spearman, dented armour from shock infantry, a drain on morale from an archer or an orc. An effect grows with repeated hits up to a cap and ends
 a few seconds after the last hit. The effects are data rows in `troop_roles.json`, so a role gains or
 loses one without code.
 
@@ -25,6 +26,7 @@ loses one without code.
 | Effect | Role (function) | Trigger | Each hit | Cap | Seconds |
 |---|---|---|---|---|---|
 | Bleed | `berserker` (7 troops) | a melee hit that takes health | 1 health a second more | 5 a second | 6 |
+| Bleed, slight | `spear` and `pike` (191 troops) | a melee hit that takes health | 0.5 health a second more | 1 a second | 6 |
 | Dented armour (`sunder`) | `shock` (151 troops) | a melee hit that takes health | 5 percent of the armour more | 25 percent | 8 |
 | Stun | `shock`, with a mace or a two-handed mace (18 troops carry one) | a melee hit on a man on foot | 5 percent chance of a knockdown | n/a | n/a |
 | Suppressing fire (`suppress`) | `bowman`, `longbowman`, `crossbowman`, `horse_archer`, `hybrid_archer` (301 troops), and the four warg archers of Gundabad by overrides | a missile that wounds a man, or that his shield stops | 1.5 morale a second more | 4.5 a second | 6 |
@@ -129,7 +131,7 @@ with Gondor and Rohan, so a race row cannot tell them apart. An override row on 
 A blocked blow, a siege engine's hit, a kick, a shield bash, a horse charge, a fall and a blow that TAOM
 wrote itself (troll smashes, warg bites) leave nothing, and a missile leaves the `suppress` drain alone. One case in co-op escapes that
 last test: the mark of a blow that TAOM wrote is a flag on the peer that wrote it, so on the peer that owns
-the victim such a blow of a shock soldier, a berserker or an orc (a warg's bite is its rider's) can leave a dent, a
+the victim such a blow of a shock soldier, a berserker, a spearman, a pikeman or an orc (a warg's bite is its rider's) can leave a dent, a
 bleed or a drain on morale.
 
 **In every mission mode.** A hideout assault is fought in the engine's Stealth mode to its end, and a sneak-in
@@ -138,7 +140,7 @@ until its main camp fight, so the waiting hits are taken on every live frame and
 no hit in a cutscene or a conversation.
 
 **A further hit counts for the whole running second.** A payment takes the rate the man has when his second
-ends, so a hit just before it adds at most its own step (1 to 1.5 health at the shipped numbers). A new stack
+ends, so a hit just before it adds at most its own step (0.5 to 1.5 health at the shipped numbers). A new stack
 pays from its first hit.
 
 ## Architecture
@@ -243,14 +245,26 @@ against a panel of 21 median troops, with and without the rows:
 | Shock | Custom Battle | 8.6 % | 28.4 % (`anduinvale_beorning_youth`) | 0.184 to 0.191 |
 | Shock | Campaign | 8.2 % | 26.4 % | not recorded |
 | Berserker | Custom Battle | 1.4 % | 5.2 % (`isengard_orc_berserker`) | 0.453, no change |
+| Spear (167 troops) | Custom Battle | 4.3 % | 11.5 % (`dolguldur_militia_spearman`) | 0.136 to 0.139 |
+| Spear | Campaign | 4.1 % | 11.5 % (`arthedain_levy`) | 0.143 to 0.148 |
+| Pike (24 troops) | Custom Battle | 2.0 % | 4.5 % (`urukhai_pikeman`) | 0.221, no change |
+| Pike | Campaign | 2.2 % | 4.5 % (`urukhai_pikeman`) | 0.231 to 0.235 |
 
 Two variants were measured: a dent cap of 15 percent gives shock 6.5 percent, and a bleed of step 2, cap
 8 gives berserkers 2.3 percent (largest 8.5).
 
 **The bleed stays at 1, 5 and 6 for now.** The maintainer asked for a small bleed. The duel also counts
 too little of it: a man who is hit once and then left loses 6 health over the next 6 seconds, and a duel
-ends with the kill. The `bleed` check line of a real battle (victims, health removed) settles the number.
+ends with the kill. The `bleed` check line of a real battle (victims, health removed) settles the number. The
+line has one count for all who bleed others, so that battle must have no `spear` and no `pike` troop on either side.
 The next step up is step 2, cap 8.
+
+**The bleed of spear and pike is half of a berserker's step and a fifth of his cap.** The maintainer asked for a
+"slight bleeding effect" beside the slow of cavalry. It bleeds men on foot too, because it is the same `bleed` row
+and no second rule. One hit that is not followed by another takes 3 health over 6 seconds. It shortens a spearman's
+kills by more than a berserker's because a spearman does less damage a blow, so the same health counts for more.
+The larger variants were measured in Custom Battle: step 0.5 and cap 2 give spear 6.6 percent, step 1 and cap 3
+give 9.6.
 
 **What the calculator cannot see:** the stun, morale, the blows of other men on a dented man, and the bleed of a
 man whose enemy turns away. Auto-resolve models none of the effects.
@@ -365,12 +379,14 @@ the default). No new campaign is needed.
    other four skip.
 3. On the encyclopedia page of `isengard_orc_berserker`, hover the Role line: the bleed line shows 1.5, 6
    and 7.5. On that of `gundabad_sword_warrior`, who carries a mace, it shows the dents and the stun; on that
-   of `dg_uruk_warrior`, who has only a sword, the dents and no stun. An orc's page shows the line that begins
-   "Demoralises", and an archer's the line that begins "Suppressing fire". A person must look.
+   of `dg_uruk_warrior`, who has only a sword, the dents and no stun. The page of `urukhai_pikeman` shows the
+   bleed line with 0.8, 6 and 1.5 (Isengard names the pike legendary: 0.75 a hit, shown with one decimal). An
+   orc's page shows the line that begins "Demoralises", and an archer's the line that begins "Suppressing fire". A person must look.
 4. Archers against an infantry line with shields, no orcs on either side, with the option on and off: compare how
    many men of the line rout. Keep `Enable Culture Doctrine` off (its default): with it on, dwarves, elves and
    Isengard never rout. The issue's `morale` check passes only with `missiles=` and `shields=` above 0. A second
-   short battle, orcs with no archers on the field, reaches the `morale-blows` check.
+   short battle, orcs with no archers on the field, reaches the `morale-blows` check. A third, spearmen or pikemen with no
+   Berserker on the field, reaches `bleed-slight`: its `strongest=` is at most 1.5.
 5. OWED: one Long Defeat defence and one `helms_deep_defend` story mission, each with the option on and off,
    because only their defenders can be worn down. Winged Terror stops at 35 morale in The Long Defeat so that routs
    do not cascade ([phase2-plan.md](long-defeat/phase2-plan.md), D7). This drain stops at 10, so a higher floor in
@@ -388,7 +404,7 @@ the default). No new campaign is needed.
 
 | Effect | Role | Trigger | Start value | Cap | Seconds | Slice |
 |---|---|---|---|---|---|---|
-| Puncture | `spear`, `pike` | a melee hit on a rider or his horse | horse 10 percent slower; the rider bleeds 0.5 a second | 20 percent; 1 a second | 4; 6 | 3 |
+| Puncture: the slow (its bleed is built, for every victim: see above) | `spear`, `pike` | a melee hit on a rider or his horse | horse 10 percent slower | 20 percent | 4 | 3 |
 | Harried | `skirmisher` | a thrown weapon's hit | 5 percent slower | 15 percent | 4 | 3 |
 | Shield wall | `shieldbearer` | each shieldbearer beside him | missile ward 0.05 more | 0.15, total at most 0.75 | n/a | 4 |
 | Career effects | heroes, and the troops they lead | as the role's own | by career theme | n/a | n/a | 5 |
@@ -401,7 +417,7 @@ against the code before its slice starts:
   `Agent.UpdateAgentProperties` (19 to 28 microseconds, [stamina.md](stamina.md) "Performance"), so it
   goes through a fixed ring buffer with a cap for each frame. A stat pass that reads a stack while it is
   written gets zero, so that read needs one retry. Whether a horse's `MountSpeed` can change in battle
-  for an AI rider is UNVERIFIED.
+  for an AI rider is UNVERIFIED: the step `roles_slow` measures it ([the slow probe](../reference/unattended-game-runs.md#the-slow-probe)).
 - **Shield wall (slice 4).** The neighbour count needs a budget for each formation and a value the
   damage thread can read without a lock. Rivendell's heavy shieldbearers already reach the 0.75 limit of
   the missile ward.
@@ -415,6 +431,7 @@ cost the most of any effect.
 
 ## Changelog
 
+- 2026-12-02: slice 3 (#1690), first part: a slight `bleed` row on `spear` and `pike`.
 - 2026-12-02: slice 2 (#1690). One morale stack on the victim: suppressing fire for the five archer roles and
   `demoralize` for the orc, goblin and Uruk races; the fifth check line; two lines on the troop page;
   `MoraleShock.LossOf` taken out of `Apply`.

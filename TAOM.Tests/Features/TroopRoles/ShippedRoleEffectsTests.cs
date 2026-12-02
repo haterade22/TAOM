@@ -58,6 +58,21 @@ public class ShippedRoleEffectsTests
     }
 
     [TestMethod]
+    public void ASpearman_LeavesASlightBleed_AndSoDoesAPikeman()
+    {
+        var shipped = Shipped();
+
+        foreach (var troopId in new[] { "mordor_orc_impaler", "urukhai_pikeman" })
+        {
+            var bleed = shipped.Resolve(troopId, NoCulture, HumanRaceId).Traits.Bleed!;
+            Assert.AreEqual((0.5f, 1f, 6f), (bleed.Step, bleed.Cap, bleed.Seconds), troopId + ": half of a berserker's step and a fifth of his cap");
+        }
+
+        var isengard = shipped.Resolve("urukhai_pikeman", "isengard", HumanRaceId).Traits.Bleed!;
+        Assert.AreEqual((0.75f, 1.5f, 6f), (isengard.Step, isengard.Cap, isengard.Seconds), "Isengard names the pike legendary: times 1.5");
+    }
+
+    [TestMethod]
     public void AShockInfantryman_DentsArmour_AndStunsWithAMace()
     {
         var traits = Shipped().Resolve("dg_uruk_warrior", NoCulture, HumanRaceId).Traits;
@@ -107,14 +122,16 @@ public class ShippedRoleEffectsTests
     {
         var shipped = Shipped();
         Assert.IsTrue(shipped.HasAnyEffect);
-        int berserkers = 0, shock = 0, archers = 0;
+        int berserkers = 0, shock = 0, archers = 0, spears = 0;
 
         foreach (var troopId in Provider().GetConfig().Troops.Keys.ToArray())
         {
             var profile = shipped.Resolve(troopId, NoCulture, HumanRaceId);
             berserkers += profile.Function == TroopRoleFunction.Berserker ? 1 : 0;
             shock += profile.Function == TroopRoleFunction.Shock ? 1 : 0;
-            Assert.AreEqual(profile.Function == TroopRoleFunction.Berserker, profile.Traits.Bleed != null, troopId + " bleed");
+            var spear = profile.Function is TroopRoleFunction.Spear or TroopRoleFunction.Pike;
+            spears += spear ? 1 : 0;
+            Assert.AreEqual(spear || profile.Function == TroopRoleFunction.Berserker, profile.Traits.Bleed != null, troopId + " bleed");
             Assert.AreEqual(profile.Function == TroopRoleFunction.Shock, profile.Traits.Sunder != null, troopId + " sunder");
             Assert.AreEqual(profile.Function == TroopRoleFunction.Shock, profile.Traits.Stun != null, troopId + " stun");
             // A warg archer is a beast rider by his mount, and carries an archer's two rows himself.
@@ -130,6 +147,6 @@ public class ShippedRoleEffectsTests
                 Assert.IsNull(demoralize, troopId + " demoralizes by his race alone");
         }
 
-        Assert.IsTrue(berserkers > 0 && shock > 0 && archers > 0, "the data has troops of the roles");
+        Assert.IsTrue(berserkers > 0 && shock > 0 && archers > 0 && spears > 0, "the data has troops of the roles");
     }
 }

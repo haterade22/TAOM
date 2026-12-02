@@ -209,6 +209,17 @@ public class CommandTrialRunTests
     }
 
     [TestMethod]
+    public void Close_PutsTheEnginesFormationSpeedLimiterBack()
+    {
+        Arm("out=E:/trial-out", "steps=roles_slow");
+        TaleWorlds.MountAndBlade.HumanAIComponent.FormationSpeedAdjustmentEnabled = false;
+
+        CommandTrialRun.Close();
+
+        Assert.IsTrue(TaleWorlds.MountAndBlade.HumanAIComponent.FormationSpeedAdjustmentEnabled, "a run that ends inside the charge without it never reaches the step's own restore");
+    }
+
+    [TestMethod]
     public void Reset_ClearsTheSwitch()
     {
         Arm("out=E:/trial-out", "steps=stamina_gate");

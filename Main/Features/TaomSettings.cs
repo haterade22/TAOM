@@ -472,7 +472,7 @@ public class TaomSettings : AttributeGlobalSettings<TaomSettings>
 
     [SettingPropertyGroup("{=taom_mcm_group_battle_balance}Battle Balance/{=taom_mcm_group_troop_roles}Troop Roles")]
     [SettingPropertyBool("{=taom_troop_roles_mcm_effects}Enable Role Effects", Order = 3, RequireRestart = false,
-        HintText = "{=taom_troop_roles_mcm_effects_hint}Some troops leave an effect on the men they hit. Berserkers make them bleed, and shock infantry dent their armour for every attacker. Archers and crossbowmen drain the morale of the men they shoot, and orcs, goblins and Uruks do so with their melee blows. Each hit adds to the effect up to a limit, and it ends a few seconds after the last hit. A shock infantryman with a mace can also knock a man down. You never bleed and your armour is never dented. Takes effect in the next battle.")]
+        HintText = "{=taom_troop_roles_mcm_effects_hint}Some troops leave an effect on the men they hit. Berserkers make them bleed, spearmen and pikemen a little, and shock infantry dent their armour for every attacker. Archers and crossbowmen drain the morale of the men they shoot, and orcs, goblins and Uruks do so with their melee blows. Each hit adds to the effect up to a limit, and it ends a few seconds after the last hit. A shock infantryman with a mace can also knock a man down. You never bleed and your armour is never dented. Takes effect in the next battle.")]
     public bool EnableRoleEffects { get; set; } = true;
 
     // --- Battle Balance / Troop Power ---

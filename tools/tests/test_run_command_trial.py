@@ -1363,7 +1363,7 @@ class BraceProbeStepTests(unittest.TestCase):
         rows = tuple(names[key] for key in re.findall(r"new SeatTrialStep\((\w+),", source))
         self.assertEqual(rows[-2:], trial.BRACE_STEPS)
         self.assertEqual(trial.BRACE_STEPS, ("brace_probe", "brace_probe_spear"))
-        self.assertEqual(trial.ROLES_STEPS, ("roles_battle", "roles_outnumbered", "roles_spears", "roles_screen") + trial.THOUSAND_STEPS + trial.DUEL_STEPS + trial.BRACE_STEPS)
+        self.assertEqual(trial.ROLES_STEPS, ("roles_battle", "roles_outnumbered", "roles_spears", "roles_screen") + trial.THOUSAND_STEPS + trial.DUEL_STEPS + trial.SLOW_STEPS + trial.BRACE_STEPS)
 
     def test_the_brace_row_has_a_handler_in_the_clients_script(self):
         source = (REPO / "Client" / "Features" / "TroopRoles" / "Trial" / "CommandTrialScript.Roles.cs").read_text(encoding="utf-8")
@@ -1500,7 +1500,7 @@ class RolesStepTests(unittest.TestCase):
         names = dict(re.findall(r'const string (\w+) = "(\w+)"', source))
         rows = tuple(names[key] for key in re.findall(r"new SeatTrialStep\((\w+),", source))
         self.assertEqual(rows, trial.ROLES_STEPS)
-        self.assertEqual(trial.ROLES_STEPS, ("roles_battle", "roles_outnumbered", "roles_spears", "roles_screen", "roles_thousand", "roles_thousand_off", "roles_duel", "brace_probe", "brace_probe_spear"))
+        self.assertEqual(trial.ROLES_STEPS, ("roles_battle", "roles_outnumbered", "roles_spears", "roles_screen", "roles_thousand", "roles_thousand_off", "roles_duel", "roles_slow", "brace_probe", "brace_probe_spear"))
 
     def test_every_roles_row_has_a_handler_in_the_clients_script(self):
         source = (REPO / "Client" / "Features" / "TroopRoles" / "Trial" / "CommandTrialScript.Roles.cs").read_text(encoding="utf-8")
@@ -1931,7 +1931,8 @@ class DuelStepTests(unittest.TestCase):
         self.assertEqual(trial.DUEL_STEPS, ("roles_duel",))
         at = rows.index("roles_thousand_off")
         self.assertEqual(rows[at + 1:at + 2], trial.DUEL_STEPS)
-        self.assertEqual(rows[at + 2:], trial.BRACE_STEPS)
+        self.assertEqual(rows[at + 2:at + 3], trial.SLOW_STEPS)
+        self.assertEqual(rows[at + 3:], trial.BRACE_STEPS)
 
     def test_the_duel_row_has_a_handler_in_the_clients_script(self):
         source = (REPO / "Client" / "Features" / "TroopRoles" / "Trial" / "CommandTrialScript.Roles.cs").read_text(encoding="utf-8")
@@ -2041,6 +2042,85 @@ class DuelStepTests(unittest.TestCase):
         heading = "The duel step and the duel runner"
         self.assertIn('"' + heading + '"', " ".join(trial.__doc__.split()))
         self.assertIn("### " + heading, (REPO / "docs" / "reference" / "unattended-game-runs.md").read_text(encoding="utf-8"))
+
+
+class RolesSlowStepTests(unittest.TestCase):
+    """The roles_slow probe (#1690): a MountSpeed slow on four groups of riders, two charges and a braking time. Known by name, left out of a run with no step list, run in a battle of its own beside enter at most,
+    and judged with the step's line; its other lines (slow_row, slow_brake, slow_refresh) carry no step name, so the judge never reads them as a step."""
+
+    RUN = ("roles_slow",)
+    ROWS_SOURCE = REPO / "Main" / "Features" / "TroopRoles" / "RolesTrialRows.cs"
+    FACTS = "rows=8 valid=8 enemy_min=62.3 brake_ms=250 refresh_count=60 refresh_p95_us=14.1"
+
+    def slow_log(self, line=None, extra=()):
+        return "\n".join([CLEAN_STAMP_LINE, line or pass_line("roles_slow", self.FACTS)] + list(extra) + [UNLOAD_LINE])
+
+    def test_the_slow_tuple_is_the_row_between_the_duel_and_the_brace_probes(self):
+        source = self.ROWS_SOURCE.read_text(encoding="utf-8")
+        names = dict(re.findall(r'const string (\w+) = "(\w+)"', source))
+        rows = tuple(names[key] for key in re.findall(r"new SeatTrialStep\((\w+),", source))
+        self.assertEqual(trial.SLOW_STEPS, ("roles_slow",))
+        self.assertEqual(rows, trial.ROLES_STEPS)
+        at = rows.index("roles_duel")
+        self.assertEqual(rows[at + 1:at + 2], trial.SLOW_STEPS)
+        self.assertEqual(rows[at + 2:], trial.BRACE_STEPS)
+
+    def test_the_slow_row_has_a_handler_in_the_clients_script(self):
+        folder = REPO / "Client" / "Features" / "TroopRoles" / "Trial"
+        self.assertIn("into[RolesTrialRows.Slow] = s => s.RolesSlow();", (folder / "CommandTrialScript.Roles.cs").read_text(encoding="utf-8"))
+        self.assertIn("IEnumerable<Verdict> RolesSlow()", (folder / "CommandTrialScript.RolesSlow.cs").read_text(encoding="utf-8"))
+
+    def test_the_slow_step_is_known_and_is_not_in_the_default_list(self):
+        self.assertIn("roles_slow", trial.KNOWN_STEPS)
+        self.assertNotIn("roles_slow", trial.STEPS)
+        self.assertNotIn("roles_slow", trial.normalised_steps(None))
+        self.assertEqual(len(set(trial.KNOWN_STEPS)), len(trial.KNOWN_STEPS), "no step name is shared by two features")
+
+    def test_the_slow_step_alone_or_beside_enter_is_accepted_in_the_tables_order(self):
+        self.assertEqual(trial.normalised_steps(" Roles_Slow "), self.RUN)
+        self.assertEqual(trial.normalised_steps("roles_slow,enter"), ("enter", "roles_slow"))
+
+    def test_the_slow_step_cannot_share_a_battle_with_another_roles_step(self):
+        for text in ("roles_slow,roles_screen", "roles_screen,roles_slow", "roles_slow,roles_duel", "brace_probe,roles_slow", "enter,roles_slow,roles_battle"):
+            with self.subTest(steps=text):
+                with self.assertRaisesRegex(ValueError, "roles steps each run in a battle of their own.*roles_slow"):
+                    trial.normalised_steps(text)
+
+    def test_the_slow_step_beside_another_features_step_is_refused(self):
+        for text in ("enter,fly,roles_slow", "roles_slow,hero_falls", "roles_slow,stamina_gate", "warg_gaits,enter,roles_slow", "advance_throwers,roles_slow"):
+            with self.subTest(steps=text):
+                with self.assertRaises(ValueError):
+                    trial.normalised_steps(text)
+
+    def test_the_help_and_the_arm_text_carry_the_slow_step(self):
+        action = next(a for a in trial.build_parser()._actions if a.dest == "steps")
+        self.assertIn("roles_slow", action.help)
+        known = SimpleNamespace(scene="battle_terrain_a", live_limit=420, steps="roles_slow")
+        self.assertIn(("steps", "roles_slow"), trial.arm_pairs(known, "E:/out"))
+
+    def test_a_slow_run_that_passes_exits_zero_with_its_other_lines_beside_the_step_line(self):
+        written = (REPO / "TAOM.Tests" / "Features" / "TroopRoles" / "SlowTrialRulesTests.cs").read_text(encoding="utf-8")
+        lines = re.findall(r'"(\[SeatTrial\] slow_\w+ [^"]*)"', written)
+        self.assertEqual({line.split()[1] for line in lines}, {"slow_write", "slow_rest", "slow_row", "slow_brake", "slow_refresh"})
+        rows = ["[2026-11-04 10:01:00] [INFO] " + line for line in lines]
+        code, why = judge(FINAL, None, self.slow_log(extra=rows), steps=self.RUN)
+        self.assertEqual(code, 0, why)
+        self.assertIn("1 steps with a PASS line", why)
+
+    def test_a_slow_run_with_no_line_for_the_step_fails_and_names_it(self):
+        code, why = judge(FINAL, None, "\n".join([CLEAN_STAMP_LINE, UNLOAD_LINE]), steps=self.RUN)
+        self.assertEqual(code, 1)
+        self.assertIn("roles_slow", why)
+
+    def test_a_failed_slow_step_fails_the_run_and_names_the_step(self):
+        line = fail_line("roles_slow", "why=row_invalid phase=limiter_off group=3 rows=8 valid=7")
+        code, why = judge(FINAL, None, self.slow_log(line=line), steps=self.RUN)
+        self.assertEqual(code, 1)
+        self.assertIn("roles_slow", why)
+
+    def test_the_docs_list_the_slow_step_with_its_command(self):
+        doc = (REPO / "docs" / "reference" / "unattended-game-runs.md").read_text(encoding="utf-8")
+        self.assertIn("python tools/run_command_trial.py --steps roles_slow", doc)
 
 
 class MeshProbeStepTests(unittest.TestCase):

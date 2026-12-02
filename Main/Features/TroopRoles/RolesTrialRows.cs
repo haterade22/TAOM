@@ -32,6 +32,9 @@ internal static class RolesTrialRows
     /// <summary>The step of #1670 that fights one troop against another for the balance runs: the ids and the counts come from the arm file, both sides charge, and one line holds the numbers.</summary>
     internal const string Duel = "roles_duel";
 
+    /// <summary>The probe of #1690: sixty riders of the screen step's army in four groups get a MountSpeed slow of 0, 20, 30 and 50 percent, charge twice and are timed, to learn whether and from what percent a slowed AI mount runs visibly slower.</summary>
+    internal const string Slow = "roles_slow";
+
     /// <summary>
     /// The step of #1652 slice 10, an experiment: forty pikemen without shields hold a line against forty riders while twelve of them are asked, through their AI input, to brace, and the counts show
     /// whether the engine keeps an AI soldier braced. It changes no gameplay outside the trial.
@@ -54,6 +57,7 @@ internal static class RolesTrialRows
         new SeatTrialStep(Thousand, Array.Empty<string>(), ThousandTrialRules.BudgetSeconds),
         new SeatTrialStep(ThousandOff, Array.Empty<string>(), ThousandTrialRules.BudgetSeconds),
         new SeatTrialStep(Duel, Array.Empty<string>(), DuelTrialRules.BudgetSeconds),
+        new SeatTrialStep(Slow, Array.Empty<string>(), SlowTrialRules.BudgetSeconds),
         new SeatTrialStep(BraceProbe, Array.Empty<string>(), BraceProbeTrialRules.BudgetSeconds),
         new SeatTrialStep(BraceProbeSpear, Array.Empty<string>(), BraceProbeTrialRules.BudgetSeconds),
     };
@@ -87,6 +91,12 @@ internal static class RolesTrialRows
 
     /// <summary>True when the step list names the screen step (60 riders against 40 spearmen and 30 archers).</summary>
     internal static bool ScreenNamedIn(string? steps) => Names(steps).Contains(Screen);
+
+    /// <summary>True when the step list names the slow probe (the screen step's 60 riders against its AI side).</summary>
+    internal static bool SlowNamedIn(string? steps) => Names(steps).Contains(Slow);
+
+    /// <summary>True when the step list names a step that fields the screen step's armies and swaps its cultures: the screen step and the slow probe.</summary>
+    internal static bool ScreenArmiesNamedIn(string? steps) => ScreenNamedIn(steps) || SlowNamedIn(steps);
 
     /// <summary>True when the step list names either thousand-soldier step (500 against 500): both field the same armies and need the whole field at the start.</summary>
     internal static bool ThousandNamedIn(string? steps) => Names(steps).Any(name => name == Thousand || name == ThousandOff);
