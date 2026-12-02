@@ -39,6 +39,7 @@ public class SubModule : MBSubModuleBase
     public SubModule()
     {
         GameVersionNotice.ShowOnceIfMismatched();
+        SettingsFileNotice.ShowOnceIfUnreadable();
         Dinen.InstallIfEditor();
     }
 
