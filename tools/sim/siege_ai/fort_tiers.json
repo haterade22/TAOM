@@ -1,0 +1,265 @@
+{
+  "empire_w": {
+    "crown": ["town_EW1"],
+    "key": ["town_EW4", "town_EW5", "town_EW2"],
+    "reasons": {
+      "town_EW1": "Minas Tirith, the capital (realms_titles.xml capital attribute)",
+      "town_EW4": "Pelargir, the great port of Lebennin",
+      "town_EW5": "Dol Amroth, seat of the Prince of Dol Amroth",
+      "town_EW2": "West Osgiliath, the Anduin crossing that faces Minas Morgul"
+    }
+  },
+  "vlandia": {
+    "crown": ["town_V1", "town_V2"],
+    "key": ["town_V3", "town_V7"],
+    "reasons": {
+      "town_V1": "Edoras, Meduseld, the king's seat",
+      "town_V2": "Helm's Deep, the Hornburg and Rohan's refuge; crown by the maintainer's decision",
+      "town_V3": "Aldburg, the seat of the Eastfold",
+      "town_V7": "Grimslade, the Westfold town that faces Isengard"
+    }
+  },
+  "isengard": {
+    "crown": ["town_isengard"],
+    "key": ["castle_orthanc_gate", "castle_I1"],
+    "reasons": {
+      "town_isengard": "Orthanc, Saruman's tower and Isengard's only town",
+      "castle_orthanc_gate": "Orthanc Gate, the gate of the Ring of Isengard",
+      "castle_I1": "Nan Angranost, the front against Rohan's Westfold"
+    }
+  },
+  "empire_s": {
+    "crown": ["town_ES1"],
+    "key": ["town_ES2", "town_ES3", "castle_ES1"],
+    "reasons": {
+      "town_ES1": "Barad-dur, Sauron's tower; crown by the maintainer's decision (the game's home settlement is Seregost)",
+      "town_ES2": "Minas Morgul, the host that faces Osgiliath",
+      "town_ES3": "Durthang, the north-west hold over Udun that faces Cair Andros",
+      "castle_ES1": "The Morannon, the Black Gate"
+    }
+  },
+  "khuzait": {
+    "crown": ["town_RU1"],
+    "key": ["town_RU7", "town_RU4"],
+    "reasons": {
+      "town_RU1": "Mistrand, the kingdom's home settlement",
+      "town_RU7": "Khundol, joint highest town prosperity (4,000) and the town nearest Gondor",
+      "town_RU4": "Urushban, the town nearest the Free front"
+    }
+  },
+  "aserai": {
+    "crown": ["town_A1"],
+    "key": ["town_A4", "town_A2"],
+    "reasons": {
+      "town_A1": "Korb Taskral, the kingdom's home settlement",
+      "town_A4": "Chelkara, the highest town prosperity (4,990)",
+      "town_A2": "Kes Marzuk, the town nearest Gondor"
+    }
+  },
+  "shaghana": {
+    "crown": ["town_A6"],
+    "key": ["town_A10"],
+    "reasons": {
+      "town_A6": "Zajana, the kingdom's home settlement",
+      "town_A10": "Khanag Gur, second in production"
+    }
+  },
+  "abanissa": {
+    "crown": ["town_A14"],
+    "key": ["town_A9", "town_A12"],
+    "reasons": {
+      "town_A14": "Damudur, the kingdom's home settlement",
+      "town_A9": "Charganpata, the top producing town",
+      "town_A12": "Jiret, the town that faces Shaghana"
+    }
+  },
+  "umbar": {
+    "crown": ["town_U1"],
+    "key": ["town_U2"],
+    "reasons": {
+      "town_U1": "Umbar, the haven of the Corsairs",
+      "town_U2": "Jax Phanal, the other town"
+    }
+  },
+  "battania": {
+    "crown": ["town_K1"],
+    "key": ["town_K3", "town_K4"],
+    "reasons": {
+      "town_K1": "Sturlurtsa Khand, the kingdom's home settlement, the top producing town, walls 3",
+      "town_K3": "Arduvar, the highest town prosperity (4,160), walls 3",
+      "town_K4": "Yanuk Anle, the town that faces Rhun"
+    }
+  },
+  "empire": {
+    "crown": ["town_EN2"],
+    "key": ["town_EN1", "town_EN3"],
+    "reasons": {
+      "town_EN2": "Carreglyn, the kingdom's home settlement",
+      "town_EN1": "Galtrev, one of Dunland's two other towns",
+      "town_EN3": "Lhan Tarren, one of Dunland's two other towns"
+    }
+  },
+  "erebor": {
+    "crown": ["town_E1"],
+    "key": ["town_E2", "town_E3"],
+    "reasons": {
+      "town_E1": "Erebor, the Lonely Mountain",
+      "town_E2": "Jarnfast, the top producing fort",
+      "town_E3": "Skarhald, the town that faces Rhun"
+    }
+  },
+  "sturgia": {
+    "crown": ["town_S1"],
+    "key": ["town_S4", "town_S2"],
+    "reasons": {
+      "town_S1": "Dale, the city of the Bardings",
+      "town_S4": "Liutburg, the top producing town",
+      "town_S2": "Stranding, the town that faces Dol Guldur"
+    }
+  },
+  "eredluin": {
+    "crown": ["town_EL3"],
+    "key": ["town_EL1", "town_EL2"],
+    "reasons": {
+      "town_EL3": "Thorin's Halls, the seat of Durin's folk in exile",
+      "town_EL1": "Belegost, the old dwarf city that faces Blue Craig",
+      "town_EL2": "Nogrod, the old dwarf city"
+    }
+  },
+  "lindon": {
+    "crown": ["town_LN1"],
+    "key": ["town_LN2", "town_LN3"],
+    "reasons": {
+      "town_LN1": "Mithlond, the Grey Havens",
+      "town_LN2": "Harlond, the southern haven",
+      "town_LN3": "Forlond, the northern haven"
+    }
+  },
+  "rivendell": {
+    "crown": ["town_R1"],
+    "key": ["castle_R2", "castle_R5"],
+    "reasons": {
+      "town_R1": "Rivendell, Imladris's only town",
+      "castle_R2": "Hithaegrist, the castle that faces the Moria orcs",
+      "castle_R5": "Fennas Drunin, the castle that faces Rhudaur and the Moria orcs"
+    }
+  },
+  "lothlorien": {
+    "crown": ["town_L1"],
+    "key": ["castle_L1"],
+    "reasons": {
+      "town_L1": "Caras Galadhon, Lorien's only town",
+      "castle_L1": "Cerin Amroth, the top castle, facing the Moria orcs at Hollin Gate"
+    }
+  },
+  "mirkwood": {
+    "crown": ["town_M1"],
+    "key": ["town_M2"],
+    "reasons": {
+      "town_M1": "Felegoth, Thranduil's halls",
+      "town_M2": "Caras Laerolin, the other town"
+    }
+  },
+  "arthedain": {
+    "crown": ["town_AN2"],
+    "key": ["town_AN1", "town_AN3"],
+    "reasons": {
+      "town_AN2": "Fornost Erain, the old capital",
+      "town_AN1": "Annuminas, the first city of Arnor",
+      "town_AN3": "Bree, the crossroads"
+    }
+  },
+  "cardolan": {
+    "crown": ["town_CA2"],
+    "key": ["town_CA1", "castle_CA2"],
+    "reasons": {
+      "town_CA2": "Caras Gorthad, the kingdom's home settlement",
+      "town_CA1": "Tharbad, the Greyflood crossing",
+      "castle_CA2": "Sarn Ford, the Brandywine ford"
+    }
+  },
+  "rhudaur": {
+    "crown": ["town_RH1"],
+    "key": ["castle_RH1"],
+    "reasons": {
+      "town_RH1": "Cameth Brin, Rhudaur's only town",
+      "castle_RH1": "Egladil, the castle that faces Imladris"
+    }
+  },
+  "anduinvale": {
+    "crown": ["town_AV1"],
+    "key": ["town_AV2", "castle_AV1"],
+    "reasons": {
+      "town_AV1": "Beorn's Hall, the seat of the Beornings",
+      "town_AV2": "Old Ford, the Anduin crossing",
+      "castle_AV1": "Carrock, the Anduin crossing"
+    }
+  },
+  "angaladh": {
+    "crown": ["town_AND1"],
+    "key": ["castle_AND3"],
+    "reasons": {
+      "town_AND1": "Woodmen-town, Angaladh's only town",
+      "castle_AND3": "Forest Gate, the castle that faces Torech Emel"
+    }
+  },
+  "dorwinion": {
+    "crown": ["town_DO2"],
+    "key": ["town_DO1", "town_DO3"],
+    "reasons": {
+      "town_DO2": "Vineholm, the crown",
+      "town_DO1": "Redwater, one of the two other towns",
+      "town_DO3": "Seagate, one of the two other towns"
+    }
+  },
+  "southrhovanion": {
+    "crown": ["town_SRH2"],
+    "key": ["town_SRH1"],
+    "reasons": {
+      "town_SRH2": "Vidugard, the kingdom's home settlement",
+      "town_SRH1": "Southwood, the town that faces Dol Guldur"
+    }
+  },
+  "gundabad": {
+    "crown": ["town_G1"],
+    "key": ["town_G3", "town_G2"],
+    "reasons": {
+      "town_G1": "Mount Gundabad, the orc seat",
+      "town_G3": "Carn Dum, Angmar's seat",
+      "town_G2": "Mount Gram, the town that faces Imladris"
+    }
+  },
+  "mistymountainorcs": {
+    "crown": ["town_MM1"],
+    "key": ["town_MM2", "town_MM3"],
+    "reasons": {
+      "town_MM1": "Eastern Moria, the crown",
+      "town_MM2": "Western Moria, one of the two other towns",
+      "town_MM3": "Nanduhirion, the Dimrill Dale, one of the two other towns"
+    }
+  },
+  "dolguldur": {
+    "crown": ["town_DG1"],
+    "key": ["castle_DG1", "castle_DG3"],
+    "reasons": {
+      "town_DG1": "Dol Guldur, the Necromancer's hill and the only town",
+      "castle_DG1": "Amon Angened, the castle that faces Lorien",
+      "castle_DG3": "Burzkala, the castle that faces Dale and South Rhovanion"
+    }
+  },
+  "bluecraig": {
+    "crown": ["town_GBC1"],
+    "key": ["town_GBC2"],
+    "reasons": {
+      "town_GBC1": "Blue Craig, the crown",
+      "town_GBC2": "Luinkrag, the town that faces Forochel"
+    }
+  },
+  "goblin": {
+    "crown": ["town_GT1"],
+    "key": [],
+    "reasons": {
+      "town_GT1": "Goblin Town, the realm's only fort"
+    }
+  }
+}
