@@ -76,6 +76,14 @@ switch on and off during the mission [TAOM, Helm's Deep `scene.xscene`]: `OnWall
 the ladders), `NavigationMeshId` and `NavigationMeshIdToDisableOnOpen` (500, 501, 521 on the gate), and a wall
 segment's `_properGround..`, `_underDebris..`, `_overDebris..` and `_onSolidWall..NavmeshID` set (100, 200, 122, 222).
 
+**A face's `flags` field is its scene-level mask**, in the bits of the scene's own `<levels>` list (bit set = the face is in
+that level; an untouched face has the high bits set, so it reads as a negative number). Evidence: `empire_castle_b` holds
+29,823 faces with exactly `level_1` and `civilian`, 29,198 with `level_1` and `siege`, and the same for levels 2 and 3;
+Helm's Deep holds one navmesh without `siege` (ids 0, 1, 2) and one without `civilian` (ids 0, 1 and the siege ids) on
+the same ground. The native face lookup filters on the mask (v1.5.7 native decompile, 2026-12-02). So a route or a
+coverage test must read one mode at a time. The `b` byte is not a level: it is set only on the ladder faces, which
+TaleWorlds asks to be one-directional; that reading is not verified.
+
 Two faces that name the same edge index are neighbours, and a group of faces that shares no edge with the rest is an
 **island**. Agents cannot path from one island to another. An island count from the file takes every face group as
 walkable; what a mission's start state disables is not in the file.
