@@ -20,6 +20,11 @@ public class TroopRoleDescriber
 {
     private const float MaxShown = 100000f;
 
+    private static readonly ulong MissileMask = Bit(WeaponClass.Bow) | Bit(WeaponClass.Crossbow) | Bit(WeaponClass.Sling) | Bit(WeaponClass.Stone) | Bit(WeaponClass.ThrowingAxe)
+        | Bit(WeaponClass.ThrowingKnife) | Bit(WeaponClass.Javelin);
+
+    private static readonly ulong ShieldMask = Bit(WeaponClass.SmallShield) | Bit(WeaponClass.LargeShield);
+
     private static readonly ulong PolearmMask = Bit(WeaponClass.OneHandedPolearm) | Bit(WeaponClass.TwoHandedPolearm) | Bit(WeaponClass.LowGripPolearm);
 
     private readonly TroopRoleResolver _resolver;
@@ -65,7 +70,9 @@ public class TroopRoleDescriber
                 .SetTextVariable("PERCENT", Whole(traits.ShieldBreakPercent)));
         AddBonus(lines, traits.BonusVs);
         AddMight(lines, traits.Might);
-        AddPoison(lines, traits.Poison);
+        AddPoison(lines, (troop.WeaponClasses & MissileMask) != 0UL ? traits.Poison : null);
+        if (_settings.RoleEffectsEnabled)
+            AddEffects(lines, traits, troop.WeaponClasses);
         AddSetSpear(lines, traits.SetSpear);
         AddReach(lines, traits.Reach);
         foreach (var rule in traits.WeakTo)
@@ -77,7 +84,7 @@ public class TroopRoleDescriber
         AddShockResist(lines, traits.ShockResist);
         AddResistLine(lines, traits.PoisonPercent,
             "{=taom_troop_trait_resist_poison}Resists poison: {PERCENT}% less damage", "{=taom_troop_trait_resist_poison_weak}Weak to poison: takes {PERCENT}% more damage");
-        if (traits.MissileWardChance > 0f)
+        if (traits.MissileWardChance > 0f && (troop.WeaponClasses & ShieldMask) != 0UL)
             lines.Add(new TextObject("{=taom_troop_trait_ward}Missile ward: {PERCENT}% chance to turn a missile with shield in hand")
                 .SetTextVariable("PERCENT", Whole(traits.MissileWardChance * 100f)));
         if (traits.ArmorPiercingShare > 0f)
@@ -385,8 +392,27 @@ public class TroopRoleDescriber
         var seconds = Whole(poison.Seconds);
         if (seconds > 0 && poison.DamagePerSecond > 0f)
             lines.Add(new TextObject("{=taom_troop_trait_poison}Poisoned missiles: {DPS} damage a second for {SECONDS} s")
-                .SetTextVariable("DPS", Math.Min(MaxShown, poison.DamagePerSecond).ToString("0.#", CultureInfo.InvariantCulture)).SetTextVariable("SECONDS", seconds));
+                .SetTextVariable("DPS", OneDecimal(poison.DamagePerSecond)).SetTextVariable("SECONDS", seconds));
     }
+
+    /// <summary>
+    /// The role effects (#1690): the bleed, the dent and the stun, shown only while the Role Effects option is on. The steps and caps have at most one decimal, because a
+    /// culture's tier makes fractions of them (a legendary bleed is 1.5 up to 7.5). The stun shows only for a troop whose kit has one of its weapons: most shock troops have none.
+    /// </summary>
+    private static void AddEffects(List<TextObject> lines, TroopTraits traits, ulong weaponClasses)
+    {
+        if (traits.Bleed != null)
+            lines.Add(new TextObject("{=taom_troop_trait_bleed}Bleeding wounds: each melee hit costs the man {STEP} health a second for {SECONDS} s, and more hits raise it to {CAP} a second")
+                .SetTextVariable("STEP", OneDecimal(traits.Bleed.Step)).SetTextVariable("CAP", OneDecimal(traits.Bleed.Cap)).SetTextVariable("SECONDS", Whole(traits.Bleed.Seconds)));
+        if (traits.Sunder != null)
+            lines.Add(new TextObject("{=taom_troop_trait_sunder}Dents armour: each melee hit takes {STEP}% of the man's armour for {SECONDS} s, and more hits raise it to {CAP}%. Every attacker gains by it")
+                .SetTextVariable("STEP", OneDecimal(traits.Sunder.Step)).SetTextVariable("CAP", OneDecimal(traits.Sunder.Cap)).SetTextVariable("SECONDS", Whole(traits.Sunder.Seconds)));
+        if (((traits.Stun?.WeaponClassMask ?? 0UL) & weaponClasses) != 0UL && Whole(traits.Stun!.Chance * 100f) > 0)
+            lines.Add(new TextObject("{=taom_troop_trait_stun}Stun: a {PERCENT}% chance that a hard hit with a mace or a hammer knocks a man down")
+                .SetTextVariable("PERCENT", Whole(traits.Stun!.Chance * 100f)));
+    }
+
+    private static string OneDecimal(float value) => Math.Min(MaxShown, value).ToString("0.#", CultureInfo.InvariantCulture);
 
     /// <summary>A still spearman's set spear (#1652 slice 10): one line, naming the damage and the chance to rear the mount when both round to a whole percent above zero, and the one that does when only one does.</summary>
     private static void AddSetSpear(List<TextObject> lines, SetSpearTrait? set)

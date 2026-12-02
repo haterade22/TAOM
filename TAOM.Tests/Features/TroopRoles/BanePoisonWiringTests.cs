@@ -131,9 +131,9 @@ public class BanePoisonWiringTests
     }
 
     [TestMethod]
-    public void NoteScoreHit_OnlyPostsAHit_ItNeverWritesAHealthOrARegisteredBlow()
+    public void NotePoison_OnlyPostsAHit_ItNeverWritesAHealthOrARegisteredBlow()
     {
-        var body = MethodBody(Source(PoisonHookPath), "public static void NoteScoreHit(");
+        var body = MethodBody(Source(PoisonHookPath), "private static void NotePoison(");
 
         StringAssert.Contains(body, "runtime.Poison.Post(victim, victim.Index, poison!.DamagePerSecond, poison.Seconds);");
         Assert.IsFalse(Regex.IsMatch(body, @"\.Health\s*[-+]?="), "the callback runs on a thread native chooses: it posts, the main thread writes");
@@ -142,16 +142,28 @@ public class BanePoisonWiringTests
     }
 
     [TestMethod]
-    public void NoteScoreHit_TestsTheGateAndTheMissileBeforeItReadsAProfile_SoAMeleeHitLeavesAtOnce()
+    public void NoteScoreHit_TestsTheGateFirst_ThenHandsAMissileToThePoison_AndAMeleeHitToTheEffectsOnlyWhileTheyAreOn()
     {
         var body = MethodBody(Source(PoisonHookPath), "public static void NoteScoreHit(");
 
         var live = body.IndexOf("!runtime.Live");
-        var missile = body.IndexOf("!collision.IsMissile");
+        var missile = body.IndexOf("if (collision.IsMissile)");
+        var poison = body.IndexOf("NotePoison(runtime,");
+        var effects = body.IndexOf("else if (runtime.EffectsLive)");
+        var melee = body.IndexOf("NoteMeleeHit(runtime,");
+        Assert.IsTrue(live >= 0 && missile > live && poison > missile && effects > poison && melee > effects);
+        Assert.IsFalse(body.Contains("ProfileOf"), "no profile is read before the route is known");
+    }
+
+    [TestMethod]
+    public void NotePoison_ReadsTheProfile_ThenTheRules_ThenTheEngine()
+    {
+        var body = MethodBody(Source(PoisonHookPath), "private static void NotePoison(");
+
         var profile = body.IndexOf("runtime.ProfileOf(attacker.Character)");
         var rules = body.IndexOf("PoisonRules.Applies(poison, true, isBlocked || collision.AttackBlockedWithShield, damagedHp, victim.IsMount, isSiegeEngineHit)");
         var enemy = body.IndexOf("attacker.IsEnemyOf(victim)");
-        Assert.IsTrue(live >= 0 && missile > live && profile > missile && rules > profile && enemy > rules, "gate, missile, profile, rules, then the engine reads");
+        Assert.IsTrue(profile >= 0 && rules > profile && enemy > rules, "profile, rules, then the engine reads");
         StringAssert.Contains(body, "victim.IsHuman");
         StringAssert.Contains(body, "victim.Health >= 1f");
         StringAssert.Contains(body, "CustomAttacksUtils.IsRegisteringSyntheticBlow");
@@ -175,7 +187,8 @@ public class BanePoisonWiringTests
     {
         var source = Source(RunnerPath);
 
-        StringAssert.Contains(source, "AgentSlotIdentity.IsCurrentOccupant(agent) && DreadAgentGate.CanAffect(agent) && agent.CurrentMortalityState == Agent.MortalityState.Mortal");
+        StringAssert.Contains(source,
+            "AgentSlotIdentity.IsCurrentOccupant(agent) && DreadAgentGate.CanAffect(agent) && !agent.IsMainAgent && agent.CurrentMortalityState == Agent.MortalityState.Mortal");
     }
 
     [TestMethod]
@@ -193,14 +206,14 @@ public class BanePoisonWiringTests
     }
 
     [TestMethod]
-    public void TheTicker_RunsThePoisonEveryFrame_AfterTheSwayAndBeforeTheTwoHertzGate()
+    public void TheTicker_RunsTheSwayBeforeTheTwoHertzGate_AndThePoisonInTheTickThatRunsInEveryMode()
     {
-        var body = MethodBody(Source(TickerPath), "public void Tick(Mission mission, float now)");
+        var battle = MethodBody(Source(TickerPath), "public void Tick(Mission mission, float now)");
+        var sway = battle.IndexOf("_sway.Tick(mission, now)");
+        Assert.IsTrue(sway >= 0 && battle.IndexOf("now < _next") > sway);
+        Assert.IsFalse(battle.Contains("_poison"), "one tick a frame");
 
-        var sway = body.IndexOf("_sway.Tick(mission, now)");
-        var poison = body.IndexOf("_poison.Tick(now)");
-        var gate = body.IndexOf("now < _next");
-        Assert.IsTrue(sway >= 0 && poison > sway && gate > poison);
+        StringAssert.Contains(MethodBody(Source(TickerPath), "public void TickHits(float now)"), "_poison.Tick(now);");
     }
 
     [TestMethod]

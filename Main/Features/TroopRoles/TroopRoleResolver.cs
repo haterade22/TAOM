@@ -47,6 +47,18 @@ public class TroopRoleResolver
     /// <summary>True when some culture has a sway row (#1652 slices 5 and 6): the sway runner does nothing at all without one.</summary>
     public bool HasAnySway => _configProvider.GetConfig().HasAnySway;
 
+    /// <summary>True when any row of the data names a bleed, a sunder or a stun (#1690). It walks every row, so it is asked once, when a mission's gate opens.</summary>
+    public bool HasAnyEffect
+    {
+        get
+        {
+            foreach (var set in AllSets(_configProvider.GetConfig()))
+                if (set.Bleed != null || set.Sunder != null || set.Stun != null)
+                    return true;
+            return false;
+        }
+    }
+
     /// <summary>True when some culture's sway names a leader loss, so a general's fall is worth one pass over his team.</summary>
     public bool HasAnyLeaderLoss => _configProvider.GetConfig().HasAnyLeaderLoss;
 

@@ -28,6 +28,8 @@ public sealed class TroopRoleTelemetry
     private long _driftMilli;
     private long _swayTotalTicks;
     private long _swaySlowestTicks;
+    private long _effectTotalTicks;
+    private long _effectSlowestTicks;
     private bool _rangeProbed;
     private bool _rangeOwed;
     private bool _rangeGained;
@@ -82,7 +84,11 @@ public sealed class TroopRoleTelemetry
         Ram,
         MountWeak,
         ShieldBreaks,
-        Last = ShieldBreaks,
+        Sundered,
+        StunRolls,
+        StunsWon,
+        Stuns,
+        Last = Stuns,
     }
 
     /// <summary>The key of this mission's check lines: each battle writes its own.</summary>
@@ -170,6 +176,29 @@ public sealed class TroopRoleTelemetry
         Interlocked.Add(ref _swayTotalTicks, ticks);
         if (ticks > Interlocked.Read(ref _swaySlowestTicks))
             Interlocked.Exchange(ref _swaySlowestTicks, ticks);
+    }
+
+    /// <summary>The role effects' work of one frame that had some, in stopwatch ticks (#1690). Main thread only, as the sway's.</summary>
+    public void NoteEffectFrame(long ticks)
+    {
+        if (ticks < 0)
+            return;
+        Interlocked.Add(ref _effectTotalTicks, ticks);
+        if (ticks > Interlocked.Read(ref _effectSlowestTicks))
+            Interlocked.Exchange(ref _effectSlowestTicks, ticks);
+    }
+
+    /// <summary>A blow met less armour because its victim was dented (#1690).</summary>
+    public void CountSundered() => Count(Counter.Sundered);
+
+    /// <summary>A stun roll (#1690): whether it won, and whether the blow was also hard enough to knock the man down.</summary>
+    public void CountStunRoll(bool won, bool stunned)
+    {
+        Count(Counter.StunRolls);
+        if (won)
+            Count(Counter.StunsWon);
+        if (stunned)
+            Count(Counter.Stuns);
     }
 
     /// <summary>
@@ -345,6 +374,12 @@ public sealed class TroopRoleTelemetry
             Knockdowns = Read(Counter.Knockdowns),
             Pierced = Read(Counter.Pierced),
             ShieldBreaks = Read(Counter.ShieldBreaks),
+            Sundered = Read(Counter.Sundered),
+            StunRolls = Read(Counter.StunRolls),
+            StunsWon = Read(Counter.StunsWon),
+            Stuns = Read(Counter.Stuns),
+            EffectSlowestMs = Interlocked.Read(ref _effectSlowestTicks) * 1000.0 / Stopwatch.Frequency,
+            EffectTotalMs = Interlocked.Read(ref _effectTotalTicks) * 1000.0 / Stopwatch.Frequency,
             MarksmanPasses = Read(Counter.Marksman),
             RangeProbed = _rangeProbed,
             RangeBefore = _rangeBefore,
@@ -368,6 +403,8 @@ public sealed class TroopRoleTelemetry
         Interlocked.Exchange(ref _driftMilli, 0);
         Interlocked.Exchange(ref _swayTotalTicks, 0);
         Interlocked.Exchange(ref _swaySlowestTicks, 0);
+        Interlocked.Exchange(ref _effectTotalTicks, 0);
+        Interlocked.Exchange(ref _effectSlowestTicks, 0);
         Volatile.Write(ref _formationGate, (int)PlayerFormationGate.Unknown);
         _rangeProbed = _rangeGained = _rangeOwed = false;
         _rangeBefore = _rangeAfter = _rangePercent = _rangeSpread = _rangeSpeed = 0f;

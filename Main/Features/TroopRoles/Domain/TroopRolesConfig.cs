@@ -174,6 +174,27 @@ public sealed class ShieldBreakRow
     public float DamagePercent { get; set; }
 }
 
+/// <summary>
+/// bleed and sunder (#1690): an effect of the troop's melee hits that stacks on the victim. A hit adds <see cref="Step"/> up to <see cref="Cap"/> and keeps the stack for
+/// <see cref="Seconds"/>. The unit of the first two is the effect's: health a second for a bleed, percent of armour for a sunder. Both are scaled, the seconds never.
+/// </summary>
+public sealed class StackRow
+{
+    public float Step { get; set; }
+
+    public float Cap { get; set; }
+
+    public float Seconds { get; set; }
+}
+
+/// <summary>stun (#1690): the chance, 0 to 1, that a melee blow of the troop with one of the named weapon classes knocks a man on foot down. The merged chance is held to <see cref="EffectLimits.StunChanceMax"/>.</summary>
+public sealed class StunRow
+{
+    public float Chance { get; set; }
+
+    public List<string>? WeaponClasses { get; set; }
+}
+
 /// <summary>The traits one row names. A trait the row does not name is null, which is what lets an override replace by name.</summary>
 public sealed class TraitSet
 {
@@ -221,6 +242,15 @@ public sealed class TraitSet
 
     /// <summary>shieldBreak (#1675): what a melee blow does to a shield that blocks it. Baked only. Null when the row names none; an override that names it replaces the base's whole.</summary>
     public ShieldBreakRow? ShieldBreak { get; set; }
+
+    /// <summary>bleed (#1690): what a melee hit leaves on the man hit. Baked only. Null when the row names none; an override that names it replaces the base's whole.</summary>
+    public StackRow? Bleed { get; set; }
+
+    /// <summary>sunder (#1690): the armour a melee hit takes from the man hit, for every attacker. Baked only. Null when the row names none; an override that names it replaces the base's whole.</summary>
+    public StackRow? Sunder { get; set; }
+
+    /// <summary>stun (#1690): the chance of a blunt weapon to knock a man down. Baked only. Null when the row names none; an override that names it replaces the base's whole.</summary>
+    public StunRow? Stun { get; set; }
 }
 
 /// <summary>

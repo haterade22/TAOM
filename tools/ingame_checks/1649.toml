@@ -1,6 +1,6 @@
 # In-game checks for #1649 (troop roles), read by tools/ingame_verdict.py.
 # The lines come from Main/Features/TroopRoles/TroopRoleChecks.cs: "armed" at a mission's first tick, the other
-# seventeen at its end, only when the gate was open. The key is the mission's serial, so each battle writes its own lines.
+# twenty-one at its end, only when the gate was open. The key is the mission's serial, so each battle writes its own lines.
 # armed: pass when the mission runs the role rules; skip reason=toggle-off with Enable Troop Roles off,
 #   reason=gate-closed in a mission that is not eligible, reason=no-rows when the data files hold no row.
 #   profiles= is the number of data rows (troops, races and overrides), not the soldiers in the battle.

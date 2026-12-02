@@ -1,0 +1,443 @@
+using System.Collections.Generic;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+using TAOM.Features.MissionPerf;
+using TAOM.Features.TroopRoles.Domain;
+
+// The effects a hit leaves behind (#1690): a hit is posted from any thread, the main thread moves it into the victim's stacks, pays the bleed once a second and
+// gives the damage thread the sunder. A plain class stands in for the agent and a fake for the engine's side of it.
+
+namespace TAOM.Tests.Features.TroopRoles;
+
+[TestClass]
+public class RoleEffectStoreTests
+{
+    private const float Delta = 0.0001f;
+
+    private static readonly StackTrait Bleed = new StackTrait(1f, 5f, 6f);
+    private static readonly StackTrait Sunder = new StackTrait(5f, 25f, 8f);
+
+    private static readonly FakeAgent Foe = new FakeAgent();
+
+    private sealed class FakeAgent
+    {
+    }
+
+    private sealed class FakeWorld : IRoleEffectWorld<FakeAgent>
+    {
+        public Dictionary<FakeAgent, float> Health { get; } = new Dictionary<FakeAgent, float>();
+
+        public HashSet<FakeAgent> Gone { get; } = new HashSet<FakeAgent>();
+
+        public HashSet<FakeAgent> Friends { get; } = new HashSet<FakeAgent>();
+
+        public int Writes { get; private set; }
+
+        public bool AreEnemies(FakeAgent attacker, FakeAgent victim) => ReferenceEquals(attacker, Foe) && !Friends.Contains(victim);
+
+        public bool CanAffect(FakeAgent agent) => !Gone.Contains(agent);
+
+        public float HealthOf(FakeAgent agent) => Health.TryGetValue(agent, out var health) ? health : 100f;
+
+        /// <summary>The engine's setter rounds a health up to a whole number (Agent.Health, MathF.Ceiling), so the fake does.</summary>
+        public void SetHealth(FakeAgent agent, float health)
+        {
+            Writes++;
+            Health[agent] = (float)System.Math.Ceiling(health);
+        }
+    }
+
+    private RoleEffectStore<FakeAgent> _store = null!;
+    private FakeWorld _world = null!;
+
+    [TestInitialize]
+    public void Setup()
+    {
+        _store = new RoleEffectStore<FakeAgent>();
+        _world = new FakeWorld();
+    }
+
+    private void Hit(FakeAgent agent, int index, StackTrait? bleed, StackTrait? sunder, float now)
+    {
+        Assert.IsTrue(_store.Post(Foe, agent, index, bleed, sunder));
+        _store.Frame(now, _world);
+    }
+
+    [TestMethod]
+    public void Post_NothingHappensUntilTheMainThreadsFrame()
+    {
+        var a = new FakeAgent();
+
+        Assert.IsTrue(_store.Post(Foe, a, 5, Bleed, Sunder));
+
+        Assert.AreEqual(0f, _store.SunderOf(5, a));
+        Assert.AreEqual(1, _store.Hits);
+        _store.Frame(10f, _world);
+        Assert.AreEqual(5f, _store.SunderOf(5, a), Delta);
+    }
+
+    [TestMethod]
+    public void Post_AHitThatLeavesNothing_OrAnIndexTheStoreCannotHold_IsRefused()
+    {
+        var a = new FakeAgent();
+
+        Assert.IsFalse(_store.Post(Foe, a, 5, null, null));
+        Assert.IsFalse(_store.Post(Foe, null!, 5, Bleed, null));
+        Assert.IsFalse(_store.Post(null!, a, 5, Bleed, null));
+        Assert.IsFalse(_store.Post(Foe, a, -1, Bleed, null));
+        Assert.IsFalse(_store.Post(Foe, a, EffectStackTable<FakeAgent>.Slots, Bleed, null));
+
+        Assert.AreEqual(0, _store.Hits);
+        Assert.AreEqual(0, _store.Dropped);
+    }
+
+    [TestMethod]
+    public void Post_AFullInbox_DropsTheHitAndCountsIt()
+    {
+        var a = new FakeAgent();
+        for (var i = 0; i < RoleEffectStore<FakeAgent>.InboxSize; i++)
+            Assert.IsTrue(_store.Post(Foe, a, 5, Bleed, null));
+
+        Assert.IsFalse(_store.Post(Foe, a, 5, Bleed, null));
+
+        Assert.AreEqual(1, _store.Dropped);
+        Assert.AreEqual(RoleEffectStore<FakeAgent>.InboxSize, _store.Hits);
+    }
+
+    [TestMethod]
+    public void Frame_AVictimTheWorldMayNotTouch_GetsNoStack()
+    {
+        var player = new FakeAgent();
+        _world.Gone.Add(player);
+
+        Hit(player, 5, Bleed, Sunder, 10f);
+
+        Assert.AreEqual(0f, _store.SunderOf(5, player));
+        Assert.AreEqual(0, _store.Bleeding);
+        Assert.AreEqual(0, _store.BleedVictims);
+        Assert.AreEqual(0, _store.SunderVictims);
+    }
+
+    [TestMethod]
+    public void Frame_AFriendStruckByAStrayBlow_GetsNoStack()
+    {
+        var friend = new FakeAgent();
+        _world.Friends.Add(friend);
+
+        Hit(friend, 5, Bleed, Sunder, 10f);
+
+        Assert.AreEqual(0f, _store.SunderOf(5, friend));
+        Assert.AreEqual(0, _store.Bleeding);
+    }
+
+    [TestMethod]
+    public void HasWork_IsTrueForAWaitingHitAndForABleed_AndFalseForADentAlone()
+    {
+        var a = new FakeAgent();
+        Assert.IsFalse(_store.HasWork);
+
+        _store.Post(Foe, a, 5, null, Sunder);
+        Assert.IsTrue(_store.HasWork, "a hit waits");
+        _store.Frame(10f, _world);
+        Assert.IsFalse(_store.HasWork, "a dent needs no tick");
+
+        Hit(a, 5, Bleed, null, 10f);
+        Assert.IsTrue(_store.HasWork, "he bleeds");
+    }
+
+    [TestMethod]
+    public void Bleed_PaysOnceASecond_TheRateTimesTheSecond()
+    {
+        var a = new FakeAgent();
+        Hit(a, 5, Bleed, null, 10f);
+        _store.Frame(10.9f, _world);
+        Assert.AreEqual(0, _world.Writes, "a second has not passed");
+
+        _store.Frame(11f, _world);
+
+        Assert.AreEqual(99f, _world.Health[a], Delta);
+        Assert.AreEqual(1, _store.BleedTicks);
+        Assert.AreEqual(1d, _store.BleedHealth, 0.001);
+    }
+
+    [TestMethod]
+    public void Bleed_EachHitAddsAStack_SoTheNextSecondCostsMore()
+    {
+        var a = new FakeAgent();
+        Hit(a, 5, Bleed, null, 10f);
+        Hit(a, 5, Bleed, null, 10f);
+        Hit(a, 5, Bleed, null, 10f);
+
+        _store.Frame(11f, _world);
+
+        Assert.AreEqual(97f, _world.Health[a], Delta);
+        Assert.AreEqual(1, _store.BleedVictims, "one man bleeds, whatever the number of hits");
+        Assert.AreEqual(3f, _store.MaxBleed, Delta);
+    }
+
+    [TestMethod]
+    public void Bleed_OneHit_TakesItsRateTimesItsSeconds_ThenStops()
+    {
+        var a = new FakeAgent();
+        Hit(a, 5, Bleed, null, 10f);
+
+        for (var now = 10.1f; now < 30f; now += 0.1f)
+            _store.Frame(now, _world);
+
+        Assert.AreEqual(94f, _world.Health[a], Delta, "1 health a second for 6 seconds");
+        Assert.AreEqual(0, _store.Bleeding);
+    }
+
+    [TestMethod]
+    public void Bleed_AFractionTheSetterCannotWrite_IsCarriedToTheNextSecond()
+    {
+        var a = new FakeAgent();
+        Hit(a, 5, new StackTrait(0.5f, 5f, 6f), null, 10f);
+
+        _store.Frame(11f, _world);
+        Assert.AreEqual(0, _world.Writes, "half a point: the setter would round it back up");
+        _store.Frame(12f, _world);
+
+        Assert.AreEqual(99f, _world.Health[a], Delta);
+    }
+
+    [TestMethod]
+    public void Bleed_AHitInTheFrameItsStackEnds_DoesNotTakeThePlaceOfWhatHeStillOwes()
+    {
+        var a = new FakeAgent();
+        Hit(a, 5, Bleed, null, 10f);
+        for (var now = 11f; now < 16f; now += 1f)
+            _store.Frame(now, _world);
+        Assert.AreEqual(95f, _world.Health[a], Delta);
+
+        Hit(a, 5, Bleed, null, 16f);
+
+        Assert.AreEqual(94f, _world.Health[a], Delta, "the sixth second is paid before the new stack starts");
+        Assert.AreEqual(2, _store.BleedVictims);
+        _store.Frame(17f, _world);
+        Assert.AreEqual(93f, _world.Health[a], Delta, "the new stack pays its own first second");
+    }
+
+    [TestMethod]
+    public void Bleed_AManWhoCouldNotBeTouchedForAMoment_BleedsAgainAtHisNextHit_AndPaysNothingForTheGap()
+    {
+        var a = new FakeAgent();
+        Hit(a, 5, new StackTrait(1f, 5f, 60f), null, 10f);
+        _world.Gone.Add(a);
+        _store.Frame(11f, _world);
+        Assert.AreEqual(0, _store.Bleeding);
+        _world.Gone.Remove(a);
+
+        Hit(a, 5, new StackTrait(1f, 5f, 60f), null, 15f);
+        Assert.AreEqual(1, _store.Bleeding);
+        Assert.AreEqual(0, _world.Writes);
+        _store.Frame(16f, _world);
+
+        Assert.AreEqual(98f, _world.Health[a], Delta, "one second of his two stacks");
+        Assert.AreEqual(1, _store.BleedVictims, "his stack had not run out");
+    }
+
+    [TestMethod]
+    public void Bleed_NeverTakesTheLastPointOfHealth()
+    {
+        var a = new FakeAgent();
+        _world.Health[a] = 2f;
+        Hit(a, 5, new StackTrait(5f, 5f, 6f), null, 10f);
+
+        for (var now = 11f; now < 20f; now += 1f)
+            _store.Frame(now, _world);
+
+        Assert.AreEqual(1f, _world.Health[a], Delta);
+        Assert.AreEqual(1d, _store.BleedHealth, 0.001, "the health that was really taken");
+    }
+
+    [TestMethod]
+    public void Bleed_AFrameThatRanLong_PaysForTwoSecondsAtMost()
+    {
+        var a = new FakeAgent();
+        Hit(a, 5, new StackTrait(1f, 5f, 60f), null, 10f);
+
+        _store.Frame(40f, _world);
+
+        Assert.AreEqual(98f, _world.Health[a], Delta);
+    }
+
+    [TestMethod]
+    public void Bleed_AVictimWhoLeft_IsLetGoWithoutAWrite()
+    {
+        var a = new FakeAgent();
+        Hit(a, 5, Bleed, null, 10f);
+        _world.Gone.Add(a);
+
+        _store.Frame(11f, _world);
+
+        Assert.AreEqual(0, _world.Writes);
+        Assert.AreEqual(0, _store.Bleeding);
+    }
+
+    [TestMethod]
+    public void Bleed_AVictimWhoDied_IsLetGoWithoutAWrite()
+    {
+        foreach (var health in new[] { 0f, float.NaN })
+        {
+            Setup();
+            var a = new FakeAgent();
+            Hit(a, 5, Bleed, null, 10f);
+            _world.Health[a] = health;
+
+            _store.Frame(11f, _world);
+
+            Assert.AreEqual(0, _world.Writes, "health " + health);
+            Assert.AreEqual(0, _store.Bleeding, "health " + health);
+        }
+    }
+
+    [TestMethod]
+    public void Bleed_AnIndexTheEngineHandedOn_NeverBleedsTheNewTenant_AndHisOwnBleedStartsClean()
+    {
+        var old = new FakeAgent();
+        var tenant = new FakeAgent();
+        Hit(old, 5, new StackTrait(5f, 5f, 6f), null, 10f);
+        _world.Gone.Add(old);
+
+        Hit(tenant, 5, Bleed, null, 10.5f);
+        _store.Frame(11.5f, _world);
+
+        Assert.IsFalse(_world.Health.ContainsKey(old));
+        Assert.AreEqual(99f, _world.Health[tenant], Delta, "one second of his own one point");
+        Assert.AreEqual(1, _store.Bleeding, "one entry for one index");
+        Assert.AreEqual(2, _store.BleedVictims);
+    }
+
+    [TestMethod]
+    public void Bleed_ManyVictims_EachPaysAtHisOwnSecond_AndLeavesAlone()
+    {
+        var a = new FakeAgent();
+        var b = new FakeAgent();
+        var c = new FakeAgent();
+        Hit(a, 1, Bleed, null, 10f);
+        Hit(b, 2, Bleed, null, 10.5f);
+        Hit(c, 3, Bleed, null, 10.5f);
+
+        _store.Frame(11f, _world);
+        Assert.AreEqual(1, _world.Writes, "only the first man's second has passed");
+        _world.Gone.Add(a);
+        _store.Frame(12f, _world);
+
+        Assert.AreEqual(2, _store.Bleeding);
+        Assert.AreEqual(99f, _world.Health[b], Delta);
+        Assert.AreEqual(99f, _world.Health[c], Delta);
+    }
+
+    [TestMethod]
+    public void Sunder_StacksForEveryAttacker_AndEndsAtItsTime()
+    {
+        var a = new FakeAgent();
+        for (var i = 0; i < 7; i++)
+            Hit(a, 5, null, Sunder, 10f);
+
+        Assert.AreEqual(25f, _store.SunderOf(5, a), Delta);
+        Assert.AreEqual(1, _store.SunderVictims);
+        Assert.AreEqual(25f, _store.MaxSunder, Delta);
+        Assert.AreEqual(0, _store.Bleeding, "a dent needs no tick");
+
+        _store.Frame(17.9f, _world);
+        Assert.AreEqual(25f, _store.SunderOf(5, a), Delta);
+        _store.Frame(18f, _world);
+        Assert.AreEqual(0f, _store.SunderOf(5, a));
+    }
+
+    [TestMethod]
+    public void Sunder_ForAnotherAgentAtTheIndex_OrNone_IsZero()
+    {
+        var a = new FakeAgent();
+        Assert.AreEqual(0f, _store.SunderOf(5, a), "nothing was posted");
+        Hit(a, 5, null, Sunder, 10f);
+
+        Assert.AreEqual(0f, _store.SunderOf(5, new FakeAgent()));
+        Assert.AreEqual(0f, _store.SunderOf(5, null));
+        Assert.AreEqual(0f, _store.SunderOf(-1, a));
+    }
+
+    [TestMethod]
+    public void StandDown_LetsEveryoneGo_KeepsTheCounts_AndTakesNoFurtherHit()
+    {
+        var a = new FakeAgent();
+        Hit(a, 5, Bleed, Sunder, 10f);
+
+        _store.StandDown();
+
+        Assert.IsTrue(_store.StoodDown);
+        Assert.AreEqual(0f, _store.SunderOf(5, a));
+        Assert.AreEqual(0, _store.Bleeding);
+        Assert.AreEqual(1, _store.Hits);
+        Assert.IsFalse(_store.Post(Foe, a, 5, Bleed, Sunder));
+    }
+
+    [TestMethod]
+    public void Clear_IsANewMission()
+    {
+        var a = new FakeAgent();
+        Hit(a, 5, Bleed, Sunder, 10f);
+        _store.Post(Foe, a, 5, Bleed, Sunder);
+        _store.StandDown();
+
+        _store.Clear();
+        _store.Frame(11f, _world);
+
+        Assert.IsFalse(_store.StoodDown);
+        Assert.AreEqual(0f, _store.SunderOf(5, a));
+        Assert.AreEqual(0, _store.Bleeding);
+        Assert.AreEqual(0, _store.Hits);
+        Assert.AreEqual(0, _store.Dropped);
+        Assert.AreEqual(0, _store.BleedVictims);
+        Assert.AreEqual(0, _store.SunderVictims);
+        Assert.AreEqual(0, _store.BleedTicks);
+        Assert.AreEqual(0d, _store.BleedHealth);
+        Assert.AreEqual(0f, _store.MaxBleed);
+        Assert.AreEqual(0f, _store.MaxSunder);
+        Assert.AreEqual(0, _world.Writes);
+        Assert.IsTrue(_store.Post(Foe, a, 5, Bleed, Sunder));
+    }
+
+    [TestMethod]
+    public void HitFrameAndRead_AllocateNothing()
+    {
+        Assert.IsTrue(AllocationCounter.Available, "without the counter this test proves nothing");
+        var agents = new FakeAgent[200];
+        for (var i = 0; i < agents.Length; i++)
+        {
+            agents[i] = new FakeAgent();
+            _world.Health[agents[i]] = 100f;
+        }
+        Run(agents, 0f);
+
+        // A collection that another thread starts gives back the rest of this thread's 8 KB block, and the counter then counts it. What the path allocates shows in every run.
+        var allocated = long.MaxValue;
+        for (var run = 1; run <= 5 && allocated != 0; run++)
+        {
+            foreach (var agent in agents)
+                _world.Health[agent] = 100f; // a man at one health is never written to, so each run starts from whole men
+            var before = AllocationCounter.ReadOrZero();
+            Run(agents, run * 100f);
+            allocated = System.Math.Min(allocated, AllocationCounter.ReadOrZero() - before);
+        }
+
+        Assert.AreEqual(0, allocated, "bytes for 2000 hits, 1000 frames and 2000 reads");
+    }
+
+    private void Run(FakeAgent[] agents, float from)
+    {
+        var read = 0f;
+        for (var frame = 0; frame < 1000; frame++)
+        {
+            for (var hit = 0; hit < 2; hit++)
+            {
+                var i = (frame * 2 + hit) % agents.Length;
+                _store.Post(Foe, agents[i], i, Bleed, Sunder);
+                read += _store.SunderOf(i, agents[i]);
+            }
+            _store.Frame(from + frame * 0.016f, _world);
+        }
+        Assert.IsTrue(read >= 0f);
+    }
+}

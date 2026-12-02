@@ -47,7 +47,7 @@ internal sealed class EncyclopediaUnitRoleCodeMixin : BaseViewModelMixin<Encyclo
             var character = CharacterField?.GetValue(viewModel) as BasicCharacterObject;
             if (character == null)
                 return;
-            var troop = new TroopRoleSubject(character.StringId, CharacterCulture.IdOf(character), character.Race, character.IsHero);
+            var troop = new TroopRoleSubject(character.StringId, CharacterCulture.IdOf(character), character.Race, character.IsHero, CharacterWeaponClasses.MaskOf(character));
             var code = describer.RoleCode(troop);
             if (code == null)
                 return;

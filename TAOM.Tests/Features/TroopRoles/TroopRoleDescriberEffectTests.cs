@@ -1,0 +1,95 @@
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using System.Threading;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+using TAOM.Features;
+using TAOM.Features.TroopRoles;
+using TAOM.Features.TroopRoles.Domain;
+using TaleWorlds.Core;
+using static TAOM.Tests.Features.TroopRoles.TroopRolesTestData;
+
+// The troop page's lines for the role effects of #1690. These build TextObjects, so they are tagged RequiresGame (tests.md "Test categories").
+
+namespace TAOM.Tests.Features.TroopRoles;
+
+[TestClass]
+[TestCategory("RequiresGame")]
+public class TroopRoleDescriberEffectTests
+{
+    private static string[] Lines(TraitSet set, TaomSettings? settings = null, ulong weaponClasses = ulong.MaxValue)
+    {
+        var config = OneTroop("t", TroopRoleWeight.Medium, TroopRoleFunction.Shock);
+        config.Functions[TroopRoleFunction.Shock] = set;
+        var describer = new TroopRoleDescriber(Resolver(config), new TroopRoleService(), new TroopRoleSettingsProvider(settings ?? new TaomSettings()));
+        return describer.TraitLines(new TroopRoleSubject("t", "c", HumanRaceId, isHero: false, weaponClasses)).Select(l => l.ToString()).ToArray();
+    }
+
+    private static TraitSet Effects() => new TraitSet
+    {
+        Bleed = new StackRow { Step = 1.5f, Cap = 7.5f, Seconds = 6f },
+        Sunder = new StackRow { Step = 5f, Cap = 25f, Seconds = 8f },
+        Stun = new StunRow { Chance = 0.05f, WeaponClasses = new List<string> { "Mace" } },
+    };
+
+    [TestMethod]
+    public void EachEffect_GetsOneLine_WithItsNumbers()
+    {
+        CollectionAssert.AreEqual(
+            new[]
+            {
+                "Bleeding wounds: each melee hit costs the man 1.5 health a second for 6 s, and more hits raise it to 7.5 a second",
+                "Dents armour: each melee hit takes 5% of the man's armour for 8 s, and more hits raise it to 25%. Every attacker gains by it",
+                "Stun: a 5% chance that a hard hit with a mace or a hammer knocks a man down",
+            },
+            Lines(Effects()));
+    }
+
+    [TestMethod]
+    public void TheStun_ShowsOnlyForATroopWhoseKitHasOneOfItsWeapons()
+    {
+        var swords = Lines(Effects(), weaponClasses: 1UL << (int)WeaponClass.OneHandedSword);
+        Assert.AreEqual(2, swords.Length, "the bleed and the dent come from any melee weapon");
+        Assert.IsFalse(swords.Any(line => line.StartsWith("Stun")));
+
+        Assert.AreEqual(3, Lines(Effects(), weaponClasses: 1UL << (int)WeaponClass.OneHandedSword | 1UL << (int)WeaponClass.Mace).Length);
+        Assert.AreEqual(2, Lines(Effects(), weaponClasses: 0UL).Length);
+    }
+
+    [TestMethod]
+    public void PoisonedMissiles_ShowOnlyForATroopWhoShootsOrThrows_AndTheMissileWard_OnlyForOneWithAShield()
+    {
+        var set = new TraitSet { Poison = new PoisonRow { DamagePerSecond = 1.5f, Seconds = 8f }, MissileWard = new ChanceRow { Chance = 0.2f } };
+        string[] With(params WeaponClass[] classes) => Lines(set, weaponClasses: classes.Aggregate(0UL, (mask, weaponClass) => mask | 1UL << (int)weaponClass));
+
+        Assert.AreEqual(0, With(WeaponClass.TwoHandedAxe).Length);
+        foreach (var missile in new[] { WeaponClass.Bow, WeaponClass.Crossbow, WeaponClass.Sling, WeaponClass.Stone, WeaponClass.ThrowingAxe, WeaponClass.ThrowingKnife, WeaponClass.Javelin })
+            StringAssert.StartsWith(With(WeaponClass.OneHandedSword, missile).Single(), "Poisoned missiles", missile.ToString());
+        foreach (var shield in new[] { WeaponClass.SmallShield, WeaponClass.LargeShield })
+            StringAssert.StartsWith(With(WeaponClass.OneHandedSword, shield).Single(), "Missile ward", shield.ToString());
+    }
+
+    [TestMethod]
+    public void WithTheOptionOff_ThePageDoesNotPromiseThem() =>
+        Assert.AreEqual(0, Lines(Effects(), new TaomSettings { EnableRoleEffects = false }).Length);
+
+    [TestMethod]
+    public void TheNumbersAreWrittenWithAPoint_WhateverTheCulture()
+    {
+        var before = Thread.CurrentThread.CurrentCulture;
+        try
+        {
+            Thread.CurrentThread.CurrentCulture = new CultureInfo("de-DE");
+
+            StringAssert.Contains(Lines(Effects())[0], "costs the man 1.5 health");
+        }
+        finally
+        {
+            Thread.CurrentThread.CurrentCulture = before;
+        }
+    }
+
+    [TestMethod]
+    public void AStunChanceThatRoundsToNothing_GivesNoLine() =>
+        Assert.AreEqual(0, Lines(new TraitSet { Stun = new StunRow { Chance = 0.004f, WeaponClasses = new List<string> { "Mace" } } }).Length);
+}

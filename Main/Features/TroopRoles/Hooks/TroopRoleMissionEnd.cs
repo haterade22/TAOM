@@ -45,6 +45,16 @@ internal static class TroopRoleMissionEnd
         snapshot.PoisonHealth = runtime.Poison.HealthRemoved;
         snapshot.PoisonDropped = runtime.Poison.Dropped;
         snapshot.PoisonStoodDown = runtime.Poison.StoodDown;
+        snapshot.EffectsOn = runtime.EffectsLive;
+        snapshot.EffectsStoodDown = runtime.Effects.StoodDown;
+        snapshot.EffectHits = runtime.Effects.Hits;
+        snapshot.EffectsDropped = runtime.Effects.Dropped;
+        snapshot.BleedVictims = runtime.Effects.BleedVictims;
+        snapshot.BleedTicks = runtime.Effects.BleedTicks;
+        snapshot.BleedHealth = runtime.Effects.BleedHealth;
+        snapshot.BleedMax = runtime.Effects.MaxBleed;
+        snapshot.SunderVictims = runtime.Effects.SunderVictims;
+        snapshot.SunderMax = runtime.Effects.MaxSunder;
         snapshot.Commanders = runtime.CommanderCount();
         snapshot.BoardTicks = runtime.Board.Ticks;
         snapshot.BoardTeams = runtime.Board.TeamsSeen;

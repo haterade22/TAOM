@@ -28,6 +28,11 @@ public sealed class TroopRoleRuntime
     /// <summary>True while a mission's gate is open. The one flag a hot path reads before the cache.</summary>
     internal volatile bool Live;
 
+    /// <summary>
+    /// True while the gate is open, the Role Effects option is on and a row of the data names an effect (#1690). The one flag a melee hit reads before the effects; a stand-down clears it.
+    /// </summary>
+    internal volatile bool EffectsLive;
+
     public TroopRoleRuntime(TroopRoleResolver resolver, TroopRoleService service, TroopRoleSettingsProvider settings, IModLogger logger,
         TroopRoleTelemetry telemetry)
     {
@@ -69,6 +74,12 @@ public sealed class TroopRoleRuntime
     /// Allocated once per process (about 18 KB: 128 entries, 2048 index slots, two arrays of 128 hits); <see cref="Clear"/> empties it and lets every agent go.
     /// </summary>
     public PoisonStore<Agent> Poison { get; } = new PoisonStore<Agent>();
+
+    /// <summary>
+    /// What the melee hits of some roles leave on their victims (#1690): the hit callback posts into it from any thread, the effect runner moves the hits in and pays the bleeds on
+    /// the main thread, and the armour hook reads the dents on any thread. Allocated once per process; <see cref="Clear"/> empties it and lets every agent go.
+    /// </summary>
+    public RoleEffectStore<Agent> Effects { get; } = new RoleEffectStore<Agent>();
 
     /// <summary>The mission's check counts; the hooks add to it from any thread, and <see cref="Clear"/> resets it.</summary>
     public TroopRoleTelemetry Telemetry { get; }
@@ -112,6 +123,21 @@ public sealed class TroopRoleRuntime
     /// </summary>
     internal Func<Agent?, string?> MountItemOf { get; set; } = mount => mount?.SpawnEquipment?[EquipmentIndex.Horse].Item?.StringId;
 
+    /// <summary>
+    /// The victim's resistance to a knockdown as the engine's own rule reads it, with the shares of his ability, his role and his leader in it (#1690), and without his race's
+    /// (<see cref="RaceKnockDownFactorOf"/>). Asked on the thread of the blow, where the engine asks it too (MissionCombatMechanicsHelper.DecideWeaponKnockDown). A test sets its own.
+    /// </summary>
+    internal Func<Agent, StrikeType, float> KnockDownResistanceOf { get; set; } = (victim, strike) => MissionGameModels.Current.AgentStatCalculateModel.GetKnockDownResistance(victim, strike);
+
+    /// <summary>
+    /// What a race multiplies that resistance by (#1690): <c>raceModifiers.knockdownResistanceMultiplier</c> of combat_mechanics_config.json, which no stat model reads, so a TAOM
+    /// knockdown rule that wants it reads it itself, as the horse charge, the shield bash and the troll strike do. One until <see cref="TroopRolesModule"/> sets it.
+    /// </summary>
+    internal Func<int?, float> RaceKnockDownFactorOf { get; set; } = _ => 1f;
+
+    /// <summary>The roll of a stun (#1690), from 0 to 1. The engine's random source, as the sibling rolls of these hooks take it. A test sets its own.</summary>
+    internal Func<float> RollOf { get; set; } = () => MBRandom.RandomFloat;
+
     /// <summary>True when the mount agent stands on a war machine's item (<see cref="TroopRoleResolver.IsWarMachineMount"/>).</summary>
     internal bool IsWarMachineMount(Agent? mount) => Resolver.IsWarMachineMount(MountItemOf(mount));
 
@@ -119,6 +145,13 @@ public sealed class TroopRoleRuntime
     public TroopRoleProfile ProfileOf(BasicCharacterObject? character) => _cache.Get(character);
 
     public void Warm(BasicCharacterObject? character) => _cache.Get(character);
+
+    /// <summary>Opens the gate, once the conditions are set and the cache is warm. The Role Effects option is read here, once a mission. Main thread.</summary>
+    public void GoLive()
+    {
+        EffectsLive = Settings.RoleEffectsEnabled && Resolver.HasAnyEffect;
+        Live = true;
+    }
 
     /// <summary>
     /// The engine has named this character the general of a side, so he is a commander from now on. Called whether or
@@ -150,12 +183,14 @@ public sealed class TroopRoleRuntime
     public void Clear()
     {
         Live = false;
+        EffectsLive = false;
         _conditions = new ConditionsBox(MissionConditions.Neutral);
         _generals.Clear();
         _cache.Clear();
         Board.Clear();
         Boosts.Clear();
         Poison.Clear();
+        Effects.Clear();
         _banes?.ForgetItems();
         Telemetry.Reset();
     }

@@ -5,6 +5,7 @@ using NSubstitute;
 using TAOM.Core.Domain;
 using TAOM.Core.Infrastructure;
 using TAOM.Core.Logging;
+using TAOM.Features.CombatMechanics;
 using TAOM.Features.CoopInterop;
 using TAOM.Features.CultureDoctrine.Hooks;
 using TAOM.Features.DreadAura.Hooks;
@@ -92,6 +93,7 @@ public class ShockResistWiringTests
             container.RegisterInstance(Substitute.For<IPathService>());
             container.RegisterInstance(Substitute.For<IRaceManager>());
             container.RegisterInstance(Substitute.For<IModLogger>());
+            container.RegisterInstance(Substitute.For<IRaceCombatModifiersResolver>());
             container.RegisterInstance(Substitute.For<ICoopSessionProvider>());
             container.RegisterInstance(Substitute.For<IDedicatedServerProvider>());
             var module = new TroopRolesModule();

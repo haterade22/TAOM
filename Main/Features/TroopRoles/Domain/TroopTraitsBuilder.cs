@@ -41,6 +41,9 @@ public static class TroopTraitsBuilder
             RamChargePercent = set.RamCharge == null ? 0f : Bound(set.RamCharge.DamagePercent, 0f, TraitValidator.RamChargeMax),
             MountWeaknessPercent = set.MountWeakness == null ? 0f : Bound(set.MountWeakness.MissilePercent, 0f, TraitValidator.MountWeaknessMax),
             ShieldBreakPercent = set.ShieldBreak == null ? 0f : Bound(set.ShieldBreak.DamagePercent, 0f, TraitValidator.ShieldBreakMax),
+            Bleed = BuildStack(set.Bleed, EffectLimits.BleedStepMax, EffectLimits.BleedCapMax),
+            Sunder = BuildStack(set.Sunder, EffectLimits.SunderStepMax, EffectLimits.SunderCapMax),
+            Stun = BuildStun(set.Stun),
             PoisonPercent = set.Resist == null ? 0f : Bound(set.Resist.PoisonPercent, TraitValidator.ResistMin, TraitValidator.ResistMax),
             HoldsNerve = set.HoldNerve == true,
             DynamicRules = dynamicRules == null || dynamicRules.Count == 0 ? Array.Empty<DynamicRule>() : ToArray(dynamicRules),
@@ -160,6 +163,31 @@ public static class TroopTraitsBuilder
         var accuracy = Bound(row.AccuracyPercent, MarksmanMath.AccuracyMin, MarksmanMath.AccuracyMax);
         var range = Bound(row.RangePercent, MarksmanMath.RangeMin, MarksmanMath.RangeMax);
         return reload != 0f || accuracy != 0f || range != 0f ? new MarksmanTrait(reload, accuracy, range) : null;
+    }
+
+    /// <summary>
+    /// A bleed or a sunder of a merged row (#1690): the step and the cap held to their limits and the seconds to their range; a step or a cap that is not above zero (or not a
+    /// number) builds no trait. A seconds value that is not a number is the shortest time.
+    /// </summary>
+    internal static StackTrait? BuildStack(StackRow? row, float stepMax, float capMax)
+    {
+        if (row == null)
+            return null;
+        var step = Bound(row.Step, 0f, stepMax);
+        var cap = Bound(row.Cap, 0f, capMax);
+        if (!(step > 0f && cap > 0f))
+            return null;
+        var seconds = float.IsNaN(row.Seconds) ? EffectLimits.MinSeconds : Math.Max(EffectLimits.MinSeconds, Math.Min(EffectLimits.MaxSeconds, row.Seconds));
+        return new StackTrait(step, cap, seconds);
+    }
+
+    /// <summary>The stun of a merged row (#1690): the chance held to its limit; no trait for a chance that is not above zero or a list that names no weapon class.</summary>
+    internal static StunTrait? BuildStun(StunRow? row)
+    {
+        if (row == null)
+            return null;
+        var chance = Bound(row.Chance, 0f, EffectLimits.StunChanceMax);
+        return chance > 0f && WeakToRule.TryParseMask(row.WeaponClasses, out var mask, out _) ? new StunTrait(chance, mask) : null;
     }
 
     private static float Speed(float value, float fallback) => float.IsNaN(value) ? fallback : Math.Max(0f, Math.Min(SpearLimits.SpeedMax, value));

@@ -82,6 +82,35 @@ public class TroopRoleSettingsProviderTests
         Assert.IsTrue(sut.Enabled, "the two switches are independent");
     }
 
+    [TestMethod]
+    public void RoleEffectsEnabled_NoMcm_MatchesTheCompiledDefault()
+    {
+        var sut = new TroopRoleSettingsProvider();
+
+        Assert.AreEqual(new TaomSettings().EnableRoleEffects, sut.RoleEffectsEnabled);
+        Assert.IsTrue(sut.RoleEffectsEnabled);
+    }
+
+    [TestMethod]
+    public void RoleEffectsEnabled_ReadsTheSettingThroughTheCachedObject_AndATrialTurnsItOn()
+    {
+        var mcm = new TaomSettings { EnableRoleEffects = false };
+        var sut = new TroopRoleSettingsProvider(mcm);
+
+        Assert.IsFalse(sut.RoleEffectsEnabled);
+        Assert.IsTrue(sut.Enabled, "the roles stay on without the effects");
+        try
+        {
+            TroopRoleSettingsProvider.TrialOn = true;
+
+            Assert.IsTrue(sut.RoleEffectsEnabled);
+        }
+        finally
+        {
+            TroopRoleSettingsProvider.TrialOn = false;
+        }
+    }
+
     // The control of the thousand-soldier comparison (#1649) turns every switch off in memory for its run, whatever is saved and whatever TrialOn says.
     [TestMethod]
     public void TrialOff_WinsOverASavedOn_AndOverTrialOn_ForEverySwitch_AndGivesTheSavedValueBack()
@@ -96,6 +125,7 @@ public class TroopRoleSettingsProviderTests
             Assert.IsFalse(sut.Enabled);
             Assert.IsFalse(sut.AiSpearBraceEnabled);
             Assert.IsFalse(sut.PlayerFormationsEnabled);
+            Assert.IsFalse(sut.RoleEffectsEnabled);
         }
         finally
         {
@@ -106,5 +136,6 @@ public class TroopRoleSettingsProviderTests
         Assert.IsTrue(sut.Enabled);
         Assert.IsTrue(sut.AiSpearBraceEnabled);
         Assert.IsTrue(sut.PlayerFormationsEnabled);
+        Assert.IsTrue(sut.RoleEffectsEnabled);
     }
 }

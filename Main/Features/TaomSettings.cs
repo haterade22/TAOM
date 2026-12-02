@@ -470,6 +470,11 @@ public class TaomSettings : AttributeGlobalSettings<TaomSettings>
         HintText = "{=taom_troop_roles_mcm_ai_spear_brace_hint}A formation that the AI commands and that has enough spearmen stops, forms a square and holds its ground while enemy cavalry rides at it. Spearmen who stand still do more damage to a charging rider and can make his mount rear. Formations under your own orders are never changed. Takes effect in the next battle.")]
     public bool EnableAiSpearBrace { get; set; } = true;
 
+    [SettingPropertyGroup("{=taom_mcm_group_battle_balance}Battle Balance/{=taom_mcm_group_troop_roles}Troop Roles")]
+    [SettingPropertyBool("{=taom_troop_roles_mcm_effects}Enable Role Effects", Order = 3, RequireRestart = false,
+        HintText = "{=taom_troop_roles_mcm_effects_hint}Some troops leave an effect on the men they hit in melee. Berserkers make them bleed, and shock infantry dent their armour for every attacker. Each hit adds to the effect up to a limit, and it ends a few seconds after the last hit. A shock infantryman with a mace can also knock a man down. You never bleed and your armour is never dented. Takes effect in the next battle.")]
+    public bool EnableRoleEffects { get; set; } = true;
+
     // --- Battle Balance / Troop Power ---
 
     [SettingPropertyGroup("{=taom_mcm_group_battle_balance}Battle Balance/{=taom_mcm_group_troop_power}Troop Power")]

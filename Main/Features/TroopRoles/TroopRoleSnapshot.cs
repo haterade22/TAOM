@@ -196,6 +196,54 @@ public sealed class TroopRoleSnapshot
     /// <summary>The poison tick threw and stopped for the mission.</summary>
     public bool PoisonStoodDown { get; set; }
 
+    /// <summary>The role effects ran this mission (#1690): the option is on and the data names an effect. A stand-down clears it, and <see cref="EffectsStoodDown"/> says so.</summary>
+    public bool EffectsOn { get; set; }
+
+    /// <summary>The role effects threw and stopped for the mission.</summary>
+    public bool EffectsStoodDown { get; set; }
+
+    /// <summary>Melee hits the effect inbox took.</summary>
+    public long EffectHits { get; set; }
+
+    /// <summary>Melee hits lost because the inbox was full.</summary>
+    public long EffectsDropped { get; set; }
+
+    /// <summary>The slowest frame of the role effects, in milliseconds, of the frames that had work.</summary>
+    public double EffectSlowestMs { get; set; }
+
+    /// <summary>The role effects' main-thread time over the mission, in milliseconds.</summary>
+    public double EffectTotalMs { get; set; }
+
+    /// <summary>Bleeds started: a man who stopped and bled again counts twice, a hit on a man who bleeds does not count.</summary>
+    public long BleedVictims { get; set; }
+
+    /// <summary>Payments that lowered a man's health.</summary>
+    public long BleedTicks { get; set; }
+
+    /// <summary>The total health the bleeds removed.</summary>
+    public double BleedHealth { get; set; }
+
+    /// <summary>The strongest bleed, in health a second.</summary>
+    public float BleedMax { get; set; }
+
+    /// <summary>Men whose armour was dented, counted as the bleeds are.</summary>
+    public long SunderVictims { get; set; }
+
+    /// <summary>The strongest dent, in percent of the armour.</summary>
+    public float SunderMax { get; set; }
+
+    /// <summary>Armour questions answered with less, because the victim was dented.</summary>
+    public long Sundered { get; set; }
+
+    /// <summary>Rolls drawn for a stun.</summary>
+    public long StunRolls { get; set; }
+
+    /// <summary>Stun rolls that won; the blow may still be too weak for the man.</summary>
+    public long StunsWon { get; set; }
+
+    /// <summary>Men a stun knocked down.</summary>
+    public long Stuns { get; set; }
+
     /// <summary>Blows a set spear raised the damage of (#1652 slice 10).</summary>
     public long SetBlows { get; set; }
 

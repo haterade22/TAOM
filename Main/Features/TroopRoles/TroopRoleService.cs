@@ -198,6 +198,21 @@ public class TroopRoleService
     public float PierceArmor(TroopTraits attacker, float armor) =>
         attacker.ArmorPiercingShare > 0f ? armor * (1f - Math.Min(1f, attacker.ArmorPiercingShare)) : armor;
 
+    /// <summary>The armour left to a man who lost this percent of it to dents (#1690), never less than half.</summary>
+    public float SunderArmor(float armor, float lostPercent) =>
+        lostPercent > 0f ? armor * (1f - Math.Min(EffectLimits.SunderCapMax, lostPercent) / 100f) : armor;
+
+    /// <summary>The part of the engine's own knockdown damage that a stun needs (#1690).</summary>
+    public const float StunDamageShare = 0.25f;
+
+    /// <summary>
+    /// True when a blow whose stun roll won is hard enough to knock the man down (#1690). The engine's rule asks for damage of at least
+    /// <c>max health x (resistance - the weapon's penetration)</c> (<c>MissionCombatMechanicsHelper.DecideCombatEffect</c>); a stun asks for <see cref="StunDamageShare"/> of
+    /// <c>max health x resistance</c>, so a scratch floors nobody and a resistance that a race, an ability or a role raised counts in full. A number that is not one lands nothing.
+    /// </summary>
+    public bool StunLands(float inflictedDamage, float healthLimit, float knockDownResistance) =>
+        inflictedDamage >= healthLimit * Math.Max(0f, knockDownResistance) * StunDamageShare;
+
     /// <summary>
     /// The farthest a rally reaches. Past 15 m the engine's nearby-agent query stops using its proximity grid and walks
     /// every agent in the mission (docs/reviews/lessons/adapters-taleworlds-api.md, "Before stating an engine call has no

@@ -784,3 +784,20 @@ Record each pending feature's module, source file, exact keys and English text, 
 | `taom_str_campaign_tutorial_description.TaomCareerPageHint` | Each diamond is a choice. Click one to take it with a career point. Until you leave the page, a second click gives the point back. You earn career points as your hero gains levels. What you have taken is listed under Active Effects. Close the page when you are done. | Hint bubble text, career page |
 | `taom_str_campaign_tutorial_title.TaomCareerAbilityHint` | Career Ability | Hint bubble title, in a battle |
 | `taom_str_campaign_tutorial_description.TaomCareerAbilityHint` | Your career gives you an ability in battle. Press {TAOM_CAREER_ABILITY_KEY} to use it. It then needs a short while before it is ready again; the career disc on the battle display shows when. | Hint bubble text, in a battle; preserve {TAOM_CAREER_ABILITY_KEY} |
+
+## Troop Roles: the role effects (#1690, 2026-12-02)
+
+- Status: pending project-lead translation pass. The English rows are seeded in all 12 languages.
+- Source: [#1690](https://github.com/haterade22/TAOM/issues/1690), [role-effects.md](../features/role-effects.md).
+- Module: TAOM.
+- English source: `Main/_Module/ModuleData/taom_module_strings.xml`.
+- Target languages: BR, CNs, CNt, DE, FR, IT, JP, KO, PL, RU, SP, TR.
+- Placeholders: `{STEP}` and `{CAP}` are numbers with at most one decimal, written with a point; `{SECONDS}` and `{PERCENT}` are whole numbers. Keep each one exactly, and keep a `%` that follows it.
+
+| Key | English source | Context |
+| --- | --- | --- |
+| `taom_troop_roles_mcm_effects` | Enable Role Effects | Mod options switch label, in the group Troop Roles |
+| `taom_troop_roles_mcm_effects_hint` | Some troops leave an effect on the men they hit in melee. Berserkers make them bleed, and shock infantry dent their armour for every attacker. Each hit adds to the effect up to a limit, and it ends a few seconds after the last hit. A shock infantryman with a mace can also knock a man down. You never bleed and your armour is never dented. Takes effect in the next battle. | The hint of that switch |
+| `taom_troop_trait_bleed` | Bleeding wounds: each melee hit costs the man {STEP} health a second for {SECONDS} s, and more hits raise it to {CAP} a second | A trait line under "Role" on a troop's encyclopedia page, for Berserkers. `{STEP}` and `{CAP}` are health a second, `{SECONDS}` is a time |
+| `taom_troop_trait_sunder` | Dents armour: each melee hit takes {STEP}% of the man's armour for {SECONDS} s, and more hits raise it to {CAP}%. Every attacker gains by it | A trait line as above, for Shock Infantry. `{STEP}` and `{CAP}` are percents of the armour |
+| `taom_troop_trait_stun` | Stun: a {PERCENT}% chance that a hard hit with a mace or a hammer knocks a man down | A trait line as above, for Shock Infantry |

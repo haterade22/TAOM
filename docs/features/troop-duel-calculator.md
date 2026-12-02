@@ -70,7 +70,7 @@ function row are combined (each scaled by its scale times the culture factor), t
 row at the same factor when the troop's function shoots (bowman, crossbowman, horse archer,
 skirmisher, hybrid archer, longbowman, mounted skirmisher), then the race row, then the troop override replaces what it names, and last each trait is
 held to the bounds of `TroopTraitsBuilder` and `TraitValidator` (might and shock -90 to 300, resist -300
-to 90, ram charge and mount weakness at most 500, shield break at most 200, marksman reload -50 to 100, accuracy -100 to 90 and range 0 to 50).
+to 90, ram charge and mount weakness at most 500, shield break at most 200, bleed step 5 and cap 15, sunder step 25 and cap 50, stun chance 0.25, marksman reload -50 to 100, accuracy -100 to 90 and range 0 to 50).
 A stamina value is scaled by its row's factor only when it is above 1: it becomes 1 + (value - 1) x
 factor, and a value of 1 or below is taken as it is (`TraitMerge.StaminaScaled`, slice 2 of #1671). The
 two rows then multiply. The factor is the tier's, or the culture's old scale and function factor. A
@@ -165,7 +165,11 @@ last. A blow the shield blocks costs its attacker his stun (`StunPeriodAttackerS
 so the attack cycle leaves the stun out. A shield counts only while its bearer fights with a mode a
 shield allows: a troop whose best mode against this opponent is its two-hander fights without the
 shield. That choice is taken against the opponent's own shields as raised, so it does not chase
-itself. A bow or a crossbow takes both hands: while a troop shoots back with one, its shield is on
+itself. A melee blow that lands also leaves the attacker's role effects (#1690,
+[role-effects.md](role-effects.md)): a bleed lowers the man's health between the blows, never under one,
+and each dent makes the next blow meet less armour, both up to their caps. The damage between no dent and
+the full dent is read off the straight line between the two. The seconds of a stack are not counted,
+because one man's blows come faster than it ends. A bow or a crossbow takes both hands: while a troop shoots back with one, its shield is on
 its back and blocks nothing, and it is in the hand again once the fight is hand to hand. An archer
 with no melee weapon never raises it. A thrown weapon takes one hand, so a thrower keeps his shield
 up. The horse's bump takes no role trait of either side but the ram: the game turns the role
@@ -341,6 +345,8 @@ python tools/troop_duel_fit.py --battles trunk:<dir>/results.jsonl=<role folder>
   and `troop_roles_generated.json`. NAME is two characters or more (the default is the results
   file's folder name).
 - `--blocks-root DIR` (repeatable): every `DIR/<block>/results.jsonl` with `DIR/<block>/moduledata`.
+  The moduledata must be the one the battles ran on: a battle from a build before #1690 had no bleed and no
+  dent, so its folder must hold a `troop_roles.json` without the `bleed`, `sunder` and `stun` rows.
   A block is refused by name (exit 2) when `load_check.txt` has no clean line or has a dirty one,
   when it holds a `SUSPECT.txt`, or when `data.sha256` does not match its two role files. A block
   with no results file yet is named in the report and not read.
@@ -522,7 +528,10 @@ shield on the back adds to a hit from behind and the passive attack scaling of a
 modelled, and a horse charge is taken as blunt. A shield that blocks no missile (`CanBlockRanged`)
 is taken to block them, and a missile's launch speed (the 500 cap before the drag) is not read.
 Every missile troop opens at `ENGAGE_RANGE_M`, so a marksman's range percent (the longbowman's, #1680),
-which moves the game's AI range and leaves the shot as it was, shows nowhere in a duel.
+which moves the game's AI range and leaves the shot as it was, shows nowhere in a duel. The stun of a mace
+(#1690) changes no number, and a bleed or a dent counts only inside the one duel: the health a man loses
+after his enemy turns away, and the blows of other men on a dented man, are not counted. The scores (melee
+damage a second, the charge, the blows to die) price one blow on a fresh man, so they hold neither.
 A `specialties` member with a bad entry is applied by its good entries here, where the game's
 `SpecialtyConfigReader` rejects the whole member at the first bad entry. The gate `python tools/troop_roles.py --check`
 refuses such data, so shipped data never shows the difference.
@@ -568,6 +577,7 @@ prints the count and time). The view adds the duels of each tiered troop's "with
   saved.
 - 2026-12-01 (#1675): the `shieldBreak` trait of Shock Infantry and Berserkers in the trait merge port and in a melee blow's shield damage.
 - 2026-12-01 (#1680): the marksman `rangePercent` of the longbowman in the trait merge port (scaled, held to 0 to 50). It changes no number of a duel: in the game it moves the AI's range and not the spread of a shot, and the calculator opens every missile troop at one range.
+- 2026-12-02 (#1690): the `bleed` and `sunder` rows in the trait merge port and in a landed melee blow (`_Blow`, `_step`), and the `stun` row in the merge port only. Shock troops kill the panel sooner by 8.6 percent on average and berserkers by 1.4 (Custom Battle; [role-effects.md](role-effects.md) "Balance").
 - 2026-12-01 (#1678, step 1): `troop_duel_fit.py` fits the constants to real battles and reports what
   they identify. For it, `PROGRESS_EFFECT`, `IMPACT_POINTS` and `CHARGE_DOT` are read when a call is
   made, and `troop_duel_fight.exchange()` gives the per-blow counts of a duel. No default and no

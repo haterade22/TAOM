@@ -1,0 +1,57 @@
+# In-game checks for #1690 (role effects, slice 1: the bleed of Berserkers, the dented armour and the stun of Shock
+# Infantry), read by tools/ingame_verdict.py. Design: docs/features/role-effects.md.
+# The lines come from Main/Features/TroopRoles/TroopRoleChecks.cs (Effects, Bleed, Sunder, Stun) at a mission's end when
+# the troop roles gate was open; the key is the mission's serial, so each battle writes its own.
+# effects: hits= the melee hits of a role with an effect that the inbox took, before the main thread refuses a horse, the
+#   player, a friend or another peer's soldier (so bleed and sunder can be none beside hits above 0), dropped= the hits a
+#   full inbox lost: above 0 it fails here although the line says result=pass,
+#   slowest_ms= the longest the effects took in one frame on the main thread and total_ms= their sum over the mission,
+#   counted only on frames with a hit to move in or a man who bleeds. A tick that threw fails with reason=stood-down.
+#   Skip reasons: effects-off (the MCM option, or no effect row in the data), no-hits.
+# bleed: victims= the bleeds started, ticks= the payments that lowered a health, health= the health they removed,
+#   strongest= the highest health a second any man lost. Skip reasons: none, none-paid victims=.
+# sunder: victims= the armour stacks started, blows= the blows that met less armour for a dent, by whoever struck,
+#   strongest= the highest percent of armour any man lost. Skip reasons: none, none-used victims=.
+# stun: rolls= the blows of a stunning role with one of its weapons that drew a roll, won= the rolls the chance won,
+#   stuns= the won rolls whose blow was hard enough for the victim's knockdown resistance. Skip reasons: no-rolls,
+#   none-stunned rolls= won= stuns=0. More won than rolled, or more stunned than won, fails.
+issue = 1690
+title = "Role effects: bleed, dented armour and stun"
+fixed_in = "32c8e754e"   # trunk before the feature: the manifest ships with the emitter, and an older build writes no such line
+logs = ["taom"]
+
+[[check]]
+id = "taom.troop-roles.effects"
+needs = "a battle with Enable Troop Roles and Enable Role Effects on in which Berserkers or Shock Infantry land melee hits on AI soldiers"
+reached = ['\[Check\] id=taom\.troop-roles\.effects result=(pass|fail)']
+pass = ['\[Check\] id=taom\.troop-roles\.effects result=pass hits=[1-9][0-9]* dropped=0 slowest_ms=[0-9.]+ total_ms=[0-9.]+$']
+fail = ['\[Check\] id=taom\.troop-roles\.effects result=fail', '\[Check\] id=taom\.troop-roles\.effects result=pass hits=[0-9]+ dropped=[1-9]', '\[TroopRoles\] the role effects stand down for this mission']
+absence = "not-reached"
+
+[[check]]
+id = "taom.troop-roles.bleed"
+needs = "a battle in which Berserkers land melee hits on AI soldiers who live on for a second"
+reached = ['\[Check\] id=taom\.troop-roles\.bleed result=pass']
+pass = ['\[Check\] id=taom\.troop-roles\.bleed result=pass victims=[1-9][0-9]* ticks=[1-9][0-9]* health=[0-9.]+ strongest=[0-9.]+$']
+absence = "not-reached"
+
+[[check]]
+id = "taom.troop-roles.sunder"
+needs = "a battle in which Shock Infantry land melee hits on armoured AI soldiers"
+reached = ['\[Check\] id=taom\.troop-roles\.sunder result=pass']
+pass = ['\[Check\] id=taom\.troop-roles\.sunder result=pass victims=[1-9][0-9]* blows=[1-9][0-9]* strongest=[0-9.]+$']
+absence = "not-reached"
+
+[[check]]
+id = "taom.troop-roles.stun"
+needs = "a battle in which Shock Infantry with a mace or a two-handed mace land hard blows on men on foot"
+reached = ['\[Check\] id=taom\.troop-roles\.stun result=(pass|fail)']
+pass = ['\[Check\] id=taom\.troop-roles\.stun result=pass rolls=[1-9][0-9]* won=[1-9][0-9]* stuns=[1-9][0-9]*$']
+fail = ['\[Check\] id=taom\.troop-roles\.stun result=fail']
+absence = "not-reached"
+
+[[human]]
+claim = "#1690: on the troop page of a Berserker the hover of the Role line shows 'Bleeding wounds: each melee hit costs the man 1.5 health a second for 6 s, and more hits raise it to 7.5 a second' for isengard_orc_berserker (Isengard names the berserker legendary) and 1 and 5 for a culture with no tier. For gundabad_sword_warrior, who carries a mace, it shows the 'Dents armour' line and the 'Stun' line; for dg_uruk_warrior, who has only a sword, it shows the 'Dents armour' line (5% for 8 s, up to 25%) and no 'Stun' line. With Enable Role Effects off, none of the three lines shows."
+
+[[human]]
+claim = "#1690: in a custom battle with the option on, a man hit by a Berserker loses health between blows without a hit reaction, and nobody dies of it. Judge whether the effects can be felt in play; the numbers are start values (docs/features/role-effects.md, 'Balance')."

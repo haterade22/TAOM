@@ -232,7 +232,7 @@ public class MarksmanWiringTests
         var logic = RepoPaths.ReadSource("Main/Features/TroopRoles/Hooks/TroopRolesMissionLogic.cs", stripComments: true);
         var hook = RepoPaths.ReadSource("Main/Features/TroopRoles/Hooks/TroopRoleHooks.Marksman.cs", stripComments: true);
 
-        var live = logic.IndexOf("_runtime.Live = true;", System.StringComparison.Ordinal);
+        var live = logic.IndexOf("_runtime.GoLive();", System.StringComparison.Ordinal);
         var refresh = logic.IndexOf("TroopRoleHooks.RefreshMarksmen(Mission.AllAgents);", System.StringComparison.Ordinal);
         Assert.IsTrue(live > 0 && refresh > live, "the hook answers only while the gate is live, so the update is asked after it opens");
         StringAssert.Contains(hook, "if (runtime == null || !runtime.Live)");

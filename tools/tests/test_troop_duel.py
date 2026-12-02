@@ -202,6 +202,17 @@ class ShippedParityTests(unittest.TestCase):
         self.assertAlmostEqual(self.traits("isengard_orc_berserker", "isengard")["shieldBreak"]["damagePercent"], 60.0, places=4)
         self.assertNotIn("shieldBreak", self.traits("gundabad_bolgs_ironfang", "gundabad"))
 
+    def test_role_effect_literals(self):
+        """ShippedRoleEffectsTests.cs (#1690): the bleed, the dent and the stun of the shipped rows."""
+        if "bleed" not in (self.roles.hand.get("functions", {}).get("berserker") or {}):
+            self.skipTest("this tree's troop_roles.json has no bleed row")
+        self.assertEqual(self.traits("isengard_orc_berserker", "no_such_culture")["bleed"], {"step": 1.0, "cap": 5.0, "seconds": 6.0})
+        self.assertEqual(self.traits("isengard_orc_berserker", "isengard")["bleed"], {"step": 1.5, "cap": 7.5, "seconds": 6.0})
+        shock = self.traits("dg_uruk_warrior", "no_such_culture")
+        self.assertEqual(shock["sunder"], {"step": 5.0, "cap": 25.0, "seconds": 8.0})
+        self.assertEqual(shock["stun"], {"chance": 0.05, "weaponClasses": ["Mace", "TwoHandedMace"]})
+        self.assertNotIn("bleed", shock)
+
     def test_longbow_range_literals(self):
         """ShippedLongbowRangeTests.cs (#1680): the longbowman row's range percent under each culture's longbowman tier."""
         self.assertAlmostEqual(self.traits("dale_longbowman", "sturgia")["marksman"]["rangePercent"], 12.0, places=4)
@@ -399,6 +410,97 @@ def fighter(fid="f", health=100.0, armour=None, strikes=(), shield=0.0, traits=N
 
 
 SWORD = E.Strike("swing", "Cut", 40.0, 1.0, "OneHandedSword")
+
+
+class RoleEffectTests(unittest.TestCase):
+    """The bleed and the dent of #1690 in a duel: what the landed melee blows of one man leave on the other."""
+
+    BLEED = {"bleed": {"step": 1.0, "cap": 5.0, "seconds": 6.0}}
+    SUNDER = {"sunder": {"step": 5.0, "cap": 25.0, "seconds": 8.0}}
+
+    def test_two_rows_add_their_scaled_steps_and_caps_and_keep_the_longer_time_unscaled(self):
+        row = {"bleed": {"step": 1.0, "cap": 4.0, "seconds": 6.0}, "stun": {"chance": 0.1, "weaponClasses": ["Mace"]}}
+        more = {"bleed": {"step": 2.0, "cap": 3.0, "seconds": 9.0}, "stun": {"chance": 0.05, "weaponClasses": ["Mace", "TwoHandedMace"]}}
+
+        out = TR.combine(row, 2.0, more, 1.0)
+
+        self.assertEqual(out["bleed"], {"step": 4.0, "cap": 11.0, "seconds": 9.0})
+        self.assertAlmostEqual(out["stun"]["chance"], 0.25)
+        self.assertEqual(out["stun"]["weaponClasses"], ["Mace", "TwoHandedMace"])
+
+    def test_the_sum_is_held_to_the_builders_bounds(self):
+        out = TR.bounded({"bleed": {"step": 9.0, "cap": 40.0, "seconds": 90.0}, "sunder": {"step": 30.0, "cap": 80.0, "seconds": 8.0},
+                          "stun": {"chance": 0.6, "weaponClasses": ["Mace"]}})
+        self.assertEqual(out["bleed"], {"step": 5.0, "cap": 15.0, "seconds": 30.0})
+        self.assertEqual(out["sunder"], {"step": 25.0, "cap": 50.0, "seconds": 8.0})
+        self.assertEqual(out["stun"]["chance"], 0.25)
+
+    def test_a_bleed_grows_with_every_blow_and_shortens_the_fight(self):
+        plain = F._Blow(24.0, 0.0, 0.0, 0.0)
+        bleeding = F._Blow(24.0, 0.0, 0.0, 0.0, cycle=1.0, bleed=1.0, bleed_cap=5.0)
+        self.assertEqual(F._step(F._Pools(100.0, 0.0, 0.0), plain, 100), 5)
+        self.assertEqual(F._step(F._Pools(100.0, 0.0, 0.0), bleeding, 100), 4, "24 and 1, 24 and 2, 24 and 3, then the last blow")
+
+    def test_a_bleed_alone_never_kills(self):
+        pools = F._Pools(100.0, 0.0, 0.0)
+        blow = F._Blow(50.0, 0.0, 0.0, 0.0, cycle=1.0, bleed=90.0, bleed_cap=90.0)
+        self.assertEqual(F._step(pools, blow, 1), F.INF)
+        self.assertEqual(pools.health, 1.0, "the store leaves one health")
+        self.assertEqual(F._step(pools, blow, 1), 1)
+
+    def test_a_dent_makes_every_later_blow_heavier_up_to_the_cap(self):
+        dented = F._Blow(20.0, 0.0, 0.0, 0.0, cycle=1.0, sunder=5.0, sunder_cap=25.0, flesh_dented=30.0)
+        self.assertEqual(F._step(F._Pools(110.0, 0.0, 0.0), F._Blow(20.0, 0.0, 0.0, 0.0), 100), 6)
+        pools = F._Pools(110.0, 0.0, 0.0)
+        self.assertEqual(F._step(pools, dented, 100), 5, "20, 22, 24, 26, 28")
+        self.assertEqual(F._step(F._Pools(1000.0, 0.0, 0.0), dented, 1000), 35, "the first five give 120, then 30 a blow: 880 / 30")
+
+    def test_a_blow_the_shield_stops_leaves_nothing(self):
+        pools = F._Pools(1000.0, 1e6, 0.0)
+        F._step(pools, F._Blow(10.0, 1.0, 0.0, 0.5, cycle=1.0, bleed=1.0, bleed_cap=5.0, sunder=5.0, sunder_cap=25.0, flesh_dented=12.0), 2)
+        self.assertAlmostEqual(pools.bleed, 1.0)
+        self.assertAlmostEqual(pools.sunder, 5.0)
+
+    def test_the_mean_blow_of_an_exchange_holds_the_dents_its_blows_met(self):
+        armoured = fighter("v", health=300.0, armour={r: 40.0 for r in E.REGIONS})
+        plain = F.exchange(fighter("p", strikes=[SWORD]), armoured, CUSTOM)
+        dented = F.exchange(fighter("a", strikes=[SWORD], traits=self.SUNDER), armoured, CUSTOM)
+        first = F._blow(fighter("a", strikes=[SWORD], traits=self.SUNDER), SWORD, 40.0, armoured, armoured.loadouts[0], CUSTOM)
+        self.assertAlmostEqual(plain.flesh, first.flesh)
+        self.assertGreater(dented.flesh, first.flesh)
+        self.assertLess(dented.flesh, first.flesh_dented)
+        self.assertGreaterEqual(dented.flesh * dented.on_man, 300.0 - 1e-6, "the blows of the walk take the man's health")
+        self.assertLess(dented.flesh * (dented.on_man - 1.0), 300.0)
+
+    def test_the_mean_blow_of_an_exchange_is_the_standing_blow_for_every_role(self):
+        """The foot charge's first blow is in no man's mean, so a role that dents and one that does not are compared alike."""
+        armoured = fighter("v", health=300.0, armour={r: 40.0 for r in E.REGIONS})
+        charge = {"chargeImpact": {"damagePercent": 40.0, "knockdownChance": 0.0, "minSpeed": 2.0, "fullSpeed": 4.5}}
+        standing = F._blow(fighter("p", strikes=[SWORD]), SWORD, 40.0, armoured, armoured.loadouts[0], CUSTOM).flesh
+        nothing = {"sunder": {"step": 1e-9, "cap": 1e-9, "seconds": 8.0}}
+        for traits in (charge, dict(charge, **nothing)):
+            self.assertAlmostEqual(F.exchange(fighter("a", strikes=[SWORD], traits=traits), armoured, CUSTOM).flesh, standing, places=5)
+
+    def test_the_blow_reads_the_attackers_rows_and_a_missile_has_none(self):
+        armoured = fighter("v", armour={r: 40.0 for r in E.REGIONS})
+        lo = armoured.loadouts[0]
+        att = fighter("a", strikes=[SWORD], traits=dict(self.BLEED, **self.SUNDER))
+        blow = F._blow(att, SWORD, 40.0, armoured, lo, CUSTOM)
+        self.assertEqual((blow.bleed, blow.bleed_cap, blow.sunder, blow.sunder_cap, blow.cycle), (1.0, 5.0, 5.0, 25.0, 1.0))
+        thinner = fighter("w", armour={r: 30.0 for r in E.REGIONS})
+        self.assertAlmostEqual(blow.flesh_dented, F._blow(fighter("b", strikes=[SWORD]), SWORD, 40.0, thinner, thinner.loadouts[0], CUSTOM).flesh)
+        arrow = E.Strike("missile", "Pierce", 100.0, 1.0, "Arrow")
+        self.assertEqual(F._blow(att, arrow, 100.0, armoured, lo, CUSTOM).bleed_cap, 0.0)
+        self.assertEqual(F._blow(att, arrow, 100.0, armoured, lo, CUSTOM).sunder_cap, 0.0)
+
+    def test_a_duel_gains_by_each_effect_and_an_armourless_man_is_not_dented(self):
+        armoured, bare = fighter("v", health=300.0, armour={r: 40.0 for r in E.REGIONS}), fighter("u", health=300.0)
+        plain = fighter("p", strikes=[SWORD])
+        for traits in (self.BLEED, self.SUNDER):
+            self.assertLess(F.expected_kill_time(fighter("a", strikes=[SWORD], traits=traits), armoured, CUSTOM),
+                            F.expected_kill_time(plain, armoured, CUSTOM))
+        self.assertEqual(F.expected_kill_time(fighter("a", strikes=[SWORD], traits=self.SUNDER), bare, CUSTOM),
+                         F.expected_kill_time(plain, bare, CUSTOM))
 
 
 class DuelTests(unittest.TestCase):

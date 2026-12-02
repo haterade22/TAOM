@@ -131,6 +131,9 @@ public static class TraitValidator
         ?? (set.RamCharge == null ? null : Ranged(set.RamCharge.DamagePercent, "ramCharge.damagePercent", 0f, RamChargeMax))
         ?? (set.MountWeakness == null ? null : Ranged(set.MountWeakness.MissilePercent, "mountWeakness.missilePercent", 0f, MountWeaknessMax))
         ?? (set.ShieldBreak == null ? null : Ranged(set.ShieldBreak.DamagePercent, "shieldBreak.damagePercent", 0f, ShieldBreakMax))
+        ?? StackProblem(set.Bleed, "bleed", EffectLimits.BleedStepMax, EffectLimits.BleedCapMax)
+        ?? StackProblem(set.Sunder, "sunder", EffectLimits.SunderStepMax, EffectLimits.SunderCapMax)
+        ?? StunProblem(set.Stun)
         ?? AuraValidator.Problem(set.Auras, "auras");
 
     private static string? ChargeProblem(ChargeImpactRow? charge)
@@ -237,6 +240,36 @@ public static class TraitValidator
             ? null
             : Ranged(row.KnockbackPenetration, "reach.knockbackPenetration", 0f, SpearLimits.PenetrationMax)
               ?? Ranged(row.NonTipPercent, "reach.nonTipPercent", 0f, SpearLimits.NonTipMax);
+
+    /// <summary>A bleed or a sunder row (#1690): a step above zero, a cap that is not below it, and the seconds, every one a finite number inside its limits. A missing member is zero and fails.</summary>
+    private static string? StackProblem(StackRow? row, string name, float stepMax, float capMax)
+    {
+        if (row == null)
+            return null;
+        var problem = Ranged(row.Step, name + ".step", 0f, stepMax)
+            ?? Ranged(row.Cap, name + ".cap", 0f, capMax)
+            ?? Ranged(row.Seconds, name + ".seconds", EffectLimits.MinSeconds, EffectLimits.MaxSeconds);
+        if (problem != null)
+            return problem;
+        if (!(row.Step > 0f))
+            return name + ".step must be above 0";
+        return row.Cap >= row.Step ? null : name + ".cap must not be below " + name + ".step";
+    }
+
+    /// <summary>A stun row (#1690): a chance above zero and up to one (the builder holds the sum of rows lower), and at least one real weapon class.</summary>
+    private static string? StunProblem(StunRow? row)
+    {
+        if (row == null)
+            return null;
+        var problem = Ranged(row.Chance, "stun.chance", 0f, 1f);
+        if (problem != null)
+            return problem;
+        if (!(row.Chance > 0f))
+            return "stun.chance must be above 0";
+        if (WeakToRule.TryParseMask(row.WeaponClasses, out _, out var badName))
+            return null;
+        return badName == null ? "stun needs at least one weapon class" : "stun names " + badName + ", which is not a weapon class";
+    }
 
     private static string? Ranged(float value, string name, float min, float max) =>
         FiniteFloatValidator.IsFiniteInRange(value, min, max)
