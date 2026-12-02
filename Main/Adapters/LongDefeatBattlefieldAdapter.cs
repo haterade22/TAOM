@@ -409,6 +409,8 @@ internal sealed partial class LongDefeatBattlefieldAdapter : ILongDefeatBattlefi
 
         foreach (var engine in _towers.Cast<SiegeWeapon>().Concat(_rams).Where(w => !w.IsDisabled))
             engine.SetForcedUse(true);
+        var alive = team.QuerySystem.AllyUnitCount;
+        _logger.LogInfo($"[LongDefeat][Tactic] new TacticBreachWalls: attackers alive {alive}; vanilla one-lane shock assault expected: {(alive <= 100 ? "yes" : "no")}");
         SetOnlyTactic(team, new TacticBreachWalls(team));
     }
 

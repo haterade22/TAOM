@@ -68,11 +68,11 @@ public class CrewTrialRulesTests
     }
 
     [TestMethod]
-    public void KnownSteps_AreTheDefaultOnesThenTheCrewOnesThenTheStaminaOnesThenTheSpiderOneThenTheWargOneThenTheRolesOnesThenTheChariotOne_EachNameOnce()
+    public void KnownSteps_AreTheDefaultOnesThenTheCrewOnesThenTheStaminaOnesThenTheSpiderOneThenTheWargOneThenTheRolesOnesThenTheChariotOneThenTheMeshProbeOne_EachNameOnce()
     {
         var known = SeatTrialSteps.Known.Select(s => s.Name).ToArray();
 
-        CollectionAssert.AreEqual(SeatTrialSteps.All.Concat(CrewTrialRows.Rows).Concat(StaminaTrialRows.Rows).Concat(SpiderTrialRows.Rows).Concat(WargTrialRows.Rows).Concat(RolesTrialRows.Rows).Concat(ChariotTrialRows.Rows).Select(s => s.Name).ToArray(), known);
+        CollectionAssert.AreEqual(SeatTrialSteps.All.Concat(CrewTrialRows.Rows).Concat(StaminaTrialRows.Rows).Concat(SpiderTrialRows.Rows).Concat(WargTrialRows.Rows).Concat(RolesTrialRows.Rows).Concat(ChariotTrialRows.Rows).Concat(TAOM.Features.MeshProbe.MeshProbeTrialRows.Rows).Select(s => s.Name).ToArray(), known);
         Assert.AreEqual(known.Length, known.Distinct().Count());
     }
 

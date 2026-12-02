@@ -52,7 +52,7 @@ public class CoopMissionRolePolicyTests
     }
 
     [TestMethod]
-    public void Table_UnsafeSet_IsExactlyTheNineDroppedInASession()
+    public void Table_UnsafeSet_IsExactlyTheTenDroppedInASession()
     {
         var unsafeNames = CoopMissionRoles.All
             .Where(p => p.Value == CoopMissionRole.Unsafe).Select(p => p.Key).OrderBy(n => n).ToArray();
@@ -60,7 +60,7 @@ public class CoopMissionRolePolicyTests
         CollectionAssert.AreEqual(new[]
         {
             "EnlistmentMeritMissionBehavior", "FellFoesMissionLogic", "FieldCommissionMissionLogic",
-            "LostFootingMissionLogic", "ShaderPrecompilePlayerAgentGuard", "SiegeDismountMissionBehavior", "StagedSiegeMissionBehavior",
+            "LostFootingMissionLogic", "ShaderPrecompilePlayerAgentGuard", "SiegeDismountMissionBehavior", "SiegeGateLinkMissionBehavior", "StagedSiegeMissionBehavior",
             "TrainingWavesMissionLogic", "WeaponChoiceMissionBehavior",
         }, unsafeNames);
     }
@@ -108,7 +108,7 @@ public class CoopMissionRolePolicyTests
         Assert.AreEqual(30, added.Count, "AddTaomBehavior(() => new ...) call sites in SubModule.cs changed; recount and update the table");
 
         var declared = FeatureModules.All.SelectMany(m => m.MissionBehaviors).Select(d => d.BehaviorType.Name).ToList();
-        Assert.AreEqual(26, declared.Count, "module mission behavior declarations changed; update the table");
+        Assert.AreEqual(27, declared.Count, "module mission behavior declarations changed; update the table");
 
         // Added outside AddTaomBehavior: the load-phase closer (SubModule), the custom battle patches, the
         // host review launcher. All local by construction.

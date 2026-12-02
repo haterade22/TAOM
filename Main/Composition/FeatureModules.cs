@@ -137,6 +137,7 @@ internal static class FeatureModules
         new Features.TroopRoles.TroopRolesModule(),
         new Features.WreckageRecovery.WreckageRecoveryModule(),
         new Features.HordePlunder.HordePlunderModule(),
+        new Features.SiegeGateLink.SiegeGateLinkModule(),
         new Features.FirstUseHints.FirstUseHintsModule(),
     };
 }

@@ -11,12 +11,14 @@ is not the limit; a second opinion before a costly build is the goal. It came fr
 - At a design fork with no clear winner, or before a third round on one fault.
 - For an adversarial review: `/review-gemini`, and `/deep-review` Step 0 for tier 1 and 2.
 - Ask the next model in the order when the first answer is weak, or when two answers disagree.
+- To hand a whole job to the three (analysis, a consequence ledger, a simulation, a build), with
+  Claude as manager and reviewer, when the maintainer asks for it: `/outside-team`.
 
 ## How to run each one
 
 | Model | Command | Read-only |
 |---|---|---|
-| Gemini 4 Neon | `python tools/gemini_review.py --prompt-file <file> --out <file> [--cwd <checkout>]` | Yes: `tools/agy_readonly.settings.json` denies every write, URL and MCP call |
+| Gemini 4 Neon | `python tools/gemini_review.py --prompt-file <file> --out <file> [--cwd <checkout>]` | By filter: `tools/agy_readonly.settings.json` denies the file, URL and MCP tools and the write commands it names; the dispatcher then compares `git status` (exit 4), which does not show a write to an ignored file |
 | Kimi k3.1-pro | `kimi -p "<one line>" -m kimi-code/k3.1-pro --output-format stream-json` | Not proven: run it from a scratch folder that holds only a copied packet, never a checkout |
 | Codex gpt-6-astra | `codex exec -m gpt-6-astra -s read-only --skip-git-repo-check -o <file> "<one line>"` | Yes: `-s read-only` |
 
@@ -25,8 +27,9 @@ The Kimi and Codex lines are the ones the [review benchmark](../features/review-
 
 ## Limits that stay
 
-- **Privacy.** Send code and repo docs only. Never send what names the maintainer or another
-  person, an outside author's pack or its author, his pictures, or a private module's content.
+- **Privacy.** Send TAOM code and repo docs only, never decompiled engine code (`/review-gemini`
+  Phase 2). Never send what names the maintainer or another person, an outside author's pack or its
+  author, his pictures, or a private module's content.
 - **An answer is a hypothesis.** Verify each claim against the code, the engine or a run before you
   act on it (`.claude/rules/evidence-over-claims.md` A). An outside vote is not human approval.
 - **A blind first pass for a review.** No suspect list and no builder theory in the prompt
