@@ -11,8 +11,8 @@ namespace TAOM.Tests.Features.FirstUseHints;
 
 /// <summary>
 /// #882: the opt-in interface tour. The offer shows once per session on a free map; option A is the saved accept and
-/// option B, which the engine also runs on Escape, saves nothing. Accepted hints are listed for the vanilla tutorial
-/// system until each one is completed.
+/// option B, which the engine also runs on Escape, is the saved decline for that campaign. The mod options button still
+/// starts a declined tour. Accepted hints are listed for the vanilla tutorial system until each one is completed.
 /// </summary>
 [TestClass]
 public class FirstUseHintsServiceTests
@@ -134,16 +134,58 @@ public class FirstUseHintsServiceTests
     }
 
     [TestMethod]
-    public void Offer_OptionB_SavesNothing()
+    public void Offer_OptionB_DeclinesTheTourForThisCampaign()
     {
         _service.Tick();
 
         OfferCallback(OptionBIndex)();
 
-        Assert.IsFalse(_service.TourAccepted, "Escape runs option B: it must not save a choice");
-        Assert.AreEqual(0, _service.Completed.Count);
+        Assert.IsTrue(_service.TourDeclined);
+        Assert.IsFalse(_service.TourAccepted);
         Assert.AreEqual(0, _service.PendingHints.Count);
         _tutorials.DidNotReceive().EnsureStarted();
+        _outcomes.Received(1).Pass(FirstUseHintsService.DeclinedCheck, "", "scope=campaign");
+    }
+
+    [TestMethod]
+    public void Offer_DeclinedCampaign_IsNotOfferedAfterTheLoad()
+    {
+        _service.LoadFrom(false, null, declined: true);
+
+        _service.Tick();
+
+        Assert.AreEqual(0, OfferCount(), "No thanks is the player's answer for this campaign");
+    }
+
+    [TestMethod]
+    public void StartTour_DeclinedCampaign_StartsTheTourAndClearsTheDecline()
+    {
+        _service.LoadFrom(false, null, declined: true);
+
+        Assert.AreEqual(TourStart.Started, _service.StartTour());
+
+        Assert.IsTrue(_service.TourAccepted);
+        Assert.IsFalse(_service.TourDeclined);
+    }
+
+    [TestMethod]
+    public void LoadFrom_AcceptedAndDeclined_KeepsOnlyTheAccept()
+    {
+        _service.LoadFrom(true, null, declined: true);
+
+        Assert.IsTrue(_service.TourAccepted);
+        Assert.IsFalse(_service.TourDeclined);
+    }
+
+    [TestMethod]
+    public void Offer_Body_SaysNoThanksIsForThisCampaignAndStartStillWorks()
+    {
+        _service.Tick();
+
+        var call = _inquiry.ReceivedCalls().Single(c => c.GetMethodInfo().Name == nameof(IInquiryAdapter.ShowTwoOptionInquiry));
+        StringAssert.Contains((string)call.GetArguments()[3]!, "If you answer No thanks, this campaign does not ask again.",
+            "Escape also answers No thanks, so the player must know how to get the tour back");
+        Assert.AreEqual("No thanks", call.GetArguments()[7]);
     }
 
     [TestMethod]

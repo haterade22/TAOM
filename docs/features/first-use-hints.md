@@ -21,15 +21,15 @@ The tour is opt-in because a returning player does not want popups for screens t
 - Only StoryMode's submodule starts the tutorial system (`GauntletTutorialSystem`, SandBox.GauntletUI), and it does so in every game when StoryMode is loaded (`StoryModeGauntletUISubModule.OnGameInitializationFinished`, `GameType.RequiresTutorial`). TAOM does not need StoryMode. Without it, a TAOM campaign has no tutorial system until TAOM starts one.
 - The system lives in a client-only assembly, which core may not name (ADR-013).
 - The system builds each step with a parameterless constructor and calls its tests from its own frame tick with no try. A step that throws stops the frame.
-- The engine runs option B of a two-option popup on Escape (`GauntletQueryManager`: the Exit hotkey calls `ExecuteNegativeAction`), so the "no" answer must not save a choice.
+- The engine runs option B of a two-option popup on Escape (`GauntletQueryManager`: the Exit hotkey calls `ExecuteNegativeAction`), so an Escape by reflex is a "no". The "no" is saved for that campaign only, and the offer text says that the mod options button still starts the tour.
 - A co-op server has no screen and never accepts a tour, so a co-op player's accept would be lost at the next join. A tour accepted in single player stays in that save and waits for a single player load.
 
 ### Solution Approach
 
 Core holds the tour state and the offer. The client holds the steps and starts the system.
 
-- `FirstUseHintsService` (core, singleton) holds one campaign's tour: accepted or not, and the completed hint ids. It shows the offer once per session on a free map (`MapPopupGate`). Option A, "Show me", accepts and is saved. Option B, "Not now", saves nothing: the offer returns on the next load. To stop the offer for good, the player turns off `Offer the Interface Tour` in the mod options.
-- `FirstUseHintsBehavior` resets the service in its constructor (one per campaign), saves the two values, lists the pending hints on `CampaignEvents.CollectAvailableTutorialsEvent` and records a completed one on `CampaignEvents.OnTutorialCompletedEvent`.
+- `FirstUseHintsService` (core, singleton) holds one campaign's tour: accepted, declined or neither, and the completed hint ids. It shows the offer once per session on a free map (`MapPopupGate`). Option A, "Show me", accepts and is saved. Option B, "No thanks" (also Escape), is saved as the campaign's decline: that campaign is not asked again. `Start` under Interface Tour still starts the tour and clears the decline. To stop the offer in every campaign, the player turns off `Offer the Interface Tour` in the mod options.
+- `FirstUseHintsBehavior` resets the service in its constructor (one per campaign), saves the three values, lists the pending hints on `CampaignEvents.CollectAvailableTutorialsEvent` and records a completed one on `CampaignEvents.OnTutorialCompletedEvent`.
 - `ITutorialSystemAdapter` is the core seam. Core registers `NullTutorialSystemAdapter` (`IsAvailable` false, so a dedicated server never offers the tour). TAOM.Client replaces it with `TutorialSystemAdapter`, which calls `GauntletTutorialSystem.OnInitialize()` when no system exists and unloads at game end only a system it started. `EnsureStarted` says whether a system runs; the tour is accepted only then. A start that returns false or throws is caught in one place in the service (`TryStartSystem`): it saves nothing, writes the fail line and shows the same message from the offer, from the mod options button and at the load of an accepted save.
 - The tour is single player only (`CoopSessionPolicy.IsSinglePlayerAuthority`, read at each use and never kept, as `ICoopSessionProvider` requires). In a co-op session, or with a co-op mod TAOM cannot probe (BannerlordTogether), there is no offer, the button says the tour is not available, and no hint is listed. A single-player save keeps its tour.
 - The system starts only for a player who accepted: at session launch for a loaded campaign with an unfinished tour, or at the moment of the accept.
@@ -69,10 +69,10 @@ MCM, group `Interface Tour`:
 
 | Setting | Default | Description |
 |---|---|---|
-| `Offer the Interface Tour` (`InterfaceTourOffer`) | on | Ask once per load in a campaign that has not accepted the tour. |
+| `Offer the Interface Tour` (`InterfaceTourOffer`) | on | Ask once per load in a campaign that has not accepted or declined the tour. Off: never ask in any campaign. |
 | `Start the Interface Tour` (button) | | Starts the tour in the loaded campaign from the first hint, whatever the player has seen of it. |
 
-Saved with the campaign: `_taomTourAccepted` (bool) and `_taomHintsCompleted` (list of hint ids). An id no longer in `HintIds` is dropped on load.
+Saved with the campaign: `_taomTourAccepted` (bool), `_taomTourDeclined` (bool) and `_taomHintsCompleted` (list of hint ids). A save from before the decline key loads as not declined. An id no longer in `HintIds` is dropped on load.
 
 ### Current stops
 
@@ -108,7 +108,7 @@ Saved with the campaign: `_taomTourAccepted` (bool) and `_taomHintsCompleted` (l
 
 ## Tests
 
-- `TAOM.Tests/Features/FirstUseHints/FirstUseHintsServiceTests.cs`: the offer's gates, option B saving nothing, accept, a start that fails or throws, the co-op session, the pending list, completion, the `[Check]` lines, load, the per-campaign reset, the mod options button.
+- `TAOM.Tests/Features/FirstUseHints/FirstUseHintsServiceTests.cs`: the offer's gates, option B's saved decline, accept, a start that fails or throws, the co-op session, the pending list, completion, the `[Check]` lines, load, the per-campaign reset, the mod options button.
 - `TAOM.Tests/Features/FirstUseHints/FirstUseHintsBehaviorTests.cs` (RequiresGame): the constructor reset, the save round trip into a fresh behavior, the listing, the fault paths.
 - `TAOM.Tests/Features/FirstUseHints/FirstUseHintsWiringTests.cs`: the module row, the per-campaign `new`, a step and two text rows for every hint id, each step's base class and public constructor, the page step's reset, the battle test, each step's `MouseRequired`, the button step's highlight clear, the ability step's time limit, the type load before the start, the shared Career button id, the frame on the themed page, the unload in `ClientSubModule.OnGameEnd`, the mod options button, the module's registrations in a real container.
 - `TAOM.Tests/Features/CampaignHotPathSettingsProvidersTests.cs`: the settings provider's rows and its read-through test.
@@ -120,7 +120,7 @@ Saved with the campaign: `_taomTourAccepted` (bool) and `_taomHintsCompleted` (l
 
 **Preconditions:** a campaign whose hero has a career, `Offer the Interface Tour` on. No in-game run has been made yet (2026-12-01): every step below is owed.
 
-1. Load the campaign and wait on the map. The offer popup opens. Press Escape: the popup closes and nothing is written. Load again: the offer returns.
+1. Load the campaign and wait on the map. The offer popup opens. Press Escape: the popup closes. Save and load again: the offer does not return. Load a campaign that was never offered for the steps below.
 2. Answer `Show me`. The log has `[Check] id=taom.first-use-hints.accepted result=pass` and `[Check] id=taom.first-use-hints.engine result=pass started_by=taom`.
 3. Open the character page. A person must see the bubble "Your Career" and the gold frame on the Career button, on the themed page and, with the themed page off, on the vanilla page.
 4. Click Career. The log has `[Check] id=taom.first-use-hints.completed result=pass hint=TaomCareerButtonHint`. A person must see the "Career Choices" bubble on the career page.
@@ -169,6 +169,7 @@ Not covered by any step: a co-op session (expected: no offer, and the button say
 ## Changelog
 
 - 2026-12-01: first version (#882): the offer, the saved tour, the tutorial system start, the career stop.
+- 2026-12-02: "No thanks" is saved for the campaign (the player opts out on the map; the mod options button still starts the tour).
 - 2026-12-02: consequence review: the bubble controls, the highlight clear, the type load before the start, the battle hint's time limit, the offer text about the global option, no system start with the hints option off.
 
 ## GitHub Issue

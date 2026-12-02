@@ -766,14 +766,14 @@ Record each pending feature's module, source file, exact keys and English text, 
 | --- | --- | --- |
 | `taom_mcm_group_interface_tour` | Interface Tour | Mod options group name |
 | `taom_mcm_InterfaceTourOffer` | Offer the Interface Tour | Mod options switch label |
-| `taom_mcm_InterfaceTourOffer_hint` | Each time you load a campaign that has not taken the tour, ask whether you want it. The tour is a set of short hints that point out the screens and controls this mod adds, each shown once when you reach its screen. Off = never ask; the button below still starts the tour. Applies immediately. Default: on. | Mod options switch tooltip |
+| `taom_mcm_InterfaceTourOffer_hint` | When you load a campaign that has not taken or declined the tour, ask whether you want it. No thanks is kept for that campaign. The tour is a set of short hints that point out the screens and controls this mod adds, each shown once when you reach its screen. Off = never ask in any campaign; the button below still starts the tour. Applies immediately. Default: on. | Mod options switch tooltip |
 | `taom_mcm_StartInterfaceTourAction` | Start the Interface Tour | Mod options button label |
 | `taom_mcm_StartInterfaceTourAction_button` | Start | Text on the mod options button |
 | `taom_mcm_StartInterfaceTourAction_hint` | Starts the interface tour in the loaded campaign from the first hint, also when you have already seen some or all of the hints. It also turns on Bannerlord's own tutorial hints option, which the tour needs. Requires a loaded campaign. | Mod options button tooltip |
 | `taom_hints_offer_title` | A Tour of the Interface | Title of the tour offer popup |
-| `taom_hints_offer_body` | Tales From the Age of Men adds screens and controls that Bannerlord does not have. Would you like short hints that point them out as you play? Each hint shows once, when you reach the screen it belongs to. If Bannerlord's tutorial hints are off in the game options, this turns them on. You can start the tour later, or turn this offer off, under Interface Tour in the mod options. | Body of the tour offer popup |
+| `taom_hints_offer_body` | Tales From the Age of Men adds screens and controls that Bannerlord does not have. Would you like short hints that point them out as you play? Each hint shows once, when you reach the screen it belongs to. If Bannerlord's tutorial hints are off in the game options, this turns them on. If you answer No thanks, this campaign does not ask again. You can start the tour at any time, or turn this offer off for every campaign, under Interface Tour in the mod options. | Body of the tour offer popup |
 | `taom_hints_offer_accept` | Show me | First button of the offer popup: accepts the tour |
-| `taom_hints_offer_later` | Not now | Second button of the offer popup: asks again on the next load |
+| `taom_hints_offer_decline` | No thanks | Second button of the offer popup, also run by Escape: this campaign does not ask again |
 | `taom_hints_start_done` | The interface tour is on. A hint appears when you open a screen it covers. | Message after the mod options button started the tour |
 | `taom_hints_start_no_campaign` | Load a campaign to start the interface tour. | Message when the button is pressed with no campaign loaded |
 | `taom_hints_start_unavailable` | The interface tour is not available in this session. | Message when the button is pressed in a co-op session |

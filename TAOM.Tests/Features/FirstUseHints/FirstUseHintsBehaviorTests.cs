@@ -84,6 +84,23 @@ public class FirstUseHintsBehaviorTests
     }
 
     [TestMethod]
+    public void Decline_SaveThenLoad_IntoAFreshBehavior_RoundTrips()
+    {
+        var a = NewBehavior();
+        _service.LoadFrom(false, null, declined: true);
+        var store = new EngineDataStore { Loading = false };
+        a.SyncData(store);
+
+        store.Loading = true;
+        var b = NewBehavior();
+        Assert.IsFalse(_service.TourDeclined, "precondition: the fresh behavior reset the service");
+        b.SyncData(store);
+
+        Assert.IsTrue(_service.TourDeclined);
+        Assert.IsFalse(_service.TourAccepted);
+    }
+
+    [TestMethod]
     public void Tour_LoadOfASaveWithoutTheKeys_LoadsAsNotAccepted()
     {
         var store = new EngineDataStore { Loading = true };
@@ -216,5 +233,17 @@ public class FirstUseHintsBehaviorTests
 
         Assert.IsFalse(_service.TourAccepted, "a load reads the save, never the service's own state back into itself");
         Assert.AreEqual(0, _service.Completed.Count);
+    }
+
+    [TestMethod]
+    public void Decline_LoadOfASaveWithoutTheKey_DoesNotKeepTheServicesDecline()
+    {
+        var store = new EngineDataStore { Loading = true };
+        var behavior = NewBehavior();
+        _service.LoadFrom(false, null, declined: true);
+
+        behavior.SyncData(store);
+
+        Assert.IsFalse(_service.TourDeclined, "a save from before the decline key has no decline");
     }
 }

@@ -3539,7 +3539,7 @@ public class TaomSettings : AttributeGlobalSettings<TaomSettings>
 
     [SettingPropertyGroup("{=taom_mcm_group_interface_tour}Interface Tour", GroupOrder = 103)]
     [SettingPropertyBool("{=taom_mcm_InterfaceTourOffer}Offer the Interface Tour", Order = 0, RequireRestart = false,
-        HintText = "{=taom_mcm_InterfaceTourOffer_hint}Each time you load a campaign that has not taken the tour, ask whether you want it. The tour is a set of short hints that point out the screens and controls this mod adds, each shown once when you reach its screen. Off = never ask; the button below still starts the tour. Applies immediately. Default: on.")]
+        HintText = "{=taom_mcm_InterfaceTourOffer_hint}When you load a campaign that has not taken or declined the tour, ask whether you want it. No thanks is kept for that campaign. The tour is a set of short hints that point out the screens and controls this mod adds, each shown once when you reach its screen. Off = never ask in any campaign; the button below still starts the tour. Applies immediately. Default: on.")]
     public bool InterfaceTourOffer { get; set; } = true;
 
     [SettingPropertyGroup("{=taom_mcm_group_interface_tour}Interface Tour")]

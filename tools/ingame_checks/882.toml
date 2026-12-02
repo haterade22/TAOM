@@ -17,6 +17,15 @@ pass = ['\[Check\] id=taom\.first-use-hints\.accepted result=pass pending=\d+$']
 fail = ['\[Check\] id=taom\.first-use-hints\.accepted result=fail', '\[Swallowed\] feature=FirstUseHints site=(offer-accept|system-start)']
 absence = "not-reached"
 
+# Option B of the offer, or Escape: the campaign's saved decline.
+[[check]]
+id = "taom.first-use-hints.declined"
+needs = "load a campaign that was never offered the tour and answer No thanks, or press Escape, on the offer"
+reached = ['\[Check\] id=taom\.first-use-hints\.declined result=']
+pass = ['\[Check\] id=taom\.first-use-hints\.declined result=pass scope=campaign$']
+fail = ['\[Check\] id=taom\.first-use-hints\.declined result=fail']
+absence = "not-reached"
+
 # started_by=other means StoryMode is loaded and started the system first; both are a pass.
 [[check]]
 id = "taom.first-use-hints.engine"
@@ -42,7 +51,7 @@ fail = ['\[Check\] id=taom\.first-use-hints\.completed result=fail', '\[Swallowe
 absence = "not-reached"
 
 [[human]]
-claim = "the offer popup opens on the campaign map after a load; Escape closes it, and the next load offers it again"
+claim = "the offer popup opens on the campaign map after a load; No thanks or Escape closes it, and after a save and a load that campaign is not offered again"
 
 [[human]]
 claim = "on the themed character page a gold frame fits the Career button (not zero size, not page wide) and the bubble Your Career does not cover the button"
