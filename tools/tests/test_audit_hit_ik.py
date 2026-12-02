@@ -183,15 +183,14 @@ class AuditRun(unittest.TestCase):
 
 @unittest.skipUnless((aud.GAME_MODULES / "LOTRLOME_Armory").is_dir(), "needs the live install")
 class LiveInstall(unittest.TestCase):
-    def test_the_hill_troll_toes_hang_and_the_human_skeleton_is_clean(self):
+    def test_no_humanoid_skeleton_has_a_hang_bone(self):
+        """The gate for the toe cure of 2026-12-02 (#1682): a reinstalled Armory brings the hill troll's toe capsules back."""
         lines = []
-        code = aud.audit([aud.GAME_MODULES / m for m in aud.DEFAULT_MODULES], False, lines.append)
+        code = aud.audit([aud.GAME_MODULES / m for m in aud.DEFAULT_MODULES], True, lines.append)
         out = "\n".join(lines)
-        self.assertEqual(code, 1, out)
-        self.assertIn("troll_skeleton_a, used by", out)
-        self.assertIn("l_toe0: no joint, ancestor l_foot at depth 1 has one", out)
-        self.assertIn("r_toe0: no joint, ancestor r_foot at depth 1 has one", out)
-        self.assertNotIn(" human_skeleton,", out)
+        self.assertEqual(code, 0, out)
+        self.assertNotIn("HANG ", out)
+        self.assertIn(" horse_skeleton, used by no humanoid monster", out)      # the same shape, so the scan saw real data
 
 
 if __name__ == "__main__":
