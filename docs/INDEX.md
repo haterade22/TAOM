@@ -160,6 +160,7 @@ Codex, Claude, Kimi and other models use the same policy and evidence records.
 - [siege-trebuchets](features/siege-trebuchets.md) — TaomSiegeEventModel: defender Trebuchet option
 - [siege-dismount](features/siege-dismount.md) — player dismount on siege entry; modifier-preserving horse storage
 - [siege-forces](features/siege-forces.md): choose which troops fight a wall battle on vanilla's Manage Troops screen; trolls start unticked (Patch102, #734)
+- [siege-clock](features/siege-clock.md): sieges last longer: the AI assault odds count from the day the food runs out, besieged towns ration, AI besiegers forage (Patch182, Patch184, #1688)
 - [postern-gate](features/postern-gate.md): a military building that cuts the troops lost breaking into or out of a siege at its fief, 50, 67 and 75 percent by level, named by culture (campaign model plus Patch108, #855)
 - [creature-siege-role](features/creature-siege-role.md): trolls skip ladders, towers and siege machines, break the gates and hold the ground behind them (no patch, #735)
 - [Mirkwood settlement kit](features/mirkwood-kit.md) covers the castle and town layouts, Blender kit and pending native siege checks.
@@ -181,6 +182,7 @@ Codex, Claude, Kimi and other models use the same policy and evidence records.
 - [revolt-tuning](features/revolt-tuning.md) — JSON-tunable revolt soft-nerf, TaomSettlementLoyaltyModel
 - [culture-conversion](features/culture-conversion.md) — conquered fiefs gradually adopt the owner's culture: Settlement.Culture flip + notable replacement (#325) + converted-recruitment branch
 - [settlement-food](features/settlement-food.md): why 70 of 72 towns started food-negative and could not hold a garrison (#546). Vanilla consumption is linear in prosperity while production is flat, so TAOM's high-prosperity map starves by arithmetic. Adds the prosperity-scaled `hinterlandFoodPerProsperity` production term (and its strict `< 1/prosperityFoodDivisor` invariant) and ships tuned defaults instead of vanilla ones. The original Troop-Weight garrison correction is an inert no-op today
+- [fort-production](features/fort-production.md): villages of a garrisoned castle make more, and four kingdoms get a production feat (#1689)
 - [settlement-economy](features/settlement-economy.md) — tunable town market-gold regen (drained markets recover), TaomSettlementEconomyModel (#317)
 - [settlement-building-levels](features/settlement-building-levels.md) — lore+role starting building levels for all 221 towns/castles (data pass on the LIVE settlements.xml; author/dump/apply tooling)
 - [caravan-trade](features/caravan-trade.md) — AI/player caravans range further, trade across the war, carry fuller baskets; 4 postfixes (Patch59) + TaomCaravanModel (#329)

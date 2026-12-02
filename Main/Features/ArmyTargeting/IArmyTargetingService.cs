@@ -16,9 +16,6 @@ public interface IArmyTargetingService
     /// True when a target is close enough that Patch22 may overturn vanilla's "unreachable"
     /// verdict for a priority-list entry. A non-finite distance returns FALSE: vanilla already
     /// rejected the target, and an unmeasurable reading is not grounds to overrule it.
-    ///
-    /// <para>This is the ONLY place TAOM consults metric distance. There is no distance term in the
-    /// score itself, because vanilla already supplies one (see ApplyTargetScoreModifiers).</para>
     /// </summary>
     /// <param name="normalizedDistance">Map distance to the attacker's nearest owned fortification, in town gaps.</param>
     bool IsWithinBorderRescueRange(float normalizedDistance);
@@ -33,10 +30,22 @@ public interface IArmyTargetingService
 
     /// <summary>
     /// Returns the final target score after vanilla base has computed BaseScore. Besieger armies
-    /// receive the priority and theater terms; Defender armies receive the home-defence multiplier;
+    /// receive the priority, theater and relief threat terms; Defender armies receive the home-defence multiplier;
     /// everything else passes through. A non-finite or non-positive BaseScore is returned unchanged.
     /// </summary>
     float ApplyTargetScoreModifiers(TargetScoreContext context);
+
+    /// <summary>
+    /// True when <paramref name="travelDays"/> is finite, non-negative, and strictly below the engine's
+    /// 8.02-day defender siege reach cutoff (<c>AiMilitaryBehavior.GetDistanceScoreForDefending</c>).
+    /// </summary>
+    bool IsWithinDefenderSiegeReach(float travelDays);
+
+    /// <summary>
+    /// True when an enemy army's strength exceeds our real (un-inflated) strength times the configured
+    /// relief threat ratio. Non-finite inputs and non-positive ourRealStrength fail the gate.
+    /// </summary>
+    bool IsQualifyingReliefThreat(float enemyArmyStrength, float ourRealStrength);
 
     /// <summary>
     /// Clears the one-shot diagnostic latches so a second campaign in the same process still

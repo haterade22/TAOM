@@ -13,6 +13,7 @@ using TAOM.Features.CharacterSelection.Patches;
 using TAOM.Features.Enlistment.Hooks;
 using TAOM.Features.PartyIconScale;
 using TAOM.Features.PartyIconScale.Hooks;
+using TAOM.Features.SiegeClock.Hooks;
 
 namespace TAOM.Tests.Migration;
 
@@ -139,6 +140,38 @@ public class TranspilerSiteBindingTests
         var toggle = AccessTools.Method(typeof(CastleAiToggle), nameof(CastleAiToggle.IsExcludedFromRecruitScoring));
         Assert.AreEqual(1, rewritten.Count(ci => ci.operand is MethodInfo mi && mi == toggle),
             "Expected exactly one IsCastle gate to be swapped for CastleAiToggle.IsExcludedFromRecruitScoring.");
+    }
+
+    [TestMethod]
+    [TestCategory("RequiresGameIL")]
+    [TestCategory("BindingVerification")]
+    public void AssaultClock_SwapsBothSites_InInstalledEngine()
+    {
+        if (!_gameLoaded) Assert.Inconclusive("Game assemblies unavailable.");
+
+        var target = BesiegerCamp_StartingAssaultOnBesiegedSettlementIsLogical_Patch.TargetMethod();
+        Assert.IsNotNull(target, "BesiegerCamp.StartingAssaultOnBesiegedSettlementIsLogical did not resolve. The siege clock is silently off.");
+
+        var il = PatchProcessor.GetOriginalInstructions((MethodBase)target!).ToList();
+        var logger = Substitute.For<IModLogger>();
+        var saved = SelfDisables.Ledger;
+        SelfDisables.Ledger = new SelfDisableLedger();
+        try
+        {
+            var rewritten = AssaultClockTranspiler.SwapClockStart(il, logger);
+
+            logger.DidNotReceive().LogWarning(Arg.Any<string>());
+            AssertNothingReported(SelfDisables.Ledger.Take());
+            var hook = AccessTools.Method(typeof(AssaultClockHook), nameof(AssaultClockHook.ClockStart));
+            var getter = AccessTools.PropertyGetter(typeof(TaleWorlds.CampaignSystem.Siege.SiegeEvent), nameof(TaleWorlds.CampaignSystem.Siege.SiegeEvent.SiegeStartTime));
+            Assert.AreEqual(2, rewritten.Count(ci => ci.operand is MethodInfo mi && mi == hook), "both sites call the hook");
+            Assert.AreEqual(0, rewritten.Count(ci => ci.operand is MethodInfo mi && mi == getter), "no getter call is left");
+            Assert.AreEqual(il.Count, rewritten.Count, "the swap adds and removes no instruction");
+        }
+        finally
+        {
+            SelfDisables.Ledger = saved;
+        }
     }
 
     // #1185: a transpiler that misses its anchor now names its fix in a red chat line for every player, so each

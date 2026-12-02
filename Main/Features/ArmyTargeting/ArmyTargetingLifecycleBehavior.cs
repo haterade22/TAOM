@@ -1,6 +1,8 @@
 using TAOM.Adapters;
+using TAOM.Features.CoopInterop;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Actions;
+using TaleWorlds.CampaignSystem.MapEvents;
 using TaleWorlds.CampaignSystem.Settlements;
 using TaleWorlds.SaveSystem;
 
@@ -24,22 +26,33 @@ namespace TAOM.Features.ArmyTargeting;
 /// <c>Campaign.OnDestroy</c> is not acceptable.</item>
 /// </list>
 ///
-/// <para>Holds no state of its own, so <c>SyncData</c> is empty and nothing here touches a save.</para>
+/// <para>Holds no state of its own, so <c>SyncData</c> is empty.</para>
 /// </summary>
 public class ArmyTargetingLifecycleBehavior : CampaignBehaviorBase
 {
     private readonly IMapReachAdapter _reach;
+    private readonly ISiegeSituation _sieges;
+    private readonly ITargetScoreContextFactory _contextFactory;
+    private readonly ICoopSessionProvider _session;
 
-    public ArmyTargetingLifecycleBehavior(IMapReachAdapter reach)
+    public ArmyTargetingLifecycleBehavior(
+        IMapReachAdapter reach,
+        ISiegeSituation sieges,
+        ITargetScoreContextFactory contextFactory,
+        ICoopSessionProvider session)
     {
         _reach = reach;
+        _sieges = sieges;
+        _contextFactory = contextFactory;
+        _session = session;
+        _reach.Reset();
+        _contextFactory.Reset();
     }
 
     public override void RegisterEvents()
     {
         CampaignEvents.OnSettlementOwnerChangedEvent.AddNonSerializedListener(this, OnSettlementOwnerChanged);
-        CampaignEvents.OnNewGameCreatedEvent.AddNonSerializedListener(this, (_) => _reach.Reset());
-        CampaignEvents.OnGameLoadedEvent.AddNonSerializedListener(this, (_) => _reach.Reset());
+        CampaignEvents.MapEventEnded.AddNonSerializedListener(this, OnMapEventEnded);
     }
 
     public override void SyncData(IDataStore dataStore)
@@ -65,5 +78,11 @@ public class ArmyTargetingLifecycleBehavior : CampaignBehaviorBase
         _reach.InvalidateFaction(newOwner?.MapFaction?.StringId);
         _reach.InvalidateFaction(oldOwner?.MapFaction?.StringId);
         _reach.InvalidateFaction(settlement?.MapFaction?.StringId);
+    }
+
+    internal void OnMapEventEnded(MapEvent mapEvent)
+    {
+        if (mapEvent?.Component != null && _session.IsAuthority)
+            _sieges.RestoreLastAttacker(mapEvent.MapEventSettlement);
     }
 }

@@ -32,6 +32,7 @@ public class HarmonyPatchBindingTests
     {
         typeof(TAOM.Features.CoopInterop.Hooks.CoopRecruitAttributionPatch),
         typeof(TAOM.Features.CoopInterop.Hooks.CoopUpgradeChargePatch),
+        typeof(TAOM.Features.SiegeClock.Hooks.CoopSiegeAssaultReadiness_Evaluate_Patch),
     };
 
     private static bool _gameLoaded;

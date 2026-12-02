@@ -119,7 +119,7 @@ The four base and multiplier knobs are **absolute replacements**, not bonuses, s
 
 `hinterlandFoodPerProsperity` is the only field in this chapter with a **cross-field** invariant, and it is the one to be careful with. It must stay strictly below `1 / prosperityFoodDivisor`, checked against the already-sanitized divisor so a rejected divisor cannot poison the bound. At or above it, net food stops falling as a fief grows, so the store overflows daily, vanilla converts overflow to prosperity at `+0.1` per point, and prosperity, town gold and garrison caps inflate map-wide. Raising `prosperityFoodDivisor` tightens this bound, so the two knobs cannot be tuned independently: at divisor 45 the ceiling is 0.0222, at divisor 100 it is 0.01. The provider reverts a violating value to 0 with a warning, and `SettlementFoodShippedConfigTests` fails the build so a bad edit cannot ship on a log line nobody reads.
 
-The storage caps are pre-building figures. `Town.FoodStocksUpperLimit()` adds the `FoodStock` building effect on top, so a fully upgraded town reaches 800 (Warehouse `+100/300/500`) and a castle 750 (Granary `+100/200/300`).
+The storage caps are pre-building figures. `Town.FoodStocksUpperLimit()` adds the `FoodStock` building effect on top, and `siege_clock.json` adds its `townFoodStockBonus` (900) for a town, so a fully upgraded town reaches 1,700 (Warehouse `+100/300/500`) and a castle 750 (Granary `+100/200/300`).
 
 ### settlement_economy_config.json
 

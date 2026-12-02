@@ -363,6 +363,10 @@ Out-of-range or non-finite values are **ignored rather than clamped**, leaving v
 knob that has drifted outside its slider range is a fault, and coercing it into a plausible-looking
 number hides that.
 
+## Siege forage (#1688)
+
+An AI lord party in a siege camp eats less: `TaomFoodConsumptionModel` adds a factor `-besiegerSiegeForage * (1 + SumOfFactors)` after `ApplyAiFoodRelief`, so the forage multiplies the frame the relief left. It never calls `ApplyRelief` a second time (the clamp would raise a relieved frame back to 0.65). The console report `taom.print_ai_food_relief` leaves out parties in a camp, or a foraging besieger would read as a failed relief. See [siege-clock.md](siege-clock.md).
+
 ## Key Files
 
 | File | Role |
