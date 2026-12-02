@@ -11,7 +11,8 @@ weld, the Kit's submesh names, the material binding and a gate that compares the
 measured every position and UV equals the Kit's. No asset equals the Kit's package in everything the gate judges:
 on all of them about 45 percent of the triangles are quads split along the other diagonal, and three differ in skin
 weights (their FBX skin data is not clean, and the Kit repairs it by another rule) or in triangle counts (cause not
-found). No game run has loaded a staged package. `tools/audit_fbx_skin.py` lists the sources with unclean skin data.
+found). A staged mesh (the Harad bracers) draws in the game, textured, on an entity ("The mesh probe step"); none has been worn by
+a soldier yet. `tools/audit_fbx_skin.py` lists the sources with unclean skin data.
 
 ## Why This Exists
 
@@ -201,7 +202,7 @@ now covers each of those.
 
 ## How to verify in game
 
-Owed; nothing below has been done.
+Step 1 is done (run `20261202-112140`, through the mesh probe step). Steps 2 and 3 are owed.
 
 1. Stage the asset closest to the Kit's (the Harad bracers) and, on the maintainer's word, copy its package and
    cache file into a test module under new mesh names.
@@ -212,11 +213,72 @@ Owed; nothing below has been done.
 ## How to stage and judge a mesh
 
 ```
-python tools/tpac_write_mesh.py build --fbx <file.fbx> --module <module with the materials> --out <new folder>
+python tools/tpac_write_mesh.py build --fbx <file.fbx> --module <module with the materials> --out <new folder> [--name-suffix _x]
 python tools/tpac_write_mesh.py compare <new folder>/Assets/<fbx name> <the Kit's _geo.tpac of the same FBX>
 ```
 
 For a creature, name its skeleton: `--skeleton-tpac <package> --skeleton <name>`.
+
+`--name-suffix _x` puts `_x` on every mesh name, before the LOD part (`sk_a.lod1` becomes `sk_a_x.lod1`), so a staged mesh can
+stand in a module beside the Kit's package of the same FBX. Letters, digits and underscores only; a suffix that would read as
+another mesh or LOD (`_lod0`) is refused before Blender runs. `compare` pairs submeshes by name, so it needs a build
+without the suffix.
+
+## The mesh probe step
+
+The step `mesh_probe` of the command trial ([unattended runs](../reference/unattended-game-runs.md), "A custom battle check
+for your own work") asks the real game for named metameshes, stands each on an entity and takes a picture.
+
+**Result (run `20261202-112140`, v1.5.7, #1676, #1674).** One battle, three packages in a row:
+
+| Package | Cache file | Found | Meshes, faces | In the picture |
+|---|---|---|---|---|
+| Harad bracers, built by `tpac_write_mesh.py` from the FBX | written by the tool | yes | 12, 17,182 | drawn, textured |
+| helmet clone (`tpac_clone_metamesh.py`) | cooked by `tpac_rdc.py` | yes | 6, 2,518 | drawn |
+| the same helmet clone under another name | none | yes | 6, 2,518 | nothing |
+
+So a package made with no Modding Kit draws, and the cache file is what makes it draw. The lookup and the two counts do not
+depend on it. Run `20261202-111952` showed the third package alone and drew nothing too.
+
+Run it from the checkout that holds the change, with no game running, after `pwsh ./build.ps1` and with the staged
+package and its cache file in a module the game loads (step 1 of "How to verify in game"):
+
+```
+python tools/run_command_trial.py --steps enter,mesh_probe --mesh-probe name1,name2 [--mesh-probe-absent name3]
+```
+
+`--mesh-probe` names the metameshes that must exist. `--mesh-probe-absent` names a control, a name no package defines, so
+the run shows that the lookup can miss. A package with no cache file is not such a control, as the table shows. The wrapper writes both lists into the arm file (keys `mesh_probe`
+and `mesh_probe_absent`). It refuses the step with no name, a name in both lists, a name with a character outside ASCII
+letters, digits, `_`, `.` and `-`, and either flag without the step. The step needs `enter` and is not in the list that a
+run with no `--steps` arms.
+
+In the mission tick the step asks the engine for each name with `MetaMesh.GetCopy(name, showErrors: false,
+mayReturnNull: true)`, so a missing name gives no error popup. It puts each name of the first list that exists on an
+entity of its own, in a row 2 m apart, 5 m in front of the camera, facing it. With a soldier kept, the row stands 5 m from
+his chest toward the camera instead, or half the way when the camera is nearer than 10 m. It waits 4 s for streaming, saves `hud_mesh_probe.png`, waits 1 s for the engine to
+write it, and removes the entities. A step that times out or aborts leaves them in the scene until the battle ends, so name
+`mesh_probe` last in `--steps`. A name of the absent list is never drawn.
+
+The line is `[SeatTrial] step=mesh_probe result=<PASS|FAIL> <facts>`:
+
+| Word | Meaning |
+|---|---|
+| `asked`, `found` | Names of `--mesh-probe` asked and found |
+| `missing` | The names not found, or `none` |
+| `meshes` | `name:count` for each found name, the number of meshes in its metamesh |
+| `faces` | `name:count`, the sum of `Mesh.GetFaceCount` over those meshes. A report only: no rule reads it, and whether the engine counts faces of a mesh with no edit data is not known |
+| `placed` | Entities made |
+| `picture` | The picture file (`.bmp`; the runner leaves it in the run folder as a PNG), or `none` |
+| `absent_asked`, `absent_found` | Names of `--mesh-probe-absent` asked, and those found (`none` is right) |
+
+The step passes only when every name was found, one entity stands for each, the picture call
+returned, and no absent name was found. A failure starts with `reason=`, the first fact that failed, in this order:
+`no-names`, `bad-name`, `name-in-both-lists`, `mesh-missing`, `absent-name-found`, `entities`, `picture`.
+`mesh-missing` covers a metamesh with no mesh too: with `mayReturnNull` the native lookup
+(`IMetaMesh.CreateCopyFromName`, v1.5.7) gives null for it.
+A run that passes still needs a look at the picture: the step passes on a package that draws nothing (the third row of
+the table).
 
 ## Performance
 
@@ -227,6 +289,7 @@ No runtime cost: the tool runs offline. A staged mesh with shape keys can carry 
 
 - 2026-12-01: first version (#1676).
 - 2026-12-01: the FBX skin audit (#1679).
+- 2026-12-02: `--name-suffix`, the mesh probe step and its first result in the game (#1676).
 
 ## GitHub Issue
 

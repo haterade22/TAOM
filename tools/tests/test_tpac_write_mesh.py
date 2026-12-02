@@ -233,6 +233,21 @@ class NameAndMaterialTests(unittest.TestCase):
         self.assertEqual([s["name"] for s in out], ["sk_a", "sk_a.lod1.0", "sk_a.lod1.1", "sk_b_lod2"])
         self.assertEqual([s["lod"] for s in out], [0, 1, 1, 2])
 
+    def test_a_name_suffix_goes_on_the_mesh_name_before_the_lod_part(self):
+        self.assertEqual([arrays.with_suffix(n, "_kl") for n in ("SK_A", "SK_A.lod1", "SK_B_lod2", "SK_C.LOD10")],
+                         ["SK_A_kl", "SK_A_kl.lod1", "SK_B_kl_lod2", "SK_C_kl.LOD10"])
+        self.assertEqual(arrays.with_suffix("SK_A.lod1", ""), "SK_A.lod1")
+        for bad in ("-kl", "_k l", "_kl.", "é"):
+            with self.subTest(bad), self.assertRaises(arrays.MeshError):
+                arrays.with_suffix("SK_A", bad)
+        for name, lod_shaped in (("SK_A", "_lod0"), ("SK_A", "_LOD1"), ("SK_A.lod1", "_lod0"), ("SK_A_", "lod2"), ("SK_A_lod", "0")):
+            with self.subTest(name=name, suffix=lod_shaped), self.assertRaises(arrays.MeshError):
+                arrays.with_suffix(name, lod_shaped)      # it would read back as another mesh or another LOD
+        named = arrays.kit_names([dict(quad("SK_A"), object=arrays.with_suffix("SK_A", "_kl")),
+                                  dict(quad("SK_A.lod1"), object=arrays.with_suffix("SK_A.lod1", "_kl"))])
+        self.assertEqual(sorted(arrays.group_by_base(named)), ["sk_a_kl"])
+        self.assertEqual([s["name"] for s in named], ["sk_a_kl", "sk_a_kl.lod1"])
+
     def test_groups_are_per_mesh_with_lod0_first_and_a_group_needs_lod0(self):
         named = arrays.kit_names([quad("SK_A.lod1"), quad("SK_A"), quad("SK_B")])
         groups = arrays.group_by_base(named)
@@ -661,6 +676,24 @@ class BuildFromArraysCommandTests(unittest.TestCase):
         self.assertTrue(Path(row["tpac"]).is_file() and Path(row["rdc"]).is_file())
         self.assertIn("$BASE/Modules/Mod/AssetSources/", Path(row["tpac"]).read_bytes().decode("latin-1"))
         self.assertFalse((self.out / "_work").exists())                # no Blender step ran, so no work folder
+
+    def test_name_suffix_renames_the_mesh_and_its_package_and_nothing_else(self):
+        code, out = self.run_build("--name-suffix", "_kl")
+        self.assertEqual(code, 0, out)
+        row = self.report()["packages"][0]
+        self.assertEqual(row["mesh"], "sk_test_bracer_kl")
+        self.assertEqual(Path(row["tpac"]).name, "sk_test_bracer_kl_geo.tpac")
+        edits = twm._load_edits(Path(row["tpac"]), writer)
+        self.assertEqual(sorted(edits), ["sk_test_bracer_kl"])
+        self.assertEqual(edits["sk_test_bracer_kl"][1], "m_test_plate")
+
+    def test_a_bad_name_suffix_is_refused_before_any_work(self):
+        for bad in ("-kl", "_lod0"):
+            with self.subTest(bad), mock.patch.object(twm, "run_blender") as blender, self.assertRaises(SystemExit) as stop:
+                self.run_build("--name-suffix=" + bad)
+            self.assertEqual(stop.exception.code, 2)
+            blender.assert_not_called()
+            self.assertFalse(self.out.exists())
 
     def test_no_weld_keeps_the_converters_records(self):
         code, out = self.run_build("--no-weld")

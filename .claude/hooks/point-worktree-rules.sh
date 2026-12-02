@@ -1,8 +1,8 @@
 #!/bin/bash
 # PostToolUse (Read|Edit|Write): name the path rules of a file that sits in a sibling checkout.
-# SessionStart (a start, a resume, the restart after a compaction): forget what the session was told,
-# because by then it has lost the rule text. The two events share this script, told apart by the
-# payload's hook_event_name, so no registration needs an argument.
+# SessionStart (a start, a resume, the restart after a compaction): forget what that session or that
+# subagent was told, because by then it has lost the rule text. The two events share this script, told
+# apart by the payload's hook_event_name, so no registration needs an argument.
 #
 # WHY THIS EXISTS
 # A rule with paths: loads only for a file in the checkout the session started in. The trunk edit
@@ -31,9 +31,8 @@
 # gets one "unchecked" note, because silence would read as "no rule applies" (hook-authoring.md: fail
 # open, never silent).
 #
-# Limits: a file read through the shell (cat, sed) gets no note, and a subagent keeps its state
-# through a compaction. tools/test_hooks.sh 7r holds the rows, and fails when a rule gains a glob
-# character the matcher below does not know.
+# Limit: a file read through the shell (cat, sed) gets no note. tools/test_hooks.sh 7r holds the rows,
+# and fails when a rule gains a glob character the matcher below does not know.
 #
 # Channel: PostToolUse additionalContext, the record-session-edit.sh shape. Never blocks: always
 # exits 0, and any failure exits 0. Starts no git process, and no interpreter unless the path
@@ -61,7 +60,11 @@ SID=$TAOM_SID
 # spells either key cannot match.
 if ! taom_payload_file_path "$INPUT"; then
     start_re='"hook_event_name"[[:space:]]*:[[:space:]]*"SessionStart"'
-    [[ "$INPUT" =~ $start_re ]] && rm -f "$DIR/$SID.rules" 2>/dev/null
+    if [[ "$INPUT" =~ $start_re ]]; then
+        # A compaction inside a subagent carries its agent_id: that context lost the rule text, the session's did not.
+        taom_agent_id "$INPUT"
+        if [[ -n "$TAOM_AID" ]]; then rm -f "$DIR/$SID.$TAOM_AID.arules"; else rm -f "$DIR/$SID.rules"; fi 2>/dev/null
+    fi
     exit 0
 fi
 FILE_PATH=$TAOM_PATH

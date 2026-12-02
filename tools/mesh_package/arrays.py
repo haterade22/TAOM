@@ -74,6 +74,20 @@ def base_of(object_name: str) -> str:
     return re.sub(r"[._]lod\d+$", "", object_name, flags=re.IGNORECASE)
 
 
+def with_suffix(object_name: str, suffix: str) -> str:
+    """The object name with `suffix` on its mesh name, before any LOD part: a build under another name,
+    so a staged mesh can stand beside the Kit's package of the same source."""
+    if not suffix:
+        return object_name
+    if not re.fullmatch(r"[A-Za-z0-9_]+", suffix):
+        raise MeshError(f"name suffix {suffix!r}: letters, digits and underscores only")
+    base = base_of(object_name)
+    out = base + suffix + object_name[len(base):]
+    if base_of(out) != base + suffix or lod_of(out) != lod_of(object_name):
+        raise MeshError(f"name suffix {suffix!r}: {out!r} reads as another mesh or LOD")
+    return out
+
+
 def check_rig(blender_bones: dict, engine_bones: dict, limit: float, frame: Frame = ENGINE_FROM_BLENDER) -> RigCheck:
     """Hold the file's bone heads, moved into the engine frame, against the skeleton's bone origins.
     A refusal when fewer than 3 bones are shared, or when the median distance is over `limit`: the

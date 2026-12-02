@@ -84,7 +84,8 @@ Each model except Gemini had a fixed blind spot: Claude reported the banned `#re
 ## Gemini traps (closed in `tools/gemini_review.py`)
 
 - **The client is the Antigravity CLI, `agy`,** at `%LOCALAPPDATA%\agy\bin\agy.exe`; its installer does not put it on PATH. The older `gemini` CLI is the wrong client: its README says not to benchmark Gemini 4 with it.
-- **Headless mode denies every shell command, and one denial ends the run with an empty answer.** The dispatcher passes `tools/agy_readonly.settings.json` for the session only (`--settings`): read commands allowed by pattern, every file write, URL and MCP call denied. The user's saved `agy` settings stay as they are.
+- **Headless mode denies every shell command, and one denial ends the run with an empty answer.** The dispatcher passes `tools/agy_readonly.settings.json` for the session only (`--settings`): read commands allowed by pattern, the file, URL and MCP tools and the named write commands denied. The user's saved `agy` settings stay as they are.
+- **The command rules are a filter on the command's text, not a sandbox.** Until 2026-12-02 a write chained after a read passed when its program was not named: in a probe, `ls | tee probe2.txt` wrote the file and only exit 4 showed it. The second deny rule matches write programs where a command starts, in any letter case, because Gemini runs PowerShell on Windows. A write to an ignored file does not show in `git status`, so exit 4 does not catch it. In the probe a command that matched a deny rule was refused and the run went on to its answer.
 - **`--mode plan` puts `/plan` in front of the prompt** and changes the task. No mode is passed.
 - **`-p` takes the prompt as an argument only.** The dispatcher passes one line that names a prompt file inside the working directory.
 - **An empty answer still exits 0.** The dispatcher reads the envelope and exits 3 on an empty response.
@@ -137,6 +138,7 @@ One run takes 3 to 10 minutes for each model and packet. Series of different pro
 ## Changelog
 
 - 2026-11-28: first benchmark of four models, the tool and the packets (#1648).
+- 2026-12-02: the deny rules of `tools/agy_readonly.settings.json` refuse 15 write commands that passed before (chained, aliased or in another letter case), with tests; found by a Gemini read of the `/outside-team` handover and proven with two probe runs (#1648).
 
 ## GitHub Issue
 

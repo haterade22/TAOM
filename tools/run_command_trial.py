@@ -82,6 +82,12 @@ left or 150 real seconds, and writes one line with both sides' numbers. The wrap
 does not have with a FAIL line (why=refused). tools/run_troop_duels.py runs a list of pairs through this wrapper (docs/reference/unattended-game-runs.md,
 "The duel step and the duel runner").
 
+The mesh probe step (#1676) asks the real game for named metameshes and pictures them: --steps enter,mesh_probe --mesh-probe name1,name2 [--mesh-probe-absent name3] writes the names into the arm file (keys
+mesh_probe and mesh_probe_absent). It runs in the usual battle, beside enter. The game asks the engine for each name with no error popup, puts each metamesh it finds on an entity of its own in a row in front of
+the camera, saves hud_mesh_probe.png and removes the entities. It passes only when every --mesh-probe name exists and was put on an entity (the picture shows whether it draws), and every --mesh-probe-absent name (a control: a name no package defines, which
+proves the lookup can miss) is not found. The wrapper refuses the step without a name, a name in both lists, a name that is not ASCII letters, digits, `_`, `.` and `-`, and either flag without the step (docs/features/kitless-mesh-export.md,
+"The mesh probe step").
+
 This reuses the Fords runner (tools/run_fords_autorun.py): its preflight, idle gate, launch recipe, dialog handling, crash scan and
 log collection. It only changes the arm variable, the done and status files, the arm text and the judge. The standing permission
 and its gate are in docs/reference/unattended-game-runs.md. A builder never launches this; the orchestrator does.
@@ -198,7 +204,10 @@ ROLES_STEPS = ("roles_battle", "roles_outnumbered", "roles_spears", "roles_scree
 # The chariot step, the step name of Main/Features/Chariot/ChariotTrialRows.cs: six chariot riders in the player's army against the crew battle's melee enemy,
 # held, charged and held again while the Seat follows one of them from close by. It runs only when --steps names it, beside enter and no other step.
 CHARIOT_STEPS = ("chariot_gaits",)
-KNOWN_STEPS = STEPS + CREW_STEPS + STAMINA_STEPS + SPIDER_STEPS + WARG_STEPS + ROLES_STEPS + CHARIOT_STEPS
+# The mesh probe step (#1676), the step name of Main/Features/MeshProbe/MeshProbeTrialRows.cs: it asks the game for the metameshes the --mesh-probe flag names, draws the ones that exist in front of the camera and
+# saves a picture. It runs only when --steps names it, in the usual battle, and needs the names.
+MESH_PROBE_STEPS = ("mesh_probe",)
+KNOWN_STEPS = STEPS + CREW_STEPS + STAMINA_STEPS + SPIDER_STEPS + WARG_STEPS + ROLES_STEPS + CHARIOT_STEPS + MESH_PROBE_STEPS
 # The two thrower steps each run in a battle of their own: the roster swaps javelineers in for the spearmen for the whole battle (SeatTrialRoster.PlayerFor).
 THROWER_STEPS = ("advance_throwers", "advance_throwers_vanilla")
 
@@ -207,6 +216,11 @@ MAX_DUEL_COUNT = 99
 DUEL_ID = re.compile(r"[A-Za-z0-9_.-]+")
 # (flag, attribute, arm key) of the duel's four values, in the arm file's order.
 DUEL_VALUES = (("--duel-a", "duel_a", "duel_a"), ("--count-a", "count_a", "duel_count_a"), ("--duel-b", "duel_b", "duel_b"), ("--count-b", "count_b", "duel_count_b"))
+
+# A metamesh name as the game reads it from the arm file: the same characters as a duel id (Main/Features/MeshProbe/MeshProbeTrialRules.cs IsGoodName).
+MESH_NAME = re.compile(r"[A-Za-z0-9_.-]+")
+# (flag, attribute, arm key) of the mesh probe's two lists.
+MESH_PROBE_LISTS = (("--mesh-probe", "mesh_probe", "mesh_probe"), ("--mesh-probe-absent", "mesh_probe_absent", "mesh_probe_absent"))
 
 STEP_LINE = re.compile(r"\[SeatTrial\] step=(\w+) result=(PASS|FAIL)\b")
 SEAT_CHECK_FAIL = re.compile(r"\bid=(taom\.seat-of-seeing\.[a-z0-9.-]+) result=fail\b")
@@ -381,6 +395,33 @@ def duel_problem(known, steps):
     return ", ".join(given) + " are read only by the roles_duel step; name it in --steps" if given else None
 
 
+def mesh_names(text):
+    """The names of a comma list, trimmed, in order; an empty text is no name. A name that is empty or has a character the game refuses raises ValueError."""
+    names = [name.strip() for name in (text or "").split(",")] if (text or "").strip() else []
+    bad = [name for name in names if not MESH_NAME.fullmatch(name)]
+    if bad:
+        raise ValueError(f"{bad[0]!r} is not a metamesh name: use ASCII letters, digits, '_', '.' and '-', with no empty name between commas")
+    return names
+
+
+def mesh_probe_problem(known, steps):
+    """Why the mesh probe flags cannot run, or None: the step needs at least one name, no name may stand in both lists, and the flags need the step."""
+    given = [flag for flag, attribute, _ in MESH_PROBE_LISTS if getattr(known, attribute, None) is not None]
+    if "mesh_probe" not in steps:
+        return ", ".join(given) + " are read only by the mesh_probe step; name it in --steps" if given else None
+    try:
+        present = mesh_names(getattr(known, "mesh_probe", None))
+        absent = mesh_names(getattr(known, "mesh_probe_absent", None))
+    except ValueError as error:
+        return str(error)
+    if not present:
+        return "mesh_probe needs --mesh-probe name1,name2: a check that checks no name has not passed"
+    both = sorted({name.lower() for name in present} & {name.lower() for name in absent})
+    if both:
+        return "a name is in both --mesh-probe and --mesh-probe-absent: " + ", ".join(both)
+    return None
+
+
 def build_parser():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0], epilog=EPILOG)
     parser.add_argument("--scene", default=DEFAULT_SCENE)
@@ -390,13 +431,16 @@ def build_parser():
                         + ". The spider step runs only when named, with enter and no other step: " + ", ".join(SPIDER_STEPS)
                         + ". The warg step runs only when named, with enter and no other step: " + ", ".join(WARG_STEPS)
                         + ". The roles steps run only when named, alone or with enter and no other step, and never two in one run: " + ", ".join(ROLES_STEPS)
-                        + ". The chariot step runs only when named, with enter and no other step: " + ", ".join(CHARIOT_STEPS))
+                        + ". The chariot step runs only when named, with enter and no other step: " + ", ".join(CHARIOT_STEPS)
+                        + ". The mesh probe step runs only when named, with enter and --mesh-probe: " + ", ".join(MESH_PROBE_STEPS))
     parser.add_argument("--duel-a", type=duel_id, help="roles_duel: the troop id of side A")
     parser.add_argument("--duel-b", type=duel_id, help="roles_duel: the troop id of side B")
     parser.add_argument("--count-a", type=duel_count, help=f"roles_duel: how many of A (1 to {MAX_DUEL_COUNT})")
     parser.add_argument("--count-b", type=duel_count, help=f"roles_duel: how many of B (1 to {MAX_DUEL_COUNT})")
     parser.add_argument("--a-side", choices=("player", "enemy"),
                         help="roles_duel: the side A stands on, the player's (the defenders) or the enemy's (the attackers); default player")
+    parser.add_argument("--mesh-probe", help="mesh_probe: a comma list of metamesh names that must exist; the picture shows whether they draw")
+    parser.add_argument("--mesh-probe-absent", help="mesh_probe: a comma list of names that must NOT be found (a control); may be empty")
     return parser
 
 
@@ -407,6 +451,10 @@ def arm_pairs(known, out):
     if getattr(known, "duel_a", None) is not None:
         pairs += [(key, getattr(known, attribute)) for _, attribute, key in DUEL_VALUES]
         pairs.append(("duel_a_side", getattr(known, "a_side", None) or "player"))
+    for _, attribute, key in MESH_PROBE_LISTS:
+        names = mesh_names(getattr(known, attribute, None))
+        if names:
+            pairs.append((key, ",".join(names)))
     return pairs + [("out", out), ("quit", 1)]
 
 
@@ -417,7 +465,7 @@ def main(argv=None):
         steps = normalised_steps(known.steps)
     except ValueError as error:
         parser.error(str(error))
-    problem = duel_problem(known, steps)
+    problem = duel_problem(known, steps) or mesh_probe_problem(known, steps)
     if problem:
         parser.error(problem)
     known.steps = ",".join(steps) if known.steps else None

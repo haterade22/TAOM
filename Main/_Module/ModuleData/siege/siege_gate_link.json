@@ -1,0 +1,16 @@
+{
+  "enabled": true,
+  "squadMax": 12,
+  "squadShare": 0.35,
+  "smallArmyMax": 6,
+  "giveUpSeconds": 30,
+  "scenes": [
+    "taom_rohan_castle_helms_deep_forceatmo",
+    "taom_gondor_town_lossarnach_forceatmo",
+    "taom_gondor_town_osgiliath_e_forceatmo",
+    "taom_gondor_town_osgiliath_w_forceatmo",
+    "taom_gondor_town_pelargir_forceatmo",
+    "temp_mission_scene",
+    "wip_taom_gondor_town_calembel_forceatmo"
+  ]
+}
