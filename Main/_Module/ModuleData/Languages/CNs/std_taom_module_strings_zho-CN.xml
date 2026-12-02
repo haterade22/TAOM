@@ -10615,6 +10615,7 @@
     <string id="taom_str_campaign_tutorial_description.TaomCareerPageHint" text="Each diamond is a choice. Click one to take it with a career point. Until you leave the page, a second click gives the point back. You earn career points as your hero gains levels. What you have taken is listed under Active Effects. Close the page when you are done." />
     <string id="taom_str_campaign_tutorial_title.TaomCareerAbilityHint" text="Career Ability" />
     <string id="taom_str_campaign_tutorial_description.TaomCareerAbilityHint" text="Your career gives you an ability in battle. Press {TAOM_CAREER_ABILITY_KEY} to use it. It then needs a short while before it is ready again; the career disc on the battle display shows when." />
+    <string id="taom_troop_trait_marksman_range" text="Long shot: shoots from up to {PERCENT}% farther away" />
   </strings>
 
 </base>

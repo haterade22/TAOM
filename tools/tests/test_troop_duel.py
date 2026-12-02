@@ -375,6 +375,23 @@ class BlowTests(unittest.TestCase):
         self.assertEqual(list(inspect.signature(E.missile_spread).parameters),
                          ["accuracy", "launcher", "skill", "accuracy_percent"])
 
+    def test_the_swing_and_thrust_follow_the_progress_constant(self):
+        # sqrt(progress) scales the weapon speed (MCMH.cs:573-583): a thrust with no body speed carries energy with
+        # speed squared, so a progress of 0.25 leaves a quarter of it. The constant is read when the call is made (#1678).
+        swing, thrust = E.mission_swing_magnitude(90, 1.0, 1.2, 0.1, 0.4), E.mission_thrust_magnitude(90, 2.0)
+        with mock.patch.object(C, "PROGRESS_EFFECT", 0.25):
+            self.assertLess(E.mission_swing_magnitude(90, 1.0, 1.2, 0.1, 0.4), swing)
+            self.assertAlmostEqual(E.mission_thrust_magnitude(90, 2.0), thrust * 0.25)
+        self.assertAlmostEqual(E.mission_thrust_magnitude(90, 2.0, progress=0.25), thrust * 0.25)
+
+    def test_the_swing_follows_the_impact_points_constant(self):
+        with mock.patch.object(C, "IMPACT_POINTS", (0.6,)):
+            self.assertAlmostEqual(E.mission_swing_magnitude(90, 1.0, 1.2, 0.05, 0.7), 22.93122953, places=6)
+
+    def test_the_horse_charge_follows_the_dot_constant(self):
+        with mock.patch.object(C, "CHARGE_DOT", 0.5):
+            self.assertAlmostEqual(E.horse_charge_magnitude(10, 20, CUSTOM), (10 * 0.5) ** 2 * 0.5 * 20 * 0.01)
+
 
 def fighter(fid="f", health=100.0, armour=None, strikes=(), shield=0.0, traits=None, mount=None, mounted=0.0, missile=None):
     lo = E.Loadout(1.0, foot=tuple(strikes), saddle=tuple(strikes), missile=missile, shield_hp=shield, shield_armour=10.0 if shield else 0.0)
@@ -584,6 +601,76 @@ class DuelTests(unittest.TestCase):
             vic = fighter("v", strikes=[SWORD], mount=E.Mount(hp, 0.0, 10.0, 0.0), mounted=1.0)
             got = F.kill_time(att, att.loadouts[0], False, vic, vic.loadouts[0], True, False, CUSTOM)
             self.assertAlmostEqual(got, blows * 1.0, msg=f"horse hp {hp}")
+
+    def test_exchange_matches_the_hand_arithmetic(self):
+        # The pair of test_the_mode_is_chosen_by_kill_time: the swing (40.8 a blow) needs ceil(100 / (0.6 x 40.8)) = 5
+        # blows on a 1e6 shield, 0.4 of each blocked: 2 blocked and 3 on the man. With no shield: ceil(100 / 40.8) = 3.
+        self.assertEqual(C.SHIELD_BLOCK_SHARE, 0.40, "the hand arithmetic is for this block share")
+        swing = E.Strike("swing", "Cut", 40.0, 1.0, "OneHandedSword", stun=0.1)
+        att = fighter("a", strikes=[swing])
+        x = F.exchange(att, fighter("v", strikes=[SWORD], shield=1e6), CUSTOM)
+        self.assertAlmostEqual(x.blows, 5.0)
+        self.assertAlmostEqual(x.blocked, 2.0)
+        self.assertAlmostEqual(x.on_man, 3.0)
+        self.assertAlmostEqual(x.blocked_share, 0.4)
+        self.assertAlmostEqual(x.flesh, 40.8)
+        self.assertEqual((x.melee, x.shield_in_hand, x.bare, x.on_animal, x.missile, x.health), (1.0, 1.0, 0.0, 0.0, 0.0, 100.0))
+        bare = F.exchange(att, fighter("w", strikes=[SWORD]), CUSTOM)
+        self.assertEqual((bare.blows, bare.blocked, bare.on_man, bare.bare, bare.shield_in_hand), (3.0, 0.0, 3.0, 3.0, 0.0))
+
+    def test_exchange_counts_the_blows_after_a_shield_breaks(self):
+        # A blocked sword blow takes int(compute_raw(Cut, 40, armour 10) x 0.7 x 0.7 x 1.25) from the shield; a shield of
+        # one such blow's blocked share (0.4 of it a blow) is gone after the first blow, and the rest land bare.
+        att, probe = fighter("a", strikes=[SWORD]), fighter("p", strikes=[SWORD], shield=1e6)
+        per = F._blow(att, SWORD, 40.0, probe, probe.loadouts[0], CUSTOM).shield
+        x = F.exchange(att, fighter("v", strikes=[SWORD], shield=0.4 * per), CUSTOM)
+        # Blow 1: 0.4 blocked, 24.48 to the man, the shield gone. Then ceil(75.52 / 40.8) = 2 whole blows.
+        self.assertEqual((x.blows, x.bare), (3.0, 2.0))
+        self.assertAlmostEqual(x.blocked, 0.4)
+        self.assertAlmostEqual(x.on_man, 2.6)
+
+    def test_exchange_gives_the_animal_its_share_while_it_lives(self):
+        # test_the_animal_takes_its_share_of_blows_until_it_dies: a horse that never dies takes 0.3 of 4 blows.
+        vic = fighter("v", strikes=[SWORD], mount=E.Mount(1e6, 0.0, 10.0, 0.0), mounted=1.0)
+        x = F.exchange(fighter("a", strikes=[SWORD]), vic, CUSTOM)
+        self.assertEqual(x.blows, 4.0)
+        self.assertAlmostEqual(x.on_animal, 1.2)
+        self.assertAlmostEqual(x.animal_share, 0.3)
+
+    def test_exchange_gives_the_shot_of_a_missile_troop(self):
+        # test_an_archer_walked_at: spread 0 at half the engage range, 0.6 aim, 12.8 a hit, cycle 2, 30 shots.
+        archer = fighter("a", missile=E.Missile(E.Strike("missile", "Pierce", 12.0, 2.0, "Arrow"), 30, 0.0, "Bow", 60.0))
+        x = F.exchange(archer, fighter("s", strikes=[SWORD], shield=700.0), CUSTOM)
+        self.assertEqual((x.melee, x.missile, x.distance, x.capped, x.shots, x.shot_cycle, x.launchers),
+                         (0.0, 1.0, 30.0, 1.0, 30.0, 2.0, ("Bow",)))
+        self.assertAlmostEqual(x.hit, 0.6)
+        self.assertAlmostEqual(x.missile_flesh, 12.8)
+        self.assertEqual((x.missile_shield_in_hand, x.missile_block), (1.0, C.MISSILE_SHIELD_BLOCK_SHARE))
+        other = F.exchange(archer, fighter("b", strikes=[SWORD], shield=700.0, missile=archer.loadouts[0].missile), CUSTOM)
+        self.assertEqual((other.distance, other.missile_shield_in_hand), (60.0, 0.0))
+
+    def test_the_exchange_walk_counts_the_same_blows_as_the_step(self):
+        cases = ((100.0, 0.0, 0.0, F._Blow(34.0, 0.0, 0.0, 0.0), 100), (100.0, 50.0, 0.0, F._Blow(40.0, 30.0, 0.0, 0.4), 100),
+                 (100.0, 0.0, 0.0, F._Blow(100.0 / 3.0, 0.0, 0.0, 0.0), 100), (100.0, 1e6, 40.0, F._Blow(40.0, 1.0, 30.0, 0.4), 100),
+                 (100.0, 0.0, 0.0, F._Blow(10.0, 0.0, 0.0, 0.0), 4), (100.0, 80.0, 0.0, F._Blow(30.0, 50.0, 0.0, 0.5, 0.2, 0.6), 60))
+        for health, shield, mount, blow, limit in cases:
+            plain, counted, tally = F._Pools(health, shield, mount), F._Pools(health, shield, mount), F._Tally()
+            want = F._step(plain, blow, limit)
+            self.assertEqual(F._step(counted, blow, limit, tally), want, msg=str(blow))
+            self.assertEqual(counted, plain, msg=str(blow))
+            self.assertEqual(tally.blows, limit if want == F.INF else want, msg=str(blow))
+            self.assertAlmostEqual(tally.blocked + tally.on_man + tally.on_animal + tally.warded, tally.blows * blow.hit, msg=str(blow))
+        third = F._Tally()
+        self.assertEqual(F._step(F._Pools(100.0, 0.0, 0.0), F._Blow(100.0 / 3.0, 0.0, 0.0, 0.0), 100, third), 3)
+        self.assertEqual(third.blows, 3)
+
+    def test_exchange_changes_no_duel_time(self):
+        thrust = E.Strike("thrust", "Pierce", 20.0, 0.5, "OneHandedSword", stun=0.67)
+        a = fighter("a", strikes=[thrust, SWORD], traits={"chargeImpact": {"minSpeed": 2.0, "fullSpeed": 4.5, "damagePercent": 25}})
+        b = fighter("b", strikes=[SWORD], shield=300.0, mount=E.Mount(60.0, 0.0, 10.0, 20.0), mounted=0.5)
+        before = F.duel(a, b, CUSTOM)
+        F.exchange(a, b, CUSTOM), F.exchange(b, a, CUSTOM)
+        self.assertEqual(F.duel(a, b, CUSTOM), before)
 
     def test_blows_to_die_counts_resist_and_incoming(self):
         tough = fighter("t", traits={"resist": {"cutPercent": 50}})
