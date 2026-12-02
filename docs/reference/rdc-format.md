@@ -116,8 +116,145 @@ Kit compares the hashes.
 The 1,571 clip rows in the caches are 90 more than the clips: those rows belong to no clip in the loose tree
 (left-over rows, as with meshes).
 
-Writing a clip row is not done here. The row's data is an encoding of the master's keys over the clip's range, and
-the SDK's encoder reproduces the Kit's rotations only "within 0.006"; see the SDK review.
+The row's data is an encoding of the master's keys over the clip's range. `tools/tpac_clip_cache.py` reads, writes and
+builds it: see "The clip cache blob" below. The SDK's own encoder reproduces the Kit's rotations only "within 0.006"; see
+the SDK review.
+
+## The clip cache blob
+
+The data of a clip's row (type `6f131e6c`, data version 2). `tools/tpac_clip_cache.py` reads it (`parse`), writes it
+(`pack`) and builds it from a master animation (`encode`, `cook`). Every number below is **TAOM**'s, measured on the
+Armory with game v1.5.7 on 2026-12-01, and `python tools/tpac_clip_cache.py measure --masters-module <Native>
+--masters-module <SandBox> --masters-module <SandBoxCore>` prints it (several minutes; it reads and writes nothing).
+The layout is the SDK's (`tpac.py`, `tw_formats.py` at `21190772`, MIT); the SDK targets game v1.4.8.
+
+### Layout
+
+All integers are little-endian.
+
+| Part | Content |
+|---|---|
+| header | u32 version (2), u32 flags, u32 last key, u32 end key, u32 bone count |
+| per bone | raw channel A, the packed rotation channel, raw channel B, raw channel C |
+| root | the packed root channel, or a bare u16 0 |
+| frame table | u32 start key, u32 frame count, u8 bone count, u8 index width, the table, 2 zero bytes |
+| trailer | u32 size rule below |
+
+- A raw channel is `u32 n`, n f32 key times, then n values of four f32. A: x, y, z, 0. B: x, y, z, FLT_MAX. C: w, x, y, z.
+- A packed channel is `u16 n`; when n is not 0 it continues with u8 bits, u8 time bits, f32 max, f32 min, the keys packed
+  LSB first in whole 64-bit words, and 4 zero bytes. A rotation key is a 3-bit selector (index of the dropped component
+  shifted left once, plus 1 when the whole quaternion is negated), three components, then its time. A root key is three
+  components, then its time. A component is `min + x / (2^bits - 1) * (max - min)`.
+- The table holds, frame by frame and bone by bone, the index of the bone's last key at or before that frame, each in the
+  index width, padded to whole 32-bit words.
+- Flags: bit 0 when the root channel is present, bit 2 for raw position keys on some bone.
+- Size rule: `0x60`, plus for each packed channel its words and 4, plus the table bytes, plus `0x2a`, plus `0x4a` per bone,
+  plus 20 per raw key. The SDK's header comment, trailer = blob size + 50 per bone + 90, holds on 1,570 of the 1,571 rows
+  (not the one with raw channels).
+
+### What the Armory holds (`measure`, first block)
+
+- 1,571 clip rows: 1,571 parse, 1,571 re-pack to the same bytes, 1,571 keep the size rule. `parse` refuses nonzero
+  padding, a nonzero channel tail, a nonzero pair after the table and a bone count that differs from the table's; none
+  of the 1,571 is refused.
+- Three layout classes: 1,569 with a root channel and no raw channel; 1 with no root channel (`warg_taunt2`, flags 0,
+  its master has no root keys); 1 with raw channels B and C on two bones and a root (`rider_gallop_polearm`: bones 11 and
+  19, six keys each at frames 3, 6, 9, 12, 15 and 17, world positions and quaternions). No row has raw channel A keys,
+  so flag bit 2 is never set. TAOM did not find what makes the Kit write channels B and C, and `encode` never writes them.
+- Bone counts: 28 (1,096 rows), 32 (154), 49 (49), 50 (1), 57 (131), 60 (88), 62 (52).
+- Rotation channel widths seen: 1 to 18 bits; root channel widths: 1 to 19. The SDK's encoder stops at 16 and 20.
+  Time widths: 1, 2 and 4 to 12.
+
+### The rules the Kit follows (`measure`, second block)
+
+Over the 1,481 clips whose record and master can be joined (all 1,481; 6 masters are in the vanilla modules):
+
+- **Key range.** The cache covers the clip's first and last frame as whole frames, smaller first, and not before the
+  master's first key. 1,480 clips follow this. 36 clips play backwards, so their range fields are reversed; the cache
+  stores min and max. `an_spi_idle` starts at 0 and its master's first key is 1, and the cache starts at 1. One clip,
+  `chariot_rider_forward_trot`, starts at 4.95: its start key is 4, and the rule for its first key's value is not decoded.
+  `encode` refuses a fraction.
+- **Frame count, time and index widths.** The frame count is the end key minus the start key plus 1, the time width is the
+  bit length of the end key, and the index width is the bit length of (the most keys on one bone minus 1), at least 1. The
+  table is the last key at or before each frame. 1,480 of 1,480.
+- **Sign.** The first frame is made w >= 0, and each later frame is put in the hemisphere of the one before. The
+  selector (dropped component and negate bit) then equals the Kit's on 1,516,385 of 1,516,385 keys. A one-off check on a
+  150 clip sample (not kept) gave 93 percent when the first frame keeps the master's raw sign, and 91 percent with no
+  hemisphere rule at all.
+- **Range and rounding.** `min` and `max` are the data's smallest and largest component in float32, moved out by
+  FLT_EPSILON (1.1920929e-7) on each side; an all-zero channel is therefore `-eps`, `+eps` at 1 bit. Components are
+  `floor((x - min) / (max - min) * (2^bits - 1) + 0.5)` in float32. Rebuilt from the master at the Kit's own width,
+  1,515,418 of 1,516,385 components are equal, the range is equal on 48,133 of 48,202 channels and within 4 float32 steps
+  on all of them.
+- **Key reduction.** A key is kept where a straight mix (normalised) from the last kept key to the next frame would put a
+  frame in between more than the tolerance off, in rotation angle. 48,853 of 48,880 bone channels come out of this rule for
+  some tolerance. The tolerance depends on the skeleton and the bone alone: one tolerance fits all clips of a
+  (skeleton, bone) pair in 457 of 503 pairs.
+- **Bit width.** The fewest bits whose worst angle error (the dropped component rebuilt) is within a quantisation
+  tolerance of 0.25 times the reduction tolerance (a one-off scratch comparison, not kept, put the ratio between 0.247
+  and 0.256 over 304 pairs). One tolerance fits 345 of the 367 (skeleton, bone) pairs with 20 clips or more. The SDK splits the bone's tolerance 0.8 to reduction and 0.2 to quantisation, which is the same ratio.
+- **Root.** The reduction tolerance and the quantisation tolerance are both 1e-5 m, measured as distance. Both reproduce
+  1,479 of 1,479 root channels (key set and bit width). The SDK's default is 1e-4.
+
+Not decoded: how the Kit gets a bone's tolerance. The SDK says it is the angle whose chord at the bone's reach is
+0.01 m divided by the family's bone count. TAOM read bone lengths and subtree sizes from the skeletons in a one-off
+script (not kept) and none of the readings it tried matched the tolerances the clips imply, which differ by bone and
+by skeleton. `calibrate` therefore reads each bone's tolerance out of the Kit's own clips of the same skeleton.
+
+### How wrong the Kit is (`measure`, third block)
+
+The angle between the Kit's cached rotation and the master's at the cached keys, all bones of the 1,480 clips with a
+whole-frame range (1,517,720 keys): median 6.151e-05 rad (0.0035 degrees), 99th percentile 8.068e-04 rad (0.046 degrees),
+maximum 1.360e-01 rad (7.8 degrees). The worst bone of each clip: median 8.675e-04 rad, 99th percentile 1.313e-01 rad,
+maximum 1.360e-01 rad. The large values come from channels with very few bits, for example `dire_wolf_idle` bone 21 (1 bit, 2 keys, 0.131 rad). The root position difference at the
+cached keys (87,061 keys): median 4.672e-06 m, 99th percentile 8.889e-06 m, maximum 9.998e-06 m. The SDK's "within 0.006"
+for its own encoder is far above both.
+
+### `encode`, `calibrate`, `cook` and the gate
+
+`encode(master, first, last, bone_tolerances)` applies the rules above. `calibrate` reads each skeleton's bone
+tolerances out of a module's Kit-cooked clips: each clip gives, per bone, the interval of reduction tolerances under which
+the rule makes the Kit's keys, and the table keeps the value the most clips' intervals contain (the least on a tie), so
+the clips the rule does not reproduce cannot move it. `cook` writes a clip package's cache file from that table; it
+refuses a fractional range, a range past the master, a bone with no keys, a bone that no width up to 20 bits (UNVERIFIED
+limit) can hold, a skeleton or a bone the table does not fix, a master in no scanned module and a package with anything but
+clips. It cannot see the one class the Kit gives raw channels B and C.
+
+`python tools/tpac_clip_cache.py gate --masters-module <Native> --masters-module <SandBox> --masters-module
+<SandBoxCore>` encodes every Kit clip again in memory, with each bone's tolerance read from the other clips of the same
+skeleton, and compares it with the Kit's row. Result of 2026-12-01 over the 1,481 clips of the Armory (several minutes,
+nothing written):
+
+| Check | Result |
+|---|---|
+| encoded | 1,380 of 1,481 |
+| refused | 101: 95 no bit width up to 20 bits for a bone whose tolerance the other clips barely fix (`dire_wolf_*` bone 10); 4 a bone no other clip fixes; 1 fractional range; 1 no other clip on the skeleton |
+| header version, flags, start key, end key, last key, frame count, bone count | exact on 1,380 |
+| row key, data version, h1, h2, the whole hash block | exact on 1,380 |
+| time width, index width, root key count, root width | exact on 1,380 |
+| rotation key counts, all bones | exact on 1,266, differ on 114 |
+| rotation widths, all bones | exact on 1,178, differ on 202 |
+| size trailer | exact on 1,203, differs on 177 |
+| blob identical to the Kit's | 657 |
+| rotation error, worst bone of the clip, not above the Kit's | 1,375 of 1,380 (5 above; worst ratio 1.152) |
+| rotation error, every bone not above the Kit's | 1,290 of 1,380 (90 clips have a bone above; worst ratio 2.462, worst excess 0.001814 rad) |
+| root error not above the Kit's | 1,378 of 1,380 (2 above: 7.663e-06 against 7.467e-06 m, 8.285e-06 against 8.134e-06 m) |
+
+The comparison for the error rows: decode both blobs frame by frame (straight mix between kept keys), take the angle to
+the master's rotation at every frame of the range, and compare the worst per bone and per clip. The only slack is 1.19e-7
+(FLT_EPSILON, the width the Kit itself widens a range by); no tolerance is taken from the SDK.
+
+**The gate fails.** The 114, 202 and 177 differences and the 101 refusals trace to bones whose tolerance the other clips
+fix loosely or not at all; no test is made of what they would be with each clip's own tolerance. The table above is the
+fourth run, and the estimator and two rules changed between runs after the earlier results were read. Run 1 took the
+largest lower bound over the other clips as the tolerance: 770 key counts, 211 widths and 253 trailers exact of 1,380, no
+blob identical, because 27 channels the rule cannot reproduce moved some bones' tolerance. Run 2 used the value most
+intervals contain (kept): 1,266, 1,174 and 1,199, with 2 blobs identical. Run 3 added the first-frame sign rule and the
+float32 steps: 1,266, 1,178, 1,203 and 657. Run 4, and a last run on the finished gate code, added nothing to the rules and gave the same numbers as run 3. No pass limit
+was changed in any run.
+
+UNVERIFIED: no game run has loaded a cache file this tool wrote. The engine may read a row by its key alone (the SDK's
+claim) and may not mind a different key count, but nothing here shows it.
 
 ## `tools/tpac_rdc.py`
 
@@ -178,7 +315,7 @@ this same comparison over every Armory mesh. That work is its own issue.
 
 ## Texture, clip, cloth and physics rows
 
-Not handled by the tool. The SDK's rules, unmeasured here: a texture's pixel row has owner = data id = the texture
+Not handled by `tpac_rdc.py`. The SDK's rules, unmeasured here: a texture's pixel row has owner = data id = the texture
 resource, `h1` = the source-file hash stored in the texture record and `h2` = the xxHash64 of its import-settings
-blob, with mips largest first and no padding; a clip's row has owner = data id = the clip and `h1` = the hash of the
-source animation's data blob.
+blob, with mips largest first and no padding. A clip's row is measured above ("The clip rule") and written by
+`tools/tpac_clip_cache.py`.
