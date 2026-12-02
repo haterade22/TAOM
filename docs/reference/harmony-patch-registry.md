@@ -190,9 +190,9 @@ Loading screen shader progress text
 
 ## Patch22_ArmyTargeting
 
-**Target:** `AiMilitaryBehavior`
+**Target:** `AiMilitaryBehavior.CalculateDistanceScoreForBesieging` (Postfix), `AiMilitaryBehavior.AiHourlyTick` (Postfix)
 
-Border proximity floor for priority-list targets
+Border proximity floor for priority-list targets (`AiMilitaryBehavior_CalculateDistanceScoreForBesieging_Patch`), plus relief army creation (`AiMilitaryBehavior_AiHourlyTick_Patch`, 2026-12-02): when a kingdom lord already passed `CanLordCreateArmy` (`p.PossibleArmyMembersUponArmyCreation` non-empty) and his kingdom has a fortification under hostile siege and no Defender army that still gathers (`ISiegeSituation.NeedsReliefArmy`), runs `FindBestTargetAndItsValueForFaction(Army.ArmyTypes.Defender, p, gatheredStrength)` with `p.WillGatherAnArmy = true` and restores `WillGatherAnArmy` in `finally`. Gated on `EnableArmyStrategicIntelligence`; vanilla's `AiPartyThinkBehavior.cs:135-143` already turns a winning `DefendSettlement` + `WillGatherArmy` candidate into a `Defender` army. See `docs/features/army-targeting.md`.
 
 ## Patch23_BannerColorPersistence
 
@@ -2474,6 +2474,33 @@ Vanilla (`MapEventSide.cs:431-438`) filters `party.MemberRoster.GetTroopRoster()
 **Co-op.** Void prefix, so `CoopVetoClassificationTests` has no skip to classify. `LargeBattleService.Applies` needs the switch and `CoopSessionPolicy.IsSinglePlayerAuthority`. Both settings are `PlayerLocal`.
 
 **Binding.** `Patch180LargeBattlesBindingTests` pins `_battleSize` (`SetBattleSize_WritesTheReadonlyField_AndTheEngineReadsItBack` writes it on an uninitialised spawn logic and reads `BattleSize` back), the parameter names, the priority and the members the adapter reads. **Tests:** `LargeBattleBudgetTests`, `LargeBattleServiceTests`, `LargeBattlesSettingsProviderTests`. **Check:** the in-game list in `docs/features/large-battles.md`. Not yet smoked in game.
+
+## Patch182_SiegeClock
+
+**Targets (v1.5.7, installed DLL).** Two patch classes in `Main/Features/SiegeClock/Hooks/`, category `Patch182_SiegeClock` (declared by `SiegeClockModule` at `ApplyPhase.GameInit`). Feature: `docs/features/siege-clock.md` (#1688).
+
+- `BesiegerCamp_StartingAssaultOnBesiegedSettlementIsLogical_Patch`: a transpiler on private `bool BesiegerCamp.StartingAssaultOnBesiegedSettlementIsLogical()` (724 bytes of IL). It swaps both `callvirt SiegeEvent.get_SiegeStartTime` (IL_01c3, IL_01e2) for `call CampaignTime AssaultClockHook.ClockStart(SiegeEvent)`. `AssaultClockTranspiler` runs every check before its first change: the three lookups resolve, exactly 2 sites, `ldc.r4 0.8` in the 4 instructions before site 1, `ldc.r4 0.02` in the 8 after site 2, `get_ElapsedHoursUntilNow` in the 3 after each site. A failed check returns the list unchanged, logs one warning, calls `SelfDisables.Report("Patch182_SiegeClock", reason)` and fails `taom.siege-clock.patch`.
+- `SettlementHelper_IsGarrisonStarving_Patch`: a postfix on public static `SettlementHelper.IsGarrisonStarving(Settlement)`. It only turns false into true: for a besieged town that is starving, it compares `FoodChange` with the rationed term: `townSiegeRation` times the town's meal (`Prosperity / divisor` with the population and consumption factors).
+
+**Callers (scope: the v1.5.7 dump and the installed `TaleWorlds.CampaignSystem.dll`; other mods not searched).** The assault method has one caller, `BesiegerCamp.IsReadyToBesiege` (`BesiegerCamp.cs:49-55`), which `MobilePartyAi` reads for an AI camp leader (`MobilePartyAi.cs:719`). `SiegeClockPatchTests.AssaultTarget_HasOneCaller_IsReadyToBesiege` scans the assembly, so a new engine caller turns it red. `IsGarrisonStarving` has three readers: `DefaultPartyHealingModel`, `DefaultPartyMoraleModel` and `EncounterMenuOverlayVM`.
+
+**Fault behaviour.** `ClockStart` returns the real start time on any exception and counts it through `Outcomes.Swallowed` (one `[Swallowed]` warning for the site, then the number in the session summary); the engine work sits in a `NoInlining` helper inside the try. The postfix reads the engine through the same getters the original used.
+
+**Inlining.** The postfix target is 60 bytes of IL with no loop and no `try`, above the 32-byte warning line of `lessons/harmony-il.md`, so the JIT may still inline it into a caller compiled before the patch. The counter `taom.siege-clock.ration-starving` proves the postfix runs. If it stays 0 in a run with a starved besieged town, use the `TaomPartyHealingModel` fallback in `siege-clock.md`.
+
+**Co-op.** Coop registers no game model. It does not patch `IsGarrisonStarving`. It does replace the assault method: the prefix `BesiegerCampAssaultPatches.StartingAssaultIsLogicalPrefix` returns false and asks `AiSiegeAssaultReadiness`, so with Coop loaded this transpiler patches a body that never runs. Patch184 below swaps the same read in Coop's copy. The postfix is not a prefix with a skip, so `CoopVetoClassificationTests` has no entry for it.
+
+**Binding.** `SiegeClockPatchTests` and `TranspilerSiteBindingTests.AssaultClock_SwapsBothSites_InInstalledEngine` (`BindingVerification`, `RequiresGameIL`). **Status:** ACTIVE, not yet checked in game.
+
+## Patch184_CoopSiegeClock
+
+**Target.** `CoopSiegeAssaultReadiness_Evaluate_Patch` in `Main/Features/SiegeClock/Hooks/`, category `Patch184_CoopSiegeClock` (declared by `SiegeClockModule` at `ApplyPhase.GameInit`): a transpiler on BannerlordCoop's `GameInterface.Services.SiegeEvents.AiSiegeAssaultReadiness.Evaluate(BesiegerCamp)`, found by name in the loaded assemblies. Coop answers the AI assault question there in place of the engine (`BesiegerCampAssaultPatches` returns false and asks `ShouldStartAssault`, which calls `Evaluate`), with the engine's 96-hour grace and 0.02 decay copied. The second caller is `AiSiegeTerminalPolicy.ResolveFoodProblem`, the choice of an AI besieger without food between the assault and the withdrawal: with the clock held at a fed fort it withdraws in cases where Coop alone would have stormed. The console command `SiegeDebugCommand` reads it too. Feature: `docs/features/siege-clock.md` (#1688). Patch183 stays unused.
+
+**What it does.** `AssaultClockTranspiler.SwapCoopClockStart` swaps the one `SiegeEvent.SiegeStartTime` read for `AssaultClockHook.ClockStart(SiegeEvent)`, the hook Patch182 uses. It needs exactly 1 site with `get_ElapsedHoursUntilNow` in the 3 instructions after it. The grace and the decay rate are in Coop's other overload, so this patch does not check them. A failed check leaves the method unchanged, logs one warning, calls `SelfDisables.Report("Patch184_CoopSiegeClock", reason)` and fails `taom.siege-clock.coop-patch`.
+
+**When it does not apply.** `Prepare` returns false when the type or the method is not loaded. With no co-op module that is the normal game and nothing is logged. With one loaded it logs a warning that the siege clock is off in co-op.
+
+**Binding.** `CoopMissionBindingTests` (two tests against the installed Coop build: the target has one site and swaps, and the engine prefix still calls it through `ShouldStartAssault`) and `SelfDisableTranspilerSiteTests.CoopAssaultClock_*`. **Status:** ACTIVE, not yet checked in a co-op session.
 
 ## Realms manual patches (no category)
 

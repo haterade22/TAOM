@@ -37,6 +37,11 @@
   "SecondaryTheaterWeight": 1.0,
   "ForeignTheaterWeight": 0.35,
   "RulerCallCostFactor": 0.5,
+  "BesiegedFortDefenderMultiplier": 3.0,
+  "ReliefThreatRadiusInTownGaps": 2.0,
+  "ReliefThreatStrengthRatio": 0.85,
+  "ReliefThreatNearMultiplier": 0.35,
+  "ReliefThreatEdgeMultiplier": 0.85,
   "FactionPriorityTargets": {
     "empire_s": ["town_EW3", "town_EW2", "town_EW1", "town_EW4"],
     "isengard": ["town_V2", "town_V1"],

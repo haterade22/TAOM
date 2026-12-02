@@ -26,8 +26,9 @@ public class TaomTargetScoreModel : DefaultTargetScoreCalculatingModel
         // Faction identity comes from MapFaction.StringId, never Culture.StringId: empire_s
         // (Mordor), empire_w (GONDOR) and empire (Dunland) all share culture "empire", so culture
         // cannot tell them apart.
-        var context = _contextFactory.Create(targetSettlement, missionType, mobileParty, ourStrength);
-        context.BaseScore = base.GetTargetScoreForFaction(targetSettlement, missionType, mobileParty, context.EffectiveStrength);
-        return _service.ApplyTargetScoreModifiers(context);
+        float vanillaStrength = _contextFactory.StrengthForVanilla(missionType, mobileParty, ourStrength);
+        float baseScore = base.GetTargetScoreForFaction(targetSettlement, missionType, mobileParty, vanillaStrength);
+        return _service.ApplyTargetScoreModifiers(
+            _contextFactory.Create(targetSettlement, missionType, mobileParty, ourStrength, baseScore));
     }
 }

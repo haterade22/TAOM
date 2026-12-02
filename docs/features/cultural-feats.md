@@ -4,7 +4,7 @@
 
 Each of TAOM's 10 custom cultures now has 3 unique cultural feats (2 bonuses + 1 penalty) that provide gameplay differentiation. This replaces the placeholder Empire feats that all cultures previously shared. Additionally, Dunland (XSLT culture) was reassigned from Empire feats to Battanian feats for better lore fit.
 
-On top of the base feats, **terrain movement-speed feats** give 25 cultures a flat party-speed bonus on their "home" terrain (forest / snow / steppe / desert / plain / swamp) plus a night bonus for Mordor (see the [Terrain Movement-Speed Feats](#terrain-movement-speed-feats) section). **Village volunteer respawn-rate feats** (4 cultures) and **per-settlement notable-count feats** layer on top (see [Village Volunteer Respawn-Rate Feats](#village-volunteer-respawn-rate-feats) and [Per-Settlement Notable-Count Feats](#per-settlement-notable-count-feats)). The feat total is now **130**: 97 (the original 59 base + 18 terrain + 3 party-size + 4 volunteer-respawn + 4 village notable + 9 per-occupation town notable) **+ 8 new-culture feats** (Goblin ×4 + Misty Mountain Orcs ×4, both playable cultures added 2026-05/06) **+ 24 Wave 1 expansion feats** (2026-06-07: economy/raid/morale/loyalty/smithing/food breadth for thinly-covered cultures, namely Dale, Khand, Harad, Rhûn, Umbar, Mordor, Erebor, Lothlorien, Mirkwood, Goblin and Misty Mountain Orcs; all plug into existing `CulturalFeatsService.Apply*` methods, no new GameModels) **+ 1 Blue Craig party-size feat** (2026-08-14: `taom_bluecraig_party_size`, split off Goblin-town's shared feat at the identical 40%, so the split moved nothing in play).
+On top of the base feats, **terrain movement-speed feats** give 25 cultures a flat party-speed bonus on their "home" terrain (forest / snow / steppe / desert / plain / swamp) plus a night bonus for Mordor (see the [Terrain Movement-Speed Feats](#terrain-movement-speed-feats) section). **Village volunteer respawn-rate feats** (4 cultures) and **per-settlement notable-count feats** layer on top (see [Village Volunteer Respawn-Rate Feats](#village-volunteer-respawn-rate-feats) and [Per-Settlement Notable-Count Feats](#per-settlement-notable-count-feats)). The feat total is now **133**: 97 (the original 59 base + 18 terrain + 3 party-size + 4 volunteer-respawn + 4 village notable + 9 per-occupation town notable) **+ 8 new-culture feats** (Goblin ×4 + Misty Mountain Orcs ×4, both playable cultures added 2026-05/06) **+ 24 Wave 1 expansion feats** (2026-06-07: economy/raid/morale/loyalty/smithing/food breadth for thinly-covered cultures, namely Dale, Khand, Harad, Rhûn, Umbar, Mordor, Erebor, Lothlorien, Mirkwood, Goblin and Misty Mountain Orcs; all plug into existing `CulturalFeatsService.Apply*` methods, no new GameModels) **+ 1 Blue Craig party-size feat** (2026-08-14: `taom_bluecraig_party_size`, split off Goblin-town's shared feat at the identical 40%, so the split moved nothing in play) **+ 3 production feats** (2026-12-02: Gondor food, Rohan horses, Isengard war goods; Mordor's grain feat became a food-and-war feat, so it adds none; see [fort-production.md](fort-production.md)).
 
 ## Why This Exists
 
@@ -20,14 +20,14 @@ On top of the base feats, **terrain movement-speed feats** give 25 cultures a fl
 
 ### Solution Approach
 
-1. **Harmony postfix** on `Campaign.InitializeDefaultCampaignObjects()`: registers the 130 custom `FeatObject` instances right after vanilla feats
+1. **Harmony postfix** on `Campaign.InitializeDefaultCampaignObjects()`: registers the 133 custom `FeatObject` instances right after vanilla feats
 2. **GameModel overrides**: 17 models check `culture.HasFeat()` for custom feats
 3. **XML assignment** — each culture's `<cultural_feats>` block references the custom feat string IDs
 
 ### Component Diagram
 
 ```
-TaomCulturalFeats.cs (static singleton, 130 FeatObject instances)
+TaomCulturalFeats.cs (static singleton, 133 FeatObject instances)
         |
 Harmony Postfix: Campaign.InitializeDefaultCampaignObjects()
         |
@@ -57,7 +57,7 @@ party.LeaderHero?.Culture
 
 ### Config: `Main/_Module/ModuleData/taom_spcultures.xml`
 
-Each culture has a `<cultural_feats>` block; the number of feat IDs varies by culture (1 to 13). Erebor's begins:
+Each culture has a `<cultural_feats>` block; the number of feat IDs varies by culture (1 to 14). Erebor's begins:
 
 ```xml
 <cultural_feats>
@@ -67,7 +67,7 @@ Each culture has a `<cultural_feats>` block; the number of feat IDs varies by cu
 </cultural_feats>
 ```
 
-### Base Culture Feats (59)
+### Base Culture Feats (62)
 
 > The two forest feats below (`taom_mirkwood_forest_speed`, `taom_lothlorien_forest_speed`) were reworked into the terrain system — they now apply a **flat +10%** in forest instead of scaling the vanilla forest penalty. See [Terrain Movement-Speed Feats](#terrain-movement-speed-feats).
 
@@ -103,6 +103,7 @@ Each culture has a `<cultural_feats>` block; the number of feat IDs varies by cu
 | Isengard | `taom_isengard_construction_speed` | +15% construction speed | 0.15 | Yes |
 | Isengard | `taom_isengard_smithing` | -20% smithing energy cost | -0.2 | Yes |
 | Isengard | `taom_isengard_raid_damage` | +20% raid damage | 0.2 | Yes |
+| Isengard | `taom_isengard_war_production` | +40% war goods (iron, wood) production | 0.4 | Yes |
 | Gundabad | `taom_gundabad_army_influence_cost` | -40% army influence cost | -0.4 | Yes |
 | Gundabad | `taom_gundabad_grain_production` | +15% grain production | 0.15 | Yes |
 | Gundabad | `taom_gundabad_wage` | +10% party wages | 0.1 | No |
@@ -123,8 +124,9 @@ Each culture has a `<cultural_feats>` block; the number of feat IDs varies by cu
 | Gondor | `taom_gondor_party_size` | +2.5% party size (retuned 2026-05-31; was +10%) | 0.025 | Yes |
 | Gondor | `taom_gondor_loyalty` | +1 settlement loyalty/day | 1.0 | Yes |
 | Gondor | `taom_gondor_morale` | +5 party morale | 5.0 | Yes |
+| Gondor | `taom_gondor_food_production` | +15% food production | 0.15 | Yes |
 | Mordor | `taom_mordor_army_influence_cost` | -60% army influence cost | -0.6 | Yes |
-| Mordor | `taom_mordor_grain_production` | +20% grain production | 0.2 | Yes |
+| Mordor | `taom_mordor_food_war_production` | +15% food and war goods (iron, wood) production (replaced Nurn Farmlands, grain +20%, 2026-12-02) | 0.15 | Yes |
 | Mordor | `taom_mordor_wage` | +20% party wages | 0.2 | No |
 | Mordor | `taom_mordor_party_size` | +5% party size (was +30%, cut to +10% 2026-05-31, restored to +20% 2026-08-14, capped 2026-10-18, #818) | 0.05 | Yes |
 | Mordor | `taom_mordor_raid_damage` | +25% raid damage | 0.25 | Yes |
@@ -133,6 +135,7 @@ Each culture has a `<cultural_feats>` block; the number of feat IDs varies by cu
 | Rohan | `taom_rohan_infantry_speed` | -10% speed when >50% infantry | -0.1 | No |
 | Rohan | `taom_rohan_loyalty` | +0.5 settlement loyalty/day | 0.5 | Yes |
 | Rohan | `taom_rohan_morale` | +5 party morale | 5.0 | Yes |
+| Rohan | `taom_rohan_horse_production` | +15% horse production | 0.15 | Yes |
 
 A culture cloned from another carries its donor's feat ids rather than new ones. Ered Luin (2026-10-27) carries
 six of Erebor's: production, construction speed, loyalty, morale, smithing and snow speed, and not
@@ -224,7 +227,7 @@ The six vanilla-wrapped cultures get their terrain feat appended to their `<cult
 
 | File | Purpose |
 |------|---------|
-| `Main/Features/CulturalFeats/TaomCulturalFeats.cs` | Feat registration + static accessors (130 feats) |
+| `Main/Features/CulturalFeats/TaomCulturalFeats.cs` | Feat registration + static accessors (133 feats) |
 | `Main/Features/CulturalFeats/TerrainKind.cs` | TAOM-owned terrain enum (boundary type for the speed model → service, ADR-007) |
 | `Main/Features/CulturalFeats/ICulturalFeatsService.cs` / `CulturalFeatsService.cs` | Per-feat dispatch incl. `ApplyTerrainSpeedFeats` |
 | `Main/Features/CulturalFeats/Hooks/Campaign_InitializeDefaultCampaignObjects_Patch.cs` | Harmony postfix for registration timing |
@@ -341,7 +344,7 @@ cap: a Goblin-town town goes from about 560 to 440 (200 base plus 200 town bonus
 
 | File | Coverage |
 |------|----------|
-| `TAOM.Tests/Features/CulturalFeats/TaomCulturalFeatsDefinitionTests.cs` | Feat property count (130), uniqueness, culture distribution, field structure, **Wave 1 production-metadata pin** (`Wave1Feats_ProductionMetadata_MatchesSpec`, which source-parses `Initialize(...)` so a production sign-flip can't pass; see Codex review 2026-06-07 MEDIUM), **party-size pins** (`EvilPartySizeFeats_BonusAndDescription_MatchSpec` for the seven evil feats, `PartySizeFeats_ProductionBonus_PositiveAndAtMostTenPercent` for all twelve; both read production source) |
+| `TAOM.Tests/Features/CulturalFeats/TaomCulturalFeatsDefinitionTests.cs` | Feat property count (133), uniqueness, culture distribution, field structure, **Wave 1 production-metadata pin** (`Wave1Feats_ProductionMetadata_MatchesSpec`, which source-parses `Initialize(...)` so a production sign-flip can't pass; see Codex review 2026-06-07 MEDIUM), **party-size pins** (`EvilPartySizeFeats_BonusAndDescription_MatchSpec` for the seven evil feats, `PartySizeFeats_ProductionBonus_PositiveAndAtMostTenPercent` for all twelve; both read production source) |
 | `TAOM.Tests/Features/FactionMap/FactionMapDataTests.cs` | `FactionCard_PartySizePercent_MatchesProductionFeat`: every "+N% party size" on the twelve faction cards in `factions.json` equals the production feat's EffectBonus |
 | `TAOM.Tests/Features/CulturalFeats/CulturalFeatsServiceTests.cs` | Per-feat dispatch incl. terrain-speed (per-terrain match, Mordor 5% vs 10%, night, null/wrong-terrain no-ops) and one dispatch test per (culture, axis) cell for the Wave 1 feats (per `feedback_per_branch_dispatch_test_enumeration`); `NeedsMountedCount`, which the Rohan infantry penalty now shares as its own gate, so the speed model counts a party's mounts only for a culture with that feat |
 | `TAOM.Tests/Features/CulturalFeats/TaomPartySpeedModelTests.cs` | `RequiresGame`: the mount-count helper reads the roster only when asked to, and `CalculateFinalSpeed` asks the service before counting (IL order); the player caravan factor is 0.15 and runs before the Eye of Sauron floor |
@@ -357,7 +360,7 @@ GameModel overrides are thin entry points (delegate to `base` + apply feat modif
 3. Add it to `GetAllFeats()` yield return list
 4. Add the feat ID to the culture's `<cultural_feats>` block in `taom_spcultures.xml` (custom cultures) or `spcultures.xslt` (vanilla-wrapped cultures)
 5. Add the `HasFeat()` check in the appropriate GameModel override / service method
-6. Update the feat count in `AllFeatProperties_ReturnFeatObject_CountIs130`, `RegisterAll_UsesCorrectStringIds`, and `GetAllFeats_YieldsZeroOrFullSet`; add a `[DataRow]` to `FeatProperty_Exists_IsPublicStatic`; bump the culture entry in `EachCulture_HasExpectedFeatCount`. If the feat sets an `EffectBonus` read in a service test, add it to the reflection table in `CulturalFeatsServiceTests.EnsureFeatsInitialised`.
+6. Update the feat count in `AllFeatProperties_ReturnFeatObject_CountIs133`, `RegisterAll_UsesCorrectStringIds`, and `GetAllFeats_YieldsZeroOrFullSet`; add a `[DataRow]` to `FeatProperty_Exists_IsPublicStatic`; bump the culture entry in `EachCulture_HasExpectedFeatCount`. If the feat sets an `EffectBonus` read in a service test, add it to the reflection table in `CulturalFeatsServiceTests.EnsureFeatsInitialised`.
 7. **Update the CC faction-map page.** Edit the matching faction's entry in [`Main/_Module/ModuleData/factionmap/factions.json`](../../Main/_Module/ModuleData/factionmap/factions.json) — add the feat to `perks[]` (lore-named flagship positives), `bonuses[]` (concrete game-effect line with the correct `positive: true|false` flag), and `weaknesses[]` (if it's a real negative — Rohan infantry penalty, Isengard relationship +25%, Mordor wages +20%, etc.). Without this, the player's starting-culture page in CC silently lies about what shipped. Standing instruction per `feedback_faction_map_update_with_cultural_feats.md`. The JSON ↔ culture-StringId mapping is in that memory file (e.g., `stewardship_of_gondor` → `gondor`, `kingdom_of_rohan` → `vlandia`).
 
 ### Add a new terrain movement-speed feat

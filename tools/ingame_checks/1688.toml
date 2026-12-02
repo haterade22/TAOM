@@ -1,0 +1,111 @@
+# In-game checks for #1688 (siege clock), read by tools/ingame_verdict.py. The [Check] line comes from
+# Main/Features/SiegeClock/Hooks/AssaultClockTranspiler.cs when the transpiler runs at game start. The other ids are
+# counters, so they show in the [Session] summary: held and running in AssaultClockHook.cs, ration-starving in
+# SettlementHelper_IsGarrisonStarving_Patch.cs, relief-pass in AiMilitaryBehavior_AiHourlyTick_Patch.cs and
+# last-attacker in SiegeSituation.cs. On a dedicated server, run the reader with --ds-engine <stage>\engine.
+#
+# fixed_in is the commit the runs were built from; the manifest ships with the emitter, so it names the trunk before the feature.
+issue = 1688
+title = "Siege AI: longer sieges, and kingdoms that relieve their own besieged forts"
+fixed_in = "f381d5e74"
+logs = ["taom-ds", "taom"]
+
+[[check]]
+id = "taom.siege-clock.patch"
+needs = "start the game with a campaign (the patch applies at game initialisation)"
+reached = ['\[Check\] id=taom\.siege-clock\.patch result=(pass|fail)']
+pass = ['\[Check\] id=taom\.siege-clock\.patch result=pass sites=2']
+fail = [
+  '\[Check\] id=taom\.siege-clock\.patch result=fail',
+  '\[SiegeClock\] Patch182_SiegeClock: assault clock not patched',
+]
+absence = "not-reached"
+
+# Only with BannerlordCoop loaded: its prefix replaces the engine method, so the clock needs the patch on Coop's copy.
+[[check]]
+id = "taom.siege-clock.coop-patch"
+needs = "start a campaign with the BannerlordCoop module loaded (the server's log)"
+reached = ['\[Check\] id=taom\.siege-clock\.coop-patch result=(pass|fail)', '\[SiegeClock\] Patch184_CoopSiegeClock not applied']
+pass = ['\[Check\] id=taom\.siege-clock\.coop-patch result=pass sites=1']
+fail = [
+  '\[Check\] id=taom\.siege-clock\.coop-patch result=fail',
+  '\[SiegeClock\] Patch184_CoopSiegeClock not applied',
+]
+absence = "not-reached"
+
+[[check]]
+id = "taom.siege-clock.held"
+needs = "an AI army sieges a fort whose store still holds food, and stays several days"
+reached = ['\[Session\] counter id=taom\.siege-clock\.(held|running) ']
+pass = ['\[Session\] counter id=taom\.siege-clock\.held pass=[1-9][0-9]* ']
+fail = ['\[Swallowed\] feature=SiegeClock site=AssaultClockHook\.ClockStart ']
+absence = "not-reached"
+
+[[check]]
+id = "taom.siege-clock.running"
+needs = "the same siege after the fort's food reached 0"
+reached = ['\[Session\] counter id=taom\.siege-clock\.(held|running) ']
+pass = ['\[Session\] counter id=taom\.siege-clock\.running pass=[1-9][0-9]* ']
+fail = ['\[Swallowed\] feature=SiegeClock site=AssaultClockHook\.ClockStart ']
+absence = "not-reached"
+
+[[check]]
+id = "taom.siege-clock.ration-starving"
+needs = "a besieged town whose store reached 0, with a garrison in it"
+reached = ['\[Session\] counter id=taom\.siege-clock\.(held|running) ']
+pass = ['\[Session\] counter id=taom\.siege-clock\.ration-starving pass=[1-9][0-9]* ']
+fail = []
+# A count of 0 here in a run that had a starved besieged town means the postfix target was inlined: use the fallback in docs/features/siege-clock.md.
+absence = "not-reached"
+
+# Home defence (docs/features/army-targeting.md).
+[[check]]
+id = "taom.army-targeting.relief-pass"
+needs = "an AI army sieges a fort of an AI kingdom that has free lords with enough influence to call an army"
+reached = ['\[Session\] counter id=taom\.army-targeting\.relief-pass ']
+pass = ['\[Session\] counter id=taom\.army-targeting\.relief-pass pass=[1-9][0-9]* ']
+fail = ['\[Swallowed\] feature=ArmyTargeting site=AiMilitaryBehavior_AiHourlyTick_Patch\.Postfix ']
+absence = "not-reached"
+
+[[check]]
+id = "taom.army-targeting.last-attacker"
+needs = "a battle ends at a fort that stays under siege: a sally from the fort, or a relief army that loses"
+reached = ['\[Session\] counter id=taom\.army-targeting\.last-attacker ']
+pass = ['\[Session\] counter id=taom\.army-targeting\.last-attacker pass=[1-9][0-9]* ']
+fail = []
+# A count of 0 is no fault in a run without such a battle.
+absence = "not-reached"
+
+[[human]]
+claim = "home defence: when a fort of an AI kingdom is besieged, an army of that kingdom or a relief army newly raised for it marches to the fort. At equal strength an army on the march turns back for a fort up to about 4 town gaps away, and an army that besieges up to about 2; one that storms a wall stays"
+
+[[human]]
+claim = "relief awareness: an AI army picks another target, or leaves later, when an enemy army of about its own size stands within 2 town gaps of the fort"
+
+[[human]]
+claim = "after a sally from a besieged AI fort, its kingdom still sends an army to relieve it"
+
+[[human]]
+claim = "siege length, from taom.print_siege_clock on the last day of each siege: towns about 42 days and castles 27 to 32 among sieges that end by assault after the food ran out, and an AI besieger that does not starve before that"
+
+[[human]]
+claim = "market food: the median market food that taom.print_siege_clock prints for besieged towns with an empty store is near 0; otherwise lower townFoodStockBonus by twice that number"
+
+[[human]]
+claim = "cost: the [MapProfile] campaign tick time with several sieges open, before and after the change, with the number of open sieges beside it"
+
+[[human]]
+claim = "co-op: in a session with BannerlordCoop, an AI besieger of about equal strength does not storm a fed fort, and no client shows an error"
+
+# Fort production (#1689, docs/features/fort-production.md): its own manifest would hold no log line, so its checks are here.
+[[human]]
+claim = "#1689: taom.print_town_ledger shows larger village deliveries for a town with a village of a garrisoned castle than for a town with town villages of the same type only"
+
+[[human]]
+claim = "#1689: the villages of a castle under siege make the base amount until the siege ends"
+
+[[human]]
+claim = "#1689: the culture page shows Granaries of the South, Horse Herds of the Mark, Forges of Isengard, and Forges and Farmlands under their cultures"
+
+[[human]]
+claim = "#1689: after 200 to 250 campaign days the median daily income of AI clans with castles only is 50 to 90 percent of that of clans with a town"

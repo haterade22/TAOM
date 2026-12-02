@@ -310,6 +310,31 @@ public class FactionMapDataTests
                 $"'{factionKey}' card says +{percent}% party size but {featField} is +{expected}%");
     }
 
+    /// <summary>
+    /// The production feats (#1689) are quoted on four faction cards. Each card has one production
+    /// bonus, its percent equals the feat's EffectBonus, and it names the feat the player sees on the
+    /// culture page.
+    /// </summary>
+    [DataTestMethod]
+    [DataRow("stewardship_of_gondor", "_gondorFoodProduction", "Granaries of the South")]
+    [DataRow("kingdom_of_rohan", "_rohanHorseProduction", "Horse Herds of the Mark")]
+    [DataRow("dominion_of_isengard", "_isengardWarProduction", "Forges of Isengard")]
+    [DataRow("dominion_of_mordor", "_mordorFoodWarProduction", "Forges and Farmlands")]
+    public void FactionCard_ProductionPercent_MatchesProductionFeat(string factionKey, string featField, string featName)
+    {
+        var faction = LoadFactions()[factionKey] as JObject;
+        Assert.IsNotNull(faction, $"faction key '{factionKey}' missing from factions.json");
+        var percent = (TAOM.Tests.Features.CulturalFeats.TaomCulturalFeatsDefinitionTests
+            .ProductionEffectBonus(featField) * 100m).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
+
+        var production = ((JArray)faction["bonuses"]!).Select(b => b.Value<string>("text") ?? "")
+            .Where(t => t.IndexOf("production", System.StringComparison.OrdinalIgnoreCase) >= 0).ToList();
+
+        Assert.AreEqual(1, production.Count, $"'{factionKey}' production bonuses: {string.Join(" | ", production)}");
+        StringAssert.Contains(production[0], $"}}+{percent}% village ");
+        StringAssert.Contains(production[0], $"({featName})");
+    }
+
     private static readonly Regex PartySizePercentRegex = new(
         @"\+(?<n>\d+(?:\.\d+)?)% party size", RegexOptions.Compiled | RegexOptions.IgnoreCase);
 
