@@ -112,7 +112,7 @@ same observable event, so a timeout sized against the fast path makes the gate *
 | **Count the bound from the script's first command** when the work before it varies (#680) | `validate-push.sh` reads `EPOCHREALTIME` in its first command and gives its judge what is left of 20 s, so an overrun asks after about 20.3 s and its 30 s registration is only a backstop; a slow `_pybin.sh` probe asks at once. |
 | **Check skill-frontmatter registrations too** | The 2026-08-31 pass covered all 27 in `settings.json` and missed all 5 in `freeze/SKILL.md` + `investigate/SKILL.md`, which inherit the default timeout (`harness-facts.md` "Hook lifecycle"). |
 
-`bash tools/test_hooks.sh` enforces this: no registration without a timeout, no external tool
+`bash tools/test_hooks.sh` enforces this: no registration without a timeout, none under 30 s but SubagentStart's (2a), no external tool
 without an inner bound below it, (4b) every PreToolUse gate answers a commit inside 80% of its
 registration, and (7j) every registration is anchored on `"$CLAUDE_PROJECT_DIR"` (a relative one
 dies after a `cd`, #690). Run it before committing `.claude/hooks/`, with

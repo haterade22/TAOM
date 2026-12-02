@@ -1,12 +1,14 @@
 #!/bin/bash
 # SessionStart hook: Print recent project context on fresh startup
-# Startup prints the full context; compact prints only recent Dead ends (resume/clear print nothing)
+# Startup prints the full context; compact prints recent Dead ends and the live claims, to a main session
+# only; resume and clear print the claims
 
 # The bounded probes below (the Armory tpac scan, the graphify status and its background-refresh start, the native-build archive check, the worktree list) share one deadline counted
 # from this first command, so together they leave the tail (git log, diff, ls-files) only
-# a short slice of the time: three 4 s probes, their kill grace and a slow tail could pass 10 s, and a
-# killed hook prints nothing (Codex review 2026-10-16). EPOCHREALTIME's digits are microseconds; it is
-# empty in a bash older than 5.0, and each probe then gets its full 4 s.
+# a short slice of the time: three 4 s probes, their kill grace and a slow tail could pass 10 s, its
+# registered limit then, and a killed hook prints nothing (Codex review 2026-10-16). The limit is 30 s
+# since the harness retro of 2026-12-02; the deadline stays, so a start stays short. EPOCHREALTIME's
+# digits are microseconds; it is empty in a bash older than 5.0, and each probe then gets its full 4 s.
 T0=${EPOCHREALTIME//[!0-9]/}
 SS_DEADLINE_US=7500000
 SS_PROBE_BUDGET_MAX_US=4000000   # the ceiling of "$SS_PROBE_BUDGET"; tools/test_hooks.sh 3 reads it
@@ -65,12 +67,19 @@ ss_claims() {
 # the only compact-time hook whose stdout reaches Claude (harness-facts.md "Visibility"). One find
 # bounded at 3 s, run folders and memory cards edited in the last two days,
 # at most 40 lines; a heading "## Dead ends" or a bold "**Dead ends:**" line opens a section.
+# Over 10,000 characters the harness passes only a 2 KB preview, so a line is cut at 200 and the list
+# stops at 5,500, which leaves room for the claims.
+# A compaction inside a subagent (its payload carries agent_id) prints nothing: the cards belong to the
+# main sessions, mostly to other jobs, and the main session holds the claims (retro 2026-12-02, P4).
 if [[ "$SOURCE" == compact ]]; then
+  TAOM_AID=""
+  source "$(dirname "${BASH_SOURCE[0]}")/_session_ledger.sh" 2>/dev/null && taom_agent_id "$INPUT"
+  [[ -n "$TAOM_AID" ]] && exit 0
   cd "${CLAUDE_PROJECT_DIR:-$(pwd)}" || exit 0
   DE=$(timeout -k 1 3 find plans/_audit "$HOME"/.claude/projects/*-"$(main_checkout_name)"/memory -maxdepth 2 \
        -type f \( -name PROGRESS.md -o -path '*/features/*.md' \) -mmin -2880 \
-       -exec awk 'FNR==1{s=0} /^## /{s=/^## Dead ends/; next} /^\*\*[^*]+\*\*/{s=/^\*\*Dead ends/} s&&NF{print FILENAME": "$0; if(++n>=40) exit}' {} + 2>/dev/null)
-  [[ -n "$DE" ]] && printf 'Dead ends recorded in the last two days (do not retry these):\n%s\n' "$DE"
+       -exec awk 'FNR==1{s=0} /^## /{s=/^## Dead ends/; next} /^\*\*[^*]+\*\*/{s=/^\*\*Dead ends/} s&&NF{f=FILENAME; sub(/.*\/memory\//,"memory/",f); l=f": "substr($0,1,200); if((t+=length(l)+1)>5500) exit; print l; if(++n>=40) exit}' {} + 2>/dev/null)
+  [[ -n "$DE" ]] && printf 'Dead ends recorded in the last two days (do not retry these; long lines and a long list are cut, so read the named file):\n%s\n' "$DE"
   ss_claims 3
   exit 0
 fi
@@ -128,17 +137,6 @@ fi
 # Silent when it does; a relative value reads from the project root, where this hook has cd'd.
 P=$(git config core.hooksPath 2>/dev/null)
 [[ -n "$P" && -f "$P/commit-msg" ]] || echo "NOTE: core.hooksPath does not name .githooks, so commit-msg is NOT running. Run: git config core.hooksPath .githooks"
-# MEMORY.md regrows between sweeps and loads in every subagent. These are ADR-011's limits, the ones
-# tools/context_budget_scan.sh reports, but nothing runs that scan at session start.
-for MEM_F in "$HOME"/.claude/projects/*-"$(main_checkout_name)"/memory/MEMORY.md; do
-    [[ -f "$MEM_F" ]] || continue
-    MEM_B=$(wc -c < "$MEM_F")
-    MEM_L=$(wc -l < "$MEM_F")
-    if [[ $MEM_L -gt 40 || $MEM_B -gt 4096 ]]; then
-        echo "NOTE: MEMORY.md is $MEM_L lines, $MEM_B bytes, over ADR-011's 40 lines and 4 KB. Move durable rules to the repo; delete pushed cards (python tools/memory_audit.py lists them)."
-    fi
-    break
-done
 # A WindowsApps interpreter winning the PATH race is the trap itself, not just a nuisance.
 _wa=$(command -v python 2>/dev/null || true)
 case "$_wa" in
