@@ -32,6 +32,7 @@ public static class RaceAbilityStatApplier
         p.AIParryOnDecideAbility = Chance(p.AIParryOnDecideAbility, effects.ParryAbilityPercent);
         p.AIAttackOnDecideChance = Chance(p.AIAttackOnDecideChance, effects.AttackEagernessPercent);
         p.AiShooterError = Times(p.AiShooterError, effects.AimErrorPercent);
+        p.AiShooterErrorWoRangeUpdate = Times(p.AiShooterErrorWoRangeUpdate, effects.AimErrorPercent);
     }
 
     // A horse ridden by a soldier whose ability is live. MountSpeed is assigned afresh on every

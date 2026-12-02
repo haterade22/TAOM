@@ -650,6 +650,7 @@ Record each pending feature's module, source file, exact keys and English text, 
 | `taom_troop_trait_marksman_reload_slow` | Slow hands: reloads {PERCENT}% slower | The same line for a negative value |
 | `taom_troop_trait_marksman_accuracy` | Steady aim: {PERCENT}% less missile spread | A trait line under "Role" on a troop's encyclopedia page |
 | `taom_troop_trait_marksman_accuracy_poor` | Unsteady aim: {PERCENT}% more missile spread | The same line for a negative value |
+| `taom_troop_trait_marksman_range` | Long shot: shoots from up to {PERCENT}% farther away | A trait line under "Role" on a troop's encyclopedia page, for Longbowmen: under the computer's control they judge a target in range from up to that percent farther away than an archer with the same bow, and their arrows fly as before. "Up to" stays in the translation: a bow that is already at its limit gains less. New in #1680 |
 | `taom_troop_weight_extraheavy` | Extra Heavy | A troop's weight in its role name, as in "Extra Heavy Beast" (a troll, a war elephant) |
 | `taom_troop_weight_colossal` | Colossal | A troop's weight in its role name, as in "Colossal Beast" (a mumak) |
 | `taom_troop_function_beast` | Beast | A troop's function in its role name |

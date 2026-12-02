@@ -53,6 +53,9 @@ UNKNOWNS = (
                                       "calculator damages every shield. Whether a TAOM shield lacks the flag was not checked."),
     ("Missile speed", "A missile's damage is taken at the launcher's base speed (its launch speed is not read), and its magnitude "
                       "is held to 500 before the drag, not after; the victim's own speed is not counted."),
+    ("Opening range", "Every missile troop opens at ENGAGE_RANGE_M, whatever range the game's AI gives it. A marksman's range "
+                      "percent (the longbowman's, #1680) moves that AI range and leaves the shot as it was, so it changes "
+                      "no number of a duel."),
 )
 
 

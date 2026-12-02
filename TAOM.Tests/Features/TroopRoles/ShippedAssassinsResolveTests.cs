@@ -112,10 +112,10 @@ public class ShippedAssassinsResolveTests
         Assert.IsTrue(profile.IsAssassin);
         Assert.AreEqual(TroopRoleFunction.HybridArcher, profile.Function);
         Assert.AreEqual(TroopRoleTier.Legendary, profile.FunctionTier);
-        Assert.AreEqual(22.5f, traits.Might!.MeleePercent, Delta, "15 times 1.5");
-        Assert.AreEqual(22.5f, traits.Might.MissilePercent, Delta);
-        Assert.AreEqual(0.3f, traits.ArmorPiercingShare, Delta, "the hybrid archer's 0.05 and the mark's 0.15, both times 1.5");
-        Assert.AreEqual(27f, traits.Marksman!.ReloadPercent, Delta, "the hybrid archer's 8 and the mark's 10, both times 1.5");
+        Assert.AreEqual(30f, traits.Might!.MeleePercent, Delta, "the hybrid archer's 5 and the mark's 15, both times 1.5");
+        Assert.AreEqual(22.5f, traits.Might.MissilePercent, Delta, "the mark's 15 times 1.5; the hybrid archer row has no missile might");
+        Assert.AreEqual(0.345f, traits.ArmorPiercingShare, Delta, "the hybrid archer's 0.08 and the mark's 0.15, both times 1.5");
+        Assert.AreEqual(21f, traits.Marksman!.ReloadPercent, Delta, "the hybrid archer's 4 and the mark's 10, both times 1.5");
         Assert.IsNull(traits.Charge);
         Assert.AreEqual(1.15f, traits.Stamina!.Pool, Delta, "his light weight row, unscaled");
     }
@@ -167,7 +167,7 @@ public class ShippedAssassinsResolveTests
         Assert.AreEqual(150f, traits.RamChargePercent, Delta, "the charioteer row's ram of 100 at Rhun's legendary 1.5; the mark adds none");
         Assert.AreEqual(200f, traits.MountWeaknessPercent, Delta);
         Assert.AreEqual(15f, traits.Might!.MeleePercent, Delta);
-        Assert.AreEqual(0f, traits.Might.MissilePercent, Delta, "a war machine is no ranged function");
+        Assert.AreEqual(7.5f, traits.Might.MissilePercent, Delta, "the charioteer row's 5 (#1681) at Rhun's legendary 1.5; the mark's ranged row is not his, a war machine is no ranged function");
         Assert.AreEqual(0.15f, traits.ArmorPiercingShare, Delta);
         Assert.IsNull(traits.Marksman);
         Assert.AreEqual(45f, traits.Charge!.DamagePercent, Delta, "the charioteer row's 30 at Rhun's legendary 1.5; the mark adds none");
@@ -196,7 +196,8 @@ public class ShippedAssassinsResolveTests
             var traits = resolver.Resolve(id, null, HumanRaceId).Traits;
             var shoots = shooters.Contains(config.Troops[id].Function);
             ranged += shoots ? 1 : 0;
-            Assert.AreEqual(shoots, traits.Might!.MissilePercent > 0f, id);
+            var charioteer = config.Troops[id].Function == TroopRoleFunction.Charioteer;
+            Assert.AreEqual(shoots || charioteer, traits.Might!.MissilePercent > 0f, id + ": the mark's ranged row for a shooter, and the charioteer row's own missile might (#1681)");
             Assert.AreEqual(shoots, traits.Marksman != null, id);
         }
         Assert.AreEqual(33, ranged, "33 shooters in the shipped list (bowmen, longbowmen, hybrid archers and one crossbowman); the other 51 take the melee part alone");

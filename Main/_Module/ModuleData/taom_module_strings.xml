@@ -7794,6 +7794,7 @@
 	<string id="taom_troop_trait_marksman_reload_slow" text="{=taom_troop_trait_marksman_reload_slow}Slow hands: reloads {PERCENT}% slower" />
 	<string id="taom_troop_trait_marksman_accuracy" text="{=taom_troop_trait_marksman_accuracy}Steady aim: {PERCENT}% less missile spread" />
 	<string id="taom_troop_trait_marksman_accuracy_poor" text="{=taom_troop_trait_marksman_accuracy_poor}Unsteady aim: {PERCENT}% more missile spread" />
+	<string id="taom_troop_trait_marksman_range" text="{=taom_troop_trait_marksman_range}Long shot: shoots from up to {PERCENT}% farther away" />
 	<!-- harvested by tools/harvest_literal_loc_keys.py -->
 	<!-- TroopRoles -->
 	<string id="taom_troop_weight_extraheavy" text="{=taom_troop_weight_extraheavy}Extra Heavy" />

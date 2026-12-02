@@ -1,6 +1,6 @@
 # In-game checks for #1649 (troop roles), read by tools/ingame_verdict.py.
 # The lines come from Main/Features/TroopRoles/TroopRoleChecks.cs: "armed" at a mission's first tick, the other
-# sixteen at its end, only when the gate was open. The key is the mission's serial, so each battle writes its own lines.
+# seventeen at its end, only when the gate was open. The key is the mission's serial, so each battle writes its own lines.
 # armed: pass when the mission runs the role rules; skip reason=toggle-off with Enable Troop Roles off,
 #   reason=gate-closed in a mission that is not eligible, reason=no-rows when the data files hold no row.
 #   profiles= is the number of data rows (troops, races and overrides), not the soldiers in the battle.
@@ -18,6 +18,8 @@
 # pierce: pierced= the blows whose victim lost armour to an armour-piercing attacker.
 # marksman: passes= the stat updates in which the marksman trait changed a soldier's reload speed or spread
 #   (an archer, a longbowman, a hybrid archer, a horse archer); skip reason=none when no soldier with the trait had a stat update.
+#   Since #1680 a longbowman's pass also moves a share of his AI shooter error out of the sum his range is built from; that range has its own
+#   line, taom.troop-roles.range (tools/ingame_checks/1680.toml).
 # rally: sources= every rally source registered in the mission, pulses= the pulses they made, allies= the morale
 #   gifts made, morale= their sum. slowest_ms= the longest the rally work took in one frame and total_ms= its sum over
 #   the mission, on the main thread, counted only on frames in which a source was due to pulse. A rally aura that stood down
