@@ -213,6 +213,18 @@ public class TournamentPrizeRulesTests
         Assert.IsFalse(TournamentPrizeRules.Fits(band, cls, Tier3Index, 3f, xmlMerchandise: false, itemValue: WorthAPrize));
     }
 
+    // A weapon smithed in this campaign (vanilla's own pool refuses it too). The same arguments without the
+    // flag fit, so only the flag refuses it.
+    [DataTestMethod]
+    [DataRow(PrizeBand.Regular, Tier3Index, 3f)]
+    [DataRow(PrizeBand.Elite, Tier4Index, 4f)]
+    public void Fits_CraftedByPlayer_RefusedInEveryBand(PrizeBand band, int tierIndex, float tierf)
+    {
+        Assert.IsTrue(TournamentPrizeRules.Fits(band, null, tierIndex, tierf, xmlMerchandise: true, itemValue: WorthAPrize));
+        Assert.IsFalse(TournamentPrizeRules.Fits(band, null, tierIndex, tierf, xmlMerchandise: true, itemValue: WorthAPrize,
+            craftedByPlayer: true));
+    }
+
     // --- Weapons through Fits: no table class, judged by engine tier ---
 
     [TestMethod]
@@ -456,6 +468,46 @@ public class TournamentPrizeRulesTests
 
         CollectionAssert.AreEquivalent(new[] { "d", "e", "f" }, picks.ToList());
         Assert.AreEqual("d", picks[0]);
+    }
+
+    // Different items can share a display name (the smithy's default "Crafted Two Handed Sword", or XML variants):
+    // the player must never see one name twice in the list.
+    private static readonly Dictionary<string, string> SharedNames = new()
+    {
+        ["adv"] = "Bow",
+        ["crafted_item_1"] = "Crafted Two Handed Sword",
+        ["crafted_item_2"] = "Crafted Two Handed Sword",
+        ["crafted_item_3"] = "Crafted Two Handed Sword",
+        ["helmet"] = "Masked Helmet",
+    };
+
+    [TestMethod]
+    public void PickChoices_AlternativesShareAName_LowestIdOfferedOnce()
+    {
+        var pool = new[] { "crafted_item_3", "crafted_item_1", "crafted_item_2" };
+
+        var picks = TournamentPrizeRules.PickChoices(pool, "adv", "s", id => SharedNames[id]);
+
+        CollectionAssert.AreEqual(new[] { "adv", "crafted_item_1" }, picks.ToList());
+    }
+
+    [TestMethod]
+    public void PickChoices_AlternativeNamedLikeTheAdvertisedPrize_Skipped()
+    {
+        var pool = new[] { "crafted_item_1", "crafted_item_2", "helmet" };
+
+        var picks = TournamentPrizeRules.PickChoices(pool, "crafted_item_1", "s", id => SharedNames[id]);
+
+        CollectionAssert.AreEqual(new[] { "crafted_item_1", "helmet" }, picks.ToList());
+    }
+
+    [TestMethod]
+    public void PickChoices_UnnamedItems_KeptApart()
+    {
+        // An item whose name cannot be read is told apart by its id, never merged with another unnamed one.
+        var picks = TournamentPrizeRules.PickChoices(new[] { "e", "f" }, "d", "s", _ => null);
+
+        CollectionAssert.AreEquivalent(new[] { "d", "e", "f" }, picks.ToList());
     }
 
     [TestMethod]

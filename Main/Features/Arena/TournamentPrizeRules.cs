@@ -53,10 +53,12 @@ public static class TournamentPrizeRules
     /// <param name="xmlMerchandise">From <see cref="XmlMerchandise"/>: a gated heavy piece is still a prize,
     /// an XML non-merchandise item never is.</param>
     /// <param name="itemValue"><c>ItemObject.Value</c>, judged only for a table piece in the regular band.</param>
+    /// <param name="craftedByPlayer"><c>ItemObject.IsCraftedByPlayer</c>: a weapon smithed in this campaign is
+    /// never a prize, as in vanilla's own pool (<c>DefaultTournamentModel.GetRegularRewardItems</c>).</param>
     public static bool Fits(PrizeBand band, ArmourClass? tableClass, int engineTierIndex, float tierf,
-        bool xmlMerchandise, int itemValue)
+        bool xmlMerchandise, int itemValue, bool craftedByPlayer = false)
     {
-        if (!xmlMerchandise)
+        if (!xmlMerchandise || craftedByPlayer)
             return false;
         var cls = PrizeClass(tableClass, engineTierIndex);
         if (band == PrizeBand.Elite)
@@ -90,13 +92,20 @@ public static class TournamentPrizeRules
     /// session or after a reload, offers the same three while the advertised prize stands: vanilla re-rolls that
     /// prize at the join menu when lords arrive or leave
     /// (<c>TournamentCampaignBehavior.game_menu_tournament_join_on_init</c>), and the alternatives follow it.
+    /// No two choices share a display name from <paramref name="nameOf"/>: of the items sharing one, the lowest
+    /// id stays, and none takes the advertised prize's name. An item with no name is told apart by its id.
     /// </summary>
-    public static IReadOnlyList<string> PickChoices(IEnumerable<string> pool, string advertised, string seedKey)
+    public static IReadOnlyList<string> PickChoices(IEnumerable<string> pool, string advertised, string seedKey,
+        Func<string, string?>? nameOf = null)
     {
+        string LabelOf(string id) => nameOf?.Invoke(id) is { Length: > 0 } name ? "name:" + name : "id:" + id;
+
         var picks = new List<string> { advertised };
+        var shownLabels = new HashSet<string>(StringComparer.Ordinal) { LabelOf(advertised) };
         var candidates = pool.Where(id => !string.IsNullOrEmpty(id) && id != advertised)
             .Distinct(StringComparer.Ordinal)
             .OrderBy(id => id, StringComparer.Ordinal)
+            .Where(id => shownLabels.Add(LabelOf(id)))
             .ToList();
         var random = new Random(StableSeed(seedKey));
         for (var i = candidates.Count - 1; i > 0; i--)
