@@ -6260,3 +6260,11 @@ measurement gave the right gate.
 **Prevent:** `tools/newsletter/README.md` Traps: write in `SOURCES.md` only what may be public, because it goes into the record as it is. A plan the maintainer tells you in chat stays out of tracked files unless he says it may go in.
 
 **Source:** the December 2026 newsletter record; the sentence was removed in the commit that adds this entry.
+
+### Prove which DLL file .NET binds with a small program before you design around it (2026-12-02)
+
+**Why missed:** A plan said that TAOM could not load its own `0Harmony.dll` before an old copy in the game's bin folder, and built a message box on that. It rested on the order of the submodule classes. `Module.LoadSubModules` loads each entry's `<Assemblies>` before the entry's own DLL, so one manifest line fixed the crash.
+
+**Prevent:** For a claim about which assembly copy loads, read the loader loop, then run a .NET Framework console program with the rival DLL beside it and the real mod DLLs loaded through `Assembly.LoadFrom`. Compare the bound version with and without the change. Before you build a warning for a bad install, ask whether the mod can start anyway.
+
+**Source:** [rca-old-harmony-2026-12-02.md](../rca-old-harmony-2026-12-02.md), #1692.
