@@ -37,15 +37,16 @@ def img(stem, alt):
 # ---------------------------------------------------------------- opening
 p("Friends of the Free Peoples, and servants of the Shadow,")
 p("It has been a while. Our last newsletter went out in October, and the team has not stopped since. "
-  "This issue covers everything we built in <b>v2.0.42 and v2.0.43</b>: what you can play today, what reaches "
-  "our supporters first in the <b>December development build</b>, and a deep dive into the new battle systems. "
+  "This issue covers everything we built in <b>v2.0.42 and v2.0.43</b>, the work that reaches our supporters in "
+  "the <b>December development build</b>, and a deep dive into the new battle systems. "
   "It is long on purpose. Bookmark it, and come back whenever you want the numbers.")
-p("Every section is marked. <b>Out now</b> means it is in v2.0.43. <b>Supporters' build</b> means it arrives with "
-  "the development build around 11 December.")
+p("The public build stays at <b>v2.0.42</b>, and new builds now go to supporters only. Everything marked "
+  "<b>Supporters' build</b> is in v2.0.43 and in the development build around 11 December. "
+  "The few items marked <b>Public</b> are in v2.0.42, for everyone.")
 
-short("<b>Out now:</b> defend <b>Minas Tirith</b> in The Long Defeat, on Normal or Hard",
-   "<b>Out now:</b> two story battles from the books: <b>the Breaking of the Fellowship</b>, and Helm's Deep from Isengard's side",
-   "<b>Out now:</b> Erebor's first <b>war chariots</b>, pulled by armoured rams",
+short("<b>Supporters' build:</b> defend <b>Minas Tirith</b> in The Long Defeat, on Normal or Hard",
+   "<b>Supporters' build:</b> two story battles from the books: <b>the Breaking of the Fellowship</b>, and Helm's Deep from Isengard's side",
+   "<b>Supporters' build:</b> Erebor's first <b>war chariots</b>, pulled by armoured rams",
    "<b>Supporters' build:</b> every troop gets a <b>role</b>, 24 kingdoms their <b>specialists</b>, and every people its own way of war",
    "<b>Supporters' build:</b> <b>Trolls v1</b>, nine chariot troops, and command of the whole battle with your mouse",
    "<b>Supporters' build:</b> the <b>Mirkwood armour revamp</b>")
@@ -163,7 +164,7 @@ img("trolls", "Trolls v1: the move set")
 
 # ---------------------------------------------------------------- chariots
 h2("The chariots roll")
-note("Erebor's first chariots: out now. Nine chariot troops: supporters' build.")
+note("Supporters' build: Erebor's first chariots (v2.0.43) and the nine chariot troops.")
 p("In v2.0.43, Erebor's first war chariots rolled out: two armoured war rams pulling a dwarven car, with a dwarf "
   "on board who fights with spear, shield and axe.")
 p("In the supporters' build, <b>every chariot is its own troop</b>: six for Rhûn and three for Erebor.")
@@ -200,11 +201,11 @@ ul("<b>Large Battles</b> (optional, off at first, in Mod Options): about twice a
 
 # ---------------------------------------------------------------- campaign
 h2("A living Middle-earth")
-p("On the campaign map, the work splits between v2.0.43 and the supporters' build. The graphic marks which is which.")
+p("All of the campaign work below is in the supporters' build.")
 ul("<b>Realm power</b> (supporters' build): when you start a campaign, make the Shadow or the Free Peoples 50% stronger, "
    "or set each realm yourself, from half to double. It changes the size of their lords' parties and garrisons, their militia "
    "and volunteers, their wages, and how hard they fight in auto-resolve. Your own clan is never scaled. "
-   "(Out now in v2.0.43: the scaling of parties and garrisons, set by console command.)",
+   "(A console command also sets the scaling of parties and garrisons.)",
    "<b>The hosts live off raids</b> (supporters' build): Gundabad, the Misty Mountain Orcs, the Goblins and Blue Craig take "
    "double loot from every village they raid, and their lords raid more often. Play one of them, and so do you.",
    "<b>The war takes time</b> (supporters' build): with victory switched on, the War of the Ring now lasts at least two years. "
@@ -214,14 +215,14 @@ ul("<b>Realm power</b> (supporters' build): when you start a campaign, make the 
    "<b>Old friends know you</b> (supporters' build, single-player): take a hero of the books with Player Switcher, or bring a "
    "lore companion, and old friends greet them. "
    "Thranduil greets Legolas as his son, and Elrond calls Aragorn \"Estel\".",
-   "<b>Voices</b> (out now): Sauron, Saruman and the Nine speak to you in their own words, and every realm's ruler speaks "
-   "in its own voice. In the supporters' build, dwarf, elf and orc notables join them.",
+   "<b>Voices</b> (supporters' build): Sauron, Saruman and the Nine speak to you in their own words, and every realm's ruler speaks "
+   "in its own voice. Dwarf, elf and orc notables join them.",
    "<b>Wanderers</b> (supporters' build): wanderers stay on their own side. No more orcs drinking in a Free Peoples tavern.")
 img("campaign", "A living Middle-earth")
 
-# ---------------------------------------------------------------- out now
-h2("Out now: new battles to fight")
-note("Out now in v2.0.43. Needs Bannerlord v1.5.7 (Steam beta branch). Your v2.0.42 campaigns still load.")
+# ---------------------------------------------------------------- new battles
+h2("Supporters' build: new battles to fight")
+note("Supporters' build, in v2.0.43. Needs Bannerlord v1.5.7 (Steam beta branch). Your v2.0.42 campaigns still load.")
 ul("<b>The Long Defeat: Minas Tirith.</b> The second fortress. You are Prince Imrahil, holding the first circle against "
    "Mordor, and Gorbag, Gothmog and the Witch-king lead every fourth wave. Choose Normal or Hard. Hard sends a quarter more "
    "enemies, and each difficulty keeps its own best run.",
@@ -230,8 +231,8 @@ ul("<b>The Long Defeat: Minas Tirith.</b> The second fortress. You are Prince Im
    "<b>Helm's Deep from both sides.</b> Shadow players can now storm the walls with 350 Uruk-hai and men of Isengard. "
    "If the Deep falls, Rohan raises fewer volunteers for the rest of the campaign.",
    "<b>The Training Grounds.</b> The town arena has a new name, wave fights where you bet on yourself, and team practice in Free Peoples towns.")
-img("play", "Out now: new battles to fight")
-h3("Also out now, in v2.0.42 and v2.0.43")
+img("play", "New battles to fight")
+h3("Also in the supporters' build")
 ul("<b>Elven voices:</b> male elves fight and shout in their own voice. Legolas speaks when he joins the defence.",
    "<b>Battle Gear Loot</b> (optional, off at first, in Mod Options): beaten enemies can drop the gear they fought in, "
    "but never heavy, elite or lord armour.",
@@ -239,11 +240,11 @@ ul("<b>Elven voices:</b> male elves fight and shout in their own voice. Legolas 
    "<b>Isengard</b> fields bigger parties and armies. Its bigger clans come with a new campaign.",
    "The faction screen shows every faction's character in 3D.",
    "The giant spider has its own animations, and wargs and dire wolves move their legs at the right pace.",
-   "Caravan guards cost about a third less, and your own caravans travel faster.",
+   "<b>Public, in v2.0.42:</b> caravan guards cost about a third less, and your own caravans travel faster.",
    "TAOM's pop-ups now pause the campaign map.",
    "<b>Co-op:</b> your TAOM career is saved on the server.")
-h3("Fixed in v2.0.42 and v2.0.43")
-ul("The crash after \"X has been eliminated\".",
+h3("Fixed in the supporters' build")
+ul("The crash after \"X has been eliminated\" (<b>public</b>: also fixed in v2.0.42).",
    "The crash when you clicked a battle that had half ended.",
    "Battles that froze during dwarf attacks.",
    "The Elite Emissary charged twenty times the price.",
