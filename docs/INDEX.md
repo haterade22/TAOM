@@ -511,6 +511,7 @@ Written for a content author editing the XML without writing C#: attribute table
 - [modding/recipe-add-a-kingdom.md](modding/recipe-add-a-kingdom.md): a new realm: filing order, relationships against every other kingdom, and the config fan-out
 - [modding/recipe-add-a-race-or-creature.md](modding/recipe-add-a-race-or-creature.md): the five data surfaces of a race, and the reskin versus bespoke decision
 - [modding/recipe-add-a-field-battle-scene.md](modding/recipe-add-a-field-battle-scene.md): a custom scene into campaign field battles: the region table, `build_battle_scenes.py`, the in-game proof
+- [modding/recipe-build-a-settlement-scene.md](modding/recipe-build-a-settlement-scene.md): a village, castle or town scene from empty terrain to the player at the gate: the parts each kind needs with vanilla counts, navmesh ids, siege machines, what crashes when a part is missing, the checks before handover
 - [modding/recipe-retire-content.md](modding/recipe-retire-content.md): removing things without breaking saves: what is save-bound, the obsolete stub, the reference sweep
 - [modding/recipe-new-mod-from-zero.md](modding/recipe-new-mod-from-zero.md): the whole build in order, from an empty Modules folder to where TAOM is today
 - [modding/balance-levers.md](modding/balance-levers.md): what each number changes, with the formula and the model that owns it

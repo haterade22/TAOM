@@ -60,6 +60,7 @@ link rather than acting on the phrasing.
 | "stop my new culture fielding Calradians" | [Cultures, Gotchas](cultures.md#gotchas-what-fails-silently-and-what-crashes) |
 | "change what a party spawns with" | [Party templates, Recipes](party-templates.md#recipes-add--modify--delete) |
 | "move a town, or change who owns it" | [Settlements, Recipes](settlements.md#recipes-add--modify--delete) |
+| "build a village, castle or town scene in the Modding Kit" | [Build a settlement scene, The road](recipe-build-a-settlement-scene.md#the-road-in-ten-steps) |
 | "rename a village" | [Settlements, Gotchas](settlements.md#gotchas-what-fails-silently-and-what-crashes) |
 | "add a race such as dwarves or orcs" | [Add a race or a creature, Recipes](recipe-add-a-race-or-creature.md#recipes) |
 | "add a creature like the war ram" | [Add a race or a creature, Two paths](recipe-add-a-race-or-creature.md#two-paths-and-one-is-much-cheaper) |
@@ -112,7 +113,7 @@ the machinery, and skipping it is what produces a file the game silently ignores
 7. **The recipes**, which chain those chapters into one job:
    [add a culture](recipe-add-a-culture.md), [add a kingdom](recipe-add-a-kingdom.md),
    [add a race or a creature](recipe-add-a-race-or-creature.md),
-   [retire content](recipe-retire-content.md), [a new mod from zero](recipe-new-mod-from-zero.md).
+   [build a settlement scene](recipe-build-a-settlement-scene.md), [retire content](recipe-retire-content.md), [a new mod from zero](recipe-new-mod-from-zero.md).
 8. **The closing chapters**: [balance levers](balance-levers.md),
    [validation and testing](validation-and-testing.md), [troubleshooting](troubleshooting.md), and
    [the file catalogue](file-catalogue.md) as a lookup rather than a read.

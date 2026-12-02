@@ -83,9 +83,10 @@ at the median. The chariot card was in all 820, also in the sessions on Rivendel
 
 **Tool errors.** All 20 top signatures recur in three or more sessions. Missing Python modules: 43 errors
 (`numpy` 25, `PIL` 13), and 30 of them, in 4 sessions, came from `python -I`. That flag hides the
-user's own package folder, where `numpy`, `Pillow` and `scipy` are installed on this machine. I ran both
-forms: `python -c "import numpy"` works, `python -I -c "import numpy"` fails and
-`python -P -E -c "import numpy"` works. The kit handover docs of three kingdoms each carry this trap.
+user's own package folder, the only place where `numpy`, `Pillow` and `scipy` were installed on this
+machine. I ran the forms before the install recorded under Proposals: `python -c "import numpy"` worked,
+`python -I -c "import numpy"` failed and `python -P -E -c "import numpy"` worked. The kit handover docs of
+three kingdoms each carry this trap.
 Edit "File has not been read yet" fell from 40 in 13 sessions to 16 in 8. After a compaction the plain
 error rate is 1.5% against 1.0% before (1.2% and 0.8% last window).
 
@@ -230,6 +231,10 @@ Added on Mike's second word of the same day, to go on with every recommendation:
   2026-11-14 to 2026-11-29. Each line was read and none is a secret; `.gitleaksignore` names them.
 - **Decision review:** [decision-review-2026-12-02.md](decision-review-2026-12-02.md). Eight cards, judged by the
   session on Mike's word; one changed a trap row.
+- **Python packages for all users**, installed at Mike's request: `numpy` 2.3.4, `Pillow` 12.1.1 and `scipy`
+  1.16.3 are now in the `site-packages` folder of the Python install itself. `python -I` imports all three
+  from there, and `python -I -m pip check` finds no broken requirement. Plain `python` still loads the copies
+  in the user's own folder, at the same versions, so an upgrade must change both.
 
 **Considered and not proposed:**
 
@@ -247,8 +252,6 @@ Added on Mike's second word of the same day, to go on with every recommendation:
 
 ## Owed
 
-- **One step on the machine, Mike's:** install `numpy`, `Pillow` and `scipy` for all users, so that
-  `python -I` finds them. Until then `python -P -E` is the form that works.
 - **Harness facts on Claude Code 2.1.325 to 2.1.332:** not re-checked, second window.
 - **Decisions from the 2026-11-03 list, still open:** the second-occurrence rule (G8-048) and the lens 5
   deletion item (G8-A03).
