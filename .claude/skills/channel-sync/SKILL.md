@@ -15,6 +15,8 @@ Lists every file that differs between the live `Modules` folder and
 - **Channels are Mike's packages.** This skill is his "unless he asks" in
   [release-process.md](../../../docs/reference/release-process.md). Report freely; write to a channel only
   with his word in this session, group by group.
+- **The public channel stays at v2.0.42** (Mike, 2026-12-01): v2.0.43 and later builds go to
+  supporters only. Never write a newer build to `public` unless he names that build for it.
 - **Live is ground truth, except what the packager never ships:** `RuntimeDataCache*`, `AssetSources/`,
   `Prefabs_Unused/`, module-level `Shaders/D3D11/compressed_shader_cache.sack`, backup sidecars,
   `.vs/`, `.pdb`, runtime logs. The tool imports `package_release.classify()` for this. Scene sacks

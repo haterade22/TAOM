@@ -91,8 +91,10 @@ The order is fixed, so a reader learns where to look.
 6. **Leave out** tools, tests, docs, refactors, reviews and anything a player cannot notice in the
    game. A fix you cannot describe as something the player saw goes under "many smaller fixes".
 7. **Released and unreleased work never share a section.** A tag is not a build in players' hands:
-   the maintainer says which build is public. Without his word, the post assumes the newest tag and
-   the hand-over says so. Before an item goes under "coming", check that the newest release note
+   the maintainer says which build is public. His word of 2026-12-01: the public build is v2.0.42,
+   and v2.0.43 and later builds go to supporters only, so "out now" for everyone names only what
+   v2.0.42 holds. For a build his word does not cover, ask him before the post is written. Before an
+   item goes under "coming", check that the newest release note
    does not hold it already. A line about saves repeats only what the newest note says.
 8. **Untested work gets one line**, at the top of the "coming" part. A request to test something
    goes in the testers' checklist, not in a feature bullet.

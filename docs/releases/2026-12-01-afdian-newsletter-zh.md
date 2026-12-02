@@ -1,7 +1,7 @@
 # Afdian newsletter (Chinese): December 2026 (v2.0.42 and v2.0.43)
 
 The Simplified Chinese edition of [2026-12-01-patreon-newsletter.md](2026-12-01-patreon-newsletter.md),
-prepared on Afdian (afdian.com/a/ageofmen) as a Public article on 2026-12-01. Each picture shows
+published on Afdian (afdian.com/a/ageofmen) as a Public article on 2026-12-01. Each picture shows
 here as its number and caption. It has no message frame: the player-post gate reads English only.
 
 ---
