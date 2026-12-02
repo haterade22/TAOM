@@ -161,6 +161,26 @@ else
     printf '       %s\n' "$MISSING"
 fi
 
+# 2a. A hook the harness kills loses its answer in silence. On a loaded machine the 5 s and 10 s
+# registrations were killed 29 times and cancelled 436 times in one week (harness retro 2026-12-02, P1).
+# SubagentStart only writes a log line, so it stays out.
+SHORT=$("$HPY" - <<'PYEOF'
+import json
+d = json.load(open('.claude/settings.json', encoding='utf-8'))
+for ev in ('SessionStart', 'PreToolUse', 'PostToolUse', 'PostToolUseFailure', 'SubagentStop', 'Stop'):
+    for g in d['hooks'].get(ev, []):
+        for h in g['hooks']:
+            if h.get('timeout', 600) < 30:
+                print(ev, h['command'].rsplit('/', 1)[-1], h['timeout'])
+PYEOF
+)
+if [[ -z "$SHORT" ]]; then
+    ok "every registration but SubagentStart has 30 s or more"
+else
+    bad "registrations under 30 s (a loaded machine kills them in silence):"
+    printf '       %s\n' "$SHORT"
+fi
+
 # ---------------------------------------------------------------------------
 # 3. Every hook's registered timeout must exceed its measured slow path.
 #    This is the check that would have caught the dead ModuleData gate.
@@ -2333,14 +2353,14 @@ for entry in "${MVR_TOOL_CASES[@]}"; do
     [[ "$got" == "$want" ]] && ok "mark-verification-run [$tool] marked=$got for: $shown" \
         || bad "mark-verification-run [$tool] expected marked=$want, got $got for: $shown"
 done
-# A 100 KB command still marks inside the 5 s registration: a per-character bash split took 9.5 s.
+# A 100 KB command still marks inside 5 s: a per-character bash split took 9.5 s.
 rm -rf "$MVR_DIR"; mkdir -p "$MVR_DIR"
 S=$(date +%s%N)
 "$HPY" -c 'import json; print(json.dumps({"tool_name":"Bash","tool_input":{"command":"echo " + "x" * 100000 + "; dotnet test TAOM.Tests"},"hook_event_name":"PostToolUse"}))' \
     | timeout -k 1 5 env CLAUDE_PROJECT_DIR="$MVR_DIR" bash .claude/hooks/mark-verification-run.sh >/dev/null 2>&1
 MS=$(( ($(date +%s%N) - S) / 1000000 ))
 [[ -f "$MVR_DIR/.claude/logs/.verification-ran" ]] && ok "mark-verification-run marks a 100 KB command in ${MS}ms" \
-    || bad "mark-verification-run did not mark a 100 KB command inside its 5 s registration (${MS}ms)"
+    || bad "mark-verification-run did not mark a 100 KB command inside 5 s (${MS}ms)"
 # A failed test run arrives as PostToolUseFailure, with an `error` and no `tool_response`; it must
 # mark too, or the Stop hook nags after every red run (7c checks the registration).
 rm -rf "$MVR_DIR"; mkdir -p "$MVR_DIR"
@@ -3565,7 +3585,7 @@ fi
 rm -rf "$PG"
 
 # ---------------------------------------------------------------------------
-head2 "7l. upstream-watch.sh prints each outcome and stays inside its 10 s registration"
+head2 "7l. upstream-watch.sh prints each outcome and answers inside 10 s"
 # The real upstream-watch.sh (a SessionStart hook of its own since 2026-10-16) runs in a sandbox whose
 # tools/upstream_watch.py exists only as a file and whose interpreter is a stub (the FAKEPY pattern of 4c):
 # no network, no real cache. The stub answers the _pybin.sh probe, and for the tool it acts out the mode in
@@ -3664,7 +3684,7 @@ up_run hang
 if ! grep -qE 'the status call overran its [0-8]\.[0-9]{2} s budget' <<< "$UP_OUT"; then
     bad "hang: no overran note with a budget under 8.5 s: $(head -1 <<< "$UP_OUT")"
 elif (( UP_SECS >= 10 )); then
-    bad "hang: the whole hook took ${UP_SECS} s, past the 10 s registration"
+    bad "hang: the whole hook took ${UP_SECS} s, past the 10 s bar"
 else
     ok "hang: the overran note, a budget under 8.5 s, and the whole hook returned in ${UP_SECS} s"
 fi
@@ -3674,11 +3694,11 @@ if "$HPY" -c '
 import json, sys
 d = json.load(open(sys.argv[1], encoding="utf-8"))
 hooks = [h for g in d["hooks"]["SessionStart"] for h in g.get("hooks", [])]
-sys.exit(0 if any(h.get("command", "").endswith("/.claude/hooks/upstream-watch.sh") and h.get("timeout") == 10 for h in hooks) else 1)
+sys.exit(0 if any(h.get("command", "").endswith("/.claude/hooks/upstream-watch.sh") and h.get("timeout") == 30 for h in hooks) else 1)
 ' .claude/settings.json; then
-    ok "settings.json registers upstream-watch.sh for SessionStart with a 10 s timeout"
+    ok "settings.json registers upstream-watch.sh for SessionStart with a 30 s timeout"
 else
-    bad "settings.json does not register upstream-watch.sh for SessionStart with a 10 s timeout"
+    bad "settings.json does not register upstream-watch.sh for SessionStart with a 30 s timeout"
 fi
 if grep -q 'tools/upstream_watch.py' .claude/hooks/session-start.sh; then
     bad "session-start.sh still runs the upstream check, so a session start would run it twice"
@@ -3686,7 +3706,7 @@ else
     ok "session-start.sh leaves the upstream check to upstream-watch.sh"
 fi
 # session-start.sh's three bounded probes share one deadline from its first command (Codex review
-# 2026-10-16): with the graphify probe hung, the hook still returns well inside its 10 s registration
+# 2026-10-16): with the graphify probe hung, the hook still returns well inside 10 s
 # and says the check was not made.
 cp .claude/hooks/session-start.sh "$UP/.claude/hooks/"
 : > "$UP/tools/graphify_taom.py"
@@ -3703,7 +3723,7 @@ SS_SECS=$((SECONDS - SS_T0))
 if ! grep -q 'graphify code graph freshness UNCHECKED this session' <<< "$SS_OUT"; then
     bad "session-start.sh with a hung graphify probe printed no UNCHECKED note"
 elif (( SS_SECS >= 9 )); then
-    bad "session-start.sh with a hung graphify probe took ${SS_SECS} s of its 10 s registration"
+    bad "session-start.sh with a hung graphify probe took ${SS_SECS} s (bar 9 s)"
 else
     ok "session-start.sh with a hung graphify probe: the UNCHECKED note, back in ${SS_SECS} s"
 fi
@@ -3785,7 +3805,7 @@ SS_SECS=$((SECONDS - SS_T0))
 if ! grep -q 'native engine build archive UNCHECKED this session' <<< "$NA_HANG"; then
     bad "native archive probe: a hung probe printed no UNCHECKED note"
 elif (( SS_SECS >= 9 )); then
-    bad "native archive probe: a hung probe took ${SS_SECS} s of the 10 s registration"
+    bad "native archive probe: a hung probe took ${SS_SECS} s (bar 9 s)"
 else
     ok "native archive probe: a hung probe says UNCHECKED, back in ${SS_SECS} s"
 fi
@@ -3869,6 +3889,40 @@ if grep -q 'worktree count UNCHECKED this session (git worktree list exited 3)' 
 else
     bad "worktree banner: a failing git worktree list printed no UNCHECKED note"
 fi
+# The leftover process banner: a stand-in python answers `tools/stale_processes.py --brief` with FAKE_SP and the exit code FAKE_SP_RC, and
+# passes the interpreter probe for every other call, as $UPPY does. A line is passed on, no line prints nothing, and a failing tool says
+# UNCHECKED, not silence.
+mkdir -p "$UP/tools"
+: > "$UP/tools/stale_processes.py"
+SPPY="$UP/fakepy-sp"
+cat > "$SPPY" <<'FAKE'
+#!/bin/sh
+if [ "$1" != "tools/stale_processes.py" ]; then printf taompy; exit 0; fi
+[ "$2" = "--brief" ] || exit 9
+[ -n "$FAKE_SP" ] && echo "$FAKE_SP"
+exit "${FAKE_SP_RC:-0}"
+FAKE
+chmod +x "$SPPY" 2>/dev/null
+ss_sp() {   # $1 the line the tool prints, $2 its exit code; stdout of session-start.sh in $UP
+    printf '{"source":"startup"}' | timeout -k 2 20 env CLAUDE_PROJECT_DIR="$UP" TAOM_PYBIN="$SPPY" OS=Windows_NT \
+        FAKE_SP="$1" FAKE_SP_RC="${2:-0}" bash "$UP/.claude/hooks/session-start.sh" 2>/dev/null
+}
+if grep -q '^LEFTOVER PROCESSES: one test line$' <<< "$(ss_sp 'LEFTOVER PROCESSES: one test line')"; then
+    ok "leftover process banner: the tool's line is printed"
+else
+    bad "leftover process banner: the tool's line was not printed"
+fi
+if grep -qi 'leftover processes' <<< "$(ss_sp '')"; then
+    bad "leftover process banner: no finding still printed a line"
+else
+    ok "leftover process banner: no finding, nothing printed"
+fi
+if grep -q 'leftover processes UNCHECKED this session (tools/stale_processes.py exited 2)' <<< "$(ss_sp '' 2)"; then
+    ok "leftover process banner: a failing tool says UNCHECKED"
+else
+    bad "leftover process banner: a failing tool printed no UNCHECKED note"
+fi
+rm -f "$UP/tools/stale_processes.py" "$SPPY"
 # The core.hooksPath banner: a fake git answers `config core.hooksPath` with FAKE_HP. A value that
 # names a folder holding commit-msg (relative to the project root, where the hook has cd'd) is
 # silent; an unset value or a folder without commit-msg prints the NOTE.
@@ -3906,7 +3960,7 @@ fi
 rm -rf "$UP/fakebin-hp" "$UP/.githooks"
 
 # ---------------------------------------------------------------------------
-head2 "7l2. detect-docs-gaps finds the gaps and finishes well inside its 10 s registration"
+head2 "7l2. detect-docs-gaps finds the gaps and finishes well inside 10 s"
 # It started about four processes per Main/Features folder; at 161 folders a run took 12.5 to 17.8 s, so
 # the harness killed it at 39 of 39 session starts and its warning never showed (harness retro
 # 2026-10-21, #962). The fixture pins the matching rules; the timing case runs the real repo.
@@ -3933,9 +3987,9 @@ DG_T0=${EPOCHREALTIME//[!0-9]/}
 printf '{"source":"startup"}' | timeout -k 2 30 env CLAUDE_PROJECT_DIR="$PWD" bash .claude/hooks/detect-docs-gaps.sh > /dev/null 2>&1
 DG_MS=$(( (${EPOCHREALTIME//[!0-9]/} - DG_T0) / 1000 ))
 if (( DG_MS < 5000 )); then
-    ok "detect-docs-gaps on the real repo: ${DG_MS} ms, under half its 10 s registration"
+    ok "detect-docs-gaps on the real repo: ${DG_MS} ms, under its bar"
 else
-    bad "detect-docs-gaps on the real repo took ${DG_MS} ms against its 10 s registration: the harness kills it and its warning never shows"
+    bad "detect-docs-gaps on the real repo took ${DG_MS} ms, over its bar: on a loaded machine the harness kills it and its warning never shows"
 fi
 
 # ---------------------------------------------------------------------------
@@ -4161,8 +4215,8 @@ printf '# Run\n\n## Status\nrunning\n\n## Dead ends\n- tried the cache hook, it 
 printf '# Old\n\n## Dead ends\n- ancient approach\n' > "$DE_P/plans/_audit/old/PROGRESS.md"
 touch -d '5 days ago' "$DE_P/plans/_audit/old/PROGRESS.md"
 printf '# Card\n\n**Dead ends:** tried a global patch, the model slot is single\n\n## Next\nx\n' > "$DE_H/.claude/projects/e--repos-de-proj/memory/features/card.md"
-de_run() {  # $1 the source; stdout of session-start.sh in the sandbox
-    printf '{"source":"%s"}' "$1" | CLAUDE_PROJECT_DIR="$DE_P" HOME="$DE_H" timeout -k 2 10 \
+de_run() {  # $1 the source, $2 an agent id (a compaction inside a subagent); stdout of session-start.sh
+    printf '{"source":"%s"%s}' "$1" "${2:+,\"agent_id\":\"$2\"}" | CLAUDE_PROJECT_DIR="$DE_P" HOME="$DE_H" timeout -k 2 10 \
         bash "$REPO/.claude/hooks/session-start.sh" 2>/dev/null
 }
 DE_T0=$SECONDS
@@ -4193,6 +4247,31 @@ if (( DE_SECS < 2 )); then
 else
     bad "compact: took ${DE_SECS} s (limit 2 s)"
 fi
+# A subagent's compaction gets nothing: the cards are the main sessions', mostly of other jobs, and the
+# main session holds the claims (harness retro 2026-12-02, P4). Its payload carries agent_id.
+DE_OUT=$(de_run compact a1b2c3)
+if [[ -z "$DE_OUT" ]]; then
+    ok "compact: a subagent's compaction prints nothing"
+else
+    bad "compact: a subagent's compaction printed: ${DE_OUT:0:200}"
+fi
+# Over 10,000 characters the harness keeps the output in a file and passes a 2 KB preview, so one long
+# line is cut and the whole list stops at a budget that leaves room for the claims.
+"$HPY" -c 'import sys
+with open(sys.argv[1], "w", encoding="utf-8", newline="\n") as f:
+    f.write("# Long\n\n## Dead ends\n- LONGHEAD " + "x" * 600 + " LONGTAIL\n")
+    f.writelines("- line %02d %s\n" % (i, "y" * 190) for i in range(60))' "$DE_H/.claude/projects/e--repos-de-proj/memory/features/long.md"
+DE_OUT=$(de_run compact)
+if [[ "$DE_OUT" == *LONGHEAD* && "$DE_OUT" != *LONGTAIL* ]]; then
+    ok "compact: a long Dead ends line is cut"
+else
+    bad "compact: a 600-character Dead ends line was not cut: ${DE_OUT:0:200}"
+fi
+if (( ${#DE_OUT} > 1000 && ${#DE_OUT} < 6200 )); then
+    ok "compact: 60 long Dead ends lines print ${#DE_OUT} characters (under 6,200)"
+else
+    bad "compact: 60 long Dead ends lines printed ${#DE_OUT} characters (want 1,000 to 6,200)"
+fi
 DE_OUT=$(de_run startup)
 if grep -q 'Dead ends' <<< "$DE_OUT"; then
     bad "startup: printed Dead ends text, so the startup output changed shape"
@@ -4208,29 +4287,10 @@ else
 fi
 rm -rf "$DE_P" "$DE_H"
 
-# The over-cap banner prints only past ADR-011's limits (G2-A02): at startup, not after a compaction.
-MB_P="$SANDBOX/mb-proj"
+# No size line for MEMORY.md at the start: it printed in every session for three retros while the index
+# grew, and its own tool found nothing to delete (harness retro 2026-12-02, P5). The retro report and
+# tools/context_budget_scan.sh still give the numbers.
 MB_H="$SANDBOX/mb-home"
-mkdir -p "$MB_P" "$MB_H/.claude/projects/e--repos-mb-proj/memory"
-mb_run() {  # $1 the source
-    printf '{"source":"%s"}' "$1" | CLAUDE_PROJECT_DIR="$MB_P" HOME="$MB_H" timeout -k 2 10 \
-        bash "$REPO/.claude/hooks/session-start.sh" 2>/dev/null
-}
-printf 'small\n' > "$MB_H/.claude/projects/e--repos-mb-proj/memory/MEMORY.md"
-grep -q 'MEMORY.md is' <<< "$(mb_run startup)" \
-    && bad "session-start printed the MEMORY.md banner for a small index" \
-    || ok "session-start stays silent about a small MEMORY.md"
-"$HPY" -c 'import sys; open(sys.argv[1], "wb").write(b"x" * 5000 + b"\n")' "$MB_H/.claude/projects/e--repos-mb-proj/memory/MEMORY.md"
-grep -q 'MEMORY.md is 1 lines, 5001 bytes' <<< "$(mb_run startup)" \
-    && ok "session-start names a MEMORY.md over 4 KB" \
-    || bad "session-start did not name a MEMORY.md over 4 KB: $(mb_run startup | head -c 200)"
-"$HPY" -c 'import sys; open(sys.argv[1], "w").write("x\n" * 41)' "$MB_H/.claude/projects/e--repos-mb-proj/memory/MEMORY.md"
-grep -q 'MEMORY.md is 41 lines' <<< "$(mb_run startup)" \
-    && ok "session-start names a MEMORY.md over 40 lines" \
-    || bad "session-start did not name a MEMORY.md over 40 lines"
-grep -q 'MEMORY.md is' <<< "$(mb_run compact)" \
-    && bad "session-start printed the MEMORY.md banner after a compaction" \
-    || ok "session-start leaves the MEMORY.md banner out after a compaction"
 # A session in a sibling worktree loads the main checkout's memory, so both read that folder.
 MB_M="$SANDBOX/mb-main"
 MB_W="$SANDBOX/mb-sibling"
@@ -4243,19 +4303,20 @@ mb_sibling() {  # $1 the source
         bash "$REPO/.claude/hooks/session-start.sh" 2>/dev/null
 }
 "$HPY" -c 'import sys; open(sys.argv[1], "wb").write(b"x" * 5000 + b"\n")' "$MB_H/.claude/projects/e--repos-mb-main/memory/MEMORY.md"
-grep -q 'MEMORY.md is 1 lines, 5001 bytes' <<< "$(mb_sibling startup)" \
-    && ok "session-start names the main checkout's MEMORY.md from a sibling worktree" \
-    || bad "session-start missed the main checkout's MEMORY.md from a sibling worktree: $(mb_sibling startup | head -c 200)"
+grep -q 'MEMORY.md is' <<< "$(mb_sibling startup)" \
+    && bad "session-start printed a MEMORY.md size line" \
+    || ok "session-start prints no MEMORY.md size line"
 printf '**Dead ends:** the sibling read the main card\n' > "$MB_H/.claude/projects/e--repos-mb-main/memory/features/card.md"
 grep -q 'the sibling read the main card' <<< "$(mb_sibling compact)" \
     && ok "compact: a sibling worktree prints the main checkout's Dead ends" \
     || bad "compact: a sibling worktree missed the main checkout's Dead ends"
-printf 'small\n' > "$MB_H/.claude/projects/e--repos-mb-main/memory/MEMORY.md"
-"$HPY" -c 'import sys; open(sys.argv[1], "wb").write(b"x" * 5000 + b"\n")' "$MB_H/.claude/projects/e--repos-mb-main--worktrees-x/memory/MEMORY.md"
-grep -q 'MEMORY.md is' <<< "$(mb_sibling startup)" \
-    && bad "session-start read the MEMORY.md of a project that only contains the name" \
+printf '**Dead ends:** a card of another project\n' > "$MB_H/.claude/projects/e--repos-mb-main--worktrees-x/memory/card.md"
+mkdir -p "$MB_H/.claude/projects/e--repos-mb-main--worktrees-x/memory/features"
+printf '**Dead ends:** a card of another project\n' > "$MB_H/.claude/projects/e--repos-mb-main--worktrees-x/memory/features/card.md"
+grep -q 'a card of another project' <<< "$(mb_sibling compact)" \
+    && bad "session-start read the memory of a project that only contains the name" \
     || ok "session-start reads only the project named for the main checkout"
-rm -rf "$MB_P" "$MB_H" "$MB_M" "$MB_W"
+rm -rf "$MB_H" "$MB_M" "$MB_W"
 
 # The Armory drift banner prints once per drift state, not in every session (harness retro 2026-11-25,
 # P3: 33 sessions printed it in a week and 3 ran the audit; /game-run now checks the drift before a
@@ -4749,11 +4810,11 @@ printf '{"pid":%s,"sessionId":"sid-other","name":"taom-zz"}' "$CS_W1" > "$CS_REG
 printf '{"pid":%s,"sessionId":"sid-self","name":"taom-me"}' "$CS_W2" > "$CS_REG/$CS_W2.json"
 printf '{"key":"issue-77","session":"sid-other","pid":%s,"name":"taom-zz","worktree":"E:/x","branch":"b","since":1,"note":"the other task"}' "$CS_W1" > "$CS_STORE/issue-77.json"
 printf '{"key":"issue-78","session":"sid-self","pid":%s,"name":"taom-me","worktree":"E:/y","branch":"b","since":1,"note":"my task"}' "$CS_W2" > "$CS_STORE/issue-78.json"
-cs_start() {  # $1 source, $2 registry folder
-    printf '{"source":"%s","session_id":"sid-self"}' "$1" | CLAUDE_PROJECT_DIR="$CS_R" TAOM_CLAIMS_REGISTRY="$2" timeout -k 2 20 \
+cs_start() {  # $1 source, $2 registry folder, $3 an agent id
+    printf '{"source":"%s","session_id":"sid-self"%s}' "$1" "${3:+,\"agent_id\":\"$3\"}" | CLAUDE_PROJECT_DIR="$CS_R" TAOM_CLAIMS_REGISTRY="$2" timeout -k 2 20 \
         bash "$REPO/.claude/hooks/session-start.sh" 2>/dev/null
 }
-for cs_src in clear resume; do
+for cs_src in clear resume compact; do
     CS_OUT=$(cs_start "$cs_src" "$CS_REG")
     if [[ "$CS_OUT" == *"DECONFLICT:"* && "$CS_OUT" == *"CLAIM: #77 held by taom-zz (sid-othe)"*"the other task"* && "$CS_OUT" != *"#78"* ]]; then
         ok "session-start ($cs_src) lists another session's claim and leaves out its own"
@@ -4761,6 +4822,10 @@ for cs_src in clear resume; do
         bad "session-start ($cs_src) claim list wrong: ${CS_OUT:0:300}"
     fi
 done
+CS_OUT=$(cs_start compact "$CS_REG" a1b2c3)
+[[ -z "$CS_OUT" ]] \
+    && ok "session-start (compact) lists no claims to a subagent" \
+    || bad "session-start (compact) printed to a subagent: ${CS_OUT:0:300}"
 CS_OUT=$(cs_start clear "$SANDBOX/no-such-registry")
 [[ "$CS_OUT" == *"work claims UNCHECKED"* && "$CS_OUT" != *"CLAIM:"* ]] \
     && ok "session-start says the claims are UNCHECKED when the tool cannot judge them" \
@@ -5151,6 +5216,15 @@ print(harness_retro.reach_note([sys.stdin.read()]))' "$REPO/tools" 2>/dev/null
         || bad "point-worktree-rules at SessionStart: rc $WR_RC, stdout $(head -c 80 "$SANDBOX/wr.out"), stderr $(head -c 80 "$SANDBOX/wr.err"), left: $(ls -A "$WR_L" 2>/dev/null | tr '\n' ' ')"
     wr_run "$(wr_pl s1 Read "$WR_WT_M/Main/Foo.cs")"
     wr_is "names the rules again after a SessionStart" "cs.md patterns.md"
+    # A compaction inside a subagent carries its agent_id: the subagent lost the rule text, its session did not.
+    printf '{"hook_event_name":"SessionStart","source":"compact","session_id":"s1","agent_id":"ag1"}' \
+        | CLAUDE_PROJECT_DIR="$WR_MAIN_M" timeout -k 2 10 bash "$WR_HOOK" >"$SANDBOX/wr.out" 2>"$SANDBOX/wr.err"
+    WR_RC=$?
+    [[ $WR_RC == 0 && ! -s "$SANDBOX/wr.out" && ! -s "$SANDBOX/wr.err" && ! -e "$WR_L/s1.ag1.arules" && -f "$WR_L/s1.rules" ]] \
+        && ok "point-worktree-rules forgets a subagent's notes at the subagent's compaction, and keeps the session's" \
+        || bad "point-worktree-rules at a subagent's compaction: rc $WR_RC, stderr $(head -c 80 "$SANDBOX/wr.err"), left: $(ls -A "$WR_L" 2>/dev/null | tr '\n' ' ')"
+    wr_run "$(wr_pl s1 Read "$WR_WT_M/Main/Foo.cs" ag1)"
+    wr_is "names the rules to the subagent again after its compaction" "cs.md patterns.md"
     # Only a SessionStart forgets. A tool payload that carries no file path leaves the notes in place.
     wr_run '{"hook_event_name":"PostToolUse","tool_name":"Read","session_id":"s1","tool_input":{}}'
     if [[ -z "$WR_FAULT" && -z "$WR_NOTE" && -f "$WR_L/s1.rules" ]]; then
@@ -5234,14 +5308,14 @@ print(json.dumps({"hook_event_name": "PostToolUse", "tool_name": "Write", "sessi
     wr_run "$(wr_pl s16 Read "$WR_WT_M/Main/Mission/Sub/Deep.cs")"
     wr_is "names a rule two folders down" "a/b/deep.md cs.md" "traps/mission.md"
     rm -rf "$SANDBOX/wr-rel" "$SANDBOX/wr-sub" "$SANDBOX/wr-alien" "$SANDBOX/wr-lost"
-    # The slow path: every rule of the real repository read for one file, inside the 5 s registration.
+    # The slow path: every rule of the real repository read for one file, inside 4 s.
     cp -r "$REPO/.claude/rules/." "$WR_WT/.claude/rules/"
     WR_T0=$(date +%s%N)
     wr_run "$(wr_pl s11 Read "$WR_WT_M/Main/Features/X/Hooks/FooPatch.cs")"
     WR_MS=$(( ($(date +%s%N) - WR_T0) / 1000000 ))
     wr_is "names the repository's own C# and Harmony rules for a patch file" "csharp-architecture.md csharp-patterns.md harmony-patches.md" "xslt.md hook-authoring.md"
-    (( WR_MS < 4000 )) && ok "point-worktree-rules answers over every real rule in ${WR_MS} ms, inside its 5 s registration" \
-        || bad "point-worktree-rules took ${WR_MS} ms over the real rules; its registration is 5 s"
+    (( WR_MS < 4000 )) && ok "point-worktree-rules answers over every real rule in ${WR_MS} ms, under the 4 s bar" \
+        || bad "point-worktree-rules took ${WR_MS} ms over the real rules; the bar is 4 s"
 fi
 # The matcher knows letters, digits and / . _ - * ? only. A glob with any other character matches
 # nothing, so a rule that gained one would go quiet in every worktree: fail here first.

@@ -305,6 +305,8 @@ class CliTests(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         donor, target = _pair()
+        # as on Native's human_skeleton: no hit capsule on a toe (it has no joint, its foot has one)
+        donor["userdata"]["bodies"][ORDER.index("l_toe0")].update(cr=-1.0, cmax=0.0)
         self.donor = os.path.join(self.tmp.name, "donor.tpac")
         self.target = os.path.join(self.tmp.name, "target.tpac")
         for path, sk in ((self.donor, donor), (self.target, target)):
@@ -382,6 +384,33 @@ class CliTests(unittest.TestCase):
         code, out = self._run("--reframed", self._reframe_json(turn_deg=5.0))
         self.assertEqual(code, 1, out)
         self.assertIn("spine", out)
+
+    def _toe_fit(self):
+        path = os.path.join(self.tmp.name, "fit.json")
+        with open(path, "w") as fh:
+            json.dump({"skeleton": "s", "bodies": [
+                {"bone": "l_toe0", "action": "refit", "new": {"cp1": [0, 0, 0], "cp2": [0, 0.2, 0], "cr": 0.3}}]}, fh)
+        return path
+
+    def test_a_hit_capsule_on_a_bone_where_a_blow_hangs_the_game_is_refused_in_the_dry_run_too(self):
+        # #1682: the fit gave hill troll toes a capsule; a toe has no joint and its foot has one
+        for extra in ((), ("--apply",)):
+            with self.subTest(extra), mock.patch.object(cp, "game_or_kit_running", return_value=False):
+                code, out = self._run("--fit", self._toe_fit(), *extra)
+                self.assertEqual(code, 1, out)
+                self.assertIn("REFUSED", out)
+                self.assertIn("l_toe0: no joint, ancestor l_foot at depth 1 has one", out)
+                self.assertEqual(th._read(self.target), self.before)
+                self.assertEqual([f for f in os.listdir(self.tmp.name) if ".bak-physics-" in f], [])
+
+    def test_the_same_capsule_on_a_toe_with_a_joint_is_written(self):
+        donor = cp.load_skeleton(th._read(self.donor), "s")
+        donor["userdata"]["constraints"].append(_joint("d6", "l_toe0", "l_foot", (1.0, 0.0, 0.0, 0.0)))
+        with open(self.donor, "wb") as fh:
+            fh.write(_package(donor))
+        code, out = self._run("--fit", self._toe_fit())
+        self.assertEqual(code, 0, out)
+        self.assertIn("dry run", out)
 
     def test_a_fit_for_another_skeleton_is_refused(self):
         path = os.path.join(self.tmp.name, "fit.json")

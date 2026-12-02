@@ -10,7 +10,8 @@
       "execute_url(*)",
       "download_url(*)",
       "mcp(*)",
-      "command(regex:[\\s\\S]*(Remove-Item|Set-Content|Add-Content|Out-File|New-Item|Move-Item|Copy-Item|Rename-Item|Clear-Content|Invoke-WebRequest|Invoke-RestMethod|Invoke-Expression|Start-Process|Tee-Object|Export-|\\brm\\b|\\bdel\\b|\\bmv\\b|\\bcp\\b|\\bmkdir\\b|\\bcurl\\b|\\bdotnet\\b|\\bnpm\\b|\\bpython\\b|\\bpwsh\\b|\\bpowershell\\b|\\bcmd\\b|\\bbash\\b|>|git\\s+(commit|checkout|switch|reset|add|stash|push|pull|fetch|clean|restore|rm|mv|merge|rebase|apply|worktree|branch|tag|config))[\\s\\S]*)"
+      "command(regex:[\\s\\S]*(Remove-Item|Set-Content|Add-Content|Out-File|New-Item|Move-Item|Copy-Item|Rename-Item|Clear-Content|Invoke-WebRequest|Invoke-RestMethod|Invoke-Expression|Start-Process|Tee-Object|Export-|\\brm\\b|\\bdel\\b|\\bmv\\b|\\bcp\\b|\\bmkdir\\b|\\bcurl\\b|\\bdotnet\\b|\\bnpm\\b|\\bpython\\b|\\bpwsh\\b|\\bpowershell\\b|\\bcmd\\b|\\bbash\\b|>|git\\s+(commit|checkout|switch|reset|add|stash|push|pull|fetch|clean|restore|rm|mv|merge|rebase|apply|worktree|branch|tag|config))[\\s\\S]*)",
+      "command(regex:(?i)[\\s\\S]*((^|[;&|\\n\\x60({]|\\bxargs\\s+(-\\S+\\s+(\\d+\\s+|\\{\\}\\s+)?)*|-exec(dir)?\\s+|-ok(dir)?\\s+)\\s*(touch|tee|truncate|install|ln|chmod|chown|dd|patch|python3|py|perl|ruby|node|php|sh|zsh|wget|ssh|scp|rsync|npx|yarn|pip3?|cargo|go|make|msbuild|copy|move|md|rd|ren|erase|clc|cpi|mi|rni|rp|start|ni|sc|ac|si|iex|iwr|irm|saps)(\\.exe)?(\\s|$)|\\b(remove|new|move|copy|rename|set|clear)-item|\\b(set|add|clear)-content|\\bout-file|\\btee-object|\\bstart-process|\\binvoke-(web|rest|expr|command|item)|\\[(system\\.)?io\\.|\\bgit\\s+-|\\bgit\\s+(am|cherry-pick|revert|update-ref|update-index|init|clone|submodule|bisect|gc|prune|notes|replace)\\b|\\s-(delete|fprint0?|fprintf|fls)\\b|\\bsed\\s+(-\\S+\\s+)*(-[a-z]*i|--in-place))[\\s\\S]*)"
     ]
   }
 }

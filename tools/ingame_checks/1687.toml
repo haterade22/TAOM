@@ -1,0 +1,33 @@
+# In-game checks for #1687 (Helm's Deep siege fixes), read by tools/ingame_verdict.py.
+# The squad service polls listed scenes after deployment. The key is the scene name, so a process writes one
+# line per scene and result; later waves of The Long Defeat only count.
+# Every line names its scene; only a Helm's Deep line counts here, because six other scenes run the same rule.
+# pass scene=<scene> fall_t=<s> break_s=<s> squad=<n>: the inner gate was destroyed while a squad was active.
+# fail scene=<scene> reason=no-progress|no-arrival|unreachable hp=<n>: the squad gave up; it tries again after 60 seconds.
+# skip scene=<scene> reason=<reason>: no squad could form. Human observation must establish blows, wreck and passage.
+issue = 1687
+title = "Helm's Deep siege: second tower idle, gate lane empty, half the stair blocked"
+# fixed_in: the origin commit this fix was built on (ingame-verdicts.md step 4: the emitter's own sha is not known
+# yet). A build without the emitter writes no [Check] line, which reads as not reached.
+fixed_in = "f381d5e74"
+logs = ["taom"]
+
+[[check]]
+id = "taom.siege-gate-link.inner-break"
+needs = "a siege on Helm's Deep (campaign, Custom Battle or The Long Defeat) in which the attackers break the outer gate"
+reached = ['\[Check\] id=taom\.siege-gate-link\.inner-break result=(pass|fail) scene=taom_rohan_castle_helms_deep_forceatmo ']
+pass = ['\[Check\] id=taom\.siege-gate-link\.inner-break result=pass scene=taom_rohan_castle_helms_deep_forceatmo fall_t=[0-9]+\.[0-9] break_s=[0-9]+\.[0-9] squad=[1-9][0-9]*$']
+fail = ['\[Check\] id=taom\.siege-gate-link\.inner-break result=fail scene=taom_rohan_castle_helms_deep_forceatmo ']
+absence = "not-reached"
+
+[[human]]
+claim = "#1687: at Helm's Deep, after the inner gate falls, attackers walk through the gateway into the courtyard."
+
+[[human]]
+claim = "#1687: at Helm's Deep, attackers break the inner gate with visible weapon blows after the outer gate falls, and the inner gate shows its wreck. The code does not break it automatically."
+
+[[human]]
+claim = "#1687: at Helm's Deep, the attackers climb the second siege tower (tower_left, the one nearer the mountain) and step off its ramp onto the wall."
+
+[[human]]
+claim = "#1687: The Long Defeat log at Helm's Deep holds a line '[LongDefeat][Tactic] new TacticBreachWalls: attackers alive N; vanilla one-lane shock assault expected: yes|no' for each wave; when it says yes, only one tower or the gate is used that wave."

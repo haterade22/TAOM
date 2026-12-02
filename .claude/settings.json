@@ -21,22 +21,22 @@
           {
             "type": "command",
             "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/session-start.sh",
-            "timeout": 10
+            "timeout": 30
           },
           {
             "type": "command",
             "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/upstream-watch.sh",
-            "timeout": 10
+            "timeout": 30
           },
           {
             "type": "command",
             "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/detect-docs-gaps.sh",
-            "timeout": 10
+            "timeout": 30
           },
           {
             "type": "command",
             "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/point-worktree-rules.sh",
-            "timeout": 5
+            "timeout": 30
           }
         ]
       }
@@ -128,17 +128,17 @@
             "type": "command",
             "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/check-polearm-shield-parity.sh",
             "statusMessage": "Checking no roster pairs a shield with a weapon the AI will not draw…",
-            "timeout": 20
+            "timeout": 30
           },
           {
             "type": "command",
             "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/check-feedback-memory.sh",
-            "timeout": 5
+            "timeout": 30
           },
           {
             "type": "command",
             "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/record-session-edit.sh",
-            "timeout": 5
+            "timeout": 30
           }
         ]
       },
@@ -148,7 +148,7 @@
           {
             "type": "command",
             "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/point-worktree-rules.sh",
-            "timeout": 5
+            "timeout": 30
           }
         ]
       },
@@ -158,7 +158,7 @@
           {
             "type": "command",
             "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/mark-verification-run.sh",
-            "timeout": 5
+            "timeout": 30
           }
         ]
       },
@@ -168,7 +168,7 @@
           {
             "type": "command",
             "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/mark-verification-run.sh",
-            "timeout": 5
+            "timeout": 30
           }
         ]
       }
@@ -180,7 +180,7 @@
           {
             "type": "command",
             "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/mark-verification-run.sh",
-            "timeout": 5
+            "timeout": 30
           }
         ]
       }
@@ -204,7 +204,7 @@
           {
             "type": "command",
             "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/check-subagent-verification.sh",
-            "timeout": 10
+            "timeout": 30
           }
         ]
       }
@@ -216,7 +216,7 @@
           {
             "type": "command",
             "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/check-verification-evidence.sh",
-            "timeout": 10
+            "timeout": 30
           }
         ]
       }
