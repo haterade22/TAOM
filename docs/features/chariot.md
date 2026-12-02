@@ -221,7 +221,7 @@ measured the wider turn yet.
 
 | File | Purpose |
 |---|---|
-| `Main/_Module/ModuleData/troops/troops_rhun_new.xml` | The five Wainrider chariot troops, one Rhûn set each (Horse `taom_chariot_a`): Raider-Chariot `raider`, War-Chariot `rhun`, Sun-Chariot `sun`, Swift-Chariot `horned`, Warlord Chariot `lacquer`; and Khamûl's Black Chariot (`rhun_khamul_black_chariot`, level 46, harness `black`, the kit of `dg_khamul_shadow_knight`) |
+| `Main/_Module/ModuleData/troops/troops_rhun_new.xml` | The five Wainrider chariot troops, one Rhûn set each (Horse `taom_chariot_a`): Raider-Chariot `raider`, War-Chariot `rhun`, Sun-Chariot `sun`, Swift-Chariot `horned`, Warlord Chariot `lacquer`; and Khamûl's Black Chariot (`rhun_khamul_black_chariot`, level 46, harness `black`, the kit of `dg_khamul_shadow_knight` plus a thrown javelin). Since #1681 the Raider, War, Sun and Black chariots carry `eastern_javelin_3_t4` in Item3 (Swift and Warlord already carried `eastern_throwing_spear_1_t3`), and all six have a higher Throwing skill |
 | LOTRLOME_Armory (see "The rig since 2026-11-23") | Monster, actions, usage set, stylesheets, sounds, items, and the compiled packages under `Assets/creature/chariot/` |
 | `tools/verify_mount_assets.py chariot`, gate `chariot-body` | The rig's two skeletons, the tag on each gait clip, and every clip a mount or rider row names |
 | `tools/audit_mount_parity.py` section F, gate `mount-parity` | The chariot against the vanilla horse: attributes, usage rows, bindings |
@@ -449,7 +449,7 @@ is non-zero only over the grey cloth area of the A2 sheet, and the pennants are 
 (level 41, chariot b, the Ram Marshal's kit), which upgrades to `ironpass_steel_chariot` (level 46, the lord's car,
 the top iron armour, with a second helmet and bracers in its second set). Until 2026-11-30 the Ram Vanguard upgraded
 into the War Chariot, which wore chariot a, and the Steel Chariot wore chariot b and the lord's car. All three keep the
-line's weapons: spear, shield and axe. The Erebor emissary sells the War and Steel Chariots for Gems
+line's weapons: spear, shield and axe, and since #1681 a thrown axe (`southern_throwing_axe_1_t4`) in Item3. The Erebor emissary sells the War and Steel Chariots for Gems
 (`elite_emissary/elite_emissary_config.xml`, 18 and 22 before the resource's multiplier), beside the three ram troops
 it already sold; the Ram Chariot is no emissary pick. Their skills are what `tools/rebalance_troops.py` writes for
 their level and kit. The Ram Chariot counts 2.0 party slots and the other two 3.0 (`TroopWeights/troop_weights.xml`,
