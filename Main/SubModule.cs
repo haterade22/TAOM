@@ -1256,9 +1256,9 @@ public class SubModule : MBSubModuleBase
         campaignStarter.AddModel(new TaomPartyTroopUpgradeModel(culturalFeats, careerPassives, IoC.Resolve<ITroopCostService>()));
         var aiPartySize = IoC.Resolve<TAOM.Features.AiPartySize.IAiPartySizeService>();
         campaignStarter.AddModel(new TaomPartySizeModel(culturalFeats, careerPassives, IoC.Resolve<ITroopWeightService>(), aiPartySize, IoC.Resolve<IModLogger>(), eyeOfSauron));
-        campaignStarter.AddModel(new TaomFoodConsumptionModel(culturalFeats, aiPartySize, careerPassives));
+        campaignStarter.AddModel(new TaomFoodConsumptionModel(culturalFeats, aiPartySize, careerPassives, IoC.Resolve<Features.SiegeClock.SiegeClockService>(), IoC.Resolve<Features.CoopInterop.IPlayerControlQuery>()));
         campaignStarter.AddModel(new TaomSettlementLoyaltyModel(culturalFeats, IoC.Resolve<IRevoltTuningConfigProvider>()));
-        campaignStarter.AddModel(new TaomSettlementFoodModel(IoC.Resolve<ISettlementFoodService>(), IoC.Resolve<ISettlementFoodConfigProvider>(), IoC.Resolve<IBattleBalanceConfigProvider>()));
+        campaignStarter.AddModel(new TaomSettlementFoodModel(IoC.Resolve<ISettlementFoodService>(), IoC.Resolve<ISettlementFoodConfigProvider>(), IoC.Resolve<IBattleBalanceConfigProvider>(), IoC.Resolve<Features.SiegeClock.SiegeClockService>()));
         campaignStarter.AddModel(new TaomSettlementEconomyModel(IoC.Resolve<ISettlementEconomyService>(), IoC.Resolve<ISettlementEconomyConfigProvider>()));
         campaignStarter.AddModel(new TaomBanditDensityModel(IoC.Resolve<IBanditScalingService>(), IoC.Resolve<IHideoutBossFightService>()));
         campaignStarter.AddModel(new TaomPartyMoraleModel(culturalFeats, careerPassives, IoC.Resolve<TAOM.Features.WarChronicle.Effects.WarMoraleService>(), IoC.Resolve<Features.CoopInterop.IPlayerControlQuery>()));

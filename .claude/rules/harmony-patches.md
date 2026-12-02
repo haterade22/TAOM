@@ -13,7 +13,7 @@ paths:
 
 ## Before writing any patch: check the lessons
 
-List the headings of [`docs/reviews/lessons/harmony-il.md`](../../docs/reviews/lessons/harmony-il.md) (`grep -n "^#"`) and read the entries matching your target type and patch shape (finalizer, prefix returning false, transpiler, latch). Do not read the file whole. Append after a review. Grep the Coop source for the target too: a transpiler inserts beside what Coop matches, never replaces it (#1475).
+List the headings of [`docs/reviews/lessons/harmony-il.md`](../../docs/reviews/lessons/harmony-il.md) (`grep -n "^#"`) and read the entries matching your target type and patch shape (finalizer, prefix returning false, transpiler, latch). Do not read the file whole. Append after a review. Grep the Coop source for the target too: a transpiler inserts beside what Coop matches, never replaces it (#1475). A Coop prefix that returns false skips a transpiled body (#1688; gate: `CoopReplacedTranspilerTargetTests`).
 
 ## Before editing an EXISTING patch: also read its registry entry
 

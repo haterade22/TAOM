@@ -138,5 +138,6 @@ internal static class FeatureModules
         new Features.WreckageRecovery.WreckageRecoveryModule(),
         new Features.HordePlunder.HordePlunderModule(),
         new Features.FirstUseHints.FirstUseHintsModule(),
+        new Features.SiegeClock.SiegeClockModule(),
     };
 }

@@ -158,6 +158,7 @@ Codex, Claude, Kimi and other models use the same policy and evidence records.
 - [siege-trebuchets](features/siege-trebuchets.md) — TaomSiegeEventModel: defender Trebuchet option
 - [siege-dismount](features/siege-dismount.md) — player dismount on siege entry; modifier-preserving horse storage
 - [siege-forces](features/siege-forces.md): choose which troops fight a wall battle on vanilla's Manage Troops screen; trolls start unticked (Patch102, #734)
+- [siege-clock](features/siege-clock.md): sieges last longer: the AI assault odds count from the day the food runs out, besieged towns ration, AI besiegers forage (Patch182, Patch184, #1688)
 - [postern-gate](features/postern-gate.md): a military building that cuts the troops lost breaking into or out of a siege at its fief, 50, 67 and 75 percent by level, named by culture (campaign model plus Patch108, #855)
 - [creature-siege-role](features/creature-siege-role.md): trolls skip ladders, towers and siege machines, break the gates and hold the ground behind them (no patch, #735)
 - [Mirkwood settlement kit](features/mirkwood-kit.md) covers the castle and town layouts, Blender kit and pending native siege checks.

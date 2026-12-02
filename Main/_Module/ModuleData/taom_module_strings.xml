@@ -7891,5 +7891,8 @@
 	<string id="taom_feat_roh_hp_desc" text="{=taom_feat_roh_hp_desc}Horse and pack animal production increased by 15%." />
 	<string id="taom_feat_ise_wp" text="{=taom_feat_ise_wp}Forges of Isengard" />
 	<string id="taom_feat_ise_wp_desc" text="{=taom_feat_ise_wp_desc}War goods (iron, wood) production increased by 40%." />
+	<!-- SiegeClock -->
+	<string id="taom_siege_rations" text="{=taom_siege_rations}Siege rations" />
+	<string id="taom_siege_forage" text="{=taom_siege_forage}Siege foraging" />
 
 </strings>

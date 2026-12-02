@@ -809,3 +809,5 @@ Record each pending feature's module, source file, exact keys and English text, 
 | `taom_feat_roh_hp_desc` | Horse and pack animal production increased by 15%. | Culture feat text, Rohan |
 | `taom_feat_ise_wp` | Forges of Isengard | Culture feat name, Isengard |
 | `taom_feat_ise_wp_desc` | War goods (iron, wood) production increased by 40%. | Culture feat text, Isengard |
+| `taom_siege_rations` | Siege rations | Line of the food change tooltip of a besieged town |
+| `taom_siege_forage` | Siege foraging | Line of the food consumption tooltip of a besieging AI party |
