@@ -351,6 +351,27 @@ else
   fi
 fi
 
+# Leftover processes. A headless Blender export held one full core for three days after its work was done
+# (2026-11-29 to 2026-12-02), and about two hundred log watchers of finished jobs stayed up to a week. The tool
+# reads the process list itself (about 0.15 s, no PowerShell start) and prints one line or nothing. It stops nothing.
+# Fail open, never silent: a spent budget, an overrun or a failed read says "unchecked". Off Windows there is no list to read.
+if [[ "${OS:-}" == Windows_NT && -f tools/stale_processes.py && -n "${PYBIN:-}" ]]; then
+  if ! ss_probe_budget; then
+    echo ""
+    echo "NOTE: leftover processes UNCHECKED this session (session-start time budget spent)."
+  else
+    SP_LINE=$(timeout -k 0.5 "$SS_PROBE_BUDGET" "$PYBIN" tools/stale_processes.py --brief 2>/dev/null)
+    SP_RC=$?
+    if [[ $SP_RC -ne 0 ]]; then
+      echo ""
+      echo "NOTE: leftover processes UNCHECKED this session (tools/stale_processes.py exited $SP_RC)."
+    elif [[ -n "$SP_LINE" ]]; then
+      echo ""
+      printf '%s\n' "$SP_LINE"
+    fi
+  fi
+fi
+
 # Stale-worktree visibility. Parallel-agent worktrees under .claude/worktrees/ are
 # auto-cleaned only when unchanged; abandoned ones with edits linger (4 forgotten trees
 # cost 22 GB by 2026-07-11). Surface the count so the leak can't hide. Read-only, count
