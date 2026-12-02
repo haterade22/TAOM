@@ -109,6 +109,8 @@ public class CampaignHotPathSettingsProvidersTests
     [DataRow(typeof(HiddenHostsSettingsProvider))]
     // #849: the forest toggle is read for every spotting query (the visibility pass reads the main party's sight every frame).
     [DataRow(typeof(UnderTheEavesSettingsProvider))]
+    // #882: the tour offer switch is read every campaign frame until the offer has shown, and for the whole session when it is off.
+    [DataRow(typeof(TAOM.Features.FirstUseHints.FirstUseHintsSettingsProvider))]
     // #862: the master switch is read on every relation read (main thread).
     [DataRow(typeof(PersonalRelationSettingsProvider))]
     // The defender's siege wait menu re-checks the break-out options every frame, and each check asks the Postern Gate model.
@@ -294,6 +296,7 @@ public class CampaignHotPathSettingsProvidersTests
     [DataRow(typeof(IWatchfulHoldsSettings), typeof(WatchfulHoldsSettingsProvider))]
     [DataRow(typeof(IHiddenHostsSettings), typeof(HiddenHostsSettingsProvider))]
     [DataRow(typeof(IUnderTheEavesSettings), typeof(UnderTheEavesSettingsProvider))]
+    [DataRow(typeof(TAOM.Features.FirstUseHints.IFirstUseHintsSettings), typeof(TAOM.Features.FirstUseHints.FirstUseHintsSettingsProvider))]
     [DataRow(typeof(IPersonalRelationSettingsProvider), typeof(PersonalRelationSettingsProvider))]
     [DataRow(typeof(IPosternGateSettingsProvider), typeof(PosternGateSettingsProvider))]
     [DataRow(typeof(ICastlePatrolSettingsProvider), typeof(CastlePatrolSettingsProvider))]
@@ -762,6 +765,18 @@ public class CampaignHotPathSettingsProvidersTests
         mcm.ForestSightPenaltyEnabled = false;
 
         Assert.IsFalse(sut.Enabled);
+    }
+
+    [TestMethod]
+    public void FirstUseHints_ReadsThroughTheCachedSettings()
+    {
+        var mcm = new TaomSettings();
+        var sut = new TAOM.Features.FirstUseHints.FirstUseHintsSettingsProvider(mcm);
+        Assert.IsTrue(sut.OfferTour);
+
+        mcm.InterfaceTourOffer = false;
+
+        Assert.IsFalse(sut.OfferTour);
     }
 
     [TestMethod]

@@ -115,6 +115,7 @@ public static class CoopSettingsRelevance
     private static readonly HashSet<string> ActionButtons = new HashSet<string>(StringComparer.Ordinal)
     {
         "RebuildDistanceCacheAction", "ApplyRecommendedBattleSettingsAction", "MakeBugReportAction",
+        "StartInterfaceTourAction",
     };
 
     /// <summary>Player-local convenience: the player acts, the co-op layer replicates the result.</summary>
@@ -181,6 +182,7 @@ public static class CoopSettingsRelevance
     /// <summary>Presentation, and the clock BT already owns.</summary>
     private static readonly HashSet<string> Presentation = new HashSet<string>(StringComparer.Ordinal)
     {
+        "InterfaceTourOffer",
         "ShowAllEncyclopediaCharacters", "EnableNameplateFade", "MapFigureScale",
         // #846: the counts are display only, the AI and every campaign rule keep the true numbers. The one write the
         // setting gates is the scout's Scouting XP, and only the authority grants it, from its own setting; a client

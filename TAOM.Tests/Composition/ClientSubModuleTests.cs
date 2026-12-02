@@ -210,6 +210,7 @@ public class ClientSubModuleTests
             typeof(TAOM.Features.Realms.IRealmsPopupAdapter),
             typeof(TAOM.Adapters.IEventWindowAdapter),
             typeof(TAOM.Features.ImeGuard.IImeWindowAdapter),
+            typeof(TAOM.Adapters.ITutorialSystemAdapter),
         };
         var actual = container.GetServiceRegistrations().Select(r => r.ServiceType).ToArray();
         CollectionAssert.AreEquivalent(expected, actual);

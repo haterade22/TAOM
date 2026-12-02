@@ -750,3 +750,36 @@ Record each pending feature's module, source file, exact keys and English text, 
 | `taom_troop_role_code_commander` | CO | The role code of a general's commander role |
 | `taom_troop_role_code_captain` | CP | The role code of a captain, shown for a hero |
 | `taom_troop_role_code_assassin` | A | The second code beside a role code, for a troop with the assassin mark |
+
+## Interface tour (#882)
+
+- Status: pending project-lead translation pass.
+- Source: [#882](https://github.com/haterade22/TAOM/issues/882), [first-use-hints.md](../features/first-use-hints.md).
+- Module: TAOM.
+- English source: `Main/_Module/ModuleData/taom_module_strings.xml`.
+- Target languages: BR, CNs, CNt, DE, FR, IT, JP, KO, PL, RU, SP, TR.
+- Preserve `{TAOM_CAREER_ABILITY_KEY}` exactly: the game puts the name of the bound key there.
+- The six `taom_str_campaign_tutorial_*` keys: in the English source the row id is `str_campaign_tutorial_title.<hint id>` or `str_campaign_tutorial_description.<hint id>` (the game finds the row by that id) and the key is inside the text. A language file row uses the key as its id with the translated text, as the `taom_str_faction_*` rows do.
+
+| Key | English source | Context |
+| --- | --- | --- |
+| `taom_mcm_group_interface_tour` | Interface Tour | Mod options group name |
+| `taom_mcm_InterfaceTourOffer` | Offer the Interface Tour | Mod options switch label |
+| `taom_mcm_InterfaceTourOffer_hint` | Each time you load a campaign that has not taken the tour, ask whether you want it. The tour is a set of short hints that point out the screens and controls this mod adds, each shown once when you reach its screen. Off = never ask; the button below still starts the tour. Applies immediately. Default: on. | Mod options switch tooltip |
+| `taom_mcm_StartInterfaceTourAction` | Start the Interface Tour | Mod options button label |
+| `taom_mcm_StartInterfaceTourAction_button` | Start | Text on the mod options button |
+| `taom_mcm_StartInterfaceTourAction_hint` | Starts the interface tour in the loaded campaign from the first hint, also when you have already seen some or all of the hints. It also turns on Bannerlord's own tutorial hints option, which the tour needs. Requires a loaded campaign. | Mod options button tooltip |
+| `taom_hints_offer_title` | A Tour of the Interface | Title of the tour offer popup |
+| `taom_hints_offer_body` | Tales From the Age of Men adds screens and controls that Bannerlord does not have. Would you like short hints that point them out as you play? Each hint shows once, when you reach the screen it belongs to. If Bannerlord's tutorial hints are off in the game options, this turns them on. You can start the tour later, or turn this offer off, under Interface Tour in the mod options. | Body of the tour offer popup |
+| `taom_hints_offer_accept` | Show me | First button of the offer popup: accepts the tour |
+| `taom_hints_offer_later` | Not now | Second button of the offer popup: asks again on the next load |
+| `taom_hints_start_done` | The interface tour is on. A hint appears when you open a screen it covers. | Message after the mod options button started the tour |
+| `taom_hints_start_no_campaign` | Load a campaign to start the interface tour. | Message when the button is pressed with no campaign loaded |
+| `taom_hints_start_unavailable` | The interface tour is not available in this session. | Message when the button is pressed in a co-op session |
+| `taom_hints_start_failed` | The interface tour could not start. The TAOM log has the reason. | Message when the tutorial system did not start |
+| `taom_str_campaign_tutorial_title.TaomCareerButtonHint` | Your Career | Hint bubble title, character page |
+| `taom_str_campaign_tutorial_description.TaomCareerButtonHint` | Your hero follows a career, with choices and a battle ability of its own. Click Career to open its page. | Hint bubble text, character page |
+| `taom_str_campaign_tutorial_title.TaomCareerPageHint` | Career Choices | Hint bubble title, career page |
+| `taom_str_campaign_tutorial_description.TaomCareerPageHint` | Each diamond is a choice. Click one to take it with a career point. Until you leave the page, a second click gives the point back. You earn career points as your hero gains levels. What you have taken is listed under Active Effects. Close the page when you are done. | Hint bubble text, career page |
+| `taom_str_campaign_tutorial_title.TaomCareerAbilityHint` | Career Ability | Hint bubble title, in a battle |
+| `taom_str_campaign_tutorial_description.TaomCareerAbilityHint` | Your career gives you an ability in battle. Press {TAOM_CAREER_ABILITY_KEY} to use it. It then needs a short while before it is ready again; the career disc on the battle display shows when. | Hint bubble text, in a battle; preserve {TAOM_CAREER_ABILITY_KEY} |

@@ -7855,5 +7855,28 @@
 	<string id="taom_troop_function_dual_wielder" text="{=taom_troop_function_dual_wielder}Dual Wielder" />
 	<string id="taom_troop_function_hybrid_archer" text="{=taom_troop_function_hybrid_archer}Hybrid Archer" />
 	<string id="taom_troop_function_longbowman" text="{=taom_troop_function_longbowman}Longbowman" />
+	<!-- harvested by tools/harvest_literal_loc_keys.py -->
+	<!-- TaomSettings.cs -->
+	<string id="taom_mcm_group_interface_tour" text="{=taom_mcm_group_interface_tour}Interface Tour" />
+	<string id="taom_mcm_InterfaceTourOffer" text="{=taom_mcm_InterfaceTourOffer}Offer the Interface Tour" />
+	<string id="taom_mcm_InterfaceTourOffer_hint" text="{=taom_mcm_InterfaceTourOffer_hint}Each time you load a campaign that has not taken the tour, ask whether you want it. The tour is a set of short hints that point out the screens and controls this mod adds, each shown once when you reach its screen. Off = never ask; the button below still starts the tour. Applies immediately. Default: on." />
+	<string id="taom_mcm_StartInterfaceTourAction" text="{=taom_mcm_StartInterfaceTourAction}Start the Interface Tour" />
+	<string id="taom_mcm_StartInterfaceTourAction_button" text="{=taom_mcm_StartInterfaceTourAction_button}Start" />
+	<string id="taom_mcm_StartInterfaceTourAction_hint" text="{=taom_mcm_StartInterfaceTourAction_hint}Starts the interface tour in the loaded campaign from the first hint, also when you have already seen some or all of the hints. It also turns on Bannerlord's own tutorial hints option, which the tour needs. Requires a loaded campaign." />
+
+	<string id="taom_hints_offer_title" text="{=taom_hints_offer_title}A Tour of the Interface" />
+	<string id="taom_hints_offer_body" text="{=taom_hints_offer_body}Tales From the Age of Men adds screens and controls that Bannerlord does not have. Would you like short hints that point them out as you play? Each hint shows once, when you reach the screen it belongs to. If Bannerlord's tutorial hints are off in the game options, this turns them on. You can start the tour later, or turn this offer off, under Interface Tour in the mod options." />
+	<string id="taom_hints_offer_accept" text="{=taom_hints_offer_accept}Show me" />
+	<string id="taom_hints_offer_later" text="{=taom_hints_offer_later}Not now" />
+	<string id="taom_hints_start_done" text="{=taom_hints_start_done}The interface tour is on. A hint appears when you open a screen it covers." />
+	<string id="taom_hints_start_no_campaign" text="{=taom_hints_start_no_campaign}Load a campaign to start the interface tour." />
+	<string id="taom_hints_start_unavailable" text="{=taom_hints_start_unavailable}The interface tour is not available in this session." />
+	<string id="taom_hints_start_failed" text="{=taom_hints_start_failed}The interface tour could not start. The TAOM log has the reason." />
+	<string id="str_campaign_tutorial_title.TaomCareerButtonHint" text="{=taom_str_campaign_tutorial_title.TaomCareerButtonHint}Your Career" />
+	<string id="str_campaign_tutorial_description.TaomCareerButtonHint" text="{=taom_str_campaign_tutorial_description.TaomCareerButtonHint}Your hero follows a career, with choices and a battle ability of its own. Click Career to open its page." />
+	<string id="str_campaign_tutorial_title.TaomCareerPageHint" text="{=taom_str_campaign_tutorial_title.TaomCareerPageHint}Career Choices" />
+	<string id="str_campaign_tutorial_description.TaomCareerPageHint" text="{=taom_str_campaign_tutorial_description.TaomCareerPageHint}Each diamond is a choice. Click one to take it with a career point. Until you leave the page, a second click gives the point back. You earn career points as your hero gains levels. What you have taken is listed under Active Effects. Close the page when you are done." />
+	<string id="str_campaign_tutorial_title.TaomCareerAbilityHint" text="{=taom_str_campaign_tutorial_title.TaomCareerAbilityHint}Career Ability" />
+	<string id="str_campaign_tutorial_description.TaomCareerAbilityHint" text="{=taom_str_campaign_tutorial_description.TaomCareerAbilityHint}Your career gives you an ability in battle. Press {TAOM_CAREER_ABILITY_KEY} to use it. It then needs a short while before it is ready again; the career disc on the battle display shows when." />
 
 </strings>
