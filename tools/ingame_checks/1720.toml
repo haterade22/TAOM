@@ -5,7 +5,7 @@
 # reason=none when no man with terror killed anybody.
 issue = 1720
 title = "Terror of the beasts, woodland cover and the seven captains"
-fixed_in = "99b47e203"
+fixed_in = "d596822ff"
 logs = ["taom"]
 
 [[check]]
