@@ -6317,6 +6317,14 @@ measurement gave the right gate.
 
 **Source:** [rca-target-ladder-2026-12-02.md](../rca-target-ladder-2026-12-02.md) F1, #1688.
 
+### A gate never asks a person, and its tests use the commands people typed (2026-12-03)
+
+**Why missed:** Two git hooks answered `ask`. In seven days that held sessions 135 times, half of them for more than three minutes and one for nine hours, and every prompt was approved unread. The first version of the replacement then had six holes that lost work, because its tests used the bare form of each command: `reset --hard`, never `reset --hard HEAD 2>&1 | tail -3`.
+
+**Prevent:** A gate makes the harm undoable, or denies with the next step. `tools/test_hooks.sh` 5c2 fails on an `ask`. Before a gate on shell text ships, take the real commands out of the transcripts, run the new gate on each, and compare its whole answer, not only whether it found the call.
+
+**Source:** [rca-git-guard-2026-12-03.md](../rca-git-guard-2026-12-03.md), #1706.
+
 ### A gate for a file the engine reads starts from the list of its readers (2026-12-03)
 
 **Why missed:** The check of the campaign map took its demands from two good maps and from the script that repaired ours. It passed a scene without the level that started the job, a place in a group where the engine never looks, and five siege places for an array of four. Every value that the gate knew had a test; the gate did not know these values.

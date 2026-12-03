@@ -141,11 +141,11 @@ OUT=$(timeout -k 2 45 "$PY" tools/validate_moduledata.py \
         2>"$ERR_FILE")
 RC=$?
 
-# 124 = the inner timeout fired. Never report this as a pass; ask instead of blocking,
-# because an overrun is an infrastructure fault and a hook's own fault must not hard-block.
+# 124 = the inner timeout fired. Never report this as a pass, and never block or ask for the hook's own
+# fault: allow with the note, because .githooks/pre-commit runs the same gate at the commit.
 if [[ $RC -eq 124 ]]; then
     [[ "$ERR_FILE" != /dev/null ]] && rm -f "$ERR_FILE"
-    printf '%s\n' '{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"ask","permissionDecisionReason":"[check-moduledata-validation] The ModuleData validator exceeded its 45s budget and was stopped. This commit is UNCHECKED for broken Item/NPCCharacter refs, unknown or landless cultures, and duplicate ids. This is NOT a pass. Run: python tools/validate_moduledata.py"}}'
+    printf '%s\n' '{"hookSpecificOutput":{"hookEventName":"PreToolUse","additionalContext":"[check-moduledata-validation] The ModuleData validator exceeded its 45s budget and was stopped. This commit is UNCHECKED here, so read what the git hook printed for it: UNCHECKED for broken Item/NPCCharacter refs, unknown or landless cultures, and duplicate ids. This is NOT a pass. Run: python tools/validate_moduledata.py"}}'
     exit 0
 fi
 
