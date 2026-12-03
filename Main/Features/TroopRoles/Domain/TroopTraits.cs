@@ -207,6 +207,9 @@ public sealed class TroopTraits
     /// <summary>A rider's chance to shake a man on foot on a wounding horse charge or saddle melee blow (#1719); null for foot troops. Read by the hit hook, never by the damage hook.</summary>
     public UnsteadyTrait? Unsteady { get; init; }
 
+    /// <summary>Terror (#1720): percent more morale the dead man's comrades lose when this soldier kills him, zero for nearly every troop. Read on the death morale hook alone.</summary>
+    public float TerrorPercent { get; init; }
+
     public MightTrait? Might { get; init; }
 
     public ResistTrait? Resist { get; init; }
@@ -284,7 +287,7 @@ public sealed class TroopTraits
 
     /// <summary>True when no trait does anything; <see cref="TroopTraitsBuilder"/> then returns <see cref="None"/>.</summary>
     public bool IsEmpty => !(HasAttackerTraits || HasVictimTraits || HasRally || HasAuras || HasStamina || HoldsNerve || HasDynamic || ShockResist != null || HasPoison || PoisonPercent != 0f || Reach != null || Marksman != null
-        || RamChargePercent > 0f || MountWeaknessPercent > 0f || ShieldBreakPercent > 0f || HasMeleeEffect || Stun != null || Suppress != null || Wheels != null);
+        || RamChargePercent > 0f || MountWeaknessPercent > 0f || ShieldBreakPercent > 0f || HasMeleeEffect || Stun != null || Suppress != null || Wheels != null || TerrorPercent > 0f);
 
     private static readonly Func<DynamicRule, bool> MightRules = rule => rule.Might != null;
 

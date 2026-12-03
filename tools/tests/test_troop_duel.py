@@ -565,6 +565,11 @@ class RoleEffectTests(unittest.TestCase):
         self.assertEqual(F.expected_kill_time(fighter("a", strikes=[SWORD], traits=self.SUNDER), bare, CUSTOM),
                          F.expected_kill_time(plain, bare, CUSTOM))
 
+    def test_terror_adds_scales_and_is_bounded(self):
+        self.assertEqual(TR.combine({"terror": {"percent": 100}}, 1.75, None, 1.0)["terror"], {"percent": 175.0})
+        self.assertEqual(TR.combine({"terror": {"percent": 100}}, 1.0, {"terror": {"percent": 40}}, 0.5)["terror"], {"percent": 120.0})
+        self.assertEqual(TR.bounded({"terror": {"percent": 260.0}})["terror"], {"percent": 200.0})
+
     def test_puncture_merges_bounds_and_scales_by_tier(self):
         row = {"puncture": {"step": 0.5, "cap": 1.0, "seconds": 6.0}}
         more = {"puncture": {"step": 0.5, "cap": 2.0, "seconds": 9.0}}

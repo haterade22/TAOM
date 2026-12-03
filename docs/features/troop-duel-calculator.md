@@ -596,7 +596,7 @@ time.
    `puncture` when the attacker has one, other landed melee blows leave `bleed`, and a blocked missile or one on a mount
    leaves nothing (#1719). The simulator models no `suppress` or `demoralize` drain, so the Shield Wall suppression rule does not act here.
 4. A death costs up to ten men of that side morale and gives some to ten enemies, with the engine's numbers, the culture's
-   doctrine row and its `sway` row. A man who panics costs them morale too. In campaign mode both count for more when the man
+   doctrine row and its `sway` row, and a killer's `terror` (#1720) raises the cost. A man who panics costs them morale too. In campaign mode both count for more when the man
    who is gone was of a high tier, and for less when the man who hears of it is. A man with no morale leaves the fight, unless
    his culture or his tier holds him.
 5. The fight ends when a side has no man who stands, or after 400 seconds.

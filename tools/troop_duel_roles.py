@@ -55,6 +55,7 @@ BOUNDS = {
     "ramCharge": {"damagePercent": (0.0, 500.0)},
     "mountWeakness": {"missilePercent": (0.0, 500.0)},
     "shieldBreak": {"damagePercent": (0.0, 200.0)},
+    "terror": {"percent": (0.0, 200.0)},
     "missileWard": {"chance": (0.0, 0.75)},
     # EffectLimits (#1690, #1719); the builder holds the step and the cap apart, so a cap may end under its step and no trait check is made here.
     "bleed": {"step": (0.0, 5.0), "cap": (0.0, 15.0), "seconds": (1.0, 30.0)},
@@ -74,6 +75,7 @@ _SCALED_SUMS = {
     "marksman": ("reloadPercent", "accuracyPercent", "rangePercent"),
     "ramCharge": ("damagePercent",),
     "shieldBreak": ("damagePercent",),
+    "terror": ("percent",),
 }
 _AURA_SCALED = ("value", "growthPerMinute", "cap")
 

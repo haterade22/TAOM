@@ -174,6 +174,12 @@ public sealed class ShieldBreakRow
     public float DamagePercent { get; set; }
 }
 
+/// <summary>terror (#1720): percent more morale the dead man's comrades lose when a soldier with this trait kills him. Scaled by the culture factor and the tier; two rows add.</summary>
+public sealed class TerrorRow
+{
+    public float Percent { get; set; }
+}
+
 /// <summary>
 /// bleed, puncture, sunder, suppress, demoralize and slow (#1690): an effect of the troop's hits that stacks on the victim, or for a slow on his mount. A hit adds <see cref="Step"/> up to <see cref="Cap"/> and keeps the stack for
 /// <see cref="Seconds"/>. The unit of the first two is the effect's: health a second for a bleed or a puncture, percent of armour for a sunder, morale a second for a suppress and a demoralize, percent of speed for a slow. Both are scaled, the seconds never.
@@ -307,6 +313,9 @@ public sealed class TraitSet
 
     /// <summary>unsteady (#1719): a rider's chance to shake a man on foot on a charge or saddle melee blow. Baked only. Null when the row names none; an override that names it replaces the base's whole.</summary>
     public UnsteadyRow? Unsteady { get; set; }
+
+    /// <summary>terror (#1720): percent more morale the dead man's comrades lose on a kill. Baked only. Null when the row names none; an override that names it replaces the base's whole.</summary>
+    public TerrorRow? Terror { get; set; }
 }
 
 /// <summary>
@@ -426,7 +435,7 @@ public sealed class TroopRolesConfig
 
     public Dictionary<TroopRoleFunction, List<ConditionalRow>> FunctionConditionals { get; } = new Dictionary<TroopRoleFunction, List<ConditionalRow>>();
 
-    /// <summary>A culture's entries are plain trait rows, optionally limited to some functions; the culture's scale never reaches them.</summary>
+    /// <summary>A culture's entries are plain trait rows, optionally limited to some functions or some troops (#1720); the culture's scale never reaches them.</summary>
     public Dictionary<string, List<ConditionalRow>> CultureConditionals { get; } = new Dictionary<string, List<ConditionalRow>>(StringComparer.Ordinal);
 
     public Dictionary<string, List<ConditionalRow>> RaceConditionals { get; } = new Dictionary<string, List<ConditionalRow>>(StringComparer.Ordinal);

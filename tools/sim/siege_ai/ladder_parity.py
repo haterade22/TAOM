@@ -23,7 +23,7 @@ import ladder_sim as ls  # noqa: E402
 
 FIXTURE = os.path.join(HERE, "..", "..", "..", "TAOM.Tests", "Features", "ArmyTargeting", "Ladder", "ladder_parity.json")
 SEED = 1688
-CASES_PER_MOVE = 20
+CASES_PER_MOVE = 30
 MOVES = ("AttackTown", "AttackCastle", "RetakeTown", "RetakeCastle", "DefendTown", "DefendCastle")
 GAP = 100.0
 
@@ -46,13 +46,16 @@ class Draw:
         return items[int(self.rng.random() * len(items))]
 
 
-def build_case(move, d):
+def build_case(move, d, weak_relief=None):
+    """One case. `weak_relief` ("key" or "last") is a castle defence at 0.6 to 0.95 of the camp that only its tier or its being the last fort allows."""
     castle, defend, retake = move.endswith("Castle"), move.startswith("Defend"), move.startswith("Retake")
     holder = "us" if defend else "them"
     home = "us" if retake else d.pick((holder, "others"))
-    last = d.chance(0.25)
+    last = weak_relief == "last" if weak_relief else d.chance(0.25)
     target = ls.Fort("target", "target", home, castle, d.pick(("crown", "key", "standard")), int(d.between(0, 4)),
                      d.between(50000.0, 900000.0), d.between(0.2, 2.5))
+    if weak_relief:
+        target = replace(target, kingdom=holder, tier="key" if weak_relief == "key" else "standard")
     forts = {"target": target}
     points = {"target": (0.0, 0.0)}
     owner = {"target": holder}
@@ -75,9 +78,9 @@ def build_case(move, d):
     armies, sieges, defence = [army], {}, {}
     besiegers = 0.0
     if defend:
-        besiegers = men / d.between(0.3, 3.0)
+        besiegers = men / (d.between(0.6, 0.95) if weak_relief else d.between(0.3, 3.0))
         sieges["target"] = ("them", besiegers)
-        for i in range(int(d.between(0, 3))):
+        for i in range(0 if weak_relief else int(d.between(0, 3))):
             armies.append(ls.Army(f"friend{i}", "us", besiegers * d.between(0.2, 1.4), {}, target="target", mission=ls.DEFEND))
     else:
         defence["target"] = men / d.between(0.9, 3.0)
@@ -108,7 +111,7 @@ def build_case(move, d):
     return {
         "move": move,
         "castle": castle,
-        "home": home,
+        "home": target.kingdom,
         "holder": holder,
         "tier": target.tier,
         "production": significant(target.production),
@@ -119,7 +122,6 @@ def build_case(move, d):
         "aggression": aggression,
         "besiegers": significant(besiegers),
         "friends": significant(sum(friends)),
-        "isCovered": any(f >= besiegers for f in friends),
         "isRunningSiege": running,
         "isMarching": marching,
         "engine": [[significant(s), significant(answer)] for s, (answer, _) in sorted(answers.items())],
@@ -131,7 +133,8 @@ def build_case(move, d):
 
 def generate():
     d = Draw(SEED)
-    return [build_case(move, d) for move in MOVES for _ in range(CASES_PER_MOVE)]
+    cases = [build_case(move, d) for move in MOVES for _ in range(CASES_PER_MOVE)]
+    return cases + [build_case("DefendCastle", d, weak_relief) for weak_relief in ("key", "last")]
 
 
 def render(cases):

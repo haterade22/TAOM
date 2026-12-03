@@ -1,0 +1,23 @@
+# In-game checks for #1720 (terror, woodland cover, captains, the thick skin line), read by tools/ingame_verdict.py.
+# Design: docs/features/troop-roles.md "Terror, woodland cover and captains (#1720)".
+# The line comes from Main/Features/TroopRoles/TroopRoleChecks.cs (Terror) at a mission's end when the troop roles gate was open; the key is the
+# mission's serial, so each battle writes its own. It passes with deaths={n}, the deaths whose morale loss a killer's terror raised, and skips with
+# reason=none when no man with terror killed anybody.
+issue = 1720
+title = "Terror of the beasts, woodland cover and the seven captains"
+fixed_in = "d596822ff"
+logs = ["taom"]
+
+[[check]]
+id = "taom.troop-roles.terror"
+scope = '\[Check\] id=taom\.troop-roles\.armed '
+needs = "a battle in which trolls or brood spiders kill enemy men"
+reached = ['\[Check\] id=taom\.troop-roles\.terror result=pass ']
+pass = ['\[Check\] id=taom\.troop-roles\.terror result=pass deaths=[1-9][0-9]*$']
+absence = "not-reached"
+
+[[human]]
+claim = "#1720: in the hover of the Role line, a troll of Mordor says Terror 175% and Thick skin 50%, the Bear-warden Terror 40%, a Mirkwood archer and an Ithilien ranger Woodland cover 20% in a forest, a goblin archer the same in a forest or at night, and the Riders of Rohan (`rohan_edoras_golden_hall_supreme_rider`) their rally; with Enable Troop Roles off all of them are gone."
+
+[[human]]
+claim = "#1720: in a campaign battle of trolls against spearmen (in a Custom Battle terror is about twice as strong) the men beside a man whom a troll kills waver sooner than the men beside a man whom an orc kills, and the line does not rout at the first contact."

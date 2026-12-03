@@ -40,6 +40,9 @@ public static class TraitValidator
     /// <summary>The most a shield break (#1675) may add to a melee blow's shield damage: three times the damage. The builder holds the sum of rows to it too.</summary>
     public const float ShieldBreakMax = 200f;
 
+    /// <summary>The most terror (#1720) may add to the comrades' morale loss on a kill: triple the loss. The builder holds the sum of rows to it too.</summary>
+    public const float TerrorMax = 200f;
+
     /// <summary>
     /// The most the merged missile ward (#1670 slice 5) may be: three missiles in four. Rows add and tiers multiply, so a heavy elite shieldbearer of a culture with a
     /// legendary shieldbearer came to 0.88 to 0.90 and was close to proof against arrows while his shield was in hand. One row may still name more; the builder
@@ -140,6 +143,7 @@ public static class TraitValidator
         ?? StackProblem(set.Slow, "slow", EffectLimits.SlowStepMax, EffectLimits.SlowCapMax)
         ?? WheelsProblem(set.Wheels)
         ?? UnsteadyProblem(set.Unsteady)
+        ?? TerrorProblem(set.Terror)
         ?? AuraValidator.Problem(set.Auras, "auras");
 
     private static string? ChargeProblem(ChargeImpactRow? charge)
@@ -313,6 +317,17 @@ public static class TraitValidator
         if (problem != null)
             return problem;
         return row.Chance > 0f ? null : "unsteady.chance must be above 0";
+    }
+
+    /// <summary>The terror row (#1720): percent above 0 and up to <see cref="TerrorMax"/>.</summary>
+    private static string? TerrorProblem(TerrorRow? terror)
+    {
+        if (terror == null)
+            return null;
+        var problem = Ranged(terror.Percent, "terror.percent", 0f, TerrorMax);
+        if (problem != null)
+            return problem;
+        return terror.Percent > 0f ? null : "terror.percent must be above 0";
     }
 
     private static string? Ranged(float value, string name, float min, float max) =>

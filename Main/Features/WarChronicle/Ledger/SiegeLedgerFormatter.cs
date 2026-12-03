@@ -36,7 +36,8 @@ internal static class SiegeLedgerFormatter
         string.Concat(
             Head(campaignId, day, "storm", f),
             " days=", OneDecimal(f.LengthDays), " camp=", Whole(f.CampStrength), " dstr=", Whole(f.DefenderStrength),
-            " men=", Count(f.GarrisonMen), " food=", Whole(f.Food), " walls=", TwoDecimals(f.WallsLeft));
+            " men=", Count(f.GarrisonMen), " food=", Whole(f.Food), " walls=", TwoDecimals(f.WallsLeft),
+            " rel=", Whole(f.ReliefStrength));
 
     internal static string Army(string campaignId, int day, ArmyLedgerFacts f) =>
         string.Concat(

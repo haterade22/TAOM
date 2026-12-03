@@ -10726,6 +10726,10 @@
     <string id="taom_mcm_group_battle_size" text="Battle Size" />
     <string id="taom_mcm_NativeAgentCapacity" text="Host Size Limit" />
     <string id="taom_mcm_NativeAgentCapacity_hint" text="The most people the game engine can hold in one battle. The game's own limit is 2,040. A higher value makes TAOM change that limit in the engine when the game starts, in single player only; it stays at 2,040 in multiplayer and when a co-op mod is enabled. On its own it adds no troops: the battle size option and reinforcements decide how many fight. Each battle needs more memory for the limit alone: about 17 MB more at 4,080, 34 MB at 6,120, 51 MB at 8,160, 85 MB at 12,240, 119 MB at 16,320 and 153 MB at 20,400, and every soldier in the battle needs more. A battle with many thousands of soldiers also needs much more processor time: it can run slowly or stutter, even on a fast computer. Keep the Skeleton Buffer Guard option on: without it, a few thousand soldiers in view can freeze the battle. If the game was updated and TAOM has no data for the new engine, the limit stays at 2,040 and the TAOM log says why. Takes effect at the next launch. Default Off." />
+    <string id="taom_troop_trait_terror" text="Terror: a kill shakes the dead man's comrades {PERCENT}% more" />
+    <string id="taom_troop_trait_thick_skin" text="Thick skin: weapons and missiles do {PERCENT}% less damage" />
+    <string id="taom_troop_trait_woodland_forest" text="Woodland cover: {PERCENT}% less damage from missiles in a forest" />
+    <string id="taom_troop_trait_woodland_forest_night" text="Woodland cover: {PERCENT}% less damage from missiles in a forest or at night" />
     <string id="taom_troop_trait_unsteady" text="Unsteadies: {CHANCE}% of his charges and blows from the saddle shake a man on foot. He loses up to {MORALE} morale, and for {SECONDS} s he fears {FEAR}% more and his melee blows are {MELEE}% weaker" />
   </strings>
 

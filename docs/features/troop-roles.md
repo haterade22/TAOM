@@ -73,6 +73,7 @@ with the troop's own override last.
 | `ramCharge` | More damage on the horse charge of the troop's mount, when that mount is a war machine item (a `classifier.mountRoles` row with the function machinery or charioteer, review L5-1): the engine's charge damage times one plus `damagePercent` over 100 (#1670 slice 3). Scaled by the culture factor, as every percent is | `ApplyDamageAmplifications`: the horse charge branch of `TroopRoleHooks.ScaleDamage`, `TroopRoleHooks.RamCharge` |
 | `mountWeakness` | More damage any missile does to the troop's mount, when that mount is a war machine item (review L5-1): times one plus `missilePercent` over 100 (#1670 slice 3). Never scaled; where two rows name it, the larger stands | `ApplyDamageAmplifications` |
 | `shieldBreak` | More damage a melee blow of the troop does to the shield that blocks it: times one plus `damagePercent` over 100 (#1675). Scaled by the culture factor and the tier; two rows add; held to 200 | `CalculateShieldDamage` in both damage models, through `TroopRoleHooks.ShieldDamage` |
+| `terror` | A man this soldier kills costs his comrades a percent more morale (#1720, "Terror, woodland cover and captains (#1720)"). Scaled by the culture factor and the tier; two rows add; held to 200 | `CalculateMaxMoraleChangeDueToAgentIncapacitated` in both morale models, through `TroopRoleHooks.IncapacitatedMorale` |
 | `bleed`, `puncture`, `sunder` | A hit leaves an effect on the man that grows with each further hit: health a second (`bleed` a melee hit, `puncture` a thrust or a wounding missile), or a percent of his armour for every attacker (`sunder`, a melee hit or a wounding missile) (#1690, #1719, [role-effects.md](role-effects.md)). The steps and caps of two rows add and are scaled, the longer seconds stand | `OnScoreHit` in `TroopRoleHitLogic`, then `RoleEffectRunner`; the dents through `CalculateAdjustedArmorForBlow` |
 | `puncture` | A piercing melee hit or a missile that wounds the man himself leaves a growing bleed on him, paid through the same bleed stack as `bleed` (#1719, [role-effects.md](role-effects.md#puncture-1719)). The steps and caps of two rows add and are scaled, the longer seconds stand | `OnScoreHit` in `TroopRoleHitLogic`, then `RoleEffectRunner` |
 | `suppress`, `demoralize` | One growing drain on the morale of the man hit, for a few seconds: the first by a missile that wounds him or that his shield stops (shut out on a foot soldier in a Shield Wall who is not detached and holds a shield or blocked the missile with one, #1719), the second by a melee hit (#1690, [role-effects.md](role-effects.md)). The steps and caps of two rows add and are scaled, the longer seconds stand | `OnScoreHit` in `TroopRoleHitLogic`, then `RoleEffectRunner` through `Agent.ChangeMorale` |
@@ -591,7 +592,7 @@ By weight, before to after: light 204 to 251, medium 658 to 565, heavy 267 to 31
 
 After the maintainer's word of 2026-12-01 (night) that rams are chariots, the generated file reads `charioteer` 9 and `machinery` 0 (read from the file by script; the other counts above did not move, and the weights are the same).
 
-**Overrides and the assassin list.** The 371 override rows are counted under "Current Values". The assassin list has 84 troops, 33 of them shooters (18 archers, 9 longbowmen, 5 hybrid archers, one crossbowman): "The assassin mark (#1670 slice 2)". The nine chariots have their weights by hand now: "War machines (#1670 slice 3)".
+**Overrides and the assassin list.** The 370 override rows are counted under "Current Values". The assassin list has 84 troops, 33 of them shooters (18 archers, 9 longbowmen, 5 hybrid archers, one crossbowman): "The assassin mark (#1670 slice 2)". The nine chariots have their weights by hand now: "War machines (#1670 slice 3)".
 
 **The Bear-warden.** `anduinvale_bear_warden` is a man (`default_group` Infantry) whose override reads `{ "weight": "extra_heavy", "function": "beast" }`, and he is on the assassin list. Anduin Vale names beast unique (#1716; legendary before) and no assassin tier, so he resolves as an extra heavy Beast with function tier Unique and the mark at one. Values (pinned by `AnduinValeBearWarden_AManWhoIsAnExtraHeavyBeastByHand_ResolvesAsOneWithTheMark`): knockdown resist 100, stagger resist 30, knock-back resist 87.5 and fear resist 87.5 (the beast row's 50 times 1.75; 75 at 1.5 before #1716), no charge row, melee might +15%. These are a man's rows, not the troll race rows. What each consumer does with him, read from the code:
 
@@ -752,6 +753,41 @@ The maintainer, 2026-12-03: "Marksmen should have a deeper pierce percentage of 
 
 Each of the four has one thing it does best: the Archer shoots the most arrows, the Marksman shoots far and through armour, the crossbowman opens armour for everybody, the Hybrid Archer fights with the blade. A culture's tier scales each value. An `armorPiercing` share and a `sunder` are paid on the same arrow, so a Marksman who shoots at men that crossbowmen have dented gets the most of it. How a dent by a missile works: [role-effects.md](role-effects.md) "Puncture (#1719)". The three Ironpass arbalests are hybrid archers with crossbows: they pierce less now, and carry the crossbow's `puncture` and `sunder` as override traits. Tests: `ShippedHybridAndThrowerRolesTests`, `ShippedRoleEffectsTests`, `MarksmanWiringTests`. Calculated, not yet measured in battles (UNVERIFIED).
 
+### Terror, woodland cover and captains (#1720)
+
+[#1720](https://github.com/haterade22/TAOM/issues/1720), the first part of what TAOM takes from the Total War troop rules. Four small rules, none of which adds work to a frame.
+
+**Terror.** The row `terror { percent }` on a role. When a soldier with it kills or fells a man, the dead man's comrades lose that percent more morale than the engine's death gives them. The function `beast` has 100, so a man whom a troll or a brood spider kills costs his comrades twice the morale. It is a strength value, so a kingdom's tier scales it: Mordor's trolls, whose role is unique, have 175. The limit is 200, for one row and for the sum. The Bear-warden of the Vale of Anduin is a man with the role of a beast, so his own override gives him 40, which no tier scales.
+
+It acts in `TroopRoleHooks.IncapacitatedMorale`, the seam of the morale sway: `SwayMath.WithTerror` multiplies the loss after the dying man's culture has had its part, so an orc, who cares half as much about a dead orc, also fears a troll's kill half as much. The engine picks who loses the morale: up to ten friends, first those within 4 m ("Morale sway and Slay the Chieftain (#1652)"). It acts with Enable Troop Roles and not with Enable Role Effects. A kill by the mount counts for the rider, so the rule reads the rider's role. A blow that writes its own damage (a troll's smash) is a kill as any other here, because the seam is the death and not the blow. A fall within 5 seconds of a hit is the kill of the man who hit; a troll that dies by its own fall terrifies nobody. In a campaign a soldier's rank divides the loss (tier 3: by 2.5), in a Custom Battle nothing does, so terror is about twice as strong there: judge it in a campaign battle.
+
+Why no aura of dread around a troll: the dread scheduler pulses two sources a frame (`DreadAuraConfig.MaxSourcesPerFrame`), and a spider cannot be a source. The trolls' roar stays as it is.
+
+**Woodland cover.** Men who live in a forest take 20 percent less damage from missiles there. It is a conditional row with `resist.missilePercent`, for both sides alike.
+
+| Culture (and its bandit pair) | Who | Where |
+|---|---|---|
+| Mirkwood (`mirkwood`, `mirkwood_stalkers`) | archers, Marksmen, hybrid archers, skirmishers | forest |
+| the goblins (`goblin`) | archers, Marksmen, hybrid archers, skirmishers | forest, or anywhere at night |
+| Gondor (`gondor`, `gondor_soldiers`) | `gondor_brv_ranger`, `gondor_ithilien_ranger` | forest |
+| Arthedain (`arthedain`) | the four rangers | forest |
+
+Hidden markers were the other plan. The engine's formations go for the nearest enemy formation with no sight test (`Formation.CacheClosestEnemyFormation`), so hidden markers would blind the player alone.
+
+Two new parts of a culture's conditional entry carry it. `when.any` is a list of two or more `when` objects with static keys: the entry holds when one of them holds, and it counts once when two hold, so a goblin in a forest at night has 20 percent and not 40. An `any` stands alone in its `when`, is never nested, and takes no dynamic key. `troops` is a list of troop ids; the entry then applies to those troops alone, and it can stand beside `functions`. `python tools/troop_roles.py --check` fails for an id with no role, an id of another culture and an id that stands twice.
+
+Custom Battle has no forest among its grounds ("Conditions, might and resist (#1652)"), so there only the goblins' night can be seen. The engine maps the hours 15, 18 and 22 of the Custom Battle menu to atmosphere files that say 4, 3 and 1 o'clock, so the cover probably holds in all three (UNVERIFIED: a line `[TroopRoles] conditions` of such a battle shows it).
+
+**Captains.** A top soldier of seven peoples that had no rally holds the men near him: `rallyAura` 2 morale a second within 8 m, up to 80, as an override, which no tier scales. They are `rohan_edoras_golden_hall_supreme_rider`, `lorien_gl_mallorn_defender`, `harad_serp_guard`, `harad_redserp_guard`, `dale_black_arrow_marksman`, `arthedain_ranger_captain` and `umbar_elite_root0000`. The rate is the general's, because the first source that reaches a man in a second decides what he gets, and a weaker captain beside a general would take morale from his men. One pulse costs about 42 microseconds (run `20261129-131827`, 1,073 pulses with 36 allies each), and at most 8 sources pulse in one frame. A hundred captains on the field are 4.2 ms a second, about 0.07 ms a frame at 60 frames a second (calculated, not measured with these troops).
+
+**Thick skin.** The line on a troll's page that was missing: a race whose `incomingDamageMultiplier` is below one (the two troll races, 0.5) reads "Thick skin: weapons and missiles do 50% less damage". A blow that writes its own damage (a mumak's trample, a warg's bite, a dwarf's special blow, a signature strike, a chariot's wheels, a bleed, a poison) does not pass the damage model and does its full damage. The rule is older than the line. It reads `IRaceCombatModifiersResolver`, the same answer the damage model uses.
+
+**What the player sees.** Three kinds of lines in the hover of a troop's Role line: `taom_troop_trait_terror`, `taom_troop_trait_thick_skin`, and `taom_troop_trait_woodland_forest` or `taom_troop_trait_woodland_forest_night`. The woodland line is the second conditional row that a page shows, beside the Shield Wall's: `TroopRoleResolver.WoodlandMissileResist` reads only an entry that says forest alone, or forest or night, so the page promises nothing that depends on more.
+
+**Check line.** `taom.troop-roles.terror` says `deaths=`, the deaths whose morale loss a killer's terror raised; it skips with `reason=none`. Checks: [1720.toml](../../tools/ingame_checks/1720.toml). In co-op the rule runs where the engine's morale runs, as the sway does.
+
+**Undo.** Each rule is data in `troop_roles.json`: the `terror` member of the row `beast`, the conditional entries, the `rallyAura` overrides. Tests: `TerrorAndWoodlandTests`. No game run yet (UNVERIFIED in play).
+
 ### Morale by tier
 
 The Culture Doctrine's morale row takes two more fields ([culture-doctrine.md](culture-doctrine.md),
@@ -825,7 +861,7 @@ conditions hold, and two new traits change the damage of a blow. Nothing here ne
 
 **Conditional entries.** A weight, function, culture or race row may carry `conditional`, an array of
 `{ "when": { ... }, "traits": { ... } }`. A row without it loads as before. A culture's entry may also carry
-`"functions": ["shock", ...]`, which limits it to those functions; the entries of the other three rows never carry it.
+`"functions": ["shock", ...]`, which limits it to those functions, and `"troops": ["<troop id>", ...]`, which limits it to those troops (#1720); the entries of the other three rows never carry either.
 
 | `when` key | Values | Holds when |
 |---|---|---|
@@ -833,13 +869,14 @@ conditions hold, and two new traits change the damage of a blow. Nothing here ne
 | `weather` | `"clear"`, `"rain"`, `"snow"`, `"fog"` | the mission's weather is that |
 | `ground` | one name or a list of names | the mission's ground is any of them: `plain`, `steppe`, `desert`, `forest`, `snow`, `swamp`, `mountain` |
 | `siege` | `true`, `false` | the battle is (or is not) a siege |
+| `any` | a list of two or more `when` objects with the keys above | one of them holds; the entry counts once (#1720) |
 
-Several keys in one `when` must all hold. An unknown key, an unknown value, an empty `when`, a missing or empty `traits`, a bad
-trait, or `functions` on an entry that is not a culture's skips that one entry with one load-time warning and counts it in
+Several keys in one `when` must all hold (an `any` stands alone). An unknown key, an unknown value, an empty `when`, a missing or empty `traits`, a bad
+trait, or `functions` or `troops` on an entry that is not a culture's skips that one entry with one load-time warning and counts it in
 `SkippedRows`; the row still loads, and a row that is itself skipped takes its entries with it. The dynamic keys (`outnumbered`, `winning`, `leaderDead`, `still`, `shieldWall`, `braced`, `inBody`, `healthBelow`) are read since slice 3 (next section);
 `braced` was built on 2026-11-29. An override is never conditional (a `conditional` on one skips the override). The shipped file's
 conditional entries are the home-ground and sun-and-shadow rows of slice 2, the `siege` rows of Gondor and Sturgia, the `outnumbered` rows (Gundabad's Last Stand, the dwarves, Arthedain, Cardolan), the `winning`
-row of Umbar, the `braced` rows of the spear and the pike, the wall rows of Gondor and Isengard, and the shieldbearer's
+row of Umbar, the `braced` rows of the spear and the pike, the wall rows of Gondor and Isengard, the woodland rows of #1720, and the shieldbearer's
 shield wall (#1690 slice 4, [role-effects.md](role-effects.md#the-shield-wall-slice-4)).
 
 **Filters and the functions of #1671.** A `functions` filter is matched by exact function (`ConditionalRow.AppliesTo`), so a troop that the worksheet of 2026-12-01 moved into a specialised function left every row that named only its old one, and nothing on a page shows a culture's conditional row. The second review of #1671 found 57 such troops in 12 cultures; 49 had moved to a specialised form of the same role. The filters were widened by family on 2026-12-01: a row for archers names bowman, longbowman and hybrid_archer (Dale's rows keep crossbowman too); a row for the shield line names line, spear, pike and shieldbearer; a row for riders that named melee_cavalry or shock_cavalry also names outrider and mounted_skirmisher; and Cardolan's plain row names shock_cavalry and melee_cavalry, so its three knights, cuirassiers now, keep it. Gundabad's Last Stand row (guard, berserker until #1691, shieldbearer, berserker since) holds the same troops. A comparison of the generated file on trunk with the widened data showed no troop with a row it did not have before.
@@ -858,7 +895,7 @@ never reaches a conditional trait. A culture's entry with no `functions` applies
 override (a troop with no row at all gets no profile); one with `functions` applies only to a troop whose function it names (a hero's function is Commander or Captain). A weight entry applies
 to a troop with that weight and a function entry to a troop with that function, so neither reaches a hero (no weight) or a troop with
 no role. `MissionConditions.Neutral` (None on every axis, not in a mission) matches no entry, `siege: false` included: the
-encyclopedia resolves with it, so a troop's page shows the role the troop has unconditionally and no conditional row, with one exception: the shieldbearer's shield wall, which `TroopRoleDescriber.TraitLines` reads from the function row (`TroopRoleResolver.ShieldWallMissilePercent`).
+encyclopedia resolves with it, so a troop's page shows the role the troop has unconditionally and no conditional row, with two exceptions that `TroopRoleDescriber.TraitLines` reads from their rows: the shieldbearer's shield wall (`TroopRoleResolver.ShieldWallMissilePercent`) and the woodland cover of a culture (`TroopRoleResolver.WoodlandMissileResist`, #1720).
 
 **The conditions.** Read once when the gate opens (`MissionConditionsReader`, main thread) and set on the runtime before the cache is
 warmed and before the gate is live; `Clear` resets them to neutral when the mission ends. `SetConditions` also clears the cache, and a
@@ -982,7 +1019,7 @@ At a blow, the rules of the attacker's profile are asked of the attacker's input
   "traits": { "resist": { "cutPercent": 15, "piercePercent": 15, "bluntPercent": 15 }, "holdNerve": true } }
 ```
 
-On a culture row, that entry makes the culture's shieldbearers resist 15 percent of every melee type and never rout while their side is outnumbered two to one. In the encyclopedia, an unconditional `holdNerve` gets one line, "Never routs" (`taom_troop_trait_nerve`); a dynamic one gets none, like every conditional row but the shieldbearer's shield wall.
+On a culture row, that entry makes the culture's shieldbearers resist 15 percent of every melee type and never rout while their side is outnumbered two to one. In the encyclopedia, an unconditional `holdNerve` gets one line, "Never routs" (`taom_troop_trait_nerve`); a dynamic one gets none, like every conditional row but the shieldbearer's shield wall and the woodland cover (#1720).
 
 **Where it does nothing.** `holdNerve` does nothing for a culture that never routs (`neverRout`, or a tier at or above `neverRoutFromTier`): `CanPanicDueToMorale` is already false there, and the check line still counts the asks the troop-role term answered, which are ahead of the culture's term in the expression. It does nothing for the player's own soldier (a player-controlled agent is skipped at `CommonAIComponent.cs:80`), and nothing for a mount. A rally aura gives nothing to a soldier who can never panic, as before. A dynamic rule whose team value is unknown (no team, a team with no soldiers, a mission whose spawner is missing for the reserve) simply does not hold. A mission whose gate is shut has no board, no rule and no nerve.
 
@@ -1526,7 +1563,7 @@ Encyclopedia lines (the English text of each key):
 | `taom_troop_trait_reach` | Reach: polearm thrusts push an enemy back |
 | `taom_troop_trait_reach_nontip` | Reach: a polearm thrust that misses with the tip does {PERCENT}% more damage |
 
-A conditional entry's traits are never shown, as for every conditional row but the shieldbearer's shield wall.
+A conditional entry's traits are never shown, as for every conditional row but the shieldbearer's shield wall and the woodland cover (#1720).
 
 #### Cost, as the standing rule asks
 
@@ -1761,7 +1798,7 @@ Hand-kept. A key that starts with `_` is a note.
 | `races` | A trait row for a race. For a race in `classifier.racesWithoutRole` (none today: the trolls are beasts) it is all its troops have; for any other race it adds to the role's traits, and it reaches the lords and a player hero of that race too |
 | `conditions` | Thresholds for the static battle conditions: `dayFrom`, `nightFrom`, `rainFrom`, `snowFrom`, `fogFrom` |
 | `grounds` | `scenes`: a scene-name start to a ground (plain, steppe, desert, forest, snow, swamp, mountain) |
-| `conditional` (on a weight, function, culture or race row) | A list of `{ when, functions?, traits }` entries: traits that count only while `when` holds |
+| `conditional` (on a weight, function, culture or race row) | A list of `{ when, functions?, troops?, traits }` entries: traits that count only while `when` holds |
 | `overrides` | Per troop: `weight`, `function`, or whole traits under `traits`. A `function` that is one of the eight hand-assigned roles must pass its kit rule ("Four tiers, nine functions, role codes and the kingdom screen (#1671)") |
 | `playerFormations` | `enabled`, and a `field` and a `siege` table from function to formation name |
 | `board` | `winningMargin`: the gap in removed share from which a side is winning, a fraction above 0 and up to 1, default 0.1 (#1652). `driftCeiling`: the top of the morale drift, a number from 50 to 100, default 100 (#1652 slice 7) |
@@ -1792,7 +1829,7 @@ The numbers are start values, chosen before any game run.
 | melee cavalry | +10% melee damage; 30% harder to unhorse |
 | extra heavy (weight) | knockdown resist 100%, stagger resist 30%; no stamina row |
 | colossal (weight) | knockdown resist 100%, stagger resist 50%; no stamina row |
-| beast (the trolls and the hidden-rider creatures since #1671) | knock-back resist 50%, fear resist 50% |
+| beast (the trolls and the hidden-rider creatures since #1671) | knock-back resist 50%, fear resist 50%; terror 100% (#1720; `anduinvale_bear_warden` 40% by an override) |
 | war beast troops (override on the four mumak and war elephant troops, which are beast riders since #1671) | charge +30% damage between 2 and 4.5 m/s, no knockdown roll: the trample and the rider's weapon |
 | shock cavalry | charge +30% between 5 and 10 m/s; the `heavy` variant (#1691, a heavy rider) adds dismount resist 30% |
 | beast rider (#1671) | charge +30% between 5 and 10 m/s, no knockdown roll; fear resist 50% (no knock-back or dismount resist) |
@@ -1805,6 +1842,7 @@ The numbers are start values, chosen before any game run.
 | charioteer (#1670 slice 3 as `machinery`, #1671 slice 2) | charge +30% between 5 and 10 m/s for the crewman's weapon; ram +100% on the horse charge; mount weakness +200% from missiles, never scaled; missile might +5% (#1681: thrown damage from the chariot) |
 | machinery (#1671 slice 2) | the charioteer row without its missile might (mount weakness +200% from missiles, never scaled) |
 | commander, captain | rally 2.0 within 12 m to 80; rally 1.0 within 8 m to 70 |
+| seven captain troops (#1720, overrides, never scaled) | rally 2.0 within 8 m to 80 |
 | specialtyTiers (#1670, #1671, #1716) | uncommon x1.15, rare x1.3, legendary x1.5, unique x1.75; each culture's specialties are in the table under "Culture specialties (#1670)" and in the culture table below |
 | assassins (#1670 slice 2) | might +15% melee and missile, armour piercing 0.15, reload 10% faster, times the tier factor of the troop's culture for `assassin` (one when it names none); 84 troops, 33 of them shooters ("The assassin mark (#1670 slice 2)") |
 | cave_troll, hill_troll | +50% damage taken from polearm thrusts |
@@ -1846,7 +1884,7 @@ Since #1671 the war beast troops are beast riders, not beasts, and the beast row
 |---|---|---|
 | `gundabad` | death 0.5, kill 1.2, numbers 1.5, winning 1, general lost 35 | specialties line, shock L, shieldbearer, berserker L, beast_rider, beast, medium U, heavy, assassin; banner aura charge +5% within 10 m, +3 a minute to 20; ground snow or mountain: might melee +8% missile +8%; outnumbered 2 to 1 (shieldbearer, berserker): 15% less damage taken, no rout; ground steppe: might melee +4% missile +4% |
 | `gundabad_raiders` | death 0.5, kill 1.2, numbers 1.5, winning 1, general lost 35 | specialties line, shock L, shieldbearer, berserker L, beast_rider, beast, medium U, heavy, assassin; banner aura charge +5% within 10 m, +3 a minute to 20; ground snow or mountain: might melee +8% missile +8%; outnumbered 2 to 1 (shieldbearer, berserker): 15% less damage taken, no rout; ground steppe: might melee +4% missile +4% |
-| `goblin` | death 0.5, kill 1.2, numbers 1.5, winning 1, general lost 35 | specialties line L, shock, bowman, beast_rider U, light; ground mountain: might melee +6% missile +6% |
+| `goblin` | death 0.5, kill 1.2, numbers 1.5, winning 1, general lost 35 | specialties line L, shock, bowman, beast_rider U, light; ground mountain: might melee +6% missile +6%; forest or night (bowman, longbowman, hybrid_archer, skirmisher): 20% less missile damage taken |
 | `bluecraig` | death 0.5, kill 1.2, numbers 1.5, winning 1, general lost 35 | ground mountain: might melee +6% missile +6% |
 | `mistymountainorcs` | death 0.5, kill 1.2, numbers 1.5, winning 1, general lost 35 | ground mountain: might melee +6% missile +6% |
 | `feral_orcs` | death 0.5, kill 1.2, numbers 1.5, winning 1, general lost 35 | none |
@@ -1856,13 +1894,13 @@ Since #1671 the war beast troops are beast riders, not beasts, and the beast row
 | `rivendell` | death 1.3, kill 1, numbers 0.3, winning 0.5, general lost 25 | specialties line L, shock, shieldbearer L, bowman, shock_cavalry, melee_cavalry, outrider, horse_archer, heavy L; ground forest: might melee +8% missile +8%; night (bowman, longbowman, hybrid_archer): might missile +5% |
 | `lindon` | death 1.3, kill 1, numbers 0.3, winning 0.5, general lost 25 | specialties line, shock, spear, shieldbearer, medium, heavy L; ground forest: might melee +8% missile +8%; night (bowman, longbowman, hybrid_archer): might missile +5% |
 | `lothlorien` | death 1.3, kill 1, numbers 0.3, winning 0.5, general lost 25 | specialties line, shock, spear, bowman, longbowman, hybrid_archer L, shock_cavalry U, horse_archer, light U, medium, heavy L; ground forest: might melee +10% missile +10%; night (bowman, longbowman, hybrid_archer): might missile +5% |
-| `mirkwood` | death 1.3, kill 1, numbers 0.3, winning 0.5, general lost 25 | specialties line U, shock U, spear U, shieldbearer, bowman L, longbowman L, medium L, heavy U, assassin; ground forest: might melee +10% missile +10%; night (bowman, longbowman, hybrid_archer): might missile +5% |
-| `mirkwood_stalkers` | death 1.3, kill 1, numbers 0.3, winning 0.5, general lost 25 | specialties line U, shock U, spear U, shieldbearer, bowman L, longbowman L, medium L, heavy U, assassin; ground forest: might melee +10% missile +10%; night (bowman, longbowman, hybrid_archer): might missile +5% |
+| `mirkwood` | death 1.3, kill 1, numbers 0.3, winning 0.5, general lost 25 | specialties line U, shock U, spear U, shieldbearer, bowman L, longbowman L, medium L, heavy U, assassin; ground forest: might melee +10% missile +10%; night (bowman, longbowman, hybrid_archer): might missile +5%; ground forest (bowman, longbowman, hybrid_archer, skirmisher): 20% less missile damage taken |
+| `mirkwood_stalkers` | death 1.3, kill 1, numbers 0.3, winning 0.5, general lost 25 | specialties line U, shock U, spear U, shieldbearer, bowman L, longbowman L, medium L, heavy U, assassin; ground forest: might melee +10% missile +10%; night (bowman, longbowman, hybrid_archer): might missile +5%; ground forest (bowman, longbowman, hybrid_archer, skirmisher): 20% less missile damage taken |
 | `erebor` | death 0.6, kill 1, numbers 0.3, winning 0.5, general lost 15 | specialties line, shock U, spear, shieldbearer, crossbowman, beast_rider, charioteer, medium U, heavy L, assassin U; ground mountain or snow: 10% less damage taken; ground steppe: 5% less damage taken; outnumbered 1.5 to 1 (line, spear, pike, shieldbearer): 10% less damage taken, no rout |
 | `eredluin` | death 0.6, kill 1, numbers 0.3, winning 0.5, general lost 15 | specialties line, shock U, spear, shieldbearer L, hybrid_archer U, heavy L; ground mountain or snow: 10% less damage taken; ground steppe: 5% less damage taken; outnumbered 1.5 to 1 (line, spear, pike, shieldbearer): 10% less damage taken, no rout |
 | `erebor_warriors` | death 0.6, kill 1, numbers 0.3, winning 0.5, general lost 15 | specialties line, shock U, spear, shieldbearer, crossbowman, beast_rider, charioteer, medium U, heavy L, assassin U; ground mountain or snow: 10% less damage taken; ground steppe: 5% less damage taken; outnumbered 1.5 to 1 (line, spear, pike, shieldbearer): 10% less damage taken, no rout |
-| `gondor` | death 0.8, kill 1, numbers 0.5, winning 0.5, general lost 20 | specialties shock, spear U, shieldbearer U, longbowman, crossbowman U, hybrid_archer L, melee_cavalry, shock_cavalry L, outrider U, medium U, heavy, assassin L; siege: 8% less damage taken; shieldWall (line, spear, pike, shieldbearer): 8% less damage taken |
-| `arthedain` | death 0.8, kill 1, numbers 0.5, winning 0.5, general lost 20 | specialties shock U, spear U, bowman, hybrid_archer L, shock_cavalry U, medium U, heavy; ground forest (bowman, longbowman, hybrid_archer): might missile +6%; outnumbered 1.5 to 1: might melee +8% |
+| `gondor` | death 0.8, kill 1, numbers 0.5, winning 0.5, general lost 20 | specialties shock, spear U, shieldbearer U, longbowman, crossbowman U, hybrid_archer L, melee_cavalry, shock_cavalry L, outrider U, medium U, heavy, assassin L; siege: 8% less damage taken; shieldWall (line, spear, pike, shieldbearer): 8% less damage taken; ground forest (`gondor_brv_ranger`, `gondor_ithilien_ranger`): 20% less missile damage taken |
+| `arthedain` | death 0.8, kill 1, numbers 0.5, winning 0.5, general lost 20 | specialties shock U, spear U, bowman, hybrid_archer L, shock_cavalry U, medium U, heavy; ground forest (bowman, longbowman, hybrid_archer): might missile +6%; outnumbered 1.5 to 1: might melee +8%; ground forest (the four rangers): 20% less missile damage taken |
 | `cardolan` | death 0.9, kill 1, numbers 0.5, winning 0.5, general lost 20 | specialties shock, pike U, melee_cavalry, medium U, heavy U; ground plain (shock_cavalry, melee_cavalry): might melee +6%; outnumbered 1.5 to 1: might melee +6% |
 | `rhudaur` | death 1.2, kill 1.2, numbers 1, winning 0.8, general lost 30 | functions shock x1.15; ground mountain or forest: might melee +6% |
 | `umbar` | death 1, kill 1.2, numbers 0.8, winning 1, general lost 25 | specialties line, shock L, bowman U, crossbowman U, heavy U; winning: might melee +6% |
@@ -1879,14 +1917,14 @@ Since #1671 the war beast troops are beast riders, not beasts, and the beast row
 | `battania` | death 0.9, kill 1.1, numbers 0.8, winning 0.8, general lost 25 | functions shock_cavalry x1.1; ground steppe or plain: might melee +6% missile +6% |
 | `abanissa` | death 1, kill 1.2, numbers 0.8, winning 0.8, general lost 30 | ground desert: might melee +8% missile +8% |
 | `dunland_raiders` | death 1.2, kill 1.3, numbers 1.2, winning 1, general lost 30 | specialties shock, berserker, light L, medium U, heavy U; ground mountain or forest: might melee +8% |
-| `gondor_soldiers` | death 0.8, kill 1, numbers 0.5, winning 0.5, general lost 20 | specialties shock, spear U, shieldbearer U, longbowman, crossbowman U, hybrid_archer L, melee_cavalry, shock_cavalry L, outrider U, medium U, heavy, assassin L; siege: 8% less damage taken; shieldWall (line, spear, pike, shieldbearer): 8% less damage taken |
+| `gondor_soldiers` | death 0.8, kill 1, numbers 0.5, winning 0.5, general lost 20 | specialties shock, spear U, shieldbearer U, longbowman, crossbowman U, hybrid_archer L, melee_cavalry, shock_cavalry L, outrider U, medium U, heavy, assassin L; siege: 8% less damage taken; shieldWall (line, spear, pike, shieldbearer): 8% less damage taken; ground forest (`gondor_brv_ranger`, `gondor_ithilien_ranger`): 20% less missile damage taken |
 | `harad_raiders` | death 1, kill 1.2, numbers 0.8, winning 0.8, general lost 30 | specialties line U, shock U, bowman L, shock_cavalry, beast_rider L, light U, medium, assassin L; ground desert: might melee +8% missile +8% |
 | `rhun_raiders` | death 0.9, kill 1.1, numbers 0.8, winning 0.8, general lost 25 | specialties line U, spear U, pike U, shieldbearer U, shock_cavalry L, melee_cavalry, outrider U, horse_archer, charioteer L, medium U, heavy; ground steppe or plain (melee_cavalry, shock_cavalry, horse_archer, charioteer, outrider, mounted_skirmisher): might melee +8% missile +8% |
 | `umbar_corsairs` | death 1, kill 1.2, numbers 0.8, winning 1, general lost 25 | specialties line, shock L, bowman U, crossbowman U, heavy U; winning: might melee +6% |
 
 In the sway column, death and kill multiply what a death costs the dying soldier's side and what a kill gives the killer's; numbers and winning are the weights of the slow drift; general lost is the morale each soldier loses when the general falls. The six vanilla ids are Rohan (`vlandia`), Dale (`sturgia`), the Easterlings (`khuzait`), the Haradrim (`aserai`), the Dunlendings (`empire`) and Khand (`battania`). A bandit culture carries its parent people's row (`--check` fails when it does not). The table is written from the data file (`python` over `troop_roles.json`, 2026-11-29; the specialties column redone on 2026-12-01 after the maintainer's worksheet and updated on 2026-12-03: Q is unique, L is legendary, U uncommon and every other specialty rare); the file wins where they differ.
 
-**Overrides.** 367 rows since #1691 (371 after the worksheet of 2026-12-01, 60 before): 131 name a weight only, 8 only traits, 1 a weight and a trait, and the other 227 name a function: 70 shieldbearer, 33 melee_cavalry, 26 shock, 24 pike, 24 longbowman, 14 hybrid_archer, 11 outrider, 7 berserker, 6 line, 5 mounted_skirmisher, 4 beast, 2 spear, 1 skirmisher. Count them with `python -c "import json,collections;d=json.load(open('Main/_Module/ModuleData/troop_roles/troop_roles.json',encoding='utf-8'))['overrides'];print(collections.Counter(r.get('function') for r in d.values()))"`; `None` is the 140 rows that name no function. The guards by kingdom are under "Guard and line review (#1670 slice 5)" for the 40 of slice 5. A troop named a berserker is one, at any level. A shieldbearer is a foot troop with a shield in every battle set, whatever his main weapon, so the change costs him no trait and his missile ward can work; a troop whose role a race or a mount fixes is never made one. The 47 rows that said `guard` say `shieldbearer` since #1691; the 9 cataphract rows are gone (4 deleted, 5 keep `"weight": "heavy"`). A thrown weapon in his kit does not bar him, and neither does a bow or a crossbow in some of his battle sets; a launcher in every battle set does, as for a pike or an outrider (`NON_SHOOTING_ROLES`). The guard had no such rule (the maintainer's choice of 2026-12-01, #1673); no troop needs it now. Today none of the 70 shieldbearers carries a bow or a crossbow and five carry a thrown weapon beside the shield. A role belongs to the troop: a promoted soldier takes the role of his new troop, whatever his old one was (the maintainer, 2026-11-29).
+**Overrides.** 370 rows since #1720 (367 since #1691, 371 after the worksheet of 2026-12-01, 60 before): 129 name a weight only, 11 only traits, 3 a weight and a trait, and the other 227 name a function: 70 shieldbearer, 33 melee_cavalry, 26 shock, 24 pike, 24 longbowman, 14 hybrid_archer, 11 outrider, 7 berserker, 6 line, 5 mounted_skirmisher, 4 beast, 2 spear, 1 skirmisher. Count them with `python -c "import json,collections;d=json.load(open('Main/_Module/ModuleData/troop_roles/troop_roles.json',encoding='utf-8'))['overrides'];print(collections.Counter(r.get('function') for r in d.values()))"`; `None` is the 143 rows that name no function. The guards by kingdom are under "Guard and line review (#1670 slice 5)" for the 40 of slice 5. A troop named a berserker is one, at any level. A shieldbearer is a foot troop with a shield in every battle set, whatever his main weapon, so the change costs him no trait and his missile ward can work; a troop whose role a race or a mount fixes is never made one. The 47 rows that said `guard` say `shieldbearer` since #1691; the 9 cataphract rows are gone (4 deleted, 5 keep `"weight": "heavy"`). A thrown weapon in his kit does not bar him, and neither does a bow or a crossbow in some of his battle sets; a launcher in every battle set does, as for a pike or an outrider (`NON_SHOOTING_ROLES`). The guard had no such rule (the maintainer's choice of 2026-12-01, #1673); no troop needs it now. Today none of the 70 shieldbearers carries a bow or a crossbow and five carry a thrown weapon beside the shield. A role belongs to the troop: a promoted soldier takes the role of his new troop, whatever his old one was (the maintainer, 2026-11-29).
 
 **Poison and the sun (the maintainer, 2026-11-29).** The race rows reach every soldier of the race: troops, lords and a player hero. That is intended.
 
@@ -2413,3 +2451,4 @@ What this does not show: one machine, one scene, one pair of cultures, eleven ba
 - **Follow-up:** #1690 (the role effects: bleed, dented armour, stun, morale, slow, shield wall, careers; [role-effects.md](role-effects.md)).
 - **Follow-up:** #1691 (the guard merged into the shieldbearer and the cataphract into shock cavalry; role variants).
 - **Follow-up:** #1719 (puncture on spear, pike, crossbowman and the three Ironpass arbalests, and Shield Wall against suppressing fire; [role-effects.md](role-effects.md)).
+- **Follow-up:** #1720 (terror, the woodland fighters, the seven captains who rally and the page line for thick skin).

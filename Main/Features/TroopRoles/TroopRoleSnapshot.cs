@@ -57,6 +57,9 @@ public sealed class TroopRoleSnapshot
     /// <summary>Per-death calls a sway row changed the loss or the gain of.</summary>
     public long SwayDeaths { get; set; }
 
+    /// <summary>Per-death calls whose morale loss a killer's terror raised (#1720).</summary>
+    public long TerrorDeaths { get; set; }
+
     /// <summary>Soldiers whose morale the drift changed.</summary>
     public long DriftVisits { get; set; }
 

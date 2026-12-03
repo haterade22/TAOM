@@ -7940,6 +7940,10 @@
 	<string id="taom_troop_trait_slow" text="{=taom_troop_trait_slow}Slows mounts: each hit that wounds a rider or his mount takes {STEP}% of the mount's speed for {SECONDS} s, up to {CAP}% in all. It shows when riders pass through or ride away" />
 	<string id="taom_troop_trait_unsteady" text="{=taom_troop_trait_unsteady}Unsteadies: {CHANCE}% of his charges and blows from the saddle shake a man on foot. He loses up to {MORALE} morale, and for {SECONDS} s he fears {FEAR}% more and his melee blows are {MELEE}% weaker" />
 	<string id="taom_troop_trait_wheels" text="{=taom_troop_trait_wheels}Knockdown: wheels at speed have a {CHANCE}% chance to floor a man beside the cart" />
+	<string id="taom_troop_trait_terror" text="{=taom_troop_trait_terror}Terror: a kill shakes the dead man's comrades {PERCENT}% more" />
+	<string id="taom_troop_trait_thick_skin" text="{=taom_troop_trait_thick_skin}Thick skin: weapons and missiles do {PERCENT}% less damage" />
+	<string id="taom_troop_trait_woodland_forest" text="{=taom_troop_trait_woodland_forest}Woodland cover: {PERCENT}% less damage from missiles in a forest" />
+	<string id="taom_troop_trait_woodland_forest_night" text="{=taom_troop_trait_woodland_forest_night}Woodland cover: {PERCENT}% less damage from missiles in a forest or at night" />
 	<string id="taom_career_battle_hero" text="{=taom_career_battle_hero}Your career adds to your own hits:" />
 	<string id="taom_career_battle_troops" text="{=taom_career_battle_troops}Your career adds to the hits of your party's soldiers:" />
 	<!-- BattleHud -->

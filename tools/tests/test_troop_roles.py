@@ -1663,6 +1663,12 @@ class ConditionalFilterCheckTests(unittest.TestCase):
     def filter_problems(self, hand, parents):
         return [p for p in self.problems(hand, parents) if ".functions names " in p]
 
+    def test_an_entry_that_lists_its_troops_misses_nobody_by_his_function(self):
+        hand = filter_hand("c", ["bowman"])
+        self.assertEqual(len(self.filter_problems(hand, {})), 1)
+        hand["cultures"]["c"]["conditional"][0]["troops"] = ["c_bow"]
+        self.assertEqual(self.filter_problems(hand, {}), [])
+
     def test_a_troop_of_a_specialised_function_left_out_of_a_filter_that_names_its_source_is_a_problem(self):
         problems = self.problems(filter_hand("c", ["bowman", "crossbowman"]))
         self.assertEqual(len(problems), 1, problems)
@@ -1758,6 +1764,24 @@ class ConditionalFilterCheckTests(unittest.TestCase):
                     for e in row.get("conditional", []) if "functions" in e]
         self.assertGreater(len(filtered), 10, "a hand file with no filtered row would pass")
         self.assertEqual(tr.conditional_filter_problems(hand, generated, cultures, tr.bandit_parents(md, cultures, generated)), [])
+
+    def test_a_troops_filter_names_real_troops_of_the_culture_or_its_bandit_pair_and_none_twice(self):
+        entry = {"when": {"ground": "forest"}, "troops": ["c_bow", "c_long"], "traits": {"resist": {"missilePercent": 20}}}
+        parents = {"c_raiders": "c"}
+        self.assertEqual(self.problems({"cultures": {"c": {"conditional": [entry]}, "c_raiders": {"conditional": [dict(entry)]}}}, parents), [])
+        bad_cases = (
+            (["c_bow", "c_bow"], "named twice"),
+            (["nobody"], "has no generated role"),
+            (["d_bow"], "is a troop of 'd', not of c"),
+            ([""], "is not a troop id"),
+            ([], "needs a non-empty list of troop ids"),
+        )
+        for troops, text in bad_cases:
+            with self.subTest(troops=troops):
+                hand = {"cultures": {"c": {"conditional": [{"when": {"ground": "forest"}, "troops": troops, "traits": {"resist": {"missilePercent": 20}}}]}}}
+                problems = self.problems(hand)
+                self.assertEqual(len(problems), 1, problems)
+                self.assertIn(text, problems[0])
 
     def test_the_check_command_prints_the_problem_and_exits_1_with_no_game_install(self):
         tmp = tempfile.TemporaryDirectory()

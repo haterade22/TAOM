@@ -20,7 +20,7 @@ public interface ISiegeSituation
 
     float BesiegerStrength(Settlement fort);
 
-    float ReliefOnTheWay(Settlement fort, MobileParty party, float besiegers, out bool isCovered);
+    float ReliefOnTheWay(Settlement fort, MobileParty party);
 
     float TravelDays(MobileParty party, Settlement fort);
 
@@ -105,9 +105,8 @@ public class SiegeSituation : ISiegeSituation
         return strength;
     }
 
-    public float ReliefOnTheWay(Settlement fort, MobileParty party, float besiegers, out bool isCovered)
+    public float ReliefOnTheWay(Settlement fort, MobileParty party)
     {
-        isCovered = false;
         float total = 0f;
         var armies = (party.MapFaction as Kingdom)?.Armies;
         for (int i = 0; i < (armies?.Count ?? 0); i++)
@@ -117,9 +116,7 @@ public class SiegeSituation : ISiegeSituation
                 || army.LeaderParty?.DefaultBehavior != AiBehavior.DefendSettlement)
                 continue;
 
-            float strength = StrengthOf(army);
-            total += strength;
-            isCovered |= strength >= besiegers;
+            total += StrengthOf(army);
         }
 
         return total;

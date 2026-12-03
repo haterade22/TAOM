@@ -17,7 +17,7 @@ battles (troop_duel_sim.py --battles prints them again) or a stated choice. The 
   * In a campaign each of these is times the battle power of the man who is gone, and a man takes it over his own morale resistance; both
     grow with the tier (SandboxBattleMoraleModel, CharacterObject). In a Custom Battle both are 1.
   * A culture with a `sway` row (troop_roles.json) scales what a death costs its men and gives its killers, never what a panic does, and its
-    men drift every two seconds (SwayMath, SwayWalker).
+    men drift every two seconds (SwayMath, SwayWalker). A killer with `terror` (#1720) makes his kill cost that percent more, never his panic.
   * At no morale a man leaves the fight, unless his culture or tier holds him (CultureMoraleService).
 
 Two options of the mod are taken as on, as they were in the recorded battles: Enable Culture Doctrine with its morale (it ships off; without
@@ -381,7 +381,7 @@ class _Fight:
         return list(men) if len(men) <= SHAKEN else self.rng.sample(men, SHAKEN)
 
     def _shake(self, side: int, loss: float, gain: float, kill: bool) -> None:
-        """A man of `side` is gone: some of his friends lose heart, some of his enemies gain it. A culture's sway scales a death only."""
+        """A man of `side` is gone: some of his friends lose heart, some of his enemies gain it. A culture's sway and a killer's terror scale a death only."""
         own, foes = self.standing[side], self.standing[1 - side]
         force, enemy = self.setup.forces[side], self.setup.forces[1 - side]
         sway, theirs = force.sway, enemy.sway
@@ -390,6 +390,8 @@ class _Fight:
             numbers = sway.get("numbers", 0.0)
             odds = len(foes) / max(1, len(own))
             loss *= sway.get("casualtyLoss", 1.0) * (max(0.5, min(2.0, odds ** (numbers * 0.5))) if numbers > 0 and odds > 0 else 1.0)
+        if kill:
+            loss *= 1.0 + (enemy.fighter.traits.get("terror") or {}).get("percent", 0.0) / 100.0
         if theirs and kill:
             gain *= theirs.get("killGain", 1.0)
         for m in self._some(foes):
