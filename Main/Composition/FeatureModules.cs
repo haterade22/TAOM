@@ -146,5 +146,7 @@ internal static class FeatureModules
         new Features.GarrisonStrength.GarrisonStrengthModule(),
         new Features.FactionUI.SpriteSheetsModule(),
         new Features.MotionMatrixFix.MotionMatrixFixModule(),
+        new Features.SaveLoadDiagnostics.SaveLoadDiagnosticsModule(),
+        new Features.SaveSlimming.SaveSlimmingModule(),
     };
 }

@@ -36,6 +36,7 @@ public class CoopPresenceReadGateTests
         ["Main/Features/SiegeClock/Hooks/CoopSiegeAssaultReadiness_Evaluate_Patch.cs"] = "Prepare warns about a moved target only while the Coop module is loaded",
         ["Main/Features/MarshalsWord/Hooks/MarshalSpacingPatch.cs"] = "a patch-time decision: the spacing repair stays off wherever a second machine could compute another width",
         ["Main/Features/IncidentVoices/IncidentVoiceService.cs"] = "incident voices rewrite only local texts and stay off wherever the Coop module is loaded, the CoopVeto rule",
+        ["Main/Features/SaveSlimming/SaveSlimmingService.cs"] = "the save filter stays off wherever the Coop module is loaded: Coop gives each link between factions its own id and message (#1713)",
         ["Main/Features/EngineBugGuards/Hooks/Patch167_DeadHeroOutfit.cs"] = "a patch-time Prepare: Coop's own OnDeath prefix destroys and syncs the kits this patch would restore (#1444)",
     };
 

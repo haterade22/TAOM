@@ -6244,3 +6244,12 @@ Report `docs/reviews/deep-review-047-fold-safe-twins-2026-11-13.md`; RCA `docs/r
 - **Convergence pass:** no HIGH, eight LOW. Seven fixed, among them a wait of the chronicle that was one day too short for the slowest plan. Not changed: the card says "against AI armies" and leaves out simulated assaults, which the trait's description has.
 - **RCA:** [rca-siege-storm-2026-12-03.md](rca-siege-storm-2026-12-03.md), with the findings table.
 - **In-game owed:** #1688 (`tools/ingame_checks/1688.toml`).
+
+## Review (number assigned at merge): the save probe and the save filter (#1713), tier-1 deep review, Gemini in two runs, Codex blind (2026-12-03)
+
+- **Scope:** `Main/Features/SaveSlimming/`, its two adapters, the `SaveSerialized` line of the save diagnostics, `taom.save_probe`, `tools/inspect_sav.py --types`, tests and documents. The filter is off in this build.
+- **Lenses:** 5 and 2 in one agent. One HIGH: after a probe the player's saves went into the probe's file, which the probe deletes.
+- **Gemini and Codex:** neither found the HIGH. 28 points with overlaps (10, 12 and 6), MEDIUM and LOW: the second save of a pair after a failed first one, the time of the war check, a load check that a full save could pass, bytes behind the compressed stream, null blocks.
+- **Repair:** built by Gemini in two rounds and tested here. One point was wrong: the diagnostics have 24 targets in 22 patch classes, not 16.
+- **RCA:** [rca-save-probe-slot-2026-12-03.md](rca-save-probe-slot-2026-12-03.md).
+- **In-game owed:** `tools/ingame_checks/1713.toml`, before the filter can be switched on.
