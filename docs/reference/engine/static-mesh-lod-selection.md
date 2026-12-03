@@ -13,8 +13,9 @@ Nothing here was tested in the game.
   (`NativeOptionsType.EnvironmentDetail`, config field `environment_detail`, default 4 = Very High).
 - The distance is from the camera to the **surface of the entity's bounding sphere**: the distance to the centre minus
   the radius, when the radius is over 2.0 m, and never under 0.
-- The level is the number of thresholds under that distance, limited to 0 to 7. An entity's enforced maximum and a
-  metamesh's own bias (an integer) are added after that.
+- The level is the number of thresholds under that distance, limited to 0 to 7. The entity's enforced maximum level
+  (`SetEnforcedMaximumLodLevel`, a byte) then caps it: the level is the smaller of the two. A metamesh's own bias (an
+  integer) is added after that, in the draw.
 - **A missing level draws the level before it.** A metamesh with levels 0, 3 and 6 draws level 0 at levels 1 and 2,
   `.lod3` at levels 4 and 5, and `.lod6` at levels 6 and 7.
 
@@ -50,13 +51,14 @@ distance (it hides the mesh; `FLT_MAX` on a new import) and the entity's enforce
 | The lookup: the count of table entries under the squared distance, plus offsets that were not traced, limited to 0 to 7 | RVA 0x328DC0; `IGameEntity.GetLodLevelForDistanceSq` only calls it, so the managed call reads the global table and no entity data |
 | The distance: centre distance, minus the radius when it is over 2.0, floored at 0; then the entity's enforced maximum and its forced-level bits | RVA 0x328E50, called per entity and per view |
 | The metamesh: level = the entity's level plus the metamesh bias, limited to the number of levels minus 1; every mesh whose mask holds that bit is drawn; a visible distance culls the whole metamesh | RVA 0x29DB40 |
-| Missing levels: for each level with no mesh, every mesh of the level before gets that level's bit | RVA 0x2A0D60, run after `AddMesh`, the rebuild and the merge paths |
+| Missing levels: for each level with no mesh, every mesh of the level before gets that level's bit | RVA 0x2A0D60, run after `AddMesh`, the rebuild, the merge paths and the package load (RVA 0x2AB0C0 calls it at its end) |
+| The package load: each mesh gets one mask bit, `1 << its level`, and the level count becomes the highest level plus one; then the fill runs. The lowest set bit of a mask is therefore the authored level | RVA 0x2AB0C0, read 2026-12-03 |
+| The enforced maximum: `SetEnforcedMaximumLodLevel` writes the byte at +0x30e of the entity (and passes it on to the objects in a list at +0x1d8); the entity's level is the smaller of its distance level and that byte | RVA 0x4B1ED0 and 0x328E50, read 2026-12-03 |
+| The bias and the mask, as plain fields: `SetLodBias` writes the integer at +0x5c of the native metamesh; `GetLodMaskForMeshAtIndex(i)` reads the 4 bytes at +8 of the i-th 16-byte mesh entry, the field the draw loop tests as `mask & (1 << level)` | RVA 0x4BAC90 and 0x4BAF60, read 2026-12-03 for the mesh probe's level copies ([kitless-mesh-export.md](../../features/kitless-mesh-export.md), "One battle for every distance version") |
 | Earlier readings that agree: "A missing level is drawn as the level before it" | [armory-guide.md](../armory-guide.md), the LOD rules |
 
 ## Not verified
 
-- Whether the load path of a Kit-compiled metamesh runs the same fill of missing levels, or stores masks that the Kit
-  filled. The fill was read on the runtime and editor paths.
 - The extra offsets in the lookup and the two conditions that force level 0 (which modes they are).
 - That the value read as the radius is the world bounding-sphere radius, and what the engine builds it from (the
   visible meshes alone, or also the bodies and the children).
