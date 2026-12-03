@@ -26,7 +26,6 @@ public class TrollBruteForceMissionBehavior : MissionLogic
     private readonly HashSet<string> _loggedErrors = new();
     private readonly CreatureTreeTracker _tracker;
     private readonly TrollFormationSpacingTracker _spacing;
-    private readonly TrollClipTrace _clips;
     private readonly TrollPresence _presence;
     private bool _initialized;
     private bool _treesAdded;
@@ -38,7 +37,6 @@ public class TrollBruteForceMissionBehavior : MissionLogic
         _tracker = new CreatureTreeTracker(TreeName, "[TrollBruteForce]",
             a => _service.IsBruteForceTroll(a.Monster?.StringId), _logger);
         _spacing = new TrollFormationSpacingTracker(_service, _logger);
-        _clips = new TrollClipTrace(_service, _logger);
         _presence = new TrollPresence(_service, _logger);
     }
 
@@ -89,10 +87,7 @@ public class TrollBruteForceMissionBehavior : MissionLogic
 
             _tracker.PruneDead();
             if (_presence.Seen)
-            {
                 _spacing.Tick(Mission.Current);
-                _clips.Tick(Mission.Current);   // diagnostic last: a throw here must not skip the spacing
-            }
         }
         catch (Exception ex)
         {
@@ -118,7 +113,6 @@ public class TrollBruteForceMissionBehavior : MissionLogic
                 $"{_tracker.AliveCount} troll(s) alive at end");
         _tracker.Clear();
         _spacing.Clear();
-        _clips.Clear();
         _presence.Clear();
         _loggedErrors.Clear();
         base.OnRemoveBehavior();

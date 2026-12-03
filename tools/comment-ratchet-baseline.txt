@@ -416,7 +416,7 @@ Main/Features/AdvancedCombat/SpatialGrid.cs	25
 Main/Features/AdvancedStartOptions/CampaignStartOptionsScreen.cs	9
 Main/Features/AdvancedStartOptions/TaomStartOptionsProvider.cs	18
 Main/Features/AiPartySize/AiPartyScalingSettingsProvider.cs	1
-Main/Features/AiPartySize/AiPartySizeService.cs	63
+Main/Features/AiPartySize/AiPartySizeService.cs	59
 Main/Features/AiPartySize/AiPartySizeSettingsWatcher.cs	5
 Main/Features/AiPartySize/Cheats/AiFoodReliefReport.cs	1
 Main/Features/AiPartySize/Cheats/AiPartySizeCheats.cs	5
@@ -646,7 +646,7 @@ Main/Features/CareerSystem/CareerCreationHandler.cs	2
 Main/Features/CareerSystem/CareerDataService.cs	2
 Main/Features/CareerSystem/CareerLifecycleService.cs	16
 Main/Features/CareerSystem/CareerPassiveMath.cs	5
-Main/Features/CareerSystem/CareerPassiveService.cs	80
+Main/Features/CareerSystem/CareerPassiveService.cs	70
 Main/Features/CareerSystem/CareerPerkMissionBehavior.cs	41
 Main/Features/CareerSystem/CareerPersistenceBehavior.cs	19
 Main/Features/CareerSystem/CareerQuestConfigProvider.cs	6
@@ -1290,7 +1290,7 @@ Main/Features/HeroAbilities/Hooks/HeroAbilityCaster.cs	13
 Main/Features/HeroAbilities/Hooks/HeroAbilityChecks.cs	5
 Main/Features/HeroAbilities/Hooks/HeroAbilityHost.cs	16
 Main/Features/HeroAbilities/Hooks/HeroArrowKills.cs	4
-Main/Features/HeroAbilities/Hooks/HeroCombatLogic.cs	6
+Main/Features/HeroAbilities/Hooks/HeroCombatLogic.cs	7
 Main/Features/HeroAbilities/Hooks/HeroKeepDistance.cs	11
 Main/Features/HeroAbilities/Hooks/HeroMissileQueue.cs	9
 Main/Features/HeroAbilities/Hooks/HeroMultiShotRunner.cs	7
@@ -1774,7 +1774,7 @@ Main/Features/SaveLoadDiagnostics/Hooks/ArchiveDeserializer_LoadFrom_Patch.cs	7
 Main/Features/SaveLoadDiagnostics/Hooks/CampaignBehaviorDataStore_LoadBehaviorData_Patch.cs	9
 Main/Features/SaveLoadDiagnostics/Hooks/CampaignBehaviorManager_LoadBehaviorData_Patch.cs	3
 Main/Features/SaveLoadDiagnostics/Hooks/ContainerHeaderLoadData_GetObjectTypeDefinition_Patch.cs	5
-Main/Features/SaveLoadDiagnostics/Hooks/ContainerLoadData_Fill_Patch.cs	13
+Main/Features/SaveLoadDiagnostics/Hooks/ContainerLoadData_Fill_Patch.cs	14
 Main/Features/SaveLoadDiagnostics/Hooks/FileDriver_Save_Patch.cs	9
 Main/Features/SaveLoadDiagnostics/Hooks/HeaderLoadData_Readers_Patch.cs	8
 Main/Features/SaveLoadDiagnostics/Hooks/LoadContext_CreateLoadData_Patch.cs	8
@@ -2014,9 +2014,8 @@ Main/Features/TrollBruteForce/BehaviorTreeElements/BruteForceTask.cs	1
 Main/Features/TrollBruteForce/Hooks/BruteForceRing.cs	6
 Main/Features/TrollBruteForce/TrollBruteForceBehaviorTree.cs	5
 Main/Features/TrollBruteForce/TrollBruteForceIoC.cs	1
-Main/Features/TrollBruteForce/TrollBruteForceMissionBehavior.cs	5
+Main/Features/TrollBruteForce/TrollBruteForceMissionBehavior.cs	4
 Main/Features/TrollBruteForce/TrollBruteForceService.cs	5
-Main/Features/TrollBruteForce/TrollClipLog.cs	4
 Main/Features/TrollBruteForce/TrollFormationSpacingStore.cs	4
 Main/Features/TrollBruteForce/TrollFormationSpacingTracker.cs	8
 Main/Features/TrollBruteForce/TrollPresence.cs	1
@@ -2057,8 +2056,6 @@ Main/Features/TroopRoles/Hooks/SwayRunner.cs	1
 Main/Features/TroopWeight/Cheats/TroopWeightCheats.cs	7
 Main/Features/TroopWeight/Diagnostics/TroopCountDiagnosticsBehavior.cs	5
 Main/Features/TroopWeight/Diagnostics/TroopCountDiagnosticsFormatter.cs	2
-Main/Features/TroopWeight/Diagnostics/TroopRoster_AddToCountsAtIndex_Patch.cs	19
-Main/Features/TroopWeight/Diagnostics/TroopRoster_SetElementNumber_Patch.cs	7
 Main/Features/TroopWeight/Hooks/CampaignUIHelper_GetMainPartyHealthTooltip_Patch.cs	4
 Main/Features/TroopWeight/Hooks/ClanPartyItemVM_UpdateProperties_Patch.cs	8
 Main/Features/TroopWeight/Hooks/PartyCharacterVM_RefreshValues_Patch.cs	3
@@ -2073,7 +2070,7 @@ Main/Features/TroopWeight/Hooks/TroopWeightTransferHook.cs	5
 Main/Features/TroopWeight/TroopTransferPlanning.cs	3
 Main/Features/TroopWeight/TroopWeightDisplay.cs	1
 Main/Features/TroopWeight/TroopWeightIoC.cs	12
-Main/Features/TroopWeight/TroopWeightService.cs	58
+Main/Features/TroopWeight/TroopWeightService.cs	52
 Main/Features/TroopWeight/TroopWeightSettingsProvider.cs	1
 Main/Features/TroopWeight/TroopWeightXmlLoader.cs	5
 Main/Features/UncapturableHeroes/Hooks/Hero_CanBecomePrisoner_Patch.cs	13
@@ -2165,4 +2162,4 @@ Main/SceneScripts/Roads/RoadTriangle.cs	4
 Main/SceneScripts/Roads/StepCurveEvaluator.cs	4
 Main/SceneScripts/Roads/StepCurveParser.cs	4
 Main/SceneScripts/Roads/StepKey.cs	4
-Main/SubModule.cs	984
+Main/SubModule.cs	982

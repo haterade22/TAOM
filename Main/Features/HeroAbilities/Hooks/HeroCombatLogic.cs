@@ -65,15 +65,17 @@ public sealed class HeroCombatLogic : MissionLogic
         base.OnScoreHit(affectedAgent, affectorAgent, attackerWeapon, isBlocked, isSiegeEngineHit, in blow, in collisionData, damagedHp, hitDistance, shotDifficulty);
         if (!_any || _disabled || affectedAgent == null || isBlocked || !(damagedHp >= 0.5f))
             return;
-        var damage = (int)Math.Round(damagedHp);
-        var onEnemy = affectorAgent != null && affectedAgent.IsHuman && IsEnemy(affectorAgent, affectedAgent);
-        _deferred.RunOrDefer("HeroCombatLogic.OnScoreHit", () =>
-        {
-            if (onEnemy)
-                _ledger.Dealt(affectorAgent!, damage);
-            _ledger.Taken(affectedAgent, damage);
-        });
+        if (_ledger.Of(affectedAgent) == null && _ledger.Of(affectorAgent) == null) return;
+        Tally(affectedAgent, affectorAgent, (int)Math.Round(damagedHp), affectorAgent != null && affectedAgent.IsHuman && IsEnemy(affectorAgent, affectedAgent));
     }
+
+    // Its own method: a lambda in OnScoreHit creates its closure on entry, for every hit of the battle.
+    private void Tally(Agent victim, Agent? attacker, int damage, bool onEnemy) => _deferred.RunOrDefer("HeroCombatLogic.OnScoreHit", () =>
+    {
+        if (onEnemy)
+            _ledger.Dealt(attacker!, damage);
+        _ledger.Taken(victim, damage);
+    });
 
     public override void OnAgentRemoved(Agent affectedAgent, Agent affectorAgent, AgentState agentState, KillingBlow blow)
     {

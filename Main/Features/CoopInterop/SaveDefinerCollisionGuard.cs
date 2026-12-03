@@ -102,8 +102,10 @@ public static class SaveDefinerCollisionGuard
             return records;
         }
 
+        var definerAssembly = definerBase.Assembly;
         foreach (var assembly in AppDomain.CurrentDomain.GetAssemblies())
         {
+            if (!ShouldScanAssembly(assembly, definerAssembly)) continue;
             // A half-loaded assembly throws on GetTypes(): keep the types that did load.
             Type[] types;
             try { types = assembly.GetTypes(); }
@@ -132,6 +134,20 @@ public static class SaveDefinerCollisionGuard
         }
 
         return records;
+    }
+
+    internal static bool ShouldScanAssembly(Assembly assembly, Assembly definerAssembly)
+    {
+        if (assembly.IsDynamic) return false;
+        if (assembly == definerAssembly) return true;
+        var definerName = SafeAssemblyName(definerAssembly);
+        if (string.Equals(SafeAssemblyName(assembly), definerName, StringComparison.OrdinalIgnoreCase)) return true;
+        try
+        {
+            return assembly.GetReferencedAssemblies()
+                .Any(r => string.Equals(r.Name, definerName, StringComparison.OrdinalIgnoreCase));
+        }
+        catch { return false; }
     }
 
     private static Type? SafeGetType(Assembly assembly, string fullName)

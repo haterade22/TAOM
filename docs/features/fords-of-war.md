@@ -60,7 +60,7 @@ Mike parked the mode on 2026-11-10 to work on other features. Everything below i
   the agent tick and the Controller setter changes the agent's component list.
   - **Who can be taken** (`FordsAgentControl.Takeable`): a person of the commander's own side who stands in a formation
     and is on foot or on a horse, camel or mule. Left out: tower gunners (no formation), seated howdah and mumak crew (the
-    seat teleports them each frame), trolls (their release and blocked clips have never run in a logged battle, see
+    seat teleports them each frame), trolls (their full release and blocked clips are not yet proven in a battle, see
     [troll-race.md](troll-race.md)), riders of any other creature (a behavior tree drives the creature), and a soldier
     in flight or fading out. Mike asked for "a person", so this first version keeps creatures out. A controlled soldier
     can still walk to a loose warg and mount it. A warg rage could turn vanilla's controller off, so `FordsAgentControl.Take` turns it back on; no warg rages in a match since 2026-11-07, so this is now a guard only.

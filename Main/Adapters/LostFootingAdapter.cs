@@ -25,9 +25,9 @@ namespace TAOM.Adapters;
 /// </summary>
 public sealed class LostFootingAdapter : ILostFootingAdapter
 {
-    // Under this speed (m/s), or off the mesh, an agent gets the costly reads: the water level, its goal and its formation
-    // spot. A moving agent cannot be stranded, so it costs two native reads only. GetOrderPositionOfUnit also prints a
-    // warning for a charge order with no valid position, which this keeps rare.
+    // Under this speed (m/s), or off the mesh, an agent gets the costly reads: the water level and, in the water mode, its
+    // goal and its formation spot. A moving agent cannot be stranded, so it costs two native reads only.
+    // GetOrderPositionOfUnit also prints a warning for a charge order with no valid position, which this keeps rare.
     private const float SlowEnoughToReadMore = 2f;
 
     public SceneFacts ReadScene()
@@ -91,10 +91,13 @@ public sealed class LostFootingAdapter : ILostFootingAdapter
         if (speed < SlowEnoughToReadMore || probe.FaceMiss)
         {
             probe.WaterLevelHere = mission.GetWaterLevelAtPosition(position.AsVec2, true);
-            var destination = agent.GetAIMoveDestination();
-            probe.DistToDestination = destination.IsValid ? Distance(position.AsVec2, destination.AsVec2) : float.NaN;
-            var order = agent.Formation?.GetOrderPositionOfUnit(agent) ?? WorldPosition.Invalid;
-            probe.DistToFormation = order.IsValid ? Distance(position.AsVec2, order.AsVec2) : float.NaN;
+            if (probe.InWaterMode)
+            {
+                var destination = agent.GetAIMoveDestination();
+                probe.DistToDestination = destination.IsValid ? Distance(position.AsVec2, destination.AsVec2) : float.NaN;
+                var order = agent.Formation?.GetOrderPositionOfUnit(agent) ?? WorldPosition.Invalid;
+                probe.DistToFormation = order.IsValid ? Distance(position.AsVec2, order.AsVec2) : float.NaN;
+            }
         }
 
         return probe;
