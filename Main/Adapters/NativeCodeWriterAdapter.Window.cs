@@ -115,7 +115,7 @@ public sealed partial class NativeCodeWriterAdapter
                 return;
             }
 
-            if (Debugger.IsAttached || IsDebuggerPresent() != 0)
+            if (Debugger.IsAttached)
             {
                 s.Result = NativeBarrierResult.DebuggerAttached;
                 return;

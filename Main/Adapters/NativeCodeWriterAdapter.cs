@@ -175,8 +175,6 @@ public sealed partial class NativeCodeWriterAdapter : INativeCodeWriterAdapter
     {
         if (Debugger.IsAttached)
             return "a managed debugger is attached";
-        if (NativeCodeWriterNative.IsDebuggerPresent() != 0)
-            return "a native debugger is attached";
 
         var s = new State
         {
@@ -249,7 +247,6 @@ public sealed partial class NativeCodeWriterAdapter : INativeCodeWriterAdapter
         var self = new IntPtr(-2);
         var aux = new IntPtr(s.Aux);
         NativeCodeWriterNative.GetCurrentThreadId();
-        NativeCodeWriterNative.IsDebuggerPresent();
         NativeCodeWriterNative.GetCurrentThreadStackLimits(out _, out _);
         NativeCodeWriterNative.ReadProcessMemoryTo(s.Process, aux, aux, new IntPtr(8), IntPtr.Zero);
         NativeCodeWriterNative.WriteProcessMemory(s.Process, aux, aux, new IntPtr(8), IntPtr.Zero);

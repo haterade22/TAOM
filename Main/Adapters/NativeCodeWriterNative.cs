@@ -17,10 +17,6 @@ internal static class NativeCodeWriterNative
     [DllImport("kernel32", ExactSpelling = true)]
     internal static extern IntPtr GetCurrentProcess();
 
-    /// <summary>Non-zero when a native (or mixed) debugger is attached; <c>Debugger.IsAttached</c> sees only a managed one.</summary>
-    [DllImport("kernel32", ExactSpelling = true)]
-    internal static extern int IsDebuggerPresent();
-
     [DllImport("kernel32", ExactSpelling = true)]
     internal static extern uint GetCurrentThreadId();
 

@@ -587,7 +587,7 @@ The acceptance rule is [perf-method.md](../ai-includes/perf-method.md) section 8
 | Frame with slowed mounts | each frame | one pass over them (an array read and a compare each) until two of them needed an update; a stat update of a mount is 2.0 microseconds, 2.5 at the 95th percentile (the slow probe) | 2 updates, about 5 microseconds a frame |
 | Frame with a cart on the field | each frame | two carts look, or the share that keeps 5 looks a second for each: each look reads the position of every man on foot of the enemy teams through the engine's pointer (no native call, six compares a man), and asks the engine only about the men inside the box; UNMEASURED, about 5 to 10 microseconds a cart with 1,000 enemies (ESTIMATE) | 2 carts, 4 blows |
 | Frame, nobody hit and nobody who pays | each frame | one clock write, a few reads | n/a |
-| Frame with work | each frame | the inbox, and one pass each over the men who bleed and the men who are shaken; for each man at most once a second one health write, or one morale read, one loss (model, career, race, role) and one morale write | 2,048 agent indices |
+| Frame with work | each frame | the inbox, and one pass each over the men who bleed and the men who are shaken; for each man at most once a second one health write, or one morale read, one loss (model, career, race, role) and one morale write | the agents alive, at most 32,768 indices |
 
 Nothing allocates after the process has made its tables (about 260 KB, once):
 `HitFrameAndRead_AllocateNothing` measures it. No path recalculates a man's stats; the slow recalculates a mount's.

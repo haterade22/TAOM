@@ -42,7 +42,7 @@ public sealed class AgentCapacityEnvironmentAdapter : IAgentCapacityEnvironmentA
 
     public void ShowInquiry(string title, string text) =>
         InformationManager.ShowInquiry(new InquiryData(new TextObject(title).ToString(), new TextObject(text).ToString(),
-            true, false, GameTexts.FindText("str_ok").ToString(), string.Empty, null, null), pauseGameActiveState: true);
+            true, false, new TextObject("{=yS7PvrTD}OK").ToString(), string.Empty, null, null), pauseGameActiveState: true);
 
     /// <summary>
     /// The box only returns (the engine's own pattern follows it with an abort, Module.cs after "Error while loading"), so the

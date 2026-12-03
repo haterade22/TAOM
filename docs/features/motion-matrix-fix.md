@@ -71,8 +71,8 @@ compared 15,360 states of old and new code (256 flag bytes, six view flags, ten 
 `MotionMatrixFixModule` (a `TaomFeatureModule`, no Harmony patch) installs in `OnPhase(MainMenu)`. MCM settings are null in
 `OnSubModuleLoad`, and the engine joins all mesh registration of a frame before the next application tick, which this hook runs inside,
 so no thread is inside the patched bytes while they change. It reuses `ISkeletonBufferMemoryAdapter` (`GetModuleBase`, `Read`, `PatchCode`;
-the one file that writes native memory), `PeSectionTable` and `EngineSignatureCache`. A new adapter would be a second file that writes
-engine memory, which `NativeWriteCode_LivesInOneAdapterFileOnly` forbids.
+one of the adapter files that write native memory), `PeSectionTable` and `EngineSignatureCache`. A new adapter would be one more file that writes
+engine memory, which `NativeWriteCode_LivesInTheWriterAdapterFilesOnly` refuses until it is on its list.
 
 **The install** (`MotionMatrixFixService.Install`) runs once, never throws, and routes every exit through one helper that writes both a
 `[MotionMatrix]` line and an `IOutcomeLog` check line (`taom.motion-matrix.install`, key `""`, manifest `tools/ingame_checks/1707.toml`):
@@ -167,7 +167,7 @@ presentation setting: it changes how this client draws, never what is simulated)
 - `MotionMatrixFixWiringTests`: listed once, installs only at MainMenu, shares one memory adapter and cache with the skeleton buffer
   module in either registration order, the toggle (default off, restart, hint text, MCM read-through via `CountingMcm`), co-op relevance,
   module strings registration, and that the feature folder holds no native call. The repo-wide pin on native writes is
-  `SkeletonBufferWiringTests.NativeWriteCode_LivesInOneAdapterFileOnly`.
+  `SkeletonBufferWiringTests.NativeWriteCode_LivesInTheWriterAdapterFilesOnly`.
 
 ## How to verify in game
 

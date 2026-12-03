@@ -76,7 +76,7 @@ public sealed class TroopRoleRuntime
 
     /// <summary>
     /// The poisoned victims (#1652 slice 9): the hit callback posts into it from any thread, the poison runner moves the hits in and lowers health on the main thread.
-    /// Allocated once per process (about 18 KB: 128 entries, 2048 index slots, two arrays of 128 hits); <see cref="Clear"/> empties it and lets every agent go.
+    /// Allocated once per process (about 140 KB: 128 entries, 32,768 index slots, two arrays of 128 hits); <see cref="Clear"/> empties it and lets every agent go.
     /// </summary>
     public PoisonStore<Agent> Poison { get; } = new PoisonStore<Agent>();
 

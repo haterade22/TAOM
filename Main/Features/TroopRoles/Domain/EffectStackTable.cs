@@ -7,8 +7,8 @@ namespace TAOM.Features.TroopRoles.Domain;
 /// The stacks of one role effect (#1690, docs/features/role-effects.md): one value for each victim. A hit adds its step up to its own cap and refreshes the time.
 /// A hit whose cap is under the value already there never raises or lowers it. It keeps the stack alive when its cap is at least <see cref="KeepsFrom"/> of the value, and changes nothing below that: a weak source does not
 /// keep a strong stack alive. The whole stack goes when its time runs out. The main thread is the only writer; the damage thread reads the
-/// armour stack with a few array reads, no lock and no allocation. The slot rule is <see cref="AuraBoostTable{TKey}"/>'s: keyed by the engine's agent index, which is
-/// at most 2046, beside the agent object, because the engine hands an index on, with a version that is odd while a write is in flight.
+/// armour stack with a few array reads, no lock and no allocation. The slot rule is <see cref="AuraBoostTable{TKey}"/>'s: keyed by the engine's agent index
+/// beside the agent object, because the engine hands an index on, with a version that is odd while a write is in flight.
 /// </summary>
 public sealed class EffectStackTable<TAgent>
     where TAgent : class

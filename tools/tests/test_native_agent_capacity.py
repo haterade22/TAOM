@@ -14,6 +14,7 @@ import struct
 import sys
 import tempfile
 import unittest
+import unittest.mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 TOOL_DIR = os.path.join(os.path.dirname(HERE), "native_agent_capacity")
@@ -493,9 +494,10 @@ class MethodsPathTests(unittest.TestCase):
                 os.environ["TAOM_ENGINE_METHODS"] = old
 
     def test_default_name_carries_the_dll_key(self):
-        os.environ.pop("TAOM_ENGINE_METHODS", None)
-        self.assertEqual(os.path.join("D", "Win64_Shipping_Client-abc.engine-methods.json"),
-                         ML.methods_path("abc", "D"))
+        with unittest.mock.patch.dict(os.environ):
+            os.environ.pop("TAOM_ENGINE_METHODS", None)
+            self.assertEqual(os.path.join("D", "Win64_Shipping_Client-abc.engine-methods.json"),
+                             ML.methods_path("abc", "D"))
 
 
 RESOURCE = os.path.join(os.path.dirname(os.path.dirname(HERE)), "Main", "_Module", "ModuleData", "agent_capacity",

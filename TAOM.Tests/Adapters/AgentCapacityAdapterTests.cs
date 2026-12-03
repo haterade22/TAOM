@@ -226,6 +226,25 @@ public class AgentCapacityAdapterTests
     }
 
     [TestMethod]
+    [DataRow("NativeCodeWriterAdapter.cs")]
+    [DataRow("NativeCodeWriterAdapter.Window.cs")]
+    [DataRow("NativeCodeWriterNative.cs")]
+    public void Writer_NeverAsksForANativeDebugger_TheEnginesWatchdogIsOneOnEveryNormalLaunch(string file)
+    {
+        var source = Source(file);
+
+        Assert.IsFalse(source.Contains("IsDebuggerPresent") || source.Contains("CheckRemoteDebuggerPresent"),
+            "Watchdog.exe attaches with DebugActiveProcess before the main menu, so this check refuses on every launch");
+    }
+
+    [TestMethod]
+    public void Environment_Notice_AsksNoGameTexts_TheyAreNullBeforeTheFirstGame()
+    {
+        Assert.IsFalse(Source("AgentCapacityEnvironmentAdapter.cs").Contains("GameTexts."),
+            "Game.Initialize fills GameTexts, and the notice shows only while no Game exists");
+    }
+
+    [TestMethod]
     public void Writer_EveryPInvokeTheWindowUses_IsCalledOnceBeforeTheWindowOpens()
     {
         var window = Source("NativeCodeWriterAdapter.Window.cs");

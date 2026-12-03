@@ -100,7 +100,6 @@ public class AgentCapacityApplyServiceTests
         Assert.AreEqual(0, w.Writer.Touched, "no writer call");
         Assert.AreEqual(0, w.Image.FileReads, "no file read");
         Assert.AreEqual(0, w.Environment.PropertyReads, "no managed read");
-        w.Settings.ReceivedWithAnyArgs();
     }
 
     [DataTestMethod]

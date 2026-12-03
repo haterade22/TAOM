@@ -182,7 +182,7 @@ def main():
         first = first or g
     entry = build_entry(first)
     verify_entry(entry, first["L"], generated)
-    if a.golden_dir:
+    if a.golden_dir and not a.check:
         write_goldens(a.golden_dir, first["img"], generated)
     builds = []
     if os.path.exists(a.out):
@@ -190,6 +190,9 @@ def main():
             builds = [b for b in json.load(f)["builds"] if b["sha256"] != entry["sha256"]]
     builds = sorted(builds + [entry], key=lambda b: b["sha256"])
     text = render(builds)
+    if a.check and not os.path.exists(a.out):
+        print(f"no resource at {a.out}")
+        sys.exit(1)
     if a.check:
         with open(a.out, encoding="utf-8", newline="") as f:
             same = f.read().replace("\r\n", "\n") == text

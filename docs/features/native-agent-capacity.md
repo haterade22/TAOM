@@ -49,9 +49,15 @@ Anything outside these rules is a review item. A person reads it and records `pa
 
 ### How a failed apply ends
 
-The apply service logs one outcome line and never throws. A window that stops before its first write (another thread busy in a patched function, a thread error, a timeout) is tried again, 5 attempts 10 ms apart. Three results are not tried again: a no-GC region that another thread's allocation ended (the writer's prepare step is not redone), a managed or native debugger attached when the window opened (`reason=debugger`), and too many threads. A throw after the first write of an attempt has started counts as poisoned, not as a thread error. A write that fails half way is rolled back, or completed (rolled forward) and verified; each has its own outcome line.
+The apply service logs one outcome line and never throws. A window that stops before its first write (another thread busy in a patched function, a thread error, a timeout) is tried again, 5 attempts 10 ms apart. Three results are not tried again: a no-GC region that another thread's allocation ended (the writer's prepare step is not redone), a managed debugger attached when the window opened (`reason=debugger`), and too many threads. A throw after the first write of an attempt has started counts as poisoned, not as a thread error. A write that fails half way is rolled back, or completed (rolled forward) and verified; each has its own outcome line.
 
 The breaker marker is written before the first window and removed after the first call into the patched engine code has returned and read N, so a hang or crash in between leaves it. It also stays when that check reads another value (`managed-mismatch`) or anything throws after the window opened. The next launch then skips the change with a one-button notice, and the launch after that tries again. A poisoned engine (a failed write that could be neither rolled back nor forward) shows the exit box, detaches the engine's watchdog by name when it exists, and ends the process. The exit runs in a `finally`: a throw in the log line, the outcome, the writer's release or the box itself does not stop it. It keeps the marker on purpose: the next launch takes the breaker skip and shows its notice instead of running the same change into the same state.
+
+### The engine's Watchdog is a native debugger
+
+On a launch without `no_watchdog` the engine starts `Watchdog.exe`, which attaches with `DebugActiveProcess` before the main menu. `IsDebuggerPresent` is therefore true on every normal launch, and a writer that refuses on it never writes. Only a managed debugger (`Debugger.IsAttached`) stops the window. A breakpoint that a native debugger has set in a patched site changes that site's bytes, and the byte check refuses. `Writer_NeverAsksForANativeDebugger_TheEnginesWatchdogIsOneOnEveryNormalLaunch` keeps the check out.
+
+The notice after a failed launch shows while no `Game` exists, so its button text is a `TextObject`: `GameTexts` is null until the first `Game` starts.
 
 ### Residual risk: a collection while threads are held
 
@@ -61,13 +67,17 @@ The window suspends other threads one at a time, managed ones included. If anoth
 
 N is a multiple of 120 (8 for 16-byte alignment, 3 and 10 for two unrolled loops) and at most 32,760 (16-bit link tables). The Mission grows by 8,330 bytes per added slot (35 MB at 4,080, 69 MB at 8,160, 103 MB at 12,240, 137 MB at 16,320, 171 MB at 20,400; vanilla 18 MB). At 20,400 the largest new value is the allocation size, 171,308,144, well inside the signed 32-bit displacements and the 32-bit allocation size; the agent id compression row grows from 11 to 15 bits (14 at 12,240 and 16,320). `Plan_HighestCapacity_StillFitsEveryField` plans 32,760 against every field width. The agent id compression row changes the wire format, so the patch is single player only.
 
+### TAOM's own tables by agent index
+
+An agent index is below the slot count, so a TAOM table keyed by it must cover the highest choice. The troop role tables (auras, role effects, poison) take their size from `AuraBoostTable.AgentIndexBits` (15 bits, 32,768 slots); they held 2,048 until this feature, and every soldier above that would have lost his auras and effects in silence. `AuraBoostTableTests.Slots_CoverEveryAgentIndexOfEveryHostSizeLimit` fails when a new choice passes the tables. The other readers of the count (Large Battles, the Fords, the arena waves, the howdah and mumakil crews) ask the engine live.
+
 ### Resource format
 
-`native_agent_sites.json`, one entry per DLL build, keyed by `sha256`, with the file size, PE timestamp and `SizeOfImage`, the layout numbers, the patched functions' `.pdata` ranges, and one row per site: `rva`, field offset `off`, width `w`, the whole instruction (or data row) bytes `bytes`, the old field value `old`, an `op` that says how the new value follows from N, and `sg` when the field is signed. Ops: `alloc`, `remap` (frame and scale), `count` (delta, and a scale of 1, 2, 4 or 8 that defaults to 1), `div` (k), `compMax` and `compBits`. The C# plan evaluates the ops from the layout, so one resource serves every N. Regenerate it with `tools/native_agent_capacity/emit_resource.py`; the generator's own output at every offered capacity is the golden data for the C# tests.
+`native_agent_sites.json`, one entry per DLL build, keyed by `sha256`, with the file size, PE timestamp and `SizeOfImage`, the layout numbers, the patched functions' `.pdata` ranges, and one row per site: `rva`, field offset `off`, width `w`, the whole instruction (or data row) bytes `b`, the old field value `old`, an `op` that says how the new value follows from N, and `sg` when the field is signed. Ops: `alloc`, `remap` (frame and scale), `count` (delta, and a scale of 1, 2, 4 or 8 that defaults to 1), `div` (k), `compMax` and `compBits`. The C# plan evaluates the ops from the layout, so one resource serves every N. Regenerate it with `tools/native_agent_capacity/emit_resource.py`; the generator's own output at every offered capacity is the golden data for the C# tests.
 
 ## Configuration
 
-One MCM setting, Host Size Limit (see "Setting and in-game check"). It is not part of the co-op settings fingerprint: the apply service stands down whenever a co-op module is active, so `CoopSettingsRelevance` lists it with the player-local settings.
+One MCM setting, Host Size Limit (see "Setting and in-game check"). It is not part of the co-op settings fingerprint: the apply service stands down whenever a co-op module is active, so `CoopSettingsRelevance` excludes it.
 
 ## Key Files
 
@@ -125,7 +135,7 @@ Still to check in game: a Custom Battle above 2,048 soldiers, a battle at 20,400
 
 ## Unverified
 
-- Agent-indexed fixed-size structures outside the Mission object (none found by constants or masks; not provable statically).
+- Agent-indexed fixed-size structures outside the Mission object in the engine (none found by constants or masks; not provable statically).
 - Native per-agent resources with their own pools (physics, ragdolls, sounds, AI).
 - Five other 11-bit compression rows (`0xAE27F8`, `0xAE4340`, `0xAE4428`, `0xAE4808`, `0xAE4870`): kept, meaning unknown, multiplayer only.
 - Everything at runtime: no in-game test has run.
@@ -133,6 +143,8 @@ Still to check in game: a Custom Battle above 2,048 soldiers, a battle at 20,400
 
 ## Changelog
 
+- 2026-12-03: the native debugger check is gone (the engine's Watchdog made it refuse on every normal launch) and the notice after a failed launch no longer throws.
+- 2026-12-03: the troop role tables cover every choice (they refused an agent index of 2,048 or more); the hint names the Skeleton Buffer Guard.
 - 2026-11-30: review fixes: the two 8C agent buffers in 0x5b0440 grow with N (they overflowed above 2,040 matching agents); the generator refuses a `patch` it cannot write and sends 2C, 8C and non-flag 2048 sites in Mission code to review.
 - 2026-11-29: three more choices, 12,240, 16,320 and 20,400, after 8,160 (saved indexes keep their N); the generator checks them and writes their golden files; the hint gives the memory per choice and warns about processor time.
 - 2026-11-28: the module, the setting (Battle Size, Host Size Limit), its provider and the 6,120 golden file; the player texts are keys with rows in a patch for the strings file.
