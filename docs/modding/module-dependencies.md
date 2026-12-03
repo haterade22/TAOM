@@ -933,7 +933,7 @@ were added (a later manifest edit moves them again).
 
 - [dr3-maintenance.md](../migration/dr3-maintenance.md): the maintenance manual this chapter distils;
   categories, scenarios, the stub rule, the shields and the file inventory.
-- [release-process.md](../reference/release-process.md): the three version fields and the release
+- [release-process.md](../reference/release-process.md): the version fields and the release
   sequence.
 - [coop-interop.md](../features/coop-interop.md): the load-order reasoning, the assembly-resolution
   table and the four coupled edits.
