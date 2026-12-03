@@ -69,7 +69,7 @@ public class ElkAttackServiceTests
 
     // ------------------------------------------------------------------ IsOffCooldown
 
-    private static readonly DateTime Now = new(2026, 9, 22, 22, 0, 0);
+    private const float Now = 1000f;
 
     [TestMethod]
     public void IsOffCooldown_NeverFired_ReturnsTrue()
@@ -81,21 +81,21 @@ public class ElkAttackServiceTests
 
     [TestMethod]
     public void IsOffCooldown_PartiallyElapsed_ReturnsFalse()
-        => Assert.IsFalse(_sut.IsOffCooldown(lastFired: Now.AddSeconds(-5), now: Now, cooldownSeconds: ElkConfig.AttackCooldownSeconds));
+        => Assert.IsFalse(_sut.IsOffCooldown(lastFired: Now - 5, now: Now, cooldownSeconds: ElkConfig.AttackCooldownSeconds));
 
     [TestMethod]
     public void IsOffCooldown_ExactlyAtCooldown_ReturnsTrue()
         // Inclusive ">= cooldown": the charge becomes available the moment the window closes.
-        => Assert.IsTrue(_sut.IsOffCooldown(lastFired: Now.AddSeconds(-ElkConfig.AttackCooldownSeconds), now: Now, cooldownSeconds: ElkConfig.AttackCooldownSeconds));
+        => Assert.IsTrue(_sut.IsOffCooldown(lastFired: Now - (float)ElkConfig.AttackCooldownSeconds, now: Now, cooldownSeconds: ElkConfig.AttackCooldownSeconds));
 
     [TestMethod]
     public void IsOffCooldown_FullyElapsed_ReturnsTrue()
-        => Assert.IsTrue(_sut.IsOffCooldown(lastFired: Now.AddSeconds(-60), now: Now, cooldownSeconds: ElkConfig.AttackCooldownSeconds));
+        => Assert.IsTrue(_sut.IsOffCooldown(lastFired: Now - 60, now: Now, cooldownSeconds: ElkConfig.AttackCooldownSeconds));
 
     [TestMethod]
     public void IsOffCooldown_LastFiredInFuture_ReturnsFalse()
         // Clock skew or a bad stamp: a future lastFired reads as ON cooldown, not off.
-        => Assert.IsFalse(_sut.IsOffCooldown(lastFired: Now.AddSeconds(30), now: Now, cooldownSeconds: ElkConfig.AttackCooldownSeconds));
+        => Assert.IsFalse(_sut.IsOffCooldown(lastFired: Now + 30, now: Now, cooldownSeconds: ElkConfig.AttackCooldownSeconds));
 
     [TestMethod]
     public void AttackCooldown_FollowsTheWarRam()

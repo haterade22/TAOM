@@ -1,7 +1,10 @@
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.GameComponents;
+using TaleWorlds.CampaignSystem.Party;
 using TaleWorlds.CampaignSystem.Settlements;
 using TaleWorlds.Core;
+using TAOM.Features.CulturalFeats;
+using TAOM.Features.GarrisonStrength.Hooks;
 
 namespace TAOM.Features.BattleBalance.Models;
 
@@ -16,10 +19,12 @@ namespace TAOM.Features.BattleBalance.Models;
 public class TaomSettlementGarrisonModel : DefaultSettlementGarrisonModel
 {
     private readonly IBattleBalanceConfigProvider _configProvider;
+    private readonly GarrisonMusterLine _muster;
 
     public TaomSettlementGarrisonModel(IBattleBalanceConfigProvider configProvider)
     {
         _configProvider = configProvider;
+        _muster = IoC.Resolve<GarrisonMusterLine>();
     }
 
     public override ExplainedNumber CalculateBaseGarrisonChange(Settlement settlement, bool includeDescriptions = false)
@@ -28,6 +33,11 @@ public class TaomSettlementGarrisonModel : DefaultSettlementGarrisonModel
         var growth = GarrisonUpkeep.DailyGrowth(_configProvider?.GetConfig()?.SiegeDefence, settlement?.MapFaction?.Culture?.StringId);
         if (growth > 0f)
             result.Add(growth, GameTexts.FindText("str_culture"));
+        GarrisonLines.Levy(settlement, ref result);
+        _muster.Apply(settlement, ref result);
         return result;
     }
+
+    public override int FindNumberOfTroopsToTakeFromGarrison(MobileParty mobileParty, Settlement settlement, float defaultIdealGarrisonStrengthPerWalledCenter = 0f)
+        => GarrisonLines.TakeWish(base.FindNumberOfTroopsToTakeFromGarrison(mobileParty, settlement, defaultIdealGarrisonStrengthPerWalledCenter));
 }

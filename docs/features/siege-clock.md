@@ -70,16 +70,16 @@ The target is 60 bytes of IL, which the JIT may inline into a caller compiled be
 
 ### Numbers
 
-From a simulation of one siege hour by hour, run before the build on 2026-12-02 (`python tools/sim/siege_ai/siege_clock.py` reproduces the last column and the map medians below from the shipped config files; `settlement_values.py` prints the food-out days; `--check` exits 1 when a realm's castle siege outlasts its town siege or the map's median town siege leaves 35 to 50 days; `python tools/data_gates.py` runs `--check` when the food or siege numbers, the clans or the live map change; options for what-if runs are in the tool's docstring and `tools/README.md`). Conditions: besieger 1.2 times the defender's power, full store, no market food, unlimited besieger food and cohesion.
+From a simulation of one siege hour by hour, run before the build on 2026-12-02 (`python tools/sim/siege_ai/siege_clock.py` reproduces the cap, the food-out day, the last column and the map medians below from the shipped config files; `--check` exits 1 when a realm's castle siege outlasts its town siege or the map's median town siege leaves 35 to 50 days; `python tools/data_gates.py` runs `--check` when the food or siege numbers, the clans or the live map change; options for what-if runs are in the tool's docstring and `tools/README.md`). Conditions: besieger 1.2 times the defender's power, full store, full garrison (the size limit of the fort's rank and its owner's traits, [garrison-strength](garrison-strength.md)), no market food, unlimited besieger food and cohesion. The larger garrisons and the food divisor of 30 came together, so the sieges keep their length; a crown fort holds twice the men and starves earlier (Minas Tirith day 42, not 47), behind a stronger garrison.
 
 | Fort | Cap | Food out | Ends now | Ends with the levers |
 |---|---|---|---|---|
 | East Osgiliath (median Gondor town) | 1,500 | day 37 | day 6 | day 42 |
-| Minas Tirith | 1,700 | day 42 | day 6 | day 47 |
+| Minas Tirith | 1,700 | day 37 | day 6 | day 42 |
 | Edhellond (median Gondor castle) | 650 | day 22 | day 6 | day 27 |
-| Luglurag (small orc castle) | 550 | day 27 | day 6 | day 32 |
+| Luglurag (small orc castle) | 550 | day 26 | day 6 | day 31 |
 
-Strong besiegers still end sooner: 3.5 times the defender's power ends all four on day 2 or 3. Whole map: 100 towns end between day 33 and 61 (median 45); 180 castles between day 23 and 36 (median 26, 1 below the castle band). The garrisons of Blue Craig eat nothing (`UpkeepFreeGarrisons`), so its two towns end on day 55 (median) and its castles on day 33.
+Strong besiegers still end sooner: 3.5 times the defender's power ends all four on day 2 or 3. Whole map: 100 towns end between day 30 and 63 (median 46); 180 castles between day 21 and 39 (median 27). The garrisons of Blue Craig eat nothing (`UpkeepFreeGarrisons`), so its two towns end on day 55 (median) and its castles on day 33.
 
 ## Configuration
 

@@ -244,7 +244,7 @@ Run it from the checkout that holds the change, with no game running, after `pws
 package and its cache file in a module the game loads (step 1 of "How to verify in game"):
 
 ```
-python tools/run_command_trial.py --steps enter,mesh_probe --mesh-probe name1,name2 [--mesh-probe-absent name3]
+python tools/run_command_trial.py --steps enter,mesh_probe --mesh-probe name1,name2 [--mesh-probe-absent name3] [--mesh-probe-levels N] [--mesh-probe-min-levels M]
 ```
 
 `--mesh-probe` names the metameshes that must exist. `--mesh-probe-absent` names a control, a name no package defines, so
@@ -274,11 +274,80 @@ The line is `[SeatTrial] step=mesh_probe result=<PASS|FAIL> <facts>`:
 
 The step passes only when every name was found, one entity stands for each, the picture call
 returned, and no absent name was found. A failure starts with `reason=`, the first fact that failed, in this order:
-`no-names`, `bad-name`, `name-in-both-lists`, `mesh-missing`, `absent-name-found`, `entities`, `picture`.
+`no-names`, `bad-name`, `name-in-both-lists`, `mesh-missing`, `absent-name-found`, `levels`, `material`, `entities`, `picture`.
+`levels` and `material` read the level words and need a level flag; `bad-levels` stops the step before the lookups (see
+"One battle for every distance version").
 `mesh-missing` covers a metamesh with no mesh too: with `mayReturnNull` the native lookup
 (`IMetaMesh.CreateCopyFromName`, v1.5.7) gives null for it.
 A run that passes still needs a look at the picture: the step passes on a package that draws nothing (the third row of
 the table).
+
+### One battle for every distance version (levels)
+
+`--mesh-probe-levels N` (1 to 8) shows each found metamesh once for each of its authored levels, the lowest N of them, so one
+battle proves every level. `--mesh-probe-min-levels M` (1 to 8) fails the step when a name has fewer than M authored levels, and
+works without copies. `--mesh-probe-allow-default name[,name]` (repeatable) names the models that really use the engine's default
+material. All three need `--mesh-probe`, and each allowed name must be one of its names. With none of them the step, its line
+and its picture are as they were.
+
+```
+python tools/run_command_trial.py --steps enter,mesh_probe --mesh-probe gundabad_town,gondor_village_2 --mesh-probe-levels 8
+```
+
+**Authored levels.** The package loader (RVA 0x2AB0C0) gives each mesh one mask bit, `1 << its level`, and then calls the fill
+(RVA 0x2A0D60), which gives every level that has no mesh the meshes of the level before it, as extra higher bits. So the
+lowest set bit of a mask is the authored level of its mesh, and the authored levels of a metamesh are those lowest bits.
+`GetLodMaskForMeshAtIndex(i)` (RVA 0x4BAF60) reads the mask: the 4 bytes at +8 of the i-th 16-byte mesh entry, the field the draw
+loop tests with `mask & (1 << level)`. A package with the levels 0, 1, 2 and 5 holds the masks `0b1`, `0b10`, `0b11100` (filled
+to levels 3 and 4) and `0b100000`. One with the levels 0 and 5 holds `0b11111` and `0b100000`. One with the levels 1, 2 and 3
+holds `0b10`, `0b100` and `0b1000`, and nothing at level 0.
+
+**How copy k shows level k.** The copy is the metamesh with its lod bias set to k. `MetaMesh.SetLodBias(k)` writes the integer
+at offset 0x5c of the native metamesh (`IMetaMesh.SetLodBias`, RVA 0x4BAC90: `*(param_1 + 0x5c) = param_2`). The draw function
+(RVA 0x29DB40) adds that bias to the level of the entity, limits the sum to 0 to the number of levels minus 1, and draws the
+meshes whose mask holds that bit. Each copy's entity has its enforced maximum level set to 0
+(`GameEntity.SetEnforcedMaximumLodLevel(0)`, RVA 0x4B1ED0, writes the byte at +0x30e). The level of an entity is the smaller
+of its distance level and that byte (RVA 0x328E50), so it is 0 at any distance and at any Environment Detail
+([static-mesh-lod-selection.md](../reference/engine/static-mesh-lod-selection.md)), and the level a copy shows is its bias.
+`IGameEntity.AddMultiMesh` links the metamesh object to the entity and does not clone it, so the bias set before it is the one
+the draw reads.
+
+**Where the copies stand.** One row for each name, the rows one above the other along the camera's own up axis (the viewer's
+right crossed with the camera's look, so the rows stay in the picture although the Seat looks down), the first name on top, each
+row centred. A kept soldier is ignored in this mode: the row stands along the camera's look. Each copy is scaled so that its
+largest side is 2 m (a map icon model is 0.5 m to 60 m wide), and the centre of its box (the minimum plus half the side) stands on
+its slot. Two copies of a row are a scaled width plus 0.5 m apart, and two rows a scaled height plus 0.5 m. The camera distance is
+at least 5 m and grows until the widest row and the tallest stack fit the camera's field of view (read from the camera; a value
+that is no angle gives a fallback of 65 degrees across and 40 up), with 10 percent to spare, plus half the largest scaled depth,
+so the front of a copy stays inside the view. A name with fewer authored levels than N gets one copy for each of them. A model
+whose box is not finite or has no size is shown at scale 1 and its scale reads `unmeasured`.
+
+**The words** (added at the end of the line when any level flag is given):
+
+| Word | Meaning |
+|---|---|
+| `levels` | `name:0/1/2/5`, the authored level numbers of each found name, or `none` |
+| `level_meshes`, `level_faces` | `name:a/b/c`, for each authored level the meshes made for it, and the sum of their `Mesh.GetFaceCount()` (summed as long, clamped to 2147483647 for the text) |
+| `default_materials` | `name:a/b/c`, for each authored level the meshes whose material is null or the engine's default one |
+| `scale` | `name:value`, the scale of each name (`unmeasured` when the box is no measurement). Only with copies asked |
+| `not_shown` | `name:a/b`, the authored levels left out because fewer were asked than the name has, or `none`. It fails nothing. Only with copies asked |
+
+**Failures.** `levels` when a name has fewer authored levels than M, has no authored level at all, has no mesh at level 0 (the
+engine then draws nothing near the camera), or has an authored level whose meshes have no face. `material` when any mesh has no
+material or the default one, at any level, unless its name is allowed. `entities` wants one entity for each copy. `bad-levels`
+when the arm file holds a level value out of range, and `bad-name` for an illegal name of the allow list; the step then looks up
+nothing.
+
+**The material read.** `Mesh.GetMaterial()` gives the pointer the mesh holds (`IMesh.GetMaterial`, RVA 0x4B81D0, reads the field
+at +0x1b8: null for none), and `Material.GetDefaultMaterial()` the engine's default (`IMaterial.GetDefaultMaterial`, RVA 0x4B7CD0).
+A mesh counts when its material is null or has the default's pointer. The package loader binds a mesh's material by its
+reference when it loads the mesh (RVA 0x662C0, called from 0x2AB0C0). When the reference is not found the engine logs "Unable to find
+material for mesh %s" and binds the default material of kind 0, `default_regular` (RVA 0xAC520, the call that `GetDefaultMaterial`
+makes too), so the pointer is the same. The binding happens at the load, so the read at the lookup is not too early. The default
+variants for skinning and normal maps (`default_skinning` and the like) are other materials: a mesh bound to one of them is not counted.
+
+**What only a game run shows.** That each copy draws the level that its bias names (compare `level_faces` with the picture),
+that the metamesh box is filled in (else `scale` reads `unmeasured`), and that the layout reads well in the picture.
 
 ## Performance
 
@@ -290,6 +359,7 @@ No runtime cost: the tool runs offline. A staged mesh with shape keys can carry 
 - 2026-12-01: first version (#1676).
 - 2026-12-01: the FBX skin audit (#1679).
 - 2026-12-02: `--name-suffix`, the mesh probe step and its first result in the game (#1676).
+- 2026-12-03: `--mesh-probe-levels`, `--mesh-probe-min-levels` and `--mesh-probe-allow-default`: one copy for each authored level at its own bias with the entity's enforced maximum level at 0, the level words, the `levels` and `material` reasons (#1676). Not yet run in the game.
 
 ## GitHub Issue
 

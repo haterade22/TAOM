@@ -78,4 +78,59 @@ public class MeshProbeOptionsTests
         Assert.IsNull(options!.MeshProbe);
         Assert.AreEqual(MeshProbeTrialRules.BadName, options.MeshProbeProblem);
     }
+
+    [TestMethod]
+    public void Parse_BothLevelKeys_GiveTheAsk()
+    {
+        var options = Parse("out=E:/x", "mesh_probe=a_mesh", "mesh_probe_levels = 6", "MESH_PROBE_MIN_LEVELS=3");
+
+        Assert.AreEqual(new MeshProbeLevelAsk(6, 3), options!.MeshProbeLevels);
+        Assert.IsNotNull(options.MeshProbe);
+        Assert.IsNull(options.MeshProbeProblem);
+        _logger.DidNotReceiveWithAnyArgs().LogWarning(default!);
+    }
+
+    [TestMethod]
+    public void Parse_NoLevelKey_IsTheInactiveAsk()
+    {
+        var options = Parse("out=E:/x", "mesh_probe=a_mesh");
+
+        Assert.IsFalse(options!.MeshProbeLevels.Active);
+    }
+
+    [TestMethod]
+    public void Parse_ALevelValueOutOfRange_IsBadLevels_TheNamesAreNotArmed_AndItWarns()
+    {
+        foreach (var bad in new[] { "mesh_probe_levels=9", "mesh_probe_levels=x", "mesh_probe_min_levels=9", "mesh_probe_levels=-1" })
+        {
+            Setup();
+
+            var options = Parse("out=E:/x", "mesh_probe=a_mesh", bad);
+
+            Assert.IsNull(options!.MeshProbe, bad);
+            Assert.AreEqual(MeshProbeTrialRules.BadLevels, options.MeshProbeProblem, bad);
+            Assert.IsFalse(options.MeshProbeLevels.Active, bad);
+            _logger.Received(1).LogWarning(Arg.Is<string>(s => s.Contains(MeshProbeTrialRules.BadLevels)));
+        }
+    }
+
+    [TestMethod]
+    public void Parse_TheAllowDefaultKey_GivesTheNames_AndABadNameIsBadName()
+    {
+        var options = Parse("out=E:/x", "mesh_probe=a_mesh,b_mesh", "mesh_probe_allow_default = b_mesh ");
+
+        CollectionAssert.AreEqual(new[] { "b_mesh" }, options!.MeshProbe!.AllowDefault!.ToArray());
+        Assert.AreEqual(0, Parse("out=E:/x", "mesh_probe=a_mesh")!.MeshProbe!.AllowDefault!.Count);
+        var bad = Parse("out=E:/x", "mesh_probe=a_mesh", "mesh_probe_allow_default=a b");
+        Assert.IsNull(bad!.MeshProbe);
+        Assert.AreEqual(MeshProbeTrialRules.BadName, bad.MeshProbeProblem);
+    }
+
+    [TestMethod]
+    public void Parse_BadNamesAndBadLevels_ReportTheNamesFirst()
+    {
+        var options = Parse("out=E:/x", "mesh_probe=a b", "mesh_probe_levels=9");
+
+        Assert.AreEqual(MeshProbeTrialRules.BadName, options!.MeshProbeProblem);
+    }
 }

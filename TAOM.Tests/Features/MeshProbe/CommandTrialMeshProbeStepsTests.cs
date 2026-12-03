@@ -241,6 +241,213 @@ public class CommandTrialMeshProbeStepsTests
         Assert.AreEqual("3", Fact(Line(), "absent_asked"));
     }
 
+    // ---- the levels (the arm keys mesh_probe_levels, mesh_probe_min_levels and mesh_probe_allow_default) ----
+
+    [TestMethod]
+    public void TheStep_WithNoLevelsAsked_AddsNoWord_ReadsNoLevel_AndPlacesTheOldWay()
+    {
+        Run();
+
+        var line = Line();
+        StringAssert.EndsWith(line, "absent_asked=1 absent_found=none");
+        Assert.IsFalse(line.Contains("levels=") || line.Contains("scale=") || line.Contains("default_materials=") || line.Contains("not_shown="), line);
+        Assert.IsTrue(_world.MeshProbeLooksWithLevels.All(with => !with), "no look reads the lod masks");
+        Assert.AreEqual(0, _world.MeshProbePlacedCopies.Count);
+        CollectionAssert.AreEqual(new[] { "a_mesh", "b_mesh" }, _world.MeshProbePlacedNames);
+    }
+
+    [TestMethod]
+    public void TheStep_WithEightLevelsAsked_PutsACopyForEachAuthoredLevelOfEachName_AndSaysTheFactsOfEachLevel()
+    {
+        _world.MeshProbeLevelsText = "8";
+
+        Run();
+
+        var line = Line();
+        StringAssert.Contains(line, "result=PASS", line);
+        Assert.AreEqual("5", Fact(line, "placed"));
+        Assert.AreEqual("a_mesh:0/1/2,b_mesh:0/1", Fact(line, "levels"));
+        Assert.AreEqual("a_mesh:2/2/1,b_mesh:1/1", Fact(line, "level_meshes"));
+        Assert.AreEqual("a_mesh:40/20/8,b_mesh:12/6", Fact(line, "level_faces"));
+        Assert.AreEqual("a_mesh:0/0/0,b_mesh:0/0", Fact(line, "default_materials"));
+        Assert.AreEqual("a_mesh:1,b_mesh:1", Fact(line, "scale"));
+        Assert.AreEqual("none", Fact(line, "not_shown"));
+        Assert.IsFalse(line.Contains("distance_level"), "the enforced maximum level makes the distance rule moot, so the line has no word for it");
+        CollectionAssert.AreEqual(new[] { ("a_mesh", 0, 1f), ("a_mesh", 1, 1f), ("a_mesh", 2, 1f), ("b_mesh", 0, 1f), ("b_mesh", 1, 1f) }, _world.MeshProbePlacedCopies);
+        Assert.AreEqual(0, _world.MeshProbePlacedNames.Count, "the copies go through their own call");
+        Assert.AreEqual(5, _world.MeshProbeLiveAtPicture, "every copy stood when the picture was taken");
+        Assert.AreEqual(0, _world.MeshProbeLive);
+        Assert.IsTrue(_world.MeshProbeLooksWithLevels.Take(2).All(with => with) && !_world.MeshProbeLooksWithLevels[2], "the names are read with their levels, the control is not");
+    }
+
+    [TestMethod]
+    public void TheStep_ACopyIsMadeForTheAuthoredLevelNumber_NotForItsPlaceInTheRow()
+    {
+        _world.MeshProbeLevelsText = "8";
+        _world.MeshProbeLevelCatalogue["a_mesh"] = new[] { new MeshProbeLevel(0, 2, 40, 0), new MeshProbeLevel(1, 2, 20, 0), new MeshProbeLevel(2, 1, 8, 0), new MeshProbeLevel(5, 1, 2, 0) };
+
+        Run();
+
+        CollectionAssert.AreEqual(new[] { 0, 1, 2, 5, 0, 1 }, _world.MeshProbePlacedCopies.Select(copy => copy.Level).ToArray());
+        StringAssert.Contains(Line(), "levels=a_mesh:0/1/2/5,b_mesh:0/1 ", Line());
+    }
+
+    [TestMethod]
+    public void TheStep_WithFewerLevelsAskedThanAName_ShowsTheLowestOnes_AndNamesTheOnesLeftOut_AndStillPasses()
+    {
+        _world.MeshProbeLevelsText = "2";
+        _world.MeshProbeLevelCatalogue["a_mesh"] = new[] { new MeshProbeLevel(0, 2, 40, 0), new MeshProbeLevel(1, 2, 20, 0), new MeshProbeLevel(2, 1, 8, 0), new MeshProbeLevel(5, 1, 2, 0) };
+
+        Run();
+
+        var line = Line();
+        StringAssert.Contains(line, "result=PASS", line);
+        Assert.AreEqual("4", Fact(line, "placed"));
+        CollectionAssert.AreEqual(new[] { 0, 1, 0, 1 }, _world.MeshProbePlacedCopies.Select(copy => copy.Level).ToArray());
+        Assert.AreEqual("a_mesh:2/5", Fact(line, "not_shown"));
+    }
+
+    [TestMethod]
+    public void TheStep_ScalesABigModelDown_PassesAndSaysTheScale()
+    {
+        _world.MeshProbeLevelsText = "2";
+        _world.MeshProbeBox = new MeshProbeBox(-30f, -10f, 0f, 30f, 10f, 12f);
+
+        Run();
+
+        var line = Line();
+        StringAssert.Contains(line, "result=PASS", line);
+        Assert.AreEqual("a_mesh:0.0333,b_mesh:0.0333", Fact(line, "scale"));
+        Assert.IsTrue(int.Parse(Fact(line, "placed")) > 0);
+        Assert.IsTrue(_world.MeshProbePlacedCopies.Count > 0, "the copies were placed");
+        Assert.IsTrue(_world.MeshProbePlacedCopies.All(copy => System.Math.Abs(copy.Scale - 1f / 30f) < 1e-5f));
+    }
+
+    [TestMethod]
+    public void TheStep_ASceneThatRefusesACopy_Fails_AsEntities()
+    {
+        _world.MeshProbeLevelsText = "8";
+        _world.MeshProbeEntityLimit = 3;
+
+        Run();
+
+        AssertFails(MeshProbeTrialRules.Entities);
+        Assert.AreEqual("3", Fact(Line(), "placed"));
+    }
+
+    [TestMethod]
+    public void TheStep_WithAMinimumOfLevels_ReadsTheLevelsWithoutCopies_AndFailsAsLevelsWhenAModelHasFewer()
+    {
+        _world.MeshProbeMinLevelsText = "3";
+
+        Run();
+
+        AssertFails(MeshProbeTrialRules.Levels);
+        var line = Line();
+        Assert.AreEqual("a_mesh:0/1/2,b_mesh:0/1", Fact(line, "levels"));
+        Assert.IsFalse(line.Contains("scale=") || line.Contains("not_shown="), line);
+        CollectionAssert.AreEqual(new[] { "a_mesh", "b_mesh" }, _world.MeshProbePlacedNames, "no copies were asked, so each name stands once");
+        Assert.AreEqual("2", Fact(line, "placed"));
+        Assert.AreEqual(0, _world.MeshProbeLive, "the entities are removed after a failure too");
+    }
+
+    [TestMethod]
+    public void TheStep_WithAMinimumThatEveryModelMeets_Passes()
+    {
+        _world.MeshProbeMinLevelsText = "2";
+        _world.MeshProbeLevelsText = "8";
+
+        Run();
+
+        StringAssert.Contains(Line(), "result=PASS", Line());
+    }
+
+    [TestMethod]
+    public void TheStep_ANameWithNoMeshAtLevel0_Fails_AsLevels_ThoughTheCopiesStandSoThePictureShowsIt()
+    {
+        _world.MeshProbeLevelsText = "8";
+        _world.MeshProbeLevelCatalogue["b_mesh"] = new[] { new MeshProbeLevel(1, 1, 12, 0), new MeshProbeLevel(2, 1, 6, 0) };
+
+        Run();
+
+        AssertFails(MeshProbeTrialRules.Levels);
+        Assert.AreEqual("5", Fact(Line(), "placed"));
+    }
+
+    [TestMethod]
+    public void TheStep_AnAuthoredLevelWithNoFace_Fails_AsLevels()
+    {
+        _world.MeshProbeLevelsText = "8";
+        _world.MeshProbeLevelCatalogue["a_mesh"] = new[] { new MeshProbeLevel(0, 2, 40, 0), new MeshProbeLevel(1, 2, 0, 0) };
+
+        Run();
+
+        AssertFails(MeshProbeTrialRules.Levels);
+    }
+
+    [TestMethod]
+    public void TheStep_AMeshWithTheDefaultMaterial_AtAnyLevel_Fails_AsMaterial_AndNamesTheCounts()
+    {
+        _world.MeshProbeLevelsText = "8";
+        _world.MeshProbeLevelCatalogue["a_mesh"] = new[] { new MeshProbeLevel(0, 2, 40, 1), new MeshProbeLevel(1, 2, 20, 1), new MeshProbeLevel(2, 1, 8, 1) };
+
+        Run();
+
+        AssertFails(MeshProbeTrialRules.Material);
+        Assert.AreEqual("a_mesh:1/1/1,b_mesh:0/0", Fact(Line(), "default_materials"));
+        Assert.AreEqual("5", Fact(Line(), "placed"), "the copies still stand, so the picture shows the level");
+    }
+
+    [TestMethod]
+    public void TheStep_ANameAllowedTheDefaultMaterial_PassesWithIt_AndAnotherNameStillFails()
+    {
+        _world.MeshProbeLevelsText = "8";
+        _world.MeshProbeLevelCatalogue["a_mesh"] = new[] { new MeshProbeLevel(0, 2, 40, 1), new MeshProbeLevel(1, 2, 20, 1) };
+        _world.MeshProbeAllowDefaultText = "a_mesh";
+
+        Run();
+
+        StringAssert.Contains(Line(), "result=PASS", Line());
+
+        Setup();
+        _world.MeshProbeLevelsText = "8";
+        _world.MeshProbeLevelCatalogue["a_mesh"] = new[] { new MeshProbeLevel(0, 2, 40, 1), new MeshProbeLevel(1, 2, 20, 1) };
+        _world.MeshProbeAllowDefaultText = "b_mesh";
+
+        Run();
+
+        AssertFails(MeshProbeTrialRules.Material);
+    }
+
+    [TestMethod]
+    public void ALevelCountOutOfRange_Fails_AsBadLevels_AndTouchesNothing()
+    {
+        foreach (var (levels, minimum) in new (string?, string?)[] { ("9", null), ("x", null), (null, "9"), ("-1", "2") })
+        {
+            Setup();
+            _world.MeshProbeLevelsText = levels;
+            _world.MeshProbeMinLevelsText = minimum;
+
+            Run();
+
+            AssertFails(MeshProbeTrialRules.BadLevels);
+            Assert.AreEqual(0, _world.MeshProbeLooked.Count);
+            Assert.AreEqual(0, _world.MeshProbeRemovals);
+            Assert.AreEqual(0, _world.Screenshots.Count(name => name.Contains("mesh_probe")));
+        }
+    }
+
+    [TestMethod]
+    public void AnIllegalNameInTheAllowList_Fails_AsBadName_AndTouchesNothing()
+    {
+        _world.MeshProbeAllowDefaultText = "a b";
+
+        Run();
+
+        AssertFails(MeshProbeTrialRules.BadName);
+        Assert.AreEqual(0, _world.MeshProbeLooked.Count);
+    }
+
     // ---- the lists ----
 
     [TestMethod]

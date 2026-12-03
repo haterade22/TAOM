@@ -104,7 +104,7 @@ Generated. One row per castle and town: home realm, tier, production index. The 
 
 | File | Purpose |
 |------|---------|
-| `Main/Features/ArmyTargeting/Ladder/TargetLadderService.cs` | The arithmetic: move, strength, tier, strategic term, score |
+| `Main/Features/ArmyTargeting/Ladder/TargetLadderService.cs` | The arithmetic: move, strength, tier, strategic term, score. `TierOf` returns a fort's `FortTier` for a viewer; `TierMultiplier` turns it into the weight, and [garrison-strength](garrison-strength.md) reads the same rank |
 | `Main/Features/ArmyTargeting/Ladder/TargetScorer.cs` | Asks the engine and applies the ladder; holds the two counters |
 | `Main/Features/ArmyTargeting/Ladder/FortStanding.cs` | Engine reads: geography factor, nearest fort at war, last fort |
 | `Main/Features/ArmyTargeting/Ladder/FortValueProvider.cs` | Reads `fort_values.json` |

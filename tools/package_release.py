@@ -53,7 +53,7 @@ Exit codes: 0 ok · 1 nothing to do · 2 bad input / unknown entries / non-empty
             assembly (TAOM.Client.dll) in a dedicated-server bin (dry runs included) / any file in a
             TAOM.CoopCompat bin that its build never writes (a Coop, server or third-party binary;
             dry runs included) / a shipped
-            ModuleData file defining a taom_test_ id / a shader with no complete source that ships, or
+            ModuleData file defining a taom_test_ id / TAOM modules of different versions / a shader with no complete source that ships, or
             a shader report that is missing, unreadable or does not add up / a missing alias stub
             under --stubs when TAOM.Dependencies is planned (all dry runs included).
 
@@ -583,6 +583,26 @@ def test_troop_files(plans) -> list:
             if _TEST_TROOP_ID_RE.search(data):
                 found.append(f"{p.name}/{rel}")
     return found
+
+
+def module_version_mismatch(plans) -> list:
+    """One "<module> <version>" line per planned DEFAULT_MODULES module when they do not all carry the
+    same <Version>, else []. The co-op tools refuse a PC whose TAOM modules differ. TAOM_Map's and the
+    Armory's SubModule.xml are edited by hand in the install, where no test reads them, and the v2.0.42
+    package shipped the Armory as v2.0.41. Beside a readable one, a missing or unreadable <Version> counts as different."""
+    own = {m.casefold() for m in DEFAULT_MODULES}
+    versions = {}
+    for p in plans:
+        if p.name.casefold() not in own:
+            continue
+        try:
+            node = ET.parse(p.root / "SubModule.xml").getroot().find("Version")
+        except (OSError, ET.ParseError):
+            node = None
+        versions[p.name] = (node.get("value") if node is not None else None) or "(no readable <Version>)"
+    if len({v.casefold() for v in versions.values()}) < 2:
+        return []
+    return [f"{name} {version}" for name, version in versions.items()]
 
 
 # Where each pruned module's tracked files live in the repo: <game>/Modules/TAOM/<rel> is
@@ -1275,6 +1295,15 @@ def main(argv=None) -> int:
               "there (the install, or the channel folder) and redeploy before packaging:", file=sys.stderr)
         for rel in test_troops:
             print(f"  {rel}", file=sys.stderr)
+        return 2
+
+    versions = module_version_mismatch(plans)
+    if versions:
+        print("\nERROR: the TAOM modules do not all carry the same version, and the co-op tools refuse such "
+              "an install. Set the release version in each SubModule.xml there (the install or the channel "
+              "folder) and re-run:", file=sys.stderr)
+        for line in versions:
+            print(f"  {line}", file=sys.stderr)
         return 2
 
     game_root = Path(args.game_root) if args.game_root else src.resolve().parent

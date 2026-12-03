@@ -184,6 +184,12 @@ namespace TAOM.Client.Features.CustomBattles.Muster
             if (Input.IsKeyDown(InputKey.LeftShift) || Input.IsKeyDown(InputKey.RightShift)) return 10;
             return 1;
         }
+
+        public override void OnFinalize()
+        {
+            Field.OnFinalize();
+            base.OnFinalize();
+        }
     }
 
     /// <summary>One army: faction, commander, banner (colours + emblem), the faction's troops and heroes, the units.</summary>

@@ -1459,6 +1459,7 @@
 	<string id="taom_faction_anduin_vale_trait_2" text="{=taom_faction_anduin_vale_trait_2}Great River Trade" />
 	<string id="taom_faction_anduin_vale_bonus_0" text="{=taom_faction_anduin_vale_bonus_0}+10% party speed on plains (Vale Traders)" />
 	<string id="taom_faction_anduin_vale_bonus_1" text="{=taom_faction_anduin_vale_bonus_1}-0.5 settlement loyalty per day (Small Territory Exposure)" />
+	<string id="taom_faction_anduin_vale_bonus_2" text="{=taom_faction_anduin_vale_bonus_2}-15% garrison size limit (Few Defenders)" />
 	<string id="taom_faction_anduin_vale_perk_0_name" text="{=taom_faction_anduin_vale_perk_0_name}Vale Traders" />
 	<string id="taom_faction_anduin_vale_perk_0_desc" text="{=taom_faction_anduin_vale_perk_0_desc}+10% party speed on plains, the open river meadows the folk of the vales know best." />
 	<string id="taom_faction_anduin_vale_perk_1_name" text="{=taom_faction_anduin_vale_perk_1_name}Apart from the War" />
@@ -1494,6 +1495,8 @@
 	<string id="taom_faction_clans_of_dunland_bonus_3" text="{=taom_faction_clans_of_dunland_bonus_3}+10% village volunteer respawn rate (Hill-Tribe Recruitment)" />
 	<string id="taom_faction_clans_of_dunland_bonus_4" text="{=taom_faction_clans_of_dunland_bonus_4}+20% chance for veteran militia in towns (Hardened Hillfolk)" />
 	<string id="taom_faction_clans_of_dunland_bonus_5" text="{=taom_faction_clans_of_dunland_bonus_5}-10% building construction speed (Crude Workshops)" />
+	<string id="taom_faction_clans_of_dunland_bonus_6" text="{=taom_faction_clans_of_dunland_bonus_6}-15% garrison size limit (Few Defenders)" />
+	<string id="taom_faction_clans_of_dunland_bonus_7" text="{=taom_faction_clans_of_dunland_bonus_7}-20% garrison food use (Lean Rations)" />
 	<string id="taom_faction_clans_of_dunland_desc" text="{=taom_faction_clans_of_dunland_desc}The Hill-Men of Dunland, ancient enemies of the Rohirrim. Generations in the deep woods and high moors shaped the Hill Marchers and Hill-Tribe Levies, cheap, fast, angry warbands that march on plain and forest alike. Their smiths are slow, but their warbands are not." />
 	<string id="taom_faction_clans_of_dunland_name" text="{=taom_faction_clans_of_dunland_name}Clans of Dunland" />
 	<string id="taom_faction_clans_of_dunland_perk_0_desc" text="{=taom_faction_clans_of_dunland_perk_0_desc}+10% party speed on plains and +5% party size — Dunlending warbands cover ground fast." />
@@ -1525,6 +1528,8 @@
 	<string id="taom_faction_clans_of_forochel_trait_1" text="{=taom_faction_clans_of_forochel_trait_1}Frozen North Orcs" />
 	<string id="taom_faction_dominion_of_isengard_bonus_0" text="{=taom_faction_dominion_of_isengard_bonus_0}+10% party size limit (Uruk-hai Legions)" />
 	<string id="taom_faction_dominion_of_isengard_bonus_1" text="{=taom_faction_dominion_of_isengard_bonus_1}+15% building construction speed (Industrial Might)" />
+	<string id="taom_faction_dominion_of_isengard_bonus_11" text="{=taom_faction_dominion_of_isengard_bonus_11}+1 garrison recruit a day (Ready Muster)" />
+	<string id="taom_faction_dominion_of_isengard_bonus_12" text="{=taom_faction_dominion_of_isengard_bonus_12}+25% garrison food use (Hungry Garrisons)" />
 	<string id="taom_faction_dominion_of_isengard_bonus_2" text="{=taom_faction_dominion_of_isengard_bonus_2}-20% smithing energy cost (Industrial Forges)" />
 	<string id="taom_faction_dominion_of_isengard_bonus_3" text="{=taom_faction_dominion_of_isengard_bonus_3}-15% mounted recruit and upgrade cost (War Wargs)" />
 	<string id="taom_faction_dominion_of_isengard_bonus_4" text="{=taom_faction_dominion_of_isengard_bonus_4}-20% Orthanc garrison wage" />
@@ -1563,6 +1568,8 @@
 	<string id="taom_faction_dominion_of_mordor_bonus_1" text="{=taom_faction_dominion_of_mordor_bonus_1}+5% party size limit (Sauron's Hordes)" />
 	<string id="taom_faction_dominion_of_mordor_bonus_10" text="{=taom_faction_dominion_of_mordor_bonus_10}+15% smithing efficiency (Dark Smithing)" />
 	<string id="taom_faction_dominion_of_mordor_bonus_11" text="{=taom_faction_dominion_of_mordor_bonus_11}+15% village food and war goods production (Forges and Farmlands)" />
+	<string id="taom_faction_dominion_of_mordor_bonus_12" text="{=taom_faction_dominion_of_mordor_bonus_12}+1 garrison recruit a day (Ready Muster)" />
+	<string id="taom_faction_dominion_of_mordor_bonus_13" text="{=taom_faction_dominion_of_mordor_bonus_13}+25% garrison food use (Hungry Garrisons)" />
 	<string id="taom_faction_dominion_of_mordor_bonus_3" text="{=taom_faction_dominion_of_mordor_bonus_3}+25% raid damage (Sauron's Wrath)" />
 	<string id="taom_faction_dominion_of_mordor_bonus_4" text="{=taom_faction_dominion_of_mordor_bonus_4}+10% party speed at night (Creatures of the Dark)" />
 	<string id="taom_faction_dominion_of_mordor_bonus_5" text="{=taom_faction_dominion_of_mordor_bonus_5}+5% party speed on plains and swamps (Shadow March, Dead Marshes)" />
@@ -1637,6 +1644,8 @@
 	<string id="taom_faction_goblins_of_goblin_town_bonus_3" text="{=taom_faction_goblins_of_goblin_town_bonus_3}+20% party food consumption (Ravenous Swarm)" />
 	<string id="taom_faction_goblins_of_goblin_town_bonus_4" text="{=taom_faction_goblins_of_goblin_town_bonus_4}+10% smithing efficiency (Captured-Weapon Hoard)" />
 	<string id="taom_faction_goblins_of_goblin_town_bonus_5" text="{=taom_faction_goblins_of_goblin_town_bonus_5}+10% raid damage (Goblin Ambush)" />
+	<string id="taom_faction_goblins_of_goblin_town_bonus_6" text="{=taom_faction_goblins_of_goblin_town_bonus_6}+1 garrison recruit a day (Ready Muster)" />
+	<string id="taom_faction_goblins_of_goblin_town_bonus_7" text="{=taom_faction_goblins_of_goblin_town_bonus_7}+25% garrison food use (Hungry Garrisons)" />
 	<string id="taom_faction_goblins_of_goblin_town_desc" text="{=taom_faction_goblins_of_goblin_town_desc}The teeming goblin-warrens beneath the High Pass of the Misty Mountains. Since the fall of the Great Goblin the tribes have multiplied without number — vast, ill-armed swarms that win by sheer weight and breed faster than any foe can cull them. They run swiftest over the snows of their mountain home, but such hordes are ever ravenous." />
 	<string id="taom_faction_goblins_of_goblin_town_name" text="{=taom_faction_goblins_of_goblin_town_name}Goblins of Goblin Town" />
 	<string id="taom_faction_goblins_of_goblin_town_perk_0_desc" text="{=taom_faction_goblins_of_goblin_town_perk_0_desc}+10% party size and +25% village volunteer respawn — goblins are weak but numberless." />
@@ -1669,6 +1678,7 @@
 	<string id="taom_faction_golden_realm_of_rhun_bonus_4" text="{=taom_faction_golden_realm_of_rhun_bonus_4}-20% town tax income (Nomadic Governance)" />
 	<string id="taom_faction_golden_realm_of_rhun_bonus_5" text="{=taom_faction_golden_realm_of_rhun_bonus_5}-0.5 settlement loyalty per day (Easterling Tribute)" />
 	<string id="taom_faction_golden_realm_of_rhun_bonus_6" text="{=taom_faction_golden_realm_of_rhun_bonus_6}+15% raid damage (Steppe Raider Doctrine)" />
+	<string id="taom_faction_golden_realm_of_rhun_bonus_7" text="{=taom_faction_golden_realm_of_rhun_bonus_7}+15% garrison wages (Paid Guards)" />
 	<string id="taom_faction_golden_realm_of_rhun_desc" text="{=taom_faction_golden_realm_of_rhun_desc}The Easterlings of the eastern plains. A deep-rooted steppe cavalry tradition pairs with the Easterling Outriders' speed and the Easterling Host's numbers. Heavy cavalry that arrives in force, bringing tribute as well as spears." />
 	<string id="taom_faction_golden_realm_of_rhun_name" text="{=taom_faction_golden_realm_of_rhun_name}Golden-Realm of Rhun" />
 	<string id="taom_faction_golden_realm_of_rhun_perk_0_desc" text="{=taom_faction_golden_realm_of_rhun_perk_0_desc}+10% party speed on steppe — riders of the Sea of Rhun cross the plain fast." />
@@ -1702,6 +1712,8 @@
 	<string id="taom_faction_havens_of_umbar_bonus_4" text="{=taom_faction_havens_of_umbar_bonus_4}+8% party wages (Corsair Greed)" />
 	<string id="taom_faction_havens_of_umbar_bonus_5" text="{=taom_faction_havens_of_umbar_bonus_5}+20% raid damage (Corsair Raid Doctrine)" />
 	<string id="taom_faction_havens_of_umbar_bonus_6" text="{=taom_faction_havens_of_umbar_bonus_6}-10% party food consumption (Black Numenorean Endurance)" />
+	<string id="taom_faction_havens_of_umbar_bonus_7" text="{=taom_faction_havens_of_umbar_bonus_7}+15% garrison size limit (Strong Walls)" />
+	<string id="taom_faction_havens_of_umbar_bonus_8" text="{=taom_faction_havens_of_umbar_bonus_8}+15% garrison wages (Paid Guards)" />
 	<string id="taom_faction_havens_of_umbar_desc" text="{=taom_faction_havens_of_umbar_desc}The corsair haven and Black Numenorean port-city on the southern bays. Corsair Trade slashes caravan costs, Corsair Glory adds renown, Desert Corsairs march fast across the sands — but Corsair Greed inflates every wage bill." />
 	<string id="taom_faction_havens_of_umbar_name" text="{=taom_faction_havens_of_umbar_name}Havens of Umbar" />
 	<string id="taom_faction_havens_of_umbar_perk_0_desc" text="{=taom_faction_havens_of_umbar_perk_0_desc}-25% caravan cost and +15% tariff income — Umbar prospers on every passing ship." />
@@ -1733,6 +1745,8 @@
 	<string id="taom_faction_high_kingdom_of_lindon_bonus_3" text="{=taom_faction_high_kingdom_of_lindon_bonus_3}-15% party food consumption (Elven Frugality)" />
 	<string id="taom_faction_high_kingdom_of_lindon_bonus_4" text="{=taom_faction_high_kingdom_of_lindon_bonus_4}+0.5 settlement loyalty per day" />
 	<string id="taom_faction_high_kingdom_of_lindon_bonus_5" text="{=taom_faction_high_kingdom_of_lindon_bonus_5}+25% army influence cost (Elven Pride)" />
+	<string id="taom_faction_high_kingdom_of_lindon_bonus_6" text="{=taom_faction_high_kingdom_of_lindon_bonus_6}-15% garrison size limit (Few Defenders)" />
+	<string id="taom_faction_high_kingdom_of_lindon_bonus_7" text="{=taom_faction_high_kingdom_of_lindon_bonus_7}-20% garrison food use (Lean Rations)" />
 	<string id="taom_faction_high_kingdom_of_lindon_desc" text="{=taom_faction_high_kingdom_of_lindon_desc}The green land west of the Blue Mountains, last realm of the High Elves on the shores of Middle-earth. From the Grey Havens of Mithlond the white ships sail into the West. Círdan the Shipwright, eldest of the Eldar, keeps the fading light of the Falathrim — wise, few, and each blade irreplaceable. Lindon shares the Falathrim strength of Mithlond." />
 	<string id="taom_faction_high_kingdom_of_lindon_name" text="{=taom_faction_high_kingdom_of_lindon_name}High Kingdom of Lindon" />
 	<string id="taom_faction_high_kingdom_of_lindon_perk_0_desc" text="{=taom_faction_high_kingdom_of_lindon_perk_0_desc}+35% influence awarded on army success — the Wise know how to lead." />
@@ -1765,6 +1779,7 @@
 	<string id="taom_faction_khudorom_of_khand_bonus_5" text="{=taom_faction_khudorom_of_khand_bonus_5}-10% tariff income (Tribute to Mordor)" />
 	<string id="taom_faction_khudorom_of_khand_bonus_6" text="{=taom_faction_khudorom_of_khand_bonus_6}-10% party food consumption (Steppe Endurance)" />
 	<string id="taom_faction_khudorom_of_khand_bonus_7" text="{=taom_faction_khudorom_of_khand_bonus_7}+5% party size limit (Charioteer Mobility)" />
+	<string id="taom_faction_khudorom_of_khand_bonus_8" text="{=taom_faction_khudorom_of_khand_bonus_8}-20% garrison food use (Lean Rations)" />
 	<string id="taom_faction_khudorom_of_khand_desc" text="{=taom_faction_khudorom_of_khand_desc}The Variag of Khand. A tradition of woodland militia blends with the Steppe Charioteers' +10% speed across open ground. Mercenary bands ride for whoever pays the most coin." />
 	<string id="taom_faction_khudorom_of_khand_name" text="{=taom_faction_khudorom_of_khand_name}Khudorom of Khand" />
 	<string id="taom_faction_khudorom_of_khand_perk_0_desc" text="{=taom_faction_khudorom_of_khand_perk_0_desc}+10% party speed on steppe — Variag chariots roll fast." />
@@ -1796,6 +1811,7 @@
 	<string id="taom_faction_kingdom_of_angaladh_trait_2" text="{=taom_faction_kingdom_of_angaladh_trait_2}Friends of the Northern Wood" />
 	<string id="taom_faction_kingdom_of_angaladh_bonus_0" text="{=taom_faction_kingdom_of_angaladh_bonus_0}+10% party speed on plains (Vale Traders)" />
 	<string id="taom_faction_kingdom_of_angaladh_bonus_1" text="{=taom_faction_kingdom_of_angaladh_bonus_1}-0.5 settlement loyalty per day (Small Territory Exposure)" />
+	<string id="taom_faction_kingdom_of_angaladh_bonus_2" text="{=taom_faction_kingdom_of_angaladh_bonus_2}-15% garrison size limit (Few Defenders)" />
 	<string id="taom_faction_kingdom_of_angaladh_perk_0_name" text="{=taom_faction_kingdom_of_angaladh_perk_0_name}Vale Traders" />
 	<string id="taom_faction_kingdom_of_angaladh_perk_0_desc" text="{=taom_faction_kingdom_of_angaladh_perk_0_desc}+10% party speed on plains, the open ground between the trees and the river." />
 	<string id="taom_faction_kingdom_of_angaladh_perk_1_name" text="{=taom_faction_kingdom_of_angaladh_perk_1_name}Apart from the War" />
@@ -1818,6 +1834,7 @@
 	<string id="taom_faction_kingdom_of_arthedain_bonus_2" text="{=taom_faction_kingdom_of_arthedain_bonus_2}+5 party morale (Dúnedain Resolve)" />
 	<string id="taom_faction_kingdom_of_arthedain_bonus_3" text="{=taom_faction_kingdom_of_arthedain_bonus_3}+1 settlement loyalty per day (Line of Isildur)" />
 	<string id="taom_faction_kingdom_of_arthedain_bonus_4" text="{=taom_faction_kingdom_of_arthedain_bonus_4}-15% village hearth growth (A Dwindling People)" />
+	<string id="taom_faction_kingdom_of_arthedain_bonus_5" text="{=taom_faction_kingdom_of_arthedain_bonus_5}-15% garrison size limit (Few Defenders)" />
 	<string id="taom_faction_kingdom_of_arthedain_desc" text="{=taom_faction_kingdom_of_arthedain_desc}One of the three kingdoms into which Arnor was sundered. Arvedui's line holds Fornost upon the North Downs and its Rangers keep the roads of Eriador, but Dunland and the orcs of Gundabad press on every border of a realm with too few swords." />
 	<string id="taom_faction_kingdom_of_arthedain_name" text="{=taom_faction_kingdom_of_arthedain_name}Kingdom of Arthedain" />
 	<string id="taom_faction_kingdom_of_arthedain_perk_0_desc" text="{=taom_faction_kingdom_of_arthedain_perk_0_desc}-20% garrison wage and +1 settlement loyalty per day." />
@@ -1851,6 +1868,7 @@
 	<string id="taom_faction_kingdom_of_cardolan_bonus_2" text="{=taom_faction_kingdom_of_cardolan_bonus_2}+5 party morale (Dúnedain Resolve)" />
 	<string id="taom_faction_kingdom_of_cardolan_bonus_3" text="{=taom_faction_kingdom_of_cardolan_bonus_3}+1 settlement loyalty per day (Line of Eärendur)" />
 	<string id="taom_faction_kingdom_of_cardolan_bonus_4" text="{=taom_faction_kingdom_of_cardolan_bonus_4}-15% village hearth growth (A Dwindling People)" />
+	<string id="taom_faction_kingdom_of_cardolan_bonus_5" text="{=taom_faction_kingdom_of_cardolan_bonus_5}-15% garrison size limit (Few Defenders)" />
 	<string id="taom_faction_kingdom_of_cardolan_perk_0_name" text="{=taom_faction_kingdom_of_cardolan_perk_0_name}Barrow-Wardens" />
 	<string id="taom_faction_kingdom_of_cardolan_perk_0_desc" text="{=taom_faction_kingdom_of_cardolan_perk_0_desc}-20% garrison wage and +1 settlement loyalty per day." />
 	<string id="taom_faction_kingdom_of_cardolan_perk_1_name" text="{=taom_faction_kingdom_of_cardolan_perk_1_name}Dúnedain Resolve" />
@@ -1876,6 +1894,7 @@
 	<string id="taom_faction_kingdom_of_dale_bonus_4" text="{=taom_faction_kingdom_of_dale_bonus_4}+10% tariff income (Dwarven Trade Alliance)" />
 	<string id="taom_faction_kingdom_of_dale_bonus_5" text="{=taom_faction_kingdom_of_dale_bonus_5}+10% battle renown (Black Arrow Tradition)" />
 	<string id="taom_faction_kingdom_of_dale_bonus_6" text="{=taom_faction_kingdom_of_dale_bonus_6}-0.5 settlement loyalty per day (Small Territory Exposure)" />
+	<string id="taom_faction_kingdom_of_dale_bonus_7" text="{=taom_faction_kingdom_of_dale_bonus_7}+1 garrison recruit a day (Ready Muster)" />
 	<string id="taom_faction_kingdom_of_dale_desc" text="{=taom_faction_kingdom_of_dale_desc}Bard's rebuilt city beneath Erebor. The rich grain of the Long Lake and a hardy tradition of mustering at low cost pair with the Vale Traders' speed on open ground, though Dale's council can be as stubborn as it is proud. A thriving trade alliance with the Dwarves keeps the city rich and ready." />
 	<string id="taom_faction_kingdom_of_dale_name" text="{=taom_faction_kingdom_of_dale_name}Kingdom of Dale" />
 	<string id="taom_faction_kingdom_of_dale_perk_0_desc" text="{=taom_faction_kingdom_of_dale_perk_0_desc}+10% party speed on plains — caravans of Lake-town move fast." />
@@ -1903,6 +1922,7 @@
 	<string id="taom_faction_kingdom_of_dale_weakness_2" text="{=taom_faction_kingdom_of_dale_weakness_2}Stubborn council strains diplomacy" />
 	<string id="taom_faction_kingdom_of_dorwinion_bonus_0" text="{=taom_faction_kingdom_of_dorwinion_bonus_0}+10% party speed on plains (Vale Traders)" />
 	<string id="taom_faction_kingdom_of_dorwinion_bonus_1" text="{=taom_faction_kingdom_of_dorwinion_bonus_1}-0.5 settlement loyalty per day (Small Territory Exposure)" />
+	<string id="taom_faction_kingdom_of_dorwinion_bonus_2" text="{=taom_faction_kingdom_of_dorwinion_bonus_2}+15% garrison wages (Paid Guards)" />
 	<string id="taom_faction_kingdom_of_dorwinion_desc" text="{=taom_faction_kingdom_of_dorwinion_desc}The vintners of Dorwinion hold the warm slopes above the Sea of Rhûn, and their red wine is prized in every hall that can pay for it. King Hawin rules from Vineholm. The realm stands apart from the War of the Ring, but the Easterlings across the inland sea look harder at its rich, lightly guarded land every year." />
 	<string id="taom_faction_kingdom_of_dorwinion_name" text="{=taom_faction_kingdom_of_dorwinion_name}Kingdom of Dorwinion" />
 	<string id="taom_faction_kingdom_of_dorwinion_perk_0_desc" text="{=taom_faction_kingdom_of_dorwinion_perk_0_desc}+10% party speed on plains, along the river roads and the open shore of the inland sea." />
@@ -1932,6 +1952,7 @@
 	<string id="taom_faction_kingdom_of_erebor_bonus_5" text="{=taom_faction_kingdom_of_erebor_bonus_5}+1 settlement loyalty per day (Dwarven Honor)" />
 	<string id="taom_faction_kingdom_of_erebor_bonus_6" text="{=taom_faction_kingdom_of_erebor_bonus_6}-15% building construction speed (Dwarven Perfectionism)" />
 	<string id="taom_faction_kingdom_of_erebor_bonus_7" text="{=taom_faction_kingdom_of_erebor_bonus_7}+5% tariff income (Dwarven Thrift)" />
+	<string id="taom_faction_kingdom_of_erebor_bonus_8" text="{=taom_faction_kingdom_of_erebor_bonus_8}+15% garrison size limit (Strong Walls)" />
 	<string id="taom_faction_kingdom_of_erebor_desc" text="{=taom_faction_kingdom_of_erebor_desc}The Lonely Mountain reclaimed. Master Smiths cut smithing energy by 30%; Dwarven Honor adds loyalty every day; Dwarven Stubbornness keeps morale unshakable. Slow to build a wall — but the wall holds until the mountain itself falls." />
 	<string id="taom_faction_kingdom_of_erebor_name" text="{=taom_faction_kingdom_of_erebor_name}Kingdom of Erebor" />
 	<string id="taom_faction_kingdom_of_erebor_perk_0_desc" text="{=taom_faction_kingdom_of_erebor_perk_0_desc}-30% smithing energy cost — Dwarven forges work twice as fast." />
@@ -1969,6 +1990,7 @@
 	<string id="taom_faction_kingdom_of_ered_duin_bonus_3" text="{=taom_faction_kingdom_of_ered_duin_bonus_3}+5 party morale (Dwarven Stubbornness)" />
 	<string id="taom_faction_kingdom_of_ered_duin_bonus_4" text="{=taom_faction_kingdom_of_ered_duin_bonus_4}+1 settlement loyalty per day (Dwarven Honor)" />
 	<string id="taom_faction_kingdom_of_ered_duin_bonus_5" text="{=taom_faction_kingdom_of_ered_duin_bonus_5}-15% building construction speed (Dwarven Perfectionism)" />
+	<string id="taom_faction_kingdom_of_ered_duin_bonus_6" text="{=taom_faction_kingdom_of_ered_duin_bonus_6}+15% garrison size limit (Strong Walls)" />
 	<string id="taom_faction_kingdom_of_ered_duin_perk_0_name" text="{=taom_faction_kingdom_of_ered_duin_perk_0_name}Master Smiths" />
 	<string id="taom_faction_kingdom_of_ered_duin_perk_0_desc" text="{=taom_faction_kingdom_of_ered_duin_perk_0_desc}-30% smithing energy cost. The forges of Belegost and Nogrod are the oldest in the West." />
 	<string id="taom_faction_kingdom_of_ered_duin_perk_1_name" text="{=taom_faction_kingdom_of_ered_duin_perk_1_name}Dwarven Stubbornness" />
@@ -1995,6 +2017,8 @@
 	<string id="taom_faction_kingdom_of_imladris_bonus_3" text="{=taom_faction_kingdom_of_imladris_bonus_3}-15% party food consumption (Elven Frugality)" />
 	<string id="taom_faction_kingdom_of_imladris_bonus_4" text="{=taom_faction_kingdom_of_imladris_bonus_4}+0.5 settlement loyalty per day" />
 	<string id="taom_faction_kingdom_of_imladris_bonus_5" text="{=taom_faction_kingdom_of_imladris_bonus_5}+25% army influence cost (Elven Pride)" />
+	<string id="taom_faction_kingdom_of_imladris_bonus_6" text="{=taom_faction_kingdom_of_imladris_bonus_6}-15% garrison size limit (Few Defenders)" />
+	<string id="taom_faction_kingdom_of_imladris_bonus_7" text="{=taom_faction_kingdom_of_imladris_bonus_7}-20% garrison food use (Lean Rations)" />
 	<string id="taom_faction_kingdom_of_imladris_desc" text="{=taom_faction_kingdom_of_imladris_desc}Elrond's hidden valley, sanctuary of the Wise. Elven Wisdom unifies armies at little influence cost; the Last Homely House grows hearths in every village. Elven Pride still drives every council — every Noldor blade is irreplaceable." />
 	<string id="taom_faction_kingdom_of_imladris_name" text="{=taom_faction_kingdom_of_imladris_name}Kingdom of Imladris" />
 	<string id="taom_faction_kingdom_of_imladris_perk_0_desc" text="{=taom_faction_kingdom_of_imladris_perk_0_desc}+35% influence awarded on army success — the Wise know how to lead." />
@@ -2025,6 +2049,8 @@
 	<string id="taom_faction_kingdom_of_lasgalen_bonus_3" text="{=taom_faction_kingdom_of_lasgalen_bonus_3}-15% party food consumption (Woodland Sustenance)" />
 	<string id="taom_faction_kingdom_of_lasgalen_bonus_4" text="{=taom_faction_kingdom_of_lasgalen_bonus_4}-20% village hearth growth (Forest Isolation)" />
 	<string id="taom_faction_kingdom_of_lasgalen_bonus_5" text="{=taom_faction_kingdom_of_lasgalen_bonus_5}+15% army influence cost (Isolationist Court)" />
+	<string id="taom_faction_kingdom_of_lasgalen_bonus_6" text="{=taom_faction_kingdom_of_lasgalen_bonus_6}-15% garrison size limit (Few Defenders)" />
+	<string id="taom_faction_kingdom_of_lasgalen_bonus_7" text="{=taom_faction_kingdom_of_lasgalen_bonus_7}-20% garrison food use (Lean Rations)" />
 	<string id="taom_faction_kingdom_of_lasgalen_desc" text="{=taom_faction_kingdom_of_lasgalen_desc}Thranduil's Woodland Realm in northern Mirkwood. Silvan archers and veteran militia hold the great forest against spider, orc, and shadow. Woodland Sustenance keeps the supplies light; Woodland Bonds keep morale high. Forest isolation slows growth." />
 	<string id="taom_faction_kingdom_of_lasgalen_name" text="{=taom_faction_kingdom_of_lasgalen_name}Kingdom of Lasgalen" />
 	<string id="taom_faction_kingdom_of_lasgalen_perk_0_desc" text="{=taom_faction_kingdom_of_lasgalen_perk_0_desc}+10% party speed in forest and -15% food consumption." />
@@ -2057,6 +2083,7 @@
 	<string id="taom_faction_kingdom_of_lothlorien_bonus_4" text="{=taom_faction_kingdom_of_lothlorien_bonus_4}+0.5 settlement loyalty per day (Elven Grace)" />
 	<string id="taom_faction_kingdom_of_lothlorien_bonus_5" text="{=taom_faction_kingdom_of_lothlorien_bonus_5}-10% building construction speed (Timeless Craft)" />
 	<string id="taom_faction_kingdom_of_lothlorien_bonus_6" text="{=taom_faction_kingdom_of_lothlorien_bonus_6}-15% village volunteer respawn rate (Fading Light)" />
+	<string id="taom_faction_kingdom_of_lothlorien_bonus_7" text="{=taom_faction_kingdom_of_lothlorien_bonus_7}-15% garrison size limit (Few Defenders)" />
 	<string id="taom_faction_kingdom_of_lothlorien_desc" text="{=taom_faction_kingdom_of_lothlorien_desc}The Golden Wood, realm of Lady Galadriel and Lord Celeborn. Wardens of Lorien defend the mallorn-forests cheaply; Lembas Bread sustains every march; Elven Harmony keeps morale unshakable. Timeless Craft means every change is slow." />
 	<string id="taom_faction_kingdom_of_lothlorien_name" text="{=taom_faction_kingdom_of_lothlorien_name}Kingdom of Lothlorien" />
 	<string id="taom_faction_kingdom_of_lothlorien_perk_0_desc" text="{=taom_faction_kingdom_of_lothlorien_perk_0_desc}+10% party speed in forest and -20% garrison wage." />
@@ -2089,6 +2116,8 @@
 	<string id="taom_faction_kingdom_of_moria_bonus_4" text="{=taom_faction_kingdom_of_moria_bonus_4}+15% smithing efficiency (Looted Forges)" />
 	<string id="taom_faction_kingdom_of_moria_bonus_5" text="{=taom_faction_kingdom_of_moria_bonus_5}+15% raid damage (Cave Troll Levy)" />
 	<string id="taom_faction_kingdom_of_moria_bonus_6" text="{=taom_faction_kingdom_of_moria_bonus_6}-10% construction speed (Echoing Halls)" />
+	<string id="taom_faction_kingdom_of_moria_bonus_7" text="{=taom_faction_kingdom_of_moria_bonus_7}+1 garrison recruit a day (Ready Muster)" />
+	<string id="taom_faction_kingdom_of_moria_bonus_8" text="{=taom_faction_kingdom_of_moria_bonus_8}+25% garrison food use (Hungry Garrisons)" />
 	<string id="taom_faction_kingdom_of_moria_desc" text="{=taom_faction_kingdom_of_moria_desc}The orc-host that holds the deep places of the Misty Mountains — the black pits of Moria, won from the Dwarves, and the cold peaks from Caradhras to Methedras. Larger and better-armed than the goblin rabble of the High Pass, they muster vast war-hosts for almost no influence and march hungry but tireless across the snows." />
 	<string id="taom_faction_kingdom_of_moria_name" text="{=taom_faction_kingdom_of_moria_name}Orcs of the Misty Mountains" />
 	<string id="taom_faction_kingdom_of_moria_perk_0_desc" text="{=taom_faction_kingdom_of_moria_perk_0_desc}Army recruitment costs 40% less influence — the orc-host needs no consensus to march." />
@@ -2129,6 +2158,7 @@
 	<string id="taom_faction_kingdom_of_rhudaur_bonus_2" text="{=taom_faction_kingdom_of_rhudaur_bonus_2}+5 party morale (Dúnedain Resolve)" />
 	<string id="taom_faction_kingdom_of_rhudaur_bonus_3" text="{=taom_faction_kingdom_of_rhudaur_bonus_3}+1 settlement loyalty per day (Line of Eärendur)" />
 	<string id="taom_faction_kingdom_of_rhudaur_bonus_4" text="{=taom_faction_kingdom_of_rhudaur_bonus_4}-15% village hearth growth (Hard Hill Country)" />
+	<string id="taom_faction_kingdom_of_rhudaur_bonus_5" text="{=taom_faction_kingdom_of_rhudaur_bonus_5}-15% garrison size limit (Few Defenders)" />
 	<string id="taom_faction_kingdom_of_rhudaur_perk_0_name" text="{=taom_faction_kingdom_of_rhudaur_perk_0_name}Tower Wardens" />
 	<string id="taom_faction_kingdom_of_rhudaur_perk_0_desc" text="{=taom_faction_kingdom_of_rhudaur_perk_0_desc}-20% garrison wage and +1 settlement loyalty per day." />
 	<string id="taom_faction_kingdom_of_rhudaur_perk_1_name" text="{=taom_faction_kingdom_of_rhudaur_perk_1_name}Dúnedain Resolve" />
@@ -2155,6 +2185,8 @@
 	<string id="taom_faction_kingdom_of_rohan_bonus_5" text="{=taom_faction_kingdom_of_rohan_bonus_5}+0.5 settlement loyalty per day (Horse-lord Fellowship)" />
 	<string id="taom_faction_kingdom_of_rohan_bonus_6" text="{=taom_faction_kingdom_of_rohan_bonus_6}-10% party speed when over 50% infantry (Cavalry Dependent)" />
 	<string id="taom_faction_kingdom_of_rohan_bonus_7" text="{=taom_faction_kingdom_of_rohan_bonus_7}+15% village horse and pack animal production (Horse Herds of the Mark)" />
+	<string id="taom_faction_kingdom_of_rohan_bonus_8" text="{=taom_faction_kingdom_of_rohan_bonus_8}-15% garrison size limit (Few Defenders)" />
+	<string id="taom_faction_kingdom_of_rohan_bonus_9" text="{=taom_faction_kingdom_of_rohan_bonus_9}+1 garrison recruit a day (Ready Muster)" />
 	<string id="taom_faction_kingdom_of_rohan_desc" text="{=taom_faction_kingdom_of_rohan_desc}The Riddermark of the Horse-lords. Horse-lord Heritage cheapens every mounted recruit and upgrade; Riders of the Mark cuts mounted wages; Horse-lord Fellowship binds the Mark in loyalty. Cavalry Dependent — parties heavy with infantry slow to a crawl." />
 	<string id="taom_faction_kingdom_of_rohan_name" text="{=taom_faction_kingdom_of_rohan_name}Kingdom of Rohan" />
 	<string id="taom_faction_kingdom_of_rohan_perk_0_desc" text="{=taom_faction_kingdom_of_rohan_perk_0_desc}-15% cost to recruit AND upgrade mounted troops — the Mark trains riders cheaply." />
@@ -2184,6 +2216,7 @@
 	<string id="taom_faction_kingdom_of_south_rhovanion_bonus_1" text="{=taom_faction_kingdom_of_south_rhovanion_bonus_1}+5 party morale (Riders' Spirit)" />
 	<string id="taom_faction_kingdom_of_south_rhovanion_bonus_2" text="{=taom_faction_kingdom_of_south_rhovanion_bonus_2}+0.5 settlement loyalty per day (Horse-lord Fellowship)" />
 	<string id="taom_faction_kingdom_of_south_rhovanion_bonus_3" text="{=taom_faction_kingdom_of_south_rhovanion_bonus_3}-10% party speed when over 50% infantry (Cavalry Dependent)" />
+	<string id="taom_faction_kingdom_of_south_rhovanion_bonus_4" text="{=taom_faction_kingdom_of_south_rhovanion_bonus_4}-15% garrison size limit (Few Defenders)" />
 	<string id="taom_faction_kingdom_of_south_rhovanion_desc" text="{=taom_faction_kingdom_of_south_rhovanion_desc}The Northmen of South Rhovanion ride the wide plains between the southern eaves of Mirkwood and the Sea of Rhûn, horse-breeders and kin of the Éothéod far to the north. King Suniefredo holds Vidugard, and the barrows of the old kings stand on his grasslands. The realm stands apart from the War of the Ring, but the Wainriders have broken it twice before, and the riders of the plains remember it." />
 	<string id="taom_faction_kingdom_of_south_rhovanion_name" text="{=taom_faction_kingdom_of_south_rhovanion_name}Kingdom of South Rhovanion" />
 	<string id="taom_faction_kingdom_of_south_rhovanion_perk_0_desc" text="{=taom_faction_kingdom_of_south_rhovanion_perk_0_desc}+10% party speed on plains and +5 party morale: the wide grasslands are the riders' own ground." />
@@ -2219,6 +2252,8 @@
 	<string id="taom_faction_overlordship_of_dol_guldur_bonus_5" text="{=taom_faction_overlordship_of_dol_guldur_bonus_5}+10% village notable count (Hidden Hovels)" />
 	<string id="taom_faction_overlordship_of_dol_guldur_bonus_6" text="{=taom_faction_overlordship_of_dol_guldur_bonus_6}+10% party food consumption (Voracious Hordes)" />
 	<string id="taom_faction_overlordship_of_dol_guldur_bonus_7" text="{=taom_faction_overlordship_of_dol_guldur_bonus_7}-20% building construction speed (Ruinous Works)" />
+	<string id="taom_faction_overlordship_of_dol_guldur_bonus_8" text="{=taom_faction_overlordship_of_dol_guldur_bonus_8}+1 garrison recruit a day (Ready Muster)" />
+	<string id="taom_faction_overlordship_of_dol_guldur_bonus_9" text="{=taom_faction_overlordship_of_dol_guldur_bonus_9}+25% garrison food use (Hungry Garrisons)" />
 	<string id="taom_faction_overlordship_of_dol_guldur_desc" text="{=taom_faction_overlordship_of_dol_guldur_desc}The Necromancer's southern hold in Mirkwood. Shadow Command rallies hordes at almost no influence; Dark Conscription drills militia veterans; Shadow Captains swell the one town to twenty notables. Voracious Hordes eat as much as they slay." />
 	<string id="taom_faction_overlordship_of_dol_guldur_name" text="{=taom_faction_overlordship_of_dol_guldur_name}Overlordship of Dol Guldur" />
 	<string id="taom_faction_overlordship_of_dol_guldur_perk_0_desc" text="{=taom_faction_overlordship_of_dol_guldur_perk_0_desc}Army influence cost reduced by 50% — dread compels obedience." />
@@ -2246,6 +2281,7 @@
 	<string id="taom_faction_overlordship_of_dol_guldur_weakness_2" text="{=taom_faction_overlordship_of_dol_guldur_weakness_2}Surrounded by hostile forests" />
 	<string id="taom_faction_overlordship_of_gundabad_bonus_0" text="{=taom_faction_overlordship_of_gundabad_bonus_0}-40% army influence cost (Orc Horde)" />
 	<string id="taom_faction_overlordship_of_gundabad_bonus_1" text="{=taom_faction_overlordship_of_gundabad_bonus_1}+5% party size limit (Mountain Swarm)" />
+	<string id="taom_faction_overlordship_of_gundabad_bonus_10" text="{=taom_faction_overlordship_of_gundabad_bonus_10}+25% garrison food use (Hungry Garrisons)" />
 	<string id="taom_faction_overlordship_of_gundabad_bonus_2" text="{=taom_faction_overlordship_of_gundabad_bonus_2}+25% raid damage (Orc Pillagers)" />
 	<string id="taom_faction_overlordship_of_gundabad_bonus_3" text="{=taom_faction_overlordship_of_gundabad_bonus_3}+10% party speed on snow (Mountain Marauders)" />
 	<string id="taom_faction_overlordship_of_gundabad_bonus_4" text="{=taom_faction_overlordship_of_gundabad_bonus_4}+20% village volunteer respawn rate" />
@@ -2253,6 +2289,7 @@
 	<string id="taom_faction_overlordship_of_gundabad_bonus_6" text="{=taom_faction_overlordship_of_gundabad_bonus_6}+1 Artisan + 3 Gang Leader notables per town (Bone-Smiths, Pale Warband Chieftains)" />
 	<string id="taom_faction_overlordship_of_gundabad_bonus_7" text="{=taom_faction_overlordship_of_gundabad_bonus_7}+10% village notable count (Bone Camps)" />
 	<string id="taom_faction_overlordship_of_gundabad_bonus_8" text="{=taom_faction_overlordship_of_gundabad_bonus_8}+10% party wages (Plunder Demands)" />
+	<string id="taom_faction_overlordship_of_gundabad_bonus_9" text="{=taom_faction_overlordship_of_gundabad_bonus_9}+1 garrison recruit a day (Ready Muster)" />
 	<string id="taom_faction_overlordship_of_gundabad_desc" text="{=taom_faction_overlordship_of_gundabad_desc}Mount Gundabad, sacred to the Pale Orcs of Bolg's lineage. Vast warbands march from the high passes — Orc Horde discipline rallies hosts for almost no influence, Mountain Marauders rule the snows, and Plunder Demands keep every warlord paid." />
 	<string id="taom_faction_overlordship_of_gundabad_name" text="{=taom_faction_overlordship_of_gundabad_name}Overlordship of Gundabad" />
 	<string id="taom_faction_overlordship_of_gundabad_perk_0_desc" text="{=taom_faction_overlordship_of_gundabad_perk_0_desc}Army influence cost reduced by 40% — dread compels obedience." />
@@ -2292,6 +2329,7 @@
 	<string id="taom_faction_stewardship_of_gondor_bonus_5" text="{=taom_faction_stewardship_of_gondor_bonus_5}+1 settlement loyalty per day (Tower Guard Discipline)" />
 	<string id="taom_faction_stewardship_of_gondor_bonus_6" text="{=taom_faction_stewardship_of_gondor_bonus_6}-15% village hearth growth (War-Depleted Lands)" />
 	<string id="taom_faction_stewardship_of_gondor_bonus_7" text="{=taom_faction_stewardship_of_gondor_bonus_7}+15% village food production (Granaries of the South)" />
+	<string id="taom_faction_stewardship_of_gondor_bonus_8" text="{=taom_faction_stewardship_of_gondor_bonus_8}+15% garrison size limit (Strong Walls)" />
 	<string id="taom_faction_stewardship_of_gondor_desc" text="{=taom_faction_stewardship_of_gondor_desc}The last bastion of the Dunedain in the south. Tower Guard hold the line, Gondorian Discipline rallies armies cheaply, and the Men of the Fields march on plains. War-Depleted Lands grow slowly — but Gondor stands." />
 	<string id="taom_faction_stewardship_of_gondor_name" text="{=taom_faction_stewardship_of_gondor_name}Stewardship of Gondor" />
 	<string id="taom_faction_stewardship_of_gondor_perk_0_desc" text="{=taom_faction_stewardship_of_gondor_perk_0_desc}-20% garrison wage and +1 settlement loyalty per day." />
@@ -2327,6 +2365,7 @@
 	<string id="taom_faction_stronghold_of_narager_trait_1" text="{=taom_faction_stronghold_of_narager_trait_1}Eastern Wastes" />
 	<string id="taom_faction_taskralan_of_harwan_bonus_0" text="{=taom_faction_taskralan_of_harwan_bonus_0}+10% party speed on desert (Sons of the Sun)" />
 	<string id="taom_faction_taskralan_of_harwan_bonus_1" text="{=taom_faction_taskralan_of_harwan_bonus_1}+5% party size limit (Haradrim Warbands)" />
+	<string id="taom_faction_taskralan_of_harwan_bonus_10" text="{=taom_faction_taskralan_of_harwan_bonus_10}-20% garrison food use (Lean Rations)" />
 	<string id="taom_faction_taskralan_of_harwan_bonus_2" text="{=taom_faction_taskralan_of_harwan_bonus_2}-30% caravan build cost + -10% trade penalty (Desert Caravan Trade)" />
 	<string id="taom_faction_taskralan_of_harwan_bonus_3" text="{=taom_faction_taskralan_of_harwan_bonus_3}No speed penalty on desert (Desert-Born)" />
 	<string id="taom_faction_taskralan_of_harwan_bonus_4" text="{=taom_faction_taskralan_of_harwan_bonus_4}+5% daily troop wages (Mercenary Custom)" />
@@ -2334,6 +2373,7 @@
 	<string id="taom_faction_taskralan_of_harwan_bonus_6" text="{=taom_faction_taskralan_of_harwan_bonus_6}-15% party food consumption (Desert Endurance)" />
 	<string id="taom_faction_taskralan_of_harwan_bonus_7" text="{=taom_faction_taskralan_of_harwan_bonus_7}+15% raid damage (Far Harad Savagery)" />
 	<string id="taom_faction_taskralan_of_harwan_bonus_8" text="{=taom_faction_taskralan_of_harwan_bonus_8}+15% army influence cost (Divided Tribes)" />
+	<string id="taom_faction_taskralan_of_harwan_bonus_9" text="{=taom_faction_taskralan_of_harwan_bonus_9}+15% garrison wages (Paid Guards)" />
 	<string id="taom_faction_taskralan_of_harwan_desc" text="{=taom_faction_taskralan_of_harwan_desc}The Haradrim of Harwan, sons of the sun. A long desert heritage underlies the Sons of the Sun +10% speed bonus and the Haradrim Warbands' larger numbers, built on a thriving caravan economy. Mumakil rule the southern plains." />
 	<string id="taom_faction_taskralan_of_harwan_name" text="{=taom_faction_taskralan_of_harwan_name}Taskralan of Harwan" />
 	<string id="taom_faction_taskralan_of_harwan_perk_0_desc" text="{=taom_faction_taskralan_of_harwan_perk_0_desc}+10% party speed on desert — born to burning sands." />
@@ -7903,8 +7943,27 @@
 	<string id="taom_feat_roh_hp_desc" text="{=taom_feat_roh_hp_desc}Horse and pack animal production increased by 15%." />
 	<string id="taom_feat_ise_wp" text="{=taom_feat_ise_wp}Forges of Isengard" />
 	<string id="taom_feat_ise_wp_desc" text="{=taom_feat_ise_wp_desc}War goods (iron, wood) production increased by 40%." />
+	<string id="taom_feat_garr_sw" text="{=taom_feat_garr_sw}Strong Walls" />
+	<string id="taom_feat_garr_sw_desc" text="{=taom_feat_garr_sw_desc}Garrison size limit increased by 15%." />
+	<string id="taom_feat_garr_tr" text="{=taom_feat_garr_tr}Few Defenders" />
+	<string id="taom_feat_garr_tr_desc" text="{=taom_feat_garr_tr_desc}Garrison size limit reduced by 15%." />
+	<string id="taom_feat_garr_co" text="{=taom_feat_garr_co}Paid Guards" />
+	<string id="taom_feat_garr_co_desc" text="{=taom_feat_garr_co_desc}Garrison wages increased by 15%." />
+	<string id="taom_feat_garr_hu" text="{=taom_feat_garr_hu}Hungry Garrisons" />
+	<string id="taom_feat_garr_hu_desc" text="{=taom_feat_garr_hu_desc}Garrisons eat 25% more food." />
+	<string id="taom_feat_garr_fr" text="{=taom_feat_garr_fr}Lean Rations" />
+	<string id="taom_feat_garr_fr_desc" text="{=taom_feat_garr_fr_desc}Garrisons eat 20% less food." />
+	<string id="taom_feat_garr_mu" text="{=taom_feat_garr_mu}Ready Muster" />
+	<string id="taom_feat_garr_mu_desc" text="{=taom_feat_garr_mu_desc}Undermanned garrisons gain 1 more recruit a day." />
 	<!-- SiegeClock -->
 	<string id="taom_siege_rations" text="{=taom_siege_rations}Siege rations" />
 	<string id="taom_siege_forage" text="{=taom_siege_forage}Siege foraging" />
+	<!-- harvested by tools/harvest_literal_loc_keys.py -->
+	<!-- GarrisonStrength -->
+	<string id="taom_garrison_rank_standard" text="{=taom_garrison_rank_standard}Fortress garrison" />
+	<string id="taom_garrison_rank_key" text="{=taom_garrison_rank_key}Key fortress" />
+	<string id="taom_garrison_rank_crown" text="{=taom_garrison_rank_crown}Crown of the realm" />
+	<string id="taom_garrison_wage_relief" text="{=taom_garrison_wage_relief}Garrison quarters" />
+	<string id="taom_garrison_recruits" text="{=taom_garrison_recruits}Local levy" />
 
 </strings>

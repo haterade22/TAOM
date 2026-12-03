@@ -5,7 +5,9 @@
 `tools/troop_duel.py` rates every troop that has a role (#1649) by duels: one man against one man,
 worked out in the engine's own blow arithmetic, with no game run. It writes one JSON of every number
 and one self-contained HTML report with sortable, filterable tables in light and dark. It is a
-read-only balance tool (#1670); it changes no game file.
+read-only balance tool (#1670); it changes no game file. Two tools stand beside it (#1678):
+`troop_duel_fit.py` compares its constants with recorded battles, and `troop_duel_sim.py` fights two groups
+blow by blow on the same arithmetic ([below](#the-group-fight-simulator)).
 
 ## Why This Exists
 
@@ -41,6 +43,9 @@ A small Python package under `tools/`, one module a job:
 | `troop_duel_data.py` | Loads troops, items, shields, horses, race Monsters and the combat config, and builds each fighter |
 | `troop_duel_report.py` | Scores, round robins, the report tables, the pairs to check |
 | `troop_duel_html.py` | The HTML page |
+| `troop_duel_sim_model.py` | The group fight: each man's health, shield, missiles, target and morale, blow by blow with dice (#1678) |
+| `troop_duel_sim_score.py` | What the model rests on, read again from recorded battles, and its error against them |
+| `troop_duel_sim.py` | The simulator's CLI: a forecast of a pair, or the score against results files |
 
 It reuses the existing tools: `melee_damage` and `melee_catalogue` price the crafted weapons,
 `taom_schema` prices the placeholders and the armour, `ranged_ladder` gives tiers, display names and
@@ -155,21 +160,24 @@ charge is the speed squared times the charge factor; a lance couch is the passiv
 
 Time to kill each way: a missile troop shoots from `ENGAGE_RANGE_M` while the other closes, a rider
 charges once and then fights from the saddle, a foot troop with `chargeImpact` runs into its first
-blow, and then each side fights with the melee mode that kills this victim soonest (`best_strike`).
+blow, and then each side fights with the melee mode that kills this victim soonest (`best_strike`),
+among the modes the AI uses: a grip that has a swing never thrusts (`as_the_ai_strikes`).
 Each mode is tried on a copy of the victim's health, shield and animal pools, so the blocked blows,
 their stun and the shield's hit points count, not only damage over the cycle: a fast thrust that pays
 a long stun on every blocked blow loses to a slower swing against a big shield. A tie (both past the
 cap) goes to the most damage a second. The shield and the mount take their share of blows while they
 last. A blow the shield blocks costs its attacker his stun (`StunPeriodAttackerSwing` or
 `StunPeriodAttackerThrust`, read by the engine only on the defend path); a blow that lands costs none,
-so the attack cycle leaves the stun out. A shield counts only while its bearer fights with a mode a
+so the attack cycle leaves the stun out. Between two blows the AI waits (`Strike.pause`, about five seconds in
+recorded battles, and about four between two arrows), so the interval of a man's blows is his stroke and this pause. A shield counts only while its bearer fights with a mode a
 shield allows: a troop whose best mode against this opponent is its two-hander fights without the
 shield. That choice is taken against the opponent's own shields as raised, so it does not chase
 itself. A melee blow that lands also leaves the attacker's role effects (#1690,
 [role-effects.md](role-effects.md)): a bleed lowers the man's health between the blows, never under one,
 and each dent makes the next blow meet less armour, both up to their caps. The damage between no dent and
-the full dent is read off the straight line between the two. The seconds of a stack are not counted,
-because one man's blows come faster than it ends. A bow or a crossbow takes both hands: while a troop shoots back with one, its shield is on
+the full dent is read off the straight line between the two. A stack ends when no new blow comes in its
+seconds, and one man's blows come about as often as it ends, so `stack_life` gives the share of a stack that still
+stands at the next blow (the pause is random, taken as exponential about its mean). A bow or a crossbow takes both hands: while a troop shoots back with one, its shield is on
 its back and blocks nothing, and it is in the hand again once the fight is hand to hand. An archer
 with no melee weapon never raises it. A thrown weapon takes one hand, so a thrower keeps his shield
 up. The horse's bump takes no role trait of either side but the ram: the game turns the role
@@ -228,7 +236,10 @@ each with its value and reason. The combat config read is `Main/_Module/ModuleDa
 | `TARGET_RADIUS_M` | 0.35 | half the width of a man |
 | `MISSILE_DRAG_PER_M` | 0.003 | `ranged_ladder`'s drag constant |
 | `THROWN_STACK` | 3 | `stack_amount` of a crafted thrown weapon is not read; a troop's thrown shots are summed over every item of his first thrown weapon's class |
-| `DUEL_TIME_CAP` | 600 s | a draw at the cap |
+| `DUEL_TIME_CAP` | 600 s | a draw at the cap. With the AI's pause in each blow it is about 100 blows, where it was about 570. Of 43,282 kill times against the panel 99 are at the cap (60 before), and the 99th percentile is 367 s, so it stays |
+| `MELEE_PAUSE_SECONDS`, `BOW_PAUSE_SECONDS`, `CROSSBOW_PAUSE_SECONDS` | 4.8, 3.4, 0.3 s | seconds the AI waits before a blow or a shot, on top of the swing, the draw or the reload; measured (#1678) |
+| `THROW_PAUSE_SECONDS` | 3.4 s | no recorded pair isolates a thrower: he takes the bow's pause |
+| `TWO_HANDED_SWING_SHARE` | 0.8 | share of its computed magnitude a two-handed swing lands with; measured (#1678), its native cause is not found |
 | `REF_MELEE_MAGNITUDE`, `REF_ARROW_MAGNITUDE` | 60, 70 | the reference blows for blows to die |
 | `REFERENCE_PERCENTILES` | 20, 50, 80 | light, medium and heavy reference armour |
 | `LOADOUT_ENUM_CAP`, `MAX_LOADOUTS` | 256, 4 | loadout enumeration |
@@ -238,7 +249,9 @@ each with its value and reason. The combat config read is `Main/_Module/ModuleDa
 | `LITTLE_CHANGE_SHARE` | 0.05 | a factor that changes little |
 | `TIER_EFFECT_TOP_TROOPS` | 3 | troops named in each row of the tier by opponent table |
 
-None of these is measured. The pairs to check (below) are how they get fitted.
+The pauses and the two-handed share are measured on recorded battles; `troop_duel_sim.py --battles` prints the
+measures again beside the values in use. The others are choices: the fit tool below says which of them the
+battles can identify.
 
 ## Key Files
 
@@ -253,6 +266,8 @@ None of these is measured. The pairs to check (below) are how they get fitted.
 | `tools/troop_duel_fit_solve.py` | Cells, the pair estimates, the hold-out, the gates, the outcome table and its bootstrap |
 | `tools/troop_duel_fit_stats.py` | The t quantile, the chi-square survival function, the t interval and Cochran's Q (standard library) |
 | `tools/tests/test_troop_duel_fit.py` | The fit's tests |
+| `tools/troop_duel_sim.py`, `tools/troop_duel_sim_model.py`, `tools/troop_duel_sim_score.py` | The group fight simulator (#1678, step 2) |
+| `tools/tests/test_troop_duel_sim.py` | The simulator's tests |
 | `Main/_Module/ModuleData/troop_roles/troop_roles.json` | The trait rows read |
 | `Main/_Module/ModuleData/troop_roles/troop_roles_generated.json` | Which troops have a role |
 
@@ -298,7 +313,11 @@ None of these is measured. The pairs to check (below) are how they get fitted.
   held-out rows and the interval wording.
   `tools/tests/test_troop_duel.py` holds the tests of the two calculator changes: the three
   constants read at call time, and `exchange()` against hand arithmetic.
-- Run: `python -m unittest tools.tests.test_troop_duel tools.tests.test_troop_duel_fit`.
+- `tools/tests/test_troop_duel_sim.py` (#1678, step 2): fights with literals worked by hand (one blow kills, a wall of
+  shields, the crowd limit, the limit of seconds), each role effect in a group, the shooting, the morale numbers of the engine and
+  of TAOM one by one, each measure from a hand record, the score against a model that is right and one that is
+  wrong, and the CLI's two modes and its refusals.
+- Run: `python -m unittest tools.tests.test_troop_duel tools.tests.test_troop_duel_fit tools.tests.test_troop_duel_sim`.
 
 ## How to verify in game
 
@@ -312,8 +331,8 @@ the pairs printed by `python tools/troop_duel.py --check-pairs`.
 2. A lopsided pair that the real battle reverses, or a near-even pair that ends lopsided, names a
    constant to fit (most likely `SHIELD_BLOCK_SHARE`, `HIT_WEIGHTS` or `AI_AIM_SHARE`).
 
-This check is owed: the calculator has not yet been compared with a real battle. The fit tool of #1678
-(`tools/troop_duel_fit.py`, "Fitting the constants to battles") is the tool that reads real battles.
+The calculator was compared with 215 recorded battles on 2026-12-02 (#1678): "The group fight simulator" has the
+errors, and `tools/troop_duel_fit.py` and `tools/troop_duel_sim.py --battles` compare it again with new ones.
 
 ## How to run the calculator
 
@@ -444,6 +463,7 @@ verdict:
 | `TERM`, `NEEDS TERM (parry)` | the parry share, or `SHIELD_BLOCK_SHARE`, passed every gate, but the value holds only in a calculator with a parry term, which the calculator does not have: it is written under `new_terms`, never under `moved` |
 | `CONFOUNDED`, `NO DIRECT MEASURE` | the row names the partner it cannot be told from, or the record field that would give a measure |
 | `EXCLUDED` | a rider constant, a copy of a C# cap, a data stand-in or a setting |
+| `MEASURED APART` | the pauses and the two-handed share: measured directly on the battles by `troop_duel_sim.py --battles`, so the fit leaves them |
 
 The first line of the report says "No constant proposed; no existing constant had sufficient eligible
 data to move" when no constant that can reach `MOVED` (`AI_AIM_SHARE`, `MISSILE_SHIELD_BLOCK_SHARE`) has
@@ -466,14 +486,17 @@ readers' figure) are choices, set once in `troop_duel_fit_solve.Settings`. They 
   blocked blow on a man with no shield.
 - A blocked blow is not split into missile and melee on the duel line, so a shooting side's blocked
   count is never read.
-- Shot seconds, the engage range, the run speed and the missile drag need record fields the duel
-  line lacks (the time of the first shot, the distance of a hit, the time of first contact).
+- The engage range, the run speed and the missile drag need record fields the duel
+  line lacks (the time of the first shot, the distance of a hit, the time of first contact). The seconds of a
+  shot and the pause after it cannot be told apart either: only their sum shows in a battle, and the pause is what
+  is left of it after the draw or the reload.
 - The rider model: its constants are excluded, since the rider duel showed no skill against the
   battles.
 - The stage A interval is nominal. Its coverage at the real battle and pair mix is UNVERIFIED until a
   run of 1000 seeds or more at that mix. The 40 seed tests pin regression limits only: the interval
   holds the truth in at least 32 of 40 seeds (P(C <= 31) = 0.0155 for a correct 90 percent interval)
-  and a constant moves on default data in at most 8 of 40 (P(M >= 9) = 0.0155 for a 10 percent rate).
+  and a constant moves on default data in at most 8 of 40 (P(M >= 9) = 0.0155 for a 10 percent rate), counted over the
+  constants that can move together, as the tool's own first line counts them.
   Forty seeds cannot tell 90 percent from 84 percent. The interval is approximate: pairs share troops
   (n - 1 degrees of freedom can overstate the sample), pair estimates are skewed or bounded, the shield
   pair estimates take the fitted parry mean as given (its uncertainty is not in the shield interval),
@@ -515,11 +538,130 @@ matched their own role folders in every side.
   16.5 with no model (41 pairs, noise floor 5.7); no model minus the calculator is 1.2 to 4.7 men. The
   first fit's `NEEDS TERM (parry)` for the shield share is gone: it came from a blow weighted fit in
   which one pair fought under many role files carried most of the weight.
+- The same 215 battles after the calculator's corrections (step 2): still no constant proposed. Parry share 0.254 as
+  before. `SHIELD_BLOCK_SHARE` 0.448 (0.411 to 0.485, n 18, `HETEROGENEOUS PAIRS`). Held out, the calculator's error on
+  foot and shooters is 11.7 men (it was 13.9; no model 16.5), and it names the right side in 63 of 68 decided battles of the
+  clear pairs. On riders it is worse than no model (19.2 against 17.8).
+
+## The group fight simulator
+
+`tools/troop_duel_sim.py` (#1678, step 2) fights two groups of men against each other, blow by blow with dice. The
+damage of a blow is the calculator's arithmetic, so a change there reaches the simulator. The calculator answers "which
+man kills the other sooner" for every troop at once. The simulator answers "what happens when 30 of these meet 40 of
+those", with the men who wait for room, the morale and the rout. It starts no game and writes no file.
+
+| Question | Tool |
+|---|---|
+| Where a troop stands in its role; what a factor or a tier changes over the whole roster | the calculator |
+| One pair of troops; unequal numbers; a change to one role file; which pairs are near even | the simulator |
+| Whether a change is right | recorded battles (`tools/run_troop_duels.py`), several a pair. A forecast is no proof |
+
+**Run it.**
+
+```
+python tools/troop_duel_sim.py --pair rohan_westemnet_eorlingas_rider gundabad_bolgs_ironfang:40
+python tools/troop_duel_sim.py --battles trunk:<dir>/results.jsonl=<role folder> --blocks-root <night>/results
+```
+
+- `--pair TROOP[:MEN] TROOP[:MEN]` (repeatable; 30 men when no number is given) prints for each side the share of the
+  fights in which it is ahead in kills, and its dead, its fled and the seconds as the middle of 2,000 fights, with the band that
+  holds 80 percent of them.
+- `--roles DIR` takes the role data of a forecast from another folder. To see what a change does, run the pair on the
+  shipped data and on a copy with a changed `troop_roles.json`. A share of 2,000 fights has a standard error of one point, so
+  raise `--runs` for a smaller change.
+- `--battles`, `--blocks-root`, `--variant-set`, `--exclude-troops`, `--troop-data`, `--game-modules` and `--mode` read
+  recorded battles as the fit tool does ([above](#fitting-the-constants-to-battles)). The tool then prints three tables: each number
+  the model rests on beside its measure, the error against the battles beside the calculator's, and what
+  happened inside the fights.
+- `--runs` (2,000 a pair for a forecast, 100 a recorded pair) and `--seed`. One seed gives the same output again.
+- Exit 0: printed. 2: an input error.
+
+**How a fight goes.** Each man has his own loadout, health, shield, missiles, target and morale, and one next moment in
+time.
+
+1. The lines stand `opening` metres apart when a side has bows or crossbows, `throw_opening` when one throws, else
+   `closing`. An archer stands and shoots while the enemy is out of reach and he has shots. Everyone else walks.
+2. A man in reach takes one target and keeps it. At most `crowd` men strike at one man; the others wait for room. A
+   rider's horse goes into the line once. Then he strikes from the saddle until it dies, and on foot after that.
+3. Each blow is stopped with the chance `parry`, or `shield` when a shield is in the hand. A stopped blow costs its
+   attacker his stun and the shield its points. A blow that lands hits one region of the body, with the arithmetic's damage
+   there. Dents and bleed run on their own seconds, and every man who strikes at the victim meets the same dents.
+4. A death costs up to ten men of that side morale and gives some to ten enemies, with the engine's numbers, the culture's
+   doctrine row and its `sway` row. A man who panics costs them morale too. In campaign mode both count for more when the man
+   who is gone was of a high tier, and for less when the man who hears of it is. A man with no morale leaves the fight, unless
+   his culture or his tier holds him.
+5. The fight ends when a side has no man who stands, or after 400 seconds.
+
+**What the numbers rest on.** No number is fitted on who won. `Rules` in `troop_duel_sim_model.py` says of each whether it
+is a measure or a choice. A measure is the mean over the pairs of recorded battles that isolate it, one value a pair (the
+run of 2026-12-02 on 215 battles of 55 pairs; `--battles` prints it again):
+
+| Number | In use | Measured | Standard error | Pairs |
+|---|---|---|---|---|
+| Seconds the AI waits before a melee blow (`MELEE_PAUSE_SECONDS`) | 4.8 | 4.75 | 0.30 | 24 |
+| Before a bow shot (`BOW_PAUSE_SECONDS`) | 3.4 | 3.36 | 0.32 | 5 |
+| Before a crossbow shot (`CROSSBOW_PAUSE_SECONDS`) | 0.3 | 0.30 | 0.27 | 2 |
+| Damage of a landed two-handed swing over the arithmetic's (`TWO_HANDED_SWING_SHARE`) | 0.8 | 0.80 | 0.04 | 16 |
+| Damage of every other landed melee blow over the arithmetic's | 1 | 0.97 | 0.03 | 20 |
+| Blows a man with no shield stops (`parry`) | 0.25 | 0.251 | 0.012 | 13 |
+| Blows a man with a shield in the hand stops (`shield`) | 0.437 | 0.437 | 0.017 | 19 |
+| Arrows that hit a man with no shield (`bow_hit`); bolts; thrown weapons | 0.418; 0.342; 0.60 | 0.418; 0.342; 0.599 | 0.022; 0.017; 0.024 | 5; 4; 2 |
+| Of the missiles that would hit, those a shield in the hand stops (`missile_block`) | 0.74 | 0.741 | 0.066 | 6 |
+
+The choices are `opening` 100 m, `throw_opening` 30 m, `closing` 4 m, `reach` 2 m and `crowd` 3. The ranges at which a landed missile
+has the recorded damage are 60 m (bow), 95 m (crossbow) and 15 m (thrown). Each side of a fight
+also gets one factor on its damage, drawn anew for each fight with a spread of 0.20 (natural log, `model_error`). It stands for
+what the arithmetic gets wrong about a pair: the damage of a blow is off by about 0.18 from pair to pair, and the share of
+stopped blows by about 0.10.
+
+**What a forecast is worth.** The error is the RMS of the predicted less the recorded kill margin, in men at 30 a side. "No
+model" predicts a draw. The calculator's slope is fitted without the pair that it predicts. The simulator has no slope. Its
+measures include the battles of the pair, but each is a mean over many pairs. With every one of them read again without the
+pair that it predicts, the simulator's error on the 41 pairs of foot and shooters moved from 11.09 to 11.06 men, and on no
+kind by more than 0.15.
+
+| Kind | Pairs | Battles | No model | Calculator before the corrections | Calculator | Simulator | Right side, simulator | Battles in the band |
+|---|---|---|---|---|---|---|---|---|
+| Foot and shooters together | 41 | 168 | 16.5 | 13.9 | 11.7 | 11.1 | 126 of 168 | 52 % |
+| Foot against foot | 28 | 127 | 16.3 | | 12.4 | 12.1 | 89 of 127 | 51 % |
+| A side shoots | 13 | 41 | 17.2 | | 9.7 | 7.8 | 37 of 41 | 54 % |
+| Riders | 11 | 23 | 17.8 | | none | 13.4 | 20 of 23 | 26 % |
+| Machines | 4 | 8 | 24.7 | | none | 4.5 | 8 of 8 | 12 % |
+
+Battles that no number was read from: 39 of 12 pairs, fought on 2026-12-03 after the numbers were fixed. 31 of them ran at
+a fixed step and not drawn (the pace of step 3), so they also carry what that pace changes.
+
+| Kind | Pairs | Battles | No model | Calculator | Simulator | Right side, simulator | Battles in the band |
+|---|---|---|---|---|---|---|---|
+| Foot and shooters together | 8 | 28 | 21.1 | 7.4 | 9.1 | 27 of 28 | 61 % |
+| A side shoots | 6 | 13 | 19.3 | 7.9 | 11.1 | 12 of 13 | 69 % |
+| Foot against foot | 2 | 15 | 23.6 | 6.5 | 4.2 | 15 of 15 | 53 % |
+| Riders | 1 | 8 | 20.7 | none | 14.8 | 8 of 8 | 0 % |
+
+- The rule was set before the tool was written: it lands only if it predicts recorded battles at least as well as the
+  calculator of that day. It does (11.1 men against 13.9). Against the corrected calculator it is not distinguishable on the
+  battles of the first table, and it is worse on the unseen pairs where a side shoots (11.1 against 7.9 men, six pairs). The two tools
+  answer two questions (the table at the top of this section), and neither replaces a battle.
+- The battles themselves vary. The margin of one battle has a standard deviation of 7.9 men (81 repeats), and the mean of a pair's
+  battles still carries about 5.7, so no model can come under that.
+- **The band is too narrow.** It should hold 80 percent of the battles and holds about half, since it has the model's dice and
+  not what the model leaves out. Read 60 to 40 as "near even". Of the 168 battles of foot and shooters the side that the
+  simulator names was ahead in 75 percent.
+- **Riders:** the simulator names the side that is ahead in 20 of 23 battles, but its margin is off by 13 men of 30. Read the
+  side and not the numbers. **Machines** (a chariot, a ram) have four pairs.
+- **Archers against archers:** the launch speed of the bow decides these duels more than the model says. Over 17 pairs the error goes
+  with the difference of the two launch speeds (correlation 0.63). More such pairs are necessary before a rule can be read.
+
+**What it leaves out.** Who stands near whom (the engine shakes the men within 4 m first), the general and his fall, dread and
+rally auras, formations and orders, terrain, the deaths of men who flee (the side behind loses 86 percent in the battles and 78
+in the simulator), stamina, knockdown, friendly hits, the missile accuracy of a role, and every trait that the calculator leaves out.
+
+**Cost.** 2,000 fights of one pair take about 5 seconds on one core. The score of 215 battles takes about 30.
 
 ## What this calculator does not know
 
-The report's own table lists these. In short: the AI's aim, block, parry and attack choice; hit
-location; absolute swing and shot times (they are an index); formations, morale and routing;
+The report's own table lists these. In short: the AI's aim, block and parry; hit location; the seconds one
+blow really takes (only the mean interval of a man's blows in a group is measured); formations, morale and routing;
 terrain, light and weather; auras, conditional rows, stamina, knockdown, poison, bane, set spear and
 reach; item modifiers, perks and captains; the TAOM combat services (crush through, cleaving
 blows, troll strikes, signature strikes, the troll shield floor); and the race abilities (berserk,
@@ -536,7 +678,8 @@ A `specialties` member with a bad entry is applied by its good entries here, whe
 `SpecialtyConfigReader` rejects the whole member at the first bad entry. The gate `python tools/troop_roles.py --check`
 refuses such data, so shipped data never shows the difference.
 
-A kill takes a whole number of blows of the expected damage (`_step` in `tools/troop_duel_fight.py`).
+A kill takes a whole number of blows of the expected damage (`_step` in `tools/troop_duel_fight.py`). The
+simulator has no such step: each of its blows lands on one region with its own dice.
 The blow is one mean over the hit locations, so the count is `ceil(health / mean blow)` for each
 loadout, and a bonus moves a duel only in whole-blow steps. On 2026-12-01 the duel of
 `dg_khamul_shadow_guard` against `mordor_num_temple_guard` read log2 0.114 with and without the
@@ -551,7 +694,7 @@ varied by about 6 kills (standard deviation over 59 repeated pairs of 30 against
 
 ## Performance
 
-A run over all 1140 characters with a role (the count after #1671) takes about 40 seconds on the desktop and writes a JSON of
+A run over all 1140 characters with a role (the count after #1671) takes about 45 seconds on the desktop and writes a JSON of
 about 4.9 MB and an HTML of about 1.9 MB (the custom and campaign runs of 2026-12-01 on the
 roles-ranged data, with the tier by opponent view and the review fixes: 42.2 s and 40.9 s; the CLI
 prints the count and time). The view adds the duels of each tiered troop's "without" fighter against the panel; the
@@ -579,6 +722,13 @@ prints the count and time). The view adds the duels of each tiered troop's "with
 - 2026-12-01 (#1680): the marksman `rangePercent` of the longbowman in the trait merge port (scaled, held to 0 to 50). It changes no number of a duel: in the game it moves the AI's range and not the spread of a shot, and the calculator opens every missile troop at one range.
 - 2026-12-02 (#1690): the `bleed` and `sunder` rows in the trait merge port and in a landed melee blow (`_Blow`, `_step`), and the `stun` row in the merge port only. Shock troops kill the panel sooner by 8.6 percent on average and berserkers by 1.4 (Custom Battle; [role-effects.md](role-effects.md) "Balance").
 - 2026-12-02 (#1691): the trait merge port adds each variant of a role's generated row to the function row at factor one, before the culture factor, as the resolver does; a row with no `variants` member resolves as before.
+- 2026-12-02 (#1678, step 2): the corrections that the recorded battles gave, and the group fight simulator. The AI's pause is
+  in every blow and shot (the calculator struck every 1.1 s where the battles show a blow every 5.8 s); a grip with a swing never
+  thrusts; a two-handed swing lands with 0.8 of its magnitude; a bleed and a dent run out when no new blow comes in their
+  seconds. The held-out error on 41 pairs fell from 13.9 to 11.7 men of 30. Of the overall ratings the rank correlation with the
+  old ones is 0.96. Bowmen (0.170 to 0.129), skirmishers (0.435 to 0.335) and longbowmen (0.530 to 0.442) fell. Crossbowmen (0.210 to
+  0.306), pikes (0.248 to 0.281) and shock troops (0.194 to 0.233) rose (win share against the panel, Custom Battle). Times and damage a second of
+  an older report cannot be compared with a new one.
 - 2026-12-01 (#1678, step 1): `troop_duel_fit.py` fits the constants to real battles and reports what
   they identify. For it, `PROGRESS_EFFECT`, `IMPACT_POINTS` and `CHARGE_DOT` are read when a call is
   made, and `troop_duel_fight.exchange()` gives the per-blow counts of a duel. No default and no
@@ -600,5 +750,5 @@ prints the count and time). The view adds the duels of each tiered troop's "with
 
 ## GitHub Issue
 
-- **Issue:** #1670
-- **Status:** Closed on 2026-12-01 with `triage-needs-ingame`; the calculator's fit against real battles (#1678) is still owed
+- **Issue:** #1670; #1678 for the fit and the simulator
+- **Status:** Closed on 2026-12-01 with `triage-needs-ingame`; #1678 is open for its step 3 (more battles for each game start)
