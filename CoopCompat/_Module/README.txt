@@ -43,9 +43,8 @@ WHAT YOU NEED
 Every player needs all of these:
 
 - Mount & Blade II: Bannerlord, game version v1.5.7.
-- The TAOM download. Every player must use the SAME TAOM version.
-- The TAOM.CoopCompat download (TAOM.CoopCompat.zip) for that TAOM
-  version. This download is for TAOM v2.0.42.
+- The TAOM download. Every player must use the SAME TAOM version. This
+  module, TAOM.CoopCompat, is in that download.
 - Bannerlord Co-op v0.1.8, from the Coop team's GitHub page (Part 2).
   Every player must use the SAME Coop version.
 
@@ -126,13 +125,14 @@ module called "CoopNightly". TAOM.CoopCompat needs the module "Coop", so
 the launcher does not load TAOM.CoopCompat with the nightly.
 
 
-PART 3: INSTALL TAOM AND TAOM.CoopCompat
-----------------------------------------
+PART 3: INSTALL TAOM
+--------------------
 
 1. Install TAOM the usual way. When you finish, your Modules folder has
    these folders:
      TAOM
      TAOM.Dependencies
+     TAOM.CoopCompat
      TAOM_Map
      LOTRLOME_Armory
      DualWield
@@ -142,15 +142,12 @@ PART 3: INSTALL TAOM AND TAOM.CoopCompat
      Bannerlord.MBOptionScreen
    The four "Bannerlord." folders are small helper modules that come
    with TAOM. Keep them.
-2. Extract the download "TAOM.CoopCompat.zip". It holds one folder,
-   "TAOM.CoopCompat". Copy that folder into your Modules folder, next to
-   the "TAOM" folder.
-3. Check the folder. You must see this file:
+2. Check the folder. You must see this file:
 
      Modules\TAOM.CoopCompat\SubModule.xml
 
-Use the TAOM.CoopCompat download for YOUR TAOM version. A
-TAOM.CoopCompat from a different TAOM version does not match.
+Use the TAOM.CoopCompat from YOUR TAOM download. A TAOM.CoopCompat from a
+different TAOM version does not match.
 
 
 PART 4: SET UP THE LAUNCHER
@@ -330,8 +327,7 @@ MESSAGES YOU CAN SEE
 
 "Your TAOM build is not the host's build."
     You and the host have different TAOM downloads. Install the same TAOM
-    download as the host, and the TAOM.CoopCompat download for that TAOM
-    version.
+    download as the host. TAOM.CoopCompat is in it.
 
 "Your TAOM settings differ from the host's in: ..."
     Some of your TAOM mod settings are not the same as the host's. The
@@ -408,7 +404,7 @@ Bannerlord v1.5.7, the old build makes Coop refuse your join.
 
 If that happens:
 1. Delete the folder Modules\TAOM.CoopCompat.
-2. Copy TAOM.CoopCompat again from the TAOM.CoopCompat.zip download
+2. Copy the folder TAOM.CoopCompat again from your TAOM download
    (Part 3).
 
 
@@ -418,19 +414,28 @@ DEDICATED SERVER
 A dedicated server is a Coop server that runs without a game window,
 for example on a rented server.
 
-We tested TAOM on the Coop v0.1.8 dedicated server on 21 November 2026.
-A player joined and played on the campaign map. But the server download
-from Coop does not yet do all the setup that TAOM needs. Without that
-setup, the server stops when it starts. It can also fill your C: drive
-with crash files of 1 to 2 GB each.
+The server download from Coop does not do all the setup that TAOM needs.
+Without that setup, the server stops when it starts. It can also fill
+your C: drive with crash files of 1 to 2 GB each.
 
 Do not set up a TAOM dedicated server by hand. Use the Coodsz TAOM
-tools when their version for Bannerlord 1.5.7 is out. The tools do the
-extra setup for you.
+Server Tool, version 1.2.29 or later:
+   https://github.com/haterade22/TAOM-CoopTools-Releases/releases/latest
+It does the extra setup for you, and it puts TAOM and TAOM.CoopCompat in
+the server's module list.
 
-On a dedicated server, put TAOM.CoopCompat in the server's module list,
-after TAOM. Every player who joins needs the same TAOM version and the
-same TAOM.CoopCompat as the server.
+1. Open the page of Coop v0.1.8 (Part 2, Step B). Download the dedicated
+   server for Windows. It is not the file you put in Modules.
+2. Extract it into a new folder of its own, not into Modules.
+3. In the Server Tool, open the "Saves" page, click "Prepare server" and
+   pick that folder.
+4. Pick your campaign. If it says "Single player copy", click "Name
+   server copy".
+5. On the "Dashboard" page, click "Start server".
+
+After each TAOM update, click "Prepare server" again.
+
+Every player who joins needs the same TAOM version as the server.
 
 
 REPORT A PROBLEM

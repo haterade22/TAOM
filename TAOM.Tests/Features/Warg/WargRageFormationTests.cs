@@ -248,8 +248,8 @@ public class WargRageFormationTests
         var timer = Squash("Main/Features/Warg/BehaviorTreeElements/SetRageAttackTimer.cs");
         var attack = Squash("Main/Features/Warg/BehaviorTreeElements/WargAttackTask.cs");
 
-        StringAssert.Contains(timer, "if (RageAttackStartTime.GetValue() == null) RageAttackStartTime.SetValue(DateTime.UtcNow);");
-        StringAssert.Contains(attack, "if (RageAttackStartTime.GetValue() != null) RageAttackStartTime.SetValue(System.DateTime.UtcNow);");
+        StringAssert.Contains(timer, "if (RageAttackStartTime.GetValue() == null) RageAttackStartTime.SetValue(TreeClock.Now);");
+        StringAssert.Contains(attack, "if (RageAttackStartTime.GetValue() != null) RageAttackStartTime.SetValue(TreeClock.Now);");
     }
 
     [TestMethod]

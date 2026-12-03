@@ -24,9 +24,13 @@ internal sealed partial class CommandTrialScript
             yield return Verdict.Failed("reason=" + (_host.MeshProbeProblem ?? MeshProbeTrialRules.NoNames));
 
         yield return Verdict.InMissionTick;
-        var present = names!.Present.Select(_host.MeshProbeLook).ToList();
-        var absent = names.Absent.Select(_host.MeshProbeLook).ToList();
-        var placed = _host.MeshProbePlace(present.Where(reading => reading.Found).Select(reading => reading.Name).ToList());
+        var ask = _host.MeshProbeLevels;
+        var present = names!.Present.Select(name => _host.MeshProbeLook(name, ask.Active)).ToList();
+        var absent = names.Absent.Select(name => _host.MeshProbeLook(name, false)).ToList();
+        var found = present.Where(reading => reading.Found).ToList();
+        var foundNames = found.Select(reading => reading.Name).ToList();
+        var layout = ask.Levels > 0 ? MeshProbeLevelRules.Layout(found, ask.Levels, _host.MeshProbeFieldOfView) : null;
+        var placed = layout == null ? _host.MeshProbePlace(foundNames) : _host.MeshProbePlaceLevels(foundNames, layout);
 
         var placedAt = _now;
         while (_now - placedAt < MeshProbeTrialRules.StreamSeconds)
@@ -42,8 +46,8 @@ internal sealed partial class CommandTrialScript
         yield return Verdict.InMissionTick;
         _host.MeshProbeRemove();
 
-        var failure = MeshProbeTrialRules.FirstFailure(present, absent, placed, picture != null);
-        var facts = MeshProbeTrialRules.Line(failure, present, absent, placed, picture);
+        var failure = MeshProbeTrialRules.FirstFailure(present, absent, placed, picture != null, ask, names.AllowDefault);
+        var facts = MeshProbeTrialRules.Line(failure, present, absent, placed, picture, ask);
         yield return failure == null ? Verdict.Passed(facts) : Verdict.Failed(facts);
     }
 }

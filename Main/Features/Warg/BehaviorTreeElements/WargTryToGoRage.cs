@@ -14,13 +14,13 @@ public class WargTryToGoRage : BannerlordConstantEventListener, IBTBannerlordBas
     BTBlackboardValue<Agent> _agent;
     BTBlackboardValue<Agent> _agentHitBy;
     BTBlackboardValue<int> _rageAttackAmount;
-    BTBlackboardValue<DateTime?> _rageAttackStartTime;
+    BTBlackboardValue<float?> _rageAttackStartTime;
     BTBlackboardValue<bool> _firstAttack;
     BTBlackboardValue<Agent> _rider;
     public BTBlackboardValue<Agent> Agent { get => _agent; set => _agent = value; }
     public BTBlackboardValue<Agent> AgentHitBy { get => _agentHitBy; set => _agentHitBy = value; }
     public BTBlackboardValue<int> RageAttackAmount { get => _rageAttackAmount; set => _rageAttackAmount = value; }
-    public BTBlackboardValue<DateTime?> RageAttackStartTime { get => _rageAttackStartTime; set => _rageAttackStartTime = value; }
+    public BTBlackboardValue<float?> RageAttackStartTime { get => _rageAttackStartTime; set => _rageAttackStartTime = value; }
     public BTBlackboardValue<bool> FirstAttack { get => _firstAttack; set => _firstAttack = value; }
     public BTBlackboardValue<Agent> Rider { get => _rider; set => _rider = value; }
 

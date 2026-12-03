@@ -2782,6 +2782,9 @@ no check at all for `--require-build ""`, and certified the set after planning h
   requested set before any filtering drops members, casefold names that come from a Windows path, test an option with
   `is not None`, and write one test per way the input can be smaller than what ships.
 - **Source:** `docs/reviews/rca-build-identity-dirty-flag-2026-09-24.md`, findings 1 to 4.
+- **Repeated 2026-12-02 (#1700):** the version gate in the same file skipped a module whose `SubModule.xml` it could
+  not read, and a documented `dotnet test` command passed with zero tests. An input a gate cannot read counts as wrong;
+  run each documented gate command once with a wrong path. `docs/reviews/rca-coop-couplings-2026-12-02.md`.
 
 ### A missing marker proves nothing unless the producer could have written it (plan 017, 2026-09-24)
 The gate read "no `.dirty` suffix" as "built from a clean tree". A DLL built at a commit whose `Directory.Build.props`
@@ -6348,3 +6351,11 @@ measurement gave the right gate.
 **Prevent:** Before the first rule, list each line of the engine that reads the file: what it looks up, where, and what it does when the thing is absent, one too few, one too many or in another place. An array index wants an exact number, never a minimum. Give the reviewer the good file and ask for the smallest edit that breaks the game and passes the gate.
 
 **Source:** [rca-map-places-gate-2026-12-03.md](../rca-map-places-gate-2026-12-03.md), #1704.
+
+### A probe fixes what it does not measure, and reads a value after its last writer (2026-12-03)
+
+**Why missed:** The level probe showed each distance version of a model by a bias on top of the entity's own level, and computed that level from the distance. It also read the level masks as a package stores them, although the engine fills holes after the load. A model that had lost a version still showed as complete.
+
+**Prevent:** Before a probe judges a value, list every writer between the file and the place where it is read, and write the test data as it is after the last one. Take the other inputs out with a call that holds them, not with arithmetic that predicts them.
+
+**Source:** [rca-mesh-probe-levels-2026-12-03.md](../rca-mesh-probe-levels-2026-12-03.md), #1676.

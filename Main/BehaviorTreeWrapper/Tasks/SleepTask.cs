@@ -6,20 +6,20 @@ namespace BehaviorTreeWrapper.Tasks;
 
 public class SleepTask : BTTask
 {
-    private readonly TimeSpan _sleepDuration;
-    private DateTime _lastTime;
+    private readonly float _sleepSeconds;
+    private float _lastTime;
     private bool _isExecuting;
 
     public SleepTask(TimeSpan timeSpan)
     {
-        _sleepDuration = timeSpan;
+        _sleepSeconds = (float)timeSpan.TotalSeconds;
     }
 
     public override BTTaskStatus Execute()
     {
         if (_isExecuting)
         {
-            if (DateTime.UtcNow - _lastTime > _sleepDuration)
+            if (TreeClock.Now - _lastTime > _sleepSeconds)
             {
                 _isExecuting = false;
                 return BTTaskStatus.FinishedWithTrue;
@@ -27,7 +27,7 @@ public class SleepTask : BTTask
             return BTTaskStatus.Running;
         }
         _isExecuting = true;
-        _lastTime = DateTime.UtcNow;
+        _lastTime = TreeClock.Now;
         return BTTaskStatus.Running;
     }
 }
