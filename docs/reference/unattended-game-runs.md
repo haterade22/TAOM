@@ -286,6 +286,9 @@ first night's 70 battles both columns were 0 in every one.
 no troop has perks ([troop-duel-calculator.md](../features/troop-duel-calculator.md) has both modes). Both armies need a culture
 the game knows; each side takes the culture of its troop.
 
+Before you spend a game on a pair, `python tools/troop_duel_sim.py --pair <id>:<men> <id>:<men>` forecasts it in seconds, with no game
+([how far to trust it](../features/troop-duel-calculator.md#the-group-fight-simulator)). It shows which pairs are near even and need more repeats.
+
 **Several battles in one game (#1678).** One game start used to fight one battle, and most of its 134 s were the start, the load and the
 exit. `CommandTrialAutostart` now takes the next `duel` line when a battle's script reports or the launcher refuses it: it ends the
 mission, waits until the custom battle screen is the active state with no mission open, and opens the next mission in the same
@@ -312,9 +315,9 @@ options bound the pace: each frame adds one fixed step, so 360 frames a second a
 The proof ran with `frameLimiter=360 vsync=0` (its `[PerfContext]` line), so set them so before a night, and read `mission_s` divided by `real_s` of
 a record to see the pace. Whether the engine treats exactly 360 as a cap is not verified. The 1 to 50 ms range of the step is our choice;
 only 16.7 ms is measured against real time. The waits and cooldowns of behaviour trees run
-on the wall clock (`SleepTask`, `WaitNSecondsTickDecorator`, the attack cooldowns of mumakil, elephants, rams, elks, spiders and wargs),
-so a fight with a creature, a troll or a foot dwarf that runs 5 times faster than the clock gives them fewer decisions and attacks for
-each second of the battle. Until the trees use the mission clock, run such pairs in real time: `--fixed-step-ms 0 --draw`. And below
+on mission time since #1708. Before it they ran on the wall clock, and a creature, a troll or a foot dwarf got fewer decisions and
+attacks for each second of a fast battle. No run has compared both paces with the repaired trees yet: until one has, run such pairs
+in real time, `--fixed-step-ms 0 --draw`. And below
 about 32 frames a second the engine lowers the animation detail, with an effect on blows that is not known.
 `draw=0` turns the scene view off (`SceneView.SetEnable(false)`), and then a frame costs the mission's own work. The step sets both at
 the battle's first tick, until the mission closes. When the scene view is missing the scene stays on, and the line says `drawn=true`.
@@ -326,9 +329,9 @@ steps of at most 0.1 s (`MissionState` of the engine), and a blow is shorter tha
 **Does a fast battle fight like one in real time?** Four pairs (`goblin_brute` against `mordor_num_initiate`, `dg_orc_archer` against
 `harad_reg_archer`, `harad_reg_scout_cav` against `ironpass_ram_rider`, `gondor_mt_fountain_guard` against `orthanc_bodyguard`) fought 2
 battles each in real time and 5 each at 16.7 ms, not drawn, on one build (2026-12-03). The same troop won every battle of a pair. The
-third pair, the riders, is 30 dwarfs on 30 war rams, and both of its wall-clock trees were attached in every battle. A ram's attack
-cooldown is 35 s on the wall clock, and a fast battle of the pair lasted about 10 real seconds, so the rams could not attack as often as in
-real time. That pair is not valid evidence until #1708 moves the trees to mission time. The figures below are over all four pairs, the
+third pair, the riders, is 30 dwarfs on 30 war rams, and these runs had the trees of before #1708. A ram's attack
+cooldown of 35 s ran on the wall clock, and a fast battle of the pair lasted about 10 real seconds, so the rams could not attack as often as in
+real time. That pair is not valid evidence and has to fight again. The figures below are over all four pairs, the
 riders included. Over the four pairs the difference was -0.3 standard errors in the margin of kills, +0.5 in the share of blows stopped, +0.5 in the damage of a landed blow, +0.2
 in the hit share of shots and -1.4 in the man-seconds for a blow. The length was 16 percent shorter (-2.4 standard errors); one control
 battle holds a pursuit of 114 s. The fast battles ran 4.8 to 5.3 times as fast as the clock, and a battle took 19 s from start to start

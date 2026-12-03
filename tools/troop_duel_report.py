@@ -24,16 +24,17 @@ REFERENCE_WEIGHTS = ("light", "medium", "heavy")
 UNKNOWNS = (
     ("AI skill", "How well the AI aims, times its blows and picks its target is native. Missile hits use AI_AIM_SHARE."),
     ("Blocking and parrying", "Whether a man blocks is an AI choice in native code. A shield stops SHIELD_BLOCK_SHARE of blows; "
-                              "a parry without a shield is not counted, for either side."),
-    ("Attack choice", "The calculator takes the mode (swing or thrust, and which weapon) that kills each opponent soonest, "
-                      "with the blows his shield blocks and their stun counted. The AI may not."),
+                              "a parry without a shield is not counted, for either side. The group fight simulator (#1678) has both."),
+    ("Attack choice", "The calculator takes the weapon that kills each opponent soonest, with the blows his shield blocks and their stun "
+                      "counted. The AI may not. A grip that has a swing is swung and never thrust, as the recorded battles show (#1678)."),
     ("Hit location", "Where a blow lands is native. Every blow is spread over HIT_WEIGHTS."),
     ("Whole blows", "A kill takes a whole number of blows, each of the expected damage. A bonus that removes no whole blow "
                     "changes no duel, so a might or tier bonus of 5 to 15 percent often shows as no change. The scores "
                     "(damage a second) have no such step; real battles of #1670 changed their winner where the duel did not move."),
-    ("Absolute swing time", "Seconds per blow come from melee_damage's cycle model (the crafting speed simulation plus the "
-                            "attacker's stun when blocked). They rank weapons; they are not measured seconds. Shot seconds "
-                            "are a stated constant over the launcher's speed_rating."),
+    ("Absolute swing time", "The stroke comes from melee_damage's cycle model (the crafting speed simulation plus the attacker's stun when "
+                            "blocked), the draw from a stated constant over the launcher's speed_rating. The AI's pause before each blow "
+                            "and shot is measured on recorded battles (#1678) as one mean for every troop of a weapon kind: a "
+                            "better or braver troop does not strike more often here."),
     ("Formations and crowding", "A duel is one man against one man. Crowds strike less often and hit friends."),
     ("Morale and routing", "Nobody runs. holdNerve, rally, sway and fear count for nothing here."),
     ("Terrain, light and weather", "No ground, light, weather, siege or home-ground effect."),
@@ -42,8 +43,9 @@ UNKNOWNS = (
                          "shield wall, outnumbered, braced, the dynamic rules). Outside a mission the game applies none either."),
     ("Stamina", "Stamina pools and regeneration do not tire anyone."),
     ("Knockdown, stagger, knockback, dismount, stun", "The traits that resist or cause them change no number here."),
-    ("Bleed and dents after the duel", "A bleed and a dent (#1690) count between the blows of one duel. The bleed a man still has when his "
-                                       "enemy turns away, and the blows other men land on a dented man, are not counted. "
+    ("Bleed and dents after the duel", "A bleed and a dent (#1690) count between the blows of one duel, and run out when no blow lands in "
+                                       "their seconds. The bleed a man still has when his enemy turns away, and the blows other men "
+                                       "land on a dented man, are not counted: in a crowd a dent is worth more than here. "
                                        "The scores (melee damage a second, charge, blows to die) price one blow on a fresh man and hold neither."),
     ("Poison, bane, set spear, reach", "Poison ticks, bane rules, a braced spear against a rider and the non-tip thrust are not applied; "
                                        "every thrust lands with the tip."),

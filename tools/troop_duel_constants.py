@@ -3,8 +3,9 @@
 The engine gives most of the arithmetic (tools/troop_duel_engine.py cites it). These numbers it does
 not give: where a blow lands, how often a shield is up, how far apart two troops start, how fast a
 man runs. Each is a named constant with the reason it has its value, and ASSUMPTIONS lists them for
-the report. Change a number here and the report says the new value. None of them is measured; the
-real-battle step (the duel harness of #1670) is how they get checked.
+the report. Change a number here and the report says the new value. The pauses and the two-handed
+share are measured on recorded battles (#1678: troop_duel_sim.py --battles prints the measures again);
+the others are choices.
 """
 
 # Where a melee blow or a missile lands: the share of hits on each armour region. Native picks the
@@ -76,6 +77,20 @@ BOW_SHOT_SECONDS = 2.5
 CROSSBOW_SHOT_SECONDS = 4.5
 THROW_SECONDS = 2.0
 SPEED_RATING_REF = 90.0
+
+# Seconds the AI waits before a blow or a shot, on top of the swing, the draw or the reload. Measured in recorded
+# 30 against 30 battles (#1678): the living men's seconds at the enemy over their blows or shots, less the model's own
+# time. Melee 4.75 (24 pairs, standard error 0.30); bow 3.36 (5 pairs, 0.32); crossbow 0.30 (2 pairs, 0.27). No
+# recorded pair isolates a thrower: he takes the bow's pause. The wait is random in the game; these are its mean.
+MELEE_PAUSE_SECONDS = 4.8
+BOW_PAUSE_SECONDS = 3.4
+CROSSBOW_PAUSE_SECONDS = 0.3
+THROW_PAUSE_SECONDS = 3.4
+
+# The share of its computed magnitude a swing of a two-handed weapon (sword, axe, mace, polearm) lands with. Measured
+# (#1678): a landed blow of these weapons does 0.80 of the arithmetic's damage (16 pairs, standard error 0.04), one of any
+# other weapon 0.97 (20 pairs, 0.03). The cause is native and not found; the impact point alone does not explain swords.
+TWO_HANDED_SWING_SHARE = 0.8
 
 # The share of missile shots that the AI aims well enough to be inside the spread cone at all. The
 # AI's aim error is native (AgentStatCalculateModel.SetAiRelatedProperties scales it with skill).
@@ -150,6 +165,11 @@ ASSUMPTIONS = (
     ("CROSSBOW_SHOT_SECONDS", CROSSBOW_SHOT_SECONDS, "seconds per crossbow shot at the reference speed_rating"),
     ("THROW_SECONDS", THROW_SECONDS, "seconds per throw at the reference speed_rating"),
     ("SPEED_RATING_REF", SPEED_RATING_REF, "the launcher speed_rating the shot seconds are for"),
+    ("MELEE_PAUSE_SECONDS", MELEE_PAUSE_SECONDS, "seconds the AI waits before each melee blow; measured, 24 pairs"),
+    ("BOW_PAUSE_SECONDS", BOW_PAUSE_SECONDS, "seconds the AI waits before each bow shot; measured, 5 pairs"),
+    ("CROSSBOW_PAUSE_SECONDS", CROSSBOW_PAUSE_SECONDS, "seconds the AI waits before each crossbow shot; measured, 2 pairs"),
+    ("THROW_PAUSE_SECONDS", THROW_PAUSE_SECONDS, "seconds the AI waits before each throw; not measured, the bow's"),
+    ("TWO_HANDED_SWING_SHARE", TWO_HANDED_SWING_SHARE, "share of its magnitude a two-handed swing lands with; measured, 16 pairs"),
     ("AI_AIM_SHARE", AI_AIM_SHARE, "shots the AI aims inside the spread cone; aim error is native"),
     ("TARGET_RADIUS_M", TARGET_RADIUS_M, "half the width of a man, metres"),
     ("MISSILE_DRAG_PER_M", MISSILE_DRAG_PER_M, "speed falls as exp(-k x metres): ranged_ladder's drag constant"),

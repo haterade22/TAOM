@@ -117,6 +117,8 @@ the gates, walls, towers, ladders and rams, and 11 deployment points.
   ([why](../reference/terrain-layer-gate.md)).
 - **Use Adam**, the human model in the Kit (search for `adam0`), for every door, step and wall walk. A wall walk needs room for two men to
   pass. A stair needs its navmesh on the full width.
+- **Give a stair a body along the edges of its steps.** A smooth ramp under the steps lets men sink in to the shin. Vanilla puts a
+  second body on the steps, with the body flag `has_steps` (ours: at Helm's Deep the ramp lay 0.27 m too deep).
 
 ## Part III: the village
 
@@ -193,8 +195,7 @@ and change its ids. When soldiers walk where no floor is, look at the levels of 
 - One piece, without gaps. Agents cannot cross between two islands. `python tools/audit_scene_navmesh.py "<scene folder>"`
   lists every island (ours).
 - Faces of even size where armies move.
-- A long stair needs faces on its full width. At Helm's Deep a wedge is missing, so the AI uses about two thirds of
-  the stair (ours).
+- A long stair needs faces on its full width, less 0.3 to 0.9 m at each edge (ours).
 
 **Work faster:** "Auto Generate", then "Make Quads When Possible", then "Find Tight Faces" and delete them, then "Remove
 Unused Vertices". Repair the edges by hand and paint the ids last. "Mark Elevation Problem Faces" and "Select
@@ -247,14 +248,18 @@ foot of its entry ramp sinks, and more than 2 m below the soldiers' floor nobody
 tower and do nothing. That was the second tower at Helm's Deep. Make the ground level there and keep the navmesh close to it. If
 you cannot, set the colour of the **last** path point to 0 in its first number: the tower then takes the height and the angle of the
 path, not of the ground. `python tools/audit_siege_tower_ramps.py "<scene folder>"` lists the towers that nobody can enter. It does not see
-meshes as ground, so test what it lists in the game.
+meshes as ground. `MESH?` means that the tower works only if a mesh with a body, such as a paved street, carries it.
+
+**Send your prefab files together with the scene.** If a prefab has no file in a module that the player loads, the place
+stays empty and the player sees no error. At Dol Amroth the platform under two siege ladders was such a part. The navmesh still lay
+2.5 m up in the air, and by the tower tool nobody could step into the tower beside them (#1699).
 
 **A moat** needs ditch fillers for the towers and the ram, with the tag `ditch_filler` and the side. The TaleWorlds siege
 page has the steps.
 
 **A barrier on every edge.** Draw a path along each wall edge, tick "Enable Barrier Build", and on the barrier tick "AI
 Limiter" and "Agent Only". A vanilla castle has about a hundred. Keep plain `_barrier_...` prefabs off the paths of the
-player: they stop the player too. One of them closes a third of a stair at Helm's Deep.
+player: they stop the player too. One of them closed up to two thirds of a stair at Helm's Deep.
 
 **The courtyard in peace.** Passages to the hall and the prison (`_barrier_passage_castle`, `_barrier_passage_prison`),
 guards, a few servants, `sp_player` and `sp_player_outside`.
@@ -415,12 +420,15 @@ the game has spaces.
 |---|---|
 | `python tools/scene_census.py --kind <kind> --min-share 1.0 --compare "<scene folder>"` | What every vanilla scene of the kind has and yours lacks |
 | `python tools/check_siege_wall_scripts.py` | Breachable walls that crash a siege |
-| `python tools/check_siege_scene_contract.py` | Towers and ladders with a wrong barrier tag, towers that land against a barrier, gates that stand too close, hidden gates |
+| `python tools/check_siege_scene_contract.py` | Towers and ladders with a wrong barrier tag, towers that land against a barrier, gates that stand too close, hidden gates, gates whose navmesh id is on no face |
+| `python tools/repaint_siege_navmesh.py --check "<scene folder>"` | Wall tops whose id does not end in 1, and walls that share their ids. Without `--check` it prints the repair |
 | `python tools/audit_scene_navmesh.py "<scene folder>"` | Navmesh islands, and ids that no face has |
 | `python tools/audit_siege_tower_ramps.py "<scene folder>"` | Siege towers that nobody can enter |
+| `python tools/audit_siege_reach.py "<scene folder>"` | Ways into the castle while everything is shut, and archer places on ground that counts as outside |
 | `python tools/scene_map.py "<scene folder>" --out <page.html>` | A map page of the scene with the navmesh and the entities |
 | `python tools/check_terrain_layers.py` | Terrain that opens the shader error box |
 | `python tools/audit_siege_props.py` | Stones and arrows that nobody can pick up |
+| `python tools/check_scene_prefabs.py "<scene folder>/scene.xscene"` | Parts of the scene that no player has |
 | `python tools/check_prefab_budget.py` | Too many prefabs for the Kit to start |
 | `python tools/audit_scene_names.py` | Map rows that name a scene that is not there |
 

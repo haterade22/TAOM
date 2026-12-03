@@ -212,6 +212,20 @@ public class CommandTrialWiringTests
     }
 
     [TestMethod]
+    public void TheMeshProbeHost_SetsTheLodBiasAndTheEnforcedMaximumLevelOfZeroOnEveryLevelCopy_SoTheBiasAloneNamesTheLevel()
+    {
+        var host = TrialSource(@"^CommandTrialHost\.MeshProbe");
+
+        var place = BodyOf(host, "private void PlaceMeshProbe");
+        StringAssert.Contains(place, "metaMesh.SetLodBias(level.Level)");
+        var link = place.IndexOf("entity.AddMultiMesh(metaMesh)", StringComparison.Ordinal);
+        var enforce = place.IndexOf("entity.SetEnforcedMaximumLodLevel(0)", StringComparison.Ordinal);
+        Assert.IsTrue(link >= 0 && enforce > link, "the entity holds the metamesh before its enforced maximum level is set (the native call passes it on to the components)");
+        Assert.IsTrue(Regex.IsMatch(place, @"if \(copy is not null\)\s*entity\.SetEnforcedMaximumLodLevel\(0\)"), "the plain probe keeps the distance rule it always had");
+        Assert.IsFalse(host.Contains("GetLodLevelForDistanceSq"), "the enforced maximum level makes the distance rule moot, so the host does not read it");
+    }
+
+    [TestMethod]
     public void TheMarkerGate_FindsTheHostsRealWriters_SoAnEmptyResultIsNotAScanThatSawNothing()
     {
         var writers = HostWriters(TrialSource("^CommandTrialHost"));
@@ -290,6 +304,8 @@ public class CommandTrialWiringTests
         "ReadWargs", "IsWarg",
         // The mesh_probe step (CommandTrialHost.MeshProbe.cs): the two lists, the lookup by name, the camera reads that place the row, and the picture. MeshProbePlace and MeshProbeRemove are writers found by their verbs.
         "MeshProbeList", "MeshProbeProblem", "MeshProbeLook", "MeshProbePicture", "TryMeshProbeRow",
+        // The level part of it: the asked counts, the camera's view, the material and box reads of a lookup. MeshProbePlaceLevels is a writer found through PlaceMeshProbe.
+        "MeshProbeLevels", "MeshProbeFieldOfView", "HasNoRealMaterial", "MeshProbeBoxOf",
     };
 
     private static string[] Unclassified(string host, IEnumerable<string> writeNothing) =>

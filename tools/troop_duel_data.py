@@ -35,6 +35,7 @@ MELEE_CLASSES = {"OneHandedSword": "OneHanded", "OneHandedAxe": "OneHanded", "Ma
                  "TwoHandedAxe": "TwoHanded", "TwoHandedMace": "TwoHanded", "OneHandedPolearm": "Polearm",
                  "TwoHandedPolearm": "Polearm", "LowGripPolearm": "Polearm"}
 THROWN_CLASSES = {"Javelin", "ThrowingAxe", "ThrowingKnife", "Stone"}
+TWO_HANDED_SWINGS = {"TwoHandedSword", "TwoHandedAxe", "TwoHandedMace", "TwoHandedPolearm"}
 # WeaponComponentData.SetDamageFactors for a non-crafted melee weapon: blunt 1, cut 0.5, pierce 0.4, x0.8.
 PLAIN_FACTOR = {"Blunt": 0.8, "Cut": 0.4, "Pierce": 0.32}
 _ITEM_HINT = re.compile(rb"<Item\b")
@@ -230,8 +231,19 @@ def _skill_class(cls: str) -> str:
     return MELEE_CLASSES.get(cls) or ts.WEAPON_CLASS_TO_SKILL.get(cls, "")
 
 
+def _swing_share(cls: str) -> float:
+    return C.TWO_HANDED_SWING_SHARE if cls in TWO_HANDED_SWINGS else 1.0
+
+
+def as_the_ai_strikes(strikes) -> list:
+    """The strikes of one weapon the AI makes when it stands and fights: no thrust of a grip that has a swing. Measured on recorded
+    battles (#1678): the damage of a landed blow is the swing's, also where the thrust is faster."""
+    swings = {(s.weapon_class, s.shield_ok) for s in strikes if s.kind == "swing"}
+    return [s for s in strikes if s.kind != "thrust" or (s.weapon_class, s.shield_ok) not in swings]
+
+
 def crafted_strikes(priced, skills, mode, stun, shield: bool, extra: float = 0.0) -> list:
-    """Each mode's cycle without the attacker's stun; the Strike carries the stun for a blocked blow."""
+    """Each mode's cycle without the attacker's stun and the AI's pause; the Strike carries both."""
     p = priced.with_shield() if shield else priced
     out = []
     for kind, usage in (("swing", p.swing_usage), ("thrust", p.thrust_usage)):
@@ -243,14 +255,16 @@ def crafted_strikes(priced, skills, mode, stun, shield: bool, extra: float = 0.0
         speed = E.swing_speed_multiplier(mode, sk, skills.get(sk, 0))
         if kind == "swing" and s.raw_swing_speed > 0:
             mag = E.mission_swing_magnitude(s.swing_speed, s.reach, s.weight, s.inertia, s.center_of_mass, extra)
-            out.append(E.Strike("swing", s.swing_type or "Cut", min(E.MAX_MAGNITUDE, mag * mult * s.swing_factor),
+            out.append(E.Strike("swing", s.swing_type or "Cut", min(E.MAX_MAGNITUDE, mag * mult * s.swing_factor) * _swing_share(cls),
                                 md.swing_cycle_time(s.raw_swing_speed, 0.0) / speed, cls,
-                                "BonusAgainstShield" in s.flags, shield_ok=usage.shield_ok, stun=stun[0]))
+                                "BonusAgainstShield" in s.flags, shield_ok=usage.shield_ok, stun=stun[0],
+                                pause=C.MELEE_PAUSE_SECONDS))
         elif kind == "thrust" and s.raw_thrust_speed > 0:
             mag = E.mission_thrust_magnitude(s.thrust_speed, s.weight, extra)
             out.append(E.Strike("thrust", s.thrust_type or "Pierce", min(E.MAX_MAGNITUDE, mag * mult * s.thrust_factor),
                                 md.thrust_cycle_time(s.raw_thrust_speed, 0.0) / speed, cls,
-                                "BonusAgainstShield" in s.flags, shield_ok=usage.shield_ok, stun=stun[1]))
+                                "BonusAgainstShield" in s.flags, shield_ok=usage.shield_ok, stun=stun[1],
+                                pause=C.MELEE_PAUSE_SECONDS))
     return out
 
 
@@ -266,7 +280,7 @@ def plain_strikes(item: ItemRec, skills, mode, stun, shield: bool, usage_flags: 
     """A non-crafted melee weapon: the engine's physics with inertia 0.05 x weight, the centre of mass
     at half the length and the damage factor of its swing type (WeaponComponentData.cs:367, 466-499).
     With a shield, the first <Weapon> a shield allows; when none does, the first one, tagged not shield_ok
-    (the bearer puts the shield away to use it). The cycle leaves the stun out; the Strike carries it."""
+    (the bearer puts the shield away to use it). The cycle leaves out the stun and the AI's pause; the Strike carries both."""
     melee = [w for w in item.weapons if w.get("weapon_class", "") in MELEE_CLASSES]
     if not melee:
         return []
@@ -284,14 +298,14 @@ def plain_strikes(item: ItemRec, skills, mode, stun, shield: bool, usage_flags: 
     if _num(w.get("swing_damage")) > 0 and _num(w.get("speed_rating")) > 0:
         mag = E.mission_swing_magnitude(_num(w.get("speed_rating")), length, item.weight, 0.05 * item.weight,
                                         length * 0.5, extra)
-        out.append(E.Strike("swing", swing_type, min(E.MAX_MAGNITUDE, mag * mult * factor),
+        out.append(E.Strike("swing", swing_type, min(E.MAX_MAGNITUDE, mag * mult * factor) * _swing_share(cls),
                             md.swing_cycle_time(_num(w.get("speed_rating")) / md.SWING_SPEED_CONST, 0.0) / speed,
-                            cls, "BonusAgainstShield" in flags, shield_ok=ok, stun=stun[0]))
+                            cls, "BonusAgainstShield" in flags, shield_ok=ok, stun=stun[0], pause=C.MELEE_PAUSE_SECONDS))
     if _num(w.get("thrust_damage")) > 0 and _num(w.get("thrust_speed")) > 0:
         mag = E.mission_thrust_magnitude(_num(w.get("thrust_speed")), item.weight, extra)
         out.append(E.Strike("thrust", w.get("thrust_damage_type", "Pierce"), min(E.MAX_MAGNITUDE, mag * mult * factor),
                             md.thrust_cycle_time(_num(w.get("thrust_speed")) / md.THRUST_SPEED_CONST, 0.0) / speed,
-                            cls, "BonusAgainstShield" in flags, shield_ok=ok, stun=stun[1]))
+                            cls, "BonusAgainstShield" in flags, shield_ok=ok, stun=stun[1], pause=C.MELEE_PAUSE_SECONDS))
     return out
 
 
@@ -318,7 +332,8 @@ def _missile(world: World, combo: dict, skills, traits, mode):
         cycle = shot * C.SPEED_RATING_REF / max(1.0, _num(w.get("speed_rating"), C.SPEED_RATING_REF)) / rate
         flags = aw.get("flags", frozenset())
         strike = E.Strike("missile", aw.get("thrust_damage_type", "Pierce"), min(E.MAX_MAGNITUDE, total), cycle,
-                          ammo_cls, False, "CanPenetrateShield" in flags and "MultiplePenetration" in flags)
+                          ammo_cls, False, "CanPenetrateShield" in flags and "MultiplePenetration" in flags,
+                          pause=C.BOW_PAUSE_SECONDS if launcher == "Bow" else C.CROSSBOW_PAUSE_SECONDS)
         shots = int(sum(_num(a.weapons[0].get("stack_amount")) for a in ammo))
         spread = E.missile_spread(_num(w.get("accuracy"), 100), launcher, skill, marks.get("accuracyPercent", 0.0))
         return E.Missile(strike, shots, spread, launcher, _num(w.get("missile_speed")))
@@ -330,7 +345,7 @@ def _missile(world: World, combo: dict, skills, traits, mode):
         total = _num(w.get("thrust_damage")) * E.skill_damage_multiplier("Throwing", skill)
         cycle = C.THROW_SECONDS * C.SPEED_RATING_REF / max(1.0, _num(w.get("speed_rating"), C.SPEED_RATING_REF))
         strike = E.Strike("missile", w.get("thrust_damage_type", "Pierce"), min(E.MAX_MAGNITUDE, total), cycle,
-                          w["weapon_class"])
+                          w["weapon_class"], pause=C.THROW_PAUSE_SECONDS)
         spread = E.missile_spread(_num(w.get("accuracy"), 100), "Thrown", skill, marks.get("accuracyPercent", 0.0))
         shots = sum(int(_num(x.weapons[0].get("stack_amount"), 1)) for x in items
                     if x is not None and x.weapons and x.weapons[0].get("weapon_class") == w["weapon_class"])
@@ -340,7 +355,7 @@ def _missile(world: World, combo: dict, skills, traits, mode):
 
 def _in_the_saddle(strikes, penalty: float) -> list:
     """The strikes a rider makes, each cycle over one less the mounted speed penalty; a couched lance is passive and keeps
-    its cycle."""
+    its cycle, and the AI's pause is no part of a swing."""
     if penalty <= 0:
         return list(strikes)
     return [s if s.kind == "couch" else replace(s, cycle=s.cycle / (1.0 - penalty)) for s in strikes]
@@ -358,8 +373,9 @@ def _saddle_missile(missile, penalty: float, inaccuracy: float):
 
 def build_loadouts(world: World, troop: TroopRec, traits: dict, mode, mount_speed: float) -> tuple:
     """The MAX_LOADOUTS most likely weapon loadouts. A rider's saddle and contact blows and his saddle missile take the
-    mounted penalties of his Riding skill (E.mounted_speed_penalty, E.mounted_inaccuracy_factor). A troop with no battle set
-    has one empty loadout."""
+    mounted penalties of his Riding skill (E.mounted_speed_penalty, E.mounted_inaccuracy_factor). On foot and in the saddle a
+    weapon gives the strikes as_the_ai_strikes leaves; the contact blow of a charge keeps all. A troop with no battle set has
+    one empty loadout."""
     riding = troop.skills.get("Riding", 0)
     penalty = E.mounted_speed_penalty(riding)
     inaccuracy = E.mounted_inaccuracy_factor(mode, riding)
@@ -373,18 +389,19 @@ def build_loadouts(world: World, troop: TroopRec, traits: dict, mode, mount_spee
                 continue
             if iid in world.priced:
                 p = world.priced[iid]
-                foot += crafted_strikes(p, troop.skills, mode, world.stun, shield is not None)
+                foot += as_the_ai_strikes(crafted_strikes(p, troop.skills, mode, world.stun, shield is not None))
                 if mount_speed > 0:
-                    saddle += crafted_strikes(p, troop.skills, mode, world.stun, shield is not None, C.MOUNTED_MELEE_SPEED)
+                    saddle += as_the_ai_strikes(crafted_strikes(p, troop.skills, mode, world.stun, shield is not None,
+                                                                C.MOUNTED_MELEE_SPEED))
                     contact += crafted_strikes(p, troop.skills, mode, world.stun, shield is not None, mount_speed)
                     if any("couch" in u.features for u in p.usages):
                         contact += _couch(p, troop.skills, mount_speed, world.stun)
             elif iid in world.items:
                 it = world.items[iid]
-                foot += plain_strikes(it, troop.skills, mode, world.stun, shield is not None, world.usage_flags)
+                foot += as_the_ai_strikes(plain_strikes(it, troop.skills, mode, world.stun, shield is not None, world.usage_flags))
                 if mount_speed > 0:
-                    saddle += plain_strikes(it, troop.skills, mode, world.stun, shield is not None, world.usage_flags,
-                                            C.MOUNTED_MELEE_SPEED)
+                    saddle += as_the_ai_strikes(plain_strikes(it, troop.skills, mode, world.stun, shield is not None,
+                                                              world.usage_flags, C.MOUNTED_MELEE_SPEED))
                     contact += plain_strikes(it, troop.skills, mode, world.stun, shield is not None, world.usage_flags,
                                              mount_speed)
             else:
@@ -410,7 +427,8 @@ def _couch(p, skills, speed, stun) -> list:
     if mag <= 0:
         return []
     return [E.Strike("couch", s.thrust_type or "Pierce", min(E.MAX_MAGNITUDE, mag), md.thrust_cycle_time(s.raw_thrust_speed, 0.0),
-                     usage.class_template or p.item.template, shield_ok=usage.shield_ok, stun=stun[1])]
+                     usage.class_template or p.item.template, shield_ok=usage.shield_ok, stun=stun[1],
+                     pause=C.MELEE_PAUSE_SECONDS)]
 
 
 def build_mount(world: World, troop: TroopRec) -> tuple:

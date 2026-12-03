@@ -45,8 +45,8 @@ refuse a launcher in every battle set.
 
 A culture row's "specialties" member (#1670) is checked here too, also with no game install: specialtyTiers
 names only uncommon, rare and legendary, each with a factor from 1 to 3; each role name is a function, a weight or
-"assassin" and not a hero function, each tier a key of specialtyTiers that loads, a bandit culture carries the
-same member as its parent (note keys aside), and each specialty reaches a troop of the culture or its pair (for
+"assassin" and not a hero function, each tier a key of specialtyTiers that loads, a bandit culture carries its
+parent's whole row (note keys aside), and each specialty reaches a troop of the culture or its pair (for
 "assassin", a troop on the assassins list). The "assassins" block (#1670 slice 2) is a trait row, an optional
 rangedTraits row and a list of troop ids: every id has a generated role, none is named twice, and none is of a
 race under classifier.raceRoles. The classifier's race and mount rows are checked with no game install too. A
@@ -584,7 +584,7 @@ def specialty_problems(hand, roles, cultures, parents) -> list:
     """The problems of the specialties members of hand["cultures"] (#1670). A role name is a function, a
     weight or the assassin mark, and never a hero function; a tier is a key of specialtyTiers; a role is not
     also under the row's functions or weights, because the tier replaces that factor; a bandit culture carries
-    the same member as its parent; and each specialty reaches a troop of the culture or its pair (the mark: a
+    the same specialties member as its parent (pair_member_problems compares the rest of the row); and each specialty reaches a troop of the culture or its pair (the mark: a
     troop on the assassins list, which needs no roles). roles is {troop id:
     {"weight", "function"}}, or None when there is nothing to count, which leaves out that last check only."""
     problems, tiers = _tier_problems(hand.get("specialtyTiers"))
@@ -706,19 +706,38 @@ def conditional_filter_problems(hand, roles, cultures, parents) -> list:
     return problems + parity
 
 
+COMPARED_ELSEWHERE = {"specialties", "conditional"}
+
+
+def pair_member_problems(hand, parents) -> list:
+    """The members of a bandit culture's row that differ from its parent's row, whichever members they are (a note key
+    starting with "_" aside; specialties and conditional have their own checks). The game reads each culture row alone,
+    so a bandit troop with no morale row, or another scale, stands in a battle beside kinsmen who have the parent's."""
+    rows = hand.get("cultures")
+    if not isinstance(rows, dict):
+        return []
+    problems = []
+    for bandit, parent in sorted(parents.items()):
+        own, theirs = (row if isinstance(row, dict) else {} for row in (rows.get(bandit), rows.get(parent)))
+        problems += [f"cultures.{bandit}.{member}: a bandit culture carries the {member} of its parent {parent}"
+                     for member in sorted((own.keys() | theirs.keys()) - COMPARED_ELSEWHERE)
+                     if not member.startswith("_") and own.get(member) != theirs.get(member)]
+    return problems
+
+
 def repo_specialty_problems(moduledata, hand, roles) -> list:
-    """specialty_problems and conditional_filter_problems for a ModuleData folder. It reads no game install, so
-    --check runs it on a machine with none. When no culture has a specialties member or a conditional entry only
-    the tier table is checked."""
+    """specialty_problems, conditional_filter_problems and pair_member_problems for a ModuleData folder. It reads no game install, so
+    --check runs it on a machine with none. When no culture row holds anything only the tier table is checked."""
     rows = hand.get("cultures") or {}
     if not isinstance(rows, dict):
         return specialty_problems(hand, roles, {}, {})
     named = [row for name, row in rows.items() if not name.startswith("_")]
-    if not any(_specialties(row) is not None or _conditional(row) for row in named):
+    if not any(named):
         return _tier_problems(hand.get("specialtyTiers"))[0]
     cultures = troop_cultures(moduledata)
     parents = bandit_parents(moduledata, cultures, roles)
-    problems = specialty_problems(hand, roles, cultures, parents) + conditional_filter_problems(hand, roles, cultures, parents)
+    problems = (specialty_problems(hand, roles, cultures, parents) + conditional_filter_problems(hand, roles, cultures, parents)
+                + pair_member_problems(hand, parents))
     if roles is None:
         problems.append(f"{GENERATED_FILE} is missing, so no specialty was counted against the troops")
     return problems

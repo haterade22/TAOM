@@ -306,7 +306,7 @@ terrain.bin        56,114,607
 ```
 <!-- measured: ls -la SceneObj/Main_map/ 2026-09-05 -->
 
-`scene.xscene` holds 22,796 `<game_entity>` elements against vanilla SandBox's 37,918.
+`scene.xscene` holds 36,818 `<game_entity>` elements (2026-12-03) against vanilla SandBox's 37,918.
 <!-- measured: grep -o '<game_entity' SceneObj/Main_map/scene.xscene | wc -l 2026-09-05 -->
 The terrain node is `node_dimension_x="16" node_dimension_y="16" node_size="100.000"`, a 1600 by 1600
 world-unit rectangle; SandBox runs the same 16 by 16 grid at `node_size="53.000"`, so 848 by 848.
@@ -389,12 +389,21 @@ day, while the sum of the loaded set was 4,667 over that warning line. The table
 `NavalDLC` and `TAOM` to these five and read 130,468, 604 spare; whether the editor loaded those two
 modules that day is not recorded. A module selection that loads the DLC adds its count, so sum the
 folders that the log names. `Prefabs_Unused/` holds parked entities (91,023 on 2026-09-05) that are
-not deleted, so moving a file back into `Prefabs/` can cost you the entire margin.
+not deleted, so moving a file back into `Prefabs/` can cost you the entire margin. A parked prefab that a newer scene uses
+loads empty in the game, and the player sees no error (8 of them on 2026-12-02, #1699): run `python tools/check_scene_prefabs.py` after you park one
+and after a new scene arrives.
 
 A second load limit is per scene, not global: a scene's XML volume can crash the load with RAM to
 spare (a 32 MB native scratch arena, found by Kysaro). Two shipped TAOM_Map scenes sit past his line;
 the measured table is in [battle-load-diagnostics.md](../features/battle-load-diagnostics.md)
 "Scene size".
+
+**A particle effect costs by what it keeps alive.** The engine moves and sorts every live particle on the processor, also below the
+ground and behind the camera. The number is `emission_rate` times `particle_life`. The ash of the Black Gate let each flake live 100
+seconds and kept 100,000 alive; with 30 seconds it keeps 30,000, the ash in the air looks the same, and a battle of 1,100 soldiers there went
+from 82 to 102 frames per second (2026-12-02 and 03, #738). `python tools/check_particle_budget.py` counts every scene of ours by the rates and
+lives that the scene and its prefabs set, and fails over 50,000. An emitter that takes one of the two from its effect is not counted: the game's
+effects are in `Native/AssetPackages/particles.tpac`, and the XML copies in `Native/ModuleData` are older than it.
 
 ## Recipes
 
@@ -614,13 +623,8 @@ come from.
   `town` 78, `castle` 193, `village` 609, `wm_hideout` 160, against 78 towns, 143 castles, 607
   villages and 159 hideouts in the XML, so some entities carry more than one kind tag.
   <!-- measured: grep -o '<tag name="castle"' SceneObj/Main_map/scene.xscene | wc -l 2026-09-05 -->
-  Which tags are mandatory, which decorative, and whether the double-tagging is intended is recorded
-  nowhere. An authoritative table would be the most useful thing anyone could add to this chapter,
-  and it comes from reading the live `scene.xscene` against `SettlementVisual.OnStartup`.
-- **Which of the two `settlements_scripts` entities the engine binds.** This scene has two, each
-  carrying `SettlementPositionScript`; vanilla SandBox's `Main_map` has one. Whether the duplicate is
-  harmless or double-registers the distance-cache system is undocumented. Flag it, do not copy it.
-  <!-- measured: grep -o 'SettlementPositionScript' SceneObj/Main_map/scene.xscene | wc -l 2026-09-05 -->
+  What a town, castle or village needs below its entity is in [campaign-map-places.md](../reference/campaign-map-places.md).
+  Whether the double-tagging is intended is recorded nowhere.
 - **What `gate_rotation` and the settlement-level `type` attribute do.** Both are in TAOM's data
   (`gate_rotation` on 280 `<Town>`, 181 `<Hideout>` and 131 `<Village>` nodes; `type="Hideout"` on
   181 settlements) and both are declared by `<game>/XmlSchemas/Settlements.xsd`, but neither is read
@@ -652,7 +656,7 @@ All measured 2026-09-05 against the live install and, where noted, the repo.
 | 494 vanilla settlements deleted by the XSLT | `python -c "import re;print(len(re.findall(r'<Settlement[\s>]', open('SandBox/ModuleData/settlements.xml',encoding='utf-8-sig').read())))"` |
 | 81 lines in `SubModule.xml`, 15 in `settlements.xslt`, 11 in `project.mbproj` | `wc -l` on each |
 | 23 entries in `ModuleData/`, 46 in `SceneObj/`, 8 in `Atmospheres/` | `ls -1 <dir> \| wc -l` |
-| 22,796 `<game_entity>` in `Main_map` (37,918 in SandBox's), 2 `SettlementPositionScript` (1 in SandBox's), 937 `Town Entity Manager` | `grep -o '<pattern>' <scene> \| wc -l` for each |
+| 36,818 `<game_entity>` in `Main_map` (37,918 in SandBox's), 1 `SettlementPositionScript` (1 in SandBox's), 1,243 `Town Entity Manager` (2026-12-03, #1704) | `grep -o '<pattern>' <scene> \| wc -l` for each |
 | Scene tag counts, `town` 78, `castle` 193, `village` 609, `wm_hideout` 160 | `grep -o '<tag name="town"' <scene> \| wc -l` and the three siblings |
 | `Main_map` file sizes; 348,743,509 bytes for `SceneEditData/Main_map/terrain_ed.bin`; 5 packs and 13.5 GB in `AssetPackages/` | `ls -la` on each |
 | 1,896 files in `Assets/`, 1,574 in `AssetSources/`, 3,069 in `RuntimeDataCache/` | `find <dir> -type f \| wc -l` |

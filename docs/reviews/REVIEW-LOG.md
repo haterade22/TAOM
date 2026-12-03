@@ -6111,3 +6111,81 @@ Report `docs/reviews/deep-review-047-fold-safe-twins-2026-11-13.md`; RCA `docs/r
 - **Gemini:** `gemini-prereview-siege-parts-2026-12-02-1.md` and `-2.md`, then `gemini-crossexam-siege-ledger-2026-12-02.md` (4 of 4 confirmed, rated MEDIUM). One finding refuted (`kind=na` on a battle line).
 - **RCA:** [rca-siege-ledger-2026-12-02.md](rca-siege-ledger-2026-12-02.md), with the findings table. Follow-up: #1701.
 - **In-game owed:** #1688 (`tools/ingame_checks/1688.toml`).
+
+
+## Review (number assigned at merge): map scenes with missing prefabs (#1699), tier-1 deep review (lenses 5, 7 and Tooling in one agent), Gemini in two blind runs (2026-12-02)
+
+- **Scope:** the `fix/missing-map-prefabs` tree on base `506346617`: `tools/check_scene_prefabs.py`, two rows in `tools/data_gates.py`, the verdict `MESH?` in `tools/audit_siege_tower_ramps.py`, the docs, and the restore of 16 prefab definitions into the live `TAOM_Map` (3 more, rebuilt from opened copies, came after the review and are covered by a control and the mesh check).
+- **Lens:** 12 findings (1 HIGH, rated MEDIUM here because it needs a typing error first; 4 MEDIUM, 7 LOW), all fixed or recorded. It found that the October RCA had asked for this gate.
+- **Gemini:** `gemini-review-scene-prefabs-2026-12-02-1.md` and `-2.md`, 10 and 9 findings, MEDIUM and LOW. Fixed, except two: a prefab named inside a prefab file (none exists in `TAOM_Map`; the docstring says it is not judged) and the wide GUI gate pattern (an existing gate).
+- **Not run:** lens 2, because no C# or native call changes.
+- **RCA:** [rca-missing-map-prefabs-2026-12-02.md](rca-missing-map-prefabs-2026-12-02.md).
+
+## Review (number assigned at merge): speed work of 2026-12-02 (#1694, #1696, #1697, #1698, #1702), tier-1 deep reviews, Codex and Grok blind on each branch (2026-12-02)
+
+- **Scope:** `E:/repos/taom-perf-safe`, `taom-next`, `taom-war-votes` and `taom-perf-map`, each against its base: the small repeated work, the conversions and the stylesheet warm-up, the war votes, the borders, and the question windows of the dedicated server. The numbers are in [engine-modernization-2026-12-02.md](engine-modernization-2026-12-02.md).
+- **Build:** Gemini wrote the first diffs of #1694 and #1696, the rest is Claude's. Each diff got its tests first.
+- **Lenses:** 5 and 2 on each branch. Confirmed and fixed: the messenger window of #1698 that the census of 125 rows had missed, a duty gate that stood after the state change, a second index of the conversions that could go stale, a cache with one caller (deleted).
+- **Codex and Grok:** every point checked against the code. On #1694 and #1696: 12 and 17 points, 3 and 3 led to a change; 4 were wrong by the source (the assembly filter twice, the title cache, the equality of `Agent`).
+- **Held back by the review:** the release of the interface pictures, because an old comment said that a release at shutdown ended the game with a fault.
+- **In-game:** six battles and two campaigns of 20 days on the merged tree. Owed: the labels `triage-needs-ingame` on #1694, #1697, #1698 and #1702.
+
+## Review (number assigned at merge): the gate for the campaign map (#1704), tier-2 deep review, Tooling lens (2026-12-03)
+
+- **Scope:** `tools/check_map_places.py`, its tests, its row in `data_gates.py` and `docs/reference/campaign-map-places.md`, and the live `TAOM_Map` `Main_map/scene.xscene` as its input.
+- **Lens:** Tooling, with the engine source and the native lookup. Three HIGH and five MEDIUM findings on the gate, all fixed with a test each; none on the live map.
+- **Live map:** 0 faults by the stricter gate; the map before it has 915 places and scene faults, the base game 17 with untagged or missing wall pieces of its own.
+- **RCA:** [rca-map-places-gate-2026-12-03.md](rca-map-places-gate-2026-12-03.md).
+- **Follow-up:** 20 breach walls at 10 places (`castle_ES1`, `castle_ES2`, `town_ES1`, `town_ES2`, `town_E3`, `castle_G2` to `castle_G6`) have two whole pieces without a model and no broken one, so nothing breaks there in a siege; the only camp area 1 of `castle_DO3` is a quarter on land. Both are in #1704.
+- **In-game owed:** #1704.
+
+## Review (number assigned at merge): garrison strength, the army size cap and the garrison traits (#1688 part 3), tier-1 deep review in two waves, Gemini in two blind runs, two cross-examinations, one convergence pass (2026-12-03)
+
+- **Scope:** the `feat/garrisons` tree in `E:/repos/taom-garrisons`: `Main/Features/GarrisonStrength/`, `ArmySizeCap` and `ArmyCapLine`, the garrison lines of five GameModels, six culture traits with their data and cards, `tools/sim/siege_ai/garrison_sim.py` and its gate, and the garrison input of `siege_clock.py`.
+- **Lenses:** 5, 2, 7 and Tooling, then 1, 3, 4 and 6 after three HIGH findings: AI lords carried off the men that the wage relief pays for, three tests held the old wage, and the simulator's check passed on a map without Gondor. All three are fixed, with a transpiler for the first.
+- **Gemini:** `gemini-prereview-garrisons-2026-12-02-1.md` and `-2.md`, then `gemini-crossexam-garrisons-2026-12-02.md` (the lords HIGH, the tests MEDIUM) and `gemini-crossexam-garrisons-2-2026-12-02.md` (the simulator's check HIGH).
+- **Second wave:** one off-switch in place of four tests of it, a constant in the IL in place of a call, a weight table cleared by events, and a correct co-op paragraph.
+- **Convergence pass:** no HIGH. One MEDIUM, the siege clock's check passed on map data that the garrison check refuses, and five LOW (a gate trigger, text). All fixed.
+- **RCA:** [rca-garrison-strength-2026-12-02.md](rca-garrison-strength-2026-12-02.md), with the findings table.
+- **In-game owed:** #1688 (`tools/ingame_checks/1688.toml`).
+
+## Review (number assigned at merge): themed screens with fewer pictures, their release, F5 (#1093, #1696, #1710), tier-1 and tier-2 deep reviews, Codex, Grok and Gemini blind (2026-12-03)
+
+- **Scope:** `E:/repos/taom-perf-pictures` (the picture groups of the themed screens and the release of the two picture stores) and `E:/repos/taom-f5` (the deploy of `TAOM.Client.dll` from inside Visual Studio).
+- **Confirmed and fixed, #1093:** an error in one release stopped the release of the others; one test could not fail.
+- **Confirmed and fixed, #1696:** the first release kept up to 42 MiB after the Custom Battle screen closed, because it counted screens and not users of a picture. It now counts users, and the last one frees the memory. The doubt that a released picture stays empty was settled in the native code (`gui-sprite-system.md`).
+- **Refuted, #1710:** a HIGH on a build loop between the two projects. The cause and the repair were reproduced with `devenv.com` against a copy of the game folder.
+- **In-game:** the maintainer looked at the themed screens on 2026-12-03 and kept them. Owed: the faction map and Custom Battle opened two times each (#1696), F5 after an edit only in `Client/` and one only in `_Module/` (#1710).
+
+## Review (number assigned at merge): the limit on live particles (#738), tier-2 outside review, Gemini blind (2026-12-03)
+
+- **Scope:** `tools/check_particle_budget.py`, its tests, its row in `data_gates.py` and the paragraph in `module-map.md`; the live scenes and prefabs of `TAOM_Map` as input.
+- **Gemini:** 20 findings, each measured on the live files. The source of the numbers was an old copy (HIGH) and the base game's prefabs were missing (HIGH); both led to a smaller gate that counts only exact numbers. Forms that no file of ours has (two definitions of one prefab, an effect with two children, NaN) changed nothing or fell away with the old code.
+- **RCA:** [rca-particle-budget-gate-2026-12-03.md](rca-particle-budget-gate-2026-12-03.md).
+- **In-game owed:** one look at the Black Gate (#738).
+
+
+## Review (number assigned at merge): the level part of the mesh probe (#1676), tier-1 deep review, Gemini blind (2026-12-03)
+
+- **Scope:** `Main/Features/MeshProbe/MeshProbeLevelRules.cs`, the probe's half in `Client/Features/MeshProbe/Trial/`, `tools/run_command_trial.py`, their tests and the two pages on packages without a Kit.
+- **Lens:** engine and data flow in one agent, with the native functions. Two HIGH (a lost version passes, copies moved by the distance), the rest MEDIUM and LOW. All fixed; one size proposal not taken.
+- **Gemini:** the tests that could not fail, and the layout of the rows. All fixed.
+- **RCA:** [rca-mesh-probe-levels-2026-12-03.md](rca-mesh-probe-levels-2026-12-03.md).
+- **In-game owed:** the first run of the step with levels (#1676).
+
+## Review (number assigned at merge): navmesh ids of siege scenes (#1705), tier-1 deep review (lenses 2, 5, 7 and Tooling in one agent), Gemini in two blind runs, a debate with four outside models (2026-12-03)
+
+- **Scope:** the `fix/siege-navmesh` tree on base `7411ef6c9`: `scene_bin.regroup` and `level_masks`, `tools/repaint_siege_navmesh.py`, rule R5 in `check_siege_scene_contract.py`, the level masks in the tower audit, two data gates, and the repair of 22 live scenes, not applied before the review.
+- **Debate before the build:** Gemini argued against both plans, Grok decided blind, Codex checked the platform script of #1699 and specified the writer, Kimi computed the platform by hand. All found the gap in the platform's ramp that was already closed. Gemini and Grok voted against writing navmesh files. The count of archer places and the engine's code for the header answered both reasons.
+- **Lens:** 11 findings, 3 HIGH, all fixed or recorded.
+- **Gemini:** `gemini-review-siege-navmesh-2026-12-03-1.md` and `-2.md`, 10 and 8 findings, MEDIUM and LOW. Fixed.
+- **Second pass on the fixes:** Gemini, one blind run, `gemini-review-siege-navmesh-fixes-2026-12-03.md`, 12 findings, MEDIUM and LOW. Fixed, except a nested archer place (the docstring says that only top-level ones count).
+- **After the first review:** `tools/audit_siege_reach.py` (new, with tests), and the recipes for the generic Gondor castle, Pelargir, Eastern Moria and two work scenes.
+- **RCA:** [rca-siege-navmesh-ids-2026-12-03.md](rca-siege-navmesh-ids-2026-12-03.md).
+
+## Review (number assigned at merge): pack animals on the campaign map (#1711), tier-1 deep review (lenses 2, 3 and 5 in one agent), Gemini in two blind runs (2026-12-03)
+
+- **Scope:** `fix/map-pack-animal-scale` on base `3498eb300`: a third patch class of Patch53, its matcher, `BesideLeader`, tests and documents.
+- **Lens:** 6 findings, 1 MEDIUM, 5 LOW. The text said that villagers have a pack animal, and in v1.5.7 they have none. Corrected, also in the issue.
+- **Gemini:** 7 findings in each run, MEDIUM and LOW. Fixed: the test's category and its one scale, the old counts in documents and comments.
+- **Not taken:** a guard for the case that a later engine loses the scale site (the binding test fails first), an in-game manifest for a figure's size (a look settles it), and the dead on battle sites, which keep the engine's size beside props of that size.

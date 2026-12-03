@@ -4,7 +4,7 @@
        GUI/FactionUI/RuntimeFonts. The chrome is the encyclopedia's and the creation frame's shared art (ec_*, cc_*, fs_*, mm_*)
        through their own widgets and brushes (CC.Card, CC.Confirm, TAOM.Encyclopedia.*). FrontEndSpriteService reads this file
        inside the screen's acquire, after the fonts and the held images are registered, and again after an engine resource
-       refresh: it is one of the character creation group's brush files. -->
+       refresh: it is the brush file of the CustomBattle image group. -->
   <Brush Name="Tcb.Title" Font="FS_CinzelWide" FontSize="30" TextHorizontalAlignment="Left" TextVerticalAlignment="Center">
     <Styles><Style Name="Default" FontColor="#EFE7D2FF" TextGlowColor="#000000C0" TextGlowRadius="0.2" TextBlur="0.1" /></Styles>
   </Brush>

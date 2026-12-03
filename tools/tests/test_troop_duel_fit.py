@@ -38,7 +38,8 @@ ALL_CONSTANTS = (
     "HIT_WEIGHTS", "IMPACT_POINTS", "PROGRESS_EFFECT", "SHIELD_BLOCK_SHARE", "MISSILE_SHIELD_BLOCK_SHARE",
     "WARD_SHIELD_IN_HAND_SHARE", "MISSILE_WARD_MAX", "ENGAGE_RANGE_M", "POINT_BLANK_RANGE_M", "FOOT_RUN_SPEED",
     "FOOT_CHARGE_SPEED", "MOUNTED_MELEE_SPEED", "CHARGE_DOT", "MOUNT_HIT_SHARE", "MOUNT_SPEED_PER_POINT", "BOW_SHOT_SECONDS",
-    "CROSSBOW_SHOT_SECONDS", "THROW_SECONDS", "SPEED_RATING_REF", "AI_AIM_SHARE", "TARGET_RADIUS_M", "MISSILE_DRAG_PER_M",
+    "CROSSBOW_SHOT_SECONDS", "THROW_SECONDS", "SPEED_RATING_REF", "MELEE_PAUSE_SECONDS", "BOW_PAUSE_SECONDS",
+    "CROSSBOW_PAUSE_SECONDS", "THROW_PAUSE_SECONDS", "TWO_HANDED_SWING_SHARE", "AI_AIM_SHARE", "TARGET_RADIUS_M", "MISSILE_DRAG_PER_M",
     "THROWN_STACK", "DUEL_TIME_CAP", "REF_MELEE_MAGNITUDE", "REF_ARROW_MAGNITUDE", "REFERENCE_PERCENTILES", "LOADOUT_ENUM_CAP",
     "MAX_LOADOUTS", "TOP_PER_FUNCTION", "CHECK_PAIR_COUNT", "CHECK_PAIR_FUNCTIONS", "LOPSIDED_MARGIN", "NEAR_EVEN_MARGIN",
     "CLONE_LOG2", "LITTLE_CHANGE_SHARE", "RARE_FACTOR_FALLBACK", "TIER_EFFECT_TOP_TROOPS")
@@ -862,6 +863,8 @@ class VerdictTests(unittest.TestCase):
         words = {r["name"]: r["verdict"] for r in report["constants"]}
         self.assertEqual((words["HIT_WEIGHTS"], words["ENGAGE_RANGE_M"], words["CHARGE_DOT"], words["TOP_PER_FUNCTION"]),
                          ("CONFOUNDED", "NO DIRECT MEASURE", "EXCLUDED", "EXCLUDED"))
+        self.assertEqual((words["MELEE_PAUSE_SECONDS"], words["THROW_PAUSE_SECONDS"], words["TWO_HANDED_SWING_SHARE"]),
+                         ("MEASURED APART", "NO DIRECT MEASURE", "MEASURED APART"))
 
     def test_a_constant_with_no_battles_of_its_kind_is_no_data(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -1670,6 +1673,20 @@ class InputGuardTests(unittest.TestCase):
         self.assertEqual(code, 2, msg=text)
         self.assertIn("sets t1 and t2 are the same results file", text)
         self.assertFalse(self.out.exists())
+
+    def test_a_role_file_that_is_no_json_is_refused_by_its_name(self):
+        text = write_set(self.tmp.name, "good", self.good)
+        broken = Path(self.tmp.name) / "good" / "roles" / "troop_roles" / FD.ROLE_FILES[1]
+        broken.write_text('{"a": 1,}', encoding="utf-8")
+        code, out = run_cli(["--battles", text, "--out", str(self.out)])
+        self.assertEqual(code, 2, msg=out)
+        self.assertIn(f"{FD.ROLE_FILES[1]} is not JSON", out)
+
+    def test_weapon_data_that_does_not_load_is_refused_with_its_reason(self):
+        args = types.SimpleNamespace(game_modules=self.tmp.name, troop_data=self.tmp.name, mode="custom")
+        with mock.patch.object(FM, "GameProvider", side_effect=FIT.mc.CatalogueError("missing base XML: pieces")):
+            with self.assertRaisesRegex(FD.InputError, "crafted weapons of .* could not be read: missing base XML: pieces"):
+                FIT.provider_of(args, {}, {})
 
     def test_a_results_file_written_lately_may_still_be_running(self):
         text = write_set(self.tmp.name, "good", self.good)

@@ -98,6 +98,11 @@ mesh_probe and mesh_probe_absent). It runs in the usual battle, beside enter. Th
 the camera, saves hud_mesh_probe.png and removes the entities. It passes only when every --mesh-probe name exists and was put on an entity (the picture shows whether it draws), and every --mesh-probe-absent name (a control: a name no package defines, which
 proves the lookup can miss) is not found. The wrapper refuses the step without a name, a name in both lists, a name that is not ASCII letters, digits, `_`, `.` and `-`, and either flag without the step (docs/features/kitless-mesh-export.md,
 "The mesh probe step").
+--mesh-probe-levels N (1 to 8) shows each metamesh that exists once for each of its authored distance versions (LODs), up to N: copy k is drawn at its level number (its lod bias, on an entity whose enforced maximum level is 0, so the
+bias alone names the level at any distance) in a row, scaled so that its largest side is about 2 m. The line then also reports the authored levels of each name, the meshes, faces and default-material meshes of each, the scale and the
+levels left out (not_shown) when N is smaller than a name has (arm key mesh_probe_levels). --mesh-probe-min-levels M (1 to 8) fails the step, with reason=levels, when a name has fewer authored levels than M, and reads the levels with no copies
+when --mesh-probe-levels is not given (arm key mesh_probe_min_levels). With either flag the step also fails with reason=levels when level 0 has no mesh, a name has no authored level, or an authored level has no face, and with reason=material
+when any mesh has no material or the engine's default one, unless its name is in --mesh-probe-allow-default (a comma list, or the flag repeated; arm key mesh_probe_allow_default; every name must be in --mesh-probe). All three flags need --mesh-probe.
 
 This reuses the Fords runner (tools/run_fords_autorun.py): its preflight, idle gate, launch recipe, dialog handling, crash scan and
 log collection. It only changes the arm variable, the done and status files, the arm text and the judge. The standing permission
@@ -237,6 +242,11 @@ MIN_STEP_MS, MAX_STEP_MS = 1, 50
 MESH_NAME = re.compile(r"[A-Za-z0-9_.-]+")
 # (flag, attribute, arm key) of the mesh probe's two lists.
 MESH_PROBE_LISTS = (("--mesh-probe", "mesh_probe", "mesh_probe"), ("--mesh-probe-absent", "mesh_probe_absent", "mesh_probe_absent"))
+# (flag, attribute, arm key, least, most, help) of the mesh probe's two level counts, the game's rule (Main/Features/MeshProbe/MeshProbeLevelRules.cs MaxLevels: the engine's levels 0 to 7).
+MESH_PROBE_COUNTS = (
+    ("--mesh-probe-levels", "mesh_probe_levels", "mesh_probe_levels", 1, 8, "mesh_probe: show each metamesh once for each of its authored distance versions (LODs), up to this many, each at its own level"),
+    ("--mesh-probe-min-levels", "mesh_probe_min_levels", "mesh_probe_min_levels", 1, 8, "mesh_probe: fail when a named metamesh has fewer authored distance versions (LODs) than this"),
+)
 
 STEP_LINE = re.compile(r"\[SeatTrial\] step=(\w+) result=(PASS|FAIL)\b")
 SEAT_CHECK_FAIL = re.compile(r"\bid=(taom\.seat-of-seeing\.[a-z0-9.-]+) result=fail\b")
@@ -451,14 +461,27 @@ def mesh_names(text):
     return names
 
 
+def mesh_probe_count(least, most):
+    """An argparse type for a mesh probe level count: a whole number from least to most, as the game reads it."""
+    def parse(text):
+        if not re.fullmatch(r"[0-9]+", text or "") or not least <= int(text) <= most:
+            raise argparse.ArgumentTypeError(f"a level count is a whole number from {least} to {most}, not {text!r}")
+        return int(text)
+    return parse
+
+
 def mesh_probe_problem(known, steps):
     """Why the mesh probe flags cannot run, or None: the step needs at least one name, no name may stand in both lists, and the flags need the step."""
     given = [flag for flag, attribute, _ in MESH_PROBE_LISTS if getattr(known, attribute, None) is not None]
+    given += [flag for flag, attribute, _, _, _, _ in MESH_PROBE_COUNTS if getattr(known, attribute, None) is not None]
+    if getattr(known, "mesh_probe_allow_default", None) is not None:
+        given.append("--mesh-probe-allow-default")
     if "mesh_probe" not in steps:
         return ", ".join(given) + " are read only by the mesh_probe step; name it in --steps" if given else None
     try:
         present = mesh_names(getattr(known, "mesh_probe", None))
         absent = mesh_names(getattr(known, "mesh_probe_absent", None))
+        allowed = allow_default_names(known)
     except ValueError as error:
         return str(error)
     if not present:
@@ -466,7 +489,18 @@ def mesh_probe_problem(known, steps):
     both = sorted({name.lower() for name in present} & {name.lower() for name in absent})
     if both:
         return "a name is in both --mesh-probe and --mesh-probe-absent: " + ", ".join(both)
+    stray = sorted({name.lower() for name in allowed} - {name.lower() for name in present})
+    if stray:
+        return "--mesh-probe-allow-default names a metamesh that --mesh-probe does not: " + ", ".join(stray)
     return None
+
+
+def allow_default_names(known):
+    """The names of --mesh-probe-allow-default, flattened from the repeated flag and its comma lists, in order, each checked as a metamesh name."""
+    names = []
+    for text in getattr(known, "mesh_probe_allow_default", None) or []:
+        names += mesh_names(text)
+    return names
 
 
 def build_parser():
@@ -487,6 +521,9 @@ def build_parser():
     parser.add_argument("--no-draw", action="store_true", help="roles_duel: do not draw the scene")
     parser.add_argument("--mesh-probe", help="mesh_probe: a comma list of metamesh names that must exist; the picture shows whether they draw")
     parser.add_argument("--mesh-probe-absent", help="mesh_probe: a comma list of names that must NOT be found (a control); may be empty")
+    for flag, attribute, _, least, most, text in MESH_PROBE_COUNTS:
+        parser.add_argument(flag, dest=attribute, type=mesh_probe_count(least, most), help=f"{text} ({least} to {most})")
+    parser.add_argument("--mesh-probe-allow-default", action="append", help="mesh_probe: a comma list of names from --mesh-probe that really use the engine's default material, so the material check lets them pass; may be repeated")
     return parser
 
 
@@ -503,6 +540,12 @@ def arm_pairs(known, out):
         names = mesh_names(getattr(known, attribute, None))
         if names:
             pairs.append((key, ",".join(names)))
+    for _, attribute, key, _, _, _ in MESH_PROBE_COUNTS:
+        if getattr(known, attribute, None) is not None:
+            pairs.append((key, str(getattr(known, attribute))))
+    allowed = allow_default_names(known)
+    if allowed:
+        pairs.append(("mesh_probe_allow_default", ",".join(allowed)))
     return pairs + [("out", out), ("quit", 1)]
 
 

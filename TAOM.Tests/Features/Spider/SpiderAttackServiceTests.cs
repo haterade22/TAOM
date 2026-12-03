@@ -482,7 +482,7 @@ public class SpiderAttackServiceTests
     // IsOffCooldown — pure cooldown gate (mirror ElephantAttackServiceTests)
     // ---------------------------------------------------------------------
 
-    private static readonly DateTime Now = new(2026, 6, 15, 12, 0, 0);
+    private const float Now = 1000f;
 
     [TestMethod]
     public void IsOffCooldown_NeverFired_ReturnsTrue()
@@ -494,21 +494,31 @@ public class SpiderAttackServiceTests
 
     [TestMethod]
     public void IsOffCooldown_PartiallyElapsed_ReturnsFalse()
-        => Assert.IsFalse(_sut.IsOffCooldown(lastFired: Now.AddSeconds(-2), now: Now, cooldownSeconds: 5.0));
+        => Assert.IsFalse(_sut.IsOffCooldown(lastFired: Now - 2, now: Now, cooldownSeconds: 5.0));
 
     [TestMethod]
     public void IsOffCooldown_ExactlyAtCooldown_ReturnsTrue()
         // Inclusive ">= cooldown" — available the moment the window closes.
-        => Assert.IsTrue(_sut.IsOffCooldown(lastFired: Now.AddSeconds(-5), now: Now, cooldownSeconds: 5.0));
+        => Assert.IsTrue(_sut.IsOffCooldown(lastFired: Now - 5, now: Now, cooldownSeconds: 5.0));
 
     [TestMethod]
     public void IsOffCooldown_FullyElapsed_ReturnsTrue()
-        => Assert.IsTrue(_sut.IsOffCooldown(lastFired: Now.AddSeconds(-30), now: Now, cooldownSeconds: 5.0));
+        => Assert.IsTrue(_sut.IsOffCooldown(lastFired: Now - 30, now: Now, cooldownSeconds: 5.0));
 
     [TestMethod]
     public void IsOffCooldown_LastFiredInFuture_ReturnsFalse()
-        // Clock skew / bad stamp: a future lastFired reads as ON cooldown, not off.
-        => Assert.IsFalse(_sut.IsOffCooldown(lastFired: Now.AddSeconds(10), now: Now, cooldownSeconds: 5.0));
+        // A bad stamp: a future lastFired reads as ON cooldown, not off.
+        => Assert.IsFalse(_sut.IsOffCooldown(lastFired: Now + 10, now: Now, cooldownSeconds: 5.0));
+
+    [DataTestMethod]
+    [DataRow(null, float.NaN)]
+    [DataRow(null, float.PositiveInfinity)]
+    [DataRow(100f, float.NaN)]
+    [DataRow(100f, float.PositiveInfinity)]
+    [DataRow(float.NaN, 1000f)]
+    [DataRow(float.NegativeInfinity, 1000f)]
+    public void IsOffCooldown_NonFiniteTime_ReturnsFalse(float? lastFired, float now)
+        => Assert.IsFalse(_sut.IsOffCooldown(lastFired, now, cooldownSeconds: 5.0));
 
     // ---------------------------------------------------------------------
     // Construction

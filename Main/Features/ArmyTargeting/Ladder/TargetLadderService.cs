@@ -77,22 +77,22 @@ public sealed class TargetLadderService
         return fraction > 0.0 ? (float)(1.0 + _config.ExposureWeight * fraction) : 1f;
     }
 
-    public float TierMultiplier(string? fortId, string? viewerId, bool isLastFort)
+    public FortTier TierOf(string? fortId, string? viewerId)
     {
-        if (isLastFort)
-            return _config.CrownMultiplier;
-
         var fort = _forts.Get(fortId);
         if (string.IsNullOrEmpty(viewerId) || !string.Equals(fort.Home, viewerId, StringComparison.Ordinal))
-            return 1f;
+            return FortTier.Standard;
 
-        return fort.Tier switch
+        return fort.Tier;
+    }
+
+    public float TierMultiplier(string? fortId, string? viewerId, bool isLastFort) =>
+        (isLastFort ? FortTier.Crown : TierOf(fortId, viewerId)) switch
         {
             FortTier.Crown => _config.CrownMultiplier,
             FortTier.Key => _config.KeyMultiplier,
             _ => 1f,
         };
-    }
 
     public float Score(in LadderFacts facts)
     {

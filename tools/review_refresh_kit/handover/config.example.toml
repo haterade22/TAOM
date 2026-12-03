@@ -1,0 +1,79 @@
+# What tools/review_refresh.py needs to know about your repository. Fill in each value.
+# Globs: ** matches any depth, * stays inside one folder. A path that starts with ~ is the user's home.
+
+name = "MyProject"                         # used in the worktree's name and the notification
+trunk = "main"
+remote = "origin"
+branch_prefix = "review-refresh/"
+state_dir = "C:/review-refresh/myproject"  # outside the repository: prompts, reports, state, log
+worktree_root = "C:/repos"                 # where the run's own worktree may be created
+
+[record]
+glob = "docs/reviews/review-refresh-*.md"  # one for each refresh; the newest date is where the next one starts
+first_since = "2026-01-01"                 # used until the first record exists
+
+[due]
+records = 40                 # this many new records make a refresh due ...
+days = 45                    # ... or this many days ...
+records_after_days = 5       # ... with at least this many records
+days_between_runs = 7        # also after a pull request that was closed, or a run that gave up
+busy_programs = []           # program names that mean "not now", for example ["devenv.exe", "game*"]
+guards = []                  # commands that must exit 0 before a run starts, for example [["python", "tools/is_free.py"]]
+
+[evidence]
+records = ["docs/reviews/rca-*.md"]        # a date (2026-12-31) must be in the file name
+lessons = ["docs/reviews/lessons/*.md"]    # entries are taken by the dates they hold; [] when you have none
+lesson_heading = "### "                    # how an entry starts
+severe_row = '^\|.*\|\s*\**\s*(CRITICAL|HIGH)\b'                       # a line of a record that names a severe finding
+why_sections = '(checklist|lens|reviewer|review).*(miss|caught|found)|why .*miss'  # "## " headings to keep
+footer = ''                                # a pattern after which a record holds nothing useful, or ''
+part_limit = 480000                        # bytes one reader can hold
+
+# More evidence: a command and a name for its output. Repeat the block for each one.
+# [[evidence.command]]
+# name = "bug-issues"
+# Keep only issues of your own people: this text goes to the editor.
+# run = ["gh", "api", "repos/{owner}/{repo}/issues?state=all&per_page=40", "--jq", '.[] | select(.author_association | IN("OWNER", "MEMBER", "COLLABORATOR")) | {number, title, body}']
+
+[review]
+files = [".claude/skills/deep-review/**", ".claude/agents/deep-reviewer.md"]  # every file of the review, nothing else
+lens_dir = ".claude/skills/deep-review/lenses"
+max_bytes = 60000            # all review files together; set it a little above what you have after the first refresh
+also_editable = ["tests/**", "docs/**/*.md", "tools/review_refresh_kit/cases/*.toml"]
+# A changed line outside the review files that matches this stops the run: a person decides. Write it for your test framework.
+silenced = '^-\s*def test_|^-\s*(it|test)\(|^\+.*(@pytest\.mark\.skip|@unittest\.skip|skipTest\(|\.skip\(|noqa|eslint-disable)'
+# The run may never change these although a glob above matches them: the commit check and this tool's tests.
+locked = ["tools/check_public_text.py", "tools/tests/test_review_refresh.py"]
+
+[claude]
+readers = 4                  # at the same time
+reader_model = "sonnet"
+editor_model = "opus"
+critic_model = "opus"
+replay_model = "opus"
+timeout = 7200               # seconds for one model run
+repairs = 2                  # rounds after red gates
+# For the editor and the critic. Nothing that writes or pushes: each entry is the start of an allowed command. Name a script by
+# {root}/path (the main checkout), never by a relative path: the editor can change a script in its worktree. No git grep.
+read_commands = ["git log", "git show", "git status"]
+read_deny = ["git log *--out*", "git show *--out*"]  # --output writes a file
+read_dirs = []               # folders outside the repository that they may read, for example library sources; read only
+
+# The commands that prove your repository is healthy. must_hold is a pattern that the output must contain.
+[[gate]]
+name = "tests"
+run = ["python", "-m", "pytest", "-q"]
+must_hold = '\d{2,} passed'
+timeout = 3600
+
+# An outside model as a second critic, when the owner allows it. {prompt}, {out} and {repo} are filled in.
+# [[critic]]
+# name = "other-model"
+# inside = "tmp"             # an ignored folder of the checkout, when that model reads only inside it
+# run = ["other-cli", "--prompt-file", "{prompt}", "--out", "{out}", "--cwd", "{repo}"]
+
+[commit]
+subject = "docs(review): refresh the review checklists ({date})"  # {date}, and {version} when version_file is set
+version_file = ""
+version_pattern = ''
+checks = []                  # commands that must accept the commit message and the pull request text; {file} is the text

@@ -42,8 +42,14 @@ internal sealed class CommandTrialOptions
     /// <summary>Why <see cref="MeshProbe"/> is null (a reason of <see cref="MeshProbeTrialRules"/>); null when the names are armed.</summary>
     public string? MeshProbeProblem { get; private set; }
 
+    /// <summary>The copies and the minimum of levels of the mesh_probe step (keys <c>mesh_probe_levels</c> and <c>mesh_probe_min_levels</c>); the default value asks for neither.</summary>
+    public MeshProbeLevelAsk MeshProbeLevels { get; private set; }
+
     private string? _meshProbePresent;
     private string? _meshProbeAbsent;
+    private string? _meshProbeAllowDefault;
+    private string? _meshProbeLevels;
+    private string? _meshProbeMinLevels;
     private string? _fixedStep;
     private readonly List<DuelRow> _duels = new();
 
@@ -114,6 +120,9 @@ internal sealed class CommandTrialOptions
             case "draw": Draw = value != "0"; break;
             case "mesh_probe": _meshProbePresent = value; break;
             case "mesh_probe_absent": _meshProbeAbsent = value; break;
+            case "mesh_probe_allow_default": _meshProbeAllowDefault = value; break;
+            case "mesh_probe_levels": _meshProbeLevels = value; break;
+            case "mesh_probe_min_levels": _meshProbeMinLevels = value; break;
         }
     }
 
@@ -135,9 +144,12 @@ internal sealed class CommandTrialOptions
 
     private void SettleMeshProbe(IModLogger logger)
     {
-        MeshProbeProblem = MeshProbeTrialRules.TryNames(_meshProbePresent, _meshProbeAbsent, out var names);
-        MeshProbe = names;
-        if (MeshProbeProblem != null && (_meshProbePresent != null || _meshProbeAbsent != null))
+        MeshProbeProblem = MeshProbeTrialRules.TryNames(_meshProbePresent, _meshProbeAbsent, out var names, _meshProbeAllowDefault);
+        var levelsProblem = MeshProbeLevelRules.TryLevels(_meshProbeLevels, _meshProbeMinLevels, out var levels);
+        MeshProbeProblem ??= levelsProblem;
+        MeshProbe = MeshProbeProblem == null ? names : null;
+        MeshProbeLevels = MeshProbeProblem == null ? levels : default;
+        if (MeshProbeProblem != null && (_meshProbePresent != null || _meshProbeAbsent != null || _meshProbeAllowDefault != null || _meshProbeLevels != null || _meshProbeMinLevels != null))
             logger.LogWarning("[SeatTrial] no mesh probe armed: " + MeshProbeProblem);
     }
 
@@ -147,6 +159,8 @@ internal sealed class CommandTrialOptions
     public override string ToString() =>
         $"scene={Scene} live_limit={LiveLimitSeconds.ToString(CultureInfo.InvariantCulture)} steps={Steps ?? "all"} quit={Quit} out={OutFolder}"
         + (MeshProbe == null ? "" : $" mesh_probe={string.Join(",", MeshProbe.Present)} mesh_probe_absent={string.Join(",", MeshProbe.Absent)}")
+        + (MeshProbe == null || MeshProbe.AllowDefault is not { Count: > 0 } ? "" : $" mesh_probe_allow_default={string.Join(",", MeshProbe.AllowDefault)}")
+        + (MeshProbe == null || !MeshProbeLevels.Active ? "" : $" mesh_probe_levels={MeshProbeLevels.Levels.ToString(CultureInfo.InvariantCulture)} mesh_probe_min_levels={MeshProbeLevels.MinLevels.ToString(CultureInfo.InvariantCulture)}")
         + DuelText;
 
     private string DuelText =>

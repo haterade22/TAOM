@@ -400,25 +400,32 @@ ward" needs a shield.
 
 ## Balance
 
-Measured on 2026-12-02 with the [duel calculator](troop-duel-calculator.md), every troop of the role
-against a panel of 21 median troops (one for each function before #1691; 19 now), with and without the rows:
+Measured on 2026-12-02 with the [duel calculator](troop-duel-calculator.md) as it is since #1678 step 2, every troop of the role
+against a panel of 19 median troops (one for each function), with and without the rows. The last column is the
+[group fight simulator](troop-duel-calculator.md#the-group-fight-simulator): up to 24 troops of the role against the panel, 30 against
+30, 100 fights a pair, the change of the kill margin in men of 30 (standard error 0.05 to 0.14):
 
-| Role | Mode | Kills sooner, mean | Largest | Win share |
-|---|---|---|---|---|
-| Shock | Custom Battle | 8.6 % | 28.4 % (`anduinvale_beorning_youth`) | 0.184 to 0.191 |
-| Shock | Campaign | 8.2 % | 26.4 % | not recorded |
-| Berserker | Custom Battle | 1.4 % | 5.2 % (`isengard_orc_berserker`) | 0.453, no change |
-| Spear (167 troops) | Custom Battle | 4.3 % | 11.5 % (`dolguldur_militia_spearman`) | 0.136 to 0.139 |
-| Spear | Campaign | 4.1 % | 11.5 % (`arthedain_levy`) | 0.143 to 0.148 |
-| Pike (24 troops) | Custom Battle | 2.0 % | 4.5 % (`urukhai_pikeman`) | 0.221, no change |
-| Pike | Campaign | 2.2 % | 4.5 % (`urukhai_pikeman`) | 0.231 to 0.235 |
+| Role | Mode | Kills sooner, mean | Largest | Win share | 30 against 30 |
+|---|---|---|---|---|---|
+| Shock (151 troops) | Custom Battle | 5.2 % | 17.4 % (`gundabad_grunt`) | 0.229 to 0.234 | +0.41 |
+| Shock | Campaign | 5.1 % | 16.2 % (`gundabad_grunt`) | 0.225 to 0.227 | +0.39 |
+| Berserker (7 troops) | Custom Battle | 4.2 % | 10.5 % (`isengard_orc_berserker`) | 0.418 to 0.425 | +0.24 |
+| Berserker | Campaign | 4.7 % | 13.1 % (`isengard_orc_berserker`) | 0.440, no change | +0.30 |
+| Spear (167 troops) | Custom Battle | 13.6 % | 38.5 % (`dolguldur_militia_spearman`) | 0.158 to 0.170 | +0.33 |
+| Spear | Campaign | 13.4 % | 38.9 % (`dolguldur_militia_spearman`) | 0.161 to 0.170 | +0.41 |
+| Pike (24 troops) | Custom Battle | 7.0 % | 13.8 % (`umbar_elite_root01`) | 0.281 to 0.286 | +0.45 |
+| Pike | Campaign | 6.5 % | 13.7 % (`umbar_elite_root01`) | 0.284 to 0.292 | +0.55 |
 
-Two variants were measured: a dent cap of 15 percent gives shock 6.5 percent, and a bleed of step 2, cap
-8 gives berserkers 2.3 percent (largest 8.5).
+The calculator of before gives 7.1, 1.0, 3.5 and 1.7 percent on the same data (Custom Battle). It struck every 1.1 seconds. The battles
+show a blow every 5.8 seconds, so a bleed has the time to work between two blows, and a dent runs out more
+often. In a duel the bleed is worth about four times more than it said, and the dents a quarter less.
 
-**The bleed stays at 1, 5 and 6 for now.** The maintainer asked for a small bleed. The duel also counts
-too little of it: a man who is hit once and then left loses 6 health over the next 6 seconds, and a duel
-ends with the kill. The `bleed` check line of a real battle (victims, health removed) settles the number. The
+Two variants were measured: a dent cap of 15 percent gives shock 4.6 percent, and a bleed of step 2, cap
+8 gives berserkers 7.2 percent (largest 17.9).
+
+**The bleed stays at 1, 5 and 6 for now.** The maintainer asked for a small bleed, and in a fight of 30 against 30 it is worth a
+quarter of a man. A duel counts too little of it: a man who is hit once and then left loses 6 health over the next 6
+seconds, and a duel ends with the kill. The `bleed` check line of a real battle (victims, health removed) settles the number. The
 line has one count for all who bleed others, so that battle must be a Custom Battle, where no career acts, with no `spear` and no `pike`
 troop on either side.
 The next step up is step 2, cap 8.
@@ -426,9 +433,11 @@ The next step up is step 2, cap 8.
 **The bleed of spear and pike is half of a berserker's step and a fifth of his cap.** The maintainer asked for a
 "slight bleeding effect" beside the slow of cavalry. It bleeds men on foot too, because it is the same `bleed` row
 and no second rule. One hit that is not followed by another takes 3 health over 6 seconds. It shortens a spearman's
-kills by more than a berserker's because a spearman does less damage a blow, so the same health counts for more.
-The larger variants were measured in Custom Battle: step 0.5 and cap 2 give spear 6.6 percent, step 1 and cap 3
-give 9.6.
+kills by more than a berserker's because a spearman does less damage a blow, so the same health counts for more. 14 percent of
+a duel is not slight, but a duel is the case that shows it most: in a group it is less than half a man of 30, and spear
+troops are ahead in 11 of 100 such fights with it and in 10 without (both modes). So the rows stay.
+The larger variants were measured in Custom Battle: step 0.5 and cap 2 give spear 14.2 percent (a stack runs out before it
+gets higher), step 1 and cap 3 give 21.8.
 
 **What the calculator cannot see:** the stun, morale, the slow (it has no riders who ride), the blows of other men on a dented man, and the bleed of a
 man whose enemy turns away. Auto-resolve models none of the effects.

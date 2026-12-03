@@ -58,7 +58,7 @@ public class ElephantAttackServiceTests
 
     // ------------------------------------------------------------------ IsOffCooldown
 
-    private static readonly DateTime Now = new(2026, 6, 10, 12, 0, 0);
+    private const float Now = 1000f;
 
     [TestMethod]
     public void IsOffCooldown_NeverFired_ReturnsTrue()
@@ -70,21 +70,31 @@ public class ElephantAttackServiceTests
 
     [TestMethod]
     public void IsOffCooldown_PartiallyElapsed_ReturnsFalse()
-        => Assert.IsFalse(_sut.IsOffCooldown(lastFired: Now.AddSeconds(-5), now: Now, cooldownSeconds: 10.0));
+        => Assert.IsFalse(_sut.IsOffCooldown(lastFired: Now - 5, now: Now, cooldownSeconds: 10.0));
 
     [TestMethod]
     public void IsOffCooldown_ExactlyAtCooldown_ReturnsTrue()
         // Inclusive ">= cooldown" — the attack becomes available the moment the window closes.
-        => Assert.IsTrue(_sut.IsOffCooldown(lastFired: Now.AddSeconds(-10), now: Now, cooldownSeconds: 10.0));
+        => Assert.IsTrue(_sut.IsOffCooldown(lastFired: Now - 10, now: Now, cooldownSeconds: 10.0));
 
     [TestMethod]
     public void IsOffCooldown_FullyElapsed_ReturnsTrue()
-        => Assert.IsTrue(_sut.IsOffCooldown(lastFired: Now.AddSeconds(-60), now: Now, cooldownSeconds: 10.0));
+        => Assert.IsTrue(_sut.IsOffCooldown(lastFired: Now - 60, now: Now, cooldownSeconds: 10.0));
 
     [TestMethod]
     public void IsOffCooldown_LastFiredInFuture_ReturnsFalse()
-        // Clock skew / bad stamp: a future lastFired must read as ON cooldown, not off.
-        => Assert.IsFalse(_sut.IsOffCooldown(lastFired: Now.AddSeconds(30), now: Now, cooldownSeconds: 10.0));
+        // A bad stamp: a future lastFired must read as ON cooldown, not off.
+        => Assert.IsFalse(_sut.IsOffCooldown(lastFired: Now + 30, now: Now, cooldownSeconds: 10.0));
+
+    [DataTestMethod]
+    [DataRow(null, float.NaN)]
+    [DataRow(null, float.PositiveInfinity)]
+    [DataRow(100f, float.NaN)]
+    [DataRow(100f, float.PositiveInfinity)]
+    [DataRow(float.NaN, 1000f)]
+    [DataRow(float.NegativeInfinity, 1000f)]
+    public void IsOffCooldown_NonFiniteTime_ReturnsFalse(float? lastFired, float now)
+        => Assert.IsFalse(_sut.IsOffCooldown(lastFired, now, cooldownSeconds: 5.0));
 
     // ------------------------------------------------------------------ ComputeInflictedDamage
     // Per-hit randomized damage (2026-06-15): each hit rolls in [min,max] by attack kind. The roll is a

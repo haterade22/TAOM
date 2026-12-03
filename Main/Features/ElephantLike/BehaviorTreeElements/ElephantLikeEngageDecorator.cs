@@ -22,12 +22,12 @@ public class ElephantLikeEngageDecorator : BTReturnFalseDecorator, IBTBannerlord
     private IElephantLikeAttackService _service;
 
     private BTBlackboardValue<Agent> _agent;
-    private BTBlackboardValue<System.DateTime?> _trampleLastFired;
-    private BTBlackboardValue<System.DateTime?> _sideAttackLastFired;
+    private BTBlackboardValue<float?> _trampleLastFired;
+    private BTBlackboardValue<float?> _sideAttackLastFired;
     private BTBlackboardValue<float> _targetBearing;
     public BTBlackboardValue<Agent> Agent { get => _agent; set => _agent = value; }
-    public BTBlackboardValue<System.DateTime?> TrampleLastFired { get => _trampleLastFired; set => _trampleLastFired = value; }
-    public BTBlackboardValue<System.DateTime?> SideAttackLastFired { get => _sideAttackLastFired; set => _sideAttackLastFired = value; }
+    public BTBlackboardValue<float?> TrampleLastFired { get => _trampleLastFired; set => _trampleLastFired = value; }
+    public BTBlackboardValue<float?> SideAttackLastFired { get => _sideAttackLastFired; set => _sideAttackLastFired = value; }
     public BTBlackboardValue<float> TargetBearing { get => _targetBearing; set => _targetBearing = value; }
 
     public ElephantLikeEngageDecorator(ElephantLikeCombatProfile profile) => _profile = profile;

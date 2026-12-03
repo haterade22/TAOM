@@ -21,8 +21,8 @@ With no fresh user prompt, continue established work; don't start new work.
 - No-progress breaker: a work-driving `/loop` or wakeup ends each work tick with
   `python tools/loop_progress.py --state <file>`. Exit 3 means stop and report what was tried.
   Progress is what the files show, never the agent's own report.
-- Keep dangerous git text out of inline commands: a hook ask stalls an unattended agent even in
-  bypass mode. Run such text from a script file.
+- No hook asks a person: the [git guard](../../docs/features/git-guard.md) saves an undo point before a git
+  call discards work. Only deleting the GitHub repo is refused.
 
 ## Edit scope
 

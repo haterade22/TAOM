@@ -77,7 +77,7 @@ DEFAULT_BATCH = 20
 MAX_BATCH = 100
 # The mission milliseconds each frame adds (0: the frame's own real time) and whether the scene is drawn. A fixed step with no drawing
 # fights about five times as fast as the clock (the doc of the duel runner has the measurement). The mission time then does not depend on the PC,
-# but behaviour trees wait on the wall clock: run creature, troll and foot dwarf pairs with --fixed-step-ms 0 --draw.
+# and behaviour trees wait on it since #1708. No run has compared the paces for them: run creature, troll and foot dwarf pairs with --fixed-step-ms 0 --draw.
 DEFAULT_STEP_MS = 16.7
 DEFAULT_DRAW = False
 # The wrapper ends its own run at its deadline; the runner waits this much longer before it gives the wrapper up.

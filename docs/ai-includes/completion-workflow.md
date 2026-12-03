@@ -76,8 +76,8 @@ Every completed feature MUST have a documentation file at `docs/features/<featur
 Before closing out a feature or fix, run this sequence. `/ship` runs it for you.
 
 1. `/verify`: build and tests pass.
-2. `/deep-review [feature]`: its "Risk tier" sets the lenses, the waves and the Codex level. Codex is a
-   paid call and runs only on the maintainer's word ([shared policy](../../.ai/policy.md#paid-dispatch-authority)).
+2. `/deep-review [feature]`: its "Risk tier" sets the lenses, the waves and the outside runs. The outside
+   reviewer is Gemini, under the maintainer's standing word ([outside models](../reference/outside-models.md)).
 3. Fix confirmed findings. Fix a HIGH in session, or record its deferral.
 4. Re-review a fix only as `/deep-review` "Fix-loop guidance" says.
 5. `/verify` again: the final build and tests pass.

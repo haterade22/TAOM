@@ -11,6 +11,9 @@ in vanilla the barriers of the ladders beside it stand on the same line. Only to
 entities are read, and ladders are not judged.
 R4: No CastleGate tagged inner_gate or outer_gate is hidden (visible="false" on it, a
 parent or its prefab). A hidden gate never opens, the AI still binds it, and its lane stays shut.
+R5: The NavigationMeshId of an inner_gate or outer_gate is the group id of a face in navmesh.bin (#1705). With no
+such face in the siege level, closed doors block no path. Judged in scenes with a siege level and a navmesh.bin. A gate whose opening clip is set empty is a
+stand-in that gives the siege AI a gate (Osgiliath) and is not judged.
 R2: CastleGate entities tagged inner_gate and outer_gate within 5.0 m horizontally
 require this scene in the enabled siege_gate_link.json scene list.
 
@@ -19,12 +22,12 @@ Deep review of 2026-12-02. One id for a wall's ground and debris fields is NOT a
 those faces are the breach passage, which an intact wall must switch off
 (WallSegment.cs:255-266), and setting them to -1 opens a path through the wall. This
 checks authored data, not navmesh connectivity or gameplay, and no rule reads the
-<levels> of an entity.
+<levels> of an entity. The ids of walls: repaint_siege_navmesh.py --check.
 
 Usage (the same scene set as check_siege_wall_scripts.py):
     python tools/check_siege_scene_contract.py
     python tools/check_siege_scene_contract.py --scenes <SceneObj>
-    python tools/check_siege_scene_contract.py <scene.xscene> [...]
+    python tools/check_siege_scene_contract.py <scene.xscene or its navmesh.bin> [...]
 
 Prefabs come from Modules/*/Prefabs/*.xml. Own tags replace inherited tags;
 script and variable names override inherited values; indexed children override
@@ -55,6 +58,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+import scene_bin  # noqa: E402
 from _gamedir import DEFAULT_GAME_ROOT, game_dir  # noqa: E402
 from check_siege_wall_scripts import _scene_files  # noqa: E402
 
@@ -63,6 +67,9 @@ DEFAULT_SCENES = DEFAULT_MODULES / "TAOM_Map" / "SceneObj"
 DEFAULT_GATE_LINK = Path(__file__).resolve().parents[1] / "Main/_Module/ModuleData/siege/siege_gate_link.json"
 BARRIER_SCRIPTS = frozenset({"SiegeTowerSpawner", "SiegeLadderSpawner"})
 RULE_MARKERS = ("BarrierTagToRemove", '"CastleGate"', "inner_gate", "outer_gate", *(f'"{name}"' for name in sorted(BARRIER_SCRIPTS)))
+
+
+DEFAULT_GATE_ID = "1000"   # CastleGate.NavigationMeshId
 
 
 @dataclass(frozen=True)
@@ -311,8 +318,9 @@ def _gate_link(path):
     return set(scenes) if data["enabled"] else set()
 
 
-def scene_faults(root, name, prefabs, linked_scenes):
-    """Faults, errors (this scene cannot be judged) and notes (problems that cannot change a verdict)."""
+def scene_faults(root, name, prefabs, linked_scenes, groups=None):
+    """Faults, errors (this scene cannot be judged) and notes (problems that cannot change a verdict).
+    groups: the face group ids of the siege level, or None where R5 is not judged."""
     entities = []
     prefabs.problems = []
     # Only roots here; recursion happens after sparse prefab children are merged.
@@ -341,6 +349,12 @@ def scene_faults(root, name, prefabs, linked_scenes):
                 inner.append((node, position, problem))
             if "outer_gate" in node.tags:
                 outer.append((node, position, problem))
+    for node in {id(n): n for n, _, _ in inner + outer}.values():
+        values = node.scripts["CastleGate"]
+        value = values.get("NavigationMeshId") or DEFAULT_GATE_ID
+        if groups is not None and value not in groups and values.get("OpeningAnimationName") != "":
+            faults.append(f"R5: {'inner' if 'inner_gate' in node.tags else 'outer'} gate '{node.name}' names the navmesh id {value}, and no face has it: "
+                          "its closed doors block no path")
     # An unplaced gate is at stake only in a pair, on a scene that the list does not already cover.
     if inner and outer and linked_scenes is not None and name not in linked_scenes:
         errors += [f"R2: cannot locate gate '{node.name}': {problem}" for node, _, problem in inner + outer if problem]
@@ -371,6 +385,7 @@ def main(argv=None):
     ap.add_argument("--gate-link", type=Path, default=DEFAULT_GATE_LINK, help="siege_gate_link.json configuration")
     ap.add_argument("--verbose", action="store_true", help="print every NOTE, not one count per scene")
     args = ap.parse_args(argv)
+    args.files = list(dict.fromkeys(p.with_name("scene.xscene") if p.name.lower() == "navmesh.bin" and p.is_file() else p for p in args.files))
     if not args.files and not args.scenes:
         args.scenes = [DEFAULT_SCENES]
     scenes, unjudged = _scene_files(args)
@@ -387,13 +402,23 @@ def main(argv=None):
             root = ET.parse(path).getroot()
             if root.tag != "scene":
                 raise ValueError("expected a scene root")
+            siege = scene_bin.level_masks(root).get("siege")
         except (ET.ParseError, OSError, ValueError) as exc:
             print(f"ERROR: cannot read {path.parent.name}: {exc}", file=sys.stderr)
             unjudged += 1
             continue
         read += 1
         name = path.resolve().parent.name
-        found, errors, notes = scene_faults(root, name, prefabs, linked_scenes)
+        groups = None
+        if siege and (path.parent / "navmesh.bin").is_file():
+            try:
+                groups = {str(f.group) for f in scene_bin.read_navmesh((path.parent / "navmesh.bin").read_bytes()).faces if f.flags & siege}
+            except (OSError, scene_bin.SceneBinError) as exc:
+                print(f"ERROR: {name}: R5 is not judged: {exc}", file=sys.stderr)
+                unjudged += 1
+        found, errors, notes = scene_faults(root, name, prefabs, linked_scenes, groups)
+        if siege and groups is None and not (path.parent / "navmesh.bin").is_file():
+            notes.append("R5 is not judged: the scene has no navmesh.bin")
         faults += len(found)
         for fault in found:
             print(f"{name}: {fault}")
@@ -413,7 +438,7 @@ def main(argv=None):
         print(f"No verdict: {unjudged} input(s) could not be judged; {counts}.", file=sys.stderr)
         return 2
     if faults:
-        print(f"FAIL: {counts}. Give each named tower or ladder its own tagged barrier; list close gate pairs in siege_gate_link.json; remove hidden gates.")
+        print(f"FAIL: {counts}. Give each named tower or ladder its own tagged barrier; list close gate pairs in siege_gate_link.json; remove hidden gates; give the doors of a gate a face with its id.")
         return 1
     print(f"PASS: {counts}")
     return 0

@@ -123,6 +123,73 @@ claim = "cost: the [MapProfile] campaign tick time with several sieges open, bef
 [[human]]
 claim = "co-op: in a session with BannerlordCoop, an AI besieger of about equal strength does not storm a fed fort, and no client shows an error"
 
+# Garrison strength (docs/features/garrison-strength.md). The counters are in Main/Features/GarrisonStrength/GarrisonWeights.cs (table-built)
+# and Hooks/FactionHelper_SettlementFoodPotentialEffectOnGarrisonSizeConstant_Patch.cs (weight-applied).
+[[check]]
+id = "taom.garrison-strength.table-built"
+needs = "a campaign with garrison_strength.json enabled, one campaign day after an AI lord thinks about a garrison"
+reached = ['\[Session\] counter id=taom\.garrison-strength\.(table-built|weight-applied) ']
+pass = ['\[Session\] counter id=taom\.garrison-strength\.table-built pass=[1-9][0-9]* ']
+fail = ['\[Swallowed\] feature=GarrisonStrength site=GarrisonWeights\.Rebuild ']
+absence = "not-reached"
+
+[[check]]
+id = "taom.garrison-strength.weight-applied"
+needs = "the same campaign: the engine asks for the ideal garrison of a fort (a lord visits a fort of his realm, or the daily clan tick)"
+reached = ['\[Session\] counter id=taom\.garrison-strength\.(table-built|weight-applied) ']
+pass = ['\[Session\] counter id=taom\.garrison-strength\.weight-applied pass=[1-9][0-9]* ']
+fail = ['\[Swallowed\] feature=GarrisonStrength site=FactionHelper_SettlementFoodPotentialEffectOnGarrisonSizeConstant_Patch\.Postfix ']
+# No such line in a campaign with forts: garrison_strength.json has "enabled" false, or the category Patch188_GarrisonStrength was not applied.
+absence = "not-reached"
+
+[[check]]
+id = "taom.garrison-strength.keep-patch"
+needs = "start the game with a campaign (the patch applies at game initialisation)"
+reached = ['\[Check\] id=taom\.garrison-strength\.keep-patch result=(pass|fail)']
+pass = ['\[Check\] id=taom\.garrison-strength\.keep-patch result=pass site=[0-9]+']
+fail = [
+  '\[Check\] id=taom\.garrison-strength\.keep-patch result=fail',
+  '\[GarrisonStrength\] Patch188_GarrisonStrength: keep factor not patched',
+]
+absence = "not-reached"
+
+[[human]]
+claim = "garrison strength: the garrison size tooltip of a fort shows 'Fortress garrison', 'Key fortress' or 'Crown of the realm' for its rank, the wage tooltip shows 'Garrison quarters', and the limits order crown above key above standard in one realm"
+
+[[human]]
+claim = "garrison strength: a castle below 60 percent of its garrison limit, with a food surplus and recruitment on, shows 'Local levy' +1 in its daily garrison change and grows by a man a day more than before; at 60 percent the line is gone; a town shows +2"
+
+[[human]]
+claim = "garrison strength: a realm's front forts and crown hold a larger garrison than its inland castles after a few campaign weeks, and the player's own forts show the same lines"
+
+[[human]]
+claim = "garrison strength: a lord of the fort's own clan who visits with a half empty party leaves the garrison at about 1.8 times the men he left before; the sizes of the AI lords' parties stay near those of a campaign without the feature"
+
+[[human]]
+claim = "garrison strength, co-op: on a server with BannerlordCoop an AI lord who visits a fort of his clan leaves it at the same raised number of men (the server runs the engine's garrison behavior), and his visit to a fort of a player's clan moves no man"
+
+[[human]]
+claim = "army size: at its creation no AI army holds more than 40 percent of its realm's war parties (ArmyShareOfWarParties in army_targeting.json), leader included, rounded up and never under 2, unless the rest would have under 1,000 siege strength; counted on the largest armies of a realm after 50 campaign days"
+
+[[human]]
+claim = "garrison strength: the campaign tick time ([MapProfile]) with garrison_strength.json enabled true and false (restart between) in the same save"
+
+# Garrison traits of the kingdoms (docs/features/cultural-feats.md "Garrison traits"). They work with garrison_strength.json on or off.
+[[human]]
+claim = "garrison traits: the garrison size tooltip of a Gondor town of base 400 shows a culture line of +60 men (Strong Walls, 15 percent) and one of a Lothlorien town of base 400 -60 (Few Defenders); the garrison wage tooltip of an Umbar fort shows a culture line with more gold (Paid Guards, 15 percent of the base pay)"
+
+[[human]]
+claim = "garrison traits: the food tooltip of a Mordor town with 100 men in its garrison shows a culture line of -0.83 food a day (Hungry Garrisons, 25 percent of 100 / 30), and of a Rivendell town with 100 men +0.67 (Lean Rations, 20 percent); a town of a realm with free garrisons (Blue Craig) shows neither; the line is also there while the town is under siege"
+
+[[human]]
+claim = "garrison traits: a Mordor castle below 60 percent of its garrison limit, with a food surplus and recruitment on, shows a line 'Ready Muster' +1 in its daily garrison change beside 'Local levy'; with garrison_strength.json enabled false the muster line is still there and the levy line is gone; at 60 percent, with no food surplus or with recruitment off, the muster line is gone"
+
+[[human]]
+claim = "garrison traits: the tooltips of a fort captured by a realm of another culture follow its new owner's traits at once (the size limit of the garrison itself follows when its roster next changes), and a fort whose owner clan has another culture than its realm follows the clan"
+
+[[human]]
+claim = "garrison traits: every faction card of the cultures in the table of cultural-feats.md shows its garrison rows with the right colour (green for a good trait), and the Blue Craig card shows none"
+
 # Fort production (#1689, docs/features/fort-production.md): its own manifest would hold no log line, so its checks are here.
 [[human]]
 claim = "#1689: taom.print_town_ledger shows larger village deliveries for a town with a village of a garrisoned castle than for a town with town villages of the same type only"

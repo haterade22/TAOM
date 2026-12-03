@@ -69,6 +69,12 @@ What it means for TAOM:
   the particle task**. In the profiled 500 against 500 battle that wait was 5.9 s of 45 s (about 2.7 ms a
   frame). (yotthani, MithrilForge `docs/perf-audit/particle-sim-wait.md` and
   `docs/perf-audit/profile_s3d_functions.md` section 3, decompile and profile v1.5.3; v1.5.4: not re-checked.)
+- **The mission tick sets the physics rate itself, so that option is no lever in a battle.** [TAOM-verified, v1.5.7, Ghidra and
+  capstone, 2026-12-03] `IMBMission.Tick` calls `0x5B0440`. At `0x5B04C5` to `0x5B0542` that function compares the physics step
+  (1 / `physics_tick_rate`, the config field at `+0x2680`) with a step stored at `+0x80` of the object at `mission+0x18`. When the
+  step is more than 2 % above or 1 % below it, the step moves by 1 % of the gap, and the new rate, held between 20 and 90, goes to the setter
+  `0x4A8480`. The option Dynamic Physics Simulation Frame Rate (`PhysicsTickRate`, `IConfig.SetRGLConfig` case 0x4A) calls the
+  same setter, so a player's value does not last in a battle. UNVERIFIED: what the stored step holds and who writes it.
 - **Particle simulation has no visibility or distance gate.** Every active emitter is stepped every step;
   visibility, camera distance (emitter LOD) and the particle quality option gate only emission. Emitters are
   split across workers in chunks of 16, so one emitter holding most particles runs on one thread. The step is a
@@ -444,8 +450,9 @@ TAOM-verified were re-derived by TAOM; the rest are not yet.
   (`0x181CD0`). Their callers are face and body generation (`produce_vertex_map_from_mesh`,
   `face_base_mesh`, `deform_keys`, skin loading), a tableau path, the managed mesh-edit operations
   (`IManagedMeshEditOperations`, the static mesh edit lock) and mesh batching (`IMetaMesh.BatchMultiMeshes`
-  and `BatchMultiMeshesMultiple`, which no v1.5.3 module and no TAOM code calls). So a static scenery
-  mesh's edit data stays on disk in play. TAOM's own `LockEditDataWrite` users (`BorderRenderAdapter`,
+  and `BatchMultiMeshesMultiple`). The base game calls the second one for crafted weapons: `CraftedDataView` joins the pieces
+  of a weapon and of its holster with it (v1.5.7, `CraftedDataView.cs:160` and `:260`). No TAOM code calls either. So a static
+  scenery mesh's edit data stays on disk in play. TAOM's own `LockEditDataWrite` users (`BorderRenderAdapter`,
   `RoadMeshAttacher`) build new meshes and read no package data.
 - **UI sprite categories marked `AlwaysLoad` stay resident; undeclared sheets never load.**
   [TAOM-verified, v1.5.3 managed decompile] `SpriteData.Load` loads every `AlwaysLoad` category at once
@@ -634,6 +641,31 @@ Kysaro measured these (his note `gameplay/project_kysaro_gore.md`, 2026-11-09), 
   "MissionScreen-OnDeactivate"). His Harmony prefix on `Mission.EndMissionInternal` cleans heads, stumps and blood first.
   Custom Battle tests missed it because they end with `QuitGame` and never close a mission normally.
 
+## 12. The GPU side (v1.5.7)
+
+[TAOM-verified, 2026-12-02, Ghidra and a capstone trace on the 14,219,104-byte client, project key
+`Win64_Shipping_Client-27df81f6a94555be`; the study is [engine-modernization-2026-12-02.md](../../reviews/engine-modernization-2026-12-02.md)]
+
+- **Device.** `D3D11CreateDevice` at `0x8F533` with flags 0 and feature levels 11_1 and 11_0. The engine then calls
+  `IDXGIDevice1::SetMaximumFrameLatency(1)`: one queued frame, low input delay, and no slack between the CPU and the GPU.
+- **Submission.** The context pointer sits at `+0x8420` of one wrapper object. The trace found draw, instanced, indirect and compute
+  calls on it and no `FinishCommandList` or `ExecuteCommandList`. A linear trace can miss a site.
+- **Equal pieces of different soldiers can share one draw.** [read in code, 2026-12-03] The sort key of a render item (`0xD0D90`) holds
+  the id of its base mesh (`+0x2F4`, written in `0x321440` from the mesh it was copied from), so equal pieces stand side by side after
+  the sort. `0xD7350` then walks the list: neighbours with the same key, the same 16 entries at `+0xB8` of the material and the same
+  material flags become one item with their count at `+0x2D8` and flag 0x80, and the others leave the list. The draw function around
+  `0xD4B0A` passes that count as the number of instances. Only items with flag 0x800 take part; `0x321440` sets it mainly for shaders
+  with bit 30 (a second condition was not traced). That bit 30 is the engine's `use_dynamic_instancing` is an inference from the order
+  of its flag names. UNVERIFIED: that the armour shaders carry the bit in a running game. The join comes after each soldier's
+  items are made, so it does not lower the number of items that the workers prepare.
+- **GPU particles.** A prefab component `<gpu_particle asset="{guid}"/>` runs the simulation in compute shaders
+  (`Shaders/Sources/gpuparticle_*.rs`). Vanilla's `rain_prefab_entity` uses it. The pool holds `0x80000` (524,288) particles of `0x50` bytes
+  (`0xED430`). Particles off the screen still simulate. Emission is a box, sphere or disc, never the terrain.
+- **Streamed textures.** The Granite GPU cache is 312, 156 or 78 MB for each tile set at `texture_budget` 3, 2 and below, times a
+  layer weight (`0x17EA10`).
+- **Empty native method.** `IMBAgentVisuals.BatchLastLodMeshes`, which `Mission.BuildAgent` calls for each agent, resolves to a 3-byte stub
+  (`0x28B70`): this build merges no far-LOD meshes there.
+
 ## How to re-verify
 
 | Claim | Command |
@@ -645,6 +677,8 @@ Kysaro measured these (his note `gameplay/project_kysaro_gore.md`, 2026-11-09), 
 | The single-agent route's two functions on v1.5.5 (section 5) | `python tools/native_decompile.py --rva 0x681A00` (capsule builder, size `0x109`) and `--rva 0x5C68A0` (capsule test, size `0xE1`) |
 | The skeleton buffer's guard sites on v1.5.5 (section 10) | `python tools/native_decompile.py --rva 0x6A1D4` (pool 1) and `--rva 0x6B410` (pool 2), both v1.5.5 addresses |
 | An import's callers | the IAT slot from `pefile`, then `python tools/native_sig_author.py xref <slot rva>` (it sweeps `.text` once with capstone and stops at the first byte it cannot decode, 2.8 % in on v1.5.4: treat a short list as incomplete) |
+| The physics rate in the mission tick (section 1), v1.5.7 | `python tools/native_decompile.py --rva 0x5B0440` (the first block) and `--rva 0x4A8480` |
+| The joined draws (section 12), v1.5.7 | `python tools/native_decompile.py --rva 0xD7350`, `--rva 0xD0D90` and `--rva 0xD4B0A` |
 | A class's vtable | `python tools/native_sig_author.py vtable rglAnimation_memory_manager_task` |
 | A managed body | `pwsh tools/taom-src.ps1 path TaleWorlds.MountAndBlade.Mission` |
 

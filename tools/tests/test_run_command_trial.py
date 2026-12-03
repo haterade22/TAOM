@@ -2228,6 +2228,8 @@ class MeshProbeStepTests(unittest.TestCase):
     RULES_SOURCE = REPO / "Main" / "Features" / "MeshProbe" / "MeshProbeTrialRules.cs"
     PROBE = ["--steps", "enter,mesh_probe", "--mesh-probe", "a_mesh,b_mesh", "--mesh-probe-absent", "gone_mesh"]
     FACTS = ("asked=2 found=2 missing=none meshes=a_mesh:2,b_mesh:1 faces=a_mesh:40,b_mesh:12 placed=2 picture=hud_mesh_probe.bmp absent_asked=1 absent_found=none")
+    LEVEL_FACTS = (FACTS.replace("placed=2", "placed=5") + " levels=a_mesh:0/1/2,b_mesh:0/1 level_meshes=a_mesh:2/2/1,b_mesh:1/1 level_faces=a_mesh:40/20/8,b_mesh:12/6"
+                   " default_materials=a_mesh:0/0/0,b_mesh:0/0 scale=a_mesh:1,b_mesh:1 not_shown=none")
 
     def main_with(self, argv):
         """main with the runner's own main faked: returns (exit code, the arm text main built)."""
@@ -2344,7 +2346,74 @@ class MeshProbeStepTests(unittest.TestCase):
         action = next(a for a in trial.build_parser()._actions if a.dest == "steps")
         self.assertIn("mesh_probe", action.help)
         flags = {flag for a in trial.build_parser()._actions for flag in a.option_strings}
-        self.assertTrue({"--mesh-probe", "--mesh-probe-absent"} <= flags)
+        self.assertTrue({"--mesh-probe", "--mesh-probe-absent", "--mesh-probe-levels", "--mesh-probe-min-levels", "--mesh-probe-allow-default"} <= flags)
+
+    def test_the_level_flags_write_their_arm_keys_as_whole_numbers(self):
+        code, arm = self.main_with([*self.PROBE, "--mesh-probe-levels", "6", "--mesh-probe-min-levels", "3", "--dry-run"])
+        self.assertEqual(code, 0)
+        self.assertIn("mesh_probe_levels=6\n", arm)
+        self.assertIn("mesh_probe_min_levels=3\n", arm)
+
+    def test_with_no_level_flag_the_arm_file_has_no_level_or_allow_key(self):
+        code, arm = self.main_with([*self.PROBE, "--dry-run"])
+        self.assertEqual(code, 0)
+        self.assertNotIn("levels", arm)
+        self.assertNotIn("allow_default", arm)
+
+    def test_the_minimum_alone_is_written_and_the_level_count_alone_too(self):
+        _, arm = self.main_with(["--steps", "enter,mesh_probe", "--mesh-probe", "a_mesh", "--mesh-probe-min-levels", "8", "--dry-run"])
+        self.assertIn("mesh_probe_min_levels=8\n", arm)
+        self.assertNotIn("mesh_probe_levels", arm)
+        _, arm = self.main_with(["--steps", "enter,mesh_probe", "--mesh-probe", "a_mesh", "--mesh-probe-levels", "1", "--dry-run"])
+        self.assertIn("mesh_probe_levels=1\n", arm)
+
+    def test_a_level_count_out_of_range_or_no_whole_number_is_refused(self):
+        for flag, bad in (("--mesh-probe-levels", "0"), ("--mesh-probe-levels", "9"), ("--mesh-probe-levels", "-1"), ("--mesh-probe-levels", "2.5"), ("--mesh-probe-levels", "x"),
+                          ("--mesh-probe-min-levels", "0"), ("--mesh-probe-min-levels", "9"), ("--mesh-probe-min-levels", "")):
+            with self.subTest(flag=flag, bad=bad):
+                self.assertIn("level count", self.refused([*self.PROBE, flag, bad, "--dry-run"]))
+
+    def test_the_largest_counts_the_game_takes_are_accepted(self):
+        code, arm = self.main_with([*self.PROBE, "--mesh-probe-levels", "8", "--mesh-probe-min-levels", "8", "--dry-run"])
+        self.assertEqual(code, 0)
+        self.assertIn("mesh_probe_levels=8\n", arm)
+
+    def test_the_parser_takes_its_ranges_from_the_table(self):
+        narrow = tuple((flag, attribute, key, 2, 3, text) for flag, attribute, key, _, _, text in trial.MESH_PROBE_COUNTS)
+        with mock.patch.object(trial, "MESH_PROBE_COUNTS", narrow):
+            parser = trial.build_parser()
+            for flag, attribute, _, _, _, _ in narrow:
+                self.assertEqual(getattr(parser.parse_args([flag, "3"]), attribute), 3)
+                for bad in ("1", "4"):
+                    with self.subTest(flag=flag, bad=bad), contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
+                        parser.parse_args([flag, bad])
+        self.assertEqual([(least, most) for _, _, _, least, most, _ in trial.MESH_PROBE_COUNTS], [(1, 8), (1, 8)])
+
+    def test_the_level_flags_without_the_step_or_without_a_name_are_refused(self):
+        for flag in ("--mesh-probe-levels", "--mesh-probe-min-levels"):
+            with self.subTest(flag=flag):
+                self.assertIn("mesh_probe", self.refused(["--steps", "enter,fly", flag, "3", "--dry-run"]))
+                self.assertIn(flag, self.refused(["--steps", "enter,fly", "--mesh-probe", "a_mesh", flag, "3", "--dry-run"]))
+                self.assertIn("--mesh-probe", self.refused(["--steps", "enter,mesh_probe", flag, "3", "--dry-run"]))
+
+    def test_the_allow_default_flag_is_a_comma_list_or_repeated_and_is_written_flat(self):
+        _, arm = self.main_with([*self.PROBE, "--mesh-probe-allow-default", "a_mesh", "--mesh-probe-allow-default", "b_mesh", "--dry-run"])
+        self.assertIn("mesh_probe_allow_default=a_mesh,b_mesh\n", arm)
+        _, arm = self.main_with([*self.PROBE, "--mesh-probe-allow-default", " a_mesh , b_mesh ", "--dry-run"])
+        self.assertIn("mesh_probe_allow_default=a_mesh,b_mesh\n", arm)
+
+    def test_the_allow_default_flag_is_refused_without_the_step_with_a_bad_name_or_with_a_name_the_probe_does_not_name(self):
+        self.assertIn("mesh_probe", self.refused(["--steps", "enter,fly", "--mesh-probe-allow-default", "a_mesh", "--dry-run"]))
+        self.assertIn("--mesh-probe-allow-default", self.refused(["--steps", "enter,fly", "--mesh-probe", "a_mesh", "--mesh-probe-allow-default", "a_mesh", "--dry-run"]))
+        self.assertIn("not a metamesh name", self.refused([*self.PROBE, "--mesh-probe-allow-default", "a b", "--dry-run"]))
+        self.assertIn("does not", self.refused([*self.PROBE, "--mesh-probe-allow-default", "other_mesh", "--dry-run"]))
+
+    def test_each_level_and_allow_arm_key_is_one_the_options_read_and_the_range_is_the_games(self):
+        options = (TRIAL_SOURCE / "CommandTrialOptions.cs").read_text(encoding="utf-8")
+        rules = (REPO / "Main" / "Features" / "MeshProbe" / "MeshProbeLevelRules.cs").read_text(encoding="utf-8")
+        for key in [key for _, _, key, _, _, _ in trial.MESH_PROBE_COUNTS] + ["mesh_probe_allow_default"]:
+            self.assertIn(f'case "{key}":', options, key)
+        self.assertIn("MaxLevels = 8;", rules)
 
     def test_the_picture_is_one_the_runner_turns_into_a_png(self):
         match = re.search(r'PictureFile = "([^"]+)"', self.RULES_SOURCE.read_text(encoding="utf-8"))
@@ -2356,6 +2425,26 @@ class MeshProbeStepTests(unittest.TestCase):
         log = "\n".join([CLEAN_STAMP_LINE, pass_line("enter"), pass_line("mesh_probe", self.FACTS), UNLOAD_LINE])
         code, why = judge(FINAL, None, log, steps=("enter", "mesh_probe"))
         self.assertEqual(code, 0, why)
+
+    def test_a_probe_line_with_the_level_words_passes_and_one_with_reason_levels_or_material_fails(self):
+        passing = "\n".join([CLEAN_STAMP_LINE, pass_line("enter"), pass_line("mesh_probe", self.LEVEL_FACTS), UNLOAD_LINE])
+        code, why = judge(FINAL, None, passing, steps=("enter", "mesh_probe"))
+        self.assertEqual(code, 0, why)
+        for reason in ("levels", "material"):
+            with self.subTest(reason=reason):
+                log = "\n".join([CLEAN_STAMP_LINE, pass_line("enter"), fail_line("mesh_probe", f"reason={reason} " + self.LEVEL_FACTS), UNLOAD_LINE])
+                code, why = judge(FINAL, None, log, steps=("enter", "mesh_probe"))
+                self.assertEqual(code, 1)
+                self.assertIn("mesh_probe", why)
+
+    def test_the_new_reasons_and_words_are_the_ones_the_game_writes(self):
+        rules = self.RULES_SOURCE.read_text(encoding="utf-8")
+        level_rules = (REPO / "Main" / "Features" / "MeshProbe" / "MeshProbeLevelRules.cs").read_text(encoding="utf-8")
+        for reason in ("levels", "material", "bad-levels"):
+            self.assertIn(f'= "{reason}";', rules)
+        for word in ("levels=", "level_meshes=", "level_faces=", "default_materials=", "scale=", "not_shown="):
+            self.assertIn(f'" {word}"', level_rules)
+        self.assertNotIn("distance_level", level_rules)
 
     def test_a_failed_probe_fails_the_run_and_names_the_step(self):
         line = fail_line("mesh_probe", "reason=absent-name-found " + self.FACTS.replace("absent_found=none", "absent_found=gone_mesh"))

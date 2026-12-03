@@ -306,7 +306,8 @@ the co-op server process; see [TAOM's co-op interop](coop-interop.md).
   reads the Coop patches that the referenced Coop build declares by attribute (a target on the patch
   method, on the class, or from `TargetMethod` and `TargetMethods`), and fails on a TAOM override of
   a patched `Default*Model` method with no base call, unless its `Reviewed` entry says where TAOM
-  carries Coop's rule. One known target per way of declaring one is a canary. An override that calls
+  carries Coop's rule, or how the override reaches base in a way the gate cannot see (#1688:
+  `TargetScoreBaseDelegateTests` proves it for the target score model). One known target per way of declaring one is a canary. An override that calls
   `base` on some paths passes. Patches registered at run time (`harmony.Patch`, AutoSync) are outside
   its reach, and a base call does not prove that TAOM's own rule around it treats co-op players right.
 - `TAOM.Tests/Features/WarOfTheRingMomentum/MomentumStateStoreTests.cs`: `CaptureWarState` and
@@ -396,14 +397,22 @@ server operator adds `TAOM.CoopCompat` to the server's module list after TAOM; i
 and `DedicatedServer.Windows` does not matter.
 
 **The module id is shared with the 1.4.8 module.** Sternab's `TAOM.CoopCompat` 0.3.25 (Bannerlord
-1.4.8, TAOM 2.0.29.5, Coop 0.1.6) uses the same id and folder. Coodsz's client launcher and server
-tool (`Coodsz/Coodsz-TAOM`, read 2026-11-12) install that 0.3.25 build into `Modules/TAOM.CoopCompat`
-with "Install or repair TAOM". On a v1.5.x install that overwrites this module. Coop's join check
-then refuses the peer, because its version differs from the server's.
+1.4.8, TAOM 2.0.29.5, Coop 0.1.6) uses the same id and folder. Our co-op tools (client launcher and server
+tool) pick the module by the game version: on Bannerlord 1.5.x "Install or repair TAOM" installs the build
+that matches TAOM, from the versions the tools carry, and never the 0.3.25 one. They keep a module that
+matches TAOM. A newer one stays only when the tools carry none for the installed TAOM: for v2.0.41 and v2.0.42
+they replace it, so a player can go back from a supporter build to the public TAOM.
 
-**Source mirror.** The module source is also in `Coodsz/Coodsz-TAOM` under `TAOM.CoopCompat/`, on the
-branch `taom-coopcompat-1.5.7` (draft PR #17 there), so Coodsz's tools and this repo work from one
-module. A change on either side gets copied to the other. Coodsz merges and releases in that repo.
+**A TAOM release must hold this module.** The tools v1.2.29 carry it for TAOM v2.0.41 and v2.0.42 only. For
+every later TAOM the download has to bring it, with TAOM's version and built from the same commit as its
+`TAOM.dll`: Coop refuses a join when the module versions differ, and this module's own handshake compares the
+builds and warns. `package_release.py --require-build` refuses a package without it. Its
+SubModule.xml also names the Coop it is compiled against, and the tools ask the player for that version.
+What the tools expect from TAOM: [external-mod-couplings.md](../reference/external-mod-couplings.md),
+"The TAOM co-op tools".
+
+**Source.** This repository is the source of the module. The copy on `Coodsz/Coodsz-TAOM` (branch
+`taom-coopcompat-1.5.7`, draft PR #17) is no longer kept up to date: we took over the tools on 2026-12-02.
 
 ## Changelog
 
@@ -430,8 +439,11 @@ module. A change on either side gets copied to the other. Coodsz merges and rele
 ## Referenced by
 
 - [docs/adrs/014-separate-coop-compat-module.md](../adrs/014-separate-coop-compat-module.md)
+- [docs/features/armour-acquisition.md](./armour-acquisition.md)
 - [docs/features/coop-dedicated-server.md](./coop-dedicated-server.md)
 - [docs/features/coop-interop.md](./coop-interop.md)
+- [docs/features/elite-emissary.md](./elite-emissary.md)
+- [docs/features/fief-granting.md](./fief-granting.md)
 - [docs/INDEX.md](../INDEX.md)
 - [docs/reference/feature-map.md](../reference/feature-map.md)
 

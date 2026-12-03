@@ -23,6 +23,9 @@ count of the work it did (agents spawned, ticks run, items processed) next to th
 change it between attempts; `compare` refuses groups whose `[PerfContext]` build or texture quality
 differ.
 
+A test battle for TAOM code holds beasts among many soldiers (about 180 wargs, 2,000 agents in all). A cost that grows
+with beasts times soldiers does not show in a battle without beasts, nor in a beast battle of 400 agents (#1717).
+
 Before each timing run, list the busiest processes (`Get-Process | Sort CPU -desc | select -first 8`) and end or wait out
 anything that is not the game. End only a process that you started; ask the maintainer about any other. A stray `python` started through the Store alias by a `python3` call ran 26 hours on one
 core and made the numbers of a whole day of yotthani's runs provisional, while the structural findings stayed valid (yotthani, `yotthani/MithrilForge` `docs/perf-audit/profiling.md`@ea7a7bfb
@@ -158,6 +161,53 @@ Tooling owed: the map profiler (`[MapProfile]` every 5 s, off by default; Battle
 settings) times the campaign tick and each listener by owner, but nothing yet turns it into ms per
 campaign hour, and `tools/perf_runs.py` does not read it. Until a run can give that number with the
 call counts of the AI hot paths, the static gates carry the campaign side.
+
+### In review
+
+Lens 3 of `/deep-review` judges a change with the design gates and the bands above, plus this table
+for the costs that a band cannot show. The limits were set on 2026-12-02 for the performance search of
+that day; the maintainer can change them.
+
+| Cost | LOW: one line, no fix asked | MEDIUM | HIGH |
+|---|---|---|---|
+| Steady, per frame | under 0.1 ms | amber band | red band |
+| One long frame on a path players meet | under 20 ms | 20 to 50 ms | over 50 ms |
+| A load, a save or the start of the game | under 1 s | 1 s or more | it grows with the age of the campaign |
+| Memory kept after its screen, mission or campaign ended | under 50 MB | 50 MB or more | it grows without a limit |
+| A design gate above that the change breaks | never | always, and fixed in the change | when its cost is in a row above at HIGH |
+| Growth with a number that a player, a map or a battle size sets | linear, with a cap | linear, without a cap, on a hot path | faster than linear, and the worst supported case passes a limit above |
+
+A cost with no measurement is arithmetic: the calls in the worst supported case times a unit cost that was
+measured or read from the body. It is reported with the test or run that would measure it, and UNVERIFIED
+when neither number is known.
+
+**Where the cost was.** Eight recorded runs of 2026-12-02 (optimized build, one fast desktop, recordings in
+`E:/Temp/perf-series/2026-12-02`), the code search of that day and the issues named give the weights for a review:
+
+- In battles without many wargs, all mission behaviours in `Mission.OnTick`, the base game's included, took 0.41 ms of
+  a 9.1 ms frame with 1,116 agents; the attack trees of 200 creatures among 398 agents took 0.36 ms
+  on average. The number leaves out work inside engine
+  callbacks (hits, models, patches), and the frame was at the limit of a frame generator, so the true frame
+  was shorter. In six battles of 1,850 soldiers on the same day it was 0.54 ms in an optimized build and
+  0.70 ms in the debug build that players run, with no difference in frames per second.
+- With many wargs among many soldiers the same tick is the largest TAOM cost found in a battle. One player's log (v1.5.7,
+  20 battles of 1,000 to 2,032 agents): 0.8 to 1.6 ms a frame without wargs, 2.9 to 7.3 ms with 131 to 228
+  ([table](../reviews/engine-modernization-2026-12-02.md#measured-the-same-evening)). By code, each ridden warg collects
+  every agent within 60 m in each frame to answer yes or no; its share of the tick is not measured (#1717).
+- Garbage collection took 0.12 % of the time in play in the battle and 1.2 % on the map. A saved allocation
+  outside a per-hit, per-frame or per-agent path is therefore not worth a finding.
+- Players met single long frames: a border redraw of up to 124 ms (#1702: each added triangle made the engine
+  scan the whole mesh again, so a tile cost the square of its size; built in parts it takes 8.7 ms). On another PC with game 1.5.3
+  (`docs/reference/engine/campaign-tick-time-and-party-ai.md`): culture conversions of 78 ms in one daily tick (#1696)
+  and a chain of war votes inside one declaration, 219 ms in the worst second (#1697).
+- A siege stood still for 21 s (#1693). An engine search that calls itself for each empty slot and keeps no result
+  reproduces the delay; that it was the cause in that battle is a hypothesis.
+- A save stops the whole campaign: 2.0 to 3.1 s each in one player's log, 9.6 to 10.6 s in another's, both v1.5.7 (#1713).
+- The load: a stylesheet that ran cold (1.5 to 2.4 s, #1696), and one patch parameter, `__originalMethod`, on a
+  method that a save calls about 919,000 times (0.15 to 0.29 s, #1694).
+- Memory stayed: front-end pictures of up to 120 MB and 112 MB that no code released (#1696).
+- Content cost more than code: the life of one scene's ash particles took 2.7 ms of the main thread, and 527
+  lights about 2.6 ms of the render thread.
 
 Adapted from backnotprop/pstack (MIT); the independent-check line in section 4 from morluto/rea (MIT).
 

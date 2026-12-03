@@ -19,4 +19,6 @@ Before you commit a C++ port, walk this checklist:
 4. **Atomic counters.** Any `static int counter` touched from a hook body is racy if the engine fires on multiple threads. Use `volatile LONG64` + `InterlockedIncrement64`.
 5. **SRWLock balance.** Reads use `AcquireSRWLockShared`; writes use `AcquireSRWLockExclusive`. Verify both sides — upstream mods routinely take the exclusive lock for reads ("just in case") and silently serialise everything.
 6. **Threads.** A DLL that starts a thread pins itself before `CreateThread` and keeps CRT streams out of that thread: `ExitProcess` ends it with any lock held ([lesson](../../docs/reviews/lessons/native-cpp-port.md)).
-7. `/deep-review` adds its C++ checks when `.c`, `.cpp` or `.h` files are in the changeset.
+7. **Cost and reach of a hook body.** No heap allocation, no unbounded walk over engine memory, and no thread-local read inside a loop.
+8. **A pattern scan is checked before it is written to:** exactly one match, and the expected bytes at the site.
+9. Lenses 1 and 3 of `/deep-review` read this list for `.c`, `.cpp` and `.h` files; it is the only copy.

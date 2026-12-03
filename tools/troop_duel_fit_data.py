@@ -149,8 +149,13 @@ def parse_battles(text: str) -> ResultSet:
 
 def check_role_folder(rs: ResultSet) -> None:
     for name in ROLE_FILES:
-        if not (rs.roledir / ROLES_DIR / name).is_file():
+        path = rs.roledir / ROLES_DIR / name
+        if not path.is_file():
             raise InputError(f"set {rs.name}: the role folder {rs.roledir} has no {ROLES_DIR}/{name}")
+        try:
+            json.loads(path.read_text(encoding="utf-8-sig"))
+        except ValueError as error:
+            raise InputError(f"set {rs.name}: {path} is not JSON: {error}") from error
 
 
 def load_check_is_clean(text: str) -> bool:
@@ -303,7 +308,7 @@ def read_set(rs: ResultSet, exclude=()) -> tuple:
 
 def meta_check(battles, summary: SetSummary, meta_of) -> None:
     """Counts the troop sides whose role data, resolved from the set's role folder, equals the record's meta. meta_of(troop id,
-    culture id) gives the resolved dict or None. This only counts: the caller (troop_duel_fit.run) refuses a set that differs
+    culture id) gives the resolved dict or None. This only counts: the caller (troop_duel_fit.read_inputs) refuses a set that differs
     unless the set is named a variant set, whose meta is the checkout's by design."""
     for battle in battles:
         for p in ("a", "b"):
