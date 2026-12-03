@@ -127,7 +127,6 @@ hand edits, so land a repo-side validator gate with any fix.
 ## settlements.md
 
 - Which module wins when two ship the same SceneObj/<name>: the last-active-module rule is documented only for the main map via MapScene.GetMainMapModule; ordinary settlement scenes are unstated. Pointed at worldmap-battle-scene-grid.md lines 69-71 and tools/audit_scene_names.py.
-- Why TAOM_Map's Main_map carries two settlements_scripts entities with SettlementPositionScript where vanilla has one, and whether the duplicate double-registers the distance-cache system. Pointed at the two scene.xscene files and editor-cache-rebuild.md lines 203-204.
 - How to paint campaign-map navmesh for new land: TAOM records only shore/ocean/bridge tile values (warsails-custom-map-guide.md lines 25-34) and the FaceGroupIndex to TerrainType mapping (worldmap-battle-scene-grid.md lines 60-63); land painting is undocumented and the baked result is TAOM_Map/SceneObj/Main_map/navmesh.bin.
 - What background_crop_position is measured in: it is handed straight to the UI widget and every shipped value is 0.0.
 - What gate_rotation and map_icon were for: no managed reader exists in either the shipping or editor build of v1.4.8, so the chapter refuses to claim they rotate or draw anything.
@@ -199,8 +198,7 @@ hand edits, so land a repo-side validator gate with any fix.
 
 - How to paint a campaign-map navmesh for a LAND map: TAOM records only water tile numbers (shore 7, shallow 18, deep 19, under-bridge 25, river 11, unnavigable 10) in docs/warsails-custom-map-guide.md; face-group painting is the battle-scene TerrainType fallback (GetFaceTerrainType = (TerrainType)FaceGroupIndex) and is undocumented. Baked answer is SceneObj/Main_map/navmesh.bin.
 - How the 1600 by 1600 campaign terrain was authored and imported: AssetSources/Support/ holds the candidate PNGs, minas-tirith-plan.md 1.3 covers a battle scene only. No doc names the live height source, its resolution, or the import step.
-- The authoritative table of required scene tags and child entities per settlement kind. Measured tag counts (town 78, castle 193, village 609, wm_hideout 160) do not line up with the XML (78/143/607/159), so some entities carry more than one kind tag and nothing says which are mandatory. Would come from reading the live scene.xscene against SettlementVisual.OnStartup.
-- Which of the two settlements_scripts entities carrying SettlementPositionScript the engine binds (vanilla SandBox has exactly one). Harmless or double-registering the distance-cache system is unknown.
+- Why some settlement entities carry more than one kind tag. Measured tag counts (town 78, castle 193, village 609, wm_hideout 160) do not line up with the XML (78/143/607/159), so some entities carry more than one kind tag and nothing says whether that is intended. The parts a place needs are in campaign-map-places.md.
 - What gate_rotation (221 Town, 159 Hideout, 131 Village nodes) and the settlement-level type attribute do. Declared in XmlSchemas/Settlements.xsd, read by no managed code in either the shipping-client or editor v1.4.8 dump.
 - How the 8 Atmospheres/ presets bind to the 46 SceneObj folders. Every per-scene atmosphere.xml is named scene_atmosphere; the preset filenames still carry the retired lotraom_/lotrtaom_ prefixes.
 - Which module wins when two ship the same SceneObj/<name>/. The last-active-module rule is documented for Main_map only (MapScene.GetMainMapModule); audit_scene_names.py proves cross-module resolution works but no rule is written.

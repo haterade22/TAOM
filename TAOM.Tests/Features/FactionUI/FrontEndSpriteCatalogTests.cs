@@ -1,3 +1,4 @@
+using System.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using TAOM.Adapters;
 using TAOM.Features.FactionUI.Resources;
@@ -52,5 +53,28 @@ public class FrontEndSpriteCatalogTests
     public void TryParseNinePatch_AnythingButFourNonNegativeIntegers_IsRejected(string? text)
     {
         Assert.IsFalse(FrontEndSpriteCatalog.TryParseNinePatch(text, out _));
+    }
+
+    [TestMethod]
+    public void SpritesForGroup_CampaignBar_ContainsOnlyActiveMapBarSprites()
+    {
+        var bar = FrontEndSpriteCatalog.SpritesForGroup(FrontEndImageGroups.CampaignBar);
+
+        Assert.IsTrue(bar.Contains("cb_backplate"));
+        Assert.IsTrue(bar.Contains("cb_stats_toggle_open"));
+        Assert.IsFalse(bar.Contains("cb_army_plate"), "army plate belongs to CampaignArmy");
+        Assert.IsFalse(bar.Contains("cb_stats_lower"), "unused sprite must not be loaded");
+        Assert.IsFalse(bar.Contains("co_campaign_options_panel"));
+        Assert.IsFalse(bar.Contains("ec_panel"));
+    }
+
+    [DataTestMethod]
+    [DataRow(FrontEndImageGroups.None)]
+    [DataRow(FrontEndImageGroups.MainMenu)]
+    [DataRow(FrontEndImageGroups.BattleHud)]
+    [DataRow(FrontEndImageGroups.FactionArt)]
+    public void SpritesForGroup_PrefixOrArtGroups_ReturnEmpty(FrontEndImageGroups group)
+    {
+        Assert.AreEqual(0, FrontEndSpriteCatalog.SpritesForGroup(group).Count);
     }
 }

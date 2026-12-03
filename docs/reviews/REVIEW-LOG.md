@@ -6120,7 +6120,6 @@ Report `docs/reviews/deep-review-047-fold-safe-twins-2026-11-13.md`; RCA `docs/r
 - **Gemini:** `gemini-review-scene-prefabs-2026-12-02-1.md` and `-2.md`, 10 and 9 findings, MEDIUM and LOW. Fixed, except two: a prefab named inside a prefab file (none exists in `TAOM_Map`; the docstring says it is not judged) and the wide GUI gate pattern (an existing gate).
 - **Not run:** lens 2, because no C# or native call changes.
 - **RCA:** [rca-missing-map-prefabs-2026-12-02.md](rca-missing-map-prefabs-2026-12-02.md).
-||||||| 506346617
 
 ## Review (number assigned at merge): speed work of 2026-12-02 (#1694, #1696, #1697, #1698, #1702), tier-1 deep reviews, Codex and Grok blind on each branch (2026-12-02)
 
@@ -6130,3 +6129,12 @@ Report `docs/reviews/deep-review-047-fold-safe-twins-2026-11-13.md`; RCA `docs/r
 - **Codex and Grok:** every point checked against the code. On #1694 and #1696: 12 and 17 points, 3 and 3 led to a change; 4 were wrong by the source (the assembly filter twice, the title cache, the equality of `Agent`).
 - **Held back by the review:** the release of the interface pictures, because an old comment said that a release at shutdown ended the game with a fault.
 - **In-game:** six battles and two campaigns of 20 days on the merged tree. Owed: the labels `triage-needs-ingame` on #1694, #1697, #1698 and #1702.
+
+## Review (number assigned at merge): the gate for the campaign map (#1704), tier-2 deep review, Tooling lens (2026-12-03)
+
+- **Scope:** `tools/check_map_places.py`, its tests, its row in `data_gates.py` and `docs/reference/campaign-map-places.md`, and the live `TAOM_Map` `Main_map/scene.xscene` as its input.
+- **Lens:** Tooling, with the engine source and the native lookup. Three HIGH and five MEDIUM findings on the gate, all fixed with a test each; none on the live map.
+- **Live map:** 0 faults by the stricter gate; the map before it has 915 places and scene faults, the base game 17 with untagged or missing wall pieces of its own.
+- **RCA:** [rca-map-places-gate-2026-12-03.md](rca-map-places-gate-2026-12-03.md).
+- **Follow-up:** 20 breach walls at 10 places (`castle_ES1`, `castle_ES2`, `town_ES1`, `town_ES2`, `town_E3`, `castle_G2` to `castle_G6`) have two whole pieces without a model and no broken one, so nothing breaks there in a siege; the only camp area 1 of `castle_DO3` is a quarter on land. Both are in #1704.
+- **In-game owed:** #1704.
