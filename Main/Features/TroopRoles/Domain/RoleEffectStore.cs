@@ -46,7 +46,7 @@ public interface IRoleEffectWorld<in TAgent>
 /// The effects a hit leaves on its victim (#1690, docs/features/role-effects.md): a bleed, dents in his armour that every attacker then hits through, a drain on his morale, and a slow on his mount. The engine's
 /// hit callback runs on a thread native chooses, so it only <see cref="Post"/>s into a small inbox under a lock. <see cref="Frame"/>, on the main thread, takes each bleed and each drain
 /// once a second (<see cref="PaidStacks{TAgent}"/>), then moves the hits into the stacks, so a hit never takes the place of what its man still owes, and last has the speed of slowed mounts
-/// built again (<see cref="SlowStacks{TAgent}"/>). Everything is allocated once per process (about 260 KB) and emptied by <see cref="Clear"/> at the mission's end. A frame costs one clock write, a few reads and one pass each over the men who bleed, the men who are shaken and the mounts that are slowed.
+/// built again (<see cref="SlowStacks{TAgent}"/>). Everything is allocated once per process (about 3.6 MB) and emptied by <see cref="Clear"/> at the mission's end. A frame costs one clock write, a few reads and one pass each over the men who bleed, the men who are shaken and the mounts that are slowed.
 /// </summary>
 public sealed class RoleEffectStore<TAgent>
     where TAgent : class

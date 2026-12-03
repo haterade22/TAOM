@@ -589,7 +589,7 @@ The acceptance rule is [perf-method.md](../ai-includes/perf-method.md) section 8
 | Frame, nobody hit and nobody who pays | each frame | one clock write, a few reads | n/a |
 | Frame with work | each frame | the inbox, and one pass each over the men who bleed and the men who are shaken; for each man at most once a second one health write, or one morale read, one loss (model, career, race, role) and one morale write | the agents alive, at most 32,768 indices |
 
-Nothing allocates after the process has made its tables (about 260 KB, once):
+Nothing allocates after the process has made its tables (about 3.6 MB, once):
 `HitFrameAndRead_AllocateNothing` measures it. No path recalculates a man's stats; the slow recalculates a mount's.
 
 **One deviation from design gate 5** ("a per-hit path makes no engine call"). A stun whose roll won asks the

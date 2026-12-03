@@ -313,6 +313,8 @@ public sealed partial class NativeCodeWriterAdapter
                 }
             }
 
+            if (TimedOut(s))
+                return;
             bool ok = true;
             s.WriteStarted = true;
             for (int i = 0; i < s.RegionCount; i++)
