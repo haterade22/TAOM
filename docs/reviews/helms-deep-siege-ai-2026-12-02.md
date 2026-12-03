@@ -143,7 +143,9 @@ All three upgrade orders were read back in full.
 `wip_taom_gondor_castle_001`. The two Osgiliath towers are
 correct: they stand on a paved street, a mesh at 2.7 m, as their path, ladders and navmesh say. Dol Amroth's is a real fault of another kind: the platform under the
 tower and both ladders names the prefab `Lotraom_comprehend_Decoration_28`, which no module defines, so nothing stands there. 39 such
-names are missing in the map scenes, in 128 places; their repair is separate work.
+names are missing in the map scenes, in 128 places; their repair is #1699. Since then the audit has a verdict `MESH?` for a tower whose path
+ends more than 1 m above the terrain and that joins from there: both Osgiliath towers and both of `Lotraom_comprehend_generic_gondor_town_001`
+read so. `NO JOIN` stays for Dol Amroth left and both of `wip_taom_gondor_castle_001`.
 
 The failed check is #1402 again: one soldier on the wall walk at (190.7, 181.5) was replaced by one on the ground 5 m below. He stood at the edge of
 the stair's foot, where the siege navmesh also has a hole. A spawn puts a man on the floor that a ray down his centre hits (native

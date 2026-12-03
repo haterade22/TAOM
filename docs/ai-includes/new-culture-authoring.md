@@ -342,7 +342,7 @@ dotnet test TAOM.Tests -p:DisableModuleCopy=true -p:ModuleId= --no-build --filte
 
 ```bash
 /verify quick           # build + git status
-/deep-review <culture>  # XML is code: Completeness, Data Flow, Design, XML Integrity (+ Standards, API Compat, Efficiency if C# changed)
+/deep-review <culture>  # XML is code: the risk tier picks the lenses, XML & ModuleData and Data flow always among them
                         # Fix all HIGH findings in-session (per .claude/skills/deep-review)
 ```
 

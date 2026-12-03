@@ -153,6 +153,24 @@ class LensRoutingTests(unittest.TestCase):
         self.assertEqual(ctl.lenses_for(["Main/X.cs", "a.xslt", "tools/t.py"]),
                          ["1", "2", "3", "4", "5", "6", "7", "tooling"])
 
+    def test_the_first_wave_of_each_tier(self):
+        # deep-review SKILL.md "Risk tier": 5 always; tier 1 adds 2, and 3 for code; tier 2 adds 2 for UI;
+        # 7 for XML and Tooling for scripts and check manifests in both.
+        for tier, paths, expected in (
+                (1, ["Main/Features/X/Hooks/Patch1.cs"], ["2", "3", "5"]),
+                (1, ["Main/_Module/ModuleData/x.xml"], ["2", "5", "7"]),
+                (1, ["Native/Dinen/dinen_proxy.c"], ["2", "3", "5"]),
+                (2, ["Main/Features/X/Service.cs"], ["5"]),
+                (2, ["Client/Features/X/PanelVM.cs"], ["2", "5"]),
+                (2, ["Main/Features/X/UI/PanelMixin.cs"], ["2", "5"]),
+                (2, ["Main/_Module/GUI/PreFabs/Panel.xml"], ["2", "5", "7"]),
+                (2, ["TAOM.Tests/Features/X/PanelVMTests.cs"], ["5"]),
+                (2, ["tools/ingame_checks/1690.toml"], ["5", "tooling"])):
+            with self.subTest(tier=tier, paths=paths):
+                self.assertEqual(ctl.tier_lenses(tier, paths), expected)
+                if tier == 2:  # a tier 1 change always gets lens 2, whatever its file types
+                    self.assertLessEqual(set(expected), set(ctl.lenses_for(paths)), "a full review runs less than a tier")
+
     def test_files_are_grouped_by_kind(self):
         self.assertEqual(ctl.group_files(["Main/X.cs", "Native/y.cpp", "a.xml", "tools/t.py",
                                           ".claude/hooks/h.sh", ".claude/rules/r.md",
@@ -269,8 +287,7 @@ class ArgsTests(FixtureRepo):
         self.assertEqual(data["items"][0]["lenses"], ["1", "2", "3", "4", "5", "6", "7", "tooling"])
 
     def test_a_review_item_with_a_tier_gets_that_tier_s_lenses(self):
-        # deep-review SKILL.md "Risk tier": tier 1 launches 5 and 2, tier 2 launches 5; each adds 7
-        # for XML and Tooling for scripts. The other lenses in scope are named, never dropped silently.
+        # The lenses in scope that the tier's first wave leaves out are named, never dropped silently.
         items = self.write(self.tmp, "tier.json", json.dumps(
             [{"num": "042", "wt": str(self.wt), "base": self.base, "head": self.hook_only, "tier": 2},
              {"num": "043", "wt": str(self.wt), "base": self.base, "tier": 1, "note": "KEEP THIS."},
@@ -281,7 +298,7 @@ class ArgsTests(FixtureRepo):
         self.assertEqual(proc.stderr, b"")
         hook, full, own = json.loads((self.tmp / "tier-args.json").read_text(encoding="utf-8"))["items"]
         self.assertEqual((hook["lenses"], hook["skippedByTier"]), (["5", "tooling"], ["1", "3", "4", "6"]))
-        self.assertEqual((full["lenses"], full["skippedByTier"]), (["2", "5", "7", "tooling"], ["1", "3", "4", "6"]))
+        self.assertEqual((full["lenses"], full["skippedByTier"]), (["2", "3", "5", "7", "tooling"], ["1", "4", "6"]))
         self.assertEqual((own["lenses"], own["skippedByTier"]), (["4", "5", "tooling"], ["1", "3", "6"]))
         self.assertTrue(full["note"].startswith("KEEP THIS. "), full["note"])
         for item in (hook, full, own):
@@ -293,10 +310,10 @@ class ArgsTests(FixtureRepo):
         items = self.write(self.tmp, "wave.json", json.dumps(
             [{"num": "043", "wt": str(self.wt), "base": self.base, "tier": 1, "wave": 2, "tag": "wave2"}]))
         (item,) = self.args_json("review", "--items", items)["items"]
-        self.assertEqual(item["lenses"], ["1", "3", "4", "6"])
+        self.assertEqual(item["lenses"], ["1", "4", "6"])
         self.assertNotIn("skippedByTier", item)
         self.assertIn("second wave", item["note"])
-        self.assertIn("(2, 5, 7, tooling)", item["note"])
+        self.assertIn("(2, 3, 5, 7, tooling)", item["note"])
         for bad, needle in (({"wave": 2}, b"needs the item's"), ({"tier": 1, "wave": 3}, b"wave must be 1 or 2")):
             with self.subTest(bad=bad):
                 again = self.write(self.tmp, "bad-wave.json", json.dumps(
@@ -327,7 +344,7 @@ class ArgsTests(FixtureRepo):
                 self.assertIn(field.encode(), proc.stderr)
         items = self.write(self.tmp, "text-level.json", json.dumps(
             [{"num": "043", "wt": str(self.wt), "base": self.base, "tier": "1", "wave": "2"}]))
-        self.assertEqual(self.args_json("review", "--items", items)["items"][0]["lenses"], ["1", "3", "4", "6"])
+        self.assertEqual(self.args_json("review", "--items", items)["items"][0]["lenses"], ["1", "4", "6"])
 
     def test_a_review_item_without_a_tier_says_it_is_a_full_review(self):
         proc = self.run_args("review", "--items", self.items, "--out", self.tmp / "full.json")

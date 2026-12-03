@@ -15,8 +15,8 @@ Blast radius: [N types checked with graphify affected, M callers outside the dif
 Waves:   [which agents ran in which wave]
 
 STANDARDS:     [PASS/FAIL — N violations / NOT IN SCOPE / SKIPPED BY TIER]
-COMPATIBILITY: [PASS/FAIL — N incompatible, N unverified / NOT IN SCOPE / SKIPPED BY TIER]
-EFFICIENCY:    [PASS/FAIL — N issues (H high, M medium, L low) / NOT IN SCOPE / SKIPPED BY TIER]
+ENGINE:        [PASS/FAIL — N findings, F facts (U unverified) / NOT IN SCOPE / SKIPPED BY TIER]
+RUNTIME COST:  [PASS/FAIL — N issues (H high, M medium, L low), U unmeasured / NOT IN SCOPE / SKIPPED BY TIER]
 COMPLETENESS:  [COMPLETE/INCOMPLETE — list missing items / SKIPPED BY TIER]
 DATA FLOW:     [PASS/FAIL — N gaps, N inconsistencies / SKIPPED BY TIER]
 DESIGN:        [N KEEP proposals (A apply, F follow-up) / ALREADY OPTIMAL / SKIPPED BY TIER]
@@ -31,9 +31,9 @@ DETAILS
 
 [Agent 1 results — Standards]
 
-[Agent 2 results — Compatibility]
+[Agent 2 results — Engine behaviour, with the list of engine facts]
 
-[Agent 3 results — Efficiency]
+[Agent 3 results — Runtime cost, with the cost table]
 
 [Agent 4 results — Completeness]
 
