@@ -60,7 +60,7 @@ link rather than acting on the phrasing.
 | "stop my new culture fielding Calradians" | [Cultures, Gotchas](cultures.md#gotchas-what-fails-silently-and-what-crashes) |
 | "change what a party spawns with" | [Party templates, Recipes](party-templates.md#recipes-add--modify--delete) |
 | "move a town, or change who owns it" | [Settlements, Recipes](settlements.md#recipes-add--modify--delete) |
-| "build a village, castle or town scene in the Modding Kit" | [Build a settlement scene, The road](recipe-build-a-settlement-scene.md#the-road-in-ten-steps) |
+| "build a village, castle or town scene in the Modding Kit" | [Build a settlement scene, The road](recipe-build-a-settlement-scene.md#the-road-in-ten-steps); to print: [work sheets](scene-work-sheets.md) |
 | "rename a village" | [Settlements, Gotchas](settlements.md#gotchas-what-fails-silently-and-what-crashes) |
 | "add a race such as dwarves or orcs" | [Add a race or a creature, Recipes](recipe-add-a-race-or-creature.md#recipes) |
 | "add a creature like the war ram" | [Add a race or a creature, Two paths](recipe-add-a-race-or-creature.md#two-paths-and-one-is-much-cheaper) |
