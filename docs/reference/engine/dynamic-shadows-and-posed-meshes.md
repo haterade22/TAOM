@@ -22,12 +22,24 @@ higher ones 2 (`0x109620`).
 So at 2 the engine poses more soldiers, and each of them takes bone entries, a skinning job and a range of posed vertices. #1103 holds what is
 known about the cost.
 
+**A change of the option is live, read in code.** `IConfig.SetRGLConfig` case 0x21 (`ShadowmapType`) writes the config field `shadowmap_type` at
+`+0xCB0` (`0x113260`). `rglScene::start_early_render_jobs` (`0x1A42A0`) tests that field and calls `0x327530` only when it is above 0. The first
+statement there calls `0x327490`, which compares the stored type with `+0xCB0` and takes the new value, limited to 0 to 2. `0x324B80`, called next,
+makes the `dynamic_shadow_rc` views (`0x326840`) only behind `1 < type`. So no restart is needed by code. Nobody has watched the change in a running
+battle yet.
+
 ## How one mesh is drawn
 
 1. `gpuskinning.rs` poses each skinned mesh once per frame into `global_skinned_position_buffer`. Cloth garments near the camera come from
    `gpucloth_solver.rs`.
 2. Every view reads that one posed copy (`shared_vertex_functions.rsh`, `default.rsh`, `pointlight_shadow.rsh`). No shadow shader can change it.
 3. One set of bones per skeleton per frame (the guard `+0x4C == frame`, `0x34251F`) and one LOD per soldier serve all views.
+
+**Each mesh has a visibility mask, tested before all of this.** `IMesh.SetVisibilityMask` (`0x4BA180`) writes it at `mesh+0x270`. `0x61840`, which
+takes one mesh into one view, returns when `view flags & mask` is 0, before it registers the mesh for skinning (`0x61E60`) and before it makes the
+render item (`0x26F430`). The bits are `VisibilityMaskFlags`: `Final` 1, `ShadowDynamic` 0x20; a `dynamic_shadow_rc` view has the flags 0x20
+(`0x326840`). A mesh without bit 0x20 therefore costs a dynamic shadow view nothing after the test. A copy of a mesh keeps the mask (`0x603C0`).
+UNVERIFIED: the effect in the game, and whether a mask survives the clearing of resources when a mission loads.
 
 The order in a frame is fixed on one immediate Direct3D 11 context (`0xB4CD0`): for all views the cloth solver (`0xE1D30`) and the skinning
 (`0xD7820`), then the upload of the mesh records (`0xB39B0`), then the geometry pass of all views, then a last loop over the views (`0xBBE00`).
@@ -83,4 +95,4 @@ Two ways to remove it, neither used so far:
   bends the armour with no engine fault at all. A screenshot of the game does not show it, a photograph of the screen does.
 - First test, with dynamic shadows on: driver frame generation off, anti-aliasing to a method that is not temporal (no DLSS, FSR or temporal
   SMAA), motion blur off. Fault gone: one of the picture filters. Fault still there: the geometry.
-- `Shadow Type` "Static Only" is the workaround.
+- `Shadow Type` "Static Only" is the workaround. By code it works at once, without a restart ("What the option does").

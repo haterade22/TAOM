@@ -1,7 +1,7 @@
 # Scene binary files: `navmesh.bin` and `terrain.bin`
 
 The layout of the two packed files in a scene folder (`<module>/SceneObj/<scene>/`), for reading. TAOM reads them
-with `tools/scene_bin.py`; nothing in TAOM writes them, and no layout here was tested for writing.
+with `tools/scene_bin.py`. One thing is written: `regroup` changes the group ids and the level masks of faces in a `navmesh.bin` (#1705, below).
 
 **Where each fact comes from.** Three sources, named on every claim that matters:
 
@@ -22,11 +22,11 @@ all five terrain parts of Helm's Deep unpack with it]:
 
 | Offset | Type | Meaning |
 |---|---|---|
-| 0 | u64 | 3 |
+| 0 | u64 | compressor type: 2 and 3 are LZ4 high compression, 3 at its highest level [Engine, `0x43FA20`, `0x242840`]. 3 in every file read |
 | 8 | u64 | unpacked size |
 | 16 | u64 | block size: this header plus the packed bytes |
-| 24 | u64 | 0 |
-| 32 | 8 bytes | not understood. 0 on some terrain parts. Not xxHash64, xxHash32, CRC-32 or Adler-32 of the packed or unpacked data [TAOM, two navmesh files] |
+| 24 | u8 | error flag of the compressor, then 7 bytes that it does not set |
+| 32 | 8 bytes | a memory address of the program that packed the file: the compressor's result holds a text object here, and the whole result is written [Engine, `0x242840`]. In all 487 installed scene navmeshes it is below 2^48, and scenes with different content share values [TAOM, 2026-12-02] |
 
 ## `navmesh.bin`
 
@@ -36,6 +36,10 @@ all five terrain parts of Helm's Deep unpack with it]:
 100 is treated as an older form and is not unpacked [Likely: the branch is read, the old form was not seen]. Any
 other first word logs `Warning: Navigation mesh file is not compatible!` and the file is not parsed.
 `tools/scene_bin.py` reads `RNM1` only and names the 100 case in its error.
+
+**Writing it.** `scene_bin.regroup(data, {face index: id}, {face index: level mask})` puts both into the unpacked body in place, packs it with LZ4 high compression at level 12 and
+corrects the two sizes. With no change it gives back the same file: 471 of 471 installed `NMG8` and `NMG9` files, byte for byte (2026-12-03). It refuses a file that
+does not. `tools/repaint_siege_navmesh.py` uses it.
 
 **A navmesh prefab** (`Native/NavMeshPrefabs/*.bin`, the navmesh that a siege tower carries) is a u32 size and then the same body,
 not packed. `read_navmesh_prefab` reads it.
@@ -82,7 +86,7 @@ the ladders), `NavigationMeshId` and `NavigationMeshIdToDisableOnOpen` (500, 501
 segment's `_properGround..`, `_underDebris..`, `_overDebris..` and `_onSolidWall..NavmeshID` set (100, 200, 122, 222).
 
 **A face's `flags` field is its scene-level mask**, in the bits of the scene's own `<levels>` list (bit set = the face is in
-that level; an untouched face has the high bits set, so it reads as a negative number). Evidence: `empire_castle_b` holds
+that level; the bit is the level's `mask`, not its place in the list: Serelond has siege 64 and civilian 128 at places 4 and 5, `scene_bin.level_masks`; an untouched face has the high bits set, so it reads as a negative number). Evidence: `empire_castle_b` holds
 29,823 faces with exactly `level_1` and `civilian`, 29,198 with `level_1` and `siege`, and the same for levels 2 and 3;
 Helm's Deep holds one navmesh without `siege` (ids 0, 1, 2) and one without `civilian` (ids 0, 1 and the siege ids) on
 the same ground. The native face lookup filters on the mask (v1.5.7 native decompile, 2026-12-02). So a route or a
@@ -97,9 +101,9 @@ walkable; what a mission's start state disables is not in the file.
 groups a script names, and lists script ids that no face carries. On the 2026-11-28 install it read 58 scenes:
 423 small islands, 385 of them with no scripted group (Orthanc 77, the Mordor Minas town 60, Moria West 28), and
 26 script ids no face carries in 6 scenes (both Osgiliath halves, the Mordor Minas town, Orthanc,
-`Lotraom_comprehend_generic_gondor_castle_001` and `temp_mission_scene`). **None of these was judged in game.** A
-`NavMeshPrefabName` on the same entity can supply faces at run time, and what the engine does with a script id that
-has no face is not verified. Of the 455 islands that are not a scene's largest, 392 have under 10 faces and 29 have
+`Lotraom_comprehend_generic_gondor_castle_001` and `temp_mission_scene`). They were judged on 2026-12-03 from the data and the engine's code (#1705): the gates of Orthanc and the ladders of
+the generic castle were faults, and both Osgiliath halves, the Minas town and `temp_mission_scene` hold stand-ins for walls and gates. A
+`NavMeshPrefabName` on the same entity can supply faces at run time. Of the 455 islands that are not a scene's largest, 392 have under 10 faces and 29 have
 200 or more, which is why the limit is 50.
 
 ## `terrain.bin`
@@ -153,8 +157,10 @@ N lies a median 0.9 m from the nearest face of group N, and at most 4.0 m (Helm'
 
 ## Tools
 
-- `tools/scene_bin.py`: `read_navmesh`, `read_navmesh_prefab`, `navmesh_islands`, `read_terrain` (`node_heights`, `node_weights`),
-  `HeightField` and `navmesh_terrain_gap`.
+- `tools/scene_bin.py`: `read_navmesh`, `read_navmesh_prefab`, `navmesh_islands`, `level_masks`, `regroup` (the one writer), `read_terrain` (`node_heights`,
+  `node_weights`), `HeightField` and `navmesh_terrain_gap`.
+- `tools/repaint_siege_navmesh.py`: repairs the ids of walls and gates, and is a gate with `--check`.
+- `tools/audit_siege_reach.py`: what attackers can reach in a castle that is whole and shut, and how many archer places of the defenders count as outside.
 - `tools/audit_scene_navmesh.py`: the island and script id report above.
 - `tools/scene_map.py`: a top-down map page per scene (terrain, navmesh islands and face groups, entities by kind,
   the small island list and the script ids no face carries), and with `--all --out-dir <folder>` a page for every

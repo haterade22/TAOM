@@ -6320,6 +6320,22 @@ measurement gave the right gate.
 
 **Source:** [rca-target-ladder-2026-12-02.md](../rca-target-ladder-2026-12-02.md) F1, #1688.
 
+### A tool that writes two files needs both half-written states as tests (#1705, 2026-12-03)
+
+**Why missed:** `repaint_siege_navmesh.py` changes the ids of a wall in `navmesh.bin` and in `scene.xscene`. Its check after the write read the finished pair. With only one of the two new, the wall named an id that no face had, the tool took the wall for a stand-in, and its own gate passed.
+
+**Prevent:** Write both files beside the old ones, put them in place together, and take the old ones back on an error. Test each order of a half-write against the gate that guards the result. An "absent" that means "nothing to do" needs a second sign that says which of its causes it is.
+
+**Source:** `docs/reviews/rca-siege-navmesh-ids-2026-12-03.md` V2.
+
+### A merge can leave the fourth conflict marker (REVIEW-LOG.md, 2026-12-03)
+
+**Why missed:** The conflict in `docs/reviews/REVIEW-LOG.md` was resolved by a script that looked for `<<<<<<<`, `=======` and `>>>>>>>`. With the diff3 style git also writes `|||||||` and the base text. That line reached trunk in `7411ef6c9`.
+
+**Prevent:** After a conflict, run `git diff --check` and `grep -nE '^(<<<<<<<|\|\|\|\|\|\|\||=======|>>>>>>>)'` on the file.
+
+**Source:** this commit.
+
 ### A gate never asks a person, and its tests use the commands people typed (2026-12-03)
 
 **Why missed:** Two git hooks answered `ask`. In seven days that held sessions 135 times, half of them for more than three minutes and one for nine hours, and every prompt was approved unread. The first version of the replacement then had six holes that lost work, because its tests used the bare form of each command: `reset --hard`, never `reset --hard HEAD 2>&1 | tail -3`.
@@ -6335,6 +6351,14 @@ measurement gave the right gate.
 **Prevent:** Before the first rule, list each line of the engine that reads the file: what it looks up, where, and what it does when the thing is absent, one too few, one too many or in another place. An array index wants an exact number, never a minimum. Give the reviewer the good file and ask for the smallest edit that breaks the game and passes the gate.
 
 **Source:** [rca-map-places-gate-2026-12-03.md](../rca-map-places-gate-2026-12-03.md), #1704.
+
+### Before a tool uses a game file as its source, prove that the game reads that file (2026-12-03)
+
+**Why missed:** The particle gate took the rate and the life of an effect from `Native/ModuleData/particle_systems*.xml`. The files parse and the ids match, but the game loads `Native/AssetPackages/particles.tpac`, and there the same effect has eight emitters where the XML has one. The one scene whose right number was known sets both values itself, so the wrong source did not show.
+
+**Prevent:** Compare one thing that both sources describe, such as a count of parts, before the first rule. Count only what can be read exactly, and print how much is not counted. Test on a thing that uses the source, not only on the one that started the job.
+
+**Source:** [rca-particle-budget-gate-2026-12-03.md](../rca-particle-budget-gate-2026-12-03.md), #738.
 
 ### A probe fixes what it does not measure, and reads a value after its last writer (2026-12-03)
 

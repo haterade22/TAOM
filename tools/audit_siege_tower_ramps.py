@@ -207,7 +207,7 @@ def scene_towers(folder: Path, towers: dict):
 
     lift is the height of the path's end over the terrain where the tower joins only from that height, else None."""
     root = ET.parse(folder / "scene.xscene").getroot()
-    levels = [level.get("name") for level in root.findall("./levels/level")]
+    levels = scene_bin.level_masks(root)
     spawners = [e for e in root.findall("./entities/game_entity")
                 if (e.get("prefab") or "").startswith("siege_tower_") and e.get("prefab").endswith("_spawner")]
     if not spawners:
@@ -217,7 +217,7 @@ def scene_towers(folder: Path, towers: dict):
     rows = []
     mesh = scene_bin.read_navmesh((folder / "navmesh.bin").read_bytes())
     ground = scene_bin.HeightField(scene_bin.read_terrain((folder / "terrain.bin").read_bytes()), scene_bin.terrain_info(folder))
-    siege = 1 << levels.index("siege")
+    siege = levels["siege"]
     faces = [(f.flags, [tuple(mesh.vertices[i]) for i in f.vertices]) for f in mesh.faces if f.flags & siege]
     paths = {p.get("name"): list(p.iter("point")) for p in root.iter("path")}
     for spawner in spawners:
@@ -244,7 +244,7 @@ def scene_towers(folder: Path, towers: dict):
         except ValueError as exc:
             rows.append((prefab, side, None, str(exc), None))
             continue
-        walls = [1 << levels.index(name) for name in sorted(own) if re.fullmatch(r"level_\d", name) and name in levels]
+        walls = [levels[name] for name in sorted(own) if re.fullmatch(r"level_\d", name) and name in levels]
         floors = [[poly for flags, poly in faces if flags & wall] for wall in walls or [siege]]
         gaps, on_mesh = (min((corner_gaps(at, tower.corners, floor) for floor in floors), key=joins) for at in (frame, path))
         if lift > MESH_LIFT and not joins(gaps) and joins(on_mesh):

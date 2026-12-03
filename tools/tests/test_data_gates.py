@@ -349,6 +349,20 @@ class SelectionTests(unittest.TestCase):
         self.assertFalse(next(g for g in dg.GATES if g.id == "map-prefabs").files)
         self.assertNotIn("map-prefabs", _ids(dg.select(dg.GATES, ["Main/_Module/GUI/Prefabs/Screen.xml"])))
 
+    def test_a_scene_and_its_navmesh_select_the_siege_navmesh_gate(self):
+        for name in ("scene.xscene", "navmesh.bin"):
+            ids = _ids(dg.select(dg.GATES, [f"E:/Game/Modules/TAOM_Map/SceneObj/taom_castle/{name}"]))
+            self.assertIn("siege-navmesh", ids)
+            self.assertIn("siege-contract", ids)
+            self.assertNotIn("siege-navmesh-tool", ids)
+        for tool in ("tools/repaint_siege_navmesh.py", "tools/scene_bin.py"):
+            ids = _ids(dg.select(dg.GATES, [tool]))
+            self.assertIn("siege-navmesh-tool", ids)
+            self.assertNotIn("siege-navmesh", ids)
+        self.assertFalse(next(g for g in dg.GATES if g.id == "siege-navmesh-tool").files)
+        self.assertIn("siege-gate-link", _ids(dg.select(dg.GATES, ["tools/scene_bin.py"])))
+        self.assertNotIn("siege-navmesh", _ids(dg.select(dg.GATES, ["E:/Game/Modules/TAOM_Map/SceneObj/taom_castle/terrain.bin"])))
+
     def test_the_gate_link_list_is_judged_against_every_live_scene(self):
         listed = "Main/_Module/ModuleData/siege/siege_gate_link.json"
         ids = _ids(dg.select(dg.GATES, [listed]))
