@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using TaleWorlds.CampaignSystem;
 using TAOM.Core.Domain;
+using TAOM.Core.Logging;
 using TAOM.Features.CoopInterop;
 
 namespace TAOM.Features.Realms;
@@ -13,8 +14,8 @@ namespace TAOM.Features.Realms;
 public sealed class RealmsCampaignBehavior : CampaignBehaviorBase
 {
     public RealmsCampaignBehavior(IRealmsPopupAdapter popups, ICoopSessionProvider coop, IRealmsSettingsProvider settings,
-        IPlayerControlQuery players, IEnumerable<IKingdomRenameListener>? renameListeners = null) =>
-        Realms = new RealmsCampaign(popups, () => coop.IsAuthority, players, settings, renameListeners);
+        IPlayerControlQuery players, IEnumerable<IKingdomRenameListener>? renameListeners = null, IOutcomeLog? outcomes = null) =>
+        Realms = new RealmsCampaign(popups, () => coop.IsAuthority, players, settings, renameListeners, outcomes);
 
     public static RealmsCampaignBehavior? Current =>
         TaleWorlds.CampaignSystem.Campaign.Current?.GetCampaignBehavior<RealmsCampaignBehavior>();

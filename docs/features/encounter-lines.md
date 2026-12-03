@@ -134,7 +134,7 @@ MCM "World/Encounter Lines" (`GroupOrder = 89`), "Enable Encounter Lines" (`Enab
 | File | Purpose |
 |------|---------|
 | `Main/Features/EncounterLines/EncounterLinesModule.cs`, `EncounterLinesIoC.cs` | module, category `Patch149_EncounterLines` at GameInit, registrations |
-| `Main/Features/EncounterLines/EncounterBuckets.cs` | the pure bucket rules, `StableHash`, `IsAltLine` |
+| `Main/Features/EncounterLines/EncounterBuckets.cs` | the pure bucket rules, `IsAltLine` (its hash is the shared `Main/Core/Domain/StableHash.cs`) |
 | `Main/Features/EncounterLines/EncounterGroupMap.cs`, `EncounterGroupsConfigProvider.cs` | the validated data |
 | `Main/Features/EncounterLines/EncounterLinesService.cs` | every choice; holds no per-campaign state |
 | `Main/Features/EncounterLines/Tags/` | 12 speaker tags, 5 bucket tags, `taom_alt_line` |

@@ -6,6 +6,7 @@ using TaleWorlds.CampaignSystem.Actions;
 using TaleWorlds.CampaignSystem.Settlements;
 using TaleWorlds.Library;
 using TAOM.Core.Domain;
+using TAOM.Core.Logging;
 using TAOM.Features.CoopInterop;
 using TAOM.Features.Realms.Domain.Config;
 using TAOM.Features.Realms.Domain.Persistence;
@@ -46,6 +47,7 @@ public sealed partial class RealmsCampaign
 
     /// <summary>Who is a human player, local or a co-op guest (#1141).</summary>
     private readonly IPlayerControlQuery _players;
+    private readonly IOutcomeLog? _outcomes;
     private readonly RealmsService _service = new();
     private readonly IRealmLeaders _leaders = new RealmLeaders();
     private RealmsConfig? _config;
@@ -58,13 +60,15 @@ public sealed partial class RealmsCampaign
     private bool _needsUpgrade;
 
     public RealmsCampaign(IRealmsPopupAdapter popups, Func<bool> isAuthority, IPlayerControlQuery players,
-        IRealmsSettingsProvider? settings = null, IEnumerable<IKingdomRenameListener>? renameListeners = null)
+        IRealmsSettingsProvider? settings = null, IEnumerable<IKingdomRenameListener>? renameListeners = null,
+        IOutcomeLog? outcomes = null)
     {
         _popups = popups;
         _players = players;
         _settings = settings ?? new RealmsSettingsProvider();
         _isAuthority = isAuthority;
         _renameListeners = renameListeners?.ToArray() ?? Array.Empty<IKingdomRenameListener>();
+        _outcomes = outcomes;
         _renamed = TellRenamed;
         _service.Clock = () => CampaignTime.Now.ToDays;
         LiegeArmyDiscount.Behavior = this;
@@ -118,6 +122,8 @@ public sealed partial class RealmsCampaign
     {
         LiegeArmyDiscount.Patch();
         Upgrade();
+        if (!IsDisabled && _isAuthority())
+            _ = Neighbors;
         KingdomBanners.Decouple();
         if (_service.IsInitialized && _isAuthority())
         {
@@ -208,6 +214,7 @@ public sealed partial class RealmsCampaign
         if (_settings.FamilyGrants)
             Report(GrantToChildren()); // children who came of age, and saves made before grants existed
         UpdateKingdomNames(); // a ruler changed in a way no title event shows (a new kingdom, a clan leaving)
+        DailyAiClaims();
     }
 
     /// <summary>
@@ -258,16 +265,16 @@ public sealed partial class RealmsCampaign
     }
 
     /// <summary>
-    /// The weekly work: what titles do to their holders, the offices, then the AI's claims and new titles. One sweep
+    /// The weekly work: what titles do to their holders, then the offices. One sweep
     /// (<see cref="ClaimWorld.BeginSweep"/>), and the time each part took goes to the log, so a slow week shows where.
+    /// The AI's claims and new titles are daily, each clan on its own weekday (<see cref="DailyAiClaims"/>).
     /// </summary>
     private void OnWeeklyTick()
     {
         if (!_service.IsInitialized || IsDisabled || !_isAuthority())
             return;
         var clock = System.Diagnostics.Stopwatch.StartNew();
-        long consequences, offices, claims;
-        IReadOnlyList<TitleEvent> events;
+        long consequences, offices;
         _claimWorld.BeginSweep();
         try
         {
@@ -276,21 +283,17 @@ public sealed partial class RealmsCampaign
             consequences = clock.ElapsedMilliseconds;
             WeeklyOffices();
             offices = clock.ElapsedMilliseconds;
-            events = WeeklyAiClaims();
-            claims = clock.ElapsedMilliseconds;
         }
         finally
         {
             _claimWorld.EndSweep();
         }
 
-        Report(events, everyParty: false);
-        Debug.Print($"[TAOM.Realms] weekly tick {clock.ElapsedMilliseconds} ms: consequences {consequences}, offices {offices - consequences}, "
-                    + $"AI titles and claims {claims - offices}, report {clock.ElapsedMilliseconds - claims} ({events.Count} events).");
+        Debug.Print($"[TAOM.Realms] weekly tick {clock.ElapsedMilliseconds} ms: consequences {consequences}, offices {offices - consequences}.");
     }
 
     /// <summary>
-    /// A clan the weekly AI claims leave alone (#1141): one the player query does not call AI. On the co-op server
+    /// A clan the AI claims leave alone (#1141): one the player query does not call AI. On the co-op server
     /// <c>Clan.PlayerClan</c> is the server's own clan, so only the query knows a guest's clan; without a session it is
     /// the <c>Clan.PlayerClan</c> comparison. <see cref="PlayerControl.Unknown"/> leaves the clan alone: a claim
     /// spends the clan's influence and gold, so doubt means no write. Offices and grants to children keep the local
