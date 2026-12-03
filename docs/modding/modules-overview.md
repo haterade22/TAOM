@@ -238,7 +238,7 @@ source and its licence, and its lines 20-21 point at the two files that do exist
 | Module | Value today | Where | When it changes |
 |---|---|---|---|
 | `TAOM` | `v2.0.36` | `Main/_Module/SubModule.xml:6` | Every release. It is what every crash bundle reports as `TaomVersion`, so it changes only in a release commit that is tagged `vX.Y.Z` and pushed ([release-process](../reference/release-process.md), "The contract") |
-| `TAOM.Dependencies` | `v2.0.36` | `Dependencies/_Module/SubModule.xml:6` | Every release since v2.0.29, so it reads the same as `TAOM`; it must change whenever the Dependencies assembly changed ([release-process](../reference/release-process.md), "The three version fields") |
+| `TAOM.Dependencies` | `v2.0.36` | `Dependencies/_Module/SubModule.xml:6` | Every release since v2.0.29, so it reads the same as `TAOM`; it must change whenever the Dependencies assembly changed ([release-process](../reference/release-process.md), "The version fields") |
 | `TAOM_Map` | `v2.0.36` | `TAOM_Map/SubModule.xml:4` | By hand, in the live file. Not in git, so this string is the module's only version marker |
 | `LOTRLOME_Armory` | `v2.0.36` | `LOTRLOME_Armory/SubModule.xml:4` | By hand, in the live file. Same |
 

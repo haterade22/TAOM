@@ -11,8 +11,10 @@ from pathlib import Path
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import check_siege_scene_contract as gate  # noqa: E402
+from test_scene_bin import face, kit_file, navmesh_body  # noqa: E402
 
 
 def script(name, variables=None):
@@ -179,6 +181,61 @@ class SiegeSceneContractTests(unittest.TestCase):
                     self.assertIn('castle: R2:', output)
                     self.assertIn('siege_gate_link.json', output)
                     self.assertIn(f'{distance:.2f} m', output)
+
+    def gate_scene(self, values, ids=(1, 462), level="siege", tag="inner_gate", prefab=""):
+        path = self.fixture.scene(entity("door", prefab=prefab) if prefab else entity("door", tags(tag) + script("CastleGate", values)))
+        path.write_text(path.read_text(encoding="utf-8").replace("<scene>", f'<scene><levels><level name="{level}" mask="16"/></levels>'), encoding="utf-8")
+        verts = [(0, 0, 0), (1, 0, 0), (1, 1, 0), (0, 1, 0)]
+        (path.parent / "navmesh.bin").write_bytes(kit_file(navmesh_body(verts, 4, [face((0, 1, 2, 3), (0, 1, 2, 3), group=i, flags=16) for i in ids])))
+        return path
+
+    def test_r5_a_gate_needs_a_face_with_its_id(self):
+        for values, ids, expected in [({"NavigationMeshId": 462}, (1, 462), 0), ({"NavigationMeshId": 462}, (1, 467), 1), ({"NavigationMeshId": -1}, (1,), 1),
+                                      ({}, (1, 1000), 0), ({}, (1, 462), 1), ({"NavigationMeshId": 46}, (462,), 1),
+                                      ({"NavigationMeshId": 5, "OpeningAnimationName": ""}, (1,), 0), ({"NavigationMeshId": 5, "OpeningAnimationName": "open"}, (1,), 1)]:
+            for tag in ("inner_gate", "outer_gate"):
+                with self.subTest(values=values, ids=ids, tag=tag):
+                    self.gate_scene(values, ids, tag=tag)
+                    self.assertEqual(gate.main([]), expected)
+                    self.assertEqual(f"R5: {tag[:5]} gate 'door' names the navmesh id" in self.read_output()[0], bool(expected))
+
+    def test_r5_a_face_of_the_peace_level_does_not_count(self):
+        path = self.gate_scene({"NavigationMeshId": 462})
+        (path.parent / "navmesh.bin").write_bytes(kit_file(navmesh_body([(0, 0, 0), (1, 0, 0), (1, 1, 0)], 3, [face((0, 1, 2), (0, 1, 2), group=462, flags=32)])))
+        self.assertEqual(gate.main([]), 1)
+
+    def test_r5_the_navmesh_file_can_name_the_scene_and_a_gate_with_both_tags_is_one_fault(self):
+        path = self.gate_scene({"NavigationMeshId": 5})
+        path.write_text(path.read_text(encoding="utf-8").replace('<tag name="inner_gate"/>', '<tag name="inner_gate"/><tag name="outer_gate"/>'), encoding="utf-8")
+        self.fixture.config(True, ["castle"])
+        self.assertEqual(gate.main([str(path.parent / "navmesh.bin"), str(path)]), 1)
+        self.assertEqual(self.read_output()[0].count("R5:"), 1)
+
+    def test_r5_a_bad_level_mask_and_an_absent_navmesh_on_the_command_line_are_no_verdict(self):
+        path = self.gate_scene({"NavigationMeshId": 462})
+        self.assertEqual(gate.main([str(path.parent.parent / "absent" / "navmesh.bin")]), 2)
+        path.write_text(path.read_text(encoding="utf-8").replace('mask="16"', 'mask="x"'), encoding="utf-8")
+        self.assertEqual(gate.main([]), 2)
+
+    def test_r5_takes_the_id_of_the_prefab(self):
+        self.fixture.prefab(entity("door_prefab", tags("inner_gate") + script("CastleGate", {"NavigationMeshId": 462})))
+        for ids, expected in [((462,), 0), ((1000,), 1)]:
+            with self.subTest(ids):
+                self.gate_scene({}, ids, prefab="door_prefab")
+                self.assertEqual(gate.main([]), expected)
+
+    def test_r5_is_judged_only_with_a_siege_level_and_a_navmesh(self):
+        self.gate_scene({"NavigationMeshId": 5}, level="civilian")
+        self.assertEqual(gate.main([]), 0)
+        (self.gate_scene({"NavigationMeshId": 5}).parent / "navmesh.bin").unlink()
+        self.read_output()
+        self.assertEqual(gate.main(["--verbose"]), 0)
+        self.assertIn("R5 is not judged: the scene has no navmesh.bin", self.read_output()[1])
+
+    def test_r5_an_unreadable_navmesh_is_no_verdict(self):
+        (self.gate_scene({"NavigationMeshId": 462}).parent / "navmesh.bin").write_bytes(b"XXXX")
+        self.assertEqual(gate.main([]), 2)
+        self.assertIn("R5 is not judged", self.read_output()[1])
 
     def test_r2_distance_is_horizontal(self):
         self.fixture.scene(gates(4.9, z=200))

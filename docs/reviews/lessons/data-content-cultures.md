@@ -2649,3 +2649,27 @@ make a new gate pass.
 **Prevent:** `python tools/check_scene_prefabs.py` (data gates `scene-prefabs` and `map-prefabs`) after a scene arrives and after a prefab is parked. Ask for the prefab files with each scene. A gate that an RCA asks for gets an issue on the same day, or it is not built. Before a name is called lost, search every folder of the mod under all of its names (`docs/reference/development-machines.md`, "One mod, several names"), the archives and the archives inside them, and the scenes themselves for `old_prefab_name`: the Dwarf town's eight parts lay beside the scene in its own zip, and three more parts were rebuilt from opened copies. Such a copy is often edited: trust a form only when at least 80 % of the copies share it.
 
 **Source:** #1699; `docs/reviews/rca-missing-map-prefabs-2026-12-02.md`.
+
+### Count what a difference from vanilla costs before you call it minor, or a fault (wall-top ids, #1705, 2026-12-03)
+
+**Why missed:** Helm's Deep has the ids 122 and 222 on its wall tops where vanilla has 251 and 351. On 2026-12-02 this was noted as "minor, 17 faces only". Two outside models were then asked to argue against a repair, and they asked what the fault costs. The count took one minute: 21 archer places of Helm's Deep and 113 in all scenes stand on ground that the engine counts as outside, and in vanilla none do. The number of faces had said nothing about the cost. The rule itself was in `castle-gates.md` since November, as a checklist line that no tool read.
+
+**Prevent:** For a fault in scene data, name the thing that a player loses and count it over every scene and over vanilla as the control. `python tools/audit_siege_reach.py` does it for sieges. A checklist line in an engine doc that a tool can test gets the tool.
+
+**Source:** `docs/reviews/rca-siege-navmesh-ids-2026-12-03.md` N1.
+
+### A gate checked on its own can be shut while the castle is open (Edoras, #1705, 2026-12-03)
+
+**Why missed:** The repair of both Edoras gates was proved by a walk in a circle of 13 m around each gate. A reviewer walked from the field: 849 m round the town a back gatehouse with a closed prop for a door joins the field and the streets, and after the repair it was the only open way.
+
+**Prevent:** Prove a closed castle from the attackers' start over the whole scene, not at the part you changed. The answer must be 0 m2, or ground at the foot of the rubble.
+
+**Source:** `docs/reviews/rca-siege-navmesh-ids-2026-12-03.md` V1.
+
+### Compare a walkable mesh with its collision body, not only with the navmesh (stair at Helm's Deep, 2026-12-03)
+
+**Why missed:** The stair was measured twice, for its barrier and for its navmesh, and both times on the visible mesh. The body was never read: the export of the body had come back empty, and nobody asked why. The maintainer found it by walking: his feet were in the stone.
+
+**Prevent:** For a stair, a ramp or a platform, export the body (`PhysicsShape`, its manifolds) beside the mesh and compute the visible height minus the body height over a grid. Vanilla's step body lies 0.06 to 0.27 m over the treads, along the step edges. An empty export is a failed read and not a result.
+
+**Source:** `docs/reviews/helms-deep-siege-ai-2026-12-02.md` C10.
