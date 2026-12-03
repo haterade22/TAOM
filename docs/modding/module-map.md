@@ -398,6 +398,13 @@ spare (a 32 MB native scratch arena, found by Kysaro). Two shipped TAOM_Map scen
 the measured table is in [battle-load-diagnostics.md](../features/battle-load-diagnostics.md)
 "Scene size".
 
+**A particle effect costs by what it keeps alive.** The engine moves and sorts every live particle on the processor, also below the
+ground and behind the camera. The number is `emission_rate` times `particle_life`. The ash of the Black Gate let each flake live 100
+seconds and kept 100,000 alive; with 30 seconds it keeps 30,000, the ash in the air looks the same, and a battle of 1,100 soldiers there went
+from 82 to 102 frames per second (2026-12-02 and 03, #738). `python tools/check_particle_budget.py` counts every scene of ours by the rates and
+lives that the scene and its prefabs set, and fails over 50,000. An emitter that takes one of the two from its effect is not counted: the game's
+effects are in `Native/AssetPackages/particles.tpac`, and the XML copies in `Native/ModuleData` are older than it.
+
 ## Recipes
 
 ### Create the map module from zero
