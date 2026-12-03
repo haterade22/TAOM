@@ -1,121 +1,98 @@
 # Agent 5 lens: Cross-System Data Flow Tracing
 
-CROSS-SYSTEM DATA FLOW REVIEW — trace data declarations through the codebase to find gaps where declared data is never consumed, or where parallel code paths use inconsistent logic.
+Trace each piece of data and state from where it is declared or written to everything that reads, clears or saves it. Per-file reading misses the faults that span files: declared data that nothing uses, parallel paths with different logic, state that outlives its owner.
 
 FILES: the list in your spawn prompt.
 
-This review exists because per-file reviews consistently miss bugs that span multiple files. Every check below has caught real bugs in this project; each names the record that holds its history.
+Every check below has caught real defects in this project; each names the record that holds its history. Apply the checks that the change reaches, and say which ones it does not reach.
 
 HARNESS CHANGES: when `.claude/**`, `CLAUDE.md`, `AGENTS.md`, `.ai/**` or a workflow doc is in scope, the data is the contract itself: agent and lens names, step numbers, trigger rules, tool names, flags and exit codes, each declared in one file and consumed in others. Trace every changed declaration to all of its consumers (grep the whole repo, not only the scope), including a hook that reads another hook's output format.
 
 TRACE THESE DATA FLOWS:
 
-1. **XML Config → C# Consumption:** For every configurable value declared in XML (ModuleData/**/*.xml), trace it to the C# code that reads and acts on it. Flag any XML attribute that is parsed but never used at runtime.
-   - Read ALL changed XML files. For each attribute/element, grep the C# codebase for where it's consumed.
-   - Example bug pattern: XML declares `charge_type="DamageDone"` but the only code that emits charges uses `ChargeType.Kills`.
+1. **XML config to C# consumption:** for every value declared in changed ModuleData XML, find the C# that reads it and acts on it. An attribute that is parsed and never used at runtime is a finding.
+   - Example: the XML declares `charge_type="DamageDone"` and the only code that emits charges uses `ChargeType.Kills`.
 
-2. **Enum Coverage:** For every enum type referenced in changed files, check that ALL enum values have at least one handler. Flag any enum value with zero callsites.
-   - Example bug pattern: `PassiveEffectType` has 50 values but only 15 are wired into GameModels.
+2. **Enum coverage:** every value of an enum in the changed files has at least one handler.
 
-2b. **MCM toggle coverage (MANDATORY: applies to EVERY toggle, not a hand-listed subset):** For every MCM `AttributeGlobalSettings<>` / `AttributePerCampaignSettings<>` derived class in the changed files, enumerate EVERY property (excluding metadata: Id/DisplayName/FormatType/FolderName/etc.) from the class itself, never from a list in your prompt, and grep the entire feature's source for read sites. For each property:
-   - ZERO read sites: a dead toggle: HIGH.
-   - EXACTLY ONE read site at startup (`SubModule.OnSubModuleLoad`, `IoC.Configure`, a static initializer) while the hint text promises runtime behavior ("when off", "disables", "no-op", "stops"): the promise mismatches the implementation: HIGH.
-   - Runtime read sites: verify each read actually gates behavior; a read-but-discard (logged but not branched on) is the same as dead.
-   - **Master-toggle fold check (when any hint promises "off = vanilla/pre-feature behavior"):** enumerate EVERY override in the feature's GameModel(s)/patch(es), constant-returning getters included, and confirm each read path folds the master toggle (directly or via a settings-provider getter that folds it). One unconditionally read config value breaks the promise.
-   - Source: CrashReport master toggle (2026-05-25, `docs/reviews/agents-md-review-lessons-archive.md`); CombatMechanics `GetHorseChargePenetration` (`docs/reviews/rca-combat-mechanics-2026-07-02.md`).
+2b. **MCM toggle coverage (every property, read from the class itself, never from a list in your prompt):** for each property of an `AttributeGlobalSettings<>` or `AttributePerCampaignSettings<>` class in scope, grep its read sites.
+   - No read site: a dead toggle, HIGH. One read at startup while the hint promises runtime behaviour ("when off", "disables"): HIGH. A read that is logged and never branched on is dead too.
+   - **Master toggle:** when a hint promises "off = vanilla", every override, patch and constant getter of the feature folds the master toggle. One config value read without it breaks the promise.
+   - Source: CrashReport master toggle (`docs/reviews/agents-md-review-lessons-archive.md`); `docs/reviews/rca-combat-mechanics-2026-07-02.md`.
 
-2c. **DTO non-empty-output trace:** For every DTO collection field (`IReadOnlyList<T>`, `List<T>`, etc.) populated by a collector in the changed files, trace whether non-empty values are actually produced under normal operation, not just whether the populator runs:
-   - Find the populator, trace every code path that adds items, and name each path's precondition (parameter non-null, branch taken).
-   - Check the caller(s): is the precondition satisfied in production? A field that is structurally populated but whose precondition no caller meets is always empty: dead code, HIGH if the field appears in user-facing docs or the CHANGELOG.
-   - Source: `HarmonyCorrelationCollector.Collect(stack, frames=null)` (Codex review 41, `docs/reviews/lessons/harmony-il.md`).
+2c. **A collection that is always empty:** for every DTO collection a collector fills, name the precondition of each path that adds an item and the production caller that meets it. A field whose precondition no caller meets is dead code, HIGH when a doc or the commit body promises it.
+   - Source: `HarmonyCorrelationCollector.Collect(stack, frames=null)` (`docs/reviews/lessons/harmony-il.md`).
 
-3. **Mutation/Transform Chain Completeness:** When data is transformed through a pipeline (raw → mutated → applied), verify every stage connects to the next.
-   - Example bug pattern: Mutation service mutates `MaxCharge` on template, but `CareerAbility` reads `MaxCharge` from career definition (unmutated source).
-   - Check: For every `property="X"` in mutation XML, trace X through the mutation service to where the mutated value is consumed.
+3. **Transform chains:** when data goes raw, mutated, applied, every stage reads the output of the one before it.
+   - Example: a mutation service changes `MaxCharge` on the template, and `CareerAbility` reads `MaxCharge` from the unmutated definition.
 
-4. **Parallel Method Consistency:** When multiple methods serve the same purpose (e.g., checking cost, applying cost, displaying cost), verify they ALL use the same calculation.
-   - Example bug pattern: `CanAffordUpgrade` uses `baseCost * count` while `SpendForUpgrade` uses `GetEffectiveUpgradeCost()`.
-   - Check: Find method families (CanAfford/Spend/Clamp/Display) and verify they share the same cost derivation.
+4. **Parallel methods:** CanAfford, Spend, Clamp and Display of one thing share one calculation.
+   - Example: `CanAffordUpgrade` uses `baseCost * count` while `SpendForUpgrade` uses `GetEffectiveUpgradeCost()`.
 
-4b. **Engine-Float Gate NaN Polarity (MANDATORY for every decision gate on an ENGINE-sourced float):** For every comparison that gates behavior on a float the ENGINE hands in at runtime (momentum, velocity, damage, resistance, health, distance; config floats are covered at load by the FiniteFloatValidator rule), check the comparison's polarity against NaN. All NaN comparisons return false, so:
-   - An inverted early-exit (`if (x <= 0f) return;` / `if (x < min || x > max) reject;`) lets NaN PASS into the active branch: flag it. The gate must be a positive requirement (`x > 0f` to proceed / `!(x > 0f)` to reject) or an explicit `float.IsNaN` check.
-   - For owned-verdict services (`bool?` fall-through), a NaN input must produce `null` (defer to vanilla), never an owned true/false computed from garbage.
-   - **float→int casts feeding an integer guard:** `(int)float.NaN` and `(int)float.PositiveInfinity` are both `int.MinValue` on net472/x64, and `int.MinValue - 1` underflows to `int.MaxValue`, so `int head = v - 1; if (head <= 0) return 0;` passes a poisoned value as the largest budget. Require finiteness AT the cast and gate the value itself. **Check every float→decision path in a touched method, not only the added lines.**
-   - Rule: `.claude/rules/csharp-architecture.md` "Engine-Float Decision Gates". Source: `docs/reviews/rca-combat-mechanics-2026-07-02.md`.
+4b. **Engine floats and NaN (every decision gate on a float the engine hands in: momentum, damage, health, distance):** every NaN comparison is false.
+   - An early exit such as `if (x <= 0f) return;` lets NaN into the active branch. The gate is a positive requirement (`!(x > 0f)` rejects) or an explicit `float.IsNaN`.
+   - An owned-verdict service (`bool?`) answers `null` for NaN, so vanilla decides.
+   - `(int)` of NaN or infinity is `int.MinValue` on net472, and `int.MinValue - 1` becomes `int.MaxValue`: require finiteness at the cast. Check every float decision path in a touched method, not only the added lines.
+   - Rule: `.claude/rules/csharp-architecture.md` "Engine-Float Decision Gates".
 
-5. **Lifecycle Completeness (State Matrix):** For every "set" operation, verify there is a corresponding "clear" for ALL entity lifecycle states.
-   - Entity states to check: alive, killed, unconscious, removed, mission-end, screen-close, session-end.
-   - Example bug pattern: `CareerAbilityBuffTracker.SetBuff()` on activation, but `ClearBuff()` only on timeout — not on hero death.
-   - Check: For every static dictionary, cached field, or session-scoped state, trace all paths that clear it.
+5. **Lifecycle (every set has a clear):** for every static, cached field, singleton field, reused buffer and dictionary the change adds or reaches, name each path that clears it.
+   - **Entity states:** alive, killed, unconscious, removed, prisoner, disbanded, mission end, screen close, session end.
+   - **Campaign state in an object that lives for the process** (a `Reuse.Singleton` service or adapter, a static): walk a second campaign in one process, and a load with the same ids. Name the reset and every reader that runs before it: `OnGameStart` precedes `LoadBehaviorData`, and listeners run newest first. A reset after a reader is a finding (`csharp-architecture.md` "Singleton Services"; `docs/reviews/rca-wotr-session-reset-2026-10-08.md`).
+   - **Mission state:** a mission ends through `EndMission`, through `MissionState.OnFinalize` without it, through `OnMissionScreenFinalize` and through `OnRemoveBehavior`. One safe-to-repeat method clears the state from each. After `EndMission` the engine has already zeroed every agent (`Agent.Clear`, which raises no `OnAgentDeleted`), so code reached from `OnRemoveBehavior` reads no `Agent` member (`docs/reviews/rca-stamina-phase0-2026-11-19.md`). Each producer into a queue stops with the same latch as its consumer.
+   - **What it keeps alive:** a held `Hero`, `Agent`, `Team` or `CampaignGameStarter` keeps its whole campaign or mission in memory.
 
-5b. **Observation State Machines (BOUNDARY ENUMERATION):** For every static field that polls or change-detects EXTERNAL state (engine counts, file sizes, network responses, MBObjectManager queries), enumerate the four boundary states and classify every transition between them. Rule 5 asks "when does this entity die?"; this asks "what values can the poll return, in what order, and which transitions mean what?"
-   - **States:** (1) sentinel or uninitialized (`-1`, `null`, `default(T)`); (2) first real observation, before any work (often `0`, `false`, empty); (3) in-progress values; (4) terminal value (often `0`, `null`, `false`).
-   - **Sentinel-to-first-observation collision:** walk the logic for 1 → 2 and for 3 → 4. If both fire the same completion branch, flag it; the fix is a `_hasObservedWork`-style flag that is set only after a state-3 value was seen.
-   - Example bug pattern: `_lastShaderCount = -1`, the first poll after reset returns `0` before compiling starts, and the patch takes the completion branch and stops before any real work. Source: shader-precompilation latch (`docs/reviews/lessons/build-tooling-workflow.md`).
+5b. **Polled state (a static that watches an external value):** list the four states: not set, first value before any work, values in progress, end value. When "not set to first value" and "in progress to end" take the same branch, the code completes before it starts; the fix is a flag set only after a value in progress was seen (`.claude/rules/harmony-patches.md` "Static State Machines").
 
-5c. **GameModel Cross-Entity Propagation (MANDATORY when a `Taom*Model` override returns a per-entity capability/value).** A per-entity value (per `MobileParty`, `Hero`, `Settlement`) is not an isolated decision if the engine PROPAGATES it to related entities or RECOMPUTES it across a group, and only the **engine consumer** shows that.
-   - Decompile the engine property/method that calls `Campaign.Current.Models.<Model>.<Method>(entity)` (installed DLLs). Grep it for the value being pushed onto attached/child collections (`_attachedParties`, `BoundVillages`, family/companions) and for per-entity recompute getters the engine drives across the group.
-   - If the value propagates or recomputes per entity, confirm the override MIRRORS the engine's inheritance (an attached party inherits its army leader's capability). An override that ignores attached/child entities is HIGH.
-   - LIFECYCLE: an entity already mid-transition must keep the capability to complete or exit; gates govern only NEW transitions. Stripping it from an in-transition entity is a soft-lock: MED.
-   - For a port of a donor model (vanilla/DLC), DIFF the donor's same method and confirm no limb was dropped.
-   - Source: `TaomPartyNavigationModel.HasNavalNavigationCapability` (`docs/reviews/rca-navaltravel-2026-06-24.md`).
+5c. **GameModel value per entity (a `Taom*Model` override that returns a value for a party, hero or settlement):** read the engine consumer. A value that the engine pushes to attached parties, bound villages or family, or recomputes over a group, is mirrored in the override; a missing limb is HIGH. An entity in a transition keeps the ability to finish it. For a port of a donor model, compare the donor's method limb by limb (`docs/reviews/rca-navaltravel-2026-06-24.md`).
 
-5d. **Latch Closer Coverage + Toggle Gating (MANDATORY for any window/latch flag opened in one hook and closed in others: `_windowActive`, `_inflight`, static loading-window latches):**
-   - **Closer per opener path:** every code path that OPENS the latch has a closer, or the opener is gated to the paths the closers cover (e.g. `Campaign.Current != null`). An any-mission opener with campaign-only closers leaks the latch: MED+.
-   - **Toggles gate I/O, never state transitions:** an `if (!IsEnabled) return;` ABOVE a `_latch = false` latches the flag on a mid-window toggle-off. Required order: state transition (unconditional), then the toggle gate, then logging.
-   - **Outermost-gate verification:** for every method whose state transition is unconditional, grep ALL CALLERS for `IsEnabled`-style early-outs that re-condition it; service-layer tests cannot see hook-level gates. A toggle-gating finding is fixed only when every call path passes the transition through.
-   - Rule: `.claude/rules/harmony-patches.md` "Latches & Toggle Gates"; master record: `docs/reviews/LESSONS-LEARNED.md` "State, Lifecycle & Save" (diagnostics latches). Source: `docs/reviews/rca-tournament-exit-hang-2026-07-06.md`.
+5d. **Latches that open in one hook and close in another:** every path that opens one has a closer, or the opener is limited to the paths the closers cover. The state changes first, then the toggle gate, then the log. Grep every caller of a method whose state change must be unconditional for an early exit (`harmony-patches.md` "Latches & Toggle Gates"; `docs/reviews/rca-tournament-exit-hang-2026-07-06.md`).
 
-5e. **Agent-handle identity and thread placement (MANDATORY for every mission-time changeset).** Two questions per file, both answered from the decompile, not from the method name:
-   - **Who holds an `Agent`, `IAgentAdapter` or `Agent.Index` past the frame it was obtained in?** List every field, dictionary key, closure capture and shadow list. Each must be evicted in `OnAgentDeleted` (the engine recycles the index from there), and every use gated by `AgentSlotIdentity.IsCurrentOccupant`, not the engine's `IsActive()`, which answers for the slot's new tenant. A store "cleared at mission end" only is a finding.
-   - **Which thread runs this code?** `MissionBehavior.OnMissionTick` and the engine's agent callbacks are main-thread; `AgentComponent.OnTick`/`OnTickParallel`, `TickAsAI`, `Team.Tick`, `TeamAI`, AI-issued `Formation.SetMovementOrder`, `Formation.GetOrderPositionOfUnit` for AI units, and `AfterAsyncTickTick` are not (`.claude/rules/harmony-patches.md` "Which thread runs your target"). Off-main-thread code that registers a blow, plays an action, spawns or fades an agent, or touches a collection a main-thread callback writes is HIGH. A team filter is not a thread filter.
+5e. **Agent handles and threads (every mission change), both answered from the decompile:**
+   - **Who holds an `Agent`, an `IAgentAdapter` or an `Agent.Index` past its frame?** List each field, key, closure and shadow list. Each is dropped in `OnAgentDeleted` (the engine reuses the index from there) and at the mission ends of check 5, and each use is gated by `AgentSlotIdentity.IsCurrentOccupant`, not by `IsActive()`, which answers for the slot's new tenant.
+   - **Which thread runs this?** `OnMissionTick` is the main thread. `AgentComponent.OnTick` and `OnTickParallel`, `TickAsAI`, `Team.Tick`, `TeamAI`, AI orders through `Formation.SetMovementOrder`, `Formation.GetOrderPositionOfUnit` and `AfterAsyncTickTick` are not, and an agent callback is not by contract (`harmony-patches.md` "Which thread runs your target"). A console command, a key press and a screen tick run beside the agent tick. Code off the main thread that registers a blow, plays an action, spawns or fades an agent, or touches a collection that a main-thread callback writes is HIGH. A team filter is no thread filter.
    - Source: #592, #595 (`docs/reviews/rca-warg-clip-on-horse-2026-09-13.md`).
 
-5f. **Safety Claims and Missing Guards (MANDATORY for every new or changed patch, handler, menu callback or event subscriber).**
-   - **A claim is not evidence:** a comment or name that asserts safety ("validated upstream", "never null here", "only called on the main thread", a `Safe...` wrapper) is a claim. Verify the invariant in the visible code or the engine source (rule 5e for threads); a wrapper guards only the paths that go through it.
-   - **Compare with siblings:** read the sibling handlers in the same file or feature. When they check a guard (`IsMainThread`, hero alive, settlement not null, co-op authority, `IsEnabled`) and the new one does not, the missing check is the finding. This is the same gap as the entity state matrix in rule 5: an `OnGameLoaded` mutation that skips a state its neighbours guard.
+5f. **Guards (every new or changed patch, handler, menu callback and subscriber):**
+   - **A claim is no evidence:** a comment or a name that says "validated upstream", "never null here" or `Safe...` is checked in the code or the engine source.
+   - **Compare with the siblings:** when the neighbours check main thread, hero alive, settlement not null, co-op authority or `IsEnabled` and the new one does not, the missing check is the finding. For co-op, name the row of `docs/features/coop-interop.md` "Which predicate to use" and why it fits this decision: "the neighbour uses it" has been wrong.
+   - **The guard sits on the write.** State the harm as one sentence about one write ("the controller turns on while the seat holds it"). List every route to that write. A guard on one caller needs the reason why no other route exists. A fix is read the same way: it answers the harm, not the example in the finding (`docs/reviews/rca-seat-of-seeing-s1-2026-11-04.md`).
+   - **A copied pattern:** for code copied from a sibling or from vanilla, and for parked code that is turned on again, name the condition that made it safe there and quote the line that keeps it true here (a menu exit copied into a settlement left the party unable to move).
 
-6. **Event Hook Coverage:** For behaviors that register campaign/mission events, verify all relevant events are hooked.
-   - Example bug pattern: `OnAgentRemoved` emits kill charges but no hook exists for damage-dealt charges, even though most careers use `DamageDone` charge type.
-   - Check: Read the behavior's RegisterEvents/constructor, cross-reference with the data it needs to provide.
+5g. **The save contract (any change to a `SyncData` key, a `[SaveableField]`, an id that a save can hold, a shipped quest, or XML that a save does not read again):** answer these, each with a line:
+   - What does a save from before this change hold, and what does the load do with it? Which XML does a load read again? (`SandBoxManager.InitializeSandboxXMLs` skips heroes, kingdoms and factions; settlements are read again, so a new row goes at the end.)
+   - Does a migration or a repair run for every record the save restores, or only for the player?
+   - Are "no record", "a record without this key" and "an older version" three separate answers?
+   - Who else writes this field at load, and in what order?
+   - A removed or renamed id: `TROOP_ID_REMOVED` holds troops; for every other kind name the old save case and its test.
+   - Source: `docs/reviews/lessons/state-lifecycle-save.md` (grep "save").
 
-7. **Sprite/Asset Reference Verification:** For every `Sprite="X"` in XML prefabs or `GetSprite("X")` in C#, trace X through `TAOMSpriteData.xml` to verify the sprite ID is registered and matches the PNG filename in `SpriteParts/`.
-   - Example bug pattern: Code writes `Sprite="TAOM\\CareerSystem\\career_button_placeholder"` but `TAOMSpriteData.xml` registers it as `CareerSystem\career_button_placeholder` (no module prefix). Silent failure — sprite just doesn't render.
-   - Check: Read TAOMSpriteData.xml, extract all `<Name>` entries, cross-reference every `Sprite=` attribute in changed prefab XML and every `GetSprite(` call in changed C#.
+6. **Events and other paths:** every event a behavior needs is hooked, and every rule worded "never", "only" or "protected" has its other paths listed: what else in the engine raises, writes, prices or offers the same state (other raisers, roster transfers, menu options, AI scores, the hotkey beside the button). An unguarded path is a finding.
+   - Examples: kill charges were emitted and no hook existed for damage; a recruit gate greyed the button while the Confirm hotkey still recruited.
 
-8. **Vanilla Interaction Safety:** For every UIExtenderEx `PrefabExtension` that injects into a vanilla prefab, check whether vanilla code makes assumptions about the target container's children (hardcoded indices, typed casts, count-based iteration).
-   - Example bug pattern: Adding items to `SecondaryInfoItems` collection — vanilla `HandlePanelSwitchingInput` indexes by hardcoded position, causing `IndexOutOfRangeException`.
-   - Example bug pattern: Appending a non-template child to a data-bound `ListPanel` — vanilla teardown may cast all children to the template type.
-   - Check: For each `PrefabExtension`, identify the target widget, then search decompiled vanilla code for how that widget's children are accessed. Flag any hardcoded indexing, typed iteration, or count assumptions.
+8. **Vanilla interaction safety:** for every UIExtenderEx `PrefabExtension` that injects into a vanilla prefab, search the decompiled vanilla code for how the target's children are used (a fixed index, a typed cast, a count). Example: an item added to `SecondaryInfoItems` breaks `HandlePanelSwitchingInput`, which indexes by position.
 
-8b. **Prefab Command Handler Trace (MANDATORY for every TAOM-authored prefab or PrefabExtension in scope, changed or not).** For every `Command.Click` / `Command.*` in a TAOM prefab XML (inline in a `PrefabExtensionInsertPatch`, a `SetAttribute` patch, or a file under `Main/_Module/GUI/PreFabs/`), resolve the handler: a TAOM `[DataSourceMethod]` on a mixin or a TAOM VM method, or a VANILLA VM method? A TAOM control bound straight to a vanilla method inherits vanilla's semantics and applies none of the mod's state. Trace the TAOM handler to the mod-owned write it exists for, and confirm its parameter count equals the prefab's `CommandParameter` count (`ViewModel.ExecuteCommand` silently skips a mismatch). A vanilla-bound TAOM control is HIGH; a code comment calling a shipped control a "known limitation" is an unfiled bug.
-   - Source: #574 (`docs/reviews/rca-time-acceleration-button-2026-09-12.md`).
+8b. **Prefab commands (every TAOM prefab or PrefabExtension in scope, changed or not):** resolve each `Command.*` to a TAOM `[DataSourceMethod]` or VM method, trace it to the mod-owned write it exists for, and match its parameter count with the prefab's (`ViewModel.ExecuteCommand` skips a mismatch in silence). A TAOM control bound straight to a vanilla method is HIGH (#574, `docs/reviews/rca-time-acceleration-button-2026-09-12.md`).
 
-9. **Harmony Patch Category Registration (MANDATORY: fires for every `[HarmonyPatch]` class in scope).** TAOM patches by category only; `Harmony.PatchAll()` is never called. A class with `[HarmonyPatch(...)]` but no `[HarmonyPatchCategory(...)]`, or with both but no matching `TryPatchCategory("CategoryName")` in `Main/SubModule.cs`, never engages, silently.
-   - **Check (every changed file under `Main/` or `Client/` containing `[HarmonyPatch]`; a test-assembly probe in `TAOM.Tests` is applied by its own test):**
-     - Grep the file for `[HarmonyPatchCategory(`. Absent: HIGH.
-     - Grep `Main/SubModule.cs` for `TryPatchCategory("<category-name>")` (a category applied in a loop, such as the Patch61 and Patch89 sub-categories or the character-preview batch, appears as a string literal in that loop's array). Absent: HIGH. A direct `_harmony.PatchCategory(` call is itself a finding: `PatchCategoryApplierTests.MainSource_AppliesEveryPatchCategoryThroughTheGuardedHelper` fails on it.
-     - The two names match exactly (case-sensitive).
-     - **APPLY-TIMING sub-check (registered ≠ applied in time):** find WHICH `SubModule` lifecycle method holds the `TryPatchCategory(...)` call and confirm it runs BEFORE the patched target can first render. The late batch (`OnGameInitializationFinished`, gated `_gameInitPatchesApplied`) fires on CAMPAIGN INIT, which is right only for in-game and character-creation screens. A type rendered on a **main-menu / pre-campaign screen** (Save/Load, main menu, launcher; decompile to find the instantiator, e.g. `BasicCharacterTableau` is built only by `SaveLoadHeroTableauTextureProvider` on the cold Load Game screen) needs its category applied in `OnSubModuleLoad` or `OnBeforeInitialModuleScreenSetAsRoot`: HIGH/CRITICAL otherwise. "The category is registered" is not sufficient.
-   - Pattern to copy: `Patch38_SettlementNameplateFade` (its class attribute and its `TryPatchCategory` line). Source: `Patch39_BanditPartySize` and `Patch2_RefreshTableau` (`docs/reviews/lessons/harmony-il.md`; `docs/reviews/rca-savetableau-2026-06-24.md`).
+9. **Patch category timing.** `PatchCategoryApplicationTests` proves that each patch class has a category and that something applies it; do not check that by hand. Check the phase: the `ApplyPhase` in the feature's module, or the `SubModule` method, runs before the target can first run. `GameInit` is the first `OnGameInitializationFinished` of the process, Custom Battle included; a type drawn on the main menu or the Load Game screen needs `ProcessLoad` or `MainMenu` (`docs/reviews/rca-savetableau-2026-06-24.md`). `FirstMission` is late: it runs after `Mission.Initialize`, so it is only for a patch with `MovementOrder` in its target or signature, whose static constructor reads `Mission.Current` (`.claude/rules/harmony-patches.md`).
 
-10. **Cross-Module XML Data Dependency (MANDATORY: fires whenever modified XML in module A references entities defined in module B: `TAOM` (Main), `TAOM_Map`, `LOTRLOME_Armory`, `TAOM.Dependencies`, the alias stubs).** For each `culture=`, `troop=`, `*_party_template=`, settlement-id and item-id reference in modified XML, find the producing module and confirm the entity exists there: `python tools/validate_moduledata.py` resolves references across all three content modules (on the laptop, missing live installs are environment gaps).
-    - **Do not flag a missing `<DependedModule>` row between TAOM content modules.** It is a standing decision (Mike, 2026-09-21): the Modding Kit force-loads every declared dependency, so no TAOM content module declares one. In single-player `<DependedModules>` does not order XML merging either; the launcher's saved module order does (`docs/modding/module-dependencies.md` "What `<DependedModules>` does in singleplayer"). The `TAOM.Dependencies` and official-module rows in `Main/_Module/SubModule.xml` are the #371 version pairing, not a load-order device.
-    - Instead, check that the consumer survives the producer's absence: lookups by name with a logged error, not an unguarded dereference.
-    - External modules (Native, SandBoxCore, Sandbox, CustomBattle, StoryMode) have a stable load order; skip them.
+10. **Cross-module XML references:** for each culture, troop, template, settlement and item id in changed XML, the producing module defines it: run `python tools/validate_moduledata.py` (on the laptop, missing live installs are environment gaps). The consumer survives the producer's absence: a lookup by name with a logged error. Never report a missing `<DependedModule>` row between TAOM content modules (Mike, 2026-09-21).
 
-12. **Bandit Culture / Clan Pair Coverage (fires when any `<Culture is_bandit="true">` row is added in the changeset).** A `Culture is_bandit="true"` row does NOT create a bandit clan: `Hideout.MapFaction` resolves via `clan.IsBanditFaction`, loaded from `<Faction is_bandit="true">` rows in `spclans`/`taom_spclans`/`characters/clans.xml`.
-    - For each such culture, grep `Main/_Module/ModuleData/characters/clans.xml` (and any other `spclans*.xml` in scope) for a `<Faction>` row with `is_bandit="true"` AND `culture="Culture.<the-new-culture>"`. Absent: HIGH (hideouts get an unresolvable `MapFaction`, and `BanditSpawnCampaignBehavior` may NRE on spawn).
-    - The clan row also needs `initial_home_settlement` on a real settlement of the right type (typically a hideout) and `default_party_template` on a real party template.
-    - Source: the same Bandit Management review (`docs/reviews/codex-adversarial-bandit-management-2026-05-27.prompt.md`).
+13. **Test oracle (every new or changed test and C# gate in scope; judge by the two-edit test of `4-completeness.md` item 9).** Report:
+   - a test that cannot fail: its expected value comes from the code under test, it reads only data the test built, nothing changes between arrange and act, or new wiring has no assertion;
+   - **a fake that is kinder than the engine:** name one real shape the fake cannot return (a call that fails, an inactive agent, a price that rises, a queue that drops, a second owner of the same state, an event argument that is null) and the test of the production line that handles it. One test builds its input the way the real producer builds it: the raise site, another mod's client, the party screen;
+   - **a check that shares its subject's premise:** its candidates or its expected values come from the producer's own list, mapping or intervals, or from the file it judges;
+   - **a scan that reads less than the engine reads:** another spelling, file kind, element text, an XML comment, a second block of one id, a call inside an interpolated string. Its floor is a count that the scan itself did not produce.
+   Then the other way: for each guard, early return or swapped read the change adds, name the test that fails when that line is deleted or inverted, and report a guard that has none.
 
-13. **Test oracle (MANDATORY for every new or changed test in scope).** Apply the two-edit test of `4-completeness.md` item 9 to each one and report a test that cannot fail: its expected value comes from the code under test, it reads only data the test built (a fixture list where the shipped catalog is the subject), nothing changes between its arrange and its act, or new wiring has no assertion at all (a substitute with no `Received`). Lens 4 does not run at tier 2, and a real commit passed review with two such tests. Then go the other way: for each guard, early return or swapped read the change adds, name the test that fails when that line is deleted or inverted, and report a guard that has none.
+14. **Old claims:** for each value, default, scope, name or behaviour the change alters, grep the OLD value and the old claim's own words in `Main/`, `Client/`, `docs/`, tests, hints and language files. Deleted names: `python tools/stale_names.py --base <base>` lists them, except a moved file, an interface or enum member, a JSON key and a short or one-word name: grep those. A hit that is not dated history is a finding, HIGH when it is a number or a promise that a player reads.
+
+Check 12 (a clan for each bandit culture) is a machine gate now, `BanditClanCoverageTests`, and so are the sprite names in prefabs and brushes and in a C# `GetSprite("X")` (`PrefabSpriteTests`). By hand: a sprite name that C# holds in a constant or binds from a view model.
 
 OUTPUT FORMAT:
 
 For each trace:
 - DATA FLOW: [source] → [transform] → [consumer]
 - STATUS: ✅ CONNECTED / ❌ GAP FOUND / ⚠️ INCONSISTENT
-- If GAP/INCONSISTENT: describe exactly what's missing and which files are involved
+- For a gap or an inconsistency: what is missing, the files, the path on which a player or the server meets it, and the severity
 
-Summary: N flows traced, X gaps found, Y inconsistencies found
+Summary: N flows traced, X gaps found, Y inconsistencies found; the checks the change does not reach

@@ -164,6 +164,21 @@ public class PrefabSpriteTests
             "A brush names a sprite no module defines and no game brush names, so that layer draws nothing:\n" + string.Join("\n", unknown));
     }
 
+    // A name that is built (`"ec_window_" + category`) is not a literal: the closing parenthesis must follow.
+    private static readonly Regex GetSpriteLiteral = new Regex(@"\bGetSprite\(\s*@?""(?<v>[^""]+)""\s*\)");
+
+    [TestMethod]
+    public void EverySpriteLiteral_InAGetSpriteCall_IsRegistered()
+    {
+        var known = KnownSprites();
+        var names = CSharpFiles().SelectMany(f => GetSpriteLiteral.Matches(RepoPaths.StripComments(RepoPaths.Text(f))).Cast<Match>())
+            .Select(m => m.Groups["v"].Value.Replace(@"\\", @"\")).ToList();
+
+        Assert.IsTrue(names.Count > 0, "No GetSprite literal found in C#; the scan is broken.");
+        var unknown = names.Where(n => !known.Contains(n)).Distinct().ToList();
+        Assert.AreEqual(0, unknown.Count, "GetSprite answers null for these names, so the widget draws nothing: " + string.Join(", ", unknown));
+    }
+
     [TestMethod]
     public void EveryGuiPrefabSprite_IsRegistered()
     {

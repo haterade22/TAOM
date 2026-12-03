@@ -183,7 +183,7 @@ def clean_lenses(raw: str) -> list[str]:
     `data flow`. A lens key (`2fe F1, 3 F1, 6 P1`, `Agent 5`) credits the lens it numbers; anything
     else, such as `this session`, gets no credit."""
     s = re.sub(r"\([^)]*\)", " ", raw).casefold()
-    s = re.sub(r"data-?flow", "data flow", s).replace("elegance", "design")
+    s = re.sub(r"data-?flow", "data flow", s).replace("elegance", "design").replace("runtime cost", "efficiency")  # lens 3, renamed 2026-12-03
     keyed, listing = [], False  # after a lens word, a bare number is a finding id: `completeness 2, 3, 9`
     for piece in re.split(r"[,;/+]", s):
         key = None if listing else LENS_KEY_RE.match(piece.strip())

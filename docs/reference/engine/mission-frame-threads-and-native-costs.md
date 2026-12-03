@@ -634,6 +634,23 @@ Kysaro measured these (his note `gameplay/project_kysaro_gore.md`, 2026-11-09), 
   "MissionScreen-OnDeactivate"). His Harmony prefix on `Mission.EndMissionInternal` cleans heads, stumps and blood first.
   Custom Battle tests missed it because they end with `QuitGame` and never close a mission normally.
 
+## 12. The GPU side (v1.5.7)
+
+[TAOM-verified, 2026-12-02, Ghidra and a capstone trace on the 14,219,104-byte client, project key
+`Win64_Shipping_Client-27df81f6a94555be`; the study is [engine-modernization-2026-12-02.md](../../reviews/engine-modernization-2026-12-02.md)]
+
+- **Device.** `D3D11CreateDevice` at `0x8F533` with flags 0 and feature levels 11_1 and 11_0. The engine then calls
+  `IDXGIDevice1::SetMaximumFrameLatency(1)`: one queued frame, low input delay, and no slack between the CPU and the GPU.
+- **Submission.** The context pointer sits at `+0x8420` of one wrapper object. The trace found draw, instanced, indirect and compute
+  calls on it and no `FinishCommandList` or `ExecuteCommandList`. A linear trace can miss a site.
+- **GPU particles.** A prefab component `<gpu_particle asset="{guid}"/>` runs the simulation in compute shaders
+  (`Shaders/Sources/gpuparticle_*.rs`). Vanilla's `rain_prefab_entity` uses it. The pool holds `0x80000` (524,288) particles of `0x50` bytes
+  (`0xED430`). Particles off the screen still simulate. Emission is a box, sphere or disc, never the terrain.
+- **Streamed textures.** The Granite GPU cache is 312, 156 or 78 MB for each tile set at `texture_budget` 3, 2 and below, times a
+  layer weight (`0x17EA10`).
+- **Empty native method.** `IMBAgentVisuals.BatchLastLodMeshes`, which `Mission.BuildAgent` calls for each agent, resolves to a 3-byte stub
+  (`0x28B70`): this build merges no far-LOD meshes there.
+
 ## How to re-verify
 
 | Claim | Command |

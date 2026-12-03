@@ -247,7 +247,11 @@ foot of its entry ramp sinks, and more than 2 m below the soldiers' floor nobody
 tower and do nothing. That was the second tower at Helm's Deep. Make the ground level there and keep the navmesh close to it. If
 you cannot, set the colour of the **last** path point to 0 in its first number: the tower then takes the height and the angle of the
 path, not of the ground. `python tools/audit_siege_tower_ramps.py "<scene folder>"` lists the towers that nobody can enter. It does not see
-meshes as ground, so test what it lists in the game.
+meshes as ground. `MESH?` means that the tower works only if a mesh with a body, such as a paved street, carries it.
+
+**Send your prefab files together with the scene.** If a prefab has no file in a module that the player loads, the place
+stays empty and the player sees no error. At Dol Amroth the platform under two siege ladders was such a part. The navmesh still lay
+2.5 m up in the air, and by the tower tool nobody could step into the tower beside them (#1699).
 
 **A moat** needs ditch fillers for the towers and the ram, with the tag `ditch_filler` and the side. The TaleWorlds siege
 page has the steps.
@@ -421,6 +425,7 @@ the game has spaces.
 | `python tools/scene_map.py "<scene folder>" --out <page.html>` | A map page of the scene with the navmesh and the entities |
 | `python tools/check_terrain_layers.py` | Terrain that opens the shader error box |
 | `python tools/audit_siege_props.py` | Stones and arrows that nobody can pick up |
+| `python tools/check_scene_prefabs.py "<scene folder>/scene.xscene"` | Parts of the scene that no player has |
 | `python tools/check_prefab_budget.py` | Too many prefabs for the Kit to start |
 | `python tools/audit_scene_names.py` | Map rows that name a scene that is not there |
 

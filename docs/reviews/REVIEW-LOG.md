@@ -6111,3 +6111,22 @@ Report `docs/reviews/deep-review-047-fold-safe-twins-2026-11-13.md`; RCA `docs/r
 - **Gemini:** `gemini-prereview-siege-parts-2026-12-02-1.md` and `-2.md`, then `gemini-crossexam-siege-ledger-2026-12-02.md` (4 of 4 confirmed, rated MEDIUM). One finding refuted (`kind=na` on a battle line).
 - **RCA:** [rca-siege-ledger-2026-12-02.md](rca-siege-ledger-2026-12-02.md), with the findings table. Follow-up: #1701.
 - **In-game owed:** #1688 (`tools/ingame_checks/1688.toml`).
+
+
+## Review (number assigned at merge): map scenes with missing prefabs (#1699), tier-1 deep review (lenses 5, 7 and Tooling in one agent), Gemini in two blind runs (2026-12-02)
+
+- **Scope:** the `fix/missing-map-prefabs` tree on base `506346617`: `tools/check_scene_prefabs.py`, two rows in `tools/data_gates.py`, the verdict `MESH?` in `tools/audit_siege_tower_ramps.py`, the docs, and the restore of 16 prefab definitions into the live `TAOM_Map` (3 more, rebuilt from opened copies, came after the review and are covered by a control and the mesh check).
+- **Lens:** 12 findings (1 HIGH, rated MEDIUM here because it needs a typing error first; 4 MEDIUM, 7 LOW), all fixed or recorded. It found that the October RCA had asked for this gate.
+- **Gemini:** `gemini-review-scene-prefabs-2026-12-02-1.md` and `-2.md`, 10 and 9 findings, MEDIUM and LOW. Fixed, except two: a prefab named inside a prefab file (none exists in `TAOM_Map`; the docstring says it is not judged) and the wide GUI gate pattern (an existing gate).
+- **Not run:** lens 2, because no C# or native call changes.
+- **RCA:** [rca-missing-map-prefabs-2026-12-02.md](rca-missing-map-prefabs-2026-12-02.md).
+||||||| 506346617
+
+## Review (number assigned at merge): speed work of 2026-12-02 (#1694, #1696, #1697, #1698, #1702), tier-1 deep reviews, Codex and Grok blind on each branch (2026-12-02)
+
+- **Scope:** `E:/repos/taom-perf-safe`, `taom-next`, `taom-war-votes` and `taom-perf-map`, each against its base: the small repeated work, the conversions and the stylesheet warm-up, the war votes, the borders, and the question windows of the dedicated server. The numbers are in [engine-modernization-2026-12-02.md](engine-modernization-2026-12-02.md).
+- **Build:** Gemini wrote the first diffs of #1694 and #1696, the rest is Claude's. Each diff got its tests first.
+- **Lenses:** 5 and 2 on each branch. Confirmed and fixed: the messenger window of #1698 that the census of 125 rows had missed, a duty gate that stood after the state change, a second index of the conversions that could go stale, a cache with one caller (deleted).
+- **Codex and Grok:** every point checked against the code. On #1694 and #1696: 12 and 17 points, 3 and 3 led to a change; 4 were wrong by the source (the assembly filter twice, the title cache, the equality of `Agent`).
+- **Held back by the review:** the release of the interface pictures, because an old comment said that a release at shutdown ended the game with a fault.
+- **In-game:** six battles and two campaigns of 20 days on the merged tree. Owed: the labels `triage-needs-ingame` on #1694, #1697, #1698 and #1702.
