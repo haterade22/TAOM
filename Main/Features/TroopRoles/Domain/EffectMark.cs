@@ -15,4 +15,5 @@ public enum EffectMark
     Suppress,
     Demoralize,
     Knockdown,
+    Unsteady,
 }

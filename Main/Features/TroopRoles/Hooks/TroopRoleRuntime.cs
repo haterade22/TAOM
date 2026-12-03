@@ -27,6 +27,8 @@ public sealed class TroopRoleRuntime
     private volatile bool _anyLed;
 
     private readonly object _baneGate = new object();
+    private readonly object _unsteadyRollGate = new object();
+    private readonly Random _unsteadyRandom = new Random();
     private volatile ConditionsBox _conditions = new ConditionsBox(MissionConditions.Neutral);
     private volatile BaneTable<ItemObject>? _banes;
 
@@ -47,6 +49,11 @@ public sealed class TroopRoleRuntime
         Logger = logger;
         Telemetry = telemetry;
         _cache = new TroopRoleCache<BasicCharacterObject>(Resolve);
+        UnsteadyRollOf = () =>
+        {
+            lock (_unsteadyRollGate)
+                return (float)_unsteadyRandom.NextDouble();
+        };
     }
 
     public TroopRoleResolver Resolver { get; }
@@ -156,6 +163,9 @@ public sealed class TroopRoleRuntime
     /// the shield bash reads them. Null for a man who shrugs every blow off. One until <see cref="TroopRolesModule"/> sets it. Main thread.
     /// </summary>
     internal Func<Agent, float?> PersonalKnockDownFactorOf { get; set; } = _ => 1f;
+
+    /// <summary>The roll of an unsteady hit (#1719), from 0 to 1, from a private generator behind its own lock so a worker thread never touches MBRandom. A test sets its own.</summary>
+    internal Func<float> UnsteadyRollOf { get; set; }
 
     /// <summary>True for a monster that troll skills never floor (#1719). False until <see cref="TroopRolesModule"/> wires <c>TrollSkillService.IsKnockdownImmune</c>.</summary>
     internal Func<string?, bool> IsKnockdownImmuneMonster { get; set; } = _ => false;

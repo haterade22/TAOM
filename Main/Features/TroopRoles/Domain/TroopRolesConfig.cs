@@ -216,6 +216,23 @@ public sealed class WheelsRow
     public float CooldownSeconds { get; set; }
 }
 
+/// <summary>
+/// unsteady (#1719): a rider's chance on a horse charge or saddle melee blow to shake a man on foot. Chance is declared first so
+/// reflection completeness tests assign 1 to it; the merged values are held to <see cref="EffectLimits"/>.
+/// </summary>
+public sealed class UnsteadyRow
+{
+    public float Chance { get; set; }
+
+    public float Morale { get; set; }
+
+    public float FearPercent { get; set; }
+
+    public float MeleePercent { get; set; }
+
+    public float Seconds { get; set; }
+}
+
 /// <summary>The traits one row names. A trait the row does not name is null, which is what lets an override replace by name.</summary>
 public sealed class TraitSet
 {
@@ -287,6 +304,9 @@ public sealed class TraitSet
 
     /// <summary>wheels (#1719): a war machine's side wheel knockdown sweep while moving forward at speed. Baked only. Null when the row names none; an override that names it replaces the base's whole.</summary>
     public WheelsRow? Wheels { get; set; }
+
+    /// <summary>unsteady (#1719): a rider's chance to shake a man on foot on a charge or saddle melee blow. Baked only. Null when the row names none; an override that names it replaces the base's whole.</summary>
+    public UnsteadyRow? Unsteady { get; set; }
 }
 
 /// <summary>

@@ -84,7 +84,6 @@ public sealed class EffectStackTable<TAgent>
         Array.Clear(_owner, 0, Slots);
         Array.Clear(_value, 0, Slots);
         Array.Clear(_until, 0, Slots);
-        Array.Clear(_version, 0, Slots);
     }
 
     private static bool IsPositive(float value) => value > 0f && !float.IsInfinity(value);

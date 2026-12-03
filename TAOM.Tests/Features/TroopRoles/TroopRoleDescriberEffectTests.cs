@@ -96,6 +96,17 @@ public class TroopRoleDescriberEffectTests
     }
 
     [TestMethod]
+    public void Unsteady_GetsOneLine_WithItsNumbers_AndRespectsTheOption()
+    {
+        var set = new TraitSet { Unsteady = new UnsteadyRow { Chance = 0.25f, Morale = 5f, FearPercent = 25f, MeleePercent = 10f, Seconds = 6f } };
+
+        CollectionAssert.AreEqual(
+            new[] { "Unsteadies: 25% of his charges and blows from the saddle shake a man on foot. He loses up to 5 morale, and for 6 s he fears 25% more and his melee blows are 10% weaker" },
+            Lines(set));
+        Assert.AreEqual(0, Lines(set, new TaomSettings { EnableRoleEffects = false }).Length);
+    }
+
+    [TestMethod]
     public void SuppressingFire_ShowsOnlyForATroopWhoShootsOrThrows()
     {
         StringAssert.StartsWith(Lines(Fears(), weaponClasses: 1UL << (int)WeaponClass.OneHandedSword).Single(), "Demoralises");
@@ -221,6 +232,9 @@ public class TroopRoleDescriberEffectTests
         Assert.AreEqual(
             "{=taom_troop_trait_suppress}Suppressing fire: each missile that hits a man or his shield costs him up to {STEP} morale a second for {SECONDS} s, and more hits raise it to {CAP} a second. Seasoned men lose less. A shield wall shuts it out",
             rows["taom_troop_trait_suppress"]);
+        Assert.AreEqual(
+            "{=taom_troop_trait_unsteady}Unsteadies: {CHANCE}% of his charges and blows from the saddle shake a man on foot. He loses up to {MORALE} morale, and for {SECONDS} s he fears {FEAR}% more and his melee blows are {MELEE}% weaker",
+            rows["taom_troop_trait_unsteady"]);
         Assert.AreEqual(
             "{=taom_troop_trait_wheels}Knockdown: wheels at speed have a {CHANCE}% chance to floor a man beside the cart",
             rows["taom_troop_trait_wheels"]);

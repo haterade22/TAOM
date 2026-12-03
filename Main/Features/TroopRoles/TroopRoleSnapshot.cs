@@ -48,7 +48,7 @@ public sealed class TroopRoleSnapshot
     /// <summary>Times a troop's stagger resistance changed the threshold a blow was judged against.</summary>
     public long StaggerResisted { get; set; }
 
-    /// <summary>Dread pulses whose drain on a target a fear resistance scaled.</summary>
+    /// <summary>Fear drains that a fear resistance scaled: dread pulses, abilities, suppress, demoralize and unsteady.</summary>
     public long FearResisted { get; set; }
 
     /// <summary>True when some culture in the data has a sway row (#1652 slices 5 and 6): the sway line skips with "no-sway" otherwise.</summary>
@@ -273,6 +273,21 @@ public sealed class TroopRoleSnapshot
 
     /// <summary>The most any mount lost, in percent of its speed.</summary>
     public float SlowMax { get; set; }
+
+    /// <summary>Rolls drawn for a rider's unsteady trait (#1719).</summary>
+    public long ChargedRolls { get; set; }
+
+    /// <summary>Unsteady rolls that won, counted before the post: a full inbox is in it.</summary>
+    public long ChargedWon { get; set; }
+
+    /// <summary>Men Unsteadied on the main thread.</summary>
+    public long ChargedShaken { get; set; }
+
+    /// <summary>Total morale taken by Unsteadied hits.</summary>
+    public double ChargedMorale { get; set; }
+
+    /// <summary>Melee blows dealt weaker by an Unsteadied attacker.</summary>
+    public long ChargedWeaker { get; set; }
 
     /// <summary>Suppressing missiles that the inbox took, from a body or a shield, before the main thread refused any.</summary>
     public long SuppressArrows { get; set; }

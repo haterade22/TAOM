@@ -43,6 +43,10 @@ public class RoleEffectSlowTests
 
         public bool AreEnemies(FakeAgent attacker, FakeAgent victim) => !Friends.Contains(victim);
 
+        public bool IsPlayer(FakeAgent agent) => false;
+
+        public bool CanUnsteady(FakeAgent agent) => true;
+
         public float HealthOf(FakeAgent agent) => 100f;
 
         public void SetHealth(FakeAgent agent, float health)

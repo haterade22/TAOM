@@ -10534,7 +10534,7 @@
     <string id="taom_siege_rations" text="Siege rations" />
     <string id="taom_siege_forage" text="Siege foraging" />
     <string id="taom_troop_roles_mcm_effects" text="Enable Role Effects" />
-    <string id="taom_troop_roles_mcm_effects_hint" text="Some troops leave an effect on the men they hit. Berserkers make them bleed, the points of spears, pikes, crossbow bolts and marksmen's arrows puncture them, and shock infantry and crossbowmen dent their armour for every attacker. Archers and crossbowmen drain the morale of the men they shoot, but not of men with shields in a shield wall, and orcs, goblins and Uruks drain it with their melee blows. Spearmen, pikemen and skirmishers slow the mount of a rider they hit. Each hit adds to the effect up to a limit, and it ends a few seconds after the last hit. A shock infantryman with a mace can also knock a man down. So can the wheels of a chariot at speed, and you are no exception on foot. Your career adds an effect to your own hits and a smaller one to those of your party's soldiers. Enemies do the same to you: you bleed, your armour is dented and your mount is slowed, and your screen shows each effect while it lasts. Only your morale is safe. Poisoned arrows belong to the troop roles and act with this option off too. Takes effect in the next battle." />
+    <string id="taom_troop_roles_mcm_effects_hint" text="Some troops leave an effect on the men they hit. Berserkers make them bleed, the points of spears, pikes, crossbow bolts and marksmen's arrows puncture them, and shock infantry and crossbowmen dent their armour for every attacker. Archers and crossbowmen drain the morale of the men they shoot, but not of men with shields in a shield wall, and orcs, goblins and Uruks drain it with their melee blows. Spearmen, pikemen and skirmishers slow the mount of a rider they hit. Each hit adds to the effect up to a limit, and it ends a few seconds after the last hit. Riders can unsteady a man on foot when they charge him or strike him from the saddle: for a few seconds he fears more and hits weaker. A shock infantryman with a mace can also knock a man down. So can the wheels of a chariot at speed, and you are no exception on foot. Your career adds an effect to your own hits and a smaller one to those of your party's soldiers. Enemies do the same to you: you bleed, your armour is dented, your mount is slowed and a charge leaves you unsteadied, and your screen shows each effect while it lasts. Only your morale is safe. Poisoned arrows belong to the troop roles and act with this option off too. Takes effect in the next battle." />
     <string id="taom_troop_trait_bleed" text="Bleeding wounds: each melee hit costs the man {STEP} health a second for {SECONDS} s, and more hits raise it to {CAP} a second" />
     <string id="taom_troop_trait_sunder" text="Dents armour: each melee or missile hit takes {STEP}% of the man's armour for {SECONDS} s, and more hits raise it to {CAP}%. Every attacker gains by it" />
     <string id="taom_troop_trait_stun" text="Stun: a {PERCENT}% chance that a hard hit with a mace or a hammer knocks a man down" />
@@ -10546,14 +10546,17 @@
     <string id="taom_effect_bar_name_poison" text="Poisoned" />
     <string id="taom_effect_bar_name_sunder" text="Armour dented" />
     <string id="taom_effect_bar_name_slow" text="Mount slowed" />
+    <string id="taom_effect_bar_name_unsteady" text="Unsteadied" />
     <string id="taom_effect_bar_strength_dps" text="{VALUE} health a second" />
     <string id="taom_effect_bar_strength_sunder" text="{VALUE}% less armour" />
     <string id="taom_effect_bar_strength_slow" text="{VALUE}% slower" />
+    <string id="taom_effect_bar_strength_unsteady" text="{VALUE}% weaker blows" />
     <string id="taom_effect_bar_seconds" text="{SECONDS} s" />
     <string id="taom_effect_bar_msg_bleed" text="You are bleeding" />
     <string id="taom_effect_bar_msg_poison" text="You are poisoned" />
     <string id="taom_effect_bar_msg_sunder" text="Your armour is dented" />
     <string id="taom_effect_bar_msg_slow" text="Your mount is slowed" />
+    <string id="taom_effect_bar_msg_unsteady" text="You are unsteadied" />
     <string id="taom_troop_trait_shield_wall" text="Shield wall: {PERCENT}% less damage from missiles while his formation is in the shield wall" />
     <string id="taom_troop_trait_slow" text="Slows mounts: each hit that wounds a rider or his mount takes {STEP}% of the mount's speed for {SECONDS} s, up to {CAP}% in all. It shows when riders pass through or ride away" />
     <string id="taom_faction_anduin_vale_bonus_2" text="+50% walls against AI armies, the people eat 50% less in a siege, homeland only (Last Stronghold)" />
@@ -10631,6 +10634,7 @@
     <string id="taom_mcm_group_battle_size" text="Battle Size" />
     <string id="taom_mcm_NativeAgentCapacity" text="Host Size Limit" />
     <string id="taom_mcm_NativeAgentCapacity_hint" text="The most people the game engine can hold in one battle. The game's own limit is 2,040. A higher value makes TAOM change that limit in the engine when the game starts, in single player only; it stays at 2,040 in multiplayer and when a co-op mod is enabled. On its own it adds no troops: the battle size option and reinforcements decide how many fight. Each battle needs more memory for the limit alone: about 17 MB more at 4,080, 34 MB at 6,120, 51 MB at 8,160, 85 MB at 12,240, 119 MB at 16,320 and 153 MB at 20,400, and every soldier in the battle needs more. A battle with many thousands of soldiers also needs much more processor time: it can run slowly or stutter, even on a fast computer. Keep the Skeleton Buffer Guard option on: without it, a few thousand soldiers in view can freeze the battle. If the game was updated and TAOM has no data for the new engine, the limit stays at 2,040 and the TAOM log says why. Takes effect at the next launch. Default Off." />
+    <string id="taom_troop_trait_unsteady" text="Unsteadies: {CHANCE}% of his charges and blows from the saddle shake a man on foot. He loses up to {MORALE} morale, and for {SECONDS} s he fears {FEAR}% more and his melee blows are {MELEE}% weaker" />
   </strings>
 
 </base>

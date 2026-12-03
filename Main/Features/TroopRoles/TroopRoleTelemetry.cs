@@ -94,7 +94,10 @@ public sealed class TroopRoleTelemetry
         Punctures,
         PunctureBolts,
         CareerHits,
-        Last = CareerHits,
+        ChargedRolls,
+        ChargedWon,
+        ChargedWeaker,
+        Last = ChargedWeaker,
     }
 
     /// <summary>The key of this mission's check lines: each battle writes its own.</summary>
@@ -219,6 +222,17 @@ public sealed class TroopRoleTelemetry
     /// <summary>A hit that a career's share adds to went into the effect inbox (#1690 slice 5): the hero's own or a soldier's of his party. Counts hits the inbox took, as <see cref="CountSuppressed"/> does.</summary>
     public void CountCareerHit() => Count(Counter.CareerHits);
 
+    /// <summary>A roll drawn for a rider's unsteady trait (#1719), and whether it won.</summary>
+    public void CountChargedRoll(bool won)
+    {
+        Count(Counter.ChargedRolls);
+        if (won)
+            Count(Counter.ChargedWon);
+    }
+
+    /// <summary>A melee blow whose damage an Unsteadied attacker dealt weaker (#1719).</summary>
+    public void CountChargedWeaker() => Count(Counter.ChargedWeaker);
+
     /// <summary>A stun roll (#1690): whether it won, and whether the blow was also hard enough to knock the man down.</summary>
     public void CountStunRoll(bool won, bool stunned)
     {
@@ -245,7 +259,7 @@ public sealed class TroopRoleTelemetry
     /// <summary>A troop's stagger resistance changed the threshold the engine read for a blow (#1652 slice 4).</summary>
     public void CountStaggerResist() => Count(Counter.StaggerResisted);
 
-    /// <summary>A troop's fear resistance changed a dread pulse's factor for a target, so the drain was scaled (#1652 slice 4). The drain may then be zero for another reason.</summary>
+    /// <summary>A troop's fear resistance scaled one fear drain on him: a dread pulse, an ability, suppress, demoralize or unsteady (#1652 slice 4, every fear since #1719). The drain may then be zero for another reason.</summary>
     public void CountFear() => Count(Counter.FearResisted);
 
     public void CountWardRoll(bool warded)
@@ -412,6 +426,9 @@ public sealed class TroopRoleTelemetry
             Punctures = Read(Counter.Punctures),
             PunctureBolts = Read(Counter.PunctureBolts),
             CareerHits = Read(Counter.CareerHits),
+            ChargedRolls = Read(Counter.ChargedRolls),
+            ChargedWon = Read(Counter.ChargedWon),
+            ChargedWeaker = Read(Counter.ChargedWeaker),
             EffectSlowestMs = Interlocked.Read(ref _effectSlowestTicks) * 1000.0 / Stopwatch.Frequency,
             EffectTotalMs = Interlocked.Read(ref _effectTotalTicks) * 1000.0 / Stopwatch.Frequency,
             MarksmanPasses = Read(Counter.Marksman),

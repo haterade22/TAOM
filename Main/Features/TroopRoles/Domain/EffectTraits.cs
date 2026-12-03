@@ -54,6 +54,20 @@ public static class EffectLimits
     public const float WheelsLengthMax = 10f;
 
     public const float WheelsDamageMax = 50f;
+
+    /// <summary>Limits after the merge for a rider's unsteady trait (#1719).</summary>
+    public const float UnsteadyChanceMax = 0.5f;
+
+    public const float UnsteadyMoraleMax = 10f;
+
+    public const float UnsteadyFearPercentMax = 50f;
+
+    public const float UnsteadyMeleePercentMax = 20f;
+
+    public const float UnsteadyMaxSeconds = 15f;
+
+    /// <summary>Calm seconds after Unsteadied ends during which nobody can unsteady the man again.</summary>
+    public const float UnsteadyCalmSeconds = 4f;
 }
 
 /// <summary>What kind of hit entered the effect inbox: a melee blow, a missile that wounded, or a missile a shield stopped.</summary>
@@ -96,6 +110,31 @@ public sealed class StunTrait
     public float Chance { get; }
 
     public ulong WeaponClassMask { get; }
+}
+
+/// <summary>
+/// A rider's trait that shakes a man on foot on a wounding horse charge or melee blow from the saddle (#1719): instant morale loss once, then extra fear and weaker melee blows for <see cref="Seconds"/>.
+/// </summary>
+public sealed class UnsteadyTrait
+{
+    public UnsteadyTrait(float chance, float morale, float fearPercent, float meleePercent, float seconds)
+    {
+        Chance = chance;
+        Morale = morale;
+        FearPercent = fearPercent;
+        MeleePercent = meleePercent;
+        Seconds = seconds;
+    }
+
+    public float Chance { get; }
+
+    public float Morale { get; }
+
+    public float FearPercent { get; }
+
+    public float MeleePercent { get; }
+
+    public float Seconds { get; }
 }
 
 /// <summary>

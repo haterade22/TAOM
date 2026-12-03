@@ -60,7 +60,7 @@ public class TroopRoleResolver
             if (_configProvider.GetConfig().Careers.HasRows)
                 return true;
             foreach (var set in AllSets(_configProvider.GetConfig()))
-                if (set.Bleed != null || set.Puncture != null || set.Sunder != null || set.Stun != null || set.Suppress != null || set.Demoralize != null || set.Slow != null || set.Wheels != null)
+                if (set.Bleed != null || set.Puncture != null || set.Sunder != null || set.Stun != null || set.Suppress != null || set.Demoralize != null || set.Slow != null || set.Wheels != null || set.Unsteady != null)
                     return true;
             return false;
         }

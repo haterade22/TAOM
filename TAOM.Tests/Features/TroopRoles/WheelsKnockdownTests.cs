@@ -10,12 +10,12 @@ using TAOM.Core.Domain;
 using TAOM.Core.Infrastructure;
 using TAOM.Core.Logging;
 using TAOM.Features.CareerSystem.Abilities;
+using TAOM.Features.CareerSystem.Hooks;
 using TAOM.Features.CombatMechanics;
 using TAOM.Features.CoopInterop;
 using TAOM.Features.CoopInterop.Missions;
 using TAOM.Features.CultureDoctrine.Hooks;
 using TAOM.Features.DreadAura;
-using TAOM.Features.DreadAura.Hooks;
 using TAOM.Features.Stamina.Hooks;
 using TAOM.Features.TrollSkills;
 using TAOM.Features.TroopRoles;
@@ -740,7 +740,7 @@ public class WheelsKnockdownTests
         StringAssert.Contains(module, "ShouldShrugOffBlow(");
         StringAssert.Contains(module, "CareerTroopHooks.KnockDownResistance(careers.Value, victim, RaceAbilityHooks.KnockDownResistance(victim, 1f))");
 
-        var previous = (TroopRoleHooks.Runtime, StaminaHooks.RoleMultipliers, StaminaHooks.RegenBoost, DreadFearHooks.FearFactorOf, SpawnAssignmentHooks.Runtime, FormationRoutingHooks.FunctionOf);
+        var previous = (TroopRoleHooks.Runtime, StaminaHooks.RoleMultipliers, StaminaHooks.RegenBoost, CareerTroopHooks.VictimFearFactor, SpawnAssignmentHooks.Runtime, FormationRoutingHooks.FunctionOf);
         try
         {
             using var container = new Container();
@@ -767,7 +767,7 @@ public class WheelsKnockdownTests
         }
         finally
         {
-            (TroopRoleHooks.Runtime, StaminaHooks.RoleMultipliers, StaminaHooks.RegenBoost, DreadFearHooks.FearFactorOf, SpawnAssignmentHooks.Runtime, FormationRoutingHooks.FunctionOf) = previous;
+            (TroopRoleHooks.Runtime, StaminaHooks.RoleMultipliers, StaminaHooks.RegenBoost, CareerTroopHooks.VictimFearFactor, SpawnAssignmentHooks.Runtime, FormationRoutingHooks.FunctionOf) = previous;
         }
     }
 }

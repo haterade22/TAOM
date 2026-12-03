@@ -7,6 +7,7 @@ using TAOM.Core.Domain;
 using TAOM.Core.Infrastructure;
 using TAOM.Core.Logging;
 using TAOM.Features.CareerSystem.Abilities;
+using TAOM.Features.CareerSystem.Hooks;
 using TAOM.Features.CombatMechanics;
 using TAOM.Features.CoopInterop;
 using TAOM.Features.CoopInterop.Missions;
@@ -82,6 +83,7 @@ public class TroopRolesWiringTests
             TroopRoleHooks.Runtime = previous;
             SpawnAssignmentHooks.Runtime = null;
             FormationRoutingHooks.FunctionOf = null;
+            CareerTroopHooks.VictimFearFactor = null;
         }
     }
 
@@ -116,6 +118,7 @@ public class TroopRolesWiringTests
             StaminaHooks.RoleMultipliers = previousHook;
             SpawnAssignmentHooks.Runtime = null;
             FormationRoutingHooks.FunctionOf = null;
+            CareerTroopHooks.VictimFearFactor = null;
         }
     }
 

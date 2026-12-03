@@ -60,17 +60,34 @@ public static partial class TroopRoleHooks
     }
 
     /// <summary>
-    /// What the dread pulse multiplies its drain on this target by: one for a troop with no fear resistance and while the gate is shut, else one less his percent,
-    /// held to 0 to 2. Dread Aura reaches it through <c>DreadFearHooks.FearFactorOf</c>, which this feature's module sets, so that feature names no type of this one.
+    /// What every fear drain of TAOM multiplies its drain on <paramref name="agent"/> by: his role's fear factor (<see cref="FearFactor(BasicCharacterObject?)"/>)
+    /// times his Unsteadied share when shaken, one while the gate is shut. Wired into <c>CareerTroopHooks.VictimFearFactor</c> by <see cref="TroopRolesModule"/>,
+    /// so CareerSystem and DreadAura name no type of this feature.
     /// Vanilla's per-death morale loss is not scaled: the engine's morale model cannot tell a loss from a gain at that seam (docs/features/dread-aura.md).
     /// </summary>
+    public static float FearFactor(Agent? agent)
+    {
+        var runtime = Runtime;
+        if (runtime == null || !runtime.Live || agent == null)
+            return 1f;
+        var role = FearFactor(agent.Character);
+        var unsteady = runtime.EffectsLive ? runtime.Service.UnsteadyFearFactor(runtime.Effects.UnsteadyFearOf(agent.Index, agent)) : 1f;
+        return role * unsteady;
+    }
+
+    /// <summary>The role's own fear factor for <paramref name="character"/>: one while the gate is shut or with no fear resistance, else one less his percent, held to 0 to 2.</summary>
     public static float FearFactor(BasicCharacterObject? character)
     {
         var runtime = Runtime;
-        var shock = runtime == null || !runtime.Live ? null : runtime.ProfileOf(character).Traits.ShockResist;
+        return runtime == null || !runtime.Live ? 1f : FearFactorOf(runtime, character);
+    }
+
+    private static float FearFactorOf(TroopRoleRuntime runtime, BasicCharacterObject? character)
+    {
+        var shock = runtime.ProfileOf(character).Traits.ShockResist;
         if (shock == null)
             return 1f;
-        var factor = runtime!.Service.FearFactor(shock.FearPercent);
+        var factor = runtime.Service.FearFactor(shock.FearPercent);
         if (factor != 1f)
             runtime.Telemetry.CountFear();
         return factor;

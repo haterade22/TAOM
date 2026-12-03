@@ -13,6 +13,12 @@ public interface IRoleEffectWorld<in TAgent>
     /// <summary>True when the two fight on sides that are at war: a blow that strays into a friend leaves nothing on him.</summary>
     bool AreEnemies(TAgent attacker, TAgent victim);
 
+    /// <summary>True for this peer's own player agent, who has no morale to ask or write.</summary>
+    bool IsPlayer(TAgent agent);
+
+    /// <summary>True when the agent can be Unsteadied: on foot, not a mount and not of function beast.</summary>
+    bool CanUnsteady(TAgent agent);
+
     float HealthOf(TAgent agent);
 
     /// <summary>Writes the health through the engine's own setter: no blow, no hit reaction, no kill credit.</summary>
@@ -46,7 +52,7 @@ public interface IRoleEffectWorld<in TAgent>
 /// The effects a hit leaves on its victim (#1690, docs/features/role-effects.md): a bleed, dents in his armour that every attacker then hits through, a drain on his morale, and a slow on his mount. The engine's
 /// hit callback runs on a thread native chooses, so it only <see cref="Post"/>s into a small inbox under a lock. <see cref="Frame"/>, on the main thread, takes each bleed and each drain
 /// once a second (<see cref="PaidStacks{TAgent}"/>), then moves the hits into the stacks, so a hit never takes the place of what its man still owes, and last has the speed of slowed mounts
-/// built again (<see cref="SlowStacks{TAgent}"/>). Everything is allocated once per process (about 3.6 MB) and emptied by <see cref="Clear"/> at the mission's end. A frame costs one clock write, a few reads and one pass each over the men who bleed, the men who are shaken and the mounts that are slowed.
+/// built again (<see cref="SlowStacks{TAgent}"/>). Everything is allocated once per process (about 4.4 MB) and emptied by <see cref="Clear"/> at the mission's end. A frame costs one clock write, a few reads and one pass each over the men who bleed, the men who are shaken and the mounts that are slowed.
 /// </summary>
 public sealed class RoleEffectStore<TAgent>
     where TAgent : class
@@ -58,6 +64,7 @@ public sealed class RoleEffectStore<TAgent>
     private readonly MoraleStacks<TAgent> _fears = new MoraleStacks<TAgent>();
     private readonly EffectStackTable<TAgent> _sunders = new EffectStackTable<TAgent>();
     private readonly SlowStacks<TAgent> _slows = new SlowStacks<TAgent>();
+    private readonly UnsteadyTable<TAgent> _unsteady = new UnsteadyTable<TAgent>();
     private readonly Hit[] _inbox = new Hit[InboxSize];
     private readonly Hit[] _drained = new Hit[InboxSize];
     private readonly object _gate = new object();
@@ -129,19 +136,25 @@ public sealed class RoleEffectStore<TAgent>
     /// <summary>The most any mount lost, in percent of its speed.</summary>
     public float MaxSlow => _slows.Strongest;
 
+    /// <summary>Men Unsteadied this mission.</summary>
+    public long UnsteadyShaken { get; private set; }
+
+    /// <summary>Total morale taken by Unsteadied hits this mission, after each man's rank, race, career and role.</summary>
+    public double UnsteadyMoraleTaken { get; private set; }
+
     /// <summary>True after <see cref="StandDown"/>, until the next <see cref="Clear"/>.</summary>
     public bool StoodDown => _stoodDown;
 
     /// <summary>
-    /// A hit that leaves a bleed, a dent, a drain on the morale or several of them on <paramref name="agent"/>, or a <paramref name="slow"/> on his <paramref name="mount"/>. For a hit on the mount the agent is
+    /// A hit that leaves a bleed, a dent, a drain on the morale, an <paramref name="unsteady"/> or several of them on <paramref name="agent"/>, or a <paramref name="slow"/> on his <paramref name="mount"/>. For a hit on the mount the agent is
     /// its rider and only the slow is given. Any thread; one lock around a few stores, no engine call. False, and nothing kept, for a hit that
     /// leaves nothing, no agent, an index the tables cannot hold, a store that stood down, and a full inbox (which counts as dropped).
     /// </summary>
-    public bool Post(TAgent attacker, TAgent agent, int index, StackTrait? bleed, StackTrait? sunder, StackTrait? morale = null, StackTrait? slow = null, TAgent? mount = null, int mountIndex = -1, EffectHitKind kind = EffectHitKind.Melee)
+    public bool Post(TAgent attacker, TAgent agent, int index, StackTrait? bleed, StackTrait? sunder, StackTrait? morale = null, StackTrait? slow = null, TAgent? mount = null, int mountIndex = -1, EffectHitKind kind = EffectHitKind.Melee, UnsteadyTrait? unsteady = null)
     {
         if (mount == null || (uint)mountIndex >= EffectStackTable<TAgent>.Slots)
             slow = null;
-        if ((bleed == null && sunder == null && morale == null && slow == null) || attacker == null || agent == null || (uint)index >= EffectStackTable<TAgent>.Slots || _stoodDown)
+        if ((bleed == null && sunder == null && morale == null && slow == null && unsteady == null) || attacker == null || agent == null || (uint)index >= EffectStackTable<TAgent>.Slots || _stoodDown)
             return false;
         lock (_gate)
         {
@@ -150,7 +163,7 @@ public sealed class RoleEffectStore<TAgent>
                 Interlocked.Increment(ref _dropped);
                 return false;
             }
-            _inbox[_pending] = new Hit(attacker, agent, index, bleed, sunder, morale, slow, mount, mountIndex, kind);
+            _inbox[_pending] = new Hit(attacker, agent, index, bleed, sunder, morale, slow, mount, mountIndex, kind, unsteady);
             Volatile.Write(ref _pending, _pending + 1);
         }
         Interlocked.Increment(ref _hits);
@@ -162,6 +175,15 @@ public sealed class RoleEffectStore<TAgent>
 
     /// <summary>The percent of its speed this mount has lost now, zero for nearly every one. Any thread: one flag, then a lock-free read.</summary>
     public float SlowOf(int index, TAgent? mount) => _slows.Read(index, mount, Volatile.Read(ref _now));
+
+    /// <summary>True when <paramref name="agent"/> is neither shaken nor in his calm seconds now. Any thread: one flag, then a lock-free read.</summary>
+    public bool CanBeUnsteadied(int index, TAgent? agent) => !_unsteady.IsBusy(index, agent, Volatile.Read(ref _now));
+
+    /// <summary>The extra fear percent on <paramref name="agent"/> while Unsteadied now, or zero. Any thread: one flag, then a lock-free read.</summary>
+    public float UnsteadyFearOf(int index, TAgent? agent) => _unsteady.ReadFear(index, agent, Volatile.Read(ref _now));
+
+    /// <summary>The melee damage percent lost by <paramref name="agent"/> while Unsteadied now, or zero. Any thread: one flag, then a lock-free read.</summary>
+    public float UnsteadyMeleeOf(int index, TAgent? agent) => _unsteady.ReadMelee(index, agent, Volatile.Read(ref _now));
 
     /// <summary>
     /// The effects this man and the mount under him have now, for a screen. Returns how many places of <paramref name="into"/> (<see cref="HeldEffect.Kinds"/> long) it filled.
@@ -176,6 +198,8 @@ public sealed class RoleEffectStore<TAgent>
             into[count++] = new HeldEffect(HeldEffectKind.Sunder, value, left);
         if (_slows.TryHeld(mountIndex, mount, _now, out value, out left))
             into[count++] = new HeldEffect(HeldEffectKind.Slow, value, left);
+        if (_unsteady.TryHeld(index, man, _now, out value, out left))
+            into[count++] = new HeldEffect(HeldEffectKind.Unsteady, value, left);
         return count;
     }
 
@@ -209,6 +233,8 @@ public sealed class RoleEffectStore<TAgent>
         Walled = 0;
         SunderVictims = 0;
         MaxSunder = 0f;
+        UnsteadyShaken = 0;
+        UnsteadyMoraleTaken = 0d;
         _stoodDown = false;
     }
 
@@ -225,6 +251,7 @@ public sealed class RoleEffectStore<TAgent>
         _fears.Forget();
         _sunders.Clear();
         _slows.Forget();
+        _unsteady.Clear();
     }
 
     private void Drain(float now, IRoleEffectWorld<TAgent> world)
@@ -256,7 +283,34 @@ public sealed class RoleEffectStore<TAgent>
             }
             if (hit.Slow != null && world.CanSlow(hit.Mount!))
                 _slows.Add(hit.Mount!, hit.MountIndex, hit.Slow, now);
+            if (hit.Unsteady != null)
+                ApplyUnsteady(in hit, hit.Unsteady, now, world);
         }
+    }
+
+    private void ApplyUnsteady(in Hit hit, UnsteadyTrait trait, float now, IRoleEffectWorld<TAgent> world)
+    {
+        var agent = hit.Agent!;
+        if (_unsteady.IsBusy(hit.Index, agent, now) || !world.CanUnsteady(agent))
+            return;
+        if (!world.IsPlayer(agent))
+        {
+            var morale = world.MoraleOf(agent);
+            if (!(morale >= 0f))
+                return;
+            if (morale > EffectLimits.MoraleFloor && trait.Morale > 0f)
+            {
+                var loss = world.MoraleLossOf(agent, trait.Morale);
+                if (loss > 0f && !float.IsInfinity(loss))
+                {
+                    loss = Math.Min(loss, morale - EffectLimits.MoraleFloor);
+                    world.LowerMorale(agent, loss);
+                    UnsteadyMoraleTaken += loss;
+                }
+            }
+        }
+        if (_unsteady.Set(hit.Index, agent, trait.FearPercent, trait.MeleePercent, trait.Seconds, now))
+            UnsteadyShaken++;
     }
 
     private void AddSunder(in Hit hit, StackTrait trait, float now)
@@ -269,7 +323,7 @@ public sealed class RoleEffectStore<TAgent>
 
     private readonly struct Hit
     {
-        public Hit(TAgent attacker, TAgent agent, int index, StackTrait? bleed, StackTrait? sunder, StackTrait? morale, StackTrait? slow, TAgent? mount, int mountIndex, EffectHitKind kind)
+        public Hit(TAgent attacker, TAgent agent, int index, StackTrait? bleed, StackTrait? sunder, StackTrait? morale, StackTrait? slow, TAgent? mount, int mountIndex, EffectHitKind kind, UnsteadyTrait? unsteady)
         {
             Attacker = attacker;
             Agent = agent;
@@ -281,6 +335,7 @@ public sealed class RoleEffectStore<TAgent>
             Mount = mount;
             MountIndex = mountIndex;
             Kind = kind;
+            Unsteady = unsteady;
         }
 
         public TAgent? Attacker { get; }
@@ -302,5 +357,7 @@ public sealed class RoleEffectStore<TAgent>
         public int MountIndex { get; }
 
         public EffectHitKind Kind { get; }
+
+        public UnsteadyTrait? Unsteady { get; }
     }
 }
