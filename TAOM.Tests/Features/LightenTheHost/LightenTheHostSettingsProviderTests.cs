@@ -86,4 +86,24 @@ public class LightenTheHostSettingsProviderTests
             Assert.AreEqual(i, (int)order!, SettingNames[i]);
         }
     }
+
+    [TestMethod]
+    public void TrialOff_WinsOverASavedOn_AndGivesTheSavedValueBack()
+    {
+        var saved = new TaomSettings { EnableLightenTheHost = true };
+        var provider = new LightenTheHostSettingsProvider(saved);
+        Assert.IsTrue(provider.IsEnabled);
+
+        try
+        {
+            LightenTheHostSettingsProvider.TrialOff = true;
+            Assert.IsFalse(provider.IsEnabled);
+        }
+        finally
+        {
+            LightenTheHostSettingsProvider.TrialOff = false;
+        }
+
+        Assert.IsTrue(provider.IsEnabled);
+    }
 }

@@ -2,6 +2,8 @@ using System;
 using System.Linq;
 using TAOM.Core.Logging;
 using TAOM.Features.LargeBattles;
+using TAOM.Features.LightenTheHost;
+using TAOM.Features.MissionPerf;
 using TAOM.Features.SeatOfSeeing;
 using TAOM.Features.SeatOfSeeing.Domain;
 using TAOM.Features.Stamina;
@@ -31,7 +33,8 @@ internal static class CommandTrialRun
         StaminaSettingsProvider.TrialOn = StaminaTrialRows.NamedIn(options.Steps);
         TroopRoleSettingsProvider.TrialOff = RolesTrialRows.ThousandOffNamedIn(options.Steps);
         TroopRoleSettingsProvider.TrialOn = RolesTrialRows.NamedIn(options.Steps) && !TroopRoleSettingsProvider.TrialOff;
-        LargeBattlesSettingsProvider.TrialOn = RolesTrialRows.ThousandNamedIn(options.Steps) || RolesTrialRows.FullNamedIn(options.Steps);
+        LargeBattlesSettingsProvider.TrialOn = RolesTrialRows.ThousandNamedIn(options.Steps) || RolesTrialRows.FullNamedIn(options.Steps) || FarCostTrialRows.NamedIn(options.Steps);
+        LightenTheHostSettingsProvider.TrialOff = FarCostTrialRows.NamedIn(options.Steps);
     }
 
     /// <summary>The trial's own settings of the latest mission, which a step changes through the host; null until a mission asks for them.</summary>
@@ -49,6 +52,7 @@ internal static class CommandTrialRun
         TroopRoleSettingsProvider.TrialOn = false;
         TroopRoleSettingsProvider.TrialOff = false;
         LargeBattlesSettingsProvider.TrialOn = false;
+        LightenTheHostSettingsProvider.TrialOff = false;
         HumanAIComponent.FormationSpeedAdjustmentEnabled = true;
     }
 
@@ -93,5 +97,6 @@ internal static class CommandTrialRun
         TroopRoleSettingsProvider.TrialOn = false;
         TroopRoleSettingsProvider.TrialOff = false;
         LargeBattlesSettingsProvider.TrialOn = false;
+        LightenTheHostSettingsProvider.TrialOff = false;
     }
 }

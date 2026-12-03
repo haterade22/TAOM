@@ -13,8 +13,10 @@ public interface IHostGraphicsOptionsAdapter
     int Read(HostGraphicsOption option);
 
     /// <summary>
-    /// Sets every value, then applies them as the options screen does. <paramref name="persist"/> also
-    /// saves the engine's config file. False when that save failed.
+    /// Sets every value and applies them via <c>NativeOptions.Apply</c>, which always writes
+    /// <c>engine_config.txt</c> with the live values. When <paramref name="persist"/> is true, also calls
+    /// <c>NativeOptions.SaveConfig</c> and returns whether that save succeeded; when false, skips the
+    /// extra <c>SaveConfig</c> call and returns true.
     /// </summary>
     bool Write(IReadOnlyList<HostGraphicsSetting> settings, bool persist);
 }

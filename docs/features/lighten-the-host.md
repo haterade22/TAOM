@@ -43,22 +43,25 @@ override: the global option is the only lever.
 - **Lowering** (`LightenTheHostRules.Plan`): an option is lowered only when its dropdown names a level,
   its current value is readable and in range, and the current value is above that level. A value is
   never raised.
-- **State machine** (`LightenTheHostSession`, one per mission): waiting, lightened, finished. The
-  crash file is written before the first option write. The lowered values are set and applied but
-  never saved to the engine's config file.
+- **State machine** (`LightenTheHostSession`, one per mission): waiting, lightened, finished. Because
+  `NativeOptions.Apply` always writes the live values into `engine_config.txt`, the crash file is
+  written before the first option write and is what protects the player if the game ends mid-battle.
+  Lowering passes `persist: false`, skipping the extra `NativeOptions.SaveConfig` call.
 - **Restore** (`LightenTheHostRestorer`): for each lowered option, the old value is written only while
-  the option still holds the value the battle set; a third value is the player's and is kept. Then
-  `NativeOptions.SaveConfig` runs, so a lowered value that an options-screen save wrote to disk during
-  the battle is replaced, and the crash file is removed. One `[BigBattleGraphics]` line names every
-  value written and every option kept.
+  the option still holds the value the battle set; a third value is the player's and is kept. Restore
+  applies the old values and calls `NativeOptions.SaveConfig` (`persist: true`) so the lowered values
+  written to `engine_config.txt` during the battle are replaced, and removes the crash file only when
+  that save reports success. One `[BigBattleGraphics]` line names every value written and every option
+  kept.
 - **Restore paths:** `OnEndMission` (`Mission.EndMissionInternal`, Mission.cs:4653-4658, v1.5.7),
   `OnRemoveBehavior` (`Mission.OnMissionStateFinalize` removes every behavior, Mission.cs:2217-2219 and
   :4718, also when the mission never ended), turning the switch off during the battle, and an error in
   the tick. The session restores once whichever comes first.
 - **Crash recovery:** the crash file `Logs/lighten-the-host-saved.txt` holds one line per lowered
-  option (`Option before after`). On the first main menu of the next run the module restores from it
-  by the same rule, then removes it. Because the lowered values were never saved, a fresh launch
-  usually reads the old values already, and the restore writes nothing.
+  option (`Option before after`), written before the options are lowered. Because `NativeOptions.Apply`
+  (and engine shutdown) writes the lowered values into `engine_config.txt`, the crash file is what
+  protects the player after a crash or forced exit: on the first main menu of the next run the module
+  reads it, restores every option still at the lowered value, saves the config, and removes the file.
 
 ### Live apply (what was checked)
 
@@ -69,7 +72,9 @@ selector change commits through `NativeOptions.SetConfig` (`StringOptionDataVM.U
 refresh flag per option kind (OptionsVM.cs:880-940). None of the five options here has a flag, so the
 flags are all 0. Vanilla asks for a restart only for Selected Adapter and Sound Device
 (OptionsVM.cs:621-624). `NativeOptions.ApplyConfigChanges` is called by vanilla only to revert a
-display mode change (OptionsVM.cs:869, :876), so this feature does not call it. No option is
+display mode change (OptionsVM.cs:869, :876), so this feature does not call it. In v1.5.7 native code,
+both `NativeOptions.Apply` and `NativeOptions.ApplyConfigChanges` (and engine shutdown) always write
+`engine_config.txt` with the live values regardless of arguments; `SetConfig` updates memory only. No option is
 skipped.
 
 **UNVERIFIED:** whether the engine picks each new value up at once in a running battle is native

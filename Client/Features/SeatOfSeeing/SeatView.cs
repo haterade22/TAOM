@@ -32,6 +32,7 @@ public sealed class SeatView : MissionView
     private SeatKeys? _moreKeys;
     private CommandTrialScript? _trial;
     private CommandTrialHost? _trialHost;
+    private IModLogger? _logger;
     private bool _seatKeyPressed;
 
     public override void OnMissionScreenInitialize()
@@ -40,7 +41,7 @@ public sealed class SeatView : MissionView
         IModLogger? resolved = null;
         try
         {
-            var logger = resolved = IoC.Resolve<IModLogger>();
+            var logger = _logger = resolved = IoC.Resolve<IModLogger>();
             if (MissionScreen == null || Mission == null)
                 return;
 
@@ -123,6 +124,8 @@ public sealed class SeatView : MissionView
     private void EndSession()
     {
         _trial = null;
+        try { _trialHost?.FarCostRestore(); }
+        catch (Exception ex) { _logger?.LogError($"[SeatOfSeeing] far_cost restore failed on teardown: {ex}"); }
         _trialHost?.StopWatchingOrders();
         _trialHost = null;
         _moreKeys = null;
