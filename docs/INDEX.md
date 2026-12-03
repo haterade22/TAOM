@@ -163,6 +163,7 @@ Codex, Claude, Kimi and other models use the same policy and evidence records.
 - [siege-forces](features/siege-forces.md): choose which troops fight a wall battle on vanilla's Manage Troops screen; trolls start unticked (Patch102, #734)
 - [target-ladder](features/target-ladder.md): which fort an AI army attacks, retakes or relieves: rungs per move, fort production, nearest enemy fort, crown and key forts (#1688)
 - [siege-clock](features/siege-clock.md): sieges last longer: the AI assault odds count from the day the food runs out, besieged towns ration, AI besiegers forage (Patch182, Patch184, #1688)
+- [garrison-strength](features/garrison-strength.md): garrisons hold more men by the fort's rank, cost less and recruit locally, AI lords leave the men that the lower pay keeps, ideal garrisons follow rank and exposure, and no AI army holds more than a share of its realm's war parties (Patch188, #1688)
 - [postern-gate](features/postern-gate.md): a military building that cuts the troops lost breaking into or out of a siege at its fief, 50, 67 and 75 percent by level, named by culture (campaign model plus Patch108, #855)
 - [creature-siege-role](features/creature-siege-role.md): trolls skip ladders, towers and siege machines, break the gates and hold the ground behind them (no patch, #735)
 - [Mirkwood settlement kit](features/mirkwood-kit.md) covers the castle and town layouts, Blender kit and pending native siege checks.

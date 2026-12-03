@@ -192,6 +192,13 @@ public class TaomCulturalFeats
     // Abanissa
     private FeatObject _abanissaDesertSpeed;
 
+    private FeatObject _garrisonStrongWalls;
+    private FeatObject _garrisonThinRanks;
+    private FeatObject _garrisonCostly;
+    private FeatObject _garrisonHungry;
+    private FeatObject _garrisonFrugal;
+    private FeatObject _garrisonMuster;
+
     // Erebor
     public static FeatObject EreborGarrisonWageFeat => Instance._ereborGarrisonWage;
     public static FeatObject EreborProductionFeat => Instance._ereborProduction;
@@ -364,6 +371,13 @@ public class TaomCulturalFeats
     // Abanissa
     public static FeatObject AbanissaDesertSpeedFeat => Instance._abanissaDesertSpeed;
 
+    public static FeatObject GarrisonStrongWallsFeat => Instance._garrisonStrongWalls;
+    public static FeatObject GarrisonThinRanksFeat => Instance._garrisonThinRanks;
+    public static FeatObject GarrisonCostlyFeat => Instance._garrisonCostly;
+    public static FeatObject GarrisonHungryFeat => Instance._garrisonHungry;
+    public static FeatObject GarrisonFrugalFeat => Instance._garrisonFrugal;
+    public static FeatObject GarrisonMusterFeat => Instance._garrisonMuster;
+
     public static void CreateAndRegister()
     {
         _instance = new TaomCulturalFeats();
@@ -522,6 +536,13 @@ public class TaomCulturalFeats
         _dunlandVolunteerRate = Register("taom_dunland_volunteer_rate");
         _shaghanaDesertSpeed = Register("taom_shaghana_desert_speed");
         _abanissaDesertSpeed = Register("taom_abanissa_desert_speed");
+
+        _garrisonStrongWalls = Register("taom_garrison_strong_walls");
+        _garrisonThinRanks = Register("taom_garrison_thin_ranks");
+        _garrisonCostly = Register("taom_garrison_costly");
+        _garrisonHungry = Register("taom_garrison_hungry");
+        _garrisonFrugal = Register("taom_garrison_frugal");
+        _garrisonMuster = Register("taom_garrison_muster");
     }
 
     private void InitializeAll()
@@ -1104,6 +1125,31 @@ public class TaomCulturalFeats
             "{=taom_feat_aba_ds}Deep Desert Nomads",
             "{=taom_feat_aba_ds_desc}Party movement speed increased by 10% in deserts.",
             0.1f, isPositiveEffect: true, FeatObject.AdditionType.AddFactor);
+
+        _garrisonStrongWalls.Initialize(
+            "{=taom_feat_garr_sw}Strong Walls",
+            "{=taom_feat_garr_sw_desc}Garrison size limit increased by 15%.",
+            0.15f, isPositiveEffect: true, FeatObject.AdditionType.AddFactor);
+        _garrisonThinRanks.Initialize(
+            "{=taom_feat_garr_tr}Few Defenders",
+            "{=taom_feat_garr_tr_desc}Garrison size limit reduced by 15%.",
+            -0.15f, isPositiveEffect: false, FeatObject.AdditionType.AddFactor);
+        _garrisonCostly.Initialize(
+            "{=taom_feat_garr_co}Paid Guards",
+            "{=taom_feat_garr_co_desc}Garrison wages increased by 15%.",
+            0.15f, isPositiveEffect: false, FeatObject.AdditionType.AddFactor);
+        _garrisonHungry.Initialize(
+            "{=taom_feat_garr_hu}Hungry Garrisons",
+            "{=taom_feat_garr_hu_desc}Garrisons eat 25% more food.",
+            0.25f, isPositiveEffect: false, FeatObject.AdditionType.AddFactor);
+        _garrisonFrugal.Initialize(
+            "{=taom_feat_garr_fr}Lean Rations",
+            "{=taom_feat_garr_fr_desc}Garrisons eat 20% less food.",
+            -0.2f, isPositiveEffect: true, FeatObject.AdditionType.AddFactor);
+        _garrisonMuster.Initialize(
+            "{=taom_feat_garr_mu}Ready Muster",
+            "{=taom_feat_garr_mu_desc}Undermanned garrisons gain 1 more recruit a day.",
+            1f, isPositiveEffect: true, FeatObject.AdditionType.Add);
     }
 
     private static FeatObject Register(string stringId)
@@ -1247,5 +1293,11 @@ public class TaomCulturalFeats
         yield return _instance._dunlandVolunteerRate;
         yield return _instance._shaghanaDesertSpeed;
         yield return _instance._abanissaDesertSpeed;
+        yield return _instance._garrisonStrongWalls;
+        yield return _instance._garrisonThinRanks;
+        yield return _instance._garrisonCostly;
+        yield return _instance._garrisonHungry;
+        yield return _instance._garrisonFrugal;
+        yield return _instance._garrisonMuster;
     }
 }

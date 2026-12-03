@@ -16,11 +16,13 @@ Read at run time, never typed in:
   Main/_Module/ModuleData/settlement_food/settlement_food_config.json  the food divisors, store limits and base food
   Main/_Module/ModuleData/configs/siege_clock.json                      starveClock, townSiegeRation, townFoodStockBonus
   Main/_Module/ModuleData/configs/battle_balance_config.json            the realms whose garrisons eat nothing (UpkeepFreeGarrisons)
+  Main/_Module/ModuleData/configs/garrison_strength.json                the garrison size by the fort's rank (garrison_sim.py)
+  tools/sim/siege_ai/fort_tiers.json, the culture files                 the rank of each fort, and the garrison traits of its owner (garrison_sim.py)
   Modules/TAOM_Map/ModuleData/settlements.xml and the clan files        every fort, its prosperity, walls, store and Waterworks level, its realm (settlement_values.py)
 
 The model: one siege, hour by hour. The fort eats on the engine's daily tick; its garrison wounds and its morale fall while
 it starves; the besieger builds a ram and a tower and asks each hour whether to assault. The fort starts with a full store
-and its base garrison (400 in a town, 200 in a castle). The besieger is the weakest one that can still assault: 1.2 times
+and a full garrison: the size limit of its rank and its owner's traits (garrison_sim.size_limit). The besieger is the weakest one that can still assault: 1.2 times
 the defenders' power, and it never leaves, so the fort's own clock sets the end day. Left out: the besieger's food and
 cohesion, market food, policies, perks, militia buildings, the player, ranged engines, the second tower of the PrepareAssault strategy, relief armies. Every formula cites the v1.5.7 dump (Campaign/TaleWorlds.CampaignSystem) or the TAOM file it ports.
 """
@@ -33,6 +35,7 @@ from dataclasses import dataclass
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+import garrison_sim as gs  # noqa: E402
 import settlement_values as sv  # noqa: E402
 
 TOWN_END_DAY_RANGE = (35, 50)
@@ -91,10 +94,17 @@ def store_cap(fort, knobs):
     return sv.food_store(fort["castle"], fort["store_level"], knobs.cfg) + town_only(fort, knobs)[1]
 
 
+def trait_food(fort, garrison, knobs):
+    """Hungry Garrisons or Lean Rations: a line of its own on the garrison term that Waterworks does not scale (TaomSettlementFoodModel).
+    A free garrison has none."""
+    return 0.0 if fort["free_garrison"] else fort["food_trait"] * garrison / knobs.cfg["garrisonFoodDivisor"]
+
+
 def siege_food_change(fort, prosperity, garrison, knobs):
     """DefaultSettlementFoodModel.cs:43-101 under siege: no village or land food (:68-82), only the eating, scaled by
     Waterworks, less the refund of a free garrison (TaomSettlementFoodModel.CalculateTownFoodStocksChange)."""
-    return -sv.food_use(prosperity, garrison, knobs.cfg, town_only(fort, knobs)[0], fort["waterworks"], fort["free_garrison"])
+    return -sv.food_use(prosperity, garrison, knobs.cfg, town_only(fort, knobs)[0], fort["waterworks"], fort["free_garrison"]) \
+        - trait_food(fort, garrison, knobs)
 
 
 def garrison_starving(stock, food_change, fort, prosperity, knobs):
@@ -154,7 +164,7 @@ def weak_besieger(fort, mult=1.2):
 
 def simulate(fort, besieger_men, knobs, horizon_days=HORIZON_DAYS):
     """One siege, hour by hour, until the assault: the day the food ran out, the day the siege ended (each None when it did
-    not happen) and the prosperity at that time. fort: castle, prosperity, garrison, walls, store_level, waterworks, free_garrison."""
+    not happen) and the prosperity at that time. fort: castle, prosperity, garrison, walls, store_level, waterworks, free_garrison, food_trait."""
     P = fort["prosperity"]
     G = float(fort["garrison"])
     wounded = 0.0
@@ -206,24 +216,33 @@ def refill_days(fort, knobs):
     """Days to refill the store from empty at the pre-siege balance (production minus eating), None when it never fills."""
     hearths = [v["hearth"] for v in fort["villages"]]
     balance = sv.fort_food_balance(not fort["castle"], fort["prosperity"], hearths, knobs.cfg,
-                                   fort["garrison"], fort["waterworks"], fort["free_garrison"])
+                                   fort["garrison"], fort["waterworks"], fort["free_garrison"]) - trait_food(fort, fort["garrison"], knobs)
     return balance, (store_cap(fort, knobs) / balance if balance > 0 else None)
 
 
-def with_garrison(forts, scale):
-    """Every fort with its base garrison times scale (a full garrison: 400 men in a town, 200 in a castle)."""
+def with_garrison(forts, scale, garrison_knobs, facts):
+    """Every fort with its full garrison times scale, and its owner's food trait. facts: {fort id: {tier, traits}} (garrison_sim.live_realms)."""
     out = {}
     for fid, f in forts.items():
-        out[fid] = dict(f, garrison=sv.BASE_GARRISON["castle" if f["castle"] else "town"] * scale)
+        tier, traits = facts[fid]["tier"], facts[fid]["traits"]
+        out[fid] = dict(f, garrison=gs.size_limit(f["castle"], tier, garrison_knobs, traits) * scale, food_trait=traits.food)
     return out
 
 
+class DataGap(Exception):
+    """The live map lacks something that the garrison sizes need; the message holds one gap a line."""
+
+
 def load_forts(garrison_scale=1.0):
+    realms, gaps = gs.live_realms()
+    if gaps:
+        raise DataGap("\n  ".join(gaps))
     forts, clans = sv.load_settlements(), sv.load_clans()
     cultures, free = sv.load_clan_cultures(), sv.load_free_garrison_cultures()
     for f in forts.values():
         f["kingdom"], f["free_garrison"] = clans.get(f["owner"]), cultures.get(f["owner"]) in free
-    return with_garrison(forts, garrison_scale)
+    facts = {fid: fact for _, of_realm in realms.values() for fid, fact in of_realm.items()}
+    return with_garrison(forts, garrison_scale, gs.shipped(), facts)
 
 
 def named_cases(forts, knobs):
@@ -323,13 +342,17 @@ def main(argv=None):
     ap.add_argument("--town-bonus", type=non_negative, metavar="N", help="extra town store (shipped: townFoodStockBonus)")
     ap.add_argument("--ration", type=ration_value, metavar="F", help="town prosperity food use under siege, 0 to 1 (shipped: townSiegeRation)")
     args = ap.parse_args(argv)
-    missing = sv.missing_live_data()
+    missing = gs.ls.missing_data()
     if missing:
         print("ERROR: not on this machine:\n  " + "\n  ".join(missing), file=sys.stderr)
         return 2
     knobs = shipped_knobs({"garrison_div": args.garrison_div, "castle_base_food": args.castle_base_food,
                            "town_bonus": args.town_bonus, "ration": args.ration})
-    forts = load_forts(args.garrison_scale)
+    try:
+        forts = load_forts(args.garrison_scale)
+    except DataGap as gap:
+        print(f"ERROR: the map data has a gap:\n  {gap}", file=sys.stderr)
+        return 2
     if {f["castle"] for f in forts.values()} != {True, False}:
         print("ERROR: the live map has no towns or no castles, so nothing was checked", file=sys.stderr)
         return 2
