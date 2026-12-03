@@ -227,7 +227,7 @@ internal static class MissileRangeRules
         return scale;
     }
 
-    /// <summary>The least a walk advances in one step, so a rounding residue of the rhythm never stalls it at a far point of a long line.</summary>
+    /// <summary>The least a walk advances in one step, so a rounding residue of the rhythm never stalls it at a far point of a long line. A piece this short is no dash.</summary>
     private const float MinStepMetres = 1e-3f;
 
     private static int Walk(IReadOnlyList<RoutePoint> line, Func<float, float, float, float>? ground, int budget, List<RangeDash>? into, float dashMetres, float gapMetres)
@@ -253,7 +253,7 @@ internal static class MissileRangeRules
                 var inDash = phase < dashMetres;
                 var left = Math.Max((inDash ? dashMetres : period) - phase, MinStepMetres);
                 var end = Math.Min(length, along + left);
-                if (inDash && end - along > 1e-4f)
+                if (inDash && end - along > 2f * MinStepMetres)
                 {
                     into?.Add(new RangeDash(OnGround(a, b, along / length, ground!), OnGround(a, b, end / length, ground!)));
                     added++;

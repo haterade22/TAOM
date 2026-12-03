@@ -418,6 +418,7 @@ public class MarshalHoldLinePassTests
         _driver.HoldLine.Press(new[] { Company + 1 });
         Pass(0.5);
         Assert.IsTrue(MarshalFireTable.HoldOf(Company) && MarshalFireTable.HoldOf(Company + 1), "both lines are held while the callback lives");
+        MarshalFireTable.SetMode(Company, FireMode.OnWord);
         _fire.HasTouched = true;
         _fire.CallbackFaulted = true;
 
@@ -425,6 +426,33 @@ public class MarshalHoldLinePassTests
 
         Assert.IsFalse(MarshalFireTable.HoldOf(Company), "Hold the line is not left lit, and the thrower stand no longer reads it as held");
         Assert.IsFalse(MarshalFireTable.HoldOf(Company + 1));
+        Assert.AreEqual(FireMode.Free, MarshalFireTable.ModeOf(Company), "the same callback holds the archers' fire, so that mode ends with it");
+    }
+
+    [TestMethod]
+    public void PressFire_OnceTheCallbackFaulted_SetsNoMode()
+    {
+        _fire.CallbackFaulted = true;
+
+        _driver.PressFire(new[] { Company });
+        Pass(0.0);
+
+        Assert.AreEqual(FireMode.Free, MarshalFireTable.ModeOf(Company));
+        Assert.AreEqual(1, _log.Calls("skip", MarshalChecks.FireId));
+    }
+
+    [TestMethod]
+    public void Press_OnceTheCallbackFaulted_HoldsNoLine_AndSaysSoInTheLogOnly()
+    {
+        _fire.CallbackFaulted = true;
+        var passes = _log.Calls("pass", MarshalChecks.HoldId);
+        var skips = _log.Calls("skip", MarshalChecks.HoldId);
+
+        GoHeld();
+
+        Assert.IsFalse(MarshalFireTable.HoldOf(Company));
+        Assert.AreEqual(passes, _log.Calls("pass", MarshalChecks.HoldId), "no line reads hold=on for a hold nobody keeps");
+        Assert.AreEqual(skips + 1, _log.Calls("skip", MarshalChecks.HoldId));
     }
 
     [TestMethod]

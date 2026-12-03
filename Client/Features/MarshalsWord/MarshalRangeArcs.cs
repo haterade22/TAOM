@@ -122,7 +122,7 @@ internal sealed class MarshalRangeArcs
     {
         if (!_companies.TryGetValue(company, out var arc))
         {
-            arc = new CompanyArc { Company = company };
+            arc = new CompanyArc();
             _companies[company] = arc;
         }
 
@@ -199,8 +199,6 @@ internal sealed class MarshalRangeArcs
 
     private sealed class CompanyArc
     {
-        internal int Company { get; set; }
-
         internal bool Ranged { get; set; }
 
         internal int Share { get; set; }

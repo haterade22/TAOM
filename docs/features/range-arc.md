@@ -72,7 +72,7 @@ engine's own height rule agrees with the arc's.
 
 A front arc, not a ring, in short dashes (2 m, gaps of 2 m), 0.35 m wide, in TAOM's pale gold `0xFFD6B266`, chosen by Luiz (29 Nov 2026) so the
 look is TAOM's own and reads apart from the green and red of the order arrows. Each dash end lies on the probed ground. With many ranged
-companies selected the dash and the gap grow together (for example about 11 m each for eight 882 m arcs), so the arc is whole and thinner.
+companies selected the dash and the gap grow together (for example about 17 m each for eight 882 m arcs), so the arc is whole and thinner.
 
 ## Configuration
 
@@ -136,8 +136,8 @@ The soldier walk runs once every 2 s per selected company, in the mission tick (
 Laying an arc probes the ground once under the centre, four times on each of the 49 bearings, and twice per dash: 1 + 196 + 2 per dash.
 At the 2 m dash and 2 m gap a 500 m arc takes about 282 dashes, so about 765 probes, and an 882 m arc about 493 dashes, so about 1,180
 probes (each probe is two native calls). The 640 budget caps one frame: eight ranged companies take at most 8 x 197 + 2 x 640, about 2,860
-probes, where an equal-for-all cut of 640 each (the first version) could reach about 9,500. A lay runs only after a move, a turn, a range
-change or a change of the share, at most twice a second per company. A company standing still costs one front read per 0.25 s and no probe.
+probes, where an equal-for-all cut of 640 each (the first version) could reach about 9,500. A lay runs only after a move, a turn or a range
+change, at most twice a second per company, and at once when the share changes. A company standing still costs one front read per 0.25 s and no probe.
 
 ## Accepted limits
 

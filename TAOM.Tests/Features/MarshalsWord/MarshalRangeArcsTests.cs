@@ -217,6 +217,11 @@ public class MarshalRangeArcsTests
         _orders.CensusThrows.Clear();
         Show(3.5f, new[] { 1, 2 });
         Assert.IsTrue(_screen.ShownDashes.Last().Any(d => d.From.X < 300f), "the feature was not switched off: the next census lays company 1's arc");
+
+        _orders.CensusThrows.Add(1);
+        Show(6f, new[] { 1, 2 });
+        Assert.IsTrue(_screen.ShownDashes.Last().Count > 0);
+        Assert.IsTrue(_screen.ShownDashes.Last().All(d => d.From.X > 300f), "a failed read takes away the arc that already showed");
     }
 
     [DataTestMethod]
@@ -251,6 +256,21 @@ public class MarshalRangeArcsTests
         Assert.IsTrue(length > MissileRangeRules.DashMetres * 3f, "a plain split would keep the 2 m dash and cut the arc; the dash grows instead");
     }
 
+    [DataTestMethod]
+    [DataRow(2)]
+    [DataRow(4)]
+    [DataRow(8)]
+    public void Refresh_AStretchedArc_SpendsNoDashOnARoundingResidue(int companies)
+    {
+        for (var company = 0; company < companies; company++)
+            Archers(company, x: company * 10000f, range: 882f);
+
+        Show(1f, Enumerable.Range(0, companies).ToArray());
+
+        var shortest = _screen.ShownDashes.Last().Min(d => Math.Sqrt((d.To.X - d.From.X) * (d.To.X - d.From.X) + (d.To.Y - d.From.Y) * (d.To.Y - d.From.Y)));
+        Assert.IsTrue(shortest > 0.0015d, "a dash of " + shortest + " m takes a place of the share and nobody sees it");
+    }
+
     [TestMethod]
     public void Refresh_ACompanyJoiningTheShare_LaysTheOthersAgain_AndALeavingOneGivesItBack()
     {
@@ -278,7 +298,8 @@ public class MarshalRangeArcsTests
             var centre = company * 10000f;
             var own = shown.Where(d => Math.Abs(d.From.X - centre) < range * 1.2f).ToList();
             Assert.IsTrue(own.Count > 0, "company " + company + " has an arc");
-            var tolerance = 240d / own.Count + 0.5d;
+            Assert.IsTrue(own.Count <= MissileRangeRules.DashBudget / companies, "company " + company + " stays within its share: " + own.Count);
+            const double tolerance = 2.5d;
             var first = Math.Atan2(own.First().From.X - centre, own.First().From.Y) * 180d / Math.PI;
             var last = Math.Atan2(own.Last().To.X - centre, own.Last().To.Y) * 180d / Math.PI;
             Assert.IsTrue(first < -60d + tolerance, "company " + company + " arc starts at its edge: " + first);

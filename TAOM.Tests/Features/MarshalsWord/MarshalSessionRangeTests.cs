@@ -106,8 +106,12 @@ public class MarshalSessionRangeTests
 
         _session.OnScreenTick(Frame(panel: false, time: 1.4f));
         _session.OnScreenTick(Frame(panel: false, time: 1.5f));
+        var reads = _orders.CensusReads.Count;
+        _session.OnScreenTick(Frame(panel: false, time: 9f));
+        _session.OnMissionTick();
 
         CollectionAssert.AreEqual(new[] { "hide" }, _screen.DashCalls);
+        Assert.AreEqual(reads, _orders.CensusReads.Count, "a closed panel counts no soldiers");
     }
 
     [TestMethod]

@@ -63,7 +63,8 @@ the mission tick, the shot callback and the mode change.
   go on with a native-to-managed call per touched soldier for the rest of the battle. A fault of the callback itself (`OnAIInputSet` catches and
   latches `MarshalWordComponent.IsFaulted` for the process, so the callback reads `Mission.Current` once and returns when it is null or not the
   agent's own mission, instead of throwing into that latch) is not a session fault: the fire driver's next pass clears every Hold the line bit
-  and ends its run, so the panel does not stay lit and the thrower stand is not blocked by a hold nobody keeps. The finish makes no native call and forgets both debts. The other entries have no try of
+  and every archers' fire mode and ends its run, and a new press of either key only writes a skip line (`reason=callback-faulted`), so the
+  panel does not stay lit and the thrower stand is not blocked by a hold nobody keeps. The finish makes no native call and forgets both debts. The other entries have no try of
   their own: `ArraySolved`, `ArrayFault` and `MarchRequested` run inside the array prefix's try or catch, and the team-change and
   direct-order callbacks call only list work, the outcome log and a pace publication, none of which throws.
 - **Capture** (`MarshalOrderCapturePatch`, Patch141): a prefix on each of the six `OrderController` order methods. It returns true at its first
@@ -599,7 +600,7 @@ wall section; it keeps its size at the section's middle.
   Returning a soldier on a zero input is out of scope. `far=` and `max=` are facts for that reason, and the slot check judges what the clamp did: in the three newest runs the steered soldiers ended nearer 22 times and farther 5 times,
   and a line with no wounds read `far=7 wounded=0` in a fight of 5 blows to 1, so distance from the anchor is not a test of the clamp (Deviations row 31). `loose=` counts the reads beyond the slack of a soldier in the line that no replaced tick preceded, so it and `far=` share their group.
 - **A fault in the callback pays the line off.** The callback's catch latches the component off for the process. From then on `RefreshHold` and the driver act as hold off, so the mission tick gives back the flag and the firing order the
-  line took, and the table keeps saying the company is held. After the fault the key still toggles the company and says `HoldOn`, because the session never sees the fault: the player is told the line holds while no flag clears. No guard is added. A soldier whose restore throws in a fault cleanup is not retried (the cleanup tries each soldier on his own and rethrows the first failure after the rest, as the outline clear does).
+  line took, and the driver's next pass clears the hold bits and the fire modes from the table. A key pressed after the fault sets nothing and writes one skip line (`reason=callback-faulted`); the player reads no message. A soldier whose restore throws in a fault cleanup is not retried (the cleanup tries each soldier on his own and rethrows the first failure after the rest, as the outline clear does).
 - **Nothing removes the view in a live mission, and the finish pays no restore.** In TAOM's `Main`, `Client` and `Dependencies` and in the 346 cached engine types, `RemoveMissionBehavior` is reached by `Mission.OnMissionStateFinalize`
   (Mission.cs:2209-2224, every behaviour, at the mission's end) and by `DeploymentMissionController` removing itself (DeploymentMissionController.cs:80); another mod's call is not searched. The finish makes no native call by design (section 2), so a
   view removed early would leave the soldiers it disarmed as they were. No guard is added for a route with no producer.

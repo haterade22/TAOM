@@ -147,7 +147,7 @@ public class MarshalStanceRulesTests
     [TestMethod]
     public void March_TargetFarButAnotherInReach_SwitchesToTheNearestAndCharges()
     {
-        var outcome = Step(Engaged(StanceKind.MarchAndFight, 9), Foot(), 10.0, Radius, Enemy(9, 90f, 0f), Enemy(2, 0f, 30f));
+        var outcome = Step(Engaged(StanceKind.MarchAndFight, 9) with { ClearSince = 9.0 }, Foot(), 10.0, Radius, Enemy(9, 90f, 0f), Enemy(2, 0f, 30f));
 
         Assert.AreEqual(StanceState.Engaging, outcome.Entry.State);
         Assert.AreEqual(2, outcome.Entry.Target);
@@ -344,6 +344,7 @@ public class MarshalStanceRulesTests
             var outcome = Step(entry, Foot(120f, 0f), 5.0 + pass, Radius, Enemy(8, 100f, 61f), Enemy(3, 100f, 39f));
             entry = outcome.Entry;
             Assert.AreEqual(3, entry.Target, "pass " + pass);
+            Assert.AreEqual(pass == 0 ? StanceAct.Charge : StanceAct.None, outcome.Step.Act, "one charge order, then none: pass " + pass);
         }
     }
 
