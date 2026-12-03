@@ -29,9 +29,9 @@ public class TroopRoleCodeTests
 
     private static readonly Dictionary<string, string> Codes = new Dictionary<string, string>
     {
-        ["line"] = "MI", ["shock"] = "SI", ["spear"] = "SP", ["pike"] = "PK", ["shieldbearer"] = "SB", ["guard"] = "G", ["berserker"] = "B",
-        ["dual_wielder"] = "DW", ["skirmisher"] = "SK", ["bowman"] = "AR", ["longbowman"] = "LB", ["crossbowman"] = "XB", ["hybrid_archer"] = "HYA",
-        ["shock_cavalry"] = "L", ["melee_cavalry"] = "CU", ["cataphract"] = "CT", ["outrider"] = "OR", ["horse_archer"] = "HA",
+        ["line"] = "MI", ["shock"] = "SI", ["spear"] = "SP", ["pike"] = "PK", ["shieldbearer"] = "SB", ["berserker"] = "B",
+        ["dual_wielder"] = "DW", ["skirmisher"] = "SK", ["bowman"] = "AR", ["longbowman"] = "MK", ["crossbowman"] = "XB", ["hybrid_archer"] = "HYA",
+        ["shock_cavalry"] = "SC", ["melee_cavalry"] = "MC", ["outrider"] = "OR", ["horse_archer"] = "HA",
         ["mounted_skirmisher"] = "MS", ["beast_rider"] = "BR", ["beast"] = "BE", ["machinery"] = "MA", ["charioteer"] = "CH", ["support"] = "SU", ["commander"] = "CO",
         ["captain"] = "CP",
     };

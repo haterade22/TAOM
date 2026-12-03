@@ -85,9 +85,9 @@ public class TroopRoleResolverTests
     [TestMethod]
     public void Resolve_RallyAuraInBothRows_TheLargerRateWins()
     {
-        var config = OneTroop("t", TroopRoleWeight.Heavy, TroopRoleFunction.Guard);
+        var config = OneTroop("t", TroopRoleWeight.Heavy, TroopRoleFunction.Shieldbearer);
         config.Weights[TroopRoleWeight.Heavy] = new TraitSet { RallyAura = new RallyAuraRow { Radius = 20, MoralePerSecond = 3f, Ceiling = 90 } };
-        config.Functions[TroopRoleFunction.Guard] = new TraitSet { RallyAura = new RallyAuraRow { Radius = 8, MoralePerSecond = 1.5f, Ceiling = 70 } };
+        config.Functions[TroopRoleFunction.Shieldbearer] = new TraitSet { RallyAura = new RallyAuraRow { Radius = 8, MoralePerSecond = 1.5f, Ceiling = 70 } };
 
         var rally = Resolver(config).Resolve("t", null, null).Traits.Rally!;
 
@@ -99,20 +99,20 @@ public class TroopRoleResolverTests
     [TestMethod]
     public void Resolve_CultureScale_MultipliesOnlyStrengthValues()
     {
-        var config = OneTroop("t", TroopRoleWeight.Heavy, TroopRoleFunction.Guard);
+        var config = OneTroop("t", TroopRoleWeight.Heavy, TroopRoleFunction.Shieldbearer);
         config.Weights[TroopRoleWeight.Heavy] = new TraitSet
         {
             MissileWard = new ChanceRow { Chance = 0.1f },
             Stamina = new StaminaRow { Pool = 0.9f, Regen = 0.9f },
         };
-        var guard = Charge(40, 0.3f);
-        guard.MissileWard = new ChanceRow { Chance = 0.2f };
-        guard.RallyAura = new RallyAuraRow { Radius = 8, MoralePerSecond = 1.5f, Ceiling = 70 };
-        guard.WeakTo = new List<WeakToRow> { ThrustWeakness(50, "OneHandedPolearm") };
-        guard.Stamina = new StaminaRow { Pool = 1.2f, Regen = 1f };
-        config.Functions[TroopRoleFunction.Guard] = guard;
+        var shield = Charge(40, 0.3f);
+        shield.MissileWard = new ChanceRow { Chance = 0.2f };
+        shield.RallyAura = new RallyAuraRow { Radius = 8, MoralePerSecond = 1.5f, Ceiling = 70 };
+        shield.WeakTo = new List<WeakToRow> { ThrustWeakness(50, "OneHandedPolearm") };
+        shield.Stamina = new StaminaRow { Pool = 1.2f, Regen = 1f };
+        config.Functions[TroopRoleFunction.Shieldbearer] = shield;
         config.Cultures["c"] = new CultureRow { Scale = 2f };
-        config.Cultures["c"].Functions[TroopRoleFunction.Guard] = 1.5f;
+        config.Cultures["c"].Functions[TroopRoleFunction.Shieldbearer] = 1.5f;
         config.Cultures["c"].Weights[TroopRoleWeight.Heavy] = 0.5f;
 
         var traits = Resolver(config).Resolve("t", "c", null).Traits;
@@ -353,8 +353,8 @@ public class TroopRoleResolverTests
     [TestMethod]
     public void Resolve_Flags_FollowTheTraitsPresent()
     {
-        var config = OneTroop("t", TroopRoleWeight.Heavy, TroopRoleFunction.Guard);
-        config.Functions[TroopRoleFunction.Guard] = new TraitSet
+        var config = OneTroop("t", TroopRoleWeight.Heavy, TroopRoleFunction.Shieldbearer);
+        config.Functions[TroopRoleFunction.Shieldbearer] = new TraitSet
         {
             RallyAura = new RallyAuraRow { Radius = 8, MoralePerSecond = 1.5f, Ceiling = 70 },
             Stamina = new StaminaRow { Pool = 1.1f, Regen = 1f },
@@ -459,9 +459,9 @@ public class TroopRoleResolverTests
     public void Resolve_Hero_IgnoresGeneratedRowAndWeight()
     {
         var config = HeroConfig();
-        config.Troops["lord"] = new TroopRoleRow(TroopRoleWeight.Heavy, TroopRoleFunction.Guard);
+        config.Troops["lord"] = new TroopRoleRow(TroopRoleWeight.Heavy, TroopRoleFunction.Shieldbearer);
         config.Weights[TroopRoleWeight.Heavy] = Ward(0.3f);
-        config.Functions[TroopRoleFunction.Guard] = Ward(0.5f);
+        config.Functions[TroopRoleFunction.Shieldbearer] = Ward(0.5f);
 
         var profile = Resolver(config).ResolveHero("lord", null, null, isCommander: false);
 

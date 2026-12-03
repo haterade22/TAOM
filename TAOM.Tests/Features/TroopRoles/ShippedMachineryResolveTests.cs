@@ -117,7 +117,7 @@ public class ShippedMachineryResolveTests
 
         Assert.AreEqual(FormationClass.HeavyCavalry, formations.Field[TroopRoleFunction.Machinery]);
         Assert.AreEqual(FormationClass.HeavyInfantry, formations.Siege[TroopRoleFunction.Machinery]);
-        Assert.AreEqual(FormationClass.Cavalry, formations.Field[TroopRoleFunction.ShockCavalry], "the lancers left the Heavy Cavalry card for the Cavalry card");
+        Assert.AreEqual(FormationClass.Cavalry, formations.Field[TroopRoleFunction.ShockCavalry], "Shock Cavalry left the Heavy Cavalry card for the Cavalry card");
         Assert.AreEqual(formations.Siege[TroopRoleFunction.ShockCavalry], formations.Siege[TroopRoleFunction.Machinery]);
     }
 

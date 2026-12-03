@@ -107,8 +107,8 @@ public class RoleEffectHooksTests
         config.Functions[TroopRoleFunction.Spear] = new TraitSet { Resist = new ResistRow { FearPercent = 50f } };
         config.Troops["bowman"] = new TroopRoleRow(TroopRoleWeight.Medium, TroopRoleFunction.Bowman);
         config.Functions[TroopRoleFunction.Bowman] = new TraitSet { Suppress = new StackRow { Step = 1.5f, Cap = 4.5f, Seconds = 6f } };
-        config.Troops["orc"] = new TroopRoleRow(TroopRoleWeight.Medium, TroopRoleFunction.Guard);
-        config.Functions[TroopRoleFunction.Guard] = new TraitSet { Demoralize = new StackRow { Step = 1f, Cap = 4f, Seconds = 6f } };
+        config.Troops["orc"] = new TroopRoleRow(TroopRoleWeight.Medium, TroopRoleFunction.Shieldbearer);
+        config.Functions[TroopRoleFunction.Shieldbearer] = new TraitSet { Demoralize = new StackRow { Step = 1f, Cap = 4f, Seconds = 6f } };
         var runtime = new TroopRoleRuntime(Resolver(config), new TroopRoleService(), new TroopRoleSettingsProvider(settings ?? new TaomSettings()), Substitute.For<IModLogger>(),
             new TroopRoleTelemetry())
         {

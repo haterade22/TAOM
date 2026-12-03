@@ -33,10 +33,10 @@ public class ShippedConditionalRowsResolveTests
     }
 
     [DataTestMethod]
-    [DataRow("far_rhun_cataphract", "khuzait", GroundCondition.Steppe, DisplayName = "Rhun cataphract on the steppe")]
+    [DataRow("far_rhun_cataphract", "khuzait", GroundCondition.Steppe, DisplayName = "Rhun heavy shock cavalry on the steppe")]
     [DataRow("kharaghul_rider", "khuzait", GroundCondition.Steppe, DisplayName = "Rhun outrider on the steppe")]
     [DataRow("rohan_westemnet_elite_rider", "vlandia", GroundCondition.Plain, DisplayName = "Rohan outrider on the plain")]
-    [DataRow("cardolan_knight", "cardolan", GroundCondition.Plain, DisplayName = "Cardolan cuirassier on the plain")]
+    [DataRow("cardolan_knight", "cardolan", GroundCondition.Plain, DisplayName = "Cardolan melee cavalry on the plain")]
     public void Resolve_ARiderOfASpecialisedFunction_KeepsItsCulturesMeleeRow(string troopId, string culture, GroundCondition ground)
     {
         var there = Shipped().Resolve(troopId, culture, HumanRaceId, new MissionConditions(LightCondition.Day, WeatherCondition.Clear, ground, false));

@@ -100,7 +100,7 @@ public class TroopRoleResolver
             return TroopRoleProfile.None;
 
         var specialties = SpecialtiesOf(config, cultureId);
-        var roleTraits = role == null ? new TraitSet() : RoleTraits(config, role.Weight, role.Function, cultureId, specialties);
+        var roleTraits = role == null ? new TraitSet() : RoleTraits(config, role.Weight, role.Function, cultureId, specialties, role.Variants);
         if (assassin)
             roleTraits = AddMark(config, roleTraits, role?.Function, TierFactor(config, specialties.Assassin));
         var scope = new Scope(role?.Weight, role?.Function, cultureId, raceId);
@@ -167,7 +167,7 @@ public class TroopRoleResolver
         if (raceId.HasValue)
             maps.RaceTraits.TryGetValue(raceId.Value, out race);
 
-        var traits = Compose(config, maps, RoleTraits(config, null, function, cultureId, SpecialtyRow.Empty), race, new Scope(null, function, cultureId, raceId), null, in conditions);
+        var traits = Compose(config, maps, RoleTraits(config, null, function, cultureId, SpecialtyRow.Empty, Array.Empty<string>()), race, new Scope(null, function, cultureId, raceId), null, in conditions);
         return new TroopRoleProfile(true, TroopRoleWeight.Medium, function, traits, SwayOf(config, cultureId), BannerAurasOf(config, cultureId));
     }
 
@@ -227,9 +227,11 @@ public class TroopRoleResolver
 
     /// <summary>
     /// The weight row and the function row, each times the culture's scale and the factor for that row: the tier's factor when the culture names the role
-    /// in <paramref name="specialties"/> (#1670), else the culture's own multiplier, else one. A hero passes the empty row, so no tier reaches him.
+    /// in <paramref name="specialties"/> (#1670), else the culture's own multiplier, else one. A hero passes the empty row, so no tier reaches him. The troop's
+    /// <paramref name="variants"/> (#1691) are added to the function row at factor one first, so the culture's factor multiplies the sum.
     /// </summary>
-    private static TraitSet RoleTraits(TroopRolesConfig config, TroopRoleWeight? weight, TroopRoleFunction function, string? cultureId, SpecialtyRow specialties)
+    private static TraitSet RoleTraits(TroopRolesConfig config, TroopRoleWeight? weight, TroopRoleFunction function, string? cultureId, SpecialtyRow specialties,
+        IReadOnlyList<string> variants)
     {
         var scale = 1f;
         var weightFactor = 1f;
@@ -250,6 +252,10 @@ public class TroopRoleResolver
         if (weight.HasValue)
             config.Weights.TryGetValue(weight.Value, out weightRow);
         config.Functions.TryGetValue(function, out var functionRow);
+        if (variants.Count > 0 && config.FunctionVariants.TryGetValue(function, out var table))
+            foreach (var name in variants)
+                if (table.TryGetValue(name, out var variant))
+                    functionRow = TraitMerge.Combine(functionRow, 1f, variant, 1f);
         return TraitMerge.Combine(weightRow, scale * weightFactor, functionRow, scale * functionFactor);
     }
 
@@ -299,6 +305,9 @@ public class TroopRoleResolver
             yield return set;
         foreach (var set in config.Functions.Values)
             yield return set;
+        foreach (var table in config.FunctionVariants.Values)
+            foreach (var set in table.Values)
+                yield return set;
         foreach (var set in config.Races.Values)
             yield return set;
         foreach (var set in config.TraitOverrides.Values)

@@ -65,7 +65,7 @@ troop_roles_generated.json + troop_roles.json      troops/*.xml        install +
 ### The trait merge port
 
 For each troop, in the order of the roles-ranged branch's `TroopRoleResolver`: the weight row and the
-function row are combined (each scaled by its scale times the culture factor), then the assassin row
+function row (with each variant of the troop's role added at factor one first, #1691) are combined (each scaled by its scale times the culture factor), then the assassin row
 (scaled by the assassin tier factor when the data has one), then the assassin block's `rangedTraits`
 row at the same factor when the troop's function shoots (bowman, crossbowman, horse archer,
 skirmisher, hybrid archer, longbowman, mounted skirmisher), then the race row, then the troop override replaces what it names, and last each trait is
@@ -184,7 +184,7 @@ slot from an independently chosen battle set), so a troop has up to `MAX_LOADOUT
 - **Overall:** each troop against a panel, the median troop of each function.
 - **Across functions:** a round robin of the top `TOP_PER_FUNCTION` troops of each function.
 - **What a tier changes against each kind of opponent** (`tier_effect_by_opponent`): a role's traits act
-  mostly against other functions (a spear troop's bonus against riders, a line or guard troop's
+  mostly against other functions (a spear troop's bonus against riders, a line or shieldbearer troop's
   missile ward against archers, a rider's charge against foot), which the round robin inside one
   function cannot show. So each troop with a function tier, a weight tier or the assassin mark duels
   the panel twice: with its tiers and mark, and without them (the same fighter the `function_without`
@@ -578,6 +578,7 @@ prints the count and time). The view adds the duels of each tiered troop's "with
 - 2026-12-01 (#1675): the `shieldBreak` trait of Shock Infantry and Berserkers in the trait merge port and in a melee blow's shield damage.
 - 2026-12-01 (#1680): the marksman `rangePercent` of the longbowman in the trait merge port (scaled, held to 0 to 50). It changes no number of a duel: in the game it moves the AI's range and not the spread of a shot, and the calculator opens every missile troop at one range.
 - 2026-12-02 (#1690): the `bleed` and `sunder` rows in the trait merge port and in a landed melee blow (`_Blow`, `_step`), and the `stun` row in the merge port only. Shock troops kill the panel sooner by 8.6 percent on average and berserkers by 1.4 (Custom Battle; [role-effects.md](role-effects.md) "Balance").
+- 2026-12-02 (#1691): the trait merge port adds each variant of a role's generated row to the function row at factor one, before the culture factor, as the resolver does; a row with no `variants` member resolves as before.
 - 2026-12-01 (#1678, step 1): `troop_duel_fit.py` fits the constants to real battles and reports what
   they identify. For it, `PROGRESS_EFFECT`, `IMPACT_POINTS` and `CHARGE_DOT` are read when a call is
   made, and `troop_duel_fight.exchange()` gives the per-blow counts of a duel. No default and no

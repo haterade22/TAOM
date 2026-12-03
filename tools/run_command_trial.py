@@ -46,7 +46,7 @@ for the run, fields 300 orc fighters against the player's army and forces bands 
 trial"). They run beside no step of another feature. A failed taom.stamina.* check line or an [ERROR] line of the stamina feature fails every run of
 this tool, a Seat, Marshal's Word or crew run too: the stamina mission logic and its patch load in every mission.
 
-The roles steps (#1649) are not in that list either. --steps roles_outnumbered (#1652, alone, or with enter, and never beside roles_battle) fields 60 Gundabad guards and berserkers against
+The roles steps (#1649) are not in that list either. --steps roles_outnumbered (#1652, alone, or with enter, and never beside roles_battle) fields 60 Gundabad shieldbearers and berserkers against
 180 Rohirrim on foot, orders the charge, watches about 120 real seconds or until the player's side has lost 80 percent or the enemy 70, saves hud_roles_outnumbered.png and reports whether the
 team board read the player's side as outnumbered and a dynamic rule changed blows. --steps roles_battle (alone, or with enter) fields 150 Gundabad troops of every role against 150 Rohirrim,
 turns Enable Troop Roles and Role Formations For Your Troops on in memory for the run, orders the player's army to charge, watches about 150 real seconds or until a side has lost 70 percent,
@@ -192,7 +192,7 @@ SPIDER_STEPS = ("spider_gaits",)
 # held and charged. It runs only when --steps names it, beside enter and no other step.
 WARG_STEPS = ("warg_gaits",)
 # The roles steps (#1649, #1652), the step names of Main/Features/TroopRoles/RolesTrialRows.cs: roles_battle fields 150 Gundabad troops of every role against 150 Rohirrim, and
-# roles_outnumbered 60 Gundabad guards and berserkers against 180 Rohirrim on foot; each is charged and watched. They run only when --steps names one, alone or beside enter, never
+# roles_outnumbered 60 Gundabad shieldbearers and berserkers against 180 Rohirrim on foot; each is charged and watched. They run only when --steps names one, alone or beside enter, never
 # both in one battle, and turn the two Troop Roles switches on in memory for the run.
 # The brace probe (#1652 slice 10, an experiment), the last row of the same list: 40 Gundabad war-pikes hold a line against 40 Rohirrim riders, and 12 of them are armed through their AI input
 # to brace. It runs only when --steps names it, alone or beside enter, and shares a battle with no other step, the roles steps included.

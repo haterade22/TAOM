@@ -47,7 +47,7 @@ public class DynamicHooksTests
     private static TroopRolesConfig Config()
     {
         var config = OneTroop("hurt", TroopRoleWeight.Medium, TroopRoleFunction.Line);
-        config.Troops["tough"] = new TroopRoleRow(TroopRoleWeight.Medium, TroopRoleFunction.Guard);
+        config.Troops["tough"] = new TroopRoleRow(TroopRoleWeight.Medium, TroopRoleFunction.Shieldbearer);
         config.Troops["still"] = new TroopRoleRow(TroopRoleWeight.Medium, TroopRoleFunction.Shock);
         config.Troops["plain"] = new TroopRoleRow(TroopRoleWeight.Medium, TroopRoleFunction.Skirmisher);
         config.Troops["mighty"] = new TroopRoleRow(TroopRoleWeight.Medium, TroopRoleFunction.Bowman);
@@ -56,7 +56,7 @@ public class DynamicHooksTests
             new ConditionalRow(new ConditionWhen { Dynamic = new DynamicCondition(healthBelow: 0.5f) },
                 new TraitSet { Might = new MightRow { MeleePercent = 50f } }, null),
         };
-        config.FunctionConditionals[TroopRoleFunction.Guard] = new List<ConditionalRow>
+        config.FunctionConditionals[TroopRoleFunction.Shieldbearer] = new List<ConditionalRow>
         {
             new ConditionalRow(new ConditionWhen { Dynamic = new DynamicCondition(healthBelow: 0.5f) },
                 new TraitSet { Resist = new ResistRow { CutPercent = 50f } }, null),

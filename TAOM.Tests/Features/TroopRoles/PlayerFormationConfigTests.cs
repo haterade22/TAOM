@@ -166,7 +166,7 @@ public class PlayerFormationConfigTests
         Assert.AreEqual(FormationClass.HeavyCavalry, formations.Field[TroopRoleFunction.BeastRider], "a beast rider has a field row and no siege row");
         Assert.IsFalse(formations.Siege.ContainsKey(TroopRoleFunction.BeastRider), "in a siege the engine's dismounted class places a creature rider");
         Assert.IsTrue(formations.Enabled, "the shipped block is on");
-        Assert.AreEqual(22, troopFunctions.Count, "a function added to the enum needs a slot row: update this count with it");
+        Assert.AreEqual(20, troopFunctions.Count, "a function added to the enum needs a slot row: update this count with it");
 
         var noField = troopFunctions.Where(f => !formations.Field.ContainsKey(f)).ToList();
         var noSiege = troopFunctions.Where(f => !formations.Siege.ContainsKey(f)).ToList();
@@ -186,7 +186,6 @@ public class PlayerFormationConfigTests
             (TroopRoleFunction.Machinery, FormationClass.HeavyCavalry),
             (TroopRoleFunction.BeastRider, FormationClass.HeavyCavalry),
             (TroopRoleFunction.ShockCavalry, FormationClass.Cavalry),
-            (TroopRoleFunction.Cataphract, FormationClass.Cavalry),
             (TroopRoleFunction.MeleeCavalry, FormationClass.Cavalry),
             (TroopRoleFunction.Outrider, FormationClass.Cavalry),
             (TroopRoleFunction.MountedSkirmisher, FormationClass.Cavalry),

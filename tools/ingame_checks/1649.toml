@@ -117,7 +117,7 @@ absence = "not-reached"
 
 [[check]]
 id = "taom.troop-roles.rally"
-needs = "a battle with a guard, a captain or a commander near allies whose morale is under the aura's ceiling"
+needs = "a battle with a shieldbearer of tier 7 or higher, a captain or a commander near allies whose morale is under the aura's ceiling"
 reached = ['\[Check\] id=taom\.troop-roles\.rally result=(pass|fail)']
 pass = ['\[Check\] id=taom\.troop-roles\.rally result=pass sources=[1-9][0-9]* pulses=[1-9][0-9]* allies=[1-9][0-9]* morale=[0-9]+\.[0-9] slowest_ms=[0-9]+\.[0-9]{3} slowest_at=[0-9]+\.[0-9] total_ms=[0-9]+\.[0-9] first_ms=[0-9]+\.[0-9]{3} nearby=[0-9]+$']
 fail = ['\[Check\] id=taom\.troop-roles\.rally result=fail', '\[TroopRoles\] the aura pulse stands down']
@@ -149,7 +149,7 @@ absence = "not-reached"
 
 [[check]]
 id = "taom.troop-roles.nerve"
-needs = "a battle in which a side with a hold-nerve rule (Gundabad guards or berserkers) is outnumbered two to one and one of them falls to the panic floor"
+needs = "a battle in which a side with a hold-nerve rule (Gundabad shieldbearers or berserkers) is outnumbered two to one and one of them falls to the panic floor"
 reached = ['\[Check\] id=taom\.troop-roles\.nerve result=(pass|fail)']
 pass = ['\[Check\] id=taom\.troop-roles\.nerve result=pass held=[1-9][0-9]*$']
 fail = ['\[Check\] id=taom\.troop-roles\.nerve result=fail']
@@ -205,7 +205,7 @@ claim = "With the player as general, the Order of Battle screen opens with the r
 claim = "An AI Gundabad army sends its shock and berserker block ahead of the main infantry in the infantry mass tactic."
 
 [[human]]
-claim = "#1652: a heavy, guard or berserker soldier stays on his feet under blows that knock a light soldier of the same battle down."
+claim = "#1652: a heavy, shieldbearer or berserker soldier stays on his feet under blows that knock a light soldier of the same battle down."
 
 [[human]]
 claim = "#1652: an orc host that is winning or outnumbers its enemy holds, and one that loses its general wavers and does not break at once."

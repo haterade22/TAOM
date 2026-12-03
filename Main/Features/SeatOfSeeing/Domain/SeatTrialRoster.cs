@@ -45,7 +45,7 @@ internal static class SeatTrialRoster
 
     /// <summary>
     /// The player's army of the roles battle: one hundred fifty Gundabad troops that cover every role of the Gundabad rows (shock, line, pike,
-    /// berserker, guard, bowman, beast rider), weighted to shock, line and pike (<c>troops/troops_gundabad.xml</c>, roles in <c>troop_roles_generated.json</c>).
+    /// berserker, shieldbearer, bowman, beast rider), weighted to shock, line and pike (<c>troops/troops_gundabad.xml</c>, roles in <c>troop_roles_generated.json</c>).
     /// </summary>
     internal static readonly IReadOnlyList<SeatTrialGroup> RolesPlayer = new[]
     {
@@ -71,7 +71,7 @@ internal static class SeatTrialRoster
     };
 
     /// <summary>
-    /// The player's army of the outnumbered step (#1652 slice 4): sixty Gundabad troops that the shipped Last Stand entry covers, thirty guards and thirty berserkers
+    /// The player's army of the outnumbered step (#1652 slice 4): sixty Gundabad troops that the shipped Last Stand entry covers, thirty shieldbearers and thirty berserkers
     /// (<c>troops/troops_gundabad.xml</c>, roles in <c>troop_roles_generated.json</c>), both of tier seven, so the culture's never-rout rule would hold them without the hold-nerve rule
     /// and a rout (or none) in this battle shows nothing about it.
     /// </summary>

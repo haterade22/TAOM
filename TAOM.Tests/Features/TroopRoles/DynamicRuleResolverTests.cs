@@ -114,14 +114,14 @@ public class DynamicRuleResolverTests
     {
         var config = OneTroop("t", TroopRoleWeight.Heavy, TroopRoleFunction.Shock);
         config.Cultures["c"] = new CultureRow();
-        Add(config.CultureConditionals, "c", Dynamic(Might(3f), functions: TroopRoleFunction.Guard));
+        Add(config.CultureConditionals, "c", Dynamic(Might(3f), functions: TroopRoleFunction.Shieldbearer));
 
         Assert.IsFalse(Resolver(config).Resolve("t", "c", null, Night()).Traits.HasDynamic);
 
-        var guard = OneTroop("g", TroopRoleWeight.Heavy, TroopRoleFunction.Guard);
-        guard.Cultures["c"] = new CultureRow();
-        Add(guard.CultureConditionals, "c", Dynamic(Might(3f), functions: TroopRoleFunction.Guard));
-        Assert.IsTrue(Resolver(guard).Resolve("g", "c", null, Night()).Traits.HasDynamic);
+        var shield = OneTroop("g", TroopRoleWeight.Heavy, TroopRoleFunction.Shieldbearer);
+        shield.Cultures["c"] = new CultureRow();
+        Add(shield.CultureConditionals, "c", Dynamic(Might(3f), functions: TroopRoleFunction.Shieldbearer));
+        Assert.IsTrue(Resolver(shield).Resolve("g", "c", null, Night()).Traits.HasDynamic);
     }
 
     [TestMethod]

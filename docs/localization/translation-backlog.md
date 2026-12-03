@@ -671,7 +671,7 @@ Record each pending feature's module, source file, exact keys and English text, 
 | `taom_troop_tier_rare` | Rare | A tier name, the middle one (#1671; it replaces `taom_troop_tier_specialist`, shown in purple) |
 | `taom_troop_tier_legendary` | Legendary | A tier name, the highest of the three |
 | `taom_troop_tier_marker` | {TIER} role | The coloured row under "Role" on a troop's encyclopedia page, as in "Legendary role" |
-| `taom_troop_tier_row` | {TIER}: {ROLES} | A hover line on a troop page and a row on a kingdom page, as in "Legendary: Melee Infantry, Guard" |
+| `taom_troop_tier_row` | {TIER}: {ROLES} | A hover line on a troop page and a row on a kingdom page, as in "Legendary: Melee Infantry, Shieldbearer" |
 | `taom_troop_specialty_weight` | {WEIGHT} troops | A weight named as a role, as in "Rare: Heavy troops" |
 | `taom_troop_specialties_title` | Specialist roles | The heading of the section on a kingdom's encyclopedia page |
 
@@ -710,36 +710,36 @@ Record each pending feature's module, source file, exact keys and English text, 
 - English source: `Main/_Module/ModuleData/taom_module_strings.xml`.
 - Target languages: BR, CNs, CNt, DE, FR, IT, JP, KO, PL, RU, SP, TR.
 - Length: a role code sits at the top left of a troop tree card in two fixed-width holders (11 px a capital plus 2, an estimate), so a translated code should stay at one to three capitals.
-- Changed English (the key exists, its default was edited in place, so its 12 translations are stale): `taom_troop_function_line` (Line Infantry to Melee Infantry), `taom_troop_function_bowman` (Bowman to Archer), `taom_troop_function_shock_cavalry` (Shock Cavalry to Lancer), `taom_troop_function_melee_cavalry` (Melee Cavalry to Cuirassier), `taom_troop_function_machinery` (War Machine to Charioteer, then Charioteer to Machinery in #1671 slice 2, in its row above; each language file holds only its English seed row, seeded 2026-12-01, so nothing is stale), and the hints `taom_troop_roles_mcm_enabled_hint` and `taom_troop_roles_mcm_player_formations_hint`, which name the functions.
+- Changed English (the key exists, its default was edited in place, so its 12 translations are stale): `taom_troop_function_line` (Line Infantry to Melee Infantry), `taom_troop_function_bowman` (Bowman to Archer), `taom_troop_function_machinery` (War Machine to Charioteer, then Charioteer to Machinery in #1671 slice 2, in its row above; each language file holds only its English seed row, seeded 2026-12-01, so nothing is stale), and the hints `taom_troop_roles_mcm_enabled_hint` and `taom_troop_roles_mcm_player_formations_hint`, which name the functions.
+- #1691 (2026-12-02) renamed three functions: Lancer is Shock Cavalry again, Cuirassier is Melee Cavalry again and Longbowman is Marksman. It removed Guard (now Shieldbearer) and Cataphract (now Shock Cavalry) with their codes. Every language file held only the English seed of these rows, so nothing was translated and nothing is stale.
 
 | Key | English source | Context |
 | --- | --- | --- |
 | `taom_fui_troops` | Troops | The heading of a section on the kingdom selection screen, after the Difficulty line, over one row for each tier |
 | `taom_troop_function_beast_rider` | Beast Rider | A function name, as in "Medium Beast Rider" under "Role" on a troop page |
 | `taom_troop_function_outrider` | Outrider | A function name |
-| `taom_troop_function_cataphract` | Cataphract | A function name |
 | `taom_troop_function_mounted_skirmisher` | Mounted Skirmisher | A function name |
 | `taom_troop_function_pike` | Pike Infantry | A function name |
 | `taom_troop_function_shieldbearer` | Shieldbearer | A function name |
 | `taom_troop_function_dual_wielder` | Dual Wielder | A function name |
 | `taom_troop_function_hybrid_archer` | Hybrid Archer | A function name |
-| `taom_troop_function_longbowman` | Longbowman | A function name |
+| `taom_troop_function_longbowman` | Marksman | A function name: an archer with a long bow who shoots from farther away than other archers. The English was "Longbowman" until #1691 |
+| `taom_troop_function_shock_cavalry` | Shock Cavalry | A function name: riders with a lance or a spear who hit hardest in the charge. The English was "Lancer" from #1671 to #1691 |
+| `taom_troop_function_melee_cavalry` | Melee Cavalry | A function name: riders who stay in the fight with sword, axe or mace. The English was "Cuirassier" from #1671 to #1691 |
 | `taom_troop_role_code_line` | MI | The role code of Melee Infantry, a short code on a troop tree card |
 | `taom_troop_role_code_shock` | SI | The role code of Shock Infantry |
 | `taom_troop_role_code_spear` | SP | The role code of Spear Infantry |
 | `taom_troop_role_code_pike` | PK | The role code of Pike Infantry |
 | `taom_troop_role_code_shieldbearer` | SB | The role code of a Shieldbearer |
-| `taom_troop_role_code_guard` | G | The role code of a Guard |
 | `taom_troop_role_code_berserker` | B | The role code of a Berserker |
 | `taom_troop_role_code_dual_wielder` | DW | The role code of a Dual Wielder |
 | `taom_troop_role_code_skirmisher` | SK | The role code of a Skirmisher |
 | `taom_troop_role_code_bowman` | AR | The role code of an Archer |
-| `taom_troop_role_code_longbowman` | LB | The role code of a Longbowman |
+| `taom_troop_role_code_longbowman` | MK | The role code of a Marksman |
 | `taom_troop_role_code_crossbowman` | XB | The role code of a Crossbowman |
 | `taom_troop_role_code_hybrid_archer` | HYA | The role code of a Hybrid Archer |
-| `taom_troop_role_code_shock_cavalry` | L | The role code of a Lancer |
-| `taom_troop_role_code_melee_cavalry` | CU | The role code of a Cuirassier |
-| `taom_troop_role_code_cataphract` | CT | The role code of a Cataphract |
+| `taom_troop_role_code_shock_cavalry` | SC | The role code of Shock Cavalry |
+| `taom_troop_role_code_melee_cavalry` | MC | The role code of Melee Cavalry |
 | `taom_troop_role_code_outrider` | OR | The role code of an Outrider |
 | `taom_troop_role_code_horse_archer` | HA | The role code of a Horse Archer |
 | `taom_troop_role_code_mounted_skirmisher` | MS | The role code of a Mounted Skirmisher |

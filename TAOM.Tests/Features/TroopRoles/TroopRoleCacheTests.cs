@@ -133,7 +133,7 @@ public class TroopRoleCacheTests
     public void Get_ClearedWhileResolving_DoesNotStoreThePreviousMissionsProfile()
     {
         var stale = Profile(TroopRoleFunction.Captain);
-        var fresh = Profile(TroopRoleFunction.Guard);
+        var fresh = Profile(TroopRoleFunction.Shieldbearer);
         var resolves = 0;
         TroopRoleCache<Key>? cache = null;
         cache = new TroopRoleCache<Key>(k =>

@@ -237,12 +237,12 @@ public class DynamicWhenConfigTests
     }
 
     [TestMethod]
-    public void LastStand_TheWorkedEntryOnACultureRow_LoadsAndHoldsForAGuardOnlyWhileOutnumbered()
+    public void LastStand_TheWorkedEntryOnACultureRow_LoadsAndHoldsForAShieldbearerOnlyWhileOutnumbered()
     {
-        Write("{ \"cultures\": { \"c\": { \"conditional\": [ { \"when\": { \"outnumbered\": 2.0 }, \"functions\": [\"guard\"], "
+        Write("{ \"cultures\": { \"c\": { \"conditional\": [ { \"when\": { \"outnumbered\": 2.0 }, \"functions\": [\"shieldbearer\"], "
             + "\"traits\": { \"resist\": { \"cutPercent\": 15, \"piercePercent\": 15, \"bluntPercent\": 15 }, \"holdNerve\": true } } ] } } }");
         var config = _sut.GetConfig();
-        config.Troops["g"] = new TroopRoleRow(TroopRoleWeight.Medium, TroopRoleFunction.Guard);
+        config.Troops["g"] = new TroopRoleRow(TroopRoleWeight.Medium, TroopRoleFunction.Shieldbearer);
         config.Troops["s"] = new TroopRoleRow(TroopRoleWeight.Medium, TroopRoleFunction.Shock);
         var resolver = TroopRolesTestData.Resolver(config);
         var inBattle = new MissionConditions(LightCondition.Day, WeatherCondition.Clear, GroundCondition.Plain, false);
@@ -250,26 +250,26 @@ public class DynamicWhenConfigTests
         var even = new DynamicInputs(new TeamReading(true, 1.0f, 0f, 0f, false, false), default, 0f, 1f);
         var service = new TroopRoleService();
 
-        var guard = resolver.Resolve("g", "c", null, inBattle).Traits;
+        var shield = resolver.Resolve("g", "c", null, inBattle).Traits;
         var shock = resolver.Resolve("s", "c", null, inBattle).Traits;
 
         Assert.AreEqual(0, config.SkippedRows);
-        Assert.IsTrue(guard.HasDynamic);
-        Assert.IsFalse(guard.HoldsNerve, "the nerve is not unconditional");
-        Assert.IsTrue(service.HoldsNerve(guard, in outnumbered));
-        Assert.IsFalse(service.HoldsNerve(guard, in even));
-        Assert.IsFalse(shock.HasDynamic, "the entry is limited to guards");
+        Assert.IsTrue(shield.HasDynamic);
+        Assert.IsFalse(shield.HoldsNerve, "the nerve is not unconditional");
+        Assert.IsTrue(service.HoldsNerve(shield, in outnumbered));
+        Assert.IsFalse(service.HoldsNerve(shield, in even));
+        Assert.IsFalse(shock.HasDynamic, "the entry is limited to shieldbearers");
         Assert.IsFalse(service.HoldsNerve(shock, in outnumbered));
     }
 
     [TestMethod]
     public void HoldNerve_OnAnUnconditionalRow_Loads()
     {
-        Write("{ \"functions\": { \"guard\": { \"holdNerve\": true } }, \"races\": { \"orc\": { \"holdNerve\": false } } }");
+        Write("{ \"functions\": { \"shieldbearer\": { \"holdNerve\": true } }, \"races\": { \"orc\": { \"holdNerve\": false } } }");
 
         var config = _sut.GetConfig();
 
-        Assert.AreEqual(true, config.Functions[TroopRoleFunction.Guard].HoldNerve);
+        Assert.AreEqual(true, config.Functions[TroopRoleFunction.Shieldbearer].HoldNerve);
         Assert.AreEqual(false, config.Races["orc"].HoldNerve);
         Assert.AreEqual(0, config.SkippedRows);
     }
@@ -277,11 +277,11 @@ public class DynamicWhenConfigTests
     [TestMethod]
     public void HoldNerve_NotABool_SkipsTheRow()
     {
-        Write("{ \"functions\": { \"guard\": { \"holdNerve\": \"yes\" } } }");
+        Write("{ \"functions\": { \"shieldbearer\": { \"holdNerve\": \"yes\" } } }");
 
         var config = _sut.GetConfig();
 
-        Assert.IsFalse(config.Functions.ContainsKey(TroopRoleFunction.Guard));
+        Assert.IsFalse(config.Functions.ContainsKey(TroopRoleFunction.Shieldbearer));
         Assert.AreEqual(1, config.SkippedRows);
     }
 
