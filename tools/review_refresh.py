@@ -3,7 +3,7 @@
 
 A review checklist is written once, and the project goes on learning from its bugs. This tool reads every root cause
 record and lesson since the last refresh, lets a model find the defect classes the checklists miss, has the checklists
-corrected on a branch, proves them (gates, replays of known defects, an independent critic) and opens a pull request.
+corrected on a branch, proves them (gates, an independent critic, replays of known defects) and opens a pull request.
 A person merges it: no step here changes the trunk.
 
     python tools/review_refresh.py due                  is a refresh due, and why (exit 0 due, 1 not due, 2 cannot tell)
@@ -57,7 +57,7 @@ MAX_ATTEMPTS = 3
 END = r"REVIEW COMPLETE[\s*`]*\Z"  # a usage limit exits 0 with a short text: only a complete answer ends with this line
 READER_LINE, EDITOR_LINE, CRITIC_LINE = r"(?ms)^## 1\..*" + END, r"\A[\s*`#]*DONE\b", r"(?s)FINDINGS:.*" + END
 NO_HOOKS = '{"disableAllHooks": true}'
-STAGES = ("worktree", "trunk", "pack", "read", "edit", "gates", "replay", "critic", "publish")
+STAGES = ("worktree", "trunk", "pack", "read", "edit", "gates", "critic", "replay", "publish")  # the replay judges the final text
 
 
 class Stop(Exception):
@@ -103,9 +103,10 @@ class Machine:
     """Everything that leaves this process. Each member is one function, so a test can put a fake in its place."""
     today: datetime.date = field(default_factory=datetime.date.today)
 
-    def command(self, args, cwd, timeout):
+    def command(self, args, cwd, timeout, stderr=False):
         """(exit code, output) of a program; a program that does not start or a timeout is an exit code, never an exception.
-        The output is stdout; stderr is added only when the exit code is not 0, so a warning never reads as an answer."""
+        The output is stdout. stderr is added when the exit code is not 0, so that a warning never reads as an answer, and on
+        request: a gate's proof can stand there (unittest prints its summary on stderr)."""
         exe = shutil.which(args[0]) or args[0]
         try:
             proc = subprocess.Popen([exe, *args[1:]], cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, stdin=subprocess.DEVNULL,
@@ -118,7 +119,7 @@ class Machine:
         except subprocess.TimeoutExpired:
             end_tree(proc)
             return 124, f"no end after {timeout} s"
-        return proc.returncode, (out + (err if proc.returncode else b"")).decode("utf-8", "replace")
+        return proc.returncode, (out + (err if proc.returncode or stderr else b"")).decode("utf-8", "replace")
 
     def claude(self, prompt_file, cwd, model, tools, timeout, commands=(), dirs=(), edit=False, locked=(), deny=()):
         """One headless Claude run; (exit code, its final message). `locked` paths are readable and never writable."""
@@ -611,7 +612,7 @@ class Run:
     def red_gates(self) -> list:
         failed = []
         for gate in self.cfg["gate"]:
-            rc, out = self.machine.command(gate["run"], self.tree, gate.get("timeout", 3600))
+            rc, out = self.machine.command(gate["run"], self.tree, gate.get("timeout", 3600), stderr=True)
             print(f"gate {gate['name']}: exit {rc}")
             floor = gate.get("must_hold")
             if rc or (floor and not re.search(floor, out)):
@@ -634,11 +635,16 @@ class Run:
         self.gates_with_repair("edit")
 
     def stage_replay(self):
-        rows = replay(self.cfg, self.machine, self.tree, self.folder / "replay", base=f"{self.cfg['remote']}/{self.cfg['trunk']}")
+        base, folder = f"{self.cfg['remote']}/{self.cfg['trunk']}", self.cfg["review.lens_dir"]
+        rows = replay(self.cfg, self.machine, self.tree, self.folder / "replay", base=base)
         for row in rows:
             self.note(f"replay {row['case']}: old {'found' if row['old'] else 'missed'}, new {'found' if row['new'] else 'missed'}")
         if not rows:
             self.note("replay: no case covers a changed checklist, so nothing was replayed")
+        changed = {p.name for p in sorted((self.tree / folder).glob("*.md"))
+                   if p.read_text(encoding="utf-8") != show_at(self.machine, self.tree, base, f"{folder}/{p.name}")}
+        if bare := sorted(changed - {row["lens"] for row in rows}):
+            self.note(f"replay: no case covers {', '.join(bare)}, so its new text is unproved")
         worse = [row["case"] for row in rows if row["old"] and not row["new"]]
         if worse:
             raise Stop("the new checklists miss a known defect that the old ones find: " + ", ".join(worse))

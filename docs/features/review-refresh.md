@@ -51,7 +51,7 @@ Windows task "TAOM review refresh", every day at 03:20 while the maintainer is l
       yes, but the game or the Kit runs, or the claim deep-review-refresh is held ──► tomorrow
     worktree E:/repos/taom-review-refresh-<date>, branch review-refresh/<date>
     gates on the trunk (red: postponed, no model call)
-    pack ─► read ×N ─► edit ─► gates (red: back to the editor, twice) ─► replay ─► critics ─► gates
+    pack ─► read ×N ─► edit ─► gates (red: back to the editor, twice) ─► critics ─► gates ─► replay
     commit ─► push ─► pull request ─► Windows notification
   state after each stage in E:/TAOM-Review-Refresh/<date>/state.json: a stopped run goes on there, three attempts
 ```
@@ -118,6 +118,7 @@ A run that is not due takes a few seconds (one `git fetch`, one `ls-tree`, one `
 ## Changelog
 
 - 2026-12-03: first version, after the first refresh by hand.
+- 2026-12-03: three faults that Codex found when KAOE took the tool over. The tools gate looked for unittest's summary on stdout, and unittest prints it on stderr, so every run would have been postponed. The replays ran before the critic's corrections; they run last now. A changed lens without a case is named beside lenses that have one.
 - 2026-12-03: failure paths repaired after a review: repeatable publish, stops kept out of the pull request, complete-answer line, rights of the model, trunk gates first.
 
 ## GitHub Issue

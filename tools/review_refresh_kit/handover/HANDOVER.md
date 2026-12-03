@@ -135,8 +135,8 @@ read      N readers in parallel, read only ─► one report each
 edit      one editor: gates, tests and docs in the worktree, the checklists as copies in a draft folder
           code checks: only allowed files, no test or gate silenced, the size limit, a record written
 gates     your commands; red output goes back to the editor, two times at most
-replay    known defects with the old and the new checklist; a lost one stops the run
 critic    an independent reviewer (and an outside model, if you name one); findings go back once, gates run again
+replay    known defects with the old and the final checklist; a lost one stops the run
 publish   commit, push, pull request, notification; the worktree goes; a repeated call finishes what an earlier one began
 ```
 
