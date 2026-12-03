@@ -9,28 +9,28 @@ using TAOM.Core.Logging;
 namespace TAOM.Features.PartyIconScale;
 
 /// <summary>
-/// IL surgery for both <c>Patch53</c> transpilers. Rewrites the three hardcoded <c>0.3f</c> scale literals,
-/// two in <c>MobilePartyVisual.AddCharacterToPartyIcon</c> and one in
+/// IL surgery for the three <c>Patch53</c> transpilers. Rewrites the four hardcoded <c>0.3f</c> scale literals,
+/// two in <c>MobilePartyVisual.AddCharacterToPartyIcon</c>, one in <c>MobilePartyVisual.AddMountToPartyIcon</c> and one in
 /// <c>MobilePartyVisualHelper.GetHumanAgentPartyVisual</c> (since v1.5.0), into
-/// <c>call PartyIconScaleConfig.GetScale()</c> so the campaign-map party-icon figure and its mount honour
+/// <c>call PartyIconScaleConfig.GetScale()</c> so the campaign-map party-icon figure, its mount and its pack animal honour
 /// the MCM "Map Figure Scale" slider.
 /// <list type="bullet">
 ///   <item><b>People:</b> <c>ldc.r4 0.3</c> immediately before <c>callvirt AgentVisualsData::Scale</c>
 ///   (<c>.Scale(0.3f)</c>).</item>
-///   <item><b>Mount:</b> <c>ldc.r4 0.3</c> immediately before <c>mul</c>
+///   <item><b>Mount, and pack animal:</b> <c>ldc.r4 0.3</c> immediately before <c>mul</c>
 ///   (<c>.Scale(item.ScaleFactor * 0.3f)</c>).</item>
 /// </list>
-/// Both swaps are stack-neutral: <c>ldc.r4</c> and the parameterless <c>float GetScale()</c> each push one
+/// The swaps are stack-neutral: <c>ldc.r4</c> and the parameterless <c>float GetScale()</c> each push one
 /// float and pop none. The <c>ldc.r4</c> is mutated <i>in place</i> so any branch labels/exception blocks on
 /// it survive. The other <c>0.3</c> literals in the method feed animation-speed math (<c>… / 0.3f</c> =
-/// <c>div</c>) and are not matched. If either site is absent (engine refactor), the swap is skipped with a
+/// <c>div</c>) and are not matched. If a site is absent (engine refactor), the swap is skipped with a
 /// warning and vanilla <c>0.3</c> is preserved — never throw, so a category re-apply can't crash.
 /// </summary>
 internal static class PartyIconScaleTranspiler
 {
     private const string SelfDisableId = "Patch53_PartyIconScale";
 
-    // v1.5.0 split the three scale sites across TWO methods, so there are now two entry points.
+    // One entry point per patched method: v1.5.0 moved the people site out of AddCharacterToPartyIcon.
     //
     // AddCharacterToPartyIcon keeps the MOUNT site (ldc.r4 0.3 -> mul) and gained a NEW hardcoded
     // human world-frame scale (ldc.r4 0.3 -> call Mat3.ApplyScaleLocal). In v1.4.8 that frame read
@@ -75,6 +75,22 @@ internal static class PartyIconScaleTranspiler
             logger?.LogWarning(
                 "[PartyIconScale] people scale site (ldc.r4 0.3 -> callvirt Scale) not found, left vanilla");
             SelfDisables.Report(SelfDisableId, "people scale site not found");
+        }
+
+        return list;
+    }
+
+    internal static List<CodeInstruction> RewritePackAnimalSite(
+        IEnumerable<CodeInstruction> instructions, MethodInfo? getScale, IModLogger? logger)
+    {
+        var list = new List<CodeInstruction>(instructions);
+        if (!GuardGetScale(getScale, logger)) return list;
+
+        if (!TrySwapZeroPointThree(list, getScale!, NextIsMul))
+        {
+            logger?.LogWarning(
+                "[PartyIconScale] pack animal scale site (ldc.r4 0.3 -> mul) not found, left vanilla");
+            SelfDisables.Report(SelfDisableId, "pack animal scale site not found");
         }
 
         return list;

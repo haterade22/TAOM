@@ -1985,12 +1985,13 @@ public class SubModule : MBSubModuleBase
         // caravan (its component has no Leader, so vanilla would open a conversation with an
         // arbitrary troop; review round A / Codex round 1).
         TryPatchCategory("Patch73_SupplyLines");
-        // Patch53_PartyIconScale — transpiler that rewrites the two hardcoded 0.3f campaign-map scale
-        // literals in MobilePartyVisual.AddCharacterToPartyIcon (leader figure + its mount) into a call
-        // to PartyIconScaleConfig.GetScale(), so both honour the MCM "Map Figure Scale" slider
+        // Patch53_PartyIconScale: transpilers that rewrite the hardcoded 0.3f campaign-map scale literals of the
+        // leader figure, its mount and the pack animal of a caravan into a call
+        // to PartyIconScaleConfig.GetScale(), so all honour the MCM "Map Figure Scale" slider
         // (default 0.15 = half vanilla). See docs/features/party-icon-scale.md.
         Features.PartyIconScale.Hooks.Patch53_PartyIconScale.Initialize(IoC.Resolve<IModLogger>());
         Features.PartyIconScale.Hooks.Patch53_PartyIconScaleHumanVisual.Initialize(IoC.Resolve<IModLogger>());
+        Features.PartyIconScale.Hooks.Patch53_PartyIconScalePackAnimal.Initialize(IoC.Resolve<IModLogger>());
         TryPatchCategory("Patch53_PartyIconScale");
 
         // NavalTravel PARKED 2026-06-26 (#296/#120) — see the model-registration comment in OnGameStart.

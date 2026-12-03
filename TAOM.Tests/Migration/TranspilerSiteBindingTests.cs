@@ -122,6 +122,26 @@ public class TranspilerSiteBindingTests
     [TestMethod]
     [TestCategory("RequiresGameIL")]
     [TestCategory("BindingVerification")]
+    public void PartyIconScale_PackAnimalSite_StillResolves_InInstalledEngine()
+    {
+        if (!_gameLoaded) Assert.Inconclusive("Game assemblies unavailable.");
+
+        var target = Patch53_PartyIconScalePackAnimal.TargetMethod();
+        Assert.IsNotNull(target, "MobilePartyVisual.AddMountToPartyIcon did not resolve.");
+
+        var il = PatchProcessor.GetOriginalInstructions(target!).ToList();
+        var logger = Substitute.For<IModLogger>();
+        var getScale = AccessTools.Method(typeof(PartyIconScaleConfig), nameof(PartyIconScaleConfig.GetScale));
+
+        var rewritten = PartyIconScaleTranspiler.RewritePackAnimalSite(il, getScale, logger);
+
+        logger.DidNotReceive().LogWarning(Arg.Any<string>());
+        Assert.AreEqual(1, rewritten.Count(i => Equals(i.operand, getScale)));
+    }
+
+    [TestMethod]
+    [TestCategory("RequiresGameIL")]
+    [TestCategory("BindingVerification")]
     public void CastleRecruitment_AiHourlyTickGate_StillResolves_InInstalledEngine()
     {
         if (!_gameLoaded) Assert.Inconclusive("Game assemblies unavailable.");
