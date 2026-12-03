@@ -7,6 +7,7 @@ using TAOM.Client.Features.SeatOfSeeing.Trial;
 using TAOM.Composition;
 using TAOM.Core.Logging;
 using TAOM.Features.Autorun.Scenario;
+using TAOM.Features.FactionUI.Hooks;
 using TAOM.Features.FordsOfWar.Autorun;
 using TAOM.Features.FordsOfWar.Diagnostics;
 using TAOM.Features.LongDefeat;
@@ -66,6 +67,7 @@ public sealed class ClientSubModule : MBSubModuleBase
     {
         base.OnGameEnd(game);
         Features.FirstUseHints.TutorialSystemAdapter.OnGameEnd();
+        SpriteSheetPatchContext.Holds?.OnGameEnd();
         _scenarioAutorun?.GameEnded();
     }
 

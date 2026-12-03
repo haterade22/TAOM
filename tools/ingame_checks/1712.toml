@@ -1,0 +1,52 @@
+# In-game checks for #1712, read by tools/ingame_verdict.py. The [Check] lines come from
+# Main/Features/FactionUI/Resources/SpriteSheetHolds.cs through IOutcomeLog each time the
+# sheets in memory change or fail to load.
+issue = 1712
+title = "Loading pictures and banner icons load only for the screens that show them"
+fixed_in = "c5e8df993"   # trunk before the change: the manifest ships with the emitter
+logs = ["taom"]
+
+[[check]]
+id = "taom.sprite-sheets.banner-editor"
+needs = "open a banner editor (Clan screen, the banner, or character creation) and close it again"
+pass = [
+  '\[Check\] id=taom\.sprite-sheets\.banner-icons result=pass from=\S+ to=1\+2$',
+  '\[Check\] id=taom\.sprite-sheets\.banner-icons result=pass from=1\+2 to=\S+$',
+]
+fail = [
+  '\[Check\] id=taom\.sprite-sheets\.banner-icons result=fail',
+  '\[PatchApply\] (?:\S*Patch189_BannerIcon\S*) (?:FAILED|SKIPPED)',
+]
+
+[[check]]
+id = "taom.sprite-sheets.hud-sigil"
+needs = "a campaign battle with a hero who has a career, fought to its end"
+pass = [
+  '\[Check\] id=taom\.sprite-sheets\.banner-icons result=pass from=none to=[12]$',
+  '\[Check\] id=taom\.sprite-sheets\.banner-icons result=pass from=[12] to=none$',
+]
+fail = [
+  '\[Check\] id=taom\.sprite-sheets\.banner-icons result=fail',
+  '\[PatchApply\] (?:\S*Patch189_BannerIcon\S*) (?:FAILED|SKIPPED)',
+]
+
+[[check]]
+id = "taom.sprite-sheets.loading-picture"
+needs = "Themed Loading Screens off and one loading screen, then on again and one more"
+pass = [
+  '\[Check\] id=taom\.sprite-sheets\.loading-pictures result=pass from=none to=[12]$',
+  '\[Check\] id=taom\.sprite-sheets\.loading-pictures result=pass from=[12] to=none$',
+]
+fail = [
+  '\[Check\] id=taom\.sprite-sheets\.loading-pictures result=fail',
+  '\[PatchApply\] (?:\S*Patch189_LoadingPicture\S*) (?:FAILED|SKIPPED)',
+]
+
+[[human]]
+claim = "both banner editors show TAOM's icons on every page, also when the editor opens a second time"
+
+[[human]]
+claim = "the career's sigil shows in the centre of the battle HUD"
+
+[[human]]
+claim = "with Themed Loading Screens off, three loading screens in a row show a picture, not black between the bars"

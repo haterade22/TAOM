@@ -2511,6 +2511,30 @@ Vanilla (`MapEventSide.cs:431-438`) filters `party.MemberRoster.GetTroopRoster()
 
 **Binding.** `GarrisonStrengthPatchTests` (target, parameter names, category, the four readers, IL size, the call to `GarrisonWeights.Scale`, the callers of the lords' methods), `TranspilerSiteBindingTests.GarrisonKeepFactor_SwapsItsOneSite_InInstalledEngine`, `SelfDisableTranspilerSiteTests.KeepFactor_*`. **Status:** ACTIVE, not yet checked in game.
 
+## Patch189_LoadingPictures
+
+**Targets (v1.5.7, installed DLL).** Two classes in `Client/Features/FactionUI/Hooks/` (TAOM.Client), declared by `SpriteSheetsModule` at `ApplyPhase.ProcessLoad`, because the engine builds the loading window on its first application tick (`GauntletUISubModule.OnApplicationTick`). Feature: [gui-sprite-system.md](../features/gui-sprite-system.md) "Sheets on demand" (#1712).
+
+- `Patch189_LoadingPictureLoad`: a prefix on the private `void GauntletDefaultLoadingWindowManager.LoadImage(int index, out string imageName)` that gives the engine's own pick (`SpriteParts[index - 1].Name`) and skips its `PartialLoadAtIndex(index)`. Without the service, for another category (NavalDLC can override the category name) or for an index outside the list, the engine runs.
+- `Patch189_LoadingPictureShown`: a postfix on the `LoadingWindowViewModel.LoadingImageName` setter. It loads the sheet that holds the picture now set and frees the other ones. It reads the name that Patch95's prefix left, so it needs no setting: a themed painting is on no sheet, and a failed or missing painting leaves the engine's picture.
+
+**Callers.** `LoadImage` is a delegate that only `LoadingWindowViewModel` calls, in its constructor (hidden window, nothing loads) and in `SetNextGenericImage`. The engine's `UnloadImage` stays as it is: it frees a sheet before the next picture is set, and the postfix then loads what is needed. BannerlordCoop patches neither target (its installed `GameInterface.dll` of 2026-11-21: `LoadingWindow` and `EnableLoadingWindow` only); its `CoopLoadingScreen` reads `ui_loading` too, and nothing in its source (`E:/repos/BannerlordCoop`, 2026-11-12) calls it.
+
+**Cost.** Once for each loading screen. **Thread.** Main. **Faults.** `SpriteSheetHolds` catches, warns once for each category, reports failures through `IOutcomeLog`, and never throws. If the category does not apply, the engine loads both sheets by itself within two loading screens and shows its pictures, as with `AlwaysLoad`. **Dedicated server:** TAOM.Client never loads there. The prefix is ReviewedSafe in `CoopVetoClassificationTests`; the injected `_sploadingCategory` has a row in [reflection-sites.md](taleworlds-api-snapshot/reflection-sites.md). **ACTIVE**, not yet seen in game.
+
+## Patch189_BannerIcons
+
+**Targets (v1.5.7, installed DLL).** Two classes in `Client/Features/FactionUI/Hooks/`, declared by `SpriteSheetsModule` at `ApplyPhase.GameInit`, apart from the loading pictures so that a failure of one leaves the other. `OnGameInitializationFinished` runs before character creation opens: Patch7 patches the constructor of the first creation stage's view in the same hook. Not at ProcessLoad: patching the editor's constructor compiles it, and a static that needs a game would fail for the whole process ([lesson](../reviews/lessons/harmony-il.md), "A UIExtenderEx mixin compiles vanilla code at Register").
+
+- `Patch189_BannerIconScreenOpened`: a postfix on the only constructor of `SandBox.GauntletUI.BannerEditor.BannerEditorView` and on `GauntletBannerBuilderScreen.OnInitialize`. It holds both sheets of `ui_taom_bannericons` for that screen. The editor's movie loads later, in `OnTick`.
+- `Patch189_BannerIconScreenClosed`: a postfix on the `OnFinalize` of both. The sheets go with the last holder. `ClientSubModule.OnGameEnd` also calls `SpriteSheetHolds.OnGameEnd()` to drop any holder left behind when a game ends without `OnFinalize` (for example, a co-op disconnect during character creation).
+
+**Callers (scope: the type names and the literal `ui_bannericons` in every DLL of the installed game and its modules, 2026-12-03).** `BannerEditorView` is built by `GauntletBannerEditorScreen` (campaign) and `CharacterCreationBannerEditorView` (creation); both call its `OnFinalize`. The other users of `ui_bannericons` are the culture stage (a preload, draws none), the options stage (an unload) and the multiplayer lobby, which does not run with TAOM. `SpriteSheetWiringTests.TheSandBoxAndNativeGauntletUsersOfBannerIcons_AreTheKnownOnes` scans `SandBox.GauntletUI` and `TaleWorlds.MountAndBlade.GauntletUI` and fails on a new one there.
+
+**Not a patch:** the battle HUD draws the career's sigil from the same category; `MissionAgentStatusCareerMixin` holds that one sheet through `CareerSigilSheetHold`.
+
+**Cost.** Once for each opened or closed screen. **Faults.** As above; if the category does not apply, TAOM's icons are blank in the editors, and the binding gate fails on the changed target. **Dedicated server:** TAOM.Client never loads there. **ACTIVE**, not yet seen in game.
+
 ## Realms manual patches (no category)
 
 **Targets (v1.5.7):** three classes in `Main/Features/Realms/Hooks/` and `TitleEncyclopediaPagePatch` in `Client/Features/Realms/Encyclopedia/`, each applied by hand with its own Harmony id, outside any patch category, so `PatchShield` and the category list do not see them. Feature: [realms.md](../features/realms.md).

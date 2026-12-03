@@ -3258,5 +3258,64 @@ class RunCommandTests(unittest.TestCase):
         self.assertEqual(run.call_args.kwargs["cwd"], str(iv.REPO))
 
 
+class SpriteSheets1712Tests(unittest.TestCase):
+    """The real #1712 manifest reads OutcomeLog [Check] lines from SpriteSheetHolds."""
+
+    BANNER_ICONS = "taom.sprite-sheets.banner-icons"
+    LOADING = "taom.sprite-sheets.loading-pictures"
+
+    def setUp(self):
+        self.t = Tree(self)
+        self.t.real_manifest("1712.toml")
+
+    def judge(self, *lines):
+        stamp = (f"[2026-12-03 10:00:00] [INFO] [BuildStamp] TAOM=v2.0.43 build.20261203-100000Z+{GOOD} "
+                 f"TAOM.Dependencies=v2.0.43 build.20261203-095958Z+{GOOD} (pair OK)")
+        body = [f"[2026-12-03 10:05:{i:02d}] [INFO] {line}" for i, line in enumerate(lines)]
+        path = self.t.client / "Logs" / "taom_debug_2026-12-03_10-00-00.log"
+        path.write_text("\n".join([stamp] + body) + "\n", encoding="utf-8")
+        return self.t.run(["--issue", "1712"])
+
+    def test_all_three_checks_pass_from_outcome_lines(self):
+        code, out, _ = self.judge(
+            f"[Check] id={self.BANNER_ICONS} result=pass from=none to=1+2",
+            f"[Check] id={self.BANNER_ICONS} result=pass from=1+2 to=none",
+            f"[Check] id={self.BANNER_ICONS} result=pass from=none to=1",
+            f"[Check] id={self.BANNER_ICONS} result=pass from=1 to=none",
+            f"[Check] id={self.LOADING} result=pass from=none to=2",
+            f"[Check] id={self.LOADING} result=pass from=2 to=none",
+        )
+        self.assertEqual(code, 0, out)
+        for check_id in ("taom.sprite-sheets.banner-editor", "taom.sprite-sheets.hud-sigil", "taom.sprite-sheets.loading-picture"):
+            self.assertEqual(verdict_of(out, check_id), "PASS", out)
+
+    def test_a_missing_banner_sheet_fails_only_the_banner_icon_checks(self):
+        code, out, _ = self.judge(
+            f"[Check] id={self.BANNER_ICONS} result=fail reason=missing-sheets wanted=1+2 loaded=1",
+            f"[Check] id={self.LOADING} result=pass from=none to=2",
+            f"[Check] id={self.LOADING} result=pass from=2 to=none",
+        )
+        self.assertEqual(code, 1, out)
+        self.assertEqual(verdict_of(out, "taom.sprite-sheets.banner-editor"), "FAIL", out)
+        self.assertEqual(verdict_of(out, "taom.sprite-sheets.hud-sigil"), "FAIL", out)
+        self.assertEqual(verdict_of(out, "taom.sprite-sheets.loading-picture"), "PASS", out)
+
+    def test_a_patch_group_that_did_not_apply_fails_its_own_checks(self):
+        for group, failed, other in (("Patch189_BannerIcons", "hud-sigil", "loading-picture"), ("Patch189_LoadingPictures", "loading-picture", "hud-sigil")):
+            with self.subTest(group=group):
+                code, out, _ = self.judge(f"[PatchApply] {group} FAILED (Harmony stops a category at its first failing class): System.Exception: x")
+                self.assertEqual(code, 1, out)
+                self.assertEqual(verdict_of(out, "taom.sprite-sheets." + failed), "FAIL", out)
+                self.assertEqual(verdict_of(out, "taom.sprite-sheets." + other), "NOT REACHED", out)
+
+    def test_ordinary_timing_lines_alone_are_not_reached(self):
+        code, out, _ = self.judge(
+            "[FactionUI] sprite sheets of ui_taom_bannericons in memory: none -> 1+2, 14 ms",
+            "[FactionUI] sprite sheets of ui_taom_bannericons in memory: 1+2 -> none, 1 ms",
+        )
+        self.assertEqual(code, 4, out)
+        self.assertEqual(verdict_of(out, "taom.sprite-sheets.banner-editor"), "NOT REACHED", out)
+
+
 if __name__ == "__main__":
     unittest.main()
