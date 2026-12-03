@@ -1453,6 +1453,120 @@ class OverrideShapeAndMessageTests(unittest.TestCase):
         self.assertNotIn("the kit gives", stale[0])
 
 
+class PairMemberCheckTests(unittest.TestCase):
+    """A bandit culture takes its parent's morale row and banner aura as written, as it takes its specialties."""
+
+    SWAY = {"casualtyLoss": 0.6, "leaderLoss": 15}
+    AURA = [{"kind": "charge", "radius": 10, "value": 5}]
+
+    def problems(self, parent, bandit):
+        return tr.pair_member_problems({"cultures": {"c": parent, "c_raiders": bandit}}, {"c_raiders": "c"})
+
+    def test_the_same_members_on_both_sides_are_no_problem(self):
+        self.assertEqual(self.problems({"sway": self.SWAY, "bannerAura": self.AURA}, {"sway": dict(self.SWAY), "bannerAura": list(self.AURA)}), [])
+        self.assertEqual(self.problems({}, {}), [])
+
+    def test_a_member_that_differs_is_missing_or_is_extra_is_one_problem_that_names_it_and_the_parent(self):
+        for member, value, other in (("sway", self.SWAY, {"casualtyLoss": 1.6, "leaderLoss": 15}), ("bannerAura", self.AURA, [])):
+            for parent, bandit in (({member: value}, {member: other}), ({member: value}, {}), ({}, {member: value})):
+                with self.subTest(member=member, parent=parent, bandit=bandit):
+                    problems = self.problems(parent, bandit)
+                    self.assertEqual(len(problems), 1, problems)
+                    self.assertIn(f"cultures.c_raiders.{member}", problems[0])
+                    self.assertIn("parent c", problems[0])
+
+    def test_a_bandit_culture_with_no_row_is_a_problem_when_the_parent_has_the_member(self):
+        problems = tr.pair_member_problems({"cultures": {"c": {"sway": self.SWAY}}}, {"c_raiders": "c"})
+        self.assertEqual(len(problems), 1, problems)
+
+    def test_a_block_of_the_wrong_shape_is_left_to_the_other_checks(self):
+        for hand in ({}, {"cultures": []}, {"cultures": {"c": [], "c_raiders": "x"}}):
+            with self.subTest(hand=hand):
+                self.assertEqual(tr.pair_member_problems(hand, {"c_raiders": "c"}), [])
+
+    def test_every_member_but_the_two_compared_elsewhere_must_match(self):
+        cases = (("scale", 1.5, 1.2), ("functions", {"line": {"might": {"missilePercent": 5}}}, {}),
+                 ("weights", {"heavy": {"might": {"missilePercent": 5}}}, {"heavy": {}}), ("invented", 1, 2))
+        for member, value, other in cases:
+            for parent, bandit in (({member: value}, {member: other}), ({member: value}, {}), ({}, {member: value})):
+                with self.subTest(member=member, parent=parent, bandit=bandit):
+                    problems = self.problems(parent, bandit)
+                    self.assertEqual(len(problems), 1, problems)
+                    self.assertIn(f"cultures.c_raiders.{member}", problems[0])
+                    self.assertIn("parent c", problems[0])
+
+    def test_the_two_members_other_checks_compare_and_the_note_keys_are_left_out_here(self):
+        parent = {"specialties": {"line": "rare"}, "conditional": [{"functions": ["line"]}], "_note": "a"}
+        self.assertEqual(self.problems(parent, {"_note": "b", "_other": 1}), [])
+
+    def test_a_file_with_two_broken_pairs_reports_two_problems(self):
+        hand = {"cultures": {"c": {"sway": self.SWAY}, "c_raiders": {}, "d": {"scale": 2}, "d_raiders": {"scale": 3}}}
+        problems = tr.pair_member_problems(hand, {"c_raiders": "c", "d_raiders": "d"})
+        self.assertEqual(len(problems), 2, problems)
+        self.assertIn("cultures.c_raiders.sway", problems[0])
+        self.assertIn("cultures.d_raiders.scale", problems[1])
+
+    def _broken_pairs_tree(self, cultures):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        root = Path(tmp.name)
+        md = root / "md"
+        md.mkdir()
+        write_troops(md, '<NPCCharacter id="c_1" culture="Culture.c"/><NPCCharacter id="c_r1" culture="Culture.c_raiders"/>')
+        (md / "troops" / "troops_y.xml").write_text(
+            '<NPCCharacters><NPCCharacter id="d_1" culture="Culture.d"/><NPCCharacter id="d_r1" culture="Culture.d_raiders"/>'
+            "</NPCCharacters>", encoding="utf-8")
+        (md / "taom_spcultures.xml").write_text(
+            '<SPCultures><Culture id="c"/><Culture id="c_raiders" is_bandit="true"/><Culture id="d"/>'
+            '<Culture id="d_raiders" is_bandit="true"/></SPCultures>', encoding="utf-8")
+        (md / "troop_roles").mkdir()
+        roles = {t: {"weight": "light", "function": "line"} for t in ("c_1", "c_r1", "d_1", "d_r1")}
+        (md / "troop_roles" / tr.GENERATED_FILE).write_text(json.dumps({"troops": roles}), encoding="utf-8")
+        (md / "troop_roles" / "troop_roles.json").write_text(
+            json.dumps({"classifier": THRESHOLDS, "specialtyTiers": dict(TIERS), "cultures": cultures, "overrides": roles}),
+            encoding="utf-8")
+        return root, md
+
+    def _run_check(self, md, modules):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            code = tr.main(["--check", "--moduledata", str(md), "--game-modules", str(modules)])
+        return code, out.getvalue()
+
+    def test_the_check_command_fails_on_a_pair_that_differs_in_sway_alone(self):
+        root, md = self._broken_pairs_tree({"c": {"sway": self.SWAY}, "c_raiders": {}})
+        empty = root / "empty_modules"
+        empty.mkdir()
+        for modules in (empty, root / "no_such_modules"):
+            with self.subTest(modules=modules.name):
+                code, text = self._run_check(md, modules)
+                self.assertEqual(code, 1, text)
+                self.assertIn("PROBLEM cultures.c_raiders.sway: a bandit culture carries the sway of its parent c", text)
+
+    def test_the_check_command_reports_each_of_two_broken_pairs(self):
+        root, md = self._broken_pairs_tree({"c": {"sway": self.SWAY}, "c_raiders": {}, "d": {"scale": 2}, "d_raiders": {"scale": 3}})
+        code, text = self._run_check(md, root / "no_such_modules")
+        self.assertEqual(code, 1, text)
+        self.assertIn("PROBLEM cultures.c_raiders.sway", text)
+        self.assertIn("PROBLEM cultures.d_raiders.scale", text)
+
+    def test_the_repo_specialty_check_still_reports_a_broken_pair_when_the_roles_file_is_missing(self):
+        _, md = self._broken_pairs_tree({"c": {"sway": self.SWAY}, "c_raiders": {}})
+        hand = json.loads((md / "troop_roles" / "troop_roles.json").read_text(encoding="utf-8"))
+        problems = tr.repo_specialty_problems(md, hand, None)
+        self.assertTrue(any("cultures.c_raiders.sway" in p for p in problems), problems)
+
+    def test_the_repo_pairs_carry_the_same_members(self):
+        md = tr.MODULEDATA_DIR
+        hand = tr.load_hand_file()
+        generated = json.loads((md / tr.ROLES_DIR / tr.GENERATED_FILE).read_text(encoding="utf-8"))["troops"]
+        parents = tr.bandit_parents(md, tr.troop_cultures(md), generated)
+        self.assertGreaterEqual(len(parents), 8, "no pair found would pass")
+        self.assertEqual(tr.pair_member_problems(hand, parents), [])
+        hand["cultures"]["erebor_warriors"].pop("sway")
+        self.assertIn("cultures.erebor_warriors.sway", "\n".join(tr.repo_specialty_problems(md, hand, generated)))
+
+
 class ConditionalFilterCheckTests(unittest.TestCase):
     """The conditional filter check of --check (#1671): a culture's conditional row that names a function reaches the
     troops of the functions specialised from it, or the troops lose the row with no sign."""
