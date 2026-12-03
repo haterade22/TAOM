@@ -103,6 +103,9 @@ entries it did not print.
 outside the repository, work across areas, the result of a teardown or of an adopted practice, a standing correction
 of the maintainer. A technique for the files of one area of the repository stays one line in that area's path rule
 (ADR-011, routing item 3). An entry never repeats a line that a rule or a trap sheet already holds.
+CLAUDE.md "Where new knowledge goes" names this route in its item 5, and item 7 sends a lesson that is a technique
+there. The maintainer ordered that line on 2026-12-02. It shares item 5 because other files name items of the list by
+number, and a new item would have moved items 6 to 8.
 
 ## The ladder
 
