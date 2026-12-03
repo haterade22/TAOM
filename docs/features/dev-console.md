@@ -1,6 +1,6 @@
 ﻿# Dev Console (`taom.*` commands)
 
-**Status:** Phase 0 (shared contract) built 2026-07-31 (#369, successor to #365). In-game discovery gate PASSED 2026-08-23 (log: "Console discovery PROVEN: the engine registered all 25 taom.* commands", vanilla control present); 29 commands as of 2026-09-04, adding `taom.service_status` / `taom.rescue_service` to the `taom.time_status` / `taom.rescue_time` pair; **33 as of 2026-09-06**, one of them `taom.print_marriages` (#542); `taom.career_perks` added 2026-09-17 (#613). Recount with `grep -rhoE 'CommandLineArgumentFunction\("[a-z_]+", ?"taom"\)' --include=*.cs Main | sort -u | wc -l` rather than by hand. Gate mechanics: [The launch gate](#the-launch-gate).
+**Status:** Phase 0 (shared contract) built 2026-07-31 (#369, successor to #365). In-game discovery gate PASSED 2026-08-23 (log: "Console discovery PROVEN: the engine registered all 25 taom.* commands", vanilla control present); 29 commands as of 2026-09-04, adding `taom.service_status` / `taom.rescue_service` to the `taom.time_status` / `taom.rescue_time` pair; **33 as of 2026-09-06**, one of them `taom.print_marriages` (#542); `taom.career_perks` added 2026-09-17 (#613). Recount with `grep -rhoE 'CommandLineArgumentFunction\("[a-z_]+", ?"taom"\)' --include=*.cs Main Client | sort -u | wc -l` rather than by hand. Gate mechanics: [The launch gate](#the-launch-gate).
 
 ## Overview
 
@@ -375,6 +375,7 @@ A feature doc pairs these commands with the observable result that proves each s
 | `taom.realm_atlas_rebuild` | B | campaign | A restart. Draws the parchment map again on the next frame that needs it; also retries a build that failed |
 | `taom.realm_atlas_tint <paper> [ink]` | B | campaign | A rebuild per guess. Redraws the parchment map in another paper colour and, if given, ink colour, until the game restarts |
 | `taom.realm_atlas_fade <start> <full>` | B | campaign | A rebuild per guess. Moves where the parchment map fades in, as fractions of the furthest zoom, until the game restarts |
+| `taom.start_map_tour [plan file \| stop]` | B | campaign | Flying over the map with a frame counter. The [Map Tour](map-tour.md) (#1709): stops time, moves the camera over the plan's places (with no plan, the main party's place) and logs the frame and processor time with the settlements' models shown and hidden. `stop` ends it and the models are back; time stays stopped. Refused outside single player |
 | `taom.damage_agent <amount> [name]` | B | mission | HP attrition and death thresholds. **Cannot test shrug-off / unstoppable** — a synthetic blow bypasses the hit path those models run on |
 | `taom.requeue_settlement <settlement>` | B | campaign | A siege plus a day's wait to re-check #333. Refuses settlements with no existing record, so it verifies a timer rather than arming one |
 | `taom.print_race_offsets [avatar\|image]` | A | anywhere | Every configured per-race framing offset, plus which race the on-screen tableau is showing |
@@ -485,6 +486,8 @@ output text are verified in game only.
 
 ## Changelog
 
+- **2026-12-03** (#1709): Added `taom.start_map_tour` (Tier B, campaign gate), the first command in `TAOM.Client.dll`. The discovery audit now
+  asks for the commands of both assemblies (`ClientComposition.LoadedTaomAssemblies`), and the recount command reads `Client` too.
 - **2026-11-17** (#1434): `taom.audit_settlement_entrances` adds the terrain and path checks vanilla's
   distance cache applies. The island check alone passed the unreachable entrances in Silas He's
   report; the first run found 14 and the entrances were moved in `scene.xscene` and `settlements.xml`. Paths join entrances into groups, and only the largest group counts as the main map.

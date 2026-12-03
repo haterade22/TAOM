@@ -6367,3 +6367,11 @@ measurement gave the right gate.
 **Prevent:** Before a probe judges a value, list every writer between the file and the place where it is read, and write the test data as it is after the last one. Take the other inputs out with a call that holds them, not with arithmetic that predicts them.
 
 **Source:** [rca-mesh-probe-levels-2026-12-03.md](../rca-mesh-probe-levels-2026-12-03.md), #1676.
+
+### A value that is set some frames before it is used has other writers in between (2026-12-03)
+
+**Why missed:** The map tour set the camera's tilt and zoom and then let the camera fly for seconds. The engine lines were read for the moment of the call. During the flight the engine raises both when a hill is in the way and never takes them back, so most places would have been measured from a wrong view. The same day the level probe had the same fault with a distance level.
+
+**Prevent:** For each value that a tool sets and uses later, list who writes it in the frames between. Take the way out of it (a jump, a lock, a limit of 0), and print the value that was there when the measurement ran. The fake of the engine must be able to arrive wrong.
+
+**Source:** [rca-map-tour-2026-12-03.md](../rca-map-tour-2026-12-03.md), #1709; [rca-mesh-probe-levels-2026-12-03.md](../rca-mesh-probe-levels-2026-12-03.md), #1676.

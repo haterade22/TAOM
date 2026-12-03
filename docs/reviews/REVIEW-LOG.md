@@ -6189,3 +6189,24 @@ Report `docs/reviews/deep-review-047-fold-safe-twins-2026-11-13.md`; RCA `docs/r
 - **Lens:** 6 findings, 1 MEDIUM, 5 LOW. The text said that villagers have a pack animal, and in v1.5.7 they have none. Corrected, also in the issue.
 - **Gemini:** 7 findings in each run, MEDIUM and LOW. Fixed: the test's category and its one scale, the old counts in documents and comments.
 - **Not taken:** a guard for the case that a later engine loses the scale site (the binding test fails first), an in-game manifest for a figure's size (a look settles it), and the dead on battle sites, which keep the engine's size beside props of that size.
+
+## Review (number assigned at merge): the map camera tour (#1709), tier-1 deep review in two rounds, Gemini and Codex blind (2026-12-03)
+
+- **Scope:** `Client/Features/MapTour/`, the tour's phase of the unattended runner, `tools/run_scenario.py`, two plans, their tests and documents.
+- **Lenses:** 5 and 2. Both found the same HIGH on their own: the camera flies through hills, and the engine changes the tilt and the zoom on the way. Repaired with a jump; a simulation over the live terrain agrees.
+- **Gemini and Codex:** first round 10 points (co-op, the judge, the lock), second round on the repaired tree 9 and 5. Not taken: the identity of a thread by its start time, a wider seam for the controller's refusals.
+- **RCA:** [rca-map-tour-2026-12-03.md](rca-map-tour-2026-12-03.md).
+- **In-game owed:** the first tour (#1709, `tools/ingame_checks/1709.toml`).
+
+## Review (number assigned at merge): the mesh level tool (#1676), tier-2 deep review, Gemini and Codex blind (2026-12-03)
+
+- **Scope:** `tools/tpac_mesh_levels.py`, `tools/data/mesh_levels.json`, the colour repair in `tools/mesh_package/arrays.py` and `tpac_write_mesh.py`, their tests and the page on packages without a Kit. Input: the live mumak package, read only.
+- **Lens:** Tooling and 5 in one agent, with a reader of its own for the package. No HIGH on the packages that the tool writes; MEDIUM on undo, cloth, a cut-off package and the order of names.
+- **Gemini and Codex:** the storage byte, the backup's name, half a manifest. All 13 points were built by Gemini and run here; the output on the live package did not change by a byte.
+- **In-game owed:** the probe battle, then the install (#1676).
+
+## Review (number assigned at merge): Shadow Type for great battles (#1103), tier-2, built by Gemini, Codex and Grok blind (2026-12-03)
+
+- **Scope:** the sixth option of `Main/Features/LightenTheHost/`, its setting, texts in 13 languages, pinned counts and documents.
+- **Codex and Grok:** no fault in the code. The hint said too little about "None", the player's own choice had no test, and the test steps never switched the option on. All fixed.
+- **In-game owed:** `tools/ingame_checks/1103.toml`.
