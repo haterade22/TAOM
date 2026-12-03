@@ -2782,6 +2782,9 @@ no check at all for `--require-build ""`, and certified the set after planning h
   requested set before any filtering drops members, casefold names that come from a Windows path, test an option with
   `is not None`, and write one test per way the input can be smaller than what ships.
 - **Source:** `docs/reviews/rca-build-identity-dirty-flag-2026-09-24.md`, findings 1 to 4.
+- **Repeated 2026-12-02 (#1700):** the version gate in the same file skipped a module whose `SubModule.xml` it could
+  not read, and a documented `dotnet test` command passed with zero tests. An input a gate cannot read counts as wrong;
+  run each documented gate command once with a wrong path. `docs/reviews/rca-coop-couplings-2026-12-02.md`.
 
 ### A missing marker proves nothing unless the producer could have written it (plan 017, 2026-09-24)
 The gate read "no `.dirty` suffix" as "built from a clean tree". A DLL built at a commit whose `Directory.Build.props`
