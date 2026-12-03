@@ -12,9 +12,9 @@ namespace TAOM.Features.TroopRoles.Hooks;
 /// and while no mission has opened the gate, a call costs one static read and one volatile flag and answers the input
 /// unchanged (<see cref="TroopRoleProfile.None"/> for a profile). A hot path takes no settings read and logs nothing; while the gate
 /// is open it adds one Interlocked count per event to <see cref="TroopRoleTelemetry"/>, which the mission end turns into the check lines.
-/// The damage hooks read the engine's blow, decline the blows no trait covers (a shield-blocked blow, a fall, a horse
-/// charge), and leave the arithmetic to <see cref="TroopRoleService"/>. Blows written outside the damage model
-/// (DamageCalculated set by a creature attack, a ford, Long Defeat or a cheat) never reach these hooks.
+/// The damage hooks read the engine's blow, decline the blows no trait covers (a shield-blocked blow, a fall, and a horse
+/// charge for every trait but a war machine's ram, which ScaleDamage asks first: RamCharge), and leave the arithmetic to <see cref="TroopRoleService"/>. Blows written outside the damage model
+/// (DamageCalculated set by a creature attack, a ford, Long Defeat or a cheat) never reach these hooks outside a Fords of War match, where FordsScriptedBlows sends them through the model; a war beast's trample asks <see cref="TrampleCharge"/> itself.
 /// </summary>
 public static partial class TroopRoleHooks
 {
@@ -47,6 +47,9 @@ public static partial class TroopRoleHooks
     /// (#1652 slice 7, <see cref="AuraBoostsOf"/>) adds its percent too: one bool test per kind while no aura source of that kind exists, a few array reads otherwise.
     /// A weapon's bane against the victim's race (#1652 slice 8, <see cref="BaneOf"/>) is one more factor: one bool test while the data has no bane rule.
     /// A still spearman's set spear and a reach's non-tip percent (#1652 slice 10, <c>BlowOf</c>) are two more factors in the service, read from the same blow; a profile with neither pays nothing.
+    /// A horse charge takes its own branch (#1670 slice 3, <see cref="RamCharge"/>) before the decline, which still holds it for every other trait. A missile at a mount reads the
+    /// mount's rider's profile before the early return, because it takes the weakness of his animals even when no other trait is in play; a melee blow reads it after. The
+    /// mount's own item is read (review L5-1) only when the victim is a mount whose rider has a weakness: the weakness is a war machine's mount's, never a plain horse's.
     /// </summary>
     public static float ScaleDamage(in AttackInformation attack, in AttackCollisionData collision, float damage)
     {
@@ -54,30 +57,38 @@ public static partial class TroopRoleHooks
         if (runtime == null || !runtime.Live)
             return damage;
         runtime.Telemetry.CountCall();
+        if (collision.IsHorseCharge)
+            return RamCharge(runtime, in attack, in collision, damage);
         if (attack.IsVictimAgentNull || Declined(in collision))
             return damage;
         var attackerProfile = runtime.ProfileOf(AttackerCharacter(in attack));
         var attacker = attackerProfile.Traits;
         if (attacker.Reach != null)
             NoteReachThrust(runtime, attacker, in attack, in collision, WeaponBitOf(in attack));
-        var victim = attack.IsVictimAgentMount ? TroopTraits.None : runtime.ProfileOf(attack.VictimAgentCharacter).Traits;
+        var victimProfile = attack.IsVictimAgentMount ? TroopRoleProfile.None : runtime.ProfileOf(attack.VictimAgentCharacter);
+        var victim = victimProfile.Traits;
+        var beastProfile = attack.IsVictimAgentMount && collision.IsMissile ? runtime.ProfileOf(attack.VictimRiderAgentCharacter) : victimProfile;
+        var warMachine = attack.IsVictimAgentMount && collision.IsMissile && beastProfile.Traits.MountWeaknessPercent > 0f && runtime.IsWarMachineMount(attack.VictimAgent);
+        var mountWeak = runtime.Service.MountWeaknessPercent(beastProfile.Traits, attack.IsVictimAgentMount, collision.IsMissile, warMachine);
         var rage = RageOf(runtime, attackerProfile.Sway, in attack, in collision);
         AuraBoostsOf(runtime, in attack, out var auraMelee, out var auraCharge);
         var bane = BaneOf(runtime, in attack);
-        if (!attacker.HasAttackerTraits && !victim.HasVictimTraits && rage == 0f && auraMelee == 0f && bane == 0f)
+        if (!attacker.HasAttackerTraits && !victim.HasVictimTraits && rage == 0f && auraMelee == 0f && bane == 0f && mountWeak == 0f)
             return damage;
-        var blow = BlowOf(in attack, in collision);
+        if (attack.IsVictimAgentMount && !collision.IsMissile)
+            beastProfile = runtime.ProfileOf(attack.VictimRiderAgentCharacter);
+        var blow = BlowOf(in attack, in collision, WeaponBitOf(in attack), beastProfile.Function == TroopRoleFunction.Beast);
         DamageRules applied;
         float scaled;
         if (attacker.HasDynamic || victim.HasDynamic)
         {
             var attackerInputs = attacker.HasDynamic ? AttackerInputs(runtime, in attack, in blow) : default;
             var victimInputs = victim.HasDynamic ? VictimInputs(runtime, in attack) : default;
-            scaled = runtime.Service.ScaleDamage(attacker, victim, in blow, in attackerInputs, in victimInputs, damage, out applied, rage, auraMelee, auraCharge, bane);
+            scaled = runtime.Service.ScaleDamage(attacker, victim, in blow, in attackerInputs, in victimInputs, damage, out applied, rage, auraMelee, auraCharge, bane, mountWeak);
         }
         else
         {
-            scaled = runtime.Service.ScaleDamage(attacker, victim, in blow, damage, out applied, rage, auraMelee, auraCharge, bane);
+            scaled = runtime.Service.ScaleDamage(attacker, victim, in blow, damage, out applied, rage, auraMelee, auraCharge, bane, mountWeak);
         }
         runtime.Telemetry.CountBlow(applied, scaled != damage);
         return scaled;
@@ -213,9 +224,6 @@ public static partial class TroopRoleHooks
     private static BasicCharacterObject? AttackerCharacter(in AttackInformation attack) =>
         attack.IsAttackerAgentMount ? attack.AttackerRiderAgentCharacter : attack.AttackerAgentCharacter;
 
-    private static TroopBlow BlowOf(in AttackInformation attack, in AttackCollisionData collision) =>
-        BlowOf(in attack, in collision, WeaponBitOf(in attack));
-
     /// <summary>The attacker's weapon class as its bit, zero for a bare hand.</summary>
     private static ulong WeaponBitOf(in AttackInformation attack)
     {
@@ -229,7 +237,7 @@ public static partial class TroopRoleHooks
     /// speed along the mount's heading (MissionCombatMechanicsHelper.cs:410). The non-tip thrust is the engine's own case (MissionCombatMechanicsHelper.cs:687-695): not a hit with another bone, a
     /// thrust that missed with the tip, and (declined above) not blocked by a shield. No native call.
     /// </summary>
-    internal static TroopBlow BlowOf(in AttackInformation attack, in AttackCollisionData collision, ulong weaponClassBit)
+    internal static TroopBlow BlowOf(in AttackInformation attack, in AttackCollisionData collision, ulong weaponClassBit, bool victimIsBeast = false)
     {
         var velocity = attack.AttackerAgentMovementVelocity;
         var victim = attack.VictimAgentCharacter;
@@ -245,7 +253,8 @@ public static partial class TroopRoleHooks
             damageType: collision.DamageType,
             attackerMounted: attack.DoesAttackerHaveMountAgent,
             victimSpeed: attack.VictimAgentMovementVelocity.y,
-            nonTipThrust: thrust && !collision.ThrustTipHit && !MissionCombatMechanicsHelper.IsCollisionBoneDifferentThanWeaponAttachBone(in collision, attack.WeaponAttachBoneIndex));
+            nonTipThrust: thrust && !collision.ThrustTipHit && !MissionCombatMechanicsHelper.IsCollisionBoneDifferentThanWeaponAttachBone(in collision, attack.WeaponAttachBoneIndex),
+            victimIsBeast: victimIsBeast);
     }
 
     /// <summary>The same reading as <see cref="BlowOf"/> takes from the attack information, taken from the agent: a rider's forward speed, a man on foot's speed.</summary>

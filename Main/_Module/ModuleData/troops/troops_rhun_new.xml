@@ -3470,10 +3470,11 @@
 
     <!-- ==================== WAIN/WAINRIDER TROOP TREE ==================== -->
     <!-- Wain Youngblood (T3) -> Wain Footman -->
-    <!-- Wain Footman (T4) -> Wain Glaiveman / Wainrider Horseman -->
+    <!-- Wain Footman (T4) -> Wain Glaiveman / Wainrider Horseman / Wainrider Raider-Chariot -->
     <!-- Wain Glaiveman (T5) -> Wain Iron-Glaive (T6) -> Wain Darkhan (T7) -->
-    <!-- Wainrider Horseman (T5) -> Wainrider Cavalry (T6) -> Wainrider Khan's Chosen (T8) / Wainrider Swift-Chariot (T8) -->
-    <!-- Wainrider Swift-Chariot (T8) -> Wainrider Warlord Chariot (T9) -->
+    <!-- Wainrider Horseman (T5) -> Wainrider Cavalry (T6) -> Wainrider Khan's Chosen (T8) -->
+    <!-- Wainrider Raider-Chariot (T5) -> War-Chariot (T6) -> Sun-Chariot (T7) -> Swift-Chariot (T8)
+         -> Warlord Chariot (T9). Khamul's Black Chariot (T9) stands alone. -->
 
     <NPCCharacter
         id="wain_youngblood"
@@ -3534,6 +3535,7 @@
         <upgrade_targets>
             <upgrade_target id="NPCCharacter.wain_glaiveman" />
             <upgrade_target id="NPCCharacter.wainrider_horseman" />
+            <upgrade_target id="NPCCharacter.wainrider_raider_chariot" />
         </upgrade_targets>
         <Equipments>
             <EquipmentRoster>
@@ -3683,7 +3685,6 @@
         </skills>
         <upgrade_targets>
             <upgrade_target id="NPCCharacter.wainrider_khans_chosen" />
-            <upgrade_target id="NPCCharacter.wainrider_swift_chariot" />
         </upgrade_targets>
         <Equipments>
             <EquipmentRoster>
@@ -3773,10 +3774,130 @@
         </Equipments>
     </NPCCharacter>
     <NPCCharacter
+        id="wainrider_raider_chariot"
+        default_group="Cavalry"
+        level="26"
+        name="{=aom_wainrider_raider_chariot_name}[Rhûn] Wainrider Raider-Chariot"
+        occupation="Soldier"
+        culture="Culture.khuzait">
+        <face>
+            <face_key_template value="BodyProperty.fighter_rhun" />
+        </face>
+        <skills>
+            <skill id="Athletics" value="105" />
+            <skill id="Riding" value="140" />
+            <skill id="OneHanded" value="115" />
+            <skill id="TwoHanded" value="65" />
+            <skill id="Polearm" value="140" />
+            <skill id="Bow" value="50" />
+            <skill id="Crossbow" value="50" />
+            <skill id="Throwing" value="115" />
+        </skills>
+        <upgrade_targets>
+            <upgrade_target id="NPCCharacter.wainrider_war_chariot" />
+        </upgrade_targets>
+        <Equipments>
+            <EquipmentRoster>
+                <equipment slot="Item0" id="Item.khuzait_lance_1_t3" />
+                <equipment slot="Item1" id="Item.battered_kite_shield" />
+                <equipment slot="Item2" id="Item.sm_rh_drag_1h_sword_a" />
+                <equipment slot="Item3" id="Item.eastern_javelin_3_t4" />
+                <equipment slot="Head" id="Item.sk_rh_loke_helmet_arch_med_c" />
+                <equipment slot="Body" id="Item.sk_rh_loke_chest_med_b" />
+                <equipment slot="Cape" id="Item.sk_rh_loke_pauldron_lam_med_a" />
+                <equipment slot="Gloves" id="Item.sk_rh_loke_bracer_lam_med_a" />
+                <equipment slot="Leg" id="Item.sk_rh_loke_grvs_scale_light_a" />
+                <equipment slot="Horse" id="Item.taom_chariot_a" />
+                <equipment slot="HorseHarness" id="Item.taom_chariot_armour_rhun_raider" />
+            </EquipmentRoster>
+            <EquipmentSet id="aserai_troop_civilian_template_t3" equipmentType="Civilian" />
+        </Equipments>
+    </NPCCharacter>
+    <NPCCharacter
+        id="wainrider_war_chariot"
+        default_group="Cavalry"
+        level="31"
+        name="{=aom_wainrider_war_chariot_name}[Rhûn] Wainrider War-Chariot"
+        occupation="Soldier"
+        culture="Culture.khuzait">
+        <face>
+            <face_key_template value="BodyProperty.fighter_rhun" />
+        </face>
+        <skills>
+            <skill id="Athletics" value="105" />
+            <skill id="Riding" value="170" />
+            <skill id="OneHanded" value="140" />
+            <skill id="TwoHanded" value="80" />
+            <skill id="Polearm" value="170" />
+            <skill id="Bow" value="60" />
+            <skill id="Crossbow" value="60" />
+            <skill id="Throwing" value="135" />
+        </skills>
+        <upgrade_targets>
+            <upgrade_target id="NPCCharacter.wainrider_sun_chariot" />
+        </upgrade_targets>
+        <Equipments>
+            <EquipmentRoster>
+                <equipment slot="Item0" id="Item.khuzait_lance_2_t4" />
+                <equipment slot="Item1" id="Item.battered_kite_shield" />
+                <equipment slot="Item2" id="Item.sm_rh_loke_1h_axe_b" />
+                <equipment slot="Item3" id="Item.eastern_javelin_3_t4" />
+                <equipment slot="Head" id="Item.sk_rh_loke_helmet_arch_heavy_b" />
+                <equipment slot="Body" id="Item.sk_rh_loke_chest_heavy_b" />
+                <equipment slot="Cape" id="Item.sk_rh_loke_pauldron_lam_heavy_a" />
+                <equipment slot="Gloves" id="Item.sk_rh_loke_bracer_lam_heavy_a" />
+                <equipment slot="Leg" id="Item.sk_rh_loke_grvs_scale_heavy_a" />
+                <equipment slot="Horse" id="Item.taom_chariot_a" />
+                <equipment slot="HorseHarness" id="Item.taom_chariot_armour_rhun" />
+            </EquipmentRoster>
+            <EquipmentSet id="aserai_troop_civilian_template_t3" equipmentType="Civilian" />
+        </Equipments>
+    </NPCCharacter>
+    <NPCCharacter
+        id="wainrider_sun_chariot"
+        default_group="Cavalry"
+        level="36"
+        name="{=aom_wainrider_sun_chariot_name}[Rhûn] Wainrider Sun-Chariot"
+        occupation="Soldier"
+        culture="Culture.khuzait">
+        <face>
+            <face_key_template value="BodyProperty.fighter_rhun" />
+        </face>
+        <skills>
+            <skill id="Athletics" value="105" />
+            <skill id="Riding" value="200" />
+            <skill id="OneHanded" value="165" />
+            <skill id="TwoHanded" value="90" />
+            <skill id="Polearm" value="195" />
+            <skill id="Bow" value="75" />
+            <skill id="Crossbow" value="75" />
+            <skill id="Throwing" value="160" />
+        </skills>
+        <upgrade_targets>
+            <upgrade_target id="NPCCharacter.wainrider_swift_chariot" />
+        </upgrade_targets>
+        <Equipments>
+            <EquipmentRoster>
+                <equipment slot="Item0" id="Item.khuzait_lance_2_t4" />
+                <equipment slot="Item1" id="Item.battered_kite_shield" />
+                <equipment slot="Item2" id="Item.sm_rh_loke_1h_axe_b" />
+                <equipment slot="Item3" id="Item.eastern_javelin_3_t4" />
+                <equipment slot="Head" id="Item.sk_rh_loke_helmet_arch_heavy_b" />
+                <equipment slot="Body" id="Item.sk_rh_loke_chest_heavy_b" />
+                <equipment slot="Cape" id="Item.sk_rh_loke_pauldron_lam_heavy_a" />
+                <equipment slot="Gloves" id="Item.sk_rh_loke_bracer_lam_heavy_a" />
+                <equipment slot="Leg" id="Item.sk_rh_loke_grvs_scale_heavy_a" />
+                <equipment slot="Horse" id="Item.taom_chariot_a" />
+                <equipment slot="HorseHarness" id="Item.taom_chariot_armour_rhun_sun" />
+            </EquipmentRoster>
+            <EquipmentSet id="aserai_troop_civilian_template_t3" equipmentType="Civilian" />
+        </Equipments>
+    </NPCCharacter>
+    <NPCCharacter
         id="wainrider_swift_chariot"
         default_group="Cavalry"
         level="41"
-        name="{=aom_wainrider_swift_chariot_name}[ARhûn] Wainrider Swift-Chariot"
+        name="{=aom_wainrider_swift_chariot_name}[Rhûn] Wainrider Swift-Chariot"
         occupation="Soldier"
         culture="Culture.khuzait">
         <face>
@@ -3790,7 +3911,7 @@
             <skill id="Polearm" value="225" />
             <skill id="Bow" value="85" />
             <skill id="Crossbow" value="85" />
-            <skill id="Throwing" value="85" />
+            <skill id="Throwing" value="160" />
         </skills>
         <upgrade_targets>
             <upgrade_target id="NPCCharacter.wainrider_warlord_chariot" />
@@ -3807,7 +3928,7 @@
                 <equipment slot="Gloves" id="Item.sk_rh_loke_bracer_lam_heavy_a" />
                 <equipment slot="Leg" id="Item.sk_rh_loke_grvs_scale_heavy_a" />
                 <equipment slot="Horse" id="Item.taom_chariot_a" />
-                <equipment slot="HorseHarness" id="Item.taom_chariot_armour_rhun" />
+                <equipment slot="HorseHarness" id="Item.taom_chariot_armour_rhun_horned" />
             </EquipmentRoster>
             <EquipmentSet id="aserai_troop_civilian_template_t3" equipmentType="Civilian" />
         </Equipments>
@@ -3830,7 +3951,7 @@
             <skill id="Polearm" value="255" />
             <skill id="Bow" value="95" />
             <skill id="Crossbow" value="95" />
-            <skill id="Throwing" value="95" />
+            <skill id="Throwing" value="160" />
         </skills>
         <upgrade_targets />
         <Equipments>
@@ -3845,7 +3966,71 @@
                 <equipment slot="Gloves" id="Item.sk_rh_loke_bracer_lam_heavy_a" />
                 <equipment slot="Leg" id="Item.sk_rh_loke_grvs_scale_heavy_a" />
                 <equipment slot="Horse" id="Item.taom_chariot_a" />
-                <equipment slot="HorseHarness" id="Item.taom_chariot_armour_rhun" />
+                <equipment slot="HorseHarness" id="Item.taom_chariot_armour_rhun_lacquer" />
+            </EquipmentRoster>
+            <EquipmentSet id="aserai_troop_civilian_template_t3" equipmentType="Civilian" />
+        </Equipments>
+    </NPCCharacter>
+    <NPCCharacter
+        id="rhun_khamul_black_chariot"
+        default_group="Cavalry"
+        level="46"
+        name="{=aom_rhun_khamul_black_chariot_name}[Rhûn] Khamûl's Black Chariot"
+        occupation="Soldier"
+        culture="Culture.khuzait">
+        <face>
+            <face_key_template value="BodyProperty.fighter_rhun" />
+        </face>
+        <skills>
+            <skill id="Athletics" value="120" />
+            <skill id="Riding" value="255" />
+            <skill id="OneHanded" value="210" />
+            <skill id="TwoHanded" value="115" />
+            <skill id="Polearm" value="255" />
+            <skill id="Bow" value="95" />
+            <skill id="Crossbow" value="95" />
+            <skill id="Throwing" value="205" />
+        </skills>
+        <upgrade_targets />
+        <Equipments>
+            <EquipmentRoster>
+                <equipment slot="Item0" id="Item.sm_dg_khml_spear_b" />
+                <equipment slot="Item1" id="Item.sm_dg_khml_shield_cav_heavy_a" />
+                <equipment slot="Item2" id="Item.sm_dg_khml_1h_sword_b" />
+                <equipment slot="Item3" id="Item.eastern_javelin_3_t4" />
+                <equipment slot="Head" id="Item.sk_dg_khml_helmet_cav_heavy_a" />
+                <equipment slot="Body" id="Item.sk_dg_khml_plate_heavy_b" />
+                <equipment slot="Cape" id="Item.sk_dg_khml_pauldron_plate_heavy_a" />
+                <equipment slot="Gloves" id="Item.sk_dg_khml_bracer_plate_heavy_a" />
+                <equipment slot="Leg" id="Item.sk_dg_khml_grvs_plate_elite_a" />
+                <equipment slot="Horse" id="Item.taom_chariot_a" />
+                <equipment slot="HorseHarness" id="Item.taom_chariot_armour_rhun_black" />
+            </EquipmentRoster>
+            <EquipmentRoster>
+                <equipment slot="Item0" id="Item.sm_dg_khml_spear_b" />
+                <equipment slot="Item1" id="Item.sm_dg_khml_shield_cav_heavy_a" />
+                <equipment slot="Item2" id="Item.sm_dg_khml_1h_sword_b" />
+                <equipment slot="Item3" id="Item.eastern_javelin_3_t4" />
+                <equipment slot="Head" id="Item.sk_dg_khml_helmet_cav_heavy_b" />
+                <equipment slot="Body" id="Item.sk_dg_khml_plate_heavy_b" />
+                <equipment slot="Cape" id="Item.sk_dg_khml_pauldron_plate_heavy_a" />
+                <equipment slot="Gloves" id="Item.sk_dg_khml_bracer_plate_heavy_a" />
+                <equipment slot="Leg" id="Item.sk_dg_khml_grvs_plate_elite_a" />
+                <equipment slot="Horse" id="Item.taom_chariot_a" />
+                <equipment slot="HorseHarness" id="Item.taom_chariot_armour_rhun_black" />
+            </EquipmentRoster>
+            <EquipmentRoster>
+                <equipment slot="Item0" id="Item.sm_dg_khml_spear_b" />
+                <equipment slot="Item1" id="Item.sm_dg_khml_shield_cav_heavy_a" />
+                <equipment slot="Item2" id="Item.sm_dg_khml_1h_sword_b" />
+                <equipment slot="Item3" id="Item.eastern_javelin_3_t4" />
+                <equipment slot="Head" id="Item.sk_dg_khml_helmet_cav_heavy_c" />
+                <equipment slot="Body" id="Item.sk_dg_khml_plate_heavy_b" />
+                <equipment slot="Cape" id="Item.sk_dg_khml_pauldron_plate_heavy_a" />
+                <equipment slot="Gloves" id="Item.sk_dg_khml_bracer_plate_heavy_a" />
+                <equipment slot="Leg" id="Item.sk_dg_khml_grvs_plate_elite_a" />
+                <equipment slot="Horse" id="Item.taom_chariot_a" />
+                <equipment slot="HorseHarness" id="Item.taom_chariot_armour_rhun_black" />
             </EquipmentRoster>
             <EquipmentSet id="aserai_troop_civilian_template_t3" equipmentType="Civilian" />
         </Equipments>

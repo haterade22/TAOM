@@ -3,7 +3,7 @@
 > LOTRLOME_Armory item layout, canonical-folder-per-prefix table, Gondor prefixes, CC facegen action_sets. Extracted from CLAUDE.md 2026-07-18. Authoring workflow: `docs/features/troop-tree-revamp.md`.
 
 The Armory ships to players at the next editor package, and "unversioned" means untracked by git, not unshipped.
-Never edit, commit or push `E:\repos\lotraom-assets`; Mike syncs it himself. Name the live file you changed in your report (Mike, 2026-09-22).
+Never edit, commit or push `E:\repos\lotraom-assets` unless Mike asks for that work; he syncs it himself. Name the live file you changed in your report (Mike, 2026-09-22). When he asks, keep its rules (its README): turn on its push checks with `bash setup-lfs.sh`, only `v1.5/` exists, cooked `AssetPackages/` stay out, and `main` takes pushes only from haterade22 and KEYforcez. On 2026-12-01 it was rebuilt as a new repo with a new history, and the old repo (471 GB of LFS history) was deleted, so a clone from before that date cannot push. The old history and Erkam's unmerged `balancing-pass-1` exist only on the desktop: local branches `archive-main` and `archive-balancing-pass-1` in that clone, and patches in `E:\LOTRAOMAssets\_archive\lotraom-assets-balancing-pass-1`.
 
 
 | Item | Details |
@@ -131,8 +131,20 @@ at a time, and installs only what verifies.
   KEYforce's creature gear budgets (2026-09-25): warg fur 18k/11k/5k/2k/1k then a single hidden
   plane; orc rider saddle 15k/10k/5k/2k/500/100 with the metal fittings dropped from LOD2 and
   everything but the seat from LOD4.
+- **Worn armour has its levels; what it wastes is parts.** Counted from the packages on 2026-12-03
+  (`mm_index.py`, `census.py`, `army.py` and `waste.py` in `E:/Temp/debate/soldiers`, desktop only): of
+  2,215 worn metameshes (armour, skin, hair) 2,180 have six levels, 31 have seven and four have fewer. A
+  soldier of the lord parties of 12 TAOM cultures makes 15.6 render items at level 3, against 10.4 in
+  three base game cultures, from about the same number of worn meshes (9.7 and 9.8). Two causes: one
+  submesh for each material at every level (`sk_gd_los_inf_chest_elite_a_slim` has seven at level 3),
+  and race heads that keep eyes and mouth at every level (elf, dwarf, pale uruk: three items; the base
+  game's `head_male_a` has one from level 1 on). **Rule for new art: one material from level 3 on, and
+  no mouth mesh from level 1 on.** The rule keeps the item count down; no run has shown a gain in
+  frames, so it is no reason to repair old pieces
+  ([decision](../reviews/engine-modernization-2026-12-02.md#what-the-debates-of-2026-12-03-decided)).
 - **A missing level is filled by the one before it** (KEYforce's reading of the Kit: the warg
-  fur's L0, L1, L4, L6 chain drew 11k at LOD1 to 3). So a mesh that should vanish at range needs
+  fur's L0, L1, L4, L6 chain drew 11k at LOD1 to 3; the client's package load does the same,
+  [read in code](engine/static-mesh-lod-selection.md)). So a mesh that should vanish at range needs
   an explicit last level, a single hidden plane, or it keeps drawing its last real LOD.
 - **Filling a chain.** A gap is filled geometrically between its two neighbours; below the last
   level the standard step continues. The artist's own levels are never touched, and a level past

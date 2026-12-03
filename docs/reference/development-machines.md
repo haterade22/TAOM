@@ -20,6 +20,13 @@ the only one holding all of it.
 
 Desktop only: make no finding, test or skip around the laptop's partial install. A crash on any partial install is still a bug (Mike, 2026-09-18).
 
+## One mod, several names
+
+TAOM, LOTRAOM, LOTRLOME and LOTR are names of the same mod. `TAOM` is the one that is updated most. A folder, module, archive or repo
+with any of them belongs to the project: `LOTRLOME_Armory`, `LOTR_Map` (the older name of `TAOM_Map`), `E:\LOTRAOMAssets`, `D:\LOTRAOMAssets`,
+`E:\LOTRAOM_GIT`, `E:\LOTRAOM Private`, `E:\LOTRAOM_Development`, `E:\LOTRAOM_Releases`. A search for a lost file covers all of
+them, the archives in them, and archives inside archives.
+
 ## How a path resolves, and where it does not
 
 These environment variables carry the difference. Set them per machine. A new tool reads its path from an

@@ -120,4 +120,54 @@ public class SpawnAssignmentRulesTests
                     Assert.IsTrue(index >= 0 && index < (int)FormationClass.NumberOfRegularFormations, "index " + index);
                 }
     }
+
+    [TestMethod]
+    public void SlotFor_CavalryClassBeastRider_TakesHeavyCavalry()
+    {
+        Assert.AreEqual(FormationClass.HeavyCavalry, SpawnAssignmentRules.SlotFor(FormationClass.Cavalry, FormationClass.HeavyCavalry));
+    }
+
+    [TestMethod]
+    public void SlotFor_HorseArcherClassBeastRider_KeepsTheEnginesFormation()
+    {
+        Assert.IsNull(SpawnAssignmentRules.SlotFor(FormationClass.HorseArcher, FormationClass.HeavyCavalry));
+    }
+
+    [TestMethod]
+    public void SlotFor_HorseArcherClassTroop_NeverMovesToAnyCavalrySlot()
+    {
+        foreach (var slot in new[] { FormationClass.Cavalry, FormationClass.LightCavalry, FormationClass.HeavyCavalry })
+            Assert.IsNull(SpawnAssignmentRules.SlotFor(FormationClass.HorseArcher, slot), slot.ToString());
+    }
+
+    [TestMethod]
+    public void SlotFor_FootSpearmanInTheLightCavalrySlot_StillTakesIt()
+    {
+        Assert.AreEqual(FormationClass.LightCavalry, SpawnAssignmentRules.SlotFor(FormationClass.Infantry, FormationClass.LightCavalry));
+    }
+
+    [TestMethod]
+    public void SlotFor_FootSkirmisherInTheSkirmisherSlot_StillTakesIt()
+    {
+        Assert.AreEqual(FormationClass.Skirmisher, SpawnAssignmentRules.SlotFor(FormationClass.Infantry, FormationClass.Skirmisher));
+    }
+
+    [TestMethod]
+    public void SlotFor_LancerClassTroop_TakesCavalry()
+    {
+        Assert.AreEqual(FormationClass.Cavalry, SpawnAssignmentRules.SlotFor(FormationClass.Cavalry, FormationClass.Cavalry));
+    }
+
+    [TestMethod]
+    public void SlotFor_HorseArcherClassTroopInItsOwnSlot_TakesIt()
+    {
+        Assert.AreEqual(FormationClass.HorseArcher, SpawnAssignmentRules.SlotFor(FormationClass.HorseArcher, FormationClass.HorseArcher));
+        Assert.AreEqual(FormationClass.Ranged, SpawnAssignmentRules.SlotFor(FormationClass.HorseArcher, FormationClass.Ranged));
+    }
+
+    [TestMethod]
+    public void SlotFor_NoSlot_StaysNone()
+    {
+        Assert.IsNull(SpawnAssignmentRules.SlotFor(FormationClass.Cavalry, null));
+    }
 }

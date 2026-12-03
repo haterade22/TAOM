@@ -168,7 +168,11 @@ is the author's finding unless marked **TAOM**.
   [creature-mount-authoring.md](../ai-includes/creature-mount-authoring.md) row 7b ("the client renders only cached
   packages"), which TAOM measured on a skinned creature package inside the Armory (#616). The two cases differ in
   module layout (packages only, against a loose `Assets/` tree) and in item kind, so neither settles the other.
-  **UNVERIFIED by TAOM** for any TAOM module.
+  **UNVERIFIED by TAOM** for any TAOM module. **TAOM, 2026-12-01:** a likely cause of the difference, untested by
+  any run: these props carry their vertex stream (`97f81dbb`) inside the package, while a loose-tree mesh package
+  carries edit data only and has its stream in the cache file (33 of the Armory's 57,796 edit segments sit in a
+  package with a stream segment of its own). [rdc-format.md](rdc-format.md) has the cache layout, and
+  `tools/tpac_rdc.py cook` writes the entry of a clone.
 - **The 4 bytes after a segment's hash are its data version** (the "u2" field; `Hash.cs` `SegVersion`). The native
   reader parses the segment in the layout of that version: mesh vertex stream 1, SkeletonUserData 3, every other type
   the author writes 0. The author read these from the native type table (RVAs `0xae5d38` and `0xae98c0` in their

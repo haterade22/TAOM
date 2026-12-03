@@ -189,7 +189,7 @@ co-op refusal was added 2026-08-03 from field testing.
 | rivendell | Rivendell (`town_R1`) | Elven Wine | high_captain, knight_golden_flower, glorfindel_guard |
 | lothlorien | Caras Galadhon (`town_L1`) | Elven Wine | gl_highblade, gl_mallorn_defender, gl_bowmaster (`merchant_cost` 28 each); mw_high_ranger, mw_dawnrider, mw_waystalker (`merchant_cost` 18 each) |
 | vlandia (Rohan) | Edoras (`town_V1`) | Marks | golden_hall_supreme_rider, kings_own_* |
-| khuzait (Rhun) | Mistrand (`town_RU1`) | War Banners | dragon_wrath_obsidian_*, warlord_chariot |
+| khuzait (Rhun) | Mistrand (`town_RU1`) | War Banners | dragon_wrath_obsidian_*, wainrider_warlord_chariot (28), wainrider_swift_chariot (18), rhun_khamul_black_chariot (28; sold only here, since 2026-11-30) |
 | aserai (Harad) | Korb Taskral (`town_A1`) | War Drums | elephant_rider (`merchant_cost` 70), mumakil_rider (2800); these are the resource prices |
 
 Since 2026-10-15 the two Harad riders are Emissary-only: neither is in any volunteer pool, so this is the only way a player gets one. Their `recruit_cost` (50 and 2000) charges only a captured rider recruited from prisoners.

@@ -13,7 +13,7 @@ paths:
 
 ## Before writing any patch: check the lessons
 
-List the headings of [`docs/reviews/lessons/harmony-il.md`](../../docs/reviews/lessons/harmony-il.md) (`grep -n "^#"`) and read the entries matching your target type and patch shape (finalizer, prefix returning false, transpiler, latch). Do not read the file whole. Append after a review. Grep the Coop source for the target too: a transpiler inserts beside what Coop matches, never replaces it (#1475).
+List the headings of [`docs/reviews/lessons/harmony-il.md`](../../docs/reviews/lessons/harmony-il.md) (`grep -n "^#"`) and read the entries matching your target type and patch shape (finalizer, prefix returning false, transpiler, latch). Do not read the file whole. Append after a review. Grep the Coop source for the target too: a transpiler inserts beside what Coop matches, never replaces it (#1475). A Coop prefix that returns false skips a transpiled body (#1688; gate: `CoopReplacedTranspilerTargetTests`).
 
 ## Before editing an EXISTING patch: also read its registry entry
 
@@ -51,7 +51,7 @@ ALWAYS decompile the target method with `ilspycmd` (`pwsh tools/taom-src.ps1 pat
 - A core patch class whose target, patch-method signature or `TargetMethod` names a client-only assembly carries `[ClientOnly]`, so a dedicated server never indexes it: gate 4, `ServerLoadGateTests.PatchClassesReferencingClientAssemblies_AreClientOnly`
 - Name: `{TargetClass}_{TargetMethod}_Patch.cs`; a numbered category file is `Patch<N>_<Target>.cs`.
 - A new patch number names one feature, and its category gets a `## <category>` heading in the registry: `PatchCategoryNumberTests` pins both.
-- Register in a `SubModule.cs` patch category (`[HarmonyPatchCategory]` + the SubModule apply batch — verify the apply TIMING fits the target: most apply in `OnGameInitializationFinished`, but targets that fire during new-game load/main menu need `OnSubModuleLoad`, e.g. `Patch58`/`Patch61`; see the registry)
+- Give the class `[HarmonyPatchCategory]` and declare the category in the feature module's `PatchCategories`; `SubModule.cs` applies only the older ones. Gate: `PatchCategoryApplicationTests`. The `ApplyPhase` must fit the target: most are `GameInit`, but a target that runs during new-game load or on the main menu needs `ProcessLoad`, e.g. `Patch58`/`Patch61`; see the registry
 
 ## MovementOrder postfixes: use a deferred mission-time category
 Any patch with `MovementOrder` in its postfix signature MUST go in its feature's own `Patch_MissionTime_<Feature>`

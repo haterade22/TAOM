@@ -1,6 +1,6 @@
 # In-game checks for #1649 (troop roles), read by tools/ingame_verdict.py.
 # The lines come from Main/Features/TroopRoles/TroopRoleChecks.cs: "armed" at a mission's first tick, the other
-# fourteen at its end, only when the gate was open. The key is the mission's serial, so each battle writes its own lines.
+# twenty-five at its end, only when the gate was open. The key is the mission's serial, so each battle writes its own lines.
 # armed: pass when the mission runs the role rules; skip reason=toggle-off with Enable Troop Roles off,
 #   reason=gate-closed in a mission that is not eligible, reason=no-rows when the data files hold no row.
 #   profiles= is the number of data rows (troops, races and overrides), not the soldiers in the battle.
@@ -9,11 +9,17 @@
 #   so calls / seconds is the damage-model call rate that the cost estimates of #1652 depend on. scaled= the blows
 #   whose damage a role rule changed; charge=, bonus=, weak=, might= and resist= the blows each rule changed, dynamic= the blows a rule with a
 #   condition that changes during the battle (outnumbered, winning, leader dead and the rest) changed.
+#   ram= the horse charges a war machine's ram raised (#1670 slice 3), never counted under charge=; mountweak= the
+#   missiles at a mount whose damage the weakness of its rider's animals raised.
 # ward: rolls= the missiles that hit a soldier with a ward and a shield in hand, warded= the ones turned. More
 #   warded than rolls is a fail.
 # knockdown: rolls= the charge blows that could knock a man down, knockdowns= the ones that did. More knockdowns
 #   than rolls is a fail.
 # pierce: pierced= the blows whose victim lost armour to an armour-piercing attacker.
+# marksman: passes= the stat updates in which the marksman trait changed a soldier's reload speed or spread
+#   (an archer, a longbowman, a hybrid archer, a horse archer); skip reason=none when no soldier with the trait had a stat update.
+#   Since #1680 a longbowman's pass also moves a share of his AI shooter error out of the sum his range is built from; that range has its own
+#   line, taom.troop-roles.range (tools/ingame_checks/1680.toml).
 # rally: sources= every rally source registered in the mission, pulses= the pulses they made, allies= the morale
 #   gifts made, morale= their sum. slowest_ms= the longest the rally work took in one frame and total_ms= its sum over
 #   the mission, on the main thread, counted only on frames in which a source was due to pulse. A rally aura that stood down
@@ -73,7 +79,7 @@ absence = "not-reached"
 id = "taom.troop-roles.damage"
 needs = "a battle with Enable Troop Roles on in which at least one blow lands"
 reached = ['\[Check\] id=taom\.troop-roles\.damage result=(pass|fail)']
-pass = ['\[Check\] id=taom\.troop-roles\.damage result=pass calls=[1-9][0-9]* seconds=[0-9]+\.[0-9] scaled=[0-9]+ charge=[0-9]+ bonus=[0-9]+ weak=[0-9]+ might=[0-9]+ resist=[0-9]+ dynamic=[0-9]+ bane=[0-9]+$']
+pass = ['\[Check\] id=taom\.troop-roles\.damage result=pass calls=[1-9][0-9]* seconds=[0-9]+\.[0-9] scaled=[0-9]+ charge=[0-9]+ bonus=[0-9]+ weak=[0-9]+ might=[0-9]+ resist=[0-9]+ dynamic=[0-9]+ bane=[0-9]+ ram=[0-9]+ mountweak=[0-9]+$']
 fail = ['\[Check\] id=taom\.troop-roles\.damage result=fail', '\[TroopRoles\] the mission end failed']
 absence = "not-reached"
 
@@ -94,8 +100,16 @@ fail = ['\[Check\] id=taom\.troop-roles\.knockdown result=fail']
 absence = "not-reached"
 
 [[check]]
+id = "taom.troop-roles.marksman"
+needs = "a battle with a soldier who has the marksman trait (an archer, a longbowman, a hybrid archer or a horse archer)"
+reached = ['\[Check\] id=taom\.troop-roles\.marksman result=(pass|fail)']
+pass = ['\[Check\] id=taom\.troop-roles\.marksman result=pass passes=[1-9][0-9]*$']
+fail = ['\[Check\] id=taom\.troop-roles\.marksman result=fail']
+absence = "not-reached"
+
+[[check]]
 id = "taom.troop-roles.pierce"
-needs = "a battle in which a soldier with armour piercing (a berserker or a crossbowman) lands a blow"
+needs = "a battle in which a soldier with armour piercing (a berserker, a crossbowman, an archer, a longbowman or a hybrid archer) lands a blow"
 reached = ['\[Check\] id=taom\.troop-roles\.pierce result=(pass|fail)']
 pass = ['\[Check\] id=taom\.troop-roles\.pierce result=pass pierced=[1-9][0-9]*$']
 fail = ['\[Check\] id=taom\.troop-roles\.pierce result=fail']
@@ -103,7 +117,7 @@ absence = "not-reached"
 
 [[check]]
 id = "taom.troop-roles.rally"
-needs = "a battle with a guard, a captain or a commander near allies whose morale is under the aura's ceiling"
+needs = "a battle with a shieldbearer of tier 7 or higher, a captain or a commander near allies whose morale is under the aura's ceiling"
 reached = ['\[Check\] id=taom\.troop-roles\.rally result=(pass|fail)']
 pass = ['\[Check\] id=taom\.troop-roles\.rally result=pass sources=[1-9][0-9]* pulses=[1-9][0-9]* allies=[1-9][0-9]* morale=[0-9]+\.[0-9] slowest_ms=[0-9]+\.[0-9]{3} slowest_at=[0-9]+\.[0-9] total_ms=[0-9]+\.[0-9] first_ms=[0-9]+\.[0-9]{3} nearby=[0-9]+$']
 fail = ['\[Check\] id=taom\.troop-roles\.rally result=fail', '\[TroopRoles\] the aura pulse stands down']
@@ -135,7 +149,7 @@ absence = "not-reached"
 
 [[check]]
 id = "taom.troop-roles.nerve"
-needs = "a battle in which a side with a hold-nerve rule (Gundabad guards or berserkers) is outnumbered two to one and one of them falls to the panic floor"
+needs = "a battle in which a side with a hold-nerve rule (Gundabad shieldbearers or berserkers) is outnumbered two to one and one of them falls to the panic floor"
 reached = ['\[Check\] id=taom\.troop-roles\.nerve result=(pass|fail)']
 pass = ['\[Check\] id=taom\.troop-roles\.nerve result=pass held=[1-9][0-9]*$']
 fail = ['\[Check\] id=taom\.troop-roles\.nerve result=fail']
@@ -191,7 +205,7 @@ claim = "With the player as general, the Order of Battle screen opens with the r
 claim = "An AI Gundabad army sends its shock and berserker block ahead of the main infantry in the infantry mass tactic."
 
 [[human]]
-claim = "#1652: a heavy, guard or berserker soldier stays on his feet under blows that knock a light soldier of the same battle down."
+claim = "#1652: a heavy, shieldbearer or berserker soldier stays on his feet under blows that knock a light soldier of the same battle down."
 
 [[human]]
 claim = "#1652: an orc host that is winning or outnumbers its enemy holds, and one that loses its general wavers and does not break at once."

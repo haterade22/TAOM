@@ -20,10 +20,19 @@ public class TroopRoleSettingsProvider
     /// </summary>
     internal static bool TrialOn { get; set; }
 
-    public bool Enabled => TrialOn || (Settings?.EnableTroopRoles ?? true);
+    /// <summary>
+    /// True for the length of a command trial run that names the control of the thousand-soldier step (#1649): every getter below then reads off, whatever is saved, so the run
+    /// measures the frame time without the roles. It wins over <see cref="TrialOn"/>. Set and cleared where <see cref="TrialOn"/> is.
+    /// </summary>
+    internal static bool TrialOff { get; set; }
+
+    public bool Enabled => !TrialOff && (TrialOn || (Settings?.EnableTroopRoles ?? true));
 
     /// <summary>AI formations of spearmen stand against a charge (#1652). Read on the main thread when the behaviours are handed out, never by a behaviour.</summary>
-    public bool AiSpearBraceEnabled => TrialOn || (Settings?.EnableAiSpearBrace ?? true);
+    public bool AiSpearBraceEnabled => !TrialOff && (TrialOn || (Settings?.EnableAiSpearBrace ?? true));
 
-    public bool PlayerFormationsEnabled => TrialOn || (Settings?.EnablePlayerRoleFormations ?? true);
+    /// <summary>The effects some roles leave on the men they hit (#1690). Read once, when a mission's gate opens.</summary>
+    public bool RoleEffectsEnabled => !TrialOff && (TrialOn || (Settings?.EnableRoleEffects ?? true));
+
+    public bool PlayerFormationsEnabled => !TrialOff && (TrialOn || (Settings?.EnablePlayerRoleFormations ?? true));
 }

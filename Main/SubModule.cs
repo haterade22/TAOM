@@ -1224,7 +1224,7 @@ public class SubModule : MBSubModuleBase
         var siegeDefenseLogger = IoC.Resolve<IModLogger>();
         campaignStarter.AddBehavior(new SiegeDefenseBehavior(siegeDefenseService, siegeDefenseLogger,
             IoC.Resolve<Features.CoopInterop.ICoopSessionProvider>()));
-        campaignStarter.AddModel(new TaomSiegeEventModel(IoC.Resolve<ISiegeEngineAvailabilityService>()));
+        campaignStarter.AddModel(new TaomSiegeEventModel(IoC.Resolve<ISiegeEngineAvailabilityService>(), IoC.Resolve<Features.SiegeClock.SiegeClockService>(), IoC.Resolve<Features.CoopInterop.IPlayerControlQuery>()));
 
         // TaomExecutionRelationModel was removed at the v1.5.x bump: vanilla deleted
         // ExecutionRelationModel engine-wide, so there is no base to override. Both halves of the
@@ -1249,16 +1249,16 @@ public class SubModule : MBSubModuleBase
         campaignStarter.AddModel(new TaomSettlementProsperityModel(culturalFeats));
         campaignStarter.AddModel(new TaomSettlementMilitiaModel(culturalFeats));
         campaignStarter.AddModel(new TaomBuildingConstructionModel(culturalFeats));
-        campaignStarter.AddModel(new TaomVillageProductionModel(culturalFeats));
+        campaignStarter.AddModel(new TaomVillageProductionModel(culturalFeats, IoC.Resolve<TAOM.Features.FortProduction.FortProductionService>()));
         campaignStarter.AddModel(new TaomCaravanModel(culturalFeats, IoC.Resolve<TAOM.Features.CaravanTrade.ICaravanTradeService>()));
         campaignStarter.AddModel(new TaomBattleRewardModel(culturalFeats, careerPassives));
         campaignStarter.AddModel(new TaomTournamentModel(IoC.Resolve<TAOM.Features.Arena.ITournamentService>()));
         campaignStarter.AddModel(new TaomPartyTroopUpgradeModel(culturalFeats, careerPassives, IoC.Resolve<ITroopCostService>()));
         var aiPartySize = IoC.Resolve<TAOM.Features.AiPartySize.IAiPartySizeService>();
         campaignStarter.AddModel(new TaomPartySizeModel(culturalFeats, careerPassives, IoC.Resolve<ITroopWeightService>(), aiPartySize, IoC.Resolve<IModLogger>(), eyeOfSauron));
-        campaignStarter.AddModel(new TaomFoodConsumptionModel(culturalFeats, aiPartySize, careerPassives));
+        campaignStarter.AddModel(new TaomFoodConsumptionModel(culturalFeats, aiPartySize, careerPassives, IoC.Resolve<Features.SiegeClock.SiegeClockService>(), IoC.Resolve<Features.CoopInterop.IPlayerControlQuery>()));
         campaignStarter.AddModel(new TaomSettlementLoyaltyModel(culturalFeats, IoC.Resolve<IRevoltTuningConfigProvider>()));
-        campaignStarter.AddModel(new TaomSettlementFoodModel(IoC.Resolve<ISettlementFoodService>(), IoC.Resolve<ISettlementFoodConfigProvider>(), IoC.Resolve<IBattleBalanceConfigProvider>()));
+        campaignStarter.AddModel(new TaomSettlementFoodModel(IoC.Resolve<ISettlementFoodService>(), IoC.Resolve<ISettlementFoodConfigProvider>(), IoC.Resolve<IBattleBalanceConfigProvider>(), IoC.Resolve<Features.SiegeClock.SiegeClockService>(), IoC.Resolve<TAOM.Features.CulturalFeats.HomelandStronghold>()));
         campaignStarter.AddModel(new TaomSettlementEconomyModel(IoC.Resolve<ISettlementEconomyService>(), IoC.Resolve<ISettlementEconomyConfigProvider>()));
         campaignStarter.AddModel(new TaomBanditDensityModel(IoC.Resolve<IBanditScalingService>(), IoC.Resolve<IHideoutBossFightService>()));
         campaignStarter.AddModel(new TaomPartyMoraleModel(culturalFeats, careerPassives, IoC.Resolve<TAOM.Features.WarChronicle.Effects.WarMoraleService>(), IoC.Resolve<Features.CoopInterop.IPlayerControlQuery>()));
@@ -1278,17 +1278,20 @@ public class SubModule : MBSubModuleBase
         var battleBalanceSettings = IoC.Resolve<IBattleBalanceSettingsProvider>();
         var battleBalanceConfig = IoC.Resolve<IBattleBalanceConfigProvider>();
         campaignStarter.AddModel(new TaomMilitaryPowerModel(battleBalanceSettings, battleBalanceConfig));
-        campaignStarter.AddModel(new TaomCombatSimulationModel(battleBalanceSettings, IoC.Resolve<Features.Refuge.IRefugeDefenseService>(), battleBalanceConfig));
+        campaignStarter.AddModel(new TaomCombatSimulationModel(battleBalanceSettings, IoC.Resolve<Features.Refuge.IRefugeDefenseService>(), battleBalanceConfig, IoC.Resolve<TAOM.Features.CulturalFeats.HomelandStronghold>()));
         campaignStarter.AddModel(new TaomPartyHealingModel(battleBalanceSettings, battleBalanceConfig, IoC.Resolve<ICareerPassiveService>(), IoC.Resolve<Features.FieldCamp.Activities.CampRestHealing>()));
         campaignStarter.AddModel(new TaomSettlementGarrisonModel(battleBalanceConfig));
 
         campaignStarter.AddModel(new TaomInformationRestrictionModel(IoC.Resolve<IEncyclopediaSettingsProvider>()));
 
-        var armyTargetingService = IoC.Resolve<IArmyTargetingService>();
-        campaignStarter.AddModel(new TaomTargetScoreModel(armyTargetingService, IoC.Resolve<ITargetScoreContextFactory>()));
-        // Invalidates the reach cache on fief transfer and clears it on new game / load. Without it
-        // a same-count fief exchange leaves every cached distance measured against the old holdings.
-        campaignStarter.AddBehavior(IoC.Resolve<Features.ArmyTargeting.ArmyTargetingLifecycleBehavior>());
+        campaignStarter.AddModel(new TaomTargetScoreModel(IoC.Resolve<Features.ArmyTargeting.Ladder.ITargetScorer>()));
+        // Invalidates the reach cache on fief transfer and repairs a besieged fort's last attacker after a battle.
+        // Without it a same-count fief exchange leaves every cached distance measured against the old holdings.
+        campaignStarter.AddBehavior(new Features.ArmyTargeting.ArmyTargetingLifecycleBehavior(
+            IoC.Resolve<TAOM.Adapters.IMapReachAdapter>(),
+            IoC.Resolve<Features.ArmyTargeting.ISiegeSituation>(),
+            IoC.Resolve<ITargetScoreContextFactory>(),
+            IoC.Resolve<Features.CoopInterop.ICoopSessionProvider>()));
     }
 
     // Special-resource economy + the career system (behaviors, quests, and career GameModels).
@@ -1780,10 +1783,6 @@ public class SubModule : MBSubModuleBase
         TryPatchCategory("Patch15_BannerLayerLimit");
         TryPatchCategory("Patch16_AtmospherePersistence");
         TryPatchCategory("Patch17_TroopWeight");
-        // TEMPORARY: logs the caller of every non-hero removal from the main party roster (player report
-        // 2026-10-17, troops vanished after an emissary purchase). Remove when that loss is root-caused.
-        TroopRoster_AddToCountsAtIndex_Patch.Initialize(IoC.Resolve<IModLogger>());
-        TryPatchCategory("Patch_MainRosterLossDiag");
         TryPatchCategory("Patch23_BannerColorPersistence");
         TryPatchCategory("Patch24_BannerDriftGuard");
         TryPatchCategory("Patch39_BanditPartySize");
@@ -1986,12 +1985,13 @@ public class SubModule : MBSubModuleBase
         // caravan (its component has no Leader, so vanilla would open a conversation with an
         // arbitrary troop; review round A / Codex round 1).
         TryPatchCategory("Patch73_SupplyLines");
-        // Patch53_PartyIconScale — transpiler that rewrites the two hardcoded 0.3f campaign-map scale
-        // literals in MobilePartyVisual.AddCharacterToPartyIcon (leader figure + its mount) into a call
-        // to PartyIconScaleConfig.GetScale(), so both honour the MCM "Map Figure Scale" slider
+        // Patch53_PartyIconScale: transpilers that rewrite the hardcoded 0.3f campaign-map scale literals of the
+        // leader figure, its mount and the pack animal of a caravan into a call
+        // to PartyIconScaleConfig.GetScale(), so all honour the MCM "Map Figure Scale" slider
         // (default 0.15 = half vanilla). See docs/features/party-icon-scale.md.
         Features.PartyIconScale.Hooks.Patch53_PartyIconScale.Initialize(IoC.Resolve<IModLogger>());
         Features.PartyIconScale.Hooks.Patch53_PartyIconScaleHumanVisual.Initialize(IoC.Resolve<IModLogger>());
+        Features.PartyIconScale.Hooks.Patch53_PartyIconScalePackAnimal.Initialize(IoC.Resolve<IModLogger>());
         TryPatchCategory("Patch53_PartyIconScale");
 
         // NavalTravel PARKED 2026-06-26 (#296/#120) — see the model-registration comment in OnGameStart.

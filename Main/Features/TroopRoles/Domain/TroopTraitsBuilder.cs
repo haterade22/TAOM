@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 namespace TAOM.Features.TroopRoles.Domain;
 
-/// <summary>Turns merged trait rows into the immutable <see cref="TroopTraits"/>: race names to ids, weapon class names to a mask, chances clamped.</summary>
+/// <summary>Turns merged trait rows into the immutable <see cref="TroopTraits"/>: race names to ids, weapon class names to a mask, chances clamped (the missile ward to <see cref="TraitValidator.MissileWardMax"/>).</summary>
 public static class TroopTraitsBuilder
 {
     /// <summary>The traits of a merged row, and the dynamic rules (#1652 slice 3) of the entries that were not baked, in the order they were read.</summary>
@@ -14,7 +14,7 @@ public static class TroopTraitsBuilder
             : new ChargeImpactTrait(set.ChargeImpact.MinSpeed, set.ChargeImpact.FullSpeed, set.ChargeImpact.DamagePercent, Clamp01(set.ChargeImpact.KnockdownChance));
         var bonus = BuildBonus(set.BonusVs, raceIds);
         var weakTo = BuildWeakTo(set.WeakTo);
-        var ward = set.MissileWard == null ? 0f : Clamp01(set.MissileWard.Chance);
+        var ward = set.MissileWard == null ? 0f : Bound(set.MissileWard.Chance, 0f, TraitValidator.MissileWardMax);
         var pierce = set.ArmorPiercing == null ? 0f : Clamp01(set.ArmorPiercing.Share);
         var rally = set.RallyAura == null ? null : new RallyAuraTrait(set.RallyAura.Radius, set.RallyAura.MoralePerSecond, set.RallyAura.Ceiling);
         var stamina = set.Stamina == null ? null : new StaminaTrait(set.Stamina.Pool, set.Stamina.Regen);
@@ -37,6 +37,18 @@ public static class TroopTraitsBuilder
             Poison = BuildPoison(set.Poison),
             SetSpear = BuildSetSpear(set.SetSpear),
             Reach = BuildReach(set.Reach),
+            Marksman = BuildMarksman(set.Marksman),
+            RamChargePercent = set.RamCharge == null ? 0f : Bound(set.RamCharge.DamagePercent, 0f, TraitValidator.RamChargeMax),
+            MountWeaknessPercent = set.MountWeakness == null ? 0f : Bound(set.MountWeakness.MissilePercent, 0f, TraitValidator.MountWeaknessMax),
+            ShieldBreakPercent = set.ShieldBreak == null ? 0f : Bound(set.ShieldBreak.DamagePercent, 0f, TraitValidator.ShieldBreakMax),
+            Bleed = BuildStack(set.Bleed, EffectLimits.BleedStepMax, EffectLimits.BleedCapMax),
+            Puncture = BuildStack(set.Puncture, EffectLimits.BleedStepMax, EffectLimits.BleedCapMax),
+            Sunder = BuildStack(set.Sunder, EffectLimits.SunderStepMax, EffectLimits.SunderCapMax),
+            Stun = BuildStun(set.Stun),
+            Suppress = BuildStack(set.Suppress, EffectLimits.MoraleStepMax, EffectLimits.MoraleCapMax),
+            Demoralize = BuildStack(set.Demoralize, EffectLimits.MoraleStepMax, EffectLimits.MoraleCapMax),
+            Slow = BuildStack(set.Slow, EffectLimits.SlowStepMax, EffectLimits.SlowCapMax),
+            Wheels = BuildWheels(set.Wheels),
             PoisonPercent = set.Resist == null ? 0f : Bound(set.Resist.PoisonPercent, TraitValidator.ResistMin, TraitValidator.ResistMax),
             HoldsNerve = set.HoldNerve == true,
             DynamicRules = dynamicRules == null || dynamicRules.Count == 0 ? Array.Empty<DynamicRule>() : ToArray(dynamicRules),
@@ -53,7 +65,9 @@ public static class TroopTraitsBuilder
             foreach (var pair in row.Races)
                 if (raceIds.TryGetValue(pair.Key, out var id))
                     percents[id] = pair.Value;
-        return row.MountedPercent <= 0f && percents.Count == 0 ? null : new BonusVsTrait(row.MountedPercent, percents);
+        var mounted = row.MountedPercent > 0f ? row.MountedPercent : 0f;
+        var beast = row.BeastPercent > 0f ? row.BeastPercent : 0f;
+        return mounted <= 0f && beast <= 0f && percents.Count == 0 ? null : new BonusVsTrait(mounted, percents, beast);
     }
 
     private static WeakToRule[] BuildWeakTo(List<WeakToRow>? rows)
@@ -143,6 +157,61 @@ public static class TroopTraitsBuilder
         var penetration = Bound(row.KnockbackPenetration, 0f, SpearLimits.PenetrationMax);
         var nonTip = Bound(row.NonTipPercent, 0f, SpearLimits.NonTipMax);
         return penetration > 0f || nonTip > 0f ? new ReachTrait(penetration, nonTip) : null;
+    }
+
+    /// <summary>The marksman trait of a merged row (#1649, and the range percent of #1680): each percent held to its limits; no trait for a row of zeros.</summary>
+    internal static MarksmanTrait? BuildMarksman(MarksmanRow? row)
+    {
+        if (row == null)
+            return null;
+        var reload = Bound(row.ReloadPercent, MarksmanMath.ReloadMin, MarksmanMath.ReloadMax);
+        var accuracy = Bound(row.AccuracyPercent, MarksmanMath.AccuracyMin, MarksmanMath.AccuracyMax);
+        var range = Bound(row.RangePercent, MarksmanMath.RangeMin, MarksmanMath.RangeMax);
+        return reload != 0f || accuracy != 0f || range != 0f ? new MarksmanTrait(reload, accuracy, range) : null;
+    }
+
+    /// <summary>
+    /// The stacking effect of a merged row (#1690): the step and the cap held to their limits and the seconds to their range; a step or a cap that is not above zero (or not a
+    /// number) builds no trait. A seconds value that is not a number is the shortest time.
+    /// </summary>
+    internal static StackTrait? BuildStack(StackRow? row, float stepMax, float capMax)
+    {
+        if (row == null)
+            return null;
+        var step = Bound(row.Step, 0f, stepMax);
+        var cap = Bound(row.Cap, 0f, capMax);
+        if (!(step > 0f && cap > 0f))
+            return null;
+        var seconds = float.IsNaN(row.Seconds) ? EffectLimits.MinSeconds : Math.Max(EffectLimits.MinSeconds, Math.Min(EffectLimits.MaxSeconds, row.Seconds));
+        return new StackTrait(step, cap, seconds);
+    }
+
+    /// <summary>The stun of a merged row (#1690): the chance held to its limit; no trait for a chance that is not above zero or a list that names no weapon class.</summary>
+    internal static StunTrait? BuildStun(StunRow? row)
+    {
+        if (row == null)
+            return null;
+        var chance = Bound(row.Chance, 0f, EffectLimits.StunChanceMax);
+        return chance > 0f && WeakToRule.TryParseMask(row.WeaponClasses, out var mask, out _) ? new StunTrait(chance, mask) : null;
+    }
+
+    /// <summary>The wheels trait of a merged row (#1719): the chance held to <see cref="EffectLimits.WheelsChanceMax"/>; no trait when any defining dimension is invalid.</summary>
+    internal static WheelsTrait? BuildWheels(WheelsRow? row)
+    {
+        if (row == null)
+            return null;
+        var chance = Bound(row.Chance, 0f, EffectLimits.WheelsChanceMax);
+        var minSpeed = Bound(row.MinSpeed, 0f, EffectLimits.WheelsSpeedMax);
+        var near = Bound(row.Near, 0f, EffectLimits.WheelsNearMax);
+        var far = Bound(row.Far, 0f, EffectLimits.WheelsFarMax);
+        var length = Bound(row.Length, 0f, EffectLimits.WheelsLengthMax);
+        var damage = Bound(row.Damage, 1f, EffectLimits.WheelsDamageMax);
+        if (!(chance > 0f && minSpeed > 0f && far > near && length > 0f))
+            return null;
+        var cooldown = float.IsNaN(row.CooldownSeconds) || float.IsInfinity(row.CooldownSeconds)
+            ? EffectLimits.MinSeconds
+            : Math.Max(EffectLimits.MinSeconds, Math.Min(EffectLimits.MaxSeconds, row.CooldownSeconds));
+        return new WheelsTrait(chance, minSpeed, near, far, length, damage, cooldown);
     }
 
     private static float Speed(float value, float fallback) => float.IsNaN(value) ? fallback : Math.Max(0f, Math.Min(SpearLimits.SpeedMax, value));

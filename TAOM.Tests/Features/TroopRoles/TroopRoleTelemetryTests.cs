@@ -272,4 +272,84 @@ public class TroopRoleTelemetryTests
         Assert.AreEqual("m1", _sut.MissionKey, "a reset at the mission end must not change the key the end lines are written under");
         Assert.AreEqual("m2", _sut.BeginMission());
     }
+
+    // ---- the range probe of a longbowman (#1680): one soldier's range before and after the stat update at the gate ----
+
+    [TestMethod]
+    public void NoteRange_WithNoProbeYet_KeepsTheProbe_AndASnapshotCarriesItsFiveNumbers()
+    {
+        Assert.IsFalse(_sut.Snapshot().RangeProbed);
+        Assert.IsTrue(_sut.WantsRangeProbe);
+
+        _sut.NoteRange(before: 101.1f, after: 113.2f, percent: 12f, spreadSum: 0.01607f, missileSpeed: 79f);
+
+        var s = _sut.Snapshot();
+        Assert.IsTrue(s.RangeProbed);
+        Assert.AreEqual(101.1f, s.RangeBefore);
+        Assert.AreEqual(113.2f, s.RangeAfter);
+        Assert.AreEqual(12f, s.RangePercent);
+        Assert.AreEqual(0.01607f, s.RangeSpread);
+        Assert.AreEqual(79f, s.RangeSpeed);
+    }
+
+    [TestMethod]
+    public void NoteRange_AfterAProbeThatShowedAGain_KeepsIt_AndAsksForNoMore()
+    {
+        _sut.NoteRange(101.1f, 113.2f, 12f, 0.01607f, 79f);
+
+        Assert.IsFalse(_sut.WantsRangeProbe, "one soldier whose range grew is the proof: the walk reads no further soldier");
+        _sut.NoteRange(88.9f, 99.6f, 12f, 0.0182f, 75f);
+        _sut.NoteRange(199.8f, 199.8f, 12f, 0.00759f, 108f);
+
+        Assert.AreEqual(101.1f, _sut.Snapshot().RangeBefore);
+    }
+
+    // A soldier on his bow's speed floor (no gain owed) must not hide a later soldier who was owed a gain and got none:
+    // the check reads the kept reading, and only the second one can make it fail.
+    [TestMethod]
+    public void NoteRange_AReadingThatWasOwedAGainAndGotNone_ReplacesAReadingOnTheSpeedFloor_AndIsKeptOverALaterOne()
+    {
+        _sut.NoteRange(199.8f, 199.8f, 12f, 0.00759f, 108f);
+
+        _sut.NoteRange(101.1f, 101.1f, 12f, 0.01607f, 79f);
+        _sut.NoteRange(194.2f, 194.2f, 12f, 0.0078f, 105f);
+        _sut.NoteRange(88.9f, 88.9f, 12f, 0.0182f, 75f);
+
+        var s = _sut.Snapshot();
+        Assert.AreEqual(101.1f, s.RangeBefore);
+        Assert.AreEqual(0.01607f, s.RangeSpread);
+        Assert.IsTrue(_sut.WantsRangeProbe, "no gain was seen yet");
+    }
+
+    [TestMethod]
+    public void NoteRange_AfterAProbeWithNoGain_KeepsLooking_AndTheFirstGainReplacesIt()
+    {
+        _sut.NoteRange(199.8f, 199.8f, 12f, 0.00759f, 108f);
+        Assert.IsTrue(_sut.WantsRangeProbe, "a soldier on his bow's speed floor proves nothing about the others on the field");
+
+        _sut.NoteRange(194.2f, 194.2f, 12f, 0.0078f, 105f);
+        Assert.AreEqual(199.8f, _sut.Snapshot().RangeBefore, "of the soldiers with no gain the first stands");
+
+        _sut.NoteRange(101.1f, 113.2f, 12f, 0.01607f, 79f);
+        Assert.AreEqual(101.1f, _sut.Snapshot().RangeBefore);
+        Assert.AreEqual(113.2f, _sut.Snapshot().RangeAfter);
+        Assert.IsFalse(_sut.WantsRangeProbe);
+    }
+
+    [TestMethod]
+    public void Reset_ClearsTheRangeProbe_SoOneMissionsSoldierNeverSpeaksForTheNext()
+    {
+        _sut.NoteRange(101.1f, 113.2f, 12f, 0.01607f, 79f);
+
+        _sut.Reset();
+
+        var s = _sut.Snapshot();
+        Assert.IsFalse(s.RangeProbed);
+        Assert.AreEqual(0f, s.RangeBefore);
+        Assert.AreEqual(0f, s.RangeAfter);
+        Assert.AreEqual(0f, s.RangePercent);
+        Assert.AreEqual(0f, s.RangeSpread);
+        Assert.AreEqual(0f, s.RangeSpeed);
+        Assert.IsTrue(_sut.WantsRangeProbe);
+    }
 }

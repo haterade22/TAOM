@@ -3,7 +3,9 @@ using TaleWorlds.CampaignSystem.GameComponents;
 using TaleWorlds.CampaignSystem.Settlements;
 using TaleWorlds.Core;
 using TAOM.Features.BattleBalance;
+using TAOM.Features.CulturalFeats;
 using TAOM.Features.SettlementFood;
+using TAOM.Features.SiegeClock;
 
 namespace TAOM.Features.SettlementFood.Models;
 
@@ -30,10 +32,16 @@ public class TaomSettlementFoodModel : DefaultSettlementFoodModel
     private readonly ISettlementFoodService _service;
     private readonly SettlementFoodConfig _config;
     private readonly IBattleBalanceConfigProvider _battleBalanceConfig;
+    private readonly SiegeClockService _siegeClock;
+    private readonly ICulturalFeatsService _feats;
+    private readonly HomelandStronghold _stronghold;
 
     public TaomSettlementFoodModel(ISettlementFoodService service, ISettlementFoodConfigProvider configProvider,
-        IBattleBalanceConfigProvider battleBalanceConfig)
+        IBattleBalanceConfigProvider battleBalanceConfig, SiegeClockService siegeClock, HomelandStronghold stronghold)
     {
+        _stronghold = stronghold;
+        _siegeClock = siegeClock;
+        _feats = IoC.Resolve<ICulturalFeatsService>();
         _battleBalanceConfig = battleBalanceConfig;
         _service = service;
         _config = configProvider.GetConfig();
@@ -48,19 +56,21 @@ public class TaomSettlementFoodModel : DefaultSettlementFoodModel
 
     public override int NumberOfProsperityToEatOneFood => Enabled ? _config.ProsperityFoodDivisor : 40;
 
-    public override int FoodStocksUpperLimit => Enabled ? _config.FoodStocksUpperLimit : 300;
+    public override int FoodStocksUpperLimit => _siegeClock.TownStoreBase(Enabled ? _config.FoodStocksUpperLimit : 300);
 
-    public override int CastleFoodStockUpperLimitBonus => Enabled ? _config.CastleFoodStockUpperLimitBonus : 150;
+    public override int CastleFoodStockUpperLimitBonus => _siegeClock.CastleStoreBonus(Enabled ? _config.CastleFoodStockUpperLimitBonus : 150);
 
     public override ExplainedNumber CalculateTownFoodStocksChange(Town town, bool includeMarketStocks = true, bool includeDescriptions = false)
     {
         var result = base.CalculateTownFoodStocksChange(town, includeMarketStocks, includeDescriptions);
         // #1283: a free realm's garrison eats nothing; give back the base's garrison term.
-        var refund = GarrisonUpkeep.GarrisonFoodRefund(
-            GarrisonUpkeep.IsUpkeepFree(_battleBalanceConfig?.GetConfig()?.SiegeDefence, town.MapFaction?.Culture?.StringId),
-            town.GarrisonParty?.Party.NumberOfAllMembers ?? 0, NumberOfMenOnGarrisonToEatOneFood);
+        bool upkeepFree = GarrisonUpkeep.IsUpkeepFree(_battleBalanceConfig?.GetConfig()?.SiegeDefence, town.MapFaction?.Culture?.StringId);
+        int garrisonMen = town.GarrisonParty?.Party.NumberOfAllMembers ?? 0;
+        var refund = GarrisonUpkeep.GarrisonFoodRefund(upkeepFree, garrisonMen, NumberOfMenOnGarrisonToEatOneFood);
         if (refund > 0f)
             result.Add(refund, GameTexts.FindText("str_garrison"));
+        _feats.ApplyGarrisonFoodFeats(CultureFeatAdapter.FromOwnerOrNull(town.Settlement), upkeepFree, garrisonMen, NumberOfMenOnGarrisonToEatOneFood, ref result);
+        _siegeClock.ApplyRation(TownRationFacts.From(town, NumberOfProsperityToEatOneFood, _stronghold), ref result);
         _service.ApplyFoodAdjustment(TownFoodSnapshot.FromTown(town), _config, Enabled, ref result, includeDescriptions);
         return result;
     }

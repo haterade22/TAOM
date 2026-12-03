@@ -1,0 +1,70 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><meta name="width" content="1200">
+<link rel="stylesheet" href="_base.css">
+<style>
+#card { width: 1200px; } h1 { font-size: 54px; }
+.cards { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.p { padding: 0; overflow: hidden; }
+.p .hd { padding: 14px 18px 12px; border-bottom: 1px solid rgba(217,180,95,.35); display: flex; align-items: baseline; gap: 12px; }
+.p .hd h3 { font-size: 29px; margin: 0; } .p .hd { flex-wrap: wrap; row-gap: 2px; } .p .hd h3 { white-space: nowrap; }
+.p .hd span { font-style: italic; color: var(--cream-dim); font-size: 21px; }
+.p ul { padding: 10px 18px 14px 40px; margin: 0; }
+.p li { font-size: 23px; margin: 5px 0; }
+.shadow .hd { background: linear-gradient(90deg, rgba(155,42,32,.45), transparent); }
+.elf .hd { background: linear-gradient(90deg, rgba(111,154,74,.4), transparent); }
+.dwarf .hd { background: linear-gradient(90deg, rgba(150,110,60,.5), transparent); }
+.men .hd { background: linear-gradient(90deg, rgba(108,143,184,.38), transparent); }
+.east .hd { background: linear-gradient(90deg, rgba(200,140,40,.38), transparent); }
+.wide { grid-column: 1 / span 2; }
+</style></head>
+<body><div id="card">
+  <div class="kicker">中洲的各个民族</div>
+  <h1>每个民族各有战法</h1>
+  <div class="sub">各民族如何面对伤亡、兵力对比、主将陨落，以及脚下的地形。</div>
+  <div class="rule"></div>
+  <div class="cards">
+    <div class="box p shadow"><div class="hd"><h3>奥克与半兽人</h3><span>不含艾森加德或多古尔都的乌鲁克</span></div><ul>
+      <li>在阳光下变弱（−10%），在夜晚更凶（近战 +10%）</li>
+      <li>毒箭：每秒 1.5 点生命，持续 8 秒</li>
+      <li>对己方阵亡毫不在意，占优势或人数多于你时更加大胆</li>
+      <li>主将倒下时，所有奥克都会丧胆。<b>杀死首领。</b></li></ul></div>
+    <div class="box p shadow"><div class="hd"><h3>食人妖</h3><span>丘陵食人妖与洞穴食人妖</span></div><ul>
+      <li>同样畏惧阳光，同样在夜晚更强</li>
+      <li>受到矛与长枪突刺的伤害 +50%</li>
+      <li>不会被击倒，难以击退或吓退</li>
+      <li>一击最多命中五人（见食人妖 v1）</li></ul></div>
+    <div class="box p elf"><div class="hd"><h3>精灵</h3><span>幽谷、林顿、洛丝罗瑞恩、拉斯嘉兰</span></div><ul>
+      <li>感受周围每一次死亡</li>
+      <li>在树下：+8%（幽谷、林顿）或 +10%（洛丝罗瑞恩、拉斯嘉兰）</li>
+      <li>精灵弓箭手夜间射击威力提高 5%</li>
+      <li><b>精灵克星：</b>精灵手中的精灵箭，以及任何人手中的著名精灵之刃，对奥克的伤害 +15%</li></ul></div>
+    <div class="box p dwarf"><div class="hd"><h3>矮人</h3><span>孤山、埃瑞德路因</span></div><ul>
+      <li>顽强：友军倒下时士气损失少得多</li>
+      <li>在山地或雪地：受到的伤害减少 10%</li>
+      <li>敌众我寡（三比二）时，盾墙受到的伤害减少 10%，并且<b>不会溃散</b></li></ul></div>
+    <div class="box p men"><div class="hd"><h3>洛汗</h3><span>马克的骠骑</span></div><ul>
+      <li>骠骑在开阔的平原和草原上攻击力提高 10%</li>
+      <li>主将倒下时，所有骠骑都会<b>狂怒</b>：近战 +15%，持续 30 秒</li>
+      <li>旗手驱动冲锋：10 米内 +5%，随战斗进行最高增至 +20%</li></ul></div>
+    <div class="box p men"><div class="hd"><h3>刚铎</h3><span>以及艾森加德的盾墙</span></div><ul>
+      <li>攻城战中，刚铎士兵受到的伤害减少 8%</li>
+      <li>步兵、卫兵与长矛兵组成的盾墙，受到的伤害减少 8%</li>
+      <li>艾森加德的乌鲁克同样能组成这样的盾墙</li></ul></div>
+    <div class="box p shadow"><div class="hd"><h3>贡达巴德</h3><span>北方的苍白大军</span></div><ul>
+      <li>雪地与山地 +8%，草原 +4%</li>
+      <li>旗手驱动冲锋，与洛汗相同</li>
+      <li>卫兵与狂战士在敌众我寡（二比一）时，受到的伤害减少 15%并坚守阵地</li>
+      <li>魔多在沙漠与沼泽中战力最强，多古尔都在自己的森林里，半兽人在山地里</li></ul></div>
+    <div class="box p men"><div class="hd"><h3>河谷邦</h3><span>北方的弓手</span></div><ul>
+      <li>弓箭手与弩手在平原和雪地射击威力提高 8%</li>
+      <li>攻城战中再提高 6%</li></ul></div>
+    <div class="box p east"><div class="hd"><h3>鲁恩与哈拉德</h3><span>东方与南方</span></div><ul>
+      <li>鲁恩的骑手、骑射手与战车：草原和平原 +8%</li>
+      <li>哈拉德：沙漠 +8%</li>
+      <li>两者每杀一人都会更加大胆</li></ul></div>
+    <div class="box p east"><div class="hd"><h3>黑蛮地</h3><span>丘陵之民</span></div><ul>
+      <li>在故乡的丘陵与森林中近战 +8%</li>
+      <li><b>得势时大胆，失势时脆弱</b></li></ul></div>
+  </div>
+  <div class="note">所有数值均为起始值。仅限野战与攻城战，从游戏开始即启用。</div>
+</div></body></html>

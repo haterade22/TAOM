@@ -1924,3 +1924,58 @@ colour fell to 0.00 cm2 in all 175 idle frames, and the second look said READY.
   record [2026-11-27-sun-armour-neck.md](../../knowledge/teardowns/2026-11-27-sun-armour-neck.md); the work folder's
   lane and check records of set C of 2026-11-27 (not in the repo). No issue: the maintainer waived the public issue
   for the chariot work.
+
+### A fitted hit capsule on a bone the donor left bare can hang the game (2026-12-01)
+On 2026-09-24 the hill troll's physics were copied from Native's `human_skeleton` and its hit capsules were fitted to
+the skin, after a reset that gave every body a fresh fit. The human's toes have no hit capsule and no joint; the
+fit gave the troll's toes one each (radius 0.28). On v1.5.7 a blow on a bone with a capsule and no joint, under a
+jointed bone, starts a hit-IK chain whose solver (RVA `0x756B00`) loops for ever, so a struck troll toe can freeze the
+game. Nobody saw a freeze: the rule came from an outside SDK's notes, read during an adoption review.
+- **Why missed:** the copy kept the donor's joints and replaced its capsules, and no check compared the two. A capsule
+  where the donor had none read as better coverage (99.4% of the skin inside a capsule), never as a new risk.
+- **Prevent:** `tools/tpac_skeleton_copy_physics.py` refuses such a result, dry run included, and
+  `python tools/audit_hit_ik.py` reports any such bone on a skeleton a humanoid monster uses. When a tool adds data
+  the donor or vanilla source lacks, name each added item and ask what the engine does with it.
+- **Source:** #1682; [hit-ik-hang.md](../../reference/hit-ik-hang.md).
+
+### "Only the Kit writes it" was a limit of what we had read, not of the file (2026-12-01)
+Since #616 (2026-09-17) the rule was that only the Modding Kit can write a `RuntimeDataCache` entry, so every package
+`tpac_clone_metamesh.py` wrote waited for a Kit save, and `check_rdc_entries.py` could only say the file was absent.
+A community Blender add-on (Bannerlord Bridge) writes the file itself. Its layout, measured on the Armory, is a
+20-byte header and 145-byte rows, and a mesh row carries the xxHash64 of the edit data it was cooked from. A clone
+keeps its source's edit data, so its cache file can be assembled from rows the Kit already wrote: for the #616 clone
+package the result is byte identical to the Kit's file.
+- **Why missed:** the September work proved that a package without the file is invisible and stopped there. Nobody
+  opened a cache file to see what it held, and "the editor writes it" hardened into "only the editor can".
+- **Prevent:** a rule of the form "only tool X can produce file Y" names what was read to reach it. Before it goes
+  into a tool's docstring, parse one instance of Y and record its layout or the point where the read stopped. After
+  any tool rewrites a mesh package, run `python tools/tpac_rdc.py check`: a `STALE` row means the cache no longer
+  belongs to the package.
+- **Source:** #1674; [adopt-bannerlord-bridge-2026-12-01.md](../adopt-bannerlord-bridge-2026-12-01.md);
+  [rdc-format.md](../../reference/rdc-format.md).
+
+### Dump a Kit-imported skeleton before the game run that tests it (2026-11-29)
+On 2026-11-28 a twin of the chariot skeleton at a warg's bone lengths went into the Modding Kit as a new FBX, to test
+whether the chariot's clips play on it. The first unattended battle on that package passed its step (six riders
+mounted, 9.9 m/s in the charge, the twin skeleton's name and 60 bones on the result line) and showed no warg in any
+picture. The package held what a Kit import of a skeleton always writes: usage `other`, every body `none`, no joint.
+After `tools/tpac_skeleton_transplant.py` wrote bodies and joints, the next run drew the team. The repo already held
+this fault twice: row 8 of the failure table in `creature-mount-authoring.md`, and section 13 of
+`lotrlome-warg-changes.md`, where the same empty data made the warg invisible on 2026-08-31. One command on the
+package before the run would have shown it.
+- **Why missed:** the session planned the test from the chariot's own notes and its test steps, and read neither the
+  authoring guide's failure table nor the trap sheet for creatures before the run. The post-deploy gate
+  (`tools/verify_mount_assets.py`) did not judge the physics data, so the guide's row was a thing to remember. The
+  step's pass rule reads speeds and names, and a mount with no drawn mesh has both.
+- **Prevent:** `tools/verify_mount_assets.py` fails a mount skeleton with no typed body or no joint (check 4 of its
+  header), and the trap sheet for creatures has the row "Kit skeleton import". Before a game run that tests a new or
+  re-imported skeleton, run that gate, or `tools/tpac_skeleton_dump.py` when the creature has no entry yet. A session
+  reads every picture of a run: a result line cannot say that a mesh was drawn.
+- **Source:** [chariot.md](../../features/chariot.md), "The warg team test (2026-11-28)"; the run folders
+  `20261128-222019` and `20261128-222606`. No issue: the maintainer waived the public issue for the chariot work.
+
+### Measure where a rig's root stands before you write a geometry rule on it (#1719, 2026-12-03)
+The wheel strip first reached from the agent's position to 3 m behind it, because the horses were thought to carry the position as on a common mount. On `horse_skeleton_chariot` the agent's position is the middle of the axle and the animals reach from 1.4 to 3.9 m before it, so most of the strip lay on the empty road behind the wheels.
+- **Why missed:** the rule came from the mount's body capsule and the design text, and nobody posed the rig.
+- **Prevent:** before a rule uses a distance from `Agent.Position` on a creature or vehicle rig, pose the shipped clip and read the bone and mesh bounds along the heading, and write the measured numbers beside the rule.
+- **Source:** [role-effects.md](../../features/role-effects.md), "Knockdown by the wheels".

@@ -82,6 +82,7 @@ internal sealed partial class CommandTrialWorld
     public void HoldAll()
     {
         Note("hold-all");
+        SlowOrder(false);
         HoldOrders++;
         if (float.IsNaN(_spiderFirstHeldAt))
             _spiderFirstHeldAt = Time;

@@ -75,6 +75,14 @@
   }
  },
  "prefixes": {
+  "sk_ll_gl_": {
+   "family": "gold",
+   "why": "Kit thumbnail 2026-11-18: the Galadhrim line is gold; the repainted t_ll_gl_chest_a_d of 2026-11-22 reads bronze and split the line 20 bronze to 4 gold; a look at the repainted pieces is owed"
+  },
+  "sk_ll_ml_chest_": {
+   "family": "gold",
+   "why": "holds the reading of 2026-11-18 beside the gold sk_ll_ml_helmet_elite_ pieces in celeborn_bat_equipment and lothlorien_bat_template_medium_d; the repainted t_ll_gl_chest_a_d of 2026-11-22 reads bronze; no Kit check yet, the line's true colours are #1452"
+  },
   "sk_ll_mw_bracer_": {
    "family": "silver",
    "why": "Kit thumbnail 2026-11-18: silver and black bracers; the shared Galadhrim trim atlas reads gold"

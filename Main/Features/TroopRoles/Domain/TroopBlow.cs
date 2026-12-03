@@ -9,8 +9,9 @@ namespace TAOM.Features.TroopRoles.Domain;
 public readonly struct TroopBlow
 {
     public TroopBlow(float attackerSpeed, bool melee, bool victimMounted, bool victimIsMount, int victimRaceId, ulong weaponClassBit, bool thrust, int damageType = -1,
-        bool attackerMounted = false, float victimSpeed = float.NaN, bool nonTipThrust = false)
+        bool attackerMounted = false, float victimSpeed = float.NaN, bool nonTipThrust = false, bool victimIsBeast = false)
     {
+        VictimIsBeast = victimIsBeast;
         AttackerSpeed = attackerSpeed;
         Melee = melee;
         VictimMounted = victimMounted;
@@ -34,6 +35,8 @@ public readonly struct TroopBlow
     public bool VictimMounted { get; }
 
     public bool VictimIsMount { get; }
+
+    public bool VictimIsBeast { get; }
 
     public int VictimRaceId { get; }
 

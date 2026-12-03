@@ -80,7 +80,7 @@ public class MissionConditionsWiringTests
         var log = source.IndexOf("_runtime.Logger.LogInfo(reading.ToLogLine());");
         var armed = source.IndexOf("TroopRoleChecks.Armed(");
         var warm = source.IndexOf("foreach (var agent in Mission.AllAgents)");
-        var live = source.IndexOf("_runtime.Live = true;");
+        var live = source.IndexOf("_runtime.GoLive();");
 
         Assert.IsTrue(gate >= 0 && read > gate, "read after the gate says it is eligible");
         Assert.IsTrue(set > read && log > set, "set, then the line");
@@ -132,7 +132,7 @@ public class MissionConditionsWiringTests
     {
         var source = RepoPaths.ReadSource(DescriberPath, stripComments: true);
 
-        StringAssert.Contains(source, "_resolver.ResolveHero(troop.TroopId, troop.CultureId, troop.Race, isCommander: false, MissionConditions.Neutral)");
+        StringAssert.Contains(source, "_resolver.ResolveHero(troop.TroopId, troop.CultureId, troop.Race, troop.IsCommander, MissionConditions.Neutral)");
         StringAssert.Contains(source, "_resolver.Resolve(troop.TroopId, troop.CultureId, troop.Race, MissionConditions.Neutral)");
     }
 

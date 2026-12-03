@@ -701,6 +701,7 @@
 	<string id="aom_ironpass_infantry_name" text="{=aom_ironpass_infantry_name}[Ironpass] Infantry" />
 	<string id="aom_ironpass_mountain_guard_name" text="{=aom_ironpass_mountain_guard_name}[Ironpass] Mountain Guard" />
 	<string id="aom_ironpass_ram_breaker_name" text="{=aom_ironpass_ram_breaker_name}[Ironpass] Ram-Breaker" />
+	<string id="aom_ironpass_ram_chariot_name" text="{=aom_ironpass_ram_chariot_name}[Ironpass] Ram Chariot" />
 	<string id="aom_ironpass_ram_herder_name" text="{=aom_ironpass_ram_herder_name}[Ironpass] Ram Herder" />
 	<string id="aom_ironpass_ram_marshal_name" text="{=aom_ironpass_ram_marshal_name}[Ironpass] Ram Marshal" />
 	<string id="aom_ironpass_ram_rider_name" text="{=aom_ironpass_ram_rider_name}[Ironpass] Ram Rider" />
@@ -942,6 +943,7 @@
 	<string id="aom_rhudaur_veteran_axeman_name" text="{=aom_rhudaur_veteran_axeman_name}[Rhudaur] Veteran Axeman" />
 	<string id="aom_rhudaur_veteran_guard_name" text="{=aom_rhudaur_veteran_guard_name}[Rhudaur] Veteran Guard of Cameth Brin" />
 	<string id="aom_rhudaur_veteran_ranger_name" text="{=aom_rhudaur_veteran_ranger_name}[Rhudaur] Veteran Angle Ranger" />
+	<string id="aom_rhun_khamul_black_chariot_name" text="{=aom_rhun_khamul_black_chariot_name}[Rhûn] Khamûl's Black Chariot" />
 	<string id="aom_rhun_mil_arch_name" text="{=aom_rhun_mil_arch_name}[Rhûn] Militia Archer" />
 	<string id="aom_rhun_mil_spear_name" text="{=aom_rhun_mil_spear_name}[Rhûn] Militia Spearman" />
 	<string id="aom_rhun_mil_varch_name" text="{=aom_rhun_mil_varch_name}[Rhûn] Militia Veteran Archer" />
@@ -988,7 +990,7 @@
 	<string id="aom_rohan_militia_veteran_spearman_name" text="{=aom_rohan_militia_veteran_spearman_name}[Rohan] Militia Veteran Spearman" />
 	<string id="aom_rohan_westemnet_elite_rider_name" text="{=aom_rohan_westemnet_elite_rider_name}[Rohan] West Emnet Light Cavalry" />
 	<string id="aom_rohan_westemnet_eorlingas_rider_name" text="{=aom_rohan_westemnet_eorlingas_rider_name}[Rohan] West Emnet Medium Cavalry" />
-	<string id="aom_rohan_westemnet_kings_own_rider_name" text="{=aom_rohan_westemnet_kings_own_rider_name}[Rohan] West Emnet Heavy Shock Cavalry" />
+	<string id="aom_rohan_westemnet_kings_own_rider_name" text="{=aom_rohan_westemnet_kings_own_rider_name}[Rohan] West Emnet Heavy Cavalry" />
 	<string id="aom_rohan_westemnet_recruit_name" text="{=aom_rohan_westemnet_recruit_name}[Rohan] West Emnet Recruit" />
 	<string id="aom_rohan_westemnet_rider_name" text="{=aom_rohan_westemnet_rider_name}[Rohan] West Emnet Rider" />
 	<string id="aom_rohan_westemnet_royal_rider_name" text="{=aom_rohan_westemnet_royal_rider_name}[Rohan] West Emnet Shock Cavalry" />
@@ -1093,8 +1095,11 @@
 	<string id="aom_wainrider_cavalry_name" text="{=aom_wainrider_cavalry_name}[Rhûn] Wainrider Cavalry" />
 	<string id="aom_wainrider_horseman_name" text="{=aom_wainrider_horseman_name}[Rhûn] Wainrider Horseman" />
 	<string id="aom_wainrider_khans_chosen_name" text="{=aom_wainrider_khans_chosen_name}[Rhûn] Wainrider Khan's Chosen" />
-	<string id="aom_wainrider_swift_chariot_name" text="{=aom_wainrider_swift_chariot_name}[ARhûn] Wainrider Swift-Chariot" />
+	<string id="aom_wainrider_raider_chariot_name" text="{=aom_wainrider_raider_chariot_name}[Rhûn] Wainrider Raider-Chariot" />
+	<string id="aom_wainrider_sun_chariot_name" text="{=aom_wainrider_sun_chariot_name}[Rhûn] Wainrider Sun-Chariot" />
+	<string id="aom_wainrider_swift_chariot_name" text="{=aom_wainrider_swift_chariot_name}[Rhûn] Wainrider Swift-Chariot" />
 	<string id="aom_wainrider_veteran_archer_name" text="{=aom_wainrider_veteran_archer_name}[Rhûn] Wainrider Veteran Archer" />
+	<string id="aom_wainrider_war_chariot_name" text="{=aom_wainrider_war_chariot_name}[Rhûn] Wainrider War-Chariot" />
 	<string id="aom_wainrider_warlord_chariot_name" text="{=aom_wainrider_warlord_chariot_name}[Rhûn] Wainrider Warlord Chariot" />
 	<string id="aom_wainrider_wind_arrow_sharpshooter_name" text="{=aom_wainrider_wind_arrow_sharpshooter_name}[Rhûn] Wainrider Wind-Arrow Sharpshooter" />
 	<string id="harad_elephant_rider_name" text="{=harad_elephant_rider_name}[Aharad] Elephant Rider" />

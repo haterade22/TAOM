@@ -48,7 +48,7 @@ _(7 rules; `python tools/lint_docs.py --context-budget-json` gives their sizes. 
 | `hook-authoring.md` | Hook conventions: sibling-mirroring, the two-stage git-commit matcher, amend handling, fail open but never silent, timeouts, prove a gate live, log rotation |
 | `moduledata-validation.md` | Run `python tools/validate_moduledata.py` before committing ModuleData; the gate per file kind; the codes are in [moduledata-validator-codes.md](moduledata-validator-codes.md) |
 | `native-cpp-ports.md` | The 6-point C++ port audit (hot-path logging, SEH specificity, offsets, atomics, SRWLock, C++ review) |
-| `test-workflow.md` | Every test file, Python tool tests included: the TDD workflow, the two-edit test, the gate rule, coverage (split from `tests.md`) |
+| `test-workflow.md` | Every test file, Python tool tests included: the TDD workflow, when a test with a known failure is not run (the `not run` line), the two-edit test, the gate rule, coverage (split from `tests.md`) |
 | `tests.md` | C# tests: naming, MSTest and NSubstitute, skip guards, transform output tests, test categories, layout |
 | `troops.md` | Troop checklist, races, party templates, save compatibility |
 | `vanilla-data-comparison.md` | Compare against the installed vanilla before modifying mirrored data; stale references crash |

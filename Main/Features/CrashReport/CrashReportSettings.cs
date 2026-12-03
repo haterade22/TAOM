@@ -4,9 +4,9 @@ using MCM.Abstractions.Base.Global;
 
 namespace TAOM.Features.CrashReport;
 
-// Dedicated CrashReport MCM page. Default values match the "comprehensive capture"
-// posture — every signal is on by default; players who hit perf issues can disable
-// specific sections.
+// Dedicated CrashReport MCM page. Crash capture and safety guards are on by
+// default, and players who hit perf issues can disable specific sections;
+// opt-in fixes such as MotionMatrixFix and the QA dev triggers default off.
 public sealed class CrashReportSettings : AttributeGlobalSettings<CrashReportSettings>
 {
     // Hides MCM's GlobalSettings<T>.Instance: a dedicated server, where MCM is not loaded, reads
@@ -51,6 +51,11 @@ public sealed class CrashReportSettings : AttributeGlobalSettings<CrashReportSet
     [SettingPropertyBool("{=taom_mcm_crash_SkeletonBufferWatch}Skeleton Buffer Watch", Order = 5, RequireRestart = false,
         HintText = "{=taom_mcm_crash_SkeletonBufferWatch_hint}Reads how full those two buffers get during every mission, not only battles, and writes the peaks to the log when the mission ends, with how many times each guard had to step in. If nothing guards the first buffer, also shows one warning at 90 percent full. Takes effect at the start of the next mission. Default ON.")]
     public bool SkeletonBufferWatch { get; set; } = true;
+
+    [SettingPropertyGroup("{=taom_mcm_group_master}Master")]
+    [SettingPropertyBool("{=taom_mcm_crash_MotionMatrixFix}Dynamic Shadow Motion Fix", Order = 6, RequireRestart = true,
+        HintText = "{=taom_mcm_crash_MotionMatrixFix_hint}With dynamic shadows on (Shadow Type Static and Dynamic), soldiers can smear for a moment when they come back into the picture after leaving it: a shadow drawn while a soldier is outside the picture makes the engine trust an old position for one frame. When on, TAOM rewrites 39 bytes of the engine at launch so that only a view that also stores the position marks a soldier as drawn. It writes only where the exact engine bytes are found exactly once, and nothing where that code differs or another module already changed it. Takes effect at the next launch. Default OFF.")]
+    public bool MotionMatrixFix { get; set; }
 
     // --- Bundle ---
 

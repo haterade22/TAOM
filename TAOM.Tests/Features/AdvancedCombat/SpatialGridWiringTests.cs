@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Runtime.Serialization;
@@ -257,5 +258,90 @@ public class SpatialGridWiringTests
             CollectionAssert.IsSubsetOf(field.AllAgents, field.Grid.HeldAgents().ToList(),
                 $"round {round}: the removal took an agent besides agent {round}");
         }
+    }
+
+    // The yes-or-no form answers from the same cells as the list form, with the same wake-up rebuild, and judges each
+    // agent by the test it is given and by its current position (#1717).
+
+    private readonly struct Wanted
+    {
+        public Wanted(Agent agent) => Agent = agent;
+        public Agent? Agent { get; }
+    }
+
+    private static readonly SpatialGrid.ScanTest<Agent, Wanted> IsTheWantedOne = static (Agent agent, ref Wanted wanted) => wanted.Agent == null || ReferenceEquals(agent, wanted.Agent);
+
+    private static bool Any(Battlefield field, Vec3 center, float radius, Agent? wanted = null) =>
+        field.Grid.AnyAgent(center, radius, IsTheWantedOne, new Wanted(wanted!));
+
+    [TestMethod]
+    public void AnyAgentInRadius_AfterSkippedRebuilds_FindsAnAgentThatSpawnedDuringTheIdleSpell()
+    {
+        var field = new Battlefield();
+        field.Spawn(100f, 100f);
+        field.Tick();
+        Agent late = field.Spawn(2f, 2f);
+        field.Tick();
+        field.Tick();
+
+        Assert.IsTrue(Any(field, new Vec3(0f, 0f, 0f), 10f, late));
+    }
+
+    [TestMethod]
+    public void AnyAgentInRadius_AfterSkippedRebuilds_DropsAnAgentThatDiedDuringTheIdleSpell()
+    {
+        var field = new Battlefield();
+        Agent casualty = field.Spawn(2f, 2f);
+        field.Tick();
+        field.Kill(casualty);
+        field.Tick();
+        field.Tick();
+
+        Assert.IsFalse(Any(field, new Vec3(0f, 0f, 0f), 10f));
+    }
+
+    [TestMethod]
+    public void AnyAgentInRadius_WithNoSkippedRebuild_AnswersFromTheLastScheduledBuild()
+    {
+        var field = new Battlefield();
+        field.Spawn(1f, 1f);
+        field.Tick();
+        Agent late = field.Spawn(2f, 2f);
+
+        bool beforeTheNextBuild = Any(field, new Vec3(0f, 0f, 0f), 10f, late);
+        field.Tick();
+        bool afterTheNextBuild = Any(field, new Vec3(0f, 0f, 0f), 10f, late);
+
+        Assert.IsFalse(beforeTheNextBuild, "a query rebuilds only after a skipped rebuild");
+        Assert.IsTrue(afterTheNextBuild);
+        Assert.AreEqual(2, field.Grid.BuildCount);
+    }
+
+    [TestMethod]
+    public void AnyAgentInRadius_AgentMovedWithinItsCellSinceTheBuild_IsJudgedOnItsCurrentPosition()
+    {
+        var field = new Battlefield();
+        Agent walker = field.Spawn(1f, 1f);
+        field.Tick();
+
+        field.Move(walker, 15f, 15f);
+        bool movedAway = Any(field, new Vec3(0f, 0f, 0f), 10f, walker);
+        field.Move(walker, 3f, 3f);
+        bool movedBack = Any(field, new Vec3(0f, 0f, 0f), 10f, walker);
+
+        Assert.IsFalse(movedAway, "21 m from the center");
+        Assert.IsTrue(movedBack);
+    }
+
+    [TestMethod]
+    public void AnyAgentInRadius_TheTestRefusesEveryAgentInRange_AnswersNobody()
+    {
+        var field = new Battlefield();
+        field.Spawn(1f, 1f);
+        Agent other = field.Spawn(2f, 2f);
+        field.Tick();
+
+        Assert.IsTrue(Any(field, new Vec3(0f, 0f, 0f), 10f, other));
+        Assert.IsFalse(Any(field, new Vec3(0f, 0f, 0f), 10f, field.Spawn(500f, 500f)), "the wanted agent is not in the grid's build, so the test refuses everyone in range");
     }
 }

@@ -81,9 +81,10 @@
 	     (the ProjectReference above), so its clean and its editor and server mirrors have already run.
 	     Never Win64_Shipping_Server: a dedicated server must not carry this assembly, and Main/TAOM.csproj's
 	     server mirror excludes it. Never Gaming.Desktop.x64_Shipping_Client: Game Pass is not supported.
-	     A deploying build of Main/TAOM.csproj alone removes TAOM.Client from both client bins, so no copy is
+	     Outside Visual Studio a deploying build of Main/TAOM.csproj alone removes TAOM.Client from both client bins, so no copy is
 	     left built against an older core: BuildResources' clean in Win64_Shipping_Client and the editor
-	     mirror's Delete in Win64_Shipping_wEditor. ./build.ps1 builds the solution and this target
+	     mirror's Delete in Win64_Shipping_wEditor. Inside Visual Studio Main then builds this project
+	     (BuildClientAfterVisualStudioDeploy, #1710). ./build.ps1 builds the solution and this target
 	     redeploys a fresh one. -p:DisableModuleCopy=true WITHOUT -p:ModuleId= still runs CopyBinariesWindows
 	     (it cleans Win64_Shipping_Client only) and CopyModule, but skips the mirrors and this target; the
 	     Steam bin then ends with a new TAOM.dll and no TAOM.Client, while the editor bin keeps an old but

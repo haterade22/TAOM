@@ -67,7 +67,7 @@ public class TroopRoleDescriberTests
     [TestMethod]
     public void RoleName_HeroFunctionOnly_IsTheCaptain_WithNoWeight()
     {
-        var config = OneTroop("lord", TroopRoleWeight.Heavy, TroopRoleFunction.Guard);
+        var config = OneTroop("lord", TroopRoleWeight.Heavy, TroopRoleFunction.Shieldbearer);
 
         Assert.AreEqual("Captain", NewDescriber(config).RoleName(Hero("lord"))!.ToString(), "a hero's generated row is not read, and he has no weight");
     }
@@ -101,7 +101,7 @@ public class TroopRoleDescriberTests
             TroopRoleHooks.Runtime = null;
             var describer = NewDescriber(OneTroop("t", TroopRoleWeight.Medium, TroopRoleFunction.Line));
 
-            Assert.AreEqual("Medium Line Infantry", describer.RoleName(Troop("t"))!.ToString());
+            Assert.AreEqual("Medium Melee Infantry", describer.RoleName(Troop("t"))!.ToString());
         }
         finally
         {
@@ -149,8 +149,8 @@ public class TroopRoleDescriberTests
     [TestMethod]
     public void TraitLines_TheRallyRadius_IsTheOneTheAuraReaches()
     {
-        var config = OneTroop("t", TroopRoleWeight.Medium, TroopRoleFunction.Guard);
-        config.Functions[TroopRoleFunction.Guard] = new TraitSet { RallyAura = new RallyAuraRow { Radius = 40f, MoralePerSecond = 1f, Ceiling = 60f } };
+        var config = OneTroop("t", TroopRoleWeight.Medium, TroopRoleFunction.Shieldbearer);
+        config.Functions[TroopRoleFunction.Shieldbearer] = new TraitSet { RallyAura = new RallyAuraRow { Radius = 40f, MoralePerSecond = 1f, Ceiling = 60f } };
 
         StringAssert.Contains(Lines(NewDescriber(config), Troop("t")).Single(), "within 15 m", "the service caps a radius in the data at its maximum");
     }
@@ -190,6 +190,16 @@ public class TroopRoleDescriberTests
         config.Functions[TroopRoleFunction.Captain] = new TraitSet { RallyAura = new RallyAuraRow { Radius = 8f, MoralePerSecond = 1f, Ceiling = 70f } };
 
         Assert.AreEqual("Rally: allies within 8 m regain morale, up to a morale of 70", Lines(NewDescriber(config), Hero("lord")).Single());
+    }
+
+    [TestMethod]
+    public void TraitLines_TheStaminaLine_ShowsTheScaledBonusAndTheUnscaledPenalty()
+    {
+        var config = OneTroop("t", TroopRoleWeight.Medium, TroopRoleFunction.Line);
+        config.Functions[TroopRoleFunction.Line] = new TraitSet { Stamina = new StaminaRow { Pool = 1.15f, Regen = 0.9f } };
+        config.Cultures["c"] = new CultureRow { Scale = 2f };
+
+        Assert.AreEqual("Stamina: 130% of the usual pool and 90% of the usual recovery rate", Lines(NewDescriber(config), Troop("t")).Single());
     }
 
     [TestMethod]
@@ -259,18 +269,74 @@ public class TroopRoleDescriberTests
     }
 
     [TestMethod]
+    public void TraitLines_ATroopWithAShieldBreak_ShowsItAfterTheCharge_InWholePercent()
+    {
+        var config = OneTroop("mauler", TroopRoleWeight.Medium, TroopRoleFunction.Shock);
+        var shock = Charge(25f, 0.15f);
+        shock.ShieldBreak = new ShieldBreakRow { DamagePercent = 51.6f };
+        config.Functions[TroopRoleFunction.Shock] = shock;
+
+        var lines = Lines(NewDescriber(config), Troop("mauler"));
+
+        Assert.AreEqual(2, lines.Length);
+        Assert.AreEqual("Shield breaker: +52% damage to a shield that blocks its melee blow", lines[1]);
+    }
+
+    [TestMethod]
+    public void TraitLines_AShieldBreakThatRoundsToZero_ShowsNoLine()
+    {
+        var config = OneTroop("mauler", TroopRoleWeight.Medium, TroopRoleFunction.Shock);
+        config.Functions[TroopRoleFunction.Shock] = new TraitSet { ShieldBreak = new ShieldBreakRow { DamagePercent = 0.4f } };
+
+        Assert.AreEqual(0, Lines(NewDescriber(config), Troop("mauler")).Length);
+    }
+
+    [TestMethod]
+    public void TraitLines_AWarMachine_ShowsItsRamAndItsAnimalsWeakness_AndItsRoleName()
+    {
+        var config = OneTroop("chariot", TroopRoleWeight.Medium, TroopRoleFunction.Machinery);
+        config.Functions[TroopRoleFunction.Machinery] = new TraitSet
+        {
+            RamCharge = new RamChargeRow { DamagePercent = 130f },
+            MountWeakness = new MountWeaknessRow { MissilePercent = 200f },
+        };
+        var describer = NewDescriber(config);
+
+        CollectionAssert.AreEqual(
+            new[] { "Ram charge: +130% damage to whatever it runs down", "Its animals are weak to missiles: they take 200% more damage" },
+            Lines(describer, Troop("chariot")));
+        Assert.AreEqual("Medium Machinery", describer.RoleName(Troop("chariot"))!.ToString());
+    }
+
+    [TestMethod]
+    public void TraitLines_ACharioteer_ShowsTheSameRamAndWeaknessLines_AndItsOwnRoleName()
+    {
+        var config = OneTroop("chariot", TroopRoleWeight.Medium, TroopRoleFunction.Charioteer);
+        config.Functions[TroopRoleFunction.Charioteer] = new TraitSet
+        {
+            RamCharge = new RamChargeRow { DamagePercent = 130f },
+            MountWeakness = new MountWeaknessRow { MissilePercent = 200f },
+        };
+        var describer = NewDescriber(config);
+
+        CollectionAssert.AreEqual(
+            new[] { "Ram charge: +130% damage to whatever it runs down", "Its animals are weak to missiles: they take 200% more damage" },
+            Lines(describer, Troop("chariot")));
+        Assert.AreEqual("Medium Charioteer", describer.RoleName(Troop("chariot"))!.ToString());
+    }
+
+    [TestMethod]
     public void EveryFunction_HasTheNameThePlayerSees()
     {
         var describer = NewDescriber(new TroopRolesConfig());
         var expected = new Dictionary<TroopRoleFunction, string>
         {
-            [TroopRoleFunction.Line] = "Line Infantry",
+            [TroopRoleFunction.Line] = "Melee Infantry",
             [TroopRoleFunction.Shock] = "Shock Infantry",
             [TroopRoleFunction.Spear] = "Spear Infantry",
             [TroopRoleFunction.Skirmisher] = "Skirmisher",
             [TroopRoleFunction.Berserker] = "Berserker",
-            [TroopRoleFunction.Guard] = "Guard",
-            [TroopRoleFunction.Bowman] = "Bowman",
+            [TroopRoleFunction.Bowman] = "Archer",
             [TroopRoleFunction.Crossbowman] = "Crossbowman",
             [TroopRoleFunction.MeleeCavalry] = "Melee Cavalry",
             [TroopRoleFunction.ShockCavalry] = "Shock Cavalry",
@@ -278,6 +344,17 @@ public class TroopRoleDescriberTests
             [TroopRoleFunction.Support] = "Support",
             [TroopRoleFunction.Commander] = "Commander",
             [TroopRoleFunction.Captain] = "Captain",
+            [TroopRoleFunction.Beast] = "Beast",
+            [TroopRoleFunction.Machinery] = "Machinery",
+            [TroopRoleFunction.Charioteer] = "Charioteer",
+            [TroopRoleFunction.BeastRider] = "Beast Rider",
+            [TroopRoleFunction.Outrider] = "Outrider",
+            [TroopRoleFunction.MountedSkirmisher] = "Mounted Skirmisher",
+            [TroopRoleFunction.Pike] = "Pike Infantry",
+            [TroopRoleFunction.Shieldbearer] = "Shieldbearer",
+            [TroopRoleFunction.DualWielder] = "Dual Wielder",
+            [TroopRoleFunction.HybridArcher] = "Hybrid Archer",
+            [TroopRoleFunction.Longbowman] = "Marksman",
         };
 
         Assert.AreEqual(Enum.GetValues(typeof(TroopRoleFunction)).Length, expected.Count, "a new function needs its name here");

@@ -4,7 +4,7 @@ Moved from CLAUDE.md (repo-reorg 2026-07-12). This is the existing Claude builde
 workflow. For provider-neutral work use [the shared workflow](../../.ai/README.md).
 In a shared review packet, the assigned role and shared policy take precedence:
 review alone does not authorize fixes, issue changes or additional paid agents.
-An explicit request to conduct paid dispatch authorizes its stated scope under
+The maintainer's standing word of 2026-12-03 covers paid dispatch in work he asked for, under
 the [shared policy](../../.ai/policy.md#paid-dispatch-authority). The commands below
 remain available for authorized Claude builder work; other clients do not need
 these slash commands. Codex uses the [operating guide](codex-operating-guide.md)
@@ -76,8 +76,8 @@ Every completed feature MUST have a documentation file at `docs/features/<featur
 Before closing out a feature or fix, run this sequence. `/ship` runs it for you.
 
 1. `/verify`: build and tests pass.
-2. `/deep-review [feature]`: its "Risk tier" sets the lenses, the waves and the Codex level. Codex is a
-   paid call and runs only on the maintainer's word ([shared policy](../../.ai/policy.md#paid-dispatch-authority)).
+2. `/deep-review [feature]`: its "Risk tier" sets the lenses, the waves and the outside runs. The outside
+   reviewer is Gemini, under the maintainer's standing word ([outside models](../reference/outside-models.md)).
 3. Fix confirmed findings. Fix a HIGH in session, or record its deferral.
 4. Re-review a fix only as `/deep-review` "Fix-loop guidance" says.
 5. `/verify` again: the final build and tests pass.
@@ -85,6 +85,19 @@ Before closing out a feature or fix, run this sequence. `/ship` runs it for you.
    write the commit body as the changelog entry (`/release` generates `CHANGELOG.md`). List each fact the
    change makes false and grep the docs for that fact's words and numbers, not only the feature's names
    ([lesson](../reviews/lessons/misc.md), "Sweep docs for the facts a change alters").
+7. Clean up before the final report, unasked (Mike, 2026-12-01): scratch files, work claims, pushed or
+   merged branches and worktrees, background tasks and every process you started (`python tools/stale_processes.py`),
+   browser tabs you opened, stale git remotes, and any
+   backup or temp copy left in a folder that ships or gets zipped (move it under `E:\LOTRAOMAssets\_archive`).
+   Keep what is the only copy of someone's work, and name it in the report. This applies to every job,
+   not only features.
+   Many sessions share one PC, and its CPU, RAM and GPU are limited (Mike, 2026-12-02), so for processes:
+   - End each one your session started once you have read its result: Blender jobs, Python scripts, test hosts, log
+     watchers (`tail -f`, Monitor), the game. Stop it by its own process id, after you read its command line.
+     TaskStop leaves the children of a Git Bash script running.
+   - Give a job that can hang a time limit (`timeout 2h <command>`), and a watcher an end: the line that closes the log.
+   - Name in the report what still runs, why, and when it ends.
+   - Never end another session's process, or Mike's. Name it to him with its id.
 
 The issue exists before the closing commit: open it when the work starts, reference it in commit
 messages, and close it with the final commit. No hook enforces this.

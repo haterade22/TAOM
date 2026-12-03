@@ -7,8 +7,8 @@ using TAOM.Core.Logging;
 namespace TAOM.Features.MissionPerf.AnimMemory;
 
 /// <summary>
-/// The address cache behind <see cref="SignatureScanSession"/>, shared by the skeleton buffer guard and the animation
-/// memory probe through one file. The file is plain text: a version line, a <c>key</c> line naming the DLL it was made for,
+/// The address cache behind <see cref="SignatureScanSession"/>, shared across native-signature scans through one file.
+/// The file is plain text: a version line, a <c>key</c> line naming the DLL it was made for,
 /// then one <c>id#patternhash rva</c> line per signature (hex). The key is the file's size and last-write time plus the PE
 /// header fields a rebuilt DLL changes (time stamp, checksum, image and code sizes, entry point) and the code section's
 /// place. A file with another key, another version or a line that does not parse is dropped whole, with one log line when

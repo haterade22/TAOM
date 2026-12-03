@@ -186,7 +186,8 @@ own checks run in the Kit and at `OnInit` (`CastleGate.cs:281`) and only warn.
   no inner gate slot, and no outer gate slot when both gates lie ahead (`CastleGate.cs:689-724`). An attacker on an
   inside face gets no machine, area or tower slot (`UsableMachine.cs:848`, `StrategicArea.cs:261`, `SiegeTower.cs:585`),
   cannot panic (`CommonAIComponent.cs:183`) and counts as inside (`SiegeQuerySystem.cs:184, 257`). **TRAP:** paint
-  only the gate faces 521 and 531, and the defenders lose those slots. Vanilla's inside ids: UNVERIFIED.
+  only the gate faces 521 and 531, and the defenders lose those slots. Vanilla: courtyard and wall walk have 1, the tops of breachable walls 251 or
+  351 (651 and 451 in two towns), and 0 of 756 archer places in five castles and towns lie on another id (`tools/audit_siege_reach.py`, 2026-12-03).
 - [ ] **The ram.** One `batteringram_a_spawner` and path per siege level, each with `GateTag outer_gate`, `SideTag
   middle` and its `PathEntityName` (`vlandia_castle_a/scene.xscene:5455-5471` level 2, `:6616-6632` level 1,
   `:16626-16642` level 3), or one spawner listing every level (Pelargir `:70777-70795`). Each path ends by its level's
@@ -254,7 +255,7 @@ own checks run in the Kit and at `OnInit` (`CastleGate.cs:281`) and only warn.
   25000) with `empire_castle_gate_inner_l3`, ids 463 and 464, which do not end in 1
   (`taom_gondor_town_pelargir_forceatmo/scene.xscene:3300-3319, 166084-166094`), both with no `<levels>`. The outer
   keeps the prefab's 461 (ends in 1) with 462 (`:3308-3311`, `props_siege_gates_outer.xml:4798`) and its middle
-  position moved 5.781 m with no `_width` (`:3315-3317`); the inner's is default. Ids naming a face: UNVERIFIED.
+  position moved 5.781 m with no `_width` (`:3315-3317`); the inner's is default. Each id names a face under its doors (`audit_siege_reach.py`, 2026-12-03).
 - **The Dol Amroth re-dress.** The scene gives the inner gate `material="planks_skinned"` on its skinned door
   sub-meshes and `editor_gizmo` on the plank and states 2 to 5, scale 1.126, `MaxHitPoint 1.000`
   (`taom_gondor_town_dolamroth_forceatmo/scene.xscene:114221-114300`).
@@ -271,6 +272,9 @@ own checks run in the Kit and at `OnInit` (`CastleGate.cs:281`) and only warn.
   static open door prop stands beside it; no mission has tested it in a siege.
 - **Helm's Deep** has one visible inner gate with id 521 since 2026-11-18; the Long Defeat run `20261118-133313`
   saw the attackers break both gates ([long-defeat.md](../../features/long-defeat.md)).
+- **Gates with an id that no face had** until the repair of #1705: both of Edoras (462 from the prefab), both of Orthanc (315 and 415 in the scripts,
+  301 and 401 on the faces) and the inner gates of Western Moria, Gondor castle 001 and the work scenes `wip_taom_gondor_castle_001` and `wip_taom_gondor_town_calembel_forceatmo`. `check_siege_scene_contract.py` R5 finds them. The
+  gates of both Osgiliath scenes are stand-ins (above) and stay as they are.
 - **An unused Minas Tirith gate** in `TAOM_Map/Assets/Scenes/Gondor/buildings/mt gate full_geo.tpac`: five state meshes,
   a top, bodies per state, and a source FBX rigged to `bn_root`, `bn_middle_l`, `bn_middle_r`; no skeleton, animation
   or clip item in any TAOM_Map package, and no scene uses it.
@@ -292,7 +296,7 @@ own checks run in the Kit and at `OnInit` (`CastleGate.cs:281`) and only warn.
   makes a second skeleton item, and whether that item then serves every vanilla gate of that family; whether a
   scene's `<tags>` replace or add to a prefab's; the ram's reach in front of a gatehouse (a placed ram).
 - **Native:** what `Scene.SetAbilityOfFacesWithId` and `Agent.SetAgentExcludeStateForFaceGroupId` do below the
-  managed call; which faces vanilla gives each gate id or paints as castle-side (`navmesh.bin` not decoded); what the
+  managed call; how the join of the rubble faces with the ground picks its edges (`Scene.MergeFacesWithId`); what the
   scene level system does to an entity outside the active level (hidden, removed or never made).
 - **Not read:** the order of `MissionLogic.AfterStart` against `MissionObject.AfterMissionStart` for the civilian flag;
   what makes a material work on a skinned mesh (`planks_skinned`) and what `editor_gizmo` does at run time;

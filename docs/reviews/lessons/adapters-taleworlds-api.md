@@ -273,6 +273,10 @@ position left every troll on the old slots (2026-09-25).
   formation's numbers, and cover the simulation copy, the slot cache and deployment in the same change.
 - **Source:** `docs/reference/harmony-patch-registry.md` Patch92; `Main/Features/TrollBruteForce/TrollFormationSpacingTracker.cs`.
 
+### Where null has a meaning, an `as` cast on a reflected value turns a changed type into that meaning (#1695, 2026-12-02)
+
+`PendingSaveAdapter` read `Game._currentActiveSaveData` with `as Tuple<SaveOutput, Action<SaveResult>>`, and null meant "no write runs, end the save as failed". If a later engine keeps the field name and changes its type, the cast gives null and the guard ends every good save. The binding gate checks names only, so it stays green. Two outside runs and the engine lens found it. Read the raw value, treat null as null, and answer "unknown, do nothing" for any other type. Bind a reflected method with its parameter types, so a changed signature reads as missing.
+
 <!-- backlinks-start auto-generated; edit lint_docs.py / build_backlinks.py to change -->
 
 ## Referenced by
@@ -774,6 +778,15 @@ failing test, and the recompute's absence was not even logged.
 - **Prevent:** every `AccessTools` / `GetMethod` / `GetField` / `TypeByName` by literal name lands with its DataRow and
   catalogue row (`/verify-bindings`); the engine-compatibility lens now reports a missing row.
 - **Source:** `docs/reviews/rca-animalia-2026-09-23.md` "Final review", finding F3.
+
+### Give a drafting model the rule files for the paths it writes, not only the examples (#1685, 2026-12-02)
+`CharacterAlertAdapter` was drafted by an outside model from a copied packet and bound two private
+`ViewDataTrackerCampaignBehavior` fields by name with no binding-gate rows: the #646 repeat. The packet carried
+`adapters.md`, which did not state the rule; the rule lived only in this file.
+- **Why missed:** the review gate (lens 2) knew the rule, the authoring path did not; a drafting model sees only its packet.
+- **Prevent:** a rule an author needs while writing a file type goes in that type's path rule (now `adapters.md` item 5),
+  and an outside drafting packet copies the path rules for every path it will write.
+- **Source:** `docs/reviews/rca-character-alert-2026-12-02.md` finding 1.
 ### Fetch an engine NativeObject wrapper once per tick, and range-gate before fetching it (plan 015, 2026-09-24)
 `MBAgentVisuals.GetSkeleton()` returns a new managed `Skeleton` on every call (v1.5.3 `ScriptingInterfaceOfIMBAgentVisuals.cs:776-786`): a native ref-count increase, a process-wide lock, a `NativeObjectKeeper` and a `GCHandle` (`NativeObject.cs:32-43`), then a finalizer that calls native again (`:45-51`). `BoneCheck` fetched the attacker's skeleton twice per tick and every captured target's before testing the 4.5 m gate. Other `NativeObject` getters built through the scripting interface behave the same.
 - **Why missed:** a getter reads as a field read, and an adapter that passes straight through (`AgentVisualsAdapter.GetSkeleton`) hides the allocation.
@@ -2228,3 +2241,31 @@ The first spear ring ordered a Circle to the archers' position and the archers' 
 ### A bad game result is the code's until a read of the code clears it (#1652, 2026-11-30)
 
 Two of six ring runs showed "no screen phase", and the builder explained them by the riders' timing. The cause was the builder's own rule: a charge at the guarded archers (`friendsCharged`) set the spears at once, so the spearmen squared up where they stood, up to 80 m away, before any screen formed. The lens and two outside runs found it from the code in minutes. Before a game result goes into a doc as the enemy's or the engine's doing, trace the decision that produced it through your own code; a run log with a mode counter (`ai_rings=` on the `roles_screen` line) settles which branch ran. Record: [troop-roles.md](../../features/troop-roles.md) "The ring".
+
+### Before you clear an agent's scripted order, prove that you still own it (#1687, 2026-12-02)
+
+**Why missed:** A squad released a member when a siege machine or a ladder queue took him, and the release called `Agent.DisableScriptedMovement`. An agent has one scripted position. The machine had already overwritten the squad's order with its own (`UsableMachine.cs:1103`), so the release deleted the machine's order. Every unit test was green, because the fake agents had only one owner. The same build also recruited men by `Scene.DoesPathExistBetweenPositions`, which compares navmesh islands: it is true for a man on the wall who must walk 195 m back around.
+
+**Prevent:** A release asks who directs the agent now (`IsDetachedFromFormation`, `IsInLadderQueue`, `InteractingWithAnyGameObject`) and touches only what no other system took. Recruit with `CanBeAssignedForScriptedMovement` and a positive rule for where the man must stand (the face ids of the field), not with a list of places he must not stand. Give the fake agent a second owner in one test.
+
+**Source:** `/deep-review` of #1687, lens 5 and lens 2; `docs/reviews/rca-siege-gate-squad-2026-12-02.md` H1, H2.
+
+### A spawn stands on the physics floor under the man's centre, not on the navmesh (#1402, 2026-12-02)
+
+**Why missed:** An upgrade replaced a soldier at the edge of a stair, and the new one stood 5 m lower. The navmesh has a hole there, so the first fix refused men without a navmesh face. The native spawn never reads the navmesh: `IMBAgent.SetInitialFrame` (v1.5.7, RVA `0x6E20C0`) checks the mission boundary and then casts a ray down the centre (RVA `0x1B6EB0`, start 1.5 m above, exclude flags `0x2051B189`). A man can stand with his capsule on an edge while his centre is over nothing.
+
+**Prevent:** Before you spawn or respawn at a living man's place, ask `Scene.GetGroundHeightAtPosition(at, BodyFlags.CommonCollisionExcludeFlagsForAgent)`, which is the same ray, and compare it with his height. `Agent.TeleportToPosition` does not help afterwards: it runs the same placement.
+
+**Source:** `docs/reviews/rca-siege-gate-squad-2026-12-02.md` G2, G3; lens 2 of the review.
+
+### A freeze that ends by itself is slow work, not a deadlock: run the engine's suspect method outside the game and grow its input (#1693, 2026-12-02)
+A siege stood still for 21 s in `ManagedScriptHolder.TickComponents` and then went on. The sampled stack named only the main thread, which waited for its workers. Of the components that tick there, `LadderQueueManager` has a method that calls itself twice for each slot and keeps no result. A script built the class with `FormatterServices.GetUninitializedObject`, set its private fields and timed the installed method: 0.01 ms with a full queue, 3.4 s with 300 slots and only the last one filled.
+- **Why missed:** the first read looked for a long loop in each `OnTickParallel` body and passed over recursion in a helper. The first list of components was also typed by hand and left this one out.
+- **Prevent:** when a stall is inside a parallel tick, list every override of that tick from the decompile with a script, and follow each helper for recursion and for input that grows with the battle size. If the suspect is managed arithmetic, time the installed method before you name a cause. Check that a long frame is not the ESC menu first (`[FactionUI] front-end images loaded`).
+- **Source:** [ladder-queue.md](../../features/ladder-queue.md), "Measurements".
+
+### A blow of 0 damage gives no reaction, and the engine's charge has its own speed limits (#1719, 2026-12-03)
+The first build of the chariot wheels gave a knockdown blow with 0 damage, so that the wheels floor a man and do not hurt him. `Agent.HandleBlow` (v1.5.7, `Agent.cs:5486`) returns at `InflictedDamage <= 0` before it handles the flags, so no man would have fallen. The design also said that a chariot floors by charge from 1.72 m a second. That number is the threshold of TAOM's own `ChargeKnockdownService`; the engine raises no charge unless the mount runs above 1.36 times its monster's `relative_speed_limit_for_charge` and closes above that limit (native `0x67D5F0`: 5.85 and 4.3 m a second for the chariot).
+- **Why missed:** the flags were read and the early return above them was not. The speed came from a rule of ours that runs after the engine's own test.
+- **Prevent:** a blow that must only move a man still needs at least 1 damage, read again against his health when it is given. Before you state from which speed or distance an engine event happens, read the engine's test that raises it, and not the hook that answers it.
+- **Source:** [role-effects.md](../../features/role-effects.md), "Knockdown by the wheels".

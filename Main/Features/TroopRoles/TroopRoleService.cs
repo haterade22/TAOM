@@ -8,7 +8,7 @@ namespace TAOM.Features.TroopRoles;
 /// The traits of troop roles (docs/features/troop-roles.md): the damage traits (charge impact, bonus against riders and
 /// races, weakness to weapon classes, the missile ward and armour piercing) and the rally aura's arithmetic. Pure:
 /// numbers and flags in, a number or a verdict out, so any thread may call it. The hooks read the engine's blow, take
-/// the random rolls and decide which blows are not asked at all (a shield-blocked blow, a fall, a horse charge).
+/// the random rolls and decide which blows are not asked at all (a shield-blocked blow, a fall; a horse charge asks <see cref="RamDamage"/> alone).
 /// Percents are percent more damage: a trait adds its percent to the others of its own kind and multiplies the damage
 /// once; the three kinds multiply together.
 /// </summary>
@@ -25,21 +25,45 @@ public class TroopRoleService
     /// the attacker's charge impact, so it does nothing for an attacker that has none. A <paramref name="banePercent"/> (#1652 slice 8, the weapon's bane against the
     /// victim's race, read by the hook) is one more factor after might and resist. A percent that is not a positive number is none. The attacker's set spear and reach (#1652 slice 10,
     /// <see cref="SpearRules"/>) are the last two factors, after the bane and before the clamp: they stack with the bonus against riders by multiplication.
+    /// A <paramref name="mountWeakPercent"/> (#1670 slice 3, the weakness of the animals of the mount's rider, <see cref="MountWeaknessPercent"/>) is one more factor for a missile at a mount.
     /// </summary>
     public float ScaleDamage(TroopTraits attacker, TroopTraits victim, in TroopBlow blow, float damage, out DamageRules applied, float ragePercent = 0f,
-        float auraMeleePercent = 0f, float auraChargePercent = 0f, float banePercent = 0f) =>
-        Scale(attacker, victim, in blow, default, default, dynamic: false, damage, ragePercent, auraMeleePercent, auraChargePercent, banePercent, out applied);
+        float auraMeleePercent = 0f, float auraChargePercent = 0f, float banePercent = 0f, float mountWeakPercent = 0f) =>
+        Scale(attacker, victim, in blow, default, default, dynamic: false, damage, ragePercent, auraMeleePercent, auraChargePercent, banePercent, mountWeakPercent, out applied);
 
     /// <summary>
     /// The same, with the dynamic rules (#1652 slice 3) of both profiles asked of their own inputs: a holding rule's might joins the attacker's
     /// percent and its resist the victim's, before the clamp. The hook calls this only when one of the two profiles has a dynamic rule.
     /// </summary>
     public float ScaleDamage(TroopTraits attacker, TroopTraits victim, in TroopBlow blow, in DynamicInputs attackerInputs, in DynamicInputs victimInputs,
-        float damage, out DamageRules applied, float ragePercent = 0f, float auraMeleePercent = 0f, float auraChargePercent = 0f, float banePercent = 0f) =>
-        Scale(attacker, victim, in blow, in attackerInputs, in victimInputs, dynamic: true, damage, ragePercent, auraMeleePercent, auraChargePercent, banePercent, out applied);
+        float damage, out DamageRules applied, float ragePercent = 0f, float auraMeleePercent = 0f, float auraChargePercent = 0f, float banePercent = 0f,
+        float mountWeakPercent = 0f) =>
+        Scale(attacker, victim, in blow, in attackerInputs, in victimInputs, dynamic: true, damage, ragePercent, auraMeleePercent, auraChargePercent, banePercent, mountWeakPercent, out applied);
+
+    /// <summary>
+    /// The damage of a war machine's horse charge (#1670 slice 3): the engine's charge damage times one plus the ram percent of the mount's rider. The hook
+    /// asks it only for a horse charge that hit an agent and was not blocked, from a mount; a rider with no ram, and a mount that is no war machine's (review
+    /// L5-1: a crewman who took a plain horse), leave the damage as it was.
+    /// </summary>
+    public float RamDamage(TroopTraits rider, bool mountIsWarMachine, float damage) =>
+        mountIsWarMachine && IsBoost(rider.RamChargePercent) ? damage * (1f + rider.RamChargePercent / 100f) : damage;
+
+    /// <summary>
+    /// The weakness percent of a blow (#1670 slice 3): the percent of the rider whose mount was hit, for a missile at a war machine's mount alone (review L5-1);
+    /// zero for any other blow and any other mount.
+    /// </summary>
+    public float MountWeaknessPercent(TroopTraits rider, bool victimIsMount, bool missile, bool mountIsWarMachine) =>
+        victimIsMount && missile && mountIsWarMachine ? rider.MountWeaknessPercent : 0f;
+
+    /// <summary>
+    /// The damage a blocked blow does to the shield (#1675): the engine's shield damage times one plus the attacker's shield break percent, for a melee blow.
+    /// A missile, an attacker with no shield break, and a damage that is not above zero leave the damage as it was.
+    /// </summary>
+    public float ShieldDamage(TroopTraits attacker, bool melee, float damage) =>
+        melee && damage > 0f && IsBoost(attacker.ShieldBreakPercent) ? damage * (1f + attacker.ShieldBreakPercent / 100f) : damage;
 
     private static float Scale(TroopTraits attacker, TroopTraits victim, in TroopBlow blow, in DynamicInputs attackerInputs, in DynamicInputs victimInputs,
-        bool dynamic, float damage, float ragePercent, float auraMeleePercent, float auraChargePercent, float banePercent, out DamageRules applied)
+        bool dynamic, float damage, float ragePercent, float auraMeleePercent, float auraChargePercent, float banePercent, float mountWeakPercent, out DamageRules applied)
     {
         var auraCharge = blow.Melee && IsBoost(auraChargePercent) ? auraChargePercent : 0f;
         var chargeBase = ChargeDamageFactor(attacker.Charge, in blow, 0f);
@@ -63,6 +87,7 @@ public class TroopRoleService
         var bane = !blow.VictimIsMount && IsBoost(banePercent) ? 1f + banePercent / 100f : 1f;
         var spear = SpearRules.DamageFactor(attacker.SetSpear, in blow);
         var nonTip = SpearRules.NonTipFactor(attacker.Reach, in blow);
+        var mountWeak = blow.VictimIsMount && !blow.Melee && IsBoost(mountWeakPercent) ? 1f + mountWeakPercent / 100f : 1f;
         applied = (chargeBase != 1f ? DamageRules.Charge : DamageRules.None)
             | (charge != chargeBase ? DamageRules.AuraCharge : DamageRules.None)
             | (mightWithAura != mightWithoutBoosts ? DamageRules.AuraMelee : DamageRules.None)
@@ -74,9 +99,10 @@ public class TroopRoleService
             | (changedByRage ? DamageRules.Rage : DamageRules.None)
             | (bane != 1f ? DamageRules.Bane : DamageRules.None)
             | (spear != 1f ? DamageRules.SetSpear : DamageRules.None)
-            | (nonTip != 1f ? DamageRules.NonTip : DamageRules.None);
-        var scaled = damage * (charge * (1f + bonus / 100f) * (1f + weak / 100f)) * might * resist * bane * spear * nonTip;
-        return scaled < 0f && (might != 1f || resist != 1f || bane != 1f || spear != 1f || nonTip != 1f) ? 0f : scaled;
+            | (nonTip != 1f ? DamageRules.NonTip : DamageRules.None)
+            | (mountWeak != 1f ? DamageRules.MountWeak : DamageRules.None);
+        var scaled = damage * (charge * (1f + bonus / 100f) * (1f + weak / 100f)) * might * resist * bane * spear * nonTip * mountWeak;
+        return scaled < 0f && (might != 1f || resist != 1f || bane != 1f || spear != 1f || nonTip != 1f || mountWeak != 1f) ? 0f : scaled;
     }
 
     /// <summary>
@@ -154,7 +180,7 @@ public class TroopRoleService
     public float ScaleStaggerThreshold(float threshold, float percent) => ScaleResistance(threshold, percent);
 
     /// <summary>
-    /// What the dread drain on this troop is multiplied by: one less his fear percent, held to 0 to <see cref="MaxFearFactor"/>. A resistance of
+    /// What the dread drain on this troop, the drain of suppress and demoralize and his loss when the general falls are multiplied by: one less his fear percent, held to 0 to <see cref="MaxFearFactor"/>. A resistance of
     /// 100 or more is no drain and never a gain; a percent that is not a number is no change.
     /// </summary>
     public float FearFactor(float percent)
@@ -164,6 +190,14 @@ public class TroopRoleService
         return Math.Max(0f, Math.Min(MaxFearFactor, 1f - percent / 100f));
     }
 
+    /// <summary>
+    /// What a role's drain on morale (#1690) is multiplied by for the man's rank, where the engine left it out. Both morale models divide by <c>Max(1, GetMoraleResistance())</c>:
+    /// a campaign soldier answers <c>0.5 x tier + 1</c> and a hero more, but a Custom Battle's character answers 1 whatever his rank. An answer above 1 was divided by already;
+    /// for any other the soldier's rule applies here, so a drain is as strong in a Custom Battle as in a campaign.
+    /// </summary>
+    public float RankFactor(float engineResistance, int tier) =>
+        engineResistance > 1f ? 1f : 1f / (0.5f * Math.Max(0, tier) + 1f);
+
     /// <summary>True when a missile aimed at the victim is ignored: a shield in his hand and a roll under his ward chance.</summary>
     public bool WardsMissile(TroopTraits victim, bool shieldInHand, float roll) =>
         shieldInHand && victim.MissileWardChance > 0f && roll < victim.MissileWardChance;
@@ -171,6 +205,25 @@ public class TroopRoleService
     /// <summary>The victim's armour after the attacker ignores his share of it.</summary>
     public float PierceArmor(TroopTraits attacker, float armor) =>
         attacker.ArmorPiercingShare > 0f ? armor * (1f - Math.Min(1f, attacker.ArmorPiercingShare)) : armor;
+
+    /// <summary>The armour left to a man who lost this percent of it to dents (#1690), never less than half.</summary>
+    public float SunderArmor(float armor, float lostPercent) =>
+        lostPercent > 0f ? armor * (1f - Math.Min(EffectLimits.SunderCapMax, lostPercent) / 100f) : armor;
+
+    /// <summary>The speed a mount has left once its slow (#1690 slice 3) is taken off it; its own speed with none.</summary>
+    public float SlowedSpeed(float speed, float lostPercent) =>
+        lostPercent > 0f ? speed * (1f - Math.Min(EffectLimits.SlowCapMax, lostPercent) / 100f) : speed;
+
+    /// <summary>The part of the engine's own knockdown damage that a stun needs (#1690).</summary>
+    public const float StunDamageShare = 0.25f;
+
+    /// <summary>
+    /// True when a blow whose stun roll won is hard enough to knock the man down (#1690). The engine's rule asks for damage of at least
+    /// <c>max health x (resistance - the weapon's penetration)</c> (<c>MissionCombatMechanicsHelper.DecideCombatEffect</c>); a stun asks for <see cref="StunDamageShare"/> of
+    /// <c>max health x resistance</c>, so a scratch floors nobody and a resistance that a race, an ability or a role raised counts in full. A number that is not one lands nothing.
+    /// </summary>
+    public bool StunLands(float inflictedDamage, float healthLimit, float knockDownResistance) =>
+        inflictedDamage >= healthLimit * Math.Max(0f, knockDownResistance) * StunDamageShare;
 
     /// <summary>
     /// The farthest a rally reaches. Past 15 m the engine's nearby-agent query stops using its proximity grid and walks
@@ -218,6 +271,13 @@ public class TroopRoleService
     private static float ChargeDamageFactor(ChargeImpactTrait? charge, in TroopBlow blow, float extraPercent) =>
         charge == null || !blow.Melee ? 1f : 1f + (charge.DamagePercent + extraPercent) / 100f * ChargeScale(charge, blow.AttackerSpeed);
 
+    /// <summary>
+    /// The charge of an attack that writes its own damage (a war beast's trample): one for no charge trait or a speed under the minimum, one plus the
+    /// damage percent over a hundred from the full speed, a straight line between.
+    /// </summary>
+    public float ChargeFactor(TroopTraits attacker, float speed) =>
+        attacker.Charge == null ? 1f : 1f + attacker.Charge.DamagePercent / 100f * ChargeScale(attacker.Charge, speed);
+
     /// <summary>An aura's percent counts only as a positive number that is not infinite.</summary>
     private static bool IsBoost(float percent) => percent > 0f && !float.IsInfinity(percent);
 
@@ -235,6 +295,8 @@ public class TroopRoleService
         if (bonus == null)
             return 0f;
         var percent = blow.VictimMounted ? bonus.MountedPercent : 0f;
+        if (blow.VictimIsBeast && bonus.BeastPercent > percent)
+            percent = bonus.BeastPercent;
         if (!blow.VictimIsMount && bonus.RacePercents.TryGetValue(blow.VictimRaceId, out var race))
             percent += race;
         return percent;

@@ -27,7 +27,7 @@ public class WargTreeNodeInjectionTests
         {
             Agent = new BTBlackboardValue<Agent>(warg),
             RageAttackAmount = new BTBlackboardValue<int>(rage),
-            RageAttackStartTime = new BTBlackboardValue<System.DateTime?>(null),
+            RageAttackStartTime = new BTBlackboardValue<float?>(null),
         };
 
     [TestCategory("RequiresGame")]

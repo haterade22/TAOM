@@ -26,9 +26,9 @@ the valley background must exist before the movie binds it by name.
 ### Solution Approach
 
 - **Movie swap:** `FrontEndMovieService` loads `TAOMCharacterDeveloper` in place of `CharacterDeveloper`
-  and holds the character creation chrome plus the faction art group. Before the movie binds, it
-  registers only `FactionScreenArt.DefaultBackground` (`fs_bg_default`), and the hold is released with
-  the movie. `CareerScreen` keeps its own movie name with the same holds.
+  and holds the `CharacterScreen` image group, which has the valley (`fs_bg_default`) in its list. The hold is
+  released with the movie; on the campaign map the map bar holds the group too, so the page opens without a file
+  read (#1093). `CareerScreen` keeps its own movie name with the same hold.
 - **View model:** `CampaignPresentation` wraps the native VM in `CharacterScreenVM` (TAOM.Client). Each
   row VM exposes the native one as `Native`, so the prefab binds the vanilla commands directly.
 - **Backdrop:** `CharacterBackdropWidget` centres the whole valley image without cropping or stretching
@@ -55,7 +55,7 @@ CampaignPresentation -> CharacterScreenVM   GauntletCareerScreen -> CareerScreen
         |        (CharacterOpenTiers,             |                     |
         |         CharacterSkillProgress)         |          CareerChoiceGroupObjectVM
 TAOMCharacterDeveloper.xml                  CareerScreen.xml + CareerChoiceGroup.xml
-        \_______ FrontEndMovieService holds: chrome + faction art (fs_bg_default) ______/
+        \_______ FrontEndMovieService holds: CharacterScreen (fs_bg_default too) ______/
 ```
 
 ## Configuration
@@ -65,7 +65,7 @@ No config file or MCM option. The visual tokens are brushes:
 | File | Holds |
 |------|-------|
 | `Main/_Module/GUI/Brushes/TAOMCharacterDeveloper.xml` | `TAOM.Character.*` brushes for the page and the badges |
-| `Main/_Module/GUI/Brushes/CareerSystem.xml` | Career screen brushes; `FrontEndSpriteService` re-reads this file with the chrome group so it resolves the front-end fonts |
+| `Main/_Module/GUI/Brushes/CareerSystem.xml` | Career screen brushes; `FrontEndSpriteService` re-reads this file with the `CharacterScreen` image group so it resolves the front-end fonts |
 
 ## Key Files
 
@@ -87,7 +87,7 @@ No config file or MCM option. The visual tokens are brushes:
 
 ## Dependencies
 
-- `FrontEndSpriteService` and `FactionScreenArt` (FactionUI): image groups and the valley image.
+- `FrontEndSpriteService` (FactionUI): the `CharacterScreen` image group, which holds the valley image too.
 - The native `CharacterDeveloperVM`, `CharacterDeveloperState` and Gauntlet widgets; no new adapter.
 - [faction-ui.md](faction-ui.md) for the front end, [career-system.md](career-system.md) for careers.
 

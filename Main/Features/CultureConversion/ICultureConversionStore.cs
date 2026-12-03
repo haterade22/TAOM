@@ -19,6 +19,7 @@ public interface ICultureConversionStore
 
     IReadOnlyCollection<SettlementConversionRecord> GetAll();
     int Count { get; }
+
     void Clear();
 
     Dictionary<string, string> Serialize();

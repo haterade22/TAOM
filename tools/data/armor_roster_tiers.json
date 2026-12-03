@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-24 14:46:04",
+  "generatedAt": "2026-11-30 13:03:11",
   "armoryDir": "E:\\Steam\\steamapps\\common\\Mount & Blade II Bannerlord\\Modules\\LOTRLOME_Armory\\ModuleData\\LOTRLOME_items",
   "items": {
     "sk_ar_art_helmet_inf_light_a": {
@@ -25175,7 +25175,7 @@
       "anchorLevel": 36,
       "maxLevel": 46,
       "levelSpan": 10,
-      "wearerCount": 4,
+      "wearerCount": 5,
       "heroWorn": true,
       "lordWorn": false,
       "tier": "elite",
@@ -25192,6 +25192,10 @@
         },
         {
           "troop": "ironpass_ram_vanguard",
+          "level": 36
+        },
+        {
+          "troop": "ironpass_ram_chariot",
           "level": 36
         },
         {
@@ -50420,7 +50424,7 @@
       "anchorLevel": 36,
       "maxLevel": 36,
       "levelSpan": 0,
-      "wearerCount": 2,
+      "wearerCount": 3,
       "heroWorn": false,
       "lordWorn": false,
       "tier": "elite",
@@ -50437,6 +50441,10 @@
         },
         {
           "troop": "ironpass_ram_vanguard",
+          "level": 36
+        },
+        {
+          "troop": "ironpass_ram_chariot",
           "level": 36
         }
       ]
@@ -50456,7 +50464,7 @@
       "anchorLevel": 36,
       "maxLevel": 36,
       "levelSpan": 0,
-      "wearerCount": 2,
+      "wearerCount": 3,
       "heroWorn": false,
       "lordWorn": false,
       "tier": "elite",
@@ -50473,6 +50481,10 @@
         },
         {
           "troop": "ironpass_ram_vanguard",
+          "level": 36
+        },
+        {
+          "troop": "ironpass_ram_chariot",
           "level": 36
         }
       ]
@@ -52442,7 +52454,7 @@
       "anchorLevel": 31,
       "maxLevel": 41,
       "levelSpan": 10,
-      "wearerCount": 7,
+      "wearerCount": 8,
       "heroWorn": false,
       "lordWorn": false,
       "tier": "elite",
@@ -52471,6 +52483,10 @@
         },
         {
           "troop": "ironpass_ram_vanguard",
+          "level": 36
+        },
+        {
+          "troop": "ironpass_ram_chariot",
           "level": 36
         },
         {
@@ -53070,7 +53086,7 @@
       "anchorLevel": 31,
       "maxLevel": 36,
       "levelSpan": 5,
-      "wearerCount": 4,
+      "wearerCount": 5,
       "heroWorn": false,
       "lordWorn": false,
       "tier": "elite",
@@ -53091,6 +53107,10 @@
         },
         {
           "troop": "ironpass_ram_vanguard",
+          "level": 36
+        },
+        {
+          "troop": "ironpass_ram_chariot",
           "level": 36
         },
         {
@@ -53146,7 +53166,7 @@
       "anchorLevel": 31,
       "maxLevel": 36,
       "levelSpan": 5,
-      "wearerCount": 3,
+      "wearerCount": 4,
       "heroWorn": false,
       "lordWorn": false,
       "tier": "elite",
@@ -53167,6 +53187,10 @@
         },
         {
           "troop": "ironpass_ram_vanguard",
+          "level": 36
+        },
+        {
+          "troop": "ironpass_ram_chariot",
           "level": 36
         }
       ]
@@ -54466,7 +54490,7 @@
       "anchorLevel": 31,
       "maxLevel": 36,
       "levelSpan": 5,
-      "wearerCount": 4,
+      "wearerCount": 5,
       "heroWorn": false,
       "lordWorn": false,
       "tier": "elite",
@@ -54491,6 +54515,10 @@
         },
         {
           "troop": "ironpass_ram_vanguard",
+          "level": 36
+        },
+        {
+          "troop": "ironpass_ram_chariot",
           "level": 36
         }
       ]
@@ -55913,7 +55941,7 @@
       "anchorLevel": 36,
       "maxLevel": 46,
       "levelSpan": 10,
-      "wearerCount": 7,
+      "wearerCount": 8,
       "heroWorn": false,
       "lordWorn": false,
       "tier": "elite",
@@ -55930,6 +55958,10 @@
         },
         {
           "troop": "ironpass_ram_vanguard",
+          "level": 36
+        },
+        {
+          "troop": "ironpass_ram_chariot",
           "level": 36
         },
         {
@@ -81872,7 +81904,7 @@
       "anchorLevel": 26,
       "maxLevel": 26,
       "levelSpan": 0,
-      "wearerCount": 1,
+      "wearerCount": 2,
       "heroWorn": false,
       "lordWorn": false,
       "tier": "heavy",
@@ -81885,6 +81917,10 @@
       "wearers": [
         {
           "troop": "wainrider_horseman",
+          "level": 26
+        },
+        {
+          "troop": "wainrider_raider_chariot",
           "level": 26
         }
       ]
@@ -81934,9 +81970,9 @@
       ],
       "weight": 3.1,
       "anchorLevel": 31,
-      "maxLevel": 31,
-      "levelSpan": 0,
-      "wearerCount": 1,
+      "maxLevel": 36,
+      "levelSpan": 5,
+      "wearerCount": 3,
       "heroWorn": false,
       "lordWorn": false,
       "tier": "elite",
@@ -81950,6 +81986,14 @@
         {
           "troop": "wainrider_cavalry",
           "level": 31
+        },
+        {
+          "troop": "wainrider_war_chariot",
+          "level": 31
+        },
+        {
+          "troop": "wainrider_sun_chariot",
+          "level": 36
         }
       ]
     },
@@ -87962,7 +88006,7 @@
       "anchorLevel": 46,
       "maxLevel": 46,
       "levelSpan": 0,
-      "wearerCount": 1,
+      "wearerCount": 2,
       "heroWorn": false,
       "lordWorn": false,
       "tier": "elite",
@@ -87975,6 +88019,10 @@
       "wearers": [
         {
           "troop": "dg_khamul_shadow_knight",
+          "level": 46
+        },
+        {
+          "troop": "rhun_khamul_black_chariot",
           "level": 46
         }
       ]
@@ -87994,7 +88042,7 @@
       "anchorLevel": 46,
       "maxLevel": 46,
       "levelSpan": 0,
-      "wearerCount": 1,
+      "wearerCount": 2,
       "heroWorn": false,
       "lordWorn": false,
       "tier": "elite",
@@ -88007,6 +88055,10 @@
       "wearers": [
         {
           "troop": "dg_khamul_shadow_knight",
+          "level": 46
+        },
+        {
+          "troop": "rhun_khamul_black_chariot",
           "level": 46
         }
       ]
@@ -88026,7 +88078,7 @@
       "anchorLevel": 46,
       "maxLevel": 46,
       "levelSpan": 0,
-      "wearerCount": 1,
+      "wearerCount": 2,
       "heroWorn": false,
       "lordWorn": false,
       "tier": "elite",
@@ -88039,6 +88091,10 @@
       "wearers": [
         {
           "troop": "dg_khamul_shadow_knight",
+          "level": 46
+        },
+        {
+          "troop": "rhun_khamul_black_chariot",
           "level": 46
         }
       ]
@@ -90662,7 +90718,7 @@
       "anchorLevel": 26,
       "maxLevel": 26,
       "levelSpan": 0,
-      "wearerCount": 1,
+      "wearerCount": 2,
       "heroWorn": false,
       "lordWorn": false,
       "tier": "heavy",
@@ -90675,6 +90731,10 @@
       "wearers": [
         {
           "troop": "wainrider_horseman",
+          "level": 26
+        },
+        {
+          "troop": "wainrider_raider_chariot",
           "level": 26
         }
       ]
@@ -90726,7 +90786,7 @@
       "anchorLevel": 31,
       "maxLevel": 46,
       "levelSpan": 15,
-      "wearerCount": 4,
+      "wearerCount": 6,
       "heroWorn": false,
       "lordWorn": false,
       "tier": "elite",
@@ -90740,6 +90800,14 @@
         {
           "troop": "wainrider_cavalry",
           "level": 31
+        },
+        {
+          "troop": "wainrider_war_chariot",
+          "level": 31
+        },
+        {
+          "troop": "wainrider_sun_chariot",
+          "level": 36
         },
         {
           "troop": "wainrider_khans_chosen",
@@ -93810,7 +93878,7 @@
       "anchorLevel": 41,
       "maxLevel": 46,
       "levelSpan": 5,
-      "wearerCount": 4,
+      "wearerCount": 5,
       "heroWorn": false,
       "lordWorn": false,
       "tier": "elite",
@@ -93835,6 +93903,10 @@
         },
         {
           "troop": "dg_khamul_shadow_guard",
+          "level": 46
+        },
+        {
+          "troop": "rhun_khamul_black_chariot",
           "level": 46
         }
       ]
@@ -94420,7 +94492,7 @@
       "anchorLevel": 26,
       "maxLevel": 26,
       "levelSpan": 0,
-      "wearerCount": 2,
+      "wearerCount": 3,
       "heroWorn": false,
       "lordWorn": false,
       "tier": "heavy",
@@ -94437,6 +94509,10 @@
         },
         {
           "troop": "wainrider_horseman",
+          "level": 26
+        },
+        {
+          "troop": "wainrider_raider_chariot",
           "level": 26
         }
       ]
@@ -94456,7 +94532,7 @@
       "anchorLevel": 31,
       "maxLevel": 46,
       "levelSpan": 15,
-      "wearerCount": 6,
+      "wearerCount": 8,
       "heroWorn": false,
       "lordWorn": false,
       "tier": "elite",
@@ -94476,7 +94552,15 @@
           "level": 31
         },
         {
+          "troop": "wainrider_war_chariot",
+          "level": 31
+        },
+        {
           "troop": "wain_darkhan",
+          "level": 36
+        },
+        {
+          "troop": "wainrider_sun_chariot",
           "level": 36
         },
         {
@@ -95929,7 +96013,7 @@
       "anchorLevel": 36,
       "maxLevel": 46,
       "levelSpan": 10,
-      "wearerCount": 3,
+      "wearerCount": 4,
       "heroWorn": false,
       "lordWorn": false,
       "tier": "elite",
@@ -95950,6 +96034,10 @@
         },
         {
           "troop": "dg_khamul_shadow_guard",
+          "level": 46
+        },
+        {
+          "troop": "rhun_khamul_black_chariot",
           "level": 46
         }
       ]
@@ -96297,7 +96385,7 @@
       "anchorLevel": 11,
       "maxLevel": 26,
       "levelSpan": 15,
-      "wearerCount": 5,
+      "wearerCount": 6,
       "heroWorn": false,
       "lordWorn": false,
       "tier": "light",
@@ -96327,6 +96415,10 @@
         {
           "troop": "wainrider_horseman",
           "level": 26
+        },
+        {
+          "troop": "wainrider_raider_chariot",
+          "level": 26
         }
       ]
     },
@@ -96345,7 +96437,7 @@
       "anchorLevel": 31,
       "maxLevel": 46,
       "levelSpan": 15,
-      "wearerCount": 8,
+      "wearerCount": 10,
       "heroWorn": false,
       "lordWorn": false,
       "tier": "elite",
@@ -96369,11 +96461,19 @@
           "level": 31
         },
         {
+          "troop": "wainrider_war_chariot",
+          "level": 31
+        },
+        {
           "troop": "sagarun_storm_forged_marine",
           "level": 36
         },
         {
           "troop": "wain_darkhan",
+          "level": 36
+        },
+        {
+          "troop": "wainrider_sun_chariot",
           "level": 36
         },
         {
@@ -97500,7 +97600,7 @@
       "anchorLevel": 36,
       "maxLevel": 46,
       "levelSpan": 10,
-      "wearerCount": 5,
+      "wearerCount": 6,
       "heroWorn": true,
       "lordWorn": true,
       "tier": "elite",
@@ -97529,6 +97629,10 @@
         },
         {
           "troop": "dg_khamul_shadow_guard",
+          "level": 46
+        },
+        {
+          "troop": "rhun_khamul_black_chariot",
           "level": 46
         }
       ]
@@ -98139,7 +98243,7 @@
       "anchorLevel": 26,
       "maxLevel": 26,
       "levelSpan": 0,
-      "wearerCount": 2,
+      "wearerCount": 3,
       "heroWorn": false,
       "lordWorn": false,
       "tier": "heavy",
@@ -98157,6 +98261,10 @@
         {
           "troop": "wainrider_horseman",
           "level": 26
+        },
+        {
+          "troop": "wainrider_raider_chariot",
+          "level": 26
         }
       ]
     },
@@ -98173,9 +98281,9 @@
       ],
       "weight": 6.3,
       "anchorLevel": 31,
-      "maxLevel": 31,
-      "levelSpan": 0,
-      "wearerCount": 2,
+      "maxLevel": 36,
+      "levelSpan": 5,
+      "wearerCount": 4,
       "heroWorn": false,
       "lordWorn": false,
       "tier": "elite",
@@ -98193,6 +98301,14 @@
         {
           "troop": "wainrider_cavalry",
           "level": 31
+        },
+        {
+          "troop": "wainrider_war_chariot",
+          "level": 31
+        },
+        {
+          "troop": "wainrider_sun_chariot",
+          "level": 36
         }
       ]
     },
@@ -100218,7 +100334,7 @@
       "anchorLevel": 36,
       "maxLevel": 46,
       "levelSpan": 10,
-      "wearerCount": 5,
+      "wearerCount": 6,
       "heroWorn": false,
       "lordWorn": false,
       "tier": "elite",
@@ -100247,6 +100363,10 @@
         },
         {
           "troop": "dg_khamul_shadow_guard",
+          "level": 46
+        },
+        {
+          "troop": "rhun_khamul_black_chariot",
           "level": 46
         }
       ]

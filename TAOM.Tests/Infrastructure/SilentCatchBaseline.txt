@@ -2,7 +2,7 @@
 # A catch is silent when its body neither logs, rethrows, calls Outcomes.Swallowed nor carries a
 # "// swallow-ok: <reason>" comment. Counts only fall: fix a catch, then lower its line in the same commit.
 # Format: <count> <repo-relative path>, sorted by path (ordinal), counts of 1 or more.
-# Files: 153. Silent catches: 215.
+# Files: 152. Silent catches: 214.
 1 Client/Features/ManyHammers/Hooks/ManyHammersCalls.cs
 1 Main/Features/AdvancedCombat/Hooks/Agent_CheckToDropFlaggedItem_Guard_Patch.cs
 1 Main/Features/AnimationVariety/Hooks/AnimVarietyMissionBehavior.cs
@@ -154,5 +154,4 @@
 1 Main/Features/TaomBuildings/Hooks/TaomBuildingUiHooks.cs
 1 Main/Features/TimeAcceleration/Hooks/MapScreen_IsParleyClickReleased_TurboClick_Patch.cs
 1 Main/Features/TournamentRewards/Hooks/Patch96_TournamentRewards.cs
-1 Main/Features/TroopWeight/Diagnostics/TroopRoster_SetElementNumber_Patch.cs
 3 Main/Features/XmlMerge/Hooks/MBObjectManager_CreateMergedXmlFile_Patch.cs

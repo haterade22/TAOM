@@ -1,0 +1,87 @@
+# In-game checks for #882 (the interface tour), read by tools/ingame_verdict.py. The accepted and completed lines come
+# from Main/Features/FirstUseHints/FirstUseHintsService.cs, the engine line from
+# Client/Features/FirstUseHints/TutorialSystemAdapter.cs. They prove the state changes, not what the player saw: the
+# [[human]] rows below are the looks only a person can give (docs/features/first-use-hints.md).
+issue = 882
+title = "Interface tour: opt-in first-use hints for TAOM's screens"
+fixed_in = "1d3c08db1"   # trunk before the feature: the manifest ships with the emitter
+logs = ["taom"]
+
+# The fail line means the tutorial system did not start (it returned false or threw), so the tour was not accepted;
+# at the load of an accepted save it means the saved tour has no system to draw it.
+[[check]]
+id = "taom.first-use-hints.accepted"
+needs = "load a campaign and answer Show me on the tour offer, or press Start under Interface Tour in the mod options"
+reached = ['\[Check\] id=taom\.first-use-hints\.accepted result=']
+pass = ['\[Check\] id=taom\.first-use-hints\.accepted result=pass pending=\d+$']
+fail = ['\[Check\] id=taom\.first-use-hints\.accepted result=fail', '\[Swallowed\] feature=FirstUseHints site=(offer-accept|system-start)']
+absence = "not-reached"
+
+# Option B of the offer, or Escape: the campaign's saved decline.
+[[check]]
+id = "taom.first-use-hints.declined"
+needs = "load a campaign that was never offered the tour and answer No thanks, or press Escape, on the offer"
+reached = ['\[Check\] id=taom\.first-use-hints\.declined result=']
+pass = ['\[Check\] id=taom\.first-use-hints\.declined result=pass scope=campaign$']
+fail = ['\[Check\] id=taom\.first-use-hints\.declined result=fail']
+absence = "not-reached"
+
+# started_by=other means StoryMode is loaded and started the system first; both are a pass.
+[[check]]
+id = "taom.first-use-hints.engine"
+needs = "the same run: accepting the tour starts vanilla's tutorial system"
+reached = ['\[Check\] id=taom\.first-use-hints\.engine result=']
+pass = ['\[Check\] id=taom\.first-use-hints\.engine result=pass started_by=(taom|other)$']
+fail = ['\[Check\] id=taom\.first-use-hints\.engine result=(fail|skip)']
+absence = "not-reached"
+
+# One pass pattern for each hint, and every pattern must match: a run that completed one hint reads NOT REACHED, not
+# PASS. A player who reaches the career page another way completes the button hint with the page hint, and then the
+# button writes no line of its own: click Career while its hint shows.
+[[check]]
+id = "taom.first-use-hints.completed"
+needs = "the same run, with a hero who has a career: open the character page, click Career while its hint shows, close the career page, then enter a battle as the career hero and use the career ability, or wait 60 seconds after its hint first shows"
+reached = ['\[Check\] id=taom\.first-use-hints\.completed result=']
+pass = [
+  '\[Check\] id=taom\.first-use-hints\.completed result=pass hint=TaomCareerButtonHint left=\d+$',
+  '\[Check\] id=taom\.first-use-hints\.completed result=pass hint=TaomCareerPageHint left=\d+$',
+  '\[Check\] id=taom\.first-use-hints\.completed result=pass hint=TaomCareerAbilityHint left=\d+$',
+]
+fail = ['\[Check\] id=taom\.first-use-hints\.completed result=fail', '\[Swallowed\] feature=FirstUseHints site=(button|page|ability)-']
+absence = "not-reached"
+
+[[human]]
+claim = "the offer popup opens on the campaign map after a load; No thanks or Escape closes it, and after a save and a load that campaign is not offered again"
+
+[[human]]
+claim = "on the themed character page a gold frame fits the Career button (not zero size, not page wide) and the bubble Your Career does not cover the button"
+
+[[human]]
+claim = "with the themed character page off, the gold frame is on the vanilla page's Career button"
+
+[[human]]
+claim = "the bubbles on the character page and the career page show a close button and the tutorial hints check box; the battle bubble shows neither"
+
+[[human]]
+claim = "after a click on Career, the career page shows no gold arrow that points at the spot where the Career button was"
+
+[[human]]
+claim = "with the bubble up, a click on the framed Career button opens the career page (the bubble's layer takes mouse buttons)"
+
+[[human]]
+claim = "with the game's tutorial hints off before the accept, the accept turns them on and the button hint shows"
+
+[[human]]
+claim = "unchecking the tutorial hints box in a screen bubble stops every further TAOM hint"
+
+[[human]]
+claim = "on the career page the bubble Career Choices shows and does not cover the diamonds a player needs"
+
+[[human]]
+claim = "in a field battle the bubble Career Ability names the key that is bound, and it does not show in a town walk, in deployment or in a hideout"
+
+[[human]]
+claim = "the battle bubble goes 60 seconds after it first shows if the ability is not used, and does not come back in the next battle"
+
+[[human]]
+claim = "after Start under Interface Tour in the mod options, the three hints show again, each once"

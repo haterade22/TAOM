@@ -75,6 +75,18 @@ public class CompanyCardsSessionTests
     }
 
     [TestMethod]
+    public void Tick_EachCard_HasTheMarksOfItsOwnCompany()
+    {
+        _adapter.Companies = new List<CompanyRead> { Company(0, 50), Company(3, 30) };
+
+        Tick(0f);
+
+        Assert.AreSame(_adapter.Marks[0], _sut.ViewModel.Cards[0].Marks);
+        Assert.AreSame(_adapter.Marks[3], _sut.ViewModel.Cards[1].Marks);
+        Assert.AreNotSame(_adapter.Marks[0], _adapter.Marks[3]);
+    }
+
+    [TestMethod]
     public void Tick_CursorHidden_ShowsTheStripButNotClickable()
     {
         _adapter.Facts = _adapter.Facts with { CursorShown = false };

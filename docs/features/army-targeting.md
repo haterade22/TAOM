@@ -4,12 +4,14 @@
 
 Decides which settlement an AI army marches at. Four mechanisms, in the order they matter:
 
-1. **A bounded border rescue.** TAOM applies **no distance term of its own**. Vanilla already ramps 10.0 to 0.9 across five town gaps and hard-vetoes non-adjacent targets. The single distance decision TAOM owns is whether `Patch22` may overturn that veto for an authored priority target, bounded by `BorderRescueRadiusInTownGaps` (3.2).
+1. **A bounded border rescue.** The factors on this page hold **no term for the distance to a target**; the [target ladder](target-ladder.md) has one for sieges, its travel term. Vanilla already ramps 10.0 to 0.9 across five town gaps and hard-vetoes non-adjacent targets. This page's own decision on that distance is whether `Patch22` may overturn that veto for an authored priority target, bounded by `BorderRescueRadiusInTownGaps` (3.2).
 2. **War theaters** (`north`, `central`, `south`, `east`) softly bias each kingdom toward its own front. Weighting only: no war is ever forbidden.
 3. **Commitment stickiness** stops Besieger armies re-optimising every 3 hours and abandoning a march.
 4. **Priority lists** give scripted factions a coherent axis of advance (Mordor toward Osgiliath then Minas Tirith; Isengard toward Helm's Deep then Edoras).
 
-A fifth, smaller lever raises the score of defending your own settlements.
+**The [target ladder](target-ladder.md) sits under all of this** (#1688, on by default): it weighs attack, retake and defence by fort value, exposure and rank before the factors on this page apply. Where this page says what a relief scores, the ladder's own rungs apply while it is on.
+
+Two more levers act when a war reaches home. Defence of your own settlements scores higher, and most of all a castle or town under siege: a kingdom raises a relief army for it and stops favouring its plans abroad. And an army that besieges counts the enemy armies that stand near its target.
 
 ## Why This Exists
 
@@ -33,10 +35,16 @@ The AI target-selection system runs deep inside `AiMilitaryBehavior.AiHourlyTick
 1. **Commitment stickiness:** If the candidate settlement is the army's current `AiBehaviorObject`, apply `CommitmentMultiplier` (MCM, default 4×). The alternative must score 4× better before the AI diverts.
 2. **Priority list boost:** If the army's faction has a priority list in `army_targeting.json`, earlier entries receive up to `MaxPriorityBoost` (MCM, default 3×) decaying linearly to 1× at the last entry.
 3. **Strength gate bypass:** Inflates `ourStrength` **before** calling base, bypassing the vanilla `2× defender strength` hard gate that causes evil factions to sit idle. A per-faction `FactionAggressionMultipliers` value of 2.0 lets a faction siege at 1:1 parity.
-4. **No distance term.** A score-side falloff was built on 2026-08-21 and **removed on 2026-08-22**. Measured end to end it moved the crossover between a max-boost far target and a near neutral one from 4.029 to 3.746 town gaps: 0.283 gaps, in exchange for an adapter on the hot path, a three-way cache, and a path where suppressing a committed target pushed `Army.ThinkAboutCohesionBoost` under its `0.01f` gate and disbanded the army. `IMapReachAdapter` survives, used only by `Patch22`'s rescue gate.
+4. **No term for the distance to the target.** A score-side falloff was built on 2026-08-21 and **removed on 2026-08-22**. Measured end to end it moved the crossover between a max-boost far target and a near neutral one from 4.029 to 3.746 town gaps: 0.283 gaps, in exchange for an adapter on the hot path, a three-way cache, and a path where suppressing a committed target pushed `Army.ThinkAboutCohesionBoost` under its `0.01f` gate and disbanded the army. `IMapReachAdapter` survives for `Patch22`'s rescue gate and for the [target ladder](target-ladder.md), which reads the distance to the nearest enemy fort and adds a travel term to a siege, outside the score.
 5. **Theater weighting:** each kingdom holds an ordered theater list whose first entry is its primary front. A target owned by a primary-theater member scores `PrimaryTheaterWeight` (1.25), a shared non-primary theater `SecondaryTheaterWeight` (1.0), no shared theater `ForeignTheaterWeight` (0.35). Never zero.
-6. **Home defence:** `Defender` missions take `ArmyDefenderPriority` (MCM, default 1.6).
+6. **Home defence:** `Defender` missions take `ArmyDefenderPriority` (MCM, default 1.6). A castle or town under hostile siege takes the larger of that and `BesiegedFortDefenderMultiplier` (JSON, 3.0), so the slider still raises it above 3.0 and never lowers it below. With the [target ladder](target-ladder.md) on, a besieged fort takes the ladder's defend rung times slider / 1.6 in place of both.
 7. **Army focus (#765):** during a War Chronicle siege window, Besieger armies of the window's attackers and Defender armies of its defender score its target times the focus multiplier. See "Army focus" below.
+8. **A home siege outranks plans abroad.** While a fort of the lord's kingdom is under hostile siege and he can reach it inside the engine's defender cutoff (8.02 days), his Besieger scores lose commitment and the priority list (both 1.0), and the theater weight keeps only its penalty (at most 1.0, so a foreign front stays at 0.35). The strength inflation of mechanism 3, the `Patch22` border floor and the War Chronicle focus stay. A party that already assaults the walls of the target keeps everything.
+9. **Relief armies.** Vanilla lets a lord gather an army only to attack. `AiMilitaryBehavior_AiHourlyTick_Patch` runs the same scoring once more for `Defender` with the strength of the whole army, for a lord the engine already lets create an army, while a fort of his kingdom is under siege and no Defender army still gathers. The leader of a Defender army can also chase enemy parties on his way: the engine rules that out only for the leaders of the other army types (`AiEngagePartyBehavior.cs:31`). The in-game check is in `tools/ingame_checks/1688.toml`.
+10. **Relief awareness.** A Besieger score falls when an army of the target's kingdom that is at least 0.85 times as strong stands within 2 town gaps of the target: 0.35 beside it, rising in a line to 0.85 at 2 gaps.
+11. **The last attacker of a besieged fort.** `AiMilitaryBehavior` rejects every defence of a fort whose `LastAttackerParty` is not an active party at war with the defender (`:435`), and `MapEvent.Initialize` writes that field with the attacker of any battle there, so a sally from the fort leaves the defender's own party in it and the kingdom forgets the siege. When a battle ends at a fort still under hostile siege, `SiegeSituation.RestoreLastAttacker` writes the camp leader back (authority only).
+
+**One place reads the sieges.** `SiegeSituation` reads `Campaign.Current.SiegeEventManager.SiegeEvents` live, filtered by the fort's present owner and the present wars, so a clan that changes kingdom in a siege, a peace and a fallen fort need no events.
 
 **Why nearest fortification and not `FactionMidSettlement`.** The medoid distorts wide empires by up to 3.4x (Rhûn to Gondor is 167 path units from its nearest fort but 567 from its mid), and `Kingdom.CalculateMidSettlement` re-runs on `AddClanInternal`, its removal twin, `OnFortificationAdded` and `OnFortificationRemoved`, so the anchor drifts toward whatever a kingdom is currently conquering, widening its reach in the direction it is already winning.
 
@@ -46,7 +54,7 @@ The AI target-selection system runs deep inside `AiMilitaryBehavior.AiHourlyTick
 
 **Why the rescue radius is its own value.** It was briefly shared with the score-side falloff radius, and widening that falloff from 3 to 6 gaps silently widened this gate too, at which point all 80 authored priority entries fit inside it and the gate bounded nothing. 3.2 gaps clears the widest genuine hostile front on the live map (Lothlorien to Gundabad, 3.08 gaps by the engine's own path cache) without admitting the whole map.
 
-**Why no score-side distance term.** Vanilla's besieger factor is `MBMath.Map((5G - d)/G, 0f, 5f, 0.9f, 10f)`, a 10.0-to-0.9 ramp, and `CalculateDistanceScoreForBesieging` ends with `if (bestDistanceScore < 0.1f) bestDistanceScore = 0f;`. Distance is already vanilla's job and it does it hard. Adding a second falloff on top bought 0.283 town gaps of crossover movement and cost a hot-path adapter, a cache with three invalidation rules, and a cohesion-disband hazard. `simplicity-criterion.md` rejects exactly that trade.
+**Why no score-side distance term.** Vanilla's besieger factor is `MBMath.Map((5G - d)/G, 0f, 5f, 0.9f, 10f)`, a 10.0-to-0.9 ramp, and `CalculateDistanceScoreForBesieging` ends with `if (bestDistanceScore < 0.1f) bestDistanceScore = 0f;`. Near distance is already vanilla's job and it does it hard (the march time is not in it: the target ladder adds that, outside the score). Adding a second falloff on top bought 0.283 town gaps of crossover movement and cost a hot-path adapter, a cache with three invalidation rules, and a cohesion-disband hazard. `simplicity-criterion.md` rejects exactly that trade.
 
 Priority list advancement is stateless — captured settlements disappear from the enemy settlement pool, so the next unconquered entry naturally becomes the highest-boosted target with no tracking required.
 
@@ -68,12 +76,19 @@ ArmyTargetingService
   - IsWithinBorderRescueRange(normalizedDistance) -> bool (gates the Patch22 border floor)
   - GetTheaterWeight(attackerId?, targetOwnerId?) -> float
   - ApplyTargetScoreModifiers(TargetScoreContext) -> float
+  - IsWithinDefenderSiegeReach(travelDays), IsQualifyingReliefThreat(enemy, ours)
         |
 TaomTargetScoreModel : DefaultTargetScoreCalculatingModel
-  - GetTargetScoreForFaction(Settlement, ArmyTypes, MobileParty, float)
-  - ITargetScoreContextFactory.Create: maps ArmyTypes -> ArmyTargetingMission via ArmyMissionMapper,
-    extracts factionId / target owner / settlement StringIds, inflates ourStrength
-  - calls base with the inflated strength -> hands the TargetScoreContext to the service
+  - GetTargetScoreForFaction(Settlement, ArmyTypes, MobileParty, float) -> TargetScorer.Score with the engine's own method
+        |
+TargetScorer (Ladder/, target-ladder.md; the lines below are its way with the ladder off, and for raids and patrols)
+  - ITargetScoreContextFactory.StrengthForVanilla: inflates ourStrength for a Besieger
+  - asks the engine with it
+  - ITargetScoreContextFactory.Create: maps ArmyTypes -> ArmyTargetingMission via ArmyMissionMapper, extracts factionId /
+    target owner / settlement StringIds, and adds the siege reads after a positive base score only -> hands it to the service
+        |
+SiegeSituation : ISiegeSituation   (live siege reads: home siege in reach, relief armies, the last attacker)
+  - also asked by AiMilitaryBehavior_AiHourlyTick_Patch (relief army) and ArmyTargetingLifecycleBehavior (battle end)
         |
 IMapReachAdapter / MapReachAdapter   (Main/Adapters/)
   - GetNormalizedDistanceToNearestFortification(Settlement, IFaction) -> float (town gaps, NaN if unmeasurable)
@@ -107,7 +122,7 @@ ArmyTargetingSettingsProvider (reads TaomSettings.Instance with defaults)
 | Border Proximity Floor | 0.15 | 0.0-1.0 | Minimum border-proximity score substituted for priority-list targets that vanilla rejects as out-of-range, **and only for targets inside the march radius**. 0.0 = vanilla behaviour. |
 | Enable War Theaters | true | bool | Softly bias each kingdom toward its own front. Weighting only; no war is ever forbidden. Off = every enemy weights at 1.0. |
 | Border Rescue Radius | 3.2 | 1.0-20.0 | How far, in town gaps, a priority-list target may sit and still have its unreachable verdict overturned by the Border Proximity Floor. **Not a general distance penalty**: the game already applies one. 3.2 clears the widest real front on the map. |
-| Home Defence Priority | 1.6 | 1.0-5.0 | Score multiplier on defending one of your own settlements. |
+| Home Defence Priority | 1.6 | 1.0-5.0 | Score multiplier on defending one of your own settlements. With the target ladder on, a castle or town under siege takes the defend rung times this / 1.6; with it off, the larger of this and `BesiegedFortDefenderMultiplier` (3.0). |
 | Good armies hold captured forts | true | bool | Hold the Walls (#871, see below): a good army that takes a fortress stays inside longer than the engine's 10 hours. Needs the master toggle above. |
 
 ### Config File: `Main/_Module/ModuleData/configs/army_targeting.json`
@@ -127,12 +142,22 @@ All sections optional, missing entries default to vanilla behaviour. **Every val
   "PrimaryTheaterWeight": 1.25,
   "SecondaryTheaterWeight": 1.0,
   "ForeignTheaterWeight": 0.35,
+  "RulerCallCostFactor": 0.5,
+  "ArmyShareOfWarParties": 0.4,
+  "BesiegedFortDefenderMultiplier": 3.0,
+  "ReliefThreatRadiusInTownGaps": 2.0,
+  "ReliefThreatStrengthRatio": 0.85,
+  "ReliefThreatNearMultiplier": 0.35,
+  "ReliefThreatEdgeMultiplier": 0.85,
   "FactionPriorityTargets": { "<kingdom_id>": ["<settlement_id>", ...] },
   "FactionAggressionMultipliers": { "<kingdom_id>": 2.0 },
   "CapturedFortHold": { "Sides": ["Free"], "Factions": ["empire_s"], "MinCohesionToHold": 45, "ReleaseCohesion": 40, "ReleaseFoodDays": 1,
-                        "BaseHours": 22, "PerTraitPointHours": 5, "MinHours": 12, "MaxHours": 30 }
+                        "BaseHours": 22, "PerTraitPointHours": 5, "MinHours": 12, "MaxHours": 30 },
+  "Ladder": { "Enabled": true, ... }
 }
 ```
+
+- **`Ladder`:** the weights of the [target ladder](target-ladder.md), described there. A missing object leaves it off.
 
 - **`Theaters`:** the closed set of legal theater names. A membership entry naming anything else is skipped with a warning, so a typo cannot become a private theater of one.
 - **`KingdomTheaters`:** kingdom StringId to its ordered theater list. **The first entry is that kingdom's primary front.** An empty list marks a deliberately passive kingdom. A kingdom *absent* from the map weights neutral, which is what keeps player-founded and rebel kingdoms working.
@@ -142,6 +167,12 @@ All sections optional, missing entries default to vanilla behaviour. **Every val
 - **`FactionAggressionMultipliers`:** how much to inflate `ourStrength` before the vanilla `2x defender` strength gate. At 2.0 the faction can siege at 1:1 parity instead of requiring 2:1.
 - **`CapturedFortHold`:** Hold the Walls' numbers, with the valid range of each field in [hold-the-walls.md](hold-the-walls.md). A rejected field reverts to its default alone, a violated pair (`ReleaseCohesion` above `MinCohesionToHold`, `MinHours` above `MaxHours`) reverts both, and an unknown `Sides` entry is dropped with a warning.
 - **`RulerCallCostFactor`:** the King's Muster (#874): the fraction of the influence cost (after the culture feats) an AI kingdom ruler pays for each party called into an army. Finite, from 0.25 to 1 inclusive; a rejected value reverts to 0.5 alone. Read once; see [kings-muster.md](kings-muster.md).
+- **`ArmyShareOfWarParties`:** the most parties one AI army may hold, leader included, as a share of the war parties of its realm (#1688). Finite, from 0.1 to 1 inclusive, default 0.4; 1 leaves the engine's list as it is, and a rejected value reverts to 0.4 alone. The rule, in `ArmySizeCap` (numbers) and `ArmyCapLine` (the engine lists; a singleton that the model takes from the container once): an army holds at most `ceil(share x war parties)` and at least 2, and `TaomArmyManagementModel.CanLordCreateArmy` calls the base, then removes parties from the front of the list the base returned (the lowest strength per influence cost) while the list is too long and the leader plus the rest keep at least 1000 siege strength (`GetCustomStrength(Attacker, Siege)`). A false answer from the base is returned unchanged, and so is any list that is already short enough. The engine's own cut (`DefaultArmyManagementCalculationModel.cs:163-171`: sorted ascending, then `list.RemoveRange(num4, list.Count - num4)` with `num4 = Ceiling(count * 0.7 - parties already in armies)`) removes from the other end, so the parties kept are not the ones the engine would have kept. The one engine caller is `AiMilitaryBehavior.AiHourlyTick` (`AiMilitaryBehavior.cs:518`), reached from `AiPartyThinkBehavior.PartyHourlyAiTick`, which skips `MobileParty.MainParty` (`AiPartyThinkBehavior.cs:65`); the player's own army screen does not call it. BannerlordCoop's bool prefix on the base method has the same logic and sets the list the override then trims. Read once. See [garrison-strength.md](garrison-strength.md).
+- **`BesiegedFortDefenderMultiplier`:** Defender score multiplier for a castle or town under hostile siege (default 3.0, finite in `[1, 10]`). The larger of it and `ArmyDefenderPriority` (1.6) applies, only with the target ladder off. Villages and unbesieged settlements take `ArmyDefenderPriority`; with the ladder on, times its `VillageDefence` or `OverallScale` too.
+- **`ReliefThreatRadiusInTownGaps`:** radius from a Besieger target, in town gaps, within which a stronger non-besieging enemy army penalizes the Besieger score (default 2.0, finite in `[0.1, 10]`). Beyond this radius the multiplier is 1.0.
+- **`ReliefThreatStrengthRatio`:** minimum ratio of enemy army strength to the attacker's real (not aggression-inflated) strength needed for an enemy army to trigger the relief penalty (default 0.85, finite in `[0.1, 5]`).
+- **`ReliefThreatNearMultiplier`:** relief awareness score multiplier at 0 town gaps (default 0.35, finite in `[0.05, 1]`).
+- **`ReliefThreatEdgeMultiplier`:** relief awareness score multiplier at `ReliefThreatRadiusInTownGaps` (default 0.85, finite in `[0.05, 1]`, must satisfy `ReliefThreatNearMultiplier <= ReliefThreatEdgeMultiplier` or both revert to defaults).
 
 ### Army focus
 
@@ -238,24 +269,27 @@ exact dead-key class has shipped five or more times:
 
 | File | Purpose |
 |------|---------|
-| `Main/Features/ArmyTargeting/Models/TaomTargetScoreModel.cs` | GameModel override — intercepts score, extracts primitives, calls service |
+| `Main/Features/ArmyTargeting/Models/TaomTargetScoreModel.cs` | GameModel override: hands the engine's own method to the target ladder's `TargetScorer`, which asks it and calls the service |
 | `Main/Features/ArmyTargeting/ArmyTargetingService.cs` | Core logic: commitment, priority, theater weighting, border rescue gate, defence multiplier |
 | `Main/Features/ArmyTargeting/ArmyTargetingMission.cs` | TAOM's mission enum, mapped from `Army.ArmyTypes` at the boundary |
 | `Main/Features/ArmyTargeting/ArmyMissionMapper.cs` | The `Army.ArmyTypes` to `ArmyTargetingMission` converter, kept out of the model so its body stays branch-free |
-| `Main/Features/ArmyTargeting/TargetScoreContext.cs` | Primitives extracted at the model boundary (base score, effective strength, mission, both faction ids, settlement ids, normalised distance) |
+| `Main/Features/ArmyTargeting/TargetScoreContext.cs` | Primitives extracted at the model boundary (base score, mission, both faction ids, settlement ids, the siege signals) |
 | `Main/Features/ArmyTargeting/TargetScoreContextFactory.cs` | Builds that context from the sealed engine types, so the model body stays branch-free per gamemodels.md rule 4 |
-| `Main/Features/ArmyTargeting/ArmyTargetingLifecycleBehavior.cs` | Invalidates the reach cache on fief transfer (a fief-COUNT check cannot see a same-count exchange) and clears it on new game and load |
+| `Main/Features/ArmyTargeting/SiegeSituation.cs` | `ISiegeSituation`: the live siege reads (home siege in reach, need for a relief army, relief threats near a target) and the repair of a besieged fort's last attacker |
+| `Main/Features/ArmyTargeting/ArmyTargetingLifecycleBehavior.cs` | Built once per campaign: clears both caches then, invalidates the reach cache on fief transfer (a fief-COUNT check cannot see a same-count exchange), and asks for the last attacker repair when a battle ends |
 | `Main/Adapters/IMapReachAdapter.cs` | Reach measurement interface |
 | `Main/Adapters/MapReachAdapter.cs` | Nearest-owned-fortification distance in town gaps, day-scoped memo |
 | `tools/analyze_war_theaters.py` | Read-only hostile-pair, border-gap and reach report; `--apply` prunes out-of-range priority entries |
 | `Main/Features/ArmyTargeting/IArmyTargetingService.cs` | Service interface |
 | `Main/Features/ArmyTargeting/ArmyTargetingConfig.cs` | JSON POCO |
 | `Main/Features/ArmyTargeting/ArmyTargetingConfigProvider.cs` | Loads + caches `army_targeting.json` |
+| `Main/Features/ArmyTargeting/ArmySizeCap.cs`, `ArmyCapLine.cs` | The army size rule on numbers (cap, excess, how many to remove from the front), and the boundary that trims the list `CanLordCreateArmy` returned (#1688) |
 | `Main/Features/ArmyTargeting/IArmyTargetingSettingsProvider.cs` | Settings interface |
 | `Main/Features/ArmyTargeting/ArmyTargetingSettingsProvider.cs` | Reads MCM `TaomSettings.Instance` with fallback defaults |
 | `Main/Features/ArmyTargeting/ArmyTargetingIoC.cs` | DryIoc Singleton registration |
 | `Main/Features/ArmyTargeting/ArmyTargetFocusRegistry.cs`, `ArmyTargetFocus.cs` | The War Chronicle's army focus windows (#765), read in `ApplyTargetScoreModifiers` |
-| `Main/Features/ArmyTargeting/Hooks/AiMilitaryBehavior_CalculateDistanceScoreForBesieging_Patch.cs` | Harmony Postfix — substitutes border proximity floor for priority-list targets |
+| `Main/Features/ArmyTargeting/Hooks/AiMilitaryBehavior_CalculateDistanceScoreForBesieging_Patch.cs` | Harmony Postfix: substitutes the border proximity floor for priority-list targets and applies the target ladder's travel term |
+| `Main/Features/ArmyTargeting/Hooks/AiMilitaryBehavior_AiHourlyTick_Patch.cs` | Harmony Postfix: the gathering Defender pass that raises relief armies |
 | `Main/Features/ArmyTargeting/Hooks/Army_FindBestGatheringSettlementAndMoveTheLeader_Patch.cs` | Patch49 Harmony Finalizer — swallows the vanilla siege-start NRE + records diagnostics |
 | `Main/Features/ArmyTargeting/Diagnostics/SiegeGatheringFailureInfo.cs` | Boundary DTO + `FromArmy` factory (sole sealed-type reader; fortification census) |
 | `Main/Features/ArmyTargeting/Diagnostics/SiegeGatheringFailureReason.cs` | Failure classification enum |
@@ -271,7 +305,7 @@ exact dead-key class has shipped five or more times:
 - `IArmyTargetingSettingsProvider` (Feature) — reads MCM settings with safe defaults
 - `IArmyTargetingConfigProvider` (Feature) — provides cached faction priority data
 
-No TaleWorlds adapter interfaces are required — the service works exclusively with string IDs and floats.
+`ArmyTargetingService` works exclusively with string IDs and floats. `SiegeSituation`, `TargetScoreContextFactory` and the ladder's `TargetScorer` and `FortStanding` are the boundary code: they read the engine and hand the services (`ArmyTargetingService`, `TargetLadderService`) floats, ids and bools. `TargetScorer` also owns the order of the questions to the engine, because each answer decides the next read. `SiegeSituation` is called by the factory, the scorer, the relief army patch and the lifecycle behavior only, and its engine reads are protected virtual members (ADR-007) that the tests override.
 
 **Important:** The config keys are **faction StringIds** (e.g. `empire_s`, `empire_w`), NOT culture StringIds. Three factions share `Culture.empire` (Mordor=empire_s, Gondor=empire_w, Dunland=empire), so using culture IDs would cause Mordor armies to receive Dunland's priority list.
 
@@ -286,7 +320,12 @@ No TaleWorlds adapter interfaces are required — the service works exclusively 
   - priority list and aggression robustness (7): duplicate, null and blank priority ids, a long list inside the declared boost range, infinite, NaN and absurd aggression dropped to neutral, an infinite aggression keeping the effective strength finite
   - theater weighting (11): primary, shared-but-not-primary, foreign, foreign-is-damped-not-vetoed, `new_kingdom`, `player_faction` and `<settlement>_rebel_clan` all neutral, passive kingdom, null ids, duplicate entries, both toggles
   - `ApplyTargetScoreModifiers` (12): NaN and infinite base score, vanilla rejection, null context, Defender multiplier and its out-of-range fallback, Raider and Patrolling pass-through, master switch, boosted near primary target, damped foreign target, and the ranking spread staying below vanilla's own distance ramp
-- `TAOM.Tests/Features/ArmyTargeting/ArmyTargetingConfigProviderValidationTests.cs` (13 tests): a valid config changing nothing, one bad value for each theater weight (NaN primary, negative secondary, zero foreign), both ordering invariants, null, blank and duplicate priority target ids, a null priority list, an undeclared theater name, a null theater list, and null dictionaries
+- `TAOM.Tests/Features/ArmyTargeting/ArmyTargetingConfigProviderValidationTests.cs`: a valid config changing nothing, a bad value and a reversed pair for the home defence and relief fields, one bad value for each theater weight (NaN primary, negative secondary, zero foreign), both ordering invariants, null, blank and duplicate priority target ids, a null priority list, an undeclared theater name, a null theater list, and null dictionaries
+- `TAOM.Tests/Features/ArmyTargeting/HomeSiegeAndReliefAwarenessTests.cs`: the home siege rules of the service, the larger-of rule for a besieged fort, the relief penalty line and the config limits
+- `TAOM.Tests/Features/ArmyTargeting/SiegeSituationTests.cs`: which sieges count, the gathering relief army, reach, which armies can relieve, and the last attacker repair, on bare engine objects (`TAOM.Tests/Infrastructure/BareMap.cs`), and the engine members behind each read
+- `TAOM.Tests/Features/ArmyTargeting/TargetScoreContextFactoryTests.cs` and `ReliefArmyPatchTests.cs`: when the siege reads run and how often, the order of the model's calls and the container, and the relief army pass with the engine's scoring replaced by recorders
+- `TAOM.Tests/Features/ArmyTargeting/ArmyTargetingLifecycleBehaviorTests.cs`: the battle end handler and its co-op gate
+- `TAOM.Tests/Features/ArmyTargeting/ArmySizeCapTests.cs`, `ArmyShareConfigTests.cs`, `ArmyCapWiringTests.cs`: the cap, the excess, the strength floor and the order of removal; the `ArmyShareOfWarParties` range and its shipped value; the model override and the caller
 - `TAOM.Tests/Features/ArmyTargeting/HoldTheWalls/CapturedFortHoldConfigTests.cs`: the `CapturedFortHold` validation branches and their two ordering pairs
 - `TAOM.Tests/Features/ArmyTargeting/WarTheaterConfigInvariantsTests.cs` (11 tests against the SHIPPED JSON):
   - every `KingdomTheaters` and `FactionPriorityTargets` key resolves against `taom_spkingdoms.xml` + `spkingdoms.xslt`; the six lore names are rejected by name; every shipped kingdom has a theater decision recorded; every theater name used is declared; declared names are unique; passive kingdoms are exactly the acknowledged pair; no duplicate entry within a kingdom's list; both ordering invariants; and the shipped file survives its own validator with no warning
@@ -295,6 +334,18 @@ No TaleWorlds adapter interfaces are required — the service works exclusively 
   - `Record` (4): first occurrence → WARNING once, same siege twice → WARNING+DEBUG, distinct sieges → WARNING each, null info → no log
   - `Format` (4): key fields present, counts-unavailable → `n/a`, NaN positions → `?`, null/blank fields render safely
   - (`FromArmy` boundary + the finalizer are in-game-validated per ADR-008 — no unit tests)
+
+## How to verify in game
+
+**Preconditions:** a campaign with several AI sieges. The manifest is `tools/ingame_checks/1688.toml`; the two counters show in the `[Session]` summary of the log.
+
+1. `taom.army-targeting.relief-pass` rises above 0: a lord scored a relief army for a besieged fort of his kingdom.
+2. `taom.army-targeting.last-attacker` rises above 0 after a sally or a lost relief battle at a fort that stays under siege.
+3. A person watches a siege of an AI fort. At equal strength an army that marches on a winnable town, or already besieges one, leaves it for its crown fort up to about 4 town gaps away and for a key fort up to about 2 or 3; it does not leave a winnable town for a standard fort (medians over every realm in the simulator of the [target ladder](target-ladder.md), 2026-12-02). An army that storms a wall stays there.
+4. A person watches an AI army choose a target with an enemy army of its own size beside it: it goes elsewhere when it has another target of about the same worth.
+5. Army size (#1688): at its creation an AI army holds at most 40 percent of its realm's war parties (`ArmyShareOfWarParties`), leader included, rounded up and never under 2, unless the rest would have under 1,000 siege strength (`ArmySizeCap`). A person counts the parties of the largest armies on the kingdom screen; the check is in `tools/ingame_checks/1688.toml`.
+
+All of this is UNVERIFIED in game.
 
 ## How to Add a New Faction Priority List
 
@@ -317,9 +368,12 @@ No TaleWorlds adapter interfaces are required — the service works exclusively 
 | `GetStrengthMultiplier` | O(1) — 1 dict lookup | Called before base — must be minimal |
 | `GetTargetMultiplier` | O(1) — 2 dict lookups | Commitment + priority index |
 | `GetTheaterWeight` | O(1): 2 dict lookups + a scan of ≤4 strings | Linear scan beats a HashSet alloc at this list length |
-| `IMapReachAdapter` | O(1) on a hit; O(fiefs) on a miss, at most **27** on this map (Gondor) | **Off the scoring path entirely.** Reached only from `Patch22`, which itself only runs when vanilla already scored the target unreachable. Invalidated on campaign identity, on fief transfer (via `ArmyTargetingLifecycleBehavior`), on a fief-count change, and on the campaign day as a backstop |
+| `SiegeSituation.HasReachableHomeSiege` | O(sieges on the map), plus one distance read for each siege of the lord's own kingdom | Runs once per thinking party and campaign hour (cached in `TargetScoreContextFactory`), and only after a positive Besieger base score |
+| `SiegeSituation.NearestReliefThreatInTownGaps` | O(armies of the target's kingdom), one distance read per army strong enough | Only after a positive Besieger base score |
+| `AiMilitaryBehavior_AiHourlyTick_Patch` | One extra `FindBestTargetAndItsValueForFaction` pass | Only for a lord who may create an army, while a fort of his kingdom is under siege and no Defender army gathers |
+| `IMapReachAdapter` | O(1) on a hit; O(fiefs) on a miss, at most **27** on this map (Gondor) | Reached from `Patch22`'s rescue, when vanilla already scored the target unreachable, and from the target ladder, after a positive engine answer. Invalidated on campaign identity, on fief transfer (via `ArmyTargetingLifecycleBehavior`), on a fief-count change, and on the campaign day as a backstop |
 
-- Feature disabled: `GetTargetMultiplier`, `GetStrengthMultiplier` and `GetTheaterWeight` return `1.0f`, `IsWithinBorderRescueRange` returns true, `ApplyTargetScoreModifiers` returns the base score (a `Raider` score still takes the Horde Plunder factor), and `Patch22` returns before touching `bestDistanceScore`, so no fief walk and no distance-cache access happens
+- Feature disabled: `GetTargetMultiplier`, `GetStrengthMultiplier` and `GetTheaterWeight` return `1.0f`, `IsWithinBorderRescueRange` returns true, `ApplyTargetScoreModifiers` returns the base score (a `Raider` score still takes the Horde Plunder factor), and `Patch22` multiplies `bestDistanceScore` by a travel term of 1 and returns, so no fief walk and no distance-cache access happens
 - All three indexes (`_priorityIndex`, `_aggressionIndex`, `_theaterIndex`) built once at service construction, zero rebuilding at runtime
 - The theater verdict is two dictionary lookups and needs no distance, so an out-of-theater target is cheap to weight
 - All lookups use `TryGetValue` — no `ContainsKey` + indexer double-lookup
@@ -329,7 +383,7 @@ No TaleWorlds adapter interfaces are required — the service works exclusively 
 
 `AiMilitaryBehavior.CalculateDistanceScoreForBesieging` runs **before** our `GetTargetScoreForFaction` override. It checks how many of a target settlement's topological fortification neighbors belong to the attacker. If the answer is 0 (typical for distant priority targets on the large TAOM map), it returns `bestDistanceScore = 0` — causing `finalScore = 0 × base = 0` regardless of what our model returns.
 
-**Implemented:** `Patch22_ArmyTargeting`, a Harmony Postfix on `CalculateDistanceScoreForBesieging`. When `bestDistanceScore == 0`, the target is in the faction's priority list, **and the target is inside the march radius**, substitutes `BorderProximityFloor` (MCM, default 0.15).
+**Implemented:** `Patch22_ArmyTargeting`, a Harmony Postfix on `CalculateDistanceScoreForBesieging`. It multiplies a positive `bestDistanceScore` by the target ladder's travel term. When `bestDistanceScore == 0`, the target is in the faction's priority list, **and the target is inside the march radius**, substitutes `BorderProximityFloor` (MCM, default 0.15).
 
 The reach condition was added 2026-08-21 and is the important half. Without it the floor rescued any priority-list entry at any distance, which is what turned the list into an ignore-geography list and is named in the `Patch49` registry entry as the cause of cross-map siege steering. Note the polarity: an unmeasurable distance makes `IsWithinBorderRescueRange` return **false**, so the floor is not applied. Vanilla had already rejected the target, and garbage is no grounds to overrule it. A refusal logs once at DEBUG.
 
@@ -366,6 +420,9 @@ To fix a flagged siege: look at the kingdom's fortification census + the leader/
 
 ## Changelog
 
+- 2026-12-02: **Army size cap (#1688).** `ArmyShareOfWarParties` (0.4) in `army_targeting.json`, applied by `TaomArmyManagementModel.CanLordCreateArmy` through `ArmyCapLine`.
+- 2026-12-02: **Target ladder (#1688).** `TaomTargetScoreModel` delegates to `TargetScorer`; the `Patch22` distance postfix also applies the ladder's travel term. `MapReachAdapter` no longer measures a fort to itself. See [target-ladder.md](target-ladder.md).
+- 2026-12-02: **Home-siege defence, relief army creation, and relief awareness (phase 1).** Added `SiegeSituation` (live siege reads). While a kingdom has a besieged fortification within the engine's 8.02-day defender cutoff, TAOM's commitment and priority factors drop to 1 for non-assaulting Besieger candidates and the theater factor drops to at most 1, and besieged fortifications score at least `BesiegedFortDefenderMultiplier` (3.0) on Defender missions. A battle that ends at a besieged fort no longer makes the kingdom forget the siege (`RestoreLastAttacker`). Added `AiMilitaryBehavior_AiHourlyTick_Patch` under `Patch22_ArmyTargeting` so lords who pass `CanLordCreateArmy` also evaluate `Defender` with `WillGatherAnArmy = true` while a home fort is under siege and no Defender army gathers. Added post-gate relief awareness (`ReliefThreatRadiusInTownGaps` 2.0, `ReliefThreatStrengthRatio` 0.85, `0.35` to `0.85` linear penalty) for Besieger candidates with a positive base score.
 - 2026-10-08: **Army focus (#765, M4).** `ArmyTargetingService` takes an `ArmyTargetFocusRegistry`; during a War Chronicle siege window the attackers' Besieger armies and the defender's Defender armies score the target times the MCM Army Focus Multiplier (default 1.4). A zero or NaN base score is never lifted. +25 tests.
 - 2026-08-22 (second pass): **Deleted the distance falloff.** A second Codex review measured it at 0.283 town gaps of crossover movement against an adapter on the hot path, a three-way cache, two singletons rooting a finalized campaign, and a cohesion-disband route. Vanilla already ramps 10.0 to 0.9 over five gaps and hard-vetoes non-adjacent targets, so TAOM now applies no distance term at all. Split `Patch22`'s rescue radius into its own `BorderRescueRadiusInTownGaps` (3.2), after the re-size below accidentally widened that gate from 3 to 6 gaps and it stopped bounding anything. Also: validated `FactionAggressionMultipliers` (an infinity there defeated vanilla's siege veto map-wide), added `ArmyTargetingLifecycleBehavior` for fief-transfer invalidation, cleared both singletons from `SubModule.OnGameEnd`, made MCM rejections warn once per property, and stopped `Patch22` converting a NaN rejection into a finite score.
 - 2026-08-22: **Corrections from a Codex adversarial pass and a second deep review.** The stated root cause was wrong and is withdrawn above: vanilla's distance term is an 11.1x ramp, not a 0.9 floor, and `CalculateDistanceScoreForBesieging` hard-vetoes non-adjacent targets, so `Patch22`'s border floor was the only thing that could produce a cross-map siege. Re-sized the falloff against the real curve (inner 1.5 to 3.0 gaps, outer 3.0 to 6.0, floor 0.05 to 0.35), which took the combined spread from 44x back to about 3x on top of vanilla's own. Reverted the 26-entry priority prune. Made `analyze_war_theaters.py` report-only. Fixed a negative priority boost from duplicate ids, an unvalidated MCM float surface that let `+Infinity` into `bestDistanceScore`, a reach cache that ignored fief transfers and rooted a finalized campaign, per-process diagnostics that went silent after the first campaign, a Defender fallback that disabled the lever instead of restoring it, and the rule-4 violation in the model body.

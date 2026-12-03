@@ -193,7 +193,7 @@ public sealed class CulturalFeatsService : ICulturalFeatsService
 
     // ── VillageProduction ──────────────────────────────────────────────
 
-    public void ApplyVillageProductionFeats(ICultureFeatAdapter? culture, bool isGrain, ref ExplainedNumber result)
+    public void ApplyVillageProductionFeats(ICultureFeatAdapter? culture, VillageProductionItemClass itemClass, bool isGrain, ref ExplainedNumber result)
     {
         if (culture == null)
             return;
@@ -201,8 +201,15 @@ public sealed class CulturalFeatsService : ICulturalFeatsService
             result.AddFactor(TaomCulturalFeats.EreborProductionFeat.EffectBonus, CultureText);
         if (isGrain && culture.HasFeat(TaomCulturalFeats.GundabadGrainProductionFeat))
             result.AddFactor(TaomCulturalFeats.GundabadGrainProductionFeat.EffectBonus, CultureText);
-        if (isGrain && culture.HasFeat(TaomCulturalFeats.MordorGrainProductionFeat))
-            result.AddFactor(TaomCulturalFeats.MordorGrainProductionFeat.EffectBonus, CultureText);
+        if (itemClass == VillageProductionItemClass.Food && culture.HasFeat(TaomCulturalFeats.GondorFoodProductionFeat))
+            result.AddFactor(TaomCulturalFeats.GondorFoodProductionFeat.EffectBonus, CultureText);
+        if (itemClass == VillageProductionItemClass.Horses && culture.HasFeat(TaomCulturalFeats.RohanHorseProductionFeat))
+            result.AddFactor(TaomCulturalFeats.RohanHorseProductionFeat.EffectBonus, CultureText);
+        if (itemClass == VillageProductionItemClass.WarGoods && culture.HasFeat(TaomCulturalFeats.IsengardWarProductionFeat))
+            result.AddFactor(TaomCulturalFeats.IsengardWarProductionFeat.EffectBonus, CultureText);
+        if ((itemClass == VillageProductionItemClass.Food || itemClass == VillageProductionItemClass.WarGoods)
+            && culture.HasFeat(TaomCulturalFeats.MordorFoodWarProductionFeat))
+            result.AddFactor(TaomCulturalFeats.MordorFoodWarProductionFeat.EffectBonus, CultureText);
     }
 
     // ── Caravan ────────────────────────────────────────────────────────
@@ -273,6 +280,33 @@ public sealed class CulturalFeatsService : ICulturalFeatsService
         if (culture.HasFeat(TaomCulturalFeats.KhandPartySizeFeat))
             result.AddFactor(TaomCulturalFeats.KhandPartySizeFeat.EffectBonus, CultureText);
     }
+
+    public void ApplyGarrisonLimitFeats(ICultureFeatAdapter? culture, ref ExplainedNumber result)
+    {
+        if (culture == null)
+            return;
+        if (culture.HasFeat(TaomCulturalFeats.GarrisonStrongWallsFeat))
+            result.AddFactor(TaomCulturalFeats.GarrisonStrongWallsFeat.EffectBonus, CultureText);
+        if (culture.HasFeat(TaomCulturalFeats.GarrisonThinRanksFeat))
+            result.AddFactor(TaomCulturalFeats.GarrisonThinRanksFeat.EffectBonus, CultureText);
+    }
+
+    public void ApplyGarrisonFoodFeats(ICultureFeatAdapter? culture, bool upkeepFree, int garrisonMen, int menPerFood, ref ExplainedNumber result)
+    {
+        if (culture == null || upkeepFree || garrisonMen <= 0 || menPerFood <= 0)
+            return;
+        float garrisonTerm = garrisonMen / (float)menPerFood;
+        if (culture.HasFeat(TaomCulturalFeats.GarrisonHungryFeat))
+            result.Add(-garrisonTerm * TaomCulturalFeats.GarrisonHungryFeat.EffectBonus, CultureText);
+        if (culture.HasFeat(TaomCulturalFeats.GarrisonFrugalFeat))
+            result.Add(-garrisonTerm * TaomCulturalFeats.GarrisonFrugalFeat.EffectBonus, CultureText);
+    }
+
+    public float GarrisonMusterBonus(ICultureFeatAdapter? culture)
+        => culture != null && culture.HasFeat(TaomCulturalFeats.GarrisonMusterFeat) ? TaomCulturalFeats.GarrisonMusterFeat.EffectBonus : 0f;
+
+    public float StrongholdBonus(ICultureFeatAdapter? culture)
+        => culture != null && culture.HasFeat(TaomCulturalFeats.GarrisonLastStrongholdFeat) ? TaomCulturalFeats.GarrisonLastStrongholdFeat.EffectBonus : 0f;
 
     // ── VolunteerRespawn ──────────────────────────────────────────────
 

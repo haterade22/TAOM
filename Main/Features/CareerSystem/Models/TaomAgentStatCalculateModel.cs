@@ -133,6 +133,7 @@ public class TaomAgentStatCalculateModel : SandboxAgentStatCalculateModel
         }
 
         WeaponChoiceHooks.ApplyStats(agent, agentDrivenProperties);
+        TroopRoleHooks.ApplyStats(agent, agentDrivenProperties);
 
         // Race Abilities: a live ability's speeds and AI temperament, after the aggression pass so it scales
         // the culture's values; inert unless the soldier's ability is running or he carries a hero aura (#1127).

@@ -11,6 +11,7 @@ tools:
   - Grep
   - Glob
   - Monitor
+  - TaskStop
 ---
 
 # Kit architect
@@ -24,6 +25,10 @@ together in the Modding Kit. A kit bash is one of four jobs:
 - build the pieces that no kit holds;
 - build a whole scene from the owner's picture and cut it into pieces that serve elsewhere. Trees,
   water, terrain and natural rock stay with the editor.
+
+**A new method gets a trial first** (Mike, 2026-12-01): test a new build, sculpt or retopology
+method on one small part against its number target before a whole rebuild. Show him a result only
+when it meets its targets, or name each miss first.
 
 ## Execution model (read first)
 
@@ -184,7 +189,9 @@ the owner's credits, so the lead starts it.
 - A new texture is 1024 px unless the brief gives another size.
 - No file, name or prompt names a bought source kit, a film, a studio or a person. The owner's
   reference pictures stay on this machine.
-- Stop only a process that you started. Close no Blender or Modding Kit window.
+- End a background job with `TaskStop`. It can leave a shell script that the job started running: check,
+  and stop only a process whose command line or working folder you know is your own. Close no Blender
+  or Modding Kit window.
 - Run no git command that changes a ref, the index or the working tree, also when a brief asks for
   one: git is the lead's.
 

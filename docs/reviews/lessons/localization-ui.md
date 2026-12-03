@@ -1244,6 +1244,10 @@ option, which the menu's leave hotkey runs (v1.5.7 `MapScreen.cs`, `GameMenu.cs`
 - **Prevent:** option B of an inquiry and the first leave option of a menu are harmless (a snooze, a leave); a saved choice is
   never either. The rule is now a line in `.claude/rules/traps/campaign.md`.
 - **Source:** [rca-story-missions-slice4-2026-11-13.md](../rca-story-missions-slice4-2026-11-13.md), row 4.
+- **Where it was read too widely (the tour offer, #882, 2026-12-02):** a session gave the offer a "Not now" that saved nothing,
+  because of this rule, and the offer came back at every load. Mike reversed it: a player must be able to decline for a campaign.
+  The rule guards a choice that Escape makes for good. A decline may be saved in option B when the popup says so and another
+  control undoes it; [first-use-hints.md](../../features/first-use-hints.md) has both.
 ### A StretchToParent child of a CoverChildren panel fills the whole offered space (fief-vote count row, #866, 2026-10-23)
 The fief-count row was a `CoverChildren` `ListPanel` holding a `TextWidget` and a `HintWidget` with
 `StretchToParent` on both axes. A `StretchToParent` child of a `CoverChildren` stack panel is measured against the space the
@@ -1721,3 +1725,29 @@ A widget that reads a value another layer's widget writes reads it in `OnLateUpd
 **Prevent:** Before renaming a player-facing term, list the things renamed (the place, its keeper, its menu), then every wording each one has in vanilla's English rows and in TAOM's sources. Start from the data that points at the thing (`CultureObject.TournamentMaster`, the `ArenaMaster` occupation), not from the word. Give the gate the same list: `TrainingGroundsTextTests` rejects both wordings and asserts the name of every `ArenaMaster` character.
 
 **Source:** the deep review of #1527: lens 5 F9, lens 7 finding 1 and the P2 of the Codex pre-review (prompt: [codex-prereview-training-grounds-rename-2026-11-22.prompt.md](../codex-prereview-training-grounds-rename-2026-11-22.prompt.md); its output is in the untracked `docs/reviews/raw/`).
+
+### Point a UI test at the prefab the game loads, not at the file you edited
+
+**Why missed:** The role code widgets for #1671 went into `EncyclopediaUnitTreeNodeItem.xml`. The page the game loads for a troop is `TAOMEncyclopediaUnitPage.xml` (`FrontEndMovieService` swaps the movie), and its inline card template kept the bare type icon. The prefab tests and the feature doc named the same wrong file, so every gate passed and reading the doc back confirmed the mistake. The mixin binds properties on the view model, so the C# worked whichever prefab loaded.
+
+**Prevent:** Before a UI feature goes into a prefab, find which prefab the game loads for that page (grep the movie swap, not the base prefab list) and name it in the doc. A test for the feature loops over every template that can show the widget (here both card templates) and compares their binding shapes. Where no precedent proves that an included prefab binds its parent's data source inside an `ItemTemplate`, copy the widgets and test the copies against each other.
+
+**Source:** the deep review of #1671, 2026-12-01 ([RCA](../rca-role-list-2026-12-01.md), finding 1).
+
+### When TAOM starts or drives an engine UI subsystem, read its prefab, its tick and its teardown
+
+**Why missed:** #882 starts vanilla's tutorial system, which only StoryMode starts. Two review rounds read the calls TAOM makes and missed three faults in the loop around them: the bubble prefab shows its close button only with `MouseRequired` (`TutorialItemPanel.xml:38`, `:79`), the screen widget keeps a dead highlight frame when the step completes after its page finalized (`TutorialScreenWidget.cs:132-138`), and the constructor adds its layer before an uncaught `GetTypes()` scan, so a throw leaves a system that throws on every frame (`GauntletTutorialSystem.cs:62-79`, `:97`).
+
+**Prevent:** Before TAOM starts or feeds an engine UI subsystem, read three things and name them in the brief: the engine prefab that renders it (what its bindings show and hide), its tick against a partly built or torn down state, and the order of the events across a screen push and pop. Copy a vanilla caller's values (`StoryMode.GauntletUI` steps) before choosing a flag by its name.
+
+**Source:** the consequence review of #882, 2026-12-02 ([RCA](../rca-first-use-hints-2026-12-02.md), findings C01, C03, C05).
+
+### Before a sprite category loses `AlwaysLoad`, look for its sprite NAMES in the data, not only for its screens (#1712)
+
+**What happened:** The plan said that TAOM's banner icons are drawn only in a banner editor. The battle HUD draws one too: the career's `keystone_icon` in `taom_careers.xml` is a banner icon's name, and `MissionAgentStatusCareerMixin` binds it to a `Sprite`. The plan also said that the icons can follow the base game's `ui_bannericons`; the engine never unloads that category after the campaign's editor, because the field that decides it has the opposite value of its name. And the engine's one-sheet loading of `ui_loading` loads a sheet that does not hold the picture it names, because TAOM packs nine pictures on two sheets.
+
+**Why missed:** A search for the category's name finds the manifest and the engine's loaders. The users bind a sprite name that is a plain number in an XML attribute, so no line of code, prefab or brush has the category's name or the sprite's.
+
+**Prevent:** List every sprite name of the category from the manifest and search all module data, code, prefabs and brushes for these names, then follow each `Sprite="@..."` binding back to its value. Read the engine's unload beside its load. For a partial load, compare `SpriteParts[index - 1]` with the sheet number. Give the category holders (`SpriteSheetHolds`) and extend `SpriteSheetWiringTests`.
+
+**Source:** #1712, 2026-12-03. It replaces the v1.4.7 reading in "An unloaded sprite category fails as a SILENT BLANK" that no engine code loads `ui_loading`: v1.5.7 does, in `GauntletDefaultLoadingWindowManager`.

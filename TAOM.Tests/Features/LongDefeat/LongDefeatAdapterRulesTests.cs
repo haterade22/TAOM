@@ -110,12 +110,23 @@ public class LongDefeatAdapterRulesTests
 
         StringAssert.Contains(body, "!a.IsRunningAway", "Agent.OnFleeing nulls the formation and keeps the state, so a runner is still active");
         StringAssert.Contains(body, "a.Formation != null");
+        StringAssert.Contains(body, "&& HasSpawnFloor(a)", "#1402: a man with no floor under his centre is replaced by one on the ground below");
         StringAssert.Contains(body, "!_postedByAgent.ContainsKey(a)", "the posts hold their archers by agent, and a strayed one leaves the posts formation");
         Assert.IsFalse(body.Contains("FormationIndex"), "#1401: a stranger the tactic put into the posts formation (index 4) is an upgradable soldier; only the registry keeps a post archer out");
         StringAssert.Contains(Body("Main/Adapters/LongDefeatBattlefieldAdapter.Upgrades.cs", "public IReadOnlyDictionary<string, int> StandingDefendersByTroop()"), "in Upgradable()",
             "the shop counts the soldiers the replace may take");
         StringAssert.Contains(Body("Main/Adapters/LongDefeatBattlefieldAdapter.Upgrades.cs", "public LdUpgradeReport ReplaceDefenders("), "= Upgradable().Where(",
             "the replace takes only the soldiers the shop counted");
+    }
+
+    [TestMethod]
+    public void HasSpawnFloor_AsksTheQuestionTheNativeSpawnAsks()
+    {
+        var body = Body("Main/Adapters/LongDefeatBattlefieldAdapter.Upgrades.cs", "private bool HasSpawnFloor(Agent agent)");
+
+        StringAssert.Contains(body, "GetGroundHeightAtPosition(");
+        StringAssert.Contains(body, "BodyFlags.CommonCollisionExcludeFlagsForAgent", "the spawn's own flags: with others the ray can stop on a body that a soldier falls through");
+        StringAssert.Contains(body, "<= UpgradeTally.LevelBand", "the band in which the check reads a replacement back");
     }
 
     [TestMethod]

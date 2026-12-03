@@ -31,6 +31,22 @@ public static class TraitValidator
 
     public const float ShockMax = 300f;
 
+    /// <summary>The most a ram (#1670 slice 3) may add to a horse charge: six times the damage. The builder holds the sum of rows to it too.</summary>
+    public const float RamChargeMax = 500f;
+
+    /// <summary>The most a mount weakness (#1670 slice 3) may add to a missile at the mount: six times the damage.</summary>
+    public const float MountWeaknessMax = 500f;
+
+    /// <summary>The most a shield break (#1675) may add to a melee blow's shield damage: three times the damage. The builder holds the sum of rows to it too.</summary>
+    public const float ShieldBreakMax = 200f;
+
+    /// <summary>
+    /// The most the merged missile ward (#1670 slice 5) may be: three missiles in four. Rows add and tiers multiply, so a heavy elite shieldbearer of a culture with a
+    /// legendary shieldbearer came to 0.88 to 0.90 and was close to proof against arrows while his shield was in hand. One row may still name more; the builder
+    /// holds the sum to this. Before the specialty tiers no troop passed it (the elite's 0.5 and the heavy weight's 0.1 times a culture factor of 1.2 at most).
+    /// </summary>
+    public const float MissileWardMax = 0.75f;
+
     private const string CombatMechanicsFile = "combat_mechanics/combat_mechanics_config.json";
 
     private const string DreadAuraFile = "dread_aura/dread_aura_config.json";
@@ -111,6 +127,18 @@ public static class TraitValidator
         ?? PoisonProblem(set.Poison)
         ?? SetSpearProblem(set.SetSpear)
         ?? ReachProblem(set.Reach)
+        ?? MarksmanProblem(set.Marksman)
+        ?? (set.RamCharge == null ? null : Ranged(set.RamCharge.DamagePercent, "ramCharge.damagePercent", 0f, RamChargeMax))
+        ?? (set.MountWeakness == null ? null : Ranged(set.MountWeakness.MissilePercent, "mountWeakness.missilePercent", 0f, MountWeaknessMax))
+        ?? (set.ShieldBreak == null ? null : Ranged(set.ShieldBreak.DamagePercent, "shieldBreak.damagePercent", 0f, ShieldBreakMax))
+        ?? StackProblem(set.Bleed, "bleed", EffectLimits.BleedStepMax, EffectLimits.BleedCapMax)
+        ?? StackProblem(set.Puncture, "puncture", EffectLimits.BleedStepMax, EffectLimits.BleedCapMax)
+        ?? StackProblem(set.Sunder, "sunder", EffectLimits.SunderStepMax, EffectLimits.SunderCapMax)
+        ?? StunProblem(set.Stun)
+        ?? StackProblem(set.Suppress, "suppress", EffectLimits.MoraleStepMax, EffectLimits.MoraleCapMax)
+        ?? StackProblem(set.Demoralize, "demoralize", EffectLimits.MoraleStepMax, EffectLimits.MoraleCapMax)
+        ?? StackProblem(set.Slow, "slow", EffectLimits.SlowStepMax, EffectLimits.SlowCapMax)
+        ?? WheelsProblem(set.Wheels)
         ?? AuraValidator.Problem(set.Auras, "auras");
 
     private static string? ChargeProblem(ChargeImpactRow? charge)
@@ -128,7 +156,7 @@ public static class TraitValidator
     {
         if (bonus == null)
             return null;
-        var problem = Single(bonus.MountedPercent, "bonusVs.mountedPercent");
+        var problem = Single(bonus.MountedPercent, "bonusVs.mountedPercent") ?? Single(bonus.BeastPercent, "bonusVs.beastPercent");
         if (problem != null || bonus.Races == null)
             return problem;
         foreach (var pair in bonus.Races)
@@ -168,6 +196,13 @@ public static class TraitValidator
 
     private static string? StaminaProblem(StaminaRow? stamina) =>
         stamina == null ? null : Single(stamina.Pool, "stamina.pool") ?? Single(stamina.Regen, "stamina.regen");
+
+    private static string? MarksmanProblem(MarksmanRow? marksman) =>
+        marksman == null
+            ? null
+            : Ranged(marksman.ReloadPercent, "marksman.reloadPercent", MarksmanMath.ReloadMin, MarksmanMath.ReloadMax)
+              ?? Ranged(marksman.AccuracyPercent, "marksman.accuracyPercent", MarksmanMath.AccuracyMin, MarksmanMath.AccuracyMax)
+              ?? Ranged(marksman.RangePercent, "marksman.rangePercent", MarksmanMath.RangeMin, MarksmanMath.RangeMax);
 
     private static string? MightProblem(MightRow? might) =>
         might == null
@@ -210,6 +245,59 @@ public static class TraitValidator
             ? null
             : Ranged(row.KnockbackPenetration, "reach.knockbackPenetration", 0f, SpearLimits.PenetrationMax)
               ?? Ranged(row.NonTipPercent, "reach.nonTipPercent", 0f, SpearLimits.NonTipMax);
+
+    /// <summary>The row of a stacking effect (#1690): a step above zero, a cap that is not below it, and the seconds, every one a finite number inside its limits. A missing member is zero and fails.</summary>
+    private static string? StackProblem(StackRow? row, string name, float stepMax, float capMax)
+    {
+        if (row == null)
+            return null;
+        var problem = Ranged(row.Step, name + ".step", 0f, stepMax)
+            ?? Ranged(row.Cap, name + ".cap", 0f, capMax)
+            ?? Ranged(row.Seconds, name + ".seconds", EffectLimits.MinSeconds, EffectLimits.MaxSeconds);
+        if (problem != null)
+            return problem;
+        if (!(row.Step > 0f))
+            return name + ".step must be above 0";
+        return row.Cap >= row.Step ? null : name + ".cap must not be below " + name + ".step";
+    }
+
+    /// <summary>A stun row (#1690): a chance above zero and up to one (the builder holds the sum of rows lower), and at least one real weapon class.</summary>
+    private static string? StunProblem(StunRow? row)
+    {
+        if (row == null)
+            return null;
+        var problem = Ranged(row.Chance, "stun.chance", 0f, 1f);
+        if (problem != null)
+            return problem;
+        if (!(row.Chance > 0f))
+            return "stun.chance must be above 0";
+        if (WeakToRule.TryParseMask(row.WeaponClasses, out _, out var badName))
+            return null;
+        return badName == null ? "stun needs at least one weapon class" : "stun names " + badName + ", which is not a weapon class";
+    }
+
+    /// <summary>The wheels row (#1719): every number finite and inside its range, chance/speed/length above zero, and far above near.</summary>
+    private static string? WheelsProblem(WheelsRow? row)
+    {
+        if (row == null)
+            return null;
+        var problem = Ranged(row.Chance, "wheels.chance", 0f, 1f)
+            ?? Ranged(row.MinSpeed, "wheels.minSpeed", 0f, EffectLimits.WheelsSpeedMax)
+            ?? Ranged(row.Near, "wheels.near", 0f, EffectLimits.WheelsNearMax)
+            ?? Ranged(row.Far, "wheels.far", 0f, EffectLimits.WheelsFarMax)
+            ?? Ranged(row.Length, "wheels.length", 0f, EffectLimits.WheelsLengthMax)
+            ?? Ranged(row.Damage, "wheels.damage", 1f, EffectLimits.WheelsDamageMax)
+            ?? Ranged(row.CooldownSeconds, "wheels.cooldownSeconds", EffectLimits.MinSeconds, EffectLimits.MaxSeconds);
+        if (problem != null)
+            return problem;
+        if (!(row.Chance > 0f))
+            return "wheels.chance must be above 0";
+        if (!(row.MinSpeed > 0f))
+            return "wheels.minSpeed must be above 0";
+        if (!(row.Far > row.Near))
+            return "wheels.far must be above wheels.near";
+        return row.Length > 0f ? null : "wheels.length must be above 0";
+    }
 
     private static string? Ranged(float value, string name, float min, float max) =>
         FiniteFloatValidator.IsFiniteInRange(value, min, max)

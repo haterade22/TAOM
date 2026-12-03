@@ -183,6 +183,7 @@ public class ClientSubModuleTests
         {
             typeof(TAOM.Adapters.IFactionMapWidgetAdapter),
             typeof(TAOM.Adapters.IFrontEndSpriteTableAdapter),
+            typeof(TAOM.Adapters.ISpriteSheetAdapter),
             typeof(TAOM.Adapters.IThumbnailCacheAdapter),
             typeof(TAOM.Features.CustomBattles.ICustomBattleFactionSelectionFactory),
             typeof(TAOM.Features.WarOfTheRingMomentum.UI.IMomentumUIService),
@@ -200,6 +201,7 @@ public class ClientSubModuleTests
             typeof(TAOM.Features.FordsOfWar.Autorun.IFordsAutorunHost),
             typeof(TAOM.Features.LongDefeat.ILongDefeatGameManagerFactory),
             typeof(TAOM.Features.LongDefeat.Autorun.ILongDefeatAutorunHost),
+            typeof(TAOM.Client.Features.MapTour.MapTourControl),
             typeof(TAOM.Features.Autorun.Scenario.ICampaignAutorunHost),
             typeof(TAOM.Features.SupplyLines.ISupplyRouteVisualService),
             typeof(TAOM.Features.FieldCamp.ICampVisualService),
@@ -210,6 +212,7 @@ public class ClientSubModuleTests
             typeof(TAOM.Features.Realms.IRealmsPopupAdapter),
             typeof(TAOM.Adapters.IEventWindowAdapter),
             typeof(TAOM.Features.ImeGuard.IImeWindowAdapter),
+            typeof(TAOM.Adapters.ITutorialSystemAdapter),
         };
         var actual = container.GetServiceRegistrations().Select(r => r.ServiceType).ToArray();
         CollectionAssert.AreEquivalent(expected, actual);

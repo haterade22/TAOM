@@ -260,7 +260,7 @@ class SelectionTests(unittest.TestCase):
         armory = "E:/Steam/steamapps/common/Mount & Blade II Bannerlord/Modules/LOTRLOME_Armory/"
         for path in (armory + "ModuleData/action_sets.xml", armory + "ModuleData/monster_usage_sets.xml",
                      armory + "Assets/creature/direwolf/animations/dire_wolf_walk_stand_anm.tpac",
-                     "tools/verify_mount_assets.py"):
+                     "tools/verify_mount_assets.py", "tools/tpac_skeleton_dump.py"):
             self.assertIn("dire-wolf-body", _ids(dg.select(dg.GATES, [path])), path)
         self.assertNotIn("dire-wolf-body", _ids(dg.select(dg.GATES, [TROOPS])))
         gate = next(g for g in dg.GATES if g.id == "dire-wolf-body")
@@ -272,7 +272,8 @@ class SelectionTests(unittest.TestCase):
         armory = "E:/Steam/steamapps/common/Mount & Blade II Bannerlord/Modules/LOTRLOME_Armory/"
         for path in (armory + "ModuleData/action_sets.xml", armory + "ModuleData/monster_usage_sets.xml",
                      armory + "ModuleData/action_sets.xslt", armory + "ModuleData/Monsters/LOTR/lotr_monster_chariot.xml",
-                     armory + "Assets/creature/chariot/chariot_rig_geo.tpac", "tools/verify_mount_assets.py"):
+                     armory + "Assets/creature/chariot/chariot_rig_geo.tpac", "tools/verify_mount_assets.py",
+                     "tools/tpac_skeleton_dump.py"):          # the gate's tool reads every skeleton through it
             self.assertIn("chariot-body", _ids(dg.select(dg.GATES, [path])), path)
         self.assertNotIn("chariot-body", _ids(dg.select(dg.GATES, [TROOPS])))
         gate = next(g for g in dg.GATES if g.id == "chariot-body")
@@ -327,6 +328,47 @@ class SelectionTests(unittest.TestCase):
         scene = "E:/Steam/steamapps/common/Mount & Blade II Bannerlord/Modules/TAOM_Map/SceneObj/helms/scene.xscene"
         self.assertIn("siege-walls", _ids(dg.select(dg.GATES, [scene])))
         self.assertNotIn("siege-walls", _ids(dg.select(dg.GATES, [scene.replace("scene.xscene", "terrain.bin"), TROOPS])))
+
+    def test_a_live_map_scene_selects_the_siege_contract_gate(self):
+        scene = "E:/Game/Modules/TAOM_Map/SceneObj/taom_castle/scene.xscene"
+        self.assertIn("siege-contract", _ids(dg.select(dg.GATES, [scene])))
+        self.assertNotIn("siege-gate-link", _ids(dg.select(dg.GATES, [scene])))
+        self.assertTrue(next(g for g in dg.GATES if g.id == "siege-contract").files)
+
+    def test_a_scene_selects_the_scene_prefab_gate_and_a_map_prefab_file_selects_it_for_every_scene(self):
+        scene = "E:/Game/Modules/TAOM_Map/SceneObj/taom_castle/scene.xscene"
+        self.assertIn("scene-prefabs", _ids(dg.select(dg.GATES, [scene])))
+        self.assertNotIn("map-prefabs", _ids(dg.select(dg.GATES, [scene])))
+        self.assertTrue(next(g for g in dg.GATES if g.id == "scene-prefabs").files)
+        for path in ("E:/Game/Modules/TAOM_Map/Prefabs/walls.xml", "E:/Game/Modules/TAOM_Map/Prefabs_Unused/walls.xml", "Main/_Module/Prefabs/horn.xml",
+                     "E:/Game/Modules/LOTRLOME_Armory/Prefabs/cam.xml", "tools/check_scene_prefabs.py"):
+            with self.subTest(path):
+                ids = _ids(dg.select(dg.GATES, [path]))
+                self.assertIn("map-prefabs", ids)
+                self.assertNotIn("scene-prefabs", ids)
+        self.assertFalse(next(g for g in dg.GATES if g.id == "map-prefabs").files)
+        self.assertNotIn("map-prefabs", _ids(dg.select(dg.GATES, ["Main/_Module/GUI/Prefabs/Screen.xml"])))
+
+    def test_a_scene_and_its_navmesh_select_the_siege_navmesh_gate(self):
+        for name in ("scene.xscene", "navmesh.bin"):
+            ids = _ids(dg.select(dg.GATES, [f"E:/Game/Modules/TAOM_Map/SceneObj/taom_castle/{name}"]))
+            self.assertIn("siege-navmesh", ids)
+            self.assertIn("siege-contract", ids)
+            self.assertNotIn("siege-navmesh-tool", ids)
+        for tool in ("tools/repaint_siege_navmesh.py", "tools/scene_bin.py"):
+            ids = _ids(dg.select(dg.GATES, [tool]))
+            self.assertIn("siege-navmesh-tool", ids)
+            self.assertNotIn("siege-navmesh", ids)
+        self.assertFalse(next(g for g in dg.GATES if g.id == "siege-navmesh-tool").files)
+        self.assertIn("siege-gate-link", _ids(dg.select(dg.GATES, ["tools/scene_bin.py"])))
+        self.assertNotIn("siege-navmesh", _ids(dg.select(dg.GATES, ["E:/Game/Modules/TAOM_Map/SceneObj/taom_castle/terrain.bin"])))
+
+    def test_the_gate_link_list_is_judged_against_every_live_scene(self):
+        listed = "Main/_Module/ModuleData/siege/siege_gate_link.json"
+        ids = _ids(dg.select(dg.GATES, [listed]))
+        self.assertIn("siege-gate-link", ids)
+        self.assertNotIn("siege-contract", ids)
+        self.assertFalse(next(g for g in dg.GATES if g.id == "siege-gate-link").files)
 
     def test_the_siege_wall_gate_judges_the_scene_that_was_named(self):
         """Run bare, the tool reads the live install, so a staged or channel scene would get the install's PASS."""
@@ -386,6 +428,16 @@ class SelectionTests(unittest.TestCase):
     def test_the_lord_skill_sets_and_their_generator_select_generator_regions(self):
         for path in ("Main/_Module/ModuleData/taom_lord_skill_sets.xml", "tools/apply_culture_skills_traits.py"):
             self.assertIn("generator-regions", _ids(dg.select(dg.GATES, [path])), path)
+
+    def test_the_role_tables_and_their_tool_select_the_python_tests_that_read_them(self):
+        for path in ("Main/_Module/ModuleData/troop_roles/troop_roles.json", "tools/troop_roles.py", TROOPS,
+                     "Main/_Module/ModuleData/fords_of_war/fords_troops.xml"):
+            ids = _ids(dg.select(dg.GATES, [path]))
+            self.assertIn("troop-roles", ids, path)
+            self.assertIn("troop-roles-tests", ids, path)
+        gate = next(g for g in dg.GATES if g.id == "troop-roles-tests")
+        for module in ("test_troop_roles", "test_troop_duel", "test_bane_reach"):
+            self.assertIn("tools.tests." + module, gate.cmd, "it asserts on the shipped troop_roles.json")
 
     def test_the_placeholder_inputs_select_the_placeholder_verify_gate(self):
         """The placeholders are priced from the donors' blades, the carriers' tiers and the class
@@ -556,6 +608,72 @@ class SelectionTests(unittest.TestCase):
         g = next(g for g in dg.GATES if g.id == "xml-schemas")
         gone = "Main/_Module/ModuleData/troops/troops_deleted_long_ago.xml"
         self.assertEqual(dg.command_for(g, [gone], all_mode=False), list(g.cmd))
+
+    def test_the_fort_values_gate_reads_the_table_the_tiers_the_tools_and_the_map_inputs(self):
+        gate = next(g for g in dg.GATES if g.id == "fort-values")
+        self.assertEqual(gate.cmd, ("python", "tools/generate_fort_values.py", "--check"))
+        live_settlements = "E:/Steam/steamapps/common/Mount & Blade II Bannerlord/Modules/TAOM_Map/ModuleData/settlements.xml"
+        for path in ("Main/_Module/ModuleData/configs/fort_values.json",
+                     "Main/_Module/ModuleData/configs/fort_production.json",
+                     "Main/_Module/ModuleData/characters/clans.xml",
+                     "Main/_Module/ModuleData/spclans.xslt",
+                     "Main/_Module/ModuleData/spcultures.xslt",
+                     "Main/_Module/ModuleData/taom_spcultures.xml",
+                     "tools/generate_fort_values.py",
+                     "tools/sim/siege_ai/settlement_values.py",
+                     "tools/sim/siege_ai/fort_tiers.json",
+                     live_settlements):
+            self.assertIn("fort-values", _ids(dg.select(dg.GATES, [path])), path)
+        self.assertNotIn("fort-values", _ids(dg.select(dg.GATES, [TROOPS])))
+        self.assertEqual(dg.verdict(2, "NOT RUN: not on this machine:\n  x")[0], "NOT RUN")
+        self.assertEqual(dg.verdict(1, "280 forts, 2 differ from Main/_Module/ModuleData/configs/fort_values.json")[0], "FAIL")
+
+    def test_the_garrison_gate_reads_the_configs_the_feats_the_tools_and_the_map(self):
+        gate = next(g for g in dg.GATES if g.id == "garrison-sim")
+        self.assertEqual(gate.cmd, ("python", "tools/sim/siege_ai/garrison_sim.py", "--check"))
+        for path in ("Main/_Module/ModuleData/configs/garrison_strength.json",
+                     "Main/_Module/ModuleData/configs/army_targeting.json",
+                     "Main/_Module/ModuleData/configs/battle_balance_config.json",
+                     "Main/_Module/ModuleData/settlement_food/settlement_food_config.json",
+                     "Main/_Module/ModuleData/diplomacy/diplomacy.json",
+                     "Main/_Module/ModuleData/diplomacy/war_of_the_ring.json",
+                     "Main/_Module/ModuleData/taom_spcultures.xml",
+                     "Main/_Module/ModuleData/spcultures.xslt",
+                     "Main/Features/CulturalFeats/TaomCulturalFeats.cs",
+                     "tools/sim/siege_ai/garrison_sim.py",
+                     "tools/sim/siege_ai/ladder_sim.py",
+                     "tools/sim/siege_ai/settlement_values.py",
+                     "tools/sim/siege_ai/fort_tiers.json",
+                     "E:/Steam/steamapps/common/Mount & Blade II Bannerlord/Modules/TAOM_Map/ModuleData/settlements.xml"):
+            self.assertIn("garrison-sim", _ids(dg.select(dg.GATES, [path])), path)
+        self.assertNotIn("garrison-sim", _ids(dg.select(dg.GATES, [TROOPS])))
+
+    def test_the_siege_clock_gate_reads_its_configs_the_garrison_inputs_the_tools_and_the_map(self):
+        gate = next(g for g in dg.GATES if g.id == "siege-clock")
+        self.assertEqual(gate.cmd, ("python", "tools/sim/siege_ai/siege_clock.py", "--check"))
+        for path in ("Main/_Module/ModuleData/configs/siege_clock.json",
+                     "Main/_Module/ModuleData/war_chronicle/war_chronicle.json",
+                     "Main/Features/WarChronicle/Events/ChronicleService.cs",
+                     "Main/_Module/ModuleData/settlement_food/settlement_food_config.json",
+                     "Main/_Module/ModuleData/configs/battle_balance_config.json",
+                     "Main/_Module/ModuleData/characters/clans.xml",
+                     "Main/_Module/ModuleData/spclans.xslt",
+                     "Main/_Module/ModuleData/configs/garrison_strength.json",
+                     "Main/_Module/ModuleData/diplomacy/diplomacy.json",
+                     "Main/_Module/ModuleData/diplomacy/war_of_the_ring.json",
+                     "Main/_Module/ModuleData/taom_spcultures.xml",
+                     "Main/_Module/ModuleData/spcultures.xslt",
+                     "Main/Features/CulturalFeats/TaomCulturalFeats.cs",
+                     "tools/sim/siege_ai/fort_tiers.json",
+                     "tools/sim/siege_ai/garrison_sim.py",
+                     "tools/sim/siege_ai/siege_clock.py",
+                     "tools/sim/siege_ai/settlement_values.py",
+                     "E:/x/Modules/TAOM_Map/ModuleData/settlements.xml"):
+            self.assertIn("siege-clock", _ids(dg.select(dg.GATES, [path])), path)
+        self.assertNotIn("siege-clock", _ids(dg.select(dg.GATES, [TROOPS])))
+
+    def test_the_settlement_pins_select_the_validator(self):
+        self.assertIn("moduledata", _ids(dg.select(dg.GATES, ["tools/settlement_assignments.json"])))
 
 
 class ManualStepTests(unittest.TestCase):

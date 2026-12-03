@@ -76,6 +76,35 @@ MODULEDATA_GLOBS = ("*/_module/moduledata/*.xml", "*/_module/moduledata/*.xslt",
 ARMORY_GLOBS = ("*/lotrlome_armory/moduledata/*","*/lotrlome_items/*.xml", "*/crafting_pieces*.xml",
                 "*/weapon_descriptions*.xml")
 MAP_GLOBS = ("*/taom_map/moduledata/*",)
+FORT_VALUE_GLOBS = MAP_GLOBS + (
+    "*/configs/fort_values.json",
+    "*/configs/fort_production.json",
+    "*/characters/clans.xml",
+    "*/spclans.xslt",
+    "*/spcultures.xslt",
+    "*/taom_spcultures.xml",
+    "*tools/generate_fort_values.py",
+    "*tools/sim/siege_ai/settlement_values.py",
+    "*tools/sim/siege_ai/fort_tiers.json",
+)
+GARRISON_SIM_GLOBS = FORT_VALUE_GLOBS + (
+    "*/configs/garrison_strength.json",
+    "*/configs/army_targeting.json",
+    "*/configs/battle_balance_config.json",
+    "*/diplomacy/diplomacy.json",
+    "*/diplomacy/war_of_the_ring.json",
+    "*/settlement_food/settlement_food_config.json",
+    "*/culturalfeats/taomculturalfeats.cs",
+    "*tools/sim/siege_ai/garrison_sim.py",
+    "*tools/sim/siege_ai/ladder_sim.py",
+)
+# siege_clock.py takes each fort's garrison from garrison_sim.py, and the events that wait for a siege from the War Chronicle.
+SIEGE_CLOCK_GLOBS = GARRISON_SIM_GLOBS + (
+    "*/configs/siege_clock.json",
+    "*/war_chronicle/war_chronicle.json",
+    "*/warchronicle/events/chronicleservice.cs",
+    "*tools/sim/siege_ai/siege_clock.py",
+)
 # Everything the placeholder generator prices from: its own spec and output, the melee tools and ladder
 # spec, the donors (live Armory) and the troops that carry the weapons.
 PLACEHOLDER_GLOBS = ("*/placeholder_weapons/*", "*tools/placeholder_weapons.json", "*tools/melee_ladders.json",
@@ -175,7 +204,8 @@ GATES = (
          + ("*tools/generate_enlistment_rosters.py", "*tools/melee_catalogue.py", "*tools/analyze_melee_ladder.py",
             "*tools/ranged_ladder.py", "*tools/audit_polearm_shield_parity.py",
             # ARMOUR_COLOUR_CLASH reads the colour table and its scanner's clash rule (2026-11-18).
-            "*tools/data/armour_colour_families.json", "*tools/scan_armour_colours.py"),
+            "*tools/data/armour_colour_families.json", "*tools/scan_armour_colours.py",
+            "*tools/settlement_assignments.json"),
          ("python", "tools/validate_moduledata.py"),
          (".claude/rules/moduledata-validation.md", ".claude/rules/troops.md", ".claude/rules/xml-data.md", CODES_DOC),
          note="read the warnings as well as the errors; settlement pins live in tools/settlement_assignments.json"),
@@ -190,9 +220,14 @@ GATES = (
                         "*tools/generate_armour_band_clones.py") + ARMOUR_CURVE_GLOBS,
          ("python", "tools/generate_career_kits.py", "--verify"), ("docs/features/career-system.md",),
          note="after any troop add or delete, re-run every generator check, not only the validator"),
-    Gate("troop-roles", "troops, the troop role tables and their tool", TROOP_GLOBS + ("*/troop_roles/*", "*tools/troop_roles.py"),
+    Gate("troop-roles", "troops, the troop role tables and their tool", TROOP_GLOBS + ("*/troop_roles/*", "*tools/troop_roles.py", "*/fords_of_war/*.xml"),
          ("python", "tools/troop_roles.py", "--check"), ("docs/features/troop-roles.md",),
          note="exit 1 stale or a problem, 2 no install or an unreadable file; when stale, re-run with --apply and read the diff"),
+    Gate("troop-roles-tests", "troops, the troop role tables and their tool", TROOP_GLOBS + ("*/troop_roles/*", "*tools/troop_roles.py", "*/fords_of_war/*.xml"),
+         ("python", "-m", "unittest", "tools.tests.test_troop_roles", "tools.tests.test_troop_duel", "tools.tests.test_bane_reach"),
+         ("docs/features/troop-roles.md",),
+         note="rules the check above has no code for: the sun rule, the formation slots, the bane reach, the calculator's literals; "
+              "a trait row's members and ranges are judged by the C# suite only"),
     Gate("name-loc", "troops, characters, language files, name generator sources", TROOP_GLOBS + LANG_GLOBS + NAME_LOC_GLOBS,
          ("python", "tools/generate_name_localization_strings.py", "--check"), ("docs/localization/TRANSLATOR_GUIDE.md",)),
     Gate("wanderers", "wanderers, wanderer strings", ("*/taom_wanderers.xml", "*/taom_wanderer_strings.xml"),
@@ -201,6 +236,8 @@ GATES = (
          note="then transform and diff against the vanilla file (xslt.md file map)"),
     Gate("xslt-party", "spcultures.xslt", ("*/spcultures.xslt",), _dotnet("CulturePartyTemplateTests"),
          (".claude/rules/xslt.md",), dotnet=True),
+    Gate("bandit-clans", "bandit cultures and clans", ("*/clans.xml", "*/taom_spcultures.xml", "*/spcultures.xslt"),
+         _dotnet("BanditClanCoverageTests"), ("docs/features/bandit-management.md",), dotnet=True),
     Gate("notable-templates", "notable and headman templates, spcultures, wanderers",
          ("*/characters/npcs_*.xml", "*/taom_spcultures.xml", "*/spcultures.xslt", "*/taom_wanderers.xml"),
          _dotnet("NotableTemplateGenderTests"), (MODULEDATA_DOC,), dotnet=True),
@@ -253,9 +290,10 @@ GATES = (
          ARMORY_GLOBS + ("*tools/apply_dwarf_chariot_armory.py", "*/troops/troops_erebor.xml",
                          "*/lotrlome_armory/assets/creature/chariot/*", "*/lotrlome_armory/assets/creature/ram/*"),
          ("python", "tools/apply_dwarf_chariot_armory.py", "--check"), ("docs/features/chariot.md",),
-         note="exit 1 when a reinstall dropped the three items or their names, a row differs from the tool's, or a "
+         note="exit 1 when a reinstall dropped either unit's items (four in two units) or their names, or a "
               "mesh or material package is gone: --apply with the Kit and the game closed puts the rows back, the "
-              "Modding Kit writes the packages; exit 2 is NOT RUN (no install), exit 3 a crash"),
+              "Modding Kit writes the packages; exit 1 with DRIFT when a row differs from the tool's: --apply "
+              "refuses and a person decides; exit 2 is NOT RUN (no install), exit 3 a crash"),
     Gate("placeholder-weapons", "placeholder weapons, their spec, the melee tools, donors and carriers", PLACEHOLDER_GLOBS,
          ("python", "tools/generate_placeholder_weapons.py", "--verify"), ("docs/features/placeholder-weapons.md",),
          note="exit 1 when a generated file differs from the render or a placeholder is over its carriers' tier "
@@ -381,12 +419,13 @@ GATES = (
               "entry carries its record's checksum; the two side clips, the pack's turn clips, are printed, and "
               "their stance, slip (a limit of their own), Duration, master and cook are held"),
     Gate("dire-wolf-body", "dire wolf action sets, usage rows, clip packages and the mount asset check",
-         CREATURE_GLOBS + ("*/creature/direwolf/*.tpac", "*tools/verify_mount_assets.py"),
+         CREATURE_GLOBS + ("*/creature/direwolf/*.tpac", "*tools/verify_mount_assets.py", "*tools/tpac_skeleton_dump.py"),
          ("python", "tools/verify_mount_assets.py", "dire_wolf"), ("docs/features/dire-wolf.md",),
          note="every clip on a moving row carries its quad_movement tag and no row names a clip that is not there; "
               "a new in-place twin needs its exact (action, clip) pair in the tool's untagged_ok list (#1565)"),
     Gate("chariot-body", "war chariot action sets, usage rows, the rig package and the mount asset check",
-         CREATURE_GLOBS + ("*/action_sets.xslt", "*/creature/chariot/*.tpac", "*tools/verify_mount_assets.py"),
+         CREATURE_GLOBS + ("*/action_sets.xslt", "*/creature/chariot/*.tpac", "*tools/verify_mount_assets.py",
+                           "*tools/tpac_skeleton_dump.py"),
          ("python", "tools/verify_mount_assets.py", "chariot"), ("docs/features/chariot.md",),
          note="the action set's skeleton and the Monster's rein skeleton are in a live package, every clip on a "
               "moving row carries a quad_movement usage record (read per clip: the rig is one package), and no row "
@@ -414,6 +453,8 @@ GATES = (
          note="every mesh carries LOD0 to LOD5 with no gaps, except clo_ and bo_ meshes"),
     Gate("map-villages", "TAOM_Map settlements", MAP_GLOBS,
          ("python", "tools/add_map_villages.py", "--check"), ("docs/reference/taom-map-settlement-naming.md",)),
+    Gate("map-comments", "TAOM_Map settlements", MAP_GLOBS, _dotnet("SettlementCommentLiveDataTests"),
+         ("docs/modding/settlements.md",), dotnet=True, note="a comment inside <Components> drops every later settlement"),
     Gate("map-fortifications", "TAOM_Map settlements", MAP_GLOBS,
          ("python", "tools/add_map_fortifications.py", "--check"), ("docs/reference/taom-map-settlement-naming.md",),
          note="a town or castle rename goes into its FORTS row too"),
@@ -423,6 +464,24 @@ GATES = (
     Gate("map-entrances", "TAOM_Map settlements", MAP_GLOBS + ("*tools/check_settlement_entrances.py",),
          ("python", "tools/check_settlement_entrances.py", "--check"), ("docs/modding/settlements.md",),
          note="#1434: exit 1 while a 2.0.34 unreachable entrance remains, also after a reinstall of an older package"),
+    Gate("fort-values", "fort values table, its tier list, its generator and its live map inputs", FORT_VALUE_GLOBS,
+         ("python", "tools/generate_fort_values.py", "--check"), ("docs/features/target-ladder.md",),
+         note="exit 1 when a fort home or tier differs, or production by more than 0.05 (re-run with --apply); "
+              "exit 2 is NOT RUN (needs TAOM_Map, the engine dump, the checkout's clan and culture files and lxml) or a data gap"),
+    Gate("siege-clock", "siege length numbers, the food numbers and their live map inputs", SIEGE_CLOCK_GLOBS,
+         ("python", "tools/sim/siege_ai/siege_clock.py", "--check"), ("docs/features/siege-clock.md",),
+         note="exit 1 when a realm's castle siege outlasts its town siege, the median town siege leaves 35 to 50 days (by hunger alone too), "
+              "a camp of 3 or 5 times the defenders is in too early or too late, AI camps break walls too soon or never, a siege outlasts its War Chronicle event, or the trait "
+              "Last Stronghold is not on exactly the realms with at most six forts; "
+              "exit 2 is NOT RUN (needs TAOM_Map, the installed game, the engine dump and lxml)"),
+    Gate("map-places", "the campaign map scene, TAOM_Map settlements",
+         ("*/sceneobj/main_map/*", "*/taom_map/moduledata/settlements.xml", "*tools/check_map_places.py"),
+         ("python", "tools/check_map_places.py"), ("docs/reference/campaign-map-places.md",),
+         note="#1704: exit 1 after a reinstall of an older map too; it reads the live scene"),
+    Gate("garrison-sim", "garrison numbers, the garrison traits, the food numbers and their live map inputs", GARRISON_SIM_GLOBS,
+         ("python", "tools/sim/siege_ai/garrison_sim.py", "--check"), ("docs/features/garrison-strength.md",),
+         note="exit 1 when a realm's garrisons shrink, a median castle gains under 1.15 times, a crown holds fewer men than a standard fort "
+              "or a fort loses over 25 percent; exit 2 is NOT RUN (needs TAOM_Map and the engine dump) or a data gap"),
     Gate("banner-sheets", "banner icons, banner keys, sheets and sprites",
          ("*/bannericons/*", "*/ui_taom_bannericons/*", "*banner*"),
          ("python", "tools/pack_banner_sheets.py", "--audit"), ("docs/reference/banner-icon-generation.md",)),
@@ -440,8 +499,8 @@ GATES = (
          note="PrefabCloneWidgetReferenceTests applies to a TAOM copy of a vanilla prefab"),
     Gate("gui-manual", "GUI prefabs, PrefabExtension XML", ("*/gauntletui/*", "*/prefabs/*.xml", "*prefabextension*"),
          (), (".claude/rules/gui-ui.md",),
-         manual="read each GetSprite(\"X\") name in C# against TAOMSpriteData.xml (PrefabSpriteTests gates a literal "
-                "Sprite=\"X\" in a prefab, not a C# call), and check that every Command.* handler resolves to a TAOM "
+         manual="read each sprite name that C# holds in a constant or binds from a view model against TAOMSpriteData.xml "
+                "(PrefabSpriteTests gates a literal in a prefab and in a GetSprite call), and check that every Command.* handler resolves to a TAOM "
                 "method with the right parameter count"),
     Gate("loc-orphans", "English strings files, the orphan gate's own inputs",
          ("*/_module/moduledata/*strings*.xml", "*tools/check_orphan_loc_rows.py", "*tools/_loc_sources.py",
@@ -463,11 +522,35 @@ GATES = (
     Gate("prefab-budget", "scenes, prefabs", ("*/scenes/*", "*.scene.xml", "*/sceneobj/*"),
          ("python", "tools/check_prefab_budget.py"), ("docs/modding/module-map.md",),
          note="counts TAOM_Map only; sum all modules"),
+    Gate("particle-budget", "scenes and prefabs of our modules",
+         ("*/sceneobj/*/scene.xscene", "*/taom_map/prefabs/*.xml", "*/lotrlome_armory/prefabs/*.xml", "*main/_module/prefabs/*.xml", "*tools/check_particle_budget.py"),
+         ("python", "tools/check_particle_budget.py"), ("docs/modding/module-map.md",),
+         note="#738: live particles of each scene in its steady state; exit 1 after a reinstall of an older TAOM_Map too"),
     Gate("siege-walls", "TAOM_Map scene files", ("*/sceneobj/*/scene.xscene",),
          ("python", "tools/check_siege_wall_scripts.py"),
          ("docs/reference/engine/scene-gameentity-scriptcomponent.md",), files=True,
          note="judges the scene files you named, or every live TAOM_Map scene under --all; "
               "a wall placed as a bare prefab instance is not judged"),
+    Gate("siege-navmesh", "TAOM_Map scene and navmesh files", ("*/sceneobj/*/scene.xscene", "*/sceneobj/*/navmesh.bin"),
+         ("python", "tools/repaint_siege_navmesh.py", "--check"), ("docs/reference/engine/castle-gates.md",), files=True,
+         note="the ids of breachable walls; the tool's dry run prints the repair"),
+    Gate("siege-navmesh-tool", "the siege navmesh tool and its reader", ("*tools/repaint_siege_navmesh.py", "*tools/scene_bin.py"),
+         ("python", "tools/repaint_siege_navmesh.py", "--check"), ("docs/reference/engine/castle-gates.md",),
+         note="reads every live TAOM_Map scene"),
+    Gate("siege-contract", "TAOM_Map scene and navmesh files", ("*/sceneobj/*/scene.xscene", "*/sceneobj/*/navmesh.bin"),
+         ("python", "tools/check_siege_scene_contract.py"), ("docs/features/siege-gate-link.md",), files=True,
+         note="judges the scene files you named, or every live TAOM_Map scene under --all: barrier tags, tower landings, "
+              "gate pairs, hidden gates and gate ids that no face has; not how the navmesh connects"),
+    Gate("siege-gate-link", "the gate-link scene list", ("*/siege/siege_gate_link.json", "*tools/check_siege_scene_contract.py", "*tools/scene_bin.py"),
+         ("python", "tools/check_siege_scene_contract.py"), ("docs/features/siege-gate-link.md",),
+         note="reads every live TAOM_Map scene against the list"),
+    Gate("scene-prefabs", "TAOM_Map scene files", ("*/sceneobj/*/scene.xscene",),
+         ("python", "tools/check_scene_prefabs.py"), ("tools/check_scene_prefabs.py",), files=True,
+         note="judges the scene files you named, or every live TAOM_Map scene under --all; not whether a prefab's meshes exist"),
+    Gate("map-prefabs", "TAOM_Map prefab files", ("*/taom_map/prefabs/*.xml", "*/taom_map/prefabs_unused/*.xml", "*/lotrlome_armory/prefabs/*.xml",
+                                                    "*main/_module/prefabs/*.xml", "*tools/check_scene_prefabs.py"),
+         ("python", "tools/check_scene_prefabs.py"), ("tools/check_scene_prefabs.py",),
+         note="reads every live TAOM_Map scene; run check_prefab_budget.py and check_prefab_meshes.py too"),
     Gate("terrain-layers", "TAOM and TAOM_Map scene files", ("*/sceneobj/*/scene.xscene", "*tools/check_terrain_layers.py"),
          ("python", "tools/check_terrain_layers.py"), ("docs/reference/terrain-layer-gate.md",), files=True,
          note="a node that uses only flora layers (or none) in a season breaks the terrain shader compile; "

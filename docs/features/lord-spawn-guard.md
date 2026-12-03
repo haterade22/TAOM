@@ -136,7 +136,7 @@ town_K4  "Yanik Anli"        owner=clan_battania_3     castle_K2             own
 So Khand produced Easterling notables, volunteer pools, guards and marketplace stock, and Variag
 owned nothing.
 
-`CultureConversion` was never going to fix it: `RunDailyChecks` only drains records seeded by
+`CultureConversion` was never going to fix it: `RunHourlyCheck` only drains records seeded by
 `OnSettlementConquered` (`OnSettlementOwnerChangedEvent`), so a settlement whose culture never
 matched its owner from day 1 is never enqueued. The crash log confirms it — 90+ in-game days, zero
 conversion lines.

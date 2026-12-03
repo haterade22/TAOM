@@ -85,6 +85,24 @@ class ClassifyTests(unittest.TestCase):
         c = g.classify("some_legacy_name_a", "dunland_armors_wulf")
         self.assertEqual(c["culture"], "dunland")
 
+    def test_lorien_abbreviation_and_folder_resolve_to_lothlorien(self):
+        """`sk_ll_*` is the Lorien set (105 names, all in lorien_armors); `ll`
+        appears in no other live name."""
+        c = g.classify("clo_sk_ll_gl_galad_chest_a", "lorien_armors")
+        self.assertEqual((c["culture"], c["category"]), ("lothlorien", "chest"))
+        self.assertEqual(g.classify("some_legacy_name_a", "lorien_armors")["culture"], "lothlorien")
+
+    def test_war_chariot_is_a_barding(self):
+        """Every `*_war_chariot*` mesh is worn by a HorseHarness item
+        (taom_chariot_armour_*), and the culture word ahead of it still wins."""
+        c = g.classify("rhun_war_chariot_b", "creature")
+        self.assertEqual((c["culture"], c["category"]), ("rhun", "barding"))
+        self.assertEqual(g.classify("dwarf_war_chariot", "creature")["culture"], "dwarf")
+
+    def test_dire_wolf_saddle_is_a_creature_barding(self):
+        c = g.classify("dire_wolf_saddle", "creature")
+        self.assertEqual((c["culture"], c["category"]), ("creature", "barding"))
+
     def test_unresolvable_name_reports_unknown_rather_than_guessing(self):
         c = g.classify("zzz_qqq", "Race Test")
         self.assertEqual(c["culture"], "unknown")

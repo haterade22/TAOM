@@ -58,6 +58,13 @@ internal sealed partial class CommandTrialWorld
     internal int RolesReadsOutsideTheMissionTick;
     internal readonly List<float> RolesReadTimes = new();
 
+    /// <summary>Real seconds the picture costs: the stand-in's own clock jumps by it when a picture is taken, as a stall of the game would.</summary>
+    internal float ScreenshotCostSeconds;
+
+    private double _realExtra;
+
+    public double RealSeconds => Time + _realExtra;
+
     public RolesReading ReadRoles()
     {
         NoteRolesRead();

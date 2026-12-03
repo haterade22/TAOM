@@ -1,8 +1,9 @@
-using System;
+using BehaviorTreeWrapper;
 using BehaviorTrees;
 using BehaviorTrees.Nodes;
 using BehaviorTreeWrapper.BlackBoardClasses;
 using TAOM.Features.AdvancedCombat;
+using TAOM.Features.TroopRoles.Hooks;
 using TaleWorlds.Core;
 using TaleWorlds.Library;
 using TaleWorlds.MountAndBlade;
@@ -21,17 +22,18 @@ public abstract class ElephantLikeAttackTaskBase : BTTask, IBTBannerlordBase, IB
 {
     private readonly MBList<Agent> _scratch = new();
     private IElephantLikeAttackService _service;
+    private float _roleCharge = 1f;
 
     /// <summary>The creature's boundary tuning (ranges, clips, service resolver).</summary>
     protected readonly ElephantLikeCombatProfile Profile;
 
     private BTBlackboardValue<Agent> _agent;
-    private BTBlackboardValue<DateTime?> _trampleLastFired;
-    private BTBlackboardValue<DateTime?> _sideAttackLastFired;
+    private BTBlackboardValue<float?> _trampleLastFired;
+    private BTBlackboardValue<float?> _sideAttackLastFired;
     private BTBlackboardValue<float> _targetBearing;
     public BTBlackboardValue<Agent> Agent { get => _agent; set => _agent = value; }
-    public BTBlackboardValue<DateTime?> TrampleLastFired { get => _trampleLastFired; set => _trampleLastFired = value; }
-    public BTBlackboardValue<DateTime?> SideAttackLastFired { get => _sideAttackLastFired; set => _sideAttackLastFired = value; }
+    public BTBlackboardValue<float?> TrampleLastFired { get => _trampleLastFired; set => _trampleLastFired = value; }
+    public BTBlackboardValue<float?> SideAttackLastFired { get => _sideAttackLastFired; set => _sideAttackLastFired = value; }
     public BTBlackboardValue<float> TargetBearing { get => _targetBearing; set => _targetBearing = value; }
 
     protected ElephantLikeAttackTaskBase(ElephantLikeCombatProfile profile) => Profile = profile;
@@ -39,8 +41,8 @@ public abstract class ElephantLikeAttackTaskBase : BTTask, IBTBannerlordBase, IB
     /// <summary>The attack animation to play this firing (side attacks pick by <see cref="TargetBearing"/>).</summary>
     protected abstract ActionIndexCache GetAttackAction();
 
-    /// <summary>Stamp this attack kind's cooldown (write DateTime.UtcNow into the matching blackboard value).</summary>
-    protected abstract void StampCooldown(DateTime now);
+    /// <summary>Stamp this attack kind's cooldown (write TreeClock.Now into the matching blackboard value).</summary>
+    protected abstract void StampCooldown(float now);
 
     /// <summary>Which attack this task is — selects the damage band in <see cref="IElephantLikeAttackService.ComputeInflictedDamage"/>.</summary>
     protected abstract ElephantLikeAttackKind AttackKind { get; }
@@ -53,9 +55,10 @@ public abstract class ElephantLikeAttackTaskBase : BTTask, IBTBannerlordBase, IB
         if (rider == null) return BTTaskStatus.FinishedWithFalse;
 
         creature.SetActionChannel(0, GetAttackAction());
-        StampCooldown(DateTime.UtcNow);
+        StampCooldown(TreeClock.Now);
 
         _service ??= Profile.ResolveService();
+        _roleCharge = AttackKind == ElephantLikeAttackKind.Trample ? TroopRoleHooks.TrampleCharge(rider) : 1f;
         Mission.Current.GetNearbyAgents(creature.Position.AsVec2, Profile.TrampleRadius * Profile.ReachScaleOf(creature), _scratch);
         Agent single = null;
         var pick = new SingleVictimPick();
@@ -92,6 +95,8 @@ public abstract class ElephantLikeAttackTaskBase : BTTask, IBTBannerlordBase, IB
         // face the creature: one raised toward another enemy does not cover a charge from behind.
         bool blocking = CustomAttacksUtils.ShieldBlocks(victim, creature.Position);
         float riderMultiplier = Profile.RiderMultiplier?.Invoke(rider) ?? 1f;
+        if (!blocking)
+            riderMultiplier *= _roleCharge;
         int damage = _service.ComputeInflictedDamage(AttackKind, blocking, MBRandom.RandomFloat, riderMultiplier);
         Agent owner = rider.IsActive() ? rider : creature;
         CustomAttacksUtils.TakeDamage(victim, owner, damage, Profile.TrampleBlowMagnitude, knockDown: !blocking, damageType: Profile.DamageType,
@@ -114,7 +119,7 @@ public class ElephantLikeTrampleTask : ElephantLikeAttackTaskBase
     protected override ActionIndexCache GetAttackAction()
         => MBRandom.NondeterministicRandomFloat < 0.5f ? Profile.Trample : Profile.TrampleAlt;
 
-    protected override void StampCooldown(DateTime now) => TrampleLastFired.SetValue(now);
+    protected override void StampCooldown(float now) => TrampleLastFired.SetValue(now);
 
     protected override ElephantLikeAttackKind AttackKind => ElephantLikeAttackKind.Trample;
 }
@@ -130,7 +135,7 @@ public class ElephantLikeSideAttackTask : ElephantLikeAttackTaskBase
     protected override ActionIndexCache GetAttackAction()
         => TargetBearing.GetValue() >= 0f ? Profile.SwingLeft : Profile.SwingRight;
 
-    protected override void StampCooldown(DateTime now) => SideAttackLastFired.SetValue(now);
+    protected override void StampCooldown(float now) => SideAttackLastFired.SetValue(now);
 
     protected override ElephantLikeAttackKind AttackKind => ElephantLikeAttackKind.SideAttack;
 }

@@ -105,6 +105,30 @@ one inquiry that lists every problem it found:
 - **Limits:** nothing is added if TAOM.Dependencies is missing or fails to load, if `Run` fails on a far-off
   game version, or if the method is gone (`not installed: target=False`). BUTR/BLSE boxes are not changed.
 
+### Settings file the game cannot read
+
+- **Vanilla behavior:** ButterLib's `SettingsProvider.PopulateSubSystemSettings` checks that
+  `Documents\Mount and Blade II Bannerlord\Configs\ModSettings\ButterLib\Options.json` exists, then runs
+  `new StringReader(FileHelper.GetFileContentString(path))`. The engine's `PlatformFileHelperPC.GetFileContentString`
+  (v1.5.7 lines 140-159) catches a failed read, prints the Windows message and returns null, so
+  `StringReader` throws `ArgumentNullException` ("Parameter name: s"). `Module.InitializeSubModuleBases`
+  (`Module.cs:235-245`) logs `OnSubModuleLoad failed for ButterLib` and throws a new, empty `Exception`, and
+  the game closes; the player's rgl log ends at that line. The usual cause is an OneDrive "online-only" Documents folder while OneDrive is not running: the
+  rgl log then shows `The cloud file provider is not running.` just before the failure (a player report on
+  TAOM v2.0.41, 2026-12-01).
+- **Fix:** `SettingsFileNotice`, called from the TAOM.Dependencies `SubModule` constructor (the engine builds
+  every submodule before any `OnSubModuleLoad`), reads the same file through the same engine calls. If the
+  file exists and the read gives null (`SettingsFileCheck.CannotRead`), it writes the path and
+  `FileHelper.GetError()` to `Modules\TAOM.Dependencies\diag.log` (`[SettingsFileNotice] Cannot read ...`;
+  not the early log, which only `Main` flushes, and `Main` never loads here) and shows a native box with three plain steps: start OneDrive,
+  set the Bannerlord folder in Documents to "Always keep on this device", start the game again. The game
+  still closes after the box: the check warns, it does not stop the ButterLib failure, because the other
+  files in that folder (saves, configs) would fail later with no message.
+- **Limits:** only ButterLib's file is checked. If that file is on the disk and other files in the folder
+  are online-only, no box shows and the engine's own reads fail later. An empty or broken `Options.json`
+  reads as text, so no box shows; whether ButterLib then fails is not checked. Not on a dedicated server
+  (ButterLib does not load there). No Modding Kit skip: the box shows there only when ButterLib would fail too.
+
 ### Separate library copies
 
 - **Vanilla behavior:** the v1.5.7 launcher lists every `Modules\<dir>\SubModule.xml` and then every
@@ -176,6 +200,8 @@ ILoadedModuleIds         IModuleFolderReader
 | `Dependencies/Foundation/GameVersionCheck.cs` | Reads TAOM's Native pin, compares it with the game version, the box text (pure) |
 | `Dependencies/GameVersionNotice.cs`, `Dependencies/SubModule.cs` (constructor) | Turns TAOM's code off on a wrong version (prefix on `Module.CheckIfSubmoduleCanBeLoadable`), else the native box; `MissingTaomNotice` shows the menu popup |
 | `Dependencies/LoadErrorHint.cs` | Postfix on `Module.GetAssemblyLoadResultsMessage`: adds the wrong-version paragraph to the engine's box for TAOM |
+| `Dependencies/Foundation/SettingsFileCheck.cs` | When ButterLib's settings file cannot be read, and the box text (pure) |
+| `Dependencies/SettingsFileNotice.cs`, `Dependencies/SubModule.cs` (constructor) | Reads ButterLib's settings file through the engine and shows the native box before ButterLib closes the game |
 
 ## Tests
 
@@ -197,6 +223,9 @@ ILoadedModuleIds         IModuleFolderReader
   inlined), the menu popup before the missing-TAOM check; the load-error hint text (wrong version, right
   version, unknown pin or game version), where `Run` installs it, its owner filter, and its engine
   target's shape; LiveInstall: the installed game matches the shipped pin.
+- `TAOM.Tests/Infrastructure/Dependencies/SettingsFileCheckTests.cs`: the decision (exists but null,
+  missing file, text or empty text), the steps A to C in order, no technical words or dashes in the box,
+  that the constructor runs the notice, and the server guard, path, engine reads and catch in the notice.
 
 ## How to verify in game
 
@@ -223,6 +252,13 @@ ILoadedModuleIds         IModuleFolderReader
    box has the paragraph "This error is usually caused by the wrong Bannerlord version..." once, before
    "Please update or disable this mod"; `diag.log` has `LoadErrorHint: installed for TAOM`. Restore the
    DLL afterwards. On a normal start the `installed for` line is the proof the patch applies.
+7. **Settings file the game cannot read.** Precondition: hold `Documents\Mount and Blade II Bannerlord\Configs\ModSettings\ButterLib\Options.json`
+   open with no sharing, which makes the engine's read give null as an online-only file does (the error
+   text differs: "being used by another process", not the cloud message). In PowerShell:
+   `$h = [IO.File]::Open("<that path>", 'Open', 'ReadWrite', 'None')`. Start the game. Pass: the box
+   "TAOM: the game cannot open your settings" with steps A, B and C shows before the game closes, and
+   `Modules\TAOM.Dependencies\diag.log` has `[SettingsFileNotice] Cannot read ... ButterLib will close the game.`
+   Run `$h.Close()` afterwards. On a normal start: no box and no such line.
 
 ## Changelog
 
@@ -230,6 +266,7 @@ ILoadedModuleIds         IModuleFolderReader
 - 2026-11-15: TAOM.Dependencies says when the launcher dropped TAOM (War Sails ticked, or TAOM not loaded).
 - 2026-11-15: TAOM.Dependencies turns TAOM's code off and tells the player when the game is not the Bannerlord version TAOM was built for.
 - 2026-11-18: the engine's "Error while loading TAOM" box now says the usual cause is the wrong Bannerlord version (#1461).
+- 2026-12-01: TAOM.Dependencies warns, in plain steps, when the game cannot read its settings folder (OneDrive not running) before ButterLib closes the game (#1677).
 
 ## GitHub Issue
 

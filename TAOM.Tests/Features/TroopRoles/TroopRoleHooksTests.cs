@@ -41,7 +41,7 @@ public class TroopRoleHooksTests
         return runtime;
     }
 
-    /// <summary>One shock troop "charger" (melee damage up to 40 percent, knockdown chance one) and one "wall" with the whole ward and weakness.</summary>
+    /// <summary>One shock troop "charger" (melee damage up to 40 percent, knockdown chance one) and one "wall" with a ward row of one (built to the cap, <see cref="TraitValidator.MissileWardMax"/>) and the weakness.</summary>
     private static TroopRolesConfig Config()
     {
         var config = OneTroop("charger", TroopRoleWeight.Medium, TroopRoleFunction.Shock);
@@ -174,14 +174,17 @@ public class TroopRoleHooksTests
     }
 
     [TestMethod]
-    public void WardsMissile_NoShieldInHand_False_EvenWithTheWholeChance()
+    public void WardsMissile_NoShieldInHand_False_EvenAtTheCap()
     {
         TroopRoleHooks.Runtime = NewRuntime(Config(), live: true);
         var attack = default(AttackInformation);
         attack.VictimAgentCharacter = Troop("wall");
         var collision = CollisionDataFixture.With(isColliderAgent: true, isMissile: true);
 
-        Assert.IsFalse(TroopRoleHooks.WardsMissile(in attack, in collision));
+        for (var i = 0; i < 32; i++)
+        {
+            Assert.IsFalse(TroopRoleHooks.WardsMissile(in attack, in collision), "call " + i);
+        }
     }
 
     [TestMethod]

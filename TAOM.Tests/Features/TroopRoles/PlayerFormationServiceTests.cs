@@ -61,7 +61,7 @@ public class PlayerFormationServiceTests
     {
         var sut = Service(Table());
 
-        Assert.IsNull(sut.SlotFor(TroopRoleFunction.Guard, PlayerFormationMission.Field, playerIsGeneral: true));
+        Assert.IsNull(sut.SlotFor(TroopRoleFunction.Shieldbearer, PlayerFormationMission.Field, playerIsGeneral: true));
         Assert.IsNull(sut.SlotFor(TroopRoleFunction.Bowman, PlayerFormationMission.Siege, playerIsGeneral: true), "the siege table has no Bowman row here");
     }
 

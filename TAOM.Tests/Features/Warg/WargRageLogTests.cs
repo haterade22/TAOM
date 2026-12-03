@@ -342,7 +342,7 @@ public class WargRageLogTests
         scene.View = new WargRageLog.RiderView(true, false, false, false, 0f, 0f, 0f);
 
         scene.Log.Watch();
-        scene.Now = 100.0;
+        scene.Now = 20.0;
         scene.Log.Watch();
 
         var c = scene.Log.Counts();
@@ -350,8 +350,8 @@ public class WargRageLogTests
         Assert.AreEqual(0, c.Open);
     }
 
-    // The reset can lag a dismount by a tree sleep or a tree wait on the wall clock, up to about 9 s, which is 90 mission seconds
-    // in a 10x run. Counting a rider stranded inside that lag closes his episode, so the real reset then finds nothing.
+    // The reset can lag a dismount by a tree sleep or a tree wait, up to about 9 mission seconds at every speed of the mission.
+    // Counting a rider stranded inside that lag closes his episode, so the real reset then finds nothing.
     [TestMethod]
     public void Watch_LooksOnFootInsideTheResetsLag_AreNotStranded_AndALateResetRestoresIt()
     {
@@ -363,9 +363,9 @@ public class WargRageLogTests
         scene.Log.Watch();
         scene.Now = 1.0;
         scene.Log.Watch();
-        scene.Now = 90.0;
+        scene.Now = 19.0;
         scene.Log.Watch();
-        Assert.AreEqual(0, scene.Log.Counts().Stranded, "the reset can lag a dismount by 90 mission seconds at 10x");
+        Assert.AreEqual(0, scene.Log.Counts().Stranded, "the reset can lag a dismount by about 9 mission seconds");
         Assert.AreEqual(1, scene.Log.Counts().Open);
 
         scene.Log.Ended(rider, Form());
@@ -384,14 +384,14 @@ public class WargRageLogTests
         scene.View = new WargRageLog.RiderView(true, false, false, false, 0f, 0f, 0f);
         scene.Log.Watch();
 
-        scene.Now = 90.0;
+        scene.Now = 19.0;
         scene.View = new WargRageLog.RiderView(true, true, false, false, 0f, 0f, 0f);
         scene.Log.Watch();
 
-        scene.Now = 91.0;
+        scene.Now = 20.0;
         scene.View = new WargRageLog.RiderView(true, false, false, false, 0f, 0f, 0f);
         scene.Log.Watch();
-        scene.Now = 150.0;
+        scene.Now = 39.0;
         scene.Log.Watch();
 
         Assert.AreEqual(0, scene.Log.Counts().Stranded);

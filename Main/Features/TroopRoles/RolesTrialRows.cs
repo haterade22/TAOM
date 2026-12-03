@@ -23,6 +23,27 @@ internal static class RolesTrialRows
     /// <summary>The step of #1649 that fields the spear behaviour on the AI side: sixty riders of the player charge forty AI spearmen who stand before thirty AI archers, and the counts say whether the AI screened or braced.</summary>
     internal const string Screen = "roles_screen";
 
+    /// <summary>The frame time step of #1649: five hundred Gundabad troops of every role charge five hundred Rohirrim with the roles on, and every frame of the watch is timed.</summary>
+    internal const string Thousand = "roles_thousand";
+
+    /// <summary>The control of <see cref="Thousand"/>: the same armies and the same watch with every Troop Roles switch off for the run, so the difference between the two lines is the cost of the feature.</summary>
+    internal const string ThousandOff = "roles_thousand_off";
+
+    /// <summary>The step of #1670 that fights one troop against another for the balance runs: the ids and the counts come from the arm file, both sides charge, and one line holds the numbers.</summary>
+    internal const string Duel = "roles_duel";
+
+    /// <summary>The probe of #1690: sixty riders of the screen step's army in four groups get a MountSpeed slow of 0, 20, 30 and 50 percent, charge twice and are timed, to learn whether and from what percent a slowed AI mount runs visibly slower.</summary>
+    internal const string Slow = "roles_slow";
+
+    /// <summary>The large battle of #1690: 950 Gundabad troops against 900 Rohirrim, the most the default slot budget of Large Battles holds, every one but the riders with a role effect, timed as <see cref="Thousand"/> is.</summary>
+    internal const string Full = "roles_full";
+
+    /// <summary>
+    /// The large battle of #1717 that holds beasts: 180 Nurn Warg Raiders and 700 orcs on foot against 880 Rohirrim on foot, counted to the same slot total as <see cref="Full"/>, watched as <see cref="Full"/> is. It arms the tick profiler in its
+    /// full mode, so the log names each behaviour, and it counts the live wargs and their bites in every window. The older test battles had no beasts among many soldiers, and the cost of the warg trees did not show in them.
+    /// </summary>
+    internal const string WargFull = "warg_full";
+
     /// <summary>
     /// The step of #1652 slice 10, an experiment: forty pikemen without shields hold a line against forty riders while twelve of them are asked, through their AI input, to brace, and the counts show
     /// whether the engine keeps an AI soldier braced. It changes no gameplay outside the trial.
@@ -42,6 +63,12 @@ internal static class RolesTrialRows
         new SeatTrialStep(Outnumbered, Array.Empty<string>(), 170f),
         new SeatTrialStep(Spears, Array.Empty<string>(), SpearsTrialRules.BudgetSeconds),
         new SeatTrialStep(Screen, Array.Empty<string>(), ScreenTrialRules.BudgetSeconds),
+        new SeatTrialStep(Thousand, Array.Empty<string>(), ThousandTrialRules.BudgetSeconds),
+        new SeatTrialStep(ThousandOff, Array.Empty<string>(), ThousandTrialRules.BudgetSeconds),
+        new SeatTrialStep(Duel, Array.Empty<string>(), DuelTrialRules.BudgetSeconds),
+        new SeatTrialStep(Slow, Array.Empty<string>(), SlowTrialRules.BudgetSeconds),
+        new SeatTrialStep(Full, Array.Empty<string>(), ThousandTrialRules.BudgetSeconds),
+        new SeatTrialStep(WargFull, Array.Empty<string>(), ThousandTrialRules.BudgetSeconds),
         new SeatTrialStep(BraceProbe, Array.Empty<string>(), BraceProbeTrialRules.BudgetSeconds),
         new SeatTrialStep(BraceProbeSpear, Array.Empty<string>(), BraceProbeTrialRules.BudgetSeconds),
     };
@@ -75,6 +102,27 @@ internal static class RolesTrialRows
 
     /// <summary>True when the step list names the screen step (60 riders against 40 spearmen and 30 archers).</summary>
     internal static bool ScreenNamedIn(string? steps) => Names(steps).Contains(Screen);
+
+    /// <summary>True when the step list names the slow probe (the screen step's 60 riders against its AI side).</summary>
+    internal static bool SlowNamedIn(string? steps) => Names(steps).Contains(Slow);
+
+    /// <summary>True when the step list names a step that fields the screen step's armies and swaps its cultures: the screen step and the slow probe.</summary>
+    internal static bool ScreenArmiesNamedIn(string? steps) => ScreenNamedIn(steps) || SlowNamedIn(steps);
+
+    /// <summary>True when the step list names either thousand-soldier step (500 against 500): both field the same armies and need the whole field at the start.</summary>
+    internal static bool ThousandNamedIn(string? steps) => Names(steps).Any(name => name == Thousand || name == ThousandOff);
+
+    /// <summary>True when the step list names the large battle (950 against 900).</summary>
+    internal static bool FullNamedIn(string? steps) => Names(steps).Contains(Full);
+
+    /// <summary>True when the step list names the large battle with wargs (880 against 880, 180 of the first on wargs).</summary>
+    internal static bool WargFullNamedIn(string? steps) => Names(steps).Contains(WargFull);
+
+    /// <summary>True when the step list names the control of the thousand-soldier step, which runs with the roles off.</summary>
+    internal static bool ThousandOffNamedIn(string? steps) => Names(steps).Contains(ThousandOff);
+
+    /// <summary>True when the step list names the duel step (troop A against troop B, from the arm file).</summary>
+    internal static bool DuelNamedIn(string? steps) => Names(steps).Contains(Duel);
 
     /// <summary>True when the step list names the brace probe (40 pikemen against 40 riders).</summary>
     internal static bool BraceProbeNamedIn(string? steps) => Names(steps).Contains(BraceProbe);

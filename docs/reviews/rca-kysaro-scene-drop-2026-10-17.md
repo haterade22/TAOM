@@ -51,10 +51,11 @@ too narrowly, and an odds figure computed from a region size while the tool's ow
 ## Follow-ups (not in this change)
 
 - A scene-content gate for settlement scenes: every `taom_*` scene the live map names resolves every prefab it places
-  in the loaded `Prefabs/` set and, for a town center, carries `sp_player`. Today it would fail on findings 1 and 2.
+  in the loaded `Prefabs/` set and, for a town center, carries `sp_player`. Today it would fail on findings 1 and 2. The prefab half was built on
+  2026-12-02 for every `TAOM_Map` scene: `tools/check_scene_prefabs.py` (#1699). `sp_player` has no gate; `scene_census.py --compare` shows it.
 - `tools/oneoff/assign_gondor_scenes.py`: an `--apply` re-run would revert Amon Gelin and Lothgobel (the new test
   catches that) and re-deal three villages nothing checks; its docstring should say it is historical.
-- The same missing `sp_player` already shipped in `taom_dwarven_moria_w_forceatmo` (Western Moria).
+- The same missing `sp_player` already shipped in `taom_dwarven_moria_w_forceatmo` (Western Moria). Added in the live scene on 2026-12-02.
 - The release-channel scene gate in `tools/package_release.py` (carried from the previous RCA).
 
 ## Lessons appended

@@ -17,6 +17,9 @@ public class ArmyTargetingService : IArmyTargetingService
     /// <summary>Compiled fallback for the Defender multiplier, matching TaomSettings.ArmyDefenderPriority.</summary>
     private const float DefaultDefenderMultiplier = 1.6f;
 
+    /// <summary>Vanilla defender siege reach cutoff in days (<c>AiMilitaryBehavior.AverageSiegeDurationAsDays</c>).</summary>
+    public const float DefenderSiegeReachDays = 8.02f;
+
     private readonly IArmyTargetingSettingsProvider _settings;
     private readonly IModLogger _logger;
     private readonly ArmyTargetingConfig _config;
@@ -173,6 +176,31 @@ public class ArmyTargetingService : IArmyTargetingService
         return ourStrength * GetStrengthMultiplier(factionId);
     }
 
+    public bool IsWithinDefenderSiegeReach(float travelDays)
+    {
+        return travelDays >= 0f && travelDays < DefenderSiegeReachDays;
+    }
+
+    public bool IsQualifyingReliefThreat(float enemyArmyStrength, float ourRealStrength)
+    {
+        if (!_settings.EnableArmyStrategicIntelligence) return false;
+        if (!FiniteFloatValidator.IsFinite(enemyArmyStrength) || !FiniteFloatValidator.IsFinite(ourRealStrength))
+            return false;
+        if (!(ourRealStrength > 0f)) return false;
+
+        return enemyArmyStrength > ourRealStrength * _config.ReliefThreatStrengthRatio;
+    }
+
+    private float ReliefThreatMultiplier(float nearestThreatInTownGaps)
+    {
+        float radius = _config.ReliefThreatRadiusInTownGaps;
+        if (!(nearestThreatInTownGaps >= 0f && nearestThreatInTownGaps <= radius))
+            return 1.0f;
+
+        float near = _config.ReliefThreatNearMultiplier;
+        return near + nearestThreatInTownGaps / radius * (_config.ReliefThreatEdgeMultiplier - near);
+    }
+
     public float ApplyTargetScoreModifiers(TargetScoreContext context)
     {
         if (context == null) return 0f;
@@ -190,35 +218,40 @@ public class ArmyTargetingService : IArmyTargetingService
 
         switch (context.Mission)
         {
-            // There is deliberately NO metric distance term here. Vanilla's own besieger factor is
-            // MBMath.Map((5G-d)/G, 0f, 5f, 0.9f, 10f), a 10.0-to-0.9 ramp, and
-            // CalculateDistanceScoreForBesieging hard-zeroes anything scoring under 0.1 topology,
-            // so vanilla already discriminates hard on distance.
-            //
-            // A TAOM falloff was tried and REMOVED on 2026-08-22. Measured end to end it moved the
-            // crossover between a max-boost far target and a near neutral one from 4.029 to 3.746
-            // town gaps: 0.283 gaps, in exchange for an adapter on the hot path, a three-way cache,
-            // and a path where suppressing a committed target pushed Army.ThinkAboutCohesionBoost
-            // under its 0.01f gate and disbanded the army. Distance is vanilla's job. TAOM's job is
-            // only to stop its OWN priority boost from overturning vanilla's verdict, and Patch22's
-            // border-rescue gate is where that happens.
             // The War Chronicle's focus (#765) multiplies last. The registry stores only finite values
             // above 1 and the base score is positive here, so the focus never lifts vanilla's zero.
             case ArmyTargetingMission.Besieger:
+                float targetMultiplier = context.HasReachableHomeSiege
+                    ? 1.0f
+                    : GetTargetMultiplier(context.TargetSettlementId, context.CommittedTargetId, context.FactionId);
+                float theaterWeight = GetTheaterWeight(context.FactionId, context.TargetFactionId);
+                if (context.HasReachableHomeSiege)
+                    theaterWeight = Math.Min(1.0f, theaterWeight);
                 return context.BaseScore
-                     * GetTargetMultiplier(context.TargetSettlementId, context.CommittedTargetId, context.FactionId)
-                     * GetTheaterWeight(context.FactionId, context.TargetFactionId)
+                     * targetMultiplier
+                     * theaterWeight
+                     * ReliefThreatMultiplier(context.NearestReliefThreatInTownGaps)
                      * _focus.GetMultiplier(context.Mission, context.TargetSettlementId, context.FactionId);
 
             // Raider returned above, with only the Horde Plunder factor: vanilla already hard-zeroes raiders past 5 town
             // gaps in GetDistanceScoreForRaiding, so TAOM adds no reach term.
             case ArmyTargetingMission.Defender:
-                return context.BaseScore * ResolvedDefenderMultiplier()
+                return context.BaseScore * DefenderMultiplier(context)
                      * _focus.GetMultiplier(context.Mission, context.TargetSettlementId, context.FactionId);
 
             default:
                 return context.BaseScore;
         }
+    }
+
+    private float DefenderMultiplier(TargetScoreContext context)
+    {
+        if (context.HasLadderScore)
+            return ResolvedDefenderMultiplier() / DefaultDefenderMultiplier;
+
+        return context.IsTargetBesiegedFortification
+            ? Math.Max(_config.BesiegedFortDefenderMultiplier, ResolvedDefenderMultiplier())
+            : ResolvedDefenderMultiplier();
     }
 
     private float ResolvedRescueRadius()

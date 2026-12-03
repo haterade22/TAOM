@@ -79,10 +79,10 @@ public class GarrisonUpkeepTests
         var garrison = TAOM.Tests.Infrastructure.RepoPaths.ReadSource("Main/Features/BattleBalance/Models/TaomSettlementGarrisonModel.cs", stripComments: true);
 
         var hook = TAOM.Tests.Infrastructure.RepoPaths.ReadSource("Main/Features/BattleBalance/Hooks/FreeGarrisonUpkeepLine.cs", stripComments: true);
-        StringAssert.Contains(subModule, "new TaomSettlementFoodModel(IoC.Resolve<ISettlementFoodService>(), IoC.Resolve<ISettlementFoodConfigProvider>(), IoC.Resolve<IBattleBalanceConfigProvider>())");
+        StringAssert.Contains(subModule, "new TaomSettlementFoodModel(IoC.Resolve<ISettlementFoodService>(), IoC.Resolve<ISettlementFoodConfigProvider>(), IoC.Resolve<IBattleBalanceConfigProvider>(), IoC.Resolve<Features.SiegeClock.SiegeClockService>(), IoC.Resolve<TAOM.Features.CulturalFeats.HomelandStronghold>())");
         StringAssert.Contains(subModule, "new TaomSettlementGarrisonModel(battleBalanceConfig)");
 
-        StringAssert.Contains(wage, "return TAOM.Features.BattleBalance.Hooks.FreeGarrisonUpkeepLine.Wage(mobileParty, result, CultureText);");
+        StringAssert.Contains(wage, "return TAOM.Features.BattleBalance.Hooks.FreeGarrisonUpkeepLine.Wage(mobileParty, TAOM.Features.GarrisonStrength.Hooks.GarrisonLines.Wage(mobileParty, result), CultureText);");
         StringAssert.Contains(hook, "GarrisonUpkeep.IsUpkeepFree(Config?.GetConfig()?.SiegeDefence, party.CurrentSettlement?.MapFaction?.Culture?.StringId)");
         StringAssert.Contains(hook, "wage.LimitMax(0f, label);");
         StringAssert.Contains(hook, "GarrisonUpkeep.StarvationRefund(");

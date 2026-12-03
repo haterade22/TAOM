@@ -1,0 +1,9 @@
+# A replay case: a commit that still holds a known defect. Each refresh asks the old and the new checklist to find it.
+# Choose defects that a review read and missed. One file for each case; the file name is its name in the reports.
+
+lens = "data-flow.md"                         # the checklist that must find it, in review.lens_dir
+commit = "0000000000000000000000000000000000000000"  # the last commit that still has the defect
+files = ["src/orders/importer.py", "src/orders/migration.py", "tests/test_importer.py"]  # what the reviewer is told to read
+scope = "The change imports the orders of older versions."  # the purpose in the author's words; never a hint at the defect
+expect = ['migrat\w*.{0,200}(only|just).{0,80}current user']  # patterns that a good answer holds, all of them
+redact = []                                   # an example in the checklist that gives this answer away

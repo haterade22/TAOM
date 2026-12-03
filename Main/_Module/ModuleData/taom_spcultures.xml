@@ -231,6 +231,7 @@
       <feat id="taom_erebor_smithing" />
       <feat id="taom_erebor_snow_speed" />
       <feat id="taom_erebor_tariff_income" />
+      <feat id="taom_garrison_strong_walls" />
     </cultural_feats>
     <possible_clan_banner_icon_ids>
       <icon id="100" />
@@ -576,6 +577,8 @@
       <feat id="taom_rivendell_food_consumption" />
       <feat id="taom_rivendell_loyalty" />
       <feat id="taom_rivendell_forest_speed" />
+      <feat id="taom_garrison_last_stronghold" />
+      <feat id="taom_garrison_frugal" />
     </cultural_feats>
     <possible_clan_banner_icon_ids>
       <icon id="100" />
@@ -910,6 +913,8 @@
       <feat id="taom_mirkwood_food_consumption" />
       <feat id="taom_mirkwood_morale" />
       <feat id="taom_mirkwood_army_influence_cost" />
+      <feat id="taom_garrison_thin_ranks" />
+      <feat id="taom_garrison_frugal" />
     </cultural_feats>
     <possible_clan_banner_icon_ids>
       <icon id="100" />
@@ -1245,6 +1250,7 @@
       <feat id="taom_lothlorien_loyalty" />
       <feat id="taom_lothlorien_morale" />
       <feat id="taom_lothlorien_volunteer_rate" />
+      <feat id="taom_garrison_last_stronghold" />
     </cultural_feats>
     <possible_clan_banner_icon_ids>
       <icon id="100" />
@@ -1586,6 +1592,10 @@
       <feat id="taom_isengard_notable_count_town_artisan" />
       <feat id="taom_isengard_notable_count_town_gang_leader" />
       <feat id="taom_isengard_notable_count_village" />
+      <feat id="taom_isengard_war_production" />
+      <feat id="taom_garrison_muster" />
+      <feat id="taom_garrison_hungry" />
+      <feat id="taom_garrison_last_stronghold" />
     </cultural_feats>
     <possible_clan_banner_icon_ids>
       <icon id="100" />
@@ -1935,6 +1945,8 @@
       <feat id="taom_gundabad_notable_count_town_artisan" />
       <feat id="taom_gundabad_notable_count_town_gang_leader" />
       <feat id="taom_gundabad_notable_count_village" />
+      <feat id="taom_garrison_muster" />
+      <feat id="taom_garrison_hungry" />
     </cultural_feats>
     <possible_clan_banner_icon_ids>
       <icon id="100" />
@@ -2272,6 +2284,8 @@
       <feat id="taom_umbar_desert_speed" />
       <feat id="taom_umbar_raid_damage" />
       <feat id="taom_umbar_food_consumption" />
+      <feat id="taom_garrison_strong_walls" />
+      <feat id="taom_garrison_costly" />
     </cultural_feats>
     <possible_clan_banner_icon_ids>
       <icon id="100" />
@@ -2610,6 +2624,9 @@
       <feat id="taom_dolguldur_notable_count_town_artisan" />
       <feat id="taom_dolguldur_notable_count_town_gang_leader" />
       <feat id="taom_dolguldur_notable_count_village" />
+      <feat id="taom_garrison_muster" />
+      <feat id="taom_garrison_hungry" />
+      <feat id="taom_garrison_last_stronghold" />
     </cultural_feats>
     <possible_clan_banner_icon_ids>
       <icon id="100" />
@@ -2959,6 +2976,8 @@
       <feat id="taom_gondor_loyalty" />
       <feat id="taom_gondor_morale" />
       <feat id="taom_gondor_plain_speed" />
+      <feat id="taom_gondor_food_production" />
+      <feat id="taom_garrison_strong_walls" />
     </cultural_feats>
     <possible_clan_banner_icon_ids>
       <icon id="100" />
@@ -3298,7 +3317,7 @@
     </clan_names>
     <cultural_feats>
       <feat id="taom_mordor_army_influence_cost" />
-      <feat id="taom_mordor_grain_production" />
+      <feat id="taom_mordor_food_war_production" />
       <feat id="taom_mordor_wage" />
       <feat id="taom_mordor_party_size" />
       <feat id="taom_mordor_raid_damage" />
@@ -3309,6 +3328,8 @@
       <feat id="taom_mordor_smithing" />
       <feat id="taom_mordor_notable_count_town_gang_leader" />
       <feat id="taom_mordor_notable_count_village" />
+      <feat id="taom_garrison_muster" />
+      <feat id="taom_garrison_hungry" />
     </cultural_feats>
     <possible_clan_banner_icon_ids>
       <icon id="100" />
@@ -3603,6 +3624,7 @@
     </clan_names>
     <cultural_feats>
       <feat id="taom_shaghana_desert_speed" />
+      <feat id="taom_garrison_frugal" />
     </cultural_feats>
     <possible_clan_banner_icon_ids>
       <icon id="100" />
@@ -3873,6 +3895,7 @@
     </clan_names>
     <cultural_feats>
       <feat id="taom_abanissa_desert_speed" />
+      <feat id="taom_garrison_frugal" />
     </cultural_feats>
     <possible_clan_banner_icon_ids>
       <icon id="100" />
@@ -4624,6 +4647,9 @@
             <feat id="taom_goblin_food_consumption" />
             <feat id="taom_goblin_smithing" />
             <feat id="taom_goblin_raid_damage" />
+            <feat id="taom_garrison_muster" />
+            <feat id="taom_garrison_hungry" />
+            <feat id="taom_garrison_last_stronghold" />
         </cultural_feats>
     <possible_clan_banner_icon_ids>
       <icon id="100" />
@@ -4959,6 +4985,8 @@
             <feat id="taom_mistymountainorcs_smithing" />
             <feat id="taom_mistymountainorcs_raid_damage" />
             <feat id="taom_mistymountainorcs_construction_speed" />
+            <feat id="taom_garrison_muster" />
+            <feat id="taom_garrison_hungry" />
         </cultural_feats>
     <possible_clan_banner_icon_ids>
       <icon id="100" />
@@ -5302,6 +5330,8 @@
             <feat id="taom_rivendell_food_consumption" />
             <feat id="taom_rivendell_loyalty" />
             <feat id="taom_rivendell_forest_speed" />
+            <feat id="taom_garrison_last_stronghold" />
+            <feat id="taom_garrison_frugal" />
         </cultural_feats>
     <possible_clan_banner_icon_ids>
       <icon id="100" />
@@ -5637,6 +5667,7 @@
             <feat id="taom_goblin_food_consumption" />
             <feat id="taom_goblin_smithing" />
             <feat id="taom_goblin_raid_damage" />
+            <feat id="taom_garrison_last_stronghold" />
         </cultural_feats>
     <possible_clan_banner_icon_ids>
       <icon id="100" />
@@ -5935,6 +5966,7 @@
             <feat id="taom_gondor_loyalty" />
             <feat id="taom_gondor_morale" />
             <feat id="taom_gondor_plain_speed" />
+            <feat id="taom_garrison_thin_ranks" />
         </cultural_feats>
     <possible_clan_banner_icon_ids>
       <icon id="100" />
@@ -6235,6 +6267,7 @@
             <feat id="taom_gondor_loyalty" />
             <feat id="taom_gondor_morale" />
             <feat id="taom_gondor_plain_speed" />
+            <feat id="taom_garrison_last_stronghold" />
         </cultural_feats>
     <possible_clan_banner_icon_ids>
       <icon id="100" />
@@ -6535,6 +6568,7 @@
             <feat id="taom_gondor_loyalty" />
             <feat id="taom_gondor_morale" />
             <feat id="taom_gondor_plain_speed" />
+            <feat id="taom_garrison_last_stronghold" />
         </cultural_feats>
     <possible_clan_banner_icon_ids>
       <icon id="100" />
@@ -6832,6 +6866,7 @@
             <feat id="taom_erebor_morale" />
             <feat id="taom_erebor_smithing" />
             <feat id="taom_erebor_snow_speed" />
+            <feat id="taom_garrison_strong_walls" />
         </cultural_feats>
     <possible_clan_banner_icon_ids>
       <icon id="100" />
@@ -7168,6 +7203,7 @@
         <cultural_feats>
             <feat id="taom_dale_plain_speed" />
             <feat id="taom_dale_loyalty" />
+            <feat id="taom_garrison_last_stronghold" />
         </cultural_feats>
     <possible_clan_banner_icon_ids>
       <icon id="112" />
@@ -7447,6 +7483,7 @@
         <cultural_feats>
             <feat id="taom_dale_plain_speed" />
             <feat id="taom_dale_loyalty" />
+            <feat id="taom_garrison_last_stronghold" />
         </cultural_feats>
     <possible_clan_banner_icon_ids>
       <icon id="112" />
@@ -7726,6 +7763,7 @@
         <cultural_feats>
             <feat id="taom_dale_plain_speed" />
             <feat id="taom_dale_loyalty" />
+            <feat id="taom_garrison_costly" />
         </cultural_feats>
     <possible_clan_banner_icon_ids>
       <icon id="112" />
@@ -8004,6 +8042,7 @@
             <feat id="taom_rohan_loyalty" />
             <feat id="taom_rohan_morale" />
             <feat id="taom_rohan_plain_speed" />
+            <feat id="taom_garrison_last_stronghold" />
         </cultural_feats>
     <caravan_party_templates>
       <caravan_party_template id="PartyTemplate.caravan_template_southrhovanion" />

@@ -2,6 +2,8 @@ using System;
 using System.Globalization;
 using System.IO;
 using TAOM.Core.Logging;
+using TAOM.Features.MeshProbe;
+using TAOM.Features.TroopRoles;
 
 namespace TAOM.Client.Features.SeatOfSeeing.Trial;
 
@@ -19,6 +21,36 @@ internal sealed class CommandTrialOptions
 
     /// <summary>The comma list of steps as written, or null for every step, read by <c>SeatTrialSteps.TryChoose</c>.</summary>
     public string? Steps { get; private set; }
+
+    /// <summary>The ids as the arm file wrote them (<c>duel_a</c>, <c>duel_b</c>), kept for the line that refuses a duel the game cannot field.</summary>
+    public string? DuelA { get; private set; }
+
+    public string? DuelB { get; private set; }
+
+    /// <summary>The armies of the duel step (#1670), or null when the four duel keys are not all there and good.</summary>
+    public DuelArmies? Duel { get; private set; }
+
+    /// <summary>Why <see cref="Duel"/> is null, naming the first missing or bad key; null when the duel is armed.</summary>
+    public string? DuelProblem { get; private set; }
+
+    /// <summary>The metamesh names of the mesh_probe step (#1676), or null when the <c>mesh_probe</c> key is missing, empty or holds a bad name, or a name is in both lists.</summary>
+    public MeshProbeNames? MeshProbe { get; private set; }
+
+    /// <summary>Why <see cref="MeshProbe"/> is null (a reason of <see cref="MeshProbeTrialRules"/>); null when the names are armed.</summary>
+    public string? MeshProbeProblem { get; private set; }
+
+    /// <summary>The copies and the minimum of levels of the mesh_probe step (keys <c>mesh_probe_levels</c> and <c>mesh_probe_min_levels</c>); the default value asks for neither.</summary>
+    public MeshProbeLevelAsk MeshProbeLevels { get; private set; }
+
+    private string? _meshProbePresent;
+    private string? _meshProbeAbsent;
+    private string? _meshProbeAllowDefault;
+    private string? _meshProbeLevels;
+    private string? _meshProbeMinLevels;
+    private string? _duelCountA;
+    private string? _duelCountB;
+    private string? _duelASide;
+    private bool _anyDuelKey;
 
     /// <summary>The armed options, or null when the variable is unset, names no file, its file cannot be read, or it holds no absolute <c>out</c> folder.</summary>
     internal static CommandTrialOptions? FromEnvironment(IModLogger logger) =>
@@ -55,6 +87,9 @@ internal sealed class CommandTrialOptions
             options.Set(line.Substring(0, eq).Trim().ToLowerInvariant(), line.Substring(eq + 1).Trim());
         }
 
+        options.SettleDuel(logger);
+        options.SettleMeshProbe(logger);
+
         if (options.OutFolder.Length == 0)
         {
             logger.LogWarning($"[SeatTrial] not armed: {path} has no out folder, and the done file needs one");
@@ -79,12 +114,45 @@ internal sealed class CommandTrialOptions
             case "scene": Scene = value.Length > 0 ? value : Scene; break;
             case "live_limit_seconds": LiveLimitSeconds = Float(value, LiveLimitSeconds); break;
             case "steps": Steps = value.Length > 0 ? value : null; break;
+            case "duel_a": DuelA = value; _anyDuelKey = true; break;
+            case "duel_b": DuelB = value; _anyDuelKey = true; break;
+            case "duel_count_a": _duelCountA = value; _anyDuelKey = true; break;
+            case "duel_count_b": _duelCountB = value; _anyDuelKey = true; break;
+            case "duel_a_side": _duelASide = value; _anyDuelKey = true; break;
+            case "mesh_probe": _meshProbePresent = value; break;
+            case "mesh_probe_absent": _meshProbeAbsent = value; break;
+            case "mesh_probe_allow_default": _meshProbeAllowDefault = value; break;
+            case "mesh_probe_levels": _meshProbeLevels = value; break;
+            case "mesh_probe_min_levels": _meshProbeMinLevels = value; break;
         }
+    }
+
+    private void SettleDuel(IModLogger logger)
+    {
+        DuelProblem = DuelTrialRules.TryArmies(DuelA, _duelCountA, DuelB, _duelCountB, _duelASide, out var duel);
+        Duel = duel;
+        if (_anyDuelKey && DuelProblem != null)
+            logger.LogWarning("[SeatTrial] no duel armed: " + DuelProblem);
+    }
+
+    private void SettleMeshProbe(IModLogger logger)
+    {
+        MeshProbeProblem = MeshProbeTrialRules.TryNames(_meshProbePresent, _meshProbeAbsent, out var names, _meshProbeAllowDefault);
+        var levelsProblem = MeshProbeLevelRules.TryLevels(_meshProbeLevels, _meshProbeMinLevels, out var levels);
+        MeshProbeProblem ??= levelsProblem;
+        MeshProbe = MeshProbeProblem == null ? names : null;
+        MeshProbeLevels = MeshProbeProblem == null ? levels : default;
+        if (MeshProbeProblem != null && (_meshProbePresent != null || _meshProbeAbsent != null || _meshProbeAllowDefault != null || _meshProbeLevels != null || _meshProbeMinLevels != null))
+            logger.LogWarning("[SeatTrial] no mesh probe armed: " + MeshProbeProblem);
     }
 
     private static float Float(string text, float fallback) =>
         float.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out var value) && value > 0f && value < 100000f ? value : fallback;
 
     public override string ToString() =>
-        $"scene={Scene} live_limit={LiveLimitSeconds.ToString(CultureInfo.InvariantCulture)} steps={Steps ?? "all"} quit={Quit} out={OutFolder}";
+        $"scene={Scene} live_limit={LiveLimitSeconds.ToString(CultureInfo.InvariantCulture)} steps={Steps ?? "all"} quit={Quit} out={OutFolder}"
+        + (MeshProbe == null ? "" : $" mesh_probe={string.Join(",", MeshProbe.Present)} mesh_probe_absent={string.Join(",", MeshProbe.Absent)}")
+        + (MeshProbe == null || MeshProbe.AllowDefault is not { Count: > 0 } ? "" : $" mesh_probe_allow_default={string.Join(",", MeshProbe.AllowDefault)}")
+        + (MeshProbe == null || !MeshProbeLevels.Active ? "" : $" mesh_probe_levels={MeshProbeLevels.Levels.ToString(CultureInfo.InvariantCulture)} mesh_probe_min_levels={MeshProbeLevels.MinLevels.ToString(CultureInfo.InvariantCulture)}")
+        + (Duel == null ? "" : $" duel={Duel.A}:{Duel.CountA.ToString(CultureInfo.InvariantCulture)},{Duel.B}:{Duel.CountB.ToString(CultureInfo.InvariantCulture)},a_side={Duel.ASide}");
 }

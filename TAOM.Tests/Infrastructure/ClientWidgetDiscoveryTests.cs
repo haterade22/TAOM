@@ -46,6 +46,7 @@ public class ClientWidgetDiscoveryTests
     {
         "TAOM.Features.SpecialResources.UI.SpecialResourceSpriteWidget",
         "TAOM.Features.CareerSystem.UI.TaomCareerDiamondWidget",
+        "TAOM.Features.BattleHud.Widgets.TaomTroopRoleWidget",
     };
 
     [ClassInitialize]

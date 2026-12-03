@@ -85,9 +85,9 @@ public class TroopRoleResolverTests
     [TestMethod]
     public void Resolve_RallyAuraInBothRows_TheLargerRateWins()
     {
-        var config = OneTroop("t", TroopRoleWeight.Heavy, TroopRoleFunction.Guard);
+        var config = OneTroop("t", TroopRoleWeight.Heavy, TroopRoleFunction.Shieldbearer);
         config.Weights[TroopRoleWeight.Heavy] = new TraitSet { RallyAura = new RallyAuraRow { Radius = 20, MoralePerSecond = 3f, Ceiling = 90 } };
-        config.Functions[TroopRoleFunction.Guard] = new TraitSet { RallyAura = new RallyAuraRow { Radius = 8, MoralePerSecond = 1.5f, Ceiling = 70 } };
+        config.Functions[TroopRoleFunction.Shieldbearer] = new TraitSet { RallyAura = new RallyAuraRow { Radius = 8, MoralePerSecond = 1.5f, Ceiling = 70 } };
 
         var rally = Resolver(config).Resolve("t", null, null).Traits.Rally!;
 
@@ -99,20 +99,20 @@ public class TroopRoleResolverTests
     [TestMethod]
     public void Resolve_CultureScale_MultipliesOnlyStrengthValues()
     {
-        var config = OneTroop("t", TroopRoleWeight.Heavy, TroopRoleFunction.Guard);
+        var config = OneTroop("t", TroopRoleWeight.Heavy, TroopRoleFunction.Shieldbearer);
         config.Weights[TroopRoleWeight.Heavy] = new TraitSet
         {
             MissileWard = new ChanceRow { Chance = 0.1f },
             Stamina = new StaminaRow { Pool = 0.9f, Regen = 0.9f },
         };
-        var guard = Charge(40, 0.3f);
-        guard.MissileWard = new ChanceRow { Chance = 0.2f };
-        guard.RallyAura = new RallyAuraRow { Radius = 8, MoralePerSecond = 1.5f, Ceiling = 70 };
-        guard.WeakTo = new List<WeakToRow> { ThrustWeakness(50, "OneHandedPolearm") };
-        guard.Stamina = new StaminaRow { Pool = 1.2f, Regen = 1f };
-        config.Functions[TroopRoleFunction.Guard] = guard;
+        var shield = Charge(40, 0.3f);
+        shield.MissileWard = new ChanceRow { Chance = 0.2f };
+        shield.RallyAura = new RallyAuraRow { Radius = 8, MoralePerSecond = 1.5f, Ceiling = 70 };
+        shield.WeakTo = new List<WeakToRow> { ThrustWeakness(50, "OneHandedPolearm") };
+        shield.Stamina = new StaminaRow { Pool = 1.2f, Regen = 1f };
+        config.Functions[TroopRoleFunction.Shieldbearer] = shield;
         config.Cultures["c"] = new CultureRow { Scale = 2f };
-        config.Cultures["c"].Functions[TroopRoleFunction.Guard] = 1.5f;
+        config.Cultures["c"].Functions[TroopRoleFunction.Shieldbearer] = 1.5f;
         config.Cultures["c"].Weights[TroopRoleWeight.Heavy] = 0.5f;
 
         var traits = Resolver(config).Resolve("t", "c", null).Traits;
@@ -126,8 +126,80 @@ public class TroopRoleResolverTests
         Assert.AreEqual(8f, traits.Rally.Radius, Delta, "radius is not scaled");
         Assert.AreEqual(70f, traits.Rally.Ceiling, Delta, "ceiling is not scaled");
         Assert.AreEqual(50f, traits.WeakTo[0].Percent, Delta, "a weakness is not a strength value");
-        Assert.AreEqual(0.9f * 1.2f, traits.Stamina!.Pool, Delta, "stamina is not scaled");
+        Assert.AreEqual(0.9f * (1f + 0.2f * 3f), traits.Stamina!.Pool, Delta, "the function's bonus is scaled by its factor (2 x 1.5), the weight's penalty is not");
         Assert.AreEqual(0.9f, traits.Stamina.Regen, Delta);
+    }
+
+    private static TroopRolesConfig StaminaConfig(TroopRoleWeight weight, TroopRoleFunction function, float poolOfWeight, float regenOfWeight, TroopRoleTier weightTier,
+        TroopRoleTier functionTier = TroopRoleTier.None, float poolOfFunction = 1f)
+    {
+        var config = OneTroop("t", weight, function);
+        config.SpecialtyTiers[TroopRoleTier.Rare] = 1.3f;
+        config.SpecialtyTiers[TroopRoleTier.Legendary] = 1.5f;
+        config.Weights[weight] = new TraitSet { Stamina = new StaminaRow { Pool = poolOfWeight, Regen = regenOfWeight } };
+        if (poolOfFunction != 1f)
+            config.Functions[function] = new TraitSet { Stamina = new StaminaRow { Pool = poolOfFunction, Regen = 1f } };
+        var weights = new Dictionary<TroopRoleWeight, TroopRoleTier>();
+        if (weightTier != TroopRoleTier.None)
+            weights[weight] = weightTier;
+        var functions = new Dictionary<TroopRoleFunction, TroopRoleTier>();
+        if (functionTier != TroopRoleTier.None)
+            functions[function] = functionTier;
+        config.Cultures["c"] = new CultureRow { Specialties = new SpecialtyRow(functions, weights, TroopRoleTier.None) };
+        return config;
+    }
+
+    [TestMethod]
+    public void Resolve_ATierOnALightWeight_ScalesTheStaminaBonusOnly()
+    {
+        var config = StaminaConfig(TroopRoleWeight.Light, TroopRoleFunction.Line, 1.15f, 1.25f, TroopRoleTier.Rare);
+
+        var stamina = Resolver(config).Resolve("t", "c", null).Traits.Stamina!;
+
+        Assert.AreEqual(1f + 0.15f * 1.3f, stamina.Pool, Delta);
+        Assert.AreEqual(1f + 0.25f * 1.3f, stamina.Regen, Delta);
+    }
+
+    [TestMethod]
+    public void Resolve_ATierOnAHeavyWeight_KeepsTheStaminaPenalty()
+    {
+        var config = StaminaConfig(TroopRoleWeight.Heavy, TroopRoleFunction.Line, 0.9f, 0.9f, TroopRoleTier.Legendary);
+
+        var stamina = Resolver(config).Resolve("t", "c", null).Traits.Stamina!;
+
+        Assert.AreEqual(0.9f, stamina.Pool, Delta);
+        Assert.AreEqual(0.9f, stamina.Regen, Delta);
+    }
+
+    [TestMethod]
+    public void Resolve_NoTier_LeavesTheStaminaAsTheRowsGive()
+    {
+        var config = StaminaConfig(TroopRoleWeight.Light, TroopRoleFunction.Line, 1.15f, 1.25f, TroopRoleTier.None);
+
+        var stamina = Resolver(config).Resolve("t", "c", null).Traits.Stamina!;
+
+        Assert.AreEqual(1.15f, stamina.Pool, Delta);
+        Assert.AreEqual(1.25f, stamina.Regen, Delta);
+    }
+
+    [TestMethod]
+    public void Resolve_ATierOnAFunctionWithAStaminaRow_ScalesThatRowByTheFunctionsOwnFactor()
+    {
+        var config = StaminaConfig(TroopRoleWeight.Medium, TroopRoleFunction.Berserker, 1f, 1f, TroopRoleTier.None, TroopRoleTier.Legendary, poolOfFunction: 1.2f);
+
+        var stamina = Resolver(config).Resolve("t", "c", null).Traits.Stamina!;
+
+        Assert.AreEqual(1f + 0.2f * 1.5f, stamina.Pool, Delta);
+    }
+
+    [TestMethod]
+    public void Resolve_AFunctionStaminaPenalty_IsNotScaledByATier()
+    {
+        var config = StaminaConfig(TroopRoleWeight.Medium, TroopRoleFunction.Berserker, 1f, 1f, TroopRoleTier.None, TroopRoleTier.Legendary, poolOfFunction: 0.8f);
+
+        var stamina = Resolver(config).Resolve("t", "c", null).Traits.Stamina!;
+
+        Assert.AreEqual(0.8f, stamina.Pool, Delta);
     }
 
     [TestMethod]
@@ -161,11 +233,11 @@ public class TroopRoleResolverTests
         var config = OneTroop("t", TroopRoleWeight.Heavy, TroopRoleFunction.Shock);
         config.Weights[TroopRoleWeight.Heavy] = Ward(0.1f);
         config.Functions[TroopRoleFunction.Shock] = Charge(25, 0.15f);
-        config.TraitOverrides["t"] = Ward(0.9f);
+        config.TraitOverrides["t"] = Ward(0.6f);
 
         var traits = Resolver(config).Resolve("t", null, null).Traits;
 
-        Assert.AreEqual(0.9f, traits.MissileWardChance, Delta, "the override replaces the whole trait, it does not add");
+        Assert.AreEqual(0.6f, traits.MissileWardChance, Delta, "the override replaces the whole trait, it does not add");
         Assert.AreEqual(25f, traits.Charge!.DamagePercent, Delta, "a trait the override does not name is kept");
     }
 
@@ -281,8 +353,8 @@ public class TroopRoleResolverTests
     [TestMethod]
     public void Resolve_Flags_FollowTheTraitsPresent()
     {
-        var config = OneTroop("t", TroopRoleWeight.Heavy, TroopRoleFunction.Guard);
-        config.Functions[TroopRoleFunction.Guard] = new TraitSet
+        var config = OneTroop("t", TroopRoleWeight.Heavy, TroopRoleFunction.Shieldbearer);
+        config.Functions[TroopRoleFunction.Shieldbearer] = new TraitSet
         {
             RallyAura = new RallyAuraRow { Radius = 8, MoralePerSecond = 1.5f, Ceiling = 70 },
             Stamina = new StaminaRow { Pool = 1.1f, Regen = 1f },
@@ -313,7 +385,7 @@ public class TroopRoleResolverTests
 
         var traits = Resolver(config).Resolve("t", "c", null).Traits;
 
-        Assert.AreEqual(1f, traits.MissileWardChance, Delta);
+        Assert.AreEqual(0.75f, traits.MissileWardChance, Delta, "the ward is held to its own cap, TraitValidator.MissileWardMax");
         Assert.AreEqual(1f, traits.ArmorPiercingShare, Delta);
         Assert.AreEqual(1f, traits.Charge!.KnockdownChance, Delta);
         Assert.AreEqual(20f, traits.Charge.DamagePercent, Delta, "a damage percent is not clamped to one");
@@ -387,9 +459,9 @@ public class TroopRoleResolverTests
     public void Resolve_Hero_IgnoresGeneratedRowAndWeight()
     {
         var config = HeroConfig();
-        config.Troops["lord"] = new TroopRoleRow(TroopRoleWeight.Heavy, TroopRoleFunction.Guard);
+        config.Troops["lord"] = new TroopRoleRow(TroopRoleWeight.Heavy, TroopRoleFunction.Shieldbearer);
         config.Weights[TroopRoleWeight.Heavy] = Ward(0.3f);
-        config.Functions[TroopRoleFunction.Guard] = Ward(0.5f);
+        config.Functions[TroopRoleFunction.Shieldbearer] = Ward(0.5f);
 
         var profile = Resolver(config).ResolveHero("lord", null, null, isCommander: false);
 

@@ -50,15 +50,15 @@ function need(obj, fields, where) {
 // deep-review Step 2: the lens files, and "Waves of four": the defect lenses first, then the rest.
 const LENSES = {
   1: ['Agent 1 Standards', '1-standards.md'],
-  2: ['Agent 2 Engine compatibility', '2-engine-compat.md'],
-  3: ['Agent 3 Efficiency', '3-efficiency.md'],
+  2: ['Agent 2 Engine behaviour', '2-engine-compat.md'],
+  3: ['Agent 3 Runtime cost', '3-efficiency.md'],
   4: ['Agent 4 Completeness', '4-completeness.md'],
   5: ['Agent 5 Data flow', '5-data-flow.md'],
   6: ['Agent 6 Design & Elegance', '6-design.md'],
   7: ['Agent 7 XML & ModuleData', '7-xml.md'],
   tooling: ['Tooling correctness', 'tooling.md'],
 }
-const WAVES = [['1', '2', '5', '7'], ['tooling', '3', '4', '6']]
+const WAVES = [['1', '2', '3', '5', '7'], ['tooling', '4', '6']]
 
 const tagOf = it => (it.tag ? `-${String(it.tag).split('-').filter(Boolean).join('-')}` : '')
 // num plus tag: it names the item's labels, and so its scratch folders.
@@ -259,8 +259,8 @@ A. Verify every finding (lens and Codex) against the code in the worktree before
 B. Fix every CONFIRMED defect in the changed code, test first where it is testable. HIGH findings are fixed by default; one that truly cannot be fixed here gets a 'Deferred: <reason>' trailer and a line in the report.
 C. Step 4 improvements (Agent 3 APPLY-scoped fixes and Agent 6 KEEP proposals, changed code only): apply the behaviour-PRESERVING ones with a characterisation test green before and after. Do not apply behaviour-CHANGING ones: list each under NOT APPLIED and in needs_mike. FOLLOW-UP proposals (pre-existing code) are listed, never applied.
 D. Run the full suite in the worktree and match the base's totals (standing rule "Build and test"). ${HOOK_SUITE(it)} ${GATE_SWEEP}
-E. Write, inside the worktree: ${reportOf(it)} (the Step 3 DEEP REVIEW REPORT with the IMPROVEMENTS lists and the VERDICT, plus a CODEX REVIEW section with the Phase 3d assessment table); for any confirmed finding, ${rcaOf(it)} (Step 3e: summary, findings table, why each agent missed it) and one '### <rule>' entry per systemic lesson appended to the matching docs/reviews/lessons/<category>.md; and one entry appended to docs/reviews/REVIEW-LOG.md (review-codex Phase 3i), dated ${args.date}, whose heading carries no review number (the orchestrator assigns them). Do not edit AGENTS.md or any file under .ai/: list the Codex lessons you would add under "Codex lessons (pending)" in the report (only a new false-positive pattern or a missed category); the orchestrator consolidates them at wrap-up.
-F. Commit on the branch (standing rule "Commit"): subject '<type>(<scope>): ${args.version} - review follow-ups for ${refOf(it)}' (set the scope; at most 72 characters), a body naming the report and RCA paths. The type names what this commit changes, because the release note groups by it: fix only when it corrects a defect in shipped behaviour, test when it changes tests only, refactor when it changes code with the same behaviour, docs when it changes comments and records only. If nothing needed fixing, still commit the record files, with subject 'docs(reviews): ${args.version} - deep review for ${refOf(it)}'.
+E. Write, inside the worktree: ${reportOf(it)} (the Step 3 DEEP REVIEW REPORT with the IMPROVEMENTS lists and the VERDICT, plus a CODEX REVIEW section with the Phase 3d assessment table); for each confirmed finding that Step 3e names (CRITICAL or HIGH, reached a player, or repeats a recorded cause), ${rcaOf(it)} (its format: deep-review references/rca-format.md), and no RCA file when there is none; one '### <rule>' entry per systemic lesson appended to the matching docs/reviews/lessons/<category>.md; and one entry appended to docs/reviews/REVIEW-LOG.md (review-codex Phase 3i), dated ${args.date}, whose heading carries no review number (the orchestrator assigns them). Do not edit AGENTS.md or any file under .ai/: list the Codex lessons you would add under "Codex lessons (pending)" in the report (only a new false-positive pattern or a missed category); the orchestrator consolidates them at wrap-up.
+F. Commit on the branch (standing rule "Commit"): subject '<type>(<scope>): ${args.version} - review follow-ups for ${refOf(it)}' (set the scope; at most 72 characters), a body naming the report path and the RCA path when there is one. The type names what this commit changes, because the release note groups by it: fix only when it corrects a defect in shipped behaviour, test when it changes tests only, refactor when it changes code with the same behaviour, docs when it changes comments and records only. If nothing needed fixing, still commit the record files, with subject 'docs(reviews): ${args.version} - deep review for ${refOf(it)}'.
 
 LENS REPORTS:
 ${reports}

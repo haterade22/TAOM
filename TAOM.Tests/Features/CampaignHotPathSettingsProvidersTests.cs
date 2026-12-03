@@ -109,6 +109,8 @@ public class CampaignHotPathSettingsProvidersTests
     [DataRow(typeof(HiddenHostsSettingsProvider))]
     // #849: the forest toggle is read for every spotting query (the visibility pass reads the main party's sight every frame).
     [DataRow(typeof(UnderTheEavesSettingsProvider))]
+    // #882: the tour offer switch is read every campaign frame until the offer has shown, and for the whole session when it is off.
+    [DataRow(typeof(TAOM.Features.FirstUseHints.FirstUseHintsSettingsProvider))]
     // #862: the master switch is read on every relation read (main thread).
     [DataRow(typeof(PersonalRelationSettingsProvider))]
     // The defender's siege wait menu re-checks the break-out options every frame, and each check asks the Postern Gate model.
@@ -187,6 +189,10 @@ public class CampaignHotPathSettingsProvidersTests
     [DataRow(typeof(TAOM.Features.TroopWeight.TroopWeightSettingsProvider))]
     // AI party scaling: read on every party-size, food and wage recompute; the accessor takes the settings once.
     [DataRow(typeof(TAOM.Features.AiPartySize.AiPartyScalingSettingsProvider))]
+    [DataRow(typeof(TAOM.Features.AiPartySize.AiPartySizeService))]
+    [DataRow(typeof(TAOM.Features.NavalTravel.NavalTravelSettingsProvider))]
+    [DataRow(typeof(TAOM.Features.FiefGranting.FiefGrantSettingsProvider))]
+    [DataRow(typeof(TAOM.Features.HeroRace.HeroRaceSettingsProvider))]
     public void OnlyTheLazySettingsAccessor_ReadsTheMcmInstance(Type provider)
     {
         var accessor = provider.GetProperty("Settings", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static)
@@ -218,13 +224,10 @@ public class CampaignHotPathSettingsProvidersTests
         "TAOM.Features.Enlistment.EnlistmentDiagnosticsSettingsProvider",
         "TAOM.Features.Enlistment.EnlistmentFeatureSettingsProvider",
         "TAOM.Features.EquipPresets.EquipPresetsSettingsProvider",
-        "TAOM.Features.FiefGranting.FiefGrantSettingsProvider",
         "TAOM.Features.HardQuestions.HardQuestionsSettingsProvider",
-        "TAOM.Features.HeroRace.HeroRaceSettingsProvider",
         "TAOM.Features.LordCourtesies.LordCourtesiesSettingsProvider",
         "TAOM.Features.Messengers.MessengerSettingsProvider",
         "TAOM.Features.MountDespawn.MountDespawnSettingsProvider",
-        "TAOM.Features.NavalTravel.NavalTravelSettingsProvider",
         "TAOM.Features.PrisonerRecruitment.PrisonerRecruitmentSettingsProvider",
         "TAOM.Features.Siege.SiegeDefenseSettingsProvider",
         "TAOM.Features.SiegeDismount.SiegeDismountSettingsProvider",
@@ -294,6 +297,7 @@ public class CampaignHotPathSettingsProvidersTests
     [DataRow(typeof(IWatchfulHoldsSettings), typeof(WatchfulHoldsSettingsProvider))]
     [DataRow(typeof(IHiddenHostsSettings), typeof(HiddenHostsSettingsProvider))]
     [DataRow(typeof(IUnderTheEavesSettings), typeof(UnderTheEavesSettingsProvider))]
+    [DataRow(typeof(TAOM.Features.FirstUseHints.IFirstUseHintsSettings), typeof(TAOM.Features.FirstUseHints.FirstUseHintsSettingsProvider))]
     [DataRow(typeof(IPersonalRelationSettingsProvider), typeof(PersonalRelationSettingsProvider))]
     [DataRow(typeof(IPosternGateSettingsProvider), typeof(PosternGateSettingsProvider))]
     [DataRow(typeof(ICastlePatrolSettingsProvider), typeof(CastlePatrolSettingsProvider))]
@@ -322,6 +326,9 @@ public class CampaignHotPathSettingsProvidersTests
     [DataRow(typeof(TAOM.Features.TroopWeight.ITroopWeightSettingsProvider), typeof(TAOM.Features.TroopWeight.TroopWeightSettingsProvider))]
     [DataRow(typeof(TAOM.Features.AiPartySize.IAiPartyScalingSettingsProvider), typeof(TAOM.Features.AiPartySize.AiPartyScalingSettingsProvider))]
     [DataRow(typeof(TAOM.Features.HordePlunder.IHordePlunderSettingsProvider), typeof(TAOM.Features.HordePlunder.HordePlunderSettingsProvider))]
+    [DataRow(typeof(TAOM.Features.NavalTravel.INavalTravelSettingsProvider), typeof(TAOM.Features.NavalTravel.NavalTravelSettingsProvider))]
+    [DataRow(typeof(TAOM.Features.FiefGranting.IFiefGrantSettingsProvider), typeof(TAOM.Features.FiefGranting.FiefGrantSettingsProvider))]
+    [DataRow(typeof(TAOM.Features.HeroRace.IHeroRaceSettingsProvider), typeof(TAOM.Features.HeroRace.HeroRaceSettingsProvider))]
     public void Provider_ResolvesFromARealContainer(Type service, Type implementation)
     {
         using var container = new Container();
@@ -765,6 +772,18 @@ public class CampaignHotPathSettingsProvidersTests
     }
 
     [TestMethod]
+    public void FirstUseHints_ReadsThroughTheCachedSettings()
+    {
+        var mcm = new TaomSettings();
+        var sut = new TAOM.Features.FirstUseHints.FirstUseHintsSettingsProvider(mcm);
+        Assert.IsTrue(sut.OfferTour);
+
+        mcm.InterfaceTourOffer = false;
+
+        Assert.IsFalse(sut.OfferTour);
+    }
+
+    [TestMethod]
     public void PosternGate_ReadsThroughTheCachedSettings()
     {
         var settings = new TaomSettings();
@@ -1000,6 +1019,19 @@ public class CampaignHotPathSettingsProvidersTests
         [typeof(TAOM.Features.AiPartySize.AiPartyScalingSettingsProvider)] = (
             () => new TAOM.Features.AiPartySize.AiPartyScalingSettingsProvider(Substitute.For<TAOM.Features.CampaignStartOptions.ICampaignStartOptions>()),
             nameof(TAOM.Features.AiPartySize.AiPartyScalingSettingsProvider.NewCampaignDefault), nameof(TaomSettings.EnableAiPartyScaling)),
+        [typeof(TAOM.Features.NavalTravel.NavalTravelSettingsProvider)] = (() =>
+            {
+                var config = Substitute.For<TAOM.Features.NavalTravel.INavalTravelConfigProvider>();
+                config.GetConfig().Returns(new TAOM.Features.NavalTravel.NavalTravelConfig());
+                return new TAOM.Features.NavalTravel.NavalTravelSettingsProvider(config);
+            },
+            nameof(TAOM.Features.NavalTravel.NavalTravelSettingsProvider.IsEnabled), nameof(TaomSettings.EnableNavalTravel)),
+        [typeof(TAOM.Features.FiefGranting.FiefGrantSettingsProvider)] = (
+            () => new TAOM.Features.FiefGranting.FiefGrantSettingsProvider(),
+            nameof(TAOM.Features.FiefGranting.FiefGrantSettingsProvider.IsEnabled), nameof(TaomSettings.EnableFiefGrantRebalance)),
+        [typeof(TAOM.Features.HeroRace.HeroRaceSettingsProvider)] = (
+            () => new TAOM.Features.HeroRace.HeroRaceSettingsProvider(),
+            nameof(TAOM.Features.HeroRace.HeroRaceSettingsProvider.EyeHeightEnabled), nameof(TaomSettings.EnableDwarfEyeHeight)),
     };
 
     [DataTestMethod]
@@ -1013,6 +1045,9 @@ public class CampaignHotPathSettingsProvidersTests
     [DataRow(typeof(TAOM.Features.SettlementEconomy.Models.TaomSettlementEconomyModel))]
     [DataRow(typeof(TAOM.Features.TroopWeight.TroopWeightSettingsProvider))]
     [DataRow(typeof(TAOM.Features.AiPartySize.AiPartyScalingSettingsProvider))]
+    [DataRow(typeof(TAOM.Features.NavalTravel.NavalTravelSettingsProvider))]
+    [DataRow(typeof(TAOM.Features.FiefGranting.FiefGrantSettingsProvider))]
+    [DataRow(typeof(TAOM.Features.HeroRace.HeroRaceSettingsProvider))]
     public void Provider_AsksMcmUntilItHasTheSettings_ThenNeverAgain_AndReadsThrough(Type provider)
     {
         var probe = ReadThroughProbes[provider];

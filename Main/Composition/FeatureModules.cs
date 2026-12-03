@@ -137,5 +137,14 @@ internal static class FeatureModules
         new Features.TroopRoles.TroopRolesModule(),
         new Features.WreckageRecovery.WreckageRecoveryModule(),
         new Features.HordePlunder.HordePlunderModule(),
+        new Features.SiegeGateLink.SiegeGateLinkModule(),
+        new Features.FirstUseHints.FirstUseHintsModule(),
+        new Features.SiegeClock.SiegeClockModule(),
+        new Features.LadderQueue.LadderQueueModule(),
+        new Features.StuckSaveGuard.StuckSaveModule(),
+        new Features.Diplomacy.WarVotes.WarVotesModule(),
+        new Features.GarrisonStrength.GarrisonStrengthModule(),
+        new Features.FactionUI.SpriteSheetsModule(),
+        new Features.MotionMatrixFix.MotionMatrixFixModule(),
     };
 }

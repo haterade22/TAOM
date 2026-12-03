@@ -45,14 +45,14 @@ public class FileLoggerTests
         Directory.SetCurrentDirectory(_originalDir);
         if (Directory.Exists(_testDir))
         {
-            try { Directory.Delete(_testDir, true); } catch { }
+            Directory.Delete(_testDir, true);
         }
     }
 
     [TestMethod]
     public void LogInfo_WritesInfoMessageToLogFile()
     {
-        var logger = new FileLogger();
+        using var logger = new FileLogger();
 
         logger.LogInfo("Test message");
         logger.Dispose();
@@ -68,7 +68,7 @@ public class FileLoggerTests
     [TestMethod]
     public void LogError_WritesErrorPrefixToLogFile()
     {
-        var logger = new FileLogger();
+        using var logger = new FileLogger();
 
         logger.LogError("Something failed");
         logger.Dispose();
@@ -84,7 +84,7 @@ public class FileLoggerTests
     [TestMethod]
     public void Dispose_SubsequentWritesDoNotThrow()
     {
-        var logger = new FileLogger();
+        using var logger = new FileLogger();
         logger.Dispose();
 
         logger.LogInfo("After dispose");
@@ -94,7 +94,7 @@ public class FileLoggerTests
     [TestMethod]
     public void LogMultipleMessages_AllWrittenToFile()
     {
-        var logger = new FileLogger();
+        using var logger = new FileLogger();
 
         logger.LogInfo("First");
         logger.LogWarning("Second");
@@ -128,7 +128,7 @@ public class FileLoggerTests
     [TestMethod]
     public void LogInfo_CrashPhaseStamp_WithoutDispose_LineIsOnDiskImmediately()
     {
-        var logger = new FileLogger();
+        using var logger = new FileLogger();
 
         logger.LogInfo("[BattleLoad] Durable info");
 
@@ -138,7 +138,7 @@ public class FileLoggerTests
     [TestMethod]
     public void LogInfo_EveryDurableTag_WithoutDispose_LineIsOnDiskImmediately()
     {
-        var logger = new FileLogger();
+        using var logger = new FileLogger();
 
         foreach (var tag in FileLogger.DurableInfoTags) logger.LogInfo($"{tag} stamp for {tag}");
 
@@ -193,7 +193,7 @@ public class FileLoggerTests
     [TestMethod]
     public void LogInfo_PlainLine_IsOnDiskWithinTheFlushInterval()
     {
-        var logger = new FileLogger();
+        using var logger = new FileLogger();
 
         logger.LogInfo("Plain info");
 
@@ -210,7 +210,7 @@ public class FileLoggerTests
     [TestMethod]
     public void Flush_PlainInfoAndDebug_AreOnDiskAtOnce()
     {
-        var logger = new FileLogger();
+        using var logger = new FileLogger();
 
         logger.LogInfo("Plain info");
         logger.LogDebug("Plain debug");
@@ -224,7 +224,8 @@ public class FileLoggerTests
     [TestMethod]
     public void TryFlush_OnAFileLogger_WritesPlainLines()
     {
-        IModLogger logger = new FileLogger();
+        using var fileLogger = new FileLogger();
+        IModLogger logger = fileLogger;
 
         logger.LogInfo("Plain info before a crash report");
         logger.TryFlush();
@@ -245,7 +246,7 @@ public class FileLoggerTests
     [TestMethod]
     public void Dispose_PlainInfoStillQueued_IsWrittenToDisk()
     {
-        var logger = new FileLogger();
+        using var logger = new FileLogger();
         var path = logger.LogFilePath;
 
         for (int i = 0; i < 50; i++) logger.LogInfo($"plain-{i:D2}");
@@ -260,7 +261,7 @@ public class FileLoggerTests
     [TestMethod]
     public void LogWarning_AfterPlainInfo_WithoutDispose_BothOnDiskInEnqueueOrder()
     {
-        var logger = new FileLogger();
+        using var logger = new FileLogger();
 
         logger.LogInfo("Plain info");
         logger.LogWarning("Durable warning");
@@ -276,7 +277,7 @@ public class FileLoggerTests
     [TestMethod]
     public void LogWarning_WithoutDispose_LineIsOnDiskImmediately()
     {
-        var logger = new FileLogger();
+        using var logger = new FileLogger();
 
         logger.LogWarning("Durable warning");
 
@@ -286,7 +287,7 @@ public class FileLoggerTests
     [TestMethod]
     public void LogError_WithoutDispose_LineIsOnDiskImmediately()
     {
-        var logger = new FileLogger();
+        using var logger = new FileLogger();
 
         logger.LogError("Durable error");
 
@@ -298,7 +299,7 @@ public class FileLoggerTests
     [TestMethod]
     public void LogDebug_ThenLogInfo_WithoutDispose_BothOnDiskInEnqueueOrder()
     {
-        var logger = new FileLogger();
+        using var logger = new FileLogger();
 
         logger.LogDebug("Queued debug");
         logger.LogInfo("[SaveLoad] Durable info");
@@ -315,7 +316,7 @@ public class FileLoggerTests
     [TestMethod]
     public void LogInfo_AfterManyDebugLines_WithoutDispose_DrainsAllPendingInOrder()
     {
-        var logger = new FileLogger();
+        using var logger = new FileLogger();
 
         for (int i = 0; i < 100; i++) logger.LogDebug($"debug-{i:D3}");
         logger.LogInfo("[BattleLoad] flush-marker");
@@ -332,7 +333,7 @@ public class FileLoggerTests
     [TestMethod]
     public void LogWarning_ConcurrentWritesFromManyThreads_EveryLineIntactAndCountMatches()
     {
-        var logger = new FileLogger();
+        using var logger = new FileLogger();
         const int threads = 8, perThread = 50;
 
         Parallel.For(0, threads, t =>
@@ -354,7 +355,7 @@ public class FileLoggerTests
     [TestMethod]
     public void Dispose_WithConcurrentWriteInFlight_DoesNotThrow()
     {
-        var logger = new FileLogger();
+        using var logger = new FileLogger();
         using var startWriting = new ManualResetEventSlim(false);
 
         var writer = Task.Run(() =>
@@ -375,7 +376,7 @@ public class FileLoggerTests
     [TestMethod]
     public void Log_AtEveryLevelWhenWriterFaulted_DoesNotThrowToCaller()
     {
-        var logger = new FileLogger();
+        using var logger = new FileLogger();
         logger.LogInfo("before fault");
 
         FaultTheWriter(logger);
@@ -391,7 +392,7 @@ public class FileLoggerTests
     [TestMethod]
     public void LogWarning_AfterWriteFaultRecovers_ReportsTheWriteFaultCount()
     {
-        var logger = new FileLogger();
+        using var logger = new FileLogger();
         logger.LogInfo("before fault");
 
         FaultTheWriter(logger);
@@ -412,7 +413,7 @@ public class FileLoggerTests
     [TestMethod]
     public void Dispose_ThenManyWrites_QueueStillDrains_SoWriterCannotSpin()
     {
-        var logger = new FileLogger();
+        using var logger = new FileLogger();
         logger.Dispose();
 
         for (int i = 0; i < 200; i++) logger.LogInfo($"post-dispose-{i}");

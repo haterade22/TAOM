@@ -222,6 +222,6 @@ public class BraceProbeWiringTests
     {
         var run = Code("Client/Features/SeatOfSeeing/Trial/CommandTrialRun.cs");
 
-        StringAssert.Contains(run, "TroopRoleSettingsProvider.TrialOn = RolesTrialRows.NamedIn(options.Steps);");
+        StringAssert.Contains(run, "TroopRoleSettingsProvider.TrialOn = RolesTrialRows.NamedIn(options.Steps) && !TroopRoleSettingsProvider.TrialOff;");
     }
 }

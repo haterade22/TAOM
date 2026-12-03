@@ -457,18 +457,23 @@ public class TaomSettings : AttributeGlobalSettings<TaomSettings>
 
     [SettingPropertyGroup("{=taom_mcm_group_battle_balance}Battle Balance/{=taom_mcm_group_troop_roles}Troop Roles")]
     [SettingPropertyBool("{=taom_troop_roles_mcm_enabled}Enable Troop Roles", Order = 0, RequireRestart = false,
-        HintText = "{=taom_troop_roles_mcm_enabled_hint}Every troop fights by its role: a weight (light, medium or heavy) and a function (line, shock, spear, skirmisher, berserker, guard, bowman, crossbowman and the cavalry kinds). A role gives its soldiers traits, such as a charge that hits harder at speed, extra damage against riders, a chance to turn aside missiles, or an aura that steadies allies. A soldier's culture and people change them too. The roles and numbers live in troop_roles.json. Takes effect from the next battle. Default: on.")]
+        HintText = "{=taom_troop_roles_mcm_enabled_hint}Every troop fights by its role: a weight (light, medium or heavy) and a function (melee infantry, shock, spear, pike, shieldbearer, dual wielder, skirmisher, berserker, archer, marksman, hybrid archer, crossbowman and the mounted kinds). A role gives its soldiers traits, such as a charge that hits harder at speed, extra damage against riders, a chance to turn aside missiles, or an aura that steadies allies. A soldier's culture and people change them too. The roles and numbers live in troop_roles.json. Takes effect from the next battle. Default: on.")]
     public bool EnableTroopRoles { get; set; } = true;
 
     [SettingPropertyGroup("{=taom_mcm_group_battle_balance}Battle Balance/{=taom_mcm_group_troop_roles}Troop Roles")]
     [SettingPropertyBool("{=taom_troop_roles_mcm_player_formations}Role Formations For Your Troops", Order = 1, RequireRestart = false,
-        HintText = "{=taom_troop_roles_mcm_player_formations_hint}When you lead the army, your own troops form up by role: shock and berserker troops in a formation of their own, bowmen and crossbowmen at the rear, skirmishers and spear troops in theirs, and so on. Your heroes and troops with no role keep the engine's split, and so do allied armies and the enemy. The Order of Battle screen then keeps this split instead of dealing the troops out again, and does not restore last battle's saved layout. Needs Enable Troop Roles. Takes effect from the next battle. Default: on.")]
+        HintText = "{=taom_troop_roles_mcm_player_formations_hint}When you lead the army, your own troops form up by role: shock and berserker troops in a formation of their own, archers and crossbowmen at the rear, skirmishers and spear troops in theirs, beast riders and chariots in theirs, and so on. Your heroes, troops with no role and beasts keep the engine's split, and so do allied armies and the enemy. The Order of Battle screen then keeps this split instead of dealing the troops out again, and does not restore last battle's saved layout. Needs Enable Troop Roles. Takes effect from the next battle. Default: on.")]
     public bool EnablePlayerRoleFormations { get; set; } = true;
 
     [SettingPropertyGroup("{=taom_mcm_group_battle_balance}Battle Balance/{=taom_mcm_group_troop_roles}Troop Roles")]
     [SettingPropertyBool("{=taom_troop_roles_mcm_ai_spear_brace}AI Spearmen Stand Against A Charge", Order = 2, RequireRestart = false,
         HintText = "{=taom_troop_roles_mcm_ai_spear_brace_hint}A formation that the AI commands and that has enough spearmen stops, forms a square and holds its ground while enemy cavalry rides at it. Spearmen who stand still do more damage to a charging rider and can make his mount rear. Formations under your own orders are never changed. Takes effect in the next battle.")]
     public bool EnableAiSpearBrace { get; set; } = true;
+
+    [SettingPropertyGroup("{=taom_mcm_group_battle_balance}Battle Balance/{=taom_mcm_group_troop_roles}Troop Roles")]
+    [SettingPropertyBool("{=taom_troop_roles_mcm_effects}Enable Role Effects", Order = 3, RequireRestart = false,
+        HintText = "{=taom_troop_roles_mcm_effects_hint}Some troops leave an effect on the men they hit. Berserkers make them bleed, the points of spears, pikes, crossbow bolts and marksmen's arrows puncture them, and shock infantry and crossbowmen dent their armour for every attacker. Archers and crossbowmen drain the morale of the men they shoot, but not of men with shields in a shield wall, and orcs, goblins and Uruks drain it with their melee blows. Spearmen, pikemen and skirmishers slow the mount of a rider they hit. Each hit adds to the effect up to a limit, and it ends a few seconds after the last hit. A shock infantryman with a mace can also knock a man down. So can the wheels of a chariot at speed, and you are no exception on foot. Your career adds an effect to your own hits and a smaller one to those of your party's soldiers. Enemies do the same to you: you bleed, your armour is dented and your mount is slowed, and your screen shows each effect while it lasts. Only your morale is safe. Poisoned arrows belong to the troop roles and act with this option off too. Takes effect in the next battle.")]
+    public bool EnableRoleEffects { get; set; } = true;
 
     // --- Battle Balance / Troop Power ---
 
@@ -585,7 +590,7 @@ public class TaomSettings : AttributeGlobalSettings<TaomSettings>
 
     [SettingPropertyGroup("{=taom_mcm_group_ai_strategic_intelligence}AI Strategic Intelligence")]
     [SettingPropertyFloatingInteger("{=taom_mcm_ArmyDefenderPriority}Home Defence Priority", 1.0f, 5.0f, "#0.0", Order = 7, RequireRestart = false,
-        HintText = "{=taom_mcm_ArmyDefenderPriority_hint}Score multiplier on defending one of your own settlements. Raise it if AI kingdoms keep besieging abroad while their own fiefs fall. 1.0 = vanilla.")]
+        HintText = "{=taom_mcm_ArmyDefenderPriority_hint}How strongly AI kingdoms prefer to defend their own settlements over attacks abroad. Raise it if their castles and towns fall while their armies are away. Default 1.6.")]
     public float ArmyDefenderPriority { get; set; } = 1.6f;
 
     [SettingPropertyGroup("{=taom_mcm_group_ai_strategic_intelligence}AI Strategic Intelligence")]
@@ -1190,7 +1195,7 @@ public class TaomSettings : AttributeGlobalSettings<TaomSettings>
 
     [SettingPropertyGroup("{=taom_mcm_group_performance}Performance/{=taom_mcm_group_lighten_the_host}Lighten the Host", GroupOrder = 92)]
     [SettingPropertyBool("{=taom_mcm_EnableLightenTheHost}Lighten the Host", Order = 0, RequireRestart = false,
-        HintText = "{=taom_mcm_EnableLightenTheHost_hint}When a field battle grows to the host size below, lower five of your graphics options for that battle only: Animation Sampling, Character Detail, Cloth Simulation, Number of Ragdolls and Particle Detail, each to the level chosen below. Your own values come back when the battle ends; if the game closes during the battle, they come back at the next start. An option already at or below its level is left alone, and a change you make in Options during the battle is kept. Field battles and Custom Battles only, never sieges. Default Off.")]
+        HintText = "{=taom_mcm_EnableLightenTheHost_hint}When a field battle grows to the host size below, lower six of your graphics options for that battle only: Animation Sampling, Character Detail, Cloth Simulation, Number of Ragdolls, Particle Detail and Shadow Type, each to the level chosen below. Your own values come back when the battle ends; if the game closes during the battle, they come back at the next start. An option already at or below its level is left alone, and a change you make in Options during the battle is kept. Field battles and Custom Battles only, never sieges. Default Off.")]
     public bool EnableLightenTheHost { get; set; } = false;
 
     [SettingPropertyGroup("{=taom_mcm_group_performance}Performance/{=taom_mcm_group_lighten_the_host}Lighten the Host")]
@@ -1227,6 +1232,12 @@ public class TaomSettings : AttributeGlobalSettings<TaomSettings>
         HintText = "{=taom_mcm_LightenTheHostParticleDetail_hint}The Particle Detail option used while a battle is lightened. 'Leave as is' keeps yours. Default Low.")]
     public Dropdown<string> LightenTheHostParticleDetail { get; set; } = new Dropdown<string>(
         TAOM.Features.LightenTheHost.LightenTheHostChoices.ParticleDetail, TAOM.Features.LightenTheHost.LightenTheHostChoices.DefaultParticleDetail);
+
+    [SettingPropertyGroup("{=taom_mcm_group_performance}Performance/{=taom_mcm_group_lighten_the_host}Lighten the Host")]
+    [SettingPropertyDropdown("{=taom_mcm_LightenTheHostShadowType}Shadow Type in Great Battles", Order = 7, RequireRestart = false,
+        HintText = "{=taom_mcm_LightenTheHostShadowType_hint}The Shadow Type option used while a battle is lightened. 'Static Only' keeps the shadows of buildings and trees and takes away the moving ones of soldiers; 'None' takes away all shadows. 'Leave as is' keeps yours. Default Leave as is.")]
+    public Dropdown<string> LightenTheHostShadowType { get; set; } = new Dropdown<string>(
+        TAOM.Features.LightenTheHost.LightenTheHostChoices.ShadowType, TAOM.Features.LightenTheHost.LightenTheHostChoices.DefaultShadowType);
 
     // --- Battle Tactics / Companion Roles ---
     // GroupOrder 22 was originally planned but SmartCavalryAI parallel port consumed it.
@@ -1713,8 +1724,8 @@ public class TaomSettings : AttributeGlobalSettings<TaomSettings>
 
     [SettingPropertyGroup("{=taom_mcm_group_battle_tactics}Battle Tactics/{=taom_mcm_group_race_abilities}Race Abilities", GroupOrder = 56)]
     [SettingPropertyBool("{=taom_mcm_EnableRaceAbilities}Enable Race Abilities", Order = 0, RequireRestart = false,
-        HintText = "{=taom_mcm_EnableRaceAbilities_hint}AI soldiers fight with a battle ability for their race (or, for men, their culture) on a cooldown, fired when the moment comes and joined by nearby kin: berserkers go berserk when hurt in melee, Uruk-hai fall into bloodlust on a kill, dwarves stand fast against a charge or a crowd, elves quicken, orcs swarm, Rohan's riders spur on, Gondor closes ranks, and more. Your own character never fires one. Switching it on takes effect from the next battle; switching it off stops new abilities at once and lets running ones finish. Numbers live in race_abilities.json; the console command taom.print_race_abilities shows what each ability has done in the battle on screen.")]
-    public bool EnableRaceAbilities { get; set; } = true;
+        HintText = "{=taom_mcm_EnableRaceAbilities_hint}AI soldiers fight with a battle ability for their race (or, for men, their culture) on a cooldown, fired when the moment comes and joined by nearby kin: berserkers go berserk when hurt in melee, Uruk-hai fall into bloodlust on a kill, dwarves stand fast against a charge or a crowd, elves quicken, orcs swarm, Rohan's riders spur on, Gondor closes ranks, and more. Your own character never fires one. Switching it on takes effect from the next battle; switching it off stops new abilities at once and lets running ones finish. Numbers live in race_abilities.json; the console command taom.print_race_abilities shows what each ability has done in the battle on screen. This setting was renamed when its default changed to off, so a value you saved earlier was reset: the effects of the troop roles do most of this work now. Switch it on here if you want both.")]
+    public bool RaceAbilitiesEnabled { get; set; } = false;
 
     [SettingPropertyGroup("{=taom_mcm_group_battle_tactics}Battle Tactics/{=taom_mcm_group_race_abilities}Race Abilities")]
     [SettingPropertyBool("{=taom_mcm_RaceAbilityWarCries}War Cries", Order = 1, RequireRestart = false,
@@ -3536,4 +3547,26 @@ public class TaomSettings : AttributeGlobalSettings<TaomSettings>
     [SettingPropertyBool("{=taom_cheat_mcm_enable}Enable Cheat Menu", Order = 0, RequireRestart = false,
         HintText = "{=taom_cheat_mcm_enable_hint}Adds a Cheats button to the bottom bar of the campaign map. It opens a menu that teleports your party to a settlement and gives gold, troops, your special resource, influence, renown and relations, and heals your party. In a mission, the Esc menu has a Cheats item (or press H) that heals you or your side, routs or kills the enemy, or adds 10 allied or enemy troops. Cheats change your save, and most cannot be undone. The button appears the next time the campaign map opens, for example after loading a save. The H key on the campaign map also opens the menu (change either key under Options, Keybindings). Single-player only. Default: off.")]
     public bool EnableCheatMenu { get; set; } = false;
+
+    [SettingPropertyGroup("{=taom_mcm_group_interface_tour}Interface Tour", GroupOrder = 103)]
+    [SettingPropertyBool("{=taom_mcm_InterfaceTourOffer}Offer the Interface Tour", Order = 0, RequireRestart = false,
+        HintText = "{=taom_mcm_InterfaceTourOffer_hint}When you load a campaign that has not taken or declined the tour, ask whether you want it. No thanks is kept for that campaign. The tour is a set of short hints that point out the screens and controls this mod adds, each shown once when you reach its screen. Off = never ask in any campaign; the button below still starts the tour. Applies immediately. Default: on.")]
+    public bool InterfaceTourOffer { get; set; } = true;
+
+    [SettingPropertyGroup("{=taom_mcm_group_interface_tour}Interface Tour")]
+    [SettingPropertyButton("{=taom_mcm_StartInterfaceTourAction}Start the Interface Tour", Order = 1, RequireRestart = false,
+        Content = "{=taom_mcm_StartInterfaceTourAction_button}Start",
+        HintText = "{=taom_mcm_StartInterfaceTourAction_hint}Starts the interface tour in the loaded campaign from the first hint, also when you have already seen some or all of the hints. It also turns on Bannerlord's own tutorial hints option, which the tour needs. Requires a loaded campaign.")]
+    public System.Action StartInterfaceTourAction { get; set; } = static () =>
+    {
+        try
+        {
+            TAOM.IoC.Resolve<TAOM.Features.FirstUseHints.FirstUseHintsService>().StartTourFromSettings();
+        }
+        catch (System.Exception ex)
+        {
+            InformationManager.DisplayMessage(new InformationMessage(
+                $"[TAOM] The interface tour could not start: {ex.GetType().Name}: {ex.Message}", Colors.Red));
+        }
+    };
 }

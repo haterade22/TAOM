@@ -139,6 +139,28 @@ public class PatchCategoryIndexTests
             "only the healthy class patches the probe target; the uncategorised one is never applied");
     }
 
+    [TestMethod]
+    public void Build_UncategorisedClassWithUnreadablePatchAttribute_IsIgnoredWithoutCallingHarmony()
+    {
+        var assembly = AppDomain.CurrentDomain.DefineDynamicAssembly(
+            new AssemblyName("TAOM.Tests.PatchCategoryIndexProbe.UncategorisedBroken"), AssemblyBuilderAccess.Run);
+        var module = assembly.DefineDynamicModule("TAOM.Tests.PatchCategoryIndexProbe.UncategorisedBroken");
+        var missingType = "TaleWorlds.RemovedByAnEngineUpdate.GoneType, " + typeof(PatchCategoryIndexTests).Assembly.FullName;
+        EmitPatchClass(module, "TaomIndexProbe.UncategorisedBroken", category: null, harmonyPatch: builder =>
+            builder.SetCustomAttribute(
+                typeof(HarmonyPatch).GetConstructor(new[] { typeof(Type) })!,
+                TypeArgumentBlob(missingType)));
+        EmitPatchClass(module, HealthyClassName, HealthyCategory, harmonyPatch: builder =>
+            builder.SetCustomAttribute(TargetAttribute(nameof(PatchCategoryIndexProbeTarget.Probe))));
+
+        var index = PatchCategoryIndex.Build(assembly);
+
+        Assert.AreEqual(0, index.SkippedClasses.Count,
+            "a type without [HarmonyPatchCategory] must be skipped before Harmony builds its metadata");
+        CollectionAssert.AreEqual(new[] { HealthyClassName },
+            index.ClassesOf(HealthyCategory).Select(t => t.FullName).ToArray());
+    }
+
     // Parity with Harmony.PatchCategory, as Apply documents: the first class that cannot resolve
     // its target throws, and the classes before it in assembly order stay patched.
     [TestMethod]

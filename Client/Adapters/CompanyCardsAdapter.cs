@@ -15,6 +15,7 @@ using TaleWorlds.TwoDimension;
 using TAOM.Client.Features.SeatOfSeeing.CompanyCards;
 using TAOM.Core.Logging;
 using TAOM.Features.AdvancedCombat;
+using TAOM.Features.BattleHud.UI;
 using TAOM.Features.FordsOfWar;
 using TAOM.Features.SeatOfSeeing;
 using TAOM.Features.SeatOfSeeing.Domain;
@@ -256,6 +257,8 @@ internal sealed class CompanyCardsAdapter : ICompanyCardsAdapter
         y = centre.y;
         return true;
     }
+
+    public CompanyMarksVM MarksOf(int index) => CompanyMarksVM.Of(FormationAt(index));
 
     public void SetPortrait(CompanyCardVM card, string troopId)
     {

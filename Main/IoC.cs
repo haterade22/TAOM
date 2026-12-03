@@ -45,6 +45,7 @@ using TAOM.Features.NamedCompanions;
 using TAOM.Features.RevoltTuning;
 using TAOM.Features.SettlementEconomy;
 using TAOM.Features.CaravanTrade;
+using TAOM.Features.FortProduction;
 using TAOM.Features.SettlementFood;
 using TAOM.Features.BanditManagement;
 using TAOM.Features.CastleRecruitment;
@@ -128,6 +129,7 @@ public static class IoC
         StartupResourcesIoC.RegisterStartupResourcesFeature(container);
         TroopWeightIoC.RegisterTroopWeightFeature(container);
         Features.AiPartySize.AiPartySizeIoC.RegisterAiPartySizeFeature(container);
+        Features.CharacterAlert.CharacterAlertIoC.RegisterCharacterAlertFeature(container);
         AdvancedCombatIoC.RegisterAdvancedCombatFeature(container);
         WargIoC.RegisterWargFeature(container);
         SpiderIoC.RegisterSpiderFeature(container);
@@ -154,6 +156,7 @@ public static class IoC
         NamedCompanionIoC.RegisterNamedCompanionsFeature(container);
         RevoltTuningIoC.RegisterRevoltTuningFeature(container);
         SettlementFoodIoC.RegisterSettlementFoodFeature(container);
+        FortProductionIoC.RegisterFortProductionFeature(container);
         SettlementEconomyIoC.RegisterSettlementEconomyFeature(container);
         CaravanTradeIoC.RegisterCaravanTradeFeature(container);
         EconomyDiagnosticsIoC.RegisterEconomyDiagnosticsFeature(container);

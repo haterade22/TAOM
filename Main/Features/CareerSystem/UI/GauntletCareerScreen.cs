@@ -12,6 +12,8 @@ using TAOM.Adapters;
 using TAOM.Core.Logging;
 using TAOM.Features.CareerSystem.Domain;
 using TAOM.Features.CoopInterop;
+using TAOM.Features.TroopRoles;
+using TAOM.Features.TroopRoles.Hooks;
 
 namespace TAOM.Features.CareerSystem.UI;
 
@@ -34,6 +36,8 @@ public class GauntletCareerScreen : ScreenBase, IGameStateListener
     private readonly ICareerLifecycleService _lifecycle;
     private readonly ICareerPurseAdapter _purse;
     private readonly ICareerHeroAdapterFactory _adapterFactory;
+    private readonly CareerShareReader _careerShares;
+    private readonly TroopRoleDescriber _roleDescriber;
     private readonly ICoopSessionProvider _coop;
     private readonly IModLogger _logger;
     private readonly string _heroStringId;
@@ -63,6 +67,8 @@ public class GauntletCareerScreen : ScreenBase, IGameStateListener
         _lifecycle = IoC.Resolve<ICareerLifecycleService>();
         _purse = IoC.Resolve<ICareerPurseAdapter>();
         _adapterFactory = IoC.Resolve<ICareerHeroAdapterFactory>();
+        _careerShares = IoC.Resolve<CareerShareReader>();
+        _roleDescriber = IoC.Resolve<TroopRoleDescriber>();
         _coop = IoC.Resolve<ICoopSessionProvider>();
         _logger = IoC.Resolve<IModLogger>();
         _heroStringId = hero?.StringId ?? "";
@@ -111,7 +117,12 @@ public class GauntletCareerScreen : ScreenBase, IGameStateListener
             isSwitchMode: _isSwitchMode,
             heroAdapter: _heroAdapter,
             onChooseSwitchTarget: OnChooseSwitchTarget,
-            onRetrainRequested: OnRetrainRequested);
+            onRetrainRequested: OnRetrainRequested,
+            battleEffectLines: heroId =>
+            {
+                var shares = _careerShares.SharesOf(heroId);
+                return _roleDescriber.CareerLines(shares.Hero, shares.Troops);
+            });
         _movie = _gauntletLayer.LoadMovie("CareerScreen", _viewModel);
         _gauntletLayer.InputRestrictions.SetInputRestrictions();
         AddLayer(_gauntletLayer);

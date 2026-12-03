@@ -67,7 +67,7 @@ public class RolesTrialWiringTests
     {
         var run = RepoPaths.ReadSource(RunPath, stripComments: true);
 
-        StringAssert.Contains(run, "TroopRoleSettingsProvider.TrialOn = RolesTrialRows.NamedIn(options.Steps);");
+        StringAssert.Contains(run, "TroopRoleSettingsProvider.TrialOn = RolesTrialRows.NamedIn(options.Steps) && !TroopRoleSettingsProvider.TrialOff;");
         StringAssert.Contains(run, "internal static void Close()");
         Assert.AreEqual(2, System.Text.RegularExpressions.Regex.Matches(run, @"TroopRoleSettingsProvider\.TrialOn = false;").Count, "Close and Reset");
     }

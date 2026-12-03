@@ -102,21 +102,22 @@ public class ClientIsolationGateTests
 
         var inClient = CoopUiRegistrationPolicy.CollectUiExtensionTypes(typeof(TAOM.Client.ClientSubModule).Assembly);
 
-        Assert.AreEqual(76, inClient.Count,
-            "31 view model mixins and 45 prefab extension classes: " + string.Join(", ", inClient.Select(t => t.Name)));
+        Assert.AreEqual(87, inClient.Count,
+            "38 view model mixins and 49 prefab extension classes: " + string.Join(", ", inClient.Select(t => t.Name)));
         var names = inClient.Select(t => t.Name).ToArray();
         // #1095 circular battle HUD: its ring values, and the native AgentStatus bars and previews it replaces.
         foreach (var battleHud in new[]
         {
-            "MissionAgentStatusBattleHudMixin",
+            "MissionAgentStatusBattleHudMixin", "MissionAgentStatusEffectBarMixin", "BattleHudEffectBarPrefab",
             "BattleHudHideNativeHealthBar", "BattleHudHideNativeHorseBar", "BattleHudHideNativeShieldBar",
             "BattleHudHidePrimaryWeaponPreview", "BattleHudHideOffhandWeaponPreview",
-            "BattleHudMoveWeaponColumn", "BattleHudHideNativeAmmoCounter", "BattleHudMoveLanceRow",
+            "BattleHudMoveWeaponColumn", "BattleHudHideNativeAmmoCounter", "BattleHudMoveLanceRow", "CrosshairRolePrefab",
         })
             CollectionAssert.Contains(names, battleHud, "the battle HUD extension " + battleHud);
         CollectionAssert.Contains(names, "EncyclopediaClanGalleryMixin", "the clan page roster, fief galleries and leader model");
         CollectionAssert.Contains(names, "EncyclopediaRelationshipGalleryMixin", "the hero page relationship galleries");
         CollectionAssert.Contains(names, "EncyclopediaKingdomGalleryMixin", "the kingdom page clan and fief galleries");
+        CollectionAssert.Contains(names, "EncyclopediaKingdomSpecialtyMixin", "the kingdom page's specialist roles (#1670)");
         // Realms (docs/features/realms.md): the title rows on the settlement, hero and kingdom pages.
         foreach (var realms in new[] { "SettlementTitleMixin", "HeroTitlesMixin", "KingdomTitleMixin", "SettlementTitlePrefab", "HeroTitlesPrefab", "KingdomTitlePrefab" })
             CollectionAssert.Contains(names, realms, "the Realms encyclopedia extension " + realms);
@@ -126,9 +127,11 @@ public class ClientIsolationGateTests
                 "PrefabCenterPanel", "PrefabFastForwardButton", "PrefabPlayButton",
                 "PrefabPauseButton", "PrefabInsertExtraFastForward",
                 "MakeToolsMixin", "MakeToolsPrefab",
+                "CharacterDeveloperAlertMixin",
             },
             CoopUiRegistrationPolicy.Suppressed(inClient).Select(t => t.Name).ToArray(),
-            "the co-op registration drops exactly the vanilla map bar's time-control extensions and the Make Tools card; " +
+            "the co-op registration drops exactly the vanilla map bar's time-control extensions, the Make Tools card " +
+            "and the Character badge recount (#1685); " +
             "TimeAccelerationMixin stays, because the themed map bar's time buttons bind it");
     }
 

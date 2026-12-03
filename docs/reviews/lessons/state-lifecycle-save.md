@@ -1423,3 +1423,11 @@ After `MarshalWordComponent` latched its callback off, the fire driver treated e
 - **Why missed:** the normal end of a mission leaves no callback in flight (the view is removed before `Mission.Current` is cleared), so no log showed it; the abnormal end was judged theory.
 - **Prevent:** in a callback the engine calls, read each static once into a local, test the local, and return on null before the latching try can see it. Source pins: `TheComponent_ACallbackWithNoMissionOrAnotherOne_ReturnsBeforeAnyRead_SoItNeverLatchesTheProcessOff`, `TheShotReader_ReadsMissionCurrentOnce_SoAShotAtTheEndOfAMissionCannotMeetNull`.
 - **Source:** Marshal's Word review, items 3-11 and 3-1, 2026-11-30.
+- **Repeat (#1690, 2026-12-02):** the gate was a mission mode test. `OnScoreHit` posts in `Stealth` too; the drains of the poison and of the role effects ran only in `MissionMode.Battle`, and a hideout assault is fought in `Stealth` to its end (a sneak-in until its main camp fight, `HideoutAmbushMissionController.ChangeHideoutMissionModeToBattle`). A mode test belongs to the rule that needs it (no morale moves in deployment), so put a drain outside it, and ask of each callback that posts: in which modes does the engine raise it? [rca-role-effects-2026-12-02.md](../rca-role-effects-2026-12-02.md), row F1.
+
+### A save key is not a cost to avoid (#1665, 2026-11-29)
+
+- **Problem:** the minimum war length before a momentum victory first derived the war's start from the configured Full War day and elapsed days, to add no save key and keep the behavior under its entry point line baseline. The shipped change (36d83cd3e) saves the start day with the war state, because a war switched on late or with a lowered phase day must still last the full length.
+- **Root cause:** the decision weighed a new save key and the line count gate as costs, and the persisted fact as optional.
+- **Prevent:** decide first what the feature must remember across a save and load; then fit the code to the gates. Move a read into an adapter to keep an entry point small, never the saved state out of the design. The maintainer, 2026-12-01: saving is a critical part of the game.
+- **Source:** decision review of 2026-12-01, record d-20261129235304-8a32.

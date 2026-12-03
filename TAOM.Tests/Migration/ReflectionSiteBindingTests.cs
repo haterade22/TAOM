@@ -38,6 +38,11 @@ public class ReflectionSiteBindingTests
     // A Constructor row's member is its parameter types' simple names, comma-separated.
     [DataTestMethod]
     [TestCategory("BindingVerification")]
+    // --- CharacterAlert (CharacterAlertAdapter.cs, #1685) ---
+    [DataRow("TaleWorlds.CampaignSystem.CampaignBehaviors.ViewDataTrackerCampaignBehavior", "ViewDataTrackerCampaignBehavior", "_isCharacterNotificationActive", "Field", "CharacterAlertAdapter.cs:17")]
+    [DataRow("TaleWorlds.CampaignSystem.CampaignBehaviors.ViewDataTrackerCampaignBehavior", "ViewDataTrackerCampaignBehavior", "_numOfPerks", "Field", "CharacterAlertAdapter.cs:18")]
+    // --- Target ladder: the engine's geography factor (Ladder/FortStanding.cs, #1688) ---
+    [DataRow("TaleWorlds.CampaignSystem.GameComponents.DefaultSettlementValueModel", "DefaultSettlementValueModel", "GeographicalAdvantageForFaction", "Method", "FortStanding.cs:56")]
     // --- EquipPresets / inventory (InventoryScreenAdapter.cs) ---
     [DataRow("TaleWorlds.CampaignSystem.ViewModelCollection.Inventory.SPInventoryVM", "SPInventoryVM", "_currentCharacter", "Field", "InventoryScreenAdapter.cs:29")]
     [DataRow("TaleWorlds.CampaignSystem.ViewModelCollection.Inventory.SPInventoryVM", "SPInventoryVM", "_inventoryLogic", "Field", "InventoryScreenAdapter.cs:32")]
@@ -71,6 +76,9 @@ public class ReflectionSiteBindingTests
     [DataRow("TaleWorlds.CampaignSystem.ViewModelCollection.Encyclopedia.Pages.EncyclopediaClanPageVM", "EncyclopediaClanPageVM", "Refresh", "Method", "HouseBanners.cs:81")]
     [DataRow("TaleWorlds.CampaignSystem.ViewModelCollection.Encyclopedia.Items.EncyclopediaFactionVM", "EncyclopediaFactionVM", "IFaction", "Constructor", "HouseBanners.cs:83")]
     [DataRow("SandBox.GauntletUI.BannerEditor.GauntletBannerEditorScreen", "GauntletBannerEditorScreen", "BannerEditorState", "Constructor", "HouseBanners.cs:87")]
+    // --- Map tour: the zoom and the tilt of the map camera have protected setters only (MapTourHost.cs, #1709) ---
+    [DataRow("SandBox.View.Map.MapCameraView", "MapCameraView", "set_TargetCameraDistance", "Method", "MapTourHost.cs:23")]
+    [DataRow("SandBox.View.Map.MapCameraView", "MapCameraView", "set_AdditionalElevation", "Method", "MapTourHost.cs:24")]
     // --- CharacterCreation narrative mount guard, Patch20 prefix (CharacterCreationCampaignBehavior_GetYouthMenuArgs_Patch.cs) ---
     [DataRow("SandBox.GauntletUI.CharacterCreation.CharacterCreationNarrativeStageView", "CharacterCreationNarrativeStageView", "SpawnNonHumanNarrativeMenuCharacter", "Method", "CharacterCreationCampaignBehavior_GetYouthMenuArgs_Patch.cs:154 (TargetMethod)")]
     [DataRow("SandBox.GauntletUI.CharacterCreation.CharacterCreationNarrativeStageView", "CharacterCreationNarrativeStageView", "_characterScene", "Field", "CharacterCreationCampaignBehavior_GetYouthMenuArgs_Patch.cs:158 (____characterScene)")]
@@ -107,6 +115,9 @@ public class ReflectionSiteBindingTests
     [DataRow("TaleWorlds.CampaignSystem.Party.PartyScreenLogic+PartyCommand", "PartyCommand", "TotalNumber", "Member", "PartyScreenLogic_AddCommand_Patch.cs:117")]
     // --- SpecialResources encyclopedia troop badge (EncyclopediaUnitBadgeMixin.cs, #590) ---
     [DataRow("TaleWorlds.CampaignSystem.ViewModelCollection.Encyclopedia.Items.EncyclopediaUnitVM", "EncyclopediaUnitVM", "_character", "Field", "EncyclopediaUnitBadgeMixin.cs:32")]
+    [DataRow("TaleWorlds.CampaignSystem.ViewModelCollection.Encyclopedia.Items.EncyclopediaUnitVM", "EncyclopediaUnitVM", "_character", "Field", "EncyclopediaUnitRoleCodeMixin.cs:35")]
+    // --- BattleHud crosshair plate: the soldier whose name the engine shows (MissionAgentStatusBattleHudMixin.Crosshair.cs, #1722) ---
+    [DataRow("TaleWorlds.MountAndBlade.ViewModelCollection.Missions.Interaction.AgentInteractionInterfaceVM", "AgentInteractionInterfaceVM", "_currentFocusedObject", "Field", "MissionAgentStatusBattleHudMixin.Crosshair.cs:41")]
     // --- EditorCacheRebuild distance-cache reflection web (NavigationCacheAdapter.cs) ---
     [DataRow("TaleWorlds.CampaignSystem.Map.DistanceCache.NavigationCache`1", "NavigationCache`1", "_settlementToSettlementDistanceWithLandRatio", "Field", "NavigationCacheAdapter.cs:71")]
     [DataRow("TaleWorlds.CampaignSystem.Map.DistanceCache.NavigationCache`1", "NavigationCache`1", "_fortificationNeighbors", "Field", "NavigationCacheAdapter.cs:73")]
@@ -196,6 +207,9 @@ public class ReflectionSiteBindingTests
     // #1545: a half-built themed movie whose Release threw leaves the layer's list here; missing, the layer
     // releases it again at teardown and throws.
     [DataRow("TaleWorlds.Engine.GauntletUI.GauntletLayer", "GauntletLayer", "_movieIdentifiers", "Field", "GauntletLayerLoadMoviePatch.cs:100")]
+    // #1712 (Patch189): the loading window's sprite category, injected as ____sploadingCategory. Missing: the category
+    // does not apply, and the engine loads the two loading sheets (170 MB) by itself and keeps them.
+    [DataRow("TaleWorlds.MountAndBlade.GauntletUI.GauntletDefaultLoadingWindowManager", "GauntletDefaultLoadingWindowManager", "_sploadingCategory", "Field", "Patch189_LoadingPictureLoad.cs:22")]
     // --- LoadTimeStamps (plan 040): the [Lifecycle] listener swap walks MbEvent's private listener records and
     // sets their private Action. Missing: per-handler timing is off for the session, dispatch totals only.
     [DataRow("TaleWorlds.CampaignSystem.MbEvent`1", "MbEvent`1", "_nonSerializedListenerList", "Field", "CampaignListenerAdapter.cs")]
@@ -296,6 +310,11 @@ public class ReflectionSiteBindingTests
     [DataRow("TaleWorlds.CampaignSystem.MapEvents.MapEventComponent", "MapEventComponent", "FinalizeComponent", "Method", "HalfFinishedEncounterAdapter.cs:19")]
     // --- Orphaned AI battle sweep (StrandedPartyAdapter.Release): the side reference a throwing setter left behind ---
     [DataRow("TaleWorlds.CampaignSystem.Party.PartyBase", "PartyBase", "_mapEventSide", "Field", "StrandedPartyAdapter.cs:55")]
+    // --- Stuck save guard (PendingSaveAdapter.cs, Patch186, #1695): one missing member turns the guard off ---
+    [DataRow("TaleWorlds.CampaignSystem.SaveHandler", "SaveHandler", "_saveStep", "Field", "PendingSaveAdapter.cs:18")]
+    [DataRow("TaleWorlds.CampaignSystem.SaveHandler", "SaveHandler", "OnSaveCompleted", "Method", "PendingSaveAdapter.cs:19")]
+    [DataRow("TaleWorlds.Core.Game", "Game", "_currentActiveSaveData", "Field", "PendingSaveAdapter.cs:20")]
+    [DataRow("TaleWorlds.SaveSystem.Save.SaveOutput", "SaveOutput", "_continuingTask", "Field", "PendingSaveAdapter.cs:21")]
     [DataRow("TaleWorlds.CampaignSystem.CampaignBehaviors.VillagerCampaignBehavior", "VillagerCampaignBehavior", "_interactedVillagers", "Field", "EncounterLinesAdapter.cs:35")]
     // The text seam's three ConversationManager fields, bound once in Initialize. A miss logs one warning and the surrender and
     // hideout boss lines stay vanilla.

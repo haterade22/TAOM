@@ -10,19 +10,19 @@ Scale the review to the risk of the change (Step 2 "Risk tier", Mike 2026-10-22)
 
 Run this AFTER completing a feature or fix, BEFORE closing out.
 
-**While lenses run, act only on findings that change runtime behaviour:** editing a file an agent is reading invalidates its report. The one exception is a violation your own change introduced. The tell that you are about to break this is writing "this is polish, not a fix" and continuing anyway.
+**While lenses run, act only on findings that change runtime behaviour:** editing a file an agent is reading invalidates its report. The one exception is a violation your own change introduced.
 
 **Every reviewer is the most senior role available** (Mike, 2026-09-18). Every lens runs as `subagent_type: deep-reviewer` (`.claude/agents/deep-reviewer.md`: Opus 5.5, `claude-opus-5-5`, read-only). **Never pass `model` on these Agent calls:** a per-invocation `model` overrides the definition's (`.claude/rules/harness-skills-agents.md`), which would quietly downgrade the reviewer. **Never pass `effort` either:** every lens runs at the session's effort level (Mike, 2026-11-18).
 
-**The review does not stop at a report.** Two lenses (Agent 3 Efficiency, Agent 6 Design & Elegance) propose better ways to do what the change does; Step 4 applies them. The reviewers stay read-only; the orchestrator applies, after every lens has reported. When neither lens ran, Step 4 is N/A and the report says so.
+**The review does not stop at a report.** Two lenses (Agent 3 Runtime cost, Agent 6 Design & Elegance) propose better ways to do what the change does; Step 4 applies them. The reviewers stay read-only; the orchestrator applies, after every lens has reported. When neither lens ran, Step 4 is N/A and the report says so.
 
 The feature or area to review: `$ARGUMENTS` (if empty, review all uncommitted changes).
 
 ## Step 0: Gates first, then the outside pre-review (Gemini)
 
-**Gates first.** Before any reviewer starts, the last `/verify` on this exact diff must be green; when none exists, run the gate tests (`dotnet test TAOM.Tests -p:DisableModuleCopy=true -p:ModuleId= --filter "FullyQualifiedName~GateTests"`) and, for XML, `python tools/data_gates.py`. A red gate is fixed first, or goes into SCOPE NOTES as a fact: a machine check beats a reviewer on a rule.
+**Gates first.** Before any reviewer starts, `/verify` is green on this exact diff, both full suites included. Run it when it is not. A filter on `GateTests` is not enough: count pins, settings fingerprints, the co-op role table and the tool tests carry other names. Then run `python tools/stale_names.py --base <base>` and fix the documents it lists (a review-only run reports them). A red gate is fixed first, or goes into SCOPE NOTES as a fact: a machine check beats a reviewer on a rule.
 
-**Outside pre-review, trigger when:** the Step 2 risk tier is 1 or 2, or `$ARGUMENTS` contains `--outside` (strip it from the feature name). The outside reviewer is Gemini 4 Neon (Mike, 2026-11-28, #1648; measured in [review-benchmark.md](../../../docs/features/review-benchmark.md)). Tier 1 runs it under Mike's standing word for the outside pass (2026-11-03). Tier 2 asks once per session; without a yes, report `OUTSIDE REVIEW: NOT AUTHORIZED`. A skipped pass is named in the report as owed before merge. `--outside` is the user's word for that run.
+**Outside pre-review, trigger when:** the Step 2 risk tier is 1 or 2, or `$ARGUMENTS` contains `--outside` (strip it from the feature name). The outside reviewer is Gemini 4 Neon (Mike, 2026-11-28, #1648; measured in [review-benchmark.md](../../../docs/features/review-benchmark.md)). Tiers 1 and 2 run it under Mike's standing word for outside models (2026-11-03, 2026-12-01). A skipped pass is named in the report as owed before merge. `--outside` is the user's word for that run.
 
 If triggered, read `.claude/skills/deep-review/references/gemini-dispatch.md` and follow it: it writes the blind prompt, starts the dispatcher in the background and says where the output lands. Do NOT wait for it: go to Step 1, and the lenses run in parallel. Its findings go through Step 2d, then into the Step 3 report as the OUTSIDE REVIEW block. If the dispatcher exits 2 (`agy` missing), surface the message and continue without the outside pass; install nothing.
 
@@ -33,11 +33,13 @@ At tier 3 without `--outside`, skip the outside pass; the gates still run.
 Determine what to review:
 - If `$ARGUMENTS` is provided, focus on that feature/area
 - Otherwise, use `git diff --name-only` and `git ls-files --others --exclude-standard` to find all changed/new files
-- **Add every live `TAOM_Map` or `LOTRLOME_Armory` file changed since the last review.** They are unversioned, so git cannot list them, and a live edit missing from the list is an edit nobody reviews, including one a script made in an earlier session. Before launching anything, take the time of the last review OF THIS CHANGE (its RCA or report date), else the start of the work in scope. **Not** the last `agent_type=deep-reviewer` line in `.claude/logs/agent-audit.log` on its own: every session writes to that log, so its latest line can be another session's review of other files (2026-09-18: using it would have dropped a session's whole morning of live edits). Then run `find "<game>/Modules/TAOM_Map/ModuleData" "<game>/Modules/LOTRLOME_Armory/ModuleData" "<game>/Modules/LOTRLOME_Armory/SubModule.xml" "<game>/Modules/TAOM_Map/SubModule.xml" "<game>/Modules/TAOM_Map/Assets" "<game>/Modules/LOTRLOME_Armory/Assets" -type f -newermt "<that time>" ! -name "*.bak*"`. Include each file with its absolute path, or name it NOT IN SCOPE in the report; never drop one. Concurrent sessions edit the same live modules, so attribute each file (this change's, or another session's and out of scope) before it goes to a lens. **Binary packages** (`Assets/**/*.tpac`) are in scope too, though no lens reads their bytes: list each with the tool or Kit step that wrote it and its backup, and give the writing script to the Tooling lens.
+- **The base.** `git fetch origin`, then `git log HEAD..origin/bannerlord-1.5.x -- <the files>`: a hit means that trunk changed them too, so merge first (ask when you may not). A commit or merge resolution made after the last lens run is in scope; "Fix-loop guidance" says which fixes are.
+- **Files made from a changed source.** A generator's output or a copied region is not in a list made from the diff: name each one.
+- **Add every live `TAOM_Map` or `LOTRLOME_Armory` file changed since the last review.** They are unversioned, so git cannot list them, and a live edit missing from the list is an edit nobody reviews, including one a script made in an earlier session. First take the time of the last review OF THIS CHANGE (its RCA or report date), else the start of the work in scope; **not** the last `agent_type=deep-reviewer` line in `.claude/logs/agent-audit.log` on its own, because every session writes to that log. Then run `find "<game>/Modules/"{TAOM_Map,LOTRLOME_Armory}/{ModuleData,SubModule.xml,Assets,Prefabs,SceneObj} -type f -newermt "<that time>" ! -name "*.bak*"`. Include each file with its absolute path, or name it NOT IN SCOPE in the report; never drop one. Concurrent sessions edit the same live modules, so attribute each file (this change's, or another session's) before it goes to a lens. **Binary packages** (`Assets/**/*.tpac`) are in scope too, though no lens reads their bytes: list each with the tool or Kit step that wrote it and its backup, and give the writing script to the Tooling lens.
 
 **Map the blast radius from the code graph (mandatory when C# or a script is in scope, #677).** Start `python tools/graphify_taom.py refresh --if-stale` in the background as soon as the scope is known (about 2.5 minutes when stale; it extracts the working tree, so the change under review is in the graph). Then, for every public type, interface or member the change adds, renames, re-signs or alters in behaviour, run `python tools/graphify_taom.py affected "<Type>" --depth 2`. Each consumer it names that is not in the changed-file list is a caller outside the diff: pass those to Agents 4 and 5 in SCOPE NOTES, and read a few yourself before launching. graphify reads no XML or XSLT, so an XML-only change skips this step. Exit 3 means graphify is missing on this machine: write BLAST RADIUS: UNCHECKED in the report and do not install it.
 
-Collect the list of changed files for the agents, split into **C# / C++**; **XML / XSLT** (ModuleData, stylesheets, GUI prefabs, `SubModule.xml`, `project.mbproj`, language files, repo and live); **scripts** (`tools/**`, `.claude/hooks/**`); **harness** (`.claude/**`, `CLAUDE.md`, `AGENTS.md`, `.ai/**`); and **docs**. The split decides which lenses launch in Step 2. A module's `SubModule.xml` sits at its root, outside `ModuleData/`, which is why the sweep above names both (#619's edit to TAOM_Map's was invisible to a `ModuleData`-only sweep).
+Collect the list of changed files for the agents, split into **C# / C++**; **XML / XSLT** (ModuleData, stylesheets, GUI prefabs, `SubModule.xml`, `project.mbproj`, language files, repo and live); **scripts** (`tools/**`, `.claude/hooks/**`); **harness** (`.claude/**`, `CLAUDE.md`, `AGENTS.md`, `.ai/**`); and **docs**. The split decides which lenses launch in Step 2. (A module's `SubModule.xml` sits outside `ModuleData/`, so the sweep names both.)
 
 ## Step 2: Launch the Review Lenses
 
@@ -49,13 +51,13 @@ Each lens is a prompt file under `lenses/` (next to this file) that the reviewer
 
 Pick the highest tier any file in scope reaches, and say the tier and why in one line before launching.
 
-| Tier | The change touches | Outside review (Step 0) | Claude lenses, one wave |
+| Tier | The change touches | Outside review (Step 0) | Claude lenses, first wave |
 |---|---|---|---|
-| 1 | A Harmony patch, a GameModel, save data or a save definer, co-op authority or sync, DI timing or composition, native or engine calls, a mission or campaign tick, live `TAOM_Map` or Armory data | 2 runs, merged | 5 Data flow, 2 Engine compatibility, plus 7 XML for XML and Tooling for scripts |
-| 2 | Moves between assemblies, build and deploy targets, release tooling, gates and tests, UI that reads game state, plain C# and repo XML or XSLT that no tier 1 row names | 1 run | 5 Data flow, plus 7 XML for XML and Tooling for scripts |
-| 3 | Docs, comments, harness text only | none | none: `python tools/lint_docs.py --fail-on-drift` and a read |
+| 1 | A Harmony patch, a GameModel, save data or a save definer, co-op authority or sync, DI timing or composition, native or engine calls, live `TAOM_Map` or Armory data, a mission or campaign tick (daily ones too), or code that runs per frame, hit, agent, party or settlement, in a screen refresh, or in a load or save | 2 runs, merged | 5 Data flow and 2 Engine behaviour; 3 Runtime cost for C# and C; 7 XML for XML; Tooling for scripts |
+| 2 | Moves between assemblies, build and deploy targets, release tooling, gates and tests, in-game check manifests, UI, plain C# and repo XML or XSLT that no tier 1 row names | 1 run | 5 Data flow; 2 Engine behaviour for UI (a view model, mixin, view, screen or prefab); 7 XML for XML; Tooling for scripts and manifests |
+| 3 | Docs, comments, harness text only | none | none: `python tools/lint_docs.py --fail-on-drift`, a read, and you check each new statement about the engine in the installed DLL |
 
-**Second wave:** only when the first wave or the outside review reports a CRITICAL or HIGH that Step 2d confirmed. It runs the remaining lenses in scope from the table below on the files involved, with those findings in SCOPE NOTES. A finding at MEDIUM or below is fixed and verified with tests, not re-reviewed. Lens 1 Standards, 3 Efficiency, 4 Completeness and 6 Design run only in a second wave or when Mike asks for a full review: on 2026-10-22 they found mostly naming, citation and comment items that the fix pass and `/verify` catch. Step 3e says which confirmed findings need an RCA file.
+**Second wave:** only when the first wave or the outside review reports a CRITICAL or HIGH that Step 2d confirmed. It runs the remaining lenses in scope from the table below on the files involved, with those findings in SCOPE NOTES. A finding at MEDIUM or below is fixed and verified with tests, not re-reviewed. Lens 1 Standards, 4 Completeness and 6 Design run only in a second wave or when Mike asks for a full review: gate tests hold most of their rules, and they find mostly naming, citation and comment items. Lens 3 is in the first wave since 2026-12-03, because no other lens finds a frame cost. Step 3e says which confirmed findings need an RCA file.
 
 ### Which lenses run (their domains)
 
@@ -63,36 +65,36 @@ Decide from the Step 1 split, within the tier above. A lens in scope that the ti
 
 | Agent | Lens file | Runs when |
 |---|---|---|
-| 1 Standards | `lenses/1-standards.md` | C# or C++ in scope, or harness files (`.claude/**`, `CLAUDE.md`, `AGENTS.md`, `.ai/**`) |
-| 2 Engine compatibility | `lenses/2-engine-compat.md` | C# or C++ in scope, or changed text or tooling that states engine behaviour |
-| 3 Efficiency | `lenses/3-efficiency.md` | C# or C++ in scope, or a script under `tools/` or `.claude/hooks/` |
+| 1 Standards | `lenses/1-standards.md` | C# or C in scope, or harness files (`.claude/**`, `CLAUDE.md`, `AGENTS.md`, `.ai/**`) |
+| 2 Engine behaviour | `lenses/2-engine-compat.md` | C# or C, a UI prefab, or changed text or tooling that states engine behaviour |
+| 3 Runtime cost | `lenses/3-efficiency.md` | C#, C or a script in scope |
 | 4 Completeness | `lenses/4-completeness.md` | always |
-| 5 Data flow | `lenses/5-data-flow.md` | always; historically the most productive lens (no per-lens yield is measured yet) |
+| 5 Data flow | `lenses/5-data-flow.md` | always; with Tooling the most productive lens (`python tools/analyze_reviews.py --summary --no-plot` prints the yield of each) |
 | 6 Design & Elegance | `lenses/6-design.md` | always |
-| 7 XML & ModuleData | `lenses/7-xml.md` | any XML or XSLT in scope, repo or live install |
-| Tooling correctness | `lenses/tooling.md` | any script under `tools/` or `.claude/hooks/`, read-only ones included |
+| 7 XML & ModuleData | `lenses/7-xml.md` | any XML, XSLT, scene, prefab, mesh or sprite sheet in scope, repo or live install |
+| Tooling correctness | `lenses/tooling.md` | any script under `tools/` or `.claude/hooks/`, read-only ones included, and `tools/ingame_checks/*.toml` |
 
 ### Waves of four
 
-**At most four agents in flight.** Launch a wave, let every agent in it report, then launch the next. A subagent that hits the usage limit returns nothing, so a wave boundary caps what a limit can cost ([agent-teams.md](../../../docs/ai-includes/agent-teams.md) "Budget"; on 2026-09-18 a six-wide review lost three agents that way). Fill the first wave with the tier's lenses; a second wave, when the tier rule calls for one, takes the others in order. A later wave's prompts may carry the earlier waves' CRITICAL and HIGH findings, so the design lens does not polish code about to be restructured. There is no limit on the total, only on what is in flight.
+**At most four agents in flight.** Launch a wave, let every agent in it report, then launch the next. A subagent that hits the usage limit returns nothing, so a wave boundary caps what a limit can cost ([agent-teams.md](../../../docs/ai-includes/agent-teams.md) "Budget"; on 2026-09-18 a six-wide review lost three agents that way). Fill the first wave with the tier's lenses (a fifth starts when one of the four has reported); a second wave, when the tier rule calls for one, takes the others in order. A later wave's prompts may carry the earlier waves' CRITICAL and HIGH findings, so the design lens does not polish code about to be restructured.
 
 ### The spawn prompt
 
 ```
 Lens: Agent <N> <name>. Read .claude/skills/deep-review/lenses/<file> first; it is your whole task and its output format.
 FILES: <the Step 1 list for this lens; absolute paths for live-install files>
-SCOPE NOTES: <the change's intent; in shared files, which hunks are this change's; for Agents 4 and 5 the Step 1 callers outside the diff; earlier waves' CRITICAL/HIGH findings>
+SCOPE NOTES: <the change's intent; in shared files, which hunks are this change's; for Agents 4 and 5 the Step 1 callers outside the diff; for Agent 3 the cost the design stated; earlier waves' CRITICAL/HIGH findings>
 ```
 
 Add only what the lens cannot know. The agent definition already carries the operating-manual briefing and the read-only rules.
 
 **Brief with decisions and facts you read, never your own conclusions stated as facts.** Every lens inherits the premise in the brief, and a false one (an unchecked "nothing else changes") comes back repeated. Under "Deliberate choices" list only what the maintainer decided; put your own readings of the code in SCOPE NOTES as questions. When two lenses disagree on an engine or data fact, read the source yourself before you write either claim into code or a doc ([RCA](../../../docs/reviews/rca-arnor-elite-troops-2026-11-06.md) F8).
 
-**Triage ordering, spec before quality** (`docs/ai-includes/agent-teams.md` "Subagent review ordering"): resolve Agent 1, 2, 5 and 7 findings before acting on Agent 3 and 6 proposals. A standards violation can make quality feedback moot; don't optimise code that is about to be restructured.
+**Triage ordering, spec before quality** (`docs/ai-includes/agent-teams.md` "Subagent review ordering"): resolve Agent 1, 2, 5 and 7 findings, and Agent 3's HIGH and MEDIUM ones, before Agent 3's LOW ones and Agent 6's proposals. Don't optimise code that is about to be restructured.
 
-## Step 2b: Adversarial Escalation (conditional)
+## Step 2b: Adversarial escalation (only when lens 1 ran)
 
-**Only if Agent 1 reports a CRITICAL violation:** direct TaleWorlds sealed-type usage in a service class (ADR-007 breach), a Harmony patch that touches game state without an adapter, or an entry point over 150 lines that does business logic itself. Launch one additional `deep-reviewer` on only the offending files with `lenses/adversarial.md`.
+When lens 1 reports a CRITICAL that no gate test holds (a patch that changes game state without an adapter, decision logic inside an entry point), launch one `deep-reviewer` on those files with `lenses/adversarial.md`.
 
 ## Step 2c: Adaptive Expansion (always evaluate)
 
@@ -112,7 +114,7 @@ After every launched agent completes, compile their results into a single report
 
 ## Step 3e: Root Cause Analysis (a blocking gate before commit, for the findings named here)
 
-Write an RCA file when a confirmed finding (from any agent, or from the outside review if Step 0 ran) is CRITICAL or HIGH after Step 2d (Agent 7's CRITICAL counts), reached a player, or repeats a cause already recorded (grep `docs/reviews/rca-*.md` and `docs/reviews/lessons/`). Every other confirmed finding, MEDIUM or LOW, is fixed and proved by its tests and needs no RCA file; when it shows a systemic pattern it still gets its lessons entry below. The goal is to make the same category of bug impossible in future features.
+Write an RCA file when a confirmed finding (from any agent, or from the outside review if Step 0 ran) is CRITICAL or HIGH after Step 2d (Agent 7's CRITICAL counts), reached a player, or repeats a cause already recorded (grep `docs/reviews/rca-*.md` and `docs/reviews/lessons/`). Every other confirmed finding, MEDIUM or LOW, is fixed and proved by its tests and needs no RCA file; when it shows a systemic pattern it still gets its lessons entry below.
 
 The recurring failure is patching a symptom and never extracting the systemic lesson, so the same category of bug ships again. Severity decides whether an RCA file is written, never whether the lesson is recorded.
 
@@ -124,8 +126,6 @@ Then read `.claude/skills/deep-review/references/rca-format.md` before you write
 
 **Append the durable lesson to the master record.** For each systemic finding, also add an entry to the matching category file under `docs/reviews/lessons/`. Read `.claude/skills/deep-review/references/rca-format.md` "The lessons entry" before you write it.
 
-**A deferred finding needs an owner.** Every uppercase `FOLLOW-UP` line you write in an RCA cites an issue (`#<number>`) or says `no issue:` and why, or `python tools/lint_docs.py --fail-on-drift` and the commit hook fail (#984).
-
 **When an RCA file is required, it MUST exist BEFORE the closing commit.** The commit message should reference its path.
 
 If the RCA reveals a rule that's already documented but wasn't followed (scope gap or agent prompt missing the rule), update the rule file or agent prompt in a follow-up commit. Commit graph: review → fixes → RCA → preventive-rule update.
@@ -134,7 +134,7 @@ If the RCA reveals a rule that's already documented but wasn't followed (scope g
 
 A better way that the review found and left in a report is a better way nobody gets. When Agent 6 returns a KEEP proposal or Agent 3 an APPLY-scoped fix for the changed code (together, "proposals" below), the orchestrator applies it in this session. The reviewers never edit; you do.
 
-1. **After every lens, defects first.** Start only when all agents (Step 2b and 2c included) have reported: editing a file an agent is still reading invalidates its report. Resolve Agent 1, 2, 5 and 7 findings before any improvement, per the Step 2 triage order.
+1. **After every lens, defects first.** Start only when all agents (Step 2b and 2c included) have reported: editing a file an agent is still reading invalidates its report. Defects come before improvements, in the Step 2 triage order.
 2. **Changed code only** (Mike, 2026-09-18). A FOLLOW-UP proposal (pre-existing code the change did not modify) is never applied here; list it with its issue number, or with the reason none is filed.
 3. **Re-verify, then apply or account.** Re-read the source behind each proposal before applying it (`.claude/rules/evidence-over-claims.md` §A). Every proposal not applied goes under NOT APPLIED with its reason: disproved, breaks an ADR, a single-owner file (`IoC.cs`, `SubModule.cs`) held by another session, or Mike declined. No silent skips.
 4. **Behaviour-changing proposals: ask once.** Put every CHANGING proposal in one `AskUserQuestion` batch before applying any; PRESERVING ones need no question.
@@ -148,7 +148,6 @@ Then fill in the IMPROVEMENTS lists and the VERDICT in the Step 3 report. READY 
 
 - The review agents are READ-ONLY; they never edit. Code changes happen only in Step 4 (improvements) and the fix loop below (defects), both done by the orchestrator.
 - If any agent fails to launch (MCP issues, etc.), note it in the report and run the checks manually.
-- Engine signatures and behaviour come from the installed DLLs (`pwsh tools/taom-src.ps1 path <Type>` or ilspycmd). The dump at E:\Decompiled_Bannerlord\ can lag an engine bump; use it to browse, never as the authority.
 
 ## HIGH findings: no silent deferrals
 

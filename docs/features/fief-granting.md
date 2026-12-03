@@ -163,7 +163,7 @@ it only reads. The rules the recorder applies each mirror one engine site and li
 `FiefSiegeCaptureRules`, one method per site, so each can be tested on bare engine objects.
 
 **Which battles, which parties.** The recorder mirrors the battle-type gate that actually transfers
-ownership, `KingdomManager.SiegeCompleted` (`KingdomManager.cs:238-240`): an attacker victory in an
+ownership, `KingdomManager.SiegeCompleted` (`KingdomManager.cs:243`): an attacker victory in an
 assault (`IsSiegeAssault`), or a defender victory in a sally-out (`IsSallyOut`, `IsBlockadeSallyOut`,
 where the garrison fights as attacker and the besiegers are the defender side). It deliberately does
 NOT mirror vanilla's loot handler, which also counts `SiegeOutside`: a relief battle outside the walls
@@ -184,7 +184,10 @@ sides. The siege also finalizes before the owner changes: `KingdomManager.SiegeC
 which raises `OnSiegeEventEnded` (`SiegeEvent.cs:889`), and only then `ApplyBySiege` runs
 (`KingdomManager.cs:260`). A relief-joined assault therefore reaches `SiegeCompleted` as
 `SiegeOutside` and returns at its type gate (`:243`); this was read on the `KingdomManager` path only.
-TAOM fits both: `FiefSiegeCaptureRules.cs:22-28` returns `None` for `SiegeOutside`, and
+TAOM fits both: `FiefSiegeCaptureRules.SideThatCapturesOnVictory` returns `None` for `SiegeOutside` and,
+since 2026-12-02, for every relief battle (`SiegeOutsideEventComponent`), also when its type reads
+`SallyOut` because the garrison joined. Until then the besiegers' win in such a battle left a record for
+a fort that nobody took. The war ledger's siege lines use the same rule. And
 `SiegeDefenseBehavior.cs` listens to the siege event's start and end (`:37-38`, `:59-68`), not to the
 map event's type.
 
@@ -543,6 +546,9 @@ covered by `SettingsFingerprint`.
 
 ## Changelog
 
+- 2026-12-02: #1688. A relief battle that the garrison joined writes no participation record any more when the
+  besiegers win it: the fort does not change hands, so nothing cleared the record. Its type reads `SallyOut`
+  or `Siege`, so the rule reads the battle's component. The war ledger uses the same rule.
 - 2026-11-15: #1346. In co-op, a host's TAOM fief election reaches every client and players vote on it;
   Patch70 runs before BannerlordCoop's own `AddDecision` prefix.
 - 2026-10-23: #866. The fief-vote ballot shows each candidate clan's fortification count with a hover

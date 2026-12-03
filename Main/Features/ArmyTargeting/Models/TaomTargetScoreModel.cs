@@ -1,3 +1,4 @@
+using TAOM.Features.ArmyTargeting.Ladder;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.GameComponents;
 using TaleWorlds.CampaignSystem.Party;
@@ -7,27 +8,16 @@ namespace TAOM.Features.ArmyTargeting.Models;
 
 public class TaomTargetScoreModel : DefaultTargetScoreCalculatingModel
 {
-    private readonly IArmyTargetingService _service;
-    private readonly ITargetScoreContextFactory _contextFactory;
+    private readonly ITargetScorer _scorer;
+    private readonly VanillaTargetScore _vanilla;
 
-    public TaomTargetScoreModel(IArmyTargetingService service, ITargetScoreContextFactory contextFactory)
+    public TaomTargetScoreModel(ITargetScorer scorer)
     {
-        _service = service;
-        _contextFactory = contextFactory;
+        _scorer = scorer;
+        _vanilla = base.GetTargetScoreForFaction;
     }
 
     public override float GetTargetScoreForFaction(
-        Settlement targetSettlement, Army.ArmyTypes missionType,
-        MobileParty mobileParty, float ourStrength)
-    {
-        // gamemodels.md rule 4: boundary conversion plus a direct delegate, no branching. The
-        // sealed-type extraction and the mission mapping live in ITargetScoreContextFactory.
-        //
-        // Faction identity comes from MapFaction.StringId, never Culture.StringId: empire_s
-        // (Mordor), empire_w (GONDOR) and empire (Dunland) all share culture "empire", so culture
-        // cannot tell them apart.
-        var context = _contextFactory.Create(targetSettlement, missionType, mobileParty, ourStrength);
-        context.BaseScore = base.GetTargetScoreForFaction(targetSettlement, missionType, mobileParty, context.EffectiveStrength);
-        return _service.ApplyTargetScoreModifiers(context);
-    }
+        Settlement targetSettlement, Army.ArmyTypes missionType, MobileParty mobileParty, float ourStrength) =>
+        _scorer.Score(_vanilla, targetSettlement, missionType, mobileParty, ourStrength);
 }

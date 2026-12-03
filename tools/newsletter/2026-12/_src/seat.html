@@ -1,0 +1,55 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><meta name="width" content="1200">
+<link rel="stylesheet" href="_base.css">
+<style>
+#card { width: 1200px; }
+.shot { aspect-ratio: 16/8; margin-bottom: 18px; }
+.cols { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.box h3 { font-size: 26px; margin-bottom: 10px; }
+.k { display: grid; grid-template-columns: 210px 1fr; gap: 10px; align-items: center; margin: 9px 0; font-size: 22px; line-height: 1.25; }
+kbd { display: inline-block; font-family: 'Cinzel', serif; font-size: 16px; font-weight: 700; color: #1a140d;
+      background: linear-gradient(180deg, #f0d68f, #b9944a); border-radius: 4px; padding: 5px 9px; margin: 2px 3px 2px 0;
+      box-shadow: 0 2px 0 #6e5428; white-space: nowrap; }
+kbd.m { font-family: Consolas, monospace; font-size: 22px; padding: 1px 12px; }
+.wide { grid-column: 1 / span 2; }
+.feat { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.feat .f { background: rgba(0,0,0,.3); border: 1px solid rgba(217,180,95,.35); border-radius: 5px; padding: 12px; }
+.feat .f b { display: block; font-family: 'Cinzel', serif; font-size: 20px; margin-bottom: 4px; }
+.feat .f span { font-size: 20px; line-height: 1.25; }
+</style></head>
+<body><div id="card">
+  <div class="kicker">The Seat of Seeing · in the next build</div>
+  <h1>Command From Above</h1>
+  <div class="sub">Press Q in battle. The view lifts off your hero, and the whole army answers your mouse.</div>
+  <div class="rule"></div>
+  <div class="photo shot"><img src="assets/g_bt_seat.jpg" style="object-position:50% 40%"><div class="cap">The Seat of Seeing<small>a test battle, 1 December</small></div></div>
+  <div class="cols">
+    <div class="box"><h3>The mouse</h3>
+      <div class="k"><span><kbd>Left click</kbd></span><span>Select a company</span></div>
+      <div class="k"><span><kbd>Left drag</kbd></span><span>Box-select every company inside</span></div>
+      <div class="k"><span><kbd>Right click</kbd></span><span>Move, or charge the enemy under the cursor</span></div>
+      <div class="k"><span><kbd>Right drag</kbd></span><span>Draw a battle line</span></div>
+      <div class="k"><span><kbd>Shift</kbd>+ click</span><span>Add to the selection, or queue an order</span></div>
+      <div class="k"><span>Double-click a card</span><span>Fly the view to that company</span></div>
+    </div>
+    <div class="box"><h3>The keys</h3>
+      <div class="k"><span><kbd>Q</kbd></span><span>Take the Seat, and leave it</span></div>
+      <div class="k"><span><kbd>Ctrl</kbd>+<kbd>1</kbd> to <kbd>8</kbd></span><span>Move the selected soldiers into that company</span></div>
+      <div class="k"><span>hold <kbd>Space</kbd></span><span>Show every company's road</span></div>
+      <div class="k"><span>hold <kbd class="m">;</kbd></span><span><b>Ride to Ruin:</b> march, and charge anything near the road</span></div>
+      <div class="k"><span>hold <kbd class="m">'</kbd></span><span><b>Keep Watch:</b> hold a point, charge whoever comes within 40 m</span></div>
+      <div class="k"><span><kbd>PgUp</kbd> <kbd>PgDn</kbd> <kbd>Home</kbd></span><span>Faster, slower, pause (¼× to 10×)</span></div>
+    </div>
+  </div>
+  <div class="box" style="margin-top:16px"><h3>What you see</h3>
+    <div class="feat">
+      <div class="f"><b>Company cards</b><span>Men, strength, morale and arrows for each company, along the bottom</span></div>
+      <div class="f"><b>Paths of the Host</b><span>Green arrows show where a company marches, red where it charges</span></div>
+      <div class="f"><b>Range arcs</b><span>Selected archers show how far they reach, farther from high ground</span></div>
+      <div class="f"><b>Ember outline</b><span>The enemy under your cursor glows: that is who a right click attacks</span></div>
+      <div class="f"><b>Keep the Shape</b><span>A circle, square or column keeps its shape when you move it</span></div>
+      <div class="f"><b>Time buttons</b><span>Slower, pause and faster, at the top of the screen</span></div>
+    </div>
+  </div>
+  <div class="note">Single-player battles. In co-op, Q still gives you the camera. The Seat and stance keys can be changed under Keybindings. Each part can be switched off in Mod Options.</div>
+</div></body></html>

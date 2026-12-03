@@ -63,6 +63,8 @@ Hooks (2)    (2 - Recruitment + Party VM)
 
 ## Phantom-Wounded Display Fix (2026-06-07)
 
+> **History.** Since 2026-07-11 the weight sits on the party size limit and the member count is the engine's own (see "IMPLEMENTED 2026-07-11" below), so the four display postfixes of this section are gone. `GetWeightedHealthAndWounded` stays for the count diagnostic only.
+
 ### The bug
 
 A brand-new campaign showed the player party as **"62 troops / 16 wounded"** with no battle fought. The wounds were **phantom**. The party genuinely had **46 soldiers, 0 wounded**, that *weighed* 62 toward the 23 cap because some were weight-≥2 troops.
@@ -98,7 +100,7 @@ All four run for **every** party (the `NumberOfAllMembers` weighting is not main
 
 ### Performance
 
-`GetWeightedHealthAndWounded` walks the roster (allocation-free — no intermediate collection) and caches the result per party in a `ConditionalWeakTable<PartyBase, box>` keyed by `MemberRoster.VersionNo`. The weak table is reference-keyed (no `GetHashCode` collisions) and auto-evicts on party GC (no unbounded growth — unlike the `Dictionary<int,...>` caches in the count hooks). `VersionNo` is decompile-verified to bump on wound/heal (`TroopRoster.AddToCountsAtIndex` → `UpdateVersion()` when `woundedCountChange != 0`), so the cached wounded count is never stale after a battle.
+`GetWeightedHealthAndWounded` walks the roster with no intermediate collection. Its one caller is the TEMPORARY count diagnostic (`TroopCountDiagnosticsBehavior`), once for each opened party screen, so #1694 removed the per-party cache it had: the cache served no repeated read, and it published the version before the values.
 
 RCA: [`docs/reviews/rca-troopweight-phantom-wounded-2026-06-07.md`](../reviews/rca-troopweight-phantom-wounded-2026-06-07.md).
 
@@ -511,10 +513,6 @@ the same position. Nobody has written down which. The evil party-size cap of 202
 the opposing-bonus question for Mordor, Isengard, Dol Guldur and Gundabad by accepting it; it does not
 answer this one.
 
-## Main-roster loss diagnostic (TEMPORARY, 2026-10-17)
-
-A player lost about 60 non-hero troops from the main party right after buying Elite Emissary troops, and no TAOM path found removes a whole roster at once. Until it is root-caused, two observe-only prefixes (`Patch_MainRosterLossDiag`, on `TroopRoster.AddToCountsAtIndex` and `TroopRoster.SetElementNumber`) write one DEBUG line per removal of non-hero troops from the main party roster to `Logs/taom_debug_<timestamp>.log`: `[RosterLoss] tick=N -K troop (row A -> B, regulars X -> Y) via <caller chain>`. `tick=` is `Campaign.CurrentTickCount`, so within one load, lines with the same value belong to one map frame, one party-screen session or one mission (the counter is not saved and restarts at 0 on every load). There is no toggle and no MCM switch, and nothing changes a roster. The read guide, the thread and PatchShield notes and the removal checklist are in [the registry entry](../reference/harmony-patch-registry.md#patch_mainrosterlossdiag).
-
 ## Configuration
 
 ### Config File: `Main/_Module/ModuleData/TroopWeights/troop_weights.xml`
@@ -537,15 +535,15 @@ Simple XML format with one element per weighted troop. Any troop not listed defa
 
 > **Note (2026-05-14):** `cave_troll`'s weight-4.0 row sits inside a comment block in `troop_weights.xml` (WIP: see CHANGELOG "Phase 9c: Disable troll content in-place"), so it is NOT one of the live rows counted below. Re-enable by uncommenting.
 
-**214 live rows** (re-measured 2026-11-24, with the two Ironpass chariot troops at 3.0; 212 on 2026-11-23, after the Isengard numbers pass removed 12 rows; the 133 the older tables carried had already drifted to 160 on trunk), measured rather than estimated:
+**214 live rows** (re-measured 2026-11-24, with the two Ironpass chariot troops at 3.0; `ironpass_ram_chariot` (level 36) got its own row on 2026-11-30 at 2.0 and `rhun_khamul_black_chariot` (level 46) one at 3.0, and a re-count of the file that day, comments left out, gave 217 rows: 126 at 2.0, 82 at 3.0, 7 at 4.0, one at 12.0 and one at 20.0, so the table below is the 2026-11-24 measure plus those two rows; 212 on 2026-11-23, after the Isengard numbers pass removed 12 rows; the 133 the older tables carried had already drifted to 160 on trunk), measured rather than estimated:
 
 | Weight | Count | Troop ids |
 |--------|-------|-----------|
 | 20.0 | 1 | `harad_mumakil_rider` |
 | 12.0 | 1 | `harad_elephant_rider` |
-| 4.0 | 6 | `hill_troll`, `taom_spider_creature`, `taom_spider_rider_brown`, `taom_spider_rider_pale` (the three Spider Rider rungs, #616), `goblin_spider_rider`, `goblin_spider_lord` (`cave_troll` would be one more, but is commented out) |
-| 3.0 | 81 | Every other listed troop at level 41 or above (the two Ironpass chariot troops, `ironpass_war_chariot` and `ironpass_steel_chariot`, among them): the Rivendell and Lindon Gondolin lines (5 each) and Mirkwood palace guard + Thingol's heir (2) at level 51, and at level 41 to 46 the Imladris, Lindon and Mirkwood elites, the Erebor/Iron Hills royal wardens and nobles' tips, `ironpass_ram_marshal`, Khamûl's shadow and veiled lines, the Black Númenórean knight/warden/marksman and temple tips, `orthanc_bodyguard`, `battlemaster_of_the_first_age` |
-| 2.0 | 125 | Every other listed troop below level 41: the lower Imladris/Lindon/Mirkwood elves, warg riders (every culture but Isengard), the Black Númenórean initiate to veteran rungs, Dol Guldur uruk black guard, Mordor elite captains, the Orthanc warden and Nazg-hai (level 36), the lower Erebor/Iron Hills nobles, Ironpass ram cavalry rungs, Gundabad elites, `gondor_pg_vet_cavalry`, the Hired copies of 2.0 troops, the level 31 Dual Wield troops but Isengard's, and every level 31 to 36 troop of the evil and dwarf cultures (the 2026-11-15 sweep), except Isengard at level 31. Isengard counts as one man per troop up to level 31 since 2026-11-23 ([faction-balance.md](faction-balance.md) "Isengard's numbers") |
+| 4.0 | 7 | `hill_troll`, `gundabad_mountain_troll`, `taom_spider_creature`, `taom_spider_rider_brown`, `taom_spider_rider_pale` (the three Spider Rider rungs, #616), `goblin_spider_rider`, `goblin_spider_lord` (`cave_troll` would be one more, but is commented out) |
+| 3.0 | 82 | Every other listed troop at level 41 or above (the two Ironpass chariot troops, `ironpass_war_chariot` and `ironpass_steel_chariot`, and Khamûl's Black Chariot, `rhun_khamul_black_chariot`, among them): the Rivendell and Lindon Gondolin lines (5 each) and Mirkwood palace guard + Thingol's heir (2) at level 51, and at level 41 to 46 the Imladris, Lindon and Mirkwood elites, the Erebor/Iron Hills royal wardens and nobles' tips, `ironpass_ram_marshal`, Khamûl's shadow and veiled lines, the Black Númenórean knight/warden/marksman and temple tips, `orthanc_bodyguard`, `battlemaster_of_the_first_age` |
+| 2.0 | 126 | Every other listed troop below level 41: the lower Imladris/Lindon/Mirkwood elves, warg riders (every culture but Isengard), the Black Númenórean initiate to veteran rungs, Dol Guldur uruk black guard, Mordor elite captains, the Orthanc warden and Nazg-hai (level 36), the lower Erebor/Iron Hills nobles, Ironpass ram cavalry rungs (the Ram Chariot, `ironpass_ram_chariot`, included), Gundabad elites, `gondor_pg_vet_cavalry`, the Hired copies of 2.0 troops, the level 31 Dual Wield troops but Isengard's, and every level 31 to 36 troop of the evil and dwarf cultures (the 2026-11-15 sweep), except Isengard at level 31. Isengard counts as one man per troop up to level 31 since 2026-11-23 ([faction-balance.md](faction-balance.md) "Isengard's numbers") |
 | 1.0 | default | Every unlisted troop, stated in the file's own header comment, and there is no other default anywhere |
 
 **The level rule (#585, 2026-09-13).** A listed troop at level 41 or above pays 3.0 and a listed troop
@@ -567,7 +565,8 @@ found three kinds. The level 26 Imladris and Mithlond Infantry now match their B
 their original. The Dual Wield troops (module `DualWield`, its TAOM troop set, defined outside this repo, rows kept here because the
 service reads only this file) follow the level rule and never sit below the troop they upgrade from. The evil and dwarf
 trees' level 31 to 36 troops now pay 2.0. `TroopWeightCoverageTests` pins all of it and fails on any upgrade that lowers
-the weight. Left open: Gondor, Rohan, Rhun, Harad and Dunland carry no weights even at level 41+ (design call), and the
+the weight. Left open: Gondor, Rohan, Rhun, Harad and Dunland carry no weights even at level 41+ (design call; the one exception
+is Khamûl's Black Chariot at 3.0, 2026-11-30), and the
 Rivendell block comment says "level 21 to 36 (2.0)" while the Lothlorien one says "listed from level 31".
 
 <!-- measured: python -c "import xml.etree.ElementTree as ET,collections;r=ET.parse('Main/_Module/ModuleData/TroopWeights/troop_weights.xml').getroot();d=collections.defaultdict(list);[d[x.get('weight')].append(x.get('id')) for x in r.findall('.//TroopWeight')];print({k:len(v) for k,v in d.items()})" 2026-10-06 -->
@@ -631,7 +630,7 @@ that moves the anchors fails there.
 | `Main/Features/TroopWeight/Hooks/TroopWeightTransferHook.cs` | The party screen hook: records each side's own-limit verdict at screen open, and Transfer All's weighted member budget (#1430) |
 | `Main/Features/TroopWeight/PartyScreenOwnLimits.cs` | Per-screen own-limit verdicts, a `ConditionalWeakTable` keyed by the `PartyScreenLogic` (#1430) |
 | `Main/Features/TroopWeight/TroopTransferPlanning.cs` | **Pure** `WeightedFillBudget`: how many troops fit the free weighted slots, row by row (#1430) |
-| `Main/Features/TroopWeight/Diagnostics/` | TEMPORARY diagnostics: the special-currency count diagnostic (separate investigation) and the main-roster loss diagnostic (`MainRosterLossDiagnostics` plus the two `TroopRoster_*_Patch` prefixes) |
+| `Main/Features/TroopWeight/Diagnostics/` | TEMPORARY: the special-currency count diagnostic (separate investigation) |
 | `Main/_Module/ModuleData/TroopWeights/troop_weights.xml` | Weight definitions, **212 live rows: 125 at 2.0, 79 at 3.0, six at 4.0, one at 12.0, one at 20.0.** A raw grep returns one more because a `cave_troll` row sits inside a comment block. Unlisted troops weigh 1.0 <!-- measured: python -c "import xml.etree.ElementTree as ET,collections;r=ET.parse('Main/_Module/ModuleData/TroopWeights/troop_weights.xml').getroot();w=[x.get('weight') for x in r.findall('.//TroopWeight')];print(len(w),sorted(collections.Counter(w).items()))" 2026-11-23 --> |
 | `Main/_Module/ModuleData/taom_module_strings.xml` | `{=taom_troop_weight_size}` (enforcement label, no longer rendered) + `{=taom_troop_weight_tag}` (row `×N` tag) |
 | `Main/Features/TaomSettings.cs` | MCM toggle (`EnableTroopWeight`), the new-campaign default; `TroopWeightSettingsProvider` puts the campaign's choice first |
@@ -658,7 +657,6 @@ that moves the anchors fails there.
 - `TroopTransferPlanningTests.cs`: the pure weighted fill: whole rows, the clamped row, ineligible rows skipped, float noise, bad weights, no room (0, which vanilla reads as "move everything", as it does for a full party) and some room with a too-heavy first troop (1)
 - `PartyScreenOwnLimitsTests.cs`: the verdict per side, a second `Initialize` replaces it, two screens never share one, and an unrecorded screen has none
 - `TransferAllPatchTests.cs`: the Transfer All rewrite on the installed v1.5.7 IL (one budget call, the moved labels, no anchors leaves the method unchanged, one warning across re-patches) and the header guard's and main-side tint's source
-- `MainRosterLossDiagnosticsTests.cs`: the TEMPORARY main-roster loss line formatter, caller-chain filter and `SubModule.cs` wiring
 
 ## How to Add a New Weighted Troop
 
@@ -678,7 +676,7 @@ Weight values are continuous floats — any positive value works. Common tiers:
 ## Performance
 
 - **Troop weight lookup:** `Dictionary<string, float>` eagerly populated at startup — O(1) per troop, no lazy caching or writes on hot path
-- **Per-party caches:** two `ConditionalWeakTable<PartyBase, …>` on the service, `_healthCache` (weighted healthy/wounded, keyed on `MemberRoster.VersionNo`) and `_lastBaseLimit` (the pre-deflation true base). Reference-keyed, so no `GetHashCode()` collisions, and they GC-evict with the party so they cannot grow unbounded. `ConditionalWeakTable` is internally synchronised, which matters because these are read from UI refresh paths, not only the campaign tick.
+- **Per-party cache:** one `ConditionalWeakTable<PartyBase, …>` on the service, `_lastBaseLimit` (the pre-deflation true base). Reference-keyed, so no `GetHashCode()` collisions, and an entry goes with its party, so it cannot grow unbounded. `ConditionalWeakTable` is internally synchronised, which matters because it is read from UI refresh paths, not only the campaign tick.
 - **Display cost:** the five display postfixes run on UI refresh (party-screen open / transfer, clan-screen open, recruitment refresh, tooltip hover), not per campaign tick, and each does one roster walk plus a `PartySizeLimit` read that the engine itself caches by roster version.
 - **Nothing patches a count getter any more.** `PartyBase.NumberOfAllMembers` / `NumberOfRegularMembers` have been unpatched since 2026-07-11. Historical note for anyone tempted to reintroduce one: `TroopRoster.TotalManCount` / `TotalHealthyCount` fire for every roster in the game (prisoners, garrisons, temp rosters), and patching them caused IndexOutOfRange on partially-initialised rosters during load (2026-03-26, issue #45).
 

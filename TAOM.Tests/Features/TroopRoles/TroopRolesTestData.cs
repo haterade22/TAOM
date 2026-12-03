@@ -1,3 +1,6 @@
+using System.Collections.Generic;
+using System.Linq;
+using System.Reflection;
 using NSubstitute;
 using TAOM.Core.Domain;
 using TAOM.Features.TroopRoles;
@@ -9,6 +12,10 @@ internal static class TroopRolesTestData
 {
     internal const int TrollRaceId = 7;
     internal const int HumanRaceId = 0;
+
+    /// <summary>The role effects (#1690) a trait set can name, found by the type of their rows, so a new one needs no line in a test.</summary>
+    internal static readonly IReadOnlyList<PropertyInfo> EffectRows =
+        typeof(TraitSet).GetProperties().Where(p => p.PropertyType == typeof(StackRow) || p.PropertyType == typeof(StunRow) || p.PropertyType == typeof(WheelsRow)).ToList();
 
     internal static IRaceManager RaceManager(params (string Name, int Id)[] races)
     {

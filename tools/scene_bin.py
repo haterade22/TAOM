@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Read a Bannerlord scene's `navmesh.bin` and `terrain.bin`. Read only; nothing here writes a scene.
+"""Read a Bannerlord scene's `navmesh.bin` and `terrain.bin`, and change the group ids and levels of faces (`regroup`). Nothing here writes a file.
 
 The layouts, what was measured where, and which fields are still unknown are in
 docs/reference/scene-binary-formats.md. Sources: the engine's own navmesh reader (v1.5.7
@@ -40,8 +40,8 @@ def _unpack(fmt: str, data: bytes, at: int) -> tuple:
 
 
 def _read_block(data: bytes, at: int, what: str) -> bytes:
-    """One packed block: u64 3, u64 unpacked size, u64 block size (this header included), u64 0, 8 bytes
-    not understood, then a single LZ4 block. `navmesh.bin` and every part of `terrain.bin` use it."""
+    """One packed block: u64 compressor type (3), u64 unpacked size, u64 block size (this header included), 16 bytes that
+    the packing program leaves there, then a single LZ4 block. `navmesh.bin` and every part of `terrain.bin` use it."""
     version, raw_size, block_size = _unpack("<3Q", data, at)
     if version != 3:
         raise SceneBinError(f"{what}: block version {version}, this reader knows 3")
@@ -60,6 +60,8 @@ def _read_block(data: bytes, at: int, what: str) -> bytes:
 
 
 # ---------------------------------------------------------------- navmesh.bin
+
+EDGE_SIZES = {b"NMG8": 20, b"NMG9": 24}
 
 @dataclass(frozen=True)
 class Face:
@@ -89,41 +91,90 @@ class Island:
 
 
 def read_navmesh(data: bytes) -> Navmesh:
-    """The NMG9 mesh of a `navmesh.bin`. The face record follows the engine's parser: a record version
+    """The NMG8 or NMG9 mesh of a `navmesh.bin`. The face record follows the engine's parser: a record version
     decides whether the byte field (version 2) and the group id (version 1 or 2) are present."""
     if data[:4] != b"RNM1":
         if len(data) >= 4 and _unpack("<I", data, 0)[0] == 100:
             raise SceneBinError("navmesh.bin is the older unpacked form (first word 100); this reader knows RNM1 only")
         raise SceneBinError(f"navmesh.bin: container is {data[:4]!r}, not RNM1")
+    return _read_mesh(_read_block(data, 8, "navmesh.bin"))
+
+
+def read_navmesh_prefab(data: bytes) -> Navmesh:
+    """The mesh of a `NavMeshPrefabs/*.bin`: a u32 size, then the same body as a `navmesh.bin`, not packed."""
+    (size,) = _unpack("<I", data, 0)
+    if size != len(data) - 4:
+        raise SceneBinError(f"navmesh prefab: the header says {size} bytes, the file holds {len(data) - 4}")
+    return _read_mesh(data[4:], "navmesh prefab")
+
+
+def _pack(raw: bytes) -> bytes:
+    """The LZ4 block of the Modding Kit: high compression, level 12 (the same bytes as in every scene file tried, 2026-12-02)."""
+    import lz4.block
+    return lz4.block.compress(raw, mode="high_compression", compression=12, store_size=False)
+
+
+def regroup(data: bytes, new: dict, flags: dict | None = None) -> bytes:
+    """A `navmesh.bin` with the faces `new` {index: group id} repainted, those in `flags` {index: level mask} moved to other
+    levels, and everything else as it was.
+
+    The values are put into the unpacked body in place, so unknown fields stay. The header's last 16 bytes stay too: they are no checksum
+    (docs/reference/scene-binary-formats.md). A file that does not pack back to its own bytes is refused."""
+    read_navmesh(data)
     raw = _read_block(data, 8, "navmesh.bin")
-    if raw[:4] != b"NMG9":
-        raise SceneBinError(f"navmesh.bin: body is {raw[:4]!r}, this reader knows NMG9")
+    if _unpack("<I", data, 4)[0] != len(data) - 8 or _unpack("<Q", data, 24)[0] != len(data) - 8 or _pack(raw) != data[8 + BLOCK_HEADER:]:
+        raise SceneBinError("navmesh.bin is not packed as the Modding Kit packs it, so it is not rewritten")
+    places: list = []
+    _read_mesh(raw, group_at=places)
+    body = bytearray(raw)
+    for values, behind in ((new, 0), (flags or {}, 8)):   # the group id, an unknown field, the level mask
+        for index, value in values.items():
+            if not 0 <= index < len(places) or places[index] is None:
+                raise SceneBinError(f"navmesh.bin: face {index} of {len(places)} has no group id to change")
+            struct.pack_into("<i", body, places[index] + behind, value)
+    packed = _pack(bytes(body))
+    size = BLOCK_HEADER + len(packed)
+    return data[:4] + struct.pack("<I", size) + data[8:24] + struct.pack("<Q", size) + data[32:8 + BLOCK_HEADER] + packed
+
+
+def level_masks(root) -> dict:
+    """Level name -> its bit in a face's flags. The scene's own list gives it; only a list without masks counts by place."""
+    return {level.get("name"): int(level.get("mask") or 1 << place) for place, level in enumerate(root.findall("./levels/level"))}
+
+
+def _read_mesh(raw: bytes, what: str = "navmesh.bin", group_at: list | None = None) -> Navmesh:
+    """The mesh of an unpacked body; `group_at` takes the offset of each face's group id, or None for a record without one."""
+    edge_size = EDGE_SIZES.get(raw[:4])
+    if edge_size is None:
+        raise SceneBinError(f"{what}: body is {raw[:4]!r}, this reader knows {', '.join(k.decode() for k in EDGE_SIZES)}")
     at = 4
     (vertex_count,) = _unpack("<I", raw, at)
     flat = _unpack(f"<{vertex_count * 3}f", raw, at + 4)
     vertices = [flat[i:i + 3] for i in range(0, len(flat), 3)]
     at += 4 + vertex_count * 12
     (edge_count,) = _unpack("<I", raw, at)
-    at += 4 + edge_count * 24
+    at += 4 + edge_count * edge_size
     (face_count,) = _unpack("<I", raw, at)
     at += 4
     faces = []
     for index in range(face_count):
         (n,) = _unpack("<I", raw, at)
         if not 3 <= n <= 4:
-            raise SceneBinError(f"navmesh.bin: face {index} has {n} vertices")
+            raise SceneBinError(f"{what}: face {index} has {n} vertices")
         ids = _unpack(f"<{2 * n}I", raw, at + 4)
         at += 4 + 8 * n
         if max(ids[:n]) >= vertex_count:
-            raise SceneBinError(f"navmesh.bin: face {index} names vertex {max(ids[:n])} of {vertex_count}")
+            raise SceneBinError(f"{what}: face {index} names vertex {max(ids[:n])} of {vertex_count}")
         if max(ids[n:]) >= edge_count:
-            raise SceneBinError(f"navmesh.bin: face {index} names edge {max(ids[n:])} of {edge_count}")
+            raise SceneBinError(f"{what}: face {index} names edge {max(ids[n:])} of {edge_count}")
         (version,) = _unpack("<i", raw, at)
         at += 4
         b = group = 0
         if version >= 2:
             (b,) = _unpack("<i", raw, at)
             at += 4
+        if group_at is not None:
+            group_at.append(at if version >= 1 else None)
         if version >= 1:
             (group,) = _unpack("<i", raw, at)
             at += 4

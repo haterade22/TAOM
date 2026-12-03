@@ -78,6 +78,7 @@ internal sealed partial class CommandTrialWorld
     public void ChargeAll()
     {
         Note("charge-all");
+        SlowOrder(true);
         ChargeOrders++;
         if (float.IsNaN(_crewChargedAt))
             _crewChargedAt = Time;

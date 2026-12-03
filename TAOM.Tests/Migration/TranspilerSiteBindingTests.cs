@@ -11,8 +11,10 @@ using TAOM.Features.BannerColorPersistence.Hooks;
 using TAOM.Features.CastleRecruitment.Hooks;
 using TAOM.Features.CharacterSelection.Patches;
 using TAOM.Features.Enlistment.Hooks;
+using TAOM.Features.GarrisonStrength.Hooks;
 using TAOM.Features.PartyIconScale;
 using TAOM.Features.PartyIconScale.Hooks;
+using TAOM.Features.SiegeClock.Hooks;
 
 namespace TAOM.Tests.Migration;
 
@@ -121,6 +123,26 @@ public class TranspilerSiteBindingTests
     [TestMethod]
     [TestCategory("RequiresGameIL")]
     [TestCategory("BindingVerification")]
+    public void PartyIconScale_PackAnimalSite_StillResolves_InInstalledEngine()
+    {
+        if (!_gameLoaded) Assert.Inconclusive("Game assemblies unavailable.");
+
+        var target = Patch53_PartyIconScalePackAnimal.TargetMethod();
+        Assert.IsNotNull(target, "MobilePartyVisual.AddMountToPartyIcon did not resolve.");
+
+        var il = PatchProcessor.GetOriginalInstructions(target!).ToList();
+        var logger = Substitute.For<IModLogger>();
+        var getScale = AccessTools.Method(typeof(PartyIconScaleConfig), nameof(PartyIconScaleConfig.GetScale));
+
+        var rewritten = PartyIconScaleTranspiler.RewritePackAnimalSite(il, getScale, logger);
+
+        logger.DidNotReceive().LogWarning(Arg.Any<string>());
+        Assert.AreEqual(1, rewritten.Count(i => Equals(i.operand, getScale)));
+    }
+
+    [TestMethod]
+    [TestCategory("RequiresGameIL")]
+    [TestCategory("BindingVerification")]
     public void CastleRecruitment_AiHourlyTickGate_StillResolves_InInstalledEngine()
     {
         if (!_gameLoaded) Assert.Inconclusive("Game assemblies unavailable.");
@@ -139,6 +161,73 @@ public class TranspilerSiteBindingTests
         var toggle = AccessTools.Method(typeof(CastleAiToggle), nameof(CastleAiToggle.IsExcludedFromRecruitScoring));
         Assert.AreEqual(1, rewritten.Count(ci => ci.operand is MethodInfo mi && mi == toggle),
             "Expected exactly one IsCastle gate to be swapped for CastleAiToggle.IsExcludedFromRecruitScoring.");
+    }
+
+    [TestMethod]
+    [TestCategory("RequiresGameIL")]
+    [TestCategory("BindingVerification")]
+    public void AssaultClock_SwapsBothSites_InInstalledEngine()
+    {
+        if (!_gameLoaded) Assert.Inconclusive("Game assemblies unavailable.");
+
+        var target = BesiegerCamp_StartingAssaultOnBesiegedSettlementIsLogical_Patch.TargetMethod();
+        Assert.IsNotNull(target, "BesiegerCamp.StartingAssaultOnBesiegedSettlementIsLogical did not resolve. The siege clock is silently off.");
+
+        var il = PatchProcessor.GetOriginalInstructions((MethodBase)target!).ToList();
+        var logger = Substitute.For<IModLogger>();
+        var saved = SelfDisables.Ledger;
+        SelfDisables.Ledger = new SelfDisableLedger();
+        try
+        {
+            var rewritten = AssaultClockTranspiler.SwapClockStart(il, logger);
+
+            logger.DidNotReceive().LogWarning(Arg.Any<string>());
+            AssertNothingReported(SelfDisables.Ledger.Take());
+            var hook = AccessTools.Method(typeof(AssaultClockHook), nameof(AssaultClockHook.ClockStart));
+            var getter = AccessTools.PropertyGetter(typeof(TaleWorlds.CampaignSystem.Siege.SiegeEvent), nameof(TaleWorlds.CampaignSystem.Siege.SiegeEvent.SiegeStartTime));
+            Assert.AreEqual(2, rewritten.Count(ci => ci.operand is MethodInfo mi && mi == hook), "both sites call the hook");
+            Assert.AreEqual(0, rewritten.Count(ci => ci.operand is MethodInfo mi && mi == getter), "no getter call is left");
+            var storm = AccessTools.Method(typeof(AssaultClockHook), nameof(AssaultClockHook.StormAdvantage));
+            Assert.AreEqual(1, rewritten.Count(ci => ci.operand is MethodInfo mi && mi == storm), "the one advantage call goes through the hook");
+            Assert.AreEqual(0, rewritten.Count(ci => ci.operand is MethodInfo { Name: "GetSettlementAdvantage" }), "no direct advantage call is left");
+            Assert.AreEqual(il.Count, rewritten.Count, "the swap adds and removes no instruction");
+        }
+        finally
+        {
+            SelfDisables.Ledger = saved;
+        }
+    }
+
+    [TestMethod]
+    [TestCategory("RequiresGameIL")]
+    [TestCategory("BindingVerification")]
+    public void GarrisonKeepFactor_SwapsItsOneSite_InInstalledEngine()
+    {
+        if (!_gameLoaded) Assert.Inconclusive("Game assemblies unavailable.");
+
+        var target = GarrisonTroopsCampaignBehavior_CalculateSettlementGarrisonPartySizeLimitWithFoodAndWage_Patch.TargetMethod();
+        Assert.IsNotNull(target, "The lords' garrison level did not resolve. Lords take the men out that the wage relief pays for.");
+
+        var il = PatchProcessor.GetOriginalInstructions((MethodBase)target!).ToList();
+        var logger = Substitute.For<IModLogger>();
+        var saved = SelfDisables.Ledger;
+        SelfDisables.Ledger = new SelfDisableLedger();
+        try
+        {
+            GarrisonTroopsCampaignBehavior_CalculateSettlementGarrisonPartySizeLimitWithFoodAndWage_Patch.Initialize(logger, 2.5f);
+            var rewritten = GarrisonTroopsCampaignBehavior_CalculateSettlementGarrisonPartySizeLimitWithFoodAndWage_Patch.Transpiler(il).ToList();
+
+            logger.DidNotReceive().LogWarning(Arg.Any<string>());
+            AssertNothingReported(SelfDisables.Ledger.Take());
+            Assert.AreEqual(1, rewritten.Count(ci => ci.operand is float f && f == 2.5f));
+            Assert.IsFalse(rewritten.Any(ci => ci.operand is float f && f == 1.5f), "no 1.5 is left");
+            Assert.AreEqual(il.Count, rewritten.Count, "the swap adds and removes no instruction");
+        }
+        finally
+        {
+            SelfDisables.Ledger = saved;
+            GarrisonTroopsCampaignBehavior_CalculateSettlementGarrisonPartySizeLimitWithFoodAndWage_Patch.Initialize(null, KeepFactorTranspiler.EngineFactor);
+        }
     }
 
     // #1185: a transpiler that misses its anchor now names its fix in a red chat line for every player, so each

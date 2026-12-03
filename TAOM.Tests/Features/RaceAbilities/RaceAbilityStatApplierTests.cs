@@ -76,4 +76,19 @@ public class RaceAbilityStatApplierTests
         Assert.AreEqual(0.6f, props.AIAttackOnDecideChance, 0.0001f);
         Assert.AreEqual(0.007f, props.AiShooterError, 0.0001f);
     }
+
+    // A longbowman's range trait (#1680) moved a share of his AI error into AiShooterErrorWoRangeUpdate before this pass.
+    // The native shot adds both values, so an aim effect must scale both, or the moved share escapes it.
+    [TestMethod]
+    [TestCategory("RequiresGame")]
+    public void Apply_AnAimEffect_ScalesBothAiErrorsTheShotAdds()
+    {
+        var props = new AgentDrivenProperties { AiShooterError = 0.007f, AiShooterErrorWoRangeUpdate = 0.003f };
+
+        RaceAbilityStatApplier.Apply(props, new RaceAbilityEffects { AimErrorPercent = -40f });
+
+        Assert.AreEqual(0.0042f, props.AiShooterError, 0.00001f);
+        Assert.AreEqual(0.0018f, props.AiShooterErrorWoRangeUpdate, 0.00001f);
+        Assert.AreEqual(0.006f, props.AiShooterError + props.AiShooterErrorWoRangeUpdate, 0.00001f);
+    }
 }

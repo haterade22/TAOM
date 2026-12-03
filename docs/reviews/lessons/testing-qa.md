@@ -3002,3 +3002,37 @@ Ride to Ruin and Keep Watch kept a target that had gone out of reach as long as 
 - **Why missed:** the test asserted that nothing changed, so it passed with the wrong target in place.
 - **Prevent:** a test of "keeps X" names X in its assertion, and a rule that picks between two candidates is tested for the switch, for the case that must not switch (the old target still inside the margin) and for a run of passes with two candidates near the edge that shows no flipping. `MarshalStanceRulesTests` has all three for both stances.
 - **Source:** Marshal's Word review, item 4-12, 2026-11-30.
+
+### Run the tests that read the data file you edit, in every language, before the review (#1690, 2026-12-02)
+
+**Why missed:** a change gave the Uruk races a row in `troop_roles.json`. Before the review the author ran the C# tests of that table and `tools/data_gates.py`, and both were green. `tools/tests/test_troop_roles.py` reads the same table and was red: it asserted that the Uruk breeds have no race row, which stood for "no Uruk fears the sun" while the rows had one use. The gate for the table ran the generator's check, which has no rule about the content of a race row. The first version of the new gate then ran one of the three Python modules that read the table.
+
+**Prevent:** after an edit of a data file, list every test that names it (`git grep -l <file name or its loader> -- TAOM.Tests tools/tests`) and run them, the Python ones too. When a gate covers a file by a check alone, add the module of tests that holds the rules between files as its own row in `tools/data_gates.py`. When a test asserts that something is absent, ask which rule the absence stands for, and assert that rule.
+
+**Source:** [rca-role-effects-morale-2026-12-02.md](../rca-role-effects-morale-2026-12-02.md) F1; the gate row `troop-roles-tests`.
+
+### Prove a control off by the line it writes (#1690, 2026-12-02)
+
+**Why missed:** the A/B of a battle effect had two wrong controls on one day. The documents named the player's option, set to off, and a trial run reads that option as on. The first series took the effect rows out of the data and left a second block that held the gate open. Both times the author checked that the switch was set, and nobody read what the game made of it. The logs had the answer: the "off" side wrote `reason=no-hits`, where a closed gate writes `reason=effects-off`. The wrong series also showed 18 slow frames against 3, which a clean series did not show again.
+
+**Prevent:** before an A/B, write down the one log line that each side must produce, and let the runner stop when a run's log does not have it. Put the state of the side into the line of the result (`effects=on` or `effects=off`), so that a later reader needs no knowledge of the switch. Start the series with one run of the "off" side and read its line first.
+
+**Source:** [rca-role-effects-control-2026-12-02.md](../rca-role-effects-control-2026-12-02.md) F1 and F2; a repeat of "An A/B instrument is wired and tested in the OFF arm first", now held by `ThousandTrialRulesTests.TheLine_SaysWhetherTheEffectsWereOn_SoAControlThatWasNoneIsSeen`.
+
+### A test battle without beasts among many soldiers does not prove that TAOM's tick is small (#1717, 2026-12-03)
+
+**Why missed:** two sides of a performance debate took over the sentence "TAOM's own battle code is 0.4 ms a frame". It was measured in battles of 1,000 to 1,850 soldiers on a desktop, and no beast stood in them: the steps `roles_thousand` and `roles_full` field none, and the one run of that day with wargs (99 wargs against 99 spiders) held about 200 fighters. A player's log of 20 battles (v1.5.7, TAOM v2.0.42, 1,000 to 2,032 soldiers and mounts) gave another number: the managed mission tick took 7.3 ms of a 19.7 ms frame with 184 wargs and about 1 ms with none, and followed wargs times soldiers with a correlation of 0.89. The cause was plain in the code: each ridden warg runs its tree in every frame, and one decorator listed every agent of 49 cells to answer yes or no. A review of 2026-09-24 had named the scan and left it with "measure first", and the battle that could have measured it had no wargs in it.
+
+**Prevent:** before a test battle stands as proof that a mechanic is cheap, write down what its cost is a product of (creatures times soldiers, hits times targets) and check that the battle holds each factor at the size players reach. Read a player's log when one exists. Quote a number from a battle that lacks a factor with that limit beside it. The battle for creature trees is `python tools/run_command_trial.py --steps warg_full`: 180 wargs among 1,761 soldiers, the tick profiler in its full mode, and one window line every 5 s with the live wargs and the bites.
+
+**Source:** issue #1717; [warg-combat.md](../../features/warg-combat.md) "The warg battle of the command trial" and "The three scans of a ridden warg".
+
+### A new lever gets its own question in the gate, and the old question is asked with that lever off (#1688, 2026-12-03)
+
+`siege_clock.py --check` scored the day on which a siege ends. The wall lever made the storm end sieges that the food would let last, so a food value that was far too low still passed. After the food got its own question, the next levers had the same hole: a camp of 5 times the defenders and the wall hits were not judged, and a caution that never falls passed.
+
+**Why missed:** the first fix answered the one case that the review named. A test of the shipped values stays green while a bad value of a new lever still meets the old questions.
+
+**Prevent:** for each lever, write down the result that it has to move, and fail the gate when that result is too early and when it is too late (`STRONG_CAMPS`, `check_walls`). Ask each older question again with the new lever off (`food_end_day`). Choose the statistic for the question: a median for "how does the map feel", the slowest case for "does anything outlast this limit" (`slowest_day`).
+
+**Source:** [rca-siege-storm-2026-12-03.md](../rca-siege-storm-2026-12-03.md) F1, F4 and F5.

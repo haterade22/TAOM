@@ -3,7 +3,7 @@
 DESIGN & ELEGANCE REVIEW. You are the senior architect on this change. For every unit of
 changed code (method, class, patch, XML block, script), answer one question: is there a more
 elegant, more effective, or more efficient way to get the same result? If there is, propose it
-concretely. If there is not, say so and move on; do not manufacture proposals.
+concretely. If there is not, say so and move on.
 
 FILES: the list in your spawn prompt.
 DIFF: read `git diff` for these files. The diff hunks and new files are the CHANGED CODE.

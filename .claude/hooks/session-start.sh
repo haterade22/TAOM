@@ -1,12 +1,14 @@
 #!/bin/bash
 # SessionStart hook: Print recent project context on fresh startup
-# Startup prints the full context; compact prints only recent Dead ends (resume/clear print nothing)
+# Startup prints the full context; compact prints recent Dead ends and the live claims, to a main session
+# only; resume and clear print the claims
 
 # The bounded probes below (the Armory tpac scan, the graphify status and its background-refresh start, the native-build archive check, the worktree list) share one deadline counted
 # from this first command, so together they leave the tail (git log, diff, ls-files) only
-# a short slice of the time: three 4 s probes, their kill grace and a slow tail could pass 10 s, and a
-# killed hook prints nothing (Codex review 2026-10-16). EPOCHREALTIME's digits are microseconds; it is
-# empty in a bash older than 5.0, and each probe then gets its full 4 s.
+# a short slice of the time: three 4 s probes, their kill grace and a slow tail could pass 10 s, its
+# registered limit then, and a killed hook prints nothing (Codex review 2026-10-16). The limit is 30 s
+# since the harness retro of 2026-12-02; the deadline stays, so a start stays short. EPOCHREALTIME's
+# digits are microseconds; it is empty in a bash older than 5.0, and each probe then gets its full 4 s.
 T0=${EPOCHREALTIME//[!0-9]/}
 SS_DEADLINE_US=7500000
 SS_PROBE_BUDGET_MAX_US=4000000   # the ceiling of "$SS_PROBE_BUDGET"; tools/test_hooks.sh 3 reads it
@@ -41,6 +43,9 @@ main_checkout_name() {
 # tools/work_claims.py; this lists the live claims of the other sessions, on a fresh start, after
 # a compaction, a resume or a /clear, so a session that starts later or moves on to its next task sees them. The payload's
 # session_id leaves out the session's own claims. Bounded by $1 seconds; fail open, never silent.
+# The list is cut at a whole line at SS_CLAIMS_MAX characters: with the rest of the output it has to stay
+# under the harness limit of 10,000 (see the compaction below).
+SS_CLAIMS_MAX=6500
 ss_claims() {
   local budget=${1:-3} claims rc
   [[ -f tools/work_claims.py ]] || return 0
@@ -57,6 +62,10 @@ ss_claims() {
   if (( rc != 0 )); then
     echo "NOTE: work claims UNCHECKED this session (tools/work_claims.py exited $rc)."
   elif [[ -n "$claims" ]]; then
+    if (( ${#claims} > SS_CLAIMS_MAX )); then
+      claims=${claims:0:SS_CLAIMS_MAX}
+      claims="${claims%$'\n'*}"$'\n'"More claims are live than fit here; all of them: python tools/work_claims.py list"
+    fi
     printf '%s\n' "$claims"
   fi
 }
@@ -65,13 +74,23 @@ ss_claims() {
 # the only compact-time hook whose stdout reaches Claude (harness-facts.md "Visibility"). One find
 # bounded at 3 s, run folders and memory cards edited in the last two days,
 # at most 40 lines; a heading "## Dead ends" or a bold "**Dead ends:**" line opens a section.
+# Over 10,000 characters the harness passes only a 2 KB preview. So the claims are read first, a Dead ends
+# line is cut at 200, and that list stops at what the claims leave of 9,500, at most 5,500.
+# A compaction inside a subagent (its payload carries agent_id) prints nothing: the cards belong to the
+# main sessions, mostly to other jobs, and the main session holds the claims (retro 2026-12-02, P4).
 if [[ "$SOURCE" == compact ]]; then
+  TAOM_AID=""
+  source "$(dirname "${BASH_SOURCE[0]}")/_session_ledger.sh" 2>/dev/null && taom_agent_id "$INPUT"
+  [[ -n "$TAOM_AID" ]] && exit 0
   cd "${CLAUDE_PROJECT_DIR:-$(pwd)}" || exit 0
+  CLAIMS=$(ss_claims 3)
+  DE_MAX=$(( 9500 - ${#CLAIMS} ))
+  (( DE_MAX > 5500 )) && DE_MAX=5500
   DE=$(timeout -k 1 3 find plans/_audit "$HOME"/.claude/projects/*-"$(main_checkout_name)"/memory -maxdepth 2 \
        -type f \( -name PROGRESS.md -o -path '*/features/*.md' \) -mmin -2880 \
-       -exec awk 'FNR==1{s=0} /^## /{s=/^## Dead ends/; next} /^\*\*[^*]+\*\*/{s=/^\*\*Dead ends/} s&&NF{print FILENAME": "$0; if(++n>=40) exit}' {} + 2>/dev/null)
-  [[ -n "$DE" ]] && printf 'Dead ends recorded in the last two days (do not retry these):\n%s\n' "$DE"
-  ss_claims 3
+       -exec awk -v max="$DE_MAX" 'FNR==1{s=0} /^## /{s=/^## Dead ends/; next} /^\*\*[^*]+\*\*/{s=/^\*\*Dead ends/} s&&NF{f=FILENAME; sub(/.*\/memory\//,"memory/",f); l=f": "substr($0,1,200); if((t+=length(l)+1)>max) exit; print l; if(++n>=40) exit}' {} + 2>/dev/null)
+  [[ -n "$DE" ]] && printf 'Dead ends recorded in the last two days (do not retry these; long lines and a long list are cut, so read the named file):\n%s\n' "$DE"
+  [[ -n "$CLAIMS" ]] && printf '%s\n' "$CLAIMS"
   exit 0
 fi
 
@@ -116,8 +135,8 @@ if [[ -z "${PYBIN:-}" ]]; then
     echo "!!! HOOK TOOLCHAIN DEGRADED: no safe python resolved. !!!"
     echo "    The python-only gates are failing OPEN right now: check-bash-length,"
     echo "    check-claude-files-tracked, check-commit-subject-version, check-doc-config-drift,"
-    echo "    check-graphify-usage, check-moduledata-validation."
-    echo "    validate-push cannot judge a push: it asks on any force marker and allows the rest."
+    echo "    check-graphify-usage, check-moduledata-validation, block-dangerous-git."
+    echo "    validate-push cannot judge a push: it refuses any force marker and allows the rest."
     if ! command -v jq >/dev/null 2>&1; then
         echo "    jq is absent too, so every other JSON-parsing gate is open."
     fi
@@ -128,17 +147,6 @@ fi
 # Silent when it does; a relative value reads from the project root, where this hook has cd'd.
 P=$(git config core.hooksPath 2>/dev/null)
 [[ -n "$P" && -f "$P/commit-msg" ]] || echo "NOTE: core.hooksPath does not name .githooks, so commit-msg is NOT running. Run: git config core.hooksPath .githooks"
-# MEMORY.md regrows between sweeps and loads in every subagent. These are ADR-011's limits, the ones
-# tools/context_budget_scan.sh reports, but nothing runs that scan at session start.
-for MEM_F in "$HOME"/.claude/projects/*-"$(main_checkout_name)"/memory/MEMORY.md; do
-    [[ -f "$MEM_F" ]] || continue
-    MEM_B=$(wc -c < "$MEM_F")
-    MEM_L=$(wc -l < "$MEM_F")
-    if [[ $MEM_L -gt 40 || $MEM_B -gt 4096 ]]; then
-        echo "NOTE: MEMORY.md is $MEM_L lines, $MEM_B bytes, over ADR-011's 40 lines and 4 KB. Move durable rules to the repo; delete pushed cards (python tools/memory_audit.py lists them)."
-    fi
-    break
-done
 # A WindowsApps interpreter winning the PATH race is the trap itself, not just a nuisance.
 _wa=$(command -v python 2>/dev/null || true)
 case "$_wa" in
@@ -347,6 +355,27 @@ else
     if [[ "${WT_N:-0}" -gt $WT_MAX ]]; then
       echo ""
       echo "WORKTREES: ${WT_N} checked out (more than ${WT_MAX}). Run python tools/worktree_audit.py; prune only on Mike's word."
+    fi
+  fi
+fi
+
+# Leftover processes. A headless Blender export held one full core for three days after its work was done
+# (2026-11-29 to 2026-12-02), and about two hundred log watchers of finished jobs stayed up to a week. The tool
+# reads the process list itself (about 0.15 s, no PowerShell start) and prints one line or nothing. It stops nothing.
+# Fail open, never silent: a spent budget, an overrun or a failed read says "unchecked". Off Windows there is no list to read.
+if [[ "${OS:-}" == Windows_NT && -f tools/stale_processes.py && -n "${PYBIN:-}" ]]; then
+  if ! ss_probe_budget; then
+    echo ""
+    echo "NOTE: leftover processes UNCHECKED this session (session-start time budget spent)."
+  else
+    SP_LINE=$(timeout -k 0.5 "$SS_PROBE_BUDGET" "$PYBIN" tools/stale_processes.py --brief 2>/dev/null)
+    SP_RC=$?
+    if [[ $SP_RC -ne 0 ]]; then
+      echo ""
+      echo "NOTE: leftover processes UNCHECKED this session (tools/stale_processes.py exited $SP_RC)."
+    elif [[ -n "$SP_LINE" ]]; then
+      echo ""
+      printf '%s\n' "$SP_LINE"
     fi
   fi
 fi

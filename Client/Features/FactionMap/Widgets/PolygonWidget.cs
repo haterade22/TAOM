@@ -9,8 +9,6 @@ using TaleWorlds.Library;
 using TaleWorlds.TwoDimension;
 using Vector2 = SNV::System.Numerics.Vector2;
 
-using EngineTexture = TaleWorlds.Engine.Texture;
-using TwoDimTexture = TaleWorlds.TwoDimension.Texture;
 
 namespace TAOM.Features.FactionMap.Widgets;
 
@@ -34,6 +32,7 @@ public class PolygonWidget : ImageWidget
 
     // Faction banner overlay during pulse
     private Sprite? _bannerSprite;             // per-instance: banner_<factionId>.png
+    private string? _bannerFile;
     private bool _bannerLoaded;
     private bool _bannerLoadFailed;
     private const float BannerDisplaySize = 80f; // max display dimension in pixels
@@ -45,6 +44,7 @@ public class PolygonWidget : ImageWidget
     private bool _textureLoaded;
     private bool _loadFailed;
     private Sprite? _loadedSprite;
+    private string? _loadedFile;
 
     // Alpha hit-test data (1 byte per pixel, stored row-major)
     private AlphaHitMap? _hitMap; // pixel-accurate hit testing (null = fallback to bbox)
@@ -65,9 +65,10 @@ public class PolygonWidget : ImageWidget
     private int _playableIndex = -1;               // this instance's index in the playable rotation
 
     // Faction pin/flag icon at capital
-    private static Sprite? _emblemSprite;    // shared across all instances
-    private static bool _emblemLoaded;
-    private static bool _emblemLoadFailed;
+    private Sprite? _emblemSprite;    // leased per instance from shared pool
+    private string? _emblemFile;
+    private bool _emblemLoaded;
+    private bool _emblemLoadFailed;
     private float _capitalNormX = -1f;  // capital position normalized within bbox (0-1)
     private float _capitalNormY = -1f;
     private const float EmblemSize = 32f;  // display size in pixels
@@ -150,9 +151,7 @@ public class PolygonWidget : ImageWidget
             if (_regionName != value)
             {
                 _regionName = value;
-                _textureLoaded = false;
-                _loadFailed = false;
-                _loadedSprite = null;
+                ReleaseAllTextures();
 
                 // Load BBox from region registry (geometry from regions.json)
                 var region = FactionMapStaticBridge.GetRegion(value);
@@ -800,18 +799,16 @@ public class PolygonWidget : ImageWidget
                 return;
             }
 
-            string fileName = System.IO.Path.GetFileName(file);
-            string folder = System.IO.Path.GetDirectoryName(file);
-
-            EngineTexture engineTex = EngineTexture.LoadTextureFromPath(fileName, folder);
-            if (engineTex == null)
+            var sprite = RuntimeSpriteFactory.Acquire(file);
+            if (sprite == null)
             {
                 _loadFailed = true;
                 FactionMapPaths.LogError($"[{_regionName}] LoadTextureFromPath returned null");
                 return;
             }
 
-            _loadedSprite = RuntimeSpriteFactory.FromEngineTexture(engineTex);
+            _loadedFile = file;
+            _loadedSprite = sprite;
             Sprite = _loadedSprite;
             _textureLoaded = true;
 
@@ -835,9 +832,9 @@ public class PolygonWidget : ImageWidget
     }
 
     /// <summary>
-    /// Load the shared faction emblem sprite (static, loaded once for all instances).
+    /// Load the shared faction emblem sprite through the ref-counted texture pool.
     /// </summary>
-    private static void TryLoadEmblem()
+    private void TryLoadEmblem()
     {
         if (_emblemLoaded || _emblemLoadFailed) return;
 
@@ -858,18 +855,16 @@ public class PolygonWidget : ImageWidget
                 return;
             }
 
-            string fileName = System.IO.Path.GetFileName(file);
-            string folder = System.IO.Path.GetDirectoryName(file);
-
-            EngineTexture engineTex = EngineTexture.LoadTextureFromPath(fileName, folder);
-            if (engineTex == null)
+            var sprite = RuntimeSpriteFactory.Acquire(file);
+            if (sprite == null)
             {
                 _emblemLoadFailed = true;
                 FactionMapPaths.LogError("[Emblem] LoadTextureFromPath returned null");
                 return;
             }
 
-            _emblemSprite = RuntimeSpriteFactory.FromEngineTexture(engineTex);
+            _emblemFile = file;
+            _emblemSprite = sprite;
             _emblemLoaded = true;
         }
         catch (Exception ex)
@@ -905,17 +900,15 @@ public class PolygonWidget : ImageWidget
                 return;
             }
 
-            string fileName = System.IO.Path.GetFileName(file);
-            string folder = System.IO.Path.GetDirectoryName(file);
-
-            EngineTexture engineTex = EngineTexture.LoadTextureFromPath(fileName, folder);
-            if (engineTex == null)
+            var sprite = RuntimeSpriteFactory.Acquire(file);
+            if (sprite == null)
             {
                 _bannerLoadFailed = true;
                 return;
             }
 
-            _bannerSprite = RuntimeSpriteFactory.FromEngineTexture(engineTex);
+            _bannerFile = file;
+            _bannerSprite = sprite;
             _bannerLoaded = true;
         }
         catch (Exception ex)
@@ -923,6 +916,42 @@ public class PolygonWidget : ImageWidget
             _bannerLoadFailed = true;
             FactionMapPaths.LogError($"[{_regionName}] Banner exception: {ex.Message}");
         }
+    }
+
+    private void ReleaseAllTextures()
+    {
+        Sprite = null;
+        _loadedSprite = null;
+        _bannerSprite = null;
+        _emblemSprite = null;
+        _textureLoaded = false;
+        _loadFailed = false;
+        _bannerLoaded = false;
+        _bannerLoadFailed = false;
+        _emblemLoaded = false;
+        _emblemLoadFailed = false;
+        var loadedFile = _loadedFile;
+        var bannerFile = _bannerFile;
+        var emblemFile = _emblemFile;
+        _loadedFile = null;
+        _bannerFile = null;
+        _emblemFile = null;
+        RuntimeSpriteFactory.Release(loadedFile);
+        RuntimeSpriteFactory.Release(bannerFile);
+        RuntimeSpriteFactory.Release(emblemFile);
+    }
+
+    protected override void OnDisconnectedFromRoot()
+    {
+        _allInstances.Remove(this);
+        _registered = false;
+        if (_globalHovered == this)
+        {
+            _globalHovered = null;
+            HoveredFactionName = "";
+        }
+        ReleaseAllTextures();
+        base.OnDisconnectedFromRoot();
     }
 
     /// <summary>

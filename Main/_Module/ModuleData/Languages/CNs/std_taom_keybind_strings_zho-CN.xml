@@ -84,5 +84,22 @@
     <string id="taom_aso_item_desc_align_strict" text="Recruitment and marriage are blocked across the Free and Evil line, troops of the other side desert, and your kingdom cannot ally across it." />
     <string id="taom_aso_item_align_relaxed" text="Relaxed" />
     <string id="taom_aso_item_desc_align_relaxed" text="No alignment blocks and no alignment desertion, and your kingdom may ally with anyone." />
+    <string id="taom_key_marshal_ride_to_ruin" text="Ride to Ruin (TAOM)" />
+    <string id="taom_key_marshal_ride_to_ruin_desc" text="Hold while you give a Move or a line, and the company walks there and charges any enemy company that comes near on the way, then walks on. Archers stop and shoot instead. Defaults to Semicolon." />
+    <string id="taom_key_marshal_keep_watch" text="Keep Watch (TAOM)" />
+    <string id="taom_key_marshal_keep_watch_desc" text="Hold while you give a Move or a line, and the company holds the point and charges any enemy company that enters the circle around it, then walks back. Archers stop and shoot instead. Defaults to Apostrophe." />
+    <string id="taom_key_marshal_all_routes" text="Show All Routes (TAOM)" />
+    <string id="taom_key_marshal_all_routes_desc" text="Hold in the Seat of Seeing to show the road of every company of yours that has soldiers, beside the selected ones. Defaults to Space." />
+    <string id="taom_aso_cat_realm_power" text="Realm power" />
+    <string id="taom_aso_name_fp_preset" text="Realm power" />
+    <string id="taom_aso_desc_fp_preset" text="How strong the realms are in this campaign. Standard changes nothing, the two side presets set that side's realms to 150 percent of their usual strength, and Custom shows one slider per realm. Your own clan is never changed." />
+    <string id="taom_aso_item_fp_standard" text="Standard" />
+    <string id="taom_aso_item_desc_fp_standard" text="Every realm at its usual strength." />
+    <string id="taom_aso_item_fp_evil50" text="Shadow +50%" />
+    <string id="taom_aso_item_desc_fp_evil50" text="Every realm of the Shadow at 150 percent of its usual strength." />
+    <string id="taom_aso_item_fp_free50" text="Free Peoples +50%" />
+    <string id="taom_aso_item_desc_fp_free50" text="Every realm of the Free Peoples at 150 percent of its usual strength." />
+    <string id="taom_aso_item_fp_custom" text="Custom" />
+    <string id="taom_aso_item_desc_fp_custom" text="Set each realm yourself with the sliders below, from 50 to 200 percent." />
   </strings>
 </base>

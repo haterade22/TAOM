@@ -1,0 +1,80 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><meta name="width" content="1200">
+<link rel="stylesheet" href="_base.css">
+<style>
+#card { width: 1200px; }
+.step { display: grid; grid-template-columns: 430px 1fr; gap: 26px; align-items: center; padding: 18px 22px; margin-bottom: 16px; }
+.step svg { width: 430px; height: 300px; background: radial-gradient(ellipse at center, #3a3324 0%, #201b14 75%); border: 1px solid rgba(217,180,95,.35); border-radius: 4px; }
+.step h3 { font-size: 30px; }
+.step .n { font-family: 'Cinzel', 'Noto Serif SC', serif; color: var(--gold); font-size: 18px; letter-spacing: 3px; }
+.step p { font-size: 24px; }
+.legend { display: flex; justify-content: center; gap: 30px; font-size: 22px; color: var(--cream-dim); margin: -8px 0 22px; }
+.legend i { display: inline-block; width: 14px; height: 14px; border-radius: 50%; margin-right: 8px; vertical-align: -1px; }
+.stat { display: flex; justify-content: center; gap: 18px; margin-top: 8px; }
+.stat .box { text-align: center; padding: 14px 26px; }
+.stat .big { font-family: 'Cinzel', 'Noto Serif SC', serif; font-size: 50px; color: var(--gold2); font-weight: 900; line-height: 1; }
+.stat .lbl { font-size: 21px; color: var(--cream-dim); margin-top: 6px; }
+</style></head>
+<body><div id="card">
+  <div class="kicker">战场上的统帅</div>
+  <h1>敌人也会思考</h1>
+  <div class="sub">游戏自己的统帅现在会运用兵种定位。长矛兵会观察战局，保护自己的弓箭手。</div>
+  <div class="rule"></div>
+  <div class="legend"><span><i style="background:#e8c15e"></i>长矛兵</span><span><i style="background:#7fb0e0"></i>弓箭手</span><span><i style="background:#d2452f"></i>敌方骑兵</span></div>
+
+  <svg width="0" height="0" style="position:absolute"><defs>
+    <marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#d2452f"/></marker>
+    <marker id="ag" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#e8c15e"/></marker>
+  </defs></svg>
+
+  <div class="box step">
+    <svg viewBox="0 0 430 300" id="s1"></svg>
+    <div><div class="n">一 · 方阵</div><h3>稳住阵脚，迎战骑兵</h3>
+      <p>敌方骑兵冲向长矛兵部队时，该部队会停下并结成<b>方阵</b>，长矛向外。直到骑兵冲过，方阵才会解散。方阵中的长矛兵受到的穿刺伤害减少 10%。</p>
+      <p style="color:var(--cream-dim);font-style:italic;font-size:21px">至少需要 8 名长矛兵，且占部队的 30%。你的命令永远优先。</p></div>
+  </div>
+
+  <div class="box step">
+    <svg viewBox="0 0 430 300" id="s2"></svg>
+    <div><div class="n">二 · 掩护</div><h3>挡在骑兵与弓箭手之间</h3>
+      <p>骑兵会冲向最近的部队。后排的长矛兵从未被冲击，也就从未派上用场。现在，AI 的长矛部队会<b>移到敌方骑兵与己方弓箭手之间的路径上</b>。</p></div>
+  </div>
+
+  <div class="box step">
+    <svg viewBox="0 0 430 300" id="s3"></svg>
+    <div><div class="n">三 · 环阵</div><h3>长矛之环</h3>
+      <p>人数足够时，长矛兵会<b>在弓箭手周围围成一圈</b>，弓箭手紧缩在圈内。人数不足时，长矛兵会在弓箭手前方 10 米处列成一线。</p></div>
+  </div>
+
+  <div class="stat">
+    <div class="box"><div class="big">235 / 240</div><div class="lbl">弓箭手存活人数：我们最近八场测试战斗，<br>使用环阵，对手是 61 名洛汗骑手</div></div>
+  </div>
+  <div class="note">由你率军时，你自己的士兵也会按兵种定位列阵。仅限野战；攻城战不使用环阵。</div>
+</div>
+<script>
+const NS='http://www.w3.org/2000/svg';
+function el(svg,tag,attrs){const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);svg.appendChild(e);return e;}
+function dot(svg,x,y,c,r=4.2,o=1){el(svg,'circle',{cx:x,cy:y,r:r,fill:c,stroke:'#000','stroke-width':0.8,opacity:o});}
+function horse(svg,x,y,ang){const g=el(svg,'g',{transform:`translate(${x},${y}) rotate(${ang})`});el(g,'path',{d:'M-10,-6 L10,0 L-10,6 Z',fill:'#d2452f',stroke:'#000','stroke-width':0.8});}
+function cav(svg,cx,cy,ang,tx,ty){for(let i=0;i<4;i++)for(let j=0;j<3;j++){horse(svg,cx+(j-1)*20+((i%2)?10:0),cy+(i-1.5)*18,ang);} el(svg,'line',{x1:cx+ (tx-cx)*0.25,y1:cy+(ty-cy)*0.25,x2:tx,y2:ty,stroke:'#d2452f','stroke-width':3,'stroke-dasharray':'7 5','marker-end':'url(#ah)'});}
+function label(svg,x,y,t){const e=el(svg,'text',{x:x,y:y,fill:'#efe5cc','font-family':'EB Garamond, Noto Serif SC, serif','font-size':19,'text-anchor':'middle','font-style':'italic'});e.textContent=t;}
+const Y='#e8c15e',B='#7fb0e0';
+// 1: square
+let s=document.getElementById('s1');
+for(let i=0;i<7;i++)for(let j=0;j<7;j++){ if(i===0||j===0||i===6||j===6) dot(s,250+i*13,110+j*13,Y); }
+cav(s,70,150,0,225,150); label(s,290,270,'部队结成方阵');
+// 2: screen
+s=document.getElementById('s2');
+for(let i=0;i<6;i++)for(let j=0;j<3;j++) dot(s,330+j*12,95+i*12,B);
+for(let i=0;i<8;i++)for(let j=0;j<2;j++) dot(s,250+j*12,80+i*13,Y);
+el(s,'path',{d:'M330,260 C300,262 270,240 262,195',stroke:Y,'stroke-width':3,fill:'none','stroke-dasharray':'6 5','marker-end':'url(#ag)'});
+for(let i=0;i<8;i++)for(let j=0;j<2;j++) dot(s,335+j*12,190+i*10,Y,3.6,0.3);
+cav(s,70,130,0,225,130); label(s,215,288,'长矛兵移入路径');
+// 3: ring
+s=document.getElementById('s3');
+const cx=290,cy=150;
+for(let i=0;i<5;i++)for(let j=0;j<5;j++) dot(s,cx-24+i*12,cy-24+j*12,B);
+for(let r of [50,63]){const n=Math.round(2*Math.PI*r/13);for(let k=0;k<n;k++){const a=2*Math.PI*k/n;dot(s,cx+r*Math.cos(a),cy+r*Math.sin(a),Y);}}
+cav(s,60,150,0,215,150); label(s,cx,288,'弓箭手立于环阵之内');
+</script>
+</body></html>

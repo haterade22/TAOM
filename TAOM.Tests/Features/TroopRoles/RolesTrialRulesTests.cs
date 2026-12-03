@@ -25,11 +25,11 @@ public class RolesTrialRulesTests
         ("gundabad_grunt", "shock"),
         ("gundabad_sword_warrior", "shock"),
         ("gundabad_veteran_berserker", "berserker"),
-        ("gundabad_bolgs_ironfang", "guard"),
+        ("gundabad_bolgs_ironfang", "shieldbearer"),
         ("gundabad_brute", "line"),
-        ("gundabad_veteran_spear_warrior", "spear"),
+        ("gundabad_veteran_spear_warrior", "pike"),
         ("gundabad_archer", "bowman"),
-        ("gundabad_tracker", "shock_cavalry"),
+        ("gundabad_tracker", "beast_rider"),
     };
 
     private static XDocument Troops(string file) => XDocument.Load(RepoPaths.RepoPath("Main", "_Module", "ModuleData", "troops", file));
@@ -172,13 +172,13 @@ public class RolesTrialRulesTests
     }
 
     [TestMethod]
-    public void ThePlayersArmy_IsTheEightRolesOfTheBrief_WeightedToShockLineAndSpear()
+    public void ThePlayersArmy_IsTheEightRolesOfTheWorksheet_WeightedToShockLineAndSpearOrPike()
     {
         var counts = SeatTrialRoster.RolesPlayer.ToDictionary(g => g.Id, g => g.Count);
 
         CollectionAssert.AreEquivalent(PlayerRoles.Select(r => r.Id).ToArray(), counts.Keys.ToArray(), "no troop is fielded without its role being checked");
-        var weighted = PlayerRoles.Where(r => r.Function is "shock" or "line" or "spear").Sum(r => counts[r.Id]);
-        Assert.IsTrue(weighted >= 0.75 * 150, "shock, line and spear are " + weighted + " of 150");
+        var weighted = PlayerRoles.Where(r => r.Function is "shock" or "line" or "spear" or "pike").Sum(r => counts[r.Id]);
+        Assert.IsTrue(weighted >= 0.75 * 150, "shock, line, spear or pike are " + weighted + " of 150");
         Assert.IsTrue(counts.Values.All(c => c > 0));
     }
 

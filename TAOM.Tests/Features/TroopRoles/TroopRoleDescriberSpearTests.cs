@@ -96,4 +96,39 @@ public class TroopRoleDescriberSpearTests
 
         Assert.AreEqual(0, Lines(new TraitSet(), entry).Length, "the page resolves with neutral conditions, so no conditional row matches");
     }
+
+    // ---- the marksman trait (#1649) ----
+
+    [TestMethod]
+    public void AMarksman_GetsOneLineForEachPercentThatIsNotZero_AndAnotherWordingBelowZero()
+    {
+        CollectionAssert.AreEqual(new[] { "Quick hands: reloads 8% faster" },
+            Lines(new TraitSet { Marksman = new MarksmanRow { ReloadPercent = 8f } }));
+        CollectionAssert.AreEqual(new[] { "Steady aim: 15% less missile spread" },
+            Lines(new TraitSet { Marksman = new MarksmanRow { AccuracyPercent = 15f } }));
+        CollectionAssert.AreEqual(new[] { "Slow hands: reloads 10% slower", "Unsteady aim: 20% more missile spread" },
+            Lines(new TraitSet { Marksman = new MarksmanRow { ReloadPercent = -10f, AccuracyPercent = -20f } }));
+    }
+
+    // ---- the range percent of a longbowman (#1680) ----
+
+    [TestMethod]
+    public void AMarksmanWithARangePercent_GetsTheLongShotLine_AfterTheOthers_WithAWholePercent()
+    {
+        CollectionAssert.AreEqual(new[] { "Quick hands: reloads 12% faster", "Long shot: shoots from up to 12% farther away" },
+            Lines(new TraitSet { Marksman = new MarksmanRow { ReloadPercent = 12f, RangePercent = 12f } }));
+        CollectionAssert.AreEqual(new[] { "Long shot: shoots from up to 10% farther away" },
+            Lines(new TraitSet { Marksman = new MarksmanRow { RangePercent = 10.4f } }), "10.4 shows as 10");
+        CollectionAssert.AreEqual(new[] { "Steady aim: 15% less missile spread", "Long shot: shoots from up to 8% farther away" },
+            Lines(new TraitSet { Marksman = new MarksmanRow { AccuracyPercent = 15f, RangePercent = 8f } }));
+    }
+
+    [TestMethod]
+    public void AMarksmanWithNoRangePercent_OrOneThatRoundsToNothing_GetsNoLongShotLine()
+    {
+        CollectionAssert.AreEqual(new[] { "Quick hands: reloads 8% faster" },
+            Lines(new TraitSet { Marksman = new MarksmanRow { ReloadPercent = 8f, RangePercent = 0.4f } }));
+        CollectionAssert.AreEqual(new[] { "Quick hands: reloads 8% faster" },
+            Lines(new TraitSet { Marksman = new MarksmanRow { ReloadPercent = 8f } }), "a bowman's lines are what they were");
+    }
 }

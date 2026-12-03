@@ -224,13 +224,174 @@ run whose build is not this checkout, a step with no PASS line, a FAIL line, a f
 - Orders given with `Formation.SetMovementOrder` hold while the trial's hero commands the army. If he falls, the engine gives the
   companies to its AI.
 
+### The duel step and the duel runner
+
+The step `roles_duel` (#1670) is one battle of troop A against troop B, each at its own count, read by one line. It runs alone or
+with `enter` and no other step:
+
+```
+python tools/run_command_trial.py --steps enter,roles_duel --duel-a <id> --duel-b <id> --count-a 30 --count-b 30 [--a-side player|enemy]
+```
+
+The wrapper refuses the step without all four values, a count outside 1 to 99, an id that is not ASCII letters, digits, `_`, `.` and `-`
+(the game's rule too), and any duel flag, `--a-side` included, without the step. It writes `duel_a`, `duel_count_a`, `duel_b`, `duel_count_b` and `duel_a_side` into the arm
+file (`CommandTrialOptions` reads them). The game refuses a troop id it does not have before the battle starts: it writes
+`[SeatTrial] step=roles_duel result=FAIL why=refused a= b= bad_key= missing=` and quits, with no crash.
+
+**What the step does.** At the battle's first tick it arms its tally (`DuelTallyLogic`, a mission logic added only in this step,
+so a normal battle pays nothing), takes every formation of both sides off AI control with a stop order, and reads where each side
+stands. Without the hold the enemy team's formations run their AI tactics in the wait while the player's team stands, and in 70
+battles of the first night the enemy side won 33 of the 62 decided ones and a mirror pair twice. It gives the hold again once a
+second through the wait, as it gives the charge later: the team AI turns AI control back on for a formation it splits
+(`Formation.CopyOrdersFrom`) or that empties outside deployment (`Formation.cs:2376-2378`), and a formation with no men at the first
+tick is skipped until it has some. Whether either happens in the 4 s is not known yet; `a_moved` and `b_moved` show a side that
+moved all the same. After 4 s it reads both sides
+again, sets the tally back to zero (so the counts, `_start` and `real_s` all begin at the charge), moves the trial's hero 80, 60 or
+40 m behind his own side's centre (the first point inside the boundary and on the navmesh), and orders every formation of both
+sides to charge. It gives the charge again at each one-second read: the team AI turns AI control back on for a formation it splits
+(`Formation.CopyOrdersFrom`), and a repeated order that is the same costs nothing (`Formation.SetMovementOrder` cancels nothing
+when the orders are practically the same). Both sides charge so neither stands and receives: the team AI of the two sides is not
+the same, and the troop roles' spear screen and brace run only for a formation the AI controls, so both are off for both sides
+alike. The hero is left out of every count: `hero_gave` counts his blows, `hero_took` the blows on him and `hero_kills` the men he
+killed or knocked out. A mount has no team of its own in v1.5.7 (only `Agent.SetTeam` sets one, and the mission calls it for the
+rider and not the horse), so a blow by or on a riderless mount counts for no side. The watch ends when a side has no fighting man
+(`ended=wipe`, or `ended=rout` when its last men are running; when both sides end at once, `wipe` only when neither has a live man)
+or after 150 s (`ended=limit`, `winner=none`). The step passes when it measured and the roles were live; it fails when it could not
+(no battle, no armies, no duel armed, the roles off).
+
+**The line.** `a= b= a_side= a_culture= b_culture= winner=a|b|draw|none ended= real_s= mission_s= gap=`, then for `a` and then
+`b`: `_count _start _moved _left _fleeing _mounted _hp _hp_full _hp_start _kills _dead _wounded _routed _hits _blocked _dmg _taken
+_mount_hits _mount_dmg _mhits _shots _ff`, then `hero_gave hero_took hero_kills hero_moved` and the troop roles counters of the
+battle. `gap` is the distance in metres between the two sides' centres at the charge, and `_moved` how far a side's centre moved
+from the battle's first tick to the charge (`nan` for a side with nobody); a large `_moved` says a side was not held. `_left`, `_hp`
+and `_hp_full` count the live men on the field, running ones included: their number, their health and their health limits;
+`_hp_start` is the health limit of the side at the start. Damage is the engine's health loss of each blow
+(`OnScoreHit`), so a blocked blow adds 0 and counts as `_blocked`. The troop roles check lines of the battle still print, and a
+failed one fails the run as in every roles step.
+
+**What two columns can show.** `_wounded` is always 0 in this step: the custom battle game adds
+`DefaultAgentDecideKilledOrUnconsciousModel` (`CustomGame.cs:66`), whose chance of death is 1 (`:8-12`), so the mission gives every
+fallen man `Killed` (`Mission.cs:5056-5061`). `_ff` counts only damage a blow on the own side took from health. In a single player
+mission the engine cancels a friend's melee blow (`Mission.CancelsDamageAndBlocksAttackBecauseOfNonEnemyCase`, `Mission.cs:6352-6358`,
+for `!GameNetwork.IsSessionActive`), and friendly missiles and horse charges take their own paths (`:5867-5886`, `:6097`); in the
+first night's 70 battles both columns were 0 in every one.
+
+**Custom battle, not campaign.** Read the numbers as a custom battle: a mount's charge does 2.5 times its campaign damage there, and
+no troop has perks ([troop-duel-calculator.md](../features/troop-duel-calculator.md) has both modes). Both armies need a culture
+the game knows; each side takes the culture of its troop.
+
+Before you spend a game on a pair, `python tools/troop_duel_sim.py --pair <id>:<men> <id>:<men>` forecasts it in seconds, with no game
+([how far to trust it](../features/troop-duel-calculator.md#the-group-fight-simulator)). It shows which pairs are near even and need more repeats.
+
+**The runner.** `tools/run_troop_duels.py --pairs <file>` runs a list of duels, one game per battle, through the wrapper:
+
+```
+python tools/run_troop_duels.py --pairs pairs.json --count 30 --repeats 3 --dry-run
+python tools/run_troop_duels.py --pairs pairs.json --count 30 --repeats 3
+```
+
+The pair file is a JSON list of `{"a", "b"}` rows (extra keys are ignored), an object `{"count", "repeats", "pairs"}`, or a CSV
+with the header `a,b` and the optional columns `count_a`, `count_b` and `repeats`. Each pair runs `repeats` times; A stands with
+the enemy on the even repeats, so the side does not decide the result. The first repeat of every pair runs first. Before each
+launch it asks the wrapper's preflight (no start while `Bannerlord.exe` or the Kit's `Watchdog.exe` runs, or before the idle gate),
+and it never builds or deploys. Each result goes into `--out` (default `E:\Temp\troop-duels\results.jsonl`) as soon as its battle
+ends: the ids, counts, repeat and side, `status`, the run folder, the build, every `key=value` of the
+line under `facts`, and under `meta` what the roles data says of both troops at their culture: weight, function, the tiers the
+culture's specialties give, the assassin mark and the names of the merged traits (through `tools/troop_duel_roles.py`, without the
+race row). Data that is missing changes nothing. `status` is `ok` when the step wrote its PASS line and the wrapper's judge passed
+the run; `refused` when the game refused the duel and the log's `[BuildStamp]` is this checkout; `judged` when the line is there but
+the judge failed the run or the refusal came from another build (its facts are kept, but they are not a result); `failed` when there
+is no line. The judge stops at `reason=start_refused` before its build check, so the runner checks a refusal's stamp itself, against
+the checkout it reads once before the first launch (a git that cannot answer starts nothing, exit 1). A second run with the same `--out` skips
+`ok` and `refused` battles and runs the `judged` and `failed` ones again. The night stops at a crash, a judge reason that says the
+game ran a build that is not this checkout or that the build cannot be judged, a CrashReport block in the log, two `judged` or
+`failed` battles in a row, a new build label, a wrapper past 3900 s (the game may still run then: look before the next start) or a
+preflight refusal. The runner checks the copied log itself for a `[BuildStamp]` that is not this checkout and for a CrashReport
+block, also behind a FAIL line, because the judge returns at a FAIL line or a refusal before it looks. A run folder with no
+`runner_status.txt` gives the last line of the wrapper's log as the battle's reason, and an error while the runner reads a finished
+run still appends the battle, as `failed` with the error. Every run needs a build of the checkout it starts from, as the wrapper
+checks.
+
+Each record also names the checkout's HEAD, its uncommitted state (`tree`: the first 12 hex digits of a sha1 of every uncommitted
+watched path with its edit time, empty for a clean tree), the scene and the live limit. A second run refuses to start (exit 1,
+nothing launched) when a done record in `--out` names another HEAD, tree, scene or live limit, or none of them: give another `--out`
+then. So an edit and a new dirty build of the same HEAD never mix with the old build's results in one file. It takes the build label
+of the file's last done record as the night's build, so a rebuild of the same tree still stops the night at its first battle. A partial last line (a runner killed while it wrote) is skipped, and the next record starts on a new line. Exit 0 means the
+run ended without a stop: every planned battle ran, or `--max-battles` was reached with battles still unrun. Exit 1 is an early
+stop, a refused resume or a refused dry-run preflight; exit 2 a bad pair file.
+
+### The slow probe
+
+The step `roles_slow` (#1690) is a probe, not a check of a feature: it asks whether an AI rider's horse runs visibly slower when its
+`MountSpeed` falls in mid-battle, and from what percent. It runs alone or with `enter` and no other step, in the armies of
+`roles_screen` (60 riders against 40 spearmen and 30 archers):
+
+```
+python tools/run_command_trial.py --steps roles_slow
+```
+
+The 60 riders, in agent order and without the hero, are dealt out in turn to four groups of 15 whose mounts get a slow of 0, 20, 30 and 50 percent. The
+step holds 4 s, writes each slow once (`mount.AgentDrivenProperties.MountSpeed *= 1 - s`, then
+`mount.UpdateCustomDrivenProperties()`, in the mission tick), reads the ceilings while the horses stand, and charges for 8 s with the engine's formation speed limiter on. Then it
+holds 6 s and charges for 8 s with `HumanAIComponent.FormationSpeedAdjustmentEnabled` off. While the free group still gallops it writes 50
+percent on it and times the fall to its new ceiling; then it puts the flag back. Last it times `mount.UpdateAgentProperties()` once for
+each mount; that call rebuilds the stats, so it ends every slow.
+
+The charge with the limiter comes first because the limiter slows a rider by his distance ahead of his place in the formation
+(`HumanAIComponent.GetDesiredSpeedInFormation`, v1.5.7). It must start from the formed line: after a charge without the limiter the free
+group is in front, the hold does not form the line again, and the free group would read slower than the slowed ones. The flag goes back
+at the step's end and when a read in it throws; a run that ends inside that charge gets it back from `CommandTrialRun.Close`.
+
+It writes one line for each write (`[SeatTrial] slow_write group= percent= written=`; no mount written fails the step with
+`reason=not-written`), one line for each group at the stand (`slow_rest group= percent= ceiling= ceiling_ratio=`), one line for each group
+and phase (`[SeatTrial] slow_row phase= group= percent= alive= lost= ceiling= ceiling_ratio= speed_start= speed_mean= speed_top=
+moved_2s= moved_4s= moved_8s= enemy_min=`), one braking line (`slow_brake percent= speed_before= target= ceiling= speed= alive= lost=
+brake_ms=`), one refresh line (`slow_refresh count= mean_us= p95_us=`), and the step line the runner reads.
+`ceiling_ratio` is the mean `GetMaximumForwardUnlimitedSpeed` of the group's mounts over the free group's. The one of `slow_rest` shows
+whether the write arrived: at a stand the slope has no part in it. The one of `slow_row` is read at the gallop and holds the slope under
+each group too, at about 0.8 of the slope (v1.5.7), so do not judge it to a few percent. `speed_start` is the forward speed at the charge
+order, and `speed_mean` and `speed_top` are the forward speed of the mounts over the last second of the charge. `lost` counts the mounts
+whose `MountSpeed` is not what was written: a banner bearer who falls makes the engine rebuild the stats of his formation's mounts.
+In `slow_brake`, `target` is the old ceiling with the slow on it, and `ceiling` and `speed` are the last ones read. `brake_ms=none` says
+that the group did not come to its new ceiling in 4 s: with `ceiling` near the old one the write did not reach a galloping horse, and with
+`ceiling` near `target` the horses kept their speed.
+
+**Two limits of the numbers.** A free horse gains speed as about 5 times the root of the seconds, so it reaches 14 m/s only near the
+end of the 8 s, and a slow of 20 percent binds after about 5 s. And in the charge with the limiter 45 of the 60 riders are slowed: the
+limiter scales every rider by the formation's mean ceiling, here 0.75 of the free one, so that phase shows a formation that is slowed
+almost whole, not one slowed rider among free ones.
+
+PASS means the measurement is complete and valid: each group has at least 10 riders alive and mounted at the end of each phase, no
+mount lost its slow (`why=slow_lost`), and the nearest enemy stayed more than 40 m away. It does not mean the slow works; the numbers decide that. Whether the field has room
+for two charges of 8 s is not known yet (in 19 `roles_screen` runs the first enemy was within 30 m after 24 to 29 s of one charge): when `enemy_min` is 40 or less, the step fails with `why=row_invalid`, or with
+`why=brake_enemy_near` when only the braking came that near. `why=brake_not_fast` says that the free group was already at its new
+ceiling before the write, so there was no braking to time, and `why=brake_group_lost` that fewer than 10 of its riders were left or a mount lost its
+slow in the braking. The step ends at once with `reason=no-battle`, or with `reason=no-riders riders= needed=40`; `why=no_refresh` says that no
+refresh was timed.
+
+**Result** (2026-12-02, engine v1.5.7, one run, PASS; run folder `20261202-172329`). The write arrives and the ceiling follows it exactly: at the
+stand the groups had 1.000, 0.800, 0.700 and 0.500 of the free ceiling (14.20 m/s). What the eye gets is less:
+
+| Slow | Speed in the last second, limiter on | Limiter off | Metres in 8 s, limiter off |
+|---|---|---|---|
+| 0 | 6.42 m/s | 10.16 | 52.0 |
+| 20 | 6.55 | 9.84 | 50.2 |
+| 30 | 6.53 | 9.09 | 47.1 |
+| 50 | 6.57 | 6.35 | 38.9 |
+
+Inside a closed formation no slow shows at all, because the engine holds every rider to one pace. A rider who runs free shows 20 percent by 3
+percent, 30 by 11 and 50 by 38. A galloping horse came down to a ceiling of half in 444 ms. A stat update of one mount costs 2.0 microseconds,
+2.5 at the 95th percentile (a man's costs 19 to 28, [stamina.md](../features/stamina.md)). The slow that ships is 30 percent
+([role-effects.md](../features/role-effects.md#the-slow-slice-3)).
+
 ## Scope today and what is planned
 
 The Fords driver plays a Fords of War match, so it serves Fords checks and any change a Fords match exercises
 (mission start, agents, formations, destructibles). The command trial plays a custom battle with armies the code chooses, and it is
 the first driver to try for a session's own mission work. The scenario autorun (#1075 slice 1, [doc](../features/scenario-autorun.md)) has its
 own wrapper, `tools/run_scenario.py`, under this same permission and gate: it arms `TAOM_AUTORUN`, starts a new campaign, runs the wanted
-days on fast forward and quits. `kind=campaign-new` runs the days. `kind=story-mission` (#1368, built and unit tested, never run in the
+days on fast forward and quits. `kind=campaign-new` runs the days, and with `--map-tour PLAN.json` it then measures the map's frame at fixed
+places ([map-tour.md](../features/map-tour.md), #1709, not run in the game yet). `kind=story-mission` (#1368, built and unit tested, never run in the
 game) starts the new campaign, opens one story mission through the dev menu's click path, waits for the end and the map, and quits
 (`--mission ID` is required, `--days` is refused). `kind=story-offer` (#1105, first runs 2026-11-21) drives the War
 Chronicle's real offer: `--event` and `--choice defend|attack|fate` are required, the run opens the window with `taom.chronicle_open` (or, with `--by-date`, waits on fast forward for the window's own day, which `hornburg` needs), so it
@@ -240,5 +401,5 @@ The Long Defeat (#1079) has its own wrapper, `tools/run_long_defeat.py`, under t
 preflight, idle gate, launch, dialog handling and crash scan, arms the game with `TAOM_LONGDEFEAT_AUTORUN`, and presses Cancel on the
 Helm's Deep terrain shader dialog. `/game-run` names it for changes under `LongDefeat`. Exit 0 needs the `[Check]` lines of the plan, so
 read the run folder before rerunning.
-The Seat of Seeing's field trial has its own wrapper too, `tools/run_command_trial.py` (arm variable `TAOM_COMMAND_TRIAL`, runs in `E:\Temp\command-trial-runs`), under the same permission and gate, and `/game-run` drives it for any check a custom battle shows ([add a step for your own work](#a-custom-battle-check-for-your-own-work)). [Its steps and how to read a run](../features/seat-of-seeing.md#field-trial). It refuses a log with no `[Shutdown] clean module unload` line. The same wrapper checks the mumakil and war elephant crews in a custom battle (#1503): `--steps enter,crew_mumakil,crew_howdah` ([what the steps do](../features/mumakil.md#the-crew-steps-of-the-command-trial)). The spider's gaits have one too (#1541): `--steps enter,spider_gaits` ([what the step does](../features/spider.md#the-spider-gait-step-of-the-command-trial)). So do the warg riders (#1563): `--steps enter,warg_gaits` proves their speed and cannot see their gait ([what the step does](../features/warg-combat.md#the-warg-gait-step-of-the-command-trial)). The troop roles steps (#1649 `roles_battle`: Gundabad against Rohan, read by the role counts of the battle; #1652 `roles_outnumbered`: 60 against 180, read by the team board) are in [troop-roles.md](../features/troop-roles.md), "The command trial step".
+The Seat of Seeing's field trial has its own wrapper too, `tools/run_command_trial.py` (arm variable `TAOM_COMMAND_TRIAL`, runs in `E:\Temp\command-trial-runs`), under the same permission and gate, and `/game-run` drives it for any check a custom battle shows ([add a step for your own work](#a-custom-battle-check-for-your-own-work)). [Its steps and how to read a run](../features/seat-of-seeing.md#field-trial). It refuses a log with no `[Shutdown] clean module unload` line. The same wrapper checks the mumakil and war elephant crews in a custom battle (#1503): `--steps enter,crew_mumakil,crew_howdah` ([what the steps do](../features/mumakil.md#the-crew-steps-of-the-command-trial)). The spider's gaits have one too (#1541): `--steps enter,spider_gaits` ([what the step does](../features/spider.md#the-spider-gait-step-of-the-command-trial)). So do the warg riders (#1563): `--steps enter,warg_gaits` proves their speed and cannot see their gait ([what the step does](../features/warg-combat.md#the-warg-gait-step-of-the-command-trial)). So does a Rhûn chariot team: `--steps enter,chariot_gaits` shows it standing, charging and stopping in seven pictures and names the skeleton the game used, for a team on a swapped horse and harness too ([what the step does](../features/chariot.md#the-chariot-gait-step-of-the-command-trial)). The troop roles steps (#1649 `roles_battle`: Gundabad against Rohan, read by the role counts of the battle; #1652 `roles_outnumbered`: 60 against 180, read by the team board) are in [troop-roles.md](../features/troop-roles.md), "The command trial step".
 All three wrappers share one build check, `tools/autorun_build.py`. Each reads the checkout once, before the game starts, and starts nothing when git cannot answer. A run fails when its `[BuildStamp]` is not that checkout: another sha than HEAD, a `MISMATCH` stamp, a `.dirty` mark the tree does not match, or an uncommitted file under the build's own pathspec newer than the build. A commit made while the game runs does not fail it. Each PASS names the build with its build time.

@@ -300,6 +300,8 @@
 				<feat id="taom_dunland_plain_speed" />
 				<feat id="taom_dunland_party_size" />
 				<feat id="taom_dunland_volunteer_rate" />
+				<feat id="taom_garrison_thin_ranks" />
+				<feat id="taom_garrison_frugal" />
 			</cultural_feats>
 
 			<!-- Caravans. CultureObject.Deserialize reads caravans ONLY from these plural child
@@ -896,6 +898,9 @@
 				<feat id="taom_rohan_loyalty" />
 				<feat id="taom_rohan_morale" />
 				<feat id="taom_rohan_plain_speed" />
+				<feat id="taom_rohan_horse_production" />
+				<feat id="taom_garrison_thin_ranks" />
+				<feat id="taom_garrison_muster" />
 			</cultural_feats>
 
 			<!-- Caravans. See the Dunland block above for why these are children, not attributes. -->
@@ -1756,6 +1761,8 @@
 			<feat id="taom_harad_food_consumption" />
 			<feat id="taom_harad_raid_damage" />
 			<feat id="taom_harad_army_influence_cost" />
+			<feat id="taom_garrison_costly" />
+			<feat id="taom_garrison_frugal" />
 		</xsl:copy>
 	</xsl:template>
 
@@ -1766,6 +1773,7 @@
 			<feat id="taom_rhun_party_size" />
 			<feat id="taom_rhun_loyalty" />
 			<feat id="taom_rhun_raid_damage" />
+			<feat id="taom_garrison_costly" />
 		</xsl:copy>
 	</xsl:template>
 
@@ -1776,6 +1784,7 @@
 			<feat id="taom_dale_tariff_income" />
 			<feat id="taom_dale_renown" />
 			<feat id="taom_dale_loyalty" />
+			<feat id="taom_garrison_muster" />
 		</xsl:copy>
 	</xsl:template>
 
@@ -1787,6 +1796,7 @@
 			<feat id="taom_khand_tariff_income" />
 			<feat id="taom_khand_food_consumption" />
 			<feat id="taom_khand_party_size" />
+			<feat id="taom_garrison_frugal" />
 		</xsl:copy>
 	</xsl:template>
 

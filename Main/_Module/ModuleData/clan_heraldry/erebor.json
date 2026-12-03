@@ -29,17 +29,17 @@
         {
           "troop": "iron_hills_noble_swordsman",
           "min": 1,
-          "max": 18
+          "max": 17
         },
         {
           "troop": "erebor_reg_fighter",
           "min": 1,
-          "max": 18
+          "max": 17
         },
         {
           "troop": "iron_hills_noble_hammer_guard",
           "min": 0,
-          "max": 18
+          "max": 17
         },
         {
           "troop": "erebor_noble_shield_guard",
@@ -80,6 +80,16 @@
           "troop": "ironpass_goat_charger",
           "min": 0,
           "max": 6
+        },
+        {
+          "troop": "ironpass_war_chariot",
+          "min": 0,
+          "max": 2
+        },
+        {
+          "troop": "ironpass_steel_chariot",
+          "min": 0,
+          "max": 1
         }
       ],
       "template_id": "kingdom_hero_party_erebor_erebor_1_template"
@@ -114,12 +124,12 @@
         {
           "troop": "erebor_reg_fighter",
           "min": 1,
-          "max": 18
+          "max": 17
         },
         {
           "troop": "erebor_noble_infantry",
           "min": 1,
-          "max": 18
+          "max": 17
         },
         {
           "troop": "iron_hills_reg_fighter",
@@ -134,7 +144,7 @@
         {
           "troop": "erebor_noble_shield_guard",
           "min": 0,
-          "max": 18
+          "max": 17
         },
         {
           "troop": "erebor_noble_veteran_axe_guard",
@@ -160,6 +170,16 @@
           "troop": "ironpass_goat_charger",
           "min": 0,
           "max": 6
+        },
+        {
+          "troop": "ironpass_war_chariot",
+          "min": 0,
+          "max": 2
+        },
+        {
+          "troop": "ironpass_steel_chariot",
+          "min": 0,
+          "max": 1
         }
       ],
       "template_id": "kingdom_hero_party_erebor_erebor_2_template"
@@ -184,17 +204,17 @@
         {
           "troop": "erebor_noble_infantry",
           "min": 1,
-          "max": 18
+          "max": 17
         },
         {
           "troop": "iron_hills_reg_fighter",
           "min": 1,
-          "max": 18
+          "max": 17
         },
         {
           "troop": "erebor_noble_veteran_axe_guard",
           "min": 0,
-          "max": 18
+          "max": 17
         },
         {
           "troop": "erebor_reg_skirmisher",
@@ -240,6 +260,16 @@
           "troop": "ironpass_ram_breaker",
           "min": 0,
           "max": 6
+        },
+        {
+          "troop": "ironpass_war_chariot",
+          "min": 0,
+          "max": 2
+        },
+        {
+          "troop": "ironpass_steel_chariot",
+          "min": 0,
+          "max": 1
         }
       ],
       "template_id": "kingdom_hero_party_erebor_erebor_3_template"
@@ -269,12 +299,12 @@
         {
           "troop": "erebor_oathsworn",
           "min": 0,
-          "max": 18
+          "max": 17
         },
         {
           "troop": "ironpass_mountain_guard",
           "min": 0,
-          "max": 18
+          "max": 17
         },
         {
           "troop": "iron_hills_noble_shield_guard",
@@ -304,7 +334,7 @@
         {
           "troop": "ironpass_sharpshooter",
           "min": 0,
-          "max": 18
+          "max": 17
         },
         {
           "troop": "iron_hills_noble_veteran_sharpshooter",
@@ -320,6 +350,16 @@
           "troop": "ironpass_ram_breaker",
           "min": 0,
           "max": 6
+        },
+        {
+          "troop": "ironpass_war_chariot",
+          "min": 0,
+          "max": 2
+        },
+        {
+          "troop": "ironpass_steel_chariot",
+          "min": 0,
+          "max": 1
         }
       ],
       "template_id": "kingdom_hero_party_erebor_erebor_4_template"
@@ -344,12 +384,12 @@
         {
           "troop": "ironpass_axeman",
           "min": 1,
-          "max": 18
+          "max": 17
         },
         {
           "troop": "ironpass_mountain_guard",
           "min": 0,
-          "max": 17
+          "max": 16
         },
         {
           "troop": "iron_hills_reg_skirmisher",
@@ -384,7 +424,7 @@
         {
           "troop": "iron_hills_noble_veteran_sharpshooter",
           "min": 0,
-          "max": 18
+          "max": 17
         },
         {
           "troop": "ironpass_veteran_arbalest",
@@ -400,6 +440,16 @@
           "troop": "ironpass_ram_breaker",
           "min": 0,
           "max": 6
+        },
+        {
+          "troop": "ironpass_war_chariot",
+          "min": 0,
+          "max": 2
+        },
+        {
+          "troop": "ironpass_steel_chariot",
+          "min": 0,
+          "max": 1
         }
       ],
       "template_id": "kingdom_hero_party_erebor_erebor_5_template"
@@ -429,17 +479,17 @@
         {
           "troop": "iron_hills_noble_infantry",
           "min": 1,
-          "max": 18
+          "max": 17
         },
         {
           "troop": "erebor_reg_mattock_warrior",
           "min": 1,
-          "max": 18
+          "max": 17
         },
         {
           "troop": "iron_hills_noble_shield_guard",
           "min": 0,
-          "max": 18
+          "max": 17
         },
         {
           "troop": "iron_hills_noble_anvilguard",
@@ -480,6 +530,16 @@
           "troop": "ironpass_ram_marshal",
           "min": 0,
           "max": 6
+        },
+        {
+          "troop": "ironpass_war_chariot",
+          "min": 0,
+          "max": 2
+        },
+        {
+          "troop": "ironpass_steel_chariot",
+          "min": 0,
+          "max": 1
         }
       ],
       "template_id": "kingdom_hero_party_erebor_erebor_6_template"
@@ -514,12 +574,12 @@
         {
           "troop": "erebor_reg_mattock_warrior",
           "min": 1,
-          "max": 18
+          "max": 17
         },
         {
           "troop": "erebor_reg_warrior",
           "min": 1,
-          "max": 18
+          "max": 17
         },
         {
           "troop": "erebor_noble_guard",
@@ -534,7 +594,7 @@
         {
           "troop": "iron_hills_noble_anvilguard",
           "min": 0,
-          "max": 18
+          "max": 17
         },
         {
           "troop": "erebor_noble_gate_warden",
@@ -560,6 +620,16 @@
           "troop": "ironpass_ram_marshal",
           "min": 0,
           "max": 6
+        },
+        {
+          "troop": "ironpass_war_chariot",
+          "min": 0,
+          "max": 2
+        },
+        {
+          "troop": "ironpass_steel_chariot",
+          "min": 0,
+          "max": 1
         }
       ],
       "template_id": "kingdom_hero_party_erebor_erebor_7_template"

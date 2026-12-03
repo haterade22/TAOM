@@ -31,6 +31,22 @@ MAP = (
     '    </Components>\r\n  </Settlement>\r\n'
     '</Settlements>\r\n'
 )
+def _village(sid, vtype, bound="castle_K4"):
+    return (f'  <Settlement id="{sid}" culture="Culture.khuzait">\r\n'
+            f'    <Components>\r\n      <Village id="c_{sid}" village_type="VillageType.{vtype}" '
+            f'hearth="1" bound="Settlement.{bound}" />\r\n    </Components>\r\n  </Settlement>\r\n')
+
+
+MAP_VILLAGES = (
+    '\ufeff<?xml version="1.0" encoding="utf-8"?>\r\n<Settlements>\r\n'
+    + _village("village_A", "trapper") + _village("village_A2", "trapper")
+    + _village("village_B", "vineyard")
+    + '  <Settlement id="castle_K4" owner="Faction.clan_khuzait_1" culture="Culture.khuzait">\r\n'
+    '    <Components>\r\n      <Town id="c" is_castle="true" prosperity="420" />\r\n    </Components>\r\n'
+    '  </Settlement>\r\n'
+    '</Settlements>\r\n'
+)
+VILLAGE_PINS = {"village_A": {"village_type": "vineyard", "reason": "wine"}}
 PINS = {"castle_K4": {"owner": "clan_battania_8", "culture": "battania", "reason": "Khand"}}
 
 
@@ -104,6 +120,70 @@ class ApplySettlementAssignmentsTests(unittest.TestCase):
         spec.write_text(json.dumps({"settlements": PINS}), encoding="utf-8")
         rc = asa.main(["--settlements", str(self.map) + ".gone", "--spec", str(spec)])
         self.assertEqual(rc, 1)
+
+    def test_village_plan_sets_only_the_pinned_village_type(self):
+        new_text, changed = asa.plan(MAP_VILLAGES, {}, VILLAGE_PINS)
+        self.assertEqual(changed, ["village_A"])
+        expected = MAP_VILLAGES.replace('id="c_village_A" village_type="VillageType.trapper"',
+                                        'id="c_village_A" village_type="VillageType.vineyard"')
+        self.assertEqual(new_text, expected)
+
+    def test_village_plan_leaves_a_longer_village_id_alone(self):
+        new_text, _ = asa.plan(MAP_VILLAGES, {}, VILLAGE_PINS)
+        self.assertIn('id="c_village_A2" village_type="VillageType.trapper"', new_text)
+
+    def test_village_plan_is_idempotent(self):
+        once, _ = asa.plan(MAP_VILLAGES, {}, VILLAGE_PINS)
+        twice, changed = asa.plan(once, {}, VILLAGE_PINS)
+        self.assertEqual(twice, once)
+        self.assertEqual(changed, [])
+
+    def test_village_plan_refuses_an_id_the_map_does_not_have(self):
+        with self.assertRaises(asa.AssignmentError):
+            asa.plan(MAP_VILLAGES, {}, {"village_nowhere": VILLAGE_PINS["village_A"]})
+
+    def test_village_plan_refuses_a_castle_id(self):
+        with self.assertRaises(asa.AssignmentError):
+            asa.plan(MAP_VILLAGES, {}, {"castle_K4": VILLAGE_PINS["village_A"]})
+
+    def test_village_plan_refuses_a_type_no_village_in_the_map_uses(self):
+        with self.assertRaises(asa.AssignmentError):
+            asa.plan(MAP_VILLAGES, {}, {"village_A": {"village_type": "vinyard", "reason": "x"}})
+
+    def test_village_plan_refuses_a_typo_that_only_the_pinned_village_itself_carries(self):
+        typo = MAP_VILLAGES.replace('id="c_village_A" village_type="VillageType.trapper"',
+                                    'id="c_village_A" village_type="VillageType.vinyard"')
+        with self.assertRaisesRegex(asa.AssignmentError, "carried by no unpinned village"):
+            asa.plan(typo, {}, {"village_A": {"village_type": "vinyard", "reason": "x"}})
+
+    def test_plan_refuses_an_edit_that_lands_in_a_commented_copy_of_the_row(self):
+        for sid, pins, village_pins in (("village_A", {}, VILLAGE_PINS), ("castle_K4", PINS, {}), ("village_A", PINS, {})):
+            with self.subTest(sid=sid, forts=bool(pins)):
+                start = MAP_VILLAGES.index(f'  <Settlement id="{sid}"')
+                row = MAP_VILLAGES[start:MAP_VILLAGES.index("</Settlement>", start) + len("</Settlement>")]
+                real = row.replace(f'<Settlement id="{sid}"', f'<Settlement  posX="1" id="{sid}"')
+                with self.assertRaisesRegex(asa.AssignmentError, "did not reach the parsed row"):
+                    asa.plan(MAP_VILLAGES.replace(row, f"<!--{row}-->\r\n{real}"), pins, village_pins)
+
+    def test_village_plan_refuses_an_entry_without_a_type(self):
+        with self.assertRaises(asa.AssignmentError):
+            asa.plan(MAP_VILLAGES, {}, {"village_A": {"reason": "x"}})
+
+    def test_settlement_pins_and_village_pins_apply_together(self):
+        new_text, changed = asa.plan(MAP_VILLAGES, {"castle_K4": PINS["castle_K4"]}, VILLAGE_PINS)
+        self.assertEqual(sorted(changed), ["castle_K4", "village_A", "village_A2", "village_B"])
+        self.assertIn("castle_K4", changed)
+        self.assertIn('id="c_village_A" village_type="VillageType.vineyard"', new_text)
+
+    def test_main_applies_a_spec_that_only_pins_villages(self):
+        self.map.write_bytes(MAP_VILLAGES.encode("utf-8"))
+        spec = Path(self._tmp.name) / "spec.json"
+        spec.write_text(json.dumps({"villages": VILLAGE_PINS}), encoding="utf-8")
+        rc = asa.main(["--settlements", str(self.map), "--spec", str(spec), "--apply"])
+        self.assertEqual(rc, 0)
+        self.assertIn('id="c_village_A" village_type="VillageType.vineyard"', self._text())
+        self.assertTrue(self._text().startswith("\ufeff"), "BOM lost")
+        self.assertEqual(self._text().count("\r\n"), MAP_VILLAGES.count("\r\n"))
 
 
 if __name__ == "__main__":

@@ -6,6 +6,10 @@ namespace TAOM.Client.Features.SeatOfSeeing.Trial;
 /// <summary>The roles step's window onto the engine (#1649): the Troop Roles counts of the mission, and the live soldiers of each side. Both are reads.</summary>
 internal sealed partial class CommandTrialHost
 {
+    private readonly System.Diagnostics.Stopwatch _realClock = System.Diagnostics.Stopwatch.StartNew();
+
+    public double RealSeconds => _realClock.Elapsed.TotalSeconds;
+
     public RolesReading ReadRoles()
     {
         var logic = _mission.GetMissionBehavior<TroopRolesMissionLogic>();

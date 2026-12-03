@@ -53,8 +53,8 @@ release note around what a channel folder holds.
    test in [`release-process.md`](../../../docs/reference/release-process.md) ("Since #1226") reports `Passed: 1`.
 7. **Owed in-game checks (never blocks):** `python tools/ingame_ledger.py` lists the issues closed since
    the last tag that still carry `triage-needs-ingame`. Tell Mike the count; Phase 5 hands the list to
-   the testers. Exit 3 is a `gh` or `git` failure: report it, and note in the release note that the
-   list is missing.
+   the testers. Exit 3 is a `gh` or `git` failure: report it, and note in the release note's Sources
+   section that the list is missing.
 
 ## Phase 2 — Verify
 
@@ -75,15 +75,19 @@ aborts if more turn up than `-MaxOrphans`. Detail: `docs/reference/module-backup
 | `Dependencies/_Module/SubModule.xml` | `<Version value="v2.0.Y" />` | Every release since v2.0.29 (all five modules read one version); must change whenever the Dependencies assembly changed |
 | `Main/_Module/SubModule.xml` | `<DependedModuleMetadata id="TAOM.Dependencies" … version="v2.0.Y" />` | **Must equal the line above** |
 | `CoopCompat/_Module/SubModule.xml` | `<Version value="v2.0.X" />` and `<DependedModuleMetadata id="TAOM" … version="v2.0.X" />` | Every release: both equal TAOM's version (a convention, one number for the release; Coop's join check needs the same version on every peer; `TAOM.Tests` `CoopCompatPairing_VersionAndTaomMetadataEqualMainVersion` pins it) |
+| `CoopCompat/_Module/SubModule.xml` | `<DependedModuleMetadata id="Coop" … version="v0.1.X" />` | When the release moves to another Coop. It must be the Coop at `CoopBinDir` (the second command below pins it), and `CoopCompat/_Module/README.txt` names the same one; the co-op tools ask players for that version |
 
 Outside the repo, set the same `v2.0.X` in the live `<game>/Modules/TAOM_Map/SubModule.xml` and
 `<game>/Modules/LOTRLOME_Armory/SubModule.xml` too. Both modules are unversioned (no git), and the release
-note tells players all five modules read the release number. The gate below checks only the three repo files.
+note tells players all five modules read the release number. The gate below checks only the three repo files;
+`package_release.py` refuses a package whose modules differ, because the co-op tools refuse such an install.
 
-**The #371 gate: do not skip.** After editing, run the pairing test; red stops the release:
+**The #371 gate: do not skip.** After editing, run both tests; red stops the release. For a Coop other than the
+installed one, set `CoopBinDir` first (Phase 8 builds with the same value):
 
 ```bash
 dotnet test TAOM.Tests -p:DisableModuleCopy=true -p:ModuleId= --filter "FullyQualifiedName~DependenciesPairing_MainMetadataEqualsDependenciesVersion|FullyQualifiedName~CoopCompatPairing"
+dotnet test TAOM.CoopCompat.Tests -p:DisableModuleCopy=true -p:ModuleId= --settings TAOM.Tests/binding-gate.runsettings --filter "FullyQualifiedName~ManifestTests"
 ```
 
 BUTR/BLSE launchers read `DependedModuleMetadatas`; the vanilla launcher does not. A mismatch lets a
@@ -110,11 +114,11 @@ show the user the message, and never delete a hand-written heading without their
 
 ## Phase 5: release note
 
-`docs/releases/vX.Y.Z-discord.md`, following `docs/releases/v2.0.15-discord.md`: emoji section
-headers, player-facing framing (what changed for them, not which class was refactored), and an
-explicit ⚠️ line whenever MCM-persisted settings mean **existing players keep old values** and must
-reset them by hand. Write the prose by [writing-tells.md](../../../docs/reference/writing-tells.md);
-the emoji headers stay.
+`docs/releases/vX.Y.Z-discord.md` is a release post for players who do not code: write it with
+`/discord-post` (its frame, word list and gate are in
+[discord-post-style.md](../../../docs/reference/discord-post-style.md)), after the `ingame_verdict.py` run and
+the CHANGELOG listing below. What this phase adds: an explicit ⚠️ line in "Before you install" whenever a setting the
+game saved means **existing players keep old values** and must reset them by hand.
 
 First, before writing a line of either note, run
 `python tools/ingame_verdict.py --owed --sessions 10` and read its output
@@ -191,7 +195,7 @@ The Phase 2 build ran before the release commit existed, so its DLL carries the 
 Rebuild at the tag before anything ships.
 
 1. `git status --porcelain` is empty and `git rev-parse HEAD` equals `git rev-parse vX.Y.Z^{commit}`.
-   Then run `./build.ps1`. If another session has started editing, do not build that tree: build a
+   Then run `./build.ps1`, with the `CoopBinDir` of Phase 3 set in the same shell when there was one. If another session has started editing, do not build that tree: build a
    clean worktree of the tag instead (`git worktree add ../taom-release-vX.Y.Z vX.Y.Z`, run
    `./build.ps1` there, then `git worktree remove ../taom-release-vX.Y.Z`). `build.ps1` compiles and
    deploys every file in the tree, committed or not.
@@ -229,7 +233,7 @@ Rebuild at the tag before anything ships.
 5. ShaderCacheKeeper, which ships beside the modules: at the tag, `python Native/ShaderCacheKeeper/build.py`
    and `pwsh -File Native/ShaderCacheKeeper/test/run_tests.ps1` both exit 0. Offer to copy
    `Native/ShaderCacheKeeper/out/xinput9_1_0.dll` to `E:\LOTRAOM_Releases\<channel>\bin\Win64_Shipping_Client\`
-   before the launcher manifest is generated, and put its SHA-256 in the release note. Patreon and public
+   before the launcher manifest is generated, and put its SHA-256 in the release note's Sources section. Patreon and public
    only after its in-game check has passed on testing
    ([shader-cache-keeper.md](../../../docs/features/shader-cache-keeper.md)).
 

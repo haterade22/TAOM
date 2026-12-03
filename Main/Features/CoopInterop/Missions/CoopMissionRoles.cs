@@ -39,6 +39,7 @@ using TAOM.Features.OrcBattleVoice.Hooks;
 using TAOM.Features.RaceAbilities.Hooks;
 using TAOM.Features.ShaderPrecompilation;
 using TAOM.Features.SiegeDismount.Hooks;
+using TAOM.Features.SiegeGateLink;
 using TAOM.Features.SiegePropDiagnostics.Hooks;
 using TAOM.Features.SignatureStrikes.Hooks;
 using TAOM.Features.SkeletonBuffer.Hooks;
@@ -71,6 +72,7 @@ public static class CoopMissionRoles
         // Unsafe: dropped from a session.
         [nameof(ShaderPrecompilePlayerAgentGuard)] = CoopMissionRole.Unsafe,
         [nameof(SiegeDismountMissionBehavior)] = CoopMissionRole.Unsafe,
+        [nameof(SiegeGateLinkMissionBehavior)] = CoopMissionRole.Unsafe,
         [nameof(EnlistmentMeritMissionBehavior)] = CoopMissionRole.Unsafe,
         [nameof(FieldCommissionMissionLogic)] = CoopMissionRole.Unsafe,
         // Stand down in a session by Mike's 2026-10-19 decision (FellFoesWiringTests pin it); co-op has no
@@ -127,6 +129,7 @@ public static class CoopMissionRoles
         ["SeatView"] = CoopMissionRole.Local,
         ["SeatBannersView"] = CoopMissionRole.Local,
         ["MarshalView"] = CoopMissionRole.Local,
+        ["CompanyMarksView"] = CoopMissionRole.Local,
         ["BattleCheatMenuView"] = CoopMissionRole.Local,
         [nameof(MissionDiagnosticBehavior)] = CoopMissionRole.Local,
         [nameof(CrashReportDevTriggerMissionBehavior)] = CoopMissionRole.Local,

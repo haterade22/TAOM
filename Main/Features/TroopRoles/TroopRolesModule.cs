@@ -1,11 +1,21 @@
+using System;
 using System.Collections.Generic;
 using DryIoc;
+using TAOM.Adapters;
 using TAOM.Composition;
 using TAOM.Core.Logging;
+using TAOM.Features.CareerSystem.Abilities;
+using TAOM.Features.CareerSystem.Hooks;
+using TAOM.Features.CombatMechanics;
 using TAOM.Features.CultureDoctrine.Hooks;
+using TAOM.Features.DreadAura;
 using TAOM.Features.DreadAura.Hooks;
+using TAOM.Features.RaceAbilities.Hooks;
 using TAOM.Features.Stamina.Hooks;
+using TAOM.Features.TrollSkills;
 using TAOM.Features.TroopRoles.Hooks;
+using TaleWorlds.CampaignSystem;
+using TaleWorlds.MountAndBlade;
 
 namespace TAOM.Features.TroopRoles;
 
@@ -49,16 +59,34 @@ internal sealed class TroopRolesModule : TaomFeatureModule
         registrator.Register<TroopRoleSettingsProvider>(Reuse.Singleton);
         registrator.Register<TroopRoleResolver>(Reuse.Singleton);
         registrator.Register<TroopRoleService>(Reuse.Singleton);
+        registrator.Register<ITroopNameAdapter, TroopNameAdapter>(Reuse.Singleton);
         registrator.Register<TroopRoleDescriber>(Reuse.Singleton);
+        registrator.Register<TroopMarkBook>(Reuse.Singleton);
         registrator.Register<TroopRoleTelemetry>(Reuse.Singleton);
         registrator.Register<TroopRoleRuntime>(Reuse.Singleton);
+        registrator.Register<CareerShareReader>(Reuse.Singleton);
         registrator.Register<PlayerFormationService>(Reuse.Singleton);
         registrator.Register<SpawnAssignmentRuntime>(Reuse.Singleton);
     }
 
     public override void InitializeStatics(IResolver resolver)
     {
-        TroopRoleHooks.Runtime = resolver.Resolve<TroopRoleRuntime>();
+        var runtime = resolver.Resolve<TroopRoleRuntime>();
+        var races = resolver.Resolve<IRaceCombatModifiersResolver>();
+        runtime.RaceKnockDownFactorOf = race => races.Resolve(race).KnockdownResistanceMultiplier;
+        var careers = resolver.Resolve<Lazy<ICareerAgentStatService>>();
+        var dread = resolver.Resolve<Lazy<IDreadRegistry>>();
+        var shares = resolver.Resolve<Lazy<CareerShareReader>>();
+        runtime.CareerShareOf = agent => shares.Value.ShareOf(agent);
+        runtime.MoraleLossOf = (victim, fear) => MoraleShock.LossOf(victim, fear, MissionGameModels.Current?.BattleMoraleModel, careers.Value, dread.Value);
+        runtime.PersonalKnockDownFactorOf = victim =>
+            RaceAbilityHooks.IsShruggingOff(victim) || (victim.IsHero && careers.Value.ShouldShrugOffBlow((victim.Character as CharacterObject)?.HeroObject?.StringId))
+                ? null
+                : CareerTroopHooks.KnockDownResistance(careers.Value, victim, RaceAbilityHooks.KnockDownResistance(victim, 1f));
+        var trollSkills = resolver.Resolve<TrollSkillService>(IfUnresolved.ReturnDefault);
+        if (trollSkills != null)
+            runtime.IsKnockdownImmuneMonster = trollSkills.IsKnockdownImmune;
+        TroopRoleHooks.Runtime = runtime;
         StaminaHooks.RoleMultipliers = TroopRoleHooks.StaminaOf;
         StaminaHooks.RegenBoost = TroopRoleHooks.RegenBoostOf;
         DreadFearHooks.FearFactorOf = TroopRoleHooks.FearFactor;

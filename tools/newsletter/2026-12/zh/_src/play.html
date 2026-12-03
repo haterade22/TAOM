@@ -1,0 +1,72 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><meta name="width" content="1200">
+<link rel="stylesheet" href="_base.css">
+<style>
+#card { width: 1200px; }
+.mode { display: grid; grid-template-columns: 300px 1fr; gap: 22px; padding: 20px 22px; margin-bottom: 16px; }
+.mode .side { border-right: 1px solid rgba(217,180,95,.35); padding-right: 18px; }
+.mode .side h3 { font-size: 30px; line-height: 1.1; }
+.mode .side .where { font-style: italic; color: var(--cream-dim); font-size: 20px; margin-top: 6px; }
+.mode .big { font-family: 'Cinzel', 'Noto Serif SC', serif; font-weight: 900; color: var(--gold2); font-size: 44px; margin-top: 14px; line-height: 1; }
+.mode .bigl { font-size: 18px; color: var(--cream-dim); }
+.mode ul { margin: 0; padding-left: 22px; font-size: 23px; line-height: 1.33; }
+.mode li { margin: 5px 0; }
+.odds { display: flex; gap: 6px; margin-top: 10px; }
+.odds div { flex: 1; text-align: center; background: rgba(0,0,0,.35); border: 1px solid rgba(217,180,95,.35); border-radius: 4px; padding: 6px 0; font-size: 18px; }
+.odds div b { display: block; font-family: 'Cinzel', 'Noto Serif SC', serif; font-size: 20px; }
+</style></head>
+<body><div id="card">
+  <div class="kicker">赞助者测试版 · v2.0.43</div>
+  <h1>新的战斗等你来打</h1>
+  <div class="sub">第二座要塞、两场书中的故事战斗，以及训练场（Training Grounds）。</div>
+  <div class="rule"></div>
+
+  <div class="box mode">
+    <div class="side"><h3>漫长的败仗：<br>米那斯提力斯</h3><div class="where">连战生存，位于主菜单</div>
+      <div class="big">2</div><div class="bigl">现有两座要塞：海尔姆深谷与米那斯提力斯</div></div>
+    <ul>
+      <li>你是<b>伊姆拉希尔亲王</b>，率军守卫米那斯提力斯的第一环城，抵挡魔多</li>
+      <li><b>戈巴格、戈斯魔格与巫王</b>率领每第四波</li>
+      <li>购买阿诺瑞恩、洛斯阿尔那赫、墨松德、品那斯盖林与圣白塔卫士的部队；召唤阿拉贡、莱戈拉斯与吉姆利</li>
+      <li>增益取刚铎之名：奇瑞安誓言、阿诺瑞恩辎车、墨松德长弓</li>
+      <li>可选<b>普通或困难</b>。困难模式多出四分之一的敌人，每个难度各自保留最佳成绩</li>
+      <li>你的领主倒下后，会在你清完下一波后于要塞中复活</li>
+      <li>莱戈拉斯加入防御时会开口说话</li>
+    </ul>
+  </div>
+
+  <div class="box mode">
+    <div class="side"><h3>远征队的分裂</h3><div class="where">由战争纪事提供，单人模式</div>
+      <div class="big">90</div><div class="bigl">乌鲁克，分三波</div></div>
+    <ul>
+      <li>10 天内，战争纪事会提供<b>帕斯加兰</b>之战</li>
+      <li><b>自由人民：</b>与阿拉贡、莱戈拉斯、吉姆利和波洛米尔并肩作战。波洛米尔若倒下，你就失败</li>
+      <li><b>暗影势力：</b>率领 20 名乌鲁克追杀他</li>
+      <li>结果会改变战役。<b>波洛米尔可以活下来</b>，刚铎也保住了它的总司令</li>
+    </ul>
+  </div>
+
+  <div class="box mode">
+    <div class="side"><h3>海尔姆深谷，<br>双方视角</h3><div class="where">号角堡的战争纪事窗口</div>
+      <div class="big">350</div><div class="bigl">进攻的乌鲁克与艾森加德人类</div></div>
+    <ul>
+      <li>自由人民守卫城墙。<b>暗影阵营的玩家现在可以强攻城墙</b></li>
+      <li>海尔姆深谷若陷落，洛汗在战役余下的时间里征召的志愿兵会变少</li>
+      <li>你率军强攻却失败，索隆会终止魔多与艾森加德的同盟</li>
+      <li>友情提醒：在我们的测试中，这场强攻非常困难</li>
+    </ul>
+  </div>
+
+  <div class="box mode">
+    <div class="side"><h3>训练场</h3><div class="where">城镇竞技场的新名称；单人模式</div>
+      <div class="big">8</div><div class="bigl">波，每个城镇每天一次</div></div>
+    <div>
+    <ul>
+      <li><b>连战挑战：</b>押注自己，一波接一波地战斗。清完一波，按其赔率赢得赌注；倒下则输掉赌注。你的英雄绝不会受伤</li>
+      <li><b>团队演练：</b>在自由人民城镇，你和两名盟友对抗四名敌人</li>
+    </ul>
+    <div class="odds"><div><b>1</b>1.5×</div><div><b>2</b>1.6×</div><div><b>3</b>1.7×</div><div><b>4</b>1.8×</div><div><b>5</b>1.9×</div><div><b>6</b>2×</div><div><b>7</b>2×</div><div><b>8</b>2×</div></div>
+    </div>
+  </div>
+  <div class="note">故事战斗仅限单人，你入伍期间不会提供；如愿意，可在模组选项中关闭。<br>漫长的败仗也支持联机合作。训练场的战斗仅限单人。</div>
+</div></body></html>

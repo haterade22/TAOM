@@ -15,10 +15,31 @@ parses the space-separated key=value tokens after it:
     t=garrison cid day k forts men fit     (#1283: the men in a kingdom's garrisons; fit excludes the wounded)
     t=event   cid day ev=tier|destroyed|chronicle|pledge plus that event's own keys
     t=load    cid day                      (a save was loaded; day is the save's own day)
+    t=siege   cid day ev=start|storm|battle|end plus that event's own keys (the fort's siege, #1688):
+        ev=start  f kind by of camp def men cap food [dstr walls]
+        ev=storm  f kind by of days camp dstr men food [walls]
+        ev=battle f kind by of type win [walls]
+        ev=end    f kind by of days out men food starved [walls]
+    t=army    cid day ev=end k reason n coh infl f days   (an army broke up; #1688)
+      f is the fort id; kind town|castle; by the besieging faction, of the holder; camp the besiegers' strength;
+      def the garrison plus militia men, men the garrison men, cap its size limit, food the stock (a number, or na
+      when the engine gave nothing); type assault|sally|relief; win att (the besiegers won) or def (the fort's
+      side won); days the siege length (one decimal); out taken|lifted (taken only when the engine captured the
+      fort by an assault or a sally, every other end is lifted); starved the days the fort had been starving;
+      walls the mean of the wall sections, 0.00 to 1.00, and dstr the defenders' strength in the unit of camp
+      (the parties of the fort that the engine's storm rule counts), neither in logs from before 2026-12-03, so
+      both are optional: when present, walls is na or a number from 0 to 1 and dstr is na or a number of 0 or
+      more, and anything else is a malformed line. A storm is the start of an assault of a town or castle: days
+      is the age of the siege. On a t=army line k is the kingdom, reason the engine's ArmyDispersionReason, n the
+      parties in the army, coh its cohesion, infl the influence of its leader's clan (it can be negative), f the
+      fort its leader besieges (na when none) and days the age of that siege.
+    A key added at the end of a line, and a new line type, keep v=1: an older reader skips the new line as malformed.
 
 Rules: an unknown v exits 2; a malformed line is skipped and counted (the first one is printed as a
 WARNING); a save-reload re-emits days, so per campaign (cid) the LAST kingdom line per (day, k), side
-line per (day, side), share line per day and garrison line per (day, k) win, and exact repeated events collapse to one. Chronicle
+line per (day, side), share line per day and garrison line per (day, k) win, and exact repeated events collapse to one.
+Equal siege and army lines count as often as they occur (two equal battles on one day are two battles); only the lines of day S that a
+load of a save of day S wrote again are dropped. Chronicle
 resolutions (ev=chronicle, one per event outcome: Occurred, Held, Fell, Lapsed or Skipped) are listed by
 day and counted per outcome, one per event id: the last line read, even an exact repeat of an earlier one. A
 realm that pledged to a side (ev=pledge, War Pledge) is listed once, by the last line read for its kingdom; from
@@ -29,13 +50,23 @@ so a later load of a save that holds the pledge lists it again. Until such a kin
 ends on the day of the load, a realm destroyed that day), a pledge that a load took back stays listed. Logs are
 read oldest first (by the taom_debug_ name stamp, else file time), so the newer process wins whatever
 the argument order. A load is a rewind: a t=load line at day S drops every stored record of that cid
-(kingdom, side, share and garrison lines, events, chronicle resolutions) with a day after S, which belongs to the
+(kingdom, side, share, garrison, siege and army lines, events, chronicle resolutions) with a day after S, which belongs to the
 run the player abandoned. Day S is kept from both runs: on a load the engine waits only the elapsed part
 of the day before the next daily tick (Campaign.CreateCampaignEvents, v1.5.5 Campaign.cs:1024-1030), so
 a save made in the first half of elapsed day S can tick day S again, and the old run's day-S events
 happened before the save or in the same day. Days are elapsed campaign days, counted from
 CampaignStartTime (09:00 on vanilla's calendar clock), not calendar days from midnight. A log with no
 load markers gets no rewind: logs from builds before the marker can keep an abandoned run's days.
+
+Sieges are paired per fort in the order the lines were read: an end closes the open start of its fort. A start
+that no end closes stays open (a second start for the same fort leaves the first open, and for the count of sieges
+open on one day closes it at that second start); an end with no start in the log is counted apart and has no start
+day. A siege that is still open counts as open until the last day the log has any record of. "Taken after the food ran out"
+counts the forts that were taken with starved above 0: that length is the one the siege clock sets (tools/sim/siege_ai/siege_clock.py),
+because a siege that was lifted early, or a fort stormed with food left, says nothing about the clock.
+Each storm is joined to the next battle line with type=assault of its fort (a battle joins the latest storm before it, once):
+win=att makes the storm won, win=def lost, and a storm with no such line is undecided. The ratio is camp / dstr, and a storm
+without both numbers, or with a dstr of 0, has none. The day of a storm in the report is the age of the siege (its days key).
 
 Capital target (b) has four verdicts, judged per kingdom. FAIL: any kingdom line with cap=0 before day
 120; the report says "day N" for an observed 1 to 0 transition and "lost by day N" when the kingdom's first
@@ -65,6 +96,7 @@ import math
 import os
 import re
 import sys
+from collections import Counter
 from datetime import datetime
 
 from _gamedir import game_dir
@@ -80,6 +112,20 @@ KINGDOM_KEYS = ('phase', 'k', 'side', 'ai', 'war', 'towns', 'castles', 'pts', 'b
                 'str', 'pris', 'tier', 'vr', 'pe')
 SIDE_KEYS = ('side', 'pts', 'base', 'alive')
 GARRISON_KEYS = ('k', 'forts', 'men', 'fit')   # #1283: the men in a kingdom's garrisons
+SIEGE_KEYS = {
+    'start': ('f', 'kind', 'by', 'of', 'camp', 'def', 'men', 'cap', 'food'),
+    'storm': ('f', 'kind', 'by', 'of', 'days', 'camp', 'dstr', 'men', 'food'),
+    'battle': ('f', 'kind', 'by', 'of', 'type', 'win'),
+    'end': ('f', 'kind', 'by', 'of', 'days', 'out', 'men', 'food', 'starved'),
+}
+SIEGE_BATTLE_TYPES = ('assault', 'sally', 'relief')
+EARLY_STORM_DAY = 10  # the AI's storms before this day are what the storm caution is against (docs/features/siege-clock.md)
+SIEGE_WORDS = {'kind': ('town', 'castle', 'na'), 'type': SIEGE_BATTLE_TYPES, 'win': ('att', 'def'), 'out': ('taken', 'lifted')}
+SIEGE_NUMBERS = {'camp': float, 'def': int, 'men': int, 'cap': int, 'food': float, 'days': float, 'starved': float,
+                 'dstr': float}
+ARMY_KEYS = ('k', 'reason', 'n', 'coh', 'infl', 'f', 'days')
+ARMY_NUMBERS = {'n': int, 'coh': float, 'infl': float, 'days': float}
+SHORT_SIEGE_DAYS = 4.0
 EVENT_KEYS = {
     'tier': ('k', 'from', 'to', 'loss'),
     'destroyed': ('k',),
@@ -119,6 +165,10 @@ class Campaign:
         self.shares = {}     # day -> float or None (na)
         self.garrisons = {}  # (day, k) -> field dict
         self.events = []     # de-duplicated, in first-read order
+        self.sieges = []     # (day, field dict) of every t=siege line in read order, without the lines a load wrote again
+        self._siege_kept = Counter()  # lines of the save's own day kept at the last load: the loaded run writes them again
+        self.armies = []     # (day, field dict) of every t=army line, kept like the siege lines
+        self._army_kept = Counter()
         self._event_seen = set()  # event keys already in self.events
         self._chronicle_reads = []  # (day, id, outcome), repeats included, in read order
         self._pledge_reads = []     # (day, k, side, by), repeats included, in read order
@@ -167,6 +217,20 @@ class Campaign:
             self._event_seen.add(key)
             self.events.append((day, fields))
 
+    def add_siege(self, day, fields):
+        key = _event_key(fields)
+        if self._siege_kept[key] > 0:
+            self._siege_kept[key] -= 1
+            return
+        self.sieges.append((day, fields))
+
+    def add_army(self, day, fields):
+        key = _event_key(fields)
+        if self._army_kept[key] > 0:
+            self._army_kept[key] -= 1
+            return
+        self.armies.append((day, fields))
+
     def load(self, day):
         """A save of day `day` was loaded: every record after that day is the abandoned run's."""
         self.kingdoms = {key: rec for key, rec in self.kingdoms.items() if key[0] <= day}
@@ -175,6 +239,10 @@ class Campaign:
         self.garrisons = {key: rec for key, rec in self.garrisons.items() if key[0] <= day}
         self.events = [(d, f) for d, f in self.events if d <= day]
         self._event_seen = {_event_key(f) for _, f in self.events}
+        self.sieges = [(d, f) for d, f in self.sieges if d <= day]
+        self._siege_kept = Counter(_event_key(f) for d, f in self.sieges if d == day)
+        self.armies = [(d, f) for d, f in self.armies if d <= day]
+        self._army_kept = Counter(_event_key(f) for d, f in self.armies if d == day)
         self._chronicle_reads = [r for r in self._chronicle_reads if r[0] <= day]
         self._pledge_reads = [r for r in self._pledge_reads if r[0] <= day]
         self._side_since_pledge = {k: rec for k, rec in self._side_since_pledge.items() if rec[0] <= day}
@@ -221,6 +289,30 @@ def _record_fields(line):
     return fields
 
 
+def _check_siege(fields):
+    keys = SIEGE_KEYS.get(fields.get('ev'))
+    if keys is None or any(k not in fields for k in keys):
+        raise ValueError('bad siege line')
+    for key in keys:
+        if key in SIEGE_WORDS and fields[key] not in SIEGE_WORDS[key]:
+            raise ValueError('bad siege ' + key)
+        if key in SIEGE_NUMBERS and fields[key] != 'na':
+            _num(fields[key], SIEGE_NUMBERS[key])
+    walls, dstr = fields.get('walls', 'na'), fields.get('dstr', 'na')
+    if walls != 'na' and not 0.0 <= _num(walls, float) <= 1.0:
+        raise ValueError('bad siege walls')
+    if dstr != 'na' and _num(dstr, float) < 0.0:
+        raise ValueError('bad siege dstr')
+
+
+def _check_army(fields):
+    if fields.get('ev') != 'end' or any(k not in fields for k in ARMY_KEYS):
+        raise ValueError('bad army line')
+    for key, kind in ARMY_NUMBERS.items():
+        if fields[key] != 'na':
+            _num(fields[key], kind)
+
+
 def _ingest(parsed, fields):
     for req in ('v', 't', 'cid', 'day'):
         if req not in fields:
@@ -254,6 +346,12 @@ def _ingest(parsed, fields):
         for key in ('forts', 'men', 'fit'):
             _num(fields[key], int)
         parsed.campaign(fields['cid']).garrisons[(day, fields['k'])] = fields
+    elif kind == 'siege':
+        _check_siege(fields)
+        parsed.campaign(fields['cid']).add_siege(day, fields)
+    elif kind == 'army':
+        _check_army(fields)
+        parsed.campaign(fields['cid']).add_army(day, fields)
     elif kind == 'load':
         parsed.campaign(fields['cid']).load(day)
     elif kind == 'event':
@@ -348,6 +446,196 @@ def _capital_verdict(camp, loss):
     return 'PASS', 'no capital lost' if not loss else f'day {min(loss.values())}'
 
 
+def _median(values):
+    ordered = sorted(values)
+    n = len(ordered)
+    return ordered[n // 2] if n % 2 else (ordered[n // 2 - 1] + ordered[n // 2]) / 2.0
+
+
+def _pair_sieges(records):
+    """Pair each end with the open start of its fort: (sieges, orphan end count). A siege is a dict with the
+    start and end records (None when the log has none) and their days; for a siege that a second start of its fort
+    cut off, end_day is the last day it counts as open."""
+    open_by_fort, sieges, orphans = {}, [], 0
+    for day, f in records:
+        if f['ev'] == 'start':
+            previous = open_by_fort.get(f['f'])
+            if previous is not None:
+                previous['end_day'] = day - 1
+                sieges.append(previous)
+            open_by_fort[f['f']] = {'start': f, 'start_day': day, 'end': None, 'end_day': None}
+        elif f['ev'] == 'end':
+            siege = open_by_fort.pop(f['f'], None)
+            if siege is None:
+                orphans += 1
+                siege = {'start': None, 'start_day': None}
+            siege['end'], siege['end_day'] = f, day
+            sieges.append(siege)
+    sieges.extend(open_by_fort.values())
+    return sieges, orphans
+
+
+def _most_open(sieges, last_day):
+    """(count, first day) of the most sieges open on one day; None with no siege whose first day is known."""
+    change = {}
+    for siege in sieges:
+        start, end = siege['start_day'], siege['end_day']
+        if start is None:  # older than the log: the end line carries the length
+            if siege['end']['days'] == 'na':
+                continue
+            start = max(0, end - int(float(siege['end']['days'])))
+        if end is None:
+            end = last_day
+        if end < start:
+            continue
+        change[start] = change.get(start, 0) + 1
+        change[end + 1] = change.get(end + 1, 0) - 1
+    best, best_day, running = 0, None, 0
+    for day in sorted(change):
+        running += change[day]
+        if running > best:
+            best, best_day = running, day
+    return (best, best_day) if best_day is not None else None
+
+
+def _spread(ends):
+    """(median, longest, count) of the siege lengths in days; None when no line carries one."""
+    days = [float(f['days']) for f in ends if f['days'] != 'na']
+    return (_median(days), max(days), len(days)) if days else None
+
+
+def _starved_out(end):
+    return end['out'] == 'taken' and end['starved'] != 'na' and float(end['starved']) > 0
+
+
+def _join_storms(records):
+    """(storm, battle) per storm in read order: the battle is the next assault battle line of its fort, or None.
+    A battle joins the latest storm of its fort before it, once, and only inside one siege."""
+    pending, joined = {}, []
+    for _, f in records:
+        if f['ev'] == 'storm':
+            pair = [f, None]
+            joined.append(pair)
+            pending[f['f']] = pair
+        elif f['ev'] in ('start', 'end'):
+            pending.pop(f['f'], None)
+        elif f['ev'] == 'battle' and f['type'] == 'assault' and f['f'] in pending:
+            pending.pop(f['f'])[1] = f
+    return joined
+
+
+def _storm_group(storms):
+    """(count, median siege day, median camp/dstr, ratios counted); None with no storm. A median is None with no value."""
+    if not storms:
+        return None
+    days = [float(f['days']) for f in storms if f['days'] != 'na']
+    ratios = [r for r in map(_ratio, storms) if r is not None]
+    return (len(storms), _median(days) if days else None, _median(ratios) if ratios else None, len(ratios))
+
+
+def _ratio(storm):
+    """camp / dstr of a storm line, None when it has no defenders' strength above 0."""
+    if storm['camp'] == 'na' or storm.get('dstr', 'na') == 'na' or float(storm['dstr']) <= 0:
+        return None
+    return float(storm['camp']) / float(storm['dstr'])
+
+
+def _early(storms):
+    """(storms before siege day EARLY_STORM_DAY, storms with a day, the lowest camp/dstr of the early ones); None with no day."""
+    dated = [f for f in storms if f['days'] != 'na']
+    early = [f for f in dated if float(f['days']) < EARLY_STORM_DAY]
+    ratios = [r for r in map(_ratio, early) if r is not None]
+    return (len(early), len(dated), min(ratios) if ratios else None) if dated else None
+
+
+def _storm_metrics(records):
+    joined = _join_storms(records)
+    groups = {}
+    for kind in ('town', 'castle'):
+        for outcome, win in (('won', 'att'), ('lost', 'def')):
+            groups[(kind, outcome)] = _storm_group(
+                [s for s, b in joined if s['kind'] == kind and b is not None and b['win'] == win])
+    low = [f for f, _ in joined if f.get('walls', 'na') != 'na' and float(f['walls']) < 0.01]
+    low_days = [float(f['days']) for f in low if f['days'] != 'na']
+    return {
+        'total': len(joined),
+        'undecided': sum(1 for _, b in joined if b is None),
+        'groups': groups,
+        'early': _early([s for s, _ in joined]),
+        'low_walls': (len(low), min(low_days) if low_days else None) if low else None,
+    }
+
+
+def _army_metrics(armies):
+    by_reason, besieging = Counter(), {}
+    for _, f in armies:
+        by_reason[f['reason']] += 1
+        if f['f'] != 'na':
+            besieging.setdefault(f['reason'], []).append(f['days'])
+    rows = []
+    for reason, values in besieging.items():
+        ages = [float(v) for v in values if v != 'na']
+        rows.append((reason, len(values), _median(ages) if ages else None))
+    return {
+        'ended': len(armies),
+        'by_reason': sorted(by_reason.items(), key=lambda kv: (-kv[1], kv[0])),
+        'besieging': sorted(rows, key=lambda r: (-r[1], r[0])),
+    }
+
+
+def siege_metrics(camp):
+    records = camp.sieges
+    sieges, orphans = _pair_sieges(records)
+    last_day = max([d for d, _ in records] + camp.days(), default=0)
+    ends = [f for _, f in records if f['ev'] == 'end']
+    starts = [f for _, f in records if f['ev'] == 'start']
+
+    battles = {t: {'att': 0, 'def': 0} for t in SIEGE_BATTLE_TYPES}
+    for _, f in records:
+        if f['ev'] == 'battle':
+            battles[f['type']][f['win']] += 1
+
+    length, starved_out, fill = {}, {}, {}
+    for kind in ('town', 'castle'):
+        mine = [f for f in ends if f['kind'] == kind]
+        length[kind] = _spread(mine)
+        starved_out[kind] = _spread([f for f in mine if _starved_out(f)])
+        ratios = [int(f['men']) / int(f['cap']) for f in starts
+                  if f['kind'] == kind and f['men'] != 'na' and f['cap'] != 'na' and int(f['cap']) > 0]
+        fill[kind] = (_median(ratios), len(ratios)) if ratios else None
+    measured = [float(f['days']) for f in ends if f['days'] != 'na']
+
+    per_besieger = {}
+    for siege in sieges:
+        by = (siege['start'] or siege['end'])['by']
+        per_besieger[by] = per_besieger.get(by, 0) + 1
+    per_holder = {}
+    for siege in sieges:
+        row = per_holder.setdefault((siege['start'] or siege['end'])['of'], [0, 0])
+        row[0] += 1
+        row[1] += siege['end'] is not None and siege['end']['out'] == 'taken'
+
+    return {
+        'started': len(starts),
+        'ended': len(ends),
+        'taken': sum(1 for f in ends if f['out'] == 'taken'),
+        'lifted': sum(1 for f in ends if f['out'] == 'lifted'),
+        'open_at_end': sum(1 for s in sieges if s['start'] is not None and s['end'] is None),
+        'orphan_ends': orphans,
+        'length': length,
+        'starved_out': starved_out,
+        'within4': (sum(1 for d in measured if d <= SHORT_SIEGE_DAYS), len(measured)),
+        'battles': battles,
+        'fill': fill,
+        'max_open': _most_open(sieges, last_day),
+        'per_besieger': sorted(per_besieger.items(), key=lambda kv: (-kv[1], kv[0])),
+        'per_holder': sorted(((k, n, taken) for k, (n, taken) in per_holder.items()), key=lambda r: (-r[1], r[0])),
+        'storms': _storm_metrics(records),
+        'armies': _army_metrics(camp.armies),
+        'any': bool(records or camp.armies),
+    }
+
+
 def compute_metrics(camp):
     m = {}
     days = camp.days()
@@ -438,6 +726,8 @@ def compute_metrics(camp):
     m['garrisons'] = {k: (rows[0], min(rows, key=lambda r: (r[1], r[0])), rows[-1])
                       for k, rows in series.items()}
 
+    m['sieges'] = siege_metrics(camp)
+
     m['target_share_pass'] = (m['in_band_fraction'] is not None
                               and m['in_band_fraction'] >= SHARE_TARGET_FRACTION)
     verdict, why = _capital_verdict(camp, loss)
@@ -451,6 +741,69 @@ def _fmt(value, digits=3):
     if isinstance(value, float):
         return f'{value:.{digits}f}'
     return str(value)
+
+
+def _siege_lines(sg):
+    if not sg['any']:
+        return ['  none']
+    out = [f"  started {sg['started']}, ended {sg['ended']} (taken {sg['taken']}, lifted {sg['lifted']}); "
+           f"still open at the end of the log {sg['open_at_end']}; ends with no start {sg['orphan_ends']}"]
+    for label, rows in (('length in days', sg['length']), ('taken after the food ran out', sg['starved_out'])):
+        for kind, row in rows.items():
+            out.append(f'  {label}, {kind}s: '
+                       + ('n/a' if row is None else f'median {row[0]:.1f}, longest {row[1]:.1f} (n={row[2]})'))
+    short, measured = sg['within4']
+    out.append('  ended within 4 days: '
+               + ('n/a' if not measured else f'{short / measured:.3f} ({short} of {measured})'))
+    out.append("  battles (att = the besiegers won, def = the fort's side won): "
+               + '; '.join(f"{t} att {w['att']} def {w['def']}" for t, w in sg['battles'].items()))
+    for kind, row in sg['fill'].items():
+        out.append(f'  garrison fill at the start (men / cap), {kind}s: '
+                   + ('n/a' if row is None else f'median {row[0]:.3f} (n={row[1]})'))
+    out.append('  most sieges open on one day: '
+               + ('n/a' if sg['max_open'] is None else f"{sg['max_open'][0]} (day {sg['max_open'][1]})"))
+    out.append('  sieges per besieger: '
+               + (', '.join(f'{k} {n}' for k, n in sg['per_besieger']) or 'n/a'))
+    out.append('  sieges per holder (forts taken): '
+               + (', '.join(f'{k} {n} ({taken})' for k, n, taken in sg['per_holder']) or 'n/a'))
+    out.extend(_storm_lines(sg['storms']))
+    out.extend(_army_lines(sg['armies']))
+    return out
+
+
+def _storm_lines(st):
+    if not st['total']:
+        out = ['  storms: n/a']
+    else:
+        won = sum(g[0] for (_, outcome), g in st['groups'].items() if g and outcome == 'won')
+        lost = sum(g[0] for (_, outcome), g in st['groups'].items() if g and outcome == 'lost')
+        out = [f"  storms: {st['total']} (won {won}, lost {lost}, undecided {st['undecided']})"]
+    for (kind, outcome), g in st['groups'].items():
+        out.append(f'  storms, {kind}s, {outcome}: ' + ('n/a' if g is None else
+                   f'count {g[0]}, median siege day {_one(g[1])}, median camp/dstr '
+                   + ('n/a' if g[2] is None else f'{g[2]:.2f}') + f' (n={g[3]})'))
+    early = st['early']
+    out.append(f'  storms before siege day {EARLY_STORM_DAY}: '
+               + ('n/a' if early is None else f"{early[0]} of {early[1]}, lowest camp/dstr "
+                  + ('n/a' if early[2] is None else f'{early[2]:.2f}')))
+    low = st['low_walls']
+    out.append('  storms with walls under 0.01: '
+               + ('n/a' if low is None else f'count {low[0]}, earliest siege day {_one(low[1])}'))
+    return out
+
+
+def _army_lines(ar):
+    if not ar['ended']:
+        return ['  armies ended: n/a', '  armies that were besieging a fort, by reason: n/a']
+    out = [f"  armies ended: {ar['ended']} (" + ', '.join(f'{r} {n}' for r, n in ar['by_reason']) + ')']
+    out.append('  armies that were besieging a fort, by reason: ' + (', '.join(
+        f'{r} {n} (median siege age {_one(age)} days)' for r, n, age in ar['besieging']) or 'n/a'))
+    return out
+
+
+def _one(value):
+    return 'n/a' if value is None else f'{value:.1f}'
+
 
 
 def format_report(cid, m):
@@ -522,6 +875,9 @@ def format_report(cid, m):
     else:
         out.append('  none')
     out.append('')
+    out.append('Sieges')
+    out.extend(_siege_lines(m['sieges']))
+    out.append('')
     out.append('Target check')
     frac = m['in_band_fraction']
     out.append(f"  (a) share within 0.4..0.6 on >= 80% of non-na days: "
@@ -550,6 +906,13 @@ def flat_metrics(m):
         ('tier_changes', sum(t['changes'] for t in m['tiers'].values())),
     ]
     rows += [(f'net_{s}', m['net_change'].get(s)) for s in SIDES]
+    sg = m['sieges']
+    rows += [('sieges_started', sg['started']), ('sieges_taken', sg['taken']), ('sieges_lifted', sg['lifted']),
+             ('sieges_open_most', sg['max_open'] and sg['max_open'][0])]
+    rows += [(f'starved_out_{kind}_days', row and row[0]) for kind, row in sg['starved_out'].items()]
+    lasts = [last for _, _, last in m['garrisons'].values()]
+    final_day = max((row[0] for row in lasts), default=None)
+    rows.append(('garrison_men_last', sum(row[1] for row in lasts if row[0] == final_day) if lasts else None))
     return rows
 
 

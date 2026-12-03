@@ -2782,6 +2782,9 @@ no check at all for `--require-build ""`, and certified the set after planning h
   requested set before any filtering drops members, casefold names that come from a Windows path, test an option with
   `is not None`, and write one test per way the input can be smaller than what ships.
 - **Source:** `docs/reviews/rca-build-identity-dirty-flag-2026-09-24.md`, findings 1 to 4.
+- **Repeated 2026-12-02 (#1700):** the version gate in the same file skipped a module whose `SubModule.xml` it could
+  not read, and a documented `dotnet test` command passed with zero tests. An input a gate cannot read counts as wrong;
+  run each documented gate command once with a wrong path. `docs/reviews/rca-coop-couplings-2026-12-02.md`.
 
 ### A missing marker proves nothing unless the producer could have written it (plan 017, 2026-09-24)
 The gate read "no `.dirty` suffix" as "built from a clean tree". A DLL built at a commit whose `Directory.Build.props`
@@ -6180,6 +6183,25 @@ The command trial runner got a pattern for a failed `taom.troop-roles.*` check l
   tested review tree as the result, after `git diff origin/<base> <review tree before this PR>` is empty.
 - **Source:** this batch; review-outside-pr batch mode steps 5 and 7.
 
+### A gate number in an order to a builder needs the baseline's value beside it (2026-11-29)
+On 2026-11-29 the session wrote three numeric gates into orders for asset builders without first measuring the
+part that the candidate had to beat. The chest armour of a ram barding had to stay "under 10 mm" inside the
+skin in the trot turns: the builder measured that any part more than about 8 mm off the skin sinks there, so no
+barding that stands off the skin could pass. The driver's view had to show "0 cm2" of hide: the design leaves
+the animal bare in places, so the gate failed on the intended openings. The throat junction had to have "0
+crossing triangle pairs" at rest: the accepted earlier candidate itself had 450. Each time a builder spent a
+round, or stopped to ask, before the gate was corrected. In two of the three cases the builder's own
+measurement gave the right gate.
+- **Why missed:** the numbers were round figures that read as strict, written from the fault's description and
+  not from a measurement. No order asked for the baseline's value first.
+- **Prevent:** before a numeric gate goes into an order, the same measure runs on the baseline (the earlier
+  accepted candidate, the pilot, or the bare body), and the gate is written against that value ("not above the
+  baseline's", "0 between parts that do not touch in the baseline"). Where no baseline can be measured yet, the
+  order's first step is that measurement, with a stop if the gate cannot be met. A gate about what shows is
+  written for the parts that must close on each other, never for a whole view.
+- **Source:** the chariot work folder's log of 2026-11-29 (not in the repo). No issue: the maintainer waived the
+  public issue for the chariot work.
+
 ### A tool that reads the install fails on an id it cannot class, not on an empty registry
 
 **Why missed:** `tools/weapon_kit_report.py` promised exit 2 when the install could not be read and guarded that with `if not classes`. Vanilla alone fills the class registry, so with the Armory missing the guard passed, 587 of 748 roster weapons had no class and the tool would have printed about 1,064 troops as unarmed with exit 0. The run on the full install was correct, which is why no test and no real run showed it.
@@ -6187,3 +6209,169 @@ The command trial runner got a pattern for a failed `taom.troop-roles.*` check l
 **Prevent:** A tool whose answer depends on a registry built from the install checks coverage of what it is about to judge: every id its input names must resolve, and one that does not stops the run with the count and the first ids. "The registry is not empty" proves only that one module loaded. Give the check a test with a registry that lacks one id.
 
 **Source:** `/deep-review` of #1666, 2026-11-29, Tooling lens finding 1.
+
+### A duel model that counts whole blows hides a 5 to 15 percent bonus, and its first example was the wrong pair (#1670, 2026-12-01)
+
+**Why missed:** The troop duel calculator kills in `ceil(health / mean blow)` blows for each loadout. The #1670 tier factors and the assassin mark moved the overall win share of 69 of 670 troops there, and the first report line read "a tier changes almost nothing". Real battles on the same data changed their winner for three pairs (the kill margin moved 24 to 32 a battle; one battle varies with a standard deviation of 6.2 over 59 repeated pairs). The whole-blow reason then went into the calculator doc with the berserker pair as its example. A checker reproduced that pair from the model and found another cause: the goblin carries throwing weapons, so the model counts the walk in, and one blow kills with and without the mark.
+
+**Prevent:** Judge a small percentage change with a measure that has no step (damage a second with and without the change), beside the duel. Before a mechanism goes into a doc with an example, reproduce that example from the model: print the kill times and the blows needed with and without the change. A real battle result needs its noise beside it: run each pair more than once and state the standard deviation of one battle.
+
+**Source:** the night run of 2026-12-01 and its report check; `_step` in `tools/troop_duel_fight.py`; "What this calculator does not know" in `docs/features/troop-duel-calculator.md`.
+
+### Never remove a verdict from a tool's gate on an unchecked claim about what it covers
+
+**Why missed:** The role tool's loop skipped a character outside `troops/` whose mount row gave a function and no weight, with no message, on the strength of a claim that only tournament and Fords of War characters were affected. Nobody listed them. 41 characters were affected, 14 of them fighting characters (3 spider riders, 3 brood husks and 8 Fords of War riders), and they lost their report. A test named for the skip ("gets no role and no problem") kept it green.
+
+**Prevent:** Before a gate stops reporting a class of input, list the members of the class from the data and read each group. A skip that stays needs a named exemption in one constant and a printed line with its count and ids on every run, so the skip is a decision a reader can see. A test must not be named for the absence of a report.
+
+**Source:** the deep review of #1671, 2026-12-01 ([RCA](../rca-role-list-2026-12-01.md), finding 2).
+
+### A cache keyed on a file's time and size serves the old content after a fast rewrite
+
+**Why missed:** The role tool kept each parsed XML file in memory, keyed on its path, its modified time and its size. On this disk the modified time steps about once a millisecond, so a test that rewrote a file with text of the same length inside one step got the old tree. One test failed in 19 of 300 runs. A single earlier failure of the same test had been read as a fluke and passed on the next run.
+
+**Prevent:** Key a content cache on the content (a digest of the bytes), never on the time and the size. Give it a test that rewrites the file with the same size and sets the old time back with `os.utime`, so the case is exact and not a race. A test that fails once and passes on the next run is a finding: run its file many times before the result is called green.
+
+**Source:** the second deep review of #1671, 2026-12-01, Tooling lens finding T2-1 ([RCA](../rca-role-list-2026-12-01.md), "Second review").
+
+### A player post written from release notes and commit subjects states wrong facts; a gate on its form does not see them (2026-11-30)
+
+**Problem:** The first Discord progress post in the player frame passed `check_discord_post.py` and still held wrong facts. Four fact checks, each against the notes, the commit bodies and the shipped data, confirmed them: work listed as "coming" that the last release already held (two Erebor chariots, then two Rhun chariots), a leaderboard that is not built, an instruction to "switch on" a setting that is on by default, a raid change stated for every orc realm when four cultures get it, and co-op or single-player limits left out of seven bullets. Each round after a fix found more, because each rewrite added new sentences.
+
+**Root cause:** The writer worked from the release notes and from commit subjects and first lines. The limits sit lower: in a commit body's later paragraphs, in a settings hint, in a feature doc's table. A plain-language rewrite also drops conditions ("after a sally-out", "in English") unless the writer looks for them. The gate checks length, words and frame, which are not facts.
+
+**Prevent:** `/discord-post` Step 5 checks part, who and where, and source by hand, and its item 4 sends the post to an independent fact check before the hand-over. For each bullet read the whole commit body and, for a setting, its default in the settings class. Compare every "coming" item with the newest tag's data, not with the last note's wording.
+
+**Source:** review workflows of 2026-11-30 on `docs/releases/2026-11-30-progress-discord.md` (branch `docs/discord-post-skill`).
+
+### The newest tag is not the public build: ask which build players have before a post says "out now" (2026-12-01)
+
+**Problem:** The December supporters' newsletter called v2.0.43 "out now" in English and in Chinese. The public build was v2.0.42, and v2.0.43 and the December build were for supporters only. Afdian's newest download was still the v2.0.41 hotfix. The maintainer found it after the Chinese article was in the Afdian editor: the text and four cards in each language changed, and four pictures were uploaded again.
+
+**Root cause:** `/discord-post` Step 1 told the writer to assume the newest tag when the maintainer had not named the public build, and to carry the assumption to the hand-over. The assumption sat in the Sources section and one hand-over line, while the text and the graphics were built on it.
+
+**Prevent:** The skill and `discord-post-style.md` item 7 now hold his word: v2.0.42 is public, and v2.0.43 and later builds go to supporters only. A post that rests on any other build asks him before Step 3, not at the hand-over.
+
+**Source:** `docs/releases/2026-12-01-patreon-newsletter.md`, Sources section.
+
+### A sources file copied into a public record publishes every note in it (2026-12-01)
+
+**Problem:** The maintainer told us part of a release plan in chat, then chose to leave it out of the newsletter. A sentence about it had already gone into the newsletter's `SOURCES.md`, and the record generator copied that file into `docs/releases/`, so the pushed record on the public repo held it.
+
+**Root cause:** `SOURCES.md` was written as a private working note, and the record step copied it whole into a tracked file without a read for what may be public.
+
+**Prevent:** `tools/newsletter/README.md` Traps: write in `SOURCES.md` only what may be public, because it goes into the record as it is. A plan the maintainer tells you in chat stays out of tracked files unless he says it may go in.
+
+**Source:** the December 2026 newsletter record; the sentence was removed in the commit that adds this entry.
+
+### Prove which DLL file .NET binds with a small program before you design around it (2026-12-02)
+
+**Why missed:** A plan said that TAOM could not load its own `0Harmony.dll` before an old copy in the game's bin folder, and built a message box on that. It rested on the order of the submodule classes. `Module.LoadSubModules` loads each entry's `<Assemblies>` before the entry's own DLL, so one manifest line fixed the crash.
+
+**Prevent:** For a claim about which assembly copy loads, read the loader loop, then run a .NET Framework console program with the rival DLL beside it and the real mod DLLs loaded through `Assembly.LoadFrom`. Compare the bound version with and without the change. Before you build a warning for a bad install, ask whether the mod can start anyway.
+
+**Source:** [rca-old-harmony-2026-12-02.md](../rca-old-harmony-2026-12-02.md), #1692.
+
+### Limit the whole output, not the part that was too long when you looked (2026-12-02)
+
+**Why missed:** The note after a compaction arrived cut, because over 10,000 characters the harness passes only a preview. The fix limited the longest part, the "Dead ends" list, and measured one real note at 8,773 bytes. The second part, the list of live claims, had no limit. It tripled the same evening, and 3 of the next 17 notes arrived cut again.
+
+**Prevent:** When a reader cuts a message at a fixed size, give the size limit to the whole message. Name each part that can grow, read the part that matters most first, and let the others share the rest. Test with each part at a size it has not reached yet, not with today's data.
+
+**Source:** [harness-retro-2026-12-02.md](../harness-retro-2026-12-02.md) "Owed items, worked off the same evening"; `tools/test_hooks.sh`, the rows with 30 and 90 claims.
+
+### A score on who won hides a false model: compare what happens inside first (#1678, 2026-12-02)
+
+**Why missed:** The duel calculator's kill margins were off by 13.9 men on recorded battles, against 16.5 for a model that always says "draw", and that was taken as skill. The margin is a ratio of two kill times, so an error that both sides share cancels. The model struck a blow every 1.1 seconds. The records hold the blows and the seconds of every battle, and they show one every 5.9 seconds. Nobody had divided the two. The error did not cancel where one side has something that runs on seconds: the value of a bleed in a duel was four times too low, and a balance decision rested on it.
+
+**Prevent:** Before a model's score on the outcome is read, compare each thing that it simulates with a direct reading of the record: blows a second, damage a landed blow, the stopped share, the hits a shot, how each fight ended. Correct those first, one by one, and never from who won. Then score the outcome. Give the tool a mode that prints the direct readings beside the values in use, so the next change of the game or of the data shows which of them moved.
+
+**Source:** `tools/troop_duel_sim.py --battles`; `docs/features/troop-duel-calculator.md` "The group fight simulator" and "First run"; `docs/features/role-effects.md` "Balance".
+
+### A mode flag that reaches half of a model, and a measure with another effect inside it (#1678, 2026-12-02)
+
+**Why missed:** Two faults of the group fight simulator passed 100 tests and a good score. (1) `--mode campaign` changed the damage and left the morale at the Custom Battle numbers. In a campaign the engine scales every morale change by the battle power of the man who is gone and divides it by the resistance of the man who hears of it; both are 1 in Custom Battle. Every recorded battle is a Custom Battle, so no score could show it, and the tests compared the mode's damage only. (2) The pause before a crossbow shot was read as 1.7 s from battles in which the archers also fought with blades at the end: the seconds of the melee were counted as seconds between shots. The number was plausible, and the score moved little. From the battles with no blow at blades it is 0.3 s.
+
+**Prevent:** For a flag that selects a mode, list every rule of the model and write for each whether the mode changes it, with the engine line; a test then holds one number of each rule in both modes. For a measure, write down what else takes time or damage in the battles it reads, and read it only from battles without that. When too few battles are left, say so in the pair count and do not widen the filter.
+
+**Source:** the `/deep-review` of step 2 (engine and data flow lenses); `tools/troop_duel_sim_model.py` `force` and `battle_power`; `tools/troop_duel_sim_score.py` `hand_to_hand`.
+
+### An unattended job is proved by the night on which each outside step fails once (2026-12-03)
+
+**Why missed:** The scheduled refresh ran from start to end on a toy repository with real model calls, and 46 tests passed. Five HIGH faults stood in the paths after a failure: a retry that could not commit twice, a stop message that its own publish check refused, a usage limit read as an answer, a closed pull request read as "waits", and a killed run that told nobody. The fakes of `gh`, of the commit check and of the model always succeeded.
+
+**Prevent:** For each call that leaves the machine (push, `gh`, a model, a scheduler), write a test in which it fails once and the next run ends with exactly one result. Run the real check programs in the test, not a fake that accepts. A model answer counts only with a closing line that the prompt demands, because a limit notice exits 0.
+
+**Source:** [rca-review-refresh-2026-12-03.md](../rca-review-refresh-2026-12-03.md) findings 1 to 5.
+
+### Before a text says that a gate covers something, read what the gate reads (2026-12-03)
+
+**Why missed:** Two lens checks were deleted with the sentence "this is a machine gate now". `HarmonyPatchBindingTests` resolves the target of a patch and never read the parameters that the patch binds, and `PrefabSpriteTests` read sprite names in XML only, not in a `GetSprite("X")` call. Three reviewers found the second one from the same note in `data_gates.py`.
+
+**Prevent:** Break the thing once in the way that the deleted check described, and see the gate turn red. Then delete the check, and name what the gate does not read.
+
+**Source:** [rca-review-refresh-2026-12-03.md](../rca-review-refresh-2026-12-03.md) findings 8 and 9.
+
+### A gate reads the tree that its trigger names (2026-12-02)
+
+**Why missed:** `fort-values` triggers on four clan and culture files of the checkout, and its command read the same four files from the installed TAOM module, through loaders written for a study of the installed game. A changed clan passed, and the gate turned red after the next deploy, in another session's commit. Every test passed, because both trees were equal on that machine.
+
+**Prevent:** For a new gate, list the files its command opens (an `open` trace of one run does it) and compare them with the trigger list: a file that the checkout holds is read from the checkout, and the install gives only what the repo has no copy of. Add a test that changes one file of each kind in a copy of the checkout and sees the check fail. When a tool reuses a loader, read the loader's docstring for the limit it was written with.
+
+**Source:** [rca-target-ladder-2026-12-02.md](../rca-target-ladder-2026-12-02.md) F1, #1688.
+
+### A tool that writes two files needs both half-written states as tests (#1705, 2026-12-03)
+
+**Why missed:** `repaint_siege_navmesh.py` changes the ids of a wall in `navmesh.bin` and in `scene.xscene`. Its check after the write read the finished pair. With only one of the two new, the wall named an id that no face had, the tool took the wall for a stand-in, and its own gate passed.
+
+**Prevent:** Write both files beside the old ones, put them in place together, and take the old ones back on an error. Test each order of a half-write against the gate that guards the result. An "absent" that means "nothing to do" needs a second sign that says which of its causes it is.
+
+**Source:** `docs/reviews/rca-siege-navmesh-ids-2026-12-03.md` V2.
+
+### A merge can leave the fourth conflict marker (REVIEW-LOG.md, 2026-12-03)
+
+**Why missed:** The conflict in `docs/reviews/REVIEW-LOG.md` was resolved by a script that looked for `<<<<<<<`, `=======` and `>>>>>>>`. With the diff3 style git also writes `|||||||` and the base text. That line reached trunk in `7411ef6c9`.
+
+**Prevent:** After a conflict, run `git diff --check` and `grep -nE '^(<<<<<<<|\|\|\|\|\|\|\||=======|>>>>>>>)'` on the file.
+
+**Source:** this commit.
+
+### A gate never asks a person, and its tests use the commands people typed (2026-12-03)
+
+**Why missed:** Two git hooks answered `ask`. In seven days that held sessions 135 times, half of them for more than three minutes and one for nine hours, and every prompt was approved unread. The first version of the replacement then had six holes that lost work, because its tests used the bare form of each command: `reset --hard`, never `reset --hard HEAD 2>&1 | tail -3`.
+
+**Prevent:** A gate makes the harm undoable, or denies with the next step. `tools/test_hooks.sh` 5c2 fails on an `ask`. Before a gate on shell text ships, take the real commands out of the transcripts, run the new gate on each, and compare its whole answer, not only whether it found the call.
+
+**Source:** [rca-git-guard-2026-12-03.md](../rca-git-guard-2026-12-03.md), #1706.
+
+### A gate for a file the engine reads starts from the list of its readers (2026-12-03)
+
+**Why missed:** The check of the campaign map took its demands from two good maps and from the script that repaired ours. It passed a scene without the level that started the job, a place in a group where the engine never looks, and five siege places for an array of four. Every value that the gate knew had a test; the gate did not know these values.
+
+**Prevent:** Before the first rule, list each line of the engine that reads the file: what it looks up, where, and what it does when the thing is absent, one too few, one too many or in another place. An array index wants an exact number, never a minimum. Give the reviewer the good file and ask for the smallest edit that breaks the game and passes the gate.
+
+**Source:** [rca-map-places-gate-2026-12-03.md](../rca-map-places-gate-2026-12-03.md), #1704.
+
+### Before a tool uses a game file as its source, prove that the game reads that file (2026-12-03)
+
+**Why missed:** The particle gate took the rate and the life of an effect from `Native/ModuleData/particle_systems*.xml`. The files parse and the ids match, but the game loads `Native/AssetPackages/particles.tpac`, and there the same effect has eight emitters where the XML has one. The one scene whose right number was known sets both values itself, so the wrong source did not show.
+
+**Prevent:** Compare one thing that both sources describe, such as a count of parts, before the first rule. Count only what can be read exactly, and print how much is not counted. Test on a thing that uses the source, not only on the one that started the job.
+
+**Source:** [rca-particle-budget-gate-2026-12-03.md](../rca-particle-budget-gate-2026-12-03.md), #738.
+
+### A probe fixes what it does not measure, and reads a value after its last writer (2026-12-03)
+
+**Why missed:** The level probe showed each distance version of a model by a bias on top of the entity's own level, and computed that level from the distance. It also read the level masks as a package stores them, although the engine fills holes after the load. A model that had lost a version still showed as complete.
+
+**Prevent:** Before a probe judges a value, list every writer between the file and the place where it is read, and write the test data as it is after the last one. Take the other inputs out with a call that holds them, not with arithmetic that predicts them.
+
+**Source:** [rca-mesh-probe-levels-2026-12-03.md](../rca-mesh-probe-levels-2026-12-03.md), #1676.
+
+### A value that is set some frames before it is used has other writers in between (2026-12-03)
+
+**Why missed:** The map tour set the camera's tilt and zoom and then let the camera fly for seconds. The engine lines were read for the moment of the call. During the flight the engine raises both when a hill is in the way and never takes them back, so most places would have been measured from a wrong view. The same day the level probe had the same fault with a distance level.
+
+**Prevent:** For each value that a tool sets and uses later, list who writes it in the frames between. Take the way out of it (a jump, a lock, a limit of 0), and print the value that was there when the measurement ran. The fake of the engine must be able to arrive wrong.
+
+**Source:** [rca-map-tour-2026-12-03.md](../rca-map-tour-2026-12-03.md), #1709; [rca-mesh-probe-levels-2026-12-03.md](../rca-mesh-probe-levels-2026-12-03.md), #1676.

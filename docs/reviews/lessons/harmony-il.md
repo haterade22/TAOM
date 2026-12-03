@@ -1201,7 +1201,8 @@ UIExtenderEx 2.13.3 patches the target's own `OnFinalize` for its mixin teardown
 it patches the base `ViewModel.OnFinalize` instead (`ViewModelWithMixinPatch`). Harmony keeps every such patch, so
 each target of this kind adds one more hook that runs on every view model teardown in the game, builds a runtime
 list and does a table lookup; a mixin that overrides `OnFinalize` then runs once more per stacked hook. TAOM has
-three such targets (`MapInfoVM`, `EncyclopediaUnitVM`, `TownManagementReserveControlVM`).
+three such targets (`MapInfoVM`, `EncyclopediaUnitVM`, `TownManagementReserveControlVM`), and since #1722 also
+`MissionFormationMarkerTargetVM` and `SPGeneralKillNotificationVM`, both accepted knowingly (their summaries say why).
 - **Why missed:** the hook is invisible in the mixin's code; it shows only in the UIExtenderEx decompile.
 - **Prevent:** before adding a mixin, check whether its target declares `OnFinalize`; if not, prefer a target that
   does, or accept the stacked hook knowingly and keep mixin `OnFinalize` overrides empty or idempotent.
@@ -1550,3 +1551,7 @@ The first Patch169 draft swapped the operand of the one `WhereQ<TroopRosterEleme
 ### A patch that skips a screen's load skips its save too (Patch179, #1649, 2026-11-29)
 
 Patch179 kept the Order of Battle screen from loading the player's saved layout in a battle with role formations. The screen still saved on the way out: `SPOrderOfBattleVM.SaveConfiguration` runs whenever the player is general. One role battle replaced the saved layout, and `SandboxBattleSpawnModel` applies the saved layout to every side of the next battle. The builder had seen that the save reads a private field the skipped load would have set, and set the field so the save would not crash, which is what made the overwrite work. **Why missed:** the design question was "what undoes the role split", and it named the load and the re-deal; nobody listed what the screen writes when it closes. **Prevent:** before a prefix skips a method that reads stored state, list every writer of that state in the same class and decide each one; a field you must set by reflection to keep a later method alive is a sign that the later method should be skipped as well. Prefixes that share one decision read it from one place (`RoleScreenDecision`), so a fault in one cannot leave the others skipping. **Source:** [RCA](../rca-troop-roles-2026-11-29.md) F3.
+
+### A transpiler on a method another mod replaces changes a body that never runs (Patch182 and Patch184, #1688, 2026-12-02)
+
+The siege clock transpiles `BesiegerCamp.StartingAssaultOnBesiegedSettlementIsLogical`. BannerlordCoop has a prefix on that method that returns false and answers from its own class, so in a co-op campaign the clock did nothing, with the patch applied and its check green. The docs said Coop "patches neither target". **Why missed:** the design agent did search the Coop source, with ten names in one pattern and `| head -30`; the cap cut the list before the one hit that mattered, and the empty result became a sentence in two docs. `evidence-over-claims.md` C4 already says that a capped result proves nothing. This is the fourth recorded case of a method shared with Coop (#1141, #1343, #1475). **Prevent:** `CoopReplacedTranspilerTargetTests` compares every TAOM transpiler target with every bool prefix in the installed Coop DLLs and fails on a shared method without a reviewed line. For the other patch shapes the rule stands: one uncapped search per target name. **Source:** [RCA](../rca-siege-ai-2026-12-02.md) F1.

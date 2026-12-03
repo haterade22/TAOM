@@ -1,8 +1,8 @@
 # Model & Effort Selection
 
-**The main session does most of the work** (Mike, 2026-11-02). Delegate only independent work that
-can run alongside it, a side job, or what a review gate requires, and give each subagent the
-cheapest model and effort that fits.
+**Outside models take the first share** (AGENTS.md), then **the main session** (Mike, 2026-11-02).
+Give a Claude subagent only independent side work or what a review gate requires, at the cheapest
+model and effort that fits.
 
 The tiers, lowest first; each agent's description in the agent list says what it is for:
 `fast-reader` (Haiku at low), `implementer` (Sonnet at medium), `architect` (Opus at high). Fable has

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using TAOM.Client.Adapters;
 using TAOM.Client.Features.SeatOfSeeing.CompanyCards;
+using TAOM.Features.BattleHud.UI;
 using TAOM.Features.SeatOfSeeing.Domain;
 
 namespace TAOM.Tests.Features.SeatOfSeeing;
@@ -78,6 +79,10 @@ internal sealed class FakeCompanyCardsAdapter : ICompanyCardsAdapter
     }
 
     public void SetPortrait(CompanyCardVM card, string troopId) => PortraitAsks.Add(troopId);
+
+    public Dictionary<int, CompanyMarksVM> Marks { get; } = new();
+
+    public CompanyMarksVM MarksOf(int index) => Marks.TryGetValue(index, out var marks) ? marks : Marks[index] = new CompanyMarksVM();
 
     public bool ShowStrip(CompanyCardsVM vm, bool shown, bool clickable)
     {

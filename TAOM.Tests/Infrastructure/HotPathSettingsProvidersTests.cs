@@ -209,7 +209,7 @@ public class HotPathSettingsProvidersTests
         [typeof(SiegePropDiagnosticsSettingsProvider)] = (() => new SiegePropDiagnosticsSettingsProvider(),
             nameof(ISiegePropDiagnosticsSettingsProvider.IsEnabled), nameof(TaomSettings.EnableSiegePropDiagnostics), () => new TaomSettings()),
         [typeof(RaceAbilitySettingsProvider)] = (() => new RaceAbilitySettingsProvider(),
-            nameof(RaceAbilitySettingsProvider.Enabled), nameof(TaomSettings.EnableRaceAbilities), () => new TaomSettings()),
+            nameof(RaceAbilitySettingsProvider.Enabled), nameof(TaomSettings.RaceAbilitiesEnabled), () => new TaomSettings()),
         // #1497: the cost scale is read once per mission tick while a battle runs.
         [typeof(StaminaSettingsProvider)] = (() => new StaminaSettingsProvider(),
             nameof(StaminaSettingsProvider.Enabled), nameof(TaomSettings.EnableStamina), () => new TaomSettings()),

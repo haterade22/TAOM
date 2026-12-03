@@ -7,6 +7,7 @@ using System.Xml;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using TaleWorlds.Library;
 using TAOM.Client.Features.SeatOfSeeing.CompanyCards;
+using TAOM.Features.BattleHud.UI;
 using TAOM.Tests.Infrastructure;
 using TAOM.Tests.Migration;
 
@@ -51,7 +52,7 @@ public class CompanyCardsWiringTests
     [TestMethod]
     public void EveryBoundName_IsAPropertyOfTheStripTheCardOrThePortrait()
     {
-        var known = new HashSet<string>(Properties(typeof(CompanyCardsVM)).Concat(Properties(typeof(CompanyCardVM)))
+        var known = new HashSet<string>(Properties(typeof(CompanyCardsVM)).Concat(Properties(typeof(CompanyCardVM))).Concat(Properties(typeof(CompanyMarksVM)))
             .Concat(new[] { "AdditionalArgs", "Id", "TextureProviderName" }));
 
         var missing = Bound(Prefab()).Where(name => !known.Contains(name)).ToList();

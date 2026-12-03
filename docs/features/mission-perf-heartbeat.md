@@ -144,6 +144,8 @@ Battle Load Diagnostics MCM page, `Mission Performance` group:
 | `Tick Profiler Top Behaviours` (`TickProfilerTopN`) | 8 (1 to 20) | At each mission start |
 | `Hitch Threshold (ms)` (`HitchThresholdMs`) | 250 (50 to 2000) | At each mission start |
 
+A command trial run that names the step `warg_full` (#1717) reads the profiler toggle, the hitch probe toggle and the list length (20) as on, whatever is saved: `CommandTrialRun.Arm` sets
+`BattleLoadDiagnosticsSettingsProvider.TrialProfile` before the game starts, and `Close` clears it ([warg-combat.md](warg-combat.md)).
 The provider validates both numbers (an out-of-range or non-finite value falls back to the
 default, and a measured mission names each replaced value in one warning) and fails CLOSED to off when MCM is not ready, unlike its siblings, because the toggle
 installs patches. On a dedicated server `Enable Hitch Probe` defaults off unless `taom-server-settings.json` sets it
@@ -1043,7 +1045,8 @@ texture quality differ unless given `--allow-mixed`. It counts the rows it could
 `inconclusive` list in `--json`, with the exit code unchanged) when a group holds fewer than 5 runs, when the rows
 span more than one scene, when a metric has fewer than 5 values in a group while both groups have some, or when one
 group holds two known values of a `settings` key (a run on the wrong setting). Change Shadow Type, then restart the
-game before the next run: whether the engine applies the change to a running session is UNVERIFIED. Press F6 on the first frame so both
+game before the next run: by code the engine applies the change at once
+([shadows](../reference/engine/dynamic-shadows-and-posed-meshes.md)), but nobody has seen it in a running game yet. Press F6 on the first frame so both
 sides are AI-controlled, and end each run at the same point: steady windows run to the end of the
 mission, routs included. Five runs per group is the floor (`MIN_RUNS_PER_GROUP` in `tools/perf_runs.py`); AI battles vary. `gc2` should not climb
 faster with the change on.

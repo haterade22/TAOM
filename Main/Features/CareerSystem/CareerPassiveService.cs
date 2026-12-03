@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Threading;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.Localization;
 using TAOM.Adapters;
@@ -13,24 +14,31 @@ public class CareerPassiveService : ICareerPassiveService
     private readonly IPartySizeCacheInvalidator _partySizeCache;
     private readonly ICareerTierTrust _tierTrust;
 
-    // Phase 9b #173 F2 — snapshot-swap pattern + lock-on-mutation to fix the data race the
-    // sister service FormationLayoutService already locks for. RefreshCache builds a brand-new
-    // Dictionary and swaps the field under the lock; reads take the lock briefly to capture
-    // a stable reference, then operate on the (immutable from their POV) snapshot lock-free.
-    // Several callers can fire from AI worker threads (party-desertion model, party-size model).
-    private readonly object _lock = new object();
-    // The UNFILTERED per-type total: every passive of the type summed, whatever its attack_type_mask or
-    // troop_class. This is what every non-combat consumer reads (party size, wages, speed...).
-    private Dictionary<string, Dictionary<PassiveEffectType, float>> _cache
-        = new Dictionary<string, Dictionary<PassiveEffectType, float>>();
+    // #173 F2, #1694: RefreshCache builds both maps, then publishes them in one reference write. Readers on AI worker
+    // threads (per blow, per party) take the reference once and never lock; a published snapshot is never written again.
+    private volatile Snapshot _snapshot = new Snapshot(
+        new Dictionary<string, Dictionary<PassiveEffectType, float>>(),
+        new Dictionary<string, Dictionary<PassiveEffectType, Dictionary<(AttackTypeMask Mask, TroopClassMask TroopClass), float>>>());
 
-    // Per-(type, authored-mask, authored-troop-class) breakdown, populated alongside _cache. Lets the
-    // damage path honor attack_type_mask (a "+X% ranged damage" pip only fires on ranged hits) and
-    // troop_class (a "+X% infantry damage" pip only reaches infantry) while _cache keeps the total
-    // every other consumer reads. Swapped under the same lock as _cache. The buckets are walked with the
-    // Dictionary's struct enumerator, so a read allocates nothing.
-    private Dictionary<string, Dictionary<PassiveEffectType, Dictionary<(AttackTypeMask Mask, TroopClassMask TroopClass), float>>> _maskedCache
-        = new Dictionary<string, Dictionary<PassiveEffectType, Dictionary<(AttackTypeMask Mask, TroopClassMask TroopClass), float>>>();
+    private sealed class Snapshot
+    {
+        public Snapshot(
+            Dictionary<string, Dictionary<PassiveEffectType, float>> totals,
+            Dictionary<string, Dictionary<PassiveEffectType, Dictionary<(AttackTypeMask Mask, TroopClassMask TroopClass), float>>> buckets)
+        {
+            Totals = totals;
+            Buckets = buckets;
+        }
+
+        // The UNFILTERED per-type total: every passive of the type summed, whatever its attack_type_mask or
+        // troop_class. This is what every non-combat consumer reads (party size, wages, speed...).
+        public Dictionary<string, Dictionary<PassiveEffectType, float>> Totals { get; }
+
+        // Per-(type, authored-mask, authored-troop-class) breakdown. Lets the damage path honor attack_type_mask (a
+        // "+X% ranged damage" pip only fires on ranged hits) and troop_class (a "+X% infantry damage" pip only reaches
+        // infantry). The buckets are walked with the Dictionary's struct enumerator, so a read allocates nothing.
+        public Dictionary<string, Dictionary<PassiveEffectType, Dictionary<(AttackTypeMask Mask, TroopClassMask TroopClass), float>>> Buckets { get; }
+    }
 
     // Phase 9b #173 — cached localization string for the ApplyFactor/Flat methods. Was duplicated
     // in CareerPassiveHelper; consolidated here so deletion of the helper doesn't leak the text.
@@ -50,8 +58,6 @@ public class CareerPassiveService : ICareerPassiveService
 
     public void RefreshCache(ICareerDataService dataService, ICareerRegistry registry)
     {
-        // Phase 9b #173 F2 — build the new dicts OUTSIDE the lock, then swap under the lock.
-        // Reads can briefly capture the OLD reference and finish their work without contention.
         var nextCache = new Dictionary<string, Dictionary<PassiveEffectType, float>>();
         var nextMaskedCache = new Dictionary<string, Dictionary<PassiveEffectType, Dictionary<(AttackTypeMask Mask, TroopClassMask TroopClass), float>>>();
 
@@ -90,13 +96,7 @@ public class CareerPassiveService : ICareerPassiveService
             }
         }
 
-        Dictionary<string, Dictionary<PassiveEffectType, float>> previousCache;
-        lock (_lock)
-        {
-            previousCache = _cache;
-            _cache = nextCache;
-            _maskedCache = nextMaskedCache;
-        }
+        var previousCache = Interlocked.Exchange(ref _snapshot, new Snapshot(nextCache, nextMaskedCache)).Totals;
         _logger.LogInfo($"CareerSystem: Passive cache complete — {nextCache.Count} heroes with active passives");
 
         // PartyBase.PartySizeLimit caches on MemberRoster.VersionNo, so a PartySize pick would not show
@@ -145,13 +145,7 @@ public class CareerPassiveService : ICareerPassiveService
     {
         if (string.IsNullOrEmpty(heroStringId)) return 0f;
 
-        // Phase 9b #173 F2 — capture the cache reference under the lock, then operate on the
-        // captured snapshot lock-free. RefreshCache may concurrently swap _cache to a new
-        // instance, but our captured reference remains stable.
-        Dictionary<string, Dictionary<PassiveEffectType, float>> snapshot;
-        lock (_lock) { snapshot = _cache; }
-
-        if (!snapshot.TryGetValue(heroStringId, out var effectMap)) return 0f;
+        if (!_snapshot.Totals.TryGetValue(heroStringId, out var effectMap)) return 0f;
         if (!effectMap.TryGetValue(type, out var magnitude)) return 0f;
         // NO per-lookup logging here. This is a hot path: since 2026-08-06 it is reached from
         // TaomCharacterStatsModel.MaxHitpoints (every agent spawn, every tooltip, the daily heal
@@ -175,10 +169,7 @@ public class CareerPassiveService : ICareerPassiveService
     {
         if (string.IsNullOrEmpty(heroStringId)) return 0f;
 
-        Dictionary<string, Dictionary<PassiveEffectType, Dictionary<(AttackTypeMask Mask, TroopClassMask TroopClass), float>>> snapshot;
-        lock (_lock) { snapshot = _maskedCache; }
-
-        if (!snapshot.TryGetValue(heroStringId, out var typeMap)) return 0f;
+        if (!_snapshot.Buckets.TryGetValue(heroStringId, out var typeMap)) return 0f;
         if (!typeMap.TryGetValue(type, out var byBucket)) return 0f;
 
         // A bucket counts when its mask matches the hit (no hit mask: any mask but None, the loader's

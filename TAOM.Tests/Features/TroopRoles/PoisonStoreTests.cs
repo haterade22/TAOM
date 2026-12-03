@@ -35,6 +35,10 @@ public class PoisonStoreTests
 
         public float HealthOf(FakeAgent agent) => Health.TryGetValue(agent, out var health) ? health : 100f;
 
+        public Dictionary<FakeAgent, float> WoundShare { get; } = new Dictionary<FakeAgent, float>();
+
+        public float WoundShareOf(FakeAgent agent) => WoundShare.TryGetValue(agent, out var share) ? share : 1f;
+
         public float ResistPercentOf(FakeAgent agent) => Resist.TryGetValue(agent, out var percent) ? percent : 0f;
 
         public void SetHealth(FakeAgent agent, float health)
@@ -128,6 +132,35 @@ public class PoisonStoreTests
     }
 
     [TestMethod]
+    public void TheSecondsLeft_RunDownBetweenTwoTicks_AndNeverUnderZero()
+    {
+        var a = new FakeAgent();
+        Hit(a, 5, dps: 1f, seconds: 8f, now: 0f);
+        _store.Tick(1f, _world);
+
+        _store.Drain(1.5f);
+        _store.TryGetEntry(5, a, out _, out var remaining);
+        Assert.AreEqual(6.5f, remaining, Delta, "a frame between two ticks tells the time, so the bar does not stand still and jump");
+        _store.Drain(20f);
+        _store.TryGetEntry(5, a, out _, out remaining);
+        Assert.AreEqual(0f, remaining, Delta);
+    }
+
+    [TestMethod]
+    public void SecondHit_BetweenTwoTicks_HasItsWholeTime()
+    {
+        var a = new FakeAgent();
+        Hit(a, 5, dps: 1f, seconds: 8f, now: 0f);
+        _store.Tick(1f, _world);
+
+        Hit(a, 5, dps: 1f, seconds: 8f, now: 1.75f);
+        _store.Tick(2f, _world);
+
+        _store.TryGetEntry(5, a, out _, out var remaining);
+        Assert.AreEqual(7.75f, remaining, Delta, "the next tick takes the time since the last one, and the part before the hit is not the hit's");
+    }
+
+    [TestMethod]
     public void SecondHit_AWeakerOne_NeverLowersTheRateOrShortensTheTimeLeft()
     {
         var a = new FakeAgent();
@@ -163,6 +196,19 @@ public class PoisonStoreTests
         Assert.AreEqual(8f, remaining, Delta);
         Assert.IsTrue(_store.TryGetEntry(41, agents[41], out _, out _), "every other entry stays");
         Assert.AreEqual(PoisonStore<FakeAgent>.Capacity + 1, _store.Victims);
+    }
+
+    [TestMethod]
+    public void ARefreshAfterALongFrame_LeavesTheHitsOwnSeconds()
+    {
+        var a = new FakeAgent();
+        Hit(a, 5, dps: 2f, seconds: 8f, now: 0f);
+
+        Hit(a, 5, dps: 2f, seconds: 8f, now: 5f);
+        _store.Tick(5f, _world);
+
+        _store.TryGetEntry(5, a, out _, out var remaining);
+        Assert.AreEqual(8f, remaining, Delta, "the tick takes at most two seconds at once, so the refresh may add no more");
     }
 
     [TestMethod]
@@ -316,6 +362,19 @@ public class PoisonStoreTests
         Assert.AreEqual(92f, _world.Health[b], Delta, "twice the rate");
         Assert.IsFalse(_world.Health.ContainsKey(c), "a full resistance writes nothing");
         Assert.AreEqual(2, _store.Ticks);
+    }
+
+    [TestMethod]
+    public void Tick_TheManTakesHisShareOfThePoison()
+    {
+        var player = new FakeAgent();
+        _world.WoundShare[player] = 0.5f;
+        Hit(player, 5, dps: 4f, seconds: 10f);
+
+        _store.Tick(1f, _world);
+        _store.Tick(2f, _world);
+
+        Assert.AreEqual(96f, _world.HealthOf(player), Delta, "4 a second, half of it, for 2 s");
     }
 
     [TestMethod]

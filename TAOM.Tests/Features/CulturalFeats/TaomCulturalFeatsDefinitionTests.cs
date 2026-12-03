@@ -1,4 +1,4 @@
-﻿﻿using Microsoft.VisualStudio.TestTools.UnitTesting;
+﻿using Microsoft.VisualStudio.TestTools.UnitTesting;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -19,15 +19,15 @@ public class TaomCulturalFeatsDefinitionTests
     /// without the game framework, we verify the code structure via reflection.
     /// </summary>
     [TestMethod]
-    public void AllFeatProperties_ReturnFeatObject_CountIs130()
+    public void AllFeatProperties_ReturnFeatObject_CountIs140()
     {
         var properties = typeof(TaomCulturalFeats)
             .GetProperties(BindingFlags.Public | BindingFlags.Static)
             .Where(p => p.PropertyType == typeof(FeatObject))
             .ToList();
 
-        Assert.AreEqual(130, properties.Count,
-            "Expected 130 culture feat properties (105 prior + 24 Wave 1 economy/military + Blue Craig party size)");
+        Assert.AreEqual(140, properties.Count,
+            "Expected 140 culture feat properties (105 prior + 24 Wave 1 economy/military + Blue Craig party size + 4 production feats - Nurn Farmlands + 7 garrison traits)");
     }
 
     [TestMethod]
@@ -47,12 +47,12 @@ public class TaomCulturalFeatsDefinitionTests
     public void GetAllFeats_YieldsZeroOrFullSet()
     {
         // GetAllFeats returns empty when the static `_instance` is null (no game
-        // framework loaded), OR the full 130-feat enumeration when a sibling test
+        // framework loaded), OR the full 140-feat enumeration when a sibling test
         // (e.g. CulturalFeatsServiceTests) reflection-initialised the singleton.
         // Both states are valid in a test process; assert one or the other.
         var feats = TaomCulturalFeats.GetAllFeats().ToList();
-        Assert.IsTrue(feats.Count == 0 || feats.Count == 130,
-            $"GetAllFeats expected 0 (uninitialised) or 130 (full set), got {feats.Count}");
+        Assert.IsTrue(feats.Count == 0 || feats.Count == 140,
+            $"GetAllFeats expected 0 (uninitialised) or 140 (full set), got {feats.Count}");
     }
 
     [TestMethod]
@@ -106,7 +106,10 @@ public class TaomCulturalFeatsDefinitionTests
     [DataRow("GondorLoyaltyFeat")]
     [DataRow("GondorMoraleFeat")]
     [DataRow("MordorArmyInfluenceCostFeat")]
-    [DataRow("MordorGrainProductionFeat")]
+    [DataRow("MordorFoodWarProductionFeat")]
+    [DataRow("GondorFoodProductionFeat")]
+    [DataRow("RohanHorseProductionFeat")]
+    [DataRow("IsengardWarProductionFeat")]
     [DataRow("MordorWageFeat")]
     [DataRow("MordorPartySizeFeat")]
     [DataRow("MordorRaidDamageFeat")]
@@ -192,6 +195,14 @@ public class TaomCulturalFeatsDefinitionTests
     [DataRow("HaradArmyInfluenceCostFeat")]
     [DataRow("RhunLoyaltyFeat")]
     [DataRow("RhunRaidDamageFeat")]
+    // Garrison traits shared by several cultures
+    [DataRow("GarrisonStrongWallsFeat")]
+    [DataRow("GarrisonThinRanksFeat")]
+    [DataRow("GarrisonCostlyFeat")]
+    [DataRow("GarrisonHungryFeat")]
+    [DataRow("GarrisonFrugalFeat")]
+    [DataRow("GarrisonMusterFeat")]
+    [DataRow("GarrisonLastStrongholdFeat")]
     public void FeatProperty_Exists_IsPublicStatic(string propertyName)
     {
         var prop = typeof(TaomCulturalFeats).GetProperty(
@@ -217,13 +228,13 @@ public class TaomCulturalFeatsDefinitionTests
             { "Rivendell", 6 },
             { "Mirkwood", 6 },    // Wave 1: +1 army influence cost
             { "Lothlorien", 7 },  // Wave 1: +1 volunteer rate
-            { "Isengard", 13 },   // +3 per-occupation town notable + 1 village (was +2 → now +4 over base)
+            { "Isengard", 14 },   // +1 war production, +3 per-occupation town notable + 1 village (was +2 → now +4 over base)
             { "Gundabad", 10 },   // +1 volunteer rate, +2 per-occ town notable + 1 village (was +3 → now +4 over base)
             { "Umbar", 7 },       // Wave 1: +1 raid damage, +1 food consumption
             { "DolGuldur", 10 },  // +1 volunteer rate, +3 per-occ town notable + 1 village
-            { "Gondor", 7 },      // unchanged
+            { "Gondor", 8 },      // +1 food production
             { "Mordor", 12 },     // Wave 1: +1 smithing
-            { "Rohan", 6 },
+            { "Rohan", 7 },       // +1 horse production
             { "Dale", 4 },        // Wave 1: +1 tariff income, +1 renown, +1 loyalty
             { "Khand", 5 },       // Wave 1: +1 renown, +1 tariff income, +1 food consumption, +1 party size
             { "Rhun", 4 },        // +1 party size; Wave 1: +1 loyalty, +1 raid damage
@@ -253,8 +264,8 @@ public class TaomCulturalFeatsDefinitionTests
             .Where(f => f.FieldType == typeof(FeatObject))
             .ToList();
 
-        Assert.AreEqual(130, fields.Count,
-            "Expected 130 private FeatObject fields (105 prior + 24 Wave 1 economy/military + Blue Craig party size)");
+        Assert.AreEqual(140, fields.Count,
+            "Expected 140 private FeatObject fields (105 prior + 24 Wave 1 economy/military + Blue Craig party size + 4 production feats - Nurn Farmlands + 7 garrison traits)");
     }
 
     [TestMethod]
@@ -282,7 +293,7 @@ public class TaomCulturalFeatsDefinitionTests
     }
 
     /// <summary>
-    /// Pins the PRODUCTION Initialize(...) metadata for the 24 Wave 1 feats against a
+    /// Pins the PRODUCTION Initialize(...) metadata for the 24 Wave 1 feats and the four production feats of #1689 against a
     /// canonical spec, by source-parsing TaomCulturalFeats.cs. The unit-test harness cannot
     /// call CreateAndRegister()/InitializeAll() (FeatObject.Initialize reaches into the game
     /// framework), and the dispatch tests in CulturalFeatsServiceTests inject FAKE FeatObjects
@@ -322,6 +333,17 @@ public class TaomCulturalFeatsDefinitionTests
             ("_haradArmyInfluenceCost", "taom_harad_army_influence_cost", "0.15f", false, "AddFactor"),
             ("_rhunLoyalty", "taom_rhun_loyalty", "-0.5f", false, "Add"),
             ("_rhunRaidDamage", "taom_rhun_raid_damage", "0.15f", true, "AddFactor"),
+            ("_mordorFoodWarProduction", "taom_mordor_food_war_production", "0.15f", true, "AddFactor"),
+            ("_gondorFoodProduction", "taom_gondor_food_production", "0.15f", true, "AddFactor"),
+            ("_rohanHorseProduction", "taom_rohan_horse_production", "0.15f", true, "AddFactor"),
+            ("_isengardWarProduction", "taom_isengard_war_production", "0.4f", true, "AddFactor"),
+            ("_garrisonStrongWalls", "taom_garrison_strong_walls", "0.15f", true, "AddFactor"),
+            ("_garrisonThinRanks", "taom_garrison_thin_ranks", "-0.15f", false, "AddFactor"),
+            ("_garrisonCostly", "taom_garrison_costly", "0.15f", false, "AddFactor"),
+            ("_garrisonHungry", "taom_garrison_hungry", "0.25f", false, "AddFactor"),
+            ("_garrisonFrugal", "taom_garrison_frugal", "-0.2f", true, "AddFactor"),
+            ("_garrisonMuster", "taom_garrison_muster", "1f", true, "Add"),
+            ("_garrisonLastStronghold", "taom_garrison_last_stronghold", "0.5f", true, "AddFactor"),
         };
 
         var source = File.ReadAllText(LocateSource("Main/Features/CulturalFeats/TaomCulturalFeats.cs"));

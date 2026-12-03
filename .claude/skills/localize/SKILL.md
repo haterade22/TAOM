@@ -1,6 +1,6 @@
 ---
 name: localize
-description: "Use for player-facing text in C#, XML or XSLT. Wraps with {=KEY}, registers English, validates. Translation XMLs (Languages/<LANG>/) are the project lead's: never seed, translate or edit them."
+description: "Use for player-facing text in C#, XML or XSLT. Wraps with {=KEY}, registers English, seeds its English rows, validates. Translating Languages/<LANG>/ is the project lead's."
 argument-hint: [c#|xml-file|xslt]
 ---
 
@@ -8,14 +8,20 @@ argument-hint: [c#|xml-file|xslt]
 
 Get new player-facing text into all 12 supported languages (BR, CNs, CNt, DE, FR, IT, JP, KO, PL, RU, SP, TR). Full reference: [docs/localization/TRANSLATOR_GUIDE.md](../../../docs/localization/TRANSLATOR_GUIDE.md) + [tools/README.md](../../../tools/README.md) (localization section). Three cases:
 
-## Rule: the translation XMLs are the project lead's
+## Rule: you seed your English rows; translation is the project lead's
 
-**Do not touch the translation XMLs**: the per-language files under `Main/_Module/ModuleData/Languages/<LANG>/` (rows, stubs, `language_data.xml`) and the translation cache and overrides in `tools/`. That means no `--seed-only` or `--sync-ids` runs, no translator runs, no `rebuild_translation_files.py`, no `name_tags.py --apply`, and no hand-written seed rows. The project lead runs the language pass once in a while and picks up every registered English key then. Your part is the `{=KEY}default` literal and its English row (the English source files such as `taom_module_strings.xml`). Until the lead's pass, `LanguageFileCoverageTests.EveryLanguage_DeclaresARowForEveryEnglishKey` is red for the new keys. That is expected; name the keys in your report and leave the language files alone. The steps below marked **(project lead only)** are kept for the lead's pass.
+**Your part:** the `{=KEY}default` literal, its English row (the English source files such as `taom_module_strings.xml`), and the English seed row for each new key in the 12 language files, in the same commit. The seed is the project's own command with no translation call, run from your branch or worktree:
+
+`python tools/translate_with_claude.py --lang <L> --module TAOM --sync-ids --seed-only --apply` (one language per run; repeat for BR CNs CNt DE FR IT JP KO PL RU SP TR).
+
+It writes only a missing id, with its English text, into a language file that already exists. Run it first with `--dry-run` in place of `--apply`, so another session's keys are not seeded with yours ([lesson](../../../docs/reviews/lessons/localization-ui.md)). Stage only your keys' rows; a row for a key you did not add is reported, not committed. `LanguageFileCoverageTests.EveryLanguage_DeclaresARowForEveryEnglishKey` must be green before the commit: a red run means a seed was skipped (Mike, 2026-12-02, after the same gap turned trunk red in d938b3e1f, 4412cac40 and 2f043e7f1).
+
+**The project lead's part, never yours:** translator runs (the command without `--seed-only`), the translation cache and overrides in `tools/`, `rebuild_translation_files.py`, `name_tags.py --apply`, new language file stubs and `language_data.xml` entries, and any edit to a translated row. The lead's pass translates the seeded rows, because their text equals the English. The steps below marked **(project lead only)** are kept for that pass.
 
 ## Case A — new C# text shown to the player
 1. Wrap the string: `new TextObject("{=taom_my_feature_label}My Feature")` (always `{=KEY}default` form).
 2. Register it: `python tools/harvest_literal_loc_keys.py --apply` lifts the default out of the literal into `taom_module_strings.xml` (or the feature's own file). Idempotent, so a hand-tuned row survives.
-3. **(project lead only)** Seed: `python tools/translate_with_claude.py --lang <L> --module TAOM --sync-ids --seed-only --apply` (one language per run: repeat for each of BR CNs CNt DE FR IT JP KO PL RU SP TR; overrides in `tools/translation_overrides/<lang>.json` always win). **`--sync-ids` is not optional for a new key**: the translator substitutes by id, so without a seeded row the translation is paid for and discarded. Add a row to the open translation backlog issue (#1129 since 2026-11-12; TRANSLATOR_GUIDE.md names the current one) with the source issue, the keys and the module, and close the feature issue once only translation remains; an issue body edit needs no ask. The paid run is the same command without `--seed-only`, and it needs the maintainer's word.
+3. Seed the English rows with the command in the rule above (overrides in `tools/translation_overrides/<lang>.json` always win). **`--sync-ids` is not optional for a new key**: the translator substitutes by id, so without a seeded row the translation is paid for and discarded. Add a row to the open translation backlog issue (#1129 since 2026-11-12; TRANSLATOR_GUIDE.md names the current one) with the source issue, the keys and the module, and close the feature issue once only translation remains; an issue body edit needs no ask. The paid run is the same command without `--seed-only`, and it needs the maintainer's word.
 
 ## Case B — new SOURCE XML file containing in-game text
 1. Add its row to `tools/_loc_sources.py` (the one ordered table the translator, template and name generators read; `tools/tests/test_loc_sources.py` fails until it matches the files).
@@ -32,7 +38,7 @@ Get new player-facing text into all 12 supported languages (BR, CNs, CNt, DE, FR
 1. `git status` the source files first: the generator reads the working tree, other sessions' edits included.
 2. `python tools/generate_name_localization_strings.py --apply` (one pass; `--check` and `tools/tests` fail while a source is ahead of its generated file).
 3. A hero, NPC or culture key that two sites share with different English needs its own key first (`EveryNameKey_InTheNameGeneratorsSources_HasOneEnglishDefault`). Heroes' `text=` is saved with the hero, so give **both** sites new keys and retire the old one, or old saves show the other hero's text.
-4. **(project lead only)** Seed per language, and add the backlog row, as in Case A step 3.
+4. Seed per language, and add the backlog row, as in Case A step 3.
 5. **(project lead only)** A new kingdom, clan, culture or town name also needs its BR and IT grammar tag: `python tools/generate_name_tags.py --write`, then `python tools/name_tags.py --lang all --apply` ([name-grammar-tags.md](../../../docs/features/name-grammar-tags.md)).
 
 ## Case E: changing English that is already translated
@@ -48,7 +54,7 @@ Stage the edit, then run `python tools/check_stale_loc_rows.py --staged` (report
 - `LanguageDataXmlTests`: one LanguageFile per English source in every language (`LanguageManifests_EveryEnglishSource_HasExactlyOneLanguageFile`), well-formed XML, no missing files.
 - `VanillaKeyOverrideTests` (LiveInstall): no TAOM language row replaces a vanilla key's translation outside its allowlist.
 - `LanguageTextIntegrityTests`: decoding damage and wrong-writing-system words (any non-Latin, non-CJK, non-Cyrillic letter, e.g. Devanagari, counts as foreign) in the rows and the cache.
-- `LanguageFileCoverageTests`: every key the English source declares has a row in all 12 language files, except an English-only override of a vanilla key. Red for your new keys is expected until the lead's language pass (see the rule above); red for keys you did not add is someone else's to report.
+- `LanguageFileCoverageTests`: every key the English source declares has a row in all 12 language files, except an English-only override of a vanilla key. Red for your new keys means you skipped the seed (see the rule above); red for keys you did not add is someone else's to report.
 - `UnregisteredLocalizationKeyBaselineTests` — no `{=taom_*}` literal in C# lacks a ModuleData row. Red means you skipped step 2; `python tools/harvest_literal_loc_keys.py --apply` does it.
 
 **(project lead only)** Then, after translating, run `python tools/loc_length_report.py --since <base>`: it lists translations much longer than their English. For each flagged key shown in a fixed-size Gauntlet widget, check that screen in game in that language, or record it under `Not-tested:` in the commit body. A key counted as "untranslated or identical to English" is checked after its translation lands.

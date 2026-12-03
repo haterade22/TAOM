@@ -170,6 +170,8 @@
 > runtime. The C# was verified call-by-call against v1.4.5 (the one drift — `ActionIndexCache.Name` → `GetName()`
 > — was caught by the compiler and fixed); the data is authored fresh for 1.4.5.
 
+> **Troop Roles (2026-11-30).** The trample of a war beast troop (the Harad mumak and war elephant riders) grows with the beast's speed, up to +30% from 4.5 m/s, through `TroopRoleHooks.TrampleCharge`; outside a Fords of War match the tusk swing does not. Numbers and limits: [troop-roles.md](troop-roles.md) "Why the beast rows have these numbers".
+
 ## Slide root-cause isolation (2026-06-10 — DIAGNOSED; fix DEFERRED)
 
 The elephant "slides" — the body translates across the battlefield while the legs don't run a walk/run cycle.
@@ -373,9 +375,8 @@ stale table above).** Accepted-behavior observations, recorded so they aren't re
   positive cross-z = LEFT is TaleWorlds' own convention.
 - **Effective trample period is ~10.7–12s, not a crisp 10s** — a side swing started just before the trample comes
   off cooldown blocks it for one clip length (the priority ordering is honored at every evaluation instant).
-- **Cooldowns/sleeps are wall-clock `DateTime.UtcNow`** (elapse during pause; real-time under slow-motion; UTC since plan 033); library +
-  warg precedent (`SleepTask` itself is wall-clock). Switch to `Mission.Current.CurrentTime` only if pause-exploit
-  behavior ever matters.
+- **Cooldowns and sleeps run on mission time** (`TreeClock.Now`, which reads `Mission.CurrentTime`): they stop in a pause and follow slow motion and
+  fast forward, as the blows do. The cooldown stamps are `float?` mission seconds. Before 2026-12-03 they read `DateTime.UtcNow`.
 - `base(10)` is NOT a 10ms eval throttle (int division truncates <1000 to 0 → tree runs every component tick, warg
   same); the `SleepTask` leaves are the only real pacing knobs.
 - `ElephantMissionBehavior` is 253 lines vs ADR-002's <150 guidance — ~65 lines are the deliberately-disabled

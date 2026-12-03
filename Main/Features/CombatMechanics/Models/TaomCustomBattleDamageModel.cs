@@ -113,10 +113,10 @@ public class TaomCustomBattleDamageModel : CustomAgentApplyDamageModel
     public override float CalculateStaggerThresholdDamage(Agent defenderAgent, in Blow blow)
         => TroopRoleHooks.StaggerThreshold(defenderAgent, _combat.StaggerThreshold(defenderAgent, base.CalculateStaggerThresholdDamage(defenderAgent, in blow)));
 
-    // SignatureStrikes (#605) first, then a troop role's charge (#1649), the charge rules (horse charges only), Hammerhand (#895, a shield bash or kick), Troll Strikes (a listed troll's hard weapon hit), then the engine's.
+    // SignatureStrikes (#605) first, then a troop role's charge (#1649) and stun (#1690), the charge rules (horse charges only), Hammerhand (#895, a shield bash or kick), Troll Strikes (a listed troll's hard weapon hit), then the engine's.
     public override bool DecideAgentKnockedDownByBlow(Agent attackerAgent, Agent victimAgent, in AttackCollisionData collisionData, WeaponComponentData attackerWeapon, in Blow blow)
         => SignatureStrikeVerdicts.Decide(_signatureStrikes, _signatureRoster, attackerAgent, victimAgent, in collisionData, in blow, knockdown: true)
-           ?? TroopRoleHooks.ChargeKnockdown(attackerAgent, victimAgent, in collisionData, in blow)
+           ?? TroopRoleHooks.Knockdown(attackerAgent, victimAgent, in collisionData, attackerWeapon, in blow)
            ?? _combat.ChargeKnockdown(attackerAgent, victimAgent, in collisionData, in blow)
            ?? _combat.ShieldBashKnockdown(attackerAgent, victimAgent, in collisionData, attackerWeapon)
            ?? _combat.TrollStrikeKnockDown(attackerAgent, victimAgent, in collisionData, in blow)
@@ -141,7 +141,7 @@ public class TaomCustomBattleDamageModel : CustomAgentApplyDamageModel
 
     // The Custom Battle base multiplies by 1.25 and applies the banner reduction; the runtime correction rides on that result.
     public override float CalculateShieldDamage(in AttackInformation attackInformation, float baseDamage)
-        => _combat.ShieldDamage(in attackInformation, base.CalculateShieldDamage(in attackInformation, baseDamage));
+        => TroopRoleHooks.ShieldDamage(in attackInformation, _combat.ShieldDamage(in attackInformation, base.CalculateShieldDamage(in attackInformation, baseDamage)));
 
     // Master off = the engine's own value (0.4 in Custom Battle too): the gate and its reason are in CombatMechanicsHooks.HorseChargePenetration.
     public override float GetHorseChargePenetration()

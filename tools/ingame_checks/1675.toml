@@ -1,0 +1,26 @@
+# In-game checks for #1675 (the shield breaker trait of Shock Infantry and Berserkers), read by tools/ingame_verdict.py.
+# The line is written by Main/Features/TroopRoles/TroopRoleChecks.cs (Shield) at a mission's end when the troop roles
+# gate was open; the key is the mission's serial, so each battle writes its own.
+# blows= the blocked melee blows of a troop with a shield break whose shield damage the trait raised. A missile, a
+#   mount's charge and a blow of a troop with no shield break never count.
+# A skip line (reason=none) means that no such blow landed on a shield, so the check stays not reached until a battle
+# has Shock Infantry or Berserkers against troops with shields.
+issue = 1675
+title = "Troop roles: Shock Infantry and Berserkers do more damage to shields"
+# fixed_in is the commit that holds the #1675 change.
+fixed_in = "a891f7f13"
+logs = ["taom"]
+
+[[check]]
+id = "taom.troop-roles.shield"
+needs = "a battle with Enable Troop Roles on in which Shock Infantry or Berserkers strike troops that block with a shield"
+reached = ['\[Check\] id=taom\.troop-roles\.shield result=(pass|fail)']
+pass = ['\[Check\] id=taom\.troop-roles\.shield result=pass blows=[1-9][0-9]*$']
+fail = ['\[Check\] id=taom\.troop-roles\.shield result=fail']
+absence = "not-reached"
+
+[[human]]
+claim = "#1675: on the troop page of a Shock Infantry troop and of a Berserker, the hover of the Role line shows 'Shield breaker: +N% damage to a shield that blocks its melee blow', with N = 40 for a culture with no tier and no factor on the role (rohan_westfold_2h_axeman), 46 for a Rhudaur shock troop (Rhudaur's shock factor of 1.15) and 60 for dg_uruk_warrior and isengard_orc_berserker (Dol Guldur names shock legendary and Isengard names the berserker legendary)."
+
+[[human]]
+claim = "#1675: in a custom battle of Shock Infantry against a shield line, shields break sooner than in the same battle with Enable Troop Roles off. Judge whether 40 percent is the right start value (docs/features/troop-roles.md, 'Shield breaker (#1675)', has the duel calculator's numbers)."

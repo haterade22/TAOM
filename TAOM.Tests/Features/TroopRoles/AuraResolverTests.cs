@@ -56,9 +56,9 @@ public class AuraResolverTests
     [TestMethod]
     public void Resolve_AFunctionRowsAura_ReachesEveryTroopOfThatFunction_AndNoOther()
     {
-        var config = Config(TroopRoleFunction.Guard);
+        var config = Config(TroopRoleFunction.Shieldbearer);
         config.Troops["other"] = new TroopRoleRow(TroopRoleWeight.Light, TroopRoleFunction.Line);
-        config.Functions[TroopRoleFunction.Guard] = Auras(Row());
+        config.Functions[TroopRoleFunction.Shieldbearer] = Auras(Row());
         var resolver = Resolver(config);
 
         Assert.IsTrue(resolver.Resolve("t", "c", HumanRaceId).Traits.HasAuras);
@@ -68,9 +68,9 @@ public class AuraResolverTests
     [TestMethod]
     public void Resolve_ACulturesScale_MultipliesTheValueGrowthAndCapOfAFunctionsAura_NotItsRadius()
     {
-        var config = Config(TroopRoleFunction.Guard);
+        var config = Config(TroopRoleFunction.Shieldbearer);
         config.Cultures["c"] = new CultureRow { Scale = 2f };
-        config.Functions[TroopRoleFunction.Guard] = Auras(new AuraRow { Kind = "melee", Radius = 8f, Value = 5f, GrowthPerMinute = 3f, Cap = 20f });
+        config.Functions[TroopRoleFunction.Shieldbearer] = Auras(new AuraRow { Kind = "melee", Radius = 8f, Value = 5f, GrowthPerMinute = 3f, Cap = 20f });
 
         var aura = Resolve(config).Traits.Auras.Single();
 
@@ -194,8 +194,8 @@ public class AuraResolverTests
     [TestMethod]
     public void RallyAura_StillResolvesAsATraitOfTheFunction_AndFoldsIntoTheSourceList()
     {
-        var config = Config(TroopRoleFunction.Guard);
-        config.Functions[TroopRoleFunction.Guard] = new TraitSet { RallyAura = new RallyAuraRow { Radius = 8f, MoralePerSecond = 1.5f, Ceiling = 70f } };
+        var config = Config(TroopRoleFunction.Shieldbearer);
+        config.Functions[TroopRoleFunction.Shieldbearer] = new TraitSet { RallyAura = new RallyAuraRow { Radius = 8f, MoralePerSecond = 1.5f, Ceiling = 70f } };
 
         var traits = Resolve(config).Traits;
 
@@ -210,8 +210,8 @@ public class AuraResolverTests
     [TestMethod]
     public void RallyAura_AndAnAuraOnOneTroop_ArePulsedFromOneList()
     {
-        var config = Config(TroopRoleFunction.Guard);
-        config.Functions[TroopRoleFunction.Guard] = new TraitSet { RallyAura = new RallyAuraRow { Radius = 8f, MoralePerSecond = 1.5f, Ceiling = 70f } };
+        var config = Config(TroopRoleFunction.Shieldbearer);
+        config.Functions[TroopRoleFunction.Shieldbearer] = new TraitSet { RallyAura = new RallyAuraRow { Radius = 8f, MoralePerSecond = 1.5f, Ceiling = 70f } };
         config.TraitOverrides["t"] = Auras(Row("melee", value: 4f));
 
         var traits = Resolve(config).Traits;

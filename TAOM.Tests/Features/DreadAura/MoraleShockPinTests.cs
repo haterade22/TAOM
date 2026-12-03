@@ -12,6 +12,17 @@ namespace TAOM.Tests.Features.DreadAura;
 [TestClass]
 public class MoraleShockPinTests
 {
+    private static void AssertInOrder(string text, params string[] parts)
+    {
+        var last = -1;
+        foreach (var part in parts)
+        {
+            var at = At(text, part);
+            Assert.IsTrue(at > last, part + " is out of order");
+            last = at;
+        }
+    }
+
     private static int At(string text, string part)
     {
         var at = text.IndexOf(part, StringComparison.Ordinal);
@@ -24,22 +35,28 @@ public class MoraleShockPinTests
     {
         var source = RepoPaths.ReadSource("Main/Features/DreadAura/Hooks/MoraleShock.cs", stripComments: true);
 
-        var order = new[]
-        {
+        var apply = source.Substring(At(source, "public static float Apply("), At(source, "public static float LossOf(") - At(source, "public static float Apply("));
+
+        AssertInOrder(apply,
             "!(fearMorale > 0f)",
             "moraleModel == null",
             "DreadAgentGate.CanAffect(victim)",
+            "LossOf(victim, fearMorale, moraleModel, careerStats, dreadRegistry, falloff)",
+            "victim.ChangeMorale(-drain)");
+    }
+
+    [TestMethod]
+    public void LossOf_ScalesTheFearByEachStep_AndWritesNothing()
+    {
+        var source = RepoPaths.ReadSource("Main/Features/DreadAura/Hooks/MoraleShock.cs", stripComments: true);
+        var loss = source.Substring(At(source, "public static float LossOf("));
+
+        AssertInOrder(loss,
+            "moraleModel == null",
             "CareerTroopHooks.ScaleFearDrain(careerStats, victim, moraleModel.CalculateMoraleChangeToCharacter(victim, fearMorale))",
-            "FearDrainMath.Compute(",
+            "FearDrainMath.Compute(scaled, falloff, ",
             "dreadRegistry.ResolveResist(victim.Character?.Race)",
-            "victim.ChangeMorale(-drain)",
-        };
-        var last = -1;
-        foreach (var part in order)
-        {
-            var at = At(source, part);
-            Assert.IsTrue(at > last, part + " is out of order");
-            last = at;
-        }
+            "victim.GetMorale()");
+        Assert.IsFalse(loss.Contains("ChangeMorale(") || loss.Contains("SetMorale("));
     }
 }

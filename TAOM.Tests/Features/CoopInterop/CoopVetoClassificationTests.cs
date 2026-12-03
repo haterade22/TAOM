@@ -62,6 +62,9 @@ public class CoopVetoClassificationTests
         ["DeclareWarAction_ApplyInternal_Patch"] = new(CoopVeto.GatedForCoop,
             "Skips a war declaration. Condition is static config (_permanentRelationships, alignment), " +
             "so identical installs agree — but mismatched TAOM versions or edited configs do not."),
+        ["Patch187_WarVotes"] = new(CoopVeto.GatedForCoop,
+            "Postpones an AI kingdom's call-to-war vote by some campaign ticks (#1697). The prefix returns true while " +
+            "ICoopSessionProvider.IsSessionActive or ShouldDeferToHost holds, so in a co-op session AddDecision runs at once on every peer."),
         ["Patch172_BattleGearLoot"] = new(CoopVeto.GatedForCoop,
             "Replaces the player's body loot for one fallen enemy. It skips vanilla only behind BattleGearLootService.Applies, which " +
             "needs the switch on and the single-player predicate (no session, no defer, no dedicated server, authority), so in a " +
@@ -108,6 +111,9 @@ public class CoopVetoClassificationTests
             "role is unprobeable, runs vanilla and the host's grant is the only one."),
 
         // --- Reviewed, safe to keep enforcing ------------------------------------------------
+        ["Patch189_LoadingPictureLoad"] = new(CoopVeto.ReviewedSafe,
+            "Sprite sheets on demand (#1712): skips GauntletDefaultLoadingWindowManager.LoadImage, which only loads a texture for " +
+            "this peer's loading screen and names the picture. The prefix gives the same name. Nothing it skips changes campaign state."),
         ["SupplyCaravanEncounterPatch"] = new(CoopVeto.ReviewedSafe,
             "Player-local UI redirect, the caravan sibling of RefugeEncounterPatch: when the LOCAL " +
             "player bumps a supply caravan (the condition checks the component, not the owner, so a co-op " +
@@ -521,6 +527,10 @@ public class CoopVetoClassificationTests
             "templates, saved RandomValue, Power and current settlement, all campaign state, and no TAOM setting. " +
             "Under BannerlordCoop both callers (DailyTickHero, OnNewGameCreatedPartialFollowUpEndEvent) run on the " +
             "server only (DisableCaravansCampaignBehaviorPatch), so no client reaches the prefix."),
+        ["LadderQueueScorePatch"] = new(CoopVeto.ReviewedSafe,
+            "Skips LadderQueueManager.GetScoreForAddingAgentToQueueIndex (#1693) only for a slot the same search has " +
+            "already scored, and returns that score. The method is a pure computation on the queue, so no state is " +
+            "left unwritten and the slot chosen is the engine's on every peer."),
         ["Patch178_RecoverReward"] = new(CoopVeto.ReviewedSafe,
             "Replaces BattleWreckageCampaignBehavior.ApplyRecoverTroopsReward (#1644), reached only from the player's " +
             "wreckage menu. BannerlordCoop prefixes BattleWreckageCampaignBehavior.RegisterEvents to return false on " +
@@ -752,6 +762,7 @@ public class CoopVetoClassificationTests
                 "Patch158_AiMercenaryHire_Prefix",
                 "Patch172_BattleGearLoot",
                 "Patch173_OrphanedBattleEncounter",
+                "Patch187_WarVotes",
                 "ProposeCallToWarAgreementDecision_IsAllowed_Patch",
             },
             gated.ToArray());

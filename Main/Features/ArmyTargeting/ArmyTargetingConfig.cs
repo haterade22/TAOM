@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using TAOM.Features.ArmyTargeting.Ladder;
 
 namespace TAOM.Features.ArmyTargeting;
 
@@ -36,11 +37,12 @@ public class ArmyTargetingConfig
     /// How far, in town gaps, Patch22 may reach when it overturns vanilla's "unreachable" verdict
     /// for a priority-list target.
     ///
-    /// <para><b>This is not a general distance penalty, and TAOM does not apply one.</b> Vanilla's
+    /// <para><b>This is not a general distance penalty.</b> The one TAOM applies is the target ladder's travel term
+    /// (<c>TargetLadderService.TravelTerm</c>). Vanilla's
     /// besieger term is <c>MBMath.Map((5G - d)/G, 0f, 5f, 0.9f, 10f)</c>, which already ramps 10.0
     /// at zero distance down to 0.9 at five gaps, and <c>CalculateDistanceScoreForBesieging</c>
-    /// hard-zeroes anything scoring under 0.1 topology. The only distance decision TAOM owns is
-    /// whether to overturn that veto for an authored priority target, which is what this bounds.
+    /// hard-zeroes anything scoring under 0.1 topology. This bounds whether TAOM overturns that veto for an
+    /// authored priority target.
     /// 3.2 gaps clears the widest measured genuine front (Lothlorien to Gundabad, 3.08 gaps by the
     /// engine's own path cache) without admitting the whole map.</para>
     /// </summary>
@@ -71,9 +73,36 @@ public class ArmyTargetingConfig
     /// </summary>
     public float RulerCallCostFactor { get; set; } = 0.5f;
 
+    public const float MinArmyShareOfWarParties = 0.1f;
+
+    public float ArmyShareOfWarParties { get; set; } = 0.4f;
+
+    /// <summary>
+    /// Only while <c>Ladder.Enabled</c> is false: lowest Defender score multiplier for a castle or town under siege by a
+    /// faction at war with the defender. A higher MCM ArmyDefenderPriority wins.
+    /// </summary>
+    public float BesiegedFortDefenderMultiplier { get; set; } = 3.0f;
+
+    /// <summary>
+    /// Distance from a Besieger target, in town gaps, within which an enemy army that could relieve it
+    /// penalizes the Besieger score. Beyond this radius the relief penalty is 1.0.
+    /// </summary>
+    public float ReliefThreatRadiusInTownGaps { get; set; } = 2.0f;
+
+    /// <summary>An enemy army above this part of our real (un-inflated) strength triggers the relief penalty, so a somewhat weaker one counts too.</summary>
+    public float ReliefThreatStrengthRatio { get; set; } = 0.85f;
+
+    /// <summary>Relief awareness score multiplier applied when a qualifying enemy army is at 0 town gaps.</summary>
+    public float ReliefThreatNearMultiplier { get; set; } = 0.35f;
+
+    /// <summary>Relief awareness score multiplier applied at <see cref="ReliefThreatRadiusInTownGaps"/>.</summary>
+    public float ReliefThreatEdgeMultiplier { get; set; } = 0.85f;
+
     /// <summary>
     /// Hold the Walls (#871): how long a good army that just took a fortress stays inside it. Validated on load; a
     /// missing section is the compiled defaults.
     /// </summary>
     public CapturedFortHoldConfig CapturedFortHold { get; set; } = new CapturedFortHoldConfig();
+
+    public LadderConfig Ladder { get; set; } = new();
 }

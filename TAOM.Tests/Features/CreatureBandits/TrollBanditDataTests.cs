@@ -143,7 +143,8 @@ public class TrollBanditDataTests
             .Where(f => twinRef.IsMatch(File.ReadAllText(f)))
             .Select(f => f.Substring(root.Length + 1).Replace('\\', '/'))
             .ToList();
-        CollectionAssert.AreEquivalent(new[] { "characters/troll_bandits.xml", "taom_partyTemplates.xml", "taom_spcultures.xml" }, hits);
+        // The generated roles file names them too since #1649: a role row (extra heavy beast) puts no troll in an army.
+        CollectionAssert.AreEquivalent(new[] { "characters/troll_bandits.xml", "taom_partyTemplates.xml", "taom_spcultures.xml", "troop_roles/troop_roles_generated.json" }, hits);
 
         string bandTemplate = (string)BandTemplate().Attribute("id")!;
         foreach (var template in XDocument.Parse(RepoPaths.ReadSource(ModuleData + "taom_partyTemplates.xml")).Root!.Elements("MBPartyTemplate"))

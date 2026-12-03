@@ -2458,6 +2458,7 @@ Mike corrected the hair and beard cover types on Armory helmets by hand several 
 - **Prevent:** when a fix lands in an unversioned module, put the intended values in a spec in the repo, write the tool that re-applies them (dry run, backup tag, a no-op second run), and register its `--check` in `tools/data_gates.py` with exit 2 for a missing install. Hold the whole attribute family for every item, not only the items fixed that day, so a reset of a neighbour (gloves, boots, a mane) shows as drift too.
 - **Source:** [lotrlome-beard-cover-changes.md](../../reference/lotrlome-beard-cover-changes.md), "Redo"; `tools/armour_cover_flags.json`.
 - **Source (repeat, 2026-11-24):** three dwarf chariot items went into the live Armory with no repo record until the review asked; now `tools/apply_dwarf_chariot_armory.py` with `--check` ([RCA](../rca-dwarf-chariot-2026-11-24.md) F6).
+- **Source (repeat, 2026-12-01):** the Rhûn chariot's speed 75 went into the same file by hand; the dwarf tool's green `--check` covered only its own rows. Before a live hand edit, grep `tools/` for each edited id, and when nothing holds it add a live test or spec row in the same change ([RCA](../rca-chariot-tuning-2026-12-01.md) F1).
 ### A tool that fits a troop to a number must hold the troop's weapon category fixed (melee ladder, #1271, 2026-11-14)
 The maintainer's rule: every troop was made for one weapon category (sword and shield, two handed sword or axe, spear and shield, couchable lance, polearm, pike, bow). The melee ladder fixer ranks candidates by damage per second and tier band, so its plan of 176 swaps replaced poleaxes with short spears, for example `rhudaur_lord_of_the_angle` from `numenorean_poleaxe_heavy` at 92 DPS to `dunland_caerdh_short_spear_e` at 33. Every swap fitted its number and none fitted the troop.
 - **Why missed:** the fixer's own class is the crafting template (step 2 of its candidate order), which is coarser than the category: the plan above passed it. Its other filters are numbers (tier limit, DPS band, culture), so a swap that landed in the band looked correct.
@@ -2592,3 +2593,83 @@ The elven arrow bane of #1652 selected arrows by item culture, and Gondor and Um
 ### A role override is chosen by the kit and by what it takes away, never by the name (guard overrides, 2026-11-29)
 
 Ten troops were made guards because their ids say guard or warden. Five carry no shield, so the guard's missile ward could not work, and nine lost every spear trait, because a function override replaces the whole function. Before an override: read the troop's battle sets for what the new function needs, and list the traits of the old function it will lose. The rule for guards is in the `_overrides` note of `troop_roles.json`. Record: [RCA](../rca-troop-roles-phase2-2026-11-29.md) E1.
+
+### When a rule moves from a race to a role, list every character of the race first (beast role, 2026-11-30)
+
+**Why missed:** The spear bonus named two troll races, which reaches every character of those races. It became a bonus against the beast function, which comes from a generated file, and the generator read only `troops/troops_*.xml`. Four troll characters in `characters/` and `fords_of_war/` lost the bonus and got no role. The builder's test named the three troop ids the generated file had gained.
+**Prevent:** Before a rule's key changes (race to role, item to troop, culture to kingdom), grep every `NPCCharacter` that the old key reaches across all of ModuleData and check each against the new key. Write the test over the data ("every character of race X resolves as Y"), never over the ids you happened to see.
+**Source:** [rca-troop-roles-beasts-2026-11-30.md](../rca-troop-roles-beasts-2026-11-30.md), finding 1.
+
+### A new kind of mount reaches every generator that copies a troop's kit (chariot teams, 2026-11-30)
+
+Khamûl's Black Chariot (level 46, Rhûn) was the first chariot troop whose kit outranked the others in its culture, and the tournament generator copied its spear, shield, chariot team and harness into the Rhûn arena kits. Three Claude lenses and a Gemini pass missed it; the generator's own shipped-file test caught it in `/verify`. The generators that copy kits ban mounts by a list (creature monsters, the dwarf rams), so a mount on a new Monster passes until someone adds it. Before a troop rides a new Monster, run every kit generator's `--check` and read what it would write. Gate: `ChariotMountTests` in `tools/tests/test_generate_tournament_templates.py`. Record: REVIEW-LOG row of 2026-11-30 (re-review of the chariot restructure).
+
+### A list that names roles goes stale when troops move to a new role (conditional filters, 2026-12-01)
+
+**Why missed:** The maintainer's worksheet moved 311 troops into the new functions of #1671. The step that applied it changed the three blocks the worksheet fills (tiers, overrides, the assassin list). A culture's conditional rows carry a `functions` filter that the game matches by exact name, and nobody asked which other lists name functions. 57 troops in 12 cultures fell out of a row of their own culture, the legendary archers of five kingdoms among them. Two filters had been widened by hand in the same change, so the mechanism was known and treated case by case. No tool read the filters and no shipped-data test resolved a troop under a mission condition.
+
+**Prevent:** When a change adds a member to a closed set (a function, a class, a tier) or moves entities between members, grep the data and the code for every list, map and switch that names a member, and for each one say whether the new member belongs. Then compare what each entity resolves to before and after (here: the generated role file on trunk against the tree's, joined with each troop's culture), because a diff of the hand file shows the move and not what the move takes away. `python tools/troop_roles.py --check` now fails for a specialised function left out of a filter (`FUNCTION_SOURCES`); it cannot see a move to another kind of role, so the before and after comparison is still owed for each worksheet.
+
+**Source:** the second deep review of #1671, 2026-12-01 ([RCA](../rca-role-list-2026-12-01.md), "Second review").
+
+### Prove a navmesh id edit with a path test before it reaches a scene (2026-12-02, #1687)
+
+Both breach walls at Helm's Deep use one navmesh id for all their ground and debris fields, and vanilla uses several.
+Claude called that a fault, took the faces for ground at the tower feet, and set the debris ids to `-1` in 17 live
+scenes. The faces are the breach passage through the wall. An intact wall must switch them off
+(`WallSegment.cs:255-266`), so the edit opened a 74 m path from the field to the courtyard through solid stone. It was
+undone the same day, before a game run. A gate rule written from the same belief passed vanilla and reported 182
+"faults", which looked like confirmation.
+
+**Rule:** a difference from vanilla is a question, not a defect. Before you change a face-group id or a script variable
+that holds one, read the navmesh with `tools/scene_bin.py`, block the groups the engine blocks at mission start, and
+compare the route from the field to the courtyard before and after. No path must stay no path. Never change data only to
+make a new gate pass.
+
+### A known scene fault needs a gate over every scene, not a paragraph (hidden gates, #1687, 2026-12-02)
+
+**Why missed:** Helm's Deep had a hidden inner gate that kept its lane shut, and `castle-gates.md` has explained it since November. Four more scenes held the same fault: Lossarnach and Gondor castles 001, 002 and 003. Two passes over "all scene faults" on 2026-12-02 compared barrier tags and wall ids and did not look at `visible="false"`. The fault came up by chance, when a distance of 92 m between two gates looked wrong.
+
+**Prevent:** When one scene gives a fault, write the rule for it into the scene gate in the same change, and run it on every live scene and on vanilla. `tools/check_siege_scene_contract.py` R4 does it for hidden gates.
+
+**Source:** `docs/reviews/rca-siege-gate-squad-2026-12-02.md` M3.
+
+### A real fault is not the cause until it explains where the soldiers stop (second tower, #1687, 2026-12-02)
+
+**Why missed:** The second siege tower at Helm's Deep named a barrier tag that no entity had. That was wrong, it was repaired, and it was called the cause. The first game run showed the men still standing on the ground in front of the tower. A barrier on the wall cannot stop a man from climbing a ladder. The cause was the tower's pose: the ground dips behind its last place, it leans back, and its entry ramp hangs more than 2 m under the navmesh, where the engine does not join the two.
+
+**Prevent:** For "they stand and do nothing", name the exact place where they stop and the step that fails there, then test each candidate against it. For a siege tower run `python tools/audit_siege_tower_ramps.py "<scene folder>"`. A tower's last place needs level ground, or a last path point with colour x = 0.
+
+**Source:** `docs/reviews/rca-siege-gate-squad-2026-12-02.md` G1; run `20261202-153129`.
+
+### A scene without its prefab files loads with holes and no error (#1699, 2026-12-02)
+
+**Why missed:** The scenes of `TAOM_Map` placed 39 prefab names that no module defined, in 128 places. Such a part loads as an empty entity. Three causes: a part was parked while no scene used it, and a newer scene uses it (8 names); the live file is older than the delivery of its scene (8); the scene came without its prefab files (23). The fault was known: the entry "Audit a delivered scene's contents" above and the RCA of 2026-10-17 describe it, and that RCA asked for this gate in a follow-up line with no owner. Nobody built it, and scenes that came later had the same holes. It came up again through a siege tower at Dol Amroth whose ground was gone.
+
+**Prevent:** `python tools/check_scene_prefabs.py` (data gates `scene-prefabs` and `map-prefabs`) after a scene arrives and after a prefab is parked. Ask for the prefab files with each scene. A gate that an RCA asks for gets an issue on the same day, or it is not built. Before a name is called lost, search every folder of the mod under all of its names (`docs/reference/development-machines.md`, "One mod, several names"), the archives and the archives inside them, and the scenes themselves for `old_prefab_name`: the Dwarf town's eight parts lay beside the scene in its own zip, and three more parts were rebuilt from opened copies. Such a copy is often edited: trust a form only when at least 80 % of the copies share it.
+
+**Source:** #1699; `docs/reviews/rca-missing-map-prefabs-2026-12-02.md`.
+
+### Count what a difference from vanilla costs before you call it minor, or a fault (wall-top ids, #1705, 2026-12-03)
+
+**Why missed:** Helm's Deep has the ids 122 and 222 on its wall tops where vanilla has 251 and 351. On 2026-12-02 this was noted as "minor, 17 faces only". Two outside models were then asked to argue against a repair, and they asked what the fault costs. The count took one minute: 21 archer places of Helm's Deep and 113 in all scenes stand on ground that the engine counts as outside, and in vanilla none do. The number of faces had said nothing about the cost. The rule itself was in `castle-gates.md` since November, as a checklist line that no tool read.
+
+**Prevent:** For a fault in scene data, name the thing that a player loses and count it over every scene and over vanilla as the control. `python tools/audit_siege_reach.py` does it for sieges. A checklist line in an engine doc that a tool can test gets the tool.
+
+**Source:** `docs/reviews/rca-siege-navmesh-ids-2026-12-03.md` N1.
+
+### A gate checked on its own can be shut while the castle is open (Edoras, #1705, 2026-12-03)
+
+**Why missed:** The repair of both Edoras gates was proved by a walk in a circle of 13 m around each gate. A reviewer walked from the field: 849 m round the town a back gatehouse with a closed prop for a door joins the field and the streets, and after the repair it was the only open way.
+
+**Prevent:** Prove a closed castle from the attackers' start over the whole scene, not at the part you changed. The answer must be 0 m2, or ground at the foot of the rubble.
+
+**Source:** `docs/reviews/rca-siege-navmesh-ids-2026-12-03.md` V1.
+
+### Compare a walkable mesh with its collision body, not only with the navmesh (stair at Helm's Deep, 2026-12-03)
+
+**Why missed:** The stair was measured twice, for its barrier and for its navmesh, and both times on the visible mesh. The body was never read: the export of the body had come back empty, and nobody asked why. The maintainer found it by walking: his feet were in the stone.
+
+**Prevent:** For a stair, a ramp or a platform, export the body (`PhysicsShape`, its manifolds) beside the mesh and compute the visible height minus the body height over a grid. Vanilla's step body lies 0.06 to 0.27 m over the treads, along the step edges. An empty export is a failed read and not a result.
+
+**Source:** `docs/reviews/helms-deep-siege-ai-2026-12-02.md` C10.

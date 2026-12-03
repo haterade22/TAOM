@@ -1296,3 +1296,19 @@ The settlement entrance audit gained a path check from each entrance's three nea
 - **Why missed:** the builder asked whether a path reaches the entrance, not whether the path's start is on the main map, and the tests used one fake path oracle per entrance.
 - **Prevent:** anchor a reachability check to a set proven connected: join each successful pair into a group and judge against the largest group, or start every path from one known main-map point. Assign the inputs of every record before any early `continue`, and run the cheap face checks before a native path query (the pathfinder does not bounds-check a face). Test with a pocket of two broken members.
 - **Source:** [rca-settlement-entrances-2026-11-17.md](../rca-settlement-entrances-2026-11-17.md), findings 1, 2 and 6.
+
+### The battle's component says what it is; its type says what it became (#1688, 2026-12-02)
+
+`MapEvent.EventType` is `Component.GetBattleType()`, and two components rewrite it while the battle runs. An assault reads `SiegeOutside` once a relief party joins; a relief battle reads `SallyOut` once the garrison joins and `Siege` when the last besieger leaves. A rule that reads the type at the end of the battle gets the sides and the capture wrong. This is the second time (#831).
+
+- **Why missed:** an engine method (`SiegeEvent.OnBeforeSiegeEventEnd`) reads the type too, and quoting it looked like proof. That the engine does it does not make it right for the question at hand.
+- **Prevent:** ask `MapEvent.Component` (`is SiegeAssaultEventComponent`, `SiegeSallyOutEventComponent`, `SiegeOutsideEventComponent`) for the kind of battle and the besiegers' side, and `FiefSiegeCaptureRules.SideThatCapturesOnVictory` for "does this win take the fort". Test each component with each type it can carry.
+- **Source:** [rca-siege-ledger-2026-12-02.md](../rca-siege-ledger-2026-12-02.md), F1 and F2.
+
+### A change to how long a thing lasts lists every feature that times it, also one that never reads the new value (#1688, 2026-12-03)
+
+`ChronicleService.Step` closed a siege event of the War Chronicle at the latest 15 or 20 days after its window, also while an attacker still stood at the town. That was enough while a siege lasted a week. With the storm rule the seven targets hold 28 to 57 days, so six events would have ended as Held and paid the defender with the camp still at the walls. The chronicle reads no value of the siege clock.
+
+- **Why missed:** the author listed the features that read the changed seams and stopped there. A diff review reads the lines that moved, and the cap did not move. The report that found it had one question: who reads or assumes a value that this change moves, and what happens one and two steps later.
+- **Prevent:** when a change moves how long a thing lasts, or how large a count grows, search for every feature that waits for it, pays at its end or closes on its old length (`Days`, `Hours`, `Window`, `Cap` in the features around it). Pin the wait against the new length in the gate of the feature that moved the length (`check_chronicle`), and let the gate run when either side's file changes.
+- **Source:** [rca-siege-storm-2026-12-03.md](../rca-siege-storm-2026-12-03.md) F3.

@@ -135,6 +135,65 @@ public class CommandTrialOptionsTests
     }
 
     [TestMethod]
+    public void Parse_TheDuelKeys_GiveTheDuelArmies()
+    {
+        var options = Parse("out=E:/x", "duel_a = rohan_a ", "DUEL_COUNT_A=30", "duel_b=gundabad_b", "duel_count_b= 25", "duel_a_side=enemy");
+
+        Assert.AreEqual(new TAOM.Features.TroopRoles.DuelArmies("rohan_a", 30, "gundabad_b", 25, false), options!.Duel);
+        Assert.IsNull(options.DuelProblem);
+        _logger.DidNotReceiveWithAnyArgs().LogWarning(default!);
+    }
+
+    [TestMethod]
+    public void Parse_NoDuelKey_IsNoDuel_AndNoWarning()
+    {
+        var options = Parse("out=E:/x", "steps=roles_battle");
+
+        Assert.IsNull(options!.Duel);
+        Assert.IsNotNull(options.DuelProblem, "the launcher names the first missing key when the duel step is armed without its keys");
+        _logger.DidNotReceiveWithAnyArgs().LogWarning(default!);
+    }
+
+    [TestMethod]
+    public void Parse_ABadDuelKey_IsNoDuel_StillArms_AndWarnsWithTheKey()
+    {
+        var options = Parse("out=E:/x", "duel_a=a", "duel_count_a=0", "duel_b=b", "duel_count_b=30");
+
+        Assert.IsNotNull(options, "the run still arms: the launcher refuses the duel with a FAIL line");
+        Assert.IsNull(options!.Duel);
+        StringAssert.Contains(options.DuelProblem, "duel_count_a");
+        _logger.Received(1).LogWarning(Arg.Is<string>(s => s.Contains("duel_count_a")));
+    }
+
+    [TestMethod]
+    public void Parse_HalfTheDuelKeys_IsNoDuel_AndWarnsWithTheFirstMissingKey()
+    {
+        var options = Parse("out=E:/x", "duel_a=a", "duel_count_a=30");
+
+        Assert.IsNull(options!.Duel);
+        StringAssert.Contains(options.DuelProblem, "duel_b");
+        _logger.Received(1).LogWarning(Arg.Is<string>(s => s.Contains("duel_b")));
+    }
+
+    [TestMethod]
+    public void Parse_TheRawDuelIds_AreKept_ForTheRefusalLine()
+    {
+        var options = Parse("out=E:/x", "duel_a=a", "duel_b=b");
+
+        Assert.AreEqual("a", options!.DuelA);
+        Assert.AreEqual("b", options.DuelB);
+    }
+
+    [TestMethod]
+    public void ToString_NamesTheDuel_WhenOneIsArmed()
+    {
+        var text = Parse("out=E:/out", "duel_a=a", "duel_count_a=3", "duel_b=b", "duel_count_b=4")!.ToString();
+
+        StringAssert.Contains(text, "duel=a:3,b:4,a_side=player");
+        Assert.IsFalse(Parse("out=E:/out")!.ToString().Contains("duel="));
+    }
+
+    [TestMethod]
     public void ToString_NamesEveryChoice_ForTheArmedLogLine()
     {
         var text = Parse("out=E:/out", "steps=enter", "quit=1")!.ToString();

@@ -3,7 +3,7 @@
 POST-DEPLOY verification gate for a rideable creature mount's deployed tpac/FBX assets.
 
 Run this AFTER replacing any creature _anm/_geo tpac (Kit recompile of a Blender rework) and
-BEFORE battle-testing. It catches the three ways a re-export silently breaks a working mount (a
+BEFORE battle-testing. It catches the four ways a re-export silently breaks a working mount (a
 creature entry may add checks of its own: the spider's body capsule, the chariot's rein skeleton
 and its rider clips in every action set and in action_sets.xslt):
 
@@ -18,10 +18,15 @@ and its rider clips in every action set and in action_sets.xslt):
                         horse's seven in-place rows, so a listed (action, clip) pair there is exempt.
   3. PHANTOM BINDING -- a rename orphans an action_set animation= target => degenerate record =>
                         AV/null when resolved.
+  4. RAW PHYSICS     -- a Kit import of a skeleton writes its user data empty: every body `none`, no
+       DATA             joint => the game builds the mount and draws NO MESH (no crash, no log line).
+                        The skeleton of the creature's first action set must hold a typed body and
+                        a joint in every live package that holds it (tpac_skeleton_transplant.py).
 
 This is the executable form of the "Replacing FBX/tpac files" requirements in
 docs/ai-includes/creature-mount-authoring.md. Read-only; prints PASS/FAIL per check; exit 1 on
-any FAIL; exit 2 with an ERROR line when the install's XML is not there (nothing was checked).
+any FAIL; exit 2 with an ERROR line when the install's XML is not there (nothing was checked), or when
+no check failed and a check that reads the skeleton read nothing (the reader's lz4 module is missing).
 
 Usage:
   python tools/verify_mount_assets.py spider
@@ -342,6 +347,46 @@ def body_findings(game, body):
     return capsule, capsule_findings(capsule, bones, body["hips"])
 
 
+def physics_findings(bodies, joints):
+    """(typed bodies, findings) for a mount skeleton's physics data: `bodies` as tools/tpac_skeleton_dump.py gives
+    them, `joints` the count of its constraints. Two findings, and no more: no body has a body type, and no joint
+    exists. Together they are the state a Kit import of a skeleton leaves (every body `none`, mass 0, no joint), and
+    the game builds a mount on such a skeleton and draws no mesh for it: the warg on 2026-08-31
+    (docs/reference/lotrlome-warg-changes.md, section 13) and the chariot's twin skeleton on 2026-11-28
+    (docs/features/chariot.md, "The warg team test"). How many typed bodies or joints a mount needs is not known,
+    and neither is what the usage decides, so one typed body and one joint pass and the usage is only printed."""
+    typed = sum(1 for b in bodies if b["body_type"] not in ("", "none"))
+    out = []
+    if not typed:
+        out.append("none of its %d bodies has a body type" % len(bodies))
+    if not joints:
+        out.append("it has no joint")
+    return typed, out
+
+
+def skeleton_physics(path, name):
+    """(summary or None, findings, raw) for the skeleton `name` in the package at `path`: physics_findings on its
+    user data. `raw` is True for the Kit import's own state alone, no typed body and no joint, which is the one
+    state the transplant tool repairs without loss. A package that cannot be read, a skeleton with no user data and
+    user data that does not end at its last joint are findings, never a pass and never a traceback. The reader
+    needs the lz4 module: without it the ImportError goes to the caller, because nothing was read."""
+    import tpac_skeleton_dump as tsd
+    try:
+        _, _, seg = tsd.find_skeleton(path, name)
+        if seg is None:
+            return None, ["the package holds no user data for it"], False
+        user = tsd.parse_skeleton_userdata(tsd.read_segment_data(path, seg))
+    except Exception as err:        # a short read, a bad length, a failed decompression: each is a package to look at
+        return None, ["its user data cannot be read (%s: %s)" % (type(err).__name__, err)], False
+    joints = len(user["constraints"])
+    typed, why = physics_findings(user["bodies"], joints)
+    if user["remaining_bytes"]:
+        why.append("its user data has %d byte(s) after its last joint, so it was not read as the engine reads it"
+                   % user["remaining_bytes"])
+    summary = "%d of %d bodies typed, %d joint(s), usage '%s'" % (typed, len(user["bodies"]), joints, user["usage"])
+    return summary, why, not typed and not joints and not user["remaining_bytes"]
+
+
 def action_set_block(xml, set_id):
     """Return the text of the <action_set id="set_id"> ... </action_set> block (first match)."""
     m = re.search(r'<action_set\s+id="%s"[^>]*>(.*?)</action_set>' % re.escape(set_id), xml, re.S)
@@ -392,8 +437,9 @@ def main(argv=None):
     main_block = action_set_block(as_xml, c["action_set_ids"][0])
     skel_m = re.search(r'skeleton="([^"]+)"', main_block or "")
     skel_name = skel_m.group(1) if skel_m else None
-    found_in = [os.path.basename(p) for p in live_tpacs
-                if any(t == SKELETON_GUID and nm == skel_name for t, nm in items_by_tpac[p])]
+    found_paths = [p for p in live_tpacs
+                   if any(t == SKELETON_GUID and nm == skel_name for t, nm in items_by_tpac[p])]
+    found_in = [os.path.basename(p) for p in found_paths]
     if skel_name and found_in:
         print(f"  [PASS] skeleton '{skel_name}' present in live loose tpac: {found_in[0]}")
     else:
@@ -403,6 +449,34 @@ def main(argv=None):
               f"<new_mesh.tpac> <backup_with_skeleton.tpac> {skel_name} <out.tpac> "
               f"(NOT tpac_skeleton_extract.py -- a standalone skeleton tpac CRASHES the engine).")
         fails.append("skeleton")
+
+    # ---- CHECK 1b (item 4 of the header): the skeleton's physics data is there ----
+    # Every live package that holds the skeleton is judged: which copy the engine takes is not known.
+    not_run = None
+    for p in found_paths if skel_name else []:
+        where = f"physics data of skeleton '{skel_name}' in {os.path.basename(p)}"
+        try:
+            summary, why, raw = skeleton_physics(p, skel_name)
+        except ImportError as err:      # exit 2 at the end: a check that read nothing has not failed and has not passed
+            not_run = f"the physics data of skeleton '{skel_name}' was not read: {err} (tools/tpac_skeleton_dump.py needs the lz4 module)"
+            print(f"ERROR: {not_run}")
+            break
+        if not why:
+            print(f"  [PASS] {where}: {summary}")
+            continue
+        print(f"  [FAIL] {where}{': ' + summary if summary else ''}:")
+        for w in why:
+            print(f"           {w}")
+        if raw:
+            print(f"           A Kit import of a skeleton writes this data empty, and the game then builds the mount and draws no mesh. "
+                  f"Fix: python tools/tpac_skeleton_transplant.py <the package> {skel_name} --usage horse "
+                  f"(it writes default bodies and joints), or tools/tpac_skeleton_swap.py from a compile that still has the data; "
+                  f"then read it back with tools/tpac_skeleton_dump.py.")
+        else:
+            print(f"           This is not the state a Kit import leaves, so the transplant tool's defaults may replace data that is good. "
+                  f"Dump it with tools/tpac_skeleton_dump.py <the package> {skel_name} and compare it with a compile that works.")
+        if "skeleton_physics" not in fails:
+            fails.append("skeleton_physics")
     if c.get("rein_monster_xml"):   # a Monster that names its own rein skeleton: that one must be in a package too
         try:
             monster = open(os.path.join(game, c["rein_monster_xml"]), encoding="utf-8-sig").read()
@@ -539,9 +613,16 @@ def main(argv=None):
     # ---- CHECK 4: the body capsule holds the body (creatures that name a `body`) ----
     body = c.get("body")
     if body:
-        capsule, why = body_findings(game, body)
+        try:
+            capsule, why = body_findings(game, body)
+        except ImportError as err:      # as CHECK 1b: a check that read nothing has not failed and has not passed
+            capsule, why = None, None
+            not_run = f"the body capsule of {body['monster_id']} was not read: {err} (tools/tpac_skeleton_dump.py needs the lz4 module)"
+            print(f"ERROR: {not_run}")
         size = f" (radius {capsule[0]:.2f}, y {capsule[1][1]:.2f} to {capsule[2][1]:.2f})" if capsule else ""
-        if why:
+        if why is None:
+            pass
+        elif why:
             print(f"  [FAIL] the body capsule of {body['monster_id']}{size}:")
             for w in why:
                 print(f"           {w}")
@@ -553,7 +634,10 @@ def main(argv=None):
     if fails:
         print(f"RESULT: FAIL ({', '.join(fails)}) — do NOT battle-test until fixed.")
         sys.exit(1)
-    print("RESULT: PASS — skeleton present, gait clips tagged, no phantom bindings.")
+    if not_run:
+        print("RESULT: NOT RUN — the other checks pass, and a check that reads the skeleton read nothing (see ERROR).")
+        sys.exit(2)
+    print("RESULT: PASS — skeleton present with its physics data, gait clips tagged, no phantom bindings.")
     print("  (Still requires an IN-GAME spawn-with-rider check — this gate is static only.)")
 
 

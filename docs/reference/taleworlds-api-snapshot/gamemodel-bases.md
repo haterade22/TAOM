@@ -36,6 +36,7 @@ Models: 77. Regenerate after any patch, GameModel or engine change: `pwsh tools/
 `Base: TaleWorlds.CampaignSystem.GameComponents.DefaultArmyManagementCalculationModel`
 
 - `Int32 CalculatePartyInfluenceCost(MobileParty armyLeaderParty, MobileParty party)`
+- `Boolean CanLordCreateArmy(MobileParty leaderParty, ref MBList`1 possibleArmyMembers)`
 - `Single DailyBeingAtArmyInfluenceAward(MobileParty armyMemberParty)`
 
 ## TaomBanditDensityModel : DefaultBanditDensityModel
@@ -168,6 +169,7 @@ Models: 77. Regenerate after any patch, GameModel or engine change: `pwsh tools/
 
 - `Void GetBattleAdvantage(MapEvent mapEvent, ref ExplainedNumber defenderAdvantage, ref ExplainedNumber attackerAdvantage)`
 - `Single GetBluntDamageChance(CharacterObject strikerTroop, CharacterObject strikedTroop, PartyBase strikerParty, PartyBase strikedParty, MapEvent battle)`
+- `Single GetSettlementAdvantage(Settlement settlement)`
 - `ExplainedNumber SimulateHit(CharacterObject strikerTroop, CharacterObject struckTroop, PartyBase strikerParty, PartyBase struckParty, Single strikerAdvantage, MapEvent battle, BattleEnvironment battleEnvironment, Single strikerSideMorale, Single struckSideMorale)`
 
 ## TaomCrimeModel : DefaultCrimeModel
@@ -425,6 +427,7 @@ Models: 77. Regenerate after any patch, GameModel or engine change: `pwsh tools/
 `Base: TaleWorlds.CampaignSystem.GameComponents.DefaultSettlementGarrisonModel`
 
 - `ExplainedNumber CalculateBaseGarrisonChange(Settlement settlement, Boolean includeDescriptions)`
+- `Int32 FindNumberOfTroopsToTakeFromGarrison(MobileParty mobileParty, Settlement settlement, Single idealGarrisonStrengthPerWalledCenter)`
 
 ## TaomSettlementLoyaltyModel : DefaultSettlementLoyaltyModel
 `Base: TaleWorlds.CampaignSystem.GameComponents.DefaultSettlementLoyaltyModel`
@@ -462,6 +465,7 @@ Models: 77. Regenerate after any patch, GameModel or engine change: `pwsh tools/
 `Base: TaleWorlds.CampaignSystem.GameComponents.DefaultSiegeEventModel`
 
 - `IEnumerable`1 GetAvailableDefenderSiegeEngines(PartyBase party)`
+- `Single GetSiegeEngineHitChance(SiegeEngineType siegeEngineType, BattleSideEnum battleSide, SiegeBombardTargets target, Town town)`
 
 ## TaomSmithingModel : DefaultSmithingModel
 `Base: TaleWorlds.CampaignSystem.GameComponents.DefaultSmithingModel`

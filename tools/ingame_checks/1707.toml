@@ -1,0 +1,22 @@
+# In-game checks for #1707, read by tools/ingame_verdict.py. The [Check] line comes from
+# Main/Features/MotionMatrixFix/MotionMatrixFixService.cs: Install runs once at the first main menu and writes pass
+# (site=0x<RVA> scan=scanned|cached), skip (reason=dedicated-server|setting-off|already-changed) or fail (reason=...).
+# A session with the default setting off writes result=skip reason=setting-off and reads as NOT REACHED.
+issue = 1707
+title = "Dynamic shadow motion fix installs at the first main menu"
+fixed_in = "c5e8df993"
+logs = ["taom"]
+
+[[check]]
+id = "taom.motion-matrix.install"
+needs = "turn on Dynamic Shadow Motion Fix (MCM: TAOM Crash Report, Master; off by default), restart the game and reach the main menu"
+reached = ['\[Check\] id=taom\.motion-matrix\.install result=(pass|fail)']
+pass = ['\[Check\] id=taom\.motion-matrix\.install result=pass site=0x[0-9A-F]+ scan=(?:scanned|cached)']
+fail = ['\[Check\] id=taom\.motion-matrix\.install result=fail']
+absence = "not-reached"
+
+[[human]]
+claim = "with Shadow Type Static and Dynamic and motion blur or a temporal anti-aliasing method on, a soldier who leaves and re-enters the picture no longer smears for one frame with Dynamic Shadow Motion Fix on (compare off then on, restarting between)"
+
+[[human]]
+claim = "render time of a large battle (renderMs and the render thread sampler, with shadowType=2 and [MotionMatrix] ON in the log) with Dynamic Shadow Motion Fix on matches off"

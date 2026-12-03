@@ -163,9 +163,11 @@
     <TroopWeight id="ironpass_goat_charger" weight="2.0" />
     <TroopWeight id="ironpass_ram_breaker" weight="2.0" />
     <TroopWeight id="ironpass_ram_vanguard" weight="2.0" />
+    <!-- The Ram Chariot (36) is the Ram-Breaker's second upgrade: the level rule, 2.0, as the vanguard beside it. -->
+    <TroopWeight id="ironpass_ram_chariot" weight="2.0" />
     <TroopWeight id="ironpass_ram_marshal" weight="3.0" />
-    <!-- The two chariot troops the Ram Vanguard can also upgrade into (levels 41 and 46): the level rule, 3.0,
-         as the Ram Marshal beside them. -->
+    <!-- The War Chariot (41), which the Ram Chariot upgrades into, and the Steel Chariot (46) above it: the level
+         rule, 3.0, as the Ram Marshal beside them. -->
     <TroopWeight id="ironpass_war_chariot" weight="3.0" />
     <TroopWeight id="ironpass_steel_chariot" weight="3.0" />
 
@@ -201,6 +203,9 @@
     <TroopWeight id="dg_khamul_veiled_knight" weight="3.0" />
     <TroopWeight id="dg_khamul_veiled_marksman" weight="3.0" />
     <TroopWeight id="dg_khamul_veiled_reaper" weight="3.0" />
+    <!-- Khamul's Black Chariot (Rhun, level 46) wears this line's kit and pays as it does (Mike, 2026-11-30).
+         The other Rhun chariots have no row and count 1.0. -->
+    <TroopWeight id="rhun_khamul_black_chariot" weight="3.0" />
     <!-- Uruk Black Guard Line (Weight 2.0) -->
     <TroopWeight id="dg_uruk_black_guard" weight="2.0" />
     <TroopWeight id="dg_uruk_black_slayer" weight="2.0" />

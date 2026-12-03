@@ -18,10 +18,12 @@ public class CommandTrialWiringTests
 {
     private const string TrialFolder = "Client/Features/SeatOfSeeing/Trial/";
 
-    // One partial class, four folders: the Seat's own files, then Marshal's Word's, the crew steps' and the stamina steps'.
+    // One partial class, eight folders: the Seat's own files, then Marshal's Word's, the crew steps', the stamina steps', the chariot step's, the spider step's, the warg step's and the mesh probe's.
+    // The spider folder holds HoldAll, the Stop order that the spider, warg and chariot steps give: a folder that is not here is a host file the marker gate never reads.
     private static readonly string[] TrialFolders =
     {
-        TrialFolder, "Client/Features/MarshalsWord/Trial/", "Client/Features/Elephant/Trial/", "Client/Features/Stamina/Trial/",
+        TrialFolder, "Client/Features/MarshalsWord/Trial/", "Client/Features/Elephant/Trial/", "Client/Features/Stamina/Trial/", "Client/Features/Chariot/Trial/",
+        "Client/Features/Spider/Trial/", "Client/Features/Warg/Trial/", "Client/Features/MeshProbe/Trial/",
     };
 
     private static string View() => RepoPaths.ReadSource("Client/Features/SeatOfSeeing/SeatView.cs", stripComments: true);
@@ -210,13 +212,27 @@ public class CommandTrialWiringTests
     }
 
     [TestMethod]
+    public void TheMeshProbeHost_SetsTheLodBiasAndTheEnforcedMaximumLevelOfZeroOnEveryLevelCopy_SoTheBiasAloneNamesTheLevel()
+    {
+        var host = TrialSource(@"^CommandTrialHost\.MeshProbe");
+
+        var place = BodyOf(host, "private void PlaceMeshProbe");
+        StringAssert.Contains(place, "metaMesh.SetLodBias(level.Level)");
+        var link = place.IndexOf("entity.AddMultiMesh(metaMesh)", StringComparison.Ordinal);
+        var enforce = place.IndexOf("entity.SetEnforcedMaximumLodLevel(0)", StringComparison.Ordinal);
+        Assert.IsTrue(link >= 0 && enforce > link, "the entity holds the metamesh before its enforced maximum level is set (the native call passes it on to the components)");
+        Assert.IsTrue(Regex.IsMatch(place, @"if \(copy is not null\)\s*entity\.SetEnforcedMaximumLodLevel\(0\)"), "the plain probe keeps the distance rule it always had");
+        Assert.IsFalse(host.Contains("GetLodLevelForDistanceSq"), "the enforced maximum level makes the distance rule moot, so the host does not read it");
+    }
+
+    [TestMethod]
     public void TheMarkerGate_FindsTheHostsRealWriters_SoAnEmptyResultIsNotAScanThatSawNothing()
     {
         var writers = HostWriters(TrialSource("^CommandTrialHost"));
 
         foreach (var known in new[] { "KillChosenSoldier", "KillChosenCompany", "SelectChosenCompany", "OpenPanel", "ClosePanel", "ChargeHeroFormation", "StopHeroFormation", "WriteHeroMorale", "KillHero", "SetOtherFastForward",
             "ChargeAll", "MarshalSelect", "MarshalMoveTo", "MarshalDrag", "MarshalStandGround", "MarshalChargeEnemy", "MarshalSplitInfantry", "MarshalMoveOneRider", "MarshalOrderSquare", "MarshalKillOne",
-            "ForceStaminaGroup", "StaminaReleaseForced", "InjectPanelClick", "ClearSelectedCompanies" })
+            "ForceStaminaGroup", "StaminaReleaseForced", "InjectPanelClick", "ClearSelectedCompanies", "HoldAll", "MeshProbePlace", "MeshProbeRemove" })
             CollectionAssert.Contains(writers, known);
         CollectionAssert.DoesNotContain(writers, "PressSeatKey", "a key press is not an agent write");
         foreach (var held in new[] { "MarshalHoldQueue", "MarshalHoldMark", "MarshalHoldWidths", "MarshalPressFire", "MarshalPressWord" })
@@ -280,6 +296,16 @@ public class CommandTrialWiringTests
         // The stamina steps (CommandTrialHost.Stamina.cs): reads of the cells and the soldiers' action types, and a stored choice of groups. ForceStaminaGroup and StaminaReleaseForced are
         // not here: the write pattern finds them by the forced band they set, so a step must call them after the marker.
         "ReadStamina", "ChooseStaminaGroups", "SampleStaminaGroup", "CountStaminaSoldiers", "InStaminaGroups",
+        // The chariot step (CommandTrialHost.Chariot.cs): reads of the riders, their mounts' skeleton names and speeds, and a stored choice of the keep target. Its two orders are HoldAll (the spider step's folder) and ChargeAll (the crew steps').
+        "ReadChariots", "ChooseChariotRider", "ViewPitch", "IsChariotRider", "LiveMountOf", "SkeletonOf", "IdentityOf",
+        // The spider step (CommandTrialHost.Spider.cs): reads of the riders, their mounts' speed and leg tip bones into the host's own tables, and a stored choice of the keep target. HoldAll is a writer found by its verb.
+        "ReadSpiders", "LegTravel", "ChooseSpiderRider", "SpiderMountOf",
+        // The warg step (CommandTrialHost.Warg.cs): reads of the riders, their mounts' speed, speed limit and scale, and of the whole field's live wargs and the process-wide bite counts (ReadWargFull, #1717).
+        "ReadWargs", "ReadWargFull", "IsWarg",
+        // The mesh_probe step (CommandTrialHost.MeshProbe.cs): the two lists, the lookup by name, the camera reads that place the row, and the picture. MeshProbePlace and MeshProbeRemove are writers found by their verbs.
+        "MeshProbeList", "MeshProbeProblem", "MeshProbeLook", "MeshProbePicture", "TryMeshProbeRow",
+        // The level part of it: the asked counts, the camera's view, the material and box reads of a lookup. MeshProbePlaceLevels is a writer found through PlaceMeshProbe.
+        "MeshProbeLevels", "MeshProbeFieldOfView", "HasNoRealMaterial", "MeshProbeBoxOf",
     };
 
     private static string[] Unclassified(string host, IEnumerable<string> writeNothing) =>
@@ -425,7 +451,7 @@ public class CommandTrialWiringTests
     {
         var members = HostMembers(host);
 
-        const string Write = @"\.KillAgentCheat\(|\.TransferUnits\(|ClearSelectedFormations|\.SelectFormation\(|_adapter\.OpenPanel\(|_adapter\.ClosePanel\(|IsOrderMenuOpen\s*=|\.SetOrder\w*\(|\.SetTargetFormation\(|\.SetMovementOrder\(|\.SetMorale\(|\.SetFastForwardingFromUI\(|\.InjectClick\(|\.Forced\s*=(?!=)";
+        const string Write = @"\.KillAgentCheat\(|\.TransferUnits\(|ClearSelectedFormations|\.SelectFormation\(|_adapter\.OpenPanel\(|_adapter\.ClosePanel\(|IsOrderMenuOpen\s*=|\.SetOrder\w*\(|\.SetTargetFormation\(|\.SetMovementOrder\(|\.SetMorale\(|\.SetFastForwardingFromUI\(|\.InjectClick\(|\.Forced\s*=(?!=)|GameEntity\.CreateEmpty\(|\.AddMultiMesh\(|\.SetGlobalFrame\(|\bentity\.Remove\(";
         var writers = members.Where(kv => Regex.IsMatch(kv.Value, Write)).Select(kv => kv.Key).ToList();
         for (var changed = true; changed;)
         {

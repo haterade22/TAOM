@@ -33,6 +33,12 @@ public sealed class TroopRoleSnapshot
     /// <summary>Blows whose damage a bane weapon raised against the victim's race (#1652 slice 8).</summary>
     public long Bane { get; set; }
 
+    /// <summary>Horse charges whose damage a war machine's ram raised (#1670 slice 3). Never counted under <see cref="Charge"/>.</summary>
+    public long Ram { get; set; }
+
+    /// <summary>Missiles at a mount whose damage the weakness of its rider's animals raised (#1670 slice 3).</summary>
+    public long MountWeak { get; set; }
+
     /// <summary>The asks the nerve hook answered true: drops of a troop's morale to the floor that were held. It counts asks, so one troop can count several times.</summary>
     public long NerveHeld { get; set; }
 
@@ -93,6 +99,28 @@ public sealed class TroopRoleSnapshot
     public long Knockdowns { get; set; }
 
     public long Pierced { get; set; }
+
+    public long ShieldBreaks { get; set; }
+
+    public long MarksmanPasses { get; set; }
+
+    /// <summary>True when a longbowman's range was read at the gate (#1680): one soldier with a range percent and a missile weapon in hand.</summary>
+    public bool RangeProbed { get; set; }
+
+    /// <summary>That soldier's native missile range before the stat update the gate asks, in metres: the engine's own values.</summary>
+    public float RangeBefore { get; set; }
+
+    /// <summary>His native missile range after the stat update, in metres.</summary>
+    public float RangeAfter { get; set; }
+
+    /// <summary>His range percent, after his culture's tier.</summary>
+    public float RangePercent { get; set; }
+
+    /// <summary>His <c>WeaponInaccuracy</c> plus <c>AiShooterError</c> after the stat update, in radians.</summary>
+    public float RangeSpread { get; set; }
+
+    /// <summary>The missile speed of the weapon in his hand: the item's, with its modifier.</summary>
+    public float RangeSpeed { get; set; }
 
     public long RallySources { get; set; }
 
@@ -167,6 +195,120 @@ public sealed class TroopRoleSnapshot
 
     /// <summary>The poison tick threw and stopped for the mission.</summary>
     public bool PoisonStoodDown { get; set; }
+
+    /// <summary>The role effects ran this mission (#1690): the option is on and the data names an effect. A stand-down clears it, and <see cref="EffectsStoodDown"/> says so.</summary>
+    public bool EffectsOn { get; set; }
+
+    /// <summary>The role effects threw and stopped for the mission.</summary>
+    public bool EffectsStoodDown { get; set; }
+
+    /// <summary>Hits the effect inbox took, melee and missile.</summary>
+    public long EffectHits { get; set; }
+
+    /// <summary>Hits lost because the inbox was full.</summary>
+    public long EffectsDropped { get; set; }
+
+    /// <summary>The slowest frame of the role effects, in milliseconds, of the frames that had work.</summary>
+    public double EffectSlowestMs { get; set; }
+
+    /// <summary>The role effects' main-thread time over the mission, in milliseconds.</summary>
+    public double EffectTotalMs { get; set; }
+
+    /// <summary>Bleeds started: a man who stopped and bled again counts twice, a hit on a man who bleeds does not count.</summary>
+    public long BleedVictims { get; set; }
+
+    /// <summary>Payments that lowered a man's health.</summary>
+    public long BleedTicks { get; set; }
+
+    /// <summary>The total health the bleeds removed.</summary>
+    public double BleedHealth { get; set; }
+
+    /// <summary>The strongest bleed, in health a second.</summary>
+    public float BleedMax { get; set; }
+
+    /// <summary>Hits with a puncture that the inbox took, melee and missile, before the main thread refused any.</summary>
+    public long Punctures { get; set; }
+
+    /// <summary>Those of them that were missiles.</summary>
+    public long PunctureBolts { get; set; }
+
+    /// <summary>Men whose armour was dented, counted as the bleeds are.</summary>
+    public long SunderVictims { get; set; }
+
+    /// <summary>The strongest dent, in percent of the armour.</summary>
+    public float SunderMax { get; set; }
+
+    /// <summary>Armour questions answered with less, because the victim was dented.</summary>
+    public long Sundered { get; set; }
+
+    /// <summary>Missiles that left a dent in the effect inbox, before the main thread refused any.</summary>
+    public long SunderBolts { get; set; }
+
+    /// <summary>Rolls drawn for a stun.</summary>
+    public long StunRolls { get; set; }
+
+    /// <summary>Stun rolls that won; the blow may still be too weak for the man.</summary>
+    public long StunsWon { get; set; }
+
+    /// <summary>Men a stun knocked down.</summary>
+    public long Stuns { get; set; }
+
+    /// <summary>Morale drains started, counted as the bleeds are (#1690).</summary>
+    public long MoraleVictims { get; set; }
+
+    /// <summary>Payments that lowered a man's morale.</summary>
+    public long MoraleTicks { get; set; }
+
+    /// <summary>The total morale the effects drained.</summary>
+    public double MoraleTaken { get; set; }
+
+    /// <summary>The strongest drain, in morale a second before the man's rank lessens it.</summary>
+    public float MoraleMax { get; set; }
+
+    /// <summary>Mounts slowed, counted as the bleeds are (#1690 slice 3).</summary>
+    public long SlowVictims { get; set; }
+
+    /// <summary>The stat updates the slows asked of the engine: one at the start, one at each rise and one at the end of a slow, none for a mount that is gone.</summary>
+    public long SlowRefreshes { get; set; }
+
+    /// <summary>The most any mount lost, in percent of its speed.</summary>
+    public float SlowMax { get; set; }
+
+    /// <summary>Suppressing missiles that the inbox took, from a body or a shield, before the main thread refused any.</summary>
+    public long SuppressArrows { get; set; }
+
+    /// <summary>Those of them that a shield stopped.</summary>
+    public long SuppressShields { get; set; }
+
+    /// <summary>Suppressing missiles shut out by a shield wall.</summary>
+    public long MoraleWalled { get; set; }
+
+    /// <summary>Heroes a career led in this mission (#1690 slice 5): the player, another co-op player, or a former main hero.</summary>
+    public long CareerHeroes { get; set; }
+
+    /// <summary>Soldiers a career led in this mission, reinforcements included.</summary>
+    public long CareerTroops { get; set; }
+
+    /// <summary>Hits of the men a career led that the inbox took and the career's share adds to: a blow, a missile, or both, by the theme.</summary>
+    public long CareerHits { get; set; }
+
+    /// <summary>Distinct war machine carts seen alive on a war machine mount during the battle (#1719).</summary>
+    public long WheelCarts { get; set; }
+
+    /// <summary>Drivers who spawned with every place of the wheel store taken (#1719).</summary>
+    public long WheelsRefused { get; set; }
+
+    /// <summary>Wheel knockdown rolls drawn against eligible enemies on foot beside a moving cart (#1719).</summary>
+    public long WheelRolls { get; set; }
+
+    /// <summary>Wheel knockdown blows delivered (#1719).</summary>
+    public long WheelFloored { get; set; }
+
+    /// <summary>Wheel sweeps resisted by roll, immunity or refused before delivery (#1719).</summary>
+    public long WheelResisted { get; set; }
+
+    /// <summary>The wheel knockdown runner threw and stopped for the mission (#1719).</summary>
+    public bool WheelsStoodDown { get; set; }
 
     /// <summary>Blows a set spear raised the damage of (#1652 slice 10).</summary>
     public long SetBlows { get; set; }

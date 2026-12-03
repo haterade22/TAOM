@@ -328,9 +328,11 @@ ironpass_ram_herder (16)  [pooled, is_basic_troop]
                             -> ironpass_ram_breaker (31)   [Gems]
                             -> ironpass_ram_vanguard (36)  [Gems]
                             -> ironpass_ram_marshal (41)   [Gems]
-ironpass_ram_vanguard (36) also
-                            -> ironpass_war_chariot (41)   [Gems]   the dwarven war chariot, docs/features/chariot.md
-                            -> ironpass_steel_chariot (46) [Gems]
+ironpass_ram_breaker (31) also
+                            -> ironpass_ram_chariot (36)   [Gems]   the dwarven chariot line, docs/features/chariot.md
+                               -> ironpass_war_chariot (41)   [Gems]
+                                  -> ironpass_steel_chariot (46) [Gems]
+ironpass_ram_vanguard (36) upgrades only to ironpass_ram_marshal (41), not to a chariot.
 ```
 
 Every rung steps by exactly 5. That is worth stating because it was not true in the first draft: the

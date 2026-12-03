@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.IO;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NSubstitute;
 using TAOM.Adapters;
@@ -7,6 +8,7 @@ using TAOM.Features.CultureConversion;
 using TAOM.Features.CultureConversion.Domain;
 using TAOM.Features.CultureConversion.GarrisonSwap;
 using TAOM.Features.TroopProgression;
+using static TAOM.Tests.Infrastructure.RepoPaths;
 
 namespace TAOM.Tests.Features.CultureConversion;
 
@@ -194,7 +196,7 @@ public class CultureConversionServiceTests
         Assert.AreEqual(100.0, record.PendingStartDays.Value, 0.0001, "Timer must continue from the first conquest.");
 
         // 46 days after the ORIGINAL capture (only 16 after the re-grant) → converts.
-        _sut.RunDailyChecks(146.0);
+        _sut.RunHourlyCheck(146.0);
         _adapter.Received().SetSettlementCulture(Town, "mordor");
     }
 
@@ -210,27 +212,27 @@ public class CultureConversionServiceTests
         Assert.AreEqual(100.0, record.PendingStartDays.Value, 0.0001);
     }
 
-    // --- RunDailyChecks: completion ---
+    // --- RunHourlyCheck: completion ---
 
     [TestMethod]
-    public void RunDailyChecks_BeforeHoldElapsed_DoesNotConvert()
+    public void RunHourlyCheck_BeforeHoldElapsed_DoesNotConvert()
     {
         GivenCrossCultureConquest();
         _sut.OnSettlementConquered(Town, 100.0);
 
-        _sut.RunDailyChecks(120.0); // 20 days < 45
+        _sut.RunHourlyCheck(120.0); // 20 days < 45
 
         _adapter.DidNotReceive().SetSettlementCulture(Town, Arg.Any<string>());
         Assert.IsTrue(_store.TryGet(Town, out var record) && record.HasPending && !record.IsConverted);
     }
 
     [TestMethod]
-    public void RunDailyChecks_AfterHoldElapsed_Converts()
+    public void RunHourlyCheck_AfterHoldElapsed_Converts()
     {
         GivenCrossCultureConquest();
         _sut.OnSettlementConquered(Town, 100.0);
 
-        _sut.RunDailyChecks(150.0); // 50 days >= 45
+        _sut.RunHourlyCheck(150.0); // 50 days >= 45
 
         _adapter.Received().SetSettlementCulture(Town, "mordor");
         _adapter.Received().ResetVolunteers(Town);
@@ -241,13 +243,13 @@ public class CultureConversionServiceTests
     }
 
     [TestMethod]
-    public void RunDailyChecks_ConvertsBoundVillagesWithParent()
+    public void RunHourlyCheck_ConvertsBoundVillagesWithParent()
     {
         GivenCrossCultureConquest();
         _adapter.GetBoundVillageSettlementIds(Town).Returns(new List<string> { "village_ES1_1", "village_ES1_2" });
         _sut.OnSettlementConquered(Town, 100.0);
 
-        _sut.RunDailyChecks(150.0);
+        _sut.RunHourlyCheck(150.0);
 
         _adapter.Received().SetSettlementCulture("village_ES1_1", "mordor");
         _adapter.Received().SetSettlementCulture("village_ES1_2", "mordor");
@@ -255,7 +257,7 @@ public class CultureConversionServiceTests
     }
 
     [TestMethod]
-    public void RunDailyChecks_LoyaltyGateBelowThreshold_WaitsThenConverts()
+    public void RunHourlyCheck_LoyaltyGateBelowThreshold_WaitsThenConverts()
     {
         _settings.RequireStableLoyalty.Returns(true);
         _settings.MinLoyaltyToConvert.Returns(50f);
@@ -263,23 +265,23 @@ public class CultureConversionServiceTests
         _sut.OnSettlementConquered(Town, 100.0);
 
         _adapter.GetLoyalty(Town).Returns(30f);
-        _sut.RunDailyChecks(150.0);
+        _sut.RunHourlyCheck(150.0);
         _adapter.DidNotReceive().SetSettlementCulture(Town, "mordor");
 
         _adapter.GetLoyalty(Town).Returns(60f);
-        _sut.RunDailyChecks(151.0);
+        _sut.RunHourlyCheck(151.0);
         _adapter.Received().SetSettlementCulture(Town, "mordor");
     }
 
     [TestMethod]
-    public void RunDailyChecks_OwnerNoLongerMatchesTarget_DropsStaleTimer()
+    public void RunHourlyCheck_OwnerNoLongerMatchesTarget_DropsStaleTimer()
     {
         GivenCrossCultureConquest(original: "gondor", owner: "mordor");
         _sut.OnSettlementConquered(Town, 100.0);
 
         // Owner reverted to the original culture's clan without an event reaching us.
         _adapter.GetOwnerCultureId(Town).Returns("gondor");
-        _sut.RunDailyChecks(150.0);
+        _sut.RunHourlyCheck(150.0);
 
         _adapter.DidNotReceive().SetSettlementCulture(Town, Arg.Any<string>());
         Assert.AreEqual(0, _store.Count, "An un-converted fief whose timer is dropped leaves no record.");
@@ -293,7 +295,7 @@ public class CultureConversionServiceTests
         // 1. Gondor town conquered by Mordor → converts.
         GivenCrossCultureConquest(original: "gondor", owner: "mordor");
         _sut.OnSettlementConquered(Town, 100.0);
-        _sut.RunDailyChecks(150.0);
+        _sut.RunHourlyCheck(150.0);
         Assert.IsTrue(_store.IsConverted(Town));
 
         // 2. Gondor retakes it (record now exists; effective culture is mordor).
@@ -302,7 +304,7 @@ public class CultureConversionServiceTests
         Assert.IsTrue(_store.TryGet(Town, out var queued) && queued.PendingTargetCultureId == "gondor");
 
         // 3. Hold elapses → reverts to gondor and the override is dropped entirely.
-        _sut.RunDailyChecks(250.0);
+        _sut.RunHourlyCheck(250.0);
         _adapter.Received().SetSettlementCulture(Town, "gondor");
         Assert.AreEqual(0, _store.Count, "Restoring the original culture must remove the record.");
     }
@@ -310,7 +312,7 @@ public class CultureConversionServiceTests
     // --- Notable replacement at conversion ---
 
     [TestMethod]
-    public void RunDailyChecks_AfterHold_ReplacesForeignNotablesInTownAndVillages()
+    public void RunHourlyCheck_AfterHold_ReplacesForeignNotablesInTownAndVillages()
     {
         GivenCrossCultureConquest();
         _adapter.GetBoundVillageSettlementIds(Town).Returns(new List<string> { "village_ES1_1" });
@@ -324,14 +326,14 @@ public class CultureConversionServiceTests
         });
         _sut.OnSettlementConquered(Town, 100.0);
 
-        _sut.RunDailyChecks(150.0);
+        _sut.RunHourlyCheck(150.0);
 
         _adapter.Received().ReplaceNotable("merchant_1");
         _adapter.Received().ReplaceNotable("headman_1");
     }
 
     [TestMethod]
-    public void RunDailyChecks_CultureFlipsBeforeNotablesReplaced()
+    public void RunHourlyCheck_CultureFlipsBeforeNotablesReplaced()
     {
         // Replacements draw templates from Settlement.Culture — the flip MUST land first.
         GivenCrossCultureConquest();
@@ -341,7 +343,7 @@ public class CultureConversionServiceTests
         });
         _sut.OnSettlementConquered(Town, 100.0);
 
-        _sut.RunDailyChecks(150.0);
+        _sut.RunHourlyCheck(150.0);
 
         Received.InOrder(() =>
         {
@@ -351,7 +353,7 @@ public class CultureConversionServiceTests
     }
 
     [TestMethod]
-    public void RunDailyChecks_NotableAlreadyTargetCulture_NotReplaced()
+    public void RunHourlyCheck_NotableAlreadyTargetCulture_NotReplaced()
     {
         GivenCrossCultureConquest();
         _adapter.GetNotables(Town).Returns(new List<ConvertibleNotable>
@@ -360,13 +362,13 @@ public class CultureConversionServiceTests
         });
         _sut.OnSettlementConquered(Town, 100.0);
 
-        _sut.RunDailyChecks(150.0);
+        _sut.RunHourlyCheck(150.0);
 
         _adapter.DidNotReceive().ReplaceNotable(Arg.Any<string>());
     }
 
     [TestMethod]
-    public void RunDailyChecks_DeadNotable_NotReplaced()
+    public void RunHourlyCheck_DeadNotable_NotReplaced()
     {
         GivenCrossCultureConquest();
         _adapter.GetNotables(Town).Returns(new List<ConvertibleNotable>
@@ -375,13 +377,13 @@ public class CultureConversionServiceTests
         });
         _sut.OnSettlementConquered(Town, 100.0);
 
-        _sut.RunDailyChecks(150.0);
+        _sut.RunHourlyCheck(150.0);
 
         _adapter.DidNotReceive().ReplaceNotable(Arg.Any<string>());
     }
 
     [TestMethod]
-    public void RunDailyChecks_ReplaceNotablesToggleOff_ConvertsWithoutReplacing()
+    public void RunHourlyCheck_ReplaceNotablesToggleOff_ConvertsWithoutReplacing()
     {
         _settings.ReplaceNotablesOnConversion.Returns(false);
         GivenCrossCultureConquest();
@@ -391,14 +393,14 @@ public class CultureConversionServiceTests
         });
         _sut.OnSettlementConquered(Town, 100.0);
 
-        _sut.RunDailyChecks(150.0);
+        _sut.RunHourlyCheck(150.0);
 
         _adapter.Received().SetSettlementCulture(Town, "mordor");
         _adapter.DidNotReceive().ReplaceNotable(Arg.Any<string>());
     }
 
     [TestMethod]
-    public void RunDailyChecks_ReplaceNotableFails_LogsAndContinues_ConversionStillApplied()
+    public void RunHourlyCheck_ReplaceNotableFails_LogsAndContinues_ConversionStillApplied()
     {
         GivenCrossCultureConquest();
         _adapter.GetNotables(Town).Returns(new List<ConvertibleNotable>
@@ -409,7 +411,7 @@ public class CultureConversionServiceTests
         _adapter.ReplaceNotable("merchant_1").Returns(false);
         _sut.OnSettlementConquered(Town, 100.0);
 
-        _sut.RunDailyChecks(150.0);
+        _sut.RunHourlyCheck(150.0);
 
         _adapter.Received().ReplaceNotable("merchant_2");
         _logger.Received().LogWarning(Arg.Is<string>(s => s.Contains("merchant_1")));
@@ -423,7 +425,7 @@ public class CultureConversionServiceTests
         // Symmetry: Gondor retaking a mordor-converted town replaces the orc notables too.
         GivenCrossCultureConquest(original: "gondor", owner: "mordor");
         _sut.OnSettlementConquered(Town, 100.0);
-        _sut.RunDailyChecks(150.0);
+        _sut.RunHourlyCheck(150.0);
 
         _adapter.GetOwnerCultureId(Town).Returns("gondor");
         _adapter.GetNotables(Town).Returns(new List<ConvertibleNotable>
@@ -431,7 +433,7 @@ public class CultureConversionServiceTests
             new ConvertibleNotable("orc_merchant", "mordor", isAlive: true),
         });
         _sut.OnSettlementConquered(Town, 200.0);
-        _sut.RunDailyChecks(250.0);
+        _sut.RunHourlyCheck(250.0);
 
         _adapter.Received().ReplaceNotable("orc_merchant");
     }
@@ -522,13 +524,13 @@ public class CultureConversionServiceTests
     // --- Garrison + militia swap ---
 
     [TestMethod]
-    public void RunDailyChecks_Converts_SwapsTroopsInTheTownAndEveryBoundVillage()
+    public void RunHourlyCheck_Converts_SwapsTroopsInTheTownAndEveryBoundVillage()
     {
         GivenCrossCultureConquest();
         _adapter.GetBoundVillageSettlementIds(Town).Returns(new List<string> { "village_ES1_1", "village_ES1_2" });
         _sut.OnSettlementConquered(Town, 0.0);
 
-        _sut.RunDailyChecks(50.0);
+        _sut.RunHourlyCheck(50.0);
 
         _garrisonSwap.Received(1).SwapSettlementTroops(Town, "gondor", "mordor", false);
         _garrisonSwap.Received(1).SwapSettlementTroops("village_ES1_1", "gondor", "mordor", false);
@@ -536,7 +538,7 @@ public class CultureConversionServiceTests
     }
 
     [TestMethod]
-    public void RunDailyChecks_Converts_PassesThePreConversionCultureAsTheSource()
+    public void RunHourlyCheck_Converts_PassesThePreConversionCultureAsTheSource()
     {
         // The militia swap matches slot-for-slot against the OLD culture's four militia troops, and
         // SetSettlementCulture has already overwritten Settlement.Culture by then. Getting this
@@ -546,25 +548,25 @@ public class CultureConversionServiceTests
         _adapter.GetOwnerCultureId(Town).Returns("isengard");
         _sut.OnSettlementConquered(Town, 0.0);
 
-        _sut.RunDailyChecks(50.0);
+        _sut.RunHourlyCheck(50.0);
 
         _garrisonSwap.Received(1).SwapSettlementTroops(Town, "mordor", "isengard", Arg.Any<bool>());
     }
 
     [TestMethod]
-    public void RunDailyChecks_Converts_TellsTheSwapWhetherThePlayerOwnsTheFief()
+    public void RunHourlyCheck_Converts_TellsTheSwapWhetherThePlayerOwnsTheFief()
     {
         GivenCrossCultureConquest();
         _adapter.IsPlayerOwned(Town).Returns(true);
         _sut.OnSettlementConquered(Town, 0.0);
 
-        _sut.RunDailyChecks(50.0);
+        _sut.RunHourlyCheck(50.0);
 
         _garrisonSwap.Received(1).SwapSettlementTroops(Town, "gondor", "mordor", true);
     }
 
     [TestMethod]
-    public void RunDailyChecks_RestoreToOriginalCulture_SwapsBackSymmetrically()
+    public void RunHourlyCheck_RestoreToOriginalCulture_SwapsBackSymmetrically()
     {
         // A fief retaken by its original culture reverts, notables included — the garrison should
         // follow the same way rather than staying orcish under a Gondor banner.
@@ -573,7 +575,7 @@ public class CultureConversionServiceTests
         _adapter.GetOwnerCultureId(Town).Returns("gondor");
         _sut.OnSettlementConquered(Town, 0.0);
 
-        _sut.RunDailyChecks(50.0);
+        _sut.RunHourlyCheck(50.0);
 
         _garrisonSwap.Received(1).SwapSettlementTroops(Town, "mordor", "gondor", Arg.Any<bool>());
     }
@@ -593,15 +595,188 @@ public class CultureConversionServiceTests
     }
 
     [TestMethod]
-    public void RunDailyChecks_StaleTimerDropped_DoesNotSwapGarrison()
+    public void RunHourlyCheck_StaleTimerDropped_DoesNotSwapGarrison()
     {
         GivenCrossCultureConquest();
         _sut.OnSettlementConquered(Town, 0.0);
         _adapter.GetOwnerCultureId(Town).Returns("isengard"); // owner changed without an event
 
-        _sut.RunDailyChecks(50.0);
+        _sut.RunHourlyCheck(50.0);
 
         _garrisonSwap.DidNotReceive().SwapSettlementTroops(
             Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<bool>());
+    }
+
+    // --- Hourly single-settlement pacing ---
+
+    private void GivenConquest(string settlementId, string original, string owner, double day)
+    {
+        _adapter.GetCurrentCultureId(settlementId).Returns(original);
+        _adapter.GetOwnerCultureId(settlementId).Returns(owner);
+        _sut.OnSettlementConquered(settlementId, day);
+    }
+
+    [TestMethod]
+    public void RunHourlyCheck_MultipleMatured_ConvertsAtMostOnePerCallOldestFirst()
+    {
+        GivenConquest("town_c", "gondor", "mordor", 102.0);
+        GivenConquest("town_a", "gondor", "mordor", 100.0);
+        GivenConquest("town_b", "gondor", "mordor", 101.0);
+
+        _sut.RunHourlyCheck(150.0);
+
+        _adapter.Received(1).SetSettlementCulture("town_a", "mordor");
+        _adapter.DidNotReceive().SetSettlementCulture("town_b", Arg.Any<string>());
+        _adapter.DidNotReceive().SetSettlementCulture("town_c", Arg.Any<string>());
+
+        _sut.RunHourlyCheck(150.05);
+        _adapter.Received(1).SetSettlementCulture("town_b", "mordor");
+        _adapter.DidNotReceive().SetSettlementCulture("town_c", Arg.Any<string>());
+
+        _sut.RunHourlyCheck(150.10);
+        _adapter.Received(1).SetSettlementCulture("town_c", "mordor");
+    }
+
+    [TestMethod]
+    public void RunHourlyCheck_EqualStartDays_UsesStableOrdinalOrder()
+    {
+        GivenConquest("town_z", "gondor", "mordor", 100.0);
+        GivenConquest("town_a", "gondor", "mordor", 100.0);
+        GivenConquest("town_m", "gondor", "mordor", 100.0);
+
+        _sut.RunHourlyCheck(150.0);
+        _adapter.Received(1).SetSettlementCulture("town_a", "mordor");
+        _adapter.DidNotReceive().SetSettlementCulture("town_m", Arg.Any<string>());
+        _adapter.DidNotReceive().SetSettlementCulture("town_z", Arg.Any<string>());
+
+        _sut.RunHourlyCheck(150.05);
+        _adapter.Received(1).SetSettlementCulture("town_m", "mordor");
+        _adapter.DidNotReceive().SetSettlementCulture("town_z", Arg.Any<string>());
+
+        _sut.RunHourlyCheck(150.10);
+        _adapter.Received(1).SetSettlementCulture("town_z", "mordor");
+    }
+
+    [TestMethod]
+    public void RunHourlyCheck_DisabledMidBurst_StopsAndResumesWhenReEnabled()
+    {
+        GivenConquest("town_1", "gondor", "mordor", 100.0);
+        GivenConquest("town_2", "gondor", "mordor", 101.0);
+
+        _sut.RunHourlyCheck(150.0);
+        _adapter.Received(1).SetSettlementCulture("town_1", "mordor");
+        _adapter.DidNotReceive().SetSettlementCulture("town_2", Arg.Any<string>());
+
+        _settings.IsEnabled.Returns(false);
+        _sut.RunHourlyCheck(150.05);
+        _adapter.DidNotReceive().SetSettlementCulture("town_2", Arg.Any<string>());
+
+        _settings.IsEnabled.Returns(true);
+        _sut.RunHourlyCheck(150.10);
+        _adapter.Received(1).SetSettlementCulture("town_2", "mordor");
+    }
+
+    [TestMethod]
+    public void RunHourlyCheck_SaveAndLoadMidBurst_ContinuesRemainingRecords()
+    {
+        GivenConquest("town_1", "gondor", "mordor", 100.0);
+        GivenConquest("town_2", "gondor", "mordor", 101.0);
+
+        _sut.RunHourlyCheck(150.0);
+        _adapter.Received(1).SetSettlementCulture("town_1", "mordor");
+
+        var saved = _store.Serialize();
+        var reloadedStore = new CultureConversionStore(_logger);
+        reloadedStore.Deserialize(saved);
+        var reloadedService = new CultureConversionService(
+            reloadedStore, _adapter, _settings, _recruitment, _garrisonSwap, _logger);
+
+        reloadedService.RunHourlyCheck(150.05);
+        _adapter.Received(1).SetSettlementCulture("town_2", "mordor");
+    }
+
+    [TestMethod]
+    public void RunHourlyCheck_StaleOwnerMidBurst_DropsStaleAndConvertsNextInSameTick()
+    {
+        GivenConquest("town_1", "gondor", "mordor", 100.0);
+        GivenConquest("town_2", "gondor", "mordor", 101.0);
+        _adapter.GetOwnerCultureId("town_1").Returns("gondor");
+
+        _sut.RunHourlyCheck(150.0);
+
+        _adapter.DidNotReceive().SetSettlementCulture("town_1", Arg.Any<string>());
+        Assert.IsFalse(_store.TryGet("town_1", out _));
+        _adapter.Received(1).SetSettlementCulture("town_2", "mordor");
+    }
+
+    [TestMethod]
+    public void RunHourlyCheck_LoyaltyFailsOnOldest_DoesNotBlockNextAndConvertsWhenLoyaltyRises()
+    {
+        _settings.RequireStableLoyalty.Returns(true);
+        _settings.MinLoyaltyToConvert.Returns(50f);
+        GivenConquest("town_low", "gondor", "mordor", 100.0);
+        GivenConquest("town_ready", "gondor", "mordor", 101.0);
+        _adapter.GetLoyalty("town_low").Returns(20f);
+        _adapter.GetLoyalty("town_ready").Returns(70f);
+
+        _sut.RunHourlyCheck(150.0);
+
+        _adapter.DidNotReceive().SetSettlementCulture("town_low", Arg.Any<string>());
+        _adapter.Received(1).SetSettlementCulture("town_ready", "mordor");
+        Assert.IsTrue(_store.TryGet("town_low", out var waiting) && waiting.HasPending);
+
+        _adapter.GetLoyalty("town_low").Returns(60f);
+        _sut.RunHourlyCheck(150.05);
+        _adapter.Received(1).SetSettlementCulture("town_low", "mordor");
+    }
+
+    [TestMethod]
+    public void RunHourlyCheck_NaNLoyalty_FailsLoyaltyGate()
+    {
+        _settings.RequireStableLoyalty.Returns(true);
+        _settings.MinLoyaltyToConvert.Returns(50f);
+        GivenConquest(Town, "gondor", "mordor", 100.0);
+        _adapter.GetLoyalty(Town).Returns(float.NaN);
+
+        _sut.RunHourlyCheck(150.0);
+
+        _adapter.DidNotReceive().SetSettlementCulture(Town, Arg.Any<string>());
+    }
+
+    [TestMethod]
+    public void RunHourlyCheck_NaNNowDays_FailsHoldGate()
+    {
+        GivenConquest(Town, "gondor", "mordor", 100.0);
+
+        _sut.RunHourlyCheck(double.NaN);
+
+        _adapter.DidNotReceive().SetSettlementCulture(Town, Arg.Any<string>());
+    }
+
+    [TestMethod]
+    public void RunHourlyCheck_ConvertsBoundVillagesOfChosenFortificationOnly()
+    {
+        GivenConquest("town_1", "gondor", "mordor", 100.0);
+        GivenConquest("town_2", "gondor", "mordor", 101.0);
+        _adapter.GetBoundVillageSettlementIds("town_1").Returns(new List<string> { "v_1a", "v_1b" });
+        _adapter.GetBoundVillageSettlementIds("town_2").Returns(new List<string> { "v_2a" });
+
+        _sut.RunHourlyCheck(150.0);
+
+        _adapter.Received(1).SetSettlementCulture("town_1", "mordor");
+        _adapter.Received(1).SetSettlementCulture("v_1a", "mordor");
+        _adapter.Received(1).SetSettlementCulture("v_1b", "mordor");
+        _adapter.DidNotReceive().SetSettlementCulture("town_2", Arg.Any<string>());
+        _adapter.DidNotReceive().SetSettlementCulture("v_2a", Arg.Any<string>());
+    }
+
+    [TestMethod]
+    public void CultureConversionBehavior_SubscribesToHourlyTickEvent_NotDailyTickEvent()
+    {
+        var source = File.ReadAllText(RepoPath("Main", "Features", "CultureConversion", "Hooks", "CultureConversionBehavior.cs"));
+
+        StringAssert.Contains(source, "CampaignEvents.HourlyTickEvent.AddNonSerializedListener(this, OnHourlyTick);");
+        Assert.IsFalse(source.Contains("CampaignEvents.DailyTickEvent.AddNonSerializedListener"),
+            "CultureConversionBehavior must pace conversions on HourlyTickEvent, not DailyTickEvent.");
     }
 }

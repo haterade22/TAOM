@@ -7,8 +7,11 @@ using TAOM.Composition;
 using TAOM.Core.Domain;
 using TAOM.Core.Infrastructure;
 using TAOM.Core.Logging;
+using TAOM.Features.CareerSystem.Abilities;
+using TAOM.Features.CombatMechanics;
 using TAOM.Features.CoopInterop;
 using TAOM.Features.CultureDoctrine.Hooks;
+using TAOM.Features.DreadAura;
 using TAOM.Features.TroopRoles;
 using TAOM.Features.TroopRoles.Hooks;
 using TAOM.Tests.Infrastructure;
@@ -86,6 +89,7 @@ public class PlayerFormationWiringTests
         var source = Source(HooksPath);
 
         StringAssert.Contains(source, "SpawnAssignmentRules.TakesRoleSlot(slotsOn, isPlayerSide, originTeamIsPlayerTeam, troop.IsHero)");
+        StringAssert.Contains(source, "slot = SpawnAssignmentRules.SlotFor(troop.DefaultFormationClass, slot);");
         StringAssert.Contains(source, "if (routing && !slot.HasValue)");
         StringAssert.Contains(source, "routed = ClassUnder(mission, side, troop, isPlayerTeam ? RoutingScope.TroopIdsOnly : RoutingScope.Full);");
         StringAssert.Contains(source, "unrouted = ClassUnder(mission, side, troop, RoutingScope.None);");
@@ -115,6 +119,9 @@ public class PlayerFormationWiringTests
             container.RegisterInstance(Substitute.For<IPathService>());
             container.RegisterInstance(Substitute.For<IRaceManager>());
             container.RegisterInstance(Substitute.For<IModLogger>());
+            container.RegisterInstance(Substitute.For<IRaceCombatModifiersResolver>());
+            container.RegisterInstance(Substitute.For<ICareerAgentStatService>());
+            container.RegisterInstance(Substitute.For<IDreadRegistry>());
             container.RegisterInstance(Substitute.For<ICoopSessionProvider>());
             container.RegisterInstance(Substitute.For<IDedicatedServerProvider>());
             var module = new TroopRolesModule();

@@ -25,6 +25,8 @@ public class DutyOrchestrationServiceTests
     private IInteractiveDutyPresenter _presenter = null!;
     private DutyOrchestrationService _service = null!;
 
+    private readonly TAOM.Features.CoopInterop.IDedicatedServerProvider _dedicated = Substitute.For<TAOM.Features.CoopInterop.IDedicatedServerProvider>();
+
     [TestInitialize]
     public void Setup()
     {
@@ -42,7 +44,7 @@ public class DutyOrchestrationServiceTests
         _runtime = Substitute.For<IFieldDutyRuntime>();
         _presenter = Substitute.For<IInteractiveDutyPresenter>();
 
-        _service = new DutyOrchestrationService(_store, _contentStore, _config, _rhythm, _skillXp, _rotation, _selector, _runtime, _presenter);
+        _service = new DutyOrchestrationService(_store, _contentStore, _config, _rhythm, _skillXp, _rotation, _selector, _runtime, _presenter, _dedicated);
 
         _store.Record.State = EnlistmentState.EnlistedAttached;
         _store.Record.EnlistedHeroId = "main_hero";

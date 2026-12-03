@@ -107,12 +107,12 @@ same observable event, so a timeout sized against the fast path makes the gate *
 |---|---|
 | **Time the hook's slow path before you pick a number.** `time <the exact command the hook runs>` | The fast path is the path you will not be debugging. A guess here is a dead gate. |
 | **Bound external work INSIDE the script**, under the registered timeout: `timeout -k 2 45 "$PY" tools/x.py` | Keeps the overrun inside the hook, where it can still print something. The registered timeout becomes a backstop, not the budget. |
-| **Handle rc 124 explicitly, and never as a pass.** Emit an `ask` decision under `hookSpecificOutput` (`harness-facts.md` "PreToolUse output contract"), or, for an advisory hook, use its event's visible channel (`harness-facts.md` "Visibility"; exit-0 stderr reaches no one) | An overrun is an infrastructure fault. Fail open (never hard-block on your own bug) but say so, per the fail-open-not-fail-silent rule above. |
+| **Handle rc 124 explicitly, and never as a pass.** Never an `ask`, which holds the session (`docs/features/git-guard.md`): `deny` with the next step when nothing else catches the harm, else `additionalContext` under `hookSpecificOutput` (`harness-facts.md` "PreToolUse output contract"); for an advisory hook, use its event's visible channel (`harness-facts.md` "Visibility"; exit-0 stderr reaches no one) | An overrun is an infrastructure fault. Fail open (never hard-block on your own bug) but say so, per the fail-open-not-fail-silent rule above. |
 | **Use `-k`.** Bare `timeout N` sends SIGTERM and then WAITS | Against a process that ignores SIGTERM (exactly the Store-alias case) the guard itself hangs. |
-| **Count the bound from the script's first command** when the work before it varies (#680) | `validate-push.sh` reads `EPOCHREALTIME` in its first command and gives its judge what is left of 20 s, so an overrun asks after about 20.3 s and its 30 s registration is only a backstop; a slow `_pybin.sh` probe asks at once. |
+| **Count the bound from the script's first command** when the work before it varies (#680) | `validate-push.sh` reads `EPOCHREALTIME` in its first command and gives its judge what is left of 20 s, so an overrun is refused after about 20.3 s and its 30 s registration is only a backstop; a slow `_pybin.sh` probe is refused at once. |
 | **Check skill-frontmatter registrations too** | The 2026-08-31 pass covered all 27 in `settings.json` and missed all 5 in `freeze/SKILL.md` + `investigate/SKILL.md`, which inherit the default timeout (`harness-facts.md` "Hook lifecycle"). |
 
-`bash tools/test_hooks.sh` enforces this: no registration without a timeout, no external tool
+`bash tools/test_hooks.sh` enforces this: no registration without a timeout, none under 30 s but SubagentStart's (2a), no external tool
 without an inner bound below it, (4b) every PreToolUse gate answers a commit inside 80% of its
 registration, and (7j) every registration is anchored on `"$CLAUDE_PROJECT_DIR"` (a relative one
 dies after a `cd`, #690). Run it before committing `.claude/hooks/`, with

@@ -18,8 +18,8 @@ CLAUDE.md imports it ([ADR-011](../adrs/011-knowledge-delivery-tiers.md)).
 - **Two machines:** every `E:\` path is the desktop. The laptop holds a partial install, so
   reference failures there are environment gaps, never repo defects
   ([development-machines.md](../reference/development-machines.md)).
-- **Localization:** new player-facing text is `{=KEY}default` plus its English row, through
-  `/localize`. The translation files are the project lead's
+- **Localization:** new player-facing text is `{=KEY}default` plus its English row and its English
+  seed rows, through `/localize`. Translating the language files is the project lead's
   ([TRANSLATOR_GUIDE.md](../localization/TRANSLATOR_GUIDE.md)).
 - **Lessons:** the evidence archive per subsystem is `docs/reviews/lessons/<category>.md`
   ([index](../reviews/LESSONS-LEARNED.md)). Before touching a subsystem, list its headings with
@@ -50,7 +50,7 @@ its sheet; it goes here only when no sheet's files reach the work.
 | Armory | `LOTRLOME_Armory`: a root `<action>` kills a server, a second `LOTRLOME_items/*/` merges into an id, loose `Assets/**` wins | [armory](../reference/armory-guide.md) |
 | Co-op gating | Loaded, authority, dedicated server, human party; server X.Instance not null; `GameNetwork.IsSessionActive` false in co-op | [co-op](../features/coop-interop.md) |
 | Coop ids | `Player.HeroId` is `"Hero_" + StringId`: resolve it through Coop, never pass it to `Find` | [RCA](../reviews/rca-coop-guest-trade-2026-11-15.md) |
-| Server stop | A hard-killed launcher leaves its engine on UDP 4200: end both, or the next boot exits 3 | [server](../features/coop-dedicated-server.md) |
+| Server boot, stop | Never boot a TAOM save on the base game's map. A killed launcher leaves its engine on UDP 4200: end both | [server](../features/coop-dedicated-server.md) |
 | Culture ids | `empire` is Dunland, `battania` Khand; troops may carry another culture: read both from the data | [ids](../modding/id-cheatsheet.md) |
 | Armory art drops | A mesh rename strands XML refs and hangs preload; repoint refs, never restore a tpac | [ref audit](../features/armory-ref-audit.md) |
 | `bo_` bodies | Use the mesh's own `bo_` twin, never a borrow; keep the misspelled `bo_capwm_isengard_shield_a02_clean` | [validation](../features/moduledata-validation.md) |

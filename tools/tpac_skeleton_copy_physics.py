@@ -53,8 +53,9 @@ changes.
 Write: the userdata segment is rebuilt, LZ4-compressed, and its entry's actual size, storage size and xxHash64 of
 the uncompressed data are updated through tools/tpac_clone_metamesh.py (the byte-exact container round trip,
 re-checked on this file before any edit). Refused when a userdata block does not parse and rebuild to its own
-bytes, when a segment hash of the target is already stale, or when the result does not read back to what was
-meant. Dry run by default; --apply refuses while Bannerlord or the Kit runs, copies <tpac>.bak-physics-<time>
+bytes, when a segment hash of the target is already stale, when the result does not read back to what was
+meant, or when the result has a bone where a blow hangs the game (a hit capsule on a bone with no joint under a
+jointed one: tools/audit_hit_ik.py, #1682; the dry run refuses too). Dry run by default; --apply refuses while Bannerlord or the Kit runs, copies <tpac>.bak-physics-<time>
 first, and re-reads the file. Afterwards load the module in the Kit once so it re-cooks the package's
 RuntimeDataCache entry. Needs numpy, lz4 and xxhash.
 
@@ -92,6 +93,7 @@ import numpy as np
 import xxhash
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import audit_hit_ik  # noqa: E402  (the hit-IK hang condition, #1682)
 import skeleton_hit_capsules as shc  # noqa: E402  (skeleton item and segment lookup, bone parser, world matrices)
 import tpac_clone_metamesh as tcm  # noqa: E402  (the shared tpac container parser and writer)
 from _gamedir import game_dir, game_or_kit_running  # noqa: E402
@@ -536,6 +538,10 @@ def run(args):
         raise Refused("the new userdata does not parse back to what was built")
     out = replace_userdata(raw, args.skeleton, data)
     verify_output(raw, out, args.skeleton, data)
+    hangs = audit_hit_ik.package_hang_bones(out, args.skeleton)
+    if hangs:  # #1682: a blow on such a bone hangs the game's hit-IK solver (docs/reference/hit-ik-hang.md)
+        raise Refused("a blow on these bones would hang the game: %s. Give the bone no hit capsule (-1 in the fit), "
+                      "or a joint" % "; ".join(str(h) for h in hangs))
     print("new userdata: Usage %r, %d bodies, %d joints (%d d6, %d ik); %d -> %d bytes; file %d -> %d bytes" % (
         new["usage"], len(new["bodies"]), len(new["constraints"]),
         sum(c["type"] == "d6" for c in new["constraints"]), sum(c["type"] == "ik" for c in new["constraints"]),

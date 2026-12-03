@@ -1,6 +1,6 @@
 # ADR-016: Technique Library and Procedure Database
 
-**Status**: Proposed
+**Status**: Accepted (2026-12-02, the maintainer: "accept ADR-016 and push it")
 
 **Date**: 2026-11-26
 
@@ -312,7 +312,8 @@ A committed index of the store, kept by hand or generated.
 2. **On acceptance:** the maintainer registers the hook in `.claude/settings.json`, and the amendments below go
    into ADR-011 and ADR-010. A live proof of the hook for each reader (main checkout, worktree, subagent,
    reviewer, a file outside the repository) is owed then, because a session reads its hooks from the checkout it
-   started in.
+   started in. Done on 2026-12-02: the registration and the proof are in
+   [knowledge-library.md](../features/knowledge-library.md#the-registration).
 3. **The first case's doc:** `docs/reference/technique-library.md` is uncommitted in the worktree of branch
    `feat/rhun-chariot-variants`. It is committed there first, on the maintainer's word. When that branch meets
    trunk, the doc gives its table and its teardown log to the store, its art check rows name the entry ids, and
@@ -346,7 +347,8 @@ A committed index of the store, kept by hand or generated.
 
 ### Amendments on acceptance
 
-A gate blocks edits to an existing ADR, so the text waits here.
+A gate blocks edits to an existing ADR, so the text waited here. On 2026-12-02 it went into both ADRs as a dated
+amendment; the bodies of both stay as they were accepted.
 
 **ADR-011, the tiers table**, one row:
 

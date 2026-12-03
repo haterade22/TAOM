@@ -6,6 +6,7 @@ using TaleWorlds.MountAndBlade;
 using TaleWorlds.MountAndBlade.ViewModelCollection;
 using TAOM.Features.BattleHud.UI;
 using TAOM.Features.CareerSystem.Abilities;
+using TAOM.Features.FactionUI.Resources;
 
 namespace TAOM.Features.CareerSystem.UI;
 
@@ -23,6 +24,7 @@ internal class MissionAgentStatusCareerMixin : BaseViewModelMixin<MissionAgentSt
     private readonly ICareerRegistry _registry;
     private readonly ICareerAbilityService _abilityService;
     private readonly IAbilityInputAdapter _input;
+    private readonly CareerSigilSheetHold _sigilSheet;
 
     private bool _hasCareerAbility;
     private bool _isAbilityReady;
@@ -40,6 +42,15 @@ internal class MissionAgentStatusCareerMixin : BaseViewModelMixin<MissionAgentSt
         _registry = IoC.Resolve<ICareerRegistry>();
         _abilityService = IoC.Resolve<ICareerAbilityService>();
         _input = IoC.Resolve<IAbilityInputAdapter>();
+        _sigilSheet = new CareerSigilSheetHold(IoC.Resolve<SpriteSheetHolds>(), this);
+        _sigilSheet.Show(GlyphOf(Campaign.Current != null ? CharacterObject.PlayerCharacter?.HeroObject : null));
+    }
+
+    /// <summary>Lets go of the sigil's banner icon sheet when the battle HUD closes.</summary>
+    public override void OnFinalize()
+    {
+        _sigilSheet.Release();
+        base.OnFinalize();
     }
 
     public override void OnRefresh()
@@ -68,10 +79,16 @@ internal class MissionAgentStatusCareerMixin : BaseViewModelMixin<MissionAgentSt
         ActivationKeyText = key;
         HasActivationKey = centre.ShowKey;
 
-        var careerId = ability != null ? _dataService.GetCareerStringId(hero!.StringId) : null;
-        var career = careerId != null ? _registry.GetCareer(careerId) : null;
-        CareerGlyphSprite = career?.KeystoneIcon ?? "";
-        HasCareerGlyph = !string.IsNullOrEmpty(CareerGlyphSprite);
+        var glyph = ability != null ? GlyphOf(hero) : "";
+        _sigilSheet.Show(glyph);
+        CareerGlyphSprite = glyph;
+        HasCareerGlyph = glyph.Length > 0;
+    }
+
+    private string GlyphOf(Hero? hero)
+    {
+        var careerId = hero != null && _dataService.HasCareer(hero.StringId) ? _dataService.GetCareerStringId(hero.StringId) : null;
+        return (careerId != null ? _registry.GetCareer(careerId)?.KeystoneIcon : null) ?? "";
     }
 
     [DataSourceProperty]

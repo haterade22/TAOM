@@ -396,6 +396,21 @@ public class BundledDependencyManifestTests
             + "its TAOM metadata pins '" + taomPin[0] + "', Main's <Version> is '" + taomVersion + "'.");
     }
 
+    /// <summary>
+    /// The engine loads a submodule's Assemblies before its DLLName (Module.LoadSubModules). Without this entry .NET
+    /// takes an old 0Harmony.dll left in the game's own bin folder before ours, and TAOM then fails on
+    /// HarmonyMethod.category and the game closes (#1692).
+    /// </summary>
+    [TestMethod]
+    public void DependenciesManifest_FirstSubModule_LoadsOurHarmonyFirst()
+    {
+        var first = XDocument.Load(DepsSubModule).Descendants("SubModule").First();
+        var firstAssembly = (string?)first.Element("Assemblies")?.Elements("Assembly").FirstOrDefault()?.Attribute("value");
+
+        Assert.AreEqual("0Harmony.dll", firstAssembly,
+            "The first <SubModule> of TAOM.Dependencies must load 0Harmony.dll before any DLL that references it.");
+    }
+
     /// <summary>Minimal reader for the `[modules]` section — mirrors CoopModuleList's format.</summary>
     private static List<string> ReadCoopModulesSection(string path)
     {

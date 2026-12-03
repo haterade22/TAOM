@@ -21,6 +21,8 @@ public class FieldCommissionOfferFlowServiceTests
     private FieldCommissionConfig _config = null!;
     private FieldCommissionOfferFlowService _sut = null!;
 
+    private readonly TAOM.Features.CoopInterop.IDedicatedServerProvider _dedicated = Substitute.For<TAOM.Features.CoopInterop.IDedicatedServerProvider>();
+
     [TestInitialize]
     public void Setup()
     {
@@ -35,7 +37,7 @@ public class FieldCommissionOfferFlowServiceTests
         _configProvider.GetConfig().Returns(_config);
 
         _sut = new FieldCommissionOfferFlowService(
-            _merit, _roster, _heroCommission, _presenter, _configProvider, new CommissionSkillBudget(), _logger);
+            _merit, _roster, _heroCommission, _presenter, _configProvider, new CommissionSkillBudget(), _dedicated, _logger);
     }
 
     private static PendingPromotionOffer Offer() => new PendingPromotionOffer("troop_a", "Troop A");
@@ -68,6 +70,19 @@ public class FieldCommissionOfferFlowServiceTests
 
         _sut.PumpNextOffer();
 
+        _presenter.DidNotReceiveWithAnyArgs().ShowPromotionOffer(null, null, null);
+        Assert.IsFalse(_sut.IsShowingOffer);
+    }
+
+    [TestMethod]
+    public void PumpNextOffer_OnADedicatedServer_TakesNoOfferAndShowsNothing()
+    {
+        SetupDequeue();
+        _dedicated.IsDedicatedServer.Returns(true);
+
+        _sut.PumpNextOffer();
+
+        _merit.DidNotReceiveWithAnyArgs().TryDequeueOffer(out Arg.Any<PendingPromotionOffer>());
         _presenter.DidNotReceiveWithAnyArgs().ShowPromotionOffer(null, null, null);
         Assert.IsFalse(_sut.IsShowingOffer);
     }

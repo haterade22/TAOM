@@ -1,0 +1,90 @@
+# In-game checks for #1719 (puncture on spear, pike, crossbowman, Marksman and the three Ironpass arbalests, the dents of crossbow bolts, and the
+# Shield Wall shutting out suppressing fire), read by tools/ingame_verdict.py. Design: docs/features/role-effects.md.
+# The lines come from Main/Features/TroopRoles/TroopRoleChecks.cs (Bleed, Morale, Career) at a mission's end when
+# the troop roles gate was open; the key is the mission's serial, so each battle writes its own.
+# bleed: ends with punctures={n} bolts={m}. In a Custom Battle (career skip reason=no-career), spearmen or pikemen
+#   against infantry with no Berserker and no crossbowman prove melee puncture (punctures above 0, bolts=0);
+#   crossbowmen against infantry prove missile puncture (bolts above 0).
+# sunder: ends with bolts={n}, the wounding missiles of men who dent. Crossbowmen with no Shock Infantry on either side prove the dent of a bolt.
+# morale: ends with walled={n} on pass, or skips with reason=walled walled={n} when every suppressing missile was
+#   shut out by a Shield Wall, or with reason=none-paid victims={n} walled={n}. Each line with walled above 0 proves the Shield Wall suppression gate fired.
+issue = 1719
+title = "Role effects: puncture and the shield wall against suppressing fire"
+fixed_in = "01d0d02ed"
+logs = ["taom"]
+
+[[check]]
+id = "taom.troop-roles.puncture-melee"
+scope = '\[Check\] id=taom\.troop-roles\.armed '
+needs = "a Custom Battle, where no career acts, of spearmen or pikemen against infantry on foot, with no Berserker, no crossbowman and no thrown weapons on either side"
+reached = ['\[Check\] id=taom\.troop-roles\.bleed result=pass .* punctures=[1-9][0-9]* bolts=0$']
+pass = ['\[Check\] id=taom\.troop-roles\.bleed result=pass victims=[1-9][0-9]* ticks=[1-9][0-9]* health=[0-9.]+ strongest=[0-9.]+ punctures=[1-9][0-9]* bolts=0$', '\[Check\] id=taom\.troop-roles\.career result=skip reason=no-career']
+absence = "not-reached"
+
+[[check]]
+id = "taom.troop-roles.puncture-bolts"
+scope = '\[Check\] id=taom\.troop-roles\.armed '
+needs = "a Custom Battle, where no career acts, of crossbowmen against shield infantry on foot"
+reached = ['\[Check\] id=taom\.troop-roles\.bleed result=pass .* bolts=[1-9][0-9]*$']
+pass = ['\[Check\] id=taom\.troop-roles\.bleed result=pass victims=[1-9][0-9]* ticks=[1-9][0-9]* health=[0-9.]+ strongest=[0-9.]+ punctures=[0-9]+ bolts=[1-9][0-9]*$', '\[Check\] id=taom\.troop-roles\.career result=skip reason=no-career']
+absence = "not-reached"
+
+[[check]]
+id = "taom.troop-roles.sunder-bolts"
+scope = '\[Check\] id=taom\.troop-roles\.armed '
+needs = "a Custom Battle, where no career acts, of crossbowmen against armoured infantry on foot, with no Shock Infantry on either side"
+reached = ['\[Check\] id=taom\.troop-roles\.sunder result=pass .* bolts=[1-9][0-9]*$']
+pass = ['\[Check\] id=taom\.troop-roles\.sunder result=pass victims=[1-9][0-9]* blows=[1-9][0-9]* strongest=[0-9.]+ bolts=[1-9][0-9]*$', '\[Check\] id=taom\.troop-roles\.career result=skip reason=no-career']
+absence = "not-reached"
+
+[[check]]
+id = "taom.troop-roles.morale-walled"
+scope = '\[Check\] id=taom\.troop-roles\.armed '
+needs = "a Custom Battle, where no career acts, of crossbowmen against shield infantry ordered into Shield Wall"
+reached = ['\[Check\] id=taom\.troop-roles\.morale result=(pass|skip reason=walled|skip reason=none-paid) .*walled=[1-9][0-9]*$']
+pass = ['\[Check\] id=taom\.troop-roles\.morale result=(pass victims=[1-9][0-9]* ticks=[1-9][0-9]* morale=[0-9.]+ strongest=[0-9.]+ missiles=[0-9]+ shields=[0-9]+|skip reason=walled|skip reason=none-paid victims=[1-9][0-9]*) walled=[1-9][0-9]*$', '\[Check\] id=taom\.troop-roles\.career result=skip reason=no-career']
+absence = "not-reached"
+
+[[check]]
+id = "taom.troop-roles.wheels"
+scope = '\[Check\] id=taom\.troop-roles\.armed '
+needs = "a battle with chariots (wainrider_war_chariot) that charge infantry on foot"
+reached = ['\[Check\] id=taom\.troop-roles\.wheels result=(pass|fail|skip reason=none-floored) ']
+pass = ['\[Check\] id=taom\.troop-roles\.wheels result=pass carts=[1-9][0-9]* rolls=[1-9][0-9]* floored=[1-9][0-9]* resisted=[0-9]+( refused=[0-9]+)?$']
+absence = "not-reached"
+
+[[human]]
+claim = "#1719: a chariot at speed throws down men beside its wheels, away from the cart, and nobody beside a cart that stands or is stuck; the player on foot is thrown down too. The Knockdown mark reads apart from the Stun mark on the troop page, in the tree and above a company of chariots."
+
+[[human]]
+claim = "#1719: on the troop pages of mordor_orc_impaler, urukhai_pikeman, urukhai_crossbowman and ironpass_arbalest, the Role hover shows the puncture line with the right tier scaling (unscaled 0.5 / 1 / 6 for the three Ironpass overrides), and with Enable Role Effects off it is gone."
+
+[[human]]
+claim = "#1719: a spearman's swing (non-piercing melee hit) and a bolt stopped by a shield leave no puncture, and an Archer's arrow leaves no puncture (a Marksman's does); the log lines count hits that passed the rule and cannot prove each excluded hit stayed out."
+
+[[human]]
+claim = "#1719: in a battle of crossbowmen against shield infantry in Shield Wall, men who hold a shield in the wall do not lose morale to suppressing fire while wounds still land; a detached man or an unshielded man in the same formation still takes suppressing fire, and melee demoralize still shakes men in a Shield Wall."
+
+[[human]]
+claim = "#1719: the player bleeds, is poisoned, is dented and has his mount slowed: the effect bar above the round health display shows one row for each, with its mark, strength and seconds, the message log says it once, and with nothing on him no bar is drawn. A wound takes less at an easier setting for the damage the player receives."
+
+[[human]]
+claim = "#1719: the numbers of 2026-12-03 in the Role hover: dale_longbowman shows armour piercing 18%, reload 6%, range 12% and a puncture of 0.38, 6 and 0.75; an unmarked Archer reload 12%; an unmarked Hybrid Archer armour piercing 3%, reload 4% and melee might 10%; a crossbowman the dents 4%, 8 and 12%."
+
+[[human]]
+claim = "#1722: with a couched lance or a braced spear in the hand, its icon stands beside the effect bar and covers none of it; a new effect writes one line in the message log, at most once in 10 seconds."
+
+[[human]]
+claim = "#1722: a friend or an enemy at the crosshair within 10 m shows his role and up to four marks under his name, and a man in a town, the arena or a tournament his role alone; the plate covers no action line."
+
+[[human]]
+claim = "#1722: the marker above a company, its order card and the Seat of Seeing's standards and cards show the role picture when at least half of the living men share a role, and at most three marks; both follow the losses."
+
+[[human]]
+claim = "#1722: the troop page names each mark in its hover text, and a click on the marks of a troop tree card opens that troop, as a click beside them does."
+
+[[human]]
+claim = "#1722: in a battle of 1,000 men the kill feed keeps at most ten rows and ends in the top third of the screen."
+
+[[human]]
+claim = "#1719: co-op session with two players: verify puncture health payments and the Shield Wall suppression gate on each peer's owned soldiers."

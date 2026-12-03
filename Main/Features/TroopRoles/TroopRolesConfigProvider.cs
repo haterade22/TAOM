@@ -85,7 +85,7 @@ public class TroopRolesConfigProvider : ITroopRolesConfigProvider
         foreach (var row in Rows(hand, "weights", config))
         {
             if (!TroopRoleNames.TryWeight(row.Name, out var weight))
-                Skip(config, "weights", row.Name, "not a weight (light, medium or heavy)");
+                Skip(config, "weights", row.Name, "not a weight (light, medium, heavy, extra_heavy or colossal)");
             else if (ReadRow(row.Name, row.Value, "weights", config, out var conditionals) is { } set)
             {
                 config.Weights[weight] = set;
@@ -96,12 +96,14 @@ public class TroopRolesConfigProvider : ITroopRolesConfigProvider
         {
             if (!TroopRoleNames.TryFunction(row.Name, out var function))
                 Skip(config, "functions", row.Name, "not a function");
-            else if (ReadRow(row.Name, row.Value, "functions", config, out var conditionals) is { } set)
+            else if (ReadRow(row.Name, WithoutMember(row.Value, "variants", out var variants), "functions", config, out var conditionals) is { } set)
             {
                 config.Functions[function] = set;
                 Keep(config.FunctionConditionals, function, conditionals);
+                LoadVariants(row.Name, function, variants, config);
             }
         }
+        SpecialtyConfigReader.ReadTiers(hand, config.SpecialtyTiers, (section, name, problem) => Skip(config, section, name, problem));
         foreach (var row in Rows(hand, "cultures", config))
             LoadCulture(row, config);
         foreach (var row in Rows(hand, RacesSection, config))
@@ -126,18 +128,26 @@ public class TroopRolesConfigProvider : ITroopRolesConfigProvider
         ConditionsConfigReader.Read(hand, config.Conditions, (section, name, problem) => Skip(config, section, name, problem));
         BoardConfigReader.Read(hand, config.Board, (section, name, problem) => Skip(config, section, name, problem));
         BaneConfigReader.Read(hand, config.Banes, (section, name, problem) => Skip(config, section, name, problem));
+        AssassinConfigReader.Read(hand, config, (member, traits) => ReadTraits(member, traits, AssassinConfigReader.Section, config),
+            (section, name, problem) => Skip(config, section, name, problem));
+        UniqueTroopsConfigReader.Read(hand, config, (section, name, problem) => Skip(config, section, name, problem));
+        CareerConfigReader.Read(hand, config.Careers, (member, traits) => ReadTraits(member, traits, CareerConfigReader.Section, config),
+            (section, name, problem) => Skip(config, section, name, problem));
+        WarMachineMountReader.Read(hand, config.WarMachineMounts, (section, name, problem) => Skip(config, section, name, problem));
     }
 
     private void LoadCulture(JProperty row, TroopRolesConfig config)
     {
         var withoutBanner = WithoutMember(WithoutConditional(row.Value, out var conditionalToken), "bannerAura", out var bannerToken);
-        var body = WithoutMember(withoutBanner, "sway", out var swayToken);
+        var withoutSway = WithoutMember(withoutBanner, "sway", out var swayToken);
+        var body = WithoutMember(withoutSway, "specialties", out var specialtiesToken);
         if (ReadCulture(body, out var problem) is { } culture)
         {
             config.Cultures[row.Name] = culture;
             Keep(config.CultureConditionals, row.Name, ReadConditionals(conditionalToken, row.Name, "cultures", config, allowFunctions: true));
             LoadSway(row.Name, swayToken, config);
             LoadBannerAura(row.Name, bannerToken, config);
+            LoadSpecialties(row.Name, specialtiesToken, culture, config);
         }
         else
         {
@@ -202,8 +212,61 @@ public class TroopRolesConfigProvider : ITroopRolesConfigProvider
             else if (!TroopRoleNames.TryFunction(functionName, out var function))
                 Skip(config, "troops", row.Name, "function '" + functionName + "' is not a function");
             else
-                config.Troops[row.Name] = new TroopRoleRow(weight, function);
+                config.Troops[row.Name] = new TroopRoleRow(weight, function, ReadVariantNames(body!["variants"], row.Name, function, config));
         }
+    }
+
+    /// <summary>
+    /// A function's variants (#1691): each member that is not a note is a trait row, read as any trait row is. A bad one is skipped, warned and counted by
+    /// <see cref="ReadTraits"/> and the function row stays; a table that is not an object is skipped once.
+    /// </summary>
+    private void LoadVariants(string functionName, TroopRoleFunction function, JToken? token, TroopRolesConfig config)
+    {
+        if (token == null || token.Type == JTokenType.Null)
+            return;
+        if (!(token is JObject table))
+        {
+            Skip(config, "functions", functionName + ".variants", "variants must be an object of trait rows");
+            return;
+        }
+        foreach (var variant in table.Properties())
+        {
+            if (variant.Name.StartsWith("_", StringComparison.Ordinal) || !(ReadTraits(functionName + "." + variant.Name, variant.Value, "functions", config) is { } set))
+                continue;
+            if (!config.FunctionVariants.TryGetValue(function, out var byName))
+                config.FunctionVariants[function] = byName = new Dictionary<string, TraitSet>(StringComparer.Ordinal);
+            byName[variant.Name] = set;
+        }
+    }
+
+    /// <summary>
+    /// The variant names of one generated row. A name the function's table does not hold, a name that stands twice (its traits would add twice), and a value that is no string, is skipped
+    /// with one warning and left out; the troop keeps his role, so a stale file strips nothing else. The hand file is read first, so the table is there.
+    /// </summary>
+    private List<string> ReadVariantNames(JToken? token, string troopId, TroopRoleFunction function, TroopRolesConfig config)
+    {
+        var names = new List<string>();
+        if (token == null || token.Type == JTokenType.Null)
+            return names;
+        if (!(token is JArray items))
+        {
+            Skip(config, "troops", troopId, "variants must be an array of names");
+            return names;
+        }
+        config.FunctionVariants.TryGetValue(function, out var known);
+        foreach (var item in items)
+        {
+            var name = item.Type == JTokenType.String ? (string?)item : null;
+            if (name == null)
+                Skip(config, "troops", troopId, "a variant name must be a string");
+            else if (known == null || !known.ContainsKey(name))
+                Skip(config, "troops", troopId, "variant '" + name + "' is not one of the function's variants");
+            else if (names.Contains(name))
+                Skip(config, "troops", troopId, "variant '" + name + "' is named twice");
+            else
+                names.Add(name);
+        }
+        return names;
     }
 
     /// <summary>
@@ -241,6 +304,17 @@ public class TroopRolesConfigProvider : ITroopRolesConfigProvider
             config.Sways[culture] = sway;
         else
             Skip(config, "cultures", culture + ".sway", problem);
+    }
+
+    /// <summary>A culture's specialties (#1670): a bad member is skipped whole with one warning and the culture row stays, as a bad sway block is.</summary>
+    private void LoadSpecialties(string cultureId, JToken? token, CultureRow culture, TroopRolesConfig config)
+    {
+        if (token == null || token.Type == JTokenType.Null)
+            return;
+        if (SpecialtyConfigReader.Read(token, config.SpecialtyTiers, culture, out var problem) is { } specialties)
+            culture.Specialties = specialties;
+        else
+            Skip(config, "cultures", cultureId + ".specialties", problem);
     }
 
     /// <summary>

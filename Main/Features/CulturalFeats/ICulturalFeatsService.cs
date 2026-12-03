@@ -58,8 +58,8 @@ public interface ICulturalFeatsService
     void ApplyConstructionSpeedFeats(ICultureFeatAdapter? culture, ref ExplainedNumber result);
 
     // ── VillageProduction ──────────────────────────────────────────────
-    /// <summary>Applies Erebor production + Gundabad/Mordor grain-production factors.</summary>
-    void ApplyVillageProductionFeats(ICultureFeatAdapter? culture, bool isGrain, ref ExplainedNumber result);
+    /// <summary>Applies the Erebor, Gundabad grain, Gondor food, Rohan horse, Isengard war-goods and Mordor food-and-war production factors.</summary>
+    void ApplyVillageProductionFeats(ICultureFeatAdapter? culture, VillageProductionItemClass itemClass, bool isGrain, ref ExplainedNumber result);
 
     // ── Caravan ────────────────────────────────────────────────────────
     /// <summary>Applies the Umbar cheaper-caravans factor to a base cost. Rounds to int via MathF.Round-equivalent banker rounding semantics matching the original model.</summary>
@@ -76,6 +76,14 @@ public interface ICulturalFeatsService
     // ── PartySize ──────────────────────────────────────────────────────
     /// <summary>Applies Mordor/Gundabad/Dol Guldur/Isengard/Gondor + Dunland/Rhun/Harad party-size factors.</summary>
     void ApplyPartySizeFeats(ICultureFeatAdapter? culture, ref ExplainedNumber result);
+
+    void ApplyGarrisonLimitFeats(ICultureFeatAdapter? culture, ref ExplainedNumber result);
+
+    void ApplyGarrisonFoodFeats(ICultureFeatAdapter? culture, bool upkeepFree, int garrisonMen, int menPerFood, ref ExplainedNumber result);
+
+    float GarrisonMusterBonus(ICultureFeatAdapter? culture);
+
+    float StrongholdBonus(ICultureFeatAdapter? culture);
 
     // ── VolunteerRespawn ──────────────────────────────────────────────
     /// <summary>Applies Dunland/Gundabad/Dol Guldur/Mordor village volunteer-respawn-rate factors. Called once per notable per daily tick — caller must clamp to [0,1] (probability semantics).</summary>

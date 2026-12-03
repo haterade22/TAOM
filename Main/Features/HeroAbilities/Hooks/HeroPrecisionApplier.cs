@@ -6,7 +6,7 @@ namespace TAOM.Features.HeroAbilities.Hooks;
 /// The zero-aim-error pass of a ranged hero kit (#1361, decision R6: "never misses" is zero aim error, no homing arrow).
 /// These are the ten properties the engine's stat models write for aim error (AgentStatCalculateModel.cs:170, 198,
 /// 220-223, 235; CustomBattleAgentStatCalculateModel.cs:235-309, 359). Native reads them; no managed reader exists in the
-/// decompiled set. Zeroing AiShooterError alone is not enough (RaceAbilityStatApplier.cs:34 touches only that one).
+/// decompiled set. Zeroing AiShooterError alone is not enough (RaceAbilityStatApplier.cs:34-35 touches only the two AI errors).
 /// </summary>
 internal static class HeroPrecisionApplier
 {

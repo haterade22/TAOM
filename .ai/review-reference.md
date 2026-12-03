@@ -20,8 +20,12 @@ Historical model names, patch counts and review totals are context, not live fac
 ### Severity Ratings
 - **CRITICAL**: ADR-007 (sealed type in service; a protected-virtual boundary seam that meets ADR-007 "Exceptions" is not one), ADR-002 (fat entry point), Harmony target method does not exist in the installed engine (the version pinned in `.claude/pinned-game-version.txt`)
 - **HIGH**: Missing test coverage for service, incorrect base class for GameModel, XSLT dropping vanilla attributes
-- **MEDIUM**: Performance issue in hot path, missing IoC registration, interface not segregated
-- **LOW**: Style violation, missing comment explaining non-obvious behavior
+- **MEDIUM**: missing IoC registration, interface not segregated, a fault in an edge case that can be reached
+- **LOW**: style violation, a comment outside the keep-list of ADR-009
+- **By effect, whatever the rule:** a crash, a hang, save damage or a server that does not start is CRITICAL; wrong
+  behaviour that a player or a co-op session meets, and a feature that silently does nothing, is HIGH
+- **Runtime cost** (frame time, one long frame, load, memory): the bands and the "In review" table of
+  [perf-method.md](../docs/ai-includes/perf-method.md) section 8
 
 ### Evidence Calibration Rule
 A HIGH or CRITICAL names the caller or path that makes the fault visible to a player. When an outer handler or a guard contains the fault (an exception that `ScreenFaultLog.Run` catches, a null that the adapter rejects), quote that line and rate the finding one level lower.
@@ -284,8 +288,9 @@ States that look like defects and are not. A reviewer that lacks one reports it 
 language-row item below: 6 of 6 blind runs on 2026-11-28). Add a line whenever a cross-examination
 refutes a finding that can come back.
 
-- `LanguageFileCoverageTests.EveryLanguage_DeclaresARowForEveryEnglishKey` red for the change's own new keys, and no rows for them under `Languages/<LANG>/`: the translation files are the project lead's and feature work must not seed them (`.claude/skills/localize/SKILL.md`). The duty a change does have is its keys in `docs/localization/translation-backlog.md`: report a miss there.
+- `LanguageFileCoverageTests.EveryLanguage_DeclaresARowForEveryEnglishKey` red for the change's own new keys: a defect. The change seeds an English row for each of its keys in the 12 language files with `translate_with_claude.py --sync-ids --seed-only` (`.claude/skills/localize/SKILL.md`, Mike 2026-12-02) and lists them in `docs/localization/translation-backlog.md`. A translated row, the cache, overrides, stubs and manifests stay the project lead's: report any change to them.
 - A feature without a `tools/ingame_checks/<issue>.toml` manifest when it has no issue number and `0.toml` is another feature's draft: only one draft can exist at a time (`docs/features/ingame-verdicts.md`). Whether such a feature still owes `IOutcomeLog` lines is undecided (two reviewers each way, 2026-11-28): report it as a question for the maintainer.
+- Khand (`battania`) lords and level 3 patrols fielding Rhûn troops: Khand binds `kingdom_hero_party_rhun_template` and `patrol_party_rhun_template_level_3` on purpose (`spcultures.xslt`, "the established sharing target for Khand"), and no Rhûn clan uses that template, because all 19 bind their own `kingdom_hero_party_rhun_khuzait_N_template`. A troop meant for Rhûn lords goes in a clan template; one in the shared template reaches Khand only.
 
 ### When reviewing `.claude/` harness changes (not C# features)
 - Check whether claims about Claude Code's load semantics are verified — official docs at https://code.claude.com/docs/en/skills and /docs/en/hooks and /docs/en/memory are authoritative.
@@ -402,8 +407,9 @@ The rules are in [test-workflow.md](../.claude/rules/test-workflow.md) and [test
 
 ## Harmony Patch Categories (Known Intentional Patches)
 
-Every category registered in `Main/SubModule.cs` is an intentional patch: do not flag one as an
-unauthorized modification. The list, with feature, target, status and history, is
+Every category that a feature module declares (`PatchCategories`) or `Main/SubModule.cs` applies is an
+intentional patch: do not flag one as an unauthorized modification. `PatchCategoryApplicationTests` proves that
+each patch class is applied. The list, with feature, target, status and history, is
 [harmony-patch-registry.md](../docs/reference/harmony-patch-registry.md); grep the category there.
 Any postfix with `MovementOrder` in its signature must go in its feature's own deferred
 `Patch_MissionTime_<Feature>` category (today `SmartCavalryAI`, `CompanionTactics` and `MarshalsWord`).

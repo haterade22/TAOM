@@ -3,23 +3,11 @@ namespace TAOM.Features.ArmyTargeting;
 /// <summary>
 /// Primitives extracted from the sealed TaleWorlds types at the <c>TaomTargetScoreModel</c>
 /// boundary, so the scoring policy can live in a service with no engine dependency.
-///
-/// <para>It carries no distance. TAOM's score has no metric distance term: vanilla's own besieger
-/// factor already ramps 10.0 to 0.9 across five town gaps and hard-zeroes non-adjacent targets, so
-/// a second falloff bought 0.283 gaps of crossover movement for an adapter on the hot path and a
-/// cohesion-disband hazard. Distance now enters only through Patch22's border-rescue gate.</para>
 /// </summary>
 public sealed class TargetScoreContext
 {
-    /// <summary>Value returned by <c>base.GetTargetScoreForFaction</c>. May be NaN if engine state is corrupt.</summary>
+    /// <summary>The engine's target score, or the target ladder's while it is on. May be NaN if engine state is corrupt.</summary>
     public float BaseScore { get; set; }
-
-    /// <summary>
-    /// The ourStrength value to hand to vanilla, already carrying the faction aggression inflation
-    /// that bypasses vanilla's 2x-defender siege gate. Precomputed by the context factory so the
-    /// model body stays a straight-line boundary conversion.
-    /// </summary>
-    public float EffectiveStrength { get; set; }
 
     /// <summary>Mission classification, mapped from <c>Army.ArmyTypes</c>.</summary>
     public ArmyTargetingMission Mission { get; set; }
@@ -39,4 +27,26 @@ public sealed class TargetScoreContext
 
     /// <summary><c>Settlement.StringId</c> of the army's current commitment, or null.</summary>
     public string CommittedTargetId { get; set; }
+
+    /// <summary>
+    /// True when the army's own kingdom has a fortification under hostile siege within the engine's
+    /// 8.02-day defender cutoff (<c>AiMilitaryBehavior.GetDistanceScoreForDefending</c>). Never set while
+    /// the party assaults the target: an army on the walls stays there.
+    /// </summary>
+    public bool HasReachableHomeSiege { get; set; }
+
+    /// <summary>
+    /// True when the candidate settlement is a fortification (castle or town) currently under siege by
+    /// a faction at war with the evaluating party's faction.
+    /// </summary>
+    public bool IsTargetBesiegedFortification { get; set; }
+
+    /// <summary>True when <see cref="BaseScore"/> already holds the ladder's defend rung.</summary>
+    public bool HasLadderScore { get; set; }
+
+    /// <summary>
+    /// Distance in town gaps from the target settlement to the closest qualifying non-besieging enemy
+    /// army of the target's map faction, or <see cref="float.PositiveInfinity"/> when none qualifies.
+    /// </summary>
+    public float NearestReliefThreatInTownGaps { get; set; } = float.PositiveInfinity;
 }
