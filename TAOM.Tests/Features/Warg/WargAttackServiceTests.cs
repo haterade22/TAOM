@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
+using System.Reflection;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NSubstitute;
 using TAOM.Adapters;
@@ -9,6 +11,7 @@ using TAOM.Features.Warg;
 using TaleWorlds.Core;
 using TaleWorlds.Library;
 using TaleWorlds.MountAndBlade;
+using TAOM.Tests.Migration;
 
 // Phase 9b — Warg ADR-007 refactor (closes #178):
 //
@@ -261,6 +264,75 @@ public class WargAttackServiceTests
         _sut.HandleWargTargetHit(attacker, target, 0);
 
         target.Received(1).GetBaseArmorEffectivenessForBodyPart(BoneBodyPartType.Chest);
+    }
+
+    // The trial's warg battle counts the bites of a window from these two counters (#1717): one for each bite the tree starts and one for
+    // each bite that passes the guards and works out its damage.
+
+    [TestMethod]
+    public void HandleWargTargetHit_LooseMountOfTheOtherSide_CountsOneLandedBite()
+    {
+        var attacker = Substitute.For<IAgentAdapter>();
+        var attackerRider = Substitute.For<IAgentAdapter>();
+        attacker.RiderAgent.Returns(attackerRider);
+        var target = LooseMount();
+        target.HasKnownSide.Returns(true);
+        attackerRider.IsSameTeam(target).Returns(false);
+        long before = WargBiteCounts.Landed;
+
+        _sut.HandleWargTargetHit(attacker, target, 0);
+
+        Assert.AreEqual(before + 1, WargBiteCounts.Landed);
+    }
+
+    [TestMethod]
+    public void HandleWargTargetHit_TargetsTheGuardsRefuse_CountNoLandedBite()
+    {
+        var attacker = Substitute.For<IAgentAdapter>();
+        var inactive = Substitute.For<IAgentAdapter>();
+        inactive.IsActive().Returns(false);
+        var killed = Substitute.For<IAgentAdapter>();
+        killed.IsActive().Returns(true);
+        killed.IsFadingOut().Returns(false);
+        killed.State.Returns(AgentState.Killed);
+        long before = WargBiteCounts.Landed;
+
+        _sut.HandleWargTargetHit(attacker, target: null, boneId: 0);
+        _sut.HandleWargTargetHit(attacker, inactive, 0);
+        _sut.HandleWargTargetHit(attacker, killed, 0);
+        _sut.HandleWargTargetHit(attacker: null, target: LooseMount(), boneId: 0);
+
+        Assert.AreEqual(before, WargBiteCounts.Landed);
+    }
+
+    [TestMethod]
+    public void WargAttack_NullOrInactiveWarg_CountsNoStartedBite()
+    {
+        var inactive = Substitute.For<IAgentAdapter>();
+        inactive.IsActive().Returns(false);
+        long before = WargBiteCounts.Started;
+
+        _sut.WargAttack(null);
+        _sut.WargAttack(inactive);
+
+        Assert.AreEqual(before, WargBiteCounts.Started);
+    }
+
+    [TestMethod]
+    public void WargAttack_CallsCountStartedOnceAfterTheActiveGuardAndBeforeCustomAttack()
+    {
+        MethodInfo method = typeof(WargAttackService).GetMethod(nameof(WargAttackService.WargAttack))!;
+        byte[] il = method.GetMethodBody()!.GetILAsByteArray()!;
+        List<MethodBase> calls = IlCallScanner.ExtractCalledMethods(method, il).ToList();
+
+        int isActive = calls.FindIndex(m => m.DeclaringType == typeof(IAgentAdapter) && m.Name == nameof(IAgentAdapter.IsActive));
+        int countStarted = calls.FindIndex(m => m.DeclaringType == typeof(WargBiteCounts) && m.Name == nameof(WargBiteCounts.CountStarted));
+        int customAttack = calls.FindIndex(m => m.DeclaringType == typeof(IAgentAdapter) && m.Name == nameof(IAgentAdapter.CustomAttack));
+        int countStartedCalls = calls.Count(m => m.DeclaringType == typeof(WargBiteCounts) && m.Name == nameof(WargBiteCounts.CountStarted));
+
+        Assert.AreEqual(1, countStartedCalls, "WargAttack must call WargBiteCounts.CountStarted exactly once");
+        Assert.IsTrue(isActive >= 0 && countStarted > isActive && customAttack > countStarted,
+            $"expected IsActive ({isActive}) < CountStarted ({countStarted}) < CustomAttack ({customAttack})");
     }
 
     [TestMethod]

@@ -1,18 +1,21 @@
 using System.Collections.Generic;
 using System.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using NSubstitute;
+using TAOM.Core.Logging;
 using TAOM.Features.Realms;
 using TAOM.Features.Realms.Domain.Config;
 using TAOM.Features.Realms.Domain.Ledger;
 using TAOM.Features.Realms.Domain.Services;
 using TAOM.Features.Realms.Domain.Titles;
 using TAOM.Features.Realms.Hooks;
+using TAOM.Tests.Infrastructure;
 
 namespace TAOM.Tests.Features.Realms;
 
 /// <summary>
-/// What keeps the weekly AI sweep (titles formed, claims pressed and bought) from freezing the map: the shortcuts give
-/// the same answers as the long way round.
+/// What keeps the daily AI claim sweep (titles formed, claims pressed and bought, each clan on its own weekday) and the
+/// weekly sweep from freezing the map: the shortcuts give the same answers as the long way round.
 /// </summary>
 [TestClass]
 public class WeeklySweepTests
@@ -185,5 +188,281 @@ public class WeeklySweepTests
         var owners = PartyNames.OwnersAffectedBy(events);
 
         CollectionAssert.AreEquivalent(new[] { "lord_b", "king_n", "lord_c", "heir", "duke" }, owners.ToList());
+    }
+
+    // The AI claims on each clan's own day of the week (#1715)
+
+    private sealed class FakeSweepWorld : ISweepWorld
+    {
+        public int Begins { get; private set; }
+        public int Ends { get; private set; }
+        public void BeginSweep() => Begins++;
+        public void EndSweep() => Ends++;
+    }
+
+    private static List<string> ClanIds(int count, string prefix = "clan")
+    {
+        var cultures = new[] { "empire", "sturgia", "aserai", "vlandia", "khuzait", "battania" };
+        return Enumerable.Range(1, count).Select(i => $"{prefix}_{cultures[i % cultures.Length]}_{i}").ToList();
+    }
+
+    private static List<TitleEvent> AskDay(FakeSweepWorld world, IEnumerable<string> clans, int day, List<string> asked,
+        System.Func<string, bool>? eligible = null, System.Func<string, IEnumerable<TitleEvent>>? ask = null)
+    {
+        return ClaimSchedule.Run(world, clans, day, 7, id => id, eligible ?? (_ => true), ask ?? (id =>
+        {
+            asked.Add(id);
+            return new[] { new TitleEvent(TitleEventKind.ClaimGained, TitleEventReason.Purchase, "c_" + id, id, null) };
+        }), out _);
+    }
+
+    [TestMethod]
+    public void IsDue_ThreeHundredClans_EachAskedExactlyOnceOverAnySevenDaysInARow()
+    {
+        var ids = ClanIds(300);
+
+        for (var start = 7; start < 80; start++)
+            foreach (var id in ids)
+                Assert.AreEqual(1, Enumerable.Range(start, 7).Count(day => ClaimSchedule.IsDue(id, day, 7)), $"{id} from day {start}");
+    }
+
+    [TestMethod]
+    public void Run_ThreeHundredClans_EachAskedExactlyOnceOverAnySevenDaysInARow()
+    {
+        var ids = ClanIds(300);
+        var world = new FakeSweepWorld();
+
+        foreach (var start in new[] { 7, 8, 13, 14, 45 })
+        {
+            var asked = new List<string>();
+            for (var day = start; day < start + 7; day++)
+                AskDay(world, ids, day, asked);
+
+            Assert.AreEqual(300, asked.Count, $"from day {start}");
+            CollectionAssert.AreEquivalent(ids, asked, $"from day {start}");
+        }
+    }
+
+    [TestMethod]
+    public void IsDue_AClanBornOnAnyDay_IsAskedWithinSevenDays()
+    {
+        foreach (var id in ClanIds(60, "clan_new"))
+            for (var born = 7; born < 40; born++)
+            {
+                var firstDay = Enumerable.Range(born, 7).Where(day => ClaimSchedule.IsDue(id, day, 7)).Cast<int?>().FirstOrDefault();
+                Assert.IsNotNull(firstDay, $"{id} born on day {born}");
+            }
+    }
+
+    [TestMethod]
+    public void IsDue_BeforeTheFirstWeekIsOver_NobodyIsAsked()
+    {
+        var ids = ClanIds(300);
+        var world = new FakeSweepWorld();
+        var asked = new List<string>();
+
+        for (var day = 0; day < 7; day++)
+            AskDay(world, ids, day, asked);
+
+        Assert.AreEqual(0, asked.Count);
+        Assert.AreEqual(0, world.Begins, "a day with nobody due builds no sweep table");
+        Assert.IsTrue(ids.Any(id => ClaimSchedule.IsDue(id, 7, 7)), "day 7 is the first day of claims");
+    }
+
+    [TestMethod]
+    public void Run_ThreeHundredClansOverDaysSevenToThirteen_SpreadWithEachClanOnItsOwnDayAndNoDayAboveAFifth()
+    {
+        var ids = ClanIds(300);
+        var world = new FakeSweepWorld();
+        var perDay = new Dictionary<int, int>();
+        var dayAsked = new Dictionary<string, int>();
+
+        for (var day = 7; day <= 13; day++)
+        {
+            var askedToday = new List<string>();
+            AskDay(world, ids, day, askedToday);
+            perDay[day] = askedToday.Count;
+            foreach (var id in askedToday)
+            {
+                Assert.AreEqual(ClaimSchedule.DayOf(id, 7), day % 7, $"{id} on day {day}");
+                Assert.IsFalse(dayAsked.ContainsKey(id), $"{id} asked on two days");
+                dayAsked[id] = day;
+            }
+        }
+
+        Assert.AreEqual(300, dayAsked.Count);
+        Assert.IsTrue(perDay.Values.All(n => n > 0 && n <= 300 / 5),
+            "a day with a bigger share keeps the frame long: " + string.Join(",", perDay.OrderBy(p => p.Key).Select(p => p.Value)));
+    }
+
+    [TestMethod]
+    [DataRow(0)]
+    [DataRow(-7)]
+    public void IsDue_AWeekWithNoDays_AsksNobody(int daysInWeek)
+    {
+        Assert.IsFalse(ClaimSchedule.IsDue("clan_empire_1", 70, daysInWeek));
+    }
+
+    [TestMethod]
+    public void Run_ADayWithClansDue_BeginsAndEndsOneSweepAndReportsTheEventsInClanOrder()
+    {
+        var ids = ClanIds(300);
+        var world = new FakeSweepWorld();
+        var asked = new List<string>();
+
+        var events = AskDay(world, ids, 9, asked);
+
+        Assert.IsTrue(asked.Count > 0);
+        Assert.AreEqual(1, world.Begins);
+        Assert.AreEqual(1, world.Ends);
+        CollectionAssert.AreEqual(asked, events.Select(e => e.HeroId).ToList());
+        CollectionAssert.AreEqual(ids.Where(id => ClaimSchedule.IsDue(id, 9, 7)).ToList(), asked);
+    }
+
+    [TestMethod]
+    public void Run_AClansClaimThrows_TheSweepStillEndsAndTheErrorGoesOn()
+    {
+        var ids = ClanIds(300);
+        var world = new FakeSweepWorld();
+        var asked = new List<string>();
+
+        Assert.ThrowsException<System.InvalidOperationException>(() =>
+            AskDay(world, ids, 9, asked, ask: id =>
+            {
+                asked.Add(id);
+                throw new System.InvalidOperationException(id);
+            }));
+
+        Assert.AreEqual(1, asked.Count, "the day stops at the clan that threw, as the weekly sweep did");
+        Assert.AreEqual(1, world.Begins);
+        Assert.AreEqual(world.Begins, world.Ends);
+    }
+
+    [TestMethod]
+    public void Run_NoDueClanCanClaim_BeginsNoSweep()
+    {
+        var world = new FakeSweepWorld();
+        var asked = new List<string>();
+
+        var events = AskDay(world, ClanIds(300), 9, asked, eligible: _ => false);
+
+        Assert.AreEqual(0, events.Count);
+        Assert.AreEqual(0, asked.Count);
+        Assert.AreEqual(0, world.Begins);
+        Assert.AreEqual(0, world.Ends);
+    }
+
+    [TestMethod]
+    public void Run_ReportsHowManyClansWereAsked()
+    {
+        var ids = ClanIds(300);
+        var due = ids.Where(id => ClaimSchedule.IsDue(id, 10, 7)).ToList();
+        var eligible = new HashSet<string>(due.Where((_, i) => i % 2 == 0));
+        var called = new List<string>();
+
+        ClaimSchedule.Run(new FakeSweepWorld(), ids, 10, 7, id => id, eligible.Contains, id =>
+        {
+            called.Add(id);
+            return new List<TitleEvent>();
+        }, out var asked);
+
+        Assert.IsTrue(eligible.Count > 0 && eligible.Count < due.Count, "need both eligible and ineligible due clans");
+        Assert.AreEqual(eligible.Count, asked);
+        CollectionAssert.AreEqual(due.Where(eligible.Contains).ToList(), called);
+    }
+
+    [TestMethod]
+    [DataRow(0L)]
+    [DataRow(19L)]
+    [DataRow(20L)]
+    public void RecordDay_AtOrBelowTwentyMs_PassesWithDayKeyAndCounts(long elapsedMs)
+    {
+        var outcomes = Substitute.For<IOutcomeLog>();
+
+        ClaimSchedule.RecordDay(outcomes, 7, 31, elapsedMs, 2);
+
+        outcomes.Received(1).Pass(ClaimSchedule.DailyCheckId, "7", $"day=7 clans=31 ms={elapsedMs} events=2");
+        outcomes.DidNotReceiveWithAnyArgs().Fail(default!, default!, default!);
+    }
+
+    [TestMethod]
+    [DataRow(21L)]
+    [DataRow(35L)]
+    public void RecordDay_AboveTwentyMs_FailsWithDayKeyAndCounts(long elapsedMs)
+    {
+        var outcomes = Substitute.For<IOutcomeLog>();
+
+        ClaimSchedule.RecordDay(outcomes, 12, 26, elapsedMs, 0);
+
+        outcomes.Received(1).Fail(ClaimSchedule.DailyCheckId, "12", $"day=12 clans=26 ms={elapsedMs} events=0");
+        outcomes.DidNotReceiveWithAnyArgs().Pass(default!, default!, default!);
+    }
+
+    [TestMethod]
+    public void RecordDay_WithNullOutcomes_DoesNothing()
+    {
+        ClaimSchedule.RecordDay(null, 7, 31, 5, 1);
+    }
+
+    // Where the claims are called from
+
+    private static string Body(string file, string signature)
+    {
+        var src = RepoPaths.ReadSource(file, stripComments: true);
+        var body = System.Text.RegularExpressions.Regex.Match(src, System.Text.RegularExpressions.Regex.Escape(signature) + @"[\s\S]*?\r?\n    \}").Value;
+        Assert.IsTrue(body.Length > 0, signature + " not found");
+        return body;
+    }
+
+    [TestMethod]
+    public void OnWeeklyTick_RunsConsequencesAndOfficesInOneSweepAndNoClaims()
+    {
+        var body = Body("Main/Features/Realms/RealmsCampaign.cs", "private void OnWeeklyTick()");
+
+        StringAssert.Matches(body, new System.Text.RegularExpressions.Regex(
+            @"BeginSweep\(\);\s*try\s*\{[\s\S]*WeeklyConsequences\(\);[\s\S]*WeeklyOffices\(\);[\s\S]*\}\s*finally\s*\{\s*_claimWorld\.EndSweep\(\);"));
+        Assert.IsFalse(body.Contains("AiClaims"), "the claims are daily");
+    }
+
+    [TestMethod]
+    public void OnDailyTick_RunsTheAiClaimsAfterTheAuthorityCheck()
+    {
+        var body = Body("Main/Features/Realms/RealmsCampaign.cs", "private void OnDailyTick()");
+
+        StringAssert.Matches(body, new System.Text.RegularExpressions.Regex(@"!_isAuthority\(\)\)\s*return;[\s\S]*DailyAiClaims\(\);"));
+    }
+
+    [TestMethod]
+    public void OnSessionLaunched_BuildsTheNeighbourTableOnTheAuthorityWhenEnabled()
+    {
+        var body = Body("Main/Features/Realms/RealmsCampaign.cs", "private void OnSessionLaunched()");
+
+        StringAssert.Matches(body, new System.Text.RegularExpressions.Regex(@"if \(!IsDisabled && _isAuthority\(\)\)\s*_ = Neighbors;"));
+    }
+
+    [TestMethod]
+    public void DailyAiClaims_ChecksBothTogglesRunsTheScheduleAndRecordsTheDay()
+    {
+        var body = Body("Main/Features/Realms/RealmsCampaign.Claims.cs", "private void DailyAiClaims()");
+
+        StringAssert.Matches(body, new System.Text.RegularExpressions.Regex(
+            @"!config\.AiEnabled\s*\|\|\s*!_settings\.AiClaims[\s\S]*TryFloorElapsedDays\([\s\S]*CampaignStartTime\.ElapsedDaysUntilNow,\s*out var day\)\)\s*return;"));
+        StringAssert.Matches(body, new System.Text.RegularExpressions.Regex(
+            @"ClaimSchedule\.Run\(_claimWorld,\s*Clan\.All\.ToList\(\),\s*day,\s*CampaignTime\.DaysInWeek,[\s\S]*IsAiClaimant,[\s\S]*AiClaimsOf\([\s\S]*out var asked\);"));
+        StringAssert.Matches(body, new System.Text.RegularExpressions.Regex(
+            @"if \(asked == 0\)\s*return;\s*Report\(events, everyParty: false\);\s*ClaimSchedule\.RecordDay\(_outcomes,\s*day,\s*asked,\s*clock\.ElapsedMilliseconds,\s*events\.Count\);"));
+        Assert.IsFalse(body.Contains("Debug.Print"), "the outcome line carries the daily timing");
+    }
+
+    [TestMethod]
+    public void RealmsModule_WiresOutcomeLogIntoRealmsCampaign()
+    {
+        var module = RepoPaths.ReadSource("Main/Features/Realms/RealmsModule.cs", stripComments: true);
+        var behavior = RepoPaths.ReadSource("Main/Features/Realms/RealmsCampaignBehavior.cs", stripComments: true);
+
+        StringAssert.Matches(module, new System.Text.RegularExpressions.Regex(
+            @"new RealmsCampaignBehavior\([\s\S]*r\.Resolve<IOutcomeLog>\(\)\s*\)"));
+        StringAssert.Matches(behavior, new System.Text.RegularExpressions.Regex(
+            @"IOutcomeLog\?\s+outcomes\s*=\s*null\)\s*=>\s*Realms\s*=\s*new RealmsCampaign\([\s\S]*,\s*outcomes\);"));
     }
 }

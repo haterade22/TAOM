@@ -138,11 +138,12 @@ public static class TickProfileLines
         StatusTag + " memory status read failed, memLoad and availPhysMB fall back to na";
 
     /// <summary>One line per MCM knob whose raw value the settings provider replaced with its default
-    /// (a hand-edited settings file; the MCM page clamps its own input). Empty when both were used as read.</summary>
-    public static IReadOnlyList<string> SettingFallbackLines(int rawTopN, int topN, int rawHitchMs, double hitchMs)
+    /// (a hand-edited settings file; the MCM page clamps its own input). Empty when both were used as read.
+    /// A top-N number that the command trial forced is no line.</summary>
+    public static IReadOnlyList<string> SettingFallbackLines(int rawTopN, int topN, int rawHitchMs, double hitchMs, bool topNForcedByTrial = false)
     {
         var lines = new List<string>(2);
-        if (rawTopN != topN)
+        if (!topNForcedByTrial && rawTopN != topN)
             lines.Add(string.Format(CultureInfo.InvariantCulture,
                 "{0} MCM 'Tick Profiler Top Behaviours' reads {1}, out of range, so {2} is used", StatusTag, rawTopN, topN));
         if (rawHitchMs != hitchMs)

@@ -3007,6 +3007,14 @@ The story attack (#1409) made the player's team the wave, with the rule that the
 
 **Source:** [rca-role-effects-control-2026-12-02.md](../rca-role-effects-control-2026-12-02.md) F1 and F2; a repeat of "An A/B instrument is wired and tested in the OFF arm first", now held by `ThousandTrialRulesTests.TheLine_SaysWhetherTheEffectsWereOn_SoAControlThatWasNoneIsSeen`.
 
+### A test battle without beasts among many soldiers does not prove that TAOM's tick is small (#1717, 2026-12-03)
+
+**Why missed:** two sides of a performance debate took over the sentence "TAOM's own battle code is 0.4 ms a frame". It was measured in battles of 1,000 to 1,850 soldiers on a desktop, and no beast stood in them: the steps `roles_thousand` and `roles_full` field none, and the one run of that day with wargs (99 wargs against 99 spiders) held about 200 fighters. A player's log of 20 battles (v1.5.7, TAOM v2.0.42, 1,000 to 2,032 soldiers and mounts) gave another number: the managed mission tick took 7.3 ms of a 19.7 ms frame with 184 wargs and about 1 ms with none, and followed wargs times soldiers with a correlation of 0.89. The cause was plain in the code: each ridden warg runs its tree in every frame, and one decorator listed every agent of 49 cells to answer yes or no. A review of 2026-09-24 had named the scan and left it with "measure first", and the battle that could have measured it had no wargs in it.
+
+**Prevent:** before a test battle stands as proof that a mechanic is cheap, write down what its cost is a product of (creatures times soldiers, hits times targets) and check that the battle holds each factor at the size players reach. Read a player's log when one exists. Quote a number from a battle that lacks a factor with that limit beside it. The battle for creature trees is `python tools/run_command_trial.py --steps warg_full`: 180 wargs among 1,761 soldiers, the tick profiler in its full mode, and one window line every 5 s with the live wargs and the bites.
+
+**Source:** issue #1717; [warg-combat.md](../../features/warg-combat.md) "The warg battle of the command trial" and "The three scans of a ridden warg".
+
 ### A new lever gets its own question in the gate, and the old question is asked with that lever off (#1688, 2026-12-03)
 
 `siege_clock.py --check` scored the day on which a siege ends. The wall lever made the storm end sieges that the food would let last, so a food value that was far too low still passed. After the food got its own question, the next levers had the same hole: a camp of 5 times the defenders and the wall hits were not judged, and a caution that never falls passed.

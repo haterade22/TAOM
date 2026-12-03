@@ -53,6 +53,7 @@ public class WargAttackService : IWargAttackService
             if (target.State != AgentState.Active && target.State != AgentState.Routed)
                 return;
 
+            WargBiteCounts.CountLanded();
             float velocity = attacker.MovementVelocity.Y;
             int armor = target.GetBaseArmorEffectivenessForBodyPart(BoneBodyPartType.Chest);
             int damage = CalculateWargAttackDamage(target, velocity, armor);
@@ -117,6 +118,7 @@ public class WargAttackService : IWargAttackService
         if (warg == null || !warg.IsActive())
             return;
 
+        WargBiteCounts.CountStarted();
         List<sbyte> boneIds;
         float targetDetectionRange = WargConfig.TargetDetectionRange;
         float boneCollisionRadius = 0.3f;

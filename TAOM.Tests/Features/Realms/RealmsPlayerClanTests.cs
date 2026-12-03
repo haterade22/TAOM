@@ -9,7 +9,7 @@ using TaleWorlds.CampaignSystem;
 namespace TAOM.Tests.Features.Realms;
 
 /// <summary>
-/// #1141: the weekly AI claims run on the co-op server, where <c>Clan.PlayerClan</c> and <c>Hero.MainHero</c>
+/// #1141: the daily AI claims run on the co-op server (each clan on its own weekday), where <c>Clan.PlayerClan</c> and <c>Hero.MainHero</c>
 /// are the server's own. A remote player's clan and its leader must still be left to the player, or the server
 /// spends that clan's influence and gold on claims.
 /// </summary>

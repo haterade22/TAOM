@@ -144,6 +144,8 @@ Battle Load Diagnostics MCM page, `Mission Performance` group:
 | `Tick Profiler Top Behaviours` (`TickProfilerTopN`) | 8 (1 to 20) | At each mission start |
 | `Hitch Threshold (ms)` (`HitchThresholdMs`) | 250 (50 to 2000) | At each mission start |
 
+A command trial run that names the step `warg_full` (#1717) reads the profiler toggle, the hitch probe toggle and the list length (20) as on, whatever is saved: `CommandTrialRun.Arm` sets
+`BattleLoadDiagnosticsSettingsProvider.TrialProfile` before the game starts, and `Close` clears it ([warg-combat.md](warg-combat.md)).
 The provider validates both numbers (an out-of-range or non-finite value falls back to the
 default, and a measured mission names each replaced value in one warning) and fails CLOSED to off when MCM is not ready, unlike its siblings, because the toggle
 installs patches. On a dedicated server `Enable Hitch Probe` defaults off unless `taom-server-settings.json` sets it

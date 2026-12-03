@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using TAOM.Core.Domain;
 using TAOM.Features.CultureConversion.GarrisonSwap.Domain;
 
 namespace TAOM.Features.CultureConversion.GarrisonSwap;
@@ -202,24 +203,5 @@ public sealed class TroopCultureMapper : ITroopCultureMapper
     /// stops a reload from looking like a second swap.
     /// </summary>
     private static string Pick(string settlementId, TroopRole role, int tier, IReadOnlyList<string> candidates)
-        => candidates[(int)(StableHash($"{settlementId}|{(int)role}|{tier}") % (uint)candidates.Count)];
-
-    /// <summary>
-    /// FNV-1a 32-bit. Deliberately not <c>string.GetHashCode</c>, which is not guaranteed stable
-    /// across processes or runtimes — a garrison that re-rolled its troops on every game start would
-    /// be a save-visible bug.
-    /// </summary>
-    private static uint StableHash(string value)
-    {
-        unchecked
-        {
-            var hash = 2166136261u;
-            foreach (var c in value)
-            {
-                hash ^= c;
-                hash *= 16777619u;
-            }
-            return hash;
-        }
-    }
+        => candidates[(int)(StableHash.Of($"{settlementId}|{(int)role}|{tier}") % (uint)candidates.Count)];
 }

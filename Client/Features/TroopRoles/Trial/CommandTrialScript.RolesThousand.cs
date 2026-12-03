@@ -23,7 +23,12 @@ internal sealed partial class CommandTrialScript
 
         var now = _host.RealSeconds;
         if (!double.IsNaN(_watchFrameFrom))
-            _watchFrames.Add((float)(now - _watchFrameFrom));
+        {
+            var frame = (float)(now - _watchFrameFrom);
+            _watchFrames.Add(frame);
+            _windowFrames?.Add(frame);
+        }
+
         _watchFrameFrom = now;
     }
 

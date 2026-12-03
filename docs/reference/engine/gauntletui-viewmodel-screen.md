@@ -181,8 +181,8 @@ replacing whole screens (forward-compatible across patches, as long as the bound
   (`ui_partyscreen`, `ui_quest`, `ui_clan`, `ui_kingdom`, `ui_armymanagement`) and says they "are loaded by the screens before
   LoadMovie and unloaded in OnFinalize; vanilla sprites used by Realm prefabs resolve only while those are loaded".
   TAOM's reading, not tested: a TAOM prefab that names a vanilla sprite from a category its screen has not loaded renders
-  blank with no log line. TAOM's own sheets declare `<AlwaysLoad />` (`Main/_Module/GUI/TAOMSpriteData.xml`:6, 14), which is
-  probably why this has not shown.
+  blank with no log line. TAOM's own sheets declare `<AlwaysLoad />`, except `ui_loading` and `ui_taom_bannericons`, whose
+  screens hold them ([gui-sprite-system.md](../../features/gui-sprite-system.md) "Sheets on demand", #1712), which is probably why this has not shown.
 - **Inventory "apply changes" skips `DoneLogicExtrasDelegate`** [yotthani's code comment, `RealmUI/Game/Inventory/InventorySwap.cs`@6265f4a2:17;
   TAOM-verified on v1.5.6]. The delegate runs in one place, `Helpers.InventoryScreenHelper.cs`:167, when `DoneLogic()` succeeds
   on the Done path. `GauntletInventoryScreen.cs`:360-364 implements `IChangeableScreen.ApplyChanges` as

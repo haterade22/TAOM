@@ -11,7 +11,6 @@
     </SpriteCategory>
     <SpriteCategory>
       <Name>ui_loading</Name>
-      <AlwaysLoad />
       <SpriteSheetCount>2</SpriteSheetCount>
       <SpriteSheetSize ID="1" Width="4096" Height="4096" />
       <SpriteSheetSize ID="2" Width="4096" Height="4096" />
@@ -32,7 +31,7 @@
       <SpriteSheetCount>2</SpriteSheetCount>
       <SpriteSheetSize ID="1" Width="4096" Height="4096" />
       <SpriteSheetSize ID="2" Width="4096" Height="1024" />
-    <AlwaysLoad /></SpriteCategory>
+    </SpriteCategory>
     <SpriteCategory>
       <Name>ui_taom_career_system</Name>
       <AlwaysLoad />

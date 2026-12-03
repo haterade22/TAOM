@@ -1,3 +1,4 @@
+using TAOM.Core.Domain;
 using TAOM.Features.Execution;
 
 namespace TAOM.Features.EncounterLines;
@@ -74,29 +75,11 @@ internal static class EncounterBuckets
     }
 
     /// <summary>
-    /// FNV-1a over the UTF-16 code units: the same number for the same id in every process, which
-    /// <see cref="string.GetHashCode()"/> does not promise.
-    /// </summary>
-    internal static uint StableHash(string? value)
-    {
-        unchecked
-        {
-            var hash = 2166136261u;
-            foreach (var c in value ?? string.Empty)
-            {
-                hash ^= c;
-                hash *= 16777619u;
-            }
-            return hash;
-        }
-    }
-
-    /// <summary>
     /// Which of a lord's two surrender demands applies today: true picks the <c>_2</c> row. It alternates from one day
     /// to the next and stays the same for one lord through one day.
     /// </summary>
     internal static bool IsAltLine(string? heroId, int dayOfYear) =>
-        unchecked(StableHash(heroId) + (uint)dayOfYear) % 2u == 1u;
+        unchecked(StableHash.Of(heroId) + (uint)dayOfYear) % 2u == 1u;
 
     private static bool IsKin(string? speakerFamily, string? playerFamily, string? speakerGroup, string? playerGroup)
     {

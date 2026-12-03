@@ -205,6 +205,9 @@ public class ReflectionSiteBindingTests
     // #1545: a half-built themed movie whose Release threw leaves the layer's list here; missing, the layer
     // releases it again at teardown and throws.
     [DataRow("TaleWorlds.Engine.GauntletUI.GauntletLayer", "GauntletLayer", "_movieIdentifiers", "Field", "GauntletLayerLoadMoviePatch.cs:100")]
+    // #1712 (Patch189): the loading window's sprite category, injected as ____sploadingCategory. Missing: the category
+    // does not apply, and the engine loads the two loading sheets (170 MB) by itself and keeps them.
+    [DataRow("TaleWorlds.MountAndBlade.GauntletUI.GauntletDefaultLoadingWindowManager", "GauntletDefaultLoadingWindowManager", "_sploadingCategory", "Field", "Patch189_LoadingPictureLoad.cs:22")]
     // --- LoadTimeStamps (plan 040): the [Lifecycle] listener swap walks MbEvent's private listener records and
     // sets their private Action. Missing: per-handler timing is off for the session, dispatch totals only.
     [DataRow("TaleWorlds.CampaignSystem.MbEvent`1", "MbEvent`1", "_nonSerializedListenerList", "Field", "CampaignListenerAdapter.cs")]

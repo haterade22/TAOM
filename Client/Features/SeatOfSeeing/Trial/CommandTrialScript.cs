@@ -128,6 +128,7 @@ internal sealed partial class CommandTrialScript
         var step = _steps[_index];
         _stepStart = _now;
         _watchFrames = null;
+        _windowFrames = null;
         _running = _handlers[step.Name](this).GetEnumerator();
         _stepBegan?.Invoke(step.Name);
     }

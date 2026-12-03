@@ -1,0 +1,28 @@
+# In-game checks for #1717 (warg scan tick cost), read by tools/ingame_verdict.py.
+# trial-full reads the [SeatTrial] step=warg_full line and the full-mode [TickProfile] line
+# naming BehaviorTreeMissionLogic (docs/features/warg-combat.md, "The warg battle of the command trial (#1717)").
+# Comparing the before and after battles is done with tools/warg_scan_windows.py across the two run logs.
+issue = 1717
+title = "Wargs search the whole crowd in every frame: yes-or-no scans and team masks"
+fixed_in = "d60822b99"   # the commit with the team mask: a battle of an older build has the same lines
+logs = ["taom"]
+
+[[check]]
+id = "taom.warg.trial-full"
+needs = "two runs of python tools/run_command_trial.py --steps warg_full (one on a build before the scan change and one after), then python tools/warg_scan_windows.py <before log> <after log> (docs/features/warg-combat.md, The warg battle of the command trial (#1717))"
+reached = ['\[SeatTrial\] step=warg_full result=(PASS|FAIL)']
+pass = [
+  '\[SeatTrial\] step=warg_full result=PASS',
+  '\[TickProfile\] .*\btop=(?:[^\s,]+,)*BehaviorTreeMissionLogic:',
+]
+fail = [
+  '\[SeatTrial\] step=warg_full result=FAIL',
+  '\] \[ERROR\] \[Warg\]',
+]
+absence = "not-reached"
+
+[[human]]
+claim = "#1717: run two warg_full battles (one before the scan change and one after) and compare them with python tools/warg_scan_windows.py <before log> <after log>: BehaviorTreeMissionLogic falls by 3 ms a frame or more and the bites per minute stay at 75 percent or more (PASS)."
+
+[[human]]
+claim = "#1717: wargs bite as often as before in combat, with no missed bites or warg errors."

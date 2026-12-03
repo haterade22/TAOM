@@ -6210,6 +6210,30 @@ Report `docs/reviews/deep-review-047-fold-safe-twins-2026-11-13.md`; RCA `docs/r
 - **Scope:** the sixth option of `Main/Features/LightenTheHost/`, its setting, texts in 13 languages, pinned counts and documents.
 - **Codex and Grok:** no fault in the code. The hint said too little about "None", the player's own choice had no test, and the test steps never switched the option on. All fixed.
 - **In-game owed:** `tools/ingame_checks/1103.toml`.
+
+## Review (number assigned at merge): title claims on each clan's own day (#1715), tier-1 deep review, Gemini in two runs, Codex blind (2026-12-03)
+
+- **Scope:** `Main/Features/Realms/` (the claims schedule and its session setup), `Main/Core/Domain/StableHash.cs` with its two other callers, tests, documents, `tools/ingame_checks/1715.toml`.
+- **Lenses:** 5 and 2. No HIGH. A clan's weekday comes from its id, so it is the same on each machine and nothing new is saved.
+- **Gemini and Codex:** no HIGH. Fixed: the daily entry point had no test, the check had no machine-readable line, the pass limit contradicted the numbers for the debug build, and five texts still said "weekly".
+- **Not taken:** four more copies of the same text hash in features that this change does not touch, and a guard for a ledger that a newer version wrote.
+- **In-game owed:** `tools/ingame_checks/1715.toml`.
+
+## Review (number assigned at merge): picture sheets on demand (#1712), tier-1 deep review, Gemini in two runs, Codex blind (2026-12-03)
+
+- **Scope:** `SpriteSheetHolds`, its adapter, `Patch189_*`, the career sigil of the battle HUD, the two sprite configuration files, tests and documents.
+- **Lenses:** 5 and 2 in one agent on the first version, and again on the repaired one with a second agent that tried to disprove its finding. No HIGH. MEDIUM: a co-op disconnect on the banner stage kept the old campaign in memory, so a game's end drops every holder now.
+- **Gemini and Codex:** no HIGH. One warning for each category, a check line that says what is loaded, tests on the real path of the loading window. One point was wrong: the engine shows its picture when the patch is missing, as the registry says.
+- **In-game owed:** `tools/ingame_checks/1712.toml`.
+
+## Review (number assigned at merge): the warg searches and the battle warg_full (#1717), tier-1 deep review, Gemini and Codex blind in two rounds (2026-12-03)
+
+- **Scope:** `SpatialGrid.AnyAgentInRadius` with its team mask, `NoEnemyCloseDecorator`, `WargBiteScan`, `AgentAdapter.AttackReach`, the trial step, its profiler settings, `tools/warg_scan_windows.py`, tests and documents.
+- **Lenses:** 5 and 2, one agent each, on the final version. No fault in play, LOW only. The engine does move live agents between teams in missions with ridden wargs; the comment said that it does not. No enemy is hidden by it. One condition guarded a state that no run reaches: taken out.
+- **Gemini and Codex:** no fault in the game code in either round. The comparison tool accepted a battle with a warg error or a lost last window, and a test read a shared equipment line in the wrong order. All fixed.
+- **Taken out here:** a wrapper that added one call for each soldier to the hottest search, from the repair of the builder.
+- **In-game owed:** `tools/ingame_checks/1717.toml`, two battles of `warg_full`.
+
 ## Review (number assigned at merge): the siege storm rule, the AI wall hits and the trait Last Stronghold (#1688), tier-1 deep review in two rounds, most lenses of the second on outside models, one convergence pass (2026-12-03)
 
 - **Scope:** `Main/Features/SiegeClock/`, the lines of three GameModels, `HomelandStronghold` with its trait, data and cards, the siege and army lines of the war ledger with their analyzer, the siege window of the War Chronicle, and `tools/sim/siege_ai/siege_clock.py` with its gate.
