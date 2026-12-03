@@ -2363,6 +2363,18 @@ Applied from `SubModule.cs` in the standard `OnGameInitializationFinished` batch
 
 **Co-op.** `GatedForCoop` in `CoopVetoClassificationTests`: `FinishBeforeEncounter` returns false while `ICoopSessionProvider.IsSessionActive` or `ShouldDeferToHost` holds, so vanilla's encounter runs on every peer. The settlement prefix is void, so it skips nothing. **Tests:** `OrphanedBattleServiceTests` (the rule on every input, skip only when freed, a throwing or declined repair lets vanilla run, the per-event latch, both co-op stand-downs) and `Patch173OrphanedBattleEncounterTests` (the module declares the category, the settlement prefix shares it, both targets resolve with their parameter names).
 
+## Patch186_StuckSave
+
+**Target:** `SaveHandler.SaveTick()` (internal instance, v1.5.7), one void finalizer at `Priority.First`, `Main/Features/StuckSaveGuard/Hooks/Patch186_StuckSave.cs`. Declared by `StuckSaveModule` at `ApplyPhase.GameInit`.
+
+**Why.** `SaveTick` moves to `AwaitingCompletion` before it raises `OnBeforeSave`, builds the metadata and starts the write. When one of those fails, nothing calls `OnSaveCompleted`, `IsSaving` stays true, and `MapState.OnTick` returns before the map handles a click or time (#1695). `MBSaveLoad.SaveGame` swallows an exception from `Game.Save`, so the finalizer also acts when no exception arrives. A faulted write task makes `Game.OnTick` throw on every frame before it clears `_currentActiveSaveData`.
+
+**Behaviour.** `StuckSaveService` ends the request through the engine's own `OnSaveCompleted` with `SaveResult.GeneralFailure`, only when the step is `AwaitingCompletion` and no write is active, or its task faulted or was cancelled. A running or finished write is left alone. PatchShield also puts a finalizer on this method in single player: it swallows the three missing-API types, and every other exception goes on to Patch37. `Priority.First` lets Patch186 see the exception before that.
+
+**Only caller of the target:** `MapState.OnTick`, main thread (searched: the v1.5.7 decompile). The Coop source names no `SaveTick`.
+
+**Tests:** `StuckSavePatchTests` drives the installed `SaveHandler`; its unpatched test fails when the engine fixes the defect, and the patch then goes. Feature doc: [stuck-save-guard.md](../features/stuck-save-guard.md).
+
 ## Patch171_Stamina
 
 **Target:** `private void TaleWorlds.MountAndBlade.View.MissionViews.MissionMainAgentController.ControlTick()` (v1.5.7 `MissionMainAgentController.cs:395`, no overloads), one Postfix class `Patch171_StaminaPlayerInput` in `Client/Features/Stamina/Hooks/` (the target is client-only, ADR-013), category `Patch171_Stamina`, declared by `StaminaModule` at `ApplyPhase.FirstMission`. #1497, 2026-11-19.
