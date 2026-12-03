@@ -977,10 +977,10 @@ def sg_start(day, f, kind="town", by="empire_s", of="empire_w", camp="1800", dfn
             f"camp={camp} def={dfn} men={men} cap={cap} food={food}" + _tail(dstr=dstr, walls=walls))
 
 
-def sg_storm(day, f, days="12.0", camp="1800", dstr="1200", men="400", food="900", walls=None, kind="town",
+def sg_storm(day, f, days="12.0", camp="1800", dstr="1200", men="400", food="900", walls=None, rel=None, kind="town",
              by="empire_s", of="empire_w", cid="c1"):
     return (f"{PFX}[WarLedger] v=1 t=siege cid={cid} day={day} ev=storm f={f} kind={kind} by={by} of={of} "
-            f"days={days} camp={camp} dstr={dstr} men={men} food={food}" + _tail(walls=walls))
+            f"days={days} camp={camp} dstr={dstr} men={men} food={food}" + _tail(walls=walls, rel=rel))
 
 
 def ar_end(day, k="empire_s", reason="CohesionDepleted", n="4", coh="31", infl="-120", f="na", days="na", cid="c1"):
@@ -1066,7 +1066,7 @@ class SiegeParseTests(unittest.TestCase):
 
 class StormAndArmyParseTests(unittest.TestCase):
     def test_the_new_lines_and_keys_parse(self):
-        p = parse([sg_start(1, "a", dstr="1190", walls="0.38"), sg_storm(5, "a", walls="0.00"),
+        p = parse([sg_start(1, "a", dstr="1190", walls="0.38"), sg_storm(5, "a", walls="0.00", rel="1950"),
                    sg_battle(5, "a", walls="0.12"), sg_end(6, "a", walls="na"), ar_end(7, f="a", days="3.5")])
         self.assertEqual((p.ledger_lines, p.malformed), (5, 0))
         c = p.campaigns["c1"]
@@ -1075,7 +1075,7 @@ class StormAndArmyParseTests(unittest.TestCase):
 
     def test_na_is_accepted_for_every_new_value(self):
         p = parse([sg_start(1, "a", dstr="na", walls="na"),
-                   sg_storm(2, "a", days="na", camp="na", dstr="na", men="na", food="na", walls="na", by="na", of="na"),
+                   sg_storm(2, "a", days="na", camp="na", dstr="na", men="na", food="na", walls="na", rel="na", by="na", of="na"),
                    ar_end(3, k="na", reason="na", n="na", coh="na", infl="na", f="na", days="na")])
         self.assertEqual(p.malformed, 0)
 
@@ -1091,6 +1091,14 @@ class StormAndArmyParseTests(unittest.TestCase):
             for line in (sg_start(1, "a", dstr=dstr), sg_storm(1, "a", dstr=dstr)):
                 p = parse([line])
                 self.assertEqual((p.ledger_lines, p.malformed), (1, 1), line)
+
+    def test_rel_present_absent_na_and_malformed(self):
+        p = parse([sg_storm(1, "a", rel="0"), sg_storm(2, "b", rel="1950"), sg_storm(3, "c"), sg_storm(4, "d", rel="na")])
+        self.assertEqual((p.ledger_lines, p.malformed), (4, 0))
+        self.assertEqual([f.get("rel") for _, f in p.campaigns["c1"].sieges], ["0", "1950", None, "na"])
+        for rel in ("-1", "x", "inf", "nan"):
+            p = parse([sg_storm(1, "a", rel=rel)])
+            self.assertEqual((p.ledger_lines, p.malformed), (1, 1), rel)
 
     def test_a_start_without_dstr_or_walls_is_still_valid_but_a_storm_needs_its_own_keys(self):
         self.assertEqual(parse([sg_start(1, "a")]).malformed, 0)
@@ -1129,7 +1137,7 @@ class StormAndArmyParseTests(unittest.TestCase):
         self.assertEqual([(f["reason"], f["infl"], f["f"]) for _, f in c.armies],
                          [("CohesionDepleted", "-120", "town_EW1"), ("ObjectiveFinished", "5", "na")])
         storm = [f for _, f in c.sieges if f["ev"] == "storm"][0]
-        self.assertEqual((storm["dstr"], storm["walls"], storm["days"]), ("1190", "0.38", "42.5"))
+        self.assertEqual((storm["dstr"], storm["walls"], storm["days"], storm["rel"]), ("1190", "0.38", "42.5", "1950"))
 
 
 class StormMetricTests(unittest.TestCase):
@@ -1193,8 +1201,48 @@ class StormMetricTests(unittest.TestCase):
 
     def test_no_storm_gives_none(self):
         s = sieges([sg_start(1, "a"), sg_end(2, "a")])["storms"]
-        self.assertEqual((s["total"], s["low_walls"]), (0, None))
+        self.assertEqual((s["total"], s["low_walls"], s["relief"]), (0, None, None))
         self.assertTrue(all(v is None for v in s["groups"].values()))
+
+    def test_storm_relief_bands_and_edges(self):
+        lines = [
+            sg_storm(1, "a", camp="1000", rel="499"),
+            sg_storm(2, "b", camp="1000", rel="500"),
+            sg_storm(3, "c", camp="1000", rel="999"),
+            sg_storm(4, "d", camp="1000", rel="1000"),
+            sg_storm(5, "e", camp="1000", rel="1199"),
+            sg_storm(6, "f", camp="1000", rel="1200"),
+            sg_storm(7, "g", camp="1000", rel="2500"),
+        ]
+        self.assertEqual(sieges(lines)["storms"]["relief"], (7, 7, (1, 2, 2, 2)))
+
+    def test_storm_relief_zero_counts_in_denominator_only_and_camp_zero_or_missing_is_skipped(self):
+        lines = [
+            sg_storm(1, "a", camp="1000", rel="0"),
+            sg_storm(2, "b", camp="1000", rel="1100"),
+            sg_storm(3, "c", camp="0", rel="500"),
+            sg_storm(4, "d", camp="na", rel="500"),
+            sg_storm(5, "e", camp="1000", rel="na"),
+            sg_storm(6, "f", camp="1000"),
+        ]
+        self.assertEqual(sieges(lines)["storms"]["relief"], (1, 2, (0, 0, 1, 0)))
+        self.assertEqual(sieges([sg_storm(1, "a", camp="1000", rel="0")])["storms"]["relief"], (0, 1, (0, 0, 0, 0)))
+
+    def test_storm_relief_counts_decided_storms_of_both_kinds_and_no_storm_without_the_key(self):
+        lines = [sg_storm(1, "a", camp="10000", rel="12000.5"), sg_battle(1, "a"),
+                 sg_storm(2, "b", camp="1000", rel="0", kind="castle"), sg_storm(3, "c")]
+        out = awl.format_report("c1", metrics(lines))
+        self.assertIn("  storms: 3 (won 1, lost 0, undecided 2)\n", out)
+        self.assertIn("  storms with relief nearby: 1 of 2 (rel/camp <0.50 0, 0.50-1.00 0, 1.00-1.20 0, >=1.20 1)\n", out)
+
+    def test_storm_relief_without_both_numbers_is_none(self):
+        lines = [
+            sg_storm(1, "a", camp="0", rel="500"),
+            sg_storm(2, "b", camp="1000", rel="na"),
+            sg_storm(3, "c", camp="1000"),
+            sg_storm(4, "d", camp="na", rel="500"),
+        ]
+        self.assertIsNone(sieges(lines)["storms"]["relief"])
 
 
 class ArmyMetricTests(unittest.TestCase):
@@ -1364,6 +1412,7 @@ class SiegeReportTests(unittest.TestCase):
             "  storms, castles, lost: n/a",
             "  storms before siege day 10: n/a",
             "  storms with walls under 0.01: n/a",
+            "  storms with relief nearby: n/a",
             "  armies ended: n/a",
             "  armies that were besieging a fort, by reason: n/a",
         ])
@@ -1378,7 +1427,7 @@ class SiegeReportTests(unittest.TestCase):
                  ar_end(3, reason="FoodProblem", f="b", days="20.0")]
         out = awl.format_report("c1", metrics(lines)).splitlines()
         i = out.index("  storms: 3 (won 1, lost 1, undecided 1)")
-        self.assertEqual(out[i:i + 9], [
+        self.assertEqual(out[i:i + 10], [
             "  storms: 3 (won 1, lost 1, undecided 1)",
             "  storms, towns, won: count 1, median siege day 10.0, median camp/dstr 2.00 (n=1)",
             "  storms, towns, lost: count 1, median siege day 20.0, median camp/dstr 0.50 (n=1)",
@@ -1386,10 +1435,17 @@ class SiegeReportTests(unittest.TestCase):
             "  storms, castles, lost: n/a",
             "  storms before siege day 10: 1 of 3, lowest camp/dstr 1.50",
             "  storms with walls under 0.01: count 1, earliest siege day 10.0",
+            "  storms with relief nearby: n/a",
             "  armies ended: 3 (CohesionDepleted 2, FoodProblem 1)",
             "  armies that were besieging a fort, by reason: CohesionDepleted 1 (median siege age 10.0 days), "
             "FoodProblem 1 (median siege age 20.0 days)",
         ])
+
+    def test_report_prints_storm_relief_line_and_na(self):
+        rels = ["0"] + ["200"] * 4 + ["700"] * 3 + ["1100"] * 2 + ["1500"]
+        text = awl.format_report("c1", metrics([sg_storm(n, f"f{n}", camp="1000", rel=r) for n, r in enumerate(rels, 1)]))
+        self.assertIn("  storms with relief nearby: 10 of 11 (rel/camp <0.50 4, 0.50-1.00 3, 1.00-1.20 2, >=1.20 1)\n", text)
+        self.assertIn("  storms with relief nearby: n/a\n", awl.format_report("c1", metrics([sg_storm(1, "a")])))
 
     def test_a_log_with_only_army_lines_still_prints_the_section(self):
         text = awl.format_report("c1", metrics([sh(1, "0.5"), ar_end(1)]))

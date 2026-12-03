@@ -190,16 +190,12 @@ public class TargetScorerTests
         Assert.AreEqual(14.625f, Score(town, Army.ArmyTypes.Besieger, _ => 10f), Tol, "10 x 4.5 x 1.3 / 4");
     }
 
-    private Settlement Besieged(string id, float besiegers, float friends = 0f, bool isCovered = false, bool castle = false)
+    private Settlement Besieged(string id, float besiegers, float friends = 0f, bool castle = false)
     {
         var fort = FortOf(_gondor, id, castle);
         _sieges.IsUnderHostileSiege(fort, _gondor).Returns(true);
         _sieges.BesiegerStrength(fort).Returns(besiegers);
-        _sieges.ReliefOnTheWay(fort, _lord, besiegers, out Arg.Any<bool>()).Returns(c =>
-        {
-            c[3] = isCovered;
-            return friends;
-        });
+        _sieges.ReliefOnTheWay(fort, _lord).Returns(friends);
         return fort;
     }
 
@@ -229,17 +225,34 @@ public class TargetScorerTests
     }
 
     [TestMethod]
-    public void Relief_AFriendCoversTheFort_DropsTheTierAndTheScore()
+    public void Relief_FriendsWhoCanAttackTheCampAlone_DropTheTierAndTheScore()
     {
         HomeIs("town_EW1", "empire_w", FortTier.Crown);
 
-        Assert.AreEqual(1.4f, Score(Besieged("town_EW1", 1000f, 1000f, isCovered: true), Army.ArmyTypes.Defender, _ => 10f), Tol, "10 x 3.5 x 0.04");
+        Assert.AreEqual(280f, Score(Besieged("town_EW1", 1000f, friends: 1249f), Army.ArmyTypes.Defender, _ => 10f), Tol, "they still need help: 10 x 3.5 x 8");
+        Assert.AreEqual(1.4f, Score(Besieged("town_EW1", 1000f, friends: 1250f), Army.ArmyTypes.Defender, _ => 10f), Tol, "10 x 3.5 x 0.04");
+    }
+
+    [TestMethod]
+    public void Relief_ANormalCastle_NeedsTheStrengthOfTheCamp()
+    {
+        Assert.AreEqual(0f, Score(Besieged("castle_EW4", 1500f, friends: 499f, castle: true), Army.ArmyTypes.Defender, _ => 10f), "1000 + 499 is under 1500");
+        Assert.AreEqual(0, _asked.Count);
+        Assert.AreEqual(25f, Score(Besieged("castle_EW4", 1500f, friends: 500f, castle: true), Army.ArmyTypes.Defender, _ => 10f), Tol, "10 x 2.5");
+    }
+
+    [TestMethod]
+    public void Relief_AKeyCastle_KeepsTheLowLimit()
+    {
+        HomeIs("castle_V1", "empire_w", FortTier.Key);
+
+        Assert.AreEqual(62.5f, Score(Besieged("castle_V1", 2000f, castle: true), Army.ArmyTypes.Defender, _ => 10f), Tol, "10 x 2.5 x 2.5");
     }
 
     [TestMethod]
     public void Relief_TheLastFort_CountsAsTheCrown()
     {
-        var fort = Besieged("castle_EW4", 1000f, castle: true);
+        var fort = Besieged("castle_EW4", 2000f, castle: true);
         _forts.IsLastFort(fort, _gondor).Returns(true);
 
         Assert.AreEqual(200f, Score(fort, Army.ArmyTypes.Defender, _ => 10f), Tol, "10 x 2.5 x 8");

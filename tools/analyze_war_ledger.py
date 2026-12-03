@@ -17,7 +17,7 @@ parses the space-separated key=value tokens after it:
     t=load    cid day                      (a save was loaded; day is the save's own day)
     t=siege   cid day ev=start|storm|battle|end plus that event's own keys (the fort's siege, #1688):
         ev=start  f kind by of camp def men cap food [dstr walls]
-        ev=storm  f kind by of days camp dstr men food [walls]
+        ev=storm  f kind by of days camp dstr men food [walls rel]
         ev=battle f kind by of type win [walls]
         ev=end    f kind by of days out men food starved [walls]
     t=army    cid day ev=end k reason n coh infl f days   (an army broke up; #1688)
@@ -26,9 +26,10 @@ parses the space-separated key=value tokens after it:
       when the engine gave nothing); type assault|sally|relief; win att (the besiegers won) or def (the fort's
       side won); days the siege length (one decimal); out taken|lifted (taken only when the engine captured the
       fort by an assault or a sally, every other end is lifted); starved the days the fort had been starving;
-      walls the mean of the wall sections, 0.00 to 1.00, and dstr the defenders' strength in the unit of camp
-      (the parties of the fort that the engine's storm rule counts), neither in logs from before 2026-12-03, so
-      both are optional: when present, walls is na or a number from 0 to 1 and dstr is na or a number of 0 or
+      walls the mean of the wall sections, 0.00 to 1.00, dstr the defenders' strength in the unit of camp
+      (the parties of the fort that the engine's storm rule counts), and rel the holder realm's defending relief
+      beside the camp at a storm in the same unit. The keys in brackets are not in older logs, so they are
+      optional: when present, walls is na or a number from 0 to 1 and dstr and rel are na or a number of 0 or
       more, and anything else is a malformed line. A storm is the start of an assault of a town or castle: days
       is the age of the siege. On a t=army line k is the kingdom, reason the engine's ArmyDispersionReason, n the
       parties in the army, coh its cohesion, infl the influence of its leader's clan (it can be negative), f the
@@ -67,6 +68,8 @@ because a siege that was lifted early, or a fort stormed with food left, says no
 Each storm is joined to the next battle line with type=assault of its fort (a battle joins the latest storm before it, once):
 win=att makes the storm won, win=def lost, and a storm with no such line is undecided. The ratio is camp / dstr, and a storm
 without both numbers, or with a dstr of 0, has none. The day of a storm in the report is the age of the siege (its days key).
+Relief at storms counts, over storms with numeric rel and camp above 0, how many had rel above 0 and buckets their
+rel / camp into under 0.50, 0.50 to 1.00, 1.00 to 1.20 and 1.20 and more (lower edge inclusive; rel=0 is in no band).
 
 Capital target (b) has four verdicts, judged per kingdom. FAIL: any kingdom line with cap=0 before day
 120; the report says "day N" for an observed 1 to 0 transition and "lost by day N" when the kingdom's first
@@ -96,6 +99,7 @@ import math
 import os
 import re
 import sys
+from bisect import bisect_right
 from collections import Counter
 from datetime import datetime
 
@@ -120,6 +124,7 @@ SIEGE_KEYS = {
 }
 SIEGE_BATTLE_TYPES = ('assault', 'sally', 'relief')
 EARLY_STORM_DAY = 10  # the AI's storms before this day are what the storm caution is against (docs/features/siege-clock.md)
+RELIEF_BANDS = (0.5, 1.0, 1.2)
 SIEGE_WORDS = {'kind': ('town', 'castle', 'na'), 'type': SIEGE_BATTLE_TYPES, 'win': ('att', 'def'), 'out': ('taken', 'lifted')}
 SIEGE_NUMBERS = {'camp': float, 'def': int, 'men': int, 'cap': int, 'food': float, 'days': float, 'starved': float,
                  'dstr': float}
@@ -298,11 +303,13 @@ def _check_siege(fields):
             raise ValueError('bad siege ' + key)
         if key in SIEGE_NUMBERS and fields[key] != 'na':
             _num(fields[key], SIEGE_NUMBERS[key])
-    walls, dstr = fields.get('walls', 'na'), fields.get('dstr', 'na')
+    walls, dstr, rel = fields.get('walls', 'na'), fields.get('dstr', 'na'), fields.get('rel', 'na')
     if walls != 'na' and not 0.0 <= _num(walls, float) <= 1.0:
         raise ValueError('bad siege walls')
     if dstr != 'na' and _num(dstr, float) < 0.0:
         raise ValueError('bad siege dstr')
+    if rel != 'na' and _num(rel, float) < 0.0:
+        raise ValueError('bad siege rel')
 
 
 def _check_army(fields):
@@ -548,6 +555,15 @@ def _early(storms):
     return (len(early), len(dated), min(ratios) if ratios else None) if dated else None
 
 
+def _relief(storms):
+    """(storms with rel > 0, storms with numeric rel and camp > 0, (under 0.50, 0.50..1.00, 1.00..1.20, 1.20+));
+    None when no storm has both numbers."""
+    pairs = [(float(f['rel']), float(f['camp'])) for f in storms
+             if f.get('rel', 'na') != 'na' and f['camp'] != 'na' and float(f['camp']) > 0]
+    near = [bisect_right(RELIEF_BANDS, rel / camp) for rel, camp in pairs if rel > 0]
+    return (len(near), len(pairs), tuple(near.count(i) for i in range(len(RELIEF_BANDS) + 1))) if pairs else None
+
+
 def _storm_metrics(records):
     joined = _join_storms(records)
     groups = {}
@@ -557,12 +573,14 @@ def _storm_metrics(records):
                 [s for s, b in joined if s['kind'] == kind and b is not None and b['win'] == win])
     low = [f for f, _ in joined if f.get('walls', 'na') != 'na' and float(f['walls']) < 0.01]
     low_days = [float(f['days']) for f in low if f['days'] != 'na']
+    storms = [s for s, _ in joined]
     return {
         'total': len(joined),
         'undecided': sum(1 for _, b in joined if b is None),
         'groups': groups,
-        'early': _early([s for s, _ in joined]),
+        'early': _early(storms),
         'low_walls': (len(low), min(low_days) if low_days else None) if low else None,
+        'relief': _relief(storms),
     }
 
 
@@ -789,6 +807,11 @@ def _storm_lines(st):
     low = st['low_walls']
     out.append('  storms with walls under 0.01: '
                + ('n/a' if low is None else f'count {low[0]}, earliest siege day {_one(low[1])}'))
+    rel = st['relief']
+    out.append('  storms with relief nearby: '
+               + ('n/a' if rel is None else
+                  f'{rel[0]} of {rel[1]} '
+                  f'(rel/camp <0.50 {rel[2][0]}, 0.50-1.00 {rel[2][1]}, 1.00-1.20 {rel[2][2]}, >=1.20 {rel[2][3]})'))
     return out
 
 

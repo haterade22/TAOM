@@ -5,6 +5,7 @@ using NSubstitute;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.MapEvents;
 using TaleWorlds.CampaignSystem.Party;
+using TaleWorlds.CampaignSystem.Party.PartyComponents;
 using TaleWorlds.CampaignSystem.Settlements;
 using TaleWorlds.CampaignSystem.Siege;
 using TaleWorlds.Core;
@@ -93,6 +94,19 @@ internal sealed class BareMap : IDisposable
         var kingdom = Bare<Kingdom>();
         Set(kingdom, "_armies", new MBList<Army>());
         return kingdom;
+    }
+
+    internal static void SetWarParties(Kingdom kingdom, params MobileParty?[] parties)
+    {
+        var components = new MBList<WarPartyComponent>();
+        foreach (var party in parties)
+        {
+            var component = Bare<LordPartyComponent>();
+            if (party != null)
+                Set(component, "MobileParty", party);
+            components.Add(component);
+        }
+        Set(kingdom, "_warPartyComponentsCache", components);
     }
 
     internal static Clan ClanOf(Kingdom? kingdom)

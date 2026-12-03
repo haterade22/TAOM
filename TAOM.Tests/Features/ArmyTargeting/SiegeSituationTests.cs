@@ -262,18 +262,7 @@ public class SiegeSituationTests
         Relief(200f);
         _sut.Gathering.Add(Relief(5000f, AiBehavior.GoToPoint));
 
-        Assert.AreEqual(500f, _sut.ReliefOnTheWay(_fort, Lord(_owner), 1000f, out bool isCovered));
-        Assert.IsFalse(isCovered, "no army alone matches the besiegers");
-    }
-
-    [TestMethod]
-    public void ReliefOnTheWay_OneArmyThatMatchesTheBesiegers_CoversTheFort()
-    {
-        Relief(300f);
-        Relief(1000f);
-
-        Assert.AreEqual(1300f, _sut.ReliefOnTheWay(_fort, Lord(_owner), 1000f, out bool isCovered));
-        Assert.IsTrue(isCovered);
+        Assert.AreEqual(500f, _sut.ReliefOnTheWay(_fort, Lord(_owner)));
     }
 
     [TestMethod]
@@ -285,9 +274,8 @@ public class SiegeSituationTests
         Set(Relief(5000f), "_armyIsDispersing", true);
         Set(Relief(5000f), "LeaderParty", null);
 
-        Assert.AreEqual(0f, _sut.ReliefOnTheWay(_fort, mine.LeaderParty, 1000f, out bool isCovered));
-        Assert.IsFalse(isCovered);
-        Assert.AreEqual(0f, _sut.ReliefOnTheWay(_fort, Lord(ClanOf(null)), 1000f, out _), "a clan without a realm has no armies");
+        Assert.AreEqual(0f, _sut.ReliefOnTheWay(_fort, mine.LeaderParty));
+        Assert.AreEqual(0f, _sut.ReliefOnTheWay(_fort, Lord(ClanOf(null))), "a clan without a realm has no armies");
     }
 
     [TestMethod]
