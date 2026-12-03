@@ -1,31 +1,44 @@
+using System;
 using BehaviorTrees;
 using BehaviorTreeWrapper.BlackBoardClasses;
 using TAOM.Features.AdvancedCombat;
-using System.Collections.Generic;
 using TaleWorlds.MountAndBlade;
 
 namespace TAOM.Features.Warg.BehaviorTreeElements;
 
 public class NoEnemyCloseDecorator : BTReturnFalseDecorator, IBTBannerlordBase
 {
+    private const float EnemyRange = 60f;
+
+    // The three facts the test needs about the warg, passed by value so a scan allocates nothing.
+    private readonly struct WargSide
+    {
+        public WargSide(Agent warg, Agent rider, Team team)
+        {
+            Warg = warg;
+            Rider = rider;
+            Team = team;
+        }
+
+        public Agent Warg { get; }
+        public Agent Rider { get; }
+        public Team Team { get; }
+    }
+
+    // An agent that is neither the warg nor its rider, has a team other than the warg's, and is active. A rule on the Team object, not
+    // on the side: an allied team counts as an enemy here, as it always has.
+    private static readonly Func<Agent, WargSide, bool> IsOtherTeam = static (agent, side) =>
+        agent != side.Warg && agent != side.Rider && agent.Team != null && agent.Team != side.Team && agent.IsActive();
+
     BTBlackboardValue<Agent> _agent;
-    // Reused 60 m scan buffer: this runs on every tick of every ridden warg's tree. SpatialGrid
-    // clears and refills it on every call, so no handle from an earlier tick is ever read.
-    private readonly List<Agent> _scratch = new();
     public BTBlackboardValue<Agent> Agent { get => _agent; set => _agent = value; }
 
+    // This runs on every tick of every ridden warg's tree. AnyAgentInRadius stops at the first enemy and builds no list.
     public override bool Evaluate()
     {
         Agent agent = Agent.GetValue();
-        SpatialGrid.Instance.GetNearAliveAgentsInRange(60, agent, _scratch);
-        Team wargTeam = agent.RiderAgent?.Team ?? agent.Team;
-        foreach (Agent agent2 in _scratch)
-        {
-            if (agent2 == agent || agent2 == agent.RiderAgent)
-                continue;
-            if (agent2.IsActive() && agent2.Team != null && agent2.Team != wargTeam)
-                return false;
-        }
-        return true;
+        Agent rider = agent.RiderAgent;
+        Team wargTeam = rider?.Team ?? agent.Team;
+        return !SpatialGrid.Instance.AnyAgentInRadius(agent.Position, EnemyRange, IsOtherTeam, new WargSide(agent, rider, wargTeam));
     }
 }

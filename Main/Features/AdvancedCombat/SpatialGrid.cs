@@ -47,6 +47,9 @@ public class SpatialGrid
 
     public float CellSize = 20f;
 
+    // Far beyond any map: a query past it is a bad input, and every cell index it names fits an int.
+    private const float MaxQueryExtent = 1e7f;
+
     private static readonly Action<string> ReportOffThread =
         message => Debug.Print(message, 0, Debug.DebugColor.Red);
 
@@ -193,7 +196,30 @@ public class SpatialGrid
     /// </summary>
     public void GetAgentsInRadius(Vec3 center, float radius, List<Agent> buffer)
     {
-        bool offThread = MissionThreadGuard.NoteCall("SpatialGrid.GetAgentsInRadius", ReportOffThread);
+        PrepareQuery("SpatialGrid.GetAgentsInRadius");
+        CollectInRadius(_grid, center, radius, CellSize, PositionOf, buffer);
+    }
+
+    /// <summary>
+    /// Whether any live agent within <paramref name="radius"/> of <paramref name="center"/> passes <paramref name="test"/>, for the
+    /// per-frame creature trees that only need a yes or no. It walks the cells from the center outward, stops at the first match,
+    /// runs the cheap <paramref name="test"/> before it reads a position, and builds no list. Pass a static lambda and a small
+    /// struct for <paramref name="state"/> and a call allocates nothing. It looks in the same cells as
+    /// <see cref="GetAgentsInRadius(Vec3, float, List{Agent})"/>, so the two answer alike for the same grid.
+    /// </summary>
+    public bool AnyAgentInRadius<TState>(Vec3 center, float radius, Func<Agent, TState, bool> test, TState state)
+    {
+        PrepareQuery("SpatialGrid.AnyAgentInRadius");
+        return AnyInRadius(_grid, center, radius, CellSize, PositionOf, test, state);
+    }
+
+    /// <summary>
+    /// What every query does first: report a read off the mission thread, rebuild when scheduled rebuilds were skipped, and mark the
+    /// build read so that the next scheduled rebuild runs.
+    /// </summary>
+    private void PrepareQuery(string site)
+    {
+        bool offThread = MissionThreadGuard.NoteCall(site, ReportOffThread);
         // Only the mission thread may build; an off-thread reader (a reported regression) reads what is there.
         if (_skippedRebuilds > 0 && !offThread && _agents != null)
         {
@@ -206,7 +232,6 @@ public class SpatialGrid
             Rebuild(_agents);
         }
         _queriedSinceBuild = true;
-        CollectInRadius(_grid, center, radius, CellSize, PositionOf, buffer);
     }
 
     /// <summary>
@@ -247,6 +272,96 @@ public class SpatialGrid
             }
         }
         return probes;
+    }
+
+    /// <summary>
+    /// True when an item that passes <paramref name="test"/> lies within <paramref name="radius"/> of <paramref name="center"/> (3D distance,
+    /// inclusive). It looks in the same cells as <see cref="CollectInRadius{T}"/>, the query's bounding box, but in rings from the center
+    /// cell outward, so a crowd that holds a match near the center is not walked. <paramref name="test"/> runs before the position is
+    /// read, so an item it refuses costs no read. A center or radius that is no number, or a radius below zero, answers false: a NaN cast
+    /// to int is int.MinValue and would name a wrong cell. Touches no state.
+    /// </summary>
+    internal static bool AnyInRadius<T, TState>(Dictionary<(int, int), List<T>> cells, Vec3 center, float radius, float cellSize,
+        Func<T, Vec3> positionOf, Func<T, TState, bool> test, TState state)
+    {
+        // A positive requirement, so NaN fails it. The bound keeps every cell index far inside the int range.
+        if (!(radius >= 0f && radius < MaxQueryExtent && cellSize > 0f && Math.Abs(center.x) < MaxQueryExtent && Math.Abs(center.y) < MaxQueryExtent))
+            return false;
+
+        float radiusSquared = radius * radius;
+        int centerX = (int)Math.Floor(center.x / cellSize);
+        int centerY = (int)Math.Floor(center.y / cellSize);
+        int minX = (int)Math.Floor((center.x - radius) / cellSize);
+        int maxX = (int)Math.Floor((center.x + radius) / cellSize);
+        int minY = (int)Math.Floor((center.y - radius) / cellSize);
+        int maxY = (int)Math.Floor((center.y + radius) / cellSize);
+        int rings = Math.Max(Math.Max(centerX - minX, maxX - centerX), Math.Max(centerY - minY, maxY - centerY));
+
+        for (int ring = 0; ring <= rings; ring++)
+        {
+            // A ring is the cells at Chebyshev distance `ring` from the center cell, cut to the box: its top and bottom rows, then the
+            // two columns between them. Ring 0 is the center cell alone.
+            int left = centerX - ring, right = centerX + ring, top = centerY - ring, bottom = centerY + ring;
+            int rowFrom = Math.Max(left, minX), rowTo = Math.Min(right, maxX);
+            if (top >= minY && top <= maxY)
+            {
+                for (int x = rowFrom; x <= rowTo; x++)
+                {
+                    if (AnyInCell(cells, x, top, center, radiusSquared, positionOf, test, state)) return true;
+                }
+            }
+
+            if (ring == 0)
+                continue;
+
+            if (bottom >= minY && bottom <= maxY)
+            {
+                for (int x = rowFrom; x <= rowTo; x++)
+                {
+                    if (AnyInCell(cells, x, bottom, center, radiusSquared, positionOf, test, state)) return true;
+                }
+            }
+
+            int columnFrom = Math.Max(top + 1, minY), columnTo = Math.Min(bottom - 1, maxY);
+            if (left >= minX && left <= maxX)
+            {
+                for (int y = columnFrom; y <= columnTo; y++)
+                {
+                    if (AnyInCell(cells, left, y, center, radiusSquared, positionOf, test, state)) return true;
+                }
+            }
+
+            if (right >= minX && right <= maxX)
+            {
+                for (int y = columnFrom; y <= columnTo; y++)
+                {
+                    if (AnyInCell(cells, right, y, center, radiusSquared, positionOf, test, state)) return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    private static bool AnyInCell<T, TState>(Dictionary<(int, int), List<T>> cells, int x, int y, Vec3 center, float radiusSquared,
+        Func<T, Vec3> positionOf, Func<T, TState, bool> test, TState state)
+    {
+        if (!cells.TryGetValue((x, y), out List<T> cell))
+            return false;
+
+        foreach (T item in cell)
+        {
+            if (!test(item, state))
+                continue;
+            Vec3 pos = positionOf(item);
+            float dx = pos.x - center.x;
+            float dy = pos.y - center.y;
+            float dz = pos.z - center.z;
+            if (dx * dx + dy * dy + dz * dz <= radiusSquared)
+                return true;
+        }
+
+        return false;
     }
 
     public List<Agent> GetNearAliveAgentsInRange(float range, Agent target)
