@@ -1973,3 +1973,9 @@ package before the run would have shown it.
   reads every picture of a run: a result line cannot say that a mesh was drawn.
 - **Source:** [chariot.md](../../features/chariot.md), "The warg team test (2026-11-28)"; the run folders
   `20261128-222019` and `20261128-222606`. No issue: the maintainer waived the public issue for the chariot work.
+
+### Measure where a rig's root stands before you write a geometry rule on it (#1719, 2026-12-03)
+The wheel strip first reached from the agent's position to 3 m behind it, because the horses were thought to carry the position as on a common mount. On `horse_skeleton_chariot` the agent's position is the middle of the axle and the animals reach from 1.4 to 3.9 m before it, so most of the strip lay on the empty road behind the wheels.
+- **Why missed:** the rule came from the mount's body capsule and the design text, and nobody posed the rig.
+- **Prevent:** before a rule uses a distance from `Agent.Position` on a creature or vehicle rig, pose the shipped clip and read the bone and mesh bounds along the heading, and write the measured numbers beside the rule.
+- **Source:** [role-effects.md](../../features/role-effects.md), "Knockdown by the wheels".

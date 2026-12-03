@@ -42,6 +42,7 @@ public static class TraitMerge
             Suppress = StackOf(first?.Suppress, firstFactor, second?.Suppress, secondFactor),
             Demoralize = StackOf(first?.Demoralize, firstFactor, second?.Demoralize, secondFactor),
             Slow = StackOf(first?.Slow, firstFactor, second?.Slow, secondFactor),
+            Wheels = WheelsOf(first?.Wheels, firstFactor, second?.Wheels, secondFactor),
         };
 
     /// <summary>The traits the override names replace the base's whole; the rest of the base stays.</summary>
@@ -75,6 +76,7 @@ public static class TraitMerge
                 Suppress = overrides.Suppress ?? baseSet.Suppress,
                 Demoralize = overrides.Demoralize ?? baseSet.Demoralize,
                 Slow = overrides.Slow ?? baseSet.Slow,
+                Wheels = overrides.Wheels ?? baseSet.Wheels,
             };
 
     private static ChargeImpactRow? Charge(ChargeImpactRow? a, float aFactor, ChargeImpactRow? b, float bFactor)
@@ -233,6 +235,24 @@ public static class TraitMerge
         if (b?.WeaponClasses != null)
             classes.AddRange(b.WeaponClasses);
         return new StunRow { Chance = Scaled(a?.Chance, aFactor) + Scaled(b?.Chance, bFactor), WeaponClasses = classes };
+    }
+
+    /// <summary>Only the knockdown chance of a chariot's wheels (#1719) scales by the culture or tier factor; the strip geometry, speed, damage and cooldown never scale, and the second side's stand.</summary>
+    private static WheelsRow? WheelsOf(WheelsRow? a, float aFactor, WheelsRow? b, float bFactor)
+    {
+        if (a == null && b == null)
+            return null;
+        var shape = b ?? a!;
+        return new WheelsRow
+        {
+            Chance = Scaled(a?.Chance, aFactor) + Scaled(b?.Chance, bFactor),
+            MinSpeed = shape.MinSpeed,
+            Near = shape.Near,
+            Far = shape.Far,
+            Length = shape.Length,
+            Damage = shape.Damage,
+            CooldownSeconds = shape.CooldownSeconds,
+        };
     }
 
     /// <summary>The percent and the chance add, each scaled by its side's factor (the builder holds the chance to one); the speeds are never scaled, and the second side's stand, as a charge's do.</summary>

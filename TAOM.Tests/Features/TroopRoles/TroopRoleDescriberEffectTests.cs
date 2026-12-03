@@ -194,6 +194,18 @@ public class TroopRoleDescriberEffectTests
         Assert.AreEqual(0, Lines(new TraitSet { Stun = new StunRow { Chance = 0.004f, WeaponClasses = new List<string> { "Mace" } } }).Length);
 
     [TestMethod]
+    public void Wheels_GetsOneLine_RespectsTheOption_AndHidesAZeroPercent()
+    {
+        var set = new TraitSet { Wheels = new WheelsRow { Chance = 0.52f, MinSpeed = 5f, Near = 0.7f, Far = 1.6f, Length = 0.9f, Damage = 3f, CooldownSeconds = 3f } };
+
+        CollectionAssert.AreEqual(
+            new[] { "Knockdown: wheels at speed have a 52% chance to floor a man beside the cart" },
+            Lines(set, weaponClasses: 0UL));
+        Assert.AreEqual(0, Lines(set, new TaomSettings { EnableRoleEffects = false }, weaponClasses: 0UL).Length);
+        Assert.AreEqual(0, Lines(new TraitSet { Wheels = new WheelsRow { Chance = 0.004f, MinSpeed = 5f, Near = 0.7f, Far = 1.6f, Length = 0.9f, Damage = 3f, CooldownSeconds = 3f } }).Length);
+    }
+
+    [TestMethod]
     public void EnglishModuleStrings_MatchPunctureSunderAndSuppressLinesWordForWord()
     {
         var rows = XDocument.Load(RepoPaths.RepoPath("Main", "_Module", "ModuleData", "taom_module_strings.xml"))
@@ -209,6 +221,9 @@ public class TroopRoleDescriberEffectTests
         Assert.AreEqual(
             "{=taom_troop_trait_suppress}Suppressing fire: each missile that hits a man or his shield costs him up to {STEP} morale a second for {SECONDS} s, and more hits raise it to {CAP} a second. Seasoned men lose less. A shield wall shuts it out",
             rows["taom_troop_trait_suppress"]);
+        Assert.AreEqual(
+            "{=taom_troop_trait_wheels}Knockdown: wheels at speed have a {CHANCE}% chance to floor a man beside the cart",
+            rows["taom_troop_trait_wheels"]);
     }
 
     [DataTestMethod]

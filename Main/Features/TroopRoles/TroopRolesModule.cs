@@ -5,12 +5,16 @@ using TAOM.Adapters;
 using TAOM.Composition;
 using TAOM.Core.Logging;
 using TAOM.Features.CareerSystem.Abilities;
+using TAOM.Features.CareerSystem.Hooks;
 using TAOM.Features.CombatMechanics;
 using TAOM.Features.CultureDoctrine.Hooks;
 using TAOM.Features.DreadAura;
 using TAOM.Features.DreadAura.Hooks;
+using TAOM.Features.RaceAbilities.Hooks;
 using TAOM.Features.Stamina.Hooks;
+using TAOM.Features.TrollSkills;
 using TAOM.Features.TroopRoles.Hooks;
+using TaleWorlds.CampaignSystem;
 using TaleWorlds.MountAndBlade;
 
 namespace TAOM.Features.TroopRoles;
@@ -75,6 +79,13 @@ internal sealed class TroopRolesModule : TaomFeatureModule
         var shares = resolver.Resolve<Lazy<CareerShareReader>>();
         runtime.CareerShareOf = agent => shares.Value.ShareOf(agent);
         runtime.MoraleLossOf = (victim, fear) => MoraleShock.LossOf(victim, fear, MissionGameModels.Current?.BattleMoraleModel, careers.Value, dread.Value);
+        runtime.PersonalKnockDownFactorOf = victim =>
+            RaceAbilityHooks.IsShruggingOff(victim) || (victim.IsHero && careers.Value.ShouldShrugOffBlow((victim.Character as CharacterObject)?.HeroObject?.StringId))
+                ? null
+                : CareerTroopHooks.KnockDownResistance(careers.Value, victim, RaceAbilityHooks.KnockDownResistance(victim, 1f));
+        var trollSkills = resolver.Resolve<TrollSkillService>(IfUnresolved.ReturnDefault);
+        if (trollSkills != null)
+            runtime.IsKnockdownImmuneMonster = trollSkills.IsKnockdownImmune;
         TroopRoleHooks.Runtime = runtime;
         StaminaHooks.RoleMultipliers = TroopRoleHooks.StaminaOf;
         StaminaHooks.RegenBoost = TroopRoleHooks.RegenBoostOf;

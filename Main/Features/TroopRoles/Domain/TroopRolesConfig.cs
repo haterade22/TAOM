@@ -195,6 +195,27 @@ public sealed class StunRow
     public List<string>? WeaponClasses { get; set; }
 }
 
+/// <summary>
+/// wheels (#1719): a war machine's wheel sweep while driving forward. Only <see cref="Chance"/> scales by the culture or tier factor (the builder holds the sum to
+/// <see cref="EffectLimits.WheelsChanceMax"/>). <see cref="Chance"/>, <see cref="Near"/> and <see cref="Far"/> are declared first so ascending test fills (1, 2, 3, ...) stay valid.
+/// </summary>
+public sealed class WheelsRow
+{
+    public float Chance { get; set; }
+
+    public float Near { get; set; }
+
+    public float Far { get; set; }
+
+    public float Length { get; set; }
+
+    public float MinSpeed { get; set; }
+
+    public float Damage { get; set; }
+
+    public float CooldownSeconds { get; set; }
+}
+
 /// <summary>The traits one row names. A trait the row does not name is null, which is what lets an override replace by name.</summary>
 public sealed class TraitSet
 {
@@ -263,6 +284,9 @@ public sealed class TraitSet
 
     /// <summary>slow (#1690 slice 3): the speed a hit, melee or missile, on a rider or his mount takes from the mount. Baked only. Null when the row names none; an override that names it replaces the base's whole.</summary>
     public StackRow? Slow { get; set; }
+
+    /// <summary>wheels (#1719): a war machine's side wheel knockdown sweep while moving forward at speed. Baked only. Null when the row names none; an override that names it replaces the base's whole.</summary>
+    public WheelsRow? Wheels { get; set; }
 }
 
 /// <summary>

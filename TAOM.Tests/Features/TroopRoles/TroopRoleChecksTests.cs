@@ -67,6 +67,10 @@ public class TroopRoleChecksTests
         SlowRefreshes = 15,
         SlowMax = 30f,
         CareerHits = 12,
+        WheelCarts = 3,
+        WheelRolls = 18,
+        WheelFloored = 7,
+        WheelResisted = 11,
         PoisonHits = 41,
         PoisonVictims = 33,
         PoisonTicks = 120,
@@ -678,7 +682,8 @@ public class TroopRoleChecksTests
         _log.Received(1).Pass(TroopRoleChecks.MoraleId, Key, "victims=30 ticks=90 morale=81.5 strongest=3.0 missiles=44 shields=21 walled=11");
         _log.Received(1).Pass(TroopRoleChecks.CareerId, Key, "heroes=1 troops=40 hits=12");
         _log.Received(1).Pass(TroopRoleChecks.SlowId, Key, "victims=6 refreshes=15 strongest=30.0");
-        Assert.AreEqual(24, _log.ReceivedCalls().Count());
+        _log.Received(1).Pass(TroopRoleChecks.WheelsId, Key, "carts=3 rolls=18 floored=7 resisted=11");
+        Assert.AreEqual(25, _log.ReceivedCalls().Count());
     }
 
     [TestMethod]
@@ -710,7 +715,8 @@ public class TroopRoleChecksTests
         _log.Received(1).Skip(TroopRoleChecks.MoraleId, Key, "reason=none");
         _log.Received(1).Skip(TroopRoleChecks.CareerId, Key, "reason=effects-off");
         _log.Received(1).Skip(TroopRoleChecks.SlowId, Key, "reason=none");
-        Assert.AreEqual(24, _log.ReceivedCalls().Count());
+        _log.Received(1).Skip(TroopRoleChecks.WheelsId, Key, "reason=effects-off");
+        Assert.AreEqual(25, _log.ReceivedCalls().Count());
     }
 
     [TestMethod]

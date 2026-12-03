@@ -27,7 +27,12 @@ public static partial class TroopRoleHooks
                 NoteMissileHit(runtime, victim, attacker, isSiegeEngineHit, in collision, damagedHp, dealt);
         }
         else if (runtime.EffectsLive)
-            NoteMeleeHit(runtime, victim, attacker, isBlocked, isSiegeEngineHit, in collision, damagedHp, dealt);
+        {
+            if (collision.IsHorseCharge)
+                NoteChargeHit(runtime, victim, attacker);
+            else
+                NoteMeleeHit(runtime, victim, attacker, isBlocked, isSiegeEngineHit, in collision, damagedHp, dealt);
+        }
     }
 
     /// <summary>

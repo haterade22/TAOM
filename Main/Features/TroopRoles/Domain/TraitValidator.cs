@@ -138,6 +138,7 @@ public static class TraitValidator
         ?? StackProblem(set.Suppress, "suppress", EffectLimits.MoraleStepMax, EffectLimits.MoraleCapMax)
         ?? StackProblem(set.Demoralize, "demoralize", EffectLimits.MoraleStepMax, EffectLimits.MoraleCapMax)
         ?? StackProblem(set.Slow, "slow", EffectLimits.SlowStepMax, EffectLimits.SlowCapMax)
+        ?? WheelsProblem(set.Wheels)
         ?? AuraValidator.Problem(set.Auras, "auras");
 
     private static string? ChargeProblem(ChargeImpactRow? charge)
@@ -273,6 +274,29 @@ public static class TraitValidator
         if (WeakToRule.TryParseMask(row.WeaponClasses, out _, out var badName))
             return null;
         return badName == null ? "stun needs at least one weapon class" : "stun names " + badName + ", which is not a weapon class";
+    }
+
+    /// <summary>The wheels row (#1719): every number finite and inside its range, chance/speed/length above zero, and far above near.</summary>
+    private static string? WheelsProblem(WheelsRow? row)
+    {
+        if (row == null)
+            return null;
+        var problem = Ranged(row.Chance, "wheels.chance", 0f, 1f)
+            ?? Ranged(row.MinSpeed, "wheels.minSpeed", 0f, EffectLimits.WheelsSpeedMax)
+            ?? Ranged(row.Near, "wheels.near", 0f, EffectLimits.WheelsNearMax)
+            ?? Ranged(row.Far, "wheels.far", 0f, EffectLimits.WheelsFarMax)
+            ?? Ranged(row.Length, "wheels.length", 0f, EffectLimits.WheelsLengthMax)
+            ?? Ranged(row.Damage, "wheels.damage", 1f, EffectLimits.WheelsDamageMax)
+            ?? Ranged(row.CooldownSeconds, "wheels.cooldownSeconds", EffectLimits.MinSeconds, EffectLimits.MaxSeconds);
+        if (problem != null)
+            return problem;
+        if (!(row.Chance > 0f))
+            return "wheels.chance must be above 0";
+        if (!(row.MinSpeed > 0f))
+            return "wheels.minSpeed must be above 0";
+        if (!(row.Far > row.Near))
+            return "wheels.far must be above wheels.near";
+        return row.Length > 0f ? null : "wheels.length must be above 0";
     }
 
     private static string? Ranged(float value, string name, float min, float max) =>

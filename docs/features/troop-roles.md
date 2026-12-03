@@ -77,6 +77,7 @@ with the troop's own override last.
 | `puncture` | A piercing melee hit or a missile that wounds the man himself leaves a growing bleed on him, paid through the same bleed stack as `bleed` (#1719, [role-effects.md](role-effects.md#puncture-1719)). The steps and caps of two rows add and are scaled, the longer seconds stand | `OnScoreHit` in `TroopRoleHitLogic`, then `RoleEffectRunner` |
 | `suppress`, `demoralize` | One growing drain on the morale of the man hit, for a few seconds: the first by a missile that wounds him or that his shield stops (shut out on a foot soldier in a Shield Wall who is not detached and holds a shield or blocked the missile with one, #1719), the second by a melee hit (#1690, [role-effects.md](role-effects.md)). The steps and caps of two rows add and are scaled, the longer seconds stand | `OnScoreHit` in `TroopRoleHitLogic`, then `RoleEffectRunner` through `Agent.ChangeMorale` |
 | `slow` | A hit, melee or missile, that wounds a rider or his mount takes a percent of the mount's speed for a few seconds, and each further hit more (#1690, [role-effects.md](role-effects.md#the-slow-slice-3)). The steps and caps of two rows add and are scaled, the longer seconds stand | `OnScoreHit` in `TroopRoleHitLogic`, then `UpdateAgentStats` for the mount |
+| `wheels` | The wheels of a war machine that drives at `minSpeed` or faster knock down enemies on foot beside it, with a chance (#1719, [role-effects.md](role-effects.md#knockdown-by-the-wheels-1719)). Only `chance` is scaled; two rows add; held to 0.75 | `WheelsRunner`, on the main thread |
 | `stun` | A chance that a hard melee hit with one of the named weapon classes knocks a man on foot down (#1690, [role-effects.md](role-effects.md)). Scaled; two rows add; held to 0.25 | `DecideAgentKnockedDownByBlow` |
 
 The damage traits decline a blow blocked by a shield, fall damage and a horse charge (the shield break acts on the shield's damage of a blocked blow, never on the man's); only the ram reads a
@@ -254,7 +255,8 @@ Slice 3 of [#1670](https://github.com/haterade22/TAOM/issues/1670): the war mach
   "chargeImpact": { "minSpeed": 5.0, "fullSpeed": 10.0, "damagePercent": 30, "knockdownChance": 0.0 },
   "ramCharge": { "damagePercent": 100 },
   "mountWeakness": { "missilePercent": 200 },
-  "might": { "missilePercent": 5 }
+  "might": { "missilePercent": 5 },
+  "wheels": { "chance": 0.4, "minSpeed": 5, "near": 0.7, "far": 1.6, "length": 0.9, "damage": 3, "cooldownSeconds": 3 }
 }
 ```
 
@@ -286,7 +288,7 @@ For a missile at a mount, the hook reads the rider's profile before its early re
 
 **Known limits** (from the code and the data; no game run):
 
-- **The charge rules already floor every man a chariot hits.** `ChargeKnockdownService` floors a man at a weight ratio of 6 or more and a charge speed of 0.4 times the reference 4.3 m/s, so from 1.72 m/s, whatever his knockdown resistance (`chargeKnockdown` in `combat_mechanics_config.json`). The ram adds no roll of its own. The service's other branch reads the blow's damage after the model, so a ram makes that branch floor a man more often.
+- **The charge rules already floor every man a chariot hits.** `ChargeKnockdownService` floors a man at a weight ratio of 6 or more and a charge speed of 0.4 times the reference 4.3 m/s. The engine raises no charge below 4.3 m/s of closing speed and 5.85 m/s of the mount's own (1.36 times 4.3, native `0x67D5F0`), so every charge that hurts floors him, whatever his knockdown resistance (`chargeKnockdown` in `combat_mechanics_config.json`). The ram adds no roll of its own. The service's other branch reads the blow's damage after the model, so a ram makes that branch floor a man more often.
 - **A Custom Battle charge's magnitude is 2.5 times a campaign one.** The engine writes `MountChargeDamage` as the harness charge times 0.004 in the campaign (`SandboxAgentStatCalculateModel.cs:914`) and times 0.01 in a Custom Battle (`CustomBattleAgentStatCalculateModel.cs:48`). That is the charge's magnitude; against armour the damage is a little more than 2.5 times, because the blunt damage the magnitude becomes has an armour term. The ram multiplies either, so a test run must name its mode.
 - **Rhun's culture charge factor multiplies the ram.** `MountChargeDamageApplier` multiplies a mount's charge damage by its rider's culture factor before any blow: `khuzait` 1.4, `erebor` 1.0 (`chargeDamage` in `combat_mechanics_config.json`). A Rhun chariot's horse charge is about 3.5 times the engine's base (1.4 x 2.5), and an Erebor chariot's 2.3 times (ram +130% since 2026-12-03, 2.5 before).
 - **The traits follow the chariot** (review L5-1 of 2026-12-01). Both need the rider's role and the mount's item: a chariot crewman whose chariot died and who takes a free horse gives that horse neither, and a lancer who takes a free chariot gives it neither, because he has no ram or weakness of his own. Before the fix both were read from the rider alone.
@@ -1894,7 +1896,7 @@ In the sway column, death and kill multiply what a death costs the dying soldier
 | Enable Troop Roles | on | The traits, the rally aura, the stamina multipliers, the encyclopedia line and tier row, the kingdom page's specialist roles, the role codes on the troop tree and the Troops section of the kingdom selection screen (#1671) |
 | Role Formations For Your Troops | on | The player's formations by role and the Order of Battle change; needs the first switch |
 | AI Spearmen Stand Against A Charge | on | AI formations with enough spearmen stop and form a square while enemy cavalry rides at them; read once a battle; needs the first switch |
-| Enable Role Effects | on | The bleed of Berserkers, the puncture of spearmen, pikemen, crossbowmen, Marksmen and the three Ironpass arbalests and the dents of crossbow bolts (#1719), the slowed mounts of the riders that spearmen, pikemen and skirmishers hit, the dented armour and the stun of Shock Infantry, the drain on morale of archers and orcs (shut out for missiles by a Shield Wall, #1719), the innate of each career, and their lines on the troop page and the career screen (#1690, [role-effects.md](role-effects.md)); read when a battle starts; needs the first switch |
+| Enable Role Effects | on | The bleed of Berserkers, the puncture of spearmen, pikemen, crossbowmen, Marksmen and the three Ironpass arbalests and the dents of crossbow bolts (#1719), the slowed mounts of the riders that spearmen, pikemen and skirmishers hit, the dented armour and the stun of Shock Infantry, the knockdown by the wheels of chariots (#1719), the drain on morale of archers and orcs (shut out for missiles by a Shield Wall, #1719), the innate of each career, and their lines on the troop page and the career screen (#1690, [role-effects.md](role-effects.md)); read when a battle starts; needs the first switch |
 
 Morale by tier and the AI shock vanguard follow the Culture Doctrine's switches, not these, and `Enable Culture
 Doctrine` is off by default. A player with default settings therefore gets the traits, the role formations and
