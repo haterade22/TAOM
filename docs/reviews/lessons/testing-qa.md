@@ -2998,3 +2998,11 @@ The story attack (#1409) made the player's team the wave, with the rule that the
 **Prevent:** after an edit of a data file, list every test that names it (`git grep -l <file name or its loader> -- TAOM.Tests tools/tests`) and run them, the Python ones too. When a gate covers a file by a check alone, add the module of tests that holds the rules between files as its own row in `tools/data_gates.py`. When a test asserts that something is absent, ask which rule the absence stands for, and assert that rule.
 
 **Source:** [rca-role-effects-morale-2026-12-02.md](../rca-role-effects-morale-2026-12-02.md) F1; the gate row `troop-roles-tests`.
+
+### Prove a control off by the line it writes (#1690, 2026-12-02)
+
+**Why missed:** the A/B of a battle effect had two wrong controls on one day. The documents named the player's option, set to off, and a trial run reads that option as on. The first series took the effect rows out of the data and left a second block that held the gate open. Both times the author checked that the switch was set, and nobody read what the game made of it. The logs had the answer: the "off" side wrote `reason=no-hits`, where a closed gate writes `reason=effects-off`. The wrong series also showed 18 slow frames against 3, which a clean series did not show again.
+
+**Prevent:** before an A/B, write down the one log line that each side must produce, and let the runner stop when a run's log does not have it. Put the state of the side into the line of the result (`effects=on` or `effects=off`), so that a later reader needs no knowledge of the switch. Start the series with one run of the "off" side and read its line first.
+
+**Source:** [rca-role-effects-control-2026-12-02.md](../rca-role-effects-control-2026-12-02.md) F1 and F2; a repeat of "An A/B instrument is wired and tested in the OFF arm first", now held by `ThousandTrialRulesTests.TheLine_SaysWhetherTheEffectsWereOn_SoAControlThatWasNoneIsSeen`.

@@ -1,9 +1,9 @@
 # Role Effects
 
-**Status (2026-12-02):** slices 1 and 2 are built and unit tested: the bleed, the dented armour, the stun
-and the two drains on morale. Slice 3, the slight bleed of spear and pike and the slow on a rider's mount, slice 5, the career
-innate, and slice 4, the shield wall, are built and unit tested on top of them. No game run of slices 2 to 5 yet, so their
-cost band is UNVERIFIED.
+**Status (2026-12-02):** all five slices are built and unit tested: the bleed, the dented armour and the stun (1), the two
+drains on morale (2), the slight bleed of spear and pike and the slow on a rider's mount (3), the shield wall (4) and the career innate (5).
+Slices 1 to 3 were measured in ten battles of 1,851 soldiers, five with the effects and five without, and their cost is in the green band ("Performance"). Owed: a campaign battle with a
+career (slice 5 has not been played), co-op, and what only a person can see ("How to verify in game").
 
 ## Overview
 
@@ -433,9 +433,23 @@ give 9.6.
 **What the calculator cannot see:** the stun, morale, the slow (it has no riders who ride), the blows of other men on a dented man, and the bleed of a
 man whose enemy turns away. Auto-resolve models none of the effects.
 
-**The numbers of the two morale effects are start values** from the arithmetic above, not from a battle. A game
-run must compare the routs of both sides with the option on and off. A Custom Battle proves that the effects work.
-The numbers are judged in a campaign battle, because a Custom Battle routs men sooner (factor 1 above).
+**What the battles show.** The men left on each side when the watch of about two minutes ended, the median and the range of the runs:
+
+| Custom Battle, 2026-12-02 | Side | Effects off | Effects on |
+|---|---|---|---|
+| `roles_full`, five runs each: nearly every man on both sides has an effect | Gundabad, 951 at the start | 492 (430 to 655) | 410 (369 to 489) |
+| | Rohan, 900 at the start | 374 (266 to 474) | 347 (264 to 502) |
+| `roles_thousand`, four runs off and five on: all of Gundabad has one, of Rohan 150 bowmen | Gundabad, 501 at the start | 241 (212 to 346) | 294 (254 to 355) |
+| | Rohan, 500 at the start | 235.5 (200 to 307) | 148 (145 to 240) |
+
+Where both sides have effects, both gaps are inside the spread of the runs without them. Where one side has many and the other few, the side with
+the effects does better, as it should. So the numbers stay as they are.
+
+In one battle of `roles_full` the effects took 1,790 to 2,427 health by bleeding (3.3 to 3.6 for each of 535 to 727 men), let 1,004 to 1,433 blows
+meet a dented armour, won 11 to 18 of 157 to 308 stun rolls and stunned 11 to 15 men, drained 3,727 to 4,797 morale from 1,292 to 1,669 men, and slowed 28 to 60 mounts.
+
+**The numbers of the two morale effects are still start values.** A Custom Battle proves that the effects work.
+They are judged in a campaign battle, because a Custom Battle routs men sooner (factor 1 above).
 
 ## Performance
 
@@ -474,10 +488,30 @@ The career innate (slice 5) puts more men into the paid lists: slice 2's probe g
 holds about 50 KB for 500 men (ESTIMATE) and is let go at the mission's end. Until then it also holds the engine's
 objects of the led men who died, which the engine itself would let go (their size is UNVERIFIED).
 
-**Owed measurements** (the band is UNVERIFIED until then; never green without a battle): the rate of melee and missile hits in a battle of 900 to
-1,000 men with a led party, the inbox drops, `slowest_ms` and `total_ms` of `taom.troop-roles.effects`, and the A/B with the option on and off.
-If the band is amber, the first cut is `suppress` out of dread's troops: it takes the most men out of the paid list. The `taom.troop-roles.effects` line
-carries `hits`, `dropped`, `slowest_ms` and `total_ms` for it.
+**The verdict: green** (2026-12-02, engine v1.5.7, a Debug build of `96e6657eb`, `python tools/run_command_trial.py --steps roles_full`: 1,851 soldiers,
+1,464 to 1,635 alive on the mean). Ten battles in the order off, on, on, off, on, off, off, on, on, off. The control had every effect row and the `careers`
+block out of the deployed `troop_roles.json`, and each log of that side says `effects result=skip reason=effects-off`.
+
+*The budget:* 3,402 to 3,840 hits a battle, no hit dropped, 303 to 367 ms in all, so 0.034 to 0.038 ms a frame where 0.1 is the limit. The longest
+that the effects took in one frame was 2.3 to 2.9 ms. In the battle of 1,001 soldiers it was 0.014 to 0.019 ms a frame.
+
+*The A/B:* the median of five battles a side, and the range of the battles without effects:
+
+| | Off | On | Gap | Range of off |
+|---|---|---|---|---|
+| `avgMs` | 12.66 | 12.98 | +0.32 | 1.21 |
+| `p95Ms` | 16.00 | 16.32 | +0.32 | 2.00 |
+| `mainMs` | 10.30 | 10.30 | 0.00 | 1.39 |
+| frames over 33 ms | 2 | 3 | +1 | 2 |
+
+Every gap is inside the spread, also by phase (1,700 to 2,000 men alive, 1,400 to 1,700, 1,100 to 1,400 and 800 to 1,100). A gap under about 1 ms a frame
+is not visible in an A/B of this size, which is why the budget is counted beside it. The run folders are `E:/Temp/command-trial-runs/20261202-204205` to `-210951`, on the maintainer's desktop.
+A series of nine battles before it had an open gate on its "off" side and other programs beside it, so it decides nothing on the cost
+([RCA](../reviews/rca-role-effects-control-2026-12-02.md)).
+
+**Owed:** the same numbers in a campaign battle with a led party. They should be close to these (not measured), because nearly every man of this battle has an effect
+already: a career adds one dictionary read to a hit, and the hits of its men to the paid lists. If that battle is ever amber, the first cut is `suppress` out of
+dread's troops, because it takes the most men out of the paid list.
 
 ## Key Files
 
@@ -586,8 +620,8 @@ the default). No new campaign is needed.
    The manifest's `sunder` check itself passes in a Custom Battle only.
    c. Harad or Umbar with no orc, no archer and nobody who throws on either side: `morale` passes with `missiles=0`. That is the dread
    of men.
-   d. One of these with 900 to 1,000 men: `slowest_ms` and `total_ms` of `effects`, and the A/B with the option on and
-   off. That is the verdict on the cost, and the routs on both sides are the verdict on the morale numbers.
+   d. One of these with 900 to 1,000 men: `slowest_ms` and `total_ms` of `effects`, and the same battle with the option
+   off. The Custom Battle's cost is measured ("Performance"), a led party's is not. The routs on both sides are the verdict on the morale numbers.
    e. Co-op, owed: one session with two players, where no hit may be paid twice.
 6. The shield wall (slice 4), Enable Culture Doctrine off. The Role hover of `mordor_uruk_shieldguard` shows its line, and with Enable Troop Roles off the line
    is gone. 50 or more of them under the fire of Mirkwood bowmen for two minutes: `taom.troop-roles.damage` has `dynamic=` above 0 in the order
@@ -622,13 +656,13 @@ the default). No new campaign is needed.
 
 ## Changelog
 
+- 2026-12-02: the cost measured in ten battles of 1,851 soldiers (the step `roles_full`): green. The numbers stay.
 - 2026-12-02: slice 5 (#1690). The career innate: the `careers` block of `troop_roles.json`, `CareerShareReader`, the table of
   led men in `TroopRoleRuntime`, the sixth check line `taom.troop-roles.career`, and the two groups of lines on the career screen.
   The stacking rule changed for every side: a hit with at least three quarters of the value held keeps it alive.
-  Not played yet: the frame cost and the morale numbers are UNVERIFIED.
 - 2026-12-02: slice 3 (#1690), second part: the `slow` row on `spear`, `pike`, `skirmisher` and `mounted_skirmisher`, `SlowStacks`, the mount's
   branch of `TroopRoleHooks.ApplyStats`, the seventh check line `taom.troop-roles.slow`, one line on the troop page. A hit on a mount is posted for its rider now, so an archer's
-  arrow in a horse no longer counts in `missiles=`, and a melee hit on a ridden mount counts in `hits=` only when it slows. Not played yet.
+  arrow in a horse no longer counts in `missiles=`, and a melee hit on a ridden mount counts in `hits=` only when it slows.
 - 2026-12-02: slice 3 (#1690), first part: a slight `bleed` row on `spear` and `pike`.
 - 2026-12-02: slice 4 (#1690). The shieldbearer's shield wall: one conditional row, its line on the troop page.
 - 2026-12-02: slice 2 (#1690). One morale stack on the victim: suppressing fire for the five archer roles and

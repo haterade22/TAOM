@@ -49,7 +49,8 @@ build. yotthani's two identical runs of 01.10.2026 were 25 % apart in a fixed wi
 4 % apart when compared per fight phase (ms per frame, bucketed by active agents: 900 to 1000, 700 to 899, 500 to 699, under
 500; a phase counts when every run holds at least 10 s of it) (`docs/perf-audit/scenarios/s1.md`@ea7a7bfb line 30, one scenario,
 game 1.5.3). `tools/perf_runs.py` cuts its steady windows from `t >= 30 s` with `active > 0` and does not bucket by agent
-count (its header describes no phase bucket). TAOM's own spread is not recorded in this repo's docs.
+count (its header describes no phase bucket). TAOM's own spread, measured on 2026-12-02 over five equal battles of `roles_full` (1,851 soldiers, v1.5.7,
+Debug): median `avgMs` 11.97 to 13.18, `p95Ms` 14.77 to 16.77, `mainMs` 9.45 to 10.84. So an A/B of five runs a side sees a gap of about 1 ms a frame, and no smaller one.
 
 ## 4. Prove the work ran
 
@@ -58,6 +59,10 @@ Before trusting a number, confirm the work happened inside the timed region: the
 count matches the baseline. A timing for a path that never ran is the usual false win. Check that
 the faster path gives the same result against something the change did not touch (a test, the
 baseline's output), never against a second copy of the changed code.
+
+Prove the control the same way: name the log line that the "off" side must write, and read it in each of its runs. A switch that was set
+is no proof. A trial reads the role options as on, and a data block that stayed in the file held a gate open
+([RCA](../reviews/rca-role-effects-control-2026-12-02.md)).
 
 ## 5. Stop rule
 

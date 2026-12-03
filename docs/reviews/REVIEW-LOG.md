@@ -6085,3 +6085,12 @@ Report `docs/reviews/deep-review-047-fold-safe-twins-2026-11-13.md`; RCA `docs/r
 - **Lenses:** lens 2 found that the upgrade rule asked the navmesh where a spawn asks the physics floor (MEDIUM), and that a level tower stands 1 m closer to the wall. Tooling and lens 2 both found the wrong ramp edge of the 5 m tower (Tooling HIGH, lens 2 MEDIUM; MEDIUM here: an audit that changes no scene). Tooling broke 30 values of the audit one at a time, and 15 survived the first tests.
 - **Gemini:** `gemini-run-findings-2026-12-02-1.md` and `-2.md`, 27 findings, MEDIUM and LOW, none on the game code beyond test wording. Fixed, except nested spawners, wheels under a moved parent and letter case in names: no scene or prefab has them.
 - **RCA:** [rca-siege-gate-squad-2026-12-02.md](rca-siege-gate-squad-2026-12-02.md), section "After the first game run".
+
+## Review (number assigned at merge): role effects, slices 1 to 5, the role merges and the large trial battle (#1690, #1691), tier-1 deep reviews, Gemini in blind runs before each (2026-12-02)
+
+- **Scope:** `Main/Features/TroopRoles/` (the stack table, the store and its runner, the career share, the slow on mounts), `troop_roles.json`, the career screen's panel, `tools/troop_duel.py`, the trial step `roles_full`, `1690.toml`. Each slice was reviewed before its own commit, from `34afdd8d6` to `96e6657eb`.
+- **Outside:** Gemini read each slice blind before its commit, in two runs; the shield wall and the trial step in one run each.
+- **Lenses:** 5, 2, 7 and Tooling, as each slice had files for them; a second wave after the HIGH of slice 2.
+- **HIGH, confirmed and fixed:** slice 2, a Python test that read the edited role table was red; the trial step, its documented control was none.
+- **RCA:** [slice 1](rca-role-effects-2026-12-02.md), [slice 2](rca-role-effects-morale-2026-12-02.md), [the control](rca-role-effects-control-2026-12-02.md).
+- **In-game:** ten battles of 1,851 soldiers, green (`docs/features/role-effects.md`, "Performance"). Owed: #1690, label `triage-needs-ingame` (`tools/ingame_checks/1690.toml`).
