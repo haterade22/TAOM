@@ -6332,3 +6332,11 @@ measurement gave the right gate.
 **Prevent:** Before the first rule, list each line of the engine that reads the file: what it looks up, where, and what it does when the thing is absent, one too few, one too many or in another place. An array index wants an exact number, never a minimum. Give the reviewer the good file and ask for the smallest edit that breaks the game and passes the gate.
 
 **Source:** [rca-map-places-gate-2026-12-03.md](../rca-map-places-gate-2026-12-03.md), #1704.
+
+### A probe fixes what it does not measure, and reads a value after its last writer (2026-12-03)
+
+**Why missed:** The level probe showed each distance version of a model by a bias on top of the entity's own level, and computed that level from the distance. It also read the level masks as a package stores them, although the engine fills holes after the load. A model that had lost a version still showed as complete.
+
+**Prevent:** Before a probe judges a value, list every writer between the file and the place where it is read, and write the test data as it is after the last one. Take the other inputs out with a call that holds them, not with arithmetic that predicts them.
+
+**Source:** [rca-mesh-probe-levels-2026-12-03.md](../rca-mesh-probe-levels-2026-12-03.md), #1676.
