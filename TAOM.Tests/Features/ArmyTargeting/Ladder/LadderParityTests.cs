@@ -40,7 +40,6 @@ public class LadderParityTests
         public float Aggression;
         public float Besiegers;
         public float Friends;
-        public bool IsCovered;
         public bool IsRunningSiege;
         public bool IsMarching;
         public float[][] Engine = Array.Empty<float[]>();
@@ -118,11 +117,7 @@ public class LadderParityTests
         sieges.IsUnderHostileSiege(target, us).Returns(isDefence);
         sieges.BesiegerStrength(target).Returns(c.Besiegers);
         sieges.TravelDays(lord, target).Returns(c.TravelDays);
-        sieges.ReliefOnTheWay(target, lord, c.Besiegers, out Arg.Any<bool>()).Returns(x =>
-        {
-            x[3] = c.IsCovered;
-            return c.Friends;
-        });
+        sieges.ReliefOnTheWay(target, lord).Returns(c.Friends);
         var forts = Substitute.For<IFortStanding>();
         forts.Geography(target, us).Returns(c.Geography);
         forts.ExposureInTownGaps(target, viewer).Returns(c.Exposure ?? float.PositiveInfinity);

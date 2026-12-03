@@ -136,17 +136,66 @@ public class TargetLadderServiceTests
     [DataRow(500f, -5000f, 1000f, 500f, "negative friends take nothing away")]
     public void DefenderStrength_DefaultConfig_MatchesHandArithmetic(float ours, float friends, float besiegers, float expected, string note)
     {
-        Assert.AreEqual(expected, _sut.DefenderStrength(ours, friends, besiegers), Tol, note);
+        Assert.AreEqual(expected, _sut.DefenderStrength(ours, friends, besiegers, _config.Ladder.ReliefMinOdds), Tol, note);
     }
 
     [TestMethod]
-    public void DefenderStrength_CustomOddsAndCap_UsesConfiguredValues()
+    public void DefenderStrength_OtherOddsAndCap_UsesThem()
     {
-        _config.Ladder.ReliefMinOdds = 0.8f;
         _config.Ladder.DefenderOddsCap = 1.5f;
 
-        Assert.AreEqual(0f, _sut.DefenderStrength(799f, 0f, 1000f), Tol);
-        Assert.AreEqual(1500f, _sut.DefenderStrength(2000f, 0f, 1000f), Tol);
+        Assert.AreEqual(0f, _sut.DefenderStrength(749f, 0f, 1000f, 0.75f), Tol);
+        Assert.AreEqual(750f, _sut.DefenderStrength(750f, 0f, 1000f, 0.75f), Tol);
+        Assert.AreEqual(1500f, _sut.DefenderStrength(2000f, 0f, 1000f, 0.75f), Tol);
+    }
+
+    [DataTestMethod]
+    [DataRow("std_p1", "home", true, false, 1.0f, "a normal castle")]
+    [DataRow("unknown", "home", true, false, 1.0f, "a castle without a tier")]
+    [DataRow("key_p1", "foe", true, false, 1.0f, "a key castle in the hands of another realm is a normal castle")]
+    [DataRow("std_p1", "home", false, false, 0.5f, "a town")]
+    [DataRow("std_p1", "home", true, true, 0.5f, "the last fort")]
+    [DataRow("key_p1", "home", true, false, 0.5f, "a key castle")]
+    [DataRow("crown_p1", "home", true, false, 0.5f, "a crown castle")]
+    public void ReliefMinOdds_OnlyANormalCastleAsksForMore(string fort, string holder, bool castle, bool last, float expected, string note)
+    {
+        Assert.AreEqual(expected, _sut.ReliefMinOdds(fort, holder, castle, last), Tol, note);
+    }
+
+    [TestMethod]
+    public void ReliefMinOdds_OtherValues_UsesThem()
+    {
+        _config.Ladder.ReliefMinOdds = 0.3f;
+        _config.Ladder.CastleReliefMinOdds = 0.9f;
+
+        Assert.AreEqual(0.3f, _sut.ReliefMinOdds("std_p1", "home", false, false), Tol);
+        Assert.AreEqual(0.9f, _sut.ReliefMinOdds("std_p1", "home", true, false), Tol);
+    }
+
+    [DataTestMethod]
+    [DataRow(1250f, 1000f, true, "1250 >= 1.25 * 1000")]
+    [DataRow(1249f, 1000f, false, "1249 < 1250")]
+    [DataRow(0f, 1000f, false, "nobody goes")]
+    [DataRow(0f, 0f, false, "nobody goes to an unknown camp")]
+    [DataRow(10f, 0f, true, "a friend and no camp strength")]
+    [DataRow(float.NaN, 1000f, false, "NaN friends count as none")]
+    [DataRow(float.PositiveInfinity, 1000f, false, "+Inf friends count as none")]
+    [DataRow(5000f, float.NaN, false, "NaN camp")]
+    [DataRow(5000f, float.PositiveInfinity, false, "+Inf camp")]
+    [DataRow(5000f, float.NegativeInfinity, false, "-Inf camp")]
+    [DataRow(5000f, -1f, false, "a camp below nothing")]
+    public void IsCovered_DefaultConfig_FromOneAndAQuarterTimesTheCamp(float friends, float besiegers, bool expected, string note)
+    {
+        Assert.AreEqual(expected, _sut.IsCovered(friends, besiegers), note);
+    }
+
+    [TestMethod]
+    public void IsCovered_OtherOdds_UsesThem()
+    {
+        _config.Ladder.CoverOdds = 2f;
+
+        Assert.IsFalse(_sut.IsCovered(1999f, 1000f));
+        Assert.IsTrue(_sut.IsCovered(2000f, 1000f));
     }
 
     [DataTestMethod]

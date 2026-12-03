@@ -125,8 +125,11 @@ public sealed class TargetScorer : ITargetScorer
         VanillaTargetScore vanilla, Settlement target, Army.ArmyTypes missionType, MobileParty party, float ourStrength)
     {
         float besiegers = _sieges.BesiegerStrength(target);
-        float friends = _sieges.ReliefOnTheWay(target, party, besiegers, out bool isCovered);
-        float strength = _ladder.DefenderStrength(ourStrength, friends, besiegers);
+        float friends = _sieges.ReliefOnTheWay(target, party);
+        var holder = party.MapFaction!;
+        bool isLastFort = _forts.IsLastFort(target, holder);
+        float minOdds = _ladder.ReliefMinOdds(target.StringId, holder.StringId, target.IsCastle, isLastFort);
+        float strength = _ladder.DefenderStrength(ourStrength, friends, besiegers, minOdds);
         if (!(strength > 0f))
             return 0f;
 
@@ -134,7 +137,6 @@ public sealed class TargetScorer : ITargetScorer
         if (!(baseScore > 0f))
             return baseScore;
 
-        var holder = party.MapFaction!;
         float score = _ladder.Score(new LadderFacts
         {
             BaseScore = baseScore,
@@ -142,10 +144,10 @@ public sealed class TargetScorer : ITargetScorer
             IsCastle = target.IsCastle,
             FortId = target.StringId,
             ViewerId = holder.StringId,
-            IsLastFort = _forts.IsLastFort(target, holder),
+            IsLastFort = isLastFort,
             Geography = _forts.Geography(target, holder),
             ExposureInTownGaps = _forts.ExposureInTownGaps(target, holder),
-            IsCovered = isCovered,
+            IsCovered = _ladder.IsCovered(friends, besiegers),
         });
         Reliefs.Pass();
         var context = _contexts.Create(target, missionType, party, ourStrength, score);

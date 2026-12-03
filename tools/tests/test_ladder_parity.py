@@ -49,7 +49,14 @@ class LadderParityFixtureTests(unittest.TestCase):
         defends = [c for c in scored if c["move"].startswith("Defend")]
         attacks = [c for c in scored if c["move"].startswith("Attack")]
         retakes = [c for c in scored if c["move"].startswith("Retake")]
-        self.assertTrue(any(c["isCovered"] for c in defends))
+        cover = [c["friends"] / c["besiegers"] >= lp.ls.CHOSEN.cover_odds for c in defends]
+        self.assertTrue(any(cover) and not all(cover))
+        self.assertTrue(any(c["castle"] and c["tier"] == "standard" and not c["isLastFort"] and not c["expected"]
+                            and c["strength"] + c["friends"] > lp.ls.CHOSEN.relief_min_odds * c["besiegers"] > 0.0
+                            for c in self.cases), "a normal castle asks for more than the other forts")
+        weak = [c for c in defends if c["castle"] and c["strength"] + c["friends"] < lp.ls.CHOSEN.castle_relief_min_odds * c["besiegers"]]
+        self.assertTrue(any(c["tier"] != "standard" and c["home"] == c["holder"] and not c["isLastFort"] for c in weak), "a key castle keeps the low limit")
+        self.assertTrue(any(c["tier"] == "standard" and c["isLastFort"] for c in weak), "the last fort keeps the low limit")
         self.assertTrue(any(c["isLastFort"] and c["tier"] == "key" for c in defends + retakes), "a last key fort is the crown")
         self.assertTrue(any(c["home"] != c["holder"] and c["tier"] != "standard" for c in defends), "a won fort has no tier")
         self.assertTrue(any(c["isRunningSiege"] for c in attacks) and any(c["isRunningSiege"] for c in retakes))

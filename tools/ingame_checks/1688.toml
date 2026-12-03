@@ -97,13 +97,13 @@ fail = []
 absence = "not-reached"
 
 [[human]]
-claim = "target ladder: a realm relieves its crown fort (Edoras, Minas Tirith, Barad-dur) before a castle, one army goes to each siege, and an army does not cross the map for a weak garrison"
+claim = "target ladder: a realm relieves its crown fort (Edoras, Minas Tirith, Barad-dur) before a castle, a second army joins a relief only while the armies on their way have less than about 1.25 times the camp together, and an army does not cross the map for a weak garrison"
 
 [[human]]
 claim = "target ladder: the campaign tick time with the ladder on and off (Ladder.Enabled in army_targeting.json, restart between) in the same save"
 
 [[human]]
-claim = "home defence: when a fort of an AI kingdom is besieged, an army of that kingdom or a relief army newly raised for it marches to the fort. At equal strength an army leaves a winnable town for its crown fort up to about 4 town gaps away and for a key fort up to about 2 or 3, but not for a standard fort; one that storms a wall stays"
+claim = "home defence: when a fort of an AI kingdom is besieged, an army of that kingdom or a relief army newly raised for it marches to the fort; to a normal castle only when it has, with the armies on their way, about the strength of the camp. At equal strength an army leaves a winnable town for its crown fort up to about 4 town gaps away and for a key fort up to about 2 or 3, but not for a standard fort; one that storms a wall stays"
 
 [[human]]
 claim = "relief awareness: an AI army picks another target, or leaves later, when an enemy army of about its own size stands within 2 town gaps of the fort"
