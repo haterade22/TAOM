@@ -2273,3 +2273,9 @@ A siege stood still for 21 s in `ManagedScriptHolder.TickComponents` and then we
 **Prevent:** Before code changes an engine option for a time, keep the player's values in a file of our own first (Lighten the Host) or put the options file back from outside (the trial runner). For a claim that the engine does not write something, read the native function: `python tools/native_decompile.py --engine-method <name>`.
 
 **Source:** [rca-far-cost-options-file-2026-12-03.md](../rca-far-cost-options-file-2026-12-03.md), #1718.
+
+### A blow of 0 damage gives no reaction, and the engine's charge has its own speed limits (#1719, 2026-12-03)
+The first build of the chariot wheels gave a knockdown blow with 0 damage, so that the wheels floor a man and do not hurt him. `Agent.HandleBlow` (v1.5.7, `Agent.cs:5486`) returns at `InflictedDamage <= 0` before it handles the flags, so no man would have fallen. The design also said that a chariot floors by charge from 1.72 m a second. That number is the threshold of TAOM's own `ChargeKnockdownService`; the engine raises no charge unless the mount runs above 1.36 times its monster's `relative_speed_limit_for_charge` and closes above that limit (native `0x67D5F0`: 5.85 and 4.3 m a second for the chariot).
+- **Why missed:** the flags were read and the early return above them was not. The speed came from a rule of ours that runs after the engine's own test.
+- **Prevent:** a blow that must only move a man still needs at least 1 damage, read again against his health when it is given. Before you state from which speed or distance an engine event happens, read the engine's test that raises it, and not the hook that answers it.
+- **Source:** [role-effects.md](../../features/role-effects.md), "Knockdown by the wheels".

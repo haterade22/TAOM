@@ -48,6 +48,7 @@ public static class TroopTraitsBuilder
             Suppress = BuildStack(set.Suppress, EffectLimits.MoraleStepMax, EffectLimits.MoraleCapMax),
             Demoralize = BuildStack(set.Demoralize, EffectLimits.MoraleStepMax, EffectLimits.MoraleCapMax),
             Slow = BuildStack(set.Slow, EffectLimits.SlowStepMax, EffectLimits.SlowCapMax),
+            Wheels = BuildWheels(set.Wheels),
             PoisonPercent = set.Resist == null ? 0f : Bound(set.Resist.PoisonPercent, TraitValidator.ResistMin, TraitValidator.ResistMax),
             HoldsNerve = set.HoldNerve == true,
             DynamicRules = dynamicRules == null || dynamicRules.Count == 0 ? Array.Empty<DynamicRule>() : ToArray(dynamicRules),
@@ -192,6 +193,25 @@ public static class TroopTraitsBuilder
             return null;
         var chance = Bound(row.Chance, 0f, EffectLimits.StunChanceMax);
         return chance > 0f && WeakToRule.TryParseMask(row.WeaponClasses, out var mask, out _) ? new StunTrait(chance, mask) : null;
+    }
+
+    /// <summary>The wheels trait of a merged row (#1719): the chance held to <see cref="EffectLimits.WheelsChanceMax"/>; no trait when any defining dimension is invalid.</summary>
+    internal static WheelsTrait? BuildWheels(WheelsRow? row)
+    {
+        if (row == null)
+            return null;
+        var chance = Bound(row.Chance, 0f, EffectLimits.WheelsChanceMax);
+        var minSpeed = Bound(row.MinSpeed, 0f, EffectLimits.WheelsSpeedMax);
+        var near = Bound(row.Near, 0f, EffectLimits.WheelsNearMax);
+        var far = Bound(row.Far, 0f, EffectLimits.WheelsFarMax);
+        var length = Bound(row.Length, 0f, EffectLimits.WheelsLengthMax);
+        var damage = Bound(row.Damage, 1f, EffectLimits.WheelsDamageMax);
+        if (!(chance > 0f && minSpeed > 0f && far > near && length > 0f))
+            return null;
+        var cooldown = float.IsNaN(row.CooldownSeconds) || float.IsInfinity(row.CooldownSeconds)
+            ? EffectLimits.MinSeconds
+            : Math.Max(EffectLimits.MinSeconds, Math.Min(EffectLimits.MaxSeconds, row.CooldownSeconds));
+        return new WheelsTrait(chance, minSpeed, near, far, length, damage, cooldown);
     }
 
     private static float Speed(float value, float fallback) => float.IsNaN(value) ? fallback : Math.Max(0f, Math.Min(SpearLimits.SpeedMax, value));

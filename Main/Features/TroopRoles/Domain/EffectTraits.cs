@@ -35,6 +35,25 @@ public static class EffectLimits
 
     /// <summary>One blow in four, for the sum of a troop's rows (one row may name up to 1): a stun takes a man out of the fight for a moment, so it stays rare.</summary>
     public const float StunChanceMax = 0.25f;
+
+    /// <summary>The highest chance a chariot's wheels may have after scaling (#1719): three men in four.</summary>
+    public const float WheelsChanceMax = 0.75f;
+
+    /// <summary>Vertical tolerance of a chariot's wheel sweep, in metres above or below the cart.</summary>
+    public const float WheelsVerticalTolerance = 1.5f;
+
+    public const float WheelsSpeedMax = 20f;
+
+    /// <summary>Metres a second above which a cart did not drive its way: the deployment, a script or a new mount set it down there.</summary>
+    public const float WheelsWayMax = 30f;
+
+    public const float WheelsNearMax = 5f;
+
+    public const float WheelsFarMax = 10f;
+
+    public const float WheelsLengthMax = 10f;
+
+    public const float WheelsDamageMax = 50f;
 }
 
 /// <summary>What kind of hit entered the effect inbox: a melee blow, a missile that wounded, or a missile a shield stopped.</summary>
@@ -77,4 +96,36 @@ public sealed class StunTrait
     public float Chance { get; }
 
     public ulong WeaponClassMask { get; }
+}
+
+/// <summary>
+/// The wheels of a war machine (#1719): while the cart drives forward at <see cref="MinSpeed"/> or faster, enemies on foot in the strip from <see cref="Near"/> to <see cref="Far"/>
+/// metres beside the way it made, up to <see cref="Length"/> metres before and behind the axle, risk a blunt blow of <see cref="Damage"/> and a knockdown, at most once per <see cref="CooldownSeconds"/> per cart.
+/// </summary>
+public sealed class WheelsTrait
+{
+    public WheelsTrait(float chance, float minSpeed, float near, float far, float length, float damage, float cooldownSeconds)
+    {
+        Chance = chance;
+        MinSpeed = minSpeed;
+        Near = near;
+        Far = far;
+        Length = length;
+        Damage = damage;
+        CooldownSeconds = cooldownSeconds;
+    }
+
+    public float Chance { get; }
+
+    public float MinSpeed { get; }
+
+    public float Near { get; }
+
+    public float Far { get; }
+
+    public float Length { get; }
+
+    public float Damage { get; }
+
+    public float CooldownSeconds { get; }
 }

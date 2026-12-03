@@ -9,7 +9,7 @@ namespace TAOM.Features.TroopRoles;
 /// <summary>
 /// Troop roles' in-game check lines (#1649, docs/features/ingame-verdicts.md), read by tools/ingame_verdict.py. Each takes
 /// plain numbers, so every pass, fail and skip branch has a unit test. The key is the mission's serial, so each battle writes
-/// its own lines. <see cref="Armed"/> runs at the first tick; <see cref="AtMissionEnd"/> writes the other twenty-four once, from
+/// its own lines. <see cref="Armed"/> runs at the first tick; <see cref="AtMissionEnd"/> writes the other twenty-five once, from
 /// counts the hooks kept with one Interlocked add each: nothing here runs on a hot path. An id has hyphens, not underscores,
 /// because the outcome log accepts only <c>[a-z0-9]+(\.[a-z0-9-]+)+</c> and counts anything else as an error that writes nothing.
 /// </summary>
@@ -40,6 +40,7 @@ public static class TroopRoleChecks
     public const string StunId = "taom.troop-roles.stun";
     public const string MoraleId = "taom.troop-roles.morale";
     public const string CareerId = "taom.troop-roles.career";
+    public const string WheelsId = "taom.troop-roles.wheels";
 
     /// <summary>
     /// At a mission's first tick: whether the roles are live, and why not when they are not. <paramref name="profiles"/> is
@@ -60,7 +61,7 @@ public static class TroopRoleChecks
     }
 
     /// <summary>
-    /// At a mission's end, when the gate was open: the twenty-four lines. A mission whose gate stayed shut writes none of them, so a
+    /// At a mission's end, when the gate was open: the twenty-five lines. A mission whose gate stayed shut writes none of them, so a
     /// mission with the switch off writes only the armed skip.
     /// </summary>
     public static void AtMissionEnd(IOutcomeLog log, string key, bool live, TroopRoleSnapshot s, Func<int, string> slotName)
@@ -91,6 +92,7 @@ public static class TroopRoleChecks
         Morale(log, key, s);
         Career(log, key, s);
         Slow(log, key, s);
+        Wheels(log, key, s);
     }
 
     public static void Damage(IOutcomeLog log, string key, TroopRoleSnapshot s)
@@ -421,6 +423,27 @@ public static class TroopRoleChecks
             log.Pass(SlowId, key, Text("victims={0} refreshes={1} strongest={2:0.0}", s.SlowVictims, s.SlowRefreshes, s.SlowMax));
         else
             log.Skip(SlowId, key, s.SlowVictims > 0 ? Text("reason=none-built victims={0}", s.SlowVictims) : "reason=none");
+    }
+
+    /// <summary>The chariot wheel knockdowns (#1719): carts seen, rolls drawn, men floored and rolls resisted or refused. Fails on a stand-down or an impossible count.</summary>
+    public static void Wheels(IOutcomeLog log, string key, TroopRoleSnapshot s)
+    {
+        var detail = Text("carts={0} rolls={1} floored={2} resisted={3}", s.WheelCarts, s.WheelRolls, s.WheelFloored, s.WheelResisted)
+            + (s.WheelsRefused > 0 ? Text(" refused={0}", s.WheelsRefused) : "");
+        if (s.WheelsStoodDown)
+            log.Fail(WheelsId, key, "reason=stood-down " + detail);
+        else if (s.WheelFloored > s.WheelRolls)
+            log.Fail(WheelsId, key, detail);
+        else if (!s.EffectsOn && s.WheelRolls == 0)
+            log.Skip(WheelsId, key, "reason=effects-off");
+        else if (s.WheelCarts == 0)
+            log.Skip(WheelsId, key, "reason=no-carts");
+        else if (s.WheelRolls == 0)
+            log.Skip(WheelsId, key, "reason=no-rolls " + detail);
+        else if (s.WheelFloored == 0)
+            log.Skip(WheelsId, key, "reason=none-floored " + detail);
+        else
+            log.Pass(WheelsId, key, detail);
     }
 
     /// <summary>The value rounded to the digits it is written with, with a negative zero turned into zero: "0.0" would otherwise print "-0.0".</summary>

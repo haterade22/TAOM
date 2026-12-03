@@ -152,4 +152,18 @@ public static partial class TroopRoleHooks
         runtime.Telemetry.CountStunRoll(won, stunned);
         return stunned ? true : (bool?)null;
     }
+
+    /// <summary>
+    /// The horse-charge arm of <see cref="NoteScoreHit"/> (#1719): a man struck or floored by a war machine's own animals enters that cart's wheel cooldown so the wheels behind them
+    /// do not roll him again. Managed fields alone, with no engine call; a battle with no cart returns on one flag test.
+    /// </summary>
+    private static void NoteChargeHit(TroopRoleRuntime runtime, Agent victim, Agent mount)
+    {
+        if (!runtime.Wheels.HasCarts || CustomAttacksUtils.IsRegisteringSyntheticBlow)
+            return;
+        var driver = mount.RiderAgent;
+        if (driver == null || victim.RiderAgent != null || victim.Character == null || runtime.ProfileOf(driver.Character).Traits.Wheels == null)
+            return;
+        runtime.Wheels.PostChargeHit(driver, victim);
+    }
 }
