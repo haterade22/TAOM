@@ -4,6 +4,7 @@ using System.Reflection;
 using System.Reflection.Emit;
 using HarmonyLib;
 using TaleWorlds.CampaignSystem;
+using TaleWorlds.CampaignSystem.ComponentInterfaces;
 using TaleWorlds.CampaignSystem.Siege;
 using TAOM.Core.Diagnostics;
 using TAOM.Core.Logging;
@@ -43,20 +44,20 @@ internal static class AssaultClockTranspiler
         var list = new List<CodeInstruction>(instructions);
         var getStart = AccessTools.PropertyGetter(typeof(SiegeEvent), nameof(SiegeEvent.SiegeStartTime));
         var getElapsed = AccessTools.PropertyGetter(typeof(CampaignTime), nameof(CampaignTime.ElapsedHoursUntilNow));
-        var replacement = AccessTools.Method(typeof(AssaultClockHook), nameof(AssaultClockHook.ClockStart));
+        var getAdvantage = AccessTools.Method(typeof(CombatSimulationModel), nameof(CombatSimulationModel.GetSettlementAdvantage));
+        var clockStart = AccessTools.Method(typeof(AssaultClockHook), nameof(AssaultClockHook.ClockStart));
+        var stormAdvantage = AccessTools.Method(typeof(AssaultClockHook), nameof(AssaultClockHook.StormAdvantage));
 
-        if (getStart == null || getElapsed == null || replacement == null)
+        if (getStart == null || getElapsed == null || getAdvantage == null || clockStart == null || stormAdvantage == null)
             return Bail(list, logger, shape, "reflection lookup failed");
 
-        var sites = new List<int>();
-        for (int i = 0; i < list.Count; i++)
-        {
-            if (IsCallTo(list[i], getStart))
-                sites.Add(i);
-        }
-
+        var sites = CallsTo(list, getStart);
         if (sites.Count != shape.Sites)
             return Bail(list, logger, shape, $"expected {shape.Sites} get_SiegeStartTime sites, found {sites.Count}");
+
+        var advantages = CallsTo(list, getAdvantage);
+        if (advantages.Count != 1)
+            return Bail(list, logger, shape, $"expected 1 GetSettlementAdvantage call, found {advantages.Count}");
 
         var missing = shape.MissingAnchor(list, sites);
         if (missing != null)
@@ -69,14 +70,29 @@ internal static class AssaultClockTranspiler
         }
 
         foreach (int site in sites)
-        {
-            list[site].opcode = OpCodes.Call;
-            list[site].operand = replacement;
-        }
+            SetCall(list[site], clockStart);
+        SetCall(list[advantages[0]], stormAdvantage);
 
         logger?.LogDebug($"[SiegeClock] {shape.Category}: assault clock swapped at instructions {string.Join(", ", sites)}");
-        Outcomes.Pass(shape.CheckId, "", $"sites={sites.Count}");
+        Outcomes.Pass(shape.CheckId, "", $"sites={sites.Count} advantage={advantages.Count}");
         return list;
+    }
+
+    private static List<int> CallsTo(List<CodeInstruction> list, MethodInfo target)
+    {
+        var calls = new List<int>();
+        for (int i = 0; i < list.Count; i++)
+        {
+            if (IsCallTo(list[i], target))
+                calls.Add(i);
+        }
+        return calls;
+    }
+
+    private static void SetCall(CodeInstruction ci, MethodInfo target)
+    {
+        ci.opcode = OpCodes.Call;
+        ci.operand = target;
     }
 
     private static List<CodeInstruction> Bail(List<CodeInstruction> list, IModLogger? logger, Shape shape, string reason)

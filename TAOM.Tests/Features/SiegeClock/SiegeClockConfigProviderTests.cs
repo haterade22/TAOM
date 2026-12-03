@@ -40,6 +40,8 @@ public class SiegeClockConfigProviderTests
         Assert.AreEqual(1f, c.TownSiegeRation, 0.0001f);
         Assert.AreEqual(0, c.TownFoodStockBonus);
         Assert.AreEqual(0f, c.BesiegerSiegeForage, 0.0001f);
+        Assert.AreEqual(1f, c.StormCaution, 0.0001f);
+        Assert.AreEqual(1f, c.AiWallHitFactor, 0.0001f);
     }
 
     [TestMethod]
@@ -61,7 +63,7 @@ public class SiegeClockConfigProviderTests
     [TestMethod]
     public void GetConfig_ValidFile_LoadsEveryKey()
     {
-        Write(@"{ ""starveClock"": true, ""townSiegeRation"": 0.4, ""townFoodStockBonus"": 700, ""besiegerSiegeForage"": 0.3 }");
+        Write(@"{ ""starveClock"": true, ""townSiegeRation"": 0.4, ""townFoodStockBonus"": 700, ""besiegerSiegeForage"": 0.3, ""stormCaution"": 1.5, ""stormCautionDaysCastle"": 15, ""stormCautionDaysTown"": 33, ""aiWallHitFactor"": 0.2 }");
 
         var c = _sut.GetConfig();
 
@@ -69,6 +71,10 @@ public class SiegeClockConfigProviderTests
         Assert.AreEqual(0.4f, c.TownSiegeRation, 0.0001f);
         Assert.AreEqual(700, c.TownFoodStockBonus);
         Assert.AreEqual(0.3f, c.BesiegerSiegeForage, 0.0001f);
+        Assert.AreEqual(1.5f, c.StormCaution, 0.0001f);
+        Assert.AreEqual(15, c.StormCautionDaysCastle);
+        Assert.AreEqual(33, c.StormCautionDaysTown);
+        Assert.AreEqual(0.2f, c.AiWallHitFactor, 0.0001f);
         _logger.DidNotReceive().LogWarning(Arg.Any<string>());
     }
 
@@ -110,17 +116,64 @@ public class SiegeClockConfigProviderTests
     }
 
     [TestMethod]
-    [DataRow("0", "0", "0")]
-    [DataRow("1", "100000", "0.95")]
-    public void GetConfig_RangeEdges_AreKept(string ration, string bonus, string forage)
+    [DataRow("0.99")]
+    [DataRow("3.01")]
+    [DataRow("NaN")]
+    [DataRow("Infinity")]
+    public void GetConfig_StormCautionOutOfRangeOrNotFinite_RevertsToOne(string value)
     {
-        Write("{ \"townSiegeRation\": " + ration + ", \"townFoodStockBonus\": " + bonus + ", \"besiegerSiegeForage\": " + forage + " }");
+        Write("{ \"stormCaution\": " + value + " }");
+
+        Assert.AreEqual(1f, _sut.GetConfig().StormCaution, 0.0001f);
+        _logger.Received().LogWarning(Arg.Is<string>(s => s.Contains("stormCaution")));
+    }
+
+    [TestMethod]
+    [DataRow("stormCautionDaysCastle", -1)]
+    [DataRow("stormCautionDaysCastle", 366)]
+    [DataRow("stormCautionDaysTown", -1)]
+    [DataRow("stormCautionDaysTown", 366)]
+    public void GetConfig_CautionDaysOutOfRange_RevertToTheShippedDays_SoTheCautionStillFalls(string key, int value)
+    {
+        Write("{ \"stormCaution\": 3, \"" + key + "\": " + value + " }");
+
+        var c = _sut.GetConfig();
+        Assert.AreEqual(3f, c.StormCaution, 0.0001f);
+        Assert.AreEqual(21, c.StormCautionDaysCastle);
+        Assert.AreEqual(42, c.StormCautionDaysTown);
+        _logger.Received().LogWarning(Arg.Is<string>(s => s.Contains(key)));
+    }
+
+    [TestMethod]
+    [DataRow("-0.1")]
+    [DataRow("1.1")]
+    [DataRow("NaN")]
+    [DataRow("Infinity")]
+    public void GetConfig_WallHitFactorOutOfRangeOrNotFinite_RevertsToOne(string value)
+    {
+        Write("{ \"aiWallHitFactor\": " + value + " }");
+
+        Assert.AreEqual(1f, _sut.GetConfig().AiWallHitFactor, 0.0001f);
+        _logger.Received().LogWarning(Arg.Is<string>(s => s.Contains("aiWallHitFactor")));
+    }
+
+    [TestMethod]
+    [DataRow("0", "0", "0", "1", "0", "0")]
+    [DataRow("1", "100000", "0.95", "3", "365", "1")]
+    public void GetConfig_RangeEdges_AreKept(string ration, string bonus, string forage, string caution, string cautionDays, string wallHits)
+    {
+        Write("{ \"townSiegeRation\": " + ration + ", \"townFoodStockBonus\": " + bonus + ", \"besiegerSiegeForage\": " + forage
+            + ", \"stormCaution\": " + caution + ", \"stormCautionDaysCastle\": " + cautionDays + ", \"stormCautionDaysTown\": " + cautionDays + ", \"aiWallHitFactor\": " + wallHits + " }");
 
         var c = _sut.GetConfig();
 
         Assert.AreEqual(float.Parse(ration, System.Globalization.CultureInfo.InvariantCulture), c.TownSiegeRation, 0.0001f);
         Assert.AreEqual(int.Parse(bonus), c.TownFoodStockBonus);
         Assert.AreEqual(float.Parse(forage, System.Globalization.CultureInfo.InvariantCulture), c.BesiegerSiegeForage, 0.0001f);
+        Assert.AreEqual(float.Parse(caution, System.Globalization.CultureInfo.InvariantCulture), c.StormCaution, 0.0001f);
+        Assert.AreEqual(int.Parse(cautionDays), c.StormCautionDaysCastle);
+        Assert.AreEqual(int.Parse(cautionDays), c.StormCautionDaysTown);
+        Assert.AreEqual(float.Parse(wallHits, System.Globalization.CultureInfo.InvariantCulture), c.AiWallHitFactor, 0.0001f);
         _logger.DidNotReceive().LogWarning(Arg.Any<string>());
     }
 

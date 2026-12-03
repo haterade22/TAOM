@@ -20,6 +20,7 @@ public class GarrisonTraitDataTests
     private const string Hungry = "taom_garrison_hungry";
     private const string Frugal = "taom_garrison_frugal";
     private const string Muster = "taom_garrison_muster";
+    private const string Stronghold = "taom_garrison_last_stronghold";
 
     private static readonly string[] XsltCultures = { "vlandia", "sturgia", "khuzait", "aserai", "battania", "empire" };
 
@@ -30,21 +31,22 @@ public class GarrisonTraitDataTests
         ("eredluin", new[] { StrongWalls }),
         ("umbar", new[] { StrongWalls, Costly }),
         ("mordor", new[] { Muster, Hungry }),
-        ("isengard", new[] { Muster, Hungry }),
+        ("isengard", new[] { Muster, Hungry, Stronghold }),
         ("gundabad", new[] { Muster, Hungry }),
-        ("dolguldur", new[] { Muster, Hungry }),
-        ("goblin", new[] { Muster, Hungry }),
+        ("dolguldur", new[] { Muster, Hungry, Stronghold }),
+        ("goblin", new[] { Muster, Hungry, Stronghold }),
+        ("bluecraig", new[] { Stronghold }),
         ("mistymountainorcs", new[] { Muster, Hungry }),
-        ("rivendell", new[] { ThinRanks, Frugal }),
-        ("lindon", new[] { ThinRanks, Frugal }),
+        ("rivendell", new[] { Stronghold, Frugal }),
+        ("lindon", new[] { Stronghold, Frugal }),
         ("mirkwood", new[] { ThinRanks, Frugal }),
-        ("lothlorien", new[] { ThinRanks }),
+        ("lothlorien", new[] { Stronghold }),
         ("arthedain", new[] { ThinRanks }),
-        ("cardolan", new[] { ThinRanks }),
-        ("rhudaur", new[] { ThinRanks }),
-        ("southrhovanion", new[] { ThinRanks }),
-        ("anduinvale", new[] { ThinRanks }),
-        ("angaladh", new[] { ThinRanks }),
+        ("cardolan", new[] { Stronghold }),
+        ("rhudaur", new[] { Stronghold }),
+        ("southrhovanion", new[] { Stronghold }),
+        ("anduinvale", new[] { Stronghold }),
+        ("angaladh", new[] { Stronghold }),
         ("vlandia", new[] { ThinRanks, Muster }),
         ("sturgia", new[] { Muster }),
         ("khuzait", new[] { Costly }),
@@ -64,6 +66,7 @@ public class GarrisonTraitDataTests
         [Hungry] = ("+25% garrison food use (Hungry Garrisons)", false),
         [Frugal] = ("-20% garrison food use (Lean Rations)", true),
         [Muster] = ("+1 garrison recruit a day (Ready Muster)", true),
+        [Stronghold] = ("+50% walls against AI armies, the people eat 50% less in a siege, homeland only (Last Stronghold)", true),
     };
 
     private static string TraitName(string cardText) => cardText.Substring(cardText.IndexOf('('));
@@ -121,11 +124,10 @@ public class GarrisonTraitDataTests
     }
 
     [TestMethod]
-    public void BlueCraig_KeepsItsFreeGarrisons_AndNoTrait()
+    public void ARealmNeverHasFewDefendersAndTheLastStronghold()
     {
-        var doc = XDocument.Load(Path.Combine(ModuleData(), "taom_spcultures.xml"));
-
-        Assert.AreEqual(0, GarrisonFeats(doc, "bluecraig").Length);
+        foreach (var (culture, feats) in Table)
+            Assert.IsFalse(feats.Contains(ThinRanks) && feats.Contains(Stronghold), culture);
     }
 
     [TestMethod]
@@ -142,7 +144,7 @@ public class GarrisonTraitDataTests
     }
 
     [TestMethod]
-    public void EveryTraitInTheTable_IsOneOfTheSix_AndEachIsUsedByAtLeastOneCulture()
+    public void EveryTraitInTheTable_HasACardRow_AndEachIsUsedByAtLeastOneCulture()
     {
         var used = Table.SelectMany(t => t.Feats).Distinct().OrderBy(x => x).ToArray();
 
@@ -210,13 +212,13 @@ public class GarrisonTraitDataTests
     {
         var strings = File.ReadAllText(Path.Combine(ModuleData(), "taom_module_strings.xml"));
         var factions = File.ReadAllText(Path.Combine(ModuleData(), "factionmap", "factions.json"));
-        var keys = Regex.Matches(factions, @"\{=(taom_faction_[a-z_0-9]+_bonus_\d+)\}[^""]*garrison[^""]*")
+        var keys = Regex.Matches(factions, @"\{=(taom_faction_[a-z_0-9]+_bonus_\d+)\}[^""]*(?:garrison|Last Stronghold)[^""]*")
             .Cast<Match>().Select(m => m.Groups[1].Value).ToList();
 
         Assert.IsTrue(keys.Count >= 40, "card rows found: " + keys.Count);
         foreach (var key in keys)
             StringAssert.Contains(strings, "id=\"" + key + "\"");
-        foreach (var suffix in new[] { "sw", "tr", "co", "hu", "fr", "mu" })
+        foreach (var suffix in new[] { "sw", "tr", "co", "hu", "fr", "mu", "ls" })
         {
             StringAssert.Contains(strings, "id=\"taom_feat_garr_" + suffix + "\"");
             StringAssert.Contains(strings, "id=\"taom_feat_garr_" + suffix + "_desc\"");

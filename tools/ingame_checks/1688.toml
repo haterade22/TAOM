@@ -14,10 +14,13 @@ logs = ["taom-ds", "taom"]
 id = "taom.siege-clock.patch"
 needs = "start the game with a campaign (the patch applies at game initialisation)"
 reached = ['\[Check\] id=taom\.siege-clock\.patch result=(pass|fail)']
-pass = ['\[Check\] id=taom\.siege-clock\.patch result=pass sites=2']
+pass = ['\[Check\] id=taom\.siege-clock\.patch result=pass sites=2 advantage=1']
 fail = [
   '\[Check\] id=taom\.siege-clock\.patch result=fail',
   '\[SiegeClock\] Patch182_SiegeClock: assault clock not patched',
+  'SiegeClockConfigProvider: .*reverting to default',
+  'SiegeClockConfigProvider: siege_clock\.json not found',
+  'SiegeClockConfigProvider: Failed to parse siege_clock\.json',
 ]
 absence = "not-reached"
 
@@ -26,7 +29,7 @@ absence = "not-reached"
 id = "taom.siege-clock.coop-patch"
 needs = "start a campaign with the BannerlordCoop module loaded (the server's log)"
 reached = ['\[Check\] id=taom\.siege-clock\.coop-patch result=(pass|fail)', '\[SiegeClock\] Patch184_CoopSiegeClock not applied']
-pass = ['\[Check\] id=taom\.siege-clock\.coop-patch result=pass sites=1']
+pass = ['\[Check\] id=taom\.siege-clock\.coop-patch result=pass sites=1 advantage=1']
 fail = [
   '\[Check\] id=taom\.siege-clock\.coop-patch result=fail',
   '\[SiegeClock\] Patch184_CoopSiegeClock not applied',
@@ -112,7 +115,16 @@ claim = "after a sally from a besieged AI fort, its kingdom still sends an army 
 claim = "war ledger: in the log of a campaign, each siege of a town or castle has one 't=siege ev=start' line, one 'ev=battle' line per assault, sally or relief battle with a winner, and one 'ev=end' line, in this order; 'out=taken' stands on the sieges after which the fort has a new owner, and on no other"
 
 [[human]]
-claim = "siege length, from taom.print_siege_clock on the last day of each siege: towns about 42 days and castles 27 to 32 among sieges that end by assault after the food ran out, and an AI besieger that does not starve before that"
+claim = "siege length, from taom.print_siege_clock on the last day of each siege: towns about 42 days and castles 26 to 32 among sieges that end by assault after the food ran out, and an AI besieger that does not starve before that"
+
+[[human]]
+claim = "storm caution and walls: in the war ledger of a 100-day campaign at most one in ten t=siege ev=storm lines of AI camps is before day 10, those have camp= at about 5 times dstr= or more (tools/analyze_war_ledger.py prints both), and no AI camp breaks standing walls of level 2 or 3 (walls=0.00) before about day 30; a siege the player leads breaks them in about a week"
+
+[[human]]
+claim = "Last Stronghold: in the same campaign the homeland forts of the realms with at most six forts (Rivendell, Lothlorien, Isengard and nine more) are stormed later and taken less often for each siege than the forts of the other realms ('sieges per holder' in tools/analyze_war_ledger.py), and their conquests show no Last Stronghold effect"
+
+[[human]]
+claim = "no frozen map: the same campaign still has captures at every front (the 100 days before the garrison, storm and wall changes had 97 captures of 61 forts)"
 
 [[human]]
 claim = "market food: the median market food that taom.print_siege_clock prints for besieged towns with an empty store is near 0; otherwise lower townFoodStockBonus by twice that number"
@@ -176,7 +188,7 @@ claim = "garrison strength: the campaign tick time ([MapProfile]) with garrison_
 
 # Garrison traits of the kingdoms (docs/features/cultural-feats.md "Garrison traits"). They work with garrison_strength.json on or off.
 [[human]]
-claim = "garrison traits: the garrison size tooltip of a Gondor town of base 400 shows a culture line of +60 men (Strong Walls, 15 percent) and one of a Lothlorien town of base 400 -60 (Few Defenders); the garrison wage tooltip of an Umbar fort shows a culture line with more gold (Paid Guards, 15 percent of the base pay)"
+claim = "garrison traits: the garrison size tooltip of a Gondor town of base 400 shows a culture line of +60 men (Strong Walls, 15 percent) and one of a Mirkwood town of base 400 -60 (Few Defenders); the garrison wage tooltip of an Umbar fort shows a culture line with more gold (Paid Guards, 15 percent of the base pay)"
 
 [[human]]
 claim = "garrison traits: the food tooltip of a Mordor town with 100 men in its garrison shows a culture line of -0.83 food a day (Hungry Garrisons, 25 percent of 100 / 30), and of a Rivendell town with 100 men +0.67 (Lean Rations, 20 percent); a town of a realm with free garrisons (Blue Craig) shows neither; the line is also there while the town is under siege"
@@ -188,7 +200,7 @@ claim = "garrison traits: a Mordor castle below 60 percent of its garrison limit
 claim = "garrison traits: the tooltips of a fort captured by a realm of another culture follow its new owner's traits at once (the size limit of the garrison itself follows when its roster next changes), and a fort whose owner clan has another culture than its realm follows the clan"
 
 [[human]]
-claim = "garrison traits: every faction card of the cultures in the table of cultural-feats.md shows its garrison rows with the right colour (green for a good trait), and the Blue Craig card shows none"
+claim = "garrison traits: every faction card of the cultures in the table of cultural-feats.md shows its garrison rows with the right colour (green for a good trait), and the Blue Craig card shows only Last Stronghold"
 
 # Fort production (#1689, docs/features/fort-production.md): its own manifest would hold no log line, so its checks are here.
 [[human]]

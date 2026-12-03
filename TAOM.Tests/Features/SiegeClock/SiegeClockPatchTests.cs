@@ -2,10 +2,14 @@ using System.Linq;
 using System.Reflection;
 using HarmonyLib;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using NSubstitute;
 using TaleWorlds.CampaignSystem;
+using TaleWorlds.CampaignSystem.ComponentInterfaces;
+using TaleWorlds.CampaignSystem.Settlements;
 using TaleWorlds.CampaignSystem.Siege;
 using TAOM.Features.SiegeClock;
 using TAOM.Features.SiegeClock.Hooks;
+using TAOM.Tests.Infrastructure;
 using TAOM.Tests.Migration;
 
 namespace TAOM.Tests.Features.SiegeClock;
@@ -89,6 +93,70 @@ public class SiegeClockPatchTests
         Assert.AreEqual(getter.ReturnType, hook.ReturnType);
         CollectionAssert.AreEqual(new[] { typeof(SiegeEvent) }, hook.GetParameters().Select(p => p.ParameterType).ToArray());
         Assert.AreEqual(typeof(CampaignTime), hook.ReturnType);
+    }
+
+    [TestMethod]
+    public void StormAdvantage_HasTheStackShapeOfTheModelsMethod()
+    {
+        var hook = typeof(AssaultClockHook).GetMethod(nameof(AssaultClockHook.StormAdvantage))!;
+        var model = typeof(CombatSimulationModel).GetMethod(nameof(CombatSimulationModel.GetSettlementAdvantage))!;
+
+        Assert.IsTrue(hook.IsStatic);
+        Assert.AreEqual(model.ReturnType, hook.ReturnType);
+        CollectionAssert.AreEqual(new[] { typeof(CombatSimulationModel), typeof(Settlement) }, hook.GetParameters().Select(p => p.ParameterType).ToArray());
+        CollectionAssert.AreEqual(new[] { typeof(Settlement) }, model.GetParameters().Select(p => p.ParameterType).ToArray());
+    }
+
+    [TestMethod]
+    public void StormAdvantage_ReadsTheAgeOfTheSiegeAndTheKindOfTheFort()
+    {
+        using var map = new BareMap();
+        var provider = Substitute.For<ISiegeClockConfigProvider>();
+        provider.GetConfig().Returns(new SiegeClockConfig { StormCaution = 2f, StormCautionDaysCastle = 20, StormCautionDaysTown = 40 });
+        var model = Substitute.For<CombatSimulationModel>();
+        model.GetSettlementAdvantage(Arg.Any<Settlement>()).Returns(3f);
+        BareMap.SetHour(100);
+        var start = CampaignTime.Now;
+        BareMap.SetHour(100 + 10 * 24);
+        AssaultClockHook.Initialize(new SiegeClockService(provider));
+        try
+        {
+            foreach (var (castle, expected) in new[] { (true, 5.19615f), (false, 6.83852f) })
+            {
+                var fort = BareMap.Fort(BareMap.ClanOf(null), castle);
+                var siege = BareMap.Bare<SiegeEvent>();
+                BareMap.Set(siege, "SiegeStartTime", start);
+                BareMap.Set(fort, "SiegeEvent", siege);
+
+                Assert.AreEqual(expected, AssaultClockHook.StormAdvantage(model, fort), 0.001f, castle ? "castle, day 10 of 20" : "town, day 10 of 40");
+            }
+        }
+        finally
+        {
+            AssaultClockHook.Initialize(null!);
+        }
+    }
+
+    [TestMethod]
+    public void StormAdvantage_AsksTheModelOnce_AndRaisesItsAnswer()
+    {
+        var model = Substitute.For<CombatSimulationModel>();
+        var fort = BareMap.Fort(BareMap.ClanOf(null));
+        model.GetSettlementAdvantage(fort).Returns(3.19f);
+        var provider = Substitute.For<ISiegeClockConfigProvider>();
+        provider.GetConfig().Returns(new SiegeClockConfig { StormCaution = 2f });
+        AssaultClockHook.Initialize(new SiegeClockService(provider));
+        try
+        {
+            Assert.AreEqual(3.19f * 3.19f, AssaultClockHook.StormAdvantage(model, fort), 0.001f);
+            model.Received(1).GetSettlementAdvantage(fort);
+        }
+        finally
+        {
+            AssaultClockHook.Initialize(null!);
+        }
+
+        Assert.AreEqual(3.19f, AssaultClockHook.StormAdvantage(model, fort), 0.001f, "without the service the engine's value stays");
     }
 
     [TestMethod]

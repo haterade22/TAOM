@@ -87,7 +87,7 @@ public class TaomCombatSimulationModelTests
             "Main/Features/BattleBalance/Models/TaomCombatSimulationModel.cs", stripComments: true);
 
         StringAssert.Contains(subModule,
-            "new TaomCombatSimulationModel(battleBalanceSettings, IoC.Resolve<Features.Refuge.IRefugeDefenseService>(), battleBalanceConfig)");
+            "new TaomCombatSimulationModel(battleBalanceSettings, IoC.Resolve<Features.Refuge.IRefugeDefenseService>(), battleBalanceConfig, IoC.Resolve<TAOM.Features.CulturalFeats.HomelandStronghold>())");
         StringAssert.Contains(model,
             "AutoResolveQualityMath.Apply(ref result, TroopPower(strikerTroop, strikerParty), TroopPower(struckTroop, struckParty), PowerRatioExponent);");
         StringAssert.Contains(model,
@@ -110,6 +110,16 @@ public class TaomCombatSimulationModelTests
     public void SiegeDefenceBonus_NoSection_IsZero()
     {
         Assert.AreEqual(0f, TaomCombatSimulationModel.SiegeDefenceBonus(true, "bluecraig", null), 0.0001f);
+    }
+
+    [TestMethod]
+    public void Wiring_GetSettlementAdvantage_HandsTheEnginesAdvantageToTheTrait()
+    {
+        var model = System.Text.RegularExpressions.Regex.Replace(TAOM.Tests.Infrastructure.RepoPaths.ReadSource(
+            "Main/Features/BattleBalance/Models/TaomCombatSimulationModel.cs", stripComments: true), @"\s+", " ");
+
+        StringAssert.Contains(model,
+            "public override float GetSettlementAdvantage(Settlement settlement) => _stronghold.Raise(base.GetSettlementAdvantage(settlement), settlement);");
     }
 
     [TestMethod]
