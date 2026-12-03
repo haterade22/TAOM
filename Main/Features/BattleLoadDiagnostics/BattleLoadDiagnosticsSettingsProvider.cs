@@ -14,6 +14,12 @@ public sealed class BattleLoadDiagnosticsSettingsProvider : IBattleLoadDiagnosti
     private const double MinHitchThresholdMs = 50d;
     private const double MaxHitchThresholdMs = 2000d;
 
+    /// <summary>
+    /// True for the length of a command trial run that names the warg battle (#1717): the tick profiler and the hitch probe then read on, with the longest list of behaviours, whatever is saved, so that
+    /// the <c>[TickProfile]</c> lines of the run name each behaviour. Set at <c>CommandTrialRun.Arm</c>, which runs before the game starts and so before the installer reads the toggles, and cleared at <c>Close</c>.
+    /// </summary>
+    internal static bool TrialProfile { get; set; }
+
     public bool IsEnabled =>
         BattleLoadDiagnosticsSettings.Instance?.EnableBattleLoadDiagnostics ?? true;
 
@@ -50,16 +56,17 @@ public sealed class BattleLoadDiagnosticsSettingsProvider : IBattleLoadDiagnosti
     // Fail-CLOSED, unlike the getters above: this toggle installs Patch97 on Mission.OnTick and
     // Mission.OnPreTick, so "MCM not ready" must never install it.
     public bool TickProfilerEnabled =>
-        BattleLoadDiagnosticsSettings.Instance?.EnableTickProfiler ?? false;
+        TrialProfile || (BattleLoadDiagnosticsSettings.Instance?.EnableTickProfiler ?? false);
 
     // Fail-CLOSED for the same reason: it installs Patch98 (the hitch probe).
-    public bool HitchProbeEnabled => BattleLoadDiagnosticsSettings.Instance?.EnableHitchProbe ?? false;
+    public bool HitchProbeEnabled => TrialProfile || (BattleLoadDiagnosticsSettings.Instance?.EnableHitchProbe ?? false);
 
     // Fail-CLOSED for the same reason: this toggle installs Patch101 on the campaign map's per-frame methods.
     public bool MapProfilerEnabled => BattleLoadDiagnosticsSettings.Instance?.EnableMapProfiler ?? false;
 
-    public int TickProfilerTopN =>
-        ValidateTickProfilerTopN(BattleLoadDiagnosticsSettings.Instance?.TickProfilerTopN ?? DefaultTickProfilerTopN);
+    public int TickProfilerTopN => TrialProfile
+        ? MaxTickProfilerTopN
+        : ValidateTickProfilerTopN(BattleLoadDiagnosticsSettings.Instance?.TickProfilerTopN ?? DefaultTickProfilerTopN);
 
     public double HitchThresholdMs =>
         ValidateHitchThresholdMs(BattleLoadDiagnosticsSettings.Instance?.HitchThresholdMs ?? (int)DefaultHitchThresholdMs);

@@ -1363,7 +1363,7 @@ class BraceProbeStepTests(unittest.TestCase):
         rows = tuple(names[key] for key in re.findall(r"new SeatTrialStep\((\w+),", source))
         self.assertEqual(rows[-2:], trial.BRACE_STEPS)
         self.assertEqual(trial.BRACE_STEPS, ("brace_probe", "brace_probe_spear"))
-        self.assertEqual(trial.ROLES_STEPS, ("roles_battle", "roles_outnumbered", "roles_spears", "roles_screen") + trial.THOUSAND_STEPS + trial.DUEL_STEPS + trial.SLOW_STEPS + trial.FULL_STEPS + trial.BRACE_STEPS)
+        self.assertEqual(trial.ROLES_STEPS, ("roles_battle", "roles_outnumbered", "roles_spears", "roles_screen") + trial.THOUSAND_STEPS + trial.DUEL_STEPS + trial.SLOW_STEPS + trial.FULL_STEPS + trial.WARG_FULL_STEPS + trial.BRACE_STEPS)
 
     def test_the_brace_row_has_a_handler_in_the_clients_script(self):
         source = (REPO / "Client" / "Features" / "TroopRoles" / "Trial" / "CommandTrialScript.Roles.cs").read_text(encoding="utf-8")
@@ -1500,7 +1500,7 @@ class RolesStepTests(unittest.TestCase):
         names = dict(re.findall(r'const string (\w+) = "(\w+)"', source))
         rows = tuple(names[key] for key in re.findall(r"new SeatTrialStep\((\w+),", source))
         self.assertEqual(rows, trial.ROLES_STEPS)
-        self.assertEqual(trial.ROLES_STEPS, ("roles_battle", "roles_outnumbered", "roles_spears", "roles_screen", "roles_thousand", "roles_thousand_off", "roles_duel", "roles_slow", "roles_full", "brace_probe", "brace_probe_spear"))
+        self.assertEqual(trial.ROLES_STEPS, ("roles_battle", "roles_outnumbered", "roles_spears", "roles_screen", "roles_thousand", "roles_thousand_off", "roles_duel", "roles_slow", "roles_full", "warg_full", "brace_probe", "brace_probe_spear"))
 
     def test_every_roles_row_has_a_handler_in_the_clients_script(self):
         source = (REPO / "Client" / "Features" / "TroopRoles" / "Trial" / "CommandTrialScript.Roles.cs").read_text(encoding="utf-8")
@@ -1865,6 +1865,52 @@ class ThousandStepsTests(unittest.TestCase):
         self.assertIn("The roles_full step", trial.__doc__)
         self.assertIn("a trial reads it as on", trial.__doc__)
 
+    TREE_PROFILE = ("[2026-12-03 10:02:00] [INFO] [TickProfile] t=+65s frames=300 wallMs=5000.00 preDisplayMs=12.50 cameraMs=20.50 missionTickMs=812.40 preTickMs=40.10 "
+                    "waitTickMs=95.00 agentTickMs=1500.00 otherMs=4019.50 allocKB=2048 top={top}")
+    WARG_FACTS = "frames=11231 fps=60.1 frame_mean_ms=16.6 soldiers_peak=1761 wargs_start=180 wargs_peak=180 wargs_end=150 bites_started=900 bites_landed=500 contact_at=9.0 windows=22 watched=120.0 ended=budget pictures=1"
+
+    def warg_log(self, top, line=None):
+        rows = [] if top is None else [self.TREE_PROFILE.format(top=top)]
+        return self.thousand_log(line or pass_line("warg_full", self.WARG_FACTS), extra=rows)
+
+    def test_the_warg_battle_is_known_by_name_shares_no_game_and_is_judged_by_its_line(self):
+        self.assertEqual(trial.WARG_FULL_STEPS, ("warg_full",))
+        self.assertIn("warg_full", trial.KNOWN_STEPS)
+        self.assertNotIn("warg_full", trial.normalised_steps(None))
+        self.assertEqual(trial.normalised_steps(" Warg_Full ,enter"), ("enter", "warg_full"))
+        for text in ("warg_full,roles_full", "roles_thousand,warg_full", "warg_full,roles_battle"):
+            with self.subTest(text=text):
+                with self.assertRaisesRegex(ValueError, "roles steps each run in a battle of their own.*warg_full"):
+                    trial.normalised_steps(text)
+        for text in ("enter,fly,warg_full", "warg_full,warg_gaits", "warg_full,stamina_gate"):
+            with self.subTest(text=text):
+                with self.assertRaises(ValueError):
+                    trial.normalised_steps(text)
+        self.assertEqual(judge(FINAL, None, self.warg_log("BehaviorTreeMissionLogic:410.20/300/3.10/512,AdvancedCombatBehavior:120.00/900/1.50/64"), steps=("warg_full",))[0], 0)
+        self.assertEqual(judge(FINAL, None, self.warg_log("BehaviorTreeMissionLogic:1.00/1/1.00/1", fail_line("warg_full", "why=wargs wargs_peak=20")), steps=("warg_full",))[0], 1)
+
+    def test_the_warg_battle_fails_when_no_tick_profile_line_names_the_tree_logic(self):
+        for top in (None, "none", "AdvancedCombatBehavior:120.00/900/1.50/64", "NotBehaviorTreeMissionLogicX:1.00/1/1.00/1"):
+            with self.subTest(top=top):
+                code, why = judge(FINAL, None, self.warg_log(top), steps=("warg_full",))
+                self.assertEqual(code, 1, why)
+                self.assertIn("BehaviorTreeMissionLogic", why)
+                self.assertIn("full mode", why)
+
+    def test_the_warg_battle_accepts_the_tree_logic_anywhere_in_the_top_list(self):
+        code, why = judge(FINAL, None, self.warg_log("AdvancedCombatBehavior:120.00/900/1.50/64,BehaviorTreeMissionLogic:410.20/300/3.10/512"), steps=("warg_full",))
+        self.assertEqual(code, 0, why)
+
+    def test_the_profiler_rule_applies_to_the_warg_battle_only(self):
+        code, why = judge(FINAL, None, self.thousand_log(pass_line("roles_full", self.ON_FACTS.replace("1001", "1851"))), steps=("roles_full",))
+        self.assertEqual(code, 0, why)
+
+    def test_the_help_text_names_the_warg_battle_its_window_lines_and_the_reader(self):
+        for text in ("The warg_full step", "warg_window", "tools/warg_scan_windows.py", "BehaviorTreeMissionLogic", "full mode"):
+            with self.subTest(text=text):
+                self.assertIn(text, trial.__doc__)
+        self.assertTrue((REPO / "tools" / "warg_scan_windows.py").is_file())
+
     def test_a_seat_step_beside_one_is_refused_by_the_roles_rule(self):
         for text in ("enter,fly,roles_thousand", "roles_thousand_off,select_box", "roles_thousand,hero_stands"):
             with self.subTest(text=text):
@@ -1945,7 +1991,8 @@ class DuelStepTests(unittest.TestCase):
         self.assertEqual(rows[at + 1:at + 2], trial.DUEL_STEPS)
         self.assertEqual(rows[at + 2:at + 3], trial.SLOW_STEPS)
         self.assertEqual(rows[at + 3:at + 4], trial.FULL_STEPS)
-        self.assertEqual(rows[at + 4:], trial.BRACE_STEPS)
+        self.assertEqual(rows[at + 4:at + 5], trial.WARG_FULL_STEPS)
+        self.assertEqual(rows[at + 5:], trial.BRACE_STEPS)
 
     def test_the_duel_row_has_a_handler_in_the_clients_script(self):
         source = (REPO / "Client" / "Features" / "TroopRoles" / "Trial" / "CommandTrialScript.Roles.cs").read_text(encoding="utf-8")
@@ -2076,7 +2123,7 @@ class RolesSlowStepTests(unittest.TestCase):
         self.assertEqual(rows, trial.ROLES_STEPS)
         at = rows.index("roles_duel")
         self.assertEqual(rows[at + 1:at + 2], trial.SLOW_STEPS)
-        self.assertEqual(rows[at + 2:], trial.FULL_STEPS + trial.BRACE_STEPS)
+        self.assertEqual(rows[at + 2:], trial.FULL_STEPS + trial.WARG_FULL_STEPS + trial.BRACE_STEPS)
 
     def test_the_slow_row_has_a_handler_in_the_clients_script(self):
         folder = REPO / "Client" / "Features" / "TroopRoles" / "Trial"

@@ -39,6 +39,12 @@ internal static class RolesTrialRows
     internal const string Full = "roles_full";
 
     /// <summary>
+    /// The large battle of #1717 that holds beasts: 180 Nurn Warg Raiders and 700 orcs on foot against 880 Rohirrim on foot, counted to the same slot total as <see cref="Full"/>, watched as <see cref="Full"/> is. It arms the tick profiler in its
+    /// full mode, so the log names each behaviour, and it counts the live wargs and their bites in every window. The older test battles had no beasts among many soldiers, and the cost of the warg trees did not show in them.
+    /// </summary>
+    internal const string WargFull = "warg_full";
+
+    /// <summary>
     /// The step of #1652 slice 10, an experiment: forty pikemen without shields hold a line against forty riders while twelve of them are asked, through their AI input, to brace, and the counts show
     /// whether the engine keeps an AI soldier braced. It changes no gameplay outside the trial.
     /// </summary>
@@ -62,6 +68,7 @@ internal static class RolesTrialRows
         new SeatTrialStep(Duel, Array.Empty<string>(), DuelTrialRules.BudgetSeconds),
         new SeatTrialStep(Slow, Array.Empty<string>(), SlowTrialRules.BudgetSeconds),
         new SeatTrialStep(Full, Array.Empty<string>(), ThousandTrialRules.BudgetSeconds),
+        new SeatTrialStep(WargFull, Array.Empty<string>(), ThousandTrialRules.BudgetSeconds),
         new SeatTrialStep(BraceProbe, Array.Empty<string>(), BraceProbeTrialRules.BudgetSeconds),
         new SeatTrialStep(BraceProbeSpear, Array.Empty<string>(), BraceProbeTrialRules.BudgetSeconds),
     };
@@ -107,6 +114,9 @@ internal static class RolesTrialRows
 
     /// <summary>True when the step list names the large battle (950 against 900).</summary>
     internal static bool FullNamedIn(string? steps) => Names(steps).Contains(Full);
+
+    /// <summary>True when the step list names the large battle with wargs (880 against 880, 180 of the first on wargs).</summary>
+    internal static bool WargFullNamedIn(string? steps) => Names(steps).Contains(WargFull);
 
     /// <summary>True when the step list names the control of the thousand-soldier step, which runs with the roles off.</summary>
     internal static bool ThousandOffNamedIn(string? steps) => Names(steps).Contains(ThousandOff);

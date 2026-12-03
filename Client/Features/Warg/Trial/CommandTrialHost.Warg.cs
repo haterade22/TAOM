@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using TaleWorlds.Core;
 using TaleWorlds.MountAndBlade;
+using TAOM.Features.TroopRoles;
 using TAOM.Features.Warg;
 
 namespace TAOM.Client.Features.SeatOfSeeing.Trial;
@@ -56,6 +57,19 @@ internal sealed partial class CommandTrialHost
         }
 
         return new WargReading(alive, mounted, top, horseTop, limit, scale);
+    }
+
+    /// <summary>The live wargs of the whole field, riderless ones too: the trees run on all of them (#1717).</summary>
+    public WargFullReading ReadWargFull()
+    {
+        var wargs = 0;
+        foreach (var agent in _mission.AllAgents)
+        {
+            if (agent.IsMount && IsLive(agent) && IsWarg(agent))
+                wargs++;
+        }
+
+        return new WargFullReading(wargs, WargBiteCounts.Started, WargBiteCounts.Landed);
     }
 
     private static bool IsWarg(Agent mount) => WargConfig.IsWargMonster(mount.Monster?.StringId!);

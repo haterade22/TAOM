@@ -2,6 +2,7 @@ using System;
 using System.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using TAOM.Client.Features.SeatOfSeeing.Trial;
+using TAOM.Features.BattleLoadDiagnostics;
 using TAOM.Features.SeatOfSeeing.Domain;
 using TAOM.Features.Stamina;
 using TAOM.Features.TroopRoles;
@@ -328,6 +329,55 @@ public class CommandTrialRunTests
         Assert.IsTrue(TroopRoleSettingsProvider.TrialOn);
         Assert.IsFalse(TroopRoleSettingsProvider.TrialOff);
         Assert.IsFalse(TAOM.Features.LargeBattles.LargeBattlesSettingsProvider.TrialOn, "the battle of three hundred keeps the saved battle size");
+    }
+
+    [TestMethod]
+    public void Arm_WithTheWargBattle_TurnsTheRolesLargeBattlesAndTheFullTickProfilerOn_AndNoOtherStepDoes()
+    {
+        Arm("out=E:/trial-out", "steps=warg_full");
+        Assert.IsTrue(TroopRoleSettingsProvider.TrialOn);
+        Assert.IsTrue(TAOM.Features.LargeBattles.LargeBattlesSettingsProvider.TrialOn, "the whole field of the battle needs the slot budget");
+        Assert.IsTrue(BattleLoadDiagnosticsSettingsProvider.TrialProfile);
+        var provider = new BattleLoadDiagnosticsSettingsProvider();
+        Assert.IsTrue(provider.TickProfilerEnabled, "the installer reads this at game start, after the arm");
+        Assert.IsTrue(provider.HitchProbeEnabled);
+        Assert.AreEqual(20, provider.TickProfilerTopN, "every behaviour of the tick has a name in the line");
+
+        foreach (var step in new[] { "roles_full", "roles_thousand", "roles_battle", "warg_gaits", "enter" })
+        {
+            Arm("out=E:/trial-out", "steps=" + step);
+            Assert.IsFalse(BattleLoadDiagnosticsSettingsProvider.TrialProfile, step + " measures with the settings the player has");
+        }
+
+        Arm("out=E:/trial-out");
+        Assert.IsFalse(BattleLoadDiagnosticsSettingsProvider.TrialProfile);
+    }
+
+    [TestMethod]
+    public void Close_AndReset_GiveTheTickProfilerSwitchBack_AndFinishKeepsIt()
+    {
+        Arm("out=E:/trial-out", "steps=warg_full");
+
+        CommandTrialRun.Finish("final");
+
+        Assert.IsTrue(BattleLoadDiagnosticsSettingsProvider.TrialProfile, "the mission is still open after the last step, and its end-of-mission lines read the profiler's state");
+
+        CommandTrialRun.Close();
+        Assert.IsFalse(BattleLoadDiagnosticsSettingsProvider.TrialProfile);
+
+        Arm("out=E:/trial-out", "steps=warg_full");
+        CommandTrialRun.Reset();
+        Assert.IsFalse(BattleLoadDiagnosticsSettingsProvider.TrialProfile);
+    }
+
+    [TestMethod]
+    public void Script_ForTheWargBattle_LogsTheFullProfilerInItsArmedLine()
+    {
+        Arm("out=E:/trial-out", "steps=warg_full");
+
+        Assert.IsNotNull(Script());
+
+        StringAssert.Contains(string.Join(" ", _log.Lines), "[SeatTrial] script armed: steps=warg_full roles_switch=on large_battles=on tick_profiler=full");
     }
 
     [TestMethod]
