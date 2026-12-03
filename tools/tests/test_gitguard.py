@@ -338,14 +338,22 @@ class RepositoryDeletionTests(Case):
         for command in ("gh repo delete owner/name --yes", "gh repo delete", "/usr/bin/gh.exe repo delete x/y", "GH_TOKEN=x gh repo delete x/y", "cd x && gh repo delete x/y",
                         "eval 'gh repo delete x/y'", "pwsh -Command \"gh repo delete x/y\"", "sudo gh repo delete x/y", "bash -c 'gh repo delete x/y'",
                         "gh api -X DELETE repos/owner/name", "gh api --method DELETE /repos/{owner}/{repo}", "gh api -XDELETE repos/o/n", "gh api --method=delete repos/o/n/",
-                        "curl -X DELETE -H 'Authorization: x' https://api.github.com/repos/o/n"):
+                        "curl -X DELETE -H 'Authorization: x' https://api.github.com/repos/o/n", "curl -sX DELETE https://api.github.com/repos/o/n",
+                        "curl -sSXDELETE https://api.github.com/repos/o/n", "curl --request DELETE https://api.github.com/repos/o/n", "curl --request=DELETE --url=https://api.github.com/repos/o/n",
+                        "gh api -X DELETE \"repos/$REPO\"", "for r in a/b c/d; do gh api -X DELETE \"repos/$r\"; done", "cat x | xargs -I{} gh api -X DELETE repos/{}",
+                        "out=$(gh repo delete x/y --yes)", "echo \"$(gh repo delete x/y)\"", "X=\"$(gh repo delete x/y)\"", "if ! out=$(gh repo delete x/y); then :; fi",
+                        "sudo curl -X DELETE https://api.github.com/repos/o/n", "pwsh -c \"irm -Method Delete https://api.github.com/repos/o/n\""):
             with self.subTest(command=command):
                 self.assertDenied(command, "only the maintainer")
                 self.assertDenied(command, "only the maintainer", seconds="0")
-        self.assertDenied("Invoke-RestMethod -Method Delete -Uri 'https://api.github.com/repos/o/n'", "only the maintainer", tool="PowerShell")
+        for command in ("Invoke-RestMethod -Method Delete -Uri 'https://api.github.com/repos/o/n'", "irm https://api.github.com/repos/o/n -Method Delete",
+                        "iwr https://api.github.com/repos/o/n -Method DELETE", "Invoke-WebRequest -Method Delete https://api.github.com/repos/o/n",
+                        "Start-Process gh -ArgumentList 'repo','delete','x/y'"):
+            with self.subTest(command=command):
+                self.assertDenied(command, "only the maintainer", tool="PowerShell")
 
     def test_every_other_deletion_runs(self):
-        for command in ("gh repo view", "gh release delete v1 --yes", "gh api -X DELETE repos/o/n/git/refs/heads/x", "gh api repos/o/n", "gh issue delete 5", "gh run delete 7",
+        for command in ("gh repo view", "gh repo delete --help", "gh release delete v1 --yes", "gh api -X DELETE repos/o/n/git/refs/heads/x", "gh api repos/o/n", "gh issue delete 5", "gh run delete 7",
                         "git push origin --delete x", "rm -rf E:/repos/taom-x", "git commit -m 'never run gh repo delete'", "echo 'gh repo delete x/y'",
                         "cat > x.md <<'EOF'\ngh repo delete x/y\nEOF", "curl -X DELETE https://api.github.com/repos/o/n/issues/5/labels"):
             with self.subTest(command=command):
@@ -358,6 +366,27 @@ class RefTests(Case):
         self.write(self.wt, "new.txt", "new\n")
         self.assertAllowed("git stash -u && git stash drop")
         self.assertEqual((self.saved("a.txt"), self.saved("new.txt")), ("mine", "new"))
+
+    def test_a_branch_whose_folder_cannot_be_read_keeps_its_tip(self):
+        self.git(self.wt, "checkout", "-q", "-b", "old")
+        self.write(self.wt, "old.txt", "only here\n")
+        self.git(self.wt, "add", "old.txt")
+        self.git(self.wt, "commit", "-qm", "old")
+        tip = self.git(self.wt, "rev-parse", "HEAD")
+        self.git(self.wt, "checkout", "-q", "feature")
+        for command in ("git branch --list old | xargs git branch -D", "cd $(git rev-parse --show-toplevel) && git branch -D old", "cd \"$SOME\" && git branch -D old"):
+            with self.subTest(command=command):
+                before = len(self.log())
+                self.assertAllowed(command)
+                self.assertEqual(len(self.log()), before + 1)
+                self.assertIn(tip, self.git(self.main, "rev-list", self.undo()).splitlines())
+
+    def test_one_point_that_fails_does_not_stop_the_next(self):
+        self.write(self.wt, "big.bin", "x" * 3000)
+        self.write(self.other, "a.txt", "mine\n")
+        with mock.patch.object(gg, "MAX_BYTES", 2000):
+            self.assertAllowed(f"git reset --hard; cd {self.other.as_posix()} && git reset --hard")
+        self.assertEqual(self.saved("a.txt", self.other), "mine")
 
     def test_a_remote_branch(self):
         self.git(self.main, "update-ref", "refs/remotes/origin/x", "HEAD")

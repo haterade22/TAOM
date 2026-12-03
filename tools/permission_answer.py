@@ -15,11 +15,14 @@ import json
 import re
 import sys
 
-DELETES = re.compile(r"(?i)(?<![\w.-])(rm|rmdir|rd|ri|del|erase|unlink|shred|remove-item|clear-content|format|format-volume|clear-disk|diskpart|mkfs(\.\w+)?|dd|find|robocopy)"
-                     r"(\.exe)?(?![\w-])")
+DELETES = re.compile(
+    r"(?i)(?<![\w.-])(?:(?:rm|rmdir|rd|ri|del|erase|unlink|shred|remove-item|clear-content|format-volume|clear-disk|diskpart|mkfs(?:\.\w+)?)(?:\.exe)?(?![\w-])"
+    r"|format(?:\.com)?\s+[a-z]:|dd\s[^\n]*\bof=|find\s[^\n]*\s-(?:delete|exec)|robocopy\s[^\n]*/(?:mir|purge|move?)\b|rsync\s[^\n]*--delete)"
+    r"|\bDelete\(|\brmtree\(|\brmSync\(|\brimraf\b")
 REASON = ("This command did not run. Claude Code could not clear it as a safe deletion, and nobody is there to approve it. Do not repeat it. Delete by a "
           "literal path at least two folders below the drive, in a command of its own, without a variable or a wildcard in the first folders. If that is "
-          "not possible, leave it, name it in your report and go on.")
+          "not possible, leave it, name it in your report and go on. If it is your working folder, leave that folder first with a cd in a command of its own. "
+          "If the command deletes nothing, write it more simply.")
 
 
 def answer(request):

@@ -424,7 +424,9 @@ cleanup() { rm -rf "$SANDBOX"; }
 trap cleanup EXIT
 # A shared checkout with a change of its own: both git hooks deny a sweep there (docs/features/git-guard.md).
 GUARD="$SANDBOX/guard"
-mkdir -p "$GUARD" && git -C "$GUARD" init -q 2>/dev/null && printf 'x\n' > "$GUARD/theirs.txt"
+mkdir -p "$GUARD" && git -C "$GUARD" init -q 2>/dev/null && printf 'x\n' > "$GUARD/tracked.txt" && git -C "$GUARD" add tracked.txt 2>/dev/null
+git -C "$GUARD" -c core.hooksPath=/none -c user.name=t -c user.email=t@example.invalid commit -q -m base 2>/dev/null
+printf 'theirs\n' > "$GUARD/tracked.txt"; printf 'x\n' > "$GUARD/theirs.txt"
 
 # Only PreToolUse, PostToolUse and PostToolUseFailure hooks must print JSON (PreToolUse under
 # hookSpecificOutput, PRE_GATES below). SessionStart, PreCompact, PostCompact, SubagentStart and
@@ -617,12 +619,13 @@ else
         else
             # Each gate's own word (maintainer decision D39): validate-push.sh filters on
             # `push`, block-no-verify.sh on `no-ver`, `commit` and `hooksPath`, the commit gates on `commit`,
-            # and the two confirm gates on `git`; a `git commit` row reaches the last two sets.
+            # block-broad-git-add.sh on `git`, block-dangerous-git.sh on git with a verb that discards and on a GitHub client with a delete.
             case "$name" in
                 # validate-push.sh finds `push` by token, so `git -C <dir> push` is its trigger too.
                 validate-push.sh)   triggers=('cd /x\ngit push origin x' 'cd /x\ngit -C /y push origin x') ;;
                 block-no-verify.sh) triggers=('cd /x\ngit commit --no-verify -m x' 'cd /x\ngit commit -n -m x' 'cd /x\ngit -c core.hooksPath=/y status') ;;
                 check-graphify-usage.sh) triggers=('cd /x\ngraphify update /y' 'echo a; graphify extract .') ;;
+                block-dangerous-git.sh) triggers=('cd /x\ngit reset --hard' 'cd /x\ngh repo delete x/y' 'curl -X DELETE https://api.github.com/repos/x/y') ;;
                 # Its trigger is length, not a word: a long command must reach the parser.
                 check-bash-length.sh) triggers=("cd /x\\necho $(printf 'x%.0s' {1..6000})") ;;
                 # The commit gates also trigger on `git -C <dir> commit`, which holds `commit`
@@ -945,7 +948,7 @@ for hookfile in .claude/hooks/*.sh .claude/skills/freeze/check-freeze.sh; do
     # each blocking gate gets past its prefilter and must reach its taom_pybin_degraded branch.
     # check-bash-length.sh's trigger is length, not a word: pad its command past the prefilter.
     PAD=""; [[ "$name" == check-bash-length.sh ]] && PAD=" # $(printf 'x%.0s' {1..6000})"
-    OUT=$(printf '{"tool_name":"Bash","tool_input":{"command":"git push --force origin master && git commit --no-verify -m x && graphify update x%s"},"hook_event_name":"PreToolUse"}' "$PAD" \
+    OUT=$(printf '{"tool_name":"Bash","tool_input":{"command":"git push --force origin master && git commit --no-verify -m x && graphify update x && git reset --hard%s"},"hook_event_name":"PreToolUse"}' "$PAD" \
           | timeout -k 2 10 env PATH="$STARVED_PATH" CLAUDE_PROJECT_DIR="$SANDBOX" TAOM_PYBIN= bash "$hookfile" 2>"$ERRFILE")
     RC=$?
     ERR=$(cat "$ERRFILE" 2>/dev/null); rm -f "$ERRFILE"
@@ -2409,6 +2412,7 @@ BT='`'; NL=$'\n'; V=${CSV_VER:-v0.0.0}
 # it measures the raw Bash command, Bash only by design (the length limit is the Bash tool's), and 7l3
 # checks it.
 # validate-push.sh is in `own`: it reads and judges the push in one run of _shellwords.py verdict (#680).
+# block-dangerous-git.sh reads and judges in one run of _gitguard.py, which uses the same reader.
 # Every other git gate reads through taom_hook_command (hook-authoring.md).
 G7E_GATES=$("$HPY" - <<'PY' | tr -d '\r'
 import json
@@ -2426,7 +2430,7 @@ for n in extra:
 for n in names + ["validate-push.sh"]:
     tools = [t for g in pre if any(h['command'].endswith('/' + n) for h in g.get('hooks', []))
              for t in g.get('matcher', '').split('|')]
-    print(n, tools.count('Bash'), tools.count('PowerShell'), "own" if n in own else "posix")
+    print(n, tools.count('Bash'), tools.count('PowerShell'), "own" if n in own else "guard" if n == "block-dangerous-git.sh" else "posix")
 PY
 )
 [[ -z "$G7E_GATES" ]] && bad "7e found no PreToolUse hook registered for Bash; the discovery is broken"
@@ -2446,6 +2450,7 @@ while read -r name nb np reads; do
     # hook-authoring.md: a gate reads its command through the shared reader, so both shells reach it.
     reader='taom_hook_command posix'
     [[ "$reads" == own ]] && reader='_shellwords.py" verdict'
+    [[ "$reads" == guard ]] && reader='_gitguard.py" danger'
     if grep -qF "$reader" ".claude/hooks/$name"; then
         ok "$name reads its command through $reader"
     else
@@ -2465,7 +2470,8 @@ for name in $G7E_NAMES; do
     case "$name" in
         validate-push.sh)   trig='git push origin x' ;;
         block-no-verify.sh) trig='git commit --no-verify -m x' ;;
-        block-dangerous-git.sh | block-broad-git-add.sh) trig='git status' ;;
+        block-dangerous-git.sh) trig='git reset --hard' ;;
+        block-broad-git-add.sh) trig='git status' ;;
         *)                  trig="git commit -m @'\\nx\\n'@" ;;
     esac
     read -r s n <<< "$(pf_run "$name" "$(pf_payload PreToolUse "$trig" PowerShell)")"
@@ -2725,11 +2731,11 @@ G7E_ROWS=(
   "block-broad-git-add.sh|Bash|G|rc=0 deny|bash -lc \"git add -A\""
   "check-commit-subject-version.sh|Bash|R|rc=0 deny|bash -lc \"git commit -m x\""
   "check-commit-subject-version.sh|Bash|R|rc=0 allow|xargs -0 -I{} git commit --amend -m {}"
-  # Known gap, pinned: cmd /c is not a wrapper the reader peels. In the PowerShell tool `timeout` is
+  # cmd /c is no wrapper that the reader peels, but the guard reads what it runs. In the PowerShell tool `timeout` is
   # the Windows timeout.exe, which runs no command, so it is no wrapper there either; its blocks are.
-  "block-dangerous-git.sh|Bash|G|rc=0 allow|cmd /c git reset --hard"
-  "block-dangerous-git.sh|PowerShell|G|rc=0 allow|cmd /c git reset --hard"
-  "block-dangerous-git.sh|PowerShell|G|rc=0 allow|timeout 60 git reset --hard"
+  "block-dangerous-git.sh|Bash|G|rc=0 note|cmd /c git reset --hard"
+  "block-dangerous-git.sh|PowerShell|G|rc=0 note|cmd /c git reset --hard"
+  "block-dangerous-git.sh|PowerShell|G|rc=0 note|timeout 60 git reset --hard"
   "block-dangerous-git.sh|PowerShell|G|rc=0 note|Measure-Command { git reset --hard }"
   "block-broad-git-add.sh|Bash|G|rc=0 deny|timeout 30 git add -A"
   "block-broad-git-add.sh|Bash|G|rc=0 deny|{ git add -A; }"

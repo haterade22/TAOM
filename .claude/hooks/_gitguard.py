@@ -44,7 +44,8 @@ LOST_CD = re.compile(r"(?im)(?:^|[;&|({\s])(?:cd|chdir|sl|set-location|pushd|pus
 OTHER_REPO = re.compile(r"\bGIT_(?:DIR|WORK_TREE|COMMON_DIR)'?\s*=")
 QUOTED = re.compile(r'"((?:[^"\\]|\\.)*)"')
 SUBSTITUTION = re.compile(r"\$\(([^()]*)\)|`([^`]*)`")
-REPOSITORY = re.compile(r"(?:https://api\.github\.com)?/?repos/[^/\s]+/[^/\s?]+/?", re.I)
+REPOSITORY = re.compile(r"(?:--url=)?(?:https://api\.github\.com)?/?repos/(?:[^/\s]+/[^/\s?]+|\$\{?\w+\}?|\$\(.*|\{\})/?", re.I)
+DELETE_METHOD = re.compile(r"-[a-z]*x=?(?:delete)?|--?(?:method|request)(?:=delete)?")
 CLIENTS = {"gh", "curl", "invoke-restmethod", "invoke-webrequest", "irm", "iwr"}
 CLIENT = re.compile(r"(?is)(?<![\w.-])(?:gh|curl|invoke-restmethod|invoke-webrequest|irm|iwr)(?:\.exe)?\s.*")
 
@@ -173,7 +174,7 @@ def classify(words):
         if force or any(abbreviates(f, "--pathspec-from-file") for f in flags):
             return "discard", []
         if split < len(args):
-            return ("discard", args[split + 1:]) if args[split + 1:] else (None, [])
+            return ("discard", args[split + 1:]) if args[split + 1:] or not plain else (None, [])
         makes = short(flags, "bBtd") or any(abbreviates(f, "--orphan", "--detach", "--track") for f in flags)
         return ("pick", plain) if plain and not makes else (None, [])
     if verb == "restore":
@@ -366,7 +367,11 @@ def linked_worktree(git, top, folder, name):
 
 def deletes_repository(cmd, tool):
     """Whether the command deletes a repository on GitHub: `gh repo delete`, or a DELETE on repos/<owner>/<name> itself."""
+    posix = sw.to_posix(cmd, tool)
+    text = sw.strip_heredocs(posix)[0] if len(posix) <= sw.REPO_SCAN_MAX and posix.count("<<") <= sw.HEREDOC_MAX_OPENERS else posix
     lines = sw.commands(cmd, tool).split("\n")
+    for a, b in SUBSTITUTION.findall(re.sub(r"'[^']*'", "", text)):      # a $(...) runs, inside double quotes too
+        lines += sw.commands(a or b, "Bash").split("\n")
     for line in lines:
         try:
             words = shlex.split(line)
@@ -379,10 +384,11 @@ def deletes_repository(cmd, tool):
             script = CLIENT.search(" ".join(words[1:]))           # what eval, cmd, pwsh or sudo runs, from the client on
             lines += [x for x in sw.commands(script.group(0), "Bash").split("\n") if x] if script else []
         low = [w.lower() for w in words]
-        if name == "gh" and [w for w in low[1:] if not w.startswith("-")][:2] == ["repo", "delete"]:
+        if name == "gh" and [w for w in low[1:] if not w.startswith("-")][:2] == ["repo", "delete"] and not {"--help", "-h"} & set(low):
             return True
-        method = any(w in ("-xdelete", "--method=delete", "--request=delete") for w in low) or any(
-            a in ("-x", "--method", "--request", "-method") and b == "delete" for a, b in zip(low, low[1:]))
+        if name == "start-process" and re.search(r"\brepo\W+delete\b", line, re.I):
+            return True
+        method = any(DELETE_METHOD.fullmatch(w) and (w.endswith("delete") or after == "delete") for w, after in zip(low, low[1:] + [""]))
         if name in CLIENTS and method and any(REPOSITORY.fullmatch(w) for w in words[1:]):
             return True
     return False
@@ -414,9 +420,12 @@ def save_first(git, calls, unplaced, command, cwd, tool):
             # A loop, xargs, a variable, a folder that this command makes, or a cd that may fail: git may run in the session's folder.
             if folder is None:
                 notes.append("The folder of a git call that discards work could not be read, so only the session's folder is saved.")
-            if here:
+            if here is None:
+                continue
+            if kind not in ("refs", "stash"):
                 save(here, kind)
-            continue
+                continue
+            top = here
         if kind == "pick":
             if git.run(top, "rev-parse", "--verify", "--quiet", operands[0] + "^{commit}")[0] == 0:
                 operands = operands[1:]

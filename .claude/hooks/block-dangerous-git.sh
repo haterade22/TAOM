@@ -19,6 +19,7 @@ INPUT=$(cat)
 # Prefilter on the raw payload, so that most calls start no Python: Claude Code never escapes an ASCII
 # letter, and a payload with any \u escape takes the full parse (tools/test_hooks.sh 4c, 4d). Two things
 # concern this hook: a GitHub client with a delete, and git with a verb that can discard work.
+# Start-Process names the words one by one, so `repo` and `delete` need not stand together.
 CLIENT='([Gg][Hh]|[Cc][Uu][Rr][Ll]|[Ii][Nn][Vv][Oo][Kk][Ee]-|[Ii][Rr][Mm]|[Ii][Ww][Rr]).*[Dd][Ee][Ll][Ee][Tt][Ee]|[Dd][Ee][Ll][Ee][Tt][Ee].*[Rr][Ee][Pp][Oo][Ss]/'
 VERB='(reset|clean|branch|switch|checkout|restore|rm|worktree|stash|update-ref|reflog|prune|gc|repack)'
 [[ "$INPUT" == *'\u'* || "$INPUT" =~ $CLIENT || ( "$INPUT" == *[Gg][Ii][Tt]* && "$INPUT" =~ $VERB ) ]] || { echo '{}'; exit 0; }
