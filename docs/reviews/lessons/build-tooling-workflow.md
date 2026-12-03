@@ -6284,3 +6284,19 @@ measurement gave the right gate.
 **Prevent:** For a new gate, list the files its command opens (an `open` trace of one run does it) and compare them with the trigger list: a file that the checkout holds is read from the checkout, and the install gives only what the repo has no copy of. Add a test that changes one file of each kind in a copy of the checkout and sees the check fail. When a tool reuses a loader, read the loader's docstring for the limit it was written with.
 
 **Source:** [rca-target-ladder-2026-12-02.md](../rca-target-ladder-2026-12-02.md) F1, #1688.
+
+### A tool that writes two files needs both half-written states as tests (#1705, 2026-12-03)
+
+**Why missed:** `repaint_siege_navmesh.py` changes the ids of a wall in `navmesh.bin` and in `scene.xscene`. Its check after the write read the finished pair. With only one of the two new, the wall named an id that no face had, the tool took the wall for a stand-in, and its own gate passed.
+
+**Prevent:** Write both files beside the old ones, put them in place together, and take the old ones back on an error. Test each order of a half-write against the gate that guards the result. An "absent" that means "nothing to do" needs a second sign that says which of its causes it is.
+
+**Source:** `docs/reviews/rca-siege-navmesh-ids-2026-12-03.md` V2.
+
+### A merge can leave the fourth conflict marker (REVIEW-LOG.md, 2026-12-03)
+
+**Why missed:** The conflict in `docs/reviews/REVIEW-LOG.md` was resolved by a script that looked for `<<<<<<<`, `=======` and `>>>>>>>`. With the diff3 style git also writes `|||||||` and the base text. That line reached trunk in `7411ef6c9`.
+
+**Prevent:** After a conflict, run `git diff --check` and `grep -nE '^(<<<<<<<|\|\|\|\|\|\|\||=======|>>>>>>>)'` on the file.
+
+**Source:** this commit.

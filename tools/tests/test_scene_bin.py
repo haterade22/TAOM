@@ -11,6 +11,7 @@ import os
 import struct
 import sys
 import unittest
+import xml.etree.ElementTree as ET
 import zlib
 from pathlib import Path
 
@@ -19,7 +20,7 @@ import lz4.block
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import scene_bin as sb  # noqa: E402
-from _gamedir import DEFAULT_GAME_ROOT, game_dir  # noqa: E402
+from _gamedir import DEFAULT_GAME_ROOT, game_dir, game_modules  # noqa: E402
 
 
 # ---------------------------------------------------------------- builders
@@ -39,10 +40,15 @@ def navmesh_body(verts, edge_count, faces, tag=b"NMG9"):
     return out + struct.pack("<I", 32) + bytes(256)
 
 
-def navmesh_file(body, magic=b"RNM1"):
-    packed = lz4.block.compress(body, store_size=False)
+def navmesh_file(body, magic=b"RNM1", unknown=bytes(16), **packing):
+    packed = lz4.block.compress(body, store_size=False, **packing)
     size = 40 + len(packed)
-    return magic + struct.pack("<I", size) + struct.pack("<4Q", 3, len(body), size, 0) + bytes(8) + packed
+    return magic + struct.pack("<I", size) + struct.pack("<3Q", 3, len(body), size) + unknown + packed
+
+
+def kit_file(body, unknown=bytes(16)):
+    """A file packed as the Modding Kit packs it."""
+    return navmesh_file(body, unknown=unknown, mode="high_compression", compression=12)
 
 
 def two_islands():
@@ -156,6 +162,52 @@ class NavmeshTests(unittest.TestCase):
         return (b"NMG8" + struct.pack("<I", 3) + struct.pack("<9f", 0, 0, 1, 1, 0, 2, 0, 1, 3) + struct.pack("<I", 3)
                 + struct.pack("<5i", -1, 0, 1, -1, -1) * 3 + struct.pack("<I", 1) + face((0, 1, 2), (0, 1, 2), group=7)
                 + struct.pack("<I", 32) + bytes(256))
+
+    def test_regroup_changes_the_four_bytes_of_the_named_faces_only(self):
+        unknown = bytes(range(16))
+        faces = [face((0, 1, 2, 3), (0, 1, 2, 3), group=122, flags=-34, b=0x12345, f120=7, d=1),
+                 struct.pack("<I6I", 3, 0, 1, 2, 0, 1, 2) + struct.pack("<4iB", 1, 122, 9, -18, 0)]      # a version 1 record has no byte field
+        body = navmesh_body([(122, 0, 1), (1, 0, 1), (1, 1, 1), (0, 1, 1)], 4, faces)
+        data = kit_file(body, unknown)
+        self.assertEqual(sb.regroup(data, {}), data)
+        for index, at in ((0, body.index(faces[0]) + 4 + 32 + 8), (1, body.index(faces[1]) + 4 + 24 + 4)):
+            with self.subTest(index):
+                new = sb.regroup(data, {index: 251})
+                expected = body[:at] + struct.pack("<i", 251) + body[at + 4:]
+                self.assertEqual(new, kit_file(expected, unknown))
+                self.assertEqual([f.group for f in sb.read_navmesh(new).faces], [251 if i == index else 122 for i in range(2)])
+
+    def test_regroup_changes_the_level_mask_of_a_face(self):
+        verts = [(0, 0, 1), (1, 0, 1), (1, 1, 1)]
+        faces = lambda flags: [face((0, 1, 2), (0, 1, 2), group=5, flags=flags, f120=3), face((0, 1, 2), (0, 1, 2), group=6, flags=-34)]  # noqa: E731
+        data = kit_file(navmesh_body(verts, 3, faces(-34)))
+        self.assertEqual(sb.regroup(data, {}, {0: -50}), kit_file(navmesh_body(verts, 3, faces(-50))))
+
+    def test_regroup_refuses_a_face_without_an_id_and_a_file_of_another_form(self):
+        plain = struct.pack("<I6I", 3, 0, 1, 2, 0, 1, 2) + struct.pack("<3iB", 0, 0, -18, 0)              # version 0: no id
+        body = navmesh_body([(0, 0, 1), (1, 0, 1), (1, 1, 1)], 3, [plain])
+        good = kit_file(navmesh_body([(0, 0, 1), (1, 0, 1), (1, 1, 1)], 3, [face((0, 1, 2), (0, 1, 2), group=1)]))
+        for text, data, new in [("face 0 of 1 has no group id", kit_file(body), {0: 5}), ("face 1 of 1", good, {1: 5}), ("face -1 of 1", good, {-1: 5}),
+                                ("not packed as", navmesh_file(body), {}), ("not packed as", good + b"\0", {}),
+                                ("not packed as", good[:4] + struct.pack("<I", len(good)) + good[8:], {})]:
+            with self.subTest(text), self.assertRaisesRegex(sb.SceneBinError, text):
+                sb.regroup(data, new)
+
+    def test_installed_scene_files_come_back_byte_for_byte(self):
+        modules = game_modules(DEFAULT_GAME_ROOT)
+        files = [p for p in (modules / "SandBoxCore/SceneObj/empire_town_n/navmesh.bin", modules / "TAOM_Map/SceneObj/taom_rohan_castle_helms_deep_forceatmo/navmesh.bin",
+                             modules / "TAOM_Map/SceneObj/taom_gondor_town_serelond_forceatmo/navmesh.bin") if p.is_file()]
+        if not files:
+            self.skipTest("no scene is installed")
+        for path in files:
+            with self.subTest(path.parent.name):
+                data = path.read_bytes()
+                self.assertEqual(sb.regroup(data, {}), data)
+
+    def test_level_masks_come_from_the_list_and_not_from_the_place(self):
+        root = ET.fromstring('<scene><levels><level name="base" mask="1"/><level name="siege" mask="64"/><level name="civilian" mask="128"/></levels></scene>')
+        self.assertEqual(sb.level_masks(root), {"base": 1, "siege": 64, "civilian": 128})
+        self.assertEqual(sb.level_masks(ET.fromstring('<scene><levels><level name="base"/><level name="siege"/></levels></scene>')), {"base": 1, "siege": 2})
 
     def test_older_body_has_shorter_edges(self):
         nav = sb.read_navmesh(navmesh_file(self.nmg8()))

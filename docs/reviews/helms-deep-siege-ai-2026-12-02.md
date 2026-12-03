@@ -106,8 +106,24 @@ SHA-256 `a646d4cf...` (the original); the file now is `66052406...`: one line ch
 Checks on the edited scene: `tools/check_siege_wall_scripts.py` PASS (67 scenes, 0 faults);
 `LongDefeatHelmsDeepGateTests` 1 of 1 passed.
 
-Still owed in the Kit: C4 and C5 (stairs), C7 (wall-top ids 122 and 222 to ids that end in 1,
-with the faces repainted). What a run settled is under "First game run".
+C4, C5 and C7 were owed in the Kit. On 2026-12-03 they got another answer (#1705):
+
+- **C4:** measured on the stair's mesh, the steps are 4.3 m wide and the barrier cut off up to 3.1 m of them, at the top. `E:/TAOM_Backups/siege-navmesh-2026-12-03/stair_barrier.py` stands it parallel to the
+  stair, 0.2 m outside the south edge, which is a drop of 7 to 16 m, and takes both markers out.
+- **C5:** no fault. The navmesh ends 0.3 to 0.9 m before the edges of the steps, as a navmesh does. The sample of 77 % counted the cut of the barrier.
+- **C7:** not minor. The same fault is in 17 scenes, and 21 archer places of Helm's Deep lie on these faces. `tools/repaint_siege_navmesh.py` repairs it.
+
+**The maintainer's siege of 2026-12-03** (The Long Defeat, one wave of 110, whole walls, the repaired scene): both towers let their men onto the wall, the archers on both
+breachable walls shot, the full width of the stair was walkable, and the gate squad broke the inner gate in 29 s of mission time. Two things came out of it:
+
+- **C10, the body of the stair:** men sank into the steps. The stair's body is a smooth ramp 0.05 to 0.52 m under the visible steps (median 0.27 m, measured on mesh and body). The
+  vanilla stair that was measured (`aserai_castle_stairs_a_l1`) has a second body along the edges of its steps, with the flag `has_steps`. `E:/TAOM_Backups/siege-navmesh-2026-12-03/stair_body.py`
+  put the same in: the stair's body once more without a mesh, 0.5 m toward the foot and 0.14 m up, and one flat block on the top landing. By the same measurement a foot now sinks in by 0.09 m at
+  most. A walk on it is owed.
+- **The ramp:** when about 10 of the 110 attackers were left and all three lanes were open, about three of them left the broken gate, went down the ramp and round to a tower. None was
+  counted as fleeing. Which order sent them is UNVERIFIED. A wave with more men left must show if a group turns round in the gate.
+
+What a run settled is under "First game run".
 
 ## First game run (2026-12-02, `E:/Temp/long-defeat-runs/20261202-153129`)
 

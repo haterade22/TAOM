@@ -6120,4 +6120,20 @@ Report `docs/reviews/deep-review-047-fold-safe-twins-2026-11-13.md`; RCA `docs/r
 - **Gemini:** `gemini-review-scene-prefabs-2026-12-02-1.md` and `-2.md`, 10 and 9 findings, MEDIUM and LOW. Fixed, except two: a prefab named inside a prefab file (none exists in `TAOM_Map`; the docstring says it is not judged) and the wide GUI gate pattern (an existing gate).
 - **Not run:** lens 2, because no C# or native call changes.
 - **RCA:** [rca-missing-map-prefabs-2026-12-02.md](rca-missing-map-prefabs-2026-12-02.md).
-||||||| 506346617
+
+## Review (number assigned at merge): navmesh ids of siege scenes (#1705), tier-1 deep review (lenses 2, 5, 7 and Tooling in one agent), Gemini in two blind runs, a debate with four outside models (2026-12-03)
+
+- **Scope:** the `fix/siege-navmesh` tree on base `7411ef6c9`: `scene_bin.regroup` and `level_masks`, `tools/repaint_siege_navmesh.py`, rule R5 in `check_siege_scene_contract.py`, the level masks in the tower audit, two data gates, and the repair of 22 live scenes, not applied before the review.
+- **Debate before the build:** Gemini argued against both plans, Grok decided blind, Codex checked the platform script of #1699 and specified the writer, Kimi computed the platform by hand. All found the gap in the platform's ramp that was already closed. Gemini and Grok voted against writing navmesh files. The count of archer places and the engine's code for the header answered both reasons.
+- **Lens:** 11 findings, 3 HIGH, all fixed or recorded.
+- **Gemini:** `gemini-review-siege-navmesh-2026-12-03-1.md` and `-2.md`, 10 and 8 findings, MEDIUM and LOW. Fixed.
+- **Second pass on the fixes:** Gemini, one blind run, `gemini-review-siege-navmesh-fixes-2026-12-03.md`, 12 findings, MEDIUM and LOW. Fixed, except a nested archer place (the docstring says that only top-level ones count).
+- **After the first review:** `tools/audit_siege_reach.py` (new, with tests), and the recipes for the generic Gondor castle, Pelargir, Eastern Moria and two work scenes.
+- **RCA:** [rca-siege-navmesh-ids-2026-12-03.md](rca-siege-navmesh-ids-2026-12-03.md).
+
+## Review (number assigned at merge): pack animals on the campaign map (#1711), tier-1 deep review (lenses 2, 3 and 5 in one agent), Gemini in two blind runs (2026-12-03)
+
+- **Scope:** `fix/map-pack-animal-scale` on base `3498eb300`: a third patch class of Patch53, its matcher, `BesideLeader`, tests and documents.
+- **Lens:** 6 findings, 1 MEDIUM, 5 LOW. The text said that villagers have a pack animal, and in v1.5.7 they have none. Corrected, also in the issue.
+- **Gemini:** 7 findings in each run, MEDIUM and LOW. Fixed: the test's category and its one scale, the old counts in documents and comments.
+- **Not taken:** a guard for the case that a later engine loses the scale site (the binding test fails first), an in-game manifest for a figure's size (a look settles it), and the dead on battle sites, which keep the engine's size beside props of that size.

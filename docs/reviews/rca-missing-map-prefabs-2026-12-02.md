@@ -45,7 +45,8 @@ nothing, and a narrower pattern changes an existing gate.
 
 ## What stays open
 
-- 20 of the 23 names stay missing until the artist's files come (#1699). If the platform of Dol Amroth does not come, it is built from existing pieces under the same name.
+- 19 of the 23 names stay missing until the artist's files come (#1699). 20 parts of the 39 went into the live map on 2026-12-03.
+- The platform of Dol Amroth is built new from 41 stone blocks under the artist's name. Its floor lies 0.12 to 0.35 m under the navmesh. A siege there is owed.
 - Three of the 23 are rebuilt from opened copies in the live scenes, under the artist's file names: `Decoration_19` (53 of 53 copies have the same
   meshes in the same places), `Gondor_Wall_7` (16 of 18) and `Gondor_Wall_8` (32 of 36, and its floor fits the navmesh of the town). The real files replace them.
 - Three torches, the jewels and the stones of the Dwarf town stand on walkable navmesh. The scene needs a navmesh pass before a settlement uses it.
