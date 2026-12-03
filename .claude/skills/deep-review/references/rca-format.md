@@ -9,7 +9,7 @@ Record each finding that needs an RCA file this way, once you have confirmed it,
 1. Write the finding text + severity.
 2. **Why missed:** what assumption, scope gap, or pattern blindness let it through? Be specific: name the rule that should have caught it, name the file/line that exhibits the pattern.
 3. **Preventive action:** generalizable rule, or scope extension to an existing rule? Or one-off?
-4. If the pattern has shipped before (grep `docs/reviews/rca-*.md` for it), call that out: repeat-offender bugs need stronger preventive action than first-time bugs.
+4. If the pattern is already recorded (grep `docs/reviews/rca-*.md` and `docs/reviews/lessons/`), call that out, and land a gate in the same change: a test, a lint or a hook that fails on the pattern. Where a machine cannot check it, the RCA says why, and names the nearest check with its issue number or `no issue:` and the reason. One more lesson line does not close a repeat.
 
 **Write the result to `docs/reviews/rca-<feature>-<YYYY-MM-DD>.md`** following the format of `docs/reviews/rca-quickactions-2026-05-06.md` or `docs/reviews/rca-scene-scripts-cs-road-2026-05-13.md`:
 - Top-line summary

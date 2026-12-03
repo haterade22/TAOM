@@ -58,8 +58,8 @@ public interface ICulturalFeatsService
     void ApplyConstructionSpeedFeats(ICultureFeatAdapter? culture, ref ExplainedNumber result);
 
     // ── VillageProduction ──────────────────────────────────────────────
-    /// <summary>Applies Erebor production + Gundabad/Mordor grain-production factors.</summary>
-    void ApplyVillageProductionFeats(ICultureFeatAdapter? culture, bool isGrain, ref ExplainedNumber result);
+    /// <summary>Applies the Erebor, Gundabad grain, Gondor food, Rohan horse, Isengard war-goods and Mordor food-and-war production factors.</summary>
+    void ApplyVillageProductionFeats(ICultureFeatAdapter? culture, VillageProductionItemClass itemClass, bool isGrain, ref ExplainedNumber result);
 
     // ── Caravan ────────────────────────────────────────────────────────
     /// <summary>Applies the Umbar cheaper-caravans factor to a base cost. Rounds to int via MathF.Round-equivalent banker rounding semantics matching the original model.</summary>

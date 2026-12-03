@@ -105,7 +105,7 @@ documents it as an inert no-op kept to hold the boundary DTO stable).
 | `villageFoodMultiplier` | 6 | **8** | scales `(hearthLevel+1)×mult` per village |
 | `flatFoodBonus` | 0 | **5** | flat daily production add |
 | `hinterlandFoodPerProsperity` | n/a (new, default 0) | **0.02** | food per point of prosperity; the term that carries the fix |
-| `foodStocksUpperLimit` / `castleFoodStockUpperLimitBonus` | 300 / 150 | 300 / 150 | storage caps (left vanilla: raising them would blunt siege starvation) |
+| `foodStocksUpperLimit` / `castleFoodStockUpperLimitBonus` | 300 / 150 | 300 / 150 | storage caps, left vanilla here; the siege clock adds 900 to a town's cap (`townFoodStockBonus`, [siege-clock](siege-clock.md)) |
 
 ### The hinterland term, and the one invariant that matters
 
@@ -139,6 +139,10 @@ are **absolute replacements** for the vanilla constant (default = vanilla), so a
 
 **MCM:** Settlement Food → **Enable Settlement Food Tuning** (on by default). Off = vanilla engine math. The JSON is loaded once (`Reuse.Singleton`), so **edits
 require an app restart**, not a save reload.
+
+## Siege food and the store cap (#1688)
+
+The siege clock feature adds a second source to two numbers on this page. A besieged town eats a rationed share of its prosperity food, and the town store cap rises by `townFoodStockBonus` (the castle bonus falls by the same number, so castles are unchanged). Both act inside `TaomSettlementFoodModel` through `SiegeClockService`, and neither depends on `EnableSettlementFoodTuning`. See [siege-clock.md](siege-clock.md).
 
 ## Key Files
 

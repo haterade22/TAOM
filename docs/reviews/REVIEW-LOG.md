@@ -6070,6 +6070,15 @@ Report `docs/reviews/deep-review-047-fold-safe-twins-2026-11-13.md`; RCA `docs/r
 - **RCA:** [rca-siege-gate-squad-2026-12-02.md](rca-siege-gate-squad-2026-12-02.md), with the findings table. Own miss: four scenes with a hidden inner gate, found by the lead's check of the approach faces and by no lens.
 - **In-game owed:** #1687 (`tools/ingame_checks/1687.toml`).
 
+## Review (number assigned at merge): siege AI: home defence, siege clock, fort production (#1688, #1689), tier-1 deep review in two waves, Gemini in two blind runs and one cross-examination (2026-12-02)
+
+- **Scope:** the uncommitted `feat/siege-ai-landing` tree on base `e0aa28cf8` in `E:/repos/taom-siege-landing`: `Main/Features/ArmyTargeting/`, `Main/Features/SiegeClock/`, `Main/Features/FortProduction/`, four culture feats, `fort_production.json`, `siege_clock.json`, `tools/sim/siege_ai/`, the `1688.toml` manifest and their tests.
+- **Lenses:** 5, 2, 7 and Tooling, then 1, 3, 4 and 6 after a confirmed HIGH: the siege clock did nothing in co-op, because Coop's prefix replaces the method that it transpiles. Fixed with `Patch184_CoopSiegeClock` and a gate over the installed Coop build.
+- **Gemini:** `gemini-prereview-siege-ai-2026-12-02-1.md` and `-2.md` (14 and 10 findings), `gemini-crossexam-siege-ai-2026-12-02.md`. Without doubles: 4 MEDIUM and 7 LOW confirmed and fixed, 5 refuted.
+- **Second wave:** simpler code with equal behaviour, then one convergence pass on the applied fixes.
+- **RCA:** [rca-siege-ai-2026-12-02.md](rca-siege-ai-2026-12-02.md), with the findings table.
+- **In-game owed:** #1688 and #1689 (`tools/ingame_checks/1688.toml`).
+
 ## Review (number assigned at merge): fixes from the first Helm's Deep game run (#1687, #1402), tier-1 deep review (Lens 2, 5 and 7 in one agent, Tooling), Gemini in two blind runs (2026-12-02)
 
 - **Scope:** the `fix/helms-siege-run-findings` tree on base `c50ef5ca3`: `Upgradable` in `LongDefeatBattlefieldAdapter.Upgrades.cs`, `tools/audit_siege_tower_ramps.py`, the NMG8 and prefab forms in `tools/scene_bin.py`, and the live edit of path `l1_left` at Helm's Deep.

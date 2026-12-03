@@ -2253,3 +2253,9 @@ Two of six ring runs showed "no screen phase", and the builder explained them by
 **Prevent:** Before you spawn or respawn at a living man's place, ask `Scene.GetGroundHeightAtPosition(at, BodyFlags.CommonCollisionExcludeFlagsForAgent)`, which is the same ray, and compare it with his height. `Agent.TeleportToPosition` does not help afterwards: it runs the same placement.
 
 **Source:** `docs/reviews/rca-siege-gate-squad-2026-12-02.md` G2, G3; lens 2 of the review.
+
+### A freeze that ends by itself is slow work, not a deadlock: run the engine's suspect method outside the game and grow its input (#1693, 2026-12-02)
+A siege stood still for 21 s in `ManagedScriptHolder.TickComponents` and then went on. The sampled stack named only the main thread, which waited for its workers. Of the components that tick there, `LadderQueueManager` has a method that calls itself twice for each slot and keeps no result. A script built the class with `FormatterServices.GetUninitializedObject`, set its private fields and timed the installed method: 0.01 ms with a full queue, 3.4 s with 300 slots and only the last one filled.
+- **Why missed:** the first read looked for a long loop in each `OnTickParallel` body and passed over recursion in a helper. The first list of components was also typed by hand and left this one out.
+- **Prevent:** when a stall is inside a parallel tick, list every override of that tick from the decompile with a script, and follow each helper for recursion and for input that grows with the battle size. If the suspect is managed arithmetic, time the installed method before you name a cause. Check that a long frame is not the ESC menu first (`[FactionUI] front-end images loaded`).
+- **Source:** [ladder-queue.md](../../features/ladder-queue.md), "Measurements".

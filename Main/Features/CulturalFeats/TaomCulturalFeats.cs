@@ -50,6 +50,7 @@ public class TaomCulturalFeats
 
     // Isengard
     private FeatObject _isengardCheaperRecruits;
+    private FeatObject _isengardWarProduction;
     private FeatObject _isengardGarrisonWage;
     private FeatObject _isengardDecisionPenalty;
     private FeatObject _isengardPartySize;
@@ -121,6 +122,7 @@ public class TaomCulturalFeats
 
     // Gondor
     private FeatObject _gondorGarrisonWage;
+    private FeatObject _gondorFoodProduction;
     private FeatObject _gondorArmyInfluence;
     private FeatObject _gondorHearthGrowth;
     private FeatObject _gondorPartySize;
@@ -130,7 +132,7 @@ public class TaomCulturalFeats
 
     // Mordor
     private FeatObject _mordorArmyInfluenceCost;
-    private FeatObject _mordorGrainProduction;
+    private FeatObject _mordorFoodWarProduction;
     private FeatObject _mordorWage;
     private FeatObject _mordorPartySize;
     private FeatObject _mordorRaidDamage;
@@ -145,6 +147,7 @@ public class TaomCulturalFeats
 
     // Rohan (XSLT culture — custom C# feats)
     private FeatObject _rohanMountedCost;
+    private FeatObject _rohanHorseProduction;
     private FeatObject _rohanMountedWage;
     private FeatObject _rohanInfantrySpeed;
     private FeatObject _rohanLoyalty;
@@ -300,7 +303,10 @@ public class TaomCulturalFeats
 
     // Mordor
     public static FeatObject MordorArmyInfluenceCostFeat => Instance._mordorArmyInfluenceCost;
-    public static FeatObject MordorGrainProductionFeat => Instance._mordorGrainProduction;
+    public static FeatObject MordorFoodWarProductionFeat => Instance._mordorFoodWarProduction;
+    public static FeatObject GondorFoodProductionFeat => Instance._gondorFoodProduction;
+    public static FeatObject RohanHorseProductionFeat => Instance._rohanHorseProduction;
+    public static FeatObject IsengardWarProductionFeat => Instance._isengardWarProduction;
     public static FeatObject MordorWageFeat => Instance._mordorWage;
     public static FeatObject MordorPartySizeFeat => Instance._mordorPartySize;
     public static FeatObject MordorRaidDamageFeat => Instance._mordorRaidDamage;
@@ -470,7 +476,10 @@ public class TaomCulturalFeats
         _gondorPlainSpeed = Register("taom_gondor_plain_speed");
 
         _mordorArmyInfluenceCost = Register("taom_mordor_army_influence_cost");
-        _mordorGrainProduction = Register("taom_mordor_grain_production");
+        _mordorFoodWarProduction = Register("taom_mordor_food_war_production");
+        _gondorFoodProduction = Register("taom_gondor_food_production");
+        _rohanHorseProduction = Register("taom_rohan_horse_production");
+        _isengardWarProduction = Register("taom_isengard_war_production");
         _mordorWage = Register("taom_mordor_wage");
         _mordorPartySize = Register("taom_mordor_party_size");
         _mordorRaidDamage = Register("taom_mordor_raid_damage");
@@ -897,15 +906,27 @@ public class TaomCulturalFeats
             "{=taom_feat_gon_ps2_desc}Party movement speed increased by 10% on plains.",
             0.1f, isPositiveEffect: true, FeatObject.AdditionType.AddFactor);
 
-        // Mordor — Dark Lord: very cheap armies, grain production, very expensive wages
+        // Mordor: Dark Lord. Very cheap armies, food and war goods production, very expensive wages
         _mordorArmyInfluenceCost.Initialize(
             "{=taom_feat_mor_aic}The Dark Lord's Will",
             "{=taom_feat_mor_aic_desc}Army recruitment costs 60% less influence.",
             -0.6f, isPositiveEffect: true, FeatObject.AdditionType.AddFactor);
-        _mordorGrainProduction.Initialize(
-            "{=taom_feat_mor_gp}Nurn Farmlands",
-            "{=taom_feat_mor_gp_desc}Grain production increased by 20%.",
-            0.2f, isPositiveEffect: true, FeatObject.AdditionType.AddFactor);
+        _mordorFoodWarProduction.Initialize(
+            "{=taom_feat_mor_fwp}Forges and Farmlands",
+            "{=taom_feat_mor_fwp_desc}Food and war goods (iron, wood) production increased by 15%.",
+            0.15f, isPositiveEffect: true, FeatObject.AdditionType.AddFactor);
+        _gondorFoodProduction.Initialize(
+            "{=taom_feat_gon_fp}Granaries of the South",
+            "{=taom_feat_gon_fp_desc}Food production increased by 15%.",
+            0.15f, isPositiveEffect: true, FeatObject.AdditionType.AddFactor);
+        _rohanHorseProduction.Initialize(
+            "{=taom_feat_roh_hp}Horse Herds of the Mark",
+            "{=taom_feat_roh_hp_desc}Horse and pack animal production increased by 15%.",
+            0.15f, isPositiveEffect: true, FeatObject.AdditionType.AddFactor);
+        _isengardWarProduction.Initialize(
+            "{=taom_feat_ise_wp}Forges of Isengard",
+            "{=taom_feat_ise_wp_desc}War goods (iron, wood) production increased by 40%.",
+            0.4f, isPositiveEffect: true, FeatObject.AdditionType.AddFactor);
         _mordorWage.Initialize(
             "{=taom_feat_mor_w}Dark Tribute",
             "{=taom_feat_mor_w_desc}Party wages increased by 20%.",
@@ -1182,7 +1203,10 @@ public class TaomCulturalFeats
         yield return _instance._gondorMorale;
         yield return _instance._gondorPlainSpeed;
         yield return _instance._mordorArmyInfluenceCost;
-        yield return _instance._mordorGrainProduction;
+        yield return _instance._mordorFoodWarProduction;
+        yield return _instance._gondorFoodProduction;
+        yield return _instance._rohanHorseProduction;
+        yield return _instance._isengardWarProduction;
         yield return _instance._mordorWage;
         yield return _instance._mordorPartySize;
         yield return _instance._mordorRaidDamage;

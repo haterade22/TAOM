@@ -521,6 +521,10 @@ public class CoopVetoClassificationTests
             "templates, saved RandomValue, Power and current settlement, all campaign state, and no TAOM setting. " +
             "Under BannerlordCoop both callers (DailyTickHero, OnNewGameCreatedPartialFollowUpEndEvent) run on the " +
             "server only (DisableCaravansCampaignBehaviorPatch), so no client reaches the prefix."),
+        ["LadderQueueScorePatch"] = new(CoopVeto.ReviewedSafe,
+            "Skips LadderQueueManager.GetScoreForAddingAgentToQueueIndex (#1693) only for a slot the same search has " +
+            "already scored, and returns that score. The method is a pure computation on the queue, so no state is " +
+            "left unwritten and the slot chosen is the engine's on every peer."),
         ["Patch178_RecoverReward"] = new(CoopVeto.ReviewedSafe,
             "Replaces BattleWreckageCampaignBehavior.ApplyRecoverTroopsReward (#1644), reached only from the player's " +
             "wreckage menu. BannerlordCoop prefixes BattleWreckageCampaignBehavior.RegisterEvents to return false on " +

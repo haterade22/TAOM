@@ -193,7 +193,7 @@ public sealed class CulturalFeatsService : ICulturalFeatsService
 
     // ── VillageProduction ──────────────────────────────────────────────
 
-    public void ApplyVillageProductionFeats(ICultureFeatAdapter? culture, bool isGrain, ref ExplainedNumber result)
+    public void ApplyVillageProductionFeats(ICultureFeatAdapter? culture, VillageProductionItemClass itemClass, bool isGrain, ref ExplainedNumber result)
     {
         if (culture == null)
             return;
@@ -201,8 +201,15 @@ public sealed class CulturalFeatsService : ICulturalFeatsService
             result.AddFactor(TaomCulturalFeats.EreborProductionFeat.EffectBonus, CultureText);
         if (isGrain && culture.HasFeat(TaomCulturalFeats.GundabadGrainProductionFeat))
             result.AddFactor(TaomCulturalFeats.GundabadGrainProductionFeat.EffectBonus, CultureText);
-        if (isGrain && culture.HasFeat(TaomCulturalFeats.MordorGrainProductionFeat))
-            result.AddFactor(TaomCulturalFeats.MordorGrainProductionFeat.EffectBonus, CultureText);
+        if (itemClass == VillageProductionItemClass.Food && culture.HasFeat(TaomCulturalFeats.GondorFoodProductionFeat))
+            result.AddFactor(TaomCulturalFeats.GondorFoodProductionFeat.EffectBonus, CultureText);
+        if (itemClass == VillageProductionItemClass.Horses && culture.HasFeat(TaomCulturalFeats.RohanHorseProductionFeat))
+            result.AddFactor(TaomCulturalFeats.RohanHorseProductionFeat.EffectBonus, CultureText);
+        if (itemClass == VillageProductionItemClass.WarGoods && culture.HasFeat(TaomCulturalFeats.IsengardWarProductionFeat))
+            result.AddFactor(TaomCulturalFeats.IsengardWarProductionFeat.EffectBonus, CultureText);
+        if ((itemClass == VillageProductionItemClass.Food || itemClass == VillageProductionItemClass.WarGoods)
+            && culture.HasFeat(TaomCulturalFeats.MordorFoodWarProductionFeat))
+            result.AddFactor(TaomCulturalFeats.MordorFoodWarProductionFeat.EffectBonus, CultureText);
     }
 
     // ── Caravan ────────────────────────────────────────────────────────
