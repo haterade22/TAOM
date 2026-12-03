@@ -15,6 +15,7 @@ from unittest import mock
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 import melee_damage as md  # noqa: E402
+import run_command_trial as trial  # noqa: E402
 import troop_duel as TD  # noqa: E402
 import troop_duel_constants as C  # noqa: E402
 import troop_duel_data as D  # noqa: E402
@@ -946,7 +947,10 @@ class ReportTests(unittest.TestCase):
     def test_pair_lines_are_the_duel_step_flags(self):
         pairs = {"a": [{"a": "x1", "b": "y1", "function": "line", "predicted": "x1", "margin": 2.0}]}
         line = R.pair_lines(pairs)[0]
-        self.assertTrue(line.startswith("--steps roles_duel --duel-a x1 --count-a 30 --duel-b y1 --count-b 30"), line)
+        flags, _ = line.split("  # ")
+        known = trial.build_parser().parse_known_args(flags.split())[0]
+        self.assertIsNone(trial.duel_problem(known, trial.normalised_steps(known.steps)), "the wrapper takes the printed line")
+        self.assertEqual(known.duel, ["x1,30,y1,30,player"])
 
     def test_level_fit_finds_the_slope(self):
         es = [entry(str(i), "x", level=i) for i in (10, 20, 30)]

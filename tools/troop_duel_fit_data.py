@@ -124,6 +124,7 @@ class SetSummary:
     excluded: int = 0
     skipped: dict = field(default_factory=dict)
     builds: list = field(default_factory=list)
+    pace: list = field(default_factory=list)
     hashes: dict = field(default_factory=dict)
     meta_sides: int = 0
     meta_equal: int = 0
@@ -237,6 +238,14 @@ def ok_record_lacks(rec: dict) -> list:
     return lacks + [name for name in OK_FACTS if not _number(facts.get(name))]
 
 
+def pace_of(rec: dict) -> str:
+    """How a record was fought: its step_ms (0: real time) and its drawn flag, which the duel runner writes. An older record names neither."""
+    step, drawn = rec.get("step_ms"), rec.get("drawn")
+    step_text = "step not recorded" if not _number(step) else f"{step:g} ms" if step > 0 else "real time"
+    draw_text = "drawing not recorded" if not isinstance(drawn, bool) else "drawn" if drawn else "not drawn"
+    return f"{step_text}, {draw_text}"
+
+
 def read_set(rs: ResultSet, exclude=()) -> tuple:
     """([Battle], SetSummary) of one results file. Raises InputError for a missing file, a line that is not JSON, a file with
     no record and a file with no ok record."""
@@ -285,6 +294,8 @@ def read_set(rs: ResultSet, exclude=()) -> tuple:
                               str(rec.get("build", ""))))
         if battles[-1].build not in summary.builds:
             summary.builds.append(battles[-1].build)
+        if pace_of(rec) not in summary.pace:
+            summary.pace.append(pace_of(rec))
     summary.ok_used = len(battles)
     summary.may_be_running = time.time() - rs.results.stat().st_mtime < RECENT_SECONDS
     return battles, summary

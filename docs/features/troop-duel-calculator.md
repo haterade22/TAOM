@@ -306,7 +306,7 @@ None of these is measured. The pairs to check (below) are how they get fitted.
 the pairs printed by `python tools/troop_duel.py --check-pairs`.
 
 1. Run each printed line through `python tools/run_command_trial.py <line>`. Each line is the duel
-   step's flags (`--steps roles_duel --duel-a <id> --count-a 30 --duel-b <id> --count-b 30`). The
+   step's flags (`--steps roles_duel --duel <id>,30,<id>,30`). The
    step writes one line with both sides' numbers; pass is the predicted side winning a lopsided pair,
    and a near-even pair ending close.
 2. A lopsided pair that the real battle reverses, or a near-even pair that ends lopsided, names a
@@ -333,6 +333,13 @@ This check is owed: the calculator has not yet been compared with a real battle.
 `tools/troop_duel_fit.py` (#1678, step 1) reads real duel battles and reports which constants they
 identify. It changes no default: it writes a report and a proposed constants file, and a person
 copies a value into `troop_duel_constants.py` after review.
+
+**The pace of the records.** `tools/run_troop_duels.py` fights at a fixed mission step and does not draw the scene, unless it is told
+otherwise ([unattended-game-runs.md](../reference/unattended-game-runs.md), "Fast battles"). The report's Pace column names the step and
+the drawing of each results set, and says so when a set's records name neither. With a fixed step the mission time does not depend on
+the PC, but the waits and cooldowns of behaviour trees run on the wall clock, so a creature, a troll or a foot dwarf gets fewer decisions
+and attacks for each second of a fast battle. Until the trees use the mission clock, run such pairs in real time:
+`--fixed-step-ms 0 --draw`.
 
 **Run it.** Every results file comes with the role folder its battles were fought under. A record's
 `meta` is the checkout's role data, never proof of what the game read, so there is no default.
@@ -597,6 +604,9 @@ prints the count and time). The view adds the duels of each tiered troop's "with
   a set under six two-sided units has no side term; decided battles and limit battles are counted;
   the outcome table has the paired interval of no model minus before; the first line names the
   constants that could move; the reader noise figures are those of `reads_for_fit.json`.
+- 2026-12-03 (#1678, step 3): the report has a Pace column that names the fixed step and the drawing of each results set (and says so when
+  a set's records name neither), and `--check-pairs` prints one `--duel <a>,<count>,<b>,<count>` flag for each pair in place of the five
+  separate duel flags.
 
 ## GitHub Issue
 

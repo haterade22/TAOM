@@ -16,61 +16,105 @@ public class DuelTrialRulesTests
     private static DuelSideReading Side(int men, int fleeing = 0, int mounted = 0, float health = 100f, float limit = 120f, float x = float.NaN, float y = float.NaN) =>
         new(men, fleeing, mounted, health, limit, x, y);
 
-    // ---- the arm keys ----
-
-    [TestMethod]
-    public void TryArmies_FourGoodValues_GiveTheArmies_WithAOnThePlayersSideByDefault()
-    {
-        var problem = DuelTrialRules.TryArmies("rohan_a", "30", "gundabad_b", "25", null, out var armies);
-
-        Assert.IsNull(problem);
-        Assert.AreEqual(new DuelArmies("rohan_a", 30, "gundabad_b", 25, true), armies);
-    }
+    // ---- one battle of the arm file's list: the arm keys and their refusals (#1678) ----
 
     [DataTestMethod]
     [DataRow("player", true)]
     [DataRow("enemy", false)]
-    [DataRow(" Enemy ", false)]
+    [DataRow("Enemy", false)]
     [DataRow("", true)]
-    public void TryArmies_TheSideKey_PutsAOnThatSide(string side, bool onPlayer)
+    public void Row_TheSideKey_PutsAOnThatSide(string side, bool onPlayer)
     {
-        Assert.IsNull(DuelTrialRules.TryArmies("a", "1", "b", "1", side, out var armies));
-        Assert.AreEqual(onPlayer, armies!.AOnPlayerSide);
+        var row = DuelTrialRules.Row("a,1,b,1," + side);
+
+        Assert.IsNull(row.Problem);
+        Assert.AreEqual(onPlayer, row.Armies!.AOnPlayerSide);
     }
 
     [DataTestMethod]
-    [DataRow(null, "30", "b", "30", null, "duel_a")]
-    [DataRow("  ", "30", "b", "30", null, "duel_a")]
-    [DataRow("a b", "30", "b", "30", null, "duel_a")]
-    [DataRow("a=b", "30", "b", "30", null, "duel_a")]
-    [DataRow("caf\u00e9", "30", "b", "30", null, "duel_a")]
-    [DataRow("a", "30", "b\u0661", "30", null, "duel_b")]
-    [DataRow("a", null, "b", "30", null, "duel_count_a")]
-    [DataRow("a", "0", "b", "30", null, "duel_count_a")]
-    [DataRow("a", "-3", "b", "30", null, "duel_count_a")]
-    [DataRow("a", "100", "b", "30", null, "duel_count_a")]
-    [DataRow("a", "2.5", "b", "30", null, "duel_count_a")]
-    [DataRow("a", "abc", "b", "30", null, "duel_count_a")]
-    [DataRow("a", "NaN", "b", "30", null, "duel_count_a")]
-    [DataRow("a", "30", null, "30", null, "duel_b")]
-    [DataRow("a", "30", "b,c", "30", null, "duel_b")]
-    [DataRow("a", "30", "b", "", null, "duel_count_b")]
-    [DataRow("a", "30", "b", "99999999999", null, "duel_count_b")]
-    [DataRow("a", "30", "b", "30", "left", "duel_a_side")]
-    public void TryArmies_AValueBrokenAlone_IsRefused_NamingItsKey(string? a, string? countA, string? b, string? countB, string? side, string key)
+    [DataRow("", "30", "b", "30", "", "a")]
+    [DataRow("  ", "30", "b", "30", "", "a")]
+    [DataRow("a b", "30", "b", "30", "", "a")]
+    [DataRow("a=b", "30", "b", "30", "", "a")]
+    [DataRow("caf\u00e9", "30", "b", "30", "", "a")]
+    [DataRow("a", "30", "b\u0661", "30", "", "b")]
+    [DataRow("a", "", "b", "30", "", "count_a")]
+    [DataRow("a", "0", "b", "30", "", "count_a")]
+    [DataRow("a", "-3", "b", "30", "", "count_a")]
+    [DataRow("a", "100", "b", "30", "", "count_a")]
+    [DataRow("a", "2.5", "b", "30", "", "count_a")]
+    [DataRow("a", "abc", "b", "30", "", "count_a")]
+    [DataRow("a", "NaN", "b", "30", "", "count_a")]
+    [DataRow("a", "30", "", "30", "", "b")]
+    [DataRow("a", "30", "b", "", "", "count_b")]
+    [DataRow("a", "30", "b", "99999999999", "", "count_b")]
+    [DataRow("a", "30", "b", "30", "left", "a_side")]
+    public void Row_AValueBrokenAlone_HasNoArmies_NamingItsKey(string a, string countA, string b, string countB, string side, string key)
     {
-        var problem = DuelTrialRules.TryArmies(a, countA, b, countB, side, out var armies);
+        var row = DuelTrialRules.Row($"{a},{countA},{b},{countB}" + (side.Length > 0 ? "," + side : ""));
 
-        Assert.IsNull(armies);
-        Assert.IsNotNull(problem);
-        Assert.AreEqual(key, DuelTrialRules.KeyOf(problem!), problem);
+        Assert.IsNull(row.Armies);
+        Assert.IsNotNull(row.Problem);
+        Assert.AreEqual(key, DuelTrialRules.KeyOf(row.Problem!), row.Problem);
     }
 
     [TestMethod]
-    public void TryArmies_TheCapItself_IsAccepted()
+    public void Row_TheCapItself_IsAccepted()
     {
-        Assert.IsNull(DuelTrialRules.TryArmies("a", DuelTrialRules.MaxCount.ToString(), "b", "1", null, out var armies));
-        Assert.AreEqual(DuelTrialRules.MaxCount, armies!.CountA);
+        var row = DuelTrialRules.Row("a," + DuelTrialRules.MaxCount + ",b,1");
+
+        Assert.IsNull(row.Problem);
+        Assert.AreEqual(DuelTrialRules.MaxCount, row.Armies!.CountA);
+    }
+
+    [TestMethod]
+    public void Row_TheIdsAreRefusedBeforeTheCounts_AndTheCountsBeforeTheSide()
+    {
+        Assert.AreEqual("a", DuelTrialRules.KeyOf(DuelTrialRules.Row("a b,0,b,0,left").Problem!));
+        Assert.AreEqual("count_a", DuelTrialRules.KeyOf(DuelTrialRules.Row("a,0,b b,0,left").Problem!), "count_a comes before the id b");
+        Assert.AreEqual("b", DuelTrialRules.KeyOf(DuelTrialRules.Row("a,1,b b,0,left").Problem!));
+        Assert.AreEqual("count_b", DuelTrialRules.KeyOf(DuelTrialRules.Row("a,1,b,0,left").Problem!));
+    }
+
+    [TestMethod]
+    public void Row_AGoodLine_GivesTheArmies_AndKeepsTheIds()
+    {
+        var row = DuelTrialRules.Row(" rohan_a , 30 ,gundabad_b, 25,enemy ");
+
+        Assert.AreEqual(new DuelArmies("rohan_a", 30, "gundabad_b", 25, false), row.Armies);
+        Assert.IsNull(row.Problem);
+        Assert.AreEqual("rohan_a", row.A);
+        Assert.AreEqual("gundabad_b", row.B);
+    }
+
+    [TestMethod]
+    public void Row_WithNoSide_PutsAOnThePlayersSide()
+    {
+        Assert.IsTrue(DuelTrialRules.Row("a,1,b,2").Armies!.AOnPlayerSide);
+    }
+
+    [DataTestMethod]
+    [DataRow("a,0,b,2,player", "count_a")]
+    [DataRow("a,1,,2,player", "b")]
+    [DataRow("a,1,b,2,left", "a_side")]
+    [DataRow("a,1,b", "row")]
+    [DataRow("a,1,b,2,player,x", "row")]
+    [DataRow("", "row")]
+    public void Row_ABrokenLine_HasNoArmies_AndNamesWhatIsWrong(string text, string key)
+    {
+        var row = DuelTrialRules.Row(text);
+
+        Assert.IsNull(row.Armies);
+        Assert.AreEqual(key, DuelTrialRules.KeyOf(row.Problem!), row.Problem);
+    }
+
+    [TestMethod]
+    public void Row_ABrokenCount_KeepsTheIds_ForTheRefusalLine()
+    {
+        var row = DuelTrialRules.Row("a,0,b,2,player");
+
+        Assert.AreEqual("a", row.A);
+        Assert.AreEqual("b", row.B);
     }
 
     [TestMethod]
@@ -197,7 +241,7 @@ public class DuelTrialRulesTests
 
     private static DuelFight Fight(DuelArmies? armies = null) => new(armies ?? Armies, "vlandia", "gundabad",
         Side(30, 0, 0, 3600f, 3600f, 0f, 0f), Side(30, 0, 0, 3600f, 3600f, 0f, 2f), Side(12, 1, 0, 800.5f, 1440f),
-        Side(25, 0, 3, 2500f, 2500f, 0f, 100f), Side(25, 0, 3, 2500f, 2500f, 0f, 92f), Side(0, 0, 0, 0f, 0f), 61.26f, 60.04f, 80f);
+        Side(25, 0, 3, 2500f, 2500f, 0f, 100f), Side(25, 0, 3, 2500f, 2500f, 0f, 92f), Side(0, 0, 0, 0f, 0f), 61.26f, 60.04f, 80f, new DuelPace(0.0167f, false));
 
     private static DuelTallyReading Tally()
     {
@@ -221,7 +265,7 @@ public class DuelTrialRulesTests
         var text = DuelTrialRules.Facts(Fight(), Tally(), new RolesReading(true, new TroopRoleSnapshot { Calls = 12, Scaled = 4, Seconds = 61.5d }));
 
         var side = @"_count=\d+ {0}_start=\d+ {0}_moved=\S+ {0}_left=\d+ {0}_fleeing=\d+ {0}_mounted=\d+ {0}_hp=\S+ {0}_hp_full=\S+ {0}_hp_start=\S+ {0}_kills=\d+ {0}_dead=\d+ {0}_wounded=\d+ {0}_routed=\d+ {0}_hits=\d+ {0}_blocked=\d+ {0}_dmg=\S+ {0}_taken=\S+ {0}_mount_hits=\d+ {0}_mount_dmg=\S+ {0}_mhits=\d+ {0}_shots=\d+ {0}_ff=\S+";
-        var pattern = "^a=rohan_edoras_veteran_swordsman b=gundabad_grunt a_side=player a_culture=vlandia b_culture=gundabad winner=a ended=wipe real_s=61.3 mission_s=60.0 gap=90.0 "
+        var pattern = "^a=rohan_edoras_veteran_swordsman b=gundabad_grunt a_side=player a_culture=vlandia b_culture=gundabad winner=a ended=wipe real_s=61.3 mission_s=60.0 step_ms=16.7 drawn=false gap=90.0 "
             + "a" + string.Format(side, "a") + " b" + string.Format(side, "b")
             + @" hero_gave=1 hero_took=2 hero_kills=1 hero_moved=80.0 live=true calls=12 scaled=4 charge=\d+ bonus=\d+ weak=\d+ might=\d+ resist=\d+ dynamic=\d+ bane=\d+ kd_rolls=\d+ knockdowns=\d+ ward_rolls=\d+ warded=\d+ pierced=\d+ reach_knockbacks=\d+ set_blows=\d+ rears=\d+ seconds=61.5$";
         StringAssert.Matches(text, new Regex(pattern));
@@ -270,9 +314,15 @@ public class DuelTrialRulesTests
     [TestMethod]
     public void RefusedFacts_NameTheIds_TheBadKey_AndWhatTheGameLacks_AsOneTokenEach()
     {
-        var text = DuelTrialRules.RefusedFacts("rohan a", null, "duel_count_b=0 is not a whole number from 1 to 99", new[] { "character:x", "duel:armies" });
+        var text = DuelTrialRules.RefusedFacts(new DuelRow("rohan a", null, null, "count_b=0 is not a whole number from 1 to 99"), new[] { "character:x", "duel:armies" });
 
-        Assert.AreEqual("why=refused a=rohan_a b=none bad_key=duel_count_b missing=character:x,duel:armies", text);
-        Assert.AreEqual("why=refused a=a b=b bad_key=none missing=none", DuelTrialRules.RefusedFacts("a", "b", null, new string[0]));
+        Assert.AreEqual("why=refused a=rohan_a b=none bad_key=count_b missing=character:x,duel:armies", text);
+        Assert.AreEqual("why=refused a=a b=b bad_key=none missing=none", DuelTrialRules.RefusedFacts(DuelTrialRules.Row("a,1,b,1"), new string[0]));
+    }
+
+    [TestMethod]
+    public void RefusedFacts_ADuelStepWithNoRowForTheBattle_NamesTheRowAsTheBadKey()
+    {
+        Assert.AreEqual("why=refused a=none b=none bad_key=row missing=character:x", DuelTrialRules.RefusedFacts(null, new[] { "character:x" }));
     }
 }

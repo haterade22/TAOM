@@ -269,9 +269,24 @@ class FinalVerdictTests(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertIn("killed", why)
 
-    def test_an_already_failed_run_keeps_its_own_reason(self):
+    def test_an_already_failed_run_with_a_clean_end_keeps_its_own_reason(self):
         failed = (1, "reason=never_live")
-        self.assertEqual(r.final_verdict(failed, "crash", True, 3221225477), failed)
+        self.assertEqual(r.final_verdict(failed, None, False, 0), failed)
+        self.assertEqual(r.final_verdict(failed, None, False), failed)
+
+    def test_a_crash_is_added_to_the_reason_of_a_run_that_failed_already(self):
+        code, why = r.final_verdict((1, "reason=never_live"), "rgl_log_1.txt reports a crash", False)
+        self.assertEqual(code, 1)
+        self.assertEqual(why, "reason=never_live; crash after the done file: rgl_log_1.txt reports a crash")
+
+    def test_a_kill_or_a_bad_exit_code_is_added_to_the_reason_of_a_run_that_failed_already(self):
+        failed = (1, "FAIL lines: roles_duel")
+        self.assertEqual(r.final_verdict(failed, None, True), (1, "FAIL lines: roles_duel; the game did not exit by itself after the done file and was killed"))
+        self.assertEqual(r.final_verdict(failed, None, False, 3221225477), (1, "FAIL lines: roles_duel; the game exited with code 0xC0000005 after the done file"))
+
+    def test_a_crash_the_reason_names_already_is_not_named_twice(self):
+        failed = (1, "crash: rgl_log_1.txt reports a crash")
+        self.assertEqual(r.final_verdict(failed, "rgl_log_1.txt reports a crash", True), failed)
 
 
 class DialogActionTests(unittest.TestCase):

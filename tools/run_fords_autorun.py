@@ -252,17 +252,19 @@ def judge(done, report_json, log_text=None):
 def final_verdict(judged, crash, killed, exit_code=None):
     """(exit code, why) after the game has ended: a passing run still fails when a crash marker showed up after the done file, the
     game had to be killed because it did not exit by itself, or it exited with a code other than 0 or -1 (Bannerlord's normal
-    code after its own quit, 4294967295 as a Windows exit code)."""
-    code, _ = judged
-    if code != 0:
-        return judged
+    code after its own quit, 4294967295 as a Windows exit code). A run that failed already keeps its reason, with what ended it behind it."""
+    code, why = judged
     if crash:
-        return 1, "crash after the done file: " + crash
-    if killed:
-        return 1, "the game did not exit by itself after the done file and was killed"
-    if exit_code is not None and exit_code not in NORMAL_EXIT_CODES:
-        return 1, f"the game exited with code 0x{exit_code & 0xFFFFFFFF:08X} after the done file"
-    return judged
+        ended = "crash after the done file: " + crash
+    elif killed:
+        ended = "the game did not exit by itself after the done file and was killed"
+    elif exit_code is not None and exit_code not in NORMAL_EXIT_CODES:
+        ended = f"the game exited with code 0x{exit_code & 0xFFFFFFFF:08X} after the done file"
+    else:
+        return judged
+    if code == 0:
+        return 1, ended
+    return judged if crash and crash in why else (code, f"{why}; {ended}")
 
 
 def idle_ok(idle_seconds, required_minutes):
@@ -879,7 +881,8 @@ def run_once(args, game, modules):
     show_results(done_text, log_copy, report_json, say)
     log_text = log_copy.read_text(encoding="utf-8", errors="replace") if log_copy is not None else None
     judged = judge(done, report_json, log_text) if reason == "done" else (1, reason)
-    code, why = final_verdict(judged, crash, game_alive, None if killed else proc.returncode)
+    ended_by_done = reason == "done"
+    code, why = final_verdict(judged, crash, game_alive and ended_by_done, None if killed or not ended_by_done else proc.returncode)
     (folder / "runner_status.txt").write_text(f"stop_reason={why}\nrunner_killed={killed}\nexit_code={code}\n", encoding="utf-8")
     say(("PASS: " if code == 0 else "FAIL: ") + why)
     return code

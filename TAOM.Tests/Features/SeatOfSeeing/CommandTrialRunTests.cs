@@ -69,6 +69,57 @@ public class CommandTrialRunTests
         Assert.AreEqual(0, plain.Reads, "nothing is read from, and nothing is written to, the saved values");
     }
 
+    // ---- many battles in one run (#1678) ----
+
+    [TestMethod]
+    public void Battles_IsTheListOfTheDuelStep_AndOneForEveryOtherStep()
+    {
+        Assert.AreEqual(1, CommandTrialRun.Battles, "an unarmed session");
+        Arm("out=C:\\runs", "steps=roles_duel", "duel=a,1,b,1", "duel=c,1,d,1", "duel=e,1,f,1");
+        Assert.AreEqual(3, CommandTrialRun.Battles);
+
+        CommandTrialRun.Reset();
+        Arm("out=C:\\runs", "steps=roles_battle", "duel=a,1,b,1", "duel=c,1,d,1");
+        Assert.AreEqual(1, CommandTrialRun.Battles, "no other step reads the list");
+        Assert.IsNull(CommandTrialRun.Duel, "and no other step has a row of it");
+
+        CommandTrialRun.Reset();
+        Arm("out=C:\\runs", "steps=roles_duel");
+        Assert.AreEqual(1, CommandTrialRun.Battles, "a duel step with no battle is one battle, which the launcher refuses");
+        Assert.IsNull(CommandTrialRun.Duel);
+    }
+
+    [TestMethod]
+    public void NextBattle_MovesToTheNextRow_AndClearsTheOutcomeAndTheStep_SoTheNextMissionGetsAScript()
+    {
+        Arm("out=C:\\runs", "steps=roles_duel", "duel=a,1,b,1", "duel=c,2,d,2");
+        Assert.AreEqual("a", CommandTrialRun.Duel!.A);
+        Assert.IsNotNull(Script());
+        CommandTrialRun.OnStep("roles_duel");
+        CommandTrialRun.Finish("final");
+        Assert.IsNull(Script(), "the battle is over");
+
+        CommandTrialRun.NextBattle();
+
+        Assert.AreEqual(1, CommandTrialRun.Battle);
+        Assert.AreEqual("c", CommandTrialRun.Duel!.A);
+        Assert.IsNull(CommandTrialRun.Outcome);
+        Assert.AreEqual("none", CommandTrialRun.Step);
+        Assert.IsNotNull(Script());
+        Assert.IsTrue(TroopRoleSettingsProvider.TrialOn, "the roles stay on for the whole run");
+    }
+
+    [TestMethod]
+    public void Arm_StartsAtTheFirstBattle()
+    {
+        Arm("out=C:\\runs", "steps=roles_duel", "duel=a,1,b,1", "duel=c,1,d,1");
+        CommandTrialRun.NextBattle();
+
+        Arm("out=C:\\runs", "steps=roles_duel", "duel=a,1,b,1", "duel=c,1,d,1");
+
+        Assert.AreEqual(0, CommandTrialRun.Battle);
+    }
+
     [TestMethod]
     public void Script_InAnUnarmedSession_IsNull_BuildsNoHost_AndWritesNothing()
     {

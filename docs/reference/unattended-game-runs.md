@@ -226,17 +226,23 @@ run whose build is not this checkout, a step with no PASS line, a FAIL line, a f
 
 ### The duel step and the duel runner
 
-The step `roles_duel` (#1670) is one battle of troop A against troop B, each at its own count, read by one line. It runs alone or
-with `enter` and no other step:
+The step `roles_duel` (#1670) is one battle of troop A against troop B, each at its own count, read by one line. One game start
+fights as many of these battles as the arm file lists (#1678). It runs alone or with `enter` and no other step:
 
 ```
-python tools/run_command_trial.py --steps enter,roles_duel --duel-a <id> --duel-b <id> --count-a 30 --count-b 30 [--a-side player|enemy]
+python tools/run_command_trial.py --steps roles_duel --duel <id>,30,<id>,30 [--duel <id>,30,<id>,30,enemy ...] [--fixed-step-ms 16.7] [--no-draw]
 ```
 
-The wrapper refuses the step without all four values, a count outside 1 to 99, an id that is not ASCII letters, digits, `_`, `.` and `-`
-(the game's rule too), and any duel flag, `--a-side` included, without the step. It writes `duel_a`, `duel_count_a`, `duel_b`, `duel_count_b` and `duel_a_side` into the arm
-file (`CommandTrialOptions` reads them). The game refuses a troop id it does not have before the battle starts: it writes
-`[SeatTrial] step=roles_duel result=FAIL why=refused a= b= bad_key= missing=` and quits, with no crash.
+Each `--duel a,count_a,b,count_b[,player|enemy]` is one battle, fought in the order given; the last word is the side A stands on
+(default `player`). `--fixed-step-ms` and `--no-draw` set the pace of every battle of the run ("Fast battles" below); with neither, the
+battle runs in real time and is drawn.
+
+The wrapper refuses the step without a `--duel`, a count outside 1 to 99, an id that is not ASCII letters, digits, `_`, `.` and `-`
+(the game's rule too), a side that is neither word, a step outside 1 to 50 ms, and any of these flags without the step. It writes one
+`duel=` line for each battle, `fixed_step_ms=` and `draw=0` into the arm file (`CommandTrialOptions` reads them; a bad `duel` line keeps
+its place in the list, and its battle is refused). The game refuses a troop id it does not have before the battle starts: it writes
+`[SeatTrial] step=roles_duel result=FAIL why=refused a= b= bad_key= missing=` and ends that battle as `final`, so the run goes on to the
+next battle. This path has not run in a game yet ("Owed: a game run" below).
 
 **What the step does.** At the battle's first tick it arms its tally (`DuelTallyLogic`, a mission logic added only in this step,
 so a normal battle pays nothing), takes every formation of both sides off AI control with a stop order, and reads where each side
@@ -245,7 +251,7 @@ battles of the first night the enemy side won 33 of the 62 decided ones and a mi
 second through the wait, as it gives the charge later: the team AI turns AI control back on for a formation it splits
 (`Formation.CopyOrdersFrom`) or that empties outside deployment (`Formation.cs:2376-2378`), and a formation with no men at the first
 tick is skipped until it has some. Whether either happens in the 4 s is not known yet; `a_moved` and `b_moved` show a side that
-moved all the same. After 4 s it reads both sides
+moved all the same. After 4 s of mission time it reads both sides
 again, sets the tally back to zero (so the counts, `_start` and `real_s` all begin at the charge), moves the trial's hero 80, 60 or
 40 m behind his own side's centre (the first point inside the boundary and on the navmesh), and orders every formation of both
 sides to charge. It gives the charge again at each one-second read: the team AI turns AI control back on for a formation it splits
@@ -256,13 +262,13 @@ alike. The hero is left out of every count: `hero_gave` counts his blows, `hero_
 killed or knocked out. A mount has no team of its own in v1.5.7 (only `Agent.SetTeam` sets one, and the mission calls it for the
 rider and not the horse), so a blow by or on a riderless mount counts for no side. The watch ends when a side has no fighting man
 (`ended=wipe`, or `ended=rout` when its last men are running; when both sides end at once, `wipe` only when neither has a live man)
-or after 150 s (`ended=limit`, `winner=none`). The step passes when it measured and the roles were live; it fails when it could not
+or after 150 s of mission time (`ended=limit`, `winner=none`). The step passes when it measured and the roles were live; it fails when it could not
 (no battle, no armies, no duel armed, the roles off).
 
-**The line.** `a= b= a_side= a_culture= b_culture= winner=a|b|draw|none ended= real_s= mission_s= gap=`, then for `a` and then
+**The line.** `a= b= a_side= a_culture= b_culture= winner=a|b|draw|none ended= real_s= mission_s= step_ms= drawn= gap=`, then for `a` and then
 `b`: `_count _start _moved _left _fleeing _mounted _hp _hp_full _hp_start _kills _dead _wounded _routed _hits _blocked _dmg _taken
 _mount_hits _mount_dmg _mhits _shots _ff`, then `hero_gave hero_took hero_kills hero_moved` and the troop roles counters of the
-battle. `gap` is the distance in metres between the two sides' centres at the charge, and `_moved` how far a side's centre moved
+battle. `step_ms` is the fixed step (0.0 in real time) and `drawn` is `true` or `false`. `gap` is the distance in metres between the two sides' centres at the charge, and `_moved` how far a side's centre moved
 from the battle's first tick to the charge (`nan` for a side with nobody); a large `_moved` says a side was not held. `_left`, `_hp`
 and `_hp_full` count the live men on the field, running ones included: their number, their health and their health limits;
 `_hp_start` is the health limit of the side at the start. Damage is the engine's health loss of each blow
@@ -280,7 +286,64 @@ first night's 70 battles both columns were 0 in every one.
 no troop has perks ([troop-duel-calculator.md](../features/troop-duel-calculator.md) has both modes). Both armies need a culture
 the game knows; each side takes the culture of its troop.
 
-**The runner.** `tools/run_troop_duels.py --pairs <file>` runs a list of duels, one game per battle, through the wrapper:
+**Several battles in one game (#1678).** One game start used to fight one battle, and most of its 134 s were the start, the load and the
+exit. `CommandTrialAutostart` now takes the next `duel` line when a battle's script reports or the launcher refuses it: it ends the
+mission, waits until the custom battle screen is the active state with no mission open, and opens the next mission in the same
+`CustomGame`. The engine gives that for nothing: at the end of a mission `MissionState` pops itself off the state stack when the game
+manager is not ending, and cleans all states when it is (`MissionState.cs:120-129`), so `Mission.EndMission` alone leaves the game and
+`MBGameManager.EndGame` ends it. The live limit counts each battle from zero; `live_seconds` in the done file is the sum. The launcher
+writes `[SeatTrial] battle <n> of <m>` before it opens each battle, which is where the runner cuts the log, and the status file names
+the battle. The run ends early, with the reason in the done file, at a battle that reached the live limit or lost its mission, and with
+`next_stalled` when the custom battle screen does not come back within 60 s. A refused duel ends its battle as `final`, because its FAIL
+line is the battle's result: the run goes on, and the wrapper's judge fails the run with `FAIL lines: roles_duel`. `start_refused` ends
+the run at once and is for a roster that another step cannot field. Over a run of 20 battles (2026-12-03) the process grew by about 20 MB a battle,
+so the runner starts a new game after 20 (`--batch`, 1 to 100).
+
+**Owed: a game run.** The four proof runs of 2026-12-03 ran before the repairs of the refused-battle path, and none of their TAOM logs
+holds a `result=FAIL` line, so a refused battle followed by another battle in the same game has never run in a game. It needs
+one list of three battles (a good pair, a pair with an unknown troop id, the good pair again) at the default pace. Expect `ok`,
+`refused`, `ok`, one clean unload and the done reason `final`. A second list with the unknown id first covers the refusal that
+comes from `OnLoadFinished`. The run folders go into this section when it has run.
+
+**Fast battles (#1678).** `fixed_step_ms` sets `Mission.FixedDeltaTime` and `FixedDeltaTimeMode`: each frame then adds that many
+milliseconds to the mission in place of the frame's own time (`MissionState.cs:150-158`), so the mission runs as fast as the PC makes
+frames. With a fixed step the mission time does not depend on the PC. Three things still do. The frame limiter and VSync of the game's
+options bound the pace: each frame adds one fixed step, so 360 frames a second at 16.7 ms is at most 6.0 times the clock and 60 frames a second is 1.0.
+The proof ran with `frameLimiter=360 vsync=0` (its `[PerfContext]` line), so set them so before a night, and read `mission_s` divided by `real_s` of
+a record to see the pace. Whether the engine treats exactly 360 as a cap is not verified. The 1 to 50 ms range of the step is our choice;
+only 16.7 ms is measured against real time. The waits and cooldowns of behaviour trees run
+on the wall clock (`SleepTask`, `WaitNSecondsTickDecorator`, the attack cooldowns of mumakil, elephants, rams, elks, spiders and wargs),
+so a fight with a creature, a troll or a foot dwarf that runs 5 times faster than the clock gives them fewer decisions and attacks for
+each second of the battle. Until the trees use the mission clock, run such pairs in real time: `--fixed-step-ms 0 --draw`. And below
+about 32 frames a second the engine lowers the animation detail, with an effect on blows that is not known.
+`draw=0` turns the scene view off (`SceneView.SetEnable(false)`), and then a frame costs the mission's own work. The step sets both at
+the battle's first tick, until the mission closes. When the scene view is missing the scene stays on, and the line says `drawn=true`.
+Its own times (the 4 s hold, the one-second reads, the 150 s limit) are mission time, so they are the same for the men
+on the field at every pace; only the wait for the battle and the step's budget (300 s) are wall time. 16.7 ms is a frame at 60 a second,
+which is what a player's battle gets. The engine's own fast-forward (`Mission.IsFastForward`) is not used: it runs nine frames' time in
+steps of at most 0.1 s (`MissionState` of the engine), and a blow is shorter than some of those.
+
+**Does a fast battle fight like one in real time?** Four pairs (`goblin_brute` against `mordor_num_initiate`, `dg_orc_archer` against
+`harad_reg_archer`, `harad_reg_scout_cav` against `ironpass_ram_rider`, `gondor_mt_fountain_guard` against `orthanc_bodyguard`) fought 2
+battles each in real time and 5 each at 16.7 ms, not drawn, on one build (2026-12-03). The same troop won every battle of a pair. The
+third pair, the riders, is 30 dwarfs on 30 war rams, and both of its wall-clock trees were attached in every battle. A ram's attack
+cooldown is 35 s on the wall clock, and a fast battle of the pair lasted about 10 real seconds, so the rams could not attack as often as in
+real time. That pair is not valid evidence until #1708 moves the trees to mission time. The figures below are over all four pairs, the
+riders included. Over the four pairs the difference was -0.3 standard errors in the margin of kills, +0.5 in the share of blows stopped, +0.5 in the damage of a landed blow, +0.2
+in the hit share of shots and -1.4 in the man-seconds for a blow. The length was 16 percent shorter (-2.4 standard errors); one control
+battle holds a pursuit of 114 s. The fast battles ran 4.8 to 5.3 times as fast as the clock, and a battle took 19 s from start to start
+(8.2 s of it the pause between battles) against 134 s before.
+
+Recomputed for this correction without the riders pair, by one plain method that is not the one of the figures above (for each pair the
+difference of the means of the fast and the real-time battles over its standard error, summed over the pairs and divided by the square
+root of their number; the margin of kills is the kills of A less those of B over the count of A, the damage of a blow is the damage over
+the blows that landed): over the other three pairs the difference was +2.2 standard errors in the margin of kills, -0.8 in the share of blows
+stopped, -0.1 in the damage of a landed blow and -1.2 in the length (a pair whose standard error is zero is left out of a figure: two pairs are
+in the share of blows stopped). The same method over all four pairs gives +1.6, +1.8 (three pairs), +0.9 and -2.1, so the two sets of figures are not comparable, and with two real-time battles for each pair
+all of them are weak. Rerun the comparison with the pairs that the check below names before it is used for a decision.
+
+**The runner.** `tools/run_troop_duels.py --pairs <file>` runs a list of duels through the wrapper, up to `--batch` battles (20) for each
+game start, at the fixed step and not drawn unless told otherwise (`--fixed-step-ms 0 --draw` is a battle in real time):
 
 ```
 python tools/run_troop_duels.py --pairs pairs.json --count 30 --repeats 3 --dry-run
@@ -291,31 +354,46 @@ The pair file is a JSON list of `{"a", "b"}` rows (extra keys are ignored), an o
 with the header `a,b` and the optional columns `count_a`, `count_b` and `repeats`. Each pair runs `repeats` times; A stands with
 the enemy on the even repeats, so the side does not decide the result. The first repeat of every pair runs first. Before each
 launch it asks the wrapper's preflight (no start while `Bannerlord.exe` or the Kit's `Watchdog.exe` runs, or before the idle gate),
-and it never builds or deploys. Each result goes into `--out` (default `E:\Temp\troop-duels\results.jsonl`) as soon as its battle
-ends: the ids, counts, repeat and side, `status`, the run folder, the build, every `key=value` of the
-line under `facts`, and under `meta` what the roles data says of both troops at their culture: weight, function, the tiers the
-culture's specialties give, the assassin mark and the names of the merged traits (through `tools/troop_duel_roles.py`, without the
-race row). Data that is missing changes nothing. `status` is `ok` when the step wrote its PASS line and the wrapper's judge passed
-the run; `refused` when the game refused the duel and the log's `[BuildStamp]` is this checkout; `judged` when the line is there but
-the judge failed the run or the refusal came from another build (its facts are kept, but they are not a result); `failed` when there
-is no line. The judge stops at `reason=start_refused` before its build check, so the runner checks a refusal's stamp itself, against
-the checkout it reads once before the first launch (a git that cannot answer starts nothing, exit 1). A second run with the same `--out` skips
-`ok` and `refused` battles and runs the `judged` and `failed` ones again. The night stops at a crash, a judge reason that says the
-game ran a build that is not this checkout or that the build cannot be judged, a CrashReport block in the log, two `judged` or
-`failed` battles in a row, a new build label, a wrapper past 3900 s (the game may still run then: look before the next start) or a
-preflight refusal. The runner checks the copied log itself for a `[BuildStamp]` that is not this checkout and for a CrashReport
-block, also behind a FAIL line, because the judge returns at a FAIL line or a refusal before it looks. A run folder with no
-`runner_status.txt` gives the last line of the wrapper's log as the battle's reason, and an error while the runner reads a finished
-run still appends the battle, as `failed` with the error. Every run needs a build of the checkout it starts from, as the wrapper
-checks.
+and it never builds or deploys. The results of a game go into `--out` (default `E:\Temp\troop-duels\results.jsonl`) when the game
+ends, one record for each battle the run reached: the ids, counts, repeat and side, `status`, the run folder, the battle's place in the
+run (`battle`, `battles`), the build, every `key=value` of the line under `facts`, and under `meta` what the roles data says of both
+troops at their culture: weight, function, the tiers the culture's specialties give, the assassin mark and the names of the merged
+traits (through `tools/troop_duel_roles.py`, without the race row). Data that is missing changes nothing. A battle the run never
+reached has no record, and the next game start fights it.
+
+Each battle is judged by its own part of the log with the part before the first battle (`run_command_trial.log_problem`), so a failed
+battle leaves those beside it whole. A fault the process writes once is every later battle's too: a CrashReport block, a patch category
+that failed to apply or a class that was skipped, the thread guard's line for a site, the career share reader's first fault and a role or
+stamina data file that does not parse (the config providers load it once, inside the first battle; `ONCE_PER_PROCESS` of the runner,
+each text tied by a test to its C# source), so the battles after the one that holds the line are judged with it. Its line must also name the troops, counts, side, step and drawing that were asked. `status` is `ok`
+when the battle wrote its PASS line and nothing in its part is at fault; `refused` when the game refused the duel and the log's
+`[BuildStamp]` is this checkout; `judged` when the line is there but its part is at fault or the refusal came from another build (its
+facts are kept, but they are not a result); `failed` when there is no line. A run that ended badly (a crash, a game the wrapper killed,
+no clean unload, or a reason that the log's faults do not explain, such as `next_stalled`) counts against the last battle it reached,
+also when an earlier battle of the run was refused or judged. When the game ended badly after the done file (a crash, a kill or an abnormal
+exit code), the wrapper puts that behind the reason it already had, so the runner compares the reason with the judge's own text for the log
+and charges whatever differs. The runner also checks a refusal's stamp itself, against the checkout it reads once before the first launch (a git that cannot answer starts
+nothing, exit 1). A second run with the same `--out` skips `ok` and `refused` battles and runs the `judged` and `failed` ones again.
+
+The night stops at a crash, a judge reason that says the game ran a build that is not this checkout or that the build cannot be judged,
+a CrashReport block in the log, two `judged` or `failed` battles in a row, a new build label, a wrapper that outlives its own deadline
+by 10 minutes (the game may still run then: look before the next start; this stops the night also when a battle's own reason comes first) or a preflight refusal. The deadline grows with the battles of
+the run, one live limit for each after the first (`run_command_trial.wall_limit`, which the wrapper and the runner both use). The runner checks the copied log itself for a `[BuildStamp]` that is not this
+checkout and for a CrashReport block. The judge looks for the block only after the FAIL lines, so without the runner's own check a crash behind a FAIL line would stay unseen.
+A run folder with no `runner_status.txt` gives the last line of the wrapper's log as the reason, and an error while the runner reads a
+finished run still appends a record, as `failed` with the error. Every run needs a build of the checkout it starts from, as the
+wrapper checks.
 
 Each record also names the checkout's HEAD, its uncommitted state (`tree`: the first 12 hex digits of a sha1 of every uncommitted
-watched path with its edit time, empty for a clean tree), the scene and the live limit. A second run refuses to start (exit 1,
-nothing launched) when a done record in `--out` names another HEAD, tree, scene or live limit, or none of them: give another `--out`
-then. So an edit and a new dirty build of the same HEAD never mix with the old build's results in one file. It takes the build label
-of the file's last done record as the night's build, so a rebuild of the same tree still stops the night at its first battle. A partial last line (a runner killed while it wrote) is skipped, and the next record starts on a new line. Exit 0 means the
-run ended without a stop: every planned battle ran, or `--max-battles` was reached with battles still unrun. Exit 1 is an early
-stop, a refused resume or a refused dry-run preflight; exit 2 a bad pair file.
+watched path with its edit time, empty for a clean tree), the scene, the live limit, the step (`step_ms`) and the drawing (`drawn`). A
+second run refuses to start (exit 1, nothing launched) when a done record in `--out` differs from this run in one of them, or names none
+of them: give another `--out` then. So an edit and a new dirty build of the same HEAD never mix with the old build's results in one
+file, and neither do fast battles and battles in real time. It takes the build label of the file's last done record as the night's
+build, so a rebuild of the same tree still stops the night after its first game. A partial last line (a runner killed while it wrote) is
+skipped, and the next record starts on a new line. Exit 0 means the run ended without a stop: every planned battle ran, or
+`--max-battles` was reached with battles still unrun. Exit 1 is an early stop, a refused resume or a refused dry-run preflight; exit 2 a
+bad pair file. `--dry-run` plans as far as `--max-battles` goes, and `--fixed-step-ms` takes any number that is zero for real time (`0.0`).
+The judge of a run with `roles_duel` and `enter` wants one line of each step for each battle.
 
 ### The slow probe
 

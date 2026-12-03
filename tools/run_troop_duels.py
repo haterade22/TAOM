@@ -1,7 +1,8 @@
 #!/usr/bin/env python
-"""Run a list of troop duels through the command trial, one game per battle, and keep every result line in a JSONL file (#1670).
+"""Run a list of troop duels through the command trial, several battles for each game start, and keep every result line in a JSONL file (#1670, #1678).
 
 Usage:  python tools/run_troop_duels.py --pairs <file.json|file.csv> [--count N] [--repeats N] [--out results.jsonl]
+                                        [--batch N] [--fixed-step-ms N] [--draw | --no-draw]
                                         [--runs-root DIR] [--scene ID] [--live-limit S] [--require-idle-minutes N]
                                         [--max-battles N] [--dry-run]
 
@@ -10,29 +11,37 @@ a,b and the optional columns count_a, count_b and repeats (lines that start with
 takes the file's or the flag's default. Each pair runs repeats times: troop A stands on the player's side on the odd repeats and on
 the enemy's on the even ones, so the side does not decide the result. The first repeat of every pair runs first.
 
-Each battle is one run of tools/run_command_trial.py --steps roles_duel. Before each launch the runner asks the wrapper's own
-preflight (run_fords_autorun.preflight): no start while Bannerlord.exe or the Modding Kit's Watchdog.exe runs, or before the idle
-gate. The wrapper asks it again. The runner never builds or deploys: run it on a build that is already in the game.
+Each game start is one run of tools/run_command_trial.py --steps roles_duel with up to --batch battles, which the game fights one after
+the other. --fixed-step-ms is the mission time each frame adds (default 16.7; 0: real time), and the scene is not drawn unless --draw asks
+for it. Before each launch the runner asks the wrapper's own preflight (run_fords_autorun.preflight): no start while Bannerlord.exe or the Modding
+Kit's Watchdog.exe runs, or before the idle gate. The wrapper asks it again. The runner never builds or deploys: run it on a build that
+is already in the game.
 
-Each result is appended to the --out file as soon as its battle ends: the key, the ids, counts, repeat and side, the status (ok: the
-step wrote its PASS line and the wrapper's judge passed the run; refused: the game refused the duel, for example an unknown troop id,
-and the log's [BuildStamp] is this checkout (the judge stops at reason=start_refused before its build check, so the runner checks the
-stamp itself, against the checkout it reads once before the first launch); judged: the step wrote its line but the judge failed the
-run, or the refusal came from another build, so the facts are kept as evidence only;
-failed: no line), the run folder, the build label, the checkout's HEAD, the scene and the live limit, every key=value of the result
-line, and what the roles data says of both troops. A second run with the same --out skips the battles that are ok or refused and runs
-the judged and failed ones again. It refuses to start (exit 1, nothing launched) when a done record in the file names another HEAD,
-another uncommitted state (tree: a short hash of every uncommitted watched path with its edit time, empty for a clean tree), scene or
-live limit than this run, or names none: give another --out then. So a dirty build made again after an edit never shares a file with
-the old one. It takes the build label of the file's last done record as the night's build, so a rebuild of the same tree still stops
-the night after its first battle. A partial last line is skipped, and the next record starts on a new line.
+The runner cuts the copied log at the launcher's battle lines, and judges each battle by its own part with the part before the first
+battle (run_command_trial.log_problem), so a battle that failed does not spoil those beside it. A fault the process logs once (a CrashReport, a patch
+that failed, the thread guard's line, the career share reader's) is every later battle's too. A battle's line must name the troops,
+the counts, the side, the step and the drawing that were asked. A run that ended badly (a crash, a killed game, no clean unload, a reason
+no battle explains) is charged to the last battle it reached. A battle the run never reached has no record and is fought in the next
+game start.
 
-The night stops at a crash, when the judge or the runner's own stamp check says the game ran a build that is not this checkout or
-cannot judge the build, at a CrashReport block in the log (the runner looks for one itself, also behind a FAIL line or a refusal), at
-two judged or failed battles in a row, when the build label changes between battles, when the wrapper runs past its timeout (the game
-may still run then), or at a preflight refusal. Exit 0 when the run ended without a stop: every planned battle ran, or --max-battles
-was reached with battles still unrun. Exit 1 when the night stopped early, a resume was refused or the dry run's preflight refused;
-2 for a bad pair file. Doc: docs/reference/unattended-game-runs.md, "The duel step and the duel runner".
+The results of a run are appended to the --out file as soon as the run ends, one line for each battle: the key, the ids, counts, repeat
+and side, the status (ok: the battle wrote its PASS line and nothing in its part of the log is at fault; refused: the game refused the
+duel, for example an unknown troop id, and the log's [BuildStamp] is this checkout; judged: the battle wrote its line but its part of
+the log or the end of the run is at fault, or the refusal came from another build, so the facts are kept as evidence only; failed: no
+line), the run folder, the battle's place in the run, the build label, the checkout's HEAD, the scene, the live limit, the step and the
+drawing, every key=value of the result line, and what the roles data says of both troops. A second run with the same --out skips the
+battles that are ok or refused and runs the judged and failed ones again. It refuses to start (exit 1, nothing launched) when a done
+record in the file names another HEAD, another uncommitted state (tree: a short hash of every uncommitted watched path with its edit
+time, empty for a clean tree), scene, live limit, step or drawing than this run, or names none: give another --out then. So a dirty
+build made again after an edit never shares a file with the old one. It takes the build label of the file's last done record as the
+night's build, so a rebuild of the same tree still stops the night after its first game. A partial last line is skipped, and the next
+record starts on a new line.
+
+The night stops at a crash, when the runner's stamp check says the game ran a build that is not this checkout or cannot judge the
+build, at a CrashReport block in the log, at two judged or failed battles in a row, when the build label changes between games, when the
+wrapper runs past its timeout (the game may still run then), or at a preflight refusal. Exit 0 when the run ended without a stop: every
+planned battle ran, or --max-battles was reached with battles still unrun. Exit 1 when the night stopped early, a resume was refused or
+the dry run's preflight refused; 2 for a bad pair file. Doc: docs/reference/unattended-game-runs.md, "The duel step and the duel runner".
 """
 import argparse
 import csv
@@ -42,7 +51,7 @@ import os
 import re
 import subprocess
 import sys
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -63,14 +72,33 @@ MAX_COUNT = trial.MAX_DUEL_COUNT
 TROOP_ID = trial.DUEL_ID
 DEFAULT_COUNT = 30
 DEFAULT_REPEATS = 3
-WRAPPER_TIMEOUT_SECONDS = 3900
+DEFAULT_BATCH = 20
+# The wrapper's command line carries one flag for each battle, and Windows ends a command line at 32,767 characters.
+MAX_BATCH = 100
+# The mission milliseconds each frame adds (0: the frame's own real time) and whether the scene is drawn. A fixed step with no drawing
+# fights about five times as fast as the clock (the doc of the duel runner has the measurement). The mission time then does not depend on the PC,
+# but behaviour trees wait on the wall clock: run creature, troll and foot dwarf pairs with --fixed-step-ms 0 --draw.
+DEFAULT_STEP_MS = 16.7
+DEFAULT_DRAW = False
+# The wrapper ends its own run at its deadline; the runner waits this much longer before it gives the wrapper up.
+WRAPPER_MARGIN_SECONDS = 600
 DONE_STATUSES = ("ok", "refused")
 # judged (a line, but the judge failed the run) counts as a failure for the two-in-a-row stop.
 FAILED_STATUSES = ("failed", "judged")
 # The judge's reasons (run_command_trial.judge) that say the log is not this checkout's build or the run crashed: the night stops at once.
 UNTRUSTED_REASONS = ("is not this checkout", "cannot be judged", "CrashReport block:")
+# How a run's end is appended to a battle's own reason.
+RUN_ENDED = "; the run ended: "
 RESULT_LINE = re.compile(r"\[SeatTrial\] step=" + STEP + r" result=(PASS|FAIL)(.*)$")
+BATTLE_LINE = re.compile(r"\[SeatTrial\] battle ([0-9]+) of [0-9]+\s*$")
 BUILD_LINE = re.compile(r"\[BuildStamp\] TAOM=\S+ build\.(\S+)")
+# The [ERROR] lines the process writes once and not again: a CrashReport (CrashBundleThrottle logs at occurrences 1, 2, 10, 100), a patch category that
+# failed or a class that was skipped (the applier runs once), the thread guard's line for a site (MissionThreadGuard.NoteCall, once for each site) and the
+# career share reader's fault (CareerShareReader, a singleton that logs its first fault) and a role or stamina data file that did not parse (the config
+# providers load it once, in a Lazy, inside the first battle). A battle after the one that holds the line is judged with it too.
+ONCE_PER_PROCESS = re.compile(
+    r"\] \[ERROR\] (?:\[CrashReport\]|\[PatchApply\] |\[TAOM\] .*ran off the main mission thread|\[TroopRoles\] the career share of a man could not be read"
+    r"|TroopRolesConfigProvider: Failed to parse|StaminaConfigProvider: failed to parse)")
 NUMBER = re.compile(r"-?[0-9]+(\.[0-9]+)?")
 
 
@@ -157,11 +185,26 @@ def plan(pairs):
     return battles
 
 
-def wrapper_command(battle, args):
-    return [sys.executable, str(WRAPPER), "--steps", STEP, "--duel-a", battle.a, "--duel-b", battle.b,
-            "--count-a", str(battle.count_a), "--count-b", str(battle.count_b), "--a-side", battle.a_side,
-            "--scene", args.scene, "--live-limit", f"{args.live_limit:g}", "--require-idle-minutes", f"{args.require_idle_minutes:g}",
-            "--runs-root", str(Path(args.runs_root) / battle.folder_name)]
+def batch_folder(battles):
+    """The folder a run's own folder goes under: the first battle's name, and how many more the run fights."""
+    return battles[0].folder_name + (f"_and_{len(battles) - 1}_more" if len(battles) > 1 else "")
+
+
+def wrapper_command(battles, args):
+    command = [sys.executable, str(WRAPPER), "--steps", STEP]
+    for b in battles:
+        command += ["--duel", f"{b.a},{b.count_a},{b.b},{b.count_b},{b.a_side}"]
+    if args.fixed_step_ms:
+        command += ["--fixed-step-ms", f"{args.fixed_step_ms:g}"]
+    if not args.draw:
+        command.append("--no-draw")
+    return command + ["--scene", args.scene, "--live-limit", f"{args.live_limit:g}", "--require-idle-minutes", f"{args.require_idle_minutes:g}",
+                      "--runs-root", str(Path(args.runs_root) / batch_folder(battles))]
+
+
+def wrapper_timeout(battles, live_limit):
+    """The seconds a wrapper of this many battles may take: its own deadline (run_command_trial.main) and a margin."""
+    return trial.wall_limit(battles, live_limit) + runner.OVERTIME_SECONDS + WRAPPER_MARGIN_SECONDS
 
 
 def _value(text):
@@ -185,6 +228,20 @@ def parse_result(log_text):
         if sep:
             facts[key] = _value(value)
     return found.group(1), facts
+
+
+def battle_parts(log_text):
+    """(the log before its first battle, [the log of each battle the run reached]), cut at the launcher's battle lines. A battle's part runs
+    to the next battle's line, so it holds the mission's end too. ValueError when the lines do not count up from 1."""
+    boot, parts = [], []
+    for line in log_text.splitlines():
+        match = BATTLE_LINE.search(line)
+        if match:
+            if int(match.group(1)) != len(parts) + 1:
+                raise ValueError(f"the log's battle {match.group(1)} follows battle {len(parts)}")
+            parts.append([])
+        (parts[-1] if parts else boot).append(line)
+    return "\n".join(boot), ["\n".join(part) for part in parts]
 
 
 def build_label(log_text):
@@ -241,20 +298,29 @@ def tree_value(changed):
 
 
 def run_values(checkout, args):
-    """What a done record must share with this run to be skipped: the checkout's HEAD and uncommitted state, the scene and the live
-    limit. checkout: autorun_build.checkout_state() as main read it."""
-    return {"head": checkout[0], "tree": tree_value(checkout[1]), "scene": args.scene, "live_limit": float(args.live_limit)}
+    """What a done record must share with this run to be skipped: the checkout's HEAD and uncommitted state, the scene, the live limit, the
+    fixed step and the drawing. checkout: autorun_build.checkout_state() as main read it."""
+    return {"head": checkout[0], "tree": tree_value(checkout[1]), "scene": args.scene, "live_limit": float(args.live_limit),
+            "step_ms": float(args.fixed_step_ms), "drawn": bool(args.draw)}
 
 
-def _same(name, have, wanted):
+def _same(have, wanted):
     if have is None:
         return False
-    if name == "live_limit":
+    if isinstance(wanted, float):
         try:
             return float(have) == wanted
         except (TypeError, ValueError):
             return False
     return have == wanted
+
+
+def _shown(name, value):
+    if value is None:
+        return "none recorded"
+    if name == "tree":
+        return value or "clean"
+    return f"{value:g}" if isinstance(value, float) else value
 
 
 def resume_problem(done_records, values):
@@ -263,11 +329,9 @@ def resume_problem(done_records, values):
     for record in done_records:
         for name, wanted in values.items():
             have = record.get(name)
-            if not _same(name, have, wanted):
-                shown = f"{wanted:g}" if name == "live_limit" else wanted or "clean"
-                had = "none recorded" if have is None else have or "clean"
-                return (f"the done record {record.get('key')} has {name}={had}, this run has "
-                        f"{name}={shown}; its result is not this run's, so nothing was started: give another --out")
+            if not _same(have, wanted):
+                return (f"the done record {record.get('key')} has {name}={_shown(name, have)}, this run has "
+                        f"{name}={_shown(name, wanted)}; its result is not this run's, so nothing was started: give another --out")
     return None
 
 
@@ -312,53 +376,130 @@ def _status_file(folder):
     return values
 
 
-def run_battle(battle, args, roles, checkout):
-    """Runs one battle through the wrapper and returns its record. checkout: autorun_build.checkout_state() as main read it. An error
-    while the finished run is read still gives a record: status failed, the error in stop_reason."""
-    root = Path(args.runs_root) / battle.folder_name
+@dataclass
+class Run:
+    """One game start: what the wrapper returned and what its run folder holds."""
+    exit_code: int | None = None
+    reason: str | None = None
+    killed: bool = False
+    folder: Path | None = None
+    log: str = ""
+    boot: str = ""
+    parts: list = field(default_factory=list)
+
+
+def run_batch(battles, args, roles, checkout):
+    """Fights the battles in one game start and returns a record for each battle the run reached, in order; a run that reached none gives
+    one failed record, of its first battle. checkout: autorun_build.checkout_state() as main read it. An error while a finished run is read
+    still gives its record: status failed, the error in stop_reason."""
+    root = Path(args.runs_root) / batch_folder(battles)
     root.mkdir(parents=True, exist_ok=True)
-    before = _run_folders(root)
-    record = {"key": battle.key, "a": battle.a, "count_a": battle.count_a, "b": battle.b, "count_b": battle.count_b,
-              "repeat": battle.repeat, "a_side": battle.a_side, "status": "failed", "exit_code": None, "stop_reason": None,
-              "folder": None, "build": None, **run_values(checkout, args), "result": None, "facts": {}, "meta": {}}
+    before, run = _run_folders(root), Run()
+    timeout = wrapper_timeout(len(battles), args.live_limit)
     try:
         with (root / "wrapper_output.txt").open("a", encoding="utf-8") as output:
-            done = launch_wrapper(wrapper_command(battle, args), stdout=output, stderr=subprocess.STDOUT, timeout=WRAPPER_TIMEOUT_SECONDS)
-        record["exit_code"] = done.returncode
+            run.exit_code = launch_wrapper(wrapper_command(battles, args), stdout=output, stderr=subprocess.STDOUT, timeout=timeout).returncode
     except subprocess.TimeoutExpired:
-        record["stop_reason"] = f"timeout: the wrapper ran past {WRAPPER_TIMEOUT_SECONDS} s; the game may still run"
+        run.reason = f"timeout: the wrapper ran past {timeout:g} s; the game may still run"
     try:
-        _read_run(record, root, before, checkout)
-        facts = record["facts"]
-        record["meta"] = {"a": troop_meta(roles, battle.a, facts.get("a_culture")), "b": troop_meta(roles, battle.b, facts.get("b_culture"))}
-    except Exception as error:  # noqa: BLE001 - the battle ran: its record must reach the file whatever failed in the reading
-        record["status"] = "failed"
-        record["stop_reason"] = f"the runner could not read the finished run: {type(error).__name__}: {error}"
-    record["recorded"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
-    return record
+        _read_run(run, root, before)
+    except Exception as error:  # noqa: BLE001 - the game ran: a record must reach the file whatever failed in the reading
+        run.boot, run.parts = run.log, []
+        unread = f"the runner could not read the finished run: {type(error).__name__}: {error}"
+        run.reason = f"{run.reason}; {unread}" if run.reason else unread  # a timeout stays first: it stops the night
+    records = []
+    for n, battle in enumerate(battles[:max(1, len(run.parts))], start=1):
+        record = {"key": battle.key, "a": battle.a, "count_a": battle.count_a, "b": battle.b, "count_b": battle.count_b,
+                  "repeat": battle.repeat, "a_side": battle.a_side, "status": "failed", "exit_code": run.exit_code, "stop_reason": run.reason,
+                  "folder": str(run.folder) if run.folder else None, "battle": n, "battles": len(battles), "build": build_label(run.log),
+                  **run_values(checkout, args), "result": None, "facts": {}, "meta": {}}
+        try:
+            _read_battle(record, run, battle, checkout, args)
+            facts = record["facts"]
+            record["meta"] = {"a": troop_meta(roles, battle.a, facts.get("a_culture")), "b": troop_meta(roles, battle.b, facts.get("b_culture"))}
+        except Exception as error:  # noqa: BLE001 - as above
+            record["status"] = "failed"
+            record["stop_reason"] = f"the runner could not read the finished run: {type(error).__name__}: {error}"
+        records.append(record)
+    _charge_the_end(records, run, checkout, len(battles))
+    for record in records:
+        record["recorded"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
+    return records
 
 
-def _read_run(record, root, before, checkout):
-    """Fills the record from the wrapper's new run folder: its status file, its copied TAOM log and the result line."""
+def _read_run(run, root, before):
+    """Fills the run from the wrapper's new run folder: its status file and its copied TAOM log."""
     new = sorted(_run_folders(root) - before, key=lambda p: p.name)
     if not new:
-        if record["stop_reason"] is None:
-            record["stop_reason"] = "the wrapper made no run folder (see wrapper_output.txt)"
+        run.reason = run.reason or "the wrapper made no run folder (see wrapper_output.txt)"
         return
-    folder = new[-1]
-    record["folder"] = str(folder)
-    status = _status_file(folder)
-    record["stop_reason"] = record["stop_reason"] or status.get("stop_reason") or _no_status_reason(folder)
-    logs = sorted(folder.glob("taom_debug_*.log"))
-    text = logs[-1].read_text(encoding="utf-8", errors="replace") if logs else ""
-    record["build"] = build_label(text)
-    own = _untrusted_log_reason(text, checkout) if text else None
-    if own is not None and not untrusted(record["stop_reason"]):
-        record["stop_reason"] = own + (f" (the wrapper said: {record['stop_reason']})" if record["stop_reason"] else "")
-    parsed = parse_result(text)
-    if parsed is not None:
-        record["result"], record["facts"] = parsed
-        record["status"] = result_status(parsed, record["exit_code"], record["stop_reason"], text, checkout)
+    run.folder = new[-1]
+    status = _status_file(run.folder)
+    run.reason = run.reason or status.get("stop_reason") or _no_status_reason(run.folder)
+    run.killed = status.get("runner_killed") == "True"
+    logs = sorted(run.folder.glob("taom_debug_*.log"))
+    run.log = logs[-1].read_text(encoding="utf-8", errors="replace") if logs else ""
+    run.boot, run.parts = battle_parts(run.log)
+
+
+def battle_text(run, n):
+    """What the judge reads for battle n (from 1): the part before the first battle, the once-a-process error lines of the battles before it, and its own part."""
+    earlier = [line for part in run.parts[:n - 1] for line in part.splitlines() if ONCE_PER_PROCESS.search(line)]
+    return "\n".join([run.boot, *earlier, run.parts[n - 1] if run.parts else ""])
+
+
+def _read_battle(record, run, battle, checkout, args):
+    """Fills the record from the battle's own part of the log: its result line, and what is at fault there, in the part before the first battle or in
+    a once-a-process line of an earlier battle."""
+    part = run.parts[record["battle"] - 1] if run.parts else ""
+    text = battle_text(run, record["battle"])
+    own = _untrusted_log_reason(text, checkout) if run.log else None
+    parsed = parse_result(part)
+    if parsed is None:
+        if own is not None and not untrusted(run.reason):
+            record["stop_reason"] = own + (f" (the wrapper said: {run.reason})" if run.reason else "")
+        return
+    record["result"], record["facts"] = parsed
+    other = _other_battle(battle, parsed, args)
+    problem = own or other or trial.log_problem(text, (STEP,), checkout)
+    if problem is None:
+        record["status"] = "ok"
+        record["stop_reason"] = run.reason if run.exit_code == 0 else "a PASS line and nothing at fault in the battle's part of the log"
+        return
+    # own holds the runner's build check: a refusal counts only from this checkout's build.
+    refused = parsed[0] == "FAIL" and str(parsed[1].get("why")) == "refused"
+    record["status"] = "refused" if refused and own is None and other is None else "judged"
+    record["stop_reason"] = problem
+
+
+def _other_battle(battle, parsed, args):
+    """Why the line is not this battle's, or None. A PASS line names everything that was asked; a FAIL line is held to what it names."""
+    result, facts = parsed
+    asked = {"a": battle.a, "b": battle.b, "a_count": battle.count_a, "b_count": battle.count_b, "a_side": battle.a_side,
+             "step_ms": round(float(args.fixed_step_ms), 1), "drawn": "true" if args.draw else "false"}
+    for name, wanted in asked.items():
+        have = facts.get(name)
+        if have is None and result == "FAIL":
+            continue
+        if str(have) != str(wanted) and not (isinstance(wanted, float) and isinstance(have, (int, float)) and abs(have - wanted) < 0.06):
+            return f"the line is for another battle: {name}={have}, asked {wanted}"
+    return None
+
+
+def _charge_the_end(records, run, checkout, battles):
+    """A run that ended badly (the wrapper killed the game, the log has no clean unload, or the run's reason is not what the judge says of the log) belongs
+    to the last battle the run reached: those before it were over, each with a line of its own. battles: how many the run was asked for."""
+    if run.exit_code == 0:
+        return
+    last = records[-1]
+    problem = trial.log_problem(run.log, (STEP,), checkout, battles) if run.log else None
+    explained = problem is not None and run.reason == problem
+    charged = run.killed or trial.UNLOAD_LINE not in run.log or not explained
+    if last["status"] == "ok":
+        if charged or all(record["status"] == "ok" for record in records):
+            last.update(status="judged", stop_reason=run.reason)
+    elif charged and run.reason and run.reason not in (last["stop_reason"] or ""):
+        last["stop_reason"] = f"{last['stop_reason']}{RUN_ENDED}{run.reason}"
 
 
 def _no_status_reason(folder):
@@ -374,8 +515,7 @@ def _no_status_reason(folder):
 
 def _untrusted_log_reason(text, checkout):
     """The runner's own check of a copied log, in the judge's words so the night stops at once: a stamp that is not this checkout, or a
-    CrashReport block. The judge stops before both for a refused run (reason=start_refused) and before the CrashReport check at a FAIL
-    line. None when the log is this checkout's and holds no block."""
+    CrashReport block. The judge stops before the CrashReport check at a FAIL line. None when the log is this checkout's and holds no block."""
     stale = autorun_build.stale_build(text, *checkout)
     if stale is not None:
         return "the game ran a build that is not this checkout: " + stale
@@ -390,24 +530,11 @@ def untrusted(reason):
     return any(marker in (reason or "") for marker in UNTRUSTED_REASONS)
 
 
-def result_status(parsed, exit_code, reason, log_text, checkout):
-    """ok: a PASS line and the judge passed. refused: the game refused the duel, and the log's [BuildStamp] is this checkout. The judge
-    stops at reason=start_refused before its build check, so the runner checks the stamp itself against the checkout main read once.
-    judged: the line is there, but the judge failed the run or the refusal came from another build, so the facts are kept and the battle
-    runs again on resume."""
-    result, facts = parsed
-    if result == "PASS" and exit_code == 0:
-        return "ok"
-    if (result == "FAIL" and str(facts.get("why")) == "refused" and not untrusted(reason)
-            and autorun_build.stale_build(log_text, *checkout) is None):
-        return "refused"
-    return "judged"
-
-
 def stop_reason(record, previous_failed, first_build):
-    """Why the night stops after this record, or None to go on. The reason is matched with its case: a passing reason holds 'no CrashReport block'."""
+    """Why the night stops after this record, or None to go on."""
     reason = record.get("stop_reason") or ""
-    if "crash" in reason or reason.startswith("timeout") or untrusted(reason):
+    timed_out = reason.startswith("timeout") or (RUN_ENDED + "timeout") in reason
+    if record["status"] != "ok" and ("crash" in reason or timed_out or untrusted(reason)):
         return reason
     if record["status"] in FAILED_STATUSES and previous_failed:
         return "two failures in a row: " + reason
@@ -416,13 +543,33 @@ def stop_reason(record, previous_failed, first_build):
     return None
 
 
+def batch_size(text):
+    if not re.fullmatch(r"[0-9]+", text) or not 1 <= int(text) <= MAX_BATCH:
+        raise argparse.ArgumentTypeError(f"a whole number from 1 to {MAX_BATCH}, not {text!r}")
+    return int(text)
+
+
+def step_or_real_time(text):
+    """The wrapper's fixed step, or 0 for real time: any number that is zero."""
+    try:
+        if float(text) == 0:
+            return 0.0
+    except ValueError:
+        pass
+    return trial.step_ms(text)
+
+
 def build_parser():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--pairs", required=True, help="a JSON or CSV file of pairs (see the module doc)")
     parser.add_argument("--count", type=int, default=DEFAULT_COUNT, help="men a side when a row names none (default %(default)s)")
     parser.add_argument("--repeats", type=int, default=DEFAULT_REPEATS, help="battles a pair when a row names none (default %(default)s)")
     parser.add_argument("--out", default=OUT, help="the JSONL file results are appended to and resumed from (default %(default)s)")
-    parser.add_argument("--runs-root", default=RUNS_ROOT, help="one folder a battle under this, for the wrapper's run folders (default %(default)s)")
+    parser.add_argument("--batch", type=batch_size, default=DEFAULT_BATCH, help=f"battles for each game start, 1 to {MAX_BATCH} (default %(default)s)")
+    parser.add_argument("--fixed-step-ms", type=step_or_real_time, default=DEFAULT_STEP_MS,
+                        help=f"mission milliseconds each frame adds, {trial.MIN_STEP_MS} to {trial.MAX_STEP_MS}, or 0 for real time (default %(default)g)")
+    parser.add_argument("--draw", action=argparse.BooleanOptionalAction, default=DEFAULT_DRAW, help="draw the scene")
+    parser.add_argument("--runs-root", default=RUNS_ROOT, help="one folder a game start under this, for the wrapper's run folders (default %(default)s)")
     parser.add_argument("--scene", default=trial.DEFAULT_SCENE)
     parser.add_argument("--live-limit", type=runner.positive_seconds, default=trial.DEFAULT_LIVE_LIMIT)
     parser.add_argument("--require-idle-minutes", type=runner.non_negative_minutes, default=runner.DEFAULT_IDLE_MINUTES,
@@ -448,8 +595,10 @@ def main(argv=None):
     if args.dry_run:
         for battle in battles:
             print(f"  {battle.key} a_side={battle.a_side}" + (" (done)" if battle.key in done else ""))
-        if todo:
-            print("first command: " + " ".join(wrapper_command(todo[0], args)))
+        planned = todo if args.max_battles is None else todo[:max(0, args.max_battles)]
+        print(f"{-(-len(planned) // args.batch)} game starts of at most {args.batch} battles")
+        if planned:
+            print("first command: " + " ".join(wrapper_command(planned[:args.batch], args)))
         problems = gate(args.require_idle_minutes)
         print("preflight: " + ("; ".join(problems) if problems else "ok"))
         return 1 if problems else 0
@@ -467,25 +616,30 @@ def main(argv=None):
     if roles is None:
         print("roles data unreadable: the records carry no role data")
     previous_failed, first_build, ran = False, last_build(done_records), 0
-    for battle in todo:
+    while todo:
         if args.max_battles is not None and ran >= args.max_battles:
             print(f"stopped after {ran} battles (--max-battles)")
             return 0
+        batch = todo[:args.batch if args.max_battles is None else min(args.batch, args.max_battles - ran)]
         problems = gate(args.require_idle_minutes)
         if problems:
             print("preflight refused, nothing started: " + "; ".join(problems))
             return 1
-        print(f"=== {battle.key} a_side={battle.a_side} ===", flush=True)
-        record = run_battle(battle, args, roles, checkout)
-        append(args.out, record)
-        ran += 1
-        print(f"{record['status']}: winner={record['facts'].get('winner')} stop_reason={record['stop_reason']}", flush=True)
-        why = stop_reason(record, previous_failed, first_build)
-        if why:
-            print("the night stops: " + why)
-            return 1
-        previous_failed = record["status"] in FAILED_STATUSES
-        first_build = first_build or record.get("build")
+        print(f"=== {batch_folder(batch)} ===", flush=True)
+        records = run_batch(batch, args, roles, checkout)
+        for record in records:
+            append(args.out, record)
+        ran += len(records)
+        # The battles the run never reached stay at the head of the list.
+        todo = todo[len(records):]
+        for record in records:
+            print(f"{record['key']} a_side={record['a_side']} {record['status']}: winner={record['facts'].get('winner')} stop_reason={record['stop_reason']}", flush=True)
+            why = stop_reason(record, previous_failed, first_build)
+            if why:
+                print("the night stops: " + why)
+                return 1
+            previous_failed = record["status"] in FAILED_STATUSES
+            first_build = first_build or record.get("build")
     print(f"done: {ran} battles in this run")
     return 0
 

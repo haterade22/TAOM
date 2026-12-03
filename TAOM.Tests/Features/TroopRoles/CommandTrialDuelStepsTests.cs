@@ -155,8 +155,8 @@ public class CommandTrialDuelStepsTests
         Run(Step);
 
         var beforeTheWatch = _world.DuelOrder.TakeWhile(o => o != "restart").ToList();
-        CollectionAssert.AreEqual(new[] { "arm", "hold" }, beforeTheWatch.Take(2).ToList());
-        Assert.IsTrue(beforeTheWatch.Skip(1).All(o => o == "hold"), string.Join(",", _world.DuelOrder));
+        CollectionAssert.AreEqual(new[] { "pace", "arm", "hold" }, beforeTheWatch.Take(3).ToList());
+        Assert.IsTrue(beforeTheWatch.Skip(2).All(o => o == "hold"), string.Join(",", _world.DuelOrder));
         var afterTheHolds = _world.DuelOrder.Skip(beforeTheWatch.Count).ToList();
         CollectionAssert.AreEqual(new[] { "restart", "aside", "charge" }, afterTheHolds.Take(3).ToList());
         Assert.IsTrue(afterTheHolds.Skip(3).All(o => o == "charge"), string.Join(",", _world.DuelOrder));
@@ -234,6 +234,56 @@ public class CommandTrialDuelStepsTests
 
         StringAssert.Contains(Line(), "result=PASS");
         Assert.AreEqual("nan", Fact(Line(), "hero_moved"));
+    }
+
+    // ---- a mission that runs faster than the wall clock (#1678) ----
+
+    [TestMethod]
+    public void ThePace_IsSetOnce_InTheMissionTick_BeforeTheHold()
+    {
+        Run(Step);
+
+        Assert.AreEqual(1, _world.DuelPaceSets);
+        Assert.AreEqual(0, _world.WritesOutsideTheMissionTick.Count, string.Join(", ", _world.WritesOutsideTheMissionTick));
+        StringAssert.Contains(Line(), " step_ms=0.0 drawn=true ");
+        var order = _world.DuelOrder;
+        Assert.IsTrue(order.IndexOf("pace") >= 0 && order.IndexOf("pace") < order.IndexOf("hold"), "the pace comes before the first hold: " + string.Join(",", order));
+        Assert.AreEqual(1, order.Count(o => o == "pace"));
+    }
+
+    [TestMethod]
+    public void AMissionClockThatReadsNan_EndsTheWatchAtItsFirstRead_AndTheLineStillPasses()
+    {
+        _world.DuelClockLostAtTheCharge = true;
+
+        Run(Step);
+
+        var line = Line();
+        StringAssert.Contains(line, "result=PASS", line);
+        Assert.AreEqual("nan", Fact(line, "mission_s"));
+        Assert.IsTrue(Number(line, "real_s") < 2f, "a clock that is no number ends the watch, it does not wait for the 300 s budget: " + line);
+    }
+
+    [TestMethod]
+    public void AFastMission_IsTimedByTheMissionsClock_AndTheLineSaysBothClocksAndThePace()
+    {
+        _world.DuelPaceValue = new DuelPace(1f / 60f, false);
+        _world.DuelMissionRate = 4f;
+        _world.DuelALostPerSecond = 0f;
+        _world.DuelBLostPerSecond = 0f;
+
+        Run(Step);
+
+        var line = Line();
+        Assert.AreEqual("limit", Fact(line, "ended"));
+        Assert.IsTrue(Number(line, "mission_s") >= DuelTrialRules.WatchLimitSeconds && Number(line, "mission_s") < DuelTrialRules.WatchLimitSeconds + 2f, line);
+        Assert.AreEqual(Number(line, "mission_s") / 4f, Number(line, "real_s"), 0.2f, line);
+        Assert.AreEqual("16.7", Fact(line, "step_ms"));
+        Assert.AreEqual("false", Fact(line, "drawn"));
+        var times = _world.DuelReadTimes;
+        for (var i = 6; i < times.Count; i += 2)
+            Assert.AreEqual(DuelTrialRules.ReadEverySeconds, times[i] - times[i - 2], 0.25f, "a read for each mission second, read " + i);
+        Assert.IsTrue(_world.DuelChargedAt - _world.DuelHeldAt!.Value >= DuelTrialRules.DeploySeconds, "the deploy wait is mission time too");
     }
 
     // ---- what it cannot measure ----

@@ -9,16 +9,31 @@ using TAOM.Features.TroopRoles;
 namespace TAOM.Client.Features.SeatOfSeeing.Trial;
 
 /// <summary>
-/// The duel step's window onto the engine (#1670): the duel the arm file names, its tally logic, the men of each side, the hold and the charge of both sides, and the hero moved out of the fight.
+/// The duel step's window onto the engine (#1670): the battle the run is on, the mission's pace, its tally logic, the men of each side, the hold and the charge of both sides, and the hero moved out of the fight.
 /// Every write passes <c>NoteWrite</c>; the counts leave the hero out.
 /// </summary>
 internal sealed partial class CommandTrialHost
 {
     private DuelTallyLogic? _duelLogic;
 
-    public DuelArmies? DuelArmies => CommandTrialRun.Options?.Duel;
+    public DuelArmies? DuelArmies => CommandTrialRun.Duel?.Armies;
 
     public string DuelCulture(string troopId) => CharacterCulture.IdOf(MBObjectManager.Instance?.GetObject<BasicCharacterObject>(troopId)) ?? "none";
+
+    public DuelPace DuelSetPace()
+    {
+        NoteWrite("CommandTrialHost.DuelSetPace");
+        var step = CommandTrialRun.Options?.FixedStepSeconds ?? 0f;
+        var draw = CommandTrialRun.Options?.Draw ?? true;
+        if (step > 0f)
+            FordsMissionSpeed.HoldStep(_mission, step);
+
+        var view = _screen.SceneView;
+        var switchedOff = !draw && view != null;
+        if (switchedOff)
+            view!.SetEnable(false);
+        return new DuelPace(step, !switchedOff);
+    }
 
     public void DuelArm(bool aOnPlayerSide)
     {

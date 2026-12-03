@@ -43,12 +43,12 @@ public class CommandTrialAutostartTests
     [TestMethod]
     public void StatusText_ChangesWithTheLiveSeconds_SoTheRunnersStallWatchSeesALivingRun()
     {
-        var first = CommandTrialAutostart.StatusText("Live", "fly", 12.34f, 70.0);
-        var later = CommandTrialAutostart.StatusText("Live", "fly", 17.5f, 75.0);
+        var first = CommandTrialAutostart.StatusText("Live", "fly", 3, 20, 12.34f, 70.0);
+        var later = CommandTrialAutostart.StatusText("Live", "fly", 3, 20, 17.5f, 75.0);
 
-        Assert.AreEqual("phase=Live\nstep=fly\nlive=12.3\nwall=70.0\n", first);
+        Assert.AreEqual("phase=Live\nstep=fly\nlive=12.3\nwall=70.0\nbattle=3/20\n", first);
         Assert.AreNotEqual(first, later);
-        Assert.AreEqual(4, first.TrimEnd('\n').Split('\n').Count());
+        Assert.AreEqual(5, first.TrimEnd('\n').Split('\n').Count());
     }
 
     [TestMethod]
@@ -185,11 +185,12 @@ public class CommandTrialAutostartTests
             Directory.Delete(_folder, true);
     }
 
-    private CommandTrialAutostart Autostart(string? steps = null, bool quit = true, int liveLimit = 420, string? outFolder = null)
+    private CommandTrialAutostart Autostart(string? steps = null, bool quit = true, int liveLimit = 420, string? outFolder = null, params string[] duels)
     {
         var lines = new System.Collections.Generic.List<string> { "out=" + (outFolder ?? _folder), "quit=" + (quit ? "1" : "0"), "live_limit_seconds=" + liveLimit };
         if (steps != null)
             lines.Add("steps=" + steps);
+        lines.AddRange(duels.Select(d => "duel=" + d));
         var options = CommandTrialOptions.Parse("arm.txt", _ => true, _ => lines.ToArray(), _log)!;
         CommandTrialRun.Arm(options);
         return new CommandTrialAutostart(options, _log, _game);
@@ -510,6 +511,139 @@ public class CommandTrialAutostartTests
         EndTheRun(sut, "final");
     }
 
+    // ---- many battles in one game start (#1678) ----
+
+    private CommandTrialAutostart LiveDuels(int battles, int liveLimit = 420)
+    {
+        var sut = Autostart("roles_duel", true, liveLimit, null, Enumerable.Range(1, battles).Select(i => "a" + i + ",1,b" + i + ",1").ToArray());
+        Tick(sut, 4);
+        Assert.AreEqual(1, _game.Starts, "the game started after the settle");
+        _game.MissionOpen = true;
+        return sut;
+    }
+
+    /// <summary>The battle's script ends with the outcome, and the mission closes back to the custom battle screen.</summary>
+    private void EndABattle(CommandTrialAutostart sut, string outcome = "final")
+    {
+        Tick(sut, 2);
+        CommandTrialRun.Finish(outcome);
+        Tick(sut);
+        _game.MissionOpen = false;
+        _game.BetweenBattles = true;
+    }
+
+    [TestMethod]
+    public void Battles_EachFinalBattle_IsFollowedByTheNext_InTheSameGame_AndTheLastGoesBackToTheMenu()
+    {
+        var sut = LiveDuels(3);
+
+        EndABattle(sut);
+        Assert.AreEqual(1, _game.BattlesEnded);
+        Assert.AreEqual(0, _game.Launches, "the next battle waits for the custom battle screen");
+        Tick(sut);
+        Assert.AreEqual(1, _game.Launches);
+        Assert.AreEqual("a2", CommandTrialRun.Duel!.A);
+        Assert.IsNull(CommandTrialRun.Outcome, "the next mission gets a script of its own");
+
+        _game.StartABattle();
+        EndABattle(sut);
+        Tick(sut);
+        Assert.AreEqual(2, _game.Launches);
+        Assert.AreEqual("a3", CommandTrialRun.Duel!.A);
+        Assert.AreEqual(0, _game.Returns, "no battle went back to the main menu");
+        Assert.AreEqual(1, _game.Starts);
+
+        _game.StartABattle();
+        Tick(sut, 2);
+        CommandTrialRun.Finish("final");
+        EndTheRun(sut, "final");
+        Assert.AreEqual(2, _game.BattlesEnded, "the last battle ends with the game");
+        Assert.AreEqual(1, _game.Quits);
+        Assert.AreEqual(3, _log.Lines.Count(l => l.Contains("[SeatTrial] ending battle ") && l.Contains(" of 3: final")), string.Join("\n", _log.Lines));
+    }
+
+    [TestMethod]
+    public void Battles_ABattleTheLauncherRefusedAsFinal_IsFollowedByTheNext_AndEveryRefusedRunEndsAsFinal()
+    {
+        var sut = LiveDuels(3);
+        EndABattle(sut);
+        Tick(sut);
+
+        // The launcher refuses the second battle with its FAIL line and ends it as final: no mission opens.
+        CommandTrialRun.Finish("final");
+        Tick(sut);
+        Tick(sut);
+        Assert.AreEqual(2, _game.Launches, "the third battle is launched");
+        CommandTrialRun.Finish("final");
+
+        EndTheRun(sut, "final");
+    }
+
+    [DataTestMethod]
+    [DataRow("script_failed")]
+    [DataRow("start_failed")]
+    [DataRow("start_refused")]
+    public void Battles_ABattleThatBroke_EndsTheRun_WithItsReason(string outcome)
+    {
+        var sut = LiveDuels(3);
+        Tick(sut);
+        CommandTrialRun.Finish(outcome);
+
+        EndTheRun(sut, outcome);
+
+        Assert.AreEqual(0, _game.Launches, "a broken process fights no more battles");
+    }
+
+    [TestMethod]
+    public void Battles_TheLiveLimit_IsForEachBattle()
+    {
+        var sut = LiveDuels(2, liveLimit: 60);
+        Tick(sut, 50);
+        EndABattle(sut);
+        Tick(sut);
+        _game.StartABattle();
+
+        Tick(sut, 50);
+        Assert.AreEqual(0, _game.Returns, "the first battle's seconds do not count against the second");
+        Tick(sut, 12);
+
+        EndTheRun(sut, "live_limit");
+        StringAssert.Contains(File.ReadAllText(Path.Combine(_folder, CommandTrialAutostart.DoneFile)), "live_seconds=113.0", "the done file holds the whole run's seconds");
+    }
+
+    [TestMethod]
+    public void Battles_ANextMissionThatNeverOpens_EndsAsNeverLive()
+    {
+        var sut = LiveDuels(2);
+        EndABattle(sut);
+        Tick(sut);
+        Assert.AreEqual(1, _game.Launches);
+
+        Tick(sut, 302);
+
+        EndTheRun(sut, "never_live");
+    }
+
+    [TestMethod]
+    public void Battles_AMissionThatDoesNotClose_EndsAsNextStalled_AfterSixtySeconds()
+    {
+        var sut = LiveDuels(2);
+        Tick(sut, 2);
+        CommandTrialRun.Finish("final");
+        Tick(sut);
+        Assert.AreEqual(1, _game.BattlesEnded);
+
+        Tick(sut, 59);
+        Assert.AreEqual(0, _game.Returns, "inside the allowance");
+        Tick(sut, 2);
+
+        Assert.AreEqual(1, _game.Returns);
+        Assert.AreEqual(0, _game.Launches);
+        _game.AtMainMenu = true;
+        Tick(sut);
+        Assert.AreEqual("next_stalled", DoneReason());
+    }
+
     [TestMethod]
     public void TheStatusFile_IsRewrittenEveryFiveSeconds_WithThePhaseAndTheStep()
     {
@@ -570,6 +704,12 @@ public class CommandTrialAutostartTests
 
         public int Quits { get; private set; }
 
+        public int BattlesEnded { get; private set; }
+
+        public int Launches { get; private set; }
+
+        public bool BetweenBattles { get; set; }
+
         public bool MissionReadFails { get; set; }
 
         public bool MissionOpen
@@ -589,6 +729,16 @@ public class CommandTrialAutostartTests
         }
 
         public void ReturnToMainMenu() => Returns++;
+
+        public void EndBattle() => BattlesEnded++;
+
+        public void LaunchBattle() => Launches++;
+
+        public void StartABattle()
+        {
+            BetweenBattles = false;
+            MissionOpen = true;
+        }
 
         public void Quit() => Quits++;
     }

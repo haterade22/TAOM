@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using TAOM.Core.Logging;
@@ -14,6 +15,10 @@ internal sealed class CommandTrialOptions
     internal const string DefaultScene = "battle_terrain_a";
     internal const float DefaultLiveLimitSeconds = 420f;
 
+    /// <summary>The shortest and the longest fixed step, in milliseconds.</summary>
+    internal const float MinFixedStepMs = 1f;
+    internal const float MaxFixedStepMs = 50f;
+
     public string OutFolder { get; private set; } = "";
     public bool Quit { get; private set; }
     public string Scene { get; private set; } = DefaultScene;
@@ -22,16 +27,14 @@ internal sealed class CommandTrialOptions
     /// <summary>The comma list of steps as written, or null for every step, read by <c>SeatTrialSteps.TryChoose</c>.</summary>
     public string? Steps { get; private set; }
 
-    /// <summary>The ids as the arm file wrote them (<c>duel_a</c>, <c>duel_b</c>), kept for the line that refuses a duel the game cannot field.</summary>
-    public string? DuelA { get; private set; }
+    /// <summary>The battles of the duel step (#1670, #1678), one for each <c>duel</c> line in the file's order; a bad line keeps its place, with no armies and its problem. Empty when the file has none.</summary>
+    public IReadOnlyList<DuelRow> Duels => _duels;
 
-    public string? DuelB { get; private set; }
+    /// <summary>The mission seconds every frame of a duel adds (<c>fixed_step_ms</c>), or 0 for the frame's own real time.</summary>
+    public float FixedStepSeconds { get; private set; }
 
-    /// <summary>The armies of the duel step (#1670), or null when the four duel keys are not all there and good.</summary>
-    public DuelArmies? Duel { get; private set; }
-
-    /// <summary>Why <see cref="Duel"/> is null, naming the first missing or bad key; null when the duel is armed.</summary>
-    public string? DuelProblem { get; private set; }
+    /// <summary>False (<c>draw=0</c>) when a duel stops drawing its scene once the battle runs.</summary>
+    public bool Draw { get; private set; } = true;
 
     /// <summary>The metamesh names of the mesh_probe step (#1676), or null when the <c>mesh_probe</c> key is missing, empty or holds a bad name, or a name is in both lists.</summary>
     public MeshProbeNames? MeshProbe { get; private set; }
@@ -41,10 +44,8 @@ internal sealed class CommandTrialOptions
 
     private string? _meshProbePresent;
     private string? _meshProbeAbsent;
-    private string? _duelCountA;
-    private string? _duelCountB;
-    private string? _duelASide;
-    private bool _anyDuelKey;
+    private string? _fixedStep;
+    private readonly List<DuelRow> _duels = new();
 
     /// <summary>The armed options, or null when the variable is unset, names no file, its file cannot be read, or it holds no absolute <c>out</c> folder.</summary>
     internal static CommandTrialOptions? FromEnvironment(IModLogger logger) =>
@@ -108,11 +109,9 @@ internal sealed class CommandTrialOptions
             case "scene": Scene = value.Length > 0 ? value : Scene; break;
             case "live_limit_seconds": LiveLimitSeconds = Float(value, LiveLimitSeconds); break;
             case "steps": Steps = value.Length > 0 ? value : null; break;
-            case "duel_a": DuelA = value; _anyDuelKey = true; break;
-            case "duel_b": DuelB = value; _anyDuelKey = true; break;
-            case "duel_count_a": _duelCountA = value; _anyDuelKey = true; break;
-            case "duel_count_b": _duelCountB = value; _anyDuelKey = true; break;
-            case "duel_a_side": _duelASide = value; _anyDuelKey = true; break;
+            case "duel": _duels.Add(DuelTrialRules.Row(value)); break;
+            case "fixed_step_ms": _fixedStep = value; break;
+            case "draw": Draw = value != "0"; break;
             case "mesh_probe": _meshProbePresent = value; break;
             case "mesh_probe_absent": _meshProbeAbsent = value; break;
         }
@@ -120,10 +119,18 @@ internal sealed class CommandTrialOptions
 
     private void SettleDuel(IModLogger logger)
     {
-        DuelProblem = DuelTrialRules.TryArmies(DuelA, _duelCountA, DuelB, _duelCountB, _duelASide, out var duel);
-        Duel = duel;
-        if (_anyDuelKey && DuelProblem != null)
-            logger.LogWarning("[SeatTrial] no duel armed: " + DuelProblem);
+        for (var i = 0; i < _duels.Count; i++)
+        {
+            if (_duels[i].Problem != null)
+                logger.LogWarning("[SeatTrial] battle " + (i + 1).ToString(CultureInfo.InvariantCulture) + " has no armies: " + _duels[i].Problem);
+        }
+
+        if (_fixedStep == null)
+            return;
+        if (float.TryParse(_fixedStep, NumberStyles.Float, CultureInfo.InvariantCulture, out var ms) && ms >= MinFixedStepMs && ms <= MaxFixedStepMs)
+            FixedStepSeconds = ms / 1000f;
+        else
+            logger.LogWarning($"[SeatTrial] fixed_step_ms={_fixedStep} is not a number from {MinFixedStepMs} to {MaxFixedStepMs}, so the mission runs in real time");
     }
 
     private void SettleMeshProbe(IModLogger logger)
@@ -140,5 +147,11 @@ internal sealed class CommandTrialOptions
     public override string ToString() =>
         $"scene={Scene} live_limit={LiveLimitSeconds.ToString(CultureInfo.InvariantCulture)} steps={Steps ?? "all"} quit={Quit} out={OutFolder}"
         + (MeshProbe == null ? "" : $" mesh_probe={string.Join(",", MeshProbe.Present)} mesh_probe_absent={string.Join(",", MeshProbe.Absent)}")
-        + (Duel == null ? "" : $" duel={Duel.A}:{Duel.CountA.ToString(CultureInfo.InvariantCulture)},{Duel.B}:{Duel.CountB.ToString(CultureInfo.InvariantCulture)},a_side={Duel.ASide}");
+        + DuelText;
+
+    private string DuelText =>
+        (_duels.Count == 0 ? "" : " battles=" + _duels.Count.ToString(CultureInfo.InvariantCulture)
+            + (_duels[0].Armies is { } d ? $" first={d.A}:{d.CountA.ToString(CultureInfo.InvariantCulture)},{d.B}:{d.CountB.ToString(CultureInfo.InvariantCulture)},a_side={d.ASide}" : ""))
+        + (FixedStepSeconds > 0f ? " fixed_step_ms=" + (FixedStepSeconds * 1000f).ToString("F1", CultureInfo.InvariantCulture) : "")
+        + (Draw ? "" : " draw=0");
 }

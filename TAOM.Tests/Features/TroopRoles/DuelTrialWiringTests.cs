@@ -12,6 +12,8 @@ public class DuelTrialWiringTests
     private const string HostPath = "Client/Features/TroopRoles/Trial/CommandTrialHost.Duel.cs";
     private const string LogicPath = "Client/Features/TroopRoles/Trial/DuelTallyLogic.cs";
     private const string LauncherPath = "Client/Features/SeatOfSeeing/Trial/CommandTrialLauncher.cs";
+    private const string GameHostPath = "Client/Features/SeatOfSeeing/Trial/CommandTrialGameHost.cs";
+    private const string GameManagerPath = "Client/Features/SeatOfSeeing/Trial/CommandTrialGameManager.cs";
 
     private static int At(string text, string part)
     {
@@ -27,6 +29,8 @@ public class DuelTrialWiringTests
         var next = text.IndexOf("    public ", start + signature.Length, System.StringComparison.Ordinal);
         return next < 0 ? text.Substring(start) : text.Substring(start, next - start);
     }
+
+    private static string OneLine(string text) => System.Text.RegularExpressions.Regex.Replace(text, "[ \r\n\t]+", " ");
 
     [TestMethod]
     public void TheHost_ReadsTheCultureAndTheTally_FromTheGame()
@@ -116,11 +120,53 @@ public class DuelTrialWiringTests
         StringAssert.Contains(launcher, "_options.Steps, duel);");
         StringAssert.Contains(launcher, "SeatTrialRoster.PlayerFor(_options.Steps, duel)");
         StringAssert.Contains(launcher, "SeatTrialRoster.EnemyFor(_options.Steps, duel)");
-        StringAssert.Contains(launcher, "DuelTrialRules.RefusedFacts(");
+        StringAssert.Contains(launcher, "DuelTrialRules.RefusedFacts(row, missing)");
         StringAssert.Contains(launcher, "CultureOf(duel?.PlayerGroup.Id, objects) ??");
         StringAssert.Contains(launcher, "CultureOf(duel?.EnemyGroup.Id, objects) ??");
         StringAssert.Contains(launcher, "CharacterCulture.Of(objects.GetObject<BasicCharacterObject>(troopId))");
-        Assert.IsTrue(At(launcher, "DuelTrialRules.RefusedFacts(") < At(launcher, "return \"start_refused\";"));
+        Assert.IsTrue(At(launcher, "DuelTrialRules.RefusedFacts(") < At(launcher, "return duelStep ? \"final\" : \"start_refused\";"),
+            "a refused duel has its FAIL line, and it ends as final like every other battle; the other steps end as start_refused");
+    }
+
+    [TestMethod]
+    public void TheLauncher_FightsTheBattleTheRunIsOn_AndNamesItBeforeItCanRefuse()
+    {
+        var launcher = RepoPaths.ReadSource(LauncherPath, stripComments: true);
+
+        StringAssert.Contains(launcher, "var row = CommandTrialRun.Duel;");
+        Assert.IsTrue(At(launcher, "[SeatTrial] battle {CommandTrialRun.Battle + 1} of {CommandTrialRun.Battles}") < At(launcher, "SeatTrialRoster.Missing("),
+            "the runner cuts the log at this line, so a refused battle's FAIL line stands after its own");
+    }
+
+    [TestMethod]
+    public void TheFirstBattleAndTheNextOnes_OpenThroughTheSameCall_WhichEndsTheRunsOutcomeOnARefusal()
+    {
+        StringAssert.Contains(RepoPaths.ReadSource(GameManagerPath, stripComments: true), "CommandTrialLauncher.LaunchOrFinish(_options, _logger);");
+        StringAssert.Contains(RepoPaths.ReadSource(GameHostPath, stripComments: true), "public void LaunchBattle() => CommandTrialLauncher.LaunchOrFinish(_options, _logger);");
+        StringAssert.Contains(RepoPaths.ReadSource(LauncherPath, stripComments: true), "CommandTrialRun.Finish(refusal);");
+    }
+
+    [TestMethod]
+    public void TheGameHost_EndsTheMissionOnly_AndIsBetweenBattles_AtTheCustomBattleScreenWithNoMission()
+    {
+        var host = RepoPaths.ReadSource(GameHostPath, stripComments: true);
+
+        StringAssert.Contains(host, "public void EndBattle() => Mission.Current?.EndMission();");
+        StringAssert.Contains(host, "public bool BetweenBattles => Mission.Current == null && GameStateManager.Current?.ActiveState is CustomBattleState;");
+    }
+
+    [TestMethod]
+    public void TheHost_GivesTheMissionTheFixedStep_AndStopsTheDrawing_OnlyWhenTheArmFileAsks()
+    {
+        var pace = Body(RepoPaths.ReadSource(HostPath, stripComments: true), "public DuelPace DuelSetPace()");
+
+        StringAssert.Contains(pace, "NoteWrite(\"CommandTrialHost.DuelSetPace\");");
+        StringAssert.Contains(OneLine(pace), "if (step > 0f) FordsMissionSpeed.HoldStep(_mission, step);", "the one shared writer of the step holds it, and never at a step of zero");
+        StringAssert.Contains(RepoPaths.ReadSource("Main/Adapters/FordsMissionSpeed.cs", stripComments: true),
+            "internal static void HoldStep(Mission mission, float seconds) => Set(mission, (mission.IsFastForward, seconds));");
+        StringAssert.Contains(pace, "var switchedOff = !draw && view != null;");
+        StringAssert.Contains(OneLine(pace), "if (switchedOff) view!.SetEnable(false);", "the scene is switched off only when the arm file asks and there is a view");
+        StringAssert.Contains(pace, "return new DuelPace(step, !switchedOff);", "the line says drawn unless the scene was switched off");
     }
 
     [TestMethod]

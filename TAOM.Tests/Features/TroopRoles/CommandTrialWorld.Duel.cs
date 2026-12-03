@@ -21,6 +21,16 @@ internal sealed partial class CommandTrialWorld
     /// <summary>Metres a second the enemy side's centre moves toward the player's while its formations are under AI before the charge.</summary>
     internal float DuelEnemyWalkPerSecond = 2f;
 
+    /// <summary>What the arm file asked for: the fixed step in seconds, or 0, and whether the scene is drawn.</summary>
+    internal DuelPace DuelPaceValue = new(0f, true);
+
+    /// <summary>Mission seconds that pass for each real second once the pace is set; a fixed step runs the mission faster than the clock on the wall.</summary>
+    internal float DuelMissionRate = 1f;
+
+    /// <summary>True makes the mission clock read NaN from the first Charge order on, as a clock the engine cannot give would.</summary>
+    internal bool DuelClockLostAtTheCharge;
+
+    internal int DuelPaceSets;
     internal int DuelArms;
     internal int DuelCharges;
     internal int DuelHolds;
@@ -35,11 +45,29 @@ internal sealed partial class CommandTrialWorld
 
     private float _duelChargedAt = float.NaN;
 
-    private float SinceDuelCharge => float.IsNaN(_duelChargedAt) ? 0f : Time - _duelChargedAt;
+    private float SinceDuelCharge => float.IsNaN(_duelChargedAt) ? 0f : DuelClock - _duelChargedAt;
 
     public DuelArmies? DuelArmies => DuelArmiesValue;
 
     public string DuelCulture(string troopId) => troopId + "_culture";
+
+    public DuelPace DuelSetPace()
+    {
+        Note("duel-set-pace");
+        DuelOrder.Add("pace");
+        DuelPaceSets++;
+        _duelPacedAt = Time;
+        return DuelPaceValue;
+    }
+
+    /// <summary>The mission clock: the wall clock until the pace is set, and <see cref="DuelMissionRate"/> times it after.</summary>
+    private float DuelClock => float.IsNaN(_duelPacedAt) ? Time : _duelPacedAt + (Time - _duelPacedAt) * DuelMissionRate;
+
+    private float _duelPacedAt = float.NaN;
+    private bool _duelClockLost;
+
+    /// <summary>What the host's MissionTime reads: the mission clock, or NaN once <see cref="DuelClockLostAtTheCharge"/> has taken effect.</summary>
+    private float DuelMissionTime => _duelClockLost ? float.NaN : DuelClock;
 
     public void DuelArm(bool aOnPlayerSide)
     {
@@ -53,8 +81,8 @@ internal sealed partial class CommandTrialWorld
         Note("duel-hold-both");
         DuelOrder.Add("hold");
         DuelHolds++;
-        DuelHoldTimes.Add(Time);
-        DuelHeldAt ??= Time;
+        DuelHoldTimes.Add(DuelClock);
+        DuelHeldAt ??= DuelClock;
     }
 
     public void DuelRestartTally()
@@ -70,9 +98,10 @@ internal sealed partial class CommandTrialWorld
         DuelOrder.Add("charge");
         DuelCharges++;
         if (float.IsNaN(_duelChargedAt))
-            _duelChargedAt = Time;
+            _duelChargedAt = DuelClock;
         if (float.IsNaN(_crewChargedAt))
             _crewChargedAt = Time;
+        _duelClockLost |= DuelClockLostAtTheCharge;
     }
 
     public float DuelMoveHeroAside()
@@ -87,7 +116,7 @@ internal sealed partial class CommandTrialWorld
     {
         if (!InMissionTick)
             DuelReadsOutsideTheMissionTick++;
-        DuelReadTimes.Add(Time);
+        DuelReadTimes.Add(DuelClock);
         var duel = DuelArmiesValue;
         if (duel == null)
             return default;
@@ -107,7 +136,7 @@ internal sealed partial class CommandTrialWorld
     {
         if (!DeploymentFinishedAt.HasValue)
             return 0f;
-        var end = Math.Min(DuelHeldAt ?? Time, float.IsNaN(_duelChargedAt) ? Time : _duelChargedAt);
+        var end = Math.Min(DuelHeldAt ?? DuelClock, float.IsNaN(_duelChargedAt) ? DuelClock : _duelChargedAt);
         return Math.Max(0f, end - DeploymentFinishedAt.Value);
     }
 

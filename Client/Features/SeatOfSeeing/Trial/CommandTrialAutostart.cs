@@ -7,18 +7,21 @@ using TAOM.Features.SeatOfSeeing.Domain;
 
 namespace TAOM.Client.Features.SeatOfSeeing.Trial;
 
-/// <summary>The field trial's driver on the application tick (build-spec section 12), in the shape of <c>FordsAutorunDriver</c>: it waits for the main menu, starts the game, watches the run, takes the game back to the menu and writes the done file, all over <see cref="ICommandTrialGameHost"/>.</summary>
+/// <summary>The field trial's driver on the application tick (build-spec section 12), in the shape of <c>FordsAutorunDriver</c>: it waits for the main menu, starts the game, watches each battle of the run and opens the next one in the same game (#1678), takes the game back to the menu and writes the done file, all over <see cref="ICommandTrialGameHost"/>.</summary>
 internal sealed class CommandTrialAutostart
 {
     internal const string DoneFile = "command_trial_done.txt";
     internal const string StatusFile = "command_trial_status.txt";
+
+    private const string Final = "final";
+    private const string StartRefused = "start_refused";
 
     private const float SettleSeconds = 4f;
     private const double StatusSeconds = 5.0;
     private const double NeverLiveWallSeconds = 300.0;
     private const double ExitStallWallSeconds = 60.0;
 
-    private enum Phase { WaitMenu, Live, Ending, Done }
+    private enum Phase { WaitMenu, Live, Between, Ending, Done }
 
     private readonly CommandTrialOptions _options;
     private readonly IModLogger _logger;
@@ -30,6 +33,7 @@ internal sealed class CommandTrialAutostart
     private double _phaseStart;
     private double _nextStatus;
     private float _liveSeconds;
+    private float _liveBefore;
     private bool _sawMission;
     private string _reason = "";
 
@@ -63,6 +67,8 @@ internal sealed class CommandTrialAutostart
                 WaitForMenu(dt);
             else if (_phase == Phase.Live)
                 WhileLive(dt);
+            else if (_phase == Phase.Between)
+                WhileBetween();
             else
                 WhileEnding();
         }
@@ -80,8 +86,9 @@ internal sealed class CommandTrialAutostart
         + "\nwall_seconds=" + Seconds((float)wallSeconds) + "\nstarted=" + started + "\nended=" + ended + "\n";
 
     /// <summary>The text of the status file, which the runner's stall watch reads: it must change while the run lives.</summary>
-    internal static string StatusText(string phase, string step, float liveSeconds, double wallSeconds) =>
-        "phase=" + phase + "\nstep=" + step + "\nlive=" + Seconds(liveSeconds) + "\nwall=" + Seconds((float)wallSeconds) + "\n";
+    internal static string StatusText(string phase, string step, int battle, int battles, float liveSeconds, double wallSeconds) =>
+        "phase=" + phase + "\nstep=" + step + "\nlive=" + Seconds(liveSeconds) + "\nwall=" + Seconds((float)wallSeconds)
+        + "\nbattle=" + battle.ToString(CultureInfo.InvariantCulture) + "/" + battles.ToString(CultureInfo.InvariantCulture) + "\n";
 
     private static string Seconds(float value) => value.ToString("F1", CultureInfo.InvariantCulture);
 
@@ -101,7 +108,7 @@ internal sealed class CommandTrialAutostart
         if (!SeatTrialSteps.TryChoose(_options.Steps, out _, out var error))
         {
             _logger.LogError($"[SeatTrial] refused to start: {error}");
-            Finish("start_refused");
+            Finish(StartRefused);
             return;
         }
 
@@ -130,10 +137,39 @@ internal sealed class CommandTrialAutostart
         if (outcome == null)
             return;
 
-        _reason = outcome;
-        _logger.LogInfo($"[SeatTrial] ending the run: {outcome} after {Seconds(_liveSeconds)} live seconds");
+        _logger.LogInfo($"[SeatTrial] ending battle {CommandTrialRun.Battle + 1} of {CommandTrialRun.Battles}: {outcome} after {Seconds(_liveSeconds)} live seconds");
+        if (outcome == Final && CommandTrialRun.Battle + 1 < CommandTrialRun.Battles)
+        {
+            Enter(Phase.Between);
+            _host.EndBattle();
+            return;
+        }
+
+        EndRun(outcome);
+    }
+
+    private void EndRun(string reason)
+    {
+        _reason = reason;
         Enter(Phase.Ending);
         _host.ReturnToMainMenu();
+    }
+
+    private void WhileBetween()
+    {
+        if (_host.BetweenBattles)
+        {
+            CommandTrialRun.NextBattle();
+            _liveBefore += _liveSeconds;
+            _liveSeconds = 0f;
+            _sawMission = false;
+            Enter(Phase.Live);
+            _host.LaunchBattle();
+        }
+        else if (_host.WallSeconds - _phaseStart > ExitStallWallSeconds)
+        {
+            EndRun("next_stalled");
+        }
     }
 
     /// <summary>
@@ -170,7 +206,7 @@ internal sealed class CommandTrialAutostart
     {
         Enter(Phase.Done);
         CommandTrialRun.Close();
-        var written = Write(DoneFile, DoneText(reason, _logger.LogFilePath is { Length: > 0 } path ? Path.GetFullPath(path) : null, _liveSeconds,
+        var written = Write(DoneFile, DoneText(reason, _logger.LogFilePath is { Length: > 0 } path ? Path.GetFullPath(path) : null, _liveBefore + _liveSeconds,
             _host.WallSeconds, _startedAt, DateTime.Now.ToString("o", CultureInfo.InvariantCulture)));
         var line = DoneLine(written, reason, _options.Quit);
         if (written)
@@ -194,7 +230,7 @@ internal sealed class CommandTrialAutostart
             return;
 
         _nextStatus = wall + StatusSeconds;
-        Write(StatusFile, StatusText(_phase.ToString(), CommandTrialRun.Step, _liveSeconds, wall));
+        Write(StatusFile, StatusText(_phase.ToString(), CommandTrialRun.Step, CommandTrialRun.Battle + 1, CommandTrialRun.Battles, _liveSeconds, wall));
     }
 
     private bool Write(string name, string text) => TryWrite(_options.OutFolder, name, text, _logger);

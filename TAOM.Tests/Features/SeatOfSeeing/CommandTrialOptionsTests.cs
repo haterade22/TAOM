@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NSubstitute;
 using TAOM.Client.Features.SeatOfSeeing.Trial;
@@ -135,62 +136,76 @@ public class CommandTrialOptionsTests
     }
 
     [TestMethod]
-    public void Parse_TheDuelKeys_GiveTheDuelArmies()
+    public void Parse_EachDuelLine_IsOneBattle_InTheFilesOrder()
     {
-        var options = Parse("out=E:/x", "duel_a = rohan_a ", "DUEL_COUNT_A=30", "duel_b=gundabad_b", "duel_count_b= 25", "duel_a_side=enemy");
+        var options = Parse("out=E:/x", "duel = rohan_a ,30,gundabad_b, 25,enemy", "DUEL=c,1,d,2", "duel=rohan_a,30,gundabad_b,25,enemy");
 
-        Assert.AreEqual(new TAOM.Features.TroopRoles.DuelArmies("rohan_a", 30, "gundabad_b", 25, false), options!.Duel);
-        Assert.IsNull(options.DuelProblem);
+        CollectionAssert.AreEqual(new[]
+        {
+            new TAOM.Features.TroopRoles.DuelArmies("rohan_a", 30, "gundabad_b", 25, false),
+            new TAOM.Features.TroopRoles.DuelArmies("c", 1, "d", 2, true),
+            new TAOM.Features.TroopRoles.DuelArmies("rohan_a", 30, "gundabad_b", 25, false),
+        }, options!.Duels.Select(d => d.Armies).ToList(), "a battle named twice is fought twice");
         _logger.DidNotReceiveWithAnyArgs().LogWarning(default!);
     }
 
     [TestMethod]
-    public void Parse_NoDuelKey_IsNoDuel_AndNoWarning()
+    public void Parse_NoDuelLine_IsNoDuel_AndNoWarning()
     {
         var options = Parse("out=E:/x", "steps=roles_battle");
 
-        Assert.IsNull(options!.Duel);
-        Assert.IsNotNull(options.DuelProblem, "the launcher names the first missing key when the duel step is armed without its keys");
+        Assert.AreEqual(0, options!.Duels.Count);
         _logger.DidNotReceiveWithAnyArgs().LogWarning(default!);
     }
 
     [TestMethod]
-    public void Parse_ABadDuelKey_IsNoDuel_StillArms_AndWarnsWithTheKey()
+    public void Parse_ABadDuelLine_KeepsItsPlace_StillArms_AndWarnsWithItsNumberAndKey()
     {
-        var options = Parse("out=E:/x", "duel_a=a", "duel_count_a=0", "duel_b=b", "duel_count_b=30");
+        var options = Parse("out=E:/x", "duel=a,1,b,1", "duel=a,0,b,30", "duel=c,1,d,1");
 
-        Assert.IsNotNull(options, "the run still arms: the launcher refuses the duel with a FAIL line");
-        Assert.IsNull(options!.Duel);
-        StringAssert.Contains(options.DuelProblem, "duel_count_a");
-        _logger.Received(1).LogWarning(Arg.Is<string>(s => s.Contains("duel_count_a")));
+        Assert.IsNotNull(options, "the run still arms: the launcher refuses that battle with a FAIL line");
+        Assert.AreEqual(3, options!.Duels.Count, "the battles after it keep their numbers");
+        Assert.IsNull(options.Duels[1].Armies);
+        StringAssert.Contains(options.Duels[1].Problem, "count_a");
+        _logger.Received(1).LogWarning(Arg.Is<string>(s => s.Contains("battle 2") && s.Contains("count_a")));
     }
 
     [TestMethod]
-    public void Parse_HalfTheDuelKeys_IsNoDuel_AndWarnsWithTheFirstMissingKey()
+    public void Parse_TheFixedStep_IsReadAsMilliseconds_AndIsOffWithoutTheKey()
     {
-        var options = Parse("out=E:/x", "duel_a=a", "duel_count_a=30");
+        Assert.AreEqual(0.0167f, Parse("out=E:/x", "fixed_step_ms=16.7")!.FixedStepSeconds, 0.00001f);
+        Assert.AreEqual(0f, Parse("out=E:/x")!.FixedStepSeconds);
+    }
 
-        Assert.IsNull(options!.Duel);
-        StringAssert.Contains(options.DuelProblem, "duel_b");
-        _logger.Received(1).LogWarning(Arg.Is<string>(s => s.Contains("duel_b")));
+    [DataTestMethod]
+    [DataRow("0")]
+    [DataRow("-5")]
+    [DataRow("0.9")]
+    [DataRow("50.1")]
+    [DataRow("NaN")]
+    [DataRow("fast")]
+    public void Parse_AFixedStepTheMissionShouldNotRunAt_IsOff_WithAWarning(string value)
+    {
+        Assert.AreEqual(0f, Parse("out=E:/x", "fixed_step_ms=" + value)!.FixedStepSeconds);
+        _logger.Received(1).LogWarning(Arg.Is<string>(s => s.Contains("fixed_step_ms") && s.Contains($"a number from {CommandTrialOptions.MinFixedStepMs} to {CommandTrialOptions.MaxFixedStepMs},")));
     }
 
     [TestMethod]
-    public void Parse_TheRawDuelIds_AreKept_ForTheRefusalLine()
+    public void Parse_Draw_IsOnUnlessTheFileSaysZero()
     {
-        var options = Parse("out=E:/x", "duel_a=a", "duel_b=b");
-
-        Assert.AreEqual("a", options!.DuelA);
-        Assert.AreEqual("b", options.DuelB);
+        Assert.IsTrue(Parse("out=E:/x")!.Draw);
+        Assert.IsTrue(Parse("out=E:/x", "draw=1")!.Draw);
+        Assert.IsFalse(Parse("out=E:/x", "draw=0")!.Draw);
     }
 
     [TestMethod]
-    public void ToString_NamesTheDuel_WhenOneIsArmed()
+    public void ToString_NamesTheBattles_TheStepAndTheDrawing_OnlyWhenTheFileSetsThem()
     {
-        var text = Parse("out=E:/out", "duel_a=a", "duel_count_a=3", "duel_b=b", "duel_count_b=4")!.ToString();
+        var text = Parse("out=E:/out", "duel=a,3,b,4", "duel=c,1,d,1", "fixed_step_ms=16.7", "draw=0")!.ToString();
 
-        StringAssert.Contains(text, "duel=a:3,b:4,a_side=player");
-        Assert.IsFalse(Parse("out=E:/out")!.ToString().Contains("duel="));
+        StringAssert.Contains(text, " battles=2 first=a:3,b:4,a_side=player fixed_step_ms=16.7 draw=0");
+        var plain = Parse("out=E:/out")!.ToString();
+        Assert.IsFalse(plain.Contains("battles=") || plain.Contains("fixed_step_ms=") || plain.Contains("draw="), plain);
     }
 
     [TestMethod]

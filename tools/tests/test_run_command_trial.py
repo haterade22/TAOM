@@ -806,7 +806,7 @@ class LaunchCheckoutTests(unittest.TestCase):
 
     def test_main_binds_the_steps_and_the_launch_checkout(self):
         judge_it, _ = self.launched([(HEAD, {})])
-        self.assertEqual(sorted(judge_it.keywords), ["checkout", "steps"])
+        self.assertEqual(sorted(judge_it.keywords), ["checkout", "duels", "steps"])
         self.assertEqual(judge_it.keywords["checkout"], (HEAD, {}))
 
 
@@ -1907,12 +1907,12 @@ class ThousandStepsTests(unittest.TestCase):
 
 
 class DuelStepTests(unittest.TestCase):
-    """The duel step (#1670): troop A against troop B, the ids and the counts from four wrapper flags written into the arm file. Known by name, left out of a run with no step list, run in a battle of its own
-    beside enter at most, refused without its four values, and judged by its line."""
+    """The duel step (#1670): troop A against troop B, one --duel flag and one arm line for each battle of the run (#1678). Known by name, left out of a run with no step list, run in battles of its own
+    beside enter at most, refused without a battle, and judged by one line for each battle."""
 
     ROWS_SOURCE = REPO / "Main" / "Features" / "TroopRoles" / "RolesTrialRows.cs"
     RULES_SOURCE = REPO / "Main" / "Features" / "TroopRoles" / "DuelTrialRules.cs"
-    DUEL = ["--duel-a", "rohan_edoras_veteran_swordsman", "--duel-b", "gundabad_grunt", "--count-a", "30", "--count-b", "25"]
+    DUEL = ["--duel", "rohan_edoras_veteran_swordsman,30,gundabad_grunt,25"]
     FACTS = ("a=rohan_edoras_veteran_swordsman b=gundabad_grunt a_side=player a_culture=vlandia b_culture=gundabad winner=a ended=wipe real_s=61.3 mission_s=60.0 "
              "a_count=30 a_start=30 a_left=12 b_count=25 b_start=25 b_left=0 hero_gave=0 hero_took=0 hero_kills=0 hero_moved=80.0 live=true calls=12 seconds=61.5")
 
@@ -1964,62 +1964,102 @@ class DuelStepTests(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     trial.normalised_steps(text)
 
-    def test_the_arm_text_carries_the_four_values_and_the_side(self):
-        known = SimpleNamespace(scene="battle_terrain_a", live_limit=420, steps="roles_duel", duel_a="x", duel_b="y", count_a=30, count_b=25, a_side="enemy")
-        pairs = trial.arm_pairs(known, "E:/out")
-        for pair in (("duel_a", "x"), ("duel_count_a", 30), ("duel_b", "y"), ("duel_count_b", 25), ("duel_a_side", "enemy")):
-            self.assertIn(pair, pairs)
-        self.assertEqual(pairs[-2:], [("out", "E:/out"), ("quit", 1)])
+    def arm_with(self, *argv):
+        code, arm = self.main_with(["--steps", "roles_duel", *argv])
+        self.assertEqual(code, 0)
+        return arm.splitlines()
+
+    def test_the_arm_file_lists_every_battle_in_the_order_of_the_flags(self):
+        arm = self.arm_with("--duel", "x,30,y,25,enemy", *self.DUEL, "--duel", " x , 1 , y , 99 , player ")
+        self.assertEqual([line for line in arm if line.startswith("duel")],
+                         ["duel=x,30,y,25,enemy", "duel=rohan_edoras_veteran_swordsman,30,gundabad_grunt,25,player", "duel=x,1,y,99,player"])
+        self.assertEqual(arm[-2:], ["out=E:/out", "quit=1"])
+
+    def test_the_same_battle_twice_is_two_battles(self):
+        self.assertEqual(self.arm_with("--duel", "x,3,y,3", "--duel", "x,3,y,3").count("duel=x,3,y,3,player"), 2)
+
+    def test_main_writes_the_duel_beside_enter(self):
+        code, arm = self.main_with(["--steps", "enter,roles_duel", *self.DUEL, "--dry-run"])
+        self.assertEqual(code, 0)
+        self.assertIn("steps=enter,roles_duel\nduel=rohan_edoras_veteran_swordsman,30,gundabad_grunt,25,player\n", arm)
 
     def test_each_duel_arm_key_is_one_the_options_read(self):
         source = (TRIAL_SOURCE / "CommandTrialOptions.cs").read_text(encoding="utf-8")
-        known = SimpleNamespace(scene="battle_terrain_a", live_limit=420, steps="roles_duel", duel_a="x", duel_b="y", count_a=1, count_b=1, a_side="player")
-        keys = [key for key, _ in trial.arm_pairs(known, "E:/out")]
-        self.assertEqual(len(keys), 10)
+        keys = [line.partition("=")[0] for line in self.arm_with(*self.DUEL, "--fixed-step-ms", "16.7", "--no-draw")]
+        self.assertEqual(keys, ["scene", "live_limit_seconds", "steps", "duel", "fixed_step_ms", "draw", "out", "quit"])
         for key in keys:
             self.assertIn(f'case "{key}":', source, key)
 
     def test_no_duel_flag_means_no_duel_key(self):
         known = SimpleNamespace(scene="battle_terrain_a", live_limit=420, steps="roles_battle")
-        self.assertFalse([key for key, _ in trial.arm_pairs(known, "E:/out") if key.startswith("duel")])
+        self.assertEqual([key for key, _ in trial.arm_pairs(known, "E:/out")], ["scene", "live_limit_seconds", "steps", "out", "quit"])
 
-    def test_main_writes_the_duel_into_the_arm_file(self):
-        code, arm = self.main_with(["--steps", "enter,roles_duel", *self.DUEL, "--a-side", "enemy", "--dry-run"])
-        self.assertEqual(code, 0)
-        for line in ("steps=enter,roles_duel\n", "duel_a=rohan_edoras_veteran_swordsman\n", "duel_count_a=30\n", "duel_b=gundabad_grunt\n", "duel_count_b=25\n", "duel_a_side=enemy\n"):
-            self.assertIn(line, arm)
+    def test_the_pace_keys_are_written_only_when_asked(self):
+        self.assertFalse([line for line in self.arm_with(*self.DUEL) if line.startswith(("fixed_step_ms", "draw"))])
+        arm = self.arm_with(*self.DUEL, "--fixed-step-ms", "16.7")
+        self.assertIn("fixed_step_ms=16.7", arm)
+        self.assertFalse([line for line in arm if line.startswith("draw")])
+        self.assertIn("draw=0", self.arm_with(*self.DUEL, "--no-draw"))
 
-    def test_the_side_of_a_defaults_to_the_players(self):
-        _, arm = self.main_with(["--steps", "roles_duel", *self.DUEL])
-        self.assertIn("duel_a_side=player\n", arm)
+    def test_the_step_range_is_the_games(self):
+        source = (TRIAL_SOURCE / "CommandTrialOptions.cs").read_text(encoding="utf-8")
+        self.assertIn(f"MinFixedStepMs = {trial.MIN_STEP_MS}f", source)
+        self.assertIn(f"MaxFixedStepMs = {trial.MAX_STEP_MS}f", source)
+        for step in (trial.MIN_STEP_MS, trial.MAX_STEP_MS):
+            self.assertIn(f"fixed_step_ms={step}", self.arm_with(*self.DUEL, "--fixed-step-ms", str(step)))
+        for bad in ("0", "0.9", "50.1", "-5", "nan", "inf", "x"):
+            with self.subTest(bad=bad):
+                self.assertIn("--fixed-step-ms", self.refused(["--steps", "roles_duel", *self.DUEL, f"--fixed-step-ms={bad}"]))
 
-    def test_the_step_without_one_of_its_four_values_is_refused_naming_it(self):
-        for flag in ("--duel-a", "--duel-b", "--count-a", "--count-b"):
-            at = self.DUEL.index(flag)
-            argv = ["--steps", "roles_duel", *(self.DUEL[:at] + self.DUEL[at + 2:]), "--dry-run"]
-            with self.subTest(missing=flag):
-                self.assertIn(flag, self.refused(argv))
+    def test_the_step_without_a_battle_is_refused(self):
+        self.assertIn("--duel", self.refused(["--steps", "roles_duel", "--dry-run"]))
 
     def test_duel_flags_without_the_step_are_refused(self):
-        self.assertIn("roles_duel", self.refused(["--steps", "roles_battle", "--duel-a", "x", "--dry-run"]))
-        self.assertIn("roles_duel", self.refused(["--count-b", "3", "--dry-run"]))
-        for side in ("player", "enemy"):
-            with self.subTest(side=side):
-                self.assertIn("--a-side", self.refused(["--steps", "roles_battle", "--a-side", side, "--dry-run"]))
+        for flags in (self.DUEL, ["--fixed-step-ms", "16.7"], ["--no-draw"]):
+            with self.subTest(flags=flags):
+                message = self.refused(["--steps", "roles_battle", *flags, "--dry-run"])
+                self.assertIn("roles_duel", message)
+                self.assertIn(flags[0], message)
 
-    def test_a_bad_count_or_id_is_refused(self):
-        for bad in (["--count-a", "0"], ["--count-a", "-1"], ["--count-b", str(trial.MAX_DUEL_COUNT + 1)], ["--count-a", "2.5"], ["--count-b", "x"], ["--duel-a", "two words"], ["--duel-b", "a=b"]):
-            argv = ["--steps", "roles_duel", *self.DUEL, *bad, "--dry-run"]
+    def test_a_bad_battle_is_refused_naming_its_value(self):
+        for bad, named in (("x,0,y,3", "'0'"), ("x,-1,y,3", "'-1'"), (f"x,3,y,{trial.MAX_DUEL_COUNT + 1}", "'100'"), ("x,2.5,y,3", "'2.5'"), ("x,3,y,z", "'z'"), ("two words,3,y,3", "'two words'"),
+                           ("x,3,a=b,3", "'a=b'"), (",3,y,3", "''"), ("x,3,y,3,left", "'left'"), ("x,3,y", "x,3,y"), ("x,3,y,3,player,9", "player,9"), ("x,\u0663,y,3", "count")):
             with self.subTest(bad=bad):
-                self.refused(argv)
-        with self.subTest(side="left"):
-            self.refused(["--steps", "roles_duel", *self.DUEL, "--a-side", "left"])
+                message = self.refused(["--steps", "roles_duel", "--duel", bad, "--dry-run"])
+                self.assertIn("--duel", message)
+                self.assertIn(named, message)
 
     def test_the_cap_is_the_games(self):
         self.assertIn(f"MaxCount = {trial.MAX_DUEL_COUNT};", self.RULES_SOURCE.read_text(encoding="utf-8"))
-        code, arm = self.main_with(["--steps", "roles_duel", *self.DUEL, "--count-a", str(trial.MAX_DUEL_COUNT)])
-        self.assertEqual(code, 0)
-        self.assertIn(f"duel_count_a={trial.MAX_DUEL_COUNT}\n", arm)
+        self.assertIn(f"duel=x,{trial.MAX_DUEL_COUNT},y,1,player", self.arm_with("--duel", f"x,{trial.MAX_DUEL_COUNT},y,1"))
+
+    def test_the_sides_are_the_games(self):
+        source = self.RULES_SOURCE.read_text(encoding="utf-8")
+        for side in trial.DUEL_SIDES:
+            self.assertIn(f'"{side}"', source)
+
+    def wall_limit(self, *argv, wall=None):
+        seen = {}
+
+        def fake_main(rest):
+            seen["limit"] = runner.arm_text_for("E:/out", SimpleNamespace(wall_limit=wall))[1]
+            return 0
+
+        with restoring_runner(main=fake_main), mock.patch.object(autorun_build, "checkout_state", return_value=(HEAD, {})):
+            trial.main(list(argv))
+        return seen["limit"]
+
+    def test_the_wall_limit_function_is_the_one_the_arm_text_uses(self):
+        self.assertEqual(trial.wall_limit(1, 100.0), runner.DEFAULT_WALL_LIMIT_SECONDS)
+        self.assertEqual(trial.wall_limit(3, 100.0), runner.DEFAULT_WALL_LIMIT_SECONDS + 200)
+        self.assertEqual(trial.wall_limit(0, 100.0), runner.DEFAULT_WALL_LIMIT_SECONDS)
+
+    def test_the_runners_deadline_grows_by_a_live_limit_for_each_battle_after_the_first(self):
+        one = ["--steps", "roles_duel", *self.DUEL, "--live-limit", "100"]
+        self.assertEqual(self.wall_limit(*one), runner.DEFAULT_WALL_LIMIT_SECONDS)
+        self.assertEqual(self.wall_limit(*one, *self.DUEL, *self.DUEL), runner.DEFAULT_WALL_LIMIT_SECONDS + 200)
+        self.assertEqual(self.wall_limit(*one, *self.DUEL, *self.DUEL, wall=77.0), 77.0, "a deadline the caller names stands")
+        self.assertEqual(self.wall_limit("--steps", "roles_battle"), runner.DEFAULT_WALL_LIMIT_SECONDS)
 
     def test_the_id_rule_is_the_games(self):
         source = self.RULES_SOURCE.read_text(encoding="utf-8")
@@ -2033,12 +2073,56 @@ class DuelStepTests(unittest.TestCase):
         action = next(a for a in trial.build_parser()._actions if a.dest == "steps")
         self.assertIn("roles_duel", action.help)
         flags = {flag for a in trial.build_parser()._actions for flag in a.option_strings}
-        self.assertTrue({"--duel-a", "--duel-b", "--count-a", "--count-b", "--a-side"} <= flags)
+        self.assertTrue({"--duel", "--fixed-step-ms", "--no-draw"} <= flags)
 
     def test_a_duel_run_that_passes_exits_zero(self):
         log = "\n".join([CLEAN_STAMP_LINE, pass_line("roles_duel", self.FACTS), UNLOAD_LINE])
         code, why = judge(FINAL, None, log, steps=("roles_duel",))
         self.assertEqual(code, 0, why)
+
+    def test_a_run_of_three_battles_needs_three_lines(self):
+        line = pass_line("roles_duel", self.FACTS)
+        for lines, good in ((3, True), (2, False), (1, False), (4, False)):
+            with self.subTest(lines=lines):
+                code, why = judge(FINAL, None, "\n".join([CLEAN_STAMP_LINE, *[line] * lines, UNLOAD_LINE]), steps=("roles_duel",), duels=3)
+                self.assertEqual(code == 0, good, why)
+                if not good:
+                    self.assertIn(f"{lines} roles_duel lines for 3 battles", why)
+
+    def test_a_run_of_three_battles_beside_enter_needs_three_lines_of_each_step(self):
+        duel, enter = pass_line("roles_duel", self.FACTS), pass_line("enter")
+        for enters, duels_written, good, named in ((3, 3, True, ""), (1, 3, False, "1 enter lines for 3 battles"), (4, 3, False, "4 enter lines for 3 battles"),
+                                                   (3, 2, False, "2 roles_duel lines for 3 battles")):
+            with self.subTest(enters=enters, duels=duels_written):
+                log = "\n".join([CLEAN_STAMP_LINE, *[enter] * enters, *[duel] * duels_written, UNLOAD_LINE])
+                code, why = judge(FINAL, None, log, steps=("enter", "roles_duel"), duels=3)
+                self.assertEqual(code == 0, good, why)
+                self.assertIn(named, why)
+
+    def test_a_run_with_no_duel_step_counts_no_step_by_battles(self):
+        log = "\n".join([CLEAN_STAMP_LINE, pass_line("enter"), pass_line("fly"), UNLOAD_LINE])
+        self.assertEqual(judge(FINAL, None, log, steps=("enter", "fly"), duels=3)[0], 0)
+
+    def test_main_tells_the_judge_how_many_battles_it_asked_for(self):
+        seen = {}
+
+        def fake_main(rest):
+            seen.update(runner.judge.keywords)
+            return 0
+
+        with restoring_runner(main=fake_main), mock.patch.object(autorun_build, "checkout_state", return_value=(HEAD, {})):
+            trial.main(["--steps", "roles_duel", *self.DUEL, *self.DUEL])
+            self.assertEqual(seen["duels"], 2)
+            trial.main(["--steps", "roles_battle"])
+            self.assertEqual(seen["duels"], 0)
+
+    def test_the_battle_judge_reads_a_battles_own_part_of_the_log_without_the_end_of_the_run(self):
+        line = pass_line("roles_duel", self.FACTS)
+        part = "\n".join([CLEAN_STAMP_LINE, line])
+        self.assertIsNone(trial.log_problem(part, ("roles_duel",), (HEAD, {})))
+        self.assertIn("no [SeatTrial] line", trial.log_problem(CLEAN_STAMP_LINE, ("roles_duel",), (HEAD, {})))
+        self.assertIn("is not this checkout", trial.log_problem(part, ("roles_duel",), ("f" * 40, {})))
+        self.assertIn("cannot be judged", trial.log_problem(part, ("roles_duel",), None))
 
     def test_a_refused_duel_fails_the_run_and_names_the_step(self):
         line = fail_line("roles_duel", "why=refused a=no_such_troop b=gundabad_grunt bad_key=none missing=character:no_such_troop")

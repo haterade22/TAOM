@@ -3006,3 +3006,19 @@ The story attack (#1409) made the player's team the wave, with the rule that the
 **Prevent:** before an A/B, write down the one log line that each side must produce, and let the runner stop when a run's log does not have it. Put the state of the side into the line of the result (`effects=on` or `effects=off`), so that a later reader needs no knowledge of the switch. Start the series with one run of the "off" side and read its line first.
 
 **Source:** [rca-role-effects-control-2026-12-02.md](../rca-role-effects-control-2026-12-02.md) F1 and F2; a repeat of "An A/B instrument is wired and tested in the OFF arm first", now held by `ThousandTrialRulesTests.TheLine_SaysWhetherTheEffectsWereOn_SoAControlThatWasNoneIsSeen`.
+
+### Before you change the pace of a battle, list every clock that its systems read (#1678, 2026-12-03)
+
+**Why missed:** fast duels ran at about five times the clock, and the proof against battles in real time was good on four pairs. The waits and cooldowns of the creature behaviour trees read `DateTime.UtcNow`, so an elephant, a warg, a troll or a foot dwarf had about a fifth of its attacks for each second of a fast battle. One proof pair did have such troops: the riders pair was 30 dwarfs on 30 war rams, with both wall-clock trees attached, and the numbers that the proof compared (margin of kills, shares of blows, damage of a blow, length) could not show the fault. The wall clock was also documented as intended, which made it look like a decision and not like a limit.
+
+**Prevent:** a change of pace (a fixed step, fast-forward, slow motion, a pause) starts with a search for every reader of another clock in the systems that act in the battle (`DateTime`, `Stopwatch`, `Environment.TickCount`, `Time.ApplicationTime`). Each hit is moved to mission time, or it is written down as a limit with the troops that it touches. The proof then compares, for each system with timers, a number of that system itself (its attacks for each mission second), because a pair that holds the system proves nothing when the compared numbers are other ones. For creature trees nothing holds this yet: #1708 adds `CreatureTreeClockTests.CreatureTreeCode_NeverReadsAWallClock`, and until it lands the test that exists, `CreatureTreeCode_NeverReadsDateTimeNow`, asks for the wall clock.
+
+**Source:** [rca-duel-list-2026-12-03.md](../rca-duel-list-2026-12-03.md) F1; a repeat of [rca-fords-of-war-2026-10-31.md](../rca-fords-of-war-2026-10-31.md) L2.
+
+### When one process serves many items, carry the once-for-a-process faults to every later item (#1678, 2026-12-03)
+
+**Why missed:** a runner that judged one battle for each game start was extended to 20 battles for each start. It cut the log at each battle and judged each part alone. A crash block, a patch that failed to apply and the thread guard's line are written once for a process, so a fault in battle 1 left battles 2 to 20 recorded as good. The tests cut logs in which every line repeats.
+
+**Prevent:** when a tool changes from one item for each process to many, list the evidence that the process writes once (throttled reports, start-up stamps, patch results, caches, a data file that a `Lazy` loader reads once) and give it to the judgement of every later item. Tie each text to the C# line that writes it, so a reworded line fails a test. Test it with the fault in the first, a middle and the last item: the first refuses all of them, the last leaves the earlier ones good.
+
+**Source:** [rca-duel-list-2026-12-03.md](../rca-duel-list-2026-12-03.md) F2; `battle_text` in `tools/run_troop_duels.py`.

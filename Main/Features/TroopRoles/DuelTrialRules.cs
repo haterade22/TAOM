@@ -17,6 +17,12 @@ internal sealed record DuelArmies(string A, int CountA, string B, int CountB, bo
     internal string ASide => AOnPlayerSide ? "player" : "enemy";
 }
 
+/// <summary>One battle the arm file lists (#1678): the ids as it wrote them, kept for the line that refuses the battle, and its armies, or why there are none.</summary>
+internal sealed record DuelRow(string? A, string? B, DuelArmies? Armies, string? Problem);
+
+/// <summary>How a duel's mission runs: the mission seconds every frame adds (0 is the frame's own real time), and whether the scene is drawn.</summary>
+internal readonly record struct DuelPace(float StepSeconds, bool Drawn);
+
 /// <summary>One look at one side's men of its duel troop, the hero left out: the live men, those of them who run, those on a mount, the sum of their health and of their full health, and
 /// their mean place on the ground (no number when the side has nobody).</summary>
 internal readonly record struct DuelSideReading(int Men, int Fleeing, int Mounted, float Health, float HealthLimit, float CentreX = float.NaN, float CentreY = float.NaN)
@@ -25,15 +31,15 @@ internal readonly record struct DuelSideReading(int Men, int Fleeing, int Mounte
     internal int Fighting => Men - Fleeing;
 }
 
-/// <summary>What the duel's watch saw: the armies, each troop's culture, each side at the battle's first tick, at the charge and at the end, the real and the mission seconds of the watch, and
-/// how far the hero was moved aside (NaN when there was no hero to move).</summary>
+/// <summary>What the duel's watch saw: the armies, each troop's culture, each side at the battle's first tick, at the charge and at the end, the real and the mission seconds of the watch,
+/// how far the hero was moved aside (NaN when there was no hero to move), and the mission's pace.</summary>
 internal sealed record DuelFight(DuelArmies Duel, string ACulture, string BCulture, DuelSideReading AFirst, DuelSideReading AStart, DuelSideReading ALeft, DuelSideReading BFirst,
-    DuelSideReading BStart, DuelSideReading BLeft, float Watched, float MissionSeconds, float HeroMoved);
+    DuelSideReading BStart, DuelSideReading BLeft, float RealSeconds, float MissionSeconds, float HeroMoved, DuelPace Pace);
 
 /// <summary>
-/// The arm keys, the times, the end rule and the result line of the roles_duel step of the command trial (#1670, docs/reference/unattended-game-runs.md): troop A against troop B in a custom battle, both sides
-/// held still from the battle's first tick, then ordered to charge, until a side has no fighting man left or the watch limit. The step is a measurement: it passes whenever it measured, and it fails only
-/// when it could not.
+/// The battle rows, the times, the end rule and the result line of the roles_duel step of the command trial (#1670, docs/reference/unattended-game-runs.md): troop A against troop B in a custom battle, both
+/// sides held still from the battle's first tick, then ordered to charge, until a side has no fighting man left or the watch limit. The step is a measurement: it passes whenever it measured, and it fails only
+/// when it could not. Its times are mission seconds, because a fixed step runs the mission faster than the wall clock; the wait for the battle and the budget are real seconds.
 /// </summary>
 internal static class DuelTrialRules
 {
@@ -42,16 +48,17 @@ internal static class DuelTrialRules
 
     internal const float BattleWaitSeconds = RolesTrialRules.BattleWaitSeconds;
 
-    /// <summary>Real seconds after the battle begins at which the counts start and both sides are ordered to charge: long enough for the formations to stand. Both sides are held still until then.</summary>
+    /// <summary>Mission seconds after the battle begins at which the counts start and both sides are ordered to charge: long enough for the formations to stand. Both sides are held still until then.</summary>
     internal const float DeploySeconds = 4f;
 
-    /// <summary>Real seconds from the charge order at which the watch ends when both sides still fight.</summary>
+    /// <summary>Mission seconds from the charge order at which the watch ends when both sides still fight.</summary>
     internal const float WatchLimitSeconds = 150f;
 
     internal const float ReadEverySeconds = RolesTrialRules.ReadEverySeconds;
 
-    /// <summary>The step's budget in real seconds: the wait for the battle, the deployment, the longest watch, ten seconds for the verdict, and a margin.</summary>
-    internal const float BudgetSeconds = 200f;
+    /// <summary>The step's budget in real seconds: the wait for the battle, the deployment, the longest watch, ten seconds for the verdict, and a margin for a PC that draws fewer frames a second than the fixed
+    /// step needs to keep up with the wall clock.</summary>
+    internal const float BudgetSeconds = 300f;
 
     /// <summary>The distances behind the own side's centre, farthest first, at which the hero may stand out of the fight.</summary>
     internal static readonly IReadOnlyList<float> AsideDistances = new[] { 80f, 60f, 40f };
@@ -59,23 +66,21 @@ internal static class DuelTrialRules
     /// <summary>Two centres closer than this give no direction to move the hero in.</summary>
     private const float MinCentreDistance = 1f;
 
-    /// <summary>The armies, or null with a problem that starts with the key it names. An id is a non-empty run of ASCII letters, digits, underscores, dots and hyphens; a count is a whole number from 1 to <see cref="MaxCount"/>; the side is player (the default) or enemy.</summary>
-    internal static string? TryArmies(string? a, string? countA, string? b, string? countB, string? aSide, out DuelArmies? armies)
+    /// <summary>One battle from its line <c>a,count_a,b,count_b[,player|enemy]</c>; a line of another shape, or with a bad value, has no armies and says why, starting with the value it names. An id is a non-empty run of ASCII letters, digits, underscores, dots and hyphens; a count is a whole number from 1 to <see cref="MaxCount"/>; the side is player (the default) or enemy.</summary>
+    internal static DuelRow Row(string text)
     {
-        armies = null;
-        var countAProblem = CountProblem("duel_count_a", countA, out var na);
-        var countBProblem = CountProblem("duel_count_b", countB, out var nb);
-        var problem = IdProblem("duel_a", a) ?? countAProblem ?? IdProblem("duel_b", b) ?? countBProblem;
-        if (problem != null)
-            return problem;
-        var side = (aSide ?? "").Trim().ToLowerInvariant();
-        if (side.Length > 0 && side != "player" && side != "enemy")
-            return "duel_a_side=" + aSide + " is neither player nor enemy";
-        armies = new DuelArmies(a!.Trim(), na, b!.Trim(), nb, side != "enemy");
-        return null;
+        var parts = text.Split(',').Select(p => p.Trim()).ToArray();
+        if (parts.Length != 4 && parts.Length != 5)
+            return new DuelRow(null, null, null, "row=" + text.Trim() + " is not a,count_a,b,count_b[,player|enemy]");
+        var side = parts.Length == 5 ? parts[4].ToLowerInvariant() : "";
+        var countA = CountProblem("count_a", parts[1], out var na);
+        var countB = CountProblem("count_b", parts[3], out var nb);
+        var problem = IdProblem("a", parts[0]) ?? countA ?? IdProblem("b", parts[2]) ?? countB
+            ?? (side is "" or "player" or "enemy" ? null : "a_side=" + parts[4] + " is neither player nor enemy");
+        return new DuelRow(parts[0], parts[2], problem == null ? new DuelArmies(parts[0], na, parts[2], nb, side != "enemy") : null, problem);
     }
 
-    /// <summary>The key a problem of <see cref="TryArmies"/> names.</summary>
+    /// <summary>The value a problem of <see cref="Row"/> names.</summary>
     internal static string KeyOf(string problem)
     {
         var end = problem.IndexOfAny(new[] { '=', ' ' });
@@ -127,7 +132,7 @@ internal static class DuelTrialRules
 
     internal static bool Passes(RolesReading roles) => FirstUnmet(roles) == null;
 
-    /// <summary>The facts of the step's line: <c>why=</c> first when a requirement failed, then the duel and the gap between the sides at the charge, then each side's numbers (with how far its centre
+    /// <summary>The facts of the step's line: <c>why=</c> first when a requirement failed, then the duel, both clocks, the mission's pace and the gap between the sides at the charge, then each side's numbers (with how far its centre
     /// moved from the battle's first tick to the charge), the hero's, and the Troop Roles counts. One token per value, so a runner reads it as key=value pairs.</summary>
     internal static string Facts(DuelFight fight, DuelTallyReading tally, RolesReading roles)
     {
@@ -138,7 +143,8 @@ internal static class DuelTrialRules
         text.Append("a=").Append(Token(fight.Duel.A)).Append(" b=").Append(Token(fight.Duel.B)).Append(" a_side=").Append(fight.Duel.ASide)
             .Append(" a_culture=").Append(Token(fight.ACulture)).Append(" b_culture=").Append(Token(fight.BCulture))
             .Append(" winner=").Append(Winner(fight.ALeft, fight.BLeft)).Append(" ended=").Append(Ended(fight.ALeft, fight.BLeft))
-            .Append(" real_s=").Append(SeatTrialRules.Num(fight.Watched)).Append(" mission_s=").Append(SeatTrialRules.Num(fight.MissionSeconds))
+            .Append(" real_s=").Append(SeatTrialRules.Num(fight.RealSeconds)).Append(" mission_s=").Append(SeatTrialRules.Num(fight.MissionSeconds))
+            .Append(" step_ms=").Append(SeatTrialRules.Num(fight.Pace.StepSeconds * 1000f)).Append(" drawn=").Append(fight.Pace.Drawn ? "true" : "false")
             .Append(" gap=").Append(SeatTrialRules.Num(Distance(fight.AStart, fight.BStart)));
         Side(text, "a", fight.Duel.CountA, fight.AFirst, fight.AStart, fight.ALeft, tally.A, tally.B);
         Side(text, "b", fight.Duel.CountB, fight.BFirst, fight.BStart, fight.BLeft, tally.B, tally.A);
@@ -154,9 +160,9 @@ internal static class DuelTrialRules
         return text.ToString();
     }
 
-    /// <summary>The facts of the FAIL line the launcher writes when it refuses a duel it cannot field: the ids as the arm file wrote them, the key the options refused, and what the game lacks.</summary>
-    internal static string RefusedFacts(string? a, string? b, string? problem, IReadOnlyList<string> missing) =>
-        "why=refused a=" + Token(a) + " b=" + Token(b) + " bad_key=" + (problem == null ? "none" : Token(KeyOf(problem)))
+    /// <summary>The facts of the FAIL line the launcher writes when it refuses a duel it cannot field: the ids as the arm file wrote them, the value its row was refused for (<c>row</c> when the file has no row for the battle), and what the game lacks.</summary>
+    internal static string RefusedFacts(DuelRow? row, IReadOnlyList<string> missing) =>
+        "why=refused a=" + Token(row?.A) + " b=" + Token(row?.B) + " bad_key=" + (row == null ? "row" : row.Problem == null ? "none" : Token(KeyOf(row.Problem)))
         + " missing=" + (missing.Count == 0 ? "none" : string.Join(",", missing.Select(Token)));
 
     private static void Side(StringBuilder text, string p, int count, DuelSideReading first, DuelSideReading start, DuelSideReading left, DuelPartyCounts own, DuelPartyCounts other)
@@ -174,19 +180,18 @@ internal static class DuelTrialRules
             .Append(' ').Append(p).Append("_ff=").Append(SeatTrialRules.Num(own.FriendlyDamage));
     }
 
-    private static string? IdProblem(string key, string? id)
+    private static string? IdProblem(string key, string id)
     {
-        var text = (id ?? "").Trim();
-        if (text.Length == 0)
+        if (id.Length == 0)
             return key + " is missing";
-        return text.All(c => c < 128 && (char.IsLetterOrDigit(c) || c == '_' || c == '.' || c == '-')) ? null : key + "=" + text + " is not a troop id";
+        return id.All(c => c < 128 && (char.IsLetterOrDigit(c) || c == '_' || c == '.' || c == '-')) ? null : key + "=" + id + " is not a troop id";
     }
 
-    private static string? CountProblem(string key, string? text, out int count)
+    private static string? CountProblem(string key, string text, out int count)
     {
-        if (int.TryParse((text ?? "").Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out count) && count >= 1 && count <= MaxCount)
+        if (int.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out count) && count >= 1 && count <= MaxCount)
             return null;
-        return key + "=" + (text ?? "").Trim() + " is not a whole number from 1 to " + Whole(MaxCount);
+        return key + "=" + text + " is not a whole number from 1 to " + Whole(MaxCount);
     }
 
     /// <summary>One token for the line: blanks become underscores, and nothing is none.</summary>

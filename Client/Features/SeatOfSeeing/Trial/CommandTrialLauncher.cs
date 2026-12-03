@@ -25,21 +25,35 @@ internal sealed class CommandTrialLauncher
         _logger = logger;
     }
 
-    /// <summary>Null once the mission is open, else the reason the run cannot start (<c>start_refused</c> or <c>start_failed</c>). Never throws.</summary>
-    internal string? Launch()
+    /// <summary>Opens the battle the run is on, or ends that battle with the reason no mission opened.</summary>
+    internal static void LaunchOrFinish(CommandTrialOptions options, IModLogger logger)
+    {
+        var refusal = new CommandTrialLauncher(options, logger).Launch();
+        if (refusal == null)
+            return;
+
+        logger.LogError($"[SeatTrial] the launcher opened no mission, so the battle ends as {refusal}");
+        CommandTrialRun.Finish(refusal);
+    }
+
+    /// <summary>Null once the mission is open, else the reason the battle cannot start: <c>start_refused</c> or <c>start_failed</c>, or <c>final</c> for a refused duel, whose FAIL line is the battle's result. Never throws.</summary>
+    private string? Launch()
     {
         try
         {
             var objects = MBObjectManager.Instance;
-            var duel = RolesTrialRows.DuelNamedIn(_options.Steps) ? _options.Duel : null;
+            _logger.LogInfo($"[SeatTrial] battle {CommandTrialRun.Battle + 1} of {CommandTrialRun.Battles}");
+            var row = CommandTrialRun.Duel;
+            var duel = row?.Armies;
             var missing = SeatTrialRoster.Missing(id => objects.GetObject<BasicCultureObject>(id) != null,
                 id => objects.GetObject<BasicCharacterObject>(id) != null, _options.Steps, duel);
             if (missing.Count > 0)
             {
-                if (RolesTrialRows.DuelNamedIn(_options.Steps))
-                    _logger.LogWarning(SeatTrialRules.Line(RolesTrialRows.Duel, false, DuelTrialRules.RefusedFacts(_options.DuelA, _options.DuelB, _options.DuelProblem, missing)));
+                var duelStep = RolesTrialRows.DuelNamedIn(_options.Steps);
+                if (duelStep)
+                    _logger.LogWarning(SeatTrialRules.Line(RolesTrialRows.Duel, false, DuelTrialRules.RefusedFacts(row, missing)));
                 _logger.LogError($"[SeatTrial] refused to start: the game has no [{string.Join(", ", missing)}]");
-                return "start_refused";
+                return duelStep ? "final" : "start_refused";
             }
 
             var hero = objects.GetObject<BasicCharacterObject>(SeatTrialRoster.Hero);
