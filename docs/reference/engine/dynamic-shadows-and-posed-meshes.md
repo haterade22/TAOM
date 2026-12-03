@@ -87,8 +87,11 @@ Two ways to remove it. The second is built as an option, default off, restart ne
 - Rewrite two blocks in one 139-byte write starting at `0x61D64` (39 changed bytes, 100 unchanged bytes between them): the 28-byte "new" test at
   `0x61D64` (`8B C6 2B 83 D0 01 00 00 83 F8 01 0F 97 C0 0A C1 41 F6 C6 20 75 06 33 C0 0F 1F 40 00`) and the 11-byte stamp block at `0x61DE4`
   (`45 84 F6 74 24 89 B3 D0 01 00 00`). Only a view with flag 0x20 then stamps and uses the engine's "new" test; every other view neither stamps
-  nor marks the mesh as new, adding no extra buffer bindings or instancing splits. This is safe because `0x31FC45` only copies an offset for the
-  previous frame, and a mesh marked "not new" without a previous-frame slot already occurs on the second view of a mesh's first frame.
+  nor marks the mesh as new, adding no extra buffer bindings or instancing splits. The mark selects the previous
+  offset (`0x31FC45`), the buffer bound to t72 (`0xD4546`) and whether two items merge (`0xD7516`). The processor never reads through the
+  offset, and only shaders with `SYSTEM_WRITE_MOTION_VECTORS` use it: shadow views mask that flag out (`0x3268FB`, `0x324B1C`), the G-buffer
+  pass needs flag 0x20 (`0xD4C12`), and the forward pass removes it (`0x26B935`). A mesh marked "not new" without a previous-frame slot
+  already occurs on the second view of a mesh's first frame.
 
 ## What this means for a fault report
 

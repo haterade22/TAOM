@@ -47,9 +47,12 @@ old: 89 B3 D0 01 00 00  45 84 F6  74 1E    mov [rbx+1D0h], esi / test r14b, r14b
 new: 45 84 F6  74 24  89 B3 D0 01 00 00    test r14b, r14b / je +24h / mov [rbx+1D0h], esi
 ```
 
-The first block is safe because the "new" mark only selects which of two offsets the renderer copies for the previous frame (`0x31FC45`).
-A mesh that is "not new" in a shadow view without a drawn position in the last frame already exists in the engine (the second view of a
-mesh's first frame).
+The first block is safe because of who reads the "new" mark. It selects the offset of the previous frame (`0x31FC45`), the buffer bound to
+vertex slot t72 (`0xD4546`) and whether two items merge into one draw (`0xD7516`). The processor never reads memory through that offset.
+Only shaders with `SYSTEM_WRITE_MOTION_VECTORS` use it: shadow views mask that flag out (`0x3268FB`, `0x324B1C`), the G-buffer pass needs
+flag 0x20 (`0xD4C12`), and the forward pass removes it (`0x26B935`). A mesh that is "not new" without a drawn position in the last frame
+also exists in the engine today: the second view of a mesh's first frame. Portraits and the inventory draw through scene and tableau
+views, which have flag 0x20 (`0x34AD66`).
 
 Checked outside the game on v1.5.7: the pattern occurs once in the file; no branch from outside lands inside either changed block (long
 branches are checked by the installed-binary test, and the engine's three own short jumps stay inside the first block); an emulator
@@ -190,7 +193,8 @@ An unreachable step is reported with what was tried. A green `[MotionMatrix] ON`
 row (site RVA, stamp RVA and the RVA both stamp jumps end at). If it matches nothing, the routine changed: find the "new" test of
 `mesh+0x1D0` against the frame and the frame before it and the stamp `mov [reg+1D0h], reg` followed by `test r, r; je` over the four
 16-byte stores of the matrix (`python tools/native_decompile.py`), re-derive the patterns and both replacement blocks in
-`MotionMatrixFixSignature`, and re-prove that no branch lands inside either changed block. In the game, players on an unmatched build get
+`MotionMatrixFixSignature`, and re-prove that no branch lands inside either changed block and that the readers of the "new" mark are still
+the ones under "Design Challenge" (`0x31FC45`, `0xD4546`, `0xD7516`, and the gates `0x3268FB`, `0x324B1C`, `0xD4C12`, `0x26B935`). In the game, players on an unmatched build get
 `OFF: not found` and no write.
 
 ## Performance
