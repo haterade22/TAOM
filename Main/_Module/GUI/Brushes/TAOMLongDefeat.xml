@@ -1,5 +1,5 @@
 <Brushes>
-  <!-- The themed Long Defeat HUD and panel (TAOMLongDefeatHud, TAOMLongDefeatPanel). Loaded with the FactionUI chrome group
+  <!-- The themed Long Defeat HUD and panel (TAOMLongDefeatHud, TAOMLongDefeatPanel). Loaded with the LongDefeat image group
        (FrontEndSpriteService), after its runtime sprites are registered. Only existing FactionUI sprites and fonts. -->
 
   <Brush Name="TAOM.LD.Title" Font="FS_Garamond" FontSize="32" TextHorizontalAlignment="Left" TextVerticalAlignment="Center">

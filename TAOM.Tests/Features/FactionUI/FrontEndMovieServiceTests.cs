@@ -20,6 +20,7 @@ public class FrontEndMovieServiceTests
 {
     private const string Root = @"C:\Game\Modules\TAOM";
     private const FrontEndImageGroups CharacterCreation = FrontEndImageGroups.CharacterCreation;
+    private const FrontEndImageGroups CampaignBar = FrontEndImageGroups.CampaignBar;
 
     private sealed class StubSettings : FactionUISettingsProvider
     {
@@ -52,6 +53,14 @@ public class FrontEndMovieServiceTests
         _adapter = new FakeFrontEndResourceAdapter();
         _adapter.AddFile(Path.Combine(paths.RuntimeSprites, "mm_logo.png"));
         _adapter.AddFile(Path.Combine(paths.RuntimeSprites, "cc_panel_bg.png"));
+        _adapter.AddFile(Path.Combine(paths.RuntimeSprites, "cb_backplate.png"));
+        _adapter.AddFile(Path.Combine(paths.RuntimeSprites, "cb_army_plate.png"));
+        _adapter.AddFile(Path.Combine(paths.RuntimeSprites, "co_campaign_options_panel.png"));
+        _adapter.AddFile(Path.Combine(paths.RuntimeSprites, "cs_skill_icon_rim.png"));
+        _adapter.AddFile(Path.Combine(paths.RuntimeSprites, "ec_panel.png"));
+        _adapter.AddFile(Path.Combine(paths.RuntimeSprites, "ec_hero_clan_drape.png"));
+        _adapter.AddFile(Path.Combine(paths.RuntimeSprites, "fs_confirm.png"));
+        _adapter.AddFile(Path.Combine(paths.RuntimeSprites, "fs_fog_far.png"));
         _adapter.AddFile(Path.Combine(paths.RuntimeSprites, "ld_bar_stone.png"));
         _adapter.AddFile(Path.Combine(paths.RuntimeSprites, "gui_skills_icon_bow.png"));
         _adapter.AddFile(Path.Combine(paths.ConfigDirectory, "sprite_overrides.json"),
@@ -78,7 +87,6 @@ public class FrontEndMovieServiceTests
     [DataRow("FaceGen", "FaceGenVM", FrontEndMovieService.FaceGenMovie)]
     [DataRow("CharacterCreationNarrativeStage", "CharacterCreationNarrativeStageVM", FrontEndMovieService.NarrativeMovie)]
     [DataRow("CharacterCreationReviewStage", "CharacterCreationReviewStageVM", FrontEndMovieService.ReviewMovie)]
-    [DataRow("BannerEditor", "BannerEditorVM", FrontEndMovieService.BannerEditorMovie)]
     [DataRow("CharacterCreationClanNamingStage", "CharacterCreationClanNamingStageVM", FrontEndMovieService.ClanNamingMovie)]
     [DataRow("CharacterCreationOptionsStage", "CharacterCreationOptionsStageVM", FrontEndMovieService.OptionsMovie)]
     public void BeginLoad_CharacterCreationStages_SwapToTheThemedMovieAndHoldTheirFrame(string movie, string viewModel, string expected)
@@ -91,16 +99,16 @@ public class FrontEndMovieServiceTests
     }
 
     [DataTestMethod]
-    [DataRow("EscapeMenu", "EscapeMenuVM", FrontEndImageGroups.CharacterCreation | FrontEndImageGroups.MainMenu)]
-    [DataRow("CampaignOptions", "CampaignOptionsVM", CharacterCreation)]
-    [DataRow("MapBar", "MapBarVM", CharacterCreation)]
-    [DataRow("CharacterDeveloper", "CharacterDeveloperVM", CharacterCreation | FrontEndImageGroups.FactionArt)]
-    [DataRow("EncyclopediaHeroPage", "EncyclopediaHeroPageVM", CharacterCreation)]
-    [DataRow("EncyclopediaUnitPage", "EncyclopediaUnitPageVM", CharacterCreation)]
-    [DataRow("EncyclopediaFactionPage", "EncyclopediaFactionPageVM", CharacterCreation)]
-    [DataRow("EncyclopediaClanPage", "EncyclopediaClanPageVM", CharacterCreation)]
+    [DataRow("EscapeMenu", "EscapeMenuVM", FrontEndImageGroups.EscapeMenu, "fs_confirm")]
+    [DataRow("CampaignOptions", "CampaignOptionsVM", FrontEndImageGroups.CampaignOptions, "co_campaign_options_panel")]
+    [DataRow("MapBar", "MapBarVM", FrontEndImageGroups.CampaignBar | FrontEndImageGroups.Encyclopedia | FrontEndImageGroups.CharacterScreen, "cb_backplate")]
+    [DataRow("CharacterDeveloper", "CharacterDeveloperVM", FrontEndImageGroups.CharacterScreen, "cs_skill_icon_rim")]
+    [DataRow("EncyclopediaHeroPage", "EncyclopediaHeroPageVM", FrontEndImageGroups.Encyclopedia, "ec_panel")]
+    [DataRow("EncyclopediaUnitPage", "EncyclopediaUnitPageVM", FrontEndImageGroups.Encyclopedia, "ec_panel")]
+    [DataRow("EncyclopediaFactionPage", "EncyclopediaFactionPageVM", FrontEndImageGroups.Encyclopedia, "ec_panel")]
+    [DataRow("EncyclopediaClanPage", "EncyclopediaClanPageVM", FrontEndImageGroups.Encyclopedia, "ec_panel")]
     public void BeginLoad_CampaignScreens_UseTheThemedMovieAndKeepNativeFallback(
-        string movie, string viewModel, FrontEndImageGroups expectedGroups)
+        string movie, string viewModel, FrontEndImageGroups expectedGroups, string expectedSprite)
     {
         var swap = _sut.BeginLoad(movie, viewModel);
 
@@ -108,7 +116,7 @@ public class FrontEndMovieServiceTests
         Assert.AreEqual(movie, swap.OriginalName);
         Assert.AreEqual(expectedGroups, swap.Holds);
         Assert.IsTrue(swap.HasVanillaFallback);
-        Assert.IsTrue(_adapter.IsSpriteRegistered("cc_panel_bg"));
+        Assert.IsTrue(_adapter.IsSpriteRegistered(expectedSprite));
     }
 
     [TestMethod]
@@ -134,8 +142,9 @@ public class FrontEndMovieServiceTests
         var swap = _sut.BeginLoad("CareerScreen", "CareerScreenVM");
 
         Assert.AreEqual("CareerScreen", swap!.TargetName);
-        Assert.AreEqual(CharacterCreation | FrontEndImageGroups.FactionArt, swap.Holds);
-        Assert.IsTrue(_adapter.IsSpriteRegistered("cc_panel_bg"), "the chrome group is loaded");
+        Assert.AreEqual(FrontEndImageGroups.CharacterScreen, swap.Holds);
+        Assert.IsTrue(_adapter.IsSpriteRegistered("cs_skill_icon_rim"), "the character screen group is loaded");
+        Assert.IsFalse(_adapter.IsSpriteRegistered("cc_panel_bg"), "character creation panels are not loaded");
         Assert.IsTrue(_adapter.IsSpriteRegistered("fs_bg_default"), "the valley exists before the movie binds it");
         Assert.IsFalse(_adapter.IsSpriteRegistered("fs_bg_gondor"), "faction art loads one image at a time");
         // The Career brushes name the FS fonts, which register with the chrome: the file is re-read after them.
@@ -147,15 +156,33 @@ public class FrontEndMovieServiceTests
     {
         _adapter.AddFile(Path.Combine(_paths.RuntimeSprites, "fs_bg_default.png"));
         var movie = LoadThemed("CharacterDeveloper", "CharacterDeveloperVM");
-        for (var i = 0; i < FrontEndSpriteService.ReleaseDelayTicks; i++)
-            _sprites.Tick(_sut.Tick());
+        _sprites.Tick(_sut.Tick(), FrontEndSpriteService.GroupReleaseDelaySeconds);
         Assert.IsTrue(_adapter.IsSpriteRegistered("fs_bg_default"), "held while the character page is open");
 
         _state.IsMovieReleased(movie).Returns(true);
-        for (var i = 0; i < FrontEndSpriteService.ReleaseDelayTicks; i++)
-            _sprites.Tick(_sut.Tick());
+        _sprites.Tick(_sut.Tick(), FrontEndSpriteService.GroupReleaseDelaySeconds);
 
         Assert.IsFalse(_adapter.IsSpriteRegistered("fs_bg_default"));
+    }
+
+    // #1093: the first opening of the encyclopedia or the character page must not stop the map for a disk read.
+    [DataTestMethod]
+    [DataRow("EncyclopediaHome", "EncyclopediaHomeVM")]
+    [DataRow("EncyclopediaHeroPage", "EncyclopediaHeroPageVM")]
+    [DataRow("CharacterDeveloper", "CharacterDeveloperVM")]
+    [DataRow("CareerScreen", "CareerScreenVM")]
+    public void BeginLoad_ScreensOpenedFromTheMap_LoadNothingWhileTheMapBarLives(string movie, string viewModel)
+    {
+        _adapter.AddFile(Path.Combine(_paths.RuntimeSprites, "fs_bg_default.png"));
+        LoadThemed("MapBar", "MapBarVM");
+        _sprites.Tick(_sut.Tick(), FrontEndSpriteService.GroupReleaseDelaySeconds * 2f);
+        var textures = _adapter.LoadedTextures.Count;
+        var brushes = _adapter.BrushFileLoads.Count;
+
+        Assert.IsNotNull(_sut.BeginLoad(movie, viewModel));
+
+        Assert.AreEqual(textures, _adapter.LoadedTextures.Count);
+        Assert.AreEqual(brushes, _adapter.BrushFileLoads.Count);
     }
 
     [TestMethod]
@@ -164,7 +191,9 @@ public class FrontEndMovieServiceTests
         var swap = _sut.BeginLoad(FrontEndMovieService.FactionScreenMovie, "FactionScreenVM");
 
         Assert.AreEqual(FrontEndMovieService.FactionScreenMovie, swap!.TargetName);
-        Assert.AreEqual(CharacterCreation | FrontEndImageGroups.FactionArt, swap.Holds);
+        Assert.AreEqual(FrontEndImageGroups.FactionScreen | FrontEndImageGroups.FactionArt, swap.Holds);
+        Assert.IsTrue(_adapter.IsSpriteRegistered("fs_fog_far"));
+        Assert.IsFalse(_adapter.IsSpriteRegistered("cc_panel_bg"), "faction screen does not pull in facegen panels");
     }
 
     [TestMethod]
@@ -203,8 +232,9 @@ public class FrontEndMovieServiceTests
         var swap = _sut.BeginLoad("BannerEditor", "BannerEditorVM");
 
         Assert.AreEqual(FrontEndMovieService.BannerEditorMovie, swap!.TargetName);
-        Assert.AreEqual(CharacterCreation, swap.Holds);
+        Assert.AreEqual(FrontEndImageGroups.BannerEditor, swap.Holds);
         Assert.IsTrue(_adapter.IsSpriteRegistered("cc_panel_bg"));
+        Assert.IsTrue(_adapter.IsSpriteRegistered("ec_hero_clan_drape"));
     }
 
     [TestMethod]
@@ -363,7 +393,7 @@ public class FrontEndMovieServiceTests
         LoadThemed("InitialScreen", "InitialMenuVM");
         LoadThemed(FrontEndMovieService.FactionScreenMovie, "FactionScreenVM");
 
-        Assert.AreEqual(FrontEndImageGroups.MainMenu | CharacterCreation | FrontEndImageGroups.FactionArt, _sut.Tick());
+        Assert.AreEqual(FrontEndImageGroups.MainMenu | FrontEndImageGroups.FactionScreen | FrontEndImageGroups.FactionArt, _sut.Tick());
     }
 
     [TestMethod]
@@ -476,8 +506,9 @@ public class FrontEndMovieServiceTests
         // must not depend on the MapBar having loaded the chrome first.
         var swap = _sut.BeginLoad(CampOverlayMovie, CampOverlayViewModel);
 
-        Assert.AreEqual(CharacterCreation, swap!.Holds);
-        Assert.IsTrue(_adapter.IsSpriteRegistered("cc_panel_bg"), "chrome sprites were not registered for the camp icon");
+        Assert.AreEqual(CampaignBar, swap!.Holds);
+        Assert.IsTrue(_adapter.IsSpriteRegistered("cb_backplate"), "campaign bar sprites were not registered for the camp icon");
+        Assert.IsFalse(_adapter.IsSpriteRegistered("cc_panel_bg"), "map bar must not pull in character creation");
     }
 
     [TestMethod]
@@ -487,7 +518,7 @@ public class FrontEndMovieServiceTests
         LoadThemed(CampOverlayMovie, CampOverlayViewModel);
         _state.IsMovieReleased(mapBar).Returns(true);
 
-        Assert.AreEqual(CharacterCreation, _sut.Tick(), "the Camp icon's sprite would be released under it");
+        Assert.AreEqual(CampaignBar, _sut.Tick(), "the Camp icon's sprite would be released under it");
     }
 
     [TestMethod]
@@ -514,8 +545,10 @@ public class FrontEndMovieServiceTests
         var swap = _sut.BeginLoad("ArmyOverlay", "ArmyMenuOverlayVM");
 
         Assert.AreEqual("TAOMArmyOverlay", swap!.TargetName);
-        Assert.AreEqual(CharacterCreation, swap.Holds);
+        Assert.AreEqual(FrontEndImageGroups.CampaignArmy, swap.Holds);
         Assert.IsTrue(swap.HasVanillaFallback);
+        Assert.IsTrue(_adapter.IsSpriteRegistered("cb_army_plate"));
+        Assert.IsFalse(_adapter.IsSpriteRegistered("cc_panel_bg"));
     }
 
     [TestMethod]
@@ -596,5 +629,43 @@ public class FrontEndMovieServiceTests
         _state.IsMovieReleased(handle).Returns(false);
 
         Assert.AreEqual(FrontEndImageGroups.BattleHud, _sut.Tick());
+    }
+
+    // Issue #1093: popups and encyclopedia pages owned by other features take their own image holds.
+
+    [DataTestMethod]
+    [DataRow("TaomEventWindow", "EventWindowVM", FrontEndImageGroups.EventWindow)]
+    [DataRow("RealmsTitleTreePopup", "TitleTreePopupVM", FrontEndImageGroups.RealmsPopups)]
+    [DataRow("RealmsClaimantsPopup", "ClaimantsPopupVM", FrontEndImageGroups.RealmsPopups)]
+    [DataRow("RealmsEncyclopediaTitlePage", "TitleEncyclopediaPageVM", FrontEndImageGroups.Encyclopedia)]
+    public void BeginLoad_OtherFeatureMoviesUsingRuntimeChrome_KeepOwnPrefabAndTakeTheirGroupHold(
+        string movie, string viewModel, FrontEndImageGroups expectedGroup)
+    {
+        var swap = _sut.BeginLoad(movie, viewModel);
+
+        Assert.IsNotNull(swap);
+        Assert.AreEqual(movie, swap!.TargetName);
+        Assert.AreEqual(expectedGroup, swap.Holds);
+        Assert.IsFalse(swap.HasVanillaFallback);
+    }
+
+    [DataTestMethod]
+    [DataRow("TaomEventWindow")]
+    [DataRow("RealmsTitleTreePopup")]
+    [DataRow("RealmsClaimantsPopup")]
+    [DataRow("RealmsEncyclopediaTitlePage")]
+    public void BeginLoad_OtherFeatureMoviesWithAnotherViewModel_AreLeftAlone(string movie)
+    {
+        Assert.IsNull(_sut.BeginLoad(movie, "SomeOtherVM"));
+    }
+
+    [DataTestMethod]
+    [DataRow("LongDefeatHud")]
+    [DataRow("LongDefeatPanel")]
+    public void BeginLoad_LongDefeatMovies_HoldOnlyLongDefeatGroup(string movie)
+    {
+        var swap = _sut.BeginLoad(movie, "LongDefeatHudVM");
+
+        Assert.AreEqual(FrontEndImageGroups.LongDefeat, swap!.Holds);
     }
 }

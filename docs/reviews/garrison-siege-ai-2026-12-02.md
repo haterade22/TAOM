@@ -54,6 +54,8 @@ Each phase ships alone and gets an unattended campaign run before the next.
    bonuses for outnumbered realms.
 
 Numbers in 2 to 4 are Gemini's proposals, checked against the gates they touch, not against a run.
+As built (part 3 of #1688, [garrison-strength](../features/garrison-strength.md)): the wage relief is 45 percent, not 35, and a
+size bonus by the fort's rank (30, 50 and 85 percent) took the place of the `AiGarrisonScale` change.
 
 ## Maintainer answers (2026-12-02)
 

@@ -104,7 +104,7 @@ Generated. One row per castle and town: home realm, tier, production index. The 
 
 | File | Purpose |
 |------|---------|
-| `Main/Features/ArmyTargeting/Ladder/TargetLadderService.cs` | The arithmetic: move, strength, tier, strategic term, score |
+| `Main/Features/ArmyTargeting/Ladder/TargetLadderService.cs` | The arithmetic: move, strength, tier, strategic term, score. `TierOf` returns a fort's `FortTier` for a viewer; `TierMultiplier` turns it into the weight, and [garrison-strength](garrison-strength.md) reads the same rank |
 | `Main/Features/ArmyTargeting/Ladder/TargetScorer.cs` | Asks the engine and applies the ladder; holds the two counters |
 | `Main/Features/ArmyTargeting/Ladder/FortStanding.cs` | Engine reads: geography factor, nearest fort at war, last fort |
 | `Main/Features/ArmyTargeting/Ladder/FortValueProvider.cs` | Reads `fort_values.json` |
@@ -127,6 +127,7 @@ Generated. One row per castle and town: home realm, tier, production index. The 
 - `TargetLadderServiceTests.cs`, `TargetScorerTests.cs`, `FortStandingTests.cs`: the arithmetic with non-finite input, the questions to the engine, the engine reads on bare objects.
 - `LadderConfigValidationTests.cs`, `FortValueProviderTests.cs`, `FortValueShippedTableTests.cs`: validation, and the shipped table (one crown per realm, Edoras before Helm's Deep).
 - `SiegeSituationTests.cs`, `Hooks/BesiegingDistanceScorePatchTests.cs`, `TAOM.Tests/Adapters/MapReachAdapterTests.cs`: besiegers and friends, the travel term after the border rescue, the distance of a fort the realm itself holds.
+- `TAOM.CoopCompat.Tests/TargetScoreBaseDelegateTests.cs`: a patch on the engine's method, such as Coop's, runs through the model's delegate.
 - `tools/tests/test_ladder_sim.py`, `tools/tests/test_generate_fort_values.py`.
 
 ## How to verify in game

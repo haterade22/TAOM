@@ -41,14 +41,18 @@ internal static class CustomBattleScreen_OnInitialize_Patch
             }
             TcbSprites.Prepare(IoC.Resolve<IPathService>().ModuleRootPath);
             var vm = new TcbVM(KingdomBanners());
-            var layer = new GauntletLayer(MovieName, LayerOrder);
+            var layer = new TcbLayer(MovieName, LayerOrder, vm);
             layer.LoadMovie(MovieName, vm);
             layer.InputRestrictions.SetInputRestrictions();
             layer.IsFocusLayer = true;
             __instance.AddLayer(layer);
             ScreenManager.TrySetFocus(layer);
         }
-        catch (Exception e) { CustomBattleMuster.Log("screen not opened, the old one stays: " + e); }
+        catch (Exception e)
+        {
+            TcbSprites.ReleaseAllVisible();
+            CustomBattleMuster.Log("screen not opened, the old one stays: " + e);
+        }
     }
 
     // each army's first banner is its kingdom's (taom_spkingdoms.xml, spkingdoms.xslt); without them, the culture banners
@@ -56,5 +60,21 @@ internal static class CustomBattleScreen_OnInitialize_Patch
     {
         try { return IoC.Resolve<IBannerConfigProvider>().GetCultureKingdomBannerKeys(); }
         catch (Exception e) { CustomBattleMuster.Log("kingdom banners unavailable, the culture banners are used: " + e.Message); return null; }
+    }
+
+    private sealed class TcbLayer : GauntletLayer
+    {
+        private readonly TcbVM _vm;
+
+        public TcbLayer(string categoryId, int localOrder, TcbVM vm) : base(categoryId, localOrder)
+        {
+            _vm = vm;
+        }
+
+        protected override void OnFinalize()
+        {
+            base.OnFinalize();
+            _vm.OnFinalize();
+        }
     }
 }

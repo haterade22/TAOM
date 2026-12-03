@@ -77,6 +77,12 @@ public interface ICulturalFeatsService
     /// <summary>Applies Mordor/Gundabad/Dol Guldur/Isengard/Gondor + Dunland/Rhun/Harad party-size factors.</summary>
     void ApplyPartySizeFeats(ICultureFeatAdapter? culture, ref ExplainedNumber result);
 
+    void ApplyGarrisonLimitFeats(ICultureFeatAdapter? culture, ref ExplainedNumber result);
+
+    void ApplyGarrisonFoodFeats(ICultureFeatAdapter? culture, bool upkeepFree, int garrisonMen, int menPerFood, ref ExplainedNumber result);
+
+    float GarrisonMusterBonus(ICultureFeatAdapter? culture);
+
     // ── VolunteerRespawn ──────────────────────────────────────────────
     /// <summary>Applies Dunland/Gundabad/Dol Guldur/Mordor village volunteer-respawn-rate factors. Called once per notable per daily tick — caller must clamp to [0,1] (probability semantics).</summary>
     void ApplyVolunteerRespawnFeats(ICultureFeatAdapter? culture, ref ExplainedNumber result);

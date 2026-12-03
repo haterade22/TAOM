@@ -25,5 +25,6 @@ public static class ArmyTargetingIoC
         container.Register<TargetLadderService>(Reuse.Singleton);
         container.Register<IFortStanding, FortStanding>(Reuse.Singleton);
         container.Register<ITargetScorer, TargetScorer>(Reuse.Singleton);
+        container.Register<ArmyCapLine>(Reuse.Singleton);
     }
 }

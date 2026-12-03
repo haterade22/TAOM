@@ -6277,6 +6277,22 @@ measurement gave the right gate.
 
 **Source:** [harness-retro-2026-12-02.md](../harness-retro-2026-12-02.md) "Owed items, worked off the same evening"; `tools/test_hooks.sh`, the rows with 30 and 90 claims.
 
+### A score on who won hides a false model: compare what happens inside first (#1678, 2026-12-02)
+
+**Why missed:** The duel calculator's kill margins were off by 13.9 men on recorded battles, against 16.5 for a model that always says "draw", and that was taken as skill. The margin is a ratio of two kill times, so an error that both sides share cancels. The model struck a blow every 1.1 seconds. The records hold the blows and the seconds of every battle, and they show one every 5.9 seconds. Nobody had divided the two. The error did not cancel where one side has something that runs on seconds: the value of a bleed in a duel was four times too low, and a balance decision rested on it.
+
+**Prevent:** Before a model's score on the outcome is read, compare each thing that it simulates with a direct reading of the record: blows a second, damage a landed blow, the stopped share, the hits a shot, how each fight ended. Correct those first, one by one, and never from who won. Then score the outcome. Give the tool a mode that prints the direct readings beside the values in use, so the next change of the game or of the data shows which of them moved.
+
+**Source:** `tools/troop_duel_sim.py --battles`; `docs/features/troop-duel-calculator.md` "The group fight simulator" and "First run"; `docs/features/role-effects.md` "Balance".
+
+### A mode flag that reaches half of a model, and a measure with another effect inside it (#1678, 2026-12-02)
+
+**Why missed:** Two faults of the group fight simulator passed 100 tests and a good score. (1) `--mode campaign` changed the damage and left the morale at the Custom Battle numbers. In a campaign the engine scales every morale change by the battle power of the man who is gone and divides it by the resistance of the man who hears of it; both are 1 in Custom Battle. Every recorded battle is a Custom Battle, so no score could show it, and the tests compared the mode's damage only. (2) The pause before a crossbow shot was read as 1.7 s from battles in which the archers also fought with blades at the end: the seconds of the melee were counted as seconds between shots. The number was plausible, and the score moved little. From the battles with no blow at blades it is 0.3 s.
+
+**Prevent:** For a flag that selects a mode, list every rule of the model and write for each whether the mode changes it, with the engine line; a test then holds one number of each rule in both modes. For a measure, write down what else takes time or damage in the battles it reads, and read it only from battles without that. When too few battles are left, say so in the pair count and do not widen the filter.
+
+**Source:** the `/deep-review` of step 2 (engine and data flow lenses); `tools/troop_duel_sim_model.py` `force` and `battle_power`; `tools/troop_duel_sim_score.py` `hand_to_hand`.
+
 ### An unattended job is proved by the night on which each outside step fails once (2026-12-03)
 
 **Why missed:** The scheduled refresh ran from start to end on a toy repository with real model calls, and 46 tests passed. Five HIGH faults stood in the paths after a failure: a retry that could not commit twice, a stop message that its own publish check refused, a usage limit read as an answer, a closed pull request read as "waits", and a killed run that told nobody. The fakes of `gh`, of the commit check and of the model always succeeded.
@@ -6300,3 +6316,19 @@ measurement gave the right gate.
 **Prevent:** For a new gate, list the files its command opens (an `open` trace of one run does it) and compare them with the trigger list: a file that the checkout holds is read from the checkout, and the install gives only what the repo has no copy of. Add a test that changes one file of each kind in a copy of the checkout and sees the check fail. When a tool reuses a loader, read the loader's docstring for the limit it was written with.
 
 **Source:** [rca-target-ladder-2026-12-02.md](../rca-target-ladder-2026-12-02.md) F1, #1688.
+
+### A gate never asks a person, and its tests use the commands people typed (2026-12-03)
+
+**Why missed:** Two git hooks answered `ask`. In seven days that held sessions 135 times, half of them for more than three minutes and one for nine hours, and every prompt was approved unread. The first version of the replacement then had six holes that lost work, because its tests used the bare form of each command: `reset --hard`, never `reset --hard HEAD 2>&1 | tail -3`.
+
+**Prevent:** A gate makes the harm undoable, or denies with the next step. `tools/test_hooks.sh` 5c2 fails on an `ask`. Before a gate on shell text ships, take the real commands out of the transcripts, run the new gate on each, and compare its whole answer, not only whether it found the call.
+
+**Source:** [rca-git-guard-2026-12-03.md](../rca-git-guard-2026-12-03.md), #1706.
+
+### A gate for a file the engine reads starts from the list of its readers (2026-12-03)
+
+**Why missed:** The check of the campaign map took its demands from two good maps and from the script that repaired ours. It passed a scene without the level that started the job, a place in a group where the engine never looks, and five siege places for an array of four. Every value that the gate knew had a test; the gate did not know these values.
+
+**Prevent:** Before the first rule, list each line of the engine that reads the file: what it looks up, where, and what it does when the thing is absent, one too few, one too many or in another place. An array index wants an exact number, never a minimum. Give the reviewer the good file and ask for the smallest edit that breaks the game and passes the gate.
+
+**Source:** [rca-map-places-gate-2026-12-03.md](../rca-map-places-gate-2026-12-03.md), #1704.

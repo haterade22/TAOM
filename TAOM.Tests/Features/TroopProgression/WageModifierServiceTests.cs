@@ -50,6 +50,35 @@ public class WageModifierServiceTests
     }
 
     [TestMethod]
+    public void ApplyWageModifiers_CostlyGarrisonTrait_Adds15Percent()
+    {
+        var result = new ExplainedNumber(1000f, false);
+        var garrison = new WageFeatInputs(isApplicable: true, costlyGarrisonBonus: 0.15f);
+
+        _sut.ApplyWageModifiers(ref result, garrison, WageFeatInputs.None, 0f, 0f, null);
+
+        Assert.AreEqual(1150f, result.ResultNumber, 0.01f);
+    }
+
+    [TestMethod]
+    public void ApplyWageModifiers_CostlyGarrisonTrait_NotApplicable_LeavesTheBase()
+    {
+        var result = new ExplainedNumber(1000f, false);
+        var garrison = new WageFeatInputs(isApplicable: false, costlyGarrisonBonus: 0.15f);
+
+        _sut.ApplyWageModifiers(ref result, garrison, WageFeatInputs.None, 0f, 0f, null);
+
+        Assert.AreEqual(1000f, result.ResultNumber, 0.01f);
+    }
+
+    [TestMethod]
+    public void WageFeatInputs_TheCostlyBonus_DefaultsToZero()
+    {
+        Assert.AreEqual(0f, new WageFeatInputs(isApplicable: true).CostlyGarrisonBonus, 0f);
+        Assert.AreEqual(0f, WageFeatInputs.None.CostlyGarrisonBonus, 0f);
+    }
+
+    [TestMethod]
     public void ApplyWageModifiers_AllGarrisonFeatsZero_LeavesBaseUnchanged()
     {
         var result = new ExplainedNumber(500f, false);

@@ -34,18 +34,33 @@ loads, and it can only be released once no screen draws it.
 | Kind | Names | Lifetime |
 |---|---|---|
 | Main menu (`MenuChrome`) | `mm_*`, plus the `TAOMMainMenu` brushes | while the themed main menu holds it |
-| Character creation (`Chrome`) | `cc_*` and every other `fs_*` (`fs_minimap_big` included), plus the `TAOMCharCreation` and `TAOMFactionScreen` brushes | while any themed character-creation screen or the faction screen holds it |
+| Screen chrome (`Chrome`) | every other name: `cb_*`, `cc_*`, `co_*`, `cs_*`, `ec_*` and the remaining `fs_*` (`fs_minimap_big` included), in one name list for each screen family (`FrontEndSpriteCatalog.SpritesForGroup`), plus that family's brush files | while a screen of the family holds it, then five more minutes |
 | Faction art (`Art`) | `fs_portrait_*` (the hero cards), `fs_emblem_*`, `fs_territory_*`, `fs_bg_*` (no `fs_reveal_*` files ship) | loaded one image at a time as the faction screen shows it; held with the faction screen |
 | Resident | `ld_*`, the `TAOMLoading` brushes and the three bitmap fonts | the process: the loading window is built once, and the engine cannot remove a font |
 | Skill icons | `gui_skills_icon_*`, registered under vanilla's names from `sprite_overrides.json` | the process |
 
 Each themed movie holds the image groups it draws (`FrontEndImageGroups`): the main menu its own, every
-character-creation stage the shared frame, the faction screen that frame plus its art. A group is
-released 60 ticks after nothing holds it, so moving between stages does not reload it. Loading screens
-are held one at a time, each new one releasing the one before 60 ticks later. Each group's load and
-release writes a `[FactionUI] front-end images loaded:` or `released:` line with its image count and
-size; faction art joins its group one image at a time without a line of its own, and loading paintings
-are not logged.
+character-creation stage the shared frame, the faction screen its frame plus its art, and each campaign,
+battle and popup screen its own family. A group is released 300 seconds after nothing holds it, so a
+screen that the player opens again soon reads no file; the faction art goes after one second. Loading
+screens are held one at a time, each new one releasing the one before 60 ticks later. Each group's load
+and release writes a `[FactionUI] front-end images loaded:` or `released:` line with its image count and its
+size, and `[FactionUI] front-end acquire: N ms, brush files included` gives the whole time of one opening; faction art joins its group one image at a time without a line of
+its own, and loading paintings are not logged.
+
+**One group for each screen family (#1093).** Until 2026-12 every chrome image was one group, which the map
+bar held for the whole campaign: 170 images, 129.7 MiB uncompressed, 26 of which nothing draws.
+
+- The lists overlap. `FrontEndSpriteService` has one table of loaded images;
+  a group has only the names it uses. An image loads once and goes when the last group that has it goes.
+- **The map bar also holds the encyclopedia and the character page** (101 images, 64 MiB together with the bar).
+  Their images load behind the campaign's loading window, so the first opening of either screen on the map
+  reads no file. A map bar that held only its own 33 images (6.4 MiB) would move a read of up to 51 files to the
+  moment the player presses the key.
+- The misty valley (`fs_bg_default`) is faction art by name and also in the character page's list.
+- A new image needs its name in the list of every screen that draws it. `FrontEndMovieSpriteCoverageTests` reads
+  the shipped prefabs and brushes and fails when a movie draws an image or a brush file that its groups do
+  not have, or when a prefab draws one and no movie holds it.
 
 **Emblems.** The top strip draws `fs_emblem_<faction key>` and falls back to `fs_emblem_default` (a
 star) when that file is missing. Each emblem is one flat colour on alpha: cream `#ECE4CE` for the free
@@ -341,7 +356,10 @@ Kysaro's data asks (`TAOM_special_character_requests.md`), as decided on 2026-10
 
 - `TAOM.Tests/Features/FactionUI/FrontEndSpriteServiceTests.cs`: group holds and delayed releases, art,
   resident assets, skill icons, loading pictures, re-registration after the engine rebuilds its tables.
-- `FrontEndMovieServiceTests.cs` (swap table, holds per movie object, missing prefabs),
+- `FrontEndMovieSpriteCoverageTests.cs`: every image and brush file that a themed movie's prefab tree can show is in
+  its groups, read from the shipped files.
+- `FrontEndMovieServiceTests.cs` (swap table, holds per movie object, missing prefabs, the screens that load
+  nothing while the map bar lives),
   `FrontEndSpriteCatalogTests.cs`, `MenuMediaServiceTests.cs`, `LoadingImageServiceTests.cs`,
   `ShimmerSweepTests.cs`, `FrameTimeTests.cs` (a NaN frame time never moves an effect).
 - `FactionPresetServiceTests.cs`: Option A (look at the face generator, identity at finalize), the
@@ -389,8 +407,9 @@ loading view draws them below and above Kysaro's window. See
 In the campaign the resident group stays loaded (the fonts, three 2048x2048 sheets, 48 MB; the
 loading-window frame; the skill icons), plus the loading painting shown last, which stays until the next
 loading screen replaces it (up to 31.6 MB for a 3840x2160 painting; six of the ten are that size).
-Everything else goes 60 ticks after the last themed screen is released; check the
-`[FactionUI] front-end images released` log lines after entering the campaign map.
+On the campaign map the bar holds 101 more images (64 MiB, its own, the encyclopedia's and the character page's).
+Every other group goes five minutes after its last screen closes, the faction art after one second, a loading
+painting 60 ticks after the next one shows; each writes a `[FactionUI] front-end images released` line.
 
 ## Status and owed work
 
@@ -490,8 +509,10 @@ career page and into the game. Owed:
 10. In a non-English language: the labels, the Voice Pitch row and the backstory icons all work. Kysaro's
     three bitmap fonts carry Latin-1 only (199 glyphs each), so Polish, Turkish, Cyrillic and CJK text
     falls back per character to the language's default font: mixed typefaces are expected, blanks are not.
-11. In the campaign: the barber and the clan banner editor are vanilla; `[FactionUI] front-end images
-    released` lines appear; Player Switcher's panel is offered only when the faction screen setting is off.
+11. In the campaign: the barber is vanilla and the clan banner editor is the themed one; a `[FactionUI] front-end images
+    released` line comes about one second after the faction screen closes for its art, and about five minutes after
+    their last use for the main menu and character creation; Player Switcher's panel is offered only when the faction
+    screen setting is off.
 12. Quit to the main menu from the faction screen, then start again with the faction screen off: Player
     Switcher's panel is offered. Start a second campaign without restarting: no pick or takeover carries over.
 13. With the menu video's muting on, open Custom Battle from the main menu: the vanilla theme plays.
@@ -535,6 +556,7 @@ career page and into the game. Owed:
 
 - 2026-11-24 (v2.0.42): the faction screen shows the 3D character for every faction, and a picked hero, lord
   or wanderer replaces it with that character; the painted faction portraits and hero reveals are gone.
+- 2026-12-02: One image group for each screen family; the campaign map holds 101 images (64 MiB) where it held 170 (130 MiB) (#1093).
 
 ## GitHub Issue
 
