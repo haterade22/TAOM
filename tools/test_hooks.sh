@@ -699,7 +699,7 @@ esc_verdict() {  # $1 hook, $2 project dir, $3 command already JSON-escaped: "rc
 for row in "check-commit-subject-version.sh|$REPO|rc=0 deny|cd /x\ngit commit -m \\\"no label here\\\"|cd /x\ngit ${PF_U}0063ommit -m \\\"no label here\\\"" \
            "validate-push.sh|$SANDBOX|rc=2 allow|git push --force origin master|git ${PF_U}0070ush --force origin master" \
            "block-no-verify.sh|$SANDBOX|rc=2 allow|git commit --no-verify -m x|git commit --${PF_U}006eo-verify -m x" \
-           "block-dangerous-git.sh|$GUARD|rc=0 deny|cd .\ngit reset --hard|cd .\n${PF_U}0067it reset --hard" \
+           "block-dangerous-git.sh|$GUARD|rc=0 deny|cd .\ngh repo delete x/y|cd .\n${PF_U}0067h repo delete x/y" \
            "block-broad-git-add.sh|$GUARD|rc=0 deny|git add -A|${PF_U}0067it add -A" \
            "check-graphify-usage.sh|$SANDBOX|rc=0 deny|graphify update x|${PF_U}0067raphify update x"; do
     IFS='|' read -r hook dir want plain escaped <<< "$row"
@@ -1032,7 +1032,7 @@ for name in $PRE_GATES; do
 done
 
 # ---------------------------------------------------------------------------
-# 5c2. The two git gates still refuse a multi-line command. A Claude Bash call often spans
+# 5c2. The two git gates still refuse on a multi-line command. A Claude Bash call often spans
 #      lines, and a reason built by hand-escaping only quotes and backslashes put a raw
 #      newline inside a JSON string: invalid JSON, which the harness treats as allow
 #      (#647 convergence review).
@@ -1040,16 +1040,16 @@ done
 head2 "5c2. the git gates emit valid JSON for a multi-line command, and no gate asks a person"
 for pair in 'block-broad-git-add.sh|git add -A\necho hi' \
             'block-broad-git-add.sh|git add -A\t.' \
-            'block-dangerous-git.sh|git reset --hard\necho hi' \
-            'block-dangerous-git.sh|git checkout -- .\n\tgit status'; do
+            'block-dangerous-git.sh|gh repo delete x/y\necho theirs.txt' \
+            'block-dangerous-git.sh|cd theirs.txt\n\tgh repo delete x/y'; do
     hook="${pair%%|*}"; cmd="${pair#*|}"
     OUT=$(printf '{"tool_name":"Bash","tool_input":{"command":"%s"},"hook_event_name":"PreToolUse"}' "$cmd" \
           | timeout -k 2 30 env CLAUDE_PROJECT_DIR="$GUARD" bash ".claude/hooks/$hook" 2>/dev/null)
     got=$(decision_of "$OUT")
-    if [[ "$got" == deny && "$OUT" == *theirs.txt* ]]; then
-        ok "$hook refuses [$cmd] and names the file"
+    if [[ "$got" == deny && ( "$hook" == block-dangerous-git.sh || "$OUT" == *theirs.txt* ) ]]; then
+        ok "$hook refuses [$cmd]"
     else
-        bad "$hook returned '$got' for [$cmd]; it must emit a valid deny that names theirs.txt: $(printf '%s' "$OUT" | head -c 120)"
+        bad "$hook returned '$got' for [$cmd]; it must emit a valid deny (the add gate names theirs.txt): $(printf '%s' "$OUT" | head -c 120)"
     fi
 done
 # An ask holds the session, and each subagent, until somebody comes: 84 of them in two days (docs/features/git-guard.md).
@@ -2562,22 +2562,22 @@ G7E_ROWS=(
   "block-no-verify.sh|Bash|S|rc=0 allow|git commit -F - <<'EOF' && git log -n 1${NL}fix: it's done${NL}EOF"
   "block-no-verify.sh|Bash|S|rc=0 allow|git commit -m \"\$(echo \"it's\")\" && git log -n 1"
   # block-dangerous-git.sh judges a command that can destroy work
-  "block-dangerous-git.sh|PowerShell|G|rc=0 deny|git reset --hard"
-  "block-dangerous-git.sh|PowerShell|G|rc=0 deny|& git reset --hard HEAD~1"
-  "block-dangerous-git.sh|PowerShell|G|rc=0 deny|GIT clean -fd"
-  "block-dangerous-git.sh|PowerShell|G|rc=0 deny|& 'C:\\Program Files\\Git\\cmd\\git.exe' stash drop"
-  "block-dangerous-git.sh|PowerShell|G|rc=0 deny|if (\$true) { git stash clear }"
-  "block-dangerous-git.sh|PowerShell|G|rc=0 deny|1..1 | ForEach-Object {git checkout -- .}"
-  "block-dangerous-git.sh|PowerShell|G|rc=0 deny|git fetch; git reset --hard origin/feature"
-  "block-dangerous-git.sh|PowerShell|G|rc=0 deny|git fetch && git reset --hard origin/feature"
-  "block-dangerous-git.sh|PowerShell|G|rc=0 deny|git fetch || git clean -f"
-  "block-dangerous-git.sh|PowerShell|G|rc=0 deny|git reset ${BT}${NL}  --hard"
-  "block-dangerous-git.sh|PowerShell|G|rc=0 deny|git -C \"E:\\repos\\x\" reset --hard"
+  "block-dangerous-git.sh|PowerShell|G|rc=0 note|git reset --hard"
+  "block-dangerous-git.sh|PowerShell|G|rc=0 note|& git reset --hard HEAD~1"
+  "block-dangerous-git.sh|PowerShell|G|rc=0 note|GIT clean -fd"
+  "block-dangerous-git.sh|PowerShell|G|rc=0 note|& 'C:\\Program Files\\Git\\cmd\\git.exe' stash drop"
+  "block-dangerous-git.sh|PowerShell|G|rc=0 note|if (\$true) { git stash clear }"
+  "block-dangerous-git.sh|PowerShell|G|rc=0 note|1..1 | ForEach-Object {git checkout -- .}"
+  "block-dangerous-git.sh|PowerShell|G|rc=0 note|git fetch; git reset --hard origin/feature"
+  "block-dangerous-git.sh|PowerShell|G|rc=0 note|git fetch && git reset --hard origin/feature"
+  "block-dangerous-git.sh|PowerShell|G|rc=0 note|git fetch || git clean -f"
+  "block-dangerous-git.sh|PowerShell|G|rc=0 note|git reset ${BT}${NL}  --hard"
+  "block-dangerous-git.sh|PowerShell|G|rc=0 note|git -C \"E:\\repos\\x\" reset --hard"
   "block-dangerous-git.sh|PowerShell|G|rc=0 allow|git restore --staged a.txt"
   "block-dangerous-git.sh|PowerShell|G|rc=0 allow|Write-Output \"git reset --hard\""
   "block-dangerous-git.sh|PowerShell|G|rc=0 allow|git commit -m \"docs: say why git reset --hard is gated\""
-  "block-dangerous-git.sh|Bash|G|rc=0 deny|GIT reset --hard"
-  "block-dangerous-git.sh|Bash|G|rc=0 deny|\"/c/Program Files/Git/cmd/git.exe\" clean -fd"
+  "block-dangerous-git.sh|Bash|G|rc=0 note|GIT reset --hard"
+  "block-dangerous-git.sh|Bash|G|rc=0 note|\"/c/Program Files/Git/cmd/git.exe\" clean -fd"
   # block-broad-git-add.sh judges a command that stages everything
   "block-broad-git-add.sh|PowerShell|G|rc=0 deny|git add -A"
   "block-broad-git-add.sh|PowerShell|G|rc=0 deny|& git add --all"
@@ -2625,53 +2625,53 @@ G7E_ROWS=(
   "check-commit-subject-version.sh|PowerShell|R|rc=0 allow|Write-Output 'docs: $V - piped' | git commit -F -"
   "check-commit-subject-version.sh|PowerShell|R|rc=0 allow|Get-Clipboard | git commit -F -"
   "check-commit-subject-version.sh|PowerShell|R|rc=0 allow|\$msg | git commit -F -"
-  "block-dangerous-git.sh|PowerShell|G|rc=0 deny|\$null = git reset --hard"
-  "block-dangerous-git.sh|PowerShell|G|rc=0 deny|git -C \${env:USERPROFILE}\\repo reset --hard"
-  "block-dangerous-git.sh|PowerShell|G|rc=0 deny|git reset 'HEAD'--hard"
-  "block-dangerous-git.sh|Bash|G|rc=0 deny|GIT_TRACE=0 GIT reset --hard"
-  "block-dangerous-git.sh|Bash|G|rc=0 deny|'git' reset --hard"
+  "block-dangerous-git.sh|PowerShell|G|rc=0 note|\$null = git reset --hard"
+  "block-dangerous-git.sh|PowerShell|G|rc=0 note|git -C \${env:USERPROFILE}\\repo reset --hard"
+  "block-dangerous-git.sh|PowerShell|G|rc=0 note|git reset 'HEAD'--hard"
+  "block-dangerous-git.sh|Bash|G|rc=0 note|GIT_TRACE=0 GIT reset --hard"
+  "block-dangerous-git.sh|Bash|G|rc=0 note|'git' reset --hard"
   "block-broad-git-add.sh|PowerShell|G|rc=0 deny|\$out = git add -A"
   # Convergence of plan 027: ParseInput reads each as an assignment that runs git.
   "check-commit-subject-version.sh|PowerShell|R|rc=0 deny|\$r =git commit -m \"docs: no label\""
   "check-commit-subject-version.sh|PowerShell|R|rc=0 deny|\$x, \$y = git commit -m \"docs: no label\""
-  "block-dangerous-git.sh|PowerShell|G|rc=0 deny|\$null =git reset --hard"
-  "block-dangerous-git.sh|PowerShell|G|rc=0 deny|[int] \$x = git reset --hard"
-  "block-dangerous-git.sh|PowerShell|G|rc=0 deny|\$a.b=git reset --hard"
-  "block-dangerous-git.sh|PowerShell|G|rc=0 deny|\$a[0]=git reset --hard"
+  "block-dangerous-git.sh|PowerShell|G|rc=0 note|\$null =git reset --hard"
+  "block-dangerous-git.sh|PowerShell|G|rc=0 note|[int] \$x = git reset --hard"
+  "block-dangerous-git.sh|PowerShell|G|rc=0 note|\$a.b=git reset --hard"
+  "block-dangerous-git.sh|PowerShell|G|rc=0 note|\$a[0]=git reset --hard"
   # ECC re-review 2026-09-29: forms that destroy work or its recovery net, and one safe form
-  "block-dangerous-git.sh|Bash|G|rc=0 deny|git switch --discard-changes main"
-  "block-dangerous-git.sh|Bash|G|rc=0 deny|git switch -f main"
-  "block-dangerous-git.sh|Bash|G|rc=0 deny|git switch --force main"
-  "block-dangerous-git.sh|PowerShell|G|rc=0 deny|git -C \"E:\\repos\\x\" switch --discard-changes main"
-  "block-dangerous-git.sh|Bash|G|rc=0 deny|git worktree remove --force ../taom-x"
-  "block-dangerous-git.sh|Bash|G|rc=0 deny|git worktree remove ../taom-x -f"
-  "block-dangerous-git.sh|PowerShell|G|rc=0 deny|GIT worktree remove --force ..\\taom-x"
-  "block-dangerous-git.sh|Bash|G|rc=0 deny|git reflog expire --expire=now --all"
-  "block-dangerous-git.sh|Bash|G|rc=0 deny|git reflog delete HEAD@{1}"
-  "block-dangerous-git.sh|Bash|G|rc=0 deny|git update-ref -d refs/heads/x"
-  "block-dangerous-git.sh|Bash|G|rc=0 deny|printf 'delete refs/heads/x\\n' | git update-ref --stdin"
-  "block-dangerous-git.sh|Bash|G|rc=0 deny|git update-ref refs/heads/x 0000000000000000000000000000000000000000"
+  "block-dangerous-git.sh|Bash|G|rc=0 note|git switch --discard-changes main"
+  "block-dangerous-git.sh|Bash|G|rc=0 note|git switch -f main"
+  "block-dangerous-git.sh|Bash|G|rc=0 note|git switch --force main"
+  "block-dangerous-git.sh|PowerShell|G|rc=0 note|git -C \"E:\\repos\\x\" switch --discard-changes main"
+  "block-dangerous-git.sh|Bash|G|rc=0 note|git worktree remove --force ../taom-x"
+  "block-dangerous-git.sh|Bash|G|rc=0 note|git worktree remove ../taom-x -f"
+  "block-dangerous-git.sh|PowerShell|G|rc=0 note|GIT worktree remove --force ..\\taom-x"
+  "block-dangerous-git.sh|Bash|G|rc=0 note|git reflog expire --expire=now --all"
+  "block-dangerous-git.sh|Bash|G|rc=0 note|git reflog delete HEAD@{1}"
+  "block-dangerous-git.sh|Bash|G|rc=0 note|git update-ref -d refs/heads/x"
+  "block-dangerous-git.sh|Bash|G|rc=0 note|printf 'delete refs/heads/x\\n' | git update-ref --stdin"
+  "block-dangerous-git.sh|Bash|G|rc=0 note|git update-ref refs/heads/x 0000000000000000000000000000000000000000"
   # git takes an unambiguous long-option prefix (#689 for push): --del is --delete, --forc --force
-  "block-dangerous-git.sh|Bash|G|rc=0 deny|git branch --del --forc x"
-  "block-dangerous-git.sh|Bash|G|rc=0 deny|git switch --disc main"
-  "block-dangerous-git.sh|Bash|G|rc=0 deny|git worktree remove --forc ../taom-x"
-  "block-dangerous-git.sh|Bash|G|rc=0 deny|git restore --staged --work a.txt"
+  "block-dangerous-git.sh|Bash|G|rc=0 note|git branch --del --forc x"
+  "block-dangerous-git.sh|Bash|G|rc=0 note|git switch --disc main"
+  "block-dangerous-git.sh|Bash|G|rc=0 note|git worktree remove --forc ../taom-x"
+  "block-dangerous-git.sh|Bash|G|rc=0 note|git restore --staged --work a.txt"
   # The original cases of the rewritten branch and restore arms, pinned (deep review 2026-09-29)
-  "block-dangerous-git.sh|Bash|G|rc=0 deny|git branch -D x"
-  "block-dangerous-git.sh|Bash|G|rc=0 deny|git branch --delete --force x"
-  "block-dangerous-git.sh|Bash|G|rc=0 deny|git restore a.txt"
-  "block-dangerous-git.sh|Bash|G|rc=0 deny|git restore --staged --worktree a.txt"
-  "block-dangerous-git.sh|Bash|G|rc=0 deny|git restore -W a.txt"
+  "block-dangerous-git.sh|Bash|G|rc=0 note|git branch -D x"
+  "block-dangerous-git.sh|Bash|G|rc=0 note|git branch --delete --force x"
+  "block-dangerous-git.sh|Bash|G|rc=0 note|git restore a.txt"
+  "block-dangerous-git.sh|Bash|G|rc=0 note|git restore --staged --worktree a.txt"
+  "block-dangerous-git.sh|Bash|G|rc=0 note|git restore -W a.txt"
   # -s takes its tree glued on: the S in -sSTABLE is part of the tree name, not --staged
-  "block-dangerous-git.sh|Bash|G|rc=0 deny|git restore -sSTABLE a.txt"
-  "block-dangerous-git.sh|Bash|G|rc=0 deny|git restore --source=HEAD~1 a.txt"
+  "block-dangerous-git.sh|Bash|G|rc=0 note|git restore -sSTABLE a.txt"
+  "block-dangerous-git.sh|Bash|G|rc=0 note|git restore --source=HEAD~1 a.txt"
   "block-dangerous-git.sh|Bash|G|rc=0 allow|git restore -sHEAD --staged a.txt"
   "block-dangerous-git.sh|Bash|G|rc=0 allow|git branch --list 'feat/*'"
-  "block-dangerous-git.sh|Bash|G|rc=0 deny|git branch -d -f x"
-  "block-dangerous-git.sh|Bash|G|rc=0 deny|git branch -df x"
-  "block-dangerous-git.sh|Bash|G|rc=0 deny|git branch -fd x"
-  "block-dangerous-git.sh|Bash|G|rc=0 deny|git branch --delete -f x"
-  "block-dangerous-git.sh|Bash|G|rc=0 deny|git restore -SW a.txt"
+  "block-dangerous-git.sh|Bash|G|rc=0 note|git branch -d -f x"
+  "block-dangerous-git.sh|Bash|G|rc=0 note|git branch -df x"
+  "block-dangerous-git.sh|Bash|G|rc=0 note|git branch -fd x"
+  "block-dangerous-git.sh|Bash|G|rc=0 note|git branch --delete -f x"
+  "block-dangerous-git.sh|Bash|G|rc=0 note|git restore -SW a.txt"
   "block-dangerous-git.sh|Bash|G|rc=0 allow|git restore -S a.txt"
   "block-dangerous-git.sh|Bash|G|rc=0 allow|git switch main"
   "block-dangerous-git.sh|Bash|G|rc=0 allow|git switch -c feat/new"
@@ -2683,22 +2683,22 @@ G7E_ROWS=(
   "block-dangerous-git.sh|Bash|G|rc=0 allow|git branch -f x HEAD~1"
   "block-dangerous-git.sh|Bash|G|rc=0 allow|git commit -m \"docs: why switch -f and reflog expire are gated\""
   # #985: the command is found past wrapper words and shell grammar, and the split is quote-aware
-  "block-dangerous-git.sh|Bash|G|rc=0 deny|timeout 60 git reset --hard"
-  "block-dangerous-git.sh|Bash|G|rc=0 deny|timeout -k 5 60 git reset --hard"
-  "block-dangerous-git.sh|Bash|G|rc=0 deny|command git clean -fd"
-  "block-dangerous-git.sh|Bash|G|rc=0 deny|env git reset --hard"
-  "block-dangerous-git.sh|Bash|G|rc=0 deny|time git reset --hard"
-  "block-dangerous-git.sh|Bash|G|rc=0 deny|nice -n 5 git reset --hard"
-  "block-dangerous-git.sh|Bash|G|rc=0 deny|xargs git checkout --"
-  "block-dangerous-git.sh|Bash|G|rc=0 deny|{ git reset --hard; }"
-  "block-dangerous-git.sh|Bash|G|rc=0 deny|(git reset --hard)"
-  "block-dangerous-git.sh|Bash|G|rc=0 deny|! git reset --hard"
-  "block-dangerous-git.sh|Bash|G|rc=0 deny|if true; then git reset --hard; fi"
-  "block-dangerous-git.sh|Bash|G|rc=0 deny|for f in a; do git clean -fd; done"
-  "block-dangerous-git.sh|Bash|G|rc=0 deny|cd X && timeout -k 5 60 git reset --hard"
-  "block-dangerous-git.sh|Bash|G|rc=0 deny|X=1 timeout 60 GIT reset --hard"
-  "block-dangerous-git.sh|Bash|G|rc=0 deny|git -c \"a;b\" reset --hard"
-  "block-dangerous-git.sh|Bash|G|rc=0 deny|bash <<'EOF'${NL}git reset --hard${NL}EOF"
+  "block-dangerous-git.sh|Bash|G|rc=0 note|timeout 60 git reset --hard"
+  "block-dangerous-git.sh|Bash|G|rc=0 note|timeout -k 5 60 git reset --hard"
+  "block-dangerous-git.sh|Bash|G|rc=0 note|command git clean -fd"
+  "block-dangerous-git.sh|Bash|G|rc=0 note|env git reset --hard"
+  "block-dangerous-git.sh|Bash|G|rc=0 note|time git reset --hard"
+  "block-dangerous-git.sh|Bash|G|rc=0 note|nice -n 5 git reset --hard"
+  "block-dangerous-git.sh|Bash|G|rc=0 note|xargs git checkout --"
+  "block-dangerous-git.sh|Bash|G|rc=0 note|{ git reset --hard; }"
+  "block-dangerous-git.sh|Bash|G|rc=0 note|(git reset --hard)"
+  "block-dangerous-git.sh|Bash|G|rc=0 note|! git reset --hard"
+  "block-dangerous-git.sh|Bash|G|rc=0 note|if true; then git reset --hard; fi"
+  "block-dangerous-git.sh|Bash|G|rc=0 note|for f in a; do git clean -fd; done"
+  "block-dangerous-git.sh|Bash|G|rc=0 note|cd X && timeout -k 5 60 git reset --hard"
+  "block-dangerous-git.sh|Bash|G|rc=0 note|X=1 timeout 60 GIT reset --hard"
+  "block-dangerous-git.sh|Bash|G|rc=0 note|git -c \"a;b\" reset --hard"
+  "block-dangerous-git.sh|Bash|G|rc=0 note|bash <<'EOF'${NL}git reset --hard${NL}EOF"
   "block-dangerous-git.sh|Bash|G|rc=0 allow|timeout 60 git status"
   "block-dangerous-git.sh|Bash|G|rc=0 allow|echo \"timeout 60 git reset --hard\""
   "block-dangerous-git.sh|Bash|G|rc=0 allow|git commit -m \"time git reset --hard\""
@@ -2708,17 +2708,17 @@ G7E_ROWS=(
   # The confirm gates also run the quote-blind split, so nothing the old sed split caught goes unasked
   # (lesson #947); the guard then reads the call exactly, and text inside a message runs.
   "block-dangerous-git.sh|Bash|G|rc=0 allow|git commit -m \"a | git reset --hard\""
-  "block-dangerous-git.sh|Bash|G|rc=0 deny|bash -c \"cd x && git reset --hard\""
-  "block-dangerous-git.sh|Bash|G|rc=0 deny|sh -c 'git status; git clean -fd'"
-  "block-dangerous-git.sh|Bash|G|rc=0 deny|cat <<'EOF' > f.txt${NL}don't${NL}EOF${NL}git reset --hard"
+  "block-dangerous-git.sh|Bash|G|rc=0 note|bash -c \"cd x && git reset --hard\""
+  "block-dangerous-git.sh|Bash|G|rc=0 note|sh -c 'git status; git clean -fd'"
+  "block-dangerous-git.sh|Bash|G|rc=0 note|cat <<'EOF' > f.txt${NL}don't${NL}EOF${NL}git reset --hard"
   # Round 3: the blind cut is the old sed cut (no lone &), a closing paren is no part of the last word,
   # a short bundle holding c is -c, and a long-option prefix or a bundled value letter is still an option
-  "block-dangerous-git.sh|Bash|G|rc=0 deny|echo don't; git -C \"E:/R&D\" reset --hard"
-  "block-dangerous-git.sh|Bash|G|rc=0 deny|(git checkout .)"
-  "block-dangerous-git.sh|Bash|G|rc=0 deny|bash -c -- 'git reset --hard'"
-  "block-dangerous-git.sh|Bash|G|rc=0 deny|timeout --k 5 60 git reset --hard"
-  "block-dangerous-git.sh|Bash|G|rc=0 deny|env -iC sub git reset --hard"
-  "block-dangerous-git.sh|Bash|G|rc=0 deny|env -S 'git reset --hard'"
+  "block-dangerous-git.sh|Bash|G|rc=0 note|echo don't; git -C \"E:/R&D\" reset --hard"
+  "block-dangerous-git.sh|Bash|G|rc=0 note|(git checkout .)"
+  "block-dangerous-git.sh|Bash|G|rc=0 note|bash -c -- 'git reset --hard'"
+  "block-dangerous-git.sh|Bash|G|rc=0 note|timeout --k 5 60 git reset --hard"
+  "block-dangerous-git.sh|Bash|G|rc=0 note|env -iC sub git reset --hard"
+  "block-dangerous-git.sh|Bash|G|rc=0 note|env -S 'git reset --hard'"
   "block-dangerous-git.sh|Bash|G|rc=0 allow|env -S 'git status'"
   "block-broad-git-add.sh|Bash|G|rc=0 deny|(git add -A)"
   "block-broad-git-add.sh|Bash|G|rc=0 deny|(git add .)"
@@ -2730,7 +2730,7 @@ G7E_ROWS=(
   "block-dangerous-git.sh|Bash|G|rc=0 allow|cmd /c git reset --hard"
   "block-dangerous-git.sh|PowerShell|G|rc=0 allow|cmd /c git reset --hard"
   "block-dangerous-git.sh|PowerShell|G|rc=0 allow|timeout 60 git reset --hard"
-  "block-dangerous-git.sh|PowerShell|G|rc=0 deny|Measure-Command { git reset --hard }"
+  "block-dangerous-git.sh|PowerShell|G|rc=0 note|Measure-Command { git reset --hard }"
   "block-broad-git-add.sh|Bash|G|rc=0 deny|timeout 30 git add -A"
   "block-broad-git-add.sh|Bash|G|rc=0 deny|{ git add -A; }"
   "block-broad-git-add.sh|Bash|G|rc=0 allow|timeout 30 git add a.txt"
@@ -2746,8 +2746,8 @@ for entry in "${G7E_ROWS[@]}"; do
     dirkey="${rest%%|*}"; rest="${rest#*|}"
     want="${rest%%|*}"; cmd="${rest#*|}"
     dir=$SANDBOX; [[ "$dirkey" == R ]] && dir=$REPO
-    # G: the shared checkout with a change. The guard gets no time, so `deny` says that the gate and the guard both
-    # recognize the call; tools/tests/test_gitguard.py holds what the guard does with it.
+    # G: the shared checkout with a change. The danger guard gets no time, so its `note` (no undo point) says that it
+    # recognized the call; tools/tests/test_gitguard.py holds what it saves.
     [[ "$dirkey" == G ]] && dir=$GUARD
     got=$(TAOM_GUARD_SECONDS=$([[ "$hook" == block-dangerous-git.sh ]] && echo 0) g7e_verdict "$hook" "$tool" "$dir" "$cmd")
     shown="${cmd//$'\n'/\\n}"
@@ -2868,39 +2868,35 @@ fi
 NOREADER="$SANDBOX/noreader"
 mkdir -p "$NOREADER"
 cp .claude/hooks/*.sh "$NOREADER/"
-out=$(pre_payload Bash "git reset --hard" \
-    | timeout -k 2 30 env CLAUDE_PROJECT_DIR="$SANDBOX" bash "$NOREADER/block-dangerous-git.sh" 2>"$SANDBOX/noreader.err")
-if [[ "$(decision_of "$out")" == deny ]] && grep -q '_shellwords.py failed' "$SANDBOX/noreader.err"; then
-    ok "block-dangerous-git without _shellwords.py refuses, and says the reader failed"
-else
-    bad "block-dangerous-git without _shellwords.py answered '$(decision_of "$out")' (expected deny plus the stderr note)"
-fi
-# #985: the `commands` mode failing leaves the sed split of the same gates, which still reads a
-# bare git after `&&`.
-# shellcheck disable=SC2043  # one hook today; the loop keeps the shape of its siblings
-for hook in block-dangerous-git.sh; do
-    out=$(pre_payload Bash "cd x && git reset --hard" \
-        | timeout -k 2 30 env CLAUDE_PROJECT_DIR="$SANDBOX" bash "$NOREADER/$hook" 2>/dev/null)
-    if [[ "$(decision_of "$out")" == deny ]]; then
-        ok "$hook without _shellwords.py refuses a bare git after &&, through the sed fallback"
-    else
-        bad "$hook without _shellwords.py answered '$(decision_of "$out")' to a bare git after && (expected deny)"
-    fi
+for row in "gh repo delete x/y|deny" "git reset --hard|allow"; do
+    out=$(pre_payload Bash "${row%%|*}" \
+        | timeout -k 2 30 env CLAUDE_PROJECT_DIR="$SANDBOX" bash "$NOREADER/block-dangerous-git.sh" 2>/dev/null)
+    [[ "$(decision_of "$out")" == "${row##*|}" ]] \
+        && ok "block-dangerous-git without its guard answers ${row##*|} to: ${row%%|*}" \
+        || bad "block-dangerous-git without its guard answered '$(decision_of "$out")' to: ${row%%|*} (expected ${row##*|})"
 done
-# V2 (#985 round 5): a reader that hangs is cut off inside the gate and the sed split answers, never a
-# pass. A stand-in Python answers the probe and every other mode and sleeps in `commands`.
-SLOWPY="$SANDBOX/slowpy.sh"
-printf '#!/usr/bin/env bash\ncase "$*" in\n  *taompy*) printf taompy ;;\n  *"commands"*) sleep 30 ;;\n  *) exec "%s" "$@" ;;\nesac\n' "$HPY" > "$SLOWPY"
-chmod +x "$SLOWPY"
-S=$(date +%s%N)
-out=$(pre_payload Bash "cd x && git reset --hard" \
-    | timeout -k 2 40 env TAOM_PYBIN="$SLOWPY" TAOM_READER_TIMEOUT=1 CLAUDE_PROJECT_DIR="$SANDBOX" TAOM_GUARD_SECONDS=0 bash "$REPO/.claude/hooks/block-dangerous-git.sh" 2>"$SANDBOX/slowpy.err")
-MS=$(( ($(date +%s%N) - S) / 1000000 ))
-if [[ "$(decision_of "$out")" == deny && $MS -lt 15000 ]] && grep -q 'commands timed out' "$SANDBOX/slowpy.err"; then
-    ok "block-dangerous-git still refuses when the segment reader hangs (${MS}ms), through the sed fallback"
+# #985: the `commands` mode failing leaves the sed split, which still reads a bare git after `&&`.
+out=$(pre_payload Bash "cd . && git add -A" \
+    | timeout -k 2 30 env CLAUDE_PROJECT_DIR="$GUARD" bash "$NOREADER/block-broad-git-add.sh" 2>"$SANDBOX/noreader.err")
+if [[ "$(decision_of "$out")" == allow ]] && grep -q '_shellwords.py' "$SANDBOX/noreader.err"; then
+    ok "block-broad-git-add without _shellwords.py lets an add run, and says that the reader failed"
 else
-    bad "block-dangerous-git answered '$(decision_of "$out")' in ${MS}ms when the segment reader hung (expected deny plus the stderr note)"
+    bad "block-broad-git-add without _shellwords.py answered '$(decision_of "$out")' (expected allow plus the stderr note)"
 fi
+# V2 (#985 round 5): a guard that hangs is cut off inside the gate, and the plain spelling is still refused. A stand-in
+# Python answers the probe and sleeps in the guard and in `commands`.
+SLOWPY="$SANDBOX/slowpy.sh"
+printf '#!/usr/bin/env bash\ncase "$*" in\n  *taompy*) printf taompy ;;\n  *"commands"* | *_gitguard*) sleep 30 ;;\n  *) exec "%s" "$@" ;;\nesac\n' "$HPY" > "$SLOWPY"
+chmod +x "$SLOWPY"
+for row in "cd x && gh repo delete x/y|deny" "cd x && git reset --hard|allow"; do
+    S=$(date +%s%N)
+    out=$(pre_payload Bash "${row%%|*}" \
+        | timeout -k 2 40 env TAOM_PYBIN="$SLOWPY" TAOM_READER_TIMEOUT=2 CLAUDE_PROJECT_DIR="$SANDBOX" bash "$REPO/.claude/hooks/block-dangerous-git.sh" 2>/dev/null)
+    MS=$(( ($(date +%s%N) - S) / 1000000 ))
+    [[ "$(decision_of "$out")" == "${row##*|}" && $MS -lt 15000 ]] \
+        && ok "block-dangerous-git with a hanging guard answers ${row##*|} in ${MS}ms to: ${row%%|*}" \
+        || bad "block-dangerous-git with a hanging guard answered '$(decision_of "$out")' in ${MS}ms to: ${row%%|*} (expected ${row##*|})"
+done
 rm -rf "$MVR_DIR"; mkdir -p "$MVR_DIR"
 pre_payload Bash "dotnet test TAOM.Tests" | sed 's/"PreToolUse"/"PostToolUse"/' \
     | timeout -k 2 40 env TAOM_PYBIN="$SLOWPY" TAOM_READER_TIMEOUT=1 CLAUDE_PROJECT_DIR="$MVR_DIR" bash "$REPO/.claude/hooks/mark-verification-run.sh" >/dev/null 2>&1
@@ -3281,7 +3277,7 @@ d = json.load(open(".claude/settings.json", encoding="utf-8"))
 print(next((h.get("timeout", 600) for g in d["hooks"].get(sys.argv[1], []) for h in g["hooks"]
             if h["command"].endswith(sys.argv[2])), 0))' "$1" "$2" | tr -d '\r'
 }
-# One row: $1 hook, $2 event, $3 project dir, $4 payload file, $5 expected (rc2, deny, allow or mark),
+# One row: $1 hook, $2 event, $3 project dir, $4 payload file, $5 expected (rc2, deny, note, allow or mark),
 # $6 label. The hook runs from the repo, and a mark row reads its marker in the project dir.
 hw_row() {
     local reg out rc ms s got answered
@@ -3294,7 +3290,7 @@ hw_row() {
         ms=$(( ($(date +%s%N) - s) / 1000000 ))
         case $5 in
             rc2)   got="rc=$rc"; [[ $rc == 2 ]] ;;
-            deny)  got=$(decision_of "$out"); [[ $got == deny ]] ;;
+            deny | note) got=$(decision_of "$out"); [[ $got == "$5" ]] ;;
             allow) got="rc=$rc $(decision_of "$out")"; [[ $got == "rc=0 allow" ]] ;;
             mark)  got="rc=$rc, marker $([[ -f "$3/.claude/logs/.verification-ran" ]] && echo set || echo unset)"
                    [[ $got == *"marker set" ]] ;;
@@ -3316,14 +3312,14 @@ mkdir -p "$SANDBOX/hw-proj"
 for row in "validate-push.sh|push|Bash|65536|rc2" "validate-push.sh|push|Bash|65600|rc2" \
            "validate-push.sh|push|Bash|65663|rc2" "validate-push.sh|push|PowerShell|65536|rc2" \
            "validate-push.sh|push|PowerShell|65600|rc2" "validate-push.sh|push|PowerShell|65663|rc2" \
-           "block-dangerous-git.sh|reset|Bash|65548|deny" "block-dangerous-git.sh|reset|PowerShell|65548|deny" \
+           "block-dangerous-git.sh|reset|Bash|65548|note" "block-dangerous-git.sh|reset|PowerShell|65548|note" \
            "block-broad-git-add.sh|addall|Bash|65548|deny" "block-broad-git-add.sh|addall|PowerShell|65548|deny" \
            "mark-verification-run.sh|test|Bash|65548|mark" "mark-verification-run.sh|test|PowerShell|65548|mark"; do
     IFS='|' read -r hook kind tool len want <<< "$row"
     event=PreToolUse; [[ $want == mark ]] && event=PostToolUse
     hw_payload "$kind" "$tool" "$len"
     unit="${len}-character $kind command"; [[ $kind == push ]] && unit="${len}-byte payload holding a $kind"
-    proj="$SANDBOX/hw-proj"; [[ $want == deny ]] && proj=$GUARD
+    proj="$SANDBOX/hw-proj"; [[ $want == deny || $want == note ]] && proj=$GUARD
     hw_row "$hook" "$event" "$proj" "$SANDBOX/hw.json" "$want" "$hook [$tool] on a $unit"
 done
 # The staged list: names indexed without files (git needs only the empty blob), sized so

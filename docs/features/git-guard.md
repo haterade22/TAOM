@@ -2,46 +2,59 @@
 
 ## Overview
 
-Two Claude Code hooks watch for git calls that throw work away or stage everything. They no longer stop a session with an approval prompt. Before a call that discards work, the guard saves an undo point and lets the call run. Where it cannot save, or where the change may belong to another session, it refuses and tells Claude what to do instead. This is tooling: it changes nothing in the game.
+No hook of this repository asks a person, and almost none stops a git command. `block-dangerous-git.sh` refuses one thing: a command that deletes the GitHub repository. Every other git command runs. Before one that discards work, the guard saves an undo point when it can. A second, small part answers the prompts that Claude Code itself would show in bypass mode, so a session can work the whole night with nobody there. This is tooling: it changes nothing in the game.
 
 ## Why This Exists
 
-- **Before:** `block-dangerous-git.sh` and `block-broad-git-add.sh` answered `ask`. Such an answer opens a prompt even in bypass mode, and the session, or the subagent, stands still until a person comes.
-- **Measured on 2026-12-03,** from the transcripts of seven days: 149 such answers, 135 of them from these two hooks, 84 on the last two days alone. Half of the waits were longer than three minutes, the longest about nine hours. The maintainer approved every one without reading it, so the prompt protected nothing.
-- **The reason in the old text** was "TAOM has no undo for it". An undo costs 0.04 to 0.2 s, so the guard makes one.
+- **Before:** two hooks answered `ask` on git calls that delete or stage much. Such an answer opens a prompt even in bypass mode, and the session, or the subagent, stands still until a person comes.
+- **Measured on 2026-12-03,** from the transcripts of seven days: 149 such answers, 135 of them from these two hooks. In the night to that day four sessions stood still until 08:01, 29 hours together.
+- **The maintainer's rule, 2026-12-03:** sessions delete work all the time in a cleanup, and he approved every prompt unread. So only the deletion of the GitHub repository is refused, and nothing interrupts a session that runs at night.
 
 ## Architecture
 
 ### Design Challenge
 
-One command can hold many git calls in several repositories, behind `cd`, `-C`, a variable, `xargs` or `bash -c`, and the same words can be plain text in a message or in a script that goes into a file. The hook runs once, before the whole command.
+One command can hold many git calls in several repositories, behind `cd`, `-C`, a variable, `xargs` or `bash -c`, and the same words can be plain text in a message or in a script that goes into a file. The hook runs once, before the whole command. Claude Code has prompts of its own, which a hook can answer, the one before `rm -rf /` included.
 
 ### Solution Approach
 
-- **Detection stays in Bash.** The two hooks find a possible call as before (`_shellwords.py commands --blind`), and over-report on purpose. Each verb that can discard work reaches the guard; the old patterns decide only when the guard cannot answer.
-- **`_gitguard.py` answers.** It reads every git call with its folder (`_shellwords.git_invocations`), fills in variables that the command sets once to a plain path, drops redirections, and judges each call. It also reads what `eval`, `cmd`, `pwsh`, `sudo`, `xargs`, a `bash <<EOF` and a `"$( )"` run; there it knows no folder, so it refuses.
-- **The undo point** is a commit that no ref names: the work tree with untracked files as its tree, HEAD as first parent, the staged state as second parent when it differs, and for a deleted branch or stash each tip as a further parent. It is built in a copy of the index, so the real index and the files do not change. One line for each goes to `taom-undo.log` in the repository's `.git` folder.
-- **No ref,** because `git log --all` would show the points, and `tools/merge_live_file.py` searches that log for a merge base. Git keeps an unreachable new commit, and all that it reaches, for two weeks (`gc.pruneExpire`).
+**`block-dangerous-git.sh` and `_gitguard.py danger`**
 
 | Call | Answer |
 |---|---|
-| `checkout` of paths (with or without `--`), `checkout -f`, `restore` of the work tree, `rm -f`, `switch -f`, `reset --hard`, `clean -f` | undo point, then it runs. In a shared checkout with changes it is refused, unless a `checkout`, `restore` or `rm` names single files. A switch of the branch is no discard |
-| `worktree remove --force`, `clean -ff` | undo point, then it runs. Refused when the tree holds another repository |
+| `gh repo delete`, or a DELETE on `repos/<owner>/<name>` itself through `gh api`, `curl` or PowerShell | refused, also inside `eval`, `sudo`, `bash -c` or `pwsh` |
+| `checkout` of paths, `checkout -f`, `restore`, `rm -f`, `switch -f`, `reset --hard`, `clean`, `worktree remove --force` | undo point of that work tree, then it runs |
 | `branch -D`, `update-ref -d`, `stash drop`, `stash clear` | undo point with the tips of all branches or stashes and their names, then it runs |
-| `clean -x`, `reflog expire`, `reflog delete`, `update-ref --stdin`, `git prune`, `gc --prune=`, `repack -ad` | refused: no undo point can hold what they delete, and some delete the undo points |
-| `add -A`, `add -u`, `add .`, `commit -a` | runs, with the list of paths beside the result. Refused in a shared checkout with changes |
-| a discarding call whose folder cannot be known (a loop variable, `xargs`, `cd -`, `cd a \|\| cd b`, a function, `--git-dir`) | refused: name the folder literally |
-| only text that names such a call | runs |
+| `reflog expire`, `prune`, `gc --prune=`, `repack -ad` | it runs, with a note that no undo point holds what it deletes |
+| a call whose folder cannot be read (a loop, `xargs`, a variable) | undo point of the session's folder, a note, then it runs |
 
-A checkout is **shared** when it is the main work tree of the project's repository, or of any repository with linked worktrees.
+An undo point that cannot be made (more than 200 MB, a locked file, no time) is a note beside the result and stops nothing.
 
-### The other gates
+**The undo point** is a commit that no ref names: the work tree with untracked files as its tree, HEAD as first parent, the staged state as second parent when it differs, and each tip of a deleted branch or stash as a further parent. It is built in a copy of the index, so the real index and the files do not change. It costs 0.04 to 0.2 s. One line for each goes to `taom-undo.log` in the repository's `.git` folder. It has no ref, because `git log --all` would show the points, and `tools/merge_live_file.py` searches that log for a merge base. Git keeps an unreachable new commit, and all that it reaches, for two weeks (`gc.pruneExpire`).
 
-No hook of this repository answers `ask` any more (`tools/test_hooks.sh` 5c2). `validate-push.sh` and `check-graphify-usage.sh` refuse what they cannot judge in time. The commit gates that run out of time let the commit go with a note, because `.githooks/pre-commit` runs the same checks at the commit.
+**`block-broad-git-add.sh` and `_gitguard.py add`:** a broad `git add` or `commit -a` runs, with the list of paths beside the result. Only in a shared checkout with changes it is refused, and the reason names the files, so that Claude stages its own by name. A checkout is shared when it is the main work tree of the project's repository, or of any repository with linked worktrees.
+
+**The other gates.** `validate-push.sh` and `check-graphify-usage.sh` refuse what they cannot judge in time. The commit gates that run out of time let the commit go with a note, because `.githooks/pre-commit` runs the same checks at the commit. `tools/test_hooks.sh` 5c2 fails when a hook answers `ask`.
+
+### Claude Code's own prompts
+
+In bypass mode Claude Code still asks about a few shell commands that it cannot check. `tools/permission_answer.py` is a `PermissionRequest` hook in the maintainer's own `~/.claude/settings.json`, so it serves every repository of the machine:
+
+```json
+"hooks": {"PermissionRequest": [{"matcher": "Bash|PowerShell|Monitor", "hooks": [
+  {"type": "command", "command": "\"C:/Python314/python.exe\" \"E:/repos/TAOM/tools/permission_answer.py\"", "timeout": 20}]}]}
+```
+
+- It answers in `bypassPermissions` mode only. In every other mode the prompt shows as before.
+- A command that Claude Code could not check goes on at once.
+- A deletion is refused at once, with the advice to name a deeper path. Claude Code asks about a deletion in this mode only when it hits a drive, the home folder, a folder at the top of a drive, or a path that it cannot read. A hook can approve even that (tested on 2026-12-03 with version 2.1.334), and nothing brings a drive back, so this one answer is never "go on".
+- It does not see the `ask` of another hook. A repository whose hooks ask still stands still.
+
+The same file sets `"askUserQuestionTimeout": "10m"`: a question that nobody answers goes on after ten minutes. `permissions.denyInsteadOfPrompting` was considered and left out: it also removes the question and plan tools from every session, by day too.
 
 ## Configuration
 
-None. `TAOM_GUARD_SECONDS=0` is a test switch that makes the danger gate refuse each call it recognizes.
+None in the repository. `TAOM_GUARD_SECONDS=0` and `TAOM_READER_TIMEOUT` are test switches.
 
 ## Getting work back
 
@@ -56,23 +69,23 @@ git stash store <hash>                                      # a dropped stash ba
 
 ## Known limits
 
-- Ignored files are not saved. A plain `git worktree remove` deletes them too, and no gate ever held that.
-- Text that the same command writes before its own `git checkout --` is in no undo point: the hook runs before the whole command. The old prompt did not protect it either.
-- A session that starts in a linked worktree runs the hooks of that worktree, so it keeps the prompts until its branch has this change.
-- Claude Code has safety prompts of its own, for example for an `rm` with a variable. No hook removes those.
-- A git call inside a script file is not seen, as before.
+- Ignored files are not saved, and neither are repositories inside the work tree.
+- Text that the same command writes before its own `git checkout --` is in no undo point: the hook runs before the whole command.
+- A session that starts in a linked worktree runs the hooks of that worktree, so it keeps the old prompts until its branch has this change.
+- A git call inside a script file is not seen.
 
 ## Key Files
 
 | File | Purpose |
 |------|---------|
 | `.claude/hooks/_gitguard.py` | The answers and the undo point |
-| `.claude/hooks/block-dangerous-git.sh`, `.claude/hooks/block-broad-git-add.sh` | Find the calls and ask the guard |
+| `.claude/hooks/block-dangerous-git.sh`, `.claude/hooks/block-broad-git-add.sh` | Start the guard for the calls that concern it |
 | `.claude/hooks/_shellwords.py` | Reads Bash and PowerShell text |
+| `tools/permission_answer.py` | The answer to Claude Code's own prompts in bypass mode |
 
 ## Testing
 
-`python -m unittest tools.tests.test_gitguard` runs every row of the table on real scratch repositories: each kind of file comes back, the real index stays as it was, garbage collection keeps a point and the old branch under it. `bash tools/test_hooks.sh` pins that the gates and the guard recognize each spelling, sections 4d, 5c2, 7b, 7e and 7h.
+`python -m unittest tools.tests.test_gitguard tools.tests.test_permission_answer` runs each row on real scratch repositories: each kind of file comes back, the real index stays as it was, garbage collection keeps a point and the old branch under it, each spelling of a repository deletion is refused and each other deletion runs. `bash tools/test_hooks.sh` pins that each spelling is recognized, sections 4d, 5c2, 7b, 7e and 7h.
 
 ## How to verify in game
 

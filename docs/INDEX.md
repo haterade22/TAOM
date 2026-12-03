@@ -419,7 +419,7 @@ Other standards: [ADR-001 XML config](adrs/001-xml-config.md), [ADR-003 No `#reg
 ## AI / process guidance
 
 - [reference/rules-catalog.md](reference/rules-catalog.md) — full `.claude/rules/` catalog (rule → scope → content, always-load vs path-scoped); CLAUDE.md keeps only the load-convention note
-- [features/git-guard.md](features/git-guard.md): the undo point that the git hooks save before a call that discards work, what they refuse, and how to get a file, branch or stash back
+- [features/git-guard.md](features/git-guard.md): the undo point that the git hooks save before a call that discards work, the one command they refuse, the answer to Claude Code's own prompts at night, and how to get a file, branch or stash back
 - [features/commit-gates.md](features/commit-gates.md): the `.githooks/` gates that judge every commit (message, doc budgets, ModuleData), what each reads, and their known limits
 - [context-budget-baseline.md](context-budget-baseline.md): the 2026-08-05 measurement of what loads eagerly into a session, and how `tools/context_budget_scan.sh` counts it
 - [reference/external-mod-couplings.md](reference/external-mod-couplings.md): the TAOM members other mods (Armory_TAOM, RealmUI, CampaignProbe, VanillaTuning_TAOM) patch or read by name; check it before renaming or moving one

@@ -144,11 +144,12 @@ class UndoPointTests(Case):
         self.assertAllowed("git clean -fd", cwd=fresh)
         self.assertEqual(self.saved("first.txt", fresh), "one")
 
-    def test_too_much_to_save_is_refused_and_so_is_a_failure(self):
+    def test_a_point_that_cannot_be_made_stops_nothing_and_says_so(self):
         self.write(self.wt, "big.bin", "x" * 3000)
         with mock.patch.object(gg, "MAX_BYTES", 2000):
-            self.assertDenied("git reset --hard", "too much for an undo point")
-        self.assertDenied("git reset --hard", "no undo point could be made", seconds="0")
+            self.assertIn("No undo point", self.assertAllowed("git reset --hard"))
+        self.assertIn("No undo point: time ran out", self.assertAllowed("git reset --hard", seconds="0"))
+        self.assertEqual(self.assertAllowed("git status && git branch --list", seconds="0"), "")
 
     def test_a_rename_in_the_work_tree_hides_no_other_file(self):
         self.write(self.wt, "abc", "one\ntwo\nthree\nfour\n")
@@ -160,7 +161,7 @@ class UndoPointTests(Case):
         self.assertAllowed("git reset --hard")
         self.assertEqual((self.saved("a.txt"), self.saved("new")), ("mine", "one\ntwo\nthree\nfour"))
 
-    def test_the_reason_names_the_file_that_git_cannot_read(self):
+    def test_the_note_names_the_file_that_git_cannot_read(self):
         self.write(self.wt, "locked.bin", "x\n")
         real = gg.Git.run
 
@@ -169,7 +170,7 @@ class UndoPointTests(Case):
                 return 128, "", "error: open(\"locked.bin\"): Permission denied | fatal: adding files failed"
             return real(git, top, *args, **more)
         with mock.patch.object(gg.Git, "run", run):
-            self.assertDenied("git checkout -- a.txt", "locked.bin")
+            self.assertIn("locked.bin", self.assertAllowed("git checkout -- a.txt"))
 
     def test_one_command_makes_one_point_for_one_tree(self):
         self.write(self.wt, "a.txt", "mine\n")
@@ -210,8 +211,9 @@ class WhichRepositoryTests(Case):
                     self.assertAllowed(command, cwd=self.other)
                 self.assertEqual(self.saved("a.txt"), command)
 
-    def test_a_folder_that_cannot_be_known_is_refused(self):
+    def test_a_folder_that_cannot_be_known_saves_the_folder_of_the_session_and_says_so(self):
         w = self.wt.as_posix()
+        self.write(self.other, "a.txt", "mine\n")
         for command in ("git -C $W reset --hard", f"W={w}; W=/x; git -C $W reset --hard", f"for W in {w}; do git -C $W reset --hard; done",
                         "T=$(mktemp -d); cd $T; git reset --hard", "git -C $(pwd) checkout -- a.txt", "cd -; git reset --hard", "cd; git reset --hard",
                         f"git --git-dir={w}/.git --work-tree={w} reset --hard", f"GIT_DIR={w}/.git git reset --hard", f"echo {w} | xargs git worktree remove --force",
@@ -220,7 +222,10 @@ class WhichRepositoryTests(Case):
                         f"sudo git -C {w} reset --hard", f"echo \"$(cd {w}; git reset --hard)\"", f"cd /x 2>/dev/null || cd {w}; git reset --hard",
                         "f() { git reset --hard; }; cd /x; f", f"W={w}; W+=/b; git -C $W reset --hard"):
             with self.subTest(command=command):
-                self.assertDenied(command, "cannot tell in which repository")
+                before = len(self.log(self.other))
+                self.assertIn("could not be read", self.assertAllowed(command, cwd=self.other))
+                self.assertEqual(len(self.log(self.other)), before + 1)
+        self.assertEqual(self.saved("a.txt", self.other), "mine")
 
     def test_a_branch_switch_is_no_discard_and_a_path_without_dashes_is(self):
         self.write(self.wt, "a.txt", "mine\n")
@@ -281,7 +286,7 @@ class WhichRepositoryTests(Case):
     def test_powershell_folders_that_cannot_be_known(self):
         for command in ("Set-Location (Join-Path a b); git reset --hard", "$env:GIT_DIR = 'E:/x/.git'; git reset --hard", "Push-Location; git reset --hard"):
             with self.subTest(command=command):
-                self.assertDenied(command, "cannot tell in which repository", tool="PowerShell")
+                self.assertIn("could not be read", self.assertAllowed(command, tool="PowerShell"))
 
     def test_text_that_only_names_a_call_is_allowed(self):
         for command in ("git commit -m 'why git reset --hard is gated'", "cat > x.sh <<'EOF'\ngit reset --hard\ngit branch -D x\nEOF", "echo 'git clean -fdx'"):
@@ -307,31 +312,44 @@ class WhichRepositoryTests(Case):
                 self.assertEqual(gg.classify(command.split()[1:])[0], None)
 
 
-class SharedCheckoutTests(Case):
-    def test_a_wide_discard_is_refused_and_named_files_are_saved(self):
-        self.write(self.main, "a.txt", "theirs\n")
-        self.write(self.main, "b.txt", "mine\n")
-        for command in ("git reset --hard", "git checkout -- .", "git checkout .", "git restore .", "git clean -fd", "git checkout -- $(git diff --name-only)", "git checkout -- '*.txt'", "git checkout -- {a,b}.txt",
+class NothingIsRefusedTests(Case):
+    """The maintainer's rule of 2026-12-03: every git call runs, in a shared checkout too. The work is in the undo point."""
+
+    def test_a_discard_in_a_shared_checkout_runs_and_is_saved(self):
+        for command in ("git reset --hard", "git checkout -- .", "git checkout .", "git restore .", "git clean -fd", "git checkout -- $(git diff --name-only)", "git checkout -- '*.txt'",
                         "git reset --hard HEAD", "git reset --hard trunk", "git reset --hard 2>&1 | tail -3", "git reset --hard >/dev/null", "git switch -f trunk",
-                        "git clean -fd 2>/dev/null", "git clean -fd -e keep.txt", "git clean -fd -enode_modules", "git checkout -f", "git stash -u && git stash drop"):
+                        "git clean -fd 2>/dev/null", "git clean -fd -e keep.txt", "git clean -fd -enode_modules", "git checkout -f", "git stash -u && git stash drop",
+                        "git checkout b.txt 2>&1 | tail -1", "git restore b.txt >/dev/null", "git stash drop"):
             with self.subTest(command=command):
-                self.assertIn("a.txt, b.txt", self.assertDenied(command, "shared checkout", cwd=self.main))
-        for command in ("git checkout -- b.txt", "git checkout b.txt 2>&1 | tail -1", "git restore b.txt >/dev/null", "git stash drop"):
-            with self.subTest(command=command):
+                self.write(self.main, "b.txt", command + "\n")
                 before = len(self.log())
                 self.assertAllowed(command, cwd=self.main)
                 self.assertEqual(len(self.log()), before + 1)
-                self.assertEqual(self.saved("b.txt"), "mine")
+                self.assertEqual(self.saved("b.txt"), command)
 
-    def test_a_clean_shared_checkout_is_free(self):
-        self.assertAllowed("git reset --hard && git add -A", cwd=self.main)
-        self.assertAllowed("git add -A", cwd=self.main, mode="add")
+    def test_a_clean_shared_checkout_leaves_no_point(self):
+        self.assertEqual(self.assertAllowed("git reset --hard && git clean -fd", cwd=self.main), "")
+        self.assertEqual(self.ask("git add -A", cwd=self.main, mode="add"), ("allow", ""))
+        self.assertEqual(self.log(), [])
 
-    def test_another_repository_is_shared_only_with_linked_worktrees(self):
-        self.write(self.other, "a.txt", "x\n")
-        self.assertAllowed("git reset --hard", cwd=self.other)
-        self.git(self.other, "worktree", "add", "-q", str(self.root / "other2"), "-b", "two")
-        self.assertDenied("git reset --hard", "shared checkout", cwd=self.other)
+
+class RepositoryDeletionTests(Case):
+    def test_each_spelling_is_refused(self):
+        for command in ("gh repo delete owner/name --yes", "gh repo delete", "/usr/bin/gh.exe repo delete x/y", "GH_TOKEN=x gh repo delete x/y", "cd x && gh repo delete x/y",
+                        "eval 'gh repo delete x/y'", "pwsh -Command \"gh repo delete x/y\"", "sudo gh repo delete x/y", "bash -c 'gh repo delete x/y'",
+                        "gh api -X DELETE repos/owner/name", "gh api --method DELETE /repos/{owner}/{repo}", "gh api -XDELETE repos/o/n", "gh api --method=delete repos/o/n/",
+                        "curl -X DELETE -H 'Authorization: x' https://api.github.com/repos/o/n"):
+            with self.subTest(command=command):
+                self.assertDenied(command, "only the maintainer")
+                self.assertDenied(command, "only the maintainer", seconds="0")
+        self.assertDenied("Invoke-RestMethod -Method Delete -Uri 'https://api.github.com/repos/o/n'", "only the maintainer", tool="PowerShell")
+
+    def test_every_other_deletion_runs(self):
+        for command in ("gh repo view", "gh release delete v1 --yes", "gh api -X DELETE repos/o/n/git/refs/heads/x", "gh api repos/o/n", "gh issue delete 5", "gh run delete 7",
+                        "git push origin --delete x", "rm -rf E:/repos/taom-x", "git commit -m 'never run gh repo delete'", "echo 'gh repo delete x/y'",
+                        "cat > x.md <<'EOF'\ngh repo delete x/y\nEOF", "curl -X DELETE https://api.github.com/repos/o/n/issues/5/labels"):
+            with self.subTest(command=command):
+                self.assertEqual(self.ask(command)[0], "allow")
 
 
 class RefTests(Case):
@@ -363,15 +381,17 @@ class RefTests(Case):
         self.assertAllowed("git worktree remove --force wt", cwd=self.main)
         self.assertEqual(self.saved("d.txt"), "loose")
 
-    def test_a_clean_that_takes_nested_repositories(self):
+    def test_a_clean_that_takes_nested_repositories_names_them(self):
         inner = self.wt / "inner"
         inner.mkdir()
         self.git(inner, "init", "-q")
         self.write(inner, "x.txt", "x\n")
-        self.assertDenied("git clean -ffd", "other repositories")
-        self.assertDenied("git clean -fd --force", "other repositories")
         self.write(self.wt, "a.txt", "mine\n")
-        self.assertAllowed("git clean -fd")
+        for command in ("git clean -ffd", "git clean -fd --force", f"git worktree remove --force {self.wt.as_posix()}"):
+            with self.subTest(command=command):
+                self.assertIn("leaves out the repositories inside: inner", self.assertAllowed(command))
+                self.assertEqual(self.saved("a.txt"), "mine")
+        self.assertNotIn("leaves out", self.assertAllowed("git reset --hard"))
 
     def test_a_removed_worktree_keeps_its_files_and_its_detached_commit(self):
         self.git(self.wt, "checkout", "-q", "--detach")
@@ -388,16 +408,6 @@ class RefTests(Case):
         self.assertAllowed(f"git worktree remove {self.wt.as_posix()} -f", cwd=self.main)
         self.assertEqual(self.saved("d.txt"), "loose")
 
-    def test_a_worktree_that_holds_a_repository_is_refused_and_a_reset_beside_one_is_not(self):
-        inner = self.wt / "inner"
-        inner.mkdir()
-        self.git(inner, "init", "-q")
-        self.write(inner, "x.txt", "x\n")
-        self.write(self.wt, "a.txt", "mine\n")
-        self.assertDenied(f"git worktree remove --force {self.wt.as_posix()}", "other repositories", cwd=self.main)
-        self.assertAllowed("git reset --hard")
-        self.assertEqual(self.saved("a.txt"), "mine")
-
     def test_a_dropped_stash_comes_back(self):
         self.write(self.wt, "a.txt", "stashed\n")
         self.git(self.wt, "stash")
@@ -413,11 +423,13 @@ class RefTests(Case):
         head = self.git(self.main, "rev-parse", "HEAD")
         self.assertIn(f"{head} refs/notes/mine", self.git(self.main, "show", "-s", "--format=%B", self.undo()))
 
-    def test_what_no_undo_point_can_hold_is_refused(self):
+    def test_what_no_undo_point_can_hold_runs_with_a_note(self):
+        self.write(self.wt, "a.txt", "mine\n")
         for command in ("git clean -fdx", "git clean -xf", "git clean -X --force", "git reflog expire --all", "git reflog delete HEAD@{1}", "git prune",
                         "git gc --prune=now", "git repack -ad", "git update-ref --stdin"):
             with self.subTest(command=command):
-                self.assertDenied(command, "no undo point can hold")
+                self.assertIn("are in no undo point", self.assertAllowed(command))
+                self.assertEqual(self.saved("a.txt"), "mine")
 
 
 class BroadAddTests(Case):

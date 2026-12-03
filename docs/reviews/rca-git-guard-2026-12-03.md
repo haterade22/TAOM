@@ -1,7 +1,8 @@
 # RCA: the git guard, #1706 (2026-12-03)
 
-**Summary.** The two git hooks answered `ask` and held unattended sessions. The change gives them an undo point or a refusal instead
-([git-guard.md](../features/git-guard.md)). An architect attacked the plan before the build, and the Tooling lens read the built code. The
+**Summary.** The two git hooks answered `ask` and held unattended sessions. The change gives them an undo point
+([git-guard.md](../features/git-guard.md)). The first design also refused calls in a shared checkout and calls whose folder could not be
+read. The maintainer cut that on the same day: only the deletion of the GitHub repository is refused, every other git call runs. An architect attacked the plan before the build, and the Tooling lens read the built code. The
 plan review gave ten corrections. The code review found six HIGH faults in the first version, each with a run that lost work. All were fixed
 before the first commit.
 
@@ -34,6 +35,8 @@ existed until somebody asked.
 | 6 | HIGH | `clean -ffd` deletes nested repositories, which the undo point leaves out | A limit applied to one verb only | Tooling | The refusal named `worktree` | It covers `clean` with two `f` |
 | 7 | MEDIUM | A rename in the work tree could make an undo point that held nothing | A parse of half a field | Tooling | `status -z` puts the old path in the next field for either column | Both columns are read, with a test |
 
+Findings 1 and 5 are about refusals that no longer exist. Their reading stays, because it now decides what the undo point holds.
+
 ## Root cause pattern
 
 Five of the seven are one fault: **the tests used the shortest form of each command, and people do not.** The recorded commands were at hand. I
@@ -49,3 +52,5 @@ old branch tips) were all real, and each has a test.
 - `docs/reviews/lessons/build-tooling-workflow.md`: one entry of 2026-12-03.
 - `tools/test_hooks.sh` 5c2 fails when any hook answers `ask`.
 - `tools/tests/test_gitguard.py`: 45 tests on real repositories, with the forms people use.
+- `tools/permission_answer.py` with its test: Claude Code's own prompts. The probe for it showed that a hook can approve even `rm -rf /`, so it
+  refuses each deletion that Claude Code asks about.

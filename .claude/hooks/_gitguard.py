@@ -1,14 +1,13 @@
-"""The answer of block-dangerous-git.sh and block-broad-git-add.sh, which no longer ask a person.
+"""The answer of block-dangerous-git.sh and block-broad-git-add.sh (docs/features/git-guard.md).
 
 Usage: <python> _gitguard.py danger|add <seconds left> < the hook payload (JSON)
 
-Each hook finds in Bash that a command may hold a gated git call, and this file answers for it: `{}` or a note beside the
-tool result (the command runs), or a deny whose reason Claude reads. An `ask` stood a whole session still until somebody
-came, and the maintainer approved every one unread (docs/features/git-guard.md).
+It prints `{}`, a note beside the tool result, or a deny whose reason Claude reads. Never an `ask`: that stood whole nights
+still, and every one was approved unread.
 
-danger: before a call that discards work it saves an undo point, a commit that no ref names, then lets the call run. Git
-keeps such a commit, and all that it reaches, for two weeks. It denies where it cannot save, cannot tell which repository
-is meant, or where the checkout is shared and its changes may be another session's.
+danger: the maintainer's rule of 2026-12-03 is that only the deletion of the GitHub repository is refused. Every git call runs.
+Before one that discards work this file saves an undo point when it can, a commit that no ref names. Git keeps such a commit,
+and all that it reaches, for two weeks. A point that cannot be made is a note and stops nothing.
 add: it denies a broad `git add` or `commit -a` only in a shared checkout with changes, and names the paths elsewhere.
 """
 import collections
@@ -45,15 +44,21 @@ LOST_CD = re.compile(r"(?im)(?:^|[;&|({\s])(?:cd|chdir|sl|set-location|pushd|pus
 OTHER_REPO = re.compile(r"\bGIT_(?:DIR|WORK_TREE|COMMON_DIR)'?\s*=")
 QUOTED = re.compile(r'"((?:[^"\\]|\\.)*)"')
 SUBSTITUTION = re.compile(r"\$\(([^()]*)\)|`([^`]*)`")
-MAKES_STASH = re.compile(r"\bstash\b(?!\s+(?:list|show|pop|apply|drop|clear|branch)\b)")
+REPOSITORY = re.compile(r"(?:https://api\.github\.com)?/?repos/[^/\s]+/[^/\s?]+/?", re.I)
+CLIENTS = {"gh", "curl", "invoke-restmethod", "invoke-webrequest", "irm", "iwr"}
+CLIENT = re.compile(r"(?is)(?<![\w.-])(?:gh|curl|invoke-restmethod|invoke-webrequest|irm|iwr)(?:\.exe)?\s.*")
 
 
 class Failed(Exception):
     """git itself failed; the text is its message."""
 
 
+class Unsaved(Exception):
+    """There is no undo point; the text says why."""
+
+
 class Refuse(Exception):
-    """The command must not run as it is; the text tells Claude why and what to do."""
+    """The command must not run; the text tells Claude why and what to do."""
 
 
 class Git:
@@ -311,17 +316,15 @@ def write_commit(git, top, tree, parents, message):
 
 
 def undo_point(git, top, what, command, tips=(), always=False):
-    """Save the work tree, the index and the given [(hash, name)] as one commit. Returns its hash, or None when there is nothing to save."""
+    """Save the work tree, the index and the given [(hash, name)] as one commit: (its hash, the repositories inside that it leaves out), or
+    (None, []) when there is nothing to save."""
     rows = git.changes(top)
     if not rows and not tips and not always:
-        return None
+        return None, []
     nested = [p for _, p in rows if p.endswith("/") or os.path.exists(os.path.join(top, p, ".git"))]
-    if nested and what in ("worktree", "wipe"):
-        raise Refuse(f"{top} holds other repositories ({', '.join(nested[:3])}), whose files an undo point cannot hold. Move them out first, or "
-                     "delete by name what you mean.")
     size = sum(os.path.getsize(os.path.join(top, p)) for _, p in rows if os.path.isfile(os.path.join(top, p)))
     if size > MAX_BYTES:
-        raise Refuse(f"{top} holds {size // 1048576} MB of changed and untracked files, too much for an undo point. Commit them, or move or delete them by name first.")
+        raise Unsaved(f"{size // 1048576} MB of changed and untracked files are too much")
     code, head, _ = git.run(top, "rev-parse", "--verify", "--quiet", "HEAD")
     head = head if code == 0 else None
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
@@ -341,11 +344,7 @@ def undo_point(git, top, what, command, tips=(), always=False):
     stamp = datetime.datetime.now().astimezone().isoformat(timespec="seconds")
     with open(os.path.join(git.common(top), LOG), "a", encoding="utf-8", errors="replace") as log:
         log.write(f"{stamp} {commit} {what} {top} | {' '.join(command.split())[:160]}\n")
-    return commit
-
-
-def only_named_files(folder, operands):
-    return bool(operands) and all(not re.search(r"[$`*?\[{]|^:", p) and not os.path.isdir(sw.join_dir(folder, p)) for p in operands)
+    return commit, nested if what in ("worktree", "wipe", "ignored") else []
 
 
 def listed(rows):
@@ -365,77 +364,89 @@ def linked_worktree(git, top, folder, name):
     return git.top(path) if path and os.path.isdir(path) else None
 
 
-def judge_danger(git, calls, unplaced, command, cwd, tool):
-    """The notes for Claude. Raises Refuse."""
-    notes, done = [], {}
+def deletes_repository(cmd, tool):
+    """Whether the command deletes a repository on GitHub: `gh repo delete`, or a DELETE on repos/<owner>/<name> itself."""
+    lines = sw.commands(cmd, tool).split("\n")
+    for line in lines:
+        try:
+            words = shlex.split(line)
+        except ValueError:
+            words = line.split()
+        if not words:
+            continue
+        name = re.split(r"[/\\]", words[0])[-1].lower().removesuffix(".exe")
+        if name in sw.SCRIPT_RUNNERS | sw.ARGV_RUNNERS and len(lines) < 1000:
+            script = CLIENT.search(" ".join(words[1:]))           # what eval, cmd, pwsh or sudo runs, from the client on
+            lines += [x for x in sw.commands(script.group(0), "Bash").split("\n") if x] if script else []
+        low = [w.lower() for w in words]
+        if name == "gh" and [w for w in low[1:] if not w.startswith("-")][:2] == ["repo", "delete"]:
+            return True
+        method = any(w in ("-xdelete", "--method=delete", "--request=delete") for w in low) or any(
+            a in ("-x", "--method", "--request", "-method") and b == "delete" for a, b in zip(low, low[1:]))
+        if name in CLIENTS and method and any(REPOSITORY.fullmatch(w) for w in words[1:]):
+            return True
+    return False
+
+
+def save_first(git, calls, unplaced, command, cwd, tool):
+    """Undo points for the calls that discard work, and the notes about them. It stops nothing."""
+    notes, done = [], set()
+    here = git.top(cwd) if cwd and os.path.isdir(cwd) else None
 
     def save(top, what, **more):
         if not more and top in done:
             return                               # one point holds the tree for every call of this command
-        commit = undo_point(git, top, what, command, **more)
-        done[top] = commit
+        done.add(top)
+        try:
+            commit, left = undo_point(git, top, what, command, **more)
+        except (Unsaved, Failed, OSError, subprocess.SubprocessError) as ex:
+            notes.append(f"No undo point for {top} ({what}): {ex or type(ex).__name__}.")
+            return
         if commit:
-            notes.append(f"Undo point {commit[:12]} saved for {top} before this command ran ({what}).")
+            notes.append(f"Undo point {commit[:12]} saved for {top} before this command ran ({what})."
+                         + (f" It leaves out the repositories inside: {', '.join(left[:5])}." if left else ""))
 
-    gated = [c for c in calls if c[0] not in ADDS]
-    if unplaced - ADDS - {"pick"} or any(folder is None for kind, _, folder in gated if kind != "pick"):
-        raise Refuse("it holds a git call that discards work, and the hook cannot tell in which repository. Run that call by itself with a literal "
-                     "folder: git -C <path> ..., no loop, no xargs, no function, no variable that the same command does not set to a plain path.")
-    for kind, operands, folder in gated:
-        if kind == "ignored":
-            raise Refuse("it deletes what no undo point can hold (ignored files, reflogs or unreachable commits, the undo points among them). Delete "
-                         "the files you mean by name; for the rest, ask the maintainer to run it.")
-        if folder is None:
+    for kind, operands, folder in [c for c in calls if c[0] not in ADDS] + [(k, [], None) for k in sorted(unplaced - ADDS - {"pick"})]:
+        if kind == "pick" and folder is None:
             continue                             # a checkout without --, most often of a branch, in a folder nobody can name
-        top, certain = git.top(folder) if os.path.isdir(folder) else None, True
+        top = git.top(folder) if folder and os.path.isdir(folder) else None
         if top is None:
-            # This command may make the folder, or its cd may fail, and git then runs in the payload's folder.
-            folder, certain = cwd, False
-            top = git.top(cwd) if cwd and os.path.isdir(cwd) else None
-            if top is None:
-                continue
+            # A loop, xargs, a variable, a folder that this command makes, or a cd that may fail: git may run in the session's folder.
+            if folder is None:
+                notes.append("The folder of a git call that discards work could not be read, so only the session's folder is saved.")
+            if here:
+                save(here, kind)
+            continue
         if kind == "pick":
             if git.run(top, "rev-parse", "--verify", "--quiet", operands[0] + "^{commit}")[0] == 0:
                 operands = operands[1:]
-            if not operands:
-                continue                         # a branch: git refuses the switch when it would lose a change
-            kind = "discard"
-        rows = git.changes(top) if kind in ("discard", "wipe", "stash") else []
-        if rows and certain and (kind != "stash" or MAKES_STASH.search(command)) and git.shared(top) \
-                and not (kind == "discard" and only_named_files(folder, operands)):
-            raise Refuse(f"{top} is a shared checkout, and its {len(rows)} uncommitted change(s) may belong to another session: {listed(rows)}. "
-                         "Name the files that are yours: git checkout -- <file> <file>.")
-        if kind in ("discard", "wipe"):
-            save(top, kind)
+            if operands:                         # else a branch: git refuses the switch when it would lose a change
+                save(top, "discard")
         elif kind == "worktree":
             for name in operands:
-                if re.search(r"[$`*?]", name):
-                    raise Refuse("name the worktree with a literal path.")
-                target = linked_worktree(git, top, folder, name)
+                target = linked_worktree(git, top, folder, name) if not re.search(r"[$`*?]", name) else None
                 if target:
                     save(target, kind, always=True)
-        else:
+        elif kind in ("refs", "stash"):
             wanted = ["refs/heads", "refs/remotes"] + [o for o in operands if o.startswith("refs/")]
             found = git.out(top, "stash", "list", "--format=%H commit %gd") if kind == "stash" else \
                 git.out(top, "for-each-ref", "--format=%(objectname) %(objecttype) %(refname)", *wanted)
             tips = [(h, name) for h, what, name in (line.split(" ", 2) for line in found.splitlines()) if what == "commit"]
             save(top, kind, tips=tips)
-    if not gated and cwd and os.path.isdir(cwd) and set(kinds_in(sw.commands(command, tool, blind=True).split("\n"))) - ADDS - {"pick"}:
-        # Only text: a message, or a script that goes into a file. The undo point costs little and must not refuse here.
-        try:
-            top = git.top(cwd)
-            if top:
-                undo_point(git, top, "text", command)
-        except (Refuse, Failed, OSError, subprocess.SubprocessError):
-            pass
+        else:
+            save(top, kind)
+            if kind == "ignored":
+                notes.append("Ignored files, reflogs and unreachable commits are in no undo point.")
     if notes:
-        notes.append("It holds tracked changes, staged content and untracked files, not ignored ones, for about two weeks. One file back: "
+        notes.append("An undo point holds tracked changes, staged content and untracked files, not ignored ones, for about two weeks. One file back: "
                      "git checkout <undo point> -- <path>. Branches and stashes: git show -s <undo point> lists each hash with its name. "
                      f"All of them: {LOG} in the repository's .git folder.")
+    elif here and not calls and set(kinds_in(sw.commands(command, tool, blind=True).split("\n"))) - ADDS - {"pick"}:
+        undo_point(git, here, "text", command)   # only text: a message, or a script that goes into a file and may run next
     return notes
 
 
-def judge_add(git, calls, unplaced, command, cwd):
+def judge_add(git, calls, unplaced, command, cwd, _tool):
     if re.search(r"\bGIT_INDEX_FILE=", command):
         return []                                # a private index: nobody else's staging is touched
     notes = []
@@ -464,19 +475,20 @@ def main(argv):
     raw = sys.stdin.buffer.read().decode("utf-8", "replace")
     tool, command = sw.read_payload(raw) or ("", "")
     cwd = sw.read_cwd(raw) or os.environ.get("CLAUDE_PROJECT_DIR") or ""
-    git, answer = Git(seconds), {}
+    git, answer, gated = Git(seconds), {}, False
     try:
+        if mode == "danger" and deletes_repository(command, tool):
+            raise Refuse("it deletes a repository on GitHub, which only the maintainer does, by hand. Go on with other work and name it in your report.")
         calls, unplaced = read_calls(command, tool, cwd)
-        notes = judge_danger(git, calls, unplaced, command, cwd, tool) if mode == "danger" else judge_add(git, calls, unplaced, command, cwd)
+        gated = bool({kind for kind, _, _ in calls} | unplaced)
+        notes = (save_first if mode == "danger" else judge_add)(git, calls, unplaced, command, cwd, tool)
         if notes:
             answer = {"additionalContext": "[git guard] " + " ".join(notes)}
     except Refuse as ex:
         answer = {"permissionDecision": "deny", "permissionDecisionReason": f"[git guard] This command did not run: {ex}"}
-    except Exception as ex:
-        if mode == "danger":
-            answer = {"permissionDecision": "deny", "permissionDecisionReason":
-                      f"[git guard] This command did not run: no undo point could be made ({ex or type(ex).__name__}). Commit the work first, then "
-                      "run the git call by itself with a literal folder."}
+    except Exception as ex:                      # the guard's own fault never stops a command
+        if mode == "danger" and gated:
+            answer = {"additionalContext": f"[git guard] No undo point: {ex or type(ex).__name__}."}
     if answer:
         answer = {"hookSpecificOutput": {"hookEventName": "PreToolUse", **answer}}
     sys.stdout.write(json.dumps(answer) + "\n")
