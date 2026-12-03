@@ -4,7 +4,8 @@ using System.Linq;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Actions;
 using TaleWorlds.Core;
-using TaleWorlds.Library;
+using TAOM.Adapters;
+using TAOM.Features.Realms.Domain.Config;
 using TAOM.Features.Realms.Domain.Services;
 using TAOM.Features.Realms.Hooks;
 
@@ -12,7 +13,7 @@ namespace TAOM.Features.Realms;
 
 /// <summary>
 /// Buying and pressing claims. The player pays a bought claim in their people's special resource and a usurpation in
-/// influence. AI clan leaders do the same in gold and influence on the weekly tick; nothing here runs per tick or per frame.
+/// influence. AI clan leaders do the same in gold and influence, each clan on its own weekday; nothing here runs per tick or per frame.
 /// </summary>
 public sealed partial class RealmsCampaign
 {
@@ -80,71 +81,90 @@ public sealed partial class RealmsCampaign
     }
 
     /// <summary>
-    /// AI clan leaders restore or form the vacant titles they can (influence), press the claims they can afford
-    /// (influence) and, with <c>ai_chance</c>, buy one claim on a bordering title (gold). Weekly and only over clans that
-    /// own a town or castle. Forming a title weighs every vacant duchy and realm against the clan's side, so a clan that
-    /// could not pay even the cheapest formation or usurpation is not quoted at all: it would stop at the first offer.
-    /// Returns the events for the caller to report once the sweep is over.
+    /// The AI clans whose weekday it is ask for claims, once a week each, on the weekday their id hashes to
+    /// (<see cref="ClaimSchedule"/>; the first week passes without claims): one seventh of the clans in a frame instead
+    /// of all of them (#1715). Each day records one outcome line with the clans asked, the time and the events; a day with
+    /// no clan to ask writes nothing. The events are reported once the day's clans have been asked.
     /// </summary>
-    private IReadOnlyList<TitleEvent> WeeklyAiClaims()
+    private void DailyAiClaims()
+    {
+        var config = Config.Claims;
+        if (!config.AiEnabled || !_settings.AiClaims
+            || !KingdomWarSnapshotAdapter.TryFloorElapsedDays(
+                TaleWorlds.CampaignSystem.Campaign.Current?.Models?.CampaignTimeModel?.CampaignStartTime.ElapsedDaysUntilNow, out var day))
+            return;
+
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+        var cheapestUsurp = RealmsService.CheapestUsurpCost(config);
+        var events = ClaimSchedule.Run(_claimWorld, Clan.All.ToList(), day, CampaignTime.DaysInWeek, clan => clan?.StringId,
+            IsAiClaimant, clan => AiClaimsOf(clan, config, cheapestUsurp), out var asked);
+        if (asked == 0)
+            return;
+
+        Report(events, everyParty: false);
+        ClaimSchedule.RecordDay(_outcomes, day, asked, clock.ElapsedMilliseconds, events.Count);
+    }
+
+    /// <summary>A clan the AI claims are for: not a player's (<see cref="IsAPlayersClan"/>), not bandits, a living AI leader, and a town or castle.</summary>
+    private bool IsAiClaimant(Clan clan)
+    {
+        var leader = clan?.Leader;
+        return clan != null && !clan.IsEliminated && !clan.IsBanditFaction && !IsAPlayersClan(clan)
+            && leader != null && leader.IsAlive && !IsAPlayersHero(leader) && clan.Settlements.Any(s => s.IsTown || s.IsCastle);
+    }
+
+    /// <summary>
+    /// One clan's turn: its leader restores or forms the vacant titles they can (influence), presses the claims they can
+    /// afford (influence) and, with <c>ai_chance</c>, buys one claim on a bordering title (gold). Forming a title weighs every
+    /// vacant duchy and realm against the clan's side, so a clan that could not pay even the cheapest formation or
+    /// usurpation is not quoted at all: it would stop at the first offer.
+    /// </summary>
+    private List<TitleEvent> AiClaimsOf(Clan clan, ClaimsConfig config, int? cheapestUsurp)
     {
         var events = new List<TitleEvent>();
-        var config = Config.Claims;
-        if (!config.AiEnabled || !_settings.AiClaims)
-            return events;
-
-        var cheapestUsurp = RealmsService.CheapestUsurpCost(config);
-        foreach (var clan in Clan.All.ToList())
+        var leader = clan.Leader;
+        var cheapestForm = _service.CheapestFormCost(leader.StringId, config);
+        var formOffers = cheapestForm != null && clan.Influence >= cheapestForm.Value * config.AiReserve
+            ? _service.FormOffers(leader.StringId, _claimWorld, config)
+            : Array.Empty<(string, int, bool)>();
+        foreach (var (titleId, cost, restore) in formOffers)
         {
-            var leader = clan?.Leader;
-            if (clan == null || clan.IsEliminated || clan.IsBanditFaction || IsAPlayersClan(clan)
-                || leader == null || !leader.IsAlive || IsAPlayersHero(leader) || !clan.Settlements.Any(s => s.IsTown || s.IsCastle))
-                continue;
-
-            var cheapestForm = _service.CheapestFormCost(leader.StringId, config);
-            var formOffers = cheapestForm != null && clan.Influence >= cheapestForm.Value * config.AiReserve
-                ? _service.FormOffers(leader.StringId, _claimWorld, config)
-                : Array.Empty<(string, int, bool)>();
-            foreach (var (titleId, cost, restore) in formOffers)
-            {
-                if (clan.Influence < cost * config.AiReserve)
-                    break;
-                // Quoted again inside: an earlier formation this week may have changed the picture. Paid only when it happens.
-                var formed = restore
-                    ? _service.Restore(leader.StringId, titleId, _claimWorld, config)
-                    : _service.Form(leader.StringId, titleId, _claimWorld, config);
-                if (formed.Count > 0)
-                    ChangeClanInfluenceAction.Apply(clan, -cost);
-                events.AddRange(formed);
-            }
-
-            var usurpOffers = cheapestUsurp != null && clan.Influence >= cheapestUsurp.Value * config.AiReserve
-                ? _service.UsurpOffers(leader.StringId, clan.StringId, _claimWorld, config)
-                : Array.Empty<(string, int)>();
-            foreach (var (titleId, cost) in usurpOffers)
-            {
-                if (clan.Influence < cost * config.AiReserve)
-                    break;
+            if (clan.Influence < cost * config.AiReserve)
+                break;
+            // Quoted again inside: an earlier formation in the same turn may have changed the picture. Paid only when it happens.
+            var formed = restore
+                ? _service.Restore(leader.StringId, titleId, _claimWorld, config)
+                : _service.Form(leader.StringId, titleId, _claimWorld, config);
+            if (formed.Count > 0)
                 ChangeClanInfluenceAction.Apply(clan, -cost);
-                var usurped = _service.Usurp(leader.StringId, clan.StringId, titleId, _claimWorld, config);
-                HolderResents(leader, usurped.Take(1).ToList(), config.UsurpRelation);
-                events.AddRange(usurped);
-            }
-
-            if (MBRandom.RandomFloat >= config.AiChance)
-                continue;
-            var buyer = ClaimWorld.BuyerOf(leader);
-            var affordable = _service.ClaimOffers(buyer, _claimWorld, Neighbors, config)
-                .Where(o => leader.Gold >= o.Price * config.AiGoldPerPoint * config.AiReserve).ToList();
-            if (affordable.Count == 0)
-                continue;
-            var (title, price) = affordable[MBRandom.RandomInt(affordable.Count)];
-            GiveGoldAction.ApplyBetweenCharacters(leader, null, price * config.AiGoldPerPoint, true);
-            var bought = _service.BuyClaim(buyer, title.Id, CampaignTime.Now.ToDays, _claimWorld, Neighbors, config);
-            HolderResents(leader, bought, config.BuyRelation);
-            events.AddRange(bought);
+            events.AddRange(formed);
         }
 
+        var usurpOffers = cheapestUsurp != null && clan.Influence >= cheapestUsurp.Value * config.AiReserve
+            ? _service.UsurpOffers(leader.StringId, clan.StringId, _claimWorld, config)
+            : Array.Empty<(string, int)>();
+        foreach (var (titleId, cost) in usurpOffers)
+        {
+            if (clan.Influence < cost * config.AiReserve)
+                break;
+            ChangeClanInfluenceAction.Apply(clan, -cost);
+            var usurped = _service.Usurp(leader.StringId, clan.StringId, titleId, _claimWorld, config);
+            HolderResents(leader, usurped.Take(1).ToList(), config.UsurpRelation);
+            events.AddRange(usurped);
+        }
+
+        if (MBRandom.RandomFloat >= config.AiChance)
+            return events;
+        var buyer = ClaimWorld.BuyerOf(leader);
+        var affordable = _service.ClaimOffers(buyer, _claimWorld, Neighbors, config)
+            .Where(o => leader.Gold >= o.Price * config.AiGoldPerPoint * config.AiReserve).ToList();
+        if (affordable.Count == 0)
+            return events;
+        var (title, price) = affordable[MBRandom.RandomInt(affordable.Count)];
+        GiveGoldAction.ApplyBetweenCharacters(leader, null, price * config.AiGoldPerPoint, true);
+        var bought = _service.BuyClaim(buyer, title.Id, CampaignTime.Now.ToDays, _claimWorld, Neighbors, config);
+        HolderResents(leader, bought, config.BuyRelation);
+        events.AddRange(bought);
         return events;
     }
 

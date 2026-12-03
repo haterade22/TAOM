@@ -1,4 +1,5 @@
 using TAOM.Adapters;
+using TAOM.Core.Domain;
 using TAOM.Features.CoopInterop;
 using TAOM.Features.EncounterLines.Models;
 using TAOM.Features.Execution;
@@ -214,7 +215,7 @@ internal sealed class EncounterLinesService : IEncounterBucketSource
         if (family == null || !NotableIntroLines.Families.Contains(family))
             return false;
 
-        var variant = EncounterBuckets.StableHash(notable.HeroId) % (uint)NotableIntroLines.Variants + 1;
+        var variant = StableHash.Of(notable.HeroId) % (uint)NotableIntroLines.Variants + 1;
         return _adapter.TrySetVariable(SentenceLineVariable, textId, family + "_" + variant);
     }
 

@@ -12,7 +12,7 @@ public interface IRealmsSettingsProvider
     /// <summary>Influence to usurp, form, restore and revoke, 10 to 500 percent of the file's.</summary>
     int InfluenceCostPercent { get; }
 
-    /// <summary>AI lords buy and press claims, form vacant titles and restore thrones on the weekly tick.</summary>
+    /// <summary>AI lords buy and press claims, form vacant titles and restore thrones, each clan once a week.</summary>
     bool AiClaims { get; }
 
     /// <summary>A liege clan receives a share of its vassal clans' daily income from fiefs.</summary>

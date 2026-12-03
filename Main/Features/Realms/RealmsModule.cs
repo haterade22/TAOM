@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using DryIoc;
 using TAOM.Composition;
 using TAOM.Core.Domain;
+using TAOM.Core.Logging;
 using TAOM.Features.CoopInterop;
 using TAOM.Features.Realms.Hooks;
 
@@ -17,7 +18,8 @@ internal sealed class RealmsModule : TaomFeatureModule
     private static readonly CampaignBehaviorDecl[] Behaviors =
     {
         CampaignBehaviorDecl.Of(r => new RealmsCampaignBehavior(r.Resolve<IRealmsPopupAdapter>(), r.Resolve<ICoopSessionProvider>(),
-            r.Resolve<IRealmsSettingsProvider>(), r.Resolve<IPlayerControlQuery>(), r.Resolve<IEnumerable<IKingdomRenameListener>>())),
+            r.Resolve<IRealmsSettingsProvider>(), r.Resolve<IPlayerControlQuery>(), r.Resolve<IEnumerable<IKingdomRenameListener>>(),
+            r.Resolve<IOutcomeLog>())),
     };
 
     public override string Id => "Realms";
