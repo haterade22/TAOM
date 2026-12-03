@@ -17,6 +17,7 @@ internal sealed partial class CommandTrialScript
         into[RolesTrialRows.ThousandOff] = s => s.RolesThousand(off: true);
         into[RolesTrialRows.Duel] = s => s.RolesDuel();
         into[RolesTrialRows.Slow] = s => s.RolesSlow();
+        into[RolesTrialRows.Full] = s => s.RolesThousand(off: false, ThousandTrialRules.MinFullFieldSoldiers);
         into[RolesTrialRows.BraceProbe] = s => s.BraceProbe();
         into[RolesTrialRows.BraceProbeSpear] = s => s.BraceProbe();
     }

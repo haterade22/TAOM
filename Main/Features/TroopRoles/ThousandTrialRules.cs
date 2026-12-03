@@ -36,6 +36,9 @@ internal static class ThousandTrialRules
     /// <summary>The live soldiers of both sides the field must have held at one read, of the 1,001 the rosters name: below it the battle size kept part of an army back, and the step measured a smaller battle.</summary>
     internal const int MinFieldSoldiers = 900;
 
+    /// <summary>The same for the large battle (<see cref="RolesTrialRows.Full"/>), of the 1,851 soldiers its rosters name.</summary>
+    internal const int MinFullFieldSoldiers = 1700;
+
     /// <summary>The step's budget in real seconds: the wait for the battle, the settling, the longest watch and ten seconds for the verdict, with a margin for slow frames.</summary>
     internal const float BudgetSeconds = 200f;
 
@@ -45,9 +48,9 @@ internal static class ThousandTrialRules
 
     /// <summary>
     /// The first requirement the step did not meet, or null. The roles step needs the gate open and blows at the damage hook; the control needs the gate closed, or it measured
-    /// the same thing as the roles step. Both need frames and a field that held <see cref="MinFieldSoldiers"/>.
+    /// the same thing as the roles step. Both need frames and a field that held <paramref name="field"/> soldiers.
     /// </summary>
-    internal static string? FirstUnmet(RolesReading reading, bool off, ThousandWatch watch)
+    internal static string? FirstUnmet(RolesReading reading, bool off, ThousandWatch watch, int field = MinFieldSoldiers)
     {
         if (off && reading.Live)
             return "roles_on";
@@ -57,19 +60,19 @@ internal static class ThousandTrialRules
             return "calls";
         if (!(watch.Frames.Frames > 0))
             return "frames";
-        if (!(watch.SoldiersPeak >= MinFieldSoldiers))
+        if (!(watch.SoldiersPeak >= field))
             return "field";
         return null;
     }
 
-    internal static bool Passes(RolesReading reading, bool off, ThousandWatch watch) => FirstUnmet(reading, off, watch) == null;
+    internal static bool Passes(RolesReading reading, bool off, ThousandWatch watch, int field = MinFieldSoldiers) => FirstUnmet(reading, off, watch, field) == null;
 
     /// <summary>The facts of the step's line: <c>why=</c> first when a requirement failed, then the state of the roles, the frame times, the field, the timed work of the roles and what the watch saw.</summary>
-    internal static string Facts(RolesReading reading, bool off, ThousandWatch watch, RolesFight fight)
+    internal static string Facts(RolesReading reading, bool off, ThousandWatch watch, RolesFight fight, int field = MinFieldSoldiers)
     {
         var s = reading.Snapshot;
         var f = watch.Frames;
-        var why = FirstUnmet(reading, off, watch);
+        var why = FirstUnmet(reading, off, watch, field);
         return (why == null ? "" : "why=" + why + " ")
             + "roles=" + (off ? "off" : "on") + " live=" + (reading.Live ? "true" : "false") + " calls=" + Whole(s.Calls)
             + " frames=" + Whole(f.Frames) + " fps=" + Num(f.FramesPerSecond) + " frame_mean_ms=" + Num(f.MeanMs)
@@ -78,6 +81,7 @@ internal static class ThousandTrialRules
             + " soldiers_peak=" + Whole(watch.SoldiersPeak) + " soldiers_mean=" + Num(watch.SoldiersMean)
             + " rally_total_ms=" + Num((float)s.RallyTotalMs) + " rally_slowest_ms=" + Num((float)s.RallySlowestMs)
             + " drift_total_ms=" + Num((float)s.DriftTotalMs) + " drift_slowest_ms=" + Num((float)s.DriftSlowestMs)
+            + " effects=" + (s.EffectsOn ? "on" : "off") + " effect_hits=" + Whole(s.EffectHits) + " effects_total_ms=" + Num((float)s.EffectTotalMs)
             + " watched=" + Num(fight.Watched) + " ended=" + (fight.ByLoss ? "loss" : "budget")
             + " allies_start=" + Whole(fight.AlliesStart) + " allies_left=" + Whole(fight.AlliesLeft)
             + " enemies_start=" + Whole(fight.EnemiesStart) + " enemies_left=" + Whole(fight.EnemiesLeft) + " pictures=" + Whole(fight.Pictures);

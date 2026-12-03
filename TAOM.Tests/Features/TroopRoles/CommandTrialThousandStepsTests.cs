@@ -240,8 +240,22 @@ public class CommandTrialThousandStepsTests
     }
 
     [TestMethod]
-    public void BothRows_HaveAHandler()
+    public void TheLargeBattle_PassesWithItsWholeField_AndFailsWhenAThousandStood()
     {
+        _world.RolesArmy = 950;
+        _world.EnemyArmy = 900;
+        Run(RolesTrialRows.Full);
+        StringAssert.Contains(Line(RolesTrialRows.Full), "result=PASS roles=on live=true ");
+
+        Setup();
+        Run(RolesTrialRows.Full);
+        StringAssert.Contains(Line(RolesTrialRows.Full), "result=FAIL why=field ");
+    }
+
+    [TestMethod]
+    public void EveryRow_HasAHandler()
+    {
+        CollectionAssert.Contains(CommandTrialScript.HandlerNames.ToList(), RolesTrialRows.Full);
         CollectionAssert.Contains(CommandTrialScript.HandlerNames.ToList(), RolesTrialRows.Thousand);
         CollectionAssert.Contains(CommandTrialScript.HandlerNames.ToList(), RolesTrialRows.ThousandOff);
     }

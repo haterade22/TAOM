@@ -1363,7 +1363,7 @@ class BraceProbeStepTests(unittest.TestCase):
         rows = tuple(names[key] for key in re.findall(r"new SeatTrialStep\((\w+),", source))
         self.assertEqual(rows[-2:], trial.BRACE_STEPS)
         self.assertEqual(trial.BRACE_STEPS, ("brace_probe", "brace_probe_spear"))
-        self.assertEqual(trial.ROLES_STEPS, ("roles_battle", "roles_outnumbered", "roles_spears", "roles_screen") + trial.THOUSAND_STEPS + trial.DUEL_STEPS + trial.SLOW_STEPS + trial.BRACE_STEPS)
+        self.assertEqual(trial.ROLES_STEPS, ("roles_battle", "roles_outnumbered", "roles_spears", "roles_screen") + trial.THOUSAND_STEPS + trial.DUEL_STEPS + trial.SLOW_STEPS + trial.FULL_STEPS + trial.BRACE_STEPS)
 
     def test_the_brace_row_has_a_handler_in_the_clients_script(self):
         source = (REPO / "Client" / "Features" / "TroopRoles" / "Trial" / "CommandTrialScript.Roles.cs").read_text(encoding="utf-8")
@@ -1500,7 +1500,7 @@ class RolesStepTests(unittest.TestCase):
         names = dict(re.findall(r'const string (\w+) = "(\w+)"', source))
         rows = tuple(names[key] for key in re.findall(r"new SeatTrialStep\((\w+),", source))
         self.assertEqual(rows, trial.ROLES_STEPS)
-        self.assertEqual(trial.ROLES_STEPS, ("roles_battle", "roles_outnumbered", "roles_spears", "roles_screen", "roles_thousand", "roles_thousand_off", "roles_duel", "roles_slow", "brace_probe", "brace_probe_spear"))
+        self.assertEqual(trial.ROLES_STEPS, ("roles_battle", "roles_outnumbered", "roles_spears", "roles_screen", "roles_thousand", "roles_thousand_off", "roles_duel", "roles_slow", "roles_full", "brace_probe", "brace_probe_spear"))
 
     def test_every_roles_row_has_a_handler_in_the_clients_script(self):
         source = (REPO / "Client" / "Features" / "TroopRoles" / "Trial" / "CommandTrialScript.Roles.cs").read_text(encoding="utf-8")
@@ -1853,6 +1853,18 @@ class ThousandStepsTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "roles steps each run in a battle of their own.*roles_thousand"):
                     trial.normalised_steps(text)
 
+    def test_the_large_battle_is_known_by_name_shares_no_game_and_is_judged_by_its_line(self):
+        self.assertEqual(trial.FULL_STEPS, ("roles_full",))
+        self.assertIn("roles_full", trial.KNOWN_STEPS)
+        self.assertNotIn("roles_full", trial.normalised_steps(None))
+        self.assertEqual(trial.normalised_steps(" Roles_Full ,enter"), ("enter", "roles_full"))
+        with self.assertRaisesRegex(ValueError, "roles steps each run in a battle of their own.*roles_full"):
+            trial.normalised_steps("roles_full,roles_thousand")
+        self.assertEqual(judge(FINAL, None, self.thousand_log(pass_line("roles_full", self.ON_FACTS.replace("1001", "1851"))), steps=("roles_full",))[0], 0)
+        self.assertEqual(judge(FINAL, None, self.thousand_log(fail_line("roles_full", "why=field soldiers_peak=1001")), steps=("roles_full",))[0], 1)
+        self.assertIn("The roles_full step", trial.__doc__)
+        self.assertIn("a trial reads it as on", trial.__doc__)
+
     def test_a_seat_step_beside_one_is_refused_by_the_roles_rule(self):
         for text in ("enter,fly,roles_thousand", "roles_thousand_off,select_box", "roles_thousand,hero_stands"):
             with self.subTest(text=text):
@@ -1932,7 +1944,8 @@ class DuelStepTests(unittest.TestCase):
         at = rows.index("roles_thousand_off")
         self.assertEqual(rows[at + 1:at + 2], trial.DUEL_STEPS)
         self.assertEqual(rows[at + 2:at + 3], trial.SLOW_STEPS)
-        self.assertEqual(rows[at + 3:], trial.BRACE_STEPS)
+        self.assertEqual(rows[at + 3:at + 4], trial.FULL_STEPS)
+        self.assertEqual(rows[at + 4:], trial.BRACE_STEPS)
 
     def test_the_duel_row_has_a_handler_in_the_clients_script(self):
         source = (REPO / "Client" / "Features" / "TroopRoles" / "Trial" / "CommandTrialScript.Roles.cs").read_text(encoding="utf-8")
@@ -2063,7 +2076,7 @@ class RolesSlowStepTests(unittest.TestCase):
         self.assertEqual(rows, trial.ROLES_STEPS)
         at = rows.index("roles_duel")
         self.assertEqual(rows[at + 1:at + 2], trial.SLOW_STEPS)
-        self.assertEqual(rows[at + 2:], trial.BRACE_STEPS)
+        self.assertEqual(rows[at + 2:], trial.FULL_STEPS + trial.BRACE_STEPS)
 
     def test_the_slow_row_has_a_handler_in_the_clients_script(self):
         folder = REPO / "Client" / "Features" / "TroopRoles" / "Trial"

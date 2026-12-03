@@ -60,6 +60,11 @@ frame_p99_ms, frame_slowest_ms, frame_slowest_at (seconds after the charge), fra
 off in memory. Run each in a game of its own and compare the two lines: the difference is the cost of the feature. Each passes when it measured the state its name says and the field
 held 900 soldiers; no frame time fails a step.
 
+The roles_full step (#1690, the same rules) is that watch over the largest field the default slot budget of Large Battles holds: 950 Gundabad troops against 900 Rohirrim, all of them but the
+95 riders with a role effect. It passes when the field held 1,700 soldiers. Its control is a run of the same step with every effect row (bleed, sunder, stun,
+suppress, demoralize, slow) and the careers block taken out of the deployed troop_roles.json. The option Enable Role Effects is no control: a trial reads it as on. The step's line says which one
+a run was: effects=on or effects=off.
+
 The roles_spears step (#1652 slice 10, alone, or with enter, and never beside another roles step) measures the reach trait: it fields 60 Gundabad Spearmen against 60 Rohan foot swordsmen, orders the charge,
 watches about 90 real seconds or until a side has lost 70 percent, saves hud_roles_spears.png and reports reach_thrusts, reach_asks and reach_knockbacks. It is a measurement: it passes when it ran
 (reach_thrusts above 0), and reach_knockbacks is reported, not required (docs/features/troop-roles.md, "Spears that matter: set spear and reach (#1652)").
@@ -207,7 +212,9 @@ THOUSAND_STEPS = ("roles_thousand", "roles_thousand_off")
 DUEL_STEPS = ("roles_duel",)
 # roles_slow (#1690) is a probe: the roles_screen armies, 60 riders in four groups whose mounts get a MountSpeed slow of 0, 20, 30 and 50 percent, two charges and a braking time; it follows roles_duel in the rows list.
 SLOW_STEPS = ("roles_slow",)
-ROLES_STEPS = ("roles_battle", "roles_outnumbered", "roles_spears", "roles_screen") + THOUSAND_STEPS + DUEL_STEPS + SLOW_STEPS + BRACE_STEPS
+# roles_full (#1690) fields 950 Gundabad troops against 900 Rohirrim, the most the default slot budget holds, and times every frame as roles_thousand does; it follows roles_slow in the rows list.
+FULL_STEPS = ("roles_full",)
+ROLES_STEPS = ("roles_battle", "roles_outnumbered", "roles_spears", "roles_screen") + THOUSAND_STEPS + DUEL_STEPS + SLOW_STEPS + FULL_STEPS + BRACE_STEPS
 # The chariot step, the step name of Main/Features/Chariot/ChariotTrialRows.cs: six chariot riders in the player's army against the crew battle's melee enemy,
 # held, charged and held again while the Seat follows one of them from close by. It runs only when --steps names it, beside enter and no other step.
 CHARIOT_STEPS = ("chariot_gaits",)

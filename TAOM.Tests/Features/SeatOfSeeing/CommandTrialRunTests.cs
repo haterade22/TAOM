@@ -319,6 +319,11 @@ public class CommandTrialRunTests
         Assert.IsTrue(TroopRoleSettingsProvider.TrialOff);
         Assert.IsTrue(TAOM.Features.LargeBattles.LargeBattlesSettingsProvider.TrialOn, "both runs field the same armies");
 
+        Arm("out=E:/trial-out", "steps=roles_full");
+        Assert.IsTrue(TroopRoleSettingsProvider.TrialOn);
+        Assert.IsFalse(TroopRoleSettingsProvider.TrialOff);
+        Assert.IsTrue(TAOM.Features.LargeBattles.LargeBattlesSettingsProvider.TrialOn, "the large battle needs the whole slot budget");
+
         Arm("out=E:/trial-out", "steps=roles_battle");
         Assert.IsTrue(TroopRoleSettingsProvider.TrialOn);
         Assert.IsFalse(TroopRoleSettingsProvider.TrialOff);
