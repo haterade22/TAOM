@@ -180,7 +180,8 @@ own checkout, for a file of another checkout and for the live `TAOM_Map` `settle
 session had already been told about; and a `deep-reviewer`, who got the questions. A second read of the same file was
 silent. The first call took 669 and 965 ms, because it builds the index, and the later ones 161 to 237 ms. A
 call with no match took 141 ms in the shell, the mean of ten, against 94 ms for `point-worktree-rules.sh`, which runs
-at the same time. The reset after a compaction has tests and no live proof yet.
+at the same time. The reset after a compaction was proved the same day in another session: it had its note for
+`tools/blender/blender_job.py`, it was compacted, and its next read of that file printed the note again.
 
 How often it speaks: the globs of the 35 entries, run over the transcripts from 2026-12-01 to 2026-12-02, match 8 of
 6,699 Read, Edit and Write calls. Most entries are about one asset job, and that work runs through Bash, which the
@@ -339,16 +340,17 @@ rows. `python tools/knowledge.py procedures` prints the whole computed list.
   ADR-016 lists it under "Not decided here".
 - The ladder has no state for a default that acts against a technique: a constant or a gate that refuses what the
   better result has. The `/teardown` skill names it in the record and in the entry's `next`. The four teardowns of
-  another asset job on 2026-11-26 each named such a case, and a state for it is proposed in #1613.
+  another asset job on 2026-11-26 each named such a case, and ADR-016 lists a state for it under
+  "Not decided here".
 
 ## Changelog
 
 - 2026-11-26: the store, the tool, the hook, the pre-commit check, 21 seed entries and the `/teardown` skill
   (#1613). ADR-016 proposed.
 - 2026-12-02: the hook is registered and proved live, and ADR-016 is accepted with its amendments of ADR-011 and
-  ADR-010.
+  ADR-010. CLAUDE.md names the route, and #1613 is closed.
 
 ## GitHub Issue
 
 - **Issue:** #1613: [Knowledge store: a technique library and a computed procedure database, kept true by checks](https://github.com/haterade22/TAOM/issues/1613)
-- **Status:** Open
+- **Status:** Closed
