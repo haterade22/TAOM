@@ -1,9 +1,11 @@
+using TAOM.Features.CulturalFeats;
 using TAOM.Features.FactionPower.Hooks;
 using TAOM.Features.Refuge;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.GameComponents;
 using TaleWorlds.CampaignSystem.MapEvents;
 using TaleWorlds.CampaignSystem.Party;
+using TaleWorlds.CampaignSystem.Settlements;
 using TaleWorlds.Core;
 
 namespace TAOM.Features.BattleBalance.Models;
@@ -13,15 +15,17 @@ public class TaomCombatSimulationModel : DefaultCombatSimulationModel
     private readonly IBattleBalanceSettingsProvider _settings;
     private readonly IRefugeDefenseService _refugeDefense;
     private readonly IBattleBalanceConfigProvider _configProvider;
+    private readonly HomelandStronghold _stronghold;
     private IFactionPowerStrikeHook _factionPower;
     private IFactionPowerStrikeHook FactionPower => _factionPower ??= IoC.Resolve<IFactionPowerStrikeHook>();
 
     public TaomCombatSimulationModel(IBattleBalanceSettingsProvider settings, IRefugeDefenseService refugeDefense,
-        IBattleBalanceConfigProvider configProvider)
+        IBattleBalanceConfigProvider configProvider, HomelandStronghold stronghold)
     {
         _settings = settings;
         _refugeDefense = refugeDefense;
         _configProvider = configProvider;
+        _stronghold = stronghold;
     }
 
     // Refuge (#507): defenders of a ready refuge take reduced auto-resolve damage. The source
@@ -81,6 +85,9 @@ public class TaomCombatSimulationModel : DefaultCombatSimulationModel
 
     internal static float SiegeDefenceBonus(bool isSiege, string ownerCultureId, BattleBalanceConfig.SiegeDefenceSection section)
         => isSiege && section != null ? section.GetDefenderAdvantageBonus(ownerCultureId) : 0f;
+
+    public override float GetSettlementAdvantage(Settlement settlement) =>
+        _stronghold.Raise(base.GetSettlementAdvantage(settlement), settlement);
 
     public override float GetBluntDamageChance(CharacterObject strikerTroop,
         CharacterObject strikedTroop, PartyBase strikerParty, PartyBase strikedParty,

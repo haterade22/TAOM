@@ -166,6 +166,8 @@ public class CoopMissionBindingTests
         logger.DidNotReceive().LogWarning(Arg.Any<string>());
         var hook = AccessTools.Method(typeof(AssaultClockHook), nameof(AssaultClockHook.ClockStart));
         Assert.AreEqual(1, swapped.Count(c => c.operand is MethodInfo mi && mi == hook), "Coop's one read of the siege start calls the hook");
+        var storm = AccessTools.Method(typeof(AssaultClockHook), nameof(AssaultClockHook.StormAdvantage));
+        Assert.AreEqual(1, swapped.Count(c => c.operand is MethodInfo mi && mi == storm), "Coop's one read of the fort's advantage calls the hook");
     }
 
     [TestMethod]

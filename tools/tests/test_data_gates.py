@@ -652,6 +652,8 @@ class SelectionTests(unittest.TestCase):
         gate = next(g for g in dg.GATES if g.id == "siege-clock")
         self.assertEqual(gate.cmd, ("python", "tools/sim/siege_ai/siege_clock.py", "--check"))
         for path in ("Main/_Module/ModuleData/configs/siege_clock.json",
+                     "Main/_Module/ModuleData/war_chronicle/war_chronicle.json",
+                     "Main/Features/WarChronicle/Events/ChronicleService.cs",
                      "Main/_Module/ModuleData/settlement_food/settlement_food_config.json",
                      "Main/_Module/ModuleData/configs/battle_balance_config.json",
                      "Main/_Module/ModuleData/characters/clans.xml",

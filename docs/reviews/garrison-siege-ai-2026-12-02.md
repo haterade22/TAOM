@@ -251,13 +251,70 @@ above, is owed before these changes ship.
 | AI clans under 8,000 gold | Under 15 percent | Over 30 percent |
 | Kingdoms eliminated by day 200 | 0 to 2 minor | A major one before day 150 |
 | Open sieges at once, with the `[MapProfile]` tick time beside it | 2.5 to 4 times the number before the change, and the tick time inside the budget of `perf-method.md` | More than 4 times, or a tick time that grows with them |
-| Siege end day and cause (siege clock, `taom.siege-clock.*` counters), per ended siege | Town median about 42 days among sieges that end by assault after food out; castles 27 to 32; castle never longer than a town | Many ends by cohesion near day 21, or most ends by assault before food out |
+| Siege end day and cause (siege clock, `taom.siege-clock.*` counters), per ended siege | Town median about 42 days among sieges that end by assault after food out; castles 26 to 32; in no realm the median castle longer than the median town | Many ends by cohesion near day 21, or most ends by assault before food out |
 | Market food of a besieged town when its store reaches 0 (median M items) | M near 0; otherwise lower `townFoodStockBonus` by 2 x M | M of 200 or more (adds 8 or more days) |
 
 How to measure: `python tools/run_scenario.py --kind campaign-new --days N` runs an unattended campaign,
 and `python tools/analyze_war_ledger.py` reads its `[WarLedger]` siege and garrison lines: siege starts per
 besieger, sieges open at once, the length of the forts taken after their food ran out, and the garrison
 fill at each siege start. The other rows need the `[Session]` counters or `taom.print_siege_clock`.
+
+## Measured campaign of 2026-12-02 (100 days, before the garrisons and the storm rule)
+
+Build `e29b29914`, read from its war ledger. 202 sieges ended: 126 by a storm (95 won, 31 lost), 37 by a relief battle (the
+defenders won all, median day 3), 4 by a sally and 35 without a battle. 121 of the 126 storms came before day 10; the median siege
+lasted 5.2 days at a castle and 7 at a town, and no siege began with a food store under 150. 61 forts changed hands 97 times. 110 of
+the 202 sieges were repeated at the same fort within 25 days.
+
+| Besieger | Sieges | Forts taken | Median camp strength |
+|---|---|---|---|
+| Evil | 98 | 46 | 1,290 |
+| Free peoples | 83 | 38 | 1,294 |
+| Neutral | 21 | 13 | 1,218 |
+
+| Besieged realm | Sieges | Forts taken |
+|---|---|---|
+| Isengard | 20 | 5 |
+| Rivendell | 10 | 3 |
+| Lothlorien | 8 | 1 |
+| Blue Craig | 8 | 7 |
+| Mirkwood | 3 | 3 |
+
+The camp strength is the engine's, which counts the tier of a troop and not its skills or gear. The ledger held the number of the
+defenders and not their strength, so a ratio of the two is not a ratio of strengths; since 2026-12-03 the key `dstr=` has the
+defenders' strength.
+
+## Storm debate (2026-12-03)
+
+Question: which rule makes the AI starve a fort out, and not storm it in the first week, without a frozen map? Plan A was a fixed
+caution of 1.25 and wall hits at 0.06. Plan B was a caution that falls from 3 to 1 over 21 days (castle) or 42 days (town), and the
+same wall hits. Gemini, Codex, Kimi and Grok each had to attack both plans and give a better one, and each plan was scored on the 202
+measured sieges with the new garrisons (a scratch script; the numbers are estimates).
+
+| Point | Who wanted it | Decision |
+|---|---|---|
+| The falling caution, 3 to 1 over 21 and 42 days | Plan B; Grok wanted 3 to 2 over 28 | Taken. It gives 23 to 25 captures of 100 sieges and 1 to 10 percent of the storms before day 10. Grok's values give 17 to 19 captures, which is near a frozen map |
+| No storm at all before day N | Codex, Kimi | Not built: the falling caution leaves early storms to armies of 5 times the defenders and more, and a hard floor would stop those too |
+| Besieger forage 0.55 to 0.70 | Plan B, Codex, Kimi; Gemini 0.65 | Taken: a siege of weeks must not end by the attacker's hunger |
+| AI wall hits 0.06 or 0.10 | 0.06: both plans, Kimi, Grok. 0.10: Gemini, Codex | 0.06 stays |
+| The odds at which an AI army starts a siege (1.5, for a lost fort 1.2) | all four: leave them | Not changed |
+| Half of the cohesion loss in a siege | Gemini, Codex, Grok; Kimi named the risk | Not now. An AI army pays a quarter of the price of a boost and tries each hour, so most armies can pay; the new `t=army` line of the war ledger measures it |
+| Recruits 2 and 4 a day | Plan B, Codex, Kimi; against: Gemini, Grok | 1 and 2 stay until a campaign shows empty garrisons |
+| A minimum of walls and food for a fort just captured | Gemini, Kimi | Not now: `walls=` and `food=` at the siege start show whether forts fall twice |
+| "Walls that fell stay an open door" | Grok, its main attack | Wrong: the engine repairs 4 percent of the wall points on each day without a siege, and the wall bonus is gone only while every section is at 0 |
+| "Both keys at 1 give the engine's rules back" is not true | Kimi | True: the four food levers stay on. The text is corrected |
+
+**Small realms.** The maintainer's rule of the same day: Evil armies are large and weak for their size, so storming is easy for them,
+and the realms with few forts must be the hard ones. A realm of at most six forts on day 1 has the culture trait Last Stronghold
+([siege-clock.md](../features/siege-clock.md) section 8). Scored on the 51 measured sieges of those realms:
+
+| Plan | Captures of 100 sieges | Castle storm, median day | Town storm, median day |
+|---|---|---|---|
+| Engine's rules | 59 | 4 | 6 |
+| Plan B, no trait | 25 | 16 | 28 |
+| Walls +25 percent, half the people's food | 17 | 19 | 35 |
+| **Walls +50 percent, half the people's food (built)** | **14** | **21** | **38** |
+| Walls +50 percent, a quarter of the people's food | 11 | 20 | 38 |
 
 ## Open
 

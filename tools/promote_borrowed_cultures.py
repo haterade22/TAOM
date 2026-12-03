@@ -91,7 +91,7 @@ TARGETS = {
         "feats": ["taom_rivendell_army_influence", "taom_rivendell_hearth_growth",
                   "taom_rivendell_army_influence_cost", "taom_rivendell_food_consumption",
                   "taom_rivendell_loyalty", "taom_rivendell_forest_speed",
-                  "taom_garrison_thin_ranks", "taom_garrison_frugal"],
+                  "taom_garrison_last_stronghold", "taom_garrison_frugal"],
     },
     "bluecraig": {
         "src": "goblin",
@@ -118,9 +118,10 @@ TARGETS = {
             ("Goblin-town", "Blue Craig"),
             ("the High Pass", "the Ered Luin"),
         ],
-        # Goblin-town's registered feats, reused verbatim — see the note on Lindon's above.
-        "feats": ["taom_goblin_party_size", "taom_goblin_volunteer_rate", "taom_goblin_snow_speed",
-                  "taom_goblin_food_consumption", "taom_goblin_smithing", "taom_goblin_raid_damage"],
+        # Goblin-town's registered feats and its own party size feat; see the note on Lindon's above.
+        "feats": ["taom_bluecraig_party_size", "taom_goblin_volunteer_rate", "taom_goblin_snow_speed",
+                  "taom_goblin_food_consumption", "taom_goblin_smithing", "taom_goblin_raid_damage",
+                  "taom_garrison_last_stronghold"],
     },
     # Arthedain is not a borrowed kingdom being promoted but a NEW culture, scaffolded from Gondor
     # (the other Dunedain realm) and then given its own troop tree. The keys below the line are
@@ -292,15 +293,16 @@ TARGETS = {
 
 
 def _arnor_successor(**over):
-    """Cardolan and Rhudaur (#978) are cut from Gondor the way Arthedain is: the same feats, the same
+    """Cardolan and Rhudaur (#978) are cut from Gondor the way Arthedain is: the same feats except the fort trait, the same
     standalone files, roster family, townsfolk templates and own registration region. Each passes its
     own capital, words, names and strings; `item_map` is opt-in (Rhudaur wears the Arnor kit, Cardolan
     keeps Gondor's armour as its placeholder)."""
     base = TARGETS["arthedain"]
-    cfg = {k: base[k] for k in ("src", "race", "raceword", "src_short", "feats", "standalone",
+    cfg = {k: base[k] for k in ("src", "race", "raceword", "src_short", "standalone",
                                 "party_names", "own_reg")}
     c = over["tag"].lower()
     cfg.update(
+        feats=[f for f in base["feats"] if f != "taom_garrison_thin_ranks"] + ["taom_garrison_last_stronghold"],
         rosters_kept=rf"^{c}_(bat_template_medium|civ_template_default)_[a-d]$",
         id_overrides={f"{c}_ano_peasant": f"{c}_levy", f"{c}_ano_footman": f"{c}_dunadan"},
         mercenaries=[f"{c}_dunadan_merc"],
@@ -563,7 +565,7 @@ def _northman_successor(scaffold, **over):
 TARGETS["anduinvale"] = _northman_successor(
     "dale",
     c="anduinvale", elite="anduinvale_beorning_youth",
-    feats=NORTHMAN_SCAFFOLDS["dale"]["feats"] + ["taom_garrison_thin_ranks"],
+    feats=NORTHMAN_SCAFFOLDS["dale"]["feats"] + ["taom_garrison_last_stronghold"],
     capital="town_AV1",  # Beorn's Hall
     adjective="Beorning", tag="Anduin Vale", short="av",
     color="0xFF654D37", color2="0xFFFBC841",  # the realm's banner: Beorning brown and honey gold
@@ -628,7 +630,7 @@ TARGETS["anduinvale"] = _northman_successor(
 TARGETS["angaladh"] = _northman_successor(
     "dale",
     c="angaladh", elite="angaladh_ironwood_youth",
-    feats=NORTHMAN_SCAFFOLDS["dale"]["feats"] + ["taom_garrison_thin_ranks"],
+    feats=NORTHMAN_SCAFFOLDS["dale"]["feats"] + ["taom_garrison_last_stronghold"],
     capital="town_AND1",  # Woodmen-town
     adjective="Woodman", tag="Angáladh", short="ang",
     color="0xFF4F6F5A", color2="0xFFF2F4F7",  # the realm's banner: forest green and white
@@ -749,7 +751,7 @@ TARGETS["dorwinion"] = _northman_successor(
 TARGETS["southrhovanion"] = _northman_successor(
     "rohan",
     c="southrhovanion", elite="southrhovanion_northman_youth",
-    feats=NORTHMAN_SCAFFOLDS["rohan"]["feats"] + ["taom_garrison_thin_ranks"],
+    feats=NORTHMAN_SCAFFOLDS["rohan"]["feats"] + ["taom_garrison_last_stronghold"],
     capital="town_SRH2",  # Vidugard
     adjective="Rhovanion", tag="South Rhovanion", short="srh",
     color="0xFF3F3831", color2="0xFFC99B6E",  # the realm's banner: dark earth and tan

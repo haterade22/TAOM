@@ -64,7 +64,8 @@ OLD_WAGE_FEATS = ("taom_erebor_garrison_wage", "taom_lothlorien_garrison_wage", 
                   "taom_mordor_wage", "taom_gundabad_wage", "taom_umbar_wage", "aserai_increased_wages")
 PARTY_SIZE_FEAT = re.compile(r"taom_\w+_party_size")
 TRAITS = {"taom_garrison_strong_walls": "limit", "taom_garrison_thin_ranks": "limit", "taom_garrison_costly": "wage",
-          "taom_garrison_hungry": "food", "taom_garrison_frugal": "food", "taom_garrison_muster": "muster"}
+          "taom_garrison_hungry": "food", "taom_garrison_frugal": "food", "taom_garrison_muster": "muster",
+          "taom_garrison_last_stronghold": "hold"}
 RANGES = {"limitBonusStandard": (0, 3), "limitBonusKey": (0, 3), "limitBonusCrown": (0, 3), "wageRelief": (0, 0.8),
           "dailyRecruitsCastle": (0, 20), "dailyRecruitsTown": (0, 20), "recruitUpToShareOfLimit": (0, 1),
           "weightExponent": (0, 2), "weightKey": (1, 5), "weightCrown": (1, 5), "enabled": (0, 1)}  # GarrisonStrengthConfigProvider
@@ -100,11 +101,12 @@ class Knobs:
 @dataclass(frozen=True)
 class Traits:
     """What one culture does to a garrison. limit, wage, food (factors) and muster (recruits a day) are the garrison traits, which
-    "before" does not have; old_wage and size are the older feats, and free is a realm that pays and feeds no garrison."""
+    "before" does not have; hold is the trait of a homeland fort in a siege, which only siege_clock.py reads; old_wage and size are the older feats, and free is a realm that pays and feeds no garrison."""
     limit: float = 0.0
     wage: float = 0.0
     food: float = 0.0
     muster: float = 0.0
+    hold: float = 0.0
     old_wage: float = 0.0
     size: float = 0.0
     free: bool = False
@@ -122,7 +124,7 @@ def feat_numbers(source):
 
 
 def traits_of(feats, numbers, free=False):
-    sums = {"limit": 0.0, "wage": 0.0, "food": 0.0, "muster": 0.0}
+    sums = {"limit": 0.0, "wage": 0.0, "food": 0.0, "muster": 0.0, "hold": 0.0}
     names = []
     for feat in feats:
         if feat in TRAITS:

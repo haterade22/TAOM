@@ -12,7 +12,7 @@ namespace TAOM.Tests.Features.SiegeClock;
 
 [TestClass]
 [TestCategory("RequiresGame")]
-public class BesiegerForageTests
+public class AiBesiegerTests
 {
     private IPlayerControlQuery _players = null!;
     private MobileParty _lord = null!;
@@ -36,47 +36,47 @@ public class BesiegerForageTests
         Set(party, "_partyComponent", component);
     }
 
-    private bool Applies() => BesiegerForage.Applies(_lord, _players);
+    private bool IsAiBesieger() => AiBesieger.Is(_lord, _players);
 
     [TestMethod]
-    public void Applies_AnAiLordInACamp_Forages() => Assert.IsTrue(Applies());
+    public void Is_AnAiLordInACamp() => Assert.IsTrue(IsAiBesieger());
 
     [TestMethod]
-    public void Applies_NoPartyOrNoCamp_DoesNotForage()
+    public void Is_NotANullPartyOrAPartyWithNoCamp()
     {
-        Assert.IsFalse(BesiegerForage.Applies(null, _players));
+        Assert.IsFalse(AiBesieger.Is(null, _players));
 
         Set(_lord, "_besiegerCamp", null);
 
-        Assert.IsFalse(Applies());
+        Assert.IsFalse(IsAiBesieger());
     }
 
     [TestMethod]
-    public void Applies_NoLordParty_DoesNotForage()
+    public void Is_NotAPartyThatIsNoLordParty()
     {
         Set(_lord, "IsLordParty", false);
 
-        Assert.IsFalse(Applies());
+        Assert.IsFalse(IsAiBesieger());
     }
 
     [TestMethod]
-    public void Applies_NoLeader_DoesNotForage()
+    public void Is_NotAPartyWithNoLeader()
     {
         Lead(_lord, null);
 
-        Assert.IsFalse(Applies());
+        Assert.IsFalse(IsAiBesieger());
     }
 
     [DataTestMethod]
     [DataRow(PlayerControl.Player)]
     [DataRow(PlayerControl.Unknown)]
-    public void Applies_AnythingButAnAiPartyAndAnAiClan_DoesNotForage(PlayerControl control)
+    public void Is_NotAPlayersPartyAndNotAPlayersClan(PlayerControl control)
     {
         _players.OfParty(_lord).Returns(control);
-        Assert.IsFalse(Applies(), "the party");
+        Assert.IsFalse(IsAiBesieger(), "the party");
 
         _players.OfParty(_lord).Returns(PlayerControl.NotPlayer);
         _players.OfClan(_lord.ActualClan).Returns(control);
-        Assert.IsFalse(Applies(), "the clan");
+        Assert.IsFalse(IsAiBesieger(), "the clan");
     }
 }

@@ -10,7 +10,8 @@ public class SiegeClockServiceTests
 {
     private const float Nan = float.NaN;
 
-    private static SiegeClockService Make(bool clock = true, float ration = 0.25f, int bonus = 900, float forage = 0.55f)
+    private static SiegeClockService Make(bool clock = true, float ration = 0.25f, int bonus = 900, float forage = 0.55f,
+        float caution = 1.25f, float wallHits = 0.12f, int castleDays = 0, int townDays = 0)
     {
         var provider = Substitute.For<ISiegeClockConfigProvider>();
         provider.GetConfig().Returns(new SiegeClockConfig
@@ -19,6 +20,10 @@ public class SiegeClockServiceTests
             TownSiegeRation = ration,
             TownFoodStockBonus = bonus,
             BesiegerSiegeForage = forage,
+            StormCaution = caution,
+            StormCautionDaysCastle = castleDays,
+            StormCautionDaysTown = townDays,
+            AiWallHitFactor = wallHits,
         });
         return new SiegeClockService(provider);
     }
@@ -64,6 +69,52 @@ public class SiegeClockServiceTests
             Assert.AreEqual(siege, result);
     }
 
+    [DataTestMethod]
+    [DataRow(1f, 3.19f, 3.19f)]
+    [DataRow(1.25f, 3.19f, 4.2632f)]
+    [DataRow(2f, 3.19f, 10.1761f)]
+    [DataRow(1.25f, 1f, 1f)]
+    public void StormAdvantage_IsTheAdvantageToThePowerOfTheCaution(float caution, float advantage, float expected)
+    {
+        Assert.AreEqual(expected, Make(caution: caution).StormAdvantage(advantage, 0f, castle: true), 0.001f);
+        Assert.AreEqual(expected, Make(caution: caution).StormAdvantage(advantage, 500f, castle: false), 0.001f, "0 days: the caution does not fall");
+    }
+
+    [DataTestMethod]
+    [DataRow(true, 0f, 9f)]
+    [DataRow(true, 10f, 5.19615f)]
+    [DataRow(true, 20f, 3f)]
+    [DataRow(true, 90f, 3f)]
+    [DataRow(false, 0f, 9f)]
+    [DataRow(false, 10f, 6.83852f)]
+    [DataRow(false, 20f, 5.19615f)]
+    [DataRow(false, 40f, 3f)]
+    [DataRow(false, -3f, 9f)]
+    [DataRow(true, Nan, 9f)]
+    public void StormAdvantage_TheCautionFallsToOneOverTheDaysOfTheFortsKind(bool castle, float siegeDays, float expected) =>
+        Assert.AreEqual(expected, Make(caution: 2f, castleDays: 20, townDays: 40).StormAdvantage(3f, siegeDays, castle), 0.001f);
+
+    [TestMethod]
+    public void StormAdvantage_AFortWeakerThanAnOpenField_IsNotMadeWeaker() =>
+        Assert.AreEqual(0.5f, Make(caution: 2f).StormAdvantage(0.5f, 0f, castle: true), 0.0001f);
+
+    [TestMethod]
+    public void StormAdvantage_NotFinite_IsTheEnginesValue()
+    {
+        Assert.IsTrue(float.IsNaN(Make().StormAdvantage(Nan, 0f, castle: true)));
+        Assert.AreEqual(float.PositiveInfinity, Make().StormAdvantage(float.PositiveInfinity, 0f, castle: true));
+        Assert.AreEqual(float.MaxValue, Make(caution: 3f).StormAdvantage(float.MaxValue, 0f, castle: true), "a power past the largest float gives the engine's value");
+    }
+
+    [TestMethod]
+    public void WallHitChance_AShotOfAnAiCampAtAWall_HitsTheShare_AndAnyOtherKeepsTheEnginesChance()
+    {
+        Assert.AreEqual(0.58f * 0.12f, Make().WallHitChance(0.58f, true), 0.00001f);
+        Assert.AreEqual(0.58f, Make().WallHitChance(0.58f, false), 0.00001f);
+        Assert.AreEqual(0.58f, Make(wallHits: 1f).WallHitChance(0.58f, true), 0.00001f);
+        Assert.AreEqual(0f, Make(wallHits: 0f).WallHitChance(0.58f, true), 0.00001f);
+    }
+
     [TestMethod]
     public void RationRefund_BesiegedTown_ReturnsTheWaivedShareWithBothFactors()
     {
@@ -82,6 +133,28 @@ public class SiegeClockServiceTests
         Assert.AreEqual(0f, Make().RationRefund(new TownRationFacts(false, 4500f, 45, 1f, 1f)), 0.0001f);
     }
 
+    [DataTestMethod]
+    [DataRow(false, 0f, 75f)]
+    [DataRow(false, 0.5f, 87.5f)]
+    [DataRow(true, 0f, 0f)]
+    [DataRow(true, 0.5f, 50f)]
+    public void RationRefund_TheHomelandCutTakesItsShareOfWhatThePeopleStillEat(bool castle, float cut, float expected) =>
+        Assert.AreEqual(expected, Make().RationRefund(new TownRationFacts(true, 4500f, 45, 1f, 1f, castle, cut)), 0.0001f);
+
+    [TestMethod]
+    public void RationRefund_TheHomelandCutHoldsWithTheTownRationOff() =>
+        Assert.AreEqual(50f, Make(ration: 1f).RationRefund(new TownRationFacts(true, 4500f, 45, 1f, 1f, false, 0.5f)), 0.0001f);
+
+    [TestMethod]
+    public void IsStarvingOnRation_AHomelandFort_HasTheLimitOfItsSmallerMeal()
+    {
+        var castle = new TownRationFacts(true, 900f, 45, 1f, 1f, true, 0.5f);
+
+        Assert.IsFalse(Make().IsStarvingOnRation(-10f, castle), "half of 20 is the people's meal, the garrison eats nothing");
+        Assert.IsTrue(Make().IsStarvingOnRation(-11f, castle), "the garrison lacks one food a day");
+        Assert.IsFalse(Make().IsStarvingOnRation(-11f, new TownRationFacts(true, 900f, 45, 1f, 1f, true, 0f)), "no cut: the engine's own rule decides");
+    }
+
     [TestMethod]
     public void RationRefund_RationOne_IsZero()
     {
@@ -97,6 +170,18 @@ public class SiegeClockServiceTests
     public void RationRefund_BadDivisorOrNotFiniteInput_IsZero(float prosperity, int divisor, float population, float consumption)
     {
         Assert.AreEqual(0f, Make().RationRefund(new TownRationFacts(true, prosperity, divisor, population, consumption)), 0.0001f);
+    }
+
+    [DataTestMethod]
+    [DataRow(Nan)]
+    [DataRow(float.PositiveInfinity)]
+    [DataRow(float.NegativeInfinity)]
+    public void AHomelandCutThatIsNotFinite_GivesNoRefund_AndLeavesTheStarvingTestToTheEngine(float cut)
+    {
+        var facts = new TownRationFacts(true, 4500f, 45, 1f, 1f, false, cut);
+
+        Assert.AreEqual(0f, Make().RationRefund(facts), 0.0001f);
+        Assert.IsFalse(Make().IsStarvingOnRation(-500f, facts));
     }
 
     private static TownRationFacts Besieged(float prosperity, int divisor, float population = 1f, float consumption = 1f) =>

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 using TaleWorlds.CampaignSystem.MapEvents;
 using TaleWorlds.CampaignSystem.Settlements;
@@ -14,7 +15,8 @@ namespace TAOM.Features.WarChronicle.Ledger;
 /// <c>MapEvent.EventType</c>: the engine rewrites that type while the battle runs (an assault reads <c>SiegeOutside</c> once
 /// a relief party joins, a relief battle reads <c>SallyOut</c> once the garrison joins). A siege that ends with parties in
 /// its camp raises the end event twice (<c>SiegeEvent.FinalizeSiegeEvent</c>, and again when the last party leaves), so only
-/// the call with an empty camp is read.
+/// the call with an empty camp is read. A storm is read from <c>MapEventStarted</c>: <c>MapEvent.Initialize</c> sets the
+/// component before it raises that event, and the siege event is still on the settlement.
 /// </summary>
 internal static class SiegeLedgerReader
 {
@@ -25,8 +27,25 @@ internal static class SiegeLedgerReader
             return null;
 
         facts.CampStrength = CampStrength(siege);
+        facts.DefenderStrength = DefenderStrength(siege.BesiegedSettlement);
         facts.Defenders = facts.GarrisonMen.GetValueOrDefault() + MilitiaMen(siege.BesiegedSettlement);
         facts.GarrisonCap = siege.BesiegedSettlement?.Town?.GarrisonParty?.Party?.PartySizeLimit;
+        return facts;
+    }
+
+    internal static SiegeLedgerFacts? ReadStorm(MapEvent? mapEvent)
+    {
+        if (!(mapEvent?.Component is SiegeAssaultEventComponent))
+            return null;
+
+        var siege = mapEvent.MapEventSettlement?.SiegeEvent;
+        var facts = ReadFort(siege);
+        if (facts == null || siege == null)
+            return null;
+
+        facts.LengthDays = siege.SiegeStartTime.ElapsedDaysUntilNow;
+        facts.CampStrength = CampStrength(siege);
+        facts.DefenderStrength = DefenderStrength(siege.BesiegedSettlement);
         return facts;
     }
 
@@ -102,8 +121,12 @@ internal static class SiegeLedgerReader
             Holder = settlement.MapFaction?.StringId,
             GarrisonMen = settlement.Town?.GarrisonParty?.Party?.NumberOfAllMembers,
             Food = settlement.Town?.FoodStocks,
+            WallsLeft = WallsLeft(settlement.SettlementWallSectionHitPointsRatioList),
         };
     }
+
+    internal static float? WallsLeft(IReadOnlyList<float>? sections) =>
+        sections == null || sections.Count == 0 ? null : sections.Average();
 
     private static float? CampStrength(SiegeEvent siege)
     {
@@ -114,6 +137,23 @@ internal static class SiegeLedgerReader
         var total = 0f;
         foreach (var party in parties)
             total += party?.EstimatedStrength ?? 0f;
+        return total;
+    }
+
+    private static float? DefenderStrength(Settlement? settlement)
+    {
+        var parties = settlement?.GetInvolvedPartiesForEventType();
+        if (parties == null)
+            return null;
+
+        var total = 0f;
+        foreach (var party in parties)
+        {
+            var mobile = party?.MobileParty;
+            if (party != null && party.IsMobile && mobile != null && mobile.CurrentSettlement == settlement
+                && (mobile.Aggressiveness > 0.01f || mobile.IsMilitia || mobile.IsGarrison))
+                total += party.EstimatedStrength;
+        }
         return total;
     }
 

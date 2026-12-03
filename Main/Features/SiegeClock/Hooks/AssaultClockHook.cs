@@ -1,6 +1,8 @@
 using System;
 using System.Runtime.CompilerServices;
 using TaleWorlds.CampaignSystem;
+using TaleWorlds.CampaignSystem.ComponentInterfaces;
+using TaleWorlds.CampaignSystem.Settlements;
 using TaleWorlds.CampaignSystem.Siege;
 using TAOM.Core.Logging;
 
@@ -28,6 +30,12 @@ public static class AssaultClockHook
             Outcomes.Swallowed("SiegeClock", "AssaultClockHook.ClockStart", ex);
             return start;
         }
+    }
+
+    public static float StormAdvantage(CombatSimulationModel model, Settlement fort)
+    {
+        float advantage = model.GetSettlementAdvantage(fort);
+        return _service?.StormAdvantage(advantage, fort.SiegeEvent?.SiegeStartTime.ElapsedDaysUntilNow ?? 0f, fort.IsCastle) ?? advantage;
     }
 
     [MethodImpl(MethodImplOptions.NoInlining)]
