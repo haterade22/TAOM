@@ -24,7 +24,7 @@ Codex, Claude, Kimi and other models use the same policy and evidence records.
 | Authoring a new feature module | [ai-includes/architecture.md](ai-includes/architecture.md) + [ADR-002](adrs/002-thin-entry-points.md) + [ADR-007](adrs/007-adapter-pattern.md), then pick the nearest existing feature doc as a template |
 | Authoring a new culture's armor + troops end-to-end | [ai-includes/new-culture-authoring.md](ai-includes/new-culture-authoring.md) |
 | Adding or fixing lord skills + traits (any culture) | [ai-includes/lord-skills-authoring.md](ai-includes/lord-skills-authoring.md) |
-| Looking for how a kind of work is done well here, or writing that down | [Knowledge library](features/knowledge-library.md): one entry per technique in `knowledge/techniques/`, `python tools/knowledge.py find <words>`, the computed procedure list, and the `/teardown` skill for a result that beat ours; decision [ADR-016](adrs/016-technique-library-and-procedure-database.md) (proposed) |
+| Looking for how a kind of work is done well here, or writing that down | [Knowledge library](features/knowledge-library.md): one entry per technique in `knowledge/techniques/`, `python tools/knowledge.py find <words>`, the computed procedure list, and the `/teardown` skill for a result that beat ours; decision [ADR-016](adrs/016-technique-library-and-procedure-database.md) |
 | Briefing an artist's AI assistant before it edits troops, armour or weapons | [ai-includes/artist-ladder-brief.md](ai-includes/artist-ladder-brief.md): the armour, weapon and ranged ladders, and the gates to run |
 | Adding a rideable creature mount end-to-end (assets → XML → C# → validation) | [ai-includes/creature-mount-authoring.md](ai-includes/creature-mount-authoring.md): elephant+spider-distilled; the 1.4.6 lookup-hardening rules + 18-gotcha index. A **reskin of a vanilla skeleton skips Phases 1 to 5 entirely** (no new rig, no usage sets; at most an `as_horse` child set and a clip for its own attack): worked example [features/war-ram.md](features/war-ram.md) |
 | Bringing a bought quadruped pack (Fab, own rig, own clips) in as a horse-skeleton mount with its own animation | [ai-includes/quadruped-pack-to-horse-skeleton-workflow.md](ai-includes/quadruped-pack-to-horse-skeleton-workflow.md): the 13 stages from Fab to battle, who runs each, its tool and gate, and the gotchas the Animalia elk and moose hit (#646) and the WildMesh3D pack added (#794: `.blend` sources, in-place clips, broken vendor gaits) |
@@ -154,11 +154,13 @@ Codex, Claude, Kimi and other models use the same policy and evidence records.
 
 ### Sieges
 - [siege-gate-link](features/siege-gate-link.md): on listed siege scenes a small AI squad breaks the closed inner gate with its own blows after the outer gate falls (#1687)
+- [ladder-queue](features/ladder-queue.md): the siege ladder and tower queue scores each place once, so a deep empty queue cannot freeze the battle (#1693)
 - [siege](features/siege.md) — vanilla siege overrides
 - [siege-defense](features/siege-defense.md) — watched-faction siege defense events with CampaignTime deadline
 - [siege-trebuchets](features/siege-trebuchets.md) — TaomSiegeEventModel: defender Trebuchet option
 - [siege-dismount](features/siege-dismount.md) — player dismount on siege entry; modifier-preserving horse storage
 - [siege-forces](features/siege-forces.md): choose which troops fight a wall battle on vanilla's Manage Troops screen; trolls start unticked (Patch102, #734)
+- [siege-clock](features/siege-clock.md): sieges last longer: the AI assault odds count from the day the food runs out, besieged towns ration, AI besiegers forage (Patch182, Patch184, #1688)
 - [postern-gate](features/postern-gate.md): a military building that cuts the troops lost breaking into or out of a siege at its fief, 50, 67 and 75 percent by level, named by culture (campaign model plus Patch108, #855)
 - [creature-siege-role](features/creature-siege-role.md): trolls skip ladders, towers and siege machines, break the gates and hold the ground behind them (no patch, #735)
 - [Mirkwood settlement kit](features/mirkwood-kit.md) covers the castle and town layouts, Blender kit and pending native siege checks.
@@ -180,6 +182,7 @@ Codex, Claude, Kimi and other models use the same policy and evidence records.
 - [revolt-tuning](features/revolt-tuning.md) — JSON-tunable revolt soft-nerf, TaomSettlementLoyaltyModel
 - [culture-conversion](features/culture-conversion.md) — conquered fiefs gradually adopt the owner's culture: Settlement.Culture flip + notable replacement (#325) + converted-recruitment branch
 - [settlement-food](features/settlement-food.md): why 70 of 72 towns started food-negative and could not hold a garrison (#546). Vanilla consumption is linear in prosperity while production is flat, so TAOM's high-prosperity map starves by arithmetic. Adds the prosperity-scaled `hinterlandFoodPerProsperity` production term (and its strict `< 1/prosperityFoodDivisor` invariant) and ships tuned defaults instead of vanilla ones. The original Troop-Weight garrison correction is an inert no-op today
+- [fort-production](features/fort-production.md): villages of a garrisoned castle make more, and four kingdoms get a production feat (#1689)
 - [settlement-economy](features/settlement-economy.md) — tunable town market-gold regen (drained markets recover), TaomSettlementEconomyModel (#317)
 - [settlement-building-levels](features/settlement-building-levels.md) — lore+role starting building levels for all 221 towns/castles (data pass on the LIVE settlements.xml; author/dump/apply tooling)
 - [caravan-trade](features/caravan-trade.md) — AI/player caravans range further, trade across the war, carry fuller baskets; 4 postfixes (Patch59) + TaomCaravanModel (#329)
@@ -203,6 +206,7 @@ Codex, Claude, Kimi and other models use the same policy and evidence records.
 - [kingdom-creation](features/kingdom-creation.md) — TAOM kingdom + clan + lord authoring
 - [lord-spawn-guard](features/lord-spawn-guard.md) — Patch65 + the Variag settlement retag: a landless culture CTDs the daily clan tick; Patch147: a merchant with no fitting caravan template sends no caravan instead of crashing
 - [map-event-guard](features/map-event-guard.md): Patch82, restoring the `BattleObserver`/`TroopUpgradeTracker` pairing that four unguarded engine dereferences rely on; and the hourly sweep that ends AI battles stuck at N vs 0 (#748)
+- [stuck-save-guard](features/stuck-save-guard.md): Patch186 (#1695), a failed campaign save ends with an error and no longer locks the map
 - [bard-town-guard](features/bard-town-guard.md): Patch110 (#824), a call-site swap that stops the tavern musician's conversation condition from throwing in a town whose culture owns no other town
 - [creature-saddles](features/creature-saddles.md): Patch154, the warg, dire wolf and spider rigs and their saddles get their own harness family, so the inventory refuses horse saddles on them; old saves lose such a pair at load
 - [mount-reins-guard](features/mount-reins-guard.md): Patch153, a call-site swap that builds a harness's cloth reins only on a mount whose Monster has a rein skeleton (the warg, fell warg, dire wolf and spider have none)

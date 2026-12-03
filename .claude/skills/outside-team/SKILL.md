@@ -1,12 +1,12 @@
 ---
 name: outside-team
-description: "Use when the maintainer asks to hand a job, its analysis, its simulation or its build to Gemini, Kimi and Codex, or to have them save Claude usage."
+description: "Use when the maintainer asks to hand a job, its analysis, its simulation or its build to Gemini, Codex, Kimi and Grok, or to have them save Claude usage."
 argument-hint: "[the job, or the folder of a job already dispatched]"
 ---
 
 # Outside team
 
-Claude is the project manager and the senior reviewer. Gemini, Kimi and Codex do the heavy reading,
+Claude is the project manager and the senior reviewer. Gemini, Codex, Kimi and Grok do the heavy reading,
 analysis and, on a plan the runs support, the mechanical build. Each owes a defined deliverable;
 Claude checks it against the code before any of it is used. The goal is fewer Claude tokens on reading
 and writing, and none saved on checking. How to run each CLI and the standing limits:
@@ -28,7 +28,7 @@ and writing, and none saved on checking. How to run each CLI and the standing li
    claim. An answer is a hypothesis until Claude reads the line (`evidence-over-claims.md` A).
 4. **Budget.** One run per model per phase, never a loop. A weak or failed answer goes once to the
    next model whose row below allows that work. When none does, Claude does it: a Gemini design or
-   build as an `architect` plan and an `implementer`, a Kimi check as a fresh subagent, a Codex census
+   build as an `architect` plan and an `implementer`, a Kimi check as a fresh subagent (it also replaces a diff review that both failed), a Codex census
    as a script. Report each one, and report an unavailable model or an auth failure.
 5. **Work location.** A sibling worktree on E: for the job (trunk is shared). Packets and reports go
    in its gitignored `.tmp/outside-team/<job>/`. Kimi runs from a scratch folder that holds only a
@@ -44,13 +44,15 @@ and writing, and none saved on checking. How to run each CLI and the standing li
 | Model | Gets | Never gets |
 |---|---|---|
 | Gemini (strongest) | Design, the consequence ledger, the build plan, and the build itself as a unified diff in its reply (Claude applies it) | Write access (its dispatcher is read-only) |
-| Kimi (second) | A blind cross-check of one narrow question from copied TAOM files; a blind review of Gemini's diff | A checkout; the builder's theory |
-| Codex (third) | Census tables (every reader and writer of a state, with quotes), checked by script row by row | A design decision, code, or any output a script cannot check |
+| Codex (second) | Census tables (every reader and writer of a state, with quotes), checked by script row by row; the blind review of Gemini's diff | A design decision, code; in a blind review, the builder's theory |
+| Kimi (third) | A blind cross-check of one narrow question from copied TAOM files; the diff review when Codex fails | A checkout; the builder's theory |
+| Grok (fourth, checked the most) | A blind second answer to a question that another model also has; a second blind review of Gemini's diff | A question that no other model has, a design decision, code; the builder's theory |
 
 The trust order is the review benchmark's ([review-benchmark.md](../../../docs/features/review-benchmark.md)), confirmed by
-the maintainer on 2026-12-02. The benchmark measured review, not building: build quality is
-unmeasured, so every applied diff gets the full suite and a blind review. Read every line Kimi and
-Codex produce before it is used.
+the maintainer on 2026-12-02: Codex was above Kimi on both packets that day and took about half the time. Grok was last on both packets and the slowest
+(18 minutes a run); he gave it a place the same day on the condition that its work is checked more than the others'. The benchmark measured review, not building: build quality is
+unmeasured, so every applied diff gets the full suite and a blind review. Read every line Kimi,
+Codex and Grok produce before it is used.
 
 ## Phases
 
@@ -63,20 +65,26 @@ Codex produce before it is used.
    problem as reported (no builder theory for a blind cross-check), the goal, the owed deliverables
    with their exact shape, pointers (paths in the checkout), "read-only, write nothing", and the
    consequence checklist for a design job. Done when each packet passes rule 2.
-3. **Dispatch.** All three in the background, one message, each with `timeout: 7200000`:
+3. **Dispatch.** All four in the background, one message, each with `timeout: 7200000`:
    - Gemini: `python tools/gemini_review.py --cwd <worktree> --prompt-file .tmp/outside-team/<job>/gemini.prompt.md --out <worktree>/.tmp/outside-team/<job>/gemini.report.md`.
      Its exit codes are in `/review-gemini` Phase 2.
-   - Codex: `codex exec -m gpt-6-astra -c model_reasoning_effort="high" -s read-only --skip-git-repo-check -C <worktree> -o <absolute report path> "Read <packet> and do exactly what it says."`
+   - Codex: `codex exec -m gpt-6-astra -c model_reasoning_effort="high" -s read-only --disable plugins --disable apps --disable computer_use --disable browser_use -c mcp_servers.node_repl.enabled=false -c mcp_servers.filesystem.enabled=false -c mcp_servers.git.enabled=false -c mcp_servers.ilspy.enabled=false --skip-git-repo-check -C <worktree> -o <absolute report path> "Read <packet> and do exactly what it says."`
+     `-s read-only` covers shell commands only. Without the other flags the checkout's `.codex/config.toml` gives Codex
+     a file server that reaches the decompiled engine.
+   - Grok: `python tools/grok_review.py --cwd <worktree> --prompt-file .tmp/outside-team/<job>/grok.prompt.md --out <worktree>/.tmp/outside-team/<job>/grok.report.md`.
+     Exit 2: not installed; 3: no usable answer; 4: the working tree changed.
    - Kimi: make a new empty folder on E: outside every checkout, copy `kimi.prompt.md` into it as
      `PROMPT.md` with the TAOM files it needs at their relative paths, and run from there:
      `kimi -p "Read PROMPT.md and do exactly what it says. Write nothing to disk." -m kimi-code/k3.1-pro --output-format stream-json > <absolute stream path>`.
      The answer is the last event whose role is `assistant`.
 
-   Do not poll. Until Gemini returns, write only under `.tmp/` or outside that worktree: the
-   dispatcher compares `git status` before and after, so your own new file ends the run with exit 4.
+   Do not poll. Until Gemini and Grok return, write only under `.tmp/` or outside that worktree: the
+   dispatchers compare `git status` before and after, so your own new file ends the run with exit 4.
    Done when each model has a report with an answer, or its failure is reported.
 4. **Review.** For each report, list its load-bearing claims and check each against the code with
-   Grep or Read: CONFIRMED, WRONG (with the line that disproves it) or UNVERIFIED. One WRONG row in a
+   Grep or Read: CONFIRMED, WRONG (with the line that disproves it) or UNVERIFIED.
+   For Grok, check every claim, not only the load-bearing ones, and read the code for what it missed: it never
+   reported the removed null guard in 5 benchmark runs. A claim that only Grok makes is used only as CONFIRMED. One WRONG row in a
    census means every row gets checked. Where two models disagree, read the code yourself; do not
    side with the more confident one. Done when every claim you will use has a verdict.
 5. **Data.** Pull the real data the design rests on (map, settlements, troops, items, configs) into
@@ -109,9 +117,10 @@ Codex produce before it is used.
      (`pwsh tools/taom-src.ps1 path <Type>`): the model does not see the engine, so it can call a
      member that is `internal` or does not exist.
    - Run the suite yourself (`dotnet test TAOM.Tests -p:DisableModuleCopy=true -p:ModuleId=`), give
-     Kimi the diff, the changed files in full and the callers it needs in a new folder for a blind
-     review, and run the `/deep-review` gate before any commit. An empty
-     Kimi list does not prove the diff clean.
+     Codex the diff, the changed files in full and the callers it needs in a new folder for a blind
+     review (without the last three `-c` flags: a folder without `.codex/config.toml` has no such servers), and run the `/deep-review` gate before any commit. An empty
+     Codex list does not prove the diff clean. Give Grok the same folder for a second blind review
+     (`--cwd <folder>`; outside git the dispatcher cannot see a changed file), and check each of its findings under phase 4.
 
    Git stays with Claude, on the maintainer's word.
 9. **Record.** Report which model did what, what was wrong, and what you used. Write the outcome of

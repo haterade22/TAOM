@@ -19,6 +19,7 @@ using TAOM.Features.Enlistment.Hooks;
 using TAOM.Features.MarriageAlignment.Hooks;
 using TAOM.Features.MarshalsWord.Hooks;
 using TAOM.Features.MissionStartGuard.Hooks;
+using TAOM.Features.SiegeClock.Hooks;
 using TAOM.Tests.Migration;
 
 namespace TAOM.Tests.Core.Diagnostics;
@@ -76,6 +77,129 @@ public class SelfDisableTranspilerSiteTests
         var taken = SelfDisables.Ledger.Take();
         Assert.AreEqual(1, taken.Count);
         Assert.AreEqual("Patch42_CastleRecruitment", taken[0].Id);
+    }
+
+    private static CodeInstruction StartGetter() =>
+        new(OpCodes.Callvirt, AccessTools.PropertyGetter(typeof(TaleWorlds.CampaignSystem.Siege.SiegeEvent), nameof(TaleWorlds.CampaignSystem.Siege.SiegeEvent.SiegeStartTime)));
+
+    private static CodeInstruction ElapsedGetter() =>
+        new(OpCodes.Call, AccessTools.PropertyGetter(typeof(CampaignTime), nameof(CampaignTime.ElapsedHoursUntilNow)));
+
+    private static List<CodeInstruction> AssaultShape(bool factor = true, bool rate = true, bool elapsed = true)
+    {
+        var list = new List<CodeInstruction>();
+        if (factor) list.Add(new CodeInstruction(OpCodes.Ldc_R4, 0.8f));
+        list.Add(new CodeInstruction(OpCodes.Ldarg_0));
+        list.Add(StartGetter());
+        if (elapsed) list.Add(ElapsedGetter());
+        list.Add(new CodeInstruction(OpCodes.Nop));
+        list.Add(StartGetter());
+        if (elapsed) list.Add(ElapsedGetter());
+        if (rate) list.Add(new CodeInstruction(OpCodes.Ldc_R4, 0.02f));
+        list.Add(new CodeInstruction(OpCodes.Ret));
+        return list;
+    }
+
+    private static void AssertAssaultBailed(List<CodeInstruction> stream)
+    {
+        var before = stream.Select(c => c.operand).ToList();
+
+        var result = AssaultClockTranspiler.SwapClockStart(stream, null);
+
+        CollectionAssert.AreEqual(before, result.Select(c => c.operand).ToList(), "no operand changes");
+        var taken = SelfDisables.Ledger.Take();
+        Assert.AreEqual(1, taken.Count, "exactly one report");
+        Assert.AreEqual("Patch182_SiegeClock", taken[0].Id);
+        Assert.IsTrue(taken[0].Reason.Length > 0);
+    }
+
+    [TestMethod]
+    public void AssaultClock_WellFormedShape_SwapsBothAndReportsNothing()
+    {
+        var result = AssaultClockTranspiler.SwapClockStart(AssaultShape(), null);
+
+        var hook = AccessTools.Method(typeof(AssaultClockHook), nameof(AssaultClockHook.ClockStart));
+        Assert.AreEqual(2, result.Count(c => c.operand is System.Reflection.MethodInfo mi && mi == hook));
+        Assert.AreEqual(0, SelfDisables.Ledger.Take().Count);
+    }
+
+    [TestMethod]
+    public void AssaultClock_NoSite_ReportsPatch182() => AssertAssaultBailed(Ret());
+
+    [TestMethod]
+    public void AssaultClock_OneSite_ReportsPatch182AndSwapsNothing()
+    {
+        var stream = new List<CodeInstruction> { new(OpCodes.Ldc_R4, 0.8f), StartGetter(), ElapsedGetter(), new(OpCodes.Ret) };
+
+        AssertAssaultBailed(stream);
+
+        Assert.AreEqual(OpCodes.Callvirt, stream[1].opcode, "the site is not swapped");
+    }
+
+    [TestMethod]
+    public void AssaultClock_MissingFactorAnchor_ReportsPatch182AndSwapsNothing()
+    {
+        var stream = AssaultShape(factor: false);
+
+        AssertAssaultBailed(stream);
+
+        Assert.AreEqual(2, stream.Count(c => c.opcode == OpCodes.Callvirt), "neither site is swapped");
+    }
+
+    [TestMethod]
+    public void AssaultClock_MissingRateAnchor_ReportsPatch182AndSwapsNothing()
+    {
+        var stream = AssaultShape(rate: false);
+
+        AssertAssaultBailed(stream);
+
+        Assert.AreEqual(2, stream.Count(c => c.opcode == OpCodes.Callvirt));
+    }
+
+    [TestMethod]
+    public void AssaultClock_SiteWithoutTheElapsedRead_ReportsPatch182AndSwapsNothing()
+    {
+        var stream = AssaultShape(elapsed: false);
+
+        AssertAssaultBailed(stream);
+
+        Assert.AreEqual(2, stream.Count(c => c.opcode == OpCodes.Callvirt));
+    }
+
+    [TestMethod]
+    public void CoopAssaultClock_OneSiteWithTheElapsedRead_SwapsItAndReportsNothing()
+    {
+        var stream = new List<CodeInstruction> { new(OpCodes.Ldloc_0), StartGetter(), ElapsedGetter(), new(OpCodes.Ret) };
+
+        var result = AssaultClockTranspiler.SwapCoopClockStart(stream, null);
+
+        var hook = AccessTools.Method(typeof(AssaultClockHook), nameof(AssaultClockHook.ClockStart));
+        Assert.AreEqual(OpCodes.Call, result[1].opcode);
+        Assert.AreEqual(hook, result[1].operand);
+        Assert.AreEqual(0, SelfDisables.Ledger.Take().Count);
+    }
+
+    [DataTestMethod]
+    [DataRow(0, true)]
+    [DataRow(2, true)]
+    [DataRow(1, false)]
+    public void CoopAssaultClock_AnotherShape_ReportsPatch184AndSwapsNothing(int sites, bool elapsed)
+    {
+        var stream = new List<CodeInstruction>();
+        for (int i = 0; i < sites; i++)
+        {
+            stream.Add(StartGetter());
+            if (elapsed) stream.Add(ElapsedGetter());
+        }
+        stream.Add(new CodeInstruction(OpCodes.Ret));
+        var before = stream.Select(c => c.operand).ToList();
+
+        var result = AssaultClockTranspiler.SwapCoopClockStart(stream, null);
+
+        CollectionAssert.AreEqual(before, result.Select(c => c.operand).ToList(), "no operand changes");
+        var taken = SelfDisables.Ledger.Take();
+        Assert.AreEqual(1, taken.Count, "exactly one report");
+        Assert.AreEqual("Patch184_CoopSiegeClock", taken[0].Id);
     }
 
     [TestMethod]

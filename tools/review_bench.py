@@ -16,6 +16,7 @@ docs/features/review-benchmark.md.
 """
 import argparse
 import json
+import os
 import re
 import shutil
 import statistics
@@ -26,6 +27,7 @@ import time
 from pathlib import Path
 
 import gemini_review
+import grok_review
 
 TOOLS_DIR = Path(__file__).resolve().parent
 PACKETS_DIR = str(TOOLS_DIR / "review_bench_packets")
@@ -92,6 +94,7 @@ def _last_assistant(raw):
 EXTRACTORS = {
     "agy-json": lambda raw: _field(raw, "response"),
     "claude-json": lambda raw: _field(raw, "result"),
+    "grok-json": lambda raw: _field(raw, "text"),
     "jsonl-assistant": _last_assistant,
     "text": lambda raw: raw,
 }
@@ -223,23 +226,36 @@ def cmd_clean(args):
 
 # ---- running ----
 
-def fill_argv(argv, line, out, settings, agy=""):
-    values = {"{line}": line, "{out}": out, "{settings}": settings, "{agy}": agy}
+def find_clients():
+    """Placeholder to executable, for the clients whose installer does not put them on every shell's PATH."""
+    return {"{agy}": gemini_review.find_agy(), "{grok}": grok_review.find_grok()}
+
+
+def client_path(provider, clients):
+    """The provider's executable, or None. An npm client is a .cmd file, which Popen does not find by its bare name."""
+    name = provider["argv"][0]
+    return clients[name] if name in clients else shutil.which(name)
+
+
+def fill_argv(argv, line, out, settings):
+    values = {"{line}": line, "{out}": out, "{settings}": settings}
     return [values.get(part, part) for part in argv]
 
 
-def _run_series(provider, packet_id, entry, runs_dir, reps, agy, log):
+def _run_series(provider, packet_id, entry, runs_dir, reps, client, log):
     for rep in range(1, reps + 1):
         base = runs_dir / packet_id / f"{provider['id']}-{rep}"
         if base.with_suffix(".meta.json").exists():
             continue
         base.parent.mkdir(parents=True, exist_ok=True)
         out_file = str(base) + ".final.txt"
-        argv = fill_argv(provider["argv"], PROMPT_LINE, out_file, gemini_review.SETTINGS_PATH, agy)
+        argv = [client] + fill_argv(provider["argv"][1:], PROMPT_LINE, out_file, gemini_review.SETTINGS_PATH)
         started = time.time()
         done = subprocess.run(argv, cwd=entry["path"], capture_output=True, text=True, encoding="utf-8",
-                              errors="replace", stdin=subprocess.DEVNULL)
-        raw = Path(out_file).read_text(encoding="utf-8", errors="replace") if provider["capture"] == "out-file" else done.stdout
+                              errors="replace", stdin=subprocess.DEVNULL, env={**os.environ, **provider.get("env", {})})
+        raw = done.stdout
+        if provider["capture"] == "out-file":  # a client that failed wrote no file: an invalid run, not a crash
+            raw = Path(out_file).read_text(encoding="utf-8", errors="replace") if Path(out_file).exists() else ""
         base.with_suffix(".raw").write_text(raw, encoding="utf-8")
         base.with_suffix(".stderr").write_text(done.stderr, encoding="utf-8")
         changed = gemini_review.git_tree_state(entry["path"]) != entry["baseline"]
@@ -261,9 +277,11 @@ def cmd_run(args):
     providers = [p for p in load_providers() if wanted is None or p["id"] in wanted]
     if not providers:
         raise SystemExit(f"no provider matches {args.providers}")
-    agy = gemini_review.find_agy() or ""
-    if any("{agy}" in p["argv"] for p in providers) and not agy:
-        raise SystemExit("a provider needs agy (Antigravity CLI) and it was not found; this tool does not install it")
+    found = find_clients()
+    clients = {p["id"]: client_path(p, found) for p in providers}
+    missing = [name for name, path in clients.items() if not path]
+    if missing:
+        raise SystemExit(f"no client on this machine for: {', '.join(missing)}; this tool does not install one")
     lock = threading.Lock()
 
     def log(message):
@@ -271,7 +289,7 @@ def cmd_run(args):
             print(message, flush=True)
 
     runs_dir = Path(args.work_dir) / "runs"
-    threads = [threading.Thread(target=_run_series, args=(p, packet_id, entry, runs_dir, args.reps, agy, log))
+    threads = [threading.Thread(target=_run_series, args=(p, packet_id, entry, runs_dir, args.reps, clients[p["id"]], log))
                for p in providers for packet_id, entry in state["worktrees"].items()]
     for thread in threads:
         thread.start()

@@ -1,0 +1,141 @@
+using System;
+using System.Reflection;
+using System.Runtime.Serialization;
+using NSubstitute;
+using TaleWorlds.CampaignSystem;
+using TaleWorlds.CampaignSystem.MapEvents;
+using TaleWorlds.CampaignSystem.Party;
+using TaleWorlds.CampaignSystem.Settlements;
+using TaleWorlds.CampaignSystem.Siege;
+using TaleWorlds.Library;
+
+namespace TAOM.Tests.Infrastructure;
+
+/// <summary>Bare engine objects with just the fields the siege reads touch, and a bare campaign while it lives.</summary>
+internal sealed class BareMap : IDisposable
+{
+    private const BindingFlags Any = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
+
+    private static readonly PropertyInfo CurrentCampaign = typeof(Campaign).GetProperty(nameof(Campaign.Current))!;
+
+    private static readonly FieldInfo TicksPerHour =
+        typeof(CampaignTime).GetField("TimeTicksPerHour", BindingFlags.Static | BindingFlags.NonPublic)!;
+
+    private readonly object? _previous = CurrentCampaign.GetValue(null);
+    private readonly object? _previousTicksPerHour = TicksPerHour.GetValue(null);
+
+    internal BareMap()
+    {
+        CurrentCampaign.SetValue(null, Bare<Campaign>());
+        var tracker = typeof(Campaign).GetProperty("MapTimeTracker", Any)!.PropertyType;
+        Set(Campaign.Current, "MapTimeTracker", FormatterServices.GetUninitializedObject(tracker));
+        TicksPerHour.SetValue(null, 1000L);
+    }
+
+    public void Dispose()
+    {
+        CurrentCampaign.SetValue(null, _previous);
+        TicksPerHour.SetValue(null, _previousTicksPerHour);
+    }
+
+    internal static void SetHour(int hour) =>
+        Set(typeof(Campaign).GetProperty("MapTimeTracker", Any)!.GetValue(Campaign.Current)!, "_numTicks", hour * 1000L);
+
+    internal static T Bare<T>() => (T)FormatterServices.GetUninitializedObject(typeof(T));
+
+    internal static void Set(object target, string name, object? value)
+    {
+        for (var type = target.GetType(); type != null; type = type.BaseType)
+        {
+            var field = type.GetField(name, Any | BindingFlags.DeclaredOnly)
+                ?? type.GetField("<" + name + ">k__BackingField", Any | BindingFlags.DeclaredOnly);
+            if (field == null) continue;
+            field.SetValue(target, value);
+            return;
+        }
+        throw new MissingFieldException(target.GetType().Name, name);
+    }
+
+    internal static Kingdom Realm()
+    {
+        var kingdom = Bare<Kingdom>();
+        Set(kingdom, "_armies", new MBList<Army>());
+        return kingdom;
+    }
+
+    internal static Clan ClanOf(Kingdom? kingdom)
+    {
+        var clan = Bare<Clan>();
+        Set(clan, "_kingdom", kingdom);
+        return clan;
+    }
+
+    internal static Settlement Fort(Clan owner, bool castle = false)
+    {
+        var fort = Bare<Settlement>();
+        var town = Bare<Town>();
+        Set(town, "_isCastle", castle);
+        Set(town, "_ownerClan", owner);
+        fort.Town = town;
+        Set(fort, "SettlementComponent", town);
+        var party = Bare<PartyBase>();
+        Set(party, "Settlement", fort);
+        Set(fort, "Party", party);
+        Set(town, "_owner", party);
+        return fort;
+    }
+
+    internal static IFaction EnemyOf(params IFaction[] factions)
+    {
+        var enemy = Substitute.For<IFaction>();
+        foreach (var faction in factions)
+            enemy.IsAtWarWith(faction).Returns(true);
+        return enemy;
+    }
+
+    internal static SiegeEvent Besiege(Settlement fort, IFaction besieger, MobileParty? leader = null)
+    {
+        var siege = Bare<SiegeEvent>();
+        var camp = Bare<BesiegerCamp>();
+        Set(camp, "_faction", besieger);
+        Set(camp, "_leaderParty", leader);
+        Set(siege, "BesiegedSettlement", fort);
+        Set(siege, "BesiegerCamp", camp);
+        fort.SiegeEvent = siege;
+        return siege;
+    }
+
+    internal static MobileParty Lord(Clan clan, Settlement? inside = null)
+    {
+        var lord = Bare<MobileParty>();
+        Set(lord, "_actualClan", clan);
+        Set(lord, "_currentSettlement", inside);
+        lord.IsActive = true;
+        var party = Bare<PartyBase>();
+        Set(party, "MobileParty", lord);
+        Set(lord, "Party", party);
+        return lord;
+    }
+
+    internal static Army ArmyOf(Kingdom kingdom, MobileParty leader, Army.ArmyTypes type = Army.ArmyTypes.Defender)
+    {
+        var army = Bare<Army>();
+        Set(army, "LeaderParty", leader);
+        army.ArmyType = type;
+        Set(leader, "_army", army);
+        ((MBList<Army>)typeof(Kingdom).GetField("_armies", Any)!.GetValue(kingdom)!).Add(army);
+        return army;
+    }
+
+    internal static void PutInBattle(MobileParty party, Settlement place, MapEvent.BattleTypes type)
+    {
+        var battle = Bare<MapEvent>();
+        var component = Bare<SiegeAssaultEventComponent>();
+        Set(component, "MapEventSettlement", place);
+        Set(component, "_eventType", type);
+        Set(battle, "Component", component);
+        var side = Bare<MapEventSide>();
+        Set(side, "_mapEvent", battle);
+        Set(party.Party, "_mapEventSide", side);
+    }
+}

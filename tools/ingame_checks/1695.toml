@@ -1,0 +1,16 @@
+# In-game checks for #1695, read by tools/ingame_verdict.py. The line comes from
+# Main/Features/StuckSaveGuard/StuckSaveService.cs when Patch186 ends a save that cannot finish.
+issue = 1695
+title = "A failed save leaves the campaign map locked"
+fixed_in = "3d4ad4235"   # trunk before the fix: the manifest ships with the emitter
+logs = ["taom"]
+
+[[check]]
+id = "taom.stuck-save.ended"
+needs = "a campaign save that fails before or during its file write (no known way to force it)"
+reached = ['\[StuckSave\] a save cannot finish ']
+pass = ['\[Check\] id=taom\.stuck-save\.ended result=pass state=\S+$']
+fail = ['\[StuckSave\] ending the failed save threw']
+
+[[human]]
+claim = "after a failed save the player sees Save Error!, can move the party at once, and a later save works"

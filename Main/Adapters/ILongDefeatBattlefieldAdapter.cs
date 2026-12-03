@@ -188,7 +188,7 @@ internal interface ILongDefeatBattlefieldAdapter
 
     /// <summary>
     /// The defenders an upgrade may replace (#1161), counted by troop id without case: live humans on foot of the defending team in a formation, not the player or the lord, not a hero, not
-    /// running away, not working an engine and not on a tower post. Main thread.
+    /// running away, not working an engine, not on a tower post and with a floor under their centre (#1402). Main thread.
     /// </summary>
     IReadOnlyDictionary<string, int> StandingDefendersByTroop();
 

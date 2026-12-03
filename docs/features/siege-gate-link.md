@@ -209,7 +209,10 @@ dotnet test TAOM.Tests -p:DisableModuleCopy=true -p:ModuleId=
 
 ## How to verify in game
 
-All checks here remain UNVERIFIED. After a separately authorized deployment and fresh game process:
+The unattended run `20261202-153129` (The Long Defeat, Helm's Deep, three waves, build `a1c2aa547`) passed the machine check in
+wave 1, and the log shows the inner gate broken 38, 33 and 61 s after the squad formed. Run `20261202-181425` repeated it (44 and 48 s; in wave 3 the outer gate held). Attackers then went through the gateway
+into the courtyard in wave 2. Nobody has watched the blows yet, and the other cases below remain UNVERIFIED. In a fresh game
+process:
 
 1. Assault Helm's Deep in a campaign siege and in Custom Battle. Destroy the outer gate with the
    inner gate closed. Watch the squad take its slots and strike the inner gate. Confirm the blows,

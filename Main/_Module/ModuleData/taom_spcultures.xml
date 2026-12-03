@@ -1586,6 +1586,7 @@
       <feat id="taom_isengard_notable_count_town_artisan" />
       <feat id="taom_isengard_notable_count_town_gang_leader" />
       <feat id="taom_isengard_notable_count_village" />
+      <feat id="taom_isengard_war_production" />
     </cultural_feats>
     <possible_clan_banner_icon_ids>
       <icon id="100" />
@@ -2959,6 +2960,7 @@
       <feat id="taom_gondor_loyalty" />
       <feat id="taom_gondor_morale" />
       <feat id="taom_gondor_plain_speed" />
+      <feat id="taom_gondor_food_production" />
     </cultural_feats>
     <possible_clan_banner_icon_ids>
       <icon id="100" />
@@ -3298,7 +3300,7 @@
     </clan_names>
     <cultural_feats>
       <feat id="taom_mordor_army_influence_cost" />
-      <feat id="taom_mordor_grain_production" />
+      <feat id="taom_mordor_food_war_production" />
       <feat id="taom_mordor_wage" />
       <feat id="taom_mordor_party_size" />
       <feat id="taom_mordor_raid_damage" />

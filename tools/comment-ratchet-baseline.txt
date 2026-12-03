@@ -469,10 +469,10 @@ Main/Features/ArmyTargeting/ArmyTargetFocusRegistry.cs	1
 Main/Features/ArmyTargeting/ArmyTargetingConfigProvider.cs	23
 Main/Features/ArmyTargeting/ArmyTargetingIoC.cs	4
 Main/Features/ArmyTargeting/ArmyTargetingLifecycleBehavior.cs	3
-Main/Features/ArmyTargeting/ArmyTargetingService.cs	45
+Main/Features/ArmyTargeting/ArmyTargetingService.cs	33
 Main/Features/ArmyTargeting/Diagnostics/SiegeGatheringFailureInfo.cs	5
 Main/Features/ArmyTargeting/HoldTheWalls/HoldTheWallsService.cs	8
-Main/Features/ArmyTargeting/Hooks/AiMilitaryBehavior_CalculateDistanceScoreForBesieging_Patch.cs	36
+Main/Features/ArmyTargeting/Hooks/AiMilitaryBehavior_CalculateDistanceScoreForBesieging_Patch.cs	35
 Main/Features/ArmyTargeting/Hooks/Army_FindBestGatheringSettlementAndMoveTheLeader_Patch.cs	4
 Main/Features/ArmyTargeting/Models/TaomTargetScoreModel.cs	6
 Main/Features/Autorun/Scenario/ScenarioAutorunDriver.cs	9

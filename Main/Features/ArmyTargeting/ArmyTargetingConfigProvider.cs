@@ -183,6 +183,13 @@ public class ArmyTargetingConfigProvider : IArmyTargetingConfigProvider
             rejected = true;
         }
 
+        parsed.BesiegedFortDefenderMultiplier = ValidateRange("BesiegedFortDefenderMultiplier", parsed.BesiegedFortDefenderMultiplier, 1f, 10f, defaults.BesiegedFortDefenderMultiplier, ref rejected);
+        parsed.ReliefThreatRadiusInTownGaps = ValidateRange("ReliefThreatRadiusInTownGaps", parsed.ReliefThreatRadiusInTownGaps, 0.1f, 10f, defaults.ReliefThreatRadiusInTownGaps, ref rejected);
+        parsed.ReliefThreatStrengthRatio = ValidateRange("ReliefThreatStrengthRatio", parsed.ReliefThreatStrengthRatio, 0.1f, 5f, defaults.ReliefThreatStrengthRatio, ref rejected);
+        parsed.ReliefThreatNearMultiplier = ValidateRange("ReliefThreatNearMultiplier", parsed.ReliefThreatNearMultiplier, 0.05f, 1f, defaults.ReliefThreatNearMultiplier, ref rejected);
+        parsed.ReliefThreatEdgeMultiplier = ValidateRange("ReliefThreatEdgeMultiplier", parsed.ReliefThreatEdgeMultiplier, 0.05f, 1f, defaults.ReliefThreatEdgeMultiplier, ref rejected);
+        ValidateReliefThreatOrdering(parsed, defaults, ref rejected);
+
         parsed.CapturedFortHold ??= new CapturedFortHoldConfig();
         ValidateCapturedFortHold(parsed.CapturedFortHold, ref rejected);
 
@@ -234,14 +241,8 @@ public class ArmyTargetingConfigProvider : IArmyTargetingConfigProvider
         }
     }
 
-    private float ValidateHoldField(string name, float value, float min, float max, float fallback, ref bool rejected)
-    {
-        if (FiniteFloatValidator.IsFiniteInRange(value, min, max)) return value;
-
-        _logger.LogWarning($"ArmyTargetingConfigProvider: CapturedFortHold {name}={value} must be finite in [{min},{max}], reverting to {fallback}");
-        rejected = true;
-        return fallback;
-    }
+    private float ValidateHoldField(string name, float value, float min, float max, float fallback, ref bool rejected) =>
+        ValidateRange("CapturedFortHold " + name, value, min, max, fallback, ref rejected);
 
     /// <summary>
     /// The consumer branches on these names, so an unknown one is dropped with a warning and never read as a side. The kept
@@ -301,14 +302,29 @@ public class ArmyTargetingConfigProvider : IArmyTargetingConfigProvider
         return kept;
     }
 
-    private float ValidateWeight(string name, float value, float fallback, ref bool rejected)
-    {
-        // Weights are multipliers on a positive score. A negative weight would invert preference
-        // (the AI would seek what it should avoid); zero would veto, which this design rejects.
-        if (FiniteFloatValidator.IsFiniteInRange(value, 0.01f, 10.0f)) return value;
+    // Weights are multipliers on a positive score. A negative weight would invert preference
+    // (the AI would seek what it should avoid); zero would veto, which this design rejects.
+    private float ValidateWeight(string name, float value, float fallback, ref bool rejected) =>
+        ValidateRange(name, value, 0.01f, 10f, fallback, ref rejected);
 
-        _logger.LogWarning($"ArmyTargetingConfigProvider: {name}={value} must be finite in [0.01,10], reverting to {fallback}");
+    private float ValidateRange(string name, float value, float min, float max, float fallback, ref bool rejected)
+    {
+        if (FiniteFloatValidator.IsFiniteInRange(value, min, max)) return value;
+
+        _logger.LogWarning($"ArmyTargetingConfigProvider: {name}={value} must be finite in [{min},{max}], reverting to {fallback}");
         rejected = true;
         return fallback;
+    }
+
+    private void ValidateReliefThreatOrdering(ArmyTargetingConfig parsed, ArmyTargetingConfig defaults, ref bool rejected)
+    {
+        if (parsed.ReliefThreatNearMultiplier <= parsed.ReliefThreatEdgeMultiplier)
+            return;
+
+        _logger.LogWarning(
+            $"ArmyTargetingConfigProvider: ReliefThreatNearMultiplier({parsed.ReliefThreatNearMultiplier}) must not exceed ReliefThreatEdgeMultiplier({parsed.ReliefThreatEdgeMultiplier}), reverting both to defaults");
+        parsed.ReliefThreatNearMultiplier = defaults.ReliefThreatNearMultiplier;
+        parsed.ReliefThreatEdgeMultiplier = defaults.ReliefThreatEdgeMultiplier;
+        rejected = true;
     }
 }

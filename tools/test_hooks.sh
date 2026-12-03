@@ -4830,8 +4830,40 @@ CS_OUT=$(cs_start clear "$SANDBOX/no-such-registry")
 [[ "$CS_OUT" == *"work claims UNCHECKED"* && "$CS_OUT" != *"CLAIM:"* ]] \
     && ok "session-start says the claims are UNCHECKED when the tool cannot judge them" \
     || bad "session-start without a registry printed: ${CS_OUT:0:300}"
+# The whole note stays under the harness limit of 10,000 characters, or only a 2 KB preview arrives: with
+# 29 claims and a full Dead ends list it was 10,639 (2026-12-02). The claims come first in the budget, the
+# Dead ends take what is left, and a claim list too long on its own is cut at a whole line and says so.
+CS_H="$SANDBOX/claims-home"
+mkdir -p "$CS_H/.claude/projects/e--repos-claims-repo/memory/features"
+"$HPY" -c 'import sys
+with open(sys.argv[1], "w", encoding="utf-8", newline="\n") as f:
+    f.write("# Long\n\n## Dead ends\n")
+    f.writelines("- line %02d %s\n" % (i, "y" * 190) for i in range(60))' "$CS_H/.claude/projects/e--repos-claims-repo/memory/features/long.md"
+cs_many() {  # $1 how many claims of the other session; stdout of a main session's compaction
+    "$HPY" -c 'import json, sys
+for i in range(int(sys.argv[2])):
+    with open("%s/issue-%d.json" % (sys.argv[1], 1000 + i), "w", encoding="utf-8") as f:
+        json.dump({"key": "issue-%d" % (1000 + i), "session": "sid-other", "pid": int(sys.argv[3]), "name": "taom-zz",
+                   "worktree": "E:/repos/taom-some-worktree", "branch": "feat/some-branch", "since": 1, "note": "n" * 60}, f)' "$CS_STORE" "$1" "$CS_W1"
+    HOME="$CS_H" cs_start compact "$CS_REG"
+}
+CS_OUT=$(cs_many 30)
+CS_N=$(grep -c '^CLAIM: #1' <<< "$CS_OUT")
+if (( ${#CS_OUT} < 9900 && CS_N == 30 )) && [[ "$CS_OUT" == *"- line 05 "* ]]; then
+    ok "compact: 30 claims and a full Dead ends list print ${#CS_OUT} characters, with every claim"
+else
+    bad "compact: 30 claims printed ${#CS_OUT} characters (want under 9,900) and $CS_N claims (want 30), or too few Dead ends lines"
+fi
+CS_OUT=$(cs_many 90)
+CS_N=$(grep -c '^CLAIM: #1' <<< "$CS_OUT")
+if (( ${#CS_OUT} < 9900 && CS_N >= 25 && CS_N < 90 )) && [[ "$CS_OUT" == *"python tools/work_claims.py list" ]] \
+    && ! grep '^CLAIM: #1' <<< "$CS_OUT" | grep -qv ' UTC: n\{60\}$'; then
+    ok "compact: 90 claims are cut at a whole line, at ${#CS_OUT} characters, and the note names the full list"
+else
+    bad "compact: 90 claims printed ${#CS_OUT} characters and $CS_N whole claims, ending: ${CS_OUT: -160}"
+fi
 kill "$CS_P1" "$CS_P2" 2>/dev/null
-rm -rf "$CS_R" "$CS_REG"
+rm -rf "$CS_R" "$CS_REG" "$CS_H"
 # A ledger line is file data: its epoch reaches bash arithmetic only as digits (hook-authoring.md).
 printf '%s%s\t%s\n' "$(date +%s)" "$PROBE" "C:/proj/Probe.cs" > "$NL/cccccccc-probe.edits"
 nrec "$SD" "C:/proj/Probe.cs" >/dev/null

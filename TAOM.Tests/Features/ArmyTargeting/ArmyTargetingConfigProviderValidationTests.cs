@@ -244,4 +244,108 @@ public class ArmyTargetingConfigProviderValidationTests
         Assert.IsNotNull(result.FactionPriorityTargets);
         Assert.IsNotNull(result.FactionAggressionMultipliers);
     }
+
+    // ------------------------------------------------------------------ home-siege & relief awareness
+
+    [DataTestMethod]
+    [DataRow(float.NaN)]
+    [DataRow(float.PositiveInfinity)]
+    [DataRow(0.99f)]
+    [DataRow(10.1f)]
+    public void Validate_InvalidBesiegedFortDefenderMultiplier_RevertsToDefault(float bad)
+    {
+        var config = Valid();
+        config.BesiegedFortDefenderMultiplier = bad;
+
+        var result = _sut.Validate(config);
+
+        Assert.AreEqual(Defaults().BesiegedFortDefenderMultiplier, result.BesiegedFortDefenderMultiplier, 0.0001f);
+        AssertWarnedAbout("BesiegedFortDefenderMultiplier");
+        AssertSummaryWarningFired();
+    }
+
+    [DataTestMethod]
+    [DataRow(float.NaN)]
+    [DataRow(float.PositiveInfinity)]
+    [DataRow(0f)]
+    [DataRow(-1f)]
+    [DataRow(10.5f)]
+    public void Validate_InvalidReliefThreatRadiusInTownGaps_RevertsToDefault(float bad)
+    {
+        var config = Valid();
+        config.ReliefThreatRadiusInTownGaps = bad;
+
+        var result = _sut.Validate(config);
+
+        Assert.AreEqual(Defaults().ReliefThreatRadiusInTownGaps, result.ReliefThreatRadiusInTownGaps, 0.0001f);
+        AssertWarnedAbout("ReliefThreatRadiusInTownGaps");
+        AssertSummaryWarningFired();
+    }
+
+    [DataTestMethod]
+    [DataRow(float.NaN)]
+    [DataRow(float.PositiveInfinity)]
+    [DataRow(0f)]
+    [DataRow(-0.5f)]
+    [DataRow(5.5f)]
+    public void Validate_InvalidReliefThreatStrengthRatio_RevertsToDefault(float bad)
+    {
+        var config = Valid();
+        config.ReliefThreatStrengthRatio = bad;
+
+        var result = _sut.Validate(config);
+
+        Assert.AreEqual(Defaults().ReliefThreatStrengthRatio, result.ReliefThreatStrengthRatio, 0.0001f);
+        AssertWarnedAbout("ReliefThreatStrengthRatio");
+        AssertSummaryWarningFired();
+    }
+
+    [DataTestMethod]
+    [DataRow(float.NaN)]
+    [DataRow(float.NegativeInfinity)]
+    [DataRow(0f)]
+    [DataRow(1.1f)]
+    public void Validate_InvalidReliefThreatNearMultiplier_RevertsToDefault(float bad)
+    {
+        var config = Valid();
+        config.ReliefThreatNearMultiplier = bad;
+
+        var result = _sut.Validate(config);
+
+        Assert.AreEqual(Defaults().ReliefThreatNearMultiplier, result.ReliefThreatNearMultiplier, 0.0001f);
+        AssertWarnedAbout("ReliefThreatNearMultiplier");
+        AssertSummaryWarningFired();
+    }
+
+    [DataTestMethod]
+    [DataRow(float.NaN)]
+    [DataRow(float.PositiveInfinity)]
+    [DataRow(0f)]
+    [DataRow(1.2f)]
+    public void Validate_InvalidReliefThreatEdgeMultiplier_RevertsToDefault(float bad)
+    {
+        var config = Valid();
+        config.ReliefThreatEdgeMultiplier = bad;
+
+        var result = _sut.Validate(config);
+
+        Assert.AreEqual(Defaults().ReliefThreatEdgeMultiplier, result.ReliefThreatEdgeMultiplier, 0.0001f);
+        AssertWarnedAbout("ReliefThreatEdgeMultiplier");
+        AssertSummaryWarningFired();
+    }
+
+    [TestMethod]
+    public void Validate_ReliefThreatNearExceedsEdge_RevertsBothToDefaults()
+    {
+        var config = Valid();
+        config.ReliefThreatNearMultiplier = 0.9f;
+        config.ReliefThreatEdgeMultiplier = 0.5f;
+
+        var result = _sut.Validate(config);
+
+        Assert.AreEqual(Defaults().ReliefThreatNearMultiplier, result.ReliefThreatNearMultiplier, 0.0001f);
+        Assert.AreEqual(Defaults().ReliefThreatEdgeMultiplier, result.ReliefThreatEdgeMultiplier, 0.0001f);
+        AssertWarnedAbout("ReliefThreatNearMultiplier");
+        AssertSummaryWarningFired();
+    }
 }

@@ -785,6 +785,33 @@ Record each pending feature's module, source file, exact keys and English text, 
 | `taom_str_campaign_tutorial_title.TaomCareerAbilityHint` | Career Ability | Hint bubble title, in a battle |
 | `taom_str_campaign_tutorial_description.TaomCareerAbilityHint` | Your career gives you an ability in battle. Press {TAOM_CAREER_ABILITY_KEY} to use it. It then needs a short while before it is ready again; the career disc on the battle display shows when. | Hint bubble text, in a battle; preserve {TAOM_CAREER_ABILITY_KEY} |
 
+## Longer sieges and kingdom production (#1688, #1689)
+
+- Status: pending project-lead translation pass. The 12 language files hold English seed rows.
+- Source: [#1688](https://github.com/haterade22/TAOM/issues/1688), [#1689](https://github.com/haterade22/TAOM/issues/1689), [siege-clock.md](../features/siege-clock.md), [fort-production.md](../features/fort-production.md).
+- Module: TAOM.
+- English source: `Main/_Module/ModuleData/taom_module_strings.xml`.
+- Target languages: BR, CNs, CNt, DE, FR, IT, JP, KO, PL, RU, SP, TR.
+- Changed English: `taom_mcm_ArmyDefenderPriority_hint` has a new last sentence ("A castle or town under siege counts at least 3.0."). CNs and CNt still hold the translation of the old text, in the row and in the cache; the other ten rows hold the new English. `taom_faction_dominion_of_mordor_desc` now says "the farmlands of Nurn" where it named the removed feat "Nurn Farmlands"; read the translated rows, most may already be right.
+- Retired: `taom_feat_mor_gp`, `taom_feat_mor_gp_desc` and `taom_faction_dominion_of_mordor_bonus_2`, from the English file, the language files and the cache.
+
+| Key | English source | Context |
+| --- | --- | --- |
+| `taom_faction_dominion_of_isengard_bonus_10` | +40% village war goods production: iron and wood (Forges of Isengard) | Faction card bonus line, Isengard |
+| `taom_faction_dominion_of_mordor_bonus_11` | +15% village food and war goods production (Forges and Farmlands) | Faction card bonus line, Mordor |
+| `taom_faction_kingdom_of_rohan_bonus_7` | +15% village horse and pack animal production (Horse Herds of the Mark) | Faction card bonus line, Rohan |
+| `taom_faction_stewardship_of_gondor_bonus_7` | +15% village food production (Granaries of the South) | Faction card bonus line, Gondor |
+| `taom_feat_mor_fwp` | Forges and Farmlands | Culture feat name, Mordor |
+| `taom_feat_mor_fwp_desc` | Food and war goods (iron, wood) production increased by 15%. | Culture feat text, Mordor |
+| `taom_feat_gon_fp` | Granaries of the South | Culture feat name, Gondor |
+| `taom_feat_gon_fp_desc` | Food production increased by 15%. | Culture feat text, Gondor |
+| `taom_feat_roh_hp` | Horse Herds of the Mark | Culture feat name, Rohan (the Mark is Rohan) |
+| `taom_feat_roh_hp_desc` | Horse and pack animal production increased by 15%. | Culture feat text, Rohan |
+| `taom_feat_ise_wp` | Forges of Isengard | Culture feat name, Isengard |
+| `taom_feat_ise_wp_desc` | War goods (iron, wood) production increased by 40%. | Culture feat text, Isengard |
+| `taom_siege_rations` | Siege rations | Line of the food change tooltip of a besieged town |
+| `taom_siege_forage` | Siege foraging | Line of the food consumption tooltip of a besieging AI party |
+
 ## Troop Roles: the role effects (#1690, 2026-12-02)
 
 - Status: pending project-lead translation pass. The English rows are seeded in all 12 languages.

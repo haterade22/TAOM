@@ -290,6 +290,20 @@ class Lifecycle(HookCase):
         self.assertIn("entry-1 [", self.note(self.payload()))
         self.assertEqual(self.note(self.payload(agent_id="agent7")), "")
 
+    def test_a_compaction_inside_a_subagent_forgets_that_subagents_markers_only(self):
+        self.write_index(self.entries(1))
+        for reader in (None, "agent7", "agent8"):
+            self.assertIn("entry-1 [", self.note(self.payload(agent_id=reader)))
+        self.assertEqual(self.note(self.payload(event="SessionStart", agent_id="agent7")), "")
+        left = self.markers()
+        self.assertTrue(self.index_path.exists(), left)
+        self.assertIn(self.sid + ".k-entry-1", left)
+        self.assertIn(self.sid + ".agent8.ak-entry-1", left)
+        self.assertNotIn(self.sid + ".agent7.ak-entry-1", left)
+        self.assertIn("entry-1 [", self.note(self.payload(agent_id="agent7")))
+        self.assertEqual(self.note(self.payload()), "")
+        self.assertEqual(self.note(self.payload(agent_id="agent8")), "")
+
     def test_session_start_lets_a_subagent_that_was_told_unchecked_try_again(self):
         shutil.rmtree(self.proj / "docs" / "knowledge" / "techniques")
         self.assertIn("unchecked", self.note(self.payload(agent_id="agent7")))

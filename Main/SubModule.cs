@@ -1249,16 +1249,16 @@ public class SubModule : MBSubModuleBase
         campaignStarter.AddModel(new TaomSettlementProsperityModel(culturalFeats));
         campaignStarter.AddModel(new TaomSettlementMilitiaModel(culturalFeats));
         campaignStarter.AddModel(new TaomBuildingConstructionModel(culturalFeats));
-        campaignStarter.AddModel(new TaomVillageProductionModel(culturalFeats));
+        campaignStarter.AddModel(new TaomVillageProductionModel(culturalFeats, IoC.Resolve<TAOM.Features.FortProduction.FortProductionService>()));
         campaignStarter.AddModel(new TaomCaravanModel(culturalFeats, IoC.Resolve<TAOM.Features.CaravanTrade.ICaravanTradeService>()));
         campaignStarter.AddModel(new TaomBattleRewardModel(culturalFeats, careerPassives));
         campaignStarter.AddModel(new TaomTournamentModel(IoC.Resolve<TAOM.Features.Arena.ITournamentService>()));
         campaignStarter.AddModel(new TaomPartyTroopUpgradeModel(culturalFeats, careerPassives, IoC.Resolve<ITroopCostService>()));
         var aiPartySize = IoC.Resolve<TAOM.Features.AiPartySize.IAiPartySizeService>();
         campaignStarter.AddModel(new TaomPartySizeModel(culturalFeats, careerPassives, IoC.Resolve<ITroopWeightService>(), aiPartySize, IoC.Resolve<IModLogger>(), eyeOfSauron));
-        campaignStarter.AddModel(new TaomFoodConsumptionModel(culturalFeats, aiPartySize, careerPassives));
+        campaignStarter.AddModel(new TaomFoodConsumptionModel(culturalFeats, aiPartySize, careerPassives, IoC.Resolve<Features.SiegeClock.SiegeClockService>(), IoC.Resolve<Features.CoopInterop.IPlayerControlQuery>()));
         campaignStarter.AddModel(new TaomSettlementLoyaltyModel(culturalFeats, IoC.Resolve<IRevoltTuningConfigProvider>()));
-        campaignStarter.AddModel(new TaomSettlementFoodModel(IoC.Resolve<ISettlementFoodService>(), IoC.Resolve<ISettlementFoodConfigProvider>(), IoC.Resolve<IBattleBalanceConfigProvider>()));
+        campaignStarter.AddModel(new TaomSettlementFoodModel(IoC.Resolve<ISettlementFoodService>(), IoC.Resolve<ISettlementFoodConfigProvider>(), IoC.Resolve<IBattleBalanceConfigProvider>(), IoC.Resolve<Features.SiegeClock.SiegeClockService>()));
         campaignStarter.AddModel(new TaomSettlementEconomyModel(IoC.Resolve<ISettlementEconomyService>(), IoC.Resolve<ISettlementEconomyConfigProvider>()));
         campaignStarter.AddModel(new TaomBanditDensityModel(IoC.Resolve<IBanditScalingService>(), IoC.Resolve<IHideoutBossFightService>()));
         campaignStarter.AddModel(new TaomPartyMoraleModel(culturalFeats, careerPassives, IoC.Resolve<TAOM.Features.WarChronicle.Effects.WarMoraleService>(), IoC.Resolve<Features.CoopInterop.IPlayerControlQuery>()));
@@ -1285,10 +1285,15 @@ public class SubModule : MBSubModuleBase
         campaignStarter.AddModel(new TaomInformationRestrictionModel(IoC.Resolve<IEncyclopediaSettingsProvider>()));
 
         var armyTargetingService = IoC.Resolve<IArmyTargetingService>();
-        campaignStarter.AddModel(new TaomTargetScoreModel(armyTargetingService, IoC.Resolve<ITargetScoreContextFactory>()));
-        // Invalidates the reach cache on fief transfer and clears it on new game / load. Without it
-        // a same-count fief exchange leaves every cached distance measured against the old holdings.
-        campaignStarter.AddBehavior(IoC.Resolve<Features.ArmyTargeting.ArmyTargetingLifecycleBehavior>());
+        var targetScoreContextFactory = IoC.Resolve<ITargetScoreContextFactory>();
+        campaignStarter.AddModel(new TaomTargetScoreModel(armyTargetingService, targetScoreContextFactory));
+        // Invalidates the reach cache on fief transfer and repairs a besieged fort's last attacker after a battle.
+        // Without it a same-count fief exchange leaves every cached distance measured against the old holdings.
+        campaignStarter.AddBehavior(new Features.ArmyTargeting.ArmyTargetingLifecycleBehavior(
+            IoC.Resolve<TAOM.Adapters.IMapReachAdapter>(),
+            IoC.Resolve<Features.ArmyTargeting.ISiegeSituation>(),
+            targetScoreContextFactory,
+            IoC.Resolve<Features.CoopInterop.ICoopSessionProvider>()));
     }
 
     // Special-resource economy + the career system (behaviors, quests, and career GameModels).

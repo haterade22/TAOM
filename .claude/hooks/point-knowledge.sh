@@ -39,7 +39,9 @@
 #    also when no other entry matched: the broken entry may be the one for this file.
 # 9. SessionStart deletes the index, the session's own markers and every "unchecked" and "could not be
 #    read" marker of its subagents; a subagent's entry markers stay, as point-worktree-rules.sh keeps
-#    its .arules. A state file of this hook older than 7 days is deleted when an index is built.
+#    its .arules. A compaction inside a subagent (its payload carries agent_id) deletes that subagent's
+#    markers and nothing else, because only that context lost the text. A state file of this hook older
+#    than 7 days is deleted when an index is built.
 #
 # Limits: a file read through the shell (cat, sed) gets no note, and work driven only through Bash or
 # the Blender MCP gets none. A session reads its hooks and its store from the checkout it started in,
@@ -48,13 +50,14 @@
 # in docs/knowledge/, or a change of the store or the tool, because a broken tool would otherwise cost
 # 3 s on every Read. Entries come in the index's order (the ladder's order from sentence to code, then
 # by id), not by how well each fits the file. The inner bound counts the Python run only: _pybin.sh can
-# add up to 4 s when its first candidates fail, so the registration is 10 s.
+# add up to 4 s when its first candidates fail. The registration is 30 s, the floor that
+# tools/test_hooks.sh 2a holds for every hook but the SubagentStart logger.
 #
 # Channel: PostToolUse additionalContext, the record-session-edit.sh shape. Never blocks: always exits
 # 0, and any failure exits 0. Starts no git process, and Python only to build the index (or for a path
 # that arrives with a \u escape, D40).
-# Tests: tools/tests/test_point_knowledge_hook.py. Not registered in .claude/settings.json: the
-# registration is the maintainer's (docs/features/knowledge-library.md, "Switching the hook on").
+# Tests: tools/tests/test_point_knowledge_hook.py. Registered twice in .claude/settings.json since
+# 2026-12-02 (docs/features/knowledge-library.md, "The registration").
 
 # This hook runs on every Read, so it starts as few processes as it can. The payload is read with cat:
 # a `read -d ''` would cost about 400 ms on a 200 KB payload (a Write of a large file), because bash
@@ -81,8 +84,13 @@ kn_forget_unchecked() {
 if ! taom_payload_file_path "$INPUT"; then
     start_re='"hook_event_name"[[:space:]]*:[[:space:]]*"SessionStart"'
     if [[ "$INPUT" =~ $start_re ]]; then
-        rm -f "$DIR/$SID.kindex" "$DIR/$SID.k-"* 2>/dev/null
-        kn_forget_unchecked
+        taom_agent_id "$INPUT"
+        if [[ -n "$TAOM_AID" ]]; then
+            rm -f "$DIR/$SID.$TAOM_AID.ak-"* 2>/dev/null
+        else
+            rm -f "$DIR/$SID.kindex" "$DIR/$SID.k-"* 2>/dev/null
+            kn_forget_unchecked
+        fi
     fi
     exit 0
 fi

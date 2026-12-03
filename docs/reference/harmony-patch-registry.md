@@ -190,9 +190,9 @@ Loading screen shader progress text
 
 ## Patch22_ArmyTargeting
 
-**Target:** `AiMilitaryBehavior`
+**Target:** `AiMilitaryBehavior.CalculateDistanceScoreForBesieging` (Postfix), `AiMilitaryBehavior.AiHourlyTick` (Postfix)
 
-Border proximity floor for priority-list targets
+Border proximity floor for priority-list targets (`AiMilitaryBehavior_CalculateDistanceScoreForBesieging_Patch`), plus relief army creation (`AiMilitaryBehavior_AiHourlyTick_Patch`, 2026-12-02): when a kingdom lord already passed `CanLordCreateArmy` (`p.PossibleArmyMembersUponArmyCreation` non-empty) and his kingdom has a fortification under hostile siege and no Defender army that still gathers (`ISiegeSituation.NeedsReliefArmy`), runs `FindBestTargetAndItsValueForFaction(Army.ArmyTypes.Defender, p, gatheredStrength)` with `p.WillGatherAnArmy = true` and restores `WillGatherAnArmy` in `finally`. Gated on `EnableArmyStrategicIntelligence`; vanilla's `AiPartyThinkBehavior.cs:135-143` already turns a winning `DefendSettlement` + `WillGatherArmy` candidate into a `Defender` army. See `docs/features/army-targeting.md`.
 
 ## Patch23_BannerColorPersistence
 
@@ -1817,7 +1817,7 @@ Party Fast Open (#853, [shadowfax-screens.md](../features/shadowfax-screens.md) 
 | `Patch140_RangedSiegeInput` | `protected virtual void RangedSiegeWeaponView.HandleUserInput(float dt)` (`:79`) | prefix, skips | an AI hero who mans an engine makes the view set `CustomCamera` (`:81-86`, `:120-124`), and a custom camera beats the Seat. The skip drops the whole method: the camera set-up and reset (which also writes `Agent.Main.IsLookDirectionLocked`, `:123`) and the aiming, which reaches `RangedSiegeWeapon.GiveInput` (`:98`, `:227`) |
 | `Patch140_TakeControlOfAgent` | `public bool Mission.CanTakeControlOfAgent(Agent agentToTakeControlOf)` (`Mission.cs:6393`) | postfix | answers false while the view is in the Seat, so the held Kick key (`MissionScreen.cs:1810-1812`) takes nothing from the sky in the missions that arm `SetPlayerCanTakeControlOfAnotherAgentWhenDead` (`BannerlordMissions.cs:155, 237`, `SandBoxMissions.cs:458, 872`, `LongDefeatMissionLauncher.cs:89`) |
 
-**Callers and thread (stages S4 and S5).** `CheckCanBeOpened` is called from `MissionOrderVM.OpenToggleOrder` (`:716`), `:821`, `:888`, `:907` and `:965`, all from the order panel's own handlers on the main thread. `HandleAgentStateChange` has two callers in its own type, `TickForMainAgent` (single player, from `OnMissionTick`, `:195-198`) and `TickForAgentAsServer` (an agent with a `MissionPeer`, `:188-190`, so a hosted network session). `HandleUserInput` is called by `RangedSiegeWeaponView.OnTick` (`:75`), a view tick on the main thread; no engine subclass overrides it in the loaded assemblies (`SeatFightPatchWiringTests`). `CanTakeControlOfAgent` is called by `MissionScreen` (`:1810`) on the main thread; the contract also names the Kick key's prompt as a reader (not re-read here, UNVERIFIED). The ladder queue is not patched (`seat-of-seeing.md`, "Stage S4").
+**Callers and thread (stages S4 and S5).** `CheckCanBeOpened` is called from `MissionOrderVM.OpenToggleOrder` (`:716`), `:821`, `:888`, `:907` and `:965`, all from the order panel's own handlers on the main thread. `HandleAgentStateChange` has two callers in its own type, `TickForMainAgent` (single player, from `OnMissionTick`, `:195-198`) and `TickForAgentAsServer` (an agent with a `MissionPeer`, `:188-190`, so a hosted network session). `HandleUserInput` is called by `RangedSiegeWeaponView.OnTick` (`:75`), a view tick on the main thread; no engine subclass overrides it in the loaded assemblies (`SeatFightPatchWiringTests`). `CanTakeControlOfAgent` is called by `MissionScreen` (`:1810`) on the main thread; the contract also names the Kick key's prompt as a reader (not re-read here, UNVERIFIED). The Seat does not patch the ladder queue (`seat-of-seeing.md`, "Stage S4"); Patch185 patches only its slot search.
 
 **The transpiler's anchor and failure answer.** `SeatOrderPanelTranspiler` rewrites the one call in place (same stack shape: an agent in, a bool out), so labels stay. Any count other than one returns the original stream and writes one `[SeatOfSeeing]` error line through `SeatPatchLog.Logger` (the module hands the logger over in `InitializeStatics`), which fails a field run and leaves vanilla's refusal; `SeatFightPatchWiringTests` runs it over the installed engine's IL, a stream with no read and a stream with two.
 
@@ -1825,7 +1825,7 @@ Party Fast Open (#853, [shadowfax-screens.md](../features/shadowfax-screens.md) 
 
 **PatchShield (stages S4 and S5).** `CheckCanBeOpened` runs once per screen tick while the panel is open (`MissionOrderVM.cs:817-821`, from `GauntletOrderUIHandler.cs:170`) besides the open itself, `HandleAgentStateChange` once per mission tick for the main agent, `HandleUserInput` once per siege weapon view per tick and `CanTakeControlOfAgent` a few times a frame; none is per agent, none is on `PatchShieldPolicy`'s exclusion lists, and each stays shielded (decision D13). With a co-op module active the shield is off. A stripped transpiler leaves vanilla's refusal for a handed hero, a stripped skip leaves the camera to the siege view, and a stripped postfix leaves vanilla's Kick key.
 
-**Tests (stages S4 and S5):** `SeatFightPatchWiringTests` pins the four targets and their shapes, the parameter names Harmony binds by (`agent`, `isAgentOutside`, `__result`), the category, the namespace, the off and on behaviour of each hook, the transpiler on the installed IL, the JIT acceptance of the patched method, the absence of an override of `HandleUserInput`, and that `LadderQueueManager` has no patch. `CoopVetoClassificationTests` lists `Patch140_RangedSiegeInput`.
+**Tests (stages S4 and S5):** `SeatFightPatchWiringTests` pins the four targets and their shapes, the parameter names Harmony binds by (`agent`, `isAgentOutside`, `__result`), the category, the namespace, the off and on behaviour of each hook, the transpiler on the installed IL, the JIT acceptance of the patched method, the absence of an override of `HandleUserInput`, and that the Seat has no patch on `LadderQueueManager`. `CoopVetoClassificationTests` lists `Patch140_RangedSiegeInput`.
 
 **Command mouse, box select and Ctrl and a number (design section 3, one target).** `Patch140_CtrlNumberTransfer`, a skip prefix on `public void MissionOrderVM.OnTroopFormationSelected(int formationTroopIndex)` (`MissionOrderVM.cs:905`); Harmony binds the prefix's `formationTroopIndex` by name. Vanilla's number keys reach it from `GauntletOrderUIHandler.TickInput` (`:562`, keys 79 to 86 give indexes 0 to 7, key 78 gives 100 for all) with no Control test: the `!DebugInput.IsControlDown()` gate at `:415` covers only the F keys, and the one Control test in the path is `MissionOrderTroopControllerVM.OnSelectFormation`'s (`:617`), which toggles the company in the selection. The prefix acts only when `SeatPresence.CommandMouse` is true (the command mouse is live: setting on, Seated, orders permitted, no network session of any kind), Left Control is down (`Input.IsKeyDown(InputKey.LeftControl)`, the key the toggle reads) and the index is 0 to 7 (`SeatTransferRule.Intercepts`). It then stores the index in `SeatPresence` and returns false; the command mouse's mission tick takes it once and gives the transfer popup's own order, `OrderController.SetOrderWithFormationAndNumber(OrderType.Transfer, target, n)` (`MissionOrderTroopControllerVM.ExecuteConfirmTransfer` `:492-498`, `OrderController.cs:915-975`), after taking the target out of the selected set. Every other call (command mouse off, no Control, key 0, any index outside 0 to 7) returns true and vanilla runs whole. A skipped call also skips `OnSelectFormationWithIndex`, `TryCloseToggleOrder` and `OpenToggleOrder`, so a Ctrl and number press never opens the panel. A transfer that goes through closes an open panel through the troop controller's order handler (`MissionOrderTroopControllerVM.cs:825-828`) unless the panel is held; a refused one leaves it as it was.
 
@@ -2363,6 +2363,18 @@ Applied from `SubModule.cs` in the standard `OnGameInitializationFinished` batch
 
 **Co-op.** `GatedForCoop` in `CoopVetoClassificationTests`: `FinishBeforeEncounter` returns false while `ICoopSessionProvider.IsSessionActive` or `ShouldDeferToHost` holds, so vanilla's encounter runs on every peer. The settlement prefix is void, so it skips nothing. **Tests:** `OrphanedBattleServiceTests` (the rule on every input, skip only when freed, a throwing or declined repair lets vanilla run, the per-event latch, both co-op stand-downs) and `Patch173OrphanedBattleEncounterTests` (the module declares the category, the settlement prefix shares it, both targets resolve with their parameter names).
 
+## Patch186_StuckSave
+
+**Target:** `SaveHandler.SaveTick()` (internal instance, v1.5.7), one void finalizer at `Priority.First`, `Main/Features/StuckSaveGuard/Hooks/Patch186_StuckSave.cs`. Declared by `StuckSaveModule` at `ApplyPhase.GameInit`.
+
+**Why.** `SaveTick` moves to `AwaitingCompletion` before it raises `OnBeforeSave`, builds the metadata and starts the write. When one of those fails, nothing calls `OnSaveCompleted`, `IsSaving` stays true, and `MapState.OnTick` returns before the map handles a click or time (#1695). `MBSaveLoad.SaveGame` swallows an exception from `Game.Save`, so the finalizer also acts when no exception arrives. A faulted write task makes `Game.OnTick` throw on every frame before it clears `_currentActiveSaveData`.
+
+**Behaviour.** `StuckSaveService` ends the request through the engine's own `OnSaveCompleted` with `SaveResult.GeneralFailure`, only when the step is `AwaitingCompletion` and no write is active, or its task faulted or was cancelled. A running or finished write is left alone. PatchShield also puts a finalizer on this method in single player: it swallows the three missing-API types, and every other exception goes on to Patch37. `Priority.First` lets Patch186 see the exception before that.
+
+**Only caller of the target:** `MapState.OnTick`, main thread (searched: the v1.5.7 decompile). The Coop source names no `SaveTick`.
+
+**Tests:** `StuckSavePatchTests` drives the installed `SaveHandler`; its unpatched test fails when the engine fixes the defect, and the patch then goes. Feature doc: [stuck-save-guard.md](../features/stuck-save-guard.md).
+
 ## Patch171_Stamina
 
 **Target:** `private void TaleWorlds.MountAndBlade.View.MissionViews.MissionMainAgentController.ControlTick()` (v1.5.7 `MissionMainAgentController.cs:395`, no overloads), one Postfix class `Patch171_StaminaPlayerInput` in `Client/Features/Stamina/Hooks/` (the target is client-only, ADR-013), category `Patch171_Stamina`, declared by `StaminaModule` at `ApplyPhase.FirstMission`. #1497, 2026-11-19.
@@ -2474,6 +2486,47 @@ Vanilla (`MapEventSide.cs:431-438`) filters `party.MemberRoster.GetTroopRoster()
 **Co-op.** Void prefix, so `CoopVetoClassificationTests` has no skip to classify. `LargeBattleService.Applies` needs the switch and `CoopSessionPolicy.IsSinglePlayerAuthority`. Both settings are `PlayerLocal`.
 
 **Binding.** `Patch180LargeBattlesBindingTests` pins `_battleSize` (`SetBattleSize_WritesTheReadonlyField_AndTheEngineReadsItBack` writes it on an uninitialised spawn logic and reads `BattleSize` back), the parameter names, the priority and the members the adapter reads. **Tests:** `LargeBattleBudgetTests`, `LargeBattleServiceTests`, `LargeBattlesSettingsProviderTests`. **Check:** the in-game list in `docs/features/large-battles.md`. Not yet smoked in game.
+
+## Patch182_SiegeClock
+
+**Targets (v1.5.7, installed DLL).** Two patch classes in `Main/Features/SiegeClock/Hooks/`, category `Patch182_SiegeClock` (declared by `SiegeClockModule` at `ApplyPhase.GameInit`). Feature: `docs/features/siege-clock.md` (#1688).
+
+- `BesiegerCamp_StartingAssaultOnBesiegedSettlementIsLogical_Patch`: a transpiler on private `bool BesiegerCamp.StartingAssaultOnBesiegedSettlementIsLogical()` (724 bytes of IL). It swaps both `callvirt SiegeEvent.get_SiegeStartTime` (IL_01c3, IL_01e2) for `call CampaignTime AssaultClockHook.ClockStart(SiegeEvent)`. `AssaultClockTranspiler` runs every check before its first change: the three lookups resolve, exactly 2 sites, `ldc.r4 0.8` in the 4 instructions before site 1, `ldc.r4 0.02` in the 8 after site 2, `get_ElapsedHoursUntilNow` in the 3 after each site. A failed check returns the list unchanged, logs one warning, calls `SelfDisables.Report("Patch182_SiegeClock", reason)` and fails `taom.siege-clock.patch`.
+- `SettlementHelper_IsGarrisonStarving_Patch`: a postfix on public static `SettlementHelper.IsGarrisonStarving(Settlement)`. It only turns false into true: for a besieged town that is starving, it compares `FoodChange` with the rationed term: `townSiegeRation` times the town's meal (`Prosperity / divisor` with the population and consumption factors).
+
+**Callers (scope: the v1.5.7 dump and the installed `TaleWorlds.CampaignSystem.dll`; other mods not searched).** The assault method has one caller, `BesiegerCamp.IsReadyToBesiege` (`BesiegerCamp.cs:49-55`), which `MobilePartyAi` reads for an AI camp leader (`MobilePartyAi.cs:719`). `SiegeClockPatchTests.AssaultTarget_HasOneCaller_IsReadyToBesiege` scans the assembly, so a new engine caller turns it red. `IsGarrisonStarving` has three readers: `DefaultPartyHealingModel`, `DefaultPartyMoraleModel` and `EncounterMenuOverlayVM`.
+
+**Fault behaviour.** `ClockStart` returns the real start time on any exception and counts it through `Outcomes.Swallowed` (one `[Swallowed]` warning for the site, then the number in the session summary); the engine work sits in a `NoInlining` helper inside the try. The postfix reads the engine through the same getters the original used.
+
+**Inlining.** The postfix target is 60 bytes of IL with no loop and no `try`, above the 32-byte warning line of `lessons/harmony-il.md`, so the JIT may still inline it into a caller compiled before the patch. The counter `taom.siege-clock.ration-starving` proves the postfix runs. If it stays 0 in a run with a starved besieged town, use the `TaomPartyHealingModel` fallback in `siege-clock.md`.
+
+**Co-op.** Coop registers no game model. It does not patch `IsGarrisonStarving`. It does replace the assault method: the prefix `BesiegerCampAssaultPatches.StartingAssaultIsLogicalPrefix` returns false and asks `AiSiegeAssaultReadiness`, so with Coop loaded this transpiler patches a body that never runs. Patch184 below swaps the same read in Coop's copy. The postfix is not a prefix with a skip, so `CoopVetoClassificationTests` has no entry for it.
+
+**Binding.** `SiegeClockPatchTests` and `TranspilerSiteBindingTests.AssaultClock_SwapsBothSites_InInstalledEngine` (`BindingVerification`, `RequiresGameIL`). **Status:** ACTIVE, not yet checked in game.
+
+## Patch184_CoopSiegeClock
+
+**Target.** `CoopSiegeAssaultReadiness_Evaluate_Patch` in `Main/Features/SiegeClock/Hooks/`, category `Patch184_CoopSiegeClock` (declared by `SiegeClockModule` at `ApplyPhase.GameInit`): a transpiler on BannerlordCoop's `GameInterface.Services.SiegeEvents.AiSiegeAssaultReadiness.Evaluate(BesiegerCamp)`, found by name in the loaded assemblies. Coop answers the AI assault question there in place of the engine (`BesiegerCampAssaultPatches` returns false and asks `ShouldStartAssault`, which calls `Evaluate`), with the engine's 96-hour grace and 0.02 decay copied. The second caller is `AiSiegeTerminalPolicy.ResolveFoodProblem`, the choice of an AI besieger without food between the assault and the withdrawal: with the clock held at a fed fort it withdraws in cases where Coop alone would have stormed. The console command `SiegeDebugCommand` reads it too. Feature: `docs/features/siege-clock.md` (#1688). Patch183 stays unused.
+
+**What it does.** `AssaultClockTranspiler.SwapCoopClockStart` swaps the one `SiegeEvent.SiegeStartTime` read for `AssaultClockHook.ClockStart(SiegeEvent)`, the hook Patch182 uses. It needs exactly 1 site with `get_ElapsedHoursUntilNow` in the 3 instructions after it. The grace and the decay rate are in Coop's other overload, so this patch does not check them. A failed check leaves the method unchanged, logs one warning, calls `SelfDisables.Report("Patch184_CoopSiegeClock", reason)` and fails `taom.siege-clock.coop-patch`.
+
+**When it does not apply.** `Prepare` returns false when the type or the method is not loaded. With no co-op module that is the normal game and nothing is logged. With one loaded it logs a warning that the siege clock is off in co-op.
+
+**Binding.** `CoopMissionBindingTests` (two tests against the installed Coop build: the target has one site and swaps, and the engine prefix still calls it through `ShouldStartAssault`) and `SelfDisableTranspilerSiteTests.CoopAssaultClock_*`. **Status:** ACTIVE, not yet checked in a co-op session.
+
+## Patch185_LadderQueue
+
+**Targets (v1.5.7):** two private methods of `TaleWorlds.MountAndBlade.LadderQueueManager`, category `Patch185_LadderQueue` (ApplyPhase.GameInit, declared by `LadderQueueModule`), classes in `Main/Features/LadderQueue/Hooks/`. `LadderQueueAddPatch`: prefix and finalizer on `AddAgentToQueue(Agent agent)`. `LadderQueueScorePatch`: bool prefix and postfix on `GetScoreForAddingAgentToQueueIndex(Vec3 agentPosition, int queueIndex, out int scoreOfQueueIndex)`. Feature: [ladder-queue.md](../features/ladder-queue.md).
+
+**What it does.** The scoring method calls itself for both empty parents of a slot and keeps no result, so its cost grows exponentially with the empty rows (#1693). The add patch opens a per-thread `SlotSearchMemo` for one call; the score patch answers slots this search has already scored. Every score is still computed by the engine's method, so the slot chosen is the engine's.
+
+**Callers and thread.** `AddAgentToQueue` has one caller, `OnTickParallelAux`, from `OnTickParallel` on `TWParallel` workers; the scoring method is called by `AddAgentToQueue` and itself (read in the v1.5.7 class; both are private). The memo is `[ThreadStatic]`.
+
+**Fault behaviour.** This patch's finalizer is `void`: it closes the memo and changes no exception. In single-player PatchShield's finalizers sit on both methods as well; they swallow a `MissingMethodException`, `MissingFieldException` or `TypeLoadException`, can strip this patch's prefixes and postfix, and rethrow the rest. A stripped add prefix leaves `__state` false, so the finalizer does nothing. With either patch missing the engine's own search runs.
+
+**Co-op.** The prefix skips only a repeat of a pure computation. Classified `ReviewedSafe` in `CoopVetoClassificationTests`.
+
+**Tests:** `LadderQueueSlotSearchTests`, `SlotSearchMemoTests`, `SlotSearchReportTests`. **Check:** `tools/ingame_checks/1693.toml`. Not yet smoked in game.
 
 ## Realms manual patches (no category)
 
