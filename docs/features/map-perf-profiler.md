@@ -528,9 +528,12 @@ commit's findings document says 1.5.5; TAOM is on 1.5.6 and has not repeated the
 
 **Method, if TAOM repeats it.** [yotthani, `yotthani/bannerlord` `HoN/PerfProbe/Integration/MapGfx.cs`@6265f4a2,
 code reading; the runs above were made with it.] Options change live with `NativeOptions.SetConfig(type, value)`
-followed by `NativeOptions.ApplyConfigChanges(resizeWindow: false)` (lines 204-208), "as the options screen does";
-`SaveConfig` is never called, so nothing reaches the player's config file, and the values found at the start are set
-back when the run ends (`RestoreOptions`, lines 229-237). The probe sweeps 21 `NativeOptionsType` members (lines
+followed by `NativeOptions.ApplyConfigChanges(resizeWindow: false)` (lines 204-208), "as the options screen does",
+and the values found at the start are set back when the run ends (`RestoreOptions`, lines 229-237). Although
+`SaveConfig` is not called in managed code, in v1.5.7 native code both `NativeOptions.Apply` and
+`NativeOptions.ApplyConfigChanges` (as well as engine shutdown) always write `engine_config.txt` with the live
+values whatever their arguments are (`SetConfig` updates memory only), so an interrupted run leaves the changed
+values on disk unless a crash file or external runner restores `engine_config.txt`. The probe sweeps 21 `NativeOptionsType` members (lines
 39-52): `ResolutionScale`, `ShadowmapResolution`, `ShadowmapType`, `ShadowmapFiltering`, `TerrainQuality`,
 `EnvironmentDetail`, `FoliageQuality`, `LightingQuality`, `Occlusion`, `SSR`, `SunShafts`, `DepthOfField`, `Bloom`,
 `WaterQuality`, `Tesselation`, `DecalQuality`, `CharacterDetail`, `ParticleQuality`, `Antialiasing`, `DLSS`,
@@ -542,7 +545,8 @@ back when the run ends (`RestoreOptions`, lines 229-237). The probe sweeps 21 `N
 [TAOM-verified, decompile cache, 2026-10-29] All 21 names, `SetConfig(NativeOptionsType, float)` and
 `ApplyConfigChanges(bool resizeWindow)` exist in
 `C:/Users/mikew/.taom-src/v1.5.5/TaleWorlds.Engine.Options.NativeOptions.cs` (lines 390 and 396; `SetConfig` calls
-`SetRGLConfig` and raises `OnNativeOptionChanged`, and neither method calls `SaveConfig`).
+`SetRGLConfig` and raises `OnNativeOptionChanged`, and neither managed wrapper calls `SaveConfig`, though native
+`Apply` and `ApplyConfigChanges` still write `engine_config.txt` in v1.5.7).
 `FastMoveCameraToPosition(CampaignVec2, bool)` is `public virtual`, while `TargetCameraDistance` and
 `MaximumCameraHeight` are `protected virtual` (hence the reflection), in `SandBox.View.Map.MapCameraView.cs` of the
 same folder. The v1.5.6 folder holds neither file, so v1.5.6 itself was not checked for these. The

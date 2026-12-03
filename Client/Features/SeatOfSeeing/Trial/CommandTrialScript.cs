@@ -31,6 +31,7 @@ internal sealed partial class CommandTrialScript
     private float _stepStart;
     private int _passed;
     private int _failed;
+    private Exception? _cleanupError;
 
     // The hero, sampled in the mission tick, which never overlaps the async agent tick (Mission.cs:3542 waits for it, :3780 starts the next).
     private Vec3f? _heroAt;
@@ -47,6 +48,7 @@ internal sealed partial class CommandTrialScript
         RolesSteps(Handlers);
         ChariotSteps(Handlers);
         MeshProbeSteps(Handlers);
+        FarCostSteps(Handlers);
     }
 
     internal CommandTrialScript(ICommandTrialHost host, IReadOnlyList<SeatTrialStep> steps, IModLogger logger, Action<string> finished,
@@ -96,6 +98,7 @@ internal sealed partial class CommandTrialScript
     /// <summary>From <c>SeatView.OnMissionTick</c>: samples the hero's position and the mission time, then resumes a step parked on <see cref="Verdict.InMissionTick"/>.</summary>
     internal void OnMissionTick()
     {
+        RunPendingFarCostRestore();
         if (IsDone)
             return;
         try
@@ -108,6 +111,10 @@ internal sealed partial class CommandTrialScript
         catch (Exception ex)
         {
             Abort(ex);
+        }
+        finally
+        {
+            RunPendingFarCostRestore();
         }
     }
 
@@ -144,13 +151,16 @@ internal sealed partial class CommandTrialScript
         if (!verdict.Done)
             return;
         // A step that ends, by a verdict or by a failure deep inside a wait, leaves no key held for the next one.
-        _host.MarshalReleaseKeys();
-        _host.ReleaseMouseTrial();
+        _cleanupError = null;
+        GuardCleanup(() => { _host.MarshalReleaseKeys(); });
+        GuardCleanup(() => { _host.ReleaseMouseTrial(); });
         if (!verdict.Pass)
             ReleaseAfterFailure();
+        LogCleanupError("step " + step.Name);
 
         Report(step, verdict);
-        _running!.Dispose();
+        GuardCleanup(() => { _running!.Dispose(); });
+        LogCleanupError("dispose " + step.Name);
         _running = null;
         _awaitsMissionTick = false;
         _index++;
@@ -160,13 +170,13 @@ internal sealed partial class CommandTrialScript
 
     private void ReleaseAfterFailure()
     {
-        _host.SetInput(NoInput);
-        _host.ReleaseCameraTrial();
-        _host.ReleaseTime();
-        _host.StaminaReleaseForced();
-        _host.BraceReleaseLater();
-        if (_host.PanelOpen)
-            _host.ClosePanel(asPlayer: true);
+        GuardCleanup(() => { _host.SetInput(NoInput); });
+        GuardCleanup(() => { _host.ReleaseCameraTrial(); });
+        GuardCleanup(() => { _host.ReleaseTime(); });
+        GuardCleanup(() => { _host.StaminaReleaseForced(); });
+        GuardCleanup(() => { _host.BraceReleaseLater(); });
+        GuardCleanup(() => { _host.FarCostRestoreLater(); });
+        GuardCleanup(() => { if (_host.PanelOpen) _host.ClosePanel(asPlayer: true); });
     }
 
     private void Report(SeatTrialStep step, Verdict verdict)
@@ -187,7 +197,9 @@ internal sealed partial class CommandTrialScript
     private void Complete()
     {
         IsDone = true;
-        _host.SetInput(null);
+        _cleanupError = null;
+        GuardCleanup(() => { _host.SetInput(null); });
+        LogCleanupError("complete");
         _logger.LogInfo("[SeatTrial] done steps=" + _steps.Count.ToString(CultureInfo.InvariantCulture) + " pass=" + _passed.ToString(CultureInfo.InvariantCulture)
             + " fail=" + _failed.ToString(CultureInfo.InvariantCulture));
         _finished("final");
@@ -196,13 +208,55 @@ internal sealed partial class CommandTrialScript
     private void Abort(Exception ex)
     {
         IsDone = true;
-        _host.SetInput(null);
-        _host.ReleaseCameraTrial();
-        _host.StaminaReleaseForced();
-        _host.BraceReleaseLater();
+        _cleanupError = null;
+        GuardCleanup(() => { _host.MarshalReleaseKeys(); });
+        GuardCleanup(() => { _host.ReleaseMouseTrial(); });
+        GuardCleanup(() => { _host.SetInput(null); });
+        GuardCleanup(() => { _host.ReleaseCameraTrial(); });
+        GuardCleanup(() => { _host.ReleaseTime(); });
+        GuardCleanup(() => { _host.StaminaReleaseForced(); });
+        GuardCleanup(() => { _host.BraceReleaseLater(); });
+        GuardCleanup(() => { _host.FarCostRestoreLater(); });
+        GuardCleanup(() => { _running?.Dispose(); });
+        _running = null;
+        _awaitsMissionTick = false;
+        LogCleanupError("abort");
         var name = _index < _steps.Count ? _steps[_index].Name : "none";
         _logger.LogError($"[SeatTrial] the script failed in step {name}: {ex}");
         _finished("script_failed");
+    }
+
+    private void GuardCleanup(Action action)
+    {
+        try
+        {
+            action();
+        }
+        catch (Exception ex)
+        {
+            _cleanupError ??= ex;
+        }
+    }
+
+    private void LogCleanupError(string where)
+    {
+        if (_cleanupError == null)
+            return;
+        var error = _cleanupError;
+        _cleanupError = null;
+        _logger.LogError($"[SeatTrial] cleanup failed in {where}: {error}");
+    }
+
+    private void RunPendingFarCostRestore()
+    {
+        try
+        {
+            _host.FarCostRunPendingRestore();
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError($"[SeatTrial] deferred far_cost restore failed: {ex}");
+        }
     }
 
     private static string Bit(bool value) => value ? "1" : "0";

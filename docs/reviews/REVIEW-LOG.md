@@ -6261,3 +6261,11 @@ Report `docs/reviews/deep-review-047-fold-safe-twins-2026-11-13.md`; RCA `docs/r
 - **Gemini and Codex:** no HIGH. The same filter hole, the gate's missing module files, a loop without an end on a cut event, a resolve that was tried again on each frame.
 - **Repair:** built by Gemini in two rounds and tested here. The new filter took 289 of 4,702 names out of the list.
 - **In-game owed:** `tools/ingame_checks/1714.toml`.
+
+## Review (number assigned at merge): the far soldiers step far_cost (#1718), tier-1 deep review, Codex, Gemini and Grok blind (2026-12-03)
+
+- **Scope:** `Client/Features/MissionPerf/Trial/*FarCost*`, `Main/Features/MissionPerf/FarCost*`, the Seat trial's script and teardown, `LightenTheHostSettingsProvider`, `tools/run_command_trial.py`, tests and documents. A developer's tool.
+- **Lenses:** 5 and 2 in one agent with the native code. One HIGH: the engine writes its options file on every apply, so a crash left the options lowered. No path reaches a normal player.
+- **Codex, Gemini and Grok:** the missing closing window, the 30 m cut, the restore off the mission tick, the neighbour windows. None could see the HIGH, because they do not read the engine.
+- **RCA:** [rca-far-cost-options-file-2026-12-03.md](rca-far-cost-options-file-2026-12-03.md).
+- **In-game owed:** `tools/ingame_checks/1718.toml`.

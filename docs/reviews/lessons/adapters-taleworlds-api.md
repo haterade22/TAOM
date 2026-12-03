@@ -2263,3 +2263,13 @@ A siege stood still for 21 s in `ManagedScriptHolder.TickComponents` and then we
 - **Why missed:** the first read looked for a long loop in each `OnTickParallel` body and passed over recursion in a helper. The first list of components was also typed by hand and left this one out.
 - **Prevent:** when a stall is inside a parallel tick, list every override of that tick from the decompile with a script, and follow each helper for recursion and for input that grows with the battle size. If the suspect is managed arithmetic, time the installed method before you name a cause. Check that a long frame is not the ESC menu first (`[FactionUI] front-end images loaded`).
 - **Source:** [ladder-queue.md](../../features/ladder-queue.md), "Measurements".
+
+### Applying a graphics option always saves the player's options file (2026-12-03)
+
+**What happened:** a test step (#1718) lowered options with `NativeOptions.SetConfig` and `Apply`, and four texts said that `engine_config.txt` is never written. The native apply ends with the save of that file, whatever its arguments are, and the engine's shutdown saves it too.
+
+**Why missed:** our adapter's parameter `persist: false` leaves out `SaveConfig`, and the managed wrapper shows no save. The claim was copied from Lighten the Host without a look at the native function.
+
+**Prevent:** Before code changes an engine option for a time, keep the player's values in a file of our own first (Lighten the Host) or put the options file back from outside (the trial runner). For a claim that the engine does not write something, read the native function: `python tools/native_decompile.py --engine-method <name>`.
+
+**Source:** [rca-far-cost-options-file-2026-12-03.md](../rca-far-cost-options-file-2026-12-03.md), #1718.

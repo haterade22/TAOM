@@ -1,0 +1,24 @@
+# In-game checks for #1718 (far_cost command trial step), read by tools/ingame_verdict.py.
+# The step line comes from Client/Features/MissionPerf/Trial/CommandTrialScript.FarCost.cs via CommandTrialScript.cs
+# (tools/run_command_trial.py --steps far_cost). It reads [SeatTrial] lines and needs no MCM switch.
+issue = 1718
+title = "Far-soldier cost measurement (far_cost command trial step)"
+fixed_in = "11a6c4f61"   # trunk before the change: the manifest ships with the step
+logs = ["taom"]
+
+[[check]]
+id = "taom.mission-perf.trial-far-cost"
+needs = "a run of tools/run_command_trial.py with --steps naming far_cost (docs/features/mission-perf-heartbeat.md, The far_cost step)"
+reached = ['\[SeatTrial\] step=far_cost result=(PASS|FAIL)']
+pass = ['\[SeatTrial\] step=far_cost result=PASS']
+fail = ['\[SeatTrial\] step=far_cost result=FAIL']
+absence = "not-reached"
+
+[[human]]
+claim = "In hud_far_cost_H30.png, soldiers beyond 30 m of the camera are gone while soldiers within 30 m remain visible"
+
+[[human]]
+claim = "In hud_far_cost_H0.png, the human soldiers are gone from the field"
+
+[[human]]
+claim = "In hud_far_cost_S.png, the moving shadows are gone compared to hud_far_cost_A.png (when the PC had Dynamic or Static and Dynamic shadows)"
