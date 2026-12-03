@@ -92,6 +92,37 @@ public class TargetScoreContextFactoryTests
         Assert.IsTrue(Create(Army.ArmyTypes.Besieger).HasReachableHomeSiege, "an assault on another fort");
     }
 
+    [DataTestMethod]
+    [DataRow("assault", MapEvent.BattleTypes.Siege, true)]
+    [DataRow("assault", MapEvent.BattleTypes.SiegeOutside, true)]
+    [DataRow("sally", MapEvent.BattleTypes.SallyOut, false)]
+    [DataRow("relief", MapEvent.BattleTypes.SiegeOutside, false)]
+    [DataRow("relief", MapEvent.BattleTypes.SallyOut, false)]
+    [DataRow("relief", MapEvent.BattleTypes.Siege, false)]
+    [DataRow("field", MapEvent.BattleTypes.FieldBattle, false)]
+    public void Create_BesiegerBattleKind_FollowsComponent_WhateverLiveTypeReads(
+        string component, MapEvent.BattleTypes type, bool expectedAssaulting)
+    {
+        var battle = PutInBattle(_lord, component == "field" ? null : _target, component, type);
+        Assert.AreEqual(type, battle.EventType, "the bare battle does not have the type of this row");
+
+        var context = Create(Army.ArmyTypes.Besieger);
+
+        Assert.AreEqual(!expectedAssaulting, context.HasReachableHomeSiege);
+        Assert.AreEqual(expectedAssaulting ? float.PositiveInfinity : 0.5f, context.NearestReliefThreatInTownGaps);
+    }
+
+    [TestMethod]
+    public void Create_BattleWithoutComponent_IsNoAssault()
+    {
+        var battle = Bare<MapEvent>();
+        var side = Bare<MapEventSide>();
+        Set(side, "_mapEvent", battle);
+        Set(_lord.Party, "_mapEventSide", side);
+
+        Assert.IsTrue(Create(Army.ArmyTypes.Besieger).HasReachableHomeSiege);
+    }
+
     [TestMethod]
     public void Create_Defender_ReadsOnlyTheSiegeOfTheTarget()
     {

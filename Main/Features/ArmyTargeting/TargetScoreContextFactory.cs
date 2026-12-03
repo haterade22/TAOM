@@ -1,5 +1,6 @@
 using TAOM.Core.Validation;
 using TaleWorlds.CampaignSystem;
+using TaleWorlds.CampaignSystem.MapEvents;
 using TaleWorlds.CampaignSystem.Party;
 using TaleWorlds.CampaignSystem.Settlements;
 
@@ -87,7 +88,7 @@ public class TargetScoreContextFactory : ITargetScoreContextFactory
     private static bool IsAssaulting(MobileParty party, Settlement target)
     {
         var battle = party.MapEvent;
-        return battle?.Component != null && battle.IsSiegeAssault && battle.MapEventSettlement == target;
+        return battle?.Component is SiegeAssaultEventComponent && battle.MapEventSettlement == target;
     }
 
     private bool HasReachableHomeSiege(MobileParty mobileParty)
