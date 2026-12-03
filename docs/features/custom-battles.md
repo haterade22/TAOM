@@ -39,7 +39,7 @@ The vanilla screen needs no UI patches: TAOM's `CustomBattleScreen.xml` GUI pref
 
 ### Muster screen
 
-**Opening.** `CustomBattleScreen_OnInitialize_Patch` (postfix on `CustomBattleScreen.OnInitialize`) adds a `GauntletLayer` (order 200, input restrictions set, focus layer) that loads `TaomCustomBattle` with a `TcbVM`. The prefab draws TAOM's shared front-end art (`ec_*`, `cc_*`, `fs_*`, `mm_*`) and the resident fonts, so it opens only when `FactionUIPatchContext.Movies` is set: `FrontEndMovieService` matches the `TaomCustomBattle` movie with a `TcbVM` data source and holds the main menu and character creation image groups while the movie lives, and `FrontEndSpriteService` loads the `TaomCustomBattle` brush file with the chrome group. Without that service, or on any exception, the log says so and the vanilla screen stays. **BACK** pops the state. Once the muster is open, the player cannot reach the vanilla screen (#1293). `MusterCommandBindingTests` fails when a muster view model has an `Execute` command that no muster prefab binds.
+**Opening.** `CustomBattleScreen_OnInitialize_Patch` (postfix on `CustomBattleScreen.OnInitialize`) adds a `GauntletLayer` (order 200, input restrictions set, focus layer) that loads `TaomCustomBattle` with a `TcbVM`. The prefab draws TAOM's shared front-end art (`ec_*`, `cc_*`, `fs_*`, `mm_*`) and the resident fonts, so it opens only when `FactionUIPatchContext.Movies` is set: `FrontEndMovieService` matches the `TaomCustomBattle` movie with a `TcbVM` data source and holds the `MainMenu` and `CustomBattle` image groups while the movie lives, and `FrontEndSpriteService` loads the `TaomCustomBattle` brush file with the second one. Without that service, or on any exception, the log says so and the vanilla screen stays. **BACK** pops the state. Once the muster is open, the player cannot reach the vanilla screen (#1293). `MusterCommandBindingTests` fails when a muster view model has an `Execute` command that no muster prefab binds.
 
 **Armies tab.** Two cards, *Your army* and *Enemy army*; the card clicked is the army mustered below. Each card has popups for:
 
@@ -220,7 +220,7 @@ A Custom Battle registers cultures as plain `BasicCultureObject` (`CustomGame.On
 | `TAOM.Tests/Features/CustomBattles/TcbSwatchVMTests.cs` | 2 | The open palette frames the army's current colour |
 | `TAOM.Tests/Features/CustomBattles/MusterGeneralChoiceTests.cs` | 14 | The captain's general: the next free lord, none when no lord is left; the Start decision for a commander, a field battle and a siege; and the view model takes that decision and passes the general to both engine calls, in order |
 | `TAOM.Tests/Features/CustomBattles/MusterChecksTests.cs` | 5 | The `[Check]` lines of a Captain start as `tools/ingame_checks/1184.toml` and its fixtures read them |
-| `TAOM.Tests/Features/FactionUI/CustomBattleMovieSwapTests.cs` | 9 | `TaomCustomBattle` hold on the menu and chrome groups, brush file order, reopen, wrong VM, missing or failed prefab, no placeholder sprite |
+| `TAOM.Tests/Features/FactionUI/CustomBattleMovieSwapTests.cs` | 9 | `TaomCustomBattle` hold on the `MainMenu` and `CustomBattle` groups, brush file order, reopen, wrong VM, missing or failed prefab, no placeholder sprite |
 | `TAOM.Tests/Features/BannerInjection/BannerConfigProviderTests.cs` | (extended) | `GetCultureKingdomBannerKeys` |
 
 Patches, `CustomBattleTeamFixBehavior`, `MusterArmyBuilder` and the roles and horn behaviors are thin or boundary entry points: tested in game per ADR-002 and ADR-008.

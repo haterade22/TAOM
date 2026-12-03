@@ -64,7 +64,7 @@ internal static class TcbSprites
 
     /// <summary>Records the module root for the map previews. The screen's brush file is not read here: the engine
     /// binds a brush's font and sprites once, when the file is parsed, so FrontEndSpriteService reads it again inside
-    /// the movie's acquire, after the resident fonts and the held images are registered (it is one of the character
-    /// creation group's brush files), and again after an engine resource refresh.</summary>
+    /// the movie's acquire, after the resident fonts and the held images are registered (it is the brush
+    /// file of the CustomBattle group), and again after an engine resource refresh.</summary>
     internal static void Prepare(string moduleRoot) => _root = moduleRoot;
 }

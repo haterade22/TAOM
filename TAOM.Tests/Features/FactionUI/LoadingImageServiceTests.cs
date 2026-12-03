@@ -64,7 +64,7 @@ public class LoadingImageServiceTests
 
         Assert.IsNull(_sut.ReplaceImageName("loading_4"));
         for (var i = 0; i <= FrontEndSpriteService.ReleaseDelayTicks; i++)
-            _sprites.Tick(FrontEndImageGroups.None);
+            _sprites.Tick(FrontEndImageGroups.None, 0f);
 
         Assert.IsFalse(_adapter.IsSpriteRegistered(shown!));
         Assert.AreEqual(1, _adapter.ReleasedTextures.Count);
