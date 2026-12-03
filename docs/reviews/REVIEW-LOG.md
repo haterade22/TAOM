@@ -6210,3 +6210,11 @@ Report `docs/reviews/deep-review-047-fold-safe-twins-2026-11-13.md`; RCA `docs/r
 - **Scope:** the sixth option of `Main/Features/LightenTheHost/`, its setting, texts in 13 languages, pinned counts and documents.
 - **Codex and Grok:** no fault in the code. The hint said too little about "None", the player's own choice had no test, and the test steps never switched the option on. All fixed.
 - **In-game owed:** `tools/ingame_checks/1103.toml`.
+
+## Review (number assigned at merge): title claims on each clan's own day (#1715), tier-1 deep review, Gemini in two runs, Codex blind (2026-12-03)
+
+- **Scope:** `Main/Features/Realms/` (the claims schedule and its session setup), `Main/Core/Domain/StableHash.cs` with its two other callers, tests, documents, `tools/ingame_checks/1715.toml`.
+- **Lenses:** 5 and 2. No HIGH. A clan's weekday comes from its id, so it is the same on each machine and nothing new is saved.
+- **Gemini and Codex:** no HIGH. Fixed: the daily entry point had no test, the check had no machine-readable line, the pass limit contradicted the numbers for the debug build, and five texts still said "weekly".
+- **Not taken:** four more copies of the same text hash in features that this change does not touch, and a guard for a ledger that a newer version wrote.
+- **In-game owed:** `tools/ingame_checks/1715.toml`.
