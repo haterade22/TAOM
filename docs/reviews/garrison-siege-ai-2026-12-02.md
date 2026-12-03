@@ -127,7 +127,8 @@ Logged in the decision ledger (`d-20261202163738-*`):
   role in front of crown and key forts), on the maintainer's word; the weight comes from the ladder
   simulator, which dropped the gateway term later (it is not in the weights below). The engine
   geography factor is dropped from TAOM's value term.
-- Rohan has two crown forts (Edoras, Helm's Deep); Mordor's crown is Barad-dur.
+- Edoras is Rohan's crown and Helm's Deep is its first key fort (the maintainer corrected the first
+  table, which had both as crown, on 2026-12-02). Mordor's crown is Barad-dur.
 - One relief per siege; allied relief is tested in the simulator before any build.
 
 ## Wave 2: built, and simulated for the next build (2026-12-02)
@@ -141,8 +142,8 @@ Built with this page, each behind its own config switch:
   AI assaults near day 6 in every case.
 - **Fort production**: [fort-production.md](../features/fort-production.md).
 
-Simulated, not built: the target ladder (`tools/sim/siege_ai/ladder_sim.py`). It scores the choices
-of an AI army in 20 scenarios: 18 taken from the maintainer's rules and the player report, and two
+Simulated here and built after it: the target ladder ([target-ladder.md](../features/target-ladder.md),
+simulator `tools/sim/siege_ai/ladder_sim.py`). It scores the choices of an AI army in 20 scenarios: 18 taken from the maintainer's rules and the player report, and two
 added by the review (s, relief awareness; t, the production exponent). The trunk formula passes 4 of
 the 20, home defence passes 8, and the ladder passes 20 with these weights (`CHOSEN`; `ladder_sim.py`
 prints them in its second line):
@@ -164,23 +165,23 @@ There is no gateway term: the simulator dropped it. Scenario results of `python 
 
 | Scenario | Trunk | Home defence | Ladder |
 |---|---|---|---|
-| a Minas Tirith against a winnable fort | FAIL 13/18 (9 no rival) | PASS 18/18 (9 no rival) | PASS 18/18 (1.64) |
+| a Minas Tirith against a winnable fort | FAIL 13/18 (9 no rival) | PASS 18/18 (9 no rival) | PASS 18/18 (1.69) |
 | b Osgiliath against an interior town | PASS 24/24 | PASS 24/24 | PASS 24/24 (2.21) |
 | c Cair Andros against a better castle | FAIL 5/6 | FAIL 5/6 | PASS 6/6 (1.17) |
-| d crown against key | FAIL 35/54 | FAIL 35/54 | PASS 54/54 (1.40) |
-| e attack against defend a standard town | FAIL 108/180 | FAIL 0/180 | PASS 180/180 (1.34) |
-| f order of the four rungs | FAIL 39/54 (18 no rival) | FAIL 36/54 (18 no rival) | PASS 54/54 (1.26) |
-| o retake a castle against attack a castle | FAIL 3/6 | FAIL 3/6 | PASS 6/6 (1.50) |
+| d crown against key | FAIL 32/52 | FAIL 32/52 | PASS 52/52 (1.40) |
+| e attack against defend a standard town | FAIL 108/180 | FAIL 0/180 | PASS 180/180 (1.26) |
+| f order of the four rungs | FAIL 39/54 (18 no rival) | FAIL 36/54 (18 no rival) | PASS 54/54 (1.28) |
+| o retake a castle against attack a castle | FAIL 3/6 | FAIL 3/6 | PASS 6/6 (1.55) |
 | g besieged castle beyond reach | PASS 4/4 | PASS 4/4 | PASS 4/4 (zero expected) |
 | h two armies, two sieges | FAIL 324/1053 | FAIL 324/1053 | PASS 1053/1053 (1.77) |
-| i Rohan's two crown forts | FAIL 24/27 | FAIL 24/27 | PASS 27/27 (2.33) |
-| j weak garrison against a key fort | FAIL 63/72 | PASS 72/72 | PASS 72/72 (1.27) |
-| k allied relief | FAIL 6/12 (4 no rival) | FAIL 6/12 (4 no rival) | PASS 12/12 (1.25) |
-| p one castle left | FAIL 4/6 | PASS 6/6 | PASS 6/6 (2.10) |
-| q an army of 10x | FAIL 2/4 | FAIL 3/4 | PASS 4/4 (2.29) |
+| i Edoras, then Helm's Deep, then the rest | FAIL 24/28 | FAIL 24/28 | PASS 28/28 (1.51) |
+| j weak garrison against a key fort | FAIL 63/72 | PASS 72/72 | PASS 72/72 (1.35) |
+| k allied relief | FAIL 5/11 (3 no rival) | FAIL 5/11 (3 no rival) | PASS 11/11 (1.25) |
+| p one castle left | FAIL 4/6 | PASS 6/6 | PASS 6/6 (2.24) |
+| q an army of 10x | FAIL 2/4 | FAIL 3/4 | PASS 4/4 (2.44) |
 | r one army alone at a fort | FAIL 4/8 | FAIL 4/8 | PASS 8/8 (zero expected) |
-| l stay at a winnable town | PASS 48/48 | PASS 48/48 | PASS 48/48 (7.41) |
-| m leave for Minas Tirith | FAIL 0/3 | FAIL 1/3 | PASS 3/3 (2.60) |
+| l stay at a winnable town | PASS 48/48 | PASS 48/48 | PASS 48/48 (6.96) |
+| m leave for Minas Tirith | FAIL 0/3 | FAIL 1/3 | PASS 3/3 (2.77) |
 | n no turning around in 12 days | PASS 216/216 | PASS 216/216 | PASS 216/216 (zero expected) |
 | s relief awareness | FAIL 4/6 | PASS 6/6 | PASS 6/6 (1.67) |
 | t richer castle first | FAIL 0/9 | FAIL 0/9 | PASS 9/9 (1.23) |
@@ -190,24 +191,25 @@ that, so the comparison there is empty. In scenarios p and g the attack now has 
 the engine's formula (2x) allows; with 1.5 the old columns won or lost by a score of 0.
 
 Changed from the research by the runs: crown 8.0 and key 2.5 (were 3.0 and 1.6), because with crown at 1.0
-scenarios a, d, i, k, m, p and q fail, and with key at 1.0 scenarios j and k (`ladder_sim.py`
+scenarios a, d, i, k, m, p and q fail, and with key at 1.0 scenarios i, j and k (`ladder_sim.py`
 run with `--set crown=1`, `--set key=1`, and the neutral-weight test in `test_ladder_sim.py`); 0.04 for
 the second relief army (was 0.3), because with 0.3 scenario h fails (720 of 1053 cases) and with 1.0
 155 of 1053; and the siege travel term sits in the hourly army order, because the target score also
 drives army cohesion. The other neutral weights: exposure 0 fails b and c, production exponent 0 fails
 t.
 
-**Overall scale.** Without `overall_scale`, an attack on a castle scored 5 times and an attack on a
-town 15 times the score of today against raids and patrols (median over every real fort at war with a
+**Overall scale.** Without `overall_scale`, an attack on a castle scored 4.7 times and an attack on a
+town 14 times the score of phase 1 against raids and patrols (median over every real fort at war with a
 front score above 0, 3,000 men against a 1,200 defence, 1 gap away). With 0.25 a castle attack is
-1.24 times at 1 gap and 0.89 times at 3 gaps, and a town attack 3.7 times at 1 gap (2.6 at 3 gaps).
+1.17 times at 1 gap and 0.83 times at 3 gaps, and a town attack 3.5 times at 1 gap (2.5 at 3 gaps).
 `test_an_attack_on_a_castle_keeps_its_score_against_raids_and_patrols` and the two tests beside it in
 `test_ladder_sim.py` hold these figures.
 
 **Party size.** The party-size score is ported but no scenario uses it. With every candidate of an
-army scaled by it, nothing fails down to 80 percent party fill; scenario e fails from 75 percent (168
-of 180 cases) and passes 150 of 180 at 60 percent, because an attack takes the full exponent and a
-defence half of it. No other scenario fails (a measurement run in a scratch script, not a test).
+army scaled by it, nothing fails down to 82 percent party fill. Scenario e fails from 81 percent (168 of
+180 cases, 138 at 60 percent) and scenario f from 75 percent (42 of 54, 36 at 60 percent), because an
+attack takes the full exponent and a defence half of it (a measurement run in a scratch script, not a
+test).
 
 Village types: production swaps are not applied here. An earlier proposal counted swaps; no tool in
 the tree computes them now (the swap function was removed), so no count is claimed.
@@ -223,8 +225,8 @@ hour or per scored candidate, H2 = per settlement per day, H3 = per event).
 | Phase 1 hourly postfix (defend army) | Each AI party's think: a free lord every 6th hour, an army leader every 3rd, a party that must rethink hourly (`AiPartyThinkBehavior.cs:56-65`); the extra Defender search only for lords who can form an army while a home fort is besieged | H1, gated | Our code allocates nothing, resolves IoC once and exits on field reads. The counter `taom.army-targeting.relief-pass` counts the extra searches; no run has measured it yet |
 | Phase 1 post-score signals | Each scored candidate after a positive vanilla score | H1 | Home-siege result cached per party per hour; relief scan bounded by one realm's armies |
 | Village production bonus | About 250 to 1,050 calls per campaign hour, at most about 25,000 a day: `VillagerCampaignBehavior` checks each village every hour, returns on 85 percent of the checks (`VillagerCampaignBehavior.cs:63,133,147`), and `Village.GetWarehouseCapacity` calls the model once per item (`Village.cs:253`); 804 villages, 2 to 9 items each | H1 | Constant work per call, no allocation, config read once |
-| Strategic term (planned) | Each scored candidate | H1 | Precomputed per fort when a war, a peace or an owner changes (H3); one lookup per call |
-| One relief per siege (planned) | Each Defender candidate | H1 | A per-realm table of which army targets which fort, rebuilt once per hour; one lookup per call |
+| Strategic term | Each scored candidate with a positive engine score | H1 | One cached read for each enemy realm with forts (`MapReachAdapter`, cleared each day and when a fort changes hands) |
+| One relief per siege | Each Defender candidate under hostile siege | H1 | One pass over the realm's armies and one over the camp; no table, because both lists are short |
 | Siege assault rule, starvation re-test | Each besieger camp with its preparations complete, about 3 times an hour | H1, few camps | Constant work per call |
 | Besieger forage | Each party's food change, read every hour | H1 | Three field reads for a party outside a camp |
 | Open sieges | About 2.5 to 4 times as many at once, because a siege lasts longer | H1 | Every row above that counts sieges or camps grows with it; measure the number of open sieges with the tick time |

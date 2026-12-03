@@ -1284,15 +1284,13 @@ public class SubModule : MBSubModuleBase
 
         campaignStarter.AddModel(new TaomInformationRestrictionModel(IoC.Resolve<IEncyclopediaSettingsProvider>()));
 
-        var armyTargetingService = IoC.Resolve<IArmyTargetingService>();
-        var targetScoreContextFactory = IoC.Resolve<ITargetScoreContextFactory>();
-        campaignStarter.AddModel(new TaomTargetScoreModel(armyTargetingService, targetScoreContextFactory));
+        campaignStarter.AddModel(new TaomTargetScoreModel(IoC.Resolve<Features.ArmyTargeting.Ladder.ITargetScorer>()));
         // Invalidates the reach cache on fief transfer and repairs a besieged fort's last attacker after a battle.
         // Without it a same-count fief exchange leaves every cached distance measured against the old holdings.
         campaignStarter.AddBehavior(new Features.ArmyTargeting.ArmyTargetingLifecycleBehavior(
             IoC.Resolve<TAOM.Adapters.IMapReachAdapter>(),
             IoC.Resolve<Features.ArmyTargeting.ISiegeSituation>(),
-            targetScoreContextFactory,
+            IoC.Resolve<ITargetScoreContextFactory>(),
             IoC.Resolve<Features.CoopInterop.ICoopSessionProvider>()));
     }
 

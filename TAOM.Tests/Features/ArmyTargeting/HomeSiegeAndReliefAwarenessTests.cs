@@ -178,6 +178,30 @@ public class HomeSiegeAndReliefAwarenessTests
         Assert.AreEqual(160f, score, 0.01f);
     }
 
+    [DataTestMethod]
+    [DataRow(1.0f, 62.5f)]
+    [DataRow(1.6f, 100f)]
+    [DataRow(3.2f, 200f)]
+    [DataRow(float.NaN, 100f)]
+    public void ApplyTargetScoreModifiers_DefenderWithALadderScore_TakesTheSliderAgainstItsDefault(float slider, float expected)
+    {
+        _settings.DefenderPriorityMultiplier.Returns(slider);
+        var context = DefenderCtx(isTargetBesiegedFortification: true);
+        context.HasLadderScore = true;
+
+        Assert.AreEqual(expected, CreateSut().ApplyTargetScoreModifiers(context), 0.01f);
+    }
+
+    [TestMethod]
+    public void ApplyTargetScoreModifiers_DefenderWithALadderScore_TakesTheWarChronicleFocusAndNoFortFloor()
+    {
+        _focus.Replace(new[] { new ArmyTargetFocus("town_ES1", new[] { "empire_w" }, "empire_s", 1.5f) });
+        var context = DefenderCtx(isTargetBesiegedFortification: true);
+        context.HasLadderScore = true;
+
+        Assert.AreEqual(150f, CreateSut().ApplyTargetScoreModifiers(context), 0.01f);
+    }
+
     // ------------------------------------------------------------------ defender reach gate
 
     [DataTestMethod]

@@ -26,6 +26,7 @@ public class SiegeSituationTests
         internal readonly List<SiegeEvent> Sieges = new();
         internal readonly HashSet<Army> Gathering = new();
         internal readonly Dictionary<Army, float> Strengths = new();
+        internal readonly Dictionary<PartyBase, float> PartyStrengths = new();
         internal readonly Dictionary<MobileParty, float> Gaps = new();
         internal readonly Dictionary<Settlement, float> Days = new();
         internal readonly List<(Settlement Fort, MobileParty Besieger)> Restored = new();
@@ -35,8 +36,9 @@ public class SiegeSituationTests
         protected override List<SiegeEvent>? ActiveSieges => Sieges;
         protected override bool IsGathering(Army army) => Gathering.Contains(army);
         protected override float StrengthOf(Army army) => Strengths[army];
+        protected override float StrengthOf(PartyBase party) => PartyStrengths[party];
         protected override float GapsBetween(MobileParty leader, Settlement target) => Gaps[leader];
-        protected override float TravelDays(MobileParty party, Settlement fort) => Days[fort];
+        public override float TravelDays(MobileParty party, Settlement fort) => Days[fort];
         protected override void SetLastAttacker(Settlement fort, MobileParty besieger) => Restored.Add((fort, besieger));
     }
 
@@ -223,6 +225,69 @@ public class SiegeSituationTests
         _sut.Strengths[army] = strength;
         _sut.Gaps[army.LeaderParty] = gaps;
         return army;
+    }
+
+    private MobileParty Camper(float strength)
+    {
+        var lord = Lord(ClanOf(Realm()));
+        _sut.PartyStrengths[lord.Party] = strength;
+        return lord;
+    }
+
+    [TestMethod]
+    public void BesiegerStrength_IsTheWholeCamp()
+    {
+        Assert.AreEqual(0f, _sut.BesiegerStrength(_fort), "no siege");
+
+        var siege = Besiege(_fort, _mordor);
+        Set(siege.BesiegerCamp, "_besiegerParties", new MBList<MobileParty> { Camper(400f), Camper(250f), Camper(50f) });
+
+        Assert.AreEqual(700f, _sut.BesiegerStrength(_fort));
+    }
+
+    private Army Relief(float strength, AiBehavior behavior = AiBehavior.DefendSettlement, Settlement? target = null)
+    {
+        var leader = Lord(_owner);
+        Set(leader, "_defaultBehavior", behavior);
+        var army = ArmyOf(_gondor, leader, Army.ArmyTypes.Besieger);
+        Set(army, "_aiBehaviorObject", target ?? _fort);
+        _sut.Strengths[army] = strength;
+        return army;
+    }
+
+    [TestMethod]
+    public void ReliefOnTheWay_CountsTheArmiesThatMarchToDefendTheFort()
+    {
+        Relief(300f);
+        Relief(200f);
+        _sut.Gathering.Add(Relief(5000f, AiBehavior.GoToPoint));
+
+        Assert.AreEqual(500f, _sut.ReliefOnTheWay(_fort, Lord(_owner), 1000f, out bool isCovered));
+        Assert.IsFalse(isCovered, "no army alone matches the besiegers");
+    }
+
+    [TestMethod]
+    public void ReliefOnTheWay_OneArmyThatMatchesTheBesiegers_CoversTheFort()
+    {
+        Relief(300f);
+        Relief(1000f);
+
+        Assert.AreEqual(1300f, _sut.ReliefOnTheWay(_fort, Lord(_owner), 1000f, out bool isCovered));
+        Assert.IsTrue(isCovered);
+    }
+
+    [TestMethod]
+    public void ReliefOnTheWay_SkipsTheOwnArmyOtherTargetsAndArmiesThatDoNotCome()
+    {
+        var mine = Relief(5000f);
+        Relief(5000f, target: Fort(_owner));
+        Relief(5000f, AiBehavior.BesiegeSettlement);
+        Set(Relief(5000f), "_armyIsDispersing", true);
+        Set(Relief(5000f), "LeaderParty", null);
+
+        Assert.AreEqual(0f, _sut.ReliefOnTheWay(_fort, mine.LeaderParty, 1000f, out bool isCovered));
+        Assert.IsFalse(isCovered);
+        Assert.AreEqual(0f, _sut.ReliefOnTheWay(_fort, Lord(ClanOf(null)), 1000f, out _), "a clan without a realm has no armies");
     }
 
     [TestMethod]

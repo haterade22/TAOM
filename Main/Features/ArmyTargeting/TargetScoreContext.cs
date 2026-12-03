@@ -6,7 +6,7 @@ namespace TAOM.Features.ArmyTargeting;
 /// </summary>
 public sealed class TargetScoreContext
 {
-    /// <summary>Value returned by <c>base.GetTargetScoreForFaction</c>. May be NaN if engine state is corrupt.</summary>
+    /// <summary>The engine's target score, or the target ladder's while it is on. May be NaN if engine state is corrupt.</summary>
     public float BaseScore { get; set; }
 
     /// <summary>Mission classification, mapped from <c>Army.ArmyTypes</c>.</summary>
@@ -40,6 +40,9 @@ public sealed class TargetScoreContext
     /// a faction at war with the evaluating party's faction.
     /// </summary>
     public bool IsTargetBesiegedFortification { get; set; }
+
+    /// <summary>True when <see cref="BaseScore"/> already holds the ladder's defend rung.</summary>
+    public bool HasLadderScore { get; set; }
 
     /// <summary>
     /// Distance in town gaps from the target settlement to the closest qualifying non-besieging enemy

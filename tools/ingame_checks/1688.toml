@@ -76,8 +76,31 @@ fail = []
 # A count of 0 is no fault in a run without such a battle.
 absence = "not-reached"
 
+# Target ladder (docs/features/target-ladder.md). Both counters are in Main/Features/ArmyTargeting/Ladder/TargetScorer.cs.
+[[check]]
+id = "taom.army-targeting.ladder-siege"
+needs = "an AI war in which an army can besiege an enemy fort"
+reached = ['\[Session\] counter id=taom\.army-targeting\.ladder-siege ']
+pass = ['\[Session\] counter id=taom\.army-targeting\.ladder-siege pass=[1-9][0-9]* ']
+fail = ['\[Swallowed\] feature=ArmyTargeting site=AiMilitaryBehavior_CalculateDistanceScoreForBesieging_Patch\.Postfix ']
+absence = "not-reached"
+
+[[check]]
+id = "taom.army-targeting.ladder-relief"
+needs = "a fort of an AI kingdom is besieged while that kingdom has a lord or army in reach"
+reached = ['\[Session\] counter id=taom\.army-targeting\.ladder-relief ']
+pass = ['\[Session\] counter id=taom\.army-targeting\.ladder-relief pass=[1-9][0-9]* ']
+fail = []
+absence = "not-reached"
+
 [[human]]
-claim = "home defence: when a fort of an AI kingdom is besieged, an army of that kingdom or a relief army newly raised for it marches to the fort. At equal strength an army on the march turns back for a fort up to about 4 town gaps away, and an army that besieges up to about 2; one that storms a wall stays"
+claim = "target ladder: a realm relieves its crown fort (Edoras, Minas Tirith, Barad-dur) before a castle, one army goes to each siege, and an army does not cross the map for a weak garrison"
+
+[[human]]
+claim = "target ladder: the campaign tick time with the ladder on and off (Ladder.Enabled in army_targeting.json, restart between) in the same save"
+
+[[human]]
+claim = "home defence: when a fort of an AI kingdom is besieged, an army of that kingdom or a relief army newly raised for it marches to the fort. At equal strength an army leaves a winnable town for its crown fort up to about 4 town gaps away and for a key fort up to about 2 or 3, but not for a standard fort; one that storms a wall stays"
 
 [[human]]
 claim = "relief awareness: an AI army picks another target, or leaves later, when an enemy army of about its own size stands within 2 town gaps of the fort"

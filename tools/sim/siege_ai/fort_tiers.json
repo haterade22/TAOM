@@ -10,13 +10,12 @@
     }
   },
   "vlandia": {
-    "crown": ["town_V1", "town_V2"],
-    "key": ["town_V3", "town_V7"],
+    "crown": ["town_V1"],
+    "key": ["town_V2", "town_V3"],
     "reasons": {
-      "town_V1": "Edoras, Meduseld, the king's seat",
-      "town_V2": "Helm's Deep, the Hornburg and Rohan's refuge; crown by the maintainer's decision",
-      "town_V3": "Aldburg, the seat of the Eastfold",
-      "town_V7": "Grimslade, the Westfold town that faces Isengard"
+      "town_V1": "Edoras, Meduseld, the king's seat; crown by the maintainer's decision",
+      "town_V2": "Helm's Deep, the Hornburg and Rohan's refuge; second by the maintainer's decision",
+      "town_V3": "Aldburg, the seat of the Eastfold"
     }
   },
   "isengard": {

@@ -5,6 +5,7 @@ using Newtonsoft.Json;
 using TAOM.Core.Infrastructure;
 using TAOM.Core.Logging;
 using TAOM.Core.Validation;
+using TAOM.Features.ArmyTargeting.Ladder;
 using TAOM.Features.Execution;
 
 namespace TAOM.Features.ArmyTargeting;
@@ -193,6 +194,9 @@ public class ArmyTargetingConfigProvider : IArmyTargetingConfigProvider
         parsed.CapturedFortHold ??= new CapturedFortHoldConfig();
         ValidateCapturedFortHold(parsed.CapturedFortHold, ref rejected);
 
+        parsed.Ladder ??= new LadderConfig();
+        ValidateLadder(parsed.Ladder, ref rejected);
+
         if (rejected)
             _logger.LogWarning("ArmyTargetingConfigProvider: army_targeting.json contained invalid values. See prior warnings for details.");
         else
@@ -326,5 +330,36 @@ public class ArmyTargetingConfigProvider : IArmyTargetingConfigProvider
         parsed.ReliefThreatNearMultiplier = defaults.ReliefThreatNearMultiplier;
         parsed.ReliefThreatEdgeMultiplier = defaults.ReliefThreatEdgeMultiplier;
         rejected = true;
+    }
+
+    private void ValidateLadder(LadderConfig ladder, ref bool rejected)
+    {
+        var defaults = new LadderConfig();
+        ladder.OverallScale = ValidateRange("Ladder OverallScale", ladder.OverallScale, 0.01f, 10f, defaults.OverallScale, ref rejected);
+        ladder.ProductionExponent = ValidateRange("Ladder ProductionExponent", ladder.ProductionExponent, 0f, 2f, defaults.ProductionExponent, ref rejected);
+        ladder.ExposureWeight = ValidateRange("Ladder ExposureWeight", ladder.ExposureWeight, 0f, 10f, defaults.ExposureWeight, ref rejected);
+        ladder.ExposureRangeInTownGaps = ValidateRange("Ladder ExposureRangeInTownGaps", ladder.ExposureRangeInTownGaps, 0.1f, 10f, defaults.ExposureRangeInTownGaps, ref rejected);
+        ladder.CrownMultiplier = ValidateRange("Ladder CrownMultiplier", ladder.CrownMultiplier, 1f, 50f, defaults.CrownMultiplier, ref rejected);
+        ladder.KeyMultiplier = ValidateRange("Ladder KeyMultiplier", ladder.KeyMultiplier, 1f, 50f, defaults.KeyMultiplier, ref rejected);
+        ladder.AttackTown = ValidateRange("Ladder AttackTown", ladder.AttackTown, 0.01f, 50f, defaults.AttackTown, ref rejected);
+        ladder.AttackCastle = ValidateRange("Ladder AttackCastle", ladder.AttackCastle, 0.01f, 50f, defaults.AttackCastle, ref rejected);
+        ladder.RetakeTown = ValidateRange("Ladder RetakeTown", ladder.RetakeTown, 0.01f, 50f, defaults.RetakeTown, ref rejected);
+        ladder.RetakeCastle = ValidateRange("Ladder RetakeCastle", ladder.RetakeCastle, 0.01f, 50f, defaults.RetakeCastle, ref rejected);
+        ladder.DefendTown = ValidateRange("Ladder DefendTown", ladder.DefendTown, 0.01f, 50f, defaults.DefendTown, ref rejected);
+        ladder.DefendCastle = ValidateRange("Ladder DefendCastle", ladder.DefendCastle, 0.01f, 50f, defaults.DefendCastle, ref rejected);
+        ladder.VillageDefence = ValidateRange("Ladder VillageDefence", ladder.VillageDefence, 0.01f, 10f, defaults.VillageDefence, ref rejected);
+        ladder.CoveredReliefMultiplier = ValidateRange("Ladder CoveredReliefMultiplier", ladder.CoveredReliefMultiplier, 0.001f, 1f, defaults.CoveredReliefMultiplier, ref rejected);
+        ladder.AttackOdds = ValidateRange("Ladder AttackOdds", ladder.AttackOdds, 1f, 2f, defaults.AttackOdds, ref rejected);
+        ladder.RetakeOdds = ValidateRange("Ladder RetakeOdds", ladder.RetakeOdds, 1f, 2f, defaults.RetakeOdds, ref rejected);
+        ladder.ReliefMinOdds = ValidateRange("Ladder ReliefMinOdds", ladder.ReliefMinOdds, 0f, 1f, defaults.ReliefMinOdds, ref rejected);
+        ladder.DefenderOddsCap = ValidateRange("Ladder DefenderOddsCap", ladder.DefenderOddsCap, 1f, 10f, defaults.DefenderOddsCap, ref rejected);
+
+        if (ladder.KeyMultiplier > ladder.CrownMultiplier)
+        {
+            _logger.LogWarning($"ArmyTargetingConfigProvider: Ladder KeyMultiplier({ladder.KeyMultiplier}) must not exceed CrownMultiplier({ladder.CrownMultiplier}), reverting both to defaults");
+            ladder.CrownMultiplier = defaults.CrownMultiplier;
+            ladder.KeyMultiplier = defaults.KeyMultiplier;
+            rejected = true;
+        }
     }
 }

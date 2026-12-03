@@ -474,7 +474,6 @@ Main/Features/ArmyTargeting/Diagnostics/SiegeGatheringFailureInfo.cs	5
 Main/Features/ArmyTargeting/HoldTheWalls/HoldTheWallsService.cs	8
 Main/Features/ArmyTargeting/Hooks/AiMilitaryBehavior_CalculateDistanceScoreForBesieging_Patch.cs	35
 Main/Features/ArmyTargeting/Hooks/Army_FindBestGatheringSettlementAndMoveTheLeader_Patch.cs	4
-Main/Features/ArmyTargeting/Models/TaomTargetScoreModel.cs	6
 Main/Features/Autorun/Scenario/ScenarioAutorunDriver.cs	9
 Main/Features/Autorun/Scenario/ScenarioPlan.cs	1
 Main/Features/BanditManagement/BanditScalingSettingsProvider.cs	3

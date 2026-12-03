@@ -6094,3 +6094,12 @@ Report `docs/reviews/deep-review-047-fold-safe-twins-2026-11-13.md`; RCA `docs/r
 - **HIGH, confirmed and fixed:** slice 2, a Python test that read the edited role table was red; the trial step, its documented control was none.
 - **RCA:** [slice 1](rca-role-effects-2026-12-02.md), [slice 2](rca-role-effects-morale-2026-12-02.md), [the control](rca-role-effects-control-2026-12-02.md).
 - **In-game:** ten battles of 1,851 soldiers, green (`docs/features/role-effects.md`, "Performance"). Owed: #1690, label `triage-needs-ingame` (`tools/ingame_checks/1690.toml`).
+
+## Review (number assigned at merge): target ladder (#1688 part 2), tier-1 deep review in two waves, Gemini in two blind runs, one cross-examination (2026-12-02)
+
+- **Scope:** the uncommitted `feat/target-ladder` tree on base `a694be4c8` in `E:/repos/taom-target-ladder`: `Main/Features/ArmyTargeting/Ladder/`, `SiegeSituation`, `MapReachAdapter`, `fort_values.json`, the `Ladder` object of `army_targeting.json`, `tools/generate_fort_values.py`, `tools/sim/siege_ai/` and their tests.
+- **Lenses:** 5, 2, 7 and Tooling, then 1, 3, 4 and 6 after a confirmed HIGH: the gate on `fort_values.json` triggered on files of the checkout and read them from the installed module. One source for them now, with tests that change them.
+- **Gemini:** `gemini-prereview-target-ladder-2026-12-02-1.md` and `-2.md` (10 findings each, mostly the same), then a refute pass by a `deep-reviewer`. The second provider's look at the HIGH is the blind one: both runs found it and rated it MEDIUM.
+- **Second wave:** simpler code with equal behaviour, then one convergence pass.
+- **RCA:** [rca-target-ladder-2026-12-02.md](rca-target-ladder-2026-12-02.md), with the findings table.
+- **In-game owed:** #1688 (`tools/ingame_checks/1688.toml`).

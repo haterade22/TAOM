@@ -20,6 +20,8 @@ Ported engine code (dump v1.5.7, Campaign/TaleWorlds.CampaignSystem):
     cohesion 125-133, food 179-209, party size 211-241, siege front score 273-320, raid distance 322-349, defend travel
   score 351-426
   winner = the highest score                       AiPartyThinkBehavior.cs:78-91
+    absolute limits, not ported                      AiPartyThinkBehavior.cs:98-109, 196-201: the winner is used only above 0.1
+    (0.03 for a patrol or a visit; times 2 to gather an army, times 0.33 for an army leader), else a leader disbands his army
   settlement value and geography factor            DefaultSettlementValueModel.cs:272-289, 316-331
   mid settlement, nearest fort not its own         FactionHelper.cs:461-530
   town gap = mean path distance to the nearest town  Campaign.cs:1252-1330
@@ -27,10 +29,10 @@ Ported engine code (dump v1.5.7, Campaign/TaleWorlds.CampaignSystem):
 TAOM code ported: ArmyTargetingService.cs:68-97 (commitment, priority), :134-171 (theaters), :185-206 (relief threat: an enemy
   army counts when its strength is strictly above ours times relief_ratio, then the radius and the line of the multiplier),
   :239-260 (phase 1: home siege rule, besieged-fort defender), AiMilitaryBehavior_CalculateDistanceScoreForBesieging_Patch.cs
-  (border floor). Modes: "trunk" is TAOM before phase 1, "phase1" the worktree, "ladder" the proposal.
+  (border floor). Modes: "trunk" is TAOM before phase 1, "phase1" phase 1 with the ladder off, "ladder" the shipped ladder.
 
-The ladder (proposal). TAOM divides the engine value term out of the engine score and multiplies its own:
-  value     = (engine value without geography / 50000)^0.33 * production^p * strategic * tier
+The ladder. TAOM divides the engine value term out of the engine score and multiplies its own:
+  value     = (engine value without its geography factor / 50000)^0.33 * production^p * strategic * tier
               tier (crown, key, 1) counts only for a fort the army's own realm holds or lost, and the last fort of a
               realm is its crown; production is the index
               of settlement_values.py (kingdom median 1, crown and key at least 1)
@@ -50,9 +52,11 @@ The ladder (proposal). TAOM divides the engine value term out of the engine scor
               turn around at the moment its camp stands
   one relief per siege = once another army of the realm at least as strong as the besiegers defends the fort, the tier no
               longer counts and the score takes relief_damping
-  scale     = 0.25 on every siege and relief score, the relief of villages and of forts not yet besieged included. Raids,
-              patrols and visits keep the engine's scores, and without the scale an attack on a castle would score 5 times
-              and on a town 15 times what it scores today (the map test in test_ladder_sim.py holds the castle near 1)
+  scale     = 0.25 on every siege and relief score, the defence of forts not yet besieged included. Raids, patrols and
+              visits keep the engine's scores, and without the scale an attack on a castle would score 4.7 times and on a
+              town 14 times what it scores in phase 1 (the map test in test_ladder_sim.py holds the castle near 1)
+  villages  = the defence of a village keeps its phase 1 score times village_defence (0.5). Only a lone lord is offered
+              one, so no scenario holds it; a rule test holds it between a raid and the relief of a castle
   allied relief = a besieged fort of a Permanent ally, weight allied_weight (0 ships), only while no army of the owner's
               realm is inside the 8.02-day reach
 
@@ -66,8 +70,8 @@ Chronicle focus, battles and sieges themselves, army gathering, and every candid
 raids, visits). Distances between real forts are the engine's path lengths; scenario distances are given in town gaps.
 The party-size score (AiMilitaryBehavior.cs GetPartySizeScore) is ported as outer_multiply's size factor, but no scenario
 uses it. Measured with every candidate of an army scaled by it (fill ^ (min(towns / 5, 2.5), at least 1, times 0.5 for a
-defence, 1 for a siege), CHOSEN weights): nothing fails down to 80% fill; scenario e fails from 75% (168 of 180) and
-150 of 180 at 60%, because an attack takes the full exponent and a defence half of it; no other scenario fails.
+defence, 1 for a siege), CHOSEN weights): nothing fails down to 82% fill. Scenario e fails from 81% (168 of 180; 138 at
+60%) and scenario f from 75% (42 of 54; 36 at 60%), because an attack takes the full exponent and a defence half of it.
 
 Columns: a "no rival" count in a cell is the number of cases where the losing option scores 0 although the scenario does not
 expect that, so the comparison there says nothing. Scenarios s and t are the checks of the relief rule and of the production
@@ -355,10 +359,38 @@ class LadderParams:
     exposure_range: float = 3.0
     attack_travel: float = 1.0
     overall_scale: float = 0.25
+    village_defence: float = 0.5
 
 
-CHOSEN = LadderParams(production_exponent=0.3, w_exposure=2.0, crown=8.0, key=2.5, defend_town=3.5, defend_castle=2.5,
-                      attack_town=4.5, retake_town=2.5, attack_castle=1.5, retake_castle=2.25, relief_damping=0.04)
+LADDER_JSON_KEYS = {
+    "OverallScale": "overall_scale",
+    "VillageDefence": "village_defence",
+    "ProductionExponent": "production_exponent",
+    "ExposureWeight": "w_exposure",
+    "ExposureRangeInTownGaps": "exposure_range",
+    "CrownMultiplier": "crown",
+    "KeyMultiplier": "key",
+    "AttackTown": "attack_town",
+    "AttackCastle": "attack_castle",
+    "RetakeTown": "retake_town",
+    "RetakeCastle": "retake_castle",
+    "DefendTown": "defend_town",
+    "DefendCastle": "defend_castle",
+    "CoveredReliefMultiplier": "relief_damping",
+    "AttackOdds": "attack_odds",
+    "RetakeOdds": "retake_odds",
+    "ReliefMinOdds": "relief_min_odds",
+    "DefenderOddsCap": "defender_odds_cap",
+}
+
+
+def load_chosen(path=ARMY_TARGETING_JSON):
+    with open(path, encoding="utf-8-sig") as f:
+        section = json.load(f)["Ladder"]
+    return LadderParams(**{field_name: float(section[json_key]) for json_key, field_name in LADDER_JSON_KEYS.items()})
+
+
+CHOSEN = load_chosen()
 
 
 @dataclass(frozen=True)
@@ -476,10 +508,9 @@ class World:
 
     def tier(self, fort, kingdom):
         f = self.forts[fort]
-        if f.tier != "standard" and f.kingdom == kingdom:
-            return f.tier
-        mine = [x for x in self.forts if self.owner[x] == kingdom or x == fort]
-        return "crown" if len(mine) == 1 else "standard"
+        if all(x == fort or self.owner[x] != kingdom for x in self.forts):
+            return "crown"
+        return f.tier if f.kingdom == kingdom else "standard"
 
     def enemies(self, kingdom):
         return self._cached(("enemies", kingdom), lambda: [x for x in self.forts if self.at_war(kingdom, self.owner[x])])
@@ -511,11 +542,14 @@ class World:
             return clamp(self.gap / (nearest - d), 1.0, 4.0)
         return 1.0 / (1.0 + (d - nearest) / self.gap)
 
-    def engine_value(self, fort, kingdom):
+    def value_for(self, fort, kingdom):
         f = self.forts[fort]
         own = 1.0 if self.owner[fort] == kingdom else 1.0 / 1.1
         culture = 1.0 if f.kingdom == kingdom else 1.0 / 1.1
-        return f.value * own * culture * self.geography(fort, kingdom)
+        return f.value * own * culture
+
+    def engine_value(self, fort, kingdom):
+        return self.value_for(fort, kingdom) * self.geography(fort, kingdom)
 
 
 @dataclass(frozen=True)
@@ -565,13 +599,13 @@ class Score:
 NOTHING = Score(0.0, {"rung": 0.0, "relief": 0.0, "value": 0.0, "distance": 0.0})
 
 
-def value_term(s, p, fort, viewer, own):
+def value_term(s, p, fort, army_kingdom, viewer, own):
     f = s.world.forts[fort]
     strategic = s.strategic.get(fort)
     if strategic is None:
         strategic = strategic_term(p, s.world.exposure(fort, viewer))
     tier = {"crown": p.crown, "key": p.key, "standard": 1.0}[s.world.tier(fort, viewer)] if own else 1.0
-    return sv.engine_value_term(f.value) * max(f.production, 0.05) ** p.production_exponent * strategic * tier
+    return sv.engine_value_term(s.world.value_for(fort, army_kingdom)) * max(f.production, 0.05) ** p.production_exponent * strategic * tier
 
 
 def _defend(s, army, fort, mode, p):
@@ -601,7 +635,7 @@ def _defend(s, army, fort, mode, p):
     rung = p.defend_castle if w.forts[fort].castle else p.defend_town
     covered = any(a.strength >= besiegers for a in friends)
     relief = p.relief_damping if covered else 1.0
-    value = value_term(s, p, fort, holder, not covered) * (p.allied_weight if ally else 1.0)
+    value = value_term(s, p, fort, holder, holder, not covered) * (p.allied_weight if ally else 1.0)
     total = base / sv.engine_value_term(engine_value) * value * rung * relief * travel * p.overall_scale
     return Score(total, {"rung": rung, "relief": relief, "value": value, "distance": travel})
 
@@ -649,7 +683,7 @@ def _besiege(s, army, fort, mode, p):
         return NOTHING
     if running:
         rung = max(1.0, rung * 1.3 / 4.0)
-    value = value_term(s, p, fort, army.kingdom if retake else holder, retake)
+    value = value_term(s, p, fort, army.kingdom, army.kingdom if retake else holder, retake)
     travel = max(0.1, defend_travel_score(s.gaps(army, fort) * w.gap)) ** p.attack_travel
     total = base / sv.engine_value_term(engine_value) * value * rung * offence * relief * front * travel * p.overall_scale
     return Score(total, {"rung": rung, "relief": relief, "value": value, "distance": front * travel})
@@ -774,7 +808,7 @@ RETAKE_FRONT = {"town": 1.09, "castle": 0.86}
 
 def build_scenarios(world, ally_weight=ALLY_TEST_WEIGHT, config=None):
     name = {f.id: f.name for f in world.forts.values()}
-    cfg = config or (TaomConfig.load() if os.path.exists(ARMY_TARGETING_JSON) else TaomConfig())
+    cfg = config or TaomConfig.load()
 
     def pick(kingdom, castle=None, tier=None):
         return [f.id for f in world.forts.values() if f.kingdom == kingdom and (castle is None or f.castle == castle) and
@@ -879,8 +913,9 @@ def build_scenarios(world, ally_weight=ALLY_TEST_WEIGHT, config=None):
         (f"{name[a]} and {name[b]}, each army {odds}x the besiegers", two_armies(GONDOR, a, b, 1.5, odds))
         for a, b in pairs for odds in RELIEF_ODDS)))
 
-    others = [f for f in pick(ROHAN) if world.forts[f].tier != "crown"]
-    out.append(Scenario("i", "Rohan: Edoras and Helm's Deep are both crown", "both before every other Rohan fort, one army each", tuple(
+    others = [f for f in pick(ROHAN) if f not in (EDORAS, HELMS_DEEP)]
+    out.append(Scenario("i", "Rohan: Edoras is the crown, Helm's Deep is second", "Edoras, then Helm's Deep, then every other Rohan fort; one army each", tuple(
+        [("Edoras against Helm's Deep", both_besieged(ROHAN, EDORAS, HELMS_DEEP, 1.0))] +
         [(f"{name[c]} against {name[f]}", both_besieged(ROHAN, c, f, 1.0)) for c in (EDORAS, HELMS_DEEP) for f in others] +
         [(f"two armies at {odds}x", two_armies(ROHAN, EDORAS, HELMS_DEEP, 1.5, odds)) for odds in RELIEF_ODDS])))
 
@@ -1114,7 +1149,7 @@ def strategic_rows(world, p):
         yield {"id": f.id, "name": f.name, "kingdom": f.kingdom, "type": "castle" if f.castle else "town", "tier": f.tier,
                "exposure_path_gaps": "" if x is None else round(x, 2), "exposure_weight": round(exposure_weight(x, p.exposure_range), 3),
                "strategic": round(strategic_term(p, x), 3), "production_index": round(f.production, 3),
-               "value_term": round(value_term(s, p, f.id, f.kingdom, True), 3), "engine_geography": round(world.geography(f.id, f.kingdom), 3)}
+               "value_term": round(value_term(s, p, f.id, f.kingdom, f.kingdom, True), 3), "engine_geography": round(world.geography(f.id, f.kingdom), 3)}
 
 
 def show(margin):
@@ -1143,7 +1178,7 @@ def sweep_table(world, p):
 
 
 def missing_data():
-    return sv.missing_live_data() + [p for p in (DISTANCE_CACHE, ARMY_TARGETING_JSON) if not os.path.exists(p)]
+    return sv.missing_live_data() + ([] if os.path.exists(DISTANCE_CACHE) else [DISTANCE_CACHE])
 
 
 def live_data_present():

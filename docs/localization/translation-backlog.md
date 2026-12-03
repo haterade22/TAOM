@@ -792,7 +792,7 @@ Record each pending feature's module, source file, exact keys and English text, 
 - Module: TAOM.
 - English source: `Main/_Module/ModuleData/taom_module_strings.xml`.
 - Target languages: BR, CNs, CNt, DE, FR, IT, JP, KO, PL, RU, SP, TR.
-- Changed English: `taom_mcm_ArmyDefenderPriority_hint` has a new last sentence ("A castle or town under siege counts at least 3.0."). CNs and CNt still hold the translation of the old text, in the row and in the cache; the other ten rows hold the new English. `taom_faction_dominion_of_mordor_desc` now says "the farmlands of Nurn" where it named the removed feat "Nurn Farmlands"; read the translated rows, most may already be right.
+- Changed English: `taom_mcm_ArmyDefenderPriority_hint` is new text since the target ladder ("How strongly AI kingdoms prefer to defend their own settlements over attacks abroad. ..."). CNs and CNt still hold the translation of the old text, in the row and in the cache; the other ten rows hold the new English. `taom_faction_dominion_of_mordor_desc` now says "the farmlands of Nurn" where it named the removed feat "Nurn Farmlands"; read the translated rows, most may already be right.
 - Retired: `taom_feat_mor_gp`, `taom_feat_mor_gp_desc` and `taom_faction_dominion_of_mordor_bonus_2`, from the English file, the language files and the cache.
 
 | Key | English source | Context |

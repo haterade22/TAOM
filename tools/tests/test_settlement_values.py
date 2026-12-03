@@ -353,7 +353,7 @@ class TierTableTests(unittest.TestCase):
                 self.assertTrue(t["reasons"].get(fid), f"{k} {fid}")
 
     def test_decided_crowns(self):
-        self.assertEqual(sorted(self.tiers["vlandia"]["crown"]), ["town_V1", "town_V2"])
+        self.assertEqual((self.tiers["vlandia"]["crown"], self.tiers["vlandia"]["key"]), (["town_V1"], ["town_V2", "town_V3"]))
         self.assertEqual(self.tiers["empire_s"]["crown"], ["town_ES1"])
         self.assertEqual(self.tiers["empire_w"]["crown"], ["town_EW1"])
         self.assertEqual(sorted(self.tiers["empire_w"]["key"]), ["town_EW2", "town_EW4", "town_EW5"])
@@ -477,10 +477,58 @@ class DataGapTests(unittest.TestCase):
 
 
 class LiveDataTests(unittest.TestCase):
-    def test_the_installed_taom_files_the_loaders_read_are_required(self):
+    def test_the_files_the_loaders_read_are_required(self):
         names = {os.path.basename(p) for p in sv.required_files()}
         self.assertTrue({"spclans.xslt", "clans.xml", "spcultures.xslt", "taom_spcultures.xml", "spcultures.xml", "spclans.xml",
                          "settlements.xml", "DefaultItems.cs", "DefaultVillageTypes.cs"} <= names, names)
+
+    def test_the_taom_files_come_from_the_checkout_and_none_from_the_installed_module(self):
+        installed = os.path.join(sv.GAME, "TAOM") + os.sep
+        self.assertEqual(sv.TAOM_DATA, sv.MODULE_DATA)
+        self.assertEqual(sorted(os.path.basename(p) for p in sv.required_files() if p.startswith(sv.MODULE_DATA)),
+                         ["clans.xml", "spclans.xslt", "spcultures.xslt", "taom_spcultures.xml"])
+        self.assertFalse([p for p in sv.required_files() if p.startswith(installed)])
+
+    def test_missing_live_data_names_the_missing_taom_files(self):
+        elsewhere = os.path.join("somewhere", "else")
+        with mock.patch.object(sv, "TAOM_DATA", elsewhere), mock.patch.object(sv.importlib.util, "find_spec", return_value=object()):
+            self.assertEqual(sorted(os.path.basename(p) for p in sv.missing_live_data() if p.startswith(elsewhere)),
+                             ["clans.xml", "spclans.xslt", "spcultures.xslt", "taom_spcultures.xml"])
+
+    def test_the_items_of_taom_come_from_the_checkout_and_a_file_without_an_item_is_skipped(self):
+        with tempfile.TemporaryDirectory() as folder:
+            files = {"a_plain.xml": '<Items><Item id="plain"/></Items>'.encode("utf-8"),
+                     "b_wide.xml": '<?xml version="1.0" encoding="utf-16"?><Items><Item id="wide"/></Items>'.encode("utf-16"),
+                     "c_none.xml": b"<Strings><string id='x'/></Strings>", "d_broken.xml": b"<Items><Item id='broken'"}
+            for name, data in files.items():
+                with open(os.path.join(folder, name), "wb") as f:
+                    f.write(data)
+            with mock.patch.object(sv, "TAOM_DATA", folder), mock.patch.object(sv, "GAME", os.path.join(folder, "no game")):
+                roots = list(sv.item_roots())
+        self.assertEqual([root.find("Item").get("id") for root in roots], ["plain", "wide"])
+
+    @unittest.skipUnless(importlib.util.find_spec("lxml"), "needs lxml")
+    def test_the_xslt_loaders_open_their_files_in_the_taom_folder(self):
+        with tempfile.TemporaryDirectory() as empty, mock.patch.object(sv, "TAOM_DATA", empty):
+            for loader in (sv.load_clan_cultures, sv.load_culture_feats):
+                with self.assertRaises(OSError) as raised:
+                    loader()
+                self.assertTrue(str(raised.exception).find(empty) >= 0, loader.__name__)
+
+    @unittest.skipUnless(os.path.exists(os.path.join(sv.GAME, "SandBox", "ModuleData", "spclans.xml")), "SandBox not installed here")
+    def test_the_clan_loader_reads_the_taom_folder(self):
+        with tempfile.TemporaryDirectory() as folder, mock.patch.object(sv, "TAOM_DATA", folder):
+            os.makedirs(os.path.join(folder, "characters"))
+            with open(os.path.join(folder, "characters", "clans.xml"), "w", encoding="utf-8") as f:
+                f.write('<Factions><Faction id="clan_zz" super_faction="Kingdom.zz"/></Factions>')
+            self.assertEqual(sv.load_clans()["clan_zz"], "zz")
+
+    @unittest.skipUnless(os.path.exists(os.path.join(sv.GAME, "SandBox", "ModuleData", "spkingdoms.xml")), "SandBox not installed here")
+    def test_the_kingdom_name_loader_reads_the_taom_folder(self):
+        with tempfile.TemporaryDirectory() as folder, mock.patch.object(sv, "TAOM_DATA", folder):
+            with open(os.path.join(folder, "taom_kingdoms.xml"), "w", encoding="utf-8") as f:
+                f.write('<Kingdoms><Kingdom id="zz" name="Zed"/></Kingdoms>')
+            self.assertEqual(sv.load_kingdom_names()["zz"], "Zed")
 
     def test_one_missing_file_means_no_live_data(self):
         for target in sv.required_files():

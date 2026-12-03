@@ -12,11 +12,12 @@ Run:
 
 Sources (read at run time, never typed in):
   settlements, villages, hearth, prosperity, buildings: Modules/TAOM_Map/ModuleData/settlements.xml
-  clan to kingdom: Modules/SandBox/ModuleData/spclans.xml, then Modules/TAOM/ModuleData/characters/clans.xml
-  clan culture: SandBox spclans.xml through the installed TAOM spclans.xslt, then TAOM clans.xml
-  culture feats today: SandBox spcultures.xml through the installed TAOM spcultures.xslt, plus its
-      taom_spcultures.xml (the installed module, not the worktree, so a build in progress does not move
-      the baseline); the decided set is today minus Nurn Farmlands plus the four decided feats
+  every TAOM file below comes from this checkout's Main/_Module/ModuleData, never from the installed TAOM module, so a
+      table and its check read the tree that they ship with
+  clan to kingdom: Modules/SandBox/ModuleData/spclans.xml, then TAOM characters/clans.xml
+  clan culture: SandBox spclans.xml through TAOM spclans.xslt, then TAOM characters/clans.xml
+  culture feats today: SandBox spcultures.xml through TAOM spcultures.xslt, plus TAOM taom_spcultures.xml; the decided
+      set is today minus Nurn Farmlands plus the four decided feats
   kingdom names: SandBox spkingdoms.xml and TAOM *kingdom* files
   item prices, horse stats: every <Item> in Native, SandBoxCore, SandBox, TAOM, LOTRLOME_Armory, TAOM_Map
   code-made trade goods (grain, hardwood, iron ore): engine DefaultItems.cs InitializeTradeGood
@@ -97,7 +98,7 @@ GAME = os.path.join(game_dir(r"E:\Steam\steamapps\common\Mount & Blade II Banner
 DUMP = r"E:\Decompiled_Bannerlord\_categories_v1.5.7\Campaign\TaleWorlds.CampaignSystem"
 REPO = os.path.dirname(TOOLS)
 MODULE_DATA = os.path.join(REPO, "Main", "_Module", "ModuleData")
-TAOM_INSTALLED = os.path.join(GAME, "TAOM", "ModuleData")
+TAOM_DATA = MODULE_DATA
 TIERS_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "fort_tiers.json")
 ITEM_MODULES = ["Native", "SandBoxCore", "SandBox", "TAOM", "LOTRLOME_Armory", "TAOM_Map"]
 CORE_DUMP = r"E:\Decompiled_Bannerlord\_categories_v1.5.7\Core\TaleWorlds.Core\TaleWorlds.Core"
@@ -274,17 +275,17 @@ def dist(a, b):
 
 
 def required_files():
-    """Every file the loaders read from the install and the engine dump."""
+    """Every file the loaders read from the install, the engine dump and the clan and culture data of the checkout."""
     return [os.path.join(GAME, "TAOM_Map", "ModuleData", "settlements.xml"), CATEGORIES_SRC,
             os.path.join(DUMP, "TaleWorlds.CampaignSystem", "DefaultItems.cs"),
             os.path.join(DUMP, "TaleWorlds.CampaignSystem.Settlements", "DefaultVillageTypes.cs"),
             os.path.join(GAME, "SandBox", "ModuleData", "spclans.xml"),
             os.path.join(GAME, "SandBox", "ModuleData", "spkingdoms.xml"),
             os.path.join(GAME, "SandBoxCore", "ModuleData", "spcultures.xml"),
-            os.path.join(TAOM_INSTALLED, "spclans.xslt"),
-            os.path.join(TAOM_INSTALLED, "characters", "clans.xml"),
-            os.path.join(TAOM_INSTALLED, "spcultures.xslt"),
-            os.path.join(TAOM_INSTALLED, "taom_spcultures.xml")]
+            os.path.join(TAOM_DATA, "spclans.xslt"),
+            os.path.join(TAOM_DATA, "characters", "clans.xml"),
+            os.path.join(TAOM_DATA, "spcultures.xslt"),
+            os.path.join(TAOM_DATA, "taom_spcultures.xml")]
 
 
 def missing_live_data():
@@ -298,6 +299,20 @@ def live_data_present():
     return not missing_live_data()
 
 
+def item_roots():
+    """The parsed XML files that can hold an <Item>. A file in UTF-16 is parsed always, the byte search cannot read it."""
+    for module in ITEM_MODULES:
+        folder = TAOM_DATA if module == "TAOM" else os.path.join(GAME, module, "ModuleData")
+        for path in sorted(glob.glob(os.path.join(folder, "**", "*.xml"), recursive=True)):
+            try:
+                with open(path, "rb") as f:
+                    data = f.read()
+                if b"<Item" in data or data[:2] in (b"\xff\xfe", b"\xfe\xff"):
+                    yield ET.fromstring(data)
+            except (ET.ParseError, OSError):
+                continue
+
+
 def load_items():
     items = {}
     category_ids = parse_category_ids(open(CATEGORIES_SRC, encoding="utf-8", errors="replace").read())
@@ -309,27 +324,22 @@ def load_items():
         if var in ids:
             items[ids[var]] = {"value": float(value), "food": bool(food), "category": category_ids.get(cat, cat.lower()),
                                "type": "goods"}
-    for module in ITEM_MODULES:
-        for path in sorted(glob.glob(os.path.join(GAME, module, "ModuleData", "**", "*.xml"), recursive=True)):
-            try:
-                root = ET.parse(path).getroot()
-            except (ET.ParseError, OSError):
+    for root in item_roots():
+        for el in root.iter("Item"):
+            iid = el.get("id")
+            if not iid:
                 continue
-            for el in root.iter("Item"):
-                iid = el.get("id")
-                if not iid:
-                    continue
-                value = el.get("value")
-                horse = el.find(".//Horse")
-                info = {
-                    "value": float(value) if value is not None else None,
-                    "food": (el.get("IsFood") or "").lower() == "true",
-                    "category": (el.get("item_category") or "").lower(),
-                    "type": (el.get("Type") or "").lower(),
-                }
-                if horse is not None:
-                    info["engine_value"] = float(horse_price(horse.attrib, el.get("appearance"), value))
-                items[iid] = info
+            value = el.get("value")
+            horse = el.find(".//Horse")
+            info = {
+                "value": float(value) if value is not None else None,
+                "food": (el.get("IsFood") or "").lower() == "true",
+                "category": (el.get("item_category") or "").lower(),
+                "type": (el.get("Type") or "").lower(),
+            }
+            if horse is not None:
+                info["engine_value"] = float(horse_price(horse.attrib, el.get("appearance"), value))
+            items[iid] = info
     engine_prices = {iid: info["engine_value"] for iid, info in items.items() if "engine_value" in info}
     for iid in engine_prices:
         items[iid]["value"] = float(capped_horse_price(iid, engine_prices))
@@ -354,7 +364,7 @@ def load_village_types():
 def load_clans():
     owner = {}
     for path in [os.path.join(GAME, "SandBox", "ModuleData", "spclans.xml"),
-                 os.path.join(GAME, "TAOM", "ModuleData", "characters", "clans.xml")]:
+                 os.path.join(TAOM_DATA, "characters", "clans.xml")]:
         for el in ET.parse(path).getroot().iter("Faction"):
             sf = el.get("super_faction")
             if el.get("id"):
@@ -364,10 +374,10 @@ def load_clans():
 
 def load_clan_cultures():
     from lxml import etree
-    transformed = etree.XSLT(etree.parse(os.path.join(TAOM_INSTALLED, "spclans.xslt")))(
+    transformed = etree.XSLT(etree.parse(os.path.join(TAOM_DATA, "spclans.xslt")))(
         etree.parse(os.path.join(GAME, "SandBox", "ModuleData", "spclans.xml")))
     culture = {}
-    for root in (transformed.getroot(), etree.parse(os.path.join(TAOM_INSTALLED, "characters", "clans.xml")).getroot()):
+    for root in (transformed.getroot(), etree.parse(os.path.join(TAOM_DATA, "characters", "clans.xml")).getroot()):
         for el in root.iter("Faction"):
             if el.get("id") and el.get("culture"):
                 culture[el.get("id")] = el.get("culture").replace("Culture.", "")
@@ -376,10 +386,10 @@ def load_clan_cultures():
 
 def load_culture_feats():
     from lxml import etree
-    transformed = etree.XSLT(etree.parse(os.path.join(TAOM_INSTALLED, "spcultures.xslt")))(
+    transformed = etree.XSLT(etree.parse(os.path.join(TAOM_DATA, "spcultures.xslt")))(
         etree.parse(os.path.join(GAME, "SandBoxCore", "ModuleData", "spcultures.xml")))
     feats = {}
-    for root in (transformed.getroot(), etree.parse(os.path.join(TAOM_INSTALLED, "taom_spcultures.xml")).getroot()):
+    for root in (transformed.getroot(), etree.parse(os.path.join(TAOM_DATA, "taom_spcultures.xml")).getroot()):
         for c in root.iter("Culture"):
             feats.setdefault(c.get("id"), []).extend(f.get("id") for f in c.iter("feat"))
     return feats
@@ -396,7 +406,7 @@ def decided_culture_feats(today):
 def load_kingdom_names():
     names = {}
     paths = [os.path.join(GAME, "SandBox", "ModuleData", "spkingdoms.xml")] + \
-        glob.glob(os.path.join(GAME, "TAOM", "ModuleData", "*kingdom*.x*"))
+        glob.glob(os.path.join(TAOM_DATA, "*kingdom*.x*"))
     for path in paths:
         text = open(path, encoding="utf-8", errors="replace").read()
         for kid, name in re.findall(r"<Kingdom\s[^>]*?id=\"(\w+)\"[^>]*?\sname=\"([^\"]+)\"", text, re.S):

@@ -581,6 +581,25 @@ class SelectionTests(unittest.TestCase):
         gone = "Main/_Module/ModuleData/troops/troops_deleted_long_ago.xml"
         self.assertEqual(dg.command_for(g, [gone], all_mode=False), list(g.cmd))
 
+    def test_the_fort_values_gate_reads_the_table_the_tiers_the_tools_and_the_map_inputs(self):
+        gate = next(g for g in dg.GATES if g.id == "fort-values")
+        self.assertEqual(gate.cmd, ("python", "tools/generate_fort_values.py", "--check"))
+        live_settlements = "E:/Steam/steamapps/common/Mount & Blade II Bannerlord/Modules/TAOM_Map/ModuleData/settlements.xml"
+        for path in ("Main/_Module/ModuleData/configs/fort_values.json",
+                     "Main/_Module/ModuleData/configs/fort_production.json",
+                     "Main/_Module/ModuleData/characters/clans.xml",
+                     "Main/_Module/ModuleData/spclans.xslt",
+                     "Main/_Module/ModuleData/spcultures.xslt",
+                     "Main/_Module/ModuleData/taom_spcultures.xml",
+                     "tools/generate_fort_values.py",
+                     "tools/sim/siege_ai/settlement_values.py",
+                     "tools/sim/siege_ai/fort_tiers.json",
+                     live_settlements):
+            self.assertIn("fort-values", _ids(dg.select(dg.GATES, [path])), path)
+        self.assertNotIn("fort-values", _ids(dg.select(dg.GATES, [TROOPS])))
+        self.assertEqual(dg.verdict(2, "NOT RUN: not on this machine:\n  x")[0], "NOT RUN")
+        self.assertEqual(dg.verdict(1, "280 forts, 2 differ from Main/_Module/ModuleData/configs/fort_values.json")[0], "FAIL")
+
 
 class ManualStepTests(unittest.TestCase):
     def test_the_gui_manual_step_names_what_the_sprite_gate_leaves_by_hand(self):

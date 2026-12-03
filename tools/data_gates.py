@@ -76,6 +76,17 @@ MODULEDATA_GLOBS = ("*/_module/moduledata/*.xml", "*/_module/moduledata/*.xslt",
 ARMORY_GLOBS = ("*/lotrlome_armory/moduledata/*","*/lotrlome_items/*.xml", "*/crafting_pieces*.xml",
                 "*/weapon_descriptions*.xml")
 MAP_GLOBS = ("*/taom_map/moduledata/*",)
+FORT_VALUE_GLOBS = MAP_GLOBS + (
+    "*/configs/fort_values.json",
+    "*/configs/fort_production.json",
+    "*/characters/clans.xml",
+    "*/spclans.xslt",
+    "*/spcultures.xslt",
+    "*/taom_spcultures.xml",
+    "*tools/generate_fort_values.py",
+    "*tools/sim/siege_ai/settlement_values.py",
+    "*tools/sim/siege_ai/fort_tiers.json",
+)
 # Everything the placeholder generator prices from: its own spec and output, the melee tools and ladder
 # spec, the donors (live Armory) and the troops that carry the weapons.
 PLACEHOLDER_GLOBS = ("*/placeholder_weapons/*", "*tools/placeholder_weapons.json", "*tools/melee_ladders.json",
@@ -430,6 +441,10 @@ GATES = (
     Gate("map-entrances", "TAOM_Map settlements", MAP_GLOBS + ("*tools/check_settlement_entrances.py",),
          ("python", "tools/check_settlement_entrances.py", "--check"), ("docs/modding/settlements.md",),
          note="#1434: exit 1 while a 2.0.34 unreachable entrance remains, also after a reinstall of an older package"),
+    Gate("fort-values", "fort values table, its tier list, its generator and its live map inputs", FORT_VALUE_GLOBS,
+         ("python", "tools/generate_fort_values.py", "--check"), ("docs/features/target-ladder.md",),
+         note="exit 1 when a fort home or tier differs, or production by more than 0.05 (re-run with --apply); "
+              "exit 2 is NOT RUN (needs TAOM_Map, the engine dump, the checkout's clan and culture files and lxml) or a data gap"),
     Gate("banner-sheets", "banner icons, banner keys, sheets and sprites",
          ("*/bannericons/*", "*/ui_taom_bannericons/*", "*banner*"),
          ("python", "tools/pack_banner_sheets.py", "--audit"), ("docs/reference/banner-icon-generation.md",)),

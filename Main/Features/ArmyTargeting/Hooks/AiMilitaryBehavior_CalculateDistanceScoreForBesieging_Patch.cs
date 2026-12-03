@@ -3,6 +3,7 @@ using HarmonyLib;
 using TAOM.Adapters;
 using TAOM.Core.Logging;
 using TAOM.Core.Validation;
+using TAOM.Features.ArmyTargeting.Ladder;
 using TaleWorlds.CampaignSystem.CampaignBehaviors.AiBehaviors;
 using TaleWorlds.CampaignSystem.Party;
 using TaleWorlds.CampaignSystem.Settlements;
@@ -21,6 +22,7 @@ public static class AiMilitaryBehavior_CalculateDistanceScoreForBesieging_Patch
     private static IArmyTargetingService _service;
     private static IArmyTargetingSettingsProvider _settings;
     private static IMapReachAdapter _reach;
+    private static ITargetScorer _scorer;
     private static IModLogger _logger;
 
     // One-shot breadcrumbs: the path fires per-army-per-tick, so we only want a single "this is
@@ -52,62 +54,74 @@ public static class AiMilitaryBehavior_CalculateDistanceScoreForBesieging_Patch
         // `!(bestDistanceScore > 0f)`, so NaN rejects the candidate there; without the finiteness
         // test here TAOM would convert that rejection into a finite 0.15 and hand the engine a
         // candidate vanilla had thrown away.
-        if (!FiniteFloatValidator.IsFinite(bestDistanceScore) || bestDistanceScore > 0f) return;
+        if (!FiniteFloatValidator.IsFinite(bestDistanceScore)) return;
 
         try
         {
-            _service  ??= IoC.Resolve<IArmyTargetingService>();
-            _settings ??= IoC.Resolve<IArmyTargetingSettingsProvider>();
-            _reach    ??= IoC.Resolve<IMapReachAdapter>();
+            if (!(bestDistanceScore > 0f))
+                RescueBorderTarget(targetSettlement, mobileParty, ref bestDistanceScore);
 
-            if (!_settings.EnableArmyStrategicIntelligence) return;
-
-            // Positive-requirement gate. The previous form was `floor <= 0f`, which NaN and
-            // +Infinity both PASS, and the value is then assigned straight into bestDistanceScore,
-            // which the engine multiplies into the final behaviour score. An infinity there makes
-            // one settlement dominate every candidate on the map.
-            float floor = _settings.BorderProximityFloor;
-            if (!(floor > 0f) || !FiniteFloatValidator.IsFinite(floor)) return;
-
-            string factionId    = mobileParty?.MapFaction?.StringId;
-            string settlementId = targetSettlement?.StringId;
-
-            if (!_service.IsInPriorityList(factionId, settlementId)) return;
-
-            // The floor exists to rescue a BORDER target that vanilla's 2-hop topology scored as
-            // unreachable. Ungated it rescued any priority-list entry at any distance, which turned
-            // the list into an "ignore geography" list and is named in the Patch49 registry entry
-            // as the cause of cross-map siege steering.
-            //
-            // The radius is its own setting rather than a shared one: an earlier version reused the score-side falloff
-            // radius, so widening that falloff silently widened this gate from 3 to 6 gaps and it
-            // stopped bounding anything (all 80 authored entries fit inside 6 gaps).
-            float normalizedDistance = _reach.GetNormalizedDistanceToNearestFortification(
-                targetSettlement, mobileParty?.MapFaction);
-
-            if (!_service.IsWithinBorderRescueRange(normalizedDistance))
+            if (bestDistanceScore > 0f)
             {
-                if (!_loggedReachRefusal)
-                {
-                    _loggedReachRefusal = true;
-                    _logger ??= IoC.Resolve<IModLogger>();
-                    _logger.LogDebug($"ArmyTargeting: border floor REFUSED for {factionId} -> {settlementId}, {normalizedDistance:F2} town gaps is out of reach");
-                }
-                return;
-            }
-
-            bestDistanceScore = floor;
-            if (!_loggedBorderFloor)
-            {
-                _loggedBorderFloor = true;
-                _logger ??= IoC.Resolve<IModLogger>();
-                _logger.LogDebug($"ArmyTargeting: border proximity floor {floor:F2} applied for {factionId} -> {settlementId} at {normalizedDistance:F2} town gaps");
+                _scorer ??= IoC.Resolve<ITargetScorer>();
+                bestDistanceScore *= _scorer.SiegeTravelTerm(targetSettlement, mobileParty);
             }
         }
         catch (Exception ex)
         {
             Outcomes.Swallowed("ArmyTargeting", "AiMilitaryBehavior_CalculateDistanceScoreForBesieging_Patch.Postfix", ex);
             // IoC not initialized or feature not started — degrade gracefully
+        }
+    }
+
+    private static void RescueBorderTarget(Settlement targetSettlement, MobileParty mobileParty, ref float bestDistanceScore)
+    {
+        _service  ??= IoC.Resolve<IArmyTargetingService>();
+        _settings ??= IoC.Resolve<IArmyTargetingSettingsProvider>();
+        _reach    ??= IoC.Resolve<IMapReachAdapter>();
+
+        if (!_settings.EnableArmyStrategicIntelligence) return;
+
+        // Positive-requirement gate. The previous form was `floor <= 0f`, which NaN and
+        // +Infinity both PASS, and the value is then assigned straight into bestDistanceScore,
+        // which the engine multiplies into the final behaviour score. An infinity there makes
+        // one settlement dominate every candidate on the map.
+        float floor = _settings.BorderProximityFloor;
+        if (!(floor > 0f) || !FiniteFloatValidator.IsFinite(floor)) return;
+
+        string factionId    = mobileParty?.MapFaction?.StringId;
+        string settlementId = targetSettlement?.StringId;
+
+        if (!_service.IsInPriorityList(factionId, settlementId)) return;
+
+        // The floor exists to rescue a BORDER target that vanilla's 2-hop topology scored as
+        // unreachable. Ungated it rescued any priority-list entry at any distance, which turned
+        // the list into an "ignore geography" list and is named in the Patch49 registry entry
+        // as the cause of cross-map siege steering.
+        //
+        // The radius is its own setting rather than a shared one: an earlier version reused the score-side falloff
+        // radius, so widening that falloff silently widened this gate from 3 to 6 gaps and it
+        // stopped bounding anything (all 80 authored entries fit inside 6 gaps).
+        float normalizedDistance = _reach.GetNormalizedDistanceToNearestFortification(
+            targetSettlement, mobileParty?.MapFaction);
+
+        if (!_service.IsWithinBorderRescueRange(normalizedDistance))
+        {
+            if (!_loggedReachRefusal)
+            {
+                _loggedReachRefusal = true;
+                _logger ??= IoC.Resolve<IModLogger>();
+                _logger.LogDebug($"ArmyTargeting: border floor REFUSED for {factionId} -> {settlementId}, {normalizedDistance:F2} town gaps is out of reach");
+            }
+            return;
+        }
+
+        bestDistanceScore = floor;
+        if (!_loggedBorderFloor)
+        {
+            _loggedBorderFloor = true;
+            _logger ??= IoC.Resolve<IModLogger>();
+            _logger.LogDebug($"ArmyTargeting: border proximity floor {floor:F2} applied for {factionId} -> {settlementId} at {normalizedDistance:F2} town gaps");
         }
     }
 }
