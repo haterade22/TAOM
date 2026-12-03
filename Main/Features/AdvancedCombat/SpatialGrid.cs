@@ -263,8 +263,8 @@ public class SpatialGrid
     /// <summary>
     /// Whether any live agent within <paramref name="radius"/> of <paramref name="center"/> passes <paramref name="test"/>, for the
     /// per-frame creature trees that only need a yes or no. It walks the cells from the center outward, stops at the first match,
-    /// builds no list, and skips a cell whose teams are none of <paramref name="wantedTeams"/>. It looks in the same cells as
-    /// <see cref="GetAgentsInRadius(Vec3, float, List{Agent})"/>, so the two answer alike for the same grid.
+    /// builds no list, and skips a cell whose teams are none of <paramref name="wantedTeams"/>. With <see cref="AllTeams"/> it looks in
+    /// the same cells as <see cref="GetAgentsInRadius(Vec3, float, List{Agent})"/>, so the two answer alike for the same grid.
     /// </summary>
     public bool AnyAgentInRadius<TState>(Vec3 center, float radius, ScanTest<Agent, TState> test, ref TState state, uint wantedTeams = AllTeams)
     {

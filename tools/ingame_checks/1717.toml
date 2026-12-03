@@ -4,7 +4,7 @@
 # Comparing the before and after battles is done with tools/warg_scan_windows.py across the two run logs.
 issue = 1717
 title = "Wargs search the whole crowd in every frame: yes-or-no scans and team masks"
-fixed_in = "11a6c4f61"   # trunk before the change: the manifest ships with the trial step
+fixed_in = "d60822b99"   # the commit with the team mask: a battle of an older build has the same lines
 logs = ["taom"]
 
 [[check]]

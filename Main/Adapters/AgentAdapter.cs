@@ -166,7 +166,7 @@ public class AgentAdapter : IAgentAdapter
 
         var distanceToTarget = (_agent.Position - attackerAgent.Position).Length;
         var distanceForAttack = AttackReach(attackDistance, attackerAgent.MovementVelocity.Y);
-        if (!(distanceToTarget <= distanceForAttack)) return false;
+        if (distanceToTarget > distanceForAttack) return false;
 
         var halfConeAngleRadians = coneAngle * 0.5f * (float)(Math.PI / 180);
         var attackerLookDirection = attackerAgent.Frame.rotation.f.NormalizedCopy();

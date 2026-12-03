@@ -322,13 +322,14 @@ after the charge of the first bite) and `windows`. It passes when the watch had 
 The tick profiler runs in its full mode for the run, so the `[TickProfile]` lines name each behaviour. `CommandTrialRun.Arm` sets
 `BattleLoadDiagnosticsSettingsProvider.TrialProfile`, which makes the profiler toggle, the hitch probe toggle and the list length (20 behaviours) read on. The arm runs on the first
 application tick and the installer reads the toggles at game start: in the run log of 2026-12-03 `[SeatTrial] armed` stands 32 s before `[TickProfiler] off:` (the install line), so
-the install sees the arm. The runner still fails a `warg_full` run whose log has no `[TickProfile]` line that names `BehaviorTreeMissionLogic` or that holds an `[ERROR] [Warg]` line.
+the install sees the arm. The runner fails a `warg_full` run when no `[TickProfile]` line names `BehaviorTreeMissionLogic`, and when the log has an `[ERROR] [Warg]` line.
 
 `python tools/warg_scan_windows.py <log> [<second log>]` sets the windows from the first bite on beside the `[TickProfile]` and `[MissionPerf]` lines written nearest to them (by the
 log's own clock, within 3 s): the step's frame time, `avgMs`, `mainMs`, `renderMs`, the mission tick and `BehaviorTreeMissionLogic` in ms for each frame, the live wargs and the
 bites, then the median of each column. With two logs it prints the change from the first to the second and the rule of the job: `BehaviorTreeMissionLogic` falls by 3 ms a frame or
-more, and the bites each minute stay at three quarters or more. It gives a verdict only when both logs have a finished `warg_full` step with `result=PASS`, consecutive window numbers
-and rising times; otherwise it prints the numbers it has and `UNVERIFIED` with the reason, and exits non-zero. Run the step on a build before the scan change and on one after, each in a game of its own; the windows differ in phase between runs, so read only windows after the first bite.
+more, and the bites each minute stay at three quarters or more. It gives a verdict only when both logs have a finished `warg_full` step with `result=PASS`, every window that this line counts,
+in order and with rising times, and no error of the wargs; otherwise it prints the numbers it has and `UNVERIFIED` with the reason, and exits non-zero. A log with no window line,
+or in which no warg bit, has nothing to compare: the tool says so and exits 2. Run the step on a build before the scan change and on one after, each in a game of its own; the windows differ in phase between runs, so read only windows after the first bite.
 
 Game numbers: owed. No run of the step has been made.
 
