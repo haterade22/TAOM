@@ -63,6 +63,8 @@ Hooks (2)    (2 - Recruitment + Party VM)
 
 ## Phantom-Wounded Display Fix (2026-06-07)
 
+> **History.** Since 2026-07-11 the weight sits on the party size limit and the member count is the engine's own (see "IMPLEMENTED 2026-07-11" below), so the four display postfixes of this section are gone. `GetWeightedHealthAndWounded` stays for the count diagnostic only.
+
 ### The bug
 
 A brand-new campaign showed the player party as **"62 troops / 16 wounded"** with no battle fought. The wounds were **phantom**. The party genuinely had **46 soldiers, 0 wounded**, that *weighed* 62 toward the 23 cap because some were weight-≥2 troops.
@@ -98,7 +100,7 @@ All four run for **every** party (the `NumberOfAllMembers` weighting is not main
 
 ### Performance
 
-`GetWeightedHealthAndWounded` walks the roster (allocation-free — no intermediate collection) and caches the result per party in a `ConditionalWeakTable<PartyBase, box>` keyed by `MemberRoster.VersionNo`. The weak table is reference-keyed (no `GetHashCode` collisions) and auto-evicts on party GC (no unbounded growth — unlike the `Dictionary<int,...>` caches in the count hooks). `VersionNo` is decompile-verified to bump on wound/heal (`TroopRoster.AddToCountsAtIndex` → `UpdateVersion()` when `woundedCountChange != 0`), so the cached wounded count is never stale after a battle.
+`GetWeightedHealthAndWounded` walks the roster with no intermediate collection. Its one caller is the TEMPORARY count diagnostic (`TroopCountDiagnosticsBehavior`), once for each opened party screen, so #1694 removed the per-party cache it had: the cache served no repeated read, and it published the version before the values.
 
 RCA: [`docs/reviews/rca-troopweight-phantom-wounded-2026-06-07.md`](../reviews/rca-troopweight-phantom-wounded-2026-06-07.md).
 
@@ -511,10 +513,6 @@ the same position. Nobody has written down which. The evil party-size cap of 202
 the opposing-bonus question for Mordor, Isengard, Dol Guldur and Gundabad by accepting it; it does not
 answer this one.
 
-## Main-roster loss diagnostic (TEMPORARY, 2026-10-17)
-
-A player lost about 60 non-hero troops from the main party right after buying Elite Emissary troops, and no TAOM path found removes a whole roster at once. Until it is root-caused, two observe-only prefixes (`Patch_MainRosterLossDiag`, on `TroopRoster.AddToCountsAtIndex` and `TroopRoster.SetElementNumber`) write one DEBUG line per removal of non-hero troops from the main party roster to `Logs/taom_debug_<timestamp>.log`: `[RosterLoss] tick=N -K troop (row A -> B, regulars X -> Y) via <caller chain>`. `tick=` is `Campaign.CurrentTickCount`, so within one load, lines with the same value belong to one map frame, one party-screen session or one mission (the counter is not saved and restarts at 0 on every load). There is no toggle and no MCM switch, and nothing changes a roster. The read guide, the thread and PatchShield notes and the removal checklist are in [the registry entry](../reference/harmony-patch-registry.md#patch_mainrosterlossdiag).
-
 ## Configuration
 
 ### Config File: `Main/_Module/ModuleData/TroopWeights/troop_weights.xml`
@@ -632,7 +630,7 @@ that moves the anchors fails there.
 | `Main/Features/TroopWeight/Hooks/TroopWeightTransferHook.cs` | The party screen hook: records each side's own-limit verdict at screen open, and Transfer All's weighted member budget (#1430) |
 | `Main/Features/TroopWeight/PartyScreenOwnLimits.cs` | Per-screen own-limit verdicts, a `ConditionalWeakTable` keyed by the `PartyScreenLogic` (#1430) |
 | `Main/Features/TroopWeight/TroopTransferPlanning.cs` | **Pure** `WeightedFillBudget`: how many troops fit the free weighted slots, row by row (#1430) |
-| `Main/Features/TroopWeight/Diagnostics/` | TEMPORARY diagnostics: the special-currency count diagnostic (separate investigation) and the main-roster loss diagnostic (`MainRosterLossDiagnostics` plus the two `TroopRoster_*_Patch` prefixes) |
+| `Main/Features/TroopWeight/Diagnostics/` | TEMPORARY: the special-currency count diagnostic (separate investigation) |
 | `Main/_Module/ModuleData/TroopWeights/troop_weights.xml` | Weight definitions, **212 live rows: 125 at 2.0, 79 at 3.0, six at 4.0, one at 12.0, one at 20.0.** A raw grep returns one more because a `cave_troll` row sits inside a comment block. Unlisted troops weigh 1.0 <!-- measured: python -c "import xml.etree.ElementTree as ET,collections;r=ET.parse('Main/_Module/ModuleData/TroopWeights/troop_weights.xml').getroot();w=[x.get('weight') for x in r.findall('.//TroopWeight')];print(len(w),sorted(collections.Counter(w).items()))" 2026-11-23 --> |
 | `Main/_Module/ModuleData/taom_module_strings.xml` | `{=taom_troop_weight_size}` (enforcement label, no longer rendered) + `{=taom_troop_weight_tag}` (row `×N` tag) |
 | `Main/Features/TaomSettings.cs` | MCM toggle (`EnableTroopWeight`), the new-campaign default; `TroopWeightSettingsProvider` puts the campaign's choice first |
@@ -659,7 +657,6 @@ that moves the anchors fails there.
 - `TroopTransferPlanningTests.cs`: the pure weighted fill: whole rows, the clamped row, ineligible rows skipped, float noise, bad weights, no room (0, which vanilla reads as "move everything", as it does for a full party) and some room with a too-heavy first troop (1)
 - `PartyScreenOwnLimitsTests.cs`: the verdict per side, a second `Initialize` replaces it, two screens never share one, and an unrecorded screen has none
 - `TransferAllPatchTests.cs`: the Transfer All rewrite on the installed v1.5.7 IL (one budget call, the moved labels, no anchors leaves the method unchanged, one warning across re-patches) and the header guard's and main-side tint's source
-- `MainRosterLossDiagnosticsTests.cs`: the TEMPORARY main-roster loss line formatter, caller-chain filter and `SubModule.cs` wiring
 
 ## How to Add a New Weighted Troop
 
@@ -679,7 +676,7 @@ Weight values are continuous floats — any positive value works. Common tiers:
 ## Performance
 
 - **Troop weight lookup:** `Dictionary<string, float>` eagerly populated at startup — O(1) per troop, no lazy caching or writes on hot path
-- **Per-party caches:** two `ConditionalWeakTable<PartyBase, …>` on the service, `_healthCache` (weighted healthy/wounded, keyed on `MemberRoster.VersionNo`) and `_lastBaseLimit` (the pre-deflation true base). Reference-keyed, so no `GetHashCode()` collisions, and they GC-evict with the party so they cannot grow unbounded. `ConditionalWeakTable` is internally synchronised, which matters because these are read from UI refresh paths, not only the campaign tick.
+- **Per-party cache:** one `ConditionalWeakTable<PartyBase, …>` on the service, `_lastBaseLimit` (the pre-deflation true base). Reference-keyed, so no `GetHashCode()` collisions, and an entry goes with its party, so it cannot grow unbounded. `ConditionalWeakTable` is internally synchronised, which matters because it is read from UI refresh paths, not only the campaign tick.
 - **Display cost:** the five display postfixes run on UI refresh (party-screen open / transfer, clan-screen open, recruitment refresh, tooltip hover), not per campaign tick, and each does one roster walk plus a `PartySizeLimit` read that the engine itself caches by roster version.
 - **Nothing patches a count getter any more.** `PartyBase.NumberOfAllMembers` / `NumberOfRegularMembers` have been unpatched since 2026-07-11. Historical note for anyone tempted to reintroduce one: `TroopRoster.TotalManCount` / `TotalHealthyCount` fire for every roster in the game (prisoners, garrisons, temp rosters), and patching them caused IndexOutOfRange on partially-initialised rosters during load (2026-03-26, issue #45).
 

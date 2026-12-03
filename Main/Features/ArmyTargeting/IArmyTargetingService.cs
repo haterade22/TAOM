@@ -30,8 +30,8 @@ public interface IArmyTargetingService
 
     /// <summary>
     /// Returns the final target score after vanilla base has computed BaseScore. Besieger armies
-    /// receive the priority, theater and relief threat terms; Defender armies receive the home-defence multiplier;
-    /// everything else passes through. A non-finite or non-positive BaseScore is returned unchanged.
+    /// receive the priority, theater and relief threat terms; Defender armies receive the home-defence multiplier, or the
+    /// player's slider over its default when the score holds the ladder's defend rung; everything else passes through. A non-finite or non-positive BaseScore is returned unchanged.
     /// </summary>
     float ApplyTargetScoreModifiers(TargetScoreContext context);
 

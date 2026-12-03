@@ -142,5 +142,6 @@ internal static class FeatureModules
         new Features.SiegeClock.SiegeClockModule(),
         new Features.LadderQueue.LadderQueueModule(),
         new Features.StuckSaveGuard.StuckSaveModule(),
+        new Features.Diplomacy.WarVotes.WarVotesModule(),
     };
 }

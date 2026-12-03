@@ -264,6 +264,18 @@ The set is saved by `DiplomacyBehavior.SyncData` under one additive key, `_taom_
 
 Co-op: only a single-player authority ends a pair (the chronicle checks it), and a client that restores a host's set is harmless: its `ShouldPreventAllianceEnd` defers to the host.
 
+### War votes, one for each tick (`Patch187`, #1697)
+
+**The engine.** `AllianceCampaignBehavior.OnWarDeclared` calls `Kingdom.AddDecision` with a `ProposeCallToWarAgreementDecision` once for each ally of both sides that is not yet at war (`StartAlliance` does the same for the wars of a new ally). For a kingdom the player does not belong to, `AddDecision` runs the whole election inside the call. A vote that passes starts the call-to-war agreement, which declares the ally's war at once, and that war starts its own votes: the whole chain of two large blocs ran in one frame (v1.5.7 `AllianceCampaignBehavior`, `Kingdom.AddDecision`).
+
+**What TAOM does.** `Patch187_WarVotes` (prefix on `Kingdom.AddDecision`) hands such a vote to `WarVoteQueue`. `WarVotesBehavior` runs one for each campaign tick, the oldest first; a vote that this one starts goes to the end. `CampaignEvents.TickEvent` is raised in each campaign tick in which map time passes and in the first two ticks after a load (`Campaign.Tick`, v1.5.7), so the queue stands still while the game is paused, in a conversation and in a menu that stops time; it runs in a wait menu. When its turn comes, the decision's own `IsAllowed` decides if the vote still has a reason (still allies, the caller still at war, the called realm not yet at war); if not, it is dropped. Else the decision is made new, because its constructor fixes the price of the call, and an earlier vote of the queue can change that price. The turn itself is the engine's own `AddDecision`, with every event and every other mod's patch. The prefix has the highest priority, so a prefix of another mod sees a vote one time, on its turn.
+
+- **The player's kingdom** keeps the engine's path, so its votes reach the player as before. So does each call to a war against it: when the player starts a battle with a hostile act, the engine asks before the next tick which nearby lords are at war with them (`PlayerEncounter.StartBattle`, `MapEvent.CanPartyJoinBattle`), and an ally that still waits for its vote would stay out of that battle.
+- **Saves:** `OnBeforeSaveEvent` runs all waiting votes, so a save never holds one and no save data is added. A new campaign starts with an empty queue, and before the first campaign of a game session runs the behavior, every vote stays with the engine.
+- **Co-op:** off in every session (`IsSessionActive`) and where another peer owns the world (`ShouldDeferToHost`): Coop patches `AddDecision` for its own flow.
+- **What changes for the player:** the allies join over some frames, not in one. The order of the votes is first come, first served; the engine went into each new war before it took the next ally. When a kingdom vote declared the war, the call-to-war votes now run after the clans paid the influence for that vote; in the engine they ran before.
+- **Log:** `[WarVotes] N call-to-war vote(s) ran, one for each tick` when the queue runs empty, and `[WarVotes] N call-to-war vote(s) ran before a save`. A vote that is dropped writes no line.
+
 ### War declaration lines
 
 `DeclareWarAction_ApplyInternal_Patch` writes `[Diplomacy] War declaration allowed: <a> -> <b> (<DeclareWarDetail>)` at INFO for each kingdom war it lets through, and `DiplomacyBehavior` writes `[Diplomacy] Call to war started: <caller> calls <called> against <target>` from the engine's `OnCallToWarAgreementStartedEvent`, which comes after the engine's ally check and before the declaration (#1283). A war between a kingdom and a rebel clan has no line. On a co-op peer that defers to the host, "allowed" means TAOM deferred, not that its rules passed, and a Coop client can log one war twice: once for its own attempt and once when the host's war replays.
@@ -300,6 +312,7 @@ Phase 1 (Isengard and Dunland attack Rohan) triggers on day 30; Phase 2 (the ful
 | File | Purpose |
 |------|---------|
 | `Main/Features/Diplomacy/DiplomacyIoC.cs` | DryIoc registrations and static `InitializeHooks` wiring |
+| `Main/Features/Diplomacy/WarVotes/` | `WarVoteQueue`, its module, `Patch187_WarVotes` and `WarVotesBehavior`: call-to-war votes run one for each tick (#1697) |
 | `Main/Features/Diplomacy/DiplomacyBehavior.cs` | `CampaignBehaviorBase`: establishes/enforces permanent alliances on new game and session load |
 | `Main/Features/Diplomacy/WarOfTheRingBehavior.cs` | `CampaignBehaviorBase`: daily tick drives phase transition checks; its constructor resets the process-lifetime service for each campaign (#764) |
 | `Main/Features/Diplomacy/PlayerAllianceProposalBehavior.cs` | `CampaignBehaviorBase`: conversation dialog letting a player kingdom-ruler initiate an alliance with another ruler |
@@ -355,6 +368,7 @@ Phase 1 (Isengard and Dunland attack Rohan) triggers on day 30; Phase 2 (the ful
 ## Tests
 | File | Coverage |
 |------|---------|
+| `TAOM.Tests/Features/Diplomacy/WarVoteQueueTests.cs` | Patch187: one vote for each tick, oldest first, a vote with no reason is dropped, votes that a vote starts wait, the queue before a save and in a new campaign, the co-op and player gates, and that the engine still starts the votes of a war through `Kingdom.AddDecision` |
 | `TAOM.Tests/Features/Diplomacy/DiplomacyServiceTests.cs` | Tier lookup, score modifiers, alliance allowed/blocked, initial alliance establishment, enforcement, player-freedom score/permission overloads, `CanPlayerProposeAlliance` (same/empty/at-war/already-allied/Hostile-tier), `FormPlayerAlliance`, `IsWarAllowed` (Permanent/same-alignment/neutral), `RefusesCallToWar` (listed pair, reverse direction, unlisted) |
 | `TAOM.Tests/Features/Diplomacy/WarOfTheRingServiceTests.cs` | Phase transitions, peace blocking, MCM override, test-mode day overrides, hostile-tier auto-war, the session reset (#764), the stored-stance guard and `ReconcileDeclaredWars` (#772) |
 | `TAOM.Tests/Features/Diplomacy/WarOfTheRingBehaviorSessionResetTests.cs` | The constructor reset (#764), the host session launch reconciling before the phase check (#772), the co-op client gate |
@@ -389,6 +403,7 @@ Phase 1 (Isengard and Dunland attack Rohan) triggers on day 30; Phase 2 (the ful
 
 ## Changelog
 
+- 2026-12-02: Call-to-war votes of AI kingdoms run one for each campaign tick instead of all inside the declaration (#1697).
 - 2026-11-21: `EndPermanentAlliance`, `IAllianceAdapter.EndAlliance` and a saved set of broken pairs (#1105 slice 5). The Hornburg's repulsed assault ends the alliance of Isengard and Mordor, and the pair keeps a war veto after War Ended.
 - 2026-11-16: Blue Craig's Hostile rows with Gondor, Rohan, Erebor, Lothlorien, Mirkwood and Dale are removed from `diplomacy.json` (#1283). Full War declared ten wars on Blue Craig on day 2, and it lost its capital in both 150-day runs with Dunland's refusal. Those six pairs now read Neutral: either side can still declare that war by its own choice, and peace is not blocked.
 - 2026-11-16: Each row of the lord dialogue's sponsor-a-call-to-war list shows its own price (#1381). Vanilla showed the last row's price on every row, so a vetoed last row made every live row look like it cost millions.

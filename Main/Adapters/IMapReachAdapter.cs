@@ -15,7 +15,7 @@ public interface IMapReachAdapter
 {
     /// <summary>
     /// Distance from <paramref name="targetSettlement"/> to the NEAREST fortification owned by
-    /// <paramref name="attackerFaction"/>, divided by the average town gap.
+    /// <paramref name="attackerFaction"/>, divided by the average town gap. The target itself never counts.
     ///
     /// Nearest fortification rather than <c>FactionMidSettlement</c> deliberately: the medoid
     /// distorts wide empires by up to 3.4x and recomputes on every fief transfer
@@ -25,7 +25,7 @@ public interface IMapReachAdapter
     /// </summary>
     /// <returns>
     /// Normalised distance in town gaps, or <see cref="float.NaN"/> when it cannot be measured
-    /// (no campaign, null arguments, a landless faction, or a degenerate average town gap).
+    /// (no campaign, null arguments, a faction without another fortification, or a degenerate average town gap).
     /// Callers treat NaN as "do not suppress".
     /// </returns>
     float GetNormalizedDistanceToNearestFortification(Settlement targetSettlement, IFaction attackerFaction);

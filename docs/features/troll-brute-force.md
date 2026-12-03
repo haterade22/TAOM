@@ -90,7 +90,7 @@ change to when real formations re-space and, during deployment, teleport their u
 The width formula and the positions it produces are unchanged, and a troll present on the mission's first tick sees the
 old timing (the latch is set before the same tick's tracker call). Restoring the old phase would mean advancing the
 deadline while the latch is closed; that was left out because it would only delay the first response by under half a
-second. The clip trace shares the latch and the stride and only logs.
+second.
 
 ## Configuration
 
@@ -126,11 +126,10 @@ troll's set is missing, or when a set has no clip for the action (a reinstall dr
 |---|---|
 | `Main/Features/TrollBruteForce/TrollBruteForceConfig.cs` | Constants, Monster ids, `ActionSetsByMonster` |
 | `Main/Features/TrollBruteForce/ITrollBruteForceService.cs`, `TrollBruteForceService.cs` | Pure decisions |
-| `Main/Features/TrollBruteForce/TrollBruteForceMissionBehavior.cs` | Attaches the trees; start-up drift guard; ticks the spacing tracker and the clip trace once the mission has built a troll (`TrollPresence`) |
-| `Main/Features/TrollBruteForce/TrollClipTrace.cs`, `TrollClipLog.cs` | The temporary `[TrollClips]` trace for the animation tuning pass: the trace reads each troll's channel 0 and 1 actions every tick and the action set's bound clip when they change; the pure log formats one line per Monster and action. To be deleted, with `TrollClipLogTests`, once the tuning pass ends. Like the spacing tracker, it runs only once the mission has built a troll. |
+| `Main/Features/TrollBruteForce/TrollBruteForceMissionBehavior.cs` | Attaches the trees; start-up drift guard; ticks the spacing tracker once the mission has built a troll (`TrollPresence`) |
 | `Main/Features/TrollBruteForce/TrollFormationSpacingTracker.cs` | Counts trolls per formation, stores the width, rebuilds the slots, replays the mass-transfer tail during deployment |
 | `Main/Features/TrollBruteForce/TrollFormationSpacingStore.cs` | The per-formation width (reference-keyed concurrent map) and the thread-static layout scope |
-| `Main/Features/TrollBruteForce/TrollPresence.cs` | The per-mission latch: set when a Brute Force troll is built, it gates the spacing tracker and the clip trace |
+| `Main/Features/TrollBruteForce/TrollPresence.cs` | The per-mission latch: set when a Brute Force troll is built, it gates the spacing tracker |
 | `Main/Features/TrollBruteForce/Hooks/Patch92_TrollFormationSpacing.cs` | `UnitDiameter` postfix and the simulation-copy scope |
 | `Main/Features/TrollBruteForce/TrollBruteForceBehaviorTree.cs`, `BehaviorTreeElements/` | The tree, decorator and task |
 | `Main/Features/TrollBruteForce/Hooks/BruteForceRing.cs` | Delivers the ring; draws the smash's target cap (`MBRandom.RandomInt`) and hits the victims `NearestRingVictims` picks |
@@ -144,8 +143,7 @@ victims than the cap, ties in scan order, none eligible, a cap below 1, and NaN,
 `TrollFormationSpacingStoreTests` (set, change and removal, a layout
 copy borrowing the scoped formation's width, the scope nesting and staying per thread), `Patch92BindingTests` (the
 four layout entry points resolve against the installed engine, and `Formation.Team` is still a public field),
-`TrollBruteForceConfigTests` (`RingTargets_AtLeastOne_MinNoMoreThanMax_AndAtMostFive` among them), `TrollClipLogTests`
-(one line per Monster and action, troll against vanilla clips, the melee-table family tag, a mission clear),
+`TrollBruteForceConfigTests` (`RingTargets_AtLeastOne_MinNoMoreThanMax_AndAtMostFive` among them),
 `TrollPresenceTests` (the latch: unset before any troll, set by either battle troll, kept after, cleared at mission
 end, and its two log lines pinned literally), and `TrollBruteForceWiringTests` (`LiveInstall`: each Monster names its
 set, the action is declared once and untyped, each set binds it once to its own troll's clip, the cave troll keeps
@@ -163,17 +161,10 @@ stand apart in the line, already on the deployment screen in a battle that opens
 
 The troll gate (`TrollPresence`) logs two INFO lines, at most one each per mission. When the first Brute Force
 troll is built (the first tick's scan or a later `OnAgentBuild`):
-`[TrollBruteForce] First Brute Force troll built ('hill_troll'): formation spacing and clip trace start ticking`,
+`[TrollBruteForce] First Brute Force troll built ('hill_troll'): formation spacing starts ticking`,
 naming the Monster that set it. At mission end, when no troll was built:
-`[TrollBruteForce] No Brute Force troll built this mission: formation spacing and clip trace never ran`, so a
-battle with no `[TrollSpacing]` or `[TrollClips]` line says why. `TrollPresenceTests` pins both.
-
-`[TrollClips] <monster>: <action> -> <clip or -> (<troll clip|vanilla clip|no clip>[, melee-table family])` is
-logged once per Monster and action a mission (the 15:40 build printed `, melee table`). It names the clip the
-troll's action set binds to the action the troll entered (`MBActionSet.GetActionAnimationName` takes no agent), so
-it proves the action was entered and which clip it is bound to, not that the clip's keyframes played. The
-melee-table family tag marks the release and blocked codes, quick or not ([troll-race.md](troll-race.md) "The
-swing CTD").
+`[TrollBruteForce] No Brute Force troll built this mission: formation spacing never ran`, so a
+battle with no `[TrollSpacing]` line says why. `TrollPresenceTests` pins both.
 
 ## Known limitations
 
@@ -196,6 +187,7 @@ swing CTD").
 
 ## Changelog
 
+- 2026-12-02: the temporary `[TrollClips]` trace is deleted with its tests (#1694); the tuning pass it served is over.
 - 2026-11-06: a smash whose action resolved to `act_none` never starts (`ITrollBruteForceService.IsReady`); before, the troll played `act_none`, which clears its channel, and the busy test read the empty channel as a smash. In the ring, a raised shield now halves the blow and stops the knockdown only when its bearer faces the attacker (`CustomAttacksUtils.ShieldBlocks`, the rule in `TAOM.Core.Combat.ShieldCover`); one held toward another enemy no longer covers a blow from behind ([RCA](../reviews/rca-dwarf-attacks-2026-11-06.md) follow-up).
 - 2026-09-26: each smash hits at most a drawn cap of 1 to 5 enemies, the nearest to the impact first
   (`RingMinTargets`, `RingMaxTargets`, `NearestRingVictims`; Mike: one swing was clearing a whole infantry block),

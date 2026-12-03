@@ -136,7 +136,8 @@ C#: VolunteerRecruitmentService.Dorwinion.cs / .SouthRhovanion.cs, the culture r
 | Raudbarad (3) | Eastmarch Hold `castle_DO3` |
 
 "Northgate" was taken, hence Northgate Keep. 23 villages (names in `tools/add_map_villages.py`),
-hearth 350, with Dale's village types (Dale has no vineyard type).
+hearth 350, with Dale's village types, except Vintnersted and Winelees: they are vineyards since
+2026-12-02 (#1688, pinned in `tools/settlement_assignments.json`).
 
 **South Rhovanion**, King Suniefredo. Four clans of four lords make 16.
 

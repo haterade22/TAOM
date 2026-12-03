@@ -1,0 +1,350 @@
+using System;
+using System.Collections.Generic;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+using NSubstitute;
+using TaleWorlds.CampaignSystem;
+using TaleWorlds.CampaignSystem.Party;
+using TaleWorlds.CampaignSystem.Settlements;
+using TAOM.Core.Logging;
+using TAOM.Features.ArmyTargeting;
+using TAOM.Features.ArmyTargeting.Ladder;
+using TAOM.Features.ArmyTargeting.Models;
+using TAOM.Tests.Infrastructure;
+using static TAOM.Tests.Infrastructure.BareMap;
+
+namespace TAOM.Tests.Features.ArmyTargeting.Ladder;
+
+[TestClass]
+[TestCategory("RequiresGame")]
+public class TargetScorerTests
+{
+    private const float Ours = 1000f;
+    private const float Tol = 0.001f;
+
+    private BareMap _map = null!;
+    private ArmyTargetingConfig _config = null!;
+    private IArmyTargetingService _service = null!;
+    private IArmyTargetingSettingsProvider _settings = null!;
+    private ITargetScoreContextFactory _contexts = null!;
+    private ISiegeSituation _sieges = null!;
+    private IFortStanding _forts = null!;
+    private IFortValueProvider _values = null!;
+    private TargetScorer _sut = null!;
+    private Kingdom _gondor = null!;
+    private Kingdom _mordor = null!;
+    private MobileParty _lord = null!;
+    private List<float> _asked = null!;
+
+    [TestInitialize]
+    public void Setup()
+    {
+        _map = new BareMap();
+        _config = new ArmyTargetingConfig { Ladder = new LadderConfig { Enabled = true, OverallScale = 1f } };
+        var provider = Substitute.For<IArmyTargetingConfigProvider>();
+        provider.GetConfig().Returns(_config);
+        _values = Substitute.For<IFortValueProvider>();
+        _values.Get(Arg.Any<string?>()).Returns(FortValue.Unknown);
+        _service = Substitute.For<IArmyTargetingService>();
+        _service.GetStrengthMultiplier(Arg.Any<string>()).Returns(1f);
+        _service.ApplyTargetScoreModifiers(Arg.Any<TargetScoreContext>()).Returns(c => c.Arg<TargetScoreContext>().BaseScore);
+        _settings = Substitute.For<IArmyTargetingSettingsProvider>();
+        _settings.EnableArmyStrategicIntelligence.Returns(true);
+        _contexts = Substitute.For<ITargetScoreContextFactory>();
+        _contexts.StrengthForVanilla(Arg.Any<Army.ArmyTypes>(), Arg.Any<MobileParty>(), Arg.Any<float>()).Returns(777f);
+        _contexts.Create(Arg.Any<Settlement>(), Arg.Any<Army.ArmyTypes>(), Arg.Any<MobileParty>(), Arg.Any<float>(), Arg.Any<float>())
+            .Returns(c => new TargetScoreContext { BaseScore = c.ArgAt<float>(4) });
+        _sieges = Substitute.For<ISiegeSituation>();
+        _forts = Substitute.For<IFortStanding>();
+        _forts.Geography(Arg.Any<Settlement>(), Arg.Any<IFaction>()).Returns(1f);
+        _forts.ExposureInTownGaps(Arg.Any<Settlement>(), Arg.Any<IFaction>()).Returns(float.PositiveInfinity);
+        _sut = new TargetScorer(new TargetLadderService(provider, _values), _service, _settings, _contexts, _sieges, _forts);
+
+        _gondor = Realm();
+        _gondor.StringId = "empire_w";
+        _mordor = Realm();
+        _mordor.StringId = "empire_s";
+        _lord = Lord(ClanOf(_gondor));
+        _asked = new List<float>();
+    }
+
+    [TestCleanup]
+    public void Cleanup() => _map.Dispose();
+
+    private static Settlement FortOf(Kingdom holder, string id, bool castle = false)
+    {
+        var fort = Fort(ClanOf(holder), castle);
+        fort.StringId = id;
+        return fort;
+    }
+
+    private VanillaTargetScore Engine(Func<float, float> answer) => (_, _, _, strength) =>
+    {
+        _asked.Add(strength);
+        return answer(strength);
+    };
+
+    private float Score(Settlement target, Army.ArmyTypes mission, Func<float, float> answer) =>
+        _sut.Score(Engine(answer), target, mission, _lord, Ours);
+
+    private void HomeIs(string fortId, string home, FortTier tier = FortTier.Standard) =>
+        _values.Get(fortId).Returns(new FortValue(home, tier, 1f));
+
+    [TestMethod]
+    public void Attack_AsksTheEngineForTheAttackOdds_AndTakesTheAttackRung()
+    {
+        var town = FortOf(_mordor, "town_ES2");
+
+        Assert.AreEqual(45f, Score(town, Army.ArmyTypes.Besieger, _ => 10f), Tol, "10 x 4.5");
+        Assert.AreEqual(15f, Score(FortOf(_mordor, "castle_ES1", castle: true), Army.ArmyTypes.Besieger, _ => 10f), Tol, "10 x 1.5");
+        Assert.AreEqual(Ours * 2f / 1.5f, _asked[0], Tol);
+        Assert.AreEqual(2, _asked.Count, "one question for each candidate");
+        _contexts.Received(1).Create(town, Army.ArmyTypes.Besieger, _lord, Ours, Arg.Is<float>(s => Math.Abs(s - 45f) < Tol));
+    }
+
+    [TestMethod]
+    public void Attack_HopelessForAnAggressiveRealm_AsksTheEngineOnce()
+    {
+        _service.GetStrengthMultiplier("empire_w").Returns(2f);
+
+        Assert.AreEqual(0f, Score(FortOf(_mordor, "town_ES2"), Army.ArmyTypes.Besieger, _ => 0f));
+
+        CollectionAssert.AreEqual(new[] { 2000f }, _asked, "the higher strength fails, so the lower one fails too");
+        _forts.DidNotReceive().ExposureInTownGaps(Arg.Any<Settlement>(), Arg.Any<IFaction>());
+    }
+
+    [TestMethod]
+    public void Attack_OnlyTheAggressionMakesItLegal_CountsAtRungOne()
+    {
+        _service.GetStrengthMultiplier("empire_w").Returns(2f);
+
+        float score = Score(FortOf(_mordor, "town_ES2"), Army.ArmyTypes.Besieger, strength => strength >= 2000f ? 10f : 0f);
+
+        Assert.AreEqual(10f, score, Tol);
+    }
+
+    [TestMethod]
+    public void Attack_AnAggressiveRealmWithTheRealOdds_TakesTheFullRungOnTheLowerAnswer()
+    {
+        _service.GetStrengthMultiplier("empire_w").Returns(2f);
+
+        float score = Score(FortOf(_mordor, "town_ES2"), Army.ArmyTypes.Besieger, strength => strength >= 2000f ? 20f : 10f);
+
+        Assert.AreEqual(45f, score, Tol, "10 x 4.5, not 20 x 4.5");
+    }
+
+    [TestMethod]
+    public void Attack_ReadsTheExposureOfTheHolder_AndNoTier()
+    {
+        var town = FortOf(_mordor, "town_ES2");
+        HomeIs("town_ES2", "empire_s", FortTier.Crown);
+        _forts.ExposureInTownGaps(town, _mordor).Returns(1.5f);
+        _forts.IsLastFort(Arg.Any<Settlement>(), Arg.Any<IFaction>()).Returns(true);
+
+        Assert.AreEqual(90f, Score(town, Army.ArmyTypes.Besieger, _ => 10f), Tol, "10 x 4.5 x 2");
+    }
+
+    [TestMethod]
+    public void Retake_OfALostHomeFort_ReadsTheAttackersSideAndTakesTheTier()
+    {
+        var osgiliath = FortOf(_mordor, "town_EW2");
+        HomeIs("town_EW2", "empire_w", FortTier.Key);
+        _forts.ExposureInTownGaps(osgiliath, _gondor).Returns(1.5f);
+
+        Assert.AreEqual(125f, Score(osgiliath, Army.ArmyTypes.Besieger, _ => 10f), Tol, "10 x 2.5 rung x 2.5 key x 2 exposure");
+        Assert.AreEqual(Ours * 2f / 1.2f, _asked[0], 0.01f);
+    }
+
+    [TestMethod]
+    public void Retake_WithNoFortLeft_CountsAsTheCrown()
+    {
+        var castle = FortOf(_mordor, "castle_EW4", castle: true);
+        HomeIs("castle_EW4", "empire_w");
+        _forts.IsLastFort(castle, _gondor).Returns(true);
+
+        Assert.AreEqual(180f, Score(castle, Army.ArmyTypes.Besieger, _ => 10f), Tol, "10 x 2.25 x 8");
+    }
+
+    [TestMethod]
+    public void Siege_TheGeographyFactorOfTheEngineIsDividedOut()
+    {
+        var town = FortOf(_mordor, "town_ES2");
+        _forts.Geography(town, _gondor).Returns(8f);
+
+        Assert.AreEqual(22.6565f, Score(town, Army.ArmyTypes.Besieger, _ => 10f), 0.01f, "10 x 4.5 / 8^0.33 (1.98619)");
+    }
+
+    [TestMethod]
+    public void Siege_TheCampStands_DoesNotStackTheRungOnTheEnginesFactorOfFour()
+    {
+        var town = FortOf(_mordor, "town_ES2");
+        var siege = Besiege(town, _gondor);
+        var camp = siege.BesiegerCamp;
+        Set(camp, "SiegeEvent", siege);
+        Set(_lord, "_besiegerCamp", camp);
+        Assert.AreSame(siege, _lord.SiegeEvent, "the setup puts the lord in the camp");
+
+        Assert.AreEqual(45f, Score(town, Army.ArmyTypes.Besieger, _ => 10f), Tol, "the engine gives its 4 only to the party's own target");
+
+        Set(_lord, "_targetSettlement", town);
+
+        Assert.AreEqual(14.625f, Score(town, Army.ArmyTypes.Besieger, _ => 10f), Tol, "10 x 4.5 x 1.3 / 4");
+    }
+
+    private Settlement Besieged(string id, float besiegers, float friends = 0f, bool isCovered = false, bool castle = false)
+    {
+        var fort = FortOf(_gondor, id, castle);
+        _sieges.IsUnderHostileSiege(fort, _gondor).Returns(true);
+        _sieges.BesiegerStrength(fort).Returns(besiegers);
+        _sieges.ReliefOnTheWay(fort, _lord, besiegers, out Arg.Any<bool>()).Returns(c =>
+        {
+            c[3] = isCovered;
+            return friends;
+        });
+        return fort;
+    }
+
+    [TestMethod]
+    public void Relief_TakesTheDefendRungAndTheTier_AndTellsTheServiceSo()
+    {
+        HomeIs("town_EW1", "empire_w", FortTier.Crown);
+
+        Assert.AreEqual(280f, Score(Besieged("town_EW1", 1000f), Army.ArmyTypes.Defender, _ => 10f), Tol, "10 x 3.5 x 8");
+        _service.Received(1).ApplyTargetScoreModifiers(Arg.Is<TargetScoreContext>(c => c.HasLadderScore));
+    }
+
+    [TestMethod]
+    public void Relief_TooWeakEvenWithTheFriends_IsZeroWithoutAQuestion()
+    {
+        Assert.AreEqual(0f, Score(Besieged("town_EW1", 3000f, friends: 400f), Army.ArmyTypes.Defender, _ => 10f));
+        Assert.AreEqual(0, _asked.Count);
+        Assert.AreEqual(35f, Score(Besieged("town_EW1", 3000f, friends: 500f), Army.ArmyTypes.Defender, _ => 10f), Tol, "1000 + 500 is half of 3000");
+    }
+
+    [TestMethod]
+    public void Relief_ABigArmyCountsUpToTheCapAboveTheBesiegers()
+    {
+        Score(Besieged("town_EW1", 500f), Army.ArmyTypes.Defender, _ => 10f);
+
+        Assert.AreEqual(550f, _asked[0], Tol, "1.1 x 500");
+    }
+
+    [TestMethod]
+    public void Relief_AFriendCoversTheFort_DropsTheTierAndTheScore()
+    {
+        HomeIs("town_EW1", "empire_w", FortTier.Crown);
+
+        Assert.AreEqual(1.4f, Score(Besieged("town_EW1", 1000f, 1000f, isCovered: true), Army.ArmyTypes.Defender, _ => 10f), Tol, "10 x 3.5 x 0.04");
+    }
+
+    [TestMethod]
+    public void Relief_TheLastFort_CountsAsTheCrown()
+    {
+        var fort = Besieged("castle_EW4", 1000f, castle: true);
+        _forts.IsLastFort(fort, _gondor).Returns(true);
+
+        Assert.AreEqual(200f, Score(fort, Army.ArmyTypes.Defender, _ => 10f), Tol, "10 x 2.5 x 8");
+    }
+
+    [TestMethod]
+    public void DefenceWithoutASiege_KeepsTheOldWayAndTakesTheOverallScale()
+    {
+        _config.Ladder.OverallScale = 0.25f;
+
+        Assert.AreEqual(2.5f, Score(FortOf(_gondor, "town_EW1"), Army.ArmyTypes.Defender, _ => 10f), Tol);
+        CollectionAssert.AreEqual(new[] { 777f }, _asked);
+        _service.Received(1).ApplyTargetScoreModifiers(Arg.Is<TargetScoreContext>(c => !c.HasLadderScore));
+    }
+
+    [TestMethod]
+    public void ScoredSiegeAndRelief_AreCountedForTheInGameCheck()
+    {
+        long sieges = Outcomes.Counter(TargetScorer.SiegeId).Passes;
+        long reliefs = Outcomes.Counter(TargetScorer.ReliefId).Passes;
+
+        Score(FortOf(_mordor, "town_ES2"), Army.ArmyTypes.Besieger, _ => 0f);
+        Assert.AreEqual(sieges, Outcomes.Counter(TargetScorer.SiegeId).Passes, "a siege the engine refuses is no ladder score");
+
+        Score(FortOf(_mordor, "town_ES2"), Army.ArmyTypes.Besieger, _ => 10f);
+        Score(Besieged("town_EW1", 1000f), Army.ArmyTypes.Defender, _ => 10f);
+
+        Assert.AreEqual(sieges + 1, Outcomes.Counter(TargetScorer.SiegeId).Passes);
+        Assert.AreEqual(reliefs + 1, Outcomes.Counter(TargetScorer.ReliefId).Passes);
+    }
+
+    [TestMethod]
+    public void VillageDefence_KeepsTheOldWayAndTakesItsOwnFactor()
+    {
+        _config.Ladder.OverallScale = 0.25f;
+        _config.Ladder.VillageDefence = 0.5f;
+        var village = Bare<Settlement>();
+        Set(village, "Village", Bare<Village>());
+
+        Assert.AreEqual(5f, Score(village, Army.ArmyTypes.Defender, _ => 10f), Tol);
+        CollectionAssert.AreEqual(new[] { 777f }, _asked);
+    }
+
+    [DataTestMethod]
+    [DataRow(Army.ArmyTypes.Raider, true, true)]
+    [DataRow(Army.ArmyTypes.Patrolling, true, true)]
+    [DataRow(Army.ArmyTypes.Besieger, false, true)]
+    [DataRow(Army.ArmyTypes.Defender, false, true)]
+    [DataRow(Army.ArmyTypes.Besieger, true, false)]
+    [DataRow(Army.ArmyTypes.Defender, true, false)]
+    public void NoLadder_KeepsTheOldWayUnchanged(Army.ArmyTypes mission, bool ladder, bool intelligence)
+    {
+        _config.Ladder.Enabled = ladder;
+        _config.Ladder.OverallScale = 0.25f;
+        _settings.EnableArmyStrategicIntelligence.Returns(intelligence);
+
+        Assert.AreEqual(10f, Score(Besieged("town_EW1", 1000f), mission, _ => 10f), Tol);
+        CollectionAssert.AreEqual(new[] { 777f }, _asked);
+        _contexts.Received(1).Create(Arg.Any<Settlement>(), mission, _lord, Ours, 10f);
+    }
+
+    [DataTestMethod]
+    [DataRow(Army.ArmyTypes.Raider, 0f)]
+    [DataRow(Army.ArmyTypes.Raider, float.NaN)]
+    [DataRow(Army.ArmyTypes.Defender, 0f)]
+    [DataRow(Army.ArmyTypes.Defender, float.NaN)]
+    public void TheEngineRefuses_NoContextIsBuilt(Army.ArmyTypes mission, float answer)
+    {
+        Assert.AreEqual(answer, Score(FortOf(_gondor, "town_EW1"), mission, _ => answer));
+
+        _contexts.DidNotReceive().Create(Arg.Any<Settlement>(), Arg.Any<Army.ArmyTypes>(), Arg.Any<MobileParty>(), Arg.Any<float>(), Arg.Any<float>());
+    }
+
+    [TestMethod]
+    public void EngineAnswersNaN_GivesItBackWithoutAFactor()
+    {
+        Assert.IsTrue(float.IsNaN(Score(FortOf(_mordor, "town_ES2"), Army.ArmyTypes.Besieger, _ => float.NaN)));
+        Assert.IsTrue(float.IsNaN(Score(Besieged("town_EW1", 1000f), Army.ArmyTypes.Defender, _ => float.NaN)));
+    }
+
+    [TestMethod]
+    public void SiegeTravelTerm_FollowsTheTravelDays_AndIsOneWithoutTheLadder()
+    {
+        var town = FortOf(_mordor, "town_ES2");
+        _sieges.TravelDays(_lord, town).Returns(0f);
+        Assert.AreEqual(1.25f, _sut.SiegeTravelTerm(town, _lord), Tol);
+
+        _config.Ladder.Enabled = false;
+        Assert.AreEqual(1f, _sut.SiegeTravelTerm(town, _lord), Tol);
+    }
+
+    [TestMethod]
+    public void Model_HandsTheScorerTheEnginesOwnScore_NotItself()
+    {
+        var scorer = Substitute.For<ITargetScorer>();
+        VanillaTargetScore? vanilla = null;
+        scorer.Score(Arg.Do<VanillaTargetScore>(v => vanilla = v), Arg.Any<Settlement>(), Arg.Any<Army.ArmyTypes>(), Arg.Any<MobileParty>(), Arg.Any<float>())
+            .Returns(12f);
+        var model = new TaomTargetScoreModel(scorer);
+        var town = FortOf(_mordor, "town_ES2");
+
+        Assert.AreEqual(12f, model.GetTargetScoreForFaction(town, Army.ArmyTypes.Besieger, _lord, Ours));
+        scorer.Received(1).Score(vanilla!, town, Army.ArmyTypes.Besieger, _lord, Ours);
+
+        Assert.ThrowsException<NullReferenceException>(() => vanilla!(town, Army.ArmyTypes.Besieger, null!, Ours), "the engine's body reads the party");
+        Assert.AreEqual(1, System.Linq.Enumerable.Count(scorer.ReceivedCalls()), "the delegate never comes back to the scorer");
+    }
+}

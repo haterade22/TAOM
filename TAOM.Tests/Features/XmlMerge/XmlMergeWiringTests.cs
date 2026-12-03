@@ -1,10 +1,13 @@
+using System.IO;
 using System.Linq;
 using DryIoc;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NSubstitute;
 using TAOM.Adapters;
 using TAOM.Composition;
+using TAOM.Core.Infrastructure;
 using TAOM.Core.Logging;
+using TAOM.Features.CoopInterop;
 using TAOM.Features.XmlMerge;
 
 namespace TAOM.Tests.Features.XmlMerge;
@@ -48,5 +51,73 @@ public class XmlMergeWiringTests
 
         Assert.IsNotNull(service);
         Assert.AreSame(service, container.Resolve<XmlMergeService>(), "the once-only latches only work as a singleton");
+    }
+
+    [TestMethod]
+    public void Module_OnPhaseMainMenu_Client_WarmsUpLordsXslt()
+    {
+        var folder = Path.Combine(Path.GetTempPath(), "taom-xmlmerge-wiring-" + System.Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(folder);
+        try
+        {
+            File.WriteAllText(Path.Combine(folder, "lords.xslt"), XmlMergeFixtures.Drop);
+            var container = new Container();
+            var paths = Substitute.For<IPathService>();
+            paths.ModuleDataPath.Returns(folder + "/");
+            var dedicated = Substitute.For<IDedicatedServerProvider>();
+            dedicated.IsDedicatedServer.Returns(false);
+            container.RegisterInstance(Substitute.For<IModLogger>());
+            container.RegisterInstance(paths);
+            container.RegisterInstance(dedicated);
+            var module = new XmlMergeModule();
+            module.RegisterServices(container);
+
+            module.OnPhase(ApplyPhase.MainMenu, container);
+            var cache = container.Resolve<XsltTransformCache>();
+            Assert.IsTrue(cache.WaitForWarmupForTests(Path.Combine(folder, "lords.xslt"), 5000));
+            Assert.AreEqual(1L, cache.Compiles);
+            Assert.IsFalse(cache.StartWarmup(Path.Combine(folder, "lords.xslt")), "a compiled stylesheet needs no second warm-up");
+        }
+        finally
+        {
+            if (Directory.Exists(folder))
+                Directory.Delete(folder, recursive: true);
+        }
+    }
+
+    [TestMethod]
+    public void Module_OnPhase_AnotherPhase_StartsNoWarmup()
+    {
+        var container = new Container();
+        var paths = Substitute.For<IPathService>();
+        container.RegisterInstance(Substitute.For<IModLogger>());
+        container.RegisterInstance(paths);
+        container.RegisterInstance(Substitute.For<IDedicatedServerProvider>());
+        var module = new XmlMergeModule();
+        module.RegisterServices(container);
+
+        foreach (var phase in new[] { ApplyPhase.ProcessLoad, ApplyPhase.GameInit, ApplyPhase.FirstMission })
+            module.OnPhase(phase, container);
+
+        _ = paths.DidNotReceive().ModuleDataPath;
+    }
+
+    [TestMethod]
+    public void Module_OnPhaseMainMenu_DedicatedServer_SkipsWarmup()
+    {
+        var container = new Container();
+        var paths = Substitute.For<IPathService>();
+        var dedicated = Substitute.For<IDedicatedServerProvider>();
+        dedicated.IsDedicatedServer.Returns(true);
+        container.RegisterInstance(Substitute.For<IModLogger>());
+        container.RegisterInstance(paths);
+        container.RegisterInstance(dedicated);
+        var module = new XmlMergeModule();
+        module.RegisterServices(container);
+
+        module.OnPhase(ApplyPhase.MainMenu, container);
+
+        _ = paths.DidNotReceive().ModuleDataPath;
+        Assert.AreEqual(0L, container.Resolve<XsltTransformCache>().Compiles);
     }
 }

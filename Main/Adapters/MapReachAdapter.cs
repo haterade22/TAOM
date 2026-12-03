@@ -96,7 +96,7 @@ public class MapReachAdapter : IMapReachAdapter
         for (int i = 0; i < fiefs.Length; i++)
         {
             var origin = fiefs[i];
-            if (origin == null) continue;
+            if (origin == null || origin == targetSettlement) continue;
 
             // Six-argument overload deliberately: the five-argument form silently discards its
             // navigationCapability parameter.

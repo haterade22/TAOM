@@ -6292,3 +6292,27 @@ measurement gave the right gate.
 **Prevent:** For a flag that selects a mode, list every rule of the model and write for each whether the mode changes it, with the engine line; a test then holds one number of each rule in both modes. For a measure, write down what else takes time or damage in the battles it reads, and read it only from battles without that. When too few battles are left, say so in the pair count and do not widen the filter.
 
 **Source:** the `/deep-review` of step 2 (engine and data flow lenses); `tools/troop_duel_sim_model.py` `force` and `battle_power`; `tools/troop_duel_sim_score.py` `hand_to_hand`.
+
+### An unattended job is proved by the night on which each outside step fails once (2026-12-03)
+
+**Why missed:** The scheduled refresh ran from start to end on a toy repository with real model calls, and 46 tests passed. Five HIGH faults stood in the paths after a failure: a retry that could not commit twice, a stop message that its own publish check refused, a usage limit read as an answer, a closed pull request read as "waits", and a killed run that told nobody. The fakes of `gh`, of the commit check and of the model always succeeded.
+
+**Prevent:** For each call that leaves the machine (push, `gh`, a model, a scheduler), write a test in which it fails once and the next run ends with exactly one result. Run the real check programs in the test, not a fake that accepts. A model answer counts only with a closing line that the prompt demands, because a limit notice exits 0.
+
+**Source:** [rca-review-refresh-2026-12-03.md](../rca-review-refresh-2026-12-03.md) findings 1 to 5.
+
+### Before a text says that a gate covers something, read what the gate reads (2026-12-03)
+
+**Why missed:** Two lens checks were deleted with the sentence "this is a machine gate now". `HarmonyPatchBindingTests` resolves the target of a patch and never read the parameters that the patch binds, and `PrefabSpriteTests` read sprite names in XML only, not in a `GetSprite("X")` call. Three reviewers found the second one from the same note in `data_gates.py`.
+
+**Prevent:** Break the thing once in the way that the deleted check described, and see the gate turn red. Then delete the check, and name what the gate does not read.
+
+**Source:** [rca-review-refresh-2026-12-03.md](../rca-review-refresh-2026-12-03.md) findings 8 and 9.
+
+### A gate reads the tree that its trigger names (2026-12-02)
+
+**Why missed:** `fort-values` triggers on four clan and culture files of the checkout, and its command read the same four files from the installed TAOM module, through loaders written for a study of the installed game. A changed clan passed, and the gate turned red after the next deploy, in another session's commit. Every test passed, because both trees were equal on that machine.
+
+**Prevent:** For a new gate, list the files its command opens (an `open` trace of one run does it) and compare them with the trigger list: a file that the checkout holds is read from the checkout, and the install gives only what the repo has no copy of. Add a test that changes one file of each kind in a copy of the checkout and sees the check fail. When a tool reuses a loader, read the loader's docstring for the limit it was written with.
+
+**Source:** [rca-target-ladder-2026-12-02.md](../rca-target-ladder-2026-12-02.md) F1, #1688.

@@ -6,17 +6,17 @@ Run:
       every fort of the 30 kingdoms: <folder>/fort_values.csv and <folder>/all-kingdoms.html
   python tools/sim/siege_ai/settlement_values.py --kingdom empire_w --out <file.html>
       one kingdom's page (the Gondor page)
-  Scenario: --castle-bonus (default: castleVillageBonus of fort_production.json), --feats decided|today.
+  Scenario: --castle-bonus (default: castleVillageBonus of fort_production.json).
   Exit 2: the live data is not on this machine, or the data has gaps (a production item with no price, a village
   type with no production list); the gaps are printed.
 
 Sources (read at run time, never typed in):
   settlements, villages, hearth, prosperity, buildings: Modules/TAOM_Map/ModuleData/settlements.xml
-  clan to kingdom: Modules/SandBox/ModuleData/spclans.xml, then Modules/TAOM/ModuleData/characters/clans.xml
-  clan culture: SandBox spclans.xml through the installed TAOM spclans.xslt, then TAOM clans.xml
-  culture feats today: SandBox spcultures.xml through the installed TAOM spcultures.xslt, plus its
-      taom_spcultures.xml (the installed module, not the worktree, so a build in progress does not move
-      the baseline); the decided set is today minus Nurn Farmlands plus the four decided feats
+  every TAOM file below comes from this checkout's Main/_Module/ModuleData, never from the installed TAOM module, so a
+      table and its check read the tree that they ship with
+  clan to kingdom: Modules/SandBox/ModuleData/spclans.xml, then TAOM characters/clans.xml
+  clan culture: SandBox spclans.xml through TAOM spclans.xslt, then TAOM characters/clans.xml
+  culture feats: SandBox spcultures.xml through TAOM spcultures.xslt, plus TAOM taom_spcultures.xml
   kingdom names: SandBox spkingdoms.xml and TAOM *kingdom* files
   item prices, horse stats: every <Item> in Native, SandBoxCore, SandBox, TAOM, LOTRLOME_Armory, TAOM_Map
   code-made trade goods (grain, hardwood, iron ore): engine DefaultItems.cs InitializeTradeGood
@@ -97,7 +97,7 @@ GAME = os.path.join(game_dir(r"E:\Steam\steamapps\common\Mount & Blade II Banner
 DUMP = r"E:\Decompiled_Bannerlord\_categories_v1.5.7\Campaign\TaleWorlds.CampaignSystem"
 REPO = os.path.dirname(TOOLS)
 MODULE_DATA = os.path.join(REPO, "Main", "_Module", "ModuleData")
-TAOM_INSTALLED = os.path.join(GAME, "TAOM", "ModuleData")
+TAOM_DATA = MODULE_DATA
 TIERS_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "fort_tiers.json")
 ITEM_MODULES = ["Native", "SandBoxCore", "SandBox", "TAOM", "LOTRLOME_Armory", "TAOM_Map"]
 CORE_DUMP = r"E:\Decompiled_Bannerlord\_categories_v1.5.7\Core\TaleWorlds.Core\TaleWorlds.Core"
@@ -120,7 +120,6 @@ GATEWAY_DETOUR = 1.2
 FEAT_EFFECTS = {
     "taom_erebor_production": (0.10, "all"),
     "taom_gundabad_grain_production": (0.15, "grain"),
-    "taom_mordor_grain_production": (0.20, "grain"),
     "khuzait_increased_animal_production": (0.25, "khuzait_animal"),
     "sturgian_increased_grain_production": (0.10, "grain"),
     "vlandian_villages_production_bonus": (0.10, "castle"),
@@ -128,12 +127,6 @@ FEAT_EFFECTS = {
     "taom_rohan_horse_production": (0.15, "horse"),
     "taom_isengard_war_production": (0.40, "war"),
     "taom_mordor_food_war_production": (0.15, "food_war"),
-}
-DECIDED_FEATS = {
-    "gondor": (["taom_gondor_food_production"], []),
-    "vlandia": (["taom_rohan_horse_production"], []),
-    "isengard": (["taom_isengard_war_production"], []),
-    "mordor": (["taom_mordor_food_war_production"], ["taom_mordor_grain_production"]),
 }
 
 
@@ -274,17 +267,17 @@ def dist(a, b):
 
 
 def required_files():
-    """Every file the loaders read from the install and the engine dump."""
+    """Every file the loaders read from the install, the engine dump and the clan and culture data of the checkout."""
     return [os.path.join(GAME, "TAOM_Map", "ModuleData", "settlements.xml"), CATEGORIES_SRC,
             os.path.join(DUMP, "TaleWorlds.CampaignSystem", "DefaultItems.cs"),
             os.path.join(DUMP, "TaleWorlds.CampaignSystem.Settlements", "DefaultVillageTypes.cs"),
             os.path.join(GAME, "SandBox", "ModuleData", "spclans.xml"),
             os.path.join(GAME, "SandBox", "ModuleData", "spkingdoms.xml"),
             os.path.join(GAME, "SandBoxCore", "ModuleData", "spcultures.xml"),
-            os.path.join(TAOM_INSTALLED, "spclans.xslt"),
-            os.path.join(TAOM_INSTALLED, "characters", "clans.xml"),
-            os.path.join(TAOM_INSTALLED, "spcultures.xslt"),
-            os.path.join(TAOM_INSTALLED, "taom_spcultures.xml")]
+            os.path.join(TAOM_DATA, "spclans.xslt"),
+            os.path.join(TAOM_DATA, "characters", "clans.xml"),
+            os.path.join(TAOM_DATA, "spcultures.xslt"),
+            os.path.join(TAOM_DATA, "taom_spcultures.xml")]
 
 
 def missing_live_data():
@@ -298,6 +291,20 @@ def live_data_present():
     return not missing_live_data()
 
 
+def item_roots():
+    """The parsed XML files that can hold an <Item>. A file in UTF-16 is parsed always, the byte search cannot read it."""
+    for module in ITEM_MODULES:
+        folder = TAOM_DATA if module == "TAOM" else os.path.join(GAME, module, "ModuleData")
+        for path in sorted(glob.glob(os.path.join(folder, "**", "*.xml"), recursive=True)):
+            try:
+                with open(path, "rb") as f:
+                    data = f.read()
+                if b"<Item" in data or data[:2] in (b"\xff\xfe", b"\xfe\xff"):
+                    yield ET.fromstring(data)
+            except (ET.ParseError, OSError):
+                continue
+
+
 def load_items():
     items = {}
     category_ids = parse_category_ids(open(CATEGORIES_SRC, encoding="utf-8", errors="replace").read())
@@ -309,27 +316,22 @@ def load_items():
         if var in ids:
             items[ids[var]] = {"value": float(value), "food": bool(food), "category": category_ids.get(cat, cat.lower()),
                                "type": "goods"}
-    for module in ITEM_MODULES:
-        for path in sorted(glob.glob(os.path.join(GAME, module, "ModuleData", "**", "*.xml"), recursive=True)):
-            try:
-                root = ET.parse(path).getroot()
-            except (ET.ParseError, OSError):
+    for root in item_roots():
+        for el in root.iter("Item"):
+            iid = el.get("id")
+            if not iid:
                 continue
-            for el in root.iter("Item"):
-                iid = el.get("id")
-                if not iid:
-                    continue
-                value = el.get("value")
-                horse = el.find(".//Horse")
-                info = {
-                    "value": float(value) if value is not None else None,
-                    "food": (el.get("IsFood") or "").lower() == "true",
-                    "category": (el.get("item_category") or "").lower(),
-                    "type": (el.get("Type") or "").lower(),
-                }
-                if horse is not None:
-                    info["engine_value"] = float(horse_price(horse.attrib, el.get("appearance"), value))
-                items[iid] = info
+            value = el.get("value")
+            horse = el.find(".//Horse")
+            info = {
+                "value": float(value) if value is not None else None,
+                "food": (el.get("IsFood") or "").lower() == "true",
+                "category": (el.get("item_category") or "").lower(),
+                "type": (el.get("Type") or "").lower(),
+            }
+            if horse is not None:
+                info["engine_value"] = float(horse_price(horse.attrib, el.get("appearance"), value))
+            items[iid] = info
     engine_prices = {iid: info["engine_value"] for iid, info in items.items() if "engine_value" in info}
     for iid in engine_prices:
         items[iid]["value"] = float(capped_horse_price(iid, engine_prices))
@@ -354,7 +356,7 @@ def load_village_types():
 def load_clans():
     owner = {}
     for path in [os.path.join(GAME, "SandBox", "ModuleData", "spclans.xml"),
-                 os.path.join(GAME, "TAOM", "ModuleData", "characters", "clans.xml")]:
+                 os.path.join(TAOM_DATA, "characters", "clans.xml")]:
         for el in ET.parse(path).getroot().iter("Faction"):
             sf = el.get("super_faction")
             if el.get("id"):
@@ -364,10 +366,10 @@ def load_clans():
 
 def load_clan_cultures():
     from lxml import etree
-    transformed = etree.XSLT(etree.parse(os.path.join(TAOM_INSTALLED, "spclans.xslt")))(
+    transformed = etree.XSLT(etree.parse(os.path.join(TAOM_DATA, "spclans.xslt")))(
         etree.parse(os.path.join(GAME, "SandBox", "ModuleData", "spclans.xml")))
     culture = {}
-    for root in (transformed.getroot(), etree.parse(os.path.join(TAOM_INSTALLED, "characters", "clans.xml")).getroot()):
+    for root in (transformed.getroot(), etree.parse(os.path.join(TAOM_DATA, "characters", "clans.xml")).getroot()):
         for el in root.iter("Faction"):
             if el.get("id") and el.get("culture"):
                 culture[el.get("id")] = el.get("culture").replace("Culture.", "")
@@ -376,27 +378,19 @@ def load_clan_cultures():
 
 def load_culture_feats():
     from lxml import etree
-    transformed = etree.XSLT(etree.parse(os.path.join(TAOM_INSTALLED, "spcultures.xslt")))(
+    transformed = etree.XSLT(etree.parse(os.path.join(TAOM_DATA, "spcultures.xslt")))(
         etree.parse(os.path.join(GAME, "SandBoxCore", "ModuleData", "spcultures.xml")))
     feats = {}
-    for root in (transformed.getroot(), etree.parse(os.path.join(TAOM_INSTALLED, "taom_spcultures.xml")).getroot()):
+    for root in (transformed.getroot(), etree.parse(os.path.join(TAOM_DATA, "taom_spcultures.xml")).getroot()):
         for c in root.iter("Culture"):
             feats.setdefault(c.get("id"), []).extend(f.get("id") for f in c.iter("feat"))
-    return feats
-
-
-def decided_culture_feats(today):
-    feats = {c: list(f) for c, f in today.items()}
-    for culture, (add, remove) in DECIDED_FEATS.items():
-        kept = [f for f in feats.get(culture, []) if f not in remove]
-        feats[culture] = kept + [f for f in add if f not in kept]
     return feats
 
 
 def load_kingdom_names():
     names = {}
     paths = [os.path.join(GAME, "SandBox", "ModuleData", "spkingdoms.xml")] + \
-        glob.glob(os.path.join(GAME, "TAOM", "ModuleData", "*kingdom*.x*"))
+        glob.glob(os.path.join(TAOM_DATA, "*kingdom*.x*"))
     for path in paths:
         text = open(path, encoding="utf-8", errors="replace").read()
         for kid, name in re.findall(r"<Kingdom\s[^>]*?id=\"(\w+)\"[^>]*?\sname=\"([^\"]+)\"", text, re.S):
@@ -543,13 +537,12 @@ def town_gap(forts):
     return median([min(dist(a, b) for b in towns if b is not a) for a in towns])
 
 
-def load_context(feat_mode="decided"):
+def load_context():
     forts = load_settlements()
     clans, cultures = load_clans(), load_clan_cultures()
     for f in forts.values():
         f["kingdom"] = clans.get(f["owner"])
         f["owner_culture"] = cultures.get(f["owner"])
-    today = load_culture_feats()
     cfg = json.load(open(os.path.join(MODULE_DATA, "settlement_food", "settlement_food_config.json")))
     sides = json.load(open(os.path.join(MODULE_DATA, "execution", "alignment.json"), encoding="utf-8"))
     dipl = json.load(open(os.path.join(MODULE_DATA, "diplomacy", "diplomacy.json"), encoding="utf-8"))
@@ -559,8 +552,7 @@ def load_context(feat_mode="decided"):
             "fort_production": load_fort_production(), "free_cultures": load_free_garrison_cultures(),
             "names": load_kingdom_names(), "tiers": json.load(open(TIERS_PATH, encoding="utf-8")),
             "sides": sides, "pairs": war_pairs(dipl, wotr, live), "gap": town_gap(forts),
-            "feats_today": today, "feats": decided_culture_feats(today) if feat_mode == "decided" else today,
-            "feat_mode": feat_mode}
+            "feats": load_culture_feats()}
 
 
 def default_castle_bonus(ctx):
@@ -743,7 +735,7 @@ def kingdom_table(ctx, mine):
             f'<td>{fmt(r["gaps_crown"], 1)}</td></tr>')
     head = ('<tr><th>#</th><th class="l">Settlement and villages (type, hearth)</th><th class="l">Type</th>'
             '<th>Engine value index</th><th>Goods/day</th><th>Food / war (iron, wood) / trade</th><th>Horses/day (value)</th>'
-            '<th>Production index</th><th>Prosperity</th><th>Walls</th><th>Food surplus (feeds)</th><th>Siege days today</th>'
+            '<th>Production index</th><th>Prosperity</th><th>Walls</th><th>Food surplus (feeds)</th><th>Food-out day without the siege clock</th>'
             '<th>Food-out day with the siege clock config</th><th>Exposure (gaps, nearest fort at war)</th><th>Gateway (crown and key forts screened)</th>'
             '<th>Gaps from crown</th></tr>')
     return f'<div class="wrap"><table><thead>{head}</thead><tbody>{"".join(rows)}</tbody></table></div>'
@@ -753,7 +745,7 @@ def column_notes(ctx, res):
     return (f'<p><small><b>#</b>: rank by the engine value term. '
             f'<b>Engine value index</b>: the engine value term without the geography factor, indexed to the kingdom median. '
             f'<b>Goods/day</b>: denars at base price after Roads and Paths, the castle village bonus '
-            f'(+{int(res["castle_bonus"] * 100)}%, castles whose garrison reaches the floor of fort_production.json, no siege) and the culture feats ({ctx["feat_mode"]} set). '
+            f'(+{int(res["castle_bonus"] * 100)}%, castles whose garrison reaches the floor of fort_production.json, no siege) and the culture feats. '
             f'<b>Food</b>: only categories with BonusToFoodStores; livestock is trade. <b>Horses</b>: count, and in brackets their value at the engine '
             f'price with tier 2 and 3 horses at the tier 1 price; the value counts as war goods. <b>Production index</b>: weighted goods '
             f'(food &times;2, war goods and horses &times;1.5, trade &times;1) over the kingdom median, floored at 1.0 for crown and key forts. '
@@ -781,21 +773,21 @@ def render_kingdom_page(ctx, res, kingdom):
     base, chosen = by_bonus[0.0], by_bonus[res["castle_bonus"]] if res["castle_bonus"] in by_bonus else None
     sweep_rows = "".join(
         f'<tr{" class=key" if s["bonus"] == res["castle_bonus"] else ""}><td>+{int(round(s["bonus"] * 100))}%'
-        f'{" (decided)" if s["bonus"] == res["castle_bonus"] else ""}</td><td>{fmt(s["goods_ratio"], 2)}</td><td>{fmt(s["castle_share"] * 100, 0)}%</td></tr>' for s in sweep)
-    today_ctx = dict(ctx, feats=ctx["feats_today"])
+        f'{" (shipped)" if s["bonus"] == res["castle_bonus"] else ""}</td><td>{fmt(s["goods_ratio"], 2)}</td><td>{fmt(s["castle_share"] * 100, 0)}%</td></tr>' for s in sweep)
+    plain_ctx = dict(ctx, feats={})
     trait_rows = []
     for k, culture, text in (("empire_w", "gondor", "food +15% (BonusToFoodStores goods: grain, fish, olives, cheese, butter, grapes, dates)"),
                              ("vlandia", "vlandia", "horses +15% (every mount and pack animal)"),
-                             ("khuzait", "khuzait", "no new trait; the vanilla Khuzait feat stays: +25% horse, mule, cow and sheep"),
+                             ("khuzait", "khuzait", "the vanilla Khuzait feat: +25% horse, mule, cow and sheep"),
                              ("isengard", "isengard", "war goods +40% (iron, hardwood)"),
-                             ("empire_s", "mordor", "food +15% and war goods +15%, replacing Nurn Farmlands (grain +20%)"),
-                             ("erebor", "erebor", "unchanged: Dwarven Industry, all production +10%"),
-                             ("gundabad", "gundabad", "unchanged: Plundered Stores, grain +15%")):
+                             ("empire_s", "mordor", "food +15% and war goods +15%"),
+                             ("erebor", "erebor", "Dwarven Industry: all production +10%"),
+                             ("gundabad", "gundabad", "Plundered Stores: grain +15%")):
         ks = [f for f in forts.values() if f["kingdom"] == k]
-        now = sum(fort_goods(today_ctx, f, res["castle_bonus"])["raw"] for f in ks)
-        new = sum(fort_goods(ctx, f, res["castle_bonus"])["raw"] for f in ks)
+        plain = sum(fort_goods(plain_ctx, f, res["castle_bonus"])["raw"] for f in ks)
+        goods = sum(fort_goods(ctx, f, res["castle_bonus"])["raw"] for f in ks)
         trait_rows.append(f'<tr><td class="l">{e(ctx["names"].get(k, k))}</td><td class="l">{e(text)}</td>'
-                          f'<td>{fmt(now)}</td><td>{fmt(new)}</td><td>{fmt((new / now - 1) * 100 if now else 0, 1)}%</td></tr>')
+                          f'<td>{fmt(plain)}</td><td>{fmt(goods)}</td><td>{fmt((goods / plain - 1) * 100 if plain else 0, 1)}%</td></tr>')
     town_days, castle_days = median([r["siege_days"] for r in towns]), median([r["siege_days"] for r in castles])
     town_days_r = median([r["siege_days_clock"] for r in towns])
     fed = median([r["food_balance"] * ctx["cfg"]["garrisonFoodDivisor"] for r in castles])
@@ -814,7 +806,7 @@ def render_kingdom_page(ctx, res, kingdom):
 <div class="box"><b>Value columns.</b> The engine value index leaves out the engine geography factor. The production index is floored at 1.0 for crown and key forts.
 Tiers: {e(crown_names) or "none"} crown; {e(key_names) or "none"} key; the rest standard. The weights the AI uses are in the ladder simulator (ladder_sim.py), not here.
 Production weights: food &times;2 (BonusToFoodStores goods only), war goods &times;1.5 (iron, hardwood and horses), trade &times;1 (livestock is trade).
-Scenario: castle village bonus +{int(res["castle_bonus"] * 100)}% and the decided kingdom traits.</div>
+Scenario: castle village bonus +{int(res["castle_bonus"] * 100)}% and the kingdom traits.</div>
 
 <h2>1. The ranked list</h2>
 {column_notes(ctx, res)}
@@ -822,18 +814,18 @@ Scenario: castle village bonus +{int(res["castle_bonus"] * 100)}% and the decide
 
 <h2>2. Castles against towns</h2>
 <p>The engine value term of a median {e(name)} castle is <b>{fmt(eng_ratio * 100, 0) if eng_ratio is not None else "-"}%</b> of a median town's. The gap comes from the base value: 250,000 for a castle and 750,000 for a town, before prosperity.</p>
-<p>With horses priced, the median castle's villages make <b>{fmt(base["goods_ratio"] * 100, 0)}%</b> of a median town's goods with no castle bonus, and <b>{fmt(chosen["goods_ratio"] * 100, 0) if chosen else "-"}%</b> with the decided +{int(res["castle_bonus"] * 100)}%. Castles make {fmt(base["castle_share"] * 100, 0)}% of {e(name)}'s goods today and {fmt(chosen["castle_share"] * 100, 0) if chosen else "-"}% with the bonus.</p>
+<p>With horses priced, the median castle's villages make <b>{fmt(base["goods_ratio"] * 100, 0)}%</b> of a median town's goods with no castle bonus, and <b>{fmt(chosen["goods_ratio"] * 100, 0) if chosen else "-"}%</b> with +{int(res["castle_bonus"] * 100)}%. Castles make {fmt(base["castle_share"] * 100, 0)}% of {e(name)}'s goods with no bonus and {fmt(chosen["castle_share"] * 100, 0) if chosen else "-"}% with the bonus.</p>
 <p>The table sweeps the castle village bonus. The bonus applies only while the castle's garrison reaches the floor of fort_production.json and it has no siege; this start-of-game table assumes both. The owner clan takes each village's trade tax (DefaultClanFinanceModel, lines 420 and 472), so the bonus raises castle lords' income; castle village goods go to the trade-bound town's market, not into the castle.</p>
 <table style="max-width:760px"><thead><tr><th>Castle village bonus</th><th>Castle / town goods (medians)</th><th>Castles' share of goods</th></tr></thead><tbody>{sweep_rows}</tbody></table>
 
-<h2>3. Kingdom production traits (decided)</h2>
+<h2>3. Kingdom production traits</h2>
 <p>The engine applies culture feats by the <b>owner clan's culture</b> (DefaultVillageProductionCalculatorModel, lines 55-70; TaomVillageProductionModel), so a captured fort produces with its new owner's traits. Goods per day in denars for the whole kingdom, with the castle bonus in both columns.</p>
-<table style="max-width:980px"><thead><tr><th class="l">Kingdom</th><th class="l">Trait</th><th>Goods/day, feats today</th><th>Goods/day, decided</th><th>Change</th></tr></thead><tbody>{"".join(trait_rows)}</tbody></table>
+<table style="max-width:980px"><thead><tr><th class="l">Kingdom</th><th class="l">Trait</th><th>Goods/day without feats</th><th>Goods/day</th><th>Change</th></tr></thead><tbody>{"".join(trait_rows)}</tbody></table>
 <p>A food trait on goods does not feed the fort. A fort's own food comes from a second engine path: (hearth level + 1) &times; {ctx["cfg"]["villageFoodMultiplier"]} per village (TAOM villageFoodMultiplier), whatever the village makes.</p>
 
 <h2>4. Findings from the run</h2>
 <ul>
-<li><b>Siege days.</b> Median food-out day with today's food use: towns {fmt(town_days, 1)}, castles {fmt(castle_days, 1)}. With the shipped siege_clock.json (town ration and town store bonus): towns {fmt(town_days_r, 1)}. The assault odds start to decay 4 days after that, so a siege ends a few days later.</li>
+<li><b>Siege days.</b> Median food-out day without the siege clock: towns {fmt(town_days, 1)}, castles {fmt(castle_days, 1)}. With the shipped siege_clock.json (town ration and town store bonus): towns {fmt(town_days_r, 1)}. The assault odds start to decay 4 days after that, so a siege ends a few days later.</li>
 <li><b>Food does not limit a garrison's size in peace.</b> The median castle's surplus feeds about {fmt(fed)} men; the base castle garrison is 200.</li>
 <li><b>Horses are {fmt(horse_share * 100, 0)}% of {e(name)}'s goods value</b> at the capped engine price.</li>
 <li><b>Floor.</b> {len(floored)} crown or key fort(s) sit below the kingdom median and take the 1.0 floor: {e(", ".join(r["name"] for r in floored)) or "none"}.</li>
@@ -881,7 +873,7 @@ def render_all_page(ctx, res):
     return f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Settlement values, every kingdom</title><style>{CSS}</style></head><body>
 <h1>Settlement values, every kingdom</h1>
-<p class="sub">{len(res["rows"])} fortifications in {len(by)} kingdoms from TAOM_Map settlements.xml and the v1.5.7 engine formulas. Script: tools/sim/siege_ai/settlement_values.py --all. Castle village bonus +{int(res["castle_bonus"] * 100)}%, {ctx["feat_mode"]} culture feats. Start-of-game data.</p>
+<p class="sub">{len(res["rows"])} fortifications in {len(by)} kingdoms from TAOM_Map settlements.xml and the v1.5.7 engine formulas. Script: tools/sim/siege_ai/settlement_values.py --all. Castle village bonus +{int(res["castle_bonus"] * 100)}% and the culture feats. Start-of-game data.</p>
 <nav>{"".join(nav)}</nav>
 <h2>Kingdom totals (goods per day, denars at base price)</h2>
 <div class="wrap"><table><thead><tr><th class="l">Kingdom</th><th class="l">Side</th><th>Towns/castles</th><th>Food</th><th>War (iron, wood)</th><th>Horses/day (value)</th><th>Trade</th><th>Gold value</th><th>Weighted</th><th>Castle/town goods (medians)</th><th>Median exposure (gaps)</th><th>Kingdoms at war</th></tr></thead><tbody>{"".join(summary)}</tbody></table></div>
@@ -916,7 +908,6 @@ def main(argv=None):
     ap.add_argument("--out", help="one kingdom's page")
     ap.add_argument("--castle-bonus", type=float, default=None,
                     help="castle village bonus; default is castleVillageBonus of fort_production.json (0 when its switch is off)")
-    ap.add_argument("--feats", choices=["decided", "today"], default="decided")
     args = ap.parse_args(argv)
     if not args.all and not args.out:
         ap.error("give --all with --out-dir, or --out")
@@ -924,7 +915,7 @@ def main(argv=None):
     if missing:
         print("ERROR: not on this machine:\n  " + "\n  ".join(missing), file=sys.stderr)
         return 2
-    ctx = load_context(args.feats)
+    ctx = load_context()
     gaps = data_gaps(ctx["forts"], ctx["prods"], ctx["items"])
     if gaps:
         print("ERROR: the data has gaps, so goods would count as zero:\n  " + "\n  ".join(gaps), file=sys.stderr)

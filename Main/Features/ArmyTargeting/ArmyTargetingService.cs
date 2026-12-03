@@ -236,15 +236,22 @@ public class ArmyTargetingService : IArmyTargetingService
             // Raider returned above, with only the Horde Plunder factor: vanilla already hard-zeroes raiders past 5 town
             // gaps in GetDistanceScoreForRaiding, so TAOM adds no reach term.
             case ArmyTargetingMission.Defender:
-                float defenderMultiplier = context.IsTargetBesiegedFortification
-                    ? Math.Max(_config.BesiegedFortDefenderMultiplier, ResolvedDefenderMultiplier())
-                    : ResolvedDefenderMultiplier();
-                return context.BaseScore * defenderMultiplier
+                return context.BaseScore * DefenderMultiplier(context)
                      * _focus.GetMultiplier(context.Mission, context.TargetSettlementId, context.FactionId);
 
             default:
                 return context.BaseScore;
         }
+    }
+
+    private float DefenderMultiplier(TargetScoreContext context)
+    {
+        if (context.HasLadderScore)
+            return ResolvedDefenderMultiplier() / DefaultDefenderMultiplier;
+
+        return context.IsTargetBesiegedFortification
+            ? Math.Max(_config.BesiegedFortDefenderMultiplier, ResolvedDefenderMultiplier())
+            : ResolvedDefenderMultiplier();
     }
 
     private float ResolvedRescueRadius()

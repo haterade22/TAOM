@@ -39,12 +39,14 @@ PROMPT_FIXED_PATH = ".claude/skills/review-codex/references/prompt-fixed.md"
 SUBMODULE_XML = "Main/_Module/SubModule.xml"
 
 # deep-review SKILL.md Step 1 split and Step 2 "Which lenses run".
-CODE_EXT = (".cs", ".cpp", ".h", ".hpp", ".csproj", ".vcxproj", ".props", ".targets")
+CODE_EXT = (".cs", ".c", ".cpp", ".h", ".hpp", ".csproj", ".vcxproj", ".props", ".targets")
 XML_EXT = (".xml", ".xslt", ".xsl", ".xsd", ".mbproj")
 SCRIPT_DIRS = ("tools/", ".claude/hooks/")
 LENS_ORDER = ("1", "2", "3", "4", "5", "6", "7", "tooling")
-# deep-review SKILL.md "Risk tier": the lenses each tier's one wave always holds.
+# deep-review SKILL.md "Risk tier": the lenses each tier's first wave always holds.
 TIER_LENSES = {1: ("2", "5"), 2: ("5",)}
+# A view model, mixin, view, screen or prefab. Tests of one are not UI.
+UI_PATH = re.compile(r"^(?!TAOM\.Tests/)(?:Client/|.*/G?UI/|.*(?:VM|Mixin|View|Screen|Widget|PrefabExtension)\.cs$)")
 WORKFLOW_DIR = ".claude/skills/improve/workflows"
 GROUP_TITLES = {"cs": "C# and C++", "xml": "XML and XSLT", "scripts": "Scripts and hooks",
                 "harness": "Harness", "docs": "Docs and other"}
@@ -141,16 +143,22 @@ def lenses_for(paths) -> list:
         lenses.add("1")
     if "scripts" in kinds:
         lenses |= {"3", "tooling"}
+    if any(UI_PATH.match(p) for p in paths):
+        lenses.add("2")
     if "xml" in kinds:
         lenses.add("7")
     return [lens for lens in LENS_ORDER if lens in lenses]
 
 
 def tier_lenses(tier: int, paths) -> list:
-    """deep-review SKILL.md "Risk tier": the one wave a tier launches. The lenses it leaves out run
+    """deep-review SKILL.md "Risk tier": the first wave of a tier. The lenses it leaves out run
     only in a second wave after a CRITICAL or HIGH, or when the maintainer asks for a full review."""
     kinds = {kind_of(p) for p in paths}
     lenses = set(TIER_LENSES[tier])
+    if tier == 1 and "cs" in kinds:
+        lenses.add("3")
+    if any(UI_PATH.match(p) for p in paths):
+        lenses.add("2")
     if "xml" in kinds:
         lenses.add("7")
     if "scripts" in kinds:

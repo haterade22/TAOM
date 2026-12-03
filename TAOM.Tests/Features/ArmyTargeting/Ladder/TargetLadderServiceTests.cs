@@ -1,0 +1,353 @@
+using System.Collections.Generic;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+using NSubstitute;
+using TAOM.Features.ArmyTargeting;
+using TAOM.Features.ArmyTargeting.Ladder;
+
+namespace TAOM.Tests.Features.ArmyTargeting.Ladder;
+
+[TestClass]
+public class TargetLadderServiceTests
+{
+    private const float Tol = 0.0002f;
+
+    private IArmyTargetingConfigProvider _configProvider = null!;
+    private IFortValueProvider _forts = null!;
+    private ArmyTargetingConfig _config = null!;
+    private Dictionary<string, FortValue> _fortTable = null!;
+    private TargetLadderService _sut = null!;
+
+    [TestInitialize]
+    public void Setup()
+    {
+        _config = new ArmyTargetingConfig();
+        _configProvider = Substitute.For<IArmyTargetingConfigProvider>();
+        _configProvider.GetConfig().Returns(_ => _config);
+        _fortTable = new Dictionary<string, FortValue>
+        {
+            ["std_p1"] = new FortValue("home", FortTier.Standard, 1f),
+            ["crown_p1"] = new FortValue("home", FortTier.Crown, 1f),
+            ["key_p1"] = new FortValue("home", FortTier.Key, 1f),
+            ["std_p10"] = new FortValue("home", FortTier.Standard, 10f),
+            ["foe_crown"] = new FortValue("foe", FortTier.Crown, 1f),
+        };
+        _forts = Substitute.For<IFortValueProvider>();
+        _forts.Get(Arg.Any<string?>()).Returns(ci =>
+        {
+            var id = ci.Arg<string?>();
+            return id != null && _fortTable.TryGetValue(id, out var v) ? v : FortValue.Unknown;
+        });
+        _sut = new TargetLadderService(_configProvider, _forts);
+    }
+
+    [TestMethod]
+    public void EnabledAndOverallScale_ReadTheConfigOnce()
+    {
+        _config.Ladder.Enabled = true;
+        _config.Ladder.OverallScale = 0.4f;
+
+        Assert.IsTrue(_sut.Enabled);
+        Assert.AreEqual(0.4f, _sut.OverallScale, Tol);
+        _configProvider.Received(1).GetConfig();
+    }
+
+    [DataTestMethod]
+    [DataRow("home", "std_p1", LadderMove.Retake)]
+    [DataRow("foe", "std_p1", LadderMove.Attack)]
+    [DataRow("home", "unknown", LadderMove.Attack)]
+    [DataRow(null, "unknown", LadderMove.Attack)]
+    [DataRow("", "std_p1", LadderMove.Attack)]
+    public void BesiegeMove_HomeComparison_ClassifiesAttackOrRetake(string? attackerId, string? fortId, LadderMove expected)
+    {
+        Assert.AreEqual(expected, _sut.BesiegeMove(attackerId, fortId));
+    }
+
+    [DataTestMethod]
+    [DataRow(LadderMove.Attack, 1500f, 2.0f, 2000f, "1500 * 2 / 1.5 = 2000 (ignores aggression)")]
+    [DataRow(LadderMove.Attack, 900f, 1.0f, 1200f, "900 * 2 / 1.5 = 1200")]
+    [DataRow(LadderMove.Retake, 1200f, 1.0f, 2000f, "1200 * max(1, 2 / 1.2) = 2000")]
+    [DataRow(LadderMove.Retake, 1200f, 2.0f, 2400f, "1200 * max(2, 2 / 1.2) = 2400")]
+    [DataRow(LadderMove.Retake, 1200f, float.NaN, 2000f, "NaN aggression -> 1, 1200 * 5/3 = 2000")]
+    [DataRow(LadderMove.Retake, 1200f, float.PositiveInfinity, 2000f, "+Inf aggression -> 1, 1200 * 5/3 = 2000")]
+    [DataRow(LadderMove.Retake, 1200f, 0f, 2000f, "0 aggression -> 1, 1200 * 5/3 = 2000")]
+    [DataRow(LadderMove.Retake, 1200f, -3f, 2000f, "-3 aggression -> 1, 1200 * 5/3 = 2000")]
+    [DataRow(LadderMove.Defend, 1200f, 2.0f, 1200f, "a defender keeps his strength")]
+    [DataRow(LadderMove.Attack, 0f, 1.0f, 0f, "0 strength -> 0")]
+    [DataRow(LadderMove.Attack, -5f, 1.0f, 0f, "negative strength -> 0")]
+    [DataRow(LadderMove.Attack, float.NaN, 1.0f, 0f, "NaN strength -> 0")]
+    [DataRow(LadderMove.Retake, float.PositiveInfinity, 1.0f, 0f, "+Inf strength -> 0")]
+    public void BesiegerStrength_DefaultOdds_MatchesHandArithmetic(LadderMove move, float ours, float aggression, float expected, string note)
+    {
+        Assert.AreEqual(expected, _sut.BesiegerStrength(move, ours, aggression), Tol, note);
+    }
+
+    [TestMethod]
+    public void BesiegerStrength_CustomOdds_UsesConfiguredAttackAndRetakeOdds()
+    {
+        _config.Ladder.AttackOdds = 2.0f;
+        _config.Ladder.RetakeOdds = 2.0f;
+
+        Assert.AreEqual(1000f, _sut.BesiegerStrength(LadderMove.Attack, 1000f, 2.5f), Tol);
+        Assert.AreEqual(1500f, _sut.BesiegerStrength(LadderMove.Retake, 1000f, 1.5f), Tol);
+        Assert.AreEqual(1000f, _sut.BesiegerStrength(LadderMove.Retake, 1000f, -1f), Tol);
+    }
+
+    [DataTestMethod]
+    [DataRow(LadderMove.Attack, 1.5f, true, "1.5 > 2 / 1.5 (1.3333)")]
+    [DataRow(LadderMove.Attack, 2.0f, true, "2.0 > 2 / 1.5 (1.3333)")]
+    [DataRow(LadderMove.Attack, 1.33f, false, "1.33 < 2 / 1.5 (1.3333)")]
+    [DataRow(LadderMove.Attack, 1.0f, false, "1.0 < 1.3333")]
+    [DataRow(LadderMove.Attack, float.NaN, false, "NaN rejected")]
+    [DataRow(LadderMove.Attack, float.PositiveInfinity, false, "+Inf rejected")]
+    [DataRow(LadderMove.Attack, 0f, false, "0 rejected")]
+    [DataRow(LadderMove.Attack, -2f, false, "negative rejected")]
+    [DataRow(LadderMove.Retake, 2.0f, false, "retake never has aggression attempt")]
+    [DataRow(LadderMove.Defend, 2.0f, false, "defend never has aggression attempt")]
+    public void HasAggressionAttempt_DefaultAttackOdds_MatchesGate(LadderMove move, float aggression, bool expected, string note)
+    {
+        Assert.AreEqual(expected, _sut.HasAggressionAttempt(move, aggression), note);
+    }
+
+    [TestMethod]
+    public void HasAggressionAttempt_ExactBoundary_IsStrictlyAbove()
+    {
+        _config.Ladder.AttackOdds = 1.0f;
+
+        Assert.IsFalse(_sut.HasAggressionAttempt(LadderMove.Attack, 2.0f));
+        Assert.IsTrue(_sut.HasAggressionAttempt(LadderMove.Attack, 2.01f));
+    }
+
+    [DataTestMethod]
+    [DataRow(499f, 0f, 1000f, 0f, "499 < 0.5 * 1000 = 500 -> 0")]
+    [DataRow(500f, 0f, 1000f, 500f, "500 >= 500 -> min(500, 1100) = 500")]
+    [DataRow(500f, 1000f, 3000f, 500f, "500 + 1000 = 1500 >= 0.5 * 3000 -> min(500, 3300) = 500")]
+    [DataRow(500f, 999f, 3000f, 0f, "500 + 999 = 1499 < 1500 -> 0")]
+    [DataRow(2000f, 0f, 1000f, 1100f, "capped at 1.1 * 1000 = 1100")]
+    [DataRow(1234f, 0f, 0f, 1234f, "0 besiegers -> ours unchanged")]
+    [DataRow(1234f, 0f, -500f, 1234f, "negative besiegers -> ours unchanged")]
+    [DataRow(1234f, 0f, float.NaN, 1234f, "NaN besiegers -> ours unchanged")]
+    [DataRow(1234f, 0f, float.PositiveInfinity, 1234f, "+Inf besiegers -> ours unchanged")]
+    [DataRow(float.NaN, 5000f, 1000f, 0f, "NaN ours -> no relief")]
+    [DataRow(float.PositiveInfinity, 5000f, 1000f, 0f, "+Inf ours -> no relief")]
+    [DataRow(0f, 5000f, 1000f, 0f, "0 ours -> no relief")]
+    [DataRow(499f, float.NaN, 1000f, 0f, "NaN friends count as none")]
+    [DataRow(499f, float.PositiveInfinity, 1000f, 0f, "+Inf friends count as none")]
+    [DataRow(499f, -5000f, 1000f, 0f, "negative friends count as none")]
+    [DataRow(500f, -5000f, 1000f, 500f, "negative friends take nothing away")]
+    public void DefenderStrength_DefaultConfig_MatchesHandArithmetic(float ours, float friends, float besiegers, float expected, string note)
+    {
+        Assert.AreEqual(expected, _sut.DefenderStrength(ours, friends, besiegers), Tol, note);
+    }
+
+    [TestMethod]
+    public void DefenderStrength_CustomOddsAndCap_UsesConfiguredValues()
+    {
+        _config.Ladder.ReliefMinOdds = 0.8f;
+        _config.Ladder.DefenderOddsCap = 1.5f;
+
+        Assert.AreEqual(0f, _sut.DefenderStrength(799f, 0f, 1000f), Tol);
+        Assert.AreEqual(1500f, _sut.DefenderStrength(2000f, 0f, 1000f), Tol);
+    }
+
+    [DataTestMethod]
+    [DataRow(0f, 1.25f, "0.1 + 1.15 = 1.25")]
+    [DataRow(4.015f, 0.675f, "half of 8.03 days: 0.1 + 1.15 / 2")]
+    [DataRow(8.01f, 0.1028643f, "0.1 + 1.15 * (1 - 8.01 / 8.03)")]
+    [DataRow(8.02f, 0.1f, "the cut")]
+    [DataRow(30f, 0.1f, "far")]
+    [DataRow(-0.5f, 0.1f, "negative")]
+    [DataRow(float.NaN, 0.1f, "NaN")]
+    [DataRow(float.PositiveInfinity, 0.1f, "+Inf")]
+    [DataRow(float.NegativeInfinity, 0.1f, "-Inf")]
+    public void TravelTerm_MatchesHandArithmetic(float days, float expected, string note)
+    {
+        Assert.AreEqual(expected, _sut.TravelTerm(days), Tol, note);
+    }
+
+    [DataTestMethod]
+    [DataRow(0f, 3.0f, "1 + 2 * (1 - 0/3) = 3")]
+    [DataRow(1.5f, 2.0f, "1 + 2 * (1 - 1.5/3) = 2")]
+    [DataRow(3.0f, 1.0f, "1 + 2 * 0 = 1")]
+    [DataRow(6.0f, 1.0f, "beyond range -> 1")]
+    [DataRow(-0.5f, 1.0f, "negative -> 1")]
+    [DataRow(float.NaN, 1.0f, "NaN -> 1")]
+    [DataRow(float.PositiveInfinity, 1.0f, "+Inf -> 1")]
+    [DataRow(float.NegativeInfinity, 1.0f, "-Inf -> 1")]
+    public void StrategicTerm_DefaultConfig_MatchesHandArithmetic(float gaps, float expected, string note)
+    {
+        Assert.AreEqual(expected, _sut.StrategicTerm(gaps), Tol, note);
+    }
+
+    [TestMethod]
+    public void StrategicTerm_CustomWeightAndRange_UsesConfiguredValues()
+    {
+        _config.Ladder.ExposureWeight = 4.0f;
+        _config.Ladder.ExposureRangeInTownGaps = 2.0f;
+
+        Assert.AreEqual(3.0f, _sut.StrategicTerm(1.0f), Tol);
+    }
+
+    [DataTestMethod]
+    [DataRow("crown_p1", "home", false, 8.0f, "own crown -> 8")]
+    [DataRow("key_p1", "home", false, 2.5f, "own key -> 2.5")]
+    [DataRow("std_p1", "home", false, 1.0f, "own standard -> 1")]
+    [DataRow("crown_p1", "foe", false, 1.0f, "enemy holding our crown -> 1")]
+    [DataRow("key_p1", "foe", false, 1.0f, "enemy holding our key -> 1")]
+    [DataRow("std_p1", "home", true, 8.0f, "last fort of holder -> crown 8")]
+    [DataRow("foe_crown", "home", true, 8.0f, "foreign crown as holder's last fort -> crown 8")]
+    [DataRow("unknown", "home", true, 8.0f, "unknown fort as holder's last fort -> crown 8")]
+    [DataRow("unknown", "home", false, 1.0f, "unknown fort not last -> 1")]
+    [DataRow("key_p1", "home", true, 8.0f, "own key as holder's last fort -> crown 8")]
+    public void TierMultiplier_MatchesWorldTier(string? fortId, string? viewerId, bool isLast, float expected, string note)
+    {
+        Assert.AreEqual(expected, _sut.TierMultiplier(fortId, viewerId, isLast), Tol, note);
+    }
+
+    [DataTestMethod]
+    [DataRow(LadderMove.Attack, false, 10f, "std_p1", "home", false, 1f, float.NaN, false, false, false, 11.25f,
+        "AttackTown plain: 10 * 4.5 * 0.25 = 11.25")]
+    [DataRow(LadderMove.Attack, false, 10f, "crown_p1", "home", true, 1f, float.NaN, false, false, false, 11.25f,
+        "AttackTown drops tier even on crown last fort: 10 * 1 * 4.5 * 0.25 = 11.25")]
+    [DataRow(LadderMove.Attack, false, 10f, "std_p1", "home", false, 1f, float.NaN, true, false, false, 3.65625f,
+        "AttackTown running siege: 10 * (4.5 * 1.3 / 4 = 1.4625) * 0.25 = 3.65625")]
+    [DataRow(LadderMove.Attack, false, 10f, "std_p1", "home", false, 1f, float.NaN, false, true, false, 2.5f,
+        "AttackTown aggression attempt: 10 * 1 * 0.25 = 2.5")]
+    [DataRow(LadderMove.Attack, false, 10f, "std_p1", "home", false, 1f, float.NaN, true, true, false, 2.5f,
+        "AttackTown aggression + running siege: 10 * max(1, 1 * 1.3 / 4) * 0.25 = 2.5")]
+    [DataRow(LadderMove.Attack, false, 10f, "std_p1", "home", false, 8f, float.NaN, false, false, false, 5.664125f,
+        "AttackTown geography 8: 10 / 8^0.33 (1.986185) * 4.5 * 0.25 = 5.664125")]
+    [DataRow(LadderMove.Attack, true, 10f, "std_p10", "home", false, 1f, float.NaN, false, false, false, 7.482234f,
+        "AttackCastle prod 10: 10 * 10^0.3 (1.995262) * 1.5 * 0.25 = 7.482234")]
+    [DataRow(LadderMove.Attack, true, 10f, "std_p1", "home", false, 1f, float.NaN, true, false, false, 2.5f,
+        "AttackCastle running siege floor 1: 10 * max(1, 1.5 * 1.3 / 4 = 0.4875) * 0.25 = 2.5")]
+    [DataRow(LadderMove.Retake, false, 10f, "crown_p1", "home", false, 1f, 1.5f, false, false, false, 100f,
+        "RetakeTown crown + exposure 1.5 (strat 2): 10 * 2 * 8 * 2.5 * 0.25 = 100")]
+    [DataRow(LadderMove.Retake, true, 10f, "key_p1", "home", false, 1f, float.NaN, false, false, false, 14.0625f,
+        "RetakeCastle key: 10 * 2.5 * 2.25 * 0.25 = 14.0625")]
+    [DataRow(LadderMove.Defend, false, 10f, "std_p1", "home", false, 1f, 0f, false, false, false, 26.25f,
+        "DefendTown exposure 0 (strat 3): 10 * 3 * 3.5 * 0.25 = 26.25")]
+    [DataRow(LadderMove.Defend, false, 10f, "crown_p1", "home", false, 1f, float.NaN, false, false, false, 70f,
+        "DefendTown crown uncovered: 10 * 8 * 3.5 * 0.25 = 70")]
+    [DataRow(LadderMove.Defend, false, 10f, "crown_p1", "home", false, 1f, float.NaN, false, false, true, 0.35f,
+        "DefendTown crown covered drops tier: 10 * 1 * 3.5 * 0.04 * 0.25 = 0.35")]
+    [DataRow(LadderMove.Defend, true, 10f, "std_p1", "home", true, 1f, float.NaN, false, false, false, 50f,
+        "DefendCastle last fort gets crown: 10 * 8 * 2.5 * 0.25 = 50")]
+    public void Score_AllSixMovesAndFactors_MatchesHandArithmetic(
+        LadderMove move,
+        bool isCastle,
+        float baseScore,
+        string fortId,
+        string viewerId,
+        bool isLast,
+        float geography,
+        float exposure,
+        bool isRunningSiege,
+        bool isAggressionAttempt,
+        bool isCovered,
+        float expected,
+        string arithmetic)
+    {
+        var facts = new LadderFacts
+        {
+            BaseScore = baseScore,
+            Move = move,
+            IsCastle = isCastle,
+            FortId = fortId,
+            ViewerId = viewerId,
+            IsLastFort = isLast,
+            Geography = geography,
+            ExposureInTownGaps = exposure,
+            IsRunningSiege = isRunningSiege,
+            IsAggressionAttempt = isAggressionAttempt,
+            IsCovered = isCovered,
+        };
+
+        Assert.AreEqual(expected, _sut.Score(in facts), Tol, arithmetic);
+    }
+
+    [DataTestMethod]
+    [DataRow(0f)]
+    [DataRow(-5f)]
+    [DataRow(float.PositiveInfinity)]
+    [DataRow(float.NegativeInfinity)]
+    public void Score_NonPositiveOrInfiniteBaseScore_ReturnsUnchanged(float badBase)
+    {
+        var facts = new LadderFacts
+        {
+            BaseScore = badBase,
+            Move = LadderMove.Attack,
+            FortId = "std_p1",
+            ViewerId = "home",
+        };
+
+        Assert.AreEqual(badBase, _sut.Score(in facts));
+    }
+
+    [TestMethod]
+    public void Score_NaNBaseScore_ReturnsNaNUnchanged()
+    {
+        var facts = new LadderFacts
+        {
+            BaseScore = float.NaN,
+            Move = LadderMove.Attack,
+            FortId = "std_p1",
+            ViewerId = "home",
+        };
+
+        Assert.IsTrue(float.IsNaN(_sut.Score(in facts)));
+    }
+
+    [DataTestMethod]
+    [DataRow(0f)]
+    [DataRow(-2f)]
+    [DataRow(float.NaN)]
+    [DataRow(float.PositiveInfinity)]
+    [DataRow(float.NegativeInfinity)]
+    public void Score_InvalidGeography_CountsAsOne(float badGeography)
+    {
+        var facts = new LadderFacts
+        {
+            BaseScore = 10f,
+            Move = LadderMove.Attack,
+            FortId = "std_p1",
+            ViewerId = "home",
+            Geography = badGeography,
+        };
+
+        Assert.AreEqual(11.25f, _sut.Score(in facts), Tol);
+    }
+
+    [TestMethod]
+    public void Score_RetakeWithCoveredFlag_KeepsTierAndDoesNotDamp()
+    {
+        var facts = new LadderFacts
+        {
+            BaseScore = 10f,
+            Move = LadderMove.Retake,
+            FortId = "crown_p1",
+            ViewerId = "home",
+            IsCovered = true,
+        };
+
+        Assert.AreEqual(50f, _sut.Score(in facts), Tol);
+    }
+
+    [TestMethod]
+    public void Score_HugeFiniteBaseScore_ClampsToFiniteFloatMax()
+    {
+        var facts = new LadderFacts
+        {
+            BaseScore = float.MaxValue,
+            Move = LadderMove.Defend,
+            FortId = "crown_p1",
+            ViewerId = "home",
+            ExposureInTownGaps = 0f,
+        };
+
+        float result = _sut.Score(in facts);
+
+        Assert.IsFalse(float.IsNaN(result));
+        Assert.IsFalse(float.IsInfinity(result));
+        Assert.IsTrue(result > 0f);
+    }
+}

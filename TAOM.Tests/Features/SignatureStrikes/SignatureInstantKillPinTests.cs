@@ -104,4 +104,18 @@ public class SignatureInstantKillPinTests
         Assert.IsFalse(hit.Contains("TryKill"), "OnMeleeHit only enqueues");
         Assert.IsFalse(RepoPaths.ReadSource(Runner, stripComments: true).Contains("MBRandom"), "the runner never rolls itself");
     }
+
+    [TestMethod]
+    public void OnMeleeHit_LogsHitByOnlyAfterEffectHasValue()
+    {
+        var logic = RepoPaths.ReadSource(Logic, stripComments: true);
+        var start = At(logic, "public override void OnMeleeHit(");
+        var end = logic.IndexOf("public override", start + 10, StringComparison.Ordinal);
+        var hit = end > start ? logic.Substring(start, end - start) : logic.Substring(start);
+
+        Assert.IsTrue(
+            At(hit, "if (!effect.HasValue)") < At(hit, "_logger.LogInfo($\"[SignatureStrikes] hit by "),
+            "OnMeleeHit must return before formatting or writing the hit-by line when effect has no value");
+        Assert.IsFalse(hit.Contains("no effect"), "no-effect hits are no longer logged");
+    }
 }

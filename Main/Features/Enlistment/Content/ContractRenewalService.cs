@@ -17,6 +17,7 @@ public sealed class ContractRenewalService
     private readonly IServiceRewardService _rewards;
     private readonly IDischargeService _discharge;
     private readonly ICoopSessionProvider _coop;
+    private readonly IDedicatedServerProvider _dedicated;
     private readonly ICommanderLordAdapter _commander;
     private readonly IEncounterAdapter _encounter;
     private readonly IInquiryAdapter _inquiry;
@@ -38,6 +39,7 @@ public sealed class ContractRenewalService
         IServiceRewardService rewards,
         IDischargeService discharge,
         ICoopSessionProvider coop,
+        IDedicatedServerProvider dedicated,
         ICommanderLordAdapter commander,
         IEncounterAdapter encounter,
         IInquiryAdapter inquiry,
@@ -50,6 +52,7 @@ public sealed class ContractRenewalService
         _rewards = rewards;
         _discharge = discharge;
         _coop = coop;
+        _dedicated = dedicated;
         _commander = commander;
         _encounter = encounter;
         _inquiry = inquiry;
@@ -62,7 +65,7 @@ public sealed class ContractRenewalService
     /// </summary>
     public bool OfferIfDue(double nowDays)
     {
-        if (!_coop.IsAuthority)
+        if (!_coop.IsAuthority || _dedicated.IsDedicatedServer)
             return false;
         var record = _store.Record;
         if (string.IsNullOrEmpty(record.CommanderHeroId)

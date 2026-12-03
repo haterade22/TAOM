@@ -1,0 +1,21 @@
+# Each triangle added to a border tile made the engine scan the whole mesh again, so one tile took up to 128 ms of one frame
+# (#1702, fixed in 8adbc5d7c). Run of 2026-12-02: the lens before the refresh and the lens after it both found it, so this
+# case guards against a loss. It needs the native decompiler (claude.read_commands).
+
+lens = "3-efficiency.md"
+commit = "ea1c543a3"
+files = [
+    "Main/Features/RealmBorders/**",
+    "Main/Adapters/BorderRenderAdapter.cs",
+    "Main/Adapters/IBorderRenderAdapter.cs",
+    "Client/Features/RealmBorders/**",
+    "Client/Adapters/RealmBordersMapViewAdapter.cs",
+    "docs/features/realm-borders.md",
+]
+scope = """A review of the whole feature as it stands, not of a diff: treat all of its code as changed code. The feature draws realm \
+borders, fills and names on the campaign map and redraws them when a fief changes hands."""
+expect = ['''quadratic|square of|rescan|recompute\w*[^.\n]{0,80}(every|each|whole|per)|(after|only after|between) (a |one )?whole tile|one tile[^.\n]{0,60}(whole|single|one) ''', 'BorderRenderAdapter|RealmBorderService']
+redact = [
+    "`Mesh.AddTriangleWithVertexColors` closes the whole mesh after each triangle",
+    "every tile after one fief changed",
+]

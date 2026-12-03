@@ -290,14 +290,14 @@ VILLAGES = [
     Village("castle_village_AND4_2", "Cinderdell", "castle_AND4", "lumberjack", "angaladh", "sturgia_village_j", hearth="300", after="castle_AND4"),
     Village("castle_village_AND4_3", "Hallfold", "castle_AND4", "sheep_farm", "angaladh", "sturgia_village_l", hearth="300", after="castle_AND4"),
     # Dorwinion (#1062; Mike placed the entities 2026-10-29): 23 villages of vineyards, presses, cellars and river
-    # landings in Northman and Westron. Types are those Dale's villages use; hearth 350 (middling, as Ered Luin);
+    # landings in Northman and Westron. Types are those Dale's villages use, and two vineyards (#1688); hearth 350 (middling, as Ered Luin);
     # the sturgia village scenes in rotation, sturgia_village_f (54 uses) left out.
     Village("village_DO1_1", "Redwater Landing", "town_DO1", "fisherman", "dorwinion", "sturgia_village_k", hearth="350", after="town_DO1"),
     Village("village_DO1_2", "Sunbank", "town_DO1", "wheat_farm", "dorwinion", "sturgia_village_a", hearth="350", after="town_DO1"),
     Village("village_DO1_3", "Cellarbrook", "town_DO1", "cattle_farm", "dorwinion", "sturgia_village_b", hearth="350", after="town_DO1"),
     Village("village_DO1_4", "Pressmead", "town_DO1", "sheep_farm", "dorwinion", "sturgia_village_c", hearth="350", after="town_DO1"),
     Village("village_DO2_1", "Amberslope", "town_DO2", "wheat_farm", "dorwinion", "sturgia_village_d", hearth="350", after="town_DO2"),
-    Village("village_DO2_2", "Vintnersted", "town_DO2", "flax_plant", "dorwinion", "sturgia_village_e", hearth="350", after="town_DO2"),
+    Village("village_DO2_2", "Vintnersted", "town_DO2", "vineyard", "dorwinion", "sturgia_village_e", hearth="350", after="town_DO2"),
     Village("village_DO2_3", "Reedquay", "town_DO2", "fisherman", "dorwinion", "sturgia_village_g", hearth="350", after="town_DO2"),
     Village("village_DO2_4", "Terracefold", "town_DO2", "cattle_farm", "dorwinion", "sturgia_village_h", hearth="350", after="town_DO2"),
     Village("village_DO3_1", "Seagate Strand", "town_DO3", "fisherman", "dorwinion", "sturgia_village_j", hearth="350", after="town_DO3"),
@@ -314,7 +314,7 @@ VILLAGES = [
     Village("castle_village_DO3_2", "Marchcellar", "castle_DO3", "cattle_farm", "dorwinion", "sturgia_village_l", hearth="350", after="castle_DO3"),
     Village("castle_village_DO4_1", "Sunwall Terrace", "castle_DO4", "wheat_farm", "dorwinion", "sturgia_village_k", hearth="350", after="castle_DO4"),
     Village("castle_village_DO4_2", "Gullhythe", "castle_DO4", "fisherman", "dorwinion", "sturgia_village_a", hearth="350", after="castle_DO4"),
-    Village("castle_village_DO4_3", "Winelees", "castle_DO4", "flax_plant", "dorwinion", "sturgia_village_b", hearth="350", after="castle_DO4"),
+    Village("castle_village_DO4_3", "Winelees", "castle_DO4", "vineyard", "dorwinion", "sturgia_village_b", hearth="350", after="castle_DO4"),
     # South Rhovanion (#1062): 25 villages of horse farms, meadows, fords and barrows. Types are those Rohan's
     # villages use; hearth 350; the least used vlandia village scenes in rotation (d, h, l, n, b, c, e, f, j).
     Village("village_SRH1_1", "Studfold", "town_SRH1", "vlandian_horse_ranch", "southrhovanion", "vlandia_village_d", hearth="350", after="town_SRH1"),

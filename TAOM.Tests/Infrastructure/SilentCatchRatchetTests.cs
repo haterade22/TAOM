@@ -177,7 +177,7 @@ public class SilentCatchRatchetTests
         var selected = Tree.Value.Selected;
         Assert.IsTrue(selected.Contains("Main/Features/HeroRace/Hooks/CharacterSpawner_InitWithCharacter_Patch.cs"),
             "a Hooks file must be scanned");
-        Assert.IsTrue(selected.Contains("Main/Features/TroopWeight/Diagnostics/TroopRoster_SetElementNumber_Patch.cs"),
+        Assert.IsTrue(selected.Contains("Main/Features/CrashReport/DevTriggers/CrashReportApplicationTickTrigger.cs"),
             "a [HarmonyPatch] class outside Hooks must be scanned");
         Assert.IsFalse(selected.Contains("Main/Features/CompanionTactics/FormationPresets/OOBOverlayService.cs"),
             "a service outside Hooks is not a patch file");

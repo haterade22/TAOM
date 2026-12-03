@@ -1,0 +1,155 @@
+using TAOM.Core.Logging;
+using TaleWorlds.CampaignSystem;
+using TaleWorlds.CampaignSystem.Party;
+using TaleWorlds.CampaignSystem.Settlements;
+
+namespace TAOM.Features.ArmyTargeting.Ladder;
+
+public delegate float VanillaTargetScore(
+    Settlement targetSettlement, Army.ArmyTypes missionType, MobileParty mobileParty, float ourStrength);
+
+/// <summary>Asks the engine for its target score with the strength the ladder allows, then puts the ladder's value on it.</summary>
+public interface ITargetScorer
+{
+    float Score(VanillaTargetScore vanilla, Settlement target, Army.ArmyTypes missionType, MobileParty party, float ourStrength);
+
+    float SiegeTravelTerm(Settlement target, MobileParty party);
+}
+
+public sealed class TargetScorer : ITargetScorer
+{
+    internal const string SiegeId = "taom.army-targeting.ladder-siege";
+    internal const string ReliefId = "taom.army-targeting.ladder-relief";
+    private static readonly OutcomeCounter Sieges = Outcomes.Counter(SiegeId);
+    private static readonly OutcomeCounter Reliefs = Outcomes.Counter(ReliefId);
+
+    private readonly TargetLadderService _ladder;
+    private readonly IArmyTargetingService _service;
+    private readonly IArmyTargetingSettingsProvider _settings;
+    private readonly ITargetScoreContextFactory _contexts;
+    private readonly ISiegeSituation _sieges;
+    private readonly IFortStanding _forts;
+
+    public TargetScorer(
+        TargetLadderService ladder,
+        IArmyTargetingService service,
+        IArmyTargetingSettingsProvider settings,
+        ITargetScoreContextFactory contexts,
+        ISiegeSituation sieges,
+        IFortStanding forts)
+    {
+        _ladder = ladder;
+        _service = service;
+        _settings = settings;
+        _contexts = contexts;
+        _sieges = sieges;
+        _forts = forts;
+    }
+
+    private bool IsLadderOn => _settings.EnableArmyStrategicIntelligence && _ladder.Enabled;
+
+    public float Score(VanillaTargetScore vanilla, Settlement target, Army.ArmyTypes missionType, MobileParty party, float ourStrength)
+    {
+        if (!IsLadderOn)
+            return ScoreWithoutLadder(vanilla, target, missionType, party, ourStrength);
+
+        switch (missionType)
+        {
+            case Army.ArmyTypes.Besieger:
+                return ScoreSiege(vanilla, target, missionType, party, ourStrength);
+            case Army.ArmyTypes.Defender when _sieges.IsUnderHostileSiege(target, party.MapFaction):
+                return ScoreRelief(vanilla, target, missionType, party, ourStrength);
+            case Army.ArmyTypes.Defender:
+                return ScoreWithoutLadder(vanilla, target, missionType, party, ourStrength)
+                    * (target.IsVillage ? _ladder.VillageDefence : _ladder.OverallScale);
+            default:
+                return ScoreWithoutLadder(vanilla, target, missionType, party, ourStrength);
+        }
+    }
+
+    public float SiegeTravelTerm(Settlement target, MobileParty party) =>
+        IsLadderOn ? _ladder.TravelTerm(_sieges.TravelDays(party, target)) : 1f;
+
+    private float ScoreWithoutLadder(
+        VanillaTargetScore vanilla, Settlement target, Army.ArmyTypes missionType, MobileParty party, float ourStrength)
+    {
+        float baseScore = vanilla(target, missionType, party, _contexts.StrengthForVanilla(missionType, party, ourStrength));
+        if (!(baseScore > 0f))
+            return baseScore;
+
+        return _service.ApplyTargetScoreModifiers(_contexts.Create(target, missionType, party, ourStrength, baseScore));
+    }
+
+    private float ScoreSiege(
+        VanillaTargetScore vanilla, Settlement target, Army.ArmyTypes missionType, MobileParty party, float ourStrength)
+    {
+        string? attackerId = party.MapFaction?.StringId;
+        var move = _ladder.BesiegeMove(attackerId, target.StringId);
+        float aggression = _service.GetStrengthMultiplier(attackerId);
+
+        float attempt = 0f;
+        if (_ladder.HasAggressionAttempt(move, aggression))
+        {
+            attempt = vanilla(target, missionType, party, ourStrength * aggression);
+            if (!(attempt > 0f))
+                return attempt;
+        }
+
+        float baseScore = vanilla(target, missionType, party, _ladder.BesiegerStrength(move, ourStrength, aggression));
+        bool isAttempt = attempt > 0f && !(baseScore > 0f);
+        if (isAttempt)
+            baseScore = attempt;
+        if (!(baseScore > 0f))
+            return baseScore;
+
+        bool isRetake = move == LadderMove.Retake;
+        var viewer = isRetake ? party.MapFaction : target.MapFaction;
+        float score = _ladder.Score(new LadderFacts
+        {
+            BaseScore = baseScore,
+            Move = move,
+            IsCastle = target.IsCastle,
+            FortId = target.StringId,
+            ViewerId = viewer?.StringId,
+            IsLastFort = isRetake && _forts.IsLastFort(target, viewer),
+            Geography = _forts.Geography(target, party.MapFaction!),
+            ExposureInTownGaps = _forts.ExposureInTownGaps(target, viewer),
+            IsRunningSiege = party.TargetSettlement == target && party.SiegeEvent?.BesiegedSettlement == target,
+            IsAggressionAttempt = isAttempt,
+        });
+        Sieges.Pass();
+        return _service.ApplyTargetScoreModifiers(_contexts.Create(target, missionType, party, ourStrength, score));
+    }
+
+    private float ScoreRelief(
+        VanillaTargetScore vanilla, Settlement target, Army.ArmyTypes missionType, MobileParty party, float ourStrength)
+    {
+        float besiegers = _sieges.BesiegerStrength(target);
+        float friends = _sieges.ReliefOnTheWay(target, party, besiegers, out bool isCovered);
+        float strength = _ladder.DefenderStrength(ourStrength, friends, besiegers);
+        if (!(strength > 0f))
+            return 0f;
+
+        float baseScore = vanilla(target, missionType, party, strength);
+        if (!(baseScore > 0f))
+            return baseScore;
+
+        var holder = party.MapFaction!;
+        float score = _ladder.Score(new LadderFacts
+        {
+            BaseScore = baseScore,
+            Move = LadderMove.Defend,
+            IsCastle = target.IsCastle,
+            FortId = target.StringId,
+            ViewerId = holder.StringId,
+            IsLastFort = _forts.IsLastFort(target, holder),
+            Geography = _forts.Geography(target, holder),
+            ExposureInTownGaps = _forts.ExposureInTownGaps(target, holder),
+            IsCovered = isCovered,
+        });
+        Reliefs.Pass();
+        var context = _contexts.Create(target, missionType, party, ourStrength, score);
+        context.HasLadderScore = true;
+        return _service.ApplyTargetScoreModifiers(context);
+    }
+}

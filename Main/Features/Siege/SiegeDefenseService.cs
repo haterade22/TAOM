@@ -20,6 +20,7 @@ public class SiegeDefenseService : ISiegeDefenseService
     private readonly IModLogger _logger;
     private readonly SiegeDefenseConfig _config;
     private readonly ICoopSessionProvider _coopSession;
+    private readonly IDedicatedServerProvider _dedicated;
     private readonly ITextLocalizerAdapter _text;
     private readonly Dictionary<string, ActiveSiegeDefenseEvent> _activeEvents = new Dictionary<string, ActiveSiegeDefenseEvent>();
 
@@ -36,9 +37,11 @@ public class SiegeDefenseService : ISiegeDefenseService
         IPlayerContextAdapter playerContext,
         IModLogger logger,
         ICoopSessionProvider coopSession,
+        IDedicatedServerProvider dedicated,
         ITextLocalizerAdapter text)
     {
         _coopSession = coopSession;
+        _dedicated = dedicated;
         _text = text;
         _settings = settings;
         _playerContext = playerContext;
@@ -136,6 +139,9 @@ public class SiegeDefenseService : ISiegeDefenseService
 
         _activeEvents[siege.SettlementId] = evt;
         _logger.LogInfo($"[SiegeDefense] Tracked siege at {siege.SettlementId} — deadline in {_settings.SiegeDefenseResponseDays} days");
+
+        if (_dedicated.IsDedicatedServer)
+            return;
 
         try
         {

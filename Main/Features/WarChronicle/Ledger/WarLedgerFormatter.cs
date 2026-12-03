@@ -20,7 +20,7 @@ namespace TAOM.Features.WarChronicle.Ledger;
 /// </summary>
 internal static class WarLedgerFormatter
 {
-    private const string Head = "[WarLedger] v=1";
+    internal const string Head = "[WarLedger] v=1";
     private const string Unknown = "unknown";
 
     internal static string Kingdom(

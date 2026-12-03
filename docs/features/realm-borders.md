@@ -128,7 +128,7 @@ is not a border; the rest are joined into the longest lines they form, simplifie
 at 0.9 of a cell), smoothed with four Chaikin passes, resampled every 1.2 map units, painted into
 quads and binned into 128-unit map tiles with a content hash each. The realm names are placed again
 only when an owner changed. Back on the game thread, a tile whose hash is unchanged is not rebuilt,
-and uploads stop after 4 ms each frame. A repaint that was overtaken (the drawing was cleared while
+and no new tile starts after 4 ms of uploads in a frame. A repaint that was overtaken (the drawing was cleared while
 it ran) is dropped and painted again.
 
 | Look | When | Drawn as |
@@ -157,7 +157,8 @@ learned from Kingdom Borders ([provenance](../reference/provenance-register.md))
 `taom.realm_borders_material` tries another. Vertex heights come from the terrain directly (`Scene.GetTerrainHeight`, the heightfield vanilla drapes its hover
 outline on; over water it is the bed), one query per distinct vertex, kept across repaints on the same map scene (up to 300,000) and
 let go when the map screen closes. The first build used `MapScene.GetHeightAtPoint`, a physics query,
-and one tile took 286 ms to build in the first look session. The engine blend mode is the material's own
+and one tile took 286 ms to build in the first look session. A tile is built in parts of 64 quads that the engine joins in order into
+one mesh (`Mesh.AddMesh`), because its triangle call works through the whole mesh again each time (#1702, see Performance). The engine blend mode is the material's own
 unless MCM's "Border Blend Mode" or `taom.realm_borders_blend` picks another; the first look showed
 glowing lines with no dark ink: `vertex_color_mat` blends with `AddAlpha`, which adds its colour onto
 the map (logged as "its own blend AddAlpha"). `Modulate` is normal alpha blending; `Factor` turns
@@ -445,15 +446,22 @@ its best colour again in every campaign.
 - **Once per map:** one navmesh query per grid cell (at most 262,144), at most 3 ms of them a frame,
   then the flood and tracing on a worker.
 - **Per change:** a snapshot on the game thread (one realm lookup per fief, one relation or side per
-  realm), then, when something on screen changes, the repaint on the worker and at most 4 ms of tile
-  uploads a frame.
+  realm), then, when something on screen changes, the repaint on the worker and tile uploads, of which none
+  starts after 4 ms in a frame.
+- **One tile (#1702).** `Mesh.AddTriangleWithVertexColors` opens and closes the mesh's edit data for each triangle and
+  works out the bounding box of the whole mesh again, so one long mesh costs the square of its size. Measured in the game
+  on 2026-12-02 on TAOM_Map (107 tiles, 52,670 quads, the largest 1,665): 128 ms for the slowest tile and 1,984 ms for
+  all as one mesh each, 8.7 ms and 252 ms in parts of 64. The joined mesh had the same number of corners and
+  faces, the same corner colours and the same bounding box as the mesh in one part, in all 107 tiles; that it keeps the
+  texture coordinates and the order of the faces is read from the engine's merge function.
 - **Per frame otherwise:** a settings comparison, the fade value quantized to 1/50 and pushed to the
   meshes only when it changes, the names projected onto the screen, and the behavior's check that its
   map view is attached. The parchment map adds its own quantized fade, pushed only when it changes.
 - **The parchment map, once per map scene:** 64 entities, each a mesh of 256 quads and its copy for the
   ink, built on the game thread in one frame the first time the camera reaches 0.8 of its furthest zoom,
   plus the picture's load the first time in a process. The look session measured 203 to 599 ms for the
-  one-layer build; the two-layer build is untimed, and the log line gives the time.
+  one-layer build; the two-layer build is untimed, and the log line gives the time. Since #1702 its meshes are built
+  in parts of 64 quads too.
 - **Measured offline** by the review's harness (2026-09-30), running this C# on TAOM_Map's heightmap
   standing in for the navmesh: a repaint takes about 37 ms (63 ms the first time in a process) with the
   Debug build TAOM ships, now off the game thread; the partition and trace take about 50 ms on the
@@ -527,6 +535,8 @@ boxes below are still owed.
   30 to 42 (#1380).
 - 2026-11-18: a village or castle overrun by a stronger neighbour's flood keeps its own cell and the cells nearer
   to it (#1444, ported from Silas He's fix package).
+- 2026-12-02: a map tile is built in small parts (#1702). The map no longer stops for 25 to 107 ms when a fief changes
+  hands, and the first drawing takes 0.25 s of work, not 2 s.
 
 ## GitHub Issue
 

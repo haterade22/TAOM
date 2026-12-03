@@ -238,6 +238,19 @@ public class LostFootingWiringTests
     }
 
     [TestMethod]
+    public void Adapter_DestinationAndFormationReads_HappenOnlyInWaterMode()
+    {
+        var src = RepoPaths.ReadSource(AdapterPath, stripComments: true);
+
+        var water = Regex.Match(src, @"if \(probe\.InWaterMode\)\s*\{(?<body>.*?)\n            \}", RegexOptions.Singleline);
+        Assert.IsTrue(water.Success, "GetAIMoveDestination and GetOrderPositionOfUnit must be gated on probe.InWaterMode");
+        StringAssert.Contains(water.Groups["body"].Value, "GetAIMoveDestination()");
+        StringAssert.Contains(water.Groups["body"].Value, "GetOrderPositionOfUnit(");
+        Assert.IsFalse(water.Groups["body"].Value.Contains("GetWaterLevelAtPosition("),
+            "WaterLevelHere is still read on land for LandBelowWater and OffMesh census sample depth");
+    }
+
+    [TestMethod]
     public void Adapter_ReadsTheUnreachableFlag()
     {
         var src = RepoPaths.ReadSource(AdapterPath, stripComments: true);
