@@ -354,6 +354,27 @@ The two lowered caps are the sizes this pass reached plus about 5% (entry docs 1
 unscoped rules 15,220 B to 15,184 B). The cap for one path rule and the AGENTS.md cap in
 `tools/reviewctl.py` stay, because the largest file plus 5% is over each.
 
+### Amendment (2026-12-02): a tier for techniques (ADR-016)
+
+The maintainer accepted [ADR-016](./016-technique-library-and-procedure-database.md). It adds the home that this
+ADR lacked: a way of doing a kind of work well, where no single area rule reaches every file it applies to.
+
+- **The tiers table gains one row:**
+
+  | Tier | Fires | Home | Holds |
+  |---|---|---|---|
+  | Technique | a Read, Edit or Write of a file that matches an entry's globs, in any checkout or outside the repository; a spawn brief; `tools/knowledge.py for` | `docs/knowledge/techniques/` | a way of doing a kind of work well that no single area rule reaches: its reason, its evidence, how it acts today |
+
+- **"Where new knowledge goes" gains one route, after item 5.** A way of doing a kind of work well, where no single
+  area rule reaches every file it applies to: an entry in `docs/knowledge/techniques/`. Its checkable part goes to
+  item 1, and the entry names what enforces it. The copy of the list in CLAUDE.md is an always-loaded file and
+  changes only on the maintainer's word.
+- **A lesson can also be promoted to a knowledge entry.** Item 7 and the Lessons ownership rule name a rule or a
+  skill as the place of a promoted lesson. A knowledge entry is now a third place.
+- **The Hooks ownership rule: a second on-demand carrier.** `point-knowledge.sh` stands beside the path rules. This
+  ADR rejected nested CLAUDE.md files as a second channel. The hook is taken because a path rule reaches a worktree
+  only through a second read, and never reaches a file outside the repository.
+
 ---
 
 <!-- backlinks-start auto-generated; edit lint_docs.py / build_backlinks.py to change -->

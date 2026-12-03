@@ -6,9 +6,9 @@ The knowledge store holds the techniques of this project: ways of doing a kind o
 it is better and a plain statement of whether it acts on the next piece of work or is only written down. One tool,
 `tools/knowledge.py`, checks the store and answers questions about it, and it computes the list of the repository's
 procedures from the files that hold them. A hook puts the entries that match a file in front of whoever opens that
-file; it is in the repository and is not registered yet. The `/teardown` skill is the procedure that fills the
+file; it is registered since 2026-12-02. The `/teardown` skill is the procedure that fills the
 store from a result that beat ours. The decision behind it is
-[ADR-016](../adrs/016-technique-library-and-procedure-database.md), which is proposed and waits for the maintainer.
+[ADR-016](../adrs/016-technique-library-and-procedure-database.md), accepted on 2026-12-02.
 
 ## Why This Exists
 
@@ -154,11 +154,11 @@ the hook the build is bounded at 3 s, 4 s with the kill grace. The search for a
 Python that works can take up to 4 s before the build starts. The registration below is 30 s, the least that
 `tools/test_hooks.sh` 2a allows.
 
-### Switching the hook on
+### The registration
 
-The hook is in the repository and is registered nowhere. A gate blocks edits to `.claude/settings.json`, and a
-registration is the maintainer's step. He adds this entry twice, beside the `point-worktree-rules.sh` entries:
-once in the `PostToolUse` group whose matcher is `Read|Edit|Write`, and once in `SessionStart`.
+On the maintainer's word of 2026-12-02 this entry stands twice in `.claude/settings.json`, beside the
+`point-worktree-rules.sh` entries: once in the `PostToolUse` group whose matcher is `Read|Edit|Write`, and once in
+`SessionStart`. To switch the hook off, remove both.
 
 ```json
 {
@@ -168,8 +168,20 @@ once in the `PostToolUse` group whose matcher is `Read|Edit|Write`, and once in 
 }
 ```
 
-Until then the store is reached through `brief`, `for` and `find`, and through the check. A session reads its hooks
-from the checkout it started in, so the proof of the hook in a running session is owed after the merge.
+A session reads its hooks from the checkout it started in, so a worktree whose branch is older than the registration
+runs without the hook. There the store is reached through `brief`, `for` and `find`, and through the check.
+
+Proved live on 2026-12-02 on Claude Code 2.1.334, in two headless sessions that started in a worktree with the
+registration. Each reader got its note beside the tool result, in its own transcript: the session for a file of its
+own checkout, for a file of another checkout and for the live `TAOM_Map` `settlements.xml`; a subagent for a file the
+session had already been told about; and a `deep-reviewer`, who got the questions. A second read of the same file was
+silent. The first call took 669 and 965 ms, because it builds the index, and the later ones 161 to 237 ms. A
+call with no match took 141 ms in the shell, the mean of ten, against 94 ms for `point-worktree-rules.sh`, which runs
+at the same time. The reset after a compaction has tests and no live proof yet.
+
+How often it speaks: the globs of the 35 entries, run over the transcripts from 2026-12-01 to 2026-12-02, match 8 of
+6,699 Read, Edit and Write calls. Most entries are about one asset job, and that work runs through Bash, which the
+hook does not see.
 
 ## How the store stays true
 
@@ -230,10 +242,10 @@ file from reference text. An entry with `see` is the way to bring one of them in
 | `docs/knowledge/teardowns/*.md` | The measured record behind the entries of one teardown |
 | `docs/knowledge/README.md` | The short form of this doc, beside the entries |
 | `tools/knowledge.py` | `check`, `for`, `find`, `show`, `brief`, `debt`, `procedures`, `index` |
-| `.claude/hooks/point-knowledge.sh` | The hook that prints matching entries (not registered yet) |
+| `.claude/hooks/point-knowledge.sh` | The hook that prints matching entries |
 | `.claude/skills/teardown/SKILL.md` | The steps that take a better result apart and write its record and entries |
 | `.githooks/pre-commit` | Runs `check --staged` |
-| `docs/adrs/016-technique-library-and-procedure-database.md` | The decision, proposed |
+| `docs/adrs/016-technique-library-and-procedure-database.md` | The decision |
 
 ## Tests
 
@@ -255,8 +267,8 @@ there, as four older hook test modules do.
 ## How to verify in game
 
 Not applicable: this is tooling for the people and AI sessions that work on the repository, and it changes nothing
-the game loads. `python tools/knowledge.py check` is its own verification. The proof of the hook in a running
-session is owed after the merge and the registration.
+the game loads. `python tools/knowledge.py check` is its own verification. The live proof of the hook is under
+"The registration".
 
 ## How to add a technique
 
@@ -330,6 +342,8 @@ rows. `python tools/knowledge.py procedures` prints the whole computed list.
 
 - 2026-11-26: the store, the tool, the hook, the pre-commit check, 21 seed entries and the `/teardown` skill
   (#1613). ADR-016 proposed.
+- 2026-12-02: the hook is registered and proved live, and ADR-016 is accepted with its amendments of ADR-011 and
+  ADR-010.
 
 ## GitHub Issue
 
