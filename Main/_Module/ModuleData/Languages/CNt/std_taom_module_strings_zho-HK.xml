@@ -10694,6 +10694,7 @@
     <string id="taom_garrison_rank_crown" text="Crown of the realm" />
     <string id="taom_garrison_wage_relief" text="Garrison quarters" />
     <string id="taom_garrison_recruits" text="Local levy" />
+    <string id="taom_troop_tier_unique" text="Unique" />
   </strings>
 
 </base>

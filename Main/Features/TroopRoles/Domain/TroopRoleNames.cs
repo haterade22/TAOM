@@ -76,6 +76,7 @@ public static class TroopRoleNames
         ["uncommon"] = TroopRoleTier.Uncommon,
         ["rare"] = TroopRoleTier.Rare,
         ["legendary"] = TroopRoleTier.Legendary,
+        ["unique"] = TroopRoleTier.Unique,
     };
 
     /// <summary>A tier's name in the data (#1670). <see cref="TroopRoleTier.None"/> has none: a culture names only the roles it has made its own.</summary>

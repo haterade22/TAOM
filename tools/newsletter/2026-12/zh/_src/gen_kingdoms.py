@@ -44,7 +44,8 @@ PAGES = [
     ]),
 ]
 
-TIERS = [("legendary", "传奇", "×1.5"), ("rare", "稀有", "×1.3"), ("uncommon", "优秀", "×1.15")]
+TIERS = [("unique", "独特", "×1.75"), ("legendary", "传奇", "×1.5"), ("rare", "稀有", "×1.3"), ("uncommon", "优秀", "×1.15")]
+TIER_KEYS = {key for key, _, _ in TIERS}
 
 CSS = """
 #card { width: 1200px; }
@@ -62,16 +63,20 @@ CSS = """
 .row .t { flex: none; width: 112px; font-family: 'Cinzel', 'Noto Serif SC', serif; font-size: 18px; letter-spacing: 1px; padding-top: 4px; text-transform: uppercase; }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .chip { font-size: 21px; line-height: 1; padding: 6px 10px 7px; border-radius: 4px; border: 1px solid; background: rgba(0,0,0,.35); }
+.unique { color: #ff8a80; border-color: #a63228; }
 .legendary { color: #ffb25c; border-color: #b8641d; }
 .rare { color: #d3b0ff; border-color: #7f56b8; }
 .uncommon { color: #9fe39b; border-color: #3f8a3c; }
-.legendary.dot { background: #ff8000; } .rare.dot { background: #c28bff; } .uncommon.dot { background: #6fd66a; }
+.unique.dot { background: #e5483b; } .legendary.dot { background: #ff8000; } .rare.dot { background: #c28bff; } .uncommon.dot { background: #6fd66a; }
 .none { color: var(--cream-dim); font-style: italic; font-size: 21px; padding-top: 4px; }
 """
 
 
 def card(cid, name, alt):
     spec = cultures[cid]["specialties"]
+    unknown = [f"{r}={t}" for r, t in spec.items() if not r.startswith("_") and t not in TIER_KEYS]
+    if unknown:
+        sys.exit(f"unknown tier in {cid}.specialties: {', '.join(unknown)}")
     rows = []
     for key, label, _ in TIERS:
         roles = [ROLE[r] for r in ORDER if spec.get(r) == key]
@@ -99,7 +104,7 @@ for stem, title, groups in PAGES:
 <h1>{title}</h1>
 <div class="sub">每个王国都以自己的士兵闻名。特长兵种会让该定位的加成更强。</div>
 <div class="rule"></div>
-<div class="legend"><span><i class="dot legendary"></i>传奇：加成 ×1.5</span><span><i class="dot rare"></i>稀有：×1.3</span><span><i class="dot uncommon"></i>优秀：×1.15</span></div>
+<div class="legend"><span><i class="dot unique"></i>独特：加成 ×1.75</span><span><i class="dot legendary"></i>传奇：×1.5</span><span><i class="dot rare"></i>稀有：×1.3</span><span><i class="dot uncommon"></i>优秀：×1.15</span></div>
 {''.join(body)}
 {foot}
 <div class="foot">品级颜色 · 所有数值均为起始值</div>

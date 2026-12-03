@@ -18,7 +18,9 @@ namespace TAOM.Features.TroopRoles;
 /// scale. The conditions are an input, so the answer is pure; with <see cref="MissionConditions.Neutral"/> (outside a mission) no
 /// conditional entry matches, and the answer is the role a troop has unconditionally. A troop on the assassins list (#1670 slice 2) has the assassins row
 /// added to his role's traits, times the tier factor his culture's specialties give the mark (one when they name none; never the culture's scale), so the
-/// override still replaces it; his role does not change. The assassins ranged row is added the same way only when his function shoots (review L7-1).
+/// override still replaces it; his role does not change. The assassins ranged row is added the same way only when his function shoots (review L7-1). A troop of the <c>uniqueTroops</c> block (#1716) takes the
+/// Unique tier for his function and his mark, which is at least the tier his culture gives either; his weight keeps the culture's. The block is one set of ids, asked once
+/// for each resolve, and the profile cache resolves a character once, so a battle pays no string work for it for each agent.
 /// </summary>
 public class TroopRoleResolver
 {
@@ -105,15 +107,17 @@ public class TroopRoleResolver
             return TroopRoleProfile.None;
 
         var specialties = SpecialtiesOf(config, cultureId);
-        var roleTraits = role == null ? new TraitSet() : RoleTraits(config, role.Weight, role.Function, cultureId, specialties, role.Variants);
+        var unique = role != null && config.UniqueTroopIds.Contains(troopId!);
+        var roleTraits = role == null ? new TraitSet() : RoleTraits(config, role.Weight, role.Function, cultureId, specialties, role.Variants, unique);
+        var markTier = !assassin ? TroopRoleTier.None : unique ? TroopRoleTier.Unique : specialties.Assassin;
         if (assassin)
-            roleTraits = AddMark(config, roleTraits, role?.Function, TierFactor(config, specialties.Assassin));
+            roleTraits = AddMark(config, roleTraits, role?.Function, TierFactor(config, markTier));
         var scope = new Scope(role?.Weight, role?.Function, cultureId, raceId);
         var traits = Compose(config, maps, roleTraits, race, scope, overrides, in conditions);
         return role == null
-            ? new TroopRoleProfile(false, TroopRoleWeight.Medium, TroopRoleFunction.Line, traits, sway, banner, isAssassin: assassin)
-            : new TroopRoleProfile(true, role.Weight, role.Function, traits, sway, banner, TierOf(specialties.Functions, role.Function), TierOf(specialties.Weights, role.Weight),
-                assassin);
+            ? new TroopRoleProfile(false, TroopRoleWeight.Medium, TroopRoleFunction.Line, traits, sway, banner, isAssassin: assassin, assassinTier: markTier)
+            : new TroopRoleProfile(true, role.Weight, role.Function, traits, sway, banner, unique ? TroopRoleTier.Unique : TierOf(specialties.Functions, role.Function),
+                TierOf(specialties.Weights, role.Weight), assassin, markTier);
     }
 
     /// <summary>
@@ -131,6 +135,21 @@ public class TroopRoleResolver
                 if (row.When.Dynamic is { ShieldWall: true })
                     percent += row.Traits.Resist?.MissilePercent ?? 0f;
         return percent;
+    }
+
+    /// <summary>
+    /// The troops the <c>uniqueTroops</c> block lists for a culture (#1716), in file order, each with the function its generated row gives it; an id with no row is left out.
+    /// Empty for a null culture and a culture with none. The kingdom pages read it beside <see cref="SpecialtiesOf(string?)"/>, so a page lists what the battle scales.
+    /// </summary>
+    public IReadOnlyList<UniqueTroopRef> UniqueTroopsOf(string? cultureId)
+    {
+        var config = _configProvider.GetConfig();
+        var found = new List<UniqueTroopRef>();
+        if (cultureId != null && config.UniqueTroops.TryGetValue(cultureId, out var ids))
+            foreach (var id in ids)
+                if (config.Troops.TryGetValue(id, out var row))
+                    found.Add(new UniqueTroopRef(id, row.Function));
+        return found;
     }
 
     private static SpecialtyRow SpecialtiesOf(TroopRolesConfig config, string? cultureId) =>
@@ -161,7 +180,7 @@ public class TroopRoleResolver
         || function == TroopRoleFunction.Skirmisher || function == TroopRoleFunction.HybridArcher || function == TroopRoleFunction.Longbowman
         || function == TroopRoleFunction.MountedSkirmisher;
 
-    /// <summary>The mark's row, and its ranged row for a troop whose function shoots, both at the tier factor his culture gives the mark.</summary>
+    /// <summary>The mark's row, and its ranged row for a troop whose function shoots, both at the tier factor his culture gives the mark, or the Unique factor for a troop of <c>uniqueTroops</c>.</summary>
     private static TraitSet AddMark(TroopRolesConfig config, TraitSet roleTraits, TroopRoleFunction? function, float factor)
     {
         var marked = TraitMerge.Combine(roleTraits, 1f, config.AssassinTraits, factor);
@@ -183,7 +202,7 @@ public class TroopRoleResolver
         if (raceId.HasValue)
             maps.RaceTraits.TryGetValue(raceId.Value, out race);
 
-        var traits = Compose(config, maps, RoleTraits(config, null, function, cultureId, SpecialtyRow.Empty, Array.Empty<string>()), race, new Scope(null, function, cultureId, raceId), null, in conditions);
+        var traits = Compose(config, maps, RoleTraits(config, null, function, cultureId, SpecialtyRow.Empty, Array.Empty<string>(), false), race, new Scope(null, function, cultureId, raceId), null, in conditions);
         return new TroopRoleProfile(true, TroopRoleWeight.Medium, function, traits, SwayOf(config, cultureId), BannerAurasOf(config, cultureId));
     }
 
@@ -243,11 +262,11 @@ public class TroopRoleResolver
 
     /// <summary>
     /// The weight row and the function row, each times the culture's scale and the factor for that row: the tier's factor when the culture names the role
-    /// in <paramref name="specialties"/> (#1670), else the culture's own multiplier, else one. A hero passes the empty row, so no tier reaches him. The troop's
+    /// in <paramref name="specialties"/> (#1670), else the culture's own multiplier, else one. A hero passes the empty row and no unique flag, so no tier reaches him. A troop of the <c>uniqueTroops</c> block (#1716) passes <paramref name="unique"/>: the Unique tier's factor replaces the function's, the highest tier whatever the culture names; its weight keeps the culture's. The troop's
     /// <paramref name="variants"/> (#1691) are added to the function row at factor one first, so the culture's factor multiplies the sum.
     /// </summary>
     private static TraitSet RoleTraits(TroopRolesConfig config, TroopRoleWeight? weight, TroopRoleFunction function, string? cultureId, SpecialtyRow specialties,
-        IReadOnlyList<string> variants)
+        IReadOnlyList<string> variants, bool unique)
     {
         var scale = 1f;
         var weightFactor = 1f;
@@ -264,6 +283,8 @@ public class TroopRoleResolver
             else if (culture.Functions.TryGetValue(function, out var byFunction))
                 functionFactor = byFunction;
         }
+        if (unique)
+            functionFactor = TierFactor(config, TroopRoleTier.Unique);
         TraitSet? weightRow = null;
         if (weight.HasValue)
             config.Weights.TryGetValue(weight.Value, out weightRow);

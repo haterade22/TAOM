@@ -104,8 +104,10 @@ acts only for a rider on a war machine's mount, and not on a charge the victim's
 weakness acts only when the victim's mount is a war machine's. A troop's mount share that is a war
 machine's (`Mount.war_machine`) scales both.
 
-The tiers are read from the data's `specialtyTiers`: `uncommon` (1.15), `rare` (1.3) and `legendary`
-(1.5) on the roles-ranged data, never from a constant. On data with no `specialtyTiers` (the trunk
+The tiers are read from the data's `specialtyTiers`: `uncommon` (1.15), `rare` (1.3), `legendary`
+(1.5) and `unique` (1.75) on the roles-ranged data, never from a constant. A troop the data's `uniqueTroops`
+block lists (#1716) takes the unique factor for his function and his assassin mark whatever his culture, as
+the game does (`RolesData.unique_troops`); the "without" columns leave it out with every other tier. On data with no `specialtyTiers` (the trunk
 copy of this tree) the factor table's attack row uses `RARE_FACTOR_FALLBACK`; on data with them it
 reads the `rare` factor.
 
@@ -197,7 +199,7 @@ slot from an independently chosen battle set), so a troop has up to `MAX_LOADOUT
   function cannot show. So each troop with a function tier, a weight tier or the assassin mark duels
   the panel twice: with its tiers and mark, and without them (the same fighter the `function_without`
   rating uses). The panel troops stay as they are in both. One row per troop function, tier label
-  and opponent function. The tier label is `legendary`, `rare` or `uncommon` (the highest of the function
+  and opponent function. The tier label is `unique`, `legendary`, `rare` or `uncommon` (the highest of the function
   and weight tier) for a troop with no mark, and `assassin` for any troop with the mark. Each row
   gives the troops, the mean log2 margin with and without, the mean change, the share of duels whose
   result (win, draw, loss) changes, and the `TIER_EFFECT_TOP_TROOPS` troops whose margin moves most.
@@ -747,6 +749,7 @@ prints the count and time). The view adds the duels of each tiered troop's "with
   a set under six two-sided units has no side term; decided battles and limit battles are counted;
   the outcome table has the paired interval of no model minus before; the first line names the
   constants that could move; the reader noise figures are those of `reads_for_fit.json`.
+- 2026-12-03: the unique tier (#1716): `TIER_ORDER` and the tier label have `unique` above `legendary`, and `RolesData.unique_troops` (the `uniqueTroops` block, read only when the unique factor loads) gives a listed troop the unique factor for his function and his assassin mark, as `TroopRoleResolver` does. `UniqueTierTests` pin the factor of a listed troop and of a sibling of the same role.
 
 ## GitHub Issue
 

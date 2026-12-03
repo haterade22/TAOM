@@ -73,11 +73,19 @@ public class ShippedRoleVariantsResolveTests
     }
 
     [TestMethod]
-    public void HaradSerpLancer_AHeavyShockCavalryOfARareCulture_HasTheScaledDismountResistance()
+    public void HaradSerpCavalry_AHeavyShockCavalryOfARareCulture_HasTheScaledDismountResistance()
+    {
+        var traits = Shipped().Resolve("harad_serp_cavalry", "aserai", HumanRaceId).Traits;
+
+        Assert.AreEqual(39f, traits.ShockResist!.DismountPercent, Delta, "30 x 1.3");
+    }
+
+    [TestMethod]
+    public void HaradSerpLancer_AUniqueHeavyShockCavalry_HasTheDismountResistanceAtTheUniqueFactor()
     {
         var traits = Shipped().Resolve("harad_serp_lancer", "aserai", HumanRaceId).Traits;
 
-        Assert.AreEqual(39f, traits.ShockResist!.DismountPercent, Delta, "30 x 1.3");
+        Assert.AreEqual(52.5f, traits.ShockResist!.DismountPercent, Delta, "30 x the unique 1.75 (39 at Harad's rare 1.3 before #1716)");
     }
 
     [TestMethod]
@@ -89,12 +97,12 @@ public class ShippedRoleVariantsResolveTests
     }
 
     [TestMethod]
-    public void GondorDaSwanKnight_AHeavyShockCavalryOfALegendaryCulture_ChargesAndResistsAtFortyFive()
+    public void GondorDaSwanKnight_AUniqueHeavyShockCavalry_ChargesAndResistsAtFiftyTwoPointFive()
     {
         var traits = Shipped().Resolve("gondor_da_swan_knight", "gondor", HumanRaceId).Traits;
 
-        Assert.AreEqual(45f, traits.Charge!.DamagePercent, Delta, "30 x 1.5");
-        Assert.AreEqual(45f, traits.ShockResist!.DismountPercent, Delta, "30 x 1.5");
+        Assert.AreEqual(52.5f, traits.Charge!.DamagePercent, Delta, "30 x the unique 1.75 (45 at Gondor's legendary 1.5 before #1716)");
+        Assert.AreEqual(52.5f, traits.ShockResist!.DismountPercent, Delta, "30 x the unique 1.75");
     }
 
     [TestMethod]

@@ -662,14 +662,15 @@ Record each pending feature's module, source file, exact keys and English text, 
 - Module: TAOM.
 - English source: `Main/_Module/ModuleData/taom_module_strings.xml`.
 - Target languages: BR, CNs, CNt, DE, FR, IT, JP, KO, PL, RU, SP, TR.
-- Placeholders: `{TIER}` is "Uncommon", "Rare" or "Legendary" (the three tier keys below; #1671 replaced "Specialist" by the first two); `{ROLES}` is one role or a comma-joined list of roles (vanilla's comma, `kfdxjIad`); `{WEIGHT}` is a weight name such as "Heavy". Keep each exactly.
+- Placeholders: `{TIER}` is "Uncommon", "Rare", "Legendary" or "Unique" (the four tier keys below; #1671 replaced "Specialist" by the first two, and #1716 added "Unique"); `{ROLES}` is one role or a comma-joined list of roles (vanilla's comma, `kfdxjIad`); `{WEIGHT}` is a weight name such as "Heavy". Keep each exactly.
 - Length: the marker row under "Role" is 290 px wide at 18 px; "Legendary role" is about 102 px in English.
 
 | Key | English source | Context |
 | --- | --- | --- |
-| `taom_troop_tier_uncommon` | Uncommon | A tier name, the lowest of the three (#1671; shown in green) |
-| `taom_troop_tier_rare` | Rare | A tier name, the middle one (#1671; it replaces `taom_troop_tier_specialist`, shown in purple) |
-| `taom_troop_tier_legendary` | Legendary | A tier name, the highest of the three |
+| `taom_troop_tier_uncommon` | Uncommon | A tier name, the lowest of the four (#1671; shown in green) |
+| `taom_troop_tier_rare` | Rare | A tier name, the second of four (#1671; it replaces `taom_troop_tier_specialist`, shown in purple) |
+| `taom_troop_tier_legendary` | Legendary | A tier name, the third of four |
+| `taom_troop_tier_unique` | Unique | A tier name, the highest (#1716); the row of a culture's unique troops reads "Unique: Beast, Assassin, <troop names>" |
 | `taom_troop_tier_marker` | {TIER} role | The coloured row under "Role" on a troop's encyclopedia page, as in "Legendary role" |
 | `taom_troop_tier_row` | {TIER}: {ROLES} | A hover line on a troop page and a row on a kingdom page, as in "Legendary: Melee Infantry, Shieldbearer" |
 | `taom_troop_specialty_weight` | {WEIGHT} troops | A weight named as a role, as in "Rare: Heavy troops" |
@@ -903,3 +904,17 @@ Record each pending feature's module, source file, exact keys and English text, 
 | `taom_garrison_rank_crown` | Crown of the realm | Line of the garrison size limit tooltip, the realm's first fort |
 | `taom_garrison_wage_relief` | Garrison quarters | Line of the garrison wage tooltip: free lodging lowers the pay |
 | `taom_garrison_recruits` | Local levy | Line of the daily garrison change tooltip: local men who join |
+
+## Rohan troop name, changed English (#1716, 2026-12-03)
+
+- Status: pending project-lead translation pass.
+- Source: [#1716](https://github.com/haterade22/TAOM/issues/1716), [troop-roles.md](../features/troop-roles.md).
+- Module: TAOM.
+- English source: `Main/_Module/ModuleData/troops/troops_rohan.xml`.
+- Target languages: BR, CNs, CNt, DE, FR, IT, JP, KO, PL, RU, SP, TR.
+- The English changed from `[Rohan] West Emnet Heavy Shock Cavalry` to `[Rohan] West Emnet Heavy Cavalry` (the troop is Melee Cavalry by its kit). The 12 language rows (`std_taom_troop_name_strings_*.xml`) and the 12 cache entries (`tools/translation_cache/*.json`) still hold the translation of the old name. Both belong to the project lead's pass: reset the rows to the new English and drop the cache entries in one commit.
+- No placeholders.
+
+| Key | English source | Context |
+| --- | --- | --- |
+| `aom_rohan_westemnet_kings_own_rider_name` | [Rohan] West Emnet Heavy Cavalry | Troop name of `rohan_westemnet_kings_own_rider` (was `[Rohan] West Emnet Heavy Shock Cavalry`) |

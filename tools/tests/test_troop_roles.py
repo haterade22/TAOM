@@ -956,7 +956,7 @@ class SpecialtyCheckTests(unittest.TestCase):
         problems = self.tier_problems({"rare": 1.3, "epic": 2})
         self.assertEqual(len(problems), 1, problems)
         self.assertIn("specialtyTiers.epic", problems[0])
-        self.assertIn("uncommon, rare or legendary", problems[0])
+        self.assertIn("uncommon, rare, legendary or unique", problems[0])
 
     def test_a_specialty_tiers_block_that_is_no_table_is_one_problem_not_a_crash(self):
         for block in ([1.3, 1.5], "rare", 3):
@@ -1230,12 +1230,98 @@ class FunctionAndTierNameTests(unittest.TestCase):
         self.assertNotIn("guard", tr.FUNCTIONS)
         self.assertNotIn("cataphract", tr.FUNCTIONS)
 
-    def test_the_tiers_are_uncommon_rare_and_legendary_and_specialist_is_gone(self):
-        self.assertEqual(tr.TIER_NAMES, ("uncommon", "rare", "legendary"))
+    def test_the_tiers_are_uncommon_rare_legendary_and_unique_and_specialist_is_gone(self):
+        self.assertEqual(tr.TIER_NAMES, ("uncommon", "rare", "legendary", "unique"))
         hand = {"specialtyTiers": {"specialist": 1.3}, "cultures": {}}
         problems = tr.specialty_problems(hand, LINE_TROOPS, LINE_CULTURES, {})
         self.assertEqual(len(problems), 1, problems)
         self.assertIn("specialtyTiers.specialist", problems[0])
+
+
+UNIQUE_TIERS = {**TIERS, "unique": 1.75}
+
+
+class UniqueTroopCheckTests(unittest.TestCase):
+    """The uniqueTroops block of --check (#1716): the unique tier loads, each id is a troop of the culture that keys it with a role, none twice."""
+
+    def setUp(self):
+        self._dir = tempfile.TemporaryDirectory()
+        self.addCleanup(self._dir.cleanup)
+        self.tmp = Path(self._dir.name)
+
+    def problems(self, block, tiers=UNIQUE_TIERS, roles=LINE_TROOPS, cultures=LINE_CULTURES):
+        return tr.unique_troop_problems({"specialtyTiers": dict(tiers), "uniqueTroops": block}, roles, cultures)
+
+    def test_a_culture_may_name_the_unique_tier_in_its_specialties(self):
+        hand = {"specialtyTiers": dict(UNIQUE_TIERS), "cultures": {"c": {"specialties": {"line": "unique"}}}}
+        self.assertEqual(tr.specialty_problems(hand, LINE_TROOPS, LINE_CULTURES, {}), [])
+
+    def test_a_good_block_and_no_block_and_a_null_block_are_no_problem(self):
+        self.assertEqual(self.problems({"c": ["c_1", "c_2"], "_note": "n"}), [])
+        self.assertEqual(tr.unique_troop_problems({"specialtyTiers": dict(UNIQUE_TIERS)}, LINE_TROOPS, LINE_CULTURES), [])
+        self.assertEqual(tr.unique_troop_problems({"specialtyTiers": dict(UNIQUE_TIERS), "uniqueTroops": None}, LINE_TROOPS, LINE_CULTURES), [])
+
+    def test_a_block_without_the_unique_tier_is_one_problem(self):
+        problems = self.problems({"c": ["c_1"]}, tiers=TIERS)
+        self.assertEqual(len(problems), 1, problems)
+        self.assertIn("unique tier", problems[0])
+
+    def test_a_block_that_is_no_table_and_a_culture_that_is_no_list_are_problems_not_a_crash(self):
+        self.assertEqual(self.problems(["c_1"]), ["uniqueTroops: needs a table of culture ids to lists of troop ids"])
+        self.assertEqual(self.problems({"c": "c_1"}), ["uniqueTroops.c: needs a list of troop ids"])
+
+    def test_an_id_that_is_no_string_or_is_blank_is_a_problem(self):
+        for bad in (3, None, "", "  ", ["c_1"]):
+            with self.subTest(bad=bad):
+                problems = self.problems({"c": [bad]})
+                self.assertEqual(len(problems), 1, problems)
+                self.assertIn("is not a troop id", problems[0])
+
+    def test_an_id_named_twice_in_one_culture_or_in_two_is_a_problem(self):
+        self.assertEqual(self.problems({"c": ["c_1", "c_1"]}), ["uniqueTroops.c[1]: c_1 is named twice"])
+        self.assertEqual(self.problems({"c": ["c_1"], "c_raiders": ["c_1"]}), ["uniqueTroops.c_raiders[0]: c_1 is named twice"])
+
+    def test_an_id_of_another_culture_is_a_problem(self):
+        problems = self.problems({"c": ["r_1"]})
+        self.assertEqual(len(problems), 1, problems)
+        self.assertIn("is a troop of 'c_raiders', not of c", problems[0])
+        self.assertIn("is a troop of None", self.problems({"c": ["nobody"]}, roles=None)[0])
+
+    def test_an_id_with_no_generated_role_is_a_problem_and_no_roles_leaves_that_check_out(self):
+        cultures = {**LINE_CULTURES, "c_3": "c"}
+        problems = self.problems({"c": ["c_3"]}, cultures=cultures)
+        self.assertEqual(problems, ["uniqueTroops.c[0]: c_3 has no generated role"])
+        self.assertEqual(self.problems({"c": ["c_3"]}, roles=None, cultures=cultures), [])
+
+    def test_check_with_no_game_install_runs_the_unique_checks_and_fails_on_a_problem(self):
+        md = self.tmp / "md"
+        md.mkdir()
+        write_troops(md, '<NPCCharacter id="c_1" culture="Culture.c"/>')
+        (md / "taom_spcultures.xml").write_text('<SPCultures><Culture id="c"/></SPCultures>', encoding="utf-8")
+        (md / "troop_roles").mkdir()
+        (md / "troop_roles" / "troop_roles_generated.json").write_text(json.dumps({"troops": {
+            "c_1": {"weight": "medium", "function": "line"}}}), encoding="utf-8")
+        hand = md / "troop_roles" / "troop_roles.json"
+        no_install = str(self.tmp / "no_such_modules")
+
+        def run(block):
+            hand.write_text(json.dumps({"classifier": THRESHOLDS, "specialtyTiers": UNIQUE_TIERS,
+                                        "uniqueTroops": block}), encoding="utf-8")
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                code = tr.main(["--check", "--moduledata", str(md), "--game-modules", no_install])
+            return code, out.getvalue()
+
+        code, text = run({"c": ["c_1", "c_1"]})
+        self.assertEqual(code, 1, text)
+        self.assertIn("PROBLEM uniqueTroops.c[1]: c_1 is named twice", text)
+        code, text = run({"c": ["c_1"]})
+        self.assertEqual(code, 2, text)
+        self.assertNotIn("PROBLEM", text)
+
+    def test_the_shipped_block_is_clean(self):
+        hand = tr.load_hand_file()
+        self.assertEqual(tr.repo_unique_problems(tr.MODULEDATA_DIR, hand, tr.generated_on_disk(tr.MODULEDATA_DIR)), [])
 
 
 HAND_ASSIGNED = ("pike", "shieldbearer", "dual_wielder", "hybrid_archer", "longbowman", "outrider",

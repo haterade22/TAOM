@@ -24,7 +24,7 @@ public sealed class FactionInfo
 
     public string DifficultyText { get; set; } = "";
 
-    /// <summary>The kingdom's troop roles, one row for each tier it names, Legendary first (#1671); empty hides the section.</summary>
+    /// <summary>The kingdom's troop roles, one row for each tier it names, Unique, Legendary, Rare, Uncommon (#1671, #1716); empty hides the section.</summary>
     public List<FactionTroopRoleRow> TroopRoles { get; } = new();
 
     public string IconSprite { get; set; } = "";
