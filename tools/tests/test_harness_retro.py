@@ -1650,5 +1650,161 @@ class RuleReachTests(Base):
                       "the hook named rules in 0, 0 read a rule file", out)
 
 
+class OutsideModelTests(Base):
+    def outside(self):
+        code, out = self.env.run()
+        self.assertEqual(code, 0)
+        return self.env.signals()["usage"]["outside_models"], out
+
+    def test_each_counted_form(self):
+        cmds = [
+            ("Bash", "python tools/gemini_review.py --prompt-file p --out o"),
+            ("Bash", "py -3 tools/gemini_review.py --prompt-file p --out o"),
+            ("PowerShell", r'& "C:/Python314/python.exe" tools\gemini_review.py --prompt-file p --out o'),
+            ("Bash", 'agy -p "check"'),
+            ("PowerShell", r'& "C:\Users\u\AppData\Local\agy\bin\agy.exe" -p "check"'),
+            ("Bash", 'codex exec "check"'),
+            ("Bash", 'codex.cmd exec -m gpt-6-astra "check"'),
+            ("Bash", 'C:/Users/u/AppData/Roaming/npm/codex.exe exec "check"'),
+            ("Bash", 'codex -c foo=bar exec "check"'),
+            ("PowerShell", 'codex.cmd exec "check"'),
+            ("Bash", 'kimi -p "check"'),
+            ("Bash", 'kimi.cmd --prompt "check"'),
+            ("Bash", 'kimi.exe --prompt="check"'),
+            ("Bash", "python tools/grok_review.py --prompt-file p --out o"),
+            ("Bash", 'grok -p "check"'),
+            ("Bash", '~/.grok/bin/grok.exe -p "check"'),
+        ]
+        for tool, cmd in cmds:
+            with self.subTest(cmd):
+                self.assertEqual(sum(hr.outside_model_runs(cmd, tool).values()), 1)
+        self.env.write("s1.jsonl", [tool_use("t%d" % i, tool, command=cmd) for i, (tool, cmd) in enumerate(cmds)])
+        om, _ = self.outside()
+        self.assertEqual(om["runs"], {"gemini": 5, "codex": 5, "kimi": 3, "grok": 3})
+        self.assertEqual(om["sessions"], {"gemini": 1, "codex": 1, "kimi": 1, "grok": 1})
+        self.assertEqual((om["sessions_with_none"], om["sessions_total"]), (0, 1))
+
+    def test_forms_that_must_not_count(self):
+        cmds = [
+            "git diff tools/gemini_review.py",
+            "git diff tools/grok_review.py",
+            "grep codex x",
+            "cat codex.log",
+            "ls ~/.grok",
+            "python tools/tests/test_gemini_review.py",
+            "python tools/tests/test_grok_review.py",
+            'python -c "import gemini_review"',
+            'bash -lc "git diff tools/gemini_review.py"',
+            "cat <<'EOF'\ncodex exec hi\nEOF",
+            "agy",
+            "grok",
+            "codex",
+            "codex login",
+            "grok login",
+            "kimi",
+            "kimi -m kimi-code/k3.1-pro",
+            "agy --help",
+            "agy -h",
+            "agy --version",
+            "codex --help",
+            "codex exec --help",
+            "codex --version",
+            'kimi -p "hi" --help',
+            "kimi -h",
+            "kimi --version",
+            "grok --help",
+            "grok -h",
+            "grok --version",
+            "python tools/gemini_review.py --help",
+            "python tools/grok_review.py -h",
+            "python tools/grok_review.py --version",
+        ]
+        recs = [tool_use("t%d" % i, "Bash", command=cmd) for i, cmd in enumerate(cmds)]
+        recs += [tool_use("tr", "Read", file_path="tools/gemini_review.py"),
+                 tool_use("to", "Bash", ts=OLD_TS, command="codex exec old")]
+        self.env.write("s1.jsonl", recs)
+        om, _ = self.outside()
+        self.assertEqual(om["runs"], {"gemini": 0, "codex": 0, "kimi": 0, "grok": 0})
+        self.assertEqual(om["sessions"], {"gemini": 0, "codex": 0, "kimi": 0, "grok": 0})
+        self.assertEqual((om["sessions_with_none"], om["sessions_total"]), (1, 1))
+
+    def test_gemini_runs_flag(self):
+        self.env.write("s1.jsonl", [
+            tool_use("t1", "Bash", command="python tools/gemini_review.py --prompt-file p --out o --runs 2"),
+            tool_use("t2", "Bash", command="python tools/gemini_review.py --prompt-file p --out o --runs=3"),
+        ])
+        om, _ = self.outside()
+        self.assertEqual(om["runs"]["gemini"], 5)
+        self.assertEqual(om["sessions"]["gemini"], 1)
+
+    def test_one_command_with_two_models_and_loop(self):
+        self.env.write("s1.jsonl", [
+            tool_use("t1", "Bash", command='python tools/gemini_review.py --prompt-file p --out o && codex exec "hi"'),
+            tool_use("t2", "Bash", command='for i in 1 2 3; do kimi -p "pass $i"; done'),
+            tool_use("t3", "Bash", command='grok -p "a"; grok -p "b"'),
+        ])
+        om, _ = self.outside()
+        self.assertEqual(om["runs"], {"gemini": 1, "codex": 1, "kimi": 1, "grok": 2})
+
+    def test_start_in_a_subshell_a_script_and_after_a_long_packet(self):
+        self.env.write("s1.jsonl", [
+            tool_use("t1", "Bash", command="sleep 1; (python tools/gemini_review.py --prompt-file p --out o > log 2>&1) &"),
+            tool_use("t2", "Bash", command="bash -lc 'codex exec hi'"),
+            tool_use("t3", "Bash", command="cat > p.md <<'EOF'\n" + "it's text\n" * 600 + "EOF\nkimi -p 'Read p.md'"),
+        ])
+        om, _ = self.outside()
+        self.assertEqual(om["runs"], {"gemini": 1, "codex": 1, "kimi": 1, "grok": 0})
+
+    def test_copied_tool_call_in_resumed_transcript_counts_once(self):
+        self.env.write("a.jsonl", [tool_use("t1", "Bash", session="s1", command='codex exec "review"')])
+        self.env.write("b.jsonl", [tool_use("t1", "Bash", session="s2", command='codex exec "review"'),
+                                   human("continue", session="s2")])
+        om, _ = self.outside()
+        self.assertEqual((om["runs"]["codex"], om["sessions"]["codex"]), (1, 1))
+        self.assertEqual((om["sessions_with_none"], om["sessions_total"]), (1, 2))
+
+    def test_subagent_run_counts_for_its_main_session(self):
+        self.env.write("s1.jsonl", [human("start", session="s1")])
+        self.env.write("s1/subagents/agent-1.jsonl", [tool_use("t1", "Bash", session="s1", command='grok -p "review"')])
+        self.env.write("s2.jsonl", [tool_use("t2", "Bash", session="s2", command='codex exec "a"')])
+        self.env.write("s2/subagents/agent-2.jsonl", [tool_use("t3", "Bash", session="s2", command='codex exec "b"')])
+        om, _ = self.outside()
+        self.assertEqual(om["runs"], {"gemini": 0, "codex": 2, "kimi": 0, "grok": 1})
+        self.assertEqual(om["sessions"], {"gemini": 0, "codex": 1, "kimi": 0, "grok": 1})
+        self.assertEqual((om["sessions_with_none"], om["sessions_total"]), (0, 2))
+
+    def test_sessions_with_none_excludes_sessions_before_the_window(self):
+        self.env.write("s1.jsonl", [tool_use("t1", "Bash", session="s1", command='agy -p "hi"')])
+        self.env.write("s2.jsonl", [human("just claude", session="s2")])
+        self.env.write("s3.jsonl", [human("too old", session="s3", ts=OLD_TS)])
+        om, _ = self.outside()
+        self.assertEqual((om["sessions_with_none"], om["sessions_total"]), (1, 2))
+        self.assertIn("1 of 2 main sessions in the window started no outside model.", self.env.report())
+
+    def test_zero_rows_report_order_and_no_console_line(self):
+        self.env.write("s1.jsonl", [human("no outside model", session="s1")])
+        om, out = self.outside()
+        self.assertEqual(list(om["runs"]), ["gemini", "codex", "kimi", "grok"])
+        self.assertEqual(list(om["sessions"]), ["gemini", "codex", "kimi", "grok"])
+        self.assertEqual(om, {"runs": {"gemini": 0, "codex": 0, "kimi": 0, "grok": 0},
+                              "sessions": {"gemini": 0, "codex": 0, "kimi": 0, "grok": 0},
+                              "sessions_with_none": 1, "sessions_total": 1})
+        report = self.env.report()
+        self.assertLess(report.index("## 7. Usage"), report.index("### Outside model runs"))
+        self.assertLess(report.index("### Outside model runs"), report.index("## 8. Memory health"))
+        self.assertIn(
+            "### Outside model runs\n\n"
+            "| Model | Runs | Main sessions |\n"
+            "|---|---|---|\n"
+            "| gemini | 0 | 0 |\n"
+            "| codex | 0 | 0 |\n"
+            "| kimi | 0 | 0 |\n"
+            "| grok | 0 | 0 |\n\n"
+            "1 of 1 main sessions in the window started no outside model.",
+            report,
+        )
+        self.assertNotIn("outside model", out.lower())
+
+
 if __name__ == "__main__":
     unittest.main()

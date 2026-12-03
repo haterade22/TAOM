@@ -22,9 +22,10 @@ that remain undone. Do not claim a complete repository audit from sampling.
 ## Paid dispatch authority
 
 The maintainer permits paid AI dispatch when they explicitly ask to conduct it.
-Since 2026-12-01 his standing word also covers consults and reviews by Gemini,
-then Codex, Kimi and Grok inside work he asked for, under the limits in
-`docs/reference/outside-models.md`.
+Since 2026-12-03 his standing word also covers Gemini, Codex, Kimi and Grok for
+any part of the work he asked for (consults, reviews, censuses, simulators,
+drafts and diffs), under the limits in `docs/reference/outside-models.md`. Only
+the session that he gave the work to dispatches, never a model that received a packet.
 That request authorizes dispatch within its stated task, providers and budget;
 do not repeatedly ask for the same approval. Beyond that standing word, a general
 request to build, update docs, diagnose, or review locally is not blanket

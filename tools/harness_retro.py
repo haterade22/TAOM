@@ -114,6 +114,11 @@ _SCRIPT_TOOLS = {"python", "py", "pwsh", "powershell", "bash", "sh"}
 _INLINE_FLAGS = {"-c", "-command", "-encodedcommand", "-e", "-ec"}
 _PWSH_VALUE_OPTS = {"-executionpolicy", "-ep", "-workingdirectory", "-wd", "-windowstyle", "-outputformat",
                     "-inputformat", "-configurationname"}
+OUTSIDE_MODELS = ("gemini", "codex", "kimi", "grok")
+_GEMINI_SCRIPT = re.compile(r"^(?:\S*[\\/])?gemini_review\.py$", re.I)
+_GROK_SCRIPT = re.compile(r"^(?:\S*[\\/])?grok_review\.py$", re.I)
+_HELP_OR_VERSION = {"--help", "-h", "--version"}
+_PROMPTED = {"agy": "gemini", "kimi": "kimi", "kimi.cmd": "kimi", "grok": "grok"}
 
 
 def _redact_generic(m):
@@ -190,6 +195,24 @@ def _segment_commands(segs, tool):
     return found
 
 
+def _script_target(name, exe, rest):
+    """(script word, its arguments) for a segment: first operand of a script runner, else `exe`."""
+    if name not in _SCRIPT_TOOLS:
+        return exe, rest
+    skip = False
+    for i, w in enumerate(rest):
+        lw = w.lower()
+        if skip:
+            skip = False
+        elif lw in _INLINE_FLAGS:
+            return None, []
+        elif lw in _PWSH_VALUE_OPTS:
+            skip = True
+        elif not w.startswith("-"):
+            return w, rest[i + 1:]
+    return None, []
+
+
 def command_runs_script(command, rx, tool="Bash"):
     """True when a segment of the command runs a script `rx` matches: the first operand of a script
     runner (`python -B tools/x.py`), or the command word itself (`./tools/x.sh`). A command that only
@@ -200,23 +223,38 @@ def command_runs_script(command, rx, tool="Bash"):
     except Exception:   # a reader failure costs one command, never the run
         return False
     for name, exe, rest in _segment_commands(segs, tool):
-        target = exe
-        if name in _SCRIPT_TOOLS:
-            target, skip = None, False
-            for w in rest:
-                lw = w.lower()
-                if skip:
-                    skip = False
-                elif lw in _INLINE_FLAGS:
-                    break
-                elif lw in _PWSH_VALUE_OPTS:
-                    skip = True
-                elif not w.startswith("-"):
-                    target = w
-                    break
+        target, _args = _script_target(name, exe, rest)
         if target and rx.search(target):
             return True
     return False
+
+
+def _gemini_runs(args):
+    given = re.findall(r"(?:^|\s)--runs[= ](\d+)(?=\s|$)", " ".join(args))
+    return max(int(given[-1]), 1) if given else 1
+
+
+def outside_model_runs(command, tool="Bash"):
+    """Outside model runs started by `command`, as {model: count} for models with count > 0. Read whole and with
+    the hooks' `commands`, which also reads `( ... )` and `bash -c`: a start often follows a long heredoc packet."""
+    counts = Counter()
+    try:
+        segs = _shellwords.commands(command or "", tool).split("\n")
+    except Exception:   # a reader failure costs one command, never the run
+        return {}
+    for name, exe, rest in _segment_commands(segs, tool):
+        if any(w in _HELP_OR_VERSION for w in rest):
+            continue
+        target, args = _script_target(name, exe, rest)
+        if target and _GEMINI_SCRIPT.search(target):
+            counts["gemini"] += _gemini_runs(args)
+        elif target and _GROK_SCRIPT.search(target):
+            counts["grok"] += 1
+        elif name in ("codex", "codex.cmd") and "exec" in rest:
+            counts["codex"] += 1
+        elif name in _PROMPTED and any(re.match(r"(?:-p|--prompt)(?:$|=)", w) for w in rest):
+            counts[_PROMPTED[name]] += 1
+    return dict(counts)
 
 
 def _family_detail(name, rest):
@@ -354,6 +392,10 @@ class Stats:
         self.compact_measured = 0
         self.compact_sides = [0, 0, 0, 0]                    # results and errors before, then after
         self.compact_after_errors = Counter()                # (tool, signature) -> errors after a boundary
+        self.main_sessions = set()
+        self.outside_runs = {m: 0 for m in OUTSIDE_MODELS}
+        self.outside_sessions = {m: set() for m in OUTSIDE_MODELS}
+        self.seen_outside_calls = set()
 
 
 def add_output(table, key, size):
@@ -751,6 +793,22 @@ def note_edit(stats, block, session, ts):
     stats.edits.append((session, edit_key(target), t))
 
 
+def note_outside_models(stats, block, sid):
+    """Count outside model runs started by one Bash or PowerShell tool_use block, once per tool id."""
+    tid = block.get("id")
+    if tid and tid in stats.seen_outside_calls:
+        return
+    inp = block.get("input") if isinstance(block.get("input"), dict) else {}
+    found = outside_model_runs(str(inp.get("command") or ""), str(block.get("name", "Bash")))
+    if not found:
+        return
+    if tid:
+        stats.seen_outside_calls.add(tid)
+    for model, n in found.items():
+        stats.outside_runs[model] += n
+        stats.outside_sessions[model].add(sid)
+
+
 def measure_compactions(stats, results, bounds):
     """Count the plain tool errors among up to COMPACT_SIDE results on each side of every boundary,
     each window stopping at the neighbouring boundary.
@@ -817,6 +875,7 @@ def scan_file(stats, path, since_str, agent=None):
             if ts and (stats.newest_date is None or ts[:10] > stats.newest_date):
                 stats.newest_date = ts[:10]
             sid = str(r.get("sessionId") or path.stem)
+            stats.main_sessions.add(sid)
             if isinstance(r.get("version"), str) and r["version"]:
                 stats.versions[r["version"]].add(sid)
             if rtype == "assistant":
@@ -841,6 +900,8 @@ def scan_file(stats, path, since_str, agent=None):
                         skill = str(inp["skill"]) if inp.get("skill") else skill
                     elif b.get("name") in EDIT_TOOLS:
                         note_edit(stats, b, sid, ts)
+                    elif b.get("name") in ("Bash", "PowerShell"):
+                        note_outside_models(stats, b, sid)
                 continue
             if rtype == "system":
                 if r.get("subtype") == "compact_boundary":
@@ -1404,6 +1465,16 @@ def post_compaction(stats):
             "top_after": [{"signature": sig, "tool": tool, "count": c} for (tool, sig), c in top]}
 
 
+def outside_models_summary(stats):
+    any_used = set().union(*stats.outside_sessions.values())
+    return {
+        "runs": {m: stats.outside_runs[m] for m in OUTSIDE_MODELS},
+        "sessions": {m: len(stats.outside_sessions[m]) for m in OUTSIDE_MODELS},
+        "sessions_with_none": len(stats.main_sessions - any_used),
+        "sessions_total": len(stats.main_sessions),
+    }
+
+
 def build_signals(stats, args, since, today, main, sub):
     n = args.top
     tool_rows = top_groups(stats.tool_errors, n, ("signature", "tool"))
@@ -1440,7 +1511,8 @@ def build_signals(stats, args, since, today, main, sub):
                         "excerpts": [{"session": s, "timestamp": t, "text": x}
                                      for s, t, x in stats.corr_excerpts[:n]]},
         "usage": {"skills": dict(stats.skills), "slash_commands": dict(stats.slash_commands),
-                  "subagent_types": dict(stats.subagent_types), "models": dict(stats.models)},
+                  "subagent_types": dict(stats.subagent_types), "models": dict(stats.models),
+                  "outside_models": outside_models_summary(stats)},
         "unused_skills": unused_skills(args.repo, used),
         "memory": memory_health(args.memory, today),
         "output_size": output_size(stats, n),
@@ -1524,6 +1596,12 @@ def render(sig):
     L += table(["Type", "Count"], sorted(u["subagent_types"].items(), key=lambda kv: -kv[1]))
     L += ["### Subagent spawns by model", ""]
     L += table(["Model", "Count"], sorted(u["models"].items(), key=lambda kv: -kv[1]))
+    om = u["outside_models"]
+    L += ["### Outside model runs", ""]
+    L += table(["Model", "Runs", "Main sessions"],
+               [[m, om["runs"][m], om["sessions"][m]] for m in OUTSIDE_MODELS])
+    L += ["%d of %d main sessions in the window started no outside model." % (
+        om["sessions_with_none"], om["sessions_total"]), ""]
     L += ["### Skills with zero invocations in window", ""]
     L += ["- `%s`" % x for x in sig["unused_skills"]] or ["_none_"]
     L += ["", "### Banners against the skills they name", "",

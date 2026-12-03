@@ -4,7 +4,7 @@ Moved from CLAUDE.md (repo-reorg 2026-07-12). This is the existing Claude builde
 workflow. For provider-neutral work use [the shared workflow](../../.ai/README.md).
 In a shared review packet, the assigned role and shared policy take precedence:
 review alone does not authorize fixes, issue changes or additional paid agents.
-An explicit request to conduct paid dispatch authorizes its stated scope under
+The maintainer's standing word of 2026-12-03 covers paid dispatch in work he asked for, under
 the [shared policy](../../.ai/policy.md#paid-dispatch-authority). The commands below
 remain available for authorized Claude builder work; other clients do not need
 these slash commands. Codex uses the [operating guide](codex-operating-guide.md)
