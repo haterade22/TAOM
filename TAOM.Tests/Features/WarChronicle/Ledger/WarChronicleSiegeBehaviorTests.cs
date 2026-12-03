@@ -69,6 +69,33 @@ public class WarChronicleSiegeBehaviorTests
     }
 
     [TestMethod]
+    public void Run_StormAndArmy_OnTheAuthority_WriteTheirLines()
+    {
+        _sut.Run("storm", SiegeLedgerFormatterTests.Full, _ledger.LogStorm);
+        _sut.Run("army", SiegeLedgerFormatterTests.Army, _ledger.LogArmyEnded);
+
+        Assert.AreEqual(2, _lines.Count);
+        StringAssert.Contains(_lines[0], " t=siege ");
+        StringAssert.Contains(_lines[0], " ev=storm ");
+        StringAssert.Contains(_lines[1], " t=army ");
+    }
+
+    [TestMethod]
+    public void Run_ArmyOnANonAuthority_ReadsNothing_AndAThrowingReadIsAWarning()
+    {
+        var reads = 0;
+        _coop.IsAuthority.Returns(false);
+        _sut.Run("army", () => { reads++; return SiegeLedgerFormatterTests.Army(); }, _ledger.LogArmyEnded);
+        _coop.IsAuthority.Returns(true);
+        _sut.Run("army", () => { throw new InvalidOperationException("boom"); }, _ledger.LogArmyEnded);
+
+        Assert.AreEqual(0, reads);
+        Assert.AreEqual(0, _lines.Count);
+        Assert.AreEqual(1, _warnings.Count);
+        StringAssert.Contains(_warnings[0], "army");
+    }
+
+    [TestMethod]
     public void Run_OnANonAuthority_WritesNothingAndReadsNothing()
     {
         _coop.IsAuthority.Returns(false);
@@ -138,6 +165,19 @@ public class WarChronicleSiegeBehaviorTests
         next.Run("end", SiegeLedgerFormatterTests.Full, _ledger.LogEnded);
 
         StringAssert.Contains(_lines.Last(), " out=lifted ");
+    }
+
+    [TestMethod]
+    public void MapEventStarted_ReachesTheStormReader_AndArmyDispersedTheArmyReader()
+    {
+        var src = RepoPaths.ReadSource("Main/Features/WarChronicle/Ledger/WarChronicleSiegeBehavior.cs", stripComments: true);
+
+        StringAssert.Contains(src, "CampaignEvents.MapEventStarted.AddNonSerializedListener(this, OnMapEventStarted);");
+        StringAssert.Matches(src, new Regex(
+            @"void OnMapEventStarted\(MapEvent \w+, PartyBase \w+, PartyBase \w+\) =>\s*Run\(""storm"", \(\) => SiegeLedgerReader\.ReadStorm\(\w+\), _ledger\.LogStorm\);"));
+        StringAssert.Contains(src, "CampaignEvents.ArmyDispersed.AddNonSerializedListener(this, OnArmyDispersed);");
+        StringAssert.Matches(src, new Regex(
+            @"void OnArmyDispersed\(Army \w+, Army\.ArmyDispersionReason \w+, bool \w+\) =>\s*Run\(""army"", \(\) => ArmyLedgerReader\.ReadDispersed\(\w+, \w+\), _ledger\.LogArmyEnded\);"));
     }
 
     [DataTestMethod]

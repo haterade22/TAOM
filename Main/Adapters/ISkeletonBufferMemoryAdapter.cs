@@ -15,9 +15,9 @@ public enum EngineCodePatchResult
 }
 
 /// <summary>
-/// The native memory of this process the skeleton buffer guard and watch work on (ADR-007): safe reads that fail instead
-/// of crashing, pages allocated near a module, and the one write to engine code. TAOM's only adapter that writes native
-/// memory, and the only file that may (a test pins it); the read-only <see cref="INativeModuleMemoryAdapter"/> stays
+/// The native memory of this process (ADR-007), shared by the skeleton buffer guard/watch and the motion matrix fix:
+/// safe reads that fail instead of crashing, pages allocated near a module, and the one write to engine code. TAOM's
+/// only adapter that writes native memory, and the only file that may (a test pins it); the read-only <see cref="INativeModuleMemoryAdapter"/> stays
 /// read-only. Holds no decisions: every address and every byte comes from the service.
 /// </summary>
 public interface ISkeletonBufferMemoryAdapter

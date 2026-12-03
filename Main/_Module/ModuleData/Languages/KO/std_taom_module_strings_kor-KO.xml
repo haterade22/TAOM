@@ -10415,7 +10415,7 @@
     <string id="taom_marshal_mcm_range_arcs_hint" text="While the order panel is open, a dashed gold arc on the ground in front of each selected company of archers, crossbowmen or throwers shows how far its missiles reach, farther downhill and shorter uphill. Default: on." />
     <string id="taom_mcm_group_lighten_the_host" text="Lighten the Host" />
     <string id="taom_mcm_EnableLightenTheHost" text="Lighten the Host" />
-    <string id="taom_mcm_EnableLightenTheHost_hint" text="When a field battle grows to the host size below, lower five of your graphics options for that battle only: Animation Sampling, Character Detail, Cloth Simulation, Number of Ragdolls and Particle Detail, each to the level chosen below. Your own values come back when the battle ends; if the game closes during the battle, they come back at the next start. An option already at or below its level is left alone, and a change you make in Options during the battle is kept. Field battles and Custom Battles only, never sieges. Default Off." />
+    <string id="taom_mcm_EnableLightenTheHost_hint" text="When a field battle grows to the host size below, lower six of your graphics options for that battle only: Animation Sampling, Character Detail, Cloth Simulation, Number of Ragdolls, Particle Detail and Shadow Type, each to the level chosen below. Your own values come back when the battle ends; if the game closes during the battle, they come back at the next start. An option already at or below its level is left alone, and a change you make in Options during the battle is kept. Field battles and Custom Battles only, never sieges. Default Off." />
     <string id="taom_mcm_LightenTheHostAgentThreshold" text="Host Size (agents)" />
     <string id="taom_mcm_LightenTheHostAgentThreshold_hint" text="How many people and mounts must be on the field at once before the options are lowered. Checked once a second, so reinforcements that bring a battle to this size lighten it too. Default 1500." />
     <string id="taom_mcm_LightenTheHostAnimationSampling" text="Animation Sampling in Great Battles" />
@@ -10428,6 +10428,8 @@
     <string id="taom_mcm_LightenTheHostRagdolls_hint" text="The Number of Ragdolls option used while a battle is lightened: how many falling bodies use full physics at once. 'Leave as is' keeps yours. Default 3." />
     <string id="taom_mcm_LightenTheHostParticleDetail" text="Particle Detail in Great Battles" />
     <string id="taom_mcm_LightenTheHostParticleDetail_hint" text="The Particle Detail option used while a battle is lightened. 'Leave as is' keeps yours. Default Low." />
+    <string id="taom_mcm_LightenTheHostShadowType" text="Shadow Type in Great Battles" />
+    <string id="taom_mcm_LightenTheHostShadowType_hint" text="The Shadow Type option used while a battle is lightened. 'Static Only' keeps the shadows of buildings and trees and takes away the moving ones of soldiers; 'None' takes away all shadows. 'Leave as is' keeps yours. Default Leave as is." />
     <string id="taom_troop_trait_marksman_reload" text="Quick hands: reloads {PERCENT}% faster" />
     <string id="taom_troop_trait_marksman_reload_slow" text="Slow hands: reloads {PERCENT}% slower" />
     <string id="taom_troop_trait_marksman_accuracy" text="Steady aim: {PERCENT}% less missile spread" />
@@ -10528,7 +10530,7 @@
     <string id="taom_career_battle_troops" text="Your career adds to the hits of your party's soldiers:" />
     <string id="taom_troop_trait_shield_wall" text="Shield wall: {PERCENT}% less damage from missiles while his formation is in the shield wall" />
     <string id="taom_troop_trait_slow" text="Slows mounts: each hit that wounds a rider or his mount takes {STEP}% of the mount's speed for {SECONDS} s, up to {CAP}% in all. It shows when riders pass through or ride away" />
-    <string id="taom_faction_anduin_vale_bonus_2" text="-15% garrison size limit (Few Defenders)" />
+    <string id="taom_faction_anduin_vale_bonus_2" text="+50% walls against AI armies, the people eat 50% less in a siege, homeland only (Last Stronghold)" />
     <string id="taom_faction_clans_of_dunland_bonus_6" text="-15% garrison size limit (Few Defenders)" />
     <string id="taom_faction_clans_of_dunland_bonus_7" text="-20% garrison food use (Lean Rations)" />
     <string id="taom_faction_dominion_of_isengard_bonus_11" text="+1 garrison recruit a day (Ready Muster)" />
@@ -10540,27 +10542,27 @@
     <string id="taom_faction_golden_realm_of_rhun_bonus_7" text="+15% garrison wages (Paid Guards)" />
     <string id="taom_faction_havens_of_umbar_bonus_7" text="+15% garrison size limit (Strong Walls)" />
     <string id="taom_faction_havens_of_umbar_bonus_8" text="+15% garrison wages (Paid Guards)" />
-    <string id="taom_faction_high_kingdom_of_lindon_bonus_6" text="-15% garrison size limit (Few Defenders)" />
+    <string id="taom_faction_high_kingdom_of_lindon_bonus_6" text="+50% walls against AI armies, the people eat 50% less in a siege, homeland only (Last Stronghold)" />
     <string id="taom_faction_high_kingdom_of_lindon_bonus_7" text="-20% garrison food use (Lean Rations)" />
     <string id="taom_faction_khudorom_of_khand_bonus_8" text="-20% garrison food use (Lean Rations)" />
-    <string id="taom_faction_kingdom_of_angaladh_bonus_2" text="-15% garrison size limit (Few Defenders)" />
+    <string id="taom_faction_kingdom_of_angaladh_bonus_2" text="+50% walls against AI armies, the people eat 50% less in a siege, homeland only (Last Stronghold)" />
     <string id="taom_faction_kingdom_of_arthedain_bonus_5" text="-15% garrison size limit (Few Defenders)" />
-    <string id="taom_faction_kingdom_of_cardolan_bonus_5" text="-15% garrison size limit (Few Defenders)" />
+    <string id="taom_faction_kingdom_of_cardolan_bonus_5" text="+50% walls against AI armies, the people eat 50% less in a siege, homeland only (Last Stronghold)" />
     <string id="taom_faction_kingdom_of_dale_bonus_7" text="+1 garrison recruit a day (Ready Muster)" />
     <string id="taom_faction_kingdom_of_dorwinion_bonus_2" text="+15% garrison wages (Paid Guards)" />
     <string id="taom_faction_kingdom_of_erebor_bonus_8" text="+15% garrison size limit (Strong Walls)" />
     <string id="taom_faction_kingdom_of_ered_duin_bonus_6" text="+15% garrison size limit (Strong Walls)" />
-    <string id="taom_faction_kingdom_of_imladris_bonus_6" text="-15% garrison size limit (Few Defenders)" />
+    <string id="taom_faction_kingdom_of_imladris_bonus_6" text="+50% walls against AI armies, the people eat 50% less in a siege, homeland only (Last Stronghold)" />
     <string id="taom_faction_kingdom_of_imladris_bonus_7" text="-20% garrison food use (Lean Rations)" />
     <string id="taom_faction_kingdom_of_lasgalen_bonus_6" text="-15% garrison size limit (Few Defenders)" />
     <string id="taom_faction_kingdom_of_lasgalen_bonus_7" text="-20% garrison food use (Lean Rations)" />
-    <string id="taom_faction_kingdom_of_lothlorien_bonus_7" text="-15% garrison size limit (Few Defenders)" />
+    <string id="taom_faction_kingdom_of_lothlorien_bonus_7" text="+50% walls against AI armies, the people eat 50% less in a siege, homeland only (Last Stronghold)" />
     <string id="taom_faction_kingdom_of_moria_bonus_7" text="+1 garrison recruit a day (Ready Muster)" />
     <string id="taom_faction_kingdom_of_moria_bonus_8" text="+25% garrison food use (Hungry Garrisons)" />
-    <string id="taom_faction_kingdom_of_rhudaur_bonus_5" text="-15% garrison size limit (Few Defenders)" />
+    <string id="taom_faction_kingdom_of_rhudaur_bonus_5" text="+50% walls against AI armies, the people eat 50% less in a siege, homeland only (Last Stronghold)" />
     <string id="taom_faction_kingdom_of_rohan_bonus_8" text="-15% garrison size limit (Few Defenders)" />
     <string id="taom_faction_kingdom_of_rohan_bonus_9" text="+1 garrison recruit a day (Ready Muster)" />
-    <string id="taom_faction_kingdom_of_south_rhovanion_bonus_4" text="-15% garrison size limit (Few Defenders)" />
+    <string id="taom_faction_kingdom_of_south_rhovanion_bonus_4" text="+50% walls against AI armies, the people eat 50% less in a siege, homeland only (Last Stronghold)" />
     <string id="taom_faction_overlordship_of_dol_guldur_bonus_8" text="+1 garrison recruit a day (Ready Muster)" />
     <string id="taom_faction_overlordship_of_dol_guldur_bonus_9" text="+25% garrison food use (Hungry Garrisons)" />
     <string id="taom_faction_overlordship_of_gundabad_bonus_10" text="+25% garrison food use (Hungry Garrisons)" />
@@ -10585,6 +10587,15 @@
     <string id="taom_garrison_rank_crown" text="Crown of the realm" />
     <string id="taom_garrison_wage_relief" text="Garrison quarters" />
     <string id="taom_garrison_recruits" text="Local levy" />
+    <string id="taom_troop_tier_unique" text="Unique" />
+    <string id="taom_faction_dominion_of_isengard_bonus_13" text="+50% walls against AI armies, the people eat 50% less in a siege, homeland only (Last Stronghold)" />
+    <string id="taom_faction_goblins_of_blue_craig_bonus_6" text="+50% walls against AI armies, the people eat 50% less in a siege, homeland only (Last Stronghold)" />
+    <string id="taom_faction_goblins_of_goblin_town_bonus_8" text="+50% walls against AI armies, the people eat 50% less in a siege, homeland only (Last Stronghold)" />
+    <string id="taom_faction_overlordship_of_dol_guldur_bonus_10" text="+50% walls against AI armies, the people eat 50% less in a siege, homeland only (Last Stronghold)" />
+    <string id="taom_feat_garr_ls" text="Last Stronghold" />
+    <string id="taom_feat_garr_ls_desc" text="Forts in the homeland gain 50% more from their walls in simulated assaults, and their people eat 50% less in a siege." />
+    <string id="taom_mcm_crash_MotionMatrixFix" text="Dynamic Shadow Motion Fix" />
+    <string id="taom_mcm_crash_MotionMatrixFix_hint" text="With dynamic shadows on (Shadow Type Static and Dynamic), soldiers can smear for a moment when they come back into the picture after leaving it: a shadow drawn while a soldier is outside the picture makes the engine trust an old position for one frame. When on, TAOM rewrites 39 bytes of the engine at launch so that only a view that also stores the position marks a soldier as drawn. It writes only where the exact engine bytes are found exactly once, and nothing where that code differs or another module already changed it. Takes effect at the next launch. Default OFF." />
   </strings>
 
 </base>

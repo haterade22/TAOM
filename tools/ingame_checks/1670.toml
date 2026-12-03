@@ -29,10 +29,10 @@ absence = "not-reached"
 claim = "#1670 slice 1b: the troop page of orthanc_chosen shows 'Uncommon role' in green under the Role line (#1671: it read Legendary before), gondor_ith_veteran 'Uncommon role' in green (Gondor names medium uncommon), and gondor_bel_infantry (a light Melee Infantry troop) no such row and no gap; the row does not overlap the portrait, and its hover starts with the tiered parts and then the trait lines. (#1671) No tier is named Specialist."
 
 [[human]]
-claim = "#1670 slice 1b: Isengard's kingdom page shows 'Specialist roles' with an orange, a purple and a green row (Legendary, Rare, Uncommon) after the realm title, a long row wraps inside the column, and Khand's page shows no section; with Enable Troop Roles off neither the row nor the section shows."
+claim = "#1670 slice 1b: Isengard's kingdom page shows 'Specialist roles' with a red, an orange, a purple and a green row (Unique, Legendary, Rare, Uncommon) after the realm title, a long row wraps inside the column, and Khand's page shows no section; with Enable Troop Roles off neither the row nor the section shows."
 
 [[human]]
-claim = "#1670 slice 2: mordor_num_cavalry's page shows 'Assassin' alone in orange, gondor_da_swan_knight's 'Assassin, Legendary role', gondor_ithilien_ranger's 'Assassin, Legendary role' with melee might (30%), missile might (22%), armour piercing (34%) and reload (21%) lines in its hover (the values of #1681), and urukhai_berserker's a melee might line and no missile might or reload line; Gondor's kingdom page ends its Legendary row with 'Assassin'."
+claim = "#1670 slice 2: mordor_num_cavalry's page shows 'Assassin' alone in red, gondor_da_swan_knight's 'Assassin, Unique role', gondor_ithilien_ranger's 'Assassin, Unique role' with melee might (35%), missile might (26%), armour piercing (40%) and reload (24%) lines in its hover (the values of #1681 at the unique tier of #1716), and urukhai_berserker's 'Assassin, Unique role' with a melee might line and no missile might or reload line; Gondor's kingdom page ends its Legendary row with 'Assassin'."
 
 [[human]]
 claim = "#1670 slice 3: wainrider_warlord_chariot's page reads 'Heavy Charioteer' (#1671: it read 'Heavy War Machine'; wainrider_war_chariot is light since the worksheet) with the ram line and the mount weakness line."
@@ -59,7 +59,7 @@ claim = "#1671: the four Gundabad warg archers (gundabad_scout, gundabad_raiders
 claim = "#1671: the pages of urukhai_pikeman and urukhai_veteranpikeman read 'Pike Infantry' and 'Legendary role' with the set spear line at 75% (the row's 50 times the legendary 1.5); gundabad_veteran_spear_warrior reads 'Pike Infantry', rohan_westemnet_elite_rider 'Outrider', gondor_da_swan_knight 'Shock Cavalry', harad_pz_camel_rider 'Mounted Skirmisher', arthedain_ranger 'Hybrid Archer', arthedain_steel_bowman 'Marksman' and erebor_noble_shield_guard 'Shieldbearer'; no troop reads 'Dual Wielder'."
 
 [[human]]
-claim = "#1671: each card of the encyclopedia troop tree shows its role code at the top left in place of the type icon, in pure white, green, purple or orange by the tier its culture gives the function, a marked assassin has a second 'A', the hover shows the role name, the assassin line for a marked assassin, then the tier and trait lines, nothing overlaps for the longest code (HYA), and with Enable Troop Roles off or for a troop with no role the type icon shows."
+claim = "#1671: each card of the encyclopedia troop tree shows its role code at the top left in place of the type icon, in pure white, green, purple, orange or red by the tier its culture gives the function (or red for a unique troop), a marked assassin has a second 'A', the hover shows the role name, the assassin line for a marked assassin, then the tier and trait lines, nothing overlaps for the longest code (HYA), and with Enable Troop Roles off or for a troop with no role the type icon shows."
 
 [[human]]
 claim = "#1671 slice 2: with Enable Combat Stamina on, a light troop recovers stamina visibly faster than a medium troop of the same kingdom and a medium troop is no slower than before (its row is pool 1.0, recovery 1.05); a light troop's stamina line shows recovery 125% and a medium troop's resist lines show knockdown 10% and stagger 8%."
@@ -68,13 +68,13 @@ claim = "#1671 slice 2: with Enable Combat Stamina on, a light troop recovers st
 claim = "#1671 slice 2: the stamina line of a Vlandian light horse archer shows the scaled rare-tier values as whole percentages (about 137% of the usual pool and 141% of the usual recovery rate; the role gives 1.37425 and 1.4125), a Vlandian medium horse archer's about 120% and 119% (1.195 and 1.1865), and a heavy troop of a culture with a tier on its weight still shows 90% and 90%."
 
 [[human]]
-claim = "#1671, rams are chariots (2026-12-01 night): wainrider_warlord_chariot and ironpass_ram_chariot both read 'Heavy Charioteer' (code CH, weakness line 200%); the Rhun and Erebor kingdom pages list Charioteer in their legendary rows and no Machinery; no troop reads Machinery."
+claim = "#1671, rams are chariots (2026-12-01 night): wainrider_warlord_chariot and ironpass_ram_chariot both read 'Heavy Charioteer' (code CH, weakness line 200%); the Rhun kingdom page lists Charioteer in its Legendary row and Erebor's in its Rare row, with no Machinery; no troop reads Machinery."
 
 [[human]]
-claim = "#1671: the kingdom selection screen shows a Troops section after the Difficulty line on Rohan, Mordor and Isengard (one row for each tier, Legendary first, tier name coloured), a long row wraps inside the column, the left column stops above the Home button and its scrollbar reaches the end, choosing another kingdom puts both columns back at the top, Blue Craig and the Orcs of the Misty Mountains (playable kingdoms with no tier) show no section, and with Enable Troop Roles off no section shows."
+claim = "#1671: the kingdom selection screen shows a Troops section after the Difficulty line on Rohan, Mordor and Isengard (one row for each tier, Unique first where a kingdom has that row, then Legendary, Rare, Uncommon, tier name coloured), a long row wraps inside the column, the left column stops above the Home button and its scrollbar reaches the end, choosing another kingdom puts both columns back at the top, Blue Craig and the Orcs of the Misty Mountains (playable kingdoms with no tier) show no section, and with Enable Troop Roles off no section shows."
 
 [[human]]
-claim = "#1671 worksheet: the page of anduinvale_bear_warden reads 'Assassin, Legendary role' and 'Extra Heavy Beast' (code BE) with the knock-back (75%), fear (75%), knockdown (100%) and stagger (30%) resist lines and no charge line; in a battle he stands with the infantry, a spear thrust at him takes the beast bonus, and a charge does not knock him down."
+claim = "#1671 worksheet: the page of anduinvale_bear_warden reads 'Assassin, Unique role' and 'Extra Heavy Beast' (code BE) with the knock-back (88%), fear (88%), knockdown (100%) and stagger (30%) resist lines and no charge line; in a battle he stands with the infantry, a spear thrust at him takes the beast bonus, and a charge does not knock him down."
 
 [[human]]
 claim = "#1671 formations of the heavy mounted (2026-12-01 night): with a Gundabad or Isengard army the Order of Battle screen shows the warg riders and any chariots on the Heavy Cavalry card, the Shock Cavalry of a Rohan army on the Cavalry card and the four warg archers (gundabad_scout, gundabad_raiders_boss, gundabad_despoiler_of_the_vale, gundabad_scout_merc) on the Horse Archer card, and Begin is not blocked."
@@ -90,3 +90,6 @@ claim = "#1691: the kingdom pages of Rhun and Gondor list Shock Cavalry in the L
 
 [[human]]
 claim = "#1691: in one battle with Gundabad's Ironfang (gundabad_bolgs_ironfang) the check taom.troop-roles.rally passes, and the player's shieldbearers stand on the Infantry card."
+
+[[human]]
+claim = "#1716: on the kingdom selection screen and on the encyclopedia page of Mordor, Dol Guldur and Rohan, the first row is 'Unique' in red with the roles and then the names of the unique troops (no culture tag, no name twice), Dol Guldur's eight names wrap and the column scrolls, the page of mordor_num_temple_guard reads 'Assassin, Unique role' and that of rohan_westemnet_kings_own_rider (page title 'West Emnet Heavy Cavalry') reads 'Unique role', both in red, and in a battle the charge of rohan_edoras_golden_hall_supreme_rider hits harder than a legendary rider's (52.5 percent against 45)."

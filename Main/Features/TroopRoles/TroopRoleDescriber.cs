@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using System.Text.RegularExpressions;
 using TAOM.Features.TroopRoles.Domain;
 using TaleWorlds.Core;
 using TaleWorlds.Localization;
@@ -30,12 +31,27 @@ public class TroopRoleDescriber
     private readonly TroopRoleResolver _resolver;
     private readonly TroopRoleService _service;
     private readonly TroopRoleSettingsProvider _settings;
+    private readonly TAOM.Adapters.ITroopNameAdapter _names;
 
-    public TroopRoleDescriber(TroopRoleResolver resolver, TroopRoleService service, TroopRoleSettingsProvider settings)
+    public TroopRoleDescriber(TroopRoleResolver resolver, TroopRoleService service, TroopRoleSettingsProvider settings, TAOM.Adapters.ITroopNameAdapter names)
     {
         _resolver = resolver;
         _service = service;
         _settings = settings;
+        _names = names;
+    }
+
+    /// <summary>For a test that names no troop: no character has a name, so a unique troop is shown by its role.</summary>
+    internal TroopRoleDescriber(TroopRoleResolver resolver, TroopRoleService service, TroopRoleSettingsProvider settings)
+        : this(resolver, service, settings, NoTroopNames.Instance)
+    {
+    }
+
+    private sealed class NoTroopNames : TAOM.Adapters.ITroopNameAdapter
+    {
+        internal static readonly NoTroopNames Instance = new NoTroopNames();
+
+        public string? NameOf(string troopId) => null;
     }
 
     public TextObject RoleLabel() => new TextObject("{=taom_troop_role_label}Role");
@@ -218,7 +234,7 @@ public class TroopRoleDescriber
     public string AssassinCodeColor(TroopRoleSubject troop)
     {
         var profile = ProfileOf(troop);
-        return TierColor(profile != null && profile.IsAssassin ? _resolver.SpecialtiesOf(troop.CultureId).Assassin : TroopRoleTier.None);
+        return TierColor(profile != null && profile.IsAssassin ? profile.AssassinTier : TroopRoleTier.None);
     }
 
     /// <summary>The assassin line of a card's hover (#1671): "Assassin", or "Rare: Assassin" when the kingdom gives the mark a tier; null for any other troop and with the switch off.</summary>
@@ -227,11 +243,11 @@ public class TroopRoleDescriber
         var profile = ProfileOf(troop);
         if (profile == null || !profile.IsAssassin)
             return null;
-        var tier = _resolver.SpecialtiesOf(troop.CultureId).Assassin;
+        var tier = profile.AssassinTier;
         return tier == TroopRoleTier.None ? AssassinText() : TierRow(tier, AssassinText());
     }
 
-    /// <summary>A tier's name (#1670): "Uncommon", "Rare", "Legendary". The empty text for <see cref="TroopRoleTier.None"/>, which is never shown.</summary>
+    /// <summary>A tier's name (#1670): "Uncommon", "Rare", "Legendary", "Unique". The empty text for <see cref="TroopRoleTier.None"/>, which is never shown.</summary>
     public TextObject TierText(TroopRoleTier tier)
     {
         switch (tier)
@@ -242,13 +258,15 @@ public class TroopRoleDescriber
                 return new TextObject("{=taom_troop_tier_rare}Rare");
             case TroopRoleTier.Legendary:
                 return new TextObject("{=taom_troop_tier_legendary}Legendary");
+            case TroopRoleTier.Unique:
+                return new TextObject("{=taom_troop_tier_unique}Unique");
             default:
                 return TextObject.GetEmpty();
         }
     }
 
     /// <summary>
-    /// The colour a tier is drawn in (#1670): legendary orange, rare the purple below it, uncommon the green below that. <see cref="TroopRoleTier.None"/> (the Normal tier) has no name
+    /// The colour a tier is drawn in (#1670): unique red, legendary orange, rare the purple below it, uncommon the green below that. <see cref="TroopRoleTier.None"/> (the Normal tier) has no name
     /// on a page and is drawn pure white: the role code of a card shows it, and Gauntlet parses a bound colour by Substring, so an empty string would throw. A new tier needs an enum value, a name and a colour here.
     /// </summary>
     public static string TierColor(TroopRoleTier tier)
@@ -261,6 +279,8 @@ public class TroopRoleDescriber
                 return "#C28BFFFF";
             case TroopRoleTier.Legendary:
                 return "#FF8000FF";
+            case TroopRoleTier.Unique:
+                return "#FF3B2EFF";
             default:
                 return "#FFFFFFFF";
         }
@@ -279,11 +299,17 @@ public class TroopRoleDescriber
         return parts.Count == 0 ? null : GameTexts.GameTextHelper.MergeTextObjectsWithComma(parts, false);
     }
 
-    /// <summary>The colour of the row under the Role line: the legendary colour for a troop with the assassin mark (#1670 slice 2), whatever his tier, else his tier's.</summary>
+    /// <summary>
+    /// The colour of the row under the Role line: the legendary colour for a troop with the assassin mark (#1670 slice 2), whatever his tier, else his tier's. A troop whose
+    /// function or mark is Unique (#1716) is drawn in the Unique colour, marked or not.
+    /// </summary>
     public string MarkerColor(TroopRoleSubject troop)
     {
         var profile = ProfileOf(troop);
-        return TierColor(profile != null && profile.IsAssassin ? TroopRoleTier.Legendary : TierOf(profile));
+        if (profile == null || !profile.IsAssassin)
+            return TierColor(TierOf(profile));
+        var shown = TierOf(profile) > profile.AssassinTier ? TierOf(profile) : profile.AssassinTier;
+        return TierColor(shown > TroopRoleTier.Legendary ? shown : TroopRoleTier.Legendary);
     }
 
     /// <summary>The assassin mark's name (#1670 slice 2), on the troop page's marker row and among a kingdom's tiered roles.</summary>
@@ -322,6 +348,8 @@ public class TroopRoleDescriber
                 .ToList();
             if (specialties.Assassin == tier && hasMark)
                 roles.Add(AssassinText());
+            if (tier == TroopRoleTier.Unique)
+                roles.AddRange(UniqueTroopNames(cultureId, roles));
             if (roles.Count > 0)
             {
                 var merged = GameTexts.GameTextHelper.MergeTextObjectsWithComma(roles, false);
@@ -330,6 +358,26 @@ public class TroopRoleDescriber
         }
         return lines;
     }
+
+    /// <summary>
+    /// The names of the culture's unique troops (#1716) for the Unique row, after its roles: the character's own name without its culture tag ("[Rohan] "), or the
+    /// troop's function when the character is not loaded. A name that is already in the row, or that another troop of the culture gave, is left out, so no entry shows twice.
+    /// </summary>
+    private List<TextObject> UniqueTroopNames(string? cultureId, List<TextObject> shown)
+    {
+        var seen = new HashSet<string>(shown.Select(t => t.ToString()), StringComparer.Ordinal);
+        var names = new List<TextObject>();
+        foreach (var troop in _resolver.UniqueTroopsOf(cultureId))
+        {
+            var name = _names.NameOf(troop.Id);
+            var text = string.IsNullOrWhiteSpace(name) ? FunctionText(troop.Function) : new TextObject("{=!}" + CultureTag.Replace(name!, ""));
+            if (seen.Add(text.ToString()))
+                names.Add(text);
+        }
+        return names;
+    }
+
+    private static readonly Regex CultureTag = new Regex(@"^\[[^\]]*\]\s*", RegexOptions.Compiled);
 
     public TextObject SpecialtiesTitle() => new TextObject("{=taom_troop_specialties_title}Specialist roles");
 

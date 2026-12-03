@@ -93,5 +93,13 @@ internal sealed class NullCampaignAutorunHost : ICampaignAutorunHost
 
     public int SetCreationOption(string optionId, float value) => 0;
 
+    public bool StartMapTour(string planJson, out string message)
+    {
+        message = "no map";
+        return false;
+    }
+
+    public string? MapTourEnd => null;
+
     public LifeDeathFacts LifeDeathFacts => default;
 }

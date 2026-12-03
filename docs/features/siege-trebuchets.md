@@ -18,7 +18,7 @@ The defender engine list is hardcoded in a C# iterator method on `DefaultSiegeEv
 
 ### Solution Approach
 
-Standard TAOM GameModel override pattern (ADR). `TaomSiegeEventModel` inherits `DefaultSiegeEventModel` and overrides only `GetAvailableDefenderSiegeEngines`; the list itself comes from `ISiegeEngineAvailabilityService.GetDefenderEngines(hasFirePerks)`, which returns `DefenderSiegeEngineKind` values that the model maps to `DefaultSiegeEngineTypes`. All other methods (attacker ranged, ram, tower, sally-out roster) fall through to base behavior.
+Standard TAOM GameModel override pattern (ADR). `TaomSiegeEventModel` inherits `DefaultSiegeEventModel`. For this feature it overrides `GetAvailableDefenderSiegeEngines`; the list itself comes from `ISiegeEngineAvailabilityService.GetDefenderEngines(hasFirePerks)`, which returns `DefenderSiegeEngineKind` values that the model maps to `DefaultSiegeEngineTypes`. The model has one more override, `GetSiegeEngineHitChance`, which belongs to the [siege clock](siege-clock.md) (the shots of an AI camp at a wall). All other methods (attacker ranged, ram, tower, sally-out roster) fall through to base behavior.
 
 Perk gating for `FireBallista`/`FireCatapult` is preserved — the override reproduces vanilla's `HasPerk(Stonecutters || SiegeEngineer)` check. `Trebuchet` is yielded unconditionally (no perk gate), mirroring how vanilla exposes it to attackers.
 
@@ -27,7 +27,7 @@ Perk gating for `FireBallista`/`FireCatapult` is preserved — the override repr
 ```
 SubModule.OnGameStart
         |
-campaignStarter.AddModel(new TaomSiegeEventModel(IoC.Resolve<ISiegeEngineAvailabilityService>()))
+campaignStarter.AddModel(new TaomSiegeEventModel(ISiegeEngineAvailabilityService, SiegeClockService, IPlayerControlQuery))
         |
 TaomSiegeEventModel : DefaultSiegeEventModel
         |
@@ -45,7 +45,7 @@ None. Trebuchets are unconditionally available to every defender. To change this
 
 | File | Purpose |
 |------|---------|
-| `Main/Features/Siege/Models/TaomSiegeEventModel.cs` | GameModel override: the perk check and the kind-to-engine mapping |
+| `Main/Features/Siege/Models/TaomSiegeEventModel.cs` | GameModel override: the perk check and the kind-to-engine mapping (and the wall hits of the siege clock) |
 | `Main/Features/Siege/SiegeEngineAvailabilityService.cs` | Which engines a defender gets (`ISiegeEngineAvailabilityService`) |
 | `TAOM.Tests/Features/Siege/SiegeEngineAvailabilityServiceTests.cs` | Unit tests for that list |
 | `Main/SubModule.cs` | Registers the model in `OnGameStart` |

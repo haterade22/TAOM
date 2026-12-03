@@ -602,13 +602,13 @@ Record each pending feature's module, source file, exact keys and English text, 
 - Module: TAOM.
 - English source: `Main/_Module/ModuleData/taom_module_strings.xml`, the `LightenTheHost` block.
 - Target languages: BR, CNs, CNt, DE, FR, IT, JP, KO, PL, RU, SP, TR.
-- The option names (Animation Sampling, Character Detail, Cloth Simulation, Number of Ragdolls, Particle Detail) follow the game's own Options screen in each language.
+- The option names (Animation Sampling, Character Detail, Cloth Simulation, Number of Ragdolls, Particle Detail, Shadow Type) follow the game's own Options screen in each language.
 
 | Key | English source | Context |
 | --- | --- | --- |
 | `taom_mcm_group_lighten_the_host` | Lighten the Host | MCM group name under Performance |
 | `taom_mcm_EnableLightenTheHost` | Lighten the Host | MCM switch |
-| `taom_mcm_EnableLightenTheHost_hint` | When a field battle grows to the host size below, lower five of your graphics options for that battle only: Animation Sampling, Character Detail, Cloth Simulation, Number of Ragdolls and Particle Detail, each to the level chosen below. Your own values come back when the battle ends; if the game closes during the battle, they come back at the next start. An option already at or below its level is left alone, and a change you make in Options during the battle is kept. Field battles and Custom Battles only, never sieges. Default Off. | MCM hint |
+| `taom_mcm_EnableLightenTheHost_hint` | When a field battle grows to the host size below, lower six of your graphics options for that battle only: Animation Sampling, Character Detail, Cloth Simulation, Number of Ragdolls, Particle Detail and Shadow Type, each to the level chosen below. Your own values come back when the battle ends; if the game closes during the battle, they come back at the next start. An option already at or below its level is left alone, and a change you make in Options during the battle is kept. Field battles and Custom Battles only, never sieges. Default Off. | MCM hint |
 | `taom_mcm_LightenTheHostAgentThreshold` | Host Size (agents) | MCM slider |
 | `taom_mcm_LightenTheHostAgentThreshold_hint` | How many people and mounts must be on the field at once before the options are lowered. Checked once a second, so reinforcements that bring a battle to this size lighten it too. Default 1500. | MCM hint |
 | `taom_mcm_LightenTheHostAnimationSampling` | Animation Sampling in Great Battles | MCM dropdown |
@@ -621,6 +621,8 @@ Record each pending feature's module, source file, exact keys and English text, 
 | `taom_mcm_LightenTheHostRagdolls_hint` | The Number of Ragdolls option used while a battle is lightened: how many falling bodies use full physics at once. 'Leave as is' keeps yours. Default 3. | MCM hint |
 | `taom_mcm_LightenTheHostParticleDetail` | Particle Detail in Great Battles | MCM dropdown |
 | `taom_mcm_LightenTheHostParticleDetail_hint` | The Particle Detail option used while a battle is lightened. 'Leave as is' keeps yours. Default Low. | MCM hint |
+| `taom_mcm_LightenTheHostShadowType` | Shadow Type in Great Battles | MCM dropdown |
+| `taom_mcm_LightenTheHostShadowType_hint` | The Shadow Type option used while a battle is lightened. 'Static Only' keeps the shadows of buildings and trees and takes away the moving ones of soldiers; 'None' takes away all shadows. 'Leave as is' keeps yours. Default Leave as is. | MCM hint |
 
 ## Company cards and Large Battles MCM hints, changed English
 
@@ -662,14 +664,15 @@ Record each pending feature's module, source file, exact keys and English text, 
 - Module: TAOM.
 - English source: `Main/_Module/ModuleData/taom_module_strings.xml`.
 - Target languages: BR, CNs, CNt, DE, FR, IT, JP, KO, PL, RU, SP, TR.
-- Placeholders: `{TIER}` is "Uncommon", "Rare" or "Legendary" (the three tier keys below; #1671 replaced "Specialist" by the first two); `{ROLES}` is one role or a comma-joined list of roles (vanilla's comma, `kfdxjIad`); `{WEIGHT}` is a weight name such as "Heavy". Keep each exactly.
+- Placeholders: `{TIER}` is "Uncommon", "Rare", "Legendary" or "Unique" (the four tier keys below; #1671 replaced "Specialist" by the first two, and #1716 added "Unique"); `{ROLES}` is one role or a comma-joined list of roles (vanilla's comma, `kfdxjIad`); `{WEIGHT}` is a weight name such as "Heavy". Keep each exactly.
 - Length: the marker row under "Role" is 290 px wide at 18 px; "Legendary role" is about 102 px in English.
 
 | Key | English source | Context |
 | --- | --- | --- |
-| `taom_troop_tier_uncommon` | Uncommon | A tier name, the lowest of the three (#1671; shown in green) |
-| `taom_troop_tier_rare` | Rare | A tier name, the middle one (#1671; it replaces `taom_troop_tier_specialist`, shown in purple) |
-| `taom_troop_tier_legendary` | Legendary | A tier name, the highest of the three |
+| `taom_troop_tier_uncommon` | Uncommon | A tier name, the lowest of the four (#1671; shown in green) |
+| `taom_troop_tier_rare` | Rare | A tier name, the second of four (#1671; it replaces `taom_troop_tier_specialist`, shown in purple) |
+| `taom_troop_tier_legendary` | Legendary | A tier name, the third of four |
+| `taom_troop_tier_unique` | Unique | A tier name, the highest (#1716); the row of a culture's unique troops reads "Unique: Beast, Assassin, <troop names>" |
 | `taom_troop_tier_marker` | {TIER} role | The coloured row under "Role" on a troop's encyclopedia page, as in "Legendary role" |
 | `taom_troop_tier_row` | {TIER}: {ROLES} | A hover line on a troop page and a row on a kingdom page, as in "Legendary: Melee Infantry, Shieldbearer" |
 | `taom_troop_specialty_weight` | {WEIGHT} troops | A weight named as a role, as in "Rare: Heavy troops" |
@@ -835,52 +838,56 @@ Record each pending feature's module, source file, exact keys and English text, 
 | `taom_career_battle_hero` | Your career adds to your own hits: | A heading on the career screen, in 'Active Effects'. The effect lines of the hero's own blows and missiles follow it (the `taom_troop_trait_*` lines) |
 | `taom_career_battle_troops` | Your career adds to the hits of your party's soldiers: | The second heading there. The effects that the career adds to each soldier of the party, beside the ones of his own troop role |
 
-## Garrisons: rank, quarters, levy and the six garrison traits (#1688)
+## Garrisons: rank, quarters, levy and the seven garrison traits (#1688)
 
 - Status: pending project-lead translation pass. The 12 language files hold English seed rows.
 - Source: [#1688](https://github.com/haterade22/TAOM/issues/1688), [garrison-strength.md](../features/garrison-strength.md), [cultural-feats.md](../features/cultural-feats.md).
 - Module: TAOM.
 - English source: `Main/_Module/ModuleData/taom_module_strings.xml`.
 - Target languages: BR, CNs, CNt, DE, FR, IT, JP, KO, PL, RU, SP, TR.
-- No placeholders. The six trait names in brackets on the cards are the feat names: use the same word in both.
+- No placeholders. The seven trait names in brackets on the cards are the feat names: use the same word in both.
 
 | Key | English source | Context |
 | --- | --- | --- |
-| `taom_faction_anduin_vale_bonus_2` | -15% garrison size limit (Few Defenders) | Faction card bonus line, Anduin Vale |
+| `taom_faction_anduin_vale_bonus_2` | +50% walls against AI armies, the people eat 50% less in a siege, homeland only (Last Stronghold) | Faction card bonus line, Anduin Vale |
 | `taom_faction_clans_of_dunland_bonus_6` | -15% garrison size limit (Few Defenders) | Faction card bonus line, Clans of Dunland |
 | `taom_faction_clans_of_dunland_bonus_7` | -20% garrison food use (Lean Rations) | Faction card bonus line, Clans of Dunland |
 | `taom_faction_dominion_of_isengard_bonus_11` | +1 garrison recruit a day (Ready Muster) | Faction card bonus line, Dominion of Isengard |
 | `taom_faction_dominion_of_isengard_bonus_12` | +25% garrison food use (Hungry Garrisons) | Faction card bonus line, Dominion of Isengard |
+| `taom_faction_dominion_of_isengard_bonus_13` | +50% walls against AI armies, the people eat 50% less in a siege, homeland only (Last Stronghold) | Faction card bonus line, Dominion of Isengard |
 | `taom_faction_dominion_of_mordor_bonus_12` | +1 garrison recruit a day (Ready Muster) | Faction card bonus line, Dominion of Mordor |
 | `taom_faction_dominion_of_mordor_bonus_13` | +25% garrison food use (Hungry Garrisons) | Faction card bonus line, Dominion of Mordor |
 | `taom_faction_goblins_of_goblin_town_bonus_6` | +1 garrison recruit a day (Ready Muster) | Faction card bonus line, Goblins of Goblin Town |
 | `taom_faction_goblins_of_goblin_town_bonus_7` | +25% garrison food use (Hungry Garrisons) | Faction card bonus line, Goblins of Goblin Town |
+| `taom_faction_goblins_of_goblin_town_bonus_8` | +50% walls against AI armies, the people eat 50% less in a siege, homeland only (Last Stronghold) | Faction card bonus line, Goblins of Goblin Town |
+| `taom_faction_goblins_of_blue_craig_bonus_6` | +50% walls against AI armies, the people eat 50% less in a siege, homeland only (Last Stronghold) | Faction card bonus line, Goblins of Blue Craig |
 | `taom_faction_golden_realm_of_rhun_bonus_7` | +15% garrison wages (Paid Guards) | Faction card bonus line, Golden-Realm of Rhun |
 | `taom_faction_havens_of_umbar_bonus_7` | +15% garrison size limit (Strong Walls) | Faction card bonus line, Havens of Umbar |
 | `taom_faction_havens_of_umbar_bonus_8` | +15% garrison wages (Paid Guards) | Faction card bonus line, Havens of Umbar |
-| `taom_faction_high_kingdom_of_lindon_bonus_6` | -15% garrison size limit (Few Defenders) | Faction card bonus line, High Kingdom of Lindon |
+| `taom_faction_high_kingdom_of_lindon_bonus_6` | +50% walls against AI armies, the people eat 50% less in a siege, homeland only (Last Stronghold) | Faction card bonus line, High Kingdom of Lindon |
 | `taom_faction_high_kingdom_of_lindon_bonus_7` | -20% garrison food use (Lean Rations) | Faction card bonus line, High Kingdom of Lindon |
 | `taom_faction_khudorom_of_khand_bonus_8` | -20% garrison food use (Lean Rations) | Faction card bonus line, Khudorom of Khand |
-| `taom_faction_kingdom_of_angaladh_bonus_2` | -15% garrison size limit (Few Defenders) | Faction card bonus line, Kingdom of Angáladh |
+| `taom_faction_kingdom_of_angaladh_bonus_2` | +50% walls against AI armies, the people eat 50% less in a siege, homeland only (Last Stronghold) | Faction card bonus line, Kingdom of Angáladh |
 | `taom_faction_kingdom_of_arthedain_bonus_5` | -15% garrison size limit (Few Defenders) | Faction card bonus line, Kingdom of Arthedain |
-| `taom_faction_kingdom_of_cardolan_bonus_5` | -15% garrison size limit (Few Defenders) | Faction card bonus line, Kingdom of Cardolan |
+| `taom_faction_kingdom_of_cardolan_bonus_5` | +50% walls against AI armies, the people eat 50% less in a siege, homeland only (Last Stronghold) | Faction card bonus line, Kingdom of Cardolan |
 | `taom_faction_kingdom_of_dale_bonus_7` | +1 garrison recruit a day (Ready Muster) | Faction card bonus line, Kingdom of Dale |
 | `taom_faction_kingdom_of_dorwinion_bonus_2` | +15% garrison wages (Paid Guards) | Faction card bonus line, Kingdom of Dorwinion |
 | `taom_faction_kingdom_of_erebor_bonus_8` | +15% garrison size limit (Strong Walls) | Faction card bonus line, Kingdom of Erebor |
 | `taom_faction_kingdom_of_ered_duin_bonus_6` | +15% garrison size limit (Strong Walls) | Faction card bonus line, Kingdom of Ered Luin |
-| `taom_faction_kingdom_of_imladris_bonus_6` | -15% garrison size limit (Few Defenders) | Faction card bonus line, Kingdom of Imladris |
+| `taom_faction_kingdom_of_imladris_bonus_6` | +50% walls against AI armies, the people eat 50% less in a siege, homeland only (Last Stronghold) | Faction card bonus line, Kingdom of Imladris |
 | `taom_faction_kingdom_of_imladris_bonus_7` | -20% garrison food use (Lean Rations) | Faction card bonus line, Kingdom of Imladris |
 | `taom_faction_kingdom_of_lasgalen_bonus_6` | -15% garrison size limit (Few Defenders) | Faction card bonus line, Kingdom of Lasgalen |
 | `taom_faction_kingdom_of_lasgalen_bonus_7` | -20% garrison food use (Lean Rations) | Faction card bonus line, Kingdom of Lasgalen |
-| `taom_faction_kingdom_of_lothlorien_bonus_7` | -15% garrison size limit (Few Defenders) | Faction card bonus line, Kingdom of Lothlorien |
+| `taom_faction_kingdom_of_lothlorien_bonus_7` | +50% walls against AI armies, the people eat 50% less in a siege, homeland only (Last Stronghold) | Faction card bonus line, Kingdom of Lothlorien |
 | `taom_faction_kingdom_of_moria_bonus_7` | +1 garrison recruit a day (Ready Muster) | Faction card bonus line, Orcs of the Misty Mountains |
 | `taom_faction_kingdom_of_moria_bonus_8` | +25% garrison food use (Hungry Garrisons) | Faction card bonus line, Orcs of the Misty Mountains |
-| `taom_faction_kingdom_of_rhudaur_bonus_5` | -15% garrison size limit (Few Defenders) | Faction card bonus line, Kingdom of Rhudaur |
+| `taom_faction_kingdom_of_rhudaur_bonus_5` | +50% walls against AI armies, the people eat 50% less in a siege, homeland only (Last Stronghold) | Faction card bonus line, Kingdom of Rhudaur |
 | `taom_faction_kingdom_of_rohan_bonus_8` | -15% garrison size limit (Few Defenders) | Faction card bonus line, Kingdom of Rohan |
 | `taom_faction_kingdom_of_rohan_bonus_9` | +1 garrison recruit a day (Ready Muster) | Faction card bonus line, Kingdom of Rohan |
-| `taom_faction_kingdom_of_south_rhovanion_bonus_4` | -15% garrison size limit (Few Defenders) | Faction card bonus line, Kingdom of South Rhovanion |
+| `taom_faction_kingdom_of_south_rhovanion_bonus_4` | +50% walls against AI armies, the people eat 50% less in a siege, homeland only (Last Stronghold) | Faction card bonus line, Kingdom of South Rhovanion |
 | `taom_faction_overlordship_of_dol_guldur_bonus_8` | +1 garrison recruit a day (Ready Muster) | Faction card bonus line, Overlordship of Dol Guldur |
 | `taom_faction_overlordship_of_dol_guldur_bonus_9` | +25% garrison food use (Hungry Garrisons) | Faction card bonus line, Overlordship of Dol Guldur |
+| `taom_faction_overlordship_of_dol_guldur_bonus_10` | +50% walls against AI armies, the people eat 50% less in a siege, homeland only (Last Stronghold) | Faction card bonus line, Overlordship of Dol Guldur |
 | `taom_faction_overlordship_of_gundabad_bonus_10` | +25% garrison food use (Hungry Garrisons) | Faction card bonus line, Overlordship of Gundabad |
 | `taom_faction_overlordship_of_gundabad_bonus_9` | +1 garrison recruit a day (Ready Muster) | Faction card bonus line, Overlordship of Gundabad |
 | `taom_faction_stewardship_of_gondor_bonus_8` | +15% garrison size limit (Strong Walls) | Faction card bonus line, Stewardship of Gondor |
@@ -898,8 +905,38 @@ Record each pending feature's module, source file, exact keys and English text, 
 | `taom_feat_garr_fr_desc` | Garrisons eat 20% less food. | Culture feat text |
 | `taom_feat_garr_mu` | Ready Muster | Culture feat name, also a line of the daily garrison change tooltip |
 | `taom_feat_garr_mu_desc` | Undermanned garrisons gain 1 more recruit a day. | Culture feat text |
+| `taom_feat_garr_ls` | Last Stronghold | Culture feat name |
+| `taom_feat_garr_ls_desc` | Forts in the homeland gain 50% more from their walls in simulated assaults, and their people eat 50% less in a siege. | Culture feat text |
 | `taom_garrison_rank_standard` | Fortress garrison | Line of the garrison size limit tooltip, a fort of no special rank |
 | `taom_garrison_rank_key` | Key fortress | Line of the garrison size limit tooltip, a key fort of the realm |
 | `taom_garrison_rank_crown` | Crown of the realm | Line of the garrison size limit tooltip, the realm's first fort |
 | `taom_garrison_wage_relief` | Garrison quarters | Line of the garrison wage tooltip: free lodging lowers the pay |
 | `taom_garrison_recruits` | Local levy | Line of the daily garrison change tooltip: local men who join |
+
+## Rohan troop name, changed English (#1716, 2026-12-03)
+
+- Status: pending project-lead translation pass.
+- Source: [#1716](https://github.com/haterade22/TAOM/issues/1716), [troop-roles.md](../features/troop-roles.md).
+- Module: TAOM.
+- English source: `Main/_Module/ModuleData/troops/troops_rohan.xml`.
+- Target languages: BR, CNs, CNt, DE, FR, IT, JP, KO, PL, RU, SP, TR.
+- The English changed from `[Rohan] West Emnet Heavy Shock Cavalry` to `[Rohan] West Emnet Heavy Cavalry` (the troop is Melee Cavalry by its kit). The 12 language rows (`std_taom_troop_name_strings_*.xml`) and the 12 cache entries (`tools/translation_cache/*.json`) still hold the translation of the old name. Both belong to the project lead's pass: reset the rows to the new English and drop the cache entries in one commit.
+- No placeholders.
+
+| Key | English source | Context |
+| --- | --- | --- |
+| `aom_rohan_westemnet_kings_own_rider_name` | [Rohan] West Emnet Heavy Cavalry | Troop name of `rohan_westemnet_kings_own_rider` (was `[Rohan] West Emnet Heavy Shock Cavalry`) |
+
+## Dynamic Shadow Motion Fix setting (#1707)
+
+- Status: pending project-lead translation pass. The 12 language files hold English seed rows.
+- Source: [#1707](https://github.com/haterade22/TAOM/issues/1707), [motion-matrix-fix.md](../features/motion-matrix-fix.md).
+- Module: TAOM.
+- English source: `Main/_Module/ModuleData/taom_module_strings.xml`.
+- Target languages: BR, CNs, CNt, DE, FR, IT, JP, KO, PL, RU, SP, TR.
+- No placeholders.
+
+| Key | English source | Context |
+| --- | --- | --- |
+| `taom_mcm_crash_MotionMatrixFix` | Dynamic Shadow Motion Fix | MCM setting name, CrashReport page, group Master |
+| `taom_mcm_crash_MotionMatrixFix_hint` | With dynamic shadows on (Shadow Type Static and Dynamic), soldiers can smear for a moment when they come back into the picture after leaving it: a shadow drawn while a soldier is outside the picture makes the engine trust an old position for one frame. When on, TAOM rewrites 39 bytes of the engine at launch so that only a view that also stores the position marks a soldier as drawn. It writes only where the exact engine bytes are found exactly once, and nothing where that code differs or another module already changed it. Takes effect at the next launch. Default OFF. | MCM hint for Dynamic Shadow Motion Fix |

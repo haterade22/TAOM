@@ -67,7 +67,7 @@ public class ScenarioClientWiringTests
         var src = RepoPaths.ReadSource("Client/Features/Autorun/CampaignAutorunHost.cs", stripComments: true);
 
         Assert.IsFalse(src.Contains("IoC."), "the host takes its plan by constructor");
-        StringAssert.Contains(src, "public CampaignAutorunHost(ScenarioPlan plan)");
+        StringAssert.Contains(src, "public CampaignAutorunHost(ScenarioPlan plan, MapTourControl mapTour)");
     }
 
     // #1368: the driver opens the dev menu through its own Open (the same refusals), then picks an option on the path a person's click

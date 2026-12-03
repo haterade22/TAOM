@@ -1576,6 +1576,7 @@ Main/Features/MixedFormations/Hooks/Patch30_FormationGetOrderPositionOfUnit.cs	2
 Main/Features/MixedFormations/LayoutPositioner.cs	6
 Main/Features/MixedFormations/MixedFormationsSettingsProvider.cs	2
 Main/Features/MonsterSize/MonsterSizeService.cs	2
+Main/Features/MotionMatrixFix/MotionMatrixFixService.cs	1
 Main/Features/MountDespawn/DeadMountDespawnService.cs	11
 Main/Features/MountDespawn/Hooks/MountDespawnMissionBehavior.cs	40
 Main/Features/MountDespawn/Hooks/MountDespawnMissionGate.cs	11

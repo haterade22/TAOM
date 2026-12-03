@@ -13,6 +13,7 @@ using TaleWorlds.Core;
 using TaleWorlds.Library;
 using TaleWorlds.MountAndBlade;
 using TAOM.Client.Features.EventWindow;
+using TAOM.Client.Features.MapTour;
 using TAOM.Features.Autorun.Scenario;
 using TAOM.Features.StoryMissions.Domain;
 using TAOM.Features.StoryMissions.Hooks;
@@ -35,6 +36,7 @@ namespace TAOM.Client.Features.Autorun;
 internal sealed class CampaignAutorunHost : ICampaignAutorunHost
 {
     private readonly string _outFolder;
+    private readonly MapTourControl _mapTour;
     private string? _lastInquiryTitle;
     private InquiryData? _lastInquiry;
     private InquiryData? _offerInquiry;
@@ -42,9 +44,10 @@ internal sealed class CampaignAutorunHost : ICampaignAutorunHost
     private StoryOutcome? _storyVerdict;
     private int _births, _oldAgeDeaths;
 
-    public CampaignAutorunHost(ScenarioPlan plan)
+    public CampaignAutorunHost(ScenarioPlan plan, MapTourControl mapTour)
     {
         _outFolder = plan.OutFolder;
+        _mapTour = mapTour;
         // The engine does not expose the open inquiry, so the title is taken when one is shown. Only an armed run builds this host.
         InformationManager.OnShowInquiry += (data, _, _) =>
         {
@@ -347,6 +350,10 @@ internal sealed class CampaignAutorunHost : ICampaignAutorunHost
             option.SetValue(value);
         return found.Count;
     }
+
+    public bool StartMapTour(string planJson, out string message) => _mapTour.Start(planJson, out message);
+
+    public string? MapTourEnd => _mapTour.EndReason;
 
     public LifeDeathFacts LifeDeathFacts =>
         Campaign.Current == null

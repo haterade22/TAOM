@@ -26,7 +26,7 @@ internal sealed class SkeletonBufferModule : TaomFeatureModule
 
     public override void RegisterServices(IRegistrator registrator)
     {
-        registrator.Register<ISkeletonBufferMemoryAdapter, SkeletonBufferMemoryAdapter>(Reuse.Singleton);
+        registrator.Register<ISkeletonBufferMemoryAdapter, SkeletonBufferMemoryAdapter>(Reuse.Singleton, ifAlreadyRegistered: IfAlreadyRegistered.Keep);
         registrator.Register<ISkeletonBufferEngineAdapter, SkeletonBufferEngineAdapter>(Reuse.Singleton);
         registrator.Register<ISkeletonBufferSettingsProvider, SkeletonBufferSettingsProvider>(Reuse.Singleton);
         registrator.Register<IEngineSignatureCacheAdapter, EngineSignatureCacheAdapter>(Reuse.Singleton, ifAlreadyRegistered: IfAlreadyRegistered.Keep);

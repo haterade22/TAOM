@@ -198,6 +198,7 @@ public class TaomCulturalFeats
     private FeatObject _garrisonHungry;
     private FeatObject _garrisonFrugal;
     private FeatObject _garrisonMuster;
+    private FeatObject _garrisonLastStronghold;
 
     // Erebor
     public static FeatObject EreborGarrisonWageFeat => Instance._ereborGarrisonWage;
@@ -377,6 +378,7 @@ public class TaomCulturalFeats
     public static FeatObject GarrisonHungryFeat => Instance._garrisonHungry;
     public static FeatObject GarrisonFrugalFeat => Instance._garrisonFrugal;
     public static FeatObject GarrisonMusterFeat => Instance._garrisonMuster;
+    public static FeatObject GarrisonLastStrongholdFeat => Instance._garrisonLastStronghold;
 
     public static void CreateAndRegister()
     {
@@ -543,6 +545,7 @@ public class TaomCulturalFeats
         _garrisonHungry = Register("taom_garrison_hungry");
         _garrisonFrugal = Register("taom_garrison_frugal");
         _garrisonMuster = Register("taom_garrison_muster");
+        _garrisonLastStronghold = Register("taom_garrison_last_stronghold");
     }
 
     private void InitializeAll()
@@ -1150,6 +1153,10 @@ public class TaomCulturalFeats
             "{=taom_feat_garr_mu}Ready Muster",
             "{=taom_feat_garr_mu_desc}Undermanned garrisons gain 1 more recruit a day.",
             1f, isPositiveEffect: true, FeatObject.AdditionType.Add);
+        _garrisonLastStronghold.Initialize(
+            "{=taom_feat_garr_ls}Last Stronghold",
+            "{=taom_feat_garr_ls_desc}Forts in the homeland gain 50% more from their walls in simulated assaults, and their people eat 50% less in a siege.",
+            0.5f, isPositiveEffect: true, FeatObject.AdditionType.AddFactor);
     }
 
     private static FeatObject Register(string stringId)
@@ -1299,5 +1306,6 @@ public class TaomCulturalFeats
         yield return _instance._garrisonHungry;
         yield return _instance._garrisonFrugal;
         yield return _instance._garrisonMuster;
+        yield return _instance._garrisonLastStronghold;
     }
 }

@@ -3006,3 +3006,13 @@ The story attack (#1409) made the player's team the wave, with the rule that the
 **Prevent:** before an A/B, write down the one log line that each side must produce, and let the runner stop when a run's log does not have it. Put the state of the side into the line of the result (`effects=on` or `effects=off`), so that a later reader needs no knowledge of the switch. Start the series with one run of the "off" side and read its line first.
 
 **Source:** [rca-role-effects-control-2026-12-02.md](../rca-role-effects-control-2026-12-02.md) F1 and F2; a repeat of "An A/B instrument is wired and tested in the OFF arm first", now held by `ThousandTrialRulesTests.TheLine_SaysWhetherTheEffectsWereOn_SoAControlThatWasNoneIsSeen`.
+
+### A new lever gets its own question in the gate, and the old question is asked with that lever off (#1688, 2026-12-03)
+
+`siege_clock.py --check` scored the day on which a siege ends. The wall lever made the storm end sieges that the food would let last, so a food value that was far too low still passed. After the food got its own question, the next levers had the same hole: a camp of 5 times the defenders and the wall hits were not judged, and a caution that never falls passed.
+
+**Why missed:** the first fix answered the one case that the review named. A test of the shipped values stays green while a bad value of a new lever still meets the old questions.
+
+**Prevent:** for each lever, write down the result that it has to move, and fail the gate when that result is too early and when it is too late (`STRONG_CAMPS`, `check_walls`). Ask each older question again with the new lever off (`food_end_day`). Choose the statistic for the question: a median for "how does the map feel", the slowest case for "does anything outlast this limit" (`slowest_day`).
+
+**Source:** [rca-siege-storm-2026-12-03.md](../rca-siege-storm-2026-12-03.md) F1, F4 and F5.

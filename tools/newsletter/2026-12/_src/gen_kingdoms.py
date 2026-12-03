@@ -44,7 +44,8 @@ PAGES = [
     ]),
 ]
 
-TIERS = [("legendary", "Legendary", "×1.5"), ("rare", "Rare", "×1.3"), ("uncommon", "Uncommon", "×1.15")]
+TIERS = [("unique", "Unique", "×1.75"), ("legendary", "Legendary", "×1.5"), ("rare", "Rare", "×1.3"), ("uncommon", "Uncommon", "×1.15")]
+TIER_KEYS = {key for key, _, _ in TIERS}
 
 CSS = """
 #card { width: 1200px; }
@@ -62,16 +63,20 @@ CSS = """
 .row .t { flex: none; width: 112px; font-family: 'Cinzel', serif; font-size: 15px; letter-spacing: 1px; padding-top: 6px; text-transform: uppercase; }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .chip { font-size: 21px; line-height: 1; padding: 6px 10px 7px; border-radius: 4px; border: 1px solid; background: rgba(0,0,0,.35); }
+.unique { color: #ff8a80; border-color: #a63228; }
 .legendary { color: #ffb25c; border-color: #b8641d; }
 .rare { color: #d3b0ff; border-color: #7f56b8; }
 .uncommon { color: #9fe39b; border-color: #3f8a3c; }
-.legendary.dot { background: #ff8000; } .rare.dot { background: #c28bff; } .uncommon.dot { background: #6fd66a; }
+.unique.dot { background: #e5483b; } .legendary.dot { background: #ff8000; } .rare.dot { background: #c28bff; } .uncommon.dot { background: #6fd66a; }
 .none { color: var(--cream-dim); font-style: italic; font-size: 21px; padding-top: 4px; }
 """
 
 
 def card(cid, name, alt):
     spec = cultures[cid]["specialties"]
+    unknown = [f"{r}={t}" for r, t in spec.items() if not r.startswith("_") and t not in TIER_KEYS]
+    if unknown:
+        sys.exit(f"unknown tier in {cid}.specialties: {', '.join(unknown)}")
     rows = []
     for key, label, _ in TIERS:
         roles = [ROLE[r] for r in ORDER if spec.get(r) == key]
@@ -99,7 +104,7 @@ for stem, title, groups in PAGES:
 <h1>{title}</h1>
 <div class="sub">Every kingdom is known for its own soldiers. A specialty makes that role's bonuses stronger.</div>
 <div class="rule"></div>
-<div class="legend"><span><i class="dot legendary"></i>Legendary: bonuses ×1.5</span><span><i class="dot rare"></i>Rare: ×1.3</span><span><i class="dot uncommon"></i>Uncommon: ×1.15</span></div>
+<div class="legend"><span><i class="dot unique"></i>Unique: bonuses ×1.75</span><span><i class="dot legendary"></i>Legendary: ×1.5</span><span><i class="dot rare"></i>Rare: ×1.3</span><span><i class="dot uncommon"></i>Uncommon: ×1.15</span></div>
 {''.join(body)}
 {foot}
 <div class="foot">Tier colours · all values are starting values</div>

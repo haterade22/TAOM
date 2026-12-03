@@ -176,7 +176,7 @@ public static class CoopSettingsRelevance
         "ShowBattleSettingsAdvice",
         "EnableLightenTheHost", "LightenTheHostAgentThreshold", "LightenTheHostAnimationSampling",
         "LightenTheHostCharacterDetail", "LightenTheHostClothSimulation", "LightenTheHostRagdolls",
-        "LightenTheHostParticleDetail",
+        "LightenTheHostParticleDetail", "LightenTheHostShadowType",
     };
 
     /// <summary>Presentation, and the clock BT already owns.</summary>
@@ -275,9 +275,9 @@ public static class CoopSettingsRelevance
         // nameplates are skipped each frame (Patch104), and whether a covered map releases its render targets and how
         // often (a layer-event handler, no patch). Both change what this client draws and how much graphics memory it holds, never the campaign.
         "CullHiddenNameplates", "ReleaseMapViewMemory", "MapViewReleaseInterval",
-        // The skeleton buffer guard: where the engine writes a frame's skeleton data when a pool is full. A peer that differs
-        // either draws a few wrong-looking skeletons or, with the guard off, freezes; neither makes two running simulations differ.
-        "SkeletonBufferGuard",
+        // The skeleton buffer guard and the motion matrix fix: engine bytes this client rewrites to draw safely or cleanly. A peer
+        // that differs draws a few wrong-looking frames or, with the guard off, freezes; neither makes two simulations differ.
+        "SkeletonBufferGuard", "MotionMatrixFix",
         // Animation Variety (docs/features/animation-variety.md): the step size and gait set an orc or goblin warrior walks
         // with. The walk phase is the only thing they change, so a peer that differs draws different footfalls, never a different
         // fight. Applied per peer at spawn, with a draw seeded by the troop and its body seed.

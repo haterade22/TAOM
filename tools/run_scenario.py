@@ -17,9 +17,11 @@ With --by-date it arms no open command: the campaign runs on fast forward until 
 waits for the popup as long as the wall limit. A siege window (hornburg) opens only in the Full War, day 44 by default, so it needs this.
 
 Own arguments (everything else goes to the Fords runner, for example --dry-run, --runs, --wall-limit, --require-idle-minutes):
-  --kind campaign-new|story-mission|story-offer   --days N (campaign-new only: 1 to 1000, default 3)   --culture ID (default gondor)
+  --kind campaign-new|story-mission|story-offer   --days N (campaign-new only: 1 to 1000, default 3; 0 with --map-tour)   --culture ID (default gondor)
   --speed X (campaign-new, and story-offer with --by-date: above 0, at most 30, default 15)   --scenario LABEL (default the kind)
   --stall-seconds N (campaign-new only, default 600)
+  --map-tour PLAN.json (campaign-new only: a tour of the map camera after the days, for example tools/map_tours/icons.json. --days is then
+  1 by default and may be 0)
   --command LINE (repeatable, both kinds: a console command run once the map is ready; output in the TAOM log and commands.txt.
   A taom.* command needs cheat_mode = 1 in engine_config.txt, or its output says cheat mode is disabled)
   --mission ID (story-mission only, required: a story mission id of Main/_Module/ModuleData/story_missions/story_missions.json, for
@@ -31,6 +33,11 @@ Own arguments (everything else goes to the Fords runner, for example --dry-run, 
   as StorySideGate reads them, from execution/alignment.json and the event's defender and first attacker: a culture that file does not list,
   or a choice the culture is never offered (fate needs one side), is refused.
   A taom.* command needs cheat_mode = 1, so the run needs it too: without it the driver ends as offer_refused and the log quotes the refusal.
+
+With --map-tour PLAN.json (campaign-new only, #1709) the game makes a tour of the map camera after the days: it stops the campaign's time,
+goes to each stop of the plan at each height and measures the frame with the settlements' models shown and hidden. The plan goes into the arm
+file as one line (map_tour=). The run passes only when the tour ended once, with reason=done, and the log holds exactly one shown and one
+hidden half of every stop and height of the plan; a hidden half must have hidden models, and none of them shown again. The [MapTour] lines are copied to map_tour.txt in the run folder. The plan's keys: docs/features/map-tour.md.
 
 This tool does not build or deploy: deploy this tree with `pwsh ./build.ps1` first. It reads the checkout (HEAD and the uncommitted files
 under the build's own pathspec) once, at launch, with tools/autorun_build.py, and refuses to start when git cannot say.
@@ -57,6 +64,7 @@ the offer.result pass line and exactly one launching line (the chosen mission, a
 the decline lands (a hero story resolves Occurred at once; a fortress window logs the decline) and no launching line at all.
 
 Run:  python tools/run_scenario.py --days 30 --dry-run
+      python tools/run_scenario.py --map-tour tools/map_tours/icons.json --dry-run
       python tools/run_scenario.py --kind story-offer --event breaking --choice defend --dry-run
       python tools/run_scenario.py --kind story-offer --event breaking --choice attack --culture isengard --dry-run
       python tools/run_scenario.py --kind story-offer --event hornburg --choice defend --by-date --dry-run
@@ -65,6 +73,7 @@ Run:  python tools/run_scenario.py --days 30 --dry-run
 Tests: python -m unittest tools.tests.test_run_scenario
 """
 import argparse
+import collections
 import json
 import math
 import re
@@ -221,13 +230,19 @@ DEFAULT_SPEED = 15.0
 DEFAULT_STALL_SECONDS = 600
 MAX_DAYS = 1000
 MAX_SPEED = 30.0
+MAP_TOUR_FILE = "map_tour.txt"
+MAP_TOUR_CAMERA_SECONDS = 30  # the allowance for one move of the camera; the game gives up after 120 (MapTourMachine.CameraWaitSeconds)
+MAP_TOUR_HALF = re.compile(r"\[MapTour\] (stop=.*)")
+MAP_TOUR_MIN_FPS = 5        # fewer frames than this in a window is a stall, not a measurement
+MAP_TOUR_END = re.compile(r"\[MapTour\] end reason=(\S+)")
 LEDGER_FILE = "ledger.txt"
 LEDGER_TOOL = Path(__file__).resolve().parent / "analyze_war_ledger.py"
 LEDGER_TIMEOUT_SECONDS = 300
 # ScenarioAutorunDriver.cs logs every arm file warning with this text (Prefix + "arm file: "); the game then ran a default instead.
 ARM_WARNING = "[Autorun][Scenario] arm file: "
 RUNNER_OPTIONS = ("Fords runner options this tool passes on: --wall-limit SECONDS (default max(1800, 600 + days * 20), plus 1200 for "
-                  "story-mission and story-offer), --runs N, "
+                  "story-mission and story-offer, and with --map-tour the tour's share: for each stop and height the camera's "
+                  f"{MAP_TOUR_CAMERA_SECONDS} s, two windows and three waits), --runs N, "
                   "--runs-root DIR, --require-idle-minutes N, --keep-on-crash MINUTES, --dry-run. The Fords match options (factions, maps, "
                   "AI profile) are parsed and ignored; --speed is this tool's campaign speed.")
 
@@ -236,9 +251,9 @@ def days_arg(text):
     try:
         value = int(text)
     except ValueError:
-        raise argparse.ArgumentTypeError(f"days must be a whole number from 1 to {MAX_DAYS}, got '{text}'") from None
-    if not 1 <= value <= MAX_DAYS:
-        raise argparse.ArgumentTypeError(f"days must be from 1 to {MAX_DAYS}, got {value}")
+        raise argparse.ArgumentTypeError(f"days must be a whole number from 1 to {MAX_DAYS} (0 with --map-tour), got '{text}'") from None
+    if not 0 <= value <= MAX_DAYS:
+        raise argparse.ArgumentTypeError(f"days must be from 1 to {MAX_DAYS} (0 with --map-tour), got {value}")
     return value
 
 
@@ -268,6 +283,35 @@ def command_arg(text):
     return text.strip()
 
 
+def map_tour_arg(text):
+    """The plan of a map tour as a dict. The game's own parser judges the values (MapTourPlanParser); this reads what the runner needs of it:
+    the number of stops and heights and the seconds, for the wall limit and the judge."""
+    try:
+        plan = json.loads(Path(text).read_text(encoding="utf-8-sig"))
+    except (OSError, ValueError) as error:
+        raise argparse.ArgumentTypeError(f"the tour plan {text} could not be read: {error}") from None
+    if not isinstance(plan, dict) or not all(isinstance(plan.get(key), list) and plan[key] for key in ("stops", "heights")):
+        raise argparse.ArgumentTypeError(f"the tour plan {text} needs a list of stops and a list of heights")
+    if not all(isinstance(stop, dict) and isinstance(stop.get("name"), str) for stop in plan["stops"]):
+        raise argparse.ArgumentTypeError(f"the tour plan {text} has a stop without a name")
+    if not all(isinstance(height, (int, float)) and not isinstance(height, bool) for height in plan["heights"]):
+        raise argparse.ArgumentTypeError(f"the tour plan {text} has a height that is not a number")
+    for key in ("measure_seconds", "settle_seconds"):
+        value = plan.get(key)
+        if isinstance(value, bool) or not isinstance(value, (int, float)) or not 0 < value < 1000:
+            raise argparse.ArgumentTypeError(f"the tour plan {text} needs {key}, a number of seconds")
+    return plan
+
+
+def map_tour_places(plan):
+    return len(plan["stops"]) * len(plan["heights"])
+
+
+def map_tour_seconds(plan):
+    """The longest a tour should take: a place has two windows and at most three waits (MapTourMachine)."""
+    return map_tour_places(plan) * (MAP_TOUR_CAMERA_SECONDS + 2 * plan["measure_seconds"] + 3 * plan["settle_seconds"])
+
+
 def build_own_parser():
     parser = argparse.ArgumentParser(description="Run one unattended scenario in the real game: a new campaign, or a new campaign and one story mission.",
                                      epilog=RUNNER_OPTIONS)
@@ -282,7 +326,7 @@ def build_own_parser():
                              f"{DEFAULT_SPEED:g}) until the event's window opens on its own day. A siege window such as hornburg opens only in the "
                              "Full War, so it needs this")
     parser.add_argument("--days", type=days_arg, default=None,
-                        help=f"campaign-new only: campaign days to run, 1 to {MAX_DAYS} (default {DEFAULT_DAYS})")
+                        help=f"campaign-new only: campaign days to run, 1 to {MAX_DAYS} (default {DEFAULT_DAYS}); with --map-tour also 0 (default 1)")
     parser.add_argument("--mission", default=None, help="story-mission only, required: the story mission id, for example helms_deep_defend")
     parser.add_argument("--culture", default=DEFAULT_CULTURE,
                         help=f"the player's culture id (default {DEFAULT_CULTURE}, a free people; story-offer attack needs an evil one such as {OFFER_EVIL_CULTURE})")
@@ -295,6 +339,10 @@ def build_own_parser():
     parser.add_argument("--life-death", type=int, choices=(0, 1), default=None,
                         help="campaign-new only: set the Birth and Aging box at character creation (0 off, 1 on) and write the "
                              "taom.autorun.life-death.cycle check when the run ends (#1521)")
+    parser.add_argument("--map-tour", type=map_tour_arg, default=None, metavar="PLAN.json",
+                        help="campaign-new only: after the days, make a tour of the map camera over the plan's stops and measure the frame with "
+                             "the settlements' models shown and hidden, for example tools/map_tours/icons.json (#1709). --days is then 1 by "
+                             "default and may be 0")
     parser.add_argument("--stall-seconds", type=stall_arg, default=None,
                         help=f"campaign-new only: seconds without campaign progress before the game ends the run (default {DEFAULT_STALL_SECONDS})")
     return parser
@@ -310,6 +358,8 @@ def parse_own(argv):
         parser.error("--by-date is only for --kind story-offer")
     if known.kind != KIND_CAMPAIGN and known.life_death is not None:
         parser.error("--life-death is only for --kind campaign-new")
+    if known.kind != KIND_CAMPAIGN and known.map_tour is not None:
+        parser.error("--map-tour is only for --kind campaign-new")
     if known.kind == KIND_OFFER:
         parse_offer(parser, known)
     elif known.kind == KIND_STORY:
@@ -334,7 +384,9 @@ def parse_own(argv):
         if known.mission is not None:
             parser.error("--mission is only for --kind story-mission")
         if known.days is None:
-            known.days = DEFAULT_DAYS
+            known.days = DEFAULT_DAYS if known.map_tour is None else 1
+        if known.days == 0 and known.map_tour is None:
+            parser.error("--days 0 is only for a run with --map-tour")
         if known.speed is None:
             known.speed = DEFAULT_SPEED
         if known.stall_seconds is None:
@@ -425,12 +477,15 @@ def arm_text_for(out, known, args):
                  ("mission_limit_seconds", DEFAULT_MISSION_LIMIT_SECONDS), ("culture", known.culture),
                  ("wall_limit_seconds", number_text(wall_limit)), ("quit", 1)] + [("command", c) for c in known.command]
         return "".join(f"{key}={value}\n" for key, value in pairs), wall_limit
-    wall_limit = args.wall_limit if args.wall_limit else default_wall_limit(known.days)
+    tour = getattr(known, "map_tour", None)
+    wall_limit = args.wall_limit if args.wall_limit else default_wall_limit(known.days) + (map_tour_seconds(tour) if tour else 0)
     pairs = [("kind", known.kind), ("out", out), ("scenario", known.scenario), ("culture", known.culture), ("days", known.days),
              ("speed", number_text(known.speed)), ("stall_seconds", known.stall_seconds),
              ("wall_limit_seconds", number_text(wall_limit)), ("quit", 1)] + [("command", c) for c in known.command]
     if getattr(known, "life_death", None) is not None:
         pairs.append(("life_death", known.life_death))
+    if tour:
+        pairs.append(("map_tour", json.dumps(tour, separators=(",", ":"))))
     return "".join(f"{key}={value}\n" for key, value in pairs), wall_limit
 
 
@@ -541,6 +596,49 @@ def life_death_problems(log_text, armed):
     return []
 
 
+def map_tour_problems(done, log_text, armed):
+    """#1709: a --map-tour run needs one tour that ended with reason=done, in the done file and in the log, and exactly one shown and one hidden
+    half for each stop and height of the armed plan. A hidden half counts only when models were hidden and none came back."""
+    plan = getattr(armed, "map_tour", None) if armed is not None else None
+    if plan is None:
+        return []
+    problems = []
+    if done.get("map_tour") != "done":
+        problems.append(f"map_tour={done.get('map_tour', '?')} in the done file (wanted done)")
+    ends = MAP_TOUR_END.findall(log_text)
+    if ends != ["done"]:
+        problems.append("the TAOM log needs one [MapTour] end line, with reason=done; it has " + (", ".join(f"reason={end}" for end in ends) or "none"))
+    halves = [dict(word.split("=", 1) for word in line.split() if "=" in word) for line in MAP_TOUR_HALF.findall(log_text)]
+    found = collections.Counter(map_tour_half_key(half.get("stop"), half.get("height"), half.get("models")) for half in halves)
+    wanted = collections.Counter(map_tour_half_key(stop["name"], height, models) for stop in plan["stops"] for height in plan["heights"]
+                                 for models in ("shown", "hidden"))
+    for label, difference in (("misses", wanted - found), ("has too many of", found - wanted)):
+        if difference:
+            problems.append(f"the map tour {label} {sum(difference.values())} measured half(s): " + ", ".join(sorted(difference.elements())[:4]))
+    for half in halves:
+        if half.get("models") == "hidden" and (half.get("shown_again") != "0" or not re.fullmatch(r"[1-9]\d*", half.get("hidden_models", ""))):
+            problems.append(f"the hidden half of {half.get('stop')} at {half.get('height')} is not clean: hidden_models="
+                            f"{half.get('hidden_models', '?')} (wanted above 0), shown_again={half.get('shown_again', '?')} (wanted 0)")
+        if half.get("models") == "shown" and half.get("hidden_models") != "0":
+            problems.append(f"the shown half of {half.get('stop')} at {half.get('height')} has hidden_models={half.get('hidden_models', '?')} (wanted 0)")
+        frames = half.get("frames", "")
+        if not frames.isdigit() or int(frames) < MAP_TOUR_MIN_FPS * plan["measure_seconds"]:
+            problems.append(f"the {half.get('models')} half of {half.get('stop')} at {half.get('height')} has only {frames or '?'} frames in {plan['measure_seconds']} s")
+    failed = re.findall(r"\[MapTour\] (.{1,80}?) failed:", log_text)
+    if failed:
+        problems.append("the tour logged a failure: " + ", ".join(sorted(set(failed))))
+    return problems
+
+
+def map_tour_half_key(stop, height, models):
+    """One half as 'dale 15.0 shown'. The game writes a height with one decimal (MapTourLines.Half)."""
+    try:
+        height = f"{float(height):.1f}"
+    except (TypeError, ValueError):
+        height = str(height)
+    return f"{stop} {height} {models}"
+
+
 def judge(done, report_json, log_text=None, armed=None, checkout=None):
     """(exit code, why). Every failed condition adds one reason; the reasons are joined with '; '. armed is the parsed plan the done file
     must echo; checkout is (HEAD sha, {path: mtime}) as main read it with autorun_build.checkout_state() before the game started, which the
@@ -596,7 +694,7 @@ def judge(done, report_json, log_text=None, armed=None, checkout=None):
                 problems.extend(story_log_problems(log_text, mission, side, getattr(armed, "field", None), getattr(armed, "must_live", None)))
         elif not PASS_LINE.search(log_text):
             problems.append(f"the TAOM log has no [Check] id={CHECK_ID} result=pass line")
-        problems.extend(life_death_problems(log_text, armed) if not (story or offer) else [])
+        problems.extend(life_death_problems(log_text, armed) + map_tour_problems(done, log_text, armed) if not (story or offer) else [])
         # The whole log is this session's (the runner takes the newest log created after launch), and TAOM's load comes before the driver.
         block = runner.crash_report_line(log_text, None)
         if block is not None:
@@ -670,7 +768,21 @@ def show_results(done_text, log_copy, report_json, say):
     print(stamp[0] if stamp else "no [BuildStamp] line")
     say("clean module unload line: " + ("present" if UNLOAD_LINE in text else "ABSENT"))
     show_commands(Path(log_copy).parent, say)
+    show_map_tour(text, Path(log_copy).parent, say)
     run_ledger(log_copy, say)
+
+
+def show_map_tour(log_text, folder, say):
+    """Copies the [MapTour] lines of the log into map_tour.txt and prints them, when the run made a map tour (#1709). A failure is reported."""
+    lines = [line[line.index("[MapTour] "):] for line in log_text.splitlines() if "[MapTour] " in line]
+    if not lines:
+        return
+    text = "\n".join(lines) + "\n"
+    print(f"---- {MAP_TOUR_FILE} ----\n" + text.strip())
+    try:
+        (Path(folder) / MAP_TOUR_FILE).write_text(text, encoding="utf-8")
+    except OSError as error:
+        say(f"map tour lines not saved: {error}")
 
 
 def show_commands(folder, say):

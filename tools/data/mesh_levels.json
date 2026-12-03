@@ -1,0 +1,9 @@
+[
+  {
+    "module": "LOTRLOME_Armory",
+    "package": "Assets/creature/mumakil/sk_mumakil_harad_01_geo.tpac",
+    "metamesh": "sk_mumakil_platform_a1",
+    "levels": [0, 2, 3, 4, 5],
+    "max_triangles": 221119
+  }
+]

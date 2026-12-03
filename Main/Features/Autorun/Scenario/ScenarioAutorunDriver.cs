@@ -18,7 +18,7 @@ internal sealed partial class ScenarioAutorunDriver
     internal const string CommandsFile = "commands.txt";
 
     // The story phases stay before Exiting: Tick and Finish test _phase < Phase.Exiting.
-    private enum Phase { Off, WaitMenu, Creation, WaitMap, MissionMenu, MissionOpen, OfferWait, OfferMenu, InMission, MissionReturn, OfferReturn, Running, Exiting, Done }
+    private enum Phase { Off, WaitMenu, Creation, WaitMap, MissionMenu, MissionOpen, OfferWait, OfferMenu, InMission, MissionReturn, OfferReturn, Running, MapTour, Exiting, Done }
 
     private readonly ScenarioPlan _plan;
     private readonly ICampaignAutorunHost _host;
@@ -114,6 +114,7 @@ internal sealed partial class ScenarioAutorunDriver
             case Phase.MissionReturn: MissionReturn(); break;
             case Phase.OfferReturn: OfferReturn(); break;
             case Phase.Running: Running(); break;
+            case Phase.MapTour: MapTour(); break;
             case Phase.Exiting: Exiting(); break;
         }
     }
@@ -346,7 +347,7 @@ internal sealed partial class ScenarioAutorunDriver
         }
 
         if (ScenarioRules.DaysDone(_lastDay, _dayStart, _plan.Days))
-            Finish(ScenarioAutorunDone.ReasonOk);
+            DaysRan();
         else if (!ScenarioRules.Waiting(_wall - _dayChanged, _plan.StallSeconds))
         {
             _logger.LogWarning(Prefix + "stalled on day " + _lastDay + " screen=" + _host.Screen + " time_locked=" + (_host.TimeLocked ? 1 : 0));
@@ -383,6 +384,7 @@ internal sealed partial class ScenarioAutorunDriver
             DateTime.Now.ToString("o")) with
         {
             Verdict = _verdict?.ToString() ?? "-",
+            MapTour = _mapTourEnd,
             MissionSeconds = _missionSeen ? (_missionEnd >= 0.0 ? _missionEnd : _wall) - _missionStart : 0.0,
         };
         Guarded("restore the focus setting", _host.RestoreFocusSetting);

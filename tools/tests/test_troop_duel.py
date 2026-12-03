@@ -194,8 +194,8 @@ class ShippedParityTests(unittest.TestCase):
 
     def test_gundabad_grunt_charge(self):
         charge = self.traits("gundabad_grunt", "gundabad")["chargeImpact"]
-        self.assertAlmostEqual(charge["damagePercent"], 32.5, places=4)
-        self.assertAlmostEqual(charge["knockdownChance"], 0.195, places=4)
+        self.assertAlmostEqual(charge["damagePercent"], 37.5, places=4)  # 25 x the legendary 1.5 (rare 1.3 until 2026-12-03)
+        self.assertAlmostEqual(charge["knockdownChance"], 0.225, places=4)  # 0.15 x 1.5
         self.assertEqual((charge["minSpeed"], charge["fullSpeed"]), (2.0, 4.5))
 
     def test_gundabad_bolgs_ironfang_elite_shieldbearer_ward_and_rally(self):
@@ -217,7 +217,9 @@ class ShippedParityTests(unittest.TestCase):
         self.assertAlmostEqual(self.traits("gundabad_dire_wolf_rider", "gundabad")["chargeImpact"]["damagePercent"], 39.0, places=4)
         self.assertAlmostEqual(self.traits("rohan_eastemnet_lance_rider", "vlandia")["chargeImpact"]["damagePercent"], 45.0, places=4)
         self.assertAlmostEqual(self.traits("rohan_eastemnet_lance_rider", "battania")["chargeImpact"]["damagePercent"], 33.0, places=4)
-        self.assertAlmostEqual(self.traits("erebor_noble_royal_warden", "erebor")["missileWard"]["chance"], 0.65, places=4)
+        # The royal warden is a unique troop since 2026-12-03 (#1716): the elite shieldbearer's 0.4 + 0.1 at the unique 1.75 is 0.875, held at the 0.75 cap
+        # (it was 0.5 x the rare 1.3 = 0.65).
+        self.assertAlmostEqual(self.traits("erebor_noble_royal_warden", "erebor")["missileWard"]["chance"], 0.75, places=4)
         self.assertAlmostEqual(self.traits("eredluin_kings_guard", "eredluin")["missileWard"]["chance"], 0.75, places=4)
 
     def test_shield_break_literals(self):
@@ -258,15 +260,17 @@ class ShippedParityTests(unittest.TestCase):
                 continue
             seen[r.function] += 1
             t, might = r.traits, r.traits.get("might") or {}
+            # A troop of the uniqueTroops block (#1716) has the unique factor whatever its culture: the row's value times 1.75.
+            k = 1.75 if tid in self.roles.unique_troops else 1.0
             if r.function == "charioteer":
-                self.assertAlmostEqual(might.get("missilePercent", 0.0), 5.0, places=4, msg=tid)
+                self.assertAlmostEqual(might.get("missilePercent", 0.0), 5.0 * k, places=4, msg=tid)
                 self.assertNotIn("marksman", t, tid)
             elif r.assassin:
                 continue
             elif r.function == "hybrid_archer":
-                self.assertAlmostEqual(t["marksman"]["reloadPercent"], 4.0, places=4, msg=tid)
-                self.assertAlmostEqual(t["armorPiercing"]["share"], 0.08, places=4, msg=tid)
-                self.assertAlmostEqual(might.get("meleePercent", 0.0), 5.0, places=4, msg=tid)
+                self.assertAlmostEqual(t["marksman"]["reloadPercent"], 4.0 * k, places=4, msg=tid)
+                self.assertAlmostEqual(t["armorPiercing"]["share"], 0.08 * k, places=4, msg=tid)
+                self.assertAlmostEqual(might.get("meleePercent", 0.0), 5.0 * k, places=4, msg=tid)
             else:
                 self.assertAlmostEqual(might.get("missilePercent", 0.0), 10.0, places=4, msg=tid)
                 self.assertAlmostEqual(might.get("meleePercent", 0.0), 0.0, places=4, msg=tid)
@@ -1621,8 +1625,8 @@ class CliTests(unittest.TestCase):
 class RoleKeysOfTheFourTierBuildTests(unittest.TestCase):
     """Plan S7 and brief B1: nine new function keys, the tiers uncommon, rare and legendary, and troops that moved to beast_rider."""
 
-    def test_the_tier_order_is_uncommon_rare_legendary_and_the_old_key_is_gone(self):
-        self.assertEqual(TR.TIER_ORDER, ("uncommon", "rare", "legendary"))
+    def test_the_tier_order_is_uncommon_rare_legendary_unique_and_the_old_key_is_gone(self):
+        self.assertEqual(TR.TIER_ORDER, ("uncommon", "rare", "legendary", "unique"))
 
     def test_the_tier_label_takes_the_higher_of_the_three_tiers(self):
         f = fighter("a")
@@ -1751,6 +1755,70 @@ class CharioteerTests(unittest.TestCase):
         e.scores = {"charge_medium": 1.0, "melee_dps_medium": 1.0}
         e.rating = {"overall": {"win_share": 0.5}, "function": {"win_share": 0.5}}
         self.assertEqual([r["id"] for r in TD.machines([e], roles())], ["c"])
+
+
+class UniqueTierTests(unittest.TestCase):
+    """#1716: a troop of the uniqueTroops block takes the unique factor for his function and his mark, as the game does; a sibling of the same role keeps the culture's."""
+
+    def data(self, **extra):
+        return roles(specialtyTiers={"rare": 1.3, "legendary": 1.5, "unique": 1.75}, uniqueTroops={"_note": "n", "c": ["x_shock", "x_bow"]},
+                     cultures={"c": {"specialties": {"shock": "legendary", "assassin": "rare"}}}, **extra)
+
+    def test_a_listed_troop_scales_by_the_unique_factor_and_a_sibling_by_the_cultures_tier(self):
+        data = self.data()
+        data.troops["x_sibling"] = {"weight": "medium", "function": "shock"}
+        listed, sibling = TR.resolve(data, "x_shock", "c", None), TR.resolve(data, "x_sibling", "c", None)
+        self.assertEqual((listed.function_tier, sibling.function_tier), ("unique", "legendary"))
+        self.assertAlmostEqual(listed.traits["chargeImpact"]["damagePercent"], 25 * 1.75)
+        self.assertAlmostEqual(sibling.traits["chargeImpact"]["damagePercent"], 25 * 1.5)
+        self.assertEqual(listed.top_tier, "unique")
+
+    def test_a_listed_assassin_takes_the_mark_at_the_unique_factor_and_an_unlisted_one_the_cultures_tier(self):
+        data = self.data()
+        listed, other = TR.resolve(data, "x_bow", "c", None), TR.resolve(data, "x_rider", "c", None)
+        self.assertEqual((listed.assassin_tier, other.assassin_tier), ("unique", "rare"))
+        self.assertAlmostEqual(listed.traits["might"]["meleePercent"], 15 * 1.75)
+        self.assertAlmostEqual(other.traits["might"]["meleePercent"], 15 * 1.3)
+
+    def test_the_without_columns_leave_the_unique_tier_out_with_every_other_tier(self):
+        res = TR.resolve(self.data(), "x_shock", "c", None, specialties=False)
+        self.assertAlmostEqual(res.traits["chargeImpact"]["damagePercent"], 25.0)
+        self.assertEqual(res.function_tier, "")
+
+    def test_a_culture_row_that_has_the_role_under_functions_still_gives_the_unique_factor(self):
+        data = roles(specialtyTiers={"unique": 1.75}, uniqueTroops={"c": ["x_shock"]}, cultures={"c": {"functions": {"shock": 1.2}}})
+        self.assertAlmostEqual(TR.resolve(data, "x_shock", "c", None).traits["chargeImpact"]["damagePercent"], 25 * 1.75)
+        self.assertAlmostEqual(TR.resolve(data, "x_over", "c", None).traits["chargeImpact"]["damagePercent"], 25 * 1.2)
+
+    def test_no_unique_factor_or_a_bad_block_lists_nobody(self):
+        for extra in ({"specialtyTiers": {"rare": 1.3}, "uniqueTroops": {"c": ["x_shock"]}},
+                      {"specialtyTiers": {"unique": 9}, "uniqueTroops": {"c": ["x_shock"]}},
+                      {"specialtyTiers": {"unique": True}, "uniqueTroops": {"c": ["x_shock"]}},
+                      {"specialtyTiers": {"unique": "1.75"}, "uniqueTroops": {"c": ["x_shock"]}},
+                      {"specialtyTiers": {"unique": 1.75}, "uniqueTroops": ["x_shock"]},
+                      {"specialtyTiers": {"unique": 1.75}, "uniqueTroops": {"c": "x_shock"}},
+                      {"specialtyTiers": {"unique": 1.75}, "uniqueTroops": {"c": [3, None, ""]}}):
+            with self.subTest(extra=extra):
+                self.assertEqual(roles(**extra).unique_troops, frozenset())
+                self.assertEqual(TR.resolve(roles(**extra), "x_shock", "c", None).function_tier, "")
+
+    def test_the_shipped_data_gives_a_listed_troop_the_unique_factor_and_its_sibling_the_cultures(self):
+        data = TR.load_roles(SHIPPED)
+        listed, sibling = TR.resolve(data, "dg_khamul_shadow_reaper", "dolguldur", "human"), TR.resolve(data, "dg_orc_reaver", "dolguldur", "human")
+        self.assertEqual((listed.function_tier, sibling.function_tier), ("unique", "legendary"))
+        self.assertAlmostEqual(listed.traits["chargeImpact"]["damagePercent"], 25 * 1.75)
+        self.assertAlmostEqual(sibling.traits["chargeImpact"]["damagePercent"], 25 * 1.5)
+        self.assertEqual(len(data.unique_troops), 36)
+        self.assertEqual(TR.resolve(data, "mordor_num_archer", "mordor", "human").assassin_tier, "unique")
+
+    def test_the_report_orders_the_unique_tier_above_legendary(self):
+        f = fighter("a", strikes=[SWORD])
+        self.assertEqual(R.tier_label(tier_entry("a", "line", f, function_tier="unique", weight_tier="legendary")), "unique")
+        unique = tier_entry("u", "line", fighter("u", strikes=[SWORD], traits={"might": {"meleePercent": 50}}), base=f, function_tier="unique")
+        legendary = tier_entry("l", "line", fighter("l", strikes=[SWORD], traits={"might": {"meleePercent": 50}}), base=f, function_tier="legendary")
+        panel = [tier_entry("m", "line", fighter("m", strikes=[SWORD]))]
+        rows, _, _ = tier_rows([unique, legendary] + panel, panel)
+        self.assertEqual([r["tier"] for r in rows], ["legendary", "unique"])
 
 
 if __name__ == "__main__":

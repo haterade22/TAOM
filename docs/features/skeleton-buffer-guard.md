@@ -144,10 +144,10 @@ SkeletonBufferGuardService   SkeletonBufferWatchService
   Cave (pure, both blocks)            |
         \                            /
   ISkeletonBufferMemoryAdapter   ISkeletonBufferEngineAdapter   ISkeletonBufferSettingsProvider
-  (kernel32: the only native      (the one on-screen line)        (CrashReportSettings.Instance)
-   write in TAOM)
+  (kernel32: the one native       (the one on-screen line)        (CrashReportSettings.Instance)
+   write adapter in TAOM)
 SkeletonBufferGuardService also uses
-  EngineSignatureCache -> IEngineSignatureCacheAdapter (Documents file, shared with AnimMemoryProbe)
+  EngineSignatureCache -> IEngineSignatureCacheAdapter (Documents file, shared across native-signature scans)
 ```
 
 ## Configuration
@@ -174,7 +174,7 @@ instrumentation: neither changes what is simulated.
 | `Main/Features/SkeletonBuffer/SkeletonBufferWatchService.cs` | Per-mission reading, peak line, warning |
 | `Main/Features/SkeletonBuffer/SkeletonBufferWatchState.cs` | Peak tracking and the 90 percent level |
 | `Main/Features/SkeletonBuffer/SkeletonBufferLines.cs` | Every log line's wording |
-| `Main/Features/MissionPerf/AnimMemory/EngineSignatureCache.cs`, `SignatureScanSession.cs` | The address cache shared with the clip memory probe: remembers where each signature was found, so a launch with an unchanged `TaleWorlds.Native.dll` skips the scan of `.text` (see "Address cache" below) |
+| `Main/Features/MissionPerf/AnimMemory/EngineSignatureCache.cs`, `SignatureScanSession.cs` | The shared address cache: remembers where each signature was found, so a launch with an unchanged `TaleWorlds.Native.dll` skips the scan of `.text` (see "Address cache" below) |
 | `Main/Adapters/EngineSignatureCacheAdapter.cs` | The cache file `Documents\Mount and Blade II Bannerlord\TAOM\engine_signature_cache.txt` and the module's file size and write time |
 | `Main/Features/SkeletonBuffer/Hooks/SkeletonBufferWatchMissionBehavior.cs` | Start, tick, end |
 | `Main/Adapters/SkeletonBufferMemoryAdapter.cs` | kernel32 reads, allocation, the code writes (the only file that may call `VirtualProtect`) |
@@ -186,7 +186,7 @@ instrumentation: neither changes what is simulated.
 - `ISkeletonBufferMemoryAdapter` and `ISkeletonBufferEngineAdapter` (Adapters).
 - `ClipBudgetSignature` and `PeSectionTable` (AnimMemory): pattern parsing and search, and the PE section table.
 - `IDedicatedServerProvider` (CoopInterop): no warning and no install on a dedicated server.
-- `EngineSignatureCache` and `IEngineSignatureCacheAdapter` (AnimMemory, Adapters): the address cache shared with the clip memory probe. The guard takes the concrete class because nothing fakes it (every test builds it over a fake adapter).
+- `EngineSignatureCache` and `IEngineSignatureCacheAdapter` (AnimMemory, Adapters): the shared address cache. The guard takes the concrete class because nothing fakes it (every test builds it over a fake adapter).
 - `IModLogger`: `taom_debug.log`.
 
 ## Tests
@@ -288,7 +288,7 @@ What a cached launch checks and what it trusts:
 The foreign-jump patterns are not cached. Any mismatch, missing file, wrong key, wrong version or damaged file falls back
 to the full scan and rewrites the file. A session whose read of the file threw (a lock, for example) scans in full and
 writes nothing, so it cannot replace entries another session wrote. Logging: at most one `[SigCache]` line for each
-failure in each of the two sessions (the guard at the first main menu, the probe at the first mission), and a line names
+failure in each scan session, and a line names
 the exception type and HResult, never its message, because an IO message holds the full path with the Windows account
 name. A damaged file is rewritten only by a session in which some signature matched exactly once; until then it logs
 once per session on every launch.
@@ -298,8 +298,8 @@ was answered from the file, so one ambiguous or missing pattern, or another modu
 launch. The file is per-user state in Documents (`Documents\Mount and Blade II Bannerlord\TAOM`), outside the module
 folder, so no release package can carry it. Documents may be redirected to a synced folder (OneDrive), so the file can
 travel between a player's PCs; the key and the byte check make a foreign file a miss. The module's file path comes from
-`GetModuleHandleW` and `GetModuleFileNameW`, not from a walk of the process modules. The clip memory probe shares the same
-file and its own sessions (`[AnimMem] armed: ... scanMs=... scan=cached`); each session keeps the other consumer's lines
+`GetModuleHandleW` and `GetModuleFileNameW`, not from a walk of the process modules. Other native-signature consumers share
+the same file with their own sessions; each session keeps the other consumers' lines
 when it writes. A cached launch still copies `.text` (about 10 MB) and reads the file once per session.
 
 ## In-game check

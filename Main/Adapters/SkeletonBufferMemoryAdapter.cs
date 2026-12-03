@@ -5,10 +5,11 @@ using System.Runtime.InteropServices;
 namespace TAOM.Adapters;
 
 /// <summary>
-/// kernel32 side of the skeleton buffer guard. Reads and writes go through ReadProcessMemory and WriteProcessMemory on
-/// the current process, which return false for an unmapped or protected address where a raw pointer copy would raise an
-/// access violation (not catchable on .NET Framework). The write path is main-thread only by contract: the service calls
-/// it at the first main menu, when no skeleton is being drawn.
+/// kernel32 side of <see cref="ISkeletonBufferMemoryAdapter"/>, shared by the skeleton buffer guard/watch and the motion
+/// matrix fix. Reads and writes go through ReadProcessMemory and WriteProcessMemory on the current process, which return
+/// false for an unmapped or protected address where a raw pointer copy would raise an access violation (not catchable on
+/// .NET Framework). The write path is main-thread only by contract: callers run it at the first main menu, inside an
+/// application tick when no mesh or skeleton render task is running.
 /// </summary>
 public sealed class SkeletonBufferMemoryAdapter : ISkeletonBufferMemoryAdapter
 {

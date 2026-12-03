@@ -186,10 +186,11 @@ first target only, so diff its other targets by hand (#1038): `grep -rlE 'IEnume
      stays red until BUTR publishes. The PR checks workflow builds every pull request against those
      assemblies, so its C# job is red the same way until then. After the pin moves, run the three no-game commands in
      `.ai/verification.md` and quote that run.
-   - The per-build native address pins. The two C# `KnownBuilds` tables, in
-     `ClipBudgetSignatureInstalledBinaryTests` and `SkeletonBufferInstalledBinaryTests`, skip in the
+   - The per-build native address pins. The three C# `KnownBuilds` tables, in
+     `ClipBudgetSignatureInstalledBinaryTests`, `SkeletonBufferInstalledBinaryTests` and
+     `MotionMatrixFixInstalledBinaryTests`, skip in the
      default suite and FAIL in the binding gate (item 1) on a build with no row; `NativePinGateTests`
-     holds both to that and to this list. The binding gate will therefore fail until this item adds
+     holds all three to that and to this list. The binding gate will therefore fail until this item adds
      the rows, which is expected. `PINS` in `tools/tests/test_native_decompile.py` and the `pins`
      table in `tools/tests/test_native_engine_methods.py` still SKIP on an unknown build and run only
      with `TAOM_GHIDRA_IT=1`, so read their skip count. Add a row
@@ -230,6 +231,7 @@ first target only, so diff its other targets by hand (#1038): `grep -rlE 'IEnume
 First read the new build's first start in `taom_debug_*.log` for the native guards
 (`docs/features/skeleton-buffer-guard.md`, "After an engine bump"): both `[SkeletonBuffer] guard ON pool 1` and
 `guard ON pool 2` must appear; a `guard OFF pool N` (or one `guard OFF:`) with a pattern reason means players lost
-that pool's freeze protection until the patterns are re-derived. Then: vanilla-only → warg → each TAOM creature, charging and meleeing. **On any CTD, compare the
+that pool's freeze protection until the patterns are re-derived. With the MCM toggle "Dynamic Shadow Motion Fix" on, the log
+must show `[MotionMatrix] ON` (`docs/features/motion-matrix-fix.md`, "After an engine bump"). Then: vanilla-only → warg → each TAOM creature, charging and meleeing. **On any CTD, compare the
 Windows Event Log fault offset against the previous version's known sites BEFORE assuming your
 last change caused it** (`/native-crash-triage` Phase 1).

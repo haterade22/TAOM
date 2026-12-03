@@ -39,11 +39,11 @@
         "positive": true
       },
       {
-        "text": "{=taom_faction_high_kingdom_of_lindon_bonus_5}+25% army influence cost (Elven Pride)",
-        "positive": false
+        "text": "{=taom_faction_high_kingdom_of_lindon_bonus_6}+50% walls against AI armies, the people eat 50% less in a siege, homeland only (Last Stronghold)",
+        "positive": true
       },
       {
-        "text": "{=taom_faction_high_kingdom_of_lindon_bonus_6}-15% garrison size limit (Few Defenders)",
+        "text": "{=taom_faction_high_kingdom_of_lindon_bonus_5}+25% army influence cost (Elven Pride)",
         "positive": false
       }
     ],
@@ -137,6 +137,10 @@
       },
       {
         "text": "{=taom_faction_goblins_of_blue_craig_bonus_5}+10% raid damage (Goblin Ambush)",
+        "positive": true
+      },
+      {
+        "text": "{=taom_faction_goblins_of_blue_craig_bonus_6}+50% walls against AI armies, the people eat 50% less in a siege, homeland only (Last Stronghold)",
         "positive": true
       }
     ],
@@ -316,11 +320,11 @@
         "positive": true
       },
       {
-        "text": "{=taom_faction_kingdom_of_rhudaur_bonus_4}-15% village hearth growth (Hard Hill Country)",
-        "positive": false
+        "text": "{=taom_faction_kingdom_of_rhudaur_bonus_5}+50% walls against AI armies, the people eat 50% less in a siege, homeland only (Last Stronghold)",
+        "positive": true
       },
       {
-        "text": "{=taom_faction_kingdom_of_rhudaur_bonus_5}-15% garrison size limit (Few Defenders)",
+        "text": "{=taom_faction_kingdom_of_rhudaur_bonus_4}-15% village hearth growth (Hard Hill Country)",
         "positive": false
       }
     ],
@@ -479,11 +483,11 @@
         "positive": true
       },
       {
-        "text": "{=taom_faction_kingdom_of_cardolan_bonus_4}-15% village hearth growth (A Dwindling People)",
-        "positive": false
+        "text": "{=taom_faction_kingdom_of_cardolan_bonus_5}+50% walls against AI armies, the people eat 50% less in a siege, homeland only (Last Stronghold)",
+        "positive": true
       },
       {
-        "text": "{=taom_faction_kingdom_of_cardolan_bonus_5}-15% garrison size limit (Few Defenders)",
+        "text": "{=taom_faction_kingdom_of_cardolan_bonus_4}-15% village hearth growth (A Dwindling People)",
         "positive": false
       }
     ],
@@ -568,6 +572,10 @@
       },
       {
         "text": "{=taom_faction_goblins_of_goblin_town_bonus_6}+1 garrison recruit a day (Ready Muster)",
+        "positive": true
+      },
+      {
+        "text": "{=taom_faction_goblins_of_goblin_town_bonus_8}+50% walls against AI armies, the people eat 50% less in a siege, homeland only (Last Stronghold)",
         "positive": true
       },
       {
@@ -687,8 +695,8 @@
       {"text": "{=taom_faction_kingdom_of_imladris_bonus_3}-15% party food consumption (Elven Frugality)", "positive": true},
       {"text": "{=taom_faction_kingdom_of_imladris_bonus_4}+0.5 settlement loyalty per day", "positive": true},
       {"text": "{=taom_faction_kingdom_of_imladris_bonus_7}-20% garrison food use (Lean Rations)", "positive": true},
-      {"text": "{=taom_faction_kingdom_of_imladris_bonus_5}+25% army influence cost (Elven Pride)", "positive": false},
-      {"text": "{=taom_faction_kingdom_of_imladris_bonus_6}-15% garrison size limit (Few Defenders)", "positive": false}
+      {"text": "{=taom_faction_kingdom_of_imladris_bonus_6}+50% walls against AI armies, the people eat 50% less in a siege, homeland only (Last Stronghold)", "positive": true},
+      {"text": "{=taom_faction_kingdom_of_imladris_bonus_5}+25% army influence cost (Elven Pride)", "positive": false}
     ],
     "special_units": [
       {"name": "{=taom_faction_kingdom_of_imladris_su_0_name}Noldor Blade-master", "description": "{=taom_faction_kingdom_of_imladris_su_0_desc}Legendary first-age veteran."},
@@ -824,11 +832,11 @@
         "positive": true
       },
       {
-        "text": "{=taom_faction_anduin_vale_bonus_1}-0.5 settlement loyalty per day (Small Territory Exposure)",
-        "positive": false
+        "text": "{=taom_faction_anduin_vale_bonus_2}+50% walls against AI armies, the people eat 50% less in a siege, homeland only (Last Stronghold)",
+        "positive": true
       },
       {
-        "text": "{=taom_faction_anduin_vale_bonus_2}-15% garrison size limit (Few Defenders)",
+        "text": "{=taom_faction_anduin_vale_bonus_1}-0.5 settlement loyalty per day (Small Territory Exposure)",
         "positive": false
       }
     ],
@@ -888,9 +896,9 @@
       {"text": "{=taom_faction_kingdom_of_lothlorien_bonus_2}-15% party food consumption (Lembas Bread)", "positive": true},
       {"text": "{=taom_faction_kingdom_of_lothlorien_bonus_3}+3 party morale (Elven Harmony)", "positive": true},
       {"text": "{=taom_faction_kingdom_of_lothlorien_bonus_4}+0.5 settlement loyalty per day (Elven Grace)", "positive": true},
+      {"text": "{=taom_faction_kingdom_of_lothlorien_bonus_7}+50% walls against AI armies, the people eat 50% less in a siege, homeland only (Last Stronghold)", "positive": true},
       {"text": "{=taom_faction_kingdom_of_lothlorien_bonus_5}-10% building construction speed (Timeless Craft)", "positive": false},
-      {"text": "{=taom_faction_kingdom_of_lothlorien_bonus_6}-15% village volunteer respawn rate (Fading Light)", "positive": false},
-      {"text": "{=taom_faction_kingdom_of_lothlorien_bonus_7}-15% garrison size limit (Few Defenders)", "positive": false}
+      {"text": "{=taom_faction_kingdom_of_lothlorien_bonus_6}-15% village volunteer respawn rate (Fading Light)", "positive": false}
     ],
     "special_units": [
       {"name": "{=taom_faction_kingdom_of_lothlorien_su_0_name}Galadhrim Guard", "description": "{=taom_faction_kingdom_of_lothlorien_su_0_desc}Elite Elven defender."},
@@ -1002,6 +1010,7 @@
       {"text": "{=taom_faction_dominion_of_isengard_bonus_8}+10% village notable count (Iron Press)", "positive": true},
       {"text": "{=taom_faction_dominion_of_isengard_bonus_10}+40% village war goods production: iron and wood (Forges of Isengard)", "positive": true},
       {"text": "{=taom_faction_dominion_of_isengard_bonus_11}+1 garrison recruit a day (Ready Muster)", "positive": true},
+      {"text": "{=taom_faction_dominion_of_isengard_bonus_13}+50% walls against AI armies, the people eat 50% less in a siege, homeland only (Last Stronghold)", "positive": true},
       {"text": "{=taom_faction_dominion_of_isengard_bonus_9}+25% relationship penalties (Saruman's Grip)", "positive": false},
       {"text": "{=taom_faction_dominion_of_isengard_bonus_12}+25% garrison food use (Hungry Garrisons)", "positive": false}
     ],
@@ -1203,11 +1212,11 @@
         "positive": true
       },
       {
-        "text": "{=taom_faction_kingdom_of_angaladh_bonus_1}-0.5 settlement loyalty per day (Small Territory Exposure)",
-        "positive": false
+        "text": "{=taom_faction_kingdom_of_angaladh_bonus_2}+50% walls against AI armies, the people eat 50% less in a siege, homeland only (Last Stronghold)",
+        "positive": true
       },
       {
-        "text": "{=taom_faction_kingdom_of_angaladh_bonus_2}-15% garrison size limit (Few Defenders)",
+        "text": "{=taom_faction_kingdom_of_angaladh_bonus_1}-0.5 settlement loyalty per day (Small Territory Exposure)",
         "positive": false
       }
     ],
@@ -1269,6 +1278,7 @@
       {"text": "{=taom_faction_overlordship_of_dol_guldur_bonus_4}+1 Merchant + 1 Artisan + 13 Gang Leader notables in Dol Guldur town (20 total)", "positive": true},
       {"text": "{=taom_faction_overlordship_of_dol_guldur_bonus_5}+10% village notable count (Hidden Hovels)", "positive": true},
       {"text": "{=taom_faction_overlordship_of_dol_guldur_bonus_8}+1 garrison recruit a day (Ready Muster)", "positive": true},
+      {"text": "{=taom_faction_overlordship_of_dol_guldur_bonus_10}+50% walls against AI armies, the people eat 50% less in a siege, homeland only (Last Stronghold)", "positive": true},
       {"text": "{=taom_faction_overlordship_of_dol_guldur_bonus_6}+10% party food consumption (Voracious Hordes)", "positive": false},
       {"text": "{=taom_faction_overlordship_of_dol_guldur_bonus_7}-20% building construction speed (Ruinous Works)", "positive": false},
       {"text": "{=taom_faction_overlordship_of_dol_guldur_bonus_9}+25% garrison food use (Hungry Garrisons)", "positive": false}
@@ -1386,11 +1396,11 @@
         "positive": true
       },
       {
-        "text": "{=taom_faction_kingdom_of_south_rhovanion_bonus_3}-10% party speed when over 50% infantry (Cavalry Dependent)",
-        "positive": false
+        "text": "{=taom_faction_kingdom_of_south_rhovanion_bonus_4}+50% walls against AI armies, the people eat 50% less in a siege, homeland only (Last Stronghold)",
+        "positive": true
       },
       {
-        "text": "{=taom_faction_kingdom_of_south_rhovanion_bonus_4}-15% garrison size limit (Few Defenders)",
+        "text": "{=taom_faction_kingdom_of_south_rhovanion_bonus_3}-10% party speed when over 50% infantry (Cavalry Dependent)",
         "positive": false
       }
     ],

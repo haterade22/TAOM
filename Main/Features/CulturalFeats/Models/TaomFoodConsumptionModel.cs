@@ -44,7 +44,7 @@ public class TaomFoodConsumptionModel : DefaultMobilePartyFoodConsumptionModel
         // -30 morale that opens vanilla's morale-desertion path — which ignores the party size limit
         // entirely, so raising the cap alone would not have stopped the collapse.
         _aiPartySize.ApplyAiFoodRelief(party, ref result);
-        _siegeClock.ApplyForage(BesiegerForage.Applies(party, _players), ref result);
+        _siegeClock.ApplyForage(AiBesieger.Is(party, _players), ref result);
         return result;
     }
 }

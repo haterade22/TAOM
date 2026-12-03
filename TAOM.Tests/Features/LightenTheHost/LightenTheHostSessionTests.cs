@@ -38,6 +38,7 @@ public class LightenTheHostSessionTests
         _settings.TargetLevel(HostGraphicsOption.ClothSimulation).Returns(0);
         _settings.TargetLevel(HostGraphicsOption.Ragdolls).Returns(2);
         _settings.TargetLevel(HostGraphicsOption.ParticleDetail).Returns(0);
+        _settings.TargetLevel(HostGraphicsOption.ShadowType).Returns(LightenTheHostRules.LeaveAsIs);
         _restorer = new LightenTheHostRestorer(_options, _store, _logger);
         _sut = new LightenTheHostSession(_options, _store, _restorer, _settings, _logger);
     }
@@ -236,6 +237,41 @@ public class LightenTheHostSessionTests
     }
 
     [TestMethod]
+    public void Recover_ASixOptionCrashFile_RestoresAllSixIncludingShadowType()
+    {
+        _options.Values[HostGraphicsOption.AnimationSampling] = 0;
+        _options.Values[HostGraphicsOption.CharacterDetail] = 1;
+        _options.Values[HostGraphicsOption.ClothSimulation] = 0;
+        _options.Values[HostGraphicsOption.Ragdolls] = 2;
+        _options.Values[HostGraphicsOption.ParticleDetail] = 0;
+        _options.Values[HostGraphicsOption.ShadowType] = 1;
+        _store.Load().Returns("AnimationSampling 1 0\nCharacterDetail 4 1\nClothSimulation 1 0\nRagdolls 5 2\nParticleDetail 2 0\nShadowType 2 1\n");
+
+        _restorer.RecoverPrevious();
+
+        CollectionAssert.AreEquivalent(FakeOptions.AllHigh.ToList(), _options.Values.ToList());
+        Assert.AreEqual(6, _options.Writes.Single().Settings.Count);
+        _store.Received(1).Clear();
+    }
+
+    [TestMethod]
+    public void Recover_AnOldFiveOptionCrashFile_RestoresThoseFiveAndLeavesShadowTypeAlone()
+    {
+        _options.Values[HostGraphicsOption.AnimationSampling] = 0;
+        _options.Values[HostGraphicsOption.CharacterDetail] = 1;
+        _options.Values[HostGraphicsOption.ClothSimulation] = 0;
+        _options.Values[HostGraphicsOption.Ragdolls] = 2;
+        _options.Values[HostGraphicsOption.ParticleDetail] = 0;
+        _store.Load().Returns("AnimationSampling 1 0\nCharacterDetail 4 1\nClothSimulation 1 0\nRagdolls 5 2\nParticleDetail 2 0\n");
+
+        _restorer.RecoverPrevious();
+
+        CollectionAssert.AreEquivalent(FakeOptions.AllHigh.ToList(), _options.Values.ToList());
+        Assert.AreEqual(5, _options.Writes.Single().Settings.Count);
+        _store.Received(1).Clear();
+    }
+
+    [TestMethod]
     public void Recover_ValuesTheEngineFileNeverKept_StayAsTheyAre()
     {
         // The lowered values were never saved, so a fresh launch reads the old ones: nothing to write.
@@ -268,6 +304,7 @@ public class LightenTheHostSessionTests
             [HostGraphicsOption.ClothSimulation] = 1,
             [HostGraphicsOption.Ragdolls] = 5,
             [HostGraphicsOption.ParticleDetail] = 2,
+            [HostGraphicsOption.ShadowType] = 2,
         };
 
         internal readonly Dictionary<HostGraphicsOption, int> Values = new(AllHigh);

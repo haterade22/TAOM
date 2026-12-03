@@ -262,10 +262,13 @@ public class WarLedgerFormatterTests
             WarLedgerFormatter.Garrison("c1", 12, new KingdomWarSnapshot { Id = "bluecraig", Towns = 2, Castles = 1, GarrisonMen = 450, GarrisonHealthy = 400 }),
             WarLedgerFormatter.Load("c1", 72),
             SiegeLedgerFormatter.Start("c1", 30, SiegeLedgerFormatterTests.Full()),
+            SiegeLedgerFormatter.Storm("c1", 70, SiegeLedgerFormatterTests.Full()),
             SiegeLedgerFormatter.Battle("c1", 71, SiegeBattle(SiegeBattleKind.Assault, true)),
             SiegeLedgerFormatter.Battle("c1", 80, SiegeBattle(SiegeBattleKind.Relief, false)),
             SiegeLedgerFormatter.End("c1", 72, SiegeLedgerFormatterTests.Full(), taken: true),
             SiegeLedgerFormatter.End("c1", 81, new SiegeLedgerFacts { FortId = "castle_ES8", Kind = SiegeFortKind.Castle }, taken: false),
+            SiegeLedgerFormatter.Army("c1", 55, SiegeLedgerFormatterTests.Army()),
+            SiegeLedgerFormatter.Army("c1", 56, new ArmyLedgerFacts { Kingdom = "empire_w", Reason = "ObjectiveFinished", Parties = 2, Cohesion = 80f, LeaderClanInfluence = 5f }),
         };
 
         CollectionAssert.AreEqual(written, fixture);

@@ -60,8 +60,8 @@ hits, 2026-12-02):
 | arrows, cap 4.5 beside 6.75 (legendary, two thirds) | 0.5 / 1 | +1.6 / +10.2 | +3.2 / +11.2 |
 
 **Culture tiers.** A culture's `scale` and its specialty tiers multiply the step, the cap and the stun's
-chance. The seconds never scale, and neither does a race row, so every orc demoralizes alike. Isengard names the berserker legendary, so its berserkers leave 1.5
-health a second a hit, up to 7.5.
+chance. The seconds never scale, and neither does a race row, so every orc demoralizes alike. Isengard names the berserker legendary, and Gundabad has since 2026-12-03 (it was rare), so their berserkers leave 1.5
+health a second a hit, up to 7.5. The two unique berserkers (`urukhai_berserker`, `gundabad_veteran_berserker`, #1716) leave 1.75 up to 8.75.
 
 **Bleed** takes whole points of health once a second, because the engine's setter rounds health up; the
 fraction is carried to the next second. It never takes the last point, registers no blow, plays no hit
@@ -171,8 +171,8 @@ the mount and on nothing else. A hit on the rider, or on the mount, takes 30 per
 45, and it ends 5 seconds after the last hit. No mount loses more than half its speed (`EffectLimits.SlowCapMax`). A skirmisher's slow is one hit of 30
 percent for 4 seconds, with the javelin or with the blade.
 
-A culture's tier multiplies the step and the cap, and the limit of 50 makes the cap of every tier the same. Of the 191 spear and pike troops on 2026-12-02, 88 have no
-tier (30 percent a hit, 45 at most), 57 are uncommon (34.5 and 50), 40 rare (39 and 50) and 6 legendary (45 and 50). No culture names the skirmisher.
+A culture's tier multiplies the step and the cap, and the limit of 50 makes the cap of every tier the same. Of the 191 spear and pike troops on 2026-12-03, 86 have no
+tier (30 percent a hit, 45 at most), 56 are uncommon (34.5 and 50), 36 rare (39 and 50), 10 legendary (45 and 50) and 3 unique (52.5 and 78.75 asked of a factor of 1.75, held to 50 and 50 by the limits). No culture names the skirmisher.
 
 **Why 30.** The slow probe of 2026-12-02 ([the numbers](../reference/unattended-game-runs.md#the-slow-probe)) set it by a rule that was written down before
 the run. The engine's ceiling follows the number exactly, but a rider who runs free shows a loss of 20 percent by 3 percent of his speed and one of 30 by 11.
@@ -665,6 +665,8 @@ the default). No new campaign is needed.
 
 ## Changelog
 
+- 2026-12-03: the Unique tier (#1716, factor 1.75, [troop-roles.md](troop-roles.md) "The Unique tier (#1716)"). Every effect that a tier scales scales by 1.75 for a unique troop and stays under its limit: the three unique spear troops (`harad_serp_guard`, `mirkwood_palaceguard`, `umbar_elite_root0000`) bleed 0.875 a hit up to 1.75 and slow with a step and a cap of 50 (the limits); the two unique berserkers bleed 1.75 up to 8.75; the unique shock troops of Dol Guldur dent 8.75 a hit up to 43.75; every unique archer suppresses with step 2.625 and cap 7.875.
+- 2026-12-03: Dale (`sturgia`) names `spear` legendary (the maintainer: "Dale should get legendary spear infantry"), so its four spear troops bleed 0.75 a hit up to 1.5 (was 0.65 and 1.3) and slow 45 percent a hit (was 39), the cap staying at 50. Gundabad and its raiders name `berserker` legendary the same day: bleed 1.5 up to 7.5 (was 1.3 and 6.5). Dented armour of the shock troops of Gundabad (6.5 to 7.5 a hit, cap 32.5 to 37.5) and of Dol Guldur (5 to 7.5, cap 25 to 37.5) follows their new legendary `shock`. The counts above are redone for the day.
 - 2026-12-02: the cost measured in ten battles of 1,851 soldiers (the step `roles_full`): green. The numbers stay.
 - 2026-12-02: slice 5 (#1690). The career innate: the `careers` block of `troop_roles.json`, `CareerShareReader`, the table of
   led men in `TroopRoleRuntime`, the sixth check line `taom.troop-roles.career`, and the two groups of lines on the career screen.

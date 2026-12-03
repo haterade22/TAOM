@@ -21,17 +21,17 @@ public class ShippedMachineryResolveTests
     private const float Delta = 0.0001f;
 
     /// <summary>The nine chariot troops and their cultures, from their troop files (troops_rhun_new.xml, troops_erebor.xml); the weights are the maintainer's, set by hand in the worksheet of 2026-12-01.</summary>
-    private static readonly (string Id, string Culture, TroopRoleWeight Weight, TroopRoleFunction Function, float MountWeakness)[] Chariots =
+    private static readonly (string Id, string Culture, TroopRoleWeight Weight, TroopRoleFunction Function, float MountWeakness, TroopRoleTier Tier)[] Chariots =
     {
-        ("wainrider_raider_chariot", "khuzait", TroopRoleWeight.Light, TroopRoleFunction.Charioteer, 200f),
-        ("wainrider_war_chariot", "khuzait", TroopRoleWeight.Light, TroopRoleFunction.Charioteer, 200f),
-        ("wainrider_sun_chariot", "khuzait", TroopRoleWeight.Medium, TroopRoleFunction.Charioteer, 200f),
-        ("wainrider_swift_chariot", "khuzait", TroopRoleWeight.Medium, TroopRoleFunction.Charioteer, 200f),
-        ("wainrider_warlord_chariot", "khuzait", TroopRoleWeight.Heavy, TroopRoleFunction.Charioteer, 200f),
-        ("rhun_khamul_black_chariot", "khuzait", TroopRoleWeight.Heavy, TroopRoleFunction.Charioteer, 200f),
-        ("ironpass_ram_chariot", "erebor", TroopRoleWeight.Heavy, TroopRoleFunction.Charioteer, 200f),
-        ("ironpass_war_chariot", "erebor", TroopRoleWeight.Heavy, TroopRoleFunction.Charioteer, 200f),
-        ("ironpass_steel_chariot", "erebor", TroopRoleWeight.Heavy, TroopRoleFunction.Charioteer, 200f),
+        ("wainrider_raider_chariot", "khuzait", TroopRoleWeight.Light, TroopRoleFunction.Charioteer, 200f, TroopRoleTier.Legendary),
+        ("wainrider_war_chariot", "khuzait", TroopRoleWeight.Light, TroopRoleFunction.Charioteer, 200f, TroopRoleTier.Legendary),
+        ("wainrider_sun_chariot", "khuzait", TroopRoleWeight.Medium, TroopRoleFunction.Charioteer, 200f, TroopRoleTier.Legendary),
+        ("wainrider_swift_chariot", "khuzait", TroopRoleWeight.Medium, TroopRoleFunction.Charioteer, 200f, TroopRoleTier.Legendary),
+        ("wainrider_warlord_chariot", "khuzait", TroopRoleWeight.Heavy, TroopRoleFunction.Charioteer, 200f, TroopRoleTier.Unique),
+        ("rhun_khamul_black_chariot", "khuzait", TroopRoleWeight.Heavy, TroopRoleFunction.Charioteer, 200f, TroopRoleTier.Unique),
+        ("ironpass_ram_chariot", "erebor", TroopRoleWeight.Heavy, TroopRoleFunction.Charioteer, 200f, TroopRoleTier.Rare),
+        ("ironpass_war_chariot", "erebor", TroopRoleWeight.Heavy, TroopRoleFunction.Charioteer, 200f, TroopRoleTier.Rare),
+        ("ironpass_steel_chariot", "erebor", TroopRoleWeight.Heavy, TroopRoleFunction.Charioteer, 200f, TroopRoleTier.Rare),
     };
 
     private static TroopRolesConfigProvider Provider()
@@ -53,7 +53,7 @@ public class ShippedMachineryResolveTests
         CollectionAssert.AreEquivalent(Chariots.Select(c => c.Id).ToArray(), machines);
         Assert.AreEqual(9, config.Troops.Count(pair => pair.Value.Function == TroopRoleFunction.Charioteer));
         Assert.AreEqual(0, config.Troops.Count(pair => pair.Value.Function == TroopRoleFunction.Machinery), "Machinery waits for machine crews: no troop holds it");
-        foreach (var (id, _, weight, function, _) in Chariots)
+        foreach (var (id, _, weight, function, _, _) in Chariots)
         {
             Assert.AreEqual(weight, config.Troops[id].Weight, id);
             Assert.AreEqual(function, config.Troops[id].Function, id);
@@ -62,19 +62,21 @@ public class ShippedMachineryResolveTests
     }
 
     [TestMethod]
-    public void ShippedRows_EveryChariot_IsALegendaryWarMachine_WithTheRamTheChargeAndTheWeakness()
+    public void ShippedRows_EveryChariot_IsAWarMachineAtItsTier_WithTheRamTheChargeAndTheWeakness()
     {
         var resolver = Shipped();
-        foreach (var (id, culture, weight, function, mountWeakness) in Chariots)
+        foreach (var (id, culture, weight, function, mountWeakness, tier) in Chariots)
         {
             var profile = resolver.Resolve(id, culture, HumanRaceId);
             var traits = profile.Traits;
 
             Assert.AreEqual(function, profile.Function, id);
             Assert.AreEqual(weight, profile.Weight, id);
-            Assert.AreEqual(TroopRoleTier.Legendary, profile.FunctionTier, id);
-            Assert.AreEqual(150f, traits.RamChargePercent, Delta, id + ": the row's 100 at the legendary 1.5");
-            Assert.AreEqual(45f, traits.Charge!.DamagePercent, Delta, id + ": the row's 30 at the legendary 1.5");
+            Assert.AreEqual(tier, profile.FunctionTier, id);
+            var ram = tier == TroopRoleTier.Unique ? 175f : tier == TroopRoleTier.Legendary ? 150f : 130f;
+            var charge = tier == TroopRoleTier.Unique ? 52.5f : tier == TroopRoleTier.Legendary ? 45f : 39f;
+            Assert.AreEqual(ram, traits.RamChargePercent, Delta, id + ": the row's 100 at the tier's factor (unique 1.75, legendary 1.5, rare 1.3)");
+            Assert.AreEqual(charge, traits.Charge!.DamagePercent, Delta, id + ": the row's 30 at the tier's factor (unique 1.75, legendary 1.5, rare 1.3)");
             Assert.AreEqual(0f, traits.Charge.KnockdownChance, Delta, id);
             Assert.AreEqual(mountWeakness, traits.MountWeaknessPercent, Delta, id + ": never scaled; the Rhun chariots and the Iron Hills ram chariots share the 200 of the charioteer row");
             Assert.AreEqual(0f, traits.Resist?.MissilePercent ?? 0f, Delta, id + ": the weakness is the horses', the crewman takes a missile as before");
@@ -85,7 +87,7 @@ public class ShippedMachineryResolveTests
     public void ShippedRows_TheAssassinMark_StillResolvesOnEveryChariot()
     {
         var resolver = Shipped();
-        foreach (var (id, culture, _, _, _) in Chariots)
+        foreach (var (id, culture, _, _, _, _) in Chariots)
         {
             var profile = resolver.Resolve(id, culture, HumanRaceId);
 
@@ -100,9 +102,9 @@ public class ShippedMachineryResolveTests
     {
         var config = Provider().GetConfig();
 
-        foreach (var culture in new[] { "khuzait", "rhun_raiders", "erebor", "erebor_warriors" })
+        foreach (var (culture, tier) in new[] { ("khuzait", TroopRoleTier.Legendary), ("rhun_raiders", TroopRoleTier.Legendary), ("erebor", TroopRoleTier.Rare), ("erebor_warriors", TroopRoleTier.Rare) })
         {
-            Assert.AreEqual(TroopRoleTier.Legendary, config.Cultures[culture].Specialties.Functions[TroopRoleFunction.Charioteer], culture);
+            Assert.AreEqual(tier, config.Cultures[culture].Specialties.Functions[TroopRoleFunction.Charioteer], culture);
             Assert.IsFalse(config.Cultures[culture].Specialties.Functions.ContainsKey(TroopRoleFunction.Machinery), culture + " names no role that has no troop");
         }
     }

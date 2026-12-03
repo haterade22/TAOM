@@ -27,7 +27,11 @@ public class SiegeClockShippedConfigTests
         Assert.IsTrue(c.StarveClock);
         Assert.AreEqual(0.25f, c.TownSiegeRation, 0.0001f);
         Assert.AreEqual(900, c.TownFoodStockBonus);
-        Assert.AreEqual(0.55f, c.BesiegerSiegeForage, 0.0001f);
+        Assert.AreEqual(0.7f, c.BesiegerSiegeForage, 0.0001f);
+        Assert.AreEqual(3f, c.StormCaution, 0.0001f);
+        Assert.AreEqual(21, c.StormCautionDaysCastle);
+        Assert.AreEqual(42, c.StormCautionDaysTown);
+        Assert.AreEqual(0.06f, c.AiWallHitFactor, 0.0001f);
         logger.DidNotReceive().LogWarning(Arg.Any<string>());
     }
 }
