@@ -241,7 +241,7 @@ phantom-wounded UI leak).
 
    | Knob | Vanilla | Shipped | Effect |
    |------|---------|---------|--------|
-   | `garrisonFoodDivisor` | 20 | 20 | ↑ = garrisons cheaper to feed |
+   | `garrisonFoodDivisor` | 20 | **30** | ↑ = garrisons cheaper to feed |
    | `prosperityFoodDivisor` | 40 | **45** | ↑ = relieves the dominant civilian-consumption term |
    | `townBaseFood` / `castleBaseFood` | 15 / 10 | **30** / 10 | flat production floor |
    | `villageFoodMultiplier` | 6 | **8** | scales `(hearthLevel+1) × mult` per village |

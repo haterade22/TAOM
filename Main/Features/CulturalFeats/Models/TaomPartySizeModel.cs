@@ -11,6 +11,7 @@ using TAOM.Features.CareerSystem.Domain;
 using TAOM.Features.CulturalFeats.Diagnostics;
 using TAOM.Features.EyeOfSauron;
 using TAOM.Features.FactionPower.Hooks;
+using TAOM.Features.GarrisonStrength.Hooks;
 using TAOM.Features.KeepWardens;
 using TAOM.Features.TroopWeight;
 
@@ -143,6 +144,8 @@ public class TaomPartySizeModel : DefaultPartySizeLimitModel
         // virtually onto this override.
         _aiPartySize.ApplyGarrisonScaling(ref result);
         _factionPower.ApplyGarrisonLimit(settlement, ref result);
+        _feats.ApplyGarrisonLimitFeats(CultureFeatAdapter.FromOwnerOrNull(settlement), ref result);
+        GarrisonLines.Limit(settlement, ref result);
         return result;
     }
 }
