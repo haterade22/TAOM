@@ -509,8 +509,10 @@ career page and into the game. Owed:
 10. In a non-English language: the labels, the Voice Pitch row and the backstory icons all work. Kysaro's
     three bitmap fonts carry Latin-1 only (199 glyphs each), so Polish, Turkish, Cyrillic and CJK text
     falls back per character to the language's default font: mixed typefaces are expected, blanks are not.
-11. In the campaign: the barber and the clan banner editor are vanilla; `[FactionUI] front-end images
-    released` lines appear, the faction art at once and the main menu and character creation after five minutes; Player Switcher's panel is offered only when the faction screen setting is off.
+11. In the campaign: the barber is vanilla and the clan banner editor is the themed one; a `[FactionUI] front-end images
+    released` line comes about one second after the faction screen closes for its art, and about five minutes after
+    their last use for the main menu and character creation; Player Switcher's panel is offered only when the faction
+    screen setting is off.
 12. Quit to the main menu from the faction screen, then start again with the faction screen off: Player
     Switcher's panel is offered. Start a second campaign without restarting: no pick or takeover carries over.
 13. With the menu video's muting on, open Custom Battle from the main menu: the vanilla theme plays.

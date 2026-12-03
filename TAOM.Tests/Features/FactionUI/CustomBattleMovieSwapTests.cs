@@ -101,7 +101,7 @@ public class CustomBattleMovieSwapTests
     }
 
     [TestMethod]
-    public void BeginLoad_CustomBattleScreen_KeepsItsMovieAndHoldsMenuAndChrome()
+    public void BeginLoad_CustomBattleScreen_KeepsItsMovieAndHoldsItsOwnImages()
     {
         var swap = _sut.BeginLoad(Movie, ViewModel);
 

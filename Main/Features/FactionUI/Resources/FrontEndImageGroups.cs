@@ -34,7 +34,7 @@ public enum FrontEndImageGroups
     /// <summary>The campaign options screen (TAOMCampaignOptions).</summary>
     CampaignOptions = 64,
 
-    /// <summary>The escape menu's own non-main-menu plate (TAOMEscapeMenu, paired with <see cref="MainMenu"/>).</summary>
+    /// <summary>The escape menu (TAOMEscapeMenu): its plate and the four <c>mm_*</c> images it draws.</summary>
     EscapeMenu = 128,
 
     /// <summary>The faction picker screen's frame, fog and minimap (TAOMFactionScreen).</summary>
@@ -52,7 +52,7 @@ public enum FrontEndImageGroups
     /// <summary>The Long Defeat mission HUD and shop/boon/end panel.</summary>
     LongDefeat = 4096,
 
-    /// <summary>TAOM's Custom Battle screen (TaomCustomBattle, paired with <see cref="MainMenu"/>).</summary>
+    /// <summary>TAOM's Custom Battle screen (TaomCustomBattle), with the <c>mm_glow</c> it draws.</summary>
     CustomBattle = 8192,
 
     /// <summary>Story event windows (TaomEventWindow).</summary>
