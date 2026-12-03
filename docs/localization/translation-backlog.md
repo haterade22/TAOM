@@ -954,3 +954,21 @@ Record each pending feature's module, source file, exact keys and English text, 
 | --- | --- | --- |
 | `taom_mcm_crash_MotionMatrixFix` | Dynamic Shadow Motion Fix | MCM setting name, CrashReport page, group Master |
 | `taom_mcm_crash_MotionMatrixFix_hint` | With dynamic shadows on (Shadow Type Static and Dynamic), soldiers can smear for a moment when they come back into the picture after leaving it: a shadow drawn while a soldier is outside the picture makes the engine trust an old position for one frame. When on, TAOM rewrites 39 bytes of the engine at launch so that only a view that also stores the position marks a soldier as drawn. It writes only where the exact engine bytes are found exactly once, and nothing where that code differs or another module already changed it. Takes effect at the next launch. Default OFF. | MCM hint for Dynamic Shadow Motion Fix |
+
+## Host Size Limit (#1641)
+
+- Status: pending project-lead translation pass.
+- Source: [PR #1641](https://github.com/haterade22/TAOM/pull/1641).
+- Module: TAOM.
+- English source: `Main/_Module/ModuleData/taom_module_strings.xml`.
+- Target languages: BR, CNs, CNt, DE, FR, IT, JP, KO, PL, RU, SP, TR. The rows exist as English placeholders.
+
+| Key | English source | Context |
+| --- | --- | --- |
+| `taom_mcm_group_battle_size` | Battle Size | Mod Options group heading |
+| `taom_mcm_NativeAgentCapacity` | Host Size Limit | Setting name in that group |
+| `taom_mcm_NativeAgentCapacity_hint` | The most people the game engine can hold in one battle. The game's own limit is 2,040. A higher value makes TAOM change that limit in the engine when the game starts, in single player only; it stays at 2,040 in multiplayer and when a co-op mod is enabled. On its own it adds no troops: the battle size option and reinforcements decide how many fight. Each battle needs more memory for the limit alone: about 17 MB more at 4,080, 34 MB at 6,120, 51 MB at 8,160, 85 MB at 12,240, 119 MB at 16,320 and 153 MB at 20,400, and every soldier in the battle needs more. A battle with many thousands of soldiers also needs much more processor time: it can run slowly or stutter, even on a fast computer. Keep the Skeleton Buffer Guard option on: without it, a few thousand soldiers in view can freeze the battle. If the game was updated and TAOM has no data for the new engine, the limit stays at 2,040 and the TAOM log says why. Takes effect at the next launch. Default Off. | Setting tooltip; keep the numbers |
+| `taom_agentcap_breaker_title` | Host Size Limit | Title of the notice after a launch that did not finish the change |
+| `taom_agentcap_breaker_text` | The change to the game engine did not finish last time, so Host Size Limit is off for this launch. The next launch tries again. Set it to Off in the TAOM settings to stop the tries. | Text of that notice; name the setting as translated above |
+| `taom_agentcap_exit_title` | TAOM | Title of the box shown before the game closes |
+| `taom_agentcap_exit_text` | TAOM could not finish a change to the game engine. The game must close now. Start it again; if this repeats, set Host Size Limit to Off and send the TAOM log. | Text of that box; name the setting as translated above |

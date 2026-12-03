@@ -205,14 +205,16 @@ Consequences for TAOM code:
 
 ## 3. Agent capacity
 
-- **2,040 agents, hard.** [TAOM-verified, Ghidra] `IMBAgent.GetMaximumNumberOfAgents` (RVA `0x6E4FA0` on v1.5.3,
+- **2,040 agents, unless Host Size Limit raises it.** [TAOM-verified, Ghidra] `IMBAgent.GetMaximumNumberOfAgents` (RVA `0x6E4FA0` on v1.5.3,
   `0x6E5EE0` on v1.5.6, re-resolved 2026-10-29; the 2026-10-02 audit did not name the build, and by this page's
   convention an unnamed offset is v1.5.3) is a six-byte function returning `0x7F8` on all three builds. [TAOM-verified, v1.5.7, `python tools/native_decompile.py` on the 14,219,104-byte
   client, Ghidra project key `Win64_Shipping_Client-27df81f6a94555be`] `IMBAgent.GetMaximumNumberOfAgents` is at RVA `0x6E7060`,
   size `0x6`, body `return 0x7f8;` (2,040). [yotthani] The limit is baked into `Mission`'s native layout: two
   embedded agent pools with element stride `0xC60` and 16-bit free lists; about 40 constants in 16
-  functions and about 1,000 field offsets in 150 functions depend on it, so it is not patchable in
-  practice. [TAOM-verified] The `0xC60` stride and a 16-bit next-index list both appear in the native
+  functions and about 1,000 field offsets in 150 functions depend on it. The Host Size Limit setting (default Off)
+  rewrites all of them in memory at the first main menu, 1,673 fields on v1.5.7, for up to 20,400 agents
+  ([native-agent-capacity.md](../../features/native-agent-capacity.md); no battle above 2,040 has run yet). A table keyed
+  by agent index therefore covers the raised count, not 2,040 or 2,048. [TAOM-verified] The `0xC60` stride and a 16-bit next-index list both appear in the native
   nearby-agent walk (section 4).
 - **A full pool corrupts the mission.** [TAOM-verified, Ghidra, v1.5.6 project key
   `Win64_Shipping_Client-fa3eb85fcabc2e9e`; `python tools/native_decompile.py --rva 0x5C4E70`, then `--rva 0x5B9E10`]

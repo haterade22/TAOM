@@ -44,6 +44,7 @@ public class SettingRequireRestartPostureTests
         [$"{nameof(TaomSettings)}.{nameof(TaomSettings.MarshalSpacingRepair)}"] = "Read once, when Patch141's category applies at the first mission: it decides whether the spacing transpilers go on seven engine methods, so a change needs a restart",
         [$"{nameof(CrashReportSettings)}.{nameof(CrashReportSettings.SkeletonBufferGuard)}"] = "Read once, at the first main menu, where the guard rewrites 13 bytes at each of up to two sites in engine code or does not: the write is never undone, so turning it on or off needs a restart (docs/features/skeleton-buffer-guard.md)",
         [$"{nameof(CrashReportSettings)}.{nameof(CrashReportSettings.MotionMatrixFix)}"] = "Read once, at the first main menu, where the fix rewrites two blocks (39 changed bytes in a 139-byte site) of engine code or does not: the write is never undone, so turning it on or off needs a restart (docs/features/motion-matrix-fix.md)",
+        [$"{nameof(TaomSettings)}.{nameof(TaomSettings.NativeAgentCapacity)}"] = "Read once, at the first main menu, where the engine capacity patch rewrites engine code or does not: it is never undone while the game runs, so a change needs a restart (docs/features/native-agent-capacity.md)",
     };
 
     private static readonly Type[] SettingsClasses =

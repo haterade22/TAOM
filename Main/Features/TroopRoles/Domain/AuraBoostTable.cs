@@ -7,8 +7,8 @@ namespace TAOM.Features.TroopRoles.Domain;
 /// writes on the main thread, once a second for each source and ally; the damage hook (any thread, 10 to 14 calls a second measured) and Stamina read
 /// back with a few array reads and no lookup, no allocation and no lock.
 /// <para>
-/// Keyed by the engine's agent index, which is a number in a fixed range: <c>CompressionMission.AgentCompressionInfo = new CompressionInfo.Integer(-1, 11)</c>
-/// carries an agent index in 11 bits above -1, so no index passes 2046 and 2048 slots cover it. The engine hands a deleted agent's index to the next agent
+/// Keyed by the engine's agent index, which is below the engine's agent slot count: 2,040, or up to 20,400 with the Host Size Limit setting
+/// (docs/features/native-agent-capacity.md, whose format ends at 32,760). The engine hands a deleted agent's index to the next agent
 /// it builds, so an index alone is never trusted: each slot keeps the agent object it was written for, and a read for any other object finds nothing.
 /// </para>
 /// <para>
@@ -24,8 +24,8 @@ namespace TAOM.Features.TroopRoles.Domain;
 public sealed class AuraBoostTable<TKey>
     where TKey : class
 {
-    /// <summary>An agent index travels in this many bits above -1 (<c>CompressionMission.AgentCompressionInfo</c>).</summary>
-    public const int AgentIndexBits = 11;
+    /// <summary>Every index table of the roles has two to this many slots: 32,768, the least power of two above the highest Host Size Limit.</summary>
+    public const int AgentIndexBits = 15;
 
     public const int Slots = 1 << AgentIndexBits;
 
