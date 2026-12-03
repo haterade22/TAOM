@@ -31,6 +31,7 @@ public class SiegeLedgerFormatterTests
         Holder = "empire_w",
         CampStrength = 1800.4f,
         DefenderStrength = 1190.4f,
+        ReliefStrength = 1950.4f,
         Defenders = 620,
         GarrisonMen = 400,
         GarrisonCap = 450,
@@ -89,7 +90,7 @@ public class SiegeLedgerFormatterTests
     {
         Assert.AreEqual(
             "[WarLedger] v=1 t=siege cid=c1 day=70 ev=storm f=town_EW1 kind=town by=empire_s of=empire_w "
-            + "days=42.5 camp=1800 dstr=1190 men=400 food=1500 walls=0.38",
+            + "days=42.5 camp=1800 dstr=1190 men=400 food=1500 walls=0.38 rel=1950",
             SiegeLedgerFormatter.Storm("c1", 70, Full()));
     }
 
@@ -97,7 +98,7 @@ public class SiegeLedgerFormatterTests
     public void Storm_WithNothingKnown_WritesNa()
     {
         Assert.AreEqual(
-            "[WarLedger] v=1 t=siege cid=c1 day=1 ev=storm f=na kind=na by=na of=na days=na camp=na dstr=na men=na food=na walls=na",
+            "[WarLedger] v=1 t=siege cid=c1 day=1 ev=storm f=na kind=na by=na of=na days=na camp=na dstr=na men=na food=na walls=na rel=na",
             SiegeLedgerFormatter.Storm("c1", 1, new SiegeLedgerFacts()));
     }
 
@@ -111,8 +112,18 @@ public class SiegeLedgerFormatterTests
         facts.GarrisonMen = -2;
         facts.Food = float.NegativeInfinity;
         facts.WallsLeft = float.NaN;
+        facts.ReliefStrength = float.NaN;
 
-        StringAssert.EndsWith(SiegeLedgerFormatter.Storm("c1", 1, facts), " days=na camp=na dstr=na men=0 food=na walls=na");
+        StringAssert.EndsWith(SiegeLedgerFormatter.Storm("c1", 1, facts), " days=na camp=na dstr=na men=0 food=na walls=na rel=na");
+
+        facts.ReliefStrength = float.PositiveInfinity;
+        StringAssert.EndsWith(SiegeLedgerFormatter.Storm("c1", 1, facts), " rel=na");
+
+        facts.ReliefStrength = float.NegativeInfinity;
+        StringAssert.EndsWith(SiegeLedgerFormatter.Storm("c1", 1, facts), " rel=na");
+
+        facts.ReliefStrength = -1f;
+        StringAssert.EndsWith(SiegeLedgerFormatter.Storm("c1", 1, facts), " rel=na");
     }
 
     [TestMethod]
@@ -229,7 +240,7 @@ public class SiegeLedgerFormatterTests
         {
             Thread.CurrentThread.CurrentCulture = new System.Globalization.CultureInfo("de-DE");
             StringAssert.EndsWith(SiegeLedgerFormatter.End("c1", 1, Full(), taken: true), "days=42.5 out=taken men=400 food=1500 starved=3.0 walls=0.38");
-            StringAssert.EndsWith(SiegeLedgerFormatter.Storm("c1", 1, Full()), "days=42.5 camp=1800 dstr=1190 men=400 food=1500 walls=0.38");
+            StringAssert.EndsWith(SiegeLedgerFormatter.Storm("c1", 1, Full()), "days=42.5 camp=1800 dstr=1190 men=400 food=1500 walls=0.38 rel=1950");
             StringAssert.EndsWith(SiegeLedgerFormatter.Army("c1", 1, Army()), "infl=-120 f=town_EW1 days=12.3");
         }
         finally
