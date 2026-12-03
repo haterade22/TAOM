@@ -135,7 +135,7 @@ presentation setting: it changes how this client draws, never what is simulated)
 | `Main/Features/MotionMatrixFix/MotionMatrixFixSignature.cs` | The 183-byte patterns, `Resolve` (returning `SiteBytes`), and `Rewrite` |
 | `Main/Features/MotionMatrixFix/MotionMatrixFixLines.cs` | Every `[MotionMatrix]` log line's wording |
 | `Main/Features/MotionMatrixFix/IMotionMatrixFixService.cs`, `IMotionMatrixFixSettingsProvider.cs`, `MotionMatrixFixSettingsProvider.cs` | The service seam for the module test, and the MCM read |
-| `Main/Adapters/SkeletonBufferMemoryAdapter.cs` | `Read` and `PatchCode`: the only file that writes engine memory |
+| `Main/Adapters/SkeletonBufferMemoryAdapter.cs` | `Read` and `PatchCode`: the write of this fix and of the Skeleton Buffer Guard |
 | `Main/Features/CrashReport/CrashReportSettings.cs` | The toggle |
 | `tools/ingame_checks/1707.toml` | Verdict manifest for `taom.motion-matrix.install` and the two human checks |
 

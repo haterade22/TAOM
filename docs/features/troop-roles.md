@@ -1307,7 +1307,7 @@ The engine's banner never gives morale over time and never changes stamina, so a
 | The damage hook, no melee or charge source in the mission | Each damage-model call | Two volatile bool reads | None | Damage threads |
 | The damage hook, a source exists | The same | The attacker's agent (or his rider), its index, the board's clock (one volatile read) and up to two table reads of about seven loads | None | Damage threads |
 | Stamina's ask | Each sweep (0.25 s) for each soldier at rest, only with the Stamina switch on | One delegate call; with no stamina source one volatile bool; otherwise one table read | None | Main |
-| The table | Once per process, and a clear at each mission end | Five arrays of 6144 entries, about 144 KB (the owner array 48 KB) | 144 KB once | Main |
+| The table | Once per process, and a clear at each mission end | Five arrays of 98,304 entries, about 2.4 MB (the owner array 0.8 MB) | 2.4 MB once | Main |
 
 At 10 to 14 calls a second the damage hook's added cost is about 30 table reads a second in the worst case. The pulse's cost is the rally's pulse plus a few array writes for each ally in reach of each source: with 31 sources of radius 12 m in a battle of 300, the rally's own 33 to 44 ms over two minutes is the figure to compare with, and the numbers to read from a run are `slowest_ms` and `total_ms` on the aura line against the rally line of a control run with no aura row. The aura and rally lines share one clock: with aura sources they read the cost of both. A battle of 1000 soldiers is still owed.
 
