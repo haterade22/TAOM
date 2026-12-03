@@ -20,7 +20,7 @@ namespace TAOM.Tests.Features.Mcm;
 /// took, until the next launch reverts it. Player-reported for Troop Weight 2026-09-06 and for
 /// Bandit Scaling 2026-09-11 (#559).
 ///
-/// Every TAOM setting but five is read live through its settings instance, so the honest posture
+/// Every TAOM setting outside the allowlist is read live through its settings instance, so the honest posture
 /// is <c>RequireRestart = false</c> everywhere, and a new setting that omits the flag is a bug this
 /// test catches. The allowlist holds the exceptions, each with its reason: the four settings a
 /// Harmony category is gated on at apply time, <c>EnableTickProfiler</c> (Patch97), <c>EnableHitchProbe</c> (Patch98),
@@ -43,7 +43,7 @@ public class SettingRequireRestartPostureTests
         [$"{nameof(BattleLoadDiagnosticsSettings)}.{nameof(BattleLoadDiagnosticsSettings.EnableMapProfiler)}"] = "Read at the first game init, where Patch101 installs or is skipped: turning it on needs a restart (turning it off applies from the next campaign session)",
         [$"{nameof(TaomSettings)}.{nameof(TaomSettings.MarshalSpacingRepair)}"] = "Read once, when Patch141's category applies at the first mission: it decides whether the spacing transpilers go on seven engine methods, so a change needs a restart",
         [$"{nameof(CrashReportSettings)}.{nameof(CrashReportSettings.SkeletonBufferGuard)}"] = "Read once, at the first main menu, where the guard rewrites 13 bytes at each of up to two sites in engine code or does not: the write is never undone, so turning it on or off needs a restart (docs/features/skeleton-buffer-guard.md)",
-        [$"{nameof(CrashReportSettings)}.{nameof(CrashReportSettings.MotionMatrixFix)}"] = "Read once, at the first main menu, where the fix swaps 11 bytes of engine code or does not: the write is never undone, so turning it on or off needs a restart (docs/features/motion-matrix-fix.md)",
+        [$"{nameof(CrashReportSettings)}.{nameof(CrashReportSettings.MotionMatrixFix)}"] = "Read once, at the first main menu, where the fix rewrites two blocks (39 changed bytes in a 139-byte site) of engine code or does not: the write is never undone, so turning it on or off needs a restart (docs/features/motion-matrix-fix.md)",
     };
 
     private static readonly Type[] SettingsClasses =

@@ -38,6 +38,7 @@ public class MotionMatrixFixWiringTests
         _container = new Container();
         _container.RegisterInstance(Substitute.For<IModLogger>());
         _container.RegisterInstance(Substitute.For<IDedicatedServerProvider>());
+        _container.RegisterInstance(Substitute.For<IOutcomeLog>());
         _sut.RegisterServices(_container);
     }
 
@@ -81,11 +82,14 @@ public class MotionMatrixFixWiringTests
             using var container = new Container();
             container.RegisterInstance(Substitute.For<IModLogger>());
             container.RegisterInstance(Substitute.For<IDedicatedServerProvider>());
+            container.RegisterInstance(Substitute.For<IOutcomeLog>());
             if (motionFirst) _sut.RegisterServices(container);
             new SkeletonBufferModule().RegisterServices(container);
             if (!motionFirst) _sut.RegisterServices(container);
 
-            Assert.IsInstanceOfType(container.Resolve<ISkeletonBufferMemoryAdapter>(), typeof(SkeletonBufferMemoryAdapter), "motionFirst=" + motionFirst);
+            var memory = container.Resolve<ISkeletonBufferMemoryAdapter>();
+            Assert.IsInstanceOfType(memory, typeof(SkeletonBufferMemoryAdapter), "motionFirst=" + motionFirst);
+            Assert.AreSame(memory, container.Resolve<ISkeletonBufferMemoryAdapter>(), "motionFirst=" + motionFirst);
             Assert.AreSame(container.Resolve<EngineSignatureCache>(), container.Resolve<EngineSignatureCache>());
             Assert.IsNotNull(container.Resolve<IMotionMatrixFixService>());
         }
@@ -147,6 +151,31 @@ public class MotionMatrixFixWiringTests
     public void SettingsProvider_NoMcmInstance_DefaultsOff()
     {
         Assert.IsFalse(new MotionMatrixFixSettingsProvider().Enabled);
+    }
+
+    [TestMethod]
+    public void SettingsProvider_ReadsMotionMatrixFixFromMcmAndIgnoresOtherToggles()
+    {
+        using var mcm = new CountingMcm();
+        var settings = new CrashReportSettings { MotionMatrixFix = true };
+        mcm.Register(settings);
+        var provider = new MotionMatrixFixSettingsProvider();
+
+        Assert.IsTrue(provider.Enabled);
+
+        settings.MotionMatrixFix = false;
+        settings.EnableCrashCapture = true;
+        settings.SuspendButterLibHandler = true;
+        settings.EnableNativeToManagedCapture = true;
+        settings.SurviveMissionStartFailures = true;
+        settings.SkeletonBufferGuard = true;
+        settings.SkeletonBufferWatch = true;
+        settings.WriteCrashBundle = true;
+        settings.OfferBugReportAfterUnexpectedEnd = true;
+        settings.ThrowOnNextMissionTick = true;
+        settings.ThrowOnNextApplicationTick = true;
+        settings.ThrowOnNextMissionAfterStart = true;
+        Assert.IsFalse(provider.Enabled);
     }
 
     [TestMethod]

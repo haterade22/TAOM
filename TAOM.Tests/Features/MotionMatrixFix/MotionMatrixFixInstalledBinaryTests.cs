@@ -20,23 +20,23 @@ public class MotionMatrixFixInstalledBinaryTests
 {
     /// <summary>Verified site per client build, keyed by TaleWorlds.Native.dll file length. Add a row at every engine bump;
     /// an unlisted build is Inconclusive rather than a silent pass.</summary>
-    private static readonly Dictionary<long, (string Build, int SiteRva, int JumpEndRva)> KnownBuilds =
-        new Dictionary<long, (string, int, int)>
+    private static readonly Dictionary<long, (string Build, int SiteRva, int StampRva, int JumpEndRva)> KnownBuilds =
+        new Dictionary<long, (string, int, int, int)>
         {
-            [14219104] = ("v1.5.7", 0x61DE4, 0x61E0D),
+            [14219104] = ("v1.5.7", 0x61D64, 0x61DE4, 0x61E0D),
         };
-
-    private static readonly byte[] OriginalSite = { 0x89, 0xB3, 0xD0, 0x01, 0x00, 0x00, 0x45, 0x84, 0xF6, 0x74, 0x1E };
 
     [TestMethod]
     public void InstalledNativeDll_Pattern_MatchesOnceAndNeverInTheChangedShape()
     {
         var image = LoadInstalled(out _);
-        var result = Resolve(image, out _, out _);
+        var result = Resolve(image, out _, out var rawText);
 
         Assert.AreEqual(1, result.MatchCount, "the pattern must be unique in .text");
-        Assert.AreEqual(0, result.ChangedMatchCount, "an unpatched file never holds the new byte order");
         Assert.AreNotEqual(0, result.SiteRva);
+
+        var changedHits = ClipBudgetSignature.Find(rawText, MotionMatrixFixSignature.Parse(MotionMatrixFixSignature.ChangedPattern), 2);
+        Assert.AreEqual(0, changedHits.Count, "an unpatched file never holds the changed shape");
     }
 
     [TestMethod]
@@ -47,12 +47,18 @@ public class MotionMatrixFixInstalledBinaryTests
             Assert.Inconclusive($"TaleWorlds.Native.dll is {length} bytes, which matches no verified build; add its row to KnownBuilds at the engine bump.");
 
         var result = Resolve(image, out var text, out var rawText);
+        Assert.AreEqual(1, result.MatchCount, "the pattern must match once");
 
         Assert.AreEqual(expected.SiteRva, result.SiteRva, expected.Build);
-        var at = result.SiteRva - text.VirtualAddress;
-        var actual = new byte[OriginalSite.Length];
-        Array.Copy(rawText, at, actual, 0, actual.Length);
-        CollectionAssert.AreEqual(OriginalSite, actual, "the 11 bytes the fix replaces are the engine's, byte for byte");
+        Assert.AreEqual(expected.StampRva, result.SiteRva + MotionMatrixFixBytes.StampOffsetInSite, expected.Build);
+
+        var actualNewTest = Slice(rawText, result.SiteRva - text.VirtualAddress, MotionMatrixFixBytes.OriginalNewTest.Length);
+        var actualStamp = Slice(rawText, expected.StampRva - text.VirtualAddress, MotionMatrixFixBytes.OriginalStamp.Length);
+        var actualSite = Slice(rawText, result.SiteRva - text.VirtualAddress, MotionMatrixFixSignature.SiteLength);
+
+        CollectionAssert.AreEqual(MotionMatrixFixBytes.OriginalNewTest, actualNewTest, "the 28-byte new test matches byte for byte");
+        CollectionAssert.AreEqual(MotionMatrixFixBytes.OriginalStamp, actualStamp, "the 11-byte stamp block matches byte for byte");
+        CollectionAssert.AreEqual(actualSite, result.SiteBytes, "SiteBytes equals the scanned bytes of the site");
     }
 
     [TestMethod]
@@ -61,61 +67,73 @@ public class MotionMatrixFixInstalledBinaryTests
         var image = LoadInstalled(out var length);
         if (!KnownBuilds.TryGetValue(length, out var expected))
             Assert.Inconclusive($"TaleWorlds.Native.dll is {length} bytes, which matches no verified build; add its row to KnownBuilds at the engine bump.");
-        var result = Resolve(image, out var text, out var rawText);
+        var result = Resolve(image, out _, out _);
+        Assert.AreEqual(1, result.MatchCount, "the pattern must match once");
 
-        var before = MiniDecode.Run(SiteBytes(rawText, text, result), result.SiteRva);
-        var after = MiniDecode.Run(MotionMatrixFixSignature.ReplacementBytes, result.SiteRva);
+        var before = MiniDecode.Run(StampSlice(result.SiteBytes), expected.StampRva);
+        var after = MiniDecode.Run(StampSlice(MotionMatrixFixSignature.Rewrite(result.SiteBytes)), expected.StampRva);
 
         Assert.AreEqual(expected.JumpEndRva, before.JumpTarget, "the engine's jump");
         Assert.AreEqual(expected.JumpEndRva, after.JumpTarget, "the new jump");
     }
 
     [TestMethod]
-    public void InstalledNativeDll_NewBytes_DecodeToTheSameThreeInstructionsInTheNewOrder()
+    public void InstalledNativeDll_NewStampBytes_DecodeToTheSameThreeInstructionsInTheNewOrder()
     {
         var image = LoadInstalled(out _);
-        var result = Resolve(image, out var text, out var rawText);
+        var result = Resolve(image, out _, out _);
+        Assert.AreEqual(1, result.MatchCount, "the pattern must match once");
+        var stampRva = result.SiteRva + MotionMatrixFixBytes.StampOffsetInSite;
 
-        var before = MiniDecode.Run(SiteBytes(rawText, text, result), result.SiteRva);
-        var after = MiniDecode.Run(MotionMatrixFixSignature.ReplacementBytes, result.SiteRva);
+        var before = MiniDecode.Run(StampSlice(result.SiteBytes), stampRva);
+        var after = MiniDecode.Run(StampSlice(MotionMatrixFixSignature.Rewrite(result.SiteBytes)), stampRva);
 
         CollectionAssert.AreEqual(new[] { "mov [rbx+0x1D0],esi", "test r14b,r14b", "je" }, before.Instructions);
         CollectionAssert.AreEqual(new[] { "test r14b,r14b", "je", "mov [rbx+0x1D0],esi" }, after.Instructions);
     }
 
-    private static byte[] SiteBytes(byte[] rawText, PeSection text, MotionMatrixFixMatch result)
-    {
-        var bytes = new byte[MotionMatrixFixSignature.SiteLength];
-        Array.Copy(rawText, result.SiteRva - text.VirtualAddress, bytes, 0, bytes.Length);
-        return bytes;
-    }
-
     /// <summary>
-    /// The new order puts a different byte at each address inside the 11, so a branch that lands inside them would break.
-    /// No rel32 call or jump in the code targets such an address. Short jumps need a decoder and are not covered here.
+    /// Both changed blocks replace instruction boundaries, so a branch from outside that lands inside either block would
+    /// break. No rel32 call or jump in .text targets an interior address of either block. The engine's three own short jumps
+    /// inside the first block are rel8 and not counted here.
     /// </summary>
     [TestMethod]
-    public void InstalledNativeDll_NoLongBranchLandsInsideTheElevenBytes()
+    public void InstalledNativeDll_NoLongBranchLandsInsideEitherChangedBlock()
     {
         var image = LoadInstalled(out _);
         var result = Resolve(image, out var text, out var rawText);
-        var first = result.SiteRva + 1;
-        var last = result.SiteRva + MotionMatrixFixSignature.SiteLength - 1;
+        Assert.AreEqual(1, result.MatchCount, "the pattern must match once before checking branch targets");
+
+        var newTestFirst = result.SiteRva + 1;
+        var newTestLast = result.SiteRva + MotionMatrixFixBytes.OriginalNewTest.Length - 1;
+        var stampRva = result.SiteRva + MotionMatrixFixBytes.StampOffsetInSite;
+        var stampFirst = stampRva + 1;
+        var stampLast = stampRva + MotionMatrixFixBytes.OriginalStamp.Length - 1;
         var offenders = new List<string>();
 
-        for (var i = 0; i < rawText.Length - 6; i++)
+        for (var i = 0; i <= rawText.Length - 5; i++)
         {
             int opcodeLength;
             if (rawText[i] == 0xE8 || rawText[i] == 0xE9) opcodeLength = 1;
-            else if (rawText[i] == 0x0F && rawText[i + 1] >= 0x80 && rawText[i + 1] <= 0x8F) opcodeLength = 2;
+            else if (i <= rawText.Length - 6 && rawText[i] == 0x0F && rawText[i + 1] >= 0x80 && rawText[i + 1] <= 0x8F) opcodeLength = 2;
             else continue;
             var target = (long)text.VirtualAddress + i + opcodeLength + 4 + BitConverter.ToInt32(rawText, i + opcodeLength);
-            if (target >= first && target <= last)
+            if ((target >= newTestFirst && target <= newTestLast) || (target >= stampFirst && target <= stampLast))
                 offenders.Add("0x" + (text.VirtualAddress + i).ToString("X"));
         }
 
-        CollectionAssert.AreEqual(new string[0], offenders, "long branches into the middle of the patched bytes: " + string.Join(", ", offenders));
+        CollectionAssert.AreEqual(new string[0], offenders, "long branches into the middle of the patched blocks: " + string.Join(", ", offenders));
     }
+
+    private static byte[] Slice(byte[] source, int offset, int length)
+    {
+        var bytes = new byte[length];
+        Array.Copy(source, offset, bytes, 0, length);
+        return bytes;
+    }
+
+    private static byte[] StampSlice(byte[] siteBytes) =>
+        Slice(siteBytes, MotionMatrixFixBytes.StampOffsetInSite, MotionMatrixFixBytes.OriginalStamp.Length);
 
     private static byte[] LoadInstalled(out long length)
     {
@@ -148,7 +166,7 @@ public class MotionMatrixFixInstalledBinaryTests
         return MotionMatrixFixSignature.Resolve(rawText, text.VirtualAddress);
     }
 
-    /// <summary>Reads exactly the three encodings of the site (a 32-bit store, a byte test, a short jump) and fails on any other byte.</summary>
+    /// <summary>Reads exactly the three encodings of the stamp block (a 32-bit store, a byte test, a short jump) and fails on any other byte.</summary>
     private static class MiniDecode
     {
         internal sealed class Decoded
@@ -184,7 +202,7 @@ public class MotionMatrixFixInstalledBinaryTests
                 }
                 else
                 {
-                    Assert.Fail("byte 0x" + bytes[at].ToString("X2") + " at offset " + at + " is not one of the three instructions of the site");
+                    Assert.Fail("byte 0x" + bytes[at].ToString("X2") + " at offset " + at + " is not one of the three instructions of the stamp block");
                 }
             }
             result.Instructions = list.ToArray();

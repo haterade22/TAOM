@@ -6,10 +6,11 @@ using TAOM.Features.MissionPerf.AnimMemory;
 namespace TAOM.Features.MotionMatrixFix;
 
 /// <summary>
-/// The dynamic shadow motion fix (docs/features/motion-matrix-fix.md). No Harmony patch: it rewrites 11 bytes of engine
-/// code, once, at the first main menu, for the same reasons the skeleton buffer guard does (MCM settings are null in
-/// OnSubModuleLoad, and nothing that draws meshes is running yet). It uses that feature's memory adapter, the one file that
-/// writes native memory, and shares its engine signature cache.
+/// The dynamic shadow motion fix (docs/features/motion-matrix-fix.md). No Harmony patch: it rewrites two blocks (39 changed
+/// bytes in a 139-byte site) of engine code, once, at the first main menu. MCM settings are null in OnSubModuleLoad, and
+/// the engine joins all mesh registration of a frame before the next application tick, which this hook runs inside, so no
+/// thread is inside the patched bytes while they change. It uses the shared native memory adapter, the one file that writes
+/// native memory, and shares the engine signature cache.
 /// </summary>
 internal sealed class MotionMatrixFixModule : TaomFeatureModule
 {

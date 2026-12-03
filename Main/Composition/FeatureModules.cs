@@ -42,7 +42,6 @@ internal static class FeatureModules
         new Features.WarChronicle.WarChronicleModule(),
         new Features.MissionStartGuard.MissionStartGuardModule(),
         new Features.SkeletonBuffer.SkeletonBufferModule(),
-        new Features.MotionMatrixFix.MotionMatrixFixModule(),
         new Features.NameplateCull.NameplateCullModule(),
         new Features.MapViewRelease.MapViewReleaseModule(),
         new Features.EyeOfSauron.EyeOfSauronModule(),
@@ -145,5 +144,6 @@ internal static class FeatureModules
         new Features.StuckSaveGuard.StuckSaveModule(),
         new Features.Diplomacy.WarVotes.WarVotesModule(),
         new Features.GarrisonStrength.GarrisonStrengthModule(),
+        new Features.MotionMatrixFix.MotionMatrixFixModule(),
     };
 }

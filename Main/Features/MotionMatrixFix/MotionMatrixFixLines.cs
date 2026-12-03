@@ -21,16 +21,15 @@ internal static class MotionMatrixFixLines
         "already changed by another module: the site already holds the new byte order, so TAOM writes nothing";
 
     internal const string WriteFailed =
-        "write failed: the write to the engine code failed and the engine code was left unchanged";
+        "write failed: the bytes changed after the scan or the write to the engine code failed, and the engine code was left unchanged";
 
     internal static string On(long siteRva, double scanMs, string scanPath) =>
         string.Format(CultureInfo.InvariantCulture, "{0} ON: site=0x{1:X} scanMs={2:0.0} scan={3}", Tag, siteRva, scanMs, scanPath);
 
     internal static string Off(string reason) => Tag + " OFF: " + reason;
 
-    internal static string BytesDiffer(long siteRva) =>
-        string.Format(CultureInfo.InvariantCulture,
-            "bytes differ: the 11 bytes at 0x{0:X} are no longer the ones the scan found, so TAOM writes nothing", siteRva);
+    internal static string PassDetail(long siteRva, string scanPath) =>
+        string.Format(CultureInfo.InvariantCulture, "site=0x{0:X} scan={1}", siteRva, scanPath);
 
     internal static string StateUnconfirmed(string detail) =>
         "state unconfirmed: the engine code at the site may have been changed (" + detail

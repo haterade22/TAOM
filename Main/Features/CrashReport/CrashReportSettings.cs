@@ -4,9 +4,9 @@ using MCM.Abstractions.Base.Global;
 
 namespace TAOM.Features.CrashReport;
 
-// Dedicated CrashReport MCM page. Default values match the "comprehensive capture"
-// posture — every signal is on by default; players who hit perf issues can disable
-// specific sections.
+// Dedicated CrashReport MCM page. Crash capture and safety guards are on by
+// default, and players who hit perf issues can disable specific sections;
+// opt-in fixes such as MotionMatrixFix and the QA dev triggers default off.
 public sealed class CrashReportSettings : AttributeGlobalSettings<CrashReportSettings>
 {
     // Hides MCM's GlobalSettings<T>.Instance: a dedicated server, where MCM is not loaded, reads
@@ -54,7 +54,7 @@ public sealed class CrashReportSettings : AttributeGlobalSettings<CrashReportSet
 
     [SettingPropertyGroup("{=taom_mcm_group_master}Master")]
     [SettingPropertyBool("{=taom_mcm_crash_MotionMatrixFix}Dynamic Shadow Motion Fix", Order = 6, RequireRestart = true,
-        HintText = "{=taom_mcm_crash_MotionMatrixFix_hint}With dynamic shadows on (Shadow Type Static and Dynamic), soldiers can smear for a moment when they come back into the picture after leaving it: the engine keeps an old record of where each soldier was drawn and uses it for one frame. When on, TAOM rewrites 11 bytes of the engine at launch so that only the main view updates that record. It writes only where the exact engine bytes are found exactly once, nothing on a changed build, and nothing where another module already changed them. A mesh that only a shadow view sees is then counted as new in each frame, which adds some drawing work; how much is not measured yet. Takes effect at the next launch. Default OFF.")]
+        HintText = "{=taom_mcm_crash_MotionMatrixFix_hint}With dynamic shadows on (Shadow Type Static and Dynamic), soldiers can smear for a moment when they come back into the picture after leaving it: a shadow drawn while a soldier is outside the picture makes the engine trust an old position for one frame. When on, TAOM rewrites 39 bytes of the engine at launch so that only a view that also stores the position marks a soldier as drawn. It writes only where the exact engine bytes are found exactly once, and nothing where that code differs or another module already changed it. Takes effect at the next launch. Default OFF.")]
     public bool MotionMatrixFix { get; set; }
 
     // --- Bundle ---
