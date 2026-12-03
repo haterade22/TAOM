@@ -293,7 +293,8 @@ public class ClientDeploymentTests
         Assert.AreEqual("Build", (string?)target.Attribute("AfterTargets"), "The core is deployed before the client checks it.");
         Assert.AreEqual("'$(BuildingInsideVisualStudio)' == 'true' AND '$(ModuleId)' != '' AND Exists('$(GameFolder)') AND '$(DisableModuleCopy)' != 'true'",
             (string?)target.Attribute("Condition"), "build.ps1, the agents' builds and a build without a game build the client as its own project or not at all.");
-        Assert.AreEqual(@"<MSBuild Projects=""..\Client\TAOM.Client.csproj"" Targets=""Build"" />", target.Elements().Single().ToString());
+        Assert.AreEqual(@"<MSBuild Projects=""..\Client\TAOM.Client.csproj"" Targets=""Build"" Properties=""TaomClientBuiltByCore=true"" />", target.Elements().Single().ToString(),
+            "Without a property of its own this call and the solution's client build are one build to MSBuild: Rebuild All then deletes TAOM.Client.dll and skips the compile (CS0006 in TAOM.Tests).");
     }
 
     [TestMethod]
