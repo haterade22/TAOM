@@ -158,13 +158,27 @@ namespace TAOM.Client.Features.CustomBattles.Muster
         /// <summary>The strip: the chosen map with its neighbours in the list, the chosen one highlighted.</summary>
         private void FillThumbs()
         {
-            Thumbs.Clear();
+            var visible = new List<string>();
             var list = _map.Options;
+            List<TcbChoiceVM>? strip = null;
             if (list.Count > 0)
             {
                 int i = _map.Selected == null ? 0 : Math.Max(0, list.IndexOf(_map.Selected));
                 int start = Math.Max(0, Math.Min(i - StripSize / 2, list.Count - StripSize));
-                foreach (var o in list.Skip(start).Take(StripSize))
+                strip = list.Skip(start).Take(StripSize).ToList();
+                foreach (var o in strip)
+                {
+                    var sceneId = (o.Value as CustomBattleSceneData?)?.SceneID;
+                    if (!string.IsNullOrEmpty(sceneId)) visible.Add(sceneId!);
+                }
+            }
+            if (!string.IsNullOrEmpty(SceneId)) visible.Add(SceneId!);
+
+            TcbSprites.AcquireVisible(visible);
+            Thumbs.Clear();
+            if (strip != null)
+            {
+                foreach (var o in strip)
                 {
                     var sceneId = (o.Value as CustomBattleSceneData?)?.SceneID;
                     Thumbs.Add(new TcbChoiceVM(o.Name, o, c => ((TcbChoiceVM)c.Value).ExecuteSelect())
@@ -175,12 +189,19 @@ namespace TAOM.Client.Features.CustomBattles.Muster
             OnPropertyChanged(nameof(PreviewSprite));
             OnPropertyChanged(nameof(HasPreview));
             OnPropertyChanged(nameof(NoPreview));
+            TcbSprites.ReleaseHidden(visible);
         }
 
         private void Notify()
         {
             OnPropertyChanged(nameof(Summary));
             _changed?.Invoke();
+        }
+
+        public override void OnFinalize()
+        {
+            TcbSprites.ReleaseAllVisible();
+            base.OnFinalize();
         }
     }
 
