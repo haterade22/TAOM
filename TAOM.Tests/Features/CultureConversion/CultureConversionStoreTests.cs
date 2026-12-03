@@ -104,4 +104,5 @@ public class CultureConversionStoreTests
         Assert.IsTrue(_sut.IsConverted("town_good"));
         _logger.Received().LogWarning(Arg.Is<string>(s => s.Contains("town_bad")));
     }
+
 }
