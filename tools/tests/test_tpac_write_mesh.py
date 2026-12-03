@@ -338,6 +338,16 @@ class ArraysFileTests(unittest.TestCase):
         self.assertEqual(got[0]["frames"][0]["time"], 1.0)
         np.testing.assert_array_equal(got[0]["frames"][0]["N"], sub["frames"][0]["N"])
 
+    def test_a_red_vertex_is_loaded_in_the_kits_byte_order(self):
+        sub = quad()
+        sub["c0"] = np.array([0xFF0000FF, 0x80332211, 0xFFFFFFFF, 0xFF00FF00], np.uint32)   # the converter: red in the low byte
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "arrays.npz"
+            arrays.save_arrays(path, [sub], {"armatures": {}, "objects": []})
+            got, _ = arrays.load_arrays(path, writer.WEIGHT)
+        self.assertEqual([hex(c) for c in got[0]["c0"]], ["0xffff0000", "0x80112233", "0xffffffff", "0xff00ff00"])
+        self.assertEqual(got[0]["c0"].dtype, np.uint32)
+
 
 class BuildTests(unittest.TestCase):
     def setUp(self):
@@ -508,11 +518,26 @@ class CompareTests(unittest.TestCase):
         other_weight = quad()
         other_weight["W"] = other_weight["W"].copy()
         other_weight["W"]["w"][2] = [0.5, 0.5, 0, 0]
-        for what, sub in (("positions", moved), ("UVs", other_uv), ("weights", other_bone), ("weights", other_weight)):
+        other_colour = quad()
+        other_colour["c0"] = np.array([0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFE, 0xFFFFFFFF], np.uint32)     # one step of one channel
+        for what, sub in (("positions", moved), ("UVs", other_uv), ("weights", other_bone), ("weights", other_weight),
+                          ("colours (1 of 4 built records, 1 of 4 of the Kit's)", other_colour)):
             with self.subTest(what):
                 ok, log = self.compare(self.package(sub), base)
                 self.assertFalse(ok)
                 self.assertIn(what, log)
+
+    def test_a_colour_only_one_package_has_fails_from_both_sides(self):
+        seam = quad(duplicate_corners=True)
+        seam["c0"] = seam["c0"].copy()
+        seam["c0"][3] = 0xFFFF0000                  # a second record at the first corner, red
+        plain, red = self.package(quad()), self.package(seam)
+        for ours, kit, counts in ((plain, red, "colours (0 of 4 built records, 1 of 5 of"), (red, plain, "colours (1 of 5 built records, 0 of 4 of")):
+            with self.subTest(counts):
+                ok, log = self.compare(ours, kit)
+                self.assertFalse(ok)
+                self.assertIn(counts, log)
+        self.assertTrue(self.compare(red, red)[0])
 
     def test_another_name_or_another_count_fails(self):
         base = self.package(quad())
@@ -762,6 +787,20 @@ class BuildFromArraysCommandTests(unittest.TestCase):
         self.assertEqual(code, 0, out)
         self.assertIn(b"$BASE/Modules/Mod/AssetSources/", Path(self.report()["packages"][0]["tpac"]).read_bytes())
 
+    def test_build_from_arrays_writes_a_red_vertex_as_0xffff0000(self):
+        sub = quad()
+        sub["c0"] = np.array([0xFF0000FF, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF], np.uint32)
+        self.save([sub])
+        code, out = self.run_build()
+        self.assertEqual(code, 0, out)
+        row = self.report()["packages"][0]
+        edit, _ = twm._load_edits(Path(row["tpac"]), writer)["sk_test_bracer"]
+        self.assertIn(0xFFFF0000, edit["V"]["c0"].tolist())
+        self.assertNotIn(0xFF0000FF, edit["V"]["c0"].tolist())
+        entries = rdc.read(Path(row["rdc"]).read_bytes())
+        _, streams = writer.parse_stream(rdc.payload(entries[0]))
+        self.assertIn(0xFFFF0000, np.frombuffer(streams[0], "<u4").tolist())
+
 
 class CompareBothWaysTests(unittest.TestCase):
     def setUp(self):
@@ -858,6 +897,67 @@ class CompareBothWaysTests(unittest.TestCase):
         verdict, numbers = twm.compare_submesh(edits_a["sk_test_bracer"][0], edits_b["sk_test_bracer"][0])
         self.assertEqual(verdict, [])
         self.assertEqual(numbers["normals"], 100.0)
+
+    def test_load_edits_pairs_segments_by_guid_when_the_names_list_is_reversed(self):
+        import xxhash
+        subs = [quad("SK_Test_Bracer", "M_Test_Plate", offset=(0, 0, 0)),
+                quad("SK_Test_Bracer.lod1", "M_Other", offset=(5, 0, 0))]
+        meta = {"armatures": {"Armature": turned(ENGINE, 2)},
+                "objects": [{"object": s["object"], "armature": "Armature"} for s in subs]}
+        rows = twm.build_packages(subs, meta, ENGINE, self.index, Path(self.tmp.name) / "stage_rev", self.fbx,
+                                  weld=True, rig_limit=0.05, module_name="Mod", log=lambda *_: None)
+        orig = Path(rows[0]["tpac"])
+        pkg = tcm.parse(orig.read_bytes())
+        item = next(i for i in pkg.items if i.is_metamesh)
+        binding = next(s for s in item.segments if s.is_binding)
+        raw = tcm.segment_payload(item, binding)
+        o, pairs = 4, []
+        for _ in range(struct.unpack_from("<I", raw, 0)[0]):
+            n1 = struct.unpack_from("<i", raw, o)[0]
+            a = raw[o:o + 4 + n1]
+            o += 4 + n1
+            n2 = struct.unpack_from("<i", raw, o)[0]
+            b = raw[o:o + 4 + n2]
+            o += 4 + n2
+            pairs.append(a + b)
+        rev_raw = struct.pack("<I", len(pairs)) + b"".join(reversed(pairs))
+        idx = item.segments.index(binding)
+        toc = bytearray(item.toc)
+        struct.pack_into("<QQ", toc, binding.entry_pos + 8, len(rev_raw), len(rev_raw))
+        struct.pack_into("<Q", toc, binding.entry_pos + 56, xxhash.xxh64(rev_raw, seed=0).intdigest())
+        toc[binding.entry_pos + 68] = 0
+        blobs = list(item.blobs)
+        blobs[idx] = rev_raw
+        fixed = tcm._reparse(toc, blobs)
+        reversed_tpac = Path(self.tmp.name) / "reversed_geo.tpac"
+        reversed_tpac.write_bytes(tcm.serialize(pkg.package_guid, [fixed if i is item else i for i in pkg.items]))
+        edits = twm._load_edits(reversed_tpac, writer)
+        self.assertEqual((edits["sk_test_bracer"][1], edits["sk_test_bracer.lod1"][1]), ("m_test_plate", "m_other"))
+        self.assertTrue(self.compare(reversed_tpac, orig)[0])
+
+    def test_two_near_vertices_in_one_rounding_bucket_do_not_share_colours(self):
+        def near_quad(c0, c1):
+            s = quad()
+            s["P"] = np.array([[0.0, 0.0, 0.0], [4e-5, 0.0, 0.0], [1.0, 1.0, 0.0], [0.0, 1.0, 0.0]], np.float32)
+            s["uv0"] = np.array([[0.0, 0.0], [0.0, 0.0], [1.0, 1.0], [0.0, 1.0]], np.float32)
+            s["T"], s["B"] = (np.asarray(x, np.float32) for x in writer.tangents(s["P"], s["pi"], s["N"], s["uv0"], s["F"]))
+            s["c0"] = np.array([c0, c1, 0xFFFFFFFF, 0xFFFFFFFF], np.uint32)
+            return s
+        a = self.package(near_quad(0xFFFF0000, 0xFF0000FF))
+        b = self.package(near_quad(0xFF0000FF, 0xFFFF0000))
+        ok, log = self.compare(a, b)
+        self.assertFalse(ok, log)
+        self.assertIn("colours (2 of 4 built records, 2 of 4 of the Kit's)", log)
+
+        split = quad(duplicate_corners=True)
+        split["N"] = split["N"].copy()
+        split["N"][3:] = [0.0, 1.0, 0.0]
+        split["T"], split["B"] = (np.asarray(x, np.float32) for x in writer.tangents(split["P"], split["pi"], split["N"], split["uv0"], split["F"]))
+        split["c0"] = split["c0"].copy()
+        split["c0"][3] = 0xFFFF0000
+        swapped = dict(split, c0=split["c0"].copy())
+        swapped["c0"][0], swapped["c0"][3] = swapped["c0"][3], swapped["c0"][0]
+        self.assertTrue(self.compare(self.package(split), self.package(swapped))[0])
 
 
 def content_digest(tpac_path: Path, rdc_path: Path) -> str:

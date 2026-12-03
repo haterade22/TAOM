@@ -89,7 +89,8 @@ Kit 7,451. On meshes without shape keys the converter already joins corners and 
 
 `compare` pairs the submeshes of a staged build with those of the Kit's package of the same FBX. It first checks
 that both record the same FBX hash. It then judges counts, positions (paired both ways, one to one), UVs, the
-positions each triangle joins, and skin weights. Batch of 2026-12-01, Blender 5.3, game v1.5.7:
+positions each triangle joins, and skin weights, and since 2026-12-03 vertex colours ("Vertex colours" below).
+Batch of 2026-12-01, Blender 5.3, game v1.5.7, before the colours were judged:
 
 | FBX | Skeleton | Submeshes | Equal to the Kit's | Differ only in quad diagonals | Other differences |
 |---|---|---|---|---|---|
@@ -178,10 +179,12 @@ Normalize All before the export.
 |---|---|
 | `tools/tpac_write_mesh.py` | `build` and `compare` |
 | `tools/blender/mesh_to_arrays.py` | The headless Blender step: FBX to `arrays.npz` |
-| `tools/mesh_package/arrays.py` | Engine frame, rig check, weld, Kit names, material binding |
+| `tools/mesh_package/arrays.py` | Engine frame, rig check, weld, Kit names, material binding, vertex colour byte order |
 | `tools/mesh_package/vendor/` | The add-on's converter and mesh writer, unchanged, with their licences |
 | `tools/mesh_package/support/` | The helper names the vendored files import |
 | `tools/mesh_package/README.md` | Origin and notices |
+| `tools/tpac_mesh_levels.py` | `relevel`, `install`, `undo` and `check` ("Fewer triangles by renumbering levels") |
+| `tools/data/mesh_levels.json` | The models `check` holds to their levels and their weight |
 | `tools/audit_fbx_skin.py` | The source check: reads FBX skin clusters and names meshes an importer must repair |
 
 ## Dependencies
@@ -199,6 +202,8 @@ skeleton reader, a full `build` from synthetic arrays read back with TAOM's own 
 no stage behind), each difference the gate must fail on, and the support modules against the add-on's own output.
 None of them starts Blender. An independent review ran 36 single-line mutations; the tests missed 8, and a test
 now covers each of those.
+
+`python -m unittest tools.tests.test_tpac_mesh_levels`: each refusal and each value `check` owns, on a package made in the test.
 
 ## How to verify in game
 
@@ -285,11 +290,63 @@ the table).
 No runtime cost: the tool runs offline. A staged mesh with shape keys can carry more vertex records than the Kit's
 (7,886 against 7,451 on the Gondor bracer), which is render cost on that mesh.
 
+## Vertex colours
+
+The vendored converter packs a vertex colour with red in the low byte and blue in the third. The Kit's edit data has
+them the other way round. On the FBX of the Kit's Dale icon package, 1,536 of 193,157 vertices differed from the Kit's
+colour at the same position and UV; with the two bytes swapped, none does. On Gundabad it was 1,500 of 60,747, and none.
+In the rest red equals blue, which hides the fault. `load_arrays` in `tools/mesh_package/arrays.py` swaps the bytes, so an
+`arrays.npz` of an earlier run is put right too; the vendored file stays the add-on's own. A package staged before
+2026-12-03 from a mesh with coloured vertices must be staged again.
+
+`compare` fails a submesh when a vertex record has a colour that no record of the other package has at the same position
+and UV, in either direction. The comparison is exact. It does not tell which side of a hard edge has which colour. The
+second colour set is not compared: the writer makes it white, and it is white in both Kit packages.
+
+## Fewer triangles by renumbering levels
+
+`tools/tpac_mesh_levels.py` makes a mesh lighter near the camera with the Kit's own data and no new geometry. The level
+number in a submesh's record decides at which level the client draws it. A level with no submesh is filled from the
+level before it (native v1.5.7, `FUN_1802a0d60`). So a mesh whose level 0 is too heavy can use its level 1 from the
+start:
+
+```
+python tools/tpac_mesh_levels.py relevel <module>/Assets/<...>_geo.tpac <metamesh> --levels 1:0,2,3,4,5 --out <new folder>
+python tools/tpac_mesh_levels.py install <new folder>            (dry run; --apply copies the pair)
+python tools/tpac_mesh_levels.py undo <new folder> --apply
+python tools/tpac_mesh_levels.py check
+```
+
+`relevel` changes the level numbers, the `.lodN` part of the submesh names and the names segment. It drops the
+submeshes of a level that is not named, with their cache rows. The other edit segments and cache rows stay byte for
+byte. The new numbers start at 0 and keep the order of the old ones. A submesh record has no size field, so the tool
+reads one layout only: the record must end where a plain record ends and must list the package's edit segments in
+order. A metamesh with cloth submeshes is refused.
+
+The package and the cache file belong together, and a package whose cache lacks a row for its near level draws nothing,
+while an extra unused cache row is harmless. So `install` replaces the package first and the cache second, and `undo`
+and rollback replace the cache first and the package second: a stop between the two leaves the new package with the old
+cache, which still draws, and running `undo` again repairs the pair. The stage records the hash of each live file it
+was built from. After a Kit save of the same package, run `relevel` again.
+
+**The first case** is the war tower of the mumak, `sk_mumakil_platform_a1` in LOTRLOME_Armory: 442,238 triangles at level 0
+and 221,119 at level 1. With `1:0,2,3,4,5` the package goes from 48,662,800 to 27,848,490 bytes and the cache file from
+45,027,316 to 26,356,018 (2026-12-03, a dry proof). The pair is not installed, and no game run has drawn a package
+that this tool wrote.
+
+A Kit import of the old FBX, or a reinstall of the module, brings the heavy level back, and nothing in the log says so.
+`check` finds it. `tools/data/mesh_levels.json` has one row for each model: module, package, metamesh, levels, and the
+most triangles allowed at level 0. Its first row is the mumak platform above, so `check` fails until the pair is
+installed. `check` is not yet in `tools/data_gates.py`: its row goes in when the mumak pair is live. The game reads
+`Assets/` while that folder exists, and players get the change only with the next packs that the Modding Kit makes.
+Whether the Kit keeps a package written by a tool is UNVERIFIED.
+
 ## Changelog
 
 - 2026-12-01: first version (#1676).
 - 2026-12-01: the FBX skin audit (#1679).
 - 2026-12-02: `--name-suffix`, the mesh probe step and its first result in the game (#1676).
+- 2026-12-03: `tpac_mesh_levels.py`; vertex colours in the Kit's byte order, and judged by `compare` (#1676).
 
 ## GitHub Issue
 
