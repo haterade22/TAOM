@@ -44,8 +44,9 @@ public abstract class ElephantLikeAttackService : IElephantLikeAttackService
     public bool ShouldEngage(float facingDot, bool alreadyAttacking)
         => !alreadyAttacking && facingDot > _facingDot;
 
-    public bool IsOffCooldown(DateTime? lastFired, DateTime now, double cooldownSeconds)
-        => lastFired == null || (now - lastFired.Value).TotalSeconds >= cooldownSeconds;
+    public bool IsOffCooldown(float? lastFired, float now, double cooldownSeconds)
+        => FiniteFloatValidator.IsFinite(now)
+           && (lastFired is not float last || (FiniteFloatValidator.IsFinite(last) && now - last >= cooldownSeconds));
 
     /// <summary>The largest rider multiplier <see cref="ComputeInflictedDamage"/> applies. Real career stacks sit far
     /// below it; a value past it is corrupt data, and a large enough one would push the product past the int range,

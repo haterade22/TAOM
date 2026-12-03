@@ -38,6 +38,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import melee_catalogue as mc  # noqa: E402
 import rebalance_troops as rb  # noqa: E402
 import troop_duel_constants as C  # noqa: E402
 import troop_duel_engine as E  # noqa: E402
@@ -247,7 +248,7 @@ def render(report: dict) -> str:
         out += [f"- The animal's share of blows from {kind} attackers: {num(row['pooled_share'])} ({row['cells']} cells, "
                 f"{row['pairs']} pairs)."]
     for name, row in d.get("rates", {}).items():
-        out += [f"- {name}: observed {num(row['observed_mean'])} over {row['sides']} sides, the model's cycle gives "
+        out += [f"- {name}: observed {num(row['observed_mean'])} over {row['sides']} sides, the model's stroke and pause give "
                 f"{num(row['model_mean_per_second'])} a second ({row['note']})."]
     for name, row in d.get("gap_at_the_charge_m", {}).items():
         out += [f"- Gap at the charge in set {name}: mean {num(row['mean'], 1)} m ({num(row['min'], 1)} to {num(row['max'], 1)}, "
@@ -320,7 +321,11 @@ def inside(path: Path, folder: Path) -> bool:
         return False
 
 
-def collect(args) -> tuple:
+def excluded_troops(args) -> set:
+    return {t for part in args.exclude_troops for t in part.split(",") if t}
+
+
+def collect(args, held_sets=()) -> tuple:
     sets, waiting = [FD.parse_battles(text) for text in args.battles], []
     for root in args.blocks_root:
         found, late = FD.block_sets(root)
@@ -332,17 +337,37 @@ def collect(args) -> tuple:
     for name in sorted(set(names)):
         if names.count(name) > 1:
             raise FD.InputError(f"two results sets are named {name}: give one a NAME: prefix")
-    for flag, chosen in (("--holdout-set", args.holdout_set), ("--variant-set", args.variant_set)):
+    for flag, chosen in (("--holdout-set", held_sets), ("--variant-set", args.variant_set)):
         for name in chosen:
             if name not in names:
                 raise FD.InputError(f"{flag} {name} is not a set that was read ({', '.join(names)})")
     return sets, waiting
 
 
-def run(args, provider_factory=None) -> tuple:
-    """(report, exit code). provider_factory(role folders by set, troop ids by set) replaces the game data in tests."""
-    sets, waiting = collect(args)
-    exclude = {t for part in args.exclude_troops for t in part.split(",") if t}
+def provider_of(args, folders: dict, ids: dict, provider_factory=None):
+    """The fighters of each results set (role folders and troop ids by set), or an InputError for a missing install or an unknown troop."""
+    if provider_factory is None:
+        if not os.path.isdir(args.game_modules):
+            raise FD.InputError(f"Bannerlord Modules folder not found: {args.game_modules} (weapons, armour and horses are read "
+                                f"from the install)")
+        try:
+            provider = FM.GameProvider(args.troop_data, args.game_modules, E.MODES[args.mode], folders, ids)
+        except mc.CatalogueError as error:
+            raise FD.InputError(f"the crafted weapons of {args.game_modules} could not be read: {error}") from error
+    else:
+        provider = provider_factory(folders, ids)
+    for name in sorted(ids):
+        missing = provider.missing(name, ids[name])
+        if missing:
+            raise FD.InputError(f"set {name}: unknown troop {', '.join(missing)} (not in the troop data or not in the role folder)")
+    return provider
+
+
+def read_inputs(args, provider_factory=None, held_sets=()) -> tuple:
+    """([Battle], [SetSummary], [block with no results yet], provider) of the input arguments, or an InputError: nothing here may read
+    as data when it is not. provider_factory(role folders by set, troop ids by set) replaces the game data in tests."""
+    sets, waiting = collect(args, held_sets)
+    exclude = excluded_troops(args)
     battles, summaries = [], []
     for rs in sets:
         got, summary = FD.read_set(rs, exclude)
@@ -358,19 +383,7 @@ def run(args, provider_factory=None) -> tuple:
     ids = {}
     for b in battles:
         ids.setdefault(b.set, set()).update((b.a, b.b))
-    folders = {rs.name: rs.roledir for rs in sets if rs.name in ids}
-    mode = E.MODES[args.mode]
-    if provider_factory is None:
-        if not os.path.isdir(args.game_modules):
-            raise FD.InputError(f"Bannerlord Modules folder not found: {args.game_modules} (weapons, armour and horses are read "
-                                f"from the install)")
-        provider = FM.GameProvider(args.troop_data, args.game_modules, mode, folders, ids)
-    else:
-        provider = provider_factory(folders, ids)
-    for name in sorted(ids):
-        missing = provider.missing(name, ids[name])
-        if missing:
-            raise FD.InputError(f"set {name}: unknown troop {', '.join(missing)} (not in the troop data or not in the role folder)")
+    provider = provider_of(args, {rs.name: rs.roledir for rs in sets if rs.name in ids}, ids, provider_factory)
     for summary in summaries:
         FD.meta_check([b for b in battles if b.set == summary.name], summary,
                       lambda troop, culture, name=summary.name: provider.meta(name, troop, culture))
@@ -380,25 +393,38 @@ def run(args, provider_factory=None) -> tuple:
                                 f"not match their record's meta under the role folder {summary.roledir} (first: "
                                 f"{first.get('troop', '?')} {', '.join(first.get('fields', []))}). It is the wrong role folder, or a "
                                 f"variant set: name a variant set with --variant-set {summary.name}")
+    return battles, summaries, waiting, provider
+
+
+def run(args, provider_factory=None) -> tuple:
+    """(report, exit code)."""
+    battles, summaries, waiting, provider = read_inputs(args, provider_factory, args.holdout_set)
     settings = S.Settings(min_pairs=args.min_pairs, folds=args.folds, seed=args.seed, bootstrap=args.bootstrap)
-    report = S.fit(battles, provider, mode, settings, args.holdout_set)
+    report = S.fit(battles, provider, E.MODES[args.mode], settings, args.holdout_set)
     report["sets"] = [vars(s) for s in summaries]
     report["blocks_waiting"] = waiting
-    report["excluded_troops"] = sorted(exclude)
+    report["excluded_troops"] = sorted(excluded_troops(args))
     report["mode"] = args.mode
     report["calculator"] = calculator_head()
     report["first_line"] = first_line(report)
     return report, 0 if report["moved"] else 3
 
 
-def parser() -> argparse.ArgumentParser:
-    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+def add_input_arguments(ap: argparse.ArgumentParser) -> None:
+    """What read_inputs reads: the battles, their role folders and the trees of troops, items and the install."""
     ap.add_argument("--battles", action="append", default=[], metavar="[NAME:]RESULTS.jsonl=ROLEDIR")
     ap.add_argument("--blocks-root", action="append", default=[], metavar="DIR")
-    ap.add_argument("--out", default=None, help="required: the folder the four files are written to")
+    ap.add_argument("--variant-set", action="append", default=[], metavar="NAME")
+    ap.add_argument("--exclude-troops", action="append", default=[], metavar="ID[,ID...]")
     ap.add_argument("--troop-data", default=str(MODULEDATA_DIR), help="the ModuleData tree of troops, items and combat data")
     ap.add_argument("--game-modules", default=rb.DEFAULT_GAME_MODULES)
     ap.add_argument("--mode", choices=sorted(E.MODES), default="custom")
+
+
+def parser() -> argparse.ArgumentParser:
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    add_input_arguments(ap)
+    ap.add_argument("--out", default=None, help="required: the folder the four files are written to")
     ap.add_argument("--folds", type=int, default=S.Settings.folds)
     ap.add_argument("--seed", type=int, default=S.Settings.seed)
     ap.add_argument("--bootstrap", type=int, default=S.Settings.bootstrap,
@@ -407,8 +433,6 @@ def parser() -> argparse.ArgumentParser:
     ap.add_argument("--min-pairs", type=int, default=S.Settings.min_pairs,
                     help="pairs that must inform a constant before a verdict may rest on it; never lower than the default")
     ap.add_argument("--holdout-set", action="append", default=[], metavar="NAME")
-    ap.add_argument("--variant-set", action="append", default=[], metavar="NAME")
-    ap.add_argument("--exclude-troops", action="append", default=[], metavar="ID[,ID...]")
     return ap
 
 

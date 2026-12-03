@@ -11,6 +11,7 @@ using TAOM.Features.BannerColorPersistence.Hooks;
 using TAOM.Features.CastleRecruitment.Hooks;
 using TAOM.Features.CharacterSelection.Patches;
 using TAOM.Features.Enlistment.Hooks;
+using TAOM.Features.GarrisonStrength.Hooks;
 using TAOM.Features.PartyIconScale;
 using TAOM.Features.PartyIconScale.Hooks;
 using TAOM.Features.SiegeClock.Hooks;
@@ -171,6 +172,38 @@ public class TranspilerSiteBindingTests
         finally
         {
             SelfDisables.Ledger = saved;
+        }
+    }
+
+    [TestMethod]
+    [TestCategory("RequiresGameIL")]
+    [TestCategory("BindingVerification")]
+    public void GarrisonKeepFactor_SwapsItsOneSite_InInstalledEngine()
+    {
+        if (!_gameLoaded) Assert.Inconclusive("Game assemblies unavailable.");
+
+        var target = GarrisonTroopsCampaignBehavior_CalculateSettlementGarrisonPartySizeLimitWithFoodAndWage_Patch.TargetMethod();
+        Assert.IsNotNull(target, "The lords' garrison level did not resolve. Lords take the men out that the wage relief pays for.");
+
+        var il = PatchProcessor.GetOriginalInstructions((MethodBase)target!).ToList();
+        var logger = Substitute.For<IModLogger>();
+        var saved = SelfDisables.Ledger;
+        SelfDisables.Ledger = new SelfDisableLedger();
+        try
+        {
+            GarrisonTroopsCampaignBehavior_CalculateSettlementGarrisonPartySizeLimitWithFoodAndWage_Patch.Initialize(logger, 2.5f);
+            var rewritten = GarrisonTroopsCampaignBehavior_CalculateSettlementGarrisonPartySizeLimitWithFoodAndWage_Patch.Transpiler(il).ToList();
+
+            logger.DidNotReceive().LogWarning(Arg.Any<string>());
+            AssertNothingReported(SelfDisables.Ledger.Take());
+            Assert.AreEqual(1, rewritten.Count(ci => ci.operand is float f && f == 2.5f));
+            Assert.IsFalse(rewritten.Any(ci => ci.operand is float f && f == 1.5f), "no 1.5 is left");
+            Assert.AreEqual(il.Count, rewritten.Count, "the swap adds and removes no instruction");
+        }
+        finally
+        {
+            SelfDisables.Ledger = saved;
+            GarrisonTroopsCampaignBehavior_CalculateSettlementGarrisonPartySizeLimitWithFoodAndWage_Patch.Initialize(null, KeepFactorTranspiler.EngineFactor);
         }
     }
 

@@ -37,6 +37,7 @@
   "SecondaryTheaterWeight": 1.0,
   "ForeignTheaterWeight": 0.35,
   "RulerCallCostFactor": 0.5,
+  "ArmyShareOfWarParties": 0.4,
   "BesiegedFortDefenderMultiplier": 3.0,
   "ReliefThreatRadiusInTownGaps": 2.0,
   "ReliefThreatStrengthRatio": 0.85,

@@ -57,7 +57,7 @@ public class MumakilAttackServiceTests
 
     // ------------------------------------------------------------------ IsOffCooldown
 
-    private static readonly DateTime Now = new(2026, 6, 29, 12, 0, 0);
+    private const float Now = 1000f;
 
     [TestMethod]
     public void IsOffCooldown_NeverFired_ReturnsTrue()
@@ -69,21 +69,21 @@ public class MumakilAttackServiceTests
 
     [TestMethod]
     public void IsOffCooldown_PartiallyElapsed_ReturnsFalse()
-        => Assert.IsFalse(_sut.IsOffCooldown(lastFired: Now.AddSeconds(-5), now: Now, cooldownSeconds: 10.0));
+        => Assert.IsFalse(_sut.IsOffCooldown(lastFired: Now - 5, now: Now, cooldownSeconds: 10.0));
 
     [TestMethod]
     public void IsOffCooldown_ExactlyAtCooldown_ReturnsTrue()
         // Inclusive ">= cooldown" — the attack becomes available the moment the window closes.
-        => Assert.IsTrue(_sut.IsOffCooldown(lastFired: Now.AddSeconds(-10), now: Now, cooldownSeconds: 10.0));
+        => Assert.IsTrue(_sut.IsOffCooldown(lastFired: Now - 10, now: Now, cooldownSeconds: 10.0));
 
     [TestMethod]
     public void IsOffCooldown_FullyElapsed_ReturnsTrue()
-        => Assert.IsTrue(_sut.IsOffCooldown(lastFired: Now.AddSeconds(-60), now: Now, cooldownSeconds: 10.0));
+        => Assert.IsTrue(_sut.IsOffCooldown(lastFired: Now - 60, now: Now, cooldownSeconds: 10.0));
 
     [TestMethod]
     public void IsOffCooldown_LastFiredInFuture_ReturnsFalse()
         // Clock skew / bad stamp: a future lastFired must read as ON cooldown, not off.
-        => Assert.IsFalse(_sut.IsOffCooldown(lastFired: Now.AddSeconds(30), now: Now, cooldownSeconds: 10.0));
+        => Assert.IsFalse(_sut.IsOffCooldown(lastFired: Now + 30, now: Now, cooldownSeconds: 10.0));
 
     // ------------------------------------------------------------------ ComputeInflictedDamage
     // Per-hit randomized damage: each hit rolls in [min,max] by attack kind. The roll is a [0,1] float supplied

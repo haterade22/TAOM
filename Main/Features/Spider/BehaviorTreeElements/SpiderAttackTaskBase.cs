@@ -1,4 +1,5 @@
 using System;
+using BehaviorTreeWrapper;
 using BehaviorTrees;
 using BehaviorTrees.Nodes;
 using BehaviorTreeWrapper.BlackBoardClasses;
@@ -25,26 +26,26 @@ public abstract class SpiderAttackTaskBase : BTTask, IBTBannerlordBase, IBTSpide
     protected SpiderAttackTaskBase(Func<SpiderStrikeSet>? strikes) => _strikes = strikes;
 
     private BTBlackboardValue<Agent> _agent;
-    private BTBlackboardValue<DateTime?> _pounceLastFired;
-    private BTBlackboardValue<DateTime?> _sideAttackLastFired;
+    private BTBlackboardValue<float?> _pounceLastFired;
+    private BTBlackboardValue<float?> _sideAttackLastFired;
     private BTBlackboardValue<float> _targetBearing;
     public BTBlackboardValue<Agent> Agent { get => _agent; set => _agent = value; }
-    public BTBlackboardValue<DateTime?> PounceLastFired { get => _pounceLastFired; set => _pounceLastFired = value; }
-    public BTBlackboardValue<DateTime?> SideAttackLastFired { get => _sideAttackLastFired; set => _sideAttackLastFired = value; }
+    public BTBlackboardValue<float?> PounceLastFired { get => _pounceLastFired; set => _pounceLastFired = value; }
+    public BTBlackboardValue<float?> SideAttackLastFired { get => _sideAttackLastFired; set => _sideAttackLastFired = value; }
     public BTBlackboardValue<float> TargetBearing { get => _targetBearing; set => _targetBearing = value; }
 
     /// <summary>The attack kind this task fires (drives the service's clip/bone selection + which cooldown is stamped).</summary>
     protected abstract SpiderAttackKind Kind { get; }
 
-    /// <summary>Stamp this kind's cooldown (write DateTime.UtcNow into the matching blackboard value).</summary>
-    protected abstract void StampCooldown(DateTime now);
+    /// <summary>Stamp this kind's cooldown (write TreeClock.Now into the matching blackboard value).</summary>
+    protected abstract void StampCooldown(float now);
 
     public override BTTaskStatus Execute()
     {
         Agent spider = Agent.GetValue();
         if (spider == null || !spider.IsActive()) return BTTaskStatus.FinishedWithFalse;
 
-        StampCooldown(DateTime.UtcNow);
+        StampCooldown(TreeClock.Now);
 
         _adapterFactory ??= IoC.Resolve<IMissionAdapterFactory>();
         _service ??= IoC.Resolve<ISpiderAttackService>();
@@ -67,7 +68,7 @@ public class SpiderPounceTask : SpiderAttackTaskBase
 {
     public SpiderPounceTask(Func<SpiderStrikeSet>? strikes = null) : base(strikes) { }
     protected override SpiderAttackKind Kind => SpiderAttackKind.Pounce;
-    protected override void StampCooldown(DateTime now) => PounceLastFired.SetValue(now);
+    protected override void StampCooldown(float now) => PounceLastFired.SetValue(now);
 }
 
 /// <summary>Left/right swipe picked by the best enemy's bearing (written by <see cref="SpiderEngageDecorator"/>),
@@ -76,5 +77,5 @@ public class SpiderSideAttackTask : SpiderAttackTaskBase
 {
     public SpiderSideAttackTask(Func<SpiderStrikeSet>? strikes = null) : base(strikes) { }
     protected override SpiderAttackKind Kind => SpiderAttackKind.SideAttack;
-    protected override void StampCooldown(DateTime now) => SideAttackLastFired.SetValue(now);
+    protected override void StampCooldown(float now) => SideAttackLastFired.SetValue(now);
 }

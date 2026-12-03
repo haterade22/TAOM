@@ -6138,3 +6138,13 @@ Report `docs/reviews/deep-review-047-fold-safe-twins-2026-11-13.md`; RCA `docs/r
 - **RCA:** [rca-map-places-gate-2026-12-03.md](rca-map-places-gate-2026-12-03.md).
 - **Follow-up:** 20 breach walls at 10 places (`castle_ES1`, `castle_ES2`, `town_ES1`, `town_ES2`, `town_E3`, `castle_G2` to `castle_G6`) have two whole pieces without a model and no broken one, so nothing breaks there in a siege; the only camp area 1 of `castle_DO3` is a quarter on land. Both are in #1704.
 - **In-game owed:** #1704.
+
+## Review (number assigned at merge): garrison strength, the army size cap and the garrison traits (#1688 part 3), tier-1 deep review in two waves, Gemini in two blind runs, two cross-examinations, one convergence pass (2026-12-03)
+
+- **Scope:** the `feat/garrisons` tree in `E:/repos/taom-garrisons`: `Main/Features/GarrisonStrength/`, `ArmySizeCap` and `ArmyCapLine`, the garrison lines of five GameModels, six culture traits with their data and cards, `tools/sim/siege_ai/garrison_sim.py` and its gate, and the garrison input of `siege_clock.py`.
+- **Lenses:** 5, 2, 7 and Tooling, then 1, 3, 4 and 6 after three HIGH findings: AI lords carried off the men that the wage relief pays for, three tests held the old wage, and the simulator's check passed on a map without Gondor. All three are fixed, with a transpiler for the first.
+- **Gemini:** `gemini-prereview-garrisons-2026-12-02-1.md` and `-2.md`, then `gemini-crossexam-garrisons-2026-12-02.md` (the lords HIGH, the tests MEDIUM) and `gemini-crossexam-garrisons-2-2026-12-02.md` (the simulator's check HIGH).
+- **Second wave:** one off-switch in place of four tests of it, a constant in the IL in place of a call, a weight table cleared by events, and a correct co-op paragraph.
+- **Convergence pass:** no HIGH. One MEDIUM, the siege clock's check passed on map data that the garrison check refuses, and five LOW (a gate trigger, text). All fixed.
+- **RCA:** [rca-garrison-strength-2026-12-02.md](rca-garrison-strength-2026-12-02.md), with the findings table.
+- **In-game owed:** #1688 (`tools/ingame_checks/1688.toml`).

@@ -31,10 +31,10 @@ CFG = {"townBaseFood": 30, "castleBaseFood": 10, "villageFoodMultiplier": 8, "fl
        "foodStocksUpperLimit": 300, "castleFoodStockUpperLimitBonus": 150}
 KNOBS = sc.Knobs(cfg=CFG, ration=1.0, town_bonus=0.0, starve_clock=True)
 TOWN = {"name": "T", "castle": False, "prosperity": 4500.0, "garrison": 400, "walls": 2, "store_level": 1,
-        "waterworks": 0, "villages": [{"hearth": 404}], "free_garrison": False}
+        "waterworks": 0, "villages": [{"hearth": 404}], "free_garrison": False, "food_trait": 0.0}
 CASTLE = {"name": "C", "castle": True, "prosperity": 900.0, "garrison": 200, "walls": 1, "store_level": 0,
-          "waterworks": 0, "villages": [{"hearth": 404}], "free_garrison": False}
-LIVE = sc.sv.live_data_present()
+          "waterworks": 0, "villages": [{"hearth": 404}], "free_garrison": False, "food_trait": 0.0}
+LIVE = sc.gs.ls.live_data_present()
 
 
 def ends(fort, knobs):
@@ -83,6 +83,19 @@ class FidelityTests(unittest.TestCase):
         self.assertAlmostEqual(sc.siege_food_change(TOWN, 4500.0, 400, replace(KNOBS, ration=0.25)), -45.0, places=6)
         self.assertAlmostEqual(sc.siege_food_change(fort, 4500.0, 400, replace(KNOBS, ration=0.25)), -25.0, places=6)
         self.assertAlmostEqual(sc.refill_days(fort, KNOBS)[0] - sc.refill_days(TOWN, KNOBS)[0], 20.0, places=6)
+
+    def test_a_food_trait_is_a_line_on_the_garrison_term_that_waterworks_does_not_scale(self):
+        # P=4500, 400 men, ration 0.25, waterworks 2 (-10 percent): (25 + 20) x 0.9 = 40.5 a day. Hungry Garrisons adds 0.25 x 20 = 5,
+        # Lean Rations takes 0.20 x 20 = 4, in peace too; a free garrison has neither line.
+        quarter = replace(KNOBS, ration=0.25)
+        town = dict(TOWN, waterworks=2)
+        hungry, lean = dict(town, food_trait=0.25), dict(town, food_trait=-0.20)
+        self.assertAlmostEqual(sc.siege_food_change(town, 4500.0, 400, quarter), -40.5, places=6)
+        self.assertAlmostEqual(sc.siege_food_change(hungry, 4500.0, 400, quarter), -45.5, places=6)
+        self.assertAlmostEqual(sc.siege_food_change(lean, 4500.0, 400, quarter), -36.5, places=6)
+        self.assertAlmostEqual(sc.refill_days(hungry, KNOBS)[0] - sc.refill_days(town, KNOBS)[0], -5.0, places=6)
+        free = dict(hungry, free_garrison=True)
+        self.assertAlmostEqual(sc.siege_food_change(free, 4500.0, 400, quarter), -20.5, places=6)
 
     def test_case_4_starving_in_a_castle_reads_the_engines_own_limit(self):
         # Castle P=900, no ration: the limit is 900/45 = 20 a day. 200 men eat 10 more, so it starves; with waterworks 3 and
@@ -137,11 +150,16 @@ class OptionTests(unittest.TestCase):
         self.assertAlmostEqual(sc.siege_food_change(CASTLE, 900.0, 200, thirty), -26.666667, places=6)
         self.assertEqual(ends(CASTLE, thirty)["end_day"], 22)
 
-    def test_the_garrison_scale_multiplies_the_base_garrison_of_each_kind(self):
-        forts = {"t": dict(TOWN, castle=False), "c": dict(CASTLE, castle=True)}
-        scaled = sc.with_garrison(forts, 1.5)
-        self.assertEqual((scaled["t"]["garrison"], scaled["c"]["garrison"]), (600.0, 300.0))
-        self.assertAlmostEqual(sc.siege_food_change(scaled["c"], 900.0, scaled["c"]["garrison"], KNOBS), -35.0, places=6)
+    def test_the_garrison_is_the_size_limit_of_the_rank_and_the_traits_times_the_scale(self):
+        # A crown town of a Strong Walls realm: 400 x (1 + 0.85 + 0.15) = 800 men; a standard castle of a Few Defenders realm that is
+        # hungry: 200 x (1 + 0.30 - 0.15) = 230 men. Times 1.5: 1,200 and 345. The castle eats 900/45 + 345/20 x 1.25 = 41.5625 a day.
+        gs = sc.gs
+        garrison = gs.Knobs({"enabled": True, "limitBonusStandard": 0.3, "limitBonusKey": 0.5, "limitBonusCrown": 0.85}, CFG)
+        facts = {"t": {"tier": "crown", "traits": gs.Traits(limit=0.15)}, "c": {"tier": "standard", "traits": gs.Traits(limit=-0.15, food=0.25)}}
+        scaled = sc.with_garrison({"t": TOWN, "c": CASTLE}, 1.5, garrison, facts)
+        self.assertAlmostEqual(scaled["t"]["garrison"], 1200.0, places=6)
+        self.assertAlmostEqual(scaled["c"]["garrison"], 345.0, places=6)
+        self.assertAlmostEqual(sc.siege_food_change(scaled["c"], 900.0, scaled["c"]["garrison"], KNOBS), -41.5625, places=6)
 
     def test_the_castle_base_food_moves_the_refill_days_and_not_the_end_day(self):
         # Pre-siege balance = 10 + 5 + (404 hearth: level 1, (1+1) x 8 = 16) + 900 x 0.02 - (900/45 + 200/20) = 19 a day.
@@ -244,16 +262,35 @@ class MainTests(unittest.TestCase):
         return code, out.getvalue(), err.getvalue()
 
     def test_without_the_live_map_it_exits_2_and_names_the_files(self):
-        with mock.patch.object(sc.sv, "missing_live_data", return_value=["E:/x/settlements.xml"]):
+        with mock.patch.object(sc.gs.ls, "missing_data", return_value=["E:/x/settlements.xml"]):
             for argv in ([], ["--check"]):
                 code, _, err = self.run_main(argv)
                 self.assertEqual(code, 2)
                 self.assertIn("settlements.xml", err)
 
+    def test_without_the_distance_cache_of_the_garrison_weights_it_exits_2(self):
+        with mock.patch.object(sc.sv, "missing_live_data", return_value=[]), \
+                mock.patch.object(sc.gs.ls, "DISTANCE_CACHE", "E:/x/no_such_cache.bin"):
+            code, _, err = self.run_main(["--check"])
+        self.assertEqual(code, 2)
+        self.assertIn("no_such_cache.bin", err)
+
+    def test_a_gap_in_the_map_data_exits_2_and_names_it(self):
+        """garrison_sim.py refuses such a map, and the clock takes its garrisons from there: a pass would judge the rest of it."""
+        gaps = ["gondor: in fort_tiers.json, with no fort on the map", "c9: no feats for its owner's culture 'x'"]
+        with mock.patch.object(sc.gs.ls, "missing_data", return_value=[]), \
+                mock.patch.object(sc.gs, "live_realms", return_value=({}, gaps)):
+            for argv in ([], ["--check"]):
+                with self.subTest(argv=argv):
+                    code, out, err = self.run_main(argv)
+                    self.assertEqual((code, out), (2, ""))
+                    for gap in gaps:
+                        self.assertIn(gap, err)
+
     def test_a_map_without_towns_or_without_castles_checks_nothing_and_exits_2(self):
         for forts in ({}, {"t": TOWN}, {"c": CASTLE}):
             for argv in ([], ["--check"]):
-                with self.subTest(forts=list(forts), argv=argv), mock.patch.object(sc.sv, "missing_live_data", return_value=[]), \
+                with self.subTest(forts=list(forts), argv=argv), mock.patch.object(sc.gs.ls, "missing_data", return_value=[]), \
                         mock.patch.object(sc, "load_forts", return_value=forts), \
                         mock.patch.object(sc, "realm_medians", return_value={"a": ([40], [25])}):
                     code, out, err = self.run_main(argv)
@@ -261,7 +298,7 @@ class MainTests(unittest.TestCase):
                     self.assertIn("nothing was checked", err)
 
     def test_check_exits_1_on_a_problem_and_0_when_the_clock_holds(self):
-        with mock.patch.object(sc.sv, "missing_live_data", return_value=[]), \
+        with mock.patch.object(sc.gs.ls, "missing_data", return_value=[]), \
                 mock.patch.object(sc, "load_forts", return_value={"t": TOWN, "c": CASTLE}):
             with mock.patch.object(sc, "realm_medians", return_value={"a": ([40], [60])}):
                 code, out, _ = self.run_main(["--check"])
@@ -279,7 +316,7 @@ class MainTests(unittest.TestCase):
         self.assertIn("| case | T | ", text)
 
     def test_without_check_it_prints_the_report_and_exits_0(self):
-        with mock.patch.object(sc.sv, "missing_live_data", return_value=[]),                 mock.patch.object(sc, "load_forts", return_value={"t": TOWN, "c": CASTLE}),                 mock.patch.object(sc, "realm_medians", return_value={"a": ([40], [25])}),                 mock.patch.object(sc, "named_cases", return_value={"case": TOWN}):
+        with mock.patch.object(sc.gs.ls, "missing_data", return_value=[]),                 mock.patch.object(sc, "load_forts", return_value={"t": TOWN, "c": CASTLE}),                 mock.patch.object(sc, "realm_medians", return_value={"a": ([40], [25])}),                 mock.patch.object(sc, "named_cases", return_value={"case": TOWN}):
             code, out, err = self.run_main([])
         self.assertEqual((code, err), (0, ""))
         self.assertIn("| a | 1 | 40 | 1 | 25 |", out)
@@ -295,7 +332,7 @@ class MainTests(unittest.TestCase):
             seen["knobs"] = knobs
             return {"a": ([40], [25])}
 
-        with mock.patch.object(sc.sv, "missing_live_data", return_value=[]), \
+        with mock.patch.object(sc.gs.ls, "missing_data", return_value=[]), \
                 mock.patch.object(sc, "load_forts", side_effect=fake_forts), \
                 mock.patch.object(sc, "realm_medians", side_effect=fake_medians):
             code, _, _ = self.run_main(["--check", "--garrison-scale", "1.5", "--garrison-div", "30",
@@ -316,7 +353,7 @@ class MainTests(unittest.TestCase):
 
 @unittest.skipUnless(LIVE, "the live TAOM_Map is not on this machine")
 class LiveMapTests(unittest.TestCase):
-    """The four named cases and a realm of the siege clock sizing (size_42, 2026-12-02), on the shipped values."""
+    """The four named cases and a realm on the shipped values, with the garrisons of garrison-strength.md (2026-12-02)."""
 
     @classmethod
     def setUpClass(cls):
@@ -326,11 +363,11 @@ class LiveMapTests(unittest.TestCase):
     def test_the_four_named_cases_end_on_the_sized_days(self):
         days = {name: sc.simulate(f, sc.weak_besieger(f), self.knobs)["end_day"]
                 for name, f in sc.named_cases(self.forts, self.knobs).items()}
-        self.assertEqual(days, {"median Gondor town": 42, "median Gondor castle": 27, "Minas Tirith": 47, "small orc castle": 32})
+        self.assertEqual(days, {"median Gondor town": 42, "median Gondor castle": 27, "Minas Tirith": 42, "small orc castle": 31})
 
     def test_gondor_towns_and_castles(self):
         towns, castles = sc.realm_medians(self.forts, self.knobs)["empire_w"]
-        self.assertEqual((len(towns), sc.sv.median(towns), len(castles), sc.sv.median(castles)), (11, 43, 16, 27))
+        self.assertEqual((len(towns), sc.sv.median(towns), len(castles), sc.sv.median(castles)), (11, 43, 16, 27.5))
 
     def test_the_free_garrisons_are_the_forts_of_the_realm_the_config_names(self):
         free = {f["kingdom"] for f in self.forts.values() if f["free_garrison"]}

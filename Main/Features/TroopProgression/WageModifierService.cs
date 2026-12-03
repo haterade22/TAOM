@@ -35,6 +35,7 @@ public class WageModifierService : IWageModifierService
             AddNonZero(ref result, garrison.LothlorienGarrisonBonus, cultureText);
             AddNonZero(ref result, garrison.IsengardGarrisonBonus, cultureText);
             AddNonZero(ref result, garrison.GondorGarrisonBonus, cultureText);
+            AddNonZero(ref result, garrison.CostlyGarrisonBonus, cultureText);
         }
 
         if (party.IsApplicable)
