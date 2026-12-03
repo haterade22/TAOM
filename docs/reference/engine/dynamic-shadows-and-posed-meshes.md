@@ -67,7 +67,7 @@ higher presets. The game's readers limit a wrong vector: Temporal SMAA gives the
 at 20 pixels, the shadow filter clamps to the neighbours. How DLSS reacts is unknown. So the visible effect is one bad frame at the edge of the
 picture, and it can hardly be a lasting warp.
 
-Two ways to remove it, neither used so far:
+Two ways to remove it. The second is built as an option, default off, restart needed: [motion-matrix-fix](../../features/motion-matrix-fix.md) (#1707).
 
 - `GameEntity.SetPreviousFrameInvalid()` (managed), which the engine itself calls for an agent at `0x60D7BE`.
 - The 11 bytes at `0x61DE4`, unique in the file: `89 B3 D0 01 00 00 45 84 F6 74 1E` to `45 84 F6 74 24 89 B3 D0 01 00 00`. Then only a view with flag

@@ -52,6 +52,11 @@ public sealed class CrashReportSettings : AttributeGlobalSettings<CrashReportSet
         HintText = "{=taom_mcm_crash_SkeletonBufferWatch_hint}Reads how full those two buffers get during every mission, not only battles, and writes the peaks to the log when the mission ends, with how many times each guard had to step in. If nothing guards the first buffer, also shows one warning at 90 percent full. Takes effect at the start of the next mission. Default ON.")]
     public bool SkeletonBufferWatch { get; set; } = true;
 
+    [SettingPropertyGroup("{=taom_mcm_group_master}Master")]
+    [SettingPropertyBool("{=taom_mcm_crash_MotionMatrixFix}Dynamic Shadow Motion Fix", Order = 6, RequireRestart = true,
+        HintText = "{=taom_mcm_crash_MotionMatrixFix_hint}With dynamic shadows on (Shadow Type Static and Dynamic), soldiers can smear for a moment when they come back into the picture after leaving it: the engine keeps an old record of where each soldier was drawn and uses it for one frame. When on, TAOM rewrites 11 bytes of the engine at launch so that only the main view updates that record. It writes only where the exact engine bytes are found exactly once, nothing on a changed build, and nothing where another module already changed them. A mesh that only a shadow view sees is then counted as new in each frame, which adds some drawing work; how much is not measured yet. Takes effect at the next launch. Default OFF.")]
+    public bool MotionMatrixFix { get; set; }
+
     // --- Bundle ---
 
     [SettingPropertyGroup("{=taom_mcm_group_bundle}Bundle")]

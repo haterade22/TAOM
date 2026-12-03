@@ -10599,6 +10599,8 @@
     <string id="taom_garrison_rank_crown" text="Crown of the realm" />
     <string id="taom_garrison_wage_relief" text="Garrison quarters" />
     <string id="taom_garrison_recruits" text="Local levy" />
+    <string id="taom_mcm_crash_MotionMatrixFix" text="Dynamic Shadow Motion Fix" />
+    <string id="taom_mcm_crash_MotionMatrixFix_hint" text="With dynamic shadows on (Shadow Type Static and Dynamic), soldiers can smear for a moment when they come back into the picture after leaving it: the engine keeps an old record of where each soldier was drawn and uses it for one frame. When on, TAOM rewrites 11 bytes of the engine at launch so that only the main view updates that record. It writes only where the exact engine bytes are found exactly once, nothing on a changed build, and nothing where another module already changed them. A mesh that only a shadow view sees is then counted as new in each frame, which adds some drawing work; how much is not measured yet. Takes effect at the next launch. Default OFF." />
   </strings>
 
 </base>
