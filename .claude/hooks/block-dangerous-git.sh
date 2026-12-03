@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 # block-dangerous-git.sh
-# PreToolUse (Bash and PowerShell) hook: prompt for confirmation before a git command that can
-# PERMANENTLY DISCARD uncommitted / unpushed work. Emits permissionDecision
-# "ask" (confirm), NOT "deny" — a legitimate revert is still possible, you just
-# have to approve it. Allows everything else with `{}`.
+# PreToolUse (Bash and PowerShell) hook: before a git command that can PERMANENTLY DISCARD
+# uncommitted or unpushed work, _gitguard.py saves an undo point and lets it run, or denies with the
+# reason (docs/features/git-guard.md). It never asks: until 2026-12-03 it did, which stood an
+# unattended session still for hours, and every prompt was approved unread. This file finds the
+# calls; everything else is allowed with `{}`.
 #
 # Guarded (work-destroying ops TAOM did not previously cover):
 #   git reset --hard        discards uncommitted working-tree + index changes
@@ -14,8 +15,9 @@
 #   git restore <path>      discards working-tree changes (--staged / -S alone is SAFE → allowed)
 #   git stash drop|clear    discards stashed work
 #   git worktree remove --force / -f   deletes a worktree with its uncommitted and untracked files
-#   git reflog expire|delete, git update-ref -d / --stdin / <all-zero id>   remove the recovery
-#                           net every other op relies on
+#   git reflog expire|delete, git update-ref -d / --stdin / <all-zero id>, git prune,
+#   git gc --prune=<date>, git repack -a|-A with -d   remove the recovery net every other op
+#                           relies on, the undo points among it
 # Long options match by git's unambiguous-prefix rule (long_is): --del, --forc, --disc, --work.
 #
 # Left ungated: checkout -B, switch -C and branch -f move an existing branch, which the reflog
@@ -36,13 +38,18 @@
 # `echo "git reset --hard"`, `git log | grep "git reset --hard"`,
 # `git commit -m "git reset --hard"` all ALLOW. (Found by review 2026-05-29.)
 #
-# Calibrated to TAOM: confirm-not-block; fail-open (any parse error → allow).
+# Calibrated to TAOM: save-and-allow; detection fails open (any parse error → allow), a guarded call that
+# cannot be saved is denied.
 # Concept (recalibrated) from mattpocock/skills git-guardrails, whose version
 # hard-blocked ALL pushes with no override — wrong for TAOM.
 #
-# Returns: {} to allow, {"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"ask","permissionDecisionReason":"..."}} to confirm.
+# Returns: {} to allow, {"hookSpecificOutput":{...,"additionalContext":"..."}} to allow with a note beside the
+# result, {"hookSpecificOutput":{...,"permissionDecision":"deny",...}} to refuse.
 
 set -uo pipefail
+
+# The deadline starts at the first command: a killed gate fails open (#680), so _gitguard.py gets what the two readers left.
+T0=${EPOCHREALTIME//[!0-9]/}
 
 INPUT=$(cat)
 
@@ -72,7 +79,7 @@ COMMAND=$(taom_hook_command posix block-dangerous-git)
 # Fail-open: nothing to inspect → allow.
 [[ -z "${COMMAND:-}" ]] && { echo '{}'; exit 0; }
 
-REASON=""
+REASON="" JUDGE=""
 
 # long_is WORD --option: WORD names --option the way git reads it. git takes any unambiguous prefix
 # of a long option (--del is --delete, --forc is --force; validate-push learned this in #689), and
@@ -104,6 +111,9 @@ for seg in "${SEG_LIST[@]}"; do
   done
   # only inspect actual git invocations
   [[ "$seg" =~ ^git([[:space:]]|$) ]] || continue
+  # _gitguard.py knows more spellings than the patterns below (an abbreviated --hard, a checkout of a path without --,
+  # git rm -f, a quoted global option), so each of these verbs reaches it. The patterns decide only when it cannot answer.
+  [[ "$seg" =~ [[:space:]](reset|clean|branch|switch|checkout|restore|rm|worktree|stash|update-ref|reflog|prune|gc|repack)([[:space:]]|$) ]] && JUDGE=1
   rest="${seg#git}"; rest="${rest#"${rest%%[![:space:]]*}"}"
   # strip git global flags that precede the subcommand
   while [[ "$rest" =~ ^(-c[[:space:]]+[^[:space:]]+|-C[[:space:]]+[^[:space:]]+|--git-dir[=[:space:]][^[:space:]]+|--work-tree[=[:space:]][^[:space:]]+|--no-pager|-p|--paginate|--bare|--no-replace-objects|--literal-pathspecs)[[:space:]]+(.*)$ ]]; do
@@ -156,6 +166,9 @@ for seg in "${SEG_LIST[@]}"; do
     # -d, a `delete <ref>` line on --stdin, or the all-zero id as the new value all delete a ref.
     # (update-ref has no --delete.)
     REASON="git update-ref deletes a ref directly and may orphan its commits"
+  elif [[ "$rest" =~ ^prune([[:space:]]|$) || "$rest" =~ ^gc[[:space:]](.*[[:space:]])?--prune= \
+       || "$rest" =~ ^repack[[:space:]](.*[[:space:]])?-[a-zA-Z]*[aA] ]]; then
+    REASON="git prune, gc --prune= and repack -ad delete the unreachable commits that undo points are"
   elif [[ "$rest" =~ ^stash[[:space:]]+(drop|clear) ]]; then
     REASON="git stash drop/clear permanently discards stashed work"
   elif [[ "$rest" =~ ^checkout([[:space:]]|$) ]]; then
@@ -187,24 +200,22 @@ for seg in "${SEG_LIST[@]}"; do
   fi
 done
 
-# Not a guarded op → allow.
+# No guarded verb → allow.
+[[ -z "$REASON$JUDGE" ]] && { echo '{}'; exit 0; }
+
+# What is left of 26 s of the 30 s registration. EPOCHREALTIME is the wall clock, which can be set back, so it is capped.
+# A bash without it gets a fixed 5 s, which stays inside the registration after a reader that overran.
+LEFT=5
+[[ -n "$T0" ]] && LEFT=$(( (26000000 - ${EPOCHREALTIME//[!0-9]/} + T0) / 1000000 ))
+(( LEFT > 26 )) && LEFT=26
+# TAOM_GUARD_SECONDS=0 gives the guard no time, so it denies every call it recognizes (tools/test_hooks.sh 7e).
+SECS=$((LEFT - 1)); [[ "${TAOM_GUARD_SECONDS:-}" == 0 ]] && SECS=0
+if [[ -n "${PYBIN:-}" ]] && (( LEFT >= 2 )); then
+  OUT=$(printf '%s' "$INPUT" | timeout -k 1 "$LEFT" "$PYBIN" "$TAOM_HOOKS_DIR/_gitguard.py" danger "$SECS" 2>/dev/null)
+  [[ "$OUT" == '{'* ]] && { printf '%s\n' "$OUT"; exit 0; }
+fi
+
+# No Python, a crash or no time left: nothing was saved, so a call that the patterns know does not run. REASON is this file's own fixed text.
 [[ -z "$REASON" ]] && { echo '{}'; exit 0; }
-
-MSG="CONFIRM destructive git op: ${REASON}. Command: \"${COMMAND}\". This can permanently lose uncommitted/unpushed work and TAOM has no undo for it. Approve ONLY if you intend to discard those changes — otherwise commit or stash first. (Pushes are guarded separately by validate-push.sh.)"
-
-# JSON-encode the reason as a whole. Escaping only backslashes and quotes by hand left the raw
-# newline of a multi-line Bash call inside the JSON string: invalid JSON, which the harness
-# reads as allow, so no confirm appeared (#647 convergence review).
-if [[ -n "${PYBIN:-}" ]]; then
-  REASON_JSON=$(printf '%s' "$MSG" | "$PYBIN" -c 'import sys, json; sys.stdout.write(json.dumps(sys.stdin.read()))' 2>/dev/null)
-else
-  REASON_JSON=$(printf '%s' "$MSG" | jq -Rs . 2>/dev/null)
-fi
-if [[ -z "$REASON_JSON" ]]; then
-  echo "[block-dangerous-git] could not encode the confirm message; this destructive op was NOT confirmed" >&2
-  echo '{}'
-  exit 0
-fi
-
-printf '{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"ask","permissionDecisionReason":%s}}\n' "$REASON_JSON"
+printf '{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"[git guard] This command did not run: %s, and no undo point could be made (no Python, a crash or no time left). Commit the work first, then run the git call by itself."}}\n' "$REASON"
 exit 0

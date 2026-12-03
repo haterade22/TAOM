@@ -67,12 +67,12 @@ cd "$COMMIT_REPO" 2>/dev/null || { echo '{}'; exit 0; }
 #     "ignored"), so it will not commit.
 # A file that is untracked and not ignored is not asked about: `git add x && git commit` runs this
 # hook before the add, so an unstaged new file is normal at this point.
-# Bounded at 3 s inside the hook, and an overrun asks rather than passing in silence.
+# Bounded at 3 s inside the hook, and an overrun says so beside the result rather than passing in silence.
 DIRS=(.claude/skills .claude/agents .claude/rules .claude/hooks)
 IGNORED=$(timeout -k 1 3 git ls-files --others --ignored --exclude-standard -- "${DIRS[@]}" 2>/dev/null)
 RC1=$?
 if [[ $RC1 -eq 124 ]]; then
-    printf '%s\n' '{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"ask","permissionDecisionReason":"[check-claude-files-tracked] git ls-files overran its 3 s budget, so this commit is UNCHECKED for gitignored files under .claude/. This is NOT a pass. Run: git ls-files --others --ignored --exclude-standard -- .claude/skills .claude/agents .claude/rules .claude/hooks"}}'
+    printf '%s\n' '{"hookSpecificOutput":{"hookEventName":"PreToolUse","additionalContext":"[check-claude-files-tracked] git ls-files overran its 3 s budget, so this commit is UNCHECKED for gitignored files under .claude/. This is NOT a pass. Run: git ls-files --others --ignored --exclude-standard -- .claude/skills .claude/agents .claude/rules .claude/hooks"}}'
     exit 0
 fi
 

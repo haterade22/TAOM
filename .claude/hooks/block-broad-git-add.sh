@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 # block-broad-git-add.sh
-# PreToolUse (Bash and PowerShell) hook: confirm before a git command that stages EVERYTHING in the
-# working tree, rather than the paths you actually touched. Emits permissionDecision
-# "ask" (confirm), NOT "deny" — a deliberate sweep is still possible, you just have to
-# approve it after reading what it would take. Allows everything else with `{}`.
+# PreToolUse (Bash and PowerShell) hook: before a git command that stages EVERYTHING in the working
+# tree, rather than the paths you actually touched, _gitguard.py judges the repository it runs in.
+# In a shared checkout with changes it denies and names them; in a private worktree it lets the
+# command run and lists the paths beside the result (docs/features/git-guard.md). It never asks
+# a person, which it did until 2026-12-03. Everything else is allowed with `{}`.
 #
 # Guarded (every form that stages paths the caller did not name):
 #   git add -A / --all / .      stages every change in the tree, including other sessions'
@@ -23,9 +24,6 @@
 #               a subject that does not describe it, and the code half did not land at all.
 # Prose did not stop it because nothing enforced the prose. This does.
 #
-# The message lists what the sweep would actually stage, because the decision is not
-# "did I mean to type -A" — it is "is every one of these files mine".
-#
 # Deliberately NOT guarded: `git add <explicit paths>` (the correct form, however many
 # paths), `git add -p` (interactive, you see each hunk), `git commit` without -a.
 #
@@ -35,11 +33,15 @@
 # So `git commit -m "use git add -A"` and `echo "git add -A"` both ALLOW.
 # Mirrors block-dangerous-git.sh's parser verbatim — same category, same conventions.
 #
-# Calibrated to TAOM: confirm-not-block; fail-open (any parse error → allow).
+# Calibrated to TAOM: fail-open (any parse error → allow).
 #
-# Returns: {} to allow, {"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"ask","permissionDecisionReason":"..."}} to confirm.
+# Returns: {} to allow, {"hookSpecificOutput":{...,"additionalContext":"..."}} to allow with a note beside the
+# result, {"hookSpecificOutput":{...,"permissionDecision":"deny",...}} to refuse.
 
 set -uo pipefail
+
+# The deadline starts at the first command: a killed gate fails open (#680), so _gitguard.py gets what the two readers left.
+T0=${EPOCHREALTIME//[!0-9]/}
 
 INPUT=$(cat)
 
@@ -124,7 +126,6 @@ for seg in "${SEG_LIST[@]}"; do
   fi
 
   if [[ "$rest" =~ ^add([[:space:]]|$) ]]; then
-    SUBCMD=add
     after="${rest#add}"
     # -A / --all / -u / --update anywhere in the args, or a bare `.` / `./` pathspec.
     if [[ "$after" =~ (^|[[:space:]])(-[a-zA-Z]*A[a-zA-Z]*|--all)([[:space:]]|$) ]]; then
@@ -135,7 +136,6 @@ for seg in "${SEG_LIST[@]}"; do
       REASON="git add . stages every change under the current directory"
     fi
   elif [[ "$rest" =~ ^commit([[:space:]]|$) ]]; then
-    SUBCMD=commit
     after="${rest#commit}"
     # -a / --all, including bundled short flags like -am. Exclude --amend, which is a
     # different thing entirely.
@@ -150,45 +150,14 @@ done
 # Not a broad-staging form → allow.
 [[ -z "$REASON" ]] && { echo '{}'; exit 0; }
 
-# Show what the sweep would actually take. The decision is "is every one of these mine",
-# which the caller cannot make from the flag alone. Listed from the top level of the repository
-# the call runs in (_pybin.sh taom_git_repo_dir), not always the project root: in a worktree
-# session the main checkout's dirty files were listed until 2026-10-16.
-MULTI_NOTE=""
-if ! ADD_REPO=$(taom_git_repo_dir "${SUBCMD:-add}"); then
-  # The calls reach more than one work tree: list the project root's, and say the list is incomplete.
-  ADD_REPO="${CLAUDE_PROJECT_DIR:-$(pwd)}"
-  MULTI_NOTE=" The command runs git ${SUBCMD:-add} in more than one repository, so this list covers the project root only: split it, one repository per command."
+# What is left of 26 s of the 30 s registration. EPOCHREALTIME is the wall clock, which can be set back, so it is capped.
+# A bash without it gets a fixed 5 s, which stays inside the registration after a reader that overran.
+LEFT=5
+[[ -n "$T0" ]] && LEFT=$(( (26000000 - ${EPOCHREALTIME//[!0-9]/} + T0) / 1000000 ))
+(( LEFT > 26 )) && LEFT=26
+if [[ -n "${PYBIN:-}" ]] && (( LEFT >= 2 )); then
+  OUT=$(printf '%s' "$INPUT" | timeout -k 1 "$LEFT" "$PYBIN" "$TAOM_HOOKS_DIR/_gitguard.py" add "$((LEFT - 1))" 2>/dev/null)
+  [[ "$OUT" == '{'* ]] && { printf '%s\n' "$OUT"; exit 0; }
 fi
-cd "$ADD_REPO" 2>/dev/null || { echo '{}'; exit 0; }
-DIRTY=$(git status --porcelain 2>/dev/null | sed 's/^...//' | head -20)
-DIRTY_COUNT=$(git status --porcelain 2>/dev/null | grep -c . || true)
-STASH_COUNT=$(git stash list 2>/dev/null | grep -c . || true)
-
-FILE_LIST=""
-if [[ -n "$DIRTY" ]]; then
-  FILE_LIST=$(printf '%s' "$DIRTY" | tr '\n' '~' | sed 's/~/, /g; s/, $//')
-  [[ "${DIRTY_COUNT:-0}" -gt 20 ]] && FILE_LIST="${FILE_LIST} (+$((DIRTY_COUNT - 20)) more)"
-fi
-
-STASH_NOTE=""
-[[ "${STASH_COUNT:-0}" -gt 0 ]] && STASH_NOTE=" There ${STASH_COUNT} stash(es) present — an unrestored auto-stash is how this went wrong on 2026-08-07."
-
-MSG="CONFIRM broad staging: ${REASON}. Command: \"${COMMAND}\". TAOM is worked by more than one session at a time, so the tree can hold edits you did not make — this has swept another session's work into the wrong commit three times (2026-08-07, 08-08, 08-09). Would stage ${DIRTY_COUNT:-0} path(s): ${FILE_LIST}.${MULTI_NOTE}${STASH_NOTE} Approve ONLY if every one of those is yours. Otherwise cancel and stage explicitly: git add <paths>."
-
-# JSON-encode the reason as a whole. Escaping only backslashes and quotes by hand left the raw
-# newline of a multi-line Bash call inside the JSON string: invalid JSON, which the harness
-# reads as allow, so no confirm appeared (#647 convergence review).
-if [[ -n "${PYBIN:-}" ]]; then
-  REASON_JSON=$(printf '%s' "$MSG" | "$PYBIN" -c 'import sys, json; sys.stdout.write(json.dumps(sys.stdin.read()))' 2>/dev/null)
-else
-  REASON_JSON=$(printf '%s' "$MSG" | jq -Rs . 2>/dev/null)
-fi
-if [[ -z "$REASON_JSON" ]]; then
-  echo "[block-broad-git-add] could not encode the confirm message; this broad staging was NOT confirmed" >&2
-  echo '{}'
-  exit 0
-fi
-
-printf '{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"ask","permissionDecisionReason":%s}}\n' "$REASON_JSON"
+echo '{}'
 exit 0
