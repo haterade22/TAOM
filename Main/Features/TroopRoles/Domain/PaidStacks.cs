@@ -40,7 +40,7 @@ internal abstract class PaidStacks<TAgent>
     /// <summary>The highest rate any man had, a second.</summary>
     public float Strongest { get; private set; }
 
-    /// <summary>The payment clock starts with the stack, and again for a man who has one but left the list while he could not be touched (a soldier the player drove for a moment).</summary>
+    /// <summary>The payment clock starts with the stack, and again for a man who has one but left the list while he could not be touched (a man in a cutscene, or one that another peer owned for a moment).</summary>
     public void Add(TAgent agent, int index, StackTrait trait, float now)
     {
         var started = _stacks.Add(index, agent, trait.Step, trait.Cap, trait.Seconds, now);
@@ -58,6 +58,9 @@ internal abstract class PaidStacks<TAgent>
         }
         Strongest = Math.Max(Strongest, _stacks.Read(index, agent, now));
     }
+
+    /// <summary>The rate this man has now and the seconds it still runs: none for a man who pays no more, though his stack has time left (he was in a cutscene for a moment).</summary>
+    public bool TryHeld(int index, TAgent agent, float now, out float rate, out float left) => _stacks.TryHeld(index, agent, now, out rate, out left) && _listed[index];
 
     /// <summary>One frame: each man whose second has passed, or whose stack has ended, pays for the time since his last payment.</summary>
     public void Pay(float now, IRoleEffectWorld<TAgent> world)
@@ -135,7 +138,9 @@ internal sealed class BleedStacks<TAgent> : PaidStacks<TAgent>
         var health = world.HealthOf(agent);
         if (!(health >= 1f))
             return LetGo;
-        owed += _carry[index];
+        owed = owed * world.WoundShareOf(agent) + _carry[index];
+        if (!(owed >= 0f) || float.IsInfinity(owed))
+            owed = 0f;
         var whole = (float)(ended ? Math.Round(owed) : Math.Floor(owed));
         _carry[index] = owed - whole;
         var left = Math.Max(1f, health - whole);

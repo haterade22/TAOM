@@ -12,6 +12,9 @@ public interface IPoisonWorld<in TAgent>
 
     float HealthOf(TAgent agent);
 
+    /// <summary>The share of a poison this man takes: the game's damage setting for the player, one for everybody else.</summary>
+    float WoundShareOf(TAgent agent);
+
     /// <summary>The victim's poison resistance percent: below zero is a weakness.</summary>
     float ResistPercentOf(TAgent agent);
 
@@ -49,6 +52,7 @@ public sealed class PoisonStore<TAgent>
     private int _pending;
     private int _active;
     private int _stoodDown;
+    private float _now;
     private long _hits;
     private long _dropped;
     private long _victims;
@@ -100,6 +104,7 @@ public sealed class PoisonStore<TAgent>
     /// <summary>Moves the inbox into the entries. The main thread only. The clock of a new entry starts at <paramref name="now"/>.</summary>
     public void Drain(float now)
     {
+        _now = now;
         if (Volatile.Read(ref _pending) == 0)
             return;
         int count;
@@ -123,6 +128,7 @@ public sealed class PoisonStore<TAgent>
     /// </summary>
     public void Tick(float now, IPoisonWorld<TAgent> world)
     {
+        _now = now;
         for (var slot = 0; slot < Capacity; slot++)
             if (_entries[slot].Agent != null)
                 Step(slot, now, world);
@@ -162,8 +168,11 @@ public sealed class PoisonStore<TAgent>
         Interlocked.Exchange(ref _healthMilli, 0);
     }
 
-    /// <summary>The entry of this agent at this index, for a test: false when the index holds none or holds another object's.</summary>
-    internal bool TryGetEntry(int index, TAgent agent, out float damagePerSecond, out float remainingSeconds)
+    /// <summary>
+    /// The poison this agent has at this index, before his resistance, and the seconds it still runs at the last <see cref="Drain"/> or <see cref="Tick"/>: false when the index holds none or holds another
+    /// object's. The entry itself counts whole ticks, so the time since its last one comes off here, or a screen would see the seconds stand still and then jump. Main thread.
+    /// </summary>
+    public bool TryGetEntry(int index, TAgent agent, out float damagePerSecond, out float remainingSeconds)
     {
         damagePerSecond = 0f;
         remainingSeconds = 0f;
@@ -173,7 +182,7 @@ public sealed class PoisonStore<TAgent>
         if (!ReferenceEquals(entry.Agent, agent))
             return false;
         damagePerSecond = entry.Dps;
-        remainingSeconds = entry.Remaining;
+        remainingSeconds = Math.Max(0f, entry.Remaining - Math.Max(0f, _now - entry.Last));
         return true;
     }
 
@@ -192,7 +201,7 @@ public sealed class PoisonStore<TAgent>
             if (ReferenceEquals(held.Agent, hit.Agent))
             {
                 held.Dps = Math.Max(held.Dps, hit.Dps);
-                held.Remaining = Math.Max(held.Remaining, hit.Seconds);
+                held.Remaining = Math.Max(held.Remaining, hit.Seconds + Math.Min(MaxElapsedSeconds, Math.Max(0f, now - held.Last)));
                 _entries[slot] = held;
                 return;
             }
@@ -262,7 +271,7 @@ public sealed class PoisonStore<TAgent>
             Free(slot);
             return;
         }
-        var owed = entry.Carry + entry.Dps * PoisonRules.ResistFactor(world.ResistPercentOf(agent)) * Math.Min(elapsed, entry.Remaining);
+        var owed = entry.Carry + entry.Dps * PoisonRules.ResistFactor(world.ResistPercentOf(agent)) * world.WoundShareOf(agent) * Math.Min(elapsed, entry.Remaining);
         if (!(owed >= 0f) || float.IsInfinity(owed))
             owed = 0f;
         var whole = (float)Math.Floor(owed);

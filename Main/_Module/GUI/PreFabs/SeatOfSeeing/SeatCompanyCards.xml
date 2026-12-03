@@ -70,6 +70,26 @@
                   </Children>
                 </Widget>
 
+                <!-- What most of the company's men are and what their hits leave (#1722): the marks down the portrait's left edge, the role at its right foot,
+                     so the face and the reinforcement sign stay clear -->
+                <Widget DataSource="{Marks}" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" DoNotAcceptEvents="true" IsVisible="@IsShown">
+                  <Children>
+                    <ListPanel WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" HorizontalAlignment="Left" VerticalAlignment="Top" MarginLeft="9" MarginTop="26"
+                               DoNotAcceptEvents="true" StackLayout.LayoutMethod="VerticalTopToBottom">
+                      <Children>
+                        <FactionImageWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="24" SuggestedHeight="24" MarginBottom="1" DoNotAcceptEvents="true"
+                                            ImageId="@First" IsVisible="@HasFirst" />
+                        <FactionImageWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="24" SuggestedHeight="24" MarginBottom="1" DoNotAcceptEvents="true"
+                                            ImageId="@Second" IsVisible="@HasSecond" />
+                        <FactionImageWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="24" SuggestedHeight="24" MarginBottom="1" DoNotAcceptEvents="true"
+                                            ImageId="@Third" IsVisible="@HasThird" />
+                      </Children>
+                    </ListPanel>
+                    <FactionImageWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="26" SuggestedHeight="26" HorizontalAlignment="Right" VerticalAlignment="Bottom"
+                                        MarginRight="9" MarginBottom="42" DoNotAcceptEvents="true" ImageId="@RoleIcon" IsVisible="@HasRole" Brush.GlobalColor="#E6CC8CFF" />
+                  </Children>
+                </Widget>
+
                 <!-- Reinforcements have just joined -->
                 <TextWidget WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" HorizontalAlignment="Right" VerticalAlignment="Top" MarginTop="24" MarginRight="10"
                             DoNotAcceptEvents="true" Brush="Seat.Card.Reinforced" IsVisible="@IsReinforced" Text="+" />

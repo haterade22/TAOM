@@ -18,6 +18,9 @@ public interface IRoleEffectWorld<in TAgent>
     /// <summary>Writes the health through the engine's own setter: no blow, no hit reaction, no kill credit.</summary>
     void SetHealth(TAgent agent, float health);
 
+    /// <summary>The share of a bleed this man takes: the game's damage setting for the player, one for everybody else.</summary>
+    float WoundShareOf(TAgent agent);
+
     /// <summary>The man's morale, or below zero for one who already runs or has none.</summary>
     float MoraleOf(TAgent agent);
 
@@ -25,6 +28,9 @@ public interface IRoleEffectWorld<in TAgent>
     float MoraleLossOf(TAgent agent, float fear);
 
     void LowerMorale(TAgent agent, float by);
+
+    /// <summary>True when the man stands on foot in an attached Shield Wall formation and either a shield stopped this missile or he holds a shield now.</summary>
+    bool BehindShieldWall(TAgent man, bool shieldStoppedIt);
 
     /// <summary>True when this mount still holds its slot, is alive and is light enough to slow.</summary>
     bool CanSlow(TAgent mount);
@@ -102,6 +108,9 @@ public sealed class RoleEffectStore<TAgent>
     /// <summary>The strongest drain on any man, in morale a second before his rank lessens it.</summary>
     public float MaxMorale => _fears.Strongest;
 
+    /// <summary>Suppressing missiles shut out by a shield wall.</summary>
+    public long Walled { get; private set; }
+
     /// <summary>Armour stacks started.</summary>
     public long SunderVictims { get; private set; }
 
@@ -128,7 +137,7 @@ public sealed class RoleEffectStore<TAgent>
     /// its rider and only the slow is given. Any thread; one lock around a few stores, no engine call. False, and nothing kept, for a hit that
     /// leaves nothing, no agent, an index the tables cannot hold, a store that stood down, and a full inbox (which counts as dropped).
     /// </summary>
-    public bool Post(TAgent attacker, TAgent agent, int index, StackTrait? bleed, StackTrait? sunder, StackTrait? morale = null, StackTrait? slow = null, TAgent? mount = null, int mountIndex = -1)
+    public bool Post(TAgent attacker, TAgent agent, int index, StackTrait? bleed, StackTrait? sunder, StackTrait? morale = null, StackTrait? slow = null, TAgent? mount = null, int mountIndex = -1, EffectHitKind kind = EffectHitKind.Melee)
     {
         if (mount == null || (uint)mountIndex >= EffectStackTable<TAgent>.Slots)
             slow = null;
@@ -141,7 +150,7 @@ public sealed class RoleEffectStore<TAgent>
                 Interlocked.Increment(ref _dropped);
                 return false;
             }
-            _inbox[_pending] = new Hit(attacker, agent, index, bleed, sunder, morale, slow, mount, mountIndex);
+            _inbox[_pending] = new Hit(attacker, agent, index, bleed, sunder, morale, slow, mount, mountIndex, kind);
             Volatile.Write(ref _pending, _pending + 1);
         }
         Interlocked.Increment(ref _hits);
@@ -153,6 +162,22 @@ public sealed class RoleEffectStore<TAgent>
 
     /// <summary>The percent of its speed this mount has lost now, zero for nearly every one. Any thread: one flag, then a lock-free read.</summary>
     public float SlowOf(int index, TAgent? mount) => _slows.Read(index, mount, Volatile.Read(ref _now));
+
+    /// <summary>
+    /// The effects this man and the mount under him have now, for a screen. Returns how many places of <paramref name="into"/> (<see cref="HeldEffect.Kinds"/> long) it filled.
+    /// The bleed is told as he takes it, times <paramref name="woundShare"/>. Main thread.
+    /// </summary>
+    public int Held(TAgent man, int index, TAgent? mount, int mountIndex, float woundShare, HeldEffect[] into)
+    {
+        var count = 0;
+        if (_bleeds.TryHeld(index, man, _now, out var value, out var left))
+            into[count++] = new HeldEffect(HeldEffectKind.Bleed, value * woundShare, left);
+        if (_sunders.TryHeld(index, man, _now, out value, out left))
+            into[count++] = new HeldEffect(HeldEffectKind.Sunder, value, left);
+        if (_slows.TryHeld(mountIndex, mount, _now, out value, out left))
+            into[count++] = new HeldEffect(HeldEffectKind.Slow, value, left);
+        return count;
+    }
 
     /// <summary>One frame of the battle. Main thread.</summary>
     public void Frame(float now, IRoleEffectWorld<TAgent> world)
@@ -181,6 +206,7 @@ public sealed class RoleEffectStore<TAgent>
         _bleeds.ResetCounts();
         _fears.ResetCounts();
         _slows.ResetCounts();
+        Walled = 0;
         SunderVictims = 0;
         MaxSunder = 0f;
         _stoodDown = false;
@@ -222,7 +248,12 @@ public sealed class RoleEffectStore<TAgent>
             if (hit.Sunder != null)
                 AddSunder(in hit, hit.Sunder, now);
             if (hit.Morale != null && world.MoraleOf(hit.Agent!) >= 0f)
-                _fears.Add(hit.Agent!, hit.Index, hit.Morale, now);
+            {
+                if (hit.Kind != EffectHitKind.Melee && world.BehindShieldWall(hit.Agent!, hit.Kind == EffectHitKind.MissileOnShield))
+                    Walled++;
+                else
+                    _fears.Add(hit.Agent!, hit.Index, hit.Morale, now);
+            }
             if (hit.Slow != null && world.CanSlow(hit.Mount!))
                 _slows.Add(hit.Mount!, hit.MountIndex, hit.Slow, now);
         }
@@ -238,7 +269,7 @@ public sealed class RoleEffectStore<TAgent>
 
     private readonly struct Hit
     {
-        public Hit(TAgent attacker, TAgent agent, int index, StackTrait? bleed, StackTrait? sunder, StackTrait? morale, StackTrait? slow, TAgent? mount, int mountIndex)
+        public Hit(TAgent attacker, TAgent agent, int index, StackTrait? bleed, StackTrait? sunder, StackTrait? morale, StackTrait? slow, TAgent? mount, int mountIndex, EffectHitKind kind)
         {
             Attacker = attacker;
             Agent = agent;
@@ -249,6 +280,7 @@ public sealed class RoleEffectStore<TAgent>
             Slow = slow;
             Mount = mount;
             MountIndex = mountIndex;
+            Kind = kind;
         }
 
         public TAgent? Attacker { get; }
@@ -268,5 +300,7 @@ public sealed class RoleEffectStore<TAgent>
         public TAgent? Mount { get; }
 
         public int MountIndex { get; }
+
+        public EffectHitKind Kind { get; }
     }
 }

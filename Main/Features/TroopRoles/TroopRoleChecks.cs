@@ -337,7 +337,7 @@ public static class TroopRoleChecks
     }
 
     /// <summary>
-    /// The role effects as a whole (#1690): the hits the inbox took (a horse, the player or a co-op puppet is refused after that), the hits a full inbox lost and the main-thread time, the numbers the cost bands of
+    /// The role effects as a whole (#1690): the hits the inbox took (a horse, a friend or a co-op puppet is refused after that), the hits a full inbox lost and the main-thread time, the numbers the cost bands of
     /// docs/features/role-effects.md are judged by. A tick that threw fails. A mission with the option off, or a data set without an effect, skips.
     /// </summary>
     public static void Effects(IOutcomeLog log, string key, TroopRoleSnapshot s)
@@ -356,7 +356,7 @@ public static class TroopRoleChecks
     public static void Bleed(IOutcomeLog log, string key, TroopRoleSnapshot s)
     {
         if (s.BleedTicks > 0)
-            log.Pass(BleedId, key, Text("victims={0} ticks={1} health={2:0.0} strongest={3:0.0}", s.BleedVictims, s.BleedTicks, s.BleedHealth, s.BleedMax));
+            log.Pass(BleedId, key, Text("victims={0} ticks={1} health={2:0.0} strongest={3:0.0} punctures={4} bolts={5}", s.BleedVictims, s.BleedTicks, s.BleedHealth, s.BleedMax, s.Punctures, s.PunctureBolts));
         else
             log.Skip(BleedId, key, s.BleedVictims > 0 ? Text("reason=none-paid victims={0}", s.BleedVictims) : "reason=none");
     }
@@ -365,7 +365,7 @@ public static class TroopRoleChecks
     public static void Sunder(IOutcomeLog log, string key, TroopRoleSnapshot s)
     {
         if (s.Sundered > 0)
-            log.Pass(SunderId, key, Text("victims={0} blows={1} strongest={2:0.0}", s.SunderVictims, s.Sundered, s.SunderMax));
+            log.Pass(SunderId, key, Text("victims={0} blows={1} strongest={2:0.0} bolts={3}", s.SunderVictims, s.Sundered, s.SunderMax, s.SunderBolts));
         else
             log.Skip(SunderId, key, s.SunderVictims > 0 ? Text("reason=none-used victims={0}", s.SunderVictims) : "reason=none");
     }
@@ -388,15 +388,19 @@ public static class TroopRoleChecks
     public static void Morale(IOutcomeLog log, string key, TroopRoleSnapshot s)
     {
         if (s.MoraleTicks > 0)
-            log.Pass(MoraleId, key, Text("victims={0} ticks={1} morale={2:0.0} strongest={3:0.0} missiles={4} shields={5}",
-                s.MoraleVictims, s.MoraleTicks, s.MoraleTaken, s.MoraleMax, s.SuppressArrows, s.SuppressShields));
+            log.Pass(MoraleId, key, Text("victims={0} ticks={1} morale={2:0.0} strongest={3:0.0} missiles={4} shields={5} walled={6}",
+                s.MoraleVictims, s.MoraleTicks, s.MoraleTaken, s.MoraleMax, s.SuppressArrows, s.SuppressShields, s.MoraleWalled));
+        else if (s.MoraleVictims > 0)
+            log.Skip(MoraleId, key, Text("reason=none-paid victims={0} walled={1}", s.MoraleVictims, s.MoraleWalled));
+        else if (s.MoraleWalled > 0)
+            log.Skip(MoraleId, key, Text("reason=walled walled={0}", s.MoraleWalled));
         else
-            log.Skip(MoraleId, key, s.MoraleVictims > 0 ? Text("reason=none-paid victims={0}", s.MoraleVictims) : "reason=none");
+            log.Skip(MoraleId, key, "reason=none");
     }
 
     /// <summary>
     /// The career innate (#1690 slice 5): the men a career led at their spawn, and the hits of theirs that the inbox took. Skipped with the effects off, with nobody led (a Custom Battle, or a party whose
-    /// leader has no career) and when no man it led landed such a hit. A hit counts when the career's share has an effect for its kind: a share of dents counts no arrow.
+    /// leader has no career) and when no man it led landed such a hit. A hit counts when the career's share has an effect for its kind: a share of wounds counts no arrow that its shooter's own role does not puncture with.
     /// </summary>
     public static void Career(IOutcomeLog log, string key, TroopRoleSnapshot s)
     {

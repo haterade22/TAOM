@@ -7,13 +7,14 @@ namespace TAOM.Features.TroopRoles;
 public readonly struct TroopRoleSubject
 {
     /// <summary>A caller that does not know the kit leaves every class set, and the page then names each trait of the role.</summary>
-    public TroopRoleSubject(string? troopId, string? cultureId, int race, bool isHero, ulong weaponClasses = ulong.MaxValue)
+    public TroopRoleSubject(string? troopId, string? cultureId, int race, bool isHero, ulong weaponClasses = ulong.MaxValue, bool isCommander = false)
     {
         TroopId = troopId;
         CultureId = cultureId;
         Race = race;
         IsHero = isHero;
         WeaponClasses = weaponClasses;
+        IsCommander = isCommander;
     }
 
     public string? TroopId { get; }
@@ -26,4 +27,7 @@ public readonly struct TroopRoleSubject
 
     /// <summary>The weapon classes of the battle kit, one bit for each <c>WeaponClass</c> (<see cref="TAOM.Adapters.CharacterWeaponClasses"/>).</summary>
     public ulong WeaponClasses { get; }
+
+    /// <summary>The hero is the general of a side in this battle. Never outside a battle: there a hero is a captain.</summary>
+    public bool IsCommander { get; }
 }

@@ -35,12 +35,18 @@ public class RoleEffectStoreTests
 
         public Dictionary<FakeAgent, float> Morale { get; } = new Dictionary<FakeAgent, float>();
 
+        public HashSet<FakeAgent> Walled { get; } = new HashSet<FakeAgent>();
+
         /// <summary>The share of a fear that reaches the man: his rank, his race and his role come to it.</summary>
         public float Share { get; set; } = 1f;
 
         public int Writes { get; private set; }
 
         public int MoraleWrites { get; private set; }
+
+        public int WallAsks { get; private set; }
+
+        public bool? LastShieldStoppedIt { get; private set; }
 
         public int SpeedUpdates { get; private set; }
 
@@ -57,6 +63,11 @@ public class RoleEffectStoreTests
             Health[agent] = (float)System.Math.Ceiling(health);
         }
 
+        /// <summary>The player's damage setting, for the one man it is asked of.</summary>
+        public Dictionary<FakeAgent, float> WoundShare { get; } = new Dictionary<FakeAgent, float>();
+
+        public float WoundShareOf(FakeAgent agent) => WoundShare.TryGetValue(agent, out var share) ? share : 1f;
+
         public float MoraleOf(FakeAgent agent) => Morale.TryGetValue(agent, out var morale) ? morale : 50f;
 
         public float MoraleLossOf(FakeAgent agent, float fear) => fear * Share;
@@ -65,6 +76,13 @@ public class RoleEffectStoreTests
         {
             MoraleWrites++;
             Morale[agent] = MoraleOf(agent) - by;
+        }
+
+        public bool BehindShieldWall(FakeAgent man, bool shieldStoppedIt)
+        {
+            WallAsks++;
+            LastShieldStoppedIt = shieldStoppedIt;
+            return Walled.Contains(man);
         }
 
         public bool CanSlow(FakeAgent mount) => true;
@@ -356,6 +374,77 @@ public class RoleEffectStoreTests
         Assert.AreEqual(99f, _world.Health[c], Delta);
     }
 
+    [DataTestMethod]
+    [DataRow(float.NaN)]
+    [DataRow(float.PositiveInfinity)]
+    [DataRow(-1f)]
+    public void Bleed_AWoundShareThatIsNoNumber_TakesNothing_AndTheNextPaymentCounts(float share)
+    {
+        var man = new FakeAgent();
+        _world.WoundShare[man] = share;
+        _store.Post(Foe, man, 3, new StackTrait(3f, 3f, 6f), null);
+        _store.Frame(0f, _world);
+        _store.Frame(1f, _world);
+        Assert.AreEqual(100f, _world.HealthOf(man), Delta, "no payment");
+
+        _world.WoundShare[man] = 1f;
+        _store.Frame(2f, _world);
+
+        Assert.AreEqual(97f, _world.HealthOf(man), Delta, "the carried fraction stayed a number");
+    }
+
+    [TestMethod]
+    public void Bleed_TheManTakesHisShareOfTheWound_AndTheFractionIsCarried()
+    {
+        var player = new FakeAgent();
+        var soldier = new FakeAgent();
+        _world.WoundShare[player] = 0.5f;
+        _store.Post(Foe, player, 3, new StackTrait(3f, 3f, 4f), null);
+        _store.Post(Foe, soldier, 4, new StackTrait(3f, 3f, 4f), null);
+
+        for (var second = 0; second <= 5; second++)
+            _store.Frame(second, _world);
+
+        Assert.AreEqual(94f, _world.HealthOf(player), Delta, "3 a second for 4 s, half of it");
+        Assert.AreEqual(88f, _world.HealthOf(soldier), Delta);
+    }
+
+    [TestMethod]
+    public void Held_TellsWhatTheManHas_AsHeTakesIt_AndWhatHisMountHas()
+    {
+        var man = new FakeAgent();
+        var horse = new FakeAgent();
+        var held = new HeldEffect[HeldEffect.Kinds];
+        _store.Post(Foe, man, 3, Bleed, Sunder, Dread, Slow, horse, 4);
+        _store.Frame(10f, _world);
+        _store.Post(Foe, man, 3, Bleed, null);
+        _store.Frame(12f, _world);
+
+        Assert.AreEqual(3, _store.Held(man, 3, horse, 4, 0.5f, held), "a drain on the morale is not shown");
+        Assert.AreEqual((HeldEffectKind.Bleed, 1f, 6f), (held[0].Kind, held[0].Strength, held[0].SecondsLeft), "two hits of 1, half of it, for 6 s from the second");
+        Assert.AreEqual((HeldEffectKind.Sunder, 5f, 6f), (held[1].Kind, held[1].Strength, held[1].SecondsLeft));
+        Assert.AreEqual((HeldEffectKind.Slow, 30f, 3f), (held[2].Kind, held[2].Strength, held[2].SecondsLeft));
+
+        Assert.AreEqual(2, _store.Held(man, 3, null, -1, 1f, held), "he left the saddle");
+        Assert.AreEqual(0, _store.Held(new FakeAgent(), 3, new FakeAgent(), 4, 1f, held), "the next tenants of the two indices");
+        _store.Frame(20f, _world);
+        Assert.AreEqual(0, _store.Held(man, 3, horse, 4, 1f, held), "all ran out");
+    }
+
+    [TestMethod]
+    public void Held_ABleedThatEndedBecauseTheManCouldNotBeTouched_IsNotShown()
+    {
+        var man = new FakeAgent();
+        var held = new HeldEffect[HeldEffect.Kinds];
+        Hit(man, 5, new StackTrait(1f, 5f, 60f), null, 10f);
+        Assert.AreEqual(1, _store.Held(man, 5, null, -1, 1f, held));
+        _world.Gone.Add(man);
+        _store.Frame(11f, _world);
+        _world.Gone.Remove(man);
+
+        Assert.AreEqual(0, _store.Held(man, 5, null, -1, 1f, held), "he pays no more, though his stack has time left");
+    }
+
     [TestMethod]
     public void Sunder_StacksForEveryAttacker_AndEndsAtItsTime()
     {
@@ -588,18 +677,107 @@ public class RoleEffectStoreTests
     }
 
     [TestMethod]
+    public void ShieldWall_ShutsOutSuppressingMissiles_AndPassesWhetherAShieldStoppedTheMissile()
+    {
+        var walled = new FakeAgent();
+        var open = new FakeAgent();
+        _world.Walled.Add(walled);
+
+        Assert.IsTrue(_store.Post(Foe, walled, 5, null, null, Arrows, kind: EffectHitKind.Missile));
+        _store.Frame(10f, _world);
+        Assert.AreEqual(false, _world.LastShieldStoppedIt);
+        Assert.AreEqual((0, 0L, 1L), (_store.Shaken, _store.MoraleVictims, _store.Walled));
+
+        Assert.IsTrue(_store.Post(Foe, walled, 5, null, null, Arrows, kind: EffectHitKind.MissileOnShield));
+        _store.Frame(10.5f, _world);
+        Assert.AreEqual(true, _world.LastShieldStoppedIt);
+        Assert.AreEqual((0, 0L, 2L), (_store.Shaken, _store.MoraleVictims, _store.Walled));
+
+        Assert.IsTrue(_store.Post(Foe, open, 6, null, null, Arrows, kind: EffectHitKind.Missile));
+        _store.Frame(11f, _world);
+        Assert.AreEqual((1, 1L, 2L), (_store.Shaken, _store.MoraleVictims, _store.Walled));
+    }
+
+    [TestMethod]
+    public void ShieldWall_LeavesMeleeDemoralizeAlone_AndNeverAsksTheWorld()
+    {
+        var a = new FakeAgent();
+        _world.Walled.Add(a);
+
+        Assert.IsTrue(_store.Post(Foe, a, 5, null, null, Dread, kind: EffectHitKind.Melee));
+        _store.Frame(10f, _world);
+
+        Assert.AreEqual(0, _world.WallAsks, "melee demoralize does not ask about a shield wall");
+        Assert.AreEqual((1, 1L, 0L), (_store.Shaken, _store.MoraleVictims, _store.Walled));
+    }
+
+    [TestMethod]
+    public void ShieldWall_AMissileThatWoundsAWalledMan_StillLeavesPunctureAndSlow()
+    {
+        var a = new FakeAgent();
+        var mount = new FakeAgent();
+        _world.Walled.Add(a);
+
+        Assert.IsTrue(_store.Post(Foe, a, 5, Bleed, null, Arrows, Slow, mount, 6, EffectHitKind.Missile));
+        _store.Frame(10f, _world);
+
+        Assert.AreEqual((0, 1L), (_store.Shaken, _store.Walled));
+        Assert.AreEqual((1, 1), (_store.Bleeding, _store.Slowed));
+    }
+
+    [TestMethod]
+    public void ShieldWall_DoesNotCutShortADrainAlreadyRunning()
+    {
+        var a = new FakeAgent();
+        Assert.IsTrue(_store.Post(Foe, a, 5, null, null, Arrows, kind: EffectHitKind.Missile));
+        _store.Frame(10f, _world);
+        _world.Walled.Add(a);
+
+        Assert.IsTrue(_store.Post(Foe, a, 5, null, null, Arrows, kind: EffectHitKind.Missile));
+        _store.Frame(11f, _world);
+
+        Assert.AreEqual(1L, _store.Walled);
+        Assert.AreEqual(1, _store.Shaken, "the drain that already ran is not cut short");
+        Assert.AreEqual(1.5f, _store.MaxMorale, Delta, "the walled missile did not raise the stack");
+        Assert.AreEqual(48.5f, _world.Morale[a], Delta);
+        _store.Frame(16.5f, _world);
+        Assert.AreEqual(0, _store.Shaken, "the walled missile at 11 did not extend the stack past 16");
+    }
+
+    [TestMethod]
+    public void ShieldWall_IsNotAskedForAManWhoAlreadyRuns()
+    {
+        foreach (var morale in new[] { -1f, float.NaN })
+        {
+            Setup();
+            var a = new FakeAgent();
+            _world.Morale[a] = morale;
+            _world.Walled.Add(a);
+
+            Assert.IsTrue(_store.Post(Foe, a, 5, null, null, Arrows, kind: EffectHitKind.Missile));
+            _store.Frame(10f, _world);
+
+            Assert.AreEqual(0, _world.WallAsks, "after the existing morale test, morale " + morale);
+            Assert.AreEqual(0L, _store.Walled, "morale " + morale);
+        }
+    }
+
+    [TestMethod]
     public void StandDown_AndClear_LetTheShakenGo_AndClearForgetsTheirCounts()
     {
         var a = new FakeAgent();
+        var walled = new FakeAgent();
+        _world.Walled.Add(walled);
         Frighten(a, 5, Arrows, 10f);
+        Assert.IsTrue(_store.Post(Foe, walled, 6, null, null, Arrows, kind: EffectHitKind.Missile));
         _store.Frame(11f, _world);
 
         _store.StandDown();
-        Assert.AreEqual((0, 1L), (_store.Shaken, _store.MoraleVictims));
+        Assert.AreEqual((0, 1L, 1L), (_store.Shaken, _store.MoraleVictims, _store.Walled));
         Assert.IsFalse(_store.HasWork);
 
         _store.Clear();
-        Assert.AreEqual((0L, 0L, 0d, 0f), (_store.MoraleVictims, _store.MoraleTicks, _store.MoraleTaken, _store.MaxMorale));
+        Assert.AreEqual((0L, 0L, 0d, 0f, 0L), (_store.MoraleVictims, _store.MoraleTicks, _store.MoraleTaken, _store.MaxMorale, _store.Walled));
     }
 
     [TestMethod]

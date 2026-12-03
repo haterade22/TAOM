@@ -40,13 +40,13 @@ public class ShippedHybridAndThrowerRolesTests
     }
 
     [TestMethod]
-    public void Resolve_EveryUnmarkedHybridArcher_WithNoCultureTier_HasReload4_ArmourPiercing008_AndMelee5()
+    public void Resolve_EveryUnmarkedHybridArcher_WithNoCultureTier_HasReload4_ArmourPiercing003_AndMelee10()
     {
         foreach (var profile in Unmarked(TroopRoleFunction.HybridArcher))
         {
             Assert.AreEqual(4f, profile.Traits.Marksman!.ReloadPercent, Delta);
-            Assert.AreEqual(0.08f, profile.Traits.ArmorPiercingShare, Delta);
-            Assert.AreEqual(5f, profile.Traits.Might!.MeleePercent, Delta);
+            Assert.AreEqual(0.03f, profile.Traits.ArmorPiercingShare, Delta);
+            Assert.AreEqual(10f, profile.Traits.Might!.MeleePercent, Delta);
             Assert.AreEqual(0f, profile.Traits.Might.MissilePercent, Delta, "the maintainer asked for melee offence only");
         }
     }
@@ -57,33 +57,33 @@ public class ShippedHybridAndThrowerRolesTests
         foreach (var profile in Unmarked(TroopRoleFunction.HybridArcher, unique: true))
         {
             Assert.AreEqual(4f * 1.75f, profile.Traits.Marksman!.ReloadPercent, Delta, "4 times the unique 1.75");
-            Assert.AreEqual(0.08f * 1.75f, profile.Traits.ArmorPiercingShare, Delta, "0.08 times 1.75");
-            Assert.AreEqual(5f * 1.75f, profile.Traits.Might!.MeleePercent, Delta, "5 times 1.75");
+            Assert.AreEqual(0.03f * 1.75f, profile.Traits.ArmorPiercingShare, Delta, "0.03 times 1.75");
+            Assert.AreEqual(10f * 1.75f, profile.Traits.Might!.MeleePercent, Delta, "10 times 1.75");
             Assert.AreEqual(0f, profile.Traits.Might.MissilePercent, Delta);
         }
     }
 
     [TestMethod]
-    public void Resolve_ALothlorienHybridArcher_UnderHisLegendaryTier_HasReload6_ArmourPiercing012_AndMelee7Point5()
+    public void Resolve_ALothlorienHybridArcher_UnderHisLegendaryTier_HasReload6_ArmourPiercing0045_AndMelee15()
     {
         var profile = Shipped().Resolve("lorien_gl_archer", "lothlorien", HumanRaceId);
 
         Assert.AreEqual(TroopRoleFunction.HybridArcher, profile.Function);
         Assert.AreEqual(TroopRoleTier.Legendary, profile.FunctionTier);
         Assert.AreEqual(6f, profile.Traits.Marksman!.ReloadPercent, Delta, "4 times 1.5");
-        Assert.AreEqual(0.12f, profile.Traits.ArmorPiercingShare, Delta, "0.08 times 1.5");
-        Assert.AreEqual(7.5f, profile.Traits.Might!.MeleePercent, Delta, "5 times 1.5");
+        Assert.AreEqual(0.045f, profile.Traits.ArmorPiercingShare, Delta, "0.03 times 1.5");
+        Assert.AreEqual(15f, profile.Traits.Might!.MeleePercent, Delta, "10 times 1.5");
     }
 
     [DataTestMethod]
-    [DataRow(TroopRoleFunction.Bowman, DisplayName = "the Archer keeps reload 8")]
-    [DataRow(TroopRoleFunction.Longbowman, DisplayName = "the Longbowman keeps reload 8")]
-    public void Resolve_EveryUnmarkedArcherOrLongbowman_KeepsReload8_ArmourPiercing005_AndNoMight(TroopRoleFunction function)
+    [DataRow(TroopRoleFunction.Bowman, 12f, 0.05f, DisplayName = "the Archer reloads faster")]
+    [DataRow(TroopRoleFunction.Longbowman, 4f, 0.12f, DisplayName = "the Marksman takes his time and pierces deeper")]
+    public void Resolve_EveryUnmarkedArcherOrLongbowman_HasHisOwnReloadAndPiercing_AndNoMight(TroopRoleFunction function, float reload, float piercing)
     {
         foreach (var profile in Unmarked(function))
         {
-            Assert.AreEqual(8f, profile.Traits.Marksman!.ReloadPercent, Delta);
-            Assert.AreEqual(0.05f, profile.Traits.ArmorPiercingShare, Delta);
+            Assert.AreEqual(reload, profile.Traits.Marksman!.ReloadPercent, Delta);
+            Assert.AreEqual(piercing, profile.Traits.ArmorPiercingShare, Delta);
             Assert.IsNull(profile.Traits.Might);
         }
     }
@@ -93,8 +93,8 @@ public class ShippedHybridAndThrowerRolesTests
     {
         foreach (var profile in Unmarked(TroopRoleFunction.Longbowman, unique: true))
         {
-            Assert.AreEqual(8f * 1.75f, profile.Traits.Marksman!.ReloadPercent, Delta, "8 times the unique 1.75");
-            Assert.AreEqual(0.05f * 1.75f, profile.Traits.ArmorPiercingShare, Delta);
+            Assert.AreEqual(4f * 1.75f, profile.Traits.Marksman!.ReloadPercent, Delta, "4 times the unique 1.75");
+            Assert.AreEqual(0.12f * 1.75f, profile.Traits.ArmorPiercingShare, Delta);
             Assert.IsNull(profile.Traits.Might);
         }
     }

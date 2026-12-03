@@ -57,6 +57,7 @@ internal sealed class TroopRolesModule : TaomFeatureModule
         registrator.Register<TroopRoleService>(Reuse.Singleton);
         registrator.Register<ITroopNameAdapter, TroopNameAdapter>(Reuse.Singleton);
         registrator.Register<TroopRoleDescriber>(Reuse.Singleton);
+        registrator.Register<TroopMarkBook>(Reuse.Singleton);
         registrator.Register<TroopRoleTelemetry>(Reuse.Singleton);
         registrator.Register<TroopRoleRuntime>(Reuse.Singleton);
         registrator.Register<CareerShareReader>(Reuse.Singleton);

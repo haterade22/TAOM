@@ -56,8 +56,9 @@ BOUNDS = {
     "mountWeakness": {"missilePercent": (0.0, 500.0)},
     "shieldBreak": {"damagePercent": (0.0, 200.0)},
     "missileWard": {"chance": (0.0, 0.75)},
-    # EffectLimits (#1690); the builder holds the step and the cap apart, so a cap may end under its step and no trait check is made here.
+    # EffectLimits (#1690, #1719); the builder holds the step and the cap apart, so a cap may end under its step and no trait check is made here.
     "bleed": {"step": (0.0, 5.0), "cap": (0.0, 15.0), "seconds": (1.0, 30.0)},
+    "puncture": {"step": (0.0, 5.0), "cap": (0.0, 15.0), "seconds": (1.0, 30.0)},
     "sunder": {"step": (0.0, 25.0), "cap": (0.0, 50.0), "seconds": (1.0, 30.0)},
     "stun": {"chance": (0.0, 0.25)},
 }
@@ -217,7 +218,7 @@ def combine(first: dict | None, first_factor: float, second: dict | None, second
         out["poison"] = {"damagePerSecond": _scaled(pa.get("damagePerSecond"), first_factor)
                          + _scaled(pb.get("damagePerSecond"), second_factor),
                          "seconds": max(float(pa.get("seconds", 0.0)), float(pb.get("seconds", 0.0)))}
-    for name in ("bleed", "sunder"):   # TraitMerge.StackOf (#1690)
+    for name in ("bleed", "puncture", "sunder"):   # TraitMerge.StackOf (#1690, #1719)
         if name in a or name in b:
             xa, xb = a.get(name) or {}, b.get(name) or {}
             out[name] = {"step": _scaled(xa.get("step"), first_factor) + _scaled(xb.get("step"), second_factor),

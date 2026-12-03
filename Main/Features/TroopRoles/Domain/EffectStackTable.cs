@@ -62,6 +62,14 @@ public sealed class EffectStackTable<TAgent>
         return version == Volatile.Read(ref _version[index]) ? value : 0f;
     }
 
+    /// <summary>The stack <paramref name="agent"/> has at <paramref name="now"/> and the seconds it still runs. Main thread.</summary>
+    public bool TryHeld(int index, TAgent? agent, float now, out float value, out float left)
+    {
+        value = Read(index, agent, now);
+        left = value > 0f ? _until[index] - now : 0f;
+        return value > 0f;
+    }
+
     /// <summary>The last stack written at this index, run out or not: its agent (null for none), its value and when it runs out. Main thread.</summary>
     public TAgent? Peek(int index, out float value, out float until)
     {

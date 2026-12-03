@@ -6,7 +6,7 @@
 The command line and the environment are the `grok` row of tools/review_bench_packets/providers.json,
 so the settings the benchmark measured are the settings that run. Grok has no OS sandbox on Windows:
 the guard is three read tools, deny rules, and a `git status` compare. The dispatch sends the prompt
-and the files the model reads to xAI: on the maintainer's word only (docs/reference/outside-models.md).
+and the files the model reads to xAI, under the maintainer's standing word and its limits (docs/reference/outside-models.md).
 
 Exit 0 a usable answer, 2 grok missing (installs nothing), 3 no usable answer, 4 the working tree changed.
 """

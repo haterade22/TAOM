@@ -120,7 +120,9 @@ def _missiles(side: FD.Side, setup: M.Setup, s: int, rules: M.Rules, duel: bool,
     if duel and pause and seconds is not None and not hand_to_hand(side):     # a man at blades shoots no more, and his time would count as a pause
         put(pause, seconds / side.get("shots") - mean_over_kinds(setup, s, lambda x: x.shot_strike.cycle))
     if side.get("mhits") >= MISSILES_ONLY * side.get("hits") > 0 and side.get("dmg") > 0:
-        put(distance, log_error(side, mean_over_kinds(setup, s, lambda x: at_regions(x.shot and x.shot[0]))))
+        flesh = mean_over_kinds(setup, s, lambda x: None if x.sunder else at_regions(x.shot and x.shot[0]))
+        if flesh:
+            put(distance, log_error(side, flesh))
 
 
 ROWS = (
@@ -136,7 +138,7 @@ ROWS = (
     ("throw_hit", None, "the same for thrown weapons"),
     ("missile_block", None, "of the missiles that would hit, those a shield in the hand stops"),
     ("bow_range", "log", "damage of a landed arrow over the arithmetic's at the range in use"),
-    ("crossbow_range", "log", "the same for bolts"),
+    ("crossbow_range", "log", "the same for bolts; no reading from troops that dent, which every crossbowman does since #1719"),
     ("throw_range", "log", "the same for thrown weapons"),
 )
 

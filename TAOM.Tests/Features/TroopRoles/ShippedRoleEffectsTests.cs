@@ -37,6 +37,9 @@ public class ShippedRoleEffectsTests
     /// <summary>The two troops of the race whose name is also a function's: the code may name no race, so they carry the race row's values as overrides.</summary>
     private static readonly string[] TroopsOfTheBerserkerRace = { "urukhai_berserker", "urukhai_nazg_hai" };
 
+    /// <summary>The three dwarven arbalests whose function is hybrid_archer and who carry the crossbowman's puncture and sunder as overrides.</summary>
+    private static readonly string[] IronpassArbalests = { "ironpass_arbalest", "ironpass_veteran_arbalest", "ironpass_sharpshooter" };
+
     private static TroopRoleResolver Shipped() => new TroopRoleResolver(Provider(), RaceManager(OrcRaces.Concat(new[] { ("cave_troll", 11), ("hill_troll", 12) }).ToArray()));
 
     [TestMethod]
@@ -58,18 +61,82 @@ public class ShippedRoleEffectsTests
     }
 
     [TestMethod]
-    public void ASpearman_LeavesASlightBleed_AndSoDoesAPikeman()
+    public void ASpearmanAndAPikeman_Puncture_AndCarryNoPlainBleed()
     {
         var shipped = Shipped();
 
-        foreach (var troopId in new[] { "mordor_orc_impaler", "urukhai_pikeman" })
-        {
-            var bleed = shipped.Resolve(troopId, NoCulture, HumanRaceId).Traits.Bleed!;
-            Assert.AreEqual((0.5f, 1f, 6f), (bleed.Step, bleed.Cap, bleed.Seconds), troopId + ": half of a berserker's step and a fifth of his cap");
-        }
+        var spearTraits = shipped.Resolve("mordor_orc_impaler", NoCulture, HumanRaceId).Traits;
+        Assert.IsNull(spearTraits.Bleed, "mordor_orc_impaler: spear moved from bleed to puncture");
+        Assert.AreEqual((0.5f, 1f, 6f), (spearTraits.Puncture!.Step, spearTraits.Puncture.Cap, spearTraits.Puncture.Seconds));
 
-        var isengard = shipped.Resolve("urukhai_pikeman", "isengard", HumanRaceId).Traits.Bleed!;
-        Assert.AreEqual((0.75f, 1.5f, 6f), (isengard.Step, isengard.Cap, isengard.Seconds), "Isengard names the pike legendary: times 1.5");
+        var pikeTraits = shipped.Resolve("urukhai_pikeman", NoCulture, HumanRaceId).Traits;
+        Assert.IsNull(pikeTraits.Bleed, "urukhai_pikeman: pike moved from bleed to puncture");
+        Assert.AreEqual((0.75f, 1.5f, 6f), (pikeTraits.Puncture!.Step, pikeTraits.Puncture.Cap, pikeTraits.Puncture.Seconds), "pike punctures harder than spear");
+
+        var mordor = shipped.Resolve("mordor_orc_impaler", "mordor", HumanRaceId).Traits.Puncture!;
+        Assert.AreEqual(0.65f, mordor.Step, Delta, "Mordor names the spear rare: times 1.3");
+        Assert.AreEqual(1.3f, mordor.Cap, Delta);
+        Assert.AreEqual(6f, mordor.Seconds, Delta);
+
+        var isengard = shipped.Resolve("urukhai_pikeman", "isengard", HumanRaceId).Traits.Puncture!;
+        Assert.AreEqual(1.125f, isengard.Step, Delta, "Isengard names the pike legendary: 0.75 times 1.5");
+        Assert.AreEqual(2.25f, isengard.Cap, Delta);
+        Assert.AreEqual(6f, isengard.Seconds, Delta);
+    }
+
+    [TestMethod]
+    public void ACrossbowman_PuncturesAndDents_AndTheThreeIronpassTroops_DoBothUnscaled()
+    {
+        var shipped = Shipped();
+
+        var plain = shipped.Resolve("urukhai_crossbowman", NoCulture, HumanRaceId).Traits;
+        Assert.AreEqual((0.5f, 1f, 6f), (plain.Puncture!.Step, plain.Puncture.Cap, plain.Puncture.Seconds));
+        Assert.AreEqual((4f, 12f, 8f), (plain.Sunder!.Step, plain.Sunder.Cap, plain.Sunder.Seconds));
+
+        var isengard = shipped.Resolve("urukhai_crossbowman", "isengard", HumanRaceId).Traits;
+        Assert.AreEqual(0.65f, isengard.Puncture!.Step, Delta, "Isengard names the crossbowman rare: times 1.3");
+        Assert.AreEqual(1.3f, isengard.Puncture.Cap, Delta);
+        Assert.AreEqual(5.2f, isengard.Sunder!.Step, Delta, "4 times 1.3");
+        Assert.AreEqual(15.6f, isengard.Sunder.Cap, Delta, "12 times 1.3");
+        Assert.AreEqual(8f, isengard.Sunder.Seconds, Delta);
+
+        var gondor = shipped.Resolve("gondor_tol_crossbowman", "gondor", HumanRaceId).Traits;
+        Assert.AreEqual(0.575f, gondor.Puncture!.Step, Delta, "Gondor names the crossbowman uncommon: times 1.15");
+        Assert.AreEqual(1.15f, gondor.Puncture.Cap, Delta);
+        Assert.AreEqual(4.6f, gondor.Sunder!.Step, Delta, "4 times 1.15");
+        Assert.AreEqual(13.8f, gondor.Sunder.Cap, Delta, "12 times 1.15");
+        Assert.AreEqual(8f, gondor.Sunder.Seconds, Delta);
+
+        foreach (var troopId in IronpassArbalests)
+            foreach (var culture in new[] { NoCulture, "erebor" })
+            {
+                var profile = shipped.Resolve(troopId, culture, HumanRaceId);
+                Assert.AreEqual(TroopRoleFunction.HybridArcher, profile.Function, troopId);
+                Assert.IsNull(profile.Traits.Bleed, troopId);
+                var sunder = profile.Traits.Sunder!;
+                Assert.AreEqual((4f, 12f, 8f), (sunder.Step, sunder.Cap, sunder.Seconds), troopId + " (" + culture + "): he shoots a crossbow, and the hybrid archer's row has no dent");
+                var puncture = profile.Traits.Puncture!;
+                Assert.AreEqual((0.5f, 1f, 6f), (puncture.Step, puncture.Cap, puncture.Seconds), troopId + " (" + culture + "): override is never scaled");
+            }
+    }
+
+    [TestMethod]
+    public void AMarksman_HasAWeakPuncture_ScaledByHisCulturesTier()
+    {
+        var shipped = Shipped();
+
+        var plain = shipped.Resolve("dale_longbowman", NoCulture, HumanRaceId).Traits.Puncture!;
+        Assert.AreEqual((0.25f, 0.5f, 6f), (plain.Step, plain.Cap, plain.Seconds));
+
+        var dale = shipped.Resolve("dale_longbowman", "sturgia", HumanRaceId).Traits.Puncture!;
+        Assert.AreEqual(0.375f, dale.Step, Delta, "Dale names longbowman legendary: 0.25 times 1.5");
+        Assert.AreEqual(0.75f, dale.Cap, Delta);
+        Assert.AreEqual(6f, dale.Seconds, Delta);
+
+        var gondor = shipped.Resolve("gondor_mt_sharpshooter", "gondor", HumanRaceId).Traits.Puncture!;
+        Assert.AreEqual(0.325f, gondor.Step, Delta, "Gondor names longbowman rare: 0.25 times 1.3");
+        Assert.AreEqual(0.65f, gondor.Cap, Delta);
+        Assert.AreEqual(6f, gondor.Seconds, Delta);
     }
 
     [TestMethod]
@@ -147,7 +214,7 @@ public class ShippedRoleEffectsTests
     {
         var shipped = Shipped();
         Assert.IsTrue(shipped.HasAnyEffect);
-        int berserkers = 0, shock = 0, archers = 0, spears = 0, harriers = 0;
+        int berserkers = 0, shock = 0, archers = 0, spears = 0, crossbowmen = 0, marksmen = 0, ironpass = 0, harriers = 0;
 
         foreach (var troopId in Provider().GetConfig().Troops.Keys.ToArray())
         {
@@ -156,11 +223,18 @@ public class ShippedRoleEffectsTests
             shock += profile.Function == TroopRoleFunction.Shock ? 1 : 0;
             var spear = profile.Function is TroopRoleFunction.Spear or TroopRoleFunction.Pike;
             spears += spear ? 1 : 0;
-            Assert.AreEqual(spear || profile.Function == TroopRoleFunction.Berserker, profile.Traits.Bleed != null, troopId + " bleed");
+            var crossbow = profile.Function == TroopRoleFunction.Crossbowman;
+            crossbowmen += crossbow ? 1 : 0;
+            var marksman = profile.Function == TroopRoleFunction.Longbowman;
+            marksmen += marksman ? 1 : 0;
+            var arbalest = IronpassArbalests.Contains(troopId);
+            ironpass += arbalest ? 1 : 0;
+            Assert.AreEqual(profile.Function == TroopRoleFunction.Berserker, profile.Traits.Bleed != null, troopId + " bleed");
+            Assert.AreEqual(spear || crossbow || arbalest || marksman, profile.Traits.Puncture != null, troopId + " puncture");
             var harrier = profile.Function is TroopRoleFunction.Skirmisher or TroopRoleFunction.MountedSkirmisher;
             harriers += harrier ? 1 : 0;
             Assert.AreEqual(spear || harrier, profile.Traits.Slow != null, troopId + " slow");
-            Assert.AreEqual(profile.Function == TroopRoleFunction.Shock, profile.Traits.Sunder != null, troopId + " sunder");
+            Assert.AreEqual(profile.Function == TroopRoleFunction.Shock || crossbow || arbalest, profile.Traits.Sunder != null, troopId + " sunder");
             Assert.AreEqual(profile.Function == TroopRoleFunction.Shock, profile.Traits.Stun != null, troopId + " stun");
             // A warg archer is a beast rider by his mount, and carries an archer's two rows himself.
             var shoots = Archers.Contains(profile.Function) || (profile.Function == TroopRoleFunction.BeastRider && profile.Traits.Marksman != null);
@@ -179,6 +253,6 @@ public class ShippedRoleEffectsTests
                 Assert.IsNull(demoralize, troopId + " demoralizes by his race alone");
         }
 
-        Assert.IsTrue(berserkers > 0 && shock > 0 && archers > 0 && spears > 0 && harriers > 0, "the data has troops of the roles");
+        Assert.IsTrue(berserkers > 0 && shock > 0 && archers > 0 && spears > 0 && crossbowmen > 0 && marksmen > 0 && ironpass == 3 && harriers > 0, "the data has troops of the roles");
     }
 }

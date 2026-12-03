@@ -13,5 +13,5 @@ public sealed class TroopRoleHitLogic : MissionLogic
 {
     public override void OnScoreHit(Agent affectedAgent, Agent affectorAgent, WeaponComponentData attackerWeapon, bool isBlocked, bool isSiegeEngineHit, in Blow blow,
         in AttackCollisionData collisionData, float damagedHp, float hitDistance, float shotDifficulty) =>
-        TroopRoleHooks.NoteScoreHit(affectedAgent, affectorAgent, isBlocked, isSiegeEngineHit, in collisionData, damagedHp);
+        TroopRoleHooks.NoteScoreHit(affectedAgent, affectorAgent, isBlocked, isSiegeEngineHit, in collisionData, damagedHp, blow.DamageType);
 }

@@ -111,7 +111,7 @@ internal static class CareerConfigReader
             var value = property.GetValue(set);
             if (value == null)
                 continue;
-            if (!(value is StackRow) || property.Name == nameof(TraitSet.Slow))
+            if (!(value is StackRow) || property.Name == nameof(TraitSet.Slow) || property.Name == nameof(TraitSet.Puncture))
             {
                 skip(Section + "." + ThemesMember, member, "'" + property.Name + "' is not an effect of a career: only bleed, sunder, suppress and demoralize");
                 return null;

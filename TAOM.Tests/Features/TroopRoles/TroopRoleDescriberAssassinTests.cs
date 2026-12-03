@@ -148,9 +148,9 @@ public class TroopRoleDescriberAssassinTests
         Assert.AreEqual("Assassin, Unique role", describer.TierMarker(ranger)!.ToString());
         Assert.AreEqual(UniqueColor, describer.MarkerColor(ranger), "a unique function is drawn red, not the assassin's orange");
         var lines = describer.TraitLines(ranger).Select(l => l.ToString()).ToList();
-        CollectionAssert.Contains(lines, "Might: +35% melee damage", "the hybrid archer's 5 and the mark's 15, times the unique 1.75 (30 at Gondor's legendary 1.5): " + string.Join(" | ", lines));
+        CollectionAssert.Contains(lines, "Might: +44% melee damage", "the hybrid archer's 10 and the mark's 15, times the unique 1.75, is 43.75 shown whole: " + string.Join(" | ", lines));
         CollectionAssert.Contains(lines, "Might: +26% missile damage", "the mark's 15 times 1.75 is 26.25, shown whole");
-        CollectionAssert.Contains(lines, "Armour piercing: ignores 40% of the armour of the man hit", "the hybrid archer's 0.08 and the mark's 0.15, both times 1.75, is 40.25 shown whole");
+        CollectionAssert.Contains(lines, "Armour piercing: ignores 32% of the armour of the man hit", "the hybrid archer's 0.03 and the mark's 0.15, both times 1.75, is 31.5 shown whole (the even neighbour)");
         CollectionAssert.Contains(lines, "Quick hands: reloads 24% faster", "the hybrid archer's 4 and the mark's 10, both times 1.75, is 24.5 shown whole (the even neighbour)");
     }
 

@@ -39,6 +39,9 @@ internal sealed class SlowStacks<TAgent>
     /// <summary>The percent of its speed this mount has lost now; zero for nearly every one. Any thread: one flag, then a lock-free read.</summary>
     public float Read(int index, TAgent? mount, float now) => _any ? _stacks.Read(index, mount, now) : 0f;
 
+    /// <summary>The percent this mount has lost now and the seconds that still runs. Main thread.</summary>
+    public bool TryHeld(int index, TAgent? mount, float now, out float percent, out float left) => _stacks.TryHeld(index, mount, now, out percent, out left);
+
     public void Add(TAgent mount, int index, StackTrait trait, float now)
     {
         if (_stacks.Add(index, mount, trait.Step, trait.Cap, trait.Seconds, now))

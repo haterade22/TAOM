@@ -85,11 +85,14 @@ public sealed class TroopRoleTelemetry
         MountWeak,
         ShieldBreaks,
         Sundered,
+        SunderBolts,
         StunRolls,
         StunsWon,
         Stuns,
         SuppressArrows,
         SuppressShields,
+        Punctures,
+        PunctureBolts,
         CareerHits,
         Last = CareerHits,
     }
@@ -194,12 +197,23 @@ public sealed class TroopRoleTelemetry
     /// <summary>A blow met less armour because its victim was dented (#1690).</summary>
     public void CountSundered() => Count(Counter.Sundered);
 
+    /// <summary>A missile with a dent went into the effect inbox (#1690). The main thread may still refuse the victim.</summary>
+    public void CountSunderBolt() => Count(Counter.SunderBolts);
+
     /// <summary>A missile of a suppressing role went into the effect inbox (#1690), from a man's body or from his shield. The main thread may still refuse him.</summary>
     public void CountSuppressed(bool onShield)
     {
         Count(Counter.SuppressArrows);
         if (onShield)
             Count(Counter.SuppressShields);
+    }
+
+    /// <summary>A hit with a puncture went into the effect inbox (#1690), melee or missile. The main thread may still refuse the victim.</summary>
+    public void CountPuncture(bool missile)
+    {
+        Count(Counter.Punctures);
+        if (missile)
+            Count(Counter.PunctureBolts);
     }
 
     /// <summary>A hit that a career's share adds to went into the effect inbox (#1690 slice 5): the hero's own or a soldier's of his party. Counts hits the inbox took, as <see cref="CountSuppressed"/> does.</summary>
@@ -389,11 +403,14 @@ public sealed class TroopRoleTelemetry
             Pierced = Read(Counter.Pierced),
             ShieldBreaks = Read(Counter.ShieldBreaks),
             Sundered = Read(Counter.Sundered),
+            SunderBolts = Read(Counter.SunderBolts),
             StunRolls = Read(Counter.StunRolls),
             StunsWon = Read(Counter.StunsWon),
             Stuns = Read(Counter.Stuns),
             SuppressArrows = Read(Counter.SuppressArrows),
             SuppressShields = Read(Counter.SuppressShields),
+            Punctures = Read(Counter.Punctures),
+            PunctureBolts = Read(Counter.PunctureBolts),
             CareerHits = Read(Counter.CareerHits),
             EffectSlowestMs = Interlocked.Read(ref _effectSlowestTicks) * 1000.0 / Stopwatch.Frequency,
             EffectTotalMs = Interlocked.Read(ref _effectTotalTicks) * 1000.0 / Stopwatch.Frequency,

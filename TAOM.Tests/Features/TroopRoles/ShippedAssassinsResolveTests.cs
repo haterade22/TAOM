@@ -113,9 +113,9 @@ public class ShippedAssassinsResolveTests
         Assert.AreEqual(TroopRoleFunction.HybridArcher, profile.Function);
         Assert.AreEqual(TroopRoleTier.Unique, profile.FunctionTier, "a unique troop since 2026-12-03 (#1716); Gondor's legendary was the tier before");
         Assert.AreEqual(TroopRoleTier.Unique, profile.AssassinTier);
-        Assert.AreEqual(35f, traits.Might!.MeleePercent, Delta, "the hybrid archer's 5 and the mark's 15, both times the unique 1.75 (30 at 1.5)");
+        Assert.AreEqual(43.75f, traits.Might!.MeleePercent, Delta, "the hybrid archer's 10 and the mark's 15, both times the unique 1.75 (37.5 at 1.5)");
         Assert.AreEqual(26.25f, traits.Might.MissilePercent, Delta, "the mark's 15 times 1.75; the hybrid archer row has no missile might (22.5 at 1.5)");
-        Assert.AreEqual(0.4025f, traits.ArmorPiercingShare, Delta, "the hybrid archer's 0.08 and the mark's 0.15, both times 1.75 (0.345 at 1.5)");
+        Assert.AreEqual(0.315f, traits.ArmorPiercingShare, Delta, "the hybrid archer's 0.03 and the mark's 0.15, both times 1.75 (0.27 at 1.5)");
         Assert.AreEqual(24.5f, traits.Marksman!.ReloadPercent, Delta, "the hybrid archer's 4 and the mark's 10, both times 1.75 (21 at 1.5)");
         Assert.IsNull(traits.Charge);
         Assert.AreEqual(1.15f, traits.Stamina!.Pool, Delta, "his light weight row, unscaled");

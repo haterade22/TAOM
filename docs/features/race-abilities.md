@@ -2,6 +2,13 @@
 
 ## Overview
 
+**Off by default since 2026-12-03.** [Troop roles](troop-roles.md) and their [effects](role-effects.md) do this work now: a soldier's strengths follow from his role and his
+kingdom's tiers, the troop page names them, and no behaviour tree runs for each man. With both on, a soldier has two sets of strengths, one of them hidden, and the morale that an
+ability gives back undoes suppressing fire and dread. The option `Enable Race Abilities` switches the old abilities on for a comparison. It has a new name in the settings file
+(`RaceAbilitiesEnabled`), so a saved "on" of an older version does not count. What stays of them comes back as moments of a whole company (Charge, Stand, Bloodlust; see "Not yet").
+Hero auras and hero abilities use the same hooks (`RaceAbilityHooks`) and do not read this option. The trees of creatures (wargs, trolls, spiders, elephants, rams) and the dwarves' head
+butt and drop kick are other features and stay: they move and strike, and no role trait does that.
+
 AI soldiers fight with a battle ability for their race, or for men their culture, on a cooldown: a behaviour tree
 on each soldier waits for his moment, fires the ability for a few seconds, and kin standing near him whose ability
 is ready fire with him. Berserkers go berserk when hurt in melee, Uruk-hai fall into bloodlust on a kill, dwarves
@@ -309,7 +316,7 @@ Rally radii run 6 to 12 m. The initiator and every third joiner shout.
 
 ### MCM: `Battle Tactics/Race Abilities`
 
-`Enable Race Abilities` (switching on takes effect from the next battle; switching off stops new abilities at once
+`Enable Race Abilities` (off by default since 2026-12-03; switching on takes effect from the next battle; switching off stops new abilities at once
 and lets running ones finish), `War Cries`, `Show Ability Messages` (one line when five or more soldiers on one side
 fire the same ability within two seconds; "your side" counts an allied lord's troops too; never shown in Fords of War, where an ability fires every few seconds, `RaceAbilityTicker.cs`), `Race Ability Debug Log`
 (off: see below), `Ability Glow and Sparks` (off by default: the outlines and sparks above, drawn on this client only, so co-op
@@ -428,8 +435,8 @@ All under `TAOM.Tests/Features/RaceAbilities/`:
 
 ## How to verify in game
 
-Run `/armory-audit` first if the session banner reports Armory drift. Turn on `Race Ability Debug Log`, then
-Custom Battle:
+Run `/armory-audit` first if the session banner reports Armory drift. Turn on `Enable Race Abilities` (off by
+default) and `Race Ability Debug Log`, then Custom Battle:
 
 1. Isengard (pick `urukhai_berserker` or `urukhai_nazg_hai` for berserkers, plus Uruk-hai) against Erebor. Watch for
    blocks broken by berserkers and held by bracing dwarves, and a dwarf line bracing together. `crush forced` and
@@ -491,6 +498,8 @@ cry and the sparks still play.
 
 ## Not yet
 
+- **Moments of a company** (decision d-20261203155205-e952 of the ledger) replace the abilities: polled twice a second over the formations, shown on the company, never a stat change for each man.
+  The code of the trees is deleted when Stand and Charge are in and were seen in play.
 - **Custom war-cry audio, a lasting aura (embers for the whole window), a player "Unleash" order.** The aura was
   left out of the glow: an effect pinned to a bone needs its own handle, may need re-attaching after an equipment
   rebuild, and needs its bones checked on every race's skeleton.
@@ -500,6 +509,7 @@ cry and the sparks still play.
 
 ## Changelog
 
+- 2026-12-03: off by default, under the new settings name `RaceAbilitiesEnabled`. The maintainer asked whether the role system replaces the trees of races and cultures; it does.
 Dated, feature-sliced history (newest first). The commit bodies, which `/release` gathers into `CHANGELOG.md`, are
 the chronological log of record.
 

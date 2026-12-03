@@ -226,6 +226,12 @@ public sealed class TroopRoleSnapshot
     /// <summary>The strongest bleed, in health a second.</summary>
     public float BleedMax { get; set; }
 
+    /// <summary>Hits with a puncture that the inbox took, melee and missile, before the main thread refused any.</summary>
+    public long Punctures { get; set; }
+
+    /// <summary>Those of them that were missiles.</summary>
+    public long PunctureBolts { get; set; }
+
     /// <summary>Men whose armour was dented, counted as the bleeds are.</summary>
     public long SunderVictims { get; set; }
 
@@ -234,6 +240,9 @@ public sealed class TroopRoleSnapshot
 
     /// <summary>Armour questions answered with less, because the victim was dented.</summary>
     public long Sundered { get; set; }
+
+    /// <summary>Missiles that left a dent in the effect inbox, before the main thread refused any.</summary>
+    public long SunderBolts { get; set; }
 
     /// <summary>Rolls drawn for a stun.</summary>
     public long StunRolls { get; set; }
@@ -270,6 +279,9 @@ public sealed class TroopRoleSnapshot
 
     /// <summary>Those of them that a shield stopped.</summary>
     public long SuppressShields { get; set; }
+
+    /// <summary>Suppressing missiles shut out by a shield wall.</summary>
+    public long MoraleWalled { get; set; }
 
     /// <summary>Heroes a career led in this mission (#1690 slice 5): the player, another co-op player, or a former main hero.</summary>
     public long CareerHeroes { get; set; }

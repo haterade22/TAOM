@@ -23,10 +23,15 @@ namespace TAOM.Features.TroopRoles.UI;
 /// private <c>_character</c> field (pinned in <c>ReflectionSiteBindingTests</c>), read once at construction. The hover is a lazy
 /// <see cref="BasicTooltipViewModel"/>: the role name, the tier lines and the trait lines are built at hover, never per card. With the switch off, or for
 /// a troop with no role, no code shows and the engine's type icon stays. A throw hides the codes and leaves the type icon.
+/// The effect marks of the troop (#1722) stand at the lower left of the card: at most <see cref="MaxMarks"/>, built once here from the keys of <see cref="TroopRoleDescriber.Marks"/> (no text is made
+/// for a card), with the one hover of the role code over the row. The row's holder has a fixed width from the mixin, as the code holders do.
 /// </summary>
 [ViewModelMixin]
 internal sealed class EncyclopediaUnitRoleCodeMixin : BaseViewModelMixin<EncyclopediaUnitVM>
 {
+    /// <summary>The 174 units of a card hold four marks of 24 beside the special-resource badge at the lower right.</summary>
+    internal const int MaxMarks = 4;
+
     private static readonly FieldInfo CharacterField = AccessTools.Field(typeof(EncyclopediaUnitVM), "_character");
 
     private TroopRoleDescriber? _describer;
@@ -36,6 +41,7 @@ internal sealed class EncyclopediaUnitRoleCodeMixin : BaseViewModelMixin<Encyclo
     {
         RoleCodeHint = new BasicTooltipViewModel(BuildTooltip);
         ShowTypeIcon = true;
+        RoleMarks = new MBBindingList<TroopMarkVM>();
         RoleCode = "";
         AssassinCode = "";
         RoleCodeColor = TroopRoleDescriber.TierColor(TroopRoleTier.None);
@@ -57,6 +63,11 @@ internal sealed class EncyclopediaUnitRoleCodeMixin : BaseViewModelMixin<Encyclo
             RoleCodeColor = describer.RoleCodeColor(troop);
             HasRoleCode = true;
             ShowTypeIcon = false;
+            foreach (var effect in describer.Marks(troop).Select(pair => pair.Key).Take(MaxMarks))
+                RoleMarks.Add(new TroopMarkVM(TroopMarkLook.IconOf(effect), null));
+            HasRoleMarks = RoleMarks.Count > 0;
+            RoleMarksWidth = MarksWidth(RoleMarks.Count, WideMark);
+            RoleMarksSmallWidth = MarksWidth(RoleMarks.Count, SmallMark);
             var mark = describer.AssassinCode(troop);
             if (mark != null)
             {
@@ -72,6 +83,8 @@ internal sealed class EncyclopediaUnitRoleCodeMixin : BaseViewModelMixin<Encyclo
             _troop = null;
             HasRoleCode = false;
             HasAssassinCode = false;
+            HasRoleMarks = false;
+            RoleMarks.Clear();
             ShowTypeIcon = true;
         }
     }
@@ -81,6 +94,21 @@ internal sealed class EncyclopediaUnitRoleCodeMixin : BaseViewModelMixin<Encyclo
 
     [DataSourceProperty]
     public bool HasAssassinCode { get; private set; }
+
+    [DataSourceProperty]
+    public bool HasRoleMarks { get; private set; }
+
+    /// <summary>The effect marks of the troop, picture ids only; they share the role code's hover.</summary>
+    [DataSourceProperty]
+    public MBBindingList<TroopMarkVM> RoleMarks { get; }
+
+    /// <summary>The holder's width for marks of 24 units (the 174 x 110 card): a hint widget inside a cover-children parent would stretch it (GauntletStretchInCoverRatchetTests).</summary>
+    [DataSourceProperty]
+    public float RoleMarksWidth { get; private set; }
+
+    /// <summary>The holder's width for marks of 18 units (the 110 x 80 card of the tree node item).</summary>
+    [DataSourceProperty]
+    public float RoleMarksSmallWidth { get; private set; }
 
     /// <summary>True when the card has no role code, so the engine's type icon stays.</summary>
     [DataSourceProperty]
@@ -108,6 +136,12 @@ internal sealed class EncyclopediaUnitRoleCodeMixin : BaseViewModelMixin<Encyclo
     /// <summary>The full role name, the assassin line of a marked troop, then the tier lines and the trait lines of the troop page's hover.</summary>
     [DataSourceProperty]
     public BasicTooltipViewModel RoleCodeHint { get; }
+
+    internal const float WideMark = 24f;
+    internal const float SmallMark = 18f;
+
+    /// <summary>A mark and the 2 units after it, for each mark.</summary>
+    internal static float MarksWidth(int count, float size) => count * (size + 2f);
 
     /// <summary>About 11 px a capital at font size 16, and 2 over: the codes are two or three capitals.</summary>
     internal static float WidthOf(string code) => code.Length * 11f + 2f;

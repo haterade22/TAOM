@@ -119,6 +119,35 @@ public class CareerEffectRulesTests
     }
 
     [TestMethod]
+    public void Add_PunctureAndWoundsShare_SumsPunctureWithShareBleed_AndKeepsShareOnBleed()
+    {
+        var own = new TroopTraits { Puncture = new StackTrait(0.5f, 1f, 6f) };
+        var share = new TroopTraits { Bleed = new StackTrait(0.2f, 1f, 8f) };
+
+        var sum = CareerEffectRules.Add(own, share);
+
+        Assert.AreEqual((0.7f, 2f, 8f), (sum.Puncture!.Step, sum.Puncture.Cap, sum.Puncture.Seconds));
+        Assert.AreSame(share.Bleed, sum.Bleed, "an edge still leaves the wounds share alone");
+    }
+
+    [TestMethod]
+    public void Add_WithoutOwnPuncture_LeavesNoPuncture_EvenWithWoundsShare()
+    {
+        var own = new TroopTraits { Sunder = new StackTrait(5f, 25f, 8f) };
+        var share = new TroopTraits { Bleed = new StackTrait(0.2f, 1f, 6f) };
+
+        var sum = CareerEffectRules.Add(own, share);
+
+        Assert.IsNull(sum.Puncture);
+        Assert.AreSame(share.Bleed, sum.Bleed);
+
+        var ownPunctureOnly = new TroopTraits { Puncture = new StackTrait(4.9f, 14.9f, 6f) };
+        var capped = CareerEffectRules.Add(ownPunctureOnly, new TroopTraits { Bleed = new StackTrait(1f, 1f, 6f) });
+        Assert.AreEqual(EffectLimits.BleedStepMax, capped.Puncture!.Step, Delta);
+        Assert.AreEqual(EffectLimits.BleedCapMax, capped.Puncture.Cap, Delta);
+    }
+
+    [TestMethod]
     public void Add_CarriesEveryStackEffectOfTheTraits()
     {
         var names = typeof(TroopTraits).GetProperties().Where(p => p.PropertyType == typeof(StackTrait)).Select(p => p.Name).ToList();
@@ -128,8 +157,12 @@ public class CareerEffectRulesTests
             var other = name == "Bleed" ? "Sunder" : "Bleed";
             var property = typeof(TroopTraits).GetProperty(name)!;
 
-            Assert.IsNotNull(property.GetValue(CareerEffectRules.Add(With(other), With(name))),
-                name + " set on the share only must reach the sum: a new stack effect of TroopTraits goes into CareerEffectRules.Add");
+            if (name == nameof(TroopTraits.Puncture))
+                Assert.IsNull(property.GetValue(CareerEffectRules.Add(With(other), With(name))),
+                    "puncture is refused in a career row: only a soldier with own puncture carries Puncture in the sum");
+            else
+                Assert.IsNotNull(property.GetValue(CareerEffectRules.Add(With(other), With(name))),
+                    name + " set on the share only must reach the sum: a new stack effect of TroopTraits goes into CareerEffectRules.Add");
             Assert.IsNotNull(property.GetValue(CareerEffectRules.Add(With(name), With(other))),
                 name + " set on the own traits only must reach the sum: a new stack effect of TroopTraits goes into CareerEffectRules.Add and into HasMeleeEffect or the short cut");
         }

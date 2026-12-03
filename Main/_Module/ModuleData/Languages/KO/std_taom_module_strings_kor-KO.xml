@@ -9137,7 +9137,7 @@
     <string id="taom_mcm_DreadAuraAffectsPlayerTroops_hint" text="When off, your team is immune and dread only touches the AI. Left on, an enemy wraith weakens your soldiers so they rout sooner in combat, and routed troops are LOST from your party. Your own character is always immune either way: the engine gives player-controlled agents no morale component at all." />
     <string id="taom_mcm_group_race_abilities" text="Race Abilities" />
     <string id="taom_mcm_EnableRaceAbilities" text="Enable Race Abilities" />
-    <string id="taom_mcm_EnableRaceAbilities_hint" text="AI soldiers fight with a battle ability for their race (or, for men, their culture) on a cooldown, fired when the moment comes and joined by nearby kin: berserkers go berserk when hurt in melee, Uruk-hai fall into bloodlust on a kill, dwarves stand fast against a charge or a crowd, elves quicken, orcs swarm, Rohan's riders spur on, Gondor closes ranks, and more. Your own character never fires one. Switching it on takes effect from the next battle; switching it off stops new abilities at once and lets running ones finish. Numbers live in race_abilities.json; the console command taom.print_race_abilities shows what each ability has done in the battle on screen." />
+    <string id="taom_mcm_EnableRaceAbilities_hint" text="AI soldiers fight with a battle ability for their race (or, for men, their culture) on a cooldown, fired when the moment comes and joined by nearby kin: berserkers go berserk when hurt in melee, Uruk-hai fall into bloodlust on a kill, dwarves stand fast against a charge or a crowd, elves quicken, orcs swarm, Rohan's riders spur on, Gondor closes ranks, and more. Your own character never fires one. Switching it on takes effect from the next battle; switching it off stops new abilities at once and lets running ones finish. Numbers live in race_abilities.json; the console command taom.print_race_abilities shows what each ability has done in the battle on screen. This setting was renamed when its default changed to off, so a value you saved earlier was reset: the effects of the troop roles do most of this work now. Switch it on here if you want both." />
     <string id="taom_mcm_RaceAbilityWarCries" text="War Cries" />
     <string id="taom_mcm_RaceAbilityWarCries_hint" text="The soldier who fires an ability, and a few of the kin who join him, shout in their own voice." />
     <string id="taom_mcm_RaceAbilityMessages" text="Show Ability Messages" />
@@ -10520,14 +10520,26 @@
     <string id="taom_siege_rations" text="Siege rations" />
     <string id="taom_siege_forage" text="Siege foraging" />
     <string id="taom_troop_roles_mcm_effects" text="Enable Role Effects" />
-    <string id="taom_troop_roles_mcm_effects_hint" text="Some troops leave an effect on the men they hit. Berserkers make them bleed, spearmen and pikemen a little, and shock infantry dent their armour for every attacker. Archers and crossbowmen drain the morale of the men they shoot, and orcs, goblins and Uruks do so with their melee blows. Spearmen, pikemen and skirmishers slow the mount of a rider they hit. Each hit adds to the effect up to a limit, and it ends a few seconds after the last hit. A shock infantryman with a mace can also knock a man down. Your career adds an effect to your own hits and a smaller one to those of your party's soldiers. You never bleed, your armour is never dented and your mount is never slowed. Takes effect in the next battle." />
+    <string id="taom_troop_roles_mcm_effects_hint" text="Some troops leave an effect on the men they hit. Berserkers make them bleed, the points of spears, pikes, crossbow bolts and marksmen's arrows puncture them, and shock infantry and crossbowmen dent their armour for every attacker. Archers and crossbowmen drain the morale of the men they shoot, but not of men with shields in a shield wall, and orcs, goblins and Uruks drain it with their melee blows. Spearmen, pikemen and skirmishers slow the mount of a rider they hit. Each hit adds to the effect up to a limit, and it ends a few seconds after the last hit. A shock infantryman with a mace can also knock a man down. Your career adds an effect to your own hits and a smaller one to those of your party's soldiers. Enemies do the same to you: you bleed, your armour is dented and your mount is slowed, and your screen shows each effect while it lasts. Only your morale is safe. Poisoned arrows belong to the troop roles and act with this option off too. Takes effect in the next battle." />
     <string id="taom_troop_trait_bleed" text="Bleeding wounds: each melee hit costs the man {STEP} health a second for {SECONDS} s, and more hits raise it to {CAP} a second" />
-    <string id="taom_troop_trait_sunder" text="Dents armour: each melee hit takes {STEP}% of the man's armour for {SECONDS} s, and more hits raise it to {CAP}%. Every attacker gains by it" />
+    <string id="taom_troop_trait_sunder" text="Dents armour: each melee or missile hit takes {STEP}% of the man's armour for {SECONDS} s, and more hits raise it to {CAP}%. Every attacker gains by it" />
     <string id="taom_troop_trait_stun" text="Stun: a {PERCENT}% chance that a hard hit with a mace or a hammer knocks a man down" />
-    <string id="taom_troop_trait_suppress" text="Suppressing fire: each missile that hits a man or his shield costs him up to {STEP} morale a second for {SECONDS} s, and more hits raise it to {CAP} a second. Seasoned men lose less" />
+    <string id="taom_troop_trait_suppress" text="Suppressing fire: each missile that hits a man or his shield costs him up to {STEP} morale a second for {SECONDS} s, and more hits raise it to {CAP} a second. Seasoned men lose less. A shield wall shuts it out" />
     <string id="taom_troop_trait_demoralize" text="Demoralises: each melee hit costs the man up to {STEP} morale a second for {SECONDS} s, and more hits raise it to {CAP} a second. Seasoned men lose less" />
     <string id="taom_career_battle_hero" text="Your career adds to your own hits:" />
     <string id="taom_career_battle_troops" text="Your career adds to the hits of your party's soldiers:" />
+    <string id="taom_effect_bar_name_bleed" text="Bleeding" />
+    <string id="taom_effect_bar_name_poison" text="Poisoned" />
+    <string id="taom_effect_bar_name_sunder" text="Armour dented" />
+    <string id="taom_effect_bar_name_slow" text="Mount slowed" />
+    <string id="taom_effect_bar_strength_dps" text="{VALUE} health a second" />
+    <string id="taom_effect_bar_strength_sunder" text="{VALUE}% less armour" />
+    <string id="taom_effect_bar_strength_slow" text="{VALUE}% slower" />
+    <string id="taom_effect_bar_seconds" text="{SECONDS} s" />
+    <string id="taom_effect_bar_msg_bleed" text="You are bleeding" />
+    <string id="taom_effect_bar_msg_poison" text="You are poisoned" />
+    <string id="taom_effect_bar_msg_sunder" text="Your armour is dented" />
+    <string id="taom_effect_bar_msg_slow" text="Your mount is slowed" />
     <string id="taom_troop_trait_shield_wall" text="Shield wall: {PERCENT}% less damage from missiles while his formation is in the shield wall" />
     <string id="taom_troop_trait_slow" text="Slows mounts: each hit that wounds a rider or his mount takes {STEP}% of the mount's speed for {SECONDS} s, up to {CAP}% in all. It shows when riders pass through or ride away" />
     <string id="taom_faction_anduin_vale_bonus_2" text="+50% walls against AI armies, the people eat 50% less in a siege, homeland only (Last Stronghold)" />
@@ -10596,6 +10608,7 @@
     <string id="taom_feat_garr_ls_desc" text="Forts in the homeland gain 50% more from their walls in simulated assaults, and their people eat 50% less in a siege." />
     <string id="taom_mcm_crash_MotionMatrixFix" text="Dynamic Shadow Motion Fix" />
     <string id="taom_mcm_crash_MotionMatrixFix_hint" text="With dynamic shadows on (Shadow Type Static and Dynamic), soldiers can smear for a moment when they come back into the picture after leaving it: a shadow drawn while a soldier is outside the picture makes the engine trust an old position for one frame. When on, TAOM rewrites 39 bytes of the engine at launch so that only a view that also stores the position marks a soldier as drawn. It writes only where the exact engine bytes are found exactly once, and nothing where that code differs or another module already changed it. Takes effect at the next launch. Default OFF." />
+    <string id="taom_troop_trait_puncture" text="Puncture: each wound by a point, a thrust, an arrow or a bolt, costs the man {STEP} health a second for {SECONDS} s, and more raise it to {CAP} a second" />
   </strings>
 
 </base>

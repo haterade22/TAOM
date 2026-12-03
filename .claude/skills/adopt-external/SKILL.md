@@ -28,5 +28,5 @@ See **[external-repo-adoption.md § The cycle](../../../docs/ai-includes/externa
 ## Pair with
 
 - `/security-scan` — runs at the end of the implement phase.
-- `/deep-review` on C# changes; `/review-gemini` only on the maintainer's word.
+- `/deep-review` on C# changes; `/review-gemini` under the maintainer's standing word (`docs/reference/outside-models.md`).
 - `external-skill-ports.md`, `evidence-over-claims.md`, `simplicity-criterion.md` — the rules this cycle leans on.
