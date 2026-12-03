@@ -94,7 +94,7 @@ public class EnlistmentSessionResetTests
 
         return new EnlistmentWaitMenuPresenter(store, Substitute.For<ICommanderLordAdapter>(),
             Substitute.For<IEnlistmentDialogGateService>(), Substitute.For<IEnlistmentService>(),
-            inquiry, coop, actions, Substitute.For<IGameMenuAdapter>(),
+            inquiry, coop, Substitute.For<TAOM.Features.CoopInterop.IDedicatedServerProvider>(), actions, Substitute.For<IGameMenuAdapter>(),
             Substitute.For<IServiceStatusService>(), Substitute.For<IServiceStatusTextWriter>(), settings, Substitute.For<IModLogger>());
     }
 

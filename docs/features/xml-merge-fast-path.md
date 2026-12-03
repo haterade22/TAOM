@@ -140,6 +140,12 @@ entry here, with a `BindingVerification` test that walks the patch target throug
     `InnerText` are identical; only a reader of `FirstChild.Value` would differ, and the harness's text comparison
     cannot see it either. The same scan found no element mixing text and children (87 files did not parse in Python's
     ElementTree and were not inspected).
+- **Warm-up at the main menu (#1696).** `lords.xslt` is compiled and run one time on a small made-up document, on a
+  background thread below normal priority, when the main menu opens (never on a dedicated server). The document has one
+  element for each template match, so the first campaign load does not pay for the compile and the first run of the
+  templates. Measured outside the game on 2026-12-02, three pairs, .NET Framework: first real run 1,273 to 1,400 ms
+  without and 71 to 96 ms with the warm-up, with a result of the same length. A load that asks for the stylesheet during
+  the warm-up waits for its end, which is at most the time of a cold first run.
 - **XSLT cache.** A stylesheet pulled in by `xsl:include` or `xsl:import`, or a rewrite that keeps both the length
   and the last-write time, is not re-validated: the cache keys on the main stylesheet's path, last-write time (UTC) and
   length alone, so a changed included file is picked up only by a restart. None of the 23 installed ModuleData
@@ -184,6 +190,8 @@ included.
 | First fast-path exception per exception type | WARNING | `[XmlMerge] fast path failed on type={type}: {ExceptionType}: {message}; this merge re-runs the engine's own code` |
 | Every fast-path exception (each fallback, after the WARNING when there is one) | DEBUG | `[XmlMerge] fast path failure detail on type={type}: {exception text}` |
 | Fast path turned off for the session | WARNING | `[XmlMerge] fast path disabled for this session: it threw {ExceptionType} on type={type} where the engine's own merge succeeded` |
+| Warm-up failed, once for each file | WARNING | `[XmlMerge] xslt warmup failed for {file}: {ExceptionType}: {message}`; the load compiles the stylesheet itself |
+| Warm-up stopped before its end | INFO | `[XmlMerge] xslt warmup cancelled for {file}` |
 | Every game init | INFO | `[XmlMerge] summary game={gameType} merges={n} fast={f} vanilla={v} files={files} ms={ms} max_ms={max} max_type={type} xslt_compiles={c} xslt_cache_hits={h} fast_path={state}` |
 
 Fields:

@@ -46,7 +46,7 @@ public class CultureConversionBehavior : CampaignBehaviorBase
     public override void RegisterEvents()
     {
         CampaignEvents.OnSettlementOwnerChangedEvent.AddNonSerializedListener(this, OnSettlementOwnerChanged);
-        CampaignEvents.DailyTickEvent.AddNonSerializedListener(this, OnDailyTick);
+        CampaignEvents.HourlyTickEvent.AddNonSerializedListener(this, OnHourlyTick);
         CampaignEvents.OnGameLoadedEvent.AddNonSerializedListener(this, OnGameLoaded);
         CampaignEvents.OnSessionLaunchedEvent.AddNonSerializedListener(this, OnSessionLaunched);
         CampaignEvents.OnNewGameCreatedEvent.AddNonSerializedListener(this, OnNewGameCreated);
@@ -88,9 +88,9 @@ public class CultureConversionBehavior : CampaignBehaviorBase
         _service.OnSettlementConquered(settlement.StringId, CampaignTime.Now.ToDays);
     }
 
-    // CO-OP: host-only. BannerlordCoop does NOT suppress the client's global DailyTickEvent (only the
+    // CO-OP: host-only. BannerlordCoop does NOT suppress the client's global HourlyTickEvent (only the
     // per-entity tickers), and the client loads the host's save — so its store holds the SAME pending
-    // records and RunDailyChecks would mature the same conversions locally. That is not a cosmetic
+    // records and RunHourlyCheck would mature the same conversions locally. That is not a cosmetic
     // desync: ApplyConversion replaces notables via HeroCreator.CreateNotable, and on a client Coop's
     // MBObjectBase.StringId setter prefix returns false, leaving StringId null so MBObjectManager's
     // Dictionary<string,T> lookup throws ArgumentNullException — aborting the rest of that day's tick
@@ -98,10 +98,10 @@ public class CultureConversionBehavior : CampaignBehaviorBase
     // reproduced in-game. Either way the client must not run this: the alternative to the throw is a
     // notable the host never created.
     // internal for TAOM.Tests (InternalsVisibleTo) — lets the co-op authority gate be asserted directly.
-    internal void OnDailyTick()
+    internal void OnHourlyTick()
     {
         if (!_coopSession.IsAuthority) return;
-        _service.RunDailyChecks(CampaignTime.Now.ToDays);
+        _service.RunHourlyCheck(CampaignTime.Now.ToDays);
     }
 
     // CO-OP: host-only, for a different reason than the tick. A joining client loads the HOST'S save,

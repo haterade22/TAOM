@@ -66,7 +66,7 @@ rate or fast-forward; a load can repeat a day, see the gotchas below), so behavi
 is a lazy recompute: parties only re-decide when something changed, not every frame.
 
 ## TAOM relevance + gotchas
-- **Every TAOM periodic behavior is driven here** (Phase 9): CultureConversion daily completion, CastleRecruitment
+- **Every TAOM periodic behavior is driven here** (Phase 9): CultureConversion (hourly, one place, #1696), CastleRecruitment
   daily maintenance + `HourlyTickPartyEvent` listener, CultureMarketplace `DailyTickSettlement`, SpecialResources,
   BanditManagement — all fire on this clock crossing day/hour boundaries.
 - **CastleRecruitment** sits exactly on this loop: a `HourlyTickPartyEvent` listener in `CastleRecruitmentBehavior`

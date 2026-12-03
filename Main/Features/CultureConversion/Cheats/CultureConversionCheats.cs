@@ -49,7 +49,7 @@ public static class CultureConversionCheats
 
             // Refuse when the settlement has no record yet. Without this the FIRST internal fire would
             // call StartPending and Put — arming a real, persisted conversion timer that did not exist
-            // before the diagnostic ran, which the next daily tick would eventually complete into an
+            // before the diagnostic ran, which a later hourly check would eventually complete into an
             // actual culture flip. That is a Tier C mutation from a command documented as a read-mostly
             // regression guard. With a record already present, both fires hit the guard this command
             // exists to test and nothing new is armed.

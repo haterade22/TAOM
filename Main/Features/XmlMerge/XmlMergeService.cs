@@ -84,7 +84,11 @@ public sealed class XmlMergeService
                     merged = null;
                 }
                 long started = Stopwatch.GetTimestamp();
-                xml = _xslt.Apply(xsltList[i], xml!);
+                xml = _xslt.Apply(xsltList[i], xml!, out bool cacheHit);
+                if (cacheHit)
+                    counters.XsltCacheHits++;
+                else
+                    counters.XsltCompiles++;
                 counters.XsltTicks += Stopwatch.GetTimestamp() - started;
             }
             if (toBeMerged[i].Item1 != "")
@@ -132,8 +136,6 @@ public sealed class XmlMergeService
                 }
 
                 var counters = new XmlMergeCounters();
-                long compilesBefore = _xslt.Compiles;
-                long hitsBefore = _xslt.CacheHits;
                 XmlDocument merged;
                 try
                 {
@@ -144,8 +146,6 @@ public sealed class XmlMergeService
                     NoteFastFailure(call, ex);
                     return false;
                 }
-                counters.XsltCompiles = _xslt.Compiles - compilesBefore;
-                counters.XsltCacheHits = _xslt.CacheHits - hitsBefore;
 
                 double ms = ElapsedMs(call.StartTimestamp);
                 _logger.LogInfo(XmlMergeLines.Fast(call.Type, call.Files, call.Xslts, ms, TicksToMs(counters.LoadTicks),

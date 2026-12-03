@@ -382,6 +382,16 @@ public class CareerQuestServiceTests
     }
 
     [TestMethod]
+    [DataRow(false, true)]
+    [DataRow(true, false)]
+    public void MayOfferQuests_IsFalseOnADedicatedServerOnly(bool dedicated, bool expected)
+    {
+        _dedicated.IsDedicatedServer.Returns(dedicated);
+
+        Assert.AreEqual(expected, _sut.MayOfferQuests);
+    }
+
+    [TestMethod]
     public void ApplyRewards_OnADedicatedServer_PaysRenownAndInfluence_ButSkipsTheItem()
     {
         // The server owns the quest owner's hero, so it is the right peer for renown and influence. Only the item

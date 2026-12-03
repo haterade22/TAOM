@@ -241,6 +241,14 @@ fact about the process rather than a probe of another mod's state, and cannot ch
 server a false answer is fatal rather than quiet (`TAOM.Dependencies` would run the client UI setup and end
 the process), which a build constant cannot give.
 
+**A question window on the server answers itself (#1698).** The server program patches `InformationManager.ShowInquiry`
+and runs the window's affirmative action at once (`InquiryAutoAcceptPatch.cs` in the BannerlordCoop.DedicatedServer
+repo); a text window gets no answer. `IsAuthority` does not stop it, because the server is the authority. So a
+feature that asks the player something from an event or a tick checks `IsDedicatedServer` before it opens the window
+and before it changes a state for it. These do: the siege defence call (the siege is still tracked), the career quest
+offer, the field commission offer, the enlistment term and arrival windows, the daily duty and incident offer, the arrival
+of a messenger (it stays on its way), and the field camp's move and ambush windows.
+
 **Which predicate to use.** Four, and picking the wrong one has already shipped bugs both ways:
 
 | Use | When |
@@ -363,7 +371,7 @@ behaviour's whole `RegisterEvents` and follow each handler to the service.
 
 | Behaviour | Gated handlers | Why |
 |---|---|---|
-| `CultureConversionBehavior` | **`OnSettlementOwnerChanged`**, `OnDailyTick`, `OnGameLoaded` | Replaces notables via `HeroCreator.CreateNotable`. Client's store holds the same pending records — it loaded the host's save. `OnSettlementOwnerChanged` was left ungated on the reasoning that queuing a pending timer is harmless; but the store is `SyncData`-backed and the daily processor that would mature or clear those records is itself gated, so a client accumulated conversions nothing ever services (Codex, 2026-08-01). |
+| `CultureConversionBehavior` | **`OnSettlementOwnerChanged`**, `OnHourlyTick`, `OnGameLoaded` | Replaces notables via `HeroCreator.CreateNotable`. Client's store holds the same pending records, because it loaded the host's save. `OnSettlementOwnerChanged` was left ungated on the reasoning that queuing a pending timer is harmless; but the store is `SyncData`-backed and the hourly processor that would mature or clear those records is itself gated, so a client accumulated conversions nothing ever services (Codex, 2026-08-01). |
 | `RaceAgeBehavior` | `OnDailyTick` | Re-kills locally what the host already replicated. |
 | `HiddenHostsMemoryBehavior` | the Scouting XP grant in `OnTick` and `OnBeforeSave` (the same gate: `IsAuthority` and `MayWriteSaveBackedState`) | `Hero.AddSkillXp` writes the scout's saved skill XP; a client's would be per-peer state in the host's save. The pending XP is taken every tick and dropped on a client, so it cannot be banked. The memory rows themselves are not gated (below). |
 | `WarOfTheRingBehavior` | `OnDailyTick`, **`OnSessionLaunched`** | Both call the identical `CheckPhaseTransition` → `DeclareWar`, and both call `ReconcileDeclaredWars` → `DeclareWar`: `OnSessionLaunched` before its phase check (#772), `OnDailyTick` after it and only when `ShouldDeferToHost` is false (#1163). On a save already at Full War, the reconcile declares each Phase 2 or Hostile-pair war whose stored stance is not War and that the model still holds at war (`ShouldBlockPeace`), so a peace made legitimately stays. After the phase check the daily tick (not the session launch, which runs before the map event and siege managers are restored) also calls `EndWarsForbiddenByPhase` (peace for any AI war the Peace or Isengard War phase vetoes), which returns early under `ShouldDeferToHost` because `IsAuthority` alone is true on both peers under BannerlordTogether. Both calls sit behind the one `IsAuthority` return at the top of the handler. `OnSessionLaunchedEvent` fires on every peer, and a co-op join *is* a save-load, so an ungated client issued its own war set on connect. Under BannerlordCoop the host's Phase 2 wars reach clients through Coop's stance sync, and the load-time reconcile through the join snapshot. Under BannerlordTogether `IsAuthority` fails open, so every peer runs the launch reconcile (the daily one yields there, because `ShouldDeferToHost` is true on every peer); it can only declare for a save already at Full War that still has undeclared Phase 2 or Hostile pairs (UNVERIFIED whether that mod's client-side suppression contains it). |
