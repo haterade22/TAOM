@@ -50,6 +50,16 @@ public class CareerQuestWiringTests
     }
 
     [TestMethod]
+    public void TryOfferNext_AsksMayOfferQuests_BeforeItPicksAnOffer()
+    {
+        var src = Behavior();
+
+        var gate = src.IndexOf("!_questService.MayOfferQuests) return;", System.StringComparison.Ordinal);
+        var offer = src.IndexOf("CareerQuestOffers.NextOffer(", System.StringComparison.Ordinal);
+        Assert.IsTrue(gate >= 0 && gate < offer, "a dedicated server would accept the offer for a hero nobody plays (#1698)");
+    }
+
+    [TestMethod]
     public void Cancel_PassesVanillasPlayerChangeReason()
     {
         StringAssert.Matches(Behavior(), new Regex(@"CompleteQuestWithCancel\(\s*new\s+TextObject\(\s*""\{=bYdhYidf\}"));

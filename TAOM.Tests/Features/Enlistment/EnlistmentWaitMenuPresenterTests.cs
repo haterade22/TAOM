@@ -30,6 +30,7 @@ public class EnlistmentWaitMenuPresenterTests
     private IServiceStatusService _status = null!;
     private IServiceStatusTextWriter _writer = null!;
     private EnlistmentWaitMenuPresenter _sut;
+    private readonly TAOM.Features.CoopInterop.IDedicatedServerProvider _dedicated = Substitute.For<TAOM.Features.CoopInterop.IDedicatedServerProvider>();
 
     [TestInitialize]
     public void Setup()
@@ -53,7 +54,7 @@ public class EnlistmentWaitMenuPresenterTests
         _settings.OfferLeaveOnArrival.Returns(true);
         _status = Substitute.For<IServiceStatusService>();
         _writer = Substitute.For<IServiceStatusTextWriter>();
-        _sut = new EnlistmentWaitMenuPresenter(_store, _commander, _gate, _service, _inquiry, _coop,
+        _sut = new EnlistmentWaitMenuPresenter(_store, _commander, _gate, _service, _inquiry, _coop, _dedicated,
             _actions, _menuAdapter, _status, _writer, _settings,
             Substitute.For<IModLogger>());
     }
@@ -255,6 +256,19 @@ public class EnlistmentWaitMenuPresenterTests
             Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>(),
             Arg.Any<System.Action>(), Arg.Any<System.Action>(), Arg.Any<string>(), Arg.Any<string>(),
             Arg.Any<System.Collections.Generic.IReadOnlyDictionary<string, string>>(), Arg.Any<bool>());
+    }
+
+    [TestMethod]
+    public void OfferTownLeave_OnADedicatedServer_NeverAsks()
+    {
+        _actions.CanTakeTownLeave().Returns(true);
+        _dedicated.IsDedicatedServer.Returns(true);
+
+        _sut.OfferTownLeave("town_EW1", 100.0);
+
+        _inquiry.DidNotReceiveWithAnyArgs().ShowTwoOptionInquiry(
+            default, default, default, default, default, default, default, default, default, default);
+        _actions.DidNotReceive().TakeTownLeave();
     }
 
     [TestMethod]

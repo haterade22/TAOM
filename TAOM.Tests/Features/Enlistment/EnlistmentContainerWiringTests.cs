@@ -32,6 +32,7 @@ public class EnlistmentContainerWiringTests
         // Cross-feature dependencies owned by other registration modules.
         container.RegisterInstance(Substitute.For<IModLogger>());
         container.RegisterInstance(Substitute.For<ICoopSessionProvider>());
+        container.RegisterInstance(Substitute.For<TAOM.Features.CoopInterop.IDedicatedServerProvider>());
         container.RegisterInstance(Substitute.For<ICoopPresenceProvider>());
         // IPathService is registered by Main/IoC.cs, not by RegisterEnlistmentFeature. It entered
         // this graph when the status board started reading the promotion ladder and the wage table:

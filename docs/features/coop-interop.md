@@ -241,6 +241,14 @@ fact about the process rather than a probe of another mod's state, and cannot ch
 server a false answer is fatal rather than quiet (`TAOM.Dependencies` would run the client UI setup and end
 the process), which a build constant cannot give.
 
+**A question window on the server answers itself (#1698).** The server program patches `InformationManager.ShowInquiry`
+and runs the window's affirmative action at once (`InquiryAutoAcceptPatch.cs` in the BannerlordCoop.DedicatedServer
+repo); a text window gets no answer. `IsAuthority` does not stop it, because the server is the authority. So a
+feature that asks the player something from an event or a tick checks `IsDedicatedServer` before it opens the window
+and before it changes a state for it. These do: the siege defence call (the siege is still tracked), the career quest
+offer, the field commission offer, the enlistment term and arrival windows, the daily duty and incident offer, the arrival
+of a messenger (it stays on its way), and the field camp's move and ambush windows.
+
 **Which predicate to use.** Four, and picking the wrong one has already shipped bugs both ways:
 
 | Use | When |

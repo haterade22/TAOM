@@ -66,6 +66,7 @@ public class ClientMapVisualsCompositionTests
         container.RegisterInstance(Substitute.For<TAOM.Features.FireAndTribute.IRaidHostOwnSideQuery>());
         // CoopInterop's module registers this in production, ahead of the camps features (IoC.cs).
         container.RegisterInstance(Substitute.For<TAOM.Features.CoopInterop.ICoopSessionProvider>());
+        container.RegisterInstance(Substitute.For<TAOM.Features.CoopInterop.IDedicatedServerProvider>());
         SupplyLinesIoC.RegisterSupplyLinesFeature(container);
         FieldCampIoC.RegisterFieldCampFeature(container);
         RefugeIoC.RegisterRefugeFeature(container);
