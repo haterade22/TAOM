@@ -57,8 +57,7 @@ of excluded features from the installed module; with those rows removed no price
 
 ## Left open
 
-- FOLLOW-UP no issue: the "decided" feat mode of `settlement_values.py` has no effect since the four feats shipped. The next
-  change of that file removes it.
+- Done on 2026-12-02: the "decided" feat mode of `settlement_values.py` is removed.
 - FOLLOW-UP no issue: the excluded features of `melee_catalogue.py` come from the installed module (above). No price depends on it
   today; the fix belongs to the next change of that loader.
 - UNVERIFIED: the campaign speed with the ladder on. The check is owed in `tools/ingame_checks/1688.toml`.

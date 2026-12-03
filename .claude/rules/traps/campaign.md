@@ -12,6 +12,13 @@ paths:
   - "Main/Features/Diplomacy/**"
   - "Main/Features/UncapturableHeroes/**"
   - "Main/Features/FiefGranting/**"
+  - "Main/Features/WarChronicle/**"
+  - "Main/Features/EyeOfSauron/**"
+  - "Main/Features/ArmyTargeting/**"
+  - "Main/Features/BattleBalance/Models/TaomCombatSimulationModel.cs"
+  - "Main/Adapters/*Event*.cs"
+  - "Main/Adapters/*Siege*.cs"
+  - "Main/Adapters/EncounterAdapter.cs"
   - "Main/Features/MarriageAlignment/**"
   - "Main/Features/PlayerSwitcher/**"
   - "Main/Features/NavalTravel/**"
@@ -41,6 +48,7 @@ Campaign behaviors, ticks, menus, map events, capture, marriage, settings, conso
 | Hero capture | Patch `Hero.CanBecomePrisoner`; denying capture grants escape; both seams share one `DeathMark` guard | [capture](../../../docs/features/uncapturable-heroes.md) |
 | Hero states | `Fugitive`, `Released` and `Traveling` end by themselves (one daily line settles the first two, and skips a Special hero): never give one a final verdict, never write "the engine never" from one method | [messengers](../../../docs/features/messengers.md) |
 | `Town.LastCapturedBy` | A leader-clan stamp, not participation; score sieges from `IFiefSiegeParticipationService` | [fiefs](../../../docs/features/fief-granting.md) |
+| `MapEvent.EventType` | Rewritten while a siege battle runs: read `MapEvent.Component` for the kind and the sides, `FiefSiegeCaptureRules` for a capture. `OnSiegeEventEnded` can fire twice: read it with an empty camp | [fiefs](../../../docs/features/fief-granting.md), [ledger](../../../docs/features/war-chronicle.md) |
 | MarriageModel | One slot: `AddModel` does not compose, so every marriage rule goes in `TaomMarriageModel` | [marriage](../../../docs/features/marriage-alignment.md) |
 | Player Switcher | Register at priority 1100; reassign the player clan before removing the created hero | [switcher](../../../docs/features/player-switcher.md) |
 | Custom layers | A `GauntletLayer` with widgets calls `SetInputRestrictions`, and `ResetInputRestrictions` before `RemoveLayer`; `IsFocusLayer` only when the layer is the screen | [rule](../gui-ui.md) |

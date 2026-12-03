@@ -600,6 +600,23 @@ class SelectionTests(unittest.TestCase):
         self.assertEqual(dg.verdict(2, "NOT RUN: not on this machine:\n  x")[0], "NOT RUN")
         self.assertEqual(dg.verdict(1, "280 forts, 2 differ from Main/_Module/ModuleData/configs/fort_values.json")[0], "FAIL")
 
+    def test_the_siege_clock_gate_reads_both_configs_the_clans_the_tools_and_the_map(self):
+        gate = next(g for g in dg.GATES if g.id == "siege-clock")
+        self.assertEqual(gate.cmd, ("python", "tools/sim/siege_ai/siege_clock.py", "--check"))
+        for path in ("Main/_Module/ModuleData/configs/siege_clock.json",
+                     "Main/_Module/ModuleData/settlement_food/settlement_food_config.json",
+                     "Main/_Module/ModuleData/configs/battle_balance_config.json",
+                     "Main/_Module/ModuleData/characters/clans.xml",
+                     "Main/_Module/ModuleData/spclans.xslt",
+                     "tools/sim/siege_ai/siege_clock.py",
+                     "tools/sim/siege_ai/settlement_values.py",
+                     "E:/x/Modules/TAOM_Map/ModuleData/settlements.xml"):
+            self.assertIn("siege-clock", _ids(dg.select(dg.GATES, [path])), path)
+        self.assertNotIn("siege-clock", _ids(dg.select(dg.GATES, [TROOPS])))
+
+    def test_the_settlement_pins_select_the_validator(self):
+        self.assertIn("moduledata", _ids(dg.select(dg.GATES, ["tools/settlement_assignments.json"])))
+
 
 class ManualStepTests(unittest.TestCase):
     def test_the_gui_manual_step_names_what_the_sprite_gate_leaves_by_hand(self):

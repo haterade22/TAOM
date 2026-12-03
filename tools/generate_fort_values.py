@@ -99,7 +99,7 @@ def main(argv=None):
     if missing:
         print("ERROR: not on this machine: " + "; ".join(missing), file=sys.stderr)
         return 2
-    ctx = sv.load_context(feat_mode="today")
+    ctx = sv.load_context()
     gaps = sv.data_gaps(ctx["forts"], ctx["prods"], ctx["items"])
     if gaps:
         print("ERROR: the data has gaps, so goods would count as zero: " + "; ".join(gaps), file=sys.stderr)

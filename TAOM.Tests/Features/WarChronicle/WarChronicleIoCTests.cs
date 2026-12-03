@@ -61,6 +61,7 @@ public class WarChronicleIoCTests
 
         Assert.AreSame(container.Resolve<IWarEffectService>(), container.Resolve<IWarEffectService>());
         Assert.AreSame(container.Resolve<WarBaselineService>(), container.Resolve<WarBaselineService>());
+        Assert.AreSame(container.Resolve<SiegeLedgerService>(), container.Resolve<SiegeLedgerService>());
         Assert.AreSame(container.Resolve<RallyTierStore>(), container.Resolve<RallyTierStore>());
     }
 
