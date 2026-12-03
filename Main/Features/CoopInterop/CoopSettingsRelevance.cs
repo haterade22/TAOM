@@ -241,7 +241,7 @@ public static class CoopSettingsRelevance
         "FrontEndCustomFaceGen", "FrontEndCustomNarrativeStage", "FrontEndCustomReviewStage",
         "FrontEndCustomBannerEditor", "FrontEndCustomClanNaming", "FrontEndCustomOptionsStage",
         // Race Abilities: the war cry is a voice line, the wave line a log message and the glow an outline
-        // and sparks, all on this client only. EnableRaceAbilities stays in: it changes who fights how.
+        // and sparks, all on this client only. RaceAbilitiesEnabled stays in: it changes who fights how.
         "RaceAbilityWarCries", "RaceAbilityMessages", "RaceAbilityGlowEffects",
         // War Chronicle (#765): the event popups are drawn on this client only. The chronicle itself runs on
         // the host; WarChronicleEnabled and WarChronicleArmyFocus stay in.

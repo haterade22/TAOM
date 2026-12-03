@@ -13,7 +13,7 @@ public class RaceAbilitySettingsProvider
     public RaceAbilitySettingsProvider() { }
     internal RaceAbilitySettingsProvider(TaomSettings settings) => _settings = settings;
 
-    public bool Enabled => Settings?.EnableRaceAbilities ?? true;
+    public bool Enabled => Settings?.RaceAbilitiesEnabled ?? false;
 
     public bool WarCries => Settings?.RaceAbilityWarCries ?? true;
 
