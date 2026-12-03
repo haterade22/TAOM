@@ -273,6 +273,10 @@ position left every troll on the old slots (2026-09-25).
   formation's numbers, and cover the simulation copy, the slot cache and deployment in the same change.
 - **Source:** `docs/reference/harmony-patch-registry.md` Patch92; `Main/Features/TrollBruteForce/TrollFormationSpacingTracker.cs`.
 
+### Where null has a meaning, an `as` cast on a reflected value turns a changed type into that meaning (#1695, 2026-12-02)
+
+`PendingSaveAdapter` read `Game._currentActiveSaveData` with `as Tuple<SaveOutput, Action<SaveResult>>`, and null meant "no write runs, end the save as failed". If a later engine keeps the field name and changes its type, the cast gives null and the guard ends every good save. The binding gate checks names only, so it stays green. Two outside runs and the engine lens found it. Read the raw value, treat null as null, and answer "unknown, do nothing" for any other type. Bind a reflected method with its parameter types, so a changed signature reads as missing.
+
 <!-- backlinks-start auto-generated; edit lint_docs.py / build_backlinks.py to change -->
 
 ## Referenced by
