@@ -76,8 +76,9 @@ or vanilla's fallback list can still advertise, draws that pool too (`Tournament
 prize from (a quarter of the regular band by hero count, a half of the elite band below or from ten heroes), so a
 small tournament often offers a dearer pick than its size suggests: kept on purpose, tournaments pay more (Mike,
 2026-10-04). Reopening the menu, even after a reload, offers the same
-three while the advertised prize stands. No two choices share a display name: of the items sharing one, the
-lowest id is offered, and none takes the advertised prize's name. Vanilla re-rolls that prize at the join menu when lords arrive or leave
+three while the advertised prize stands and the game language stays the same. No two choices share a display name:
+of the items sharing one, the lowest id is offered, and none takes the advertised prize's name. Vanilla re-rolls that
+prize at the join menu when lords arrive or leave
 (`TournamentCampaignBehavior.game_menu_tournament_join_on_init`), and the alternatives follow it. The pick becomes
 `TournamentGame.Prize`, so the mission's prize display and the award both carry it, and an AI winner is paid its
 value in gold as before.

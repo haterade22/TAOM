@@ -56,7 +56,7 @@ public static class TournamentPrizeRules
     /// <param name="craftedByPlayer"><c>ItemObject.IsCraftedByPlayer</c>: a weapon smithed in this campaign is
     /// never a prize, as in vanilla's own pool (<c>DefaultTournamentModel.GetRegularRewardItems</c>).</param>
     public static bool Fits(PrizeBand band, ArmourClass? tableClass, int engineTierIndex, float tierf,
-        bool xmlMerchandise, int itemValue, bool craftedByPlayer = false)
+        bool xmlMerchandise, int itemValue, bool craftedByPlayer)
     {
         if (!xmlMerchandise || craftedByPlayer)
             return false;
@@ -96,9 +96,9 @@ public static class TournamentPrizeRules
     /// id stays, and none takes the advertised prize's name. An item with no name is told apart by its id.
     /// </summary>
     public static IReadOnlyList<string> PickChoices(IEnumerable<string> pool, string advertised, string seedKey,
-        Func<string, string?>? nameOf = null)
+        Func<string, string?> nameOf)
     {
-        string LabelOf(string id) => nameOf?.Invoke(id) is { Length: > 0 } name ? "name:" + name : "id:" + id;
+        string LabelOf(string id) => nameOf(id) is { Length: > 0 } name ? "name:" + name : "id:" + id;
 
         var picks = new List<string> { advertised };
         var shownLabels = new HashSet<string>(StringComparer.Ordinal) { LabelOf(advertised) };
