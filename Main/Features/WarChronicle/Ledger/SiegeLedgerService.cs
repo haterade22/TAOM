@@ -5,7 +5,7 @@ using TAOM.Core.Logging;
 namespace TAOM.Features.WarChronicle.Ledger;
 
 /// <summary>
-/// Writes the <c>t=siege</c> lines. The engine ends a capturing siege before it changes the owner, so the only
+/// Writes the <c>t=siege</c> lines and the <c>t=army</c> line. The engine ends a capturing siege before it changes the owner, so the only
 /// sign of a capture is a battle that ended with the capturing win: this service keeps that sign per fort until
 /// the siege ends. Every end without it is <c>lifted</c>.
 /// </summary>
@@ -43,6 +43,22 @@ public sealed class SiegeLedgerService
             return;
 
         _logger.LogInfo(SiegeLedgerFormatter.Battle(_snapshots.GetCampaignId(), _snapshots.GetElapsedDay(), facts));
+    }
+
+    public void LogStorm(SiegeLedgerFacts? facts)
+    {
+        if (facts == null)
+            return;
+
+        _logger.LogInfo(SiegeLedgerFormatter.Storm(_snapshots.GetCampaignId(), _snapshots.GetElapsedDay(), facts));
+    }
+
+    public void LogArmyEnded(ArmyLedgerFacts? facts)
+    {
+        if (facts == null)
+            return;
+
+        _logger.LogInfo(SiegeLedgerFormatter.Army(_snapshots.GetCampaignId(), _snapshots.GetElapsedDay(), facts));
     }
 
     public void LogEnded(SiegeLedgerFacts? facts)

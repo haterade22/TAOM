@@ -967,21 +967,36 @@ class LoadMarkerTests(unittest.TestCase):
         self.assertEqual(sorted(p.campaigns["b"].shares), [])
 
 
+def _tail(**optional):
+    return "".join(f" {k}={v}" for k, v in optional.items() if v is not None)
+
+
 def sg_start(day, f, kind="town", by="empire_s", of="empire_w", camp="1800", dfn="620", men="400", cap="450",
-             food="1500", cid="c1"):
+             food="1500", cid="c1", dstr=None, walls=None):
     return (f"{PFX}[WarLedger] v=1 t=siege cid={cid} day={day} ev=start f={f} kind={kind} by={by} of={of} "
-            f"camp={camp} def={dfn} men={men} cap={cap} food={food}")
+            f"camp={camp} def={dfn} men={men} cap={cap} food={food}" + _tail(dstr=dstr, walls=walls))
 
 
-def sg_battle(day, f, type_="assault", win="att", kind="town", by="empire_s", of="empire_w", cid="c1"):
+def sg_storm(day, f, days="12.0", camp="1800", dstr="1200", men="400", food="900", walls=None, kind="town",
+             by="empire_s", of="empire_w", cid="c1"):
+    return (f"{PFX}[WarLedger] v=1 t=siege cid={cid} day={day} ev=storm f={f} kind={kind} by={by} of={of} "
+            f"days={days} camp={camp} dstr={dstr} men={men} food={food}" + _tail(walls=walls))
+
+
+def ar_end(day, k="empire_s", reason="CohesionDepleted", n="4", coh="31", infl="-120", f="na", days="na", cid="c1"):
+    return (f"{PFX}[WarLedger] v=1 t=army cid={cid} day={day} ev=end k={k} reason={reason} n={n} coh={coh} "
+            f"infl={infl} f={f} days={days}")
+
+
+def sg_battle(day, f, type_="assault", win="att", kind="town", by="empire_s", of="empire_w", cid="c1", walls=None):
     return (f"{PFX}[WarLedger] v=1 t=siege cid={cid} day={day} ev=battle f={f} kind={kind} by={by} of={of} "
-            f"type={type_} win={win}")
+            f"type={type_} win={win}" + _tail(walls=walls))
 
 
 def sg_end(day, f, days="42.5", out="taken", kind="town", by="empire_s", of="empire_w", men="400", food="0",
-           starved="3.0", cid="c1"):
+           starved="3.0", cid="c1", walls=None):
     return (f"{PFX}[WarLedger] v=1 t=siege cid={cid} day={day} ev=end f={f} kind={kind} by={by} of={of} "
-            f"days={days} out={out} men={men} food={food} starved={starved}")
+            f"days={days} out={out} men={men} food={food} starved={starved}" + _tail(walls=walls))
 
 
 def sieges(lines, cid="c1"):
@@ -1043,10 +1058,159 @@ class SiegeParseTests(unittest.TestCase):
         with open(FIXTURE, encoding="utf-8") as fh:
             lines = [f"{PFX}{ln.rstrip()}" for ln in fh if "t=siege" in ln]
         p = parse(lines)
-        self.assertEqual((len(lines), p.malformed), (5, 0))
+        self.assertEqual((len(lines), p.malformed), (6, 0))
         s = awl.compute_metrics(p.campaigns["c1"])["sieges"]
         self.assertEqual((s["started"], s["ended"], s["taken"], s["lifted"]), (1, 2, 1, 1))
         self.assertEqual(s["orphan_ends"], 1)
+
+
+class StormAndArmyParseTests(unittest.TestCase):
+    def test_the_new_lines_and_keys_parse(self):
+        p = parse([sg_start(1, "a", dstr="1190", walls="0.38"), sg_storm(5, "a", walls="0.00"),
+                   sg_battle(5, "a", walls="0.12"), sg_end(6, "a", walls="na"), ar_end(7, f="a", days="3.5")])
+        self.assertEqual((p.ledger_lines, p.malformed), (5, 0))
+        c = p.campaigns["c1"]
+        self.assertEqual([f["ev"] for _, f in c.sieges], ["start", "storm", "battle", "end"])
+        self.assertEqual([(d, f["reason"]) for d, f in c.armies], [(7, "CohesionDepleted")])
+
+    def test_na_is_accepted_for_every_new_value(self):
+        p = parse([sg_start(1, "a", dstr="na", walls="na"),
+                   sg_storm(2, "a", days="na", camp="na", dstr="na", men="na", food="na", walls="na", by="na", of="na"),
+                   ar_end(3, k="na", reason="na", n="na", coh="na", infl="na", f="na", days="na")])
+        self.assertEqual(p.malformed, 0)
+
+    def test_walls_outside_zero_to_one_or_not_a_number_is_malformed(self):
+        for walls in ("1.01", "-0.1", "x", "inf", "nan"):
+            for line in (sg_start(1, "a", walls=walls), sg_battle(1, "a", walls=walls), sg_end(1, "a", walls=walls),
+                         sg_storm(1, "a", walls=walls)):
+                p = parse([line])
+                self.assertEqual((p.ledger_lines, p.malformed), (1, 1), line)
+
+    def test_dstr_negative_or_not_a_number_is_malformed(self):
+        for dstr in ("-1", "x", "inf", "nan"):
+            for line in (sg_start(1, "a", dstr=dstr), sg_storm(1, "a", dstr=dstr)):
+                p = parse([line])
+                self.assertEqual((p.ledger_lines, p.malformed), (1, 1), line)
+
+    def test_a_start_without_dstr_or_walls_is_still_valid_but_a_storm_needs_its_own_keys(self):
+        self.assertEqual(parse([sg_start(1, "a")]).malformed, 0)
+        for key in ("days", "camp", "dstr", "men", "food", "f"):
+            cut = " ".join(t for t in sg_storm(1, "a").split(" ") if not t.startswith(key + "="))
+            self.assertEqual(parse([cut]).malformed, 1, cut)
+        self.assertEqual(parse([sg_storm(1, "a", days="x")]).malformed, 1)
+
+    def test_an_army_line_missing_a_key_or_with_a_bad_value_is_malformed(self):
+        for key in ("k", "reason", "n", "coh", "infl", "f", "days"):
+            cut = " ".join(t for t in ar_end(1).split(" ") if not t.startswith(key + "="))
+            self.assertEqual(parse([cut]).malformed, 1, cut)
+        for line in (ar_end(1, n="x"), ar_end(1, coh="inf"), ar_end(1, infl="x"), ar_end(1, days="nan"),
+                     ar_end(1).replace("ev=end", "ev=start")):
+            self.assertEqual(parse([line]).malformed, 1, line)
+        self.assertEqual(parse([ar_end(1, infl="-5000")]).malformed, 0)
+
+    def test_a_load_rewinds_the_army_records_and_does_not_count_a_day_s_lines_twice(self):
+        lines = [ar_end(10), ar_end(20), ev_load(15)]
+        self.assertEqual([d for d, _ in parse(lines).campaigns["c1"].armies], [10])
+        again = [ar_end(10), ev_load(10), ar_end(10)]
+        self.assertEqual(len(parse(again).campaigns["c1"].armies), 1)
+        two = [ar_end(10), ar_end(10), ev_load(10), ar_end(10), ar_end(10), ar_end(10)]
+        self.assertEqual(len(parse(two).campaigns["c1"].armies), 3)
+
+    def test_an_army_load_is_per_campaign(self):
+        p = parse([ar_end(10, cid="x"), ar_end(10, cid="y"), ev_load(1, cid="y")])
+        self.assertEqual((len(p.campaigns["x"].armies), len(p.campaigns["y"].armies)), (1, 0))
+
+    def test_the_fixture_army_and_storm_lines_parse(self):
+        with open(FIXTURE, encoding="utf-8") as fh:
+            lines = [f"{PFX}{ln.rstrip()}" for ln in fh if "t=army" in ln or "ev=storm" in ln]
+        p = parse(lines)
+        self.assertEqual((len(lines), p.malformed), (3, 0))
+        c = p.campaigns["c1"]
+        self.assertEqual([(f["reason"], f["infl"], f["f"]) for _, f in c.armies],
+                         [("CohesionDepleted", "-120", "town_EW1"), ("ObjectiveFinished", "5", "na")])
+        storm = [f for _, f in c.sieges if f["ev"] == "storm"][0]
+        self.assertEqual((storm["dstr"], storm["walls"], storm["days"]), ("1190", "0.38", "42.5"))
+
+
+class StormMetricTests(unittest.TestCase):
+    def test_a_storm_joins_the_next_assault_battle_of_its_fort(self):
+        s = sieges([sg_storm(10, "a", days="10.0", camp="2000", dstr="1000"), sg_battle(10, "a", "assault", "att"),
+                    sg_storm(20, "b", days="20.0", camp="500", dstr="1000"), sg_battle(20, "b", "assault", "def"),
+                    sg_storm(30, "c", days="30.0", camp="1500", dstr="1000", kind="castle"),
+                    sg_battle(30, "c", "assault", "att", kind="castle")])["storms"]
+        self.assertEqual(s["total"], 3)
+        self.assertEqual(s["undecided"], 0)
+        self.assertEqual(s["groups"][("town", "won")], (1, 10.0, 2.0, 1))
+        self.assertEqual(s["groups"][("town", "lost")], (1, 20.0, 0.5, 1))
+        self.assertEqual(s["groups"][("castle", "won")], (1, 30.0, 1.5, 1))
+        self.assertIsNone(s["groups"][("castle", "lost")])
+
+    def test_medians_of_several_storms_and_a_ratio_needs_a_defender_strength_above_zero(self):
+        lines = [sg_storm(1, "a", days="10.0", camp="1000", dstr="500"), sg_battle(1, "a", "assault", "att"),
+                 sg_storm(2, "b", days="20.0", camp="900", dstr="900"), sg_battle(2, "b", "assault", "att"),
+                 sg_storm(3, "c", days="40.0", camp="900", dstr="0"), sg_battle(3, "c", "assault", "att"),
+                 sg_storm(4, "d", days="na", camp="na", dstr="na"), sg_battle(4, "d", "assault", "att")]
+        n, day, ratio, n_ratio = sieges(lines)["storms"]["groups"][("town", "won")]
+        self.assertEqual((n, day, ratio, n_ratio), (4, 20.0, 1.5, 2))
+
+    def test_only_an_assault_battle_of_the_same_fort_decides_a_storm(self):
+        s = sieges([sg_storm(1, "a"), sg_battle(2, "a", "relief", "def"), sg_battle(2, "b", "assault", "att"),
+                    sg_storm(5, "c")])["storms"]
+        self.assertEqual((s["total"], s["undecided"]), (2, 2))
+        self.assertEqual(s["groups"][("town", "won")], None)
+
+    def test_a_battle_decides_the_latest_storm_before_it_and_only_once(self):
+        s = sieges([sg_storm(1, "a", days="5.0"), sg_storm(3, "a", days="9.0"), sg_battle(4, "a", "assault", "att"),
+                    sg_battle(5, "a", "assault", "def")])["storms"]
+        self.assertEqual((s["total"], s["undecided"]), (2, 1))
+        self.assertEqual(s["groups"][("town", "won")][:2], (1, 9.0))
+        self.assertIsNone(s["groups"][("town", "lost")])
+
+    def test_a_battle_of_a_later_siege_does_not_decide_an_old_storm(self):
+        for between in ([sg_end(2, "a", days="2.0", out="lifted")], [sg_start(10, "a")]):
+            with self.subTest(between=between):
+                s = sieges([sg_storm(1, "a")] + between + [sg_battle(12, "a", "assault", "att")])["storms"]
+                self.assertEqual((s["total"], s["undecided"]), (1, 1))
+                self.assertIsNone(s["groups"][("town", "won")])
+
+    def test_storms_before_siege_day_ten_and_their_lowest_ratio(self):
+        s = sieges([sg_storm(1, "a", days="9.9", camp="5200", dstr="1000"), sg_storm(2, "b", days="4.0", camp="9000", dstr="1000"),
+                    sg_storm(3, "c", days="10.0", camp="1000", dstr="1000"), sg_storm(4, "d", days="na", camp="1", dstr="1")])["storms"]
+        self.assertEqual(s["early"], (2, 3, 5.2))
+        self.assertEqual(sieges([sg_storm(1, "a", days="3.0", dstr="0")])["storms"]["early"], (1, 1, None))
+        self.assertIsNone(sieges([sg_storm(1, "a", days="na")])["storms"]["early"])
+
+    def test_storms_with_walls_under_one_hundredth(self):
+        s = sieges([sg_storm(1, "a", days="30.0", walls="0.00"), sg_storm(2, "b", days="12.5", walls="0.009"),
+                    sg_storm(3, "c", days="3.0", walls="0.01"), sg_storm(4, "d", days="2.0", walls="na"),
+                    sg_storm(5, "e", days="1.0")])["storms"]
+        self.assertEqual(s["low_walls"], (2, 12.5))
+        self.assertIsNone(sieges([sg_storm(1, "a", walls="0.50")])["storms"]["low_walls"])
+
+    def test_a_load_rewinds_storm_lines_with_the_other_siege_lines(self):
+        s = sieges([sg_storm(10, "a"), sg_storm(20, "b"), ev_load(10), sg_storm(10, "a")])["storms"]
+        self.assertEqual(s["total"], 1)
+
+    def test_no_storm_gives_none(self):
+        s = sieges([sg_start(1, "a"), sg_end(2, "a")])["storms"]
+        self.assertEqual((s["total"], s["low_walls"]), (0, None))
+        self.assertTrue(all(v is None for v in s["groups"].values()))
+
+
+class ArmyMetricTests(unittest.TestCase):
+    def test_armies_per_reason_and_those_that_besieged_a_fort(self):
+        a = sieges([ar_end(1, reason="CohesionDepleted", f="t1", days="10.0"),
+                    ar_end(2, reason="CohesionDepleted", f="t2", days="20.0"),
+                    ar_end(3, reason="CohesionDepleted"),
+                    ar_end(4, reason="ObjectiveFinished", f="t3", days="na"),
+                    ar_end(5, reason="FoodProblem")])["armies"]
+        self.assertEqual(a["ended"], 5)
+        self.assertEqual(a["by_reason"], [("CohesionDepleted", 3), ("FoodProblem", 1), ("ObjectiveFinished", 1)])
+        self.assertEqual(a["besieging"], [("CohesionDepleted", 2, 15.0), ("ObjectiveFinished", 1, None)])
+
+    def test_no_army_line_gives_nothing(self):
+        a = sieges([sg_start(1, "a")])["armies"]
+        self.assertEqual((a["ended"], a["by_reason"], a["besieging"]), (0, [], []))
 
 
 class SiegeMetricTests(unittest.TestCase):
@@ -1141,6 +1305,11 @@ class SiegeMetricTests(unittest.TestCase):
     def test_a_same_day_start_and_end_is_open_on_that_day(self):
         self.assertEqual(sieges([sg_start(7, "a"), sg_end(7, "a")])["max_open"], (1, 7))
 
+    def test_sieges_per_holder_with_the_forts_it_lost(self):
+        s = sieges([sg_start(1, "a", of="elves"), sg_end(9, "a", of="elves", out="taken"), sg_start(2, "b", of="elves"),
+                    sg_end(5, "b", of="elves", out="lifted"), sg_end(6, "c", of="gondor", out="taken"), sg_start(7, "d", of="rohan")])
+        self.assertEqual(s["per_holder"], [("elves", 2, 1), ("gondor", 1, 1), ("rohan", 1, 0)])
+
     def test_sieges_per_besieger_kingdom_counts_each_siege_once(self):
         s = sieges([sg_start(1, "a", by="x"), sg_end(5, "a", by="x"), sg_start(2, "b", by="y"),
                     sg_start(3, "c", by="x"), sg_end(9, "d", by="z")])
@@ -1187,7 +1356,45 @@ class SiegeReportTests(unittest.TestCase):
             "  garrison fill at the start (men / cap), castles: median 1.000 (n=1)",
             "  most sieges open on one day: 3 (day 3)",
             "  sieges per besieger: empire_s 2, mordor 1",
+            "  sieges per holder (forts taken): empire_w 3 (1)",
+            "  storms: n/a",
+            "  storms, towns, won: n/a",
+            "  storms, towns, lost: n/a",
+            "  storms, castles, won: n/a",
+            "  storms, castles, lost: n/a",
+            "  storms before siege day 10: n/a",
+            "  storms with walls under 0.01: n/a",
+            "  armies ended: n/a",
+            "  armies that were besieging a fort, by reason: n/a",
         ])
+
+    def test_report_prints_storms_and_armies(self):
+        lines = [sg_storm(10, "a", days="10.0", camp="2000", dstr="1000", walls="0.00"),
+                 sg_battle(10, "a", "assault", "att"),
+                 sg_storm(20, "b", days="20.0", camp="500", dstr="1000", walls="0.50"),
+                 sg_battle(20, "b", "assault", "def"),
+                 sg_storm(30, "c", days="3.0", kind="castle"),
+                 ar_end(1, reason="CohesionDepleted", f="a", days="10.0"), ar_end(2, reason="CohesionDepleted"),
+                 ar_end(3, reason="FoodProblem", f="b", days="20.0")]
+        out = awl.format_report("c1", metrics(lines)).splitlines()
+        i = out.index("  storms: 3 (won 1, lost 1, undecided 1)")
+        self.assertEqual(out[i:i + 9], [
+            "  storms: 3 (won 1, lost 1, undecided 1)",
+            "  storms, towns, won: count 1, median siege day 10.0, median camp/dstr 2.00 (n=1)",
+            "  storms, towns, lost: count 1, median siege day 20.0, median camp/dstr 0.50 (n=1)",
+            "  storms, castles, won: n/a",
+            "  storms, castles, lost: n/a",
+            "  storms before siege day 10: 1 of 3, lowest camp/dstr 1.50",
+            "  storms with walls under 0.01: count 1, earliest siege day 10.0",
+            "  armies ended: 3 (CohesionDepleted 2, FoodProblem 1)",
+            "  armies that were besieging a fort, by reason: CohesionDepleted 1 (median siege age 10.0 days), "
+            "FoodProblem 1 (median siege age 20.0 days)",
+        ])
+
+    def test_a_log_with_only_army_lines_still_prints_the_section(self):
+        text = awl.format_report("c1", metrics([sh(1, "0.5"), ar_end(1)]))
+        self.assertIn("  armies ended: 1 (CohesionDepleted 1)\n", text)
+        self.assertNotIn("Sieges\n  none\n", text)
 
     def test_report_with_no_length_or_fill_prints_na(self):
         text = awl.format_report("c1", metrics([sg_start(1, "a", men="na")]))

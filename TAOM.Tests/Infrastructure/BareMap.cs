@@ -21,8 +21,12 @@ internal sealed class BareMap : IDisposable
     private static readonly FieldInfo TicksPerHour =
         typeof(CampaignTime).GetField("TimeTicksPerHour", BindingFlags.Static | BindingFlags.NonPublic)!;
 
+    private static readonly FieldInfo TicksPerDay =
+        typeof(CampaignTime).GetField("TimeTicksPerDay", BindingFlags.Static | BindingFlags.NonPublic)!;
+
     private readonly object? _previous = CurrentCampaign.GetValue(null);
     private readonly object? _previousTicksPerHour = TicksPerHour.GetValue(null);
+    private readonly object? _previousTicksPerDay = TicksPerDay.GetValue(null);
 
     internal BareMap()
     {
@@ -30,12 +34,14 @@ internal sealed class BareMap : IDisposable
         var tracker = typeof(Campaign).GetProperty("MapTimeTracker", Any)!.PropertyType;
         Set(Campaign.Current, "MapTimeTracker", FormatterServices.GetUninitializedObject(tracker));
         TicksPerHour.SetValue(null, 1000L);
+        TicksPerDay.SetValue(null, 24000L);
     }
 
     public void Dispose()
     {
         CurrentCampaign.SetValue(null, _previous);
         TicksPerHour.SetValue(null, _previousTicksPerHour);
+        TicksPerDay.SetValue(null, _previousTicksPerDay);
     }
 
     internal static void SetHour(int hour) =>
