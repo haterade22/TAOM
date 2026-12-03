@@ -1741,3 +1741,13 @@ A widget that reads a value another layer's widget writes reads it in `OnLateUpd
 **Prevent:** Before TAOM starts or feeds an engine UI subsystem, read three things and name them in the brief: the engine prefab that renders it (what its bindings show and hide), its tick against a partly built or torn down state, and the order of the events across a screen push and pop. Copy a vanilla caller's values (`StoryMode.GauntletUI` steps) before choosing a flag by its name.
 
 **Source:** the consequence review of #882, 2026-12-02 ([RCA](../rca-first-use-hints-2026-12-02.md), findings C01, C03, C05).
+
+### Before a sprite category loses `AlwaysLoad`, look for its sprite NAMES in the data, not only for its screens (#1712)
+
+**What happened:** The plan said that TAOM's banner icons are drawn only in a banner editor. The battle HUD draws one too: the career's `keystone_icon` in `taom_careers.xml` is a banner icon's name, and `MissionAgentStatusCareerMixin` binds it to a `Sprite`. The plan also said that the icons can follow the base game's `ui_bannericons`; the engine never unloads that category after the campaign's editor, because the field that decides it has the opposite value of its name. And the engine's one-sheet loading of `ui_loading` loads a sheet that does not hold the picture it names, because TAOM packs nine pictures on two sheets.
+
+**Why missed:** A search for the category's name finds the manifest and the engine's loaders. The users bind a sprite name that is a plain number in an XML attribute, so no line of code, prefab or brush has the category's name or the sprite's.
+
+**Prevent:** List every sprite name of the category from the manifest and search all module data, code, prefabs and brushes for these names, then follow each `Sprite="@..."` binding back to its value. Read the engine's unload beside its load. For a partial load, compare `SpriteParts[index - 1]` with the sheet number. Give the category holders (`SpriteSheetHolds`) and extend `SpriteSheetWiringTests`.
+
+**Source:** #1712, 2026-12-03. It replaces the v1.4.7 reading in "An unloaded sprite category fails as a SILENT BLANK" that no engine code loads `ui_loading`: v1.5.7 does, in `GauntletDefaultLoadingWindowManager`.
