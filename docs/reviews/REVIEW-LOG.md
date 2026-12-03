@@ -6253,3 +6253,11 @@ Report `docs/reviews/deep-review-047-fold-safe-twins-2026-11-13.md`; RCA `docs/r
 - **Repair:** built by Gemini in two rounds and tested here. One point was wrong: the diagnostics have 24 targets in 22 patch classes, not 16.
 - **RCA:** [rca-save-probe-slot-2026-12-03.md](rca-save-probe-slot-2026-12-03.md).
 - **In-game owed:** `tools/ingame_checks/1713.toml`, before the filter can be switched on.
+
+## Review (number assigned at merge): the map warm-up (#1714), tier-1 deep review, Gemini in two runs, Codex blind (2026-12-03)
+
+- **Scope:** `Client/Features/MapWarmup/`, its tick in `ClientSubModule`, `Main/_Module/ModuleData/map_warmup.txt` with its allow list, `tools/map_warmup_list.py` and the scan that it runs, tests and documents.
+- **Lenses:** 5 and 2 in one agent, with five small programs on the real runtime. No HIGH. MEDIUM: a solo visit to the map fixed unpatched co-op getters into 373 methods; the filter missed the initialiser of a method's own type and one inside a small getter.
+- **Gemini and Codex:** no HIGH. The same filter hole, the gate's missing module files, a loop without an end on a cut event, a resolve that was tried again on each frame.
+- **Repair:** built by Gemini in two rounds and tested here. The new filter took 289 of 4,702 names out of the list.
+- **In-game owed:** `tools/ingame_checks/1714.toml`.

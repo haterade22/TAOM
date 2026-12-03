@@ -100,6 +100,8 @@ Client/Features/LoremastersLine/UI/LoremastersLineSkillAccess.cs	5
 Client/Features/LoremastersLine/UI/LoremastersLineSkillMixin.cs	8
 Client/Features/ManyHammers/Hooks/ManyHammersCalls.cs	1
 Client/Features/ManyHammers/Hooks/SmeltingListFilter.cs	3
+Client/Features/MapWarmup/MapWarmupHost.cs	3
+Client/Features/MapWarmup/MapWarmupService.cs	2
 Client/Features/MarshalsWord/MarshalOrderProviderRegistrar.cs	1
 Client/Features/MarshalsWord/MarshalSession.cs	3
 Client/Features/MarshalsWord/MarshalView.cs	6

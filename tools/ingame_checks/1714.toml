@@ -1,0 +1,29 @@
+# In-game checks for #1714, read by tools/ingame_verdict.py.
+# Written by Client/Features/MapWarmup/MapWarmupService.cs: one line a process, when the warm-up ends. The result is pass
+# when the list was prepared to its end (end=done) or time ran after the loading window (end=time), fail on a static
+# initialiser that threw (end=static-init) or a fault (end=fault), skip with no list (end=no-list, the off switch).
+# Pass needs prepared=1 or more; a run that ended at once with prepared=0 is a fail here.
+# OutcomeLog writes a line once per result and key in a process, and the warm-up runs once per process, so a second campaign
+# in one process writes nothing: test it in a new process.
+issue = 1714
+title = "Compile the campaign map's code behind the loading window"
+fixed_in = "ff00ff04e"   # trunk on origin before the feature: the manifest ships with the emitter
+logs = ["taom"]
+
+[[check]]
+id = "taom.mapwarmup.run"
+needs = "a campaign start or load in a new process, with Main/_Module/ModuleData/map_warmup.txt not empty; leave the game on the map until the loading window is gone"
+reached = ['\[Check\] id=taom\.mapwarmup\.run result=(pass|fail) ']
+pass = ['\[Check\] id=taom\.mapwarmup\.run result=pass prepared=[1-9]\d* skipped=\d+ left=\d+ ms=\d+ frames=\d+ end=(done|time)$']
+# prepared=0 means nothing was compiled. A static-init or fault end writes a fail line and a [MapWarmup] error line.
+fail = ['\[Check\] id=taom\.mapwarmup\.run result=fail ', '\[Check\] id=taom\.mapwarmup\.run result=pass prepared=0 ']
+absence = "not-reached"
+
+[[human]]
+claim = "the compile time of the main thread from the first map frame to 0.6 s after the first daily tick is at most 300 ms (1,023 ms before), measured on a recorded run with the same scripts as recording 6b"
+
+[[human]]
+claim = "at most 3 frames of 100 ms or more in that span (8 before), and the time from the first frame to the loading window going down grows by at most 0.5 s (3.7 s before)"
+
+[[human]]
+claim = "the first tooltip over a settlement no longer stops the game for about 157 ms"
