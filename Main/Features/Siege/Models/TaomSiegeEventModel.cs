@@ -4,19 +4,31 @@ using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.CharacterDevelopment;
 using TaleWorlds.CampaignSystem.GameComponents;
 using TaleWorlds.CampaignSystem.Party;
+using TaleWorlds.CampaignSystem.Settlements;
 using TaleWorlds.CampaignSystem.Siege;
 using TaleWorlds.Core;
+using TAOM.Features.CoopInterop;
+using TAOM.Features.SiegeClock;
 
 namespace TAOM.Features.Siege.Models;
 
 public class TaomSiegeEventModel : DefaultSiegeEventModel
 {
     private readonly ISiegeEngineAvailabilityService _availability;
+    private readonly SiegeClockService _siegeClock;
+    private readonly IPlayerControlQuery _players;
 
-    public TaomSiegeEventModel(ISiegeEngineAvailabilityService availability)
+    public TaomSiegeEventModel(ISiegeEngineAvailabilityService availability, SiegeClockService siegeClock, IPlayerControlQuery players)
     {
         _availability = availability;
+        _siegeClock = siegeClock;
+        _players = players;
     }
+
+    public override float GetSiegeEngineHitChance(SiegeEngineType siegeEngineType, BattleSideEnum battleSide, SiegeBombardTargets target, Town town)
+        => _siegeClock.WallHitChance(base.GetSiegeEngineHitChance(siegeEngineType, battleSide, target, town),
+            target == SiegeBombardTargets.Wall && battleSide == BattleSideEnum.Attacker
+            && AiBesieger.Is(town.Settlement.SiegeEvent?.BesiegerCamp?.LeaderParty, _players));
 
     public override IEnumerable<SiegeEngineType> GetAvailableDefenderSiegeEngines(PartyBase party)
     {

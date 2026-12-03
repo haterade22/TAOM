@@ -1490,6 +1490,14 @@ public class CulturalFeatsServiceTests
     }
 
     [TestMethod]
+    public void StrongholdBonus_WithTheTrait_IsAHalf_WithoutIt_Zero()
+    {
+        Assert.AreEqual(0.5f, _sut.StrongholdBonus(AdapterWith(TaomCulturalFeats.GarrisonLastStrongholdFeat)), 0f);
+        Assert.AreEqual(0f, _sut.StrongholdBonus(AdapterWith(TaomCulturalFeats.GarrisonStrongWallsFeat)), 0f);
+        Assert.AreEqual(0f, _sut.StrongholdBonus(null), 0f);
+    }
+
+    [TestMethod]
     public void GarrisonMusterBonus_WithTheTrait_IsOneRecruit_WithoutIt_Zero()
     {
         Assert.AreEqual(1f, _sut.GarrisonMusterBonus(AdapterWith(TaomCulturalFeats.GarrisonMusterFeat)), 0f);
@@ -1705,6 +1713,7 @@ public class CulturalFeatsServiceTests
                 ("_garrisonHungry", "taom_garrison_hungry", 0.25f),
                 ("_garrisonFrugal", "taom_garrison_frugal", -0.2f),
                 ("_garrisonMuster", "taom_garrison_muster", 1f),
+                ("_garrisonLastStronghold", "taom_garrison_last_stronghold", 0.5f),
             };
 
             var effectBonusProp = typeof(FeatObject).GetProperty(

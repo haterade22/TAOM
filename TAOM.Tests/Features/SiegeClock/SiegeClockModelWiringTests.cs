@@ -19,8 +19,13 @@ public class SiegeClockModelWiringTests
         var subModule = RepoPaths.ReadSource("Main/SubModule.cs", stripComments: true);
 
         StringAssert.Contains(subModule, "new TaomFoodConsumptionModel(culturalFeats, aiPartySize, careerPassives, IoC.Resolve<Features.SiegeClock.SiegeClockService>(), IoC.Resolve<Features.CoopInterop.IPlayerControlQuery>())");
-        StringAssert.Contains(subModule, "new TaomSettlementFoodModel(IoC.Resolve<ISettlementFoodService>(), IoC.Resolve<ISettlementFoodConfigProvider>(), IoC.Resolve<IBattleBalanceConfigProvider>(), IoC.Resolve<Features.SiegeClock.SiegeClockService>())");
+        StringAssert.Contains(subModule, "new TaomSettlementFoodModel(IoC.Resolve<ISettlementFoodService>(), IoC.Resolve<ISettlementFoodConfigProvider>(), IoC.Resolve<IBattleBalanceConfigProvider>(), IoC.Resolve<Features.SiegeClock.SiegeClockService>(), IoC.Resolve<TAOM.Features.CulturalFeats.HomelandStronghold>())");
     }
+
+    [TestMethod]
+    public void SubModule_PassesTheSiegeClockToTheSiegeEventModel() =>
+        StringAssert.Contains(RepoPaths.ReadSource("Main/SubModule.cs", stripComments: true),
+            "new TaomSiegeEventModel(IoC.Resolve<ISiegeEngineAvailabilityService>(), IoC.Resolve<Features.SiegeClock.SiegeClockService>(), IoC.Resolve<Features.CoopInterop.IPlayerControlQuery>())");
 
     [TestMethod]
     public void SettlementFoodModel_UsesTheServiceForBothLimitsAndTheRefund()
@@ -29,7 +34,7 @@ public class SiegeClockModelWiringTests
 
         StringAssert.Contains(food, "_siegeClock.TownStoreBase(Enabled ? _config.FoodStocksUpperLimit : 300)");
         StringAssert.Contains(food, "_siegeClock.CastleStoreBonus(Enabled ? _config.CastleFoodStockUpperLimitBonus : 150)");
-        StringAssert.Contains(food, "_siegeClock.ApplyRation(TownRationFacts.From(town, NumberOfProsperityToEatOneFood), ref result);");
+        StringAssert.Contains(food, "_siegeClock.ApplyRation(TownRationFacts.From(town, NumberOfProsperityToEatOneFood, _stronghold), ref result);");
         Assert.IsTrue(food.IndexOf("_siegeClock.ApplyRation(", System.StringComparison.Ordinal) < food.IndexOf("_service.ApplyFoodAdjustment(", System.StringComparison.Ordinal),
             "the ration refund comes before the food adjustment");
     }
@@ -39,7 +44,7 @@ public class SiegeClockModelWiringTests
     {
         var model = RepoPaths.ReadSource("Main/Features/CulturalFeats/Models/TaomFoodConsumptionModel.cs", stripComments: true);
 
-        StringAssert.Contains(model, "_siegeClock.ApplyForage(BesiegerForage.Applies(party, _players), ref result);");
+        StringAssert.Contains(model, "_siegeClock.ApplyForage(AiBesieger.Is(party, _players), ref result);");
         Assert.IsTrue(model.IndexOf("_aiPartySize.ApplyAiFoodRelief(", System.StringComparison.Ordinal) < model.IndexOf("_siegeClock.ApplyForage(", System.StringComparison.Ordinal),
             "the forage multiplies the frame the AI relief left");
         Assert.IsFalse(model.Contains("ApplyRelief("), "a second relief call clamps the frame back up");

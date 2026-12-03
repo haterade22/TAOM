@@ -142,7 +142,7 @@ require an app restart**, not a save reload.
 
 ## Siege food and the store cap (#1688)
 
-The siege clock feature adds a second source to two numbers on this page. A besieged town eats a rationed share of its prosperity food, and the town store cap rises by `townFoodStockBonus` (the castle bonus falls by the same number, so castles are unchanged). Both act inside `TaomSettlementFoodModel` through `SiegeClockService`, and neither depends on `EnableSettlementFoodTuning`. See [siege-clock.md](siege-clock.md).
+The siege clock feature adds a second source to two numbers on this page. A besieged town eats a rationed share of its prosperity food, and the town store cap rises by `townFoodStockBonus` (the castle bonus falls by the same number, so the store of a castle is unchanged). With the trait Last Stronghold the people of a homeland fort, castles too, eat half of that in a siege. Both act inside `TaomSettlementFoodModel` through `SiegeClockService`, and neither depends on `EnableSettlementFoodTuning`. See [siege-clock.md](siege-clock.md).
 
 ## Key Files
 

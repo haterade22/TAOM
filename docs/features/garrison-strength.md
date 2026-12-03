@@ -173,13 +173,14 @@ The provider is a `Reuse.Singleton`: an edit needs a full application restart, n
 
 ## Kingdoms
 
-The rank numbers above are the same for every realm. On top of them each culture carries garrison traits ([cultural-feats.md](cultural-feats.md) "Garrison traits"), so some kingdoms are harder to manage than others. A trait adds a factor to the same base as the rank bonus: a crown town of a Strong Walls realm has `400 x (1 + 0.85 + 0.15)` men, one of a Few Defenders realm `400 x (1 + 0.85 - 0.15)`, before perks and projects. The tooltips show the trait on its own line, and each faction card that has a bonus list shows it (Shaghana and Abanissa have none).
+The rank numbers above are the same for every realm. On top of them each culture carries garrison traits ([cultural-feats.md](cultural-feats.md) "Garrison traits"), so some kingdoms are harder to manage than others. A trait adds a factor to the same base as the rank bonus: a crown town of a Strong Walls realm has `400 x (1 + 0.85 + 0.15)` men, one of a Few Defenders realm `400 x (1 + 0.85 - 0.15)`, before perks and projects. The tooltips show the trait on its own line (the food of Last Stronghold is part of the line "Siege rations", and its walls have no line), and each faction card that has a bonus list shows it (Shaghana and Abanissa have none).
 
 - **Easy to hold: Gondor, Erebor, Ered Luin (Strong Walls).** A larger garrison for the same wage. Umbar has the same walls and Paid Guards (+15 percent wages), so it is about even.
+- **Hard to take: the twelve realms with at most six forts (Last Stronghold).** Rivendell, Lindon, Lothlorien, Isengard, Dol Guldur, Goblin-town, Blue Craig, Cardolan, Rhudaur, Anduin Vale, Angaladh and South Rhovanion. In their homeland the walls count for half as much again and the people eat half in a siege. The garrison keeps the full size of its rank ([siege-clock.md](siege-clock.md) section 8). Rivendell and Lindon have Lean Rations too.
 - **Easy to refill, hard to feed: Mordor, Isengard, Gundabad, Dol Guldur, Goblin-town, Moria (Ready Muster, Hungry Garrisons).** One more recruit a day, and 25 percent more food for the men. A food deficit also stops the local levy and the muster, because the levy needs a food change above 0.
-- **Cheap to keep, small to start: Rivendell, Lindon, Mirkwood (Few Defenders, Lean Rations).** Garrisons 15 percent smaller and 20 percent lighter on food.
-- **Hardest: Lothlorien, Arthedain, Cardolan, Rhudaur, South Rhovanion, Anduin Vale, Angaladh (Few Defenders).** 15 percent fewer men and nothing in return. Rohan has the same penalty and a recruit a day back.
-- **In between: Dale (Ready Muster), Rhun and Dorwinion (Paid Guards), Harad (Paid Guards, Lean Rations), Khand and the Haradrim realms Shaghana and Abanissa (Lean Rations), Dunland (Few Defenders, Lean Rations).** Blue Craig has free garrisons already and no trait.
+- **Cheap to keep, small to start: Mirkwood, Dunland (Few Defenders, Lean Rations).** The garrison limit loses 15 percent of its base, and the garrison eats 20 percent less.
+- **Hardest: Arthedain (Few Defenders).** 15 percent of the base fewer men and no other garrison trait in return. Rohan has the same penalty and a recruit a day back.
+- **In between: Dale (Ready Muster), Rhun and Dorwinion (Paid Guards), Harad (Paid Guards, Lean Rations), Khand and the Haradrim realms Shaghana and Abanissa (Lean Rations).** Blue Craig has free garrisons already.
 
 ## Key Files
 
@@ -256,7 +257,7 @@ Main thread only: every managed caller of the constant runs from a ticker with `
 
 ## Risks
 
-- **Balance:** the numbers come from `tools/sim/siege_ai/garrison_sim.py`, which reads the live map, the traits and this config. A garrison ends at the lower of two levels, where recruitment stops and what the lords leave, and the wage relief decides most of both. With 0.45 the model gives all garrisons together 1.63 times the men of the game before, at about 90 percent of the old garrison bill, and the median castle of each realm gains at least 1.15 times. Without the lords' level (section 5) the same numbers give 1.06 times the men (57,123 to 60,515). `--check`, which `tools/data_gates.py` runs as `garrison-sim`, fails when a change of the traits, the configs, the wars or the map breaks those limits. The sizes in a real campaign are UNVERIFIED: the war ledger's garrison lines (`war-chronicle.md`) are the check.
+- **Balance:** the numbers come from `tools/sim/siege_ai/garrison_sim.py`, which reads the live map, the traits and this config. A garrison ends at the lower of two levels, where recruitment stops and what the lords leave, and the wage relief decides most of both. With 0.45 the model gives all garrisons together 1.64 times the men of the game before, at about 91 percent of the old garrison bill (2026-12-03), and the median castle of each realm gains at least 1.15 times. Without the lords' level (section 5) the same numbers give 1.06 times the men (57,123 to 60,515). `--check`, which `tools/data_gates.py` runs as `garrison-sim`, fails when a change of the traits, the configs, the wars or the map breaks those limits. The sizes in a real campaign are UNVERIFIED: the war ledger's garrison lines (`war-chronicle.md`) are the check.
 - **The field parties of AI lords** share their men with the forts. Each lord leaves men at every fort of his realm up to the raised level, also at a fort of another clan, so a larger garrison costs the parties men until recruitment has filled it. The check is the war ledger of two campaigns, before and after: `str` of the kingdom lines against the men of the garrison lines.
 - **The player's own forts** get the size, the wage relief and the levy too. The lords' level does not reach them, except at a fort he has just conquered (section 5).
 - **Saves:** no new data. A fort's size limit changes when the roster of its garrison next changes; the garrison grows into it through the levy and the engine's own growth. A save made with the feature on and loaded with it off loses the surplus by desertion, a quarter of it each day.
@@ -266,6 +267,7 @@ Main thread only: every managed caller of the constant runs from a ticker with `
 ## Changelog
 
 - 2026-12-02: first version (#1688, part 3).
+- 2026-12-03: eight small realms lost Few Defenders for the trait Last Stronghold, so their garrisons have the full size of their rank.
 
 ## GitHub Issue
 

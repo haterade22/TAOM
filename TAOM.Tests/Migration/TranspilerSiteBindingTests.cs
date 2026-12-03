@@ -187,6 +187,9 @@ public class TranspilerSiteBindingTests
             var getter = AccessTools.PropertyGetter(typeof(TaleWorlds.CampaignSystem.Siege.SiegeEvent), nameof(TaleWorlds.CampaignSystem.Siege.SiegeEvent.SiegeStartTime));
             Assert.AreEqual(2, rewritten.Count(ci => ci.operand is MethodInfo mi && mi == hook), "both sites call the hook");
             Assert.AreEqual(0, rewritten.Count(ci => ci.operand is MethodInfo mi && mi == getter), "no getter call is left");
+            var storm = AccessTools.Method(typeof(AssaultClockHook), nameof(AssaultClockHook.StormAdvantage));
+            Assert.AreEqual(1, rewritten.Count(ci => ci.operand is MethodInfo mi && mi == storm), "the one advantage call goes through the hook");
+            Assert.AreEqual(0, rewritten.Count(ci => ci.operand is MethodInfo { Name: "GetSettlementAdvantage" }), "no direct advantage call is left");
             Assert.AreEqual(il.Count, rewritten.Count, "the swap adds and removes no instruction");
         }
         finally

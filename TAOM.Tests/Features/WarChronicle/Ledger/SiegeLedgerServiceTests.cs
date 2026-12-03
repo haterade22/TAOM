@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NSubstitute;
 using TAOM.Adapters;
@@ -53,6 +54,35 @@ public class SiegeLedgerServiceTests
 
         Assert.AreEqual(1, _lines.Count);
         StringAssert.StartsWith(_lines[0], "[WarLedger] v=1 t=siege cid=c1 day=30 ev=start f=town_EW1 ");
+    }
+
+    [TestMethod]
+    public void LogStorm_WritesOneStormLine_AndNullWritesNothing()
+    {
+        _sut.LogStorm(null);
+        _sut.LogStorm(Fort());
+
+        Assert.AreEqual(1, _lines.Count);
+        StringAssert.StartsWith(_lines[0], "[WarLedger] v=1 t=siege cid=c1 day=30 ev=storm f=town_EW1 ");
+    }
+
+    [TestMethod]
+    public void LogArmyEnded_WritesOneArmyLine_AndNullWritesNothing()
+    {
+        _sut.LogArmyEnded(null);
+        _sut.LogArmyEnded(SiegeLedgerFormatterTests.Army());
+
+        Assert.AreEqual(1, _lines.Count);
+        StringAssert.StartsWith(_lines[0], "[WarLedger] v=1 t=army cid=c1 day=30 ev=end k=empire_s ");
+    }
+
+    [TestMethod]
+    public void LogStorm_DoesNotChangeTheTakenOrLiftedVerdict()
+    {
+        _sut.LogStorm(Battle(SiegeBattleKind.Assault, true, captures: true));
+        _sut.LogEnded(Fort());
+
+        StringAssert.Contains(_lines.Last(), " out=lifted ");
     }
 
     [TestMethod]
@@ -146,7 +176,7 @@ public class SiegeLedgerServiceTests
         _sut.LogBattle(Battle(SiegeBattleKind.Assault, false, captures: false));
 
         Assert.AreEqual(1, _lines.Count);
-        StringAssert.EndsWith(_lines[0], " type=assault win=def");
+        StringAssert.Contains(_lines[0], " type=assault win=def ");
     }
 
     [TestMethod]

@@ -34,10 +34,12 @@ public class TaomSettlementFoodModel : DefaultSettlementFoodModel
     private readonly IBattleBalanceConfigProvider _battleBalanceConfig;
     private readonly SiegeClockService _siegeClock;
     private readonly ICulturalFeatsService _feats;
+    private readonly HomelandStronghold _stronghold;
 
     public TaomSettlementFoodModel(ISettlementFoodService service, ISettlementFoodConfigProvider configProvider,
-        IBattleBalanceConfigProvider battleBalanceConfig, SiegeClockService siegeClock)
+        IBattleBalanceConfigProvider battleBalanceConfig, SiegeClockService siegeClock, HomelandStronghold stronghold)
     {
+        _stronghold = stronghold;
         _siegeClock = siegeClock;
         _feats = IoC.Resolve<ICulturalFeatsService>();
         _battleBalanceConfig = battleBalanceConfig;
@@ -68,7 +70,7 @@ public class TaomSettlementFoodModel : DefaultSettlementFoodModel
         if (refund > 0f)
             result.Add(refund, GameTexts.FindText("str_garrison"));
         _feats.ApplyGarrisonFoodFeats(CultureFeatAdapter.FromOwnerOrNull(town.Settlement), upkeepFree, garrisonMen, NumberOfMenOnGarrisonToEatOneFood, ref result);
-        _siegeClock.ApplyRation(TownRationFacts.From(town, NumberOfProsperityToEatOneFood), ref result);
+        _siegeClock.ApplyRation(TownRationFacts.From(town, NumberOfProsperityToEatOneFood, _stronghold), ref result);
         _service.ApplyFoodAdjustment(TownFoodSnapshot.FromTown(town), _config, Enabled, ref result, includeDescriptions);
         return result;
     }

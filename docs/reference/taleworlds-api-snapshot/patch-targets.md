@@ -317,7 +317,7 @@ Patches: 495. Regenerate after any patch, GameModel or engine change: `pwsh tool
 | `TAOM.Features.MapPerf.Hooks.GameMenuVM_OnFrameTick_MapProfiler_Patch` | `TaleWorlds.CampaignSystem.ViewModelCollection.GameMenu.GameMenuVM.Void OnFrameTick()` |
 | `TAOM.Features.MapPerf.Hooks.MapScreen_OnFrameTick_MapProfiler_Patch` | `SandBox.View.Map.MapScreen.Void OnFrameTick(Single dt)` |
 | `TAOM.Features.MapPerf.Hooks.MapState_OnTick_MapProfiler_Patch` | `TaleWorlds.CampaignSystem.GameState.MapState.Void OnTick(Single dt)` |
-| `TAOM.Features.MapPerf.Hooks.MapView_PerFrame_MapProfiler_Patch` | `TAOM.Features.CheatMenu.UI.CheatMenuMapView.Void OnMapScreenUpdate(Single dt)` |
+| `TAOM.Features.MapPerf.Hooks.MapView_PerFrame_MapProfiler_Patch` | `TAOM.Client.Features.MapTour.MapTourMapView.Void OnMapScreenUpdate(Single dt)` |
 | `TAOM.Features.MapPerf.Hooks.ServiceStatusService_RefreshIfChanged_MapProfiler_Patch` | `TAOM.Features.Enlistment.ServiceStatusService.Boolean RefreshIfChanged()` |
 | `TAOM.Features.MapPerf.Hooks.SubModule_OnApplicationTick_MapProfiler_Patch` | `TAOM.SubModule.Void OnApplicationTick(Single dt)` |
 | `TAOM.Features.MarriageAlignment.Hooks.Patch81_MarriageClanDraw` | `TaleWorlds.CampaignSystem.CampaignBehaviors.RomanceCampaignBehavior.Void CheckNpcMarriages(Clan consideringClan)` |

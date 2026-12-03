@@ -24,8 +24,8 @@ internal static class HuntBattleReader
             IsPlayerEvent = isPlayerEvent,
             PlayerWon = playerWon,
             LoserKingdomId = playerWon ? LoserKingdomId(mapEvent) : null,
-            Kind = mapEvent.IsSiegeAssault ? DeedKind.Assault
-                : mapEvent.IsSallyOut || mapEvent.IsSiegeOutside ? DeedKind.SallyOrOutside
+            Kind = mapEvent.Component is SiegeAssaultEventComponent ? DeedKind.Assault
+                : mapEvent.Component is SiegeSallyOutEventComponent or SiegeOutsideEventComponent ? DeedKind.SallyOrOutside
                 : DeedKind.Field,
             InvolvesHunter = hunterSide != BattleSideEnum.None,
             // None when nobody won: a player who got away (PlayerEncounter.LeaveBattle finalizes with no victory state).

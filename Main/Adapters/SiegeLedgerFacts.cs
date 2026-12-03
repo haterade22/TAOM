@@ -28,6 +28,9 @@ public sealed class SiegeLedgerFacts
 
     public float? CampStrength { get; set; }
 
+    /// <summary>The summed <c>EstimatedStrength</c> of the fort's parties that the engine's storm rule counts, the unit of <see cref="CampStrength"/>.</summary>
+    public float? DefenderStrength { get; set; }
+
     public int? Defenders { get; set; }
 
     public int? GarrisonMen { get; set; }
@@ -39,6 +42,9 @@ public sealed class SiegeLedgerFacts
     public float? LengthDays { get; set; }
 
     public float? DaysStarving { get; set; }
+
+    /// <summary>The mean of the wall sections' hit points, 1 for whole walls and 0 for a breach in each.</summary>
+    public float? WallsLeft { get; set; }
 
     public SiegeBattleKind Battle { get; set; }
 

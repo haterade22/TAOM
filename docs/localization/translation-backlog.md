@@ -838,52 +838,56 @@ Record each pending feature's module, source file, exact keys and English text, 
 | `taom_career_battle_hero` | Your career adds to your own hits: | A heading on the career screen, in 'Active Effects'. The effect lines of the hero's own blows and missiles follow it (the `taom_troop_trait_*` lines) |
 | `taom_career_battle_troops` | Your career adds to the hits of your party's soldiers: | The second heading there. The effects that the career adds to each soldier of the party, beside the ones of his own troop role |
 
-## Garrisons: rank, quarters, levy and the six garrison traits (#1688)
+## Garrisons: rank, quarters, levy and the seven garrison traits (#1688)
 
 - Status: pending project-lead translation pass. The 12 language files hold English seed rows.
 - Source: [#1688](https://github.com/haterade22/TAOM/issues/1688), [garrison-strength.md](../features/garrison-strength.md), [cultural-feats.md](../features/cultural-feats.md).
 - Module: TAOM.
 - English source: `Main/_Module/ModuleData/taom_module_strings.xml`.
 - Target languages: BR, CNs, CNt, DE, FR, IT, JP, KO, PL, RU, SP, TR.
-- No placeholders. The six trait names in brackets on the cards are the feat names: use the same word in both.
+- No placeholders. The seven trait names in brackets on the cards are the feat names: use the same word in both.
 
 | Key | English source | Context |
 | --- | --- | --- |
-| `taom_faction_anduin_vale_bonus_2` | -15% garrison size limit (Few Defenders) | Faction card bonus line, Anduin Vale |
+| `taom_faction_anduin_vale_bonus_2` | +50% walls against AI armies, the people eat 50% less in a siege, homeland only (Last Stronghold) | Faction card bonus line, Anduin Vale |
 | `taom_faction_clans_of_dunland_bonus_6` | -15% garrison size limit (Few Defenders) | Faction card bonus line, Clans of Dunland |
 | `taom_faction_clans_of_dunland_bonus_7` | -20% garrison food use (Lean Rations) | Faction card bonus line, Clans of Dunland |
 | `taom_faction_dominion_of_isengard_bonus_11` | +1 garrison recruit a day (Ready Muster) | Faction card bonus line, Dominion of Isengard |
 | `taom_faction_dominion_of_isengard_bonus_12` | +25% garrison food use (Hungry Garrisons) | Faction card bonus line, Dominion of Isengard |
+| `taom_faction_dominion_of_isengard_bonus_13` | +50% walls against AI armies, the people eat 50% less in a siege, homeland only (Last Stronghold) | Faction card bonus line, Dominion of Isengard |
 | `taom_faction_dominion_of_mordor_bonus_12` | +1 garrison recruit a day (Ready Muster) | Faction card bonus line, Dominion of Mordor |
 | `taom_faction_dominion_of_mordor_bonus_13` | +25% garrison food use (Hungry Garrisons) | Faction card bonus line, Dominion of Mordor |
 | `taom_faction_goblins_of_goblin_town_bonus_6` | +1 garrison recruit a day (Ready Muster) | Faction card bonus line, Goblins of Goblin Town |
 | `taom_faction_goblins_of_goblin_town_bonus_7` | +25% garrison food use (Hungry Garrisons) | Faction card bonus line, Goblins of Goblin Town |
+| `taom_faction_goblins_of_goblin_town_bonus_8` | +50% walls against AI armies, the people eat 50% less in a siege, homeland only (Last Stronghold) | Faction card bonus line, Goblins of Goblin Town |
+| `taom_faction_goblins_of_blue_craig_bonus_6` | +50% walls against AI armies, the people eat 50% less in a siege, homeland only (Last Stronghold) | Faction card bonus line, Goblins of Blue Craig |
 | `taom_faction_golden_realm_of_rhun_bonus_7` | +15% garrison wages (Paid Guards) | Faction card bonus line, Golden-Realm of Rhun |
 | `taom_faction_havens_of_umbar_bonus_7` | +15% garrison size limit (Strong Walls) | Faction card bonus line, Havens of Umbar |
 | `taom_faction_havens_of_umbar_bonus_8` | +15% garrison wages (Paid Guards) | Faction card bonus line, Havens of Umbar |
-| `taom_faction_high_kingdom_of_lindon_bonus_6` | -15% garrison size limit (Few Defenders) | Faction card bonus line, High Kingdom of Lindon |
+| `taom_faction_high_kingdom_of_lindon_bonus_6` | +50% walls against AI armies, the people eat 50% less in a siege, homeland only (Last Stronghold) | Faction card bonus line, High Kingdom of Lindon |
 | `taom_faction_high_kingdom_of_lindon_bonus_7` | -20% garrison food use (Lean Rations) | Faction card bonus line, High Kingdom of Lindon |
 | `taom_faction_khudorom_of_khand_bonus_8` | -20% garrison food use (Lean Rations) | Faction card bonus line, Khudorom of Khand |
-| `taom_faction_kingdom_of_angaladh_bonus_2` | -15% garrison size limit (Few Defenders) | Faction card bonus line, Kingdom of Angáladh |
+| `taom_faction_kingdom_of_angaladh_bonus_2` | +50% walls against AI armies, the people eat 50% less in a siege, homeland only (Last Stronghold) | Faction card bonus line, Kingdom of Angáladh |
 | `taom_faction_kingdom_of_arthedain_bonus_5` | -15% garrison size limit (Few Defenders) | Faction card bonus line, Kingdom of Arthedain |
-| `taom_faction_kingdom_of_cardolan_bonus_5` | -15% garrison size limit (Few Defenders) | Faction card bonus line, Kingdom of Cardolan |
+| `taom_faction_kingdom_of_cardolan_bonus_5` | +50% walls against AI armies, the people eat 50% less in a siege, homeland only (Last Stronghold) | Faction card bonus line, Kingdom of Cardolan |
 | `taom_faction_kingdom_of_dale_bonus_7` | +1 garrison recruit a day (Ready Muster) | Faction card bonus line, Kingdom of Dale |
 | `taom_faction_kingdom_of_dorwinion_bonus_2` | +15% garrison wages (Paid Guards) | Faction card bonus line, Kingdom of Dorwinion |
 | `taom_faction_kingdom_of_erebor_bonus_8` | +15% garrison size limit (Strong Walls) | Faction card bonus line, Kingdom of Erebor |
 | `taom_faction_kingdom_of_ered_duin_bonus_6` | +15% garrison size limit (Strong Walls) | Faction card bonus line, Kingdom of Ered Luin |
-| `taom_faction_kingdom_of_imladris_bonus_6` | -15% garrison size limit (Few Defenders) | Faction card bonus line, Kingdom of Imladris |
+| `taom_faction_kingdom_of_imladris_bonus_6` | +50% walls against AI armies, the people eat 50% less in a siege, homeland only (Last Stronghold) | Faction card bonus line, Kingdom of Imladris |
 | `taom_faction_kingdom_of_imladris_bonus_7` | -20% garrison food use (Lean Rations) | Faction card bonus line, Kingdom of Imladris |
 | `taom_faction_kingdom_of_lasgalen_bonus_6` | -15% garrison size limit (Few Defenders) | Faction card bonus line, Kingdom of Lasgalen |
 | `taom_faction_kingdom_of_lasgalen_bonus_7` | -20% garrison food use (Lean Rations) | Faction card bonus line, Kingdom of Lasgalen |
-| `taom_faction_kingdom_of_lothlorien_bonus_7` | -15% garrison size limit (Few Defenders) | Faction card bonus line, Kingdom of Lothlorien |
+| `taom_faction_kingdom_of_lothlorien_bonus_7` | +50% walls against AI armies, the people eat 50% less in a siege, homeland only (Last Stronghold) | Faction card bonus line, Kingdom of Lothlorien |
 | `taom_faction_kingdom_of_moria_bonus_7` | +1 garrison recruit a day (Ready Muster) | Faction card bonus line, Orcs of the Misty Mountains |
 | `taom_faction_kingdom_of_moria_bonus_8` | +25% garrison food use (Hungry Garrisons) | Faction card bonus line, Orcs of the Misty Mountains |
-| `taom_faction_kingdom_of_rhudaur_bonus_5` | -15% garrison size limit (Few Defenders) | Faction card bonus line, Kingdom of Rhudaur |
+| `taom_faction_kingdom_of_rhudaur_bonus_5` | +50% walls against AI armies, the people eat 50% less in a siege, homeland only (Last Stronghold) | Faction card bonus line, Kingdom of Rhudaur |
 | `taom_faction_kingdom_of_rohan_bonus_8` | -15% garrison size limit (Few Defenders) | Faction card bonus line, Kingdom of Rohan |
 | `taom_faction_kingdom_of_rohan_bonus_9` | +1 garrison recruit a day (Ready Muster) | Faction card bonus line, Kingdom of Rohan |
-| `taom_faction_kingdom_of_south_rhovanion_bonus_4` | -15% garrison size limit (Few Defenders) | Faction card bonus line, Kingdom of South Rhovanion |
+| `taom_faction_kingdom_of_south_rhovanion_bonus_4` | +50% walls against AI armies, the people eat 50% less in a siege, homeland only (Last Stronghold) | Faction card bonus line, Kingdom of South Rhovanion |
 | `taom_faction_overlordship_of_dol_guldur_bonus_8` | +1 garrison recruit a day (Ready Muster) | Faction card bonus line, Overlordship of Dol Guldur |
 | `taom_faction_overlordship_of_dol_guldur_bonus_9` | +25% garrison food use (Hungry Garrisons) | Faction card bonus line, Overlordship of Dol Guldur |
+| `taom_faction_overlordship_of_dol_guldur_bonus_10` | +50% walls against AI armies, the people eat 50% less in a siege, homeland only (Last Stronghold) | Faction card bonus line, Overlordship of Dol Guldur |
 | `taom_faction_overlordship_of_gundabad_bonus_10` | +25% garrison food use (Hungry Garrisons) | Faction card bonus line, Overlordship of Gundabad |
 | `taom_faction_overlordship_of_gundabad_bonus_9` | +1 garrison recruit a day (Ready Muster) | Faction card bonus line, Overlordship of Gundabad |
 | `taom_faction_stewardship_of_gondor_bonus_8` | +15% garrison size limit (Strong Walls) | Faction card bonus line, Stewardship of Gondor |
@@ -901,6 +905,8 @@ Record each pending feature's module, source file, exact keys and English text, 
 | `taom_feat_garr_fr_desc` | Garrisons eat 20% less food. | Culture feat text |
 | `taom_feat_garr_mu` | Ready Muster | Culture feat name, also a line of the daily garrison change tooltip |
 | `taom_feat_garr_mu_desc` | Undermanned garrisons gain 1 more recruit a day. | Culture feat text |
+| `taom_feat_garr_ls` | Last Stronghold | Culture feat name |
+| `taom_feat_garr_ls_desc` | Forts in the homeland gain 50% more from their walls in simulated assaults, and their people eat 50% less in a siege. | Culture feat text |
 | `taom_garrison_rank_standard` | Fortress garrison | Line of the garrison size limit tooltip, a fort of no special rank |
 | `taom_garrison_rank_key` | Key fortress | Line of the garrison size limit tooltip, a key fort of the realm |
 | `taom_garrison_rank_crown` | Crown of the realm | Line of the garrison size limit tooltip, the realm's first fort |

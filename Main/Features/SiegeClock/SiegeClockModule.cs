@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using DryIoc;
 using TAOM.Composition;
 using TAOM.Core.Logging;
+using TAOM.Features.CulturalFeats;
 using TAOM.Features.SiegeClock.Hooks;
 
 namespace TAOM.Features.SiegeClock;
@@ -26,7 +27,7 @@ internal sealed class SiegeClockModule : TaomFeatureModule
         var service = resolver.Resolve<SiegeClockService>();
         var logger = resolver.Resolve<IModLogger>();
         AssaultClockHook.Initialize(service);
-        SettlementHelper_IsGarrisonStarving_Patch.Initialize(service);
+        SettlementHelper_IsGarrisonStarving_Patch.Initialize(service, resolver.Resolve<HomelandStronghold>());
         BesiegerCamp_StartingAssaultOnBesiegedSettlementIsLogical_Patch.Initialize(logger);
         CoopSiegeAssaultReadiness_Evaluate_Patch.Initialize(logger);
     }

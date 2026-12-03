@@ -2418,8 +2418,11 @@ enabled option whose refresh recorded a fresh verdict.
 6. Otherwise: `RefusedField`.
 
 Every `Refused*` verdict implies Attack is available, so the player always keeps an enabled way out.
-`IsSiege` is `MapEvent.IsSiegeAssault || IsSallyOut` only. Every other fortification battle (a relief
-battle outside the walls, a siege ambush, a naval blockade) follows the field rules.
+`IsSiege` is an assault on the walls (`MapEvent.IsSiegeAssault`) or a sally-out
+(`SiegeSallyOutEventComponent`). The engine rewrites the live battle type during a siege: a relief battle
+reads `SallyOut` when the garrison joins it, and an assault reads `SiegeOutside` when a relief army joins
+it. The engine opens a field battle for both, so both follow the field rules, as do a siege ambush and a
+naval blockade.
 
 The share is `mine / (mine + theirs)` from `MapEvent.GetStrengthsRelativeToParty(PlayerSide, ...)`,
 which is read-only (it sums `GetCustomStrength` over the involved parties and starts each side at 0.1,

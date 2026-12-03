@@ -76,7 +76,7 @@ public sealed class SpecialResourceEventAdapter : ISpecialResourceEventAdapter
                 // None unless the battle resolved to a victory: the service pays nothing without a winner.
                 WinningSide = isVictory ? mapEvent.WinningSide : BattleSideEnum.None,
                 EventType = mapEvent.EventType,
-                IsSiege = mapEvent.IsSiegeAssault || mapEvent.IsSiegeOutside,
+                IsSiege = mapEvent.Component is SiegeAssaultEventComponent or SiegeOutsideEventComponent,
                 LocalHero = DescribeLocalHero(),
             };
             if (!isVictory) return snapshot;

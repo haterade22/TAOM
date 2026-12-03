@@ -23,7 +23,7 @@ public static class CoopSiegeAssaultReadiness_Evaluate_Patch
         if (TargetMethod() != null)
             return true;
         if (CoopPresence.IsActive)
-            _logger?.LogWarning($"[SiegeClock] {SiegeClockModule.CoopPatchCategory} not applied: '{TargetTypeName}.{TargetMethodName}' was not found. The siege clock is off in co-op.");
+            _logger?.LogWarning($"[SiegeClock] {SiegeClockModule.CoopPatchCategory} not applied: '{TargetTypeName}.{TargetMethodName}' was not found. The siege clock and the storm caution are off in co-op.");
         return false;
     }
 

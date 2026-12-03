@@ -98,9 +98,11 @@ GARRISON_SIM_GLOBS = FORT_VALUE_GLOBS + (
     "*tools/sim/siege_ai/garrison_sim.py",
     "*tools/sim/siege_ai/ladder_sim.py",
 )
-# siege_clock.py takes each fort's garrison from garrison_sim.py.
+# siege_clock.py takes each fort's garrison from garrison_sim.py, and the events that wait for a siege from the War Chronicle.
 SIEGE_CLOCK_GLOBS = GARRISON_SIM_GLOBS + (
     "*/configs/siege_clock.json",
+    "*/war_chronicle/war_chronicle.json",
+    "*/warchronicle/events/chronicleservice.cs",
     "*tools/sim/siege_ai/siege_clock.py",
 )
 # Everything the placeholder generator prices from: its own spec and output, the melee tools and ladder
@@ -468,7 +470,9 @@ GATES = (
               "exit 2 is NOT RUN (needs TAOM_Map, the engine dump, the checkout's clan and culture files and lxml) or a data gap"),
     Gate("siege-clock", "siege length numbers, the food numbers and their live map inputs", SIEGE_CLOCK_GLOBS,
          ("python", "tools/sim/siege_ai/siege_clock.py", "--check"), ("docs/features/siege-clock.md",),
-         note="exit 1 when a realm's castle siege outlasts its town siege or the median town siege leaves 35 to 50 days; "
+         note="exit 1 when a realm's castle siege outlasts its town siege, the median town siege leaves 35 to 50 days (by hunger alone too), "
+              "a camp of 3 or 5 times the defenders is in too early or too late, AI camps break walls too soon or never, a siege outlasts its War Chronicle event, or the trait "
+              "Last Stronghold is not on exactly the realms with at most six forts; "
               "exit 2 is NOT RUN (needs TAOM_Map, the installed game, the engine dump and lxml)"),
     Gate("map-places", "the campaign map scene, TAOM_Map settlements",
          ("*/sceneobj/main_map/*", "*/taom_map/moduledata/settlements.xml", "*tools/check_map_places.py"),

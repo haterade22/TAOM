@@ -137,7 +137,8 @@ class TraitTests(unittest.TestCase):
             numbers = gs.feat_numbers(fh.read())
         self.assertEqual({f: numbers.get(f) for f in gs.TRAITS},
                          {"taom_garrison_strong_walls": 0.15, "taom_garrison_thin_ranks": -0.15, "taom_garrison_costly": 0.15,
-                          "taom_garrison_hungry": 0.25, "taom_garrison_frugal": -0.2, "taom_garrison_muster": 1.0})
+                          "taom_garrison_hungry": 0.25, "taom_garrison_frugal": -0.2, "taom_garrison_muster": 1.0,
+                          "taom_garrison_last_stronghold": 0.5})
         self.assertEqual({f: numbers.get(f, gs.ENGINE_FEATS.get(f)) for f in gs.OLD_WAGE_FEATS},
                          {"taom_erebor_garrison_wage": -0.25, "taom_lothlorien_garrison_wage": -0.2, "taom_isengard_garrison_wage": -0.2,
                           "taom_gondor_garrison_wage": -0.2, "taom_mordor_wage": 0.2, "taom_gundabad_wage": 0.1, "taom_umbar_wage": 0.08,
