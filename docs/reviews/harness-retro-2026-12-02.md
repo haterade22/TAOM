@@ -287,8 +287,8 @@ Mike asked for the rest of the owed list the same day. Decision records: `d-2026
 - **`review.js` line 262:** it still asked for an RCA for any confirmed finding. It now names the findings of
   `/deep-review` Step 3e.
 - **`point-knowledge.sh`:** a compaction inside a subagent now deletes that subagent's markers only; before, it
-  deleted the main session's. Its planned registration is 30 s, because `tools/test_hooks.sh` 2a refuses 10 s. The
-  registration itself stays Mike's.
+  deleted the main session's. Its planned registration is 30 s, because `tools/test_hooks.sh` 2a refuses 10 s. Mike
+  had it registered later the same evening ([knowledge library](../features/knowledge-library.md#the-registration)).
 
 ## Owed
 

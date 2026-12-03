@@ -56,8 +56,8 @@
 # Channel: PostToolUse additionalContext, the record-session-edit.sh shape. Never blocks: always exits
 # 0, and any failure exits 0. Starts no git process, and Python only to build the index (or for a path
 # that arrives with a \u escape, D40).
-# Tests: tools/tests/test_point_knowledge_hook.py. Not registered in .claude/settings.json: the
-# registration is the maintainer's (docs/features/knowledge-library.md, "Switching the hook on").
+# Tests: tools/tests/test_point_knowledge_hook.py. Registered twice in .claude/settings.json since
+# 2026-12-02 (docs/features/knowledge-library.md, "The registration").
 
 # This hook runs on every Read, so it starts as few processes as it can. The payload is read with cat:
 # a `read -d ''` would cost about 400 ms on a 200 KB payload (a Write of a large file), because bash
