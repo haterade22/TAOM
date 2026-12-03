@@ -10419,7 +10419,7 @@
     <string id="taom_marshal_mcm_range_arcs_hint" text="While the order panel is open, a dashed gold arc on the ground in front of each selected company of archers, crossbowmen or throwers shows how far its missiles reach, farther downhill and shorter uphill. Default: on." />
     <string id="taom_mcm_group_lighten_the_host" text="Lighten the Host" />
     <string id="taom_mcm_EnableLightenTheHost" text="Lighten the Host" />
-    <string id="taom_mcm_EnableLightenTheHost_hint" text="When a field battle grows to the host size below, lower five of your graphics options for that battle only: Animation Sampling, Character Detail, Cloth Simulation, Number of Ragdolls and Particle Detail, each to the level chosen below. Your own values come back when the battle ends; if the game closes during the battle, they come back at the next start. An option already at or below its level is left alone, and a change you make in Options during the battle is kept. Field battles and Custom Battles only, never sieges. Default Off." />
+    <string id="taom_mcm_EnableLightenTheHost_hint" text="When a field battle grows to the host size below, lower six of your graphics options for that battle only: Animation Sampling, Character Detail, Cloth Simulation, Number of Ragdolls, Particle Detail and Shadow Type, each to the level chosen below. Your own values come back when the battle ends; if the game closes during the battle, they come back at the next start. An option already at or below its level is left alone, and a change you make in Options during the battle is kept. Field battles and Custom Battles only, never sieges. Default Off." />
     <string id="taom_mcm_LightenTheHostAgentThreshold" text="Host Size (agents)" />
     <string id="taom_mcm_LightenTheHostAgentThreshold_hint" text="How many people and mounts must be on the field at once before the options are lowered. Checked once a second, so reinforcements that bring a battle to this size lighten it too. Default 1500." />
     <string id="taom_mcm_LightenTheHostAnimationSampling" text="Animation Sampling in Great Battles" />
@@ -10432,6 +10432,8 @@
     <string id="taom_mcm_LightenTheHostRagdolls_hint" text="The Number of Ragdolls option used while a battle is lightened: how many falling bodies use full physics at once. 'Leave as is' keeps yours. Default 3." />
     <string id="taom_mcm_LightenTheHostParticleDetail" text="Particle Detail in Great Battles" />
     <string id="taom_mcm_LightenTheHostParticleDetail_hint" text="The Particle Detail option used while a battle is lightened. 'Leave as is' keeps yours. Default Low." />
+    <string id="taom_mcm_LightenTheHostShadowType" text="Shadow Type in Great Battles" />
+    <string id="taom_mcm_LightenTheHostShadowType_hint" text="The Shadow Type option used while a battle is lightened. 'Static Only' keeps the shadows of buildings and trees and takes away the moving ones of soldiers; 'None' takes away all shadows. 'Leave as is' keeps yours. Default Leave as is." />
     <string id="taom_troop_trait_marksman_reload" text="Quick hands: reloads {PERCENT}% faster" />
     <string id="taom_troop_trait_marksman_reload_slow" text="Slow hands: reloads {PERCENT}% slower" />
     <string id="taom_troop_trait_marksman_accuracy" text="Steady aim: {PERCENT}% less missile spread" />

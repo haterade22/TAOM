@@ -39,7 +39,7 @@ time for popups, focus loss and some menus. The driver must also never arm in a 
 - After the done file, the driver waits up to 60 s for the main menu and then quits; a wait that runs out logs `exit_stalled`. The
   launcher kills the game 120 s after it sees the done file, so the game quits first.
 - `ScenarioAutorunDriver` is a pure state machine ticked with wall seconds from the client's application tick. Phases: `WaitMenu`,
-  `Creation`, `WaitMap`, `Running`, `Exiting`, `Done`; the story kind adds `MissionMenu`, `MissionOpen`, `InMission` and
+  `Creation`, `WaitMap`, `Running`, `Exiting`, `Done`; a run with a map tour adds `MapTour` after `Running`; the story kind adds `MissionMenu`, `MissionOpen`, `InMission` and
   `MissionReturn` and has no `Running`; the offer kind adds `OfferWait`, `OfferMenu` and `OfferReturn` (it shares `InMission`) and has no `Running`. The decisions are in `ScenarioRules`; every wall and day gate fails on NaN.
 - `ICampaignAutorunHost` holds every engine call. Core registers `NullCampaignAutorunHost`; TAOM.Client replaces it with
   `CampaignAutorunHost` (ADR-013), so a dedicated server never runs the driver.
@@ -79,7 +79,8 @@ UTF-8 `key=value` lines. An unknown key or a bad value is a warning and keeps th
 | `open_by_date` | 0 or 1 | `story-offer` only (default 0): the run arms no open command and waits, on fast forward at `speed`, for the event's window to open on its own day; the wait for the popup is then the whole `wall_limit_seconds`, not 120 s |
 | `after` | string, repeatable | `story-offer` only: a console command line run once when the offer ended, like `command=` and appended to `commands.txt` |
 | `culture` | string | The player's culture id (default `gondor`; a kingdom id such as `empire_w` fails); checked at the culture stage |
-| `days` | int | Campaign days to run, 1 to 1000 (default 3) |
+| `days` | int | Campaign days to run, 1 to 1000 (default 3); 0 is taken when `map_tour` is set |
+| `map_tour` | JSON, one line | `campaign-new` only (`--map-tour`): the plan of a [map tour](map-tour.md) the run makes after its days (#1709). The driver waits at most 60 s for a free map (no menu, popup or notice open, and nobody holding the time lock), starts it and waits for its end, under `wall_limit_seconds` |
 | `speed` | float | Fast forward multiplier, above 0, at most 30 (default 15). `story-offer` holds this speed only while it waits for the popup |
 | `stall_seconds` | number | Wall seconds with no new day before the run stops as `stalled` (default 600) |
 | `wall_limit_seconds` | number | Wall seconds from the campaign start before the run stops as `wall_limit` (default 3600). A by-date `story-offer` run also takes its popup wait from it: this limit less `mission_limit_seconds`, never under 120 s, counted from the start of `OfferWait`, and that wait ends as `offer_not_shown` |
@@ -90,6 +91,10 @@ UTF-8 `key=value` lines. An unknown key or a bad value is a warning and keeps th
 ### Done reasons
 
 `ok`, `start_refused`, `creation_failed`, `creation_timeout`, `map_timeout`, `stalled`, `wall_limit`, `driver_error`.
+
+A run with a map tour adds `map_tour_refused` (a plan the game does not take, or no free map in 60 s; one warning says which) and
+`map_tour_<reason>` for a tour that ended in another way than `done` ([the reasons](map-tour.md#log-lines)). Its done file has the line
+`map_tour=<reason>`. `-` there means that the run ended before the tour had an end: it never started, or `wall_limit` came first.
 
 The story kind adds `mission_refused`, `mission_not_opened`, `mission_limit`, `mission_undecided`, `mission_no_verdict` and
 `return_failed`. `days`, `speed` and `stall_seconds` are not used by it, and its done file has no `days_run` or `days_wanted`.
@@ -298,6 +303,7 @@ UNVERIFIED: that a layer tick runs between two application ticks, which the seco
 | `Main/Features/Autorun/AutorunModule.cs` | Feature module: registers the plan, the null host and the driver |
 | `Main/Features/Autorun/Scenario/ScenarioPlan.cs`, `ScenarioArmFile.cs` | Arm variable and arm file parse |
 | `Main/Features/Autorun/Scenario/ScenarioAutorunDriver.cs`, `ScenarioAutorunDriver.Offer.cs` | The state machine; the partial file holds the story-offer phases |
+| `Main/Features/Autorun/Scenario/ScenarioAutorunDriver.MapTour.cs` | The phase `MapTour` after the days (#1709) |
 | `Main/Features/Autorun/Scenario/ScenarioRules.cs` | Pure decisions and limits |
 | `Main/Features/Autorun/Scenario/ScenarioAutorunDone.cs`, `ScenarioOutcomes.cs` | Done and status file text, the `[Check]` line |
 | `Main/Features/Autorun/Scenario/ICampaignAutorunHost.cs`, `NullCampaignAutorunHost.cs` | Engine seam and its core null |
@@ -314,6 +320,7 @@ UNVERIFIED: that a layer tick runs between two application ticks, which the seco
 - `TAOM.Tests/Features/Autorun/Scenario/`: the plan and arm file, the rules, the driver against `FakeCampaignAutorunHost`, the done
   text and outcomes, and the client wiring (`ScenarioClientWiringTests`, `RequiresGame`).
 - `TAOM.Tests/Features/Autorun/Scenario/ScenarioOfferDriverTests.cs`: the story-offer phases against the fake host.
+- `TAOM.Tests/Features/Autorun/Scenario/ScenarioMapTourTests.cs`: the map tour's arm key, phase and done line.
 - `tools/tests/test_run_scenario.py`: the launcher's arguments, arm file and judge, the story-offer kind included.
 - Co-op: the feature adds no campaign behavior; a dedicated server keeps the null host.
 
@@ -358,6 +365,7 @@ run took 432 s of game time, hid three inquiries, closed no event window, and un
 - 2026-11-16: the `story-mission` kind (#1368). Proved by the unattended run 20261116-075342.
 - 2026-11-21: the `story-offer` kind (#1105 slices 3 to 5) and its `--by-date` mode. Proved by four unattended runs the same day. The
   first Hornburg run without `--by-date` ended `offer_refused` in 22 s with the chronicle's own reason, as designed (`20261121-221235`).
+- 2026-12-03: a `campaign-new` run can end with a map tour (`--map-tour`, #1709). Not run in the game yet.
 
 ## GitHub Issue
 

@@ -22,6 +22,10 @@ internal static class ScenarioRules
     internal const double OfferPopupWaitSeconds = 120.0;
     internal const double OfferPopupSettleSeconds = 2.0;
     internal const string ContinueOptionId = "taom_story_offer_continue";
+    /// <summary>The end reason of a map tour that measured everything (MapTourMachine.Done, which a test holds equal).</summary>
+    internal const string MapTourDone = "done";
+    /// <summary>How long the map tour may wait for a free map before it starts.</summary>
+    internal const double MapTourWaitSeconds = 60.0;
     internal const double StatusSeconds = 5.0;
     internal const int TitleLogCap = 20;
     internal const int UnknownDay = -1;

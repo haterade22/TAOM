@@ -1,0 +1,22 @@
+{
+  "measure_seconds": 12,
+  "settle_seconds": 4,
+  "heights": [15, 38],
+  "stops": [
+    {"name": "moria_1", "x": 677.4, "y": 993.8},
+    {"name": "rivendell_1", "x": 696.0, "y": 1116.8},
+    {"name": "empty_1", "x": 900.0, "y": 1400.0},
+    {"name": "moria_2", "x": 677.5, "y": 993.8},
+    {"name": "rivendell_2", "x": 696.1, "y": 1116.8},
+    {"name": "empty_2", "x": 900.1, "y": 1400.0},
+    {"name": "moria_3", "x": 677.6, "y": 993.8},
+    {"name": "rivendell_3", "x": 696.2, "y": 1116.8},
+    {"name": "empty_3", "x": 900.2, "y": 1400.0},
+    {"name": "moria_4", "x": 677.7, "y": 993.8},
+    {"name": "rivendell_4", "x": 696.3, "y": 1116.8},
+    {"name": "empty_4", "x": 900.3, "y": 1400.0},
+    {"name": "moria_5", "x": 677.8, "y": 993.8},
+    {"name": "rivendell_5", "x": 696.4, "y": 1116.8},
+    {"name": "empty_5", "x": 900.4, "y": 1400.0}
+  ]
+}

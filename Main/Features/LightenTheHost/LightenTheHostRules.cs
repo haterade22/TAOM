@@ -31,8 +31,8 @@ public static class LightenTheHostRules
 
     /// <summary>
     /// The top option index: <c>NativeSelectionOptionData.GetOptionsLimit</c> less one (v1.5.7:
-    /// CharacterDetail 5, ParticleDetail 3, NumberOfRagDolls 6, AnimationSamplingQuality 2), and 1 for
-    /// ClothSimulation, a boolean option (<c>NativeOptions.GraphicsOptions</c>).
+    /// CharacterDetail 5, ParticleDetail 3, NumberOfRagDolls 6, AnimationSamplingQuality 2,
+    /// ShadowmapType 3), and 1 for ClothSimulation, a boolean option (<c>NativeOptions.GraphicsOptions</c>).
     /// </summary>
     public static int MaxLevel(HostGraphicsOption option) => option switch
     {
@@ -41,6 +41,7 @@ public static class LightenTheHostRules
         HostGraphicsOption.ClothSimulation => 1,
         HostGraphicsOption.Ragdolls => 5,
         HostGraphicsOption.ParticleDetail => 2,
+        HostGraphicsOption.ShadowType => 2,
         _ => throw new ArgumentOutOfRangeException(nameof(option), option, null),
     };
 

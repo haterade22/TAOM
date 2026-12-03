@@ -153,6 +153,15 @@ internal interface ICampaignAutorunHost
     /// </summary>
     int SetCreationOption(string optionId, float value);
 
+    /// <summary>
+    /// Starts the tour of the map camera with this JSON plan (#1709, docs/features/map-tour.md). False when it cannot start;
+    /// <paramref name="message"/> then says why.
+    /// </summary>
+    bool StartMapTour(string planJson, out string message);
+
+    /// <summary>Why the last map tour ended (<see cref="ScenarioRules.MapTourDone"/> when it measured everything), or null while one runs.</summary>
+    string? MapTourEnd { get; }
+
     /// <summary>Birth and aging facts of the running campaign; the counts start when <see cref="PrepareMap"/> runs.</summary>
     LifeDeathFacts LifeDeathFacts { get; }
 }

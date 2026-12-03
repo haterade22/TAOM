@@ -12,6 +12,8 @@ internal sealed class FakeCampaignAutorunHost : ICampaignAutorunHost
     public AutorunScreen ScreenValue = AutorunScreen.MainMenu;
     public string? InquiryTitle;
     public bool NoticeOpen;
+    /// <summary>Another notice follows each one that is hidden.</summary>
+    public bool NoticeStays;
     public bool StartResult = true;
     public bool CreationReady = true;
     public string? CreationProblem;
@@ -58,7 +60,7 @@ internal sealed class FakeCampaignAutorunHost : ICampaignAutorunHost
     public void HideSceneNotification()
     {
         NoticesHidden++;
-        NoticeOpen = false;
+        NoticeOpen = NoticeStays;
     }
 
     public bool EventWindowOpen;
@@ -240,6 +242,20 @@ internal sealed class FakeCampaignAutorunHost : ICampaignAutorunHost
         CreationCallsWhenOptionSet = CreationCalls;
         return OptionOffers;
     }
+
+    public bool MapTourStarts = true;
+    public string MapTourMessage = "the tour runs";
+    public string? MapTourEndValue;
+    public readonly List<string> MapToursStarted = new();
+
+    public bool StartMapTour(string planJson, out string message)
+    {
+        MapToursStarted.Add(planJson);
+        message = MapTourMessage;
+        return MapTourStarts;
+    }
+
+    public string? MapTourEnd => MapTourEndValue;
 
     public LifeDeathFacts LifeDeathFacts => LifeDeathFactsValue;
 }

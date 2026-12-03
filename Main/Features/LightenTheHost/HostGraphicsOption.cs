@@ -12,6 +12,7 @@ public enum HostGraphicsOption
     ClothSimulation,
     Ragdolls,
     ParticleDetail,
+    ShadowType,
 }
 
 /// <summary>One option the battle lowered: the player's value before it, and the value set.</summary>

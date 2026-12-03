@@ -24,8 +24,8 @@ module is a separate step, the maintainer's.
 `compare` is the gate for the tool on TAOM's own assets: it pairs the submeshes of a built package
 with those of the package the Kit made from the same FBX and exits 1 unless the submeshes pair
 one to one and every pair has the same position, triangle and weight counts, positions (paired
-both ways, one to one) and UVs within 1e-4, triangles that join the same positions, and the same
-bones with weights within 0.01. A quad split along its other diagonal is named apart from any
+both ways, one to one) and UVs within 1e-4, triangles that join the same positions, the same
+bones with weights within 0.01, and at each position and UV the same vertex colours. A quad split along its other diagonal is named apart from any
 other triangle difference, and both fail. It first checks that both packages
 record the same source FBX hash; a Kit package made from another version of the file is not a
 reference. Normals and vertex record counts are printed, not judged.
@@ -265,9 +265,24 @@ def _load_edits(path: Path, writer):
                 pair.append(raw[o + 4:o + 4 + ln].decode("latin-1"))
                 o += 4 + ln
             names.append(tuple(pair))
+        material_of = {name.lower(): material.lower() for name, material in names}
+        start, end = tcm._metadata_span(it)
+        rec = bytes(it.toc[start:end])
         edits = [s for s in it.segments if tpac_rdc.segment_type(it, s) == tpac_rdc.EDIT_DATA_TYPE]
-        for (name, material), seg in zip(names, edits):
-            out[name.lower()] = (writer.parse_edit(tcm.segment_payload(it, seg)), material.lower())
+        for seg in edits:
+            # The Kit can write the names segment in another order than the edit segments; the
+            # metamesh record puts each segment's GUID right before its sized submesh name.
+            at = rec.find(seg.guid)
+            if at < 0 or rec.find(seg.guid, at + 16) >= 0:
+                raise ValueError(f"{it.name}: edit segment {seg.guid.hex()} not found once in metamesh record")
+            at += 16
+            ln = struct.unpack_from("<i", rec, at)[0]
+            if ln < 0 or at + 4 + ln > len(rec):
+                raise ValueError(f"{it.name}: bad submesh name length {ln} in metamesh record")
+            name = rec[at + 4:at + 4 + ln].decode("latin-1").lower()
+            if name not in material_of:
+                raise ValueError(f"{it.name}: submesh {name!r} has no material in the names segment")
+            out[name] = (writer.parse_edit(tcm.segment_payload(it, seg)), material_of[name])
     return out
 
 
@@ -314,6 +329,17 @@ def _quads(triangles: set) -> set:
     return {tuple(sorted(set(pair[0]) | set(pair[1]))) for pair in by_edge.values() if len(pair) == 2 and len(set(pair[0]) | set(pair[1])) == 4}
 
 
+def _colour_misses(index, colours, other_places, other_colours) -> int:
+    """How many records have a colour that no record of the other mesh has at the nearest position and UV.
+    `index` is each record's nearest row of `other_places`; only records at the exact same position and UV
+    (such as split vertices on a hard edge) share a colour set."""
+    keys = [row.tobytes() for row in other_places + 0.0]                    # + 0.0 turns -0.0 into 0.0
+    at: dict = {}
+    for key, colour in zip(keys, other_colours.tolist()):
+        at.setdefault(key, set()).add(colour)
+    return sum(colour not in at[keys[k]] for k, colour in zip(index.tolist(), colours.tolist()))
+
+
 def compare_submesh(eo, ek) -> tuple[list[str], dict]:
     """(what differs, the numbers) for one built submesh against the Kit's, positions paired both ways."""
     import numpy as np
@@ -353,10 +379,14 @@ def compare_submesh(eo, ek) -> tuple[list[str], dict]:
     a = np.c_[po[vo["pi"]], vo["uv0"]]
     b = np.c_[pk[vk["pi"]], vk["uv0"]]
     j2, d_forward = nearest(a, b)
-    _, d_back = nearest(b, a)
+    j3, d_back = nearest(b, a)
     uv = float(max(d_forward.max(), d_back.max()))
     if uv > POSITION_LIMIT:
         verdict.append(f"UVs {uv:.2e}")
+
+    ours_miss, kit_miss = _colour_misses(j2, vo["c0"], b, vk["c0"]), _colour_misses(j3, vk["c0"], a, vo["c0"])
+    if ours_miss or kit_miss:
+        verdict.append(f"colours ({ours_miss} of {len(vo)} built records, {kit_miss} of {len(vk)} of the Kit's)")
 
     # Normals are not judged. A position with a hard edge has several records at one place, so each
     # built normal is held against the best of the Kit's normals at its position and UV.
@@ -371,7 +401,7 @@ def compare_submesh(eo, ek) -> tuple[list[str], dict]:
 
 
 def compare_packages(ours_path: Path, kit_path: Path, log=print) -> bool:
-    """True when every submesh of the two packages pairs and agrees on positions, triangles, UVs and weights."""
+    """True when every submesh of the two packages pairs and agrees on positions, triangles, UVs, colours and weights."""
     _, writer = _modules()
     ours, kit = _load_edits(ours_path, writer), _load_edits(kit_path, writer)
     built_from, kit_from = source_hashes(ours_path), source_hashes(kit_path)
@@ -413,7 +443,7 @@ def _cmd_compare(a) -> int:
     except (OSError, tcm.CloneError, struct.error, ValueError, MemoryError) as exc:
         print(f"refusing: {type(exc).__name__ if not str(exc) else exc}")
         return 1
-    print("compare: " + ("every submesh pairs and agrees on positions, triangles, UVs and weights" if ok else "FAILED"))
+    print("compare: " + ("every submesh pairs and agrees on positions, triangles, UVs, colours and weights" if ok else "FAILED"))
     return 0 if ok else 1
 
 
