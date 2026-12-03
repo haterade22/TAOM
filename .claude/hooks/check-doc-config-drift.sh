@@ -164,18 +164,6 @@ LINT_ARGS+=(${ALSO_NEW[@]+"${ALSO_NEW[@]}"})
 OUT=$(timeout -k 2 20 "$PYBIN" tools/lint_docs.py "${LINT_ARGS[@]}" 2>/dev/null)
 RC=$?
 
-# 124 = the inner timeout fired. Not a pass. Ask rather than block: an overrun is an
-# infrastructure fault, and a hook's own fault must never hard-block the user.
-if [[ $RC -eq 124 ]]; then
-    ASK=$("$PYBIN" -c 'import sys, json
-print(json.dumps("[check-doc-config-drift] The doc drift gate exceeded its 20s budget and was stopped. "
-                 "This commit is UNCHECKED by the doc linter gating checks. This is NOT a pass. "
-                 "Run: python tools/lint_docs.py " + sys.argv[1]))' "${LINT_ARGS[*]}" 2>/dev/null)
-    [[ -z "$ASK" ]] && { echo '{}'; exit 0; }
-    printf '{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"ask","permissionDecisionReason":%s}}\n' "$ASK"
-    exit 0
-fi
-
 # A linter that cannot judge (3: it crashed; 2: a base it cannot resolve). A hook's own fault must never
 # block, so allow, and say so where Claude reads it: an allow's stderr reaches no one, and no output
 # would read as "checked, clean".
@@ -190,6 +178,8 @@ print(json.dumps("[check-doc-config-drift] tools/lint_docs.py " + sys.argv[1] + 
     exit 0
 }
 [[ $RC -eq 0 ]] && { echo '{}'; exit 0; }
+# 124 = the inner timeout fired. Not a pass; .githooks/pre-commit runs the same gate at the commit.
+[[ $RC -eq 124 ]] && unchecked "exceeded its 20s budget and was stopped"
 [[ $RC -ne 1 ]] && unchecked "could not judge (exit $RC)"
 
 # Extract every `## ` section of the report (--drift-only prints only the gating checks, so the

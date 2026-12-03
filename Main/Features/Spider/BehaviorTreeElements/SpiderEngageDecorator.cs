@@ -30,12 +30,12 @@ public class SpiderEngageDecorator : BTReturnFalseDecorator, IBTBannerlordBase, 
     private readonly List<Agent> _scratch = new();
 
     private BTBlackboardValue<Agent> _agent;
-    private BTBlackboardValue<DateTime?> _pounceLastFired;
-    private BTBlackboardValue<DateTime?> _sideAttackLastFired;
+    private BTBlackboardValue<float?> _pounceLastFired;
+    private BTBlackboardValue<float?> _sideAttackLastFired;
     private BTBlackboardValue<float> _targetBearing;
     public BTBlackboardValue<Agent> Agent { get => _agent; set => _agent = value; }
-    public BTBlackboardValue<DateTime?> PounceLastFired { get => _pounceLastFired; set => _pounceLastFired = value; }
-    public BTBlackboardValue<DateTime?> SideAttackLastFired { get => _sideAttackLastFired; set => _sideAttackLastFired = value; }
+    public BTBlackboardValue<float?> PounceLastFired { get => _pounceLastFired; set => _pounceLastFired = value; }
+    public BTBlackboardValue<float?> SideAttackLastFired { get => _sideAttackLastFired; set => _sideAttackLastFired = value; }
     public BTBlackboardValue<float> TargetBearing { get => _targetBearing; set => _targetBearing = value; }
 
     public override bool Evaluate()

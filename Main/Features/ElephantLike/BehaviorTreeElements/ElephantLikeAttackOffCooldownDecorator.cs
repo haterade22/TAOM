@@ -1,4 +1,4 @@
-using System;
+using BehaviorTreeWrapper;
 using BehaviorTrees;
 
 namespace TAOM.Features.ElephantLike.BehaviorTreeElements;
@@ -16,11 +16,11 @@ public class ElephantLikeAttackOffCooldownDecorator : BTReturnFalseDecorator, IB
     private readonly double _cooldownSeconds;
     private IElephantLikeAttackService _service;
 
-    private BTBlackboardValue<DateTime?> _trampleLastFired;
-    private BTBlackboardValue<DateTime?> _sideAttackLastFired;
+    private BTBlackboardValue<float?> _trampleLastFired;
+    private BTBlackboardValue<float?> _sideAttackLastFired;
     private BTBlackboardValue<float> _targetBearing;
-    public BTBlackboardValue<DateTime?> TrampleLastFired { get => _trampleLastFired; set => _trampleLastFired = value; }
-    public BTBlackboardValue<DateTime?> SideAttackLastFired { get => _sideAttackLastFired; set => _sideAttackLastFired = value; }
+    public BTBlackboardValue<float?> TrampleLastFired { get => _trampleLastFired; set => _trampleLastFired = value; }
+    public BTBlackboardValue<float?> SideAttackLastFired { get => _sideAttackLastFired; set => _sideAttackLastFired = value; }
     public BTBlackboardValue<float> TargetBearing { get => _targetBearing; set => _targetBearing = value; }
 
     public ElephantLikeAttackOffCooldownDecorator(ElephantLikeCombatProfile profile, ElephantLikeAttackKind kind, double cooldownSeconds)
@@ -34,6 +34,6 @@ public class ElephantLikeAttackOffCooldownDecorator : BTReturnFalseDecorator, IB
     {
         var stamp = _kind == ElephantLikeAttackKind.Trample ? TrampleLastFired : SideAttackLastFired;
         _service ??= _profile.ResolveService();
-        return _service.IsOffCooldown(stamp.GetValue(), DateTime.UtcNow, _cooldownSeconds);
+        return _service.IsOffCooldown(stamp.GetValue(), TreeClock.Now, _cooldownSeconds);
     }
 }
