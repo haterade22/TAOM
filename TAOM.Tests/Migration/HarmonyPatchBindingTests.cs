@@ -71,7 +71,7 @@ public class HarmonyPatchBindingTests
             {
                 try
                 {
-                    var (ok, detail) = ResolveTarget(t);
+                    var (ok, detail, _) = ResolveTarget(t);
                     if (!ok) failures.Add($"  {t.FullName}\n      → {detail}");
                 }
                 catch (Exception ex)
@@ -128,7 +128,9 @@ public class HarmonyPatchBindingTests
 
     // --- resolution (mirrors Harmony's own target discovery) ---
 
-    private static (bool ok, string detail) ResolveTarget(Type patchType)
+    private static readonly MethodBase[] NoTargets = new MethodBase[0];
+
+    internal static (bool ok, string detail, MethodBase[] targets) ResolveTarget(Type patchType)
     {
         // 0. Only a patch on a third-party type (absent here) may opt out through Prepare(): Harmony skips
         //    it the same way. Every other patch falls through to the resolution checks below, so a
@@ -137,7 +139,7 @@ public class HarmonyPatchBindingTests
         {
             var prepare = patchType.GetMethod("Prepare", StaticParameterless, null, Type.EmptyTypes, null);
             if (prepare != null && prepare.ReturnType == typeof(bool) && prepare.Invoke(null, null) is false)
-                return (true, "third-party target absent: Prepare() skips the patch");
+                return (true, "third-party target absent: Prepare() skips the patch", NoTargets);
         }
 
         // 1. TargetMethods() — multi-target patches.
@@ -145,13 +147,13 @@ public class HarmonyPatchBindingTests
         if (tms != null)
         {
             if (!(tms.Invoke(null, null) is IEnumerable seq))
-                return (false, "TargetMethods() returned null");
+                return (false, "TargetMethods() returned null", NoTargets);
             var items = seq.Cast<object>().ToList();
-            if (items.Count == 0) return (false, "TargetMethods() returned an empty sequence");
-            if (items.Any(x => x == null)) return (false, "TargetMethods() contained a null entry (unresolved target)");
+            if (items.Count == 0) return (false, "TargetMethods() returned an empty sequence", NoTargets);
+            if (items.Any(x => x == null)) return (false, "TargetMethods() contained a null entry (unresolved target)", NoTargets);
             var bodiless = items.OfType<MethodBase>().Where(m => !HasBody(m)).ToList();
-            if (bodiless.Count > 0) return (false, "TargetMethods() named a target with no body (abstract or extern): " + string.Join(", ", bodiless.Select(Describe)));
-            return (true, $"TargetMethods() → {items.Count} target(s)");
+            if (bodiless.Count > 0) return (false, "TargetMethods() named a target with no body (abstract or extern): " + string.Join(", ", bodiless.Select(Describe)), NoTargets);
+            return (true, $"TargetMethods() → {items.Count} target(s)", items.OfType<MethodBase>().ToArray());
         }
 
         // 2. TargetMethod() — single explicit target (private methods, types resolved by name, etc.)
@@ -159,15 +161,31 @@ public class HarmonyPatchBindingTests
         if (tm != null)
         {
             if (!(tm.Invoke(null, null) is MethodBase mb))
-                return (false, "TargetMethod() returned null — target not found in the installed engine");
-            if (!HasBody(mb)) return (false, $"TargetMethod() → {Describe(mb)} has no body (abstract or extern); Harmony cannot patch it");
-            return (true, $"TargetMethod() → {Describe(mb)}");
+                return (false, "TargetMethod() returned null — target not found in the installed engine", NoTargets);
+            if (!HasBody(mb)) return (false, $"TargetMethod() → {Describe(mb)} has no body (abstract or extern); Harmony cannot patch it", NoTargets);
+            return (true, $"TargetMethod() → {Describe(mb)}", new[] { mb });
         }
 
-        // 3. Attribute-based — merge all [HarmonyPatch] specs on the type + its methods.
-        var (declaringType, methodName, methodType, argTypes) = MergeSpec(patchType);
+        // 3. Attribute-based. Harmony merges the class attributes with those of each patch method, so a class whose
+        //    methods name their own targets has several.
+        var own = patchType.GetMethods(StaticMembers).Where(HasOwnTarget).ToList();
+        if (own.Count == 0)
+            return ResolveSpec(MergeSpec(patchType));
+        var results = own.Select(m => ResolveSpec(MergeSpec(patchType, m))).ToList();
+        var wrong = results.FirstOrDefault(r => !r.ok);
+        return wrong.detail != null ? wrong : (true, string.Join("; ", results.Select(r => r.detail)), results.SelectMany(r => r.targets).ToArray());
+    }
+
+    private const BindingFlags StaticMembers = BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly;
+
+    internal static bool HasOwnTarget(MethodInfo method) =>
+        method.GetCustomAttributes(typeof(HarmonyPatch), inherit: false).Cast<HarmonyAttribute>().Any(a => a.info?.methodName != null || a.info?.declaringType != null);
+
+    internal static (bool ok, string detail, MethodBase[] targets) ResolveSpec((Type declaringType, string methodName, MethodType? methodType, Type[] argTypes) spec)
+    {
+        var (declaringType, methodName, methodType, argTypes) = spec;
         if (declaringType == null)
-            return (false, "indeterminate — no declaringType in any [HarmonyPatch] and no TargetMethod()");
+            return (false, "indeterminate — no declaringType in any [HarmonyPatch] and no TargetMethod()", NoTargets);
 
         var mt = methodType ?? MethodType.Normal;
         MethodBase resolved;
@@ -175,7 +193,7 @@ public class HarmonyPatchBindingTests
         {
             case MethodType.Normal:
                 if (methodName == null)
-                    return (false, $"indeterminate — declaringType {declaringType.FullName} set but no methodName/methodType");
+                    return (false, $"indeterminate — declaringType {declaringType.FullName} set but no methodName/methodType", NoTargets);
                 resolved = AccessTools.Method(declaringType, methodName, argTypes);
                 break;
             case MethodType.Getter:
@@ -191,15 +209,15 @@ public class HarmonyPatchBindingTests
                 resolved = AccessTools.Constructor(declaringType, argTypes, searchForStatic: true);
                 break;
             default:
-                return (true, $"skipped — MethodType.{mt} not statically verified");
+                return (true, $"skipped — MethodType.{mt} not statically verified", NoTargets);
         }
 
         if (resolved == null)
-            return (false, $"{declaringType.FullName}.{methodName} ({mt}) did not resolve against the installed engine");
+            return (false, $"{declaringType.FullName}.{methodName} ({mt}) did not resolve against the installed engine", NoTargets);
         if (!HasBody(resolved))
             return (false, $"{mt} → {Describe(resolved)} resolved but has no body (abstract or extern); Harmony cannot patch it. "
-                          + "v1.5.0 made ClanPartyItemVM.UpdateProperties abstract this way: the override that does the work is on a subclass.");
-        return (true, $"{mt} → {Describe(resolved)}");
+                          + "v1.5.0 made ClanPartyItemVM.UpdateProperties abstract this way: the override that does the work is on a subclass.", NoTargets);
+        return (true, $"{mt} → {Describe(resolved)}", new[] { resolved });
     }
 
     [TestMethod]
@@ -218,7 +236,7 @@ public class HarmonyPatchBindingTests
     // to rewrite. Harmony throws at apply time, which aborts the whole category.
     private static bool HasBody(MethodBase mb) => !mb.IsAbstract && mb.GetMethodBody() != null;
 
-    internal static (Type declaringType, string methodName, MethodType? methodType, Type[] argTypes) MergeSpec(Type patchType)
+    internal static (Type declaringType, string methodName, MethodType? methodType, Type[] argTypes) MergeSpec(Type patchType, MethodInfo only = null)
     {
         var infos = new List<HarmonyMethod>();
 
@@ -228,8 +246,9 @@ public class HarmonyPatchBindingTests
 
         foreach (var m in patchType.GetMethods(BindingFlags.Static | BindingFlags.Instance |
                                                BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly))
-            foreach (HarmonyAttribute a in m.GetCustomAttributes(typeof(HarmonyPatch), inherit: false).Cast<HarmonyAttribute>())
-                infos.Add(a.info);
+            if (only == null || m == only)
+                foreach (HarmonyAttribute a in m.GetCustomAttributes(typeof(HarmonyPatch), inherit: false).Cast<HarmonyAttribute>())
+                    infos.Add(a.info);
 
         Type declaringType = null;
         string methodName = null;

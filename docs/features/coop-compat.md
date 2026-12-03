@@ -306,7 +306,8 @@ the co-op server process; see [TAOM's co-op interop](coop-interop.md).
   reads the Coop patches that the referenced Coop build declares by attribute (a target on the patch
   method, on the class, or from `TargetMethod` and `TargetMethods`), and fails on a TAOM override of
   a patched `Default*Model` method with no base call, unless its `Reviewed` entry says where TAOM
-  carries Coop's rule. One known target per way of declaring one is a canary. An override that calls
+  carries Coop's rule, or how the override reaches base in a way the gate cannot see (#1688:
+  `TargetScoreBaseDelegateTests` proves it for the target score model). One known target per way of declaring one is a canary. An override that calls
   `base` on some paths passes. Patches registered at run time (`harmony.Patch`, AutoSync) are outside
   its reach, and a base call does not prove that TAOM's own rule around it treats co-op players right.
 - `TAOM.Tests/Features/WarOfTheRingMomentum/MomentumStateStoreTests.cs`: `CaptureWarState` and

@@ -335,6 +335,20 @@ class SelectionTests(unittest.TestCase):
         self.assertNotIn("siege-gate-link", _ids(dg.select(dg.GATES, [scene])))
         self.assertTrue(next(g for g in dg.GATES if g.id == "siege-contract").files)
 
+    def test_a_scene_selects_the_scene_prefab_gate_and_a_map_prefab_file_selects_it_for_every_scene(self):
+        scene = "E:/Game/Modules/TAOM_Map/SceneObj/taom_castle/scene.xscene"
+        self.assertIn("scene-prefabs", _ids(dg.select(dg.GATES, [scene])))
+        self.assertNotIn("map-prefabs", _ids(dg.select(dg.GATES, [scene])))
+        self.assertTrue(next(g for g in dg.GATES if g.id == "scene-prefabs").files)
+        for path in ("E:/Game/Modules/TAOM_Map/Prefabs/walls.xml", "E:/Game/Modules/TAOM_Map/Prefabs_Unused/walls.xml", "Main/_Module/Prefabs/horn.xml",
+                     "E:/Game/Modules/LOTRLOME_Armory/Prefabs/cam.xml", "tools/check_scene_prefabs.py"):
+            with self.subTest(path):
+                ids = _ids(dg.select(dg.GATES, [path]))
+                self.assertIn("map-prefabs", ids)
+                self.assertNotIn("scene-prefabs", ids)
+        self.assertFalse(next(g for g in dg.GATES if g.id == "map-prefabs").files)
+        self.assertNotIn("map-prefabs", _ids(dg.select(dg.GATES, ["Main/_Module/GUI/Prefabs/Screen.xml"])))
+
     def test_the_gate_link_list_is_judged_against_every_live_scene(self):
         listed = "Main/_Module/ModuleData/siege/siege_gate_link.json"
         ids = _ids(dg.select(dg.GATES, [listed]))

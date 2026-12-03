@@ -118,11 +118,11 @@ The `MapScene_Load_DiagnosticPatch` prints to the engine log every time `MapScen
   two classes cover both files and the settlement wiring; on 2026-10-17 the patreon channel failed both. The planned
   gate is a refusal in `tools/package_release.py`'s dry run.
 - **Known issues in Kysaro's 2026-10-17 scenes (wired as delivered on Mike's word, fixes requested from Kysaro):**
-  `taom_mordor_town_01_forceatmo`, now the center of five Mordor towns including the Mordor start town Barad-dûr, has
-  no `sp_player`, so a night walk, a second walk in one stay or a disguised entry spawns the player at the world
-  origin, outside the walk area, and the mission retreats after 10 s. Pelargir, Serelond (town and arena) and
-  Lothgobel place `Lotraom_comprehend_*` prefabs no loaded module defines (`Decoration_014` to `_016` exist nowhere;
-  `House_12` and `House_50` sit only in `TAOM_Map/Prefabs_Unused`), so those pieces load empty. Serelond's town has
+  `taom_mordor_town_01_forceatmo`, the center of five Mordor towns including the Mordor start town Barad-dûr, had
+  no `sp_player` until 2026-12-02, when one was added in the live scene; without it a night walk, a second walk in one stay or a
+  disguised entry spawns the player at the world origin and the mission retreats after 10 s. The `Lotraom_comprehend_*` prefabs that Pelargir,
+  Serelond and Lothgobel lacked are in the live `Prefabs/` now; `python tools/check_scene_prefabs.py` lists what is still missing
+  in any scene (#1699). Serelond's town has
   no usable siege rock piles (`audit_siege_props.py`) and its arena no tournament fight set. Load cost, unmeasured
   in game: Pelargir (about 33,300 entities) and Serelond (about 29,400) are Dol Amroth-sized against vanilla towns
   near 12,000; their guard points spawn about 180 to 200 guards per visit at their starting prosperity and about 280 to 300 once
