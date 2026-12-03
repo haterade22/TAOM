@@ -6276,3 +6276,19 @@ measurement gave the right gate.
 **Prevent:** When a reader cuts a message at a fixed size, give the size limit to the whole message. Name each part that can grow, read the part that matters most first, and let the others share the rest. Test with each part at a size it has not reached yet, not with today's data.
 
 **Source:** [harness-retro-2026-12-02.md](../harness-retro-2026-12-02.md) "Owed items, worked off the same evening"; `tools/test_hooks.sh`, the rows with 30 and 90 claims.
+
+### A score on who won hides a false model: compare what happens inside first (#1678, 2026-12-02)
+
+**Why missed:** The duel calculator's kill margins were off by 13.9 men on recorded battles, against 16.5 for a model that always says "draw", and that was taken as skill. The margin is a ratio of two kill times, so an error that both sides share cancels. The model struck a blow every 1.1 seconds. The records hold the blows and the seconds of every battle, and they show one every 5.9 seconds. Nobody had divided the two. The error did not cancel where one side has something that runs on seconds: the value of a bleed in a duel was four times too low, and a balance decision rested on it.
+
+**Prevent:** Before a model's score on the outcome is read, compare each thing that it simulates with a direct reading of the record: blows a second, damage a landed blow, the stopped share, the hits a shot, how each fight ended. Correct those first, one by one, and never from who won. Then score the outcome. Give the tool a mode that prints the direct readings beside the values in use, so the next change of the game or of the data shows which of them moved.
+
+**Source:** `tools/troop_duel_sim.py --battles`; `docs/features/troop-duel-calculator.md` "The group fight simulator" and "First run"; `docs/features/role-effects.md` "Balance".
+
+### A mode flag that reaches half of a model, and a measure with another effect inside it (#1678, 2026-12-02)
+
+**Why missed:** Two faults of the group fight simulator passed 100 tests and a good score. (1) `--mode campaign` changed the damage and left the morale at the Custom Battle numbers. In a campaign the engine scales every morale change by the battle power of the man who is gone and divides it by the resistance of the man who hears of it; both are 1 in Custom Battle. Every recorded battle is a Custom Battle, so no score could show it, and the tests compared the mode's damage only. (2) The pause before a crossbow shot was read as 1.7 s from battles in which the archers also fought with blades at the end: the seconds of the melee were counted as seconds between shots. The number was plausible, and the score moved little. From the battles with no blow at blades it is 0.3 s.
+
+**Prevent:** For a flag that selects a mode, list every rule of the model and write for each whether the mode changes it, with the engine line; a test then holds one number of each rule in both modes. For a measure, write down what else takes time or damage in the battles it reads, and read it only from battles without that. When too few battles are left, say so in the pair count and do not widen the filter.
+
+**Source:** the `/deep-review` of step 2 (engine and data flow lenses); `tools/troop_duel_sim_model.py` `force` and `battle_power`; `tools/troop_duel_sim_score.py` `hand_to_hand`.
