@@ -6332,3 +6332,11 @@ measurement gave the right gate.
 **Prevent:** Before the first rule, list each line of the engine that reads the file: what it looks up, where, and what it does when the thing is absent, one too few, one too many or in another place. An array index wants an exact number, never a minimum. Give the reviewer the good file and ask for the smallest edit that breaks the game and passes the gate.
 
 **Source:** [rca-map-places-gate-2026-12-03.md](../rca-map-places-gate-2026-12-03.md), #1704.
+
+### Before a tool uses a game file as its source, prove that the game reads that file (2026-12-03)
+
+**Why missed:** The particle gate took the rate and the life of an effect from `Native/ModuleData/particle_systems*.xml`. The files parse and the ids match, but the game loads `Native/AssetPackages/particles.tpac`, and there the same effect has eight emitters where the XML has one. The one scene whose right number was known sets both values itself, so the wrong source did not show.
+
+**Prevent:** Compare one thing that both sources describe, such as a count of parts, before the first rule. Count only what can be read exactly, and print how much is not counted. Test on a thing that uses the source, not only on the one that started the job.
+
+**Source:** [rca-particle-budget-gate-2026-12-03.md](../rca-particle-budget-gate-2026-12-03.md), #738.

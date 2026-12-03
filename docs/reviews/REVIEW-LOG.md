@@ -6148,3 +6148,18 @@ Report `docs/reviews/deep-review-047-fold-safe-twins-2026-11-13.md`; RCA `docs/r
 - **Convergence pass:** no HIGH. One MEDIUM, the siege clock's check passed on map data that the garrison check refuses, and five LOW (a gate trigger, text). All fixed.
 - **RCA:** [rca-garrison-strength-2026-12-02.md](rca-garrison-strength-2026-12-02.md), with the findings table.
 - **In-game owed:** #1688 (`tools/ingame_checks/1688.toml`).
+
+## Review (number assigned at merge): themed screens with fewer pictures, their release, F5 (#1093, #1696, #1710), tier-1 and tier-2 deep reviews, Codex, Grok and Gemini blind (2026-12-03)
+
+- **Scope:** `E:/repos/taom-perf-pictures` (the picture groups of the themed screens and the release of the two picture stores) and `E:/repos/taom-f5` (the deploy of `TAOM.Client.dll` from inside Visual Studio).
+- **Confirmed and fixed, #1093:** an error in one release stopped the release of the others; one test could not fail.
+- **Confirmed and fixed, #1696:** the first release kept up to 42 MiB after the Custom Battle screen closed, because it counted screens and not users of a picture. It now counts users, and the last one frees the memory. The doubt that a released picture stays empty was settled in the native code (`gui-sprite-system.md`).
+- **Refuted, #1710:** a HIGH on a build loop between the two projects. The cause and the repair were reproduced with `devenv.com` against a copy of the game folder.
+- **In-game:** the maintainer looked at the themed screens on 2026-12-03 and kept them. Owed: the faction map and Custom Battle opened two times each (#1696), F5 after an edit only in `Client/` and one only in `_Module/` (#1710).
+
+## Review (number assigned at merge): the limit on live particles (#738), tier-2 outside review, Gemini blind (2026-12-03)
+
+- **Scope:** `tools/check_particle_budget.py`, its tests, its row in `data_gates.py` and the paragraph in `module-map.md`; the live scenes and prefabs of `TAOM_Map` as input.
+- **Gemini:** 20 findings, each measured on the live files. The source of the numbers was an old copy (HIGH) and the base game's prefabs were missing (HIGH); both led to a smaller gate that counts only exact numbers. Forms that no file of ours has (two definitions of one prefab, an effect with two children, NaN) changed nothing or fell away with the old code.
+- **RCA:** [rca-particle-budget-gate-2026-12-03.md](rca-particle-budget-gate-2026-12-03.md).
+- **In-game owed:** one look at the Black Gate (#738).
