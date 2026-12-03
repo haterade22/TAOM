@@ -1,4 +1,3 @@
-using System;
 using BehaviorTrees;
 
 namespace TAOM.Features.Spider.BehaviorTreeElements;
@@ -10,11 +9,11 @@ namespace TAOM.Features.Spider.BehaviorTreeElements;
 /// </summary>
 public interface IBTSpiderBlackboard : IBTBlackboard
 {
-    /// <summary>When the pounce last fired; null = never (off cooldown).</summary>
-    BTBlackboardValue<DateTime?> PounceLastFired { get; set; }
+    /// <summary>When the pounce last fired, in mission seconds; null = never (off cooldown).</summary>
+    BTBlackboardValue<float?> PounceLastFired { get; set; }
 
-    /// <summary>When a side (left/right) swipe last fired; null = never (off cooldown).</summary>
-    BTBlackboardValue<DateTime?> SideAttackLastFired { get; set; }
+    /// <summary>When a side (left/right) swipe last fired, in mission seconds; null = never (off cooldown).</summary>
+    BTBlackboardValue<float?> SideAttackLastFired { get; set; }
 
     /// <summary>
     /// Signed bearing of the best in-range enemy, written by <see cref="SpiderEngageDecorator"/> each passing

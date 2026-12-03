@@ -1,4 +1,3 @@
-using System;
 using BehaviorTrees;
 
 namespace TAOM.Features.ElephantLike.BehaviorTreeElements;
@@ -9,11 +8,11 @@ namespace TAOM.Features.ElephantLike.BehaviorTreeElements;
 /// </summary>
 public interface IBTElephantLikeBlackboard : IBTBlackboard
 {
-    /// <summary>When the trample last fired; null = never (off cooldown).</summary>
-    BTBlackboardValue<DateTime?> TrampleLastFired { get; set; }
+    /// <summary>When the trample last fired, in mission seconds; null = never (off cooldown).</summary>
+    BTBlackboardValue<float?> TrampleLastFired { get; set; }
 
-    /// <summary>When a side (left/right tusk-swing) attack last fired; null = never (off cooldown).</summary>
-    BTBlackboardValue<DateTime?> SideAttackLastFired { get; set; }
+    /// <summary>When a side (left/right tusk-swing) attack last fired, in mission seconds; null = never (off cooldown).</summary>
+    BTBlackboardValue<float?> SideAttackLastFired { get; set; }
 
     /// <summary>
     /// Signed bearing of the best in-range enemy, written by <see cref="ElephantLikeEngageDecorator"/> each

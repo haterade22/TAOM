@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using TAOM.Adapters;
 using TAOM.Core.Logging;
+using TAOM.Core.Validation;
 using TAOM.Features.AdvancedCombat;
 using TAOM.Features.Spider.BehaviorTreeElements;
 using TaleWorlds.Core;
@@ -200,8 +201,9 @@ public class SpiderAttackService : ISpiderAttackService
 
     // --- Pure decision helpers (no TaleWorlds types — unit-tested; elephant-parity) ---
 
-    public bool IsOffCooldown(DateTime? lastFired, DateTime now, double cooldownSeconds)
-        => lastFired == null || (now - lastFired.Value).TotalSeconds >= cooldownSeconds;
+    public bool IsOffCooldown(float? lastFired, float now, double cooldownSeconds)
+        => FiniteFloatValidator.IsFinite(now)
+           && (lastFired is not float last || (FiniteFloatValidator.IsFinite(last) && now - last >= cooldownSeconds));
 
     public string SelectActionName(SpiderAttackKind kind, float velocityY, float bearing)
         => kind == SpiderAttackKind.Pounce
