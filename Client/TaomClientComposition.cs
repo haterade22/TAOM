@@ -9,6 +9,7 @@ using TAOM.Client.Features.FiefManagement;
 using TAOM.Client.Features.HallOfFire;
 using TAOM.Client.Features.HostReview;
 using TAOM.Client.Features.LongDefeat;
+using TAOM.Client.Features.MapTour;
 using TAOM.Client.Features.MarshalsWord;
 using TAOM.Client.Features.Realms;
 using TAOM.Client.Features.ShaderCompileNotice;
@@ -64,6 +65,7 @@ internal sealed class TaomClientComposition : IClientComposition
         registrator.Register<IFordsAutorunHost, FordsAutorunHost>(Reuse.Singleton);
         registrator.Register<ILongDefeatGameManagerFactory, LongDefeatGameManagerFactory>(Reuse.Singleton);
         registrator.Register<ILongDefeatAutorunHost, LongDefeatAutorunHost>(Reuse.Singleton);
+        registrator.Register<MapTourControl>(Reuse.Singleton);
         registrator.Register<ICampaignAutorunHost, CampaignAutorunHost>(Reuse.Singleton);
         registrator.Register<ICampVisualService, CampVisualService>(Reuse.Singleton);
         registrator.Register<IRefugeVisualService, RefugeVisualService>(Reuse.Singleton);

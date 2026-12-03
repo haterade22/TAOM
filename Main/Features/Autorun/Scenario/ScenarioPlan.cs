@@ -94,6 +94,9 @@ internal sealed class ScenarioPlan
     /// </summary>
     public int LifeDeath { get; internal init; } = LifeDeathUnset;
 
+    /// <summary>The JSON plan of the map tour a <see cref="KindCampaignNew"/> run makes after its days (<c>map_tour=</c>, one line), or null. The game's tour parser judges it.</summary>
+    public string? MapTour { get; internal init; }
+
     internal static ScenarioPlan Resolve() =>
         Resolve(Environment.GetEnvironmentVariable, File.Exists, path => File.ReadAllText(path, Encoding.UTF8));
 
@@ -128,7 +131,7 @@ internal sealed class ScenarioPlan
     internal string Describe() =>
         "kind=" + Kind + " scenario=" + Scenario + " mission=" + MissionId + " mission_limit_seconds=" + Num(MissionLimitSeconds) + " culture=" + Culture + " days=" + Days + " speed=" + Num(Speed)
         + " stall_seconds=" + Num(StallSeconds) + " wall_limit_seconds=" + Num(WallLimitSeconds) + " quit=" + (Quit ? 1 : 0) + " commands=" + Commands.Count
-        + " event=" + EventId + " choice=" + Choice + " open_by_date=" + (OpenByDate ? 1 : 0) + " after=" + AfterCommands.Count + " life_death=" + LifeDeath + " out=" + OutFolder + " arm=" + ArmPath;
+        + " event=" + EventId + " choice=" + Choice + " open_by_date=" + (OpenByDate ? 1 : 0) + " after=" + AfterCommands.Count + " life_death=" + LifeDeath + " map_tour=" + (MapTour == null ? 0 : 1) + " out=" + OutFolder + " arm=" + ArmPath;
 
     internal static string Num(double value) => value.ToString("0.###", CultureInfo.InvariantCulture);
 

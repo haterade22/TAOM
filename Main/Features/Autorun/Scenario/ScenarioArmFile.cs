@@ -15,7 +15,7 @@ internal static class ScenarioArmFile
         string? kind = null, outFolder = null;
         string scenario = "-", mission = "-";
         var culture = ScenarioPlan.DefaultCulture;
-        var days = ScenarioPlan.DefaultDays;
+        string? daysText = null, mapTour = null;
         var speed = ScenarioPlan.DefaultSpeed;
         double stall = ScenarioPlan.DefaultStallSeconds, wallLimit = ScenarioPlan.DefaultWallLimitSeconds, missionLimit = ScenarioPlan.DefaultMissionLimitSeconds;
         bool quit = false, openByDate = false;
@@ -47,7 +47,7 @@ internal static class ScenarioArmFile
                 case "mission": mission = value.Length == 0 ? "-" : value; break;
                 case "mission_limit_seconds": missionLimit = Seconds(key, value, missionLimit, warnings); break;
                 case "culture": culture = value.Length == 0 ? culture : value; break;
-                case "days": days = Days(key, value, days, warnings); break;
+                case "days": daysText = value; break;
                 case "speed": speed = Speed(key, value, speed, warnings); break;
                 case "stall_seconds": stall = Seconds(key, value, stall, warnings); break;
                 case "wall_limit_seconds": wallLimit = Seconds(key, value, wallLimit, warnings); break;
@@ -61,11 +61,13 @@ internal static class ScenarioArmFile
                 case "event": offerEvent = value.Length == 0 ? "-" : value; break;
                 case "choice": choice = value.Length == 0 ? "-" : value.ToLowerInvariant(); break;
                 case "open_by_date": openByDate = Flag(key, value, openByDate, warnings); break;
+                case "map_tour": mapTour = value.Length == 0 ? null : value; break;
                 case "life_death": lifeDeath = LifeDeath(key, value, warnings); break;
                 default: warnings.Add("unknown key '" + key + "' ignored"); break;
             }
         }
 
+        var days = Days(daysText, mapTour == null ? 1 : 0, warnings);
         if (kind != ScenarioPlan.KindCampaignNew && kind != ScenarioPlan.KindStoryMission && kind != ScenarioPlan.KindStoryOffer)
             return ScenarioPlan.Unarmed("the arm file " + path + " needs kind=" + ScenarioPlan.KindCampaignNew + ", kind=" + ScenarioPlan.KindStoryMission + " or kind="
                 + ScenarioPlan.KindStoryOffer + " (got '" + (kind ?? "") + "')");
@@ -90,6 +92,7 @@ internal static class ScenarioArmFile
             Days = days, Speed = speed, StallSeconds = stall, WallLimitSeconds = wallLimit, Quit = quit,
             MissionId = story ? mission : "-", MissionLimitSeconds = missionLimit, Commands = commands,
             EventId = offer ? offerEvent : "-", Choice = offer ? choice : "-", AfterCommands = offer ? after : new List<string>(),
+            MapTour = kind == ScenarioPlan.KindCampaignNew ? mapTour : null,
             OpenByDate = offer && openByDate, LifeDeath = kind == ScenarioPlan.KindCampaignNew ? lifeDeath : ScenarioPlan.LifeDeathUnset,
         };
     }
@@ -107,13 +110,16 @@ internal static class ScenarioArmFile
         }
     }
 
-    private static int Days(string key, string value, int fallback, List<string> warnings)
+    /// <summary>Only a run that also makes a map tour has something to do with no campaign day.</summary>
+    private static int Days(string? value, int least, List<string> warnings)
     {
-        if (int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out var days) && days >= 1 && days <= ScenarioPlan.MaxDays)
+        if (value == null)
+            return ScenarioPlan.DefaultDays;
+        if (int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out var days) && days >= least && days <= ScenarioPlan.MaxDays)
             return days;
 
-        warnings.Add(key + "='" + value + "' is not a whole number from 1 to " + ScenarioPlan.MaxDays + "; using " + fallback);
-        return fallback;
+        warnings.Add("days='" + value + "' is not a whole number from " + least + " to " + ScenarioPlan.MaxDays + "; using " + ScenarioPlan.DefaultDays);
+        return ScenarioPlan.DefaultDays;
     }
 
     private static float Speed(string key, string value, float fallback, List<string> warnings)
