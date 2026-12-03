@@ -6120,7 +6120,6 @@ Report `docs/reviews/deep-review-047-fold-safe-twins-2026-11-13.md`; RCA `docs/r
 - **Gemini:** `gemini-review-scene-prefabs-2026-12-02-1.md` and `-2.md`, 10 and 9 findings, MEDIUM and LOW. Fixed, except two: a prefab named inside a prefab file (none exists in `TAOM_Map`; the docstring says it is not judged) and the wide GUI gate pattern (an existing gate).
 - **Not run:** lens 2, because no C# or native call changes.
 - **RCA:** [rca-missing-map-prefabs-2026-12-02.md](rca-missing-map-prefabs-2026-12-02.md).
-||||||| 506346617
 
 ## Review (number assigned at merge): speed work of 2026-12-02 (#1694, #1696, #1697, #1698, #1702), tier-1 deep reviews, Codex and Grok blind on each branch (2026-12-02)
 
