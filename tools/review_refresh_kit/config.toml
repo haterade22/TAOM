@@ -1,0 +1,95 @@
+# What tools/review_refresh.py needs to know about this repository. Another repository writes its own.
+# Globs: ** matches any depth, * stays inside one folder. A path that starts with ~ is the user's home.
+
+name = "TAOM"
+trunk = "bannerlord-1.5.x"
+remote = "origin"
+branch_prefix = "review-refresh/"
+state_dir = "E:/TAOM-Review-Refresh"     # reports, prompts and state, outside the repository
+worktree_root = "E:/repos"
+
+[record]
+glob = "docs/reviews/review-refresh-*.md"  # the newest date is where the next refresh starts
+first_since = "2026-09-18"                 # used only when no record exists yet
+
+[due]
+records = 120                # this many new root cause records make a refresh due (about three weeks)
+days = 30                    # or this many days ...
+records_after_days = 20      # ... with at least this many records
+days_between_runs = 7        # also after a pull request that was closed, or a run that gave up
+busy_programs = ["Bannerlord*", "TaleWorlds.MountAndBlade*"]
+guards = [["python", "tools/work_claims.py", "check", "deep-review-refresh"]]  # each must exit 0
+
+[evidence]
+records = ["docs/reviews/rca-*.md"]
+lessons = ["docs/reviews/lessons/*.md"]
+lesson_heading = "### "
+severe_row = '^\|.*\|\s*\**\s*(CRITICAL|CRIT|HIGH)\b'
+why_sections = '(agent|lens|lenses|reviewer|review).*(miss|caught|found|saw|catch)|why .*miss|codify|root.cause.*pattern'
+footer = '(?m)^## Referenced by'
+part_limit = 480000          # bytes one reader can hold
+
+[[evidence.command]]
+name = "yield-of-each-lens"
+run = ["python", "tools/analyze_reviews.py", "--summary", "--no-plot"]
+
+[[evidence.command]]
+name = "crash-and-performance-issues"
+# Never --search with OR here: it leaves this repository and brings foreign text into the evidence.
+# Only issues of the maintainers: the text goes to the editor, and a stranger's issue must not.
+# The last 60 days, 1,500 characters of each: the editor must be able to read it all.
+run = ["gh", "api", "--paginate", "repos/{owner}/{repo}/issues?state=all&per_page=100", "--jq", '.[] | select(.pull_request | not) | select(.created_at > (now - 5184000 | todate)) | select(.author_association | IN("OWNER", "MEMBER", "COLLABORATOR")) | select(.title | test("\\b(perf|stutters?|freezes?|hangs?|crash(es)?|slow|fps)\\b"; "i")) | {number, title, state, body: (.body // "")[0:1500]}']
+
+[review]
+files = [".claude/skills/deep-review/**", ".claude/agents/deep-reviewer.md", ".ai/review-reference.md"]
+lens_dir = ".claude/skills/deep-review/lenses"
+max_bytes = 138000           # all review files together: a refresh cuts as much as it adds
+# The run may never change these, although a glob above matches them: the commit check and the tool's own tests.
+locked = ["tools/check_public_text.py", "tools/tests/test_review_refresh.py"]
+also_editable = [
+    "docs/ai-includes/perf-method.md", "docs/features/*.md", "docs/reference/*.md", "docs/modding/*.md",
+    "TAOM.Tests/**/*.cs", "tools/check_*.py", "tools/tests/test_*.py", "tools/improve_ctl.py", "tools/README.md",
+    "tools/review_refresh_kit/cases/*.toml",
+]
+# An added or removed line outside the review files that matches this stops the run: a person decides.
+silenced = '^-\s*\[(Data)?(TestMethod|Row)|^-\s*def test_|^\+\s*@(unittest\.)?skip|^\+.*(skipTest\(|Assert\.Inconclusive\(|\[[^\]]*\bIgnore\b)|^\+.*(_BY_DESIGN|_EXEMPT|exempt_troops|KNOWN_FAILURES|shellcheck disable=|noqa|NuGetAuditSuppress)'
+
+[claude]
+readers = 4                  # at the same time
+reader_model = "sonnet"
+editor_model = "opus"
+critic_model = "opus"
+replay_model = "opus"
+timeout = 7200               # seconds for one model run
+repairs = 2                  # rounds after red gates
+# Read-only commands for the editor and the critic (the replays get none: history holds later knowledge). A script is named by
+# its path in the main checkout, {root}: a script of the worktree is code that the editor can change. Never git grep (it can start a program).
+read_commands = ["pwsh {root}/tools/taom-src.ps1", "python {root}/tools/native_decompile.py", "python {root}/tools/stale_names.py",
+                 "git log", "git show", "git status"]
+read_deny = ["git log *--out*", "git show *--out*"]  # --output writes a file
+read_dirs = ["~/.taom-src"]                          # the engine's code: read only for the model
+
+[[gate]]
+name = "doc lint"
+run = ["python", "tools/lint_docs.py", "--fail-on-drift"]
+
+[[gate]]
+name = "C# suite"
+run = ["dotnet", "test", "TAOM.Tests", "-nologo", "-p:DisableModuleCopy=true", "-p:ModuleId="]
+must_hold = 'Passed!\s+- Failed:\s+0, Passed:\s+[3-9]\d{4}'
+
+[[gate]]
+name = "tools suite"
+run = ["python", "-m", "unittest", "discover", "-s", "tools/tests", "-t", "."]
+must_hold = '(?m)^Ran \d{5,} tests'
+
+[[critic]]
+name = "gemini"
+inside = "docs/reviews/raw"  # a gitignored folder of the worktree: this reviewer reads only inside it
+run = ["python", "tools/gemini_review.py", "--prompt-file", "{prompt}", "--out", "{out}", "--cwd", "{repo}"]
+
+[commit]
+subject = "docs(review): v{version} - refresh the review lenses"
+version_file = "Main/_Module/SubModule.xml"
+version_pattern = '<Version value="v([\d.]+)"'
+checks = [["python", "tools/check_public_text.py", "{file}"]]

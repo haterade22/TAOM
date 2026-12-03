@@ -36,4 +36,4 @@ A `ConversationTag` subclass anywhere in TAOM.dll must be concrete, non-generic,
 
 ## Renames, moves and deletes
 
-After a rename, move or delete, grep the old identifier across `docs/` and `CLAUDE.md` too: update living docs, leave RCAs and CHANGELOG. The code graph holds no docs.
+After a rename, move or delete, run `python tools/stale_names.py`: it lists the living docs that still hold a removed name. Grep by hand what it cannot see: a moved file, an interface or enum member, a JSON key, a short or one-word name. Update those docs, leave RCAs and CHANGELOG. For a changed value or behaviour, grep the old value.

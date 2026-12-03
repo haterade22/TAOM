@@ -90,7 +90,8 @@ TARGETS = {
         # faction card on the CC map already advertises these bonuses to the player.
         "feats": ["taom_rivendell_army_influence", "taom_rivendell_hearth_growth",
                   "taom_rivendell_army_influence_cost", "taom_rivendell_food_consumption",
-                  "taom_rivendell_loyalty", "taom_rivendell_forest_speed"],
+                  "taom_rivendell_loyalty", "taom_rivendell_forest_speed",
+                  "taom_garrison_thin_ranks", "taom_garrison_frugal"],
     },
     "bluecraig": {
         "src": "goblin",
@@ -157,7 +158,7 @@ TARGETS = {
         # Gondor's feats, verbatim (see Lindon's note), less the two that make a realm strong in the
         # field: army influence and party size. Arthedain is meant to be the realm others carve up.
         "feats": ["taom_gondor_garrison_wage", "taom_gondor_hearth_growth", "taom_gondor_loyalty",
-                  "taom_gondor_morale", "taom_gondor_plain_speed"],
+                  "taom_gondor_morale", "taom_gondor_plain_speed", "taom_garrison_thin_ranks"],
         # ---- opt-in keys ----
         # Clone only these standalone files. The troop tree is tools/generate_arthedain_troops.py.
         "standalone": ["characters/npcs_{c}.xml", "equipmentsets/taom_equipment_sets_{c}.xml"],
@@ -438,7 +439,8 @@ TARGETS["eredluin"] = {
     # Erebor's feats, verbatim (see Lindon's note), less the two that come from Erebor's wealth:
     # garrison wages and tariff income.
     "feats": ["taom_erebor_production", "taom_erebor_construction_speed", "taom_erebor_loyalty",
-              "taom_erebor_morale", "taom_erebor_smithing", "taom_erebor_snow_speed"],
+              "taom_erebor_morale", "taom_erebor_smithing", "taom_erebor_snow_speed",
+              "taom_garrison_strong_walls"],
     # ---- opt-in keys, as Arthedain's ----
     "standalone": ["characters/npcs_{c}.xml", "equipmentsets/taom_equipment_sets_{c}.xml"],
     # The lord template family a to d only: Erebor's ram rosters are for a realm that rides rams.
@@ -561,6 +563,7 @@ def _northman_successor(scaffold, **over):
 TARGETS["anduinvale"] = _northman_successor(
     "dale",
     c="anduinvale", elite="anduinvale_beorning_youth",
+    feats=NORTHMAN_SCAFFOLDS["dale"]["feats"] + ["taom_garrison_thin_ranks"],
     capital="town_AV1",  # Beorn's Hall
     adjective="Beorning", tag="Anduin Vale", short="av",
     color="0xFF654D37", color2="0xFFFBC841",  # the realm's banner: Beorning brown and honey gold
@@ -625,6 +628,7 @@ TARGETS["anduinvale"] = _northman_successor(
 TARGETS["angaladh"] = _northman_successor(
     "dale",
     c="angaladh", elite="angaladh_ironwood_youth",
+    feats=NORTHMAN_SCAFFOLDS["dale"]["feats"] + ["taom_garrison_thin_ranks"],
     capital="town_AND1",  # Woodmen-town
     adjective="Woodman", tag="Angáladh", short="ang",
     color="0xFF4F6F5A", color2="0xFFF2F4F7",  # the realm's banner: forest green and white
@@ -681,6 +685,7 @@ TARGETS["angaladh"] = _northman_successor(
 TARGETS["dorwinion"] = _northman_successor(
     "dale",
     c="dorwinion", elite="dorwinion_noble",
+    feats=NORTHMAN_SCAFFOLDS["dale"]["feats"] + ["taom_garrison_costly"],
     capital="town_DO2",  # Vineholm
     adjective="Dorwinion", tag="Dorwinion", short="dor",
     color="0xFF570D0D", color2="0xFFFBC841",  # the realm's banner: wine red and gold
@@ -744,6 +749,7 @@ TARGETS["dorwinion"] = _northman_successor(
 TARGETS["southrhovanion"] = _northman_successor(
     "rohan",
     c="southrhovanion", elite="southrhovanion_northman_youth",
+    feats=NORTHMAN_SCAFFOLDS["rohan"]["feats"] + ["taom_garrison_thin_ranks"],
     capital="town_SRH2",  # Vidugard
     adjective="Rhovanion", tag="South Rhovanion", short="srh",
     color="0xFF3F3831", color2="0xFFC99B6E",  # the realm's banner: dark earth and tan

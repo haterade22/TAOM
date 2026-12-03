@@ -43,7 +43,7 @@ The list of validator codes in the hook equals the list in the Claude gate, and 
 
 ### Stage two
 
-The hooks run beside the Claude commit gates until about 2026-11-17. Then compare them, and if they agree, delete `check-moduledata-validation.sh`, `check-doc-config-drift.sh`, `check-claude-files-tracked.sh` and `check-commit-subject-version.sh`, with their parser code, except `taom_git_repo_dir`, which `block-broad-git-add.sh` needs. Repoint `CodeList` in `tools/tests/test_githooks_pre_commit.py`, and the matching check in `tools/tests/test_validate_moduledata.py`. Decide the two limits above first, because the Claude gates see an amend and the hooks do not.
+The hooks run beside the Claude commit gates until about 2026-11-17. Then compare them, and if they agree, delete `check-moduledata-validation.sh`, `check-doc-config-drift.sh`, `check-claude-files-tracked.sh` and `check-commit-subject-version.sh` and `taom_git_repo_dir`, with their parser code. Repoint `CodeList` in `tools/tests/test_githooks_pre_commit.py`, and the matching check in `tools/tests/test_validate_moduledata.py`. Decide the two limits above first, because the Claude gates see an amend and the hooks do not.
 
 ## Configuration
 

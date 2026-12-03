@@ -98,7 +98,7 @@ per segment or an image per fill level. The native AgentStatus prefab must keep 
 - **Images:** the `bh_*` runtime sprites form their own `FrontEndImageGroups.BattleHud` group,
   acquired by `FrontEndMovieService` when the native `MainAgentHUD` movie loads with a
   `MissionAgentStatusVM` (the native movie is kept, only the hold is taken) and released after it
-  closes. They are not part of the character-creation group. The stone is an `ld_` image, resident
+  closes. They are not part of a chrome group. The stone is an `ld_` image, resident
   for the process once any group loads, so the HUD loads no second copy.
 
 ## Key Files

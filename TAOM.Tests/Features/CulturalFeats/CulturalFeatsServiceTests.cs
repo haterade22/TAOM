@@ -1369,6 +1369,134 @@ public class CulturalFeatsServiceTests
         Assert.AreEqual(100f * (1f + 0.05f), en.ResultNumber, 0.0001f);
     }
 
+    // ── Garrison traits (#1688) ───────────────────────────────────────
+
+    [TestMethod]
+    public void ApplyGarrisonLimitFeats_NullCulture_DoesNothing()
+    {
+        var en = new ExplainedNumber(400f);
+
+        _sut.ApplyGarrisonLimitFeats(null, ref en);
+
+        Assert.AreEqual(400f, en.ResultNumber, 0.0001f);
+    }
+
+    [TestMethod]
+    public void ApplyGarrisonLimitFeats_NoTrait_DoesNothing()
+    {
+        var en = new ExplainedNumber(400f);
+
+        _sut.ApplyGarrisonLimitFeats(AdapterWith(), ref en);
+
+        Assert.AreEqual(400f, en.ResultNumber, 0.0001f);
+    }
+
+    [TestMethod]
+    public void ApplyGarrisonLimitFeats_StrongWalls_RaisesTheLimitBy15Percent()
+    {
+        var en = new ExplainedNumber(400f);
+
+        _sut.ApplyGarrisonLimitFeats(AdapterWith(TaomCulturalFeats.GarrisonStrongWallsFeat), ref en);
+
+        Assert.AreEqual(460f, en.ResultNumber, 0.0001f);
+    }
+
+    [TestMethod]
+    public void ApplyGarrisonLimitFeats_ThinRanks_LowersTheLimitBy15Percent()
+    {
+        var en = new ExplainedNumber(400f);
+
+        _sut.ApplyGarrisonLimitFeats(AdapterWith(TaomCulturalFeats.GarrisonThinRanksFeat), ref en);
+
+        Assert.AreEqual(340f, en.ResultNumber, 0.0001f);
+    }
+
+    [TestMethod]
+    public void ApplyGarrisonLimitFeats_AddsToTheFactorsAlreadyOnTheNumber()
+    {
+        var en = new ExplainedNumber(400f);
+        en.AddFactor(0.25f);
+
+        _sut.ApplyGarrisonLimitFeats(AdapterWith(TaomCulturalFeats.GarrisonStrongWallsFeat), ref en);
+
+        Assert.AreEqual(400f * 1.4f, en.ResultNumber, 0.001f);
+    }
+
+    [TestMethod]
+    public void ApplyGarrisonLimitFeats_ATraitThatIsNotALimitTrait_DoesNothing()
+    {
+        var en = new ExplainedNumber(400f);
+
+        _sut.ApplyGarrisonLimitFeats(AdapterWith(
+            TaomCulturalFeats.GarrisonCostlyFeat, TaomCulturalFeats.GarrisonHungryFeat, TaomCulturalFeats.GarrisonFrugalFeat, TaomCulturalFeats.GarrisonMusterFeat), ref en);
+
+        Assert.AreEqual(400f, en.ResultNumber, 0.0001f);
+    }
+
+    [TestMethod]
+    public void ApplyGarrisonFoodFeats_Hungry_AddsAQuarterOfTheGarrisonTermAsConsumption()
+    {
+        var en = new ExplainedNumber(10f);
+
+        _sut.ApplyGarrisonFoodFeats(AdapterWith(TaomCulturalFeats.GarrisonHungryFeat), upkeepFree: false, garrisonMen: 100, menPerFood: 20, ref en);
+
+        Assert.AreEqual(10f - 5f * 0.25f, en.ResultNumber, 0.0001f);
+    }
+
+    [TestMethod]
+    public void ApplyGarrisonFoodFeats_Frugal_TakesAFifthOffTheGarrisonTerm()
+    {
+        var en = new ExplainedNumber(10f);
+
+        _sut.ApplyGarrisonFoodFeats(AdapterWith(TaomCulturalFeats.GarrisonFrugalFeat), upkeepFree: false, garrisonMen: 100, menPerFood: 20, ref en);
+
+        Assert.AreEqual(10f + 5f * 0.2f, en.ResultNumber, 0.0001f);
+    }
+
+    [TestMethod]
+    public void ApplyGarrisonFoodFeats_ARealmWithFreeGarrisons_GetsNoLine()
+    {
+        var en = new ExplainedNumber(10f);
+
+        _sut.ApplyGarrisonFoodFeats(AdapterWith(TaomCulturalFeats.GarrisonHungryFeat, TaomCulturalFeats.GarrisonFrugalFeat), upkeepFree: true, garrisonMen: 100, menPerFood: 20, ref en);
+
+        Assert.AreEqual(10f, en.ResultNumber, 0.0001f);
+    }
+
+    [DataTestMethod]
+    [DataRow(0, 20)]
+    [DataRow(-5, 20)]
+    [DataRow(100, 0)]
+    [DataRow(100, -1)]
+    public void ApplyGarrisonFoodFeats_NoGarrisonOrNoDivisor_GetsNoLine(int men, int menPerFood)
+    {
+        var en = new ExplainedNumber(10f);
+
+        _sut.ApplyGarrisonFoodFeats(AdapterWith(TaomCulturalFeats.GarrisonHungryFeat), upkeepFree: false, garrisonMen: men, menPerFood: menPerFood, ref en);
+
+        Assert.AreEqual(10f, en.ResultNumber, 0.0001f);
+    }
+
+    [TestMethod]
+    public void ApplyGarrisonFoodFeats_NullCultureOrNoTrait_DoesNothing()
+    {
+        var en = new ExplainedNumber(10f);
+
+        _sut.ApplyGarrisonFoodFeats(null, upkeepFree: false, garrisonMen: 100, menPerFood: 20, ref en);
+        _sut.ApplyGarrisonFoodFeats(AdapterWith(), upkeepFree: false, garrisonMen: 100, menPerFood: 20, ref en);
+        _sut.ApplyGarrisonFoodFeats(AdapterWith(TaomCulturalFeats.GarrisonMusterFeat), upkeepFree: false, garrisonMen: 100, menPerFood: 20, ref en);
+
+        Assert.AreEqual(10f, en.ResultNumber, 0.0001f);
+    }
+
+    [TestMethod]
+    public void GarrisonMusterBonus_WithTheTrait_IsOneRecruit_WithoutIt_Zero()
+    {
+        Assert.AreEqual(1f, _sut.GarrisonMusterBonus(AdapterWith(TaomCulturalFeats.GarrisonMusterFeat)), 0f);
+        Assert.AreEqual(0f, _sut.GarrisonMusterBonus(AdapterWith(TaomCulturalFeats.GarrisonHungryFeat)), 0f);
+        Assert.AreEqual(0f, _sut.GarrisonMusterBonus(null), 0f);
+    }
+
     // ── Adapter helpers ────────────────────────────────────────────────
 
     /// <summary>
@@ -1570,6 +1698,13 @@ public class CulturalFeatsServiceTests
                 ("_goblinPartySize", "taom_goblin_party_size", 0.1f),
                 ("_bluecraigPartySize", "taom_bluecraig_party_size", 0.1f),
                 ("_mistyMountainOrcsPartySize", "taom_mistymountainorcs_party_size", 0.1f),
+
+                ("_garrisonStrongWalls", "taom_garrison_strong_walls", 0.15f),
+                ("_garrisonThinRanks", "taom_garrison_thin_ranks", -0.15f),
+                ("_garrisonCostly", "taom_garrison_costly", 0.15f),
+                ("_garrisonHungry", "taom_garrison_hungry", 0.25f),
+                ("_garrisonFrugal", "taom_garrison_frugal", -0.2f),
+                ("_garrisonMuster", "taom_garrison_muster", 1f),
             };
 
             var effectBonusProp = typeof(FeatObject).GetProperty(

@@ -50,15 +50,15 @@ function need(obj, fields, where) {
 // deep-review Step 2: the lens files, and "Waves of four": the defect lenses first, then the rest.
 const LENSES = {
   1: ['Agent 1 Standards', '1-standards.md'],
-  2: ['Agent 2 Engine compatibility', '2-engine-compat.md'],
-  3: ['Agent 3 Efficiency', '3-efficiency.md'],
+  2: ['Agent 2 Engine behaviour', '2-engine-compat.md'],
+  3: ['Agent 3 Runtime cost', '3-efficiency.md'],
   4: ['Agent 4 Completeness', '4-completeness.md'],
   5: ['Agent 5 Data flow', '5-data-flow.md'],
   6: ['Agent 6 Design & Elegance', '6-design.md'],
   7: ['Agent 7 XML & ModuleData', '7-xml.md'],
   tooling: ['Tooling correctness', 'tooling.md'],
 }
-const WAVES = [['1', '2', '5', '7'], ['tooling', '3', '4', '6']]
+const WAVES = [['1', '2', '3', '5', '7'], ['tooling', '4', '6']]
 
 const tagOf = it => (it.tag ? `-${String(it.tag).split('-').filter(Boolean).join('-')}` : '')
 // num plus tag: it names the item's labels, and so its scratch folders.

@@ -1,71 +1,86 @@
-# Agent 3 lens: Efficiency & Performance
+# Agent 3 lens: Runtime cost
 
-Review these files for performance and efficiency issues. Read each file and check:
+Review what this change costs the player while the game runs: frame time, single long frames, load and
+save time, and memory that stays. Other lenses judge whether the code is correct.
 
 FILES: the list in your spawn prompt.
 
-**BEFORE YOU ASSERT OR DEFER ON ANY ENGINE CALL'S COST: DECOMPILE IT.** You have the same tools Agent 2 does — `pwsh tools/taom-src.ps1 path <FullTypeName>`, or `ilspycmd "E:/Steam/steamapps/common/Mount & Blade II Bannerlord/bin/Win64_Shipping_Client/<Assembly>.dll" -t "Full.Type.Name"`. A TaleWorlds method that looks like a plain accessor may allocate: `FaceGen.GetRaceNames()` returns `(string[])_raceNamesArray.Clone()` — a fresh array per call — while the adjacent `FaceGen.GetBaseMonsterNameFromRace(int)` indexes the same array for free. Names do not tell you this; bodies do. Look for `.Clone()`, `.ToArray()`, `.ToList()`, `new`, and string building inside anything you are about to call cheap or expensive.
-- **An unverified cost claim is reported as UNVERIFIED, never as HIGH.** Severity requires evidence you actually read. Where a log or measurement exists, prefer it over estimation — do not derive a latency figure from an assumed syscall.
-- **Before recommending a log-level downgrade (INFO → DEBUG), state what happens to that line in a hard crash.** TAOM's `FileLogger` writes WARNING, ERROR and INFO lines that start with a tag in `DurableInfoTags` to the OS on the calling thread, and queues other INFO and DEBUG lines for the writer thread (flushed within about a third of a second, and by `Flush` on an orderly exit and before a crash report), deliberately, so a native CTD preserves the tail of the durable lines, and `_logFile` is a `StreamWriter`, whose `Flush()` goes to the OS file cache, NOT to disk (it never calls `FlushFileBuffers`). Read `Main/Core/Logging/FileLogger.cs` before costing any logging change. Downgrading a crash-localisation stamp destroys the stamp's purpose while looking like an optimisation. (2026-08-03: an agent recommended exactly this on the strength of an assumed disk-sync cost; measured reality was 1287 durable stamps in 145 ms, ~0.5% of load. RCA `docs/reviews/rca-battleload-agentbuild-2026-08-03.md`.)
+**Read first:** `docs/ai-includes/perf-method.md` section 8. Its design gates are findings when the change
+breaks one, its bands and its "In review" table give the severity, and "Where the cost was" gives the
+weights: players met long frames, searches that grow, slow loads and pictures that stay. A few saved
+allocations outside a hot path are no finding.
 
-CHECK ALL OF THESE:
-1. **Hot Path Allocations:** Any code in DailyTick, HourlyTick, or OnTick handlers — avoid LINQ, avoid allocating lists/arrays per tick, use cached collections
-2. **IoC.Resolve in Hot Paths:** Flag ANY IoC.Resolve<T>() call inside per-frame, per-hit, or per-tick methods. These MUST use lazy-cached properties instead.
-3. **LINQ in Loops:** Flag .ToList(), .ToArray(), .Where().Select() chains inside loops or frequent callbacks
-4. **String Concatenation:** Use string interpolation or StringBuilder, not repeated + concatenation
-5. **Dictionary Lookups:** Use TryGetValue instead of ContainsKey + indexer (double lookup)
-6. **Unnecessary Boxing:** Watch for value types passed as object parameters
-7. **Caching Opportunities:** Repeated expensive lookups that could be cached (e.g., race lookups, config reads)
-8. **IEnumerable Multiple Enumeration:** Flag any IEnumerable parameter that's enumerated more than once
-9. **Closure Allocations in Loops:** Flag lambda/delegate creation inside per-frame loops (RemoveAll with closure, etc.)
-10. **Resource Disposal:** IDisposable types properly disposed or in using blocks
-11. **Harmony Patch Overhead:** For every `[HarmonyPatch]` class in changed files:
-    - Check if the patch target is a hot method (called per-frame, per-tick, per-hit, per-AI-decision)
-    - Flag any `IoC.Resolve` not using lazy-cached `??=` pattern
-    - Flag any `new List<>`, `new Dictionary<>`, or LINQ chain inside the patch method body
-    - Flag any delegate/closure creation that captures local variables
-12. **CampaignBehavior Lifecycle Cleanup:** For every `CampaignBehaviorBase` subclass in changed files:
-    - Check that `RegisterEvents` has a corresponding cleanup path
-    - Flag behaviors that subscribe to events in `OnSessionLaunched` but don't override `OnFinalize` or `OnGameEnd` to unsubscribe
-    - Flag any static fields or `static Dictionary` that are populated at runtime but never cleared on session end
-    - Flag any collection (List, Dictionary, HashSet) used for persistence/sync/tracking that grows with game events but has no pruning, eviction, or size cap — especially SyncData stores, buff trackers, and per-hero caches
-13. **GameModel Override Weight:** For every `GameModel` override in changed files:
-    - Identify the override methods and assess call frequency (per-frame vs per-day vs one-time)
-    - Flag any service resolution that isn't constructor-injected or lazy-cached
-    - Flag any LINQ chain or collection allocation inside override methods called more than once per game tick
-14. **GC Pressure Patterns:** Across all changed C# files:
-    - Flag `string.Format` or `$""` interpolation inside loops (prefer StringBuilder for >3 concatenations)
-    - Flag `params object[]` calls in tight loops (implicit array allocation)
-    - Flag `foreach` over `Dictionary.Keys` or `.Values` when only one is needed and the dictionary is large
-    - Flag `Enum.ToString()` or `Enum.Parse()` in hot paths (both allocate; prefer lookup dictionaries)
+**Build the cost table before you judge.** One row for each runtime path the change adds or changes:
 
-15. **C++ HOT-PATH CHECKS (only if `.cpp` / `.h` files in scope — e.g., `Dependencies/*.NativeHooks/`, `Main/SceneScripts/`, or any other vendored native code).** TAOM C++ runs alongside the engine's render / asset-load / per-agent / per-frame paths. Hot-path I/O or unbounded loops in C++ are AS DESTRUCTIVE as in C#, but the C# checks above don't translate. Treat the following as analogous to the C# hot-path rules and apply with HIGH severity when they fire on per-frame / per-render / per-asset-load / per-agent / per-Face_mesh callbacks:
+| Path | Trigger and the line that proves it | Calls in the worst supported case | Work per call | Thread | Allocates | Cap |
+|---|---|---|---|---|---|---|
 
-    - **Logging on the hot path.** Flag ANY `OutputDebugStringA`, `OutputDebugStringW`, `fprintf`, `fputs`, `fputc`, `fflush`, `printf`, `WriteFile`, or wrapping `LogLine` / `LogToFile` / `Log*` helper call inside a function that fires per-frame or per-engine-callback. Each call typically takes a critical section + writes + flushes; thousands per battle load is a visible frame stutter. **Required pattern:** sample-gate with an atomic counter; `if (ShouldSampleLog(&counter)) Log...(...)`; and emit a single summary in the corresponding `Uninstall` / shutdown path. Whitelist: logging inside `*_Install` / `*_Uninstall` / one-time boot paths is fine; logging inside per-call hook bodies is not. Reference: `docs/reviews/lessons/native-cpp-port.md`, RCA `docs/reviews/rca-native-skin-fixes-port-2026-05-26.md` finding #1 (HIGH).
+Follow the callers up to the tick, the event's raise site or the UI refresh; never take the trigger from a
+name. Worst case: a battle of 2,000 soldiers with creatures, a map of 3,500 parties and 1,300 settlements, a
+campaign of several years.
 
-    - **SEH filter overbreadth.** Flag ANY `__except (EXCEPTION_EXECUTE_HANDLER)` block. The filter MUST narrow to specific expected exception classes via `GetExceptionCode()`; typically `EXCEPTION_ACCESS_VIOLATION` for raw pointer dereferences against engine structs. Catch-all filters silently swallow heap corruption, stack overflow, division by zero, and other lethal exceptions that should propagate to the OS crash dumper so we get a real crash report. **Required pattern:** `__except (GetExceptionCode() == EXCEPTION_ACCESS_VIOLATION ? EXCEPTION_EXECUTE_HANDLER : EXCEPTION_CONTINUE_SEARCH)`. Reference: RCA same file finding #2 (MEDIUM).
+CHECK:
 
-    - **Non-atomic counters touched from the hot path.** Any static `int` / `long` / `size_t` incremented from a hook body that can fire on multiple engine threads (render, asset-load, AI) must use `InterlockedIncrement64` against a `volatile LONG64`. Plain `++counter` from multiple threads is a data race — sample-log gating breaks silently if the counter rolls back.
+1. **Bursts.** Work for every item that comes due together: all towns on one day, all allies inside one
+   event, every tile after one fief changed, the first frame of a battle or of the map. It needs a limit for
+   each frame or each campaign hour, and the limit is tested inside the largest single piece of work, not only
+   between two pieces. A handler that causes its own event again multiplies.
+2. **Growth.** For each loop, nested loop, recursion and engine query, name the number it grows with and the
+   input that makes it worst. Look for an engine call in a loop whose body walks all that the loop built so far
+   (`Mesh.AddTriangleWithVertexColors` closes the whole mesh after each triangle), a recursion that keeps no result, a nearby-agent query past 15 m (the
+   engine then walks every agent), a `Find` or `FirstOrDefault` over all parties, heroes or settlements inside
+   a call that runs often, and a raised engine limit whose consumer scans more for it.
+3. **A shared host at its new size.** When the change adds members to a list that something else walks each
+   frame (a behaviour tree schedule, an event's listeners, a tracker), cost the host at the new count too.
+4. **Before the early exit.** Read each per-frame or per-hit method from its first line and mark the statement
+   where the cheap exit fires. Everything above it is the steady cost: a key string, a service resolve, a
+   settings read, an engine wrapper, a lock. With the feature off, or with no data row, the cost is one flag
+   test.
+5. **An engine call costs what its body does.** Open it (`pwsh tools/taom-src.ps1 path <Type>`) before you call
+   it cheap or expensive. `FaceGen.GetRaceNames()` clones an array, `MBAgentVisuals.GetSkeleton()` builds a
+   wrapper with a lock and a finalizer (1.5 to 2 µs), `InputContext.IsKeyPressed` allocates, and text that is
+   resolved allocates. `Agent.Position`, `IsActive()`, `State`, `Health` and `MountAgent` are pointer reads:
+   never report those. Costs: `docs/reference/engine/mission-frame-threads-and-native-costs.md`
+   sections 4 and 5 (measured) and 9 (estimated).
+6. **Patches.** The trigger is the target's: count its callers, the engine's included. A patch that binds
+   `__originalMethod` pays about 63 ns and 241 bytes on every call (`__args` builds an array too), so above a few thousand calls
+   per session it gets the original only on the rare path. A finalizer adds a try block to every call, and
+   PatchShield adds its own. Reflection is resolved once, in a static field.
+7. **Per hit, per frame or per agent: no allocation in steady state,** proved by a test with
+   `AllocationCounter`. Usual sources: a lambda that captures, `List.AddRange` (a temporary array on .NET
+   Framework), LINQ, an interpolated string, `Enum.ToString()`, an adapter built for each question. An MCM
+   settings read goes through a cached accessor with a row in `HotPathSettingsProvidersTests` or
+   `CampaignHotPathSettingsProvidersTests`; `IoC.Resolve` is cached lazily.
+8. **Locks and shared values.** A lock or a `ConditionalWeakTable` lookup (it locks on .NET Framework) inside
+   an engine parallel loop, or on a question that thousands of parties ask, is a finding. A value with a
+   version is published as one immutable object; a version that is stored before its values gives a second
+   thread old values under the new version.
+9. **Caches.** The key holds everything the answer depends on, an event that changes the answer clears it, and
+   it has a size limit. A cache also needs a win: the time of one call times the calls, against its added code.
+10. **Memory that stays.** Pictures, sprite categories, movies and scenes are released when their screen or
+    mission ends. A collection that grows with game events has a limit. A static or a singleton that keeps a
+    `Hero`, an `Agent` or a campaign object keeps the whole finished campaign in memory, even with a time limit.
+11. **Load, save and start.** Multiply the work per record by the records of a late campaign. Work that is slow
+    only the first time (a compiled stylesheet, an assembly scan) can run ahead of need, on a thread that writes
+    nothing the game reads.
+12. **Diagnostics.** A trace that is on by default, or that was added for one report, names its cost while on
+    and the issue that removes it. Before you propose a lower log level, say what happens to that line in a hard
+    crash: `FileLogger` writes warnings, errors and the tags in `DurableInfoTags` to the OS at once, on purpose,
+    and queues the rest. 1,287 durable lines cost 145 ms in one battle load
+    (`docs/reviews/rca-battleload-agentbuild-2026-08-03.md`).
+13. **Claims.** "Faster", "cheap" and "no cost" in the change, its comments or its commit body need the bodies of
+    both the old and the new path, or a measurement in the build that players run. A saving below the LOW limits
+    that adds code is rejected (`.claude/rules/simplicity-criterion.md`).
 
-    - **SRWLock reader/writer balance.** Verify shared queries use `AcquireSRWLockShared` + `ReleaseSRWLockShared`; mutations use `AcquireSRWLockExclusive` + `ReleaseSRWLockExclusive`. Flag any query path that takes the exclusive lock (false serialisation) or any mutation path that takes the shared lock (UB on concurrent writes).
-
-    - **Unbounded memory iteration.** Flag any `for` / `while` loop walking module memory or large engine buffers without a known upper bound. Examples: `SignatureScanner::FindPattern` walking the whole loaded DLL is acceptable ONLY at boot (once per signature); a similar walk inside a per-frame callback is not. Confirm the call site fires once per process / once per scene / once per battle, not per-frame.
-
-    - **`new` / `malloc` / unbounded `std::vector::push_back` in hook bodies.** Heap allocations on the hot path are equivalent to GC pressure in C#. Flag any `new`, `malloc`, `std::vector::push_back` (on a vector likely to grow), `std::unordered_set::insert` (rehash on grow), or `std::string` operation inside per-frame / per-engine-callback code.
-
-    - **Thread-local storage abuse.** TLS reads (`__declspec(thread)`) are cheap-but-not-free. Flag a TLS access inside a tight loop where caching the value to a local would avoid repeated lookups.
-
-    - **Pattern-scan match validation.** When a byte-pattern scanner returns a match, the consumer should verify the result lands inside an executable section (`.text`) and inside a function prologue (e.g., bytes that look like `push rbp` / `sub rsp, ...` / `mov [rsp+...]`). A 7-byte match in the middle of a data section will produce a JIT crash when MinHook tries to install a trampoline. Flag any consumer that uses the raw match address without sanity-checking it.
-
-    Apply these C++ checks ONLY when `.cpp` / `.h` files are in the changeset. For pure-C# changesets, skip this entire block.
+C and C++ files: the list is `.claude/rules/native-cpp-ports.md`; apply it, and checks 1, 2, 4 and 12, to
+every function the engine calls. Scripts under `tools/` and `.claude/hooks/`: only checks 2 and 11, for a script
+that a hook, a gate or the game start waits for.
 
 OUTPUT FORMAT:
-For each issue found:
-- File path and line number
-- Issue type (allocation, LINQ, caching, patch overhead, lifecycle leak, GC pressure, C++ hot-path log spam, SEH overbreadth, etc.)
-- Severity: HIGH (hot path / per-frame) / MEDIUM (per-tick / occasional) / LOW (startup only)
-- Suggested fix, as a code sketch
-- Behaviour: PRESERVING (same results, cheaper) or CHANGING (different outcome), and the test that proves it
-- Scope: APPLY (in the changed code) or FOLLOW-UP (pre-existing code the change did not modify)
+- The cost table.
+- Each finding: file:line; the check number; the arithmetic (calls times cost) or the measurement; severity from
+  the "In review" table; the fix as a code sketch, cheapest move first (perf-method.md section 1); Behaviour
+  PRESERVING or CHANGING with the test that proves it; Scope APPLY (changed code) or FOLLOW-UP (older code).
+- UNVERIFIED costs, each with the test or run that would give the number.
 
-If no issues found, say "NO PERFORMANCE ISSUES FOUND" with a brief summary.
+With no finding, give the table and say "NO RUNTIME COST FINDINGS".

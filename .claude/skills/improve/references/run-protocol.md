@@ -405,8 +405,8 @@ that shape, except that it ran without `--stop-on-low`: 67 agents and about 12.5
 Review is the largest cost of a run: about two thirds of the 2026-09-23 sprint's workflow tokens, and
 nearly half of the 2026-11-12 run's. To hold it down:
 
-- Give every review item its deep-review risk `tier`; `improve_ctl.py args review` then routes one or
-  two lenses, not six.
+- Give every review item its deep-review risk `tier`; `improve_ctl.py args review` then routes
+  only that tier's first wave.
 - Pass `--stop-on-low` unless the maintainer asked for a full review. On 2026-11-12 every round 1
   finding on six branches was LOW, most of them wording in the review's own records, and each cost a
   fix pass and a second round at max effort.

@@ -62,6 +62,7 @@ public readonly struct WageFeatInputs
     public readonly float GundabadWageBonus;
     public readonly float UmbarWageBonus;
     public readonly float MordorWageBonus;
+    public readonly float CostlyGarrisonBonus;
 
     public WageFeatInputs(
         bool isApplicable,
@@ -71,7 +72,8 @@ public readonly struct WageFeatInputs
         float gondorGarrisonBonus = 0f,
         float gundabadWageBonus = 0f,
         float umbarWageBonus = 0f,
-        float mordorWageBonus = 0f)
+        float mordorWageBonus = 0f,
+        float costlyGarrisonBonus = 0f)
     {
         IsApplicable = isApplicable;
         EreborGarrisonBonus = ereborGarrisonBonus;
@@ -81,6 +83,7 @@ public readonly struct WageFeatInputs
         GundabadWageBonus = gundabadWageBonus;
         UmbarWageBonus = umbarWageBonus;
         MordorWageBonus = mordorWageBonus;
+        CostlyGarrisonBonus = costlyGarrisonBonus;
     }
 
     public static WageFeatInputs None => new WageFeatInputs(isApplicable: false);

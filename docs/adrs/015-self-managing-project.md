@@ -78,8 +78,8 @@ as data.
 | 1 Docs | Merge documentation that is not an instruction (nothing under `.claude/`, `.ai/`, `docs/ai-includes/`, `docs/adrs/`; not `CLAUDE.md`, `AGENTS.md`, `docs/goals.md`) | 30 self-merges; no revert; 21 days; 15 tier 2 pull requests merged by the maintainer unchanged |
 | 2 Code and data | Merge `/deep-review` tier 2 changes (plain C#, repo XML) | the end state |
 
-These stay the maintainer's at every stage: `/deep-review` tier 1 (Harmony patches, GameModels,
-save data, co-op sync, native calls, ticks, live `TAOM_Map` and Armory data); every path
+These stay the maintainer's at every stage: `/deep-review` tier 1 (the table in its `SKILL.md`: among others Harmony patches,
+GameModels, save data, co-op sync, native calls, ticks, live `TAOM_Map` and Armory data); every path
 `.github/CODEOWNERS` gives to him alone; any change to an existing test or gate; releases and
 tags; paid calls; Discord and team messages; behaviour-changing proposals.
 

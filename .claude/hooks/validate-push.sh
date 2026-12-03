@@ -3,7 +3,7 @@
 # (AGENTS.md "Git and commits"). It is the only force-push guard: GitHub protects no branch (D29).
 
 # The deadline starts at the first command (#680). A killed gate fails open, so the judge gets what
-# is left of 20 s and an overrun asks; the 30 s registration is only a backstop. The budget was
+# is left of 20 s and an overrun is denied; the 30 s registration is only a backstop. The budget was
 # 3.0 s until an ordinary push under load ran out of it and prompted the maintainer, who prefers a
 # longer wait to a prompt (2026-11-28); 20 s stays inside the 24 s bar of test 4b. The digits of
 # EPOCHREALTIME (bash 5.0 or later) are microseconds; it is empty in an older bash.
@@ -37,11 +37,11 @@ source "$(dirname "${BASH_SOURCE[0]}")/_pybin.sh"
 # refused.
 PROTECTED=(bannerlord-1.5.x bannerlord-1.4.5 main master)
 
-# An ask, under hookSpecificOutput (a top-level decision is ignored, harness-facts.md): the user
-# confirms or cancels. It prompts even in bypass mode, so it answers only a push this hook could not
-# judge. $1 says why; it holds no quote or backslash, so it needs no JSON escaping.
-ask() {
-  printf '{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"ask","permissionDecisionReason":"validate-push could not judge this push: %s. Cancel it if it force-pushes a protected branch (%s)."}}\n' \
+# A deny, under hookSpecificOutput (a top-level decision is ignored, harness-facts.md), for a push this
+# hook could not judge. Until 2026-12-03 it asked the user, which held an unattended session
+# (docs/features/git-guard.md). $1 says why; it holds no quote or backslash, so it needs no JSON escaping.
+unjudged() {
+  printf '{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"validate-push could not judge this push: %s. It did not run. Run the push again by itself in a short command, git push <remote> <branch>, never forced to a protected branch (%s)."}}\n' \
     "$1" "${PROTECTED[*]}"
   exit 0
 }
@@ -49,14 +49,14 @@ ask() {
 # No verdict: no safe Python, a payload the reader could not parse (it prints unread), or a judge
 # that failed or printed something else. Nothing can read the command then, so the raw payload
 # decides (maintainer decision, #680; the bash judge that ran here was deleted). A force marker
-# asks: a short option holding f (-f, -vfu, and --force through its second dash), --m (--mirror and
-# each prefix of it git accepts; it also asks on --message and the like, the safe side), a + (a
+# is refused: a short option holding f (-f, -vfu, and --force through its second dash), --m (--mirror and
+# each prefix of it git accepts; it also refuses --message and the like, the safe side), a + (a
 # +refspec), or a JSON \u escape, which could spell any of them. Anything else is allowed with a
 # note. The scan is linear, about 85 ms a MB here with dash runs included, so it needs no size cap.
 # It reads the payload from its "tool_input": key on, looked for in the first 2 KB only: the session
 # id and transcript path before that key hold a UUID that usually matches, and a scan of the whole
-# payload asked on most pushes (#680 review), which saw Claude Code 2.1.241 put the key at offset
-# 444 to 449. Past 2 KB, or with the key escaped, the whole payload is read, which only asks more. A
+# payload refused most pushes (#680 review), which saw Claude Code 2.1.241 put the key at offset
+# 444 to 449. Past 2 KB, or with the key escaped, the whole payload is read, which only refuses more. A
 # search of the whole payload for the key was quadratic in its offset (17.7 s for one after 256 KB).
 FORCE_MARK='-[^[:space:]-]*f|--m|\+|\\u'
 coarse() {
@@ -65,7 +65,7 @@ coarse() {
     pre=${lead%%'"tool_input":'*}
     text=${INPUT:${#pre}}
   fi
-  [[ $text =~ $FORCE_MARK ]] && ask "$1, and its text holds a force marker"
+  [[ $text =~ $FORCE_MARK ]] && unjudged "$1, and its text holds a force marker"
   [[ -n $PYBIN ]] && echo "validate-push: $1, so a push whose raw text holds no force marker is NOT checked. Gate failed OPEN." >&2
   exit 0
 }
@@ -86,12 +86,12 @@ LEFT=19000000
 if [[ -n $T0 ]]; then
   LEFT=$(( 20000000 - ${EPOCHREALTIME//[!0-9]/} + T0 ))
   (( LEFT > 20000000 )) && LEFT=20000000
-  (( LEFT < 300000 )) && ask "time ran out before it could be judged"
+  (( LEFT < 300000 )) && unjudged "time ran out before it could be judged"
 fi
 printf -v BUDGET '%d.%06d' $(( LEFT / 1000000 )) $(( LEFT % 1000000 ))
 VERDICT=$(printf '%s' "$INPUT" | timeout -k 0.3 "$BUDGET" "$PYBIN" "$TAOM_HOOKS_DIR/_shellwords.py" verdict "${PROTECTED[@]}" 2>/dev/null)
 RC=$?
-(( RC == 124 || RC == 137 )) && ask "the judge ran out of time"
+(( RC == 124 || RC == 137 )) && unjudged "the judge ran out of time"
 
 TARGET=${VERDICT#*$'\t'}
 case "$RC:$VERDICT" in

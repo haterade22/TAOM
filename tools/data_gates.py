@@ -87,14 +87,21 @@ FORT_VALUE_GLOBS = MAP_GLOBS + (
     "*tools/sim/siege_ai/settlement_values.py",
     "*tools/sim/siege_ai/fort_tiers.json",
 )
-SIEGE_CLOCK_GLOBS = MAP_GLOBS + (
-    "*/configs/siege_clock.json",
+GARRISON_SIM_GLOBS = FORT_VALUE_GLOBS + (
+    "*/configs/garrison_strength.json",
+    "*/configs/army_targeting.json",
     "*/configs/battle_balance_config.json",
+    "*/diplomacy/diplomacy.json",
+    "*/diplomacy/war_of_the_ring.json",
     "*/settlement_food/settlement_food_config.json",
-    "*/characters/clans.xml",
-    "*/spclans.xslt",
+    "*/culturalfeats/taomculturalfeats.cs",
+    "*tools/sim/siege_ai/garrison_sim.py",
+    "*tools/sim/siege_ai/ladder_sim.py",
+)
+# siege_clock.py takes each fort's garrison from garrison_sim.py.
+SIEGE_CLOCK_GLOBS = GARRISON_SIM_GLOBS + (
+    "*/configs/siege_clock.json",
     "*tools/sim/siege_ai/siege_clock.py",
-    "*tools/sim/siege_ai/settlement_values.py",
 )
 # Everything the placeholder generator prices from: its own spec and output, the melee tools and ladder
 # spec, the donors (live Armory) and the troops that carry the weapons.
@@ -227,6 +234,8 @@ GATES = (
          note="then transform and diff against the vanilla file (xslt.md file map)"),
     Gate("xslt-party", "spcultures.xslt", ("*/spcultures.xslt",), _dotnet("CulturePartyTemplateTests"),
          (".claude/rules/xslt.md",), dotnet=True),
+    Gate("bandit-clans", "bandit cultures and clans", ("*/clans.xml", "*/taom_spcultures.xml", "*/spcultures.xslt"),
+         _dotnet("BanditClanCoverageTests"), ("docs/features/bandit-management.md",), dotnet=True),
     Gate("notable-templates", "notable and headman templates, spcultures, wanderers",
          ("*/characters/npcs_*.xml", "*/taom_spcultures.xml", "*/spcultures.xslt", "*/taom_wanderers.xml"),
          _dotnet("NotableTemplateGenderTests"), (MODULEDATA_DOC,), dotnet=True),
@@ -442,6 +451,8 @@ GATES = (
          note="every mesh carries LOD0 to LOD5 with no gaps, except clo_ and bo_ meshes"),
     Gate("map-villages", "TAOM_Map settlements", MAP_GLOBS,
          ("python", "tools/add_map_villages.py", "--check"), ("docs/reference/taom-map-settlement-naming.md",)),
+    Gate("map-comments", "TAOM_Map settlements", MAP_GLOBS, _dotnet("SettlementCommentLiveDataTests"),
+         ("docs/modding/settlements.md",), dotnet=True, note="a comment inside <Components> drops every later settlement"),
     Gate("map-fortifications", "TAOM_Map settlements", MAP_GLOBS,
          ("python", "tools/add_map_fortifications.py", "--check"), ("docs/reference/taom-map-settlement-naming.md",),
          note="a town or castle rename goes into its FORTS row too"),
@@ -459,6 +470,14 @@ GATES = (
          ("python", "tools/sim/siege_ai/siege_clock.py", "--check"), ("docs/features/siege-clock.md",),
          note="exit 1 when a realm's castle siege outlasts its town siege or the median town siege leaves 35 to 50 days; "
               "exit 2 is NOT RUN (needs TAOM_Map, the installed game, the engine dump and lxml)"),
+    Gate("map-places", "the campaign map scene, TAOM_Map settlements",
+         ("*/sceneobj/main_map/*", "*/taom_map/moduledata/settlements.xml", "*tools/check_map_places.py"),
+         ("python", "tools/check_map_places.py"), ("docs/reference/campaign-map-places.md",),
+         note="#1704: exit 1 after a reinstall of an older map too; it reads the live scene"),
+    Gate("garrison-sim", "garrison numbers, the garrison traits, the food numbers and their live map inputs", GARRISON_SIM_GLOBS,
+         ("python", "tools/sim/siege_ai/garrison_sim.py", "--check"), ("docs/features/garrison-strength.md",),
+         note="exit 1 when a realm's garrisons shrink, a median castle gains under 1.15 times, a crown holds fewer men than a standard fort "
+              "or a fort loses over 25 percent; exit 2 is NOT RUN (needs TAOM_Map and the engine dump) or a data gap"),
     Gate("banner-sheets", "banner icons, banner keys, sheets and sprites",
          ("*/bannericons/*", "*/ui_taom_bannericons/*", "*banner*"),
          ("python", "tools/pack_banner_sheets.py", "--audit"), ("docs/reference/banner-icon-generation.md",)),
@@ -476,8 +495,8 @@ GATES = (
          note="PrefabCloneWidgetReferenceTests applies to a TAOM copy of a vanilla prefab"),
     Gate("gui-manual", "GUI prefabs, PrefabExtension XML", ("*/gauntletui/*", "*/prefabs/*.xml", "*prefabextension*"),
          (), (".claude/rules/gui-ui.md",),
-         manual="read each GetSprite(\"X\") name in C# against TAOMSpriteData.xml (PrefabSpriteTests gates a literal "
-                "Sprite=\"X\" in a prefab, not a C# call), and check that every Command.* handler resolves to a TAOM "
+         manual="read each sprite name that C# holds in a constant or binds from a view model against TAOMSpriteData.xml "
+                "(PrefabSpriteTests gates a literal in a prefab and in a GetSprite call), and check that every Command.* handler resolves to a TAOM "
                 "method with the right parameter count"),
     Gate("loc-orphans", "English strings files, the orphan gate's own inputs",
          ("*/_module/moduledata/*strings*.xml", "*tools/check_orphan_loc_rows.py", "*tools/_loc_sources.py",

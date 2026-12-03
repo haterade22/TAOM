@@ -916,7 +916,7 @@ def join_dir(base, p):
     """p as the shell would reach it from base: an absolute p stands alone; a relative one joins
     base with a forward slash, which Git Bash reads whatever separators base holds."""
     p = native_path(p)
-    if os.path.isabs(p) or re.match(r"^[A-Za-z]:", p) or not base:
+    if os.path.isabs(p) or re.match(r"^(?:/|[A-Za-z]:)", p) or not base:  # Python 3.13 and later: isabs("/tmp") is False on Windows
         return p
     return base.rstrip("/\\") + "/" + p
 

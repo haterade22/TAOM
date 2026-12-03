@@ -19,15 +19,15 @@ public class TaomCulturalFeatsDefinitionTests
     /// without the game framework, we verify the code structure via reflection.
     /// </summary>
     [TestMethod]
-    public void AllFeatProperties_ReturnFeatObject_CountIs133()
+    public void AllFeatProperties_ReturnFeatObject_CountIs139()
     {
         var properties = typeof(TaomCulturalFeats)
             .GetProperties(BindingFlags.Public | BindingFlags.Static)
             .Where(p => p.PropertyType == typeof(FeatObject))
             .ToList();
 
-        Assert.AreEqual(133, properties.Count,
-            "Expected 133 culture feat properties (105 prior + 24 Wave 1 economy/military + Blue Craig party size + 4 production feats - Nurn Farmlands)");
+        Assert.AreEqual(139, properties.Count,
+            "Expected 139 culture feat properties (105 prior + 24 Wave 1 economy/military + Blue Craig party size + 4 production feats - Nurn Farmlands + 6 garrison traits)");
     }
 
     [TestMethod]
@@ -47,12 +47,12 @@ public class TaomCulturalFeatsDefinitionTests
     public void GetAllFeats_YieldsZeroOrFullSet()
     {
         // GetAllFeats returns empty when the static `_instance` is null (no game
-        // framework loaded), OR the full 133-feat enumeration when a sibling test
+        // framework loaded), OR the full 139-feat enumeration when a sibling test
         // (e.g. CulturalFeatsServiceTests) reflection-initialised the singleton.
         // Both states are valid in a test process; assert one or the other.
         var feats = TaomCulturalFeats.GetAllFeats().ToList();
-        Assert.IsTrue(feats.Count == 0 || feats.Count == 133,
-            $"GetAllFeats expected 0 (uninitialised) or 133 (full set), got {feats.Count}");
+        Assert.IsTrue(feats.Count == 0 || feats.Count == 139,
+            $"GetAllFeats expected 0 (uninitialised) or 139 (full set), got {feats.Count}");
     }
 
     [TestMethod]
@@ -195,6 +195,13 @@ public class TaomCulturalFeatsDefinitionTests
     [DataRow("HaradArmyInfluenceCostFeat")]
     [DataRow("RhunLoyaltyFeat")]
     [DataRow("RhunRaidDamageFeat")]
+    // Garrison traits shared by several cultures (6)
+    [DataRow("GarrisonStrongWallsFeat")]
+    [DataRow("GarrisonThinRanksFeat")]
+    [DataRow("GarrisonCostlyFeat")]
+    [DataRow("GarrisonHungryFeat")]
+    [DataRow("GarrisonFrugalFeat")]
+    [DataRow("GarrisonMusterFeat")]
     public void FeatProperty_Exists_IsPublicStatic(string propertyName)
     {
         var prop = typeof(TaomCulturalFeats).GetProperty(
@@ -256,8 +263,8 @@ public class TaomCulturalFeatsDefinitionTests
             .Where(f => f.FieldType == typeof(FeatObject))
             .ToList();
 
-        Assert.AreEqual(133, fields.Count,
-            "Expected 133 private FeatObject fields (105 prior + 24 Wave 1 economy/military + Blue Craig party size + 4 production feats - Nurn Farmlands)");
+        Assert.AreEqual(139, fields.Count,
+            "Expected 139 private FeatObject fields (105 prior + 24 Wave 1 economy/military + Blue Craig party size + 4 production feats - Nurn Farmlands + 6 garrison traits)");
     }
 
     [TestMethod]
@@ -329,6 +336,12 @@ public class TaomCulturalFeatsDefinitionTests
             ("_gondorFoodProduction", "taom_gondor_food_production", "0.15f", true, "AddFactor"),
             ("_rohanHorseProduction", "taom_rohan_horse_production", "0.15f", true, "AddFactor"),
             ("_isengardWarProduction", "taom_isengard_war_production", "0.4f", true, "AddFactor"),
+            ("_garrisonStrongWalls", "taom_garrison_strong_walls", "0.15f", true, "AddFactor"),
+            ("_garrisonThinRanks", "taom_garrison_thin_ranks", "-0.15f", false, "AddFactor"),
+            ("_garrisonCostly", "taom_garrison_costly", "0.15f", false, "AddFactor"),
+            ("_garrisonHungry", "taom_garrison_hungry", "0.25f", false, "AddFactor"),
+            ("_garrisonFrugal", "taom_garrison_frugal", "-0.2f", true, "AddFactor"),
+            ("_garrisonMuster", "taom_garrison_muster", "1f", true, "Add"),
         };
 
         var source = File.ReadAllText(LocateSource("Main/Features/CulturalFeats/TaomCulturalFeats.cs"));
