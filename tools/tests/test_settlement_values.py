@@ -216,23 +216,22 @@ class FeatTests(unittest.TestCase):
         self.assertEqual(sv.feat_factor(feats, "x", self.item("noble_horse", "horse")), 0.0)
         self.assertEqual(sv.feat_factor(feats, "hog", self.item("hog", "animal")), 0.0)
 
-    def test_decided_mordor_replaces_nurn_grain(self):
-        today = {"mordor": ["taom_mordor_grain_production"]}
-        feats = sv.decided_culture_feats(today)["mordor"]
+    def test_mordor_food_and_war_goods(self):
+        feats = ["taom_mordor_food_war_production"]
         self.assertAlmostEqual(sv.feat_factor(feats, "grain", self.item("grain")), 0.15, places=6)
         self.assertAlmostEqual(sv.feat_factor(feats, "iron", self.item("iron")), 0.15, places=6)
         self.assertEqual(sv.feat_factor(feats, "x", self.item("horse", "horse")), 0.0)
         self.assertEqual(sv.feat_factor(feats, "salt", self.item("salt")), 0.0)
 
-    def test_decided_gondor_rohan_isengard(self):
-        d = sv.decided_culture_feats({})
-        self.assertAlmostEqual(sv.feat_factor(d["gondor"], "fish", self.item("fish")), 0.15, places=6)
-        self.assertEqual(sv.feat_factor(d["gondor"], "cow", self.item("cow", "animal")), 0.0)
-        self.assertAlmostEqual(sv.feat_factor(d["vlandia"], "x", self.item("noble_horse", "horse")), 0.15, places=6)
-        self.assertEqual(sv.feat_factor(d["vlandia"], "grain", self.item("grain")), 0.0)
-        self.assertAlmostEqual(sv.feat_factor(d["isengard"], "hardwood", self.item("hardwood")), 0.40, places=6)
-        self.assertEqual(sv.feat_factor(d["isengard"], "x", self.item("horse", "horse")), 0.0)
-        self.assertNotIn("khuzait", d)
+    def test_gondor_rohan_isengard(self):
+        gondor, rohan, isengard = (["taom_gondor_food_production"], ["taom_rohan_horse_production"],
+                                   ["taom_isengard_war_production"])
+        self.assertAlmostEqual(sv.feat_factor(gondor, "fish", self.item("fish")), 0.15, places=6)
+        self.assertEqual(sv.feat_factor(gondor, "cow", self.item("cow", "animal")), 0.0)
+        self.assertAlmostEqual(sv.feat_factor(rohan, "x", self.item("noble_horse", "horse")), 0.15, places=6)
+        self.assertEqual(sv.feat_factor(rohan, "grain", self.item("grain")), 0.0)
+        self.assertAlmostEqual(sv.feat_factor(isengard, "hardwood", self.item("hardwood")), 0.40, places=6)
+        self.assertEqual(sv.feat_factor(isengard, "x", self.item("horse", "horse")), 0.0)
 
     def test_feats_add_to_other_factors(self):
         items = {"grain": {"value": 10.0, "food": True, "category": "grain", "type": "goods"}}
@@ -391,7 +390,7 @@ def mini_fort(fid, kingdom, castle, vtypes=("mix",), prosperity=1000.0, x=0.0, c
 def mini_ctx(forts, crown, items=ITEMS, prods=PRODS, production=FORT_PRODUCTION):
     return {"forts": {f["id"]: f for f in forts}, "items": items, "prods": prods, "cfg": CFG, "names": {"k": "Kingdom K"},
             "tiers": {"k": {"crown": crown, "key": [], "reasons": {}}}, "sides": {"k": "free"}, "pairs": set(), "gap": 100.0,
-            "feats_today": {}, "feats": {}, "feat_mode": "decided", "fort_production": production, "free_cultures": {"free"}}
+            "feats": {}, "fort_production": production, "free_cultures": {"free"}}
 
 
 class FortProductionTests(unittest.TestCase):

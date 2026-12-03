@@ -6103,3 +6103,11 @@ Report `docs/reviews/deep-review-047-fold-safe-twins-2026-11-13.md`; RCA `docs/r
 - **Second wave:** simpler code with equal behaviour, then one convergence pass.
 - **RCA:** [rca-target-ladder-2026-12-02.md](rca-target-ladder-2026-12-02.md), with the findings table.
 - **In-game owed:** #1688 (`tools/ingame_checks/1688.toml`).
+
+## Review (number assigned at merge): siege lines of the war ledger, siege clock simulator, village type pins (#1688 parts 4 and 5), tier-1 deep review in two waves, Gemini in two blind runs, one cross-examination (2026-12-02)
+
+- **Scope:** the `feat/siege-parts` tree in `E:/repos/taom-siege-parts`: `Main/Features/WarChronicle/Ledger/Siege*`, `WarChronicleSiegeBehavior`, `FiefSiegeCaptureRules`, `tools/analyze_war_ledger.py`, `tools/sim/siege_ai/siege_clock.py`, `tools/settlement_assignments.json` with its writer and its gate, and the live `TAOM_Map` `settlements.xml` (three village types).
+- **Lenses:** 5, 2, 7 and Tooling, then 1, 3, 4 and 6 after two confirmed HIGH findings: the ledger took the winner and the capture of a siege battle from a type that the engine rewrites while the battle runs. One rule, on the battle's component, now serves the ledger and the fief record. The second wave found the missing co-op row (HIGH, a red gate) and a length figure that could not be compared with its target.
+- **Gemini:** `gemini-prereview-siege-parts-2026-12-02-1.md` and `-2.md`, then `gemini-crossexam-siege-ledger-2026-12-02.md` (4 of 4 confirmed, rated MEDIUM). One finding refuted (`kind=na` on a battle line).
+- **RCA:** [rca-siege-ledger-2026-12-02.md](rca-siege-ledger-2026-12-02.md), with the findings table. Follow-up: #1701.
+- **In-game owed:** #1688 (`tools/ingame_checks/1688.toml`).

@@ -5,8 +5,8 @@ using TaleWorlds.Core;
 namespace TAOM.Features.FiefGranting;
 
 /// <summary>
-/// The engine-derived rules behind the siege participation record (#565), kept out of the campaign
-/// behavior so it stays a thin entry point (ADR-002) and so each rule is testable on bare engine
+/// The engine-derived rules behind the siege participation record (#565) and the siege lines of the war
+/// ledger (#1688), kept out of the campaign behavior so it stays a thin entry point (ADR-002) and so each rule is testable on bare engine
 /// objects. Boundary conversion over sealed types, not policy: the same split as
 /// <see cref="FiefGrantFactsBuilder"/>. Each rule mirrors one engine site and says which.
 /// </summary>
@@ -14,14 +14,16 @@ internal static class FiefSiegeCaptureRules
 {
     /// <summary>
     /// The side whose victory captures the settlement, mirroring <c>KingdomManager.SiegeCompleted</c>'s
-    /// battle-type gate (v1.4.8 KingdomManager.cs:238-240): an attacker victory in an assault, a
+    /// battle-type gate (v1.5.7 KingdomManager.cs:243): an attacker victory in an assault, a
     /// defender (besieger) victory in a sally-out. <c>None</c> for anything that transfers no
     /// ownership, including <c>SiegeOutside</c>, a relief battle that captures nothing; vanilla's loot
-    /// handler counts that one too, and mirroring it once wrote a record nothing ever cleared.
+    /// handler counts that one too, and mirroring it once wrote a record nothing ever cleared. A relief
+    /// battle is known by its component: its type reads <c>SallyOut</c> once the garrison joins it, and
+    /// <c>SiegeOutsideEventComponent.OnBeforeMapEventFinalize</c> never completes a siege as a win.
     /// </summary>
     public static BattleSideEnum SideThatCapturesOnVictory(MapEvent mapEvent)
     {
-        if (mapEvent == null) return BattleSideEnum.None;
+        if (mapEvent == null || mapEvent.Component is SiegeOutsideEventComponent) return BattleSideEnum.None;
         if (mapEvent.IsSiegeAssault) return BattleSideEnum.Attacker;
         if (mapEvent.IsSallyOut || mapEvent.IsBlockadeSallyOut) return BattleSideEnum.Defender;
         return BattleSideEnum.None;

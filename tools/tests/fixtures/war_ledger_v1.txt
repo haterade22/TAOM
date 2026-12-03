@@ -12,3 +12,8 @@
 [WarLedger] v=1 t=event cid=c1 day=72 ev=pledge k=cardolan side=free by=ai
 [WarLedger] v=1 t=garrison cid=c1 day=12 k=bluecraig forts=3 men=450 fit=400
 [WarLedger] v=1 t=load cid=c1 day=72
+[WarLedger] v=1 t=siege cid=c1 day=30 ev=start f=town_EW1 kind=town by=empire_s of=empire_w camp=1800 def=620 men=400 cap=450 food=1500
+[WarLedger] v=1 t=siege cid=c1 day=71 ev=battle f=town_EW1 kind=town by=empire_s of=empire_w type=assault win=att
+[WarLedger] v=1 t=siege cid=c1 day=80 ev=battle f=town_EW1 kind=town by=empire_s of=empire_w type=relief win=def
+[WarLedger] v=1 t=siege cid=c1 day=72 ev=end f=town_EW1 kind=town by=empire_s of=empire_w days=42.5 out=taken men=400 food=1500 starved=3.0
+[WarLedger] v=1 t=siege cid=c1 day=81 ev=end f=castle_ES8 kind=castle by=na of=na days=na out=lifted men=na food=na starved=na

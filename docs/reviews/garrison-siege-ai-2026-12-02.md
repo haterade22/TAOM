@@ -211,8 +211,9 @@ army scaled by it, nothing fails down to 82 percent party fill. Scenario e fails
 attack takes the full exponent and a defence half of it (a measurement run in a scratch script, not a
 test).
 
-Village types: production swaps are not applied here. An earlier proposal counted swaps; no tool in
-the tree computes them now (the swap function was removed), so no count is claimed.
+Village types: three villages changed on 2026-12-02 (Tumlonn to wheat, Winelees and Vintnersted to
+vineyards), pinned in `tools/settlement_assignments.json`. An earlier proposal counted more swaps; no
+tool in the tree computes them now (the swap function was removed), so no count is claimed.
 
 ## Runtime cost (2026-12-02)
 
@@ -251,7 +252,10 @@ above, is owed before these changes ship.
 | Siege end day and cause (siege clock, `taom.siege-clock.*` counters), per ended siege | Town median about 42 days among sieges that end by assault after food out; castles 27 to 32; castle never longer than a town | Many ends by cohesion near day 21, or most ends by assault before food out |
 | Market food of a besieged town when its store reaches 0 (median M items) | M near 0; otherwise lower `townFoodStockBonus` by 2 x M | M of 200 or more (adds 8 or more days) |
 
-UNVERIFIED: no tool yet runs an unattended campaign and counts these; `/game-run` runs battles.
+How to measure: `python tools/run_scenario.py --kind campaign-new --days N` runs an unattended campaign,
+and `python tools/analyze_war_ledger.py` reads its `[WarLedger]` siege and garrison lines: siege starts per
+besieger, sieges open at once, the length of the forts taken after their food ran out, and the garrison
+fill at each siege start. The other rows need the `[Session]` counters or `taom.print_siege_clock`.
 
 ## Open
 

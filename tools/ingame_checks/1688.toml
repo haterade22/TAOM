@@ -109,6 +109,9 @@ claim = "relief awareness: an AI army picks another target, or leaves later, whe
 claim = "after a sally from a besieged AI fort, its kingdom still sends an army to relieve it"
 
 [[human]]
+claim = "war ledger: in the log of a campaign, each siege of a town or castle has one 't=siege ev=start' line, one 'ev=battle' line per assault, sally or relief battle with a winner, and one 'ev=end' line, in this order; 'out=taken' stands on the sieges after which the fort has a new owner, and on no other"
+
+[[human]]
 claim = "siege length, from taom.print_siege_clock on the last day of each siege: towns about 42 days and castles 27 to 32 among sieges that end by assault after the food ran out, and an AI besieger that does not starve before that"
 
 [[human]]

@@ -1,5 +1,5 @@
 {
-  "_doc": "Owner and culture pinned for fortifications in the LIVE TAOM_Map settlements.xml, which is unversioned. validate_moduledata.py fails SETTLEMENT_ASSIGNMENT_DRIFT when a pinned town or castle, or a village bound to it, no longer matches; tools/apply_settlement_assignments.py --apply writes them back. Villages take the culture of the fortification they are bound to.",
+  "_doc": "Owner and culture pinned for fortifications, and village_type pinned for single villages, in the LIVE TAOM_Map settlements.xml, which is unversioned. validate_moduledata.py fails SETTLEMENT_ASSIGNMENT_DRIFT when a pinned town or castle, a village bound to one, or a pinned village no longer matches; tools/apply_settlement_assignments.py --apply writes them back. Villages under settlements take the culture of the fortification they are bound to; villages holds a production type chosen per village.",
   "settlements": {
     "castle_K4": {
       "owner": "clan_battania_8",
@@ -10,6 +10,20 @@
       "owner": "clan_abanissa_7",
       "culture": "abanissa",
       "reason": "Urutúsh belongs to Abanissa, not Shaghana (Mike, 2026-10-30). clan_abanissa_7 holds castle_FH7, the nearest Abanissa fief."
+    }
+  },
+  "villages": {
+    "castle_village_EW14_1": {
+      "village_type": "wheat_farm",
+      "reason": "Tumlonn was a trapper village. Tumladen (castle_EW14) was Gondor's poorest fort, at 0.25 of the realm's median goods before this change, and Tumlonn is its only village (#1688, 2026-12-02)."
+    },
+    "castle_village_DO4_3": {
+      "village_type": "vineyard",
+      "reason": "Winelees was a flax_plant village. Dorwinion is the wine land and had no vineyard among its villages; the name says wine (#1688, 2026-12-02)."
+    },
+    "village_DO2_2": {
+      "village_type": "vineyard",
+      "reason": "Vintnersted was a flax_plant village. Dorwinion is the wine land and had no vineyard among its villages; the name says wine (#1688, 2026-12-02)."
     }
   }
 }

@@ -10,7 +10,7 @@ namespace TAOM.Features.WarChronicle;
 /// <summary>
 /// Registers the War Chronicle (docs/features/war-chronicle.md) through its feature module. Every
 /// registration is a singleton: the services hold campaign state and are reset by
-/// <c>WarChronicleBehavior</c>'s constructor, which the module builds fresh in every campaign.
+/// the constructors of the behaviors, which the module builds fresh in every campaign.
 /// </summary>
 public static class WarChronicleIoC
 {
@@ -28,6 +28,7 @@ public static class WarChronicleIoC
         container.Register<IRallyConfigProvider, RallyConfigProvider>(Reuse.Singleton);
         container.Register<RallyService>(Reuse.Singleton);
         container.Register<WarLedgerService>(Reuse.Singleton);
+        container.Register<SiegeLedgerService>(Reuse.Singleton);
         container.Register<WarChronicleDailyGate>(Reuse.Singleton);
         container.Register<WarChronicleStateService>(Reuse.Singleton);
         container.Register<WarChronicleTickService>(Reuse.Singleton);
