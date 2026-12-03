@@ -2,8 +2,8 @@
 
 **Status (2026-12-02):** slices 1 and 2 are built and unit tested: the bleed, the dented armour, the stun
 and the two drains on morale. Of slice 3 the slight bleed of spear and pike is built, and slice 5, the career
-innate, is built and unit tested on top of them. No game run of slices 2, 3 and 5 yet, so their cost band is
-UNVERIFIED. The slow of slice 3 and slice 4 are design; their sections say so.
+innate, and slice 4, the shield wall, are built and unit tested on top of them. No game run of slices 2 to 5 yet, so their
+cost band is UNVERIFIED. The slow of slice 3 is design; its section says so.
 
 ## Overview
 
@@ -26,7 +26,7 @@ loses one without code.
 | Effect | Role (function) | Trigger | Each hit | Cap | Seconds |
 |---|---|---|---|---|---|
 | Bleed | `berserker` (7 troops) | a melee hit that takes health | 1 health a second more | 5 a second | 6 |
-| Bleed, slight | `spear` and `pike` (191 troops) | a melee hit that takes health | 0.5 health a second more | 1 a second | 6 |
+| Bleed, slight | `spear` and `pike` (191 troops; the 13 shieldbearers of the `spear` variant leave none, their mark is the shield) | a melee hit that takes health | 0.5 health a second more | 1 a second | 6 |
 | Dented armour (`sunder`) | `shock` (151 troops) | a melee hit that takes health | 5 percent of the armour more | 25 percent | 8 |
 | Stun | `shock`, with a mace or a two-handed mace (18 troops carry one) | a melee hit on a man on foot | 5 percent chance of a knockdown | n/a | n/a |
 | Suppressing fire (`suppress`) | `bowman`, `longbowman`, `crossbowman`, `horse_archer`, `hybrid_archer` (301 troops), and the four warg archers of Gundabad by overrides | a missile that wounds a man, or that his shield stops | 1.5 morale a second more | 4.5 a second | 6 |
@@ -149,7 +149,7 @@ The soldiers of a player's career hero are the one exception: a career of a Shad
 A blocked blow, a siege engine's hit, a kick, a shield bash, a horse charge, a fall and a blow that TAOM
 wrote itself (troll smashes, warg bites) leave nothing, and a missile leaves the `suppress` drain alone. One case in co-op escapes that
 last test: the mark of a blow that TAOM wrote is a flag on the peer that wrote it, so on the peer that owns
-the victim such a blow of a shock soldier, a berserker, a spearman, a pikeman or an orc (a warg's bite is its rider's) can leave a dent, a
+the victim such a blow of a shock soldier, a berserker, a spearman, a pikeman, an orc (a warg's bite is its rider's) or a man whom a career leads can leave a dent, a
 bleed or a drain on morale.
 
 **In every mission mode.** A hideout assault is fought in the engine's Stealth mode to its end, and a sneak-in
@@ -180,9 +180,10 @@ The higher cap of the led men is why a stack accepts hits from three quarters of
 the first rule, which refused every lower cap, an army in which 10 to 25 percent of the archers are led drained up
 to 5 percent less than with no career: their stack of 5.4 shut the plain archers' 4.5 out, ran out and began again.
 With the rule as it is the same army drains 7 to 20 percent more, and a fully led one 20 (a simulation of the rule
-with random hits, 0.3 to 2 a second on one man, 2026-12-02). One pair stays outside the rule: an orc's own 4 beside the 6 of a
-comrade led to dread is under three quarters above 5.33. With 5 to 10 percent led and a hit every 2 seconds that costs about one
-percent.
+with random hits, 0.3 to 2 a second on one man, 2026-12-02). Two pairs stay outside the rule. An orc's own 4 beside the 6 of a
+comrade led to dread is under three quarters above 5.33; with 5 to 10 percent led and a hit every 2 seconds that costs about one
+percent. A spearman's own bleed of 1 beside the 2 of a comrade led by a `wounds` career is under three quarters above 1.33; in the
+same simulation a mixed army never bled the enemy less than one with no career.
 
 **Which career gets which theme.** The archetype gives it: Infantry and TwoHanded `dents`, Ranged `volley`,
 Cavalry `wounds` (`byArchetype`). Fourteen heroes have a theme by hand (`heroByCareer`), where the root perk text
@@ -198,8 +199,10 @@ Khand, Umbar, Shaghana, Abanissa and Rhudaur are neutral in `execution/alignment
 troops dents 17, volley 15, wounds 13, dread 46. A new career fails its first test until the data names a theme.
 
 **Why the soldiers' share is small.** It reaches the whole party, so it stays under one troop perk and at most
-half of the role's own row (`TheTroopsShare_IsAtMostHalfOfTheRolesOwnRow`). Against the duel calculator's 21
-panel troops in campaign mode a line army kills 2.5 percent sooner with dents (3.5 percent against a man the
+half of the row of the role that each theme copies (`TheTroopsShare_IsAtMostHalfOfTheRolesOwnRow`). The spear and the pike have a
+smaller bleed than the Berserker: the share of `wounds` is 0.4 of their step and as much as their cap, so a led spearman bleeds a man
+by 0.7 a hit to 2, and a fully led spear army holds 57 to 100 percent more bleed on a man (the same simulation). Against the duel
+calculator's 21 panel troops (the functions before #1691; 19 now) in campaign mode a line army kills 2.5 percent sooner with dents (3.5 percent against a man the
 comrades have brought to the cap) and 3.6 percent with wounds; shock troops 1.5 percent; cavalry 0.2 to 0.6
 percent. The morale shares are arithmetic, not a battle: three missiles 2 seconds apart take 14.4 morale from a
 tier 3 man with an archer's own row and 17.3 with an archer his hero leads, and a man held at the cap falls from
@@ -233,6 +236,26 @@ of your party's soldiers:", each followed by the effect lines of the troop page 
 with Enable Troop Roles and Enable Role Effects on. The troop page of a soldier is unchanged: it shows the role alone.
 
 **Undo.** Data: delete the `careers` block or one row. Player: Enable Role Effects off. Code: one commit, no migration.
+
+## The shield wall (slice 4)
+
+A shieldbearer whose formation stands in the order Shield Wall takes 25 percent less damage from a missile that
+passes his shield and his ward. It is one conditional row on `functions.shieldbearer` (`shieldWall`, `resist.missilePercent`
+25), so it uses the dynamic rules of #1652 slice 3: no new code runs in a battle, and Enable Troop Roles turns it off.
+All 70 shieldbearers get the same 25, whatever their culture's tier. The troop page shows it
+(`taom_troop_trait_shield_wall`); it is the one conditional row that a page shows, because the player gives the order it asks for.
+
+**Why not a ward for each shieldbearer beside him**, as the plan said: the engine does that already with real shields (a raised shield
+stops a missile 0.30 m beyond its mesh, and a wall has no gap between its men); the men who stand at the ward's limit of 0.75 would
+get nothing; and a search for neighbours by 300 men once a second costs 0.06 to 0.30 ms a frame (from the logged rally pulses), against a few
+managed reads for each blow.
+
+**What it does.** Under missiles alone the man lives 1.33 times as long, from arithmetic. It stacks with the wall rows of Gondor and Isengard (8 percent): an
+arrow then does 0.92 x 0.75 = 0.69 of its damage. The AI orders the wall itself under fire, so an enemy has it too. The AI leaves the wall when it charges, and while its men set their spears against riders (`BehaviorSetSpears` orders a circle, a square or a
+line; the 13 shieldbearers of the `spear` variant belong to such a formation). A charge that the player orders
+keeps the arrangement, so his men keep the 25. The rule asks for no direction: an arrow in the flank or the back is lessened too. Which share of the missiles the shields of a wall stop is UNVERIFIED.
+
+**Undo and number.** Delete the `conditional` member of `functions.shieldbearer`, or change its `missilePercent` (90 at most).
 
 ## Architecture
 
@@ -314,7 +337,7 @@ the effect whole.
 
 | Setting | Default | Effect |
 |---|---|---|
-| Enable Role Effects | on | Every effect above, and their lines on the troop page, and the career innate and its lines on the career screen. Needs Enable Troop Roles. Read when a battle starts |
+| Enable Role Effects | on | Every effect above but the shield wall of slice 4 (that and its line follow Enable Troop Roles alone), and their lines on the troop page, and the career innate and its lines on the career screen. Needs Enable Troop Roles. Read when a battle starts |
 
 ### The troop page
 
@@ -329,7 +352,7 @@ ward" needs a shield.
 ## Balance
 
 Measured on 2026-12-02 with the [duel calculator](troop-duel-calculator.md), every troop of the role
-against a panel of 21 median troops, with and without the rows:
+against a panel of 21 median troops (one for each function before #1691; 19 now), with and without the rows:
 
 | Role | Mode | Kills sooner, mean | Largest | Win share |
 |---|---|---|---|---|
@@ -347,7 +370,8 @@ Two variants were measured: a dent cap of 15 percent gives shock 6.5 percent, an
 **The bleed stays at 1, 5 and 6 for now.** The maintainer asked for a small bleed. The duel also counts
 too little of it: a man who is hit once and then left loses 6 health over the next 6 seconds, and a duel
 ends with the kill. The `bleed` check line of a real battle (victims, health removed) settles the number. The
-line has one count for all who bleed others, so that battle must have no `spear` and no `pike` troop on either side.
+line has one count for all who bleed others, so that battle must be a Custom Battle, where no career acts, with no `spear` and no `pike`
+troop on either side.
 The next step up is step 2, cap 8.
 
 **The bleed of spear and pike is half of a berserker's step and a fifth of his cap.** The maintainer asked for a
@@ -422,7 +446,7 @@ All under `Main/Features/TroopRoles/` unless a path is given.
 | `Domain/CareerEffects.cs` | `CareerTheme`, `CareerEffectsConfig` (which theme a hero and his soldiers take), `CareerEffectRules.Add` |
 | `CareerConfigReader.cs` | The `careers` block of the data |
 | `Hooks/CareerShareReader.cs` | The career book and the party, read once for each man at his spawn |
-| `TroopRoleDescriber.cs` | `CareerLines`, for the end of the career screen's Active Effects |
+| `TroopRoleDescriber.cs`, `TroopRoleResolver.cs` | `CareerLines`, for the end of the career screen's Active Effects; the shield wall's line and `ShieldWallMissilePercent`, the number it shows |
 | `Hooks/TeamBattleTicker.cs`, `Hooks/TroopRolesMissionLogic.cs` | `TickHits`, the main thread's call of every live frame |
 | `Main/Adapters/CharacterWeaponClasses.cs` | The weapon classes of a character's battle sets, for the stun's line on the page |
 | `Domain/TraitMerge.cs`, `Domain/TraitValidator.cs`, `Domain/TroopTraitsBuilder.cs` | Merge, ranges, the built profile |
@@ -455,7 +479,8 @@ All in `TAOM.Tests/Features/TroopRoles/`. Run them with the filter `FullyQualifi
 - `TAOM.Tests/Features/CareerSystem/CareerScreenVMTests` `ActiveEffects_EndWithTheBattleEffects`: the panel.
 - `RoleEffectRunnerTests`: the flag, the clock that moves with no work, a hit on an agent of no mission.
 - `RoleEffectWiringTests`: the models, the ticker and the mission logic ask the hooks in the right order.
-- `TroopRoleDescriberEffectTests`: the troop page lines.
+- `TroopRoleDescriberEffectTests`, `TroopRoleDescriberWallTests`: the troop page lines.
+- `ShippedConditionalRowsResolveTests`: every shieldbearer has the wall's rule, and only the wall switches it.
 - `ShippedRoleEffectsTests`: the shipped rows through the real resolver; no other role or race has an effect.
 - `TAOM.Tests/Features/DreadAura/MoraleShockPinTests`: the order in which a fear is lessened; `LossOf` writes nothing.
 - `tools/tests/test_troop_duel.py` `RoleEffectTests` and `test_role_effect_literals`: the calculator's side.
@@ -483,7 +508,7 @@ the default). No new campaign is needed.
    or another peer's soldier. A `dropped` above 0 is a fail of the issue's check although its line says
    `result=pass`: the manifest reads the number.
    In a Custom Battle no career acts: `career` skips with `reason=no-career`. In a campaign the hits of a career's
-   men also reach `bleed`, `sunder` and `morale`, so a pass there no longer speaks for Berserkers, shock troops or orcs
+   men also reach `bleed`, `sunder` and `morale`, so a pass there no longer speaks for Berserkers, spearmen, pikemen, shock troops or orcs
    alone (their manifest checks say "in a Custom Battle").
 2. The same battle with `Enable Role Effects` off: `effects` skips with `reason=effects-off`, and the
    other five skip.
@@ -495,7 +520,7 @@ the default). No new campaign is needed.
 4. Archers against an infantry line with shields, no orcs on either side, with the option on and off: compare how
    many men of the line rout. Keep `Enable Culture Doctrine` off (its default): with it on, dwarves, elves and
    Isengard never rout. The issue's `morale` check passes only with `missiles=` and `shields=` above 0. A second
-   short battle, orcs with no archers on the field, reaches the `morale-blows` check. A third, spearmen or pikemen with no
+   short battle, orcs with no archers on the field, reaches the `morale-blows` check. A third, a Custom Battle of spearmen or pikemen with no
    Berserker on the field, reaches `bleed-slight`: its `strongest=` is at most 1.5.
 5. Careers, with a save from before this build (it also proves that no save data changed), both options on.
    a. The career screen: "Active Effects" ends with "Your career adds to your own hits:" and "Your career adds to the
@@ -509,7 +534,10 @@ the default). No new campaign is needed.
    d. One of these with 900 to 1,000 men: `slowest_ms` and `total_ms` of `effects`, and the A/B with the option on and
    off. That is the verdict on the cost, and the routs on both sides are the verdict on the morale numbers.
    e. Co-op, owed: one session with two players, where no hit may be paid twice.
-6. OWED: one Long Defeat defence and one `helms_deep_defend` story mission, each with the option on and off,
+6. The shield wall (slice 4), Enable Culture Doctrine off. The Role hover of `mordor_uruk_shieldguard` shows its line, and with Enable Troop Roles off the line
+   is gone. 50 or more of them under the fire of Mirkwood bowmen for two minutes: `taom.troop-roles.damage` has `dynamic=` above 0 in the order
+   Shield Wall and `dynamic=0` in Line. A person must look and order.
+7. OWED: one Long Defeat defence and one `helms_deep_defend` story mission, each with the option on and off,
    because only their defenders can be worn down. Winged Terror stops at 35 morale in The Long Defeat so that routs
    do not cascade ([phase2-plan.md](long-defeat/phase2-plan.md), D7). This drain stops at 10, so a higher floor in
    these modes is the lever if the walls break too soon.
@@ -528,7 +556,6 @@ the default). No new campaign is needed.
 |---|---|---|---|---|---|---|
 | Puncture: the slow (its bleed is built, for every victim: see above) | `spear`, `pike` | a melee hit on a rider or his horse | horse 10 percent slower | 20 percent | 4 | 3 |
 | Harried | `skirmisher` | a thrown weapon's hit | 5 percent slower | 15 percent | 4 | 3 |
-| Shield wall | `shieldbearer` | each shieldbearer beside him | missile ward 0.05 more | 0.15, total at most 0.75 | n/a | 4 |
 | Career effects | heroes, and the troops they lead | as the role's own | by career theme | n/a | n/a | 5, built (see Careers) |
 
 **Open points**, from the outside design review of 2026-12-02 (Gemini). Each one is a claim to check
@@ -540,10 +567,6 @@ against the code before its slice starts:
   goes through a fixed ring buffer with a cap for each frame. A stat pass that reads a stack while it is
   written gets zero, so that read needs one retry. Whether a horse's `MountSpeed` can change in battle
   for an AI rider is UNVERIFIED: the step `roles_slow` measures it ([the slow probe](../reference/unattended-game-runs.md#the-slow-probe)).
-- **Shield wall (slice 4).** The neighbour count needs a budget for each formation and a value the
-  damage thread can read without a lock. Since #1691 the role reaches 70 troops, not 23 (the guard merged
-  into it). Fourteen of them stand at or over the 0.75 limit of the missile ward before any wall, so a better
-  ward gives them nothing: eight over it, and the six heavy shieldbearers of the Blue Mountains below tier 7 at exactly 0.75.
 - **Careers (slice 5), built.** A profile is shared by every agent of a character, so a career's share is a
   table for each agent, filled when he spawns. Slice 3 gets a theme for the javelin careers (`pezarsani_javelineer`,
   `shaghana_chatak_javelineer`, `abanissa_jiret_javelineer`) as `heroByCareer` rows, and its new fields in `CareerEffectRules.Add`.
@@ -563,6 +586,7 @@ cost the most of any effect.
   The stacking rule changed for every side: a hit with at least three quarters of the value held keeps it alive.
   Not played yet: the frame cost and the morale numbers are UNVERIFIED.
 - 2026-12-02: slice 3 (#1690), first part: a slight `bleed` row on `spear` and `pike`.
+- 2026-12-02: slice 4 (#1690). The shieldbearer's shield wall: one conditional row, its line on the troop page.
 - 2026-12-02: slice 2 (#1690). One morale stack on the victim: suppressing fire for the five archer roles and
   `demoralize` for the orc, goblin and Uruk races; the fifth check line; two lines on the troop page;
   `MoraleShock.LossOf` taken out of `Apply`.

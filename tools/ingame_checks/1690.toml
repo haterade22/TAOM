@@ -1,5 +1,5 @@
 # In-game checks for #1690 (role effects, slice 1: the bleed of Berserkers, the dented armour and the stun of Shock
-# Infantry; slice 2: the drain on morale of missiles and of orcs' blows; slice 3: the slight bleed of spears and pikes; slice 5: the career innate), read by tools/ingame_verdict.py. Design: docs/features/role-effects.md.
+# Infantry; slice 2: the drain on morale of missiles and of orcs' blows; slice 3: the slight bleed of spears and pikes; slice 4: the shield wall, a person's check at the end; slice 5: the career innate), read by tools/ingame_verdict.py. Design: docs/features/role-effects.md.
 # The lines come from Main/Features/TroopRoles/TroopRoleChecks.cs (Effects, Bleed, Sunder, Stun, Morale, Career) at a mission's end when
 # the troop roles gate was open; the key is the mission's serial, so each battle writes its own.
 # effects: hits= the hits, melee and missile, of a role with an effect that the inbox took, before the main thread refuses a horse, the
@@ -8,8 +8,8 @@
 #   slowest_ms= the longest the effects took in one frame on the main thread and total_ms= their sum over the mission,
 #   counted only on frames with a hit to move in or a man who bleeds or is shaken. A tick that threw fails with reason=stood-down.
 #   Skip reasons: effects-off (the MCM option, or no effect row in the data), no-hits.
-# bleed: victims= the bleeds started by Berserkers, spearmen and pikemen, ticks= the payments that lowered a health,
-#   health= the health they removed, strongest= the highest health a second any man lost: above 1.5 it was a Berserker's. Skip reasons: none, none-paid victims=.
+# bleed: victims= the bleeds started by Berserkers, spearmen and pikemen and, in a campaign, by the men a wounds career leads, ticks= the payments that lowered a health,
+#   health= the health they removed, strongest= the highest health a second any man lost: in a Custom Battle, above 1.5 it was a Berserker's. Skip reasons: none, none-paid victims=.
 # sunder: victims= the armour stacks started, blows= the blows that met less armour for a dent, by whoever struck,
 #   strongest= the highest percent of armour any man lost. Skip reasons: none, none-used victims=.
 # stun: rolls= the blows of a stunning role with one of its weapons that drew a roll, won= the rolls the chance won,
@@ -22,7 +22,7 @@
 # career (slice 5): heroes= and troops= the men a career led at their spawn (the player's hero, and the soldiers of his party, reinforcements
 #   included), hits= the hits of those men that the effect inbox took and to which the career's own share added an effect. Skip reasons: effects-off, no-career (nobody is
 #   led: a Custom Battle, or a party whose leader has no career), no-hits heroes= troops=. In a campaign the hits of a career's men also reach the
-#   bleed, sunder and morale lines above, so those four checks read one battle at a time (scope) and pass only beside
+#   bleed, sunder and morale lines above, so those five checks read one battle at a time (scope) and pass only beside
 #   a career line that says no-career: a Custom Battle, where a pass speaks for the roles alone.
 issue = 1690
 title = "Role effects: bleed, dented armour, stun and the drain on morale"
@@ -47,9 +47,10 @@ absence = "not-reached"
 
 [[check]]
 id = "taom.troop-roles.bleed-slight"
-needs = "a battle with spearmen or pikemen and no Berserker on either side, so that a pass speaks for the spear"
+scope = '\[Check\] id=taom\.troop-roles\.armed '
+needs = "a battle fought in a Custom Battle, where no career acts, with spearmen or pikemen and no Berserker on either side, so that a pass speaks for the spear"
 reached = ['\[Check\] id=taom\.troop-roles\.bleed result=pass .* strongest=(0\.[0-9]|1\.[0-5])$']
-pass = ['\[Check\] id=taom\.troop-roles\.bleed result=pass victims=[1-9][0-9]* ticks=[1-9][0-9]* health=[0-9.]+ strongest=(0\.[0-9]|1\.[0-5])$']
+pass = ['\[Check\] id=taom\.troop-roles\.bleed result=pass victims=[1-9][0-9]* ticks=[1-9][0-9]* health=[0-9.]+ strongest=(0\.[0-9]|1\.[0-5])$', '\[Check\] id=taom\.troop-roles\.career result=skip reason=no-career']
 absence = "not-reached"
 
 [[check]]
@@ -99,7 +100,10 @@ claim = "#1690: on the troop page of a Berserker the hover of the Role line show
 claim = "#1690 slice 2: the Role hover of anduinvale_woodman_archer shows the 'Suppressing fire' line (1.5 morale a second for 6 s, up to 4.5) and that of a troop of the race uruk_hai the 'Demoralises' line (1 for 6 s, up to 4); with Enable Role Effects off neither shows. In a custom battle of archers against infantry, judge whether men who stand under fire waver sooner and whether too many rout, with Enable Culture Doctrine off (its default), because with it on dwarves, elves and Isengard never rout. A Custom Battle routs men sooner than a campaign does, so settle the numbers in a campaign battle: they are start values."
 
 [[human]]
-claim = "#1690 slice 2: one defence of The Long Defeat and one of the story mission helms_deep_defend, each with Enable Role Effects on and off. The attackers of both modes never panic, so only the defenders can be worn down. Compare how many defenders rout, and judge whether the wall breaks too soon (docs/features/role-effects.md, 'How to verify in game', step 6)."
+claim = "#1690 slice 4: the Role hover of mordor_uruk_shieldguard shows 'Shield wall: 25% less damage from missiles while his formation is in the shield wall', and with Enable Troop Roles off the line is gone. In a custom battle of 50 or more of them against Mirkwood bowmen (Enable Culture Doctrine off), two minutes under fire in the order Shield Wall give dynamic= above 0 on the line taom.troop-roles.damage, and the same in Line gives dynamic=0."
+
+[[human]]
+claim = "#1690 slice 2: one defence of The Long Defeat and one of the story mission helms_deep_defend, each with Enable Role Effects on and off. The attackers of both modes never panic, so only the defenders can be worn down. Compare how many defenders rout, and judge whether the wall breaks too soon (docs/features/role-effects.md, 'How to verify in game', the step of The Long Defeat)."
 
 [[human]]
 claim = "#1690: in a custom battle with the option on, a man hit by a Berserker loses health between blows without a hit reaction, and nobody dies of it. Judge whether the effects can be felt in play; the numbers are start values (docs/features/role-effects.md, 'Balance')."

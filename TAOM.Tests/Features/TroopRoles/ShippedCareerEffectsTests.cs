@@ -177,6 +177,20 @@ public class ShippedCareerEffectsTests
         AssertKeeps(config.Functions[TroopRoleFunction.Bowman].Suppress!, themes["dread"].Troops.Suppress!, "the arrows of dread");
     }
 
+    [TestMethod]
+    public void TheWoundsShare_IsLargeBesideTheSlightBleedOfTheSpear_AndSmallBesideTheBerserkers()
+    {
+        var config = Config();
+        var share = config.Careers.Themes["wounds"].Troops.Bleed!;
+
+        foreach (var function in new[] { TroopRoleFunction.Spear, TroopRoleFunction.Pike })
+        {
+            var slight = config.Functions[function].Bleed!;
+            Assert.IsTrue(share.Step <= slight.Step / 2f + Delta, function + ": the step is at most half of the role's");
+            Assert.AreEqual(slight.Cap, share.Cap, Delta, function + ": a led man's cap is twice his own; role-effects.md says so under \"Why the soldiers' share is small\"");
+        }
+    }
+
     private static void AssertKeeps(StackRow role, StackTrait share, string what) =>
         Assert.IsTrue(role.Cap >= EffectStackTable<object>.KeepsFrom * (role.Cap + share.Cap), what + ": the cap " + role.Cap + " of the role does not refresh the led men's " + (role.Cap + share.Cap)
             + ", so they shut out the comrades beside them (EffectStackTable.KeepsFrom)");

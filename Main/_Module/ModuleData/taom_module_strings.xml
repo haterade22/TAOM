@@ -7656,6 +7656,7 @@
 	<string id="taom_troop_role_label" text="{=taom_troop_role_label}Role" />
 	<string id="taom_troop_role_name" text="{=taom_troop_role_name}{WEIGHT} {FUNCTION}" />
 	<string id="taom_troop_trait_ward" text="{=taom_troop_trait_ward}Missile ward: {PERCENT}% chance to turn a missile with shield in hand" />
+	<string id="taom_troop_trait_shield_wall" text="{=taom_troop_trait_shield_wall}Shield wall: {PERCENT}% less damage from missiles while his formation is in the shield wall" />
 	<string id="taom_troop_trait_pierce" text="{=taom_troop_trait_pierce}Armour piercing: ignores {PERCENT}% of the armour of the man hit" />
 	<string id="taom_troop_weight_light" text="{=taom_troop_weight_light}Light" />
 	<string id="taom_troop_weight_heavy" text="{=taom_troop_weight_heavy}Heavy" />

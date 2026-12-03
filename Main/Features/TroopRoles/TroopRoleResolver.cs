@@ -122,6 +122,17 @@ public class TroopRoleResolver
     /// </summary>
     public SpecialtyRow SpecialtiesOf(string? cultureId) => SpecialtiesOf(_configProvider.GetConfig(), cultureId);
 
+    /// <summary>What the function's own conditional rows give against missiles while its formation is in the shield wall, for the troop page (#1690 slice 4); zero with none.</summary>
+    public float ShieldWallMissilePercent(TroopRoleFunction function)
+    {
+        var percent = 0f;
+        if (_configProvider.GetConfig().FunctionConditionals.TryGetValue(function, out var rows))
+            foreach (var row in rows)
+                if (row.When.Dynamic is { ShieldWall: true })
+                    percent += row.Traits.Resist?.MissilePercent ?? 0f;
+        return percent;
+    }
+
     private static SpecialtyRow SpecialtiesOf(TroopRolesConfig config, string? cultureId) =>
         cultureId != null && config.Cultures.TryGetValue(cultureId, out var culture) ? culture.Specialties : SpecialtyRow.Empty;
 

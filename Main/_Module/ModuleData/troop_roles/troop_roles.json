@@ -145,7 +145,8 @@
           "setSpear": { "mountedPercent": 40, "rearChance": 0.35 },
           "reach": { "knockbackPenetration": 0.08, "nonTipPercent": 100 }
         }
-      }
+      },
+      "conditional": [ { "when": { "shieldWall": true }, "traits": { "resist": { "missilePercent": 25 } } } ]
     },
     "dual_wielder": { "stamina": { "pool": 1.1, "regen": 1.1 } },
     "hybrid_archer": { "armorPiercing": { "share": 0.08 }, "marksman": { "reloadPercent": 4 }, "might": { "meleePercent": 5 }, "suppress": { "step": 1.5, "cap": 4.5, "seconds": 6 } },

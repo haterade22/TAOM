@@ -87,6 +87,10 @@ public class TroopRoleDescriber
         if (traits.MissileWardChance > 0f && (troop.WeaponClasses & ShieldMask) != 0UL)
             lines.Add(new TextObject("{=taom_troop_trait_ward}Missile ward: {PERCENT}% chance to turn a missile with shield in hand")
                 .SetTextVariable("PERCENT", Whole(traits.MissileWardChance * 100f)));
+        var wall = profile.HasRole ? Whole(_resolver.ShieldWallMissilePercent(profile.Function)) : 0;
+        if (wall > 0)
+            lines.Add(new TextObject("{=taom_troop_trait_shield_wall}Shield wall: {PERCENT}% less damage from missiles while his formation is in the shield wall")
+                .SetTextVariable("PERCENT", wall));
         if (traits.ArmorPiercingShare > 0f)
             lines.Add(new TextObject("{=taom_troop_trait_pierce}Armour piercing: ignores {PERCENT}% of the armour of the man hit")
                 .SetTextVariable("PERCENT", Whole(traits.ArmorPiercingShare * 100f)));
@@ -353,7 +357,7 @@ public class TroopRoleDescriber
     private TextObject WeightRoleText(TroopRoleWeight weight) =>
         new TextObject("{=taom_troop_specialty_weight}{WEIGHT} troops").SetTextVariable("WEIGHT", WeightText(weight));
 
-    /// <summary>The page is outside a battle, so it resolves with neutral conditions: it shows the role a troop has unconditionally, never a conditional row.</summary>
+    /// <summary>The page is outside a battle, so it resolves with neutral conditions: it shows the role a troop has unconditionally, and of the conditional rows only the shield wall's missile line, which <see cref="TraitLines"/> reads from the function.</summary>
     private TroopRoleProfile? ProfileOf(TroopRoleSubject troop)
     {
         if (!_settings.Enabled)

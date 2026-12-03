@@ -392,7 +392,7 @@ The key `specialist` is gone from the data, and `TroopRoleNames.TryTier` refuses
 | `outrider` | Outrider | stamina pool 1.1, recovery 1.1 | Cavalry, Infantry | 11 |
 | `mounted_skirmisher` | Mounted Skirmisher | stamina pool 1.1, recovery 1.1; since #1681 missile might +10% | Cavalry, Infantry | 5 |
 | `pike` | Pike Infantry | the spear row, with set spear +50% and rear chance 0.45 (spear: 40% and 0.35) | LightCavalry, Skirmisher | 24 |
-| `shieldbearer` | Shieldbearer | missile ward 40%, knockdown resist 30%; the variants `elite` and `spear` add to it ("Variants (#1691)") | Infantry, Infantry | 70 |
+| `shieldbearer` | Shieldbearer | missile ward 40%, knockdown resist 30%, 25% less missile damage in the order Shield Wall; the variants `elite` and `spear` add to it ("Variants (#1691)") | Infantry, Infantry | 70 |
 | `dual_wielder` | Dual Wielder | stamina pool 1.1, recovery 1.1 | Infantry, Infantry | none |
 | `hybrid_archer` | Hybrid Archer | since #1681 armour piercing 8%, reload 4% faster, melee might +5% (the archer row until then) | Ranged, Ranged | 14 |
 | `longbowman` | Marksman | the archer row (armour piercing 5%, reload 8% faster) and, since #1680, range 8% ("Longbow range (#1680)") | Ranged, Ranged | 24 |
@@ -796,9 +796,11 @@ Several keys in one `when` must all hold. An unknown key, an unknown value, an e
 trait, or `functions` on an entry that is not a culture's skips that one entry with one load-time warning and counts it in
 `SkippedRows`; the row still loads, and a row that is itself skipped takes its entries with it. The dynamic keys (`outnumbered`, `winning`, `leaderDead`, `still`, `shieldWall`, `braced`, `inBody`, `healthBelow`) are read since slice 3 (next section);
 `braced` was built on 2026-11-29. An override is never conditional (a `conditional` on one skips the override). The shipped file's
-conditional entries are the home-ground and sun-and-shadow rows of slice 2 and Gundabad's Last Stand row of slice 3.
+conditional entries are the home-ground and sun-and-shadow rows of slice 2, the `siege` rows of Gondor and Sturgia, the `outnumbered` rows (Gundabad's Last Stand, the dwarves, Arthedain, Cardolan), the `winning`
+row of Umbar, the `braced` rows of the spear and the pike, the wall rows of Gondor and Isengard, and the shieldbearer's
+shield wall (#1690 slice 4, [role-effects.md](role-effects.md#the-shield-wall-slice-4)).
 
-**Filters and the functions of #1671.** A `functions` filter is matched by exact function (`ConditionalRow.AppliesTo`), so a troop that the worksheet of 2026-12-01 moved into a specialised function left every row that named only its old one, and nothing on a page shows a conditional row. The second review of #1671 found 57 such troops in 12 cultures; 49 had moved to a specialised form of the same role. The filters were widened by family on 2026-12-01: a row for archers names bowman, longbowman and hybrid_archer (Dale's rows keep crossbowman too); a row for the shield line names line, spear, pike and shieldbearer; a row for riders that named melee_cavalry or shock_cavalry also names outrider and mounted_skirmisher; and Cardolan's plain row names shock_cavalry and melee_cavalry, so its three knights, cuirassiers now, keep it. Gundabad's Last Stand row (guard, berserker until #1691, shieldbearer, berserker since) holds the same troops. A comparison of the generated file on trunk with the widened data showed no troop with a row it did not have before.
+**Filters and the functions of #1671.** A `functions` filter is matched by exact function (`ConditionalRow.AppliesTo`), so a troop that the worksheet of 2026-12-01 moved into a specialised function left every row that named only its old one, and nothing on a page shows a culture's conditional row. The second review of #1671 found 57 such troops in 12 cultures; 49 had moved to a specialised form of the same role. The filters were widened by family on 2026-12-01: a row for archers names bowman, longbowman and hybrid_archer (Dale's rows keep crossbowman too); a row for the shield line names line, spear, pike and shieldbearer; a row for riders that named melee_cavalry or shock_cavalry also names outrider and mounted_skirmisher; and Cardolan's plain row names shock_cavalry and melee_cavalry, so its three knights, cuirassiers now, keep it. Gundabad's Last Stand row (guard, berserker until #1691, shieldbearer, berserker since) holds the same troops. A comparison of the generated file on trunk with the widened data showed no troop with a row it did not have before.
 
 `python tools/troop_roles.py --check` now fails when a filter names a source function and leaves out a specialised function that a troop of the culture or its bandit pair has (`FUNCTION_SOURCES` and `conditional_filter_problems` in `tools/troop_roles.py`). It cannot see a move between two functions a kit gives, or a move to a role of another kind. Eight troops made the second kind of move and stay outside their culture's row, which the maintainer accepted on 2026-12-01: `gondor_lam_vet_swordman`, `gondor_loss_axebearer`, `gondor_loss_lumberman_merc`, `gondor_loss_vet_axebearer`, `gondor_loss_vet_guard` and `gondor_met_glaiveman` (shock now), `gondor_pel_skirmisher` (skirmisher now) and `eredluin_axeman` (shock now). `ShippedConditionalRowsResolveTests` pins troops of each family and three of the eight.
 
@@ -814,7 +816,7 @@ never reaches a conditional trait. A culture's entry with no `functions` applies
 override (a troop with no row at all gets no profile); one with `functions` applies only to a troop whose function it names (a hero's function is Commander or Captain). A weight entry applies
 to a troop with that weight and a function entry to a troop with that function, so neither reaches a hero (no weight) or a troop with
 no role. `MissionConditions.Neutral` (None on every axis, not in a mission) matches no entry, `siege: false` included: the
-encyclopedia resolves with it, so a troop's page shows the role the troop has unconditionally and never a conditional row.
+encyclopedia resolves with it, so a troop's page shows the role the troop has unconditionally and no conditional row, with one exception: the shieldbearer's shield wall, which `TroopRoleDescriber.TraitLines` reads from the function row (`TroopRoleResolver.ShieldWallMissilePercent`).
 
 **The conditions.** Read once when the gate opens (`MissionConditionsReader`, main thread) and set on the runtime before the cache is
 warmed and before the gate is live; `Clear` resets them to neutral when the mission ends. `SetConditions` also clears the cache, and a
@@ -938,7 +940,7 @@ At a blow, the rules of the attacker's profile are asked of the attacker's input
   "traits": { "resist": { "cutPercent": 15, "piercePercent": 15, "bluntPercent": 15 }, "holdNerve": true } }
 ```
 
-On a culture row, that entry makes the culture's shieldbearers resist 15 percent of every melee type and never rout while their side is outnumbered two to one. In the encyclopedia, an unconditional `holdNerve` gets one line, "Never routs" (`taom_troop_trait_nerve`); a dynamic one gets none, like every conditional row.
+On a culture row, that entry makes the culture's shieldbearers resist 15 percent of every melee type and never rout while their side is outnumbered two to one. In the encyclopedia, an unconditional `holdNerve` gets one line, "Never routs" (`taom_troop_trait_nerve`); a dynamic one gets none, like every conditional row but the shieldbearer's shield wall.
 
 **Where it does nothing.** `holdNerve` does nothing for a culture that never routs (`neverRout`, or a tier at or above `neverRoutFromTier`): `CanPanicDueToMorale` is already false there, and the check line still counts the asks the troop-role term answered, which are ahead of the culture's term in the expression. It does nothing for the player's own soldier (a player-controlled agent is skipped at `CommonAIComponent.cs:80`), and nothing for a mount. A rally aura gives nothing to a soldier who can never panic, as before. A dynamic rule whose team value is unknown (no team, a team with no soldiers, a mission whose spawner is missing for the reserve) simply does not hold. A mission whose gate is shut has no board, no rule and no nerve.
 
@@ -1359,7 +1361,7 @@ It stores the health, tells the clients of a networked mission, and raises `OnAg
 
 **Co-op.** The peer that owns an AI soldier is the one that ticks his poison: the write sits behind `CanAffect`, the AI-controller invariant of the Dread Aura, and a hit posted for a puppet is freed at its first tick without a write. Whether a health written through the setter reaches the other peers is UNVERIFIED. The setter's `SyncHealthToClients` runs only under `GameNetwork.IsServerOrRecorder`, which a co-op session is not (`GameNetwork.IsSessionActive` is false there), and a search of the Coop sources (`E:/repos/BannerlordCoop/source`, `Missions/` and `GameInterface/`, 2026-11-29) found no patch on `Agent.Health` or `OnAgentHealthChanged`: its damage router forwards blows to the owner of the victim. A co-op run must check that the owner's soldier loses health, what the other peer shows for him, and that his death by the next blow is mirrored.
 
-**What the player sees.** Nothing but the health bar of the soldier (and the same bar of his own men, once the player is poisonable). There is no slow, no tint, no icon and no message in this slice; a cue is a follow-up. The encyclopedia gets one line for an attacker with the trait ("Poisoned missiles: 2.5 damage a second for 10 s", `taom_troop_trait_poison`) and one for a victim with a poison resistance or weakness ("Resists poison: 40% less damage", "Weak to poison: takes 60% more damage", `taom_troop_trait_resist_poison` and `_weak`). A conditional entry's poison is never shown, as for every conditional row.
+**What the player sees.** Nothing but the health bar of the soldier (and the same bar of his own men, once the player is poisonable). There is no slow, no tint, no icon and no message in this slice; a cue is a follow-up. The encyclopedia gets one line for an attacker with the trait ("Poisoned missiles: 2.5 damage a second for 10 s", `taom_troop_trait_poison`) and one for a victim with a poison resistance or weakness ("Resists poison: 40% less damage", "Weak to poison: takes 60% more damage", `taom_troop_trait_resist_poison` and `_weak`). A conditional entry's poison is never shown, as for every conditional row but the shieldbearer's shield wall.
 
 **Check line and trial facts.**
 
@@ -1482,7 +1484,7 @@ Encyclopedia lines (the English text of each key):
 | `taom_troop_trait_reach` | Reach: polearm thrusts push an enemy back |
 | `taom_troop_trait_reach_nontip` | Reach: a polearm thrust that misses with the tip does {PERCENT}% more damage |
 
-A conditional entry's traits are never shown, as for every conditional row.
+A conditional entry's traits are never shown, as for every conditional row but the shieldbearer's shield wall.
 
 #### Cost, as the standing rule asks
 
@@ -1754,7 +1756,7 @@ The numbers are start values, chosen before any game run.
 | outrider, dual wielder (#1671) | stamina pool 1.1, recovery 1.1 |
 | skirmisher, mounted skirmisher (#1671, #1681) | stamina pool 1.1, recovery 1.1; missile might +10% (the thrown weapons are their only missiles) |
 | pike (#1671) | the spear row with set spear +50% and rear chance 0.45 |
-| shieldbearer (#1671, #1691) | missile ward 40%; knockdown resist 30%. The `elite` variant (tier 7 and up) adds missile ward 10%, rally 1.5 morale a second within 8 m to a ceiling of 70, knock-back resist 30% and fear resist 25%. The `spear` variant (a polearm as the main weapon) adds +30% against riders, mounts and beasts, set spear +40% with a 35% chance to rear the mount, and reach (knock-back penetration 0.08, 100% off the tip) |
+| shieldbearer (#1671, #1691) | missile ward 40%; knockdown resist 30%; 25% less missile damage in the order Shield Wall (#1690 slice 4). The `elite` variant (tier 7 and up) adds missile ward 10%, rally 1.5 morale a second within 8 m to a ceiling of 70, knock-back resist 30% and fear resist 25%. The `spear` variant (a polearm as the main weapon) adds +30% against riders, mounts and beasts, set spear +40% with a 35% chance to rear the mount, and reach (knock-back penetration 0.08, 100% off the tip) |
 | hybrid archer (#1671, #1681) | armour piercing 8%; reloads 4% faster; melee might +5% |
 | longbowman (#1671, #1680) | armour piercing 5%; reloads 8% faster; range 8% (the AI's missile range, with a ranged weapon in hand, up to the bow's speed limit; 10.4 for a rare and 12 for a legendary marksman) |
 | charioteer (#1670 slice 3 as `machinery`, #1671 slice 2) | charge +30% between 5 and 10 m/s for the crewman's weapon; ram +100% on the horse charge; mount weakness +200% from missiles, never scaled; missile might +5% (#1681: thrown damage from the chariot) |
@@ -1852,7 +1854,7 @@ In the sway column, death and kill multiply what a death costs the dying soldier
 | Enable Troop Roles | on | The traits, the rally aura, the stamina multipliers, the encyclopedia line and tier row, the kingdom page's specialist roles, the role codes on the troop tree and the Troops section of the kingdom selection screen (#1671) |
 | Role Formations For Your Troops | on | The player's formations by role and the Order of Battle change; needs the first switch |
 | AI Spearmen Stand Against A Charge | on | AI formations with enough spearmen stop and form a square while enemy cavalry rides at them; read once a battle; needs the first switch |
-| Enable Role Effects | on | The bleed of Berserkers and the slight one of spearmen and pikemen, the dented armour and the stun of Shock Infantry, the drain on morale of archers and orcs, and their lines on the troop page (#1690, [role-effects.md](role-effects.md)); read when a battle starts; needs the first switch |
+| Enable Role Effects | on | The bleed of Berserkers and the slight one of spearmen and pikemen, the dented armour and the stun of Shock Infantry, the drain on morale of archers and orcs, the innate of each career, and their lines on the troop page and the career screen (#1690, [role-effects.md](role-effects.md)); read when a battle starts; needs the first switch |
 
 Morale by tier and the AI shock vanguard follow the Culture Doctrine's switches, not these, and `Enable Culture
 Doctrine` is off by default. A player with default settings therefore gets the traits, the role formations and
