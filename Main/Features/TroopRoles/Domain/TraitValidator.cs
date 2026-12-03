@@ -139,6 +139,7 @@ public static class TraitValidator
         ?? StackProblem(set.Demoralize, "demoralize", EffectLimits.MoraleStepMax, EffectLimits.MoraleCapMax)
         ?? StackProblem(set.Slow, "slow", EffectLimits.SlowStepMax, EffectLimits.SlowCapMax)
         ?? WheelsProblem(set.Wheels)
+        ?? UnsteadyProblem(set.Unsteady)
         ?? AuraValidator.Problem(set.Auras, "auras");
 
     private static string? ChargeProblem(ChargeImpactRow? charge)
@@ -297,6 +298,21 @@ public static class TraitValidator
         if (!(row.Far > row.Near))
             return "wheels.far must be above wheels.near";
         return row.Length > 0f ? null : "wheels.length must be above 0";
+    }
+
+    /// <summary>An unsteady row (#1719): a chance above zero and up to one (the builder holds the merged sum lower), finite strengths within limits, and seconds from 1 to 15.</summary>
+    private static string? UnsteadyProblem(UnsteadyRow? row)
+    {
+        if (row == null)
+            return null;
+        var problem = Ranged(row.Chance, "unsteady.chance", 0f, 1f)
+            ?? Ranged(row.Morale, "unsteady.morale", 0f, EffectLimits.UnsteadyMoraleMax)
+            ?? Ranged(row.FearPercent, "unsteady.fearPercent", 0f, EffectLimits.UnsteadyFearPercentMax)
+            ?? Ranged(row.MeleePercent, "unsteady.meleePercent", 0f, EffectLimits.UnsteadyMeleePercentMax)
+            ?? Ranged(row.Seconds, "unsteady.seconds", EffectLimits.MinSeconds, EffectLimits.UnsteadyMaxSeconds);
+        if (problem != null)
+            return problem;
+        return row.Chance > 0f ? null : "unsteady.chance must be above 0";
     }
 
     private static string? Ranged(float value, string name, float min, float max) =>

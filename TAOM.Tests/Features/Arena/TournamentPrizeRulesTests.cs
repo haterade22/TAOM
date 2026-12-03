@@ -19,6 +19,11 @@ namespace TAOM.Tests.Features.Arena;
 [TestClass]
 public class TournamentPrizeRulesTests
 {
+    private static readonly System.Func<string, string?> NoNames = _ => null;
+
+    private static bool FitsNotSmithed(PrizeBand band, ArmourClass? tableClass, int engineTierIndex, float tierf, bool xmlMerchandise, int itemValue) =>
+        TournamentPrizeRules.Fits(band, tableClass, engineTierIndex, tierf, xmlMerchandise, itemValue, craftedByPlayer: false);
+
     // (int)ItemObject.Tier, Tier1 = 0 in v1.5.3.
     private const int Tier1Index = 0;
     private const int Tier3Index = 2;
@@ -53,43 +58,43 @@ public class TournamentPrizeRulesTests
     [TestMethod]
     public void Fits_RegularBand_NoTableClass_LightByTier_Accepted()
     {
-        Assert.IsTrue(TournamentPrizeRules.Fits(PrizeBand.Regular, null, Tier1Index, 2.5f, xmlMerchandise: true, itemValue: CheapValue));
+        Assert.IsTrue(FitsNotSmithed(PrizeBand.Regular, null, Tier1Index, 2.5f, xmlMerchandise: true, itemValue: CheapValue));
     }
 
     [TestMethod]
     public void Fits_RegularBand_NoTableClass_MediumByTier_Accepted()
     {
-        Assert.IsTrue(TournamentPrizeRules.Fits(PrizeBand.Regular, null, Tier3Index, 3.2f, xmlMerchandise: true, itemValue: CheapValue));
+        Assert.IsTrue(FitsNotSmithed(PrizeBand.Regular, null, Tier3Index, 3.2f, xmlMerchandise: true, itemValue: CheapValue));
     }
 
     [TestMethod]
     public void Fits_RegularBand_NoTableClass_BelowJunkFloor_Refused()
     {
-        Assert.IsFalse(TournamentPrizeRules.Fits(PrizeBand.Regular, null, Tier1Index, 1.9f, xmlMerchandise: true, itemValue: WorthAPrize));
+        Assert.IsFalse(FitsNotSmithed(PrizeBand.Regular, null, Tier1Index, 1.9f, xmlMerchandise: true, itemValue: WorthAPrize));
     }
 
     [TestMethod]
     public void Fits_RegularBand_NoTableClass_AtJunkFloor_Accepted()
     {
-        Assert.IsTrue(TournamentPrizeRules.Fits(PrizeBand.Regular, null, Tier1Index, 2f, xmlMerchandise: true, itemValue: CheapValue));
+        Assert.IsTrue(FitsNotSmithed(PrizeBand.Regular, null, Tier1Index, 2f, xmlMerchandise: true, itemValue: CheapValue));
     }
 
     [TestMethod]
     public void Fits_RegularBand_NoTableClass_Heavy_Refused()
     {
-        Assert.IsFalse(TournamentPrizeRules.Fits(PrizeBand.Regular, null, Tier4Index, 4f, xmlMerchandise: true, itemValue: WorthAPrize));
+        Assert.IsFalse(FitsNotSmithed(PrizeBand.Regular, null, Tier4Index, 4f, xmlMerchandise: true, itemValue: WorthAPrize));
     }
 
     [TestMethod]
     public void Fits_RegularBand_NoTableClass_NaNTierf_Refused()
     {
-        Assert.IsFalse(TournamentPrizeRules.Fits(PrizeBand.Regular, null, Tier1Index, float.NaN, xmlMerchandise: true, itemValue: WorthAPrize));
+        Assert.IsFalse(FitsNotSmithed(PrizeBand.Regular, null, Tier1Index, float.NaN, xmlMerchandise: true, itemValue: WorthAPrize));
     }
 
     [TestMethod]
     public void Fits_RegularBand_NoTableClass_WeaponAtTier1_Refused()
     {
-        Assert.IsFalse(TournamentPrizeRules.Fits(PrizeBand.Regular, null, Tier1Index, 1f, xmlMerchandise: true, itemValue: WorthAPrize));
+        Assert.IsFalse(FitsNotSmithed(PrizeBand.Regular, null, Tier1Index, 1f, xmlMerchandise: true, itemValue: WorthAPrize));
     }
 
     // --- Fits: the regular band, an armour piece the class table lists ---
@@ -97,19 +102,19 @@ public class TournamentPrizeRulesTests
     [TestMethod]
     public void Fits_RegularBand_TableMedium_WorthEnough_LowTierf_Accepted()
     {
-        Assert.IsTrue(TournamentPrizeRules.Fits(PrizeBand.Regular, ArmourClass.Medium, Tier1Index, 0.8f, xmlMerchandise: true, itemValue: 765));
+        Assert.IsTrue(FitsNotSmithed(PrizeBand.Regular, ArmourClass.Medium, Tier1Index, 0.8f, xmlMerchandise: true, itemValue: 765));
     }
 
     [TestMethod]
     public void Fits_RegularBand_TableLight_Worth162_Refused()
     {
-        Assert.IsFalse(TournamentPrizeRules.Fits(PrizeBand.Regular, ArmourClass.Light, Tier1Index, 0.3f, xmlMerchandise: true, itemValue: 162));
+        Assert.IsFalse(FitsNotSmithed(PrizeBand.Regular, ArmourClass.Light, Tier1Index, 0.3f, xmlMerchandise: true, itemValue: 162));
     }
 
     [TestMethod]
     public void Fits_RegularBand_TableMedium_Worth400_Refused()
     {
-        Assert.IsFalse(TournamentPrizeRules.Fits(PrizeBand.Regular, ArmourClass.Medium, Tier1Index, 1.4f, xmlMerchandise: true, itemValue: 400));
+        Assert.IsFalse(FitsNotSmithed(PrizeBand.Regular, ArmourClass.Medium, Tier1Index, 1.4f, xmlMerchandise: true, itemValue: 400));
     }
 
     [DataTestMethod]
@@ -118,7 +123,7 @@ public class TournamentPrizeRulesTests
     [DataRow(ArmourClass.Civilian)]
     public void Fits_RegularBand_TableClass_AtMinimumValue_Accepted(ArmourClass cls)
     {
-        Assert.IsTrue(TournamentPrizeRules.Fits(PrizeBand.Regular, cls, Tier1Index, 0.3f, xmlMerchandise: true,
+        Assert.IsTrue(FitsNotSmithed(PrizeBand.Regular, cls, Tier1Index, 0.3f, xmlMerchandise: true,
             itemValue: TournamentPrizeRules.RegularMinTableArmourValue));
     }
 
@@ -128,32 +133,32 @@ public class TournamentPrizeRulesTests
     [DataRow(ArmourClass.Civilian)]
     public void Fits_RegularBand_TableClass_JustBelowMinimumValue_Refused(ArmourClass cls)
     {
-        Assert.IsFalse(TournamentPrizeRules.Fits(PrizeBand.Regular, cls, Tier1Index, 0.3f, xmlMerchandise: true,
+        Assert.IsFalse(FitsNotSmithed(PrizeBand.Regular, cls, Tier1Index, 0.3f, xmlMerchandise: true,
             itemValue: TournamentPrizeRules.RegularMinTableArmourValue - 1));
     }
 
     [TestMethod]
     public void Fits_RegularBand_TableHeavy_Refused()
     {
-        Assert.IsFalse(TournamentPrizeRules.Fits(PrizeBand.Regular, ArmourClass.Heavy, Tier1Index, 0.8f, xmlMerchandise: true, itemValue: WorthAPrize));
+        Assert.IsFalse(FitsNotSmithed(PrizeBand.Regular, ArmourClass.Heavy, Tier1Index, 0.8f, xmlMerchandise: true, itemValue: WorthAPrize));
     }
 
     [TestMethod]
     public void Fits_RegularBand_TableMedium_XmlNonMerchandise_Refused()
     {
-        Assert.IsFalse(TournamentPrizeRules.Fits(PrizeBand.Regular, ArmourClass.Medium, Tier1Index, 0.8f, xmlMerchandise: false, itemValue: WorthAPrize));
+        Assert.IsFalse(FitsNotSmithed(PrizeBand.Regular, ArmourClass.Medium, Tier1Index, 0.8f, xmlMerchandise: false, itemValue: WorthAPrize));
     }
 
     [TestMethod]
     public void Fits_RegularBand_TableClass_NaNTierf_Accepted()
     {
-        Assert.IsTrue(TournamentPrizeRules.Fits(PrizeBand.Regular, ArmourClass.Medium, Tier1Index, float.NaN, xmlMerchandise: true, itemValue: WorthAPrize));
+        Assert.IsTrue(FitsNotSmithed(PrizeBand.Regular, ArmourClass.Medium, Tier1Index, float.NaN, xmlMerchandise: true, itemValue: WorthAPrize));
     }
 
     [TestMethod]
     public void Fits_RegularBand_TableClass_BeatsTheEngineTier()
     {
-        Assert.IsTrue(TournamentPrizeRules.Fits(PrizeBand.Regular, ArmourClass.Light, Tier5Index, 5f, xmlMerchandise: true, itemValue: WorthAPrize));
+        Assert.IsTrue(FitsNotSmithed(PrizeBand.Regular, ArmourClass.Light, Tier5Index, 5f, xmlMerchandise: true, itemValue: WorthAPrize));
     }
 
     // --- Fits: the elite band ---
@@ -161,13 +166,13 @@ public class TournamentPrizeRulesTests
     [TestMethod]
     public void Fits_EliteBand_TableHeavy_AnyValue_Accepted()
     {
-        Assert.IsTrue(TournamentPrizeRules.Fits(PrizeBand.Elite, ArmourClass.Heavy, Tier1Index, 4.2f, xmlMerchandise: true, itemValue: CheapValue));
+        Assert.IsTrue(FitsNotSmithed(PrizeBand.Elite, ArmourClass.Heavy, Tier1Index, 4.2f, xmlMerchandise: true, itemValue: CheapValue));
     }
 
     [TestMethod]
     public void Fits_EliteBand_NoTableClass_Tier4_Accepted()
     {
-        Assert.IsTrue(TournamentPrizeRules.Fits(PrizeBand.Elite, null, Tier4Index, 4f, xmlMerchandise: true, itemValue: CheapValue));
+        Assert.IsTrue(FitsNotSmithed(PrizeBand.Elite, null, Tier4Index, 4f, xmlMerchandise: true, itemValue: CheapValue));
     }
 
     [DataTestMethod]
@@ -176,7 +181,7 @@ public class TournamentPrizeRulesTests
     [DataRow(ArmourClass.Civilian)]
     public void Fits_EliteBand_BelowHeavy_Refused(ArmourClass cls)
     {
-        Assert.IsFalse(TournamentPrizeRules.Fits(PrizeBand.Elite, cls, Tier1Index, 3.4f, xmlMerchandise: true, itemValue: WorthAPrize));
+        Assert.IsFalse(FitsNotSmithed(PrizeBand.Elite, cls, Tier1Index, 3.4f, xmlMerchandise: true, itemValue: WorthAPrize));
     }
 
     // --- Fits: refused in both bands ---
@@ -186,7 +191,7 @@ public class TournamentPrizeRulesTests
     [DataRow(PrizeBand.Elite)]
     public void Fits_EliteClass_RefusedInEveryBand(PrizeBand band)
     {
-        Assert.IsFalse(TournamentPrizeRules.Fits(band, ArmourClass.Elite, Tier5Index, 5f, xmlMerchandise: true, itemValue: WorthAPrize));
+        Assert.IsFalse(FitsNotSmithed(band, ArmourClass.Elite, Tier5Index, 5f, xmlMerchandise: true, itemValue: WorthAPrize));
     }
 
     [DataTestMethod]
@@ -194,7 +199,7 @@ public class TournamentPrizeRulesTests
     [DataRow(PrizeBand.Elite)]
     public void Fits_LordClass_RefusedInEveryBand(PrizeBand band)
     {
-        Assert.IsFalse(TournamentPrizeRules.Fits(band, ArmourClass.Lord, Tier5Index, 5.5f, xmlMerchandise: true, itemValue: WorthAPrize));
+        Assert.IsFalse(FitsNotSmithed(band, ArmourClass.Lord, Tier5Index, 5.5f, xmlMerchandise: true, itemValue: WorthAPrize));
     }
 
     [DataTestMethod]
@@ -202,7 +207,7 @@ public class TournamentPrizeRulesTests
     [DataRow(PrizeBand.Elite)]
     public void Fits_NamedClass_RefusedInEveryBand(PrizeBand band)
     {
-        Assert.IsFalse(TournamentPrizeRules.Fits(band, ArmourClass.Named, Tier3Index, 3f, xmlMerchandise: true, itemValue: WorthAPrize));
+        Assert.IsFalse(FitsNotSmithed(band, ArmourClass.Named, Tier3Index, 3f, xmlMerchandise: true, itemValue: WorthAPrize));
     }
 
     [DataTestMethod]
@@ -210,7 +215,19 @@ public class TournamentPrizeRulesTests
     [DataRow(PrizeBand.Elite, ArmourClass.Heavy)]
     public void Fits_XmlNonMerchandise_RefusedInEveryBand(PrizeBand band, ArmourClass cls)
     {
-        Assert.IsFalse(TournamentPrizeRules.Fits(band, cls, Tier3Index, 3f, xmlMerchandise: false, itemValue: WorthAPrize));
+        Assert.IsFalse(FitsNotSmithed(band, cls, Tier3Index, 3f, xmlMerchandise: false, itemValue: WorthAPrize));
+    }
+
+    // A weapon smithed in this campaign (vanilla's own pool refuses it too). The same arguments without the
+    // flag fit, so only the flag refuses it.
+    [DataTestMethod]
+    [DataRow(PrizeBand.Regular, Tier3Index, 3f)]
+    [DataRow(PrizeBand.Elite, Tier4Index, 4f)]
+    public void Fits_CraftedByPlayer_RefusedInEveryBand(PrizeBand band, int tierIndex, float tierf)
+    {
+        Assert.IsTrue(FitsNotSmithed(band, null, tierIndex, tierf, xmlMerchandise: true, itemValue: WorthAPrize));
+        Assert.IsFalse(TournamentPrizeRules.Fits(band, null, tierIndex, tierf, xmlMerchandise: true, itemValue: WorthAPrize,
+            craftedByPlayer: true));
     }
 
     // --- Weapons through Fits: no table class, judged by engine tier ---
@@ -218,22 +235,22 @@ public class TournamentPrizeRulesTests
     [TestMethod]
     public void Fits_Tier5Weapon_RefusedInEveryBand()
     {
-        Assert.IsFalse(TournamentPrizeRules.Fits(PrizeBand.Regular, null, Tier5Index, 5f, xmlMerchandise: true, itemValue: WorthAPrize));
-        Assert.IsFalse(TournamentPrizeRules.Fits(PrizeBand.Elite, null, Tier5Index, 5f, xmlMerchandise: true, itemValue: WorthAPrize));
+        Assert.IsFalse(FitsNotSmithed(PrizeBand.Regular, null, Tier5Index, 5f, xmlMerchandise: true, itemValue: WorthAPrize));
+        Assert.IsFalse(FitsNotSmithed(PrizeBand.Elite, null, Tier5Index, 5f, xmlMerchandise: true, itemValue: WorthAPrize));
     }
 
     [TestMethod]
     public void Fits_Tier4Weapon_EliteBandOnly()
     {
-        Assert.IsFalse(TournamentPrizeRules.Fits(PrizeBand.Regular, null, Tier4Index, 4f, xmlMerchandise: true, itemValue: WorthAPrize));
-        Assert.IsTrue(TournamentPrizeRules.Fits(PrizeBand.Elite, null, Tier4Index, 4f, xmlMerchandise: true, itemValue: WorthAPrize));
+        Assert.IsFalse(FitsNotSmithed(PrizeBand.Regular, null, Tier4Index, 4f, xmlMerchandise: true, itemValue: WorthAPrize));
+        Assert.IsTrue(FitsNotSmithed(PrizeBand.Elite, null, Tier4Index, 4f, xmlMerchandise: true, itemValue: WorthAPrize));
     }
 
     [TestMethod]
     public void Fits_Tier3Weapon_RegularBandOnly()
     {
-        Assert.IsTrue(TournamentPrizeRules.Fits(PrizeBand.Regular, null, Tier3Index, 3f, xmlMerchandise: true, itemValue: WorthAPrize));
-        Assert.IsFalse(TournamentPrizeRules.Fits(PrizeBand.Elite, null, Tier3Index, 3f, xmlMerchandise: true, itemValue: WorthAPrize));
+        Assert.IsTrue(FitsNotSmithed(PrizeBand.Regular, null, Tier3Index, 3f, xmlMerchandise: true, itemValue: WorthAPrize));
+        Assert.IsFalse(FitsNotSmithed(PrizeBand.Elite, null, Tier3Index, 3f, xmlMerchandise: true, itemValue: WorthAPrize));
     }
 
     // --- Table membership from the gate service reaches Fits ---
@@ -249,7 +266,7 @@ public class TournamentPrizeRulesTests
 
         Assert.AreEqual(ArmourClass.Light, gate.GetClass("untabled_body"), "the gate classes it by engine tier");
         Assert.IsNull(tableClass);
-        Assert.IsFalse(TournamentPrizeRules.Fits(PrizeBand.Regular, tableClass, Tier1Index, 0.8f, xmlMerchandise: true, itemValue: 900));
+        Assert.IsFalse(FitsNotSmithed(PrizeBand.Regular, tableClass, Tier1Index, 0.8f, xmlMerchandise: true, itemValue: 900));
     }
 
     [TestMethod]
@@ -262,7 +279,7 @@ public class TournamentPrizeRulesTests
         var tableClass = gate.GetTableClass("tabled_body");
 
         Assert.AreEqual(ArmourClass.Light, tableClass);
-        Assert.IsTrue(TournamentPrizeRules.Fits(PrizeBand.Regular, tableClass, Tier1Index, 0.8f, xmlMerchandise: true, itemValue: 900));
+        Assert.IsTrue(FitsNotSmithed(PrizeBand.Regular, tableClass, Tier1Index, 0.8f, xmlMerchandise: true, itemValue: 900));
     }
 
     [TestMethod]
@@ -275,8 +292,8 @@ public class TournamentPrizeRulesTests
         var tableClass = gate.GetTableClass("anduril");
 
         Assert.AreEqual(ArmourClass.Named, tableClass);
-        Assert.IsFalse(TournamentPrizeRules.Fits(PrizeBand.Elite, tableClass, Tier4Index, 4f, xmlMerchandise: true, itemValue: 50000));
-        Assert.IsFalse(TournamentPrizeRules.Fits(PrizeBand.Regular, tableClass, Tier3Index, 3f, xmlMerchandise: true, itemValue: 50000));
+        Assert.IsFalse(FitsNotSmithed(PrizeBand.Elite, tableClass, Tier4Index, 4f, xmlMerchandise: true, itemValue: 50000));
+        Assert.IsFalse(FitsNotSmithed(PrizeBand.Regular, tableClass, Tier3Index, 3f, xmlMerchandise: true, itemValue: 50000));
     }
 
     private static ArmourGateService GateWith(ArmourItemRecord[] items, Dictionary<string, ArmourClassEntry> entries)
@@ -390,7 +407,7 @@ public class TournamentPrizeRulesTests
     [TestMethod]
     public void PickChoices_ReturnsThreeDistinctItemsIncludingTheAdvertisedPrize()
     {
-        var picks = TournamentPrizeRules.PickChoices(Pool, "d", "town_G1:1234");
+        var picks = TournamentPrizeRules.PickChoices(Pool, "d", "town_G1:1234", NoNames);
 
         Assert.AreEqual(3, picks.Count);
         Assert.AreEqual(3, picks.Distinct().Count());
@@ -403,8 +420,8 @@ public class TournamentPrizeRulesTests
     {
         // Reopening the join menu must not re-roll the alternatives.
         CollectionAssert.AreEqual(
-            TournamentPrizeRules.PickChoices(Pool, "d", "town_G1:1234").ToList(),
-            TournamentPrizeRules.PickChoices(Pool.Reverse().ToArray(), "d", "town_G1:1234").ToList());
+            TournamentPrizeRules.PickChoices(Pool, "d", "town_G1:1234", NoNames).ToList(),
+            TournamentPrizeRules.PickChoices(Pool.Reverse().ToArray(), "d", "town_G1:1234", NoNames).ToList());
     }
 
     [TestMethod]
@@ -412,7 +429,7 @@ public class TournamentPrizeRulesTests
     {
         var seen = new System.Collections.Generic.HashSet<string>();
         for (var i = 0; i < 20; i++)
-            seen.Add(string.Join(",", TournamentPrizeRules.PickChoices(Pool, "d", "town_G1:" + i).Skip(1)));
+            seen.Add(string.Join(",", TournamentPrizeRules.PickChoices(Pool, "d", "town_G1:" + i, NoNames).Skip(1)));
 
         Assert.IsTrue(seen.Count > 1, "the seed must vary the alternatives between tournaments");
     }
@@ -421,7 +438,7 @@ public class TournamentPrizeRulesTests
     public void PickChoices_AdvertisedPrizeOutsideThePool_StillOfferedFirst()
     {
         // A banner prize, or vanilla's fallback list, is not in TAOM's band pool.
-        var picks = TournamentPrizeRules.PickChoices(Pool, "banner_x", "s");
+        var picks = TournamentPrizeRules.PickChoices(Pool, "banner_x", "s", NoNames);
 
         Assert.AreEqual("banner_x", picks[0]);
         Assert.AreEqual(3, picks.Count);
@@ -430,7 +447,7 @@ public class TournamentPrizeRulesTests
     [TestMethod]
     public void PickChoices_PoolSmallerThanThree_OffersWhatThereIs()
     {
-        var picks = TournamentPrizeRules.PickChoices(new[] { "d", "e" }, "d", "s");
+        var picks = TournamentPrizeRules.PickChoices(new[] { "d", "e" }, "d", "s", NoNames);
 
         CollectionAssert.AreEqual(new[] { "d", "e" }, picks.ToList());
     }
@@ -438,13 +455,13 @@ public class TournamentPrizeRulesTests
     [TestMethod]
     public void PickChoices_EmptyPool_OffersOnlyTheAdvertisedPrize()
     {
-        CollectionAssert.AreEqual(new[] { "d" }, TournamentPrizeRules.PickChoices(new string[0], "d", "s").ToList());
+        CollectionAssert.AreEqual(new[] { "d" }, TournamentPrizeRules.PickChoices(new string[0], "d", "s", NoNames).ToList());
     }
 
     [TestMethod]
     public void PickChoices_PoolWithDuplicates_NeverRepeatsAnItem()
     {
-        var picks = TournamentPrizeRules.PickChoices(new[] { "e", "e", "e", "f" }, "d", "s");
+        var picks = TournamentPrizeRules.PickChoices(new[] { "e", "e", "e", "f" }, "d", "s", NoNames);
 
         Assert.AreEqual(picks.Count, picks.Distinct().Count());
     }
@@ -452,10 +469,50 @@ public class TournamentPrizeRulesTests
     [TestMethod]
     public void PickChoices_NullOrEmptyIdsInPool_Skipped()
     {
-        var picks = TournamentPrizeRules.PickChoices(new string[] { null!, "", "e", "f" }, "d", "s");
+        var picks = TournamentPrizeRules.PickChoices(new string[] { null!, "", "e", "f" }, "d", "s", NoNames);
 
         CollectionAssert.AreEquivalent(new[] { "d", "e", "f" }, picks.ToList());
         Assert.AreEqual("d", picks[0]);
+    }
+
+    // Different items can share a display name (the smithy's default "Crafted Two Handed Sword", or XML variants):
+    // the player must never see one name twice in the list.
+    private static readonly Dictionary<string, string> SharedNames = new()
+    {
+        ["adv"] = "Bow",
+        ["crafted_item_1"] = "Crafted Two Handed Sword",
+        ["crafted_item_2"] = "Crafted Two Handed Sword",
+        ["crafted_item_3"] = "Crafted Two Handed Sword",
+        ["helmet"] = "Masked Helmet",
+    };
+
+    [TestMethod]
+    public void PickChoices_AlternativesShareAName_LowestIdOfferedOnce()
+    {
+        var pool = new[] { "crafted_item_3", "crafted_item_1", "crafted_item_2" };
+
+        var picks = TournamentPrizeRules.PickChoices(pool, "adv", "s", id => SharedNames[id]);
+
+        CollectionAssert.AreEqual(new[] { "adv", "crafted_item_1" }, picks.ToList());
+    }
+
+    [TestMethod]
+    public void PickChoices_AlternativeNamedLikeTheAdvertisedPrize_Skipped()
+    {
+        var pool = new[] { "crafted_item_1", "crafted_item_2", "helmet" };
+
+        var picks = TournamentPrizeRules.PickChoices(pool, "crafted_item_1", "s", id => SharedNames[id]);
+
+        CollectionAssert.AreEqual(new[] { "crafted_item_1", "helmet" }, picks.ToList());
+    }
+
+    [TestMethod]
+    public void PickChoices_UnnamedItems_KeptApart()
+    {
+        // An item whose name cannot be read is told apart by its id, never merged with another unnamed one.
+        var picks = TournamentPrizeRules.PickChoices(new[] { "e", "f" }, "d", "s", _ => null);
+
+        CollectionAssert.AreEquivalent(new[] { "d", "e", "f" }, picks.ToList());
     }
 
     [TestMethod]

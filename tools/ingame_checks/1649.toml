@@ -1,6 +1,6 @@
 # In-game checks for #1649 (troop roles), read by tools/ingame_verdict.py.
 # The lines come from Main/Features/TroopRoles/TroopRoleChecks.cs: "armed" at a mission's first tick, the other
-# twenty-five at its end, only when the gate was open. The key is the mission's serial, so each battle writes its own lines.
+# twenty-six at its end, only when the gate was open. The key is the mission's serial, so each battle writes its own lines.
 # armed: pass when the mission runs the role rules; skip reason=toggle-off with Enable Troop Roles off,
 #   reason=gate-closed in a mission that is not eligible, reason=no-rows when the data files hold no row.
 #   profiles= is the number of data rows (troops, races and overrides), not the soldiers in the battle.
@@ -34,7 +34,7 @@
 #   highest enemy-to-own numbers ratio any team saw, leader_deaths= the generals who fell. slowest_at= on the
 #   rally line is the mission second of its slowest frame.
 # resist: knock= the knockdown, knock-back and dismount decisions whose resistance a role changed, stagger= the
-#   stagger thresholds it changed, fear= the dread aura targets whose drain it scaled.
+#   stagger thresholds it changed, fear= the fear drains it scaled (the dread aura, abilities, suppress, demoralize, unsteady).
 # sway: deaths= the deaths whose morale loss or kill gain a culture's sway row changed, drift_visits= the soldiers
 #   whose morale the slow drift changed and drift_sum= the signed sum, leader_passes= the generals whose fall shook
 #   or enraged a side, shaken= the soldiers who lost morale to it, rage_blows= the blows a rage changed,

@@ -423,6 +423,33 @@ public class MarshalMarkCaptureAndShotTableTests
     }
 
     [TestMethod]
+    public void TheComponent_ACallbackWithNoMissionOrAnotherOne_ReturnsBeforeAnyRead_SoItNeverLatchesTheProcessOff()
+    {
+        // Mission.Current can be null while a late callback is still in flight; a throw there would latch _faulted for the process (the catch below).
+        var code = Code("Main/Features/MarshalsWord/MarshalWordComponent.cs");
+        var body = code.Substring(code.IndexOf("public override void OnAIInputSet(", StringComparison.Ordinal));
+        body = body.Substring(0, body.IndexOf("private void Apply(", StringComparison.Ordinal));
+
+        StringAssert.Contains(body, "var mission = Mission.Current; if (mission == null || mission != Agent.Mission) return;");
+        Assert.IsFalse(body.Contains("Mission.Current.CurrentTime"), "the clock is read from the checked local, not from a second read of the static");
+        StringAssert.Contains(body, "var now = mission.CurrentTime;");
+        Assert.IsTrue(body.IndexOf("var mission = Mission.Current;", StringComparison.Ordinal) < body.IndexOf("_standAside = ReadStandsAside(", StringComparison.Ordinal));
+    }
+
+    [TestMethod]
+    public void TheShotReader_ReadsMissionCurrentOnce_SoAShotAtTheEndOfAMissionCannotMeetNull()
+    {
+        var code = Code("Main/Adapters/MarshalCombatReader.cs");
+        var shot = code.Substring(code.IndexOf("internal static void OnShot(", StringComparison.Ordinal));
+
+        Assert.AreEqual(1, Regex.Matches(shot, @"Mission\.Current").Count, "one read into a local, then the local");
+        StringAssert.Contains(shot, "var mission = Mission.Current;");
+        StringAssert.Contains(shot, "mission == null");
+        StringAssert.Contains(shot, "shooter.Team != mission.PlayerTeam");
+        StringAssert.Contains(shot, "Classify(mission.CurrentTime)");
+    }
+
+    [TestMethod]
     public void TheComponent_HoldWritesTheDrawBitOverTheCleanedMasks_AndReleaseClearsTheAttackBitsAlone()
     {
         // Native copies the stored result over the agent's flags before the callback, so a hold repeats each call, and the AI's abandon bit
@@ -664,7 +691,7 @@ public class MarshalMarkCaptureAndShotTableTests
         var reader = Code("Main/Adapters/MarshalCombatReader.cs");
         var table = Code("Main/Features/MarshalsWord/MarshalFireTable.cs");
 
-        StringAssert.Contains(reader, "if (!MarshalFireTable.IsLive) return; var formation = shooter.Formation; if (formation == null || shooter.Team != Mission.Current?.PlayerTeam) return;");
+        StringAssert.Contains(reader, "if (!MarshalFireTable.IsLive) return; var mission = Mission.Current; var formation = shooter.Formation; if (mission == null || formation == null || shooter.Team != mission.PlayerTeam) return;");
         Assert.IsFalse(Regex.IsMatch(reader + table, @"\block\b|LogInfo|\.Pass\(|\.Fail\("), "no lock and no line from the shot callback");
         StringAssert.Contains(table, "Interlocked.Increment(ref ShotsWhileHolding[company]);");
         Assert.IsFalse(Regex.IsMatch(table, @"Mission\.|GetComponent|\.Formation\b|\.Team\b|OnShot"), "the table counts plain values and reads no engine state");

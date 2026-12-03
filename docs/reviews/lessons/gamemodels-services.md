@@ -1531,3 +1531,15 @@ The wheel sweep looked at two carts a frame and threw away a look whose last one
 - **Why missed:** the share and the age were each right alone. No test ran the schedule at its own limit of carts and at a low frame rate.
 - **Prevent:** when a schedule has a share for each frame and a freshness limit, give it the share that keeps the rate (`ceil(items * elapsed / period)`, with a minimum), and test it at the item limit and at 20 frames a second.
 - **Source:** `TAOM.Tests/Features/TroopRoles/WheelsKnockdownTests.cs`; the Data flow lens of 2026-12-03.
+
+### "One place for every X" is proved by a search for the engine's write, not for the wrapper (Unsteadied, #1719, 2026-12-03)
+Every fear of TAOM was said to pass `CareerTroopHooks.ScaleFearDrain`, and a wiring test held it: each call of `CalculateMoraleChangeToCharacter` under `Main/Features` sits inside the wrapper. Two drains never ask that method. Winged Terror of The Long Defeat and the horn call of a Custom Battle write `ChangeMorale(-x)` with a fixed number, the first from `Main/Adapters`.
+- **Why missed:** the search and the test looked for the calls that the wrapper wraps, so a road without the call was invisible to both.
+- **Prevent:** before a text says "every", grep the engine member that does the effect (`ChangeMorale(-`, `.Morale =`) over all of `Main`, and name each road that stays outside.
+- **Source:** the Data flow lens of 2026-12-03.
+
+### A table that a reader guards with a version number never resets that number (Unsteadied, #1719, 2026-12-03)
+`UnsteadyTable` and `EffectStackTable` let the damage thread read a slot without a lock: read the version, read the values, read the version again. `Clear` set the versions back to 0. A reader who took version 2 for one man, slept across `Clear` and the next man's write (version 2 again), got the next man's percent for the first. No battle showed it, because the v1.5.7 client never runs a hit beside the mission's end.
+- **Why missed:** `Clear` emptied every array of the class, which reads as tidy. The concurrency test cleared the table after the reader had ended, and the reader could even start after the last write.
+- **Prevent:** a version only grows. Clear the owner and the values, keep the number. A test of a lock-free reader waits for the reader's first read and clears between the writes.
+- **Source:** `Main/Features/TroopRoles/Domain/UnsteadyTable.cs`, `RoleEffectStoreTests.UnsteadyTable_ConcurrentReadsAndWrites_NeverReturnGarbage`; the Codex review of 2026-12-03, F1 and F2.

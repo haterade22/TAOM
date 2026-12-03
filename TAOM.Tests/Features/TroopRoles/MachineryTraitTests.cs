@@ -441,6 +441,6 @@ public class MachineryTraitTests
         var rider = body.IndexOf("runtime.ProfileOf(attack.VictimRiderAgentCharacter)", System.StringComparison.Ordinal);
         var early = body.IndexOf("if (!attacker.HasAttackerTraits", System.StringComparison.Ordinal);
         Assert.IsTrue(rider > 0 && rider < early);
-        StringAssert.Contains(body.Substring(early, body.IndexOf("return damage;", early, System.StringComparison.Ordinal) - early), "mountWeak == 0f");
+        StringAssert.Contains(body.Substring(early, body.IndexOf("return ApplyUnsteadyDamage(", early, System.StringComparison.Ordinal) - early), "mountWeak == 0f");
     }
 }

@@ -29,9 +29,10 @@ internal static class MarshalCombatReader
     {
         if (!MarshalFireTable.IsLive)
             return;
+        var mission = Mission.Current;
         // Formation.Index repeats across teams, so the team is tested before the index is used.
         var formation = shooter.Formation;
-        if (formation == null || shooter.Team != Mission.Current?.PlayerTeam)
+        if (mission == null || formation == null || shooter.Team != mission.PlayerTeam)
             return;
         var company = formation.Index;
         MarshalFireTable.NoteShooter(company, shooter);
@@ -39,6 +40,6 @@ internal static class MarshalCombatReader
         if (MarshalFireTable.ModeOf(company) == FireMode.Free)
             return;
         var component = shooter.GetComponent<MarshalWordComponent>();
-        MarshalFireTable.Count(company, component?.Classify(Mission.Current!.CurrentTime) ?? ShotKind.Free);
+        MarshalFireTable.Count(company, component?.Classify(mission.CurrentTime) ?? ShotKind.Free);
     }
 }

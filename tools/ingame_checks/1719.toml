@@ -53,6 +53,17 @@ reached = ['\[Check\] id=taom\.troop-roles\.wheels result=(pass|fail|skip reason
 pass = ['\[Check\] id=taom\.troop-roles\.wheels result=pass carts=[1-9][0-9]* rolls=[1-9][0-9]* floored=[1-9][0-9]* resisted=[0-9]+( refused=[0-9]+)?$']
 absence = "not-reached"
 
+[[check]]
+id = "taom.troop-roles.charged"
+needs = "a battle in which mounted troops with the unsteady trait charge or strike enemy men on foot"
+reached = ['\[Check\] id=taom\.troop-roles\.charged result=(pass|fail)']
+pass = ['\[Check\] id=taom\.troop-roles\.charged result=pass rolls=[1-9][0-9]* won=[1-9][0-9]* shaken=[1-9][0-9]* morale=(?!0\.0 )[0-9]+\.[0-9] weaker=[1-9][0-9]*$']
+fail = ['\[Check\] id=taom\.troop-roles\.charged result=fail']
+absence = "not-reached"
+
+[[human]]
+claim = "#1719: a man on foot whom riders charge or strike from the saddle stands again and fights on, and a company that was charged breaks sooner than one that was not; the player on foot sees the Unsteadied row in his effect bar for 6 seconds after about one in four charges of shock cavalry that hurt him."
+
 [[human]]
 claim = "#1719: a chariot at speed throws down men beside its wheels, away from the cart, and nobody beside a cart that stands or is stuck; the player on foot is thrown down too. The Knockdown mark reads apart from the Stun mark on the troop page, in the tree and above a company of chariots."
 

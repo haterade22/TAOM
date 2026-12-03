@@ -39,6 +39,7 @@ public class CoopPresenceReadGateTests
         ["Main/Features/SaveSlimming/SaveSlimmingService.cs"] = "the save filter stays off wherever the Coop module is loaded: Coop gives each link between factions its own id and message (#1713)",
         ["Main/Features/EngineBugGuards/Hooks/Patch167_DeadHeroOutfit.cs"] = "a patch-time Prepare: Coop's own OnDeath prefix destroys and syncs the kits this patch would restore (#1444)",
         ["Client/Features/MapWarmup/MapWarmupService.cs"] = "the co-op mod applies its patches when a session starts, so with a co-op module active the warm-up waits for ICoopSessionProvider.IsSessionActive",
+        ["Main/Features/AgentCapacity/AgentCapacityApplyService.cs"] = "a one-shot startup decision at the first main menu: the engine capacity patch stays off wherever a co-op module is loaded (coop-interop.md, patch-application decisions)",
     };
 
     private static List<string> FilesReadingPresence()

@@ -66,6 +66,11 @@ public class TroopRoleChecksTests
         SlowVictims = 6,
         SlowRefreshes = 15,
         SlowMax = 30f,
+        ChargedRolls = 20,
+        ChargedWon = 5,
+        ChargedShaken = 4,
+        ChargedMorale = 14.5,
+        ChargedWeaker = 9,
         CareerHits = 12,
         WheelCarts = 3,
         WheelRolls = 18,
@@ -654,7 +659,7 @@ public class TroopRoleChecksTests
     }
 
     [TestMethod]
-    public void AtMissionEnd_Live_WritesEachOfTheTwentyFourLinesOnce()
+    public void AtMissionEnd_Live_WritesEachOfTheTwentySixLinesOnce()
     {
         TroopRoleChecks.AtMissionEnd(_log, Key, live: true, Busy(), i => "S" + i);
 
@@ -683,11 +688,12 @@ public class TroopRoleChecksTests
         _log.Received(1).Pass(TroopRoleChecks.CareerId, Key, "heroes=1 troops=40 hits=12");
         _log.Received(1).Pass(TroopRoleChecks.SlowId, Key, "victims=6 refreshes=15 strongest=30.0");
         _log.Received(1).Pass(TroopRoleChecks.WheelsId, Key, "carts=3 rolls=18 floored=7 resisted=11");
-        Assert.AreEqual(25, _log.ReceivedCalls().Count());
+        _log.Received(1).Pass(TroopRoleChecks.ChargedId, Key, "rolls=20 won=5 shaken=4 morale=14.5 weaker=9");
+        Assert.AreEqual(26, _log.ReceivedCalls().Count());
     }
 
     [TestMethod]
-    public void AtMissionEnd_LiveWithNothingHappening_WritesTwentyFourSkips()
+    public void AtMissionEnd_LiveWithNothingHappening_WritesTwentySixSkips()
     {
         TroopRoleChecks.AtMissionEnd(_log, Key, live: true, new TroopRoleSnapshot(), i => "S" + i);
 
@@ -716,7 +722,8 @@ public class TroopRoleChecksTests
         _log.Received(1).Skip(TroopRoleChecks.CareerId, Key, "reason=effects-off");
         _log.Received(1).Skip(TroopRoleChecks.SlowId, Key, "reason=none");
         _log.Received(1).Skip(TroopRoleChecks.WheelsId, Key, "reason=effects-off");
-        Assert.AreEqual(25, _log.ReceivedCalls().Count());
+        _log.Received(1).Skip(TroopRoleChecks.ChargedId, Key, "reason=no-rolls");
+        Assert.AreEqual(26, _log.ReceivedCalls().Count());
     }
 
     [TestMethod]

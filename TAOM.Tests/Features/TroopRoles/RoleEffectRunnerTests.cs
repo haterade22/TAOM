@@ -27,6 +27,10 @@ public class RoleEffectRunnerTests
 
         public bool AreEnemies(Agent attacker, Agent victim) => true;
 
+        public bool IsPlayer(Agent agent) => false;
+
+        public bool CanUnsteady(Agent agent) => true;
+
         public float HealthOf(Agent agent) => 100f;
 
         public void SetHealth(Agent agent, float health)

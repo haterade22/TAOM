@@ -10,8 +10,8 @@ namespace TAOM.Client.Features.MarshalsWord;
 /// <summary>
 /// The range arcs of the selected ranged companies (docs/features/range-arc.md): a dashed gold front arc at the engine's missile range, stretched
 /// downhill and shortened uphill. The session calls <see cref="Refresh"/> beside the order arrows; each company's soldiers are counted every
-/// <see cref="MissileRangeRules.CensusSeconds"/>, and its arc is laid again only when it moved, turned or changed range, at most every
-/// <see cref="MissileRangeRules.LaySeconds"/>. Main thread only.
+/// <see cref="MissileRangeRules.CensusSeconds"/> by <see cref="ReadCensus"/> in the mission tick, and its arc is laid again only when it moved,
+/// turned or changed range, at most every <see cref="MissileRangeRules.LaySeconds"/>. Main thread only.
 /// </summary>
 internal sealed class MarshalRangeArcs
 {
@@ -37,36 +37,62 @@ internal sealed class MarshalRangeArcs
         _ground = screen.GroundZ;
     }
 
-    /// <summary>Shows the arcs of the <paramref name="selected"/> companies that are ranged, at real time <paramref name="now"/>.</summary>
+    /// <summary>
+    /// Shows the arcs of the <paramref name="selected"/> companies that are ranged, at real time <paramref name="now"/>. Every ranged company gets
+    /// an equal share of <see cref="MissileRangeRules.DashBudget"/>, and its dash and gap grow so the whole arc fits that share; a company that
+    /// joins or leaves the share lays the others again.
+    /// </summary>
     internal void Refresh(float now, IReadOnlyList<int> selected)
     {
         var changed = Forget(selected);
+        var ranged = 0;
         foreach (var company in selected)
         {
-            if (!_companies.TryGetValue(company, out var arc))
-            {
-                arc = new CompanyArc();
-                _companies[company] = arc;
-            }
-
-            changed |= Update(company, arc, now);
+            var arc = ArcOf(company);
+            changed |= Count(arc);
+            if (arc.Ranged)
+                ranged++;
         }
+
+        var share = ranged > 0 ? MissileRangeRules.DashBudget / ranged : 0;
+        foreach (var company in selected)
+            changed |= Update(company, _companies[company], now, share);
 
         if (!changed && _shown)
             return;
         _dashes.Clear();
         foreach (var company in selected)
-        {
-            foreach (var dash in _companies[company].Dashes)
-            {
-                if (_dashes.Count >= MissileRangeRules.DashBudget)
-                    break;
-                _dashes.Add(dash);
-            }
-        }
+            _dashes.AddRange(_companies[company].Dashes);
 
         _screen.ShowRangeDashes(_dashes);
         _shown = true;
+    }
+
+    /// <summary>
+    /// Mission tick: counts the soldiers of each <paramref name="selected"/> company whose census is due, at real time <paramref name="now"/>.
+    /// The walk over a formation's units must not run in the screen tick, where the engine's agent tick can change the unit lists. A read that
+    /// throws is logged once, leaves that company with no arc until the next census, and never reaches the session's fault latch.
+    /// </summary>
+    internal void ReadCensus(float now, IReadOnlyList<int> selected)
+    {
+        foreach (var company in selected)
+        {
+            var arc = ArcOf(company);
+            if (arc.Counted && now < arc.CensusDue)
+                continue;
+            try
+            {
+                arc.Census = _orders.ReadRangeCensus(company);
+            }
+            catch (Exception ex)
+            {
+                arc.Census = default;
+                _outcomes.Swallowed("MarshalsWord", "RangeCensus", ex);
+            }
+
+            arc.CensusDue = now + MissileRangeRules.CensusSeconds;
+            arc.Counted = true;
+        }
     }
 
     /// <summary>Hides every arc and forgets the companies, so the next show counts and lays them afresh.</summary>
@@ -92,34 +118,49 @@ internal sealed class MarshalRangeArcs
         return _gone.Count > 0;
     }
 
-    private bool Update(int company, CompanyArc arc, float now)
+    private CompanyArc ArcOf(int company)
     {
-        if (!arc.Counted || now >= arc.CensusDue)
+        if (!_companies.TryGetValue(company, out var arc))
         {
-            arc.Census = _orders.ReadRangeCensus(company);
-            arc.CensusDue = now + MissileRangeRules.CensusSeconds;
-            arc.Counted = true;
+            arc = new CompanyArc();
+            _companies[company] = arc;
         }
 
+        return arc;
+    }
+
+    /// <summary>Judges the census the mission tick read (none yet: not ranged). True when the company stopped being ranged.</summary>
+    private bool Count(CompanyArc arc)
+    {
         var census = arc.Census;
-        if (!MissileRangeRules.IsRangedCompany(census.Units, census.Armed) || !(census.FlatRange >= MissileRangeRules.MinRangeMetres))
-        {
-            var had = arc.Laid;
-            arc.Laid = false;
-            arc.Dashes.Clear();
-            return had;
-        }
+        arc.Ranged = arc.Counted && MissileRangeRules.IsRangedCompany(census.Units, census.Armed) && census.FlatRange >= MissileRangeRules.MinRangeMetres;
+        if (arc.Ranged)
+            return false;
+        var had = arc.Laid;
+        arc.Laid = false;
+        arc.Dashes.Clear();
+        return had;
+    }
 
-        if (arc.Laid && now < arc.LayDue)
+    private bool Update(int company, CompanyArc arc, float now, int share)
+    {
+        if (!arc.Ranged)
+            return false;
+        var census = arc.Census;
+        var reshare = arc.Laid && arc.Share != share;
+        if (arc.Laid && !reshare && now < arc.LayDue)
             return false;
         var front = _orders.ReadRangeFront(company);
         var key = new ArcKey(front.Position.X, front.Position.Y, MissileRangeRules.FacingAngle(front), census.FlatRange);
-        if (arc.Laid && !MissileRangeRules.NeedsNewArc(arc.Key, key))
+        if (arc.Laid && !reshare && !MissileRangeRules.NeedsNewArc(arc.Key, key))
             return false;
 
         arc.Dashes.Clear();
-        MissileRangeRules.Dashes(MissileRangeRules.FrontArc(front, census.FlatRange, _ground), _ground, MissileRangeRules.DashBudget, arc.Dashes);
+        var line = MissileRangeRules.FrontArc(front, census.FlatRange, _ground);
+        var scale = MissileRangeRules.FitScale(line, share);
+        MissileRangeRules.Dashes(line, _ground, share, arc.Dashes, MissileRangeRules.DashMetres * scale, MissileRangeRules.GapMetres * scale);
         arc.Key = key;
+        arc.Share = share;
         arc.Laid = true;
         arc.LayDue = now + MissileRangeRules.LaySeconds;
         _lays.Pass();
@@ -158,6 +199,10 @@ internal sealed class MarshalRangeArcs
 
     private sealed class CompanyArc
     {
+        internal bool Ranged { get; set; }
+
+        internal int Share { get; set; }
+
         internal bool Counted { get; set; }
 
         internal float CensusDue { get; set; }

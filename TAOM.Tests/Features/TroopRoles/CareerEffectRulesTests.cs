@@ -148,6 +148,18 @@ public class CareerEffectRulesTests
     }
 
     [TestMethod]
+    public void Add_CarriesOwnUnsteadyOnALedRider()
+    {
+        var unsteady = new UnsteadyTrait(0.25f, 5f, 25f, 10f, 6f);
+        var share = new TroopTraits { Sunder = new StackTrait(1f, 5f, 8f) };
+
+        var sum = CareerEffectRules.Add(new TroopTraits { Unsteady = unsteady }, share);
+
+        Assert.AreSame(unsteady, sum.Unsteady);
+        Assert.AreSame(share.Sunder, sum.Sunder);
+    }
+
+    [TestMethod]
     public void Add_CarriesEveryStackEffectOfTheTraits()
     {
         var names = typeof(TroopTraits).GetProperties().Where(p => p.PropertyType == typeof(StackTrait)).Select(p => p.Name).ToList();

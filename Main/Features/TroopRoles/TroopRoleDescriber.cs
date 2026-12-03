@@ -542,6 +542,10 @@ public class TroopRoleDescriber
         if (traits.Wheels != null && Whole(traits.Wheels.Chance * 100f) > 0)
             marks.Add(new KeyValuePair<EffectMark, TextObject>(EffectMark.Knockdown, new TextObject("{=taom_troop_trait_wheels}Knockdown: wheels at speed have a {CHANCE}% chance to floor a man beside the cart")
                 .SetTextVariable("CHANCE", Whole(traits.Wheels.Chance * 100f))));
+        if (traits.Unsteady != null)
+            marks.Add(new KeyValuePair<EffectMark, TextObject>(EffectMark.Unsteady, new TextObject("{=taom_troop_trait_unsteady}Unsteadies: {CHANCE}% of his charges and blows from the saddle shake a man on foot. He loses up to {MORALE} morale, and for {SECONDS} s he fears {FEAR}% more and his melee blows are {MELEE}% weaker")
+                .SetTextVariable("CHANCE", Decimal(traits.Unsteady.Chance * 100f)).SetTextVariable("MORALE", Decimal(traits.Unsteady.Morale)).SetTextVariable("SECONDS", Whole(traits.Unsteady.Seconds))
+                .SetTextVariable("FEAR", Decimal(traits.Unsteady.FearPercent)).SetTextVariable("MELEE", Decimal(traits.Unsteady.MeleePercent))));
     }
 
     private static string Decimal(float value) => Math.Min(MaxShown, value).ToString("0.##", CultureInfo.InvariantCulture);
@@ -590,7 +594,7 @@ public class TroopRoleDescriber
 
     /// <summary>
     /// One line for each of the five resistances of #1652 slice 4 that the unconditional profile has: the first four raise or lower a resistance by a percent, and fear
-    /// changes how much he takes of the dread aura's drain, of the drain of suppress and demoralize and of the loss when the general falls, which the service holds to 0 to 2, so a fear resistance beyond 100 is shown as the 100 it comes to.
+    /// changes how much he takes of every fear that passes <c>CareerTroopHooks.ScaleFearDrain</c> (#1719) and of the loss when the general falls, which the service holds to 0 to 2, so a fear resistance beyond 100 is shown as the 100 it comes to.
     /// </summary>
     private static void AddShockResist(List<TextObject> lines, ShockResistTrait? shock)
     {

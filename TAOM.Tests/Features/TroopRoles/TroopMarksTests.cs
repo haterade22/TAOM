@@ -64,6 +64,7 @@ public class TroopMarksTests
         Bleed = Row, Puncture = Row, Sunder = Row, Suppress = Row, Demoralize = Row, Slow = Row,
         Stun = new StunRow { Chance = 0.05f, WeaponClasses = new List<string> { "Mace" } },
         Poison = new PoisonRow { DamagePerSecond = 1.5f, Seconds = 8f },
+        Unsteady = new UnsteadyRow { Chance = 0.2f, Morale = 5f, FearPercent = 25f, MeleePercent = 10f, Seconds = 6f },
         Wheels = new WheelsRow { Chance = 0.4f, MinSpeed = 5f, Near = 0.7f, Far = 1.6f, Length = 0.9f, Damage = 3f, CooldownSeconds = 3f },
     };
 
@@ -91,7 +92,7 @@ public class TroopMarksTests
     [TestMethod]
     public void AMarkThatNeedsAWeapon_IsNotShownWithoutIt()
     {
-        CollectionAssert.AreEqual(new[] { EffectMark.Bleed, EffectMark.Puncture, EffectMark.Sunder, EffectMark.Stun, EffectMark.Slow, EffectMark.Demoralize, EffectMark.Knockdown }, Marks(All(), Mace), "poison and suppressing fire need a missile");
+        CollectionAssert.AreEqual(new[] { EffectMark.Bleed, EffectMark.Puncture, EffectMark.Sunder, EffectMark.Stun, EffectMark.Slow, EffectMark.Demoralize, EffectMark.Knockdown, EffectMark.Unsteady }, Marks(All(), Mace), "poison and suppressing fire need a missile");
         CollectionAssert.DoesNotContain(Marks(All(), Bow), EffectMark.Stun, "the stun needs a mace");
     }
 

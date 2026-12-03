@@ -100,7 +100,7 @@ per segment or an image per fill level. The native AgentStatus prefab must keep 
   `MissionAgentStatusVM` (the native movie is kept, only the hold is taken) and released after it
   closes. They are not part of a chrome group. The stone is an `ld_` image, resident
   for the process once any group loads, so the HUD loads no second copy.
-- **Effect bar:** when a lasting role effect (bleed, poison, dented armour or a slowed mount) acts on
+- **Effect bar:** when a lasting role effect (bleed, poison, dented armour, a slowed mount or Unsteadied) acts on
   the player, `BattleHudEffectBarPrefab` shows one row for each active effect in a vertical stack
   above the circular HUD at the bottom right, inside the same `AgentStatus` container so it hides and
   slides with the combat HUD. Each row shows the effect's icon (`FactionImageWidget`), its name in
@@ -120,7 +120,7 @@ so the plate has the same reach as the name. It stands under the same three cond
 without a player and for a mount (the engine names the player's own mount or a mount without a rider, never the rider). Where no effect acts (a town, the arena, a tournament)
 the plate names the role and shows no mark. The name's block
 keeps an empty row for an action ("Talk"); the plate stands in that row, and below it when the row has text, as in a town. The mixin
-compares the engine's target with the last one by reference each frame and builds only for another one. The nine marks are widgets
+compares the engine's target with the last one by reference each frame and builds only for another one. The ten marks are widgets
 with a fixed picture that are shown or hidden, and `TaomTroopRoleWidget` holds the 24 role pictures from the start of the HUD to its
 end, so a new target reads no disk. The plate adds 4 draws for a troop with no marks and 8 at most: ground, frame, role, words, and one
 for each mark. Tests: `CrosshairRoleLineTests`, `CrosshairRolePrefabTests`. **Owed:** the look in the game (size, place under the name,

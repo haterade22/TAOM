@@ -108,7 +108,7 @@ public class BattleHudEffectBarMarkupTests
     }
 
     [TestMethod]
-    public void Prefab_Icons_UseFactionImageWidgetAndTheFourApprovedFileNames()
+    public void Prefab_Icons_UseFactionImageWidgetAndTheApprovedFileNames()
     {
         var icons = Markup().SelectNodes("descendant::FactionImageWidget")!.OfType<XmlElement>().ToList();
         Assert.AreEqual(1, icons.Count);
@@ -116,7 +116,7 @@ public class BattleHudEffectBarMarkupTests
         Assert.AreEqual("50", icons[0].GetAttribute("SuggestedWidth"));
         Assert.AreEqual("50", icons[0].GetAttribute("SuggestedHeight"));
 
-        var expected = new[] { "effect_bleed", "effect_poison", "effect_sunder", "effect_slow" };
+        var expected = new[] { "effect_bleed", "effect_poison", "effect_sunder", "effect_slow", "effect_unsteady" };
         var actual = Enum.GetValues(typeof(HeldEffectKind)).Cast<HeldEffectKind>()
             .Select(EffectBarModel.ImageIdOf)
             .ToArray();
@@ -163,7 +163,7 @@ public class BattleHudEffectBarMarkupTests
                 declared[match.Groups[1].Value] = match.Groups[2].Value;
         }
 
-        Assert.AreEqual(12, declared.Count, "4 names, 3 strength formats, 1 seconds format, 4 messages");
+        Assert.AreEqual(15, declared.Count, "5 names, 4 strength formats, 1 seconds format, 5 messages");
 
         var doc = XDocument.Load(RepoPaths.RepoPath("Main", "_Module", "ModuleData", "taom_module_strings.xml"));
         var rows = doc.Descendants("string")

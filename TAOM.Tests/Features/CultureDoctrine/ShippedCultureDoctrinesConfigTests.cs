@@ -247,4 +247,32 @@ public class ShippedCultureDoctrinesConfigTests
         Assert.AreEqual(HorseStandTunables.Default.OutnumberedRatio, t.OutnumberedRatio);
         Assert.AreEqual(HorseStandTunables.Default.PolearmFavor, t.PolearmFavor);
     }
+
+    [TestMethod]
+    public void LeaderlessOrcAndDunlandBandits_RegisterNoTacticThatWaits()
+    {
+        var catalog = _sut.GetCatalog();
+        var waits = new[] { DoctrineTactic.DefensiveEngagement, DoctrineTactic.DefensiveLine, DoctrineTactic.HoldChokePoint, DoctrineTactic.DefensiveRing, DoctrineTactic.CoordinatedRetreat };
+        foreach (var bandit in new[] { "gundabad_raiders", "feral_orcs", "dunland_raiders" })
+        foreach (var side in new[] { DoctrineSide.Attacker, DoctrineSide.Defender })
+        {
+            var roster = TacticRoster.Build(catalog.Resolve(bandit), 0, side);
+            Assert.IsFalse(roster.Any(r => waits.Contains(r.Tactic)), bandit + " " + side + " with no leader has no tactic that waits");
+        }
+    }
+
+    [DataTestMethod]
+    [DataRow("gundabad_raiders", DoctrineTactic.DefensiveEngagement, DoctrineSide.Defender, 20)]
+    [DataRow("feral_orcs", DoctrineTactic.DefensiveEngagement, DoctrineSide.Defender, 20)]
+    [DataRow("dunland_raiders", DoctrineTactic.DefensiveEngagement, DoctrineSide.Defender, 20)]
+    [DataRow("dunland_raiders", DoctrineTactic.HoldChokePoint, DoctrineSide.Defender, 50)]
+    [DataRow("dunland_raiders", DoctrineTactic.CoordinatedRetreat, DoctrineSide.Attacker, 50)]
+    public void LedOrcAndDunlandBandits_GetEachWaitingTactic_AtTheBaseGamesOwnTacticsSkill(string bandit, DoctrineTactic tactic, DoctrineSide side, int skill)
+    {
+        var doctrine = _sut.GetCatalog().Resolve(bandit);
+
+        Assert.IsFalse(TacticRoster.Build(doctrine, skill - 1, side).Any(r => r.Tactic == tactic));
+        Assert.IsTrue(TacticRoster.Build(doctrine, skill, side).Any(r => r.Tactic == tactic));
+    }
+
 }

@@ -680,7 +680,7 @@ modelled, and a horse charge is taken as blunt. A shield that blocks no missile 
 is taken to block them, and a missile's launch speed (the 500 cap before the drag) is not read.
 Every missile troop opens at `ENGAGE_RANGE_M`, so a marksman's range percent (the longbowman's, #1680),
 which moves the game's AI range and leaves the shot as it was, shows nowhere in a duel. The stun of a mace
-(#1690) changes no number, a wound that the missiles left is not paid on after the shooter takes a blade that leaves none (3 to 6 health at most for a crossbowman), and a bleed, a puncture or a dent counts only inside the one duel: the health a man loses
+(#1690), the wheels of a chariot and Unsteadied (#1719) change no number, a wound that the missiles left is not paid on after the shooter takes a blade that leaves none (3 to 6 health at most for a crossbowman), and a bleed, a puncture or a dent counts only inside the one duel: the health a man loses
 after his enemy turns away, and the blows of other men on a dented man, are not counted. The scores (melee
 damage a second, the charge, the blows to die) price one blow on a fresh man, so they hold neither.
 No balance run of the calculator or the simulator has been made yet for #1719 (owed).

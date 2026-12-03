@@ -827,13 +827,14 @@ Record each pending feature's module, source file, exact keys and English text, 
 | Key | English source | Context |
 | --- | --- | --- |
 | `taom_troop_roles_mcm_effects` | Enable Role Effects | Mod options switch label, in the group Troop Roles |
-| `taom_troop_roles_mcm_effects_hint` | Some troops leave an effect on the men they hit. Berserkers make them bleed, the points of spears, pikes, crossbow bolts and marksmen's arrows puncture them, and shock infantry and crossbowmen dent their armour for every attacker. Archers and crossbowmen drain the morale of the men they shoot, but not of men with shields in a shield wall, and orcs, goblins and Uruks drain it with their melee blows. Spearmen, pikemen and skirmishers slow the mount of a rider they hit. Each hit adds to the effect up to a limit, and it ends a few seconds after the last hit. A shock infantryman with a mace can also knock a man down. So can the wheels of a chariot at speed, and you are no exception on foot. Your career adds an effect to your own hits and a smaller one to those of your party's soldiers. Enemies do the same to you: you bleed, your armour is dented and your mount is slowed, and your screen shows each effect while it lasts. Only your morale is safe. Poisoned arrows belong to the troop roles and act with this option off too. Takes effect in the next battle. | The hint of that switch |
+| `taom_troop_roles_mcm_effects_hint` | Some troops leave an effect on the men they hit. Berserkers make them bleed, the points of spears, pikes, crossbow bolts and marksmen's arrows puncture them, and shock infantry and crossbowmen dent their armour for every attacker. Archers and crossbowmen drain the morale of the men they shoot, but not of men with shields in a shield wall, and orcs, goblins and Uruks drain it with their melee blows. Spearmen, pikemen and skirmishers slow the mount of a rider they hit. Each hit adds to the effect up to a limit, and it ends a few seconds after the last hit. Riders can unsteady a man on foot when they charge him or strike him from the saddle: for a few seconds he fears more and hits weaker. A shock infantryman with a mace can also knock a man down. So can the wheels of a chariot at speed, and you are no exception on foot. Your career adds an effect to your own hits and a smaller one to those of your party's soldiers. Enemies do the same to you: you bleed, your armour is dented, your mount is slowed and a charge leaves you unsteadied, and your screen shows each effect while it lasts. Only your morale is safe. Poisoned arrows belong to the troop roles and act with this option off too. Takes effect in the next battle. | The hint of that switch |
 | `taom_troop_trait_bleed` | Bleeding wounds: each melee hit costs the man {STEP} health a second for {SECONDS} s, and more hits raise it to {CAP} a second | A trait line under "Role" on a troop's encyclopedia page, for Berserkers. `{STEP}` and `{CAP}` are health a second, `{SECONDS}` is a time |
 | `taom_troop_trait_sunder` | Dents armour: each melee or missile hit takes {STEP}% of the man's armour for {SECONDS} s, and more hits raise it to {CAP}%. Every attacker gains by it | A trait line as above, for Shock Infantry. `{STEP}` and `{CAP}` are percents of the armour |
 | `taom_troop_trait_stun` | Stun: a {PERCENT}% chance that a hard hit with a mace or a hammer knocks a man down | A trait line as above, for Shock Infantry |
 | `taom_troop_trait_suppress` | Suppressing fire: each missile that hits a man or his shield costs him up to {STEP} morale a second for {SECONDS} s, and more hits raise it to {CAP} a second. Seasoned men lose less. A shield wall shuts it out | A trait line as above, for the archer roles. `{STEP}` and `{CAP}` are morale a second; "seasoned" means men of a high tier |
 | `taom_troop_trait_puncture` | Puncture: each wound by a point, a thrust, an arrow or a bolt, costs the man {STEP} health a second for {SECONDS} s, and more raise it to {CAP} a second | A trait line as above, for spears, pikes and crossbows (2026-12-03, [#1719](https://github.com/haterade22/TAOM/issues/1719)). "Punctures" is a deep thrust that bleeds a little |
 | `taom_troop_trait_wheels` | Knockdown: wheels at speed have a {CHANCE}% chance to floor a man beside the cart | A trait line as above, for chariots (#1719). Knockdown is the effect's name on every screen, as Stun and Puncture are. |
+| `taom_troop_trait_unsteady` | Unsteadies: {CHANCE}% of his charges and blows from the saddle shake a man on foot. He loses up to {MORALE} morale, and for {SECONDS} s he fears {FEAR}% more and his melee blows are {MELEE}% weaker | A trait line of the riders (#1719). Unsteadied is the effect's name on every screen. |
 | `taom_troop_trait_demoralize` | Demoralises: each melee hit costs the man up to {STEP} morale a second for {SECONDS} s, and more hits raise it to {CAP} a second. Seasoned men lose less | A trait line as above, for orcs, goblins and Uruks |
 | `taom_troop_trait_slow` | Slows mounts: each hit that wounds a rider or his mount takes {STEP}% of the mount's speed for {SECONDS} s, up to {CAP}% in all. It shows when riders pass through or ride away | A trait line as above, for spearmen, pikemen and skirmishers. 'Mount' is any animal that a man rides: a horse, a camel, a warg, a spider, a ram or an elk. The last sentence says where a player sees it: not in a closed formation of riders |
 | `taom_troop_trait_shield_wall` | Shield wall: {PERCENT}% less damage from missiles while his formation is in the shield wall | A trait line as above, for Shieldbearers: it holds while the order Shield Wall stands. `{PERCENT}` is the share of a missile's damage that he does not take |
@@ -843,14 +844,17 @@ Record each pending feature's module, source file, exact keys and English text, 
 | `taom_effect_bar_name_poison` | Poisoned | The name of an effect on the player, in the effect bar of a battle. At most about 16 letters fit |
 | `taom_effect_bar_name_sunder` | Armour dented | The name of an effect on the player, in the effect bar of a battle. At most about 16 letters fit |
 | `taom_effect_bar_name_slow` | Mount slowed | The name of an effect on the player, in the effect bar of a battle. At most about 16 letters fit |
+| `taom_effect_bar_name_unsteady` | Unsteadied | A row of the player's effect bar as the four beside it (#1719). The same word as in the trait line of the riders. At most about 16 letters fit. |
 | `taom_effect_bar_strength_dps` | {VALUE} health a second | The second line of a row in the effect bar, small. `{VALUE}` is a number |
 | `taom_effect_bar_strength_sunder` | {VALUE}% less armour | The second line of a row in the effect bar, small. `{VALUE}` is a number |
 | `taom_effect_bar_strength_slow` | {VALUE}% slower | The second line of a row in the effect bar, small. `{VALUE}` is a number |
+| `taom_effect_bar_strength_unsteady` | {VALUE}% weaker blows | How much weaker the player's own melee blows are. {VALUE} is a whole percent. |
 | `taom_effect_bar_seconds` | {SECONDS} s | The time left of an effect in the effect bar. `{SECONDS}` is a whole number, `s` is seconds |
 | `taom_effect_bar_msg_bleed` | You are bleeding | One line in the message log when the effect starts |
 | `taom_effect_bar_msg_poison` | You are poisoned | One line in the message log when the effect starts |
 | `taom_effect_bar_msg_sunder` | Your armour is dented | One line in the message log when the effect starts |
 | `taom_effect_bar_msg_slow` | Your mount is slowed | One line in the message log when the effect starts |
+| `taom_effect_bar_msg_unsteady` | You are unsteadied | The message when that row starts, as its four neighbours. |
 
 ## Garrisons: rank, quarters, levy and the seven garrison traits (#1688)
 
@@ -954,3 +958,21 @@ Record each pending feature's module, source file, exact keys and English text, 
 | --- | --- | --- |
 | `taom_mcm_crash_MotionMatrixFix` | Dynamic Shadow Motion Fix | MCM setting name, CrashReport page, group Master |
 | `taom_mcm_crash_MotionMatrixFix_hint` | With dynamic shadows on (Shadow Type Static and Dynamic), soldiers can smear for a moment when they come back into the picture after leaving it: a shadow drawn while a soldier is outside the picture makes the engine trust an old position for one frame. When on, TAOM rewrites 39 bytes of the engine at launch so that only a view that also stores the position marks a soldier as drawn. It writes only where the exact engine bytes are found exactly once, and nothing where that code differs or another module already changed it. Takes effect at the next launch. Default OFF. | MCM hint for Dynamic Shadow Motion Fix |
+
+## Host Size Limit (#1641)
+
+- Status: pending project-lead translation pass.
+- Source: [PR #1641](https://github.com/haterade22/TAOM/pull/1641).
+- Module: TAOM.
+- English source: `Main/_Module/ModuleData/taom_module_strings.xml`.
+- Target languages: BR, CNs, CNt, DE, FR, IT, JP, KO, PL, RU, SP, TR. The rows exist as English placeholders.
+
+| Key | English source | Context |
+| --- | --- | --- |
+| `taom_mcm_group_battle_size` | Battle Size | Mod Options group heading |
+| `taom_mcm_NativeAgentCapacity` | Host Size Limit | Setting name in that group |
+| `taom_mcm_NativeAgentCapacity_hint` | The most people the game engine can hold in one battle. The game's own limit is 2,040. A higher value makes TAOM change that limit in the engine when the game starts, in single player only; it stays at 2,040 in multiplayer and when a co-op mod is enabled. On its own it adds no troops: the battle size option and reinforcements decide how many fight. Each battle needs more memory for the limit alone: about 17 MB more at 4,080, 34 MB at 6,120, 51 MB at 8,160, 85 MB at 12,240, 119 MB at 16,320 and 153 MB at 20,400, and every soldier in the battle needs more. A battle with many thousands of soldiers also needs much more processor time: it can run slowly or stutter, even on a fast computer. Keep the Skeleton Buffer Guard option on: without it, a few thousand soldiers in view can freeze the battle. If the game was updated and TAOM has no data for the new engine, the limit stays at 2,040 and the TAOM log says why. Takes effect at the next launch. Default Off. | Setting tooltip; keep the numbers |
+| `taom_agentcap_breaker_title` | Host Size Limit | Title of the notice after a launch that did not finish the change |
+| `taom_agentcap_breaker_text` | The change to the game engine did not finish last time, so Host Size Limit is off for this launch. The next launch tries again. Set it to Off in the TAOM settings to stop the tries. | Text of that notice; name the setting as translated above |
+| `taom_agentcap_exit_title` | TAOM | Title of the box shown before the game closes |
+| `taom_agentcap_exit_text` | TAOM could not finish a change to the game engine. The game must close now. Start it again; if this repeats, set Host Size Limit to Off and send the TAOM log. | Text of that box; name the setting as translated above |

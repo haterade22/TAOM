@@ -19,6 +19,12 @@ namespace TAOM.Tests.Features.CareerSystem;
 [TestClass]
 public class CareerTroopHooksTests
 {
+    [TestInitialize]
+    public void ClearVictimHook() => CareerTroopHooks.VictimFearFactor = null;
+
+    [TestCleanup]
+    public void RestoreVictimHook() => CareerTroopHooks.VictimFearFactor = null;
+
     // ── fail open ──
 
     [TestMethod]
@@ -154,5 +160,87 @@ public class CareerTroopHooksTests
 
         Assert.IsFalse(CareerTroopHooks.ApplyCrushHold(stats, "lord", TroopClassMask.Infantry, false, () => 0f));
         stats.DidNotReceiveWithAnyArgs().HoldsAgainstCrush(default, default, default!);
+    }
+
+    // ── victim fear factor seam ──
+
+    [TestMethod]
+    public void VictimFearFactor_Unset_LeavesTheDrainUnchanged()
+    {
+        CareerTroopHooks.VictimFearFactor = null;
+
+        Assert.AreEqual(12f, CareerTroopHooks.ApplyVictimFearFactor(null, null!, 12f), 0.0001f);
+    }
+
+    [DataTestMethod]
+    [DataRow(0f, 0f)]
+    [DataRow(0.5f, 6f)]
+    [DataRow(1f, 12f)]
+    [DataRow(2f, 24f)]
+    [DataRow(3f, 36f)]
+    [DataRow(4f, 48f)]
+    public void VictimFearFactor_InZeroToFour_MultipliesTheDrain(float factor, float expected)
+    {
+        CareerTroopHooks.VictimFearFactor = _ => factor;
+
+        Assert.AreEqual(expected, CareerTroopHooks.ApplyVictimFearFactor(null, null!, 12f), 0.0001f);
+    }
+
+    [DataTestMethod]
+    [DataRow(float.NaN)]
+    [DataRow(-0.1f)]
+    [DataRow(4.01f)]
+    [DataRow(float.PositiveInfinity)]
+    [DataRow(float.NegativeInfinity)]
+    public void VictimFearFactor_OutOfRangeOrNotANumber_LeavesTheDrainUnchanged(float bad)
+    {
+        CareerTroopHooks.VictimFearFactor = _ => bad;
+
+        Assert.AreEqual(12f, CareerTroopHooks.ApplyVictimFearFactor(null, null!, 12f), 0.0001f);
+    }
+
+    [TestMethod]
+    public void VictimFearFactor_ThrowsWithStats_LeavesTheDrainUnchanged_AndReportsFault()
+    {
+        var stats = Substitute.For<ICareerAgentStatService>();
+        var boom = new InvalidOperationException("bad factor");
+        CareerTroopHooks.VictimFearFactor = _ => throw boom;
+
+        Assert.AreEqual(12f, CareerTroopHooks.ApplyVictimFearFactor(stats, null!, 12f), 0.0001f);
+        stats.Received(1).ReportHookFault(nameof(CareerTroopHooks.VictimFearFactor), boom);
+    }
+
+    [TestMethod]
+    public void VictimFearFactor_ThrowsWithoutStats_StaysInside_AndLeavesTheDrainUnchanged()
+    {
+        CareerTroopHooks.VictimFearFactor = _ => throw new InvalidOperationException("no service");
+
+        Assert.AreEqual(12f, CareerTroopHooks.ApplyVictimFearFactor(null, null!, 12f), 0.0001f);
+    }
+
+    [TestMethod]
+    public void VictimFearFactor_MultipliesAfterTheLeadersShare_AndAlsoWhenTheLeaderGivesNone()
+    {
+        var stats = Substitute.For<ICareerAgentStatService>();
+        stats.ScaleTroopFear("lord", TroopClassMask.Infantry, 12f).Returns(6f);
+        CareerTroopHooks.VictimFearFactor = _ => 1.25f;
+
+        var afterLeader = CareerTroopHooks.ApplyVictimFearFactor(stats, null!, CareerTroopHooks.ScaleFearDrain(stats, "lord", TroopClassMask.Infantry, 12f));
+        var withoutLeader = CareerTroopHooks.ApplyVictimFearFactor(stats, null!, CareerTroopHooks.ScaleFearDrain(stats, null, TroopClassMask.Infantry, 12f));
+        var withoutStats = CareerTroopHooks.ApplyVictimFearFactor(null, null!, CareerTroopHooks.ScaleFearDrain(null, "lord", TroopClassMask.Infantry, 12f));
+
+        Assert.AreEqual(7.5f, afterLeader, 0.0001f);
+        Assert.AreEqual(15f, withoutLeader, 0.0001f);
+        Assert.AreEqual(15f, withoutStats, 0.0001f);
+    }
+
+    [TestMethod]
+    public void ScaleFearDrain_NullVictim_DoesNotCallVictimFearFactor()
+    {
+        var called = 0;
+        CareerTroopHooks.VictimFearFactor = _ => { called++; return 2f; };
+
+        Assert.AreEqual(12f, CareerTroopHooks.ScaleFearDrain(null, null, 12f), 0.0001f);
+        Assert.AreEqual(0, called);
     }
 }

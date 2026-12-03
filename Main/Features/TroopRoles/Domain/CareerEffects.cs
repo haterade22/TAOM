@@ -74,6 +74,7 @@ public static class CareerEffectRules
                 Suppress = Sum(own.Suppress, share.Suppress, EffectLimits.MoraleStepMax, EffectLimits.MoraleCapMax),
                 Demoralize = Sum(own.Demoralize, share.Demoralize, EffectLimits.MoraleStepMax, EffectLimits.MoraleCapMax),
                 Slow = Sum(own.Slow, share.Slow, EffectLimits.SlowStepMax, EffectLimits.SlowCapMax),
+                Unsteady = own.Unsteady,
             };
 
     private static StackTrait? Sum(StackTrait? own, StackTrait? share, float stepMax, float capMax)

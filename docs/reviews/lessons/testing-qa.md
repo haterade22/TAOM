@@ -3024,3 +3024,15 @@ The story attack (#1409) made the player's team the wave, with the rule that the
 **Prevent:** for each lever, write down the result that it has to move, and fail the gate when that result is too early and when it is too late (`STRONG_CAMPS`, `check_walls`). Ask each older question again with the new lever off (`food_end_day`). Choose the statistic for the question: a median for "how does the map feel", the slowest case for "does anything outlast this limit" (`slowest_day`).
 
 **Source:** [rca-siege-storm-2026-12-03.md](../rca-siege-storm-2026-12-03.md) F1, F4 and F5.
+
+### A shared budget is tested per consumer, not as a total (range arcs, 2026-11-30)
+`MarshalRangeArcs` handed the full 640 dashes to every selected company and cut the sum, so with two 882 m bows the second arc lost its end and a third got none. `Refresh_ManyCompanies_ShareTheDashBudget` passed throughout, because it asserted only that the total equalled 640. Each company now gets `640 / ranged` and `MissileRangeRules.FitScale` widens its dash and gap until the whole arc fits that share.
+- **Why missed:** the test used one range (400 m) at which the total filled the budget, and it counted dashes, never whose dashes they were.
+- **Prevent:** a test of a shared cap checks every consumer's result (here: each arc reaches both ends) at a size that overflows the cap, with one consumer, a few and the most the game allows, and a consumer that joins or leaves. `MarshalRangeArcsTests.Refresh_EveryRangedCompany_GetsItsWholeArc_WithinItsShareOfTheBudget` does this for 1, 2, 4 and 8 companies at 500 m and 882 m.
+- **Source:** Marshal's Word review, item 4-8, 2026-11-30.
+
+### A hysteresis rule needs the switch, not only the stay (stances, 2026-11-30)
+Ride to Ruin and Keep Watch kept a target that had gone out of reach as long as any other enemy was near (Ride to Ruin) or sent the company back to its point (Keep Watch), so the charge still named the far company. The stay was pinned by `March_TargetFarButAnotherInReach_StaysEngagedWithNoTimer`, which checked the state and the timer but not the target.
+- **Why missed:** the test asserted that nothing changed, so it passed with the wrong target in place.
+- **Prevent:** a test of "keeps X" names X in its assertion, and a rule that picks between two candidates is tested for the switch, for the case that must not switch (the old target still inside the margin) and for a run of passes with two candidates near the edge that shows no flipping. `MarshalStanceRulesTests` has all three for both stances.
+- **Source:** Marshal's Word review, item 4-12, 2026-11-30.

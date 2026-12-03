@@ -12,6 +12,7 @@ import sys
 import tempfile
 import time
 import tomllib
+import types
 import unittest
 from pathlib import Path
 
@@ -116,7 +117,7 @@ class FakeMachine(rr.Machine):
             return True
         return False
 
-    def command(self, args, cwd, timeout):
+    def command(self, args, cwd, timeout, **how):
         if args[0] == "git":
             if "push" in args and self.failing("push"):
                 return 1, "network down"
@@ -462,7 +463,7 @@ class RunTests(RefreshCase):
     def test_a_file_that_a_gate_leaves_behind_is_not_the_editors_work(self):
         plain = self.machine.command
 
-        def command(args, cwd, timeout):
+        def command(args, cwd, timeout, **how):
             if args[0] == "gate-tests":
                 (Path(cwd) / "cache").mkdir(exist_ok=True)
                 (Path(cwd) / "cache/left.bin").write_bytes(b"x")
@@ -482,6 +483,30 @@ class RunTests(RefreshCase):
     def test_a_gate_that_exits_0_without_its_proof_is_red(self):
         self.machine.gates = [GREEN, (0, "0 tests"), (0, "0 tests")]
         self.assertIn("gates still fail", self.call("run")[1])
+
+    def test_a_gate_sees_the_proof_that_a_test_runner_prints_on_stderr(self):
+        gate = {"name": "t", "run": [sys.executable, "-c", "import sys; sys.stderr.write('Ran 12345 tests')"], "must_hold": r"(?m)^Ran \d{5,} tests"}
+        run = types.SimpleNamespace(machine=rr.Machine(), tree=self.repo, cfg={"gate": [gate]})
+        self.assertEqual(rr.Run.red_gates(run), [])
+
+    def test_the_replay_judges_the_text_that_the_critic_had_corrected(self):
+        def edit(machine, name, prompt, cwd):
+            good_edit(machine, name, prompt, cwd)
+            if name == "prompt_repair_critic":
+                (Path(re.search(r"DRAFT (\S+)", prompt).group(1)) / "_claude/review/lenses/5-flow.md").write_text("Only style.\n", encoding="utf-8")
+        self.machine.edit = edit
+        self.machine.outside_answer = "FINDINGS: 1\nLOW"
+        self.machine.replay_answer = lambda lens: "nothing" if "Only style" in lens else "src/wave.py: lost"
+        rc, out = self.call("run")
+        self.assertEqual((rc, "miss a known defect that the old ones find: lost-wave" in out), (1, True), out)
+
+    def test_a_changed_lens_without_a_case_is_named_beside_one_that_has_a_case(self):
+        def edit(machine, name, prompt, cwd):
+            good_edit(machine, name, prompt, cwd)
+            (Path(re.search(r"DRAFT (\S+)", prompt).group(1)) / "_claude/review/lenses/6-new.md").write_text("Find more.\n", encoding="utf-8")
+        self.machine.edit = edit
+        self.assertEqual(self.call("run")[0], 0)
+        self.assertIn("replay: no case covers 6-new.md, so its new text is unproved", self.notes())
 
     def test_a_known_defect_that_the_new_text_misses_stops_the_run(self):
         self.machine.replay_answer = lambda lens: "nothing" if "New check" in lens else "src/wave.py: lost"
@@ -624,7 +649,7 @@ class FailurePathTests(RefreshCase):
     def test_m2_a_file_that_a_gate_rewrote_is_caught_before_the_commit(self):
         plain = self.machine.command
 
-        def command(args, cwd, timeout):
+        def command(args, cwd, timeout, **how):
             if args[0] == "gate-tests":
                 (Path(cwd) / "src/wave.py").write_text("changed\n", encoding="utf-8")
             return plain(args, cwd, timeout)
@@ -784,7 +809,7 @@ class FailurePathTests(RefreshCase):
     def test_f7_the_commit_checks_run_in_the_main_checkout(self):
         seen, plain = [], self.machine.command
 
-        def command(args, cwd, timeout):
+        def command(args, cwd, timeout, **how):
             if args[0] == "check-text":
                 seen.append(Path(cwd).resolve())
             return plain(args, cwd, timeout)
@@ -1074,8 +1099,10 @@ class ShippedKitTests(unittest.TestCase):
             with self.subTest(case=path.name):
                 case = tomllib.loads(path.read_text(encoding="utf-8"))
                 self.assertTrue((ROOT / self.cfg["review.lens_dir"] / case["lens"]).exists())
-                for pattern in case["expect"]:
-                    re.compile(pattern)
+                for sample in case.get("samples", [""]):
+                    for pattern in case["expect"]:
+                        hit = re.search(pattern, sample, re.IGNORECASE | re.DOTALL)
+                        self.assertTrue(hit or not sample, f"{pattern} does not see the finding in: {sample}")
                 have = subprocess.run(["git", "cat-file", "-e", case["commit"] + "^{commit}"], cwd=ROOT, capture_output=True)
                 if have.returncode:
                     self.skipTest("a shallow clone does not hold the commit " + case["commit"])

@@ -116,6 +116,33 @@ teardown.
   lock it takes.
 - **Source:** [rca-dinen-startup-proxy-2026-11-27.md](../rca-dinen-startup-proxy-2026-11-27.md) findings 1 and 2.
 
+### The engine's Watchdog is a native debugger on every normal launch: never refuse on `IsDebuggerPresent` (#1641, 2026-12-03)
+
+The engine starts `Watchdog.exe` before the main menu, and it attaches with `DebugActiveProcess`. Its log
+(`C:\ProgramData\Mount and Blade II Bannerlord\logs\watchdog_log_<pid>.txt`) shows the debug events of the game.
+
+**Why missed:** The check was a precaution added in a review fix, and nobody started the game after it. The fact stood in
+`build-tooling-workflow.md`, under crash dumps. The window code has no unit test, so only a launch could show the refusal.
+
+**Prevent:** Ask `Debugger.IsAttached` for a managed debugger, and let the byte check find a native breakpoint. After a
+change to code that only a launch reaches, name the launch as owed, or make it.
+
+**Source:** [RCA](../rca-native-agent-capacity-2026-12-03.md) finding 1;
+`AgentCapacityAdapterTests.Writer_NeverAsksForANativeDebugger_TheEnginesWatchdogIsOneOnEveryNormalLaunch`.
+
+### A raised engine limit breaks each managed table keyed by that index, not only the readers of the limit (#1641, 2026-12-03)
+
+Troop Roles kept auras, effects and poison in tables of 2,048 slots, the size of the 11-bit agent id on the wire. Above 2,048
+agents each write was refused in silence.
+
+**Why missed:** The search looked for code that reads the engine's agent count. A table keyed by `agent.Index` reads no count.
+
+**Prevent:** When a limit becomes a setting, search for the index (`agent.Index`, `.Index]`, `1 << 11`, 2046 to 2048) in all of
+our code, give the tables one shared size constant, and test that constant against every choice of the setting.
+
+**Source:** [RCA](../rca-native-agent-capacity-2026-12-03.md) finding 2;
+`AuraBoostTableTests.Slots_CoverEveryAgentIndexOfEveryHostSizeLimit`.
+
 ---
 
 <!-- backlinks-start auto-generated; edit lint_docs.py / build_backlinks.py to change -->

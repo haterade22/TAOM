@@ -26,7 +26,7 @@ public interface IPoisonWorld<in TAgent>
 /// The poison of #1652 slice 9: up to <see cref="Capacity"/> victims, one entry each. The engine's hit callback runs on a thread native chooses
 /// (docs/reference/engine/mission-frame-threads-and-native-costs.md), so it only <see cref="Post"/>s into a small inbox under a lock; the main thread
 /// moves the inbox into the entries (<see cref="Drain"/>) and lowers health (<see cref="Tick"/>), so no engine write happens off the main thread and no entry is
-/// touched by two threads. A victim is found by his agent index in a table of <see cref="IndexSlots"/> (the engine's index is at most 2046) and then verified by
+/// touched by two threads. A victim is found by his agent index in a table of <see cref="IndexSlots"/> and then verified by
 /// object reference, so an index the engine hands to the next agent never inherits poison. A new hit on a poisoned victim keeps the higher rate and the longer
 /// time; with all entries in use a new victim replaces the one with the least time left. Everything is allocated once per process and emptied by
 /// <see cref="Clear"/> at the mission's end. The engine's health setter rounds a value up to a whole number (<c>Agent.Health</c>, <c>MathF.Ceiling</c>), so a tick
@@ -38,8 +38,8 @@ public sealed class PoisonStore<TAgent>
     /// <summary>Entries and inbox places. A battle of three hundred measured 10 to 14 damage-model calls a second, so the inbox, drained every frame, never fills.</summary>
     public const int Capacity = 128;
 
-    /// <summary>An agent index travels in 11 bits above -1 (<c>CompressionMission.AgentCompressionInfo</c>), so it is at most 2046.</summary>
-    public const int IndexSlots = 2048;
+    /// <summary>One slot for each agent index (<see cref="AuraBoostTable{TKey}.AgentIndexBits"/>).</summary>
+    public const int IndexSlots = 1 << AuraBoostTable<object>.AgentIndexBits;
 
     /// <summary>The longest time one tick may pay for: a frame that ran long does not pay a whole second of poison at once.</summary>
     public const float MaxElapsedSeconds = 2f;

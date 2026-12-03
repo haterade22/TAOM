@@ -89,7 +89,7 @@ public class PoisonStoreTests
 
         Assert.IsFalse(_store.Post(null!, 5, 2f, 10f), "no agent");
         Assert.IsFalse(_store.Post(a, -1, 2f, 10f));
-        Assert.IsFalse(_store.Post(a, PoisonStore<FakeAgent>.IndexSlots, 2f, 10f), "an agent index is at most 2046");
+        Assert.IsFalse(_store.Post(a, PoisonStore<FakeAgent>.IndexSlots, 2f, 10f), "past the last slot");
         foreach (var bad in new[] { 0f, -1f, float.NaN, float.PositiveInfinity })
         {
             Assert.IsFalse(_store.Post(a, 5, bad, 10f), "dps " + bad);

@@ -180,8 +180,8 @@ public class TroopRoleService
     public float ScaleStaggerThreshold(float threshold, float percent) => ScaleResistance(threshold, percent);
 
     /// <summary>
-    /// What the dread drain on this troop, the drain of suppress and demoralize and his loss when the general falls are multiplied by: one less his fear percent, held to 0 to <see cref="MaxFearFactor"/>. A resistance of
-    /// 100 or more is no drain and never a gain; a percent that is not a number is no change.
+    /// What every fear drain of TAOM (through <c>CareerTroopHooks.VictimFearFactor</c>) and his loss when the general falls are multiplied by: one less his fear percent, held to 0 to <see cref="MaxFearFactor"/>.
+    /// A resistance of 100 or more is no drain and never a gain; a percent that is not a number is no change.
     /// </summary>
     public float FearFactor(float percent)
     {
@@ -213,6 +213,14 @@ public class TroopRoleService
     /// <summary>The speed a mount has left once its slow (#1690 slice 3) is taken off it; its own speed with none.</summary>
     public float SlowedSpeed(float speed, float lostPercent) =>
         lostPercent > 0f ? speed * (1f - Math.Min(EffectLimits.SlowCapMax, lostPercent) / 100f) : speed;
+
+    /// <summary>The extra fear multiplier on an Unsteadied man (#1719): one plus his fear percent over a hundred, held to <see cref="EffectLimits.UnsteadyFearPercentMax"/>; one with none.</summary>
+    public float UnsteadyFearFactor(float fearPercent) =>
+        fearPercent > 0f ? 1f + Math.Min(EffectLimits.UnsteadyFearPercentMax, fearPercent) / 100f : 1f;
+
+    /// <summary>The melee damage left to an Unsteadied attacker (#1719): less his melee percent, held to <see cref="EffectLimits.UnsteadyMeleePercentMax"/>; unchanged with none.</summary>
+    public float UnsteadyMeleeDamage(float damage, float meleePercent) =>
+        damage > 0f && meleePercent > 0f ? damage * (1f - Math.Min(EffectLimits.UnsteadyMeleePercentMax, meleePercent) / 100f) : damage;
 
     /// <summary>The part of the engine's own knockdown damage that a stun needs (#1690).</summary>
     public const float StunDamageShare = 0.25f;

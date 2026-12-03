@@ -63,6 +63,9 @@ public class EffectTraitTests
 
     private static TraitSet Stun(float chance, params string[] classes) => new TraitSet { Stun = new StunRow { Chance = chance, WeaponClasses = new List<string>(classes) } };
 
+    private static TraitSet Unsteady(float chance, float morale, float fearPercent, float meleePercent, float seconds) =>
+        new TraitSet { Unsteady = new UnsteadyRow { Chance = chance, Morale = morale, FearPercent = fearPercent, MeleePercent = meleePercent, Seconds = seconds } };
+
     [TestMethod]
     public void GetConfig_TheThreeRows_LoadWithNoSkip()
     {
@@ -109,11 +112,22 @@ public class EffectTraitTests
         Assert.AreEqual((0.5f, 1f, 6f), (row.Step, row.Cap, row.Seconds));
     }
 
+    [TestMethod]
+    public void GetConfig_AnUnsteadyRow_LoadsWithNoSkip()
+    {
+        var config = LoadShock("\"unsteady\": { \"chance\": 0.25, \"morale\": 5, \"fearPercent\": 25, \"meleePercent\": 10, \"seconds\": 6 }");
+
+        Assert.AreEqual(0, config.SkippedRows);
+        var row = config.Functions[TroopRoleFunction.Shock].Unsteady!;
+        Assert.AreEqual((0.25f, 5f, 25f, 10f, 6f), (row.Chance, row.Morale, row.FearPercent, row.MeleePercent, row.Seconds));
+    }
+
     [DataTestMethod]
     [DataRow("\"bleed\": { \"damagePerSecond\": 1, \"seconds\": 6 }")]
     [DataRow("\"sunder\": { \"step\": 5, \"cap\": 25 }")]
     [DataRow("\"stun\": { \"chance\": 0.05 }")]
     [DataRow("\"stun\": { \"chance\": 0.05, \"weaponClasses\": [\"Hammer\"] }")]
+    [DataRow("\"unsteady\": { \"chance\": 0.25, \"morale\": 5, \"fearPercent\": 25, \"meleePercent\": 10 }")]
     public void GetConfig_ARowWithAWrongOrMissingMember_IsSkipped(string traits)
     {
         var config = LoadShock(traits);
@@ -190,6 +204,26 @@ public class EffectTraitTests
         Assert.AreEqual("stun names Hammer, which is not a weapon class", TraitValidator.Problem(Stun(0.05f, "Mace", "Hammer")));
     }
 
+    [DataTestMethod]
+    [DataRow(0.25f, 5f, 25f, 10f, 6f, true)]
+    [DataRow(1f, EffectLimits.UnsteadyMoraleMax, EffectLimits.UnsteadyFearPercentMax, EffectLimits.UnsteadyMeleePercentMax, EffectLimits.UnsteadyMaxSeconds, true)]
+    [DataRow(0.05f, 0f, 0f, 0f, EffectLimits.MinSeconds, true)]
+    [DataRow(0f, 5f, 25f, 10f, 6f, false)]
+    [DataRow(-0.1f, 5f, 25f, 10f, 6f, false)]
+    [DataRow(1.1f, 5f, 25f, 10f, 6f, false)]
+    [DataRow(0.25f, -1f, 25f, 10f, 6f, false)]
+    [DataRow(0.25f, EffectLimits.UnsteadyMoraleMax + 1f, 25f, 10f, 6f, false)]
+    [DataRow(0.25f, 5f, EffectLimits.UnsteadyFearPercentMax + 1f, 10f, 6f, false)]
+    [DataRow(0.25f, 5f, 25f, EffectLimits.UnsteadyMeleePercentMax + 1f, 6f, false)]
+    [DataRow(0.25f, 5f, 25f, 10f, 0.5f, false)]
+    [DataRow(0.25f, 5f, 25f, 10f, EffectLimits.UnsteadyMaxSeconds + 1f, false)]
+    [DataRow(float.NaN, 5f, 25f, 10f, 6f, false)]
+    [DataRow(0.25f, float.NaN, 25f, 10f, 6f, false)]
+    [DataRow(0.25f, 5f, float.PositiveInfinity, 10f, 6f, false)]
+    [DataRow(0.25f, 5f, 25f, float.NaN, 6f, false)]
+    public void Problem_AnUnsteadyRow_IsHeldToItsLimits(float chance, float morale, float fear, float melee, float seconds, bool fine) =>
+        Assert.AreEqual(fine, TraitValidator.Problem(Unsteady(chance, morale, fear, melee, seconds)) == null);
+
     [TestMethod]
     public void DynamicProblem_AnEntryWithAnEffect_IsRefused()
     {
@@ -200,6 +234,7 @@ public class EffectTraitTests
         StringAssert.StartsWith(TraitValidator.DynamicProblem(Suppress(1.5f, 4.5f, 6f))!, "Suppress cannot be");
         StringAssert.StartsWith(TraitValidator.DynamicProblem(Demoralize(1f, 4f, 6f))!, "Demoralize cannot be");
         StringAssert.StartsWith(TraitValidator.DynamicProblem(Slow(30f, 45f, 5f))!, "Slow cannot be");
+        StringAssert.StartsWith(TraitValidator.DynamicProblem(Unsteady(0.25f, 5f, 25f, 10f, 6f))!, "Unsteady cannot be");
     }
 
     [TestMethod]
@@ -228,6 +263,24 @@ public class EffectTraitTests
         Assert.AreEqual(0.1f, merged.Chance, Delta);
         CollectionAssert.AreEqual(new[] { "Mace", "TwoHandedMace" }, merged.WeaponClasses);
         Assert.IsNull(TraitMerge.Combine(new TraitSet(), 1f, new TraitSet(), 1f).Stun);
+    }
+
+    [TestMethod]
+    public void Combine_AnUnsteadyRow_ScalesFourStrengths_AndNeverSeconds()
+    {
+        var first = Unsteady(0.2f, 5f, 25f, 10f, 6f);
+        var second = Unsteady(0.1f, 2f, 10f, 4f, 4f);
+
+        var merged = TraitMerge.Combine(first, 1.5f, second, 2f).Unsteady!;
+
+        Assert.AreEqual(0.5f, merged.Chance, Delta);
+        Assert.AreEqual(11.5f, merged.Morale, Delta);
+        Assert.AreEqual(57.5f, merged.FearPercent, Delta);
+        Assert.AreEqual(23f, merged.MeleePercent, Delta);
+        Assert.AreEqual(6f, merged.Seconds, Delta);
+        var single = TraitMerge.Combine(first, 1.5f, null, 1f).Unsteady!;
+        Assert.AreEqual((0.3f, 7.5f, 37.5f, 15f, 6f), (single.Chance, single.Morale, single.FearPercent, single.MeleePercent, single.Seconds));
+        Assert.IsNull(TraitMerge.Combine(new TraitSet(), 1f, new TraitSet(), 1f).Unsteady);
     }
 
     [TestMethod]
@@ -279,6 +332,18 @@ public class EffectTraitTests
     }
 
     [TestMethod]
+    public void Replace_AnOverridesUnsteady_ReplacesTheBasesWhole_AndABaseUnsteadyStaysWithoutOne()
+    {
+        var baseSet = new TraitSet { Unsteady = Unsteady(0.25f, 5f, 25f, 10f, 6f).Unsteady, Slow = Stack(30f, 45f, 5f) };
+
+        var merged = TraitMerge.Replace(baseSet, Unsteady(0.1f, 3f, 15f, 5f, 4f));
+
+        Assert.AreEqual((0.1f, 3f, 15f, 5f, 4f), (merged.Unsteady!.Chance, merged.Unsteady.Morale, merged.Unsteady.FearPercent, merged.Unsteady.MeleePercent, merged.Unsteady.Seconds));
+        Assert.AreSame(baseSet.Slow, merged.Slow);
+        Assert.AreSame(baseSet.Unsteady, TraitMerge.Replace(baseSet, Slow(10f, 20f, 3f)).Unsteady);
+    }
+
+    [TestMethod]
     public void Build_ASlow_IsHeldToHalfOfTheSpeed()
     {
         var slow = TroopTraitsBuilder.Build(Slow(45f, 67.5f, 5f), NoRaces).Slow!;
@@ -315,9 +380,23 @@ public class EffectTraitTests
     [TestMethod]
     public void Build_AnEffectThatComesToNothing_BuildsNoTrait()
     {
-        foreach (var set in new[] { Bleed(0f, 5f, 6f), Bleed(1f, 0f, 6f), Bleed(float.NaN, 5f, 6f), Bleed(-1f, 5f, 6f), Puncture(0f, 1f, 6f), Puncture(float.NaN, 1f, 6f), Sunder(5f, float.NaN, 8f), Stun(0f, "Mace"), Stun(float.NaN, "Mace"), Stun(0.05f), Stun(0.05f, "Hammer") })
+        foreach (var set in new[] { Bleed(0f, 5f, 6f), Bleed(1f, 0f, 6f), Bleed(float.NaN, 5f, 6f), Bleed(-1f, 5f, 6f), Puncture(0f, 1f, 6f), Puncture(float.NaN, 1f, 6f), Sunder(5f, float.NaN, 8f), Stun(0f, "Mace"), Stun(float.NaN, "Mace"), Stun(0.05f), Stun(0.05f, "Hammer"), Unsteady(0f, 5f, 25f, 10f, 6f), Unsteady(float.NaN, 5f, 25f, 10f, 6f) })
             Assert.AreSame(TroopTraits.None, TroopTraitsBuilder.Build(set, NoRaces));
         Assert.AreEqual(EffectLimits.MinSeconds, TroopTraitsBuilder.Build(Bleed(1f, 5f, float.NaN), NoRaces).Bleed!.Seconds, Delta, "a time that is no number is the shortest");
+        Assert.AreEqual(EffectLimits.MinSeconds, TroopTraitsBuilder.Build(Unsteady(0.25f, 5f, 25f, 10f, float.NaN), NoRaces).Unsteady!.Seconds, Delta);
+    }
+
+    [TestMethod]
+    public void Build_AnUnsteadyRow_IsHeldToItsPostMergeLimits()
+    {
+        var capped = TroopTraitsBuilder.Build(Unsteady(0.9f, 20f, 99f, 50f, 30f), NoRaces).Unsteady!;
+
+        Assert.AreEqual(0.5f, capped.Chance, Delta);
+        Assert.AreEqual(10f, capped.Morale, Delta);
+        Assert.AreEqual(50f, capped.FearPercent, Delta);
+        Assert.AreEqual(20f, capped.MeleePercent, Delta);
+        Assert.AreEqual(15f, capped.Seconds, Delta);
+        Assert.AreEqual(1f, TroopTraitsBuilder.Build(Unsteady(0.2f, 5f, 25f, 10f, 0.2f), NoRaces).Unsteady!.Seconds, Delta);
     }
 
     [TestMethod]
@@ -332,7 +411,7 @@ public class EffectTraitTests
     [TestMethod]
     public void Build_AnEffectAlone_IsAProfileThatOpensNeitherDamagePath()
     {
-        foreach (var set in new[] { Bleed(1f, 5f, 6f), Puncture(0.5f, 1f, 6f), Sunder(5f, 25f, 8f), Stun(0.05f, "Mace"), Suppress(1.5f, 4.5f, 6f), Demoralize(1f, 4f, 6f), Slow(30f, 45f, 5f) })
+        foreach (var set in new[] { Bleed(1f, 5f, 6f), Puncture(0.5f, 1f, 6f), Sunder(5f, 25f, 8f), Stun(0.05f, "Mace"), Suppress(1.5f, 4.5f, 6f), Demoralize(1f, 4f, 6f), Slow(30f, 45f, 5f), Unsteady(0.25f, 5f, 25f, 10f, 6f) })
         {
             var traits = TroopTraitsBuilder.Build(set, NoRaces);
 
