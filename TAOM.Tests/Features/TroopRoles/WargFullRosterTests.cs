@@ -28,10 +28,45 @@ public class WargFullRosterTests
             .Single(e => (string?)e.Attribute("id") == id);
     }
 
-    private static string? Slot(XElement troop, string slot) =>
-        troop.Descendants("equipment").FirstOrDefault(e => (string?)e.Attribute("slot") == slot)?.Attribute("id")?.Value;
+    private static List<XElement> BattleSets(XElement troop) =>
+        troop.Descendants("EquipmentRoster")
+            .Where(r => !string.Equals((string?)r.Attribute("civilian"), "true", StringComparison.OrdinalIgnoreCase)
+                && !string.Equals((string?)r.Attribute("equipmentType"), "Civilian", StringComparison.OrdinalIgnoreCase))
+            .ToList();
 
-    private static bool Mounted(string id) => Slot(Troop(id), "Horse") != null;
+    private static string? DirectSlot(XElement container, string slot) =>
+        container.Elements("equipment").FirstOrDefault(e => (string?)e.Attribute("slot") == slot)?.Attribute("id")?.Value;
+
+    /// <summary>As the game reads it: an equipment line directly under Equipments lies over that slot of every set, and an empty id clears it (.claude/rules/data-scripts.md).</summary>
+    private static string? EffectiveSlot(XElement troop, XElement battleSet, string slot)
+    {
+        var shared = troop.Element("Equipments") is { } equipments ? DirectSlot(equipments, slot) : null;
+        var id = shared ?? DirectSlot(battleSet, slot);
+        return string.IsNullOrEmpty(id) ? null : id;
+    }
+
+    private static bool Mounted(string id)
+    {
+        var troop = Troop(id);
+        return BattleSets(troop).Any(set => EffectiveSlot(troop, set, "Horse") != null);
+    }
+
+    private static string? RiderMountProblem(XElement troop)
+    {
+        var sets = BattleSets(troop);
+        if (sets.Count == 0)
+            return "no battle EquipmentRoster";
+        foreach (var set in sets)
+        {
+            var horse = EffectiveSlot(troop, set, "Horse");
+            if (horse == null || !horse.StartsWith("Item.warg_", StringComparison.Ordinal))
+                return "a battle set has Horse=" + (horse ?? "none");
+            if (EffectiveSlot(troop, set, "HorseHarness") == null)
+                return "a battle set has no HorseHarness";
+        }
+
+        return null;
+    }
 
     [TestMethod]
     public void TheStep_FieldsItsOwnArmies_UnderItsOwnCultures_AndSharesNoBattleWithTheOtherRolesSteps()
@@ -88,10 +123,49 @@ public class WargFullRosterTests
     public void TheRider_SitsOnAWargItem_AndTheOrcsOnFootRideNothing()
     {
         var rider = Troop(SeatTrialRoster.WargFullRider);
-        StringAssert.StartsWith(Slot(rider, "Horse") ?? "", "Item.warg_", "the Nurn Warg Raider's mount is a warg item");
-        Assert.IsNotNull(Slot(rider, "HorseHarness"));
+        var problem = RiderMountProblem(rider);
+        Assert.IsNull(problem, "every battle set of the Nurn Warg Raider must ride a warg with a harness: " + problem);
         foreach (var group in SeatTrialRoster.WargFullPlayer.Where(g => g.Id != SeatTrialRoster.WargFullRider))
-            Assert.IsNull(Slot(Troop(group.Id), "Horse"), group.Id);
+            Assert.IsFalse(Mounted(group.Id), group.Id);
+    }
+
+    [TestMethod]
+    public void TheRiderCheck_InspectsEveryBattleEquipmentSet_AndFailsOnMixedSets()
+    {
+        var mixedHorse = XElement.Parse(
+            "<NPCCharacter id='mixed_horse'><Equipments>" +
+            "<EquipmentRoster><equipment slot='Horse' id='Item.warg_brown'/><equipment slot='HorseHarness' id='Item.warg_saddle'/></EquipmentRoster>" +
+            "<EquipmentRoster><equipment slot='Horse' id='Item.empire_horse'/><equipment slot='HorseHarness' id='Item.saddle'/></EquipmentRoster>" +
+            "</Equipments></NPCCharacter>");
+        var mixedOnFoot = XElement.Parse(
+            "<NPCCharacter id='mixed_foot'><Equipments>" +
+            "<EquipmentRoster><equipment slot='Horse' id='Item.warg_brown'/><equipment slot='HorseHarness' id='Item.warg_saddle'/></EquipmentRoster>" +
+            "<EquipmentRoster><equipment slot='Item0' id='Item.sword'/></EquipmentRoster>" +
+            "</Equipments></NPCCharacter>");
+        var missingHarness = XElement.Parse(
+            "<NPCCharacter id='no_harness'><Equipments>" +
+            "<EquipmentRoster><equipment slot='Horse' id='Item.warg_brown'/><equipment slot='HorseHarness' id='Item.warg_saddle'/></EquipmentRoster>" +
+            "<EquipmentRoster><equipment slot='Horse' id='Item.warg_brown'/></EquipmentRoster>" +
+            "</Equipments></NPCCharacter>");
+        var wargWithCivilian = XElement.Parse(
+            "<NPCCharacter id='with_civilian'><Equipments>" +
+            "<EquipmentRoster><equipment slot='Horse' id='Item.warg_brown'/><equipment slot='HorseHarness' id='Item.warg_saddle'/></EquipmentRoster>" +
+            "<EquipmentRoster civilian='true'><equipment slot='Body' id='Item.tunic'/></EquipmentRoster>" +
+            "</Equipments></NPCCharacter>");
+
+        const string wargSet = "<EquipmentRoster><equipment slot='Horse' id='Item.warg_brown'/><equipment slot='HorseHarness' id='Item.warg_saddle'/></EquipmentRoster>";
+        var sharedHorse = XElement.Parse("<NPCCharacter id='shared_horse'><Equipments>" + wargSet + "<equipment slot='Horse' id='Item.empire_horse'/></Equipments></NPCCharacter>");
+        var sharedClear = XElement.Parse("<NPCCharacter id='shared_clear'><Equipments>" + wargSet + "<equipment slot='Horse' id=''/></Equipments></NPCCharacter>");
+        var sharedWarg = XElement.Parse("<NPCCharacter id='shared_warg'><Equipments><EquipmentRoster><equipment slot='Horse' id='Item.empire_horse'/><equipment slot='HorseHarness' id='Item.warg_saddle'/></EquipmentRoster>"
+            + "<equipment slot='Horse' id='Item.warg_brown'/></Equipments></NPCCharacter>");
+
+        Assert.IsNotNull(RiderMountProblem(sharedHorse), "a shared horse lies over the warg of the set");
+        Assert.IsNotNull(RiderMountProblem(sharedClear), "a shared empty id takes the warg of the set away");
+        Assert.IsNull(RiderMountProblem(sharedWarg), "a shared warg lies over the horse of the set");
+        Assert.IsNotNull(RiderMountProblem(mixedHorse), "a second battle set on a non-warg mount must fail");
+        Assert.IsNotNull(RiderMountProblem(mixedOnFoot), "a second battle set with no mount must fail");
+        Assert.IsNotNull(RiderMountProblem(missingHarness), "a second battle set without a harness must fail");
+        Assert.IsNull(RiderMountProblem(wargWithCivilian), "a civilian set on foot is not a battle set");
     }
 
     [TestMethod]
@@ -103,11 +177,16 @@ public class WargFullRosterTests
         if (!Directory.Exists(armory))
             Assert.Inconclusive("LOTRLOME_Armory is not installed on this machine; the live data cannot be checked here.");
 
-        var itemId = Slot(Troop(SeatTrialRoster.WargFullRider), "Horse")!.Substring("Item.".Length);
-        var item = XDocument.Load(Path.Combine(armory, "ModuleData", "LOTRLOME_items", "LOTRAOM_horses.xml")).Descendants("Item")
-            .Single(e => (string?)e.Attribute("id") == itemId);
-        var monster = (string?)item.Descendants("Horse").Single().Attribute("monster");
-        Assert.IsTrue(WargConfig.IsWargMonster(monster?.Substring("Monster.".Length)), $"{itemId} has Monster {monster}");
+        var rider = Troop(SeatTrialRoster.WargFullRider);
+        var sets = BattleSets(rider);
+        Assert.IsTrue(sets.Count > 0);
+        var items = XDocument.Load(Path.Combine(armory, "ModuleData", "LOTRLOME_items", "LOTRAOM_horses.xml")).Descendants("Item").ToList();
+        foreach (var itemId in sets.Select(set => EffectiveSlot(rider, set, "Horse")!.Substring("Item.".Length)).Distinct())
+        {
+            var item = items.Single(e => (string?)e.Attribute("id") == itemId);
+            var monster = (string?)item.Descendants("Horse").Single().Attribute("monster");
+            Assert.IsTrue(WargConfig.IsWargMonster(monster?.Substring("Monster.".Length)), $"{itemId} has Monster {monster}");
+        }
     }
 
     [TestMethod]

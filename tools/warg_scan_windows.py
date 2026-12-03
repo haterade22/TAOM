@@ -17,9 +17,11 @@ line used once) and prints, for the windows from the one that holds the first bi
 
 then the median of each column. With two logs it prints both and the change from the first (the build before the scan change) to the second.
 
-The verdict of the job (docs/features/warg-combat.md, "Tick cost"): the trees fall by 3 ms a frame or more between the runs, and the bites each minute are not lower by more than a
-quarter. The tool prints both numbers and the word PASS or FAIL for that rule, and says nothing else about whether a battle is faster: the frame time is the judge, and one run
-for each side is enough only because the expected change is many times the spread of the number.
+The verdict of the job (docs/features/warg-combat.md, "The warg battle of the command trial (#1717)"): the trees fall by 3 ms a frame or more between the runs, and the bites each
+minute are not lower by more than a quarter. A verdict is given only when both logs have a finished warg_full step with result=PASS, every window that this line counts, readable
+and in order with rising times, and no error line of the wargs; otherwise it prints the numbers it has and UNVERIFIED with the reason, and exits non-zero. The tool prints both numbers and the word PASS or FAIL for that rule, and says
+nothing else about whether a battle is faster: the frame time is the judge, and one run for each side is enough only because the expected change is many times the spread of the
+number.
 """
 import re
 import statistics
@@ -29,8 +31,11 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import perf_runs  # noqa: E402
+from run_command_trial import WARG_ERROR  # noqa: E402
 
 WINDOW_LINE = re.compile(r"\[SeatTrial\] warg_window ((?:\w+=\S+ ?)+)")
+STEP_LINE = re.compile(r"\[SeatTrial\] step=warg_full result=(PASS|FAIL)\b(?:.*\bwindows=(\d+)\b)?")
+WINDOW_TAG = "[SeatTrial] warg_window "
 KEY_VALUE = re.compile(r"(\w+)=(\S+)")
 TREES = "BehaviorTreeMissionLogic"
 COMBAT = "AdvancedCombatBehavior"
@@ -82,6 +87,58 @@ def read_log(text):
         if heartbeat is not None:
             heartbeats.append((stamp, heartbeat))
     return windows, profiles, heartbeats
+
+
+def run_problems(text):
+    """Reasons why a log cannot back a comparison verdict, or an empty list when it has one finished warg_full PASS step, all its windows in order and no warg error."""
+    reasons = []
+    lines = text.splitlines()
+    steps = [match for match in map(STEP_LINE.search, lines) if match]
+    step_results = [match.group(1) for match in steps]
+    if not step_results:
+        reasons.append("no finished warg_full step line")
+    elif "FAIL" in step_results:
+        reasons.append("warg_full step ended with FAIL")
+    elif len(step_results) > 1:
+        reasons.append(f"{len(step_results)} warg_full step lines in one log")
+
+    errors = sum(1 for raw in lines if WARG_ERROR.search(raw))
+    if errors:
+        reasons.append(f"{errors} [ERROR] line(s) of the wargs")
+
+    windows, _, _ = read_log(text)
+    if not windows:
+        reasons.append("no warg_window line")
+        return reasons
+    written = sum(1 for raw in lines if WINDOW_TAG in raw)
+    if written != len(windows):
+        reasons.append(f"{written - len(windows)} warg_window line(s) cannot be read")
+    if len(steps) == 1 and steps[0].group(2) != str(len(windows)):
+        reasons.append(f"the step line counts {steps[0].group(2) or 'no'} windows and the log has {len(windows)}")
+
+    expected_n = 1
+    prev_at = 0.0
+    prev_stamp = None
+    bad_numbers = False
+    bad_at = False
+    bad_stamps = False
+    for stamp, window in windows:
+        if window["n"] != expected_n:
+            bad_numbers = True
+        expected_n += 1
+        if not (window["at"] > prev_at):
+            bad_at = True
+        prev_at = window["at"]
+        if prev_stamp is not None and not (stamp > prev_stamp):
+            bad_stamps = True
+        prev_stamp = stamp
+    if bad_numbers:
+        reasons.append("window numbers do not follow each other from 1")
+    if bad_at:
+        reasons.append("window at= times do not rise")
+    if bad_stamps:
+        reasons.append("window log timestamps do not rise")
+    return reasons
 
 
 def _nearest(stamp, candidates, used):
@@ -167,13 +224,17 @@ def summary(label, rows):
             f"  bites a minute: started {fmt(med['bites_started_per_minute'], 1)}, landed {fmt(med['bites_landed_per_minute'], 1)}"]
 
 
-def compare(before, after):
+def compare(before, after, before_problems=(), after_problems=()):
     """The two numbers of the job's rule and its word. The trees' change is before minus after in ms for each frame; the bites keep their share when a run starts at least BITES_KEPT of the first run's."""
     a, b = median_row(before), median_row(after)
     lines = ["change from the first log to the second:"]
     for key in ("avg_ms", "main_ms", "render_ms", "tick_ms", "trees_ms", "combat_ms", "step_mean_ms"):
         delta = None if a[key] is None or b[key] is None else b[key] - a[key]
         lines.append(f"  {key}: {fmt(a[key])} -> {fmt(b[key])} ({'-' if delta is None else f'{delta:+.2f}'})")
+    problems = [f"first log: {reason}" for reason in before_problems] + [f"second log: {reason}" for reason in after_problems]
+    if problems:
+        lines.append("job rule: UNVERIFIED, " + "; ".join(problems))
+        return lines, None
     fall = None if a["trees_ms"] is None or b["trees_ms"] is None else a["trees_ms"] - b["trees_ms"]
     kept = None
     if a["bites_started_per_minute"] and b["bites_started_per_minute"] is not None:
@@ -194,6 +255,7 @@ def main(argv=None):
         print("usage: python tools/warg_scan_windows.py <taom log> [<second taom log>]")
         return 2
     runs = []
+    problems = []
     for path in paths:
         try:
             text = Path(path).read_text(encoding="utf-8", errors="replace")
@@ -206,11 +268,12 @@ def main(argv=None):
             print(f"{path}: {error}")
             return 2
         runs.append(rows)
+        problems.append(run_problems(text))
         print(f"== {path}")
         print(table(rows))
         print("\n".join(summary("this log", rows)))
     if len(runs) == 2:
-        lines, passed = compare(*runs)
+        lines, passed = compare(runs[0], runs[1], problems[0], problems[1])
         print("\n".join(lines))
         return 0 if passed else 1
     return 0

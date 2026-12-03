@@ -181,7 +181,7 @@ public class SpatialGridDormancyTests
     // The yes-or-no form (#1717) shares the query preface with GetAgentsInRadius: the same thread guard, the same wake-up
     // rebuild after skipped builds, and the same mark that this build was read. The Agent test here accepts everyone.
 
-    private static bool AnyQuery(SpatialGrid grid) => grid.AnyAgentInRadius(new Vec3(0f, 0f, 0f), 10f, static (_, _) => true, 0);
+    private static bool AnyQuery(SpatialGrid grid) => grid.AnyAgent(new Vec3(0f, 0f, 0f), 10f, static (Agent _, ref int _) => true, 0);
 
     [TestMethod]
     public void AnyAgentInRadius_OnASkippedGrid_RebuildsBeforeAnswering()

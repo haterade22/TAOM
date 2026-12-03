@@ -6,6 +6,8 @@ Run:  python -B -m unittest tools.tests.test_warg_scan_windows
 Pure stdlib, with synthetic logs in the real line formats: the FileLogger prefix, the [SeatTrial] warg_window line of Main/Features/TroopRoles/WargFullTrialRules.cs, the
 [TickProfile] line of Main/Features/MissionPerf/TickProfileLines.cs and the [MissionPerf] heartbeat.
 """
+import contextlib
+import io
 import os
 import sys
 import tempfile
@@ -16,6 +18,7 @@ from pathlib import Path
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import warg_scan_windows as w  # noqa: E402
+import ingame_verdict as iv  # noqa: E402
 
 START = datetime(2026, 12, 3, 10, 0, 0)
 
@@ -40,7 +43,7 @@ def heartbeat_line(seconds, avg=17.0, main=15.5, render=9.0):
             f"mainMs={main:.2f} renderMs={render:.2f}")
 
 
-def run_log(windows=6, bites_from=2, trees=450.0, bites=100, shift=0.0):
+def run_log(windows=6, bites_from=2, trees=450.0, bites=100, shift=0.0, step_result="PASS"):
     """A run with 5 s windows: the heartbeat and profile lines close at 5, 10, ..., the step's windows `shift` seconds later."""
     lines = ["[2026-12-03 09:59:00] [INFO] [SeatTrial] armed: steps=warg_full"]
     for n in range(1, windows + 1):
@@ -48,6 +51,8 @@ def run_log(windows=6, bites_from=2, trees=450.0, bites=100, shift=0.0):
         lines.append(profile_line(close, trees=trees))
         lines.append(heartbeat_line(close))
         lines.append(window_line(close + shift, n, f"{close:.1f}", bites=bites if n >= bites_from else 0, landed=bites // 2 if n >= bites_from else 0))
+    if step_result is not None:
+        lines.append(stamp(5.0 * windows + shift + 1) + f"[SeatTrial] step=warg_full result={step_result} frames=1000 contact_at=5.0 windows={windows} watched=180.0")
     return "\n".join(lines)
 
 
@@ -180,6 +185,51 @@ class CompareTests(unittest.TestCase):
             self.assertIn(key, text)
 
 
+class RunValidityTests(unittest.TestCase):
+    def test_a_complete_passing_run_has_no_problem(self):
+        self.assertEqual(w.run_problems(run_log()), [])
+
+    def test_missing_or_failed_step_line_is_reported(self):
+        self.assertTrue(any("no finished warg_full step" in p for p in w.run_problems(run_log(step_result=None))))
+        self.assertTrue(any("FAIL" in p for p in w.run_problems(run_log(step_result="FAIL"))))
+        two_steps = run_log() + "\n" + stamp(40) + "[SeatTrial] step=warg_full result=PASS frames=1000"
+        self.assertTrue(any("2 warg_full step" in p for p in w.run_problems(two_steps)))
+
+    def test_non_consecutive_window_numbers_are_reported(self):
+        step = stamp(20) + "[SeatTrial] step=warg_full result=PASS frames=1000"
+        for label, lines in (
+            ("gap", [window_line(5, 1, "5.0"), window_line(10, 3, "10.0"), step]),
+            ("starts at 2", [window_line(5, 2, "5.0"), window_line(10, 3, "10.0"), step]),
+            ("duplicate", [window_line(5, 1, "5.0"), window_line(10, 1, "10.0"), step]),
+        ):
+            with self.subTest(case=label):
+                self.assertTrue(any("window numbers" in p for p in w.run_problems("\n".join(lines))))
+
+    def test_non_rising_at_or_log_timestamps_are_reported(self):
+        step = stamp(25) + "[SeatTrial] step=warg_full result=PASS frames=1000"
+        self.assertTrue(any("at=" in p for p in w.run_problems("\n".join([window_line(5, 1, "5.0"), window_line(10, 2, "5.0"), step]))))
+        self.assertTrue(any("at=" in p for p in w.run_problems("\n".join([window_line(5, 1, "10.0"), window_line(10, 2, "5.0"), step]))))
+        self.assertTrue(any("at=" in p for p in w.run_problems("\n".join([window_line(5, 1, "0.0"), window_line(10, 2, "5.0"), step]))))
+        self.assertTrue(any("timestamps" in p for p in w.run_problems("\n".join([window_line(10, 1, "5.0"), window_line(10, 2, "10.0"), step]))))
+        self.assertTrue(any("timestamps" in p for p in w.run_problems("\n".join([window_line(10, 1, "5.0"), window_line(5, 2, "10.0"), step]))))
+
+
+    def test_an_error_of_the_wargs_is_reported(self):
+        line = stamp(12).replace("[INFO]", "[ERROR]") + "[Warg] HandleWargTargetHit error: System.NullReferenceException: x"
+        self.assertEqual(w.run_problems(run_log()), [])
+        self.assertTrue(any("[ERROR]" in p for p in w.run_problems(run_log() + "\n" + line)))
+
+    def test_a_lost_or_unreadable_last_window_is_reported(self):
+        whole = run_log(windows=6).splitlines()
+        last = next(i for i in reversed(range(len(whole))) if "warg_window n=6 " in whole[i])
+        lost = "\n".join(whole[:last] + whole[last + 1:])
+        self.assertTrue(any("counts 6 windows and the log has 5" in p for p in w.run_problems(lost)))
+        broken = "\n".join(whole[:last] + [whole[last].split(" bites_started=")[0]] + whole[last + 1:])
+        self.assertTrue(any("cannot be read" in p for p in w.run_problems(broken)))
+        uncounted = run_log(windows=6).replace(" windows=6", "")
+        self.assertTrue(any("counts no windows" in p for p in w.run_problems(uncounted)))
+
+
 class CommandLineTests(unittest.TestCase):
     def write(self, folder, name, text):
         path = Path(folder) / name
@@ -197,6 +247,31 @@ class CommandLineTests(unittest.TestCase):
             self.assertEqual(w.main([before, after]), 0)
             self.assertEqual(w.main([after, before]), 1)
 
+    def test_two_logs_with_an_invalid_run_print_numbers_and_unverified_and_exit_nonzero(self):
+        step_pass = stamp(40) + "[SeatTrial] step=warg_full result=PASS frames=1000"
+        bad_cases = (
+            ("missing step", run_log(trees=450.0, step_result=None), "no finished warg_full step"),
+            ("failed step", run_log(trees=450.0, step_result="FAIL"), "FAIL"),
+            ("skipped window", "\n".join([profile_line(5, trees=450.0), window_line(5, 1, "5.0"), profile_line(15, trees=450.0), window_line(15, 3, "15.0"), step_pass]), "window numbers"),
+            ("flat at", "\n".join([profile_line(5, trees=450.0), window_line(5, 1, "5.0"), profile_line(10, trees=450.0), window_line(10, 2, "5.0"), step_pass]), "at="),
+            ("backward stamp", "\n".join([profile_line(10, trees=450.0), window_line(10, 1, "5.0"), profile_line(5, trees=450.0), window_line(5, 2, "10.0"), step_pass]), "timestamps"),
+        )
+        with tempfile.TemporaryDirectory() as folder:
+            good = self.write(folder, "before.log", run_log(trees=2400.0))
+            for label, bad_text, expected_reason in bad_cases:
+                with self.subTest(case=label):
+                    bad = self.write(folder, f"{label.replace(' ', '_')}.log", bad_text)
+                    buf = io.StringIO()
+                    with contextlib.redirect_stdout(buf):
+                        code = w.main([good, bad])
+                    out = buf.getvalue()
+                    self.assertNotEqual(code, 0, out)
+                    self.assertIn("trees_ms:", out)
+                    self.assertIn("UNVERIFIED", out)
+                    self.assertIn(expected_reason, out)
+                    self.assertNotIn(": PASS", out)
+                    self.assertNotIn(": FAIL", out)
+
     def test_a_missing_file_or_a_log_of_another_run_exits_two(self):
         with tempfile.TemporaryDirectory() as folder:
             self.assertEqual(w.main([str(Path(folder) / "none.log")]), 2)
@@ -205,6 +280,19 @@ class CommandLineTests(unittest.TestCase):
     def test_no_argument_or_three_exit_two(self):
         self.assertEqual(w.main([]), 2)
         self.assertEqual(w.main(["a", "b", "c"]), 2)
+
+
+class Manifest1717Tests(unittest.TestCase):
+    def test_1717_manifest_loads_and_matches_trial_lines_and_human_check(self):
+        manifest_path = Path(__file__).resolve().parents[1] / "ingame_checks" / "1717.toml"
+        manifest = iv.load_manifest(manifest_path, 1717)
+        self.assertEqual([c.id for c in manifest.checks], ["taom.warg.trial-full"])
+        check = manifest.checks[0]
+        self.assertTrue(any(p.search(stamp(35) + "[SeatTrial] step=warg_full result=PASS frames=1000") for p in check.passes))
+        self.assertTrue(any(p.search(profile_line(10)) for p in check.passes))
+        self.assertTrue(any(p.search(stamp(35) + "[SeatTrial] step=warg_full result=FAIL why=wargs") for p in check.fails))
+        self.assertTrue(any(p.search("[2026-12-03 10:01:30] [ERROR] [Warg] HandleWargTargetHit error (x)") for p in check.fails))
+        self.assertTrue(any("wargs bite as often as before" in h.lower() for h in manifest.human))
 
 
 if __name__ == "__main__":

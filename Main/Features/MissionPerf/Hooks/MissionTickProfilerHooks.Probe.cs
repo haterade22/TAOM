@@ -80,14 +80,15 @@ public static partial class MissionTickProfilerHooks
     /// measures the mission; installed but toggled off, its off line. Nothing when the profiler is off and not
     /// installed: <see cref="OnMissionFirstTick"/> writes the probe's lines.</summary>
     internal static void OnMissionCreated(IModLogger logger, int missionNumber, int topN, double hitchMs, bool measuring,
-        bool behaviorTiming, bool profilerToggleOn, IReadOnlyList<string> hookProblems)
+        bool behaviorTiming, bool profilerToggleOn, IReadOnlyList<string> hookProblems, BattleLoadDiagnosticsSettings? mcm = null)
     {
         if (behaviorTiming)
             logger.LogInfo(TickProfileLines.BuildMissionStartLine(missionNumber, topN, hitchMs,
                 OnTickSites, OnPreTickSites, WaitTickCompletionCall != null ? 2 : 1));
-        var mcm = BattleLoadDiagnosticsSettings.Instance;
+        mcm ??= BattleLoadDiagnosticsSettings.Instance;
         if (measuring && mcm != null)
-            foreach (var line in TickProfileLines.SettingFallbackLines(mcm.TickProfilerTopN, topN, mcm.HitchThresholdMs, hitchMs))
+            foreach (var line in TickProfileLines.SettingFallbackLines(
+                mcm.TickProfilerTopN, topN, mcm.HitchThresholdMs, hitchMs, BattleLoadDiagnosticsSettingsProvider.TrialProfile))
                 logger.LogWarning(line);
         if (profilerToggleOn && !behaviorTiming)
             logger.LogWarning(hookProblems.Count > 0

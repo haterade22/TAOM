@@ -104,6 +104,9 @@ public class WargTickCostTests
     private static void AssertScansWithoutAList(Type type, string methodName) =>
         Assert.IsNull(ListFreeScanProblem(type, methodName), $"{type.Name}.{methodName} runs every tick of every ridden warg's tree; ask the grid a yes-or-no question, never for a list");
 
+    private static bool PassesTeamMask(Type type, string methodName) =>
+        CallsReachedFrom(type, methodName).Any(m => IsGridCall(m, nameof(SpatialGrid.TeamsOtherThan)));
+
     private static void AssertCalls(Type caller, string methodName, Type callee, string calleeName) =>
         Assert.IsTrue(CallsReachedFrom(caller, methodName).Any(m => m.DeclaringType == callee && m.Name == calleeName),
             $"{caller.Name}.{methodName} no longer calls {callee.Name}.{calleeName}; the scan moved and this test needs re-planning");
@@ -183,10 +186,20 @@ public class WargTickCostTests
     public void NoEnemyCloseDecorator_Evaluate_AsksTheGridYesOrNoAndBuildsNoList()
         => AssertScansWithoutAList(typeof(NoEnemyCloseDecorator), "Evaluate");
 
+    [TestMethod]
+    public void NoEnemyCloseDecorator_Evaluate_AsksForATeamMask()
+        => Assert.IsTrue(PassesTeamMask(typeof(NoEnemyCloseDecorator), "Evaluate"),
+            "NoEnemyCloseDecorator.Evaluate must pass a team mask from SpatialGrid.TeamsOtherThan so cells with no enemy team are skipped");
+
     // The two bite decorators share one question, so the scan is pinned in WargBiteScan and each decorator is pinned to it.
     [TestMethod]
     public void WargBiteScan_AnyLikelyBite_AsksTheGridYesOrNoAndBuildsNoList()
         => AssertScansWithoutAList(typeof(WargBiteScan), "AnyLikelyBite");
+
+    [TestMethod]
+    public void WargBiteScan_AnyLikelyBite_AsksForATeamMask()
+        => Assert.IsTrue(PassesTeamMask(typeof(WargBiteScan), "AnyLikelyBite"),
+            "WargBiteScan.AnyLikelyBite must pass a team mask from SpatialGrid.TeamsOtherThan so cells holding only the own team are skipped");
 
     [TestMethod]
     public void PeriodicallyCheckIfCanAttackAnyone_Evaluate_AsksWargBiteScan()
@@ -247,7 +260,9 @@ public class WargTickCostTests
 
     private sealed class AsksYesOrNo
     {
-        public bool Evaluate() => SpatialGrid.Instance.AnyAgentInRadius(default, 60f, static (_, _) => true, 0);
+        private int _state;
+
+        public bool Evaluate() => SpatialGrid.Instance.AnyAgentInRadius(default, 60f, static (Agent _, ref int _) => true, ref _state);
     }
 
     [TestMethod]
@@ -292,4 +307,8 @@ public class WargTickCostTests
     [TestMethod]
     public void ListFreeScanCheck_AYesOrNoQuestion_IsAccepted()
         => Assert.IsNull(ListFreeScanProblem(typeof(AsksYesOrNo), "Evaluate"));
+
+    [TestMethod]
+    public void TeamMaskCheck_AnUnmaskedYesOrNoQuestion_IsRejected()
+        => Assert.IsFalse(PassesTeamMask(typeof(AsksYesOrNo), "Evaluate"));
 }

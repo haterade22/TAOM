@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using System.Reflection;
 using System.Text.RegularExpressions;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using TAOM.Client.Features.SeatOfSeeing.Trial;
@@ -178,5 +179,37 @@ public class CommandTrialWargFullStepsTests
         _world.EnemiesLostPerSecond = 0.02f;
         Run();
         StringAssert.Contains(Line(), "ended=loss");
+    }
+
+    [TestMethod]
+    public void Begin_AfterWargFullTimesOutMidWatch_ClearsWindowFramesBesideWatchFrames()
+    {
+        var watchField = typeof(CommandTrialScript).GetField("_watchFrames", BindingFlags.Instance | BindingFlags.NonPublic)!;
+        var windowField = typeof(CommandTrialScript).GetField("_windowFrames", BindingFlags.Instance | BindingFlags.NonPublic)!;
+        bool sawSecondStep = false;
+        object? watchAtSecondBegin = new object();
+        object? windowAtSecondBegin = new object();
+        var rows = new[]
+        {
+            new SeatTrialStep(RolesTrialRows.WargFull, Array.Empty<string>(), 16f),
+            new SeatTrialStep("enter", Array.Empty<string>(), 5f),
+        };
+        CommandTrialScript? script = null;
+        script = new CommandTrialScript(_world, rows, _log, _finished.Add, name =>
+        {
+            if (name != "enter")
+                return;
+            sawSecondStep = true;
+            watchAtSecondBegin = watchField.GetValue(script);
+            windowAtSecondBegin = windowField.GetValue(script);
+        });
+
+        _world.Run(script, 15f, new[] { 1f / 40f });
+        Assert.IsNotNull(windowField.GetValue(script), "warg_full must be inside its watch with _windowFrames populated before timing out");
+
+        _world.Run(script, 5f, new[] { 1f / 40f });
+        Assert.IsTrue(sawSecondStep, "the next step began after warg_full timed out");
+        Assert.IsNull(watchAtSecondBegin);
+        Assert.IsNull(windowAtSecondBegin, "CommandTrialScript.Begin must clear _windowFrames beside _watchFrames");
     }
 }

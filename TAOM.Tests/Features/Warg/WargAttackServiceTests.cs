@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
+using System.Reflection;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NSubstitute;
 using TAOM.Adapters;
@@ -9,6 +11,7 @@ using TAOM.Features.Warg;
 using TaleWorlds.Core;
 using TaleWorlds.Library;
 using TaleWorlds.MountAndBlade;
+using TAOM.Tests.Migration;
 
 // Phase 9b — Warg ADR-007 refactor (closes #178):
 //
@@ -313,6 +316,23 @@ public class WargAttackServiceTests
         _sut.WargAttack(inactive);
 
         Assert.AreEqual(before, WargBiteCounts.Started);
+    }
+
+    [TestMethod]
+    public void WargAttack_CallsCountStartedOnceAfterTheActiveGuardAndBeforeCustomAttack()
+    {
+        MethodInfo method = typeof(WargAttackService).GetMethod(nameof(WargAttackService.WargAttack))!;
+        byte[] il = method.GetMethodBody()!.GetILAsByteArray()!;
+        List<MethodBase> calls = IlCallScanner.ExtractCalledMethods(method, il).ToList();
+
+        int isActive = calls.FindIndex(m => m.DeclaringType == typeof(IAgentAdapter) && m.Name == nameof(IAgentAdapter.IsActive));
+        int countStarted = calls.FindIndex(m => m.DeclaringType == typeof(WargBiteCounts) && m.Name == nameof(WargBiteCounts.CountStarted));
+        int customAttack = calls.FindIndex(m => m.DeclaringType == typeof(IAgentAdapter) && m.Name == nameof(IAgentAdapter.CustomAttack));
+        int countStartedCalls = calls.Count(m => m.DeclaringType == typeof(WargBiteCounts) && m.Name == nameof(WargBiteCounts.CountStarted));
+
+        Assert.AreEqual(1, countStartedCalls, "WargAttack must call WargBiteCounts.CountStarted exactly once");
+        Assert.IsTrue(isActive >= 0 && countStarted > isActive && customAttack > countStarted,
+            $"expected IsActive ({isActive}) < CountStarted ({countStarted}) < CustomAttack ({customAttack})");
     }
 
     [TestMethod]

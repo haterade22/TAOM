@@ -48,8 +48,8 @@ public class WargScanNodesTests
         _previousGrid = SpatialGrid.Instance;
         _grid = new SpatialGrid { InfoLog = _ => { } };
         SpatialGrid.Instance = _grid;
-        _wargTeam = MakeTeam(BattleSideEnum.Attacker);
-        _otherTeam = MakeTeam(BattleSideEnum.Defender);
+        _wargTeam = MakeTeam(BattleSideEnum.Attacker, 0);
+        _otherTeam = MakeTeam(BattleSideEnum.Defender, 1);
         _factory = Substitute.For<IMissionAdapterFactory>();
         _factory.GetAgentAdapter(Arg.Any<Agent>()).Returns(call => _adapters[call.Arg<Agent>()]);
     }
@@ -71,7 +71,7 @@ public class WargScanNodesTests
         var setter = new DynamicMethod("Set" + name, null, new[] { typeof(object), typeof(object) }, typeof(WargScanNodesTests).Module, skipVisibility: true);
         ILGenerator il = setter.GetILGenerator();
         il.Emit(OpCodes.Ldarg_0);
-        il.Emit(OpCodes.Castclass, owner);
+        il.Emit(owner.IsValueType ? OpCodes.Unbox : OpCodes.Castclass, owner);
         il.Emit(OpCodes.Ldarg_1);
         il.Emit(field.FieldType.IsValueType ? OpCodes.Unbox_Any : OpCodes.Castclass, field.FieldType);
         il.Emit(OpCodes.Stfld, field);
@@ -79,10 +79,32 @@ public class WargScanNodesTests
         ((Action<object, object?>)setter.CreateDelegate(typeof(Action<object, object?>)))(target, value);
     }
 
-    private static Team MakeTeam(BattleSideEnum side)
+    private static FieldInfo FindMbTeamField()
+    {
+        FieldInfo? direct = typeof(Team).GetField("MBTeam", Fields);
+        if (direct != null)
+            return direct;
+        foreach (FieldInfo field in typeof(Team).GetFields(Fields))
+        {
+            if (field.FieldType.Name == "MBTeam")
+                return field;
+        }
+        throw new AssertFailedException("Team has no MBTeam field; the bare-team fixture no longer matches the engine.");
+    }
+
+    private static Team MakeTeam(BattleSideEnum side, int teamIndex)
     {
         var team = (Team)FormatterServices.GetUninitializedObject(typeof(Team));
         SetField(typeof(Team), team, "<Side>k__BackingField", side);
+        FieldInfo mbTeamField = FindMbTeamField();
+        Type mbTeamType = mbTeamField.FieldType;
+        FieldInfo indexField = mbTeamType.GetField("Index", Fields)
+            ?? mbTeamType.GetField("<Index>k__BackingField", Fields)
+            ?? throw new AssertFailedException("MBTeam.Index is gone; the bare-team fixture no longer matches the engine.");
+        object mbTeam = FormatterServices.GetUninitializedObject(mbTeamType);
+        SetField(mbTeamType, mbTeam, indexField.Name, teamIndex);
+        SetField(typeof(Team), team, mbTeamField.Name, mbTeam);
+        Assert.AreEqual(teamIndex, team.TeamIndex, "bare Team must expose the requested TeamIndex");
         return team;
     }
 
@@ -177,7 +199,7 @@ public class WargScanNodesTests
     {
         // The rule is Team != the warg's team, not the side. An allied team has always counted, and a change is another decision.
         Agent warg = RiddenWarg();
-        Make(5f, MakeTeam(BattleSideEnum.Attacker));
+        Make(5f, MakeTeam(BattleSideEnum.Attacker, 2));
         Build();
         Assert.IsFalse(NoEnemyClose(warg));
     }
@@ -239,9 +261,9 @@ public class WargScanNodesTests
         Assert.IsFalse(NoEnemyClose(warg), "the cell of 70 m is still in the 60 m box of the warg's cell, and the position is read live");
     }
 
-    // ---- WargBiteScan: is an enemy on foot where a bite would likely land? ----
+    // ---- WargBiteScan: is an enemy that is no mount where a bite would likely land? ----
 
-    private bool Bite(Agent warg, float speed = 0f, BattleSideEnum side = BattleSideEnum.Attacker) => WargBiteScan.AnyLikelyBiteFrom(warg, side, speed, _factory);
+    private bool Bite(Agent warg, float speed = 0f, Team? team = null) => WargBiteScan.AnyLikelyBiteFrom(warg, team ?? _wargTeam, speed, _factory);
 
     private Agent Warg() => Make(0f, null, rider: Make(0f, _wargTeam));
 
@@ -307,7 +329,7 @@ public class WargScanNodesTests
     {
         Agent warg = Warg();
         IAgentAdapter ownTeam = Enemy(0.5f, likely: true, team: _wargTeam);
-        IAgentAdapter ownSideOtherTeam = Enemy(0.5f, likely: true, team: MakeTeam(BattleSideEnum.Attacker));
+        IAgentAdapter ownSideOtherTeam = Enemy(0.5f, likely: true, team: MakeTeam(BattleSideEnum.Attacker, 2));
         Build();
 
         Assert.IsFalse(Bite(warg));
@@ -386,7 +408,53 @@ public class WargScanNodesTests
 
         Assert.IsFalse(Bite(warg));
 
-        _factory.DidNotReceive().GetAgentAdapter(Arg.Is<Agent>(a => a != warg));
+        _factory.DidNotReceiveWithAnyArgs().GetAgentAdapter(default!);
+    }
+
+    [TestMethod]
+    public void Bite_TwoEnemiesInReach_LooksUpTheWargsAdapterOnce()
+    {
+        Agent warg = Warg();
+        Enemy(0.4f, likely: false);
+        Enemy(0.6f, likely: true);
+        Build();
+        _factory.ClearReceivedCalls();
+
+        Assert.IsTrue(Bite(warg));
+
+        _factory.Received(1).GetAgentAdapter(warg);
+    }
+
+    [TestMethod]
+    public void Bite_AnEnemyThatDiedSinceTheBuild_IsNeverAsked()
+    {
+        Agent warg = Warg();
+        IAgentAdapter enemyAdapter = Enemy(0.5f, likely: true);
+        Agent enemy = _agents[_agents.Count - 1];
+        Build();
+        Marshal.WriteInt32(_states[enemy], 0, (int)AgentState.Killed);
+        _factory.ClearReceivedCalls();
+
+        Assert.IsFalse(Bite(warg), "the cells are two seconds old and the state is read live");
+        enemyAdapter.DidNotReceiveWithAnyArgs().IsAttackLikelyToHit(default!, default, default);
+        _factory.DidNotReceiveWithAnyArgs().GetAgentAdapter(default!);
+    }
+
+    [TestMethod]
+    public void AnyLikelyBite_AndBothDecorators_OnARiderlessWargWithoutATeam_WithAnEnemyInReach_AreFalseAndLookUpNoAdapter()
+    {
+        Agent warg = Make(0f, null);
+        IAgentAdapter enemy = Enemy(0.5f, likely: true);
+        Build();
+        _factory.ClearReceivedCalls();
+        var periodic = new PeriodicallyCheckIfCanAttackAnyone(_factory) { Agent = new BTBlackboardValue<Agent>(warg) };
+        var once = new CheckOnceIfCanAttackEnemy(_factory) { Agent = new BTBlackboardValue<Agent>(warg) };
+
+        Assert.IsFalse(WargBiteScan.AnyLikelyBite(warg, _factory));
+        Assert.IsFalse(periodic.Evaluate());
+        Assert.IsFalse(once.Evaluate());
+        enemy.DidNotReceiveWithAnyArgs().IsAttackLikelyToHit(default!, default, default);
+        _factory.DidNotReceiveWithAnyArgs().GetAgentAdapter(default!);
     }
 
     [TestMethod]
@@ -400,5 +468,72 @@ public class WargScanNodesTests
         Marshal.WriteInt32(_positions[enemy], 0, BitConverter.ToInt32(BitConverter.GetBytes(28.5f), 0));
 
         Assert.IsTrue(Bite(warg), "bucketed at 5 m (cell 0), now 0.5 m from the warg at 28 m: the 10 m box covers cell 0, a reach box of 1 m (27 to 29 m) does not");
+    }
+
+    [TestMethod]
+    public void NoEnemyClose_SkipsCellsHoldingOnlyOwnTeamOrNoTeam()
+    {
+        Agent warg = RiddenWarg();
+        Agent ownCellAgent = Make(5f, _wargTeam);
+        Agent teamlessCellAgent = Make(25f, null);
+        Build();
+        // Mutating teams after the build without rebuilding proves the decorator skipped both cells via its mask.
+        SetField(typeof(Agent), ownCellAgent, "<Team>k__BackingField", _otherTeam);
+        SetField(typeof(Agent), teamlessCellAgent, "<Team>k__BackingField", _otherTeam);
+
+        Assert.IsTrue(NoEnemyClose(warg), "NoEnemyCloseDecorator must exclude both its own team bit and NoTeamBit");
+    }
+
+    [TestMethod]
+    public void NoEnemyClose_WargOnTeamAbove29_NeverSkipsAnotherOverflowTeam()
+    {
+        Team team30 = MakeTeam(BattleSideEnum.Attacker, 30);
+        Team team45 = MakeTeam(BattleSideEnum.Defender, 45);
+        Agent rider = Make(0f, team30);
+        Agent warg = Make(0f, null, rider: rider);
+        Make(10f, team45);
+        Build();
+
+        Assert.IsFalse(NoEnemyClose(warg), "teams 30 and 45 share bit 30, so a searching team above 29 must not skip cells");
+    }
+
+    [TestMethod]
+    public void Bite_SkipsCellBuiltWithOnlyOwnTeam()
+    {
+        // Warg sits at 19.8 m (cell 0); soldier sits alone in cell 1 at 20.2 m (0.4 m away, inside standing bite reach).
+        Agent warg = Make(19.8f, null, rider: Make(19.8f, _wargTeam));
+        Agent soldier = Make(20.2f, _wargTeam);
+        _adapters[soldier].IsAttackLikelyToHit(Arg.Any<IAgentAdapter>(), Arg.Any<float>(), Arg.Any<float>()).Returns(true);
+        Build();
+        SetField(typeof(Agent), soldier, "<Team>k__BackingField", _otherTeam);
+
+        Assert.IsFalse(Bite(warg), "WargBiteScan must exclude its own team bit so an own-team-only cell is skipped");
+        _adapters[soldier].DidNotReceiveWithAnyArgs().IsAttackLikelyToHit(default!, default, default);
+    }
+
+    [TestMethod]
+    public void Bite_EntersCellBuiltWithOnlyNoTeamAgent()
+    {
+        Agent warg = Make(19.8f, null, rider: Make(19.8f, _wargTeam));
+        Agent teamless = Make(20.2f, null);
+        _adapters[teamless].IsAttackLikelyToHit(Arg.Any<IAgentAdapter>(), Arg.Any<float>(), Arg.Any<float>()).Returns(true);
+        Build();
+        SetField(typeof(Agent), teamless, "<Team>k__BackingField", _otherTeam);
+
+        Assert.IsTrue(Bite(warg), "WargBiteScan must include NoTeamBit so a cell built with a teamless agent is not skipped");
+        _adapters[teamless].Received(1).IsAttackLikelyToHit(Arg.Any<IAgentAdapter>(), Arg.Any<float>(), Arg.Any<float>());
+    }
+
+    [TestMethod]
+    public void Bite_WargOnTeamAbove29_FindsEnemyOnAnotherOverflowTeam()
+    {
+        Team team30 = MakeTeam(BattleSideEnum.Attacker, 30);
+        Team team45 = MakeTeam(BattleSideEnum.Defender, 45);
+        Agent warg = Make(0f, null, rider: Make(0f, team30));
+        Agent enemy = Make(0.5f, team45);
+        _adapters[enemy].IsAttackLikelyToHit(Arg.Any<IAgentAdapter>(), Arg.Any<float>(), Arg.Any<float>()).Returns(true);
+        Build();
+
+        Assert.IsTrue(Bite(warg, team: team30), "a searching team above 29 must not skip another team sharing bit 30");
     }
 }

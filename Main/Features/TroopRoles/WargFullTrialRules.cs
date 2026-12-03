@@ -11,7 +11,7 @@ internal readonly record struct WargFullWatch(
     FrameTally Frames, int SoldiersPeak, float SoldiersMean, int WargsStart, int WargsPeak, int WargsEnd, long BitesStarted, long BitesLanded, float ContactAtSeconds, int Windows);
 
 /// <summary>
-/// The times, the window line and the pass rule of the warg battle of the command trial (#1717, docs/features/warg-combat.md "Tick cost"): 180 warg riders and 700 orcs on foot charge 880
+/// The times, the window line and the pass rule of the warg battle of the command trial (#1717, docs/features/warg-combat.md "The warg battle of the command trial (#1717)"): 180 warg riders and 700 orcs on foot charge 880
 /// Rohirrim on foot, and the step watches as <see cref="ThousandTrialRules"/> does, with the tick profiler in its full mode. Every <see cref="WindowSeconds"/> it writes one window line
 /// with the frame time, the live wargs and the bites of that window, so that a reader can set them beside the <c>[TickProfile]</c> and <c>[MissionPerf]</c> lines of the same seconds
 /// (<c>tools/warg_scan_windows.py</c> does). It is a measurement: it passes when the watch had frames, the field held the soldiers, the wargs stood on it and they bit, and no frame time fails it.
@@ -27,7 +27,7 @@ internal static class WargFullTrialRules
     /// <summary>The live soldiers of both sides the field must have held at one read, of the 1,761 the rosters name (the same share as the large battle's 1,700 of 1,851).</summary>
     internal const int MinFieldSoldiers = 1620;
 
-    /// <summary>The live wargs the field must have held at the charge, of the 180 the roster names: below it the battle size kept riders back and the step measured fewer beasts.</summary>
+    /// <summary>The peak live wargs the field must have held over the watch, of the 180 the roster names: below it the battle size kept riders back and the step measured fewer beasts.</summary>
     internal const int MinWargs = 150;
 
     /// <summary>The first requirement the step did not meet, or null.</summary>

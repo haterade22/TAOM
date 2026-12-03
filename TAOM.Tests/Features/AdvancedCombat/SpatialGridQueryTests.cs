@@ -24,11 +24,13 @@ public class SpatialGridQueryTests
         public Point(float x, float y, float z) => P = new Vec3(x, y, z);
         public Vec3 P { get; set; }
         public int Side { get; set; }
+        public int? Team { get; set; }
         public override string ToString() => $"({P.x}, {P.y}, {P.z}) side {Side}";
     }
 
     private static readonly Func<Point, Vec3> PositionOf = p => p.P;
     private static readonly Func<Point, bool> Everyone = _ => true;
+    private static readonly Func<Point, uint> TeamBitOf = static p => SpatialGrid.TeamBit(p.Team);
 
     private static List<Point> Query(List<Point> points, Vec3 center, float radius)
     {
@@ -161,10 +163,10 @@ public class SpatialGridQueryTests
         public int Side { get; }
     }
 
-    private static readonly Func<Point, SideState, bool> OtherSide = static (point, state) => point.Side != state.Side;
-    private static readonly Func<Point, SideState, bool> Anyone = static (_, _) => true;
+    private static readonly SpatialGrid.ScanTest<Point, SideState> OtherSide = static (Point point, ref SideState state) => point.Side != state.Side;
+    private static readonly SpatialGrid.ScanTest<Point, SideState> Anyone = static (Point _, ref SideState _) => true;
 
-    private static bool CollectThenLoop(Dictionary<(int, int), List<Point>> cells, Vec3 center, float radius, int side)
+    private static bool CollectThenLoop(Dictionary<(int, int), SpatialGrid.Cell<Point>> cells, Vec3 center, float radius, int side)
     {
         var buffer = new List<Point>();
         SpatialGrid.CollectInRadius(cells, center, radius, CellSize, PositionOf, buffer);
@@ -177,8 +179,8 @@ public class SpatialGridQueryTests
         return false;
     }
 
-    private static bool Any(Dictionary<(int, int), List<Point>> cells, Vec3 center, float radius, int side) =>
-        SpatialGrid.AnyInRadius(cells, center, radius, CellSize, PositionOf, OtherSide, new SideState(side));
+    private static bool Any(Dictionary<(int, int), SpatialGrid.Cell<Point>> cells, Vec3 center, float radius, int side) =>
+        SpatialGridScans.Any(cells, center, radius, CellSize, PositionOf, OtherSide, new SideState(side));
 
     [TestMethod]
     public void AnyInRadius_ThousandRandomPointSets_AnswersLikeCollectInRadiusAndALoop()
@@ -242,15 +244,24 @@ public class SpatialGridQueryTests
     [DataRow(float.NaN, float.NaN, float.NaN, 60f)]
     [DataRow(float.PositiveInfinity, 0f, 0f, 60f)]
     [DataRow(0f, float.NegativeInfinity, 0f, 60f)]
+    [DataRow(0f, 0f, float.PositiveInfinity, 60f)]
+    [DataRow(0f, 0f, float.NegativeInfinity, 60f)]
+    [DataRow(0f, 0f, 1e7f, 60f)]
+    [DataRow(0f, 0f, -1e7f, 60f)]
     [DataRow(0f, 0f, 0f, float.NaN)]
     [DataRow(0f, 0f, 0f, float.PositiveInfinity)]
     [DataRow(0f, 0f, 0f, -1f)]
     public void AnyInRadius_CenterOrRadiusThatIsNoNumber_AnswersNobody(float x, float y, float z, float radius)
     {
         // A NaN cast to int is int.MinValue and so is an infinity: the box would be a wrong cell, and an infinite radius would
-        // walk billions of cells. The gate is a positive requirement, so NaN fails it.
+        // walk billions of cells. The gate is a positive requirement on all three axes, so NaN and out-of-range values fail before touching a cell.
         var cells = SpatialGrid.BuildCells(new List<Point> { new Point(0f, 0f, 0f) { Side = 1 } }, Everyone, PositionOf, CellSize);
-        Assert.IsFalse(Any(cells, new Vec3(x, y, z), radius, 0));
+        int testCalls = 0, posCalls = 0;
+        bool found = SpatialGridScans.Any(cells, new Vec3(x, y, z), radius, CellSize,
+            p => { posCalls++; return p.P; }, (Point p, ref SideState s) => { testCalls++; return OtherSide(p, ref s); }, new SideState(0));
+        Assert.IsFalse(found);
+        Assert.AreEqual(0, testCalls, "a bad centre or radius must return before inspecting any cell item");
+        Assert.AreEqual(0, posCalls, "a bad centre or radius must return before reading any position");
     }
 
     [TestMethod]
@@ -273,10 +284,10 @@ public class SpatialGridQueryTests
         };
         var center = new Vec3(5f, 5f, 0f);
 
-        bool found = SpatialGrid.AnyInRadius(cells, center, 60f, CellSize, counting, Anyone, new SideState(0));
+        bool found = SpatialGridScans.Any(cells, center, 60f, CellSize, counting, Anyone, new SideState(0));
         int anyoneReads = reads;
         reads = 0;
-        bool foundOther = SpatialGrid.AnyInRadius(cells, center, 60f, CellSize, counting, OtherSide, new SideState(0));
+        bool foundOther = SpatialGridScans.Any(cells, center, 60f, CellSize, counting, OtherSide, new SideState(0));
         int otherSideReads = reads;
         reads = 0;
         SpatialGrid.CollectInRadius(cells, center, 60f, CellSize, counting, new List<Point>());
@@ -301,7 +312,7 @@ public class SpatialGridQueryTests
             return point.P;
         };
 
-        bool found = SpatialGrid.AnyInRadius(cells, new Vec3(0f, 0f, 0f), 60f, CellSize, counting, OtherSide, new SideState(0));
+        bool found = SpatialGridScans.Any(cells, new Vec3(0f, 0f, 0f), 60f, CellSize, counting, OtherSide, new SideState(0));
 
         Assert.IsFalse(found);
         Assert.AreEqual(0, reads, "the test runs before the distance, so a soldier of the warg's own side costs no position read");
@@ -334,7 +345,7 @@ public class SpatialGridQueryTests
             return point.P;
         };
 
-        SpatialGrid.AnyInRadius(cells, new Vec3(5f, 5f, 0f), 60f, CellSize, recording, OtherSide, new SideState(0));
+        SpatialGridScans.Any(cells, new Vec3(5f, 5f, 0f), 60f, CellSize, recording, OtherSide, new SideState(0));
 
         CollectionAssert.AreEqual(new[] { inner }, order, "the center cell answers first and the walk stops there");
     }
@@ -367,6 +378,191 @@ public class SpatialGridQueryTests
         }
 
         Assert.AreEqual(0, allocated, "bytes for 4000 calls of a static test and a struct state");
+        Assert.IsTrue(answers > 0, "the calls answered yes at least once, so the walk ran");
+    }
+
+    private readonly struct TeamQuery
+    {
+        public TeamQuery(int? team, bool includeNoTeam)
+        {
+            Team = team;
+            IncludeNoTeam = includeNoTeam;
+        }
+
+        public int? Team { get; }
+        public bool IncludeNoTeam { get; }
+    }
+
+    private static readonly SpatialGrid.ScanTest<Point, TeamQuery> TeamMatches = static (Point point, ref TeamQuery query) =>
+        query.IncludeNoTeam ? point.Team != query.Team : (point.Team.HasValue && point.Team != query.Team);
+
+    [TestMethod]
+    public void TeamMask_BitsAndWantedMasks_CoverDirectOverflowNegativeAndNoTeam()
+    {
+        Assert.AreEqual(1u << 0, SpatialGrid.TeamBit(0));
+        Assert.AreEqual(1u << 29, SpatialGrid.TeamBit(29));
+        Assert.AreEqual(SpatialGrid.OverflowTeamBit, SpatialGrid.TeamBit(30));
+        Assert.AreEqual(SpatialGrid.OverflowTeamBit, SpatialGrid.TeamBit(45));
+        Assert.AreEqual(SpatialGrid.OverflowTeamBit, SpatialGrid.TeamBit(-1));
+        Assert.AreEqual(SpatialGrid.NoTeamBit, SpatialGrid.TeamBit((int?)null));
+
+        Assert.AreEqual(~((1u << 0) | SpatialGrid.NoTeamBit), SpatialGrid.TeamsOtherThan(0, includeNoTeam: false));
+        Assert.AreEqual(~(1u << 0), SpatialGrid.TeamsOtherThan(0, includeNoTeam: true));
+        Assert.AreEqual(~((1u << 29) | SpatialGrid.NoTeamBit), SpatialGrid.TeamsOtherThan(29, includeNoTeam: false));
+        Assert.AreEqual(SpatialGrid.AllTeams, SpatialGrid.TeamsOtherThan(30, includeNoTeam: false));
+        Assert.AreEqual(SpatialGrid.AllTeams, SpatialGrid.TeamsOtherThan(45, includeNoTeam: true));
+        Assert.AreEqual(SpatialGrid.AllTeams, SpatialGrid.TeamsOtherThan(-1, includeNoTeam: false));
+        Assert.AreEqual(~SpatialGrid.NoTeamBit, SpatialGrid.TeamsOtherThan((int?)null, includeNoTeam: false));
+        Assert.AreEqual(SpatialGrid.AllTeams, SpatialGrid.TeamsOtherThan((int?)null, includeNoTeam: true));
+    }
+
+    [TestMethod]
+    public void AnyInRadius_MaskedThousandRandomCrowds_MatchesUnmaskedAcrossTeamsOverflowAndNoTeam()
+    {
+        var rng = new Random(171702);
+        int?[] teamPool = { 0, 1, 2, 3, 29, 30, 45, null };
+        float Next(float min, float max) => (float)(min + rng.NextDouble() * (max - min));
+        float OnBorder() => 20f * rng.Next(-7, 8) + new[] { 0f, 0.0001f, -0.0001f }[rng.Next(3)];
+        int yes = 0, no = 0, above29 = 0, withNoTeam = 0;
+        for (int set = 0; set < 1000; set++)
+        {
+            var points = new List<Point>();
+            int count = rng.Next(0, 60);
+            for (int i = 0; i < count; i++)
+            {
+                bool border = rng.Next(3) == 0;
+                points.Add(new Point(border ? OnBorder() : Next(-150f, 150f), border ? OnBorder() : Next(-150f, 150f), Next(-45f, 45f))
+                {
+                    Team = teamPool[rng.Next(teamPool.Length)],
+                });
+            }
+
+            var cells = SpatialGrid.BuildCells(points, Everyone, PositionOf, TeamBitOf, CellSize);
+            if (set % 2 == 1)
+            {
+                foreach (Point point in points)
+                    point.P = new Vec3(point.P.x + Next(-25f, 25f), point.P.y + Next(-25f, 25f), point.P.z);
+            }
+
+            foreach (float radius in new[] { 60f, 10f })
+            {
+                for (int c = 0; c < 4; c++)
+                {
+                    var center = c == 0 ? new Vec3(OnBorder(), OnBorder(), 0f) : new Vec3(Next(-120f, 120f), Next(-120f, 120f), Next(-30f, 30f));
+                    int? searcher = c == 3 ? (set % 2 == 0 ? 30 : 45) : teamPool[rng.Next(teamPool.Length)];
+                    bool includeNoTeam = (c & 1) == 1;
+                    var query = new TeamQuery(searcher, includeNoTeam);
+                    uint mask = SpatialGrid.TeamsOtherThan(searcher, includeNoTeam);
+                    bool expected = SpatialGridScans.Any(cells, center, radius, CellSize, PositionOf, TeamMatches, query, SpatialGrid.AllTeams);
+                    bool actual = SpatialGridScans.Any(cells, center, radius, CellSize, PositionOf, TeamMatches, query, mask);
+                    Assert.AreEqual(expected, actual, $"set {set}, radius {radius}, searcher {searcher}, includeNoTeam {includeNoTeam}");
+                    if (expected) yes++; else no++;
+                    if (searcher.HasValue && searcher.Value > 29) above29++;
+                    if (includeNoTeam) withNoTeam++;
+                }
+            }
+        }
+
+        Assert.IsTrue(yes > 500 && no > 500, $"the crowds must hold both answers: {yes} yes, {no} no");
+        Assert.IsTrue(above29 > 500, $"searching teams above 29 must be exercised: {above29}");
+        Assert.IsTrue(withNoTeam > 500, $"both no-team modes must be exercised: {withNoTeam}");
+    }
+
+    [TestMethod]
+    public void AnyInRadius_OwnTeamOnlyCrowd_ReadsZeroItemsAndZeroPositions()
+    {
+        const int perCell = 6;
+        var ownOnly = new List<Point>();
+        var ownAndTeamless = new List<Point>();
+        for (int i = -3; i <= 3; i++)
+        for (int j = -3; j <= 3; j++)
+        {
+            for (int k = 0; k < perCell; k++)
+            {
+                var soldier = new Point(i * CellSize + 10f, j * CellSize + 10f, 0f) { Team = 0 };
+                ownOnly.Add(soldier);
+                ownAndTeamless.Add(soldier);
+            }
+            ownAndTeamless.Add(new Point(i * CellSize + 10f, j * CellSize + 10f, 0f) { Team = null });
+        }
+
+        var ownCells = SpatialGrid.BuildCells(ownOnly, Everyone, PositionOf, TeamBitOf, CellSize);
+        var mixedCells = SpatialGrid.BuildCells(ownAndTeamless, Everyone, PositionOf, TeamBitOf, CellSize);
+        int itemsRead = 0, positionsRead = 0;
+        Func<Point, Vec3> countingPos = p => { positionsRead++; return p.P; };
+        SpatialGrid.ScanTest<Point, TeamQuery> countingTest = (Point p, ref TeamQuery q) => { itemsRead++; return TeamMatches(p, ref q); };
+        var center = new Vec3(5f, 5f, 0f);
+
+        bool foundExcludingNull = SpatialGridScans.Any(mixedCells, center, 60f, CellSize, countingPos, countingTest, new TeamQuery(0, false), SpatialGrid.TeamsOtherThan(0, includeNoTeam: false));
+        Assert.IsFalse(foundExcludingNull);
+        Assert.AreEqual(0, itemsRead, "cells with only own team and no-team must be skipped before reading any item");
+        Assert.AreEqual(0, positionsRead, "skipped cells must read zero positions");
+
+        bool foundOwnOnly = SpatialGridScans.Any(ownCells, center, 60f, CellSize, countingPos, countingTest, new TeamQuery(0, true), SpatialGrid.TeamsOtherThan(0, includeNoTeam: true));
+        Assert.IsFalse(foundOwnOnly);
+        Assert.AreEqual(0, itemsRead, "cells with only own team must be skipped when includeNoTeam is true");
+        Assert.AreEqual(0, positionsRead, "skipped cells must read zero positions");
+
+        bool unmasked = SpatialGridScans.Any(mixedCells, center, 60f, CellSize, countingPos, countingTest, new TeamQuery(0, false), SpatialGrid.AllTeams);
+        Assert.IsFalse(unmasked);
+        Assert.AreEqual(49 * (perCell + 1), itemsRead, "unmasked control proves the 49 cells are populated");
+        Assert.AreEqual(0, positionsRead);
+    }
+
+    [TestMethod]
+    public void AnyInRadius_AfterRemovingAnAgent_MaskedMatchesUnmasked()
+    {
+        var own = new Point(2f, 2f, 0f) { Team = 0 };
+        var soleEnemy = new Point(3f, 2f, 0f) { Team = 1 };
+        var firstEnemy = new Point(42f, 2f, 0f) { Team = 2 };
+        var secondEnemy = new Point(43f, 2f, 0f) { Team = 2 };
+        var items = new List<Point> { own, soleEnemy, firstEnemy, secondEnemy };
+        var cells = new Dictionary<(int, int), SpatialGrid.Cell<Point>>();
+        var cellOf = new Dictionary<Point, (int, int)>();
+        SpatialGrid.BuildCellsInto(cells, cellOf, new Stack<List<Point>>(), items, Everyone, PositionOf, TeamBitOf, CellSize);
+        var query = new TeamQuery(0, includeNoTeam: false);
+        uint mask = SpatialGrid.TeamsOtherThan(0, includeNoTeam: false);
+
+        Assert.IsTrue(SpatialGrid.RemoveFromCells(cells, cellOf, soleEnemy));
+        Assert.AreEqual(
+            SpatialGridScans.Any(cells, new Vec3(0f, 0f, 0f), 10f, CellSize, PositionOf, TeamMatches, query, SpatialGrid.AllTeams),
+            SpatialGridScans.Any(cells, new Vec3(0f, 0f, 0f), 10f, CellSize, PositionOf, TeamMatches, query, mask));
+        Assert.IsFalse(SpatialGridScans.Any(cells, new Vec3(0f, 0f, 0f), 10f, CellSize, PositionOf, TeamMatches, query, mask));
+
+        Assert.IsTrue(SpatialGrid.RemoveFromCells(cells, cellOf, firstEnemy));
+        Assert.IsTrue(SpatialGridScans.Any(cells, new Vec3(40f, 0f, 0f), 10f, CellSize, PositionOf, TeamMatches, query, mask));
+        Assert.IsTrue(SpatialGrid.RemoveFromCells(cells, cellOf, secondEnemy));
+        Assert.IsFalse(SpatialGridScans.Any(cells, new Vec3(40f, 0f, 0f), 10f, CellSize, PositionOf, TeamMatches, query, mask));
+    }
+
+    [TestMethod]
+    public void AnyInRadius_MaskedManyCalls_AllocateNothing()
+    {
+        Assert.IsTrue(AllocationCounter.Available, "without the counter this test proves nothing");
+        var points = new List<Point>();
+        for (int i = -3; i <= 3; i++)
+        for (int j = -3; j <= 3; j++)
+            points.Add(new Point(i * CellSize + 10f, j * CellSize + 10f, 0f) { Team = (i + j) % 2 == 0 ? 0 : 1 });
+        var cells = SpatialGrid.BuildCells(points, Everyone, PositionOf, TeamBitOf, CellSize);
+        var center = new Vec3(5f, 5f, 0f);
+
+        int answers = 0;
+        answers += SpatialGridScans.Any(cells, center, 60f, CellSize, PositionOf, TeamMatches, new TeamQuery(0, false), SpatialGrid.TeamsOtherThan(0, false)) ? 1 : 0;
+        long allocated = long.MaxValue;
+        for (int run = 0; run < 5 && allocated != 0; run++)
+        {
+            long before = AllocationCounter.ReadOrZero();
+            for (int call = 0; call < 2000; call++)
+            {
+                int team = call % 2;
+                answers += SpatialGridScans.Any(cells, center, 60f, CellSize, PositionOf, TeamMatches, new TeamQuery(team, false), SpatialGrid.TeamsOtherThan(team, false)) ? 1 : 0;
+                answers += SpatialGridScans.Any(cells, center, 10f, CellSize, PositionOf, TeamMatches, new TeamQuery(team, true), SpatialGrid.TeamsOtherThan(team, true)) ? 1 : 0;
+            }
+
+            allocated = Math.Min(allocated, AllocationCounter.ReadOrZero() - before);
+        }
+
+        Assert.AreEqual(0, allocated, "bytes for 4000 masked calls of a static test and a struct state");
         Assert.IsTrue(answers > 0, "the calls answered yes at least once, so the walk ran");
     }
 }

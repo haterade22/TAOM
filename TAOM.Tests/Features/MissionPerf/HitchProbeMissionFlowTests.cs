@@ -6,6 +6,7 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NSubstitute;
 using TAOM.Adapters;
 using TAOM.Core.Logging;
+using TAOM.Features.BattleLoadDiagnostics;
 using TAOM.Features.MissionPerf;
 using TAOM.Features.MissionPerf.Hooks;
 
@@ -40,6 +41,7 @@ public class HitchProbeMissionFlowTests
         HitchProbeHooks.ResetForTests();
         MissionTickProfilerHooks.ResetForTests();
         MissionAttributionInstaller.ResetForTests();
+        BattleLoadDiagnosticsSettingsProvider.TrialProfile = false;
     }
 
     private static MissionTickProfiler Profiler => MissionTickProfilerHooks.Profiler!;
@@ -368,5 +370,28 @@ public class HitchProbeMissionFlowTests
         Created(measuring: true, behaviorTiming: false, profilerToggleOn: false);
 
         Assert.AreEqual(0, _logger.ReceivedCalls().Count());
+    }
+
+    [TestMethod]
+    public void OnMissionCreated_TrialProfileForcesTopN_LogsNoOutOfRangeWarningForTopN()
+    {
+        var mcm = new BattleLoadDiagnosticsSettings { TickProfilerTopN = 8, HitchThresholdMs = 250 };
+
+        MissionTickProfilerHooks.OnMissionCreated(_logger, 3, 20, 250, measuring: true, behaviorTiming: true,
+            profilerToggleOn: true, Array.Empty<string>(), mcm);
+        Assert.AreEqual(1, Lines(nameof(IModLogger.LogWarning)).Length, "control: without TrialProfile, a mismatch between MCM and topN warns");
+
+        _logger.ClearReceivedCalls();
+        BattleLoadDiagnosticsSettingsProvider.TrialProfile = true;
+        MissionTickProfilerHooks.OnMissionCreated(_logger, 3, 20, 250, measuring: true, behaviorTiming: true,
+            profilerToggleOn: true, Array.Empty<string>(), mcm);
+        Assert.AreEqual(0, Lines(nameof(IModLogger.LogWarning)).Length, "with TrialProfile on, forcing topN to 20 must not log an out-of-range warning");
+
+        mcm.HitchThresholdMs = 10;
+        MissionTickProfilerHooks.OnMissionCreated(_logger, 3, 20, 250, measuring: true, behaviorTiming: true,
+            profilerToggleOn: true, Array.Empty<string>(), mcm);
+        var warnings = Lines(nameof(IModLogger.LogWarning));
+        Assert.AreEqual(1, warnings.Length, "an out-of-range hitch threshold still warns under TrialProfile");
+        StringAssert.Contains(warnings[0], "Hitch Threshold (ms)");
     }
 }

@@ -1869,8 +1869,8 @@ class ThousandStepsTests(unittest.TestCase):
                     "waitTickMs=95.00 agentTickMs=1500.00 otherMs=4019.50 allocKB=2048 top={top}")
     WARG_FACTS = "frames=11231 fps=60.1 frame_mean_ms=16.6 soldiers_peak=1761 wargs_start=180 wargs_peak=180 wargs_end=150 bites_started=900 bites_landed=500 contact_at=9.0 windows=22 watched=120.0 ended=budget pictures=1"
 
-    def warg_log(self, top, line=None):
-        rows = [] if top is None else [self.TREE_PROFILE.format(top=top)]
+    def warg_log(self, top, line=None, extra=()):
+        rows = ([] if top is None else [self.TREE_PROFILE.format(top=top)]) + list(extra)
         return self.thousand_log(line or pass_line("warg_full", self.WARG_FACTS), extra=rows)
 
     def test_the_warg_battle_is_known_by_name_shares_no_game_and_is_judged_by_its_line(self):
@@ -1904,6 +1904,27 @@ class ThousandStepsTests(unittest.TestCase):
     def test_the_profiler_rule_applies_to_the_warg_battle_only(self):
         code, why = judge(FINAL, None, self.thousand_log(pass_line("roles_full", self.ON_FACTS.replace("1001", "1851"))), steps=("roles_full",))
         self.assertEqual(code, 0, why)
+
+    def test_the_warg_battle_fails_on_a_warg_error_line_in_the_real_format(self):
+        service = (REPO / "Main" / "Features" / "Warg" / "WargAttackService.cs").read_text(encoding="utf-8")
+        self.assertIn('_logger.LogError($"[Warg] HandleWargTargetHit error (', service)
+        warg_error = "[2026-12-03 10:01:30] [ERROR] [Warg] HandleWargTargetHit error (victim='Rohan Spearman' monster=human mount=none): InvalidOperationException: boom"
+        top = "BehaviorTreeMissionLogic:410.20/300/3.10/512"
+
+        code, why = judge(FINAL, None, self.warg_log(top, extra=(warg_error,)), steps=("warg_full",))
+        self.assertEqual(code, 1)
+        self.assertIn("HandleWargTargetHit error", why)
+
+        for benign in (
+            "[2026-12-03 10:01:30] [WARNING] [Warg] HandleWargTargetHit: skipped TakeDamage",
+            "[2026-12-03 10:01:30] [INFO] [Warg] Initialized",
+            "[2026-12-03 10:01:30] [Warg] [ERROR] wrong order",
+        ):
+            with self.subTest(line=benign):
+                self.assertEqual(judge(FINAL, None, self.warg_log(top, extra=(benign,)), steps=("warg_full",))[0], 0)
+
+        other = self.thousand_log(pass_line("roles_full", self.ON_FACTS.replace("1001", "1851")), extra=(warg_error,))
+        self.assertEqual(judge(FINAL, None, other, steps=("roles_full",))[0], 0)
 
     def test_the_help_text_names_the_warg_battle_its_window_lines_and_the_reader(self):
         for text in ("The warg_full step", "warg_window", "tools/warg_scan_windows.py", "BehaviorTreeMissionLogic", "full mode"):

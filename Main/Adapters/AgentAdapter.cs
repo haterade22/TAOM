@@ -153,6 +153,10 @@ public class AgentAdapter : IAgentAdapter
         return false;
     }
 
+    /// <summary>The furthest a target may stand from an attacker and still be in reach: <paramref name="attackDistance"/> plus the forward speed, never below zero.</summary>
+    internal static float AttackReach(float attackDistance, float forwardSpeed) =>
+        attackDistance + Math.Max(forwardSpeed, 0f);
+
     public bool IsAttackLikelyToHit(IAgentAdapter attacker, float coneAngle, float attackDistance)
     {
         if (attacker == null) return false;
@@ -161,8 +165,8 @@ public class AgentAdapter : IAgentAdapter
         if (attackerAgent == null) return false;
 
         var distanceToTarget = (_agent.Position - attackerAgent.Position).Length;
-        var distanceForAttack = attackDistance + Math.Max(attackerAgent.MovementVelocity.Y, 0);
-        if (distanceToTarget > distanceForAttack) return false;
+        var distanceForAttack = AttackReach(attackDistance, attackerAgent.MovementVelocity.Y);
+        if (!(distanceToTarget <= distanceForAttack)) return false;
 
         var halfConeAngleRadians = coneAngle * 0.5f * (float)(Math.PI / 180);
         var attackerLookDirection = attackerAgent.Frame.rotation.f.NormalizedCopy();

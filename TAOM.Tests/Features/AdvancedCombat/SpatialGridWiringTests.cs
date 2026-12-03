@@ -269,10 +269,10 @@ public class SpatialGridWiringTests
         public Agent? Agent { get; }
     }
 
-    private static readonly Func<Agent, Wanted, bool> IsTheWantedOne = static (agent, wanted) => wanted.Agent == null || ReferenceEquals(agent, wanted.Agent);
+    private static readonly SpatialGrid.ScanTest<Agent, Wanted> IsTheWantedOne = static (Agent agent, ref Wanted wanted) => wanted.Agent == null || ReferenceEquals(agent, wanted.Agent);
 
     private static bool Any(Battlefield field, Vec3 center, float radius, Agent? wanted = null) =>
-        field.Grid.AnyAgentInRadius(center, radius, IsTheWantedOne, new Wanted(wanted!));
+        field.Grid.AnyAgent(center, radius, IsTheWantedOne, new Wanted(wanted!));
 
     [TestMethod]
     public void AnyAgentInRadius_AfterSkippedRebuilds_FindsAnAgentThatSpawnedDuringTheIdleSpell()

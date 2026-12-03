@@ -68,7 +68,7 @@ a run was: effects=on or effects=off.
 The warg_full step (#1717, the same rules, alone or with enter, and never beside another roles step) is that watch with beasts among the soldiers: 180 Nurn Warg Raiders and 700 Mordor orcs on foot against 880 Rohirrim
 on foot, with the slot total of roles_full. It turns the tick profiler on in its full mode for the run (the arm comes before the game starts, so the install reads it), so the [TickProfile] lines name each behaviour, and
 once a second it counts the live wargs and the bites; every 5 real seconds it writes a [SeatTrial] warg_window line with the frame time, the live wargs and the bites of that window. It passes when the watch had frames, the field
-held 1,620 soldiers, 150 wargs stood on it and they bit. The run fails when the log holds no [TickProfile] line that names BehaviorTreeMissionLogic: the profiler was not armed, and the run cannot show where the frame went.
+held 1,620 soldiers, 150 wargs stood on it and they bit. The run fails when the log holds no [TickProfile] line that names BehaviorTreeMissionLogic (the profiler was not armed, so the run cannot show where the frame went) or holds an [ERROR] line of the wargs ([Warg]).
 tools/warg_scan_windows.py sets the windows after the first bite beside the [TickProfile] and [MissionPerf] lines of the same seconds. Run it on a build before the warg scan change (#1717) and on one after, each in a game of its own.
 
 The roles_spears step (#1652 slice 10, alone, or with enter, and never beside another roles step) measures the reach trait: it fields 60 Gundabad Spearmen against 60 Rohan foot swordsmen, orders the charge,
@@ -257,6 +257,8 @@ MESH_PROBE_COUNTS = (
 # A [TickProfile] line of the full mode names the behaviours in its top list (Main/Features/MissionPerf/TickProfileLines.cs). The warg_full step needs one that names the tree logic: with the profiler off the list is
 # "top=none" and the run measured nothing it was built for.
 TICK_PROFILE_NAMES_TREES = re.compile(r"\[TickProfile\] .*\btop=(?:[^\s,]+,)*BehaviorTreeMissionLogic:")
+# An [ERROR] line of the wargs (Main/Features/Warg/WargAttackService.cs, WargMissionBehavior.cs), read on a warg_full run.
+WARG_ERROR = re.compile(r"\] \[ERROR\] \[Warg\]")
 STEP_LINE = re.compile(r"\[SeatTrial\] step=(\w+) result=(PASS|FAIL)\b")
 SEAT_CHECK_FAIL = re.compile(r"\bid=(taom\.seat-of-seeing\.[a-z0-9.-]+) result=fail\b")
 MARSHAL_CHECK_FAIL = re.compile(r"\bid=(taom\.marshals-word\.[a-z0-9.-]+) result=fail\b")
@@ -360,6 +362,10 @@ def judge(done, report_json, log_text=None, steps=STEPS, checkout=None):
               if SEAT_ERROR.search(line) or MARSHAL_ERROR.search(line) or STAMINA_ERROR.search(line) or ROLES_ERROR.search(line)]
     if errors:
         return 1, f"{len(errors)} [ERROR] line(s) of the Seat, Marshal's Word, the trial, stamina or troop roles in the log, the first: " + errors[0][:200]
+    if "warg_full" in steps:
+        warg_errors = [line.strip() for line in lines if WARG_ERROR.search(line)]
+        if warg_errors:
+            return 1, f"{len(warg_errors)} [ERROR] line(s) of the wargs in the log, the first: " + warg_errors[0][:200]
     if UNLOAD_LINE not in log_text:
         return 1, "reason=final but the TAOM log has no clean module unload line"
     build = autorun_build.build_label(log_text)
