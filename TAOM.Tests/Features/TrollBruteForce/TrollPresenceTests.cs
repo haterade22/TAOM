@@ -11,7 +11,7 @@ namespace TAOM.Tests.Features.TrollBruteForce;
 public class TrollPresenceTests
 {
     private const string NoTrollLine =
-        "[TrollBruteForce] No Brute Force troll built this mission: formation spacing and clip trace never ran";
+        "[TrollBruteForce] No Brute Force troll built this mission: formation spacing never ran";
 
     private IModLogger _logger = null!;
     private TrollPresence _sut = null!;
@@ -68,7 +68,7 @@ public class TrollPresenceTests
 
         _logger.Received(1).LogInfo(Arg.Any<string>());
         _logger.Received(1).LogInfo(
-            "[TrollBruteForce] First Brute Force troll built ('cave_troll'): formation spacing and clip trace start ticking");
+            "[TrollBruteForce] First Brute Force troll built ('cave_troll'): formation spacing starts ticking");
     }
 
     [TestMethod]
@@ -90,6 +90,6 @@ public class TrollPresenceTests
 
         _logger.DidNotReceive().LogInfo(NoTrollLine);
         _logger.Received(1).LogInfo(
-            "[TrollBruteForce] First Brute Force troll built ('hill_troll'): formation spacing and clip trace start ticking");
+            "[TrollBruteForce] First Brute Force troll built ('hill_troll'): formation spacing starts ticking");
     }
 }

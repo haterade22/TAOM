@@ -61,6 +61,7 @@ internal sealed class PatchCategoryIndex
                     continue;
                 }
 
+                if (!type.IsDefined(typeof(HarmonyPatchCategory), inherit: false)) continue;
                 var attributes = HarmonyMethodExtensions.GetFromType(type);
                 if (attributes.Count == 0) continue;
                 category = HarmonyMethod.Merge(attributes).category;

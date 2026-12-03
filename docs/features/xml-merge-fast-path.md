@@ -367,8 +367,9 @@ so the fair ratio is the prototype's 27 to 35%; in game the engine path is slowe
 the rgl log). What remains of NPCCharacters on a process's first load is mostly `lords.xslt`. Measured offline in
 Windows PowerShell 5.1 on its real campaign input (the deep review of 2026-10-02): about 0.1 s to compile, about 1.0 s
 for the first transform of a freshly compiled instance (most likely the first-run JIT of its generated code), and 0.05
-to 0.1 s for each later transform of the same instance. The cache keeps that instance, so a later load in the same
-process pays about 0.05 to 0.1 s; the cost is about 11 MB of managed heap held for the process.
+to 0.1 s for each later transform of the same instance. Measured again the same way on 2026-12-02, with the stylesheet
+of that day: 0.3 to 0.4 s, 1.6 to 2.4 s and 0.1 to 0.3 s. The cache keeps that instance, so a later load in the same
+process pays only the last figure; the cost is about 11 MB of managed heap held for the process.
 
 The harness also ran with NavalDLC and Bannerlord.Diplomacy added to the default order (2026-10-02, review lead):
 every type of both game types was identical (34 Campaign types, 29 CustomGame types). It passed again on 2026-10-03

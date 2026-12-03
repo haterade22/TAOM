@@ -1,7 +1,11 @@
+using System;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using System.Collections.Generic;
 using System.Linq;
+using System.Reflection;
+using System.Reflection.Emit;
 using TAOM.Features.CoopInterop;
+using TAOM.Tests.Infrastructure;
 
 namespace TAOM.Tests.Features.CoopInterop;
 
@@ -185,6 +189,34 @@ public class SaveDefinerCollisionDetectorTests
 
         Assert.AreEqual(2, result.Count);
         CollectionAssert.AreEquivalent(new[] { 1, 2 }, result.Select(c => c.BaseId).ToArray());
+    }
+
+    [TestMethod]
+    public void Guard_ShouldScanAssembly_SkipsDynamicAndUnrelatedAssemblies_AndKeepsDefinerAssembly()
+    {
+        var filter = typeof(SaveDefinerCollisionGuard).GetMethod(
+            "ShouldScanAssembly", BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public);
+        Assert.IsNotNull(filter, "SaveDefinerCollisionGuard must filter assemblies before GetTypes()");
+
+        var definerAssembly = typeof(SaveDefinerCollisionGuard).Assembly;
+        var referencingAssembly = typeof(SaveDefinerCollisionDetectorTests).Assembly;
+        var unrelatedAssembly = typeof(object).Assembly;
+        var dynamicAssembly = AssemblyBuilder.DefineDynamicAssembly(
+            new AssemblyName("SaveDefinerFilterProbe_" + Guid.NewGuid().ToString("N")), AssemblyBuilderAccess.Run);
+
+        Assert.IsFalse((bool)filter!.Invoke(null, new object[] { dynamicAssembly, definerAssembly })!,
+            "dynamic assemblies must be skipped");
+        Assert.IsFalse((bool)filter.Invoke(null, new object[] { unrelatedAssembly, definerAssembly })!,
+            "assemblies that do not reference the save system must be skipped");
+        Assert.IsTrue((bool)filter.Invoke(null, new object[] { definerAssembly, definerAssembly })!,
+            "the assembly that defines SaveableTypeDefiner must not be skipped");
+        Assert.IsTrue((bool)filter.Invoke(null, new object[] { referencingAssembly, definerAssembly })!,
+            "assemblies that reference the save system must be scanned");
+
+        var src = RepoPaths.ReadSource("Main/Features/CoopInterop/SaveDefinerCollisionGuard.cs", stripComments: true);
+        int filterCall = src.IndexOf("ShouldScanAssembly(", StringComparison.Ordinal);
+        int getTypesCall = src.IndexOf("assembly.GetTypes()", StringComparison.Ordinal);
+        Assert.IsTrue(filterCall > 0 && filterCall < getTypesCall, "ShouldScanAssembly must gate assembly.GetTypes()");
     }
 
     // No "TAOM's own base ids are distinct" test here on purpose. An earlier draft asserted

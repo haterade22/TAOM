@@ -553,9 +553,9 @@ Arena — tournament-exit hang fix, round 1 of 2 (#331; **necessary-not-sufficie
 
 **Target:** save/load pipeline Finalizers/Postfixes (see the feature doc)
 
-Always-on `[SaveLoad]` lifecycle logging to `Logs/taom_debug_*.log` for the "corrupted save" investigation — the engine swallows the real load exception behind the generic "A problem occured while trying to load the saved game." dialog (`LoadContext.Load` catches + prints only `ex.Message`). 15 thin hooks in 4 categories (`Patch61_SaveLoadDiagnostics` + one isolated per-internal-type reflection category). Interior Finalizers (all **void** + `Priority.First` — SaveShield in TAOM.Dependencies swallows at 4 overlapping methods, so ours must observe first) stamp the exact failing type/`SaveId.GetStringId()`/chunk at the graph throw sites (`LoadContext.CreateLoadData`, `ContainerLoadData.*`, header readers, `ArchiveDeserializer.LoadFrom`); unknown-SaveId detection (`ObjectHeaderLoadData.CreateObject` / `ContainerHeaderLoadData.GetObjectTypeDefinition` — engine silently null-fills); per-behavior SyncData attribution (`CampaignBehaviorDataStore.{Load,Save}BehaviorData`); save-WRITE faults on the async thread (`FileDriver.Save` / `SaveOutput.PrintStatus` — the #292 class + AV/OneDrive write blocks); `TAOM_Build` metadata stamp (`MBSaveLoad.GetSaveMetaData`) so every save self-identifies its build. Applied in `OnSubModuleLoad` (Patch58 precedent — loads fire from the main menu). Offline companions `tools/inspect_sav.py` + `tools/repair_sav_strings.py`. This stack root-caused the v2.0.9 momentum >32 KB corruption (RCA `docs/reviews/rca-momentum-save-corruption-2026-07-07.md`). `Main/Features/SaveLoadDiagnostics/`. See `docs/features/save-load-diagnostics.md`.
+Always-on `[SaveLoad]` lifecycle logging to `Logs/taom_debug_*.log` for the "corrupted save" investigation: the engine swallows the real load exception behind the generic "A problem occured while trying to load the saved game." dialog (`LoadContext.Load` catches + prints only `ex.Message`). Thin hooks in 4 categories (`Patch61_SaveLoadDiagnostics` + one isolated per-internal-type reflection category). Interior Finalizers (all **void** + `Priority.First`; SaveShield in TAOM.Dependencies swallows at 4 overlapping methods, so ours must observe first) stamp the exact failing type/`SaveId.GetStringId()`/chunk at the graph throw sites (`LoadContext.CreateLoadData`, `ContainerLoadData.*`, header readers, `ArchiveDeserializer.LoadFrom`); unknown-SaveId detection (`ObjectHeaderLoadData.CreateObject` / `ContainerHeaderLoadData.GetObjectTypeDefinition`; engine silently null-fills); per-behavior SyncData attribution (`CampaignBehaviorDataStore.{Load,Save}BehaviorData`); save-WRITE faults on the async thread (`FileDriver.Save` / `SaveOutput.PrintStatus`; the #292 class + AV/OneDrive write blocks); `TAOM_Build` metadata stamp (`MBSaveLoad.GetSaveMetaData`) so every save self-identifies its build. Applied in `OnSubModuleLoad` (Patch58 precedent; loads fire from the main menu). Offline companions `tools/inspect_sav.py` + `tools/repair_sav_strings.py`. This stack root-caused the v2.0.9 momentum >32 KB corruption (RCA `docs/reviews/rca-momentum-save-corruption-2026-07-07.md`). `Main/Features/SaveLoadDiagnostics/`. See `docs/features/save-load-diagnostics.md`.
 
-The three internal-engine-type hooks below are ISOLATED sub-categories of this feature (Harmony aborts a whole category on the first failing class, so a reflection-bind failure on one internal type must not kill the other 12 hooks). `SubModule.OnSubModuleLoad` applies each in its own try/catch right after the main category.
+The three internal-engine-type hooks below are ISOLATED sub-categories of this feature (Harmony aborts a whole category on the first failing class, so a reflection-bind failure on one internal type must not kill the other hooks). `SubModule.OnSubModuleLoad` applies each in its own try/catch right after the main category.
 
 ## Patch61_SaveLoadDiagnostics_ArchiveParse
 
@@ -571,7 +571,7 @@ Per-behavior SyncData attribution, BOTH directions. Load: the engine reads every
 
 ## Patch61_SaveLoadDiagnostics_ContainerFill
 
-**Target:** `ContainerLoadData.InitializeReaders` / `.FillCreatedObject` / `.Read` / `.FillObject` (internal engine type, bound via `AccessTools.TypeByName` + `TargetMethods()`; void Finalizer, `Priority.First`)
+**Target:** `ContainerLoadData.InitializeReaders` / `.FillCreatedObject` / `.Read` / `.FillObject` (internal engine type, bound via `AccessTools.TypeByName`; one class for each method, `ContainerLoadData_<method>_Patch`, with a constant step name in place of `__originalMethod`, #1694; its `Prepare` returns false when the method is gone, because Harmony throws on an empty target list and the category stops there; void Finalizer, `Priority.First`)
 
 The money hook for CONTAINER data — dictionaries and lists, which is where TAOM's growing SyncData surfaces live (`_taom_heroRaceMap`, `_taom_specialResources`, the career dicts). `LoadContext.Load` fills containers inline under TWParallel (NOT via `CreateLoadData`), so the object-side hook never sees these faults. `InitializeReaders` is included because it runs per container BEFORE the fill methods and its raw dictionary-indexer entry lookups are the FIRST throw site for a truncated/corrupted container chunk (review 2026-07-07 HIGH). The Finalizer stamps `kind=container step=<method> saveId/type/elements` from the once-cached `ContainerHeaderLoadData` property, then rethrows. Own category so drift here can't kill any other hook. See `docs/features/save-load-diagnostics.md`.
 
@@ -1685,56 +1685,6 @@ Quest Log Fast Open (#854, docs/features/shadowfax-screens.md). Vanilla's `Quest
 **In-game correctness checklist.** (1) Open the Quest log with the switch on: finished quests list, select one, and its stages appear. (2) Sort by date started and by last updated with the switch on and off: the order is the same. (3) A finished quest with an unexamined log shows the updated dot before it is built. (4) Turn the switch off while the log is open and select a deferred quest: it still builds. (5) The open line reads `fast open on;` with the switch on and `fast open off;` with it off.
 
 **Removal checklist** (to delete this screen): delete `Main/Features/ShadowfaxScreens/Quests/` and `TAOM.Tests/Features/ShadowfaxScreens/Quests/`; delete `Main/Adapters/IQuestJournalAdapter.cs`, `Main/Adapters/NullQuestJournalAdapter.cs`, `Client/Adapters/QuestJournalAdapter.cs` and `TAOM.Tests/Adapters/NullQuestJournalAdapterTests.cs`, the `IQuestJournalAdapter` registration in `Client/TaomClientComposition.cs` and its rows in `ClientSubModuleTests` and `TaomClientCompositionTests`; in `ShadowfaxScreensModule.cs` the quest category line, the adapter and service registrations, the `QuestLogDeferCalls.Initialize` line and the `OnPhase` bind; the `QuestLogFastOpen` member in `IShadowfaxScreensSettingsProvider`, `ShadowfaxScreensSettingsProvider`, `BattleLoadDiagnosticsSettings`, `CoopSettingsRelevance` and `ShadowfaxScreensSettingsProviderTests`; the `QuestItemVM_PopulateQuestLog_QuestLogPatch` entry in `CoopVetoClassificationTests`; the `PopulateQuestLog` and `SetSelectedItem` rows in `ReflectionSiteBindingTests` and `reflection-sites.md`; the six `ShadowfaxScreens.Quests.Hooks` rows of `taleworlds-api-snapshot/patch-targets.md` and its count; in `ShadowfaxScreensModule.OnPhase`, reword the server gate's comment (one install line is left) and keep its server test for that line; the Quest log section of `shadowfax-screens.md`; this registry section; the module wiring test cases that name the quest service.
-
-## Patch_MainRosterLossDiag
-
-**Targets:** `TroopRoster.AddToCountsAtIndex(int, int, int, int, bool)` and `TroopRoster.SetElementNumber(int, int)` (both Prefix, observe-only, never skip the original). **ACTIVE, TEMPORARY diagnostic.** Code: `Main/Features/TroopWeight/Diagnostics/` (`TroopRoster_AddToCountsAtIndex_Patch`, `TroopRoster_SetElementNumber_Patch`, `MainRosterLossDiagnostics`).
-
-**Feature:** [troop-weight-system.md](../features/troop-weight-system.md#main-roster-loss-diagnostic-temporary-2026-10-17).
-
-Player report (2026-10-17): about 60 non-hero troops vanished from the main party right after an Elite Emissary purchase. No TAOM path found removes a whole roster at once: `AlignmentDesertion` removes daily and shows a popup, and special-resource desertion takes 10% per type per day. `AddToCounts`, `Clear`, `RemoveIf`, `RemoveTroop`, `RemoveNumberOfNonHeroTroopsRandomly` and `Add` all reach `AddToCountsAtIndex`; `SetElementNumber` is the one public write that skips it and updates no cached total, so it has its own prefix.
-
-**One line:**
-
-```
-[RosterLoss] tick=1234 -3 gondor_recruit (row 10 -> 7, regulars 60 -> 57) via <caller> <- <caller> ...
-```
-
-It is a DEBUG line (queued by the logger, no synchronous flush on the casualty path), written to `Logs/taom_debug_<timestamp>.log`. The chain is up to 8 managed frames with TAOM diagnostic, Harmony, MonoMod and `System.` frames dropped. Only the main party's `MemberRoster` and only non-hero troops are logged. There is no toggle and no MCM switch. On a line whose first frame is `TroopRoster.SetElementNumber_Patch<N>` (Harmony's replacement method), `regulars X -> Y` is the row sum after the write: in single player the cached `TotalRegulars` stays at X until the next load, so later lines on that roster read too high by the amount removed (BannerlordCoop recomputes the cache after its own calls).
-
-**`tick=`** is `Campaign.CurrentTickCount`, which `Campaign.Tick` advances once per call, and `MapState` calls it only while active. One tick is therefore one map frame, or one whole party-screen session, or one whole mission. Group lines by `tick=` within one load: the counter is not saved and restarts at 0 on every load and new campaign, so split loads by the line timestamps. One tick can hold several actions (the main party's daily listeners run in the same tick); the chain tells them apart.
-
-**Read the lines.** Benign sources and their chains:
-
-| Source | Chain contains |
-|---|---|
-| Battle deaths | `MapEventParty.OnTroopKilled` -> `RemoveTroop` |
-| Routs | `MapEventParty.OnTroopRouted` |
-| Autoresolve | `MapEventSide.ApplySimulationDamageToSelectedTroop` |
-| Party-screen upgrade | `PartyScreenLogic.UpgradeTroop` (remove, then add the upgraded troop) |
-| Transfers, dismissals | `PartyScreenLogic` transfer paths |
-| Party-screen Esc or Cancel | `PartyScreenData.ResetUsing` (`Clear` then re-add, net zero) |
-| Daily desertion | `AlignmentDesertionBehavior` |
-| Vanilla desertion (low morale, wage limit, or members over `PartySizeLimit`, which TroopWeight lowers for the main party) | `DesertionCampaignBehavior.CheckDesertionForParty` |
-| Special-resource desertion | the special-resource daily tick |
-
-A culprit is a same-tick run that drives `regulars` toward the surviving count with no matching re-add. Never filter `ResetUsing` out by name: a reset from a stale snapshot (`ResetToLastSavedPartyScreenData`) is itself a candidate.
-
-**Companion lines to collect** from `Logs/taom_debug_<timestamp>.log`: `[TroopCountDiag]`, `[EliteEmissary] PURCHASE`, `[SpecRes]`, `[AlignDesert]`, and the engine's `[High Desertion Alert]` in the rgl log.
-
-**Not covered:** a loss across a save and reload (the cached totals are recomputed on load), over-removals (the engine's `TroopRosterElement.Number` setter throws on a negative value, so nothing leaves the roster and nothing is logged) and writes by reflection.
-
-**Threads:** removals can arrive from `Mission.OnAgentRemoved` (battle deaths via `MapEventParty.OnTroopKilled` -> `RemoveTroop`), possibly off the main thread. The patch holds no mutable state except a log-once flag, and `FileLogger` is thread-safe. Logging only.
-
-**PatchShield:** from the first game start in a process (TAOM's own pass right after its GameInit batch, 2026-11-13), PatchShield wraps every patched method (`Dependencies/Foundation/PatchShield.cs`). While this diagnostic is on, a `MissingMethodException`, `MissingFieldException` or `TypeLoadException` raised inside a roster change on these two methods is swallowed and the method returns its default instead of propagating. These methods are not excluded, because exclusion would remove the shield from third-party patches on them.
-
-**Co-op:** BannerlordCoop also prefixes both methods. Its only skip is a duplicate hero addition, which this diagnostic ignores.
-
-**Apply timing:** the `OnGameInitializationFinished` batch, after `Patch17_TroopWeight`, with `TroopRoster_AddToCountsAtIndex_Patch.Initialize(logger)` called just before it.
-
-**Removal checklist** (when the report is root-caused): delete both patch files, `MainRosterLossDiagnostics.cs` and `MainRosterLossDiagnosticsTests.cs`; delete the two `SubModule.cs` lines and their comment; delete this registry section; delete the `troop-weight-system.md` section and its Key Files and test-list mentions; delete the two `patch-targets.md` rows (and fix its count); delete the `feature-map.md` clause.
-
-**Tests:** `MainRosterLossDiagnosticsTests` (formatter, caller-chain filter, `SubModule.cs` wiring and the category on both patch files).
 
 ## Patch129_ShadowfaxParty
 

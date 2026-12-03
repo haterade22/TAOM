@@ -76,10 +76,10 @@ public sealed class AgentProbe
     /// <summary>The water level at the agent's spot (<c>Mission.GetWaterLevelAtPosition</c>).</summary>
     public float WaterLevelHere { get; set; } = float.NaN;
 
-    /// <summary>Distance to the formation's order position for this agent, or NaN when it has none.</summary>
+    /// <summary>Distance to the formation's order position for this agent, or NaN when it has none or is on land.</summary>
     public float DistToFormation { get; set; } = float.NaN;
 
-    /// <summary>Distance to the AI's move destination (<c>Agent.GetAIMoveDestination</c>), or NaN when the engine has none.</summary>
+    /// <summary>Distance to the AI's move destination (<c>Agent.GetAIMoveDestination</c>), or NaN when the engine has none or the agent is on land.</summary>
     public float DistToDestination { get; set; } = float.NaN;
 
     /// <summary>The engine flags the agent as unreachable via the navigation mesh.</summary>

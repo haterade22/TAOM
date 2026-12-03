@@ -19,7 +19,7 @@ namespace TAOM.Client.Features.Realms.Encyclopedia;
 public sealed class RealmsTitle : MBObjectBase
 {
     private static readonly Dictionary<string, RealmsTitle> Cache = new();
-    private static object? _cacheCampaign;
+    private static readonly WeakReference _cacheCampaign = new WeakReference(null);
 
     private RealmsTitle(string id) : base(id) { }
 
@@ -36,10 +36,10 @@ public sealed class RealmsTitle : MBObjectBase
         if (titleId == null || b?.Service.Catalog.Get(titleId) == null)
             return null;
         var campaign = TaleWorlds.CampaignSystem.Campaign.Current;
-        if (!ReferenceEquals(campaign, _cacheCampaign))
+        if (!ReferenceEquals(campaign, _cacheCampaign.Target))
         {
             Cache.Clear();
-            _cacheCampaign = campaign;
+            _cacheCampaign.Target = campaign;
         }
         if (!Cache.TryGetValue(titleId, out var title))
             Cache[titleId] = title = new RealmsTitle(titleId);

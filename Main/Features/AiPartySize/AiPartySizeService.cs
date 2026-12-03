@@ -19,6 +19,8 @@ public enum PlayerClanScalingMode
 public class AiPartySizeService : IAiPartySizeService
 {
     private readonly IAiPartyScalingSettingsProvider _scaling;
+    private TaomSettings? _settings;
+    private TaomSettings? Settings => _settings ??= TaomSettings.Instance;
 
     public AiPartySizeService(IAiPartyScalingSettingsProvider scaling)
     {
@@ -111,11 +113,7 @@ public class AiPartySizeService : IAiPartySizeService
         if (!_scaling.Enabled)
             return;
 
-        // Read the settings singleton ONCE. MCM's GlobalSettings<T>.Instance is not a cached field:
-        // each access is a ContainsKey plus an indexer on a static dictionary, then a TryGetValue in
-        // the settings provider. This method runs per party whenever a party-size limit recomputes,
-        // so three separate reads were three times that cost for one unchanging answer.
-        var settings = TaomSettings.Instance;
+        var settings = Settings;
 
         var mobileParty = party?.MobileParty;
         if (mobileParty == null)
@@ -166,7 +164,7 @@ public class AiPartySizeService : IAiPartySizeService
         if (!_scaling.Enabled)
             return;
 
-        var settings = TaomSettings.Instance;
+        var settings = Settings;
         ApplyPartySizeScaling(ref limit, settings?.AiGarrisonScale ?? DefaultGarrisonFactor, 0f, GarrisonText);
     }
 
@@ -175,7 +173,7 @@ public class AiPartySizeService : IAiPartySizeService
         if (!_scaling.Enabled || party == null)
             return;
 
-        var settings = TaomSettings.Instance;
+        var settings = Settings;
         if (!IsScalableAiLordParty(party.IsMainParty, party.IsLordParty, party.LeaderHero != null, IsPlayerClanParty(party)))
             return;
 
@@ -187,7 +185,7 @@ public class AiPartySizeService : IAiPartySizeService
         if (!_scaling.Enabled || party == null)
             return;
 
-        var settings = TaomSettings.Instance;
+        var settings = Settings;
         if (!IsScalableAiLordParty(party.IsMainParty, party.IsLordParty, party.LeaderHero != null, IsPlayerClanParty(party)))
             return;
 
