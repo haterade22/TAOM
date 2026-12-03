@@ -56,6 +56,11 @@ Codex and Grok produce before it is used.
 
 ## Phases
 
+A design question alone (no census, no build by a model) is a debate: follow steps 1 to 3 of
+"A debate" in [outside-models.md](../../../docs/reference/outside-models.md) in place of phases 1 to 3,
+then phase 4 here and step 4 there. In a debate the design limits of the Roles table do not apply,
+because every model must offer a plan.
+
 1. **Frame.** Claim the job (`python tools/work_claims.py claim <key>`), make the worktree, log the
    split (`python tools/decisions.py log`). Write the goal as a testable outcome and list the levers
    (each thing a change could move). Collect the scenarios and the outcome each must have, with
