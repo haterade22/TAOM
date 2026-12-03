@@ -1,6 +1,11 @@
 using System.Collections.Generic;
+using System.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using TaleWorlds.Library;
+using TAOM.Client;
+using TAOM.Composition;
 using TAOM.Features.DevConsole;
+using TAOM.Tests.Migration;
 
 namespace TAOM.Tests.Features.DevConsole;
 
@@ -26,6 +31,35 @@ public class DevConsoleDiscoveryAuditTests
         new[] { "taom.add_special_resources", "taom.print_patches" };
 
     private static readonly IReadOnlyList<string> None = new string[0];
+
+    /// <summary>The engine walks every loaded assembly that references TaleWorlds.Library (CommandLineFunctionality.cs, lines 63 to 69), so a
+    /// command of TAOM.Client.dll is registered as one of TAOM.dll is, and the audit must ask for both.</summary>
+    [TestMethod]
+    [TestCategory("RequiresGame")]
+    public void CollectDeclaredCommands_ClientLoaded_HoldsTheCommandsOfBothAssemblies()
+    {
+        GameAssemblies.EnsureLoaded();
+        var before = ClientComposition.Current;
+        try
+        {
+            ClientComposition.Current = null;
+            var core = DevConsoleDiscoveryAudit.CollectDeclaredCommands();
+            ClientComposition.Current = new TaomClientComposition();
+            var both = DevConsoleDiscoveryAudit.CollectDeclaredCommands();
+
+            CollectionAssert.Contains(core.ToList(), "taom.print_patches");
+            CollectionAssert.DoesNotContain(core.ToList(), "taom.start_map_tour");
+            CollectionAssert.IsSubsetOf(core.ToList(), both.ToList());
+            CollectionAssert.Contains(both.ToList(), "taom.start_map_tour");
+        }
+        finally
+        {
+            ClientComposition.Current = before;
+        }
+
+        var library = typeof(CommandLineFunctionality).Assembly.GetName().Name;
+        Assert.IsTrue(typeof(ClientSubModule).Assembly.GetReferencedAssemblies().Any(a => a.Name == library), "the engine skips an assembly without this reference");
+    }
 
     [TestMethod]
     public void BuildVerdict_ControlFoundAndAllCommandsRegistered_IsProvenAndConclusive()

@@ -564,6 +564,133 @@ class ShowResultsTests(unittest.TestCase):
         run.assert_not_called()
 
 
+class MapTourTests(unittest.TestCase):
+    """#1709: --map-tour hands the plan to the game, waits for the tour's end and keeps its lines."""
+
+    PLAN = {"measure_seconds": 8, "settle_seconds": 4, "heights": [15, 120], "stops": [{"name": "a", "x": 1.5, "y": 2}, {"name": "b", "x": 3, "y": 4}]}
+    HALF = ("[2026-12-03 09:00:00] [INFO] [MapTour] stop={} x=1.5 y=2.0 height={:.1f} tilt=26.5 models={} frames=900 mean_ms=8.900 "
+            "hidden_models={} shown_again={}")
+    ALL = [(stop, height, models) for stop in ("a", "b") for height in (15, 120) for models in ("shown", "hidden")]
+    END = "[2026-12-03 09:00:00] [INFO] [MapTour] end reason={}"
+
+    def plan_file(self, text=None):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        path = Path(folder.name) / "plan.json"
+        path.write_text(json.dumps(self.PLAN) if text is None else text, encoding="utf-8")
+        return str(path)
+
+    def tour_log(self, halves=None, ends=("done",), hidden_models=760, shown_again=0):
+        lines = [self.HALF.format(stop, height, models, hidden_models if models == "hidden" else 0, shown_again if models == "hidden" else 0)
+                 for stop, height, models in (self.ALL if halves is None else halves)]
+        raised = "[2026-12-03 09:00:00] [INFO] [MapTour] raised stop=a height=15.0 tilt=40.0 expected=26.5"
+        cost = "[2026-12-03 09:00:00] [INFO] [MapTour] cost stop=a height=15.0 mean_ms=+0.100"
+        return GOOD_LOG + "\n" + "\n".join([raised] + lines + [cost] + [self.END.format(end) for end in ends])
+
+    def judged(self, log_text, **done):
+        armed = SimpleNamespace(kind="campaign-new", scenario="campaign-new", culture="gondor", days=1, map_tour=self.PLAN)
+        facts = good_done(**{"scenario": "campaign-new", "culture": "gondor", "days_run": "1", "days_wanted": "1", "map_tour": "done", **done})
+        return rs.judge(facts, None, log_text, armed=armed, checkout=(HEAD, {}))
+
+    def test_the_plan_goes_into_one_arm_line_and_the_wall_limit_covers_the_tour(self):
+        known, _ = parse(["--map-tour", self.plan_file()])
+        text, wall = rs.arm_text_for(Path(r"E:\x"), known, SimpleNamespace(wall_limit=None))
+        self.assertEqual(known.days, 1)
+        self.assertEqual(json.loads(arm_dict(text)["map_tour"]), self.PLAN)
+        self.assertEqual(wall, rs.default_wall_limit(1) + 4 * (30 + 16 + 12))
+
+    def test_without_the_flag_the_arm_file_has_no_tour(self):
+        known, _ = parse([])
+        self.assertNotIn("map_tour", rs.arm_text_for(Path(r"E:\x"), known, SimpleNamespace(wall_limit=None))[0])
+
+    def test_no_days_only_with_a_tour(self):
+        self.assertEqual(parse(["--map-tour", self.plan_file(), "--days", "0"])[0].days, 0)
+        self.assertIn("--days 0", parse_fails(["--days", "0"]))
+
+    def test_a_story_kind_refuses_it(self):
+        self.assertIn("--map-tour", parse_fails(STORY_ARGS + ["--map-tour", self.plan_file()]))
+
+    def test_a_bad_plan_is_refused_before_the_game_starts(self):
+        for text in ("", "[]", "{}", json.dumps({**self.PLAN, "stops": []}), json.dumps({**self.PLAN, "heights": 15}),
+                     json.dumps({**self.PLAN, "measure_seconds": "8"}), json.dumps({**self.PLAN, "stops": [3]}),
+                     json.dumps({**self.PLAN, "heights": ["15"]}), json.dumps({**self.PLAN, "settle_seconds": float("nan")})):
+            with self.subTest(text=text):
+                self.assertIn("tour plan", parse_fails(["--map-tour", self.plan_file(text)]))
+        self.assertIn("tour plan", parse_fails(["--map-tour", str(Path(tempfile.gettempdir()) / "no_such_plan.json")]))
+
+    def test_the_plans_of_the_repo_are_taken(self):
+        for name, places in (("icons.json", 20), ("lods.json", 30)):
+            known, _ = parse(["--map-tour", str(ROOT / "tools/map_tours" / name)])
+            self.assertEqual(rs.map_tour_places(known.map_tour), places)
+
+    def test_the_texts_say_no_days_with_a_tour_and_the_tours_share(self):
+        self.assertIn("0 with --map-tour", parse_fails(["--days", "-1"]))
+        self.assertIn("with --map-tour the tour's share", rs.RUNNER_OPTIONS)
+
+    def test_a_full_tour_passes(self):
+        self.assertEqual(self.judged(self.tour_log())[0], 0, self.judged(self.tour_log())[1])
+
+    def test_a_tour_that_did_not_end_done_fails(self):
+        cases = ((self.tour_log(ends=("camera_moved",)), {}, "reason=camera_moved"), (self.tour_log(ends=()), {}, "it has none"),
+                 (self.tour_log(ends=("done", "done")), {}, "reason=done, reason=done"),
+                 (self.tour_log(ends=("cancelled", "done")), {}, "reason=cancelled, reason=done"),
+                 (self.tour_log(), {"map_tour": "cancelled"}, "map_tour=cancelled"))
+        for log_text, done, want in cases:
+            with self.subTest(want=want):
+                code, why = self.judged(log_text, **done)
+                self.assertEqual(code, 1)
+                self.assertIn(want, why)
+
+    def test_the_halves_must_be_the_ones_of_the_plan(self):
+        without_stop = [half for half in self.ALL if half[0] != "b"]
+        without_height = [half for half in self.ALL if half[1] != 120]
+        twice = self.ALL[:-1] + [self.ALL[0]]
+        other = self.ALL[:-1] + [("c", 120, "hidden")]
+        cases = ((without_stop, "misses 4 measured half(s): b 120.0 hidden"), (without_height, "misses 4 measured half(s): a 120.0 hidden"),
+                 (self.ALL[:-1], "misses 1 measured half(s): b 120.0 hidden"), (twice, "has too many of 1 measured half(s): a 15.0 shown"),
+                 (self.ALL + self.ALL[:1], "has too many of 1 measured half(s): a 15.0 shown"), (other, "has too many of 1 measured half(s): c 120.0 hidden"),
+                 ([self.ALL[0]] * 8, "misses 7 measured half(s)"))
+        for halves, want in cases:
+            with self.subTest(want=want):
+                code, why = self.judged(self.tour_log(halves))
+                self.assertEqual(code, 1)
+                self.assertIn(want, why)
+
+    def test_a_hidden_half_needs_hidden_models_and_none_back(self):
+        for words, want in (({"hidden_models": 0}, "hidden_models=0"), ({"shown_again": 2}, "shown_again=2")):
+            with self.subTest(want=want):
+                code, why = self.judged(self.tour_log(**words))
+                self.assertEqual(code, 1)
+                self.assertIn(want, why)
+        old = self.tour_log().replace("hidden_models=760 ", "")
+        self.assertIn("hidden_models=?", self.judged(old)[1])
+
+    def test_a_run_without_a_tour_needs_no_tour_lines(self):
+        self.assertEqual(judge(good_done(), None, GOOD_LOG)[0], 0)
+
+    def test_the_lines_are_copied_into_the_run_folder(self):
+        with tempfile.TemporaryDirectory() as folder, contextlib.redirect_stdout(io.StringIO()) as out:
+            rs.show_map_tour(self.tour_log(self.ALL[:2]), folder, print)
+            saved = (Path(folder) / "map_tour.txt").read_text(encoding="utf-8").splitlines()
+        self.assertEqual([line.split(" ")[1] for line in saved], ["raised", "stop=a", "stop=a", "cost", "end"])
+        self.assertIn("[MapTour] end reason=done", out.getvalue())
+
+    def test_no_tour_writes_no_file(self):
+        with tempfile.TemporaryDirectory() as folder:
+            rs.show_map_tour(GOOD_LOG, folder, print)
+            self.assertFalse((Path(folder) / "map_tour.txt").exists())
+
+    def test_the_log_patterns_are_the_lines_the_game_writes(self):
+        source = (ROOT / "Client/Features/MapTour/MapTourLines.cs").read_text(encoding="utf-8")
+        self.assertIn('Prefix = "[MapTour] "', source)
+        self.assertIn("{Prefix}stop={stop.Name} ", source)
+        self.assertIn('height={height:F1} tilt={tilt:F1} models={(half.Hidden ? "hidden" : "shown")} ', source)
+        self.assertIn("hidden_models={half.HiddenModels} shown_again={half.ShownAgain}", source)
+        self.assertIn('Prefix + "end reason="', source)
+        arm = (ROOT / "Main/Features/Autorun/Scenario/ScenarioArmFile.cs").read_text(encoding="utf-8")
+        self.assertIn('case "map_tour":', arm)
+
+
 STORY_ARGS = ["--kind", "story-mission", "--mission", "helms_deep_defend"]
 STORY_PASS = ("[2026-11-16 10:00:00] [INFO] [Check] id=taom.autorun.story-mission.done result=pass reason=ok mission=helms_deep_defend "
               "verdict=Won mission_seconds=230.4 culture=gondor")

@@ -1,0 +1,18 @@
+# In-game check for #1709 (the map tour: the frame at fixed places, with the settlements' models shown and hidden), read by
+# tools/ingame_verdict.py. It rests on two lines the code writes anyway: the tour's own end line (MapTourLines.End) and the done line of the
+# armed campaign run (ScenarioOutcomes.cs), which is result=pass only when the tour ended with reason=done (ScenarioAutorunDriver.MapTour.cs).
+# The scope opens at the tour's start line, so a campaign run without a tour reads NOT REACHED. So does a run whose tour was refused: the
+# runner, tools/run_scenario.py, judges that one, and it also compares every half with the plan. A tour from the console has no done line
+# and reads NOT REACHED too.
+issue = 1709
+title = "Dev tool: a tour of the map camera that measures the frame at fixed places"
+fixed_in = "bc36fa72a"   # trunk before the tour: the manifest ships with the emitter
+logs = ["taom"]
+
+[[check]]
+id = "taom.autorun.campaign-new.done"
+scope = '\[MapTour\] start stops='
+needs = "an armed campaign run with a tour: python tools/run_scenario.py --map-tour tools/map_tours/icons.json"
+pass = ['\[MapTour\] end reason=done$', '\[Check\] id=taom\.autorun\.campaign-new\.done result=pass reason=ok ']
+fail = ['\[Check\] id=taom\.autorun\.campaign-new\.done result=fail']
+absence = "not-reached"

@@ -387,7 +387,8 @@ The Fords driver plays a Fords of War match, so it serves Fords checks and any c
 (mission start, agents, formations, destructibles). The command trial plays a custom battle with armies the code chooses, and it is
 the first driver to try for a session's own mission work. The scenario autorun (#1075 slice 1, [doc](../features/scenario-autorun.md)) has its
 own wrapper, `tools/run_scenario.py`, under this same permission and gate: it arms `TAOM_AUTORUN`, starts a new campaign, runs the wanted
-days on fast forward and quits. `kind=campaign-new` runs the days. `kind=story-mission` (#1368, built and unit tested, never run in the
+days on fast forward and quits. `kind=campaign-new` runs the days, and with `--map-tour PLAN.json` it then measures the map's frame at fixed
+places ([map-tour.md](../features/map-tour.md), #1709, not run in the game yet). `kind=story-mission` (#1368, built and unit tested, never run in the
 game) starts the new campaign, opens one story mission through the dev menu's click path, waits for the end and the map, and quits
 (`--mission ID` is required, `--days` is refused). `kind=story-offer` (#1105, first runs 2026-11-21) drives the War
 Chronicle's real offer: `--event` and `--choice defend|attack|fate` are required, the run opens the window with `taom.chronicle_open` (or, with `--by-date`, waits on fast forward for the window's own day, which `hornburg` needs), so it

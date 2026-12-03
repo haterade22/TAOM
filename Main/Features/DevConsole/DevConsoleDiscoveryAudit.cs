@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using TaleWorlds.Library;
+using TAOM.Composition;
 using TAOM.Core.Logging;
 
 namespace TAOM.Features.DevConsole;
@@ -114,7 +115,7 @@ internal static class DevConsoleDiscoveryAudit
         {
             // Not a clean bill of health — the attribute scan found nothing to check.
             return new Verdict(Severity.Warning,
-                "[DevConsole] Discovery audit found no attributed taom.* commands in the TAOM assembly. "
+                "[DevConsole] Discovery audit found no attributed taom.* commands in TAOM's assemblies. "
                 + "Either every command was removed, or the reflection scan failed silently.",
                 isConclusive: false);
         }
@@ -154,21 +155,10 @@ internal static class DevConsoleDiscoveryAudit
             isConclusive: true);
     }
 
-    private static IReadOnlyList<string> CollectDeclaredCommands()
-    {
-        // Mirrors the engine's own GetTypesSafe(): some TAOM types fail to load in some hosts, and a
-        // hard GetTypes() would throw before reaching the commands.
-        Type[] types;
-        try
-        {
-            types = typeof(DevConsoleDiscoveryAudit).Assembly.GetTypes();
-        }
-        catch (ReflectionTypeLoadException ex)
-        {
-            types = ex.Types.Where(t => t != null).ToArray();
-        }
-
-        return types
+    /// <summary>Every command of TAOM.dll and, on a client, of TAOM.Client.dll: the engine's pass walks each loaded assembly.</summary>
+    internal static IReadOnlyList<string> CollectDeclaredCommands() =>
+        ClientComposition.LoadedTaomAssemblies()
+            .SelectMany(TypesOf)
             .SelectMany(t => t.GetMethods(BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic))
             .Select(m => m.GetCustomAttributes(typeof(CommandLineFunctionality.CommandLineArgumentFunction), false))
             .Where(a => a.Length > 0)
@@ -176,5 +166,18 @@ internal static class DevConsoleDiscoveryAudit
             .Select(a => $"{a.GroupName}.{a.Name}")
             .Distinct()
             .ToList();
+
+    private static IEnumerable<Type> TypesOf(Assembly assembly)
+    {
+        // Mirrors the engine's own GetTypesSafe(): some TAOM types fail to load in some hosts, and a
+        // hard GetTypes() would throw before reaching the commands.
+        try
+        {
+            return assembly.GetTypes();
+        }
+        catch (ReflectionTypeLoadException ex)
+        {
+            return ex.Types.Where(t => t != null);
+        }
     }
 }

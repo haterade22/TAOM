@@ -76,6 +76,9 @@ public class ReflectionSiteBindingTests
     [DataRow("TaleWorlds.CampaignSystem.ViewModelCollection.Encyclopedia.Pages.EncyclopediaClanPageVM", "EncyclopediaClanPageVM", "Refresh", "Method", "HouseBanners.cs:81")]
     [DataRow("TaleWorlds.CampaignSystem.ViewModelCollection.Encyclopedia.Items.EncyclopediaFactionVM", "EncyclopediaFactionVM", "IFaction", "Constructor", "HouseBanners.cs:83")]
     [DataRow("SandBox.GauntletUI.BannerEditor.GauntletBannerEditorScreen", "GauntletBannerEditorScreen", "BannerEditorState", "Constructor", "HouseBanners.cs:87")]
+    // --- Map tour: the zoom and the tilt of the map camera have protected setters only (MapTourHost.cs, #1709) ---
+    [DataRow("SandBox.View.Map.MapCameraView", "MapCameraView", "set_TargetCameraDistance", "Method", "MapTourHost.cs:23")]
+    [DataRow("SandBox.View.Map.MapCameraView", "MapCameraView", "set_AdditionalElevation", "Method", "MapTourHost.cs:24")]
     // --- CharacterCreation narrative mount guard, Patch20 prefix (CharacterCreationCampaignBehavior_GetYouthMenuArgs_Patch.cs) ---
     [DataRow("SandBox.GauntletUI.CharacterCreation.CharacterCreationNarrativeStageView", "CharacterCreationNarrativeStageView", "SpawnNonHumanNarrativeMenuCharacter", "Method", "CharacterCreationCampaignBehavior_GetYouthMenuArgs_Patch.cs:154 (TargetMethod)")]
     [DataRow("SandBox.GauntletUI.CharacterCreation.CharacterCreationNarrativeStageView", "CharacterCreationNarrativeStageView", "_characterScene", "Field", "CharacterCreationCampaignBehavior_GetYouthMenuArgs_Patch.cs:158 (____characterScene)")]
