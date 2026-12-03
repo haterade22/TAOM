@@ -17,7 +17,8 @@ Nothing here was tested in the game.
   (`SetEnforcedMaximumLodLevel`, a byte) then caps it: the level is the smaller of the two. A metamesh's own bias (an
   integer) is added after that, in the draw.
 - **A missing level draws the level before it.** A metamesh with levels 0, 3 and 6 draws level 0 at levels 1 and 2,
-  `.lod3` at levels 4 and 5, and `.lod6` at levels 6 and 7.
+  `.lod3` at levels 4 and 5, and `.lod6` at levels 6 and 7. This holds for a metamesh from a package. `AddMesh` from code
+  does not fill: a level that code skips has no mesh until a call that fills runs.
 
 ## The distances
 
@@ -51,7 +52,8 @@ distance (it hides the mesh; `FLT_MAX` on a new import) and the entity's enforce
 | The lookup: the count of table entries under the squared distance, plus offsets that were not traced, limited to 0 to 7 | RVA 0x328DC0; `IGameEntity.GetLodLevelForDistanceSq` only calls it, so the managed call reads the global table and no entity data |
 | The distance: centre distance, minus the radius when it is over 2.0, floored at 0; then the entity's enforced maximum and its forced-level bits | RVA 0x328E50, called per entity and per view |
 | The metamesh: level = the entity's level plus the metamesh bias, limited to the number of levels minus 1; every mesh whose mask holds that bit is drawn; a visible distance culls the whole metamesh | RVA 0x29DB40 |
-| Missing levels: for each level with no mesh, every mesh of the level before gets that level's bit | RVA 0x2A0D60, run after `AddMesh`, the rebuild, the merge paths and the package load (RVA 0x2AB0C0 calls it at its end) |
+| Missing levels: for each level with no mesh, every mesh of the level before gets that level's bit | RVA 0x2A0D60, called from six functions: the package load (RVA 0x2AB0C0, near its end), the paths that clear levels (0x2A0240, 0x2A0370) and the paths that join metameshes (0x2A6820, 0x2A6950, 0x2A80E0) |
+| `AddMesh` does not run the fill: it gives the mesh the one bit `1 << level`, raises the level count to `level + 1` when it is smaller, and updates the bounds | `IMetaMesh.AddMesh` (RVA 0x4BBED0) calls only RVA 0x29D900, read 2026-12-03 |
 | The package load: each mesh gets one mask bit, `1 << its level`, and the level count becomes the highest level plus one; then the fill runs. The lowest set bit of a mask is therefore the authored level | RVA 0x2AB0C0, read 2026-12-03 |
 | The enforced maximum: `SetEnforcedMaximumLodLevel` writes the byte at +0x30e of the entity (and passes it on to the objects in a list at +0x1d8); the entity's level is the smaller of its distance level and that byte | RVA 0x4B1ED0 and 0x328E50, read 2026-12-03 |
 | The bias and the mask, as plain fields: `SetLodBias` writes the integer at +0x5c of the native metamesh; `GetLodMaskForMeshAtIndex(i)` reads the 4 bytes at +8 of the i-th 16-byte mesh entry, the field the draw loop tests as `mask & (1 << level)` | RVA 0x4BAC90 and 0x4BAF60, read 2026-12-03 for the mesh probe's level copies ([kitless-mesh-export.md](../../features/kitless-mesh-export.md), "One battle for every distance version") |
@@ -68,4 +70,9 @@ distance (it hides the mesh; `FLT_MAX` on a new import) and the entity's enforce
   current option.
 
 Agents follow another rule (one level per agent from its distance, moved by Character Detail):
-[agent-spawn-and-render-pipeline.md](agent-spawn-and-render-pipeline.md).
+[agent-spawn-and-render-pipeline.md](agent-spawn-and-render-pipeline.md). **Worn armour ignores `SetLodBias`**, read in code on
+2026-12-03: `IMBAgentVisuals.AddMultiMesh` puts the piece in the skeleton's list at +0x1e8 (RVA 0x343380), and the function
+that builds an agent's parts for each level from that list (RVA 0x597770) never reads the bias at +0x5c. It takes the level,
+limited to the number of levels minus 1, and the mesh masks. The function beside it reads the bias (RVA 0x598630): it takes the
+metameshes that hang on an entity itself (list at +0xf0), such as the five entities at +0x90 of the agent's visuals, by their
+number the weapon slots (RVA 0x59B3D0).
