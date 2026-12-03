@@ -105,7 +105,7 @@ A `null` section or table (`"TroopPower": null`, `"CulturalSurvivalBonuses": nul
 
 | Field | Type | Required | Shipped | Compiled default | Legal range | What it does | Read at (file:line) |
 |---|---|---|---|---|---|---|---|
-| `garrisonFoodDivisor` | int | no | 20 | 20 | `[1, 10000]` | Higher makes garrisons cheaper to feed | `SettlementFoodConfigProvider.cs:69` |
+| `garrisonFoodDivisor` | int | no | **30** | 20 | `[1, 10000]` | Higher makes garrisons cheaper to feed | `SettlementFoodConfigProvider.cs:69` |
 | `prosperityFoodDivisor` | int | no | **45** | 40 | `[1, 10000]` | Higher relieves the civilian term | `SettlementFoodConfigProvider.cs:76` |
 | `townBaseFood` | float | no | **30** | 15 | `[0, 10000]` | Replaces vanilla's flat town production | `SettlementFoodConfigProvider.cs:84` |
 | `castleBaseFood` | float | no | 10 | 10 | `[0, 10000]` | Replaces vanilla's flat castle production | `SettlementFoodConfigProvider.cs:91` |

@@ -87,14 +87,21 @@ FORT_VALUE_GLOBS = MAP_GLOBS + (
     "*tools/sim/siege_ai/settlement_values.py",
     "*tools/sim/siege_ai/fort_tiers.json",
 )
-SIEGE_CLOCK_GLOBS = MAP_GLOBS + (
-    "*/configs/siege_clock.json",
+GARRISON_SIM_GLOBS = FORT_VALUE_GLOBS + (
+    "*/configs/garrison_strength.json",
+    "*/configs/army_targeting.json",
     "*/configs/battle_balance_config.json",
+    "*/diplomacy/diplomacy.json",
+    "*/diplomacy/war_of_the_ring.json",
     "*/settlement_food/settlement_food_config.json",
-    "*/characters/clans.xml",
-    "*/spclans.xslt",
+    "*/culturalfeats/taomculturalfeats.cs",
+    "*tools/sim/siege_ai/garrison_sim.py",
+    "*tools/sim/siege_ai/ladder_sim.py",
+)
+# siege_clock.py takes each fort's garrison from garrison_sim.py.
+SIEGE_CLOCK_GLOBS = GARRISON_SIM_GLOBS + (
+    "*/configs/siege_clock.json",
     "*tools/sim/siege_ai/siege_clock.py",
-    "*tools/sim/siege_ai/settlement_values.py",
 )
 # Everything the placeholder generator prices from: its own spec and output, the melee tools and ladder
 # spec, the donors (live Armory) and the troops that carry the weapons.
@@ -463,6 +470,14 @@ GATES = (
          ("python", "tools/sim/siege_ai/siege_clock.py", "--check"), ("docs/features/siege-clock.md",),
          note="exit 1 when a realm's castle siege outlasts its town siege or the median town siege leaves 35 to 50 days; "
               "exit 2 is NOT RUN (needs TAOM_Map, the installed game, the engine dump and lxml)"),
+    Gate("map-places", "the campaign map scene, TAOM_Map settlements",
+         ("*/sceneobj/main_map/*", "*/taom_map/moduledata/settlements.xml", "*tools/check_map_places.py"),
+         ("python", "tools/check_map_places.py"), ("docs/reference/campaign-map-places.md",),
+         note="#1704: exit 1 after a reinstall of an older map too; it reads the live scene"),
+    Gate("garrison-sim", "garrison numbers, the garrison traits, the food numbers and their live map inputs", GARRISON_SIM_GLOBS,
+         ("python", "tools/sim/siege_ai/garrison_sim.py", "--check"), ("docs/features/garrison-strength.md",),
+         note="exit 1 when a realm's garrisons shrink, a median castle gains under 1.15 times, a crown holds fewer men than a standard fort "
+              "or a fort loses over 25 percent; exit 2 is NOT RUN (needs TAOM_Map and the engine dump) or a data gap"),
     Gate("banner-sheets", "banner icons, banner keys, sheets and sprites",
          ("*/bannericons/*", "*/ui_taom_bannericons/*", "*banner*"),
          ("python", "tools/pack_banner_sheets.py", "--audit"), ("docs/reference/banner-icon-generation.md",)),
@@ -503,16 +518,26 @@ GATES = (
     Gate("prefab-budget", "scenes, prefabs", ("*/scenes/*", "*.scene.xml", "*/sceneobj/*"),
          ("python", "tools/check_prefab_budget.py"), ("docs/modding/module-map.md",),
          note="counts TAOM_Map only; sum all modules"),
+    Gate("particle-budget", "scenes and prefabs of our modules",
+         ("*/sceneobj/*/scene.xscene", "*/taom_map/prefabs/*.xml", "*/lotrlome_armory/prefabs/*.xml", "*main/_module/prefabs/*.xml", "*tools/check_particle_budget.py"),
+         ("python", "tools/check_particle_budget.py"), ("docs/modding/module-map.md",),
+         note="#738: live particles of each scene in its steady state; exit 1 after a reinstall of an older TAOM_Map too"),
     Gate("siege-walls", "TAOM_Map scene files", ("*/sceneobj/*/scene.xscene",),
          ("python", "tools/check_siege_wall_scripts.py"),
          ("docs/reference/engine/scene-gameentity-scriptcomponent.md",), files=True,
          note="judges the scene files you named, or every live TAOM_Map scene under --all; "
               "a wall placed as a bare prefab instance is not judged"),
-    Gate("siege-contract", "TAOM_Map scene files", ("*/sceneobj/*/scene.xscene",),
+    Gate("siege-navmesh", "TAOM_Map scene and navmesh files", ("*/sceneobj/*/scene.xscene", "*/sceneobj/*/navmesh.bin"),
+         ("python", "tools/repaint_siege_navmesh.py", "--check"), ("docs/reference/engine/castle-gates.md",), files=True,
+         note="the ids of breachable walls; the tool's dry run prints the repair"),
+    Gate("siege-navmesh-tool", "the siege navmesh tool and its reader", ("*tools/repaint_siege_navmesh.py", "*tools/scene_bin.py"),
+         ("python", "tools/repaint_siege_navmesh.py", "--check"), ("docs/reference/engine/castle-gates.md",),
+         note="reads every live TAOM_Map scene"),
+    Gate("siege-contract", "TAOM_Map scene and navmesh files", ("*/sceneobj/*/scene.xscene", "*/sceneobj/*/navmesh.bin"),
          ("python", "tools/check_siege_scene_contract.py"), ("docs/features/siege-gate-link.md",), files=True,
          note="judges the scene files you named, or every live TAOM_Map scene under --all: barrier tags, tower landings, "
-              "gate pairs and hidden gates; not the navmesh"),
-    Gate("siege-gate-link", "the gate-link scene list", ("*/siege/siege_gate_link.json", "*tools/check_siege_scene_contract.py"),
+              "gate pairs, hidden gates and gate ids that no face has; not how the navmesh connects"),
+    Gate("siege-gate-link", "the gate-link scene list", ("*/siege/siege_gate_link.json", "*tools/check_siege_scene_contract.py", "*tools/scene_bin.py"),
          ("python", "tools/check_siege_scene_contract.py"), ("docs/features/siege-gate-link.md",),
          note="reads every live TAOM_Map scene against the list"),
     Gate("scene-prefabs", "TAOM_Map scene files", ("*/sceneobj/*/scene.xscene",),

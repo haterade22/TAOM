@@ -196,6 +196,12 @@ class Strike:
     # The attacker's stun when this blow is blocked (StunPeriodAttackerSwing or Thrust). The engine reads it
     # only in GetDefendCollisionResults (MCMH.cs:248), so the cycle leaves it out and a blocked blow adds it.
     stun: float = 0.0
+    pause: float = 0.0             # seconds the AI waits before the blow or the shot (MELEE_PAUSE_SECONDS and its siblings)
+
+    @property
+    def interval(self) -> float:
+        """Seconds from one blow or shot to the next."""
+        return self.cycle + self.pause
 
     @property
     def missile(self) -> bool:
@@ -264,7 +270,7 @@ class Fighter:
     beast: bool = False
 
 
-def _charge_scale(charge: dict, speed: float) -> float:
+def charge_scale(charge: dict, speed: float) -> float:
     lo, hi = charge.get("minSpeed", 0.0), charge.get("fullSpeed", 0.0)
     if not speed > lo:
         return 0.0
@@ -287,7 +293,7 @@ def role_factor(attacker: dict, victim: dict, strike: Strike, *, speed: float = 
     might or resist moved (the conditional clamp, :79). Returned as the factor; scale_damage applies it."""
     melee = not strike.missile
     charge = attacker.get("chargeImpact")
-    charge_f = 1.0 + charge["damagePercent"] / 100.0 * _charge_scale(charge, speed) if charge and melee else 1.0
+    charge_f = 1.0 + charge["damagePercent"] / 100.0 * charge_scale(charge, speed) if charge and melee else 1.0
     bonus_row = attacker.get("bonusVs") or {}
     bonus = bonus_row.get("mountedPercent", 0.0) if victim_mounted else 0.0
     if victim_beast and bonus_row.get("beastPercent", 0.0) > bonus:
@@ -318,24 +324,29 @@ def scale_damage(damage: float, factor_and_flag) -> float:
     return 0.0 if scaled < 0 and clamps else scaled
 
 
-def flesh_damage(strike: Strike, magnitude: float, attacker: Fighter, victim: Fighter, *, speed: float = 0.0,
-                 attacker_traits: dict | None = None, victim_mounted: bool = False, scaled: bool = True,
-                 dent: float = 0.0) -> float:
-    """Expected damage of one blow that reaches the victim's body, over HIT_WEIGHTS. scaled=False skips the role
-    factors of both sides: the game declines them for a horse charge (TroopRoleHooks.Declined). dent is the percent of
+def region_damage(strike: Strike, magnitude: float, attacker: Fighter, victim: Fighter, *, speed: float = 0.0,
+                  attacker_traits: dict | None = None, victim_mounted: bool = False, scaled: bool = True,
+                  dent: float = 0.0) -> list:
+    """Damage of one blow that reaches the victim's body, at each region in the order of HIT_WEIGHTS. scaled=False skips
+    the role factors of both sides: the game declines them for a horse charge (TroopRoleHooks.Declined). dent is the percent of
     his armour that earlier blows took (#1690), off what the piercing share leaves (TroopRoleHooks.SunderArmor)."""
     traits = attacker.traits if attacker_traits is None else attacker_traits
     pierce = min(1.0, (traits.get("armorPiercing") or {}).get("share", 0.0))
     factor = (role_factor(traits, victim.traits, strike, speed=speed, victim_mounted=victim_mounted,
                           victim_beast=victim.beast, victim_race=victim.race) if scaled else (1.0, False))
     keep = (1.0 - pierce) * (1.0 - dent / 100.0)
-    total = 0.0
-    for region, weight in C.HIT_WEIGHTS:
+    out = []
+    for region, _ in C.HIT_WEIGHTS:
         armour = victim.armour.get(region, 0.0) * keep
         raw = compute_raw_damage(strike.damage_type, magnitude, armour, victim.absorbed)
         dealt = min(MAX_DAMAGE, max(0, math.ceil(raw * bone_multiplier(region, strike.damage_type, True, strike.missile) - 1e-9)))
-        total += weight * round(scale_damage(dealt, factor) * victim.incoming)
-    return total
+        out.append(round(scale_damage(dealt, factor) * victim.incoming))
+    return out
+
+
+def flesh_damage(strike: Strike, magnitude: float, attacker: Fighter, victim: Fighter, **how) -> float:
+    """Expected damage of one blow that reaches the victim's body: region_damage over HIT_WEIGHTS."""
+    return sum(weight * dealt for (_, weight), dealt in zip(C.HIT_WEIGHTS, region_damage(strike, magnitude, attacker, victim, **how)))
 
 
 def mount_damage(strike: Strike, magnitude: float, attacker: Fighter, victim: Fighter, speed: float = 0.0) -> float:

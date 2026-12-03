@@ -40,9 +40,9 @@ carrying a tagger, a date and a message, and `git describe` prefers it. **Never 
 Anyone who already fetched it keeps the old target silently. If a release is wrong, cut a new
 version.
 
-## The three version fields
+## The version fields
 
-A release bumps up to three fields, and the pairing between the last two is issue #371 — the failure
+A release bumps these fields, and the pairing between the second and the third is issue #371, the failure
 that shipped bind-posed characters to players:
 
 | File | Field | When |
@@ -50,6 +50,8 @@ that shipped bind-posed characters to players:
 | [`Main/_Module/SubModule.xml`](../../Main/_Module/SubModule.xml) | `<Version value="v2.0.X" />` | Every release |
 | [`Dependencies/_Module/SubModule.xml`](../../Dependencies/_Module/SubModule.xml) | `<Version value="v2.0.Y" />` | Every release since v2.0.29, so all five modules read one version; it must change whenever the Dependencies assembly changed |
 | [`Main/_Module/SubModule.xml`](../../Main/_Module/SubModule.xml) | `<DependedModuleMetadata id="TAOM.Dependencies" … version="v2.0.Y" />` | **Must equal the line above** |
+| [`CoopCompat/_Module/SubModule.xml`](../../CoopCompat/_Module/SubModule.xml) | `<Version value="v2.0.X" />` and `<DependedModuleMetadata id="TAOM" … version="v2.0.X" />` | Every release: both equal TAOM's version |
+| [`CoopCompat/_Module/SubModule.xml`](../../CoopCompat/_Module/SubModule.xml) | `<DependedModuleMetadata id="Coop" … version="v0.1.Z" />` | When the release moves to another Coop: the Coop of step 9's `CoopBinDir`. The co-op tools ask players for it, and `CoopCompat/_Module/README.txt` names the same one |
 
 The third line exists because BUTR/BLSE launchers read `DependedModuleMetadatas` and the vanilla
 launcher does not — the in-file comment above it spells this out. A stale pairing lets a new TAOM
@@ -60,7 +62,9 @@ bump one by hand.
 The two unversioned modules carry a version too. The live `<game>/Modules/TAOM_Map/SubModule.xml`
 and `<game>/Modules/LOTRLOME_Armory/SubModule.xml` hold their own `<Version>`, outside git, and the
 release note tells players all five modules read the release number. Edit both in the install
-before Mike's editor package; no commit records the change.
+before Mike's editor package; no commit records the change. One public v2.0.42 zip went out with the Armory at
+v2.0.41, and the co-op tools needed a special case for it, so `package_release.py` now refuses modules whose
+versions differ.
 
 Assembly identity is separate and deliberately static: `Directory.Build.props` freezes
 `AssemblyVersion` (changing it alters binding identity for no benefit) and stamps
@@ -86,7 +90,7 @@ Releases ship from `bannerlord-1.5.x` only; never port or list a 1.4.5 port as o
 3. `pwsh tools/sweep_module_backups.ps1` reports 0 files. If it does not, run it with `-Apply`:
    backup sidecars must not ship, because `.bak` breaks the Cloudflare distribution. The first run
    found 781 of them, 937 MB. See [module-backup-sweep](module-backup-sweep.md).
-4. Bump the version fields above.
+4. Bump the version fields above, then run the `TAOM.CoopCompat.Tests` command of step 9's trap: it also proves that the module's README names the same Coop.
 5. Generate the CHANGELOG section: `python tools/changelog_from_commits.py --version vX.Y.Z --write` (every non-merge commit since the previous tag, subject and body verbatim, grouped by type). Its summary names the commit the range ends at.
 6. Write `docs/releases/vX.Y.Z-discord.md` from that section with `/discord-post`: a post for players who do not code, in the frame of [discord-post-style.md](discord-post-style.md), which `python tools/check_discord_post.py docs/releases/vX.Y.Z-discord.md` must pass. Then write the testers' checklist for the testing channel: `python tools/ingame_ledger.py --since <previous tag> --format md` into `docs/releases/vX.Y.Z-testers.md`. It lists every issue closed since the previous tag that still carries `triage-needs-ingame` (#1010). It never blocks a release; a tester's confirmation removes the label.
 7. Confirm `HEAD` is still the commit step 5 ended at (if not, restore `CHANGELOG.md` and repeat step 5), then commit `chore(release): vX.Y.Z - TAOM vX.Y.Z`, staging release paths explicitly. Every other
@@ -102,6 +106,9 @@ Releases ship from `bannerlord-1.5.x` only; never port or list a 1.4.5 port as o
    set `$env:CoopBinDir = '<that Coop's bin\Win64_Shipping_Client>'` before `./build.ps1` (it takes
    no build arguments, and MSBuild reads the variable as the property), or the module binds to the
    wrong Coop.
+   The tagged `CoopCompat/_Module/SubModule.xml` must name that Coop (step 4). Check it with the same `CoopBinDir`:
+   `dotnet test TAOM.CoopCompat.Tests -p:DisableModuleCopy=true -p:ModuleId= --settings TAOM.Tests/binding-gate.runsettings --filter "FullyQualifiedName~ManifestTests"`
+   must report `Passed: 5`. The settings file turns a wrong path or a Coop without a `SubModule.xml` into a failure.
    The gate reads every `bin/<platform>/` copy of `TAOM.dll`, `TAOM.Client.dll`,
    `TAOM.Dependencies.dll`, `TAOM.CoopCompat.dll` and `TAOM.CoopCompat.Coop.dll`, refuses a `TAOM.Client.dll` in a `bin/Win64_Shipping_Server/` (ADR-013),
    refuses any file in a `TAOM.CoopCompat` bin that the module's build never writes (Coop and dedicated-server binaries never ship, and neither does a second copy of a library Coop loads), and
@@ -248,6 +255,8 @@ together: each row names a record that an older package does not hold.
 
 **Every siege tower and ladder in the packaged scenes must remove its own landing barrier.** A tower that names a tag no entity carries, or names none and lands against a barrier, leaves its men on the ramp, a hidden castle gate keeps its lane shut, and a tower whose ramp hangs too low takes no man in (`audit_siege_tower_ramps.py`, an audit). Helm's Deep, Dale castle 001, Gondor castles 001, 002 and 003, Lossarnach and Calembel were repaired in the live `TAOM_Map` on 2026-12-02 (#1687), and players get the repairs only from a package that carries them. Check each channel before publishing: `python tools/check_siege_scene_contract.py --scenes E:/LOTRAOM_Releases/<channel>/Modules/TAOM_Map/SceneObj --gate-link E:/LOTRAOM_Releases/<channel>/Modules/TAOM/ModuleData/siege/siege_gate_link.json` exits 0 and prints `PASS:`. Exit 2 means something could not be judged: not a pass.
 
+**The walls of the packaged siege scenes need ids that the engine reads as inside.** The repair of 22 scenes is in the live `TAOM_Map` only, and the dry run of the tool lists what is open (#1705). Check each channel before publishing: `python tools/repaint_siege_navmesh.py --check --scenes E:/LOTRAOM_Releases/<channel>/Modules/TAOM_Map/SceneObj` exits 0 and prints `0 to repair (dry run), 0 refused`.
+
 **The packaged scenes need their prefabs.** A part whose prefab no module defines loads empty, and the player sees no error (#1699). Check each channel before publishing: `python tools/check_scene_prefabs.py --modules E:/LOTRAOM_Releases/<channel>/Modules --modules "<game>/Modules"`. Exit 0 and `PASS:` is a pass. While #1699 is open, exit 1 is expected for the names in its table "Names that stay missing after the restore", and any other name on the `FAIL:` line blocks. Exit 2 means something could not be read: not a pass.
 
 **TAOM_Map must carry the Orthanc prison repair.** Orthanc (`town_isengard`) and Orthanc Gate (`castle_orthanc_gate`) named the pre-stealth `empire_dungeon_a` as their prison scene, the only two of 280 prisons that did (2026-11-13); a 1.5.x prison break needs a `*_dungeon_stealth` scene, so a prison break there is expected to fail (not verified in game). The repair (`python tools/remap_stale_scene_names.py --dry-run`, then `--apply`, #1156) changes one install's live file only; players get it only from a package that carries it. `check_release_pair.py` (above) fails a channel that still holds it with `PRISON_SCENE_NOT_STEALTH` and names each settlement.
@@ -376,8 +385,10 @@ the engine version, the reported date) rather than inventing a commit range.
 - [docs/ai-includes/git-and-commits.md](../ai-includes/git-and-commits.md)
 - [docs/features/anduin-vale-angaladh.md](../features/anduin-vale-angaladh.md)
 - [docs/features/bandit-management.md](../features/bandit-management.md)
+- [docs/features/channel-sync.md](../features/channel-sync.md)
 - [docs/features/coop-dedicated-server.md](../features/coop-dedicated-server.md)
 - [docs/features/dale-lord-expansion.md](../features/dale-lord-expansion.md)
+- [docs/features/dire-wolf.md](../features/dire-wolf.md)
 - [docs/features/ered-luin.md](../features/ered-luin.md)
 - [docs/features/feral-orcs.md](../features/feral-orcs.md)
 - [docs/features/war-chronicle.md](../features/war-chronicle.md)
@@ -387,6 +398,8 @@ the engine version, the reported date) rather than inventing a commit range.
 - [docs/modding/modules-overview.md](../modding/modules-overview.md)
 - [docs/modding/recipe-new-mod-from-zero.md](../modding/recipe-new-mod-from-zero.md)
 - [docs/reference/doc-lookup.md](./doc-lookup.md)
+- [docs/reference/lotrlome-armory-snapshot/README.md](lotrlome-armory-snapshot/README.md)
+- [docs/reference/lotrlome-warg-gait-changes.md](./lotrlome-warg-gait-changes.md)
 - [docs/reference/module-backup-sweep.md](./module-backup-sweep.md)
 - [docs/reference/taom-map-settlement-naming.md](./taom-map-settlement-naming.md)
 - [docs/reviews/lessons/build-tooling-workflow.md](../reviews/lessons/build-tooling-workflow.md)

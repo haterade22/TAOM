@@ -58,7 +58,7 @@ Boot, from the staged folder:
 .\BannerlordCoopServer.exe --data-dir <dir>
 ```
 
-Add `--no-tui` for a log-only run. A healthy boot reaches LOADED, then SERVING, then an autosave. With no client connected the pulse line reads `timeMode=Stop players=0`.
+Add `--no-tui` for a log-only run. With TAOM, also pass `--no-watchdog --region "EU 0 /DisableErrorReporting /suppress_message_boxes"`, as the co-op Server Tool does: without them the engine writes a report for each missing animation, and on 2026-12-03 a boot that lacked only `--no-watchdog` waited two and a half minutes for one of them. A healthy boot reaches LOADED, then SERVING, then an autosave. With no client connected the pulse line reads `timeMode=Stop players=0`.
 
 ## Stopping
 
@@ -84,6 +84,8 @@ It is not the deprecated `tpac_skeleton_extract.py`. That tool reused an item GU
 ## Saves
 
 **Trap:** a save made before the installed TAOM_Map added settlements (Cardolan and Rhudaur, 2026-10-23) makes the server load loop forever. `SandBoxNavigationCache` looks each cached settlement up with `Settlement.Find`, which returns null for a settlement the save lacks, and the cache read throws a NullReferenceException. TAOM's crash handler on `Module.OnApplicationTick` catches it, the loading state calls `CreateMapScene` again on every tick, and each retry fails with an `IOException` because the first read left the cache file open. The console repeats `CreateMapScene -> DedicatedServerMapScene` and `reading Main_map...` and the engine's memory grows (7 GB after about 580 retries). Fix: start a new campaign with the installed release and boot on that save. A healthy boot logs `settlement distance cache registered` once. Evidence: `E:\CoopDS\boot-play-oldsave.out`. Ered Luin's 31 settlements (2026-10-27) are expected to repeat it for a save made before them once the distance cache is rebuilt with their rows; not reproduced ([ered-luin.md](ered-luin.md) "Save Compatibility", #1041).
+
+**Trap:** a TAOM save that one boot loads on the base game's map is damaged, and no line says so. `MobileParty.ComputePathAfterLoad` finds no navmesh face under a party's target, so it sets `MoveTargetPoint.IsOnLand` to false, and the next save keeps that. On every later boot with the right map the target has a face, but not a naval one: `ComputePath` fails the assert `Path finding target is not valid` for each such party on each tick, also while the campaign is paused. Measured on 2026-12-03: 1,006 of 2,421 parties, about 5 MB per second into `rgl_log_errors_<pid>.txt` in the engine's `ProgramData` log folder (5.4 GB in 17 minutes). On 2026-11-21 the same campaign filled the disk, and the server then logged `Failed to tick moving party` with an `IOException` for each party. Check the boot line `Main_map read OK, navmesh CRC=`: 567834611 is the base game's map (v1.5.6 and v1.5.7), and TAOM_Map's was 1890496593 on 2026-12-03. The co-op Server Tool puts TAOM's map on the server at each start, so this needs a boot without the tool. Fix: go back to a save from before that boot. Control run: the same campaign's client save, which no server had loaded, has 0 such parties on the same server, and its log does not grow.
 
 ## Known log noise
 
@@ -145,6 +147,7 @@ With all three, TAOM stages with only `-Modules` and `-ExtraModules`, and TAOM_M
 
 ## Changelog
 
+- 2026-12-03: the base game's map trap and the two engine switches recorded, from runs with Coop v0.1.8 and TAOM v2.0.43.
 - 2026-11-11: Coop PR #4630 merges `development` into `bannerlord-1.5.x` again and passes the unit, harness and E2E suites on v1.5.7; PRs #4631 to #4634 follow it. The server side is unchanged: the v1.5.7 base images, a TAOM v1.5.7 archive and a TAOM save are still owed.
 - 2026-11-10: v1.5.7. Coop's port (`83c46b153`) and the server repo's version pins (`f285cce`) are pushed to their `bannerlord-1.5.x` branches. A vanilla v1.5.7 server served and autosaved; the TAOM stage passes the server load gates. #104 and #133 are merged and #115 is closed.
 - 2026-10-30: the server runs on v1.5.6. Steam's Dedicated Server moved to v1.5.6 (.NET 8); server PR #115 makes the staging bundle the runtime the engine asks for, and a vanilla stage booted, autosaved and reloaded. The DS asset packages must come from the v1.5.6 client. #105 is merged; the TAOM stage passes the server load gates and waits for a v1.5.6 save.

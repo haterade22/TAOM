@@ -18,14 +18,16 @@ The fight, for one loadout of each side:
     shield counts only while its bearer fights with a mode a shield allows (Strike.shield_ok), and not
     while he shoots a bow or a crossbow (both hands). A rider's animal takes MOUNT_HIT_SHARE of the
     blows that get through until it dies.
+  * Between two blows or shots lie the swing, the draw or the reload and the AI's pause (Strike.interval).
   * A landed melee blow leaves the attacker's role effects (#1690): a bleed lowers the man's health between blows,
-    never under one, and a dent makes each later blow meet less armour. Both grow with each landed blow to their cap.
-    The time of a stack is not counted: one man's blows come faster than it runs out.
+    never under one, and a dent makes each later blow meet less armour. Both grow with each landed blow to their cap,
+    and both end when the next landed blow comes too late (stack_life).
   * The melee mode is the one that kills this victim soonest (best_strike): blocked blows, their stun
-    and the shield's hit points count, not only damage over the cycle.
+    and the shield's hit points count, not only damage over the interval.
 """
 from __future__ import annotations
 
+import functools
 import math
 from dataclasses import dataclass, replace
 
@@ -75,12 +77,15 @@ class _Blow:
     ward: float = 0.0
     hit: float = 1.0
     stun: float = 0.0    # the attacker's stun on a blocked blow
-    cycle: float = 0.0   # seconds to the next blow, for the bleed
+    cycle: float = 0.0   # seconds of the swing and the mean pause before the next, for the time of a stack
     bleed: float = 0.0   # a landed blow's step and the cap (#1690); a missile has none
     bleed_cap: float = 0.0
     sunder: float = 0.0
     sunder_cap: float = 0.0
     flesh_dented: float = 0.0   # flesh with the dents at their cap
+    pause: float = 0.0
+    bleed_seconds: float = INF  # how long a stack lasts after the last landed blow
+    sunder_seconds: float = INF
 
     @property
     def leaves(self) -> bool:
@@ -107,6 +112,23 @@ class _Tally:
         self.on_man += through * (1.0 - on_mount) * (1.0 - ward) * count
         if not shielded:
             self.bare += hit * count
+
+
+@functools.lru_cache(maxsize=4096)
+def stack_life(landed: float, cycle: float, pause: float, seconds: float) -> tuple:
+    """(seconds a stack runs, share of it that the next blow still finds), a blow, for one man's blows of which the share `landed`
+    lands and refreshes the stack. The pause is taken as exponential, so the gap between landed blows is the swing and an
+    exponential rest; `keep` is the chance that it ends inside the stack's time. The two numbers make _step's running mean stand
+    where the landed blows' own stack stands: exactly while no man is at the cap, and too high by up to a sixth once some are, since a
+    cap on the mean takes less than the mean of capped stacks (the spear and the pike bleed, two blows from their caps)."""
+    if landed <= 0:
+        return 0.0, 1.0
+    rest = (cycle + pause) / landed - cycle
+    if seconds <= cycle:
+        return seconds, 0.0
+    keep = 1.0 - math.exp((cycle - seconds) / rest) if rest > 0 else 1.0
+    run = landed * (cycle + rest * keep) / (landed + (1.0 - landed) * keep)
+    return run, keep / (keep + landed * (1.0 - keep))
 
 
 def _step(pools: _Pools, blow: _Blow, limit: float, tally: _Tally | None = None) -> float:
@@ -147,10 +169,13 @@ def _step(pools: _Pools, blow: _Blow, limit: float, tally: _Tally | None = None)
         pools.mount -= through * on_mount * blow.mount
         pools.health -= body
         if blow.leaves:
+            run, keep = stack_life(on_man, blow.cycle, blow.pause, blow.bleed_seconds)
             pools.bleed = min(blow.bleed_cap, pools.bleed + blow.bleed * on_man)
-            pools.sunder = min(blow.sunder_cap, pools.sunder + blow.sunder * on_man)
             if pools.health > 1.0:
-                pools.health = max(1.0, pools.health - pools.bleed * blow.cycle)
+                pools.health = max(1.0, pools.health - pools.bleed * run)
+            pools.bleed *= keep
+            pools.sunder = (min(blow.sunder_cap, pools.sunder + blow.sunder * on_man)
+                            * stack_life(on_man, blow.cycle, blow.pause, blow.sunder_seconds)[1])
         n += 1
     return n if pools.health <= 0 else INF
 
@@ -174,7 +199,8 @@ def _blow(att: E.Fighter, strike: E.Strike, magnitude: float, vic: E.Fighter, lo
     dented = (E.flesh_damage(strike, magnitude, att, vic, speed=speed, attacker_traits=traits, victim_mounted=victim_mounted,
                              dent=sunder["cap"]) if sunder else flesh)
     return _Blow(flesh, shield, mount, block, ward, hit, strike.stun, strike.cycle, bleed.get("step", 0.0), bleed.get("cap", 0.0),
-                 sunder.get("step", 0.0), sunder.get("cap", 0.0), dented)
+                 sunder.get("step", 0.0), sunder.get("cap", 0.0), dented, strike.pause, bleed.get("seconds", INF),
+                 sunder.get("seconds", INF))
 
 
 def _missile_strike(m: E.Missile, distance: float) -> tuple[E.Strike, float]:
@@ -183,7 +209,7 @@ def _missile_strike(m: E.Missile, distance: float) -> tuple[E.Strike, float]:
 
 
 def _rate(att: E.Fighter, s: E.Strike, vic: E.Fighter, victim_mounted: bool, speed: float) -> float:
-    return E.flesh_damage(s, s.magnitude, att, vic, speed=speed, victim_mounted=victim_mounted) / s.cycle
+    return E.flesh_damage(s, s.magnitude, att, vic, speed=speed, victim_mounted=victim_mounted) / s.interval
 
 
 def _melee_choice(att: E.Fighter, strikes, vic: E.Fighter, victim_mounted: bool, speed: float):
@@ -204,15 +230,15 @@ def _melee_time(att, strike: E.Strike, a_mounted: bool, vic, vlo: E.Loadout, v_m
                 pools: _Pools, t: float, tally: _Tally | None = None) -> float:
     """From contact on, with this one mode: a foot charge's first blow, then blow after blow. Spends `pools`."""
     charge = att.traits.get("chargeImpact")
-    if not a_mounted and charge and E._charge_scale(charge, C.FOOT_CHARGE_SPEED) > 0:
+    if not a_mounted and charge and E.charge_scale(charge, C.FOOT_CHARGE_SPEED) > 0:
         first = _blow(att, strike, strike.magnitude, vic, vlo, mode, speed=C.FOOT_CHARGE_SPEED, victim_mounted=v_mounted)
         if _step(pools, first, 1, tally) != INF:
-            return t + strike.cycle + pools.delay
-        t += strike.cycle
+            return t + strike.interval + pools.delay
+        t += strike.interval
     speed = C.MOUNTED_MELEE_SPEED if a_mounted else 0.0
     blow = _blow(att, strike, strike.magnitude, vic, vlo, mode, speed=speed, victim_mounted=v_mounted)
-    n = _step(pools, blow, max(0.0, (C.DUEL_TIME_CAP - t) / strike.cycle), tally)
-    return t + n * strike.cycle + pools.delay if n != INF else INF
+    n = _step(pools, blow, max(0.0, (C.DUEL_TIME_CAP - t) / strike.interval), tally)
+    return t + n * strike.interval + pools.delay if n != INF else INF
 
 
 def best_strike(att: E.Fighter, strikes, a_mounted: bool, vic: E.Fighter, vlo: E.Loadout, v_mounted: bool,
@@ -252,18 +278,18 @@ def kill_time(att: E.Fighter, alo: E.Loadout, a_mounted: bool, vic: E.Fighter, v
     if missile and missile.strike.cycle > 0:
         shooting = vlo
         if v_ranged:
-            phase, distance, shots = shots_left * missile.strike.cycle, C.ENGAGE_RANGE_M, shots_left
+            phase, distance, shots = shots_left * missile.strike.interval, C.ENGAGE_RANGE_M, shots_left
             if vlo.stows_shield_to_shoot:   # he shoots back with a bow or crossbow: his shield is on his back
                 shooting = replace(vlo, shield_hp=0.0)
         else:
             phase, distance = C.ENGAGE_RANGE_M / speed_of(vic, v_mounted), C.ENGAGE_RANGE_M / 2.0
-            shots = min(shots_left, shots_in(phase, missile.strike.cycle))
+            shots = min(shots_left, shots_in(phase, missile.strike.interval))
         strike, mag = _missile_strike(missile, distance)
         blow = _blow(att, strike, mag, vic, shooting, mode, victim_mounted=v_mounted,
                      hit=E.hit_chance(missile.spread, distance))
         n = _step(pools, blow, shots)
         if n != INF:
-            return n * missile.strike.cycle + pools.delay
+            return n * missile.strike.interval + pools.delay
         shots_left -= shots
         t = phase + (C.ENGAGE_RANGE_M / speed_of(att, a_mounted) if v_ranged else 0.0)
     elif v_ranged:
@@ -279,8 +305,8 @@ def kill_time(att: E.Fighter, alo: E.Loadout, a_mounted: bool, vic: E.Fighter, v
         strike, mag = _missile_strike(missile, C.POINT_BLANK_RANGE_M)
         blow = _blow(att, strike, mag, vic, vlo, mode, victim_mounted=v_mounted,
                      hit=E.hit_chance(missile.spread, C.POINT_BLANK_RANGE_M))
-        n = _step(pools, blow, min(shots_left, (C.DUEL_TIME_CAP - t) / strike.cycle))
-        return t + n * strike.cycle + pools.delay if n != INF else INF
+        n = _step(pools, blow, min(shots_left, (C.DUEL_TIME_CAP - t) / strike.interval))
+        return t + n * strike.interval + pools.delay if n != INF else INF
     return best_strike(att, melee, a_mounted, vic, vlo, v_mounted, mode, pools, t)[1]
 
 
@@ -296,7 +322,7 @@ def _charge(att, alo, vic, vlo, v_mounted, pools: _Pools, mode) -> float:
     bump = E.Strike("charge", "Blunt", bump_magnitude(att, mode), 0.0)
     ram = E.ram_factor(att.traits, att.mount, shield_up=pools.shield > 0)
     if v_mounted and vic.mount:
-        pools.mount -= E.mount_damage(bump, bump.magnitude, _bare(att), vic) * ram
+        pools.mount -= E.mount_damage(bump, bump.magnitude, bare(att), vic) * ram
     else:
         pools.health -= E.flesh_damage(bump, bump.magnitude, att, vic, attacker_traits={}, scaled=False) * ram
     if not alo.contact or pools.health <= 0:
@@ -304,15 +330,15 @@ def _charge(att, alo, vic, vlo, v_mounted, pools: _Pools, mode) -> float:
     best = max(alo.contact, key=lambda s: E.flesh_damage(s, s.magnitude, att, vic, speed=att.mount.speed,
                                                           victim_mounted=v_mounted))
     _step(pools, _blow(att, best, best.magnitude, vic, vlo, mode, speed=att.mount.speed, victim_mounted=v_mounted), 1)
-    return best.cycle
+    return best.interval
 
 
-def _bare(f: E.Fighter) -> E.Fighter:
+def bare(f: E.Fighter) -> E.Fighter:
     return E.Fighter(f.id, f.function, f.health, f.armour, f.loadouts, {}, f.race, f.absorbed, f.incoming,
                      f.mount, f.mounted_share, f.beast)
 
 
-def _states(f: E.Fighter):
+def mounted_states(f: E.Fighter):
     """(share, mounted) for a fighter: mounted with its mounted share, on foot with the rest."""
     if f.mount is None or f.mounted_share <= 0:
         return ((1.0, False),)
@@ -321,7 +347,7 @@ def _states(f: E.Fighter):
     return ((f.mounted_share, True), (1.0 - f.mounted_share, False))
 
 
-def _shield_in_hand(f: E.Fighter, lo: E.Loadout, mounted: bool, opp: E.Fighter, opp_mounted: bool,
+def shield_in_hand(f: E.Fighter, lo: E.Loadout, mounted: bool, opp: E.Fighter, opp_mounted: bool,
                     mode: E.Mode) -> bool:
     """True when the melee mode this loadout picks against `opp` allows a shield. The pick is best_strike's,
     as a mean over `opp`'s own shields (taken as raised, so the choice does not chase itself). With no melee
@@ -345,7 +371,7 @@ def defence_loadouts(f: E.Fighter, opp: E.Fighter | None = None, mounted: bool =
     or crossbow shoots (each the mean of its shields), and none. Against `opp` (with `mode`), a loadout whose
     chosen melee mode refuses a shield (a two-hander) fights without it."""
     with_shield = [lo for lo in f.loadouts
-                   if lo.shield_hp > 0 and (opp is None or _shield_in_hand(f, lo, mounted, opp, opp_mounted, mode))]
+                   if lo.shield_hp > 0 and (opp is None or shield_in_hand(f, lo, mounted, opp, opp_mounted, mode))]
     share = sum(lo.share for lo in with_shield)
     out = []
     for stows in (False, True):
@@ -368,8 +394,8 @@ def expected_kill_time(att: E.Fighter, vic: E.Fighter, mode: E.Mode) -> float:
     """The mean over both sides' loadouts and mounted states of kill_time, a time past the cap counted at the cap."""
     total = 0.0
     v_ranged = is_ranged(vic)
-    for a_share, a_mounted in _states(att):
-        for v_share, v_mounted in _states(vic):
+    for a_share, a_mounted in mounted_states(att):
+        for v_share, v_mounted in mounted_states(vic):
             defences = defence_loadouts(vic, att, v_mounted, a_mounted, mode)
             for alo in att.loadouts:
                 for vlo in defences:
@@ -391,7 +417,7 @@ class Exchange:
     health: float
     melee: float = 0.0                    # share of the attacker's cases with a melee mode
     flesh: float = 0.0                    # body damage of one landed blow
-    cycle: float = 0.0                    # seconds of one blow
+    cycle: float = 0.0                    # seconds from one blow to the next (Strike.interval)
     blows: float = 0.0                    # blows of one kill
     blocked: float = 0.0
     on_man: float = 0.0
@@ -434,8 +460,8 @@ def exchange(att: E.Fighter, vic: E.Fighter, mode: E.Mode) -> Exchange:
     first blow is in no man's number."""
     v_ranged = is_ranged(vic)
     melee, shot, launchers = dict.fromkeys(_MELEE_KEYS, 0.0), dict.fromkeys(_SHOT_KEYS, 0.0), set()
-    for a_share, a_mounted in _states(att):
-        for v_share, v_mounted in _states(vic):
+    for a_share, a_mounted in mounted_states(att):
+        for v_share, v_mounted in mounted_states(vic):
             for alo in att.loadouts:
                 for vlo in defence_loadouts(vic, att, v_mounted, a_mounted, mode):
                     w = a_share * v_share * alo.share * vlo.share
@@ -448,7 +474,7 @@ def exchange(att: E.Fighter, vic: E.Fighter, mode: E.Mode) -> Exchange:
                         blow = _blow(att, strike, strike.magnitude, vic, vlo, mode,
                                      speed=C.MOUNTED_MELEE_SPEED if a_mounted else 0.0, victim_mounted=v_mounted)
                         flesh = blow.flesh + (blow.flesh_dented - blow.flesh) * (tally.dented / tally.on_man if tally.on_man > 0 else 0.0)
-                        values = (1.0, flesh, strike.cycle, tally.blows, tally.blocked, tally.on_man, tally.on_animal,
+                        values = (1.0, flesh, strike.interval, tally.blows, tally.blocked, tally.on_man, tally.on_animal,
                                   tally.bare, float(vlo.shield_hp > 0), float(done == INF))
                         for key, value in zip(_MELEE_KEYS, values):
                             melee[key] += w * value
@@ -461,7 +487,7 @@ def exchange(att: E.Fighter, vic: E.Fighter, mode: E.Mode) -> Exchange:
                         launchers.add(missile.launcher)
                         values = (1.0, missile.spread, distance, E.hit_chance(missile.spread, distance),
                                   float(missile.spread * distance <= C.TARGET_RADIUS_M), float(shooting.shield_hp > 0),
-                                  blow.block, blow.ward, blow.flesh, strike.cycle, float(missile.shots))
+                                  blow.block, blow.ward, blow.flesh, strike.interval, float(missile.shots))
                         for key, value in zip(_SHOT_KEYS, values):
                             shot[key] += w * value
     m, s, held = melee["w"] or 1.0, shot["w"] or 1.0, shot["in_hand"] or 1.0
@@ -485,7 +511,7 @@ def melee_dps(f: E.Fighter, armour: dict) -> float:
         strikes = lo.foot
         best = _melee_choice(f, strikes, vic, False, 0.0) if strikes else None
         if best is not None:
-            total += lo.share * E.flesh_damage(best, best.magnitude, f, vic) / best.cycle
+            total += lo.share * E.flesh_damage(best, best.magnitude, f, vic) / best.interval
     return total
 
 
@@ -496,7 +522,7 @@ def missile_dps(f: E.Fighter, armour: dict, distance: float = C.ENGAGE_RANGE_M) 
         if lo.missile and lo.missile.strike.cycle > 0:
             strike, mag = _missile_strike(lo.missile, distance)
             hit = E.hit_chance(lo.missile.spread, distance)
-            total += lo.share * hit * E.flesh_damage(strike, mag, f, vic) / strike.cycle
+            total += lo.share * hit * E.flesh_damage(strike, mag, f, vic) / strike.interval
     return total
 
 

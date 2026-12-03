@@ -349,6 +349,20 @@ class SelectionTests(unittest.TestCase):
         self.assertFalse(next(g for g in dg.GATES if g.id == "map-prefabs").files)
         self.assertNotIn("map-prefabs", _ids(dg.select(dg.GATES, ["Main/_Module/GUI/Prefabs/Screen.xml"])))
 
+    def test_a_scene_and_its_navmesh_select_the_siege_navmesh_gate(self):
+        for name in ("scene.xscene", "navmesh.bin"):
+            ids = _ids(dg.select(dg.GATES, [f"E:/Game/Modules/TAOM_Map/SceneObj/taom_castle/{name}"]))
+            self.assertIn("siege-navmesh", ids)
+            self.assertIn("siege-contract", ids)
+            self.assertNotIn("siege-navmesh-tool", ids)
+        for tool in ("tools/repaint_siege_navmesh.py", "tools/scene_bin.py"):
+            ids = _ids(dg.select(dg.GATES, [tool]))
+            self.assertIn("siege-navmesh-tool", ids)
+            self.assertNotIn("siege-navmesh", ids)
+        self.assertFalse(next(g for g in dg.GATES if g.id == "siege-navmesh-tool").files)
+        self.assertIn("siege-gate-link", _ids(dg.select(dg.GATES, ["tools/scene_bin.py"])))
+        self.assertNotIn("siege-navmesh", _ids(dg.select(dg.GATES, ["E:/Game/Modules/TAOM_Map/SceneObj/taom_castle/terrain.bin"])))
+
     def test_the_gate_link_list_is_judged_against_every_live_scene(self):
         listed = "Main/_Module/ModuleData/siege/siege_gate_link.json"
         ids = _ids(dg.select(dg.GATES, [listed]))
@@ -614,7 +628,27 @@ class SelectionTests(unittest.TestCase):
         self.assertEqual(dg.verdict(2, "NOT RUN: not on this machine:\n  x")[0], "NOT RUN")
         self.assertEqual(dg.verdict(1, "280 forts, 2 differ from Main/_Module/ModuleData/configs/fort_values.json")[0], "FAIL")
 
-    def test_the_siege_clock_gate_reads_both_configs_the_clans_the_tools_and_the_map(self):
+    def test_the_garrison_gate_reads_the_configs_the_feats_the_tools_and_the_map(self):
+        gate = next(g for g in dg.GATES if g.id == "garrison-sim")
+        self.assertEqual(gate.cmd, ("python", "tools/sim/siege_ai/garrison_sim.py", "--check"))
+        for path in ("Main/_Module/ModuleData/configs/garrison_strength.json",
+                     "Main/_Module/ModuleData/configs/army_targeting.json",
+                     "Main/_Module/ModuleData/configs/battle_balance_config.json",
+                     "Main/_Module/ModuleData/settlement_food/settlement_food_config.json",
+                     "Main/_Module/ModuleData/diplomacy/diplomacy.json",
+                     "Main/_Module/ModuleData/diplomacy/war_of_the_ring.json",
+                     "Main/_Module/ModuleData/taom_spcultures.xml",
+                     "Main/_Module/ModuleData/spcultures.xslt",
+                     "Main/Features/CulturalFeats/TaomCulturalFeats.cs",
+                     "tools/sim/siege_ai/garrison_sim.py",
+                     "tools/sim/siege_ai/ladder_sim.py",
+                     "tools/sim/siege_ai/settlement_values.py",
+                     "tools/sim/siege_ai/fort_tiers.json",
+                     "E:/Steam/steamapps/common/Mount & Blade II Bannerlord/Modules/TAOM_Map/ModuleData/settlements.xml"):
+            self.assertIn("garrison-sim", _ids(dg.select(dg.GATES, [path])), path)
+        self.assertNotIn("garrison-sim", _ids(dg.select(dg.GATES, [TROOPS])))
+
+    def test_the_siege_clock_gate_reads_its_configs_the_garrison_inputs_the_tools_and_the_map(self):
         gate = next(g for g in dg.GATES if g.id == "siege-clock")
         self.assertEqual(gate.cmd, ("python", "tools/sim/siege_ai/siege_clock.py", "--check"))
         for path in ("Main/_Module/ModuleData/configs/siege_clock.json",
@@ -622,6 +656,14 @@ class SelectionTests(unittest.TestCase):
                      "Main/_Module/ModuleData/configs/battle_balance_config.json",
                      "Main/_Module/ModuleData/characters/clans.xml",
                      "Main/_Module/ModuleData/spclans.xslt",
+                     "Main/_Module/ModuleData/configs/garrison_strength.json",
+                     "Main/_Module/ModuleData/diplomacy/diplomacy.json",
+                     "Main/_Module/ModuleData/diplomacy/war_of_the_ring.json",
+                     "Main/_Module/ModuleData/taom_spcultures.xml",
+                     "Main/_Module/ModuleData/spcultures.xslt",
+                     "Main/Features/CulturalFeats/TaomCulturalFeats.cs",
+                     "tools/sim/siege_ai/fort_tiers.json",
+                     "tools/sim/siege_ai/garrison_sim.py",
                      "tools/sim/siege_ai/siege_clock.py",
                      "tools/sim/siege_ai/settlement_values.py",
                      "E:/x/Modules/TAOM_Map/ModuleData/settlements.xml"):

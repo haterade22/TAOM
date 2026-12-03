@@ -61,7 +61,7 @@ public class WarRamAttackServiceTests
 
     // ------------------------------------------------------------------ IsOffCooldown
 
-    private static readonly DateTime Now = new(2026, 8, 28, 12, 0, 0);
+    private const float Now = 1000f;
 
     [TestMethod]
     public void IsOffCooldown_NeverFired_ReturnsTrue()
@@ -73,21 +73,21 @@ public class WarRamAttackServiceTests
 
     [TestMethod]
     public void IsOffCooldown_PartiallyElapsed_ReturnsFalse()
-        => Assert.IsFalse(_sut.IsOffCooldown(lastFired: Now.AddSeconds(-5), now: Now, cooldownSeconds: WarRamConfig.AttackCooldownSeconds));
+        => Assert.IsFalse(_sut.IsOffCooldown(lastFired: Now - 5, now: Now, cooldownSeconds: WarRamConfig.AttackCooldownSeconds));
 
     [TestMethod]
     public void IsOffCooldown_ExactlyAtCooldown_ReturnsTrue()
         // Inclusive ">= cooldown" -- the attack becomes available the moment the window closes.
-        => Assert.IsTrue(_sut.IsOffCooldown(lastFired: Now.AddSeconds(-WarRamConfig.AttackCooldownSeconds), now: Now, cooldownSeconds: WarRamConfig.AttackCooldownSeconds));
+        => Assert.IsTrue(_sut.IsOffCooldown(lastFired: Now - (float)WarRamConfig.AttackCooldownSeconds, now: Now, cooldownSeconds: WarRamConfig.AttackCooldownSeconds));
 
     [TestMethod]
     public void IsOffCooldown_FullyElapsed_ReturnsTrue()
-        => Assert.IsTrue(_sut.IsOffCooldown(lastFired: Now.AddSeconds(-60), now: Now, cooldownSeconds: WarRamConfig.AttackCooldownSeconds));
+        => Assert.IsTrue(_sut.IsOffCooldown(lastFired: Now - 60, now: Now, cooldownSeconds: WarRamConfig.AttackCooldownSeconds));
 
     [TestMethod]
     public void IsOffCooldown_LastFiredInFuture_ReturnsFalse()
         // Clock skew / bad stamp: a future lastFired must read as ON cooldown, not off.
-        => Assert.IsFalse(_sut.IsOffCooldown(lastFired: Now.AddSeconds(30), now: Now, cooldownSeconds: WarRamConfig.AttackCooldownSeconds));
+        => Assert.IsFalse(_sut.IsOffCooldown(lastFired: Now + 30, now: Now, cooldownSeconds: WarRamConfig.AttackCooldownSeconds));
 
     // ------------------------------------------------------------------ ComputeInflictedDamage
     // Per-hit randomized damage: the roll is a [0,1] float supplied by the BT node (MBRandom.RandomFloat)

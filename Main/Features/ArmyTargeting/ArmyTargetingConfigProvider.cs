@@ -184,6 +184,7 @@ public class ArmyTargetingConfigProvider : IArmyTargetingConfigProvider
             rejected = true;
         }
 
+        parsed.ArmyShareOfWarParties = ValidateRange("ArmyShareOfWarParties", parsed.ArmyShareOfWarParties, ArmyTargetingConfig.MinArmyShareOfWarParties, 1f, defaults.ArmyShareOfWarParties, ref rejected);
         parsed.BesiegedFortDefenderMultiplier = ValidateRange("BesiegedFortDefenderMultiplier", parsed.BesiegedFortDefenderMultiplier, 1f, 10f, defaults.BesiegedFortDefenderMultiplier, ref rejected);
         parsed.ReliefThreatRadiusInTownGaps = ValidateRange("ReliefThreatRadiusInTownGaps", parsed.ReliefThreatRadiusInTownGaps, 0.1f, 10f, defaults.ReliefThreatRadiusInTownGaps, ref rejected);
         parsed.ReliefThreatStrengthRatio = ValidateRange("ReliefThreatStrengthRatio", parsed.ReliefThreatStrengthRatio, 0.1f, 5f, defaults.ReliefThreatStrengthRatio, ref rejected);

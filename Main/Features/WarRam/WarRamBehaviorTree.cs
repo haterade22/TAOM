@@ -1,4 +1,3 @@
-using System;
 using BehaviorTrees;
 using BehaviorTreeWrapper.BlackBoardClasses;
 using BehaviorTreeWrapper.Tasks;
@@ -33,8 +32,8 @@ namespace TAOM.Features.WarRam;
 public class WarRamBehaviorTree : BehaviorTree, IBTBannerlordBase, IBTElephantLikeBlackboard
 {
     public BTBlackboardValue<Agent> Agent { get; set; }
-    public BTBlackboardValue<DateTime?> TrampleLastFired { get; set; }
-    public BTBlackboardValue<DateTime?> SideAttackLastFired { get; set; }
+    public BTBlackboardValue<float?> TrampleLastFired { get; set; }
+    public BTBlackboardValue<float?> SideAttackLastFired { get; set; }
     public BTBlackboardValue<float> TargetBearing { get; set; }
 
     // base(10): NOT a 10ms throttle - BehaviorTreeAgentComponent.OnTick divides by 1000 in INT math, so
@@ -44,8 +43,8 @@ public class WarRamBehaviorTree : BehaviorTree, IBTBannerlordBase, IBTElephantLi
     public WarRamBehaviorTree(Agent agent) : base(10)
     {
         Agent = new BTBlackboardValue<Agent>(agent);
-        TrampleLastFired = new BTBlackboardValue<DateTime?>(null);
-        SideAttackLastFired = new BTBlackboardValue<DateTime?>(null);
+        TrampleLastFired = new BTBlackboardValue<float?>(null);
+        SideAttackLastFired = new BTBlackboardValue<float?>(null);
         TargetBearing = new BTBlackboardValue<float>(0f);
     }
 

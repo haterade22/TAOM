@@ -72,7 +72,7 @@ public class TaomPartyWageModel : DefaultPartyWageModel
         // keeps reading true per-head cost.
         _aiPartySize.ApplyAiWageRelief(mobileParty, ref result);
         TAOM.Features.FactionPower.Hooks.FactionPowerWageLine.Apply(mobileParty, ref result);
-        return TAOM.Features.BattleBalance.Hooks.FreeGarrisonUpkeepLine.Wage(mobileParty, result, CultureText);
+        return TAOM.Features.BattleBalance.Hooks.FreeGarrisonUpkeepLine.Wage(mobileParty, TAOM.Features.GarrisonStrength.Hooks.GarrisonLines.Wage(mobileParty, result), CultureText);
     }
 
     // FULL REPLACEMENT of DefaultPartyWageModel.GetTroopRecruitmentCost (v1.5.5): the cost is rebuilt from an int
@@ -105,15 +105,15 @@ public class TaomPartyWageModel : DefaultPartyWageModel
         // pays the garrison), NOT the garrison party's own culture — so this deliberately does NOT
         // route through ResolvePartyCulture. See docs/features/cultural-feats.md.
         var garrisonCulture = mobileParty.CurrentSettlement.Owner?.Culture;
-        if (garrisonCulture == null)
-            return WageFeatInputs.None;
+        if (garrisonCulture == null) return WageFeatInputs.None;
 
         return new WageFeatInputs(
             isApplicable: true,
             ereborGarrisonBonus: BonusIfHas(garrisonCulture, TaomCulturalFeats.EreborGarrisonWageFeat),
             lothlorienGarrisonBonus: BonusIfHas(garrisonCulture, TaomCulturalFeats.LothlorienGarrisonWageFeat),
             isengardGarrisonBonus: BonusIfHas(garrisonCulture, TaomCulturalFeats.IsengardGarrisonWageFeat),
-            gondorGarrisonBonus: BonusIfHas(garrisonCulture, TaomCulturalFeats.GondorGarrisonWageFeat));
+            gondorGarrisonBonus: BonusIfHas(garrisonCulture, TaomCulturalFeats.GondorGarrisonWageFeat),
+            costlyGarrisonBonus: BonusIfHas(garrisonCulture, TaomCulturalFeats.GarrisonCostlyFeat));
     }
 
     private static WageFeatInputs ResolvePartyInputs(CultureObject? partyCulture)

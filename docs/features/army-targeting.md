@@ -143,6 +143,7 @@ All sections optional, missing entries default to vanilla behaviour. **Every val
   "SecondaryTheaterWeight": 1.0,
   "ForeignTheaterWeight": 0.35,
   "RulerCallCostFactor": 0.5,
+  "ArmyShareOfWarParties": 0.4,
   "BesiegedFortDefenderMultiplier": 3.0,
   "ReliefThreatRadiusInTownGaps": 2.0,
   "ReliefThreatStrengthRatio": 0.85,
@@ -166,6 +167,7 @@ All sections optional, missing entries default to vanilla behaviour. **Every val
 - **`FactionAggressionMultipliers`:** how much to inflate `ourStrength` before the vanilla `2x defender` strength gate. At 2.0 the faction can siege at 1:1 parity instead of requiring 2:1.
 - **`CapturedFortHold`:** Hold the Walls' numbers, with the valid range of each field in [hold-the-walls.md](hold-the-walls.md). A rejected field reverts to its default alone, a violated pair (`ReleaseCohesion` above `MinCohesionToHold`, `MinHours` above `MaxHours`) reverts both, and an unknown `Sides` entry is dropped with a warning.
 - **`RulerCallCostFactor`:** the King's Muster (#874): the fraction of the influence cost (after the culture feats) an AI kingdom ruler pays for each party called into an army. Finite, from 0.25 to 1 inclusive; a rejected value reverts to 0.5 alone. Read once; see [kings-muster.md](kings-muster.md).
+- **`ArmyShareOfWarParties`:** the most parties one AI army may hold, leader included, as a share of the war parties of its realm (#1688). Finite, from 0.1 to 1 inclusive, default 0.4; 1 leaves the engine's list as it is, and a rejected value reverts to 0.4 alone. The rule, in `ArmySizeCap` (numbers) and `ArmyCapLine` (the engine lists; a singleton that the model takes from the container once): an army holds at most `ceil(share x war parties)` and at least 2, and `TaomArmyManagementModel.CanLordCreateArmy` calls the base, then removes parties from the front of the list the base returned (the lowest strength per influence cost) while the list is too long and the leader plus the rest keep at least 1000 siege strength (`GetCustomStrength(Attacker, Siege)`). A false answer from the base is returned unchanged, and so is any list that is already short enough. The engine's own cut (`DefaultArmyManagementCalculationModel.cs:163-171`: sorted ascending, then `list.RemoveRange(num4, list.Count - num4)` with `num4 = Ceiling(count * 0.7 - parties already in armies)`) removes from the other end, so the parties kept are not the ones the engine would have kept. The one engine caller is `AiMilitaryBehavior.AiHourlyTick` (`AiMilitaryBehavior.cs:518`), reached from `AiPartyThinkBehavior.PartyHourlyAiTick`, which skips `MobileParty.MainParty` (`AiPartyThinkBehavior.cs:65`); the player's own army screen does not call it. BannerlordCoop's bool prefix on the base method has the same logic and sets the list the override then trims. Read once. See [garrison-strength.md](garrison-strength.md).
 - **`BesiegedFortDefenderMultiplier`:** Defender score multiplier for a castle or town under hostile siege (default 3.0, finite in `[1, 10]`). The larger of it and `ArmyDefenderPriority` (1.6) applies, only with the target ladder off. Villages and unbesieged settlements take `ArmyDefenderPriority`; with the ladder on, times its `VillageDefence` or `OverallScale` too.
 - **`ReliefThreatRadiusInTownGaps`:** radius from a Besieger target, in town gaps, within which a stronger non-besieging enemy army penalizes the Besieger score (default 2.0, finite in `[0.1, 10]`). Beyond this radius the multiplier is 1.0.
 - **`ReliefThreatStrengthRatio`:** minimum ratio of enemy army strength to the attacker's real (not aggression-inflated) strength needed for an enemy army to trigger the relief penalty (default 0.85, finite in `[0.1, 5]`).
@@ -281,6 +283,7 @@ exact dead-key class has shipped five or more times:
 | `Main/Features/ArmyTargeting/IArmyTargetingService.cs` | Service interface |
 | `Main/Features/ArmyTargeting/ArmyTargetingConfig.cs` | JSON POCO |
 | `Main/Features/ArmyTargeting/ArmyTargetingConfigProvider.cs` | Loads + caches `army_targeting.json` |
+| `Main/Features/ArmyTargeting/ArmySizeCap.cs`, `ArmyCapLine.cs` | The army size rule on numbers (cap, excess, how many to remove from the front), and the boundary that trims the list `CanLordCreateArmy` returned (#1688) |
 | `Main/Features/ArmyTargeting/IArmyTargetingSettingsProvider.cs` | Settings interface |
 | `Main/Features/ArmyTargeting/ArmyTargetingSettingsProvider.cs` | Reads MCM `TaomSettings.Instance` with fallback defaults |
 | `Main/Features/ArmyTargeting/ArmyTargetingIoC.cs` | DryIoc Singleton registration |
@@ -322,6 +325,7 @@ exact dead-key class has shipped five or more times:
 - `TAOM.Tests/Features/ArmyTargeting/SiegeSituationTests.cs`: which sieges count, the gathering relief army, reach, which armies can relieve, and the last attacker repair, on bare engine objects (`TAOM.Tests/Infrastructure/BareMap.cs`), and the engine members behind each read
 - `TAOM.Tests/Features/ArmyTargeting/TargetScoreContextFactoryTests.cs` and `ReliefArmyPatchTests.cs`: when the siege reads run and how often, the order of the model's calls and the container, and the relief army pass with the engine's scoring replaced by recorders
 - `TAOM.Tests/Features/ArmyTargeting/ArmyTargetingLifecycleBehaviorTests.cs`: the battle end handler and its co-op gate
+- `TAOM.Tests/Features/ArmyTargeting/ArmySizeCapTests.cs`, `ArmyShareConfigTests.cs`, `ArmyCapWiringTests.cs`: the cap, the excess, the strength floor and the order of removal; the `ArmyShareOfWarParties` range and its shipped value; the model override and the caller
 - `TAOM.Tests/Features/ArmyTargeting/HoldTheWalls/CapturedFortHoldConfigTests.cs`: the `CapturedFortHold` validation branches and their two ordering pairs
 - `TAOM.Tests/Features/ArmyTargeting/WarTheaterConfigInvariantsTests.cs` (11 tests against the SHIPPED JSON):
   - every `KingdomTheaters` and `FactionPriorityTargets` key resolves against `taom_spkingdoms.xml` + `spkingdoms.xslt`; the six lore names are rejected by name; every shipped kingdom has a theater decision recorded; every theater name used is declared; declared names are unique; passive kingdoms are exactly the acknowledged pair; no duplicate entry within a kingdom's list; both ordering invariants; and the shipped file survives its own validator with no warning
@@ -339,6 +343,7 @@ exact dead-key class has shipped five or more times:
 2. `taom.army-targeting.last-attacker` rises above 0 after a sally or a lost relief battle at a fort that stays under siege.
 3. A person watches a siege of an AI fort. At equal strength an army that marches on a winnable town, or already besieges one, leaves it for its crown fort up to about 4 town gaps away and for a key fort up to about 2 or 3; it does not leave a winnable town for a standard fort (medians over every realm in the simulator of the [target ladder](target-ladder.md), 2026-12-02). An army that storms a wall stays there.
 4. A person watches an AI army choose a target with an enemy army of its own size beside it: it goes elsewhere when it has another target of about the same worth.
+5. Army size (#1688): at its creation an AI army holds at most 40 percent of its realm's war parties (`ArmyShareOfWarParties`), leader included, rounded up and never under 2, unless the rest would have under 1,000 siege strength (`ArmySizeCap`). A person counts the parties of the largest armies on the kingdom screen; the check is in `tools/ingame_checks/1688.toml`.
 
 All of this is UNVERIFIED in game.
 
@@ -415,6 +420,7 @@ To fix a flagged siege: look at the kingdom's fortification census + the leader/
 
 ## Changelog
 
+- 2026-12-02: **Army size cap (#1688).** `ArmyShareOfWarParties` (0.4) in `army_targeting.json`, applied by `TaomArmyManagementModel.CanLordCreateArmy` through `ArmyCapLine`.
 - 2026-12-02: **Target ladder (#1688).** `TaomTargetScoreModel` delegates to `TargetScorer`; the `Patch22` distance postfix also applies the ladder's travel term. `MapReachAdapter` no longer measures a fort to itself. See [target-ladder.md](target-ladder.md).
 - 2026-12-02: **Home-siege defence, relief army creation, and relief awareness (phase 1).** Added `SiegeSituation` (live siege reads). While a kingdom has a besieged fortification within the engine's 8.02-day defender cutoff, TAOM's commitment and priority factors drop to 1 for non-assaulting Besieger candidates and the theater factor drops to at most 1, and besieged fortifications score at least `BesiegedFortDefenderMultiplier` (3.0) on Defender missions. A battle that ends at a besieged fort no longer makes the kingdom forget the siege (`RestoreLastAttacker`). Added `AiMilitaryBehavior_AiHourlyTick_Patch` under `Patch22_ArmyTargeting` so lords who pass `CanLordCreateArmy` also evaluate `Defender` with `WillGatherAnArmy = true` while a home fort is under siege and no Defender army gathers. Added post-gate relief awareness (`ReliefThreatRadiusInTownGaps` 2.0, `ReliefThreatStrengthRatio` 0.85, `0.35` to `0.85` linear penalty) for Besieger candidates with a positive base score.
 - 2026-10-08: **Army focus (#765, M4).** `ArmyTargetingService` takes an `ArmyTargetFocusRegistry`; during a War Chronicle siege window the attackers' Besieger armies and the defender's Defender armies score the target times the MCM Army Focus Multiplier (default 1.4). A zero or NaN base score is never lifted. +25 tests.

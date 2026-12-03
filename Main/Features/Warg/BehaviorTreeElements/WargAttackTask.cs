@@ -1,7 +1,7 @@
+using BehaviorTreeWrapper;
 using BehaviorTrees;
 using BehaviorTrees.Nodes;
 using BehaviorTreeWrapper.BlackBoardClasses;
-using System;
 using TAOM.Adapters;
 using TaleWorlds.MountAndBlade;
 
@@ -12,7 +12,7 @@ public class WargAttackTask : BTTask, IBTBannerlordBase, IBTWargBlackboard
     BTBlackboardValue<Agent> agent;
     BTBlackboardValue<Agent> _agentHitBy;
     BTBlackboardValue<int> _rageAttackAmount;
-    BTBlackboardValue<DateTime?> _rageAttackStartTime;
+    BTBlackboardValue<float?> _rageAttackStartTime;
     BTBlackboardValue<bool> _firstAttack;
     // Passed in by WargBehaviorTree.BuildTree, resolved once per tree, not on every attack.
     // IWargAttackService is registered Transient, but WargAttackService keeps no per-call state, so
@@ -29,14 +29,14 @@ public class WargAttackTask : BTTask, IBTBannerlordBase, IBTWargBlackboard
     public BTBlackboardValue<Agent> Agent { get => agent; set => agent = value; }
     public BTBlackboardValue<Agent> AgentHitBy { get => _agentHitBy; set => _agentHitBy = value; }
     public BTBlackboardValue<int> RageAttackAmount { get => _rageAttackAmount; set => _rageAttackAmount = value; }
-    public BTBlackboardValue<DateTime?> RageAttackStartTime { get => _rageAttackStartTime; set => _rageAttackStartTime = value; }
+    public BTBlackboardValue<float?> RageAttackStartTime { get => _rageAttackStartTime; set => _rageAttackStartTime = value; }
     public BTBlackboardValue<bool> FirstAttack { get => _firstAttack; set => _firstAttack = value; }
 
     public override BTTaskStatus Execute()
     {
         RageAttackAmount.SetValue(RageAttackAmount.GetValue() - 1);
         // The rage timeout counts from the last attack. Null outside a rage: an open rage is what this field means.
-        if (RageAttackStartTime.GetValue() != null) RageAttackStartTime.SetValue(System.DateTime.UtcNow);
+        if (RageAttackStartTime.GetValue() != null) RageAttackStartTime.SetValue(TreeClock.Now);
         Agent warg = Agent.GetValue();
         if (warg != null)
         {

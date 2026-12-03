@@ -530,6 +530,119 @@ class RoleEffectTests(unittest.TestCase):
                          F.expected_kill_time(plain, bare, CUSTOM))
 
 
+class PaceOfTheBattlesTests(unittest.TestCase):
+    """What the recorded battles of #1678 corrected: the AI's pause before each blow and shot, the swing it takes when a weapon
+    has one, and the two-handed swing that lands weaker than its arithmetic."""
+
+    SPEAR_AND_SWING = ({"weapon_class": "TwoHandedPolearm", "weapon_length": "150", "swing_damage": "30", "speed_rating": "80",
+                        "thrust_damage": "40", "thrust_speed": "90", "flags": frozenset()},)
+
+    def loadout(self, weapon, launcher=None):
+        items = {"w": D.ItemRec("w", "Polearm", 2.0, weapon)}
+        row = {"Item0": "w"}
+        if launcher:
+            items["b"] = D.ItemRec("b", launcher, 1.0, ({"weapon_class": launcher, "thrust_damage": "10", "speed_rating": "90",
+                                                         "accuracy": "90", "missile_speed": "60", "flags": frozenset()},))
+            items["q"] = D.ItemRec("q", "Arrows", 0.1, ({"weapon_class": "Arrow" if launcher == "Bow" else "Bolt",
+                                                         "thrust_damage": "5", "stack_amount": "20", "flags": frozenset()},))
+            row.update(Item1="b", Item2="q")
+        world = D.World(items=items, armour={}, priced={}, monsters={}, race_rows={}, charge_factors={}, stun=(0.1, 0.67))
+        return D.build_loadouts(world, D.TroopRec("t", "", "x", 20, "human", "Infantry", {}, [row]), {}, CUSTOM, 10.0)[0]
+
+    def test_the_numbers_of_the_battles(self):
+        self.assertEqual((C.MELEE_PAUSE_SECONDS, C.TWO_HANDED_SWING_SHARE), (4.8, 0.8))
+        self.assertEqual((C.BOW_PAUSE_SECONDS, C.CROSSBOW_PAUSE_SECONDS, C.THROW_PAUSE_SECONDS), (3.4, 0.3, 3.4))
+
+    def test_a_blow_comes_after_its_swing_and_the_pause(self):
+        paused = E.Strike("swing", "Cut", 40.0, 1.0, "OneHandedSword", pause=4.8)
+        self.assertAlmostEqual(paused.interval, 5.8)
+        vic = fighter("v", health=100.0)
+        att, quick = fighter("a", strikes=[paused]), fighter("q", strikes=[SWORD])
+        self.assertAlmostEqual(F.expected_kill_time(quick, vic, CUSTOM), 3.0, msg="40.8 a blow: three blows of one second")
+        self.assertAlmostEqual(F.expected_kill_time(att, vic, CUSTOM), 17.4)
+        self.assertAlmostEqual(F.exchange(att, vic, CUSTOM).cycle, 5.8)
+        self.assertAlmostEqual(F.melee_dps(att, NO_ARMOUR), 40.8 / 5.8)
+
+    def test_a_weapon_with_a_swing_is_swung(self):
+        lo = self.loadout(self.SPEAR_AND_SWING)
+        self.assertEqual([s.kind for s in lo.foot], ["swing"])
+        self.assertEqual([s.kind for s in lo.saddle], ["swing"])
+        self.assertEqual([s.kind for s in lo.contact], ["swing", "thrust"], "a rider's contact blow keeps both")
+
+    def test_a_weapon_with_no_swing_thrusts(self):
+        spear = (dict(self.SPEAR_AND_SWING[0], swing_damage="0"),)
+        self.assertEqual([s.kind for s in self.loadout(spear).foot], ["thrust"])
+
+    def test_a_swing_that_needs_both_hands_leaves_the_thrust_a_shield_allows(self):
+        both = E.Strike("swing", "Cut", 60.0, 1.0, "TwoHandedPolearm", shield_ok=False)
+        one = E.Strike("thrust", "Pierce", 30.0, 1.0, "OneHandedPolearm")
+        own = E.Strike("thrust", "Pierce", 50.0, 1.0, "TwoHandedPolearm", shield_ok=False)
+        self.assertEqual(D.as_the_ai_strikes([both, one, own]), [both, one])
+
+    def test_a_two_handed_swing_lands_with_its_share_and_a_thrust_whole(self):
+        def made(cls):
+            return self.loadout((dict(self.SPEAR_AND_SWING[0], weapon_class=cls),)).contact
+        two, one = made("TwoHandedPolearm"), made("OneHandedPolearm")
+        self.assertAlmostEqual(two[0].magnitude, 0.8 * one[0].magnitude)
+        self.assertAlmostEqual(two[1].magnitude, one[1].magnitude)
+
+    def test_each_launcher_has_its_own_pause(self):
+        for launcher, pause in (("Bow", 3.4), ("Crossbow", 0.3)):
+            shot = self.loadout(self.SPEAR_AND_SWING, launcher).missile.strike
+            self.assertEqual(shot.pause, pause)
+            self.assertAlmostEqual(shot.interval, shot.cycle + pause)
+        javelin = ({"weapon_class": "Javelin", "thrust_damage": "40", "speed_rating": "90", "accuracy": "90",
+                    "missile_speed": "30", "stack_amount": "4", "flags": frozenset()},)
+        self.assertEqual(self.loadout(javelin).missile.strike.pause, 3.4)
+
+    def test_the_riding_penalty_slows_the_swing_and_not_the_pause(self):
+        lo = self.loadout(self.SPEAR_AND_SWING)
+        self.assertAlmostEqual(lo.saddle[0].cycle, lo.foot[0].cycle / 0.7)
+        self.assertEqual((lo.saddle[0].pause, lo.foot[0].pause), (4.8, 4.8))
+
+    def test_the_walk_under_fire_takes_the_shots_the_pause_leaves(self):
+        # 60 m at 4.5 m a second is 13.3 s: two shots of 5.9 s, or thirteen of one second. A shot is 0.6 x 79.1 = 47.5.
+        def seconds(pause):
+            shot = E.Missile(E.Strike("missile", "Pierce", 80.0, 1.0, "Arrow", pause=pause), 30, 0.0, "Bow", 60.0)
+            archer = E.Fighter("a", "bowman", 100.0, dict(NO_ARMOUR), (E.Loadout(1.0, missile=shot),))
+            vic = fighter("v", strikes=[SWORD], health=200.0)
+            return F.kill_time(archer, archer.loadouts[0], False, vic, vic.loadouts[0], False, False, CUSTOM)
+        self.assertAlmostEqual(seconds(0.0), 5.0)
+        self.assertGreater(seconds(4.9), 60.0 / 4.5, "two shots do not kill him on the way")
+
+    def test_a_stack_that_one_mans_blows_do_not_refresh_in_time_is_lost(self):
+        # The gap to the next landed blow is the swing and an exponential pause. Every blow lands: the share of gaps
+        # inside the stack's time is 1 - exp(-(6 - 1) / 4.8) = 0.64713.
+        run, keep = F.stack_life(1.0, 1.0, 4.8, 6.0)
+        self.assertAlmostEqual(keep, 0.64713, places=5)
+        self.assertAlmostEqual(run, 4.10624, places=4, msg="1 + 4.8 x 0.64713: mean seconds until the next blow or the stack's end")
+        self.assertEqual(F.stack_life(1.0, 7.0, 4.8, 6.0), (6.0, 0.0), "the swing alone is longer than the stack")
+        self.assertEqual(F.stack_life(1.0, 1.0, 0.0, 6.0), (1.0, 1.0), "no pause: the stack never ends")
+        self.assertEqual(F.stack_life(0.5, 1.0, 4.8, math.inf), (5.8, 1.0))
+
+    def test_a_blocked_blow_lets_a_stack_run_out(self):
+        # Half the blows land: the mean gap between landed blows is 11.6 s, 10.6 s of it pause, and keep = 1 - exp(-5 / 10.6)
+        # = 0.37606 of the landed blows meet the stack before them. A step of 1 then stands at keep / (1 - keep) = 0.60271
+        # when a blow falls, and the bleed takes 0.5 x (1 + 10.6 x 0.37606) / (1 - 0.37606) = 3.9957 health a blow.
+        run, keep = F.stack_life(0.5, 1.0, 4.8, 6.0)
+        level = 0.0
+        for _ in range(200):
+            level = (level + 0.5) * keep
+        self.assertAlmostEqual(level, 0.60271, places=4)
+        self.assertAlmostEqual(run * (level + 0.5), 3.9957, places=3)
+
+    def test_a_dent_of_one_man_helps_less_at_the_pace_of_the_battles(self):
+        armoured = fighter("v", health=300.0, armour={r: 40.0 for r in E.REGIONS})
+        traits = {"sunder": {"step": 5.0, "cap": 25.0, "seconds": 8.0}}
+
+        def gain(pause):
+            strike = E.Strike("swing", "Cut", 40.0, 1.0, "OneHandedSword", pause=pause)
+            plain = F.expected_kill_time(fighter("p", strikes=[strike]), armoured, CUSTOM)
+            return plain / F.expected_kill_time(fighter("d", strikes=[strike], traits=traits), armoured, CUSTOM)
+        self.assertGreater(gain(4.8), 1.0)
+        self.assertLess(gain(4.8), gain(0.0))
+
+
 class DuelTests(unittest.TestCase):
     def test_hits_to_kill_is_a_ceiling(self):
         pools = F._Pools(100.0, 0.0, 0.0)

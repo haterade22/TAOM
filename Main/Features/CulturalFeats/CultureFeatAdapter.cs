@@ -1,6 +1,7 @@
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.CharacterDevelopment;
 using TaleWorlds.CampaignSystem.Party;
+using TaleWorlds.CampaignSystem.Settlements;
 
 namespace TAOM.Features.CulturalFeats;
 
@@ -36,6 +37,9 @@ public sealed class CultureFeatAdapter : ICultureFeatAdapter
     /// </summary>
     public static ICultureFeatAdapter? FromOrNull(CultureObject? culture)
         => culture == null ? null : new CultureFeatAdapter(culture);
+
+    public static ICultureFeatAdapter? FromOwnerOrNull(Settlement? settlement)
+        => FromOrNull(settlement?.OwnerClan?.Culture);
 
     /// <summary>
     /// Boundary helper — resolves the culture used for cultural-feat checks

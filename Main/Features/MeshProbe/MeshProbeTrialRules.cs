@@ -5,11 +5,17 @@ using System.Linq;
 
 namespace TAOM.Features.MeshProbe;
 
-/// <summary>What the engine said of one metamesh name: whether it exists, how many meshes it holds, and the faces of those meshes (a fact to report; no rule reads it).</summary>
-internal readonly record struct MeshProbeReading(string Name, bool Found, int Meshes, int Faces);
+/// <summary>
+/// What the engine said of one metamesh name: whether it exists, how many meshes it holds, and the faces of those meshes (a fact to report; no rule reads it). With levels asked it also holds the levels read from the lod masks and the box;
+/// <see cref="Levels"/> is null when they were not read.
+/// </summary>
+internal readonly record struct MeshProbeReading(string Name, bool Found, int Meshes, int Faces, IReadOnlyList<MeshProbeLevel>? Levels = null, MeshProbeBox Box = default)
+{
+    internal int LevelCount => Levels?.Count ?? 0;
+}
 
-/// <summary>The names of the mesh_probe step: those that must be found, and those that must not.</summary>
-internal sealed record MeshProbeNames(IReadOnlyList<string> Present, IReadOnlyList<string> Absent);
+/// <summary>The names of the mesh_probe step: those that must be found, those that must not, and those that may use the engine's default material (<see cref="AllowDefault"/>).</summary>
+internal sealed record MeshProbeNames(IReadOnlyList<string> Present, IReadOnlyList<string> Absent, IReadOnlyList<string>? AllowDefault = null);
 
 /// <summary>
 /// The name lists, the times, the pass rule and the facts text of the mesh_probe step of the command trial (#1676): it asks the engine for named metameshes,
@@ -24,6 +30,9 @@ internal static class MeshProbeTrialRules
     internal const string NameInBothLists = "name-in-both-lists";
     internal const string MeshMissing = "mesh-missing";
     internal const string AbsentNameFound = "absent-name-found";
+    internal const string BadLevels = "bad-levels";
+    internal const string Levels = "levels";
+    internal const string Material = "material";
     internal const string Entities = "entities";
     internal const string Picture = "picture";
 
@@ -44,26 +53,31 @@ internal static class MeshProbeTrialRules
 
     /// <summary>
     /// The two lists, or null with the reason that makes the step fail. The names are the text of the arm file: comma lists of ASCII letters, digits, underscores, dots and
-    /// hyphens (the arm file's own rule for an id). An empty present list is <see cref="NoNames"/>; an empty absent list is fine. A name in both lists
+    /// hyphens (the arm file's own rule for an id). An empty present list is <see cref="NoNames"/>; an empty absent or allow list is fine. A name in both lists
     /// (the same name in any letter case) is <see cref="NameInBothLists"/>, so the control cannot contradict the check.
     /// </summary>
-    internal static string? TryNames(string? present, string? absent, out MeshProbeNames? names)
+    internal static string? TryNames(string? present, string? absent, out MeshProbeNames? names, string? allowDefault = null)
     {
         names = null;
         if (string.IsNullOrWhiteSpace(present))
             return NoNames;
         var first = Split(present);
         var second = string.IsNullOrWhiteSpace(absent) ? new List<string>() : Split(absent);
-        if (first.Concat(second).Any(name => !IsGoodName(name)))
+        var third = string.IsNullOrWhiteSpace(allowDefault) ? new List<string>() : Split(allowDefault);
+        if (first.Concat(second).Concat(third).Any(name => !IsGoodName(name)))
             return BadName;
         if (first.Any(name => second.Contains(name, StringComparer.OrdinalIgnoreCase)))
             return NameInBothLists;
-        names = new MeshProbeNames(first, second);
+        names = new MeshProbeNames(first, second, third);
         return null;
     }
 
-    /// <summary>The reason the step fails, the first that applies, or null when it passes. A metamesh with no mesh needs no rule of its own: the engine's lookup gives null for it, so it is <see cref="MeshMissing"/> (docs/features/kitless-mesh-export.md).</summary>
-    internal static string? FirstFailure(IReadOnlyList<MeshProbeReading> present, IReadOnlyList<MeshProbeReading> absent, int placed, bool pictureTaken)
+    /// <summary>
+    /// The reason the step fails, the first that applies, or null when it passes. A metamesh with no mesh needs no rule of its own: the engine's lookup gives null for it, so it is <see cref="MeshMissing"/> (docs/features/kitless-mesh-export.md).
+    /// The level rules read only the readings that hold levels: authored levels that are wrong (<see cref="MeshProbeLevelRules.LevelsWrong"/>) are <see cref="Levels"/>, and a mesh with no material or the default one at any level is <see cref="Material"/>
+    /// unless the name is in <paramref name="allowDefault"/>. With copies asked, <see cref="Entities"/> wants one entity for each copy.
+    /// </summary>
+    internal static string? FirstFailure(IReadOnlyList<MeshProbeReading> present, IReadOnlyList<MeshProbeReading> absent, int placed, bool pictureTaken, MeshProbeLevelAsk ask = default, IReadOnlyList<string>? allowDefault = null)
     {
         if (present.Count == 0)
             return NoNames;
@@ -73,7 +87,11 @@ internal static class MeshProbeTrialRules
             return MeshMissing;
         if (absent.Any(reading => reading.Found))
             return AbsentNameFound;
-        if (placed != present.Count)
+        if (present.Any(reading => MeshProbeLevelRules.LevelsWrong(reading, ask)))
+            return Levels;
+        if (present.Any(reading => MeshProbeLevelRules.DefaultMaterialUsed(reading, allowDefault)))
+            return Material;
+        if (placed != MeshProbeLevelRules.ExpectedEntities(present, ask))
             return Entities;
         return pictureTaken ? null : Picture;
     }
@@ -93,9 +111,9 @@ internal static class MeshProbeTrialRules
             + " absent_found=" + List(absent.Where(reading => reading.Found).Select(reading => reading.Name));
     }
 
-    /// <summary>The facts of a step that ran, with <c>reason=</c> in front when it failed.</summary>
-    internal static string Line(string? failure, IReadOnlyList<MeshProbeReading> present, IReadOnlyList<MeshProbeReading> absent, int placed, string? picture) =>
-        (failure == null ? "" : "reason=" + failure + " ") + Facts(present, absent, placed, picture);
+    /// <summary>The facts of a step that ran, with <c>reason=</c> in front when it failed, and the level words at the end when levels were asked.</summary>
+    internal static string Line(string? failure, IReadOnlyList<MeshProbeReading> present, IReadOnlyList<MeshProbeReading> absent, int placed, string? picture, MeshProbeLevelAsk ask = default) =>
+        (failure == null ? "" : "reason=" + failure + " ") + Facts(present, absent, placed, picture) + MeshProbeLevelRules.LevelWords(ask, present);
 
     /// <summary>Metres from a kept soldier toward the camera to the middle of the row: <see cref="DistanceMetres"/>, or half the way when the camera is nearer than twice that, so the row is never behind the camera. A distance that is no positive number gives 0.</summary>
     internal static float KeptRowMetres(float soldierToCamera) => soldierToCamera > 0f ? Math.Min(DistanceMetres, soldierToCamera / 2f) : 0f;

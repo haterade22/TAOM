@@ -96,7 +96,9 @@ LOG_MEASURES = ("damage", "aim", "aim_wide", "missile_shield")
 SLOPE_BOUNDS = (0.05, 5.0)
 LAM_BOUNDS = (1.0, 2.0)
 
-# Constants no record ratio isolates: the partner they cannot be told from, or the record field that would give a measure.
+# Constants no record ratio of this tool isolates: the partner they cannot be told from, the record field that would give a
+# measure, or the other tool that measures them.
+APART = "troop_duel_sim.py --battles measures it: "
 HELD = {
     "HIT_WEIGHTS": ("CONFOUNDED", "with PROGRESS_EFFECT in damage per landed blow; hits per body part are not on the duel line"),
     "IMPACT_POINTS": ("CONFOUNDED", "with PROGRESS_EFFECT in damage per landed blow"),
@@ -104,10 +106,15 @@ HELD = {
                                       "blow is cut at the health left is not verified in the engine"),
     "TARGET_RADIUS_M": ("CONFOUNDED", "with AI_AIM_SHARE as one product where the cone is wider than a man"),
     "MISSILE_DRAG_PER_M": ("NO DIRECT MEASURE", "the distance of a missile hit is not on the duel line"),
-    "BOW_SHOT_SECONDS": ("NO DIRECT MEASURE", "the time of the first shot is not on the duel line; shots per man-second "
-                                              "count the approach"),
-    "CROSSBOW_SHOT_SECONDS": ("NO DIRECT MEASURE", "the time of the first shot is not on the duel line"),
-    "THROW_SECONDS": ("NO DIRECT MEASURE", "the time of the first throw is not on the duel line"),
+    "BOW_SHOT_SECONDS": ("CONFOUNDED", "with BOW_PAUSE_SECONDS: the battles give the sum of the two"),
+    "CROSSBOW_SHOT_SECONDS": ("CONFOUNDED", "with CROSSBOW_PAUSE_SECONDS: the battles give the sum of the two"),
+    "THROW_SECONDS": ("NO DIRECT MEASURE", "a thrower's shots and blows share his time, and the duel line gives one sum"),
+    "MELEE_PAUSE_SECONDS": ("MEASURED APART", APART + "living men's seconds after the approach over their blows, less the swing"),
+    "BOW_PAUSE_SECONDS": ("MEASURED APART", APART + "living men's seconds in range over their shots, less the draw"),
+    "CROSSBOW_PAUSE_SECONDS": ("MEASURED APART", APART + "living men's seconds in range over their shots, less the reload"),
+    "THROW_PAUSE_SECONDS": ("NO DIRECT MEASURE", "a thrower's shots and blows share his time; it takes the bow's value"),
+    "TWO_HANDED_SWING_SHARE": ("MEASURED APART", APART + "damage of a landed two-handed swing over the arithmetic's; confounded with "
+                                                 "IMPACT_POINTS and PROGRESS_EFFECT for these weapons"),
     "SPEED_RATING_REF": ("CONFOUNDED", "an exact multiplier of the three shot seconds"),
     "ENGAGE_RANGE_M": ("NO DIRECT MEASURE", "the distance of a missile hit and the time of the first shot are not on the duel "
                                             "line; gap is the distance at the charge, not the range of fire"),

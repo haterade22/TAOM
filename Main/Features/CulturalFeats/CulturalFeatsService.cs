@@ -281,6 +281,30 @@ public sealed class CulturalFeatsService : ICulturalFeatsService
             result.AddFactor(TaomCulturalFeats.KhandPartySizeFeat.EffectBonus, CultureText);
     }
 
+    public void ApplyGarrisonLimitFeats(ICultureFeatAdapter? culture, ref ExplainedNumber result)
+    {
+        if (culture == null)
+            return;
+        if (culture.HasFeat(TaomCulturalFeats.GarrisonStrongWallsFeat))
+            result.AddFactor(TaomCulturalFeats.GarrisonStrongWallsFeat.EffectBonus, CultureText);
+        if (culture.HasFeat(TaomCulturalFeats.GarrisonThinRanksFeat))
+            result.AddFactor(TaomCulturalFeats.GarrisonThinRanksFeat.EffectBonus, CultureText);
+    }
+
+    public void ApplyGarrisonFoodFeats(ICultureFeatAdapter? culture, bool upkeepFree, int garrisonMen, int menPerFood, ref ExplainedNumber result)
+    {
+        if (culture == null || upkeepFree || garrisonMen <= 0 || menPerFood <= 0)
+            return;
+        float garrisonTerm = garrisonMen / (float)menPerFood;
+        if (culture.HasFeat(TaomCulturalFeats.GarrisonHungryFeat))
+            result.Add(-garrisonTerm * TaomCulturalFeats.GarrisonHungryFeat.EffectBonus, CultureText);
+        if (culture.HasFeat(TaomCulturalFeats.GarrisonFrugalFeat))
+            result.Add(-garrisonTerm * TaomCulturalFeats.GarrisonFrugalFeat.EffectBonus, CultureText);
+    }
+
+    public float GarrisonMusterBonus(ICultureFeatAdapter? culture)
+        => culture != null && culture.HasFeat(TaomCulturalFeats.GarrisonMusterFeat) ? TaomCulturalFeats.GarrisonMusterFeat.EffectBonus : 0f;
+
     // ── VolunteerRespawn ──────────────────────────────────────────────
 
     public void ApplyVolunteerRespawnFeats(ICultureFeatAdapter? culture, ref ExplainedNumber result)

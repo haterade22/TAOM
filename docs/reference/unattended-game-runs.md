@@ -280,6 +280,9 @@ first night's 70 battles both columns were 0 in every one.
 no troop has perks ([troop-duel-calculator.md](../features/troop-duel-calculator.md) has both modes). Both armies need a culture
 the game knows; each side takes the culture of its troop.
 
+Before you spend a game on a pair, `python tools/troop_duel_sim.py --pair <id>:<men> <id>:<men>` forecasts it in seconds, with no game
+([how far to trust it](../features/troop-duel-calculator.md#the-group-fight-simulator)). It shows which pairs are near even and need more repeats.
+
 **The runner.** `tools/run_troop_duels.py --pairs <file>` runs a list of duels, one game per battle, through the wrapper:
 
 ```

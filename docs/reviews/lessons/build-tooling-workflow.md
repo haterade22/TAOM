@@ -2782,6 +2782,9 @@ no check at all for `--require-build ""`, and certified the set after planning h
   requested set before any filtering drops members, casefold names that come from a Windows path, test an option with
   `is not None`, and write one test per way the input can be smaller than what ships.
 - **Source:** `docs/reviews/rca-build-identity-dirty-flag-2026-09-24.md`, findings 1 to 4.
+- **Repeated 2026-12-02 (#1700):** the version gate in the same file skipped a module whose `SubModule.xml` it could
+  not read, and a documented `dotnet test` command passed with zero tests. An input a gate cannot read counts as wrong;
+  run each documented gate command once with a wrong path. `docs/reviews/rca-coop-couplings-2026-12-02.md`.
 
 ### A missing marker proves nothing unless the producer could have written it (plan 017, 2026-09-24)
 The gate read "no `.dirty` suffix" as "built from a clean tree". A DLL built at a commit whose `Directory.Build.props`
@@ -6277,6 +6280,22 @@ measurement gave the right gate.
 
 **Source:** [harness-retro-2026-12-02.md](../harness-retro-2026-12-02.md) "Owed items, worked off the same evening"; `tools/test_hooks.sh`, the rows with 30 and 90 claims.
 
+### A score on who won hides a false model: compare what happens inside first (#1678, 2026-12-02)
+
+**Why missed:** The duel calculator's kill margins were off by 13.9 men on recorded battles, against 16.5 for a model that always says "draw", and that was taken as skill. The margin is a ratio of two kill times, so an error that both sides share cancels. The model struck a blow every 1.1 seconds. The records hold the blows and the seconds of every battle, and they show one every 5.9 seconds. Nobody had divided the two. The error did not cancel where one side has something that runs on seconds: the value of a bleed in a duel was four times too low, and a balance decision rested on it.
+
+**Prevent:** Before a model's score on the outcome is read, compare each thing that it simulates with a direct reading of the record: blows a second, damage a landed blow, the stopped share, the hits a shot, how each fight ended. Correct those first, one by one, and never from who won. Then score the outcome. Give the tool a mode that prints the direct readings beside the values in use, so the next change of the game or of the data shows which of them moved.
+
+**Source:** `tools/troop_duel_sim.py --battles`; `docs/features/troop-duel-calculator.md` "The group fight simulator" and "First run"; `docs/features/role-effects.md` "Balance".
+
+### A mode flag that reaches half of a model, and a measure with another effect inside it (#1678, 2026-12-02)
+
+**Why missed:** Two faults of the group fight simulator passed 100 tests and a good score. (1) `--mode campaign` changed the damage and left the morale at the Custom Battle numbers. In a campaign the engine scales every morale change by the battle power of the man who is gone and divides it by the resistance of the man who hears of it; both are 1 in Custom Battle. Every recorded battle is a Custom Battle, so no score could show it, and the tests compared the mode's damage only. (2) The pause before a crossbow shot was read as 1.7 s from battles in which the archers also fought with blades at the end: the seconds of the melee were counted as seconds between shots. The number was plausible, and the score moved little. From the battles with no blow at blades it is 0.3 s.
+
+**Prevent:** For a flag that selects a mode, list every rule of the model and write for each whether the mode changes it, with the engine line; a test then holds one number of each rule in both modes. For a measure, write down what else takes time or damage in the battles it reads, and read it only from battles without that. When too few battles are left, say so in the pair count and do not widen the filter.
+
+**Source:** the `/deep-review` of step 2 (engine and data flow lenses); `tools/troop_duel_sim_model.py` `force` and `battle_power`; `tools/troop_duel_sim_score.py` `hand_to_hand`.
+
 ### An unattended job is proved by the night on which each outside step fails once (2026-12-03)
 
 **Why missed:** The scheduled refresh ran from start to end on a toy repository with real model calls, and 46 tests passed. Five HIGH faults stood in the paths after a failure: a retry that could not commit twice, a stop message that its own publish check refused, a usage limit read as an answer, a closed pull request read as "waits", and a killed run that told nobody. The fakes of `gh`, of the commit check and of the model always succeeded.
@@ -6300,3 +6319,51 @@ measurement gave the right gate.
 **Prevent:** For a new gate, list the files its command opens (an `open` trace of one run does it) and compare them with the trigger list: a file that the checkout holds is read from the checkout, and the install gives only what the repo has no copy of. Add a test that changes one file of each kind in a copy of the checkout and sees the check fail. When a tool reuses a loader, read the loader's docstring for the limit it was written with.
 
 **Source:** [rca-target-ladder-2026-12-02.md](../rca-target-ladder-2026-12-02.md) F1, #1688.
+
+### A tool that writes two files needs both half-written states as tests (#1705, 2026-12-03)
+
+**Why missed:** `repaint_siege_navmesh.py` changes the ids of a wall in `navmesh.bin` and in `scene.xscene`. Its check after the write read the finished pair. With only one of the two new, the wall named an id that no face had, the tool took the wall for a stand-in, and its own gate passed.
+
+**Prevent:** Write both files beside the old ones, put them in place together, and take the old ones back on an error. Test each order of a half-write against the gate that guards the result. An "absent" that means "nothing to do" needs a second sign that says which of its causes it is.
+
+**Source:** `docs/reviews/rca-siege-navmesh-ids-2026-12-03.md` V2.
+
+### A merge can leave the fourth conflict marker (REVIEW-LOG.md, 2026-12-03)
+
+**Why missed:** The conflict in `docs/reviews/REVIEW-LOG.md` was resolved by a script that looked for `<<<<<<<`, `=======` and `>>>>>>>`. With the diff3 style git also writes `|||||||` and the base text. That line reached trunk in `7411ef6c9`.
+
+**Prevent:** After a conflict, run `git diff --check` and `grep -nE '^(<<<<<<<|\|\|\|\|\|\|\||=======|>>>>>>>)'` on the file.
+
+**Source:** this commit.
+
+### A gate never asks a person, and its tests use the commands people typed (2026-12-03)
+
+**Why missed:** Two git hooks answered `ask`. In seven days that held sessions 135 times, half of them for more than three minutes and one for nine hours, and every prompt was approved unread. The first version of the replacement then had six holes that lost work, because its tests used the bare form of each command: `reset --hard`, never `reset --hard HEAD 2>&1 | tail -3`.
+
+**Prevent:** A gate makes the harm undoable, or denies with the next step. `tools/test_hooks.sh` 5c2 fails on an `ask`. Before a gate on shell text ships, take the real commands out of the transcripts, run the new gate on each, and compare its whole answer, not only whether it found the call.
+
+**Source:** [rca-git-guard-2026-12-03.md](../rca-git-guard-2026-12-03.md), #1706.
+
+### A gate for a file the engine reads starts from the list of its readers (2026-12-03)
+
+**Why missed:** The check of the campaign map took its demands from two good maps and from the script that repaired ours. It passed a scene without the level that started the job, a place in a group where the engine never looks, and five siege places for an array of four. Every value that the gate knew had a test; the gate did not know these values.
+
+**Prevent:** Before the first rule, list each line of the engine that reads the file: what it looks up, where, and what it does when the thing is absent, one too few, one too many or in another place. An array index wants an exact number, never a minimum. Give the reviewer the good file and ask for the smallest edit that breaks the game and passes the gate.
+
+**Source:** [rca-map-places-gate-2026-12-03.md](../rca-map-places-gate-2026-12-03.md), #1704.
+
+### Before a tool uses a game file as its source, prove that the game reads that file (2026-12-03)
+
+**Why missed:** The particle gate took the rate and the life of an effect from `Native/ModuleData/particle_systems*.xml`. The files parse and the ids match, but the game loads `Native/AssetPackages/particles.tpac`, and there the same effect has eight emitters where the XML has one. The one scene whose right number was known sets both values itself, so the wrong source did not show.
+
+**Prevent:** Compare one thing that both sources describe, such as a count of parts, before the first rule. Count only what can be read exactly, and print how much is not counted. Test on a thing that uses the source, not only on the one that started the job.
+
+**Source:** [rca-particle-budget-gate-2026-12-03.md](../rca-particle-budget-gate-2026-12-03.md), #738.
+
+### A probe fixes what it does not measure, and reads a value after its last writer (2026-12-03)
+
+**Why missed:** The level probe showed each distance version of a model by a bias on top of the entity's own level, and computed that level from the distance. It also read the level masks as a package stores them, although the engine fills holes after the load. A model that had lost a version still showed as complete.
+
+**Prevent:** Before a probe judges a value, list every writer between the file and the place where it is read, and write the test data as it is after the last one. Take the other inputs out with a call that holds them, not with arithmetic that predicts them.
+
+**Source:** [rca-mesh-probe-levels-2026-12-03.md](../rca-mesh-probe-levels-2026-12-03.md), #1676.

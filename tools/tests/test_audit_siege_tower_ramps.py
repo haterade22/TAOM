@@ -56,7 +56,7 @@ class RampAuditTests(unittest.TestCase):
         """A tower that faces +y at the origin (the path point is turned half round), over one 40 m floor face."""
         folder = self.modules / "TAOM_Map/SceneObj" / name
         folder.mkdir(parents=True, exist_ok=True)
-        levels = "".join(f'<level name="{n}"/>' for n in scene_levels)
+        levels = "".join(f'<level name="{n}"/>' if isinstance(n, str) else f'<level name="{n[0]}" mask="{n[1]}"/>' for n in scene_levels)
         own = "".join(f'<level name="{n}"/>' for n in (*walls, "siege" if siege else "civilian"))
         point = "".join(f' {k}="{v}"' for k, v in (("color", color), ("rotation", rotation)) if v is not None)
         (folder / "scene.xscene").write_text(
@@ -192,6 +192,13 @@ class RampAuditTests(unittest.TestCase):
         code, out, _ = self.run_audit()
         self.assertEqual(code, 0)
         self.assertIn("1 tower(s) computed, 0 without a join, 0 that need a mesh under them, 0 problem(s), 1 scene(s) skipped", out)
+
+    def test_a_level_has_the_bit_that_the_scene_gives_it(self):
+        levels = (("base", 1), ("level_1", 2), ("level_2", 4), ("siege", 64), ("civilian", 128))
+        self.scene(scene_levels=levels, flags=64 | LEVEL_1)
+        self.assertIn("ramp corners -1.20 m, -1.20 m", self.run_audit("--all")[1])
+        self.scene(scene_levels=levels, flags=SIEGE | LEVEL_1)
+        self.assertIn("no face, no face", self.run_audit()[1])
 
     def test_another_script_cannot_name_the_path(self):
         self.scene(also='<script name="Other"><variables><variable name="PathEntityName" value="x"/>'

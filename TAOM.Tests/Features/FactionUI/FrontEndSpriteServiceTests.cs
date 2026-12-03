@@ -18,7 +18,7 @@ namespace TAOM.Tests.Features.FactionUI;
 /// Issue #704, Mike's decision of 2026-10-01: the front-end images load when a themed screen opens
 /// and are released once the player has left it, instead of loading all of them at startup and holding
 /// them for the whole session (about 600 MB uncompressed in Kysaro's module). Each themed screen holds
-/// the image groups it draws; a group goes <see cref="FrontEndSpriteService.ReleaseDelayTicks"/> ticks
+/// the image groups it draws; a group goes <see cref="FrontEndSpriteService.GroupReleaseDelaySeconds"/> seconds
 /// after nothing holds it.
 /// </summary>
 [TestClass]
@@ -71,10 +71,15 @@ public class FrontEndSpriteServiceTests
         return file;
     }
 
-    private void TickPastReleaseDelay(FrontEndImageGroups held = FrontEndImageGroups.None)
+    private void TickPastGroupReleaseDelay(FrontEndImageGroups held = FrontEndImageGroups.None)
+    {
+        _sut.Tick(held, FrontEndSpriteService.GroupReleaseDelaySeconds);
+    }
+
+    private void TickPastLoadingReleaseDelay(FrontEndImageGroups held = FrontEndImageGroups.None)
     {
         for (var i = 0; i <= FrontEndSpriteService.ReleaseDelayTicks; i++)
-            _sut.Tick(held);
+            _sut.Tick(held, 0f);
     }
 
     // ── Loading a group ───────────────────────────────────────────────────────────────────────
@@ -116,7 +121,8 @@ public class FrontEndSpriteServiceTests
     {
         _sut.Acquire(CharacterCreation);
 
-        CollectionAssert.IsSubsetOf(new[] { "TAOMCharCreation", "TAOMFactionScreen" }, _adapter.BrushFileLoads);
+        CollectionAssert.Contains(_adapter.BrushFileLoads, "TAOMCharCreation");
+        CollectionAssert.DoesNotContain(_adapter.BrushFileLoads, "TAOMFactionScreen");
         CollectionAssert.DoesNotContain(_adapter.BrushFileLoads, "TAOMMainMenu");
     }
 
@@ -168,8 +174,8 @@ public class FrontEndSpriteServiceTests
     {
         _sut.Acquire(CharacterCreation);
 
-        TickPastReleaseDelay(held: CharacterCreation);
-        TickPastReleaseDelay(held: CharacterCreation);
+        TickPastGroupReleaseDelay(held: CharacterCreation);
+        TickPastGroupReleaseDelay(held: CharacterCreation);
 
         Assert.IsTrue(_adapter.IsSpriteRegistered("cc_panel_bg"));
         Assert.AreEqual(0, _adapter.ReleasedTextures.Count);
@@ -180,9 +186,9 @@ public class FrontEndSpriteServiceTests
     {
         _sut.Acquire(CharacterCreation);
 
-        _sut.Tick(FrontEndImageGroups.None);
+        _sut.Tick(FrontEndImageGroups.None, FrontEndSpriteService.GroupReleaseDelaySeconds - 1f);
 
-        Assert.IsTrue(_adapter.IsSpriteRegistered("cc_panel_bg"), "the next stage's movie may load in a moment");
+        Assert.IsTrue(_adapter.IsSpriteRegistered("cc_panel_bg"), "group stays warm for the full grace period");
         Assert.AreEqual(0, _adapter.ReleasedTextures.Count);
     }
 
@@ -191,7 +197,7 @@ public class FrontEndSpriteServiceTests
     {
         _sut.Acquire(CharacterCreation);
 
-        TickPastReleaseDelay();
+        TickPastGroupReleaseDelay();
 
         Assert.IsFalse(_adapter.IsSpriteRegistered("cc_panel_bg"));
         Assert.IsFalse(_adapter.IsSpriteRegistered("cc_card_9"));
@@ -201,12 +207,26 @@ public class FrontEndSpriteServiceTests
     }
 
     [TestMethod]
+    public void Tick_OneReleaseThrows_TheOtherImagesOfTheGroupGoWithTheNextDelay()
+    {
+        _sut.Acquire(CharacterCreation);
+        var loaded = _adapter.LoadedTextures.Count(f => f.Contains("cc_") || f.Contains("fs_confirm"));
+        _adapter.TexturesThatThrowOnRelease.Add(_adapter.LoadedTextures.First(f => f.Contains("cc_")));
+
+        Assert.ThrowsException<System.InvalidOperationException>(() => TickPastGroupReleaseDelay());
+        TickPastGroupReleaseDelay();
+
+        Assert.AreEqual(loaded - 1, _adapter.ReleasedTextures.Count);
+        Assert.IsFalse(_adapter.IsSpriteRegistered("cc_panel_bg"));
+    }
+
+    [TestMethod]
     public void Tick_MenuLeftWhileCharacterCreationIsHeld_ReleasesOnlyTheMenu()
     {
         _sut.Acquire(MainMenu);
         _sut.Acquire(CharacterCreation);
 
-        TickPastReleaseDelay(held: CharacterCreation);
+        TickPastGroupReleaseDelay(held: CharacterCreation);
 
         Assert.IsFalse(_adapter.IsSpriteRegistered("mm_logo"));
         Assert.IsTrue(_adapter.IsSpriteRegistered("cc_panel_bg"));
@@ -218,7 +238,7 @@ public class FrontEndSpriteServiceTests
         _sut.Acquire(CharacterCreation | FactionArt);
         Assert.IsTrue(_sut.EnsureArt("fs_reveal_aragorn"));
 
-        TickPastReleaseDelay(held: CharacterCreation);
+        TickPastGroupReleaseDelay(held: CharacterCreation);
 
         Assert.IsFalse(_adapter.IsSpriteRegistered("fs_reveal_aragorn"));
         Assert.IsTrue(_adapter.IsSpriteRegistered("cc_panel_bg"));
@@ -228,12 +248,10 @@ public class FrontEndSpriteServiceTests
     public void Tick_HeldAgainBeforeTheDelayRanOut_KeepsTheImages()
     {
         _sut.Acquire(CharacterCreation);
-        for (var i = 0; i < FrontEndSpriteService.ReleaseDelayTicks - 1; i++)
-            _sut.Tick(FrontEndImageGroups.None);
+        _sut.Tick(FrontEndImageGroups.None, FrontEndSpriteService.GroupReleaseDelaySeconds - 1f);
 
-        _sut.Tick(CharacterCreation);
-        for (var i = 0; i < FrontEndSpriteService.ReleaseDelayTicks - 1; i++)
-            _sut.Tick(FrontEndImageGroups.None);
+        _sut.Tick(CharacterCreation, 1f);
+        _sut.Tick(FrontEndImageGroups.None, FrontEndSpriteService.GroupReleaseDelaySeconds - 1f);
 
         Assert.IsTrue(_adapter.IsSpriteRegistered("cc_panel_bg"));
         Assert.AreEqual(0, _adapter.ReleasedTextures.Count);
@@ -245,7 +263,7 @@ public class FrontEndSpriteServiceTests
         _sut.ApplySkillIcons();
         _sut.Acquire(CharacterCreation | MainMenu);
 
-        TickPastReleaseDelay();
+        TickPastGroupReleaseDelay();
 
         Assert.IsTrue(_adapter.IsSpriteRegistered("ld_bar_stone"));
         Assert.IsTrue(_adapter.IsSpriteRegistered(VanillaBowIcon));
@@ -256,7 +274,7 @@ public class FrontEndSpriteServiceTests
     public void Acquire_AfterARelease_LoadsTheImagesAgainAndRebindsTheBrushes()
     {
         _sut.Acquire(CharacterCreation);
-        TickPastReleaseDelay();
+        TickPastGroupReleaseDelay();
         var brushLoadsBefore = _adapter.BrushFileLoads.Count;
 
         _sut.Acquire(CharacterCreation);
@@ -322,19 +340,45 @@ public class FrontEndSpriteServiceTests
     {
         Assert.IsTrue(_sut.EnsureArt("fs_reveal_aragorn"));
 
-        TickPastReleaseDelay();
+        TickPastGroupReleaseDelay();
 
         Assert.IsFalse(_adapter.IsSpriteRegistered("fs_reveal_aragorn"));
     }
 
+    // #1093: the character page's group names the valley too, so the faction screen needs a hold of its own on it.
     [TestMethod]
-    public void EnsureArt_AFrameImageNothingAcquiredYet_LoadsItIntoItsGroup()
+    public void EnsureArt_AnImageAnotherGroupHas_IsKeptAfterThatGroupGoes()
+    {
+        AddSprite("fs_bg_default");
+        _sut.Acquire(FrontEndImageGroups.CharacterScreen);
+
+        Assert.IsTrue(_sut.EnsureArt("fs_bg_default"));
+        TickPastGroupReleaseDelay(held: FactionArt);
+
+        Assert.AreEqual(1, _adapter.LoadedTextures.Count(f => f.Contains("fs_bg_default")));
+        Assert.IsTrue(_adapter.IsSpriteRegistered("fs_bg_default"));
+    }
+
+    [TestMethod]
+    public void Tick_FactionArtNothingHolds_GoesAfterItsOwnShortDelay()
+    {
+        _sut.Acquire(CharacterCreation | FactionArt);
+        _sut.EnsureArt("fs_reveal_aragorn");
+
+        _sut.Tick(FrontEndImageGroups.None, FrontEndSpriteService.ArtReleaseDelaySeconds);
+
+        Assert.IsFalse(_adapter.IsSpriteRegistered("fs_reveal_aragorn"));
+        Assert.IsTrue(_adapter.IsSpriteRegistered("cc_panel_bg"));
+    }
+
+    [TestMethod]
+    public void EnsureArt_AFrameImageNothingAcquiredYet_GoesWithTheFactionArt()
     {
         Assert.IsTrue(_sut.EnsureArt("fs_confirm"));
 
         Assert.IsTrue(_adapter.IsSpriteRegistered("fs_confirm"));
-        TickPastReleaseDelay();
-        Assert.IsFalse(_adapter.IsSpriteRegistered("fs_confirm"), "it goes with its group");
+        _sut.Tick(FrontEndImageGroups.None, FrontEndSpriteService.ArtReleaseDelaySeconds);
+        Assert.IsFalse(_adapter.IsSpriteRegistered("fs_confirm"), "it goes with the faction art");
     }
 
     // ── Resident images and fonts ─────────────────────────────────────────────────────────────
@@ -473,7 +517,7 @@ public class FrontEndSpriteServiceTests
 
         _sut.ShowLoadingImage(second);
         Assert.IsTrue(_adapter.IsSpriteRegistered("fs_loading_loading_erebor"), "the old image may still be on screen this frame");
-        TickPastReleaseDelay();
+        TickPastLoadingReleaseDelay();
 
         Assert.IsFalse(_adapter.IsSpriteRegistered("fs_loading_loading_erebor"));
         Assert.IsTrue(_adapter.IsSpriteRegistered("fs_loading_loading_urukhai"));
@@ -487,7 +531,7 @@ public class FrontEndSpriteServiceTests
         _sut.ShowLoadingImage(file);
 
         _sut.ShowLoadingImage(file);
-        TickPastReleaseDelay();
+        TickPastLoadingReleaseDelay();
 
         Assert.IsTrue(_adapter.IsSpriteRegistered("fs_loading_loading_erebor"));
         Assert.AreEqual(0, _adapter.ReleasedTextures.Count);
@@ -502,7 +546,7 @@ public class FrontEndSpriteServiceTests
         _sut.ShowLoadingImage(second);
 
         _sut.ShowLoadingImage(first);
-        TickPastReleaseDelay();
+        TickPastLoadingReleaseDelay();
 
         Assert.IsTrue(_adapter.IsSpriteRegistered("fs_loading_loading_erebor"));
         Assert.AreEqual(1, _adapter.LoadedTextures.Count(f => f.Contains("loading_erebor")));
@@ -525,7 +569,7 @@ public class FrontEndSpriteServiceTests
 
         _sut.ReleaseLoadingImage();
         Assert.IsTrue(_adapter.IsSpriteRegistered("fs_loading_loading_erebor"), "it can still be on screen this frame");
-        TickPastReleaseDelay();
+        TickPastLoadingReleaseDelay();
 
         Assert.IsFalse(_adapter.IsSpriteRegistered("fs_loading_loading_erebor"));
         Assert.AreEqual(1, _adapter.ReleasedTextures.Count);
@@ -544,7 +588,7 @@ public class FrontEndSpriteServiceTests
         {
             try
             {
-                _sut.Tick(FrontEndImageGroups.None);
+                _sut.Tick(FrontEndImageGroups.None, 0f);
             }
             catch (InvalidOperationException)
             {
@@ -574,7 +618,8 @@ public class FrontEndSpriteServiceTests
         Assert.IsTrue(_adapter.IsSpriteRegistered("ld_bar_stone"));
         Assert.IsTrue(_adapter.IsSpriteRegistered("fs_loading_loading_erebor"));
         CollectionAssert.Contains(_adapter.FontsRegistered, "FS_Garamond");
-        CollectionAssert.IsSubsetOf(new[] { "TAOMLoading", "TAOMCharCreation", "TAOMFactionScreen" }, _adapter.BrushFileLoads);
+        CollectionAssert.IsSubsetOf(new[] { "TAOMLoading", "TAOMCharCreation" }, _adapter.BrushFileLoads);
+        CollectionAssert.DoesNotContain(_adapter.BrushFileLoads, "TAOMFactionScreen", "the faction screen group was never loaded");
         CollectionAssert.DoesNotContain(_adapter.BrushFileLoads, "TAOMMainMenu", "the menu group was never loaded");
         Assert.AreEqual(loads, _adapter.LoadedTextures.Count, "the textures are still alive; only the names were lost");
     }
@@ -636,7 +681,7 @@ public class FrontEndSpriteServiceTests
         AddSprite("bh_band_mask");
         _sut.Acquire(FrontEndImageGroups.BattleHud);
 
-        TickPastReleaseDelay(FrontEndImageGroups.BattleHud);
+        TickPastGroupReleaseDelay(FrontEndImageGroups.BattleHud);
 
         Assert.IsTrue(_adapter.IsSpriteRegistered("bh_band_mask"));
     }
@@ -647,9 +692,94 @@ public class FrontEndSpriteServiceTests
         AddSprite("bh_band_mask");
         _sut.Acquire(FrontEndImageGroups.BattleHud);
 
-        TickPastReleaseDelay();
+        TickPastGroupReleaseDelay();
 
         Assert.IsFalse(_adapter.IsSpriteRegistered("bh_band_mask"));
+    }
+
+    // Issue #1093: split groups share textures without duplicates and keep them alive under live movies.
+
+    [TestMethod]
+    public void Acquire_TwoGroupsSharingASprite_LoadsTheTextureOnceAndKeepsItUntilBothRelease()
+    {
+        AddSprite("cb_stats_gold");
+        AddSprite("ec_panel");
+
+        _sut.Acquire(FrontEndImageGroups.CampaignBar);
+        _sut.Acquire(FrontEndImageGroups.LongDefeat);
+
+        Assert.AreEqual(1, _adapter.LoadedTextures.Count(f => f.Contains("cb_stats_gold")), "shared texture must load once");
+        Assert.IsTrue(_adapter.IsSpriteRegistered("ec_panel"));
+
+        TickPastGroupReleaseDelay(held: FrontEndImageGroups.CampaignBar);
+
+        Assert.IsFalse(_adapter.IsSpriteRegistered("ec_panel"), "unshared sprite released when LongDefeat expired");
+        Assert.IsTrue(_adapter.IsSpriteRegistered("cb_stats_gold"), "shared sprite kept while CampaignBar is still held");
+
+        TickPastGroupReleaseDelay();
+
+        Assert.IsFalse(_adapter.IsSpriteRegistered("cb_stats_gold"), "shared sprite freed once last group expires");
+    }
+
+    [TestMethod]
+    public void Acquire_GroupWhoseSpritesAreAllAlreadyLoadedByOthers_StillLoadsItsOwnBrushFile()
+    {
+        AddSprite("cb_stats_gold");
+        AddSprite("ec_panel");
+        _sut.Acquire(FrontEndImageGroups.CampaignBar | FrontEndImageGroups.Encyclopedia | FrontEndImageGroups.EscapeMenu);
+        var texturesBefore = _adapter.LoadedTextures.Count;
+        CollectionAssert.DoesNotContain(_adapter.BrushFileLoads, "TAOMLongDefeat");
+
+        _sut.Acquire(FrontEndImageGroups.LongDefeat);
+
+        Assert.AreEqual(texturesBefore, _adapter.LoadedTextures.Count, "every sprite was already loaded");
+        CollectionAssert.Contains(_adapter.BrushFileLoads, "TAOMLongDefeat", "activating a new group must still bind its brush file");
+    }
+
+    [DataTestMethod]
+    [DataRow(float.NaN)]
+    [DataRow(float.PositiveInfinity)]
+    [DataRow(float.NegativeInfinity)]
+    [DataRow(-600f)]
+    public void Tick_NonFiniteOrNegativeDeltaTime_DoesNotReleaseOrPoisonIdleTimer(float badDt)
+    {
+        _sut.Acquire(CharacterCreation);
+
+        _sut.Tick(FrontEndImageGroups.None, badDt);
+
+        Assert.IsTrue(_adapter.IsSpriteRegistered("cc_panel_bg"));
+        _sut.Tick(FrontEndImageGroups.None, FrontEndSpriteService.GroupReleaseDelaySeconds);
+        Assert.IsFalse(_adapter.IsSpriteRegistered("cc_panel_bg"), "timer must still advance normally after a bad dt");
+    }
+
+    [TestMethod]
+    public void Acquire_CampaignBar_DoesNotLoadUnusedOrOtherScreenSprites()
+    {
+        AddSprite("cb_backplate");
+        AddSprite("cb_stats_lower");
+        AddSprite("co_campaign_options_panel");
+        AddSprite("ec_panel");
+
+        _sut.Acquire(FrontEndImageGroups.CampaignBar);
+
+        Assert.IsTrue(_adapter.IsSpriteRegistered("cb_backplate"));
+        Assert.IsFalse(_adapter.IsSpriteRegistered("cb_stats_lower"), "unused sprite stays unloaded");
+        Assert.IsFalse(_adapter.IsSpriteRegistered("co_campaign_options_panel"));
+        Assert.IsFalse(_adapter.IsSpriteRegistered("ec_panel"));
+        Assert.IsFalse(_adapter.IsSpriteRegistered("cc_panel_bg"));
+    }
+
+    [TestMethod]
+    public void OnEngineResourcesRefreshed_TwoGroupsSharingASprite_RereadsSharedBrushOnceAndRegistersOnce()
+    {
+        AddSprite("ec_panel");
+        _sut.Acquire(FrontEndImageGroups.Encyclopedia | FrontEndImageGroups.EventWindow);
+        _adapter.SimulateEngineRefresh();
+
+        _sut.OnEngineResourcesRefreshed();
+
+        Assert.IsTrue(_adapter.IsSpriteRegistered("ec_panel"));
+        Assert.AreEqual(1, _adapter.BrushFileLoads.Count(b => b == "TAOMEncyclopedia"));
     }
 
     /// <summary>Issue #1532: the engine binds a brush layer's sprite once, when it parses the brush file, and a
