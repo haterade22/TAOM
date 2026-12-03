@@ -257,9 +257,22 @@ public class ShippedCultureDoctrinesConfigTests
         foreach (var side in new[] { DoctrineSide.Attacker, DoctrineSide.Defender })
         {
             var roster = TacticRoster.Build(catalog.Resolve(bandit), 0, side);
-            Assert.IsFalse(roster.Any(r => waits.Contains(r.Tactic)), bandit + " " + side + " with no leader charges as vanilla bandits do");
-            Assert.IsTrue(TacticRoster.Build(catalog.Resolve(bandit), 20, DoctrineSide.Defender).Any(r => waits.Contains(r.Tactic)), bandit + " led by a skilled hero may still hold");
+            Assert.IsFalse(roster.Any(r => waits.Contains(r.Tactic)), bandit + " " + side + " with no leader has no tactic that waits");
         }
+    }
+
+    [DataTestMethod]
+    [DataRow("gundabad_raiders", DoctrineTactic.DefensiveEngagement, DoctrineSide.Defender, 20)]
+    [DataRow("feral_orcs", DoctrineTactic.DefensiveEngagement, DoctrineSide.Defender, 20)]
+    [DataRow("dunland_raiders", DoctrineTactic.DefensiveEngagement, DoctrineSide.Defender, 20)]
+    [DataRow("dunland_raiders", DoctrineTactic.HoldChokePoint, DoctrineSide.Defender, 50)]
+    [DataRow("dunland_raiders", DoctrineTactic.CoordinatedRetreat, DoctrineSide.Attacker, 50)]
+    public void LedOrcAndDunlandBandits_GetEachWaitingTactic_AtTheBaseGamesOwnTacticsSkill(string bandit, DoctrineTactic tactic, DoctrineSide side, int skill)
+    {
+        var doctrine = _sut.GetCatalog().Resolve(bandit);
+
+        Assert.IsFalse(TacticRoster.Build(doctrine, skill - 1, side).Any(r => r.Tactic == tactic));
+        Assert.IsTrue(TacticRoster.Build(doctrine, skill, side).Any(r => r.Tactic == tactic));
     }
 
 }

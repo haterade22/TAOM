@@ -1081,11 +1081,11 @@ What each culture carries after Phase C and D (2026-09-17), with the Phase B sta
 | Rhun (`khuzait`) | default | CavalryDominance and DisciplinedLine (heavy cavalry like Rohan, better foot and bow, few horse archers: Mike, 2026-09-16); routs; attack 1.1, shield 1.2, chargeDistance 1.2 |
 | Khand (`battania`) | default | CavalryDominance; routs; attack 1.2, chargeDistance 1.2 |
 | Mordor, Dol Guldur | InfantryMass | InfantryMass and Envelop; Mordor routs, Dol Guldur never; attack 1.5, shield 0.7, shooterError 1.3 |
-| Gundabad, Gundabad raiders | InfantryMass | InfantryMass and Envelop; tier 6 and up never rout, tiers 1 to 3 start 15, 10 and 5 morale lower (#1649); shock and berserker troops form their own `HeavyInfantry` block (`roleFormations`) that leads the mass; attack 1.4, shield 0.7, shooterError 1.3 |
+| Gundabad, Gundabad raiders | InfantryMass | InfantryMass and Envelop; tier 6 and up never rout, tiers 1 to 3 start 15, 10 and 5 morale lower (#1649); shock and berserker troops form their own `HeavyInfantry` block (`roleFormations`) that leads the mass; attack 1.4, shield 0.7, shooterError 1.3. The raiders' and the feral orcs' `DefensiveEngagement` needs Tactics 20, so a band with no leader only attacks |
 | Goblins, Misty Mountains | InfantryMass | InfantryMass and Envelop, `HoldChokePoint` 0.6 (the most the ordering allows: with the numbers they swarm, outnumbered they hold the pass); rout, bravery -10 and -5 |
 | Isengard (Uruk-hai) | InfantryMass | ShieldWall both sides (the braced wall is the pike hedge: Line without shields, Square under horse); never rout; attack 1.3; horse stand with `dismount: false` (wargs) |
 | Dunland (`empire`) | weighted vanilla | HitAndRun as attacker on `InfantrySkirmish`; high ground, choke points and retreat as defender; routs, bravery -5; attack 1.3, shield 0.8 |
-| Dunland raiders | weighted vanilla | HitAndRun and InfantryMass as attacker (a big mob swarms, a small band throws and runs: the numbers term decides); routs |
+| Dunland raiders | weighted vanilla | HitAndRun and InfantryMass as attacker (a big mob swarms, a small band throws and runs: the numbers term decides); as defender `DefensiveEngagement` from Tactics 20 and `HoldChokePoint` from 50, as attacker `CoordinatedRetreat` from 50, the base game's own gates, so a band with no leader only attacks; routs |
 | Gondor | weighted vanilla | DisciplinedLine; routs, bravery +5; shield 1.3 |
 | Dale (`sturgia`) | default | ShieldWall and DisciplinedLine; routs; shield 1.2; horse stand with `dismount: true` (ordinary horses) |
 | Harad (`aserai`) | default | MumakVanguard as attacker with `harad_mumakil_rider` routed to `HeavyCavalry`, `RangedHarrassmentOffensive` 1.5; routs; shooterError 0.8, attack 1.1 |

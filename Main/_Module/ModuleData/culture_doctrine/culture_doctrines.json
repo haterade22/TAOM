@@ -350,9 +350,9 @@
         { "id": "HitAndRun", "side": "attacker" },
         { "id": "InfantryMass", "side": "attacker" },
         { "id": "DefensiveEngagement", "minTactics": 20, "multiplier": 2.0, "side": "defender" },
-        { "id": "HoldChokePoint", "minTactics": 20, "multiplier": 2.0, "side": "defender" },
+        { "id": "HoldChokePoint", "minTactics": 50, "multiplier": 2.0, "side": "defender" },
         { "id": "RangedHarrassmentOffensive", "multiplier": 1.2, "side": "attacker" },
-        { "id": "CoordinatedRetreat", "minTactics": 20, "multiplier": 1.5, "side": "attacker" },
+        { "id": "CoordinatedRetreat", "minTactics": 50, "multiplier": 1.5, "side": "attacker" },
         { "id": "Charge", "multiplier": 0.7 },
         { "id": "FullScaleAttack", "multiplier": 0.5 }
       ],
