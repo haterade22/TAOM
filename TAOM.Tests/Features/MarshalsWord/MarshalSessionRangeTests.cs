@@ -41,12 +41,51 @@ public class MarshalSessionRangeTests
 
     private static MarshalScreenInput Frame(bool panel = true, float time = 0f) => new(false, false, panel, time);
 
+    /// <summary>One screen tick, the mission tick that counts the soldiers, and the next screen tick that lays the arc.</summary>
+    private void ShowArc(float time)
+    {
+        _session.OnScreenTick(Frame(time: time));
+        _session.OnMissionTick();
+        _session.OnScreenTick(Frame(time: time + 0.3f));
+    }
+
     [TestMethod]
     public void ThePanelOpen_ShowsTheArcOfTheSelectedArchers()
     {
-        _session.OnScreenTick(Frame(time: 1f));
+        ShowArc(1f);
 
         Assert.IsTrue(_screen.ShownDashes.Last().Count > 0);
+    }
+
+    [TestMethod]
+    public void TheScreenTick_NeverCountsTheSoldiers_TheMissionTickDoes()
+    {
+        _session.OnScreenTick(Frame(time: 1f));
+        _session.OnScreenTick(Frame(time: 5f));
+        Assert.AreEqual(0, _orders.CensusReads.Count, "the agent tick may change the unit lists while the screen tick runs");
+
+        _session.OnMissionTick();
+
+        Assert.AreEqual(1, _orders.CensusReads.Count);
+    }
+
+    [TestMethod]
+    public void AThrowingCensus_DoesNotSwitchTheFeatureOff()
+    {
+        _orders.CensusThrows.Add(1);
+        _session.OnScreenTick(Frame(time: 1f));
+
+        _session.OnMissionTick();
+
+        Assert.IsFalse(_session.Faulted);
+        Assert.IsTrue(_session.IsLive);
+        _orders.CensusThrows.Clear();
+        _session.OnScreenTick(Frame(time: 1.5f));
+        _session.OnMissionTick();
+        _session.OnScreenTick(Frame(time: 3.7f));
+        _session.OnMissionTick();
+        _session.OnScreenTick(Frame(time: 4f));
+        Assert.IsTrue(_screen.ShownDashes.Last().Count > 0, "the next census lays the arc");
     }
 
     [TestMethod]
@@ -54,7 +93,7 @@ public class MarshalSessionRangeTests
     {
         _orders.IsDeployment = true;
 
-        _session.OnScreenTick(Frame(time: 1f));
+        ShowArc(1f);
 
         Assert.IsTrue(_screen.ShownDashes.Last().Count > 0);
         Assert.AreEqual(0, _screen.ShownArrows.Count);
@@ -63,32 +102,36 @@ public class MarshalSessionRangeTests
     [TestMethod]
     public void ThePanelClosing_HidesTheArc_Once()
     {
-        _session.OnScreenTick(Frame(time: 1f));
+        ShowArc(1f);
 
-        _session.OnScreenTick(Frame(panel: false, time: 1.1f));
-        _session.OnScreenTick(Frame(panel: false, time: 1.2f));
+        _session.OnScreenTick(Frame(panel: false, time: 1.4f));
+        _session.OnScreenTick(Frame(panel: false, time: 1.5f));
+        var reads = _orders.CensusReads.Count;
+        _session.OnScreenTick(Frame(panel: false, time: 9f));
+        _session.OnMissionTick();
 
         CollectionAssert.AreEqual(new[] { "hide" }, _screen.DashCalls);
+        Assert.AreEqual(reads, _orders.CensusReads.Count, "a closed panel counts no soldiers");
     }
 
     [TestMethod]
     public void TheSettingOff_ShowsNoArc_AndHidesTheOneShown_WhileTheArrowsStay()
     {
-        _session.OnScreenTick(Frame(time: 1f));
+        ShowArc(1f);
         _settings.RangeArcs = false;
 
-        _session.OnScreenTick(Frame(time: 1.5f));
+        _session.OnScreenTick(Frame(time: 1.6f));
         _session.OnScreenTick(Frame(time: 2f));
 
-        Assert.AreEqual(1, _screen.ShownDashes.Count);
+        Assert.AreEqual(2, _screen.ShownDashes.Count, "one empty show before the count, one with the arc");
         CollectionAssert.AreEqual(new[] { "hide" }, _screen.DashCalls);
-        Assert.AreEqual(3, _screen.ShownArrows.Count, "the arrows keep their own setting");
+        Assert.AreEqual(4, _screen.ShownArrows.Count, "the arrows keep their own setting");
     }
 
     [TestMethod]
     public void AFault_HidesTheArc_BeforeTheTeardownDropsThePool()
     {
-        _session.OnScreenTick(Frame(time: 1f));
+        ShowArc(1f);
         _orders.FailOnNow = new InvalidOperationException("boom");
 
         _session.OnMissionTick();
@@ -99,7 +142,7 @@ public class MarshalSessionRangeTests
     [TestMethod]
     public void Finish_DropsTheArcPool()
     {
-        _session.OnScreenTick(Frame(time: 1f));
+        ShowArc(1f);
 
         _session.Finish();
 
@@ -110,6 +153,7 @@ public class MarshalSessionRangeTests
     public void AChangeOfPlayerTeam_HidesTheArc_AndCountsTheNewTeamAfresh()
     {
         _session.OnScreenTick(Frame(time: 1f));
+        _session.OnMissionTick();
         Assert.AreEqual(1, _orders.CensusReads.Count);
 
         _orders.RaiseTeamChanged();
@@ -117,6 +161,7 @@ public class MarshalSessionRangeTests
         CollectionAssert.AreEqual(new[] { "hide" }, _screen.DashCalls);
 
         _session.OnScreenTick(Frame(time: 1.3f));
+        _session.OnMissionTick();
 
         Assert.AreEqual(2, _orders.CensusReads.Count);
     }

@@ -143,12 +143,15 @@ internal sealed class FakeMarshalOrders : IMarshalOrderAdapter
     internal readonly Dictionary<int, RangeFront> Fronts = new();
     internal readonly Dictionary<int, RangeCensus> Censuses = new();
     internal readonly List<int> CensusReads = new();
+    internal readonly HashSet<int> CensusThrows = new();
 
     public RangeFront ReadRangeFront(int company) => Fronts.TryGetValue(company, out var front) ? front : RangeFront.None(company);
 
     public RangeCensus ReadRangeCensus(int company)
     {
         CensusReads.Add(company);
+        if (CensusThrows.Contains(company))
+            throw new InvalidOperationException("the unit list changed");
         return Censuses.TryGetValue(company, out var census) ? census : default;
     }
 

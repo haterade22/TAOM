@@ -163,6 +163,12 @@ internal sealed class MarshalFireDriver
     {
         if (!_orders.PlayerCommands)
             return;
+        if (_fire.CallbackFaulted)
+        {
+            _outcomes.Skip(MarshalChecks.FireId, _key + ":callback-faulted", "mission=" + _key + " reason=callback-faulted");
+            return;
+        }
+
         var changed = new List<int>();
         FireMode? target = null;
         foreach (var company in Named(_fireCompanies))
@@ -278,10 +284,10 @@ internal sealed class MarshalFireDriver
         for (var company = 0; company < MarshalFireTable.Companies; company++)
         {
             var mode = MarshalFireTable.ModeOf(company);
-            var hold = MarshalFireTable.HoldOf(company) && !_fire.CallbackFaulted;
+            var hold = MarshalFireTable.HoldOf(company);
             if (mode == FireMode.Free && !hold)
                 continue;
-            if (_orders.IsControllable(company))
+            if (!_fire.CallbackFaulted && _orders.IsControllable(company))
             {
                 _ruled.Add(company);
                 if (hold)
@@ -294,7 +300,8 @@ internal sealed class MarshalFireDriver
             _judges.Remove(company);
             _massedOpen.Remove(company);
             HoldLine.End(company);
-            _outcomes.Skip(MarshalChecks.FireId, _key + ":lost-control:" + Count(company), "mission=" + _key + " reason=lost-control company=" + Count(company));
+            var reason = _fire.CallbackFaulted ? "callback-faulted" : "lost-control";
+            _outcomes.Skip(MarshalChecks.FireId, _key + ":" + reason + ":" + Count(company), "mission=" + _key + " reason=" + reason + " company=" + Count(company));
         }
     }
 

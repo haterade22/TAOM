@@ -145,12 +145,58 @@ public class MarshalStanceRulesTests
     }
 
     [TestMethod]
-    public void March_TargetFarButAnotherInReach_StaysEngagedWithNoTimer()
+    public void March_TargetFarButAnotherInReach_SwitchesToTheNearestAndCharges()
     {
-        var outcome = Step(Engaged(StanceKind.MarchAndFight, 9), Foot(), 10.0, Radius, Enemy(9, 90f, 0f), Enemy(2, 0f, 30f));
+        var outcome = Step(Engaged(StanceKind.MarchAndFight, 9) with { ClearSince = 9.0 }, Foot(), 10.0, Radius, Enemy(9, 90f, 0f), Enemy(2, 0f, 30f));
 
         Assert.AreEqual(StanceState.Engaging, outcome.Entry.State);
+        Assert.AreEqual(2, outcome.Entry.Target);
         Assert.IsTrue(double.IsNaN(outcome.Entry.ClearSince));
+        Assert.AreEqual(new StanceStep(StanceAct.Charge, 2, 0f, 0f), outcome.Step, "the charge names the near company, not the far one");
+        Assert.AreEqual(StanceEvent.None, outcome.Event);
+    }
+
+    [TestMethod]
+    public void March_RangedCompany_TargetFarButAnotherInReach_SwitchesWithNoOrder()
+    {
+        var archers = new StanceCompanyRead(0f, 0f, false, StanceClass.Ranged, 50f);
+
+        var outcome = Step(Engaged(StanceKind.MarchAndFight, 9), archers, 10.0, Radius, Enemy(9, 90f, 0f), Enemy(2, 0f, 30f));
+
+        Assert.AreEqual(2, outcome.Entry.Target);
+        Assert.AreEqual(StanceAct.None, outcome.Step.Act, "a ranged company shoots what is in range; it is not sent anywhere");
+    }
+
+    [TestMethod]
+    public void March_TargetFarAndNoOtherInReach_StillCountsDownToWalkingOn()
+    {
+        var outcome = Step(Engaged(StanceKind.MarchAndFight, 9), Foot(), 10.0, Radius, Enemy(9, 90f, 0f), Enemy(2, 0f, 40f));
+
+        Assert.AreEqual(9, outcome.Entry.Target);
+        Assert.AreEqual(10.0, outcome.Entry.ClearSince);
+    }
+
+    [TestMethod]
+    public void March_TargetInsideTheLeash_IsKept_EvenWithANearerEnemy()
+    {
+        var outcome = Step(Engaged(StanceKind.MarchAndFight, 9), Foot(), 10.0, Radius, Enemy(9, 45f, 0f), Enemy(2, 0f, 10f));
+
+        Assert.AreEqual(9, outcome.Entry.Target, "the old target is still in reach: no switch");
+        Assert.AreEqual(StanceAct.None, outcome.Step.Act);
+    }
+
+    [TestMethod]
+    public void March_TwoEnemiesNearTheEdge_DoNotFlipTheTargetEveryPass()
+    {
+        // Target 9 sits just past the leash (52.5 m) and enemy 2 just inside the reach (35 m): one switch to 2, then 2 is kept while 9 stays out.
+        var entry = Engaged(StanceKind.MarchAndFight, 9);
+        for (var pass = 0; pass < 6; pass++)
+        {
+            var outcome = Step(entry, Foot(), 10.0 + pass, Radius, Enemy(9, 53f, 0f), Enemy(2, 0f, 34f));
+            entry = outcome.Entry;
+            Assert.AreEqual(2, entry.Target, "pass " + pass);
+            Assert.AreEqual(pass == 0 ? StanceAct.Charge : StanceAct.None, outcome.Step.Act, "one charge order, then none: pass " + pass);
+        }
     }
 
     [TestMethod]
@@ -257,6 +303,49 @@ public class MarshalStanceRulesTests
 
         Assert.AreEqual(StanceState.Engaging, Step(engaged, Foot(120f, 0f), 5.0, Radius, Enemy(8, 100f, 60f)).Entry.State, "60 m is exactly 1.5 radii");
         Assert.AreEqual(StanceState.Returning, Step(engaged, Foot(120f, 0f), 5.0, Radius, Enemy(8, 100f, 61f)).Entry.State);
+    }
+
+    [TestMethod]
+    public void Guard_TargetLeavesTheCircleButAnotherStandsInIt_ChargesTheOther()
+    {
+        var outcome = Step(Engaged(StanceKind.Guard, 8, pointX: 100f), Foot(120f, 0f), 5.0, Radius, Enemy(8, 100f, 80f), Enemy(3, 100f, 30f));
+
+        Assert.AreEqual(StanceState.Engaging, outcome.Entry.State);
+        Assert.AreEqual(3, outcome.Entry.Target);
+        Assert.AreEqual(new StanceStep(StanceAct.Charge, 3, 0f, 0f), outcome.Step);
+    }
+
+    [TestMethod]
+    public void Guard_RangedCompany_TargetLeavesButAnotherStandsInTheCircle_SwitchesWithNoOrder()
+    {
+        var archers = new StanceCompanyRead(120f, 0f, false, StanceClass.Ranged, 100f);
+
+        var outcome = Step(Engaged(StanceKind.Guard, 8, pointX: 100f), archers, 5.0, Radius, Enemy(8, 100f, 80f), Enemy(3, 100f, 30f));
+
+        Assert.AreEqual(3, outcome.Entry.Target);
+        Assert.AreEqual(StanceAct.None, outcome.Step.Act);
+    }
+
+    [TestMethod]
+    public void Guard_TargetStillInsideOneAndAHalfRadii_IsKept_EvenWithANearerEnemy()
+    {
+        var outcome = Step(Engaged(StanceKind.Guard, 8, pointX: 100f), Foot(120f, 0f), 5.0, Radius, Enemy(8, 100f, 55f), Enemy(3, 100f, 10f));
+
+        Assert.AreEqual(8, outcome.Entry.Target);
+        Assert.AreEqual(StanceAct.None, outcome.Step.Act);
+    }
+
+    [TestMethod]
+    public void Guard_TwoEnemiesAroundTheEdge_DoNotFlipTheTargetEveryPass()
+    {
+        var entry = Engaged(StanceKind.Guard, 8, pointX: 100f);
+        for (var pass = 0; pass < 6; pass++)
+        {
+            var outcome = Step(entry, Foot(120f, 0f), 5.0 + pass, Radius, Enemy(8, 100f, 61f), Enemy(3, 100f, 39f));
+            entry = outcome.Entry;
+            Assert.AreEqual(3, entry.Target, "pass " + pass);
+            Assert.AreEqual(pass == 0 ? StanceAct.Charge : StanceAct.None, outcome.Step.Act, "one charge order, then none: pass " + pass);
+        }
     }
 
     [TestMethod]
