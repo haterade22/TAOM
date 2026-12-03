@@ -575,6 +575,12 @@ Per-behavior SyncData attribution, BOTH directions. Load: the engine reads every
 
 The money hook for CONTAINER data — dictionaries and lists, which is where TAOM's growing SyncData surfaces live (`_taom_heroRaceMap`, `_taom_specialResources`, the career dicts). `LoadContext.Load` fills containers inline under TWParallel (NOT via `CreateLoadData`), so the object-side hook never sees these faults. `InitializeReaders` is included because it runs per container BEFORE the fill methods and its raw dictionary-indexer entry lookups are the FIRST throw site for a truncated/corrupted container chunk (review 2026-07-07 HIGH). The Finalizer stamps `kind=container step=<method> saveId/type/elements` from the once-cached `ContainerHeaderLoadData` property, then rethrows. Own category so drift here can't kill any other hook. See `docs/features/save-load-diagnostics.md`.
 
+## Patch61_SaveLoadDiagnostics_Serialized
+
+**Target:** `SaveContext.Save(object, MetaData, out string)` (public, v1.5.7 `SaveContext.cs:348`), void prefix and postfix, `Hooks/SaveContext_Save_Patch.cs`, declared by `SaveLoadDiagnosticsModule` at `ApplyPhase.GameInit` (a save needs a game). #1713.
+
+Logs the phase `SaveSerialized`: the time of the serialization, the sizes from the byte arrays beside the engine's own record of them, the counts, the memory and the collections since `SaveBegin`. The engine catches every exception inside the target and returns false, so the postfix also sees a failed save and logs the engine's reason. The target is not `SaveManager.Save`, because at the end of that method the file writer already uses the metadata on another thread. The prefix only takes a timestamp.
+
 ## Patch62_MovieReleaseAvGuard
 
 **Target:** `GauntletMovie.Release` (public, TaleWorlds.GauntletUI.Data, Finalizer)
@@ -2322,6 +2328,18 @@ Applied from `SubModule.cs` in the standard `OnGameInitializationFinished` batch
 **Callers of the target** (managed, v1.5.7 decompile): `AllianceCampaignBehavior`, `KingdomDecisionProposalBehavior`, `SettlementClaimantCampaignBehavior`, `SettlementClaimantPreliminaryDecision`, `KingdomManager`, `KillCharacterAction`, `ClanVariablesCampaignBehavior`, `PeaceOfferCampaignBehavior`, `TradeAgreementsCampaignBehavior`, the kingdom screens and the map notices. Only `AllianceCampaignBehavior` creates this decision type for an AI kingdom: in `OnWarDeclared` (both sides) and in `StartAlliance` (the wars the new ally already has). Main thread.
 
 **Co-op.** `GatedForCoop` in `CoopVetoClassificationTests`: off in every session. Feature text: [diplomacy.md](../features/diplomacy.md) "War votes, one for each tick". **Tests:** `WarVoteQueueTests`. **Check:** `tools/ingame_checks/1697.toml`.
+
+## Patch190_SaveSlimming
+
+**Target (v1.5.7):** `SaveManager.Save(object, MetaData, string, ISaveDriver)` (public static), one void prefix at `Priority.Last` and one void finalizer at `Priority.First`, linked by `__state`. `Main/Features/SaveSlimming/Hooks/Patch190_SaveSlimming.cs`, declared by `SaveSlimmingModule` at `ApplyPhase.GameInit`. #1713.
+
+**Why.** Every save carries one `StanceLink` for nearly each pair of factions, and in a fresh campaign all of them are empty. The prefix puts a copy of the table without the empty links into `FactionManagerStancesData._stances` while the engine serializes; the finalizer puts the original object back, also when the save throws. **Off in the build** (`SaveSlimmingService.FilterEverySaveInThisBuild`) until the game run has proved it; only `taom.save_probe` files are filtered.
+
+**Order.** `Priority.Last` puts the prefix after `Patch61_SaveLoadDiagnostics` (its `SaveBegin` line and the session summary), so only engine code runs with the copy in place. `Priority.First` puts the restore before any other finalizer. A finalizer without its prefix gets a null state and does nothing. `End` is safe to repeat.
+
+**Caller of the target:** `Game.SaveAux`, game thread (searched: the v1.5.7 game assemblies and modules). The Coop source patches neither `SaveManager.Save` nor `SaveContext.Save`, and the feature is off when a co-op module is loaded.
+
+**Tests:** `StanceStoreAdapterTests` runs the installed `SaveManager.Save` with the patch on. Feature doc: [save-slimming.md](../features/save-slimming.md).
 
 ## Patch186_StuckSave
 

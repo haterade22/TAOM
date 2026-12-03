@@ -144,5 +144,7 @@ internal static class FeatureModules
         new Features.StuckSaveGuard.StuckSaveModule(),
         new Features.Diplomacy.WarVotes.WarVotesModule(),
         new Features.GarrisonStrength.GarrisonStrengthModule(),
+        new Features.SaveLoadDiagnostics.SaveLoadDiagnosticsModule(),
+        new Features.SaveSlimming.SaveSlimmingModule(),
     };
 }

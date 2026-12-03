@@ -6148,3 +6148,12 @@ Report `docs/reviews/deep-review-047-fold-safe-twins-2026-11-13.md`; RCA `docs/r
 - **Convergence pass:** no HIGH. One MEDIUM, the siege clock's check passed on map data that the garrison check refuses, and five LOW (a gate trigger, text). All fixed.
 - **RCA:** [rca-garrison-strength-2026-12-02.md](rca-garrison-strength-2026-12-02.md), with the findings table.
 - **In-game owed:** #1688 (`tools/ingame_checks/1688.toml`).
+
+## Review (number assigned at merge): the save probe and the save filter (#1713), tier-1 deep review, Gemini in two runs, Codex blind (2026-12-03)
+
+- **Scope:** `Main/Features/SaveSlimming/`, its two adapters, the `SaveSerialized` line of the save diagnostics, `taom.save_probe`, `tools/inspect_sav.py --types`, tests and documents. The filter is off in this build.
+- **Lenses:** 5 and 2 in one agent. One HIGH: after a probe the player's saves went into the probe's file, which the probe deletes.
+- **Gemini and Codex:** neither found the HIGH. 28 points with overlaps (10, 12 and 6), MEDIUM and LOW: the second save of a pair after a failed first one, the time of the war check, a load check that a full save could pass, bytes behind the compressed stream, null blocks.
+- **Repair:** built by Gemini in two rounds and tested here. One point was wrong: the diagnostics have 24 targets in 22 patch classes, not 16.
+- **RCA:** [rca-save-probe-slot-2026-12-03.md](rca-save-probe-slot-2026-12-03.md).
+- **In-game owed:** `tools/ingame_checks/1713.toml`, before the filter can be switched on.

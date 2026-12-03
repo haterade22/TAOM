@@ -110,6 +110,11 @@ objects.
   dropped it." The source gives no reason, so TAOM draws one conclusion only: a save-path rewrite needs an in-game
   measurement before its offline result is believed (TAOM's reading). The same section also says "Skipping or
   deferring the final collect moved the pause to later."
+- **What fills a fresh TAOM save** [TAOM-verified, v1.5.7, `python tools/inspect_sav.py <save> --types` on a v2.0.42 campaign of day 0]:
+  132.39 MB, 176,795 objects and 123,763 containers. The largest types are the hero relations (`Dictionary<long,int>`, 5,313 tables with
+  503,767 entries, 24.28 MB, 20.1 % of the object and container bytes), `StanceLink` (44,025 objects, 24.17 MB, 20.0 %, all empty),
+  `EquipmentElement` arrays (11.48 MB, 9.5 %) and `Hero` (5,824 objects, 9.69 MB, 8.0 %). The table of a late campaign is not read yet.
+  The empty links can be left out: [save-slimming.md](../../features/save-slimming.md) (#1713).
 - **Save bytes are not deterministic** [yotthani, MithrilForge `docs/engine/perf.md`@ea7a7bfb lines 997-1002, observation
   on yotthani's PC, game 1.5.3; the lock claim is not re-checked by TAOM]: string ids depend on the order the parallel workers reach
   `AddOrGetStringId`, so two saves of one state differ. Compare a save-path patch in sequential mode or after a

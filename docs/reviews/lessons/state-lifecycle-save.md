@@ -1413,3 +1413,13 @@ TAOM.CoopCompat registered TAOM's fief election type with BannerlordCoop from `O
 - **Root cause:** the decision weighed a new save key and the line count gate as costs, and the persisted fact as optional.
 - **Prevent:** decide first what the feature must remember across a save and load; then fit the code to the gates. Move a read into an adapter to keep an entry point small, never the saved state out of the design. The maintainer, 2026-12-01: saving is a critical part of the game.
 - **Source:** decision review of 2026-12-01, record d-20261129235304-8a32.
+
+### An engine "save as" also moves the player's active save slot (2026-12-03)
+
+**What happened:** the save probe (#1713) wrote its files with the engine's "save as". That call also makes the new file the active slot, so the player's next "Save" went into the probe's file, and the probe's own clean-up deleted it.
+
+**Why missed:** the review of the call stopped at the file that it writes. The tool's rule for "my own file" was a name that starts with `taom_probe`.
+
+**Prevent:** Before a tool calls the engine on the player's state, list every field that the call sets and put back each one that stays after the tool. A tool deletes or writes over only files with a mark that it wrote itself.
+
+**Source:** [rca-save-probe-slot-2026-12-03.md](../rca-save-probe-slot-2026-12-03.md), #1713.

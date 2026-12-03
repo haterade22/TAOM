@@ -22,7 +22,7 @@ Multiple players reported "corrupted saves" (2026-07-07). Investigation mapped t
 
 Thin hooks (ADR-002) → `ISaveLoadDiagnosticsService` (strings/Exception only across the boundary, ADR-007) → `IModLogger` → `Logs/taom_debug_*.log`. `[SaveLoad]` stamps are INFO lines whose tag is in `FileLogger.DurableInfoTags`, and since 2026-07-16 `FileLogger` writes them, WARNING and ERROR **synchronously on the calling thread**, so the last stamp survives a frozen process *and* a hard crash. Before that it was queued to a background writer, which covered the freeze case but lost the queue on a crash (#350); this feature's whole premise is stamping the exact failing type/SaveId/chunk, so that durability is load-bearing, not incidental. Plain INFO and DEBUG lines are flushed by the writer thread within about a third of a second, so a hard crash drops the last of them, never read the last DEBUG line as the stopping point.
 
-**Four Harmony categories, all applied in `OnSubModuleLoad`** (loads fire from the main menu; the late `OnGameInitializationFinished` batch would miss the first load — Patch58 precedent):
+**Four Harmony categories applied in `OnSubModuleLoad`, and a fifth at the first game start** (loads fire from the main menu; the late `OnGameInitializationFinished` batch would miss the first load, Patch58 precedent):
 
 | Category | Hooks | Why split |
 |---|---|---|
@@ -30,6 +30,7 @@ Thin hooks (ADR-002) → `ISaveLoadDiagnosticsService` (strings/Exception only a
 | `Patch61_SaveLoadDiagnostics_ContainerFill` | four `ContainerLoadData_*_Patch` classes in `ContainerLoadData_Fill_Patch.cs`, one for each method of the internal type, so the finalizer needs no `__originalMethod` (#1694); a class whose method is gone steps aside in `Prepare` | Harmony aborts a category on the FIRST failing class, so each reflection-target hook gets its own category: one drifted internal type can't kill a sibling. Each category has its own try/catch in SubModule.cs, and every `TargetMethod(s)` logs the specific missing binding (Patch57 precedent). |
 | `Patch61_SaveLoadDiagnostics_BehaviorData` | `CampaignBehaviorDataStore_LoadBehaviorData_Patch` (internal type; covers `LoadBehaviorData` + `SaveBehaviorData`) | same |
 | `Patch61_SaveLoadDiagnostics_ArchiveParse` | `ArchiveDeserializer_LoadFrom_Patch` (internal type) | same |
+| `Patch61_SaveLoadDiagnostics_Serialized` | `SaveContext_Save_Patch` (#1713), declared by `SaveLoadDiagnosticsModule` at `GameInit`, not by `SubModule.cs` | a later hook that needs a game, so it uses the feature module |
 
 **Invariant: diagnostics never alter engine behavior.** Every Finalizer is **void** — it reads `__exception` but cannot replace or swallow it, and Harmony keeps true-rethrow semantics (original stack preserved for downstream consumers like CrashReport). No Postfix writes `__result`; every hook body try/catch-swallows its own faults; the service swallows logger faults.
 
@@ -53,6 +54,7 @@ Thin hooks (ADR-002) → `ISaveLoadDiagnosticsService` (strings/Exception only a
 | `LoadDataOk` / `ObjectsInitialized` / `AllBehaviorDataLoaded` | milestones | Deserialization / deferred init callbacks / behavior data completed. `ObjectsInitialized` matters: SaveShield swallows callback-phase exceptions into a silent half-load — a log ending at `LoadDataOk` with a `LoadFault step=InitializeObjects` stamp is that case |
 | `GameLoaded` / `GameInitializationFinished` | campaign launch (2026-09-12) | Stamped from the `MBSubModuleBase.OnGameLoaded` and `OnGameInitializationFinished` overrides in `SubModule.cs`, on the same seq/clock as the load attempt, with the process memory tokens as detail (`gc=… heapMB=… privMB=… wsMB=…`, shared with `[BattleLoad]` via `ProcessMemoryTokens`). Engine order for a saved campaign (installed v1.4.8 `Campaign.cs:1420-1452`): `GameLoaded` fires BEFORE `LoadBehaviorData`, so it brackets the behavior-data load from above; `GameInitializationFinished` fires at the end of `Campaign.OnInitialize`, after `AllBehaviorDataLoaded` and `RegisterEvents`, and is the stamp that bisects the window the first live memory run measured at 95 s and +2.7 GB with nothing in either log (the same window #509 saw stall for 10 minutes; this is the bisecting stamp that issue asked for). A new campaign never fires `OnGameLoaded` (it takes the `OnAfterCampaignStart` branch) and stamps `GameInitializationFinished` only, with no `LoadRequested` before it: its `seq`/`t` then continue from whatever attempt last ran in the process, or read `seq=1 t=+0ms` on a fresh one |
 | `SaveBegin` | `SaveManager.Save` Prefix | Save lifecycle reset. The same prefix then writes the `[Session] summary reason=save` lines (#1071) on the game thread, before serialisation |
+| `SaveSerialized` | `SaveContext.Save` Postfix (#1713) | The campaign is bytes in memory and the file write starts next. `serializeMs` is the part of the save that stops the game, `t=+` the time since `SaveBegin`. Sizes of the header, the objects, the containers and the strings (1 MB = 1,000,000 bytes), the counts, `engine='h=.. obj=.. ctr=.. str=..'` (the engine's own record in bytes, the same numbers as its `[SaveDataSizeRecord]` line in the rgl log), `heapBeforeMB` and `gcDuring` (collections since `SaveBegin`), then the memory tokens. `ok=false error='..'` carries the reason the engine only prints, and `nullBlocks=N` appears when any block in `ObjectData` or `ContainerData` was null |
 | `SaveWriteFault` | `FileDriver.Save` Finalizer/Postfix | Write threw ON the async writer thread (#292 class), or non-Success `SaveResult` (disk full / antivirus / OneDrive lock) |
 | `SaveStatusFault` / `SaveCompleted` | `SaveOutput.PrintStatus` | Faulted-task AggregateException at `Game.OnSaveCompleted` (#292 signature) / terminal result + serialization errors |
 
@@ -61,6 +63,8 @@ Thin hooks (ADR-002) → `ISaveLoadDiagnosticsService` (strings/Exception only a
 ## Offline inspector — `tools/inspect_sav.py`
 
 `python tools/inspect_sav.py <path.sav> [--verify]` — stdlib-only. Dumps ApplicationVersion, CreationTime, character, `TAOM_Build`, module:version table. `--verify` inflates the raw-deflate data region and walks `GameData.Write`'s section layout: verdicts OK / TRUNCATED / corrupt with byte offsets. Exit codes: 0 ok, 1 unreadable metadata, 2 data-region failure.
+
+`python tools/inspect_sav.py <path.sav> --types [--rows N]` prints what fills a save (#1713): for each saved type the count, the megabytes and the share, objects and containers apart. It compares its sums with the counts in the header, the end of the data and the sizes the engine recorded (`SavePredictedSizes` in the metadata); a difference exits 1. Engine type names come from `tools/data/save_type_names.json`, which `--write-names <out.json> <definer.cs ...>` writes from decompiled definers after a game update (taking the game version from `.claude/pinned-game-version.txt`); TAOM's are read from its `SaveableTypeDefiner` classes.
 
 .sav format (FileDriver.Save + MetaData.Serialize): `[4-byte LE JSON length][UTF-8 JSON metadata {"List":{...}}][raw-deflate GameData]`.
 
@@ -75,11 +79,14 @@ Triage split it gives without launching the game: **zero/garbage header** → sa
 | `Main/Features/SaveLoadDiagnostics/Hooks/*.cs` | The thin hooks (see table above) |
 | `Main/SubModule.cs` (Patch61 block, `OnSubModuleLoad`) | Init + two-category application, fail-safe |
 | `tools/inspect_sav.py` | Offline .sav triage |
+| `Main/Features/SaveLoadDiagnostics/Hooks/SaveContext_Save_Patch.cs`, `SaveLoadDiagnosticsModule.cs` | The `SaveSerialized` line |
 | `TAOM.Tests/Features/SaveLoadDiagnostics/SaveLoadDiagnosticsServiceTests.cs` | 17 service tests (format, throttle, dedup, flatten, parallel) |
 
 ## Tests
 
-Service: 20 tests (seq/reset semantics, Aggregate/TargetInvocation flattening incl. the composed Aggregate-wrapping-TIE production shape, stack line, 20-fault throttle + reset, `FaultCount` reset, unknown-SaveId dedup + 50-cap + reset, logger-throw resilience, 100-way parallel seq distinctness). Bindings: all 15 targets drift-guarded by `HarmonyPatchBindingTests` (via `TargetMethod(s)`), plus `SaveLoadDiagnosticsBindingTests` (4 tests) pinning what that suite can't see — the `ContainerHeaderLoadData` PROPERTY binding (a rename silently degrades container attribution to `<null>`), both `CampaignBehaviorDataStore` methods, `ArchiveDeserializer.LoadFrom(byte[])`, and `SaveId.GetStringId()`.
+Service: 20 tests (seq/reset semantics, Aggregate/TargetInvocation flattening incl. the composed Aggregate-wrapping-TIE production shape, stack line, 20-fault throttle + reset, `FaultCount` reset, unknown-SaveId dedup + 50-cap + reset, logger-throw resilience, 100-way parallel seq distinctness). Bindings: all 24 targets across 22 patch classes drift-guarded by `HarmonyPatchBindingTests` (via `TargetMethod(s)`), plus `SaveLoadDiagnosticsBindingTests` (4 tests) pinning what that suite can't see: the `ContainerHeaderLoadData` PROPERTY binding (a rename silently degrades container attribution to `<null>`), both `CampaignBehaviorDataStore` methods, `ArchiveDeserializer.LoadFrom(byte[])`, and `SaveId.GetStringId()`.
+
+`SaveSerializedTests` covers the `SaveSerialized` line and runs the installed `SaveContext.Save` with the hook on; `tools/tests/test_inspect_sav_types.py` covers `--types` on files it builds.
 
 ## Known limitations
 
