@@ -30,8 +30,8 @@ internal readonly struct MapTourCameraPose
     internal bool Within(MapTourCameraPose other, float range) =>
         Math.Abs(X - other.X) <= range && Math.Abs(Y - other.Y) <= range && Math.Abs(Z - other.Z) <= range;
 
-    /// <summary>The camera looks north (<see cref="IMapTourHost.JumpCamera"/>), so it shares the target's x and stands at most its distance from the target's y.</summary>
-    internal bool IsOver(float x, float y) => Math.Abs(X - x) <= Tolerance && Math.Abs(Y - y) <= Distance + BehindTarget + Tolerance;
+    /// <summary>The camera looks north (<see cref="IMapTourHost.JumpCamera"/>), so it shares the target's x and stands south of it, at most its distance away.</summary>
+    internal bool IsOver(float x, float y) => Math.Abs(X - x) <= Tolerance && y - Y >= -Tolerance && y - Y <= Distance + BehindTarget + Tolerance;
 
     internal bool LooksAt(float x, float y, float height) => Math.Abs(Distance - height) <= DistanceTolerance && IsOver(x, y);
 }

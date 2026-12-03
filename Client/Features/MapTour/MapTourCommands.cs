@@ -20,7 +20,7 @@ public static class MapTourCommands
     private static string Run(List<string> args)
     {
         var tour = IoC.Resolve<MapTourControl>();
-        var argument = string.Join(" ", args).Trim();
+        var argument = string.Join(" ", args).Trim().Trim('"');
         if (argument.Equals("stop", StringComparison.OrdinalIgnoreCase))
             return tour.Stop() ? "The tour is stopped and the models are back." : "No tour runs.";
 

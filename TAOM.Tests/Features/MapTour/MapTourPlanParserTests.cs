@@ -61,6 +61,7 @@ public class MapTourPlanParserTests
     [DataRow("\"heights\":[15,120]", "\"heights\":[15,2.4]", "heights")]
     [DataRow("\"heights\":[15,120]", "\"heights\":[15,NaN]", "heights")]
     [DataRow("\"heights\":[15,120]", "\"heights\":[15,15]", "heights")]
+    [DataRow("\"heights\":[15,120]", "\"heights\":[15.01,15.02]", "one decimal")]
     [DataRow("\"name\":\"dale\"", "\"name\":\"\"", "name")]
     [DataRow("\"name\":\"dale\"", "\"name\":\"two words\"", "name")]
     [DataRow("\"name\":\"dale\"", "\"name\":7", "name")]

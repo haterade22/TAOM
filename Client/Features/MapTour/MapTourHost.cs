@@ -132,9 +132,13 @@ internal sealed class MapTourHost : IMapTourHost
     /// <summary>How steep a camera looks down, in degrees: its up axis points back at it from what it sees.</summary>
     internal static float TiltOf(Mat3 rotation) => (float)(Math.Asin(Math.Max(-1.0, Math.Min(1.0, rotation.u.z))) * 180.0 / Math.PI);
 
-    /// <summary>Every item gets its turn, also after one that threw, and the list is empty afterwards in every case.</summary>
+    /// <summary>
+    /// Every item gets its turn, also after one that threw, and the list is empty afterwards in every case. The first failure is thrown at
+    /// the end, so a tour does not measure a "shown" half with a model that stayed hidden.
+    /// </summary>
     internal static void DrainEach<T>(List<T> items, Action<T> each, Action<Exception> failed)
     {
+        Exception? first = null;
         try
         {
             foreach (var item in items)
@@ -145,6 +149,7 @@ internal sealed class MapTourHost : IMapTourHost
                 }
                 catch (Exception ex)
                 {
+                    first ??= ex;
                     failed(ex);
                 }
             }
@@ -153,6 +158,9 @@ internal sealed class MapTourHost : IMapTourHost
         {
             items.Clear();
         }
+
+        if (first != null)
+            throw new InvalidOperationException("not every model came back", first);
     }
 
     private static void Show(SettlementVisual visual)

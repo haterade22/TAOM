@@ -568,7 +568,7 @@ class MapTourTests(unittest.TestCase):
     """#1709: --map-tour hands the plan to the game, waits for the tour's end and keeps its lines."""
 
     PLAN = {"measure_seconds": 8, "settle_seconds": 4, "heights": [15, 120], "stops": [{"name": "a", "x": 1.5, "y": 2}, {"name": "b", "x": 3, "y": 4}]}
-    HALF = ("[2026-12-03 09:00:00] [INFO] [MapTour] stop={} x=1.5 y=2.0 height={:.1f} tilt=26.5 models={} frames=900 mean_ms=8.900 "
+    HALF = ("[2026-12-03 09:00:00] [INFO] [MapTour] stop={} x=1.5 y=2.0 height={:.1f} tilt=26.5 models={} frames=40 mean_ms=8.900 "
             "hidden_models={} shown_again={}")
     ALL = [(stop, height, models) for stop in ("a", "b") for height in (15, 120) for models in ("shown", "hidden")]
     END = "[2026-12-03 09:00:00] [INFO] [MapTour] end reason={}"
@@ -629,6 +629,16 @@ class MapTourTests(unittest.TestCase):
 
     def test_a_full_tour_passes(self):
         self.assertEqual(self.judged(self.tour_log())[0], 0, self.judged(self.tour_log())[1])
+
+    def test_a_stalled_window_a_model_that_stayed_hidden_and_a_logged_failure_fail(self):
+        good = self.tour_log()
+        for log_text, want in ((good.replace("frames=40", "frames=39", 1), "only 39 frames"), (good.replace("frames=40", "frames=?", 1), "frames"),
+                               (good.replace("models=shown frames=40 mean_ms=8.900 hidden_models=0", "models=shown frames=40 mean_ms=8.900 hidden_models=1", 1), "hidden_models=1"),
+                               (good + "\n[2026-12-03 09:00:00] [INFO] [MapTour] showing a model failed: System.Exception: x", "showing a model")):
+            with self.subTest(want=want):
+                code, why = self.judged(log_text)
+                self.assertEqual(code, 1)
+                self.assertIn(want, why)
 
     def test_a_tour_that_did_not_end_done_fails(self):
         cases = ((self.tour_log(ends=("camera_moved",)), {}, "reason=camera_moved"), (self.tour_log(ends=()), {}, "it has none"),

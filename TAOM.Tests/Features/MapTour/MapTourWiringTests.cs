@@ -138,13 +138,15 @@ public class MapTourWiringTests
     }
 
     [TestMethod]
-    public void Host_DrainEach_OneFailure_StillServesTheOthersAndClearsTheList()
+    public void Host_DrainEach_OneFailure_StillServesTheOthersClearsTheListAndThrowsAtTheEnd()
     {
         var items = new List<string> { "a", "bad", "b" };
         var served = new List<string>();
         var failures = new List<Exception>();
 
-        MapTourHost.DrainEach(items, item => served.Add(item == "bad" ? throw new InvalidOperationException(item) : item), failures.Add);
+        var thrown = Assert.ThrowsException<InvalidOperationException>(() =>
+            MapTourHost.DrainEach(items, item => served.Add(item == "bad" ? throw new InvalidOperationException(item) : item), failures.Add));
+        Assert.AreEqual("bad", thrown.InnerException!.Message);
 
         CollectionAssert.AreEqual(new[] { "a", "b" }, served);
         Assert.AreEqual("bad", failures.Single().Message);

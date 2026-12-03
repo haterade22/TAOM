@@ -41,6 +41,8 @@ internal static class MapTourPlanParser
         var heights = Items(root, "heights").Select(h => (float)Number(h, "heights", MapTourPlan.MinHeight, 10_000.0)).ToArray();
         if (heights.Distinct().Count() != heights.Length)
             throw new FormatException("heights holds one number two times");
+        if (heights.Any(h => Math.Abs(h * 10.0 - Math.Round(h * 10.0)) > 0.001))
+            throw new FormatException("heights holds a number with more than one decimal, and the log names a place by its height with one decimal");
 
         var stops = Items(root, "stops").Select(Stop).ToArray();
         var twice = stops.GroupBy(s => s.Name).FirstOrDefault(g => g.Count() > 1);

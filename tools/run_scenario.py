@@ -233,6 +233,7 @@ MAX_SPEED = 30.0
 MAP_TOUR_FILE = "map_tour.txt"
 MAP_TOUR_CAMERA_SECONDS = 30  # the allowance for one move of the camera; the game gives up after 120 (MapTourMachine.CameraWaitSeconds)
 MAP_TOUR_HALF = re.compile(r"\[MapTour\] (stop=.*)")
+MAP_TOUR_MIN_FPS = 5        # fewer frames than this in a window is a stall, not a measurement
 MAP_TOUR_END = re.compile(r"\[MapTour\] end reason=(\S+)")
 LEDGER_FILE = "ledger.txt"
 LEDGER_TOOL = Path(__file__).resolve().parent / "analyze_war_ledger.py"
@@ -618,6 +619,14 @@ def map_tour_problems(done, log_text, armed):
         if half.get("models") == "hidden" and (half.get("shown_again") != "0" or not re.fullmatch(r"[1-9]\d*", half.get("hidden_models", ""))):
             problems.append(f"the hidden half of {half.get('stop')} at {half.get('height')} is not clean: hidden_models="
                             f"{half.get('hidden_models', '?')} (wanted above 0), shown_again={half.get('shown_again', '?')} (wanted 0)")
+        if half.get("models") == "shown" and half.get("hidden_models") != "0":
+            problems.append(f"the shown half of {half.get('stop')} at {half.get('height')} has hidden_models={half.get('hidden_models', '?')} (wanted 0)")
+        frames = half.get("frames", "")
+        if not frames.isdigit() or int(frames) < MAP_TOUR_MIN_FPS * plan["measure_seconds"]:
+            problems.append(f"the {half.get('models')} half of {half.get('stop')} at {half.get('height')} has only {frames or '?'} frames in {plan['measure_seconds']} s")
+    failed = re.findall(r"\[MapTour\] (.{1,80}?) failed:", log_text)
+    if failed:
+        problems.append("the tour logged a failure: " + ", ".join(sorted(set(failed))))
     return problems
 
 

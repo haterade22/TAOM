@@ -14,5 +14,6 @@ id = "taom.autorun.campaign-new.done"
 scope = '\[MapTour\] start stops='
 needs = "an armed campaign run with a tour: python tools/run_scenario.py --map-tour tools/map_tours/icons.json"
 pass = ['\[MapTour\] end reason=done$', '\[Check\] id=taom\.autorun\.campaign-new\.done result=pass reason=ok ']
-fail = ['\[Check\] id=taom\.autorun\.campaign-new\.done result=fail']
+fail = ['\[Check\] id=taom\.autorun\.campaign-new\.done result=fail', '\[MapTour\] .* models=hidden .* hidden_models=0 ',
+        '\[MapTour\] .* shown_again=[1-9]', '\[MapTour\] .* failed:']
 absence = "not-reached"
