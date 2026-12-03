@@ -51,6 +51,17 @@ Report:
 
 A total under 30,000 means discovery broke: not a pass.
 
+When the diff touches a GameModel, `TAOM.CoopCompat` or a Coop-facing seam, run the co-op suite too
+(about a minute). `TAOM.Tests` does not hold it, and it turns red when TAOM overrides a model method
+that Coop patches and does not call base:
+
+```bash
+dotnet test TAOM.CoopCompat.Tests -p:DisableModuleCopy=true -p:ModuleId= 2>&1
+```
+
+Without the Coop module in the install it compiles no test and still exits 0: report NOT RUN. A run
+with the module and fewer than 200 tests is not a pass.
+
 ## Step 2b: Python tool tests
 
 ```bash
@@ -189,6 +200,7 @@ VERIFICATION REPORT
 ===================
 Build:      [PASS/FAIL]
 Tests:      [X/Y passed, Z failed]
+Co-op tests: [X/Y passed, Z failed / NOT RUN (no Coop) / not needed]
 Tool tests: [N ran, F failed, S skipped]
 Canary:     [TRIPPED (expected)/NOT TRIPPED (verify FAILS)]
 API snapshot: [REPRODUCES/DRIFT/NOT RUN]

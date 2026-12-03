@@ -6121,3 +6121,12 @@ Report `docs/reviews/deep-review-047-fold-safe-twins-2026-11-13.md`; RCA `docs/r
 - **Not run:** lens 2, because no C# or native call changes.
 - **RCA:** [rca-missing-map-prefabs-2026-12-02.md](rca-missing-map-prefabs-2026-12-02.md).
 ||||||| 506346617
+
+## Review (number assigned at merge): speed work of 2026-12-02 (#1694, #1696, #1697, #1698, #1702), tier-1 deep reviews, Codex and Grok blind on each branch (2026-12-02)
+
+- **Scope:** `E:/repos/taom-perf-safe`, `taom-next`, `taom-war-votes` and `taom-perf-map`, each against its base: the small repeated work, the conversions and the stylesheet warm-up, the war votes, the borders, and the question windows of the dedicated server. The numbers are in [engine-modernization-2026-12-02.md](engine-modernization-2026-12-02.md).
+- **Build:** Gemini wrote the first diffs of #1694 and #1696, the rest is Claude's. Each diff got its tests first.
+- **Lenses:** 5 and 2 on each branch. Confirmed and fixed: the messenger window of #1698 that the census of 125 rows had missed, a duty gate that stood after the state change, a second index of the conversions that could go stale, a cache with one caller (deleted).
+- **Codex and Grok:** every point checked against the code. On #1694 and #1696: 12 and 17 points, 3 and 3 led to a change; 4 were wrong by the source (the assembly filter twice, the title cache, the equality of `Agent`).
+- **Held back by the review:** the release of the interface pictures, because an old comment said that a release at shutdown ended the game with a fault.
+- **In-game:** six battles and two campaigns of 20 days on the merged tree. Owed: the labels `triage-needs-ingame` on #1694, #1697, #1698 and #1702.
