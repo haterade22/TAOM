@@ -35,6 +35,10 @@ public class CoopModelPatchBaseCallGateTests
     {
         ["TaomPregnancyModel.GetDailyChanceOfPregnancyForHero"] =
             "#1141: IsPlayerMarriage reads IPlayerControlQuery, Coop's IsPlayerHero rule in place of Hero.MainHero",
+        ["TaomTargetScoreModel.GetTargetScoreForFaction"] =
+            "#1688: calls base through a delegate that the constructor makes once (TargetScoreBaseDelegateTests). Coop's rule "
+            + "is the strength of a settlement's defenders, which the engine reads for a siege or a raid; TargetScorer asks the "
+            + "engine on each of those paths and skips it only for a relief with hopeless odds",
     };
 
     // One known target per way Coop declares one, so losing a way fails here instead of passing quietly.
