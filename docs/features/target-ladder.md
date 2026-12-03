@@ -127,6 +127,7 @@ Generated. One row per castle and town: home realm, tier, production index. The 
 - `TargetLadderServiceTests.cs`, `TargetScorerTests.cs`, `FortStandingTests.cs`: the arithmetic with non-finite input, the questions to the engine, the engine reads on bare objects.
 - `LadderConfigValidationTests.cs`, `FortValueProviderTests.cs`, `FortValueShippedTableTests.cs`: validation, and the shipped table (one crown per realm, Edoras before Helm's Deep).
 - `SiegeSituationTests.cs`, `Hooks/BesiegingDistanceScorePatchTests.cs`, `TAOM.Tests/Adapters/MapReachAdapterTests.cs`: besiegers and friends, the travel term after the border rescue, the distance of a fort the realm itself holds.
+- `TAOM.CoopCompat.Tests/TargetScoreBaseDelegateTests.cs`: a patch on the engine's method, such as Coop's, runs through the model's delegate.
 - `tools/tests/test_ladder_sim.py`, `tools/tests/test_generate_fort_values.py`.
 
 ## How to verify in game
