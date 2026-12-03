@@ -9,7 +9,7 @@ namespace TAOM.Features.TroopRoles;
 /// <summary>
 /// Troop roles' in-game check lines (#1649, docs/features/ingame-verdicts.md), read by tools/ingame_verdict.py. Each takes
 /// plain numbers, so every pass, fail and skip branch has a unit test. The key is the mission's serial, so each battle writes
-/// its own lines. <see cref="Armed"/> runs at the first tick; <see cref="AtMissionEnd"/> writes the other twenty-six once, from
+/// its own lines. <see cref="Armed"/> runs at the first tick; <see cref="AtMissionEnd"/> writes the other twenty-seven once, from
 /// counts the hooks kept with one Interlocked add each: nothing here runs on a hot path. An id has hyphens, not underscores,
 /// because the outcome log accepts only <c>[a-z0-9]+(\.[a-z0-9-]+)+</c> and counts anything else as an error that writes nothing.
 /// </summary>
@@ -42,6 +42,7 @@ public static class TroopRoleChecks
     public const string MoraleId = "taom.troop-roles.morale";
     public const string CareerId = "taom.troop-roles.career";
     public const string WheelsId = "taom.troop-roles.wheels";
+    public const string TerrorId = "taom.troop-roles.terror";
 
     /// <summary>
     /// At a mission's first tick: whether the roles are live, and why not when they are not. <paramref name="profiles"/> is
@@ -62,7 +63,7 @@ public static class TroopRoleChecks
     }
 
     /// <summary>
-    /// At a mission's end, when the gate was open: the twenty-six lines. A mission whose gate stayed shut writes none of them, so a
+    /// At a mission's end, when the gate was open: the twenty-seven lines. A mission whose gate stayed shut writes none of them, so a
     /// mission with the switch off writes only the armed skip.
     /// </summary>
     public static void AtMissionEnd(IOutcomeLog log, string key, bool live, TroopRoleSnapshot s, Func<int, string> slotName)
@@ -95,6 +96,7 @@ public static class TroopRoleChecks
         Slow(log, key, s);
         Wheels(log, key, s);
         Charged(log, key, s);
+        Terror(log, key, s.TerrorDeaths);
     }
 
     public static void Damage(IOutcomeLog log, string key, TroopRoleSnapshot s)
@@ -460,6 +462,15 @@ public static class TroopRoleChecks
             log.Skip(ChargedId, key, "reason=none-shaken " + detail);
         else
             log.Pass(ChargedId, key, detail);
+    }
+
+    /// <summary>Deaths whose morale loss a killer's terror raised (#1720): passes with the count, skips when no man with terror killed anybody.</summary>
+    public static void Terror(IOutcomeLog log, string key, long deaths)
+    {
+        if (deaths > 0)
+            log.Pass(TerrorId, key, Text("deaths={0}", deaths));
+        else
+            log.Skip(TerrorId, key, "reason=none");
     }
 
     /// <summary>The value rounded to the digits it is written with, with a negative zero turned into zero: "0.0" would otherwise print "-0.0".</summary>

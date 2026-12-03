@@ -97,7 +97,8 @@ public sealed class TroopRoleTelemetry
         ChargedRolls,
         ChargedWon,
         ChargedWeaker,
-        Last = ChargedWeaker,
+        TerrorDeaths,
+        Last = TerrorDeaths,
     }
 
     /// <summary>The key of this mission's check lines: each battle writes its own.</summary>
@@ -155,6 +156,9 @@ public sealed class TroopRoleTelemetry
     /// interlocked add. It counts calls, not soldiers: one death moves up to ten soldiers' morale.
     /// </summary>
     public void CountSwayDeath() => Count(Counter.SwayDeaths);
+
+    /// <summary>A per-death call whose morale loss a killer's terror raised (#1720). Any thread may call it, so this is one interlocked add.</summary>
+    public void CountTerrorDeath() => Count(Counter.TerrorDeaths);
 
     /// <summary>
     /// A soldier whose morale the drift changed (#1652 slice 5), and by how much (signed, in morale points). The sum is kept in thousandths of a point.
@@ -400,6 +404,7 @@ public sealed class TroopRoleTelemetry
             StaggerResisted = Read(Counter.StaggerResisted),
             FearResisted = Read(Counter.FearResisted),
             SwayDeaths = Read(Counter.SwayDeaths),
+            TerrorDeaths = Read(Counter.TerrorDeaths),
             DriftVisits = Read(Counter.DriftVisits),
             DriftSum = Interlocked.Read(ref _driftMilli) / 1000.0,
             LeaderPasses = Read(Counter.LeaderPasses),

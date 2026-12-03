@@ -50,6 +50,7 @@ public static class TroopTraitsBuilder
             Slow = BuildStack(set.Slow, EffectLimits.SlowStepMax, EffectLimits.SlowCapMax),
             Wheels = BuildWheels(set.Wheels),
             Unsteady = BuildUnsteady(set.Unsteady),
+            TerrorPercent = set.Terror == null ? 0f : Bound(set.Terror.Percent, 0f, TraitValidator.TerrorMax),
             PoisonPercent = set.Resist == null ? 0f : Bound(set.Resist.PoisonPercent, TraitValidator.ResistMin, TraitValidator.ResistMax),
             HoldsNerve = set.HoldNerve == true,
             DynamicRules = dynamicRules == null || dynamicRules.Count == 0 ? Array.Empty<DynamicRule>() : ToArray(dynamicRules),
