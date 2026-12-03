@@ -319,16 +319,19 @@ def scale_damage(damage: float, factor_and_flag) -> float:
 
 
 def flesh_damage(strike: Strike, magnitude: float, attacker: Fighter, victim: Fighter, *, speed: float = 0.0,
-                 attacker_traits: dict | None = None, victim_mounted: bool = False, scaled: bool = True) -> float:
+                 attacker_traits: dict | None = None, victim_mounted: bool = False, scaled: bool = True,
+                 dent: float = 0.0) -> float:
     """Expected damage of one blow that reaches the victim's body, over HIT_WEIGHTS. scaled=False skips the role
-    factors of both sides: the game declines them for a horse charge (TroopRoleHooks.Declined)."""
+    factors of both sides: the game declines them for a horse charge (TroopRoleHooks.Declined). dent is the percent of
+    his armour that earlier blows took (#1690), off what the piercing share leaves (TroopRoleHooks.SunderArmor)."""
     traits = attacker.traits if attacker_traits is None else attacker_traits
     pierce = min(1.0, (traits.get("armorPiercing") or {}).get("share", 0.0))
     factor = (role_factor(traits, victim.traits, strike, speed=speed, victim_mounted=victim_mounted,
                           victim_beast=victim.beast, victim_race=victim.race) if scaled else (1.0, False))
+    keep = (1.0 - pierce) * (1.0 - dent / 100.0)
     total = 0.0
     for region, weight in C.HIT_WEIGHTS:
-        armour = victim.armour.get(region, 0.0) * (1.0 - pierce) if pierce > 0 else victim.armour.get(region, 0.0)
+        armour = victim.armour.get(region, 0.0) * keep
         raw = compute_raw_damage(strike.damage_type, magnitude, armour, victim.absorbed)
         dealt = min(MAX_DAMAGE, max(0, math.ceil(raw * bone_multiplier(region, strike.damage_type, True, strike.missile) - 1e-9)))
         total += weight * round(scale_damage(dealt, factor) * victim.incoming)

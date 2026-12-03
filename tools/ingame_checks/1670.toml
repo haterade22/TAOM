@@ -44,7 +44,7 @@ claim = "#1670 slice 3: a chariot looks right in battle (its horses, its car and
 claim = "#1670 slice 3: a chariot's animals fall faster under arrows than a horse's, and a crewman who takes a free horse after his chariot falls rides it as a plain horse."
 
 [[human]]
-claim = "#1671: the Role line reads Melee Infantry, Archer, Lancer, Cuirassier and Charioteer (the Rhun chariots and, since 2026-12-01 night, the Iron Hills ram chariots) where it read Line Infantry, Bowman, Shock Cavalry, Melee Cavalry and War Machine, and the Mod Options hints for Troop Roles use the same words."
+claim = "#1671, names of #1691: the Role line reads Melee Infantry, Archer, Shock Cavalry, Melee Cavalry and Charioteer (the Rhun chariots and, since 2026-12-01 night, the Iron Hills ram chariots) where it read Line Infantry, Bowman and War Machine, and the Mod Options hints for Troop Roles use the same words."
 
 [[human]]
 claim = "#1671: the pages of a war elephant troop, a mumak troop and a Gundabad warg rider read 'Beast Rider' with the charge line and a fear resist line, and a troll's page still reads 'Beast' with the knock-back and fear lines; a war ram's, elk's, warg's or spider's trample or bite deals no more damage than before."
@@ -56,7 +56,7 @@ claim = "#1671: in a Fords of War match a mumak or elephant twin's scripted blow
 claim = "#1671: the four Gundabad warg archers (gundabad_scout, gundabad_raiders_boss, gundabad_despoiler_of_the_vale, gundabad_scout_merc) reload as fast as before, and a beast rider stands in a sensible formation in a siege (no siege row: the engine's class)."
 
 [[human]]
-claim = "#1671: the pages of urukhai_pikeman and urukhai_veteranpikeman read 'Pike Infantry' and 'Legendary role' with the set spear line at 75% (the row's 50 times the legendary 1.5); gundabad_veteran_spear_warrior reads 'Pike Infantry', rohan_westemnet_elite_rider 'Outrider', gondor_da_swan_knight 'Cataphract', harad_pz_camel_rider 'Mounted Skirmisher', arthedain_ranger 'Hybrid Archer', arthedain_steel_bowman 'Longbowman' and erebor_noble_shield_guard 'Shieldbearer'; no troop reads 'Dual Wielder'."
+claim = "#1671: the pages of urukhai_pikeman and urukhai_veteranpikeman read 'Pike Infantry' and 'Legendary role' with the set spear line at 75% (the row's 50 times the legendary 1.5); gundabad_veteran_spear_warrior reads 'Pike Infantry', rohan_westemnet_elite_rider 'Outrider', gondor_da_swan_knight 'Shock Cavalry', harad_pz_camel_rider 'Mounted Skirmisher', arthedain_ranger 'Hybrid Archer', arthedain_steel_bowman 'Marksman' and erebor_noble_shield_guard 'Shieldbearer'; no troop reads 'Dual Wielder'."
 
 [[human]]
 claim = "#1671: each card of the encyclopedia troop tree shows its role code at the top left in place of the type icon, in pure white, green, purple or orange by the tier its culture gives the function, a marked assassin has a second 'A', the hover shows the role name, the assassin line for a marked assassin, then the tier and trait lines, nothing overlaps for the longest code (HYA), and with Enable Troop Roles off or for a troop with no role the type icon shows."
@@ -77,4 +77,16 @@ claim = "#1671: the kingdom selection screen shows a Troops section after the Di
 claim = "#1671 worksheet: the page of anduinvale_bear_warden reads 'Assassin, Legendary role' and 'Extra Heavy Beast' (code BE) with the knock-back (75%), fear (75%), knockdown (100%) and stagger (30%) resist lines and no charge line; in a battle he stands with the infantry, a spear thrust at him takes the beast bonus, and a charge does not knock him down."
 
 [[human]]
-claim = "#1671 formations of the heavy mounted (2026-12-01 night): with a Gundabad or Isengard army the Order of Battle screen shows the warg riders and any chariots on the Heavy Cavalry card, the lancers of a Rohan army on the Cavalry card and the four warg archers (gundabad_scout, gundabad_raiders_boss, gundabad_despoiler_of_the_vale, gundabad_scout_merc) on the Horse Archer card, and Begin is not blocked."
+claim = "#1671 formations of the heavy mounted (2026-12-01 night): with a Gundabad or Isengard army the Order of Battle screen shows the warg riders and any chariots on the Heavy Cavalry card, the Shock Cavalry of a Rohan army on the Cavalry card and the four warg archers (gundabad_scout, gundabad_raiders_boss, gundabad_despoiler_of_the_vale, gundabad_scout_merc) on the Horse Archer card, and Begin is not blocked."
+
+[[human]]
+claim = "#1691: the troop pages read as follows. gondor_mt_captain reads Shieldbearer with a rally line; orthanc_guard reads Shieldbearer with no rally line; mordor_uruk_shieldbearer has the set-spear line; isengard_orc_reaver has no line about riders; harad_serp_lancer reads Heavy Shock Cavalry with a dismount line; arthedain_steel_bowman reads Marksman (code MK). No role line reads Guard, Cataphract, Lancer, Cuirassier or Longbowman."
+
+[[human]]
+claim = "#1691: with Enable AI Spear Brace on (its default), the infantry line of a Rivendell or Mirkwood lord of the AI sets its spears or squares when riders charge it, and goes back to its attack when they are gone."
+
+[[human]]
+claim = "#1691: the kingdom pages of Rhun and Gondor list Shock Cavalry in the Legendary row, and each role stands once."
+
+[[human]]
+claim = "#1691: in one battle with Gundabad's Ironfang (gundabad_bolgs_ironfang) the check taom.troop-roles.rally passes, and the player's shieldbearers stand on the Infantry card."

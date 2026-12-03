@@ -196,6 +196,90 @@ public sealed class TroopRoleSnapshot
     /// <summary>The poison tick threw and stopped for the mission.</summary>
     public bool PoisonStoodDown { get; set; }
 
+    /// <summary>The role effects ran this mission (#1690): the option is on and the data names an effect. A stand-down clears it, and <see cref="EffectsStoodDown"/> says so.</summary>
+    public bool EffectsOn { get; set; }
+
+    /// <summary>The role effects threw and stopped for the mission.</summary>
+    public bool EffectsStoodDown { get; set; }
+
+    /// <summary>Hits the effect inbox took, melee and missile.</summary>
+    public long EffectHits { get; set; }
+
+    /// <summary>Hits lost because the inbox was full.</summary>
+    public long EffectsDropped { get; set; }
+
+    /// <summary>The slowest frame of the role effects, in milliseconds, of the frames that had work.</summary>
+    public double EffectSlowestMs { get; set; }
+
+    /// <summary>The role effects' main-thread time over the mission, in milliseconds.</summary>
+    public double EffectTotalMs { get; set; }
+
+    /// <summary>Bleeds started: a man who stopped and bled again counts twice, a hit on a man who bleeds does not count.</summary>
+    public long BleedVictims { get; set; }
+
+    /// <summary>Payments that lowered a man's health.</summary>
+    public long BleedTicks { get; set; }
+
+    /// <summary>The total health the bleeds removed.</summary>
+    public double BleedHealth { get; set; }
+
+    /// <summary>The strongest bleed, in health a second.</summary>
+    public float BleedMax { get; set; }
+
+    /// <summary>Men whose armour was dented, counted as the bleeds are.</summary>
+    public long SunderVictims { get; set; }
+
+    /// <summary>The strongest dent, in percent of the armour.</summary>
+    public float SunderMax { get; set; }
+
+    /// <summary>Armour questions answered with less, because the victim was dented.</summary>
+    public long Sundered { get; set; }
+
+    /// <summary>Rolls drawn for a stun.</summary>
+    public long StunRolls { get; set; }
+
+    /// <summary>Stun rolls that won; the blow may still be too weak for the man.</summary>
+    public long StunsWon { get; set; }
+
+    /// <summary>Men a stun knocked down.</summary>
+    public long Stuns { get; set; }
+
+    /// <summary>Morale drains started, counted as the bleeds are (#1690).</summary>
+    public long MoraleVictims { get; set; }
+
+    /// <summary>Payments that lowered a man's morale.</summary>
+    public long MoraleTicks { get; set; }
+
+    /// <summary>The total morale the effects drained.</summary>
+    public double MoraleTaken { get; set; }
+
+    /// <summary>The strongest drain, in morale a second before the man's rank lessens it.</summary>
+    public float MoraleMax { get; set; }
+
+    /// <summary>Mounts slowed, counted as the bleeds are (#1690 slice 3).</summary>
+    public long SlowVictims { get; set; }
+
+    /// <summary>The stat updates the slows asked of the engine: one at the start, one at each rise and one at the end of a slow, none for a mount that is gone.</summary>
+    public long SlowRefreshes { get; set; }
+
+    /// <summary>The most any mount lost, in percent of its speed.</summary>
+    public float SlowMax { get; set; }
+
+    /// <summary>Suppressing missiles that the inbox took, from a body or a shield, before the main thread refused any.</summary>
+    public long SuppressArrows { get; set; }
+
+    /// <summary>Those of them that a shield stopped.</summary>
+    public long SuppressShields { get; set; }
+
+    /// <summary>Heroes a career led in this mission (#1690 slice 5): the player, another co-op player, or a former main hero.</summary>
+    public long CareerHeroes { get; set; }
+
+    /// <summary>Soldiers a career led in this mission, reinforcements included.</summary>
+    public long CareerTroops { get; set; }
+
+    /// <summary>Hits of the men a career led that the inbox took and the career's share adds to: a blow, a missile, or both, by the theme.</summary>
+    public long CareerHits { get; set; }
+
     /// <summary>Blows a set spear raised the damage of (#1652 slice 10).</summary>
     public long SetBlows { get; set; }
 

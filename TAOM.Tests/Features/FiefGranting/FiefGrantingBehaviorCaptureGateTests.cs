@@ -33,12 +33,14 @@ public class FiefGrantingBehaviorCaptureGateTests
     /// (<c>Initialize(attacker, defender, component)</c>), so <c>BattleTypes.None</c> is no longer a
     /// reachable state. Each case stages the component vanilla would attach, bare, with the private
     /// field that component reports from set to the requested type where the type is not a constant.</summary>
-    private static BattleSideEnum SideFor(MapEvent.BattleTypes battleType)
+    private static BattleSideEnum SideFor(MapEvent.BattleTypes battleType) => SideFor(ComponentFor(battleType));
+
+    private static BattleSideEnum SideFor(MapEventComponent component)
     {
         var mapEvent = (MapEvent)FormatterServices.GetUninitializedObject(typeof(MapEvent));
         var setter = typeof(MapEvent).GetProperty("Component")?.GetSetMethod(nonPublic: true);
         Assert.IsNotNull(setter, "MapEvent.Component lost its setter; the test cannot stage a battle type.");
-        setter!.Invoke(mapEvent, new object[] { ComponentFor(battleType) });
+        setter!.Invoke(mapEvent, new object[] { component });
         return FiefSiegeCaptureRules.SideThatCapturesOnVictory(mapEvent);
     }
 
@@ -106,6 +108,16 @@ public class FiefGrantingBehaviorCaptureGateTests
         // KingdomManager.SiegeCompleted returns early for SiegeOutside: beating a relief force does
         // not take the settlement, so no record may be written (the gap 1 phantom record).
         Assert.AreEqual(BattleSideEnum.None, SideFor(MapEvent.BattleTypes.SiegeOutside));
+    }
+
+    [DataTestMethod]
+    [DataRow(MapEvent.BattleTypes.SallyOut)]
+    [DataRow(MapEvent.BattleTypes.Siege)]
+    public void SideThatCapturesOnVictory_AReliefBattleWhoseTypeTheEngineRewrote_CapturesNothing(MapEvent.BattleTypes rewritten)
+    {
+        // SiegeOutsideEventComponent turns its type into SallyOut when the garrison joins and into Siege when the last
+        // besieger leaves. It still completes no siege as a win, so a record for it would stay until the next claim.
+        Assert.AreEqual(BattleSideEnum.None, SideFor(Bare<SiegeOutsideEventComponent>("_eventType", rewritten)));
     }
 
     [DataTestMethod]

@@ -11,6 +11,9 @@ namespace TAOM.Features.CareerSystem;
 /// </summary>
 public interface ICareerQuestService
 {
+    /// <summary>False on a dedicated server, which would accept every offer for a hero nobody plays (#1698).</summary>
+    bool MayOfferQuests { get; }
+
     /// <summary>The authored quest for (career, tier), or null if none — that tier then uses the level gate only.</summary>
     CareerQuestDefinition GetQuestFor(string careerId, int tier);
 

@@ -8,13 +8,13 @@ namespace TAOM.Features.TroopRoles.Hooks;
 
 /// <summary>
 /// The engine side of the poison (#1652 slice 9, docs/features/troop-roles.md "Bane weapons and poisoned missiles"). Main thread, from
-/// <see cref="TeamBattleTicker.Tick"/> every frame of the battle while the gate is live, before the agent tick of the frame (<c>OnMissionTick</c> never overlaps
+/// <see cref="TeamBattleTicker.TickHits"/> every frame while the gate is live, whatever the mission's mode, before the agent tick of the frame (<c>OnMissionTick</c> never overlaps
 /// it). A frame with nothing to do costs two reads; with hits waiting it moves them into the store, and once a second it ticks the store over at most 128
 /// victims. The health goes through <c>Agent.Health</c> and nothing else: the setter (<c>Agent.cs:1501</c>) rounds the value up, stores it, tells the clients in
 /// a networked mission and raises <c>OnAgentHealthChanged</c>; it registers no blow, so there is no hit reaction, no sound, no knock and no kill credit, and
 /// <see cref="PoisonStore{TAgent}"/> never writes below one health, so poison never kills. The victim must pass <see cref="DreadAgentGate.CanAffect"/> (a live
-/// AI-controlled human with a morale component, which in co-op is also the test that this peer owns him: a puppet is not AI-controlled) and be the
-/// occupant of his slot, so a deleted agent's index never reaches a new agent. A throw stands the poison down for the mission after one log line.
+/// AI-controlled human with a morale component, which in co-op is also the test that this peer owns him: a puppet is not AI-controlled), not be the
+/// player's own agent even while the AI drives him, and be the occupant of his slot, so a deleted agent's index never reaches a new agent. A throw stands the poison down for the mission after one log line.
 /// Boundary code, game-tested (ADR-008): every rule is the store's.
 /// </summary>
 public sealed class PoisonRunner : IPoisonWorld<Agent>
@@ -50,7 +50,7 @@ public sealed class PoisonRunner : IPoisonWorld<Agent>
     }
 
     bool IPoisonWorld<Agent>.IsLive(Agent agent) =>
-        AgentSlotIdentity.IsCurrentOccupant(agent) && DreadAgentGate.CanAffect(agent) && agent.CurrentMortalityState == Agent.MortalityState.Mortal;
+        AgentSlotIdentity.IsCurrentOccupant(agent) && DreadAgentGate.CanAffect(agent) && !agent.IsMainAgent && agent.CurrentMortalityState == Agent.MortalityState.Mortal;
 
     float IPoisonWorld<Agent>.HealthOf(Agent agent) => agent.Health;
 

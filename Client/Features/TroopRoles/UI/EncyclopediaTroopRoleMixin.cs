@@ -135,7 +135,7 @@ internal sealed class EncyclopediaTroopRoleMixin : BaseViewModelMixin<Encycloped
         try
         {
             var character = ViewModel?.Obj as BasicCharacterObject;
-            var troop = character == null ? (TroopRoleSubject?)null : new TroopRoleSubject(character.StringId, CharacterCulture.IdOf(character), character.Race, character.IsHero);
+            var troop = character == null ? (TroopRoleSubject?)null : new TroopRoleSubject(character.StringId, CharacterCulture.IdOf(character), character.Race, character.IsHero, CharacterWeaponClasses.MaskOf(character));
             var name = troop.HasValue ? _describer.RoleName(troop.Value) : null;
             if (troop == null || name == null)
             {

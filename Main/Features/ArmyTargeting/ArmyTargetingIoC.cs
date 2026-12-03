@@ -1,6 +1,7 @@
 using DryIoc;
 using TAOM.Adapters;
 using TAOM.Features.ArmyTargeting.Diagnostics;
+using TAOM.Features.ArmyTargeting.Ladder;
 
 namespace TAOM.Features.ArmyTargeting;
 
@@ -20,5 +21,9 @@ public static class ArmyTargetingIoC
         // Singleton: it remembers one party's home siege for the hour, for every candidate of one think.
         container.Register<ITargetScoreContextFactory, TargetScoreContextFactory>(Reuse.Singleton);
         container.Register<ISiegeGatheringDiagnosticsService, SiegeGatheringDiagnosticsService>(Reuse.Singleton);
+        container.Register<IFortValueProvider, FortValueProvider>(Reuse.Singleton);
+        container.Register<TargetLadderService>(Reuse.Singleton);
+        container.Register<IFortStanding, FortStanding>(Reuse.Singleton);
+        container.Register<ITargetScorer, TargetScorer>(Reuse.Singleton);
     }
 }

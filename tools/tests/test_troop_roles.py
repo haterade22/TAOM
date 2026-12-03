@@ -178,21 +178,21 @@ class TroopRolesTests(unittest.TestCase):
 
     def test_build_roles_lists_every_troop_sorted(self):
         tmp_path = self.tmp
-        body = npc("b_guard", [{"Item0": "sword", "Item1": "shield", "Body": "plate", "Head": "helm"}]) \
+        body = npc("b_shield", [{"Item0": "sword", "Item1": "shield", "Body": "plate", "Head": "helm"}]) \
             + npc("a_snaga", [{"Item0": "axe", "Body": "rags"}])
         roles, problems = build(tmp_path, body)
         assert problems == []
-        assert list(roles) == ["a_snaga", "b_guard"]
+        assert list(roles) == ["a_snaga", "b_shield"]
         assert roles["a_snaga"] == {"weight": "light", "function": "shock"}
-        assert roles["b_guard"] == {"weight": "heavy", "function": "line"}
+        assert roles["b_shield"] == {"weight": "heavy", "function": "line"}
 
 
     def test_an_override_replaces_only_the_part_it_names(self):
         tmp_path = self.tmp
-        body = npc("b_guard", [{"Item0": "sword", "Item1": "shield", "Body": "plate", "Head": "helm"}])
-        roles, problems = build(tmp_path, body, {"b_guard": {"function": "guard"}})
+        body = npc("b_shield", [{"Item0": "sword", "Item1": "shield", "Body": "plate", "Head": "helm"}])
+        roles, problems = build(tmp_path, body, {"b_shield": {"function": "shieldbearer"}})
         assert problems == []
-        assert roles["b_guard"] == {"weight": "heavy", "function": "guard"}
+        assert roles["b_shield"] == {"weight": "heavy", "function": "shieldbearer"}
 
 
     def test_an_override_for_a_troop_that_is_not_there_is_a_problem(self):
@@ -211,66 +211,13 @@ class TroopRolesTests(unittest.TestCase):
         assert any("massive" in p for p in bad_weight)
 
 
-    def test_a_guard_override_on_a_foot_troop_whose_kit_reads_line_is_no_problem(self):
-        body = npc("b_guard", [{"Item0": "sword", "Item1": "shield", "Body": "plate"}])
-        roles, problems = build(self.tmp, body, {"b_guard": {"function": "guard"}})
-        self.assertEqual(problems, [])
-        self.assertEqual(roles["b_guard"]["function"], "guard")
-
-    def test_a_guard_override_on_a_rider_is_one_problem(self):
-        body = npc("b_rider", [{"Item0": "sword", "Item1": "shield", "Horse": "steed"}], group="Cavalry")
-        _, problems = build(self.tmp, body, {"b_rider": {"function": "guard"}})
-        self.assertEqual(len(problems), 1, problems)
-        self.assertIn("override b_rider", problems[0])
-        self.assertIn("rides", problems[0])
-
-    def test_a_guard_override_on_a_foot_troop_with_no_shield_is_one_problem(self):
-        body = npc("b_brute", [{"Item0": "maul", "Body": "plate"}])
-        _, problems = build(self.tmp, body, {"b_brute": {"function": "guard"}})
-        self.assertEqual(len(problems), 1, problems)
-        self.assertIn("override b_brute", problems[0])
-        self.assertIn("shield", problems[0])
-
-    def test_a_guard_override_on_a_character_whose_role_a_race_fixes_is_one_problem(self):
+    def test_a_shieldbearer_override_on_a_character_whose_role_a_race_fixes_is_one_problem(self):
         fixed = {"a_troll": {"weight": "extra_heavy", "function": "beast"}}
         body = npc("a_troll", [{"Item0": "maul", "Item1": "shield"}])
-        _, problems = tr.build_roles(write_troops(self.tmp, body), CLASSES, ARMOUR, THRESHOLDS, {"a_troll": {"function": "guard"}}, (), fixed)
+        _, problems = tr.build_roles(write_troops(self.tmp, body), CLASSES, ARMOUR, THRESHOLDS, {"a_troll": {"function": "shieldbearer"}}, (), fixed)
         self.assertEqual(len(problems), 1, problems)
         self.assertIn("override a_troll", problems[0])
-        self.assertIn("race or its mount", problems[0])
-
-    def test_a_guard_override_on_a_character_whose_mount_row_fixes_a_function_is_one_problem(self):
-        fixed = {"a_rider": {"function": "beast_rider"}}
-        body = npc("a_rider", [{"Item0": "sword", "Item1": "shield", "Horse": "steed"}], group="Cavalry")
-        _, problems = tr.build_roles(write_troops(self.tmp, body), CLASSES, ARMOUR, THRESHOLDS, {"a_rider": {"function": "guard"}}, (), fixed)
-        self.assertEqual(len(problems), 1, problems)
-        self.assertIn("override a_rider", problems[0])
-        self.assertIn("a guard is a foot troop", problems[0])
-        self.assertTrue(problems[0].endswith("and this one rides"), problems[0])
-
-    def test_a_guard_override_on_a_character_whose_weighted_mount_row_fixes_a_role_is_one_problem_that_names_the_mount_row(self):
-        fixed = {"a_rider": {"weight": "colossal", "function": "beast_rider"}}
-        body = npc("a_rider", [{"Item0": "sword", "Item1": "shield", "Horse": "steed"}], group="Cavalry")
-        _, problems = tr.build_roles(write_troops(self.tmp, body), CLASSES, ARMOUR, THRESHOLDS, {"a_rider": {"function": "guard"}}, (), fixed)
-        self.assertEqual(len(problems), 1, problems)
-        self.assertIn("override a_rider", problems[0])
-        self.assertIn("a guard is a foot troop", problems[0])
-        self.assertTrue(problems[0].endswith("and this one takes its role from its race or its mount"), problems[0])
-
-    def test_a_guard_override_on_a_spearman_with_a_shield_in_every_set_is_no_problem(self):
-        body = npc("b_spear", [{"Item0": "spear", "Item1": "shield"}, {"Item0": "spear", "Item1": "shield"}])
-        roles, problems = build(self.tmp, body, {"b_spear": {"function": "guard"}})
-        self.assertEqual(problems, [])
-        self.assertEqual(roles["b_spear"]["function"], "guard")
-
-    def test_a_guard_needs_a_shield_in_half_his_sets_or_more(self):
-        half = npc("b_half", [{"Item0": "spear", "Item1": "shield"}, {"Item0": "spear"}])
-        _, problems = build(self.tmp, half, {"b_half": {"function": "guard"}})
-        self.assertEqual(problems, [])
-        less = npc("b_less", [{"Item0": "spear", "Item1": "shield"}, {"Item0": "spear"}, {"Item0": "spear"}])
-        _, problems = build(self.tmp, less, {"b_less": {"function": "guard"}})
-        self.assertEqual(len(problems), 1, problems)
-        self.assertIn("shield", problems[0])
+        self.assertIn("race", problems[0])
 
     def test_a_troop_inside_an_xml_comment_gets_no_role(self):
         tmp_path = self.tmp
@@ -346,20 +293,21 @@ class TroopRolesTests(unittest.TestCase):
             self.assertTrue(set(row) <= {"function", "weight", "traits"}, f"{name}: {sorted(row)}")
 
     @unittest.skipUnless(Path(tr.rb.DEFAULT_GAME_MODULES).is_dir(), "the kits are read from the game install")
-    def test_every_guard_override_in_the_repo_is_a_foot_troop_with_a_shield_in_half_his_sets(self):
-        # The rule of the _overrides note, which build_roles holds (review T-2): a guard is a foot troop with a shield in half his battle sets or
-        # more, whatever his main weapon, so the guard row costs him no trait and his ward can work. The worksheet of 2026-12-01 left 47 guard rows.
+    def test_every_shieldbearer_override_in_the_repo_is_a_foot_troop_with_a_shield_in_every_set(self):
+        # The rule of the _overrides note, which build_roles holds (review T-2): a shieldbearer is a foot troop with a shield in every battle set,
+        # whatever his main weapon, so the shield row costs him no trait and his ward can work. The 47 guard rows of the worksheet of 2026-12-01
+        # joined the 23 shieldbearer rows in #1691.
         hand = tr.load_hand_file()
         modules = tr.rb.DEFAULT_GAME_MODULES
         classes = tr.ts.build_item_class_registry(tr.MODULEDATA_DIR, modules)
         armour = tr.ts._armour_totals(tr.ts.build_item_armour_stats(tr.rl.default_item_roots(modules, tr.MODULEDATA_DIR)))
-        guards = sorted(name for name, row in hand["overrides"].items() if not name.startswith("_") and row.get("function") == "guard")
-        self.assertIn("imladris_swordguard", guards, "the slice 5 guards did not load")
-        self.assertEqual(len(guards), 47, "the guard rows after the worksheet of 2026-12-01")
+        shieldbearers = sorted(name for name, row in hand["overrides"].items() if not name.startswith("_") and row.get("function") == "shieldbearer")
+        self.assertIn("imladris_swordguard", shieldbearers, "the slice 5 guards did not load")
+        self.assertEqual(len(shieldbearers), 70, "the shieldbearer rows: 47 that were guards and 23 that were shieldbearers")
         fixed, _ = tr.fixed_roles(tr.MODULEDATA_DIR, hand)
         _, problems = tr.build_roles(tr.MODULEDATA_DIR, classes, armour, hand["classifier"], hand["overrides"],
                                      tr.race_skips(tr.MODULEDATA_DIR, tr.roleless_races(hand)), fixed)
-        self.assertEqual([p for p in problems if "guard" in p], [])
+        self.assertEqual([p for p in problems if "shieldbearer" in p], [])
 
     def test_an_armour_item_no_file_defines_is_reported_not_read_as_no_armour(self):
         # An Armory reinstall or an art drop can rename an armour id. Read as 0, it turns the troop light with no word.
@@ -371,7 +319,7 @@ class TroopRolesTests(unittest.TestCase):
 
     def test_a_note_key_among_the_overrides_is_ignored_as_the_game_ignores_it(self):
         body = npc("a_snaga", [{"Item0": "axe"}])
-        roles, problems = build(self.tmp, body, {"_why": "berserker and guard cannot be read from a kit"})
+        roles, problems = build(self.tmp, body, {"_why": "a berserker cannot be read from a kit"})
         self.assertEqual(problems, [])
         self.assertEqual(list(roles), ["a_snaga"])
 
@@ -408,6 +356,35 @@ class TroopRolesTests(unittest.TestCase):
         code, text = self._run(md, modules, "--apply")
         self.assertEqual(code, 2, text)
         self.assertFalse((md / "troop_roles" / "troop_roles_generated.json").exists())
+
+    def test_an_override_with_a_retired_function_prints_its_problem_and_no_traceback(self):
+        # guard and cataphract were legal until #1691: a row of an older branch must name itself, not end in a ValueError of the count list.
+        for member, value in (("function", "guard"), ("weight", "huge")):
+            with self.subTest(member=member):
+                row = dict({"function": "line", "weight": "heavy"}, **{member: value})
+                md, modules = self._tree(npc("a_snaga", [{}]), json.dumps({"classifier": THRESHOLDS, "races": {}, "overrides": {"a_snaga": row}}))
+                code, text = self._run(md, modules, "--check")
+                self.assertEqual(code, 1, text)
+                self.assertIn(f"PROBLEM override a_snaga: {member} {value} is not one of", text)
+
+    def test_check_prints_the_variant_problems_with_and_without_an_install(self):
+        hand = json.dumps({"classifier": THRESHOLDS, "races": {}, "functions": {"shieldbearer": {"variants": {"extra": {}}}},
+                           "overrides": {"a_snaga": {"function": "line", "weight": "heavy"}}})
+        md, modules = self._tree(npc("a_snaga", [{}]), hand)
+        for folder in (modules, self.tmp / "no_such_modules"):
+            with self.subTest(modules=folder.name):
+                code, text = self._run(md, folder, "--check")
+                self.assertEqual(code, 1, text)
+                self.assertIn("PROBLEM functions.shieldbearer.variants.extra: classifier.variants has no rule for it", text)
+
+    def test_the_run_prints_how_many_troops_each_variant_has(self):
+        rules = {"shieldbearer": {"elite": {"tierFrom": 1}}}
+        hand = json.dumps({"classifier": dict(THRESHOLDS, variants=rules), "races": {}, "functions": {"shieldbearer": {"variants": {"elite": {}}}},
+                           "overrides": {"a_snaga": {"function": "shieldbearer", "weight": "heavy"}}})
+        md, modules = self._tree(npc("a_snaga", [{}]), hand)
+        _, text = self._run(md, modules)
+        self.assertRegex(text, r"(?m)^  heavy shieldbearer +1$")
+        self.assertRegex(text, r"(?m)^  shieldbearer\.elite +1$")
 
     def test_apply_with_a_problem_writes_nothing(self):
         md, modules = self._tree(npc("a_snaga", [{"Item0": "blade_no_file_defines"}]))
@@ -446,7 +423,7 @@ class TroopRolesTests(unittest.TestCase):
         natural = {"bowman": "Ranged", "crossbowman": "Ranged", "melee_cavalry": "Cavalry",
                    "shock_cavalry": "Cavalry", "horse_archer": "HorseArcher", "machinery": "Cavalry", "charioteer": "Cavalry",
                    "hybrid_archer": "Ranged", "longbowman": "Ranged",
-                   "outrider": "Cavalry", "cataphract": "Cavalry", "mounted_skirmisher": "Cavalry"}
+                   "outrider": "Cavalry", "mounted_skirmisher": "Cavalry"}
         fold = {"Skirmisher": "Ranged", "HeavyInfantry": "Infantry", "LightCavalry": "Cavalry", "HeavyCavalry": "Cavalry"}
         generated = json.loads((tr.MODULEDATA_DIR / tr.ROLES_DIR / tr.GENERATED_FILE).read_text(encoding="utf-8"))["troops"]
         self.assertGreater(len(generated), 1000)
@@ -808,10 +785,11 @@ class TroopRolesTests(unittest.TestCase):
         self.assertIn("classifier.raceRoles.cave_troll", problems[0])
 
     def test_sun_and_shadow_in_the_repo_exempts_the_uruk_breeds(self):
-        # The Uruks of Mordor, Isengard and Dol Guldur and the berserkers do not fear the sun (#1652).
+        # The Uruks of Mordor, Isengard and Dol Guldur and the berserkers do not fear the sun (#1652). A race
+        # row may say something else of them (demoralize, #1690), so the rule is that none has a condition.
         races = tr.load_hand_file()["races"]
         for exempt in ("uruk", "uruk_hai", "dg_uruk", "berserker"):
-            self.assertNotIn(exempt, races)
+            self.assertNotIn("conditional", races.get(exempt, {}))
         for race in ("orc", "goblin", "pale_uruk", "cave_troll", "hill_troll"):
             lights = sorted(row["when"]["light"] for row in races[race]["conditional"])
             self.assertEqual(lights, ["day", "night"], race)
@@ -921,14 +899,14 @@ class SpecialtyCheckTests(unittest.TestCase):
         self.assertIn("weights", both_weight[0])
 
     def test_a_specialty_that_reaches_no_troop_of_the_culture_or_its_pair_is_a_problem(self):
-        problems = self.problems({"c": {"specialties": {"guard": "rare", "colossal": "rare"}},
-                                  "c_raiders": {"specialties": {"guard": "rare", "colossal": "rare"}}},
+        problems = self.problems({"c": {"specialties": {"shieldbearer": "rare", "colossal": "rare"}},
+                                  "c_raiders": {"specialties": {"shieldbearer": "rare", "colossal": "rare"}}},
                                  parents={"c_raiders": "c"})
         self.assertEqual(sorted(problems), [
             "cultures.c.specialties.colossal: no troop of c or c_raiders has this role",
-            "cultures.c.specialties.guard: no troop of c or c_raiders has this role",
+            "cultures.c.specialties.shieldbearer: no troop of c or c_raiders has this role",
             "cultures.c_raiders.specialties.colossal: no troop of c or c_raiders has this role",
-            "cultures.c_raiders.specialties.guard: no troop of c or c_raiders has this role"])
+            "cultures.c_raiders.specialties.shieldbearer: no troop of c or c_raiders has this role"])
 
     def test_a_troop_of_the_bandit_pair_counts_for_its_parent_and_the_other_way(self):
         both = {"specialties": {"bowman": "rare", "line": "rare"}}
@@ -954,7 +932,7 @@ class SpecialtyCheckTests(unittest.TestCase):
                          "the game skips a note key, so the two members are the same")
 
     def test_with_no_roles_to_count_only_the_reach_check_is_left_out(self):
-        problems = tr.specialty_problems(specialty_hand({"c": {"specialties": {"guard": "rare", "juggler": "rare"}}}),
+        problems = tr.specialty_problems(specialty_hand({"c": {"specialties": {"shieldbearer": "rare", "juggler": "rare"}}}),
                                          None, LINE_CULTURES, {})
         self.assertEqual(len(problems), 1, problems)
         self.assertIn("juggler", problems[0])
@@ -1050,9 +1028,9 @@ class SpecialtyCheckTests(unittest.TestCase):
                 code = tr.main(["--check", "--moduledata", str(md), "--game-modules", no_install])
             return code, out.getvalue()
 
-        code, text = run({"c": {"specialties": {"guard": "rare"}}})
+        code, text = run({"c": {"specialties": {"shieldbearer": "rare"}}})
         self.assertEqual(code, 1, text)
-        self.assertIn("PROBLEM cultures.c.specialties.guard", text)
+        self.assertIn("PROBLEM cultures.c.specialties.shieldbearer", text)
         code, text = run({"c": {"specialties": {"line": "rare", "heavy": "legendary"}}})
         self.assertEqual(code, 2, text)
         self.assertNotIn("PROBLEM", text)
@@ -1245,10 +1223,12 @@ class AssassinCheckTests(unittest.TestCase):
 
 
 class FunctionAndTierNameTests(unittest.TestCase):
-    def test_the_nine_new_functions_follow_the_fourteen_old_ones_and_charioteer_comes_last(self):
-        self.assertEqual(len(tr.FUNCTIONS), 24)
-        self.assertEqual(tr.FUNCTIONS[14:], ("beast_rider", "outrider", "cataphract", "mounted_skirmisher", "pike",
+    def test_the_eight_new_functions_follow_the_thirteen_old_ones_and_charioteer_comes_last(self):
+        self.assertEqual(len(tr.FUNCTIONS), 22)
+        self.assertEqual(tr.FUNCTIONS[13:], ("beast_rider", "outrider", "mounted_skirmisher", "pike",
                                              "shieldbearer", "dual_wielder", "hybrid_archer", "longbowman", "charioteer"))
+        self.assertNotIn("guard", tr.FUNCTIONS)
+        self.assertNotIn("cataphract", tr.FUNCTIONS)
 
     def test_the_tiers_are_uncommon_rare_and_legendary_and_specialist_is_gone(self):
         self.assertEqual(tr.TIER_NAMES, ("uncommon", "rare", "legendary"))
@@ -1258,13 +1238,13 @@ class FunctionAndTierNameTests(unittest.TestCase):
         self.assertIn("specialtyTiers.specialist", problems[0])
 
 
-HAND_ASSIGNED = ("pike", "shieldbearer", "dual_wielder", "hybrid_archer", "longbowman", "outrider", "cataphract",
+HAND_ASSIGNED = ("pike", "shieldbearer", "dual_wielder", "hybrid_archer", "longbowman", "outrider",
                  "mounted_skirmisher")
 
 
 class OverrideSanityTests(unittest.TestCase):
-    """The sanity rule of each of the eight roles the maintainer assigns by hand (#1671 step S2): an override that
-    names one is a problem unless the kit fits, as the guard rule does for a guard."""
+    """The sanity rule of each of the seven roles the maintainer assigns by hand (#1671 step S2): an override that
+    names one is a problem unless the kit fits."""
 
     def setUp(self):
         self._dir = tempfile.TemporaryDirectory()
@@ -1301,7 +1281,6 @@ class OverrideSanityTests(unittest.TestCase):
         self.assert_fits("hybrid_archer", [{"Item0": "bow", "Item1": "arrows"}, {"Item0": "xbow", "Item1": "bolts"}])
         self.assert_fits("longbowman", self.BOW2)
         self.assert_fits("outrider", self.RIDE, "Cavalry")
-        self.assert_fits("cataphract", self.RIDE, "Cavalry")
         self.assert_fits("mounted_skirmisher", [{"Item0": "javelin", "Horse": "steed"}], "Cavalry")
 
     def test_a_pike_needs_a_polearm_in_every_battle_set_and_no_horse(self):
@@ -1325,9 +1304,8 @@ class OverrideSanityTests(unittest.TestCase):
         self.assert_one_problem("longbowman", [{"Item0": "bow", "Item1": "arrows"}, {"Item0": "xbow", "Item1": "bolts"}], text="bow")
         self.assert_one_problem("longbowman", [{"Item0": "bow", "Item1": "arrows", "Horse": "steed"}], text="rides")
 
-    def test_an_outrider_a_cataphract_and_a_mounted_skirmisher_need_a_rider(self):
-        for function, rows in (("outrider", [{"Item0": "sword"}]), ("cataphract", [{"Item0": "sword"}]),
-                               ("mounted_skirmisher", [{"Item0": "javelin"}])):
+    def test_an_outrider_and_a_mounted_skirmisher_need_a_rider(self):
+        for function, rows in (("outrider", [{"Item0": "sword"}]), ("mounted_skirmisher", [{"Item0": "javelin"}])):
             with self.subTest(function=function):
                 self.assert_one_problem(function, rows, text="on foot")
 
@@ -1340,13 +1318,13 @@ class OverrideSanityTests(unittest.TestCase):
         three = two + [{"Item0": "sword", "Horse": "steed"}]
         self.assert_one_problem("mounted_skirmisher", three, "Cavalry", text="throwing")
 
-    def test_a_troop_with_a_role_from_its_mount_or_its_race_takes_none_of_the_eight(self):
+    def test_a_troop_with_a_role_from_its_mount_or_its_race_takes_none_of_the_seven(self):
         for function in HAND_ASSIGNED:
             for given in ({"weight": "heavy", "function": "beast_rider"}, {"function": "beast_rider"}):
                 with self.subTest(function=function, given=given):
                     self.assert_one_problem(function, self.RIDE, "Cavalry", fixed={"t_x": given}, text="mount or its race")
 
-    def test_a_fixed_character_outside_the_troop_files_takes_none_of_the_eight_either(self):
+    def test_a_fixed_character_outside_the_troop_files_takes_none_of_the_seven_either(self):
         md = write_troops(self.tmp, npc("a_snaga", [{"Item0": "maul"}]))
         for function in HAND_ASSIGNED:
             with self.subTest(function=function):
@@ -1414,15 +1392,14 @@ class OverrideSanityTests(unittest.TestCase):
         self.assert_one_problem("pike", [{"Item0": "sword", "Item1": "spear"}], text="main")
         self.assert_fits("pike", [{"Item0": "spear", "Item1": "sword"}])
 
-    def test_the_five_non_shooting_hand_roles_refuse_a_kit_with_a_launcher_in_every_battle_set(self):
+    def test_the_four_non_shooting_hand_roles_refuse_a_kit_with_a_launcher_in_every_battle_set(self):
         bow_and = {"pike": [{"Item0": "spear", "Item1": "bow", "Item2": "arrows"}],
                    "shieldbearer": [{"Item0": "sword", "Item1": "shield", "Item2": "bow", "Item3": "arrows"}],
                    "dual_wielder": [{"Item0": "sword", "Item1": "axe", "Item2": "bow", "Item3": "arrows"}],
-                   "outrider": [{"Item0": "sword", "Item1": "bow", "Item2": "arrows", "Horse": "steed"}],
-                   "cataphract": [{"Item0": "sword", "Item1": "xbow", "Item2": "bolts", "Horse": "steed"}]}
+                   "outrider": [{"Item0": "sword", "Item1": "bow", "Item2": "arrows", "Horse": "steed"}]}
         for function, rows in bow_and.items():
             with self.subTest(function=function):
-                self.assert_one_problem(function, rows, "Cavalry" if function in ("outrider", "cataphract") else "Infantry",
+                self.assert_one_problem(function, rows, "Cavalry" if function == "outrider" else "Infantry",
                                         text="launcher")
 
     def test_the_non_shooting_roles_still_take_a_kit_with_a_spare_launcher_in_only_some_sets(self):
@@ -1499,8 +1476,8 @@ class ConditionalFilterCheckTests(unittest.TestCase):
         self.assertEqual(self.problems(filter_hand("d", ["bowman"])), [])
 
     def test_a_filter_that_names_no_source_of_the_function_is_no_problem(self):
-        self.assertEqual(self.problems(filter_hand("d", ["guard", "berserker"])), [],
-                         "a shieldbearer comes from line or spear: a row for guards does not have to name it")
+        self.assertEqual(self.problems(filter_hand("d", ["shock", "berserker"])), [],
+                         "a shieldbearer comes from line or spear: a row for shock troops does not have to name it")
 
     def test_a_row_with_no_filter_reaches_every_troop_and_is_no_problem(self):
         hand = {"cultures": {"c": {"conditional": [{"when": {"ground": "forest"}, "traits": {"might": {"meleePercent": 8}}}]}}}
@@ -1646,6 +1623,176 @@ class ParseOnceTests(unittest.TestCase):
         md = write_troops(self.tmp, "<NPCCharacter")
         with self.assertRaises(ET.ParseError):
             list(tr.troop_elements(md))
+
+
+class VariantTests(unittest.TestCase):
+    """The variants of a function (#1691): classifier.variants gives a troop the names, the generated row carries them, variant_problems checks the two blocks."""
+
+    RULES = {"shieldbearer": {"elite": {"tierFrom": 7}, "spear": {"mainWeapon": "Polearm"}}, "shock_cavalry": {"heavy": {"weight": "heavy"}}}
+    SHIELD = [{"Item0": "sword", "Item1": "shield"}]
+    SHIELD_AND_SIDE_SPEAR = [{"Item0": "sword", "Item1": "shield", "Item2": "spear"}]
+    SPEAR_AND_SHIELD = [{"Item0": "spear", "Item1": "shield"}]
+    LANCER = [{"Item0": "spear", "Horse": "steed", "Head": "helm", "Body": "plate"}]
+    RAGS_RIDER = [{"Item0": "spear", "Horse": "steed", "Body": "rags"}]
+
+    def setUp(self):
+        self._dir = tempfile.TemporaryDirectory()
+        self.addCleanup(self._dir.cleanup)
+        self.tmp = Path(self._dir.name)
+
+    def row(self, function, rows, level=21, group="Infantry", override=None, rules=None):
+        body = npc("t_x", rows, group).replace('level="21"', f'level="{level}"')
+        md = write_troops(self.tmp, body)
+        thresholds = dict(THRESHOLDS, variants=self.RULES if rules is None else rules)
+        found, problems = tr.build_roles(md, CLASSES, ARMOUR, thresholds, {"t_x": dict({"function": function}, **(override or {}))})
+        return found["t_x"], problems
+
+    def test_the_spear_variant_follows_the_main_weapon_and_not_a_side_polearm(self):
+        self.assertEqual(self.row("shieldbearer", self.SPEAR_AND_SHIELD)[0].get("variants"), ["spear"])
+        self.assertNotIn("variants", self.row("shieldbearer", self.SHIELD_AND_SIDE_SPEAR)[0])
+
+    def test_the_elite_variant_starts_at_engine_tier_seven(self):
+        self.assertNotIn("variants", self.row("shieldbearer", self.SHIELD, level=31)[0], "level 31 is tier 6")
+        self.assertEqual(self.row("shieldbearer", self.SHIELD, level=36)[0]["variants"], ["elite"], "level 36 is tier 7")
+
+    def test_check_generated_names_a_missing_a_stray_and_a_reordered_variant(self):
+        out = self.tmp / "gen.json"
+        want = {"a": {"weight": "heavy", "function": "shieldbearer", "variants": ["elite", "spear"]}}
+        for have in (["elite"], ["elite", "spear", "x"], ["spear", "elite"], None):
+            with self.subTest(variants=have):
+                tr.write_generated(out, {"a": {"weight": "heavy", "function": "shieldbearer", **({"variants": have} if have else {})}})
+                stale = tr.check_generated(out, want)
+                self.assertEqual(len(stale), 1, stale)
+                self.assertTrue(stale[0].startswith("a:"), stale)
+        tr.write_generated(out, want)
+        self.assertEqual(tr.check_generated(out, want), [])
+
+    def test_two_variants_are_listed_by_name(self):
+        self.assertEqual(self.row("shieldbearer", self.SPEAR_AND_SHIELD, level=36)[0]["variants"], ["elite", "spear"])
+
+    def test_the_heavy_variant_follows_the_final_weight_so_an_override_counts(self):
+        self.assertEqual(self.row("shock_cavalry", self.LANCER, group="Cavalry")[0]["variants"], ["heavy"])
+        light = self.row("shock_cavalry", self.RAGS_RIDER, group="Cavalry")[0]
+        self.assertNotEqual(light["weight"], "heavy")
+        self.assertNotIn("variants", light)
+        forced = self.row("shock_cavalry", self.RAGS_RIDER, group="Cavalry", override={"weight": "heavy"})[0]
+        self.assertEqual(forced["variants"], ["heavy"])
+
+    def test_a_troop_no_rule_reaches_has_exactly_the_two_members(self):
+        found, problems = self.row("shieldbearer", self.SHIELD)
+        self.assertEqual(found, {"weight": "light", "function": "shieldbearer"})
+        self.assertEqual(problems, [])
+
+    def test_a_character_with_a_weighted_fixed_role_takes_no_variant(self):
+        md = write_troops(self.tmp, npc("t_x", self.LANCER, "Cavalry"))
+        fixed = {"t_x": {"weight": "heavy", "function": "shock_cavalry"}}
+        found, _ = tr.build_roles(md, CLASSES, ARMOUR, dict(THRESHOLDS, variants=self.RULES), {}, (), fixed)
+        self.assertEqual(found["t_x"], {"weight": "heavy", "function": "shock_cavalry"})
+
+    def test_a_weaponless_character_of_a_function_with_no_rules_raises_nothing(self):
+        found, problems = self.row("line", [{"Head": "helm"}], override={"weight": "medium"})
+        self.assertEqual(found, {"weight": "medium", "function": "line"})
+        self.assertEqual(problems, [])
+
+    def test_no_variants_block_means_no_variants(self):
+        md = write_troops(self.tmp, npc("t_x", self.SPEAR_AND_SHIELD))
+        found, _ = tr.build_roles(md, CLASSES, ARMOUR, THRESHOLDS, {"t_x": {"function": "shieldbearer"}})
+        self.assertNotIn("variants", found["t_x"])
+
+    def test_the_shipped_generated_file_has_the_variant_counts_of_the_design(self):
+        generated = json.loads((tr.MODULEDATA_DIR / tr.ROLES_DIR / tr.GENERATED_FILE).read_text(encoding="utf-8"))["troops"]
+        counts = {}
+        for row in generated.values():
+            for name in row.get("variants", []):
+                counts[(row["function"], name)] = counts.get((row["function"], name), 0) + 1
+        self.assertEqual(counts, {("shieldbearer", "elite"): 41, ("shieldbearer", "spear"): 13, ("shock_cavalry", "heavy"): 31})
+        self.assertEqual(tr.variant_problems(tr.load_hand_file(), generated), [])
+
+    def test_variants_of_skips_notes_and_ignores_a_rule_that_is_no_table(self):
+        rules = {"shieldbearer": {"_note": {"tierFrom": 1}, "a": "x", "b": {"tierFrom": "three"}, "c": {"tierFrom": 3}}}
+        self.assertEqual(tr.variants_of(rules, "shieldbearer", "heavy", "OneHanded", 4), ["c"])
+        self.assertEqual(tr.variants_of(rules, "line", "heavy", "OneHanded", 4), [])
+        self.assertEqual(tr.variants_of(None, "line", "heavy", "OneHanded", 4), [])
+
+
+def variant_hand(rules=None, tables=None):
+    rules = json.loads(json.dumps(VariantTests.RULES if rules is None else rules))
+    return {"classifier": {"variants": rules},
+            "functions": {"shieldbearer": {"variants": {"elite": {}, "spear": {}}} if tables is None else tables.get("shieldbearer", {}),
+                          "shock_cavalry": {"variants": {"heavy": {}}}}}
+
+
+class VariantProblemTests(unittest.TestCase):
+    ROLES = {"a": {"weight": "heavy", "function": "shieldbearer", "variants": ["elite"]},
+             "b": {"weight": "heavy", "function": "shieldbearer", "variants": ["spear"]},
+             "c": {"weight": "heavy", "function": "shock_cavalry", "variants": ["heavy"]}}
+
+    def one(self, hand, roles=None, text="", count=1):
+        problems = tr.variant_problems(hand, self.ROLES if roles is None else roles)
+        self.assertEqual(len(problems), count, problems)
+        self.assertIn(text, problems[0])
+
+    def test_consistent_blocks_give_no_problem(self):
+        self.assertEqual(tr.variant_problems(variant_hand(), self.ROLES), [])
+        self.assertEqual(tr.variant_problems({"classifier": {}, "functions": {}}, {}), [])
+
+    def test_a_rule_with_no_table_and_a_table_with_no_rule_are_each_a_problem(self):
+        rules = {"shieldbearer": {"elite": {"tierFrom": 7}, "spear": {"mainWeapon": "Polearm"}, "extra": {"tierFrom": 2}},
+                 "shock_cavalry": {"heavy": {"weight": "heavy"}}}
+        self.one(variant_hand(rules), text="classifier.variants.shieldbearer.extra: functions.shieldbearer.variants has no such variant", count=2)
+        tables = {"shieldbearer": {"variants": {"elite": {}, "spear": {}, "extra": {}}}}
+        self.one(variant_hand(tables=tables), text="functions.shieldbearer.variants.extra: classifier.variants has no rule for it")
+
+    def test_a_function_that_is_not_a_function_is_a_problem(self):
+        hand = variant_hand()
+        hand["classifier"]["variants"]["no_such"] = {"x": {"tierFrom": 2}}
+        hand["functions"]["no_such"] = {"variants": {"x": {}}}
+        self.one(hand, text="no_such is not one of", count=2)
+
+    def test_each_rule_member_has_a_legal_value(self):
+        for rule, text in (({}, "needs at least one of"), ("x", "needs at least one of"), ({"tierFrom": 0}, "tierFrom"), ({"tierFrom": 11}, "tierFrom"),
+                           ({"tierFrom": 7.5}, "tierFrom"), ({"tierFrom": True}, "tierFrom"), ({"mainWeapon": "Sword"}, "mainWeapon"),
+                           ({"weight": "huge"}, "weight"), ({"colour": "red"}, "not a rule member")):
+            rules = {"shieldbearer": {"elite": rule, "spear": {"mainWeapon": "Polearm"}}, "shock_cavalry": {"heavy": {"weight": "heavy"}}}
+            self.one(variant_hand(rules), text=text)
+
+    def test_a_variant_no_troop_gets_is_a_problem(self):
+        roles = {k: v for k, v in self.ROLES.items() if k != "c"}
+        self.one(variant_hand(), roles=roles, text="classifier.variants.shock_cavalry.heavy: no troop gets this variant")
+
+    def test_a_role_naming_a_variant_its_function_lacks_is_a_problem(self):
+        roles = dict(self.ROLES, d={"weight": "heavy", "function": "shieldbearer", "variants": ["gone"]})
+        self.one(variant_hand(), roles=roles, text="d: variant gone is not one of the variants of shieldbearer")
+
+    def test_a_function_whose_rules_are_no_table_is_a_problem(self):
+        hand = variant_hand()
+        hand["classifier"]["variants"]["line"] = []
+        self.one(hand, text="classifier.variants.line: needs a table of variant rules")
+
+    def test_a_generated_row_whose_variants_are_no_list_of_single_names_is_a_problem(self):
+        for bad in (7, "elite", {"elite": 1}, ["elite", "elite"], ["elite", 7]):
+            with self.subTest(variants=bad):
+                roles = dict(self.ROLES, d={"weight": "heavy", "function": "shieldbearer", "variants": bad})
+                self.one(variant_hand(), roles=roles, text="d: variants needs a list of names, each once")
+
+    def test_a_variant_row_that_the_game_would_skip_is_a_problem(self):
+        for bad in (None, 5, "x", {"conditional": []}, {"_note": "x"}):
+            with self.subTest(row=bad):
+                tables = {"shieldbearer": {"variants": {"elite": bad, "spear": {}}}}
+                self.one(variant_hand(tables=tables), text="functions.shieldbearer.variants.elite: needs a trait row")
+
+    def test_no_roles_leaves_out_the_two_counting_checks(self):
+        self.assertEqual(tr.variant_problems(variant_hand(), None), [])
+
+    def test_notes_are_not_variants(self):
+        hand = variant_hand()
+        hand["classifier"]["variants"]["_note"] = "text"
+        hand["classifier"]["variants"]["shieldbearer"]["_why"] = "text"
+        hand["functions"]["shieldbearer"]["variants"]["_why"] = {}
+        self.assertEqual(tr.variant_problems(hand, self.ROLES), [])
+
+    def test_a_variants_block_that_is_no_table_is_one_problem(self):
+        self.one({"classifier": {"variants": []}, "functions": {}}, roles={}, text="classifier.variants")
 
 
 if __name__ == "__main__":

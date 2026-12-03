@@ -1,4 +1,5 @@
 using TAOM.Adapters;
+using TAOM.Features.CoopInterop;
 using TAOM.Features.Enlistment.Content;
 using TAOM.Features.Enlistment.Content.Domain;
 using TAOM.Features.Enlistment.Domain;
@@ -19,6 +20,7 @@ public class DutyOrchestrationService : IDutyOrchestrationService
     private readonly IDutySelector _selector;
     private readonly IFieldDutyRuntime _runtime;
     private readonly IInteractiveDutyPresenter _presenter;
+    private readonly IDedicatedServerProvider _dedicated;
 
     public DutyOrchestrationService(
         IEnlistmentStore store,
@@ -29,7 +31,8 @@ public class DutyOrchestrationService : IDutyOrchestrationService
         IDutyRotationPolicy rotation,
         IDutySelector selector,
         IFieldDutyRuntime runtime,
-        IInteractiveDutyPresenter presenter)
+        IInteractiveDutyPresenter presenter,
+        IDedicatedServerProvider dedicated)
     {
         _store = store;
         _contentStore = contentStore;
@@ -40,6 +43,7 @@ public class DutyOrchestrationService : IDutyOrchestrationService
         _selector = selector;
         _runtime = runtime;
         _presenter = presenter;
+        _dedicated = dedicated;
     }
 
     public void HourlyTick(double nowDays)
@@ -63,7 +67,7 @@ public class DutyOrchestrationService : IDutyOrchestrationService
         // EnlistedPlayerCaptive and CommanderUnavailable — a prisoner would be offered camp work,
         // and a player whose commander has just been captured would be offered work by a company
         // that no longer has anyone to assign it. Only an attached soldier can be given orders.
-        if (!IsAvailableForOrders())
+        if (_dedicated.IsDedicatedServer || !IsAvailableForOrders())
             return;
 
         var record = _contentStore.Record;

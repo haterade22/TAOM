@@ -6078,4 +6078,36 @@ Report `docs/reviews/deep-review-047-fold-safe-twins-2026-11-13.md`; RCA `docs/r
 - **Second wave:** simpler code with equal behaviour, then one convergence pass on the applied fixes.
 - **RCA:** [rca-siege-ai-2026-12-02.md](rca-siege-ai-2026-12-02.md), with the findings table.
 - **In-game owed:** #1688 and #1689 (`tools/ingame_checks/1688.toml`).
-||||||| e0aa28cf8
+
+## Review (number assigned at merge): fixes from the first Helm's Deep game run (#1687, #1402), tier-1 deep review (Lens 2, 5 and 7 in one agent, Tooling), Gemini in two blind runs (2026-12-02)
+
+- **Scope:** the `fix/helms-siege-run-findings` tree on base `c50ef5ca3`: `Upgradable` in `LongDefeatBattlefieldAdapter.Upgrades.cs`, `tools/audit_siege_tower_ramps.py`, the NMG8 and prefab forms in `tools/scene_bin.py`, and the live edit of path `l1_left` at Helm's Deep.
+- **Lenses:** lens 2 found that the upgrade rule asked the navmesh where a spawn asks the physics floor (MEDIUM), and that a level tower stands 1 m closer to the wall. Tooling and lens 2 both found the wrong ramp edge of the 5 m tower (Tooling HIGH, lens 2 MEDIUM; MEDIUM here: an audit that changes no scene). Tooling broke 30 values of the audit one at a time, and 15 survived the first tests.
+- **Gemini:** `gemini-run-findings-2026-12-02-1.md` and `-2.md`, 27 findings, MEDIUM and LOW, none on the game code beyond test wording. Fixed, except nested spawners, wheels under a moved parent and letter case in names: no scene or prefab has them.
+- **RCA:** [rca-siege-gate-squad-2026-12-02.md](rca-siege-gate-squad-2026-12-02.md), section "After the first game run".
+
+## Review (number assigned at merge): role effects, slices 1 to 5, the role merges and the large trial battle (#1690, #1691), tier-1 deep reviews, Gemini in blind runs before each (2026-12-02)
+
+- **Scope:** `Main/Features/TroopRoles/` (the stack table, the store and its runner, the career share, the slow on mounts), `troop_roles.json`, the career screen's panel, `tools/troop_duel.py`, the trial step `roles_full`, `1690.toml`. Each slice was reviewed before its own commit, from `34afdd8d6` to `96e6657eb`.
+- **Outside:** Gemini read each slice blind before its commit, in two runs; the shield wall and the trial step in one run each.
+- **Lenses:** 5, 2, 7 and Tooling, as each slice had files for them; a second wave after the HIGH of slice 2.
+- **HIGH, confirmed and fixed:** slice 2, a Python test that read the edited role table was red; the trial step, its documented control was none.
+- **RCA:** [slice 1](rca-role-effects-2026-12-02.md), [slice 2](rca-role-effects-morale-2026-12-02.md), [the control](rca-role-effects-control-2026-12-02.md).
+- **In-game:** ten battles of 1,851 soldiers, green (`docs/features/role-effects.md`, "Performance"). Owed: #1690, label `triage-needs-ingame` (`tools/ingame_checks/1690.toml`).
+
+## Review (number assigned at merge): target ladder (#1688 part 2), tier-1 deep review in two waves, Gemini in two blind runs, one cross-examination (2026-12-02)
+
+- **Scope:** the uncommitted `feat/target-ladder` tree on base `a694be4c8` in `E:/repos/taom-target-ladder`: `Main/Features/ArmyTargeting/Ladder/`, `SiegeSituation`, `MapReachAdapter`, `fort_values.json`, the `Ladder` object of `army_targeting.json`, `tools/generate_fort_values.py`, `tools/sim/siege_ai/` and their tests.
+- **Lenses:** 5, 2, 7 and Tooling, then 1, 3, 4 and 6 after a confirmed HIGH: the gate on `fort_values.json` triggered on files of the checkout and read them from the installed module. One source for them now, with tests that change them.
+- **Gemini:** `gemini-prereview-target-ladder-2026-12-02-1.md` and `-2.md` (10 findings each, mostly the same), then a refute pass by a `deep-reviewer`. The second provider's look at the HIGH is the blind one: both runs found it and rated it MEDIUM.
+- **Second wave:** simpler code with equal behaviour, then one convergence pass.
+- **RCA:** [rca-target-ladder-2026-12-02.md](rca-target-ladder-2026-12-02.md), with the findings table.
+- **In-game owed:** #1688 (`tools/ingame_checks/1688.toml`).
+
+## Review (number assigned at merge): siege lines of the war ledger, siege clock simulator, village type pins (#1688 parts 4 and 5), tier-1 deep review in two waves, Gemini in two blind runs, one cross-examination (2026-12-02)
+
+- **Scope:** the `feat/siege-parts` tree in `E:/repos/taom-siege-parts`: `Main/Features/WarChronicle/Ledger/Siege*`, `WarChronicleSiegeBehavior`, `FiefSiegeCaptureRules`, `tools/analyze_war_ledger.py`, `tools/sim/siege_ai/siege_clock.py`, `tools/settlement_assignments.json` with its writer and its gate, and the live `TAOM_Map` `settlements.xml` (three village types).
+- **Lenses:** 5, 2, 7 and Tooling, then 1, 3, 4 and 6 after two confirmed HIGH findings: the ledger took the winner and the capture of a siege battle from a type that the engine rewrites while the battle runs. One rule, on the battle's component, now serves the ledger and the fief record. The second wave found the missing co-op row (HIGH, a red gate) and a length figure that could not be compared with its target.
+- **Gemini:** `gemini-prereview-siege-parts-2026-12-02-1.md` and `-2.md`, then `gemini-crossexam-siege-ledger-2026-12-02.md` (4 of 4 confirmed, rated MEDIUM). One finding refuted (`kind=na` on a battle line).
+- **RCA:** [rca-siege-ledger-2026-12-02.md](rca-siege-ledger-2026-12-02.md), with the findings table. Follow-up: #1701.
+- **In-game owed:** #1688 (`tools/ingame_checks/1688.toml`).

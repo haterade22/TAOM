@@ -457,7 +457,7 @@ public class TaomSettings : AttributeGlobalSettings<TaomSettings>
 
     [SettingPropertyGroup("{=taom_mcm_group_battle_balance}Battle Balance/{=taom_mcm_group_troop_roles}Troop Roles")]
     [SettingPropertyBool("{=taom_troop_roles_mcm_enabled}Enable Troop Roles", Order = 0, RequireRestart = false,
-        HintText = "{=taom_troop_roles_mcm_enabled_hint}Every troop fights by its role: a weight (light, medium or heavy) and a function (melee infantry, shock, spear, pike, shieldbearer, dual wielder, skirmisher, berserker, guard, archer, longbowman, hybrid archer, crossbowman and the mounted kinds). A role gives its soldiers traits, such as a charge that hits harder at speed, extra damage against riders, a chance to turn aside missiles, or an aura that steadies allies. A soldier's culture and people change them too. The roles and numbers live in troop_roles.json. Takes effect from the next battle. Default: on.")]
+        HintText = "{=taom_troop_roles_mcm_enabled_hint}Every troop fights by its role: a weight (light, medium or heavy) and a function (melee infantry, shock, spear, pike, shieldbearer, dual wielder, skirmisher, berserker, archer, marksman, hybrid archer, crossbowman and the mounted kinds). A role gives its soldiers traits, such as a charge that hits harder at speed, extra damage against riders, a chance to turn aside missiles, or an aura that steadies allies. A soldier's culture and people change them too. The roles and numbers live in troop_roles.json. Takes effect from the next battle. Default: on.")]
     public bool EnableTroopRoles { get; set; } = true;
 
     [SettingPropertyGroup("{=taom_mcm_group_battle_balance}Battle Balance/{=taom_mcm_group_troop_roles}Troop Roles")]
@@ -469,6 +469,11 @@ public class TaomSettings : AttributeGlobalSettings<TaomSettings>
     [SettingPropertyBool("{=taom_troop_roles_mcm_ai_spear_brace}AI Spearmen Stand Against A Charge", Order = 2, RequireRestart = false,
         HintText = "{=taom_troop_roles_mcm_ai_spear_brace_hint}A formation that the AI commands and that has enough spearmen stops, forms a square and holds its ground while enemy cavalry rides at it. Spearmen who stand still do more damage to a charging rider and can make his mount rear. Formations under your own orders are never changed. Takes effect in the next battle.")]
     public bool EnableAiSpearBrace { get; set; } = true;
+
+    [SettingPropertyGroup("{=taom_mcm_group_battle_balance}Battle Balance/{=taom_mcm_group_troop_roles}Troop Roles")]
+    [SettingPropertyBool("{=taom_troop_roles_mcm_effects}Enable Role Effects", Order = 3, RequireRestart = false,
+        HintText = "{=taom_troop_roles_mcm_effects_hint}Some troops leave an effect on the men they hit. Berserkers make them bleed, spearmen and pikemen a little, and shock infantry dent their armour for every attacker. Archers and crossbowmen drain the morale of the men they shoot, and orcs, goblins and Uruks do so with their melee blows. Spearmen, pikemen and skirmishers slow the mount of a rider they hit. Each hit adds to the effect up to a limit, and it ends a few seconds after the last hit. A shock infantryman with a mace can also knock a man down. Your career adds an effect to your own hits and a smaller one to those of your party's soldiers. You never bleed, your armour is never dented and your mount is never slowed. Takes effect in the next battle.")]
+    public bool EnableRoleEffects { get; set; } = true;
 
     // --- Battle Balance / Troop Power ---
 
@@ -585,7 +590,7 @@ public class TaomSettings : AttributeGlobalSettings<TaomSettings>
 
     [SettingPropertyGroup("{=taom_mcm_group_ai_strategic_intelligence}AI Strategic Intelligence")]
     [SettingPropertyFloatingInteger("{=taom_mcm_ArmyDefenderPriority}Home Defence Priority", 1.0f, 5.0f, "#0.0", Order = 7, RequireRestart = false,
-        HintText = "{=taom_mcm_ArmyDefenderPriority_hint}Score multiplier on defending one of your own settlements. Raise it if AI kingdoms keep besieging abroad while their own fiefs fall. 1.0 = vanilla. A castle or town under siege counts at least 3.0.")]
+        HintText = "{=taom_mcm_ArmyDefenderPriority_hint}How strongly AI kingdoms prefer to defend their own settlements over attacks abroad. Raise it if their castles and towns fall while their armies are away. Default 1.6.")]
     public float ArmyDefenderPriority { get; set; } = 1.6f;
 
     [SettingPropertyGroup("{=taom_mcm_group_ai_strategic_intelligence}AI Strategic Intelligence")]

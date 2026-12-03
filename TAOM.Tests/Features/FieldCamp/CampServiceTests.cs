@@ -75,9 +75,10 @@ public class CampServiceTests
             ICampVisualService visuals,
             ISupplyOrderService supplyOrders,
             IEnlistmentStateQuery enlistment,
+            TAOM.Features.CoopInterop.IDedicatedServerProvider dedicated,
             IEnumerable<Lazy<ICampOverlayContributor>> overlayContributors,
             IModLogger logger)
-            : base(settings, terrain, ambush, visuals, supplyOrders, enlistment, overlayContributors, logger)
+            : base(settings, terrain, ambush, visuals, supplyOrders, enlistment, dedicated, overlayContributors, logger)
         {
         }
 
@@ -170,6 +171,7 @@ public class CampServiceTests
     private ICampOverlayContributor _contributor;
     private IModLogger _logger;
     private TestableCampService _sut;
+    private readonly TAOM.Features.CoopInterop.IDedicatedServerProvider _dedicated = Substitute.For<TAOM.Features.CoopInterop.IDedicatedServerProvider>();
 
     [TestInitialize]
     public void Setup()
@@ -204,7 +206,7 @@ public class CampServiceTests
         _logger = Substitute.For<IModLogger>();
 
         _sut = new TestableCampService(
-            _settings, _terrain, _ambushMath, _visuals, _supply, _enlistment,
+            _settings, _terrain, _ambushMath, _visuals, _supply, _enlistment, _dedicated,
             new[] { new Lazy<ICampOverlayContributor>(() => _contributor) }, _logger);
     }
 
@@ -303,7 +305,7 @@ public class CampServiceTests
         // Contributors arrive as Lazy<T> (the DryIoc cycle fix); a factory that blows up on
         // first materialization is the same hazard as a throwing contributor body.
         var sut = new TestableCampService(
-            _settings, _terrain, _ambushMath, _visuals, _supply, _enlistment,
+            _settings, _terrain, _ambushMath, _visuals, _supply, _enlistment, _dedicated,
             new[] { new Lazy<ICampOverlayContributor>(() => throw new InvalidOperationException("boom")) },
             _logger);
 
@@ -720,6 +722,25 @@ public class CampServiceTests
 
         Assert.AreEqual(1, _sut.HoldCalls);
         Assert.AreEqual(1, _sut.InquiryCount);
+    }
+
+    [TestMethod]
+    [DataRow(CampType.Field)]
+    [DataRow(CampType.Ambush)]
+    public void FrameTick_OnADedicatedServer_AsksNothingAndKeepsTheCamp(CampType type)
+    {
+        EstablishCamp(type);
+        AddCandidate();
+        _sut.Moving = true;
+        _sut.HoldCalls = 0;
+        _dedicated.IsDedicatedServer.Returns(true);
+
+        _sut.FrameTick();
+
+        Assert.AreEqual(0, _sut.InquiryCount);
+        Assert.AreEqual(0, _sut.AmbushInquiryCount);
+        Assert.AreEqual(0, _sut.HoldCalls);
+        Assert.IsNotNull(_sut.PlayerCamp);
     }
 
     [TestMethod]

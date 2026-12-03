@@ -9,7 +9,7 @@ namespace TAOM.Features.TroopRoles;
 /// <summary>
 /// Troop roles' in-game check lines (#1649, docs/features/ingame-verdicts.md), read by tools/ingame_verdict.py. Each takes
 /// plain numbers, so every pass, fail and skip branch has a unit test. The key is the mission's serial, so each battle writes
-/// its own lines. <see cref="Armed"/> runs at the first tick; <see cref="AtMissionEnd"/> writes the other seventeen once, from
+/// its own lines. <see cref="Armed"/> runs at the first tick; <see cref="AtMissionEnd"/> writes the other twenty-four once, from
 /// counts the hooks kept with one Interlocked add each: nothing here runs on a hot path. An id has hyphens, not underscores,
 /// because the outcome log accepts only <c>[a-z0-9]+(\.[a-z0-9-]+)+</c> and counts anything else as an error that writes nothing.
 /// </summary>
@@ -33,6 +33,13 @@ public static class TroopRoleChecks
     public const string MarksmanId = "taom.troop-roles.marksman";
     public const string ShieldId = "taom.troop-roles.shield";
     public const string RangeId = "taom.troop-roles.range";
+    public const string EffectsId = "taom.troop-roles.effects";
+    public const string BleedId = "taom.troop-roles.bleed";
+    public const string SunderId = "taom.troop-roles.sunder";
+    public const string SlowId = "taom.troop-roles.slow";
+    public const string StunId = "taom.troop-roles.stun";
+    public const string MoraleId = "taom.troop-roles.morale";
+    public const string CareerId = "taom.troop-roles.career";
 
     /// <summary>
     /// At a mission's first tick: whether the roles are live, and why not when they are not. <paramref name="profiles"/> is
@@ -53,7 +60,7 @@ public static class TroopRoleChecks
     }
 
     /// <summary>
-    /// At a mission's end, when the gate was open: the seventeen lines. A mission whose gate stayed shut writes none of them, so a
+    /// At a mission's end, when the gate was open: the twenty-four lines. A mission whose gate stayed shut writes none of them, so a
     /// mission with the switch off writes only the armed skip.
     /// </summary>
     public static void AtMissionEnd(IOutcomeLog log, string key, bool live, TroopRoleSnapshot s, Func<int, string> slotName)
@@ -77,6 +84,13 @@ public static class TroopRoleChecks
         Aura(log, key, s);
         Poison(log, key, s);
         Spear(log, key, s);
+        Effects(log, key, s);
+        Bleed(log, key, s);
+        Sunder(log, key, s);
+        Stun(log, key, s);
+        Morale(log, key, s);
+        Career(log, key, s);
+        Slow(log, key, s);
     }
 
     public static void Damage(IOutcomeLog log, string key, TroopRoleSnapshot s)
@@ -320,6 +334,89 @@ public static class TroopRoleChecks
             log.Pass(SpearId, key, counts);
         else
             log.Skip(SpearId, key, (s.ReachThrusts > 0 || s.ReachAsks > 0 ? "reason=none-fired " : "reason=no-spear-blows ") + counts);
+    }
+
+    /// <summary>
+    /// The role effects as a whole (#1690): the hits the inbox took (a horse, the player or a co-op puppet is refused after that), the hits a full inbox lost and the main-thread time, the numbers the cost bands of
+    /// docs/features/role-effects.md are judged by. A tick that threw fails. A mission with the option off, or a data set without an effect, skips.
+    /// </summary>
+    public static void Effects(IOutcomeLog log, string key, TroopRoleSnapshot s)
+    {
+        if (s.EffectsStoodDown)
+            log.Fail(EffectsId, key, Text("reason=stood-down hits={0}", s.EffectHits));
+        else if (!s.EffectsOn)
+            log.Skip(EffectsId, key, "reason=effects-off");
+        else if (s.EffectHits > 0)
+            log.Pass(EffectsId, key, Text("hits={0} dropped={1} slowest_ms={2:0.000} total_ms={3:0.0}", s.EffectHits, s.EffectsDropped, s.EffectSlowestMs, s.EffectTotalMs));
+        else
+            log.Skip(EffectsId, key, "reason=no-hits");
+    }
+
+    /// <summary>The bleeds (#1690). A bleed that removed no health is named: the man died, or the battle ended, before his first second.</summary>
+    public static void Bleed(IOutcomeLog log, string key, TroopRoleSnapshot s)
+    {
+        if (s.BleedTicks > 0)
+            log.Pass(BleedId, key, Text("victims={0} ticks={1} health={2:0.0} strongest={3:0.0}", s.BleedVictims, s.BleedTicks, s.BleedHealth, s.BleedMax));
+        else
+            log.Skip(BleedId, key, s.BleedVictims > 0 ? Text("reason=none-paid victims={0}", s.BleedVictims) : "reason=none");
+    }
+
+    /// <summary>The dents (#1690): the men dented and the blows that met less armour for it.</summary>
+    public static void Sunder(IOutcomeLog log, string key, TroopRoleSnapshot s)
+    {
+        if (s.Sundered > 0)
+            log.Pass(SunderId, key, Text("victims={0} blows={1} strongest={2:0.0}", s.SunderVictims, s.Sundered, s.SunderMax));
+        else
+            log.Skip(SunderId, key, s.SunderVictims > 0 ? Text("reason=none-used victims={0}", s.SunderVictims) : "reason=none");
+    }
+
+    /// <summary>The stuns (#1690). More won than rolled, or more stunned than won, is a count that cannot be true, so it fails, as the ward line does.</summary>
+    public static void Stun(IOutcomeLog log, string key, TroopRoleSnapshot s)
+    {
+        var detail = Text("rolls={0} won={1} stuns={2}", s.StunRolls, s.StunsWon, s.Stuns);
+        if (s.StunsWon > s.StunRolls || s.Stuns > s.StunsWon)
+            log.Fail(StunId, key, detail);
+        else if (s.StunRolls == 0)
+            log.Skip(StunId, key, "reason=no-rolls");
+        else if (s.Stuns == 0)
+            log.Skip(StunId, key, "reason=none-stunned " + detail);
+        else
+            log.Pass(StunId, key, detail);
+    }
+
+    /// <summary>The morale drains (#1690), by missiles and by melee hits: the men shaken, what they lost, and the suppressing missiles that the inbox took, with those a shield stopped.</summary>
+    public static void Morale(IOutcomeLog log, string key, TroopRoleSnapshot s)
+    {
+        if (s.MoraleTicks > 0)
+            log.Pass(MoraleId, key, Text("victims={0} ticks={1} morale={2:0.0} strongest={3:0.0} missiles={4} shields={5}",
+                s.MoraleVictims, s.MoraleTicks, s.MoraleTaken, s.MoraleMax, s.SuppressArrows, s.SuppressShields));
+        else
+            log.Skip(MoraleId, key, s.MoraleVictims > 0 ? Text("reason=none-paid victims={0}", s.MoraleVictims) : "reason=none");
+    }
+
+    /// <summary>
+    /// The career innate (#1690 slice 5): the men a career led at their spawn, and the hits of theirs that the inbox took. Skipped with the effects off, with nobody led (a Custom Battle, or a party whose
+    /// leader has no career) and when no man it led landed such a hit. A hit counts when the career's share has an effect for its kind: a share of dents counts no arrow.
+    /// </summary>
+    public static void Career(IOutcomeLog log, string key, TroopRoleSnapshot s)
+    {
+        if (!s.EffectsOn)
+            log.Skip(CareerId, key, "reason=effects-off");
+        else if (s.CareerHeroes + s.CareerTroops == 0)
+            log.Skip(CareerId, key, "reason=no-career");
+        else if (s.CareerHits == 0)
+            log.Skip(CareerId, key, Text("reason=no-hits heroes={0} troops={1}", s.CareerHeroes, s.CareerTroops));
+        else
+            log.Pass(CareerId, key, Text("heroes={0} troops={1} hits={2}", s.CareerHeroes, s.CareerTroops, s.CareerHits));
+    }
+
+    /// <summary>The slowed mounts (#1690 slice 3): the mounts, the stat updates asked of the engine and the most one lost. A slow that never reached the engine is named: the mount died, or the battle ended, in the frame of the hit.</summary>
+    public static void Slow(IOutcomeLog log, string key, TroopRoleSnapshot s)
+    {
+        if (s.SlowRefreshes > 0)
+            log.Pass(SlowId, key, Text("victims={0} refreshes={1} strongest={2:0.0}", s.SlowVictims, s.SlowRefreshes, s.SlowMax));
+        else
+            log.Skip(SlowId, key, s.SlowVictims > 0 ? Text("reason=none-built victims={0}", s.SlowVictims) : "reason=none");
     }
 
     /// <summary>The value rounded to the digits it is written with, with a negative zero turned into zero: "0.0" would otherwise print "-0.0".</summary>

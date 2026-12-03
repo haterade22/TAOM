@@ -650,7 +650,7 @@ Record each pending feature's module, source file, exact keys and English text, 
 | `taom_troop_trait_marksman_reload_slow` | Slow hands: reloads {PERCENT}% slower | The same line for a negative value |
 | `taom_troop_trait_marksman_accuracy` | Steady aim: {PERCENT}% less missile spread | A trait line under "Role" on a troop's encyclopedia page |
 | `taom_troop_trait_marksman_accuracy_poor` | Unsteady aim: {PERCENT}% more missile spread | The same line for a negative value |
-| `taom_troop_trait_marksman_range` | Long shot: shoots from up to {PERCENT}% farther away | A trait line under "Role" on a troop's encyclopedia page, for Longbowmen: under the computer's control they judge a target in range from up to that percent farther away than an archer with the same bow, and their arrows fly as before. "Up to" stays in the translation: a bow that is already at its limit gains less. New in #1680 |
+| `taom_troop_trait_marksman_range` | Long shot: shoots from up to {PERCENT}% farther away | A trait line under "Role" on a troop's encyclopedia page, for Marksmen (the function `longbowman`): under the computer's control they judge a target in range from up to that percent farther away than an archer with the same bow, and their arrows fly as before. "Up to" stays in the translation: a bow that is already at its limit gains less. New in #1680 |
 | `taom_troop_weight_extraheavy` | Extra Heavy | A troop's weight in its role name, as in "Extra Heavy Beast" (a troll, a war elephant) |
 | `taom_troop_weight_colossal` | Colossal | A troop's weight in its role name, as in "Colossal Beast" (a mumak) |
 | `taom_troop_function_beast` | Beast | A troop's function in its role name |
@@ -671,7 +671,7 @@ Record each pending feature's module, source file, exact keys and English text, 
 | `taom_troop_tier_rare` | Rare | A tier name, the middle one (#1671; it replaces `taom_troop_tier_specialist`, shown in purple) |
 | `taom_troop_tier_legendary` | Legendary | A tier name, the highest of the three |
 | `taom_troop_tier_marker` | {TIER} role | The coloured row under "Role" on a troop's encyclopedia page, as in "Legendary role" |
-| `taom_troop_tier_row` | {TIER}: {ROLES} | A hover line on a troop page and a row on a kingdom page, as in "Legendary: Melee Infantry, Guard" |
+| `taom_troop_tier_row` | {TIER}: {ROLES} | A hover line on a troop page and a row on a kingdom page, as in "Legendary: Melee Infantry, Shieldbearer" |
 | `taom_troop_specialty_weight` | {WEIGHT} troops | A weight named as a role, as in "Rare: Heavy troops" |
 | `taom_troop_specialties_title` | Specialist roles | The heading of the section on a kingdom's encyclopedia page |
 
@@ -710,36 +710,36 @@ Record each pending feature's module, source file, exact keys and English text, 
 - English source: `Main/_Module/ModuleData/taom_module_strings.xml`.
 - Target languages: BR, CNs, CNt, DE, FR, IT, JP, KO, PL, RU, SP, TR.
 - Length: a role code sits at the top left of a troop tree card in two fixed-width holders (11 px a capital plus 2, an estimate), so a translated code should stay at one to three capitals.
-- Changed English (the key exists, its default was edited in place, so its 12 translations are stale): `taom_troop_function_line` (Line Infantry to Melee Infantry), `taom_troop_function_bowman` (Bowman to Archer), `taom_troop_function_shock_cavalry` (Shock Cavalry to Lancer), `taom_troop_function_melee_cavalry` (Melee Cavalry to Cuirassier), `taom_troop_function_machinery` (War Machine to Charioteer, then Charioteer to Machinery in #1671 slice 2, in its row above; each language file holds only its English seed row, seeded 2026-12-01, so nothing is stale), and the hints `taom_troop_roles_mcm_enabled_hint` and `taom_troop_roles_mcm_player_formations_hint`, which name the functions.
+- Changed English (the key exists, its default was edited in place, so its 12 translations are stale): `taom_troop_function_line` (Line Infantry to Melee Infantry), `taom_troop_function_bowman` (Bowman to Archer), `taom_troop_function_machinery` (War Machine to Charioteer, then Charioteer to Machinery in #1671 slice 2, in its row above; each language file holds only its English seed row, seeded 2026-12-01, so nothing is stale), and the hints `taom_troop_roles_mcm_enabled_hint` and `taom_troop_roles_mcm_player_formations_hint`, which name the functions.
+- #1691 (2026-12-02) renamed three functions: Lancer is Shock Cavalry again, Cuirassier is Melee Cavalry again and Longbowman is Marksman. It removed Guard (now Shieldbearer) and Cataphract (now Shock Cavalry) with their codes. Every language file held only the English seed of these rows, so nothing was translated and nothing is stale.
 
 | Key | English source | Context |
 | --- | --- | --- |
 | `taom_fui_troops` | Troops | The heading of a section on the kingdom selection screen, after the Difficulty line, over one row for each tier |
 | `taom_troop_function_beast_rider` | Beast Rider | A function name, as in "Medium Beast Rider" under "Role" on a troop page |
 | `taom_troop_function_outrider` | Outrider | A function name |
-| `taom_troop_function_cataphract` | Cataphract | A function name |
 | `taom_troop_function_mounted_skirmisher` | Mounted Skirmisher | A function name |
 | `taom_troop_function_pike` | Pike Infantry | A function name |
 | `taom_troop_function_shieldbearer` | Shieldbearer | A function name |
 | `taom_troop_function_dual_wielder` | Dual Wielder | A function name |
 | `taom_troop_function_hybrid_archer` | Hybrid Archer | A function name |
-| `taom_troop_function_longbowman` | Longbowman | A function name |
+| `taom_troop_function_longbowman` | Marksman | A function name: an archer with a long bow who shoots from farther away than other archers. The English was "Longbowman" until #1691 |
+| `taom_troop_function_shock_cavalry` | Shock Cavalry | A function name: riders with a lance or a spear who hit hardest in the charge. The English was "Lancer" from #1671 to #1691 |
+| `taom_troop_function_melee_cavalry` | Melee Cavalry | A function name: riders who stay in the fight with sword, axe or mace. The English was "Cuirassier" from #1671 to #1691 |
 | `taom_troop_role_code_line` | MI | The role code of Melee Infantry, a short code on a troop tree card |
 | `taom_troop_role_code_shock` | SI | The role code of Shock Infantry |
 | `taom_troop_role_code_spear` | SP | The role code of Spear Infantry |
 | `taom_troop_role_code_pike` | PK | The role code of Pike Infantry |
 | `taom_troop_role_code_shieldbearer` | SB | The role code of a Shieldbearer |
-| `taom_troop_role_code_guard` | G | The role code of a Guard |
 | `taom_troop_role_code_berserker` | B | The role code of a Berserker |
 | `taom_troop_role_code_dual_wielder` | DW | The role code of a Dual Wielder |
 | `taom_troop_role_code_skirmisher` | SK | The role code of a Skirmisher |
 | `taom_troop_role_code_bowman` | AR | The role code of an Archer |
-| `taom_troop_role_code_longbowman` | LB | The role code of a Longbowman |
+| `taom_troop_role_code_longbowman` | MK | The role code of a Marksman |
 | `taom_troop_role_code_crossbowman` | XB | The role code of a Crossbowman |
 | `taom_troop_role_code_hybrid_archer` | HYA | The role code of a Hybrid Archer |
-| `taom_troop_role_code_shock_cavalry` | L | The role code of a Lancer |
-| `taom_troop_role_code_melee_cavalry` | CU | The role code of a Cuirassier |
-| `taom_troop_role_code_cataphract` | CT | The role code of a Cataphract |
+| `taom_troop_role_code_shock_cavalry` | SC | The role code of Shock Cavalry |
+| `taom_troop_role_code_melee_cavalry` | MC | The role code of Melee Cavalry |
 | `taom_troop_role_code_outrider` | OR | The role code of an Outrider |
 | `taom_troop_role_code_horse_archer` | HA | The role code of a Horse Archer |
 | `taom_troop_role_code_mounted_skirmisher` | MS | The role code of a Mounted Skirmisher |
@@ -792,7 +792,7 @@ Record each pending feature's module, source file, exact keys and English text, 
 - Module: TAOM.
 - English source: `Main/_Module/ModuleData/taom_module_strings.xml`.
 - Target languages: BR, CNs, CNt, DE, FR, IT, JP, KO, PL, RU, SP, TR.
-- Changed English: `taom_mcm_ArmyDefenderPriority_hint` has a new last sentence ("A castle or town under siege counts at least 3.0."). CNs and CNt still hold the translation of the old text, in the row and in the cache; the other ten rows hold the new English. `taom_faction_dominion_of_mordor_desc` now says "the farmlands of Nurn" where it named the removed feat "Nurn Farmlands"; read the translated rows, most may already be right.
+- Changed English: `taom_mcm_ArmyDefenderPriority_hint` is new text since the target ladder ("How strongly AI kingdoms prefer to defend their own settlements over attacks abroad. ..."). CNs and CNt still hold the translation of the old text, in the row and in the cache; the other ten rows hold the new English. `taom_faction_dominion_of_mordor_desc` now says "the farmlands of Nurn" where it named the removed feat "Nurn Farmlands"; read the translated rows, most may already be right.
 - Retired: `taom_feat_mor_gp`, `taom_feat_mor_gp_desc` and `taom_faction_dominion_of_mordor_bonus_2`, from the English file, the language files and the cache.
 
 | Key | English source | Context |
@@ -811,3 +811,26 @@ Record each pending feature's module, source file, exact keys and English text, 
 | `taom_feat_ise_wp_desc` | War goods (iron, wood) production increased by 40%. | Culture feat text, Isengard |
 | `taom_siege_rations` | Siege rations | Line of the food change tooltip of a besieged town |
 | `taom_siege_forage` | Siege foraging | Line of the food consumption tooltip of a besieging AI party |
+
+## Troop Roles: the role effects (#1690, 2026-12-02)
+
+- Status: pending project-lead translation pass. The English rows are seeded in all 12 languages.
+- Source: [#1690](https://github.com/haterade22/TAOM/issues/1690), [role-effects.md](../features/role-effects.md).
+- Module: TAOM.
+- English source: `Main/_Module/ModuleData/taom_module_strings.xml`.
+- Target languages: BR, CNs, CNt, DE, FR, IT, JP, KO, PL, RU, SP, TR.
+- Placeholders: `{STEP}` and `{CAP}` are numbers with at most one decimal, written with a point; `{SECONDS}` and `{PERCENT}` are whole numbers. Keep each one exactly, and keep a `%` that follows it.
+
+| Key | English source | Context |
+| --- | --- | --- |
+| `taom_troop_roles_mcm_effects` | Enable Role Effects | Mod options switch label, in the group Troop Roles |
+| `taom_troop_roles_mcm_effects_hint` | Some troops leave an effect on the men they hit. Berserkers make them bleed, spearmen and pikemen a little, and shock infantry dent their armour for every attacker. Archers and crossbowmen drain the morale of the men they shoot, and orcs, goblins and Uruks do so with their melee blows. Spearmen, pikemen and skirmishers slow the mount of a rider they hit. Each hit adds to the effect up to a limit, and it ends a few seconds after the last hit. A shock infantryman with a mace can also knock a man down. Your career adds an effect to your own hits and a smaller one to those of your party's soldiers. You never bleed, your armour is never dented and your mount is never slowed. Takes effect in the next battle. | The hint of that switch |
+| `taom_troop_trait_bleed` | Bleeding wounds: each melee hit costs the man {STEP} health a second for {SECONDS} s, and more hits raise it to {CAP} a second | A trait line under "Role" on a troop's encyclopedia page, for Berserkers, and with smaller numbers for spearmen and pikemen. `{STEP}` and `{CAP}` are health a second, `{SECONDS}` is a time |
+| `taom_troop_trait_sunder` | Dents armour: each melee hit takes {STEP}% of the man's armour for {SECONDS} s, and more hits raise it to {CAP}%. Every attacker gains by it | A trait line as above, for Shock Infantry. `{STEP}` and `{CAP}` are percents of the armour |
+| `taom_troop_trait_stun` | Stun: a {PERCENT}% chance that a hard hit with a mace or a hammer knocks a man down | A trait line as above, for Shock Infantry |
+| `taom_troop_trait_suppress` | Suppressing fire: each missile that hits a man or his shield costs him up to {STEP} morale a second for {SECONDS} s, and more hits raise it to {CAP} a second. Seasoned men lose less | A trait line as above, for the archer roles. `{STEP}` and `{CAP}` are morale a second; "seasoned" means men of a high tier |
+| `taom_troop_trait_demoralize` | Demoralises: each melee hit costs the man up to {STEP} morale a second for {SECONDS} s, and more hits raise it to {CAP} a second. Seasoned men lose less | A trait line as above, for orcs, goblins and Uruks |
+| `taom_troop_trait_slow` | Slows mounts: each hit that wounds a rider or his mount takes {STEP}% of the mount's speed for {SECONDS} s, up to {CAP}% in all. It shows when riders pass through or ride away | A trait line as above, for spearmen, pikemen and skirmishers. 'Mount' is any animal that a man rides: a horse, a camel, a warg, a spider, a ram or an elk. The last sentence says where a player sees it: not in a closed formation of riders |
+| `taom_troop_trait_shield_wall` | Shield wall: {PERCENT}% less damage from missiles while his formation is in the shield wall | A trait line as above, for Shieldbearers: it holds while the order Shield Wall stands. `{PERCENT}` is the share of a missile's damage that he does not take |
+| `taom_career_battle_hero` | Your career adds to your own hits: | A heading on the career screen, in 'Active Effects'. The effect lines of the hero's own blows and missiles follow it (the `taom_troop_trait_*` lines) |
+| `taom_career_battle_troops` | Your career adds to the hits of your party's soldiers: | The second heading there. The effects that the career adds to each soldier of the party, beside the ones of his own troop role |

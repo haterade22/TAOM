@@ -19,7 +19,7 @@
 #   about half a point of expected=.
 # If every run gives reason=none, the owed proof is the [[human]] item with the two custom battles below.
 issue = 1680
-title = "Troop roles: Longbowmen of Men shoot from farther out than archers (17 of the 24 on a clear day)"
+title = "Troop roles: Longbowmen of Men (shown as Marksman) shoot from farther out than archers (17 of the 24 on a clear day)"
 # fixed_in is the commit that landed #1680 and #1681.
 fixed_in = "99eb35bbb"
 logs = ["taom"]

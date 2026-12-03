@@ -172,9 +172,9 @@ public class TroopRoleDescriberAssassinTests
     {
         var describer = Shipped();
 
-        Assert.AreEqual("Legendary: Cataphract, Hybrid Archer, Assassin | Rare: Shock Infantry, Cuirassier, Longbowman, Heavy troops | Uncommon: Spear Infantry, Guard, Crossbowman, Outrider, Medium troops",
+        Assert.AreEqual("Legendary: Shock Cavalry, Hybrid Archer, Assassin | Rare: Shock Infantry, Melee Cavalry, Marksman, Heavy troops | Uncommon: Spear Infantry, Crossbowman, Outrider, Shieldbearer, Medium troops",
             string.Join(" | ", describer.SpecialtyLines("gondor").Select(l => l.Text.ToString())));
-        Assert.AreEqual("Legendary: Heavy troops, Assassin | Rare: Melee Infantry, Guard, Archer, Beast Rider | Uncommon: Medium troops",
+        Assert.AreEqual("Legendary: Heavy troops, Assassin | Rare: Melee Infantry, Archer, Beast Rider, Shieldbearer | Uncommon: Medium troops",
             string.Join(" | ", describer.SpecialtyLines("dolguldur").Select(l => l.Text.ToString())));
         Assert.IsFalse(describer.SpecialtyLines("khuzait").Any(l => l.Text.ToString().Contains("Assassin")), "Khuzait has assassins (the chariots) but no assassin specialty");
     }

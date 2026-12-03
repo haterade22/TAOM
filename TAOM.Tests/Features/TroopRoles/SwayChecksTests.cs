@@ -127,11 +127,9 @@ public class SwayChecksTests
 
         _log.Received(1).Pass(TroopRoleChecks.SwayId, Key, Arg.Any<string>());
         var ids = _log.ReceivedCalls().Select(c => (string)c.GetArguments()[0]!).ToList();
-        Assert.AreEqual(TroopRoleChecks.ResistId, ids[ids.Count - 5]);
-        Assert.AreEqual(TroopRoleChecks.SwayId, ids[ids.Count - 4]);
-        Assert.AreEqual(TroopRoleChecks.AuraId, ids[ids.Count - 3]);
-        Assert.AreEqual(TroopRoleChecks.PoisonId, ids[ids.Count - 2]);
-        Assert.AreEqual(TroopRoleChecks.SpearId, ids[ids.Count - 1]);
+        CollectionAssert.AreEqual(
+            new[] { TroopRoleChecks.ResistId, TroopRoleChecks.SwayId, TroopRoleChecks.AuraId, TroopRoleChecks.PoisonId, TroopRoleChecks.SpearId },
+            ids.GetRange(ids.IndexOf(TroopRoleChecks.ResistId), 5));
     }
 
     [TestMethod]

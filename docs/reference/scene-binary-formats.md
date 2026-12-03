@@ -37,12 +37,17 @@ all five terrain parts of Helm's Deep unpack with it]:
 other first word logs `Warning: Navigation mesh file is not compatible!` and the file is not parsed.
 `tools/scene_bin.py` reads `RNM1` only and names the 100 case in its error.
 
-**Body** (`NMG9` in every file TAOM read; the parser also accepts `NMG1` to `NMG8` with fewer fields):
+**A navmesh prefab** (`Native/NavMeshPrefabs/*.bin`, the navmesh that a siege tower carries) is a u32 size and then the same body,
+not packed. `read_navmesh_prefab` reads it.
 
-- `NMG9`
+**Body** (`NMG9` in every TAOM_Map file; `NMG8` in 119 vanilla scene files and 11 tower prefabs; `NMG7` in 16 vanilla files, which the
+reader refuses; the parser also accepts `NMG1` to `NMG6` with fewer fields):
+
+- `NMG9` or `NMG8`
 - u32 vertex count, then `f32 x, y, z` per vertex. z is height.
 - u32 edge count, then 24 bytes per edge: `i32 -1, v0, v1, -1, -1, 0` [TAOM: those four constants hold on all 37,600
-  edges of `Main_map`]. In memory the engine keeps up to two faces per edge [Engine].
+  edges of `Main_map`]. In `NMG8` an edge has 20 bytes: the last field is missing. With that size the files end in the known
+  260-byte tail. In memory the engine keeps up to two faces per edge [Engine].
 - u32 face count, then per face:
 
 | Field | Type | Meaning |
@@ -55,7 +60,7 @@ other first word logs `Warning: Navigation mesh file is not compatible!` and the
 | **face group id** | i32 | only when the version is 1 or more. The id scripts and `TerrainType` use (below). When the engine merges a navmesh prefab it adds a base offset to this value [Engine: the parser's fifth argument is added to it] |
 | unknown | i32 | 0 on every TAOM_Map face read |
 | flags | i32 | a bit mask. From `NMG6` it is 4 bytes, in `NMG4` and `NMG5` one signed byte, before that the engine assumes 0xFF [Engine]. Measured values include -18, -34, -29, -17 and -2 |
-| last byte | u8 | `NMG9` only. **The game client reads it and throws it away** [Engine]. 0 or 1 in the files |
+| last byte | u8 | `NMG8` and `NMG9`. **The game client reads it and throws it away** [Engine]. 0 or 1 in the files |
 
 - a tail: u32 32, then 256 zero bytes.
 
@@ -148,7 +153,7 @@ N lies a median 0.9 m from the nearest face of group N, and at most 4.0 m (Helm'
 
 ## Tools
 
-- `tools/scene_bin.py`: `read_navmesh`, `navmesh_islands`, `read_terrain` (`node_heights`, `node_weights`),
+- `tools/scene_bin.py`: `read_navmesh`, `read_navmesh_prefab`, `navmesh_islands`, `read_terrain` (`node_heights`, `node_weights`),
   `HeightField` and `navmesh_terrain_gap`.
 - `tools/audit_scene_navmesh.py`: the island and script id report above.
 - `tools/scene_map.py`: a top-down map page per scene (terrain, navmesh islands and face groups, entities by kind,

@@ -38,22 +38,33 @@ public sealed class TeamBattleTicker
 
     private readonly SwayRunner _sway;
     private readonly PoisonRunner _poison;
+    private readonly RoleEffectRunner _effects;
 
     public TeamBattleTicker(TroopRoleRuntime runtime)
     {
         _runtime = runtime;
         _sway = new SwayRunner(runtime);
         _poison = new PoisonRunner(runtime);
+        _effects = new RoleEffectRunner(runtime);
     }
 
     /// <summary>
-    /// One frame. The morale sway (#1652 slices 5 and 6) walks a capped share of the soldiers on every frame, so it runs before the two-hertz gate of the board;
-    /// so does the poison (slice 9), which moves its waiting hits in every frame and ticks health once a second. The board's own run does nothing until it is due.
+    /// One frame of a live mission, whatever its mode: the poison (#1652 slice 9) and the role effects (#1690) take the hits that wait for them and lower health once a second. Hits
+    /// land in Stealth too: a hideout assault is fought in it to its end and a sneak-in until its main camp fight. A mode test here would leave those hits in the inbox.
+    /// </summary>
+    public void TickHits(float now)
+    {
+        _poison.Tick(now);
+        _effects.Tick(now);
+    }
+
+    /// <summary>
+    /// One frame of the battle. The morale sway (#1652 slices 5 and 6) walks a capped share of the soldiers on every frame, so it runs before the two-hertz gate of the board. The board's
+    /// own run does nothing until it is due.
     /// </summary>
     public void Tick(Mission mission, float now)
     {
         _sway.Tick(mission, now);
-        _poison.Tick(now);
         if (now < _next || _disabled)
             return;
         _next = now + IntervalSeconds;

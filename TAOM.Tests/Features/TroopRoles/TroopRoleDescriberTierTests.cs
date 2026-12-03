@@ -163,7 +163,7 @@ public class TroopRoleDescriberTierTests
         var functions = new Dictionary<TroopRoleFunction, TroopRoleTier>
         {
             [TroopRoleFunction.Crossbowman] = TroopRoleTier.Rare,
-            [TroopRoleFunction.Guard] = TroopRoleTier.Legendary,
+            [TroopRoleFunction.Shieldbearer] = TroopRoleTier.Legendary,
             [TroopRoleFunction.Shock] = TroopRoleTier.Rare,
             [TroopRoleFunction.Line] = TroopRoleTier.Legendary,
         };
@@ -173,7 +173,7 @@ public class TroopRoleDescriberTierTests
 
         Assert.AreEqual(2, lines.Count);
         Assert.AreEqual(TroopRoleTier.Legendary, lines[0].Tier);
-        Assert.AreEqual("Legendary: Melee Infantry, Guard", lines[0].Text.ToString());
+        Assert.AreEqual("Legendary: Melee Infantry, Shieldbearer", lines[0].Text.ToString());
         Assert.AreEqual(LegendaryColor, lines[0].Color);
         Assert.AreEqual(TroopRoleTier.Rare, lines[1].Tier);
         Assert.AreEqual("Rare: Shock Infantry, Crossbowman, Heavy troops", lines[1].Text.ToString());
@@ -187,14 +187,14 @@ public class TroopRoleDescriberTierTests
         {
             [TroopRoleFunction.Line] = TroopRoleTier.Uncommon,
             [TroopRoleFunction.Shock] = TroopRoleTier.Legendary,
-            [TroopRoleFunction.Guard] = TroopRoleTier.Rare,
+            [TroopRoleFunction.Shieldbearer] = TroopRoleTier.Rare,
         };
         var config = HeavyLine(functions);
         config.SpecialtyTiers[TroopRoleTier.Uncommon] = 1.15f;
 
         var lines = NewDescriber(config).SpecialtyLines("c");
 
-        CollectionAssert.AreEqual(new[] { "Legendary: Shock Infantry", "Rare: Guard", "Uncommon: Melee Infantry" }, lines.Select(l => l.Text.ToString()).ToArray());
+        CollectionAssert.AreEqual(new[] { "Legendary: Shock Infantry", "Rare: Shieldbearer", "Uncommon: Melee Infantry" }, lines.Select(l => l.Text.ToString()).ToArray());
         Assert.AreEqual(UncommonColor, lines[2].Color);
     }
 
@@ -290,7 +290,7 @@ public class TroopRoleDescriberTierTests
     }
 
     [TestMethod]
-    public void ShippedWardLine_AHeavyGuardOfALegendaryHeavyCulture_ShowsTheCappedChance()
+    public void ShippedWardLine_AHeavyShieldbearerOfALegendaryHeavyCulture_ShowsTheCappedChance()
     {
         var lines = Strings(Shipped(ShippedProvider()).TraitLines(new TroopRoleSubject("dg_khamul_shadow_guard", "dolguldur", HumanRaceId, isHero: false)));
 

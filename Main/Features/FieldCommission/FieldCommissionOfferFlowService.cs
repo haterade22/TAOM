@@ -1,5 +1,6 @@
 using TAOM.Adapters;
 using TAOM.Core.Logging;
+using TAOM.Features.CoopInterop;
 using TAOM.Features.FieldCommission.Domain;
 
 namespace TAOM.Features.FieldCommission;
@@ -12,6 +13,7 @@ public class FieldCommissionOfferFlowService : IFieldCommissionOfferFlowService
     private readonly IInquiryPresenterAdapter _presenter;
     private readonly IFieldCommissionConfigProvider _configProvider;
     private readonly CommissionSkillBudget _skillBudget;
+    private readonly IDedicatedServerProvider _dedicated;
     private readonly IModLogger _logger;
 
     private const int MaxSkillValue = 300;
@@ -23,6 +25,7 @@ public class FieldCommissionOfferFlowService : IFieldCommissionOfferFlowService
         IInquiryPresenterAdapter presenter,
         IFieldCommissionConfigProvider configProvider,
         CommissionSkillBudget skillBudget,
+        IDedicatedServerProvider dedicated,
         IModLogger logger)
     {
         _merit = merit;
@@ -31,6 +34,7 @@ public class FieldCommissionOfferFlowService : IFieldCommissionOfferFlowService
         _presenter = presenter;
         _configProvider = configProvider;
         _skillBudget = skillBudget;
+        _dedicated = dedicated;
         _logger = logger;
     }
 
@@ -38,7 +42,7 @@ public class FieldCommissionOfferFlowService : IFieldCommissionOfferFlowService
 
     public void PumpNextOffer()
     {
-        if (IsShowingOffer)
+        if (IsShowingOffer || _dedicated.IsDedicatedServer)
             return;
 
         if (!_merit.TryDequeueOffer(out var offer) || offer == null)

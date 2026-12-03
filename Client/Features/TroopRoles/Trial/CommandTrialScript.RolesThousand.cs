@@ -27,7 +27,7 @@ internal sealed partial class CommandTrialScript
         _watchFrameFrom = now;
     }
 
-    private IEnumerable<Verdict> RolesThousand(bool off)
+    private IEnumerable<Verdict> RolesThousand(bool off, int field = ThousandTrialRules.MinFieldSoldiers)
     {
         var startedAt = _now;
         while (!_host.InBattle)
@@ -90,7 +90,7 @@ internal sealed partial class CommandTrialScript
         _watchFrames = null;
         var watch = new ThousandWatch(frames, peak, (float)soldierSum / reads);
         var fight = new RolesFight(_now - chargedAt, byLoss, alliesStart, alliesLeft, enemiesStart, enemiesLeft, 1);
-        var facts = ThousandTrialRules.Facts(reading, off, watch, fight);
-        yield return ThousandTrialRules.Passes(reading, off, watch) ? Verdict.Passed(facts) : Verdict.Failed(facts);
+        var facts = ThousandTrialRules.Facts(reading, off, watch, fight, field);
+        yield return ThousandTrialRules.Passes(reading, off, watch, field) ? Verdict.Passed(facts) : Verdict.Failed(facts);
     }
 }

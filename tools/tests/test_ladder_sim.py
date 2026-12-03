@@ -7,6 +7,7 @@ simulator's own functions.
 Run:  python -m unittest tools.tests.test_ladder_sim
 """
 import importlib.util
+import json
 import math
 import os
 import struct
@@ -287,6 +288,20 @@ class LadderRuleTests(unittest.TestCase):
         running = ls.score(self.situation([b], defence={"f1": 500.0}, sieges={"f1": ("home", 2000.0)}), b, "f1", ls.BESIEGE, "ladder").total
         self.assertAlmostEqual(running, marching, delta=1e-6 * marching)
 
+    def test_a_lone_lord_defends_his_village_before_he_raids_one_and_relieves_a_castle_before_both(self):
+        strength, gap = 200.0, ls.UNITS_PER_DAY * 1.09
+        village = ls.sv.engine_value(True, 1000.0, [250.0], False) - ls.sv.engine_value(True, 1000.0, [], False)
+        castle = ls.sv.engine_value(True, 1000.0, [250.0] * 3, False)
+        for gaps in (0.5, 1.0, 2.0, 3.0):
+            common = dict(our_strength=strength, distance=gaps * gap, gap=gap)
+            defence = ls.engine_score(ls.DEFEND, ls.EngineInputs(value=village, is_village=True, is_town=False, besieger_strength=strength, **common))
+            raid = ls.engine_score(ls.RAID, ls.EngineInputs(value=village, is_village=True, is_town=False, inside_strength=50.0, **common))
+            relief = ls.engine_score(ls.DEFEND, ls.EngineInputs(value=castle, is_town=False, besieger_strength=strength, **common))
+            defence *= ls.TaomConfig().defender * ls.CHOSEN.village_defence * ls.defend_travel_score(gaps * gap, besieged=False)
+            raid *= ls.raid_distance_score(gaps * gap, gap)
+            relief *= ls.CHOSEN.defend_castle * ls.CHOSEN.overall_scale * ls.defend_travel_score(gaps * gap)
+            self.assertTrue(raid < defence < relief, (gaps, raid, defence, relief))
+
     def test_one_relief_per_siege(self):
         a = ls.Army("a", "home", 1000.0, gaps={"h1": 1.0}, target="h1", mission=ls.DEFEND)
         b = ls.Army("b", "home", 1000.0, gaps={"h1": 1.0})
@@ -372,11 +387,15 @@ class DataPresenceTests(unittest.TestCase):
         with mock.patch.object(os.path, "exists", return_value=True), mock.patch.object(sv.importlib.util, "find_spec", return_value=None):
             self.assertFalse(ls.live_data_present())
 
-    def test_a_missing_distance_cache_or_config_means_no_live_data(self):
-        for target in (ls.DISTANCE_CACHE, ls.ARMY_TARGETING_JSON):
-            with mock.patch.object(os.path, "exists", side_effect=lambda path, target=target: path != target), \
-                    mock.patch.object(sv.importlib.util, "find_spec", return_value=object()):
-                self.assertFalse(ls.live_data_present(), target)
+    def test_a_missing_distance_cache_means_no_live_data(self):
+        with mock.patch.object(os.path, "exists", side_effect=lambda path: path != ls.DISTANCE_CACHE), \
+                mock.patch.object(sv.importlib.util, "find_spec", return_value=object()):
+            self.assertEqual(ls.missing_data(), [ls.DISTANCE_CACHE])
+
+    def test_the_config_is_not_a_data_check_because_the_import_already_needs_it(self):
+        with mock.patch.object(os.path, "exists", side_effect=lambda path: path != ls.ARMY_TARGETING_JSON), \
+                mock.patch.object(sv.importlib.util, "find_spec", return_value=object()):
+            self.assertEqual(ls.missing_data(), [])
 
     def test_the_main_function_exits_2_without_the_data(self):
         with mock.patch.object(ls, "missing_data", return_value=["x"]), mock.patch.object(sys, "stderr"):
@@ -508,9 +527,9 @@ class LiveScenarioTests(unittest.TestCase):
         self.assertTrue(3.3 <= near <= 4.2, near)
         self.assertTrue(2.2 <= far <= 3.2, far)
 
-    def test_without_the_overall_scale_a_castle_attack_scores_five_times_and_a_town_attack_fifteen_times(self):
+    def test_without_the_overall_scale_a_castle_attack_scores_almost_five_times_and_a_town_attack_fourteen_times(self):
         unscaled = replace(ls.CHOSEN, overall_scale=1.0)
-        for castle, low, high in ((True, 4.5, 5.5), (False, 13.5, 16.5)):
+        for castle, low, high in ((True, 4.2, 5.2), (False, 12.6, 15.4)):
             ratios = []
             for k in {f.kingdom for f in self.world.forts.values()}:
                 for t in self.world.enemies(k):
@@ -524,6 +543,23 @@ class LiveScenarioTests(unittest.TestCase):
         flat = replace(ls.CHOSEN, w_exposure=0.0, crown=1.0, key=1.0)
         failed = {r.key for r in ls.run_scenarios(self.world, "ladder", flat) if not r.ok}
         self.assertTrue({"b", "c", "d", "i"} <= failed, failed)
+
+
+class LadderJsonSyncTests(unittest.TestCase):
+    def test_mapped_keys_cover_every_ladder_json_key_except_enabled(self):
+        with open(ls.ARMY_TARGETING_JSON, encoding="utf-8-sig") as f:
+            section = json.load(f)["Ladder"]
+        self.assertIn("Enabled", section)
+        self.assertEqual(set(ls.LADDER_JSON_KEYS), set(section) - {"Enabled"})
+
+    def test_load_chosen_reads_values_from_json_and_keeps_python_defaults(self):
+        with open(ls.ARMY_TARGETING_JSON, encoding="utf-8-sig") as f:
+            section = json.load(f)["Ladder"]
+        loaded = ls.load_chosen()
+        self.assertEqual(loaded, ls.CHOSEN)
+        for json_key, field_name in ls.LADDER_JSON_KEYS.items():
+            self.assertEqual(getattr(loaded, field_name), float(section[json_key]), json_key)
+        self.assertEqual((loaded.allied_weight, loaded.attack_travel), (0.0, 1.0))
 
 
 if __name__ == "__main__":

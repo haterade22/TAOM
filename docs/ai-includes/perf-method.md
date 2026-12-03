@@ -49,7 +49,8 @@ build. yotthani's two identical runs of 01.10.2026 were 25 % apart in a fixed wi
 4 % apart when compared per fight phase (ms per frame, bucketed by active agents: 900 to 1000, 700 to 899, 500 to 699, under
 500; a phase counts when every run holds at least 10 s of it) (`docs/perf-audit/scenarios/s1.md`@ea7a7bfb line 30, one scenario,
 game 1.5.3). `tools/perf_runs.py` cuts its steady windows from `t >= 30 s` with `active > 0` and does not bucket by agent
-count (its header describes no phase bucket). TAOM's own spread is not recorded in this repo's docs.
+count (its header describes no phase bucket). TAOM's own spread, measured on 2026-12-02 over five equal battles of `roles_full` (1,851 soldiers, v1.5.7,
+Debug): median `avgMs` 11.97 to 13.18, `p95Ms` 14.77 to 16.77, `mainMs` 9.45 to 10.84. So an A/B of five runs a side sees a gap of about 1 ms a frame, and no smaller one.
 
 ## 4. Prove the work ran
 
@@ -58,6 +59,10 @@ Before trusting a number, confirm the work happened inside the timed region: the
 count matches the baseline. A timing for a path that never ran is the usual false win. Check that
 the faster path gives the same result against something the change did not touch (a test, the
 baseline's output), never against a second copy of the changed code.
+
+Prove the control the same way: name the log line that the "off" side must write, and read it in each of its runs. A switch that was set
+is no proof. A trial reads the role options as on, and a data block that stayed in the file held a gate open
+([RCA](../reviews/rca-role-effects-control-2026-12-02.md)).
 
 ## 5. Stop rule
 
@@ -79,6 +84,80 @@ Keep the change only when the metric moves past noise and the tests stay green. 
 Say why the number moved or did not: main-thread bound (`mainMs` near `avgMs`), render bound
 (`renderMs` near `avgMs`), the frame limiter, GC (`gc2` per minute). A result with no nameable
 limiter is reported as inconclusive, with the gap named.
+
+## 8. Worth its cost: the acceptance criteria
+
+Mike, 2026-12-02: "Sometimes things are not worth implemented because the performance or
+optimization may be too severely impacted and I think we need a criteria of what that means." A
+battle or campaign mechanic ships only when it passes every design gate below and its measured cost
+lands in the green or amber band. Looks or depth never buy a red result.
+
+**Design gates**, checked before the first edit and again in review. A design that fails one is
+changed before it is built, or dropped:
+
+1. The cost is stated: the trigger (a hit, a frame, a spawn, a timer), the agents it touches, its cap,
+   its thread and what it allocates (the csharp-architecture.md row "Runtime cost before design").
+2. Off costs nothing. With its setting off or no data row, a hot path does one flag test and no more.
+   A unit test proves it.
+3. A path that runs per hit, per frame or per agent allocates nothing in steady state: its buffers are
+   sized once per mission or per process. A unit test measures it with `AllocationCounter`
+   (`Main/Features/MissionPerf/AllocationCounter.cs`) and takes the smallest of a few runs that start from the
+   same state: a collection on another thread can add up to 8 KB to one reading.
+4. Per-frame work has a fixed cap that does not grow with the battle (a table of N entries, M updates
+   a frame). The design names the cap.
+5. A per-hit path makes no engine call, no `IoC.Resolve`, no log line and no LINQ or string work. The
+   hit callback can run on a thread the engine chooses, so engine writes wait for the main thread
+   ([threads](../reference/engine/mission-frame-threads-and-native-costs.md)).
+6. A proximity query runs on a timer, never per agent per frame, with a radius of 15 m or less: past
+   15 m the engine's search checks every agent on the field (`dread_aura_config.json`,
+   `_comment_profile`).
+7. An engine recalculation (agent driven properties, a formation arrangement) runs only when its input
+   changes, never each frame, with a cap per frame.
+
+**Measured bands.** Two numbers decide the band:
+
+- **The budget.** Per-hit cost is a stopwatch benchmark of the pure path, multiplied by the calls a
+  frame counted in a game run. Per-frame cost is the mechanic's own `[TickProfile]` time.
+  Together they give the mechanic's main-thread ms a frame in the 900 to 1,000 active agent phase.
+- **The A/B** (sections 2 to 5): setting off against on, in the largest battle the mechanic takes
+  part in. This catches the cost the budget cannot see, such as engine work that a TAOM call starts.
+
+| Band | Budget at 900 to 1,000 agents | A/B (median `avgMs`, `p95Ms`, hitches) | Verdict |
+|---|---|---|---|
+| Green | at most 0.1 ms a frame | every gap inside run-to-run spread | Ships |
+| Amber | 0.1 to 0.3 ms a frame | every gap inside spread | Ships only when the mechanic is core to its feature. The commit body names the numbers and the trade-off, and Mike is told |
+| Red | above 0.3 ms a frame | or any gap past spread, or more hitches than A's spread | Does not ship. Lower its rate, radius or cap and measure again, or drop it |
+
+Why these numbers: a large measured battle ran 15.5 ms a frame
+([threads](../reference/engine/mission-frame-threads-and-native-costs.md), line 517), so 0.1 ms is
+under 1 percent and 0.3 ms is about 2 percent of it. A battle runs dozens of TAOM mechanics, so the
+budget is per mechanic. Run-to-run spread in a game can be 4 percent of a frame (section 3), wider
+than both limits, so a green A/B alone never proves a mechanic is cheap; the budget is the finer
+check.
+
+**An unmeasured cost** is no reason to drop an idea (Mike, 2026-11-28): build it, name the test or
+run that measures it, and take the measurement before it ships. Until then its band is UNVERIFIED,
+never green.
+
+### Campaign paths
+
+The battle units above do not fit the campaign map. There the metric is real ms per campaign hour at
+the fastest map speed, and each path gets a tier by how often it runs:
+
+| Tier | Runs | Examples | Gates |
+|---|---|---|---|
+| H1 | per party per campaign hour, or per scored candidate | an AI think, a target score, a party tick; a GameModel override until its callers are counted | No allocation per call; no scan over all parties, settlements or heroes inside the call (cache a map-wide result per hour, day or event); no `IoC.Resolve`, reflection or config read per call; work bounded by a small fixed set (one realm's armies, one fort's villages) |
+| H2 | per settlement, village or clan per day, or per UI refresh | a daily settlement update | Bounded by the settlement's own villages, parties and items |
+| H3 | per event | a siege start, a war declared, a game load | A whole-map pass is fine; state its size |
+
+Bands: green and amber use the battle levels, 1 and 2 percent of the real ms per campaign hour.
+The time one H1 call may take is `0.02 x (real ms per campaign hour) / (calls per campaign hour)`,
+with the calls counted by an `OutcomeCounter` (`Main/Core/Logging/OutcomeLog.cs`).
+
+Tooling owed: the map profiler (`[MapProfile]` every 5 s, off by default; Battle Load Diagnostics
+settings) times the campaign tick and each listener by owner, but nothing yet turns it into ms per
+campaign hour, and `tools/perf_runs.py` does not read it. Until a run can give that number with the
+call counts of the AI hot paths, the static gates carry the campaign side.
 
 Adapted from backnotprop/pstack (MIT); the independent-check line in section 4 from morluto/rea (MIT).
 

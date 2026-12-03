@@ -58,6 +58,8 @@ public class CareerScreenVM : ViewModel
     private MBBindingList<CareerAbilityEffectVM> _keystoneEffectLines;
     private MBBindingList<CareerAbilityEffectVM> _passiveEffectLines;
 
+    private readonly Func<string, IReadOnlyList<string>> _battleEffectLines;
+
     // Switch-mode wiring -- when isSwitchMode is true the screen renders a list of eligible
     // alternative careers (current career excluded) instead of the normal-mode choice tree.
     // Selecting one invokes _onChooseSwitchTarget, which the screen wires to
@@ -82,8 +84,10 @@ public class CareerScreenVM : ViewModel
         bool isSwitchMode = false,
         ICareerHeroAdapter heroAdapter = null,
         Action<string> onChooseSwitchTarget = null,
-        Action<int> onRetrainRequested = null)
+        Action<int> onRetrainRequested = null,
+        Func<string, IReadOnlyList<string>> battleEffectLines = null)
     {
+        _battleEffectLines = battleEffectLines;
         _dataService = dataService;
         _registry = registry;
         _passiveService = passiveService;
@@ -274,6 +278,10 @@ public class CareerScreenVM : ViewModel
             if (!string.IsNullOrEmpty(line))
                 _passiveEffectLines.Add(new CareerAbilityEffectVM(line));
         }
+
+        if (_battleEffectLines != null)
+            foreach (var line in _battleEffectLines(_heroStringId))
+                _passiveEffectLines.Add(new CareerAbilityEffectVM(line));
     }
 
     // Hybrid tier gate: a tier is available when the hero meets the level threshold OR has completed

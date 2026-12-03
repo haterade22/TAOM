@@ -1,4 +1,6 @@
 using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using TAOM.Features.HeroAbilities.Domain;
 
@@ -223,5 +225,42 @@ public class HeroCombatLedgerTests
         var ledger = new HeroCombatLedger<Body>();
         ledger.Add(new Body(), Legolas, 5f);
         StringAssert.Contains(ledger.Summary(5f).Single(), "kills_per_min=0.0 dealt_per_min=0 taken_per_min=0");
+    }
+
+    [TestMethod]
+    public void Of_NullBody_ReturnsNull()
+    {
+        var ledger = new HeroCombatLedger<Body>();
+        ledger.Add(new Body(), Gimli, 0f);
+
+        Assert.IsNull(ledger.Of(null!));
+    }
+
+    [TestMethod]
+    public void Of_ConcurrentReadsWhileAdding_SeeWholeSnapshots()
+    {
+        var ledger = new HeroCombatLedger<Body>();
+        var stable = new Body();
+        var expected = ledger.Add(stable, Gimli, 0f);
+        var stop = false;
+        var misses = 0;
+        using var reading = new ManualResetEventSlim(false);
+
+        var reader = Task.Run(() =>
+        {
+            while (!Volatile.Read(ref stop))
+            {
+                if (!ReferenceEquals(ledger.Of(stable), expected))
+                    Interlocked.Increment(ref misses);
+                reading.Set();
+            }
+        });
+        Assert.IsTrue(reading.Wait(10000), "the reader must run before the writes, or the test proves nothing");
+        for (var i = 0; i < 2000; i++)
+            ledger.Add(new Body(), Legolas, i);
+        Volatile.Write(ref stop, true);
+        reader.Wait();
+
+        Assert.AreEqual(0, misses);
     }
 }

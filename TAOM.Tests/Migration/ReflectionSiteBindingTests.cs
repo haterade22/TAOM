@@ -41,6 +41,8 @@ public class ReflectionSiteBindingTests
     // --- CharacterAlert (CharacterAlertAdapter.cs, #1685) ---
     [DataRow("TaleWorlds.CampaignSystem.CampaignBehaviors.ViewDataTrackerCampaignBehavior", "ViewDataTrackerCampaignBehavior", "_isCharacterNotificationActive", "Field", "CharacterAlertAdapter.cs:17")]
     [DataRow("TaleWorlds.CampaignSystem.CampaignBehaviors.ViewDataTrackerCampaignBehavior", "ViewDataTrackerCampaignBehavior", "_numOfPerks", "Field", "CharacterAlertAdapter.cs:18")]
+    // --- Target ladder: the engine's geography factor (Ladder/FortStanding.cs, #1688) ---
+    [DataRow("TaleWorlds.CampaignSystem.GameComponents.DefaultSettlementValueModel", "DefaultSettlementValueModel", "GeographicalAdvantageForFaction", "Method", "FortStanding.cs:56")]
     // --- EquipPresets / inventory (InventoryScreenAdapter.cs) ---
     [DataRow("TaleWorlds.CampaignSystem.ViewModelCollection.Inventory.SPInventoryVM", "SPInventoryVM", "_currentCharacter", "Field", "InventoryScreenAdapter.cs:29")]
     [DataRow("TaleWorlds.CampaignSystem.ViewModelCollection.Inventory.SPInventoryVM", "SPInventoryVM", "_inventoryLogic", "Field", "InventoryScreenAdapter.cs:32")]
@@ -300,6 +302,11 @@ public class ReflectionSiteBindingTests
     [DataRow("TaleWorlds.CampaignSystem.MapEvents.MapEventComponent", "MapEventComponent", "FinalizeComponent", "Method", "HalfFinishedEncounterAdapter.cs:19")]
     // --- Orphaned AI battle sweep (StrandedPartyAdapter.Release): the side reference a throwing setter left behind ---
     [DataRow("TaleWorlds.CampaignSystem.Party.PartyBase", "PartyBase", "_mapEventSide", "Field", "StrandedPartyAdapter.cs:55")]
+    // --- Stuck save guard (PendingSaveAdapter.cs, Patch186, #1695): one missing member turns the guard off ---
+    [DataRow("TaleWorlds.CampaignSystem.SaveHandler", "SaveHandler", "_saveStep", "Field", "PendingSaveAdapter.cs:18")]
+    [DataRow("TaleWorlds.CampaignSystem.SaveHandler", "SaveHandler", "OnSaveCompleted", "Method", "PendingSaveAdapter.cs:19")]
+    [DataRow("TaleWorlds.Core.Game", "Game", "_currentActiveSaveData", "Field", "PendingSaveAdapter.cs:20")]
+    [DataRow("TaleWorlds.SaveSystem.Save.SaveOutput", "SaveOutput", "_continuingTask", "Field", "PendingSaveAdapter.cs:21")]
     [DataRow("TaleWorlds.CampaignSystem.CampaignBehaviors.VillagerCampaignBehavior", "VillagerCampaignBehavior", "_interactedVillagers", "Field", "EncounterLinesAdapter.cs:35")]
     // The text seam's three ConversationManager fields, bound once in Initialize. A miss logs one warning and the surrender and
     // hideout boss lines stay vanilla.

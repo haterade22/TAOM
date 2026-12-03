@@ -1,11 +1,16 @@
+using System;
 using System.Collections.Generic;
 using DryIoc;
 using TAOM.Composition;
 using TAOM.Core.Logging;
+using TAOM.Features.CareerSystem.Abilities;
+using TAOM.Features.CombatMechanics;
 using TAOM.Features.CultureDoctrine.Hooks;
+using TAOM.Features.DreadAura;
 using TAOM.Features.DreadAura.Hooks;
 using TAOM.Features.Stamina.Hooks;
 using TAOM.Features.TroopRoles.Hooks;
+using TaleWorlds.MountAndBlade;
 
 namespace TAOM.Features.TroopRoles;
 
@@ -52,13 +57,22 @@ internal sealed class TroopRolesModule : TaomFeatureModule
         registrator.Register<TroopRoleDescriber>(Reuse.Singleton);
         registrator.Register<TroopRoleTelemetry>(Reuse.Singleton);
         registrator.Register<TroopRoleRuntime>(Reuse.Singleton);
+        registrator.Register<CareerShareReader>(Reuse.Singleton);
         registrator.Register<PlayerFormationService>(Reuse.Singleton);
         registrator.Register<SpawnAssignmentRuntime>(Reuse.Singleton);
     }
 
     public override void InitializeStatics(IResolver resolver)
     {
-        TroopRoleHooks.Runtime = resolver.Resolve<TroopRoleRuntime>();
+        var runtime = resolver.Resolve<TroopRoleRuntime>();
+        var races = resolver.Resolve<IRaceCombatModifiersResolver>();
+        runtime.RaceKnockDownFactorOf = race => races.Resolve(race).KnockdownResistanceMultiplier;
+        var careers = resolver.Resolve<Lazy<ICareerAgentStatService>>();
+        var dread = resolver.Resolve<Lazy<IDreadRegistry>>();
+        var shares = resolver.Resolve<Lazy<CareerShareReader>>();
+        runtime.CareerShareOf = agent => shares.Value.ShareOf(agent);
+        runtime.MoraleLossOf = (victim, fear) => MoraleShock.LossOf(victim, fear, MissionGameModels.Current?.BattleMoraleModel, careers.Value, dread.Value);
+        TroopRoleHooks.Runtime = runtime;
         StaminaHooks.RoleMultipliers = TroopRoleHooks.StaminaOf;
         StaminaHooks.RegenBoost = TroopRoleHooks.RegenBoostOf;
         DreadFearHooks.FearFactorOf = TroopRoleHooks.FearFactor;

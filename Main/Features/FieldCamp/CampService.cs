@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using TAOM.Core.Logging;
+using TAOM.Features.CoopInterop;
 using TAOM.Core.Validation;
 using TAOM.Features.Enlistment;
 using TAOM.Features.FieldCamp.Domain;
@@ -153,6 +154,7 @@ public class CampService : ICampService
     private readonly ICampVisualService _visuals;
     private readonly ISupplyOrderService _supplyOrders;
     private readonly IEnlistmentStateQuery _enlistment;
+    private readonly IDedicatedServerProvider _dedicated;
     // Lazy on purpose: contributors are extension points registered by LATER features
     // (Refuge's needs IRefugeService, which needs ICampService back). Materializing them in
     // this constructor closes that loop into a DryIoc RecursiveDependencyDetected at module
@@ -188,6 +190,7 @@ public class CampService : ICampService
         ICampVisualService visuals,
         ISupplyOrderService supplyOrders,
         IEnlistmentStateQuery enlistment,
+        IDedicatedServerProvider dedicated,
         IEnumerable<Lazy<ICampOverlayContributor>> overlayContributors,
         IModLogger logger)
     {
@@ -197,6 +200,7 @@ public class CampService : ICampService
         _visuals = visuals;
         _supplyOrders = supplyOrders;
         _enlistment = enlistment;
+        _dedicated = dedicated;
         _overlayContributors = overlayContributors;
         _logger = logger;
     }
@@ -396,10 +400,13 @@ public class CampService : ICampService
 
         // The move guard PROTECTS state (it is the only break path left while the toggle is off,
         // since the overlay button hides), so it runs regardless of the master toggle. The ambush
-        // scan is a gameplay effect and stops when the feature is off.
-        MoveGuardTick();
-        if (_settings.Enabled)
-            AmbushScanTick(camp);
+        // scan is a gameplay effect and stops when the feature is off. Neither runs on a dedicated server (#1698).
+        if (!_dedicated.IsDedicatedServer)
+        {
+            MoveGuardTick();
+            if (_settings.Enabled)
+                AmbushScanTick(camp);
+        }
 
         // The scan may have sprung the trap and broken the camp this very frame; never retry a
         // visual for a camp that no longer exists.

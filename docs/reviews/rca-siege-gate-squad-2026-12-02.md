@@ -53,3 +53,19 @@ that reads all scenes does.
 Entries in [adapters-taleworlds-api.md](lessons/adapters-taleworlds-api.md) (who owns a scripted order) and
 [data-content-cultures.md](lessons/data-content-cultures.md) (a known scene fault needs a gate over every scene, and the
 path test before a navmesh edit).
+
+## After the first game run (2026-12-02)
+
+The unattended run `20261202-153129` proved the squad and showed two faults. Both had reached players.
+
+| # | Sev | Bug | Category | Why missed | Preventive action |
+|---|---|---|---|---|---|
+| G1 | HIGH | No man could enter the second siege tower of Helm's Deep: its entry ramp hung 2.1 m under the soldiers' floor, and the engine joins the two only within 2 m. Its lane never opened. | Scene data against a native limit | The diagnosis of that morning named a wrong barrier tag (C1), which was real and lies behind this fault: nobody came far enough to meet the barrier. The report said "they gather and do nothing", and a barrier on the wall does not stop men from climbing. That mismatch was not asked about. | `audit_siege_tower_ramps.py`, the paragraph in the scene guide, and the rule below. |
+| G2 | MEDIUM | An upgrade put a soldier of the wall walk on the ground 5 m below (#1402, the second sighting at the same spot). | Second look at a closed issue | In November the check was given a height band, and the cause of the 5.7 m case stayed open. The issue was closed with its game check owed. | `HasSpawnFloor`. |
+| G3 | MEDIUM | The first fix of G2 asked the navmesh. A native spawn asks the physics floor. At the logged spot the navmesh would have said yes in 45 of 121 samples. | A fix that asks a neighbouring question | The navmesh hole at the spot looked like the cause. The spawn code was not read. | Lens 2 read the native spawn. The rule now calls the same ray with the same flags. |
+| G4 | MEDIUM | The first version of the audit took the longest open edge of a ramp, and the engine takes the side opposite the shared one. Five 5 m towers read "joins" wrongly, one of them in Osgiliath west. | Native rule read in part | The branch for a quad with one shared side stands before the fallback, and only the fallback was modelled. Every test used a wide ramp. | The rule, a test with a long narrow ramp, and literal tests for each value of the pose. |
+
+**Why the first review did not find G1:** no lens computes where a tower stands. The scene passes compared tags, ids and distances,
+and the tower's data is correct in all of them. Only a run, or the native rule, shows it.
+
+**The rule:** before a cause is called confirmed, check that it explains the place where the men stop, not only that it is wrong.

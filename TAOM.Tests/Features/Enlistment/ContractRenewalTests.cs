@@ -66,6 +66,7 @@ public class ContractRenewalTests
     private IEncounterAdapter _encounter = null!;
     private IInquiryAdapter _inquiry = null!;
     private ContractRenewalService _sut = null!;
+    private readonly TAOM.Features.CoopInterop.IDedicatedServerProvider _dedicated = Substitute.For<TAOM.Features.CoopInterop.IDedicatedServerProvider>();
     private Action? _renew;
     private string? _optionAKey;
     private string? _optionBKey;
@@ -106,7 +107,7 @@ public class ContractRenewalTests
                 _renew = ci.ArgAt<Action>(9);
                 _vars = ci.ArgAt<IReadOnlyDictionary<string, string>>(12);
             });
-        _sut = new ContractRenewalService(_store, _content, _config, _core, _rewards, _discharge, _coop, _commander, _encounter, _inquiry, _logger);
+        _sut = new ContractRenewalService(_store, _content, _config, _core, _rewards, _discharge, _coop, _dedicated, _commander, _encounter, _inquiry, _logger);
 
         _store.Record.State = EnlistmentState.EnlistedAttached;
         _store.Record.EnlistedHeroId = "main_hero";
@@ -140,6 +141,18 @@ public class ContractRenewalTests
         Assert.IsFalse(_sut.OfferIfDue(400));
         _coop.IsAuthority.Returns(true);
         Assert.IsTrue(_sut.OfferIfDue(400), "a refused call leaves no guard behind");
+    }
+
+    [TestMethod]
+    public void OfferIfDue_OnADedicatedServer_NeverOffers()
+    {
+        _dedicated.IsDedicatedServer.Returns(true);
+
+        Assert.IsFalse(_sut.OfferIfDue(400));
+
+        _inquiry.DidNotReceiveWithAnyArgs().ShowTwoOptionInquiry(
+            default!, default!, default!, default!, default!, default!, default!, default!, default!, default!);
+        Assert.AreEqual(EnlistmentState.EnlistedAttached, _store.Record.State);
     }
 
     [TestMethod]

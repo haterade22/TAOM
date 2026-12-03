@@ -31,5 +31,8 @@ public class TroopRoleSettingsProvider
     /// <summary>AI formations of spearmen stand against a charge (#1652). Read on the main thread when the behaviours are handed out, never by a behaviour.</summary>
     public bool AiSpearBraceEnabled => !TrialOff && (TrialOn || (Settings?.EnableAiSpearBrace ?? true));
 
+    /// <summary>The effects some roles leave on the men they hit (#1690). Read once, when a mission's gate opens.</summary>
+    public bool RoleEffectsEnabled => !TrialOff && (TrialOn || (Settings?.EnableRoleEffects ?? true));
+
     public bool PlayerFormationsEnabled => !TrialOff && (TrialOn || (Settings?.EnablePlayerRoleFormations ?? true));
 }

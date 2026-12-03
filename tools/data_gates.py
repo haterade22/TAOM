@@ -76,6 +76,26 @@ MODULEDATA_GLOBS = ("*/_module/moduledata/*.xml", "*/_module/moduledata/*.xslt",
 ARMORY_GLOBS = ("*/lotrlome_armory/moduledata/*","*/lotrlome_items/*.xml", "*/crafting_pieces*.xml",
                 "*/weapon_descriptions*.xml")
 MAP_GLOBS = ("*/taom_map/moduledata/*",)
+FORT_VALUE_GLOBS = MAP_GLOBS + (
+    "*/configs/fort_values.json",
+    "*/configs/fort_production.json",
+    "*/characters/clans.xml",
+    "*/spclans.xslt",
+    "*/spcultures.xslt",
+    "*/taom_spcultures.xml",
+    "*tools/generate_fort_values.py",
+    "*tools/sim/siege_ai/settlement_values.py",
+    "*tools/sim/siege_ai/fort_tiers.json",
+)
+SIEGE_CLOCK_GLOBS = MAP_GLOBS + (
+    "*/configs/siege_clock.json",
+    "*/configs/battle_balance_config.json",
+    "*/settlement_food/settlement_food_config.json",
+    "*/characters/clans.xml",
+    "*/spclans.xslt",
+    "*tools/sim/siege_ai/siege_clock.py",
+    "*tools/sim/siege_ai/settlement_values.py",
+)
 # Everything the placeholder generator prices from: its own spec and output, the melee tools and ladder
 # spec, the donors (live Armory) and the troops that carry the weapons.
 PLACEHOLDER_GLOBS = ("*/placeholder_weapons/*", "*tools/placeholder_weapons.json", "*tools/melee_ladders.json",
@@ -175,7 +195,8 @@ GATES = (
          + ("*tools/generate_enlistment_rosters.py", "*tools/melee_catalogue.py", "*tools/analyze_melee_ladder.py",
             "*tools/ranged_ladder.py", "*tools/audit_polearm_shield_parity.py",
             # ARMOUR_COLOUR_CLASH reads the colour table and its scanner's clash rule (2026-11-18).
-            "*tools/data/armour_colour_families.json", "*tools/scan_armour_colours.py"),
+            "*tools/data/armour_colour_families.json", "*tools/scan_armour_colours.py",
+            "*tools/settlement_assignments.json"),
          ("python", "tools/validate_moduledata.py"),
          (".claude/rules/moduledata-validation.md", ".claude/rules/troops.md", ".claude/rules/xml-data.md", CODES_DOC),
          note="read the warnings as well as the errors; settlement pins live in tools/settlement_assignments.json"),
@@ -193,6 +214,11 @@ GATES = (
     Gate("troop-roles", "troops, the troop role tables and their tool", TROOP_GLOBS + ("*/troop_roles/*", "*tools/troop_roles.py", "*/fords_of_war/*.xml"),
          ("python", "tools/troop_roles.py", "--check"), ("docs/features/troop-roles.md",),
          note="exit 1 stale or a problem, 2 no install or an unreadable file; when stale, re-run with --apply and read the diff"),
+    Gate("troop-roles-tests", "troops, the troop role tables and their tool", TROOP_GLOBS + ("*/troop_roles/*", "*tools/troop_roles.py", "*/fords_of_war/*.xml"),
+         ("python", "-m", "unittest", "tools.tests.test_troop_roles", "tools.tests.test_troop_duel", "tools.tests.test_bane_reach"),
+         ("docs/features/troop-roles.md",),
+         note="rules the check above has no code for: the sun rule, the formation slots, the bane reach, the calculator's literals; "
+              "a trait row's members and ranges are judged by the C# suite only"),
     Gate("name-loc", "troops, characters, language files, name generator sources", TROOP_GLOBS + LANG_GLOBS + NAME_LOC_GLOBS,
          ("python", "tools/generate_name_localization_strings.py", "--check"), ("docs/localization/TRANSLATOR_GUIDE.md",)),
     Gate("wanderers", "wanderers, wanderer strings", ("*/taom_wanderers.xml", "*/taom_wanderer_strings.xml"),
@@ -425,6 +451,14 @@ GATES = (
     Gate("map-entrances", "TAOM_Map settlements", MAP_GLOBS + ("*tools/check_settlement_entrances.py",),
          ("python", "tools/check_settlement_entrances.py", "--check"), ("docs/modding/settlements.md",),
          note="#1434: exit 1 while a 2.0.34 unreachable entrance remains, also after a reinstall of an older package"),
+    Gate("fort-values", "fort values table, its tier list, its generator and its live map inputs", FORT_VALUE_GLOBS,
+         ("python", "tools/generate_fort_values.py", "--check"), ("docs/features/target-ladder.md",),
+         note="exit 1 when a fort home or tier differs, or production by more than 0.05 (re-run with --apply); "
+              "exit 2 is NOT RUN (needs TAOM_Map, the engine dump, the checkout's clan and culture files and lxml) or a data gap"),
+    Gate("siege-clock", "siege length numbers, the food numbers and their live map inputs", SIEGE_CLOCK_GLOBS,
+         ("python", "tools/sim/siege_ai/siege_clock.py", "--check"), ("docs/features/siege-clock.md",),
+         note="exit 1 when a realm's castle siege outlasts its town siege or the median town siege leaves 35 to 50 days; "
+              "exit 2 is NOT RUN (needs TAOM_Map, the installed game, the engine dump and lxml)"),
     Gate("banner-sheets", "banner icons, banner keys, sheets and sprites",
          ("*/bannericons/*", "*/ui_taom_bannericons/*", "*banner*"),
          ("python", "tools/pack_banner_sheets.py", "--audit"), ("docs/reference/banner-icon-generation.md",)),

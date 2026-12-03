@@ -1,0 +1,16 @@
+# In-game checks for #1697, read by tools/ingame_verdict.py. The lines come from
+# Main/Features/Diplomacy/WarVotes/Hooks/WarVotesBehavior.cs and Main/Features/Diplomacy/DiplomacyBehavior.cs.
+issue = 1697
+title = "Call-to-war votes run one for each tick"
+fixed_in = "11a6c4f61"   # trunk before the change: the manifest ships with the emitter
+logs = ["taom"]
+
+[[check]]
+id = "taom.war-votes.ran"
+needs = "a single-player campaign in which an AI kingdom calls an ally to a war that is not against the player's kingdom (Full War, or the War of the Ring off)"
+reached = ['\[Diplomacy\] Call to war started: ']
+pass = ['\[WarVotes\] \d+ call-to-war vote\(s\) ran, one for each tick$']
+absence = "not-reached"   # a call that concerns the player's kingdom keeps the engine's path and writes no [WarVotes] line
+
+[[human]]
+claim = "a war between two large blocs starts with no visible stutter, and the allies of both sides are at war some seconds later"

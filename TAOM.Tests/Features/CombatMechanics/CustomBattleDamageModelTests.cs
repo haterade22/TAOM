@@ -70,7 +70,7 @@ public class CustomBattleDamageModelTests
         ["DecideWeaponCollisionReaction"] = "base,CombatMechanicsHooks.CollisionReaction,CombatMechanicsHooks.CleavingBlowReaction",
         ["DecideAgentShrugOffBlow"] = "base,CombatMechanicsHooks.IsUnstoppable,RaceAbilityHooks.ShrugsOff",
         ["CalculateStaggerThresholdDamage"] = "base,CombatMechanicsHooks.StaggerThreshold,TroopRoleHooks.StaggerThreshold",
-        ["DecideAgentKnockedDownByBlow"] = "SignatureStrikeVerdicts.Decide,TroopRoleHooks.ChargeKnockdown,CombatMechanicsHooks.ChargeKnockdown,CombatMechanicsHooks.ShieldBashKnockdown,CombatMechanicsHooks.TrollStrikeKnockDown,base",
+        ["DecideAgentKnockedDownByBlow"] = "SignatureStrikeVerdicts.Decide,TroopRoleHooks.Knockdown,CombatMechanicsHooks.ChargeKnockdown,CombatMechanicsHooks.ShieldBashKnockdown,CombatMechanicsHooks.TrollStrikeKnockDown,base",
         ["DecideAgentKnockedBackByBlow"] = "SignatureStrikeVerdicts.Decide,CombatMechanicsHooks.TrollStrikeKnockBack,base",
         ["DecideAgentDismountedByBlow"] = "CombatMechanicsHooks.TrollStrikeDismount,base",
         ["DecideMissileWeaponFlags"] = "base,CombatMechanicsHooks.PenetrationFlags",

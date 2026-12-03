@@ -140,6 +140,12 @@ entry here, with a `BindingVerification` test that walks the patch target throug
     `InnerText` are identical; only a reader of `FirstChild.Value` would differ, and the harness's text comparison
     cannot see it either. The same scan found no element mixing text and children (87 files did not parse in Python's
     ElementTree and were not inspected).
+- **Warm-up at the main menu (#1696).** `lords.xslt` is compiled and run one time on a small made-up document, on a
+  background thread below normal priority, when the main menu opens (never on a dedicated server). The document has an
+  element for each template match that names one, so the first campaign load does not pay for the compile and the first run of the
+  templates. Measured outside the game on 2026-12-02, three pairs, .NET Framework: first real run 1,273 to 1,400 ms
+  without and 71 to 96 ms with the warm-up, with a result of the same length. A load that asks for the stylesheet during
+  the warm-up waits for its end, which takes about as long as a cold first run (1.2 to 1.5 s).
 - **XSLT cache.** A stylesheet pulled in by `xsl:include` or `xsl:import`, or a rewrite that keeps both the length
   and the last-write time, is not re-validated: the cache keys on the main stylesheet's path, last-write time (UTC) and
   length alone, so a changed included file is picked up only by a restart. None of the 23 installed ModuleData
@@ -184,6 +190,8 @@ included.
 | First fast-path exception per exception type | WARNING | `[XmlMerge] fast path failed on type={type}: {ExceptionType}: {message}; this merge re-runs the engine's own code` |
 | Every fast-path exception (each fallback, after the WARNING when there is one) | DEBUG | `[XmlMerge] fast path failure detail on type={type}: {exception text}` |
 | Fast path turned off for the session | WARNING | `[XmlMerge] fast path disabled for this session: it threw {ExceptionType} on type={type} where the engine's own merge succeeded` |
+| Warm-up failed, once for each file | WARNING | `[XmlMerge] xslt warmup failed for {file}: {ExceptionType}: {message}`; the load compiles the stylesheet itself |
+| Warm-up stopped before its end | INFO | `[XmlMerge] xslt warmup cancelled for {file}` |
 | Every game init | INFO | `[XmlMerge] summary game={gameType} merges={n} fast={f} vanilla={v} files={files} ms={ms} max_ms={max} max_type={type} xslt_compiles={c} xslt_cache_hits={h} fast_path={state}` |
 
 Fields:
@@ -367,8 +375,9 @@ so the fair ratio is the prototype's 27 to 35%; in game the engine path is slowe
 the rgl log). What remains of NPCCharacters on a process's first load is mostly `lords.xslt`. Measured offline in
 Windows PowerShell 5.1 on its real campaign input (the deep review of 2026-10-02): about 0.1 s to compile, about 1.0 s
 for the first transform of a freshly compiled instance (most likely the first-run JIT of its generated code), and 0.05
-to 0.1 s for each later transform of the same instance. The cache keeps that instance, so a later load in the same
-process pays about 0.05 to 0.1 s; the cost is about 11 MB of managed heap held for the process.
+to 0.1 s for each later transform of the same instance. Measured again the same way on 2026-12-02, with the stylesheet
+of that day: 0.3 to 0.4 s, 1.6 to 2.4 s and 0.1 to 0.3 s. The cache keeps that instance, so a later load in the same
+process pays only the last figure; the cost is about 11 MB of managed heap held for the process.
 
 The harness also ran with NavalDLC and Bannerlord.Diplomacy added to the default order (2026-10-02, review lead):
 every type of both game types was identical (34 Campaign types, 29 CustomGame types). It passed again on 2026-10-03

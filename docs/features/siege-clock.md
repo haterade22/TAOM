@@ -70,7 +70,7 @@ The target is 60 bytes of IL, which the JIT may inline into a caller compiled be
 
 ### Numbers
 
-From a simulation of one siege hour by hour, run before the build on 2026-12-02 (the script is not in git; `tools/sim/siege_ai/settlement_values.py` prints the food-out days). Conditions: besieger 1.2 times the defender's power, full store, no market food, unlimited besieger food and cohesion.
+From a simulation of one siege hour by hour, run before the build on 2026-12-02 (`python tools/sim/siege_ai/siege_clock.py` reproduces the last column and the map medians below from the shipped config files; `settlement_values.py` prints the food-out days; `--check` exits 1 when a realm's castle siege outlasts its town siege or the map's median town siege leaves 35 to 50 days; `python tools/data_gates.py` runs `--check` when the food or siege numbers, the clans or the live map change; options for what-if runs are in the tool's docstring and `tools/README.md`). Conditions: besieger 1.2 times the defender's power, full store, no market food, unlimited besieger food and cohesion.
 
 | Fort | Cap | Food out | Ends now | Ends with the levers |
 |---|---|---|---|---|
@@ -79,7 +79,7 @@ From a simulation of one siege hour by hour, run before the build on 2026-12-02 
 | Edhellond (median Gondor castle) | 650 | day 22 | day 6 | day 27 |
 | Luglurag (small orc castle) | 550 | day 27 | day 6 | day 32 |
 
-Strong besiegers still end sooner: 3.5 times the defender's power ends all four on day 2 or 3. Whole map: 100 towns end between day 33 and 61 (median 45); 180 castles between day 23 and 36 (median 25.5, 1.5 below the castle band).
+Strong besiegers still end sooner: 3.5 times the defender's power ends all four on day 2 or 3. Whole map: 100 towns end between day 33 and 61 (median 45); 180 castles between day 23 and 36 (median 26, 1 below the castle band). The garrisons of Blue Craig eat nothing (`UpkeepFreeGarrisons`), so its two towns end on day 55 (median) and its castles on day 33.
 
 ## Configuration
 
@@ -106,6 +106,7 @@ The provider is a `Reuse.Singleton`: an edit needs a full application restart, n
 | `Main/Features/SettlementFood/Models/TaomSettlementFoodModel.cs` | Ration refund and store limits |
 | `Main/Features/CulturalFeats/Models/TaomFoodConsumptionModel.cs` | Forage factor |
 | `tools/ingame_checks/1688.toml` | In-game check manifest |
+| `tools/sim/siege_ai/siege_clock.py` | The simulation of the numbers above and the gate `siege-clock` (`tools/data_gates.py`) |
 
 ## Dependencies
 
@@ -118,6 +119,7 @@ The provider is a `Reuse.Singleton`: an edit needs a full application restart, n
 - `TAOM.Tests/Features/SiegeClock/SiegeClockConfigProviderTests.cs` and `SiegeClockShippedConfigTests.cs`: defaults, broken JSON, every range edge, NaN and infinity, one bad key keeps the others, the shipped file loads clean with the decided values.
 - `SiegeClockServiceTests.cs`: clock hours (switch off, fed, starving, starved before the siege, non-finite input), the ration refund with both factors, the rationed starvation test, the store limits, the forage factor, and the `ExplainedNumber` application.
 - `BesiegerForageTests.cs`: who forages, on bare engine objects.
+- `tools/tests/test_siege_clock.py`: the simulator against cases worked by hand, its options, its `--check` rule, and the live map where it is installed.
 - `SiegeClockReportTests.cs`: the line format, the median, the summary, the command binding. `TownRationFactsTests.cs`: a castle and a town in peace get no ration. `SiegeClockBoundaryStatementTests.cs`: each line that reads the engine, held as a whole statement.
 - `SiegeClockModelWiringTests.cs`: both SubModule lines, the model calls and their order, the module, nothing persisted.
 - `SiegeClockPatchTests.cs`: the assault target, its single caller, the postfix binding, the hook shape.

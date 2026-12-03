@@ -7,26 +7,32 @@ namespace TAOM.Features.HeroAbilities.Domain;
 /// <summary>
 /// One mission's hero balance tally: a <see cref="HeroCombatSheet"/> for each hero body, by reference. A body that is not
 /// listed is ignored, so the mission logic can hand in every hit. The sheets outlive the bodies for the end-of-mission
-/// summary. No engine type. Main thread only.
+/// summary. No engine type. Writers publish whole snapshots so <see cref="Of"/> is safe from worker hit callbacks.
 /// </summary>
 public sealed class HeroCombatLedger<TBody> where TBody : class
 {
-    private readonly Dictionary<TBody, HeroCombatSheet> _byBody = new Dictionary<TBody, HeroCombatSheet>();
+    private readonly object _writeLock = new object();
+    private volatile Dictionary<TBody, HeroCombatSheet> _byBody = new Dictionary<TBody, HeroCombatSheet>();
 
     public IEnumerable<HeroCombatSheet> All => _byBody.Values;
 
     public int Count => _byBody.Count;
 
-    public HeroCombatSheet? Of(TBody body) => _byBody.TryGetValue(body, out var sheet) ? sheet : null;
+    public HeroCombatSheet? Of(TBody? body) => body != null && _byBody.TryGetValue(body, out var sheet) ? sheet : null;
 
     public HeroCombatSheet Add(TBody body, string heroId, float now)
     {
-        if (_byBody.TryGetValue(body, out var known))
-            return known;
-        var serial = 1 + _byBody.Values.Count(s => s.HeroId == heroId);
-        var sheet = new HeroCombatSheet(heroId, serial, now);
-        _byBody[body] = sheet;
-        return sheet;
+        lock (_writeLock)
+        {
+            if (_byBody.TryGetValue(body, out var known))
+                return known;
+            var serial = 1 + _byBody.Values.Count(s => s.HeroId == heroId);
+            var sheet = new HeroCombatSheet(heroId, serial, now);
+            var copy = new Dictionary<TBody, HeroCombatSheet>(_byBody);
+            copy[body] = sheet;
+            _byBody = copy;
+            return sheet;
+        }
     }
 
     // An arrow still in flight when he falls can land after it, so a fallen sheet still counts what he deals, as Kill does.
@@ -110,7 +116,11 @@ public sealed class HeroCombatLedger<TBody> where TBody : class
             yield return "summary " + line;
     }
 
-    public void Clear() => _byBody.Clear();
+    public void Clear()
+    {
+        lock (_writeLock)
+            _byBody = new Dictionary<TBody, HeroCombatSheet>();
+    }
 
     private HeroCombatSheet? Live(TBody body)
     {

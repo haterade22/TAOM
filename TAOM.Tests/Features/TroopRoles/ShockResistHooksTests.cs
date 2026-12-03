@@ -32,9 +32,9 @@ public class ShockResistHooksTests
 
     private static TroopRoleRuntime NewRuntime(bool live = true)
     {
-        var config = OneTroop("steady", TroopRoleWeight.Medium, TroopRoleFunction.Guard);
+        var config = OneTroop("steady", TroopRoleWeight.Medium, TroopRoleFunction.Shieldbearer);
         config.Troops["plain"] = new TroopRoleRow(TroopRoleWeight.Medium, TroopRoleFunction.Line);
-        config.Functions[TroopRoleFunction.Guard] = new TraitSet
+        config.Functions[TroopRoleFunction.Shieldbearer] = new TraitSet
         {
             Resist = new ResistRow { KnockdownPercent = 100f, KnockbackPercent = 50f, DismountPercent = 25f, StaggerPercent = 50f, FearPercent = 40f },
         };
@@ -154,8 +154,8 @@ public class ShockResistHooksTests
     [TestMethod]
     public void FearFactor_ATroopWithNoFearResist_IsOne_AndTheFactorOfOneIsNotCounted()
     {
-        var config = OneTroop("brave", TroopRoleWeight.Medium, TroopRoleFunction.Guard);
-        config.Functions[TroopRoleFunction.Guard] = new TraitSet { Resist = new ResistRow { KnockdownPercent = 20f } };
+        var config = OneTroop("brave", TroopRoleWeight.Medium, TroopRoleFunction.Shieldbearer);
+        config.Functions[TroopRoleFunction.Shieldbearer] = new TraitSet { Resist = new ResistRow { KnockdownPercent = 20f } };
         var runtime = new TroopRoleRuntime(Resolver(config), new TroopRoleService(), new TroopRoleSettingsProvider(), Substitute.For<IModLogger>(), new TroopRoleTelemetry());
         runtime.Live = true;
         TroopRoleHooks.Runtime = runtime;

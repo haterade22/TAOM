@@ -18,6 +18,9 @@ The fight, for one loadout of each side:
     shield counts only while its bearer fights with a mode a shield allows (Strike.shield_ok), and not
     while he shoots a bow or a crossbow (both hands). A rider's animal takes MOUNT_HIT_SHARE of the
     blows that get through until it dies.
+  * A landed melee blow leaves the attacker's role effects (#1690): a bleed lowers the man's health between blows,
+    never under one, and a dent makes each later blow meet less armour. Both grow with each landed blow to their cap.
+    The time of a stack is not counted: one man's blows come faster than it runs out.
   * The melee mode is the one that kills this victim soonest (best_strike): blocked blows, their stun
     and the shield's hit points count, not only damage over the cycle.
 """
@@ -58,6 +61,8 @@ class _Pools:
     shield: float
     mount: float
     delay: float = 0.0   # seconds of attacker stun from the blows the shield blocked
+    bleed: float = 0.0   # health a second the man loses
+    sunder: float = 0.0  # percent of his armour the blows took
 
 
 @dataclass(frozen=True)
@@ -70,6 +75,16 @@ class _Blow:
     ward: float = 0.0
     hit: float = 1.0
     stun: float = 0.0    # the attacker's stun on a blocked blow
+    cycle: float = 0.0   # seconds to the next blow, for the bleed
+    bleed: float = 0.0   # a landed blow's step and the cap (#1690); a missile has none
+    bleed_cap: float = 0.0
+    sunder: float = 0.0
+    sunder_cap: float = 0.0
+    flesh_dented: float = 0.0   # flesh with the dents at their cap
+
+    @property
+    def leaves(self) -> bool:
+        return self.bleed_cap > 0 or self.sunder_cap > 0
 
 
 @dataclass
@@ -81,6 +96,7 @@ class _Tally:
     on_animal: float = 0.0
     warded: float = 0.0      # missiles the missileWard trait ignored
     bare: float = 0.0        # blows at a victim with no shield in hand or none left
+    dented: float = 0.0      # on_man, each blow times the share of the full dent it met (#1690)
 
     def add(self, hit: float, block: float, on_mount: float, ward: float, shielded: bool, count: float = 1.0) -> None:
         through = hit * (1.0 - block)
@@ -95,7 +111,8 @@ class _Tally:
 
 def _step(pools: _Pools, blow: _Blow, limit: float, tally: _Tally | None = None) -> float:
     """Blows (whole) until the body's health is gone, at most `limit`; INF when it is never gone. A tally only counts
-    the blows this walk makes; it changes no number."""
+    the blows this walk makes; it changes no number. The damage between no dent and the full dent is read off the
+    straight line between the two."""
     n = 0
     while n < limit:
         if pools.health <= 0:
@@ -104,8 +121,11 @@ def _step(pools: _Pools, blow: _Blow, limit: float, tally: _Tally | None = None)
         ward = blow.ward if pools.shield > 0 else 0.0
         through = blow.hit * (1.0 - block)
         on_mount = C.MOUNT_HIT_SHARE if pools.mount > 0 else 0.0
-        body = through * (1.0 - on_mount) * (1.0 - ward) * blow.flesh
-        if pools.shield <= 0 and pools.mount <= 0:
+        dent = min(1.0, pools.sunder / blow.sunder_cap) if blow.sunder_cap > 0 else 0.0
+        flesh = blow.flesh + (blow.flesh_dented - blow.flesh) * dent
+        on_man = through * (1.0 - on_mount)
+        body = on_man * (1.0 - ward) * flesh
+        if pools.shield <= 0 and pools.mount <= 0 and not blow.leaves:
             if body <= 0:
                 return INF
             left = math.floor(max(0.0, limit - n))
@@ -121,27 +141,40 @@ def _step(pools: _Pools, blow: _Blow, limit: float, tally: _Tally | None = None)
             return INF
         if tally is not None:
             tally.add(blow.hit, block, on_mount, ward, pools.shield > 0)
+            tally.dented += on_man * (1.0 - ward) * dent
         pools.shield -= blow.hit * block * blow.shield
         pools.delay += blow.hit * block * blow.stun
         pools.mount -= through * on_mount * blow.mount
         pools.health -= body
+        if blow.leaves:
+            pools.bleed = min(blow.bleed_cap, pools.bleed + blow.bleed * on_man)
+            pools.sunder = min(blow.sunder_cap, pools.sunder + blow.sunder * on_man)
+            if pools.health > 1.0:
+                pools.health = max(1.0, pools.health - pools.bleed * blow.cycle)
         n += 1
     return n if pools.health <= 0 else INF
 
 
 def _blow(att: E.Fighter, strike: E.Strike, magnitude: float, vic: E.Fighter, lo: E.Loadout, mode: E.Mode, *,
           speed: float = 0.0, victim_mounted: bool = False, hit: float = 1.0, traits: dict | None = None) -> _Blow:
+    role = att.traits if traits is None else traits
     flesh = E.flesh_damage(strike, magnitude, att, vic, speed=speed, attacker_traits=traits, victim_mounted=victim_mounted)
     mount = E.mount_damage(strike, magnitude, att, vic, speed) if victim_mounted and vic.mount else 0.0
     shield = 0.0
     if lo.shield_hp > 0:
-        breaks = E.shield_break_factor(att.traits if traits is None else traits, strike.missile)
+        breaks = E.shield_break_factor(role, strike.missile)
         shield = E.shield_damage(strike, magnitude, lo.shield_armour, mode, breaks)
     block = (C.MISSILE_SHIELD_BLOCK_SHARE if strike.missile else C.SHIELD_BLOCK_SHARE) if lo.shield_hp > 0 else 0.0
     ward = 0.0
     if strike.missile and lo.shield_hp > 0:
         ward = min(C.MISSILE_WARD_MAX, (vic.traits.get("missileWard") or {}).get("chance", 0.0)) * C.WARD_SHIELD_IN_HAND_SHARE
-    return _Blow(flesh, shield, mount, block, ward, hit, strike.stun)
+    if strike.missile:
+        return _Blow(flesh, shield, mount, block, ward, hit, strike.stun)
+    bleed, sunder = role.get("bleed") or {}, role.get("sunder") or {}
+    dented = (E.flesh_damage(strike, magnitude, att, vic, speed=speed, attacker_traits=traits, victim_mounted=victim_mounted,
+                             dent=sunder["cap"]) if sunder else flesh)
+    return _Blow(flesh, shield, mount, block, ward, hit, strike.stun, strike.cycle, bleed.get("step", 0.0), bleed.get("cap", 0.0),
+                 sunder.get("step", 0.0), sunder.get("cap", 0.0), dented)
 
 
 def _missile_strike(m: E.Missile, distance: float) -> tuple[E.Strike, float]:
@@ -396,7 +429,9 @@ _SHOT_KEYS = ("w", "spread", "distance", "hit", "capped", "in_hand", "block", "w
 
 
 def exchange(att: E.Fighter, vic: E.Fighter, mode: E.Mode) -> Exchange:
-    """The per-blow quantities behind expected_kill_time(att, vic, mode). It reads the same choices and changes no result."""
+    """The per-blow quantities behind expected_kill_time(att, vic, mode). It reads the same choices and changes no result.
+    The flesh of a melee blow is the standing blow at the mean dent (#1690) that the blows of the walk met; the foot charge's
+    first blow is in no man's number."""
     v_ranged = is_ranged(vic)
     melee, shot, launchers = dict.fromkeys(_MELEE_KEYS, 0.0), dict.fromkeys(_SHOT_KEYS, 0.0), set()
     for a_share, a_mounted in _states(att):
@@ -412,7 +447,8 @@ def exchange(att: E.Fighter, vic: E.Fighter, mode: E.Mode) -> Exchange:
                                            tally)
                         blow = _blow(att, strike, strike.magnitude, vic, vlo, mode,
                                      speed=C.MOUNTED_MELEE_SPEED if a_mounted else 0.0, victim_mounted=v_mounted)
-                        values = (1.0, blow.flesh, strike.cycle, tally.blows, tally.blocked, tally.on_man, tally.on_animal,
+                        flesh = blow.flesh + (blow.flesh_dented - blow.flesh) * (tally.dented / tally.on_man if tally.on_man > 0 else 0.0)
+                        values = (1.0, flesh, strike.cycle, tally.blows, tally.blocked, tally.on_man, tally.on_animal,
                                   tally.bare, float(vlo.shield_hp > 0), float(done == INF))
                         for key, value in zip(_MELEE_KEYS, values):
                             melee[key] += w * value

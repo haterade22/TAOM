@@ -273,6 +273,10 @@ position left every troll on the old slots (2026-09-25).
   formation's numbers, and cover the simulation copy, the slot cache and deployment in the same change.
 - **Source:** `docs/reference/harmony-patch-registry.md` Patch92; `Main/Features/TrollBruteForce/TrollFormationSpacingTracker.cs`.
 
+### Where null has a meaning, an `as` cast on a reflected value turns a changed type into that meaning (#1695, 2026-12-02)
+
+`PendingSaveAdapter` read `Game._currentActiveSaveData` with `as Tuple<SaveOutput, Action<SaveResult>>`, and null meant "no write runs, end the save as failed". If a later engine keeps the field name and changes its type, the cast gives null and the guard ends every good save. The binding gate checks names only, so it stays green. Two outside runs and the engine lens found it. Read the raw value, treat null as null, and answer "unknown, do nothing" for any other type. Bind a reflected method with its parameter types, so a changed signature reads as missing.
+
 <!-- backlinks-start auto-generated; edit lint_docs.py / build_backlinks.py to change -->
 
 ## Referenced by
@@ -2245,6 +2249,14 @@ Two of six ring runs showed "no screen phase", and the builder explained them by
 **Prevent:** A release asks who directs the agent now (`IsDetachedFromFormation`, `IsInLadderQueue`, `InteractingWithAnyGameObject`) and touches only what no other system took. Recruit with `CanBeAssignedForScriptedMovement` and a positive rule for where the man must stand (the face ids of the field), not with a list of places he must not stand. Give the fake agent a second owner in one test.
 
 **Source:** `/deep-review` of #1687, lens 5 and lens 2; `docs/reviews/rca-siege-gate-squad-2026-12-02.md` H1, H2.
+
+### A spawn stands on the physics floor under the man's centre, not on the navmesh (#1402, 2026-12-02)
+
+**Why missed:** An upgrade replaced a soldier at the edge of a stair, and the new one stood 5 m lower. The navmesh has a hole there, so the first fix refused men without a navmesh face. The native spawn never reads the navmesh: `IMBAgent.SetInitialFrame` (v1.5.7, RVA `0x6E20C0`) checks the mission boundary and then casts a ray down the centre (RVA `0x1B6EB0`, start 1.5 m above, exclude flags `0x2051B189`). A man can stand with his capsule on an edge while his centre is over nothing.
+
+**Prevent:** Before you spawn or respawn at a living man's place, ask `Scene.GetGroundHeightAtPosition(at, BodyFlags.CommonCollisionExcludeFlagsForAgent)`, which is the same ray, and compare it with his height. `Agent.TeleportToPosition` does not help afterwards: it runs the same placement.
+
+**Source:** `docs/reviews/rca-siege-gate-squad-2026-12-02.md` G2, G3; lens 2 of the review.
 
 ### A freeze that ends by itself is slow work, not a deadlock: run the engine's suspect method outside the game and grow its input (#1693, 2026-12-02)
 A siege stood still for 21 s in `ManagedScriptHolder.TickComponents` and then went on. The sampled stack named only the main thread, which waited for its workers. Of the components that tick there, `LadderQueueManager` has a method that calls itself twice for each slot and keeps no result. A script built the class with `FormatterServices.GetUninitializedObject`, set its private fields and timed the installed method: 0.01 ms with a full queue, 3.4 s with 300 slots and only the last one filled.

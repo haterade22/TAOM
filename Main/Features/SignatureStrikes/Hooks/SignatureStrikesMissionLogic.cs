@@ -72,9 +72,9 @@ public sealed class SignatureStrikesMissionLogic : MissionLogic
             var context = StrikeContextFactory.FromMeleeCollision(
                 attacker, victim, in collisionData, isCanceled, BlowFlags.None, entry, now);
             var effect = _service.Evaluate(in context);
-            _logger.LogInfo($"[SignatureStrikes] hit by {attacker.Name}: {context.Direction} {context.Collision} dmg={context.InflictedDamage} weapon={context.HasMeleeWeapon} canceled={isCanceled} victim={(victim == null ? "ground" : victim.Name)} -> {(effect.HasValue ? effect.Value.Kind.ToString() : "no effect")}");
             if (!effect.HasValue)
                 return;
+            _logger.LogInfo($"[SignatureStrikes] hit by {attacker.Name}: {context.Direction} {context.Collision} dmg={context.InflictedDamage} weapon={context.HasMeleeWeapon} canceled={isCanceled} victim={(victim == null ? "ground" : victim.Name)} -> {effect.Value.Kind}");
             // Stamp at enqueue: the later bodies of one cleaving swing read as inside the cooldown.
             entry.Times = entry.Times.With(effect.Value.Kind, now);
             // A scream rings the wraith where it stands; a slam rings the point the weapon hit.

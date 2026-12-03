@@ -342,32 +342,32 @@ The 20 group ids live in one file, `Native/ModuleData/item_modifiers_groups.xml`
 
 ## Village types
 
-22 village types are registered in C#, `DefaultVillageTypes.cs:107-132` <!-- measured: sed -n 109,130p DefaultVillageTypes.cs | rg -c 'Create\("' 2026-09-05 -->. The XML attribute is dotted, `village_type="VillageType.<id>"`, read on every load including a save (`Village.cs:293`). No module registers a `VillageTypes` XML, so a new type needs C#, not data. Three ids do not match their C# property name, which is the trap when reading the decompile. The last column counts `village_type=` on the live map <!-- measured: rg -o 'village_type="[^"]+"' TAOM_Map/ModuleData/settlements.xml | sort | uniq -c 2026-09-05 -->; 21 of the 22 are in use <!-- measured: rg -o 'village_type="VillageType\.[^"]+"' TAOM_Map/ModuleData/settlements.xml | sort -u | wc -l 2026-09-05 -->, and `battanian_horse_ranch` is the one nobody placed.
+22 village types are registered in C#, `DefaultVillageTypes.cs:107-132` <!-- measured: sed -n 109,130p DefaultVillageTypes.cs | rg -c 'Create\("' 2026-09-05 -->. The XML attribute is dotted, `village_type="VillageType.<id>"`, read on every load including a save (`Village.cs:293`). No module registers a `VillageTypes` XML, so a new type needs C#, not data. Three ids do not match their C# property name, which is the trap when reading the decompile. The last column counts `village_type=` on the live map <!-- measured: rg -o 'village_type="[^"]+"' TAOM_Map/ModuleData/settlements.xml | sort | uniq -c 2026-12-02 -->; 21 of the 22 are in use <!-- measured: rg -o 'village_type="VillageType\.[^"]+"' TAOM_Map/ModuleData/settlements.xml | sort -u | wc -l 2026-09-05 -->, and `battanian_horse_ranch` is the one nobody placed.
 
 <!-- engine-ref type="TaleWorlds.CampaignSystem.Settlements.DefaultVillageTypes" file="Campaign/TaleWorlds.CampaignSystem/TaleWorlds.CampaignSystem.Settlements/DefaultVillageTypes.cs" lines="107-132" -->
 
 | Id | C# property | Villages on the live map |
 |---|---|---|
-| `wheat_farm` | `WheatFarm` | 78 |
-| `cattle_farm` | `CattleRange` | 69 |
-| `iron_mine` | `IronMine` | 64 |
-| `lumberjack` | `Lumberjack` | 58 |
-| `fisherman` | `Fisherman` | 55 |
-| `silver_mine` | `SilverMine` | 43 |
-| `swine_farm` | `HogFarm` | 41 |
-| `trapper` | `Trapper` | 37 |
-| `sheep_farm` | `SheepFarm` | 18 |
-| `salt_mine` | `SaltMine` | 16 |
-| `vineyard` | `VineYard` | 15 |
-| `clay_mine` | `ClayMine` | 14 |
+| `wheat_farm` | `WheatFarm` | 114 |
+| `cattle_farm` | `CattleRange` | 96 |
+| `iron_mine` | `IronMine` | 76 |
+| `lumberjack` | `Lumberjack` | 76 |
+| `fisherman` | `Fisherman` | 87 |
+| `silver_mine` | `SilverMine` | 47 |
+| `swine_farm` | `HogFarm` | 50 |
+| `trapper` | `Trapper` | 49 |
+| `sheep_farm` | `SheepFarm` | 45 |
+| `salt_mine` | `SaltMine` | 18 |
+| `vineyard` | `VineYard` | 18 |
+| `clay_mine` | `ClayMine` | 16 |
 | `date_farm` | `DateFarm` | 13 |
 | `silk_plant` | `SilkPlant` | 13 |
 | `steppe_horse_ranch` | `SteppeHorseRanch` | 13 |
 | `europe_horse_ranch` | `EuropeHorseRanch` | 12 |
-| `olive_trees` | `OliveTrees` | 12 |
-| `vlandian_horse_ranch` | `VlandianHorseRanch` | 12 |
+| `olive_trees` | `OliveTrees` | 13 |
+| `vlandian_horse_ranch` | `VlandianHorseRanch` | 20 |
 | `desert_horse_ranch` | `DesertHorseRanch` | 11 |
-| `flax_plant` | `FlaxPlant` | 10 |
+| `flax_plant` | `FlaxPlant` | 14 |
 | `sturgian_horse_ranch` | `SturgianHorseRanch` | 3 |
 | `battanian_horse_ranch` | `BattanianHorseRanch` | 0 |
 

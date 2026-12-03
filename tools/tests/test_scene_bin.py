@@ -148,8 +148,27 @@ class NavmeshTests(unittest.TestCase):
             sb.read_navmesh(struct.pack("<I", 100) + bytes(64))
 
     def test_wrong_body_tag_is_named(self):
-        with self.assertRaisesRegex(sb.SceneBinError, "NMG9"):
-            sb.read_navmesh(navmesh_file(navmesh_body([], 0, [], tag=b"NMG8")))
+        with self.assertRaisesRegex(sb.SceneBinError, "NMG7"):
+            sb.read_navmesh(navmesh_file(navmesh_body([], 0, [], tag=b"NMG7")))
+
+    def nmg8(self):
+        """One triangle in the older body: an edge has 20 bytes, without the last field."""
+        return (b"NMG8" + struct.pack("<I", 3) + struct.pack("<9f", 0, 0, 1, 1, 0, 2, 0, 1, 3) + struct.pack("<I", 3)
+                + struct.pack("<5i", -1, 0, 1, -1, -1) * 3 + struct.pack("<I", 1) + face((0, 1, 2), (0, 1, 2), group=7)
+                + struct.pack("<I", 32) + bytes(256))
+
+    def test_older_body_has_shorter_edges(self):
+        nav = sb.read_navmesh(navmesh_file(self.nmg8()))
+        self.assertEqual((nav.vertices[2], nav.edge_count, nav.faces[0].group), ((0, 1, 3), 3, 7))
+
+    def test_navmesh_prefab_is_the_body_behind_its_size(self):
+        body = self.nmg8()
+        self.assertEqual(sb.read_navmesh_prefab(struct.pack("<I", len(body)) + body).faces[0].group, 7)
+        for data in (struct.pack("<I", len(body)) + body[:-1], struct.pack("<I", 0) + body, b"\x01"):
+            with self.subTest(len(data)), self.assertRaises(sb.SceneBinError):
+                sb.read_navmesh_prefab(data)
+        with self.assertRaisesRegex(sb.SceneBinError, "navmesh prefab: body"):
+            sb.read_navmesh_prefab(struct.pack("<I", 8) + b"XXXX" + bytes(4))
 
     def test_cut_file_is_an_error_not_a_short_mesh(self):
         data = two_islands()

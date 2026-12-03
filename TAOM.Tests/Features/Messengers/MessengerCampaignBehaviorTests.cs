@@ -75,6 +75,7 @@ public class MessengerCampaignBehaviorTests
         // does not replay the host's in-flight messengers. Main/IoC.cs:79 registers the real one via
         // CoopInteropIoC; substituted here for the same reason IModLogger/IPathService are.
         container.RegisterInstance<ICoopSessionProvider>(Substitute.For<ICoopSessionProvider>());
+        container.RegisterInstance(Substitute.For<IDedicatedServerProvider>());
         MessengerIoC.RegisterMessengerFeature(container);
 
         var behavior = container.Resolve<MessengerCampaignBehavior>();
@@ -91,6 +92,7 @@ public class MessengerCampaignBehaviorTests
         var container = new Container();
         container.RegisterInstance<IModLogger>(Substitute.For<IModLogger>());
         container.RegisterInstance<IPathService>(Substitute.For<IPathService>());
+        container.RegisterInstance(Substitute.For<IDedicatedServerProvider>());
         MessengerIoC.RegisterMessengerFeature(container);
 
         Assert.IsNotNull(container.Resolve<IMessengerService>(),

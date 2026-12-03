@@ -1,0 +1,83 @@
+using System;
+using System.Threading;
+
+namespace TAOM.Features.TroopRoles.Domain;
+
+/// <summary>
+/// The stacks of one role effect (#1690, docs/features/role-effects.md): one value for each victim. A hit adds its step up to its own cap and refreshes the time.
+/// A hit whose cap is under the value already there never raises or lowers it. It keeps the stack alive when its cap is at least <see cref="KeepsFrom"/> of the value, and changes nothing below that: a weak source does not
+/// keep a strong stack alive. The whole stack goes when its time runs out. The main thread is the only writer; the damage thread reads the
+/// armour stack with a few array reads, no lock and no allocation. The slot rule is <see cref="AuraBoostTable{TKey}"/>'s: keyed by the engine's agent index, which is
+/// at most 2046, beside the agent object, because the engine hands an index on, with a version that is odd while a write is in flight.
+/// </summary>
+public sealed class EffectStackTable<TAgent>
+    where TAgent : class
+{
+    public const int Slots = 1 << AuraBoostTable<object>.AgentIndexBits;
+
+    /// <summary>
+    /// The share of the value held from which a lower cap still refreshes the time. Without it the archers of a man whose career gives them a higher cap (5.4) shut out the hits of the plain archers beside them (4.5), the stack ran out and
+    /// began again, and the mixed army drained up to 5 percent less than with no career at all. The specialty tiers of a culture mix caps in the same way, so it acts in every battle, a Custom Battle included.
+    /// </summary>
+    public const float KeepsFrom = 0.75f;
+
+    private readonly TAgent?[] _owner = new TAgent?[Slots];
+    private readonly float[] _value = new float[Slots];
+    private readonly float[] _until = new float[Slots];
+    private readonly int[] _version = new int[Slots];
+
+    /// <summary>
+    /// One hit on <paramref name="agent"/>. True when it started a stack: he had none, or it had run out, or the slot was another agent's. Nothing changes for an index or an
+    /// agent the table cannot hold, or a number that is not positive and finite. Main thread.
+    /// </summary>
+    public bool Add(int index, TAgent agent, float step, float cap, float seconds, float now)
+    {
+        if ((uint)index >= Slots || agent == null || !IsPositive(step) || !IsPositive(cap) || !IsPositive(seconds) || float.IsNaN(now) || float.IsInfinity(now))
+            return false;
+        var running = ReferenceEquals(_owner[index], agent) && now < _until[index];
+        var held = running ? _value[index] : 0f;
+        if (cap < held * KeepsFrom)
+            return false;
+        var until = now + seconds;
+        var version = _version[index];
+        Volatile.Write(ref _version[index], version + 1);
+        Thread.MemoryBarrier();
+        _owner[index] = agent;
+        _value[index] = Math.Max(held, Math.Min(held + step, cap));
+        _until[index] = running ? Math.Max(_until[index], until) : until;
+        Volatile.Write(ref _version[index], version + 2);
+        return !running;
+    }
+
+    /// <summary>The stack <paramref name="agent"/> has at <paramref name="now"/>, or zero: none, run out, another agent's, a write in flight, or no time. Any thread.</summary>
+    public float Read(int index, TAgent? agent, float now)
+    {
+        if ((uint)index >= Slots || agent == null)
+            return 0f;
+        var version = Volatile.Read(ref _version[index]);
+        if ((version & 1) != 0 || !(now < _until[index]) || !ReferenceEquals(_owner[index], agent))
+            return 0f;
+        var value = _value[index];
+        Thread.MemoryBarrier();
+        return version == Volatile.Read(ref _version[index]) ? value : 0f;
+    }
+
+    /// <summary>The last stack written at this index, run out or not: its agent (null for none), its value and when it runs out. Main thread.</summary>
+    public TAgent? Peek(int index, out float value, out float until)
+    {
+        value = _value[index];
+        until = _until[index];
+        return _owner[index];
+    }
+
+    /// <summary>Forgets every stack and lets every agent go. Main thread, with no reader in flight: the mission has ended.</summary>
+    public void Clear()
+    {
+        Array.Clear(_owner, 0, Slots);
+        Array.Clear(_value, 0, Slots);
+        Array.Clear(_until, 0, Slots);
+        Array.Clear(_version, 0, Slots);
+    }
+
+    private static bool IsPositive(float value) => value > 0f && !float.IsInfinity(value);
+}

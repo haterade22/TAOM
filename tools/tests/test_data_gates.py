@@ -401,6 +401,16 @@ class SelectionTests(unittest.TestCase):
         for path in ("Main/_Module/ModuleData/taom_lord_skill_sets.xml", "tools/apply_culture_skills_traits.py"):
             self.assertIn("generator-regions", _ids(dg.select(dg.GATES, [path])), path)
 
+    def test_the_role_tables_and_their_tool_select_the_python_tests_that_read_them(self):
+        for path in ("Main/_Module/ModuleData/troop_roles/troop_roles.json", "tools/troop_roles.py", TROOPS,
+                     "Main/_Module/ModuleData/fords_of_war/fords_troops.xml"):
+            ids = _ids(dg.select(dg.GATES, [path]))
+            self.assertIn("troop-roles", ids, path)
+            self.assertIn("troop-roles-tests", ids, path)
+        gate = next(g for g in dg.GATES if g.id == "troop-roles-tests")
+        for module in ("test_troop_roles", "test_troop_duel", "test_bane_reach"):
+            self.assertIn("tools.tests." + module, gate.cmd, "it asserts on the shipped troop_roles.json")
+
     def test_the_placeholder_inputs_select_the_placeholder_verify_gate(self):
         """The placeholders are priced from the donors' blades, the carriers' tiers and the class
         limits, so a change to any of them can leave a generated file stale (2026-11-14, #1271)."""
@@ -570,6 +580,42 @@ class SelectionTests(unittest.TestCase):
         g = next(g for g in dg.GATES if g.id == "xml-schemas")
         gone = "Main/_Module/ModuleData/troops/troops_deleted_long_ago.xml"
         self.assertEqual(dg.command_for(g, [gone], all_mode=False), list(g.cmd))
+
+    def test_the_fort_values_gate_reads_the_table_the_tiers_the_tools_and_the_map_inputs(self):
+        gate = next(g for g in dg.GATES if g.id == "fort-values")
+        self.assertEqual(gate.cmd, ("python", "tools/generate_fort_values.py", "--check"))
+        live_settlements = "E:/Steam/steamapps/common/Mount & Blade II Bannerlord/Modules/TAOM_Map/ModuleData/settlements.xml"
+        for path in ("Main/_Module/ModuleData/configs/fort_values.json",
+                     "Main/_Module/ModuleData/configs/fort_production.json",
+                     "Main/_Module/ModuleData/characters/clans.xml",
+                     "Main/_Module/ModuleData/spclans.xslt",
+                     "Main/_Module/ModuleData/spcultures.xslt",
+                     "Main/_Module/ModuleData/taom_spcultures.xml",
+                     "tools/generate_fort_values.py",
+                     "tools/sim/siege_ai/settlement_values.py",
+                     "tools/sim/siege_ai/fort_tiers.json",
+                     live_settlements):
+            self.assertIn("fort-values", _ids(dg.select(dg.GATES, [path])), path)
+        self.assertNotIn("fort-values", _ids(dg.select(dg.GATES, [TROOPS])))
+        self.assertEqual(dg.verdict(2, "NOT RUN: not on this machine:\n  x")[0], "NOT RUN")
+        self.assertEqual(dg.verdict(1, "280 forts, 2 differ from Main/_Module/ModuleData/configs/fort_values.json")[0], "FAIL")
+
+    def test_the_siege_clock_gate_reads_both_configs_the_clans_the_tools_and_the_map(self):
+        gate = next(g for g in dg.GATES if g.id == "siege-clock")
+        self.assertEqual(gate.cmd, ("python", "tools/sim/siege_ai/siege_clock.py", "--check"))
+        for path in ("Main/_Module/ModuleData/configs/siege_clock.json",
+                     "Main/_Module/ModuleData/settlement_food/settlement_food_config.json",
+                     "Main/_Module/ModuleData/configs/battle_balance_config.json",
+                     "Main/_Module/ModuleData/characters/clans.xml",
+                     "Main/_Module/ModuleData/spclans.xslt",
+                     "tools/sim/siege_ai/siege_clock.py",
+                     "tools/sim/siege_ai/settlement_values.py",
+                     "E:/x/Modules/TAOM_Map/ModuleData/settlements.xml"):
+            self.assertIn("siege-clock", _ids(dg.select(dg.GATES, [path])), path)
+        self.assertNotIn("siege-clock", _ids(dg.select(dg.GATES, [TROOPS])))
+
+    def test_the_settlement_pins_select_the_validator(self):
+        self.assertIn("moduledata", _ids(dg.select(dg.GATES, ["tools/settlement_assignments.json"])))
 
 
 class ManualStepTests(unittest.TestCase):

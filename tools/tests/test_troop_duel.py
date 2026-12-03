@@ -34,7 +34,9 @@ def hand(**extra):
     base = {
         "weights": {"medium": {}, "heavy": {"missileWard": {"chance": 0.1}}},
         "functions": {"shock": {"chargeImpact": {"minSpeed": 2.0, "fullSpeed": 4.5, "damagePercent": 25, "knockdownChance": 0.15}},
-                      "guard": {"missileWard": {"chance": 0.5}, "rallyAura": {"radius": 8, "moralePerSecond": 1.5, "ceiling": 70}},
+                      "shieldbearer": {"missileWard": {"chance": 0.4}, "variants": {
+                          "elite": {"missileWard": {"chance": 0.1}, "rallyAura": {"radius": 8, "moralePerSecond": 1.5, "ceiling": 70}},
+                          "spear": {"bonusVs": {"mountedPercent": 30}, "setSpear": {"mountedPercent": 40, "rearChance": 0.35}}}},
                       "shock_cavalry": {"chargeImpact": {"minSpeed": 5.0, "fullSpeed": 10.0, "damagePercent": 30, "knockdownChance": 0.0}},
                       "spear": {"bonusVs": {"mountedPercent": 30}, "conditional": [{"when": {"braced": True},
                                                                                    "traits": {"resist": {"piercePercent": 10}}}]},
@@ -43,7 +45,7 @@ def hand(**extra):
                                                                           "traits": {"might": {"meleePercent": -10}}}]}},
         "cultures": {"gund": {"functions": {"shock": 1.3, "shock_cavalry": 1.2}},
                      "roh": {"functions": {"shock_cavalry": 1.2}, "specialties": {"shock_cavalry": "legendary", "assassin": "legendary"}},
-                     "blue": {"specialties": {"guard": "legendary", "heavy": "rare", "machinery": "rare"}}},
+                     "blue": {"specialties": {"shieldbearer": "legendary", "heavy": "rare", "machinery": "rare"}}},
         "specialtyTiers": {"rare": 1.3, "legendary": 1.5},
         "overrides": {"x_over": {"traits": {"might": {"meleePercent": 50}}}},
         "assassins": {"traits": {"might": {"meleePercent": 15, "missilePercent": 15}, "armorPiercing": {"share": 0.15}},
@@ -56,7 +58,8 @@ def hand(**extra):
 
 def roles(**extra):
     return TR.RolesData(hand=hand(**extra), troops={
-        "x_shock": {"weight": "medium", "function": "shock"}, "x_guard": {"weight": "heavy", "function": "guard"},
+        "x_shock": {"weight": "medium", "function": "shock"}, "x_elite": {"weight": "heavy", "function": "shieldbearer", "variants": ["elite"]},
+        "x_shield": {"weight": "heavy", "function": "shieldbearer"},
         "x_rider": {"weight": "medium", "function": "shock_cavalry"}, "x_over": {"weight": "medium", "function": "shock"},
         "x_spear": {"weight": "medium", "function": "spear"}, "x_ram": {"weight": "heavy", "function": "machinery"},
         "x_bow": {"weight": "medium", "function": "bowman"}})
@@ -84,16 +87,38 @@ class TraitMergePortTests(unittest.TestCase):
         self.assertEqual(res.function_tier, "")
 
     def test_weight_and_function_tiers_both_scale_their_rows(self):
-        res = TR.resolve(roles(functions={"guard": {"missileWard": {"chance": 0.4}}}), "x_guard", "blue", None)
+        res = TR.resolve(roles(), "x_shield", "blue", None)
         self.assertAlmostEqual(res.traits["missileWard"]["chance"], 0.4 * 1.5 + 0.1 * 1.3, msg="under the cap, so each tier shows")
         self.assertEqual((res.function_tier, res.weight_tier, res.top_tier), ("legendary", "rare", "legendary"))
 
     def test_the_merged_missile_ward_is_held_at_the_games_cap(self):
-        res = TR.resolve(roles(), "x_guard", "blue", None)
-        self.assertAlmostEqual(res.traits["missileWard"]["chance"], 0.75, msg="0.5 x 1.5 + 0.1 x 1.3 = 0.88 merged")
+        res = TR.resolve(roles(), "x_elite", "blue", None)
+        self.assertAlmostEqual(res.traits["missileWard"]["chance"], 0.75, msg="(0.4 + 0.1) x 1.5 + 0.1 x 1.3 = 0.88 merged")
+
+    def test_a_variant_is_added_to_the_function_row_before_the_cultures_factor(self):
+        res = TR.resolve(roles(), "x_elite", "blue", None)
+        self.assertAlmostEqual(res.traits["rallyAura"]["moralePerSecond"], 1.5 * 1.5, msg="the rally of the variant is scaled by the legendary tier")
+        plain = TR.resolve(roles(), "x_shield", "blue", None)
+        self.assertNotIn("rallyAura", plain.traits)
+        self.assertAlmostEqual(res.traits["missileWard"]["chance"], 0.75, msg="held to the cap after the sum")
+
+    def test_two_variants_add_up_and_a_name_the_function_lacks_adds_nothing(self):
+        data = roles()
+        data.troops["x_both"] = {"weight": "medium", "function": "shieldbearer", "variants": ["elite", "spear"]}
+        data.troops["x_gone"] = {"weight": "medium", "function": "shieldbearer", "variants": ["gone"]}
+        both = TR.resolve(data, "x_both", None, None).traits
+        self.assertAlmostEqual(both["missileWard"]["chance"], 0.5)
+        self.assertEqual(both["bonusVs"]["mountedPercent"], 30)
+        self.assertEqual(both["setSpear"]["mountedPercent"], 40)
+        self.assertAlmostEqual(TR.resolve(data, "x_gone", None, None).traits["missileWard"]["chance"], 0.4)
+
+    def test_a_row_with_no_variants_member_resolves_as_before(self):
+        data = roles()
+        data.troops["x_plain"] = {"weight": "medium", "function": "shock_cavalry"}
+        self.assertAlmostEqual(TR.resolve(data, "x_plain", None, None).traits["chargeImpact"]["damagePercent"], 30.0)
 
     def test_rally_rate_is_scaled_and_radius_and_ceiling_are_not(self):
-        rally = TR.resolve(roles(), "x_guard", "blue", None).traits["rallyAura"]
+        rally = TR.resolve(roles(), "x_elite", "blue", None).traits["rallyAura"]
         self.assertAlmostEqual(rally["moralePerSecond"], 2.25)
         self.assertEqual((rally["radius"], rally["ceiling"]), (8, 70))
 
@@ -173,7 +198,7 @@ class ShippedParityTests(unittest.TestCase):
         self.assertAlmostEqual(charge["knockdownChance"], 0.195, places=4)
         self.assertEqual((charge["minSpeed"], charge["fullSpeed"]), (2.0, 4.5))
 
-    def test_gundabad_bolgs_ironfang_guard_ward_and_rally(self):
+    def test_gundabad_bolgs_ironfang_elite_shieldbearer_ward_and_rally(self):
         t = self.traits("gundabad_bolgs_ironfang", "gundabad")
         self.assertAlmostEqual(t["missileWard"]["chance"], 0.65 if self.v2 else 0.5, places=4)
         self.assertAlmostEqual(t["rallyAura"]["moralePerSecond"], 1.95 if self.v2 else 1.5, places=4)
@@ -201,6 +226,19 @@ class ShippedParityTests(unittest.TestCase):
         self.assertAlmostEqual(self.traits("gundabad_grunt", "no_such_culture")["shieldBreak"]["damagePercent"], 40.0, places=4)
         self.assertAlmostEqual(self.traits("isengard_orc_berserker", "isengard")["shieldBreak"]["damagePercent"], 60.0, places=4)
         self.assertNotIn("shieldBreak", self.traits("gundabad_bolgs_ironfang", "gundabad"))
+
+    def test_role_effect_literals(self):
+        """ShippedRoleEffectsTests.cs (#1690): the bleed, the dent and the stun of the shipped rows."""
+        if "bleed" not in (self.roles.hand.get("functions", {}).get("berserker") or {}):
+            self.skipTest("this tree's troop_roles.json has no bleed row")
+        self.assertEqual(self.traits("isengard_orc_berserker", "no_such_culture")["bleed"], {"step": 1.0, "cap": 5.0, "seconds": 6.0})
+        self.assertEqual(self.traits("isengard_orc_berserker", "isengard")["bleed"], {"step": 1.5, "cap": 7.5, "seconds": 6.0})
+        for troop in ("mordor_orc_impaler", "urukhai_pikeman"):
+            self.assertEqual(self.traits(troop, "no_such_culture")["bleed"], {"step": 0.5, "cap": 1.0, "seconds": 6.0}, troop)
+        shock = self.traits("dg_uruk_warrior", "no_such_culture")
+        self.assertEqual(shock["sunder"], {"step": 5.0, "cap": 25.0, "seconds": 8.0})
+        self.assertEqual(shock["stun"], {"chance": 0.05, "weaponClasses": ["Mace", "TwoHandedMace"]})
+        self.assertNotIn("bleed", shock)
 
     def test_longbow_range_literals(self):
         """ShippedLongbowRangeTests.cs (#1680): the longbowman row's range percent under each culture's longbowman tier."""
@@ -399,6 +437,97 @@ def fighter(fid="f", health=100.0, armour=None, strikes=(), shield=0.0, traits=N
 
 
 SWORD = E.Strike("swing", "Cut", 40.0, 1.0, "OneHandedSword")
+
+
+class RoleEffectTests(unittest.TestCase):
+    """The bleed and the dent of #1690 in a duel: what the landed melee blows of one man leave on the other."""
+
+    BLEED = {"bleed": {"step": 1.0, "cap": 5.0, "seconds": 6.0}}
+    SUNDER = {"sunder": {"step": 5.0, "cap": 25.0, "seconds": 8.0}}
+
+    def test_two_rows_add_their_scaled_steps_and_caps_and_keep_the_longer_time_unscaled(self):
+        row = {"bleed": {"step": 1.0, "cap": 4.0, "seconds": 6.0}, "stun": {"chance": 0.1, "weaponClasses": ["Mace"]}}
+        more = {"bleed": {"step": 2.0, "cap": 3.0, "seconds": 9.0}, "stun": {"chance": 0.05, "weaponClasses": ["Mace", "TwoHandedMace"]}}
+
+        out = TR.combine(row, 2.0, more, 1.0)
+
+        self.assertEqual(out["bleed"], {"step": 4.0, "cap": 11.0, "seconds": 9.0})
+        self.assertAlmostEqual(out["stun"]["chance"], 0.25)
+        self.assertEqual(out["stun"]["weaponClasses"], ["Mace", "TwoHandedMace"])
+
+    def test_the_sum_is_held_to_the_builders_bounds(self):
+        out = TR.bounded({"bleed": {"step": 9.0, "cap": 40.0, "seconds": 90.0}, "sunder": {"step": 30.0, "cap": 80.0, "seconds": 8.0},
+                          "stun": {"chance": 0.6, "weaponClasses": ["Mace"]}})
+        self.assertEqual(out["bleed"], {"step": 5.0, "cap": 15.0, "seconds": 30.0})
+        self.assertEqual(out["sunder"], {"step": 25.0, "cap": 50.0, "seconds": 8.0})
+        self.assertEqual(out["stun"]["chance"], 0.25)
+
+    def test_a_bleed_grows_with_every_blow_and_shortens_the_fight(self):
+        plain = F._Blow(24.0, 0.0, 0.0, 0.0)
+        bleeding = F._Blow(24.0, 0.0, 0.0, 0.0, cycle=1.0, bleed=1.0, bleed_cap=5.0)
+        self.assertEqual(F._step(F._Pools(100.0, 0.0, 0.0), plain, 100), 5)
+        self.assertEqual(F._step(F._Pools(100.0, 0.0, 0.0), bleeding, 100), 4, "24 and 1, 24 and 2, 24 and 3, then the last blow")
+
+    def test_a_bleed_alone_never_kills(self):
+        pools = F._Pools(100.0, 0.0, 0.0)
+        blow = F._Blow(50.0, 0.0, 0.0, 0.0, cycle=1.0, bleed=90.0, bleed_cap=90.0)
+        self.assertEqual(F._step(pools, blow, 1), F.INF)
+        self.assertEqual(pools.health, 1.0, "the store leaves one health")
+        self.assertEqual(F._step(pools, blow, 1), 1)
+
+    def test_a_dent_makes_every_later_blow_heavier_up_to_the_cap(self):
+        dented = F._Blow(20.0, 0.0, 0.0, 0.0, cycle=1.0, sunder=5.0, sunder_cap=25.0, flesh_dented=30.0)
+        self.assertEqual(F._step(F._Pools(110.0, 0.0, 0.0), F._Blow(20.0, 0.0, 0.0, 0.0), 100), 6)
+        pools = F._Pools(110.0, 0.0, 0.0)
+        self.assertEqual(F._step(pools, dented, 100), 5, "20, 22, 24, 26, 28")
+        self.assertEqual(F._step(F._Pools(1000.0, 0.0, 0.0), dented, 1000), 35, "the first five give 120, then 30 a blow: 880 / 30")
+
+    def test_a_blow_the_shield_stops_leaves_nothing(self):
+        pools = F._Pools(1000.0, 1e6, 0.0)
+        F._step(pools, F._Blow(10.0, 1.0, 0.0, 0.5, cycle=1.0, bleed=1.0, bleed_cap=5.0, sunder=5.0, sunder_cap=25.0, flesh_dented=12.0), 2)
+        self.assertAlmostEqual(pools.bleed, 1.0)
+        self.assertAlmostEqual(pools.sunder, 5.0)
+
+    def test_the_mean_blow_of_an_exchange_holds_the_dents_its_blows_met(self):
+        armoured = fighter("v", health=300.0, armour={r: 40.0 for r in E.REGIONS})
+        plain = F.exchange(fighter("p", strikes=[SWORD]), armoured, CUSTOM)
+        dented = F.exchange(fighter("a", strikes=[SWORD], traits=self.SUNDER), armoured, CUSTOM)
+        first = F._blow(fighter("a", strikes=[SWORD], traits=self.SUNDER), SWORD, 40.0, armoured, armoured.loadouts[0], CUSTOM)
+        self.assertAlmostEqual(plain.flesh, first.flesh)
+        self.assertGreater(dented.flesh, first.flesh)
+        self.assertLess(dented.flesh, first.flesh_dented)
+        self.assertGreaterEqual(dented.flesh * dented.on_man, 300.0 - 1e-6, "the blows of the walk take the man's health")
+        self.assertLess(dented.flesh * (dented.on_man - 1.0), 300.0)
+
+    def test_the_mean_blow_of_an_exchange_is_the_standing_blow_for_every_role(self):
+        """The foot charge's first blow is in no man's mean, so a role that dents and one that does not are compared alike."""
+        armoured = fighter("v", health=300.0, armour={r: 40.0 for r in E.REGIONS})
+        charge = {"chargeImpact": {"damagePercent": 40.0, "knockdownChance": 0.0, "minSpeed": 2.0, "fullSpeed": 4.5}}
+        standing = F._blow(fighter("p", strikes=[SWORD]), SWORD, 40.0, armoured, armoured.loadouts[0], CUSTOM).flesh
+        nothing = {"sunder": {"step": 1e-9, "cap": 1e-9, "seconds": 8.0}}
+        for traits in (charge, dict(charge, **nothing)):
+            self.assertAlmostEqual(F.exchange(fighter("a", strikes=[SWORD], traits=traits), armoured, CUSTOM).flesh, standing, places=5)
+
+    def test_the_blow_reads_the_attackers_rows_and_a_missile_has_none(self):
+        armoured = fighter("v", armour={r: 40.0 for r in E.REGIONS})
+        lo = armoured.loadouts[0]
+        att = fighter("a", strikes=[SWORD], traits=dict(self.BLEED, **self.SUNDER))
+        blow = F._blow(att, SWORD, 40.0, armoured, lo, CUSTOM)
+        self.assertEqual((blow.bleed, blow.bleed_cap, blow.sunder, blow.sunder_cap, blow.cycle), (1.0, 5.0, 5.0, 25.0, 1.0))
+        thinner = fighter("w", armour={r: 30.0 for r in E.REGIONS})
+        self.assertAlmostEqual(blow.flesh_dented, F._blow(fighter("b", strikes=[SWORD]), SWORD, 40.0, thinner, thinner.loadouts[0], CUSTOM).flesh)
+        arrow = E.Strike("missile", "Pierce", 100.0, 1.0, "Arrow")
+        self.assertEqual(F._blow(att, arrow, 100.0, armoured, lo, CUSTOM).bleed_cap, 0.0)
+        self.assertEqual(F._blow(att, arrow, 100.0, armoured, lo, CUSTOM).sunder_cap, 0.0)
+
+    def test_a_duel_gains_by_each_effect_and_an_armourless_man_is_not_dented(self):
+        armoured, bare = fighter("v", health=300.0, armour={r: 40.0 for r in E.REGIONS}), fighter("u", health=300.0)
+        plain = fighter("p", strikes=[SWORD])
+        for traits in (self.BLEED, self.SUNDER):
+            self.assertLess(F.expected_kill_time(fighter("a", strikes=[SWORD], traits=traits), armoured, CUSTOM),
+                            F.expected_kill_time(plain, armoured, CUSTOM))
+        self.assertEqual(F.expected_kill_time(fighter("a", strikes=[SWORD], traits=self.SUNDER), bare, CUSTOM),
+                         F.expected_kill_time(plain, bare, CUSTOM))
 
 
 class DuelTests(unittest.TestCase):
@@ -1390,10 +1519,10 @@ class RoleKeysOfTheFourTierBuildTests(unittest.TestCase):
 
     def test_the_top_tier_of_a_resolved_troop_reads_the_uncommon_factor_from_the_data(self):
         data = roles(specialtyTiers={"uncommon": 1.15, "rare": 1.3, "legendary": 1.5},
-                     cultures={"u": {"specialties": {"guard": "uncommon"}}})
-        res = TR.resolve(data, "x_guard", "u", None)
+                     cultures={"u": {"specialties": {"shieldbearer": "uncommon"}}})
+        res = TR.resolve(data, "x_elite", "u", None)
         self.assertEqual((res.function_tier, res.top_tier), ("uncommon", "uncommon"))
-        self.assertAlmostEqual(res.traits["missileWard"]["chance"], 0.5 * 1.15 + 0.1)
+        self.assertAlmostEqual(res.traits["missileWard"]["chance"], (0.4 + 0.1) * 1.15 + 0.1)
 
     def test_the_new_shooting_functions_take_the_ranged_row(self):
         for function in ("hybrid_archer", "longbowman", "mounted_skirmisher"):
@@ -1402,7 +1531,7 @@ class RoleKeysOfTheFourTierBuildTests(unittest.TestCase):
             self.assertAlmostEqual(TR.resolve(data, "x_bow", None, None).traits["marksman"]["reloadPercent"], 10.0, msg=function)
 
     def test_the_other_new_functions_do_not_take_the_ranged_row(self):
-        for function in ("beast_rider", "outrider", "cataphract", "pike", "shieldbearer", "dual_wielder"):
+        for function in ("beast_rider", "outrider", "pike", "shieldbearer", "dual_wielder"):
             data = roles()
             data.troops["x_bow"] = {"weight": "medium", "function": function}
             self.assertNotIn("marksman", TR.resolve(data, "x_bow", None, None).traits, msg=function)
