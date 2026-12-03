@@ -162,8 +162,9 @@ prints them in its second line):
 | Lowest odds for a relief march | 0.5 |
 | Overall scale on every siege and relief score | 0.25 |
 
-There is no gateway term: the simulator dropped it. Scenario results of `python tools/sim/siege_ai/ladder_sim.py`
-(smallest ladder margin in brackets):
+There is no gateway term: the simulator dropped it. The table below and the counts under it are the results of `python tools/sim/siege_ai/ladder_sim.py`
+on 2026-12-02 (smallest ladder margin in brackets). The relief rule of 2026-12-03 changed the limits for a relief and the scenarios h, i and r, so the tool
+prints other numbers for them now ("When does a relief march?" below):
 
 | Scenario | Trunk | Home defence | Ladder |
 |---|---|---|---|
@@ -316,10 +317,84 @@ and the realms with few forts must be the hard ones. A realm of at most six fort
 | **Walls +50 percent, half the people's food (built)** | **14** | **21** | **38** |
 | Walls +50 percent, a quarter of the people's food | 11 | 20 | 38 |
 
+## When does a relief march? (2026-12-03)
+
+**The fault.** An AI relief party attacks the camp only when the strength beside the camp, with every party that has the same order, is
+above 1.2 times the whole camp. The garrison is not in that sum, and the 1.2 is fixed in engine code. Our ladder did not know it:
+
+- Every fort got a relief from half of the camp on. An army of 0.5 to 1.2 goes, stands beside the camp, and the fort can fall while it looks on.
+- One army of 1.0 "covered" the fort and sent all others away. So one army of 1.1 could be worse than two of 0.7.
+
+**The model.** A scratch simulation moves every army of every realm over the real map with the real scores of `ladder_sim.py`: they
+march, besiege, relieve, wait, fight and rest. The script is not in the repository. With the rules of the measured campaign it gives, in 100 days, 231 starts (measured 202),
+155 storms (126), 56 reliefs (45), 47 of them won by the fort (37), 23 camps that left (35) and 118 captures (97). It is an estimate. It takes no
+gathering of armies, no village raids and no player into account, and it makes too few towns fall.
+
+**Debate.** Plan A: all armies on their way together cover a fort from 1.25 times the camp. Plan B: no relief unless the army, the armies
+on their way and the free armies in reach have 1.25 times the camp, except for a crown and the last fort. Codex, Gemini, Kimi and Grok
+each attacked both plans and offered a better one. All four said that plan A leaves the useless wait, and that a free army in plan B is no promise.
+
+Each row is the mean of 40 to 80 simulated campaigns. The plans ran over 100 days first, and the best ones again over 200 days.
+
+| Rule, 200 days | Captures | Reliefs, won by the fort | Army-days beside a camp with no battle | Storms with a relief over half of the camp beside it |
+|---|---|---|---|---|
+| Before (0.5 for all, one army of 1.0 covers) | 41 | 71, 61 | 300 | 10.4 |
+| Plan A's cover alone | 40 | 71, 61 | 304 | 10.0 |
+| Grok: own strength over 0.85, or help within two town gaps makes 1.25 | 52 | 66, 58 | 114 | 5.6 |
+| Normal castle 1.0, cover as before | 61 | 67, 57 | 116 | 3.3 |
+| **Normal castle 1.0, cover 1.25 by all armies together (built)** | **58** | **66, 58** | **98** | **2.1** |
+| The same, and a wait ends after 4 days | 59 | 66, 58 | 67 | 1.5 |
+| Normal castle 0.85 / 1.2, cover as before | 53 / 74 | 69, 59 / 55, 49 | 139 / 81 | 4.5 / 1.8 |
+
+| Rule, 100 days | Captures | Reliefs, won by the fort | Army-days beside a camp with no battle |
+|---|---|---|---|
+| Before | 17 | 33, 29 | 154 |
+| Plan B | 23 | 29, 26 | 22 |
+| Gemini: 0.65, cover 1.25 with lone lords, a wait ends after 4 days | 18 | 33, 29 | 62 |
+| Kimi: 0.5, cover 1.20 with lone lords, cap 1.25, a wait ends after 3 days | 18 | 34, 29 | 82 |
+| Codex: 0.5, cover only by armies that arrived, a wait ends after 3 days | 16 | 33, 29 | 79 |
+| 1.0 for every fort, cover 1.25 | 24 | 28, 25 | 18 |
+
+**Decision.** A normal castle (no key fort, no crown, not the last fort of the realm) gets a relief only when the army and the armies on their way
+have the strength of the camp. A town, a key castle, a crown and the last fort keep the limit of one half. All armies on their way together cover a fort from 1.25
+times the camp. This is the maintainer's order in numbers: "defend a town in any condition", "defend a castle when it is possible".
+It needs no saved state and no path search.
+
+**After the review.** The engine's 1.2 is measured in another unit than our 1.25: it counts the camp's cavalry higher (`DefaultMilitaryPowerModel`), by up to about 8 percent
+over the lords' party templates (a count of the review). And an army that marches can fall under the limit and turn back. Both went into the model (camps up to 8 percent stronger for the engine, every strength
+drifts by 1.5 percent a day), 30 campaigns of 200 days each:
+
+| Rule | Captures | Reliefs, won by the fort | Army-days beside a camp with no battle | Relief armies that turn back |
+|---|---|---|---|---|
+| Before | 41.5 | 71.6, 61.8 | 328 | 24.0 |
+| **Built** | **54.3** | **66.6, 58.3** | **99** | **18.2** |
+| Cover 1.30 | 55.7 | 64.3, 56.5 | 107 | 18.3 |
+| Cover 1.40 | 54.7 | 64.8, 56.6 | 113 | 16.2 |
+| Cover 1.30, and an army with the order keeps it from 0.85 on | 56.6 | 65.1, 57.5 | 116 | 15.0 |
+
+No change is better than the built rule, so it stays.
+
+A third point of the review: the cover counts armies that are still far away, so an army beside the fort can leave for two that come later. With the rules of before this happens
+3.3 times in 200 days on the whole map, with the built rule 1.9 times, and with "only armies that are not farther from the fort count" not at all (60 campaigns). That rule changes no
+other number (56 captures against 54, 112 waiting days against 106), so it is not built.
+
+| Point | Who wanted it | Decision |
+|---|---|---|
+| A wait ends after 3 or 4 days | Codex, Gemini, Kimi | Not built: it needs a state per army and siege for 30 fewer army-days of 5,000. The limit for castles takes away 200 |
+| Free armies count | Plan B, Grok (within two gaps) | Not built: it asks for a path search for each army, and the simple limit gives more captures (58 against 52) and as many reliefs |
+| `DefenderOddsCap` 1.25 | Plan A, Kimi | Refused: it draws armies from attacks and changes nothing in the model |
+| Lone lords count for the cover | Gemini, Kimi, Codex | Refused: no better numbers, and lords come and go |
+| A home siege that the army may not relieve does not take its attack bonuses | Gemini | Refused: 57.0 captures against 58.1, no effect |
+| Two armies of equal strength go to one siege and not to one each | all four named it as the price | Accepted: together they win, apart they wait. Scenarios h and i say so now |
+
+**What proves it wrong.** In the war ledger of a campaign: captures outside 20 to 40 in 100 days, or more than one storm in ten with a relief of 1.0 to 1.2 times the camp beside it (the key `rel` of the storm line, which comes in a change of its own).
+
+**Undo.** `CastleReliefMinOdds` 0.5 and `CoverOdds` 1 in the `Ladder` object of `army_targeting.json`. (The cover then still counts the armies together, not one alone.)
+
 ## Open
 
 - How the engine picks the winning behaviour (`AiPartyThinkBehavior.cs`): the highest score wins and
   the first one added wins a tie (`:78-91`); a gather of an army needs a score above 0.2, because its
-  threshold is 0.1 doubled (`:98-99`); a DefendSettlement gather skips the second random roll
+  threshold is 0.1 doubled (`:98-99`), but only when a party to engage is near: without one the engine sets the compared score to 1 (`:94-97`); a DefendSettlement gather skips the second random roll
   (`:138`).
 - Siege engine build costs for any siege-tempo change: not read.

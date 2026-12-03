@@ -38,5 +38,9 @@ public sealed class LadderConfig
 
     public float ReliefMinOdds { get; set; } = 0.5f;
 
+    public float CastleReliefMinOdds { get; set; } = 1.0f;
+
+    public float CoverOdds { get; set; } = 1.25f;
+
     public float DefenderOddsCap { get; set; } = 1.1f;
 }

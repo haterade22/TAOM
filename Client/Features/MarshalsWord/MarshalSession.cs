@@ -178,6 +178,8 @@ internal sealed class MarshalSession : IMarshalHookSink
             _marks.Pass();
             _proofs.Pass();
             _outlines.Pass(_realTime, _showOutlines, _showHover);
+            if (_rangeCompanies != null)
+                _ranges.ReadCensus((float)_realTime, _rangeCompanies);
         }
         catch (Exception ex)
         {
@@ -369,10 +371,13 @@ internal sealed class MarshalSession : IMarshalHookSink
         _marks.OnPlayerTeamChanged();
         _proofs.OnPlayerTeamChanged();
         _throwers.OnPlayerTeamChanged();
-        _ranges.Hide();
+        HideRanges();
     }
 
     private bool _allRoutes;
+
+    /// <summary>The companies the arcs were last shown for, or null while they are hidden: the mission tick counts their soldiers (the screen tick must not).</summary>
+    private int[]? _rangeCompanies;
 
     private void RefreshFlags(MarshalScreenInput input)
     {
@@ -382,7 +387,7 @@ internal sealed class MarshalSession : IMarshalHookSink
                 _screen.HideFlags();
             _flagsShown = false;
             HideArrows();
-            _ranges.Hide();
+            HideRanges();
             return;
         }
 
@@ -484,11 +489,19 @@ internal sealed class MarshalSession : IMarshalHookSink
     {
         if (!_settings.RangeArcs)
         {
-            _ranges.Hide();
+            HideRanges();
             return;
         }
 
-        _ranges.Refresh(now, _orders.SelectedCompanies());
+        var selected = _orders.SelectedCompanies();
+        _rangeCompanies = new List<int>(selected).ToArray();
+        _ranges.Refresh(now, selected);
+    }
+
+    private void HideRanges()
+    {
+        _rangeCompanies = null;
+        _ranges.Hide();
     }
 
     private List<RoutePoint> QueuedPoints(int company)

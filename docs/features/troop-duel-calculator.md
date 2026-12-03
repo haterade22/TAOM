@@ -596,7 +596,7 @@ time.
    `puncture` when the attacker has one, other landed melee blows leave `bleed`, and a blocked missile or one on a mount
    leaves nothing (#1719). The simulator models no `suppress` or `demoralize` drain, so the Shield Wall suppression rule does not act here.
 4. A death costs up to ten men of that side morale and gives some to ten enemies, with the engine's numbers, the culture's
-   doctrine row and its `sway` row. A man who panics costs them morale too. In campaign mode both count for more when the man
+   doctrine row and its `sway` row, and a killer's `terror` (#1720) raises the cost. A man who panics costs them morale too. In campaign mode both count for more when the man
    who is gone was of a high tier, and for less when the man who hears of it is. A man with no morale leaves the fight, unless
    his culture or his tier holds him.
 5. The fight ends when a side has no man who stands, or after 400 seconds.
@@ -680,7 +680,7 @@ modelled, and a horse charge is taken as blunt. A shield that blocks no missile 
 is taken to block them, and a missile's launch speed (the 500 cap before the drag) is not read.
 Every missile troop opens at `ENGAGE_RANGE_M`, so a marksman's range percent (the longbowman's, #1680),
 which moves the game's AI range and leaves the shot as it was, shows nowhere in a duel. The stun of a mace
-(#1690) changes no number, a wound that the missiles left is not paid on after the shooter takes a blade that leaves none (3 to 6 health at most for a crossbowman), and a bleed, a puncture or a dent counts only inside the one duel: the health a man loses
+(#1690), the wheels of a chariot and Unsteadied (#1719) change no number, a wound that the missiles left is not paid on after the shooter takes a blade that leaves none (3 to 6 health at most for a crossbowman), and a bleed, a puncture or a dent counts only inside the one duel: the health a man loses
 after his enemy turns away, and the blows of other men on a dented man, are not counted. The scores (melee
 damage a second, the charge, the blows to die) price one blow on a fresh man, so they hold neither.
 No balance run of the calculator or the simulator has been made yet for #1719 (owed).

@@ -102,6 +102,7 @@ public class CrosshairRolePrefabTests
     [DataRow(nameof(EffectMark.Suppress))]
     [DataRow(nameof(EffectMark.Demoralize))]
     [DataRow(nameof(EffectMark.Knockdown))]
+    [DataRow(nameof(EffectMark.Unsteady))]
     public void TheMixin_GivesEachMarkToItsOwnValue(string mark)
     {
         StringAssert.Contains(Crosshair(), $"HudTarget{mark} = _targetLine.Has(EffectMark.{mark});");

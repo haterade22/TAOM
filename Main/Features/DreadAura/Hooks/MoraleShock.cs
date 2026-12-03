@@ -35,7 +35,7 @@ public static class MoraleShock
     }
 
     /// <summary>
-    /// What this much fear takes from the victim, without the write: after the morale model's tier and hero resistance, his leader's career and his race, and never more than he has.
+    /// What this much fear takes from the victim, without the write: after the morale model's tier and hero resistance, his leader's career, his own fear factor (<c>CareerTroopHooks.VictimFearFactor</c>) and his race, and never more than he has.
     /// The role effects (#1690) ask it once a second for a man they shake. 0 with no model. The victim is the caller's to gate.
     /// </summary>
     public static float LossOf(

@@ -87,7 +87,29 @@ public class RoleEffectWiringTests
     [TestMethod]
     public void BothHitHooks_PostThroughOneLine_ThatReadsManagedFieldsAlone() =>
         StringAssert.Matches(Source(Hooks + "TroopRoleHooks.Effects.cs"), new Regex(
-            @"private static bool Post\([^)]*\) =>\s+runtime\.Effects\.Post\(attacker, man, man\.Index, bleed, sunder, morale, slow, mount, mount\?\.Index \?\? -1, kind\);"));
+            @"private static bool Post\([^)]*\) =>\s+runtime\.Effects\.Post\(attacker, man, man\.Index, bleed, sunder, morale, slow, mount, mount\?\.Index \?\? -1, kind, unsteady\);"));
+
+    [TestMethod]
+    public void UnsteadyHitHook_ReadsManagedFieldsOnly_ChecksFreeBeforeRoll_AndNeverUsesMBRandom()
+    {
+        var effects = Source(Hooks + "TroopRoleHooks.Effects.cs");
+        var charge = Body(effects, "private static void ShakeByCharge(");
+        var roll = Body(effects, "private static UnsteadyTrait? RollUnsteady(");
+        foreach (var body in new[] { charge, roll })
+        {
+            Assert.IsFalse(Regex.IsMatch(body, @"\bnew\b"), "no allocation in a hit callback");
+            Assert.IsFalse(body.Contains("MBRandom"), "never draw the engine's shared random generator on a hit thread");
+            foreach (var native in new[] { "IsEnemyOf", "IsFriendOf", "IsActive()", "IsHuman", "IsMount", "Position", ".Health =" })
+                Assert.IsFalse(body.Contains(native), native + " is an engine call or a write");
+        }
+        Assert.IsTrue(roll.IndexOf("CanBeUnsteadied(") >= 0 && roll.IndexOf("UnsteadyRollOf()") > roll.IndexOf("CanBeUnsteadied("),
+            "lock-free free check must come before the roll");
+        Assert.IsTrue(charge.IndexOf("attacker.RiderAgent") >= 0, "horse charge resolves the mount's rider");
+
+        var runtime = Source(Hooks + "TroopRoleRuntime.cs");
+        StringAssert.Contains(runtime, "lock (_unsteadyRollGate)");
+        Assert.IsFalse(Regex.IsMatch(runtime, @"UnsteadyRollOf.*MBRandom"), "private locked Random, never MBRandom");
+    }
 
     [TestMethod]
     public void TheRunner_SlowsOnlyALightMountThatHoldsItsSlot_AndAsksTheEngineForItsStats()
@@ -237,7 +259,7 @@ public class RoleEffectWiringTests
         var source = Source(Hooks + "TroopRoleMissionEnd.cs");
 
         StringAssert.Contains(source, "snapshot.EffectsOn = runtime.EffectsLive;");
-        foreach (var count in new[] { "StoodDown", "Hits", "Dropped", "BleedVictims", "BleedTicks", "BleedHealth", "MaxBleed", "SunderVictims", "MaxSunder", "MoraleVictims", "MoraleTicks", "MoraleTaken", "MaxMorale", "Walled", "SlowVictims", "SlowRefreshes", "MaxSlow" })
+        foreach (var count in new[] { "StoodDown", "Hits", "Dropped", "BleedVictims", "BleedTicks", "BleedHealth", "MaxBleed", "SunderVictims", "MaxSunder", "MoraleVictims", "MoraleTicks", "MoraleTaken", "MaxMorale", "Walled", "SlowVictims", "SlowRefreshes", "MaxSlow", "UnsteadyShaken", "UnsteadyMoraleTaken" })
             StringAssert.Contains(source, "runtime.Effects." + count + ";");
     }
 }

@@ -30,8 +30,9 @@ public static partial class TroopRoleHooks
             return;
         var puncture = rider == null && traits.Puncture != null && dealt == DamageTypes.Pierce;
         var bleed = puncture ? traits.Puncture : traits.Bleed;
+        var unsteady = rider == null && attacker.MountAgent != null ? RollUnsteady(runtime, victim, traits.Unsteady) : null;
         var posted = rider == null
-            ? Post(runtime, attacker, victim, bleed, traits.Sunder, traits.Demoralize, traits.Slow, victim.MountAgent)
+            ? Post(runtime, attacker, victim, bleed, traits.Sunder, traits.Demoralize, traits.Slow, victim.MountAgent, EffectHitKind.Melee, unsteady)
             : Post(runtime, attacker, rider, null, null, null, traits.Slow, victim);
         if (posted && rider == null)
         {
@@ -42,8 +43,50 @@ public static partial class TroopRoleHooks
         }
     }
 
-    private static bool Post(TroopRoleRuntime runtime, Agent attacker, Agent man, StackTrait? bleed, StackTrait? sunder, StackTrait? morale, StackTrait? slow, Agent? mount, EffectHitKind kind = EffectHitKind.Melee) =>
-        runtime.Effects.Post(attacker, man, man.Index, bleed, sunder, morale, slow, mount, mount?.Index ?? -1, kind);
+    /// <summary>A horse charge of a ridden mount that wounded a man on foot who lives on: resolves the rider (the attacker may be the mount) and posts only a won unsteady roll. No shield stops a charge: native writes both of its block flags as false.</summary>
+    private static void ShakeByCharge(TroopRoleRuntime runtime, Agent victim, Agent attacker, float damagedHp)
+    {
+        if (!(damagedHp > 0f) || !(victim.Health >= 1f) || CustomAttacksUtils.IsRegisteringSyntheticBlow)
+            return;
+        var rider = attacker.RiderAgent ?? (attacker.MountAgent != null ? attacker : null);
+        if (rider == null)
+            return;
+        var unsteady = RollUnsteady(runtime, victim, runtime.ProfileOf(rider.Character).Traits.Unsteady);
+        if (unsteady != null)
+            Post(runtime, rider, victim, null, null, null, null, null, EffectHitKind.Melee, unsteady);
+    }
+
+    /// <summary>Checks that the victim is an eligible man on foot and free (lock-free), then draws one roll from the private locked generator.</summary>
+    private static UnsteadyTrait? RollUnsteady(TroopRoleRuntime runtime, Agent victim, UnsteadyTrait? trait)
+    {
+        if (trait == null || victim.RiderAgent != null || victim.MountAgent != null || victim.Character == null
+            || runtime.ProfileOf(victim.Character).Function == TroopRoleFunction.Beast)
+            return null;
+        if (!runtime.Effects.CanBeUnsteadied(victim.Index, victim))
+            return null;
+        var won = runtime.UnsteadyRollOf() < trait.Chance;
+        runtime.Telemetry.CountChargedRoll(won);
+        return won ? trait : null;
+    }
+
+    /// <summary>The melee damage percent lost by an Unsteadied attacker on a plain melee blow; zero for missiles, kicks, bashes and mounts.</summary>
+    private static float UnsteadyMeleeOf(TroopRoleRuntime runtime, in AttackInformation attack, in AttackCollisionData collision) =>
+        !runtime.EffectsLive || collision.IsMissile || collision.IsAlternativeAttack || attack.IsAttackerAgentMount || attack.AttackerAgent == null
+            ? 0f
+            : runtime.Effects.UnsteadyMeleeOf(attack.AttackerAgent.Index, attack.AttackerAgent);
+
+    private static float ApplyUnsteadyDamage(TroopRoleRuntime runtime, float damage, float unsteadyPercent)
+    {
+        if (!(unsteadyPercent > 0f))
+            return damage;
+        var weaker = runtime.Service.UnsteadyMeleeDamage(damage, unsteadyPercent);
+        if (weaker < damage)
+            runtime.Telemetry.CountChargedWeaker();
+        return weaker;
+    }
+
+    private static bool Post(TroopRoleRuntime runtime, Agent attacker, Agent man, StackTrait? bleed, StackTrait? sunder, StackTrait? morale, StackTrait? slow, Agent? mount, EffectHitKind kind = EffectHitKind.Melee, UnsteadyTrait? unsteady = null) =>
+        runtime.Effects.Post(attacker, man, man.Index, bleed, sunder, morale, slow, mount, mount?.Index ?? -1, kind, unsteady);
 
     /// <summary>
     /// The missile half: an arrow, a bolt or a thrown weapon of a role that suppresses is posted when it wounded a man who lives on, and when a shield stopped it. For the second,

@@ -37,10 +37,18 @@ score = engine score / geography^0.33 * production^0.3 * strategic * tier * rung
 | strategic | `1 + 2 * (1 - gaps / 3)`: 3 beside an enemy fort, 1 from 3 town gaps on. Seen from the realm that holds or lost the fort, against every realm and independent clan it is at war with |
 | tier | Crown 8, key 2.5, standard 1. It counts for a defence and a retake by the fort's home realm. The last fort of a realm is always its crown |
 | rung | Attack town 4.5, attack castle 1.5, retake town 2.5, retake castle 2.25, defend town 3.5, defend castle 2.5 |
-| covered | 0.04 when another army of the realm, at least as strong as the besiegers, already goes there. The tier no longer counts then |
+| covered | 0.04 when the other armies of the realm that already go there have together at least 1.25 times the camp. The tier no longer counts then |
 | 0.25 | `OverallScale`: keeps siege and relief scores at the level they had against raids and patrols |
 
-**Strength.** An attack is legal at 1.5 times the engine's defence estimate (the engine asks 2), a retake at 1.2. A realm with an aggression multiplier (Mordor and its kin) may still attack below that, at rung 1; a retake takes the larger of the multiplier and the lower odds, and keeps its rung. A defender's strength counts up to 1.1 times the camp, so a big army is not drawn to a small siege. When the army plus the armies on their way have less than half of the camp, there is no relief. A lone lord on his way does not count as a friend, and a relief army counts from the moment it marches: while it gathers, the engine gives it a gathering fort as target and never the besieged one (`Army.cs:663, 683, 727`).
+**Strength.** An attack is legal at 1.5 times the engine's defence estimate (the engine asks 2), a retake at 1.2. A realm with an aggression multiplier (Mordor and its kin) may still attack below that, at rung 1; a retake takes the larger of the multiplier and the lower odds, and keeps its rung. A defender's strength counts up to 1.1 times the camp, so a big army is not drawn to a small siege. A relief marches only when the army plus the armies on their way have enough: the strength of the camp for a normal castle, half of it for a town, a key or crown castle and the last fort. A castle the realm took from its home realm counts as normal. A lone lord on his way does not count as a friend, and a relief army counts from the moment it marches: while it gathers, its leader has the order to go to a gathering point and not the order to defend (`Army.cs:663, 683, 727`).
+
+**Why 1.25 covers a fort.** An AI party with the defend order starts the battle only when its own army and the parties with the same order beside the besieger are together above 1.2 times the camp (`MobilePartyAi.cs:1190-1247`; the garrison is not in that sum). Below that it waits beside the camp, and the fort can fall while it looks on. It joins the battle of a stronger ally without this limit (`:1248`), and the garrison comes out when it and the parties beside the camp have more than 2 times the enemy (`SallyOutsCampaignBehavior.cs:94`). So an army of 1.0 to 1.2 still calls for help, and two armies of equal strength go to one siege together. An army that is strong enough alone keeps the others away. An army of 1.0 without help can still wait; more than 0.85 times the camp also lowers the score of the besiegers ([relief awareness](army-targeting.md)).
+
+**Known limits of the relief rule.**
+
+- The ladder compares `EstimatedStrength`. The engine's own test counts the camp's cavalry 10 percent and its horse archers 15 percent higher (`DefaultMilitaryPowerModel.cs`), so against a camp of riders an army of 1.25 may wait for a little more help.
+- The cover has no distance: two armies that are still days away can send away a third one beside the fort. In the moving model this happens about twice in 200 days on the whole map, and a rule for it changes no other number.
+- The engine asks this score for the cohesion too, with the attached members only (`DefaultTargetScoreCalculatingModel.cs:63`). A relief of a normal castle whose members are still on their way can be under the limit there, and its leader buys no cohesion until they arrive.
 
 **A running siege.** The engine multiplies the score of a siege in progress by 4. The ladder replaces the rung there by `max(1, rung * 1.3 / 4)`, so the two never stack and an army does not turn around when its camp stands.
 
@@ -53,6 +61,7 @@ score = engine score / geography^0.33 * production^0.3 * strategic * tier * rung
 - Edoras is Rohan's crown and Helm's Deep is second (the maintainer, 2026-12-02). Grimslade lost its key rank, because as a key fort it scored above Helm's Deep.
 - No gateway term (a bonus for a castle in front of a crown). The simulator showed that exposure does the same work.
 - Allied relief ships off. The engine never offers an ally's fort as a defence target, so it needs its own candidate pass; the simulator holds the weight for a later build.
+- A normal castle asks for equal strength (2026-12-03). The maintainer's order says "defend a town in any condition" and "defend a castle when it is possible". Half of the camp for every fort sent armies that could only stand and wait. Four outside models and three more plans were compared in a simulated campaign ([review page](../reviews/garrison-siege-ai-2026-12-02.md), "When does a relief march?"). A time limit for a wait was left out: it needs saved state and gave little more.
 - Faction identity is `MapFaction.StringId`, never the culture: Gondor, Mordor and Dunland share the culture `empire`.
 
 ### Component Diagram
@@ -90,9 +99,11 @@ Read once per process: restart the game after an edit. An invalid value reverts 
 | `RetakeTown`, `RetakeCastle` | 2.5, 2.25 | Retake rungs: the fort's home realm wants it back |
 | `DefendTown`, `DefendCastle` | 3.5, 2.5 | Relief rungs |
 | `VillageDefence` | 0.5 | Factor on the defence of a village (lone lords only: the engine offers no village to an army) |
-| `CoveredReliefMultiplier` | 0.04 | A second relief of one siege |
+| `CoveredReliefMultiplier` | 0.04 | One more relief of a siege that has enough |
 | `AttackOdds`, `RetakeOdds` | 1.5, 1.2 | Lowest odds against the engine's defence estimate |
-| `ReliefMinOdds`, `DefenderOddsCap` | 0.5, 1.1 | Lowest odds of a relief march, and how far above the besiegers strength counts |
+| `ReliefMinOdds`, `CastleReliefMinOdds` | 0.5, 1.0 | Lowest odds of a relief march; the second is for a normal castle |
+| `CoverOdds` | 1.25 | The odds from which the armies on their way are enough. Below 1.2 they do not start the battle |
+| `DefenderOddsCap` | 1.1 | How far above the besiegers a defender's strength counts |
 
 The weights are the simulator's. Do not tune one by hand: run `ladder_sim.py --sweep`, which prints the range of each weight in which all scenarios pass.
 
@@ -123,7 +134,7 @@ Generated. One row per castle and town: home realm, tier, production index. The 
 
 ## Tests
 
-- `TAOM.Tests/Features/ArmyTargeting/Ladder/LadderParityTests.cs`: the cases of `ladder_parity.json` (20 per move), each scored by the C# with the shipped weights and compared with the simulator. `tools/tests/test_ladder_parity.py` fails when the fixture is older than the simulator or the weights.
+- `TAOM.Tests/Features/ArmyTargeting/Ladder/LadderParityTests.cs`: the cases of `ladder_parity.json` (30 per move), each scored by the C# with the shipped weights and compared with the simulator. `tools/tests/test_ladder_parity.py` fails when the fixture is older than the simulator or the weights.
 - `TargetLadderServiceTests.cs`, `TargetScorerTests.cs`, `FortStandingTests.cs`: the arithmetic with non-finite input, the questions to the engine, the engine reads on bare objects.
 - `LadderConfigValidationTests.cs`, `FortValueProviderTests.cs`, `FortValueShippedTableTests.cs`: validation, and the shipped table (one crown per realm, Edoras before Helm's Deep).
 - `SiegeSituationTests.cs`, `Hooks/BesiegingDistanceScorePatchTests.cs`, `TAOM.Tests/Adapters/MapReachAdapterTests.cs`: besiegers and friends, the travel term after the border rescue, the distance of a fort the realm itself holds.
@@ -136,7 +147,7 @@ Generated. One row per castle and town: home realm, tier, production index. The 
 
 1. Play or observe until AI armies besiege forts. The `[Session]` summary of the log counts `taom.army-targeting.ladder-siege` above 0.
 2. Wait until a fort of an AI realm is besieged. `taom.army-targeting.ladder-relief` is above 0.
-3. A person watches a war: the realm defends its crown before a castle, one army goes to each siege, and armies do not cross the map for a weak garrison.
+3. A person watches a war: the realm defends its crown before a castle, no army that is clearly weaker than the camp waits beside a normal castle, and armies do not cross the map for a weak garrison. At a town, a key castle, a crown or the last fort an army of 0.5 to 1.2 times the camp may still wait for help.
 
 All of this is UNVERIFIED in game.
 
@@ -161,7 +172,8 @@ The model method runs for each candidate of each thinking lord, on the order of 
 |---|---|
 | Two dictionary reads and one comparison | Every siege candidate |
 | A second engine question | Only an attack by a realm with an aggression multiplier above 1.33, and only after the first answer was positive |
-| Geography, exposure and last fort | Only after a positive engine answer. Exposure is one cached read (two dictionary reads and one clock read) for each enemy realm with forts |
+| Last fort, and the tier of a castle | Before the engine question for a besieged fort of the own realm, after it for an attack. Two property reads and one dictionary read |
+| Geography and exposure | Only after a positive engine answer. Exposure is one cached read (two dictionary reads and one clock read) for each enemy realm with forts |
 | One sum over the camp and one over the realm's armies | A besieged fort of the own realm |
 | One distance read | The travel term, for each fort that passed the border check |
 
@@ -169,6 +181,7 @@ Per candidate nothing allocates except the one `TargetScoreContext`, now only fo
 
 ## Changelog
 
+- 2026-12-03: a normal castle gets a relief only from equal strength on, and a siege is covered from 1.25 times the camp, by all armies on their way together (#1688).
 - 2026-12-02: first version (#1688).
 
 ## GitHub Issue

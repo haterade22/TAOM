@@ -670,6 +670,16 @@ class MoraleTests(unittest.TestCase):
         odds._shake(0, 1.1, 0.0, kill=False)
         self.assertEqual(self.morale(odds, 0), [48.9] * 2, "the odds scale a death only")
 
+    def test_a_killers_terror_raises_what_his_kill_costs_and_not_what_a_panic_costs(self):
+        troll = man(blade(), traits={"terror": {"percent": 100.0}})
+        fight = self.fight(b=M.Force(troll), men=5)
+        fight._shake(0, 4.0, 3.0, kill=True)
+        self.assertEqual((self.morale(fight, 0), self.morale(fight, 1)), ([42.0] * 5, [53.0] * 5))
+        fight._shake(0, 1.0, 0.0, kill=False)
+        self.assertEqual(self.morale(fight, 0), [41.0] * 5)
+        fight._shake(1, 4.0, 0.0, kill=True)
+        self.assertEqual(self.morale(fight, 1), [49.0] * 5, "his own side's dead fall to a man without it")
+
     def test_in_a_campaign_a_higher_tier_is_worth_more_and_holds_more(self):
         # Battle power 0.02 x (2 + tier) x (8 + tier), 1.2 times that for a rider, less 0.32, halved and on top of one.
         self.assertEqual([round(M.battle_power(*t), 4) for t in ((0, False), (5, False), (10, False), (10, True))], [1.0, 1.75, 3.0, 3.432])

@@ -30,6 +30,7 @@ loses one without code.
 | Dented armour (`sunder`) | `shock` (151 troops), `crossbowman`, and the three Ironpass arbalests by overrides | a hit that takes health: a blade's, or a missile's that wounds the man himself | 5 percent of the armour more; crossbow 4 | 25 percent; crossbow 12 | 8 |
 | Stun | `shock`, with a mace or a two-handed mace (18 troops carry one) | a melee hit on a man on foot | 5 percent chance of a knockdown | n/a | n/a |
 | Knockdown (`wheels`) | `charioteer` and `machinery` | the wheels pass an enemy on foot at 5 m a second or faster ([below](#knockdown-by-the-wheels-1719)) | 40 percent chance of a fall and 3 blunt damage | 75 percent | n/a |
+| Unsteadied (`unsteady`) | `shock_cavalry` and `charioteer` 25 percent, `melee_cavalry` and `beast_rider` 20, `outrider`, `horse_archer` and `mounted_skirmisher` 10 | the horse charge of his mount, when it hurts, or a melee blow of his from the saddle that wounds, on a man on foot ([below](#unsteadied-1719)) | 5 morale once; every fear takes 25 percent more and his melee blows do 10 percent less | one state, no stack | 6, then 4 calm |
 | Suppressing fire (`suppress`) | `bowman`, `longbowman`, `crossbowman`, `horse_archer`, `hybrid_archer` (301 troops), and the four warg archers of Gundabad by overrides | a missile that wounds a man, or that his shield stops (shut out on a foot soldier in a Shield Wall with a shield, #1719) | 1.5 morale a second more | 4.5 a second | 6 |
 | Slow (`slow`) | `spear` and `pike` | a melee hit or a missile that wounds a rider or his mount | 30 percent of the mount's speed more | 45 percent | 5 |
 | Slow, harried | `skirmisher` and `mounted_skirmisher` | as above | 30 percent | 30 percent | 4 |
@@ -162,6 +163,7 @@ The player suffers the effects as his enemies do (the maintainer's word of 2026-
 - **Dents** lower his armour for every attacker, at full strength.
 - **His mount is slowed** as any other. The engine makes the mount slower; the player keeps the reins.
 - **A stun** may floor him, as before, and so may the wheels of an enemy's chariot when he is on foot (#1719).
+- **He is unsteadied** as any man on foot (#1719): his melee blows do less for 6 seconds. The morale part does nothing to him.
 - **His morale is safe.** He has no morale that acts, so the two drains of the role effects (`suppress`, `demoralize`) do nothing to him, also while the AI drives him (`MoraleOf` answers less than zero).
 
 Who he is: `Agent.IsMainAgent` on this peer (`EffectVictims.CanAffect`). Another co-op player's man is a puppet here and takes nothing here. A man whom the player takes
@@ -173,7 +175,7 @@ What he gains: his career adds its effect to his own hits ([Careers](#careers)),
 
 The undo: `EffectVictims.CanAffect` back to `DreadAgentGate.CanAffect(agent) && !agent.IsMainAgent`, and `SlowMount` back to its test of the rider.
 
-A blocked blow, a siege engine's hit, a kick, a shield bash, a horse charge, a fall and a blow that TAOM
+A blocked blow, a siege engine's hit, a kick, a shield bash, a horse charge (but for `unsteady`), a fall and a blow that TAOM
 wrote itself (troll smashes, warg bites) leave nothing, and a missile leaves `puncture`, `sunder`, the `suppress` drain and the slow, never `bleed`. One case in co-op escapes that
 last test: the mark of a blow that TAOM wrote is a flag on the peer that wrote it, so on the peer that owns
 the victim such a blow of a shock soldier, a berserker, a spearman, a pikeman, an orc (a warg's bite is its rider's) or a man whom a career leads can leave a dent, a
@@ -254,6 +256,46 @@ the enemy teams with a box test first, and never through the engine's shared sea
 Only the peer that owns the man pays (`EffectVictims.CanAffect`). With no living charioteer on the field a frame costs one flag test. A throw stops the wheels for the mission, with one `[ERROR]` line.
 
 **Undo.** Delete the `wheels` member of the two function rows. Enable Role Effects off does the same for one player.
+
+## Unsteadied (#1719)
+
+Maintainer, 2026-12-03: "Another effect should be Charged! Recently took damage from cavalry, a bit shooken up, fear grows a bit, paranoia grows a bit, morale is
+reduced. Unsteadied would be the effect! They took a powerful blow and need a bit of time to regain their senses. Cavalry GIVE this effect (unsteadied) to units it
+hits at a specific chance."
+
+**The rule** (`unsteady` on the seven mounted functions). The horse charge of a rider's mount that takes health, or a melee blow of the rider from the saddle that takes health, gets
+one roll against a man on foot who lives on. A won roll does three things:
+
+| Field | Shipped | What it does | Limit after the merge |
+|---|---|---|---|
+| `chance` | 0.25, 0.2 or 0.1 | The roll | 0.5 |
+| `morale` | 5 | He loses this once, through the scale of every fear, and never falls under 10 | 10 |
+| `fearPercent` | 25 | While it lasts, every fear that passes the one place below takes this much more from him | 50 |
+| `meleePercent` | 10 | While it lasts, his melee blows do this much less to a man or a mount. A blow on a shield that stops it, a gate or a siege engine keeps its full damage | 20 |
+| `seconds` | 6 | How long. Then 4 calm seconds (`EffectLimits.UnsteadyCalmSeconds`) in which nobody can unsteady him | 15 |
+
+A culture's factor and a tier scale all but `seconds`. A second hit while he is shaken or calm draws no roll and changes nothing.
+
+**Who cannot be unsteadied:** a rider, a mount, a man of the function `beast` (a troll, a creature), a friend and a puppet of another co-op peer. A shield stops the rider's
+melee blow and with it the roll. It does not stop a charge: the engine never marks a charge as blocked, so a man in a shield wall is unsteadied as any other.
+A rider without the trait, and a horse without a rider, unsteady nobody.
+
+**One place for every fear.** The dread pulse, the signature strikes, the hero abilities, the troll's roar, the race abilities and the two drains of this feature all pass
+`CareerTroopHooks.ScaleFearDrain`. It multiplies the drain by the victim's own factor (`CareerTroopHooks.VictimFearFactor`, set by `TroopRolesModule` to
+`TroopRoleHooks.FearFactor`): the fear resistance of his role times his Unsteadied share. Before #1719 the role's `resist.fearPercent` lessened the dread pulse and the two drains alone, although
+the line on the troop page begins with "Resists fear"; now it acts on all of them (the rest of that line still says "dread", the one word for fear on the page). The seam takes a factor from 0 to 4, and an answer outside it leaves the drain as it is.
+The morale lost when the side's general falls (`SwayRunner`) is no drain: it keeps its own multiply, without the Unsteadied share. Two fixed drains write the morale themselves and pass no factor:
+Winged Terror of The Long Defeat (3 morale every 2 s, never under 35) and the horn call of a Custom Battle (4 morale within 30 m).
+
+**Threads.** On the v1.5.7 client native raises melee hits and charges one by one on the main thread (read in the binary, 2026-12-03); the code does not count on it. The hit hook first asks a lock-free read whether the man is free, then draws from a private
+generator behind its own lock (never `MBRandom`), and only a won roll takes a place in the inbox. The main thread writes the state (`UnsteadyTable`, one array slot for each agent index with a version
+number), and the damage and fear hooks read it without a lock. Until the first man of a battle is shaken each question costs one flag test, and after that one array read.
+
+**Cost (estimated, not measured):** a melee blow asks one more table read, about 10 nanoseconds. A hit from the saddle that wounds draws at most one number.
+
+**The check line** `taom.troop-roles.charged` says `rolls= won= shaken= morale= weaker=`. Fewer shaken than won is normal: the man died, or two riders won in the same frame.
+
+**Undo:** delete the `unsteady` rows in `troop_roles.json`. The one place for every fear stays.
 
 ## The slow (slice 3)
 
@@ -587,9 +629,9 @@ The acceptance rule is [perf-method.md](../ai-includes/perf-method.md) section 8
 | Frame with slowed mounts | each frame | one pass over them (an array read and a compare each) until two of them needed an update; a stat update of a mount is 2.0 microseconds, 2.5 at the 95th percentile (the slow probe) | 2 updates, about 5 microseconds a frame |
 | Frame with a cart on the field | each frame | two carts look, or the share that keeps 5 looks a second for each: each look reads the position of every man on foot of the enemy teams through the engine's pointer (no native call, six compares a man), and asks the engine only about the men inside the box; UNMEASURED, about 5 to 10 microseconds a cart with 1,000 enemies (ESTIMATE) | 2 carts, 4 blows |
 | Frame, nobody hit and nobody who pays | each frame | one clock write, a few reads | n/a |
-| Frame with work | each frame | the inbox, and one pass each over the men who bleed and the men who are shaken; for each man at most once a second one health write, or one morale read, one loss (model, career, race, role) and one morale write | 2,048 agent indices |
+| Frame with work | each frame | the inbox, and one pass each over the men who bleed and the men who are shaken; for each man at most once a second one health write, or one morale read, one loss (model, career, race, role) and one morale write | the agents alive, at most 32,768 indices |
 
-Nothing allocates after the process has made its tables (about 260 KB, once):
+Nothing allocates after the process has made its tables (about 4.4 MB, once):
 `HitFrameAndRead_AllocateNothing` measures it. No path recalculates a man's stats; the slow recalculates a mount's.
 
 **One deviation from design gate 5** ("a per-hit path makes no engine call"). A stun whose roll won asks the
@@ -646,6 +688,8 @@ All under `Main/Features/TroopRoles/` unless a path is given.
 | `Domain/SlowStacks.cs` | The slowed mounts and the stat updates they need |
 | `Domain/RoleEffectStore.cs` | The inbox, the dents, the counts; `IRoleEffectWorld` is its view of the engine |
 | `WheelsKnockdownService.cs`, `Domain/WheelsStore.cs`, `Hooks/WheelsRunner.cs` | The wheels of a chariot: the rules, the schedule with its cooldowns, the engine side |
+| `Domain/UnsteadyTable.cs` | Who is unsteadied or calm, read without a lock |
+| `Main/Features/CareerSystem/Hooks/CareerTroopHooks.cs` | `ScaleFearDrain` and `VictimFearFactor`: the one place every fear passes but the three that "One place for every fear" names |
 | `Hooks/RoleEffectRunner.cs` | The engine side: the victim gate, the health setter, the morale, the stand-down |
 | `Main/Features/DreadAura/Hooks/MoraleShock.cs` | `LossOf`: what a fear costs this man, shared with the signature strikes, the hero abilities and the troll's roar |
 | `Hooks/TroopRoleHooks.Effects.cs` | `NoteMeleeHit`, `NoteMissileHit`, `SunderArmor`, `SlowMount`, `Knockdown`, `StunKnockdown` |
@@ -684,7 +728,8 @@ All in `TAOM.Tests/Features/TroopRoles/`. Run them with the filter `FullyQualifi
 - `WheelsKnockdownTests`: the strip, the way, the chances, the schedule, the cooldown, the data, the check line.
 - `EffectTraitTests`: the JSON rows, the ranges, the merge, the build.
 - `RoleEffectHooksTests`: which hits post, a hit on a rider and on his mount, the armour read, the mount's speed, every gate of the stun.
-- `RoleEffectChecksTests`: the seven check lines, the counts, the service's rules.
+- The `Unsteady_` tests of `RoleEffectStoreTests`, `RoleEffectHooksTests` and `ShockResistHooksTests`: the state, the calm seconds, a reader against a writer, the morale, the player, the weaker blow, the one fear factor.
+- `RoleEffectChecksTests`: the check lines, the counts, the service's rules.
 - `CareerConfigTests`, `CareerEffectRulesTests`: the `careers` block and the sum.
 - `ShippedCareerEffectsTests`: the shipped block against the 91 careers, `alignment.json` and `war_pledge.json`.
 - `TAOM.Tests/Features/CareerSystem/CareerScreenVMTests` `ActiveEffects_EndWithTheBattleEffects`: the panel.
@@ -702,13 +747,14 @@ All in `TAOM.Tests/Features/TroopRoles/`. Run them with the filter `FullyQualifi
 the default). No new campaign is needed.
 
 1. Custom Battle: berserkers, mace-armed shock infantry and archers against an armoured infantry line with
-   shields. At the battle's end the TAOM log holds eight lines, judged by
+   shields. At the battle's end the TAOM log holds nine lines, judged by
    `python tools/ingame_verdict.py --issue 1690`:
 
    | Line | Pass | Skip |
    |---|---|---|
    | `taom.troop-roles.effects` | `hits= dropped= slowest_ms= total_ms=` | `reason=effects-off`, `reason=no-hits` |
    | `taom.troop-roles.bleed` | `victims= ticks= health= strongest= punctures= bolts=` | `reason=none`, `reason=none-paid victims=` |
+   | `taom.troop-roles.charged` | `rolls= won= shaken= morale= weaker=` | `reason=no-rolls`, `reason=none-shaken` |
    | `taom.troop-roles.wheels` | `carts= rolls= floored= resisted=` (and `refused=` with more than 64 carts) | `reason=effects-off`, `reason=no-carts`, `reason=no-rolls`, `reason=none-floored` |
    | `taom.troop-roles.sunder` | `victims= blows= strongest= bolts=` | `reason=none`, `reason=none-used victims=` |
    | `taom.troop-roles.stun` | `rolls= won= stuns=` | `reason=no-rolls`, `reason=none-stunned rolls= won= stuns=` |
@@ -724,7 +770,7 @@ the default). No new campaign is needed.
    men also reach `bleed`, `sunder` and `morale`, so a pass there no longer speaks for Berserkers, spearmen, pikemen, shock troops or orcs
    alone (their manifest checks say "in a Custom Battle").
 2. The same battle with `Enable Role Effects` off: `effects` skips with `reason=effects-off`, and the
-   other seven skip.
+   other eight skip.
 3. On the encyclopedia page of `isengard_orc_berserker`, hover the Role line: the bleed line shows 1.5, 6
    and 7.5. On that of `gundabad_sword_warrior`, who carries a mace, it shows the dents and the stun; on that
    of `dg_uruk_warrior`, who has only a sword, the dents and no stun. The page of `urukhai_pikeman` shows the
@@ -734,6 +780,8 @@ the default). No new campaign is needed.
    A chariot: Custom Battle, `wainrider_war_chariot` against infantry on foot, the cavalry on Charge. `wheels` passes with `carts=`, `rolls=` and `floored=` above 0
    (`python tools/ingame_verdict.py --issue 1719`). Men beside the wheels fall away from the cart, and a man alone in its way is struck by the animals as before. The page of
    `ironpass_ram_chariot` shows 52 percent, `wainrider_raider_chariot` 60 and `wainrider_warlord_chariot` 70. A person must look.
+   Riders: Custom Battle, shock cavalry against infantry on foot, on Charge. `charged` passes with `won=`, `shaken=` and `morale=` above 0
+   (`python tools/ingame_verdict.py --issue 1719`).
 4. Archers against an infantry line with shields, no orcs on either side, with the option on and off: compare how
    many men of the line rout. Keep `Enable Culture Doctrine` off (its default): with it on, dwarves, elves and
    Isengard never rout. The issue's `morale` check passes only with `missiles=` and `shields=` above 0. A second
@@ -793,6 +841,8 @@ the default). No new campaign is needed.
 
 ## Changelog
 
+- 2026-12-03 (#1719), on the maintainer's words: riders unsteady men on foot (`unsteady` on the seven mounted functions), with the mark Unsteadied, a row in the player's effect
+  bar and the check line `taom.troop-roles.charged`. Every fear passes one factor of the victim, so the role's fear resistance acts on roars, shocks and abilities too. Not played yet.
 - 2026-12-03 (#1719), on the maintainer's words: the wheels of a chariot knock men down (`wheels` on `charioteer` and `machinery`), with the mark Knockdown and the check
   line `taom.troop-roles.wheels`. Not played yet.
 - 2026-12-03 (#1719), on the maintainer's words: the pike's puncture 0.75 / 1.5 (was 0.5 / 1), a `puncture` 0.25 / 0.5 on `longbowman`, a `sunder`

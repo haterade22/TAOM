@@ -279,7 +279,7 @@ public class MarshalThrowerWiringTests
         var reader = Code("Main/Adapters/MarshalCombatReader.cs");
         var shot = Member(reader, "internal static void OnShot(Agent shooter)");
 
-        StringAssert.Contains(shot, "if (formation == null || shooter.Team != Mission.Current?.PlayerTeam) return; var company = formation.Index; MarshalFireTable.NoteShooter(company, shooter); MarshalFireTable.CountAnyShot(company); if (MarshalFireTable.ModeOf(company) == FireMode.Free) return;");
+        StringAssert.Contains(shot, "if (mission == null || formation == null || shooter.Team != mission.PlayerTeam) return; var company = formation.Index; MarshalFireTable.NoteShooter(company, shooter); MarshalFireTable.CountAnyShot(company); if (MarshalFireTable.ModeOf(company) == FireMode.Free) return;");
         StringAssert.Contains(Code("Main/Features/MarshalsWord/MarshalFireTable.cs"), "Interlocked.Increment(ref ShotsAny[company])");
     }
 

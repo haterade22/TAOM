@@ -1413,3 +1413,21 @@ TAOM.CoopCompat registered TAOM's fief election type with BannerlordCoop from `O
 - **Root cause:** the decision weighed a new save key and the line count gate as costs, and the persisted fact as optional.
 - **Prevent:** decide first what the feature must remember across a save and load; then fit the code to the gates. Move a read into an adapter to keep an entry point small, never the saved state out of the design. The maintainer, 2026-12-01: saving is a critical part of the game.
 - **Source:** decision review of 2026-12-01, record d-20261129235304-8a32.
+
+### A walk over live unit lists runs in the mission tick, with its own catch (range arcs, 2026-11-30)
+`MarshalRangeArcs` counted each selected company's soldiers with `Formation.ApplyActionOnEachUnit` from `OnScreenTick`. The engine's agent tick runs beside the screen tick and adds and removes units, so the walk could throw, and an exception from the screen tick reaches the session fault latch and turns Marshal's Word off for the battle. The Space view had been moved off the screen tick for the same reason (8732b8a1f1); the arcs were left behind.
+- **Why missed:** the fix for the Space view was scoped to that view; nobody listed the other screen-tick readers of formation units.
+- **Prevent:** after moving one read out of the screen tick, grep every adapter call the screen tick reaches for a walk over units (`ApplyActionOnEachUnit`, `Units`, `GetUnitsWithoutDetachedOnes`) and move each the same way: the screen tick says what is wanted, the mission tick reads, and a failed read is swallowed with `IOutcomeLog.Swallowed` instead of faulting. `MarshalRangeArcsTests.Refresh_NeverWalksTheSoldiers_ThatIsTheMissionTicksJob` and `MarshalSessionRangeTests.AThrowingCensus_DoesNotSwitchTheFeatureOff` pin it.
+- **Source:** Marshal's Word review, item E1, 2026-11-30.
+
+### A latch that turns a feature off must also clear the state the feature published (Hold the line, 2026-11-30)
+After `MarshalWordComponent` latched its callback off, the fire driver treated every held company as not held for its sweep, but left the Hold the line bit set. The panel still showed the line as on, and the thrower stand (`MarshalThrowerAdapter` reads `MarshalFireTable.HoldOf`) stayed off for that company, though no soldier was held any more.
+- **Why missed:** the wiring test pinned the expression that skipped the held company, which proved the soldiers were given back and said nothing about the table the other readers consult.
+- **Prevent:** when a latch makes the owner ignore a piece of published state, list its other readers and clear the state once at the latch; test the state, not the expression. `MarshalHoldLinePassTests.Pass_ACallbackThatFaulted_ClearsEveryHoldBit_SoThePanelAndTheThrowerStandAreFreeAgain` does.
+- **Source:** Marshal's Word review, item 3-12, 2026-11-30.
+
+### A callback reads a mission static once, into a local, and skips when it is null (Marshal's Word, 2026-11-30)
+`MarshalWordComponent.OnAIInputSet` read `Mission.Current.CurrentTime` inside the one try whose catch latches the soldiers' hold off for the process, and `MarshalCombatReader.OnShot` read `Mission.Current` twice (the second time with `!`). A native callback still in flight when the mission goes away would meet null: in the component that kills the hold for every later battle, in the shot reader it is a throw on a native-called path.
+- **Why missed:** the normal end of a mission leaves no callback in flight (the view is removed before `Mission.Current` is cleared), so no log showed it; the abnormal end was judged theory.
+- **Prevent:** in a callback the engine calls, read each static once into a local, test the local, and return on null before the latching try can see it. Source pins: `TheComponent_ACallbackWithNoMissionOrAnotherOne_ReturnsBeforeAnyRead_SoItNeverLatchesTheProcessOff`, `TheShotReader_ReadsMissionCurrentOnce_SoAShotAtTheEndOfAMissionCannotMeetNull`.
+- **Source:** Marshal's Word review, items 3-11 and 3-1, 2026-11-30.

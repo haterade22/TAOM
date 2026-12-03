@@ -182,6 +182,11 @@ public class CareerConfigTests
         Assert.AreEqual(1, puncture.SkippedRows);
         Assert.AreEqual(0, puncture.Careers.Themes.Count, "a career theme uses bleed, never puncture");
         _logger.Received(1).LogWarning(Arg.Is<string>(s => s.Contains("'Puncture' is not an effect of a career: only bleed, sunder, suppress and demoralize")));
+
+        var unsteady = LoadThemes("\"u\": { \"hero\": { \"unsteady\": { \"chance\": 0.25, \"morale\": 5, \"fearPercent\": 25, \"meleePercent\": 10, \"seconds\": 6 } }, \"troops\": { \"bleed\": { \"step\": 1, \"cap\": 2, \"seconds\": 6 } } }");
+        Assert.AreEqual(1, unsteady.SkippedRows);
+        Assert.AreEqual(0, unsteady.Careers.Themes.Count, "a career theme never carries unsteady");
+        _logger.Received(1).LogWarning(Arg.Is<string>(s => s.Contains("'Unsteady' is not an effect of a career: only bleed, sunder, suppress and demoralize")));
     }
 
     [TestMethod]

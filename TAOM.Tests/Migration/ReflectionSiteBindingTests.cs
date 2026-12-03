@@ -98,6 +98,9 @@ public class ReflectionSiteBindingTests
     [DataRow("TaleWorlds.MountAndBlade.Mission", "Mission", "WaitTickCompletion", "Method", "MissionTickProfilerInstaller.cs:31,54")]
     // --- MissionPerf attribution: the protected internal script tick it binds and swaps (MissionAttributionInstaller.cs) ---
     [DataRow("TaleWorlds.Engine.ScriptComponentBehavior", "ScriptComponentBehavior", "OnTick", "Method", "MissionAttributionInstaller.cs:35,66")]
+    // --- Agent capacity: the private cache behind MaxNumberOfAgentsForMission is cleared after the native write; the exit box detaches the engine watchdog (AgentCapacityEnvironmentAdapter.cs) ---
+    [DataRow("TaleWorlds.MountAndBlade.DefaultBattleMissionAgentSpawnLogic", "DefaultBattleMissionAgentSpawnLogic", "_maxNumberOfAgentsForMissionCache", "Field", "AgentCapacityEnvironmentAdapter.cs:17")]
+    [DataRow("TaleWorlds.Engine.Utilities", "Utilities", "DetachWatchdog", "Method", "AgentCapacityEnvironmentAdapter.cs:18")]
     // --- MapPerf map profiler: the TickEvent listener walk (TickEventListenerWalker.cs) ---
     [DataRow("TaleWorlds.CampaignSystem.MbEvent`1", "MbEvent`1", "_nonSerializedListenerList", "Field", "TickEventListenerWalker.cs:47")]
     [DataRow("TaleWorlds.CampaignSystem.MbEvent`1+EventHandlerRec`1", "EventHandlerRec`1", "Next", "Field", "TickEventListenerWalker.cs:51")]
@@ -117,7 +120,7 @@ public class ReflectionSiteBindingTests
     [DataRow("TaleWorlds.CampaignSystem.ViewModelCollection.Encyclopedia.Items.EncyclopediaUnitVM", "EncyclopediaUnitVM", "_character", "Field", "EncyclopediaUnitBadgeMixin.cs:32")]
     [DataRow("TaleWorlds.CampaignSystem.ViewModelCollection.Encyclopedia.Items.EncyclopediaUnitVM", "EncyclopediaUnitVM", "_character", "Field", "EncyclopediaUnitRoleCodeMixin.cs:35")]
     // --- BattleHud crosshair plate: the soldier whose name the engine shows (MissionAgentStatusBattleHudMixin.Crosshair.cs, #1722) ---
-    [DataRow("TaleWorlds.MountAndBlade.ViewModelCollection.Missions.Interaction.AgentInteractionInterfaceVM", "AgentInteractionInterfaceVM", "_currentFocusedObject", "Field", "MissionAgentStatusBattleHudMixin.Crosshair.cs:41")]
+    [DataRow("TaleWorlds.MountAndBlade.ViewModelCollection.Missions.Interaction.AgentInteractionInterfaceVM", "AgentInteractionInterfaceVM", "_currentFocusedObject", "Field", "MissionAgentStatusBattleHudMixin.Crosshair.cs:42")]
     // --- EditorCacheRebuild distance-cache reflection web (NavigationCacheAdapter.cs) ---
     [DataRow("TaleWorlds.CampaignSystem.Map.DistanceCache.NavigationCache`1", "NavigationCache`1", "_settlementToSettlementDistanceWithLandRatio", "Field", "NavigationCacheAdapter.cs:71")]
     [DataRow("TaleWorlds.CampaignSystem.Map.DistanceCache.NavigationCache`1", "NavigationCache`1", "_fortificationNeighbors", "Field", "NavigationCacheAdapter.cs:73")]

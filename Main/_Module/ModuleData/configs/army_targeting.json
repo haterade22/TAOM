@@ -178,6 +178,8 @@
     "AttackOdds": 1.5,
     "RetakeOdds": 1.2,
     "ReliefMinOdds": 0.5,
+    "CastleReliefMinOdds": 1.0,
+    "CoverOdds": 1.25,
     "DefenderOddsCap": 1.1
   }
 }

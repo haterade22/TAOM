@@ -104,7 +104,7 @@ public class TraitSetCompletenessTests
             Assert.AreNotSame(TroopTraits.None, traits, property.Name + " built nothing");
             Assert.IsFalse(traits.IsEmpty, property.Name);
             Assert.IsTrue(traits.HasAttackerTraits || traits.HasVictimTraits || traits.HasRally || traits.HasAuras || traits.HasStamina || traits.HoldsNerve || traits.HasPoison || traits.Marksman != null
-                || traits.RamChargePercent > 0f || traits.MountWeaknessPercent > 0f || traits.ShieldBreakPercent > 0f || traits.HasMeleeEffect || traits.Stun != null || traits.Suppress != null || traits.Wheels != null, property.Name);
+                || traits.RamChargePercent > 0f || traits.MountWeaknessPercent > 0f || traits.ShieldBreakPercent > 0f || traits.HasMeleeEffect || traits.Stun != null || traits.Suppress != null || traits.Wheels != null || traits.TerrorPercent > 0f, property.Name);
         }
     }
 

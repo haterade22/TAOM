@@ -353,6 +353,8 @@ public class ArmyTargetingConfigProvider : IArmyTargetingConfigProvider
         ladder.AttackOdds = ValidateRange("Ladder AttackOdds", ladder.AttackOdds, 1f, 2f, defaults.AttackOdds, ref rejected);
         ladder.RetakeOdds = ValidateRange("Ladder RetakeOdds", ladder.RetakeOdds, 1f, 2f, defaults.RetakeOdds, ref rejected);
         ladder.ReliefMinOdds = ValidateRange("Ladder ReliefMinOdds", ladder.ReliefMinOdds, 0f, 1f, defaults.ReliefMinOdds, ref rejected);
+        ladder.CastleReliefMinOdds = ValidateRange("Ladder CastleReliefMinOdds", ladder.CastleReliefMinOdds, 0f, 2f, defaults.CastleReliefMinOdds, ref rejected);
+        ladder.CoverOdds = ValidateRange("Ladder CoverOdds", ladder.CoverOdds, 1f, 3f, defaults.CoverOdds, ref rejected);
         ladder.DefenderOddsCap = ValidateRange("Ladder DefenderOddsCap", ladder.DefenderOddsCap, 1f, 10f, defaults.DefenderOddsCap, ref rejected);
 
         if (ladder.KeyMultiplier > ladder.CrownMultiplier)

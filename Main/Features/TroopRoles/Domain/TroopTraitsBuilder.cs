@@ -49,6 +49,8 @@ public static class TroopTraitsBuilder
             Demoralize = BuildStack(set.Demoralize, EffectLimits.MoraleStepMax, EffectLimits.MoraleCapMax),
             Slow = BuildStack(set.Slow, EffectLimits.SlowStepMax, EffectLimits.SlowCapMax),
             Wheels = BuildWheels(set.Wheels),
+            Unsteady = BuildUnsteady(set.Unsteady),
+            TerrorPercent = set.Terror == null ? 0f : Bound(set.Terror.Percent, 0f, TraitValidator.TerrorMax),
             PoisonPercent = set.Resist == null ? 0f : Bound(set.Resist.PoisonPercent, TraitValidator.ResistMin, TraitValidator.ResistMax),
             HoldsNerve = set.HoldNerve == true,
             DynamicRules = dynamicRules == null || dynamicRules.Count == 0 ? Array.Empty<DynamicRule>() : ToArray(dynamicRules),
@@ -212,6 +214,21 @@ public static class TroopTraitsBuilder
             ? EffectLimits.MinSeconds
             : Math.Max(EffectLimits.MinSeconds, Math.Min(EffectLimits.MaxSeconds, row.CooldownSeconds));
         return new WheelsTrait(chance, minSpeed, near, far, length, damage, cooldown);
+    }
+
+    /// <summary>The unsteady trait of a merged row (#1719): each value held to its post-merge limit; a chance that is not above zero builds no trait.</summary>
+    internal static UnsteadyTrait? BuildUnsteady(UnsteadyRow? row)
+    {
+        if (row == null)
+            return null;
+        var chance = Bound(row.Chance, 0f, EffectLimits.UnsteadyChanceMax);
+        if (!(chance > 0f))
+            return null;
+        var morale = Bound(row.Morale, 0f, EffectLimits.UnsteadyMoraleMax);
+        var fear = Bound(row.FearPercent, 0f, EffectLimits.UnsteadyFearPercentMax);
+        var melee = Bound(row.MeleePercent, 0f, EffectLimits.UnsteadyMeleePercentMax);
+        var seconds = float.IsNaN(row.Seconds) ? EffectLimits.MinSeconds : Math.Max(EffectLimits.MinSeconds, Math.Min(EffectLimits.UnsteadyMaxSeconds, row.Seconds));
+        return new UnsteadyTrait(chance, morale, fear, melee, seconds);
     }
 
     private static float Speed(float value, float fallback) => float.IsNaN(value) ? fallback : Math.Max(0f, Math.Min(SpearLimits.SpeedMax, value));

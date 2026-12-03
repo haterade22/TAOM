@@ -31,13 +31,18 @@ Patch (none) to service to adapter, as the rest of Marshal's Word:
 - `Domain/MissileRangeRules` (pure, BCL only): `IsRangedCompany`, `HeightRange`, `FrontArc`, `Dashes`, `NeedsNewArc`, the sizes and the colour.
 - `IMarshalOrderAdapter.ReadRangeCensus(company)` walks the soldiers (`Formation.ApplyActionOnEachUnit`) and answers the units, the armed, the
   median launch speed and the engine's flat range for it; `ReadRangeFront(company)` answers the centre and `Formation.Direction`.
-- `MarshalRangeArcs` (client service) keeps one record per selected company: the census every 2 s, the arc laid again only when the centre
+- `MarshalRangeArcs` (client service) keeps one record per selected company: the census every 2 s (read by `ReadCensus` in the mission tick,
+  where the agent tick cannot change the unit lists; a read that throws is logged once and leaves that company with no arc until the next census), the arc laid again only when the centre
   moved more than 1 m, the facing turned more than 2 degrees or the flat range changed more than 0.5 m, and at most every 0.5 s. It hands the
-  dashes of all selected companies (at most 640) to `IMarshalScreenAdapter.ShowRangeDashes` only when one of them changed.
+  dashes of all selected companies (at most 640) to `IMarshalScreenAdapter.ShowRangeDashes` only when one of them changed. Every ranged
+  company gets an equal share of the 640 (`640 / ranged companies`), and `MissileRangeRules.FitScale` grows its dash and gap by one factor
+  until the whole arc takes no more than that share, so a long arc is spaced wider instead of being cut. A company that joins or leaves the
+  share lays the others again at once.
 - `RangeArcPool` (client) keeps one scene entity per dash, built once and reused, each a unit quad in vertex colour made by
   `OrderArrowPool.BuildPieceMesh` on `OrderArrowPool.CreateGroundMaterial`, laid by `OrderArrowPool.Lay` 0.15 m above the ground.
   `IMarshalScreenAdapter.GroundZ` is the arrows' probe (`OrderArrowPool.ProbeGround`).
-- `MarshalSession.RefreshFlags` calls `MarshalRangeArcs.Refresh` every 0.25 s beside the arrows, with the selected companies.
+- `MarshalSession.RefreshFlags` calls `MarshalRangeArcs.Refresh` every 0.25 s beside the arrows, with the selected companies, and keeps
+  that list for `OnMissionTick`, which calls `ReadCensus`. An arc therefore appears one refresh after the company is first selected.
 
 ### The range
 
@@ -66,7 +71,8 @@ engine's own height rule agrees with the arc's.
 ### Look
 
 A front arc, not a ring, in short dashes (2 m, gaps of 2 m), 0.35 m wide, in TAOM's pale gold `0xFFD6B266`, chosen by Luiz (29 Nov 2026) so the
-look is TAOM's own and reads apart from the green and red of the order arrows. Each dash end lies on the probed ground.
+look is TAOM's own and reads apart from the green and red of the order arrows. Each dash end lies on the probed ground. With many ranged
+companies selected the dash and the gap grow together (for example about 17 m each for eight 882 m arcs), so the arc is whole and thinner.
 
 ## Configuration
 
@@ -103,7 +109,8 @@ The sizes are constants for the first look in the game: `RangeArcPool.DashWidth`
   break and budget; when an arc is laid again, across the half turn; the colour.
 - `TAOM.Tests/Features/MarshalsWord/MarshalRangeArcsTests.cs`: the service: an arc at the range in front, no arc for melee, a short range or a
   company that cannot be read, the ground probe, the 2 s census, no new lay while still, a move after 0.5 s, a turn, a company unselected, the
-  shared budget, hide and show again, the pass line.
+  equal shares of the budget with whole arcs for 1, 2, 4 and 8 companies at 500 m and 882 m, the dash growing, a company joining and leaving
+  the share, hide and show again, the pass line.
 - `TAOM.Tests/Features/MarshalsWord/MarshalSessionRangeTests.cs` (`RequiresGame`): the session: panel open, deployment, panel closed, setting
   off, fault, teardown.
 - `MarshalSettingsProviderTests`, `SettingsFingerprintTests`, `ServerSettingsSchemaTests`: the setting and the pinned counts.
@@ -125,9 +132,12 @@ mouse live.
 
 ## Performance
 
-The soldier walk runs once every 2 s per selected company. Laying an arc probes the ground once under the centre, four times on each of the
-49 bearings, and twice per dash (about 100 dashes at 200 m), so about 400 probes; it runs only after a move or a turn, at most twice a second
-per company. A company standing still costs one front read per 0.25 s and no probe.
+The soldier walk runs once every 2 s per selected company, in the mission tick (`MarshalRangeArcs.ReadCensus`), never in the screen tick.
+Laying an arc probes the ground once under the centre, four times on each of the 49 bearings, and twice per dash: 1 + 196 + 2 per dash.
+At the 2 m dash and 2 m gap a 500 m arc takes about 282 dashes, so about 765 probes, and an 882 m arc about 493 dashes, so about 1,180
+probes (each probe is two native calls). The 640 budget caps one frame: eight ranged companies take at most 8 x 197 + 2 x 640, about 2,860
+probes, where an equal-for-all cut of 640 each (the first version) could reach about 9,500. A lay runs only after a move, a turn or a range
+change, at most twice a second per company, and at once when the share changes. A company standing still costs one front read per 0.25 s and no probe.
 
 ## Accepted limits
 
@@ -140,6 +150,10 @@ per company. A company standing still costs one front read per 0.25 s and no pro
 ## Changelog
 
 - 2026-11-29: built on the order arrows (front arc, dashed gold, Luiz's pick); not yet played.
+- 2026-11-30: the soldier census moved from the screen tick to the mission tick, with its own catch, so a throw no longer switches Marshal's
+  Word off for the battle (as the Space field was moved).
+- 2026-11-30: each ranged company gets an equal share of the dash budget and its dash and gap grow to fit the whole arc; the doc's dash and
+  probe counts corrected (they were 2 to 3 times too low).
 
 ## GitHub Issue
 

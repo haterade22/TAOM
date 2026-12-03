@@ -1,6 +1,7 @@
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using TAOM.Features.AgentCapacity;
 using TAOM.Features.TroopRoles.Domain;
 
 // The timed boosts of #1652 slice 7: "melee +x% until now + 1.5 s" for an ally an aura pulse touched, read back by the damage hook (melee, charge) and
@@ -29,11 +30,25 @@ public class AuraBoostTableTests
     }
 
     [TestMethod]
-    public void Slots_CoverTheEnginesAgentIndexRange()
+    public void Slots_CoverEveryAgentIndexOfEveryHostSizeLimit()
     {
-        // CompressionMission.AgentCompressionInfo = new CompressionInfo.Integer(-1, 11): an agent index travels in 11 bits above -1, so it is at most 2046.
-        Assert.AreEqual(2048, AuraBoostTable<FakeAgent>.Slots);
-        Assert.AreEqual(11, AuraBoostTable<FakeAgent>.AgentIndexBits);
+        // The Host Size Limit raises the engine's agent slots (docs/features/native-agent-capacity.md), and an agent index is always below the slot count.
+        for (var choice = 0; choice < 32; choice++)
+        {
+            var capacity = AgentCapacityChoice.CapacityFor(choice);
+
+            Assert.IsTrue(AuraBoostTable<FakeAgent>.Slots >= capacity, "auras at " + capacity);
+            Assert.IsTrue(EffectStackTable<FakeAgent>.Slots >= capacity, "role effects at " + capacity);
+            Assert.IsTrue(PoisonStore<FakeAgent>.IndexSlots >= capacity, "poison at " + capacity);
+        }
+    }
+
+    [TestMethod]
+    public void Boost_OfTheLastAgentOfTheHighestHostSizeLimit_IsWrittenAndReadBack()
+    {
+        _table.Write(AuraKind.StaminaRegen, 20399, _a, 5f, now: 10f);
+
+        Assert.AreEqual(5f, _table.Read(AuraKind.StaminaRegen, 20399, _a, 10.2f));
     }
 
     [TestMethod]

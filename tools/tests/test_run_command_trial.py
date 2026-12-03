@@ -1634,7 +1634,7 @@ class RolesStepTests(unittest.TestCase):
     def test_the_troop_roles_fault_scan_matches_every_check_id_the_feature_writes(self):
         source = (REPO / "Main" / "Features" / "TroopRoles" / "TroopRoleChecks.cs").read_text(encoding="utf-8")
         ids = re.findall(r'"(taom\.troop-roles\.[a-z0-9.-]+)"', source)
-        self.assertEqual(len(ids), 26, ids)   # the eight of #1649, board, nerve, resist, sway, aura, poison and spear (#1652), marksman, shield (#1675), range (#1680), and effects, bleed, sunder, slow, stun, morale and career (#1690), and wheels (#1719)
+        self.assertEqual(len(ids), 28, ids)   # the eight of #1649, board, nerve, resist, sway, aura, poison and spear (#1652), marksman, shield (#1675), range (#1680), and effects, bleed, sunder, slow, stun, morale and career (#1690), wheels and charged (#1719), and terror (#1720)
         for check in ids:
             self.assertTrue(trial.ROLES_CHECK_FAIL.search(f"[Check] id={check} result=fail mission=1"), check)
             self.assertFalse(trial.ROLES_CHECK_FAIL.search(f"[Check] id={check} result=pass mission=1"), check)

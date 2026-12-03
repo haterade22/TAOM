@@ -71,6 +71,8 @@ internal static class TroopRoleMissionEnd
         snapshot.WheelFloored = runtime.Wheels.Floored;
         snapshot.WheelResisted = runtime.Wheels.Resisted;
         snapshot.WheelsStoodDown = runtime.Wheels.StoodDown;
+        snapshot.ChargedShaken = runtime.Effects.UnsteadyShaken;
+        snapshot.ChargedMorale = runtime.Effects.UnsteadyMoraleTaken;
         snapshot.Commanders = runtime.CommanderCount();
         snapshot.BoardTicks = runtime.Board.Ticks;
         snapshot.BoardTeams = runtime.Board.TeamsSeen;

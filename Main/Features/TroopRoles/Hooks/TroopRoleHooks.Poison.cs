@@ -29,7 +29,10 @@ public static partial class TroopRoleHooks
         else if (runtime.EffectsLive)
         {
             if (collision.IsHorseCharge)
+            {
                 NoteChargeHit(runtime, victim, attacker);
+                ShakeByCharge(runtime, victim, attacker, damagedHp);
+            }
             else
                 NoteMeleeHit(runtime, victim, attacker, isBlocked, isSiegeEngineHit, in collision, damagedHp, dealt);
         }

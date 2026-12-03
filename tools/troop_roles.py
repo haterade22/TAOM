@@ -658,15 +658,16 @@ def _tier_problems(block):
 
 
 def _filters(row):
-    """(index, function names) of each conditional entry of a culture row that carries a functions filter."""
+    """(index, function names) of each conditional entry of a culture row that carries a functions filter. An entry that also lists its
+    troops (#1720) names each man it reaches, so it cannot miss one by his function and is left out."""
     entries = row.get("conditional") if isinstance(row, dict) else None
     return [(i, e["functions"]) for i, e in enumerate(entries if isinstance(entries, list) else [])
-            if isinstance(e, dict) and isinstance(e.get("functions"), list)]
+            if isinstance(e, dict) and isinstance(e.get("functions"), list) and "troops" not in e]
 
 
 def _conditional(row):
     """The conditional entries of a culture row, as written. A note key is not left out: the game refuses an entry
-    with any member but when, traits and functions (ConditionalRowsReader.ReadEntry), so a note on one side of a
+    with any member but when, traits, functions and troops (ConditionalRowsReader.ReadEntry), so a note on one side of a
     bandit pair is a difference. A row with no list of entries has none."""
     entries = row.get("conditional") if isinstance(row, dict) else None
     return entries if isinstance(entries, list) else []
@@ -707,6 +708,26 @@ def conditional_filter_problems(hand, roles, cultures, parents) -> list:
                 if named and special not in names and count:
                     problems.append(f"cultures.{culture}.conditional[{index}].functions names {', '.join(named)} and not {special}: "
                                     f"{special} troops of {' or '.join(sorted(group))} that miss the row: {count}")
+        for index, entry in enumerate(_conditional(row)):
+            if not isinstance(entry, dict) or "troops" not in entry:
+                continue
+            troops = entry["troops"]
+            if not isinstance(troops, list) or not troops:
+                problems.append(f"cultures.{culture}.conditional[{index}].troops: needs a non-empty list of troop ids")
+                continue
+            seen = set()
+            for i, troop_id in enumerate(troops):
+                where = f"cultures.{culture}.conditional[{index}].troops[{i}]"
+                if not isinstance(troop_id, str) or not troop_id.strip():
+                    problems.append(f"{where}: {json.dumps(troop_id)} is not a troop id")
+                elif troop_id in seen:
+                    problems.append(f"{where}: {troop_id} is named twice")
+                else:
+                    seen.add(troop_id)
+                    if troop_id not in roles:
+                        problems.append(f"{where}: {troop_id} has no generated role")
+                    elif cultures.get(troop_id) not in group:
+                        problems.append(f"{where}: {troop_id} is a troop of {cultures.get(troop_id)!r}, not of {' or '.join(sorted(group))}")
     return problems + parity
 
 
