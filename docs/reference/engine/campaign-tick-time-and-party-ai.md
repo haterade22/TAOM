@@ -151,8 +151,8 @@ milliseconds are from game 1.5.3, TAOM 2.0.32, one save with 1,002 settlements a
 is one frame in one run.
 
 - **(a) Culture conversion applies a whole fief in one tick** (5.8 ms mean, up to 78 ms inside a 127 ms frame; yotthani proposes spreading it
-  over several ticks). TAOM's code still has that shape [TAOM-verified, v2.0.38, by reading]: one tick applies every due record, with the
-  notables of the fief and its villages. The line cites and the steps are in
+  over several ticks). Until #1696 (2026-12) one daily tick applied every due record. Now one hourly tick applies one fortification, with the
+  notables of the fief and its villages, so the cost of a frame is one fief. The steps are in
   [culture-conversion.md](../../features/culture-conversion.md) "Performance", which owns this item.
 - **(b) The fief election scores merit 3N times.** TAOM's own comment says the override runs 3N times per election (`Setup` twice, `ShouldBeCancelled`
   once; `TaomSettlementClaimantDecision.cs:45-46`). TAOM's override calls `base.CalculateMeritOfOutcome` and multiplies the result (`:104-115`).

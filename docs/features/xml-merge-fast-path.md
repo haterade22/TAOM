@@ -141,11 +141,11 @@ entry here, with a `BindingVerification` test that walks the patch target throug
     cannot see it either. The same scan found no element mixing text and children (87 files did not parse in Python's
     ElementTree and were not inspected).
 - **Warm-up at the main menu (#1696).** `lords.xslt` is compiled and run one time on a small made-up document, on a
-  background thread below normal priority, when the main menu opens (never on a dedicated server). The document has one
-  element for each template match, so the first campaign load does not pay for the compile and the first run of the
+  background thread below normal priority, when the main menu opens (never on a dedicated server). The document has an
+  element for each template match that names one, so the first campaign load does not pay for the compile and the first run of the
   templates. Measured outside the game on 2026-12-02, three pairs, .NET Framework: first real run 1,273 to 1,400 ms
   without and 71 to 96 ms with the warm-up, with a result of the same length. A load that asks for the stylesheet during
-  the warm-up waits for its end, which is at most the time of a cold first run.
+  the warm-up waits for its end, which takes about as long as a cold first run (1.2 to 1.5 s).
 - **XSLT cache.** A stylesheet pulled in by `xsl:include` or `xsl:import`, or a rewrite that keeps both the length
   and the last-write time, is not re-validated: the cache keys on the main stylesheet's path, last-write time (UTC) and
   length alone, so a changed included file is picked up only by a restart. None of the 23 installed ModuleData
