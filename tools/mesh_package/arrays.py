@@ -5,7 +5,7 @@ the writer (vendor/bannerlord_mesh_writer.py) turns the arrays into a package an
 A trial on a Gondor bracer against the Kit's own package of the same FBX (2026-12-01,
 docs/features/kitless-mesh-export.md) showed positions, UVs and skin weights equal to the Kit's,
 and four things our assets need on top. Each is one function here, pure numpy, tested without
-Blender:
+Blender. `load_arrays` mends a fifth, the byte order of the vertex colours (`kit_colours`):
 
   engine_frame   the Kit's frame is Blender world space turned half about the vertical axis
                  (x and y change sign), with no shift: under that map the bracer's positions equal
@@ -336,13 +336,23 @@ def save_arrays(path: Path, subs: list[dict], meta: dict) -> None:
     np.savez_compressed(path, **data)
 
 
+def kit_colours(c0: np.ndarray) -> np.ndarray:
+    """The converter packs red in the low byte of a vertex colour and blue in the third; the Kit has them the
+    other way round. Measured on the Kit's Dale package (kitless-mesh-export.md, "Vertex colours")."""
+    c = np.asarray(c0, np.uint32)
+    return (c & 0xFF00FF00) | ((c & 0xFF) << 16) | ((c >> 16) & 0xFF)
+
+
 def load_arrays(path: Path, weight_dtype) -> tuple[list[dict], dict]:
+    """The submeshes of an arrays file. The file holds the converter's own values, so the colours are put in the
+    Kit's byte order here, for a file of an earlier run too."""
     with open(path, "rb") as fh, np.load(fh, allow_pickle=False) as z:      # our own handle: a file that fails to load is closed
         meta = json.loads(str(z["meta"]))
         rows = json.loads(str(z["subs"]))
         subs = []
         for i, row in enumerate(rows):
             s = {key: z[f"s{i}_{key}"] for key in FIELDS}
+            s["c0"] = kit_colours(s["c0"])
             s.update(object=row["object"], material=row["material"], nbones=row["nbones"])
             s["W"] = None
             if row["skinned"]:
