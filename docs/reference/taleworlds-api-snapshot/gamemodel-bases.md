@@ -36,6 +36,7 @@ Models: 77. Regenerate after any patch, GameModel or engine change: `pwsh tools/
 `Base: TaleWorlds.CampaignSystem.GameComponents.DefaultArmyManagementCalculationModel`
 
 - `Int32 CalculatePartyInfluenceCost(MobileParty armyLeaderParty, MobileParty party)`
+- `Boolean CanLordCreateArmy(MobileParty leaderParty, ref MBList`1 possibleArmyMembers)`
 - `Single DailyBeingAtArmyInfluenceAward(MobileParty armyMemberParty)`
 
 ## TaomBanditDensityModel : DefaultBanditDensityModel
@@ -425,6 +426,7 @@ Models: 77. Regenerate after any patch, GameModel or engine change: `pwsh tools/
 `Base: TaleWorlds.CampaignSystem.GameComponents.DefaultSettlementGarrisonModel`
 
 - `ExplainedNumber CalculateBaseGarrisonChange(Settlement settlement, Boolean includeDescriptions)`
+- `Int32 FindNumberOfTroopsToTakeFromGarrison(MobileParty mobileParty, Settlement settlement, Single idealGarrisonStrengthPerWalledCenter)`
 
 ## TaomSettlementLoyaltyModel : DefaultSettlementLoyaltyModel
 `Base: TaleWorlds.CampaignSystem.GameComponents.DefaultSettlementLoyaltyModel`

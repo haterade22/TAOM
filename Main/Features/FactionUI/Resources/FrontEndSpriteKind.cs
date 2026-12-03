@@ -3,11 +3,11 @@ namespace TAOM.Features.FactionUI.Resources;
 /// <summary>How long a front-end image stays in memory (#704, Mike's load-on-demand decision).</summary>
 public enum FrontEndSpriteKind
 {
-    /// <summary>The shared frame of the character-creation screens and the faction screen (<c>cc_*</c>
-    /// and the faction screen's own <c>fs_*</c> pieces, which the later stages draw too).</summary>
+    /// <summary>The frames and small pieces of every themed screen but the main menu and the battle HUD. Each screen family
+    /// has its own list (<see cref="FrontEndSpriteCatalog.SpritesForGroup"/>), and an image can be in several (#1093).</summary>
     Chrome,
 
-    /// <summary>The main menu's own images (<c>mm_*</c>): no other screen draws them.</summary>
+    /// <summary>The main menu's images (<c>mm_*</c>). The escape menu and Custom Battle draw some of them and list those themselves.</summary>
     MenuChrome,
 
     /// <summary>Large faction art (portraits, reveals, emblems, territories, backgrounds): loaded one

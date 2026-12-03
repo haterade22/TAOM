@@ -1,7 +1,6 @@
 using System.Collections.Generic;
 using TAOM.Adapters;
 using TAOM.Core.Logging;
-using TAOM.Features.FactionUI.FactionScreen;
 using TAOM.Features.FactionUI.Resources;
 
 namespace TAOM.Features.FactionUI.Menus;
@@ -97,7 +96,7 @@ public sealed class FrontEndMovieService
                 return Settings.CustomReviewStage ? Themed(movieName, ReviewMovie, CreationFrame) : null;
 
             case "BannerEditor" when dataSourceTypeName == "BannerEditorVM":
-                return Settings.CustomBannerEditor ? Themed(movieName, BannerEditorMovie, CreationFrame) : null;
+                return Settings.CustomBannerEditor ? Themed(movieName, BannerEditorMovie, FrontEndImageGroups.BannerEditor) : null;
 
             case "CharacterCreationClanNamingStage" when dataSourceTypeName == "CharacterCreationClanNamingStageVM":
                 return Settings.CustomClanNaming ? Themed(movieName, ClanNamingMovie, CreationFrame) : null;
@@ -108,28 +107,27 @@ public sealed class FrontEndMovieService
             // Loaded by name from the culture stage hook once the faction screen is chosen; the swap
             // here only takes the image hold for it.
             case FactionScreenMovie when dataSourceTypeName == "FactionScreenVM":
-                return Themed(movieName, FactionScreenMovie, CreationFrame | FrontEndImageGroups.FactionArt);
+                return Themed(movieName, FactionScreenMovie, FrontEndImageGroups.FactionScreen | FrontEndImageGroups.FactionArt);
 
-            // The character page draws the faction screen's misty valley behind its record. It holds the
-            // faction art group, which loads nothing on acquire, and registers that one image before the
-            // movie binds it by name; the group is released with the rest once the movie is gone.
             case "CharacterDeveloper" when dataSourceTypeName == "CharacterDeveloperVM":
-                var character = Themed(movieName, "TAOM" + movieName, CreationFrame | FrontEndImageGroups.FactionArt);
-                if (character != null)
-                    _sprites.EnsureArt(FactionScreenArt.DefaultBackground);
-                return character;
+                return Themed(movieName, "TAOM" + movieName, FrontEndImageGroups.CharacterScreen);
 
-            // The Career screen (opened from the character page) draws the same valley and stone chrome. Its
-            // own movie keeps its name; the swap takes only the hold and registers the valley first.
+            // TAOM's own movie, opened from the character page: the swap takes only the hold.
             case "CareerScreen" when dataSourceTypeName == "CareerScreenVM":
-                var career = Themed(movieName, movieName, CreationFrame | FrontEndImageGroups.FactionArt);
-                if (career != null)
-                    _sprites.EnsureArt(FactionScreenArt.DefaultBackground);
-                return career;
+                return Themed(movieName, movieName, FrontEndImageGroups.CharacterScreen);
 
             case "EscapeMenu":
+                return Themed(movieName, "TAOM" + movieName, FrontEndImageGroups.EscapeMenu);
+
             case "CampaignOptions":
+                return Themed(movieName, "TAOM" + movieName, FrontEndImageGroups.CampaignOptions);
+
+            // The map bar lives as long as the campaign map, so its hold also keeps the two screens a player opens
+            // all the time: their images load behind the loading window, never when the screen opens (#1093).
             case "MapBar" when dataSourceTypeName == "MapBarVM":
+                return Themed(movieName, "TAOM" + movieName,
+                    FrontEndImageGroups.CampaignBar | FrontEndImageGroups.Encyclopedia | FrontEndImageGroups.CharacterScreen);
+
             case "EncyclopediaBar":
             case "EncyclopediaHome":
             case "EncyclopediaItemList":
@@ -138,23 +136,25 @@ public sealed class FrontEndMovieService
             case "EncyclopediaUnitPage":
             case "EncyclopediaFactionPage":
             case "EncyclopediaClanPage":
-                var groups = movieName == "EscapeMenu" ? CreationFrame | FrontEndImageGroups.MainMenu : CreationFrame;
-                return Themed(movieName, "TAOM" + movieName, groups);
+                return Themed(movieName, "TAOM" + movieName, FrontEndImageGroups.Encyclopedia);
+
+            case "RealmsEncyclopediaTitlePage" when dataSourceTypeName == "TitleEncyclopediaPageVM":
+                return Themed(movieName, movieName, FrontEndImageGroups.Encyclopedia);
 
             // The Camp icon beside the clock. Its layer is built by FieldCampMapView, in no fixed order
             // with the MapBar, so it takes its own hold on the chrome its icon draws from.
             case "TaomFieldCampOverlay" when dataSourceTypeName == "FieldCampOverlayVM" && CanTheme("TAOMMapBar"):
-                return Themed(movieName, "TAOMFieldCampOverlay", CreationFrame);
+                return Themed(movieName, "TAOMFieldCampOverlay", FrontEndImageGroups.CampaignBar);
 
             case "ArmyOverlay" when dataSourceTypeName == "ArmyMenuOverlayVM" && CanTheme("TAOMMapBar"):
-                return Themed(movieName, "TAOMArmyOverlay", CreationFrame);
+                return Themed(movieName, "TAOMArmyOverlay", FrontEndImageGroups.CampaignArmy);
 
             // The Long Defeat HUD and its panel (shop, boons, end summary), both bound to one LongDefeatHudVM. Each
             // holds the chrome for as long as its mission movie lives; a missing or failed themed prefab keeps the
             // original LongDefeat movie.
             case "LongDefeatHud" when dataSourceTypeName == "LongDefeatHudVM":
             case "LongDefeatPanel" when dataSourceTypeName == "LongDefeatHudVM":
-                return Themed(movieName, "TAOM" + movieName, CreationFrame);
+                return Themed(movieName, "TAOM" + movieName, FrontEndImageGroups.LongDefeat);
 
             // The circular battle HUD (#1095) is a UIExtenderEx extension of the native AgentStatus prefab,
             // which this movie includes. The native movie loads unchanged; only its icon hold is taken, so
@@ -164,10 +164,16 @@ public sealed class FrontEndMovieService
                 return new MovieSwap(movieName, movieName, FrontEndImageGroups.BattleHud);
 
             // TAOM's own Custom Battle screen, loaded by name from CustomBattleScreen_OnInitialize_Patch. Its prefab
-            // draws the main menu's and the encyclopedia's images by their own names, so the swap only takes the hold
-            // on both groups for as long as the movie lives.
+            // draws its images by their own names, so the swap only takes the hold for as long as the movie lives.
             case CustomBattleMovie when dataSourceTypeName == "TcbVM":
-                return Themed(movieName, CustomBattleMovie, FrontEndImageGroups.MainMenu | CreationFrame);
+                return Themed(movieName, CustomBattleMovie, FrontEndImageGroups.CustomBattle);
+
+            case "TaomEventWindow" when dataSourceTypeName == "EventWindowVM":
+                return Themed(movieName, movieName, FrontEndImageGroups.EventWindow);
+
+            case "RealmsTitleTreePopup" when dataSourceTypeName == "TitleTreePopupVM":
+            case "RealmsClaimantsPopup" when dataSourceTypeName == "ClaimantsPopupVM":
+                return Themed(movieName, movieName, FrontEndImageGroups.RealmsPopups);
 
             default:
                 return null;

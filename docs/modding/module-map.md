@@ -306,7 +306,7 @@ terrain.bin        56,114,607
 ```
 <!-- measured: ls -la SceneObj/Main_map/ 2026-09-05 -->
 
-`scene.xscene` holds 22,796 `<game_entity>` elements against vanilla SandBox's 37,918.
+`scene.xscene` holds 36,818 `<game_entity>` elements (2026-12-03) against vanilla SandBox's 37,918.
 <!-- measured: grep -o '<game_entity' SceneObj/Main_map/scene.xscene | wc -l 2026-09-05 -->
 The terrain node is `node_dimension_x="16" node_dimension_y="16" node_size="100.000"`, a 1600 by 1600
 world-unit rectangle; SandBox runs the same 16 by 16 grid at `node_size="53.000"`, so 848 by 848.
@@ -616,13 +616,8 @@ come from.
   `town` 78, `castle` 193, `village` 609, `wm_hideout` 160, against 78 towns, 143 castles, 607
   villages and 159 hideouts in the XML, so some entities carry more than one kind tag.
   <!-- measured: grep -o '<tag name="castle"' SceneObj/Main_map/scene.xscene | wc -l 2026-09-05 -->
-  Which tags are mandatory, which decorative, and whether the double-tagging is intended is recorded
-  nowhere. An authoritative table would be the most useful thing anyone could add to this chapter,
-  and it comes from reading the live `scene.xscene` against `SettlementVisual.OnStartup`.
-- **Which of the two `settlements_scripts` entities the engine binds.** This scene has two, each
-  carrying `SettlementPositionScript`; vanilla SandBox's `Main_map` has one. Whether the duplicate is
-  harmless or double-registers the distance-cache system is undocumented. Flag it, do not copy it.
-  <!-- measured: grep -o 'SettlementPositionScript' SceneObj/Main_map/scene.xscene | wc -l 2026-09-05 -->
+  What a town, castle or village needs below its entity is in [campaign-map-places.md](../reference/campaign-map-places.md).
+  Whether the double-tagging is intended is recorded nowhere.
 - **What `gate_rotation` and the settlement-level `type` attribute do.** Both are in TAOM's data
   (`gate_rotation` on 280 `<Town>`, 181 `<Hideout>` and 131 `<Village>` nodes; `type="Hideout"` on
   181 settlements) and both are declared by `<game>/XmlSchemas/Settlements.xsd`, but neither is read
@@ -654,7 +649,7 @@ All measured 2026-09-05 against the live install and, where noted, the repo.
 | 494 vanilla settlements deleted by the XSLT | `python -c "import re;print(len(re.findall(r'<Settlement[\s>]', open('SandBox/ModuleData/settlements.xml',encoding='utf-8-sig').read())))"` |
 | 81 lines in `SubModule.xml`, 15 in `settlements.xslt`, 11 in `project.mbproj` | `wc -l` on each |
 | 23 entries in `ModuleData/`, 46 in `SceneObj/`, 8 in `Atmospheres/` | `ls -1 <dir> \| wc -l` |
-| 22,796 `<game_entity>` in `Main_map` (37,918 in SandBox's), 2 `SettlementPositionScript` (1 in SandBox's), 937 `Town Entity Manager` | `grep -o '<pattern>' <scene> \| wc -l` for each |
+| 36,818 `<game_entity>` in `Main_map` (37,918 in SandBox's), 1 `SettlementPositionScript` (1 in SandBox's), 1,243 `Town Entity Manager` (2026-12-03, #1704) | `grep -o '<pattern>' <scene> \| wc -l` for each |
 | Scene tag counts, `town` 78, `castle` 193, `village` 609, `wm_hideout` 160 | `grep -o '<tag name="town"' <scene> \| wc -l` and the three siblings |
 | `Main_map` file sizes; 348,743,509 bytes for `SceneEditData/Main_map/terrain_ed.bin`; 5 packs and 13.5 GB in `AssetPackages/` | `ls -la` on each |
 | 1,896 files in `Assets/`, 1,574 in `AssetSources/`, 3,069 in `RuntimeDataCache/` | `find <dir> -type f \| wc -l` |

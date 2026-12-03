@@ -189,8 +189,8 @@ An AI garrison's size follows its wages. Each day `ClanVariablesCampaignBehavior
 (lines 458-475) sets every AI fief's garrison wage limit from the realm's ideal garrison strength, the clan's economy, the
 town's prosperity and its food potential. `GarrisonRecruitmentCampaignBehavior` grows a garrison only within its wage budget
 (`PaymentLimit - TotalWage - 5`, divided by the troop's wage): both the base growth and the auto-recruitment (1 a day, more
-with buildings, and only while the town's food change is above 0). The garrison also eats 1 food a day per 20 men from the
-town (`DefaultSettlementFoodModel`, line 48). In a starving town a tenth of its regulars are wounded each day
+with buildings, and only while the town's food change is above 0). The garrison also eats 1 food a day per 30 men from the
+town (`garrisonFoodDivisor` in `settlement_food_config.json`; the engine's own number is 20, `DefaultSettlementFoodModel`, line 48). In a starving town a tenth of its regulars are wounded each day
 (`DefaultPartyHealingModel`, lines 132 to 139, applied by `PartyHealCampaignBehavior.ReduceHpMemberRegulars`, which adds
 wounded and kills none), and none heal while the stocks are empty.
 

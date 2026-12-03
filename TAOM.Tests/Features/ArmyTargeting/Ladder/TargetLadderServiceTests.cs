@@ -204,6 +204,33 @@ public class TargetLadderServiceTests
     }
 
     [DataTestMethod]
+    [DataRow("crown_p1", "home", FortTier.Crown, "own crown")]
+    [DataRow("key_p1", "home", FortTier.Key, "own key")]
+    [DataRow("std_p1", "home", FortTier.Standard, "own standard")]
+    [DataRow("crown_p1", "foe", FortTier.Standard, "a captured crown is standard for the holder")]
+    [DataRow("key_p1", "foe", FortTier.Standard, "a captured key fort is standard for the holder")]
+    [DataRow("crown_p1", null, FortTier.Standard, "no viewer")]
+    [DataRow("crown_p1", "", FortTier.Standard, "empty viewer")]
+    [DataRow("unknown", "home", FortTier.Standard, "unknown fort")]
+    [DataRow(null, "home", FortTier.Standard, "no fort id")]
+    public void TierOf_ReturnsTheRankTheMultiplierIsBuiltOn(string? fortId, string? viewerId, FortTier expected, string note)
+    {
+        Assert.AreEqual(expected, _sut.TierOf(fortId, viewerId), note);
+    }
+
+    [DataTestMethod]
+    [DataRow(FortTier.Crown, 8.0f)]
+    [DataRow(FortTier.Key, 2.5f)]
+    [DataRow(FortTier.Standard, 1.0f)]
+    public void TierMultiplier_IsTheConfigWeightOfTierOf(FortTier tier, float expected)
+    {
+        var fortId = tier == FortTier.Crown ? "crown_p1" : tier == FortTier.Key ? "key_p1" : "std_p1";
+
+        Assert.AreEqual(tier, _sut.TierOf(fortId, "home"));
+        Assert.AreEqual(expected, _sut.TierMultiplier(fortId, "home", false), Tol);
+    }
+
+    [DataTestMethod]
     [DataRow(LadderMove.Attack, false, 10f, "std_p1", "home", false, 1f, float.NaN, false, false, false, 11.25f,
         "AttackTown plain: 10 * 4.5 * 0.25 = 11.25")]
     [DataRow(LadderMove.Attack, false, 10f, "crown_p1", "home", true, 1f, float.NaN, false, false, false, 11.25f,

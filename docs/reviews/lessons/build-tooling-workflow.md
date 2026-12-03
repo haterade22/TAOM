@@ -6308,3 +6308,11 @@ measurement gave the right gate.
 **Prevent:** A gate makes the harm undoable, or denies with the next step. `tools/test_hooks.sh` 5c2 fails on an `ask`. Before a gate on shell text ships, take the real commands out of the transcripts, run the new gate on each, and compare its whole answer, not only whether it found the call.
 
 **Source:** [rca-git-guard-2026-12-03.md](../rca-git-guard-2026-12-03.md), #1706.
+
+### A gate for a file the engine reads starts from the list of its readers (2026-12-03)
+
+**Why missed:** The check of the campaign map took its demands from two good maps and from the script that repaired ours. It passed a scene without the level that started the job, a place in a group where the engine never looks, and five siege places for an array of four. Every value that the gate knew had a test; the gate did not know these values.
+
+**Prevent:** Before the first rule, list each line of the engine that reads the file: what it looks up, where, and what it does when the thing is absent, one too few, one too many or in another place. An array index wants an exact number, never a minimum. Give the reviewer the good file and ask for the smallest edit that breaks the game and passes the gate.
+
+**Source:** [rca-map-places-gate-2026-12-03.md](../rca-map-places-gate-2026-12-03.md), #1704.

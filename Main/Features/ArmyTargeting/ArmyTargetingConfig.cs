@@ -73,6 +73,10 @@ public class ArmyTargetingConfig
     /// </summary>
     public float RulerCallCostFactor { get; set; } = 0.5f;
 
+    public const float MinArmyShareOfWarParties = 0.1f;
+
+    public float ArmyShareOfWarParties { get; set; } = 0.4f;
+
     /// <summary>
     /// Only while <c>Ladder.Enabled</c> is false: lowest Defender score multiplier for a castle or town under siege by a
     /// faction at war with the defender. A higher MCM ArmyDefenderPriority wins.

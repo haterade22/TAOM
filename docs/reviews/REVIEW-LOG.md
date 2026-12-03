@@ -6120,7 +6120,6 @@ Report `docs/reviews/deep-review-047-fold-safe-twins-2026-11-13.md`; RCA `docs/r
 - **Gemini:** `gemini-review-scene-prefabs-2026-12-02-1.md` and `-2.md`, 10 and 9 findings, MEDIUM and LOW. Fixed, except two: a prefab named inside a prefab file (none exists in `TAOM_Map`; the docstring says it is not judged) and the wide GUI gate pattern (an existing gate).
 - **Not run:** lens 2, because no C# or native call changes.
 - **RCA:** [rca-missing-map-prefabs-2026-12-02.md](rca-missing-map-prefabs-2026-12-02.md).
-||||||| 506346617
 
 ## Review (number assigned at merge): speed work of 2026-12-02 (#1694, #1696, #1697, #1698, #1702), tier-1 deep reviews, Codex and Grok blind on each branch (2026-12-02)
 
@@ -6130,3 +6129,22 @@ Report `docs/reviews/deep-review-047-fold-safe-twins-2026-11-13.md`; RCA `docs/r
 - **Codex and Grok:** every point checked against the code. On #1694 and #1696: 12 and 17 points, 3 and 3 led to a change; 4 were wrong by the source (the assembly filter twice, the title cache, the equality of `Agent`).
 - **Held back by the review:** the release of the interface pictures, because an old comment said that a release at shutdown ended the game with a fault.
 - **In-game:** six battles and two campaigns of 20 days on the merged tree. Owed: the labels `triage-needs-ingame` on #1694, #1697, #1698 and #1702.
+
+## Review (number assigned at merge): the gate for the campaign map (#1704), tier-2 deep review, Tooling lens (2026-12-03)
+
+- **Scope:** `tools/check_map_places.py`, its tests, its row in `data_gates.py` and `docs/reference/campaign-map-places.md`, and the live `TAOM_Map` `Main_map/scene.xscene` as its input.
+- **Lens:** Tooling, with the engine source and the native lookup. Three HIGH and five MEDIUM findings on the gate, all fixed with a test each; none on the live map.
+- **Live map:** 0 faults by the stricter gate; the map before it has 915 places and scene faults, the base game 17 with untagged or missing wall pieces of its own.
+- **RCA:** [rca-map-places-gate-2026-12-03.md](rca-map-places-gate-2026-12-03.md).
+- **Follow-up:** 20 breach walls at 10 places (`castle_ES1`, `castle_ES2`, `town_ES1`, `town_ES2`, `town_E3`, `castle_G2` to `castle_G6`) have two whole pieces without a model and no broken one, so nothing breaks there in a siege; the only camp area 1 of `castle_DO3` is a quarter on land. Both are in #1704.
+- **In-game owed:** #1704.
+
+## Review (number assigned at merge): garrison strength, the army size cap and the garrison traits (#1688 part 3), tier-1 deep review in two waves, Gemini in two blind runs, two cross-examinations, one convergence pass (2026-12-03)
+
+- **Scope:** the `feat/garrisons` tree in `E:/repos/taom-garrisons`: `Main/Features/GarrisonStrength/`, `ArmySizeCap` and `ArmyCapLine`, the garrison lines of five GameModels, six culture traits with their data and cards, `tools/sim/siege_ai/garrison_sim.py` and its gate, and the garrison input of `siege_clock.py`.
+- **Lenses:** 5, 2, 7 and Tooling, then 1, 3, 4 and 6 after three HIGH findings: AI lords carried off the men that the wage relief pays for, three tests held the old wage, and the simulator's check passed on a map without Gondor. All three are fixed, with a transpiler for the first.
+- **Gemini:** `gemini-prereview-garrisons-2026-12-02-1.md` and `-2.md`, then `gemini-crossexam-garrisons-2026-12-02.md` (the lords HIGH, the tests MEDIUM) and `gemini-crossexam-garrisons-2-2026-12-02.md` (the simulator's check HIGH).
+- **Second wave:** one off-switch in place of four tests of it, a constant in the IL in place of a call, a weight table cleared by events, and a correct co-op paragraph.
+- **Convergence pass:** no HIGH. One MEDIUM, the siege clock's check passed on map data that the garrison check refuses, and five LOW (a gate trigger, text). All fixed.
+- **RCA:** [rca-garrison-strength-2026-12-02.md](rca-garrison-strength-2026-12-02.md), with the findings table.
+- **In-game owed:** #1688 (`tools/ingame_checks/1688.toml`).

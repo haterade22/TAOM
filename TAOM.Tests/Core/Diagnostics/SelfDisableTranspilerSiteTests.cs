@@ -16,6 +16,7 @@ using TAOM.Features.CharacterSelection.Patches;
 using TAOM.Features.CreatureBandits.Diagnostics;
 using TAOM.Features.CreatureBandits.Hooks;
 using TAOM.Features.Enlistment.Hooks;
+using TAOM.Features.GarrisonStrength.Hooks;
 using TAOM.Features.MarriageAlignment.Hooks;
 using TAOM.Features.MarshalsWord.Hooks;
 using TAOM.Features.MissionStartGuard.Hooks;
@@ -110,6 +111,49 @@ public class SelfDisableTranspilerSiteTests
         var taken = SelfDisables.Ledger.Take();
         Assert.AreEqual(1, taken.Count, "exactly one report");
         Assert.AreEqual("Patch182_SiegeClock", taken[0].Id);
+        Assert.IsTrue(taken[0].Reason.Length > 0);
+    }
+
+    private static CodeInstruction RoundCall() =>
+        new(OpCodes.Call, AccessTools.Method(typeof(TaleWorlds.Library.MathF), nameof(TaleWorlds.Library.MathF.Round), new[] { typeof(float) }));
+
+    private static List<CodeInstruction> KeepShape(int factors = 1, bool round = true)
+    {
+        var list = new List<CodeInstruction>();
+        for (int i = 0; i < factors; i++)
+            list.Add(new CodeInstruction(OpCodes.Ldc_R4, 1.5f));
+        list.Add(new CodeInstruction(OpCodes.Mul));
+        if (round) list.Add(RoundCall());
+        list.Add(new CodeInstruction(OpCodes.Ret));
+        return list;
+    }
+
+    [TestMethod]
+    public void KeepFactor_WellFormedShape_SwapsTheFactorAndReportsNothing()
+    {
+        var result = KeepFactorTranspiler.Swap(KeepShape(), 2.5f, null);
+
+        Assert.AreEqual(OpCodes.Ldc_R4, result[0].opcode);
+        Assert.AreEqual(2.5f, result[0].operand);
+        Assert.AreEqual(KeepShape().Count, result.Count);
+        Assert.AreEqual(0, SelfDisables.Ledger.Take().Count);
+    }
+
+    [DataTestMethod]
+    [DataRow(0, true)]
+    [DataRow(2, true)]
+    [DataRow(1, false)]
+    public void KeepFactor_AnyOtherShape_ReportsThePatchAndSwapsNothing(int factors, bool round)
+    {
+        var stream = KeepShape(factors, round);
+        var before = stream.Select(c => c.operand).ToList();
+
+        var result = KeepFactorTranspiler.Swap(stream, 2.5f, null);
+
+        CollectionAssert.AreEqual(before, result.Select(c => c.operand).ToList(), "no operand changes");
+        var taken = SelfDisables.Ledger.Take();
+        Assert.AreEqual(1, taken.Count, "exactly one report");
+        Assert.AreEqual("Patch188_GarrisonStrength", taken[0].Id);
         Assert.IsTrue(taken[0].Reason.Length > 0);
     }
 

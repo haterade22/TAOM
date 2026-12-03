@@ -174,7 +174,7 @@
 	     stale DLLs and code changes are invisible until manually copied with `cp -v Client/* wEditor/`.
 	     See docs/features/scene-scripts.md "Editor compatibility" section.
 
-	     TAOM.Client (ADR-013) is not part of this build: a deploying build of Main alone cleans it from
+	     TAOM.Client (ADR-013) is not part of this project: a deploying build of Main alone cleans it from
 	     Win64_Shipping_Client, but the additive mirror would keep the editor bin's old copy, built
 	     against an older core (old code runs against the new core, or the game aborts if core changed a
 	     type the client binds at load). It is deleted here, and
@@ -220,6 +220,25 @@
 		<Delete Files="@(_TaomServerClientFiles)" />
 		<Copy SourceFiles="@(_TaomServerMirrorFiles)" DestinationFolder="$(GameFolder)\Modules\$(ModuleId)\bin\Win64_Shipping_Server\" SkipUnchangedFiles="true" />
 		<Message Importance="high" Text="TAOM: mirrored @(_TaomServerMirrorFiles->Count()) files Win64_Shipping_Client -&gt; Win64_Shipping_Server in $(GameFolder)\Modules\$(ModuleId)\bin\" />
+	</Target>
+
+	<!-- F5 in Visual Studio builds the start project and what that project needs, nothing else ("Only build startup
+	     projects and dependencies on Run", on by default). TAOM.Client needs this project and never the reverse
+	     (ADR-013), so F5 deployed a core without its client half, and the steps above had just removed the old one:
+	     the game started with no TAOM screens (#1710). A deploying build inside Visual Studio therefore builds and
+	     deploys the client itself. Inside Visual Studio a project reference only asks for a path, so the client does not
+	     build this project again. build.ps1 and `dotnet build TAOM.sln` build the client as their own project.
+	     The UpToDateCheckInput lines make Visual Studio build this project after an edit that is only in Client/ or only
+	     in _Module/, which its own check skips: F5 would start the game with the old files. Such a build compiles the
+	     core again and copies the module, as each deploying build does. -->
+	<ItemGroup>
+		<UpToDateCheckInput Include="..\Client\**\*.cs;..\Client\TAOM.Client.csproj" Exclude="..\Client\bin\**;..\Client\obj\**" />
+		<UpToDateCheckInput Include="_Module\**" Exclude="_Module\bin\**" />
+	</ItemGroup>
+	<Target Name="BuildClientAfterVisualStudioDeploy"
+	        AfterTargets="Build"
+	        Condition="'$(BuildingInsideVisualStudio)' == 'true' AND '$(ModuleId)' != '' AND Exists('$(GameFolder)') AND '$(DisableModuleCopy)' != 'true'">
+		<MSBuild Projects="..\Client\TAOM.Client.csproj" Targets="Build" />
 	</Target>
 
 	<Import Project="..\GameReferences.targets" />

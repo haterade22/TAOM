@@ -3,6 +3,7 @@ using TaleWorlds.CampaignSystem.GameComponents;
 using TaleWorlds.CampaignSystem.Settlements;
 using TaleWorlds.Core;
 using TAOM.Features.BattleBalance;
+using TAOM.Features.CulturalFeats;
 using TAOM.Features.SettlementFood;
 using TAOM.Features.SiegeClock;
 
@@ -32,11 +33,13 @@ public class TaomSettlementFoodModel : DefaultSettlementFoodModel
     private readonly SettlementFoodConfig _config;
     private readonly IBattleBalanceConfigProvider _battleBalanceConfig;
     private readonly SiegeClockService _siegeClock;
+    private readonly ICulturalFeatsService _feats;
 
     public TaomSettlementFoodModel(ISettlementFoodService service, ISettlementFoodConfigProvider configProvider,
         IBattleBalanceConfigProvider battleBalanceConfig, SiegeClockService siegeClock)
     {
         _siegeClock = siegeClock;
+        _feats = IoC.Resolve<ICulturalFeatsService>();
         _battleBalanceConfig = battleBalanceConfig;
         _service = service;
         _config = configProvider.GetConfig();
@@ -59,11 +62,12 @@ public class TaomSettlementFoodModel : DefaultSettlementFoodModel
     {
         var result = base.CalculateTownFoodStocksChange(town, includeMarketStocks, includeDescriptions);
         // #1283: a free realm's garrison eats nothing; give back the base's garrison term.
-        var refund = GarrisonUpkeep.GarrisonFoodRefund(
-            GarrisonUpkeep.IsUpkeepFree(_battleBalanceConfig?.GetConfig()?.SiegeDefence, town.MapFaction?.Culture?.StringId),
-            town.GarrisonParty?.Party.NumberOfAllMembers ?? 0, NumberOfMenOnGarrisonToEatOneFood);
+        bool upkeepFree = GarrisonUpkeep.IsUpkeepFree(_battleBalanceConfig?.GetConfig()?.SiegeDefence, town.MapFaction?.Culture?.StringId);
+        int garrisonMen = town.GarrisonParty?.Party.NumberOfAllMembers ?? 0;
+        var refund = GarrisonUpkeep.GarrisonFoodRefund(upkeepFree, garrisonMen, NumberOfMenOnGarrisonToEatOneFood);
         if (refund > 0f)
             result.Add(refund, GameTexts.FindText("str_garrison"));
+        _feats.ApplyGarrisonFoodFeats(CultureFeatAdapter.FromOwnerOrNull(town.Settlement), upkeepFree, garrisonMen, NumberOfMenOnGarrisonToEatOneFood, ref result);
         _siegeClock.ApplyRation(TownRationFacts.From(town, NumberOfProsperityToEatOneFood), ref result);
         _service.ApplyFoodAdjustment(TownFoodSnapshot.FromTown(town), _config, Enabled, ref result, includeDescriptions);
         return result;

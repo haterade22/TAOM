@@ -62,11 +62,10 @@ The name is actively misleading: `SpriteData/` is where the generator writes com
 the `FactionMap/` subfolder under it holds **loose runtime-loaded PNGs that never touch the bake**.
 
 `Client/Features/FactionMap/Widgets/FactionImageWidget.cs` builds the path itself:
-`Path.Combine(modPath, "GUI", "SpriteData", "FactionMap", $"{_imageId}.png")` — and hands it to
-`TaleWorlds.Engine.Texture.LoadTextureFromPath` (aliased `EngineTexture` in the widget). Verified 2026-08-08: **zero** references to
+`Path.Combine(modPath, "GUI", "SpriteData", "FactionMap", $"{_imageId}.png")`, and hands it to
+`RuntimeSpriteFactory.Acquire`, which calls `TaleWorlds.Engine.Texture.LoadTextureFromPath`. Verified 2026-08-08: **zero** references to
 FactionMap in `TAOMSpriteData.xml`, and it is **not** declared in `SpriteParts/Config.xml`, so it is
-not a sprite category at all. `PolygonWidget` and `BannerWidget` load the same way (five
-`LoadTextureFromPath` sites in total). Yotthani's measured cost of this call and the
+not a sprite category at all. `PolygonWidget` and `BannerWidget` load the same way. Yotthani's measured cost of this call and the
 `Texture.CreateFromByteArray` pin caveat are in
 [gauntletui-viewmodel-screen.md](../reference/engine/gauntletui-viewmodel-screen.md).
 
@@ -77,13 +76,17 @@ Consequences, all the opposite of the baked path:
 | Change a PNG | **must** rerun the generator + texture compile | just copy the file |
 | Restart law | applies (rebake moves every atlas rect) | does not apply |
 | Manifest entry | required, else renders blank | none exists |
-| Memory | resident per category, `AlwaysLoad` honoured | resident per **image actually viewed**, and **never released** |
+| Memory | resident per category, `AlwaysLoad` honoured | resident while a widget shows the image (#1696) |
 
-Two things follow that have bitten already: editing these PNGs in the repo alone changes nothing in
-game (the widget reads `FactionMapPaths.ModulePath`, i.e. the **install**), and nothing in the
-feature ever calls `Release`/`Dispose`/`Unload`, so every faction the player views during character
-creation stays in memory for the rest of the process. See the L3a/L3b rows in
-[`docs/investigations/native-commit-audit-2026-08.md`](../investigations/native-commit-audit-2026-08.md).
+Editing these PNGs in the repo alone changes nothing in game: the widget reads `FactionMapPaths.ModulePath`, i.e. the **install**.
+
+**Who shows a picture gives it back (#1696).** `RuntimeSpriteFactory` counts the users of each file. A widget releases in
+`OnDisconnectedFromRoot` and when its picture changes; the Custom Battle screen's map previews (`TcbSprites`) when the strip
+moves on and when the screen closes. The last one back calls `Texture.ReleaseImmediately`. In the native code (v1.5.7,
+`ITexture.Release` at `0x510ED0`, then `0x25F0C0`) that frees the video memory only, on the render thread, and marks the texture as not
+loaded. The object stays in the engine's list under its name and folder. The next `LoadTextureFromPath` of the same file finds it,
+loads it again and waits for it (`0xA0400`, `0xA25D0`, `0x260480`), so a released picture can come back at any time. Keep each folder in
+one store: two stores would not see each other's users of one file.
 
 ### TAOMSpriteData.xml
 

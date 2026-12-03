@@ -286,6 +286,30 @@ public class ClientDeploymentTests
     }
 
     [TestMethod]
+    public void MainCsproj_InVisualStudio_ADeployBuildsTheClientToo()
+    {
+        var target = Target("Main/TAOM.csproj", "BuildClientAfterVisualStudioDeploy");
+
+        Assert.AreEqual("Build", (string?)target.Attribute("AfterTargets"), "The core is deployed before the client checks it.");
+        Assert.AreEqual("'$(BuildingInsideVisualStudio)' == 'true' AND '$(ModuleId)' != '' AND Exists('$(GameFolder)') AND '$(DisableModuleCopy)' != 'true'",
+            (string?)target.Attribute("Condition"), "build.ps1, the agents' builds and a build without a game build the client as its own project or not at all.");
+        Assert.AreEqual(@"<MSBuild Projects=""..\Client\TAOM.Client.csproj"" Targets=""Build"" />", target.Elements().Single().ToString());
+    }
+
+    [TestMethod]
+    public void MainCsproj_InVisualStudio_AnEditInTheClientOrInTheModuleFiles_IsAnInputOfTheUpToDateCheck()
+    {
+        var inputs = XDocument.Load(RepoPath("Main", "TAOM.csproj")).Descendants("UpToDateCheckInput").ToList();
+
+        CollectionAssert.AreEqual(new[]
+        {
+            @"<UpToDateCheckInput Include=""..\Client\**\*.cs;..\Client\TAOM.Client.csproj"" Exclude=""..\Client\bin\**;..\Client\obj\**"" />",
+            @"<UpToDateCheckInput Include=""_Module\**"" Exclude=""_Module\bin\**"" />"
+        }, inputs.Select(i => i.ToString()).ToList(), "The build itself writes into bin and obj: a file there is always newer than the last build.");
+        Assert.IsTrue(inputs.All(i => i.Parent!.Name.LocalName == "ItemGroup" && !i.Parent.HasAttributes && i.Parent.Parent!.Name.LocalName == "Project"), "An item with a condition can be off.");
+    }
+
+    [TestMethod]
     public void DirtyFlagPathspec_CoversTheClientProject()
     {
         var target = Target("Directory.Build.props", "TaomStampWorkingTreeState");
