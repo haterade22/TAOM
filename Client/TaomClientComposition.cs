@@ -9,6 +9,7 @@ using TAOM.Client.Features.FiefManagement;
 using TAOM.Client.Features.HallOfFire;
 using TAOM.Client.Features.HostReview;
 using TAOM.Client.Features.LongDefeat;
+using TAOM.Client.Features.MapWarmup;
 using TAOM.Client.Features.MarshalsWord;
 using TAOM.Client.Features.Realms;
 using TAOM.Client.Features.ShaderCompileNotice;
@@ -75,5 +76,7 @@ internal sealed class TaomClientComposition : IClientComposition
         registrator.Register<IEventWindowAdapter, EventWindowAdapter>(Reuse.Singleton);
         registrator.Register<TAOM.Features.ImeGuard.IImeWindowAdapter, TAOM.Client.Features.ImeGuard.ImeWindowAdapter>(Reuse.Singleton);
         registrator.Register<ITutorialSystemAdapter, TAOM.Client.Features.FirstUseHints.TutorialSystemAdapter>(Reuse.Singleton);
+        registrator.Register<IMapWarmupHost, MapWarmupHost>(Reuse.Singleton);
+        registrator.Register<MapWarmupService>(Reuse.Singleton);
     }
 }

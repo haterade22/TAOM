@@ -37,6 +37,7 @@ public class CoopPresenceReadGateTests
         ["Main/Features/MarshalsWord/Hooks/MarshalSpacingPatch.cs"] = "a patch-time decision: the spacing repair stays off wherever a second machine could compute another width",
         ["Main/Features/IncidentVoices/IncidentVoiceService.cs"] = "incident voices rewrite only local texts and stay off wherever the Coop module is loaded, the CoopVeto rule",
         ["Main/Features/EngineBugGuards/Hooks/Patch167_DeadHeroOutfit.cs"] = "a patch-time Prepare: Coop's own OnDeath prefix destroys and syncs the kits this patch would restore (#1444)",
+        ["Client/Features/MapWarmup/MapWarmupService.cs"] = "the co-op mod applies its patches when a session starts, so with a co-op module active the warm-up waits for ICoopSessionProvider.IsSessionActive",
     };
 
     private static List<string> FilesReadingPresence()
