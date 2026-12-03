@@ -193,7 +193,8 @@ drops below the floor in `tools/settlement_economy_floor.json`, which is exactly
 reinstall causes. Re-apply with
 `python tools/rebalance_settlement_prosperity.py --culture-floor-file tools/settlement_economy_floor.json --apply`.
 `SETTLEMENT_ASSIGNMENT_DRIFT` fires when a fortification pinned in `tools/settlement_assignments.json`,
-or a village bound to it, has lost its owner or culture. Re-apply with
+or a village bound to it, has lost its owner or culture, and when a village pinned there has another
+`village_type`. Re-apply with
 `python tools/apply_settlement_assignments.py --apply`.
 
 ## Six scripts with no dry run

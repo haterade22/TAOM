@@ -1169,7 +1169,8 @@ class Validator:
                                "settlements.xml. Restore it from git rather than deleting the check.")]
         spec = json.loads(self._ASSIGNMENT_SPEC.read_text(encoding="utf-8-sig"))
         pins = spec.get("settlements") or {}
-        if not pins:
+        village_pins = spec.get("villages") or {}
+        if not pins and not village_pins:
             return [spec_issue("the settlement assignment spec pins nothing, so it gates nothing.")]
         if not self.reg.settlement_economy:
             return []  # registry unavailable (no game install); the CLI already exits 2
@@ -1210,6 +1211,39 @@ class Validator:
                     message=(f'village bound to {record["bound"]} has culture {record["culture"]}, '
                              f'but its fortification is pinned to {pin["culture"]}, so it spawns the '
                              f"old culture's notables and villagers. {fix}"),
+                ))
+        issues += self._village_type_drift(village_pins, world, fix, spec_issue)
+        return issues
+
+    # The pinned production types of villages. The engine's village types are defined in code, so
+    # the known set is every type a village of the loaded world carries (TAOM_Map's
+    # settlements.xml, whose xslt strips the vanilla settlements), the pinned villages left out: a typo in the spec matches none of
+    # them, also when a hand edit put the same typo on the pinned village.
+    def _village_type_drift(self, pins, world, fix, spec_issue) -> list:
+        known = {r["village_type"] for r in world.values()
+                 if r["kind"] == "village" and r.get("village_type") and r["id"] not in pins}
+        issues = []
+        for vid, pin in sorted(pins.items()):
+            missing = [k for k in ("village_type", "reason") if not str(pin.get(k) or "").strip()]
+            if missing:
+                issues.append(spec_issue(f"village spec entry has no {', '.join(missing)}", vid))
+                continue
+            record = world.get(vid)
+            if record is None or record["kind"] != "village":
+                issues.append(spec_issue("is pinned under villages in the spec but is not a village in the "
+                                         "loaded world: the id is wrong or the village was retired", vid))
+                continue
+            if pin["village_type"] not in known:
+                issues.append(spec_issue(f'pinned village_type "{pin["village_type"]}" is carried by no unpinned '
+                                         f"village of the loaded world, so it is not an engine village type (typo?)", vid))
+                continue
+            if record.get("village_type") != pin["village_type"]:
+                issues.append(Issue(
+                    severity=Severity.ERROR, code=ASSIGNMENT_DRIFT_CODE, file=self._LIVE_SETTLEMENTS,
+                    line=0, entry_id=vid,
+                    message=(f'village_type is {record.get("village_type")}, pinned '
+                             f'{pin["village_type"]} ({pin["reason"]}). The live map is unversioned, '
+                             f"so a reinstall or an editor save from an older copy reverted it. {fix}"),
                 ))
         return issues
 
@@ -3726,8 +3760,11 @@ def build_settlement_economy(game_modules) -> list:
                 continue
             # SETTLEMENT_ASSIGNMENT_DRIFT reads it. Villages carry no owner; they follow `bound`.
             owner = (s.get("owner") or "").replace("Faction.", "", 1) or None
+            village_type = None
+            if village is not None:
+                village_type = (village.get("village_type") or "").replace("VillageType.", "", 1) or None
             records.append({"id": sid, "culture": culture, "kind": kind, "value": value, "bound": bound,
-                            "owner": owner})
+                            "owner": owner, "village_type": village_type})
     return records
 
 
