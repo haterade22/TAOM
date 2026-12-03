@@ -1,5 +1,3 @@
-using System;
-
 namespace TAOM.Features.ElephantLike;
 
 /// <summary>
@@ -25,10 +23,10 @@ public interface IElephantLikeAttackService
 
     /// <summary>
     /// Deterministic cooldown check: true when the attack has never fired or at least
-    /// <paramref name="cooldownSeconds"/> have elapsed (inclusive). A future <paramref name="lastFired"/>
-    /// (clock skew / bad stamp) reads as ON cooldown.
+    /// <paramref name="cooldownSeconds"/> have elapsed (inclusive). A future or non-finite <paramref name="lastFired"/>
+    /// and a non-finite <paramref name="now"/> read as ON cooldown.
     /// </summary>
-    bool IsOffCooldown(DateTime? lastFired, DateTime now, double cooldownSeconds);
+    bool IsOffCooldown(float? lastFired, float now, double cooldownSeconds);
 
     /// <summary>
     /// Per-hit damage for an attack <paramref name="kind"/>: rolls a value in the kind's [min,max] band using

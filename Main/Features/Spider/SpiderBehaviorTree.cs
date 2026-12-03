@@ -27,8 +27,8 @@ namespace TAOM.Features.Spider;
 public class SpiderBehaviorTree : BehaviorTree, IBTBannerlordBase, IBTSpiderBlackboard
 {
     public BTBlackboardValue<Agent> Agent { get; set; }
-    public BTBlackboardValue<DateTime?> PounceLastFired { get; set; }
-    public BTBlackboardValue<DateTime?> SideAttackLastFired { get; set; }
+    public BTBlackboardValue<float?> PounceLastFired { get; set; }
+    public BTBlackboardValue<float?> SideAttackLastFired { get; set; }
     public BTBlackboardValue<float> TargetBearing { get; set; }
 
     // base(10): NOT a 10ms throttle; BehaviorTreeAgentComponent.TickOnMissionThread divides by 1000 in INT math, so any
@@ -37,8 +37,8 @@ public class SpiderBehaviorTree : BehaviorTree, IBTBannerlordBase, IBTSpiderBlac
     public SpiderBehaviorTree(Agent agent) : base(10)
     {
         Agent = new BTBlackboardValue<Agent>(agent);
-        PounceLastFired = new BTBlackboardValue<DateTime?>(null);
-        SideAttackLastFired = new BTBlackboardValue<DateTime?>(null);
+        PounceLastFired = new BTBlackboardValue<float?>(null);
+        SideAttackLastFired = new BTBlackboardValue<float?>(null);
         TargetBearing = new BTBlackboardValue<float>(0f);
     }
 
