@@ -101,7 +101,7 @@
                 <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="2" MarginTop="14" MarginBottom="10" Sprite="fs_divider_thin" />
                 <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" Brush="Preview.Difficulty" Text="@DifficultyText" />
 
-                <!-- troops (#1671): one row for each tier the kingdom names, Legendary first; the tier's name in its colour, then its roles.
+                <!-- troops (#1671, #1716): one row for each tier the kingdom names, Unique, Legendary, Rare, Uncommon; the tier's name in its colour, then its roles.
                      The text widget of the roles takes the rest of the row, so a long list wraps under itself. -->
                 <ListPanel IsVisible="@HasTroopRoles" WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" StackLayout.LayoutMethod="VerticalTopToBottom">
                   <Children>

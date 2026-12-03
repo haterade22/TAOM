@@ -37,7 +37,8 @@ public class ShippedLongbowRangeTests
     [DataRow("lorien_longbowman", "lothlorien", 10.4f, DisplayName = "Lothlorien names the longbowman rare")]
     [DataRow("black_sun_longbowman", "khuzait", 8f, DisplayName = "Rhun names no longbowman tier")]
     [DataRow("imladris_marksman", "rivendell", 8f, DisplayName = "Rivendell names no longbowman tier")]
-    [DataRow("harad_serp_marksman", "aserai", 8f, DisplayName = "Harad names no longbowman tier, and the assassin mark adds none")]
+    [DataRow("harad_serp_marksman", "aserai", 14f, DisplayName = "Harad names no longbowman tier, but the marksman is a unique troop: 8 times 1.75, and the assassin mark adds none")]
+    [DataRow("dale_black_arrow_marksman", "sturgia", 14f, DisplayName = "the Black Arrow marksman of Dale, legendary by his culture, is a unique troop: 8 times 1.75")]
     [DataRow("arthedain_steel_bowman", "arthedain", 8f, DisplayName = "Arthedain names no longbowman tier, and the assassin mark adds none")]
     public void Resolve_AShippedLongbowman_HasTheRangePercentOfTheRowTimesHisCulturesLongbowmanTier(string troopId, string culture, float expected)
     {
@@ -51,7 +52,8 @@ public class ShippedLongbowRangeTests
     public void Resolve_EveryShippedLongbowman_HasTheRowsRangePercent_AndNoTroopOfAnotherFunctionHasAny()
     {
         var shipped = Shipped();
-        var troops = Provider().GetConfig().Troops.Keys.ToArray();
+        var config = Provider().GetConfig();
+        var troops = config.Troops.Keys.ToArray();
         var longbowmen = 0;
 
         foreach (var troopId in troops)
@@ -60,7 +62,8 @@ public class ShippedLongbowRangeTests
             if (profile.Function == TroopRoleFunction.Longbowman)
             {
                 longbowmen++;
-                Assert.AreEqual(8f, RangeOf(profile), Delta, troopId + " is a longbowman: the row's 8 with no culture factor");
+                var factor = config.UniqueTroopIds.Contains(troopId) ? 1.75f : 1f;
+                Assert.AreEqual(8f * factor, RangeOf(profile), Delta, troopId + " is a longbowman: the row's 8 with no culture factor, times the unique 1.75 for a unique troop");
             }
             else
                 Assert.AreEqual(0f, RangeOf(profile), Delta, troopId + " is a " + profile.Function + ": only a longbowman has the range percent");

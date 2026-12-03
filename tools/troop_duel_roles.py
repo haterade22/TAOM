@@ -8,8 +8,10 @@ and TraitMerge.Combine and Replace (Main/Features/TroopRoles/Domain/TraitMerge.c
 a row is the tier factor of specialtyTiers when the culture's "specialties" names the role, else the
 culture's old "functions" or "weights" factor, else 1 (DESIGN_V2 slice 1). The assassin row (slice
 2) takes the culture's tier factor for "assassin" when its specialties name it, else 1; its
-"rangedTraits" row is added the same way for a function that shoots (SHOOTING_FUNCTIONS). The data
-of slices 1 to 3 (specialtyTiers, specialties, assassins, the machinery traits ramCharge and
+"rangedTraits" row is added the same way for a function that shoots (SHOOTING_FUNCTIONS). A troop
+listed under "uniqueTroops" (#1716) takes the "unique" tier factor for its function and its assassin
+mark while its weight keeps the culture's tier, when "unique" loads in specialtyTiers. The data of
+slices 1 to 3 (specialtyTiers, specialties, assassins, the machinery traits ramCharge and
 mountWeakness, and the war machine mounts of classifier.mountRoles) is read when it is there, and
 its absence changes nothing.
 
@@ -21,14 +23,18 @@ TAOM.Tests/Features/TroopRoles/ShippedTroopRolesResolveTests.cs.
 from __future__ import annotations
 
 import json
+import math
 from dataclasses import dataclass, field
+from functools import cached_property
 from pathlib import Path
 
 ROLES_DIR = "troop_roles"
 HAND_FILE = "troop_roles.json"
 GENERATED_FILE = "troop_roles_generated.json"
 ASSASSIN = "assassin"
-TIER_ORDER = ("uncommon", "rare", "legendary")
+TIER_ORDER = ("uncommon", "rare", "legendary", "unique")
+UNIQUE = "unique"
+UNIQUE_TROOPS = "uniqueTroops"
 # TroopRoleResolver.Shoots: only a listed troop of these functions takes the assassins' rangedTraits row.
 SHOOTING_FUNCTIONS = ("bowman", "crossbowman", "horse_archer", "skirmisher", "hybrid_archer", "longbowman",
                       "mounted_skirmisher")
@@ -79,7 +85,22 @@ class RolesData:
 
     @property
     def tiers(self) -> dict:
-        return {k: float(v) for k, v in (self.hand.get("specialtyTiers") or {}).items() if not k.startswith("_")}
+        """SpecialtyConfigReader.ReadTiers: finite numbers from 1.0 to 3.0 only (a bool is not a number)."""
+        raw = self.hand.get("specialtyTiers")
+        if not isinstance(raw, dict):
+            return {}
+        return {k: float(v) for k, v in raw.items()
+                if not k.startswith("_") and not isinstance(v, bool) and isinstance(v, (int, float))
+                and math.isfinite(v) and 1.0 <= v <= 3.0}
+
+    @cached_property
+    def unique_troops(self) -> frozenset:
+        """UniqueTroopsConfigReader: the ids named under uniqueTroops, read only when the unique tier loads (no factor, no block). A bad row is skipped."""
+        block = self.hand.get(UNIQUE_TROOPS)
+        if not isinstance(block, dict) or UNIQUE not in self.tiers:
+            return frozenset()
+        return frozenset(t for culture, ids in block.items() if not culture.startswith("_") and isinstance(ids, list)
+                         for t in ids if isinstance(t, str) and t.strip())
 
     @property
     def assassins(self) -> set:
@@ -232,14 +253,17 @@ def replace(base: dict, overrides: dict | None) -> dict:
     return out
 
 
-def _factor(roles: RolesData, culture: dict, specialties: dict, table: str, role: str | None, forced=None):
-    """(factor, tier) for one row: the tier's factor when specialties names the role, else the old
+def _factor(roles: RolesData, culture: dict, specialties: dict, table: str, role: str | None, forced=None, unique: bool = False):
+    """(factor, tier) for one row: the unique tier's factor for a listed troop's function (the highest tier, so the higher of it and
+    the culture's), else the tier's factor when specialties names the role, else the old
     factor under functions or weights, else 1. `forced` (role -> factor) replaces all of that: the
     report's "what a factor changes" columns."""
     if role is None:
         return 1.0, ""
     if forced is not None and role in forced:
         return float(forced[role]), ""
+    if unique and table == "functions":
+        return roles.tiers[UNIQUE], UNIQUE
     tier = specialties.get(role)
     if tier:
         return roles.tiers.get(tier, 1.0), tier
@@ -260,7 +284,8 @@ def resolve(roles: RolesData, troop_id: str, culture_id: str | None, race: str |
     named = roles.specialties(culture_id) if specialties else {}
     scale = float(culture.get("scale", 1.0)) if culture else 1.0
     weight_factor, weight_tier = _factor(roles, culture, named, "weights", weight, forced)
-    function_factor, function_tier = _factor(roles, culture, named, "functions", function, forced)
+    unique = specialties and troop_id in roles.unique_troops
+    function_factor, function_tier = _factor(roles, culture, named, "functions", function, forced, unique)
     function_row = _row(hand.get("functions"), function)
     variants = ((hand.get("functions") or {}).get(function) or {}).get("variants") or {}
     for name in role.get("variants") or []:
@@ -272,7 +297,7 @@ def resolve(roles: RolesData, troop_id: str, culture_id: str | None, race: str |
                    weight_tier=weight_tier)
     if assassins and troop_id in roles.assassins:
         block = hand.get("assassins") or {}
-        tier = named.get(ASSASSIN, "")
+        tier = UNIQUE if unique else named.get(ASSASSIN, "")
         factor = roles.tiers.get(tier, 1.0) if tier else 1.0
         out.traits = combine(out.traits, 1.0, _row({"a": block.get("traits") or {}}, "a"), factor)
         if function in SHOOTING_FUNCTIONS and block.get("rangedTraits"):

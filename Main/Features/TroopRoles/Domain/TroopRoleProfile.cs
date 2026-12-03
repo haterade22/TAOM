@@ -13,7 +13,7 @@ public sealed class TroopRoleProfile
     public static readonly TroopRoleProfile None = new TroopRoleProfile(false, TroopRoleWeight.Medium, TroopRoleFunction.Line, TroopTraits.None);
 
     public TroopRoleProfile(bool hasRole, TroopRoleWeight weight, TroopRoleFunction function, TroopTraits traits, SwayTrait? sway = null,
-        AuraTrait[]? bannerAuras = null, TroopRoleTier functionTier = TroopRoleTier.None, TroopRoleTier weightTier = TroopRoleTier.None, bool isAssassin = false)
+        AuraTrait[]? bannerAuras = null, TroopRoleTier functionTier = TroopRoleTier.None, TroopRoleTier weightTier = TroopRoleTier.None, bool isAssassin = false, TroopRoleTier assassinTier = TroopRoleTier.None)
     {
         HasRole = hasRole;
         Weight = weight;
@@ -24,12 +24,16 @@ public sealed class TroopRoleProfile
         FunctionTier = functionTier;
         WeightTier = weightTier;
         IsAssassin = isAssassin;
+        AssassinTier = assassinTier;
     }
 
     /// <summary>True when the troop carries the assassin mark (#1670 slice 2): his id is on the data's list, and the assassins row is in <see cref="Traits"/>. Never a hero.</summary>
     public bool IsAssassin { get; }
 
-    /// <summary>The tier the troop's culture gives its function (#1670); None for a troop with no role, a hero, and a function the culture does not name.</summary>
+    /// <summary>The tier whose factor scales the mark of a marked troop (#1716): his culture's tier for the mark, or Unique for a troop of the <c>uniqueTroops</c> block. None for an unmarked troop and for a mark with no tier.</summary>
+    public TroopRoleTier AssassinTier { get; }
+
+    /// <summary>The tier the troop's culture gives its function (#1670), or Unique for a troop of the <c>uniqueTroops</c> block (#1716); None for a troop with no role, a hero, and a function the culture does not name.</summary>
     public TroopRoleTier FunctionTier { get; }
 
     /// <summary>The tier the troop's culture gives its weight (#1670); None as for <see cref="FunctionTier"/>.</summary>

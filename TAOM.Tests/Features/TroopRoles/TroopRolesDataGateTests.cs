@@ -36,8 +36,8 @@ public class TroopRolesDataGateTests
     [TestMethod]
     public void TroopRolesCode_NamesNoCultureTroopOrRaceId()
     {
-        var names = KeysOf("cultures").Concat(KeysOf("races")).Concat(KeysOf("overrides")).Concat(AssassinIds()).Concat(MountItemIds()).Distinct().ToList();
-        Assert.IsTrue(KeysOf("cultures").Count > 0 && KeysOf("races").Count > 0 && KeysOf("overrides").Count > 0 && AssassinIds().Count > 0 && MountItemIds().Count > 0,
+        var names = KeysOf("cultures").Concat(KeysOf("races")).Concat(KeysOf("overrides")).Concat(AssassinIds()).Concat(UniqueTroopIds()).Concat(MountItemIds()).Distinct().ToList();
+        Assert.IsTrue(KeysOf("cultures").Count > 0 && KeysOf("races").Count > 0 && KeysOf("overrides").Count > 0 && AssassinIds().Count > 0 && UniqueTroopIds().Count > 0 && MountItemIds().Count > 0,
             "an empty list of names would pass every file");
         var files = RepoPaths.CSharpFiles("Main", "Client")
             .Where(f => f.Replace('\\', '/').Contains("/Main/Features/TroopRoles/") || f.Replace('\\', '/').Contains("/Client/Features/TroopRoles/"))
@@ -97,6 +97,10 @@ public class TroopRolesDataGateTests
 
     private static List<string> AssassinIds() =>
         ((JArray)Hand()["assassins"]!["troops"]!).Select(t => (string)t!).ToList();
+
+    /// <summary>The troop ids of the uniqueTroops block (#1716), of every culture.</summary>
+    private static List<string> UniqueTroopIds() =>
+        ((JObject)Hand()["uniqueTroops"]!).Properties().Where(p => !p.Name.StartsWith("_", StringComparison.Ordinal)).SelectMany(p => p.Value.Select(t => (string)t!)).ToList();
 
     /// <summary>The mount item ids of classifier.mountRoles, without the Item. prefix: the war machine test reads them from the data (#1670 review L5-1).</summary>
     private static List<string> MountItemIds() =>

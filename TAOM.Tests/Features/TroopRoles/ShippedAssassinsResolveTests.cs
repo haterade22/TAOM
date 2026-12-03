@@ -104,37 +104,39 @@ public class ShippedAssassinsResolveTests
     }
 
     [TestMethod]
-    public void GondorIthilienRanger_LegendaryHybridArcherOfALegendaryAssassinCulture_TakesTheMarkAtOnePointFive()
+    public void GondorIthilienRanger_UniqueHybridArcherOfALegendaryAssassinCulture_TakesTheMarkAtOnePointSevenFive()
     {
         var profile = Shipped().Resolve("gondor_ithilien_ranger", "gondor", HumanRaceId);
         var traits = profile.Traits;
 
         Assert.IsTrue(profile.IsAssassin);
         Assert.AreEqual(TroopRoleFunction.HybridArcher, profile.Function);
-        Assert.AreEqual(TroopRoleTier.Legendary, profile.FunctionTier);
-        Assert.AreEqual(30f, traits.Might!.MeleePercent, Delta, "the hybrid archer's 5 and the mark's 15, both times 1.5");
-        Assert.AreEqual(22.5f, traits.Might.MissilePercent, Delta, "the mark's 15 times 1.5; the hybrid archer row has no missile might");
-        Assert.AreEqual(0.345f, traits.ArmorPiercingShare, Delta, "the hybrid archer's 0.08 and the mark's 0.15, both times 1.5");
-        Assert.AreEqual(21f, traits.Marksman!.ReloadPercent, Delta, "the hybrid archer's 4 and the mark's 10, both times 1.5");
+        Assert.AreEqual(TroopRoleTier.Unique, profile.FunctionTier, "a unique troop since 2026-12-03 (#1716); Gondor's legendary was the tier before");
+        Assert.AreEqual(TroopRoleTier.Unique, profile.AssassinTier);
+        Assert.AreEqual(35f, traits.Might!.MeleePercent, Delta, "the hybrid archer's 5 and the mark's 15, both times the unique 1.75 (30 at 1.5)");
+        Assert.AreEqual(26.25f, traits.Might.MissilePercent, Delta, "the mark's 15 times 1.75; the hybrid archer row has no missile might (22.5 at 1.5)");
+        Assert.AreEqual(0.4025f, traits.ArmorPiercingShare, Delta, "the hybrid archer's 0.08 and the mark's 0.15, both times 1.75 (0.345 at 1.5)");
+        Assert.AreEqual(24.5f, traits.Marksman!.ReloadPercent, Delta, "the hybrid archer's 4 and the mark's 10, both times 1.75 (21 at 1.5)");
         Assert.IsNull(traits.Charge);
         Assert.AreEqual(1.15f, traits.Stamina!.Pool, Delta, "his light weight row, unscaled");
     }
 
     [TestMethod]
-    public void UrukHaiBerserker_IsengardNamesAssassinUncommon_TheMarkAddsAtOnePointOneFive_BesideHisLegendaryBerserkerRow()
+    public void UrukHaiBerserker_IsengardNamesAssassinUncommon_ButHeIsUnique_TheMarkAddsAtOnePointSevenFive_BesideHisBerserkerRow()
     {
         var profile = Shipped().Resolve("urukhai_berserker", "isengard", HumanRaceId);
         var traits = profile.Traits;
 
         Assert.IsTrue(profile.IsAssassin);
         Assert.AreEqual(TroopRoleFunction.Berserker, profile.Function, "the mark is no function: he stays a berserker");
-        Assert.AreEqual(TroopRoleTier.Legendary, profile.FunctionTier);
-        Assert.AreEqual(17.25f, traits.Might!.MeleePercent, Delta, "Isengard names assassin uncommon: 15 times 1.15");
+        Assert.AreEqual(TroopRoleTier.Unique, profile.FunctionTier, "a unique troop since 2026-12-03 (#1716); Isengard's legendary was the tier before");
+        Assert.AreEqual(TroopRoleTier.Unique, profile.AssassinTier, "the higher of Isengard's uncommon mark and unique");
+        Assert.AreEqual(26.25f, traits.Might!.MeleePercent, Delta, "the mark's 15 times the unique 1.75 (17.25 at Isengard's uncommon 1.15)");
         Assert.AreEqual(0f, traits.Might.MissilePercent, Delta, "a berserker shoots nothing, so the ranged row is not his");
-        Assert.AreEqual(0.25f * 1.5f + 0.15f * 1.15f, traits.ArmorPiercingShare, Delta, "the berserker row's 0.25 at legendary, and the mark's 0.15 at uncommon");
+        Assert.AreEqual(0.25f * 1.75f + 0.15f * 1.75f, traits.ArmorPiercingShare, Delta, "the berserker row's 0.25 and the mark's 0.15, both at the unique 1.75 (0.5475 before)");
         Assert.IsNull(traits.Marksman, "no reload line and no stat pass for a man with no bow");
-        Assert.AreEqual(60f, traits.Charge!.DamagePercent, Delta, "the berserker charge of 40 at legendary stands");
-        Assert.AreEqual(0.45f, traits.Charge.KnockdownChance, Delta);
+        Assert.AreEqual(70f, traits.Charge!.DamagePercent, Delta, "the berserker charge of 40 at the unique 1.75 (60 at legendary)");
+        Assert.AreEqual(0.525f, traits.Charge.KnockdownChance, Delta, "0.3 times 1.75");
     }
 
     [TestMethod]
@@ -175,12 +177,12 @@ public class ShippedAssassinsResolveTests
     }
 
     [TestMethod]
-    public void DolGuldurShadowBowman_LegendaryAssassin_TakesTheMarkAtOnePointFive()
+    public void DolGuldurShadowBowman_UniqueAssassin_TakesTheMarkAtOnePointSevenFive()
     {
         var traits = Shipped().Resolve("dg_khamul_shadow_bowman", "dolguldur", HumanRaceId).Traits;
 
-        Assert.AreEqual(22.5f, traits.Might!.MeleePercent, Delta, "15 times the legendary 1.5 (design correction 3)");
-        Assert.AreEqual(0.05f * 1.3f + 0.15f * 1.5f, traits.ArmorPiercingShare, Delta, "a rare bowman and a legendary mark");
+        Assert.AreEqual(26.25f, traits.Might!.MeleePercent, Delta, "15 times the unique 1.75: he is a unique troop since 2026-12-03 (22.5 at the legendary 1.5, design correction 3)");
+        Assert.AreEqual(0.05f * 1.75f + 0.15f * 1.75f, traits.ArmorPiercingShare, Delta, "his bowman row and the mark, both at the unique 1.75 (a rare bowman and a legendary mark before: 0.29)");
     }
 
     [TestMethod]

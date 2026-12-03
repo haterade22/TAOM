@@ -270,13 +270,13 @@ public class TroopRoleDescriberTierTests
     }
 
     [TestMethod]
-    public void ShippedBearWarden_IsAnExtraHeavyBeast_WhosePageNamesTheMarkAndTheLegendaryFunctionTier()
+    public void ShippedBearWarden_IsAnExtraHeavyBeast_WhosePageNamesTheMarkAndTheUniqueFunctionTier()
     {
         var describer = Shipped(ShippedProvider());
         var warden = new TroopRoleSubject("anduinvale_bear_warden", "anduinvale", HumanRaceId, isHero: false);
 
         Assert.AreEqual("Extra Heavy Beast", describer.RoleName(warden)!.ToString());
-        Assert.AreEqual("Assassin, Legendary role", describer.TierMarker(warden)?.ToString(), "an assassin whose culture names beast legendary and no assassin tier");
+        Assert.AreEqual("Assassin, Unique role", describer.TierMarker(warden)?.ToString(), "an assassin whose culture names beast unique (legendary before 2026-12-03) and no assassin tier");
     }
 
     [TestMethod]
@@ -304,6 +304,7 @@ public class TroopRoleDescriberTierTests
 
         CollectionAssert.AreEqual(new[]
         {
+            "Unique: Berserker",
             "Legendary: Berserker, Pike Infantry, Heavy troops",
             "Rare: Shock Infantry, Spear Infantry, Crossbowman, Beast Rider",
             "Uncommon: Melee Infantry, Light troops, Medium troops, Assassin",

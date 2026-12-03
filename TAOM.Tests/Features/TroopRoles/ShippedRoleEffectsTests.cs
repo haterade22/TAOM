@@ -167,7 +167,11 @@ public class ShippedRoleEffectsTests
             archers += shoots ? 1 : 0;
             Assert.AreEqual(shoots, profile.Traits.Suppress != null, troopId + " suppress");
             if (shoots)
-                Assert.AreEqual((1.5f, 4.5f, 6f), (profile.Traits.Suppress!.Step, profile.Traits.Suppress.Cap, profile.Traits.Suppress.Seconds), troopId + " suppresses as every archer");
+            {
+                var factor = Provider().GetConfig().UniqueTroopIds.Contains(troopId) ? 1.75f : 1f;
+                Assert.AreEqual((1.5f * factor, 4.5f * factor, 6f), (profile.Traits.Suppress!.Step, profile.Traits.Suppress.Cap, profile.Traits.Suppress.Seconds),
+                    troopId + " suppresses as every archer, a unique troop (#1716) at the unique 1.75: 2.625 and 7.875");
+            }
             var demoralize = profile.Traits.Demoralize;
             if (TroopsOfTheBerserkerRace.Contains(troopId))
                 Assert.AreEqual((1f, 4f, 6f), (demoralize!.Step, demoralize.Cap, demoralize.Seconds), troopId + " carries his race's values");
