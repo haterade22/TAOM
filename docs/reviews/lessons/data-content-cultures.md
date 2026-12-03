@@ -2633,3 +2633,11 @@ make a new gate pass.
 **Prevent:** When one scene gives a fault, write the rule for it into the scene gate in the same change, and run it on every live scene and on vanilla. `tools/check_siege_scene_contract.py` R4 does it for hidden gates.
 
 **Source:** `docs/reviews/rca-siege-gate-squad-2026-12-02.md` M3.
+
+### A real fault is not the cause until it explains where the soldiers stop (second tower, #1687, 2026-12-02)
+
+**Why missed:** The second siege tower at Helm's Deep named a barrier tag that no entity had. That was wrong, it was repaired, and it was called the cause. The first game run showed the men still standing on the ground in front of the tower. A barrier on the wall cannot stop a man from climbing a ladder. The cause was the tower's pose: the ground dips behind its last place, it leans back, and its entry ramp hangs more than 2 m under the navmesh, where the engine does not join the two.
+
+**Prevent:** For "they stand and do nothing", name the exact place where they stop and the step that fails there, then test each candidate against it. For a siege tower run `python tools/audit_siege_tower_ramps.py "<scene folder>"`. A tower's last place needs level ground, or a last path point with colour x = 0.
+
+**Source:** `docs/reviews/rca-siege-gate-squad-2026-12-02.md` G1; run `20261202-153129`.

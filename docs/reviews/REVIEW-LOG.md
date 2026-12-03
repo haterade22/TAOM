@@ -6069,3 +6069,10 @@ Report `docs/reviews/deep-review-047-fold-safe-twins-2026-11-13.md`; RCA `docs/r
 - **Gemini:** `gemini-prereview-gate-squad-2026-12-02-1.md`, `-2.md` (26 findings, MEDIUM and LOW) and `gemini-fixreview-gate-squad-2026-12-02.md` (1 HIGH that is MEDIUM here, 8 MEDIUM, 6 LOW); a last run on the final tree, `gemini-final-gate-squad-2026-12-02.md`, gave 4 MEDIUM and 4 LOW. The confirmed ones are fixed; those left have a reason in the RCA.
 - **RCA:** [rca-siege-gate-squad-2026-12-02.md](rca-siege-gate-squad-2026-12-02.md), with the findings table. Own miss: four scenes with a hidden inner gate, found by the lead's check of the approach faces and by no lens.
 - **In-game owed:** #1687 (`tools/ingame_checks/1687.toml`).
+
+## Review (number assigned at merge): fixes from the first Helm's Deep game run (#1687, #1402), tier-1 deep review (Lens 2, 5 and 7 in one agent, Tooling), Gemini in two blind runs (2026-12-02)
+
+- **Scope:** the `fix/helms-siege-run-findings` tree on base `c50ef5ca3`: `Upgradable` in `LongDefeatBattlefieldAdapter.Upgrades.cs`, `tools/audit_siege_tower_ramps.py`, the NMG8 and prefab forms in `tools/scene_bin.py`, and the live edit of path `l1_left` at Helm's Deep.
+- **Lenses:** lens 2 found that the upgrade rule asked the navmesh where a spawn asks the physics floor (MEDIUM), and that a level tower stands 1 m closer to the wall. Tooling and lens 2 both found the wrong ramp edge of the 5 m tower (Tooling HIGH, lens 2 MEDIUM; MEDIUM here: an audit that changes no scene). Tooling broke 30 values of the audit one at a time, and 15 survived the first tests.
+- **Gemini:** `gemini-run-findings-2026-12-02-1.md` and `-2.md`, 27 findings, MEDIUM and LOW, none on the game code beyond test wording. Fixed, except nested spawners, wheels under a moved parent and letter case in names: no scene or prefab has them.
+- **RCA:** [rca-siege-gate-squad-2026-12-02.md](rca-siege-gate-squad-2026-12-02.md), section "After the first game run".

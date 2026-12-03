@@ -2245,3 +2245,11 @@ Two of six ring runs showed "no screen phase", and the builder explained them by
 **Prevent:** A release asks who directs the agent now (`IsDetachedFromFormation`, `IsInLadderQueue`, `InteractingWithAnyGameObject`) and touches only what no other system took. Recruit with `CanBeAssignedForScriptedMovement` and a positive rule for where the man must stand (the face ids of the field), not with a list of places he must not stand. Give the fake agent a second owner in one test.
 
 **Source:** `/deep-review` of #1687, lens 5 and lens 2; `docs/reviews/rca-siege-gate-squad-2026-12-02.md` H1, H2.
+
+### A spawn stands on the physics floor under the man's centre, not on the navmesh (#1402, 2026-12-02)
+
+**Why missed:** An upgrade replaced a soldier at the edge of a stair, and the new one stood 5 m lower. The navmesh has a hole there, so the first fix refused men without a navmesh face. The native spawn never reads the navmesh: `IMBAgent.SetInitialFrame` (v1.5.7, RVA `0x6E20C0`) checks the mission boundary and then casts a ray down the centre (RVA `0x1B6EB0`, start 1.5 m above, exclude flags `0x2051B189`). A man can stand with his capsule on an edge while his centre is over nothing.
+
+**Prevent:** Before you spawn or respawn at a living man's place, ask `Scene.GetGroundHeightAtPosition(at, BodyFlags.CommonCollisionExcludeFlagsForAgent)`, which is the same ray, and compare it with his height. `Agent.TeleportToPosition` does not help afterwards: it runs the same placement.
+
+**Source:** `docs/reviews/rca-siege-gate-squad-2026-12-02.md` G2, G3; lens 2 of the review.

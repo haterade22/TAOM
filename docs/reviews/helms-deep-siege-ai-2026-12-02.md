@@ -5,7 +5,7 @@ Scene: `TAOM_Map/SceneObj/taom_rohan_castle_helms_deep_forceatmo` (live install,
 Engine: v1.5.7 dump. Method: the `/outside-team` procedure. Gemini wrote the diagnosis and the
 consequence ledger, Codex the scene census against four vanilla castles and one town, Kimi a blind
 cross-check of the engine files. Claude checked every claim used below against the scene, the
-navmesh or the engine line. No game run backs any of it yet.
+navmesh or the engine line. The first game run is under "First game run" below; it settled C2 and C3 and found C9.
 
 ## The report
 
@@ -21,9 +21,9 @@ the second tower. `tower_right` ends at (211.8, 160.7), near the gate.
 
 | # | Cause | Symptom | Verdict | Evidence |
 |---|---|---|---|---|
-| C1 | `tower_left` removes barrier tag `bl`; no entity has it. The 4 x 4 m barrier on its landing carries `tl`, so it stays up when the ramp drops | 1 | CONFIRMED in data; effect in game owed | `scene.xscene:18039` `BarrierTagToRemove="bl"`; `:15585` `<tag name="tl"/>` on `_barrier_04x04m` at (242.7, 135.6, 9.9); `tower_right` `tr` matches `:11899`; `SiegeTower.cs:599`, `:1007-1010` hide only the tagged barriers |
-| C2 | A wave whose live room is 100 or fewer runs vanilla's shock assault: one lane only, every machine stopped | 1, 3 | LIKELY; run log owed | `TacticBreachWalls.cs:558-572`; first batch is `min(liveCap 150, siegeBattleSize - defendersStanding)` (`SurvivalRun.cs:356`, `:385-392`); the new tactic comes after that batch (`SurvivalRun.cs:416-418`). The screenshot shows 152 defenders, so a siege battle size under about 253 gives a first batch of 100 or fewer. `LongDefeatBattlefieldAdapter.cs:399-400` accepts the stop only for "a wave of 100 or fewer" |
-| C3 | The inner gate is 1.72 m behind the outer gate; vanilla puts it 6.8 m or more behind (median 9.2 m, 73 castles and towns, gates of one wall level). Attackers must break it in a narrow pocket behind the outer gate's wreck before the Middle lane opens | 3 | CONFIRMED geometry; effect in game owed | Gate positions `scene.xscene:14568`, `:19361`; vanilla distances measured again on 2026-12-02, because the first numbers (5.9 to 12.3 m) mixed gates of different wall levels; lane rule `SiegeLane.cs:355-362`, `BehaviorAssaultWalls.cs:122-126`, `:213` |
+| C1 | `tower_left` removes barrier tag `bl`; no entity has it. The 4 x 4 m barrier on its landing carries `tl`, so it stays up when the ramp drops | 1 | CONFIRMED in data, and not enough: see C9 | `scene.xscene:18039` `BarrierTagToRemove="bl"`; `:15585` `<tag name="tl"/>` on `_barrier_04x04m` at (242.7, 135.6, 9.9); `tower_right` `tr` matches `:11899`; `SiegeTower.cs:599`, `:1007-1010` hide only the tagged barriers |
+| C2 | A wave whose live room is 100 or fewer runs vanilla's shock assault: one lane only, every machine stopped | 1, 3 | Not seen in three waves of 110 to 120 attackers; a smaller battle size is untested | `TacticBreachWalls.cs:558-572`; first batch is `min(liveCap 150, siegeBattleSize - defendersStanding)` (`SurvivalRun.cs:356`, `:385-392`); the new tactic comes after that batch (`SurvivalRun.cs:416-418`). The screenshot shows 152 defenders, so a siege battle size under about 253 gives a first batch of 100 or fewer. `LongDefeatBattlefieldAdapter.cs:399-400` accepts the stop only for "a wave of 100 or fewer" |
+| C3 | The inner gate is 1.72 m behind the outer gate; vanilla puts it 6.8 m or more behind (median 9.2 m, 73 castles and towns, gates of one wall level). Attackers must break it in a narrow pocket behind the outer gate's wreck before the Middle lane opens | 3 | CONFIRMED geometry; effect in game owed | Gate positions `scene.xscene:14568`, `:19361`; vanilla distances measured again on 2026-12-02, because the first numbers (5.9 to 12.3 m) mixed gates of different wall levels; in the run the squad opened the lane in all three waves; lane rule `SiegeLane.cs:355-362`, `BehaviorAssaultWalls.cs:122-126`, `:213` |
 | C4 | A full `barrier` (blocks every agent, the player included) runs down the stair at 5 to 34 % of the width | 4 | CONFIRMED in data | `scene.xscene:10457-10459` `_barrier_16x04m`; `Native/Prefabs/editor_barriers.xml` body flag `barrier`, not `ai_limiter`; its line computed against barrier paths `1` and `1_5` |
 | C5 | The stair navmesh misses a wedge on the north edge, up to 35 to 40 % of the width mid-flight | 4 | CONFIRMED | Sample grid on the siege navmesh in `navmesh.bin`: 77 % of the points covered |
 | C6 | WITHDRAWN. Both breach walls put all eight ground and debris ids on one value (100 left, 200 right) | none | REFUTED by a path test | Those faces are the breach passage through the wall, not the ground at a tower foot. An intact wall must switch them off (`WallSegment.cs:255-266`). See "Correction" |
@@ -107,7 +107,48 @@ Checks on the edited scene: `tools/check_siege_wall_scripts.py` PASS (67 scenes,
 `LongDefeatHelmsDeepGateTests` 1 of 1 passed.
 
 Still owed in the Kit: C4 and C5 (stairs), C7 (wall-top ids 122 and 222 to ids that end in 1,
-with the faces repainted). Owed in game: C1 effect, and the C2 log line in a run.
+with the faces repainted). What a run settled is under "First game run".
+
+## First game run (2026-12-02, `E:/Temp/long-defeat-runs/20261202-153129`)
+
+`python tools/run_long_defeat.py --waves 3 --seed 1687` at Helm's Deep on build `a1c2aa547`: three waves cleared in 1,321 s,
+clean unload, one failed check line (below). What it settles:
+
+- **The gate squad works.** In each wave the squad formed within seconds of the outer gate's fall (6, 12 and 12 men) and the
+  inner gate broke 38, 33 and 61 s later, at 1,000, 1,499 and 1,999 hit points. In wave 2 the attackers then went
+  through the gateway, crossed the courtyard and climbed the stair (`[Keep] positions` from 15:42:31 to 15:43:06).
+- **C2 did not happen.** Each wave's log line reads 110 or 120 attackers, "one-lane shock assault expected: no". A run with a
+  smaller battle size is not tested.
+- **The second tower stayed unused, so C1 was not its only cause.** `tower_left` reached the wall in wave 1, and the left lane
+  never opened. The logged attackers stood 1 to 4 m in front of it at ground level, and none on its ladder. See C9.
+
+| # | Cause | Verdict | Evidence |
+|---|---|---|---|
+| C9 | The second tower's entry ramp is not joined to the soldiers' navmesh | CONFIRMED by the native rule and the run | The engine joins the outer edge of a tower's ramp to the scene where a corner stands less than 2 m below and less than 1 m above a face (`TaleWorlds.Native.dll` v1.5.7, RVA `0x4111A0`). At the left tower's final place the ground dips behind it, the tower leans back 4.4 degrees with its wheels, and the corners end 2.10 and 2.13 m below the floor. At the right tower they are 1.45 and 1.58 m below. 398 of 420 towers in vanilla castles and towns join by the same computation |
+
+Fix, live scene, fourth round (backup `*.round4.bak`): the last point of path `l1_left` now uses the path's own height and angle
+in place of the ground under the wheels (colour x = 0, as 16 vanilla towers do), at z 0.95. A level tower stands about 1 m
+closer to the wall than a leaning one, so the point also moved 0.9 m back along the tower's axis (fifth round, `*.round5.bak`).
+The corners are then 1.47 and 1.58 m below the floor, as at the right tower. The rear wheels stand about 0.35 m above the dip. In the Kit, raise the terrain
+there, or lower the navmesh, for a better look.
+
+**Second run** (`E:/Temp/long-defeat-runs/20261202-181425`, same command and seed, on the fixes below): 47 check lines passed and none
+failed, with a clean unload. The left lane opened at 18:19:33 in wave 1, for the first time, and stayed open. The logged
+attackers stood on the second tower's ladders 43 times and on its deck or the wall behind it 39 times (none in the first run).
+The squad broke the inner gate again after 44 s in wave 1 and 48 s in wave 2. In wave 3 the outer gate held.
+All three upgrade orders were read back in full.
+
+`python tools/audit_siege_tower_ramps.py` computes the same for every scene. It also reads NO JOIN for Dol Amroth left
+(-2.48 and -2.35 m), Osgiliath east right (-2.38 and -2.50 m), Osgiliath west right (-2.69 and -2.86 m), and both towers of `Lotraom_comprehend_generic_gondor_town_001` and
+`wip_taom_gondor_castle_001`. The two Osgiliath towers are
+correct: they stand on a paved street, a mesh at 2.7 m, as their path, ladders and navmesh say. Dol Amroth's is a real fault of another kind: the platform under the
+tower and both ladders names the prefab `Lotraom_comprehend_Decoration_28`, which no module defines, so nothing stands there. 39 such
+names are missing in the map scenes, in 128 places; their repair is separate work.
+
+The failed check is #1402 again: one soldier on the wall walk at (190.7, 181.5) was replaced by one on the ground 5 m below. He stood at the edge of
+the stair's foot, where the siege navmesh also has a hole. A spawn puts a man on the floor that a ray down his centre hits (native
+RVA `0x1B6EB0`), and the replacement fell past the edge. An upgrade now asks the same ray first, and a man with no floor
+within 2.5 m of his height is not replaced and not counted by the shop.
 
 ## What the campaign calls it
 

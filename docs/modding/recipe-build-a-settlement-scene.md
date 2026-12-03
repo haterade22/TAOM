@@ -238,9 +238,16 @@ and one wall is the middle lane.
 **The barrier trick that we got wrong.** Put a `_barrier_ai_04x04m` on the wall where each tower and ladder lands, so
 that nobody falls. Give each barrier **its own tag**, and write that tag in `BarrierTagToRemove` of **its** tower or
 ladder. When the ramp drops, the game removes the barriers with that tag. At Helm's Deep one tower asked for `bl` and the
-barrier was called `tl`. The barrier could not open. We think that this is why the soldiers stood at the foot of the
-tower; the test in the game is still owed. `python tools/check_siege_scene_contract.py` finds a wrong tag, and a tower that lands
+barrier was called `tl`. The barrier could not open. That was one of two faults at that tower. The next paragraph
+has the other. `python tools/check_siege_scene_contract.py` finds a wrong tag, and a tower that lands
 against a barrier with no tag at all.
+
+**A tower needs flat ground at its last place.** It leans with the ground under its four wheels. If the ground dips behind it, the
+foot of its entry ramp sinks, and more than 2 m below the soldiers' floor nobody can step in. The men then stand in front of the
+tower and do nothing. That was the second tower at Helm's Deep. Make the ground level there and keep the navmesh close to it. If
+you cannot, set the colour of the **last** path point to 0 in its first number: the tower then takes the height and the angle of the
+path, not of the ground. `python tools/audit_siege_tower_ramps.py "<scene folder>"` lists the towers that nobody can enter. It does not see
+meshes as ground, so test what it lists in the game.
 
 **A moat** needs ditch fillers for the towers and the ram, with the tag `ditch_filler` and the side. The TaleWorlds siege
 page has the steps.
@@ -410,6 +417,7 @@ the game has spaces.
 | `python tools/check_siege_wall_scripts.py` | Breachable walls that crash a siege |
 | `python tools/check_siege_scene_contract.py` | Towers and ladders with a wrong barrier tag, towers that land against a barrier, gates that stand too close, hidden gates |
 | `python tools/audit_scene_navmesh.py "<scene folder>"` | Navmesh islands, and ids that no face has |
+| `python tools/audit_siege_tower_ramps.py "<scene folder>"` | Siege towers that nobody can enter |
 | `python tools/scene_map.py "<scene folder>" --out <page.html>` | A map page of the scene with the navmesh and the entities |
 | `python tools/check_terrain_layers.py` | Terrain that opens the shader error box |
 | `python tools/audit_siege_props.py` | Stones and arrows that nobody can pick up |
