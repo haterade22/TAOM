@@ -400,7 +400,7 @@ Patches: 501. Regenerate after any patch, GameModel or engine change: `pwsh tool
 | `TAOM.Features.SaveLoadDiagnostics.Hooks.ObjectHeaderLoadData_CreateObject_Patch` | `TaleWorlds.SaveSystem.Load.ObjectHeaderLoadData.Void CreateObject()` |
 | `TAOM.Features.SaveLoadDiagnostics.Hooks.ObjectHeaderLoadData_InitialieReaders_Patch` | `TaleWorlds.SaveSystem.Load.ObjectHeaderLoadData.Void InitialieReaders(SaveEntryFolder saveEntryFolder)` |
 | `TAOM.Features.SaveLoadDiagnostics.Hooks.SandBoxSaveHelper_TryLoadSave_Patch` | `SandBox.SandBoxSaveHelper.Void TryLoadSave(SaveGameFileInfo saveInfo, Action`1 onStartGame, Action onCancel)` |
-| `TAOM.Features.SaveLoadDiagnostics.Hooks.SaveContext_Save_Patch` | `TaleWorlds.SaveSystem.Save.SaveContext.Boolean Save(Object target, MetaData metaData, String& errorMessage)` |
+| `TAOM.Features.SaveLoadDiagnostics.Hooks.SaveContext_Save_Patch` | `TaleWorlds.SaveSystem.Save.SaveContext.Boolean Save(Object target, MetaData metaData, ref String errorMessage)` |
 | `TAOM.Features.SaveLoadDiagnostics.Hooks.SaveManager_Load_Patch` | `TaleWorlds.SaveSystem.SaveManager.LoadResult Load(String saveName, ISaveDriver driver, Boolean loadAsLateInitialize)` |
 | `TAOM.Features.SaveLoadDiagnostics.Hooks.SaveManager_Save_Patch` | `TaleWorlds.SaveSystem.SaveManager.SaveOutput Save(Object target, MetaData metaData, String saveName, ISaveDriver driver)` |
 | `TAOM.Features.SaveLoadDiagnostics.Hooks.SaveOutput_PrintStatus_Patch` | `TaleWorlds.SaveSystem.Save.SaveOutput.Void PrintStatus()` |
