@@ -67,11 +67,12 @@ one task (`0x64A680`), and the local-light path runs after the wait. Scene entit
 
 Both readers confirm it in the code.
 
-- Every view stamps `mesh+0x1D0` with the frame (`0x61DE4`). Only a view with flag 0x20 writes the previous-frame matrix at `mesh+0x160`
-  (`0x61DEA`): the scene view, and the environment reflections.
+- Every view stamps `mesh+0x1D0` with the frame (`0x61DE4`). Only a view with flag 0x20 (the scene view and the environment reflections;
+  flag test at `0x61DEA`) writes the previous-frame matrix at `mesh+0x160` (stores from `0x61DEF`).
 - The test at `0x61D69` takes "stamped in this frame or the last one" as "the previous matrix is valid".
 - At Shadow Type 2 a soldier outside the picture keeps a fresh stamp and an old matrix. When he comes back, `motion_vector.rsh` uses that matrix
-  for **one** frame. At Shadow Type 1 the stamp is old, and the matrix is reset correctly.
+  for **one** frame. At Shadow Type 1 the stamp is old, and the matrix is reset correctly, unless a shadow-casting local light draws him
+  (not traced).
 - A mesh that a shadow view draws first (a new LOD) starts with an identity matrix, which gives a larger error.
 
 Motion vectors are written when motion blur, TSAO, screen-space reflections, a temporal anti-aliasing or DLSS is on, which is the default of the
@@ -79,11 +80,18 @@ higher presets. The game's readers limit a wrong vector: Temporal SMAA gives the
 at 20 pixels, the shadow filter clamps to the neighbours. How DLSS reacts is unknown. So the visible effect is one bad frame at the edge of the
 picture, and it can hardly be a lasting warp.
 
-Two ways to remove it, neither used so far:
+Two ways to remove it. The second is built as an option, default off, restart needed: [motion-matrix-fix](../../features/motion-matrix-fix.md) (#1707).
 
-- `GameEntity.SetPreviousFrameInvalid()` (managed), which the engine itself calls for an agent at `0x60D7BE`.
-- The 11 bytes at `0x61DE4`, unique in the file: `89 B3 D0 01 00 00 45 84 F6 74 1E` to `45 84 F6 74 24 89 B3 D0 01 00 00`. Then only a view with flag
-  0x20 stamps. Cost: a mesh that only a shadow view sees counts as new in each frame, with two more buffer bindings for each draw.
+- `GameEntity.SetPreviousFrameInvalid()` (managed), which the engine itself calls for an agent at `0x60D7BE`. It may not work at Shadow Type 2:
+  `0x61DDD` clears the bit in every view (for agents the main view is registered first).
+- Rewrite two blocks in one 139-byte write starting at `0x61D64` (39 changed bytes, 100 unchanged bytes between them): the 28-byte "new" test at
+  `0x61D64` (`8B C6 2B 83 D0 01 00 00 83 F8 01 0F 97 C0 0A C1 41 F6 C6 20 75 06 33 C0 0F 1F 40 00`) and the 11-byte stamp block at `0x61DE4`
+  (`45 84 F6 74 24 89 B3 D0 01 00 00`). Only a view with flag 0x20 then stamps and uses the engine's "new" test; every other view neither stamps
+  nor marks the mesh as new, adding no extra buffer bindings or instancing splits. The mark selects the previous
+  offset (`0x31FC45`), the buffer bound to t72 (`0xD4546`) and whether two items merge (`0xD7516`). The processor never reads through the
+  offset, and only shaders with `SYSTEM_WRITE_MOTION_VECTORS` use it: shadow views mask that flag out (`0x3268FB`, `0x324B1C`), the G-buffer
+  pass needs flag 0x20 (`0xD4C12`), and the forward pass removes it (`0x26B935`). A mesh marked "not new" without a previous-frame slot
+  already occurs on the second view of a mesh's first frame.
 
 ## What this means for a fault report
 

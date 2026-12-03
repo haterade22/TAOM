@@ -10598,6 +10598,8 @@
     <string id="taom_faction_overlordship_of_dol_guldur_bonus_10" text="+50% walls against AI armies, the people eat 50% less in a siege, homeland only (Last Stronghold)" />
     <string id="taom_feat_garr_ls" text="Last Stronghold" />
     <string id="taom_feat_garr_ls_desc" text="Forts in the homeland gain 50% more from their walls in simulated assaults, and their people eat 50% less in a siege." />
+    <string id="taom_mcm_crash_MotionMatrixFix" text="Dynamic Shadow Motion Fix" />
+    <string id="taom_mcm_crash_MotionMatrixFix_hint" text="With dynamic shadows on (Shadow Type Static and Dynamic), soldiers can smear for a moment when they come back into the picture after leaving it: a shadow drawn while a soldier is outside the picture makes the engine trust an old position for one frame. When on, TAOM rewrites 39 bytes of the engine at launch so that only a view that also stores the position marks a soldier as drawn. It writes only where the exact engine bytes are found exactly once, and nothing where that code differs or another module already changed it. Takes effect at the next launch. Default OFF." />
   </strings>
 
 </base>

@@ -227,7 +227,7 @@ public class SettingsFingerprintTests
         AssertSplit(typeof(TaomSettings), reflected: 583, covered: 388);
         AssertSplit(typeof(BattleLoadDiagnosticsSettings), reflected: 21, covered: 0);
         AssertSplit(typeof(BlowDiagnosticsSettings), reflected: 1, covered: 0);
-        AssertSplit(typeof(CrashReportSettings), reflected: 12, covered: 0);
+        AssertSplit(typeof(CrashReportSettings), reflected: 13, covered: 0);
     }
 
     [TestMethod]
