@@ -2641,3 +2641,11 @@ make a new gate pass.
 **Prevent:** For "they stand and do nothing", name the exact place where they stop and the step that fails there, then test each candidate against it. For a siege tower run `python tools/audit_siege_tower_ramps.py "<scene folder>"`. A tower's last place needs level ground, or a last path point with colour x = 0.
 
 **Source:** `docs/reviews/rca-siege-gate-squad-2026-12-02.md` G1; run `20261202-153129`.
+
+### A scene without its prefab files loads with holes and no error (#1699, 2026-12-02)
+
+**Why missed:** The scenes of `TAOM_Map` placed 39 prefab names that no module defined, in 128 places. Such a part loads as an empty entity. Three causes: a part was parked while no scene used it, and a newer scene uses it (8 names); the live file is older than the delivery of its scene (8); the scene came without its prefab files (23). The fault was known: the entry "Audit a delivered scene's contents" above and the RCA of 2026-10-17 describe it, and that RCA asked for this gate in a follow-up line with no owner. Nobody built it, and scenes that came later had the same holes. It came up again through a siege tower at Dol Amroth whose ground was gone.
+
+**Prevent:** `python tools/check_scene_prefabs.py` (data gates `scene-prefabs` and `map-prefabs`) after a scene arrives and after a prefab is parked. Ask for the prefab files with each scene. A gate that an RCA asks for gets an issue on the same day, or it is not built. Before a name is called lost, search every folder of the mod under all of its names (`docs/reference/development-machines.md`, "One mod, several names"), the archives and the archives inside them, and the scenes themselves for `old_prefab_name`: the Dwarf town's eight parts lay beside the scene in its own zip, and three more parts were rebuilt from opened copies. Such a copy is often edited: trust a form only when at least 80 % of the copies share it.
+
+**Source:** #1699; `docs/reviews/rca-missing-map-prefabs-2026-12-02.md`.

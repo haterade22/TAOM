@@ -6085,3 +6085,11 @@ Report `docs/reviews/deep-review-047-fold-safe-twins-2026-11-13.md`; RCA `docs/r
 - **Lenses:** lens 2 found that the upgrade rule asked the navmesh where a spawn asks the physics floor (MEDIUM), and that a level tower stands 1 m closer to the wall. Tooling and lens 2 both found the wrong ramp edge of the 5 m tower (Tooling HIGH, lens 2 MEDIUM; MEDIUM here: an audit that changes no scene). Tooling broke 30 values of the audit one at a time, and 15 survived the first tests.
 - **Gemini:** `gemini-run-findings-2026-12-02-1.md` and `-2.md`, 27 findings, MEDIUM and LOW, none on the game code beyond test wording. Fixed, except nested spawners, wheels under a moved parent and letter case in names: no scene or prefab has them.
 - **RCA:** [rca-siege-gate-squad-2026-12-02.md](rca-siege-gate-squad-2026-12-02.md), section "After the first game run".
+
+## Review (number assigned at merge): map scenes with missing prefabs (#1699), tier-1 deep review (lenses 5, 7 and Tooling in one agent), Gemini in two blind runs (2026-12-02)
+
+- **Scope:** the `fix/missing-map-prefabs` tree on base `506346617`: `tools/check_scene_prefabs.py`, two rows in `tools/data_gates.py`, the verdict `MESH?` in `tools/audit_siege_tower_ramps.py`, the docs, and the restore of 16 prefab definitions into the live `TAOM_Map` (3 more, rebuilt from opened copies, came after the review and are covered by a control and the mesh check).
+- **Lens:** 12 findings (1 HIGH, rated MEDIUM here because it needs a typing error first; 4 MEDIUM, 7 LOW), all fixed or recorded. It found that the October RCA had asked for this gate.
+- **Gemini:** `gemini-review-scene-prefabs-2026-12-02-1.md` and `-2.md`, 10 and 9 findings, MEDIUM and LOW. Fixed, except two: a prefab named inside a prefab file (none exists in `TAOM_Map`; the docstring says it is not judged) and the wide GUI gate pattern (an existing gate).
+- **Not run:** lens 2, because no C# or native call changes.
+- **RCA:** [rca-missing-map-prefabs-2026-12-02.md](rca-missing-map-prefabs-2026-12-02.md).

@@ -80,7 +80,7 @@ class RampAuditTests(unittest.TestCase):
         code, out, _ = self.run_audit("--all")
         self.assertEqual(code, 0)
         self.assertIn("joins   castle: siege_tower_9m_spawner left: ramp corners -1.20 m, -1.20 m", out)
-        self.assertIn("1 tower(s) computed, 0 without a join, 0 problem(s)", out)
+        self.assertIn("1 tower(s) computed, 0 without a join, 0 that need a mesh under them, 0 problem(s)", out)
         self.assertNotIn("joins ", self.run_audit()[1])
 
     def test_floor_more_than_two_metres_above_the_ramp_is_no_join(self):
@@ -93,6 +93,30 @@ class RampAuditTests(unittest.TestCase):
         self.assertIn("NO JOIN", self.run_audit()[1])
         self.scene(floor=0.4, color="0, 1, 1, 1")
         self.assertIn("ramp corners -1.40 m, -1.40 m", self.run_audit("--all")[1])
+
+    def test_a_path_that_ends_well_above_the_terrain_is_judged_on_the_mesh_that_must_carry_it(self):
+        self.scene(end="0, 0, 2.5", floor=2.7)    # a paved street 2.5 m over the terrain
+        code, out, _ = self.run_audit()
+        self.assertEqual(code, 0)
+        self.assertIn("MESH?   castle: siege_tower_9m_spawner left: ramp corners -1.20 m, -1.20 m", out)
+        self.assertIn("the path ends 2.50 m above the terrain", out)
+        self.assertIn("1 tower(s) computed, 0 without a join, 1 that need a mesh under them", out)
+
+    def test_a_tower_that_joins_from_neither_height_stays_no_join(self):
+        self.scene(end="0, 0, 2.5", floor=9.0)
+        code, out, _ = self.run_audit()
+        self.assertIn("NO JOIN castle", out)
+        self.assertIn("1 without a join, 0 that need a mesh", out)
+
+    def test_a_path_one_metre_or_less_above_the_terrain_is_judged_on_the_terrain(self):
+        for end, floor, text in [("0, 0, 1.0", 1.2, "NO JOIN"), ("0, 0, 1.05", 1.2, "MESH?"), ("0, 0, -3", -4.5, "NO JOIN")]:
+            with self.subTest(end):
+                self.scene(end=end, floor=floor)
+                self.assertIn(text, self.run_audit()[1])
+
+    def test_a_tower_that_joins_from_both_heights_joins(self):
+        self.scene(end="0, 0, 1.5", floor=0.5)
+        self.assertIn("joins   castle: siege_tower_9m_spawner left: ramp corners -1.50 m, -1.50 m", self.run_audit("--all")[1])
 
     def test_peace_floor_and_the_floor_of_another_wall_level_do_not_count(self):
         for flags, text in [(CIVILIAN | LEVEL_1, "no face, no face"), (SIEGE | LEVEL_2, "no face, no face"), (SIEGE | LEVEL_1, "-1.20 m")]:
@@ -167,7 +191,7 @@ class RampAuditTests(unittest.TestCase):
         self.scene(name="castle")
         code, out, _ = self.run_audit()
         self.assertEqual(code, 0)
-        self.assertIn("1 tower(s) computed, 0 without a join, 0 problem(s), 1 scene(s) skipped", out)
+        self.assertIn("1 tower(s) computed, 0 without a join, 0 that need a mesh under them, 0 problem(s), 1 scene(s) skipped", out)
 
     def test_another_script_cannot_name_the_path(self):
         self.scene(also='<script name="Other"><variables><variable name="PathEntityName" value="x"/>'
@@ -285,7 +309,7 @@ class InstalledTowerTests(unittest.TestCase):
             self.skipTest("vanilla scenes not installed")
         rows = list(audit.scene_towers(folder, audit.read_towers(modules)))
         self.assertEqual(len(rows), 6)
-        self.assertTrue(all(problem is None and audit.joins(gaps) for _, _, gaps, problem in rows), rows)
+        self.assertTrue(all(problem is None and lift is None and audit.joins(gaps) for _, _, gaps, problem, lift in rows), rows)
 
 
 if __name__ == "__main__":

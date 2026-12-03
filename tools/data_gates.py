@@ -477,6 +477,13 @@ GATES = (
     Gate("siege-gate-link", "the gate-link scene list", ("*/siege/siege_gate_link.json", "*tools/check_siege_scene_contract.py"),
          ("python", "tools/check_siege_scene_contract.py"), ("docs/features/siege-gate-link.md",),
          note="reads every live TAOM_Map scene against the list"),
+    Gate("scene-prefabs", "TAOM_Map scene files", ("*/sceneobj/*/scene.xscene",),
+         ("python", "tools/check_scene_prefabs.py"), ("tools/check_scene_prefabs.py",), files=True,
+         note="judges the scene files you named, or every live TAOM_Map scene under --all; not whether a prefab's meshes exist"),
+    Gate("map-prefabs", "TAOM_Map prefab files", ("*/taom_map/prefabs/*.xml", "*/taom_map/prefabs_unused/*.xml", "*/lotrlome_armory/prefabs/*.xml",
+                                                    "*main/_module/prefabs/*.xml", "*tools/check_scene_prefabs.py"),
+         ("python", "tools/check_scene_prefabs.py"), ("tools/check_scene_prefabs.py",),
+         note="reads every live TAOM_Map scene; run check_prefab_budget.py and check_prefab_meshes.py too"),
     Gate("terrain-layers", "TAOM and TAOM_Map scene files", ("*/sceneobj/*/scene.xscene", "*tools/check_terrain_layers.py"),
          ("python", "tools/check_terrain_layers.py"), ("docs/reference/terrain-layer-gate.md",), files=True,
          note="a node that uses only flora layers (or none) in a season breaks the terrain shader compile; "
