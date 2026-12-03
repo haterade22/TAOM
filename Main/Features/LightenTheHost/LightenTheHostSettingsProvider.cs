@@ -30,6 +30,7 @@ public sealed class LightenTheHostSettingsProvider : ILightenTheHostSettingsProv
             HostGraphicsOption.ClothSimulation => s.LightenTheHostClothSimulation,
             HostGraphicsOption.Ragdolls => s.LightenTheHostRagdolls,
             HostGraphicsOption.ParticleDetail => s.LightenTheHostParticleDetail,
+            HostGraphicsOption.ShadowType => s.LightenTheHostShadowType,
             _ => throw new ArgumentOutOfRangeException(nameof(option), option, null),
         };
         return dropdown?.SelectedIndex;

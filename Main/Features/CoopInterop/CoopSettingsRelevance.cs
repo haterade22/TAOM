@@ -176,7 +176,7 @@ public static class CoopSettingsRelevance
         "ShowBattleSettingsAdvice",
         "EnableLightenTheHost", "LightenTheHostAgentThreshold", "LightenTheHostAnimationSampling",
         "LightenTheHostCharacterDetail", "LightenTheHostClothSimulation", "LightenTheHostRagdolls",
-        "LightenTheHostParticleDetail",
+        "LightenTheHostParticleDetail", "LightenTheHostShadowType",
     };
 
     /// <summary>Presentation, and the clock BT already owns.</summary>

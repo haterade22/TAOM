@@ -20,6 +20,7 @@ public class LightenTheHostRulesTests
         [HostGraphicsOption.ClothSimulation] = 1,
         [HostGraphicsOption.Ragdolls] = 5,
         [HostGraphicsOption.ParticleDetail] = 2,
+        [HostGraphicsOption.ShadowType] = 2,
     };
 
     private static readonly Dictionary<HostGraphicsOption, int> DefaultTargets = new()
@@ -29,6 +30,7 @@ public class LightenTheHostRulesTests
         [HostGraphicsOption.ClothSimulation] = 0,
         [HostGraphicsOption.Ragdolls] = 2,
         [HostGraphicsOption.ParticleDetail] = 0,
+        [HostGraphicsOption.ShadowType] = LightenTheHostRules.LeaveAsIs,
     };
 
     // -------- Threshold --------
@@ -72,6 +74,20 @@ public class LightenTheHostRulesTests
             new HostGraphicsChange(HostGraphicsOption.Ragdolls, 5, 2),
             new HostGraphicsChange(HostGraphicsOption.ParticleDetail, 2, 0),
         }, plan.ToArray());
+    }
+
+    [DataTestMethod]
+    [DataRow(2, 1)]
+    [DataRow(2, 0)]
+    [DataRow(1, 0)]
+    public void Plan_ShadowType_LowersFromCurrentToTarget(int current, int target)
+    {
+        var currents = new Dictionary<HostGraphicsOption, int>(AllHigh) { [HostGraphicsOption.ShadowType] = current };
+        var targets = new Dictionary<HostGraphicsOption, int>(DefaultTargets) { [HostGraphicsOption.ShadowType] = target };
+
+        var plan = LightenTheHostRules.Plan(o => currents[o], o => targets[o]);
+
+        Assert.AreEqual(new HostGraphicsChange(HostGraphicsOption.ShadowType, current, target), plan.Last());
     }
 
     [TestMethod]
@@ -132,6 +148,7 @@ public class LightenTheHostRulesTests
     [DataRow(HostGraphicsOption.ClothSimulation, 1)]
     [DataRow(HostGraphicsOption.Ragdolls, 5)]
     [DataRow(HostGraphicsOption.ParticleDetail, 2)]
+    [DataRow(HostGraphicsOption.ShadowType, 2)]
     public void MaxLevel_IsTheTopIndexOfEachOption(HostGraphicsOption option, int expected)
     {
         Assert.AreEqual(expected, LightenTheHostRules.MaxLevel(option));
@@ -171,6 +188,10 @@ public class LightenTheHostRulesTests
     [DataRow(HostGraphicsOption.ClothSimulation, 1, 0)]
     [DataRow(HostGraphicsOption.ParticleDetail, 2, 1)]
     [DataRow(HostGraphicsOption.ParticleDetail, -1, -1)]
+    [DataRow(HostGraphicsOption.ShadowType, 0, -1)]
+    [DataRow(HostGraphicsOption.ShadowType, 1, 0)]
+    [DataRow(HostGraphicsOption.ShadowType, 2, 1)]
+    [DataRow(HostGraphicsOption.ShadowType, 3, -1)]
     public void TargetFromChoice_MapsADropdownIndexToAnOptionLevel(HostGraphicsOption option, int choice, int expected)
     {
         Assert.AreEqual(expected, LightenTheHostRules.TargetFromChoice(option, choice));
@@ -197,6 +218,7 @@ public class LightenTheHostRulesTests
         Assert.AreEqual(0, LightenTheHostRules.TargetFromChoice(HostGraphicsOption.ClothSimulation, LightenTheHostChoices.DefaultChoice(HostGraphicsOption.ClothSimulation)));
         Assert.AreEqual(2, LightenTheHostRules.TargetFromChoice(HostGraphicsOption.Ragdolls, LightenTheHostChoices.DefaultChoice(HostGraphicsOption.Ragdolls)));
         Assert.AreEqual(0, LightenTheHostRules.TargetFromChoice(HostGraphicsOption.ParticleDetail, LightenTheHostChoices.DefaultChoice(HostGraphicsOption.ParticleDetail)));
+        Assert.AreEqual(LightenTheHostRules.LeaveAsIs, LightenTheHostRules.TargetFromChoice(HostGraphicsOption.ShadowType, LightenTheHostChoices.DefaultChoice(HostGraphicsOption.ShadowType)));
     }
 
     // -------- Crash file --------
@@ -204,11 +226,30 @@ public class LightenTheHostRulesTests
     [TestMethod]
     public void Serialize_ThenParse_RoundTrips()
     {
-        var plan = LightenTheHostRules.Plan(o => AllHigh[o], o => DefaultTargets[o]);
+        var targets = new Dictionary<HostGraphicsOption, int>(DefaultTargets) { [HostGraphicsOption.ShadowType] = 1 };
+        var plan = LightenTheHostRules.Plan(o => AllHigh[o], o => targets[o]);
 
         var parsed = LightenTheHostRules.Parse(LightenTheHostRules.Serialize(plan));
 
+        Assert.AreEqual(6, plan.Count);
         CollectionAssert.AreEqual(plan.ToArray(), parsed.ToArray());
+    }
+
+    [TestMethod]
+    public void Parse_AnOldFiveOptionCrashFile_StillParsesEveryLine()
+    {
+        var text = "AnimationSampling 1 0\nCharacterDetail 4 1\nClothSimulation 1 0\nRagdolls 5 2\nParticleDetail 2 0\n";
+
+        var parsed = LightenTheHostRules.Parse(text);
+
+        CollectionAssert.AreEqual(new[]
+        {
+            new HostGraphicsChange(HostGraphicsOption.AnimationSampling, 1, 0),
+            new HostGraphicsChange(HostGraphicsOption.CharacterDetail, 4, 1),
+            new HostGraphicsChange(HostGraphicsOption.ClothSimulation, 1, 0),
+            new HostGraphicsChange(HostGraphicsOption.Ragdolls, 5, 2),
+            new HostGraphicsChange(HostGraphicsOption.ParticleDetail, 2, 0),
+        }, parsed.ToArray());
     }
 
     [TestMethod]

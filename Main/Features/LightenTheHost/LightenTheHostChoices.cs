@@ -23,6 +23,8 @@ public static class LightenTheHostChoices
 
     public static readonly IReadOnlyList<string> ParticleDetail = new[] { LeaveAsIs, "Low", "Medium" };
 
+    public static readonly IReadOnlyList<string> ShadowType = new[] { LeaveAsIs, "None", "Static Only" };
+
     /// <summary>Low.</summary>
     public const int DefaultAnimationSampling = 1;
 
@@ -38,6 +40,9 @@ public static class LightenTheHostChoices
     /// <summary>Low.</summary>
     public const int DefaultParticleDetail = 1;
 
+    /// <summary>Leave as is until a large-battle measurement gives another default.</summary>
+    public const int DefaultShadowType = 0;
+
     public static IReadOnlyList<string> For(HostGraphicsOption option) => option switch
     {
         HostGraphicsOption.AnimationSampling => AnimationSampling,
@@ -45,6 +50,7 @@ public static class LightenTheHostChoices
         HostGraphicsOption.ClothSimulation => ClothSimulation,
         HostGraphicsOption.Ragdolls => Ragdolls,
         HostGraphicsOption.ParticleDetail => ParticleDetail,
+        HostGraphicsOption.ShadowType => ShadowType,
         _ => throw new ArgumentOutOfRangeException(nameof(option), option, null),
     };
 
@@ -55,6 +61,7 @@ public static class LightenTheHostChoices
         HostGraphicsOption.ClothSimulation => DefaultClothSimulation,
         HostGraphicsOption.Ragdolls => DefaultRagdolls,
         HostGraphicsOption.ParticleDetail => DefaultParticleDetail,
+        HostGraphicsOption.ShadowType => DefaultShadowType,
         _ => throw new ArgumentOutOfRangeException(nameof(option), option, null),
     };
 }
