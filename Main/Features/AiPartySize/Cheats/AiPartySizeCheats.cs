@@ -27,7 +27,8 @@ public static class AiPartySizeCheats
         "Format is \"taom.print_ai_food_relief [count]\".\n"
         + "Prints each AI party's daily food consumption as a fraction of the vanilla members/20\n"
         + "rate, split by whether the party is eligible for the AI food relief at all. Count caps\n"
-        + "the per-party table (default 25); the summary always covers every party.";
+        + "the per-party table (default 25); the summary always covers every party.\n"
+        + "A party in a siege camp is left out: it forages (siege clock, #1688), so its residual is not the relief.";
 
     private const int DefaultTableRows = 25;
 
@@ -61,7 +62,7 @@ public static class AiPartySizeCheats
             // The vanilla predicate for "this party has a food bill at all". Without it the sweep
             // picks up garrisons, militia, caravans and villagers, none of which consume and all of
             // which would land at a meaningless residual.
-            if (party == null || !foodModel.DoesPartyConsumeFood(party))
+            if (party == null || party.BesiegerCamp != null || !foodModel.DoesPartyConsumeFood(party))
                 continue;
 
             // `?.` throughout: TaleWorlds computed getters routinely throw before a null check, and a

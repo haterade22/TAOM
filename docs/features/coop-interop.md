@@ -95,6 +95,7 @@ published as one, for example) never triggers it. Then update this table and run
 | `PlayerControl` / `IPlayerControlQuery` / `CoopPlayerControlQuery` | **Per entity**: "is this party, clan or hero a human player's?" (Player, NotPlayer, Unknown). Reflection-bound to Coop's `PlayerManager.TryGetControlledObjectInfo`, answers live, caches only the binding (#966). See [Who is a player](#who-is-a-player-the-fourth-question). |
 | `RecruitAttributionScope` and `Hooks/CoopRecruitAttributionPatch` (Patch113) | A thread-static party id set around Coop's server-side `HandleOnRecruitmentDone`, so the party-less `OnUnitRecruited` can be charged to the recruiting guest's party leader. Policy: `SpecialResources/RecruitChargePolicy`. Applied at `Main/SubModule.cs:1862`; notes in [the patch registry](../reference/harmony-patch-registry.md). |
 | `Hooks/CoopUpgradeChargePatch` (Patch144) | A postfix on Coop's server-side `PartyDoneLogicHandler.ApplyUpgradedTroopHistory`, so a player's troop upgrades charge `upgrade_cost` to that player. Coop's client cancels TAOM's queued spend when it resets the screen. Policy: `SpecialResources/RecruitChargePolicy`; [special-resources.md](special-resources.md) "Co-op upgrade charge"; notes in [the patch registry](../reference/harmony-patch-registry.md). |
+| `SiegeClock/Hooks/CoopSiegeAssaultReadiness_Evaluate_Patch` (Patch184) | A transpiler on Coop's own copy of the AI assault test, `AiSiegeAssaultReadiness.Evaluate(BesiegerCamp)`. Coop's prefix replaces the engine method, so Patch182 alone would change a body that never runs. Gate for the next such case: `CoopReplacedTranspilerTargetTests`. Notes in [the patch registry](../reference/harmony-patch-registry.md). |
 | `CoopSessionPolicy` | The pure authority decision, split out so it is testable without a game — same pattern as `PatchShieldPolicy` / `SaveShieldPolicy`. |
 | `Missions/` (`CoopMissionRole`, `CoopMissionRoles`, `CoopMissionRolePolicy`, `ICoopMissionAuthority`, `CoopMissionAuthority`, `CoopMissionOwnership`) | The mission behavior layer (#967 C7): each TAOM behavior's role, the add-time filter, and the reflection-bound live ownership read. See [Mission behaviors](#mission-behaviors-967-c7). |
 | `CoopSuppressedUiAttribute` / `CoopUiRegistrationPolicy` | Marks and filters UIExtenderEx types a co-op host has taken ownership of. |
@@ -439,6 +440,7 @@ behaviour's whole `RegisterEvents` and follow each handler to the service.
 | `EliteEmissaryBehavior` | the purchase, in `EliteEmissaryInquiryPresenter.ExecutePurchase` (`GuestTradeClient`, over `ShouldDeferToHost`) | With `TAOM.CoopCompat` a guest's purchase runs on the host (#1329); without it, see "Client-reachable entry points" below. The behavior's own handlers only register the menus and dialog. |
 | `FiefGrantingCampaignBehavior` | `MapEventEnded`, `OnSettlementOwnerChanged` (`IsAuthority`) | The saved siege participation record. Session launch and load only reset the in-memory service. |
 | `PlayerClanLeadershipRepairBehavior` | `OnSessionLaunched`, in `PlayerClanLeadershipService` (`IsAuthority`) | Promotes a clan leader. |
+| `ArmyTargetingLifecycleBehavior` | `OnMapEventEnded` (`IsAuthority`) | After a battle at a fort still under siege it writes `Settlement.LastAttackerParty` back to the camp leader, the value a sally or a relief battle overwrote, so that the engine's defender scoring does not reject the fort ([army-targeting.md](army-targeting.md)). Coop sends that field from the server. The owner-changed handler only clears a process-local cache. |
 | `FieldCommissionBehavior` | `MapEventStarted`, `MapEventEnded`, `OnTick`, `OnGameLoaded` (`IsAuthority`) | Merit, offers and pruning ([field-commission.md](field-commission.md)). Session launch and a new game only clear in-memory state. |
 | `FieldCommissionDismissDialogBehavior` | the dismiss line and `DismissAndReport` (`IsAuthority`) | Player action. Under BannerlordCoop the human host is a loopback client of the server, so this works for no human player in a session. |
 | `FieldCommissionDismissMenuBehavior` | the dismiss menu option (`IsAuthority`) | Player action, the same reach as the dismiss line. |
@@ -527,8 +529,6 @@ entry can never pay out. The authority half is pinned by two tests in `CoopAutho
 `FormationPresetCampaignBehavior` (the formation presets) is deliberately ungated: it saves and restores this peer's presets in `SyncData` and resets its service on a new campaign. The presets are battle order layouts, not world state.
 
 `MapLoadDiagnosticsBehavior` (the map load heartbeat) is deliberately ungated: it only resets diagnostics.
-
-`ArmyTargetingLifecycleBehavior` (the army reach cache) is deliberately ungated: it clears a process-local cache and saves nothing.
 
 `TroopCountDiagnosticsBehavior` (the troop count log) is deliberately ungated: it reads rosters and writes log lines.
 

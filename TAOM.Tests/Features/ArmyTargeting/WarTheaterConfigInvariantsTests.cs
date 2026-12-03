@@ -237,6 +237,11 @@ public class WarTheaterConfigInvariantsTests
             config.PrimaryTheaterWeight,
             config.SecondaryTheaterWeight,
             config.ForeignTheaterWeight,
+            config.BesiegedFortDefenderMultiplier,
+            config.ReliefThreatRadiusInTownGaps,
+            config.ReliefThreatStrengthRatio,
+            config.ReliefThreatNearMultiplier,
+            config.ReliefThreatEdgeMultiplier,
             TheaterEntries = config.KingdomTheaters.Sum(k => k.Value?.Count ?? 0),
         };
 
@@ -246,6 +251,11 @@ public class WarTheaterConfigInvariantsTests
         Assert.AreEqual(before.PrimaryTheaterWeight, after.PrimaryTheaterWeight);
         Assert.AreEqual(before.SecondaryTheaterWeight, after.SecondaryTheaterWeight);
         Assert.AreEqual(before.ForeignTheaterWeight, after.ForeignTheaterWeight);
+        Assert.AreEqual(before.BesiegedFortDefenderMultiplier, after.BesiegedFortDefenderMultiplier);
+        Assert.AreEqual(before.ReliefThreatRadiusInTownGaps, after.ReliefThreatRadiusInTownGaps);
+        Assert.AreEqual(before.ReliefThreatStrengthRatio, after.ReliefThreatStrengthRatio);
+        Assert.AreEqual(before.ReliefThreatNearMultiplier, after.ReliefThreatNearMultiplier);
+        Assert.AreEqual(before.ReliefThreatEdgeMultiplier, after.ReliefThreatEdgeMultiplier);
         Assert.AreEqual(before.TheaterEntries, after.KingdomTheaters.Sum(k => k.Value?.Count ?? 0),
             "validation dropped a theater entry, so a name in the shipped file is undeclared");
         // 80 until 2026-10-07, when Gundabad and Dunland each gained Arthedain's three towns.

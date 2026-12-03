@@ -1,0 +1,260 @@
+# Garrison and siege AI: causes, consequences, recommendation (2026-12-02)
+
+Run with `/outside-team`. Gemini wrote the consequence analysis, Kimi a blind check of the attack or
+defend score, Codex a census of every engine and mod line that reads or writes garrison state.
+Claude checked each claim used below against the v1.5.7 dump of `TaleWorlds.CampaignSystem`. The raw
+reports are in the worktree's `.tmp/outside-team/garrison-siege/` and are not kept.
+
+## Verified causes
+
+| # | Cause | Evidence (v1.5.7 dump unless named) |
+|---|---|---|
+| C1 | TAOM's besieger multipliers stack on the engine's. A marching army scores its current target 1.3 (engine) x 4 (TAOM commitment) x up to 3 (priority) x 1.25 (theater): up to 19.5x. While besieging, the engine factor is 4: up to 60x. Defending a besieged fort gets 1.6x. Kimi's worked example: the attack beats relief 7.4x while marching and 28x while besieging. | `DefaultTargetScoreCalculatingModel.cs` 350-356; `ArmyTargetingService.cs` 72-73, 207-217 |
+| C2 | A lord without an army never forms one to defend: only the Besieger pass sets `WillGatherAnArmy`. | `AiMilitaryBehavior.cs` 538-541 |
+| C3 | The besieger counts enemy field parties only within 2 x 3.36 = 6.7 map units of the target, about 2 hours of travel, and only when it is itself near. A 3,500 army a day away is invisible. Kimi said "2 days": wrong, the speed is per hour (`Campaign.cs` 1216; `AiMilitaryBehavior.cs` 381 divides by speed x 24 to get days). | `DefaultTargetScoreCalculatingModel.cs` 246-270 |
+| C4 | Lords not in an army cannot join a running siege, and a second army's score to join falls to 0 once the besiegers are 6x the defenders. Idle lords go back to patrol and chase bandits. | `AiMilitaryBehavior.cs` 435; `DefaultTargetScoreCalculatingModel.cs` 362-379 |
+| C5 | One army may take 70 percent of a kingdom's war parties, with a 1,000 strength floor. | `DefaultArmyManagementCalculationModel.cs` 165-166, 185 |
+| C6 | Garrison caps are vanilla (castle 200, town 400, plus skills and buildings); TAOM's `AiGarrisonScale` default is 1.0. A garrison rarely fills: its wage limit is rewritten daily from the kingdom's ideal garrison strength, not from the cap; growth stops at the wage limit and when `FoodChange <= 0`; above the wage limit up to 20 men desert a day. | `DefaultPartySizeLimitModel.cs` 172-183; `ClanVariablesCampaignBehavior.cs` 465-473; `GarrisonRecruitmentCampaignBehavior.cs` 201-206, 225-228; `DefaultPartyDesertionModel.cs` 57-61 |
+
+## Consequence chains (why no lever moves alone)
+
+| Change | 2nd order | 3rd order | What must move with it |
+|---|---|---|---|
+| Raise the garrison cap | Nothing fills it: wage limit, food stop and desertion hold the real size (C6) | "Paper" garrisons; players see a big cap and a small garrison | Wage relief, food, a fill rate |
+| Raise the fill rate | Wage-capped to zero without wage room; eats food; lords entering withdraw the surplus (`GarrisonTroopsCampaignBehavior.cs` 355, 387) | Castles starve and stop recruiting | Food and wage relief; cap the growth below full |
+| Raise garrison and militia | The 2x siege gate (`DefaultTargetScoreCalculatingModel.cs` 233-243) counts them | Medium kingdoms never siege; wars freeze | Smaller, more armies (C5) and the targeting fixes first |
+| Make defence win (C1) | Armies leave sieges for every raid | Feints pull every army home; ping-pong | Fortifications only, not villages; keep a real assault |
+| Count far armies in the 2x gate (C3) | One standing army vetoes every siege in its realm | Map freezes; `Army.CheckInactivity` disbands idle armies | A score penalty after the gate, never inside it |
+| Longer food stocks | Sieges last longer | Relief has time to arrive; attacker food and cohesion matter | Nothing; this is the wanted effect |
+
+## Recommendation, in shipping order
+
+Each phase ships alone and gets an unattended campaign run before the next.
+
+1. **AI brain (no economy change).**
+   a. Home-siege rule: while one of an army's own fortifications is under siege and reachable
+      (the engine's own 8-day defender cutoff), TAOM's commitment and priority factors drop to 1 and
+      the theater factor to at most 1 for that army's Besieger candidates, except a siege it is already assaulting; a Defender
+      candidate for a besieged fortification gets 3.0 (2.5 in the first draft) instead of 1.6. Villages keep 1.6. Cost: a
+      scan of the sieges on the map, once per thinking army and hour.
+   b. Let a lord gather a new army to relieve a besieged fortification (C2).
+   c. Relief awareness: after the 2x gate, cut a Besieger score when a larger enemy army stands
+      within about 2 town gaps of the target (0.35 at the gate to 0.85 at 2 gaps). Cost: a scan of
+      the target realm's armies, a handful per call.
+2. **Garrisons that hold.** AI garrison wage relief 35 percent (not free upkeep, so sieges still
+   starve them); garrison food divisor 20 to 30, castle base food 10 to 18, food stock limit 300 to
+   600 and castle bonus 150 to 200; daily growth +1 castle, +2 town, capped at 60 percent of the
+   limit; `AiGarrisonScale` 1.0 to 1.25.
+3. **Army size.** A per-army cap of 40 percent of a kingdom's war parties, with the engine's
+   70 percent realm-wide cap kept, so a kingdom can attack and defend at once (C5). Changed from
+   "45 percent instead of 70" by the first research round: the 70 percent is one cap shared by all of a realm's armies
+   (`DefaultArmyManagementCalculationModel.cs:165-166`), so lowering it shrinks every army and still
+   lets the first army take it all.
+4. **Per-kingdom tuning** from the run data: `FactionAggressionMultipliers` and siege defender
+   bonuses for outnumbered realms.
+
+Numbers in 2 to 4 are Gemini's proposals, checked against the gates they touch, not against a run.
+
+## Maintainer answers (2026-12-02)
+
+- Defence must outrank attack: recommended and taken forward as 3.0 for a besieged own castle or
+  town (villages 1.6), with TAOM's commitment and priority factors at 1 and the theater factor at
+  most 1 for that kingdom's armies during the siege (a foreign front keeps its 0.35); the engine's own 1.3 and 4 stay. Worked at equal strength (speed one town
+  gap a day): a marching army turns back for a fort up to about 4 gaps away, a besieging one up to
+  about 2.
+- Relief army creation: "needs to change"; in phase 1.
+- Phase 2 numbers: the table above stands as the recommendation, applied to all garrisons
+  (player included); confirmed after the phase 1 run.
+
+## Research (2026-12-02)
+
+Four research tracks and one checker; the checker confirmed all 47 load-bearing claims against the
+cited lines and re-ran one number per track. What changed the plan:
+
+- **The assault rule ends sieges, not food.** The walls exponent in
+  `BesiegerCamp.StartingAssaultOnBesiegedSettlementIsLogical` starts at 0.8 and loses 0.02 an hour
+  after hour 96, with no floor (`BesiegerCamp.cs:408-409`). In the siege simulator the AI assaults
+  on day 2 to 7 in every case, before town food (day 6 to 8) or castle food (day 22 to 27) runs out.
+  No food lever can lengthen a siege until this rule changes.
+- **Horses carry much of the village value.** The first value script left horses unpriced. Priced
+  (tier 2 and 3 capped at the tier 1 price), horses are 25 percent of Gondor's goods value and 53
+  percent of Rohan's (`settlement_values.py --kingdom empire_w --out F.html`, and `--kingdom vlandia`:
+  the line "Horses are N% of ... goods value"). Dol Amroth's goods per day move from 0.49 to 1.06 of
+  Gondor's median town (`gold_value` in the `fort_values.csv` of `--all --out-dir F`, without and with
+  horse value).
+- **Livestock is not food.** Cows, sheep and hogs never add to a town's food stores
+  (`DefaultItemCategories.cs` BonusToFoodStores). The first script counted them as food.
+- **Castle goods never reach the castle.** Villagers sell only in towns, and a fort's food comes
+  from village hearth, not production. A castle bonus makes the castle's lord richer and feeds the
+  nearest town; it does not lengthen a castle siege.
+- **The approved trait set was uneven.** Rhun already has +25 percent on horses, mules, cows and
+  sheep from the vanilla Khuzait feat (`DefaultCulturalFeats.cs:126`), so its new trait would stack
+  to +50. Rohan's gain was 15 times Mordor's.
+- **The engine's geography factor counts allies.** It measures from the realm's centre to the
+  nearest fort the realm does not own, allies included, and refreshes only when the realm's own
+  forts or clans change (`FactionHelper.cs:469-474`). Rohan sets Gondor's distance.
+- **War is the normal state.** From day 44, 72 Hostile pairs are locked at war; 71 percent of Evil
+  forts and 53 percent of Free forts have an enemy fort within 2 gaps. Allies never relieve each
+  other's forts in the engine (`AiMilitaryBehavior.cs:156`), and nothing stops every army of a realm
+  from converging on one besieged fort.
+- **The sides are not even** under the proposed production changes. Summed over the `fort_values.csv`
+  of `settlement_values.py --all --out-dir F` (79 neutral forts left out), the 106 Free forts make
+  205,985 denars of goods a day and the 95 Evil forts 190,524: Free is 8.1 percent higher by value and
+  12.7 percent higher weighted (food x2, war goods and horses x1.5, trade x1). Per fort the sides are
+  close: Evil 2,006 against Free 1,943 by value (3.2 percent higher), and Free 2,943 against Evil
+  2,914 weighted (1.0 percent higher). Free has 11 more forts than Evil.
+
+## Decisions from the research (2026-12-02, standing word: decide from the analysis)
+
+Logged in the decision ledger (`d-20261202163738-*`):
+
+- Town starve-out siege about 42 days; castles about one season and never longer than towns.
+  Reason: an 84-day year under permanent war; 63 to 90 day sieges would freeze a front for most of
+  a year. Levers: the assault grace and decay count from the day food runs out (starve_clock), a
+  town siege ration of 0.25 on prosperity consumption, a town store bonus and besieger foraging
+  sized for 42 days.
+- Horses priced at the engine price with tier 2 and 3 at the tier 1 price; food means
+  BonusToFoodStores goods only.
+- Castle village bonus +25 percent (not +40) with a 50-man garrison floor and no siege. With horses
+  priced, +40 takes the map's castle to town goods ratio from 0.77 to 1.05. Basis: the median castle's
+  goods per day over the median town's across the whole map (180 castles, 100 towns, `gold_value` in
+  `fort_values.csv` of `settlement_values.py --all --out-dir F --castle-bonus 0` and `--castle-bonus 0.4`);
+  at the decided +25 percent it is 0.95. The bonus, its garrison floor and its switch are read from
+  `fort_production.json`.
+- Traits: Gondor food +15, Rohan horses +15, Isengard war goods +40, Mordor food and war goods +15
+  (replacing Nurn Farmlands), no new Rhun trait.
+- The value term gets a heavy strategic term (exposure to the nearest at-war fort, and a gateway
+  role in front of crown and key forts), on the maintainer's word; the weight comes from the ladder
+  simulator, which dropped the gateway term later (it is not in the weights below). The engine
+  geography factor is dropped from TAOM's value term.
+- Rohan has two crown forts (Edoras, Helm's Deep); Mordor's crown is Barad-dur.
+- One relief per siege; allied relief is tested in the simulator before any build.
+
+## Wave 2: built, and simulated for the next build (2026-12-02)
+
+Built with this page, each behind its own config switch:
+
+- **Home defence** (phase 1 above): [army-targeting.md](../features/army-targeting.md).
+- **Siege clock**: [siege-clock.md](../features/siege-clock.md). With the shipped config the median
+  town's food lasts 39.6 days and the median castle's about 20 (`siege_days_clock` in `fort_values.csv`
+  of `settlement_values.py --all`: full store, base garrison, Waterworks, free garrisons); without it the
+  AI assaults near day 6 in every case.
+- **Fort production**: [fort-production.md](../features/fort-production.md).
+
+Simulated, not built: the target ladder (`tools/sim/siege_ai/ladder_sim.py`). It scores the choices
+of an AI army in 20 scenarios: 18 taken from the maintainer's rules and the player report, and two
+added by the review (s, relief awareness; t, the production exponent). The trunk formula passes 4 of
+the 20, home defence passes 8, and the ladder passes 20 with these weights (`CHOSEN`; `ladder_sim.py`
+prints them in its second line):
+
+| Term | Weight |
+|---|---|
+| Attack a winnable town, castle | 4.5, 1.5 (at odds of 1.5 or better) |
+| Retake a lost town, castle | 2.5, 2.25 (at odds of 1.2 or better; a fort of the home realm, always) |
+| Defend a besieged town, castle | 3.5, 2.5 |
+| Crown, key fort | 8.0, 2.5 |
+| Production index | power 0.3 |
+| Exposure to the nearest fort at war | 2.0, falling to 0 at 3 town gaps |
+| A second relief army for one siege | 0.04 |
+| Lowest odds for a relief march | 0.5 |
+| Overall scale on every siege and relief score | 0.25 |
+
+There is no gateway term: the simulator dropped it. Scenario results of `python tools/sim/siege_ai/ladder_sim.py`
+(smallest ladder margin in brackets):
+
+| Scenario | Trunk | Home defence | Ladder |
+|---|---|---|---|
+| a Minas Tirith against a winnable fort | FAIL 13/18 (9 no rival) | PASS 18/18 (9 no rival) | PASS 18/18 (1.64) |
+| b Osgiliath against an interior town | PASS 24/24 | PASS 24/24 | PASS 24/24 (2.21) |
+| c Cair Andros against a better castle | FAIL 5/6 | FAIL 5/6 | PASS 6/6 (1.17) |
+| d crown against key | FAIL 35/54 | FAIL 35/54 | PASS 54/54 (1.40) |
+| e attack against defend a standard town | FAIL 108/180 | FAIL 0/180 | PASS 180/180 (1.34) |
+| f order of the four rungs | FAIL 39/54 (18 no rival) | FAIL 36/54 (18 no rival) | PASS 54/54 (1.26) |
+| o retake a castle against attack a castle | FAIL 3/6 | FAIL 3/6 | PASS 6/6 (1.50) |
+| g besieged castle beyond reach | PASS 4/4 | PASS 4/4 | PASS 4/4 (zero expected) |
+| h two armies, two sieges | FAIL 324/1053 | FAIL 324/1053 | PASS 1053/1053 (1.77) |
+| i Rohan's two crown forts | FAIL 24/27 | FAIL 24/27 | PASS 27/27 (2.33) |
+| j weak garrison against a key fort | FAIL 63/72 | PASS 72/72 | PASS 72/72 (1.27) |
+| k allied relief | FAIL 6/12 (4 no rival) | FAIL 6/12 (4 no rival) | PASS 12/12 (1.25) |
+| p one castle left | FAIL 4/6 | PASS 6/6 | PASS 6/6 (2.10) |
+| q an army of 10x | FAIL 2/4 | FAIL 3/4 | PASS 4/4 (2.29) |
+| r one army alone at a fort | FAIL 4/8 | FAIL 4/8 | PASS 8/8 (zero expected) |
+| l stay at a winnable town | PASS 48/48 | PASS 48/48 | PASS 48/48 (7.41) |
+| m leave for Minas Tirith | FAIL 0/3 | FAIL 1/3 | PASS 3/3 (2.60) |
+| n no turning around in 12 days | PASS 216/216 | PASS 216/216 | PASS 216/216 (zero expected) |
+| s relief awareness | FAIL 4/6 | PASS 6/6 | PASS 6/6 (1.67) |
+| t richer castle first | FAIL 0/9 | FAIL 0/9 | PASS 9/9 (1.23) |
+
+"No rival" counts the cases where the losing option scores 0 although the scenario does not expect
+that, so the comparison there is empty. In scenarios p and g the attack now has the odds of 2.5, which
+the engine's formula (2x) allows; with 1.5 the old columns won or lost by a score of 0.
+
+Changed from the research by the runs: crown 8.0 and key 2.5 (were 3.0 and 1.6), because with crown at 1.0
+scenarios a, d, i, k, m, p and q fail, and with key at 1.0 scenarios j and k (`ladder_sim.py`
+run with `--set crown=1`, `--set key=1`, and the neutral-weight test in `test_ladder_sim.py`); 0.04 for
+the second relief army (was 0.3), because with 0.3 scenario h fails (720 of 1053 cases) and with 1.0
+155 of 1053; and the siege travel term sits in the hourly army order, because the target score also
+drives army cohesion. The other neutral weights: exposure 0 fails b and c, production exponent 0 fails
+t.
+
+**Overall scale.** Without `overall_scale`, an attack on a castle scored 5 times and an attack on a
+town 15 times the score of today against raids and patrols (median over every real fort at war with a
+front score above 0, 3,000 men against a 1,200 defence, 1 gap away). With 0.25 a castle attack is
+1.24 times at 1 gap and 0.89 times at 3 gaps, and a town attack 3.7 times at 1 gap (2.6 at 3 gaps).
+`test_an_attack_on_a_castle_keeps_its_score_against_raids_and_patrols` and the two tests beside it in
+`test_ladder_sim.py` hold these figures.
+
+**Party size.** The party-size score is ported but no scenario uses it. With every candidate of an
+army scaled by it, nothing fails down to 80 percent party fill; scenario e fails from 75 percent (168
+of 180 cases) and passes 150 of 180 at 60 percent, because an attack takes the full exponent and a
+defence half of it. No other scenario fails (a measurement run in a scratch script, not a test).
+
+Village types: production swaps are not applied here. An earlier proposal counted swaps; no tool in
+the tree computes them now (the swap function was removed), so no count is claimed.
+
+## Runtime cost (2026-12-02)
+
+Judged by the acceptance criteria the maintainer asked for on 2026-12-02 (`perf-method.md`
+section 8, being written in another session; the campaign rows offered to it: H1 = per party per
+hour or per scored candidate, H2 = per settlement per day, H3 = per event).
+
+| Mechanic | How often it runs | Tier | What it must meet |
+|---|---|---|---|
+| Phase 1 hourly postfix (defend army) | Each AI party's think: a free lord every 6th hour, an army leader every 3rd, a party that must rethink hourly (`AiPartyThinkBehavior.cs:56-65`); the extra Defender search only for lords who can form an army while a home fort is besieged | H1, gated | Our code allocates nothing, resolves IoC once and exits on field reads. The counter `taom.army-targeting.relief-pass` counts the extra searches; no run has measured it yet |
+| Phase 1 post-score signals | Each scored candidate after a positive vanilla score | H1 | Home-siege result cached per party per hour; relief scan bounded by one realm's armies |
+| Village production bonus | About 250 to 1,050 calls per campaign hour, at most about 25,000 a day: `VillagerCampaignBehavior` checks each village every hour, returns on 85 percent of the checks (`VillagerCampaignBehavior.cs:63,133,147`), and `Village.GetWarehouseCapacity` calls the model once per item (`Village.cs:253`); 804 villages, 2 to 9 items each | H1 | Constant work per call, no allocation, config read once |
+| Strategic term (planned) | Each scored candidate | H1 | Precomputed per fort when a war, a peace or an owner changes (H3); one lookup per call |
+| One relief per siege (planned) | Each Defender candidate | H1 | A per-realm table of which army targets which fort, rebuilt once per hour; one lookup per call |
+| Siege assault rule, starvation re-test | Each besieger camp with its preparations complete, about 3 times an hour | H1, few camps | Constant work per call |
+| Besieger forage | Each party's food change, read every hour | H1 | Three field reads for a party outside a camp |
+| Open sieges | About 2.5 to 4 times as many at once, because a siege lasts longer | H1 | Every row above that counts sieges or camps grows with it; measure the number of open sieges with the tick time |
+| Town ration, store bonus | Each town per day, plus UI refresh | H2 | Bounded by one settlement |
+
+The measured check uses the map profiler (setting `EnableMapProfiler`, off by default;
+`BattleLoadDiagnosticsSettings.cs:80-82`), which writes a `[MapProfile]` line every 5 seconds with
+the campaign tick time. Turning that into ms per campaign hour, plus counters on the H1 paths
+above, is owed before these changes ship.
+
+## Measurement (owed: an unattended campaign of 200 to 250 days, 3 seeds a phase)
+
+| Signal | Healthy | Overshoot |
+|---|---|---|
+| Sieges met by a relief army | 30 to 50 percent | Over 70 percent aborted before the assault |
+| Siege starts per warring kingdom per 30 days | 0.5 to 1.5 (was 1.0 to 2.5, before 42-day starve-out sieges) | Under 0.25 (frozen) |
+| Forts lost within 5 days of their army leaving | Under 10 percent of losses | Over 25 percent |
+| Garrison fill at day 100 | Castles 55 to 75, towns 60 to 80 percent | Over 90 (unbreakable) or under 35 |
+| AI clans under 8,000 gold | Under 15 percent | Over 30 percent |
+| Kingdoms eliminated by day 200 | 0 to 2 minor | A major one before day 150 |
+| Open sieges at once, with the `[MapProfile]` tick time beside it | 2.5 to 4 times the number before the change, and the tick time inside the budget of `perf-method.md` | More than 4 times, or a tick time that grows with them |
+| Siege end day and cause (siege clock, `taom.siege-clock.*` counters), per ended siege | Town median about 42 days among sieges that end by assault after food out; castles 27 to 32; castle never longer than a town | Many ends by cohesion near day 21, or most ends by assault before food out |
+| Market food of a besieged town when its store reaches 0 (median M items) | M near 0; otherwise lower `townFoodStockBonus` by 2 x M | M of 200 or more (adds 8 or more days) |
+
+UNVERIFIED: no tool yet runs an unattended campaign and counts these; `/game-run` runs battles.
+
+## Open
+
+- How the engine picks the winning behaviour (`AiPartyThinkBehavior.cs`): the highest score wins and
+  the first one added wins a tie (`:78-91`); a gather of an army needs a score above 0.2, because its
+  threshold is 0.1 doubled (`:98-99`); a DefendSettlement gather skips the second random roll
+  (`:138`).
+- Siege engine build costs for any siege-tempo change: not read.

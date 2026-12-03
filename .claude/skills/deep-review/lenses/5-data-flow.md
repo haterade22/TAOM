@@ -109,8 +109,9 @@ TRACE THESE DATA FLOWS:
     - The clan row also needs `initial_home_settlement` on a real settlement of the right type (typically a hideout) and `default_party_template` on a real party template.
     - Source: the same Bandit Management review (`docs/reviews/codex-adversarial-bandit-management-2026-05-27.prompt.md`).
 
+13. **Test oracle (MANDATORY for every new or changed test in scope).** Apply the two-edit test of `4-completeness.md` item 9 to each one and report a test that cannot fail: its expected value comes from the code under test, it reads only data the test built (a fixture list where the shipped catalog is the subject), nothing changes between its arrange and its act, or new wiring has no assertion at all (a substitute with no `Received`). Lens 4 does not run at tier 2, and a real commit passed review with two such tests. Then go the other way: for each guard, early return or swapped read the change adds, name the test that fails when that line is deleted or inverted, and report a guard that has none.
+
 OUTPUT FORMAT:
-13. **Test oracle (MANDATORY for every new or changed test in scope).** Apply the two-edit test of `4-completeness.md` item 9 to each one and report a test that cannot fail: its expected value comes from the code under test, it reads only data the test built (a fixture list where the shipped catalog is the subject), nothing changes between its arrange and its act, or new wiring has no assertion at all (a substitute with no `Received`). Lens 4 does not run at tier 2, and a real commit passed review with two such tests.
 
 For each trace:
 - DATA FLOW: [source] → [transform] → [consumer]

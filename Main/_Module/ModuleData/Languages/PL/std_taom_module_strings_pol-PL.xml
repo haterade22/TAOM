@@ -2305,7 +2305,6 @@
 
     <string id="taom_faction_dominion_of_mordor_bonus_10" text="+15% wydajności kowalstwa (Mroczne kowalstwo)" />
 
-    <string id="taom_faction_dominion_of_mordor_bonus_2" text="+20% produkcji zboża w Nurnie (Pola Nurnu)" />
 
     <string id="taom_faction_dominion_of_mordor_bonus_3" text="+25% obrażeń od grabieży (Gniew Saurona)" />
 
@@ -4089,9 +4088,7 @@
 
     <string id="taom_feat_mor_aic_desc" text="Zwoływanie armii kosztuje o 60% mniej wpływów." />
 
-    <string id="taom_feat_mor_gp" text="Pola Nurnu" />
 
-    <string id="taom_feat_mor_gp_desc" text="Produkcja zboża zwiększona o 20%." />
 
     <string id="taom_feat_mor_w" text="Mroczny trybut" />
 
@@ -8800,7 +8797,7 @@
     <string id="taom_mcm_ArmyBorderRescueRadius" text="Border Rescue Radius" />
     <string id="taom_mcm_ArmyBorderRescueRadius_hint" text="How far, in average town gaps, a priority-list target may be and still have its unreachable verdict overturned by the Border Proximity Floor above. Not a general distance penalty: the game already applies one of its own. 3.2 clears the widest real front on the map." />
     <string id="taom_mcm_ArmyDefenderPriority" text="Home Defence Priority" />
-    <string id="taom_mcm_ArmyDefenderPriority_hint" text="Score multiplier on defending one of your own settlements. Raise it if AI kingdoms keep besieging abroad while their own fiefs fall. 1.0 = vanilla." />
+    <string id="taom_mcm_ArmyDefenderPriority_hint" text="Score multiplier on defending one of your own settlements. Raise it if AI kingdoms keep besieging abroad while their own fiefs fall. 1.0 = vanilla. A castle or town under siege counts at least 3.0." />
     <string id="taom_mcm_HoldCapturedForts" text="Good armies hold captured forts" />
     <string id="taom_mcm_HoldCapturedForts_hint" text="When an AI army of a Free realm takes a town or castle by siege, it stays inside for about 22 hours (12 to 30: longer for a Calculating lord, shorter for a Valorous one) instead of the 10 the game gives. It leaves early if the fortress is besieged, its cohesion drops below 40 or it has less than a day of food, but holds are not saved: after loading a save a running hold cannot end early and runs to its end. Mordor's armies hold too; other Evil realms and (by default) Neutral ones keep rolling on. Single-player only. Needs AI Strategic Intelligence on. Default: on." />
     <string id="taom_mcm_group_time_acceleration" text="Time Acceleration" />
@@ -10524,6 +10521,20 @@
     <string id="taom_str_campaign_tutorial_title.TaomCareerAbilityHint" text="Career Ability" />
     <string id="taom_str_campaign_tutorial_description.TaomCareerAbilityHint" text="Your career gives you an ability in battle. Press {TAOM_CAREER_ABILITY_KEY} to use it. It then needs a short while before it is ready again; the career disc on the battle display shows when." />
     <string id="taom_troop_trait_marksman_range" text="Long shot: shoots from up to {PERCENT}% farther away" />
+    <string id="taom_faction_dominion_of_isengard_bonus_10" text="+40% village war goods production: iron and wood (Forges of Isengard)" />
+    <string id="taom_faction_dominion_of_mordor_bonus_11" text="+15% village food and war goods production (Forges and Farmlands)" />
+    <string id="taom_faction_kingdom_of_rohan_bonus_7" text="+15% village horse and pack animal production (Horse Herds of the Mark)" />
+    <string id="taom_faction_stewardship_of_gondor_bonus_7" text="+15% village food production (Granaries of the South)" />
+    <string id="taom_feat_mor_fwp" text="Forges and Farmlands" />
+    <string id="taom_feat_mor_fwp_desc" text="Food and war goods (iron, wood) production increased by 15%." />
+    <string id="taom_feat_gon_fp" text="Granaries of the South" />
+    <string id="taom_feat_gon_fp_desc" text="Food production increased by 15%." />
+    <string id="taom_feat_roh_hp" text="Horse Herds of the Mark" />
+    <string id="taom_feat_roh_hp_desc" text="Horse and pack animal production increased by 15%." />
+    <string id="taom_feat_ise_wp" text="Forges of Isengard" />
+    <string id="taom_feat_ise_wp_desc" text="War goods (iron, wood) production increased by 40%." />
+    <string id="taom_siege_rations" text="Siege rations" />
+    <string id="taom_siege_forage" text="Siege foraging" />
   </strings>
 
 </base>

@@ -147,6 +147,11 @@ class ExtractTests(unittest.TestCase):
 
         self.assertEqual("F1", rb.extract_report("claude-json", raw)["findings"][0]["id"])
 
+    def test_grok_json_takes_the_text_field(self):
+        raw = json.dumps({"text": "Here it is:\n" + self.REPORT, "stopReason": "end_turn", "thought": '{"findings": []}'})
+
+        self.assertEqual("F1", rb.extract_report("grok-json", raw)["findings"][0]["id"])
+
     def test_text_takes_the_last_object_that_has_findings(self):
         raw = 'note {"a": 1} then ' + self.REPORT
 
@@ -169,10 +174,8 @@ class ProviderTableTests(unittest.TestCase):
     def setUp(self):
         self.providers = rb.load_providers()
 
-    def test_gemini_and_claude_are_present_and_complete(self):
-        ids = [p["id"] for p in self.providers]
-        self.assertIn("gemini", ids)
-        self.assertIn("claude", ids)
+    def test_every_reviewer_is_present_and_complete(self):
+        self.assertEqual(["gemini", "claude", "grok", "kimi", "codex"], [p["id"] for p in self.providers])
         for p in self.providers:
             with self.subTest(provider=p["id"]):
                 self.assertIn(p["extract"], rb.EXTRACTORS)
@@ -185,6 +188,13 @@ class ProviderTableTests(unittest.TestCase):
             self.assertNotIn("--mode plan", text)
             self.assertNotIn("skip-permissions", text)
             self.assertNotIn("bypass", text)
+
+    def test_a_client_is_found_by_its_placeholder_and_a_missing_one_gives_none(self):
+        found = {"{agy}": "C:/agy.exe", "{grok}": None}
+
+        self.assertEqual("C:/agy.exe", rb.client_path({"argv": ["{agy}"]}, found))
+        self.assertIsNone(rb.client_path({"argv": ["{grok}"]}, found))
+        self.assertIsNone(rb.client_path({"argv": ["no-such-client-xyz"]}, found))
 
     def test_the_argv_is_filled_without_touching_other_braces(self):
         argv = rb.fill_argv(["x", "-p", "{line}", "--o", "{out}", "--s", "{settings}"], line="L", out="O", settings="S")

@@ -437,7 +437,7 @@ public class CulturalFeatsServiceTests
         var culture = AdapterWith(TaomCulturalFeats.EreborProductionFeat);
         var en = new ExplainedNumber(50f);
 
-        _sut.ApplyVillageProductionFeats(culture, isGrain: false, ref en);
+        _sut.ApplyVillageProductionFeats(culture, VillageProductionItemClass.Other, isGrain: false, ref en);
 
         Assert.AreEqual(
             50f * (1f + TaomCulturalFeats.EreborProductionFeat.EffectBonus),
@@ -451,7 +451,7 @@ public class CulturalFeatsServiceTests
         var culture = AdapterWith(TaomCulturalFeats.GundabadGrainProductionFeat);
         var en = new ExplainedNumber(50f);
 
-        _sut.ApplyVillageProductionFeats(culture, isGrain: false, ref en);
+        _sut.ApplyVillageProductionFeats(culture, VillageProductionItemClass.Other, isGrain: false, ref en);
 
         Assert.AreEqual(50f, en.ResultNumber);
     }
@@ -462,7 +462,7 @@ public class CulturalFeatsServiceTests
         var culture = AdapterWith(TaomCulturalFeats.GundabadGrainProductionFeat);
         var en = new ExplainedNumber(50f);
 
-        _sut.ApplyVillageProductionFeats(culture, isGrain: true, ref en);
+        _sut.ApplyVillageProductionFeats(culture, VillageProductionItemClass.Other, isGrain: true, ref en);
 
         Assert.AreEqual(
             50f * (1f + TaomCulturalFeats.GundabadGrainProductionFeat.EffectBonus),
@@ -474,8 +474,82 @@ public class CulturalFeatsServiceTests
     public void ApplyVillageProductionFeats_NullCulture_DoesNothing()
     {
         var en = new ExplainedNumber(50f);
-        _sut.ApplyVillageProductionFeats(null, isGrain: true, ref en);
+        _sut.ApplyVillageProductionFeats(null, VillageProductionItemClass.Other, isGrain: true, ref en);
         Assert.AreEqual(50f, en.ResultNumber);
+    }
+
+    private float Production(FeatObject feat, VillageProductionItemClass itemClass, bool isGrain = false)
+    {
+        var en = new ExplainedNumber(100f);
+        _sut.ApplyVillageProductionFeats(AdapterWith(feat), itemClass, isGrain, ref en);
+        return en.ResultNumber;
+    }
+
+    [TestMethod]
+    [DataRow(VillageProductionItemClass.Food, true)]
+    [DataRow(VillageProductionItemClass.Horses, false)]
+    [DataRow(VillageProductionItemClass.WarGoods, false)]
+    [DataRow(VillageProductionItemClass.Other, false)]
+    public void ApplyVillageProductionFeats_GondorFood_FoodOnly(VillageProductionItemClass itemClass, bool applies)
+    {
+        var expected = applies ? 100f * (1f + TaomCulturalFeats.GondorFoodProductionFeat.EffectBonus) : 100f;
+        Assert.AreEqual(expected, Production(TaomCulturalFeats.GondorFoodProductionFeat, itemClass), 0.0001f);
+    }
+
+    [TestMethod]
+    [DataRow(VillageProductionItemClass.Food, false)]
+    [DataRow(VillageProductionItemClass.Horses, true)]
+    [DataRow(VillageProductionItemClass.WarGoods, false)]
+    [DataRow(VillageProductionItemClass.Other, false)]
+    public void ApplyVillageProductionFeats_RohanHorses_HorsesOnly(VillageProductionItemClass itemClass, bool applies)
+    {
+        var expected = applies ? 100f * (1f + TaomCulturalFeats.RohanHorseProductionFeat.EffectBonus) : 100f;
+        Assert.AreEqual(expected, Production(TaomCulturalFeats.RohanHorseProductionFeat, itemClass), 0.0001f);
+    }
+
+    [TestMethod]
+    [DataRow(VillageProductionItemClass.Food, false)]
+    [DataRow(VillageProductionItemClass.Horses, false)]
+    [DataRow(VillageProductionItemClass.WarGoods, true)]
+    [DataRow(VillageProductionItemClass.Other, false)]
+    public void ApplyVillageProductionFeats_IsengardWar_WarGoodsOnly(VillageProductionItemClass itemClass, bool applies)
+    {
+        var expected = applies ? 100f * (1f + TaomCulturalFeats.IsengardWarProductionFeat.EffectBonus) : 100f;
+        Assert.AreEqual(expected, Production(TaomCulturalFeats.IsengardWarProductionFeat, itemClass), 0.0001f);
+    }
+
+    [TestMethod]
+    [DataRow(VillageProductionItemClass.Food, true)]
+    [DataRow(VillageProductionItemClass.Horses, false)]
+    [DataRow(VillageProductionItemClass.WarGoods, true)]
+    [DataRow(VillageProductionItemClass.Other, false)]
+    public void ApplyVillageProductionFeats_MordorFoodWar_FoodAndWarNotHorses(VillageProductionItemClass itemClass, bool applies)
+    {
+        var expected = applies ? 100f * (1f + TaomCulturalFeats.MordorFoodWarProductionFeat.EffectBonus) : 100f;
+        Assert.AreEqual(expected, Production(TaomCulturalFeats.MordorFoodWarProductionFeat, itemClass), 0.0001f);
+    }
+
+    [TestMethod]
+    public void ApplyVillageProductionFeats_MordorGrain_GetsFoodFactorOnly()
+    {
+        var culture = AdapterWith(TaomCulturalFeats.MordorFoodWarProductionFeat);
+        var en = new ExplainedNumber(100f);
+
+        _sut.ApplyVillageProductionFeats(culture, VillageProductionItemClass.Food, isGrain: true, ref en);
+
+        Assert.AreEqual(100f * (1f + TaomCulturalFeats.MordorFoodWarProductionFeat.EffectBonus), en.ResultNumber, 0.0001f);
+    }
+
+    [TestMethod]
+    public void ApplyVillageProductionFeats_EreborAndGondorFactors_AddNotMultiply()
+    {
+        var culture = AdapterWith(TaomCulturalFeats.EreborProductionFeat, TaomCulturalFeats.GondorFoodProductionFeat);
+        var en = new ExplainedNumber(100f);
+
+        _sut.ApplyVillageProductionFeats(culture, VillageProductionItemClass.Food, isGrain: false, ref en);
+
+        var expected = 100f * (1f + TaomCulturalFeats.EreborProductionFeat.EffectBonus + TaomCulturalFeats.GondorFoodProductionFeat.EffectBonus);
+        Assert.AreEqual(expected, en.ResultNumber, 0.0001f);
     }
 
     // ── Caravan ────────────────────────────────────────────────────────
@@ -1402,7 +1476,10 @@ public class CulturalFeatsServiceTests
                 ("_gondorMorale", "taom_gondor_morale", 5f),
 
                 ("_mordorArmyInfluenceCost", "taom_mordor_army_influence_cost", -0.6f),
-                ("_mordorGrainProduction", "taom_mordor_grain_production", 0.2f),
+                ("_mordorFoodWarProduction", "taom_mordor_food_war_production", 0.15f),
+                ("_gondorFoodProduction", "taom_gondor_food_production", 0.15f),
+                ("_rohanHorseProduction", "taom_rohan_horse_production", 0.15f),
+                ("_isengardWarProduction", "taom_isengard_war_production", 0.4f),
                 ("_mordorWage", "taom_mordor_wage", 0.2f),
                 ("_mordorPartySize", "taom_mordor_party_size", 0.05f),
                 ("_mordorRaidDamage", "taom_mordor_raid_damage", 0.25f),

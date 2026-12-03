@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using System.Linq;
 using System.Reflection;
+using HarmonyLib;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NSubstitute;
 using TaleWorlds.MountAndBlade;
@@ -9,6 +10,7 @@ using TAOM.Core.Logging;
 using TAOM.Features.CoopInterop;
 using TAOM.Features.CoopInterop.Hooks;
 using TAOM.Features.CoopInterop.Missions;
+using TAOM.Features.SiegeClock.Hooks;
 using TAOM.Tests.Migration;
 
 namespace TAOM.Tests.Features.CoopInterop.Missions;
@@ -25,49 +27,16 @@ namespace TAOM.Tests.Features.CoopInterop.Missions;
 public class CoopMissionBindingTests
 {
     private static string? _skipReason;
-    private static Assembly[] _coop = Array.Empty<Assembly>();
-    private static ResolveEventHandler? _resolver;
+    private static InstalledCoop? _coop;
 
     [ClassInitialize]
-    public static void Init(TestContext _)
-    {
-        if (!GameAssemblies.EnsureLoaded())
-        {
-            _skipReason = "Game assemblies not loaded: " + string.Join("; ", GameAssemblies.Diagnostics);
-            return;
-        }
-
-        var folder = Path.Combine(GameAssemblies.GameDir, "Modules", "Coop", "bin", GameAssemblies.BinFolder);
-        if (!Directory.Exists(folder))
-        {
-            _skipReason = "BannerlordCoop is not installed under " + folder;
-            return;
-        }
-
-        // Coop's own references (Autofac, its sibling assemblies) sit beside it.
-        _resolver = (_, args) =>
-        {
-            var path = Path.Combine(folder, new AssemblyName(args.Name).Name + ".dll");
-            return File.Exists(path) ? Assembly.LoadFrom(path) : null;
-        };
-        AppDomain.CurrentDomain.AssemblyResolve += _resolver;
-
-        _coop = new[] { "Common.dll", "GameInterface.dll", "Missions.dll" }
-            .Select(name => Path.Combine(folder, name))
-            .Where(File.Exists)
-            .Select(Assembly.LoadFrom)
-            .ToArray();
-    }
+    public static void Init(TestContext _) => _coop = InstalledCoop.Load(out _skipReason);
 
     [ClassCleanup]
-    public static void Cleanup()
-    {
-        if (_resolver != null) AppDomain.CurrentDomain.AssemblyResolve -= _resolver;
-        _resolver = null;
-    }
+    public static void Cleanup() => _coop?.Dispose();
 
     private static Type? Find(string fullName) =>
-        _coop.Select(a => a.GetType(fullName, throwOnError: false)).FirstOrDefault(t => t != null);
+        _coop?.Assemblies.Select(a => a.GetType(fullName, throwOnError: false)).FirstOrDefault(t => t != null);
 
     private static Type Require(string fullName)
     {
@@ -179,6 +148,42 @@ public class CoopMissionBindingTests
             target.GetParameters().Select(p => p.ParameterType).ToArray());
 
         Assert.AreEqual(target, CoopUpgradeChargePatch.TargetMethod(), "the patch's own reflection finds the same method");
+    }
+
+    [TestMethod]
+    [TestCategory("BindingVerification")]
+    public void AiSiegeAssaultReadiness_Evaluate_TakesTheSiegeClock()
+    {
+        var readiness = Require("GameInterface.Services.SiegeEvents.AiSiegeAssaultReadiness");
+        var target = CoopSiegeAssaultReadiness_Evaluate_Patch.TargetMethod();
+        Assert.IsNotNull(target, "AiSiegeAssaultReadiness.Evaluate(BesiegerCamp); without it the siege clock is off in co-op");
+        Assert.AreEqual(readiness, target!.DeclaringType);
+
+        var logger = Substitute.For<IModLogger>();
+        var il = PatchProcessor.GetOriginalInstructions(target).ToList();
+        var swapped = AssaultClockTranspiler.SwapCoopClockStart(il, logger);
+
+        logger.DidNotReceive().LogWarning(Arg.Any<string>());
+        var hook = AccessTools.Method(typeof(AssaultClockHook), nameof(AssaultClockHook.ClockStart));
+        Assert.AreEqual(1, swapped.Count(c => c.operand is MethodInfo mi && mi == hook), "Coop's one read of the siege start calls the hook");
+    }
+
+    [TestMethod]
+    [TestCategory("BindingVerification")]
+    public void BesiegerCampAssaultPatch_StillSendsVanillasDecisionThroughTheReadinessClass()
+    {
+        var patch = Require("GameInterface.Services.BesiegerCamps.Patches.BesiegerCampAssaultPatches");
+        var readiness = Require("GameInterface.Services.SiegeEvents.AiSiegeAssaultReadiness");
+        var evaluate = CoopSiegeAssaultReadiness_Evaluate_Patch.TargetMethod();
+
+        var prefix = patch.GetMethod("StartingAssaultIsLogicalPrefix", BindingFlags.NonPublic | BindingFlags.Static);
+        Assert.IsNotNull(prefix);
+        Assert.IsTrue(PatchProcessor.GetOriginalInstructions(prefix).Any(c => c.operand is MethodInfo { Name: "ShouldStartAssault" }),
+            "Coop's prefix asks ShouldStartAssault");
+        var decide = readiness.GetMethod("ShouldStartAssault", new[] { typeof(TaleWorlds.CampaignSystem.Siege.BesiegerCamp) });
+        Assert.IsNotNull(decide, "AiSiegeAssaultReadiness.ShouldStartAssault(BesiegerCamp)");
+        Assert.IsTrue(PatchProcessor.GetOriginalInstructions(decide).Any(c => c.operand is MethodInfo mi && mi == evaluate),
+            "Coop's decision reads the patched overload");
     }
 
     [TestMethod]

@@ -1,0 +1,6 @@
+{
+  "starveClock": true,
+  "townSiegeRation": 0.25,
+  "townFoodStockBonus": 900,
+  "besiegerSiegeForage": 0.55
+}

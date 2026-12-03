@@ -1,3 +1,4 @@
+using TAOM.Core.Validation;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Party;
 using TaleWorlds.CampaignSystem.Settlements;
@@ -15,61 +16,96 @@ namespace TAOM.Features.ArmyTargeting;
 /// </summary>
 public interface ITargetScoreContextFactory
 {
-    /// <summary>
-    /// Builds the context for one candidate. <c>BaseScore</c> is left unset: the caller fills it
-    /// after invoking vanilla with <see cref="TargetScoreContext.EffectiveStrength"/>.
-    /// </summary>
-    TargetScoreContext Create(Settlement targetSettlement, Army.ArmyTypes missionType, MobileParty mobileParty, float ourStrength);
+    /// <summary>The strength to hand to vanilla: a Besieger's carries the faction aggression that lifts vanilla's siege gate.</summary>
+    float StrengthForVanilla(Army.ArmyTypes missionType, MobileParty mobileParty, float ourStrength);
 
-    /// <summary>Drops the campaign reference held for diagnostics. Called on campaign teardown.</summary>
+    /// <summary>Builds the context for one candidate. The siege signals are read only for a score vanilla left above zero.</summary>
+    TargetScoreContext Create(
+        Settlement targetSettlement, Army.ArmyTypes missionType, MobileParty mobileParty, float ourStrength, float baseScore);
+
+    /// <summary>Drops the cached party and the spent log latches. Called at campaign start and at teardown.</summary>
     void Reset();
 }
 
 public class TargetScoreContextFactory : ITargetScoreContextFactory
 {
     private readonly IArmyTargetingService _service;
+    private readonly IArmyTargetingSettingsProvider _settings;
+    private readonly ISiegeSituation _sieges;
 
-    private object _observedCampaign;
+    private MobileParty _cachedHomeSiegeParty;
+    private double _cachedHomeSiegeHours;
+    private bool _cachedHomeSiegeResult;
 
-    public TargetScoreContextFactory(IArmyTargetingService service)
+    public TargetScoreContextFactory(
+        IArmyTargetingService service, IArmyTargetingSettingsProvider settings, ISiegeSituation sieges)
     {
         _service = service;
+        _settings = settings;
+        _sieges = sieges;
     }
 
-    public TargetScoreContext Create(Settlement targetSettlement, Army.ArmyTypes missionType, MobileParty mobileParty, float ourStrength)
+    public float StrengthForVanilla(Army.ArmyTypes missionType, MobileParty mobileParty, float ourStrength) =>
+        _service.GetEffectiveStrength(
+            mobileParty?.MapFaction?.StringId,
+            ArmyMissionMapper.FromArmyType(missionType) == ArmyTargetingMission.Besieger,
+            ourStrength);
+
+    public TargetScoreContext Create(
+        Settlement targetSettlement, Army.ArmyTypes missionType, MobileParty mobileParty, float ourStrength, float baseScore)
     {
-        ResetDiagnosticsOnNewCampaign();
-
-        var mission = ArmyMissionMapper.FromArmyType(missionType);
-        string factionId = mobileParty?.MapFaction?.StringId;
-
-        return new TargetScoreContext
+        var context = new TargetScoreContext
         {
-            Mission = mission,
-            FactionId = factionId,
+            BaseScore = baseScore,
+            Mission = ArmyMissionMapper.FromArmyType(missionType),
+            FactionId = mobileParty?.MapFaction?.StringId,
             TargetFactionId = targetSettlement?.MapFaction?.StringId,
             TargetSettlementId = targetSettlement?.StringId,
             CommittedTargetId = (mobileParty?.Army?.AiBehaviorObject as Settlement)?.StringId,
-            EffectiveStrength = _service.GetEffectiveStrength(
-                factionId, mission == ArmyTargetingMission.Besieger, ourStrength),
         };
+
+        if (_settings.EnableArmyStrategicIntelligence && targetSettlement != null && mobileParty != null
+            && FiniteFloatValidator.IsFinite(baseScore) && baseScore > 0f)
+            AddSiegeSignals(context, targetSettlement, mobileParty, ourStrength);
+
+        return context;
     }
 
-    /// <summary>
-    /// The service is a process-lifetime singleton, so its one-shot log latches would be spent on
-    /// the first campaign of a session and stay silent for every campaign after it. The reference
-    /// held here is cleared by <c>ArmyTargetingLifecycleBehavior</c> on campaign teardown so a
-    /// finalized campaign is not kept alive by this field.
-    /// </summary>
-    private void ResetDiagnosticsOnNewCampaign()
+    private void AddSiegeSignals(TargetScoreContext context, Settlement target, MobileParty party, float ourStrength)
     {
-        var campaign = Campaign.Current;
-        if (ReferenceEquals(campaign, _observedCampaign)) return;
-
-        _observedCampaign = campaign;
-        if (campaign != null) _service.ResetDiagnostics();
+        if (context.Mission == ArmyTargetingMission.Defender)
+        {
+            context.IsTargetBesiegedFortification = _sieges.IsUnderHostileSiege(target, party.MapFaction);
+        }
+        else if (context.Mission == ArmyTargetingMission.Besieger && !IsAssaulting(party, target))
+        {
+            context.HasReachableHomeSiege = HasReachableHomeSiege(party);
+            context.NearestReliefThreatInTownGaps = _sieges.NearestReliefThreatInTownGaps(target, party, ourStrength);
+        }
     }
 
-    /// <summary>Drops the campaign reference at teardown. Called from SubModule.OnGameEnd.</summary>
-    public void Reset() => _observedCampaign = null;
+    private static bool IsAssaulting(MobileParty party, Settlement target)
+    {
+        var battle = party.MapEvent;
+        return battle?.Component != null && battle.IsSiegeAssault && battle.MapEventSettlement == target;
+    }
+
+    private bool HasReachableHomeSiege(MobileParty mobileParty)
+    {
+        double hours = CampaignTime.Now.ToHours;
+        if (!ReferenceEquals(mobileParty, _cachedHomeSiegeParty) || hours != _cachedHomeSiegeHours)
+        {
+            _cachedHomeSiegeResult = _sieges.HasReachableHomeSiege(mobileParty);
+            _cachedHomeSiegeParty = mobileParty;
+            _cachedHomeSiegeHours = hours;
+        }
+
+        return _cachedHomeSiegeResult;
+    }
+
+    public void Reset()
+    {
+        _cachedHomeSiegeParty = null;
+        _service.ResetDiagnostics();
+    }
 }

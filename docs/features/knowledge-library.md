@@ -136,7 +136,8 @@ index again when an entry file, the techniques folder or the tool is newer than 
 another session changed is served. It reads the store of the checkout the session started in, so an entry on an
 unmerged branch is not served. It never blocks. When it cannot build its index it says "unchecked, not absent"
 once. When entries could not be read it says how many, once per reader. After a session start, a resume or a
-compaction the session is told each entry again. Entries come in the order of the ladder, from sentence to code,
+compaction the session is told each entry again; a compaction inside a subagent does this for that subagent only.
+Entries come in the order of the ladder, from sentence to code,
 and then by id; the order does not know which entry fits the file best.
 
 Measured on the build machine on 2026-11-26 with the store of 21 entries, by a script that piped one payload into
@@ -149,8 +150,9 @@ later under the same load, timed only calls with no match, in three rounds of te
 31-line copy of the index against 143 to 151 ms with all 67 lines, and 36 to 60 ms for an empty `bash` start. The
 load changed from minute to minute, which is why these calls were faster than the ones at 13:36. Building the
 index for a store of 300 entries took 168 to 171 ms once warm. Inside
-the hook the build is bounded at 3 s, 4 s with the kill grace. The registration below is 10 s, because the search
-for a Python that works can take up to 4 s before the build starts.
+the hook the build is bounded at 3 s, 4 s with the kill grace. The search for a
+Python that works can take up to 4 s before the build starts. The registration below is 30 s, the least that
+`tools/test_hooks.sh` 2a allows.
 
 ### Switching the hook on
 
@@ -162,7 +164,7 @@ once in the `PostToolUse` group whose matcher is `Read|Edit|Write`, and once in 
 {
   "type": "command",
   "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/point-knowledge.sh",
-  "timeout": 10
+  "timeout": 30
 }
 ```
 
