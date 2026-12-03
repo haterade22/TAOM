@@ -86,6 +86,9 @@ public sealed class TroopRoleRuntime
     /// </summary>
     public RoleEffectStore<Agent> Effects { get; } = new RoleEffectStore<Agent>();
 
+    /// <summary>The chariot wheel sweep registry, cooldowns and blow queue (#1719). Allocated once per process; <see cref="Clear"/> empties it and lets every agent go.</summary>
+    public WheelsStore<Agent> Wheels { get; } = new WheelsStore<Agent>();
+
     /// <summary>The mission's check counts; the hooks add to it from any thread, and <see cref="Clear"/> resets it.</summary>
     public TroopRoleTelemetry Telemetry { get; }
 
@@ -148,6 +151,15 @@ public sealed class TroopRoleRuntime
     /// <summary>The roll of a stun (#1690), from 0 to 1. The engine's random source, as the sibling rolls of these hooks take it. A test sets its own.</summary>
     internal Func<float> RollOf { get; set; } = () => MBRandom.RandomFloat;
 
+    /// <summary>
+    /// What a live ability on the man and his leader's career multiply his knockdown resistance by (#1719), for a TAOM rule with a chance of its own that asks no stat model, as
+    /// the shield bash reads them. Null for a man who shrugs every blow off. One until <see cref="TroopRolesModule"/> sets it. Main thread.
+    /// </summary>
+    internal Func<Agent, float?> PersonalKnockDownFactorOf { get; set; } = _ => 1f;
+
+    /// <summary>True for a monster that troll skills never floor (#1719). False until <see cref="TroopRolesModule"/> wires <c>TrollSkillService.IsKnockdownImmune</c>.</summary>
+    internal Func<string?, bool> IsKnockdownImmuneMonster { get; set; } = _ => false;
+
     /// <summary>True when the mount agent stands on a war machine's item (<see cref="TroopRoleResolver.IsWarMachineMount"/>).</summary>
     internal bool IsWarMachineMount(Agent? mount) => Resolver.IsWarMachineMount(MountItemOf(mount));
 
@@ -172,6 +184,8 @@ public sealed class TroopRoleRuntime
     public void Warm(Agent agent)
     {
         var own = ProfileOf(agent.Character).Traits;
+        if (own.Wheels != null)
+            Wheels.Register(agent, own.Wheels);
         if (!(CareerShareOf(agent) is { } share))
             return;
         if (!_sums.TryGetValue((own, share), out var sum))
@@ -259,6 +273,7 @@ public sealed class TroopRoleRuntime
         Boosts.Clear();
         Poison.Clear();
         Effects.Clear();
+        Wheels.Clear();
         _banes?.ForgetItems();
         Telemetry.Reset();
     }

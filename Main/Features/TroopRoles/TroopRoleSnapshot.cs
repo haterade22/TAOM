@@ -292,6 +292,24 @@ public sealed class TroopRoleSnapshot
     /// <summary>Hits of the men a career led that the inbox took and the career's share adds to: a blow, a missile, or both, by the theme.</summary>
     public long CareerHits { get; set; }
 
+    /// <summary>Distinct war machine carts seen alive on a war machine mount during the battle (#1719).</summary>
+    public long WheelCarts { get; set; }
+
+    /// <summary>Drivers who spawned with every place of the wheel store taken (#1719).</summary>
+    public long WheelsRefused { get; set; }
+
+    /// <summary>Wheel knockdown rolls drawn against eligible enemies on foot beside a moving cart (#1719).</summary>
+    public long WheelRolls { get; set; }
+
+    /// <summary>Wheel knockdown blows delivered (#1719).</summary>
+    public long WheelFloored { get; set; }
+
+    /// <summary>Wheel sweeps resisted by roll, immunity or refused before delivery (#1719).</summary>
+    public long WheelResisted { get; set; }
+
+    /// <summary>The wheel knockdown runner threw and stopped for the mission (#1719).</summary>
+    public bool WheelsStoodDown { get; set; }
+
     /// <summary>Blows a set spear raised the damage of (#1652 slice 10).</summary>
     public long SetBlows { get; set; }
 

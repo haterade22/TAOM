@@ -39,6 +39,7 @@ public sealed class TeamBattleTicker
     private readonly SwayRunner _sway;
     private readonly PoisonRunner _poison;
     private readonly RoleEffectRunner _effects;
+    private readonly WheelsRunner _wheels;
 
     public TeamBattleTicker(TroopRoleRuntime runtime)
     {
@@ -46,6 +47,7 @@ public sealed class TeamBattleTicker
         _sway = new SwayRunner(runtime);
         _poison = new PoisonRunner(runtime);
         _effects = new RoleEffectRunner(runtime);
+        _wheels = new WheelsRunner(runtime);
     }
 
     /// <summary>
@@ -65,6 +67,7 @@ public sealed class TeamBattleTicker
     public void Tick(Mission mission, float now)
     {
         _sway.Tick(mission, now);
+        _wheels.Tick(mission, now);
         if (now < _next || _disabled)
             return;
         _next = now + IntervalSeconds;

@@ -210,11 +210,38 @@ public class ShippedRoleEffectsTests
     }
 
     [TestMethod]
+    public void CharioteersAndMachinery_CarryWheels_AndOnlyChanceScalesWithTheTier()
+    {
+        var shipped = Shipped();
+        var config = Provider().GetConfig();
+        foreach (var function in new[] { TroopRoleFunction.Machinery, TroopRoleFunction.Charioteer })
+        {
+            var row = config.Functions[function].Wheels!;
+            Assert.AreEqual((0.4f, 5f, 0.7f, 1.6f, 0.9f, 3f, 3f), (row.Chance, row.MinSpeed, row.Near, row.Far, row.Length, row.Damage, row.CooldownSeconds), function.ToString());
+        }
+
+        var plain = shipped.Resolve("ironpass_ram_chariot", NoCulture, HumanRaceId).Traits.Wheels!;
+        Assert.AreEqual((0.4f, 5f, 0.7f, 1.6f, 0.9f, 3f, 3f), (plain.Chance, plain.MinSpeed, plain.Near, plain.Far, plain.Length, plain.Damage, plain.CooldownSeconds));
+
+        var erebor = shipped.Resolve("ironpass_ram_chariot", "erebor", HumanRaceId).Traits.Wheels!;
+        Assert.AreEqual(0.52f, erebor.Chance, Delta, "Erebor names charioteer rare: times 1.3");
+        Assert.AreEqual((5f, 0.7f, 1.6f, 0.9f, 3f, 3f), (erebor.MinSpeed, erebor.Near, erebor.Far, erebor.Length, erebor.Damage, erebor.CooldownSeconds));
+
+        var rhun = shipped.Resolve("wainrider_raider_chariot", "khuzait", HumanRaceId).Traits.Wheels!;
+        Assert.AreEqual(0.6f, rhun.Chance, Delta, "Rhun names charioteer legendary: times 1.5");
+        Assert.AreEqual((5f, 0.7f, 1.6f, 0.9f, 3f, 3f), (rhun.MinSpeed, rhun.Near, rhun.Far, rhun.Length, rhun.Damage, rhun.CooldownSeconds));
+
+        var unique = shipped.Resolve("wainrider_warlord_chariot", "khuzait", HumanRaceId).Traits.Wheels!;
+        Assert.AreEqual(0.7f, unique.Chance, Delta, "Unique charioteer: times 1.75, below the 0.75 cap");
+        Assert.AreEqual((5f, 0.7f, 1.6f, 0.9f, 3f, 3f), (unique.MinSpeed, unique.Near, unique.Far, unique.Length, unique.Damage, unique.CooldownSeconds));
+    }
+
+    [TestMethod]
     public void EveryShippedTroop_HasTheEffectsOfItsFunction_AndOnlyThose()
     {
         var shipped = Shipped();
         Assert.IsTrue(shipped.HasAnyEffect);
-        int berserkers = 0, shock = 0, archers = 0, spears = 0, crossbowmen = 0, marksmen = 0, ironpass = 0, harriers = 0;
+        int berserkers = 0, shock = 0, archers = 0, spears = 0, crossbowmen = 0, marksmen = 0, ironpass = 0, harriers = 0, charioteers = 0;
 
         foreach (var troopId in Provider().GetConfig().Troops.Keys.ToArray())
         {
@@ -236,6 +263,8 @@ public class ShippedRoleEffectsTests
             Assert.AreEqual(spear || harrier, profile.Traits.Slow != null, troopId + " slow");
             Assert.AreEqual(profile.Function == TroopRoleFunction.Shock || crossbow || arbalest, profile.Traits.Sunder != null, troopId + " sunder");
             Assert.AreEqual(profile.Function == TroopRoleFunction.Shock, profile.Traits.Stun != null, troopId + " stun");
+            charioteers += profile.Function == TroopRoleFunction.Charioteer ? 1 : 0;
+            Assert.AreEqual(profile.Function == TroopRoleFunction.Charioteer, profile.Traits.Wheels != null, troopId + " wheels");
             // A warg archer is a beast rider by his mount, and carries an archer's two rows himself.
             var shoots = Archers.Contains(profile.Function) || (profile.Function == TroopRoleFunction.BeastRider && profile.Traits.Marksman != null);
             archers += shoots ? 1 : 0;
@@ -253,6 +282,6 @@ public class ShippedRoleEffectsTests
                 Assert.IsNull(demoralize, troopId + " demoralizes by his race alone");
         }
 
-        Assert.IsTrue(berserkers > 0 && shock > 0 && archers > 0 && spears > 0 && crossbowmen > 0 && marksmen > 0 && ironpass == 3 && harriers > 0, "the data has troops of the roles");
+        Assert.IsTrue(berserkers > 0 && shock > 0 && archers > 0 && spears > 0 && crossbowmen > 0 && marksmen > 0 && ironpass == 3 && harriers > 0 && charioteers == 9, "the data has troops of the roles");
     }
 }

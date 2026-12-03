@@ -539,6 +539,9 @@ public class TroopRoleDescriber
         if (traits.Slow != null)
             marks.Add(new KeyValuePair<EffectMark, TextObject>(EffectMark.Slow, new TextObject("{=taom_troop_trait_slow}Slows mounts: each hit that wounds a rider or his mount takes {STEP}% of the mount's speed for {SECONDS} s, up to {CAP}% in all. It shows when riders pass through or ride away")
                 .SetTextVariable("STEP", Decimal(traits.Slow.Step)).SetTextVariable("CAP", Decimal(traits.Slow.Cap)).SetTextVariable("SECONDS", Whole(traits.Slow.Seconds))));
+        if (traits.Wheels != null && Whole(traits.Wheels.Chance * 100f) > 0)
+            marks.Add(new KeyValuePair<EffectMark, TextObject>(EffectMark.Knockdown, new TextObject("{=taom_troop_trait_wheels}Knockdown: wheels at speed have a {CHANCE}% chance to floor a man beside the cart")
+                .SetTextVariable("CHANCE", Whole(traits.Wheels.Chance * 100f))));
     }
 
     private static string Decimal(float value) => Math.Min(MaxShown, value).ToString("0.##", CultureInfo.InvariantCulture);

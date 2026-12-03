@@ -65,6 +65,12 @@ internal static class TroopRoleMissionEnd
         snapshot.SlowVictims = runtime.Effects.SlowVictims;
         snapshot.SlowRefreshes = runtime.Effects.SlowRefreshes;
         snapshot.SlowMax = runtime.Effects.MaxSlow;
+        snapshot.WheelCarts = runtime.Wheels.CartsSeen;
+        snapshot.WheelsRefused = runtime.Wheels.Refused;
+        snapshot.WheelRolls = runtime.Wheels.Rolls;
+        snapshot.WheelFloored = runtime.Wheels.Floored;
+        snapshot.WheelResisted = runtime.Wheels.Resisted;
+        snapshot.WheelsStoodDown = runtime.Wheels.StoodDown;
         snapshot.Commanders = runtime.CommanderCount();
         snapshot.BoardTicks = runtime.Board.Ticks;
         snapshot.BoardTeams = runtime.Board.TeamsSeen;

@@ -14,4 +14,5 @@ public enum EffectMark
     Slow,
     Suppress,
     Demoralize,
+    Knockdown,
 }

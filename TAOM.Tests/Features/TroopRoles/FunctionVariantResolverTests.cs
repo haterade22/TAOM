@@ -92,13 +92,15 @@ public class FunctionVariantResolverTests
     public void HasAnyEffect_IsTrueForEachEffectAlone_AndFalseWithNone()
     {
         Assert.IsFalse(Resolver(Config("elite")).HasAnyEffect);
-        Assert.AreEqual(7, EffectRows.Count, "bleed, puncture, sunder, stun, suppress, demoralize and slow");
+        Assert.AreEqual(8, EffectRows.Count, "bleed, puncture, sunder, stun, suppress, demoralize, slow and wheels");
 
         foreach (var effect in EffectRows)
         {
             var config = Config("elite");
             var set = new TraitSet();
-            effect.SetValue(set, effect.PropertyType == typeof(StunRow) ? new StunRow { Chance = 0.1f } : (object)new StackRow { Step = 5, Cap = 20, Seconds = 4 });
+            effect.SetValue(set, effect.PropertyType == typeof(StunRow)
+                ? new StunRow { Chance = 0.1f }
+                : effect.PropertyType == typeof(WheelsRow) ? new WheelsRow { Chance = 0.4f } : (object)new StackRow { Step = 5, Cap = 20, Seconds = 4 });
             config.Functions[TroopRoleFunction.Spear] = set;
 
             Assert.IsTrue(Resolver(config).HasAnyEffect, effect.Name);

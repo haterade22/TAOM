@@ -29,6 +29,7 @@ loses one without code.
 | Puncture (`puncture`) | `spear` and `pike` (191 troops; the 13 shieldbearers of the `spear` variant leave none, their mark is the shield), `crossbowman` (35 troops), `longbowman` (the Marksman), and `ironpass_arbalest`, `ironpass_veteran_arbalest` and `ironpass_sharpshooter` by overrides | a piercing melee hit that takes health, or a missile that wounds the man himself (not stopped by a shield, not on his mount) | 0.5 health a second more; pike 0.75; Marksman 0.25 | 1 a second; pike 1.5; Marksman 0.5 | 6 |
 | Dented armour (`sunder`) | `shock` (151 troops), `crossbowman`, and the three Ironpass arbalests by overrides | a hit that takes health: a blade's, or a missile's that wounds the man himself | 5 percent of the armour more; crossbow 4 | 25 percent; crossbow 12 | 8 |
 | Stun | `shock`, with a mace or a two-handed mace (18 troops carry one) | a melee hit on a man on foot | 5 percent chance of a knockdown | n/a | n/a |
+| Knockdown (`wheels`) | `charioteer` and `machinery` | the wheels pass an enemy on foot at 5 m a second or faster ([below](#knockdown-by-the-wheels-1719)) | 40 percent chance of a fall and 3 blunt damage | 75 percent | n/a |
 | Suppressing fire (`suppress`) | `bowman`, `longbowman`, `crossbowman`, `horse_archer`, `hybrid_archer` (301 troops), and the four warg archers of Gundabad by overrides | a missile that wounds a man, or that his shield stops (shut out on a foot soldier in a Shield Wall with a shield, #1719) | 1.5 morale a second more | 4.5 a second | 6 |
 | Slow (`slow`) | `spear` and `pike` | a melee hit or a missile that wounds a rider or his mount | 30 percent of the mount's speed more | 45 percent | 5 |
 | Slow, harried | `skirmisher` and `mounted_skirmisher` | as above | 30 percent | 30 percent | 4 |
@@ -160,7 +161,7 @@ The player suffers the effects as his enemies do (the maintainer's word of 2026-
   the men of his party, as it lessens the blows on them. Neither takes his last health point, and no bleed is a blow: it does not interrupt him.
 - **Dents** lower his armour for every attacker, at full strength.
 - **His mount is slowed** as any other. The engine makes the mount slower; the player keeps the reins.
-- **A stun** may floor him, as before.
+- **A stun** may floor him, as before, and so may the wheels of an enemy's chariot when he is on foot (#1719).
 - **His morale is safe.** He has no morale that acts, so the two drains of the role effects (`suppress`, `demoralize`) do nothing to him, also while the AI drives him (`MoraleOf` answers less than zero).
 
 Who he is: `Agent.IsMainAgent` on this peer (`EffectVictims.CanAffect`). Another co-op player's man is a puppet here and takes nothing here. A man whom the player takes
@@ -213,6 +214,46 @@ never below 1 health:
 `crossbowman` (4 percent up to 12 for 8 s), a javelin or an axe that a `shock` troop throws (13 troops carry one), and the small dent
 that a career gives the player and his men. One rule and one text for both, so the career page's line is true for a bow as well. A
 shield, a mount, a siege engine and a blow TAOM writes itself leave nothing. `taom.troop-roles.sunder` counts them in `bolts=`.
+
+## Knockdown by the wheels (#1719)
+
+Maintainer, 2026-12-03: "New effect knockdown. Chariots should have the effect to knockdown on a higher rate. Higher chance to knock down when a person is
+charged by chariot." The animals of a chariot floor every man they hurt already, so there was no rate left to raise there. They strike only at speed: the engine raises a charge when the
+mount runs above 1.36 times its monster's `relative_speed_limit_for_charge` (4.3 for the chariot, so 5.85 m a second) and closes at more than 4.3 (native `0x67D5F0`, v1.5.7). A lower
+limit in `lotr_monster_chariot.xml` would let the animals strike from a slower pace; it is also the speed reference of `ChargeKnockdownService`, and it stays as it is. The men beside the cart felt nothing, because the engine's charge body ends 0.8 m from the middle and the
+wheels stand outside it. So the new effect is the wheels.
+
+**The rule** (`wheels` on `charioteer` and `machinery`). While the cart drives forward at 5 m a second or faster, each enemy on foot in a strip beside it gets one roll:
+40 percent, more with the culture's tier (Erebor 52, Rhûn 60, a unique troop 70, never over 75). A won roll is a blunt blow of 3 and a fall, away from the wheel. The driver owns the blow.
+
+| Field | Shipped | What it is |
+|---|---|---|
+| `chance` | 0.4 | The roll. The only field that a culture or a tier scales |
+| `minSpeed` | 5 | Metres a second along the cart's own heading |
+| `near`, `far` | 0.7, 1.6 | The strip on each side, from the middle of the axle |
+| `length` | 0.9 | How far the strip reaches before and behind the axle |
+| `damage` | 3 | The blunt blow, at least 1 (the engine drops a blow of 0 and its fall with it). It never takes the last point of health, so a man with less than 2 is left alone |
+| `cooldownSeconds` | 3 | One roll for each man and cart in this time, won or lost. Two carts may roll the same man |
+
+**Where the numbers come from.** On the chariot rig (`horse_skeleton_chariot`, horses and rams) the engine's position of the mount is the middle of the axle: both wheel bones stand at
+0 along the heading in the gallop, the dash, the walk and the idle clip, and the animals reach from 1.4 to 3.9 m before it. The wheels of the Rhûn cart stand 0.70 to 1.28 m beside the middle
+and 0.55 m before and behind the axle, those of the dwarven cart 0.70 to 1.17 and 0.54 (bounds of the installed meshes, 2026-12-03). A man is about 0.35 m thick, so the strip ends at 1.6 m and reaches 0.9 m along.
+
+**The way, not the gait.** The speed is the way the cart made since its last look, divided by the time. `Agent.Velocity` is what the team wants to run, so a cart that is stuck
+in a crowd with its horses at a gallop would go on and floor the same men every 3 seconds. A first look only stores the place, and a way of more than 30 m a second is none (the deployment or a script set the cart down there). The speed is measured on the ground plan, so a slope counts a little less. Between two looks the strip also covers the way
+that the wheels made, so a fast cart misses nobody.
+
+**What lessens the roll:** the weight and shield resistances to knockdown (`resist.knockdownPercent`, taken off in percent), the race (`knockdownResistanceMultiplier`: a dwarf's chance is divided by 2.5), a live ability on him and his leader's career (`TroopRoleRuntime.PersonalKnockDownFactorOf`, the two shares that the shield bash reads), and half of it
+for a man who stands in a Shield Wall with his shield, or whose role sets a spear (`setSpear`). A rider, a mount, a monster that no troll skill floors, a man who shrugs every blow off (an ability or a hero's career) and a man who lies on the ground are never rolled.
+A man whom the cart's own animals just struck is not rolled by its wheels in the next 3 seconds.
+
+**The player** on foot is floored as any other. The 3 damage follows his damage setting.
+
+**The mechanism.** `WheelsStore` holds the living drivers (64 at most; the check line counts the others as `refused=`), each with a ring of the 64 men it rolled last. Each cart looks five times a second: two carts a frame, or the share that keeps every cart at that rate when there are more carts or fewer frames. It looks over the men of
+the enemy teams with a box test first, and never through the engine's shared search for near agents. At most four blows are given in a frame; the rest wait for the next one, and the blow reads the man's health again, so two carts at one man never take his last point.
+Only the peer that owns the man pays (`EffectVictims.CanAffect`). With no living charioteer on the field a frame costs one flag test. A throw stops the wheels for the mission, with one `[ERROR]` line.
+
+**Undo.** Delete the `wheels` member of the two function rows. Enable Role Effects off does the same for one player.
 
 ## The slow (slice 3)
 
@@ -544,6 +585,7 @@ The acceptance rule is [perf-method.md](../ai-includes/perf-method.md) section 8
 | Stun | each blow of a stunning role with its weapon | one roll; one stat model call when the roll wins (1 in 15 to 1 in 20, by culture) | n/a |
 | Stat pass of a mount | each stat update the engine does | one more flag test until the mission's first slow, then a few array reads | n/a |
 | Frame with slowed mounts | each frame | one pass over them (an array read and a compare each) until two of them needed an update; a stat update of a mount is 2.0 microseconds, 2.5 at the 95th percentile (the slow probe) | 2 updates, about 5 microseconds a frame |
+| Frame with a cart on the field | each frame | two carts look, or the share that keeps 5 looks a second for each: each look reads the position of every man on foot of the enemy teams through the engine's pointer (no native call, six compares a man), and asks the engine only about the men inside the box; UNMEASURED, about 5 to 10 microseconds a cart with 1,000 enemies (ESTIMATE) | 2 carts, 4 blows |
 | Frame, nobody hit and nobody who pays | each frame | one clock write, a few reads | n/a |
 | Frame with work | each frame | the inbox, and one pass each over the men who bleed and the men who are shaken; for each man at most once a second one health write, or one morale read, one loss (model, career, race, role) and one morale write | 2,048 agent indices |
 
@@ -603,6 +645,7 @@ All under `Main/Features/TroopRoles/` unless a path is given.
 | `Domain/PaidStacks.cs` | The bleed and the morale drain: who pays, when and how much |
 | `Domain/SlowStacks.cs` | The slowed mounts and the stat updates they need |
 | `Domain/RoleEffectStore.cs` | The inbox, the dents, the counts; `IRoleEffectWorld` is its view of the engine |
+| `WheelsKnockdownService.cs`, `Domain/WheelsStore.cs`, `Hooks/WheelsRunner.cs` | The wheels of a chariot: the rules, the schedule with its cooldowns, the engine side |
 | `Hooks/RoleEffectRunner.cs` | The engine side: the victim gate, the health setter, the morale, the stand-down |
 | `Main/Features/DreadAura/Hooks/MoraleShock.cs` | `LossOf`: what a fear costs this man, shared with the signature strikes, the hero abilities and the troll's roar |
 | `Hooks/TroopRoleHooks.Effects.cs` | `NoteMeleeHit`, `NoteMissileHit`, `SunderArmor`, `SlowMount`, `Knockdown`, `StunKnockdown` |
@@ -638,6 +681,7 @@ All in `TAOM.Tests/Features/TroopRoles/`. Run them with the filter `FullyQualifi
 - `EffectStackTableTests`: the stacking rule, the end time, a reused index, a reader against a writer.
 - `RoleEffectStoreTests`: the inbox, the payments, the floors of one health and ten morale, stand-down, clear, allocation.
 - `RoleEffectSlowTests`: the slowed mounts: start, cap, end, two updates a frame, a dead mount, a reused index, who is never slowed.
+- `WheelsKnockdownTests`: the strip, the way, the chances, the schedule, the cooldown, the data, the check line.
 - `EffectTraitTests`: the JSON rows, the ranges, the merge, the build.
 - `RoleEffectHooksTests`: which hits post, a hit on a rider and on his mount, the armour read, the mount's speed, every gate of the stun.
 - `RoleEffectChecksTests`: the seven check lines, the counts, the service's rules.
@@ -658,13 +702,14 @@ All in `TAOM.Tests/Features/TroopRoles/`. Run them with the filter `FullyQualifi
 the default). No new campaign is needed.
 
 1. Custom Battle: berserkers, mace-armed shock infantry and archers against an armoured infantry line with
-   shields. At the battle's end the TAOM log holds seven lines, judged by
+   shields. At the battle's end the TAOM log holds eight lines, judged by
    `python tools/ingame_verdict.py --issue 1690`:
 
    | Line | Pass | Skip |
    |---|---|---|
    | `taom.troop-roles.effects` | `hits= dropped= slowest_ms= total_ms=` | `reason=effects-off`, `reason=no-hits` |
    | `taom.troop-roles.bleed` | `victims= ticks= health= strongest= punctures= bolts=` | `reason=none`, `reason=none-paid victims=` |
+   | `taom.troop-roles.wheels` | `carts= rolls= floored= resisted=` (and `refused=` with more than 64 carts) | `reason=effects-off`, `reason=no-carts`, `reason=no-rolls`, `reason=none-floored` |
    | `taom.troop-roles.sunder` | `victims= blows= strongest= bolts=` | `reason=none`, `reason=none-used victims=` |
    | `taom.troop-roles.stun` | `rolls= won= stuns=` | `reason=no-rolls`, `reason=none-stunned rolls= won= stuns=` |
    | `taom.troop-roles.morale` | `victims= ticks= morale= strongest= missiles= shields= walled=` | `reason=none`, `reason=none-paid victims= walled=`, `reason=walled walled=` |
@@ -679,13 +724,16 @@ the default). No new campaign is needed.
    men also reach `bleed`, `sunder` and `morale`, so a pass there no longer speaks for Berserkers, spearmen, pikemen, shock troops or orcs
    alone (their manifest checks say "in a Custom Battle").
 2. The same battle with `Enable Role Effects` off: `effects` skips with `reason=effects-off`, and the
-   other six skip.
+   other seven skip.
 3. On the encyclopedia page of `isengard_orc_berserker`, hover the Role line: the bleed line shows 1.5, 6
    and 7.5. On that of `gundabad_sword_warrior`, who carries a mace, it shows the dents and the stun; on that
    of `dg_uruk_warrior`, who has only a sword, the dents and no stun. The page of `urukhai_pikeman` shows the
    puncture line with 1.13, 6 and 2.25 (Isengard names the pike legendary: 1.5 times 0.75 and 1.5). The page of `dale_longbowman`
    shows 0.38, 6 and 0.75, and that of `urukhai_crossbowman` the puncture and the dents. An
    orc's page shows the line that begins "Demoralises", and an archer's the line that begins "Suppressing fire". A person must look.
+   A chariot: Custom Battle, `wainrider_war_chariot` against infantry on foot, the cavalry on Charge. `wheels` passes with `carts=`, `rolls=` and `floored=` above 0
+   (`python tools/ingame_verdict.py --issue 1719`). Men beside the wheels fall away from the cart, and a man alone in its way is struck by the animals as before. The page of
+   `ironpass_ram_chariot` shows 52 percent, `wainrider_raider_chariot` 60 and `wainrider_warlord_chariot` 70. A person must look.
 4. Archers against an infantry line with shields, no orcs on either side, with the option on and off: compare how
    many men of the line rout. Keep `Enable Culture Doctrine` off (its default): with it on, dwarves, elves and
    Isengard never rout. The issue's `morale` check passes only with `missiles=` and `shields=` above 0. A second
@@ -745,6 +793,8 @@ the default). No new campaign is needed.
 
 ## Changelog
 
+- 2026-12-03 (#1719), on the maintainer's words: the wheels of a chariot knock men down (`wheels` on `charioteer` and `machinery`), with the mark Knockdown and the check
+  line `taom.troop-roles.wheels`. Not played yet.
 - 2026-12-03 (#1719), on the maintainer's words: the pike's puncture 0.75 / 1.5 (was 0.5 / 1), a `puncture` 0.25 / 0.5 on `longbowman`, a `sunder`
   4 / 12 / 8 on `crossbowman` and the three Ironpass arbalests, and a missile that wounds now leaves the attacker's `sunder`. The numbers of the effects
   show two decimals. `bolts=` in `taom.troop-roles.sunder`. The reload and piercing values: [troop-roles.md](troop-roles.md) "Bows part ways (#1719)".
