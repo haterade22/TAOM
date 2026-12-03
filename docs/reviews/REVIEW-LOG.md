@@ -6111,3 +6111,12 @@ Report `docs/reviews/deep-review-047-fold-safe-twins-2026-11-13.md`; RCA `docs/r
 - **Gemini:** `gemini-prereview-siege-parts-2026-12-02-1.md` and `-2.md`, then `gemini-crossexam-siege-ledger-2026-12-02.md` (4 of 4 confirmed, rated MEDIUM). One finding refuted (`kind=na` on a battle line).
 - **RCA:** [rca-siege-ledger-2026-12-02.md](rca-siege-ledger-2026-12-02.md), with the findings table. Follow-up: #1701.
 - **In-game owed:** #1688 (`tools/ingame_checks/1688.toml`).
+
+## Review (number assigned at merge): the gate for the campaign map (#1704), tier-2 deep review, Tooling lens (2026-12-03)
+
+- **Scope:** `tools/check_map_places.py`, its tests, its row in `data_gates.py` and `docs/reference/campaign-map-places.md`, and the live `TAOM_Map` `Main_map/scene.xscene` as its input.
+- **Lens:** Tooling, with the engine source and the native lookup. Three HIGH and five MEDIUM findings on the gate, all fixed with a test each; none on the live map.
+- **Live map:** 0 faults by the stricter gate; the map before it has 915 places and scene faults, the base game 17 with untagged or missing wall pieces of its own.
+- **RCA:** [rca-map-places-gate-2026-12-03.md](rca-map-places-gate-2026-12-03.md).
+- **Follow-up:** 20 breach walls at 10 places (`castle_ES1`, `castle_ES2`, `town_ES1`, `town_ES2`, `town_E3`, `castle_G2` to `castle_G6`) have two whole pieces without a model and no broken one, so nothing breaks there in a siege; the only camp area 1 of `castle_DO3` is a quarter on land. Both are in #1704.
+- **In-game owed:** #1704.

@@ -459,6 +459,10 @@ GATES = (
          ("python", "tools/sim/siege_ai/siege_clock.py", "--check"), ("docs/features/siege-clock.md",),
          note="exit 1 when a realm's castle siege outlasts its town siege or the median town siege leaves 35 to 50 days; "
               "exit 2 is NOT RUN (needs TAOM_Map, the installed game, the engine dump and lxml)"),
+    Gate("map-places", "the campaign map scene, TAOM_Map settlements",
+         ("*/sceneobj/main_map/*", "*/taom_map/moduledata/settlements.xml", "*tools/check_map_places.py"),
+         ("python", "tools/check_map_places.py"), ("docs/reference/campaign-map-places.md",),
+         note="#1704: exit 1 after a reinstall of an older map too; it reads the live scene"),
     Gate("banner-sheets", "banner icons, banner keys, sheets and sprites",
          ("*/bannericons/*", "*/ui_taom_bannericons/*", "*banner*"),
          ("python", "tools/pack_banner_sheets.py", "--audit"), ("docs/reference/banner-icon-generation.md",)),
