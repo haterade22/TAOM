@@ -19,9 +19,9 @@ namespace TAOM.Tests.Features.Warg;
 /// reflection (plan 015, #659): a per-tick method never reaches IoC.Resolve or IoC.ResolveAll,
 /// directly or through a method of its own type; no body of the five nodes in TreeNodes reaches
 /// either at all (constructors and field initializers included); WargBehaviorTree.BuildTree resolves each
-/// node service exactly once per tree; a grid scan fills a buffer through the three-argument
-/// SpatialGrid overload and never constructs a List&lt;Agent&gt; per call; and a node keeps its
-/// services and buffers in instance fields, never static ones.
+/// node service exactly once per tree; a grid scan asks the yes-or-no SpatialGrid.AnyAgentInRadius
+/// and neither builds a List&lt;Agent&gt; nor reads the grid into one (#1717); and a node keeps its
+/// services in instance fields, never static ones.
 /// </summary>
 [TestClass]
 public class WargTickCostTests
@@ -85,18 +85,28 @@ public class WargTickCostTests
     private static bool ConstructsAnAgentList(IEnumerable<MethodBase> calls) =>
         calls.Any(m => m is ConstructorInfo && m.DeclaringType == typeof(List<Agent>));
 
-    private static void AssertScansIntoABuffer(Type type)
+    private static bool IsGridCall(MethodBase m, string name) => m.DeclaringType == typeof(SpatialGrid) && m.Name == name;
+
+    /// <summary>Why the method does not scan the grid with a yes-or-no question and no list, or null when it does: it must call
+    /// AnyAgentInRadius, call neither of the grid's list-filling queries, and construct no List&lt;Agent&gt;.</summary>
+    private static string ListFreeScanProblem(Type type, string methodName)
     {
-        List<MethodBase> calls = CallsReachedFrom(type, "Evaluate");
-        List<MethodBase> scans = calls
-            .Where(m => m.DeclaringType == typeof(SpatialGrid) && m.Name == nameof(SpatialGrid.GetNearAliveAgentsInRange))
-            .ToList();
-        Assert.IsTrue(scans.Count > 0, $"{type.Name}.Evaluate no longer scans the grid; this test needs re-planning");
-        Assert.IsTrue(scans.All(m => m.GetParameters().Length == 3),
-            $"{type.Name}.Evaluate calls an allocating GetNearAliveAgentsInRange overload; pass a reused List<Agent> buffer");
-        Assert.IsFalse(ConstructsAnAgentList(calls),
-            $"{type.Name}.Evaluate constructs a List<Agent> on every call; scan into a readonly instance buffer");
+        List<MethodBase> calls = CallsReachedFrom(type, methodName);
+        if (!calls.Any(m => IsGridCall(m, nameof(SpatialGrid.AnyAgentInRadius))))
+            return $"{type.Name}.{methodName} does not call SpatialGrid.AnyAgentInRadius";
+        if (calls.Any(m => IsGridCall(m, nameof(SpatialGrid.GetNearAliveAgentsInRange)) || IsGridCall(m, nameof(SpatialGrid.GetAgentsInRadius))))
+            return $"{type.Name}.{methodName} still collects the agents of a radius into a list";
+        if (ConstructsAnAgentList(calls))
+            return $"{type.Name}.{methodName} constructs a List<Agent>";
+        return null;
     }
+
+    private static void AssertScansWithoutAList(Type type, string methodName) =>
+        Assert.IsNull(ListFreeScanProblem(type, methodName), $"{type.Name}.{methodName} runs every tick of every ridden warg's tree; ask the grid a yes-or-no question, never for a list");
+
+    private static void AssertCalls(Type caller, string methodName, Type callee, string calleeName) =>
+        Assert.IsTrue(CallsReachedFrom(caller, methodName).Any(m => m.DeclaringType == callee && m.Name == calleeName),
+            $"{caller.Name}.{methodName} no longer calls {callee.Name}.{calleeName}; the scan moved and this test needs re-planning");
 
     private static readonly Type[] TreeNodes =
     {
@@ -170,16 +180,28 @@ public class WargTickCostTests
         => AssertNeverResolves(typeof(NoEnemyCloseDecorator), "Evaluate");
 
     [TestMethod]
-    public void NoEnemyCloseDecorator_Evaluate_ScansIntoAReusedBuffer()
-        => AssertScansIntoABuffer(typeof(NoEnemyCloseDecorator));
+    public void NoEnemyCloseDecorator_Evaluate_AsksTheGridYesOrNoAndBuildsNoList()
+        => AssertScansWithoutAList(typeof(NoEnemyCloseDecorator), "Evaluate");
+
+    // The two bite decorators share one question, so the scan is pinned in WargBiteScan and each decorator is pinned to it.
+    [TestMethod]
+    public void WargBiteScan_AnyLikelyBite_AsksTheGridYesOrNoAndBuildsNoList()
+        => AssertScansWithoutAList(typeof(WargBiteScan), "AnyLikelyBite");
 
     [TestMethod]
-    public void PeriodicallyCheckIfCanAttackAnyone_Evaluate_ScansIntoAReusedBuffer()
-        => AssertScansIntoABuffer(typeof(PeriodicallyCheckIfCanAttackAnyone));
+    public void PeriodicallyCheckIfCanAttackAnyone_Evaluate_AsksWargBiteScan()
+        => AssertCalls(typeof(PeriodicallyCheckIfCanAttackAnyone), "Evaluate", typeof(WargBiteScan), nameof(WargBiteScan.AnyLikelyBite));
 
     [TestMethod]
-    public void CheckOnceIfCanAttackEnemy_Evaluate_ScansIntoAReusedBuffer()
-        => AssertScansIntoABuffer(typeof(CheckOnceIfCanAttackEnemy));
+    public void CheckOnceIfCanAttackEnemy_Evaluate_AsksWargBiteScan()
+        => AssertCalls(typeof(CheckOnceIfCanAttackEnemy), "Evaluate", typeof(WargBiteScan), nameof(WargBiteScan.AnyLikelyBite));
+
+    [TestMethod]
+    public void WargBiteScan_Bodies_NeverResolveFromIoC()
+    {
+        Assert.AreEqual(0, ResolvesAnywhereIn(typeof(WargBiteScan)).Count, "the scan runs per warg per tick; its services come from the decorator's constructor");
+        AssertNeverResolves(typeof(WargBiteScan), "AnyLikelyBite");
+    }
 
     [TestMethod]
     public void TreeNodes_StaticFields_HoldNoServiceOrScanBuffer()
@@ -212,6 +234,22 @@ public class WargTickCostTests
         }
     }
 
+    private sealed class ScansIntoAReusedBuffer
+    {
+        private readonly List<Agent> _scratch = new();
+
+        public bool Evaluate()
+        {
+            SpatialGrid.Instance.GetNearAliveAgentsInRange(60, null, _scratch);
+            return _scratch.Count == 0;
+        }
+    }
+
+    private sealed class AsksYesOrNo
+    {
+        public bool Evaluate() => SpatialGrid.Instance.AnyAgentInRadius(default, 60f, static (_, _) => true, 0);
+    }
+
     [TestMethod]
     public void ResolveCheck_ResolveInASameTypeHelper_IsFound()
         => Assert.AreEqual(1, ResolvesReachedFrom(typeof(ResolvesInAHelper), "Tick").Count);
@@ -242,4 +280,16 @@ public class WargTickCostTests
     [TestMethod]
     public void BufferCheck_ThreeArgumentScanIntoAFreshList_IsFound()
         => Assert.IsTrue(ConstructsAnAgentList(CallsReachedFrom(typeof(ScansIntoAFreshList), "Evaluate")));
+
+    [TestMethod]
+    public void ListFreeScanCheck_AScanIntoAFreshList_IsRejected()
+        => Assert.IsNotNull(ListFreeScanProblem(typeof(ScansIntoAFreshList), "Evaluate"));
+
+    [TestMethod]
+    public void ListFreeScanCheck_AScanIntoAReusedBuffer_IsRejected()
+        => StringAssert.Contains(ListFreeScanProblem(typeof(ScansIntoAReusedBuffer), "Evaluate"), "does not call SpatialGrid.AnyAgentInRadius");
+
+    [TestMethod]
+    public void ListFreeScanCheck_AYesOrNoQuestion_IsAccepted()
+        => Assert.IsNull(ListFreeScanProblem(typeof(AsksYesOrNo), "Evaluate"));
 }

@@ -412,7 +412,7 @@ Main/Features/AdvancedCombat/CreatureTreeTracker.cs	5
 Main/Features/AdvancedCombat/CustomAttacksUtils.cs	61
 Main/Features/AdvancedCombat/Hooks/Agent_CheckToDropFlaggedItem_Guard_Patch.cs	10
 Main/Features/AdvancedCombat/Services/SpatialGridDebugService.cs	2
-Main/Features/AdvancedCombat/SpatialGrid.cs	25
+Main/Features/AdvancedCombat/SpatialGrid.cs	29
 Main/Features/AdvancedStartOptions/CampaignStartOptionsScreen.cs	9
 Main/Features/AdvancedStartOptions/TaomStartOptionsProvider.cs	18
 Main/Features/AiPartySize/AiPartyScalingSettingsProvider.cs	1
@@ -2129,14 +2129,15 @@ Main/Features/WardensTally/Hooks/WardensTallyMenuBehavior.cs	2
 Main/Features/WardensTally/WardensTallyMenuService.cs	1
 Main/Features/WardensTally/WardensTallyTexts.cs	1
 Main/Features/Warg/BehaviorTreeElements/CleanIfEnemyDied.cs	7
-Main/Features/Warg/BehaviorTreeElements/NoEnemyCloseDecorator.cs	2
+Main/Features/Warg/BehaviorTreeElements/NoEnemyCloseDecorator.cs	4
 Main/Features/Warg/BehaviorTreeElements/OnWargDied.cs	2
-Main/Features/Warg/BehaviorTreeElements/PeriodicallyCheckIfCanAttackAnyone.cs	13
+Main/Features/Warg/BehaviorTreeElements/PeriodicallyCheckIfCanAttackAnyone.cs	6
 Main/Features/Warg/BehaviorTreeElements/PrepareOnFirstCall.cs	5
 Main/Features/Warg/BehaviorTreeElements/RestoreDismountedRider.cs	2
 Main/Features/Warg/BehaviorTreeElements/SetRageAttackTimer.cs	1
 Main/Features/Warg/BehaviorTreeElements/WargAiControlledIsNotFacingEnemy.cs	3
 Main/Features/Warg/BehaviorTreeElements/WargAttackTask.cs	5
+Main/Features/Warg/BehaviorTreeElements/WargBiteScan.cs	6
 Main/Features/Warg/BehaviorTreeElements/WargTryToGoRage.cs	2
 Main/Features/Warg/WargAttackService.cs	27
 Main/Features/Warg/WargBehaviorTree.cs	5

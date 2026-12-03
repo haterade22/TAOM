@@ -65,6 +65,12 @@ The roles_full step (#1690, the same rules) is that watch over the largest field
 suppress, demoralize, slow) and the careers block taken out of the deployed troop_roles.json. The option Enable Role Effects is no control: a trial reads it as on. The step's line says which one
 a run was: effects=on or effects=off.
 
+The warg_full step (#1717, the same rules, alone or with enter, and never beside another roles step) is that watch with beasts among the soldiers: 180 Nurn Warg Raiders and 700 Mordor orcs on foot against 880 Rohirrim
+on foot, with the slot total of roles_full. It turns the tick profiler on in its full mode for the run (the arm comes before the game starts, so the install reads it), so the [TickProfile] lines name each behaviour, and
+once a second it counts the live wargs and the bites; every 5 real seconds it writes a [SeatTrial] warg_window line with the frame time, the live wargs and the bites of that window. It passes when the watch had frames, the field
+held 1,620 soldiers, 150 wargs stood on it and they bit. The run fails when the log holds no [TickProfile] line that names BehaviorTreeMissionLogic: the profiler was not armed, and the run cannot show where the frame went.
+tools/warg_scan_windows.py sets the windows after the first bite beside the [TickProfile] and [MissionPerf] lines of the same seconds. Run it on a build before the warg scan change (#1717) and on one after, each in a game of its own.
+
 The roles_spears step (#1652 slice 10, alone, or with enter, and never beside another roles step) measures the reach trait: it fields 60 Gundabad Spearmen against 60 Rohan foot swordsmen, orders the charge,
 watches about 90 real seconds or until a side has lost 70 percent, saves hud_roles_spears.png and reports reach_thrusts, reach_asks and reach_knockbacks. It is a measurement: it passes when it ran
 (reach_thrusts above 0), and reach_knockbacks is reported, not required (docs/features/troop-roles.md, "Spears that matter: set spear and reach (#1652)").
@@ -219,7 +225,9 @@ DUEL_STEPS = ("roles_duel",)
 SLOW_STEPS = ("roles_slow",)
 # roles_full (#1690) fields 950 Gundabad troops against 900 Rohirrim, the most the default slot budget holds, and times every frame as roles_thousand does; it follows roles_slow in the rows list.
 FULL_STEPS = ("roles_full",)
-ROLES_STEPS = ("roles_battle", "roles_outnumbered", "roles_spears", "roles_screen") + THOUSAND_STEPS + DUEL_STEPS + SLOW_STEPS + FULL_STEPS + BRACE_STEPS
+# warg_full (#1717) fields 180 warg riders and 700 orcs on foot against 880 Rohirrim on foot, with the tick profiler in its full mode, and counts the live wargs and their bites in every window; it follows roles_full in the rows list.
+WARG_FULL_STEPS = ("warg_full",)
+ROLES_STEPS = ("roles_battle", "roles_outnumbered", "roles_spears", "roles_screen") + THOUSAND_STEPS + DUEL_STEPS + SLOW_STEPS + FULL_STEPS + WARG_FULL_STEPS + BRACE_STEPS
 # The chariot step, the step name of Main/Features/Chariot/ChariotTrialRows.cs: six chariot riders in the player's army against the crew battle's melee enemy,
 # held, charged and held again while the Seat follows one of them from close by. It runs only when --steps names it, beside enter and no other step.
 CHARIOT_STEPS = ("chariot_gaits",)
@@ -246,6 +254,9 @@ MESH_PROBE_COUNTS = (
     ("--mesh-probe-min-levels", "mesh_probe_min_levels", "mesh_probe_min_levels", 1, 8, "mesh_probe: fail when a named metamesh has fewer authored distance versions (LODs) than this"),
 )
 
+# A [TickProfile] line of the full mode names the behaviours in its top list (Main/Features/MissionPerf/TickProfileLines.cs). The warg_full step needs one that names the tree logic: with the profiler off the list is
+# "top=none" and the run measured nothing it was built for.
+TICK_PROFILE_NAMES_TREES = re.compile(r"\[TickProfile\] .*\btop=(?:[^\s,]+,)*BehaviorTreeMissionLogic:")
 STEP_LINE = re.compile(r"\[SeatTrial\] step=(\w+) result=(PASS|FAIL)\b")
 SEAT_CHECK_FAIL = re.compile(r"\bid=(taom\.seat-of-seeing\.[a-z0-9.-]+) result=fail\b")
 MARSHAL_CHECK_FAIL = re.compile(r"\bid=(taom\.marshals-word\.[a-z0-9.-]+) result=fail\b")
@@ -337,6 +348,9 @@ def judge(done, report_json, log_text=None, steps=STEPS, checkout=None):
     missing = [step for step in steps if step not in results]
     if missing:
         return 1, "reason=final but the log has no [SeatTrial] line for: " + ", ".join(missing)
+    if "warg_full" in steps and not any(TICK_PROFILE_NAMES_TREES.search(line) for line in lines):
+        return 1, ("warg_full ran with no [TickProfile] line that names BehaviorTreeMissionLogic: the tick profiler did not run in its full mode "
+                   "(CommandTrialRun.Arm turns it on before the game starts), so the run cannot show where the frame went")
     block = runner.crash_report_line(log_text, None)
     if block is not None:
         return 1, "the TAOM log holds a CrashReport block: " + block[:200]

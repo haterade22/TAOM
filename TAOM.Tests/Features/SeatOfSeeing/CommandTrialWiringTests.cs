@@ -300,8 +300,8 @@ public class CommandTrialWiringTests
         "ReadChariots", "ChooseChariotRider", "ViewPitch", "IsChariotRider", "LiveMountOf", "SkeletonOf", "IdentityOf",
         // The spider step (CommandTrialHost.Spider.cs): reads of the riders, their mounts' speed and leg tip bones into the host's own tables, and a stored choice of the keep target. HoldAll is a writer found by its verb.
         "ReadSpiders", "LegTravel", "ChooseSpiderRider", "SpiderMountOf",
-        // The warg step (CommandTrialHost.Warg.cs): reads of the riders, their mounts' speed, speed limit and scale.
-        "ReadWargs", "IsWarg",
+        // The warg step (CommandTrialHost.Warg.cs): reads of the riders, their mounts' speed, speed limit and scale, and of the whole field's live wargs and the process-wide bite counts (ReadWargFull, #1717).
+        "ReadWargs", "ReadWargFull", "IsWarg",
         // The mesh_probe step (CommandTrialHost.MeshProbe.cs): the two lists, the lookup by name, the camera reads that place the row, and the picture. MeshProbePlace and MeshProbeRemove are writers found by their verbs.
         "MeshProbeList", "MeshProbeProblem", "MeshProbeLook", "MeshProbePicture", "TryMeshProbeRow",
         // The level part of it: the asked counts, the camera's view, the material and box reads of a lookup. MeshProbePlaceLevels is a writer found through PlaceMeshProbe.

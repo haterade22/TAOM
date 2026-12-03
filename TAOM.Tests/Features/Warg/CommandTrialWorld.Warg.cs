@@ -1,3 +1,5 @@
+using System;
+using TAOM.Features.TroopRoles;
 using TAOM.Features.Warg;
 
 namespace TAOM.Tests.Features.SeatOfSeeing;
@@ -18,6 +20,25 @@ internal sealed partial class CommandTrialWorld
     internal int WargReadsOutsideTheMissionTick;
 
     private int _wargChargeReads;
+
+    // The warg battle (#1717): the live wargs of the whole field and the process-wide bite counts, which began before the charge.
+    internal int WargsOnField = 180;
+    internal float WargsLostPerSecond = 0.001f;
+    internal float WargBitesPerSecond = 3f;
+    internal float WargBitesLandedShare = 0.5f;
+    internal bool NoWargBites;
+    internal long WargBitesBeforeTheCharge = 40;
+    internal int WargFullReadsOutsideTheMissionTick;
+
+    public WargFullReading ReadWargFull()
+    {
+        if (!InMissionTick)
+            WargFullReadsOutsideTheMissionTick++;
+        var since = SinceCharge;
+        var lost = Math.Min(1f, WargsLostPerSecond * since);
+        var started = WargBitesBeforeTheCharge + (NoWargBites ? 0L : (long)(since * WargBitesPerSecond));
+        return new WargFullReading((int)Math.Round(WargsOnField * (1f - lost)), started, WargBitesBeforeTheCharge + (long)((started - WargBitesBeforeTheCharge) * WargBitesLandedShare));
+    }
 
     public WargReading ReadWargs()
     {

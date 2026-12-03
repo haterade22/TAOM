@@ -143,8 +143,9 @@ step 3 above never happens.
   builds (a master found by GUID, the limits, the cook rule, `SideStepTests`, `BackwardDirectionTests`,
   `GroundRuleTests`) and on the install (`InstalledWargTests`, `InstalledDireWolfTests`).
 - **The gait step and the gait plan (#1563):** `TAOM.Tests/Features/Warg/WargTrialRulesTests.cs` (the pass rule on both sides of 6 m/s, NaN, no rider, the facts line) and `CommandTrialWargStepsTests.cs` (the step against the stand-in: the orders, the mission-tick reads, the roster, the refusal beside another step); `tools/tests/test_warg_gait_plan.py` (the plan's relations, and the installed masters measured against its travel values).
+- **The warg battle step (#1717):** `TAOM.Tests/Features/TroopRoles/WargFullRosterTests.cs` (the armies, the cultures, the slot total against `roles_full`, only the riders mounted by the troop files, every id in them, the refusal beside another step; the warg item's Monster on the live Armory), `WargFullTrialRulesTests.cs` (the pass rule, the window line and the facts line literally), `TAOM.Tests/Features/Warg/CommandTrialWargFullStepsTests.cs` (the step against the stand-in: the bites taken as differences, one window line every 5 s, the reasons of a failure, reads only in the mission tick), `WargBiteCountsTests.cs` and three counter tests in `WargAttackServiceTests.cs`; `CommandTrialRunTests.cs` pins that only this step arms the full tick profiler; `tools/tests/test_run_command_trial.py` pins the row, the refusal and the profiler rule of the judge, and `tools/tests/test_warg_scan_windows.py` the reader.
 - **Coverage gap:** the two `WargAttack` dispatch tests (running or standing bite by speed) are `[Ignore]`d because `ActionIndexCache.Create` needs the engine's animation registry.
-- **Tick-cost tests (plan 015, #659):** `TAOM.Tests/Features/Warg/WargTickCostTests.cs` (17) pins, in the IL, that no per-tick node method reaches `IoC.Resolve` or `IoC.ResolveAll`, that the five warg nodes that scan or hold a service reach neither from any body (constructors and field initializers included) while `WargBehaviorTree.BuildTree` resolves each service exactly once, and that the grid scans use the buffer overload without constructing a list; it checks by reflection that no node keeps a service or buffer in a static field, and proves the IL checks against control fixtures; `TAOM.Tests/Features/AdvancedCombat/BoneCheckDuringAnimationTickTests.cs` (7) drives the bite's `Tick` with substitutes: a wind-up frame never touches the attacker's visuals, the window end and a missing skeleton or visuals in the window expire the bite, and a NaN progress keeps it without a hit test; one IL rule pins a single progress read per tick; `WargTreeNodeInjectionTests.cs` (3) drives `WargAttackTask` and `WargAiControlledIsNotFacingEnemy` with substitute services; `TAOM.Tests/Features/AdvancedCombat/SpatialGridQueryTests.cs` (9) checks the grid query against a brute-force sphere scan through its generic helpers, plus column order and a point that moved since the rebuild; `BoneCheckRangeGateTests.cs` (10) pins that a target's skeleton is fetched only inside the range gate, that a NaN frame fails the gate, and every per-target skip.
+- **Tick-cost tests (plan 015, #659):** `TAOM.Tests/Features/Warg/WargTickCostTests.cs` (22) pins, in the IL, that no per-tick node method reaches `IoC.Resolve` or `IoC.ResolveAll`, that the five warg nodes that scan or hold a service reach neither from any body (constructors and field initializers included) while `WargBehaviorTree.BuildTree` resolves each service exactly once, and that the scans ask the grid the yes-or-no question (`AnyAgentInRadius`) and neither fill a list nor construct one (#1717: until then the rule was a scan into a reused buffer, and a control fixture of each shape still fails it); it checks by reflection that no node keeps a service or buffer in a static field, and proves the IL checks against control fixtures; `TAOM.Tests/Features/AdvancedCombat/BoneCheckDuringAnimationTickTests.cs` (7) drives the bite's `Tick` with substitutes: a wind-up frame never touches the attacker's visuals, the window end and a missing skeleton or visuals in the window expire the bite, and a NaN progress keeps it without a hit test; one IL rule pins a single progress read per tick; `WargTreeNodeInjectionTests.cs` (3) drives `WargAttackTask` and `WargAiControlledIsNotFacingEnemy` with substitute services; `TAOM.Tests/Features/AdvancedCombat/SpatialGridQueryTests.cs` (17) checks the grid query against a brute-force sphere scan through its generic helpers, plus column order and a point that moved since the rebuild, and `AnyInRadius` against `CollectInRadius` and a loop (1,000 random sets, cell borders, a NaN centre), its position reads and its allocation; `WargBiteScanTests.cs` (7) pins the reach of the bite scan; `WargScanNodesTests.cs` (33) drives `NoEnemyCloseDecorator` and `WargBiteScan` on bare agents whose position, state and flags are real blocks of memory (the real grid, a substitute adapter factory): the team rule (another team of the same side is an enemy, no team is none), the warg and its rider never their own enemy, the 60 m edge, the reach edges of the bite scan (1.0, 1.009 and 1.02 m; a speed of 3, below zero, NaN and 30 m/s), no adapter lookup for an enemy out of reach, a stop at the first likely bite, and an enemy bucketed in another cell who has since moved into reach; `BoneCheckRangeGateTests.cs` (10) pins that a target's skeleton is fetched only inside the range gate, that a NaN frame fails the gate, and every per-target skip.
 
 ## How to Add a New Creature with Custom Attacks
 
@@ -237,7 +238,35 @@ Checked on 2026-11-23 by the maintainer: step 3. Steps 4, 5, 6 and 7 are owed.
 
 ## Performance
 
-- **SpatialGrid**: cells are keyed on (x, y) only (the distance test stays 3D), so the 60 m "no enemy close" scan looks up 49 cells instead of 343; every warg node scans into a reused buffer through the zero-allocation overload.
+- **SpatialGrid**: cells are keyed on (x, y) only (the distance test stays 3D), so the 60 m "no enemy close" scan looks up 49 cells instead of 343; the three warg scans ask the grid a yes-or-no question and build no list (#1717, below).
+- **The three scans of a ridden warg (#1717)**: each ridden warg runs its tree in every frame, and the selector asks every child, so each scan runs once for each warg in every
+  frame. They collected every agent of 49 cells (60 m) or 4 cells (10 m) into a list and then looped over it. `NoEnemyCloseDecorator` now calls `SpatialGrid.AnyAgentInRadius`: it
+  walks the cells in rings from the warg's cell outward, runs the cheap test (not the warg or its rider, a team other than the warg's, active) before it reads a position, stops at the
+  first enemy, builds no list and allocates nothing (a static lambda and a struct of three fields). `CheckOnceIfCanAttackEnemy` and `PeriodicallyCheckIfCanAttackAnyone` share
+  `WargBiteScan.AnyLikelyBite`. It keeps the 10 m box of cells, because the cells are up to 2 s old: a box of the bite's reach would lose an enemy who crossed a cell border since the
+  last rebuild (a simulation with target speeds up to 1.5, 4 and 6 m/s: 1, 7 and 12 percent of the targets within 1 m). Inside the box it asks first for the one test that
+  `AgentAdapter.IsAttackLikelyToHit` makes before its cone, the distance against the attack range plus the warg's forward speed (`WargBiteScan.ReachSquared`, with a margin of 0.01 m; a
+  speed that is no number keeps the 10 m), so an enemy out of reach costs no adapter lookup, and it stops at the first likely bite. The answers are the old ones: `SpatialGridQueryTests`
+  compares `AnyInRadius` with `CollectInRadius` and a loop on 1,000 random point sets (radius 60 and 10, points on cell borders, half of the sets moved after the build as the live grid
+  is between rebuilds), answers nobody for a NaN centre, and counts the positions read; `WargBiteScanTests` pins the reach and, in the source of `IsAttackLikelyToHit`, the test it mirrors.
+- **Cost of the three scans, before and after (#1717)**: a benchmark outside the repository copies the old and the new bodies onto synthetic crowds, with 184 wargs among 2,000
+  agents and no game code. The JIT's optimizations are off, as in the Debug `TAOM.dll` that players run (compiled with `/debug /optimize-`; with the optimizer on, the numbers are about 2.5
+  times smaller). Median of 100 frames, two runs, milliseconds for each frame on the main thread, the two scans together:
+
+  | Crowd, 184 wargs | 60 m scan | 10 m scan | together |
+  |---|---|---|---|
+  | both sides in contact, 2,000 agents | 6.9 to 7.7, then 0.18 | 1.8 to 1.9, then 0.92 to 0.98 | 8.7 to 9.7, then 1.1 to 1.2 |
+  | both sides in contact, 1,116 agents, 45 wargs | 1.1, then 0.03 | 0.3, then 0.18 | 1.4, then 0.21 |
+  | armies 70 m apart, no enemy within 60 m | 6.5 to 7.5, then 2.5 to 2.8 | 1.8 to 2.0, then 0.75 to 0.80 | 8.3 to 9.5, then 3.3 to 3.6 |
+  | no enemy at all, all 2,000 within 60 m | 13.9 to 15.9, then 4.8 to 5.4 | 3.7 to 4.3, then 1.4 to 1.6 | 17.6 to 20.2, then 6.2 to 7.0 |
+
+  The new bodies allocate nothing (0 bytes for 184 calls), and none of 82,800 answers differed from the old ones on a fresh grid (every warg, 100 frames, the six crowds). **The case with no enemy near is still dear:** nothing stops the
+  search early, so every agent of the 49 cells is asked its team. The smallest next step, not built: each cell keeps a mask of the sides inside it, built with the cells, and a scan
+  skips a cell that holds nobody of another side. In the same benchmark it takes the no-enemy crowd to 0.30 ms for the 60 m scan and 0.05 ms for the 10 m scan (0.35 together), the
+  crowd with the armies 70 m apart to 0.35 ms, and the crowd in contact to 0.67 ms. It is exact for the build's agents; it would miss a team change between two rebuilds
+  (TAOM calls `Agent.SetTeam` only where a creature bandit spawns). The same benchmark gives a second option, one scan in six frames for each warg: 0.8 ms for the 60 m scan in the no-enemy crowd, and an enemy
+  seen up to 0.1 s late. Game numbers: owed. Two runs of `warg_full`, one before and one after, give `BehaviorTreeMissionLogic` and the mission tick for each frame, the frame time and
+  the bites each minute (the step above).
 - **BoneCheck**: the attacker's bone positions reuse one list and its skeleton is fetched once per tick; a target's skeleton is fetched only inside the 20 square-metre gate (about 4.5 m), because `MBAgentVisuals.GetSkeleton()` builds a new finalizable native wrapper on every call. `BoneCheckDuringAnimation.Tick` reads the action progress once per tick and fetches the attacker's skeleton only once the progress reaches the hit window, so a standing bite's wind-up frame builds no wrapper (the running bite's window opens at 0). The one behaviour difference: a missing attacker skeleton no longer ends the bite during the wind-up; it ends it only if still missing at the first in-window tick, and a skeleton back by then lets the bite go on (whether that happens in the engine is unverified). Tests drive `Tick` with substitutes; the owed in-game warg Custom Battle is the proof for a live skeleton in the hit window (bites must still land and end as before).
 - **Services in BT nodes**: `WargBehaviorTree.BuildTree` resolves `IMissionAdapterFactory` and `IWargAttackService` once per tree and passes them to the constructors of the four nodes that need them (`PeriodicallyCheckIfCanAttackAnyone`, `CheckOnceIfCanAttackEnemy`, `WargAiControlledIsNotFacingEnemy`, `WargAttackTask`), which keep them in private readonly instance fields and never call `IoC.Resolve` (#659). The tree's attack tasks share one `WargAttackService`, which keeps no per-call state. `LogTask` still resolves its logger per Execute; it runs only when the tree changes branch. `WargRiderHandManager.Tick` decides warg-ness from the mount's `Monster` with `WargConfig.IsWargMonster`, with no container or adapter-cache lookup.
 - **Grid updates**: `AdvancedCombatBehavior` asks for a rebuild every 2 seconds, not every frame; a build nobody queried makes the next scheduled rebuild a skip, and the next query rebuilds first (plan 033, `advanced-combat.md`).
@@ -263,8 +292,50 @@ Checked on 2026-11-23 by the maintainer: step 3. Steps 4, 5, 6 and 7 are owed.
 | Rider on foot with no formation for 20 mission seconds with no reset | `stranded episode=N` |
 | A second rage began before the first returned | `superseded episode=N` |
 
+### The warg battle of the command trial (#1717)
+
+`warg_full` measures the tick of a large battle that holds beasts among many soldiers. The older large battles (`roles_thousand`, `roles_full`) field none, and
+a player's log of 2026-12-01 showed what they missed: with 184 wargs among 1,000 to 2,032 soldiers the managed mission tick took 7.3 ms of a 19.7 ms frame,
+and about 1 ms with no warg. The step runs only when named, alone or with `enter`, in a battle of its own, as `roles_full` does:
+`python tools/run_command_trial.py --steps warg_full`, from a checkout built with `./build.ps1` (Debug, as players have it), with no game running.
+
+The player's army is 180 `mordor_warg_raider` (each on `Item.warg_brown`, Monster `warg`) and 700 Mordor orcs on foot (300 `mordor_orc_fighter`, 150
+`mordor_orc_warrior`, 100 `mordor_orc_infantry`, 100 `mordor_orc_hunter`, 50 `mordor_orc_archer`), culture mordor. The enemy is 880 Rohirrim on foot (300 spearmen, 240
+axemen, 200 swordsmen, 140 bowmen), culture vlandia. The field is 1,761 soldiers with the hero, and 1,942 engine slots with the 180 wargs and the hero's mount, against 1,947
+for `roles_full`. Large Battles and the Troop Roles switches are on in memory for the run, as in `roles_full`, so the roles run as they do with a player's defaults.
+
+The step waits for the battle, lets the armies stand for 6 s, takes `hud_warg_full.png`, orders the charge 2 s later and counts the length of every frame, by a stopwatch
+of its own, for about 120 real seconds or until a side has lost 70 percent. Once a second it reads the live wargs, the live soldiers and the bites. Every 5 s it writes one window line:
+
+```
+[SeatTrial] warg_window n=3 at=15.0 frames=290 frame_mean_ms=17.2 frame_p95_ms=24.0 wargs_live=171 soldiers=1651 bites_started=214 bites_landed=190
+```
+
+`bites_started` counts the attacks the warg tree began (`WargAttackService.WargAttack`) and `bites_landed` the bites that passed the guards of `HandleWargTargetHit`. Both are
+process-wide counters in `WargBiteCounts`, two interlocked increments for each bite and nothing for each frame; the step reads differences. The step's own line ends the
+watch with the frame times as the thousand-soldier steps give them, then `wargs_start`, `wargs_peak`, `wargs_end`, `bites_started`, `bites_landed`, `contact_at` (seconds
+after the charge of the first bite) and `windows`. It passes when the watch had frames, the field held 1,620 soldiers, 150 wargs stood on it and they bit. No frame time fails it.
+
+The tick profiler runs in its full mode for the run, so the `[TickProfile]` lines name each behaviour. `CommandTrialRun.Arm` sets
+`BattleLoadDiagnosticsSettingsProvider.TrialProfile`, which makes the profiler toggle, the hitch probe toggle and the list length (20 behaviours) read on. The arm runs on the first
+application tick and the installer reads the toggles at game start: in the run log of 2026-12-03 `[SeatTrial] armed` stands 32 s before `[TickProfiler] off:` (the install line), so
+the install sees the arm. The runner still fails a `warg_full` run whose log has no `[TickProfile]` line that names `BehaviorTreeMissionLogic`.
+
+`python tools/warg_scan_windows.py <log> [<second log>]` sets the windows from the first bite on beside the `[TickProfile]` and `[MissionPerf]` lines written nearest to them (by the
+log's own clock, within 3 s): the step's frame time, `avgMs`, `mainMs`, `renderMs`, the mission tick and `BehaviorTreeMissionLogic` in ms for each frame, the live wargs and the
+bites, then the median of each column. With two logs it prints the change from the first to the second and the rule of the job: `BehaviorTreeMissionLogic` falls by 3 ms a frame or
+more, and the bites each minute stay at three quarters or more. Run the step on a build before the scan change and on one after, each in a game of its own; the windows differ in
+phase between runs, so read only windows after the first bite.
+
+Game numbers: owed. No run of the step has been made.
+
 ## Changelog
 
+- 2026-12-03 (#1717): the three scans of a ridden warg ask the grid a yes-or-no question (`SpatialGrid.AnyAgentInRadius`) instead of listing the agents of 49 or 4 cells, and stop at the first enemy or
+  likely bite. The answers are the old ones, also for a grid up to 2 s old, because the bite scan keeps the 10 m box of cells. With 184 wargs among 2,000 agents the two scans fall from about 9 to 1.1 ms for each
+  frame in a Debug build of the benchmark; the game numbers are owed.
+- 2026-12-03 (#1717): the command trial has a step for beasts among many soldiers, `warg_full`: 180 warg riders and 700 orcs on foot against 880 Rohirrim on foot, the watch of `roles_full`, the
+  tick profiler in its full mode, and one window line every 5 s with the frame time, the live wargs and the bites (`WargBiteCounts`). `tools/warg_scan_windows.py` reads the windows after the first bite.
 - 2026-12-03: the creature trees' timers moved from `DateTime.UtcNow` to mission time (`TreeClock.Now`): the sleep and wait nodes, the warg's rage timer, and the attack cooldowns of the spiders and the elephant family (elephants, mumakil, rams, elk, moose). A wait now stops in a pause and follows slow motion and fast forward. `WargCanNotFindEnemyDecorator` keeps the short look of its
   base class (0.67 s): the engine cuts each tick of the mission clock to 0.00001 s, so one look in the length of the whole wait comes a
   hair before the clock gets there and waits a second round. `TreeTimerTests` and `CreatureTreeClockTests` pin both.
@@ -343,6 +414,8 @@ Checked on 2026-11-23 by the maintainer: step 3. Steps 4, 5, 6 and 7 are owed.
 - **Status:** Closed (2026-08-08 issue triage)
 - **Issue:** #659, [Warg battles: cut per-tick service lookups, scan allocations and skeleton wrappers](https://github.com/haterade22/TAOM/issues/659) (plan 015)
 - **Status:** Open (in-game warg Custom Battle owed)
+- **Issue:** #1717, [Wargs search the whole crowd in every frame: up to a third of the frame in large battles](https://github.com/haterade22/TAOM/issues/1717)
+- **Status:** Open (the step `warg_full` and the scan change are built; the two battles that measure them are owed)
 - **Open question (found while building the Seat of Seeing):** `PrepareOnFirstCall.cs:34` tests the warg's own `IsPlayerControlled`, and `Agent.Build` gives a non-humanoid an AI controller, so the swap into a rage may never run in single player (not proved in game). The in-game warg Custom Battle owed above should settle it. Until it does, `IAutonomousMovementController.HoldsHero` may stay false, and then the Seat's rage rules are inert and harmless ([seat-of-seeing.md](seat-of-seeing.md)).
 
 ---

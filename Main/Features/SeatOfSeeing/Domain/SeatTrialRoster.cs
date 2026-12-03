@@ -169,6 +169,37 @@ internal static class SeatTrialRoster
         new SeatTrialGroup("rohan_westmarches_veteran_spearman", 300),
     };
 
+    /// <summary>The cultures of the warg battle (#1717): the Mordor army the player leads against a Rohirrim force.</summary>
+    internal const string WargFullPlayerCulture = "mordor";
+
+    internal const string WargFullEnemyCulture = "vlandia";
+
+    /// <summary>The warg riders of the warg battle: 180 Nurn Warg Raiders, each on a warg (<c>troops/troops_mordor.xml</c>, Item.warg_brown, Monster.warg).</summary>
+    internal const string WargFullRider = "mordor_warg_raider";
+
+    /// <summary>
+    /// The player's army of the warg battle (#1717): 180 warg riders and 700 Mordor orcs on foot. A rider takes two engine slots, so with <see cref="WargFullEnemy"/>, the hero and his mount the field
+    /// is 1,942 slots, the same as the large battle's (<see cref="FullPlayer"/>, 1,947).
+    /// </summary>
+    internal static readonly IReadOnlyList<SeatTrialGroup> WargFullPlayer = new[]
+    {
+        new SeatTrialGroup(WargFullRider, 180),
+        new SeatTrialGroup("mordor_orc_fighter", 300),
+        new SeatTrialGroup("mordor_orc_warrior", 150),
+        new SeatTrialGroup("mordor_orc_infantry", 100),
+        new SeatTrialGroup("mordor_orc_hunter", 100),
+        new SeatTrialGroup("mordor_orc_archer", 50),
+    };
+
+    /// <summary>The enemy of the warg battle: 880 Rohirrim on foot, spearmen, axemen, swordsmen and bowmen (<c>troops/troops_rohan.xml</c>), the ids of the large battle and the roles battle, none mounted.</summary>
+    internal static readonly IReadOnlyList<SeatTrialGroup> WargFullEnemy = new[]
+    {
+        new SeatTrialGroup("rohan_westmarches_veteran_spearman", 300),
+        new SeatTrialGroup("rohan_westfold_veteran_2h_axeman", 240),
+        new SeatTrialGroup("rohan_edoras_veteran_swordsman", 200),
+        new SeatTrialGroup("rohan_eastfold_veteran_bowman", 140),
+    };
+
     /// <summary>
     /// The player's army of the brace probe (#1652 slice 10): forty Gundabad war-pikes (<c>troops/troops_gundabad.xml</c>). Its only battle set is one Isengard pike and no shield, no mount, so the soldier is on foot and
     /// can brace (<c>Agent.CanPerformBrace</c> needs no mount, no shield and a weapon with a passive usage), and the pike's pieces are listed under the bracing weapon description of the Armory.
@@ -200,7 +231,7 @@ internal static class SeatTrialRoster
     internal static readonly IReadOnlyList<string> ThrowerSteps = new[] { "advance_throwers", "advance_throwers_vanilla" };
 
     /// <summary>
-    /// The player's army for a step list: a list that names a thousand-soldier step fields <see cref="ThousandPlayer"/> alone and one that names the large battle <see cref="FullPlayer"/>, a list that names the roles step fields <see cref="RolesPlayer"/> alone, an explicit list that names a thrower step fields javelineers where the spearmen stand, so the infantry company is a pure thrower company,
+    /// The player's army for a step list: a list that names a thousand-soldier step fields <see cref="ThousandPlayer"/> alone, one that names the large battle <see cref="FullPlayer"/> and one that names the warg battle <see cref="WargFullPlayer"/>, a list that names the roles step fields <see cref="RolesPlayer"/> alone, an explicit list that names a thrower step fields javelineers where the spearmen stand, so the infantry company is a pure thrower company,
     /// a list that names the outnumbered step fields <see cref="OutnumberedPlayer"/> alone, a list that names the duel step fields the troop of <paramref name="duel"/> that stands on the player's side alone (nobody when no duel is armed), a list that names the spears step fields <see cref="SpearsPlayer"/> alone, a list that names the brace probe fields <see cref="BracePlayer"/> alone, a list that names its spear sibling fields <see cref="BracePlayerSpear"/> alone,
     /// a list that names the spider, the warg or the chariot step adds the riders of <see cref="SpiderTrialRows.Riders"/>, <see cref="WargTrialRows.Riders"/> or <see cref="ChariotTrialRows.Riders"/>, and a list that names a crew step adds the beasts of <see cref="CrewTrialRows.Beasts"/> after the army.
     /// </summary>
@@ -212,6 +243,8 @@ internal static class SeatTrialRoster
             return ThousandPlayer;
         if (RolesTrialRows.FullNamedIn(steps))
             return FullPlayer;
+        if (RolesTrialRows.WargFullNamedIn(steps))
+            return WargFullPlayer;
         if (RolesTrialRows.ScreenArmiesNamedIn(steps))
             return ScreenPlayer;
         if (RolesTrialRows.BraceProbeSpearNamedIn(steps))
@@ -237,14 +270,14 @@ internal static class SeatTrialRoster
         return CrewTrialRows.NamedIn(steps) ? army.Concat(CrewTrialRows.Beasts).ToList() : army;
     }
 
-    /// <summary>The enemy's army for a step list: the troop of <paramref name="duel"/> that stands on the enemy's side when the list names the duel step (nobody when no duel is armed), <see cref="ThousandEnemy"/> when the list names a thousand-soldier step, <see cref="FullEnemy"/> when it names the large battle, <see cref="SpearsEnemy"/> when the list names the spears step, <see cref="BraceEnemy"/> when the list names the brace probe or its spear sibling, <see cref="OutnumberedEnemy"/> when the list names the outnumbered step, <see cref="RolesEnemy"/> when it names the roles battle, else <see cref="Enemy"/>, or the melee army of <see cref="CrewTrialRows.Enemy"/> when the list names a crew, a stamina, the spider, the warg or the chariot step.</summary>
-    internal static IReadOnlyList<SeatTrialGroup> EnemyFor(string? steps, DuelArmies? duel = null) => RolesTrialRows.DuelNamedIn(steps) ? (duel == null ? Array.Empty<SeatTrialGroup>() : new[] { duel.EnemyGroup }) : RolesTrialRows.ThousandNamedIn(steps) ? ThousandEnemy : RolesTrialRows.FullNamedIn(steps) ? FullEnemy : RolesTrialRows.ScreenArmiesNamedIn(steps) ? ScreenEnemy : RolesTrialRows.SpearsNamedIn(steps) ? SpearsEnemy : RolesTrialRows.BraceProbeNamedIn(steps) || RolesTrialRows.BraceProbeSpearNamedIn(steps) ? BraceEnemy : RolesTrialRows.OutnumberedNamedIn(steps) ? OutnumberedEnemy : RolesTrialRows.BattleNamedIn(steps) ? RolesEnemy : CrewTrialRows.NamedIn(steps) || StaminaTrialRows.NamedIn(steps) || SpiderTrialRows.NamedIn(steps) || WargTrialRows.NamedIn(steps) || ChariotTrialRows.NamedIn(steps) ? CrewTrialRows.Enemy : Enemy;
+    /// <summary>The enemy's army for a step list: the troop of <paramref name="duel"/> that stands on the enemy's side when the list names the duel step (nobody when no duel is armed), <see cref="ThousandEnemy"/> when the list names a thousand-soldier step, <see cref="FullEnemy"/> when it names the large battle, <see cref="WargFullEnemy"/> when it names the warg battle, <see cref="SpearsEnemy"/> when the list names the spears step, <see cref="BraceEnemy"/> when the list names the brace probe or its spear sibling, <see cref="OutnumberedEnemy"/> when the list names the outnumbered step, <see cref="RolesEnemy"/> when it names the roles battle, else <see cref="Enemy"/>, or the melee army of <see cref="CrewTrialRows.Enemy"/> when the list names a crew, a stamina, the spider, the warg or the chariot step.</summary>
+    internal static IReadOnlyList<SeatTrialGroup> EnemyFor(string? steps, DuelArmies? duel = null) => RolesTrialRows.DuelNamedIn(steps) ? (duel == null ? Array.Empty<SeatTrialGroup>() : new[] { duel.EnemyGroup }) : RolesTrialRows.ThousandNamedIn(steps) ? ThousandEnemy : RolesTrialRows.FullNamedIn(steps) ? FullEnemy : RolesTrialRows.WargFullNamedIn(steps) ? WargFullEnemy : RolesTrialRows.ScreenArmiesNamedIn(steps) ? ScreenEnemy : RolesTrialRows.SpearsNamedIn(steps) ? SpearsEnemy : RolesTrialRows.BraceProbeNamedIn(steps) || RolesTrialRows.BraceProbeSpearNamedIn(steps) ? BraceEnemy : RolesTrialRows.OutnumberedNamedIn(steps) ? OutnumberedEnemy : RolesTrialRows.BattleNamedIn(steps) ? RolesEnemy : CrewTrialRows.NamedIn(steps) || StaminaTrialRows.NamedIn(steps) || SpiderTrialRows.NamedIn(steps) || WargTrialRows.NamedIn(steps) || ChariotTrialRows.NamedIn(steps) ? CrewTrialRows.Enemy : Enemy;
 
-    /// <summary>The culture of the player's side for a step list: the screen step's (the Rohan riders' own), the roles battle's own, else <see cref="PlayerCulture"/>.</summary>
-    internal static string PlayerCultureFor(string? steps) => RolesTrialRows.ScreenArmiesNamedIn(steps) ? RolesEnemyCulture : RolesTrialRows.NamedIn(steps) ? RolesPlayerCulture : PlayerCulture;
+    /// <summary>The culture of the player's side for a step list: the warg battle's (Mordor), the screen step's (the Rohan riders' own), the roles battle's own, else <see cref="PlayerCulture"/>.</summary>
+    internal static string PlayerCultureFor(string? steps) => RolesTrialRows.WargFullNamedIn(steps) ? WargFullPlayerCulture : RolesTrialRows.ScreenArmiesNamedIn(steps) ? RolesEnemyCulture : RolesTrialRows.NamedIn(steps) ? RolesPlayerCulture : PlayerCulture;
 
-    /// <summary>The culture of the enemy's side for a step list: the screen step's (the Gundabad troops' own), the roles battle's own, else <see cref="EnemyCulture"/>.</summary>
-    internal static string EnemyCultureFor(string? steps) => RolesTrialRows.ScreenArmiesNamedIn(steps) ? RolesPlayerCulture : RolesTrialRows.NamedIn(steps) ? RolesEnemyCulture : EnemyCulture;
+    /// <summary>The culture of the enemy's side for a step list: the warg battle's (the Rohirrim's), the screen step's (the Gundabad troops' own), the roles battle's own, else <see cref="EnemyCulture"/>.</summary>
+    internal static string EnemyCultureFor(string? steps) => RolesTrialRows.WargFullNamedIn(steps) ? WargFullEnemyCulture : RolesTrialRows.ScreenArmiesNamedIn(steps) ? RolesPlayerCulture : RolesTrialRows.NamedIn(steps) ? RolesEnemyCulture : EnemyCulture;
 
     /// <summary>The ids the game does not have, each once and tagged <c>culture:</c> or <c>character:</c>, and <c>duel:armies</c> when the list names the duel step and no duel is armed; empty when the mission can open.</summary>
     internal static IReadOnlyList<string> Missing(Func<string, bool> cultureExists, Func<string, bool> characterExists, string? steps = null, DuelArmies? duel = null)
