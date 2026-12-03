@@ -1,0 +1,1089 @@
+"""Tests for tools/review_refresh.py: a real git repository with a bare remote, and fakes for claude, gh and the desktop."""
+
+import contextlib
+import datetime
+import io
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+import tomllib
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+GREEN, RED = (0, "ran"), (1, "ran")
+sys.path.insert(0, str(ROOT))
+
+from tools import review_refresh as rr  # noqa: E402
+
+KIT = ROOT / "tools" / "review_refresh_kit"
+RCA = """# RCA
+## Findings
+| # | Sev | Bug |
+| 1 | HIGH | `WaveService` lost a wave |
+| 2 | LOW | a typo |
+## Why each lens missed these
+Lens 5 read the caller only.
+## Deferred
+nothing
+## Referenced by
+- a footer
+"""
+CONFIG = """
+name = "Toy"
+trunk = "main"
+remote = "origin"
+branch_prefix = "review-refresh/"
+state_dir = "{state}"
+worktree_root = "{trees}"
+[record]
+glob = "docs/reviews/refresh-*.md"
+first_since = "2026-01-01"
+[due]
+records = 3
+days = 30
+records_after_days = 1
+days_between_runs = 7
+busy_programs = ["game*"]
+[evidence]
+records = ["docs/reviews/rca-*.md"]
+lessons = ["docs/lessons/*.md"]
+lesson_heading = "### "
+severe_row = '^\\|.*\\|\\s*(CRITICAL|HIGH)\\b'
+why_sections = 'lens.*miss'
+footer = '(?m)^## Referenced by'
+part_limit = 100000
+[review]
+files = [".claude/review/**"]
+lens_dir = ".claude/review/lenses"
+max_bytes = 600
+also_editable = ["tests/*.py", "tools/review_refresh_kit/cases/*.toml"]
+locked = ["tests/test_locked.py"]
+silenced = '^-\\s*def test_|^\\+.*noqa'
+[claude]
+readers = 2
+reader_model = "small"
+editor_model = "large"
+critic_model = "large"
+replay_model = "large"
+timeout = 60
+repairs = 1
+read_commands = ["git log"]
+[[gate]]
+name = "tests"
+run = ["gate-tests"]
+must_hold = "ran"
+[[critic]]
+name = "outside"
+inside = "docs/reviews/raw"
+run = ["outside-review", "{{prompt}}", "{{out}}"]
+[commit]
+subject = "docs(review): v{{version}} - refresh"
+version_file = "VERSION"
+version_pattern = '([\\d.]+)'
+checks = [["check-text", "{{file}}"]]
+"""
+CASE = """lens = "5-flow.md"
+commit = "{commit}"
+files = ["src/wave.py"]
+scope = "the wave code"
+expect = ["lost", "wave\\\\.py"]
+redact = ["SECRET EXAMPLE"]
+"""
+
+
+class FakeMachine(rr.Machine):
+    """git is real. claude, gh, the gates and the desktop are functions that a test replaces."""
+
+    def __init__(self, today="2026-03-01"):
+        super().__init__(datetime.date.fromisoformat(today))
+        self.asked, self.commands, self.notices, self.programs = [], [], [], set()
+        self.gates = []
+        self.open_prs, self.fail = {}, {}
+        self.real_checks = self.check_fails = self.outside_fails = False
+        self.outside_answer = "FINDINGS: none"
+        self.edit = lambda machine, name, prompt, cwd: None
+        self.replay_answer = lambda lens_text: "src/wave.py:1 a wave is lost"
+
+    def failing(self, key):
+        if self.fail.get(key):
+            self.fail[key] -= 1
+            return True
+        return False
+
+    def command(self, args, cwd, timeout):
+        if args[0] == "git":
+            if "push" in args and self.failing("push"):
+                return 1, "network down"
+            if "worktree" in args and "remove" in args and "-review-refresh-" in args[-1] and self.failing("worktree"):
+                return 128, "locked"
+            return super().command(args, cwd, timeout)
+        self.commands.append(args)
+        if args[0] == "gate-tests":
+            return self.gates.pop(0) if self.gates else (0, "ran")
+        if args[0] == "gh":
+            if args[1:3] == ["pr", "list"]:
+                if "--head" in args:
+                    return 0, self.open_prs.get(args[args.index("--head") + 1], "") + "\n"
+                return 0, "\n".join(self.open_prs) + "\n"
+            if self.failing("pr"):
+                return 1, "gh failed"
+            self.open_prs[args[args.index("--head") + 1]] = "https://example.invalid/pr/7"
+            return 0, "https://example.invalid/pr/7\n"
+        if args[0] == "check-text":
+            if self.check_fails:
+                return 1, "bad text"
+            if self.real_checks:
+                return super().command([sys.executable, str(ROOT / "tools/check_public_text.py"), args[1]], cwd, timeout)
+        if args[0] == "outside-review":
+            if self.outside_fails:
+                return 1, "no answer"
+            Path(args[2]).write_text(self.outside_answer, encoding="utf-8")
+        if args[0] == "failing-cmd":
+            return 3, "boom"
+        return 0, ""
+
+    def claude(self, prompt_file, cwd, model, tools, timeout, commands=(), dirs=(), edit=False, locked=(), deny=()):
+        name = Path(prompt_file).stem
+        text = Path(prompt_file).read_text(encoding="utf-8")
+        self.asked.append({"name": name, "model": model, "tools": list(tools), "edit": edit, "commands": list(commands),
+                           "folder": Path(prompt_file).parent, "locked": list(locked), "deny": list(deny)})
+        if name.startswith("prompt_reader"):
+            return 0, "# Report\n## 1. Classes\nREVIEW COMPLETE\n"
+        if edit:
+            self.edit(self, name, text, Path(cwd))
+            return 0, "DONE\nchanged"
+        if name.startswith("prompt_critic"):
+            return 0, "FINDINGS: none\nREVIEW COMPLETE"
+        lens = re.search(r"Read (\S+) first", text).group(1)
+        return 0, self.replay_answer(Path(lens).read_text(encoding="utf-8")) + "\nREVIEW COMPLETE"
+
+    def running(self):
+        return self.programs
+
+    def notify(self, title, body):
+        self.notices.append((title, body))
+
+    def names(self):
+        return [a["name"] for a in self.asked]
+
+
+def good_edit(machine, name, prompt, cwd):
+    """What a good editor does: the checklist in the draft, the record and a test in the worktree."""
+    draft = Path(re.search(r"DRAFT (\S+)", prompt).group(1))
+    (draft / "_claude/review/lenses/5-flow.md").write_text("Find a lost wave. New check.\n", encoding="utf-8")
+    record = cwd / re.search(r"RECORD (\S+)", prompt).group(1)
+    record.write_text("# Refresh\n## Summary\nOne check is new.\n## Cut\nnothing\n", encoding="utf-8")
+    (cwd / "tests/test_new.py").write_text("def test_new():\n    pass\n", encoding="utf-8")
+
+
+class RefreshCase(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
+        self.addCleanup(tmp.cleanup)
+        self.tmp = Path(tmp.name)
+        self.repo, self.state, self.trees = self.tmp / "repo", self.tmp / "state", self.tmp / "trees"
+        self.trees.mkdir()
+        self.git_in(self.tmp, "init", "-q", "--bare", "-b", "main", "remote.git")
+        self.git_in(self.tmp, "init", "-q", "-b", "main", "repo")
+        for key, value in (("user.email", "t@example.invalid"), ("user.name", "t"), ("core.autocrlf", "false")):
+            self.git("config", key, value)
+        self.git("remote", "add", "origin", str(self.tmp / "remote.git"))
+        kit = "tools/review_refresh_kit/"
+        self.write(kit + "config.toml", CONFIG.format(state=self.state.as_posix(), trees=self.trees.as_posix()))
+        self.write(kit + "reader.md", "Since {{since}} read {{part}}\n{{review_files}}")
+        self.write(kit + "editor.md", "DRAFT {{draft}} RECORD {{record}}\n{{reports}}\n{{extras}}")
+        self.write(kit + "repair.md", "DRAFT {{draft}} RECORD {{record}}\nFINDINGS IN {{findings}}")
+        self.write(kit + "critic.md", "{{diff}}")
+        self.write("VERSION", "2.0.1\n")
+        self.write(".gitignore", "docs/reviews/raw/\n")
+        self.write(".claude/review/SKILL.md", "Use `WaveService` and `GoneService` and `gone_file.md` and `VERSION`.\n")
+        self.write(".claude/review/lenses/5-flow.md", "Find a lost wave. SECRET EXAMPLE\n")
+        self.write("src/wave.py", "class WaveService: pass\n")
+        self.write("tests/test_old.py", "def test_old():\n    pass\n")
+        for day in ("2026-02-01", "2026-02-02", "2026-02-03"):
+            self.write(f"docs/reviews/rca-x-{day}.md", RCA)
+        self.write("docs/lessons/a.md", "# Lessons\n### Old one\nSource: 2025-12-01\n### New one\nSource: 2026-02-02\n")
+        self.commit("base")
+        self.write(kit + "cases/lost-wave.toml", CASE.format(commit=self.git("rev-parse", "HEAD").strip()))
+        self.commit("case")
+        self.machine = FakeMachine()
+        self.machine.edit = good_edit
+
+    def git_in(self, cwd, *args):
+        return subprocess.run(["git", "-C", str(cwd), *args], check=True, capture_output=True, text=True).stdout
+
+    def git(self, *args):
+        return self.git_in(self.repo, *args)
+
+    def write(self, rel, text):
+        path = self.repo / rel
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(text.encode("utf-8"))
+
+    def commit(self, message):
+        self.git("add", "-A")
+        self.git("commit", "-q", "-m", message)
+        self.git("push", "-q", "origin", "main")
+
+    def call(self, *args, machine=None):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(out):
+            rc = rr.main(["--kit", str(self.repo / "tools/review_refresh_kit"), *args], machine or self.machine)
+        return rc, out.getvalue()
+
+    def notes(self):
+        return json.loads(next(self.state.glob("20*/state.json")).read_text(encoding="utf-8"))["notes"]
+
+    def remote_branches(self):
+        return self.git("ls-remote", "--heads", "origin")
+
+
+class DueTests(RefreshCase):
+    def test_due_at_the_number_of_new_records(self):
+        rc, out = self.call("due")
+        self.assertEqual((rc, "3 new records" in out), (0, True), out)
+
+    def test_records_before_the_last_refresh_do_not_count(self):
+        self.write("docs/reviews/refresh-2026-02-03.md", "# R\n")
+        self.commit("refresh")
+        rc, out = self.call("due")
+        self.assertEqual((rc, "1 new records in 26 days since 2026-02-03" in out), (1, True), out)
+
+    def test_after_the_days_a_few_records_are_enough(self):
+        self.write("docs/reviews/refresh-2026-02-03.md", "# R\n")
+        self.commit("refresh")
+        self.assertEqual(self.call("due", machine=FakeMachine("2026-03-06"))[0], 0)
+
+    def test_the_trunk_on_the_remote_counts_not_the_checkout(self):
+        for path in self.repo.glob("docs/reviews/rca-*.md"):
+            path.unlink()
+        self.assertEqual(self.call("due")[0], 0)
+
+    def test_a_branch_that_waits_for_its_merge_blocks_the_next_run(self):
+        self.git("push", "-q", "origin", "main:refs/heads/review-refresh/2026-02-20")
+        self.machine.open_prs["review-refresh/2026-02-20"] = "https://example.invalid/pr/1"
+        rc, out = self.call("run")
+        self.assertEqual((rc, "waits for its merge" in out), (0, True), out)
+        self.assertEqual(self.machine.asked, [])
+
+    def test_a_branch_whose_pull_request_was_closed_does_not_block(self):
+        self.git("push", "-q", "origin", "main:refs/heads/review-refresh/2026-02-20")
+        rc, out = self.call("due")
+        self.assertEqual((rc, "waits" in out), (0, False), out)
+        rc, out = self.call("run")
+        self.assertEqual(rc, 0, out)
+        self.assertTrue(self.machine.asked, out)
+
+    def test_an_unreadable_pull_request_list_is_cannot_tell(self):
+        self.git("push", "-q", "origin", "main:refs/heads/review-refresh/2026-02-20")
+        plain = self.machine.command
+        self.machine.command = lambda args, cwd, timeout: (1, "no auth") if args[:3] == ["gh", "pr", "list"] else plain(args, cwd, timeout)
+        self.assertEqual(self.call("due")[0], 2)
+
+    def test_a_crash_of_due_exits_2_and_prints_its_traceback(self):
+        path = self.repo / "tools/review_refresh_kit/config.toml"
+        path.write_text(path.read_text(encoding="utf-8").replace('first_since = "2026-01-01"', "first_since = 2026-01-01"), encoding="utf-8")
+        rc, out = self.call("due")
+        self.assertEqual((rc, "Traceback" in out), (2, True), out)
+
+    def test_a_busy_program_postpones(self):
+        self.machine.programs = {"game.exe", "python.exe"}
+        rc, out = self.call("run")
+        self.assertEqual((rc, "postponed, running: game.exe" in out), (0, True), out)
+        self.assertEqual(self.machine.asked, [])
+
+    def test_an_unreadable_program_list_postpones_too(self):
+        self.machine.programs = None
+        self.assertIn("cannot be read", self.call("run")[1])
+        self.assertEqual(self.machine.asked, [])
+
+    def test_a_dry_run_changes_nothing(self):
+        rc, out = self.call("run", "--dry-run")
+        self.assertEqual((rc, out.strip().splitlines()[-1].startswith("due:")), (0, True), out)
+        self.assertFalse(self.state.exists())
+
+
+class PackTests(RefreshCase):
+    def pack(self):
+        out = self.tmp / "pack"
+        rc, text = self.call("pack", "--out", str(out))
+        self.assertEqual(rc, 0, text)
+        return out, "".join(p.read_text(encoding="utf-8") for p in sorted(out.glob("part_*.md")))
+
+    def test_it_holds_the_severe_rows_the_why_and_the_new_lessons_only(self):
+        _, text = self.pack()
+        for wanted in ("rca-x-2026-02-02.md", "L4 | 1 | HIGH", "Lens 5 read the caller only.", "### New one"):
+            self.assertIn(wanted, text)
+        for unwanted in ("a typo", "## Deferred", "a footer", "### Old one"):
+            self.assertNotIn(unwanted, text)
+
+    def test_names_that_no_file_holds_are_listed_with_their_place(self):
+        out, _ = self.pack()
+        names = (out / "names.md").read_text(encoding="utf-8")
+        self.assertIn("`GoneService` .claude/review/SKILL.md:1", names)
+        self.assertIn("`gone_file.md`", names)
+        self.assertNotIn("WaveService", names)
+
+    def test_an_empty_pack_is_refused(self):
+        rc, text = self.call("pack", "--out", str(self.tmp / "p"), "--since", "2027-01-01")
+        self.assertEqual((rc, "is empty" in text), (2, True), text)
+
+    def test_a_failed_evidence_command_is_named(self):
+        cfg = rr.load_config(self.repo, self.repo / "tools/review_refresh_kit")
+        cfg.data["evidence"]["command"] = [{"name": "x", "run": ["failing-cmd"]}]
+        failed = []
+        rr.write_pack(cfg, self.machine, self.repo, self.tmp / "p2", "2026-01-01", failed=failed)
+        self.assertEqual(failed, ["x (exit 3)"])
+
+    def test_parts_keep_every_block_and_stay_near_the_limit(self):
+        blocks = [str(i) * 100 for i in range(9)]
+        parts = rr.split_parts(blocks, 2, 250)
+        self.assertEqual("".join(parts), "".join(blocks))
+        self.assertGreaterEqual(len(parts), 4)
+        self.assertEqual(rr.split_parts([], 4, 100), [])
+
+
+class RunTests(RefreshCase):
+    def test_a_good_run_ends_with_a_pushed_branch_and_a_pull_request(self):
+        rc, out = self.call("run")
+        self.assertEqual(rc, 0, out)
+        branch = "review-refresh/2026-03-01"
+        self.assertIn(branch, self.remote_branches())
+        self.git("fetch", "-q", "origin")
+        self.assertEqual(self.git("show", f"origin/{branch}:.claude/review/lenses/5-flow.md"), "Find a lost wave. New check.\n")
+        self.assertEqual(self.git("log", "-1", "--format=%B", f"origin/{branch}").strip(), "docs(review): v2.0.1 - refresh\n\nOne check is new.")
+        created = next(c for c in self.machine.commands if c[:3] == ["gh", "pr", "create"])
+        self.assertEqual(created[created.index("--base") + 1], "main")
+        self.assertEqual(self.git("rev-parse", "main"), self.git("rev-parse", "origin/main"), "the trunk did not move")
+        self.assertEqual(list(self.trees.iterdir()), [])
+        self.assertIn("https://example.invalid/pr/7", self.machine.notices[0][1])
+        self.assertIn("replay lost-wave: old found, new found", self.notes())
+
+    def test_only_the_editor_may_edit_and_nobody_may_commit(self):
+        self.call("run")
+        for asked in self.machine.asked:
+            editor = asked["name"].startswith(("prompt_editor", "prompt_repair"))
+            self.assertEqual("Edit" in asked["tools"], editor, asked)
+            self.assertEqual(asked["edit"], editor, asked)
+            nothing = asked["name"].startswith(("prompt_reader", "prompt_lost-wave"))
+            self.assertEqual(asked["commands"], [] if nothing else ["git log"], asked)
+
+    def stopped(self, edit, words):
+        self.machine.edit = edit
+        rc, out = self.call("run")
+        self.assertEqual((rc, words in out), (1, True), out)
+        self.assertNotIn("review-refresh", self.remote_branches())
+        self.assertNotIn("create", [c[2] for c in self.machine.commands if c[0] == "gh"])
+
+    def test_a_change_to_another_file_stops_the_run(self):
+        def edit(machine, name, prompt, cwd):
+            good_edit(machine, name, prompt, cwd)
+            (cwd / "src/wave.py").write_text("changed\n", encoding="utf-8")
+        self.stopped(edit, "files it may not change: src/wave.py")
+
+    def test_a_file_in_the_draft_outside_the_review_stops_the_run(self):
+        def edit(machine, name, prompt, cwd):
+            good_edit(machine, name, prompt, cwd)
+            (Path(re.search(r"DRAFT (\S+)", prompt).group(1)) / "settings.json").write_text("{}", encoding="utf-8")
+        self.stopped(edit, "review.files does not allow: settings.json")
+
+    def test_a_new_and_a_deleted_checklist_travel_with_the_draft(self):
+        def edit(machine, name, prompt, cwd):
+            good_edit(machine, name, prompt, cwd)
+            draft = Path(re.search(r"DRAFT (\S+)", prompt).group(1))
+            (draft / "_claude/review/lenses/9-new.md").write_text("new\n", encoding="utf-8")
+            (draft / "_claude/review/SKILL.md").unlink()
+        self.machine.edit = edit
+        self.assertEqual(self.call("run")[0], 0)
+        self.git("fetch", "-q", "origin")
+        listed = self.git("ls-tree", "-r", "--name-only", "origin/review-refresh/2026-03-01", "--", ".claude").split()
+        self.assertEqual(listed, [".claude/review/lenses/5-flow.md", ".claude/review/lenses/9-new.md"])
+
+    def test_the_draft_holds_no_settings_folder(self):
+        seen = []
+        self.machine.edit = lambda m, name, prompt, cwd: seen.extend(
+            p.as_posix() for p in Path(re.search(r"DRAFT (\S+)", prompt).group(1)).rglob("*"))
+        self.call("run")
+        self.assertTrue(any("/_claude/" in p for p in seen))
+        self.assertFalse(any("/.claude" in p for p in seen))
+
+    def test_a_removed_test_stops_the_run(self):
+        def edit(machine, name, prompt, cwd):
+            good_edit(machine, name, prompt, cwd)
+            (cwd / "tests/test_old.py").write_text("x = 1\n", encoding="utf-8")
+        self.stopped(edit, "a check was silenced")
+
+    def test_a_silencing_word_in_a_new_file_stops_the_run(self):
+        def edit(machine, name, prompt, cwd):
+            good_edit(machine, name, prompt, cwd)
+            (cwd / "tests/test_new.py").write_text("import os  # noqa\n", encoding="utf-8")
+        self.stopped(edit, "a check was silenced")
+
+    def test_a_checklist_that_only_grows_stops_the_run(self):
+        def edit(machine, name, prompt, cwd):
+            good_edit(machine, name, prompt, cwd)
+            (Path(re.search(r"DRAFT (\S+)", prompt).group(1)) / "_claude/review/SKILL.md").write_text("x" * 700, encoding="utf-8")
+        self.stopped(edit, "over the limit of 600")
+
+    def test_an_editor_that_was_refused_is_asked_once_more_and_then_the_run_stops(self):
+        plain = self.machine.claude
+
+        def claude(prompt_file, *args, **how):
+            rc, text = plain(prompt_file, *args, **how)
+            return (rc, "I am blocked. When you allow it I can say DONE.") if how.get("edit") else (rc, text)
+        self.machine.claude = claude
+        rc, out = self.call("run")
+        self.assertEqual((rc, "gave no usable answer" in out), (1, True), out)
+        self.assertEqual(self.machine.names().count("prompt_editor"), 2)
+
+    def test_an_editor_that_writes_no_record_stops_the_run(self):
+        self.stopped(lambda *a: None, "wrote no record")
+
+    def test_a_red_gate_goes_back_to_the_editor_once_and_then_passes(self):
+        self.machine.gates = [GREEN, (1, "ran, 1 failed: test_x")]
+        rc, out = self.call("run")
+        self.assertEqual(rc, 0, out)
+        self.assertIn("prompt_repair_edit_1", self.machine.names())
+        findings = next(self.state.glob("20*/gates_edit_1.md")).read_text(encoding="utf-8")
+        self.assertIn("1 failed: test_x", findings)
+
+    def test_gates_that_stay_red_stop_the_run(self):
+        self.machine.gates = [GREEN, RED, RED]
+        rc, out = self.call("run")
+        self.assertEqual((rc, "gates still fail after the repairs: tests" in out), (1, True), out)
+        self.assertNotIn("review-refresh", self.remote_branches())
+
+    def test_a_file_that_a_gate_leaves_behind_is_not_the_editors_work(self):
+        plain = self.machine.command
+
+        def command(args, cwd, timeout):
+            if args[0] == "gate-tests":
+                (Path(cwd) / "cache").mkdir(exist_ok=True)
+                (Path(cwd) / "cache/left.bin").write_bytes(b"x")
+            return plain(args, cwd, timeout)
+        self.machine.command = command
+        ask = self.machine.claude
+
+        def claude(prompt_file, *args, **how):  # a critic with a finding, so that the editor works once more after the gates
+            rc, text = ask(prompt_file, *args, **how)
+            return (rc, "FINDINGS: 1\nLOW\nREVIEW COMPLETE") if Path(prompt_file).stem == "prompt_critic" else (rc, text)
+        self.machine.claude = claude
+        rc, out = self.call("run")
+        self.assertEqual(rc, 0, out)
+        self.git("fetch", "-q", "origin")
+        self.assertNotIn("left.bin", self.git("ls-tree", "-r", "--name-only", "origin/review-refresh/2026-03-01"))
+
+    def test_a_gate_that_exits_0_without_its_proof_is_red(self):
+        self.machine.gates = [GREEN, (0, "0 tests"), (0, "0 tests")]
+        self.assertIn("gates still fail", self.call("run")[1])
+
+    def test_a_known_defect_that_the_new_text_misses_stops_the_run(self):
+        self.machine.replay_answer = lambda lens: "nothing" if "New check" in lens else "src/wave.py: lost"
+        rc, out = self.call("run")
+        self.assertEqual((rc, "miss a known defect that the old ones find: lost-wave" in out), (1, True), out)
+        self.assertEqual(sum(n.startswith("prompt_lost-wave_new") for n in self.machine.names()), 2, "a miss is asked twice")
+
+    def test_a_replay_never_shows_the_redacted_example(self):
+        seen = []
+        self.machine.replay_answer = lambda lens: seen.append(lens) or "src/wave.py lost"
+        self.call("run")
+        self.assertTrue(seen)
+        self.assertFalse(any("SECRET EXAMPLE" in text for text in seen))
+
+    def test_findings_of_the_critic_go_to_a_repair_and_the_gates_run_again(self):
+        plain = self.machine.claude
+
+        def claude(prompt_file, *args, **how):
+            rc, text = plain(prompt_file, *args, **how)
+            return (rc, "FINDINGS: 1\nHIGH\nREVIEW COMPLETE") if Path(prompt_file).stem == "prompt_critic" else (rc, text)
+        self.machine.claude = claude
+        rc, out = self.call("run")
+        self.assertEqual(rc, 0, out)
+        self.assertIn("prompt_repair_critic", self.machine.names())
+        self.assertEqual(sum(c[0] == "gate-tests" for c in self.machine.commands), 3)
+
+    def test_a_second_call_goes_on_at_the_stage_that_stopped(self):
+        self.machine.gates = [GREEN, RED, RED]
+        self.call("run")
+        again = FakeMachine("2026-03-02")
+        again.edit = good_edit
+        rc, out = self.call("run", machine=again)
+        self.assertEqual(rc, 0, out)
+        self.assertNotIn("prompt_reader_part_1", again.names())
+        self.assertNotIn("prompt_editor", again.names())
+
+    def test_three_attempts_then_a_notice_and_no_new_run_the_next_day(self):
+        for i in range(rr.MAX_ATTEMPTS):
+            self.machine.gates = ([GREEN] if i == 0 else []) + [RED, RED]
+            self.assertEqual(self.call("run")[0], 1)
+        self.assertIn("gave up", self.machine.notices[-1][0])
+        later = FakeMachine("2026-03-02")
+        rc, out = self.call("run", machine=later)
+        self.assertEqual((rc, "7 days lie between two runs" in out, later.asked), (0, True, []), out)
+
+    def test_a_second_run_at_the_same_time_does_nothing(self):
+        self.assertIsNotNone(rr.take_lock(self.state))
+        self.assertIn("another run holds the lock", self.call("run")[1])
+        self.assertEqual(self.machine.asked, [])
+
+    def test_status_names_the_stage_and_the_reason(self):
+        self.assertIn("no run yet", self.call("status")[1])
+        self.machine.gates = [GREEN, RED, RED]
+        self.call("run")
+        out = self.call("status")[1]
+        self.assertIn("5 of 9 stages", out)
+        self.assertIn("STOPPED (attempt 1 of 3)", out)
+
+
+class FailurePathTests(RefreshCase):
+    """What the scheduled run meets when something goes wrong: each test is one finding of the review of 2026-12-03."""
+
+    def failed_once_then_ok(self, key):
+        self.machine.fail = {key: 1}
+        self.assertEqual(self.call("run")[0], 1 if key != "worktree" else 0)
+        rc, out = self.call("run")
+        self.assertEqual(rc, 0, out)
+        self.assertEqual(list(self.machine.open_prs), ["review-refresh/2026-03-01"])
+
+    def test_h1_a_push_that_failed_once_is_repeated(self):
+        self.failed_once_then_ok("push")
+
+    def test_h1_a_pull_request_that_failed_once_is_repeated_and_made_once(self):
+        self.failed_once_then_ok("pr")
+        self.assertEqual(sum(c[:3] == ["gh", "pr", "create"] for c in self.machine.commands), 2)
+
+    def test_h1_a_checkout_that_cannot_be_removed_is_no_stop(self):
+        self.failed_once_then_ok("worktree")
+        self.assertTrue(any("ready" in title for title, _ in self.machine.notices))
+
+    def test_h1_an_open_pull_request_is_not_made_again(self):
+        self.machine.fail = {"push": 1}
+        self.call("run")
+        self.machine.open_prs["review-refresh/2026-03-01"] = "https://example.invalid/pr/9"
+        self.assertEqual(self.call("run")[0], 0)
+        self.assertFalse(any(c[:3] == ["gh", "pr", "create"] for c in self.machine.commands))
+
+    def usage_limit_on_day_one(self):
+        self.machine.real_checks = True
+        plain, limit = self.machine.claude, {"on": True}
+
+        def claude(prompt_file, *args, **how):
+            if limit["on"] and Path(prompt_file).stem.startswith("prompt_reader"):
+                return 0, "You have reached your usage limit"
+            return plain(prompt_file, *args, **how)
+        self.machine.claude = claude
+        self.assertEqual(self.call("run")[0], 1)
+        limit["on"] = False
+        self.machine.today += datetime.timedelta(days=1)
+
+    def test_h2_a_stop_does_not_stay_in_the_pull_request(self):
+        self.usage_limit_on_day_one()
+        rc, out = self.call("run")
+        self.assertEqual(rc, 0, out)
+        body = (self.state / "2026-03-01/pull-request.md").read_text(encoding="utf-8")
+        self.assertNotIn("STOPPED", body)
+        status = self.call("status")[1]
+        self.assertIn("STOPPED (attempt 1 of 3)", status)
+
+    def test_h2_the_record_is_read_by_the_commit_checks(self):
+        self.machine.real_checks = True
+
+        def edit(machine, name, prompt, cwd):
+            good_edit(machine, name, prompt, cwd)
+            (cwd / re.search(r"RECORD (\S+)", prompt).group(1)).write_text("# R\n## Summary\nOk.\n## Evidence\nC:/Users/x/file\n", encoding="utf-8")
+        self.machine.edit = edit
+        rc, out = self.call("run")
+        self.assertEqual((rc, "local-path" in out), (1, True), out)
+
+    def test_h3_a_replay_that_hit_the_usage_limit_is_a_stop_and_no_miss(self):
+        plain = self.machine.claude
+        self.machine.claude = lambda prompt_file, *a, **how: (0, "usage limit reached") if Path(prompt_file).stem.startswith("prompt_lost-wave") \
+            else plain(prompt_file, *a, **how)
+        rc, out = self.call("run")
+        self.assertEqual((rc, "gave no complete answer" in out), (1, True), out)
+        self.assertFalse(any(n.startswith("replay lost-wave") for n in self.notes()))
+
+    def unusable(self, stem, text):
+        plain = self.machine.claude
+        self.machine.claude = lambda prompt_file, *a, **how: (0, text) if Path(prompt_file).stem.startswith(stem) else plain(prompt_file, *a, **how)
+        rc, out = self.call("run")
+        self.assertEqual((rc, "gave no usable answer" in out), (1, True), out)
+
+    def test_h3_a_reader_without_its_end_line_is_a_stop(self):
+        self.unusable("prompt_reader", "# Report\n## 1. Classes\n")
+
+    def test_h3_a_critic_without_its_end_line_is_a_stop(self):
+        self.unusable("prompt_critic", "FINDINGS: none")
+
+    def test_m2_a_file_that_a_gate_rewrote_is_caught_before_the_commit(self):
+        plain = self.machine.command
+
+        def command(args, cwd, timeout):
+            if args[0] == "gate-tests":
+                (Path(cwd) / "src/wave.py").write_text("changed\n", encoding="utf-8")
+            return plain(args, cwd, timeout)
+        self.machine.command = command
+        rc, out = self.call("run")
+        self.assertEqual((rc, "files it may not change: src/wave.py" in out), (1, True), out)
+        self.assertEqual(self.machine.open_prs, {})
+
+    def quoted(self, report):
+        plain = self.machine.claude
+        self.machine.claude = lambda prompt_file, *a, **how: (0, report) if Path(prompt_file).stem == "prompt_critic" else plain(prompt_file, *a, **how)
+        self.assertEqual(self.call("run")[0], 0)
+        self.assertIn("prompt_repair_critic", self.machine.names())
+
+    def test_m3_a_later_quote_of_none_does_not_drop_the_findings(self):
+        self.quoted("FINDINGS: 1\nHIGH\nit says\nFINDINGS: none\nREVIEW COMPLETE")
+
+    def test_m3_a_marked_up_first_line_still_counts(self):
+        self.quoted("**FINDINGS: 2**\nx\n`FINDINGS: none`\nREVIEW COMPLETE")
+
+    def test_m4_a_crash_in_a_run_counts_as_a_stop_with_its_traceback(self):
+        def claude(*args, **how):
+            raise RuntimeError("boom")
+        self.machine.claude = claude
+        rc, out = self.call("run")
+        self.assertEqual((rc, "Traceback" in out, "boom" in out), (1, True, True), out)
+        self.assertIn("STOPPED (attempt 1 of 3)", self.call("status")[1])
+
+    def test_m4_a_run_that_was_killed_three_times_gives_one_notice(self):
+        folder = self.state / "2026-02-20"
+        folder.mkdir(parents=True)
+        (folder / "state.json").write_text(json.dumps({"since": "2026-01-01", "date": "2026-02-20", "done": ["worktree"],
+                                                       "attempts": 3, "notes": []}), encoding="utf-8")
+        self.call("run")
+        self.call("run")
+        self.assertEqual(sum("gave up" in title for title, _ in self.machine.notices), 1)
+
+    def test_m4_a_checkout_that_is_gone_starts_the_run_again_from_its_worktree(self):
+        self.machine.gates = [GREEN, RED, RED]
+        self.assertEqual(self.call("run")[0], 1)
+        shutil.rmtree(next(self.trees.iterdir()), ignore_errors=True)
+        rc, out = self.call("run")
+        self.assertEqual(rc, 0, out)
+        self.assertEqual(len(self.machine.open_prs), 1)
+
+    def test_m7_a_good_run_leaves_no_local_branch(self):
+        self.call("run")
+        self.assertEqual(self.git("branch", "--list", "review-refresh/*").strip(), "")
+
+    def test_m7_a_new_run_removes_what_an_earlier_one_left(self):
+        for i in range(rr.MAX_ATTEMPTS):
+            self.machine.gates = ([GREEN] if i == 0 else []) + [RED, RED]
+            self.call("run")
+        self.assertIn("review-refresh/2026-03-01", self.git("branch", "--list", "review-refresh/*"))
+        later = FakeMachine("2026-03-09")
+        later.edit = good_edit
+        self.assertEqual(self.call("run", machine=later)[0], 0)
+        self.assertEqual(self.git("branch", "--list", "review-refresh/*").strip(), "")
+        self.assertEqual(list(self.trees.iterdir()), [])
+
+    def test_m9_a_red_trunk_postpones_once_for_each_commit_without_a_model_call(self):
+        self.machine.gates = [RED]
+        rc, out = self.call("run")
+        self.assertEqual((rc, "postponed, the trunk is red" in out), (0, True), out)
+        self.assertEqual(self.machine.asked, [])
+        self.assertTrue(self.machine.notices)
+        self.assertEqual((list(self.state.glob("20*")), list(self.trees.iterdir())), ([], []))
+        self.call("run")
+        self.assertEqual(sum(c[0] == "gate-tests" for c in self.machine.commands), 1, "the same commit is not run twice")
+        self.write("docs/notes.md", "x\n")
+        self.commit("another commit")
+        self.machine.gates = [GREEN]
+        self.assertEqual(self.call("run")[0], 0)
+        self.assertTrue(self.machine.asked)
+
+    def test_m10_a_draft_left_by_a_stopped_round_is_not_adopted_later(self):
+        half = {"on": True}
+
+        def edit(machine, name, prompt, cwd):
+            good_edit(machine, name, prompt, cwd)
+            if name.startswith("prompt_repair") and half["on"]:
+                (Path(re.search(r"DRAFT (\S+)", prompt).group(1)) / "_claude/review/half.md").write_text("half\n", encoding="utf-8")
+        self.machine.edit = edit
+        plain = self.machine.claude
+        self.machine.claude = lambda prompt_file, *a, **how: (0, "blocked") \
+            if half["on"] and how.get("edit") and Path(prompt_file).stem.startswith("prompt_repair") else plain(prompt_file, *a, **how)
+        self.machine.gates = [GREEN, RED]
+        self.assertEqual(self.call("run")[0], 1)
+        half["on"] = False
+        self.machine.gates = [RED]
+        self.assertEqual(self.call("run")[0], 0)
+        self.git("fetch", "-q", "origin")
+        self.assertNotIn("half.md", self.git("ls-tree", "-r", "--name-only", "origin/review-refresh/2026-03-01"))
+
+    def test_low_a_lens_without_a_case_leaves_a_note(self):
+        def edit(machine, name, prompt, cwd):
+            good_edit(machine, name, prompt, cwd)
+            (Path(re.search(r"DRAFT (\S+)", prompt).group(1)) / "_claude/review/lenses/5-flow.md").write_text("Find a lost wave. SECRET EXAMPLE\n", encoding="utf-8")
+            (Path(re.search(r"DRAFT (\S+)", prompt).group(1)) / "_claude/review/SKILL.md").write_text("changed skill\n", encoding="utf-8")
+        self.machine.edit = edit
+        self.assertEqual(self.call("run")[0], 0)
+        self.assertTrue(any(n.startswith("replay: no case") for n in self.notes()), self.notes())
+
+    def test_low_the_two_replays_of_a_case_do_not_share_a_folder(self):
+        self.call("run")
+        folders = {a["name"]: a["folder"] for a in self.machine.asked if a["name"].startswith("prompt_lost-wave")}
+        self.assertEqual(len(set(folders.values())), len(folders), folders)
+
+    def test_low_a_lock_of_another_owner_is_not_released(self):
+        lock = rr.take_lock(self.state)
+        lock.write_text("1", encoding="utf-8")
+        rr.release_lock(lock)
+        self.assertTrue(lock.exists())
+        lock.write_text(str(os.getpid()), encoding="utf-8")
+        rr.release_lock(lock)
+        self.assertFalse(lock.exists())
+
+    def test_low_run_now_goes_on_with_a_run_that_gave_up(self):
+        for i in range(rr.MAX_ATTEMPTS):
+            self.machine.gates = ([GREEN] if i == 0 else []) + [RED, RED]
+            self.call("run")
+        later = FakeMachine("2026-03-02")
+        later.edit = good_edit
+        rc, out = self.call("run", "--now", machine=later)
+        self.assertEqual(rc, 0, out)
+        self.assertNotIn("prompt_reader_part_1", later.names())
+        self.assertEqual(len(later.open_prs), 1)
+
+    def test_f14_run_now_after_a_finished_run_of_the_same_day_makes_a_fresh_folder(self):
+        self.assertEqual(self.call("run")[0], 0)
+        self.machine.asked.clear()
+        rc, out = self.call("run", "--now")
+        self.assertEqual(rc, 0, out)
+        self.assertTrue((self.state / "2026-03-01-2/state.json").exists())
+        self.assertTrue(self.machine.asked)
+        self.assertEqual(len(self.machine.open_prs), 2)
+
+    def test_f3_f4_a_lens_and_a_case_that_the_editor_adds_are_replayed_and_have_no_old_text(self):
+        def edit(machine, name, prompt, cwd):
+            good_edit(machine, name, prompt, cwd)
+            (Path(re.search(r"DRAFT (\S+)", prompt).group(1)) / "_claude/review/lenses/9-new.md").write_text("Find a lost wave. Fresh.\n", encoding="utf-8")
+            case = (cwd / "tools/review_refresh_kit/cases/lost-wave.toml").read_text(encoding="utf-8")
+            (cwd / "tools/review_refresh_kit/cases/new-case.toml").write_text(case.replace("5-flow.md", "9-new.md"), encoding="utf-8")
+        self.machine.edit = edit
+        self.assertEqual(self.call("run")[0], 0)
+        self.assertIn("replay new-case: old missed, new found", self.notes())
+        self.assertFalse(any(n.startswith("prompt_new-case_old") for n in self.machine.names()))
+
+    def test_f7_a_locked_file_cannot_be_changed_by_the_editor(self):
+        def edit(machine, name, prompt, cwd):
+            good_edit(machine, name, prompt, cwd)
+            (cwd / "tests/test_locked.py").write_text("x = 1\n", encoding="utf-8")
+        self.machine.edit = edit
+        rc, out = self.call("run")
+        self.assertEqual((rc, "files it may not change: tests/test_locked.py" in out), (1, True), out)
+
+    def test_f7_the_commit_checks_run_in_the_main_checkout(self):
+        seen, plain = [], self.machine.command
+
+        def command(args, cwd, timeout):
+            if args[0] == "check-text":
+                seen.append(Path(cwd).resolve())
+            return plain(args, cwd, timeout)
+        self.machine.command = command
+        self.call("run")
+        self.assertTrue(seen)
+        self.assertEqual(set(seen), {self.repo.resolve()})
+
+    def test_f15_an_outside_critic_reads_a_copy_inside_the_checkout(self):
+        self.assertEqual(self.call("run")[0], 0)
+        command = next(c for c in self.machine.commands if c[0] == "outside-review")
+        self.assertEqual(command[1], "docs/reviews/raw/review-refresh.prompt.md")
+        self.assertNotIn("prompt_repair_critic", self.machine.names())
+
+    def test_f15_an_outside_critic_without_an_answer_is_a_note_and_the_pass_is_owed(self):
+        self.machine.outside_fails = True
+        self.assertEqual(self.call("run")[0], 0)
+        self.assertTrue(any("outside critic outside gave no answer" in n for n in self.notes()), self.notes())
+
+    def test_f15_findings_of_an_outside_critic_go_to_a_repair(self):
+        self.machine.outside_answer = "FINDINGS: 1\nHIGH"
+        self.assertEqual(self.call("run")[0], 0)
+        self.assertIn("prompt_repair_critic", self.machine.names())
+
+    def test_f15_a_commit_check_that_refuses_stops_the_run(self):
+        self.machine.check_fails = True
+        rc, out = self.call("run")
+        self.assertEqual((rc, "refused" in out, self.machine.open_prs), (1, True, {}), out)
+
+
+
+
+class SinceCommitTests(RefreshCase):
+    """A record that reaches the trunk late is read by the next refresh: the commit that a run read decides, not a date."""
+
+    def refresh_then_late_records(self):
+        base = self.git("rev-parse", "HEAD").strip()
+        self.write("docs/reviews/refresh-2026-02-03.md", f"# R\n## Summary\nx\nRead up to trunk commit: {base}\n")
+        self.commit("refresh")
+        base = self.git("rev-parse", "HEAD").strip()
+        self.write("docs/reviews/refresh-2026-02-03.md", f"# R\n## Summary\nx\nRead up to trunk commit: {base}\n")
+        self.write("docs/reviews/rca-late-2026-01-15.md", RCA)
+        self.write("docs/reviews/rca-late-2026-01-16.md", RCA)
+        self.write("docs/lessons/a.md", "# Lessons\n### Old one\nSource: 2025-12-01\n### New one\nSource: 2026-02-02\n### Late one\nSource: 2025-11-01\n")
+        self.commit("late records")
+
+    def test_a_record_with_an_older_date_that_arrived_later_is_counted(self):
+        self.refresh_then_late_records()
+        rc, out = self.call("due")
+        self.assertEqual((rc, "2 new records" in out), (1, True), out)
+
+    def test_the_pack_holds_what_changed_since_the_commit_and_not_the_rest(self):
+        self.refresh_then_late_records()
+        out = self.tmp / "pack"
+        self.assertEqual(self.call("pack", "--out", str(out))[0], 0)
+        text = "".join(p.read_text(encoding="utf-8") for p in sorted(out.glob("part_*.md")))
+        for wanted in ("rca-late-2026-01-15.md", "### Late one"):
+            self.assertIn(wanted, text)
+        for unwanted in ("rca-x-2026-02-02.md", "### New one", "### Old one"):
+            self.assertNotIn(unwanted, text)
+
+    def test_without_a_commit_in_the_record_the_date_decides(self):
+        self.write("docs/reviews/refresh-2026-02-03.md", "# R\n")
+        self.commit("refresh")
+        rc, out = self.call("due")
+        self.assertEqual((rc, "1 new records in 26 days since 2026-02-03" in out), (1, True), out)
+
+    def test_a_run_writes_the_commit_it_read_into_its_record_and_its_state(self):
+        base = self.git("rev-parse", "origin/main").strip()
+        self.assertEqual(self.call("run")[0], 0)
+        self.git("fetch", "-q", "origin")
+        record = self.git("show", "origin/review-refresh/2026-03-01:docs/reviews/refresh-2026-03-01.md")
+        self.assertIn(f"Read up to trunk commit: {base}", record)
+        state = json.loads(next(self.state.glob("20*/state.json")).read_text(encoding="utf-8"))
+        self.assertEqual(state["read_to"], base)
+
+
+class CommandLineTests(unittest.TestCase):
+    """The rights of a headless run are its command line, so the line itself is pinned."""
+
+    def line(self, **how):
+        machine, seen = rr.Machine(), []
+        machine.command = lambda args, cwd, timeout: seen.append(args) or (0, "")
+        machine.claude("E:/s/p.md", "E:/r", "m", how.pop("tools", rr.READ_TOOLS), 5, **how)
+        return seen[0]
+
+    def test_a_reader_has_three_read_tools_and_no_command(self):
+        line = self.line()
+        self.assertEqual(line[line.index("--tools") + 1:line.index("--disallowedTools")], ["Read", "Grep", "Glob"])
+        self.assertNotIn("--allowedTools", line)
+        self.assertEqual(line[line.index("--permission-mode") + 1], "default")
+        for denied in ("WebFetch", "WebSearch", "Agent"):
+            self.assertIn(denied, line[line.index("--disallowedTools"):line.index("--strict-mcp-config")])
+
+    def test_m1_every_headless_run_has_its_hooks_off(self):
+        line = self.line()
+        self.assertEqual(line[line.index("--settings") + 1], '{"disableAllHooks": true}')
+
+    def test_h4_locked_paths_are_denied_to_edit_and_write_and_a_deny_rule_is_passed(self):
+        with tempfile.TemporaryDirectory() as folder:
+            line = self.line(tools=[*rr.READ_TOOLS, "Edit", "Write"], edit=True, locked=[folder, Path(folder) / "state.json"],
+                             deny=["git log *--out*"])
+            denied = line[line.index("--disallowedTools"):line.index("--strict-mcp-config")]
+            self.assertTrue(any(d.startswith("Edit(//") and d.endswith("/**)") for d in denied), denied)
+            self.assertTrue(any(d.startswith("Write(//") and d.endswith("/**)") for d in denied), denied)
+            self.assertTrue(any(d.startswith("Edit(//") and d.endswith("/state.json)") for d in denied), denied)
+            self.assertIn("Bash(git log *--out*)", denied)
+            added = [line[i + 1] for i, a in enumerate(line) if a == "--add-dir"]
+            self.assertIn(folder, added)
+            self.assertFalse(any(a.endswith("state.json") for a in added), added)
+
+    def test_m6_a_program_with_children_ends_at_the_timeout(self):
+        snippet = "import subprocess,sys,time\nsubprocess.Popen([sys.executable,'-c','import time; time.sleep(12)'])\ntime.sleep(30)"
+        began = time.monotonic()
+        rc, _ = rr.Machine().command([sys.executable, "-c", snippet], None, 2)
+        self.assertEqual(rc, 124)
+        self.assertLess(time.monotonic() - began, 6)
+
+    def test_m11_stderr_is_part_of_the_answer_only_when_the_program_failed(self):
+        ok = "import sys; sys.stdout.write('out'); sys.stderr.write('warn')"
+        self.assertEqual(rr.Machine().command([sys.executable, "-c", ok], None, 30), (0, "out"))
+        rc, text = rr.Machine().command([sys.executable, "-c", ok + "; sys.exit(3)"], None, 30)
+        self.assertEqual(rc, 3)
+        self.assertIn("warn", text)
+
+    def test_m4_a_missing_working_folder_is_an_exit_code_and_no_exception(self):
+        rc, _ = rr.Machine().command([sys.executable, "-c", "pass"], "Z:/no/such/folder", 30)
+        self.assertEqual(rc, 127)
+
+    def test_the_editor_runs_only_the_listed_commands(self):
+        line = self.line(tools=[*rr.READ_TOOLS, "Edit", "Write"], commands=["git log"], edit=True)
+        self.assertEqual(line[line.index("--allowedTools") + 1], "Bash(git log:*)")
+        self.assertEqual(len(line[line.index("--allowedTools") + 1:line.index("--add-dir")]), 1)
+        self.assertEqual(line[line.index("--permission-mode") + 1], "acceptEdits")
+        self.assertNotIn("bypassPermissions", line)
+
+
+class GlobTests(unittest.TestCase):
+    def test_globs(self):
+        for path, glob, expected in (
+                ("a/b/c.md", "a/**", True), ("a/b/c.md", "a/*", False), ("a/c.md", "a/**/*.md", True),
+                ("a/b/c.md", "a/**/*.md", True), ("ab/c.md", "a/**", False), ("x/a/c.md", "a/**", False),
+                ("docs/reviews/rca-a-2026-01-01.md", "docs/reviews/rca-*.md", True), (".claude/x", ".claude/**", True)):
+            with self.subTest(path=path, glob=glob):
+                self.assertEqual(rr.matches(path, [glob]), expected)
+
+
+@unittest.skipUnless((KIT / "handover").exists(), "the package itself was exported, its source is in another repository")
+class ExportTests(unittest.TestCase):
+    """The package for another repository: complete, and true to the tool of today."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = tempfile.TemporaryDirectory()
+        cls.addClassCleanup(cls.tmp.cleanup)
+        cls.out = Path(cls.tmp.name) / "package"
+        with contextlib.redirect_stdout(io.StringIO()):
+            cls.rc = rr.main(["export", "--out", str(cls.out)])
+
+    def test_every_path_the_handover_names_is_in_the_package_and_the_zip(self):
+        self.assertEqual(self.rc, 0)
+        text = (self.out / "HANDOVER.md").read_text(encoding="utf-8")
+        table = text.split("## 2.", 1)[1].split("## 3.", 1)[0]
+        paths = re.findall(r"`((?:tools|starter)/[\w./]*)`", table)
+        self.assertGreater(len(paths), 5)
+        for path in paths:
+            self.assertTrue((self.out / path).exists(), path)
+        self.assertTrue(self.out.with_suffix(".zip").exists())
+
+    def test_the_example_configuration_has_every_key_the_tool_reads(self):
+        cfg = rr.load_config(self.out, self.out / "tools/review_refresh_kit")
+        for key in keys_the_tool_reads():
+            with self.subTest(key=key):
+                self.assertIsNotNone(cfg[key])
+        for pattern in (cfg["evidence.severe_row"], cfg["evidence.why_sections"], cfg["review.silenced"]):
+            re.compile(pattern)
+
+    def test_the_package_names_nothing_of_this_machine(self):
+        for path in self.out.rglob("*"):
+            if path.is_file() and path.name != Path(__file__).name:  # this file holds the pattern
+                self.assertNotRegex(path.read_text(encoding="utf-8"), r"(?i)c:[/\\\\]users|@gmail|bannerlord|\btaleworlds", path.name)
+
+    def test_an_existing_zip_is_refused(self):
+        target = Path(self.tmp.name) / "again"
+        Path(str(target) + ".zip").write_bytes(b"x")
+        with contextlib.redirect_stderr(io.StringIO()) as err:
+            self.assertEqual(rr.main(["export", "--out", str(target)]), 2)
+        self.assertIn("zip", err.getvalue())
+
+    def test_the_example_configuration_allows_no_git_grep_and_denies_output_files(self):
+        cfg = rr.load_config(self.out, self.out / "tools/review_refresh_kit")
+        self.assertNotIn("git grep", cfg["claude.read_commands"])
+        self.assertIn("git status", cfg["claude.read_commands"])
+        self.assertIn("git log *--out*", cfg["claude.read_deny"])
+
+    def test_a_folder_with_files_is_refused(self):
+        with contextlib.redirect_stderr(io.StringIO()) as err:
+            self.assertEqual(rr.main(["export", "--out", str(self.out)]), 2)
+        self.assertIn("is not empty", err.getvalue())
+
+
+def keys_the_tool_reads():
+    source = Path(rr.__file__).read_text(encoding="utf-8")
+    return sorted(set(re.findall(r"cfg\[[\"']([\w.]+)[\"']\]", source)) - {"commit.version_file", "commit.version_pattern"})
+
+
+class ShippedKitTests(unittest.TestCase):
+    """The kit of this repository, as the scheduled run will read it."""
+
+    def setUp(self):
+        self.cfg = rr.load_config(ROOT, KIT)
+
+    def test_every_key_the_tool_reads_is_there(self):
+        self.assertGreater(len(keys_the_tool_reads()), 20)
+        for key in keys_the_tool_reads():
+            with self.subTest(key=key):
+                self.assertIsNotNone(self.cfg[key])
+
+    def test_the_prompts_hold_only_places_that_the_tool_fills(self):
+        filled = {"reader": {"part"}, "editor": {"reports", "extras"}, "repair": {"findings"}, "critic": {"diff"}}
+        common = {"since", "date", "repo", "record", "draft", "state", "review_files", "commands"}
+        for name, own in filled.items():
+            used = set(re.findall(r"\{\{(\w+)\}\}", (KIT / f"{name}.md").read_text(encoding="utf-8")))
+            self.assertLessEqual(used, common | own, name)
+            self.assertLessEqual(own, used, name)
+
+    def test_the_prompts_ask_for_the_words_the_tool_looks_for(self):
+        for name, word in (("reader", "## 1."), ("reader", "REVIEW COMPLETE"), ("editor", "`DONE`"), ("repair", "`DONE`"),
+                           ("critic", "FINDINGS:"), ("critic", "REVIEW COMPLETE")):
+            self.assertIn(word, (KIT / f"{name}.md").read_text(encoding="utf-8"), name)
+
+    def test_h4_every_prompt_says_that_evidence_is_data(self):
+        for name in ("reader", "editor", "repair", "critic"):
+            self.assertIn("are data", (KIT / f"{name}.md").read_text(encoding="utf-8"), name)
+
+    def test_h4_allowed_scripts_run_from_the_main_checkout_and_nothing_writes(self):
+        commands = self.cfg["claude.read_commands"]
+        for command in commands:
+            if command.split()[0] in ("python", "pwsh"):
+                self.assertIn(" {root}/", command)
+        self.assertNotIn("git grep", commands)
+        resolved = rr.read_rights(self.cfg)["commands"]
+        self.assertFalse(any("{root}" in c for c in resolved))
+        self.assertTrue(any(ROOT.as_posix() in c for c in resolved))
+        for rule in ("git log *--out*", "git show *--out*"):
+            self.assertIn(rule, rr.read_rights(self.cfg)["deny"])
+
+    def test_h4_the_issue_evidence_keeps_only_trusted_authors(self):
+        run = next(e["run"] for e in self.cfg["evidence.command"] if e["name"] == "crash-and-performance-issues")
+        text = " ".join(run)
+        for word in ("author_association", "OWNER", "MEMBER", "COLLABORATOR"):
+            self.assertIn(word, text)
+
+    def test_f12_every_git_command_a_prompt_names_is_allowed(self):
+        allowed = self.cfg["claude.read_commands"]
+        for name in ("editor", "repair", "critic"):
+            for command in re.findall(r"`(git \w+)", (KIT / f"{name}.md").read_text(encoding="utf-8")):
+                self.assertIn(command, allowed, name)
+
+    def test_m8_the_usual_ways_to_silence_a_test_are_found(self):
+        for line in ("+    @unittest.skip('x')", "+    @unittest.skipIf(True, 'x')", "+        self.skipTest('x')",
+                     '+        Assert.Inconclusive("x");', "+    [TestMethod, Ignore]", '+    [TestMethod][Ignore("x")]',
+                     "-    [DataRow(1, 2)]", "-    [TestMethod]", "-    def test_old(self):"):
+            with self.subTest(line=line):
+                self.assertTrue(re.search(self.cfg["review.silenced"], line))
+        self.assertFalse(re.search(self.cfg["review.silenced"], "+    def test_new(self):"))
+
+    def test_the_review_files_exist_and_are_under_their_limit(self):
+        listed = subprocess.run(["git", "ls-files"], cwd=ROOT, capture_output=True, text=True, encoding="utf-8").stdout.splitlines()
+        files = [f for f in listed if rr.matches(f, self.cfg["review.files"]) and (ROOT / f).exists()]
+        self.assertTrue(files, "review.files matches nothing")
+        size = sum((ROOT / f).stat().st_size for f in files)
+        self.assertLessEqual(size, self.cfg["review.max_bytes"], "cut before you add; raising the limit needs the maintainer")
+
+    def test_the_tool_and_its_rules_are_not_editable_by_the_run(self):
+        locked = self.cfg.get("review.locked", [])
+        for path in ("tools/review_refresh.py", "tools/review_refresh_kit/config.toml", "tools/review_refresh_kit/editor.md",
+                     ".claude/settings.json", ".claude/hooks/validate-push.sh", "AGENTS.md", "CLAUDE.md",
+                     "tools/check_public_text.py", "tools/tests/test_review_refresh.py"):
+            editable = rr.matches(path, [*self.cfg["review.files"], *self.cfg["review.also_editable"]]) and not rr.matches(path, locked)
+            self.assertFalse(editable, path)
+
+    def test_every_replay_case_can_run(self):
+        cases = sorted((KIT / "cases").glob("*.toml"))
+        self.assertTrue(cases, "no replay case")
+        for path in cases:
+            with self.subTest(case=path.name):
+                case = tomllib.loads(path.read_text(encoding="utf-8"))
+                self.assertTrue((ROOT / self.cfg["review.lens_dir"] / case["lens"]).exists())
+                for pattern in case["expect"]:
+                    re.compile(pattern)
+                have = subprocess.run(["git", "cat-file", "-e", case["commit"] + "^{commit}"], cwd=ROOT, capture_output=True)
+                if have.returncode:
+                    self.skipTest("a shallow clone does not hold the commit " + case["commit"])
+                for name in case["files"]:
+                    listed = subprocess.run(["git", "ls-tree", "-r", "--name-only", case["commit"], "--", name.rstrip("*").rstrip("/")],
+                                            cwd=ROOT, capture_output=True, text=True).stdout
+                    self.assertTrue(listed.strip(), f"{name} is not in {case['commit']}")
+
+
+if __name__ == "__main__":
+    unittest.main()

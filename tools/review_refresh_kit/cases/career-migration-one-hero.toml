@@ -1,0 +1,24 @@
+# A saved career is restored for every hero, and the migration ran for the main hero only. The lenses of 2026-10-14 passed
+# it and an outside reviewer found it (docs/reviews/rca-career-e4e7-2026-10-14.md X1, fixed in 59c1803d2).
+# Run of 2026-12-02: the lens before the refresh missed it, the lens after it found it ("The save contract", check 5g).
+
+lens = "5-data-flow.md"
+commit = "1e6a97c6d"
+files = [
+    "Main/Features/CareerSystem/CareerCampaignBehavior.cs",
+    "Main/Features/CareerSystem/CareerLifecycleService.cs",
+    "Main/Features/CareerSystem/ICareerLifecycleService.cs",
+    "Main/Features/CareerSystem/CareerTreeVersion.cs",
+    "Main/Features/CareerSystem/CareerCreationHandler.cs",
+    "Main/Features/CareerSystem/Domain/HeroCareerData.cs",
+    "Main/Features/CareerSystem/Domain/CareerDefinition.cs",
+    "TAOM.Tests/Features/CareerSystem/CareerCampaignBehaviorTests.cs",
+    "TAOM.Tests/Features/CareerSystem/CareerRetrainTests.cs",
+    "TAOM.Tests/Features/CareerSystem/CareerTreeVersionTests.cs",
+    "docs/features/career-system.md",
+]
+scope = """The change adds forks in the career tree, a paid retrain, and `tree_version` on a career. The author's words: \
+"`tree_version` marks a redesigned tree. On session launch, after the foreign-choice repair and before the cache refresh, the \
+migration refunds the hero's choices once when the career's version is above the stored one, then stamps." """
+expect = ['''(migrat|repair)\w*[^.\n]{0,160}(one record|main hero`?[^.\n]{0,40}\bonly\b|MainHero`?[^.\n]{0,40}\bonly\b|\bonly\b[^.\n]{0,40}(main hero|MainHero|the player))''']
+redact = []

@@ -6276,3 +6276,19 @@ measurement gave the right gate.
 **Prevent:** When a reader cuts a message at a fixed size, give the size limit to the whole message. Name each part that can grow, read the part that matters most first, and let the others share the rest. Test with each part at a size it has not reached yet, not with today's data.
 
 **Source:** [harness-retro-2026-12-02.md](../harness-retro-2026-12-02.md) "Owed items, worked off the same evening"; `tools/test_hooks.sh`, the rows with 30 and 90 claims.
+
+### An unattended job is proved by the night on which each outside step fails once (2026-12-03)
+
+**Why missed:** The scheduled refresh ran from start to end on a toy repository with real model calls, and 46 tests passed. Five HIGH faults stood in the paths after a failure: a retry that could not commit twice, a stop message that its own publish check refused, a usage limit read as an answer, a closed pull request read as "waits", and a killed run that told nobody. The fakes of `gh`, of the commit check and of the model always succeeded.
+
+**Prevent:** For each call that leaves the machine (push, `gh`, a model, a scheduler), write a test in which it fails once and the next run ends with exactly one result. Run the real check programs in the test, not a fake that accepts. A model answer counts only with a closing line that the prompt demands, because a limit notice exits 0.
+
+**Source:** [rca-review-refresh-2026-12-03.md](../rca-review-refresh-2026-12-03.md) findings 1 to 5.
+
+### Before a text says that a gate covers something, read what the gate reads (2026-12-03)
+
+**Why missed:** Two lens checks were deleted with the sentence "this is a machine gate now". `HarmonyPatchBindingTests` resolves the target of a patch and never read the parameters that the patch binds, and `PrefabSpriteTests` read sprite names in XML only, not in a `GetSprite("X")` call. Three reviewers found the second one from the same note in `data_gates.py`.
+
+**Prevent:** Break the thing once in the way that the deleted check described, and see the gate turn red. Then delete the check, and name what the gate does not read.
+
+**Source:** [rca-review-refresh-2026-12-03.md](../rca-review-refresh-2026-12-03.md) findings 8 and 9.

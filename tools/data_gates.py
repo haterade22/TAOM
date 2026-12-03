@@ -206,6 +206,8 @@ GATES = (
          note="then transform and diff against the vanilla file (xslt.md file map)"),
     Gate("xslt-party", "spcultures.xslt", ("*/spcultures.xslt",), _dotnet("CulturePartyTemplateTests"),
          (".claude/rules/xslt.md",), dotnet=True),
+    Gate("bandit-clans", "bandit cultures and clans", ("*/clans.xml", "*/taom_spcultures.xml", "*/spcultures.xslt"),
+         _dotnet("BanditClanCoverageTests"), ("docs/features/bandit-management.md",), dotnet=True),
     Gate("notable-templates", "notable and headman templates, spcultures, wanderers",
          ("*/characters/npcs_*.xml", "*/taom_spcultures.xml", "*/spcultures.xslt", "*/taom_wanderers.xml"),
          _dotnet("NotableTemplateGenderTests"), (MODULEDATA_DOC,), dotnet=True),
@@ -421,6 +423,8 @@ GATES = (
          note="every mesh carries LOD0 to LOD5 with no gaps, except clo_ and bo_ meshes"),
     Gate("map-villages", "TAOM_Map settlements", MAP_GLOBS,
          ("python", "tools/add_map_villages.py", "--check"), ("docs/reference/taom-map-settlement-naming.md",)),
+    Gate("map-comments", "TAOM_Map settlements", MAP_GLOBS, _dotnet("SettlementCommentLiveDataTests"),
+         ("docs/modding/settlements.md",), dotnet=True, note="a comment inside <Components> drops every later settlement"),
     Gate("map-fortifications", "TAOM_Map settlements", MAP_GLOBS,
          ("python", "tools/add_map_fortifications.py", "--check"), ("docs/reference/taom-map-settlement-naming.md",),
          note="a town or castle rename goes into its FORTS row too"),
@@ -447,8 +451,8 @@ GATES = (
          note="PrefabCloneWidgetReferenceTests applies to a TAOM copy of a vanilla prefab"),
     Gate("gui-manual", "GUI prefabs, PrefabExtension XML", ("*/gauntletui/*", "*/prefabs/*.xml", "*prefabextension*"),
          (), (".claude/rules/gui-ui.md",),
-         manual="read each GetSprite(\"X\") name in C# against TAOMSpriteData.xml (PrefabSpriteTests gates a literal "
-                "Sprite=\"X\" in a prefab, not a C# call), and check that every Command.* handler resolves to a TAOM "
+         manual="read each sprite name that C# holds in a constant or binds from a view model against TAOMSpriteData.xml "
+                "(PrefabSpriteTests gates a literal in a prefab and in a GetSprite call), and check that every Command.* handler resolves to a TAOM "
                 "method with the right parameter count"),
     Gate("loc-orphans", "English strings files, the orphan gate's own inputs",
          ("*/_module/moduledata/*strings*.xml", "*tools/check_orphan_loc_rows.py", "*tools/_loc_sources.py",
