@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using DryIoc;
+using TAOM.Adapters;
 using TAOM.Composition;
 using TAOM.Core.Logging;
 using TAOM.Features.CareerSystem.Abilities;
@@ -54,6 +55,7 @@ internal sealed class TroopRolesModule : TaomFeatureModule
         registrator.Register<TroopRoleSettingsProvider>(Reuse.Singleton);
         registrator.Register<TroopRoleResolver>(Reuse.Singleton);
         registrator.Register<TroopRoleService>(Reuse.Singleton);
+        registrator.Register<ITroopNameAdapter, TroopNameAdapter>(Reuse.Singleton);
         registrator.Register<TroopRoleDescriber>(Reuse.Singleton);
         registrator.Register<TroopRoleTelemetry>(Reuse.Singleton);
         registrator.Register<TroopRoleRuntime>(Reuse.Singleton);

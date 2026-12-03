@@ -359,6 +359,12 @@ public sealed class TroopRolesConfig
     /// <summary>The troops that carry the assassin mark, by troop id. They keep their roles; the resolver adds <see cref="AssassinTraits"/> to each.</summary>
     public HashSet<string> Assassins { get; } = new HashSet<string>(StringComparer.Ordinal);
 
+    /// <summary>The troop ids the <c>uniqueTroops</c> block names (#1716), from every culture: the one set the resolver asks, once for each troop it resolves. Empty when the block is absent, was skipped, or the data gave no factor for the unique tier.</summary>
+    public HashSet<string> UniqueTroopIds { get; } = new HashSet<string>(StringComparer.Ordinal);
+
+    /// <summary>The same ids by the culture that keys them, in file order, for the pages that name a culture's unique troops (#1716).</summary>
+    public Dictionary<string, List<string>> UniqueTroops { get; } = new Dictionary<string, List<string>>(StringComparer.Ordinal);
+
     /// <summary>
     /// The mount items of a war machine (#1670 review L5-1): the item ids of <c>classifier.mountRoles</c> whose function is machinery or charioteer, without the Item. prefix. The ram
     /// and the mount weakness act only on a mount that stands on one of these, so a crewman on a plain horse gives it neither.

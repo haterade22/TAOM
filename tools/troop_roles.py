@@ -44,7 +44,7 @@ outrider, mounted_skirmisher) each pass a sanity rule on the kit; the four that 
 refuse a launcher in every battle set.
 
 A culture row's "specialties" member (#1670) is checked here too, also with no game install: specialtyTiers
-names only uncommon, rare and legendary, each with a factor from 1 to 3; each role name is a function, a weight or
+names only uncommon, rare, legendary and unique, each with a factor from 1 to 3; each role name is a function, a weight or
 "assassin" and not a hero function, each tier a key of specialtyTiers that loads, a bandit culture carries its
 parent's whole row (note keys aside), and each specialty reaches a troop of the culture or its pair (for
 "assassin", a troop on the assassins list). The "assassins" block (#1670 slice 2) is a trait row, an optional
@@ -55,7 +55,8 @@ a function must also name each function specialised from it (FUNCTION_SOURCES) t
 pair has: a troop moved to longbowman leaves a row that names only bowman, and nothing in the game shows it. The
 variants (#1691) are checked too, also with no game install: classifier.variants and the functions' variants
 members name the same variants, each rule is legal, each variant reaches a troop, and a generated row names only
-variants its function has. A problem is exit 1.
+variants its function has. The "uniqueTroops" block (#1716) is a table of culture ids to lists of troop ids: the unique tier
+loads in specialtyTiers, each id is a troop of the culture that keys it, has a generated role and is named once. A problem is exit 1.
 
 Usage:
     python tools/troop_roles.py                    # dry run: counts and problems
@@ -112,7 +113,10 @@ ASSASSIN = "assassin"
 ASSASSINS = "assassins"
 ASSASSIN_MEMBERS = ("traits", "rangedTraits", "troops")
 # The tiers the game's SpecialtyConfigReader.ReadTiers loads, and the range of a factor it accepts.
-TIER_NAMES = ("uncommon", "rare", "legendary")
+TIER_NAMES = ("uncommon", "rare", "legendary", "unique")
+# The unique tier (#1716): a culture names it in specialties, and the uniqueTroops block lists single troops that take it.
+UNIQUE = "unique"
+UNIQUE_TROOPS = "uniqueTroops"
 TIER_FACTOR_RANGE = (1.0, 3.0)
 ARMOUR_SLOTS = ("Head", "Body", "Leg", "Gloves", "Cape")
 MOUNTED_GROUPS = ("Cavalry", "HorseArcher")
@@ -645,7 +649,7 @@ def _tier_problems(block):
         if name.startswith("_"):
             continue
         if name not in TIER_NAMES:
-            problems.append(f"specialtyTiers.{name}: the game loads only uncommon, rare or legendary")
+            problems.append(f"specialtyTiers.{name}: the game loads only uncommon, rare, legendary or unique")
         elif isinstance(factor, bool) or not isinstance(factor, (int, float)) or not low <= factor <= high:
             problems.append(f"specialtyTiers.{name}: {json.dumps(factor)} is not a number from 1 to 3")
         else:
@@ -740,6 +744,51 @@ def repo_specialty_problems(moduledata, hand, roles) -> list:
                 + pair_member_problems(hand, parents))
     if roles is None:
         problems.append(f"{GENERATED_FILE} is missing, so no specialty was counted against the troops")
+    return problems
+
+
+def unique_troop_problems(hand, roles, cultures) -> list:
+    """The problems of hand["uniqueTroops"] (#1716): a table of culture ids to lists of troop ids, the unique tier loaded in
+    specialtyTiers (the game skips the whole block without it), every id a troop of the culture that keys it, with a generated role
+    (roles is {troop id: role}, or None when there is nothing to count, which leaves out that check only), and no id named twice in
+    the block. cultures is {character id: culture id}."""
+    block = hand.get(UNIQUE_TROOPS)
+    if block is None:
+        return []
+    if not isinstance(block, dict):
+        return [f"{UNIQUE_TROOPS}: needs a table of culture ids to lists of troop ids"]
+    if UNIQUE not in _tier_problems(hand.get("specialtyTiers"))[1]:
+        return [f"{UNIQUE_TROOPS}: needs a unique tier in specialtyTiers that loads; the game skips the block without it"]
+    problems, seen = [], set()
+    for culture, ids in block.items():
+        if culture.startswith("_"):
+            continue
+        if not isinstance(ids, list):
+            problems.append(f"{UNIQUE_TROOPS}.{culture}: needs a list of troop ids")
+            continue
+        for i, troop_id in enumerate(ids):
+            where = f"{UNIQUE_TROOPS}.{culture}[{i}]"
+            if not isinstance(troop_id, str) or not troop_id.strip():
+                problems.append(f"{where}: {json.dumps(troop_id)} is not a troop id")
+            elif troop_id in seen:
+                problems.append(f"{where}: {troop_id} is named twice")
+            else:
+                seen.add(troop_id)
+                if cultures.get(troop_id) != culture:
+                    problems.append(f"{where}: {troop_id} is a troop of {cultures.get(troop_id)!r}, not of {culture}")
+                if roles is not None and troop_id not in roles:
+                    problems.append(f"{where}: {troop_id} has no generated role")
+    return problems
+
+
+def repo_unique_problems(moduledata, hand, roles) -> list:
+    """unique_troop_problems for a ModuleData folder. It reads no game install, so --check runs it on a machine with none.
+    Nothing is read when the hand file has no uniqueTroops block (a null block is none, as the game reads it)."""
+    if hand.get(UNIQUE_TROOPS) is None:
+        return []
+    problems = unique_troop_problems(hand, roles, troop_cultures(moduledata))
+    if roles is None:
+        problems.append(f"{GENERATED_FILE} is missing, so no unique troop was checked against the troops")
     return problems
 
 
@@ -953,7 +1002,8 @@ def _run(args) -> int:
         # The race and mount rows, the specialty and the assassin checks read only the repo, so they still run here, against the generated file on disk.
         on_disk = generated_on_disk(moduledata)
         specialty = (fixed_roles(moduledata, hand)[1] + repo_specialty_problems(moduledata, hand, on_disk)
-                     + repo_assassin_problems(moduledata, hand, on_disk) + variant_problems(hand, on_disk))
+                     + repo_assassin_problems(moduledata, hand, on_disk) + repo_unique_problems(moduledata, hand, on_disk)
+                     + variant_problems(hand, on_disk))
         for p in specialty:
             print(f"PROBLEM {p}")
         print(f"ERROR: Bannerlord Modules folder not found: {args.game_modules}\n"
@@ -968,7 +1018,8 @@ def _run(args) -> int:
     roles, problems = build_roles(moduledata, item_classes, armour_totals, thresholds,
                                   hand.get("overrides", {}), skip, fixed)
     problems = (fixed_problems + problems + repo_specialty_problems(moduledata, hand, roles)
-                + repo_assassin_problems(moduledata, hand, roles) + variant_problems(hand, roles))
+                + repo_assassin_problems(moduledata, hand, roles) + repo_unique_problems(moduledata, hand, roles)
+                + variant_problems(hand, roles))
     out = moduledata / ROLES_DIR / GENERATED_FILE
     if not roles and not problems:
         print(f"ERROR: no troop with a role under {moduledata / 'troops'}. Nothing was written.")

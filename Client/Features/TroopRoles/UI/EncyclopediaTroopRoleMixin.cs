@@ -23,7 +23,7 @@ namespace TAOM.Features.TroopRoles.UI;
 /// <c>OnPropertyChanged(name)</c> and never <c>OnPropertyChangedWithValue</c>, as <c>EncyclopediaTroopTreeMixin</c> does: on
 /// v1.5.6 UIExtenderEx 2.13.3 falls back to the value's type, so a null value throws. A throw leaves the line hidden.
 /// The row under it (#1670) names the tier the troop's culture gives its role, "Legendary role", in the tier's colour, and the assassin mark in the
-/// legendary colour (slice 2), and shows only for a troop with either; both rows share the hover, whose first lines are the tiered parts. A hidden row still holds a colour Gauntlet can parse.
+/// legendary colour (slice 2; or the Unique colour when the troop's function or mark is Unique, #1716), and shows only for a troop with either; both rows share the hover, whose first lines are the tiered parts. A hidden row still holds a colour Gauntlet can parse.
 /// </summary>
 [ViewModelMixin(nameof(EncyclopediaUnitPageVM.RefreshValues))]
 internal sealed class EncyclopediaTroopRoleMixin : BaseViewModelMixin<EncyclopediaUnitPageVM>

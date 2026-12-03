@@ -28,10 +28,12 @@ public class ShippedHybridAndThrowerRolesTests
 
     private static TroopRoleResolver Shipped() => new TroopRoleResolver(Provider(), RaceManager(("cave_troll", 11), ("hill_troll", 12)));
 
-    private static TroopRoleProfile[] Unmarked(TroopRoleFunction function, bool includeMarked = false)
+    /// <summary>The profiles of a function with no culture, those of the troops that the uniqueTroops block does not list (#1716) or, with <paramref name="unique"/>, only those it lists: a listed troop has the unique factor whatever his culture.</summary>
+    private static TroopRoleProfile[] Unmarked(TroopRoleFunction function, bool includeMarked = false, bool unique = false)
     {
         var shipped = Shipped();
-        var profiles = Provider().GetConfig().Troops.Keys.Select(id => shipped.Resolve(id, NoCulture, HumanRaceId))
+        var config = Provider().GetConfig();
+        var profiles = config.Troops.Keys.Where(id => config.UniqueTroopIds.Contains(id) == unique).Select(id => shipped.Resolve(id, NoCulture, HumanRaceId))
             .Where(p => p.Function == function && (includeMarked || !p.IsAssassin)).ToArray();
         Assert.IsTrue(profiles.Length > 0, "no shipped troop resolved as " + function + ", so the loop proved nothing");
         return profiles;
@@ -46,6 +48,18 @@ public class ShippedHybridAndThrowerRolesTests
             Assert.AreEqual(0.08f, profile.Traits.ArmorPiercingShare, Delta);
             Assert.AreEqual(5f, profile.Traits.Might!.MeleePercent, Delta);
             Assert.AreEqual(0f, profile.Traits.Might.MissilePercent, Delta, "the maintainer asked for melee offence only");
+        }
+    }
+
+    [TestMethod]
+    public void Resolve_AnUnmarkedUniqueHybridArcher_HasTheRowTimesTheUniqueFactor_WhateverHisCulture()
+    {
+        foreach (var profile in Unmarked(TroopRoleFunction.HybridArcher, unique: true))
+        {
+            Assert.AreEqual(4f * 1.75f, profile.Traits.Marksman!.ReloadPercent, Delta, "4 times the unique 1.75");
+            Assert.AreEqual(0.08f * 1.75f, profile.Traits.ArmorPiercingShare, Delta, "0.08 times 1.75");
+            Assert.AreEqual(5f * 1.75f, profile.Traits.Might!.MeleePercent, Delta, "5 times 1.75");
+            Assert.AreEqual(0f, profile.Traits.Might.MissilePercent, Delta);
         }
     }
 
@@ -74,6 +88,17 @@ public class ShippedHybridAndThrowerRolesTests
         }
     }
 
+    [TestMethod]
+    public void Resolve_AnUnmarkedUniqueLongbowman_HasTheRowTimesTheUniqueFactor_AndNoMight()
+    {
+        foreach (var profile in Unmarked(TroopRoleFunction.Longbowman, unique: true))
+        {
+            Assert.AreEqual(8f * 1.75f, profile.Traits.Marksman!.ReloadPercent, Delta, "8 times the unique 1.75");
+            Assert.AreEqual(0.05f * 1.75f, profile.Traits.ArmorPiercingShare, Delta);
+            Assert.IsNull(profile.Traits.Might);
+        }
+    }
+
     [DataTestMethod]
     [DataRow(TroopRoleFunction.Skirmisher, DisplayName = "the foot Skirmisher")]
     [DataRow(TroopRoleFunction.MountedSkirmisher, DisplayName = "the Mounted Skirmisher")]
@@ -97,6 +122,11 @@ public class ShippedHybridAndThrowerRolesTests
         {
             Assert.AreEqual(5f, profile.Traits.Might!.MissilePercent, Delta, "the row's 5 with no culture factor; all nine chariots are on the assassin list, whose ranged row a war machine does not take");
             Assert.IsNull(profile.Traits.Marksman, "the maintainer corrected reload speed to thrown damage");
+        }
+        foreach (var profile in Unmarked(TroopRoleFunction.Charioteer, includeMarked: true, unique: true))
+        {
+            Assert.AreEqual(5f * 1.75f, profile.Traits.Might!.MissilePercent, Delta, "the two unique chariots (Khamul's black chariot and the warlord chariot): 5 times 1.75");
+            Assert.IsNull(profile.Traits.Marksman);
         }
     }
 }
