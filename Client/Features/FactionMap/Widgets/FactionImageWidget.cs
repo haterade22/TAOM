@@ -5,8 +5,6 @@ using TaleWorlds.GauntletUI;
 using TaleWorlds.GauntletUI.BaseTypes;
 using TaleWorlds.TwoDimension;
 
-using EngineTexture = TaleWorlds.Engine.Texture;
-using TwoDimTexture = TaleWorlds.TwoDimension.Texture;
 
 namespace TAOM.Features.FactionMap.Widgets;
 
@@ -14,6 +12,7 @@ public class FactionImageWidget : ImageWidget
 {
     private string _imageId = "";
     private string _loadedImageId = "";
+    private string? _leasedFile;
     private bool _textureLoaded;
     private bool _loadFailed;
 
@@ -33,9 +32,7 @@ public class FactionImageWidget : ImageWidget
                 _imageId = value;
                 if (_loadedImageId != value)
                 {
-                    _textureLoaded = false;
-                    _loadFailed = false;
-                    _loadedImageId = "";
+                    ReleaseTexture();
                 }
                 OnPropertyChanged(value, nameof(ImageId));
             }
@@ -66,18 +63,16 @@ public class FactionImageWidget : ImageWidget
                 return;
             }
 
-            string fileName = System.IO.Path.GetFileName(file);
-            string folder = System.IO.Path.GetDirectoryName(file);
-
-            EngineTexture engineTex = EngineTexture.LoadTextureFromPath(fileName, folder);
-            if (engineTex == null)
+            var sprite = RuntimeSpriteFactory.Acquire(file);
+            if (sprite == null)
             {
                 _loadFailed = true;
                 FactionMapPaths.LogError($"[FactionImage] LoadTextureFromPath returned null for {_imageId}");
                 return;
             }
 
-            Sprite = RuntimeSpriteFactory.FromEngineTexture(engineTex);
+            _leasedFile = file;
+            Sprite = sprite;
             _textureLoaded = true;
             _loadedImageId = _imageId;
         }
@@ -86,5 +81,22 @@ public class FactionImageWidget : ImageWidget
             _loadFailed = true;
             FactionMapPaths.LogError($"[FactionImage] Error: {ex.Message}");
         }
+    }
+
+    private void ReleaseTexture()
+    {
+        Sprite = null;
+        _textureLoaded = false;
+        _loadFailed = false;
+        _loadedImageId = "";
+        var leased = _leasedFile;
+        _leasedFile = null;
+        RuntimeSpriteFactory.Release(leased);
+    }
+
+    protected override void OnDisconnectedFromRoot()
+    {
+        ReleaseTexture();
+        base.OnDisconnectedFromRoot();
     }
 }
