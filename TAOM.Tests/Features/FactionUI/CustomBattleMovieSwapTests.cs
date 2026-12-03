@@ -101,13 +101,13 @@ public class CustomBattleMovieSwapTests
     }
 
     [TestMethod]
-    public void BeginLoad_CustomBattleScreen_KeepsItsMovieAndHoldsMenuAndChrome()
+    public void BeginLoad_CustomBattleScreen_KeepsItsMovieAndHoldsItsOwnImages()
     {
         var swap = _sut.BeginLoad(Movie, ViewModel);
 
         Assert.IsNotNull(swap);
         Assert.AreEqual(Movie, swap!.TargetName, "the screen's own prefab loads; only the hold is added");
-        Assert.AreEqual(FrontEndImageGroups.MainMenu | FrontEndImageGroups.CharacterCreation, swap.Holds);
+        Assert.AreEqual(FrontEndImageGroups.CustomBattle, swap.Holds);
         Assert.IsTrue(_adapter.IsSpriteRegistered("ec_panel"));
         Assert.IsTrue(_adapter.IsSpriteRegistered("mm_glow"));
         Assert.IsFalse(_adapter.IsSpriteRegistered("fs_portrait_gondor"), "the screen draws no faction art");
@@ -141,8 +141,7 @@ public class CustomBattleMovieSwapTests
         var handle = new object();
         _sut.LoadSucceeded(_sut.BeginLoad(Movie, ViewModel)!, handle);
         _state.IsMovieReleased(handle).Returns(true);
-        for (var i = 0; i <= FrontEndSpriteService.ReleaseDelayTicks; i++)
-            _sprites.Tick(_sut.Tick());
+        _sprites.Tick(_sut.Tick(), FrontEndSpriteService.GroupReleaseDelaySeconds);
         Assert.IsFalse(_adapter.IsSpriteRegistered("ec_panel"), "released before the reopen");
 
         _sut.BeginLoad(Movie, ViewModel);
@@ -198,13 +197,11 @@ public class CustomBattleMovieSwapTests
     {
         var handle = new object();
         _sut.LoadSucceeded(_sut.BeginLoad(Movie, ViewModel)!, handle);
-        for (var i = 0; i < FrontEndSpriteService.ReleaseDelayTicks * 2; i++)
-            _sprites.Tick(_sut.Tick());
+        _sprites.Tick(_sut.Tick(), FrontEndSpriteService.GroupReleaseDelaySeconds * 2f);
         Assert.IsTrue(_adapter.IsSpriteRegistered("ec_panel"), "held while the movie lives");
 
         _state.IsMovieReleased(handle).Returns(true);
-        for (var i = 0; i < FrontEndSpriteService.ReleaseDelayTicks; i++)
-            _sprites.Tick(_sut.Tick());
+        _sprites.Tick(_sut.Tick(), FrontEndSpriteService.GroupReleaseDelaySeconds);
         Assert.IsFalse(_adapter.IsSpriteRegistered("ec_panel"), "released once the closed screen's delay ran out");
 
         Assert.IsNotNull(_sut.BeginLoad(Movie, ViewModel));

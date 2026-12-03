@@ -58,7 +58,7 @@ public sealed class FactionUITicker
     {
         try
         {
-            _sprites.Tick(_movies.Tick());
+            _sprites.Tick(_movies.Tick(), dt);
         }
         catch (Exception ex)
         {

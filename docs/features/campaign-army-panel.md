@@ -64,8 +64,8 @@ opaque map bar. The TAOM plate has transparent margins, so that does not work he
   muster plate's frame, and the cohesion track and fill are the character creation slider parts at the banner
   editor's sizes (a 20 px track, a 14 px fill). Portraits sit in thin gold frames (`fs_hero_frame_9`), the leader's
   frame brighter.
-- **Brushes.** `TAOMCampaignArmy.xml` names runtime sprites, which exist only once a themed screen acquires the
-  character creation group. The engine binds a brush layer's sprite when it parses the file, so the file is in that
+- **Brushes.** `TAOMCampaignArmy.xml` names runtime sprites, which exist only once the panel's movie acquires its
+  `CampaignArmy` image group. The engine binds a brush layer's sprite when it parses the file, so the file is in that
   group's reload list in `FrontEndSpriteService`.
 - **Layout.** Four portrait columns of 72 x 52, three rows a page (12, vanilla 15). The page button sits in the
   column to the right and the page number just left of it, both within one row's height, so a last page of one row
