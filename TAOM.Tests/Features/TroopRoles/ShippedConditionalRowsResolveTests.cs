@@ -33,10 +33,10 @@ public class ShippedConditionalRowsResolveTests
     }
 
     [DataTestMethod]
-    [DataRow("far_rhun_cataphract", "khuzait", GroundCondition.Steppe, DisplayName = "Rhun cataphract on the steppe")]
+    [DataRow("far_rhun_cataphract", "khuzait", GroundCondition.Steppe, DisplayName = "Rhun heavy shock cavalry on the steppe")]
     [DataRow("kharaghul_rider", "khuzait", GroundCondition.Steppe, DisplayName = "Rhun outrider on the steppe")]
     [DataRow("rohan_westemnet_elite_rider", "vlandia", GroundCondition.Plain, DisplayName = "Rohan outrider on the plain")]
-    [DataRow("cardolan_knight", "cardolan", GroundCondition.Plain, DisplayName = "Cardolan cuirassier on the plain")]
+    [DataRow("cardolan_knight", "cardolan", GroundCondition.Plain, DisplayName = "Cardolan melee cavalry on the plain")]
     public void Resolve_ARiderOfASpecialisedFunction_KeepsItsCulturesMeleeRow(string troopId, string culture, GroundCondition ground)
     {
         var there = Shipped().Resolve(troopId, culture, HumanRaceId, new MissionConditions(LightCondition.Day, WeatherCondition.Clear, ground, false));
@@ -72,15 +72,54 @@ public class ShippedConditionalRowsResolveTests
             "the row is for line, guard, spear, pike and shieldbearer troops; the maintainer accepted this on 2026-12-01");
     }
 
+    [TestMethod]
+    public void Resolve_EveryShieldbearer_TakesLessFromMissilesInTheShieldWall_AndOnlyThere()
+    {
+        var resolver = Shipped();
+        var troops = ShippedConfig().Troops.Where(troop => troop.Value.Function == TroopRoleFunction.Shieldbearer).Select(troop => troop.Key).ToList();
+        Assert.IsTrue(troops.Count > 0, "the data has shieldbearers");
+
+        foreach (var troopId in troops)
+        {
+            var rule = resolver.Resolve(troopId, NoCulture, HumanRaceId, Mission()).Traits.DynamicRules.Single(r => r.Resist != null && r.Resist.MissilePercent != 0f);
+            Assert.AreEqual(25f, rule.Resist!.MissilePercent, troopId);
+            Assert.IsTrue(WallAlone(rule.Condition), troopId + ": the troop page names the shield wall alone");
+        }
+    }
+
+    [TestMethod]
+    public void AWallRowOfAFunction_AsksForTheWallAlone_SoThePageLineIsTrueInEveryBattle()
+    {
+        var resolver = Shipped();
+        var rows = ShippedConfig().FunctionConditionals;
+
+        foreach (var function in rows.Keys)
+        {
+            var walls = rows[function].Where(row => row.When.Dynamic is { ShieldWall: true }).ToList();
+            foreach (var row in walls)
+                Assert.IsTrue(WallAlone(row.When.Dynamic!) && row.When.Light == null && row.When.Weather == null && row.When.Grounds == null && row.When.Siege == null && row.Functions == null,
+                    function + ": the line of the troop page (ShieldWallMissilePercent) names no second condition");
+            Assert.AreEqual(function == TroopRoleFunction.Shieldbearer ? 25f : 0f, resolver.ShieldWallMissilePercent(function), function + ": what the troop page says");
+        }
+        Assert.AreEqual(0f, resolver.ShieldWallMissilePercent(TroopRoleFunction.Line), "a function with no conditional row");
+    }
+
+    private static bool WallAlone(DynamicCondition when) =>
+        when.ShieldWall && !when.Braced && !when.Still && when.InBody == 0 && when.Winning == null && when.LeaderDead == null && float.IsNaN(when.OutnumberedFrom) && float.IsNaN(when.HealthBelow);
+
     private static int DynamicResistRules(string troopId, string culture) =>
         Shipped().Resolve(troopId, culture, HumanRaceId, Mission()).Traits.DynamicRules.Count(rule => rule.Resist != null);
 
     private static MissionConditions Mission() => new MissionConditions(LightCondition.Day, WeatherCondition.Clear, GroundCondition.Swamp, false);
 
-    private static TroopRoleResolver Shipped()
+    private static TroopRolesConfig ShippedConfig() => ShippedProvider().GetConfig();
+
+    private static TroopRoleResolver Shipped() => new TroopRoleResolver(ShippedProvider(), RaceManager(("cave_troll", 11), ("hill_troll", 12)));
+
+    private static TroopRolesConfigProvider ShippedProvider()
     {
         var pathService = Substitute.For<IPathService>();
         pathService.ModuleDataPath.Returns(RepoPaths.RepoPath("Main", "_Module", "ModuleData"));
-        return new TroopRoleResolver(new TroopRolesConfigProvider(pathService, Substitute.For<IModLogger>()), RaceManager(("cave_troll", 11), ("hill_troll", 12)));
+        return new TroopRolesConfigProvider(pathService, Substitute.For<IModLogger>());
     }
 }

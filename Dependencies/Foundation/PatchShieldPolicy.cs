@@ -274,9 +274,9 @@ public static class PatchShieldPolicy
     /// skipped ones included; "attached" counts the methods carrying PatchShield's finalizer, the
     /// real coverage (they were one conflated "total" before 2026-09-24). The timing
     /// suffix exists because diag.log ships in every crash bundle, and the per-attach cost of
-    /// Harmony.Patch is not stable: one desktop has logged both about 5 to 10 ms and about 186 ms per
-    /// attach (diag.log, 2026-06 to 2026-09), a 30x swing that decides whether a pass costs about a
-    /// second or tens of seconds of a player's loading screen.
+    /// Harmony.Patch is not stable: one desktop has logged 1.6 to 2.1 ms per attach (2026-12), about 5 to
+    /// 10 ms and about 186 ms (diag.log, 2026-06 to 2026-09), a swing that decides whether a pass costs
+    /// about a second or tens of seconds of a player's loading screen.
     /// </summary>
     public static string FormatShieldPassSummary(int added, int alreadySeen, int skipped, int seenTotal, int attachedTotal, long elapsedMs)
     {

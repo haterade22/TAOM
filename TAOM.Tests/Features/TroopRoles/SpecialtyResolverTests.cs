@@ -122,19 +122,19 @@ public class SpecialtyResolverTests
     [TestMethod]
     public void Resolve_ASpecialty_DoesNotScaleTheRaceRowTheConditionalEntriesOrTheOverride()
     {
-        var config = OneTroop("t", TroopRoleWeight.Medium, TroopRoleFunction.Guard);
-        config.Functions[TroopRoleFunction.Guard] = new TraitSet { Might = new MightRow { MeleePercent = 10f } };
+        var config = OneTroop("t", TroopRoleWeight.Medium, TroopRoleFunction.Shieldbearer);
+        config.Functions[TroopRoleFunction.Shieldbearer] = new TraitSet { Might = new MightRow { MeleePercent = 10f } };
         config.SpecialtyTiers[TroopRoleTier.Legendary] = 1.5f;
-        config.Cultures["c"] = new CultureRow { Specialties = Specialties(new Dictionary<TroopRoleFunction, TroopRoleTier> { [TroopRoleFunction.Guard] = TroopRoleTier.Legendary }) };
+        config.Cultures["c"] = new CultureRow { Specialties = Specialties(new Dictionary<TroopRoleFunction, TroopRoleTier> { [TroopRoleFunction.Shieldbearer] = TroopRoleTier.Legendary }) };
         config.Races["troll"] = Ward(0.2f);
         var night = new ConditionalRow(new ConditionWhen { Light = LightCondition.Night }, new TraitSet { Might = new MightRow { MeleePercent = 10f } }, null);
-        config.FunctionConditionals[TroopRoleFunction.Guard] = new List<ConditionalRow> { night };
+        config.FunctionConditionals[TroopRoleFunction.Shieldbearer] = new List<ConditionalRow> { night };
         config.CultureConditionals["c"] = new List<ConditionalRow> { night };
         config.TraitOverrides["t"] = new TraitSet { ArmorPiercing = new ShareRow { Share = 0.4f } };
 
         var traits = Resolver(config, ("troll", TrollRaceId)).Resolve("t", "c", TrollRaceId, Night()).Traits;
 
-        Assert.AreEqual(1.5f * 10f + 10f + 10f, traits.Might!.MeleePercent, Delta, "the guard row scales (15), the two night entries add 10 each");
+        Assert.AreEqual(1.5f * 10f + 10f + 10f, traits.Might!.MeleePercent, Delta, "the shieldbearer row scales (15), the two night entries add 10 each");
         Assert.AreEqual(0.2f, traits.MissileWardChance, Delta, "the race row is not scaled");
         Assert.AreEqual(0.4f, traits.ArmorPiercingShare, Delta, "the override is not scaled");
     }

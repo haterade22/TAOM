@@ -62,6 +62,9 @@ public class CoopVetoClassificationTests
         ["DeclareWarAction_ApplyInternal_Patch"] = new(CoopVeto.GatedForCoop,
             "Skips a war declaration. Condition is static config (_permanentRelationships, alignment), " +
             "so identical installs agree — but mismatched TAOM versions or edited configs do not."),
+        ["Patch187_WarVotes"] = new(CoopVeto.GatedForCoop,
+            "Postpones an AI kingdom's call-to-war vote by some campaign ticks (#1697). The prefix returns true while " +
+            "ICoopSessionProvider.IsSessionActive or ShouldDeferToHost holds, so in a co-op session AddDecision runs at once on every peer."),
         ["Patch172_BattleGearLoot"] = new(CoopVeto.GatedForCoop,
             "Replaces the player's body loot for one fallen enemy. It skips vanilla only behind BattleGearLootService.Applies, which " +
             "needs the switch on and the single-player predicate (no session, no defer, no dedicated server, authority), so in a " +
@@ -756,6 +759,7 @@ public class CoopVetoClassificationTests
                 "Patch158_AiMercenaryHire_Prefix",
                 "Patch172_BattleGearLoot",
                 "Patch173_OrphanedBattleEncounter",
+                "Patch187_WarVotes",
                 "ProposeCallToWarAgreementDecision_IsAllowed_Patch",
             },
             gated.ToArray());

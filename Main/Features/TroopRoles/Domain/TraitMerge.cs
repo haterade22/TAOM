@@ -5,7 +5,7 @@ namespace TAOM.Features.TroopRoles.Domain;
 
 /// <summary>
 /// Combines trait rows. Each side carries the factor its strength values are multiplied by as they are added
-/// (percents, chances, shares, a rally's rate, the percents of might and resist, the value, growth and cap of an aura, a set spear's percent and chance, a reach's penetration and percent, a marksman's three percents, a ram's percent, a shield break's percent, and the part of a stamina value above one: a stamina penalty is never scaled); speeds, radius, ceiling, step and a mount weakness are never scaled. The second
+/// (percents, chances, shares, a rally's rate, the percents of might and resist, the value, growth and cap of an aura, a set spear's percent and chance, a reach's penetration and percent, a marksman's three percents, a ram's percent, a shield break's percent, the step and cap of a bleed, a sunder, a suppress, a demoralize and a slow, a stun's chance, and the part of a stamina value above one: a stamina penalty is never scaled); speeds, radius, ceiling, an aura's step, an effect's seconds and a mount weakness are never scaled. The second
 /// side wins where the rows cannot add: a charge's speeds, and a tie between two rally rates. Never changes a row.
 /// </summary>
 public static class TraitMerge
@@ -35,6 +35,12 @@ public static class TraitMerge
             ShieldBreak = first?.ShieldBreak == null && second?.ShieldBreak == null
                 ? null
                 : new ShieldBreakRow { DamagePercent = Scaled(first?.ShieldBreak?.DamagePercent, firstFactor) + Scaled(second?.ShieldBreak?.DamagePercent, secondFactor) },
+            Bleed = StackOf(first?.Bleed, firstFactor, second?.Bleed, secondFactor),
+            Sunder = StackOf(first?.Sunder, firstFactor, second?.Sunder, secondFactor),
+            Stun = StunOf(first?.Stun, firstFactor, second?.Stun, secondFactor),
+            Suppress = StackOf(first?.Suppress, firstFactor, second?.Suppress, secondFactor),
+            Demoralize = StackOf(first?.Demoralize, firstFactor, second?.Demoralize, secondFactor),
+            Slow = StackOf(first?.Slow, firstFactor, second?.Slow, secondFactor),
         };
 
     /// <summary>The traits the override names replace the base's whole; the rest of the base stays.</summary>
@@ -61,6 +67,12 @@ public static class TraitMerge
                 RamCharge = overrides.RamCharge ?? baseSet.RamCharge,
                 MountWeakness = overrides.MountWeakness ?? baseSet.MountWeakness,
                 ShieldBreak = overrides.ShieldBreak ?? baseSet.ShieldBreak,
+                Bleed = overrides.Bleed ?? baseSet.Bleed,
+                Sunder = overrides.Sunder ?? baseSet.Sunder,
+                Stun = overrides.Stun ?? baseSet.Stun,
+                Suppress = overrides.Suppress ?? baseSet.Suppress,
+                Demoralize = overrides.Demoralize ?? baseSet.Demoralize,
+                Slow = overrides.Slow ?? baseSet.Slow,
             };
 
     private static ChargeImpactRow? Charge(ChargeImpactRow? a, float aFactor, ChargeImpactRow? b, float bFactor)
@@ -196,6 +208,30 @@ public static class TraitMerge
                 DamagePerSecond = Scaled(a?.DamagePerSecond, aFactor) + Scaled(b?.DamagePerSecond, bFactor),
                 Seconds = Math.Max(a?.Seconds ?? 0f, b?.Seconds ?? 0f),
             };
+
+    /// <summary>The steps and the caps of a stacking effect (#1690) add, each scaled by its side's factor; the seconds are never scaled, and the longer of the two stands.</summary>
+    private static StackRow? StackOf(StackRow? a, float aFactor, StackRow? b, float bFactor) =>
+        a == null && b == null
+            ? null
+            : new StackRow
+            {
+                Step = Scaled(a?.Step, aFactor) + Scaled(b?.Step, bFactor),
+                Cap = Scaled(a?.Cap, aFactor) + Scaled(b?.Cap, bFactor),
+                Seconds = Math.Max(a?.Seconds ?? 0f, b?.Seconds ?? 0f),
+            };
+
+    /// <summary>The chances of a stun (#1690) add, each scaled by its side's factor; the weapon classes of both sides count.</summary>
+    private static StunRow? StunOf(StunRow? a, float aFactor, StunRow? b, float bFactor)
+    {
+        if (a == null && b == null)
+            return null;
+        var classes = new List<string>();
+        if (a?.WeaponClasses != null)
+            classes.AddRange(a.WeaponClasses);
+        if (b?.WeaponClasses != null)
+            classes.AddRange(b.WeaponClasses);
+        return new StunRow { Chance = Scaled(a?.Chance, aFactor) + Scaled(b?.Chance, bFactor), WeaponClasses = classes };
+    }
 
     /// <summary>The percent and the chance add, each scaled by its side's factor (the builder holds the chance to one); the speeds are never scaled, and the second side's stand, as a charge's do.</summary>
     private static SetSpearRow? SetSpearOf(SetSpearRow? a, float aFactor, SetSpearRow? b, float bFactor)

@@ -32,7 +32,7 @@ public class MessengerServiceTests
         _random = Substitute.For<IMessengerRandomSource>();
         _random.NextFloat().Returns(0.5f);
 
-        _sut = new MessengerService(_settings, _config, _store, _random);
+        _sut = new MessengerService(_settings, _config, _store, _random, Substitute.For<TAOM.Features.CoopInterop.IDedicatedServerProvider>());
     }
 
     private static HeroSnapshot ValidActiveHero(string id = "lord_1") =>

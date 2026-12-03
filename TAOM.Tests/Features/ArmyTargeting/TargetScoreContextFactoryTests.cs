@@ -7,6 +7,7 @@ using TaleWorlds.CampaignSystem.Settlements;
 using TAOM.Core.Infrastructure;
 using TAOM.Core.Logging;
 using TAOM.Features.ArmyTargeting;
+using TAOM.Features.ArmyTargeting.Ladder;
 using TAOM.Tests.Infrastructure;
 using static TAOM.Tests.Infrastructure.BareMap;
 
@@ -154,20 +155,7 @@ public class TargetScoreContextFactoryTests
     }
 
     [TestMethod]
-    public void Model_GivesVanillaTheInflatedStrengthAndTheContextTheRealOne()
-    {
-        var model = System.Text.RegularExpressions.Regex.Replace(
-            RepoPaths.ReadSource("Main/Features/ArmyTargeting/Models/TaomTargetScoreModel.cs", stripComments: true), @"\s+", " ");
-
-        StringAssert.Contains(model,
-            "float vanillaStrength = _contextFactory.StrengthForVanilla(missionType, mobileParty, ourStrength); "
-            + "float baseScore = base.GetTargetScoreForFaction(targetSettlement, missionType, mobileParty, vanillaStrength); "
-            + "return _service.ApplyTargetScoreModifiers( "
-            + "_contextFactory.Create(targetSettlement, missionType, mobileParty, ourStrength, baseScore));");
-    }
-
-    [TestMethod]
-    public void Registration_ResolvesTheSiegeReadsAndTheFactoryAsSingletons()
+    public void Registration_ResolvesTheSiegeReadsTheFactoryAndTheScorerAsSingletons()
     {
         var container = new DryIoc.Container();
         var paths = Substitute.For<IPathService>();
@@ -183,5 +171,9 @@ public class TargetScoreContextFactoryTests
         Assert.AreSame(sieges, DryIoc.Resolver.Resolve<ISiegeSituation>(container));
         Assert.IsInstanceOfType(factory, typeof(TargetScoreContextFactory));
         Assert.AreSame(factory, DryIoc.Resolver.Resolve<ITargetScoreContextFactory>(container));
+        var scorer = DryIoc.Resolver.Resolve<ITargetScorer>(container);
+        Assert.IsInstanceOfType(scorer, typeof(TargetScorer));
+        Assert.AreSame(scorer, DryIoc.Resolver.Resolve<ITargetScorer>(container));
+        Assert.AreSame(DryIoc.Resolver.Resolve<IFortStanding>(container), DryIoc.Resolver.Resolve<IFortStanding>(container));
     }
 }

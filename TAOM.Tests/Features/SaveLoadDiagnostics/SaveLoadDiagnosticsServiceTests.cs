@@ -1,15 +1,20 @@
 using System;
 using System.Collections.Concurrent;
+using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
+using System.Runtime.Serialization;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
+using HarmonyLib;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NSubstitute;
 using NSubstitute.ExceptionExtensions;
+using TaleWorlds.SaveSystem.Load;
 using TAOM.Core.Logging;
 using TAOM.Features.SaveLoadDiagnostics;
 using TAOM.Features.SaveLoadDiagnostics.Domain;
+using TAOM.Features.SaveLoadDiagnostics.Hooks;
 
 namespace TAOM.Tests.Features.SaveLoadDiagnostics;
 
@@ -272,5 +277,125 @@ public class SaveLoadDiagnosticsServiceTests
             .ToList();
         Assert.AreEqual(101, seqs.Count);           // Begin + 100 phases
         Assert.AreEqual(101, seqs.Distinct().Count());
+    }
+
+    private static Type[] HeaderAndContainerReaderPatchTypes()
+    {
+        Type[] all;
+        try { all = typeof(HeaderLoadData_Readers_Patch).Assembly.GetTypes(); }
+        catch (ReflectionTypeLoadException ex) { all = ex.Types.Where(t => t != null).ToArray()!; }
+        return all
+            .Where(t => t.Namespace == typeof(HeaderLoadData_Readers_Patch).Namespace)
+            .Where(t => t.GetCustomAttributes<HarmonyPatchCategory>(inherit: false)
+                .Any(a => a.info.category == "Patch61_SaveLoadDiagnostics_ContainerFill"
+                    || (a.info.category == "Patch61_SaveLoadDiagnostics"
+                        && t != typeof(ObjectHeaderLoadData_CreateObject_Patch)
+                        && t != typeof(ContainerHeaderLoadData_GetObjectTypeDefinition_Patch)
+                        && t.Name.Contains("HeaderLoadData"))))
+            .OrderBy(t => t.Name, StringComparer.Ordinal)
+            .ToArray();
+    }
+
+    [TestMethod]
+    public void HeaderAndContainerFinalizers_TakeNoOriginalMethod_AndSkipNullException()
+    {
+        var patchTypes = HeaderAndContainerReaderPatchTypes();
+        Assert.AreEqual(7, patchTypes.Length,
+            "expected 3 header reader patches and 4 container reader patches, found: "
+            + string.Join(", ", patchTypes.Select(t => t.Name)));
+
+        var svc = Substitute.For<ISaveLoadDiagnosticsService>();
+        var logger = Substitute.For<IModLogger>();
+        HeaderLoadData_Readers_Patch.Initialize(svc);
+        ContainerLoadData_Fill_Patch.Initialize(svc, logger);
+        try
+        {
+            foreach (var type in patchTypes)
+            {
+                var finalizer = type.GetMethods(BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic)
+                    .Single(m => m.IsDefined(typeof(HarmonyFinalizer), inherit: false));
+                Assert.AreEqual(typeof(void), finalizer.ReturnType, type.Name + " finalizer must stay void");
+                Assert.IsFalse(finalizer.GetParameters().Any(p => typeof(MethodBase).IsAssignableFrom(p.ParameterType)),
+                    type.Name + ".Finalizer must not take MethodBase __originalMethod");
+
+                var args = new object?[finalizer.GetParameters().Length];
+                finalizer.Invoke(null, args);
+            }
+
+            svc.DidNotReceiveWithAnyArgs().LogFault(default, default!, default);
+        }
+        finally
+        {
+            HeaderLoadData_Readers_Patch.Initialize(null!);
+            ContainerLoadData_Fill_Patch.Initialize(null!, null!);
+        }
+    }
+
+    [TestMethod]
+    public void HeaderAndContainerFinalizers_OnException_PreserveExactDetailText()
+    {
+        var patchTypes = HeaderAndContainerReaderPatchTypes();
+        Assert.AreEqual(7, patchTypes.Length);
+
+        var svc = Substitute.For<ISaveLoadDiagnosticsService>();
+        var logger = Substitute.For<IModLogger>();
+        var ex = new InvalidOperationException("corrupt");
+        // The real type, uninitialized: once another test has read the target methods, the header property is cached and refuses any other object.
+        var containerType = ContainerLoadData_Fill_Patch.ResolveContainerLoadDataType();
+        var container = containerType == null ? new object() : FormatterServices.GetUninitializedObject(containerType);
+        HeaderLoadData_Readers_Patch.Initialize(svc);
+        ContainerLoadData_Fill_Patch.Initialize(svc, logger);
+        try
+        {
+            foreach (var type in patchTypes)
+            {
+                var finalizer = type.GetMethods(BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic)
+                    .Single(m => m.IsDefined(typeof(HarmonyFinalizer), inherit: false));
+                var step = type.Name.Split('_')[1];
+                object instance;
+                string expected;
+                if (type.Name.StartsWith("ContainerLoadData_", StringComparison.Ordinal))
+                {
+                    instance = container;
+                    expected = $"kind=container step={step} saveId='<null>' type='<unresolved>' elements=-1";
+                }
+                else if (type.Name.StartsWith("ContainerHeaderLoadData_", StringComparison.Ordinal))
+                {
+                    var header = (ContainerHeaderLoadData)FormatterServices.GetUninitializedObject(typeof(ContainerHeaderLoadData));
+                    instance = header;
+                    expected = $"kind=containerHeader step={step} id=0 saveId='<null>' type='<unresolved>' containerType={header.ContainerType} elements=0";
+                }
+                else
+                {
+                    instance = FormatterServices.GetUninitializedObject(typeof(ObjectHeaderLoadData));
+                    expected = $"kind=objectHeader step={step} id=0 saveId='<null>'";
+                }
+
+                svc.ClearReceivedCalls();
+                finalizer.Invoke(null, new[] { ex, instance });
+                svc.Received(1).LogFault(SaveLoadPhase.GraphFault, expected, ex);
+            }
+        }
+        finally
+        {
+            HeaderLoadData_Readers_Patch.Initialize(null!);
+            ContainerLoadData_Fill_Patch.Initialize(null!, null!);
+        }
+    }
+
+    [TestMethod]
+    public void ContainerPatchClass_WhoseMethodIsGone_StepsAside_AndTheOthersKeepTheirTarget()
+    {
+        Assert.AreEqual("TaleWorlds.SaveSystem", typeof(ContainerHeaderLoadData).Assembly.GetName().Name, "loads the assembly, so this test can run alone");
+        Assert.IsNotNull(ContainerLoadData_Fill_Patch.ResolveContainerLoadDataType());
+        Assert.IsFalse(ContainerLoadData_Fill_Patch.HasTarget("NoSuchMethod"), "Harmony throws on a class with no target and the category stops there");
+        foreach (var name in ContainerLoadData_Fill_Patch.PatchedMethodNames)
+            Assert.IsTrue(ContainerLoadData_Fill_Patch.HasTarget(name), name);
+        foreach (var type in HeaderAndContainerReaderPatchTypes().Where(t => t.Name.StartsWith("ContainerLoadData_", StringComparison.Ordinal)))
+        {
+            Assert.IsTrue(type.GetMethods(BindingFlags.Static | BindingFlags.Public).Any(m => m.IsDefined(typeof(HarmonyPrepare), inherit: false)), type.Name + " needs a Prepare");
+            var targets = (IEnumerable<MethodBase>)type.GetMethod("TargetMethods", BindingFlags.Static | BindingFlags.Public)!.Invoke(null, null)!;
+            Assert.AreEqual(type.Name.Split('_')[1], targets.Single().Name, type.Name + " patches the method whose name it logs");
+        }
     }
 }

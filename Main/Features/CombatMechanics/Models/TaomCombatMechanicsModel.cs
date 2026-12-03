@@ -109,12 +109,12 @@ public class TaomCombatMechanicsModel : TaomAgentApplyDamageModel
     public override float CalculateStaggerThresholdDamage(Agent defenderAgent, in Blow blow)
         => TroopRoleHooks.StaggerThreshold(defenderAgent, _combat.StaggerThreshold(defenderAgent, base.CalculateStaggerThresholdDamage(defenderAgent, in blow)));
 
-    // SignatureStrikes (#605) first: a signature hero's slam floors the struck agent regardless of the sweet spot. Then a troop role's charge (#1649), then the charge rules,
+    // SignatureStrikes (#605) first: a signature hero's slam floors the struck agent regardless of the sweet spot. Then a troop role's charge (#1649) and stun (#1690), then the charge rules,
     // which own horse charges only, then Hammerhand (#895), which adds a knockdown to a shield bash or kick, then Troll Strikes, which floors the man a listed troll's weapon
     // hits hard; every other hit is base. Each facade declines the others' hits, so their order here changes no verdict.
     public override bool DecideAgentKnockedDownByBlow(Agent attackerAgent, Agent victimAgent, in AttackCollisionData collisionData, WeaponComponentData attackerWeapon, in Blow blow)
         => SignatureStrikeVerdicts.Decide(_signatureStrikes, _signatureRoster, attackerAgent, victimAgent, in collisionData, in blow, knockdown: true)
-           ?? TroopRoleHooks.ChargeKnockdown(attackerAgent, victimAgent, in collisionData, in blow)
+           ?? TroopRoleHooks.Knockdown(attackerAgent, victimAgent, in collisionData, attackerWeapon, in blow)
            ?? _combat.ChargeKnockdown(attackerAgent, victimAgent, in collisionData, in blow)
            ?? _combat.ShieldBashKnockdown(attackerAgent, victimAgent, in collisionData, attackerWeapon)
            ?? _combat.TrollStrikeKnockDown(attackerAgent, victimAgent, in collisionData, in blow)

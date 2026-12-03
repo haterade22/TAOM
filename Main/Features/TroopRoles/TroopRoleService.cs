@@ -180,7 +180,7 @@ public class TroopRoleService
     public float ScaleStaggerThreshold(float threshold, float percent) => ScaleResistance(threshold, percent);
 
     /// <summary>
-    /// What the dread drain on this troop is multiplied by: one less his fear percent, held to 0 to <see cref="MaxFearFactor"/>. A resistance of
+    /// What the dread drain on this troop, the drain of suppress and demoralize and his loss when the general falls are multiplied by: one less his fear percent, held to 0 to <see cref="MaxFearFactor"/>. A resistance of
     /// 100 or more is no drain and never a gain; a percent that is not a number is no change.
     /// </summary>
     public float FearFactor(float percent)
@@ -190,6 +190,14 @@ public class TroopRoleService
         return Math.Max(0f, Math.Min(MaxFearFactor, 1f - percent / 100f));
     }
 
+    /// <summary>
+    /// What a role's drain on morale (#1690) is multiplied by for the man's rank, where the engine left it out. Both morale models divide by <c>Max(1, GetMoraleResistance())</c>:
+    /// a campaign soldier answers <c>0.5 x tier + 1</c> and a hero more, but a Custom Battle's character answers 1 whatever his rank. An answer above 1 was divided by already;
+    /// for any other the soldier's rule applies here, so a drain is as strong in a Custom Battle as in a campaign.
+    /// </summary>
+    public float RankFactor(float engineResistance, int tier) =>
+        engineResistance > 1f ? 1f : 1f / (0.5f * Math.Max(0, tier) + 1f);
+
     /// <summary>True when a missile aimed at the victim is ignored: a shield in his hand and a roll under his ward chance.</summary>
     public bool WardsMissile(TroopTraits victim, bool shieldInHand, float roll) =>
         shieldInHand && victim.MissileWardChance > 0f && roll < victim.MissileWardChance;
@@ -197,6 +205,25 @@ public class TroopRoleService
     /// <summary>The victim's armour after the attacker ignores his share of it.</summary>
     public float PierceArmor(TroopTraits attacker, float armor) =>
         attacker.ArmorPiercingShare > 0f ? armor * (1f - Math.Min(1f, attacker.ArmorPiercingShare)) : armor;
+
+    /// <summary>The armour left to a man who lost this percent of it to dents (#1690), never less than half.</summary>
+    public float SunderArmor(float armor, float lostPercent) =>
+        lostPercent > 0f ? armor * (1f - Math.Min(EffectLimits.SunderCapMax, lostPercent) / 100f) : armor;
+
+    /// <summary>The speed a mount has left once its slow (#1690 slice 3) is taken off it; its own speed with none.</summary>
+    public float SlowedSpeed(float speed, float lostPercent) =>
+        lostPercent > 0f ? speed * (1f - Math.Min(EffectLimits.SlowCapMax, lostPercent) / 100f) : speed;
+
+    /// <summary>The part of the engine's own knockdown damage that a stun needs (#1690).</summary>
+    public const float StunDamageShare = 0.25f;
+
+    /// <summary>
+    /// True when a blow whose stun roll won is hard enough to knock the man down (#1690). The engine's rule asks for damage of at least
+    /// <c>max health x (resistance - the weapon's penetration)</c> (<c>MissionCombatMechanicsHelper.DecideCombatEffect</c>); a stun asks for <see cref="StunDamageShare"/> of
+    /// <c>max health x resistance</c>, so a scratch floors nobody and a resistance that a race, an ability or a role raised counts in full. A number that is not one lands nothing.
+    /// </summary>
+    public bool StunLands(float inflictedDamage, float healthLimit, float knockDownResistance) =>
+        inflictedDamage >= healthLimit * Math.Max(0f, knockDownResistance) * StunDamageShare;
 
     /// <summary>
     /// The farthest a rally reaches. Past 15 m the engine's nearby-agent query stops using its proximity grid and walks

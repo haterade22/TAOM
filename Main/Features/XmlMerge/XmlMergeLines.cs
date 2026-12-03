@@ -57,6 +57,12 @@ internal static class XmlMergeLines
         " files=" + Int(files) + " ms=" + Ms(ms) + " max_ms=" + Ms(maxMs) + " max_type=" + maxType +
         " xslt_compiles=" + Int(xsltCompiles) + " xslt_cache_hits=" + Int(xsltCacheHits) + " fast_path=" + fastPathState;
 
+    internal static string WarmupFailed(string fileName, string exceptionType, string message) =>
+        Prefix + "xslt warmup failed for " + fileName + ": " + exceptionType + ": " + message;
+
+    internal static string WarmupCancelled(string fileName) =>
+        Prefix + "xslt warmup cancelled for " + fileName;
+
     private static string Int(long value) => value.ToString(CultureInfo.InvariantCulture);
 
     private static string Ms(double value) =>

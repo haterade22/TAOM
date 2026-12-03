@@ -4,13 +4,13 @@ using System.Collections.Generic;
 namespace TAOM.Features.TroopRoles;
 
 /// <summary>
-/// The aura pulse's clock (#1649 rally, #1652 slice 7 auras): which sources pulse on a frame, rally sources and aura sources alike. Round-robin, so a field full of guards spreads its
+/// The aura pulse's clock (#1649 rally, #1652 slice 7 auras): which sources pulse on a frame, rally sources and aura sources alike. Round-robin, so a field full of elite shieldbearers spreads its
 /// nearby-agent queries over frames and never spikes one (the engine's query takes a process-wide lock, shared with
 /// vanilla's own morale logic). Each source pulses once a second, at most <see cref="MaxQueriesPerFrame"/> sources a
 /// frame, and a pulse carries at most <see cref="MaxElapsedSeconds"/> of time: a stall, a pause or a starved source then
 /// gives one second of rally, never the whole gap at once (the Dread Aura's DreadPulseScheduler lesson). Sources added
 /// together do not pulse together: the n-th source added takes the offset n modulo <see cref="Phases"/> tenths of the
-/// interval off its first wait, so nine guards registered at the gate fall due in nine different frames across the first
+/// interval off its first wait, so nine sources registered at the gate fall due in nine different frames across the first
 /// second.
 /// Touches no engine type, so every rule has a plain test. The source is held by reference and nothing here keys on an
 /// agent's index. Main thread only.

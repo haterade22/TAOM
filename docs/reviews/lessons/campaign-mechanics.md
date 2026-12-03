@@ -1296,3 +1296,11 @@ The settlement entrance audit gained a path check from each entrance's three nea
 - **Why missed:** the builder asked whether a path reaches the entrance, not whether the path's start is on the main map, and the tests used one fake path oracle per entrance.
 - **Prevent:** anchor a reachability check to a set proven connected: join each successful pair into a group and judge against the largest group, or start every path from one known main-map point. Assign the inputs of every record before any early `continue`, and run the cheap face checks before a native path query (the pathfinder does not bounds-check a face). Test with a pocket of two broken members.
 - **Source:** [rca-settlement-entrances-2026-11-17.md](../rca-settlement-entrances-2026-11-17.md), findings 1, 2 and 6.
+
+### The battle's component says what it is; its type says what it became (#1688, 2026-12-02)
+
+`MapEvent.EventType` is `Component.GetBattleType()`, and two components rewrite it while the battle runs. An assault reads `SiegeOutside` once a relief party joins; a relief battle reads `SallyOut` once the garrison joins and `Siege` when the last besieger leaves. A rule that reads the type at the end of the battle gets the sides and the capture wrong. This is the second time (#831).
+
+- **Why missed:** an engine method (`SiegeEvent.OnBeforeSiegeEventEnd`) reads the type too, and quoting it looked like proof. That the engine does it does not make it right for the question at hand.
+- **Prevent:** ask `MapEvent.Component` (`is SiegeAssaultEventComponent`, `SiegeSallyOutEventComponent`, `SiegeOutsideEventComponent`) for the kind of battle and the besiegers' side, and `FiefSiegeCaptureRules.SideThatCapturesOnVictory` for "does this win take the fort". Test each component with each type it can carry.
+- **Source:** [rca-siege-ledger-2026-12-02.md](../rca-siege-ledger-2026-12-02.md), F1 and F2.

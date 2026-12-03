@@ -67,8 +67,8 @@ public class TroopRoleRuntimeTests
 
     private static TroopRolesConfig HeroConfig()
     {
-        var config = OneTroop("lord", TroopRoleWeight.Heavy, TroopRoleFunction.Guard);
-        config.Functions[TroopRoleFunction.Guard] = Ward(0.5f);
+        var config = OneTroop("lord", TroopRoleWeight.Heavy, TroopRoleFunction.Shieldbearer);
+        config.Functions[TroopRoleFunction.Shieldbearer] = Ward(0.5f);
         config.Functions[TroopRoleFunction.Captain] = Ward(0.2f);
         config.Functions[TroopRoleFunction.Commander] = Ward(0.4f);
         return config;
@@ -118,15 +118,15 @@ public class TroopRoleRuntimeTests
     [TestMethod]
     public void NameGeneral_ANonHero_KeepsHisTroopRole()
     {
-        var config = OneTroop("t", TroopRoleWeight.Heavy, TroopRoleFunction.Guard);
-        config.Functions[TroopRoleFunction.Guard] = Ward(0.5f);
+        var config = OneTroop("t", TroopRoleWeight.Heavy, TroopRoleFunction.Shieldbearer);
+        config.Functions[TroopRoleFunction.Shieldbearer] = Ward(0.5f);
         config.Functions[TroopRoleFunction.Commander] = Ward(0.4f);
         var runtime = NewRuntime(config);
         var troop = Troop("t", "c", HumanRaceId);
 
         runtime.NameGeneral(troop);
 
-        Assert.AreEqual(TroopRoleFunction.Guard, runtime.ProfileOf(troop).Function);
+        Assert.AreEqual(TroopRoleFunction.Shieldbearer, runtime.ProfileOf(troop).Function);
     }
 
     [TestMethod]
@@ -222,7 +222,7 @@ public class TroopRoleRuntimeTests
     public void CommanderCount_CountsTheHeroesNamedGeneral_NotATroopNorAnUnnamedHero()
     {
         var config = HeroConfig();
-        config.Troops["t"] = new TroopRoleRow(TroopRoleWeight.Heavy, TroopRoleFunction.Guard);
+        config.Troops["t"] = new TroopRoleRow(TroopRoleWeight.Heavy, TroopRoleFunction.Shieldbearer);
         var runtime = NewRuntime(config);
         runtime.Live = true;
         runtime.NameGeneral(new HeroCharacter { StringId = "lord" });
@@ -257,7 +257,7 @@ public class TroopRoleRuntimeTests
         {
             new ConditionalRow(new ConditionWhen { Light = LightCondition.Night }, new TraitSet { Might = new MightRow { MeleePercent = -20f } }, null),
         };
-        config.Functions[TroopRoleFunction.Guard] = Ward(0.5f);
+        config.Functions[TroopRoleFunction.Shieldbearer] = Ward(0.5f);
         config.Functions[TroopRoleFunction.Captain] = Ward(0.2f);
         config.FunctionConditionals[TroopRoleFunction.Captain] = new System.Collections.Generic.List<ConditionalRow>
         {

@@ -89,8 +89,8 @@ public class TroopRoleDescriberAuraTests
     [TestMethod]
     public void ARallyAndAnAura_BothShow_TheRallyFirst()
     {
-        var config = OneTroop("t", TroopRoleWeight.Light, TroopRoleFunction.Guard);
-        config.Functions[TroopRoleFunction.Guard] = new TraitSet { RallyAura = new RallyAuraRow { Radius = 8f, MoralePerSecond = 1.5f, Ceiling = 70f } };
+        var config = OneTroop("t", TroopRoleWeight.Light, TroopRoleFunction.Shieldbearer);
+        config.Functions[TroopRoleFunction.Shieldbearer] = new TraitSet { RallyAura = new RallyAuraRow { Radius = 8f, MoralePerSecond = 1.5f, Ceiling = 70f } };
         config.TraitOverrides["t"] = new TraitSet { Auras = new List<AuraRow> { Row("melee") } };
 
         var lines = NewDescriber(config).TraitLines(Troop("t")).Select(l => l.ToString()).ToArray();

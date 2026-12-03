@@ -50,6 +50,10 @@ BOUNDS = {
     "mountWeakness": {"missilePercent": (0.0, 500.0)},
     "shieldBreak": {"damagePercent": (0.0, 200.0)},
     "missileWard": {"chance": (0.0, 0.75)},
+    # EffectLimits (#1690); the builder holds the step and the cap apart, so a cap may end under its step and no trait check is made here.
+    "bleed": {"step": (0.0, 5.0), "cap": (0.0, 15.0), "seconds": (1.0, 30.0)},
+    "sunder": {"step": (0.0, 25.0), "cap": (0.0, 50.0), "seconds": (1.0, 30.0)},
+    "stun": {"chance": (0.0, 0.25)},
 }
 
 # The strength values each trait's rows add, each scaled by its side's factor (TraitMerge.cs).
@@ -192,6 +196,16 @@ def combine(first: dict | None, first_factor: float, second: dict | None, second
         out["poison"] = {"damagePerSecond": _scaled(pa.get("damagePerSecond"), first_factor)
                          + _scaled(pb.get("damagePerSecond"), second_factor),
                          "seconds": max(float(pa.get("seconds", 0.0)), float(pb.get("seconds", 0.0)))}
+    for name in ("bleed", "sunder"):   # TraitMerge.StackOf (#1690)
+        if name in a or name in b:
+            xa, xb = a.get(name) or {}, b.get(name) or {}
+            out[name] = {"step": _scaled(xa.get("step"), first_factor) + _scaled(xb.get("step"), second_factor),
+                         "cap": _scaled(xa.get("cap"), first_factor) + _scaled(xb.get("cap"), second_factor),
+                         "seconds": max(float(xa.get("seconds", 0.0)), float(xb.get("seconds", 0.0)))}
+    if "stun" in a or "stun" in b:     # TraitMerge.StunOf (#1690)
+        xa, xb = a.get("stun") or {}, b.get("stun") or {}
+        out["stun"] = {"chance": _scaled(xa.get("chance"), first_factor) + _scaled(xb.get("chance"), second_factor),
+                       "weaponClasses": list(dict.fromkeys([*(xa.get("weaponClasses") or []), *(xb.get("weaponClasses") or [])]))}
     if "setSpear" in a or "setSpear" in b:
         sa, sb = a.get("setSpear"), b.get("setSpear")
         speeds = sb if sb is not None else sa
@@ -247,8 +261,13 @@ def resolve(roles: RolesData, troop_id: str, culture_id: str | None, race: str |
     scale = float(culture.get("scale", 1.0)) if culture else 1.0
     weight_factor, weight_tier = _factor(roles, culture, named, "weights", weight, forced)
     function_factor, function_tier = _factor(roles, culture, named, "functions", function, forced)
+    function_row = _row(hand.get("functions"), function)
+    variants = ((hand.get("functions") or {}).get(function) or {}).get("variants") or {}
+    for name in role.get("variants") or []:
+        # A variant is added to the function row at factor one, before the culture's factor (TroopRoleResolver.RoleTraits).
+        function_row = combine(function_row, 1.0, variants.get(name), 1.0)
     traits = combine(_row(hand.get("weights"), weight), scale * weight_factor,
-                     _row(hand.get("functions"), function), scale * function_factor)
+                     function_row, scale * function_factor)
     out = Resolved(weight=weight, function=function, traits=traits, function_tier=function_tier,
                    weight_tier=weight_tier)
     if assassins and troop_id in roles.assassins:

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Concurrent;
+using System.Collections.Generic;
 using TAOM.Adapters;
 using TAOM.Core.Collections;
 using TAOM.Core.Logging;
@@ -21,12 +22,21 @@ public sealed class TroopRoleRuntime
     private readonly TroopRoleCache<BasicCharacterObject> _cache;
     private readonly ConcurrentDictionary<BasicCharacterObject, bool> _generals = new ConcurrentDictionary<BasicCharacterObject, bool>(ReferenceIdentity.Instance);
 
+    private readonly ConcurrentDictionary<Agent, (TroopTraits Sum, TroopTraits Share)> _led = new ConcurrentDictionary<Agent, (TroopTraits, TroopTraits)>(ReferenceIdentity.Instance);
+    private readonly Dictionary<(TroopTraits Own, TroopTraits Share), TroopTraits> _sums = new Dictionary<(TroopTraits, TroopTraits), TroopTraits>();
+    private volatile bool _anyLed;
+
     private readonly object _baneGate = new object();
     private volatile ConditionsBox _conditions = new ConditionsBox(MissionConditions.Neutral);
     private volatile BaneTable<ItemObject>? _banes;
 
     /// <summary>True while a mission's gate is open. The one flag a hot path reads before the cache.</summary>
     internal volatile bool Live;
+
+    /// <summary>
+    /// True while the gate is open, the Role Effects option is on and a row of the data names an effect (#1690). The one flag every hook of the effects reads first; a stand-down clears it.
+    /// </summary>
+    internal volatile bool EffectsLive;
 
     public TroopRoleRuntime(TroopRoleResolver resolver, TroopRoleService service, TroopRoleSettingsProvider settings, IModLogger logger,
         TroopRoleTelemetry telemetry)
@@ -70,6 +80,12 @@ public sealed class TroopRoleRuntime
     /// </summary>
     public PoisonStore<Agent> Poison { get; } = new PoisonStore<Agent>();
 
+    /// <summary>
+    /// What the hits of some roles leave on their victims (#1690): the hit callback posts into it from any thread, the effect runner moves the hits in and takes the bleeds and the morale drains on
+    /// the main thread, and the armour hook reads the dents on any thread. Allocated once per process; <see cref="Clear"/> empties it and lets every agent go.
+    /// </summary>
+    public RoleEffectStore<Agent> Effects { get; } = new RoleEffectStore<Agent>();
+
     /// <summary>The mission's check counts; the hooks add to it from any thread, and <see cref="Clear"/> resets it.</summary>
     public TroopRoleTelemetry Telemetry { get; }
 
@@ -112,13 +128,85 @@ public sealed class TroopRoleRuntime
     /// </summary>
     internal Func<Agent?, string?> MountItemOf { get; set; } = mount => mount?.SpawnEquipment?[EquipmentIndex.Horse].Item?.StringId;
 
+    /// <summary>
+    /// The victim's resistance to a knockdown as the engine's own rule reads it, with the shares of his ability, his role and his leader in it (#1690), and without his race's
+    /// (<see cref="RaceKnockDownFactorOf"/>). Asked on the thread of the blow, where the engine asks it too (MissionCombatMechanicsHelper.DecideWeaponKnockDown). A test sets its own.
+    /// </summary>
+    internal Func<Agent, StrikeType, float> KnockDownResistanceOf { get; set; } = (victim, strike) => MissionGameModels.Current.AgentStatCalculateModel.GetKnockDownResistance(victim, strike);
+
+    /// <summary>
+    /// What a race multiplies that resistance by (#1690): <c>raceModifiers.knockdownResistanceMultiplier</c> of combat_mechanics_config.json, which no stat model reads, so a TAOM
+    /// knockdown rule that wants it reads it itself, as the horse charge, the shield bash and the troll strike do. One until <see cref="TroopRolesModule"/> sets it.
+    /// </summary>
+    internal Func<int?, float> RaceKnockDownFactorOf { get; set; } = _ => 1f;
+
+    /// <summary>
+    /// What this much fear takes from a man (#1690): by the engine's morale model, his leader's career and his race. All of it until <see cref="TroopRolesModule"/> sets it. Main thread.
+    /// </summary>
+    internal Func<Agent, float, float> MoraleLossOf { get; set; } = (_, fear) => fear;
+
+    /// <summary>The roll of a stun (#1690), from 0 to 1. The engine's random source, as the sibling rolls of these hooks take it. A test sets its own.</summary>
+    internal Func<float> RollOf { get; set; } = () => MBRandom.RandomFloat;
+
     /// <summary>True when the mount agent stands on a war machine's item (<see cref="TroopRoleResolver.IsWarMachineMount"/>).</summary>
     internal bool IsWarMachineMount(Agent? mount) => Resolver.IsWarMachineMount(MountItemOf(mount));
 
     /// <summary>A hero is a captain or a commander, a soldier has his troop role. A mount has no character, so a null one gets none.</summary>
     public TroopRoleProfile ProfileOf(BasicCharacterObject? character) => _cache.Get(character);
 
-    public void Warm(BasicCharacterObject? character) => _cache.Get(character);
+    /// <summary>
+    /// What a career adds to the hits of this agent (#1690 slice 5): the share of his leader's career, or null. The hero's own share for a hero, the troops' share for a soldier of
+    /// the player's party. <see cref="TroopRolesModule"/> sets it; none until then. Asked on the main thread, at the agent's spawn.
+    /// </summary>
+    internal Func<Agent, TroopTraits?> CareerShareOf { get; set; } = _ => null;
+
+    /// <summary>How many heroes and how many soldiers a career leads in this mission (#1690 slice 5); <see cref="Clear"/> resets them.</summary>
+    public int LedHeroes { get; private set; }
+
+    public int LedTroops { get; private set; }
+
+    /// <summary>
+    /// Builds the profile of a man at his spawn, and the sum of his own effects and his leader's career share when he is led (#1690 slice 5). Main thread: the table is written here and
+    /// read by the hit hook (<see cref="EffectTraitsOf"/>). It does not test <see cref="EffectsLive"/>, because <c>Open()</c> warms the men on the field before <see cref="GoLive"/> sets it; the hooks test it.
+    /// </summary>
+    public void Warm(Agent agent)
+    {
+        var own = ProfileOf(agent.Character).Traits;
+        if (!(CareerShareOf(agent) is { } share))
+            return;
+        if (!_sums.TryGetValue((own, share), out var sum))
+            _sums[(own, share)] = sum = CareerEffectRules.Add(own, share);
+        if (_led.TryAdd(agent, (sum, share)))
+        {
+            if (agent.IsHero)
+                LedHeroes++;
+            else
+                LedTroops++;
+        }
+        _anyLed = true;
+    }
+
+    /// <summary>
+    /// The effects of a hit by this man (#1690): the sum built at his spawn when a career leads him, with what the career gave of it, else his profile's own traits. A led man skips the profile
+    /// read. Reads only, on any thread: one flag, one concurrent read by reference, no lock and no allocation.
+    /// </summary>
+    internal TroopTraits EffectTraitsOf(Agent attacker, out TroopTraits? share)
+    {
+        if (_anyLed && _led.TryGetValue(attacker, out var led))
+        {
+            share = led.Share;
+            return led.Sum;
+        }
+        share = null;
+        return ProfileOf(attacker.Character).Traits;
+    }
+
+    /// <summary>Opens the gate, once the conditions are set and the cache is warm. The Role Effects option is read here, once a mission. Main thread.</summary>
+    public void GoLive()
+    {
+        EffectsLive = Settings.RoleEffectsEnabled && Resolver.HasAnyEffect;
+        Live = true;
+    }
 
     /// <summary>
     /// The engine has named this character the general of a side, so he is a commander from now on. Called whether or
@@ -150,12 +238,19 @@ public sealed class TroopRoleRuntime
     public void Clear()
     {
         Live = false;
+        EffectsLive = false;
         _conditions = new ConditionsBox(MissionConditions.Neutral);
         _generals.Clear();
+        _anyLed = false;
+        _led.Clear();
+        _sums.Clear();
+        LedHeroes = 0;
+        LedTroops = 0;
         _cache.Clear();
         Board.Clear();
         Boosts.Clear();
         Poison.Clear();
+        Effects.Clear();
         _banes?.ForgetItems();
         Telemetry.Reset();
     }

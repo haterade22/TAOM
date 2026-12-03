@@ -107,19 +107,32 @@ public class CultureConversionService : ICultureConversionService
             _logger.LogDebug($"CultureConversion: {settlementId} queued for conversion to {ownerCulture} (hold {_settings.RequiredHoldDays}d)");
     }
 
-    public void RunDailyChecks(double nowDays)
+    public void RunHourlyCheck(double nowDays)
     {
         if (!_settings.IsEnabled)
             return;
 
-        // Snapshot — ApplyConversion mutates the store.
-        var pending = _store.GetAll().Where(r => r.HasPending).ToList();
-        foreach (var record in pending)
+        var requiredHoldDays = _settings.RequiredHoldDays;
+        // Collect matured records only; ApplyConversion mutates the store.
+        List<SettlementConversionRecord>? matured = null;
+        foreach (var record in _store.GetAll())
         {
-            // HasPending guarantees PendingStartDays has a value (filtered above).
-            if (nowDays - record.PendingStartDays.GetValueOrDefault() < _settings.RequiredHoldDays)
+            // HasPending guarantees PendingStartDays has a value before elapsed-day check.
+            if (!record.HasPending || !(nowDays - record.PendingStartDays.GetValueOrDefault() >= requiredHoldDays))
                 continue;
+            matured ??= new List<SettlementConversionRecord>();
+            matured.Add(record);
+        }
 
+        if (matured == null)
+            return;
+
+        if (matured.Count > 1)
+            matured.Sort(CompareMatured);
+
+        for (int i = 0; i < matured.Count; i++)
+        {
+            var record = matured[i];
             // Defensive: the owner may have changed without us catching the event. Only convert toward
             // the CURRENT owner's culture; otherwise drop the stale timer.
             var ownerCulture = _adapter.GetOwnerCultureId(record.SettlementId);
@@ -134,12 +147,21 @@ public class CultureConversionService : ICultureConversionService
             if (_settings.RequireStableLoyalty)
             {
                 var loyalty = _adapter.GetLoyalty(record.SettlementId);
-                if (!loyalty.HasValue || loyalty.Value < _settings.MinLoyaltyToConvert)
-                    continue; // not pacified yet — re-check next day
+                if (!loyalty.HasValue || !(loyalty.Value >= _settings.MinLoyaltyToConvert))
+                    continue; // not pacified yet; try next matured record and re-check later
             }
 
             ApplyConversion(record, ownerCulture);
+            return;
         }
+    }
+
+    private static int CompareMatured(SettlementConversionRecord a, SettlementConversionRecord b)
+    {
+        var dayCmp = a.PendingStartDays.GetValueOrDefault().CompareTo(b.PendingStartDays.GetValueOrDefault());
+        if (dayCmp != 0)
+            return dayCmp;
+        return string.CompareOrdinal(a.SettlementId, b.SettlementId);
     }
 
     public void ReapplyConvertedCultures()

@@ -6,9 +6,12 @@ using TAOM.Composition;
 using TAOM.Core.Domain;
 using TAOM.Core.Infrastructure;
 using TAOM.Core.Logging;
+using TAOM.Features.CareerSystem.Abilities;
+using TAOM.Features.CombatMechanics;
 using TAOM.Features.CoopInterop;
 using TAOM.Features.CoopInterop.Missions;
 using TAOM.Features.CultureDoctrine.Hooks;
+using TAOM.Features.DreadAura;
 using TAOM.Features.Stamina.Hooks;
 using TAOM.Features.TroopRoles;
 using TAOM.Features.TroopRoles.Hooks;
@@ -62,6 +65,9 @@ public class TroopRolesWiringTests
             container.RegisterInstance(Substitute.For<IPathService>());
             container.RegisterInstance(Substitute.For<IRaceManager>());
             container.RegisterInstance(Substitute.For<IModLogger>());
+            container.RegisterInstance(Substitute.For<IRaceCombatModifiersResolver>());
+            container.RegisterInstance(Substitute.For<ICareerAgentStatService>());
+            container.RegisterInstance(Substitute.For<IDreadRegistry>());
             container.RegisterInstance(Substitute.For<ICoopSessionProvider>());
             container.RegisterInstance(Substitute.For<IDedicatedServerProvider>());
             var module = new TroopRolesModule();
@@ -91,6 +97,9 @@ public class TroopRolesWiringTests
             container.RegisterInstance(Substitute.For<IPathService>());
             container.RegisterInstance(Substitute.For<IRaceManager>());
             container.RegisterInstance(Substitute.For<IModLogger>());
+            container.RegisterInstance(Substitute.For<IRaceCombatModifiersResolver>());
+            container.RegisterInstance(Substitute.For<ICareerAgentStatService>());
+            container.RegisterInstance(Substitute.For<IDreadRegistry>());
             container.RegisterInstance(Substitute.For<ICoopSessionProvider>());
             container.RegisterInstance(Substitute.For<IDedicatedServerProvider>());
             var module = new TroopRolesModule();
@@ -240,7 +249,7 @@ public class TroopRolesWiringTests
             System.Text.RegularExpressions.Regex.IsMatch(source, @"ApplyDamageAmplifications\([^)]*\)\s*=>\s*TroopRoleHooks\.ScaleDamage\(in attackInformation, in collisionData,"),
             "ScaleDamage wraps the whole amplification chain");
         StringAssert.Contains(source, "=> base.IsDamageIgnored(in attackInformation, in collisionData) || TroopRoleHooks.WardsMissile(in attackInformation, in collisionData);");
-        StringAssert.Contains(source, "?? TroopRoleHooks.ChargeKnockdown(attackerAgent, victimAgent, in collisionData, in blow)");
+        StringAssert.Contains(source, "?? TroopRoleHooks.Knockdown(attackerAgent, victimAgent, in collisionData, attackerWeapon, in blow)");
     }
 
     [DataTestMethod]
@@ -253,17 +262,17 @@ public class TroopRolesWiringTests
         StringAssert.Contains(source, ": " + engineBase);
         Assert.AreEqual(1, System.Text.RegularExpressions.Regex.Matches(source, @"\boverride\b").Count, "one override: the armour");
         StringAssert.Contains(source, "public override float CalculateAdjustedArmorForBlow(");
-        StringAssert.Contains(source, "=> TroopRoleHooks.PierceArmor(attackerCharacter,");
+        StringAssert.Contains(source, "TroopRoleHooks.PierceArmor(attackerCharacter,");
         StringAssert.Contains(source, "base.CalculateAdjustedArmorForBlow(in attackInformation, in collisionData, baseArmor, attackerCharacter,");
     }
 
     [TestMethod]
-    public void MissionLogic_WarmsOnlyAHumanAgentsCharacter()
+    public void MissionLogic_WarmsOnlyAHumanAgent()
     {
         var source = RepoPaths.ReadSource(LogicPath, stripComments: true);
 
         StringAssert.Contains(source, "agent.IsHuman");
-        StringAssert.Contains(source, "_runtime.Warm(agent.Character)");
+        StringAssert.Contains(source, "_runtime.Warm(agent);");
     }
 
     [TestMethod]
@@ -273,7 +282,7 @@ public class TroopRolesWiringTests
 
         var gate = source.IndexOf("var eligible = mcm && rows && SignatureMissionGate.IsEligible(Mission);");
         var armed = source.IndexOf("TroopRoleChecks.Armed(_outcomes, _runtime.Telemetry.BeginMission(), mcm, rows, eligible, _runtime.Resolver.RowCount, reading.Conditions);");
-        var live = source.IndexOf("_runtime.Live = true;");
+        var live = source.IndexOf("_runtime.GoLive();");
         Assert.IsTrue(gate >= 0 && armed > gate && live > armed, "the line is written for a closed gate too, so before the early return");
         Assert.IsTrue(armed < source.IndexOf("if (!eligible)"), "a closed mission still says why");
     }

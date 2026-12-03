@@ -191,13 +191,13 @@ public class ShockResistTraitTests
     public void WeightFunctionCultureConditionalAndOverrideRows_AcceptAllFiveFields()
     {
         const string resist = "\"resist\": { \"knockdownPercent\": 10, \"knockbackPercent\": 20, \"dismountPercent\": 30, \"staggerPercent\": 40, \"fearPercent\": 50 }";
-        var config = Load("{ \"weights\": { \"heavy\": { " + resist + " } }, \"functions\": { \"guard\": { " + resist + " } },"
+        var config = Load("{ \"weights\": { \"heavy\": { " + resist + " } }, \"functions\": { \"shieldbearer\": { " + resist + " } },"
             + " \"cultures\": { \"c\": { \"conditional\": [ { \"when\": { \"light\": \"day\" }, \"traits\": { " + resist + " } } ] } },"
             + " \"overrides\": { \"t\": { \"traits\": { " + resist + " } } } }");
 
         Assert.AreEqual(0, config.SkippedRows);
         Assert.AreEqual(50f, config.Weights[TroopRoleWeight.Heavy].Resist!.FearPercent);
-        Assert.AreEqual(40f, config.Functions[TroopRoleFunction.Guard].Resist!.StaggerPercent);
+        Assert.AreEqual(40f, config.Functions[TroopRoleFunction.Shieldbearer].Resist!.StaggerPercent);
         Assert.AreEqual(30f, config.CultureConditionals["c"][0].Traits.Resist!.DismountPercent);
         Assert.AreEqual(20f, config.TraitOverrides["t"].Resist!.KnockbackPercent);
         Assert.AreEqual(10f, config.TraitOverrides["t"].Resist!.KnockdownPercent);
@@ -272,10 +272,10 @@ public class ShockResistTraitTests
     [TestMethod]
     public void TheExampleRows_OnAFunctionAndOnACultureEntry_Load_AndResolve()
     {
-        var config = Load("{ \"functions\": { \"guard\": { \"resist\": { \"knockdownPercent\": 40, \"staggerPercent\": 25, \"fearPercent\": 30 } } },"
-            + " \"cultures\": { \"c\": { \"conditional\": [ { \"when\": { \"light\": \"night\" }, \"functions\": [\"guard\"],"
+        var config = Load("{ \"functions\": { \"shieldbearer\": { \"resist\": { \"knockdownPercent\": 40, \"staggerPercent\": 25, \"fearPercent\": 30 } } },"
+            + " \"cultures\": { \"c\": { \"conditional\": [ { \"when\": { \"light\": \"night\" }, \"functions\": [\"shieldbearer\"],"
             + " \"traits\": { \"resist\": { \"knockbackPercent\": 50, \"dismountPercent\": 20, \"fearPercent\": 10 } } } ] } } }");
-        config.Troops["t"] = new TroopRoleRow(TroopRoleWeight.Medium, TroopRoleFunction.Guard);
+        config.Troops["t"] = new TroopRoleRow(TroopRoleWeight.Medium, TroopRoleFunction.Shieldbearer);
 
         var night = new MissionConditions(LightCondition.Night, WeatherCondition.Clear, GroundCondition.Plain, false);
         var traits = Resolver(config).Resolve("t", "c", null, night).Traits;

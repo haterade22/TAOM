@@ -64,7 +64,7 @@ public class TroopRoleEncyclopediaWiringTests
 
         StringAssert.Contains(source, "ViewModel?.Obj as BasicCharacterObject");
         Assert.AreEqual(1, System.Text.RegularExpressions.Regex.Matches(source, "IoC.Resolve").Count, "resolved once, in the constructor, never per refresh or getter");
-        StringAssert.Contains(source, "new TroopRoleSubject(character.StringId, CharacterCulture.IdOf(character), character.Race, character.IsHero)");
+        StringAssert.Contains(source, "new TroopRoleSubject(character.StringId, CharacterCulture.IdOf(character), character.Race, character.IsHero, CharacterWeaponClasses.MaskOf(character))");
         StringAssert.Contains(source, "_describer.RoleName(troop.Value)");
         StringAssert.Contains(source, "_describer.TraitLines(troop.Value)");
         StringAssert.Contains(source, "_describer.MarkerColor(troop.Value)");

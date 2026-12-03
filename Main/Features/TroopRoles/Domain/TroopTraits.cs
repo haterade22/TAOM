@@ -126,7 +126,7 @@ public sealed class ResistTrait
 /// <summary>
 /// The five resistances of #1652 slice 4, each a percent that is a number from <see cref="TraitValidator.ShockMin"/> to <see cref="TraitValidator.ShockMax"/>.
 /// Knockdown, knock-back and dismount raise the resistance the engine reads for the victim, stagger raises the threshold under which a blow does not
-/// flinch him, and fear lowers the dread drain (one less the percent). Baked when the profile is built; a dynamic rule never carries one.
+/// flinch him, and fear lowers the dread drain, the drain of suppress and demoralize and the loss when the general falls (one less the percent). Baked when the profile is built; a dynamic rule never carries one.
 /// </summary>
 public sealed class ShockResistTrait
 {
@@ -179,6 +179,24 @@ public sealed class TroopTraits
 
     /// <summary>The shield break (#1675): percent more damage a melee blow of the troop does to the shield that blocks it, zero for most troops. Read where the engine asks for shield damage, so it is no attacker trait of a blow that wounds.</summary>
     public float ShieldBreakPercent { get; init; }
+
+    /// <summary>The bleed a melee hit leaves (#1690); null for nearly every troop. Read by the hit hook, never by the damage hook.</summary>
+    public StackTrait? Bleed { get; init; }
+
+    /// <summary>The armour a melee hit takes from the man hit (#1690); null for most troops. Read by the hit hook; what the man lost is read for every attacker, whatever his traits.</summary>
+    public StackTrait? Sunder { get; init; }
+
+    /// <summary>The chance of a blow to knock a man on foot down (#1690); null for most troops. Read where the engine decides a knockdown.</summary>
+    public StunTrait? Stun { get; init; }
+
+    /// <summary>The morale a missile drains from the man it hits or whose shield stops it (#1690); null for every troop that does not shoot. Read by the hit hook.</summary>
+    public StackTrait? Suppress { get; init; }
+
+    /// <summary>The morale a melee hit drains from the man hit (#1690); null for every troop but the orc races. Read by the hit hook.</summary>
+    public StackTrait? Demoralize { get; init; }
+
+    /// <summary>The speed a hit on a rider or his mount takes from the mount (#1690 slice 3); null for every troop but spearmen, pikemen and skirmishers. Read by the hit hook; what the mount lost is read by its stat pass.</summary>
+    public StackTrait? Slow { get; init; }
 
     public MightTrait? Might { get; init; }
 
@@ -237,6 +255,9 @@ public sealed class TroopTraits
     /// <summary>True when his missiles poison. Not an attacker trait of the damage path: <see cref="HasAttackerTraits"/> ignores it, so a poisoner enters no damage arithmetic.</summary>
     public bool HasPoison => Poison != null;
 
+    /// <summary>True when a melee hit of his leaves something on the man hit or on his mount (#1690). Not an attacker trait of the damage path, like the poison.</summary>
+    public bool HasMeleeEffect => Bleed != null || Sunder != null || Demoralize != null || Slow != null;
+
     /// <summary>True when the troop can hold his nerve: unconditionally, or while a dynamic rule holds.</summary>
     public bool CanHoldNerve => HoldsNerve || (HasDynamic && AnyRule(NerveRules));
 
@@ -254,7 +275,7 @@ public sealed class TroopTraits
 
     /// <summary>True when no trait does anything; <see cref="TroopTraitsBuilder"/> then returns <see cref="None"/>.</summary>
     public bool IsEmpty => !(HasAttackerTraits || HasVictimTraits || HasRally || HasAuras || HasStamina || HoldsNerve || HasDynamic || ShockResist != null || HasPoison || PoisonPercent != 0f || Reach != null || Marksman != null
-        || RamChargePercent > 0f || MountWeaknessPercent > 0f || ShieldBreakPercent > 0f);
+        || RamChargePercent > 0f || MountWeaknessPercent > 0f || ShieldBreakPercent > 0f || HasMeleeEffect || Stun != null || Suppress != null);
 
     private static readonly Func<DynamicRule, bool> MightRules = rule => rule.Might != null;
 

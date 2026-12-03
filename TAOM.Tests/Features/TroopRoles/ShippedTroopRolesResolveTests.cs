@@ -54,12 +54,12 @@ public class ShippedTroopRolesResolveTests
     }
 
     [TestMethod]
-    public void GundabadBolgsIronfang_RareGuard_HasTheScaledRallyAuraAndWard()
+    public void GundabadBolgsIronfang_RareEliteShieldbearer_HasTheScaledRallyAuraAndWard()
     {
         var profile = Shipped().Resolve("gundabad_bolgs_ironfang", "gundabad", HumanRaceId);
 
-        Assert.AreEqual(TAOM.Features.TroopRoles.Domain.TroopRoleFunction.Guard, profile.Function);
-        Assert.AreEqual(0.65f, profile.Traits.MissileWardChance, Delta, "the guard row's 0.5 times the rare 1.3; the medium weight row adds nothing");
+        Assert.AreEqual(TAOM.Features.TroopRoles.Domain.TroopRoleFunction.Shieldbearer, profile.Function);
+        Assert.AreEqual(0.65f, profile.Traits.MissileWardChance, Delta, "the shieldbearer row's 0.4 and the elite variant's 0.1 times the rare 1.3; the medium weight row adds nothing");
         Assert.IsNotNull(profile.Traits.Rally);
         Assert.AreEqual(8f, profile.Traits.Rally!.Radius, Delta, "a radius is never scaled");
         Assert.AreEqual(1.95f, profile.Traits.Rally.MoralePerSecond, Delta);
@@ -144,7 +144,7 @@ public class ShippedTroopRolesResolveTests
     }
 
     [TestMethod]
-    public void EreborRoyalWarden_RareGuard_WardAndRallyAreOnePointThreeTimes()
+    public void EreborRoyalWarden_RareEliteShieldbearer_WardAndRallyAreOnePointThreeTimes()
     {
         var profile = Shipped().Resolve("erebor_noble_royal_warden", "erebor", HumanRaceId);
 
@@ -155,21 +155,21 @@ public class ShippedTroopRolesResolveTests
     }
 
     [TestMethod]
-    public void EredLuinKingsGuard_LegendaryGuardAndLegendaryHeavy_WardIsHeldToTheCap()
+    public void EredLuinKingsGuard_LegendaryShieldbearerAndLegendaryHeavy_WardIsHeldToTheCap()
     {
         var profile = Shipped().Resolve("eredluin_kings_guard", "eredluin", HumanRaceId);
 
         Assert.AreEqual(TroopRoleTier.Legendary, profile.FunctionTier);
         Assert.AreEqual(TroopRoleTier.Legendary, profile.WeightTier);
-        Assert.AreEqual(0.75f, profile.Traits.MissileWardChance, Delta, "the guard row's 0.5 x 1.5 and the heavy row's 0.1 x 1.5 add to 0.9, held to the cap of 0.75");
+        Assert.AreEqual(0.75f, profile.Traits.MissileWardChance, Delta, "the shieldbearer row and its elite variant (0.4 + 0.1) x 1.5 and the heavy row's 0.1 x 1.5 add to 0.9, held to the cap of 0.75");
     }
 
     [TestMethod]
-    public void DolGuldurShadowGuard_HeavyLegendaryGuardOfARareGuardCulture_WardIsHeldToTheCap()
+    public void DolGuldurShadowGuard_HeavyLegendaryShieldbearerOfARareShieldbearerCulture_WardIsHeldToTheCap()
     {
         var profile = Shipped().Resolve("dg_khamul_shadow_guard", "dolguldur", HumanRaceId);
 
-        Assert.AreEqual(TroopRoleFunction.Guard, profile.Function);
+        Assert.AreEqual(TroopRoleFunction.Shieldbearer, profile.Function);
         Assert.AreEqual(TroopRoleWeight.Heavy, profile.Weight);
         Assert.AreEqual(TroopRoleTier.Rare, profile.FunctionTier);
         Assert.AreEqual(TroopRoleTier.Legendary, profile.WeightTier);
@@ -177,34 +177,34 @@ public class ShippedTroopRolesResolveTests
     }
 
     [TestMethod]
-    public void EreborGateWarden_NewGuardOfSliceFive_IsARareGuard()
+    public void EreborGateWarden_NewGuardOfSliceFive_IsARareShieldbearer()
     {
         var profile = Shipped().Resolve("erebor_noble_gate_warden", "erebor", HumanRaceId);
 
-        Assert.AreEqual(TroopRoleFunction.Guard, profile.Function);
+        Assert.AreEqual(TroopRoleFunction.Shieldbearer, profile.Function);
         Assert.AreEqual(TroopRoleTier.Rare, profile.FunctionTier);
     }
 
     [DataTestMethod]
-    [DataRow("imladris_swordguard", "rivendell", TroopRoleTier.Legendary, 0.75f)]
-    [DataRow("lindon_imladris_swordguard", "lindon", TroopRoleTier.Rare, 0.65f)]
-    public void ElvenSwordguard_NewGuardOfSliceFive_IsAGuardOfTheKingdomsTier(string troop, string culture, TroopRoleTier tier, float ward)
+    [DataRow("imladris_swordguard", "rivendell", TroopRoleTier.Legendary, 0.6f)]
+    [DataRow("lindon_imladris_swordguard", "lindon", TroopRoleTier.Rare, 0.52f)]
+    public void ElvenSwordguard_NewGuardOfSliceFive_IsAShieldbearerOfTheKingdomsTier(string troop, string culture, TroopRoleTier tier, float ward)
     {
         var profile = Shipped().Resolve(troop, culture, HumanRaceId);
 
-        Assert.AreEqual(TroopRoleFunction.Guard, profile.Function);
+        Assert.AreEqual(TroopRoleFunction.Shieldbearer, profile.Function);
         Assert.AreEqual(tier, profile.FunctionTier);
-        Assert.AreEqual(ward, profile.Traits.MissileWardChance, Delta, "the guard row's 0.5 times the kingdom's tier (1.5 or 1.3); the medium weight row adds no ward");
+        Assert.AreEqual(ward, profile.Traits.MissileWardChance, Delta, "the shieldbearer row's 0.4 times the kingdom's tier (1.5 or 1.3), with no elite variant at tier 6; the medium weight row adds no ward");
     }
 
     [TestMethod]
-    public void NumenoreanWarden_NewGuardOnTheAssassinList_KeepsTheMarkAndIsAGuard()
+    public void NumenoreanWarden_NewGuardOnTheAssassinList_KeepsTheMarkAndIsAShieldbearer()
     {
         var profile = Shipped().Resolve("mordor_num_warden", "mordor", HumanRaceId);
 
         Assert.IsTrue(profile.IsAssassin);
-        Assert.AreEqual(TroopRoleFunction.Guard, profile.Function);
-        Assert.AreEqual(TroopRoleTier.Uncommon, profile.FunctionTier, "Mordor's guard is an uncommon specialty");
+        Assert.AreEqual(TroopRoleFunction.Shieldbearer, profile.Function);
+        Assert.AreEqual(TroopRoleTier.Uncommon, profile.FunctionTier, "Mordor's shieldbearer is an uncommon specialty");
     }
 
     [TestMethod]
@@ -282,37 +282,37 @@ public class ShippedTroopRolesResolveTests
     }
 
     [DataTestMethod]
-    [DataRow("gundabad", "line:R shock:R berserker:R guard:R beast:R beast_rider:R medium:U heavy:R assassin:R")]
-    [DataRow("gundabad_raiders", "line:R shock:R berserker:R guard:R beast:R beast_rider:R medium:U heavy:R assassin:R")]
+    [DataRow("gundabad", "line:R shock:R berserker:R beast:R beast_rider:R shieldbearer:R medium:U heavy:R assassin:R")]
+    [DataRow("gundabad_raiders", "line:R shock:R berserker:R beast:R beast_rider:R shieldbearer:R medium:U heavy:R assassin:R")]
     [DataRow("goblin", "line:R shock:R bowman:R beast_rider:U light:R")]
-    [DataRow("mordor", "line:U shock:R spear:R guard:U bowman:R crossbowman:U beast:L beast_rider:R heavy:L assassin:L")]
-    [DataRow("dolguldur", "line:R guard:R bowman:R beast_rider:R medium:U heavy:L assassin:L")]
+    [DataRow("mordor", "line:U shock:R spear:R bowman:R crossbowman:U beast:L beast_rider:R shieldbearer:U heavy:L assassin:L")]
+    [DataRow("dolguldur", "line:R bowman:R beast_rider:R shieldbearer:R medium:U heavy:L assassin:L")]
     [DataRow("isengard", "line:U shock:R spear:R berserker:L crossbowman:R beast_rider:R pike:L light:U medium:U heavy:L assassin:U")]
-    [DataRow("rivendell", "line:L shock:R guard:L bowman:R melee_cavalry:R shock_cavalry:R horse_archer:R outrider:R shieldbearer:L heavy:L")]
-    [DataRow("lindon", "line:R shock:R spear:R guard:R medium:R heavy:L")]
+    [DataRow("rivendell", "line:L shock:R bowman:R melee_cavalry:R shock_cavalry:R horse_archer:R outrider:R shieldbearer:L heavy:L")]
+    [DataRow("lindon", "line:R shock:R spear:R shieldbearer:R medium:R heavy:L")]
     [DataRow("lothlorien", "line:R shock:R spear:R bowman:R shock_cavalry:U horse_archer:R hybrid_archer:L longbowman:R light:U medium:R heavy:L")]
-    [DataRow("mirkwood", "line:U shock:U spear:U guard:R bowman:L shieldbearer:R longbowman:L medium:L heavy:U assassin:R")]
-    [DataRow("mirkwood_stalkers", "line:U shock:U spear:U guard:R bowman:L shieldbearer:R longbowman:L medium:L heavy:U assassin:R")]
-    [DataRow("erebor", "line:R shock:U spear:R guard:R crossbowman:U beast_rider:R charioteer:L medium:U heavy:L assassin:U")]
-    [DataRow("eredluin", "line:R shock:U spear:R guard:L shieldbearer:R hybrid_archer:U heavy:L")]
-    [DataRow("erebor_warriors", "line:R shock:U spear:R guard:R crossbowman:U beast_rider:R charioteer:L medium:U heavy:L assassin:U")]
-    [DataRow("gondor", "shock:R spear:U guard:U crossbowman:U melee_cavalry:R outrider:U cataphract:L hybrid_archer:L longbowman:R medium:U heavy:R assassin:L")]
+    [DataRow("mirkwood", "line:U shock:U spear:U bowman:L shieldbearer:R longbowman:L medium:L heavy:U assassin:R")]
+    [DataRow("mirkwood_stalkers", "line:U shock:U spear:U bowman:L shieldbearer:R longbowman:L medium:L heavy:U assassin:R")]
+    [DataRow("erebor", "line:R shock:U spear:R crossbowman:U beast_rider:R shieldbearer:R charioteer:L medium:U heavy:L assassin:U")]
+    [DataRow("eredluin", "line:R shock:U spear:R shieldbearer:L hybrid_archer:U heavy:L")]
+    [DataRow("erebor_warriors", "line:R shock:U spear:R crossbowman:U beast_rider:R shieldbearer:R charioteer:L medium:U heavy:L assassin:U")]
+    [DataRow("gondor", "shock:R spear:U crossbowman:U melee_cavalry:R shock_cavalry:L outrider:U shieldbearer:U hybrid_archer:L longbowman:R medium:U heavy:R assassin:L")]
     [DataRow("arthedain", "shock:U spear:U bowman:R shock_cavalry:U hybrid_archer:L medium:U heavy:R")]
     [DataRow("cardolan", "shock:R melee_cavalry:R pike:U medium:U heavy:U")]
     [DataRow("umbar", "line:R shock:L bowman:U crossbowman:U heavy:U")]
     [DataRow("vlandia", "spear:U melee_cavalry:L shock_cavalry:L horse_archer:R outrider:R")]
-    [DataRow("sturgia", "shock:U spear:R guard:U bowman:R crossbowman:R melee_cavalry:R shock_cavalry:R outrider:U pike:L longbowman:L light:U medium:U")]
+    [DataRow("sturgia", "shock:U spear:R bowman:R crossbowman:R melee_cavalry:R shock_cavalry:R outrider:U pike:L shieldbearer:U longbowman:L light:U medium:U")]
     [DataRow("dorwinion", "shock_cavalry:U")]
     [DataRow("anduinvale", "shock:R beast:L light:U medium:U heavy:R")]
-    [DataRow("angaladh", "line:U shock:R spear:U guard:R bowman:R shieldbearer:U light:R medium:U")]
-    [DataRow("khuzait", "line:U spear:U guard:U melee_cavalry:R shock_cavalry:R horse_archer:R outrider:U cataphract:L pike:U charioteer:L medium:U heavy:R")]
+    [DataRow("angaladh", "line:U shock:R spear:U bowman:R shieldbearer:R light:R medium:U")]
+    [DataRow("khuzait", "line:U spear:U melee_cavalry:R shock_cavalry:L horse_archer:R outrider:U pike:U shieldbearer:U charioteer:L medium:U heavy:R")]
     [DataRow("aserai", "line:U shock:U bowman:L shock_cavalry:R beast_rider:L light:U medium:R assassin:L")]
     [DataRow("shaghana", "shock:U bowman:R shock_cavalry:U heavy:U")]
     [DataRow("empire", "shock:R berserker:R light:L medium:U heavy:U")]
     [DataRow("dunland_raiders", "shock:R berserker:R light:L medium:U heavy:U")]
-    [DataRow("gondor_soldiers", "shock:R spear:U guard:U crossbowman:U melee_cavalry:R outrider:U cataphract:L hybrid_archer:L longbowman:R medium:U heavy:R assassin:L")]
+    [DataRow("gondor_soldiers", "shock:R spear:U crossbowman:U melee_cavalry:R shock_cavalry:L outrider:U shieldbearer:U hybrid_archer:L longbowman:R medium:U heavy:R assassin:L")]
     [DataRow("harad_raiders", "line:U shock:U bowman:L shock_cavalry:R beast_rider:L light:U medium:R assassin:L")]
-    [DataRow("rhun_raiders", "line:U spear:U guard:U melee_cavalry:R shock_cavalry:R horse_archer:R outrider:U cataphract:L pike:U charioteer:L medium:U heavy:R")]
+    [DataRow("rhun_raiders", "line:U spear:U melee_cavalry:R shock_cavalry:L horse_archer:R outrider:U pike:U shieldbearer:U charioteer:L medium:U heavy:R")]
     [DataRow("umbar_corsairs", "line:R shock:L bowman:U crossbowman:U heavy:U")]
     public void ShippedSpecialties_AreTheDesignsTable(string culture, string expected)
     {

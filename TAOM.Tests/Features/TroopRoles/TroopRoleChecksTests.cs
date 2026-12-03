@@ -37,6 +37,32 @@ public class TroopRoleChecksTests
         Bane = 6,
         Ram = 8,
         MountWeak = 9,
+        EffectsOn = true,
+        EffectHits = 51,
+        EffectSlowestMs = 0.012,
+        EffectTotalMs = 1.5,
+        BleedVictims = 20,
+        BleedTicks = 70,
+        BleedHealth = 140.5,
+        BleedMax = 4f,
+        SunderVictims = 9,
+        Sundered = 33,
+        SunderMax = 15f,
+        StunRolls = 60,
+        StunsWon = 4,
+        Stuns = 3,
+        MoraleVictims = 30,
+        MoraleTicks = 90,
+        MoraleTaken = 81.5,
+        MoraleMax = 3f,
+        SuppressArrows = 44,
+        SuppressShields = 21,
+        CareerHeroes = 1,
+        CareerTroops = 40,
+        SlowVictims = 6,
+        SlowRefreshes = 15,
+        SlowMax = 30f,
+        CareerHits = 12,
         PoisonHits = 41,
         PoisonVictims = 33,
         PoisonTicks = 120,
@@ -620,7 +646,7 @@ public class TroopRoleChecksTests
     }
 
     [TestMethod]
-    public void AtMissionEnd_Live_WritesEachOfTheSeventeenLinesOnce()
+    public void AtMissionEnd_Live_WritesEachOfTheTwentyFourLinesOnce()
     {
         TroopRoleChecks.AtMissionEnd(_log, Key, live: true, Busy(), i => "S" + i);
 
@@ -641,11 +667,18 @@ public class TroopRoleChecksTests
         _log.Received(1).Pass(TroopRoleChecks.AuraId, Key, "sources=3 bearers=1 pulses=120 morale=30.5 melee_blows=12 charge_blows=3 stamina_boosts=40 max_strength=8.0 slowest_ms=0.123 total_ms=4.6 rows_dropped=0");
         _log.Received(1).Pass(TroopRoleChecks.PoisonId, Key, "hits=41 victims=33 ticks=120 health=355.3 dropped=2");
         _log.Received(1).Pass(TroopRoleChecks.SpearId, Key, "set_blows=12 rear_rolls=40 rears=9 reach_thrusts=25 reach_asks=22 reach_knockbacks=31 nontip_blows=7 ai_braces=0 ai_screens=0");
-        Assert.AreEqual(17, _log.ReceivedCalls().Count());
+        _log.Received(1).Pass(TroopRoleChecks.EffectsId, Key, "hits=51 dropped=0 slowest_ms=0.012 total_ms=1.5");
+        _log.Received(1).Pass(TroopRoleChecks.BleedId, Key, "victims=20 ticks=70 health=140.5 strongest=4.0");
+        _log.Received(1).Pass(TroopRoleChecks.SunderId, Key, "victims=9 blows=33 strongest=15.0");
+        _log.Received(1).Pass(TroopRoleChecks.StunId, Key, "rolls=60 won=4 stuns=3");
+        _log.Received(1).Pass(TroopRoleChecks.MoraleId, Key, "victims=30 ticks=90 morale=81.5 strongest=3.0 missiles=44 shields=21");
+        _log.Received(1).Pass(TroopRoleChecks.CareerId, Key, "heroes=1 troops=40 hits=12");
+        _log.Received(1).Pass(TroopRoleChecks.SlowId, Key, "victims=6 refreshes=15 strongest=30.0");
+        Assert.AreEqual(24, _log.ReceivedCalls().Count());
     }
 
     [TestMethod]
-    public void AtMissionEnd_LiveWithNothingHappening_WritesSeventeenSkips()
+    public void AtMissionEnd_LiveWithNothingHappening_WritesTwentyFourSkips()
     {
         TroopRoleChecks.AtMissionEnd(_log, Key, live: true, new TroopRoleSnapshot(), i => "S" + i);
 
@@ -666,7 +699,14 @@ public class TroopRoleChecksTests
         _log.Received(1).Skip(TroopRoleChecks.AuraId, Key, "reason=no-sources");
         _log.Received(1).Skip(TroopRoleChecks.PoisonId, Key, "reason=none");
         _log.Received(1).Skip(TroopRoleChecks.SpearId, Key, "reason=no-spear-blows set_blows=0 rear_rolls=0 rears=0 reach_thrusts=0 reach_asks=0 reach_knockbacks=0 nontip_blows=0 ai_braces=0 ai_screens=0");
-        Assert.AreEqual(17, _log.ReceivedCalls().Count());
+        _log.Received(1).Skip(TroopRoleChecks.EffectsId, Key, "reason=effects-off");
+        _log.Received(1).Skip(TroopRoleChecks.BleedId, Key, "reason=none");
+        _log.Received(1).Skip(TroopRoleChecks.SunderId, Key, "reason=none");
+        _log.Received(1).Skip(TroopRoleChecks.StunId, Key, "reason=no-rolls");
+        _log.Received(1).Skip(TroopRoleChecks.MoraleId, Key, "reason=none");
+        _log.Received(1).Skip(TroopRoleChecks.CareerId, Key, "reason=effects-off");
+        _log.Received(1).Skip(TroopRoleChecks.SlowId, Key, "reason=none");
+        Assert.AreEqual(24, _log.ReceivedCalls().Count());
     }
 
     [TestMethod]

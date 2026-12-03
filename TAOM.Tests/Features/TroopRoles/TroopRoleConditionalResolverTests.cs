@@ -134,11 +134,11 @@ public class TroopRoleConditionalResolverTests
     [TestMethod]
     public void Resolve_CultureScale_DoesNotScaleConditionalTraits()
     {
-        var config = OneTroop("t", TroopRoleWeight.Heavy, TroopRoleFunction.Guard);
-        config.Functions[TroopRoleFunction.Guard] = Might(10f);
+        var config = OneTroop("t", TroopRoleWeight.Heavy, TroopRoleFunction.Shieldbearer);
+        config.Functions[TroopRoleFunction.Shieldbearer] = Might(10f);
         config.Cultures["c"] = new CultureRow { Scale = 2f };
-        config.Cultures["c"].Functions[TroopRoleFunction.Guard] = 1.5f;
-        Add(config.FunctionConditionals, TroopRoleFunction.Guard, At(LightCondition.Night, Might(10f)));
+        config.Cultures["c"].Functions[TroopRoleFunction.Shieldbearer] = 1.5f;
+        Add(config.FunctionConditionals, TroopRoleFunction.Shieldbearer, At(LightCondition.Night, Might(10f)));
         Add(config.CultureConditionals, "c", At(LightCondition.Night, Might(10f)));
 
         var night = Resolver(config).Resolve("t", "c", null, Night()).Traits.Might!;

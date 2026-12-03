@@ -239,7 +239,7 @@ public class RolesOutnumberedRulesTests
         var generated = Generated();
         Assert.IsTrue(generated.Count > 100, "the scan found the generated file (a floor, so an empty read cannot pass)");
 
-        Assert.AreEqual("guard", (string?)generated["gundabad_bolgs_ironfang"]?["function"]);
+        Assert.AreEqual("shieldbearer", (string?)generated["gundabad_bolgs_ironfang"]?["function"]);
         Assert.AreEqual("berserker", (string?)generated["gundabad_veteran_berserker"]?["function"]);
         Assert.AreEqual("line", (string?)generated["rohan_edoras_veteran_swordsman"]?["function"]);
         Assert.AreEqual("bowman", (string?)generated["rohan_eastfold_veteran_bowman"]?["function"]);
@@ -266,7 +266,7 @@ public class RolesOutnumberedRulesTests
         var lastStand = entries.OfType<JObject>().Single(e => e["when"]?["outnumbered"] != null);
 
         Assert.IsTrue((double)lastStand["when"]!["outnumbered"]! <= 3.0, "a 3 to 1 field reaches it");
-        CollectionAssert.IsSubsetOf(new[] { "guard", "berserker" }, lastStand["functions"]!.Select(f => (string)f!).ToArray());
+        CollectionAssert.IsSubsetOf(new[] { "shieldbearer", "berserker" }, lastStand["functions"]!.Select(f => (string)f!).ToArray());
         Assert.IsNotNull(lastStand["traits"]!["resist"], "an entry with a resist is what makes the dynamic count rise");
     }
 

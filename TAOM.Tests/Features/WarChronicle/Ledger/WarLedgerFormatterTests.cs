@@ -230,6 +230,14 @@ public class WarLedgerFormatterTests
             WarLedgerFormatter.Garrison("c1", 1, k));
     }
 
+    private static SiegeLedgerFacts SiegeBattle(SiegeBattleKind kind, bool besiegerWon)
+    {
+        var facts = SiegeLedgerFormatterTests.Full();
+        facts.Battle = kind;
+        facts.BesiegerWon = besiegerWon;
+        return facts;
+    }
+
     [TestMethod]
     public void Fixture_IsExactlyWhatTheFormatterWrites()
     {
@@ -253,6 +261,11 @@ public class WarLedgerFormatterTests
             WarLedgerFormatter.PledgeEvent("c1", 72, "cardolan", FactionSide.Free, byAi: true),
             WarLedgerFormatter.Garrison("c1", 12, new KingdomWarSnapshot { Id = "bluecraig", Towns = 2, Castles = 1, GarrisonMen = 450, GarrisonHealthy = 400 }),
             WarLedgerFormatter.Load("c1", 72),
+            SiegeLedgerFormatter.Start("c1", 30, SiegeLedgerFormatterTests.Full()),
+            SiegeLedgerFormatter.Battle("c1", 71, SiegeBattle(SiegeBattleKind.Assault, true)),
+            SiegeLedgerFormatter.Battle("c1", 80, SiegeBattle(SiegeBattleKind.Relief, false)),
+            SiegeLedgerFormatter.End("c1", 72, SiegeLedgerFormatterTests.Full(), taken: true),
+            SiegeLedgerFormatter.End("c1", 81, new SiegeLedgerFacts { FortId = "castle_ES8", Kind = SiegeFortKind.Castle }, taken: false),
         };
 
         CollectionAssert.AreEqual(written, fixture);

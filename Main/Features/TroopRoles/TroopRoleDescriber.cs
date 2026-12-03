@@ -20,6 +20,11 @@ public class TroopRoleDescriber
 {
     private const float MaxShown = 100000f;
 
+    private static readonly ulong MissileMask = Bit(WeaponClass.Bow) | Bit(WeaponClass.Crossbow) | Bit(WeaponClass.Sling) | Bit(WeaponClass.Stone) | Bit(WeaponClass.ThrowingAxe)
+        | Bit(WeaponClass.ThrowingKnife) | Bit(WeaponClass.Javelin);
+
+    private static readonly ulong ShieldMask = Bit(WeaponClass.SmallShield) | Bit(WeaponClass.LargeShield);
+
     private static readonly ulong PolearmMask = Bit(WeaponClass.OneHandedPolearm) | Bit(WeaponClass.TwoHandedPolearm) | Bit(WeaponClass.LowGripPolearm);
 
     private readonly TroopRoleResolver _resolver;
@@ -65,7 +70,9 @@ public class TroopRoleDescriber
                 .SetTextVariable("PERCENT", Whole(traits.ShieldBreakPercent)));
         AddBonus(lines, traits.BonusVs);
         AddMight(lines, traits.Might);
-        AddPoison(lines, traits.Poison);
+        AddPoison(lines, (troop.WeaponClasses & MissileMask) != 0UL ? traits.Poison : null);
+        if (_settings.RoleEffectsEnabled)
+            AddEffects(lines, traits, troop.WeaponClasses);
         AddSetSpear(lines, traits.SetSpear);
         AddReach(lines, traits.Reach);
         foreach (var rule in traits.WeakTo)
@@ -77,9 +84,13 @@ public class TroopRoleDescriber
         AddShockResist(lines, traits.ShockResist);
         AddResistLine(lines, traits.PoisonPercent,
             "{=taom_troop_trait_resist_poison}Resists poison: {PERCENT}% less damage", "{=taom_troop_trait_resist_poison_weak}Weak to poison: takes {PERCENT}% more damage");
-        if (traits.MissileWardChance > 0f)
+        if (traits.MissileWardChance > 0f && (troop.WeaponClasses & ShieldMask) != 0UL)
             lines.Add(new TextObject("{=taom_troop_trait_ward}Missile ward: {PERCENT}% chance to turn a missile with shield in hand")
                 .SetTextVariable("PERCENT", Whole(traits.MissileWardChance * 100f)));
+        var wall = profile.HasRole ? Whole(_resolver.ShieldWallMissilePercent(profile.Function)) : 0;
+        if (wall > 0)
+            lines.Add(new TextObject("{=taom_troop_trait_shield_wall}Shield wall: {PERCENT}% less damage from missiles while his formation is in the shield wall")
+                .SetTextVariable("PERCENT", wall));
         if (traits.ArmorPiercingShare > 0f)
             lines.Add(new TextObject("{=taom_troop_trait_pierce}Armour piercing: ignores {PERCENT}% of the armour of the man hit")
                 .SetTextVariable("PERCENT", Whole(traits.ArmorPiercingShare * 100f)));
@@ -96,6 +107,33 @@ public class TroopRoleDescriber
         if (traits.HoldsNerve)
             lines.Add(new TextObject("{=taom_troop_trait_nerve}Never routs"));
         return lines;
+    }
+
+    /// <summary>
+    /// What a career adds to a hero's own hits and to those of the soldiers of his party (#1690 slice 5), for the career screen: each group a heading and then the effect lines, the same
+    /// lines the troop page gives a role (<see cref="AddEffects"/>), with every weapon counted. Empty with the troop roles or the role effects off, and for a group the career gives no share.
+    /// </summary>
+    public IReadOnlyList<string> CareerLines(TroopTraits? hero, TroopTraits? troops)
+    {
+        var lines = new List<string>();
+        if (!_settings.Enabled || !_settings.RoleEffectsEnabled)
+            return lines;
+        AddCareerGroup(lines, hero, "{=taom_career_battle_hero}Your career adds to your own hits:");
+        AddCareerGroup(lines, troops, "{=taom_career_battle_troops}Your career adds to the hits of your party's soldiers:");
+        return lines;
+    }
+
+    private static void AddCareerGroup(List<string> lines, TroopTraits? traits, string heading)
+    {
+        if (traits == null)
+            return;
+        var effects = new List<TextObject>();
+        AddEffects(effects, traits, ulong.MaxValue);
+        if (effects.Count == 0)
+            return;
+        lines.Add(new TextObject(heading).ToString());
+        foreach (var effect in effects)
+            lines.Add(effect.ToString());
     }
 
     public TextObject WeightText(TroopRoleWeight weight)
@@ -122,11 +160,10 @@ public class TroopRoleDescriber
         { TroopRoleFunction.Spear, ("{=taom_troop_function_spear}Spear Infantry", "{=taom_troop_role_code_spear}SP") },
         { TroopRoleFunction.Skirmisher, ("{=taom_troop_function_skirmisher}Skirmisher", "{=taom_troop_role_code_skirmisher}SK") },
         { TroopRoleFunction.Berserker, ("{=taom_troop_function_berserker}Berserker", "{=taom_troop_role_code_berserker}B") },
-        { TroopRoleFunction.Guard, ("{=taom_troop_function_guard}Guard", "{=taom_troop_role_code_guard}G") },
         { TroopRoleFunction.Bowman, ("{=taom_troop_function_bowman}Archer", "{=taom_troop_role_code_bowman}AR") },
         { TroopRoleFunction.Crossbowman, ("{=taom_troop_function_crossbowman}Crossbowman", "{=taom_troop_role_code_crossbowman}XB") },
-        { TroopRoleFunction.MeleeCavalry, ("{=taom_troop_function_melee_cavalry}Cuirassier", "{=taom_troop_role_code_melee_cavalry}CU") },
-        { TroopRoleFunction.ShockCavalry, ("{=taom_troop_function_shock_cavalry}Lancer", "{=taom_troop_role_code_shock_cavalry}L") },
+        { TroopRoleFunction.MeleeCavalry, ("{=taom_troop_function_melee_cavalry}Melee Cavalry", "{=taom_troop_role_code_melee_cavalry}MC") },
+        { TroopRoleFunction.ShockCavalry, ("{=taom_troop_function_shock_cavalry}Shock Cavalry", "{=taom_troop_role_code_shock_cavalry}SC") },
         { TroopRoleFunction.HorseArcher, ("{=taom_troop_function_horse_archer}Horse Archer", "{=taom_troop_role_code_horse_archer}HA") },
         { TroopRoleFunction.Support, ("{=taom_troop_function_support}Support", "{=taom_troop_role_code_support}SU") },
         { TroopRoleFunction.Commander, ("{=taom_troop_function_commander}Commander", "{=taom_troop_role_code_commander}CO") },
@@ -135,13 +172,12 @@ public class TroopRoleDescriber
         { TroopRoleFunction.Machinery, ("{=taom_troop_function_machinery}Machinery", "{=taom_troop_role_code_machinery}MA") },
         { TroopRoleFunction.BeastRider, ("{=taom_troop_function_beast_rider}Beast Rider", "{=taom_troop_role_code_beast_rider}BR") },
         { TroopRoleFunction.Outrider, ("{=taom_troop_function_outrider}Outrider", "{=taom_troop_role_code_outrider}OR") },
-        { TroopRoleFunction.Cataphract, ("{=taom_troop_function_cataphract}Cataphract", "{=taom_troop_role_code_cataphract}CT") },
         { TroopRoleFunction.MountedSkirmisher, ("{=taom_troop_function_mounted_skirmisher}Mounted Skirmisher", "{=taom_troop_role_code_mounted_skirmisher}MS") },
         { TroopRoleFunction.Pike, ("{=taom_troop_function_pike}Pike Infantry", "{=taom_troop_role_code_pike}PK") },
         { TroopRoleFunction.Shieldbearer, ("{=taom_troop_function_shieldbearer}Shieldbearer", "{=taom_troop_role_code_shieldbearer}SB") },
         { TroopRoleFunction.DualWielder, ("{=taom_troop_function_dual_wielder}Dual Wielder", "{=taom_troop_role_code_dual_wielder}DW") },
         { TroopRoleFunction.HybridArcher, ("{=taom_troop_function_hybrid_archer}Hybrid Archer", "{=taom_troop_role_code_hybrid_archer}HYA") },
-        { TroopRoleFunction.Longbowman, ("{=taom_troop_function_longbowman}Longbowman", "{=taom_troop_role_code_longbowman}LB") },
+        { TroopRoleFunction.Longbowman, ("{=taom_troop_function_longbowman}Marksman", "{=taom_troop_role_code_longbowman}MK") },
         { TroopRoleFunction.Charioteer, ("{=taom_troop_function_charioteer}Charioteer", "{=taom_troop_role_code_charioteer}CH") },
     };
 
@@ -321,7 +357,7 @@ public class TroopRoleDescriber
     private TextObject WeightRoleText(TroopRoleWeight weight) =>
         new TextObject("{=taom_troop_specialty_weight}{WEIGHT} troops").SetTextVariable("WEIGHT", WeightText(weight));
 
-    /// <summary>The page is outside a battle, so it resolves with neutral conditions: it shows the role a troop has unconditionally, never a conditional row.</summary>
+    /// <summary>The page is outside a battle, so it resolves with neutral conditions: it shows the role a troop has unconditionally, and of the conditional rows only the shield wall's missile line, which <see cref="TraitLines"/> reads from the function.</summary>
     private TroopRoleProfile? ProfileOf(TroopRoleSubject troop)
     {
         if (!_settings.Enabled)
@@ -385,8 +421,36 @@ public class TroopRoleDescriber
         var seconds = Whole(poison.Seconds);
         if (seconds > 0 && poison.DamagePerSecond > 0f)
             lines.Add(new TextObject("{=taom_troop_trait_poison}Poisoned missiles: {DPS} damage a second for {SECONDS} s")
-                .SetTextVariable("DPS", Math.Min(MaxShown, poison.DamagePerSecond).ToString("0.#", CultureInfo.InvariantCulture)).SetTextVariable("SECONDS", seconds));
+                .SetTextVariable("DPS", OneDecimal(poison.DamagePerSecond)).SetTextVariable("SECONDS", seconds));
     }
+
+    /// <summary>
+    /// The role effects (#1690), shown only while the Role Effects option is on. The steps and caps have at most one decimal, because a
+    /// culture's tier makes fractions of them (a legendary bleed is 1.5 up to 7.5). The stun shows only for a troop whose kit has one of its weapons: most shock troops have none. The suppressing fire needs a weapon that shoots or is thrown.
+    /// </summary>
+    private static void AddEffects(List<TextObject> lines, TroopTraits traits, ulong weaponClasses)
+    {
+        if (traits.Bleed != null)
+            lines.Add(new TextObject("{=taom_troop_trait_bleed}Bleeding wounds: each melee hit costs the man {STEP} health a second for {SECONDS} s, and more hits raise it to {CAP} a second")
+                .SetTextVariable("STEP", OneDecimal(traits.Bleed.Step)).SetTextVariable("CAP", OneDecimal(traits.Bleed.Cap)).SetTextVariable("SECONDS", Whole(traits.Bleed.Seconds)));
+        if (traits.Sunder != null)
+            lines.Add(new TextObject("{=taom_troop_trait_sunder}Dents armour: each melee hit takes {STEP}% of the man's armour for {SECONDS} s, and more hits raise it to {CAP}%. Every attacker gains by it")
+                .SetTextVariable("STEP", OneDecimal(traits.Sunder.Step)).SetTextVariable("CAP", OneDecimal(traits.Sunder.Cap)).SetTextVariable("SECONDS", Whole(traits.Sunder.Seconds)));
+        if (((traits.Stun?.WeaponClassMask ?? 0UL) & weaponClasses) != 0UL && Whole(traits.Stun!.Chance * 100f) > 0)
+            lines.Add(new TextObject("{=taom_troop_trait_stun}Stun: a {PERCENT}% chance that a hard hit with a mace or a hammer knocks a man down")
+                .SetTextVariable("PERCENT", Whole(traits.Stun!.Chance * 100f)));
+        if (traits.Suppress != null && (weaponClasses & MissileMask) != 0UL)
+            lines.Add(new TextObject("{=taom_troop_trait_suppress}Suppressing fire: each missile that hits a man or his shield costs him up to {STEP} morale a second for {SECONDS} s, and more hits raise it to {CAP} a second. Seasoned men lose less")
+                .SetTextVariable("STEP", OneDecimal(traits.Suppress.Step)).SetTextVariable("CAP", OneDecimal(traits.Suppress.Cap)).SetTextVariable("SECONDS", Whole(traits.Suppress.Seconds)));
+        if (traits.Demoralize != null)
+            lines.Add(new TextObject("{=taom_troop_trait_demoralize}Demoralises: each melee hit costs the man up to {STEP} morale a second for {SECONDS} s, and more hits raise it to {CAP} a second. Seasoned men lose less")
+                .SetTextVariable("STEP", OneDecimal(traits.Demoralize.Step)).SetTextVariable("CAP", OneDecimal(traits.Demoralize.Cap)).SetTextVariable("SECONDS", Whole(traits.Demoralize.Seconds)));
+        if (traits.Slow != null)
+            lines.Add(new TextObject("{=taom_troop_trait_slow}Slows mounts: each hit that wounds a rider or his mount takes {STEP}% of the mount's speed for {SECONDS} s, up to {CAP}% in all. It shows when riders pass through or ride away")
+                .SetTextVariable("STEP", OneDecimal(traits.Slow.Step)).SetTextVariable("CAP", OneDecimal(traits.Slow.Cap)).SetTextVariable("SECONDS", Whole(traits.Slow.Seconds)));
+    }
+
+    private static string OneDecimal(float value) => Math.Min(MaxShown, value).ToString("0.#", CultureInfo.InvariantCulture);
 
     /// <summary>A still spearman's set spear (#1652 slice 10): one line, naming the damage and the chance to rear the mount when both round to a whole percent above zero, and the one that does when only one does.</summary>
     private static void AddSetSpear(List<TextObject> lines, SetSpearTrait? set)
@@ -432,7 +496,7 @@ public class TroopRoleDescriber
 
     /// <summary>
     /// One line for each of the five resistances of #1652 slice 4 that the unconditional profile has: the first four raise or lower a resistance by a percent, and fear
-    /// changes how much of the dread aura's drain he takes, which the service holds to 0 to 2, so a fear resistance beyond 100 is shown as the 100 it comes to.
+    /// changes how much he takes of the dread aura's drain, of the drain of suppress and demoralize and of the loss when the general falls, which the service holds to 0 to 2, so a fear resistance beyond 100 is shown as the 100 it comes to.
     /// </summary>
     private static void AddShockResist(List<TextObject> lines, ShockResistTrait? shock)
     {

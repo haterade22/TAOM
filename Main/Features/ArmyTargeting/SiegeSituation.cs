@@ -18,6 +18,12 @@ public interface ISiegeSituation
 
     float NearestReliefThreatInTownGaps(Settlement target, MobileParty attacker, float attackerStrength);
 
+    float BesiegerStrength(Settlement fort);
+
+    float ReliefOnTheWay(Settlement fort, MobileParty party, float besiegers, out bool isCovered);
+
+    float TravelDays(MobileParty party, Settlement fort);
+
     void RestoreLastAttacker(Settlement? fort);
 }
 
@@ -84,6 +90,41 @@ public class SiegeSituation : ISiegeSituation
         return nearest;
     }
 
+    public float BesiegerStrength(Settlement fort)
+    {
+        var camp = fort.SiegeEvent?.BesiegerCamp;
+        if (camp == null)
+            return 0f;
+
+        float strength = 0f;
+        int index = -1;
+        for (var party = camp.GetNextInvolvedPartyForEventType(ref index); party != null;
+             party = camp.GetNextInvolvedPartyForEventType(ref index))
+            strength += StrengthOf(party);
+
+        return strength;
+    }
+
+    public float ReliefOnTheWay(Settlement fort, MobileParty party, float besiegers, out bool isCovered)
+    {
+        isCovered = false;
+        float total = 0f;
+        var armies = (party.MapFaction as Kingdom)?.Armies;
+        for (int i = 0; i < (armies?.Count ?? 0); i++)
+        {
+            var army = armies![i];
+            if (army == null || army == party.Army || army.AiBehaviorObject != fort || army.IsDispersing
+                || army.LeaderParty?.DefaultBehavior != AiBehavior.DefendSettlement)
+                continue;
+
+            float strength = StrengthOf(army);
+            total += strength;
+            isCovered |= strength >= besiegers;
+        }
+
+        return total;
+    }
+
     public void RestoreLastAttacker(Settlement? fort)
     {
         if (!_settings.EnableArmyStrategicIntelligence || !IsUnderHostileSiege(fort, fort?.MapFaction))
@@ -102,7 +143,9 @@ public class SiegeSituation : ISiegeSituation
 
     protected virtual float StrengthOf(Army army) => army.EstimatedStrength;
 
-    protected virtual float TravelDays(MobileParty party, Settlement fort) =>
+    protected virtual float StrengthOf(PartyBase party) => party.EstimatedStrength;
+
+    public virtual float TravelDays(MobileParty party, Settlement fort) =>
         LandDistance(party, fort) / (Campaign.Current.EstimatedAverageLordPartySpeed * CampaignTime.HoursInDay);
 
     protected virtual float GapsBetween(MobileParty leader, Settlement target) =>

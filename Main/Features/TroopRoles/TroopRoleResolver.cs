@@ -47,6 +47,23 @@ public class TroopRoleResolver
     /// <summary>True when some culture has a sway row (#1652 slices 5 and 6): the sway runner does nothing at all without one.</summary>
     public bool HasAnySway => _configProvider.GetConfig().HasAnySway;
 
+    /// <summary>The careers block (#1690 slice 5): the theme of a career's hero and of his soldiers.</summary>
+    public CareerEffectsConfig Careers => _configProvider.GetConfig().Careers;
+
+    /// <summary>True when any row of the data names a role effect (#1690), or the careers block gives a share. It walks every row, so it is asked once, when a mission's gate opens.</summary>
+    public bool HasAnyEffect
+    {
+        get
+        {
+            if (_configProvider.GetConfig().Careers.HasRows)
+                return true;
+            foreach (var set in AllSets(_configProvider.GetConfig()))
+                if (set.Bleed != null || set.Sunder != null || set.Stun != null || set.Suppress != null || set.Demoralize != null || set.Slow != null)
+                    return true;
+            return false;
+        }
+    }
+
     /// <summary>True when some culture's sway names a leader loss, so a general's fall is worth one pass over his team.</summary>
     public bool HasAnyLeaderLoss => _configProvider.GetConfig().HasAnyLeaderLoss;
 
@@ -88,7 +105,7 @@ public class TroopRoleResolver
             return TroopRoleProfile.None;
 
         var specialties = SpecialtiesOf(config, cultureId);
-        var roleTraits = role == null ? new TraitSet() : RoleTraits(config, role.Weight, role.Function, cultureId, specialties);
+        var roleTraits = role == null ? new TraitSet() : RoleTraits(config, role.Weight, role.Function, cultureId, specialties, role.Variants);
         if (assassin)
             roleTraits = AddMark(config, roleTraits, role?.Function, TierFactor(config, specialties.Assassin));
         var scope = new Scope(role?.Weight, role?.Function, cultureId, raceId);
@@ -104,6 +121,17 @@ public class TroopRoleResolver
     /// disagree with the battle. The shared empty row for a null culture, a culture with no row, and a culture that names none.
     /// </summary>
     public SpecialtyRow SpecialtiesOf(string? cultureId) => SpecialtiesOf(_configProvider.GetConfig(), cultureId);
+
+    /// <summary>What the function's own conditional rows give against missiles while its formation is in the shield wall, for the troop page (#1690 slice 4); zero with none.</summary>
+    public float ShieldWallMissilePercent(TroopRoleFunction function)
+    {
+        var percent = 0f;
+        if (_configProvider.GetConfig().FunctionConditionals.TryGetValue(function, out var rows))
+            foreach (var row in rows)
+                if (row.When.Dynamic is { ShieldWall: true })
+                    percent += row.Traits.Resist?.MissilePercent ?? 0f;
+        return percent;
+    }
 
     private static SpecialtyRow SpecialtiesOf(TroopRolesConfig config, string? cultureId) =>
         cultureId != null && config.Cultures.TryGetValue(cultureId, out var culture) ? culture.Specialties : SpecialtyRow.Empty;
@@ -155,7 +183,7 @@ public class TroopRoleResolver
         if (raceId.HasValue)
             maps.RaceTraits.TryGetValue(raceId.Value, out race);
 
-        var traits = Compose(config, maps, RoleTraits(config, null, function, cultureId, SpecialtyRow.Empty), race, new Scope(null, function, cultureId, raceId), null, in conditions);
+        var traits = Compose(config, maps, RoleTraits(config, null, function, cultureId, SpecialtyRow.Empty, Array.Empty<string>()), race, new Scope(null, function, cultureId, raceId), null, in conditions);
         return new TroopRoleProfile(true, TroopRoleWeight.Medium, function, traits, SwayOf(config, cultureId), BannerAurasOf(config, cultureId));
     }
 
@@ -215,9 +243,11 @@ public class TroopRoleResolver
 
     /// <summary>
     /// The weight row and the function row, each times the culture's scale and the factor for that row: the tier's factor when the culture names the role
-    /// in <paramref name="specialties"/> (#1670), else the culture's own multiplier, else one. A hero passes the empty row, so no tier reaches him.
+    /// in <paramref name="specialties"/> (#1670), else the culture's own multiplier, else one. A hero passes the empty row, so no tier reaches him. The troop's
+    /// <paramref name="variants"/> (#1691) are added to the function row at factor one first, so the culture's factor multiplies the sum.
     /// </summary>
-    private static TraitSet RoleTraits(TroopRolesConfig config, TroopRoleWeight? weight, TroopRoleFunction function, string? cultureId, SpecialtyRow specialties)
+    private static TraitSet RoleTraits(TroopRolesConfig config, TroopRoleWeight? weight, TroopRoleFunction function, string? cultureId, SpecialtyRow specialties,
+        IReadOnlyList<string> variants)
     {
         var scale = 1f;
         var weightFactor = 1f;
@@ -238,6 +268,10 @@ public class TroopRoleResolver
         if (weight.HasValue)
             config.Weights.TryGetValue(weight.Value, out weightRow);
         config.Functions.TryGetValue(function, out var functionRow);
+        if (variants.Count > 0 && config.FunctionVariants.TryGetValue(function, out var table))
+            foreach (var name in variants)
+                if (table.TryGetValue(name, out var variant))
+                    functionRow = TraitMerge.Combine(functionRow, 1f, variant, 1f);
         return TraitMerge.Combine(weightRow, scale * weightFactor, functionRow, scale * functionFactor);
     }
 
@@ -287,6 +321,9 @@ public class TroopRoleResolver
             yield return set;
         foreach (var set in config.Functions.Values)
             yield return set;
+        foreach (var table in config.FunctionVariants.Values)
+            foreach (var set in table.Values)
+                yield return set;
         foreach (var set in config.Races.Values)
             yield return set;
         foreach (var set in config.TraitOverrides.Values)

@@ -26,8 +26,8 @@ Thin hooks (ADR-002) → `ISaveLoadDiagnosticsService` (strings/Exception only a
 
 | Category | Hooks | Why split |
 |---|---|---|
-| `Patch61_SaveLoadDiagnostics` | 12 hooks on public engine types (`typeof` targets) | — |
-| `Patch61_SaveLoadDiagnostics_ContainerFill` | `ContainerLoadData_Fill_Patch` (internal type) | Harmony aborts a category on the FIRST failing class, so each reflection-target hook gets its own category — one drifted internal type can't kill a sibling. Each category has its own try/catch in SubModule.cs, and every `TargetMethod(s)` logs the specific missing binding (Patch57 precedent). |
+| `Patch61_SaveLoadDiagnostics` | the hooks on public engine types (`typeof` targets) | the main category |
+| `Patch61_SaveLoadDiagnostics_ContainerFill` | four `ContainerLoadData_*_Patch` classes in `ContainerLoadData_Fill_Patch.cs`, one for each method of the internal type, so the finalizer needs no `__originalMethod` (#1694); a class whose method is gone steps aside in `Prepare` | Harmony aborts a category on the FIRST failing class, so each reflection-target hook gets its own category: one drifted internal type can't kill a sibling. Each category has its own try/catch in SubModule.cs, and every `TargetMethod(s)` logs the specific missing binding (Patch57 precedent). |
 | `Patch61_SaveLoadDiagnostics_BehaviorData` | `CampaignBehaviorDataStore_LoadBehaviorData_Patch` (internal type; covers `LoadBehaviorData` + `SaveBehaviorData`) | same |
 | `Patch61_SaveLoadDiagnostics_ArchiveParse` | `ArchiveDeserializer_LoadFrom_Patch` (internal type) | same |
 
@@ -72,7 +72,7 @@ Triage split it gives without launching the game: **zero/garbage header** → sa
 |---|---|
 | `Main/Features/SaveLoadDiagnostics/Domain/SaveLoadPhase.cs` | Log-contract phase names (do not rename casually) |
 | `Main/Features/SaveLoadDiagnostics/SaveLoadDiagnosticsService.cs` | Lock-free emit/fault/dedup core |
-| `Main/Features/SaveLoadDiagnostics/Hooks/*.cs` | 12 thin hooks (see table above) |
+| `Main/Features/SaveLoadDiagnostics/Hooks/*.cs` | The thin hooks (see table above) |
 | `Main/SubModule.cs` (Patch61 block, `OnSubModuleLoad`) | Init + two-category application, fail-safe |
 | `tools/inspect_sav.py` | Offline .sav triage |
 | `TAOM.Tests/Features/SaveLoadDiagnostics/SaveLoadDiagnosticsServiceTests.cs` | 17 service tests (format, throttle, dedup, flatten, parallel) |

@@ -19,8 +19,9 @@ namespace TAOM.Features.CareerSystem.Hooks;
 /// a soldier GAINS from kills, so the counter wraps its result at the four DRAIN sites instead.
 ///
 /// <b>Where each runs.</b> <see cref="ScaleFearDrain(ICareerAgentStatService?, Agent?, float)"/> runs at the
-/// four drain sites (the Dread Aura pulse, the signature strike ring, the race ability deaths and auras) in every
-/// mission, Custom Battle included, where it falls through because a Custom Battle origin is not a party.
+/// four drain sites (the Dread Aura pulse, <c>MoraleShock.LossOf</c> for the signature strikes, the hero abilities, the
+/// troll's roar and the role effects of #1690, the race ability deaths and auras) in every mission, Custom Battle
+/// included, where it falls through because a Custom Battle origin is not a party.
 /// <see cref="KnockDownResistance(ICareerAgentStatService?, Agent?, float)"/> runs under the campaign stat model and in
 /// Hammerhand's bash and kick decision in every mission, Custom Battle included, where it falls through for the same
 /// reason; <see cref="ApplyCrushHold(ICareerAgentStatService?, Agent?, bool)"/> runs only under the campaign models (the

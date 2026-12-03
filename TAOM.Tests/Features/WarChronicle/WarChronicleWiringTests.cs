@@ -79,8 +79,9 @@ public class WarChronicleWiringTests
 
         Assert.IsNotNull(module, "WarChronicleModule must be listed in FeatureModules.All.");
         Assert.IsTrue(module!.OwnsSaveData, "the behavior persists data in SyncData, so the module fails closed");
-        // WarChronicleBehavior (the SyncData owner) and WarChronicleEventsBehavior (the chronicle's router, #765 M3).
-        Assert.AreEqual(2, module.CampaignBehaviors.Count);
+        // WarChronicleBehavior (the SyncData owner), WarChronicleEventsBehavior (the chronicle's router, #765 M3)
+        // and WarChronicleSiegeBehavior (the siege lines of the ledger, #1688).
+        Assert.AreEqual(3, module.CampaignBehaviors.Count);
         Assert.IsNull(module.ParkedReason);
     }
 

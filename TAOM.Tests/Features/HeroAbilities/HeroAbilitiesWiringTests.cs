@@ -366,6 +366,16 @@ public class HeroAbilitiesWiringTests
     }
 
     [TestMethod]
+    public void CombatTally_OnScoreHit_ChecksLedgerBeforeIsEnemyAndDefer()
+    {
+        var hit = Body(Read("Hooks/HeroCombatLogic.cs"), "public override void OnScoreHit(");
+
+        Assert.IsTrue(At(hit, "if (_ledger.Of(affectedAgent) == null && _ledger.Of(affectorAgent) == null) return;") < At(hit, "IsEnemy("),
+            "a hit with no hero on either side returns first");
+        Assert.IsFalse(hit.Contains("=>"), "a lambda in OnScoreHit creates its closure on entry, for every hit of the battle");
+    }
+
+    [TestMethod]
     public void RangedLogic_IsAgentOwner()
     {
         Assert.AreEqual(TAOM.Features.CoopInterop.Missions.CoopMissionRole.AgentOwner,

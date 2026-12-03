@@ -36,6 +36,36 @@ public class DynamicServiceTests
     private float Scale(TroopTraits attacker, TroopTraits victim, TroopBlow blow, DynamicInputs attackerIn, DynamicInputs victimIn, float damage = 100f) =>
         Scale(attacker, victim, blow, attackerIn, victimIn, out _, damage);
 
+    private static DynamicInputs InFormation(bool shieldWall) => new DynamicInputs(default, new FormationReading(true, shieldWall, 50), 3f, 1f);
+
+    private static DynamicRule WallRule(ResistTrait resist) => new DynamicRule(new DynamicCondition(shieldWall: true), null, resist, false);
+
+    [TestMethod]
+    public void AWallRule_LowersAMissile_AndLeavesAMeleeBlow()
+    {
+        var victim = Of(WallRule(new ResistTrait(0f, 0f, 0f, 25f)));
+
+        Assert.AreEqual(75f, Scale(TroopTraits.None, victim, Missile(), default, InFormation(shieldWall: true)), Delta);
+        Assert.AreEqual(100f, Scale(TroopTraits.None, victim, Melee(), default, InFormation(shieldWall: true)), Delta);
+    }
+
+    [TestMethod]
+    public void AWallRule_OutsideTheWall_OrWithNoFormation_DoesNothing()
+    {
+        var victim = Of(WallRule(new ResistTrait(0f, 0f, 0f, 25f)));
+
+        Assert.AreEqual(100f, Scale(TroopTraits.None, victim, Missile(), default, InFormation(shieldWall: false)), Delta);
+        Assert.AreEqual(100f, Scale(TroopTraits.None, victim, Missile(), default, default), Delta);
+    }
+
+    [TestMethod]
+    public void AWallRule_AndACulturesWallRow_MultiplyAsTypeAndMissile()
+    {
+        var victim = Of(WallRule(new ResistTrait(0f, 0f, 0f, 25f)), WallRule(new ResistTrait(8f, 8f, 8f, 0f)));
+
+        Assert.AreEqual(100f * 0.92f * 0.75f, Scale(TroopTraits.None, victim, Missile(), default, InFormation(shieldWall: true)), Delta);
+    }
+
     [TestMethod]
     public void Dynamic_Might_AddsOnAttackerSide()
     {

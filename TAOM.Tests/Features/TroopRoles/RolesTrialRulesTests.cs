@@ -25,7 +25,7 @@ public class RolesTrialRulesTests
         ("gundabad_grunt", "shock"),
         ("gundabad_sword_warrior", "shock"),
         ("gundabad_veteran_berserker", "berserker"),
-        ("gundabad_bolgs_ironfang", "guard"),
+        ("gundabad_bolgs_ironfang", "shieldbearer"),
         ("gundabad_brute", "line"),
         ("gundabad_veteran_spear_warrior", "pike"),
         ("gundabad_archer", "bowman"),

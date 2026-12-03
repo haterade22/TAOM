@@ -273,6 +273,7 @@ Precedence values in the table: **MCM wins on exposed knobs** (a wrapping settin
 | `configs/battle_balance_config.json` | `BattleBalance/BattleBalanceConfigProvider.cs` | full game restart | MCM separate (`BattleBalanceSettingsProvider.cs:20-32`) | troop power and casualty ratios for simulated battles |
 | `configs/cache_rebuild_config.json` | `EditorCacheRebuild/CacheRebuildConfigProvider.cs` | full game restart | none | the distance-cache rebuild that writes `TAOM_Map/ModuleData/DistanceCaches/` |
 | `configs/fort_production.json` | `FortProduction/FortProductionConfigProvider.cs` | full game restart | none | the production bonus of villages bound to a garrisoned castle ([fort-production](../features/fort-production.md)) |
+| `configs/fort_values.json` | `ArmyTargeting/Ladder/FortValueProvider.cs` | full game restart | none | the home realm, rank and village goods of each fort, for the AI's choice of sieges; written by `tools/generate_fort_values.py`, never by hand ([target-ladder](../features/target-ladder.md)) |
 | `configs/initial_child_generation.json` | `InitialChildGeneration/InitialChildGenerationConfigProvider.cs` | full game restart | none | starting children per lord |
 | `configs/revolt_tuning_config.json` | `RevoltTuning/RevoltTuningConfigProvider.cs` | full game restart | none | rebellion loyalty thresholds |
 | `configs/siege_clock.json` | `SiegeClock/SiegeClockConfigProvider.cs` | full game restart | none | how long a siege lasts: starve clock, town ration, town store bonus, besieger forage ([siege-clock](../features/siege-clock.md)) |

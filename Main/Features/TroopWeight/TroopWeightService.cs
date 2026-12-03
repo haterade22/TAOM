@@ -17,19 +17,6 @@ public class TroopWeightService : ITroopWeightService
     private readonly ITroopWeightSettingsProvider _settings;
     private Dictionary<string, float> _weights;
 
-    // Per-party weighted (healthy, wounded) cache for the display surfaces. GetWeightedHealthAndWounded
-    // is called on the nameplate path (PartyBaseHelper.GetPartySizeText) for every visible party each
-    // refresh, and an O(n) roster walk per call adds up. Reference-keyed + auto-evicting on party GC
-    // (no GetHashCode collisions, no unbounded growth — unlike the hashcode-dict caches in the count hooks).
-    private readonly ConditionalWeakTable<PartyBase, WeightedHealthBox> _healthCache = new();
-
-    private sealed class WeightedHealthBox
-    {
-        public int Version = -1; // VersionNo is >= 0, so -1 forces a compute on first access
-        public int Healthy;
-        public int Wounded;
-    }
-
     public TroopWeightService(IModLogger logger, ITroopWeightXmlLoader xmlLoader, ITroopWeightSettingsProvider settings)
     {
         _logger = logger;
@@ -100,8 +87,8 @@ public class TroopWeightService : ITroopWeightService
     // The pre-penalty (true) party-size limit captured the last time ApplyPartySizeWeightPenalty ran for a
     // party, so the shed hook can recover it EXACTLY. A clamped deflated limit is lossy — a clamp floors it
     // at 1 regardless of the true base, so `deflated + surplus` overshoots and the shed under-trims exactly
-    // the elite-heavy parties it exists to police (deep-review 2026-07-11, data-flow GAP#1). Reference-keyed
-    // + GC-evicting like _healthCache.
+    // the elite-heavy parties it exists to police (deep-review 2026-07-11, data-flow GAP#1). Reference-keyed,
+    // and an entry goes with its party.
     private readonly ConditionalWeakTable<PartyBase, StrongBox<int>> _lastBaseLimit = new();
 
     public void ApplyPartySizeWeightPenalty(PartyBase party, ref ExplainedNumber limit, bool includeDescriptions)
@@ -266,12 +253,6 @@ public class TroopWeightService : ITroopWeightService
         try
         {
             var roster = party.MemberRoster;
-            int version = roster.VersionNo;
-            var box = _healthCache.GetOrCreateValue(party);
-            if (box.Version == version)
-                return (box.Healthy, box.Wounded);
-
-            // Walk the roster directly (no intermediate collection) — this is the nameplate hot path.
             float weightedHealthy = 0f;
             float weightedWounded = 0f;
             int count = roster.Count;
@@ -283,10 +264,7 @@ public class TroopWeightService : ITroopWeightService
                 weightedWounded += w;
             }
 
-            box.Version = version;
-            box.Healthy = (int)Math.Ceiling(weightedHealthy);
-            box.Wounded = (int)Math.Ceiling(weightedWounded);
-            return (box.Healthy, box.Wounded);
+            return ((int)Math.Ceiling(weightedHealthy), (int)Math.Ceiling(weightedWounded));
         }
         catch (Exception ex)
         {

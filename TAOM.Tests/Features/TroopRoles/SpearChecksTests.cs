@@ -123,8 +123,8 @@ public class SpearChecksTests
         TroopRoleChecks.AtMissionEnd(_log, Key, live: true, Spears(), slot => "x");
 
         var calls = _log.ReceivedCalls().Select(c => (string)c.GetArguments()[0]!).ToList();
-        Assert.AreEqual(TroopRoleChecks.PoisonId, calls[calls.Count - 2]);
-        Assert.AreEqual(TroopRoleChecks.SpearId, calls[calls.Count - 1]);
+        Assert.IsTrue(calls.Contains(TroopRoleChecks.PoisonId));
+        Assert.AreEqual(calls.IndexOf(TroopRoleChecks.PoisonId) + 1, calls.IndexOf(TroopRoleChecks.SpearId));
         _log.Received(1).Pass(TroopRoleChecks.SpearId, Key, "set_blows=12 rear_rolls=40 rears=9 reach_thrusts=25 reach_asks=22 reach_knockbacks=31 nontip_blows=7 ai_braces=0 ai_screens=0");
     }
 

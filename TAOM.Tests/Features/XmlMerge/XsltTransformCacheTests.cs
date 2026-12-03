@@ -1,7 +1,10 @@
 using System;
 using System.IO;
+using System.Threading;
 using System.Xml;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using NSubstitute;
+using TAOM.Core.Logging;
 using TAOM.Features.XmlMerge;
 
 namespace TAOM.Tests.Features.XmlMerge;
@@ -136,6 +139,147 @@ public class XsltTransformCacheTests
 
         Assert.AreEqual(0L, cache.Compiles);
         Assert.AreEqual(0L, cache.CacheHits);
+    }
+
+    [TestMethod]
+    public void Apply_DifferentPathSpellingForSameFile_HitsCache()
+    {
+        var path = Write("drop.xslt", DropB);
+        var alt = path.Replace('\\', '/');
+        var withDots = Path.Combine(_folder, ".", "drop.xslt").ToUpperInvariant();
+        var cache = new XsltTransformCache();
+
+        cache.Apply(alt, Things());
+        cache.Apply(withDots, Things());
+
+        Assert.AreEqual(1L, cache.Compiles);
+        Assert.AreEqual(1L, cache.CacheHits);
+    }
+
+    [TestMethod]
+    public void StartWarmup_ThenApply_CompilesOnceAndApplyHitsCache()
+    {
+        var path = Write("drop.xslt", DropB);
+        var logger = Substitute.For<IModLogger>();
+        using var cache = new XsltTransformCache();
+
+        Assert.IsTrue(cache.StartWarmup(path.Replace('\\', '/'), logger));
+        Assert.IsTrue(cache.WaitForWarmupForTests(path, 5000));
+
+        var output = cache.Apply(path, Things());
+
+        Assert.AreEqual("<Things><Thing id=\"a\" /><Thing id=\"c\" /></Things>", output.OuterXml);
+        Assert.AreEqual(1L, cache.Compiles);
+        Assert.AreEqual(1L, cache.CacheHits);
+        logger.DidNotReceive().LogWarning(Arg.Any<string>());
+    }
+
+    [TestMethod]
+    public void Apply_WhileWarmupInFlight_WaitsAndNeverCompilesTwice()
+    {
+        var path = Write("drop.xslt", DropB);
+        using var entered = new ManualResetEventSlim(false);
+        using var release = new ManualResetEventSlim(false);
+        using var cache = new XsltTransformCache();
+
+        cache.StartWarmup(path, Substitute.For<IModLogger>(), () =>
+        {
+            entered.Set();
+            release.Wait(5000);
+        });
+        Assert.IsTrue(entered.Wait(5000), "background warmup must start");
+
+        XmlDocument? applyOutput = null;
+        var applyFinished = new ManualResetEventSlim(false);
+        var applyThread = new Thread(() =>
+        {
+            applyOutput = cache.Apply(path, Things());
+            applyFinished.Set();
+        });
+        applyThread.Start();
+
+        Assert.IsFalse(applyFinished.Wait(100), "Apply must wait for the in-flight warmup");
+        release.Set();
+        Assert.IsTrue(applyFinished.Wait(5000));
+
+        Assert.IsNotNull(applyOutput);
+        Assert.AreEqual("<Things><Thing id=\"a\" /><Thing id=\"c\" /></Things>", applyOutput!.OuterXml);
+        Assert.AreEqual(1L, cache.Compiles);
+        Assert.AreEqual(1L, cache.CacheHits);
+    }
+
+    [TestMethod]
+    public void StartWarmup_MalformedStylesheet_LeavesCacheEmptyAndLogsOnce()
+    {
+        var path = Write("broken.xslt",
+            "<xsl:stylesheet version=\"1.0\" xmlns:xsl=\"http://www.w3.org/1999/XSL/Transform\"><xsl:template match=\"/\">");
+        var logger = Substitute.For<IModLogger>();
+        using var cache = new XsltTransformCache();
+
+        cache.StartWarmup(path, logger);
+        Assert.IsTrue(cache.WaitForWarmupForTests(path, 5000));
+        cache.StartWarmup(path, logger);
+        Assert.IsTrue(cache.WaitForWarmupForTests(path, 5000));
+
+        Assert.AreEqual(0L, cache.Compiles);
+        Assert.AreEqual(0L, cache.CacheHits);
+        logger.Received(1).LogWarning(Arg.Is<string>(s => s.Contains("warmup failed")));
+        AssertThrows(() => cache.Apply(path, Things()));
+    }
+
+    [TestMethod]
+    public void StartWarmup_CancelledBeforePublish_LeavesCacheEmptyAndLogsOnce()
+    {
+        var path = Write("drop.xslt", DropB);
+        var logger = Substitute.For<IModLogger>();
+        using var entered = new ManualResetEventSlim(false);
+        using var release = new ManualResetEventSlim(false);
+        using var cache = new XsltTransformCache();
+
+        cache.StartWarmup(path, logger, () =>
+        {
+            entered.Set();
+            release.Wait(5000);
+        });
+        Assert.IsTrue(entered.Wait(5000));
+        Assert.IsFalse(cache.StartWarmup(path, logger), "one warm-up at a time");
+        cache.Dispose();
+        release.Set();
+        Assert.IsTrue(cache.WaitForWarmupForTests(path, 5000));
+
+        Assert.AreEqual(0L, cache.Compiles);
+        logger.Received(1).LogInfo(Arg.Is<string>(s => s.Contains("warmup cancelled")));
+
+        var output = cache.Apply(path, Things());
+        Assert.AreEqual("<Things><Thing id=\"a\" /><Thing id=\"c\" /></Things>", output.OuterXml);
+        Assert.AreEqual(1L, cache.Compiles);
+        Assert.AreEqual(0L, cache.CacheHits);
+    }
+
+    [TestMethod]
+    public void BuildWarmupDocument_LordsTemplateShapes_ReachesEveryTemplate()
+    {
+        const string lordsLike =
+            "<xsl:stylesheet version=\"1.0\" xmlns:xsl=\"http://www.w3.org/1999/XSL/Transform\">" +
+            "<xsl:template match=\"@*|node()\"><xsl:copy><xsl:apply-templates select=\"@*|node()\"/></xsl:copy></xsl:template>" +
+            "<xsl:template match=\"NPCCharacter[@is_template='true' and @occupation='Wanderer']/@occupation\">" +
+            "<xsl:attribute name=\"occupation\">NotAssigned</xsl:attribute></xsl:template>" +
+            "<xsl:template match=\"NPCCharacter[starts-with(@id,'legion_of_the_betrayed_tier_')]/@culture\">" +
+            "<xsl:attribute name=\"culture\">Culture.arthedain</xsl:attribute></xsl:template>" +
+            "<xsl:template match=\"NPCCharacter[starts-with(@id,'spc_legion_leader_')\n or starts-with(@id,'spc_boar_leader_')]\">" +
+            "<xsl:copy><xsl:attribute name=\"cloned\">yes</xsl:attribute><xsl:apply-templates select=\"@*|node()\"/></xsl:copy></xsl:template>" +
+            "<xsl:template match=\"NPCCharacter[@id='lord_1_1']\"><NPCCharacter id=\"lord_1_1\" hit=\"yes\" /></xsl:template>" +
+            "</xsl:stylesheet>";
+
+        var doc = XsltTransformCache.BuildWarmupDocument(lordsLike);
+        var path = Write("lords_like.xslt", lordsLike);
+        var output = new XsltTransformCache().Apply(path, doc);
+
+        Assert.IsNotNull(output.SelectSingleNode("//NPCCharacter[@id='lord_1_1' and @hit='yes']"), "exact id template must fire");
+        Assert.IsNotNull(output.SelectSingleNode("//NPCCharacter[@is_template='true' and @occupation='NotAssigned']"), "wanderer template must fire");
+        Assert.IsNotNull(output.SelectSingleNode("//NPCCharacter[starts-with(@id,'legion_of_the_betrayed_tier_') and @culture='Culture.arthedain']"), "starts-with culture template must fire");
+        Assert.IsNotNull(output.SelectSingleNode("//NPCCharacter[starts-with(@id,'spc_legion_leader_') and @cloned='yes']"), "first or-branch must fire");
+        Assert.IsNotNull(output.SelectSingleNode("//NPCCharacter[starts-with(@id,'spc_boar_leader_') and @cloned='yes']"), "second multiline or-branch must fire");
     }
 
     private static void AssertThrows(Action action)

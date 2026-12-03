@@ -103,7 +103,7 @@ public sealed class ResistRow
     /// <summary>Percent less of the poison a poisoned missile gives him (#1652 slice 9), from -300 to 90 like the damage percents. Baked: a dynamic entry may not carry it. A races row may, because no other file owns it.</summary>
     public float PoisonPercent { get; set; }
 
-    /// <summary>Percent less of the dread aura's drain. Race-level: dread_aura_config.json.</summary>
+    /// <summary>Percent less of the dread aura's drain, of the drain that suppress and demoralize leave, and of the morale lost when the side's general falls (sway). Race-level: dread_aura_config.json.</summary>
     public float FearPercent { get; set; }
 }
 
@@ -174,6 +174,27 @@ public sealed class ShieldBreakRow
     public float DamagePercent { get; set; }
 }
 
+/// <summary>
+/// bleed, sunder, suppress, demoralize and slow (#1690): an effect of the troop's hits that stacks on the victim, or for a slow on his mount. A hit adds <see cref="Step"/> up to <see cref="Cap"/> and keeps the stack for
+/// <see cref="Seconds"/>. The unit of the first two is the effect's: health a second for a bleed, percent of armour for a sunder, morale a second for a suppress and a demoralize, percent of speed for a slow. Both are scaled, the seconds never.
+/// </summary>
+public sealed class StackRow
+{
+    public float Step { get; set; }
+
+    public float Cap { get; set; }
+
+    public float Seconds { get; set; }
+}
+
+/// <summary>stun (#1690): the chance, 0 to 1, that a melee blow of the troop with one of the named weapon classes knocks a man on foot down. The merged chance is held to <see cref="EffectLimits.StunChanceMax"/>.</summary>
+public sealed class StunRow
+{
+    public float Chance { get; set; }
+
+    public List<string>? WeaponClasses { get; set; }
+}
+
 /// <summary>The traits one row names. A trait the row does not name is null, which is what lets an override replace by name.</summary>
 public sealed class TraitSet
 {
@@ -221,6 +242,24 @@ public sealed class TraitSet
 
     /// <summary>shieldBreak (#1675): what a melee blow does to a shield that blocks it. Baked only. Null when the row names none; an override that names it replaces the base's whole.</summary>
     public ShieldBreakRow? ShieldBreak { get; set; }
+
+    /// <summary>bleed (#1690): what a melee hit leaves on the man hit. Baked only. Null when the row names none; an override that names it replaces the base's whole.</summary>
+    public StackRow? Bleed { get; set; }
+
+    /// <summary>sunder (#1690): the armour a melee hit takes from the man hit, for every attacker. Baked only. Null when the row names none; an override that names it replaces the base's whole.</summary>
+    public StackRow? Sunder { get; set; }
+
+    /// <summary>stun (#1690): the chance of a blunt weapon to knock a man down. Baked only. Null when the row names none; an override that names it replaces the base's whole.</summary>
+    public StunRow? Stun { get; set; }
+
+    /// <summary>suppress (#1690): the morale a missile of the troop drains from the man it hits, or whose shield stops it. Baked only. Null when the row names none; an override that names it replaces the base's whole.</summary>
+    public StackRow? Suppress { get; set; }
+
+    /// <summary>demoralize (#1690): the morale a melee hit of the troop drains from the man hit. Baked only. Null when the row names none; an override that names it replaces the base's whole.</summary>
+    public StackRow? Demoralize { get; set; }
+
+    /// <summary>slow (#1690 slice 3): the speed a hit, melee or missile, on a rider or his mount takes from the mount. Baked only. Null when the row names none; an override that names it replaces the base's whole.</summary>
+    public StackRow? Slow { get; set; }
 }
 
 /// <summary>
@@ -268,15 +307,19 @@ public sealed class SpecialtyRow
 /// <summary>One row of troop_roles_generated.json.</summary>
 public sealed class TroopRoleRow
 {
-    public TroopRoleRow(TroopRoleWeight weight, TroopRoleFunction function)
+    public TroopRoleRow(TroopRoleWeight weight, TroopRoleFunction function, IReadOnlyList<string>? variants = null)
     {
         Weight = weight;
         Function = function;
+        Variants = variants ?? Array.Empty<string>();
     }
 
     public TroopRoleWeight Weight { get; }
 
     public TroopRoleFunction Function { get; }
+
+    /// <summary>The names of the function's variants this troop gets (#1691), in the file's order; empty for nearly every troop.</summary>
+    public IReadOnlyList<string> Variants { get; }
 }
 
 /// <summary>
@@ -288,6 +331,9 @@ public sealed class TroopRolesConfig
     public Dictionary<TroopRoleWeight, TraitSet> Weights { get; } = new Dictionary<TroopRoleWeight, TraitSet>();
 
     public Dictionary<TroopRoleFunction, TraitSet> Functions { get; } = new Dictionary<TroopRoleFunction, TraitSet>();
+
+    /// <summary>The small trait rows (#1691) a function's troops get in addition, by name: the row's <c>variants</c> member. The generated file says which troop gets which.</summary>
+    public Dictionary<TroopRoleFunction, Dictionary<string, TraitSet>> FunctionVariants { get; } = new Dictionary<TroopRoleFunction, Dictionary<string, TraitSet>>();
 
     public Dictionary<string, CultureRow> Cultures { get; } = new Dictionary<string, CultureRow>(StringComparer.Ordinal);
 
@@ -352,9 +398,12 @@ public sealed class TroopRolesConfig
 
     public int SkippedRows { get; set; }
 
-    /// <summary>False when nothing would give any troop a role, a trait, a sway, a banner aura, a bane or the assassin mark, so a mission can leave the feature off.</summary>
+    /// <summary>The careers block (#1690 slice 5): what a career adds to the hits of its hero and of his party's soldiers. Empty without the block.</summary>
+    public CareerEffectsConfig Careers { get; } = new CareerEffectsConfig();
+
+    /// <summary>False when nothing would give any troop a role, a trait, a sway, a banner aura, a bane, the assassin mark or a career's share, so a mission can leave the feature off.</summary>
     public bool HasAnyRows => Troops.Count > 0 || Races.Count > 0 || TraitOverrides.Count > 0 || Sways.Count > 0 || BannerAuras.Count > 0 || Banes.Count > 0
-        || (AssassinTraits != null && Assassins.Count > 0);
+        || (AssassinTraits != null && Assassins.Count > 0) || Careers.HasRows;
 
     public bool HasAnySway => Sways.Count > 0;
 

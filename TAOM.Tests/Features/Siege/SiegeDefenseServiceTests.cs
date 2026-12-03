@@ -31,6 +31,8 @@ public class SiegeDefenseServiceTests
     private ITextLocalizerAdapter _text;
     private SiegeDefenseService _sut;
 
+    private readonly TAOM.Features.CoopInterop.IDedicatedServerProvider _dedicated = Substitute.For<TAOM.Features.CoopInterop.IDedicatedServerProvider>();
+
     [TestInitialize]
     public void Setup()
     {
@@ -70,7 +72,7 @@ public class SiegeDefenseServiceTests
         _coopSession.IsAuthority.Returns(true);
         _coopSession.IsCoopClient.Returns(false);
         _text = Substitute.For<ITextLocalizerAdapter>();
-        _sut = new SiegeDefenseService(_configProvider, _settings, _playerContext, _logger, _coopSession, _text);
+        _sut = new SiegeDefenseService(_configProvider, _settings, _playerContext, _logger, _coopSession, _dedicated, _text);
     }
 
     // --- IsWatchedSiege: player kingdom ---
@@ -412,7 +414,7 @@ public class SiegeDefenseServiceTests
             ?? throw new AssertFailedException("test JSON deserialized to null");
         var provider = Substitute.For<ISiegeDefenseConfigProvider>();
         provider.LoadConfig().Returns(config);
-        return new SiegeDefenseService(provider, _settings, _playerContext, _logger, _coopSession, _text);
+        return new SiegeDefenseService(provider, _settings, _playerContext, _logger, _coopSession, _dedicated, _text);
     }
 
     [TestMethod]
@@ -562,6 +564,18 @@ public class SiegeDefenseServiceTests
         Assert.AreEqual("L:{=taom_siege_defense_gondor_body}{attacker} besieges {settlement}! You have {days} days.", popup.Text);
         Assert.AreEqual("L:{=taom_siege_defense_gondor_accept_button}For Gondor!", popup.AffirmativeText);
         Assert.AreEqual("L:{=taom_siege_defense_ignore}Ignore", popup.NegativeText);
+    }
+
+    [TestMethod]
+    public void OnSiegeStarted_OnADedicatedServer_TracksTheSiegeAndShowsNoPopup()
+    {
+        _dedicated.IsDedicatedServer.Returns(true);
+
+        var popup = ShowPopup(Siege("gondor", "town_gondor_1"));
+
+        Assert.IsNull(popup, "the server would accept the call for a hero nobody plays");
+        Assert.IsTrue(_sut.ActiveEvents.ContainsKey("town_gondor_1"));
+        Assert.IsFalse(_sut.ActiveEvents["town_gondor_1"].PlayerAccepted);
     }
 
     [TestMethod]

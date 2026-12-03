@@ -31,6 +31,7 @@ internal static class EnlistmentTestDoubles
             NSubstitute.Substitute.For<TAOM.Features.Enlistment.Content.IServiceRewardService>(),
             NSubstitute.Substitute.For<TAOM.Features.Enlistment.IDischargeService>(),
             NSubstitute.Substitute.For<TAOM.Features.CoopInterop.ICoopSessionProvider>(),
+            NSubstitute.Substitute.For<TAOM.Features.CoopInterop.IDedicatedServerProvider>(),
             NSubstitute.Substitute.For<TAOM.Adapters.ICommanderLordAdapter>(),
             NSubstitute.Substitute.For<TAOM.Adapters.IEncounterAdapter>(),
             NSubstitute.Substitute.For<TAOM.Adapters.IInquiryAdapter>(),

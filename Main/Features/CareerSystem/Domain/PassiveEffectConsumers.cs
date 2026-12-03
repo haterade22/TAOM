@@ -53,7 +53,7 @@ public static class PassiveEffectConsumers
                                                //   double-count. Battle was the missing one for 105 pips.
 
         // ── Troop counters (#769 E10): CareerTroopHooks -> ICareerAgentStatService, leader's non-hero troops ──
-        PassiveEffectType.TroopFearResistance,     // the four fear drains (Dread Aura, signature strikes, race ability deaths + auras)
+        PassiveEffectType.TroopFearResistance,     // the four fear drains (Dread Aura, MoraleShock for strikes, abilities, roars and role effects, race ability deaths + auras)
         PassiveEffectType.TroopKnockdownResistance, // TaomAgentStatCalculateModel.GetKnockDownResistance (the engine's weapon, charge and dismount checks) and Hammerhand's bashes and kicks (CombatMechanicsHooks.BuildShieldBashContext); not TAOM's forced knockdowns
         PassiveEffectType.TroopCrushHold,          // TaomCombatMechanicsModel.DecideCrushedThrough (after every other verdict)
 

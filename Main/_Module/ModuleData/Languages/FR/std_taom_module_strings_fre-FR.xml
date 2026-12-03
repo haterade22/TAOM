@@ -8829,7 +8829,7 @@
     <string id="taom_mcm_ArmyBorderRescueRadius" text="Border Rescue Radius" />
     <string id="taom_mcm_ArmyBorderRescueRadius_hint" text="How far, in average town gaps, a priority-list target may be and still have its unreachable verdict overturned by the Border Proximity Floor above. Not a general distance penalty: the game already applies one of its own. 3.2 clears the widest real front on the map." />
     <string id="taom_mcm_ArmyDefenderPriority" text="Home Defence Priority" />
-    <string id="taom_mcm_ArmyDefenderPriority_hint" text="Score multiplier on defending one of your own settlements. Raise it if AI kingdoms keep besieging abroad while their own fiefs fall. 1.0 = vanilla. A castle or town under siege counts at least 3.0." />
+    <string id="taom_mcm_ArmyDefenderPriority_hint" text="How strongly AI kingdoms prefer to defend their own settlements over attacks abroad. Raise it if their castles and towns fall while their armies are away. Default 1.6." />
     <string id="taom_mcm_HoldCapturedForts" text="Good armies hold captured forts" />
     <string id="taom_mcm_HoldCapturedForts_hint" text="When an AI army of a Free realm takes a town or castle by siege, it stays inside for about 22 hours (12 to 30: longer for a Calculating lord, shorter for a Valorous one) instead of the 10 the game gives. It leaves early if the fortress is besieged, its cohesion drops below 40 or it has less than a day of food, but holds are not saved: after loading a save a running hold cannot end early and runs to its end. Mordor's armies hold too; other Evil realms and (by default) Neutral ones keep rolling on. Single-player only. Needs AI Strategic Intelligence on. Default: on." />
     <string id="taom_mcm_group_time_acceleration" text="Time Acceleration" />
@@ -10352,7 +10352,7 @@
     <string id="taom_mcm_LargeBattleSlots_hint" text="The most slots a battle may hold at the start, from 1,100 to 20,000 in steps of 100. This only raises the start up to that many slots: a battle never starts smaller than the Battle Size option gives. The game keeps a few slots free for you, your horse and the crews of war beasts, which are not counted, and never goes past what the engine holds. The engine holds 2,040 slots unless Host Size Limit (group Battle Size) is set higher, so with that option off, a value above 2,000 has no effect. A foot soldier takes one slot and a rider two. A battle of many thousands of soldiers needs much more memory and processor time and can run slowly. Default: 2000." />
     <string id="taom_mcm_group_troop_roles" text="Troop Roles" />
     <string id="taom_troop_roles_mcm_enabled" text="Enable Troop Roles" />
-    <string id="taom_troop_roles_mcm_enabled_hint" text="Every troop fights by its role: a weight (light, medium or heavy) and a function (melee infantry, shock, spear, pike, shieldbearer, dual wielder, skirmisher, berserker, guard, archer, longbowman, hybrid archer, crossbowman and the mounted kinds). A role gives its soldiers traits, such as a charge that hits harder at speed, extra damage against riders, a chance to turn aside missiles, or an aura that steadies allies. A soldier's culture and people change them too. The roles and numbers live in troop_roles.json. Takes effect from the next battle. Default: on." />
+    <string id="taom_troop_roles_mcm_enabled_hint" text="Every troop fights by its role: a weight (light, medium or heavy) and a function (melee infantry, shock, spear, pike, shieldbearer, dual wielder, skirmisher, berserker, archer, marksman, hybrid archer, crossbowman and the mounted kinds). A role gives its soldiers traits, such as a charge that hits harder at speed, extra damage against riders, a chance to turn aside missiles, or an aura that steadies allies. A soldier's culture and people change them too. The roles and numbers live in troop_roles.json. Takes effect from the next battle. Default: on." />
     <string id="taom_troop_roles_mcm_player_formations" text="Role Formations For Your Troops" />
     <string id="taom_troop_roles_mcm_player_formations_hint" text="When you lead the army, your own troops form up by role: shock and berserker troops in a formation of their own, archers and crossbowmen at the rear, skirmishers and spear troops in theirs, beast riders and chariots in theirs, and so on. Your heroes, troops with no role and beasts keep the engine's split, and so do allied armies and the enemy. The Order of Battle screen then keeps this split instead of dealing the troops out again, and does not restore last battle's saved layout. Needs Enable Troop Roles. Takes effect from the next battle. Default: on." />
     <string id="taom_troop_role_label" text="Role" />
@@ -10366,11 +10366,10 @@
     <string id="taom_troop_function_spear" text="Spear Infantry" />
     <string id="taom_troop_function_skirmisher" text="Skirmisher" />
     <string id="taom_troop_function_berserker" text="Berserker" />
-    <string id="taom_troop_function_guard" text="Guard" />
     <string id="taom_troop_function_bowman" text="Archer" />
     <string id="taom_troop_function_crossbowman" text="Crossbowman" />
-    <string id="taom_troop_function_melee_cavalry" text="Cuirassier" />
-    <string id="taom_troop_function_shock_cavalry" text="Lancer" />
+    <string id="taom_troop_function_melee_cavalry" text="Melee Cavalry" />
+    <string id="taom_troop_function_shock_cavalry" text="Shock Cavalry" />
     <string id="taom_troop_function_horse_archer" text="Horse Archer" />
     <string id="taom_troop_function_commander" text="Commander" />
     <string id="taom_troop_function_captain" text="Captain" />
@@ -10496,17 +10495,15 @@
     <string id="taom_troop_role_code_spear" text="SP" />
     <string id="taom_troop_role_code_pike" text="PK" />
     <string id="taom_troop_role_code_shieldbearer" text="SB" />
-    <string id="taom_troop_role_code_guard" text="G" />
     <string id="taom_troop_role_code_berserker" text="B" />
     <string id="taom_troop_role_code_dual_wielder" text="DW" />
     <string id="taom_troop_role_code_skirmisher" text="SK" />
     <string id="taom_troop_role_code_bowman" text="AR" />
-    <string id="taom_troop_role_code_longbowman" text="LB" />
+    <string id="taom_troop_role_code_longbowman" text="MK" />
     <string id="taom_troop_role_code_crossbowman" text="XB" />
     <string id="taom_troop_role_code_hybrid_archer" text="HYA" />
-    <string id="taom_troop_role_code_shock_cavalry" text="L" />
-    <string id="taom_troop_role_code_melee_cavalry" text="CU" />
-    <string id="taom_troop_role_code_cataphract" text="CT" />
+    <string id="taom_troop_role_code_shock_cavalry" text="SC" />
+    <string id="taom_troop_role_code_melee_cavalry" text="MC" />
     <string id="taom_troop_role_code_outrider" text="OR" />
     <string id="taom_troop_role_code_horse_archer" text="HA" />
     <string id="taom_troop_role_code_mounted_skirmisher" text="MS" />
@@ -10524,13 +10521,12 @@
     <string id="taom_troop_function_charioteer" text="Charioteer" />
     <string id="taom_troop_function_beast_rider" text="Beast Rider" />
     <string id="taom_troop_function_outrider" text="Outrider" />
-    <string id="taom_troop_function_cataphract" text="Cataphract" />
     <string id="taom_troop_function_mounted_skirmisher" text="Mounted Skirmisher" />
     <string id="taom_troop_function_pike" text="Pike Infantry" />
     <string id="taom_troop_function_shieldbearer" text="Shieldbearer" />
     <string id="taom_troop_function_dual_wielder" text="Dual Wielder" />
     <string id="taom_troop_function_hybrid_archer" text="Hybrid Archer" />
-    <string id="taom_troop_function_longbowman" text="Longbowman" />
+    <string id="taom_troop_function_longbowman" text="Marksman" />
     <string id="taom_troop_trait_shield_break" text="Shield breaker: +{PERCENT}% damage to a shield that blocks its melee blow" />
     <string id="taom_mcm_group_interface_tour" text="Interface Tour" />
     <string id="taom_mcm_InterfaceTourOffer" text="Offer the Interface Tour" />
@@ -10567,6 +10563,17 @@
     <string id="taom_feat_ise_wp_desc" text="War goods (iron, wood) production increased by 40%." />
     <string id="taom_siege_rations" text="Siege rations" />
     <string id="taom_siege_forage" text="Siege foraging" />
+    <string id="taom_troop_roles_mcm_effects" text="Enable Role Effects" />
+    <string id="taom_troop_roles_mcm_effects_hint" text="Some troops leave an effect on the men they hit. Berserkers make them bleed, spearmen and pikemen a little, and shock infantry dent their armour for every attacker. Archers and crossbowmen drain the morale of the men they shoot, and orcs, goblins and Uruks do so with their melee blows. Spearmen, pikemen and skirmishers slow the mount of a rider they hit. Each hit adds to the effect up to a limit, and it ends a few seconds after the last hit. A shock infantryman with a mace can also knock a man down. Your career adds an effect to your own hits and a smaller one to those of your party's soldiers. You never bleed, your armour is never dented and your mount is never slowed. Takes effect in the next battle." />
+    <string id="taom_troop_trait_bleed" text="Bleeding wounds: each melee hit costs the man {STEP} health a second for {SECONDS} s, and more hits raise it to {CAP} a second" />
+    <string id="taom_troop_trait_sunder" text="Dents armour: each melee hit takes {STEP}% of the man's armour for {SECONDS} s, and more hits raise it to {CAP}%. Every attacker gains by it" />
+    <string id="taom_troop_trait_stun" text="Stun: a {PERCENT}% chance that a hard hit with a mace or a hammer knocks a man down" />
+    <string id="taom_troop_trait_suppress" text="Suppressing fire: each missile that hits a man or his shield costs him up to {STEP} morale a second for {SECONDS} s, and more hits raise it to {CAP} a second. Seasoned men lose less" />
+    <string id="taom_troop_trait_demoralize" text="Demoralises: each melee hit costs the man up to {STEP} morale a second for {SECONDS} s, and more hits raise it to {CAP} a second. Seasoned men lose less" />
+    <string id="taom_career_battle_hero" text="Your career adds to your own hits:" />
+    <string id="taom_career_battle_troops" text="Your career adds to the hits of your party's soldiers:" />
+    <string id="taom_troop_trait_shield_wall" text="Shield wall: {PERCENT}% less damage from missiles while his formation is in the shield wall" />
+    <string id="taom_troop_trait_slow" text="Slows mounts: each hit that wounds a rider or his mount takes {STEP}% of the mount's speed for {SECONDS} s, up to {CAP}% in all. It shows when riders pass through or ride away" />
   </strings>
 
 </base>

@@ -33,12 +33,13 @@ Pick the narrowest trigger that fires every time the fact is needed:
 3. In-repo files of one area: that area's `paths:` rule.
 4. A procedure, or work outside the repo: that skill, near the top. A repeatable multi-step
    workflow with TAOM gotchas becomes a skill (description at most 30 words, listed below).
-5. Feature or engine detail: `docs/features/`, `docs/reference/`.
+5. Feature or engine detail: `docs/features/`, `docs/reference/`. A way to do a kind of work well
+   that no single area rule reaches: a technique entry ([how](docs/knowledge/README.md)).
 6. A trap: its full text in the owning doc, plus one line in its area's trap sheet
    (`.claude/rules/traps/`); a line in the orientation.md trap index only when no sheet's paths
    reach the work.
 7. A lesson: append to `docs/reviews/lessons/<category>.md`; promote a standing rule as one line
-   into 3 or 4.
+   into 3 or 4, a technique into 5.
 8. Uncommitted or unpushed work on this machine: a memory resume card with its dead ends,
    deleted once pushed.
 

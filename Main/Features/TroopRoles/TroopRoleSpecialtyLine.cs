@@ -4,7 +4,7 @@ using TaleWorlds.Localization;
 namespace TAOM.Features.TroopRoles;
 
 /// <summary>
-/// One row of a kingdom page's "Specialist roles" section (#1670): the roles a culture holds at one tier, as "Legendary: Melee Infantry, Guard",
+/// One row of a kingdom page's "Specialist roles" section (#1670): the roles a culture holds at one tier, as "Legendary: Melee Infantry, Shieldbearer",
 /// with the colour the row is drawn in. Built by <see cref="TroopRoleDescriber.SpecialtyLines"/>.
 /// </summary>
 public sealed class TroopRoleSpecialtyLine
