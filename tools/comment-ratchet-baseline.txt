@@ -995,6 +995,7 @@ Main/Features/Diplomacy/PlayerKingdomHelper.cs	12
 Main/Features/Diplomacy/WarOfTheRingBehavior.cs	52
 Main/Features/Diplomacy/WarOfTheRingConfigProvider.cs	13
 Main/Features/Diplomacy/WarOfTheRingService.cs	57
+Main/Features/Diplomacy/WarVotes/Hooks/Patch187_WarVotes.cs	3
 Main/Features/DreadAura/Domain/FearDrainMath.cs	2
 Main/Features/DreadAura/DreadAuraConfigProvider.cs	25
 Main/Features/DreadAura/DreadAuraService.cs	7

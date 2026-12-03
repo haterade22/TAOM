@@ -2313,6 +2313,16 @@ Applied from `SubModule.cs` in the standard `OnGameInitializationFinished` batch
 
 **Co-op.** `GatedForCoop` in `CoopVetoClassificationTests`: `FinishBeforeEncounter` returns false while `ICoopSessionProvider.IsSessionActive` or `ShouldDeferToHost` holds, so vanilla's encounter runs on every peer. The settlement prefix is void, so it skips nothing. **Tests:** `OrphanedBattleServiceTests` (the rule on every input, skip only when freed, a throwing or declined repair lets vanilla run, the per-event latch, both co-op stand-downs) and `Patch173OrphanedBattleEncounterTests` (the module declares the category, the settlement prefix shares it, both targets resolve with their parameter names).
 
+## Patch187_WarVotes
+
+**Target (v1.5.7):** `Kingdom.AddDecision(KingdomDecision, bool)`, one bool prefix with `Priority.First`, `Main/Features/Diplomacy/WarVotes/Hooks/Patch187_WarVotes.cs`, declared by `WarVotesModule` at `ApplyPhase.GameInit`. `Patch70_FiefGrantDecisionSwap` sits on the same method and acts on another decision type, so the order of the two does not matter.
+
+**Why.** The engine runs an AI kingdom's election inside `AddDecision`, and a declaration of war adds one call-to-war decision for each ally, so the votes of a war ran in one frame (#1697). The prefix returns false for a `ProposeCallToWarAgreementDecision` of a kingdom that is not the player's and gives it to `WarVoteQueue`; on its turn the queue calls `AddDecision` again, and the prefix lets the vote whose turn it is through (by reference).
+
+**Callers of the target** (managed, v1.5.7 decompile): `AllianceCampaignBehavior`, `KingdomDecisionProposalBehavior`, `SettlementClaimantCampaignBehavior`, `SettlementClaimantPreliminaryDecision`, `KingdomManager`, `KillCharacterAction`, `ClanVariablesCampaignBehavior`, `PeaceOfferCampaignBehavior`, `TradeAgreementsCampaignBehavior`, the kingdom screens and the map notices. Only `AllianceCampaignBehavior` creates this decision type for an AI kingdom: in `OnWarDeclared` (both sides) and in `StartAlliance` (the wars the new ally already has). Main thread.
+
+**Co-op.** `GatedForCoop` in `CoopVetoClassificationTests`: off in every session. Feature text: [diplomacy.md](../features/diplomacy.md) "War votes, one for each tick". **Tests:** `WarVoteQueueTests`. **Check:** `tools/ingame_checks/1697.toml`.
+
 ## Patch186_StuckSave
 
 **Target:** `SaveHandler.SaveTick()` (internal instance, v1.5.7), one void finalizer at `Priority.First`, `Main/Features/StuckSaveGuard/Hooks/Patch186_StuckSave.cs`. Declared by `StuckSaveModule` at `ApplyPhase.GameInit`.

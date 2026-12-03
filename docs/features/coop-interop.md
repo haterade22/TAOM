@@ -496,6 +496,8 @@ entry can never pay out. The authority half is pinned by two tests in `CoopAutho
 
 ### Deliberately NOT gated
 
+`WarVotesBehavior` (#1697) runs on every peer, but its queue is empty in co-op: `Patch187_WarVotes` hands a vote to the queue only while no co-op session runs and no other peer owns the world, so in a session `Kingdom.AddDecision` runs at once, through Coop's own flow.
+
 `WandererAllegianceDialogBehavior` (the two dialog lines of Wanderer Allegiance) is deliberately ungated: it adds a condition and no consequence, so it writes nothing.
 
 `RealmBordersCampaignBehavior` (the realm border lines and the crossing notice) is deliberately ungated: presentation only: it marks the borders dirty, shows the notice and attaches the map view, and registers nothing on a dedicated server.
