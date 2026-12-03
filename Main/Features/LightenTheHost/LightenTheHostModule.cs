@@ -10,7 +10,7 @@ using TAOM.Features.LightenTheHost.Hooks;
 namespace TAOM.Features.LightenTheHost;
 
 /// <summary>
-/// Lighten the Host (docs/features/lighten-the-host.md): lowers five of the player's graphics options for
+/// Lighten the Host (docs/features/lighten-the-host.md): lowers six of the player's graphics options for
 /// a big field battle and restores them after. A fresh session per mission; the restorer, store and
 /// adapter are singletons. On the first main menu a crash file from a battle that never ended is
 /// restored. The module is listed before BattleCorpses, so that restore runs before the ragdoll advisor
