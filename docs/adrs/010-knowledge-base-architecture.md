@@ -207,6 +207,10 @@ A `tools/search_docs.py` (Karpathy's "naive search engine") is **deferred indefi
 
 `/lint-docs`, `/knowledge-compile` and `/doc-graph` were removed on 2026-10-08 (commit `8b1083127`), so phases 2, 4 and 5 above are no longer delivered as skills. The scripts stay and are run directly: `tools/lint_docs.py`, `tools/compile_research.py`, and `tools/doc_graph.py` with `tools/graph_query.py`.
 
+### Amendment (2026-12-02): a layer of machine-read records (ADR-016)
+
+With [ADR-016](./016-technique-library-and-procedure-database.md) accepted, `docs/knowledge/` is a layer of machine-read records beside the docs: one TOML file for each technique, read by `tools/knowledge.py` and by a hook. The exclusion of a vector store stands.
+
 ## References
 
 - Karpathy, "LLM Knowledge Bases" — the source pattern (raw → compiled wiki → Q&A → linting → search → finetune)

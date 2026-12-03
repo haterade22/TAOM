@@ -8,7 +8,7 @@ it is better and a plain statement of whether it acts on the next piece of work 
 procedures from the files that hold them. A hook puts the entries that match a file in front of whoever opens that
 file; it is registered since 2026-12-02. The `/teardown` skill is the procedure that fills the
 store from a result that beat ours. The decision behind it is
-[ADR-016](../adrs/016-technique-library-and-procedure-database.md), which is proposed and waits for the maintainer.
+[ADR-016](../adrs/016-technique-library-and-procedure-database.md), accepted on 2026-12-02.
 
 ## Why This Exists
 
@@ -245,7 +245,7 @@ file from reference text. An entry with `see` is the way to bring one of them in
 | `.claude/hooks/point-knowledge.sh` | The hook that prints matching entries |
 | `.claude/skills/teardown/SKILL.md` | The steps that take a better result apart and write its record and entries |
 | `.githooks/pre-commit` | Runs `check --staged` |
-| `docs/adrs/016-technique-library-and-procedure-database.md` | The decision, proposed |
+| `docs/adrs/016-technique-library-and-procedure-database.md` | The decision |
 
 ## Tests
 
@@ -342,6 +342,8 @@ rows. `python tools/knowledge.py procedures` prints the whole computed list.
 
 - 2026-11-26: the store, the tool, the hook, the pre-commit check, 21 seed entries and the `/teardown` skill
   (#1613). ADR-016 proposed.
+- 2026-12-02: the hook is registered and proved live, and ADR-016 is accepted with its amendments of ADR-011 and
+  ADR-010.
 
 ## GitHub Issue
 
