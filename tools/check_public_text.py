@@ -14,6 +14,8 @@ when a file cannot be read. Rules:
 - placeholder: a leftover token such as `MERGE_HASH` (four or more capitals, then `_ISSUE`,
   `_HASH`, `_TOTALS`, `_RESULT` or `_DOCS`), or a line that is only `TODO`; code spans are
   exempt, so a constant quoted from the code passes.
+- empty: a file with no text. A failed command in front of `gh issue edit --body-file` leaves one, and
+  the edit then deletes the text of the issue (#1718, 2026-12-03).
 
 The words Claude and Codex are not flagged: issues legitimately discuss Claude Code hooks.
 Pure stdlib.
@@ -57,6 +59,9 @@ def main(argv: list[str] | None = None) -> int:
         except (OSError, UnicodeDecodeError) as exc:
             print(f"{name}: cannot read: {exc}", file=sys.stderr)
             return 2
+        if not text.strip():
+            print(f"{name}:1: empty: the file has no text")
+            found += 1
         for line, rule, raw in check_text(text):
             print(f"{name}:{line}: {rule}: {raw}")
             found += 1
