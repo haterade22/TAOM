@@ -20,8 +20,12 @@ Historical model names, patch counts and review totals are context, not live fac
 ### Severity Ratings
 - **CRITICAL**: ADR-007 (sealed type in service; a protected-virtual boundary seam that meets ADR-007 "Exceptions" is not one), ADR-002 (fat entry point), Harmony target method does not exist in the installed engine (the version pinned in `.claude/pinned-game-version.txt`)
 - **HIGH**: Missing test coverage for service, incorrect base class for GameModel, XSLT dropping vanilla attributes
-- **MEDIUM**: Performance issue in hot path, missing IoC registration, interface not segregated
-- **LOW**: Style violation, missing comment explaining non-obvious behavior
+- **MEDIUM**: missing IoC registration, interface not segregated, a fault in an edge case that can be reached
+- **LOW**: style violation, a comment outside the keep-list of ADR-009
+- **By effect, whatever the rule:** a crash, a hang, save damage or a server that does not start is CRITICAL; wrong
+  behaviour that a player or a co-op session meets, and a feature that silently does nothing, is HIGH
+- **Runtime cost** (frame time, one long frame, load, memory): the bands and the "In review" table of
+  [perf-method.md](../docs/ai-includes/perf-method.md) section 8
 
 ### Evidence Calibration Rule
 A HIGH or CRITICAL names the caller or path that makes the fault visible to a player. When an outer handler or a guard contains the fault (an exception that `ScreenFaultLog.Run` catches, a null that the adapter rejects), quote that line and rate the finding one level lower.
@@ -403,8 +407,9 @@ The rules are in [test-workflow.md](../.claude/rules/test-workflow.md) and [test
 
 ## Harmony Patch Categories (Known Intentional Patches)
 
-Every category registered in `Main/SubModule.cs` is an intentional patch: do not flag one as an
-unauthorized modification. The list, with feature, target, status and history, is
+Every category that a feature module declares (`PatchCategories`) or `Main/SubModule.cs` applies is an
+intentional patch: do not flag one as an unauthorized modification. `PatchCategoryApplicationTests` proves that
+each patch class is applied. The list, with feature, target, status and history, is
 [harmony-patch-registry.md](../docs/reference/harmony-patch-registry.md); grep the category there.
 Any postfix with `MovementOrder` in its signature must go in its feature's own deferred
 `Patch_MissionTime_<Feature>` category (today `SmartCavalryAI`, `CompanionTactics` and `MarshalsWord`).

@@ -389,7 +389,9 @@ day, while the sum of the loaded set was 4,667 over that warning line. The table
 `NavalDLC` and `TAOM` to these five and read 130,468, 604 spare; whether the editor loaded those two
 modules that day is not recorded. A module selection that loads the DLC adds its count, so sum the
 folders that the log names. `Prefabs_Unused/` holds parked entities (91,023 on 2026-09-05) that are
-not deleted, so moving a file back into `Prefabs/` can cost you the entire margin.
+not deleted, so moving a file back into `Prefabs/` can cost you the entire margin. A parked prefab that a newer scene uses
+loads empty in the game, and the player sees no error (8 of them on 2026-12-02, #1699): run `python tools/check_scene_prefabs.py` after you park one
+and after a new scene arrives.
 
 A second load limit is per scene, not global: a scene's XML volume can crash the load with RAM to
 spare (a 32 MB native scratch arena, found by Kysaro). Two shipped TAOM_Map scenes sit past his line;

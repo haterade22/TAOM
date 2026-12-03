@@ -118,11 +118,9 @@ FOR-MIKE.md, and look for the shared cause before any plan is amended.
 2. **Args**: `python tools/improve_ctl.py args review --items "<items.json>" --run-root "<run folder>"
    --scratch "<root>\scratch" --tmp "<root>\scratch\tmp" --max-rounds 2 --stop-on-low --out "<args.json>"
    --wrap "<root>\scratch\wf\<label>.js"`. Give each item its `tier`, your reading of the risk tier
-   table in `.claude/skills/deep-review/SKILL.md` ("Pick the highest tier any file in scope reaches":
-   1 for a Harmony patch, a GameModel, save data, co-op authority, composition, engine calls or a tick;
-   2 for gates and tests, tooling, moves between assemblies, UI that reads game state), and say the tier
-   and why in PROGRESS.md. The item then gets that tier's one wave (lens 5, plus 2 at tier 1, plus 7
-   for XML and Tooling for scripts), and the lenses the tier leaves out are named in its
+   table in `.claude/skills/deep-review/SKILL.md` (read it there: "Pick the highest tier any file in scope
+   reaches"), and say the tier and why in PROGRESS.md. The item then gets that tier's one wave (lens 5; at tier 1 also 2, and 3 for
+   code; at tier 2 also 2 for UI; 7 for XML and Tooling for scripts), and the lenses the tier leaves out are named in its
    `skippedByTier` and its note, so the lead reports them SKIPPED BY TIER. Without a `tier` the item
    gets every lens deep-review routes by file type, from `git diff --name-only base..head` in its
    worktree: that is a full review, for when the maintainer asks for one. Any `lenses` the item lists

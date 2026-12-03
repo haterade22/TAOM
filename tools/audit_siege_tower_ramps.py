@@ -10,10 +10,13 @@ The tower's final pose is computed as the engine does (SiegeWeaponMovementCompon
 last point of the path named by PathEntityName, blended by the point's colour x with the plane through the ground
 under its four wheels. Colour x = 1 means ground only, 0 means the path's own height and angle.
 
-An audit, not a gate: the ground is read from terrain.bin, so a tower that stands on a mesh (a causeway, a ramp)
-is computed too low. 22 of 420 towers in vanilla castles and towns read NO JOIN (2026-12-02). Read each NO JOIN
-as a place to test in the game, and do not edit a scene on it alone. Only top-level spawners are read, and every
-siege face counts as open. A tower on several wall levels must join on each of them.
+An audit, not a gate: the ground is read from terrain.bin, and a mesh (a causeway, a paved street) is not seen. Where
+the path ends more than 1 m above the terrain and the tower joins only from the path's height, the verdict is MESH?:
+the tower works if a mesh with a body carries it there, and not if that mesh is gone. A tower that joins from the terrain reads
+joins, also where a mesh would lift it out of reach. Of 444 towers in SandBoxCore 18
+read MESH? and 4 NO JOIN (2026-12-02). Read each NO JOIN and MESH? as a place to look at, and do not edit a scene on
+it alone. Only top-level spawners are read, and every siege face counts as open. A tower on several wall levels must
+join on each of them.
 
 Usage:
     python tools/audit_siege_tower_ramps.py                     every siege scene of the live TAOM_Map
@@ -42,6 +45,7 @@ import scene_bin  # noqa: E402
 from _gamedir import DEFAULT_GAME_ROOT, game_modules  # noqa: E402
 
 AXLE = 2.45                  # SiegeWeaponMovementComponent.AxleLength
+MESH_LIFT = 1.0              # a path that ends higher over the terrain than this is taken to end on a mesh
 BELOW, ABOVE = -2.0, 1.0     # the native limits on ramp corner height minus face height
 ENTRY_GROUP = 2              # the prefab face group that the engine attaches with isConnected: true
 PREFABS = "Native/Prefabs/props_siege_siegetowers.xml"
@@ -199,7 +203,9 @@ def joins(gaps) -> bool:
 
 
 def scene_towers(folder: Path, towers: dict):
-    """(spawner, side, gaps or None, problem) for each siege tower of a scene; None when it has towers and no siege level."""
+    """(spawner, side, gaps or None, problem, lift) for each siege tower of a scene; None when it has towers and no siege level.
+
+    lift is the height of the path's end over the terrain where the tower joins only from that height, else None."""
     root = ET.parse(folder / "scene.xscene").getroot()
     levels = [level.get("name") for level in root.findall("./levels/level")]
     spawners = [e for e in root.findall("./entities/game_entity")
@@ -223,24 +229,28 @@ def scene_towers(folder: Path, towers: dict):
         side = values.get("SideTag") or "?"
         tower, points = towers.get(prefab[:-len("_spawner")]), paths.get(values.get("PathEntityName"))
         if tower is None or not tower.corners or not points:
-            rows.append((prefab, side, None, "no known tower prefab" if tower is None else "no path" if not points else "no entry face"))
+            rows.append((prefab, side, None, "no known tower prefab" if tower is None else "no path" if not points else "no entry face", None))
             continue
         try:
             last = points[-1]
             path = path_frame(_floats(last.get("position"), 3), _floats(last.get("rotation") or "0, 0, 0, 1", 4))
             share = min(1.0, max(0.0, _floats((last.get("color") or "1").split(",")[0], 1)[0]))
-            frame = path
+            frame, lift = path, 0.0
             if share > 0:
                 on_ground = ground_frame(path, tower.wheels, ground.at)
                 if on_ground is None:
                     raise ValueError("no terrain under the wheels")
-                frame = blend(path, on_ground, share)
+                frame, lift = blend(path, on_ground, share), path[0][2] - on_ground[0][2]
         except ValueError as exc:
-            rows.append((prefab, side, None, str(exc)))
+            rows.append((prefab, side, None, str(exc), None))
             continue
         walls = [1 << levels.index(name) for name in sorted(own) if re.fullmatch(r"level_\d", name) and name in levels]
-        each = [corner_gaps(frame, tower.corners, [poly for flags, poly in faces if flags & wall]) for wall in walls or [siege]]
-        rows.append((prefab, side, min(each, key=joins), None))
+        floors = [[poly for flags, poly in faces if flags & wall] for wall in walls or [siege]]
+        gaps, on_mesh = (min((corner_gaps(at, tower.corners, floor) for floor in floors), key=joins) for at in (frame, path))
+        if lift > MESH_LIFT and not joins(gaps) and joins(on_mesh):
+            rows.append((prefab, side, on_mesh, None, lift))
+        else:
+            rows.append((prefab, side, gaps, None, None))
     return rows
 
 
@@ -251,7 +261,7 @@ def main(argv=None) -> int:
     ap.add_argument("--modules", type=Path, default=game_modules(DEFAULT_GAME_ROOT), help="the game's Modules folder")
     ap.add_argument("--all", action="store_true", help="print every tower")
     args = ap.parse_args(argv)
-    problems = count = apart = skipped = 0
+    problems = count = apart = lifted = skipped = 0
     try:
         towers = read_towers(args.modules)
     except (OSError, ET.ParseError, ValueError, scene_bin.SceneBinError) as exc:
@@ -273,18 +283,21 @@ def main(argv=None) -> int:
             print(f"SKIPPED {name}: it has siege towers and no siege level")
             skipped += 1
             continue
-        for prefab, side, gaps, problem in rows:
+        for prefab, side, gaps, problem, lift in rows:
             if problem:
                 print(f"ERROR: {name}: {prefab} {side}: {problem}", file=sys.stderr)
                 problems += 1
                 continue
             count += 1
             apart += not joins(gaps)
-            if args.all or not joins(gaps):
+            lifted += lift is not None
+            verdict = "MESH?  " if lift is not None else "joins  " if joins(gaps) else "NO JOIN"
+            if args.all or verdict != "joins  ":
                 text = ", ".join("no face" if g is None else f"{g:+.2f} m" for g in gaps)
-                print(f"{'joins  ' if joins(gaps) else 'NO JOIN'} {name}: {prefab} {side}: ramp corners {text}")
-    print(f"{count} tower(s) computed, {apart} without a join, {problems} problem(s), {skipped} scene(s) skipped. "
-          "A ground of meshes is not modelled.")
+                note = "" if lift is None else f" if a mesh carries it: the path ends {lift:.2f} m above the terrain"
+                print(f"{verdict} {name}: {prefab} {side}: ramp corners {text}{note}")
+    print(f"{count} tower(s) computed, {apart} without a join, {lifted} that need a mesh under them, {problems} problem(s), "
+          f"{skipped} scene(s) skipped.")
     return 2 if problems or not count else 0
 
 

@@ -6111,3 +6111,13 @@ Report `docs/reviews/deep-review-047-fold-safe-twins-2026-11-13.md`; RCA `docs/r
 - **Gemini:** `gemini-prereview-siege-parts-2026-12-02-1.md` and `-2.md`, then `gemini-crossexam-siege-ledger-2026-12-02.md` (4 of 4 confirmed, rated MEDIUM). One finding refuted (`kind=na` on a battle line).
 - **RCA:** [rca-siege-ledger-2026-12-02.md](rca-siege-ledger-2026-12-02.md), with the findings table. Follow-up: #1701.
 - **In-game owed:** #1688 (`tools/ingame_checks/1688.toml`).
+
+
+## Review (number assigned at merge): map scenes with missing prefabs (#1699), tier-1 deep review (lenses 5, 7 and Tooling in one agent), Gemini in two blind runs (2026-12-02)
+
+- **Scope:** the `fix/missing-map-prefabs` tree on base `506346617`: `tools/check_scene_prefabs.py`, two rows in `tools/data_gates.py`, the verdict `MESH?` in `tools/audit_siege_tower_ramps.py`, the docs, and the restore of 16 prefab definitions into the live `TAOM_Map` (3 more, rebuilt from opened copies, came after the review and are covered by a control and the mesh check).
+- **Lens:** 12 findings (1 HIGH, rated MEDIUM here because it needs a typing error first; 4 MEDIUM, 7 LOW), all fixed or recorded. It found that the October RCA had asked for this gate.
+- **Gemini:** `gemini-review-scene-prefabs-2026-12-02-1.md` and `-2.md`, 10 and 9 findings, MEDIUM and LOW. Fixed, except two: a prefab named inside a prefab file (none exists in `TAOM_Map`; the docstring says it is not judged) and the wide GUI gate pattern (an existing gate).
+- **Not run:** lens 2, because no C# or native call changes.
+- **RCA:** [rca-missing-map-prefabs-2026-12-02.md](rca-missing-map-prefabs-2026-12-02.md).
+||||||| 506346617
