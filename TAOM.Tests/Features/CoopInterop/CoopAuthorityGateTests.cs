@@ -78,7 +78,7 @@ public class CoopAuthorityGateTests
     // --- CultureConversion — the crash path -----------------------------------------------------
 
     [TestMethod]
-    public void CultureConversion_OnDailyTick_CoopClient_DoesNotRunDailyChecks()
+    public void CultureConversion_OnHourlyTick_CoopClient_DoesNotRunHourlyCheck()
     {
         // Highest-stakes gate in the set. The client's store holds the SAME pending records as the
         // host (it loaded the host's save), so ungated it matures the same conversions and calls
@@ -88,9 +88,9 @@ public class CoopAuthorityGateTests
         var sut = new CultureConversionBehavior(
             service, Substitute.For<ICultureConversionStore>(), Substitute.For<IModLogger>(), Client());
 
-        sut.OnDailyTick();
+        sut.OnHourlyTick();
 
-        service.DidNotReceive().RunDailyChecks(Arg.Any<double>());
+        service.DidNotReceive().RunHourlyCheck(Arg.Any<double>());
     }
 
     [TestMethod]

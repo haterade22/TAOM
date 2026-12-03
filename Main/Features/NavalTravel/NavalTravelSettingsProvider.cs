@@ -12,17 +12,19 @@ namespace TAOM.Features.NavalTravel;
 public sealed class NavalTravelSettingsProvider : INavalTravelSettingsProvider
 {
     private readonly NavalTravelConfig _defaults;
+    private TaomSettings? _settings;
+    private TaomSettings? Settings => _settings ??= TaomSettings.Instance;
 
     public NavalTravelSettingsProvider(INavalTravelConfigProvider configProvider)
     {
         _defaults = configProvider.GetConfig();
     }
 
-    public bool IsEnabled => TaomSettings.Instance?.EnableNavalTravel ?? _defaults.Enabled;
+    public bool IsEnabled => Settings?.EnableNavalTravel ?? _defaults.Enabled;
 
-    public bool ApplyToPlayer => TaomSettings.Instance?.NavalTravelApplyToPlayer ?? _defaults.ApplyToPlayer;
+    public bool ApplyToPlayer => Settings?.NavalTravelApplyToPlayer ?? _defaults.ApplyToPlayer;
 
-    public bool ApplyToAi => TaomSettings.Instance?.NavalTravelApplyToAi ?? _defaults.ApplyToAi;
+    public bool ApplyToAi => Settings?.NavalTravelApplyToAi ?? _defaults.ApplyToAi;
 
     public float EmbarkThresholdDistance => _defaults.EmbarkThresholdDistance;
 

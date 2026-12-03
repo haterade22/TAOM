@@ -1284,15 +1284,13 @@ public class SubModule : MBSubModuleBase
 
         campaignStarter.AddModel(new TaomInformationRestrictionModel(IoC.Resolve<IEncyclopediaSettingsProvider>()));
 
-        var armyTargetingService = IoC.Resolve<IArmyTargetingService>();
-        var targetScoreContextFactory = IoC.Resolve<ITargetScoreContextFactory>();
-        campaignStarter.AddModel(new TaomTargetScoreModel(armyTargetingService, targetScoreContextFactory));
+        campaignStarter.AddModel(new TaomTargetScoreModel(IoC.Resolve<Features.ArmyTargeting.Ladder.ITargetScorer>()));
         // Invalidates the reach cache on fief transfer and repairs a besieged fort's last attacker after a battle.
         // Without it a same-count fief exchange leaves every cached distance measured against the old holdings.
         campaignStarter.AddBehavior(new Features.ArmyTargeting.ArmyTargetingLifecycleBehavior(
             IoC.Resolve<TAOM.Adapters.IMapReachAdapter>(),
             IoC.Resolve<Features.ArmyTargeting.ISiegeSituation>(),
-            targetScoreContextFactory,
+            IoC.Resolve<ITargetScoreContextFactory>(),
             IoC.Resolve<Features.CoopInterop.ICoopSessionProvider>()));
     }
 
@@ -1785,10 +1783,6 @@ public class SubModule : MBSubModuleBase
         TryPatchCategory("Patch15_BannerLayerLimit");
         TryPatchCategory("Patch16_AtmospherePersistence");
         TryPatchCategory("Patch17_TroopWeight");
-        // TEMPORARY: logs the caller of every non-hero removal from the main party roster (player report
-        // 2026-10-17, troops vanished after an emissary purchase). Remove when that loss is root-caused.
-        TroopRoster_AddToCountsAtIndex_Patch.Initialize(IoC.Resolve<IModLogger>());
-        TryPatchCategory("Patch_MainRosterLossDiag");
         TryPatchCategory("Patch23_BannerColorPersistence");
         TryPatchCategory("Patch24_BannerDriftGuard");
         TryPatchCategory("Patch39_BanditPartySize");

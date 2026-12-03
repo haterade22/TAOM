@@ -6292,3 +6292,11 @@ measurement gave the right gate.
 **Prevent:** Break the thing once in the way that the deleted check described, and see the gate turn red. Then delete the check, and name what the gate does not read.
 
 **Source:** [rca-review-refresh-2026-12-03.md](../rca-review-refresh-2026-12-03.md) findings 8 and 9.
+
+### A gate reads the tree that its trigger names (2026-12-02)
+
+**Why missed:** `fort-values` triggers on four clan and culture files of the checkout, and its command read the same four files from the installed TAOM module, through loaders written for a study of the installed game. A changed clan passed, and the gate turned red after the next deploy, in another session's commit. Every test passed, because both trees were equal on that machine.
+
+**Prevent:** For a new gate, list the files its command opens (an `open` trace of one run does it) and compare them with the trigger list: a file that the checkout holds is read from the checkout, and the install gives only what the repo has no copy of. Add a test that changes one file of each kind in a copy of the checkout and sees the check fail. When a tool reuses a loader, read the loader's docstring for the limit it was written with.
+
+**Source:** [rca-target-ladder-2026-12-02.md](../rca-target-ladder-2026-12-02.md) F1, #1688.

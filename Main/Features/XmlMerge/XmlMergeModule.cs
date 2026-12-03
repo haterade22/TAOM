@@ -2,6 +2,9 @@ using System.Collections.Generic;
 using DryIoc;
 using TAOM.Adapters;
 using TAOM.Composition;
+using TAOM.Core.Infrastructure;
+using TAOM.Core.Logging;
+using TAOM.Features.CoopInterop;
 using TAOM.Features.XmlMerge.Hooks;
 
 namespace TAOM.Features.XmlMerge;
@@ -37,6 +40,20 @@ internal sealed class XmlMergeModule : TaomFeatureModule
         var service = resolver.Resolve<XmlMergeService>();
         MBObjectManager_CreateMergedXmlFile_Patch.Initialize(service);
         service.LogConfigurationHeader();
+    }
+
+    public override void OnPhase(ApplyPhase phase, IResolver resolver)
+    {
+        if (phase != ApplyPhase.MainMenu)
+            return;
+
+        if (resolver.Resolve<IDedicatedServerProvider>().IsDedicatedServer)
+            return;
+
+        string lordsPath = resolver.Resolve<IPathService>().ModuleDataPath + "lords.xslt";
+        var cache = resolver.Resolve<XsltTransformCache>();
+        var logger = resolver.Resolve<IModLogger>();
+        cache.StartWarmup(lordsPath, logger);
     }
 
     public override IReadOnlyList<PatchCategoryDecl> PatchCategories => Categories;

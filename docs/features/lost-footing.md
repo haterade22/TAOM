@@ -85,8 +85,8 @@ how many agents the census currently remembers.
 A sample line gives `x y z` (scene metres), `depth` (water level at the spot minus its height), `secs` stranded,
 `toFormation` (distance to the formation's order position for that agent) and `toDest` (distance to the AI move
 destination, `Agent.GetAIMoveDestination`), and `unreachable` (the engine's `UnreachableViaNavMesh` flag). `n/a`
-means the engine gave no usable number; `toFormation` and `toDest` are also `n/a` for a moving agent, because they are
-read only for an agent slower than 2 m/s or off the mesh. `secs` counts from the first sighting of the condition,
+means the engine gave no usable number; `toFormation` and `toDest` are also `n/a` for a moving agent and for an agent on
+land, because they are read only for an agent in the water mode that is slower than 2 m/s or off the mesh (#1694). `secs` counts from the first sighting of the condition,
 including the confirm window, and has about one second of resolution (an agent is read about once a pass). An `offmesh`
 sample adds `confirmed=yes|no`, `dynamic=yes|no`, and, for a confirmed agent, the engine snap candidate: `snap=<metres>`
 and `snapOnMesh=yes|no`, or `snap=none`. The snap pair is the one `Agent.GetBaseFormationFrame` uses
@@ -108,7 +108,7 @@ lines are still written; only the census and sample lines stop.
 Reading it: a high `waterstill` peak with hotspots on a river points at the formation-frame cause; `offmesh` with
 `confirmed` close to its count and `snap=none` points at geometry the engine cannot repair; `offmesh` with a snap
 candidate that is on the mesh says a rescue could use the engine's own pair. `creature` should be 0 in a battle with
-no creatures, and `toDest` should differ from the square root of x squared plus y squared (the old target-position
+no creatures, and on a `waterstill` line `toDest` should differ from the square root of x squared plus y squared (the old target-position
 read gave exactly that for an ordinary soldier).
 
 ## Engine facts (v1.5.5)
@@ -125,10 +125,10 @@ read gave exactly that for an ordinary soldier).
 - `Agent.GetAIMoveDestination()` (`Agent.cs:2066`) is where the AI is heading. `Agent.GetTargetPosition()`
   (`Agent.cs:2653`) is the movement-lock target and reads (0,0) for an ordinary soldier, so it is not used.
 - `Formation.GetOrderPositionOfUnit` prints a warning for a charge order with no valid position, so the adapter reads
-  it only for an agent slower than 2 m/s or off the mesh. It can also refresh the movement order's own position caches
+  it only for an agent in the water mode that is slower than 2 m/s or off the mesh (#1694). It can also refresh the movement order's own position caches
   and set the active behaviour's navmeshless-target penalty (`MovementOrder.cs` around 469, 574-607 and 628). The engine
-  makes the same call for each unit itself, so TAOM's own calls are very likely behaviour-neutral; the claim is that
-  TAOM's own calls change nothing, not that nothing changes.
+  makes the same call itself only for a unit on land or one that it teleports (v1.5.7 `Agent.GetBaseFormationFrame`), so
+  for an agent in the water TAOM's call is an extra one. No effect of it was seen in a game; that it has none is not proven.
 
 ## Threading
 
@@ -231,8 +231,8 @@ and say which battle was which. Use the same Battle Size for comparable runs and
    appears only after deployment ends.
 5. **Cost check:** a big battle with the census on and then off, with Enable Tick Profiler switched on and the game restarted first (the setting needs a restart), reading the
    `[TickProfile] top=` and `[Hitch]` lines, plus the summary's `cost` line.
-6. **Sanity checks:** a battle with no creatures reads `creature=0`; `toDest` differs from the square root of x squared
-   plus y squared.
+6. **Sanity checks:** a battle with no creatures reads `creature=0`; on a `waterstill` line `toDest` differs from the square
+   root of x squared plus y squared.
 
 ## UNVERIFIED (the census measures some of these)
 

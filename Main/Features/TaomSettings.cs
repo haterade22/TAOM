@@ -590,7 +590,7 @@ public class TaomSettings : AttributeGlobalSettings<TaomSettings>
 
     [SettingPropertyGroup("{=taom_mcm_group_ai_strategic_intelligence}AI Strategic Intelligence")]
     [SettingPropertyFloatingInteger("{=taom_mcm_ArmyDefenderPriority}Home Defence Priority", 1.0f, 5.0f, "#0.0", Order = 7, RequireRestart = false,
-        HintText = "{=taom_mcm_ArmyDefenderPriority_hint}Score multiplier on defending one of your own settlements. Raise it if AI kingdoms keep besieging abroad while their own fiefs fall. 1.0 = vanilla. A castle or town under siege counts at least 3.0.")]
+        HintText = "{=taom_mcm_ArmyDefenderPriority_hint}How strongly AI kingdoms prefer to defend their own settlements over attacks abroad. Raise it if their castles and towns fall while their armies are away. Default 1.6.")]
     public float ArmyDefenderPriority { get; set; } = 1.6f;
 
     [SettingPropertyGroup("{=taom_mcm_group_ai_strategic_intelligence}AI Strategic Intelligence")]

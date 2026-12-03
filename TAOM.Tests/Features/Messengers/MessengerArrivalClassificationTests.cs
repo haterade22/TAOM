@@ -20,6 +20,7 @@ public class MessengerArrivalClassificationTests
     private static readonly MessengerHeroState[] AllStates = (MessengerHeroState[])Enum.GetValues(typeof(MessengerHeroState));
     private static readonly bool[] Both = { false, true };
 
+    private readonly TAOM.Features.CoopInterop.IDedicatedServerProvider _dedicated = Substitute.For<TAOM.Features.CoopInterop.IDedicatedServerProvider>();
     private MessengerService _sut = null!;
 
     [TestInitialize]
@@ -29,7 +30,8 @@ public class MessengerArrivalClassificationTests
             Substitute.For<IMessengerSettingsProvider>(),
             Substitute.For<IMessengerConfigProvider>(),
             Substitute.For<IMessengerStateStore>(),
-            Substitute.For<IMessengerRandomSource>());
+            Substitute.For<IMessengerRandomSource>(),
+            _dedicated);
     }
 
     // Facts consistent with the engine for one state: IsDead, IsFugitive and IsPrisoner read HeroState, and IsAlive is
@@ -170,6 +172,16 @@ public class MessengerArrivalClassificationTests
     [TestMethod]
     public void ClassifyArrival_TargetPartyInAMapEvent_Waits()
         => Assert.AreEqual(MessengerArrivalVerdict.Wait, Classify(Snap(MessengerHeroState.Active), inMapEvent: true));
+
+    [TestMethod]
+    public void ClassifyArrival_OnADedicatedServer_WaitsForASessionWithAPlayer()
+    {
+        Assert.AreEqual(MessengerArrivalVerdict.Ready, Classify(Snap(MessengerHeroState.Active)));
+
+        _dedicated.IsDedicatedServer.Returns(true);
+
+        Assert.AreEqual(MessengerArrivalVerdict.Wait, Classify(Snap(MessengerHeroState.Active)), "the server would speak for a hero nobody plays (#1698)");
+    }
 
     [TestMethod]
     public void ClassifyArrival_ActiveAdultPlayerFreeNoBattleNotInTheParty_IsReady()

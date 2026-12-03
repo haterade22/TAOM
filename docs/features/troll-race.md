@@ -551,10 +551,10 @@ empty: `tools/bind_troll_action_set.py` owns its 213 overrides.
   slash left and slash right, each with its `_left_stance` twin, and each names its self-keyed troll clip. No crash
   (the mission ended normally at 15:44:29) and no error line. No full `act_release_*` or `act_blocked_*` code ran, and
   no thrust code (the hammer's `twohanded:axe` usage has no thrust). A trace line names the clip the action set binds
-  to the action the troll entered; it does not prove the keyframes played. OWED: a battle that logs the full release
-  and blocked codes, `anim_hill_troll_release_overswing_2h` (the 2026-09-25 crash key) among them; a
-  player-controlled hill troll that holds its attack through the wind-up and gets blocked should reach them
-  [Likely].
+  to the action the troll entered; it does not prove the keyframes played. OWED (#683): a battle that plays the full release
+  and blocked codes, `anim_hill_troll_release_overswing_2h` (the 2026-09-25 crash key) among them: control a hill troll,
+  hold the attack through the wind-up, let it be blocked, and see no crash. The trace that named each clip was deleted on
+  2026-12-02 (#1694); the old fault was a crash, so a person can judge the check without it.
   **Loading Type 2:** 24 of the 30 bound clips (every overswing and slash clip; the six thrust clips are at 0) are
   at Loading Type 2, "Never load", which the client builds with a null keyframe set at load. That does not make a
   clip motionless: vanilla binds 254 of its 347 unkeyed Loading Type 2 clips directly to actions that animate in

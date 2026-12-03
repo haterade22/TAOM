@@ -336,14 +336,14 @@ Every stage writes one line, so a replay proves each one (`bin/Win64_Shipping_Cl
 | `[SignatureStrikes] mission gate: eligible=True combatType=Combat arena=False multiplayer=False` | the mission qualifies; with `eligible=False` the line names why (`arena=True` in the training yard or a tournament, or `multiplayer=True`) |
 | `[SignatureStrikes] Witch-King of Angmar registered for 'nazgul' (id lord_1_15, race 15)` | identity resolved; the signature it carries, the id used (the hero's, or the character's in a Custom Battle) and the race id |
 | `[SignatureStrikes] first-tick scan: 2 signature agent(s) on the field` | the safety scan; the count is the roster size |
-| `[SignatureStrikes] hit by Sauron: Overhead StrikeAgent dmg=63 weapon=True canceled=False victim=Looter -> Slam` | one per signature-hero melee collision, with the direction the engine reported and the verdict (`-> no effect` with the reason readable off the fields: `Thrust`, `Parried`, `dmg=0`, `weapon=False`, or a cooldown) |
+| `[SignatureStrikes] hit by Sauron: Overhead StrikeAgent dmg=63 weapon=True canceled=False victim=Looter -> Slam` | one per signature-hero melee collision that gives an effect, with the direction the engine reported and the strike. A collision without an effect (a thrust, a parry, no damage, no weapon, a cooldown) writes nothing since #1694 |
 | `[SignatureStrikes] Scream ('nazgul') by Witch-King of Angmar: basis 48, ring=4 hit, 5 feared (morale -41.5), 1 skipped, sound=LOTR/Mordor/Nazgul/nazgul_scream` | the strike landed one tick later; `feared` counts the struck foe too; `sound=none` for a strike with no sound, `sound=yell (sound not registered)` when the name did not resolve, `sound=none (non-finite position)` when the attacker's eye position was NaN or infinite |
 | `[SignatureStrikes] module sound 'LOTR/Mordor/Nazgul/nazgul_scream' resolved to event id N` | once per mission per name: the id the engine gave the name, so a wrong sound and an inaudible right one can be told apart |
 | `[SignatureStrikes] module sound '...' is not registered (module_sounds.xml); the attacker yells instead` | once per mission per missing name |
 | `[SignatureStrikes] disabled for this mission after ...` | a caught exception; the feature stands down for the battle |
 
-No `hit by` line while the hero is swinging means the roster does not hold him (check the gate and
-registration lines); `hit by ... -> no effect` on every swing means the gates in the line itself.
+No `hit by` line while the hero is swinging has two causes. Check the registration line and the first-tick scan first:
+without them the roster does not hold him. With them, no swing passed the gates (a thrust, a parry, no damage, the cooldown).
 
 ## Smoke (owed)
 
@@ -360,8 +360,8 @@ registration lines); `hit by ... -> no effect` on every swing means the gates in
   Mordor commanders, `custom_battle_commanders.json:4`) against Gondor. The log registers him for
   `nazgul`. An overhead and a side swing each log a Scream: ring foes stagger, the struck foe is
   counted in `feared`, the shriek is audible; a second scream inside 15 s, whichever direction,
-  does nothing; a thrust does nothing. Note which directions a MOUNTED swing reports in the
-  `hit by` line. Then the campaign: PlayerSwitcher to the Witch-king, attack a Gondor party, the
+  does nothing; a thrust does nothing. Note which directions a MOUNTED swing that
+  strikes reports in the `hit by` line. Then the campaign: PlayerSwitcher to the Witch-king, attack a Gondor party, the
   struck foe is knocked back (in Custom Battle too since #788; compare the two) and DreadAura still pulses.
 - Deploy first and restart the game (the installed `module_sounds.xml` must name
   `nazgul_scream.ogg`). Listen to the scream and check it carries over a battle at its volume, and

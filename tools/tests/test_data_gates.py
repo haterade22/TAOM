@@ -335,6 +335,20 @@ class SelectionTests(unittest.TestCase):
         self.assertNotIn("siege-gate-link", _ids(dg.select(dg.GATES, [scene])))
         self.assertTrue(next(g for g in dg.GATES if g.id == "siege-contract").files)
 
+    def test_a_scene_selects_the_scene_prefab_gate_and_a_map_prefab_file_selects_it_for_every_scene(self):
+        scene = "E:/Game/Modules/TAOM_Map/SceneObj/taom_castle/scene.xscene"
+        self.assertIn("scene-prefabs", _ids(dg.select(dg.GATES, [scene])))
+        self.assertNotIn("map-prefabs", _ids(dg.select(dg.GATES, [scene])))
+        self.assertTrue(next(g for g in dg.GATES if g.id == "scene-prefabs").files)
+        for path in ("E:/Game/Modules/TAOM_Map/Prefabs/walls.xml", "E:/Game/Modules/TAOM_Map/Prefabs_Unused/walls.xml", "Main/_Module/Prefabs/horn.xml",
+                     "E:/Game/Modules/LOTRLOME_Armory/Prefabs/cam.xml", "tools/check_scene_prefabs.py"):
+            with self.subTest(path):
+                ids = _ids(dg.select(dg.GATES, [path]))
+                self.assertIn("map-prefabs", ids)
+                self.assertNotIn("scene-prefabs", ids)
+        self.assertFalse(next(g for g in dg.GATES if g.id == "map-prefabs").files)
+        self.assertNotIn("map-prefabs", _ids(dg.select(dg.GATES, ["Main/_Module/GUI/Prefabs/Screen.xml"])))
+
     def test_the_gate_link_list_is_judged_against_every_live_scene(self):
         listed = "Main/_Module/ModuleData/siege/siege_gate_link.json"
         ids = _ids(dg.select(dg.GATES, [listed]))
@@ -580,6 +594,42 @@ class SelectionTests(unittest.TestCase):
         g = next(g for g in dg.GATES if g.id == "xml-schemas")
         gone = "Main/_Module/ModuleData/troops/troops_deleted_long_ago.xml"
         self.assertEqual(dg.command_for(g, [gone], all_mode=False), list(g.cmd))
+
+    def test_the_fort_values_gate_reads_the_table_the_tiers_the_tools_and_the_map_inputs(self):
+        gate = next(g for g in dg.GATES if g.id == "fort-values")
+        self.assertEqual(gate.cmd, ("python", "tools/generate_fort_values.py", "--check"))
+        live_settlements = "E:/Steam/steamapps/common/Mount & Blade II Bannerlord/Modules/TAOM_Map/ModuleData/settlements.xml"
+        for path in ("Main/_Module/ModuleData/configs/fort_values.json",
+                     "Main/_Module/ModuleData/configs/fort_production.json",
+                     "Main/_Module/ModuleData/characters/clans.xml",
+                     "Main/_Module/ModuleData/spclans.xslt",
+                     "Main/_Module/ModuleData/spcultures.xslt",
+                     "Main/_Module/ModuleData/taom_spcultures.xml",
+                     "tools/generate_fort_values.py",
+                     "tools/sim/siege_ai/settlement_values.py",
+                     "tools/sim/siege_ai/fort_tiers.json",
+                     live_settlements):
+            self.assertIn("fort-values", _ids(dg.select(dg.GATES, [path])), path)
+        self.assertNotIn("fort-values", _ids(dg.select(dg.GATES, [TROOPS])))
+        self.assertEqual(dg.verdict(2, "NOT RUN: not on this machine:\n  x")[0], "NOT RUN")
+        self.assertEqual(dg.verdict(1, "280 forts, 2 differ from Main/_Module/ModuleData/configs/fort_values.json")[0], "FAIL")
+
+    def test_the_siege_clock_gate_reads_both_configs_the_clans_the_tools_and_the_map(self):
+        gate = next(g for g in dg.GATES if g.id == "siege-clock")
+        self.assertEqual(gate.cmd, ("python", "tools/sim/siege_ai/siege_clock.py", "--check"))
+        for path in ("Main/_Module/ModuleData/configs/siege_clock.json",
+                     "Main/_Module/ModuleData/settlement_food/settlement_food_config.json",
+                     "Main/_Module/ModuleData/configs/battle_balance_config.json",
+                     "Main/_Module/ModuleData/characters/clans.xml",
+                     "Main/_Module/ModuleData/spclans.xslt",
+                     "tools/sim/siege_ai/siege_clock.py",
+                     "tools/sim/siege_ai/settlement_values.py",
+                     "E:/x/Modules/TAOM_Map/ModuleData/settlements.xml"):
+            self.assertIn("siege-clock", _ids(dg.select(dg.GATES, [path])), path)
+        self.assertNotIn("siege-clock", _ids(dg.select(dg.GATES, [TROOPS])))
+
+    def test_the_settlement_pins_select_the_validator(self):
+        self.assertIn("moduledata", _ids(dg.select(dg.GATES, ["tools/settlement_assignments.json"])))
 
 
 class ManualStepTests(unittest.TestCase):

@@ -157,5 +157,26 @@
     "PerTraitPointHours": 5,
     "MinHours": 12,
     "MaxHours": 30
+  },
+  "Ladder": {
+    "Enabled": true,
+    "OverallScale": 0.25,
+    "ProductionExponent": 0.3,
+    "ExposureWeight": 2.0,
+    "ExposureRangeInTownGaps": 3.0,
+    "CrownMultiplier": 8.0,
+    "KeyMultiplier": 2.5,
+    "AttackTown": 4.5,
+    "AttackCastle": 1.5,
+    "RetakeTown": 2.5,
+    "RetakeCastle": 2.25,
+    "DefendTown": 3.5,
+    "DefendCastle": 2.5,
+    "VillageDefence": 0.5,
+    "CoveredReliefMultiplier": 0.04,
+    "AttackOdds": 1.5,
+    "RetakeOdds": 1.2,
+    "ReliefMinOdds": 0.5,
+    "DefenderOddsCap": 1.1
   }
 }

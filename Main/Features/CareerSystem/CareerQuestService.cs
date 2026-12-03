@@ -38,6 +38,8 @@ public class CareerQuestService : ICareerQuestService
         _logger = logger;
     }
 
+    public bool MayOfferQuests => !_dedicated.IsDedicatedServer;
+
     public CareerQuestDefinition GetQuestFor(string careerId, int tier)
     {
         EnsureLoaded();

@@ -98,25 +98,26 @@ A pair with no row resolves `AllianceTier.Neutral` (`DiplomacyService.cs:46`), s
 | `phase2` | object | no | a `PhaseConfig` with day 44 | Phase 2 block. The compiled default is deliberately later than Phase 1's | `WarOfTheRingConfig.cs:9-12` |
 | `testMode` | object | no | disabled, days 1 and 3 | Short trigger days for testing | `WarOfTheRingConfig.cs:13`, `:31-34` |
 
-<!-- engine-ref type="TAOM.Features.ArmyTargeting.ArmyTargetingConfig" file="Main/Features/ArmyTargeting/ArmyTargetingConfig.cs" lines="11-99" -->
+<!-- engine-ref type="TAOM.Features.ArmyTargeting.ArmyTargetingConfig" file="Main/Features/ArmyTargeting/ArmyTargetingConfig.cs" lines="12-103" -->
 
 | Attribute (`configs/army_targeting.json`) | Type | Required | Default when absent | What it does | Read at (file:line) |
 |---|---|---|---|---|---|
-| `Theaters` | string[] | no | empty | The closed set of legal theater names. A membership entry naming anything else is skipped with a warning | `ArmyTargetingConfig.cs:11` |
-| `KingdomTheaters` | map of string to string[] | no | empty | Kingdom StringId to its ordered fronts. The first entry is that kingdom's primary front; an empty list marks a deliberately passive kingdom | `ArmyTargetingConfig.cs:23` |
-| `FactionPriorityTargets` | map of string to string[] | no | empty | Ordered settlement targets. Earlier entries score higher, decaying across the list | `ArmyTargetingConfig.cs:31` |
-| `FactionAggressionMultipliers` | map of string to float | no | empty | Inflates `ourStrength` before vanilla's 2x defender gate | `ArmyTargetingConfig.cs:33` |
-| `BorderRescueRadiusInTownGaps` | float | no | `3.2` | Bounds `Patch22`'s rescue only | `ArmyTargetingConfig.cs:47` |
-| `PrimaryTheaterWeight` | float | no | `1.25` | Weight for the first listed theater | `ArmyTargetingConfig.cs:50` |
-| `SecondaryTheaterWeight` | float | no | `1.0` | Weight for later listed theaters | `ArmyTargetingConfig.cs:53` |
-| `ForeignTheaterWeight` | float | no | `0.35` | Weight for a theater the kingdom does not list. Must be above zero | `ArmyTargetingConfig.cs:60` |
-| `CapturedFortHold` | object | no | the compiled section: `Sides` `["Free"]`, `Factions` empty (shipped `["empire_s"]`, Mordor, #1283), cohesion 45 to hold and 40 to release, 1 day of food, base 22 hours, 12 to 30 | Hold the Walls (#871): which sides' and realms' armies stay in a fortress they took by siege, the floors that start and end a hold, and its length. Validated field by field, a `Sides` list replaces the default; see [hold-the-walls.md](../features/hold-the-walls.md) | `ArmyTargetingConfig.cs:99` |
-| `RulerCallCostFactor` | float | no | `0.5` | The King's Muster (#874): the fraction of the influence cost an AI kingdom ruler pays for each called party. Finite, 0.25 to 1 inclusive (1 is no discount) | `ArmyTargetingConfig.cs:72` |
-| `BesiegedFortDefenderMultiplier` | float | no | `3.0` | Lowest Defender score multiplier for a castle or town under hostile siege; a higher MCM Home Defence Priority wins. 1 to 10 | `ArmyTargetingConfig.cs:78` |
-| `ReliefThreatRadiusInTownGaps` | float | no | `2.0` | An enemy army within this distance of a siege target lowers the target's score. 0.1 to 10 | `ArmyTargetingConfig.cs:84` |
-| `ReliefThreatStrengthRatio` | float | no | `0.85` | That army counts when it is stronger than this part of ours. 0.1 to 5 | `ArmyTargetingConfig.cs:87` |
-| `ReliefThreatNearMultiplier` | float | no | `0.35` | The score factor with the army beside the target. 0.05 to 1, at most the edge value | `ArmyTargetingConfig.cs:90` |
-| `ReliefThreatEdgeMultiplier` | float | no | `0.85` | The score factor with the army at the radius. 0.05 to 1 | `ArmyTargetingConfig.cs:93` |
+| `Theaters` | string[] | no | empty | The closed set of legal theater names. A membership entry naming anything else is skipped with a warning | `ArmyTargetingConfig.cs:12` |
+| `KingdomTheaters` | map of string to string[] | no | empty | Kingdom StringId to its ordered fronts. The first entry is that kingdom's primary front; an empty list marks a deliberately passive kingdom | `ArmyTargetingConfig.cs:24` |
+| `FactionPriorityTargets` | map of string to string[] | no | empty | Ordered settlement targets. Earlier entries score higher, decaying across the list | `ArmyTargetingConfig.cs:32` |
+| `FactionAggressionMultipliers` | map of string to float | no | empty | Inflates `ourStrength` before vanilla's 2x defender gate | `ArmyTargetingConfig.cs:34` |
+| `BorderRescueRadiusInTownGaps` | float | no | `3.2` | Bounds `Patch22`'s rescue only | `ArmyTargetingConfig.cs:49` |
+| `PrimaryTheaterWeight` | float | no | `1.25` | Weight for the first listed theater | `ArmyTargetingConfig.cs:52` |
+| `SecondaryTheaterWeight` | float | no | `1.0` | Weight for later listed theaters | `ArmyTargetingConfig.cs:55` |
+| `ForeignTheaterWeight` | float | no | `0.35` | Weight for a theater the kingdom does not list. Must be above zero | `ArmyTargetingConfig.cs:62` |
+| `CapturedFortHold` | object | no | the compiled section: `Sides` `["Free"]`, `Factions` empty (shipped `["empire_s"]`, Mordor, #1283), cohesion 45 to hold and 40 to release, 1 day of food, base 22 hours, 12 to 30 | Hold the Walls (#871): which sides' and realms' armies stay in a fortress they took by siege, the floors that start and end a hold, and its length. Validated field by field, a `Sides` list replaces the default; see [hold-the-walls.md](../features/hold-the-walls.md) | `ArmyTargetingConfig.cs:101` |
+| `RulerCallCostFactor` | float | no | `0.5` | The King's Muster (#874): the fraction of the influence cost an AI kingdom ruler pays for each called party. Finite, 0.25 to 1 inclusive (1 is no discount) | `ArmyTargetingConfig.cs:74` |
+| `BesiegedFortDefenderMultiplier` | float | no | `3.0` | Only while `Ladder.Enabled` is false: lowest Defender score multiplier for a castle or town under hostile siege; a higher MCM Home Defence Priority wins. 1 to 10 | `ArmyTargetingConfig.cs:80` |
+| `ReliefThreatRadiusInTownGaps` | float | no | `2.0` | An enemy army within this distance of a siege target lowers the target's score. 0.1 to 10 | `ArmyTargetingConfig.cs:86` |
+| `ReliefThreatStrengthRatio` | float | no | `0.85` | That army counts when it is stronger than this part of ours. 0.1 to 5 | `ArmyTargetingConfig.cs:89` |
+| `ReliefThreatNearMultiplier` | float | no | `0.35` | The score factor with the army beside the target. 0.05 to 1, at most the edge value | `ArmyTargetingConfig.cs:92` |
+| `ReliefThreatEdgeMultiplier` | float | no | `0.85` | The score factor with the army at the radius. 0.05 to 1 | `ArmyTargetingConfig.cs:95` |
+| `Ladder` | object | no | the compiled section, which is off; shipped on | How much an AI army wants each siege and relief: weights for the kind of move, the fort's rank, its goods and its danger. Each field is validated alone and reverts to its default; a `KeyMultiplier` above `CrownMultiplier` reverts both. Fields and steps to change one: [target-ladder](../features/target-ladder.md) | `ArmyTargetingConfig.cs:103` |
 
 Ordering is enforced on load: foreign at or below secondary, secondary at or below primary
 ([army-targeting.md:134](../features/army-targeting.md)). A kingdom absent from `KingdomTheaters`

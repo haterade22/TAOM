@@ -1,5 +1,6 @@
 using System;
 using TAOM.Core.Validation;
+using TAOM.Features.CoopInterop;
 using TAOM.Features.Messengers.Domain;
 
 namespace TAOM.Features.Messengers;
@@ -10,17 +11,20 @@ public class MessengerService : IMessengerService
     private readonly IMessengerConfigProvider _config;
     private readonly IMessengerStateStore _store;
     private readonly IMessengerRandomSource _random;
+    private readonly IDedicatedServerProvider _dedicated;
 
     public MessengerService(
         IMessengerSettingsProvider settings,
         IMessengerConfigProvider config,
         IMessengerStateStore store,
-        IMessengerRandomSource random)
+        IMessengerRandomSource random,
+        IDedicatedServerProvider dedicated)
     {
         _settings = settings;
         _config = config;
         _store = store;
         _random = random;
+        _dedicated = dedicated;
     }
 
     public MessengerValidationResult CanSendMessenger(HeroSnapshot? target, int playerGold, int quotedCost, bool inPerson)
@@ -92,7 +96,7 @@ public class MessengerService : IMessengerService
             || target.HeroState == MessengerHeroState.Traveling)
             return MessengerArrivalVerdict.WaitForTarget;
 
-        if (!playerAvailable || target.IsChild || targetPartyInMapEvent)
+        if (!playerAvailable || _dedicated.IsDedicatedServer || target.IsChild || targetPartyInMapEvent)
             return MessengerArrivalVerdict.Wait;
 
         return MessengerArrivalVerdict.Ready;

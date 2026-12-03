@@ -135,7 +135,8 @@ its own skeleton". The cave troll's Monster `hit_points` (200 since 2026-09-25) 
   overswing, slash left and slash right in both stances, each on its troll clip, with no crash and no error line.
   The trace names the bound clip, not the keyframes played (all 12 clips are at Loading Type 2;
   [troll-race.md](../features/troll-race.md) "The swing CTD"). OWED: the full `act_release_*` and `act_blocked_*`
-  codes in a logged battle, and a look at a quick overswing to confirm it animates. The eight thrust codes are out
+  codes in a battle with no crash (the trace is deleted since #1694; the steps are in troll-race.md "The swing CTD"), and
+  a look at a quick overswing to confirm it animates. The eight thrust codes are out
   of reach while the troll carries the hammer, which has no thrust.
 - Tattoo materials in the skins are still the human ones.
 

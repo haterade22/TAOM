@@ -67,6 +67,7 @@ public sealed class EnlistmentWaitMenuPresenter : IEnlistmentWaitMenuPresenter
     private readonly IEnlistmentService _service;
     private readonly IInquiryAdapter _inquiry;
     private readonly ICoopSessionProvider _coopSession;
+    private readonly IDedicatedServerProvider _dedicated;
     private readonly IServiceStatusService _status;
     private readonly IEnlistmentPlayerActionService _actions;
     private readonly IGameMenuAdapter _gameMenu;
@@ -94,6 +95,7 @@ public sealed class EnlistmentWaitMenuPresenter : IEnlistmentWaitMenuPresenter
         IEnlistmentService service,
         IInquiryAdapter inquiry,
         ICoopSessionProvider coopSession,
+        IDedicatedServerProvider dedicated,
         IEnlistmentPlayerActionService actions,
         IGameMenuAdapter gameMenu,
         IServiceStatusService status,
@@ -107,6 +109,7 @@ public sealed class EnlistmentWaitMenuPresenter : IEnlistmentWaitMenuPresenter
         _service = service;
         _inquiry = inquiry;
         _coopSession = coopSession;
+        _dedicated = dedicated;
         _actions = actions;
         _gameMenu = gameMenu;
         _status = status;
@@ -145,7 +148,7 @@ public sealed class EnlistmentWaitMenuPresenter : IEnlistmentWaitMenuPresenter
     /// </summary>
     public void OfferTownLeave(string settlementId, double nowHours)
     {
-        if (!_coopSession.IsAuthority)
+        if (!_coopSession.IsAuthority || _dedicated.IsDedicatedServer)
             return;
 
         // Once per stop. In-memory ON PURPOSE: a save/reload mid-stop re-asking is harmless and

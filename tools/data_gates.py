@@ -76,6 +76,26 @@ MODULEDATA_GLOBS = ("*/_module/moduledata/*.xml", "*/_module/moduledata/*.xslt",
 ARMORY_GLOBS = ("*/lotrlome_armory/moduledata/*","*/lotrlome_items/*.xml", "*/crafting_pieces*.xml",
                 "*/weapon_descriptions*.xml")
 MAP_GLOBS = ("*/taom_map/moduledata/*",)
+FORT_VALUE_GLOBS = MAP_GLOBS + (
+    "*/configs/fort_values.json",
+    "*/configs/fort_production.json",
+    "*/characters/clans.xml",
+    "*/spclans.xslt",
+    "*/spcultures.xslt",
+    "*/taom_spcultures.xml",
+    "*tools/generate_fort_values.py",
+    "*tools/sim/siege_ai/settlement_values.py",
+    "*tools/sim/siege_ai/fort_tiers.json",
+)
+SIEGE_CLOCK_GLOBS = MAP_GLOBS + (
+    "*/configs/siege_clock.json",
+    "*/configs/battle_balance_config.json",
+    "*/settlement_food/settlement_food_config.json",
+    "*/characters/clans.xml",
+    "*/spclans.xslt",
+    "*tools/sim/siege_ai/siege_clock.py",
+    "*tools/sim/siege_ai/settlement_values.py",
+)
 # Everything the placeholder generator prices from: its own spec and output, the melee tools and ladder
 # spec, the donors (live Armory) and the troops that carry the weapons.
 PLACEHOLDER_GLOBS = ("*/placeholder_weapons/*", "*tools/placeholder_weapons.json", "*tools/melee_ladders.json",
@@ -175,7 +195,8 @@ GATES = (
          + ("*tools/generate_enlistment_rosters.py", "*tools/melee_catalogue.py", "*tools/analyze_melee_ladder.py",
             "*tools/ranged_ladder.py", "*tools/audit_polearm_shield_parity.py",
             # ARMOUR_COLOUR_CLASH reads the colour table and its scanner's clash rule (2026-11-18).
-            "*tools/data/armour_colour_families.json", "*tools/scan_armour_colours.py"),
+            "*tools/data/armour_colour_families.json", "*tools/scan_armour_colours.py",
+            "*tools/settlement_assignments.json"),
          ("python", "tools/validate_moduledata.py"),
          (".claude/rules/moduledata-validation.md", ".claude/rules/troops.md", ".claude/rules/xml-data.md", CODES_DOC),
          note="read the warnings as well as the errors; settlement pins live in tools/settlement_assignments.json"),
@@ -434,6 +455,14 @@ GATES = (
     Gate("map-entrances", "TAOM_Map settlements", MAP_GLOBS + ("*tools/check_settlement_entrances.py",),
          ("python", "tools/check_settlement_entrances.py", "--check"), ("docs/modding/settlements.md",),
          note="#1434: exit 1 while a 2.0.34 unreachable entrance remains, also after a reinstall of an older package"),
+    Gate("fort-values", "fort values table, its tier list, its generator and its live map inputs", FORT_VALUE_GLOBS,
+         ("python", "tools/generate_fort_values.py", "--check"), ("docs/features/target-ladder.md",),
+         note="exit 1 when a fort home or tier differs, or production by more than 0.05 (re-run with --apply); "
+              "exit 2 is NOT RUN (needs TAOM_Map, the engine dump, the checkout's clan and culture files and lxml) or a data gap"),
+    Gate("siege-clock", "siege length numbers, the food numbers and their live map inputs", SIEGE_CLOCK_GLOBS,
+         ("python", "tools/sim/siege_ai/siege_clock.py", "--check"), ("docs/features/siege-clock.md",),
+         note="exit 1 when a realm's castle siege outlasts its town siege or the median town siege leaves 35 to 50 days; "
+              "exit 2 is NOT RUN (needs TAOM_Map, the installed game, the engine dump and lxml)"),
     Gate("banner-sheets", "banner icons, banner keys, sheets and sprites",
          ("*/bannericons/*", "*/ui_taom_bannericons/*", "*banner*"),
          ("python", "tools/pack_banner_sheets.py", "--audit"), ("docs/reference/banner-icon-generation.md",)),
@@ -486,6 +515,13 @@ GATES = (
     Gate("siege-gate-link", "the gate-link scene list", ("*/siege/siege_gate_link.json", "*tools/check_siege_scene_contract.py"),
          ("python", "tools/check_siege_scene_contract.py"), ("docs/features/siege-gate-link.md",),
          note="reads every live TAOM_Map scene against the list"),
+    Gate("scene-prefabs", "TAOM_Map scene files", ("*/sceneobj/*/scene.xscene",),
+         ("python", "tools/check_scene_prefabs.py"), ("tools/check_scene_prefabs.py",), files=True,
+         note="judges the scene files you named, or every live TAOM_Map scene under --all; not whether a prefab's meshes exist"),
+    Gate("map-prefabs", "TAOM_Map prefab files", ("*/taom_map/prefabs/*.xml", "*/taom_map/prefabs_unused/*.xml", "*/lotrlome_armory/prefabs/*.xml",
+                                                    "*main/_module/prefabs/*.xml", "*tools/check_scene_prefabs.py"),
+         ("python", "tools/check_scene_prefabs.py"), ("tools/check_scene_prefabs.py",),
+         note="reads every live TAOM_Map scene; run check_prefab_budget.py and check_prefab_meshes.py too"),
     Gate("terrain-layers", "TAOM and TAOM_Map scene files", ("*/sceneobj/*/scene.xscene", "*tools/check_terrain_layers.py"),
          ("python", "tools/check_terrain_layers.py"), ("docs/reference/terrain-layer-gate.md",), files=True,
          note="a node that uses only flora layers (or none) in a season breaks the terrain shader compile; "

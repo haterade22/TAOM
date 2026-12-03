@@ -116,4 +116,20 @@ public class XmlMergeLinesTests
             "xslt_compiles=9 xslt_cache_hits=0 fast_path=on",
             XmlMergeLines.Summary("Campaign", 32, 28, 4, 329, 6100, 1774, "NPCCharacters", 9, 0, "on"));
     }
+
+    [TestMethod]
+    public void WarmupFailed_WithMessage_MatchesThePinnedFormat()
+    {
+        Assert.AreEqual(
+            "[XmlMerge] xslt warmup failed for lords.xslt: FileNotFoundException: missing",
+            XmlMergeLines.WarmupFailed("lords.xslt", "FileNotFoundException", "missing"));
+    }
+
+    [TestMethod]
+    public void WarmupCancelled_WithFileName_MatchesThePinnedFormat()
+    {
+        Assert.AreEqual(
+            "[XmlMerge] xslt warmup cancelled for lords.xslt",
+            XmlMergeLines.WarmupCancelled("lords.xslt"));
+    }
 }

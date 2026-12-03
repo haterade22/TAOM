@@ -54,7 +54,7 @@ public class CareerQuestCampaignBehavior : CampaignBehaviorBase
         var hero = Hero.MainHero;
         if (hero == null) return;
         CancelFormerPlayerHeroQuests(hero, atSessionLaunch);
-        if (_offerPending) return;
+        if (_offerPending || !_questService.MayOfferQuests) return;
 
         var careerId = _dataService.GetCareerStringId(hero.StringId);
         if (string.IsNullOrEmpty(careerId)) return;

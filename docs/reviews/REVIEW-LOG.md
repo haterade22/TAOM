@@ -6094,3 +6094,30 @@ Report `docs/reviews/deep-review-047-fold-safe-twins-2026-11-13.md`; RCA `docs/r
 - **HIGH, confirmed and fixed:** slice 2, a Python test that read the edited role table was red; the trial step, its documented control was none.
 - **RCA:** [slice 1](rca-role-effects-2026-12-02.md), [slice 2](rca-role-effects-morale-2026-12-02.md), [the control](rca-role-effects-control-2026-12-02.md).
 - **In-game:** ten battles of 1,851 soldiers, green (`docs/features/role-effects.md`, "Performance"). Owed: #1690, label `triage-needs-ingame` (`tools/ingame_checks/1690.toml`).
+
+## Review (number assigned at merge): target ladder (#1688 part 2), tier-1 deep review in two waves, Gemini in two blind runs, one cross-examination (2026-12-02)
+
+- **Scope:** the uncommitted `feat/target-ladder` tree on base `a694be4c8` in `E:/repos/taom-target-ladder`: `Main/Features/ArmyTargeting/Ladder/`, `SiegeSituation`, `MapReachAdapter`, `fort_values.json`, the `Ladder` object of `army_targeting.json`, `tools/generate_fort_values.py`, `tools/sim/siege_ai/` and their tests.
+- **Lenses:** 5, 2, 7 and Tooling, then 1, 3, 4 and 6 after a confirmed HIGH: the gate on `fort_values.json` triggered on files of the checkout and read them from the installed module. One source for them now, with tests that change them.
+- **Gemini:** `gemini-prereview-target-ladder-2026-12-02-1.md` and `-2.md` (10 findings each, mostly the same), then a refute pass by a `deep-reviewer`. The second provider's look at the HIGH is the blind one: both runs found it and rated it MEDIUM.
+- **Second wave:** simpler code with equal behaviour, then one convergence pass.
+- **RCA:** [rca-target-ladder-2026-12-02.md](rca-target-ladder-2026-12-02.md), with the findings table.
+- **In-game owed:** #1688 (`tools/ingame_checks/1688.toml`).
+
+## Review (number assigned at merge): siege lines of the war ledger, siege clock simulator, village type pins (#1688 parts 4 and 5), tier-1 deep review in two waves, Gemini in two blind runs, one cross-examination (2026-12-02)
+
+- **Scope:** the `feat/siege-parts` tree in `E:/repos/taom-siege-parts`: `Main/Features/WarChronicle/Ledger/Siege*`, `WarChronicleSiegeBehavior`, `FiefSiegeCaptureRules`, `tools/analyze_war_ledger.py`, `tools/sim/siege_ai/siege_clock.py`, `tools/settlement_assignments.json` with its writer and its gate, and the live `TAOM_Map` `settlements.xml` (three village types).
+- **Lenses:** 5, 2, 7 and Tooling, then 1, 3, 4 and 6 after two confirmed HIGH findings: the ledger took the winner and the capture of a siege battle from a type that the engine rewrites while the battle runs. One rule, on the battle's component, now serves the ledger and the fief record. The second wave found the missing co-op row (HIGH, a red gate) and a length figure that could not be compared with its target.
+- **Gemini:** `gemini-prereview-siege-parts-2026-12-02-1.md` and `-2.md`, then `gemini-crossexam-siege-ledger-2026-12-02.md` (4 of 4 confirmed, rated MEDIUM). One finding refuted (`kind=na` on a battle line).
+- **RCA:** [rca-siege-ledger-2026-12-02.md](rca-siege-ledger-2026-12-02.md), with the findings table. Follow-up: #1701.
+- **In-game owed:** #1688 (`tools/ingame_checks/1688.toml`).
+
+
+## Review (number assigned at merge): map scenes with missing prefabs (#1699), tier-1 deep review (lenses 5, 7 and Tooling in one agent), Gemini in two blind runs (2026-12-02)
+
+- **Scope:** the `fix/missing-map-prefabs` tree on base `506346617`: `tools/check_scene_prefabs.py`, two rows in `tools/data_gates.py`, the verdict `MESH?` in `tools/audit_siege_tower_ramps.py`, the docs, and the restore of 16 prefab definitions into the live `TAOM_Map` (3 more, rebuilt from opened copies, came after the review and are covered by a control and the mesh check).
+- **Lens:** 12 findings (1 HIGH, rated MEDIUM here because it needs a typing error first; 4 MEDIUM, 7 LOW), all fixed or recorded. It found that the October RCA had asked for this gate.
+- **Gemini:** `gemini-review-scene-prefabs-2026-12-02-1.md` and `-2.md`, 10 and 9 findings, MEDIUM and LOW. Fixed, except two: a prefab named inside a prefab file (none exists in `TAOM_Map`; the docstring says it is not judged) and the wide GUI gate pattern (an existing gate).
+- **Not run:** lens 2, because no C# or native call changes.
+- **RCA:** [rca-missing-map-prefabs-2026-12-02.md](rca-missing-map-prefabs-2026-12-02.md).
+||||||| 506346617

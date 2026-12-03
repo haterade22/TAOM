@@ -1,4 +1,5 @@
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using NSubstitute;
 using TaleWorlds.CampaignSystem;
 using TAOM.Features;
 using TAOM.Features.AiPartySize;
@@ -649,5 +650,38 @@ public class AiPartySizeShippedDefaultsTests
             ref limit, AiPartySizeService.DefaultLordFactor, AiPartySizeService.DefaultLordFlatBonus);
 
         Assert.AreEqual(110.25f, limit.ResultNumber, Tolerance);
+    }
+
+    [TestMethod]
+    public void ApplyGarrisonScaling_AsksMcmUntilSettingsAvailable_ThenCachesAndReadsThrough()
+    {
+        var scaling = Substitute.For<IAiPartyScalingSettingsProvider>();
+        scaling.Enabled.Returns(true);
+        using var mcm = new TAOM.Tests.Infrastructure.CountingMcm();
+        var sut = new AiPartySizeService(scaling);
+
+        var limit = new ExplainedNumber(100f);
+        sut.ApplyGarrisonScaling(ref limit);
+        int whileDown = mcm.Lookups;
+        Assert.IsTrue(whileDown >= 1, "a read while MCM is down resolves through MCM");
+        sut.ApplyGarrisonScaling(ref limit);
+        Assert.IsTrue(mcm.Lookups > whileDown, "a null settings result must not be kept");
+
+        var settings = new TaomSettings { AiGarrisonScale = 2f };
+        mcm.Register(settings);
+        var scaled = new ExplainedNumber(100f);
+        sut.ApplyGarrisonScaling(ref scaled);
+        Assert.AreEqual(200f, scaled.ResultNumber, Tolerance);
+        int resolved = mcm.Lookups;
+
+        for (int i = 0; i < 5; i++)
+            sut.ApplyGarrisonScaling(ref limit);
+        Assert.AreEqual(resolved, mcm.Lookups, "once resolved, settings must be kept");
+
+        settings.AiGarrisonScale = 3f;
+        var updated = new ExplainedNumber(100f);
+        sut.ApplyGarrisonScaling(ref updated);
+        Assert.AreEqual(300f, updated.ResultNumber, Tolerance);
+        Assert.AreEqual(resolved, mcm.Lookups);
     }
 }

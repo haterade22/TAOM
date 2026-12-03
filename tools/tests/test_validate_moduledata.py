@@ -1637,6 +1637,18 @@ class SettlementEconomyRegistryTests(unittest.TestCase):
         self.assertEqual(recs["castle_K4"]["owner"], "clan_battania_8")
         self.assertIsNone(recs["castle_village_K4_1"]["owner"])
 
+    def test_village_record_carries_its_village_type_and_a_fortification_has_none(self):
+        # SETTLEMENT_ASSIGNMENT_DRIFT reads it; without it every pinned village type reads as reverted.
+        self._write_settlements("TAOM_Map",
+            '  <Settlement id="castle_DO4" culture="Culture.dorwinion">'
+            '<Components><Town is_castle="true" prosperity="420"/></Components></Settlement>\n'
+            '  <Settlement id="castle_village_DO4_3" culture="Culture.dorwinion">'
+            '<Components><Village village_type="VillageType.vineyard" hearth="350" '
+            'bound="Settlement.castle_DO4"/></Components></Settlement>\n')
+        recs = {r["id"]: r for r in ts.build_settlement_economy(self.modules)}
+        self.assertEqual(recs["castle_village_DO4_3"]["village_type"], "vineyard")
+        self.assertIsNone(recs["castle_DO4"]["village_type"])
+
     def test_decimal_prosperity_is_kept(self):
         # Town.Deserialize uses float.Parse, so 4799.5 is legal data. A `(\\d+)` regex missed it
         # entirely and the fief evaded the floor check (Codex, 2026-08-14).
@@ -1856,9 +1868,9 @@ class SettlementAssignmentDriftTests(unittest.TestCase):
         self.spec.write_text(json.dumps({"settlements": settlements}), encoding="utf-8")
 
     @staticmethod
-    def _rec(sid, kind, culture, owner=None, bound=None):
+    def _rec(sid, kind, culture, owner=None, bound=None, village_type=None):
         return {"id": sid, "culture": culture, "kind": kind, "value": 500, "bound": bound,
-                "owner": owner}
+                "owner": owner, "village_type": village_type}
 
     def _world(self, owner="clan_battania_8", culture="battania", village_culture="battania"):
         return [self._rec("castle_K4", "castle", culture, owner=owner),
@@ -1919,6 +1931,83 @@ class SettlementAssignmentDriftTests(unittest.TestCase):
     def test_empty_registry_is_silent(self):
         # No install: the CLI already exits 2, so this pass must not fail every install-less run.
         self.assertEqual(self._issues([]), [])
+
+    def _write_village_spec(self, villages):
+        self.spec.write_text(json.dumps({
+            "settlements": {"castle_K4": {"owner": "clan_battania_8", "culture": "battania",
+                                          "reason": "Khand castle"}},
+            "villages": villages}), encoding="utf-8")
+
+    @staticmethod
+    def _village_world(village_type="vineyard"):
+        # The world also holds a second village of each other type, which is what makes a type known.
+        rec = SettlementAssignmentDriftTests._rec
+        return [rec("castle_K4", "castle", "battania", owner="clan_battania_8"),
+                rec("village_A", "village", "battania", bound="castle_K4", village_type=village_type),
+                rec("village_B", "village", "battania", bound="castle_K4", village_type="vineyard"),
+                rec("village_C", "village", "battania", bound="castle_K4", village_type="trapper")]
+
+    def test_village_type_matching_is_clean(self):
+        self._write_village_spec({"village_A": {"village_type": "vineyard", "reason": "wine"}})
+        self.assertEqual(self._issues(self._village_world()), [])
+
+    def test_reverted_village_type_is_an_error(self):
+        self._write_village_spec({"village_A": {"village_type": "vineyard", "reason": "wine"}})
+        found = self._issues(self._village_world(village_type="trapper"))
+        self.assertEqual([i.entry_id for i in found], ["village_A"])
+        self.assertEqual(found[0].severity, ts.Severity.ERROR)
+        self.assertIn("trapper", found[0].message)
+        self.assertIn("vineyard", found[0].message)
+
+    def test_a_spec_that_pins_only_villages_still_gates_them(self):
+        self.spec.write_text(json.dumps({"villages": {"village_A": {"village_type": "vineyard", "reason": "wine"}}}),
+                             encoding="utf-8")
+        self.assertEqual(self._issues(self._village_world()), [])
+        self.assertEqual([i.entry_id for i in self._issues(self._village_world(village_type="trapper"))], ["village_A"])
+
+    def test_a_typo_that_the_pinned_village_itself_carries_is_an_error(self):
+        self._write_village_spec({"village_A": {"village_type": "vinyard", "reason": "typo"}})
+        self.assertEqual([i.entry_id for i in self._issues(self._village_world(village_type="vinyard"))], ["village_A"])
+
+    def test_pinned_village_id_missing_from_the_world_is_an_error(self):
+        self._write_village_spec({"village_nowhere": {"village_type": "vineyard", "reason": "typo"}})
+        found = self._issues(self._village_world())
+        self.assertEqual([i.entry_id for i in found], ["village_nowhere"])
+
+    def test_pinned_village_that_is_a_castle_is_an_error(self):
+        self._write_village_spec({"castle_K4": {"village_type": "vineyard", "reason": "wrong kind"}})
+        found = self._issues(self._village_world())
+        self.assertEqual([i.entry_id for i in found], ["castle_K4"])
+
+    def test_village_entry_without_type_or_reason_is_an_error(self):
+        self._write_village_spec({"village_A": {"village_type": "vineyard"},
+                                  "village_B": {"reason": "no type"}})
+        found = self._issues(self._village_world())
+        self.assertEqual([i.entry_id for i in found], ["village_A", "village_B"])
+        self.assertIn("reason", found[0].message)
+        self.assertIn("village_type", found[1].message)
+
+    def test_village_type_the_world_does_not_know_is_an_error(self):
+        self._write_village_spec({"village_A": {"village_type": "vinyard", "reason": "typo"}})
+        found = self._issues(self._village_world(village_type="trapper"))
+        self.assertEqual([i.entry_id for i in found], ["village_A"])
+        self.assertIn("vinyard", found[0].message)
+
+    def test_village_pins_with_an_empty_registry_are_silent(self):
+        self._write_village_spec({"village_A": {"village_type": "vineyard", "reason": "wine"}})
+        self.assertEqual(self._issues([]), [])
+
+    def test_shipped_spec_pins_three_villages_with_a_type_and_reason(self):
+        spec = json.loads((Path(ts.__file__).resolve().parent
+                           / "settlement_assignments.json").read_text(encoding="utf-8-sig"))
+        villages = spec["villages"]
+        self.assertEqual(sorted(villages), ["castle_village_DO4_3", "castle_village_EW14_1",
+                                            "village_DO2_2"])
+        self.assertEqual(villages["castle_village_EW14_1"]["village_type"], "wheat_farm")
+        self.assertEqual(villages["castle_village_DO4_3"]["village_type"], "vineyard")
+        self.assertEqual(villages["village_DO2_2"]["village_type"], "vineyard")
+        for sid, entry in villages.items():
+            self.assertTrue(str(entry.get("reason") or "").strip(), sid)
 
     def test_shipped_spec_pins_each_entry_with_a_reason(self):
         spec = json.loads((Path(ts.__file__).resolve().parent
