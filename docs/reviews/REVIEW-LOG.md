@@ -6218,3 +6218,10 @@ Report `docs/reviews/deep-review-047-fold-safe-twins-2026-11-13.md`; RCA `docs/r
 - **Gemini and Codex:** no HIGH. Fixed: the daily entry point had no test, the check had no machine-readable line, the pass limit contradicted the numbers for the debug build, and five texts still said "weekly".
 - **Not taken:** four more copies of the same text hash in features that this change does not touch, and a guard for a ledger that a newer version wrote.
 - **In-game owed:** `tools/ingame_checks/1715.toml`.
+
+## Review (number assigned at merge): picture sheets on demand (#1712), tier-1 deep review, Gemini in two runs, Codex blind (2026-12-03)
+
+- **Scope:** `SpriteSheetHolds`, its adapter, `Patch189_*`, the career sigil of the battle HUD, the two sprite configuration files, tests and documents.
+- **Lenses:** 5 and 2 in one agent on the first version, and again on the repaired one with a second agent that tried to disprove its finding. No HIGH. MEDIUM: a co-op disconnect on the banner stage kept the old campaign in memory, so a game's end drops every holder now.
+- **Gemini and Codex:** no HIGH. One warning for each category, a check line that says what is loaded, tests on the real path of the loading window. One point was wrong: the engine shows its picture when the patch is missing, as the registry says.
+- **In-game owed:** `tools/ingame_checks/1712.toml`.

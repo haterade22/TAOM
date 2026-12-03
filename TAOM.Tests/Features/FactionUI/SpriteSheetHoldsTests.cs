@@ -227,6 +227,32 @@ public class SpriteSheetHoldsTests
     }
 
     [TestMethod]
+    public void OnGameEnd_WithALiveHolder_WritesALineOfItsOwn_NotTheOneOfAScreenThatLetGo()
+    {
+        _sut.HoldAll(_editor, Icons);
+
+        _sut.OnGameEnd();
+
+        _outcomes.Received(1).Pass(SpriteSheetHolds.BannerIconsCheckId, "1+2->none by=game-end", "from=1+2 to=none by=game-end");
+        _outcomes.DidNotReceive().Pass(SpriteSheetHolds.BannerIconsCheckId, "1+2->none", Arg.Any<string>());
+    }
+
+    [TestMethod]
+    public void OnGameEnd_WhenTheEngineThrows_NeverThrowsOn_AndTheNextEditorLoadsAgain()
+    {
+        _sut.HoldAll(_editor, Icons);
+        _sheets.Fails = true;
+
+        _sut.OnGameEnd();
+
+        _logger.Received(1).LogWarning(Arg.Is<string>(m => m.Contains(Icons)));
+        _outcomes.Received(1).Fail(SpriteSheetHolds.BannerIconsCheckId, "error:InvalidOperationException", "reason=InvalidOperationException");
+        _sheets.Fails = false;
+        _sut.HoldAll(_editor, Icons);
+        AssertInMemory(Icons, 1, 2);
+    }
+
+    [TestMethod]
     public void OnGameEnd_WhenNothingIsHeld_DoesNothing()
     {
         _sut.OnGameEnd();

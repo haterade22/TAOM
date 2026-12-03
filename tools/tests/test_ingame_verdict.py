@@ -3300,6 +3300,14 @@ class SpriteSheets1712Tests(unittest.TestCase):
         self.assertEqual(verdict_of(out, "taom.sprite-sheets.hud-sigil"), "FAIL", out)
         self.assertEqual(verdict_of(out, "taom.sprite-sheets.loading-picture"), "PASS", out)
 
+    def test_sheets_that_only_the_end_of_the_game_released_do_not_pass(self):
+        code, out, _ = self.judge(
+            f"[Check] id={self.BANNER_ICONS} result=pass from=none to=1+2",
+            f"[Check] id={self.BANNER_ICONS} result=pass from=1+2 to=none by=game-end",
+        )
+        self.assertNotEqual(code, 0, out)
+        self.assertNotEqual(verdict_of(out, "taom.sprite-sheets.banner-editor"), "PASS", out)
+
     def test_a_patch_group_that_did_not_apply_fails_its_own_checks(self):
         for group, failed, other in (("Patch189_BannerIcons", "hud-sigil", "loading-picture"), ("Patch189_LoadingPictures", "loading-picture", "hud-sigil")):
             with self.subTest(group=group):

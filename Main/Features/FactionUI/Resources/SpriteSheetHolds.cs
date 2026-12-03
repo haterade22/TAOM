@@ -55,7 +55,8 @@ public sealed class SpriteSheetHolds
 
     public void Release(object holder, string category) => Hold(holder, category, () => None);
 
-    /// <summary>Drops every banner-icon holder and keeps no banner-icon sheet when a game ends without screen finalizers.</summary>
+    /// <summary>Drops every banner-icon holder and keeps no banner-icon sheet when a game ends without screen finalizers. Its check line
+    /// says <c>by=game-end</c>, so that it never counts as a screen that let go.</summary>
     public void OnGameEnd()
     {
         try
@@ -64,7 +65,7 @@ public sealed class SpriteSheetHolds
             _holders.Remove(BannerIcons);
             var hadKept = _kept.TryGetValue(BannerIcons, out var kept) && kept.Length > 0;
             if (hadHolders || hadKept)
-                Keep(BannerIcons, None);
+                Keep(BannerIcons, None, " by=game-end");
         }
         catch (Exception ex)
         {
@@ -91,7 +92,7 @@ public sealed class SpriteSheetHolds
         }
     }
 
-    private void Keep(string category, int[] requested)
+    private void Keep(string category, int[] requested, string reason = "")
     {
         var clock = Stopwatch.StartNew();
         var loaded = Normalize(_adapter.KeepOnly(category, requested));
@@ -114,7 +115,7 @@ public sealed class SpriteSheetHolds
         }
 
         if (changed && checkId != null)
-            _outcomes.Pass(checkId, $"{Names(before)}->{Names(loaded)}", $"from={Names(before)} to={Names(loaded)}");
+            _outcomes.Pass(checkId, $"{Names(before)}->{Names(loaded)}{reason}", $"from={Names(before)} to={Names(loaded)}{reason}");
     }
 
     private void ReportException(string category, Exception ex)
