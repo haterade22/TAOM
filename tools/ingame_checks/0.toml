@@ -36,6 +36,7 @@ fail = [
   '\[Check\] id=taom\.seat-of-seeing\.fault result=fail',
   '\[SeatOfSeeing\] the Seat could not start',
   '\[SeatOfSeeing\] hotkey registration failed',
+  '\[SeatOfSeeing\] far_cost restore failed',
   '\[SeatOfSeeing\] order ray failed',
   '\[SeatOfSeeing\] expected exactly one Agent\.IsPlayerControlled read',
   '\[PatchApply\] \S*Patch140_\S* (?:FAILED|SKIPPED)',
