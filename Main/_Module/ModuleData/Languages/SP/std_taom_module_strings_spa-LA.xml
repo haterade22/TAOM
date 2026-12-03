@@ -10503,12 +10503,14 @@
     <string id="taom_str_campaign_tutorial_description.TaomCareerAbilityHint" text="Your career gives you an ability in battle. Press {TAOM_CAREER_ABILITY_KEY} to use it. It then needs a short while before it is ready again; the career disc on the battle display shows when." />
     <string id="taom_troop_trait_marksman_range" text="Long shot: shoots from up to {PERCENT}% farther away" />
     <string id="taom_troop_roles_mcm_effects" text="Enable Role Effects" />
-    <string id="taom_troop_roles_mcm_effects_hint" text="Some troops leave an effect on the men they hit. Berserkers make them bleed, spearmen and pikemen a little, and shock infantry dent their armour for every attacker. Archers and crossbowmen drain the morale of the men they shoot, and orcs, goblins and Uruks do so with their melee blows. Each hit adds to the effect up to a limit, and it ends a few seconds after the last hit. A shock infantryman with a mace can also knock a man down. You never bleed and your armour is never dented. Takes effect in the next battle." />
+    <string id="taom_troop_roles_mcm_effects_hint" text="Some troops leave an effect on the men they hit. Berserkers make them bleed, spearmen and pikemen a little, and shock infantry dent their armour for every attacker. Archers and crossbowmen drain the morale of the men they shoot, and orcs, goblins and Uruks do so with their melee blows. Each hit adds to the effect up to a limit, and it ends a few seconds after the last hit. A shock infantryman with a mace can also knock a man down. Your career adds an effect to your own hits and a smaller one to those of your party's soldiers. You never bleed and your armour is never dented. Takes effect in the next battle." />
     <string id="taom_troop_trait_bleed" text="Bleeding wounds: each melee hit costs the man {STEP} health a second for {SECONDS} s, and more hits raise it to {CAP} a second" />
     <string id="taom_troop_trait_sunder" text="Dents armour: each melee hit takes {STEP}% of the man's armour for {SECONDS} s, and more hits raise it to {CAP}%. Every attacker gains by it" />
     <string id="taom_troop_trait_stun" text="Stun: a {PERCENT}% chance that a hard hit with a mace or a hammer knocks a man down" />
     <string id="taom_troop_trait_suppress" text="Suppressing fire: each missile that hits a man or his shield costs him up to {STEP} morale a second for {SECONDS} s, and more hits raise it to {CAP} a second. Seasoned men lose less" />
     <string id="taom_troop_trait_demoralize" text="Demoralises: each melee hit costs the man up to {STEP} morale a second for {SECONDS} s, and more hits raise it to {CAP} a second. Seasoned men lose less" />
+    <string id="taom_career_battle_hero" text="Your career adds to your own hits:" />
+    <string id="taom_career_battle_troops" text="Your career adds to the hits of your party's soldiers:" />
   </strings>
 
 </base>

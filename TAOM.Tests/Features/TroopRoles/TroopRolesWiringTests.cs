@@ -267,12 +267,12 @@ public class TroopRolesWiringTests
     }
 
     [TestMethod]
-    public void MissionLogic_WarmsOnlyAHumanAgentsCharacter()
+    public void MissionLogic_WarmsOnlyAHumanAgent()
     {
         var source = RepoPaths.ReadSource(LogicPath, stripComments: true);
 
         StringAssert.Contains(source, "agent.IsHuman");
-        StringAssert.Contains(source, "_runtime.Warm(agent.Character)");
+        StringAssert.Contains(source, "_runtime.Warm(agent);");
     }
 
     [TestMethod]

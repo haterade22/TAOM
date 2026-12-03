@@ -113,6 +113,48 @@ public class TroopRoleDescriberEffectTests
         }
     }
 
+    private static TroopRoleDescriber CareerDescriber(TaomSettings? settings = null) =>
+        new TroopRoleDescriber(Resolver(OneTroop("t", TroopRoleWeight.Medium, TroopRoleFunction.Shock)), new TroopRoleService(), new TroopRoleSettingsProvider(settings ?? new TaomSettings()));
+
+    private static TroopTraits HeroShare() => new TroopTraits { Sunder = new StackTrait(7.5f, 37.5f, 8f) };
+
+    private static TroopTraits TroopsShare() => new TroopTraits { Demoralize = new StackTrait(0.5f, 2f, 6f), Suppress = new StackTrait(0.3f, 0.9f, 6f) };
+
+    [TestMethod]
+    public void CareerLines_NameTheHeroThenTheSoldiers()
+    {
+        var lines = CareerDescriber().CareerLines(HeroShare(), TroopsShare());
+
+        CollectionAssert.AreEqual(
+            new[]
+            {
+                "Your career adds to your own hits:",
+                "Dents armour: each melee hit takes 7.5% of the man's armour for 8 s, and more hits raise it to 37.5%. Every attacker gains by it",
+                "Your career adds to the hits of your party's soldiers:",
+                "Suppressing fire: each missile that hits a man or his shield costs him up to 0.3 morale a second for 6 s, and more hits raise it to 0.9 a second. Seasoned men lose less",
+                "Demoralises: each melee hit costs the man up to 0.5 morale a second for 6 s, and more hits raise it to 2 a second. Seasoned men lose less",
+            },
+            lines.ToList());
+    }
+
+    [TestMethod]
+    public void CareerLines_AGroupWithNoShare_HasNoHeading()
+    {
+        var describer = CareerDescriber();
+
+        Assert.AreEqual(0, describer.CareerLines(null, null).Count);
+        Assert.AreEqual("Your career adds to your own hits:", describer.CareerLines(HeroShare(), null)[0]);
+        Assert.AreEqual(2, describer.CareerLines(HeroShare(), null).Count);
+        Assert.AreEqual("Your career adds to the hits of your party's soldiers:", describer.CareerLines(null, TroopsShare())[0]);
+    }
+
+    [TestMethod]
+    public void CareerLines_AreEmptyWithEitherOptionOff()
+    {
+        Assert.AreEqual(0, CareerDescriber(new TaomSettings { EnableRoleEffects = false }).CareerLines(HeroShare(), TroopsShare()).Count);
+        Assert.AreEqual(0, CareerDescriber(new TaomSettings { EnableTroopRoles = false }).CareerLines(HeroShare(), TroopsShare()).Count);
+    }
+
     [TestMethod]
     public void AStunChanceThatRoundsToNothing_GivesNoLine() =>
         Assert.AreEqual(0, Lines(new TraitSet { Stun = new StunRow { Chance = 0.004f, WeaponClasses = new List<string> { "Mace" } } }).Length);

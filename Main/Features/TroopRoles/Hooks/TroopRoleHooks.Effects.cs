@@ -21,9 +21,9 @@ public static partial class TroopRoleHooks
         if (isBlocked || isSiegeEngineHit || !(damagedHp > 0f) || !(victim.Health >= 1f) || collision.IsAlternativeAttack || Declined(in collision)
             || CustomAttacksUtils.IsRegisteringSyntheticBlow)
             return;
-        var traits = runtime.ProfileOf(attacker.Character).Traits;
-        if (traits.HasMeleeEffect)
-            runtime.Effects.Post(attacker, victim, victim.Index, traits.Bleed, traits.Sunder, traits.Demoralize);
+        var traits = runtime.EffectTraitsOf(attacker, out var share);
+        if (traits.HasMeleeEffect && runtime.Effects.Post(attacker, victim, victim.Index, traits.Bleed, traits.Sunder, traits.Demoralize) && share is { HasMeleeEffect: true })
+            runtime.Telemetry.CountCareerHit();
     }
 
     /// <summary>
@@ -36,9 +36,13 @@ public static partial class TroopRoleHooks
         var onShield = collision.AttackBlockedWithShield;
         if (isSiegeEngineHit || CustomAttacksUtils.IsRegisteringSyntheticBlow || !(onShield || (damagedHp > 0f && victim.Health >= 1f)))
             return;
-        var suppress = runtime.ProfileOf(attacker.Character).Traits.Suppress;
+        var suppress = runtime.EffectTraitsOf(attacker, out var share).Suppress;
         if (suppress != null && runtime.Effects.Post(attacker, victim, victim.Index, null, null, suppress))
+        {
             runtime.Telemetry.CountSuppressed(onShield);
+            if (share?.Suppress != null)
+                runtime.Telemetry.CountCareerHit();
+        }
     }
 
     /// <summary>

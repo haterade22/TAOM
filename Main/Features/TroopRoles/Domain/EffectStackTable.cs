@@ -5,7 +5,8 @@ namespace TAOM.Features.TroopRoles.Domain;
 
 /// <summary>
 /// The stacks of one role effect (#1690, docs/features/role-effects.md): one value for each victim. A hit adds its step up to its own cap and refreshes the time.
-/// A hit whose cap is under the value already there changes nothing: a weak source neither lowers a strong stack nor keeps it alive. The whole stack goes when its time runs out. The main thread is the only writer; the damage thread reads the
+/// A hit whose cap is under the value already there never raises or lowers it. It keeps the stack alive when its cap is at least <see cref="KeepsFrom"/> of the value, and changes nothing below that: a weak source does not
+/// keep a strong stack alive. The whole stack goes when its time runs out. The main thread is the only writer; the damage thread reads the
 /// armour stack with a few array reads, no lock and no allocation. The slot rule is <see cref="AuraBoostTable{TKey}"/>'s: keyed by the engine's agent index, which is
 /// at most 2046, beside the agent object, because the engine hands an index on, with a version that is odd while a write is in flight.
 /// </summary>
@@ -13,6 +14,12 @@ public sealed class EffectStackTable<TAgent>
     where TAgent : class
 {
     public const int Slots = 1 << AuraBoostTable<object>.AgentIndexBits;
+
+    /// <summary>
+    /// The share of the value held from which a lower cap still refreshes the time. Without it the archers of a man whose career gives them a higher cap (5.4) shut out the hits of the plain archers beside them (4.5), the stack ran out and
+    /// began again, and the mixed army drained up to 5 percent less than with no career at all. The specialty tiers of a culture mix caps in the same way, so it acts in every battle, a Custom Battle included.
+    /// </summary>
+    public const float KeepsFrom = 0.75f;
 
     private readonly TAgent?[] _owner = new TAgent?[Slots];
     private readonly float[] _value = new float[Slots];
@@ -29,14 +36,14 @@ public sealed class EffectStackTable<TAgent>
             return false;
         var running = ReferenceEquals(_owner[index], agent) && now < _until[index];
         var held = running ? _value[index] : 0f;
-        if (cap < held)
+        if (cap < held * KeepsFrom)
             return false;
         var until = now + seconds;
         var version = _version[index];
         Volatile.Write(ref _version[index], version + 1);
         Thread.MemoryBarrier();
         _owner[index] = agent;
-        _value[index] = Math.Min(held + step, cap);
+        _value[index] = Math.Max(held, Math.Min(held + step, cap));
         _until[index] = running ? Math.Max(_until[index], until) : until;
         Volatile.Write(ref _version[index], version + 2);
         return !running;

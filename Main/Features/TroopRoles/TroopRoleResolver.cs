@@ -47,11 +47,16 @@ public class TroopRoleResolver
     /// <summary>True when some culture has a sway row (#1652 slices 5 and 6): the sway runner does nothing at all without one.</summary>
     public bool HasAnySway => _configProvider.GetConfig().HasAnySway;
 
-    /// <summary>True when any row of the data names a role effect (#1690). It walks every row, so it is asked once, when a mission's gate opens.</summary>
+    /// <summary>The careers block (#1690 slice 5): the theme of a career's hero and of his soldiers.</summary>
+    public CareerEffectsConfig Careers => _configProvider.GetConfig().Careers;
+
+    /// <summary>True when any row of the data names a role effect (#1690), or the careers block gives a share. It walks every row, so it is asked once, when a mission's gate opens.</summary>
     public bool HasAnyEffect
     {
         get
         {
+            if (_configProvider.GetConfig().Careers.HasRows)
+                return true;
             foreach (var set in AllSets(_configProvider.GetConfig()))
                 if (set.Bleed != null || set.Sunder != null || set.Stun != null || set.Suppress != null || set.Demoralize != null)
                     return true;

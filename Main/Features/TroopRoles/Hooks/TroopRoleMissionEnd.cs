@@ -45,6 +45,8 @@ internal static class TroopRoleMissionEnd
         snapshot.PoisonHealth = runtime.Poison.HealthRemoved;
         snapshot.PoisonDropped = runtime.Poison.Dropped;
         snapshot.PoisonStoodDown = runtime.Poison.StoodDown;
+        snapshot.CareerHeroes = runtime.LedHeroes;
+        snapshot.CareerTroops = runtime.LedTroops;
         snapshot.EffectsOn = runtime.EffectsLive;
         snapshot.EffectsStoodDown = runtime.Effects.StoodDown;
         snapshot.EffectHits = runtime.Effects.Hits;

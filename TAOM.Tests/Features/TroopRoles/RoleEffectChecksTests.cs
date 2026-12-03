@@ -6,7 +6,7 @@ using NSubstitute;
 using TAOM.Core.Logging;
 using TAOM.Features.TroopRoles;
 
-// The five check lines of the role effects (#1690), the counts behind them and the service's three rules. tools/ingame_checks/1690.toml reads these exact detail strings.
+// The six check lines of the role effects (#1690), the counts behind them and the service's three rules. tools/ingame_checks/1690.toml reads these exact detail strings.
 
 namespace TAOM.Tests.Features.TroopRoles;
 
@@ -44,17 +44,20 @@ public class RoleEffectChecksTests
         MoraleMax = 4.5f,
         SuppressArrows = 190,
         SuppressShields = 120,
+        CareerHeroes = 1,
+        CareerTroops = 38,
+        CareerHits = 77,
     };
 
     [TestMethod]
     public void Ids_AreValidOutcomeIds()
     {
-        foreach (var id in new[] { TroopRoleChecks.EffectsId, TroopRoleChecks.BleedId, TroopRoleChecks.SunderId, TroopRoleChecks.StunId, TroopRoleChecks.MoraleId })
+        foreach (var id in new[] { TroopRoleChecks.EffectsId, TroopRoleChecks.BleedId, TroopRoleChecks.SunderId, TroopRoleChecks.StunId, TroopRoleChecks.MoraleId, TroopRoleChecks.CareerId })
             Assert.IsTrue(OutcomeLog.IsValidId(id), id + " is counted as an error and writes no line");
     }
 
     [TestMethod]
-    public void AtMissionEnd_WritesTheFiveLinesOnceEach()
+    public void AtMissionEnd_WritesTheSixLinesOnceEach()
     {
         TroopRoleChecks.AtMissionEnd(_log, Key, live: true, Fought(), slot => slot.ToString(CultureInfo.InvariantCulture));
 
@@ -63,6 +66,35 @@ public class RoleEffectChecksTests
         _log.Received(1).Pass(TroopRoleChecks.SunderId, Key, "victims=12 blows=88 strongest=25.0");
         _log.Received(1).Pass(TroopRoleChecks.StunId, Key, "rolls=40 won=3 stuns=2");
         _log.Received(1).Pass(TroopRoleChecks.MoraleId, Key, "victims=71 ticks=260 morale=301.8 strongest=4.5 missiles=190 shields=120");
+        _log.Received(1).Pass(TroopRoleChecks.CareerId, Key, "heroes=1 troops=38 hits=77");
+    }
+
+    [TestMethod]
+    public void Career_WithTheEffectsOff_SkipsWhateverWasLed()
+    {
+        TroopRoleChecks.Career(_log, Key, new TroopRoleSnapshot { CareerHeroes = 1, CareerTroops = 5, CareerHits = 9 });
+
+        _log.Received(1).Skip(TroopRoleChecks.CareerId, Key, "reason=effects-off");
+        Assert.AreEqual(1, _log.ReceivedCalls().Count());
+    }
+
+    [TestMethod]
+    public void Career_WithNobodyLed_SkipsWithNoCareer()
+    {
+        TroopRoleChecks.Career(_log, Key, new TroopRoleSnapshot { EffectsOn = true });
+
+        _log.Received(1).Skip(TroopRoleChecks.CareerId, Key, "reason=no-career");
+        Assert.AreEqual(1, _log.ReceivedCalls().Count());
+    }
+
+    [TestMethod]
+    public void Career_WithMenLedAndNoHit_SkipsAndNamesThem()
+    {
+        TroopRoleChecks.Career(_log, Key, new TroopRoleSnapshot { EffectsOn = true, CareerHeroes = 1, CareerTroops = 30 });
+        TroopRoleChecks.Career(_log, Key, new TroopRoleSnapshot { EffectsOn = true, CareerTroops = 2 });
+
+        _log.Received(1).Skip(TroopRoleChecks.CareerId, Key, "reason=no-hits heroes=1 troops=30");
+        _log.Received(1).Skip(TroopRoleChecks.CareerId, Key, "reason=no-hits heroes=0 troops=2");
     }
 
     [TestMethod]
@@ -136,7 +168,7 @@ public class RoleEffectChecksTests
         try
         {
             Thread.CurrentThread.CurrentCulture = new CultureInfo("de-DE");
-            AtMissionEnd_WritesTheFiveLinesOnceEach();
+            AtMissionEnd_WritesTheSixLinesOnceEach();
         }
         finally
         {
@@ -156,6 +188,8 @@ public class RoleEffectChecksTests
         telemetry.CountSundered();
         telemetry.CountSuppressed(onShield: false);
         telemetry.CountSuppressed(onShield: true);
+        telemetry.CountCareerHit();
+        telemetry.CountCareerHit();
         telemetry.NoteEffectFrame(System.Diagnostics.Stopwatch.Frequency / 1000);
         telemetry.NoteEffectFrame(System.Diagnostics.Stopwatch.Frequency / 500);
         telemetry.NoteEffectFrame(-5);
@@ -163,6 +197,7 @@ public class RoleEffectChecksTests
         var counts = telemetry.Snapshot();
         Assert.AreEqual((3L, 2L, 1L, 1L), (counts.StunRolls, counts.StunsWon, counts.Stuns, counts.Sundered));
         Assert.AreEqual((2L, 1L), (counts.SuppressArrows, counts.SuppressShields));
+        Assert.AreEqual(2L, counts.CareerHits);
         Assert.AreEqual(2.0, counts.EffectSlowestMs, 0.001);
         Assert.AreEqual(3.0, counts.EffectTotalMs, 0.001);
 
@@ -170,6 +205,7 @@ public class RoleEffectChecksTests
         counts = telemetry.Snapshot();
         Assert.AreEqual((0L, 0L, 0L, 0L), (counts.StunRolls, counts.StunsWon, counts.Stuns, counts.Sundered));
         Assert.AreEqual((0L, 0L), (counts.SuppressArrows, counts.SuppressShields));
+        Assert.AreEqual(0L, counts.CareerHits);
         Assert.AreEqual(0.0, counts.EffectSlowestMs + counts.EffectTotalMs);
     }
 

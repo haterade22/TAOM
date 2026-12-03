@@ -435,6 +435,22 @@ public class RoleEffectStoreTests
     }
 
     [TestMethod]
+    public void Morale_ADreadBlowKeepsTheArrowsStackAlive()
+    {
+        var a = new FakeAgent();
+        for (var i = 0; i < 4; i++)
+            Frighten(a, 5, Arrows, 10f);
+
+        Frighten(a, 5, Dread, 14f);
+        _store.Frame(19f, _world);
+        Assert.AreEqual(1, _store.Shaken, "the arrows alone end at 16, the blow at 14 holds them to 20");
+
+        _store.Frame(21f, _world);
+        Assert.AreEqual(0, _store.Shaken);
+        Assert.AreEqual(4.5f, _store.MaxMorale, Delta, "the blow raises nothing");
+    }
+
+    [TestMethod]
     public void Morale_WhatTheManLoses_IsTheWorldsAnswerForHim()
     {
         var a = new FakeAgent();

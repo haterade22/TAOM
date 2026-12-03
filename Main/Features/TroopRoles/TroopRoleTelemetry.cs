@@ -90,7 +90,8 @@ public sealed class TroopRoleTelemetry
         Stuns,
         SuppressArrows,
         SuppressShields,
-        Last = SuppressShields,
+        CareerHits,
+        Last = CareerHits,
     }
 
     /// <summary>The key of this mission's check lines: each battle writes its own.</summary>
@@ -200,6 +201,9 @@ public sealed class TroopRoleTelemetry
         if (onShield)
             Count(Counter.SuppressShields);
     }
+
+    /// <summary>A hit that a career's share adds to went into the effect inbox (#1690 slice 5): the hero's own or a soldier's of his party. Counts hits the inbox took, as <see cref="CountSuppressed"/> does.</summary>
+    public void CountCareerHit() => Count(Counter.CareerHits);
 
     /// <summary>A stun roll (#1690): whether it won, and whether the blow was also hard enough to knock the man down.</summary>
     public void CountStunRoll(bool won, bool stunned)
@@ -390,6 +394,7 @@ public sealed class TroopRoleTelemetry
             Stuns = Read(Counter.Stuns),
             SuppressArrows = Read(Counter.SuppressArrows),
             SuppressShields = Read(Counter.SuppressShields),
+            CareerHits = Read(Counter.CareerHits),
             EffectSlowestMs = Interlocked.Read(ref _effectSlowestTicks) * 1000.0 / Stopwatch.Frequency,
             EffectTotalMs = Interlocked.Read(ref _effectTotalTicks) * 1000.0 / Stopwatch.Frequency,
             MarksmanPasses = Read(Counter.Marksman),

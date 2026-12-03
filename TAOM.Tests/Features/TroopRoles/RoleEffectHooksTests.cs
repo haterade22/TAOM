@@ -7,6 +7,7 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NSubstitute;
 using TAOM.Core.Logging;
 using TAOM.Features;
+using TAOM.Features.MissionPerf;
 using TAOM.Features.TroopRoles;
 using TAOM.Features.TroopRoles.Domain;
 using TAOM.Features.TroopRoles.Hooks;
@@ -91,7 +92,14 @@ public class RoleEffectHooksTests
         ((Action<Agent, object>)setter.CreateDelegate(typeof(Action<Agent, object>)))(agent, value);
     }
 
-    private TroopRoleRuntime Arm(TaomSettings? settings = null)
+    private static Agent ManOf(BasicCharacterObject character, int index)
+    {
+        var agent = Man("x", index);
+        Set(agent, "_character", character);
+        return agent;
+    }
+
+    private TroopRoleRuntime Arm(TaomSettings? settings = null, bool open = true)
     {
         var config = OneTroop("berserker", TroopRoleWeight.Medium, TroopRoleFunction.Berserker);
         config.Troops["shock"] = new TroopRoleRow(TroopRoleWeight.Medium, TroopRoleFunction.Shock);
@@ -120,7 +128,8 @@ public class RoleEffectHooksTests
             },
             RaceKnockDownFactorOf = race => race == HumanRaceId ? _raceFactor : float.NaN,
         };
-        runtime.GoLive();
+        if (open)
+            runtime.GoLive();
         TroopRoleHooks.Runtime = runtime;
         return runtime;
     }
@@ -459,5 +468,230 @@ public class RoleEffectHooksTests
         Assert.IsNull(TroopRoleHooks.StunKnockdown(shock, victim, default, null, in blow), "a horse charge comes with no weapon");
 
         Assert.AreEqual(0, runtime.Telemetry.Snapshot().StunRolls);
+    }
+
+    // ---- a career's share (#1690 slice 5) ----
+
+    private static TroopTraits DentShare() => new TroopTraits { Sunder = new StackTrait(1f, 5f, 8f) };
+
+    private static BasicCharacterObject Character(string id) => new BasicCharacterObject { StringId = id, Race = HumanRaceId, Culture = new BasicCultureObject { StringId = "c" } };
+
+    [TestMethod]
+    public void ALedMan_PostsTheSum_AndAnotherManOfTheSameCharacterDoesNot()
+    {
+        var runtime = Arm();
+        var share = DentShare();
+        var kind = Character("swordsman");
+        var led = ManOf(kind, 4);
+        var other = ManOf(kind, 5);
+        runtime.CareerShareOf = agent => ReferenceEquals(agent, led) ? share : null;
+        runtime.Warm(led);
+        runtime.Warm(other);
+        var victim = Man("swordsman", 7);
+
+        Hit(victim, other);
+        runtime.Effects.Frame(1f, Everyone);
+        Assert.AreEqual(0, runtime.Effects.Hits, "the man with no share and no role leaves nothing");
+
+        Hit(victim, led);
+        runtime.Effects.Frame(2f, Everyone);
+
+        Assert.AreEqual(1, runtime.Effects.Hits);
+        Assert.AreEqual(39.6f, TroopRoleHooks.SunderArmor(victim, 40f), Delta, "one hit of 1 percent");
+    }
+
+    [TestMethod]
+    public void AManWithNoRole_WhoIsLed_LeavesTheShare()
+    {
+        var runtime = Arm();
+        var share = DentShare();
+        var led = Man("swordsman", 4);
+        runtime.CareerShareOf = _ => share;
+        runtime.Warm(led);
+
+        Assert.AreSame(share, runtime.EffectTraitsOf(led, out var given), "a might is no effect, so the share is all he has");
+        Assert.AreSame(share, given);
+    }
+
+    [TestMethod]
+    public void AManWithARole_WhoIsLed_LeavesHisRolePlusTheShare()
+    {
+        var runtime = Arm();
+        var led = Man("shock", 4);
+        runtime.CareerShareOf = _ => DentShare();
+        runtime.Warm(led);
+
+        var traits = runtime.EffectTraitsOf(led, out _);
+
+        Assert.AreEqual(6f, traits.Sunder!.Step, Delta);
+        Assert.AreEqual(30f, traits.Sunder.Cap, Delta);
+    }
+
+    [TestMethod]
+    public void AMissileOfALedMan_LeavesTheSuppressingShare()
+    {
+        var runtime = Arm();
+        var led = Man("swordsman", 4);
+        runtime.CareerShareOf = _ => new TroopTraits { Suppress = new StackTrait(0.3f, 0.9f, 6f) };
+        runtime.Warm(led);
+
+        Hit(Man("swordsman", 7), led, CollisionDataFixture.With(isMissile: true));
+        runtime.Effects.Frame(1f, Everyone);
+
+        Assert.AreEqual(1, runtime.Effects.Shaken);
+        var counts = runtime.Telemetry.Snapshot();
+        Assert.AreEqual((1L, 1L), (counts.SuppressArrows, counts.CareerHits));
+    }
+
+    [TestMethod]
+    public void ALedHit_IsCounted_AndAnotherIsNot()
+    {
+        var runtime = Arm();
+        var led = Man("swordsman", 4);
+        runtime.CareerShareOf = agent => ReferenceEquals(agent, led) ? DentShare() : null;
+        var berserker = Man("berserker", 3);
+        runtime.Warm(led);
+        runtime.Warm(berserker);
+
+        Hit(Man("swordsman", 7), berserker);
+        Assert.AreEqual(0L, runtime.Telemetry.Snapshot().CareerHits, "his own role's hit is no career's");
+        Hit(Man("swordsman", 8), led);
+
+        Assert.AreEqual(1L, runtime.Telemetry.Snapshot().CareerHits);
+    }
+
+    [TestMethod]
+    public void AHitOfAKindTheCareerAddsNothingTo_IsNoCareerHit()
+    {
+        var runtime = Arm();
+        var archer = Man("bowman", 4);
+        var berserker = Man("berserker", 5);
+        runtime.CareerShareOf = agent => ReferenceEquals(agent, archer) ? DentShare() : new TroopTraits { Suppress = new StackTrait(0.3f, 0.9f, 6f) };
+        runtime.Warm(archer);
+        runtime.Warm(berserker);
+
+        Hit(Man("swordsman", 7), archer, CollisionDataFixture.With(isMissile: true));
+        Hit(Man("swordsman", 8), berserker);
+        runtime.Effects.Frame(1f, Everyone);
+
+        Assert.AreEqual(2, runtime.Effects.Hits, "his own arrow and his own blow left an effect");
+        Assert.AreEqual(0L, runtime.Telemetry.Snapshot().CareerHits, "a career of dents adds nothing to an arrow, and one of volleys nothing to a blow");
+    }
+
+    [TestMethod]
+    public void AManWarmedBeforeTheGateOpens_IsLed()
+    {
+        var runtime = Arm(open: false);
+        var led = Man("swordsman", 4);
+        runtime.CareerShareOf = _ => DentShare();
+
+        runtime.Warm(led);
+        runtime.GoLive();
+        Hit(Man("swordsman", 7), led);
+        runtime.Effects.Frame(1f, Everyone);
+
+        Assert.AreEqual(1, runtime.Effects.Hits, "Open() warms the men on the field before GoLive sets the flag: Warm must not test it");
+        Assert.AreEqual((0, 1), (runtime.LedHeroes, runtime.LedTroops));
+    }
+
+    private sealed class HeroCharacter : BasicCharacterObject
+    {
+        public override bool IsHero => true;
+    }
+
+    [TestMethod]
+    public void ALedHero_IsCountedAsAHero()
+    {
+        var runtime = Arm();
+        runtime.CareerShareOf = _ => DentShare();
+
+        runtime.Warm(ManOf(new HeroCharacter { StringId = "main_hero", Race = HumanRaceId, Culture = new BasicCultureObject { StringId = "c" } }, 4));
+
+        Assert.AreEqual((1, 0), (runtime.LedHeroes, runtime.LedTroops));
+    }
+
+    [TestMethod]
+    public void WithTheOptionOff_ALedManLeavesNothing()
+    {
+        var runtime = Arm(new TaomSettings { EnableRoleEffects = false });
+        var led = Man("swordsman", 4);
+        runtime.CareerShareOf = _ => DentShare();
+        runtime.Warm(led);
+
+        Hit(Man("swordsman", 7), led);
+
+        Assert.IsFalse(runtime.EffectsLive);
+        Assert.IsFalse(runtime.Effects.HasWork);
+    }
+
+    [TestMethod]
+    public void TheSecondManOfAKind_ReusesTheSum()
+    {
+        var runtime = Arm();
+        var kind = Character("shock");
+        var first = ManOf(kind, 4);
+        var second = ManOf(kind, 5);
+        var share = DentShare();
+        runtime.CareerShareOf = _ => share;
+
+        runtime.Warm(first);
+        runtime.Warm(second);
+
+        Assert.AreSame(runtime.EffectTraitsOf(first, out _), runtime.EffectTraitsOf(second, out _));
+        Assert.AreEqual(2, runtime.LedTroops);
+    }
+
+    [TestMethod]
+    public void Warm_TheSameManTwice_CountsHimOnce()
+    {
+        var runtime = Arm();
+        var led = Man("swordsman", 4);
+        runtime.CareerShareOf = _ => DentShare();
+
+        runtime.Warm(led);
+        runtime.Warm(led);
+
+        Assert.AreEqual(1, runtime.LedTroops);
+    }
+
+    [TestMethod]
+    public void Clear_ForgetsWhoWasLed()
+    {
+        var runtime = Arm();
+        var led = Man("swordsman", 4);
+        runtime.CareerShareOf = _ => DentShare();
+        runtime.Warm(led);
+
+        runtime.Clear();
+
+        Assert.AreEqual((0, 0), (runtime.LedHeroes, runtime.LedTroops));
+        runtime.EffectTraitsOf(led, out var given);
+        Assert.IsNull(given);
+    }
+
+    [TestMethod]
+    public void ALedHit_AllocatesNothing()
+    {
+        Assert.IsTrue(AllocationCounter.Available, "without the counter this test proves nothing");
+        var runtime = Arm();
+        var led = Man("swordsman", 4);
+        runtime.CareerShareOf = _ => DentShare();
+        runtime.Warm(led);
+        var victim = Man("swordsman", 7);
+        Hit(victim, led);
+
+        const int batch = 200;
+        var allocated = long.MaxValue;
+        for (var run = 0; run < 5 && allocated != 0; run++)
+        {
+            runtime.Effects.Frame(run + 1f, Everyone);
+            var before = AllocationCounter.ReadOrZero();
+            for (var i = 0; i < batch; i++)
+                Hit(victim, led);
+            allocated = System.Math.Min(allocated, AllocationCounter.ReadOrZero() - before);
+        }
+
+        Assert.AreEqual(0, allocated, "bytes for 200 led hits");
+        Assert.AreEqual(0L, runtime.Effects.Dropped, "each hit was taken: a full inbox would measure the refusal");
     }
 }

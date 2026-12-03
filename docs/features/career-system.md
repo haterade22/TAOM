@@ -147,7 +147,7 @@ option list silently remaps every player's binding.
 
 ## Overview
 
-Career/class progression system where each hero can have a career that provides passive bonuses, an active ability, and a 3-tier choice tree. 70 LOTR-themed careers, fully XML-driven. Each career has 31 choices (1 root + 6 groups x 5 choices) with keystones, passives, and ability mutations, except the three Gondor careers, which hold a root plus six forks of two or three options (14 choices each, since #769 C2).
+Career/class progression system where each hero can have a career that provides passive bonuses, an active ability, and a 3-tier choice tree. 91 LOTR-themed careers (count them with `python -c "import xml.etree.ElementTree as E; print(len(E.parse('Main/_Module/ModuleData/career_system/taom_careers.xml').getroot().findall('Career')))"`), fully XML-driven. Every career also has a free battle innate, outside the tree: an effect on its hero's own hits and a smaller one on the hits of the soldiers of his party, by archetype and culture ([role-effects.md](role-effects.md#careers), #1690 slice 5). It needs no choice and no point, and it changes no save. Each career has 31 choices (1 root + 6 groups x 5 choices) with keystones, passives, and ability mutations, except the three Gondor careers, which hold a root plus six forks of two or three options (14 choices each, since #769 C2).
 
 ## Why This Exists
 

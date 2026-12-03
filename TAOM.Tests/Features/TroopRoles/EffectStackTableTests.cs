@@ -65,6 +65,20 @@ public class EffectStackTableTests
     }
 
     [TestMethod]
+    public void Add_ASourceNearlyAsStrong_KeepsTheStackAlive_AndNeitherRaisesNorLowersIt()
+    {
+        var a = new FakeAgent();
+        _table.Add(5, a, 6f, 6f, 6f, 10f);
+
+        Assert.IsFalse(_table.Add(5, a, 1.5f, 4.5f, 6f, 14f), "a plain archer beside the archers of a career");
+
+        Assert.AreEqual(6f, _table.Read(5, a, 14f), Delta);
+        Assert.AreEqual(20f, Until(5), Delta, "his cap is three quarters of the value held");
+        Assert.IsFalse(_table.Add(5, a, 1.5f, 4.4f, 6f, 15f));
+        Assert.AreEqual(20f, Until(5), Delta, "and under it he changes nothing");
+    }
+
+    [TestMethod]
     public void Add_ASourceWhoseCapIsTheValueHeld_RefreshesTheTime()
     {
         var a = new FakeAgent();
