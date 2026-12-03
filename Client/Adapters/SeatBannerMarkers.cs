@@ -11,6 +11,7 @@ using TaleWorlds.MountAndBlade.View.Screens;
 using TaleWorlds.ScreenSystem;
 using TAOM.Adapters;
 using TAOM.Client.Features.SeatOfSeeing;
+using TAOM.Features.BattleHud.UI;
 using TAOM.Features.SeatOfSeeing;
 using TAOM.Features.SeatOfSeeing.Domain;
 
@@ -319,6 +320,10 @@ public sealed class SeatBannerVM : ViewModel
 
     /// <summary>The frame number of the last tick that saw the company.</summary>
     internal int Stamp { get; set; }
+
+    /// <summary>The company's role picture and marks (#1722), counted by <see cref="CompanyMarksCounter"/>.</summary>
+    [DataSourceProperty]
+    public CompanyMarksVM Marks => CompanyMarksVM.Of(Formation);
 
     [DataSourceProperty]
     public bool IsVisible

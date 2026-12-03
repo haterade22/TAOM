@@ -51,6 +51,8 @@ public class EffectTraitTests
 
     private static TraitSet Bleed(float step, float cap, float seconds) => new TraitSet { Bleed = Stack(step, cap, seconds) };
 
+    private static TraitSet Puncture(float step, float cap, float seconds) => new TraitSet { Puncture = Stack(step, cap, seconds) };
+
     private static TraitSet Sunder(float step, float cap, float seconds) => new TraitSet { Sunder = Stack(step, cap, seconds) };
 
     private static TraitSet Suppress(float step, float cap, float seconds) => new TraitSet { Suppress = Stack(step, cap, seconds) };
@@ -97,6 +99,16 @@ public class EffectTraitTests
         Assert.AreEqual((30f, 45f, 5f), (row.Step, row.Cap, row.Seconds));
     }
 
+    [TestMethod]
+    public void GetConfig_APunctureRow_LoadsWithNoSkip()
+    {
+        var config = LoadShock("\"puncture\": { \"step\": 0.5, \"cap\": 1, \"seconds\": 6 }");
+
+        Assert.AreEqual(0, config.SkippedRows);
+        var row = config.Functions[TroopRoleFunction.Shock].Puncture!;
+        Assert.AreEqual((0.5f, 1f, 6f), (row.Step, row.Cap, row.Seconds));
+    }
+
     [DataTestMethod]
     [DataRow("\"bleed\": { \"damagePerSecond\": 1, \"seconds\": 6 }")]
     [DataRow("\"sunder\": { \"step\": 5, \"cap\": 25 }")]
@@ -127,6 +139,17 @@ public class EffectTraitTests
     [DataRow(-1f, 5f, 6f, false)]
     public void Problem_ABleedRow_IsHeldToItsLimits(float step, float cap, float seconds, bool fine) =>
         Assert.AreEqual(fine, TraitValidator.Problem(Bleed(step, cap, seconds)) == null);
+
+    [TestMethod]
+    public void Problem_APunctureRow_UsesTheBleedLimits_AndNamesTheMember()
+    {
+        Assert.IsNull(TraitValidator.Problem(Puncture(EffectLimits.BleedStepMax, EffectLimits.BleedCapMax, EffectLimits.MaxSeconds)));
+        StringAssert.StartsWith(TraitValidator.Problem(Puncture(EffectLimits.BleedStepMax + 1f, EffectLimits.BleedCapMax, 6f))!, "puncture.step must be a number from 0 to 5");
+        StringAssert.StartsWith(TraitValidator.Problem(Puncture(1f, EffectLimits.BleedCapMax + 1f, 6f))!, "puncture.cap must be a number from 0 to 15");
+        StringAssert.StartsWith(TraitValidator.Problem(Puncture(2f, 1f, 6f))!, "puncture.cap must not be below puncture.step");
+        StringAssert.StartsWith(TraitValidator.Problem(Puncture(0f, 1f, 6f))!, "puncture.step must be above 0");
+        Assert.IsNotNull(TraitValidator.Problem(Puncture(float.NaN, 1f, 6f)));
+    }
 
     [TestMethod]
     public void Problem_ASunderRow_HasItsOwnLimits_AndNamesTheMember()
@@ -171,6 +194,7 @@ public class EffectTraitTests
     public void DynamicProblem_AnEntryWithAnEffect_IsRefused()
     {
         StringAssert.StartsWith(TraitValidator.DynamicProblem(Bleed(1f, 5f, 6f))!, "Bleed cannot be");
+        StringAssert.StartsWith(TraitValidator.DynamicProblem(Puncture(0.5f, 1f, 6f))!, "Puncture cannot be");
         StringAssert.StartsWith(TraitValidator.DynamicProblem(Sunder(5f, 25f, 8f))!, "Sunder cannot be");
         StringAssert.StartsWith(TraitValidator.DynamicProblem(Stun(0.05f, "Mace"))!, "Stun cannot be");
         StringAssert.StartsWith(TraitValidator.DynamicProblem(Suppress(1.5f, 4.5f, 6f))!, "Suppress cannot be");
@@ -181,10 +205,10 @@ public class EffectTraitTests
     [TestMethod]
     public void Combine_AStack_AddsStepAndCapScaledByEachSide_AndTakesTheLongerTimeUnscaled()
     {
-        foreach (var pick in new Func<TraitSet, StackRow?>[] { set => set.Bleed, set => set.Sunder, set => set.Suppress, set => set.Demoralize, set => set.Slow })
+        foreach (var pick in new Func<TraitSet, StackRow?>[] { set => set.Bleed, set => set.Puncture, set => set.Sunder, set => set.Suppress, set => set.Demoralize, set => set.Slow })
         {
-            var first = new TraitSet { Bleed = Stack(1f, 5f, 6f), Sunder = Stack(1f, 5f, 6f), Suppress = Stack(1f, 5f, 6f), Demoralize = Stack(1f, 5f, 6f), Slow = Stack(1f, 5f, 6f) };
-            var second = new TraitSet { Bleed = Stack(2f, 10f, 4f), Sunder = Stack(2f, 10f, 4f), Suppress = Stack(2f, 10f, 4f), Demoralize = Stack(2f, 10f, 4f), Slow = Stack(2f, 10f, 4f) };
+            var first = new TraitSet { Bleed = Stack(1f, 5f, 6f), Puncture = Stack(1f, 5f, 6f), Sunder = Stack(1f, 5f, 6f), Suppress = Stack(1f, 5f, 6f), Demoralize = Stack(1f, 5f, 6f), Slow = Stack(1f, 5f, 6f) };
+            var second = new TraitSet { Bleed = Stack(2f, 10f, 4f), Puncture = Stack(2f, 10f, 4f), Sunder = Stack(2f, 10f, 4f), Suppress = Stack(2f, 10f, 4f), Demoralize = Stack(2f, 10f, 4f), Slow = Stack(2f, 10f, 4f) };
 
             var merged = pick(TraitMerge.Combine(first, 1.5f, second, 2f))!;
 
@@ -243,6 +267,18 @@ public class EffectTraitTests
     }
 
     [TestMethod]
+    public void Replace_AnOverridesPuncture_ReplacesTheBasesWhole_AndABasePunctureStaysWithoutOne()
+    {
+        var baseSet = new TraitSet { Puncture = Stack(0.5f, 1f, 6f), Slow = Stack(30f, 45f, 5f) };
+
+        var merged = TraitMerge.Replace(baseSet, Puncture(1f, 2f, 4f));
+
+        Assert.AreEqual((1f, 2f, 4f), (merged.Puncture!.Step, merged.Puncture.Cap, merged.Puncture.Seconds));
+        Assert.AreSame(baseSet.Slow, merged.Slow);
+        Assert.AreSame(baseSet.Puncture, TraitMerge.Replace(baseSet, Slow(10f, 20f, 3f)).Puncture);
+    }
+
+    [TestMethod]
     public void Build_ASlow_IsHeldToHalfOfTheSpeed()
     {
         var slow = TroopTraitsBuilder.Build(Slow(45f, 67.5f, 5f), NoRaces).Slow!;
@@ -254,11 +290,14 @@ public class EffectTraitTests
     [TestMethod]
     public void Build_AStack_IsHeldToItsOwnLimits()
     {
-        var traits = TroopTraitsBuilder.Build(new TraitSet { Bleed = Stack(99f, 99f, 99f), Sunder = Stack(99f, 99f, 0f) }, NoRaces);
+        var traits = TroopTraitsBuilder.Build(new TraitSet { Bleed = Stack(99f, 99f, 99f), Puncture = Stack(99f, 99f, 99f), Sunder = Stack(99f, 99f, 0f) }, NoRaces);
 
         Assert.AreEqual(EffectLimits.BleedStepMax, traits.Bleed!.Step, Delta);
         Assert.AreEqual(EffectLimits.BleedCapMax, traits.Bleed.Cap, Delta);
         Assert.AreEqual(EffectLimits.MaxSeconds, traits.Bleed.Seconds, Delta);
+        Assert.AreEqual(EffectLimits.BleedStepMax, traits.Puncture!.Step, Delta);
+        Assert.AreEqual(EffectLimits.BleedCapMax, traits.Puncture.Cap, Delta);
+        Assert.AreEqual(EffectLimits.MaxSeconds, traits.Puncture.Seconds, Delta);
         Assert.AreEqual(EffectLimits.SunderStepMax, traits.Sunder!.Step, Delta);
         Assert.AreEqual(EffectLimits.SunderCapMax, traits.Sunder.Cap, Delta);
         Assert.AreEqual(EffectLimits.MinSeconds, traits.Sunder.Seconds, Delta);
@@ -276,7 +315,7 @@ public class EffectTraitTests
     [TestMethod]
     public void Build_AnEffectThatComesToNothing_BuildsNoTrait()
     {
-        foreach (var set in new[] { Bleed(0f, 5f, 6f), Bleed(1f, 0f, 6f), Bleed(float.NaN, 5f, 6f), Bleed(-1f, 5f, 6f), Sunder(5f, float.NaN, 8f), Stun(0f, "Mace"), Stun(float.NaN, "Mace"), Stun(0.05f), Stun(0.05f, "Hammer") })
+        foreach (var set in new[] { Bleed(0f, 5f, 6f), Bleed(1f, 0f, 6f), Bleed(float.NaN, 5f, 6f), Bleed(-1f, 5f, 6f), Puncture(0f, 1f, 6f), Puncture(float.NaN, 1f, 6f), Sunder(5f, float.NaN, 8f), Stun(0f, "Mace"), Stun(float.NaN, "Mace"), Stun(0.05f), Stun(0.05f, "Hammer") })
             Assert.AreSame(TroopTraits.None, TroopTraitsBuilder.Build(set, NoRaces));
         Assert.AreEqual(EffectLimits.MinSeconds, TroopTraitsBuilder.Build(Bleed(1f, 5f, float.NaN), NoRaces).Bleed!.Seconds, Delta, "a time that is no number is the shortest");
     }
@@ -293,7 +332,7 @@ public class EffectTraitTests
     [TestMethod]
     public void Build_AnEffectAlone_IsAProfileThatOpensNeitherDamagePath()
     {
-        foreach (var set in new[] { Bleed(1f, 5f, 6f), Sunder(5f, 25f, 8f), Stun(0.05f, "Mace"), Suppress(1.5f, 4.5f, 6f), Demoralize(1f, 4f, 6f), Slow(30f, 45f, 5f) })
+        foreach (var set in new[] { Bleed(1f, 5f, 6f), Puncture(0.5f, 1f, 6f), Sunder(5f, 25f, 8f), Stun(0.05f, "Mace"), Suppress(1.5f, 4.5f, 6f), Demoralize(1f, 4f, 6f), Slow(30f, 45f, 5f) })
         {
             var traits = TroopTraitsBuilder.Build(set, NoRaces);
 

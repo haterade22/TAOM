@@ -183,7 +183,10 @@ public sealed class TroopTraits
     /// <summary>The bleed a melee hit leaves (#1690); null for nearly every troop. Read by the hit hook, never by the damage hook.</summary>
     public StackTrait? Bleed { get; init; }
 
-    /// <summary>The armour a melee hit takes from the man hit (#1690); null for most troops. Read by the hit hook; what the man lost is read for every attacker, whatever his traits.</summary>
+    /// <summary>The bleed a piercing melee hit or a wounding missile leaves (#1690); null for nearly every troop. Read by the hit hook, never by the damage hook.</summary>
+    public StackTrait? Puncture { get; init; }
+
+    /// <summary>The armour a melee hit or a wounding missile takes from the man hit (#1690, #1719); null for most troops. Read by the hit hook; what the man lost is read for every attacker, whatever his traits.</summary>
     public StackTrait? Sunder { get; init; }
 
     /// <summary>The chance of a blow to knock a man on foot down (#1690); null for most troops. Read where the engine decides a knockdown.</summary>
@@ -256,7 +259,7 @@ public sealed class TroopTraits
     public bool HasPoison => Poison != null;
 
     /// <summary>True when a melee hit of his leaves something on the man hit or on his mount (#1690). Not an attacker trait of the damage path, like the poison.</summary>
-    public bool HasMeleeEffect => Bleed != null || Sunder != null || Demoralize != null || Slow != null;
+    public bool HasMeleeEffect => Bleed != null || Puncture != null || Sunder != null || Demoralize != null || Slow != null;
 
     /// <summary>True when the troop can hold his nerve: unconditionally, or while a dynamic rule holds.</summary>
     public bool CanHoldNerve => HoldsNerve || (HasDynamic && AnyRule(NerveRules));

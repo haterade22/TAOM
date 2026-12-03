@@ -5,7 +5,7 @@ namespace TAOM.Features.TroopRoles.Domain;
 
 /// <summary>
 /// Combines trait rows. Each side carries the factor its strength values are multiplied by as they are added
-/// (percents, chances, shares, a rally's rate, the percents of might and resist, the value, growth and cap of an aura, a set spear's percent and chance, a reach's penetration and percent, a marksman's three percents, a ram's percent, a shield break's percent, the step and cap of a bleed, a sunder, a suppress, a demoralize and a slow, a stun's chance, and the part of a stamina value above one: a stamina penalty is never scaled); speeds, radius, ceiling, an aura's step, an effect's seconds and a mount weakness are never scaled. The second
+/// (percents, chances, shares, a rally's rate, the percents of might and resist, the value, growth and cap of an aura, a set spear's percent and chance, a reach's penetration and percent, a marksman's three percents, a ram's percent, a shield break's percent, the step and cap of a bleed, a puncture, a sunder, a suppress, a demoralize and a slow, a stun's chance, and the part of a stamina value above one: a stamina penalty is never scaled); speeds, radius, ceiling, an aura's step, an effect's seconds and a mount weakness are never scaled. The second
 /// side wins where the rows cannot add: a charge's speeds, and a tie between two rally rates. Never changes a row.
 /// </summary>
 public static class TraitMerge
@@ -36,6 +36,7 @@ public static class TraitMerge
                 ? null
                 : new ShieldBreakRow { DamagePercent = Scaled(first?.ShieldBreak?.DamagePercent, firstFactor) + Scaled(second?.ShieldBreak?.DamagePercent, secondFactor) },
             Bleed = StackOf(first?.Bleed, firstFactor, second?.Bleed, secondFactor),
+            Puncture = StackOf(first?.Puncture, firstFactor, second?.Puncture, secondFactor),
             Sunder = StackOf(first?.Sunder, firstFactor, second?.Sunder, secondFactor),
             Stun = StunOf(first?.Stun, firstFactor, second?.Stun, secondFactor),
             Suppress = StackOf(first?.Suppress, firstFactor, second?.Suppress, secondFactor),
@@ -68,6 +69,7 @@ public static class TraitMerge
                 MountWeakness = overrides.MountWeakness ?? baseSet.MountWeakness,
                 ShieldBreak = overrides.ShieldBreak ?? baseSet.ShieldBreak,
                 Bleed = overrides.Bleed ?? baseSet.Bleed,
+                Puncture = overrides.Puncture ?? baseSet.Puncture,
                 Sunder = overrides.Sunder ?? baseSet.Sunder,
                 Stun = overrides.Stun ?? baseSet.Stun,
                 Suppress = overrides.Suppress ?? baseSet.Suppress,

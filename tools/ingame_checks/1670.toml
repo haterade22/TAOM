@@ -32,7 +32,7 @@ claim = "#1670 slice 1b: the troop page of orthanc_chosen shows 'Uncommon role' 
 claim = "#1670 slice 1b: Isengard's kingdom page shows 'Specialist roles' with a red, an orange, a purple and a green row (Unique, Legendary, Rare, Uncommon) after the realm title, a long row wraps inside the column, and Khand's page shows no section; with Enable Troop Roles off neither the row nor the section shows."
 
 [[human]]
-claim = "#1670 slice 2: mordor_num_cavalry's page shows 'Assassin' alone in red, gondor_da_swan_knight's 'Assassin, Unique role', gondor_ithilien_ranger's 'Assassin, Unique role' with melee might (35%), missile might (26%), armour piercing (40%) and reload (24%) lines in its hover (the values of #1681 at the unique tier of #1716), and urukhai_berserker's 'Assassin, Unique role' with a melee might line and no missile might or reload line; Gondor's kingdom page ends its Legendary row with 'Assassin'."
+claim = "#1670 slice 2: mordor_num_cavalry's page shows 'Assassin' alone in red, gondor_da_swan_knight's 'Assassin, Unique role', gondor_ithilien_ranger's 'Assassin, Unique role' with melee might (44%), missile might (26%), armour piercing (32%) and reload (24%) lines in its hover (the hybrid archer's row of 2026-12-03 and the mark, at the unique tier of #1716), and urukhai_berserker's 'Assassin, Unique role' with a melee might line and no missile might or reload line; Gondor's kingdom page ends its Legendary row with 'Assassin'."
 
 [[human]]
 claim = "#1670 slice 3: wainrider_warlord_chariot's page reads 'Heavy Charioteer' (#1671: it read 'Heavy War Machine'; wainrider_war_chariot is light since the worksheet) with the ram line and the mount weakness line."

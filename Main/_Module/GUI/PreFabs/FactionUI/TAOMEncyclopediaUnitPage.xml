@@ -41,6 +41,20 @@
                         <HintWidget DataSource="{TroopRoleHint}" DoNotAcceptEvents="true" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Command.HoverBegin="ExecuteBeginHint" Command.HoverEnd="ExecuteEndHint" />
                       </Children>
                     </Widget>
+                    <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="40" MarginTop="6" IsVisible="@HasTroopMarks" DoNotAcceptEvents="true">
+                      <Children>
+                        <ListPanel DataSource="{TroopMarks}" WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" HorizontalAlignment="Center" StackLayout.LayoutMethod="HorizontalLeftToRight">
+                          <ItemTemplate>
+                            <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="40" SuggestedHeight="40" MarginLeft="4" MarginRight="4">
+                              <Children>
+                                <FactionImageWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" ImageId="@ImageId" DoNotAcceptEvents="true" />
+                                <HintWidget DataSource="{Hint}" DoNotAcceptEvents="true" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Command.HoverBegin="ExecuteBeginHint" Command.HoverEnd="ExecuteEndHint" />
+                              </Children>
+                            </Widget>
+                          </ItemTemplate>
+                        </ListPanel>
+                      </Children>
+                    </Widget>
                     <Widget DataSource="{CurrentSelectedEquipmentSet}" WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" MarginTop="12" DoNotAcceptEvents="true">
                       <Children>
                         <NavigationScopeTargeter ScopeID="EncyclopediaUnitLeftEquipmentListScope" ScopeParent="..\LeftEquipmentList" ScopeMovements="Vertical" />
@@ -170,6 +184,16 @@
                                                     <HintWidget DataSource="{SpecialResourceTooltip}" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Command.HoverBegin="ExecuteBeginHint" Command.HoverEnd="ExecuteEndHint" DoNotAcceptEvents="true" />
                                                   </Children>
                                                 </Widget>
+                                                <ButtonWidget IsVisible="@HasRoleMarks" Command.Click="ExecuteLink" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="@RoleMarksWidth" SuggestedHeight="24" HorizontalAlignment="Left" VerticalAlignment="Bottom" MarginLeft="36" MarginBottom="7">
+                                                  <Children>
+                                                    <ListPanel DataSource="{RoleMarks}" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" StackLayout.LayoutMethod="HorizontalLeftToRight" DoNotAcceptEvents="true">
+                                                      <ItemTemplate>
+                                                        <FactionImageWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="24" SuggestedHeight="24" MarginRight="2" ImageId="@ImageId" DoNotAcceptEvents="true" />
+                                                      </ItemTemplate>
+                                                    </ListPanel>
+                                                    <HintWidget DataSource="{RoleCodeHint}" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Command.HoverBegin="ExecuteBeginHint" Command.HoverEnd="ExecuteEndHint" DoNotAcceptEvents="true" />
+                                                  </Children>
+                                                </ButtonWidget>
                                                 <HintWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Command.HoverBegin="ExecuteBeginHint" Command.HoverEnd="ExecuteEndHint" DoNotAcceptEvents="true" />
                                               </Children>
                                             </ButtonWidget>

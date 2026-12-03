@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using TAOM.Client.Features.SeatOfSeeing.CompanyCards;
+using TAOM.Features.BattleHud.UI;
 using TAOM.Features.SeatOfSeeing.Domain;
 
 namespace TAOM.Client.Adapters;
@@ -49,6 +50,9 @@ internal interface ICompanyCardsAdapter
 
     /// <summary>Gives the card a portrait of a troop kind, which the adapter owns until <see cref="Drop"/>; the card keeps none when the kind is unknown.</summary>
     void SetPortrait(CompanyCardVM card, string troopId);
+
+    /// <summary>The role picture and the marks of the company (#1722), the same object for the whole mission.</summary>
+    CompanyMarksVM MarksOf(int index);
 
     /// <summary>Puts the strip on the screen or takes it off. <paramref name="clickable"/> gives the layer the mouse buttons.</summary>
     bool ShowStrip(CompanyCardsVM vm, bool shown, bool clickable);

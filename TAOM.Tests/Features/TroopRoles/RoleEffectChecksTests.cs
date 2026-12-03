@@ -32,9 +32,12 @@ public class RoleEffectChecksTests
         BleedTicks = 120,
         BleedHealth = 355.25,
         BleedMax = 5f,
+        Punctures = 17,
+        PunctureBolts = 9,
         SunderVictims = 12,
         Sundered = 88,
         SunderMax = 25f,
+        SunderBolts = 5,
         StunRolls = 40,
         StunsWon = 3,
         Stuns = 2,
@@ -44,6 +47,7 @@ public class RoleEffectChecksTests
         MoraleMax = 4.5f,
         SuppressArrows = 190,
         SuppressShields = 120,
+        MoraleWalled = 23,
         CareerHeroes = 1,
         CareerTroops = 38,
         CareerHits = 77,
@@ -65,10 +69,10 @@ public class RoleEffectChecksTests
         TroopRoleChecks.AtMissionEnd(_log, Key, live: true, Fought(), slot => slot.ToString(CultureInfo.InvariantCulture));
 
         _log.Received(1).Pass(TroopRoleChecks.EffectsId, Key, "hits=41 dropped=2 slowest_ms=0.021 total_ms=3.3");
-        _log.Received(1).Pass(TroopRoleChecks.BleedId, Key, "victims=33 ticks=120 health=355.3 strongest=5.0");
-        _log.Received(1).Pass(TroopRoleChecks.SunderId, Key, "victims=12 blows=88 strongest=25.0");
+        _log.Received(1).Pass(TroopRoleChecks.BleedId, Key, "victims=33 ticks=120 health=355.3 strongest=5.0 punctures=17 bolts=9");
+        _log.Received(1).Pass(TroopRoleChecks.SunderId, Key, "victims=12 blows=88 strongest=25.0 bolts=5");
         _log.Received(1).Pass(TroopRoleChecks.StunId, Key, "rolls=40 won=3 stuns=2");
-        _log.Received(1).Pass(TroopRoleChecks.MoraleId, Key, "victims=71 ticks=260 morale=301.8 strongest=4.5 missiles=190 shields=120");
+        _log.Received(1).Pass(TroopRoleChecks.MoraleId, Key, "victims=71 ticks=260 morale=301.8 strongest=4.5 missiles=190 shields=120 walled=23");
         _log.Received(1).Pass(TroopRoleChecks.CareerId, Key, "heroes=1 troops=38 hits=77");
         _log.Received(1).Pass(TroopRoleChecks.SlowId, Key, "victims=14 refreshes=37 strongest=45.0");
     }
@@ -131,7 +135,7 @@ public class RoleEffectChecksTests
 
         _log.Received(1).Skip(TroopRoleChecks.BleedId, Key, "reason=none-paid victims=2");
         _log.Received(1).Skip(TroopRoleChecks.SunderId, Key, "reason=none-used victims=3");
-        _log.Received(1).Skip(TroopRoleChecks.MoraleId, Key, "reason=none-paid victims=4");
+        _log.Received(1).Skip(TroopRoleChecks.MoraleId, Key, "reason=none-paid victims=4 walled=0");
         _log.Received(1).Skip(TroopRoleChecks.SlowId, Key, "reason=none-built victims=1");
     }
 
@@ -147,6 +151,16 @@ public class RoleEffectChecksTests
         _log.Received(1).Skip(TroopRoleChecks.SunderId, Key, "reason=none");
         _log.Received(1).Skip(TroopRoleChecks.MoraleId, Key, "reason=none");
         _log.Received(1).Skip(TroopRoleChecks.SlowId, Key, "reason=none");
+    }
+
+    [TestMethod]
+    public void Morale_WithNoDrainAndNoShakenMan_SkipsWithReasonWalled()
+    {
+        TroopRoleChecks.Morale(_log, Key, new TroopRoleSnapshot { MoraleWalled = 5 });
+        TroopRoleChecks.Morale(_log, "m7", new TroopRoleSnapshot { MoraleVictims = 2, MoraleWalled = 5 });
+
+        _log.Received(1).Skip(TroopRoleChecks.MoraleId, Key, "reason=walled walled=5");
+        _log.Received(1).Skip(TroopRoleChecks.MoraleId, "m7", "reason=none-paid victims=2 walled=5");
     }
 
     [DataTestMethod]
@@ -194,8 +208,11 @@ public class RoleEffectChecksTests
         telemetry.CountStunRoll(won: true, stunned: false);
         telemetry.CountStunRoll(won: true, stunned: true);
         telemetry.CountSundered();
+        telemetry.CountSunderBolt();
         telemetry.CountSuppressed(onShield: false);
         telemetry.CountSuppressed(onShield: true);
+        telemetry.CountPuncture(missile: false);
+        telemetry.CountPuncture(missile: true);
         telemetry.CountCareerHit();
         telemetry.CountCareerHit();
         telemetry.NoteEffectFrame(System.Diagnostics.Stopwatch.Frequency / 1000);
@@ -203,16 +220,18 @@ public class RoleEffectChecksTests
         telemetry.NoteEffectFrame(-5);
 
         var counts = telemetry.Snapshot();
-        Assert.AreEqual((3L, 2L, 1L, 1L), (counts.StunRolls, counts.StunsWon, counts.Stuns, counts.Sundered));
+        Assert.AreEqual((3L, 2L, 1L, 1L, 1L), (counts.StunRolls, counts.StunsWon, counts.Stuns, counts.Sundered, counts.SunderBolts));
         Assert.AreEqual((2L, 1L), (counts.SuppressArrows, counts.SuppressShields));
+        Assert.AreEqual((2L, 1L), (counts.Punctures, counts.PunctureBolts));
         Assert.AreEqual(2L, counts.CareerHits);
         Assert.AreEqual(2.0, counts.EffectSlowestMs, 0.001);
         Assert.AreEqual(3.0, counts.EffectTotalMs, 0.001);
 
         telemetry.Reset();
         counts = telemetry.Snapshot();
-        Assert.AreEqual((0L, 0L, 0L, 0L), (counts.StunRolls, counts.StunsWon, counts.Stuns, counts.Sundered));
+        Assert.AreEqual((0L, 0L, 0L, 0L, 0L), (counts.StunRolls, counts.StunsWon, counts.Stuns, counts.Sundered, counts.SunderBolts));
         Assert.AreEqual((0L, 0L), (counts.SuppressArrows, counts.SuppressShields));
+        Assert.AreEqual((0L, 0L), (counts.Punctures, counts.PunctureBolts));
         Assert.AreEqual(0L, counts.CareerHits);
         Assert.AreEqual(0.0, counts.EffectSlowestMs + counts.EffectTotalMs);
     }

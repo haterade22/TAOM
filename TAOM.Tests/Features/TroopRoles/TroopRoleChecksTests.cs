@@ -45,9 +45,12 @@ public class TroopRoleChecksTests
         BleedTicks = 70,
         BleedHealth = 140.5,
         BleedMax = 4f,
+        Punctures = 14,
+        PunctureBolts = 6,
         SunderVictims = 9,
         Sundered = 33,
         SunderMax = 15f,
+        SunderBolts = 4,
         StunRolls = 60,
         StunsWon = 4,
         Stuns = 3,
@@ -57,6 +60,7 @@ public class TroopRoleChecksTests
         MoraleMax = 3f,
         SuppressArrows = 44,
         SuppressShields = 21,
+        MoraleWalled = 11,
         CareerHeroes = 1,
         CareerTroops = 40,
         SlowVictims = 6,
@@ -668,10 +672,10 @@ public class TroopRoleChecksTests
         _log.Received(1).Pass(TroopRoleChecks.PoisonId, Key, "hits=41 victims=33 ticks=120 health=355.3 dropped=2");
         _log.Received(1).Pass(TroopRoleChecks.SpearId, Key, "set_blows=12 rear_rolls=40 rears=9 reach_thrusts=25 reach_asks=22 reach_knockbacks=31 nontip_blows=7 ai_braces=0 ai_screens=0");
         _log.Received(1).Pass(TroopRoleChecks.EffectsId, Key, "hits=51 dropped=0 slowest_ms=0.012 total_ms=1.5");
-        _log.Received(1).Pass(TroopRoleChecks.BleedId, Key, "victims=20 ticks=70 health=140.5 strongest=4.0");
-        _log.Received(1).Pass(TroopRoleChecks.SunderId, Key, "victims=9 blows=33 strongest=15.0");
+        _log.Received(1).Pass(TroopRoleChecks.BleedId, Key, "victims=20 ticks=70 health=140.5 strongest=4.0 punctures=14 bolts=6");
+        _log.Received(1).Pass(TroopRoleChecks.SunderId, Key, "victims=9 blows=33 strongest=15.0 bolts=4");
         _log.Received(1).Pass(TroopRoleChecks.StunId, Key, "rolls=60 won=4 stuns=3");
-        _log.Received(1).Pass(TroopRoleChecks.MoraleId, Key, "victims=30 ticks=90 morale=81.5 strongest=3.0 missiles=44 shields=21");
+        _log.Received(1).Pass(TroopRoleChecks.MoraleId, Key, "victims=30 ticks=90 morale=81.5 strongest=3.0 missiles=44 shields=21 walled=11");
         _log.Received(1).Pass(TroopRoleChecks.CareerId, Key, "heroes=1 troops=40 hits=12");
         _log.Received(1).Pass(TroopRoleChecks.SlowId, Key, "victims=6 refreshes=15 strongest=30.0");
         Assert.AreEqual(24, _log.ReceivedCalls().Count());

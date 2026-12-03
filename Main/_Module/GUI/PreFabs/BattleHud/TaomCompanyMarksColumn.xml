@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Prefab>
+  <Window>
+    <!-- A company's role picture and marks down the right edge of its card (#1722, docs/features/battle-hud-look.md "Company marks"). The data source is the company's
+         CompanyMarksVM. Full height is 101 units: 26 for the role and 25 for each of three marks. -->
+    <ListPanel WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" DoNotAcceptEvents="true" DoNotPassEventsToChildren="true" IsVisible="@IsShown"
+               StackLayout.LayoutMethod="VerticalTopToBottom">
+      <Children>
+        <FactionImageWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="26" SuggestedHeight="26" HorizontalAlignment="Center" DoNotAcceptEvents="true"
+                            ImageId="@RoleIcon" IsVisible="@HasRole" Brush.GlobalColor="#E6CC8CFF" />
+        <FactionImageWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="24" SuggestedHeight="24" MarginTop="1" HorizontalAlignment="Center"
+                            DoNotAcceptEvents="true" ImageId="@First" IsVisible="@HasFirst" />
+        <FactionImageWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="24" SuggestedHeight="24" MarginTop="1" HorizontalAlignment="Center"
+                            DoNotAcceptEvents="true" ImageId="@Second" IsVisible="@HasSecond" />
+        <FactionImageWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="24" SuggestedHeight="24" MarginTop="1" HorizontalAlignment="Center"
+                            DoNotAcceptEvents="true" ImageId="@Third" IsVisible="@HasThird" />
+      </Children>
+    </ListPanel>
+  </Window>
+</Prefab>

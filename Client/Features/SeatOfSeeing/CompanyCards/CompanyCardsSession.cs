@@ -198,7 +198,7 @@ internal sealed class CompanyCardsSession
         foreach (var card in cards)
         {
             _shownIndices.Add(card.Index);
-            ViewModel.Cards.Add(new CompanyCardVM(card.Index, OnCardClick));
+            ViewModel.Cards.Add(new CompanyCardVM(card.Index, OnCardClick, _adapter.MarksOf(card.Index)));
         }
     }
 

@@ -278,14 +278,14 @@ public class MarksmanWiringTests
         var text = System.IO.File.ReadAllText(RepoPaths.RepoPath("Main", "_Module", "ModuleData", "troop_roles", "troop_roles.json"));
         var json = Newtonsoft.Json.Linq.JObject.Parse(text);
         var functions = (Newtonsoft.Json.Linq.JObject)json["functions"]!;
-        var archer = Newtonsoft.Json.Linq.JObject.Parse("{ \"armorPiercing\": { \"share\": 0.05 }, \"marksman\": { \"reloadPercent\": 8 }, \"suppress\": { \"step\": 1.5, \"cap\": 4.5, \"seconds\": 6 } }");
+        var archer = Newtonsoft.Json.Linq.JObject.Parse("{ \"armorPiercing\": { \"share\": 0.05 }, \"marksman\": { \"reloadPercent\": 12 }, \"suppress\": { \"step\": 1.5, \"cap\": 4.5, \"seconds\": 6 } }");
 
         Assert.AreEqual(8.0, (double)functions["longbowman"]!["marksman"]!["rangePercent"]!, 1e-9);
-        Assert.AreEqual(8.0, (double)functions["longbowman"]!["marksman"]!["reloadPercent"]!, 1e-9);
-        Assert.AreEqual(0.05, (double)functions["longbowman"]!["armorPiercing"]!["share"]!, 1e-9);
+        Assert.AreEqual(4.0, (double)functions["longbowman"]!["marksman"]!["reloadPercent"]!, 1e-9);
+        Assert.AreEqual(0.12, (double)functions["longbowman"]!["armorPiercing"]!["share"]!, 1e-9);
         Assert.IsTrue(Newtonsoft.Json.Linq.JToken.DeepEquals(archer, functions["bowman"]), "the bowman row: " + functions["bowman"]);
         Assert.IsTrue(Newtonsoft.Json.Linq.JToken.DeepEquals(
-            Newtonsoft.Json.Linq.JObject.Parse("{ \"armorPiercing\": { \"share\": 0.08 }, \"marksman\": { \"reloadPercent\": 4 }, \"might\": { \"meleePercent\": 5 }, \"suppress\": { \"step\": 1.5, \"cap\": 4.5, \"seconds\": 6 } }"), functions["hybrid_archer"]),
+            Newtonsoft.Json.Linq.JObject.Parse("{ \"armorPiercing\": { \"share\": 0.03 }, \"marksman\": { \"reloadPercent\": 4 }, \"might\": { \"meleePercent\": 10 }, \"suppress\": { \"step\": 1.5, \"cap\": 4.5, \"seconds\": 6 } }"), functions["hybrid_archer"]),
             "the hybrid archer row (#1681): a weaker shot than the archer, a stronger blow: " + functions["hybrid_archer"]);
         Assert.IsTrue(Newtonsoft.Json.Linq.JToken.DeepEquals(
             Newtonsoft.Json.Linq.JObject.Parse("{ \"stamina\": { \"pool\": 1.15, \"regen\": 1.1 }, \"marksman\": { \"reloadPercent\": 10 }, \"suppress\": { \"step\": 1.5, \"cap\": 4.5, \"seconds\": 6 } }"), functions["horse_archer"]),
@@ -304,7 +304,7 @@ public class MarksmanWiringTests
 
         Assert.AreEqual(0.05, (double)functions["bowman"]!["armorPiercing"]!["share"]!, 1e-9);
         Assert.IsTrue((double)functions["bowman"]!["armorPiercing"]!["share"]! < (double)functions["crossbowman"]!["armorPiercing"]!["share"]!, "a bow pierces less than a crossbow");
-        Assert.AreEqual(8.0, (double)functions["bowman"]!["marksman"]!["reloadPercent"]!, 1e-9);
+        Assert.AreEqual(12.0, (double)functions["bowman"]!["marksman"]!["reloadPercent"]!, 1e-9);
         Assert.AreEqual(10.0, (double)functions["horse_archer"]!["marksman"]!["reloadPercent"]!, 1e-9);
         Assert.IsNull(functions["horse_archer"]!["marksman"]!["accuracyPercent"], "the maintainer, 2026-11-30: a horse archer reloads faster and has no accuracy bonus");
         Assert.AreEqual(1.15, (double)functions["horse_archer"]!["stamina"]!["pool"]!, 1e-9);

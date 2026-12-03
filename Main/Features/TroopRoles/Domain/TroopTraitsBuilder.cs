@@ -42,6 +42,7 @@ public static class TroopTraitsBuilder
             MountWeaknessPercent = set.MountWeakness == null ? 0f : Bound(set.MountWeakness.MissilePercent, 0f, TraitValidator.MountWeaknessMax),
             ShieldBreakPercent = set.ShieldBreak == null ? 0f : Bound(set.ShieldBreak.DamagePercent, 0f, TraitValidator.ShieldBreakMax),
             Bleed = BuildStack(set.Bleed, EffectLimits.BleedStepMax, EffectLimits.BleedCapMax),
+            Puncture = BuildStack(set.Puncture, EffectLimits.BleedStepMax, EffectLimits.BleedCapMax),
             Sunder = BuildStack(set.Sunder, EffectLimits.SunderStepMax, EffectLimits.SunderCapMax),
             Stun = BuildStun(set.Stun),
             Suppress = BuildStack(set.Suppress, EffectLimits.MoraleStepMax, EffectLimits.MoraleCapMax),

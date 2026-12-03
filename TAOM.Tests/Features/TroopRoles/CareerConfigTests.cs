@@ -177,6 +177,11 @@ public class CareerConfigTests
         var slow = LoadThemes("\"w\": { \"hero\": { \"slow\": { \"step\": 10, \"cap\": 20, \"seconds\": 4 } }, \"troops\": { \"bleed\": { \"step\": 1, \"cap\": 2, \"seconds\": 6 } } }");
         Assert.AreEqual(1, slow.SkippedRows);
         Assert.AreEqual(0, slow.Careers.Themes.Count, "a career slows no mount: the career count of a hit knows no slow");
+
+        var puncture = LoadThemes("\"p\": { \"hero\": { \"puncture\": { \"step\": 0.5, \"cap\": 1, \"seconds\": 6 } }, \"troops\": { \"bleed\": { \"step\": 1, \"cap\": 2, \"seconds\": 6 } } }");
+        Assert.AreEqual(1, puncture.SkippedRows);
+        Assert.AreEqual(0, puncture.Careers.Themes.Count, "a career theme uses bleed, never puncture");
+        _logger.Received(1).LogWarning(Arg.Is<string>(s => s.Contains("'Puncture' is not an effect of a career: only bleed, sunder, suppress and demoralize")));
     }
 
     [TestMethod]

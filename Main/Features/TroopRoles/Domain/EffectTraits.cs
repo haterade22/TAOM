@@ -37,9 +37,17 @@ public static class EffectLimits
     public const float StunChanceMax = 0.25f;
 }
 
+/// <summary>What kind of hit entered the effect inbox: a melee blow, a missile that wounded, or a missile a shield stopped.</summary>
+public enum EffectHitKind : byte
+{
+    Melee,
+    Missile,
+    MissileOnShield,
+}
+
 /// <summary>
 /// An effect that grows with every hit (#1690): a hit adds <see cref="Step"/> to the victim's stack up to <see cref="Cap"/> and keeps it for <see cref="Seconds"/>
-/// (<see cref="EffectStackTable{TAgent}"/>). For a bleed the two are health a second, for a sunder percent of armour, for a suppress and a demoralize morale a second, for a slow percent of a mount's speed. Built once with the profile; immutable.
+/// (<see cref="EffectStackTable{TAgent}"/>). For a bleed or a puncture the two are health a second, for a sunder percent of armour, for a suppress and a demoralize morale a second, for a slow percent of a mount's speed. Built once with the profile; immutable.
 /// </summary>
 public sealed class StackTrait
 {

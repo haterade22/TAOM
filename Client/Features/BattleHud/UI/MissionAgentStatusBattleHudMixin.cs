@@ -5,6 +5,7 @@ using TaleWorlds.Library;
 using TaleWorlds.MountAndBlade;
 using TaleWorlds.MountAndBlade.ViewModelCollection;
 using TAOM.Features.Stamina.Hooks;
+using TAOM.Features.TroopRoles;
 
 namespace TAOM.Features.BattleHud.UI;
 
@@ -17,7 +18,7 @@ namespace TAOM.Features.BattleHud.UI;
 // HudColourMode carries the Accessibility colour option to the ring widget (BattleHudColourPalette).
 // The stamina bar (#1497) reads the player's current soldier through StaminaHooks.TryRead each refresh.
 [ViewModelMixin("Tick")]
-internal class MissionAgentStatusBattleHudMixin : BaseViewModelMixin<MissionAgentStatusVM>
+internal partial class MissionAgentStatusBattleHudMixin : BaseViewModelMixin<MissionAgentStatusVM>
 {
     private float _hudHealthFill;
     private float _hudHorseFill;
@@ -41,9 +42,7 @@ internal class MissionAgentStatusBattleHudMixin : BaseViewModelMixin<MissionAgen
     private const int RefreshesPerSettingsRead = 30;
     private int _refreshesUntilSettingsRead;
 
-    public MissionAgentStatusBattleHudMixin(MissionAgentStatusVM viewModel) : base(viewModel)
-    {
-    }
+    public MissionAgentStatusBattleHudMixin(MissionAgentStatusVM viewModel) : base(viewModel) => _markBook = IoC.Resolve<TroopMarkBook>();
 
     public override void OnRefresh()
     {
@@ -86,6 +85,8 @@ internal class MissionAgentStatusBattleHudMixin : BaseViewModelMixin<MissionAgen
         HudStaminaVisible = stamina.IsVisible;
         HudStaminaHeight = stamina.Height;
         HudStaminaColour = stamina.Colour;
+
+        RefreshTarget(vm);
     }
 
     /// <summary>The battle HUD colour option as the widget's mode index: no settings, no dropdown or an

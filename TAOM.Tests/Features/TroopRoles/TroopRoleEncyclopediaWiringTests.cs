@@ -29,6 +29,7 @@ public class TroopRoleEncyclopediaWiringTests
     private static readonly string[] RoleProperties = { "HasTroopRole", "TroopRoleLabel", "TroopRoleText", "TroopRoleHint" };
     private static readonly string[] TierProperties = { "HasTroopRoleTier", "TroopRoleTierText", "TroopRoleTierColor", "TroopRoleHint" };
     private static readonly string[] Properties = RoleProperties.Union(TierProperties).ToArray();
+    private static readonly string[] MarkProperties = { "HasTroopMarks", "TroopMarks" };
 
     private static XmlDocument Prefab()
     {
@@ -42,6 +43,9 @@ public class TroopRoleEncyclopediaWiringTests
 
     private static XmlElement TierWidget() =>
         (XmlElement)Prefab().SelectSingleNode("//Widget[@IsVisible='@HasTroopRoleTier']")!;
+
+    private static XmlElement MarksRow() =>
+        (XmlElement)Prefab().SelectSingleNode("//Widget[@IsVisible='@HasTroopMarks']")!;
 
     private static string[] BindingsIn(XmlElement widget) =>
         Regex.Matches(widget.OuterXml, "(?:=\"@|=\"\\{)([A-Za-z]+)").Cast<Match>().Select(m => m.Groups[1].Value).Distinct().OrderBy(n => n).ToArray();
@@ -110,7 +114,7 @@ public class TroopRoleEncyclopediaWiringTests
 
     [TestMethod]
     [TestCategory("RequiresGame")]
-    public void Mixin_ExposesExactlyTheSevenBoundProperties_EachADataSourceProperty()
+    public void Mixin_ExposesExactlyTheNineBoundProperties_EachADataSourceProperty()
     {
         var properties = typeof(EncyclopediaTroopRoleMixin)
             .GetProperties(BindingFlags.Instance | BindingFlags.Public | BindingFlags.DeclaredOnly)
@@ -120,7 +124,7 @@ public class TroopRoleEncyclopediaWiringTests
             .ToArray();
 
         Assert.AreEqual(7, Properties.Length);
-        CollectionAssert.AreEqual(Properties.OrderBy(n => n).ToArray(), properties);
+        CollectionAssert.AreEqual(Properties.Union(MarkProperties).OrderBy(n => n).ToArray(), properties);
     }
 
     [TestMethod]
@@ -192,10 +196,11 @@ public class TroopRoleEncyclopediaWiringTests
         var siblings = column.SelectNodes("Children/*")!.Cast<XmlElement>().ToList();
 
         var index = siblings.IndexOf(widget);
-        Assert.IsTrue(index > 0 && index < siblings.Count - 2);
+        Assert.IsTrue(index > 0 && index < siblings.Count - 3);
         Assert.AreEqual("{PropertiesList}", siblings[index - 1].GetAttribute("DataSource"));
         Assert.AreEqual("@HasTroopRoleTier", siblings[index + 1].GetAttribute("IsVisible"));
-        Assert.AreEqual("{CurrentSelectedEquipmentSet}", siblings[index + 2].GetAttribute("DataSource"));
+        Assert.AreEqual("@HasTroopMarks", siblings[index + 2].GetAttribute("IsVisible"), "the marks row follows the tier row, so it sits under the role line when the tier row is hidden");
+        Assert.AreEqual("{CurrentSelectedEquipmentSet}", siblings[index + 3].GetAttribute("DataSource"));
         Assert.IsNotNull(doc.SelectSingleNode("//Widget[@DataSource='{TroopTreeLayout}']"), "the troop tree's own widget is untouched");
     }
 
@@ -214,5 +219,66 @@ public class TroopRoleEncyclopediaWiringTests
         var describer = container.Resolve<TroopRoleDescriber>();
         Assert.AreSame(describer, container.Resolve<TroopRoleDescriber>());
         Assert.IsInstanceOfType(container.Resolve<TroopRoleRuntime>(), typeof(TroopRoleRuntime));
+    }
+
+    [TestMethod]
+    public void Mixin_HoldsTheMarksInOneBindingList_AtMostSix_RefilledAtEachResolve()
+    {
+        var source = RepoPaths.ReadSource(MixinPath, stripComments: true);
+
+        StringAssert.Contains(source, "internal const int MaxMarks = 6;");
+        StringAssert.Contains(source, "public MBBindingList<TroopMarkVM> TroopMarks");
+        StringAssert.Contains(source, "foreach (var mark in _describer.Marks(troop.Value).Take(MaxMarks))");
+        StringAssert.Contains(source, "_marks.Add(new TroopMarkVM(TroopMarkLook.IconOf(mark.Key), mark.Value));");
+        StringAssert.Contains(source, "OnPropertyChanged(nameof(HasTroopMarks));");
+        StringAssert.Contains(source, "OnPropertyChanged(nameof(TroopMarks));");
+        Assert.AreEqual(2, Regex.Matches(source, @"_marks\.Clear\(\);").Count, "a refill and Hide: a troop with no role, or a throw, shows no marks");
+        Assert.AreEqual(2, Regex.Matches(source, @"_hasMarks = ").Count, "the success path and Hide set the flag");
+    }
+
+    [TestMethod]
+    public void Prefab_TheMarksRow_HoldsMarksOfFortyWithEightBetween_AndTakesNoHeightWhenHidden()
+    {
+        var row = MarksRow();
+
+        Assert.IsNotNull(row, "the row is shown only while HasTroopMarks");
+        var item = (XmlElement)row.SelectSingleNode("Children/ListPanel/ItemTemplate/Widget")!;
+        var list = (XmlElement)row.SelectSingleNode("Children/ListPanel")!;
+        Assert.AreEqual("Fixed", row.GetAttribute("HeightSizePolicy"));
+        Assert.AreEqual("40", row.GetAttribute("SuggestedHeight"));
+        Assert.AreEqual("StretchToParent", row.GetAttribute("WidthSizePolicy"));
+        Assert.AreEqual("{TroopMarks}", list.GetAttribute("DataSource"));
+        Assert.AreEqual("Center", list.GetAttribute("HorizontalAlignment"));
+        Assert.AreEqual("40", item.GetAttribute("SuggestedWidth"));
+        Assert.AreEqual("40", item.GetAttribute("SuggestedHeight"));
+        Assert.AreEqual(8, int.Parse(item.GetAttribute("MarginLeft")) + int.Parse(item.GetAttribute("MarginRight")), "8 units between two marks");
+    }
+
+    [TestMethod]
+    public void Prefab_EachMark_DrawsItsPicture_AndHasItsOwnHover()
+    {
+        var item = (XmlElement)MarksRow().SelectSingleNode("Children/ListPanel/ItemTemplate/Widget")!;
+        var image = (XmlElement)item.SelectSingleNode("Children/FactionImageWidget")!;
+        var hint = (XmlElement)item.SelectSingleNode("Children/HintWidget")!;
+
+        Assert.AreEqual("@ImageId", image.GetAttribute("ImageId"));
+        Assert.AreEqual("true", image.GetAttribute("DoNotAcceptEvents"));
+        Assert.AreEqual("{Hint}", hint.GetAttribute("DataSource"));
+        Assert.AreEqual("ExecuteBeginHint", hint.GetAttribute("Command.HoverBegin"));
+        Assert.AreEqual("ExecuteEndHint", hint.GetAttribute("Command.HoverEnd"));
+        Assert.AreEqual("true", hint.GetAttribute("DoNotAcceptEvents"));
+        Assert.AreEqual("", item.GetAttribute("DoNotAcceptEvents"), "a hint whose parent refuses events never shows (PrefabHintParentGateTests)");
+        Assert.AreEqual("Fixed", item.GetAttribute("WidthSizePolicy"), "the hint stretches inside a parent whose size does not come from its children");
+    }
+
+    [TestMethod]
+    public void Prefab_TheMarksRow_BindsOnlyMixinPropertiesAndTheMarkVMs()
+    {
+        var names = BindingsIn(MarksRow());
+
+        CollectionAssert.AreEqual(new[] { "Hint", "HasTroopMarks", "ImageId", "TroopMarks" }.OrderBy(n => n).ToArray(), names);
+        var vm = RepoPaths.ReadSource("Client/Features/TroopRoles/UI/TroopMarkVM.cs", stripComments: true);
+        StringAssert.Contains(vm, "public string ImageId { get; }");
+        StringAssert.Contains(vm, "public HintViewModel? Hint { get; }");
     }
 }

@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Prefab>
+  <Window>
+    <!-- A company's role picture and marks beside its marker (#1722, docs/features/battle-hud-look.md "Company marks"). The data source is the company's CompanyMarksVM.
+         The role picture is white and takes the gold tint; a mark has its own colour. The plate's alpha is in its Color, because the marker's widget writes AlphaFactor. -->
+    <Widget WidthSizePolicy="CoverChildren" HeightSizePolicy="Fixed" SuggestedHeight="32" HorizontalAlignment="Left" VerticalAlignment="Center" PositionXOffset="5"
+            DoNotAcceptEvents="true" DoNotPassEventsToChildren="true" IsVisible="@IsShown" Sprite="BlankWhiteSquare_9" Color="#15110DCC">
+      <Children>
+        <ListPanel WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" VerticalAlignment="Center" MarginLeft="4" MarginRight="4" DoNotAcceptEvents="true"
+                   StackLayout.LayoutMethod="HorizontalLeftToRight">
+          <Children>
+            <FactionImageWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="28" SuggestedHeight="28" VerticalAlignment="Center" DoNotAcceptEvents="true"
+                                ImageId="@RoleIcon" IsVisible="@HasRole" Brush.GlobalColor="#E6CC8CFF" />
+            <FactionImageWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="26" SuggestedHeight="26" MarginLeft="2" VerticalAlignment="Center"
+                                DoNotAcceptEvents="true" ImageId="@First" IsVisible="@HasFirst" />
+            <FactionImageWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="26" SuggestedHeight="26" MarginLeft="2" VerticalAlignment="Center"
+                                DoNotAcceptEvents="true" ImageId="@Second" IsVisible="@HasSecond" />
+            <FactionImageWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="26" SuggestedHeight="26" MarginLeft="2" VerticalAlignment="Center"
+                                DoNotAcceptEvents="true" ImageId="@Third" IsVisible="@HasThird" />
+          </Children>
+        </ListPanel>
+      </Children>
+    </Widget>
+  </Window>
+</Prefab>

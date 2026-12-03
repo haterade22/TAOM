@@ -1,6 +1,7 @@
 using System;
 using TaleWorlds.Core.ViewModelCollection.ImageIdentifiers;
 using TaleWorlds.Library;
+using TAOM.Features.BattleHud.UI;
 
 namespace TAOM.Client.Features.SeatOfSeeing.CompanyCards;
 
@@ -28,11 +29,16 @@ public sealed class CompanyCardVM : ViewModel
     private bool _isGreyed;
     private CharacterImageIdentifierVM? _portrait;
 
-    public CompanyCardVM(int index, Action<int> click)
+    public CompanyCardVM(int index, Action<int> click, CompanyMarksVM marks)
     {
         Index = index;
         _click = click;
+        Marks = marks;
     }
+
+    /// <summary>The company's role picture and marks (#1722); it changes by itself.</summary>
+    [DataSourceProperty]
+    public CompanyMarksVM Marks { get; }
 
     /// <summary>The company's place in its team, the number-key order (0 to 7). Not bound.</summary>
     internal int Index { get; }

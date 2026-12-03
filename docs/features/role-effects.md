@@ -1,14 +1,14 @@
 # Role Effects
 
-**Status (2026-12-02):** all five slices are built and unit tested: the bleed, the dented armour and the stun (1), the two
-drains on morale (2), the slight bleed of spear and pike and the slow on a rider's mount (3), the shield wall (4) and the career innate (5).
+**Status (2026-12-03):** all five slices of #1690 and #1719 are built and unit tested: the bleed, the dented armour and the stun (1), the two
+drains on morale (2), puncture on spears, pikes, crossbowmen, Marksmen and the three Ironpass arbalests (#1719, replacing the slight bleed on spear and pike) and the slow on a rider's mount (3), the shield wall (4, extended by #1719 to shut out suppressing fire) and the career innate (5).
 Slices 1 to 3 were measured in ten battles of 1,851 soldiers, five with the effects and five without, and their cost is in the green band ("Performance"). Owed: a campaign battle with a
-career (slice 5 has not been played), co-op, and what only a person can see ("How to verify in game").
+career (slice 5 has not been played), an in-game run of #1719 (`tools/ingame_checks/1719.toml`), co-op, and what only a person can see ("How to verify in game").
 
 ## Overview
 
 Role effects are short battle effects that a troop's role or race puts on the men it hits: a bleed from a
-berserker and a slight one from a spearman, dented armour from shock infantry, a drain on morale from an archer or an orc, and a slower mount from a spear, a pike or a javelin. An effect grows with repeated hits up to a cap and ends
+berserker, a puncture from a spearman, a pikeman, a crossbowman or a Marksman, dented armour from shock infantry and crossbowmen, a drain on morale from an archer or an orc (with a shield wall shutting out missile suppression), and a slower mount from a spear, a pike or a javelin. An effect grows with repeated hits up to a cap and ends
 a few seconds after the last hit. The effects are data rows in `troop_roles.json`, so a role gains or
 loses one without code.
 
@@ -26,15 +26,15 @@ loses one without code.
 | Effect | Role (function) | Trigger | Each hit | Cap | Seconds |
 |---|---|---|---|---|---|
 | Bleed | `berserker` (7 troops) | a melee hit that takes health | 1 health a second more | 5 a second | 6 |
-| Bleed, slight | `spear` and `pike` (191 troops; the 13 shieldbearers of the `spear` variant leave none, their mark is the shield) | a melee hit that takes health | 0.5 health a second more | 1 a second | 6 |
-| Dented armour (`sunder`) | `shock` (151 troops) | a melee hit that takes health | 5 percent of the armour more | 25 percent | 8 |
+| Puncture (`puncture`) | `spear` and `pike` (191 troops; the 13 shieldbearers of the `spear` variant leave none, their mark is the shield), `crossbowman` (35 troops), `longbowman` (the Marksman), and `ironpass_arbalest`, `ironpass_veteran_arbalest` and `ironpass_sharpshooter` by overrides | a piercing melee hit that takes health, or a missile that wounds the man himself (not stopped by a shield, not on his mount) | 0.5 health a second more; pike 0.75; Marksman 0.25 | 1 a second; pike 1.5; Marksman 0.5 | 6 |
+| Dented armour (`sunder`) | `shock` (151 troops), `crossbowman`, and the three Ironpass arbalests by overrides | a hit that takes health: a blade's, or a missile's that wounds the man himself | 5 percent of the armour more; crossbow 4 | 25 percent; crossbow 12 | 8 |
 | Stun | `shock`, with a mace or a two-handed mace (18 troops carry one) | a melee hit on a man on foot | 5 percent chance of a knockdown | n/a | n/a |
-| Suppressing fire (`suppress`) | `bowman`, `longbowman`, `crossbowman`, `horse_archer`, `hybrid_archer` (301 troops), and the four warg archers of Gundabad by overrides | a missile that wounds a man, or that his shield stops | 1.5 morale a second more | 4.5 a second | 6 |
-| Slow (`slow`) | `spear` and `pike` | a melee hit or a missile that wounds an AI rider or his mount | 30 percent of the mount's speed more | 45 percent | 5 |
+| Suppressing fire (`suppress`) | `bowman`, `longbowman`, `crossbowman`, `horse_archer`, `hybrid_archer` (301 troops), and the four warg archers of Gundabad by overrides | a missile that wounds a man, or that his shield stops (shut out on a foot soldier in a Shield Wall with a shield, #1719) | 1.5 morale a second more | 4.5 a second | 6 |
+| Slow (`slow`) | `spear` and `pike` | a melee hit or a missile that wounds a rider or his mount | 30 percent of the mount's speed more | 45 percent | 5 |
 | Slow, harried | `skirmisher` and `mounted_skirmisher` | as above | 30 percent | 30 percent | 4 |
 | Demoralize (`demoralize`) | the races `orc`, `goblin`, `pale_uruk`, `uruk`, `uruk_hai`, `dg_uruk`, and the two troops of the race `berserker` | a melee hit that takes health | 1 morale a second more | 4 a second | 6 |
 
-The troop counts are of 2026-12-02: functions from `troop_roles_generated.json`, weapons from the duel
+The troop counts are of 2026-12-02 (`crossbowman` counted 2026-12-03): functions from `troop_roles_generated.json`, weapons from the duel
 calculator's loadouts.
 
 **Stacking.** A hit adds its step to the value the man has, up to the hitter's own cap:
@@ -114,7 +114,8 @@ of tier 3 one arrow takes 0.6 and three arrows take 1.8, and one orc's blow take
 **The missile effect counts a shield.** Men behind shields are the ones that fire pins down. For each missile
 that a wielded shield with hit points stops, native calls `Mission.OnAgentHitBlocked` after the missile callback,
 and that raises `OnScoreHit` with `isBlocked` and no damage (collision type 3; `TaleWorlds.Native.dll` v1.5.7
-at 0x652BE0, 0x651B40 and 0x5F62E0, read on 2026-12-02). A missile in a shield on the back is an ordinary hit and
+at 0x652BE0, 0x651B40 and 0x5F62E0, read on 2026-12-02). Since #1719 a foot soldier in a Shield Wall who is not
+detached and holds a shield (or whose shield stopped the missile) takes no suppressing fire (see [The shield wall against suppressing fire](#the-shield-wall-against-suppressing-fire-1719)). A missile in a shield on the back is an ordinary hit and
 counts only if it takes health. A missile that a weapon stops raises no score hit and leaves nothing.
 
 **In The Long Defeat and in the campaign's story missions only the defenders can be worn down.** Both modes
@@ -142,15 +143,37 @@ The soldiers of a player's career hero are the one exception: a career of a Shad
 | Victim | Bleed, dented armour, morale (the slow: see the mount's row) | Stun |
 |---|---|---|
 | An AI soldier of an enemy side, on foot or mounted | yes | on foot only |
-| The player, also while the AI drives him | never | yes, as by a charge or a hard blow in vanilla |
+| The player, also while the AI drives him | bleed and dents yes, morale never ([The player](#the-player)) | yes, as by a charge or a hard blow in vanilla |
 | A co-op puppet (another peer's soldier) | never here; his own peer decides | the peer that computes the blow decides |
 | A troll | yes: the engine counts him as a man | never at the default settings: a swing must do 1,170 damage (1,000 health x 0.585 x 2 for his weight x 4 for his race x a quarter), and a blow that kills draws no roll |
-| A mount that an enemy AI soldier rides: horse, camel, warg, spider, war ram, elk | the slow alone, by a hit on it or on him; never the other three | never |
-| The player's mount, a co-op puppet's here, a mount with no rider, a chariot, an elephant, a mumak | never | never |
+| A mount that an enemy rides, the player's own too: horse, camel, warg, spider, war ram, elk | the slow alone, by a hit on it or on him; never the other three | never |
+| A co-op puppet's mount here, a mount with no rider, a chariot, an elephant, a mumak | never | never |
 | A friend struck by a stray blow | never | never: the engine takes the damage off such a blow |
 
+### The player
+
+The player suffers the effects as his enemies do (the maintainer's word of 2026-12-03; before it he was never a victim):
+
+- **Bleed, puncture and poison** take his health. The engine multiplies each blow on him by the game's damage setting
+  (`MissionDifficultyModel.GetDamageMultiplierOfCombatDifficulty`: the option for the damage the player receives, 0.25, 0.5 or 1, at first 0.25, in a Custom Battle
+  too), and what a bleed or a poison takes is multiplied by the same factor (`EffectVictims.WoundShareOf`). In a campaign the same engine rule lessens the wounds of
+  the men of his party, as it lessens the blows on them. Neither takes his last health point, and no bleed is a blow: it does not interrupt him.
+- **Dents** lower his armour for every attacker, at full strength.
+- **His mount is slowed** as any other. The engine makes the mount slower; the player keeps the reins.
+- **A stun** may floor him, as before.
+- **His morale is safe.** He has no morale that acts, so the two drains of the role effects (`suppress`, `demoralize`) do nothing to him, also while the AI drives him (`MoraleOf` answers less than zero).
+
+Who he is: `Agent.IsMainAgent` on this peer (`EffectVictims.CanAffect`). Another co-op player's man is a puppet here and takes nothing here. A man whom the player takes
+over keeps what he has. In a cutscene, in a conversation and while nobody can die nobody pays: the engine takes no health for a blow there either, and a wound that
+runs ends. An effect that a hit gives him shows in the effect bar ([battle-hud.md](battle-hud.md)), which reads `TroopRoleHooks.EffectsOnPlayer` each frame:
+the strengths it shows are after the damage setting and after his resistance to poison.
+
+What he gains: his career adds its effect to his own hits ([Careers](#careers)), and every man on his side strikes through the dents that others make.
+
+The undo: `EffectVictims.CanAffect` back to `DreadAgentGate.CanAffect(agent) && !agent.IsMainAgent`, and `SlowMount` back to its test of the rider.
+
 A blocked blow, a siege engine's hit, a kick, a shield bash, a horse charge, a fall and a blow that TAOM
-wrote itself (troll smashes, warg bites) leave nothing, and a missile leaves the `suppress` drain and the slow alone. One case in co-op escapes that
+wrote itself (troll smashes, warg bites) leave nothing, and a missile leaves `puncture`, `sunder`, the `suppress` drain and the slow, never `bleed`. One case in co-op escapes that
 last test: the mark of a blow that TAOM wrote is a flag on the peer that wrote it, so on the peer that owns
 the victim such a blow of a shock soldier, a berserker, a spearman, a pikeman, an orc (a warg's bite is its rider's) or a man whom a career leads can leave a dent, a
 bleed or a drain on morale.
@@ -161,12 +184,39 @@ until its main camp fight, so the waiting hits are taken on every live frame and
 no hit in a cutscene or a conversation.
 
 **A further hit counts for the whole running second.** A payment takes the rate the man has when his second
-ends, so a hit just before it adds at most its own step (0.5 to 1.5 health at the shipped numbers). A new stack
+ends, so a hit just before it adds at most its own step (0.25 to 1.75 health at the shipped numbers). A new stack
 pays from its first hit.
+
+## Puncture (#1719)
+
+`puncture` is a stack trait (`step`, `cap`, `seconds`) with the same bounds as `bleed` (step above 0 to 5, cap step to 15,
+seconds 1 to 30). Culture factors and specialty tiers scale `step` and `cap` and leave `seconds` unscaled, as with `bleed`;
+troop override rows are not scaled.
+
+**How it triggers.** Puncture pays through the victim's single bleed stack (`BleedStacks`), in whole points once a second,
+never below 1 health:
+
+- On a landed melee hit whose damage type is `Pierce`, the attacker leaves `puncture` when he has one. Every other landed
+  melee hit leaves his `bleed` as before. A spearman's thrust punctures, while his swing leaves nothing; a man with both
+  `bleed` and `puncture` leaves `puncture` on piercing melee hits and `bleed` on cut or blunt melee hits.
+- On a missile that wounds the man himself (not stopped by a shield, did not hit his mount), the shooter leaves `puncture`.
+  A missile never leaves `bleed`.
+- Both `bleed` and `puncture` write into the victim's one bleed stack: the next hit adds its step up to its own cap and
+  starts its seconds again, following the same stacking rule ("Stacking" above).
+
+**Data.** `spear` carries `puncture` 0.5 / 1 / 6 in place of `bleed`, and `pike` 0.75 / 1.5 / 6: a longer and heavier point
+(the maintainer, 2026-12-03). `crossbowman` has 0.5 / 1 / 6, and the three Ironpass crossbowmen whose function is `hybrid_archer`
+(`ironpass_arbalest`, `ironpass_veteran_arbalest` and `ironpass_sharpshooter`) carry the same as override `traits`.
+`longbowman` (the Marksman) has 0.25 / 0.5 / 6, the weakest: "not as strong as melee nor crossbowmen".
+
+**A missile dents too.** A missile that wounds the man himself leaves the attacker's `sunder`, as his blade does: a bolt of a
+`crossbowman` (4 percent up to 12 for 8 s), a javelin or an axe that a `shock` troop throws (13 troops carry one), and the small dent
+that a career gives the player and his men. One rule and one text for both, so the career page's line is true for a bow as well. A
+shield, a mount, a siege engine and a blow TAOM writes itself leave nothing. `taom.troop-roles.sunder` counts them in `bolts=`.
 
 ## The slow (slice 3)
 
-Maintainer, 2026-12-02: "Spear/Pike should be a puncture effect, slows the cavalry down and adds slight bleeding effect." The slow acts on
+Maintainer, 2026-12-02: "Spear/Pike should be a puncture effect, slows the cavalry down and adds slight bleeding effect." Since #1719 the spear and pike bleeding row is `puncture` (piercing melee hits only, see [Puncture](#puncture-1719)). The slow acts on
 the mount and on nothing else. A hit on the rider, or on the mount, takes 30 percent of the speed the engine gives the mount, a second hit takes it to
 45, and it ends 5 seconds after the last hit. No mount loses more than half its speed (`EffectLimits.SlowCapMax`). A skirmisher's slow is one hit of 30
 percent for 4 seconds, with the javelin or with the blade.
@@ -190,8 +240,8 @@ microseconds a man, [stamina.md](stamina.md)) and show nothing.
 war ram 320; horse, camel and mule 400; warg, dire wolf and elk 500; moose 600; fell warg 650; chariot 2000; elephant and mumak 9999. A new mount falls on its side by its own weight, with no list.
 
 **The mechanism.** The hit thread reads `Agent.RiderAgent` and `Agent.MountAgent`, two managed fields of the engine (`_cachedRiderAgent`, `_cachedMountAgent`, v1.5.7),
-and posts the hit for the rider with the mount beside it. So the gate of the main thread is the rider's, and it keeps the player's mount and a puppet's out. A horse that was slowed
-before the player took it runs at its full speed from then on: the engine builds a mount's stats again when its rider changes (0x600B30), and that pass asks who rides. `SlowStacks` holds the stack of
+and posts the hit for the rider with the mount beside it. So the gate of the main thread is the rider's, and it keeps a puppet's mount out. A slowed horse stays slow
+when another man, the player too, takes it. `SlowStacks` holds the stack of
 each mount and the percent that its speed was last built with. The engine builds a mount's stats only when asked, so each frame asks
 `Agent.UpdateAgentProperties` for the mounts whose stack and built percent differ, at most two a frame (`RefreshesAFrame`). `TroopRoleHooks.ApplyStats`, called by both stat models after the engine's
 own pass, takes the percent off `MountSpeed`. The engine writes that value new in each pass, so the cut never compounds, and a stat update that something else asks for
@@ -226,7 +276,9 @@ With the rule as it is the same army drains 7 to 20 percent more, and a fully le
 with random hits, 0.3 to 2 a second on one man, 2026-12-02). Two pairs stay outside the rule. An orc's own 4 beside the 6 of a
 comrade led to dread is under three quarters above 5.33; with 5 to 10 percent led and a hit every 2 seconds that costs about one
 percent. A spearman's own bleed of 1 beside the 2 of a comrade led by a `wounds` career is under three quarters above 1.33; in the
-same simulation a mixed army never bled the enemy less than one with no career.
+same simulation a mixed army never bled the enemy less than one with no career. Since #1719 the same holds for three more rows beside a led comrade of
+their own kind: the pike's 1.5 beside 2.5 and the Marksman's 0.5 beside 1.5 under `wounds`, and the crossbowman's dents of 12 beside 17 under `dents` (0.71 of it).
+The plain man's hit then adds nothing while the led man's stack stands, and starts his own when it ends. Accepted: the share of a career is not cut for it (not simulated).
 
 **Which career gets which theme.** The archetype gives it: Infantry and TwoHanded `dents`, Ranged `volley`,
 Cavalry `wounds` (`byArchetype`). Fourteen heroes have a theme by hand (`heroByCareer`), where the root perk text
@@ -243,8 +295,8 @@ troops dents 17, volley 15, wounds 13, dread 46. A new career fails its first te
 
 **Why the soldiers' share is small.** It reaches the whole party, so it stays under one troop perk and at most
 half of the row of the role that each theme copies (`TheTroopsShare_IsAtMostHalfOfTheRolesOwnRow`). The spear and the pike have a
-smaller bleed than the Berserker: the share of `wounds` is 0.4 of their step and as much as their cap, so a led spearman bleeds a man
-by 0.7 a hit to 2, and a fully led spear army holds 57 to 100 percent more bleed on a man (the same simulation). Against the duel
+smaller bleed than the Berserker: the share of `wounds` is 0.4 of the spear's step and as much as its cap (0.27 and 0.67 of the pike's), so a led spearman bleeds a man
+by 0.7 a hit to 2 and a led pikeman by 0.95 to 2.5. A led Marksman leaves 0.45 to 1.5, less than a led crossbowman's 0.7 to 2. A led spearman's bleed is the one of the simulation: and a fully led spear army holds 57 to 100 percent more bleed on a man (the same simulation). Against the duel
 calculator's 21 panel troops (the functions before #1691; 19 now) in campaign mode a line army kills 2.5 percent sooner with dents (3.5 percent against a man the
 comrades have brought to the cap) and 3.6 percent with wounds; shock troops 1.5 percent; cavalry 0.2 to 0.6
 percent. The morale shares are arithmetic, not a battle: three missiles 2 seconds apart take 14.4 morale from a
@@ -260,8 +312,7 @@ the player can have one: another co-op player's hero and a former main hero afte
 a career hero. A Custom Battle and The Long Defeat's own waves have no party and no hero, so nothing is led there. In a story
 mission of a campaign (`helms_deep_defend`) the soldiers have no party either, but the lord is the campaign's hero, so
 he has his own share, and each time he returns to the field he counts again in `heroes=`.
-The player is never the victim of an effect, as before, so the innate makes the player's side a little stronger
-and nobody else. The stacking rule that came with it acts for every side ("Stacking").
+AI lords have none, so the innate makes the player's side a little stronger and nobody else. The stacking rule that came with it acts for every side ("Stacking").
 
 **The mechanism.** `CareerShareReader` (boundary code) reads the career book and the engine once for each man, at
 his spawn on the main thread: the origin is set (`Mission.cs` line 4213, v1.5.7) before `OnAgentBuild` runs (line
@@ -300,6 +351,20 @@ keeps the arrangement, so his men keep the 25. The rule asks for no direction: a
 
 **Undo and number.** Delete the `conditional` member of `functions.shieldbearer`, or change its `missilePercent` (90 at most).
 
+### The shield wall against suppressing fire (#1719)
+
+A soldier on foot whose formation has the Shield Wall order, who is not detached from that formation, and who either has a
+shield in his hand or whose shield stopped the missile, takes no morale drain from a missile (`suppress`).
+
+- **What still counts:** the wound itself (health damage, and any `puncture` or `slow` from a missile that got through) is
+  not touched. A melee hit that demoralizes (`demoralize`) is not touched.
+- **Who it covers:** every foot soldier who meets those conditions, not only the `shieldbearer` function, because any
+  infantry formation can take the Shield Wall order. A detached man, a mounted man, or a man without a shield in hand whose
+  shield did not stop the missile still takes suppressing fire.
+- **Co-op:** the rule is asked on the main thread of the peer that owns the victim (behind the same `EffectVictims.CanAffect`
+  gate as the morale drain), not on the hit thread. Whether another peer's formation arrangement agrees with the owner's is
+  UNVERIFIED in a co-op run.
+
 ## Architecture
 
 ### Design Challenge
@@ -335,7 +400,7 @@ relation read native memory. The hit thread reads none of them; the runner asks 
 ### Component Diagram
 
 ```
-troop_roles.json (bleed, sunder, stun, suppress, demoralize, slow rows)
+troop_roles.json (bleed, puncture, sunder, stun, suppress, demoralize, slow rows)
         |
   TroopRolesConfigProvider -> TraitMerge / TroopTraitsBuilder -> TroopTraits (one profile for each character)
         |
@@ -364,6 +429,9 @@ stand in a dynamic conditional entry (`DynamicProblem` refuses it).
 | Row | Member | Range | Meaning |
 |---|---|---|---|
 | `bleed` | `step` | above 0 to 5 | Health a second that each hit adds |
+| | `cap` | `step` to 15 | The most health a second |
+| | `seconds` | 1 to 30 | How long the stack lasts after a hit |
+| `puncture` | `step` | above 0 to 5 | Health a second that each piercing melee hit or wounding missile adds (paid through the bleed stack) |
 | | `cap` | `step` to 15 | The most health a second |
 | | `seconds` | 1 to 30 | How long the stack lasts after a hit |
 | `sunder` | `step` | above 0 to 25 | Percent of the armour that each hit takes |
@@ -413,7 +481,7 @@ against a panel of 19 median troops (one for each function), with and without th
 | Berserker | Campaign | 4.7 % | 13.1 % (`isengard_orc_berserker`) | 0.440, no change | +0.30 |
 | Spear (167 troops) | Custom Battle | 13.6 % | 38.5 % (`dolguldur_militia_spearman`) | 0.158 to 0.170 | +0.33 |
 | Spear | Campaign | 13.4 % | 38.9 % (`dolguldur_militia_spearman`) | 0.161 to 0.170 | +0.41 |
-| Pike (24 troops) | Custom Battle | 7.0 % | 13.8 % (`umbar_elite_root01`) | 0.281 to 0.286 | +0.45 |
+| Pike (24 troops, with the 0.5 / 1 of before 2026-12-03; now 0.75 / 1.5) | Custom Battle | 7.0 % | 13.8 % (`umbar_elite_root01`) | 0.281 to 0.286 | +0.45 |
 | Pike | Campaign | 6.5 % | 13.7 % (`umbar_elite_root01`) | 0.284 to 0.292 | +0.55 |
 
 The calculator of before gives 7.1, 1.0, 3.5 and 1.7 percent on the same data (Custom Battle). It struck every 1.1 seconds. The battles
@@ -426,18 +494,20 @@ Two variants were measured: a dent cap of 15 percent gives shock 4.6 percent, an
 **The bleed stays at 1, 5 and 6 for now.** The maintainer asked for a small bleed, and in a fight of 30 against 30 it is worth a
 quarter of a man. A duel counts too little of it: a man who is hit once and then left loses 6 health over the next 6
 seconds, and a duel ends with the kill. The `bleed` check line of a real battle (victims, health removed) settles the number. The
-line has one count for all who bleed others, so that battle must be a Custom Battle, where no career acts, with no `spear` and no `pike`
-troop on either side.
+line has one count for all who bleed others, so that battle must be a Custom Battle, where no career acts, with no `spear`, `pike`,
+`crossbowman`, `longbowman` or Ironpass arbalest on either side (the line also prints `punctures=` and `bolts=` since #1719).
 The next step up is step 2, cap 8.
 
-**The bleed of spear and pike is half of a berserker's step and a fifth of his cap.** The maintainer asked for a
-"slight bleeding effect" beside the slow of cavalry. It bleeds men on foot too, because it is the same `bleed` row
-and no second rule. One hit that is not followed by another takes 3 health over 6 seconds. It shortens a spearman's
-kills by more than a berserker's because a spearman does less damage a blow, so the same health counts for more. 14 percent of
+**The puncture of spear and crossbowmen is half of a berserker's step and a fifth of his cap; a pike's is half as much again, a Marksman's half of it.** The maintainer asked for a
+"slight bleeding effect" beside the slow of cavalry. The table above was measured on 2026-12-02 when `spear` and `pike` carried
+`bleed` on every melee blow, before #1719 moved them to `puncture` (piercing melee hits only) and added `puncture` to crossbowmen
+and the three Ironpass arbalests. One hit that is not followed by another takes 3 health over 6 seconds. Under the old `bleed`
+row it shortened a spearman's kills by more than a berserker's because a spearman does less damage a blow, so the same health counts for more. 14 percent of
 a duel is not slight, but a duel is the case that shows it most: in a group it is less than half a man of 30, and spear
 troops are ahead in 11 of 100 such fights with it and in 10 without (both modes). So the rows stay.
 The larger variants were measured in Custom Battle: step 0.5 and cap 2 give spear 14.2 percent (a stack runs out before it
-gets higher), step 1 and cap 3 give 21.8.
+gets higher), step 1 and cap 3 give 21.8. Re-measuring spear, pike, crossbowmen and Marksmen in the calculator, the simulator and live
+battles after #1719 is owed (UNVERIFIED).
 
 **What the calculator cannot see:** the stun, morale, the slow (it has no riders who ride), the blows of other men on a dented man, and the bleed of a
 man whose enemy turns away. Auto-resolve models none of the effects.
@@ -551,7 +621,7 @@ All under `Main/Features/TroopRoles/` unless a path is given.
 | `Models/TaomStrikeMagnitudeModel.cs`, `Models/TaomCustomBattleStrikeMagnitudeModel.cs` | The dented armour |
 | `Main/Features/CombatMechanics/Models/TaomCombatMechanicsModel.cs`, `TaomCustomBattleDamageModel.cs` | The stun |
 | `Main/_Module/ModuleData/troop_roles/troop_roles.json` | The rows |
-| `tools/troop_duel_roles.py`, `troop_duel_engine.py`, `troop_duel_fight.py` | The same merge, dents and bleed in the duel calculator |
+| `tools/troop_duel_roles.py`, `troop_duel_engine.py`, `troop_duel_fight.py`, `troop_duel_sim_model.py` | The same merge, dents, bleed and puncture in the duel calculator and simulator |
 
 ## Dependencies
 
@@ -580,7 +650,7 @@ All in `TAOM.Tests/Features/TroopRoles/`. Run them with the filter `FullyQualifi
 - `ShippedConditionalRowsResolveTests`: every shieldbearer has the wall's rule, and only the wall switches it.
 - `ShippedRoleEffectsTests`: the shipped rows through the real resolver; no other role or race has an effect.
 - `TAOM.Tests/Features/DreadAura/MoraleShockPinTests`: the order in which a fear is lessened; `LossOf` writes nothing.
-- `tools/tests/test_troop_duel.py` `RoleEffectTests` and `test_role_effect_literals`: the calculator's side.
+- `tools/tests/test_troop_duel.py` (`RoleEffectTests`, `test_role_effect_literals`) and `tools/tests/test_troop_duel_sim.py` (`EffectTests`): the calculator's and simulator's side.
 
 ## How to verify in game
 
@@ -594,15 +664,15 @@ the default). No new campaign is needed.
    | Line | Pass | Skip |
    |---|---|---|
    | `taom.troop-roles.effects` | `hits= dropped= slowest_ms= total_ms=` | `reason=effects-off`, `reason=no-hits` |
-   | `taom.troop-roles.bleed` | `victims= ticks= health= strongest=` | `reason=none`, `reason=none-paid victims=` |
-   | `taom.troop-roles.sunder` | `victims= blows= strongest=` | `reason=none`, `reason=none-used victims=` |
+   | `taom.troop-roles.bleed` | `victims= ticks= health= strongest= punctures= bolts=` | `reason=none`, `reason=none-paid victims=` |
+   | `taom.troop-roles.sunder` | `victims= blows= strongest= bolts=` | `reason=none`, `reason=none-used victims=` |
    | `taom.troop-roles.stun` | `rolls= won= stuns=` | `reason=no-rolls`, `reason=none-stunned rolls= won= stuns=` |
-   | `taom.troop-roles.morale` | `victims= ticks= morale= strongest= missiles= shields=` | `reason=none`, `reason=none-paid victims=` |
+   | `taom.troop-roles.morale` | `victims= ticks= morale= strongest= missiles= shields= walled=` | `reason=none`, `reason=none-paid victims= walled=`, `reason=walled walled=` |
    | `taom.troop-roles.slow` | `victims= refreshes= strongest=` | `reason=none`, `reason=none-built victims=` |
    | `taom.troop-roles.career` | `heroes= troops= hits=` | `reason=effects-off`, `reason=no-career`, `reason=no-hits heroes= troops=` |
 
    `effects` fails with `reason=stood-down` after a throw in the tick. `stun` fails when a count cannot be true.
-   `hits` counts every hit the inbox took, before the main thread refuses a horse, the player, a friend
+   `hits` counts every hit the inbox took, before the main thread refuses a horse, a friend
    or another peer's soldier. A `dropped` above 0 is a fail of the issue's check although its line says
    `result=pass`: the manifest reads the number.
    In a Custom Battle no career acts: `career` skips with `reason=no-career`. In a campaign the hits of a career's
@@ -613,19 +683,20 @@ the default). No new campaign is needed.
 3. On the encyclopedia page of `isengard_orc_berserker`, hover the Role line: the bleed line shows 1.5, 6
    and 7.5. On that of `gundabad_sword_warrior`, who carries a mace, it shows the dents and the stun; on that
    of `dg_uruk_warrior`, who has only a sword, the dents and no stun. The page of `urukhai_pikeman` shows the
-   bleed line with 0.8, 6 and 1.5 (Isengard names the pike legendary: 0.75 a hit, shown with one decimal). An
+   puncture line with 1.13, 6 and 2.25 (Isengard names the pike legendary: 1.5 times 0.75 and 1.5). The page of `dale_longbowman`
+   shows 0.38, 6 and 0.75, and that of `urukhai_crossbowman` the puncture and the dents. An
    orc's page shows the line that begins "Demoralises", and an archer's the line that begins "Suppressing fire". A person must look.
 4. Archers against an infantry line with shields, no orcs on either side, with the option on and off: compare how
    many men of the line rout. Keep `Enable Culture Doctrine` off (its default): with it on, dwarves, elves and
    Isengard never rout. The issue's `morale` check passes only with `missiles=` and `shields=` above 0. A second
    short battle, orcs with no archers on the field, reaches the `morale-blows` check. A third, a Custom Battle of spearmen or pikemen with no
-   Berserker on the field, reaches `bleed-slight`: its `strongest=` is at most 1.5.
+   Berserker, crossbowman or Marksman on the field, reaches `bleed-slight`: its `strongest=` is at most 2.25.
 5. Careers, with a save from before this build (it also proves that no save data changed), both options on.
    a. The career screen: "Active Effects" ends with "Your career adds to your own hits:" and "Your career adds to the
    hits of your party's soldiers:", each with its sentence and numbers. Scroll to the end: nothing is cut off. A person must look.
    b. Gondor, an infantry career, a party of line infantry with no shock troops, against a lord: `career` passes with
    `heroes=1`, `troops=` about the men he fielded (reinforcements count) and `hits` above 0, and the log's `sunder` line
-   has victims. `hits=` counts the hits that the share itself adds to: here blows, not arrows.
+   has victims. `hits=` counts the hits that the share itself adds to: here blows and, since #1719, missiles that wound the man himself.
    The manifest's `sunder` check itself passes in a Custom Battle only.
    c. Harad or Umbar with no orc, no archer and nobody who throws on either side: `morale` passes with `missiles=0`. That is the dread
    of men.
@@ -642,10 +713,19 @@ the default). No new campaign is needed.
    because only their defenders can be worn down. Winged Terror stops at 35 morale in The Long Defeat so that routs
    do not cascade ([phase2-plan.md](long-defeat/phase2-plan.md), D7). This drain stops at 10, so a higher floor in
    these modes is the lever if the walls break too soon.
+9. OWED (#1719, judged by `python tools/ingame_verdict.py --issue 1719` against `tools/ingame_checks/1719.toml`):
+   a. Custom Battle of spearmen or pikemen against infantry on foot, with no Berserker, crossbowman or Marksman on either side:
+      `taom.troop-roles.bleed` passes with `punctures=` above 0 and `bolts=0`.
+   b. Custom Battle of crossbowmen against shield infantry ordered into Shield Wall: `taom.troop-roles.bleed` passes with
+      `bolts=` above 0, and `taom.troop-roles.morale` writes `walled=` above 0 (either on `result=pass` or on
+      `result=skip reason=walled walled=`).
+   c. A person must check what logs cannot prove: encyclopedia lines for spearmen, pikemen, crossbowmen, the three Ironpass
+      arbalests and shieldbearers; spear swings and blocked bolts leaving no puncture; detached or unshielded men in a Shield
+      Wall still taking suppressing fire; melee demoralize unaffected by Shield Wall; and a co-op session.
 
 ## How to give a role an effect
 
-1. Add the `bleed`, `sunder`, `stun`, `suppress`, `demoralize` or `slow` row to the function (or the race or troop override) in
+1. Add the `bleed`, `puncture`, `sunder`, `stun`, `suppress`, `demoralize` or `slow` row to the function (or the race or troop override) in
    `troop_roles.json`, inside the ranges above.
 2. Run the duel calculator for the role before and after ([troop-duel-calculator.md](troop-duel-calculator.md)).
 3. Change the expected roles in `ShippedRoleEffectsTests.EveryShippedTroop_HasTheEffectsOfItsFunction_AndOnlyThose`.
@@ -665,8 +745,21 @@ the default). No new campaign is needed.
 
 ## Changelog
 
-- 2026-12-03: the Unique tier (#1716, factor 1.75, [troop-roles.md](troop-roles.md) "The Unique tier (#1716)"). Every effect that a tier scales scales by 1.75 for a unique troop and stays under its limit: the three unique spear troops (`harad_serp_guard`, `mirkwood_palaceguard`, `umbar_elite_root0000`) bleed 0.875 a hit up to 1.75 and slow with a step and a cap of 50 (the limits); the two unique berserkers bleed 1.75 up to 8.75; the unique shock troops of Dol Guldur dent 8.75 a hit up to 43.75; every unique archer suppresses with step 2.625 and cap 7.875.
+- 2026-12-03 (#1719), on the maintainer's words: the pike's puncture 0.75 / 1.5 (was 0.5 / 1), a `puncture` 0.25 / 0.5 on `longbowman`, a `sunder`
+  4 / 12 / 8 on `crossbowman` and the three Ironpass arbalests, and a missile that wounds now leaves the attacker's `sunder`. The numbers of the effects
+  show two decimals. `bolts=` in `taom.troop-roles.sunder`. The reload and piercing values: [troop-roles.md](troop-roles.md) "Bows part ways (#1719)".
+- 2026-12-03: the Unique tier (#1716, factor 1.75, [troop-roles.md](troop-roles.md) "The Unique tier (#1716)"). Every effect that a tier scales scales by 1.75 for a unique troop and stays under its limit: the three unique spear troops (`harad_serp_guard`, `mirkwood_palaceguard`, `umbar_elite_root0000`) wound for 0.875 a hit up to 1.75 (a bleed that day, a `puncture` since #1719) and slow with a step and a cap of 50 (the limits); the two unique berserkers bleed 1.75 up to 8.75; the unique shock troops of Dol Guldur dent 8.75 a hit up to 43.75; every unique archer suppresses with step 2.625 and cap 7.875.
 - 2026-12-03: Dale (`sturgia`) names `spear` legendary (the maintainer: "Dale should get legendary spear infantry"), so its four spear troops bleed 0.75 a hit up to 1.5 (was 0.65 and 1.3) and slow 45 percent a hit (was 39), the cap staying at 50. Gundabad and its raiders name `berserker` legendary the same day: bleed 1.5 up to 7.5 (was 1.3 and 6.5). Dented armour of the shock troops of Gundabad (6.5 to 7.5 a hit, cap 32.5 to 37.5) and of Dol Guldur (5 to 7.5, cap 25 to 37.5) follows their new legendary `shock`. The counts above are redone for the day.
+- 2026-12-03 (#1719): new `puncture` stack trait (same bounds as `bleed`, pays through the victim's single bleed stack:
+  piercing melee hits when the attacker has it, and missiles that wound the man himself; never `bleed` on missiles). Moved
+  `spear` and `pike` from `bleed` to `puncture` 0.5 / 1 / 6, added it to `crossbowman`, and added it as override `traits` on
+  `ironpass_arbalest`, `ironpass_veteran_arbalest` and `ironpass_sharpshooter`. Shield Wall shuts out missile `suppress` for
+  a foot soldier who is not detached and holds a shield or whose shield stopped the missile (wound and melee `demoralize`
+  untouched; checked on the main thread of the peer that owns the victim). Added `punctures=` and `bolts=` to `taom.troop-roles.bleed`,
+  `walled=` and `reason=walled walled=` to `taom.troop-roles.morale`, `tools/ingame_checks/1719.toml`, and calculator/simulator support. In-game verification owed.
+- 2026-12-03 (#1719, #1722): the effects act on the player (`EffectVictims`), and the game's damage settings scale a wound on him and, in a
+  campaign, on the men of his party. The effect bar shows him what he has ([battle-hud.md](battle-hud.md)), and every effect has one mark
+  (`TroopMarkLook`) on the troop page, in the tree, under the crosshair and on the company markers and cards ([troop-roles.md](troop-roles.md)).
 - 2026-12-02: the cost measured in ten battles of 1,851 soldiers (the step `roles_full`): green. The numbers stay.
 - 2026-12-02: slice 5 (#1690). The career innate: the `careers` block of `troop_roles.json`, `CareerShareReader`, the table of
   led men in `TroopRoleRuntime`, the sixth check line `taom.troop-roles.career`, and the two groups of lines on the career screen.
@@ -685,5 +778,5 @@ the default). No new campaign is needed.
 
 ## GitHub Issue
 
-- **Issue:** #1690: [Role effects: stacking battle effects per troop role](https://github.com/haterade22/TAOM/issues/1690)
+- **Issue:** #1690: [Role effects: stacking battle effects per troop role](https://github.com/haterade22/TAOM/issues/1690); #1719 (puncture and shield wall against suppressing fire)
 - **Status:** Open

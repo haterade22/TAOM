@@ -1,6 +1,4 @@
 using System;
-using TAOM.Features.AdvancedCombat;
-using TAOM.Features.DreadAura.Hooks;
 using TAOM.Features.TroopRoles.Domain;
 using TaleWorlds.MountAndBlade;
 
@@ -12,9 +10,8 @@ namespace TAOM.Features.TroopRoles.Hooks;
 /// it). A frame with nothing to do costs two reads; with hits waiting it moves them into the store, and once a second it ticks the store over at most 128
 /// victims. The health goes through <c>Agent.Health</c> and nothing else: the setter (<c>Agent.cs:1501</c>) rounds the value up, stores it, tells the clients in
 /// a networked mission and raises <c>OnAgentHealthChanged</c>; it registers no blow, so there is no hit reaction, no sound, no knock and no kill credit, and
-/// <see cref="PoisonStore{TAgent}"/> never writes below one health, so poison never kills. The victim must pass <see cref="DreadAgentGate.CanAffect"/> (a live
-/// AI-controlled human with a morale component, which in co-op is also the test that this peer owns him: a puppet is not AI-controlled), not be the
-/// player's own agent even while the AI drives him, and be the occupant of his slot, so a deleted agent's index never reaches a new agent. A throw stands the poison down for the mission after one log line.
+/// <see cref="PoisonStore{TAgent}"/> never writes below one health, so poison never kills. The victim must pass <see cref="EffectVictims.CanAffect"/>
+/// (this peer's own player, or a live man the AI drives here, who holds his slot, so a deleted agent's index never reaches a new agent). A throw stands the poison down for the mission after one log line.
 /// Boundary code, game-tested (ADR-008): every rule is the store's.
 /// </summary>
 public sealed class PoisonRunner : IPoisonWorld<Agent>
@@ -49,10 +46,11 @@ public sealed class PoisonRunner : IPoisonWorld<Agent>
         }
     }
 
-    bool IPoisonWorld<Agent>.IsLive(Agent agent) =>
-        AgentSlotIdentity.IsCurrentOccupant(agent) && DreadAgentGate.CanAffect(agent) && !agent.IsMainAgent && agent.CurrentMortalityState == Agent.MortalityState.Mortal;
+    bool IPoisonWorld<Agent>.IsLive(Agent agent) => EffectVictims.CanAffect(agent);
 
     float IPoisonWorld<Agent>.HealthOf(Agent agent) => agent.Health;
+
+    float IPoisonWorld<Agent>.WoundShareOf(Agent agent) => EffectVictims.WoundShareOf(agent);
 
     float IPoisonWorld<Agent>.ResistPercentOf(Agent agent) => _runtime.ProfileOf(agent.Character).Traits.PoisonPercent;
 

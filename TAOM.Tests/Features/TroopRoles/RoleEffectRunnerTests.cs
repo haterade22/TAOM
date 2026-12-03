@@ -33,6 +33,8 @@ public class RoleEffectRunnerTests
         {
         }
 
+        public float WoundShareOf(Agent agent) => 1f;
+
         public float MoraleOf(Agent agent) => 50f;
 
         public float MoraleLossOf(Agent agent, float fear) => fear;
@@ -40,6 +42,8 @@ public class RoleEffectRunnerTests
         public void LowerMorale(Agent agent, float by)
         {
         }
+
+        public bool BehindShieldWall(Agent man, bool shieldStoppedIt) => false;
 
         public bool CanSlow(Agent mount) => true;
 
@@ -117,5 +121,70 @@ public class RoleEffectRunnerTests
         var store = handler.IndexOf("store.StandDown();");
         var line = handler.IndexOf("_runtime.Logger.LogError(");
         Assert.IsTrue(flag >= 0 && store > flag && line > store, "the flag first: the hit callback reads it on another thread");
+    }
+
+    [TestMethod]
+    public void BehindShieldWall_AllFourConditionsHold_ReturnsTrue_AndStoppedShieldSkipsWieldCheck()
+    {
+        var wieldAsks = 0;
+        bool Wields(object _)
+        {
+            wieldAsks++;
+            return true;
+        }
+
+        Assert.IsTrue(RoleEffectRunner.BehindShieldWall(new object(), shieldStoppedIt: true, _ => false, _ => true, _ => false, Wields));
+        Assert.AreEqual(0, wieldAsks, "when a shield stopped the missile, WieldsShield is not called");
+        Assert.IsTrue(RoleEffectRunner.BehindShieldWall(new object(), shieldStoppedIt: false, _ => false, _ => true, _ => false, Wields));
+        Assert.AreEqual(1, wieldAsks);
+    }
+
+    [TestMethod]
+    public void BehindShieldWall_MountedMan_ReturnsFalse_AndSkipsLaterChecks()
+    {
+        var laterAsks = 0;
+        bool Later(object _)
+        {
+            laterAsks++;
+            return true;
+        }
+
+        Assert.IsFalse(RoleEffectRunner.BehindShieldWall(new object(), shieldStoppedIt: true, _ => true, Later, _ => false, Later));
+        Assert.AreEqual(0, laterAsks, "cheap facts first: a rider never asks formation or shield");
+    }
+
+    [TestMethod]
+    public void BehindShieldWall_FormationNotInShieldWall_ReturnsFalse_AndSkipsLaterChecks()
+    {
+        var laterAsks = 0;
+        bool Later(object _)
+        {
+            laterAsks++;
+            return false;
+        }
+
+        Assert.IsFalse(RoleEffectRunner.BehindShieldWall(new object(), shieldStoppedIt: true, _ => false, _ => false, Later, Later));
+        Assert.AreEqual(0, laterAsks);
+    }
+
+    [TestMethod]
+    public void BehindShieldWall_DetachedFromFormation_ReturnsFalse_AndSkipsShieldCheck()
+    {
+        var wieldAsks = 0;
+        bool Wields(object _)
+        {
+            wieldAsks++;
+            return true;
+        }
+
+        Assert.IsFalse(RoleEffectRunner.BehindShieldWall(new object(), shieldStoppedIt: false, _ => false, _ => true, _ => true, Wields));
+        Assert.IsFalse(RoleEffectRunner.BehindShieldWall(new object(), shieldStoppedIt: true, _ => false, _ => true, _ => true, Wields));
+        Assert.AreEqual(0, wieldAsks);
+    }
+
+    [TestMethod]
+    public void BehindShieldWall_NotStoppedByShieldAndNoShieldInHand_ReturnsFalse()
+    {
+        Assert.IsFalse(RoleEffectRunner.BehindShieldWall(new object(), shieldStoppedIt: false, _ => false, _ => true, _ => false, _ => false));
     }
 }

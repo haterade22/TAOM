@@ -69,6 +69,7 @@ public static class CareerEffectRules
             : new TroopTraits
             {
                 Bleed = Sum(own.Bleed, share.Bleed, EffectLimits.BleedStepMax, EffectLimits.BleedCapMax),
+                Puncture = own.Puncture == null ? null : Sum(own.Puncture, share.Bleed, EffectLimits.BleedStepMax, EffectLimits.BleedCapMax),
                 Sunder = Sum(own.Sunder, share.Sunder, EffectLimits.SunderStepMax, EffectLimits.SunderCapMax),
                 Suppress = Sum(own.Suppress, share.Suppress, EffectLimits.MoraleStepMax, EffectLimits.MoraleCapMax),
                 Demoralize = Sum(own.Demoralize, share.Demoralize, EffectLimits.MoraleStepMax, EffectLimits.MoraleCapMax),

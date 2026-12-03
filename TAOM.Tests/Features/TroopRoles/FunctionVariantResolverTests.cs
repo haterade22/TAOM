@@ -92,7 +92,7 @@ public class FunctionVariantResolverTests
     public void HasAnyEffect_IsTrueForEachEffectAlone_AndFalseWithNone()
     {
         Assert.IsFalse(Resolver(Config("elite")).HasAnyEffect);
-        Assert.AreEqual(6, EffectRows.Count);
+        Assert.AreEqual(7, EffectRows.Count, "bleed, puncture, sunder, stun, suppress, demoralize and slow");
 
         foreach (var effect in EffectRows)
         {

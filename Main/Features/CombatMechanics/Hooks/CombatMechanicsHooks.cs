@@ -356,7 +356,7 @@ public sealed class CombatMechanicsHooks
     }
 
     /// <summary>The item the agent would block with is a shield.</summary>
-    private static bool WieldsShield(Agent agent)
+    internal static bool WieldsShield(Agent agent)
         => CanWield(agent) && GetWieldedUsageItem(agent) is { IsShield: true };
 
     private CrushThroughContext BuildCrushThroughContext(Agent attackerAgent, Agent defenderAgent, float totalAttackEnergy, Agent.UsageDirection attackDirection, StrikeType strikeType, WeaponComponentData defendItem, bool isPassiveUsageHit)

@@ -204,6 +204,7 @@ public sealed class TroopRoleRuntime
     /// <summary>Opens the gate, once the conditions are set and the cache is warm. The Role Effects option is read here, once a mission. Main thread.</summary>
     public void GoLive()
     {
+        Epoch++;
         EffectsLive = Settings.RoleEffectsEnabled && Resolver.HasAnyEffect;
         Live = true;
     }
@@ -225,6 +226,12 @@ public sealed class TroopRoleRuntime
             _cache.Get(character);
     }
 
+    /// <summary>Moves when a battle goes live and when it ends: what was read of a hero under another number is out of date. Main thread.</summary>
+    public int Epoch { get; private set; }
+
+    /// <summary>The engine has named this character the general of a side in this battle.</summary>
+    public bool IsGeneral(BasicCharacterObject character) => _generals.ContainsKey(character);
+
     /// <summary>How many heroes the engine has named the general of a side this mission: each one resolves as a commander. A troop named general keeps his troop role and does not count.</summary>
     public int CommanderCount()
     {
@@ -237,6 +244,7 @@ public sealed class TroopRoleRuntime
 
     public void Clear()
     {
+        Epoch++;
         Live = false;
         EffectsLive = false;
         _conditions = new ConditionsBox(MissionConditions.Neutral);
