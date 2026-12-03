@@ -72,4 +72,18 @@ public class PartyIconScaleConfigTests
     {
         Assert.AreEqual(PartyIconScaleConfig.Default, PartyIconScaleConfig.Resolve(2.0f), Delta);
     }
+
+    [DataTestMethod]
+    [TestCategory("RequiresGame")]
+    [DataRow(0.15f, 0.15f, -0.125f, 0.05f)]
+    [DataRow(0.3f, 0.3f, -0.25f, 0.1f)]
+    [DataRow(0.6f, 0.6f, -0.5f, 0.2f)]
+    public void BesideLeader_KeepsTheVanillaDistanceInProportionToTheFigure(float scale, float x, float y, float z)
+    {
+        var scaled = PartyIconScaleConfig.BesideLeader(new TaleWorlds.Library.Vec3(0.3f, -0.25f, 0.1f), scale);
+
+        Assert.AreEqual(x, scaled.x, Delta);
+        Assert.AreEqual(y, scaled.y, Delta);
+        Assert.AreEqual(z, scaled.z, Delta);
+    }
 }

@@ -22,12 +22,13 @@ namespace TAOM.Tests.Features.PartyIconScale;
 /// </para>
 ///
 /// <para>
-/// v1.5.0 split the three scale sites across two methods, so there are two entry points.
+/// There is one entry point per patched method.
 /// <c>RewriteIconSites</c> runs against <c>MobilePartyVisual.AddCharacterToPartyIcon</c> and owns
 /// the MOUNT site (0.3 before <c>mul</c>) plus the human world FRAME site (0.3 before
 /// <c>ApplyScaleLocal</c>, newly hardcoded in v1.5.0). <c>RewriteHumanVisualSite</c> runs against
 /// <c>MobilePartyVisualHelper.GetHumanAgentPartyVisual</c> and owns the PEOPLE site (0.3 before
 /// <c>Scale</c>), which v1.5.0 relocated out of the icon method entirely.
+/// <c>RewritePackAnimalSite</c> runs against <c>MobilePartyVisual.AddMountToPartyIcon</c>.
 /// </para>
 /// </summary>
 [TestClass]
@@ -64,7 +65,7 @@ public class PartyIconScaleTranspilerTests
     [TestCleanup]
     public void Cleanup() => SelfDisables.Ledger = _savedLedger;
 
-    // Issue #1185: the four degrade branches share one id, so each test reads a fresh ledger.
+    // Issue #1185: the degrade branches share one id, so each test reads a fresh ledger.
     private static void AssertReportedPatch53Once()
     {
         var taken = SelfDisables.Ledger.Take();
@@ -179,6 +180,51 @@ public class PartyIconScaleTranspilerTests
 
         Assert.AreEqual(OpCodes.Ldc_R4, result[0].opcode);
         _logger.Received().LogWarning(Arg.Is<string>(s => s.Contains("people")));
+    }
+
+    // ---- RewritePackAnimalSite: the caravan's pack animal, built in AddMountToPartyIcon ----------
+
+    [TestMethod]
+    public void PackAnimalSite_SwapsTheScaleAndLeavesTheAnimationDivision()
+    {
+        var input = new List<CodeInstruction>
+        {
+            new CodeInstruction(OpCodes.Ldc_R4, 0.3f),
+            new CodeInstruction(OpCodes.Mul),
+            new CodeInstruction(OpCodes.Ldc_R4, 0.3f),
+            new CodeInstruction(OpCodes.Div),
+        };
+
+        var result = PartyIconScaleTranspiler.RewritePackAnimalSite(input, GetScale, _logger);
+
+        Assert.AreEqual(OpCodes.Call, result[0].opcode);
+        Assert.AreSame(GetScale, result[0].operand);
+        Assert.AreEqual(OpCodes.Ldc_R4, result[2].opcode);
+        _logger.DidNotReceive().LogWarning(Arg.Any<string>());
+    }
+
+    [TestMethod]
+    public void PackAnimalSite_Missing_WarnsReportsAndLeavesStreamUnchanged()
+    {
+        var input = new List<CodeInstruction>
+        {
+            new CodeInstruction(OpCodes.Ldc_R4, 0.3f),
+            new CodeInstruction(OpCodes.Div),
+        };
+
+        var result = PartyIconScaleTranspiler.RewritePackAnimalSite(input, GetScale, _logger);
+
+        Assert.AreEqual(OpCodes.Ldc_R4, result[0].opcode);
+        _logger.Received().LogWarning(Arg.Is<string>(s => s.Contains("pack animal")));
+        AssertReportedPatch53Once();
+    }
+
+    [TestMethod]
+    public void PackAnimalSite_NullGetScale_ReportsPatch53()
+    {
+        PartyIconScaleTranspiler.RewritePackAnimalSite(IconStream(), null, _logger);
+
+        AssertReportedPatch53Once();
     }
 
     // ---- RewriteIconSites: MOUNT + the new human world FRAME ------------------------------------
