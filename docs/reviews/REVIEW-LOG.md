@@ -6163,3 +6163,12 @@ Report `docs/reviews/deep-review-047-fold-safe-twins-2026-11-13.md`; RCA `docs/r
 - **Gemini:** 20 findings, each measured on the live files. The source of the numbers was an old copy (HIGH) and the base game's prefabs were missing (HIGH); both led to a smaller gate that counts only exact numbers. Forms that no file of ours has (two definitions of one prefab, an effect with two children, NaN) changed nothing or fell away with the old code.
 - **RCA:** [rca-particle-budget-gate-2026-12-03.md](rca-particle-budget-gate-2026-12-03.md).
 - **In-game owed:** one look at the Black Gate (#738).
+
+
+## Review (number assigned at merge): the level part of the mesh probe (#1676), tier-1 deep review, Gemini blind (2026-12-03)
+
+- **Scope:** `Main/Features/MeshProbe/MeshProbeLevelRules.cs`, the probe's half in `Client/Features/MeshProbe/Trial/`, `tools/run_command_trial.py`, their tests and the two pages on packages without a Kit.
+- **Lens:** engine and data flow in one agent, with the native functions. Two HIGH (a lost version passes, copies moved by the distance), the rest MEDIUM and LOW. All fixed; one size proposal not taken.
+- **Gemini:** the tests that could not fail, and the layout of the rows. All fixed.
+- **RCA:** [rca-mesh-probe-levels-2026-12-03.md](rca-mesh-probe-levels-2026-12-03.md).
+- **In-game owed:** the first run of the step with levels (#1676).

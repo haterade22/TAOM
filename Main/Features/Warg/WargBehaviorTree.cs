@@ -4,7 +4,6 @@ using BehaviorTreeWrapper.Tasks;
 using TAOM.Adapters;
 using TAOM.Features.AdvancedCombat.BaseBehaviorTree;
 using TAOM.Features.Warg.BehaviorTreeElements;
-using System;
 using TaleWorlds.MountAndBlade;
 
 namespace TAOM.Features.Warg;
@@ -14,7 +13,7 @@ public class WargBehaviorTree : BehaviorTree, IBTBannerlordBase, IBTWargBlackboa
     public BTBlackboardValue<Agent> Agent { get; set; }
     public BTBlackboardValue<Agent> AgentHitBy { get; set; }
     public BTBlackboardValue<int> RageAttackAmount { get; set; }
-    public BTBlackboardValue<DateTime?> RageAttackStartTime { get; set; }
+    public BTBlackboardValue<float?> RageAttackStartTime { get; set; }
     public BTBlackboardValue<bool> FirstAttack { get; set; }
     public BTBlackboardValue<Formation> AgentsFormation { get; set; }
     public WargTryToGoRage RageDecorator { get; set; }
@@ -24,7 +23,7 @@ public class WargBehaviorTree : BehaviorTree, IBTBannerlordBase, IBTWargBlackboa
     {
         Agent = new BTBlackboardValue<Agent>(agent);
         RageAttackAmount = new BTBlackboardValue<int>(0);
-        RageAttackStartTime = new BTBlackboardValue<DateTime?>(null);
+        RageAttackStartTime = new BTBlackboardValue<float?>(null);
         AgentHitBy = new BTBlackboardValue<Agent>(null);
         FirstAttack = new BTBlackboardValue<bool>(false);
         Rider = new BTBlackboardValue<Agent>(agent.RiderAgent);

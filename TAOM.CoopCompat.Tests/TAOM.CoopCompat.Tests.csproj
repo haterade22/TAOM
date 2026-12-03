@@ -64,6 +64,11 @@
 			<_Parameter1>TaomGameFolder</_Parameter1>
 			<_Parameter2>$(GameFolder)</_Parameter2>
 		</AssemblyAttribute>
+		<!-- ManifestTests reads the version of that Coop. -->
+		<AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute">
+			<_Parameter1>CoopBinDir</_Parameter1>
+			<_Parameter2>$(CoopBinDir)</_Parameter2>
+		</AssemblyAttribute>
 	</ItemGroup>
 
 	<Target Name="TaomCoopCompatTestsTaskExtensions" AfterTargets="Build" Condition="'$(TaomCoopCompatEnabled)' == 'true'">

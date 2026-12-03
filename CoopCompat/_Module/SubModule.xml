@@ -19,7 +19,9 @@
   </DependedModules>
   <DependedModuleMetadatas>
     <DependedModuleMetadata id="TAOM" order="LoadBeforeThis" version="v2.0.43" />
-    <DependedModuleMetadata id="Coop" order="LoadBeforeThis" />
+    <!-- The Coop this module is compiled against. The co-op tools read it and ask the player for that Coop.
+         ManifestTests pins it to the Coop at CoopBinDir. -->
+    <DependedModuleMetadata id="Coop" order="LoadBeforeThis" version="v0.1.8" />
   </DependedModuleMetadatas>
   <SubModules>
     <SubModule>

@@ -1,7 +1,6 @@
 using BehaviorTrees;
 using BehaviorTreeWrapper.BlackBoardClasses;
 using TAOM.Adapters;
-using System;
 using TaleWorlds.MountAndBlade;
 
 namespace TAOM.Features.Warg.BehaviorTreeElements;
@@ -11,7 +10,7 @@ public class WargAiControlledIsNotFacingEnemy : BTReturnFalseDecorator, IBTBanne
     BTBlackboardValue<Agent> agent;
     BTBlackboardValue<Agent> _agentHitBy;
     BTBlackboardValue<int> _rageAttackAmount;
-    BTBlackboardValue<DateTime?> _rageAttackStartTime;
+    BTBlackboardValue<float?> _rageAttackStartTime;
     BTBlackboardValue<bool> _firstAttack;
     // Passed in by WargBehaviorTree.BuildTree, resolved once per tree, never per evaluation (the
     // root runs every tick).
@@ -25,7 +24,7 @@ public class WargAiControlledIsNotFacingEnemy : BTReturnFalseDecorator, IBTBanne
     public BTBlackboardValue<Agent> Agent { get => agent; set => agent = value; }
     public BTBlackboardValue<Agent> AgentHitBy { get => _agentHitBy; set => _agentHitBy = value; }
     public BTBlackboardValue<int> RageAttackAmount { get => _rageAttackAmount; set => _rageAttackAmount = value; }
-    public BTBlackboardValue<DateTime?> RageAttackStartTime { get => _rageAttackStartTime; set => _rageAttackStartTime = value; }
+    public BTBlackboardValue<float?> RageAttackStartTime { get => _rageAttackStartTime; set => _rageAttackStartTime = value; }
     public BTBlackboardValue<bool> FirstAttack { get => _firstAttack; set => _firstAttack = value; }
 
     public override bool Evaluate()

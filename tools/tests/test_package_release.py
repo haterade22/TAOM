@@ -545,6 +545,58 @@ class TestTestTroops(unittest.TestCase):
         self.assertEqual(pr.test_troop_files([plan]), [])
 
 
+class TestModuleVersions(unittest.TestCase):
+    """A v2.0.42 package shipped LOTRLOME_Armory as v2.0.41 beside v2.0.42 modules. The co-op tools compare
+    the versions and refuse a PC where they differ (docs/reference/external-mod-couplings.md)."""
+
+    def _source(self, td, **versions):
+        src = Path(td) / "src"
+        for name, version in versions.items():
+            _write_text(src, f"{name.replace('__', '.')}/SubModule.xml",
+                        f'<Module><Id value="x" /><Version value="{version}" /></Module>')
+        return src
+
+    def _lines(self, src):
+        return pr.module_version_mismatch([pr.plan_module(d) for d in sorted(src.iterdir())])
+
+    def test_one_module_behind_lists_every_version(self):
+        for odd in pr.DEFAULT_MODULES:
+            with self.subTest(odd=odd), tempfile.TemporaryDirectory() as td:
+                src = self._source(td, **{name.replace(".", "__"): "v2.0.41" if name == odd else "v2.0.42"
+                                          for name in pr.DEFAULT_MODULES})
+                self.assertEqual(sorted(self._lines(src)),
+                                 sorted(f"{name} {'v2.0.41' if name == odd else 'v2.0.42'}" for name in pr.DEFAULT_MODULES))
+
+    def test_equal_versions_pass(self):
+        with tempfile.TemporaryDirectory() as td:
+            src = self._source(td, TAOM="v2.0.43", TAOM__CoopCompat="v2.0.43", TAOM__Dependencies="V2.0.43")
+            self.assertEqual(self._lines(src), [])
+
+    def test_another_module_may_have_its_own_version(self):
+        with tempfile.TemporaryDirectory() as td:
+            self.assertEqual(self._lines(self._source(td, TAOM="v2.0.43", DualWield="v1.4.0")), [])
+
+    def test_a_module_with_no_readable_version_is_a_mismatch(self):
+        # TAOM_Map's and the Armory's files are edited by hand, so a broken edit is the likely fault.
+        for xml in (None, "<Module>", "<Module />", '<Module><Version value="" /></Module>'):
+            with self.subTest(xml=xml), tempfile.TemporaryDirectory() as td:
+                src = self._source(td, TAOM="v2.0.43")
+                (src / "TAOM_Map").mkdir()
+                if xml is not None:
+                    _write_text(src, "TAOM_Map/SubModule.xml", xml)
+                self.assertEqual(self._lines(src), ["TAOM v2.0.43", "TAOM_Map (no readable <Version>)"])
+
+    def test_the_run_refuses_before_it_writes(self):
+        for extra in (["--dry-run"], []):
+            with self.subTest(extra=extra), tempfile.TemporaryDirectory() as td:
+                src = self._source(td, TAOM="v2.0.43", TAOM_Map="v2.0.42")
+                dest = Path(td) / "out"
+                r = _run("--source", str(src), "--dest", str(dest), *extra)
+                self.assertEqual(r.returncode, 2)
+                self.assertIn("TAOM_Map v2.0.42", r.stderr)
+                self.assertFalse(dest.exists())
+
+
 class TestStaleModuleFiles(unittest.TestCase):
     """Deploys never delete, so an install keeps a prefab a later commit removed (the dead prefabs of
     #1024). With --require-build the packager compares the TAOM copy list with the release commit's

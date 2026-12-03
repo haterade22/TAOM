@@ -2,8 +2,8 @@
 
 Reference list of the TAOM members that other mods reach by string: a Harmony patch target found by type and method name,
 reflection, or a lookup through `TAOM.IoC`. Most of the mods are yotthani's (repo `yotthani/bannerlord`,
-read at 6265f4a2); Kysaro's and Coodsz's have their own sections below, with their own sources. TAOM does not own
-them and does not ship them. Names were read in yotthani's source and re-checked against TAOM at 0c5d81408
+read at 6265f4a2); Kysaro's mods and the co-op tools have their own sections below, with their own sources. TAOM does not own
+the mods and does not ship them. The co-op tools are ours since v1.2.29, in their own private repository. Names were read in yotthani's source and re-checked against TAOM at 0c5d81408
 (v2.0.36, Bannerlord 1.5.6) with grep on 2026-10-29 [Certain]. The source comments name older TAOM versions ("TAOM 2.0.31
 attack methods" in `Armory_TAOMSubModule.cs`:39), so a name here is a name that still resolves today, not a promise.
 
@@ -260,13 +260,40 @@ screen with his `Tcb*` names on 2026-11-12 (`df8ba8484`, `Client/Features/Custom
 2026-11-10 keeps TAOM_CustomBattleUI as a separate mod and says loading both "would stack screens". Whether that module
 is retired is open with Kysaro (PR #1 on his knowledge repo asks).
 
-## Coodsz-TAOM (client launcher and server tool)
+## The TAOM co-op tools (client launcher and server tool)
 
-Coodsz's tools (`Coodsz/Coodsz-TAOM`, read 2026-11-12) reach a TAOM module folder by name, not a member:
+The two programs "Coodsz TAOM Client Launcher" and "Coodsz TAOM Server Tool" install co-op for players and run the
+dedicated server. Coodsz wrote them and handed them to us on 2026-12-02. Their source is `coop-tools/` in the private
+repository `haterade22/TAOM-Updater`; releases up to v1.2.28 are on `Coodsz/Coodsz-TAOM`, later ones on
+`haterade22/TAOM-CoopTools-Releases`. The table was read in that source at `32d34082` (v1.2.29). They reach TAOM by module
+id, version, file name and file text, so TAOM's build and `TAOM.Tests` see none of it.
 
-| TAOM name | How it is reached | What a change does |
+| TAOM name or format | Where the tools use it | What a change does |
 |---|---|---|
-| The module id and folder `TAOM.CoopCompat` | "Install or repair TAOM" writes Sternab's 0.3.25 build into `Modules/TAOM.CoopCompat` | On a v1.5.x install it overwrites this module, and Coop's join check then refuses the peer ([coop-compat.md](../features/coop-compat.md), "Distribution") |
+| `<Version>` of `TAOM`, `TAOM_Map`, `TAOM.Dependencies` and `LOTRLOME_Armory`, all four equal | `TaomModules157.Problem` | A module that differs stops the launcher with "Install the modules from the same TAOM download". The only exception in the code is one public v2.0.42 zip, whose Armory said v2.0.41. `package_release.py` refuses such a package |
+| `TAOM.CoopCompat` with the version of `TAOM` | `TaomCompat157.BundledSource`, `TaomModules157.Problem` | The tools carry the module for the versions in `TaomCompat157.BundledVersions` (v2.0.41 and v2.0.42). For those two they replace any other installed one, also a newer one. For any other TAOM the TAOM download must hold it. Without it "Install or repair TAOM" refuses |
+| The `version` of `<DependedModuleMetadata id="Coop">` in `TAOM.CoopCompat`'s SubModule.xml | `TaomModules157.CoopVersion` | The launcher asks the player for that Coop, and the Server Tool refuses a server folder with another one. For TAOM v2.0.41 and v2.0.42 the answer is always v0.1.8. For a later TAOM no version there means v0.1.8, and a module that is missing, unreadable or has another version than TAOM gives its own line and no Coop advice. `ManifestTests.CoopMetadata_NamesTheCoopThisBuildIsCompiledAgainst` pins it to the Coop at `CoopBinDir` |
+| Module ids and folders: the four above, `TAOM.CoopCompat`, `DualWield`, `Bannerlord.Harmony`, `Bannerlord.ButterLib`, `Bannerlord.UIExtenderEx`, `Bannerlord.MBOptionScreen` | `Taom157Start.Modules`, `Taom157Prepare.Plan` | The server's module list and its order are built from these names. A new TAOM module is not copied to a server, and a player who has it ticked is refused at the join |
+| The text `TAOM.Dependencies passive alias stub` in each `Stubs/<id>/_Module/SubModule.xml`, and no DLL in that folder. The repair also needs the dependency on `TAOM.Dependencies`, the class `TAOM.Dependencies.AliasStubSubModule` and the tag `IsNoRenderModeElement` = `true` | `Taom157Prepare.IsTaomStub`, `Taom157AliasRepair` | Without the text the tool takes the stub for the real BUTR module and leaves it off the server, so players with the normal setup are refused. Without the rest the repair does not restore a missing stub |
+| Helper DLLs in `TAOM/bin/Win64_Shipping_Server` and `TAOM.Dependencies/bin/Win64_Shipping_Server` | `Taom157ServerSetup` | The tool moves every DLL there that no server submodule names into the engine folder and lists it in the engine's `deps.json`, except `0Harmony.dll`, `System.*`, `Microsoft.Bcl.*`, `Microsoft.CodeAnalysis*`, `Serilog*` and the names that Coop or the engine already has. A helper in another folder makes the server stop with exit code 5 |
+| `TAOM_Map/SceneObj/Main_map`: `scene.xscene`, `atmosphere.xml`, `flora.bin`, `navmesh.bin`, `terrain.bin`; in the scene exactly one top-level entity `border_min` and one `border_max`, and the terrain's `node_dimension_x`, `node_dimension_y` and `node_size` | `Taom157ServerMap` | The server gets its campaign map from these files. Without one of them the server start stops with a message |
+| A loose `Assets` folder in `TAOM`, `TAOM_Map` or `LOTRLOME_Armory` (the dev install has all three, an editor package has none) | `Taom157Prepare.ArtFolders` | The dedicated server ends with 0xC0000005 while it loads that folder, each of `TAOM_Map` and the Armory alone is enough (four starts on 2026-12-02, TAOM v2.0.43). Prepare server leaves it out from v1.2.29 on. Older tools copy it, so a host with a dev install or a package with loose `Assets` needs v1.2.29 |
+| `taom-server-settings.json`, and the line format of `taom-server-settings.defaults.json` | `Taom157ServerSettings` | The tool puts the host's Mod Options on the server. A setting whose line it cannot read is left out, so the server keeps TAOM's default. Before TAOM has written a defaults file for the server's version, the host's values go in without a check |
+| MCM's `ModSettings/Global/TAOM/TAOM.json` | `Taom157ServerSettings.McmPath` | Another MCM id or folder means the server runs on TAOM's defaults, and each player sees a settings warning |
+| `Module_TAOM` in a save header | `SaveTaomVersion.NewerVersion` | On Bannerlord 1.5.x the Server Tool asks before it starts a campaign that was saved on a newer TAOM than the server's. A campaign from an older TAOM gets no question, because TAOM loads it. Without the entry there is no question |
+| A TAOM download named `TAOM*.zip` in Downloads or another usual download folder with `Modules/<id>/...` paths, the installed version in the `SubModule.xml` of `TAOM` and `TAOM.Dependencies`, and the same `TAOM.Dependencies.dll` as the installed one | `Taom157AliasRepair` | The repair of missing alias stubs does not find the download |
+| `patchshield-disabled.flag` in `Modules/TAOM.Dependencies` | `Patchshield` | The button "Low FPS fix" writes or deletes this file. With another name it does nothing |
+| `taom_crash_*.zip` in the game's `bin/Win64_Shipping_Client/Logs` and `taom_debug_*.log` in the server's `bin/Win64_Shipping_Server/Logs` | `ClientLogPack`, `HostLogPack` | The log zip that players send leaves them out |
+
+Change one of these only together with the tools, and say so in the commit body. The tools go out on their own page, so a
+player can have a new TAOM with old tools and the reverse.
+
+**One pair of tools serves the public and the supporters.** The public stays on one TAOM for months (v2.0.42) while
+supporters get a new build every few weeks, and a build can move to a newer Coop. The module ids stay the same, and each
+TAOM brings its own `TAOM.CoopCompat` with its own Coop version, so a new TAOM or a new Coop needs no second program. Two
+things still need work at a new Coop: rebuild `TAOM.CoopCompat` against it, and check one host and one join, because two
+modules of the tools (Coodsz Join Password, Coodsz Settings Sync) patch Coop itself. Players on two TAOM versions cannot
+play together: Coop refuses the join and names the module with both versions.
 
 ---
 
@@ -276,10 +303,12 @@ Coodsz's tools (`Coodsz/Coodsz-TAOM`, read 2026-11-12) reach a TAOM module folde
 
 - [docs/ai-includes/orientation.md](../ai-includes/orientation.md)
 - [docs/features/career-system.md](../features/career-system.md)
+- [docs/features/coop-compat.md](../features/coop-compat.md)
 - [docs/features/troll-brute-force.md](../features/troll-brute-force.md)
 - [docs/INDEX.md](../INDEX.md)
 - [docs/reference/doc-lookup.md](./doc-lookup.md)
 - [docs/reference/engine/campaign-tick-time-and-party-ai.md](engine/campaign-tick-time-and-party-ai.md)
 - [docs/reference/gamemodel-registry.md](./gamemodel-registry.md)
+- [docs/reviews/lessons/state-lifecycle-save.md](../reviews/lessons/state-lifecycle-save.md)
 
 <!-- backlinks-end -->
