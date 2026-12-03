@@ -617,6 +617,8 @@ Bandit Voices (#900, [bandit-voices.md](bandit-voices.md)) is deliberately ungat
 
 `StagedSiegeCampaignLog` (the settlement lines after a staged battle, [staged-siege.md](staged-siege.md) "Run report", #1054) is deliberately ungated: it only writes two log lines, one when a map event ends and one when a settlement changes owner, and only for the settlement a staged battle recorded in `StagedSiegeSlot`. It mutates nothing and saves nothing (`SyncData` is empty). The staged siege itself is absent in co-op (it stands down on a client or replay, and the walls and hall services record the settlement only when armed), so the record is never set there and the handlers return at their first check.
 
+`GarrisonStrengthLifecycleBehavior` (the weight table of the garrison strength feature, [garrison-strength.md](garrison-strength.md)) is deliberately ungated: it clears the tables of fort ids and floats at the start of a campaign, each day and at each change of owner of a fort, so it writes no engine state and saves nothing. Every peer rebuilds the same table from the realm's forts, and the weights are read by the AI and the daily ticks on the server; a client sees the garrison tooltips only.
+
 ## Career sync (#967)
 
 A TAOM career lives in the career book (`CareerDataService`) of every process, and only the co-op

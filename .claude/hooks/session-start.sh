@@ -135,8 +135,8 @@ if [[ -z "${PYBIN:-}" ]]; then
     echo "!!! HOOK TOOLCHAIN DEGRADED: no safe python resolved. !!!"
     echo "    The python-only gates are failing OPEN right now: check-bash-length,"
     echo "    check-claude-files-tracked, check-commit-subject-version, check-doc-config-drift,"
-    echo "    check-graphify-usage, check-moduledata-validation."
-    echo "    validate-push cannot judge a push: it asks on any force marker and allows the rest."
+    echo "    check-graphify-usage, check-moduledata-validation, block-dangerous-git."
+    echo "    validate-push cannot judge a push: it refuses any force marker and allows the rest."
     if ! command -v jq >/dev/null 2>&1; then
         echo "    jq is absent too, so every other JSON-parsing gate is open."
     fi

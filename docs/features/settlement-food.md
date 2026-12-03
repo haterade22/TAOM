@@ -99,7 +99,7 @@ documents it as an inert no-op kept to hold the boundary DTO stable).
 
 | Knob | Vanilla | **Shipped** | Effect |
 |------|---------|-------------|--------|
-| `garrisonFoodDivisor` | 20 | **20** | ↑ = garrisons cheaper to feed (left vanilla: garrisons should still cost) |
+| `garrisonFoodDivisor` | 20 | **30** | ↑ = garrisons cheaper to feed. Garrisons hold about 1.63 times the men since [garrison-strength](garrison-strength.md) (#1688, the simulator's number), so at 30 a garrison eats about a tenth more than it ate before |
 | `prosperityFoodDivisor` | 40 | **45** | ↑ = relieves the dominant civilian term |
 | `townBaseFood` / `castleBaseFood` | 15 / 10 | **30** / 10 | flat production floor; helps village-poor towns most |
 | `villageFoodMultiplier` | 6 | **8** | scales `(hearthLevel+1)×mult` per village |

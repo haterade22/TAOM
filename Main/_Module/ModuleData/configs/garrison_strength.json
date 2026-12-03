@@ -1,0 +1,13 @@
+{
+  "enabled": true,
+  "limitBonusStandard": 0.3,
+  "limitBonusKey": 0.5,
+  "limitBonusCrown": 0.85,
+  "wageRelief": 0.45,
+  "dailyRecruitsCastle": 1,
+  "dailyRecruitsTown": 2,
+  "recruitUpToShareOfLimit": 0.6,
+  "weightExponent": 0.5,
+  "weightKey": 1.25,
+  "weightCrown": 1.6
+}

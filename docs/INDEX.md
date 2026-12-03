@@ -163,6 +163,7 @@ Codex, Claude, Kimi and other models use the same policy and evidence records.
 - [siege-forces](features/siege-forces.md): choose which troops fight a wall battle on vanilla's Manage Troops screen; trolls start unticked (Patch102, #734)
 - [target-ladder](features/target-ladder.md): which fort an AI army attacks, retakes or relieves: rungs per move, fort production, nearest enemy fort, crown and key forts (#1688)
 - [siege-clock](features/siege-clock.md): sieges last longer: the AI assault odds count from the day the food runs out, besieged towns ration, AI besiegers forage (Patch182, Patch184, #1688)
+- [garrison-strength](features/garrison-strength.md): garrisons hold more men by the fort's rank, cost less and recruit locally, AI lords leave the men that the lower pay keeps, ideal garrisons follow rank and exposure, and no AI army holds more than a share of its realm's war parties (Patch188, #1688)
 - [postern-gate](features/postern-gate.md): a military building that cuts the troops lost breaking into or out of a siege at its fief, 50, 67 and 75 percent by level, named by culture (campaign model plus Patch108, #855)
 - [creature-siege-role](features/creature-siege-role.md): trolls skip ladders, towers and siege machines, break the gates and hold the ground behind them (no patch, #735)
 - [Mirkwood settlement kit](features/mirkwood-kit.md) covers the castle and town layouts, Blender kit and pending native siege checks.
@@ -421,6 +422,7 @@ Other standards: [ADR-001 XML config](adrs/001-xml-config.md), [ADR-003 No `#reg
 ## AI / process guidance
 
 - [reference/rules-catalog.md](reference/rules-catalog.md) — full `.claude/rules/` catalog (rule → scope → content, always-load vs path-scoped); CLAUDE.md keeps only the load-convention note
+- [features/git-guard.md](features/git-guard.md): the undo point that the git hooks save before a call that discards work, the one command they refuse, the answer to Claude Code's own prompts at night, and how to get a file, branch or stash back
 - [features/commit-gates.md](features/commit-gates.md): the `.githooks/` gates that judge every commit (message, doc budgets, ModuleData), what each reads, and their known limits
 - [context-budget-baseline.md](context-budget-baseline.md): the 2026-08-05 measurement of what loads eagerly into a session, and how `tools/context_budget_scan.sh` counts it
 - [reference/external-mod-couplings.md](reference/external-mod-couplings.md): the TAOM members other mods (Armory_TAOM, RealmUI, CampaignProbe, VanillaTuning_TAOM) patch or read by name; check it before renaming or moving one

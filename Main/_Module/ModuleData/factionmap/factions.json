@@ -5,7 +5,7 @@
     "playable": false,
     "game_faction": "lindon",
     "side": "free",
-    "description": "{=taom_faction_high_kingdom_of_lindon_desc}The green land west of the Blue Mountains, last realm of the High Elves on the shores of Middle-earth. From the Grey Havens of Mithlond the white ships sail into the West. Círdan the Shipwright, eldest of the Eldar, keeps the fading light of the Noldor — wise, few, and each blade irreplaceable. Lindon shares the Noldor strength of Imladris.",
+    "description": "{=taom_faction_high_kingdom_of_lindon_desc}The green land west of the Blue Mountains, last realm of the High Elves on the shores of Middle-earth. From the Grey Havens of Mithlond the white ships sail into the West. Círdan the Shipwright, eldest of the Eldar, keeps the fading light of the Falathrim — wise, few, and each blade irreplaceable. Lindon shares the Falathrim strength of Mithlond.",
     "image": "faction_high_kingdom_of_lindon",
     "traits": [
       "{=taom_faction_high_kingdom_of_lindon_trait_0}Círdan the Shipwright",
@@ -19,7 +19,7 @@
         "positive": true
       },
       {
-        "text": "{=taom_faction_high_kingdom_of_lindon_bonus_1}+20% village hearth growth (The Last Homely House)",
+        "text": "{=taom_faction_high_kingdom_of_lindon_bonus_1}+20% village hearth growth (The Grey Havens)",
         "positive": true
       },
       {
@@ -35,13 +35,21 @@
         "positive": true
       },
       {
+        "text": "{=taom_faction_high_kingdom_of_lindon_bonus_7}-20% garrison food use (Lean Rations)",
+        "positive": true
+      },
+      {
         "text": "{=taom_faction_high_kingdom_of_lindon_bonus_5}+25% army influence cost (Elven Pride)",
+        "positive": false
+      },
+      {
+        "text": "{=taom_faction_high_kingdom_of_lindon_bonus_6}-15% garrison size limit (Few Defenders)",
         "positive": false
       }
     ],
     "special_units": [
       {
-        "name": "{=taom_faction_high_kingdom_of_lindon_su_0_name}Noldor Blade-master",
+        "name": "{=taom_faction_high_kingdom_of_lindon_su_0_name}Falathrim Blade-master",
         "description": "{=taom_faction_high_kingdom_of_lindon_su_0_desc}Legendary first-age veteran of the Eldar."
       },
       {
@@ -50,7 +58,7 @@
       },
       {
         "name": "{=taom_faction_high_kingdom_of_lindon_su_2_name}Mithlond Sentinel",
-        "description": "{=taom_faction_high_kingdom_of_lindon_su_2_desc}Heavy Noldor guardian of the Grey Havens."
+        "description": "{=taom_faction_high_kingdom_of_lindon_su_2_desc}Heavy Falathrim guardian of the Grey Havens."
       }
     ],
     "perks": [
@@ -59,7 +67,7 @@
         "description": "{=taom_faction_high_kingdom_of_lindon_perk_0_desc}+35% influence awarded on army success — the Wise know how to lead."
       },
       {
-        "name": "{=taom_faction_high_kingdom_of_lindon_perk_1_name}The Last Homely House",
+        "name": "{=taom_faction_high_kingdom_of_lindon_perk_1_name}The Grey Havens",
         "description": "{=taom_faction_high_kingdom_of_lindon_perk_1_desc}+20% village hearth growth and -15% party food consumption."
       },
       {
@@ -231,6 +239,10 @@
       {
         "text": "{=taom_faction_kingdom_of_arthedain_bonus_4}-15% village hearth growth (A Dwindling People)",
         "positive": false
+      },
+      {
+        "text": "{=taom_faction_kingdom_of_arthedain_bonus_5}-15% garrison size limit (Few Defenders)",
+        "positive": false
       }
     ],
     "perks": [
@@ -305,6 +317,10 @@
       },
       {
         "text": "{=taom_faction_kingdom_of_rhudaur_bonus_4}-15% village hearth growth (Hard Hill Country)",
+        "positive": false
+      },
+      {
+        "text": "{=taom_faction_kingdom_of_rhudaur_bonus_5}-15% garrison size limit (Few Defenders)",
         "positive": false
       }
     ],
@@ -384,6 +400,10 @@
         "positive": true
       },
       {
+        "text": "{=taom_faction_kingdom_of_ered_duin_bonus_6}+15% garrison size limit (Strong Walls)",
+        "positive": true
+      },
+      {
         "text": "{=taom_faction_kingdom_of_ered_duin_bonus_5}-15% building construction speed (Dwarven Perfectionism)",
         "positive": false
       }
@@ -460,6 +480,10 @@
       },
       {
         "text": "{=taom_faction_kingdom_of_cardolan_bonus_4}-15% village hearth growth (A Dwindling People)",
+        "positive": false
+      },
+      {
+        "text": "{=taom_faction_kingdom_of_cardolan_bonus_5}-15% garrison size limit (Few Defenders)",
         "positive": false
       }
     ],
@@ -541,6 +565,14 @@
       {
         "text": "{=taom_faction_goblins_of_goblin_town_bonus_5}+10% raid damage (Goblin Ambush)",
         "positive": true
+      },
+      {
+        "text": "{=taom_faction_goblins_of_goblin_town_bonus_6}+1 garrison recruit a day (Ready Muster)",
+        "positive": true
+      },
+      {
+        "text": "{=taom_faction_goblins_of_goblin_town_bonus_7}+25% garrison food use (Hungry Garrisons)",
+        "positive": false
       }
     ],
     "special_units": [
@@ -607,7 +639,9 @@
       {"text": "{=taom_faction_overlordship_of_gundabad_bonus_5}+15% village grain (Plundered Stores)", "positive": true},
       {"text": "{=taom_faction_overlordship_of_gundabad_bonus_6}+1 Artisan + 3 Gang Leader notables per town (Bone-Smiths, Pale Warband Chieftains)", "positive": true},
       {"text": "{=taom_faction_overlordship_of_gundabad_bonus_7}+10% village notable count (Bone Camps)", "positive": true},
-      {"text": "{=taom_faction_overlordship_of_gundabad_bonus_8}+10% party wages (Plunder Demands)", "positive": false}
+      {"text": "{=taom_faction_overlordship_of_gundabad_bonus_9}+1 garrison recruit a day (Ready Muster)", "positive": true},
+      {"text": "{=taom_faction_overlordship_of_gundabad_bonus_8}+10% party wages (Plunder Demands)", "positive": false},
+      {"text": "{=taom_faction_overlordship_of_gundabad_bonus_10}+25% garrison food use (Hungry Garrisons)", "positive": false}
     ],
     "special_units": [
       {"name": "{=taom_faction_overlordship_of_gundabad_su_0_name}Pale Orc Champion", "description": "{=taom_faction_overlordship_of_gundabad_su_0_desc}Bolg's elite heavy line."},
@@ -652,7 +686,9 @@
       {"text": "{=taom_faction_kingdom_of_imladris_bonus_2}+10% party speed in forest (Woodland Grace)", "positive": true},
       {"text": "{=taom_faction_kingdom_of_imladris_bonus_3}-15% party food consumption (Elven Frugality)", "positive": true},
       {"text": "{=taom_faction_kingdom_of_imladris_bonus_4}+0.5 settlement loyalty per day", "positive": true},
-      {"text": "{=taom_faction_kingdom_of_imladris_bonus_5}+25% army influence cost (Elven Pride)", "positive": false}
+      {"text": "{=taom_faction_kingdom_of_imladris_bonus_7}-20% garrison food use (Lean Rations)", "positive": true},
+      {"text": "{=taom_faction_kingdom_of_imladris_bonus_5}+25% army influence cost (Elven Pride)", "positive": false},
+      {"text": "{=taom_faction_kingdom_of_imladris_bonus_6}-15% garrison size limit (Few Defenders)", "positive": false}
     ],
     "special_units": [
       {"name": "{=taom_faction_kingdom_of_imladris_su_0_name}Noldor Blade-master", "description": "{=taom_faction_kingdom_of_imladris_su_0_desc}Legendary first-age veteran."},
@@ -716,7 +752,15 @@
         "positive": true
       },
       {
+        "text": "{=taom_faction_kingdom_of_moria_bonus_7}+1 garrison recruit a day (Ready Muster)",
+        "positive": true
+      },
+      {
         "text": "{=taom_faction_kingdom_of_moria_bonus_6}-10% construction speed (Echoing Halls)",
+        "positive": false
+      },
+      {
+        "text": "{=taom_faction_kingdom_of_moria_bonus_8}+25% garrison food use (Hungry Garrisons)",
         "positive": false
       }
     ],
@@ -782,6 +826,10 @@
       {
         "text": "{=taom_faction_anduin_vale_bonus_1}-0.5 settlement loyalty per day (Small Territory Exposure)",
         "positive": false
+      },
+      {
+        "text": "{=taom_faction_anduin_vale_bonus_2}-15% garrison size limit (Few Defenders)",
+        "positive": false
       }
     ],
     "perks": [
@@ -841,7 +889,8 @@
       {"text": "{=taom_faction_kingdom_of_lothlorien_bonus_3}+3 party morale (Elven Harmony)", "positive": true},
       {"text": "{=taom_faction_kingdom_of_lothlorien_bonus_4}+0.5 settlement loyalty per day (Elven Grace)", "positive": true},
       {"text": "{=taom_faction_kingdom_of_lothlorien_bonus_5}-10% building construction speed (Timeless Craft)", "positive": false},
-      {"text": "{=taom_faction_kingdom_of_lothlorien_bonus_6}-15% village volunteer respawn rate (Fading Light)", "positive": false}
+      {"text": "{=taom_faction_kingdom_of_lothlorien_bonus_6}-15% village volunteer respawn rate (Fading Light)", "positive": false},
+      {"text": "{=taom_faction_kingdom_of_lothlorien_bonus_7}-15% garrison size limit (Few Defenders)", "positive": false}
     ],
     "special_units": [
       {"name": "{=taom_faction_kingdom_of_lothlorien_su_0_name}Galadhrim Guard", "description": "{=taom_faction_kingdom_of_lothlorien_su_0_desc}Elite Elven defender."},
@@ -900,7 +949,9 @@
       {"text": "{=taom_faction_clans_of_dunland_bonus_2}+5% party size limit (Hill-Tribe Levy)", "positive": true},
       {"text": "{=taom_faction_clans_of_dunland_bonus_3}+10% village volunteer respawn rate (Hill-Tribe Recruitment)", "positive": true},
       {"text": "{=taom_faction_clans_of_dunland_bonus_4}+20% chance for veteran militia in towns (Hardened Hillfolk)", "positive": true},
-      {"text": "{=taom_faction_clans_of_dunland_bonus_5}-10% building construction speed (Crude Workshops)", "positive": false}
+      {"text": "{=taom_faction_clans_of_dunland_bonus_7}-20% garrison food use (Lean Rations)", "positive": true},
+      {"text": "{=taom_faction_clans_of_dunland_bonus_5}-10% building construction speed (Crude Workshops)", "positive": false},
+      {"text": "{=taom_faction_clans_of_dunland_bonus_6}-15% garrison size limit (Few Defenders)", "positive": false}
     ],
     "special_units": [
       {"name": "{=taom_faction_clans_of_dunland_su_0_name}Dunlending Berserker", "description": "{=taom_faction_clans_of_dunland_su_0_desc}Fearless melee warrior."},
@@ -950,7 +1001,9 @@
       {"text": "{=taom_faction_dominion_of_isengard_bonus_7}+2 Merchant + 1 Artisan + 12 Gang Leader notables in Isengard town (20 total)", "positive": true},
       {"text": "{=taom_faction_dominion_of_isengard_bonus_8}+10% village notable count (Iron Press)", "positive": true},
       {"text": "{=taom_faction_dominion_of_isengard_bonus_10}+40% village war goods production: iron and wood (Forges of Isengard)", "positive": true},
-      {"text": "{=taom_faction_dominion_of_isengard_bonus_9}+25% relationship penalties (Saruman's Grip)", "positive": false}
+      {"text": "{=taom_faction_dominion_of_isengard_bonus_11}+1 garrison recruit a day (Ready Muster)", "positive": true},
+      {"text": "{=taom_faction_dominion_of_isengard_bonus_9}+25% relationship penalties (Saruman's Grip)", "positive": false},
+      {"text": "{=taom_faction_dominion_of_isengard_bonus_12}+25% garrison food use (Hungry Garrisons)", "positive": false}
     ],
     "special_units": [
       {"name": "{=taom_faction_dominion_of_isengard_su_0_name}Uruk-hai Berserker", "description": "{=taom_faction_dominion_of_isengard_su_0_desc}Devastating shock infantry."},
@@ -994,8 +1047,10 @@
       {"text": "{=taom_faction_kingdom_of_lasgalen_bonus_1}+25% militia veteran chance (Silvan Wardens)", "positive": true},
       {"text": "{=taom_faction_kingdom_of_lasgalen_bonus_2}+3 party morale (Woodland Bonds)", "positive": true},
       {"text": "{=taom_faction_kingdom_of_lasgalen_bonus_3}-15% party food consumption (Woodland Sustenance)", "positive": true},
+      {"text": "{=taom_faction_kingdom_of_lasgalen_bonus_7}-20% garrison food use (Lean Rations)", "positive": true},
       {"text": "{=taom_faction_kingdom_of_lasgalen_bonus_4}-20% village hearth growth (Forest Isolation)", "positive": false},
-      {"text": "{=taom_faction_kingdom_of_lasgalen_bonus_5}+15% army influence cost (Isolationist Court)", "positive": false}
+      {"text": "{=taom_faction_kingdom_of_lasgalen_bonus_5}+15% army influence cost (Isolationist Court)", "positive": false},
+      {"text": "{=taom_faction_kingdom_of_lasgalen_bonus_6}-15% garrison size limit (Few Defenders)", "positive": false}
     ],
     "special_units": [
       {"name": "{=taom_faction_kingdom_of_lasgalen_su_0_name}Mirkwood Sentinel", "description": "{=taom_faction_kingdom_of_lasgalen_su_0_desc}Elite forest archer."},
@@ -1042,7 +1097,8 @@
       {"text": "{=taom_faction_kingdom_of_erebor_bonus_4}+5 party morale (Dwarven Stubbornness)", "positive": true},
       {"text": "{=taom_faction_kingdom_of_erebor_bonus_5}+1 settlement loyalty per day (Dwarven Honor)", "positive": true},
       {"text": "{=taom_faction_kingdom_of_erebor_bonus_6}-15% building construction speed (Dwarven Perfectionism)", "positive": false},
-      {"text": "{=taom_faction_kingdom_of_erebor_bonus_7}+5% tariff income (Dwarven Thrift)", "positive": true}
+      {"text": "{=taom_faction_kingdom_of_erebor_bonus_7}+5% tariff income (Dwarven Thrift)", "positive": true},
+      {"text": "{=taom_faction_kingdom_of_erebor_bonus_8}+15% garrison size limit (Strong Walls)", "positive": true}
     ],
     "special_units": [
       {"name": "{=taom_faction_kingdom_of_erebor_su_0_name}Iron Guard of Erebor", "description": "{=taom_faction_kingdom_of_erebor_su_0_desc}Elite Dwarven heavy infantry."},
@@ -1088,6 +1144,7 @@
       {"text": "{=taom_faction_kingdom_of_dale_bonus_3}+20% relationship penalty from kingdom decisions (Stubborn Council)", "positive": false},
       {"text": "{=taom_faction_kingdom_of_dale_bonus_4}+10% tariff income (Dwarven Trade Alliance)", "positive": true},
       {"text": "{=taom_faction_kingdom_of_dale_bonus_5}+10% battle renown (Black Arrow Tradition)", "positive": true},
+      {"text": "{=taom_faction_kingdom_of_dale_bonus_7}+1 garrison recruit a day (Ready Muster)", "positive": true},
       {"text": "{=taom_faction_kingdom_of_dale_bonus_6}-0.5 settlement loyalty per day (Small Territory Exposure)", "positive": false}
     ],
     "special_units": [
@@ -1148,6 +1205,10 @@
       {
         "text": "{=taom_faction_kingdom_of_angaladh_bonus_1}-0.5 settlement loyalty per day (Small Territory Exposure)",
         "positive": false
+      },
+      {
+        "text": "{=taom_faction_kingdom_of_angaladh_bonus_2}-15% garrison size limit (Few Defenders)",
+        "positive": false
       }
     ],
     "perks": [
@@ -1207,8 +1268,10 @@
       {"text": "{=taom_faction_overlordship_of_dol_guldur_bonus_3}+20% militia veteran chance (Dark Conscription)", "positive": true},
       {"text": "{=taom_faction_overlordship_of_dol_guldur_bonus_4}+1 Merchant + 1 Artisan + 13 Gang Leader notables in Dol Guldur town (20 total)", "positive": true},
       {"text": "{=taom_faction_overlordship_of_dol_guldur_bonus_5}+10% village notable count (Hidden Hovels)", "positive": true},
+      {"text": "{=taom_faction_overlordship_of_dol_guldur_bonus_8}+1 garrison recruit a day (Ready Muster)", "positive": true},
       {"text": "{=taom_faction_overlordship_of_dol_guldur_bonus_6}+10% party food consumption (Voracious Hordes)", "positive": false},
-      {"text": "{=taom_faction_overlordship_of_dol_guldur_bonus_7}-20% building construction speed (Ruinous Works)", "positive": false}
+      {"text": "{=taom_faction_overlordship_of_dol_guldur_bonus_7}-20% building construction speed (Ruinous Works)", "positive": false},
+      {"text": "{=taom_faction_overlordship_of_dol_guldur_bonus_9}+25% garrison food use (Hungry Garrisons)", "positive": false}
     ],
     "special_units": [
       {"name": "{=taom_faction_overlordship_of_dol_guldur_su_0_name}Dol Guldur Uruk", "description": "{=taom_faction_overlordship_of_dol_guldur_su_0_desc}Shadow-twisted heavy infantry."},
@@ -1253,6 +1316,10 @@
       },
       {
         "text": "{=taom_faction_kingdom_of_dorwinion_bonus_1}-0.5 settlement loyalty per day (Small Territory Exposure)",
+        "positive": false
+      },
+      {
+        "text": "{=taom_faction_kingdom_of_dorwinion_bonus_2}+15% garrison wages (Paid Guards)",
         "positive": false
       }
     ],
@@ -1321,6 +1388,10 @@
       {
         "text": "{=taom_faction_kingdom_of_south_rhovanion_bonus_3}-10% party speed when over 50% infantry (Cavalry Dependent)",
         "positive": false
+      },
+      {
+        "text": "{=taom_faction_kingdom_of_south_rhovanion_bonus_4}-15% garrison size limit (Few Defenders)",
+        "positive": false
       }
     ],
     "perks": [
@@ -1385,7 +1456,9 @@
       {"text": "{=taom_faction_kingdom_of_rohan_bonus_4}+5 party morale (Riders' Spirit)", "positive": true},
       {"text": "{=taom_faction_kingdom_of_rohan_bonus_5}+0.5 settlement loyalty per day (Horse-lord Fellowship)", "positive": true},
       {"text": "{=taom_faction_kingdom_of_rohan_bonus_7}+15% village horse and pack animal production (Horse Herds of the Mark)", "positive": true},
-      {"text": "{=taom_faction_kingdom_of_rohan_bonus_6}-10% party speed when over 50% infantry (Cavalry Dependent)", "positive": false}
+      {"text": "{=taom_faction_kingdom_of_rohan_bonus_9}+1 garrison recruit a day (Ready Muster)", "positive": true},
+      {"text": "{=taom_faction_kingdom_of_rohan_bonus_6}-10% party speed when over 50% infantry (Cavalry Dependent)", "positive": false},
+      {"text": "{=taom_faction_kingdom_of_rohan_bonus_8}-15% garrison size limit (Few Defenders)", "positive": false}
     ],
     "special_units": [
       {"name": "{=taom_faction_kingdom_of_rohan_su_0_name}Rohirrim Royal Guard", "description": "{=taom_faction_kingdom_of_rohan_su_0_desc}Elite heavy cavalry of the King."},
@@ -1452,6 +1525,7 @@
       {"text": "{=taom_faction_stewardship_of_gondor_bonus_4}+5 party morale (Gondorian Resolve)", "positive": true},
       {"text": "{=taom_faction_stewardship_of_gondor_bonus_5}+1 settlement loyalty per day (Tower Guard Discipline)", "positive": true},
       {"text": "{=taom_faction_stewardship_of_gondor_bonus_7}+15% village food production (Granaries of the South)", "positive": true},
+      {"text": "{=taom_faction_stewardship_of_gondor_bonus_8}+15% garrison size limit (Strong Walls)", "positive": true},
       {"text": "{=taom_faction_stewardship_of_gondor_bonus_6}-15% village hearth growth (War-Depleted Lands)", "positive": false}
     ],
     "special_units": [
@@ -1502,7 +1576,9 @@
       {"text": "{=taom_faction_dominion_of_mordor_bonus_7}+2 Gang Leader notables per town (Black Speech Heralds)", "positive": true},
       {"text": "{=taom_faction_dominion_of_mordor_bonus_8}+5% village notable count (Slave Drivers)", "positive": true},
       {"text": "{=taom_faction_dominion_of_mordor_bonus_9}+20% party wages (Dark Tribute)", "positive": false},
-      {"text": "{=taom_faction_dominion_of_mordor_bonus_10}+15% smithing efficiency (Dark Smithing)", "positive": true}
+      {"text": "{=taom_faction_dominion_of_mordor_bonus_10}+15% smithing efficiency (Dark Smithing)", "positive": true},
+      {"text": "{=taom_faction_dominion_of_mordor_bonus_12}+1 garrison recruit a day (Ready Muster)", "positive": true},
+      {"text": "{=taom_faction_dominion_of_mordor_bonus_13}+25% garrison food use (Hungry Garrisons)", "positive": false}
     ],
     "special_units": [
       {"name": "{=taom_faction_dominion_of_mordor_su_0_name}Black Uruk", "description": "{=taom_faction_dominion_of_mordor_su_0_desc}Elite shock infantry from Barad-dur."},
@@ -1549,7 +1625,8 @@
       {"text": "{=taom_faction_golden_realm_of_rhun_bonus_3}+25% horse, mule, cow, and sheep village production (Herders of the Steppe)", "positive": true},
       {"text": "{=taom_faction_golden_realm_of_rhun_bonus_4}-20% town tax income (Nomadic Governance)", "positive": false},
       {"text": "{=taom_faction_golden_realm_of_rhun_bonus_5}-0.5 settlement loyalty per day (Easterling Tribute)", "positive": false},
-      {"text": "{=taom_faction_golden_realm_of_rhun_bonus_6}+15% raid damage (Steppe Raider Doctrine)", "positive": true}
+      {"text": "{=taom_faction_golden_realm_of_rhun_bonus_6}+15% raid damage (Steppe Raider Doctrine)", "positive": true},
+      {"text": "{=taom_faction_golden_realm_of_rhun_bonus_7}+15% garrison wages (Paid Guards)", "positive": false}
     ],
     "special_units": [
       {"name": "{=taom_faction_golden_realm_of_rhun_su_0_name}Easterling Kataphract", "description": "{=taom_faction_golden_realm_of_rhun_su_0_desc}Elite armored cavalry."},
@@ -1620,7 +1697,8 @@
       {"text": "{=taom_faction_khudorom_of_khand_bonus_4}+8% battle renown (Mercenary Premium)", "positive": true},
       {"text": "{=taom_faction_khudorom_of_khand_bonus_5}-10% tariff income (Tribute to Mordor)", "positive": false},
       {"text": "{=taom_faction_khudorom_of_khand_bonus_6}-10% party food consumption (Steppe Endurance)", "positive": true},
-      {"text": "{=taom_faction_khudorom_of_khand_bonus_7}+5% party size limit (Charioteer Mobility)", "positive": true}
+      {"text": "{=taom_faction_khudorom_of_khand_bonus_7}+5% party size limit (Charioteer Mobility)", "positive": true},
+      {"text": "{=taom_faction_khudorom_of_khand_bonus_8}-20% garrison food use (Lean Rations)", "positive": true}
     ],
     "special_units": [
       {"name": "{=taom_faction_khudorom_of_khand_su_0_name}Variag Horse Archer", "description": "{=taom_faction_khudorom_of_khand_su_0_desc}Elite mounted skirmisher."},
@@ -1681,7 +1759,9 @@
       {"text": "{=taom_faction_taskralan_of_harwan_bonus_5}+5 party morale (Mumakil Drivers)", "positive": true},
       {"text": "{=taom_faction_taskralan_of_harwan_bonus_6}-15% party food consumption (Desert Endurance)", "positive": true},
       {"text": "{=taom_faction_taskralan_of_harwan_bonus_7}+15% raid damage (Far Harad Savagery)", "positive": true},
-      {"text": "{=taom_faction_taskralan_of_harwan_bonus_8}+15% army influence cost (Divided Tribes)", "positive": false}
+      {"text": "{=taom_faction_taskralan_of_harwan_bonus_10}-20% garrison food use (Lean Rations)", "positive": true},
+      {"text": "{=taom_faction_taskralan_of_harwan_bonus_8}+15% army influence cost (Divided Tribes)", "positive": false},
+      {"text": "{=taom_faction_taskralan_of_harwan_bonus_9}+15% garrison wages (Paid Guards)", "positive": false}
     ],
     "special_units": [
       {"name": "{=taom_faction_taskralan_of_harwan_su_0_name}Mumakil War Tower", "description": "{=taom_faction_taskralan_of_harwan_su_0_desc}Devastating war beast."},
@@ -1728,7 +1808,9 @@
       {"text": "{=taom_faction_havens_of_umbar_bonus_3}+10% party speed on desert (Desert Corsairs)", "positive": true},
       {"text": "{=taom_faction_havens_of_umbar_bonus_4}+8% party wages (Corsair Greed)", "positive": false},
       {"text": "{=taom_faction_havens_of_umbar_bonus_5}+20% raid damage (Corsair Raid Doctrine)", "positive": true},
-      {"text": "{=taom_faction_havens_of_umbar_bonus_6}-10% party food consumption (Black Numenorean Endurance)", "positive": true}
+      {"text": "{=taom_faction_havens_of_umbar_bonus_6}-10% party food consumption (Black Numenorean Endurance)", "positive": true},
+      {"text": "{=taom_faction_havens_of_umbar_bonus_7}+15% garrison size limit (Strong Walls)", "positive": true},
+      {"text": "{=taom_faction_havens_of_umbar_bonus_8}+15% garrison wages (Paid Guards)", "positive": false}
     ],
     "special_units": [
       {"name": "{=taom_faction_havens_of_umbar_su_0_name}Black Numenorean Captain", "description": "{=taom_faction_havens_of_umbar_su_0_desc}Towering long-blooded lord."},

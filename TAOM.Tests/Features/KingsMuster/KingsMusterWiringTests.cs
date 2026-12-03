@@ -65,7 +65,7 @@ public class KingsMusterWiringTests
 
     [TestMethod]
     [TestCategory("RequiresGame")]
-    public void TaomArmyManagementModel_DeclaresOnlyItsTwoTrunkOverrides_AndKeepsItsConstructor()
+    public void TaomArmyManagementModel_DeclaresOnlyItsThreeOverrides_AndKeepsItsConstructor()
     {
         var overridden = typeof(TaomArmyManagementModel)
             .GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly)
@@ -73,7 +73,7 @@ public class KingsMusterWiringTests
             .OrderBy(n => n, StringComparer.Ordinal)
             .ToList();
 
-        CollectionAssert.AreEqual(new[] { "CalculatePartyInfluenceCost", "DailyBeingAtArmyInfluenceAward" }, overridden);
+        CollectionAssert.AreEqual(new[] { "CalculatePartyInfluenceCost", "CanLordCreateArmy", "DailyBeingAtArmyInfluenceAward" }, overridden);
         Assert.AreEqual(typeof(DefaultArmyManagementCalculationModel), typeof(TaomArmyManagementModel).BaseType);
         CollectionAssert.AreEqual(
             new[] { typeof(ICulturalFeatsService) },

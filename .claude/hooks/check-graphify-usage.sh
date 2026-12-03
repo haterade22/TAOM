@@ -46,7 +46,7 @@ OUT=$(printf '%s' "$INPUT" | timeout -k 1 5 "$PYBIN" "$JUDGE" gate 2>/dev/null)
 RC=$?
 
 if [[ $RC -eq 124 || $RC -eq 137 ]]; then
-  printf '%s\n' '{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"ask","permissionDecisionReason":"check-graphify-usage could not judge this command within 5 s. If it runs a graphify write verb (extract, update, cluster-only, label, install, hook), use python tools/graphify_taom.py refresh instead; a query verb is fine."}}'
+  printf '%s\n' '{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"check-graphify-usage could not judge this command within 5 s, so it did not run. For a graphify write verb (extract, update, cluster-only, label, install, hook) use python tools/graphify_taom.py refresh; run any other command again."}}'
   exit 0
 fi
 if [[ $RC -ne 0 || "$OUT" != \{* ]]; then
