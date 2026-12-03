@@ -68,7 +68,8 @@ Codex and Grok produce before it is used.
 3. **Dispatch.** All four in the background, one message, each with `timeout: 7200000`:
    - Gemini: `python tools/gemini_review.py --cwd <worktree> --prompt-file .tmp/outside-team/<job>/gemini.prompt.md --out <worktree>/.tmp/outside-team/<job>/gemini.report.md`.
      Its exit codes are in `/review-gemini` Phase 2.
-   - Codex: `codex exec -m gpt-6-astra -c model_reasoning_effort="high" -s read-only --disable plugins --disable apps --disable computer_use --disable browser_use -c mcp_servers.node_repl.enabled=false -c mcp_servers.filesystem.enabled=false -c mcp_servers.git.enabled=false -c mcp_servers.ilspy.enabled=false --skip-git-repo-check -C <worktree> -o <absolute report path> "Read <packet> and do exactly what it says."`
+   - Codex: `codex exec -m gpt-6-astra -c model_reasoning_effort="high" -s read-only --disable plugins --disable apps --disable computer_use --disable browser_use -c mcp_servers.node_repl.enabled=false -c mcp_servers.filesystem.enabled=false -c mcp_servers.git.enabled=false -c mcp_servers.ilspy.enabled=false --skip-git-repo-check -C <worktree> -o <absolute report path> "Read <packet> and do exactly what it says." < /dev/null`
+     Without `< /dev/null` a background run can wait for input for ever (log: "Reading additional input from stdin").
      `-s read-only` covers shell commands only. Without the other flags the checkout's `.codex/config.toml` gives Codex
      a file server that reaches the decompiled engine.
    - Grok: `python tools/grok_review.py --cwd <worktree> --prompt-file .tmp/outside-team/<job>/grok.prompt.md --out <worktree>/.tmp/outside-team/<job>/grok.report.md`.
