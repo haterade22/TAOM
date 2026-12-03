@@ -1,6 +1,6 @@
 ---
 name: outside-team
-description: "Use when the maintainer asks to hand a job, its analysis, its simulation or its build to Gemini, Codex, Kimi and Grok, or to have them save Claude usage."
+description: "Use at the start of a job with much reading, a census, design, simulation or build: Gemini, Codex, Kimi and Grok do that part, Claude checks it."
 argument-hint: "[the job, or the folder of a job already dispatched]"
 ---
 
@@ -14,10 +14,9 @@ and writing, and none saved on checking. How to run each CLI and the standing li
 
 ## Hard rules
 
-1. **Authority.** A census, a simulator or a build by an outside model needs the maintainer's request
-   to use the outside models for this job. His standing word of 2026-12-01 covers consults and
-   reviews only ([.ai/policy.md](../../../.ai/policy.md) "Paid dispatch authority"). Neither
-   authorizes a commit, push, deletion or permission change.
+1. **Authority.** The maintainer's standing word of 2026-12-03 covers every phase below in work he asked
+   for ([.ai/policy.md](../../../.ai/policy.md) "Paid dispatch authority"). It does not authorize a
+   commit, push, deletion or permission change.
 2. **Privacy.** A packet holds TAOM code and repo docs only. **No engine code leaves the machine**
    (`/review-gemini` Phase 2): no decompiled file in a packet, no pointer to
    `E:\Decompiled_Bannerlord` or the game install, and each packet says "read only files in this
@@ -109,9 +108,10 @@ Codex and Grok produce before it is used.
    Gemini with the plan, the tests to write first, the paths it may change, the architecture rules
    that apply and the proving command. It returns two unified diffs: the tests against the worktree's
    HEAD, then the code on top of the tests.
-   - Apply each with `git apply --check`, then `git apply` (add `--recount` when only the hunk counts
-     are wrong). Apply the tests first and see them fail for the stated reason, except where
-     `test-workflow.md` says to skip a failure you can name. Then apply the code.
+   - Ask for a whole file where most lines change. Apply the tests first:
+     `python tools/apply_model_report.py <report> --cwd <worktree> --only TAOM.Tests/ tools/tests/` (it keeps each
+     file's line ends and corrects hunk counts). See them fail for the stated reason, except where `test-workflow.md`
+     says to skip a failure you can name. Then apply the code: the same line with `--skip` for `--only`.
    - Open each changed file with the Read tool, not only the patch: the area rules and trap sheets
      load on that access.
    - Check every engine member the diff uses against the installed DLL
@@ -121,7 +121,7 @@ Codex and Grok produce before it is used.
      Codex the diff, the changed files in full and the callers it needs in a new folder for a blind
      review (without the last three `-c` flags: a folder without `.codex/config.toml` has no such servers), and run the `/deep-review` gate before any commit. An empty
      Codex list does not prove the diff clean. Give Grok the same folder for a second blind review
-     (`--cwd <folder>`; outside git the dispatcher cannot see a changed file), and check each of its findings under phase 4.
+     (`--cwd <folder>`, the prompt path relative to it; outside git the dispatcher cannot see a changed file), and check each of its findings under phase 4.
 
    Git stays with Claude, on the maintainer's word.
 9. **Record.** Report which model did what, what was wrong, and what you used. Write the outcome of
