@@ -440,18 +440,36 @@ public sealed class BorderRenderAdapter : IBorderRenderAdapter
         return new Vec3(vertex.Position.X, vertex.Position.Y, height + lift);
     }
 
+    /// <summary>
+    /// The engine closes the whole mesh again after each triangle (IMesh.AddTriangleWithVertexColors recomputes its bounding box),
+    /// so the time grows with the square of the size: 1,653 quads took 150 ms (#1702). Small parts, joined in order, take a few ms.
+    /// </summary>
+    private const int QuadsPerPart = 64;
+
     /// <summary>One mesh from quads draped on the terrain, each quad two triangles, in both windings when asked.</summary>
     private Mesh BuildMesh(IReadOnlyList<BorderQuad> quads, float lift, Material material, bool bothWindings)
     {
         if (_heights.Count > MaxCachedHeights)
             _heights.Clear();
+        var mesh = BuildPart(quads, 0, lift, material, bothWindings);
+        for (int first = QuadsPerPart; first < quads.Count; first += QuadsPerPart)
+            mesh.AddMesh(BuildPart(quads, first, lift, material, bothWindings), MatrixFrame.Identity);
+        mesh.ComputeNormals();
+        mesh.RecomputeBoundingBox();
+        return mesh;
+    }
+
+    private Mesh BuildPart(IReadOnlyList<BorderQuad> quads, int first, float lift, Material material, bool bothWindings)
+    {
         var mesh = Mesh.CreateMesh(true);
         mesh.SetMaterial(material);
         UIntPtr handle = mesh.LockEditDataWrite();
         try
         {
-            foreach (var quad in quads)
+            int end = Math.Min(first + QuadsPerPart, quads.Count);
+            for (int i = first; i < end; i++)
             {
+                var quad = quads[i];
                 var a = Lifted(quad.NearStart, lift);
                 var b = Lifted(quad.FarStart, lift);
                 var c = Lifted(quad.FarEnd, lift);
@@ -464,8 +482,6 @@ public sealed class BorderRenderAdapter : IBorderRenderAdapter
         {
             mesh.UnlockEditDataWrite(handle);
         }
-        mesh.ComputeNormals();
-        mesh.RecomputeBoundingBox();
         return mesh;
     }
 

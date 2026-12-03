@@ -154,6 +154,14 @@ rest is Kysaro's (TAOM's lead scener) from his scene tool notes, unverified in T
 - **`ManagedMeshEditOperations.Create(mesh)` needs `FinalizeEditing()` before any `AddEditDataUser()` or
   `LockEditDataWrite()` on the same mesh.** Without it the engine deadlocks with no exception and no log; he hit it
   twice (his note `scenes/project_vertex_paint_module.md`, 2026-09-17). Wrap the operations in try/finally.
+- **`Mesh.AddTriangle` and `AddTriangleWithVertexColors` cost the size of the mesh for each call** [Certain, v1.5.7:
+  `IMesh_AddTriangle` (`0x4B9790`) and `IMesh_AddTriangleWithVertexColors` (`0x4B9B70`) open the edit data themselves and close it with the bounding
+  box function of the whole mesh (`0x5FB70`); measured about 0.045 to 0.055 us times the square of the number of quads: 128 and 150 ms for 1,653 quads in two runs]. Build parts of about 64 quads and join them with
+  `Mesh.AddMesh(part, MatrixFrame.Identity)`: the engine's merge (`0x259530`) copies each corner with its UVs and colour and
+  adds the faces in their order, and 107 joined meshes had the same counts, corner colours and box as meshes built in one
+  piece ([realm borders](../../features/realm-borders.md), #1702). It copies, so the part can go at once.
+  Give the target and the parts the same material first: a part with `CullingMode.None` (a `TwoSided` material sets it) that is joined into
+  a mesh that culls gets every face in both windings. `AddFaceCorner` and `AddFace` open and close the edit data for each call too.
 - **`MetaMesh.GetMeshAtIndex` is said to count only the active entries of the metamesh's mesh list** [yotthani, read from
   code, no in-game observation: `yotthani/MithrilForge` commit `854acad` ("keys meshes by ordinal among the ACTIVE metamesh
   entries (= engine GetMeshAtIndex)", cache format 2 to 3) and `SkinCacheFile.cs@ea7a7bfb:12`; the same statement in
