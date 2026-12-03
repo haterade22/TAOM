@@ -59,6 +59,9 @@ public class TroopRoleChecksTests
         SuppressShields = 21,
         CareerHeroes = 1,
         CareerTroops = 40,
+        SlowVictims = 6,
+        SlowRefreshes = 15,
+        SlowMax = 30f,
         CareerHits = 12,
         PoisonHits = 41,
         PoisonVictims = 33,
@@ -643,7 +646,7 @@ public class TroopRoleChecksTests
     }
 
     [TestMethod]
-    public void AtMissionEnd_Live_WritesEachOfTheTwentyThreeLinesOnce()
+    public void AtMissionEnd_Live_WritesEachOfTheTwentyFourLinesOnce()
     {
         TroopRoleChecks.AtMissionEnd(_log, Key, live: true, Busy(), i => "S" + i);
 
@@ -670,11 +673,12 @@ public class TroopRoleChecksTests
         _log.Received(1).Pass(TroopRoleChecks.StunId, Key, "rolls=60 won=4 stuns=3");
         _log.Received(1).Pass(TroopRoleChecks.MoraleId, Key, "victims=30 ticks=90 morale=81.5 strongest=3.0 missiles=44 shields=21");
         _log.Received(1).Pass(TroopRoleChecks.CareerId, Key, "heroes=1 troops=40 hits=12");
-        Assert.AreEqual(23, _log.ReceivedCalls().Count());
+        _log.Received(1).Pass(TroopRoleChecks.SlowId, Key, "victims=6 refreshes=15 strongest=30.0");
+        Assert.AreEqual(24, _log.ReceivedCalls().Count());
     }
 
     [TestMethod]
-    public void AtMissionEnd_LiveWithNothingHappening_WritesTwentyThreeSkips()
+    public void AtMissionEnd_LiveWithNothingHappening_WritesTwentyFourSkips()
     {
         TroopRoleChecks.AtMissionEnd(_log, Key, live: true, new TroopRoleSnapshot(), i => "S" + i);
 
@@ -701,7 +705,8 @@ public class TroopRoleChecksTests
         _log.Received(1).Skip(TroopRoleChecks.StunId, Key, "reason=no-rolls");
         _log.Received(1).Skip(TroopRoleChecks.MoraleId, Key, "reason=none");
         _log.Received(1).Skip(TroopRoleChecks.CareerId, Key, "reason=effects-off");
-        Assert.AreEqual(23, _log.ReceivedCalls().Count());
+        _log.Received(1).Skip(TroopRoleChecks.SlowId, Key, "reason=none");
+        Assert.AreEqual(24, _log.ReceivedCalls().Count());
     }
 
     [TestMethod]

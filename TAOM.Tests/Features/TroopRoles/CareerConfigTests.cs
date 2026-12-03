@@ -173,6 +173,10 @@ public class CareerConfigTests
         var stun = LoadThemes("\"s\": { \"hero\": { \"bleed\": { \"step\": 1, \"cap\": 2, \"seconds\": 6 } }, \"troops\": { \"stun\": { \"chance\": 0.05, \"weaponClasses\": [ \"Mace\" ] } } }");
         Assert.AreEqual(1, stun.SkippedRows);
         Assert.AreEqual(0, stun.Careers.Themes.Count, "the stun is refused: the hit hook reads nothing else than the stack effects");
+
+        var slow = LoadThemes("\"w\": { \"hero\": { \"slow\": { \"step\": 10, \"cap\": 20, \"seconds\": 4 } }, \"troops\": { \"bleed\": { \"step\": 1, \"cap\": 2, \"seconds\": 6 } } }");
+        Assert.AreEqual(1, slow.SkippedRows);
+        Assert.AreEqual(0, slow.Careers.Themes.Count, "a career slows no mount: the career count of a hit knows no slow");
     }
 
     [TestMethod]

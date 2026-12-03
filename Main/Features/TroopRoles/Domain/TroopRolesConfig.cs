@@ -175,8 +175,8 @@ public sealed class ShieldBreakRow
 }
 
 /// <summary>
-/// bleed, sunder, suppress and demoralize (#1690): an effect of the troop's hits that stacks on the victim. A hit adds <see cref="Step"/> up to <see cref="Cap"/> and keeps the stack for
-/// <see cref="Seconds"/>. The unit of the first two is the effect's: health a second for a bleed, percent of armour for a sunder, morale a second for the last two. Both are scaled, the seconds never.
+/// bleed, sunder, suppress, demoralize and slow (#1690): an effect of the troop's hits that stacks on the victim, or for a slow on his mount. A hit adds <see cref="Step"/> up to <see cref="Cap"/> and keeps the stack for
+/// <see cref="Seconds"/>. The unit of the first two is the effect's: health a second for a bleed, percent of armour for a sunder, morale a second for a suppress and a demoralize, percent of speed for a slow. Both are scaled, the seconds never.
 /// </summary>
 public sealed class StackRow
 {
@@ -257,6 +257,9 @@ public sealed class TraitSet
 
     /// <summary>demoralize (#1690): the morale a melee hit of the troop drains from the man hit. Baked only. Null when the row names none; an override that names it replaces the base's whole.</summary>
     public StackRow? Demoralize { get; set; }
+
+    /// <summary>slow (#1690 slice 3): the speed a hit, melee or missile, on a rider or his mount takes from the mount. Baked only. Null when the row names none; an override that names it replaces the base's whole.</summary>
+    public StackRow? Slow { get; set; }
 }
 
 /// <summary>

@@ -61,6 +61,9 @@ internal static class TroopRoleMissionEnd
         snapshot.MoraleTicks = runtime.Effects.MoraleTicks;
         snapshot.MoraleTaken = runtime.Effects.MoraleTaken;
         snapshot.MoraleMax = runtime.Effects.MaxMorale;
+        snapshot.SlowVictims = runtime.Effects.SlowVictims;
+        snapshot.SlowRefreshes = runtime.Effects.SlowRefreshes;
+        snapshot.SlowMax = runtime.Effects.MaxSlow;
         snapshot.Commanders = runtime.CommanderCount();
         snapshot.BoardTicks = runtime.Board.Ticks;
         snapshot.BoardTeams = runtime.Board.TeamsSeen;

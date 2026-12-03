@@ -75,6 +75,7 @@ with the troop's own override last.
 | `shieldBreak` | More damage a melee blow of the troop does to the shield that blocks it: times one plus `damagePercent` over 100 (#1675). Scaled by the culture factor and the tier; two rows add; held to 200 | `CalculateShieldDamage` in both damage models, through `TroopRoleHooks.ShieldDamage` |
 | `bleed`, `sunder` | A melee hit leaves an effect on the man that grows with each further hit: health a second, or a percent of his armour for every attacker (#1690, [role-effects.md](role-effects.md)). The steps and caps of two rows add and are scaled, the longer seconds stand | `OnScoreHit` in `TroopRoleHitLogic`, then `RoleEffectRunner`; the dents through `CalculateAdjustedArmorForBlow` |
 | `suppress`, `demoralize` | One growing drain on the morale of the man hit, for a few seconds: the first by a missile that wounds him or that his shield stops, the second by a melee hit (#1690, [role-effects.md](role-effects.md)). The steps and caps of two rows add and are scaled, the longer seconds stand | `OnScoreHit` in `TroopRoleHitLogic`, then `RoleEffectRunner` through `Agent.ChangeMorale` |
+| `slow` | A hit, melee or missile, that wounds a rider or his mount takes a percent of the mount's speed for a few seconds, and each further hit more (#1690, [role-effects.md](role-effects.md#the-slow-slice-3)). The steps and caps of two rows add and are scaled, the longer seconds stand | `OnScoreHit` in `TroopRoleHitLogic`, then `UpdateAgentStats` for the mount |
 | `stun` | A chance that a hard melee hit with one of the named weapon classes knocks a man on foot down (#1690, [role-effects.md](role-effects.md)). Scaled; two rows add; held to 0.25 | `DecideAgentKnockedDownByBlow` |
 
 The damage traits decline a blow blocked by a shield, fall damage and a horse charge (the shield break acts on the shield's damage of a blocked blow, never on the man's); only the ram reads a
@@ -1742,7 +1743,7 @@ The numbers are start values, chosen before any game run.
 | line | missile ward 15% |
 | shock | dents armour 5% a hit to 25% for 8 s, and a 5% stun with a mace (#1690); shield break +40% (#1675); charge +25% damage and 15% knockdown between 2 and 4.5 m/s (3 to 6 gave no knockdown in 191 rolls in run `20261128-233329`: a soldier on foot does not reach 6 m/s) |
 | berserker | charge +40% and 30% knockdown between 2 and 4.5 m/s; armour piercing 25%; stamina pool 1.2; shield break +40% (#1675); bleed 1 health a second a hit to 5 for 6 s (#1690) |
-| spear | +30% against riders, mounts and beasts (one bonus: a mumak that is a mount and a beast takes 30%, not 60%); bleed 0.5 health a second a hit to 1 for 6 s (#1690), the pike's row too |
+| spear | +30% against riders, mounts and beasts (one bonus: a mumak that is a mount and a beast takes 30%, not 60%); bleed 0.5 health a second a hit to 1 for 6 s, and a rider's mount 30% slower a hit to 45% for 5 s (#1690), the pike's row too |
 | crossbowman | armour piercing 10% |
 | bowman | armour piercing 5%; reloads 8% faster (the maintainer, 2026-11-30: less piercing than a crossbow, a slightly faster reload) |
 | horse archer | stamina pool 1.15, recovery 1.1; reloads 10% faster (the maintainer, 2026-11-30: no accuracy bonus) |
@@ -1754,7 +1755,7 @@ The numbers are start values, chosen before any game run.
 | shock cavalry | charge +30% between 5 and 10 m/s; the `heavy` variant (#1691, a heavy rider) adds dismount resist 30% |
 | beast rider (#1671) | charge +30% between 5 and 10 m/s, no knockdown roll; fear resist 50% (no knock-back or dismount resist) |
 | outrider, dual wielder (#1671) | stamina pool 1.1, recovery 1.1 |
-| skirmisher, mounted skirmisher (#1671, #1681) | stamina pool 1.1, recovery 1.1; missile might +10% (the thrown weapons are their only missiles) |
+| skirmisher, mounted skirmisher (#1671, #1681) | stamina pool 1.1, recovery 1.1; missile might +10% (the thrown weapons are their only missiles); a hit takes 30% of a rider's mount's speed for 4 s (#1690) |
 | pike (#1671) | the spear row with set spear +50% and rear chance 0.45 |
 | shieldbearer (#1671, #1691) | missile ward 40%; knockdown resist 30%; 25% less missile damage in the order Shield Wall (#1690 slice 4). The `elite` variant (tier 7 and up) adds missile ward 10%, rally 1.5 morale a second within 8 m to a ceiling of 70, knock-back resist 30% and fear resist 25%. The `spear` variant (a polearm as the main weapon) adds +30% against riders, mounts and beasts, set spear +40% with a 35% chance to rear the mount, and reach (knock-back penetration 0.08, 100% off the tip) |
 | hybrid archer (#1671, #1681) | armour piercing 8%; reloads 4% faster; melee might +5% |
@@ -1854,7 +1855,7 @@ In the sway column, death and kill multiply what a death costs the dying soldier
 | Enable Troop Roles | on | The traits, the rally aura, the stamina multipliers, the encyclopedia line and tier row, the kingdom page's specialist roles, the role codes on the troop tree and the Troops section of the kingdom selection screen (#1671) |
 | Role Formations For Your Troops | on | The player's formations by role and the Order of Battle change; needs the first switch |
 | AI Spearmen Stand Against A Charge | on | AI formations with enough spearmen stop and form a square while enemy cavalry rides at them; read once a battle; needs the first switch |
-| Enable Role Effects | on | The bleed of Berserkers and the slight one of spearmen and pikemen, the dented armour and the stun of Shock Infantry, the drain on morale of archers and orcs, the innate of each career, and their lines on the troop page and the career screen (#1690, [role-effects.md](role-effects.md)); read when a battle starts; needs the first switch |
+| Enable Role Effects | on | The bleed of Berserkers and the slight one of spearmen and pikemen, the slowed mounts of the riders that spearmen, pikemen and skirmishers hit, the dented armour and the stun of Shock Infantry, the drain on morale of archers and orcs, the innate of each career, and their lines on the troop page and the career screen (#1690, [role-effects.md](role-effects.md)); read when a battle starts; needs the first switch |
 
 Morale by tier and the AI shock vanguard follow the Culture Doctrine's switches, not these, and `Enable Culture
 Doctrine` is off by default. A player with default settings therefore gets the traits, the role formations and
@@ -1922,7 +1923,7 @@ the encyclopedia line, and gets neither morale by tier nor the vanguard until th
 | `Main/Features/TroopRoles/Hooks/TroopRoleHooks.Bane.cs` | The damage hook's read of the bane: the bool, the victim's race and mask, then the weapon item |
 | `Main/Features/TroopRoles/Domain/PoisonTrait.cs`, `PoisonStore.cs` | The poison trait and its limits, the pure rules (`PoisonRules.Applies`, `ResistFactor`), the world the tick asks, and the store of 128 victims with its inbox (#1652 slice 9) |
 | `Main/Features/TroopRoles/Hooks/TroopRoleHitLogic.cs`, `TroopRoleHooks.Poison.cs`, `PoisonRunner.cs` | The engine's hit callback, the hook that posts a poisoning hit, and the once-a-second health tick (main thread, called by `TeamBattleTicker`) |
-| `Main/Features/TroopRoles/Domain/EffectTraits.cs`, `EffectStackTable.cs`, `PaidStacks.cs`, `RoleEffectStore.cs`, `Hooks/TroopRoleHooks.Effects.cs`, `Hooks/RoleEffectRunner.cs` | The role effects of #1690: [role-effects.md](role-effects.md) has their own table |
+| `Main/Features/TroopRoles/Domain/EffectTraits.cs`, `EffectStackTable.cs`, `PaidStacks.cs`, `SlowStacks.cs`, `RoleEffectStore.cs`, `Hooks/TroopRoleHooks.Effects.cs`, `Hooks/RoleEffectRunner.cs` | The role effects of #1690: [role-effects.md](role-effects.md) has their own table |
 | `Main/Features/TroopRoles/Domain/SpearTrait.cs`, `Main/Features/TroopRoles/Hooks/TroopRoleHooks.Spear.cs` | The set spear and reach traits with their limits and the pure rules (`SpearRules`); the three seams the damage models ask: the rear, the knock-back permission and the knock-back penetration (#1652 slice 10) |
 | `Main/Features/CombatMechanics/Models/TaomCombatMechanicsModel.cs`, `TaomCustomBattleDamageModel.cs` | Also `DecideMountRearedByBlow`, `CanWeaponKnockback` and `GetKnockBackPenetration`, each the engine's own answer plus one call (#1652 slice 10) |
 | `Main/Features/TroopRoles/BraceProbeTrialRules.cs`, `BraceProbeInputRules.cs` | The brace probe's pass rule, times and facts; the bit arithmetic of its AI input and the retry rule (#1652 slice 10) |
@@ -2024,7 +2025,7 @@ the encyclopedia line, and gets neither morale by tier nor the vanguard until th
 
 35. OWED, never seen in a game: the longbowman's range (#1680). Fight a custom battle with Dale or Rhun longbowmen on the field: `taom.troop-roles.range` passes with `gain=` within about half a point of `expected=` and near `percent=` (12 for Dale, 8 for Rhun; a pass with a smaller gain proves only that the range grew), and the longbowmen halt and loose from farther out than in the same battle with Enable Troop Roles off. A skip is no evidence: `reason=none` means no longbowman had his bow in hand at the first tick (then compare `formation_max` of the `taom.marshals-word.range-arc` line in the two battles), and `reason=speed-cap` means the soldier read is on his bow's speed floor, as every elven longbowman is. The hover of the Role line shows "Long shot: shoots from up to N% farther away" with 12 on `dale_longbowman` and `mirkwood_sentinels`, 10 on `gondor_mt_sharpshooter` and `lorien_longbowman` and 8 on `black_sun_longbowman` and `imladris_marksman`, and no such line on an archer, a hybrid archer or a horse archer. In a formation that mixes longbowmen with archers of the same tier, a person watches whether the archers stand idle at the opening. `tools/ingame_checks/1680.toml` holds the line and the human items, with the decision owed on the elven longbowmen.
 
-36. OWED, never seen in a game: the role effects (#1690). The steps and the five check lines are in [role-effects.md](role-effects.md), "How to verify in game"; `python tools/ingame_verdict.py --issue 1690` judges them.
+36. OWED, never seen in a game: the role effects (#1690). The steps and the seven check lines are in [role-effects.md](role-effects.md), "How to verify in game"; `python tools/ingame_verdict.py --issue 1690` judges them.
 
 `calls=` divided by `seconds=` in the damage line is the damage-model call rate of that battle.
 

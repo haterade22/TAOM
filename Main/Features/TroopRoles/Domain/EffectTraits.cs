@@ -21,6 +21,14 @@ public static class EffectLimits
     /// <summary>No effect takes a man under this much morale, the dread aura's own floor: the engine routs him under 0.01, so an effect shakes him and the deaths around him rout him.</summary>
     public const float MoraleFloor = 10f;
 
+    /// <summary>Percent of its speed one hit may take from a mount, and the most a mount may lose: half of it.</summary>
+    public const float SlowStepMax = 50f;
+
+    public const float SlowCapMax = 50f;
+
+    /// <summary>The heaviest mount a slow acts on, in the engine's monster weight: a horse has 400, the heaviest warg 650, a chariot 2000, an elephant and a mumak 9999.</summary>
+    public const int SlowedMountMaxWeight = 1000;
+
     public const float MinSeconds = 1f;
 
     public const float MaxSeconds = 30f;
@@ -31,7 +39,7 @@ public static class EffectLimits
 
 /// <summary>
 /// An effect that grows with every hit (#1690): a hit adds <see cref="Step"/> to the victim's stack up to <see cref="Cap"/> and keeps it for <see cref="Seconds"/>
-/// (<see cref="EffectStackTable{TAgent}"/>). For a bleed the two are health a second, for a sunder percent of armour, for a suppress and a demoralize morale a second. Built once with the profile; immutable.
+/// (<see cref="EffectStackTable{TAgent}"/>). For a bleed the two are health a second, for a sunder percent of armour, for a suppress and a demoralize morale a second, for a slow percent of a mount's speed. Built once with the profile; immutable.
 /// </summary>
 public sealed class StackTrait
 {

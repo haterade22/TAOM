@@ -220,5 +220,5 @@ public class ShippedCareerEffectsTests
                 Assert.IsFalse(Has(row.Traits), "a conditional row that reaches a hero" + Why);
     }
 
-    private static bool Has(TraitSet set) => set.Bleed != null || set.Sunder != null || set.Suppress != null || set.Demoralize != null || set.Stun != null;
+    private static bool Has(TraitSet set) => TroopRolesTestData.EffectRows.Any(p => p.GetValue(set) != null);
 }

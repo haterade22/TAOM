@@ -195,7 +195,7 @@ public class MarksmanHooksTests
     }
 }
 
-/// <summary>Where the stat hook is called: once in each TAOM agent stat model, after the engine's own values are final and before the race ability's pass and stamina's, for a human only.</summary>
+/// <summary>Where the stat hook is called: once in each TAOM agent stat model, after the engine's own values are final and before the race ability's pass and stamina's. A mount gets its slow there and nothing else.</summary>
 [TestClass]
 public class MarksmanWiringTests
 {
@@ -215,11 +215,11 @@ public class MarksmanWiringTests
     }
 
     [TestMethod]
-    public void ThePublicHook_SkipsAMount_AndReadsTheWeaponInTheMainHandTheWayTheEngineDoes()
+    public void ThePublicHook_GivesAMountItsSlowAlone_AndReadsTheWeaponInTheMainHandTheWayTheEngineDoes()
     {
         var hook = RepoPaths.ReadSource("Main/Features/TroopRoles/Hooks/TroopRoleHooks.Marksman.cs", stripComments: true);
 
-        StringAssert.Contains(hook, "if (agent == null || !agent.IsHuman)");
+        StringAssert.Matches(hook, new System.Text.RegularExpressions.Regex(@"if \(!agent\.IsHuman\)\s+\{\s+SlowMount\(agent, properties\);\s+return;\s+\}"), "a mount has its slow (#1690) and no marksman's values");
         StringAssert.Contains(hook, "Scale(runtime!, marksman, properties, RangedInHand(agent));");
         StringAssert.Contains(hook, "var index = agent.GetPrimaryWieldedItemIndex();");
         StringAssert.Contains(hook, "var usage = index != EquipmentIndex.None ? agent.Equipment[index].CurrentUsageItem : null;");

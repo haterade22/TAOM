@@ -13,7 +13,7 @@ namespace TAOM.Features.TroopRoles.Hooks;
 /// <c>WeaponMaxMovementAccuracyPenalty</c> and <c>WeaponMaxUnsteadyAccuracyPenalty</c>, the engine writes only while the weapon in the main hand is a ranged
 /// one (Custom Battle :229-273, Sandbox :698-745), so this scales them under the same test (<see cref="RangedInHand"/>, the engine's own two lines) and
 /// leaves a stale value alone with a melee weapon out. How the native side joins these values into one shot's spread was not decompiled. A mount has no
-/// character and takes no role. The engine marks the stat update callback as not callable from several threads, and its managed callers are on the main
+/// character and takes no role; what a hit slowed it by (#1690) is <see cref="SlowMount"/>'s. The engine marks the stat update callback as not callable from several threads, and its managed callers are on the main
 /// thread; the hook is safe off it all the same.
 /// <para>
 /// The range percent of a longbowman (#1680) moves a share of <c>AiShooterError</c> into <c>AiShooterErrorWoRangeUpdate</c>, under the same ranged-in-hand
@@ -30,8 +30,13 @@ public static partial class TroopRoleHooks
 {
     public static void ApplyStats(Agent? agent, AgentDrivenProperties properties)
     {
-        if (agent == null || !agent.IsHuman)
+        if (agent == null)
             return;
+        if (!agent.IsHuman)
+        {
+            SlowMount(agent, properties);
+            return;
+        }
         var runtime = Runtime;
         var marksman = runtime == null || !runtime.Live ? null : runtime.ProfileOf(agent.Character).Traits.Marksman;
         if (marksman != null)

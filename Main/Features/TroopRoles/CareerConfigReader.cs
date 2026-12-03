@@ -111,9 +111,9 @@ internal static class CareerConfigReader
             var value = property.GetValue(set);
             if (value == null)
                 continue;
-            if (!(value is StackRow))
+            if (!(value is StackRow) || property.Name == nameof(TraitSet.Slow))
             {
-                skip(Section + "." + ThemesMember, member, "'" + property.Name + "' is not an effect the hit hook reads: only bleed, sunder, suppress and demoralize");
+                skip(Section + "." + ThemesMember, member, "'" + property.Name + "' is not an effect of a career: only bleed, sunder, suppress and demoralize");
                 return null;
             }
             any = true;

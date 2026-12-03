@@ -1,14 +1,14 @@
 # Role Effects
 
 **Status (2026-12-02):** slices 1 and 2 are built and unit tested: the bleed, the dented armour, the stun
-and the two drains on morale. Of slice 3 the slight bleed of spear and pike is built, and slice 5, the career
+and the two drains on morale. Slice 3, the slight bleed of spear and pike and the slow on a rider's mount, slice 5, the career
 innate, and slice 4, the shield wall, are built and unit tested on top of them. No game run of slices 2 to 5 yet, so their
-cost band is UNVERIFIED. The slow of slice 3 is design; its section says so.
+cost band is UNVERIFIED.
 
 ## Overview
 
 Role effects are short battle effects that a troop's role or race puts on the men it hits: a bleed from a
-berserker and a slight one from a spearman, dented armour from shock infantry, a drain on morale from an archer or an orc. An effect grows with repeated hits up to a cap and ends
+berserker and a slight one from a spearman, dented armour from shock infantry, a drain on morale from an archer or an orc, and a slower mount from a spear, a pike or a javelin. An effect grows with repeated hits up to a cap and ends
 a few seconds after the last hit. The effects are data rows in `troop_roles.json`, so a role gains or
 loses one without code.
 
@@ -30,6 +30,8 @@ loses one without code.
 | Dented armour (`sunder`) | `shock` (151 troops) | a melee hit that takes health | 5 percent of the armour more | 25 percent | 8 |
 | Stun | `shock`, with a mace or a two-handed mace (18 troops carry one) | a melee hit on a man on foot | 5 percent chance of a knockdown | n/a | n/a |
 | Suppressing fire (`suppress`) | `bowman`, `longbowman`, `crossbowman`, `horse_archer`, `hybrid_archer` (301 troops), and the four warg archers of Gundabad by overrides | a missile that wounds a man, or that his shield stops | 1.5 morale a second more | 4.5 a second | 6 |
+| Slow (`slow`) | `spear` and `pike` | a melee hit or a missile that wounds an AI rider or his mount | 30 percent of the mount's speed more | 45 percent | 5 |
+| Slow, harried | `skirmisher` and `mounted_skirmisher` | as above | 30 percent | 30 percent | 4 |
 | Demoralize (`demoralize`) | the races `orc`, `goblin`, `pale_uruk`, `uruk`, `uruk_hai`, `dg_uruk`, and the two troops of the race `berserker` | a melee hit that takes health | 1 morale a second more | 4 a second | 6 |
 
 The troop counts are of 2026-12-02: functions from `troop_roles_generated.json`, weapons from the duel
@@ -137,17 +139,18 @@ The soldiers of a player's career hero are the one exception: a career of a Shad
 
 **Who is hit by what:**
 
-| Victim | Bleed, dented armour, morale | Stun |
+| Victim | Bleed, dented armour, morale (the slow: see the mount's row) | Stun |
 |---|---|---|
 | An AI soldier of an enemy side, on foot or mounted | yes | on foot only |
 | The player, also while the AI drives him | never | yes, as by a charge or a hard blow in vanilla |
 | A co-op puppet (another peer's soldier) | never here; his own peer decides | the peer that computes the blow decides |
 | A troll | yes: the engine counts him as a man | never at the default settings: a swing must do 1,170 damage (1,000 health x 0.585 x 2 for his weight x 4 for his race x a quarter), and a blow that kills draws no roll |
-| A horse, a warg or another beast | never | never |
+| A mount that an enemy AI soldier rides: horse, camel, warg, spider, war ram, elk | the slow alone, by a hit on it or on him; never the other three | never |
+| The player's mount, a co-op puppet's here, a mount with no rider, a chariot, an elephant, a mumak | never | never |
 | A friend struck by a stray blow | never | never: the engine takes the damage off such a blow |
 
 A blocked blow, a siege engine's hit, a kick, a shield bash, a horse charge, a fall and a blow that TAOM
-wrote itself (troll smashes, warg bites) leave nothing, and a missile leaves the `suppress` drain alone. One case in co-op escapes that
+wrote itself (troll smashes, warg bites) leave nothing, and a missile leaves the `suppress` drain and the slow alone. One case in co-op escapes that
 last test: the mark of a blow that TAOM wrote is a flag on the peer that wrote it, so on the peer that owns
 the victim such a blow of a shock soldier, a berserker, a spearman, a pikeman, an orc (a warg's bite is its rider's) or a man whom a career leads can leave a dent, a
 bleed or a drain on morale.
@@ -160,6 +163,46 @@ no hit in a cutscene or a conversation.
 **A further hit counts for the whole running second.** A payment takes the rate the man has when his second
 ends, so a hit just before it adds at most its own step (0.5 to 1.5 health at the shipped numbers). A new stack
 pays from its first hit.
+
+## The slow (slice 3)
+
+Maintainer, 2026-12-02: "Spear/Pike should be a puncture effect, slows the cavalry down and adds slight bleeding effect." The slow acts on
+the mount and on nothing else. A hit on the rider, or on the mount, takes 30 percent of the speed the engine gives the mount, a second hit takes it to
+45, and it ends 5 seconds after the last hit. No mount loses more than half its speed (`EffectLimits.SlowCapMax`). A skirmisher's slow is one hit of 30
+percent for 4 seconds, with the javelin or with the blade.
+
+A culture's tier multiplies the step and the cap, and the limit of 50 makes the cap of every tier the same. Of the 191 spear and pike troops on 2026-12-02, 88 have no
+tier (30 percent a hit, 45 at most), 57 are uncommon (34.5 and 50), 40 rare (39 and 50) and 6 legendary (45 and 50). No culture names the skirmisher.
+
+**Why 30.** The slow probe of 2026-12-02 ([the numbers](../reference/unattended-game-runs.md#the-slow-probe)) set it by a rule that was written down before
+the run. The engine's ceiling follows the number exactly, but a rider who runs free shows a loss of 20 percent by 3 percent of his speed and one of 30 by 11.
+So 30 is the first step that can be seen.
+
+**Where it shows.** On riders who pass through a line and ride out, and on riders who flee. Inside a closed formation nothing shows, because the
+engine holds every rider there to one pace, and 30 percent under the ceiling is still above that pace. That one pace ends in the last metres before contact
+(`HumanAIComponent.GetDesiredSpeedInFormation`), so a slow can act there too. The troop page names the two cases in its last sentence. It is no
+brake on a charge: the spear's knock and the rear (`setSpear`, `reach`) do that.
+
+**Not on men on foot.** A soldier on foot walks in his formation at a pace far under his ceiling, so a slow there would cost stat updates (19 to 28
+microseconds a man, [stamina.md](stamina.md)) and show nothing.
+
+**Not on the heavy ones.** A mount over `EffectLimits.SlowedMountMaxWeight`, 1000 in the engine's monster weight, is never slowed. The installed weights on 2026-12-02: spider 250;
+war ram 320; horse, camel and mule 400; warg, dire wolf and elk 500; moose 600; fell warg 650; chariot 2000; elephant and mumak 9999. A new mount falls on its side by its own weight, with no list.
+
+**The mechanism.** The hit thread reads `Agent.RiderAgent` and `Agent.MountAgent`, two managed fields of the engine (`_cachedRiderAgent`, `_cachedMountAgent`, v1.5.7),
+and posts the hit for the rider with the mount beside it. So the gate of the main thread is the rider's, and it keeps the player's mount and a puppet's out. A horse that was slowed
+before the player took it runs at its full speed from then on: the engine builds a mount's stats again when its rider changes (0x600B30), and that pass asks who rides. `SlowStacks` holds the stack of
+each mount and the percent that its speed was last built with. The engine builds a mount's stats only when asked, so each frame asks
+`Agent.UpdateAgentProperties` for the mounts whose stack and built percent differ, at most two a frame (`RefreshesAFrame`). `TroopRoleHooks.ApplyStats`, called by both stat models after the engine's
+own pass, takes the percent off `MountSpeed`. The engine writes that value new in each pass, so the cut never compounds, and a stat update that something else asks for
+keeps the slow. A mount leaves the list only after its end was built. When twenty mounts are hit in one frame the last one is slow ten frames later.
+
+**A throw in the tick** stands the effects down for the mission. A mount that was slow then stays slow until the engine builds its stats for another reason (a change of its rider, a banner bearer's
+fall) or the battle ends.
+
+**Flurry (dual wielder) waits.** No troop carries the role, and an attack speed change on each hit would cost the most of any effect.
+
+**Undo and numbers.** Delete the `slow` member of the four function rows, or change its numbers: step and cap at most 50 each.
 
 ## Careers
 
@@ -228,7 +271,7 @@ his spawn on the main thread: the origin is set (`Mission.cs` line 4213, v1.5.7)
 `EffectTraitsOf`. A man warmed before the gate opens is led too: `Warm` does not test the Role Effects option,
 the hooks do, once a battle (`EffectsLive`). The player's hero is named the general later by the engine and his sum
 is not built again, which holds only because the captain and commander rows have no effect
-(`NoHeroRow_HasAnEffect` pins it). A merge of slice 3 or 4 that adds a stack effect to `TroopTraits` must add it to
+(`NoHeroRow_HasAnEffect` pins it). A new stack effect of `TroopTraits` must stand in
 `CareerEffectRules.Add`; `Add_CarriesEveryStackEffectOfTheTraits` fails when it does not.
 
 **The career screen** ends "Active Effects" with "Your career adds to your own hits:" and "Your career adds to the hits
@@ -273,11 +316,13 @@ keeps the arrangement, so his men keep the 25. The rule asks for no direction: a
 | Part | Thread | What it does |
 |---|---|---|
 | `TroopRoleHooks.NoteMeleeHit`, `NoteMissileHit` | the engine's hit thread | Tests managed fields only, reads the attacker's profile, posts to the inbox |
-| `RoleEffectStore` | inbox any thread (one lock), the rest main thread | 256-hit inbox, the dent table, the bleeds and the drains |
+| `RoleEffectStore` | inbox any thread (one lock), the rest main thread | 256-hit inbox, the dent table, the bleeds, the drains and the slows |
 | `PaidStacks` (`BleedStacks`, `MoraleStacks`) | main thread | One effect that costs its man something once a second: its table, the packed list of the men who have one, their payment clocks, the counts |
+| `SlowStacks` | main thread, its read on any thread | The slowed mounts, and which of them need a stat update: at most two a frame |
 | `EffectStackTable` | one writer (main), readers on any thread | One value, end time and owner for each agent index, with a version so that a reader never sees half a write |
-| `RoleEffectRunner` | main thread, every live frame | Pays the bleeds and the drains, empties the inbox, gates each victim. A throw ends the effects for the mission after one log line |
+| `RoleEffectRunner` | main thread, every live frame | Pays the bleeds and the drains, empties the inbox, gates each victim, asks the stat updates of slowed mounts. A throw ends the effects for the mission after one log line |
 | `TroopRoleHooks.SunderArmor` | the damage thread | Takes the dents off the armour in the two TAOM strike magnitude models |
+| `TroopRoleHooks.SlowMount` | the stat pass of a mount (main thread) | Takes the slow off `MountSpeed` in the two TAOM agent stat models, through `ApplyStats` |
 | `TroopRoleHooks.StunKnockdown` | the damage thread | `TroopRoleHooks.Knockdown`, the one line of the two TAOM damage models, asks the role's charge and then this |
 
 `TroopRoleRuntime.GoLive` sets one flag, `EffectsLive`, when the mission's gate opens: true when the
@@ -290,7 +335,7 @@ relation read native memory. The hit thread reads none of them; the runner asks 
 ### Component Diagram
 
 ```
-troop_roles.json (bleed, sunder, stun, suppress, demoralize rows)
+troop_roles.json (bleed, sunder, stun, suppress, demoralize, slow rows)
         |
   TroopRolesConfigProvider -> TraitMerge / TroopTraitsBuilder -> TroopTraits (one profile for each character)
         |
@@ -303,6 +348,7 @@ troop_roles.json (bleed, sunder, stun, suppress, demoralize rows)
                                TaomStrikeMagnitudeModel, TaomCustomBattleStrikeMagnitudeModel (SunderArmor)
 
   TaomCombatMechanicsModel, TaomCustomBattleDamageModel: DecideAgentKnockedDownByBlow -> StunKnockdown
+  RoleEffectStore.Frame -> SlowStacks -> Agent.UpdateAgentProperties (the mount) -> TaomAgentStatCalculateModel, TaomCustomBattleAgentStatCalculateModel -> SlowMount
 ```
 
 ## Configuration
@@ -325,6 +371,9 @@ stand in a dynamic conditional entry (`DynamicProblem` refuses it).
 | | `seconds` | 1 to 30 | As above |
 | `suppress`, `demoralize` | `step` | above 0 to 10 | Morale a second that each hit adds |
 | | `cap` | `step` to 20 | The most morale a second |
+| | `seconds` | 1 to 30 | As above |
+| `slow` | `step` | above 0 to 50 | Percent of the mount's speed that each hit takes |
+| | `cap` | `step` to 50 | The most percent |
 | | `seconds` | 1 to 30 | As above |
 | `stun` | `chance` | above 0 to 1 in one row | The chance for each hit. The sum of a troop's rows is held to 0.25 |
 | | `weaponClasses` | engine `WeaponClass` names | The weapons that stun |
@@ -381,7 +430,7 @@ kills by more than a berserker's because a spearman does less damage a blow, so 
 The larger variants were measured in Custom Battle: step 0.5 and cap 2 give spear 6.6 percent, step 1 and cap 3
 give 9.6.
 
-**What the calculator cannot see:** the stun, morale, the blows of other men on a dented man, and the bleed of a
+**What the calculator cannot see:** the stun, morale, the slow (it has no riders who ride), the blows of other men on a dented man, and the bleed of a
 man whose enemy turns away. Auto-resolve models none of the effects.
 
 **The numbers of the two morale effects are start values** from the arithmetic above, not from a battle. A game
@@ -400,11 +449,13 @@ The acceptance rule is [perf-method.md](../ai-includes/perf-method.md) section 8
 | Spawn of a man in a campaign battle, with Enable Role Effects on or off | each spawn | one party lookup; with a leader one dictionary read more; for a led man seven to nine reads, one write and two small allocations (the archetype's name, the cultures' enumerator), and one new `TroopTraits` for each pair of troop kind and share | n/a |
 | Armour read | each blow the strike model prices | one more flag test until the mission's first dent, then a few array reads for every blow | n/a |
 | Stun | each blow of a stunning role with its weapon | one roll; one stat model call when the roll wins (1 in 15 to 1 in 20, by culture) | n/a |
+| Stat pass of a mount | each stat update the engine does | one more flag test until the mission's first slow, then a few array reads | n/a |
+| Frame with slowed mounts | each frame | one pass over them (an array read and a compare each) until two of them needed an update; a stat update of a mount is 2.0 microseconds, 2.5 at the 95th percentile (the slow probe) | 2 updates, about 5 microseconds a frame |
 | Frame, nobody hit and nobody who pays | each frame | one clock write, a few reads | n/a |
 | Frame with work | each frame | the inbox, and one pass each over the men who bleed and the men who are shaken; for each man at most once a second one health write, or one morale read, one loss (model, career, race, role) and one morale write | 2,048 agent indices |
 
-Nothing allocates after the process has made its tables (about 190 KB, once):
-`HitFrameAndRead_AllocateNothing` measures it. No path recalculates an agent's stats.
+Nothing allocates after the process has made its tables (about 260 KB, once):
+`HitFrameAndRead_AllocateNothing` measures it. No path recalculates a man's stats; the slow recalculates a mount's.
 
 **One deviation from design gate 5** ("a per-hit path makes no engine call"). A stun whose roll won asks the
 engine's stat model for the victim's resistance, on the thread of the blow. The engine asks the same model at
@@ -437,10 +488,12 @@ All under `Main/Features/TroopRoles/` unless a path is given.
 | `Domain/EffectTraits.cs` | The ranges, the morale floor, `StackTrait` and `StunTrait` |
 | `Domain/EffectStackTable.cs` | One value for each victim, read without a lock |
 | `Domain/PaidStacks.cs` | The bleed and the morale drain: who pays, when and how much |
+| `Domain/SlowStacks.cs` | The slowed mounts and the stat updates they need |
 | `Domain/RoleEffectStore.cs` | The inbox, the dents, the counts; `IRoleEffectWorld` is its view of the engine |
 | `Hooks/RoleEffectRunner.cs` | The engine side: the victim gate, the health setter, the morale, the stand-down |
 | `Main/Features/DreadAura/Hooks/MoraleShock.cs` | `LossOf`: what a fear costs this man, shared with the signature strikes, the hero abilities and the troll's roar |
-| `Hooks/TroopRoleHooks.Effects.cs` | `NoteMeleeHit`, `NoteMissileHit`, `SunderArmor`, `Knockdown`, `StunKnockdown` |
+| `Hooks/TroopRoleHooks.Effects.cs` | `NoteMeleeHit`, `NoteMissileHit`, `SunderArmor`, `SlowMount`, `Knockdown`, `StunKnockdown` |
+| `Hooks/TroopRoleHooks.Marksman.cs` | `ApplyStats`, the one line of both stat models: a man's marksman values, a mount's slow |
 | `Hooks/TroopRoleHooks.Poison.cs` | `NoteScoreHit`: a missile goes to the poison and to the effects, a melee hit to the effects |
 | `Hooks/TroopRoleRuntime.cs` | `GoLive`, `EffectsLive`, the store, the two resistance reads of the stun, `Warm(Agent)` and `EffectTraitsOf` (the led men) |
 | `Domain/CareerEffects.cs` | `CareerTheme`, `CareerEffectsConfig` (which theme a hero and his soldiers take), `CareerEffectRules.Add` |
@@ -450,7 +503,7 @@ All under `Main/Features/TroopRoles/` unless a path is given.
 | `Hooks/TeamBattleTicker.cs`, `Hooks/TroopRolesMissionLogic.cs` | `TickHits`, the main thread's call of every live frame |
 | `Main/Adapters/CharacterWeaponClasses.cs` | The weapon classes of a character's battle sets, for the stun's line on the page |
 | `Domain/TraitMerge.cs`, `Domain/TraitValidator.cs`, `Domain/TroopTraitsBuilder.cs` | Merge, ranges, the built profile |
-| `TroopRoleService.cs` | `SunderArmor`, `StunLands`, `FearFactor`, `RankFactor` |
+| `TroopRoleService.cs` | `SunderArmor`, `SlowedSpeed`, `StunLands`, `FearFactor`, `RankFactor` |
 | `TroopRoleChecks.cs`, `TroopRoleTelemetry.cs`, `TroopRoleSnapshot.cs` | The check lines and their counts |
 | `Models/TaomStrikeMagnitudeModel.cs`, `Models/TaomCustomBattleStrikeMagnitudeModel.cs` | The dented armour |
 | `Main/Features/CombatMechanics/Models/TaomCombatMechanicsModel.cs`, `TaomCustomBattleDamageModel.cs` | The stun |
@@ -471,9 +524,10 @@ All in `TAOM.Tests/Features/TroopRoles/`. Run them with the filter `FullyQualifi
 
 - `EffectStackTableTests`: the stacking rule, the end time, a reused index, a reader against a writer.
 - `RoleEffectStoreTests`: the inbox, the payments, the floors of one health and ten morale, stand-down, clear, allocation.
+- `RoleEffectSlowTests`: the slowed mounts: start, cap, end, two updates a frame, a dead mount, a reused index, who is never slowed.
 - `EffectTraitTests`: the JSON rows, the ranges, the merge, the build.
-- `RoleEffectHooksTests`: which hits post, the armour read, every gate of the stun.
-- `RoleEffectChecksTests`: the six check lines, the counts, the three service rules.
+- `RoleEffectHooksTests`: which hits post, a hit on a rider and on his mount, the armour read, the mount's speed, every gate of the stun.
+- `RoleEffectChecksTests`: the seven check lines, the counts, the service's rules.
 - `CareerConfigTests`, `CareerEffectRulesTests`: the `careers` block and the sum.
 - `ShippedCareerEffectsTests`: the shipped block against the 91 careers, `alignment.json` and `war_pledge.json`.
 - `TAOM.Tests/Features/CareerSystem/CareerScreenVMTests` `ActiveEffects_EndWithTheBattleEffects`: the panel.
@@ -491,7 +545,7 @@ All in `TAOM.Tests/Features/TroopRoles/`. Run them with the filter `FullyQualifi
 the default). No new campaign is needed.
 
 1. Custom Battle: berserkers, mace-armed shock infantry and archers against an armoured infantry line with
-   shields. At the battle's end the TAOM log holds six lines, judged by
+   shields. At the battle's end the TAOM log holds seven lines, judged by
    `python tools/ingame_verdict.py --issue 1690`:
 
    | Line | Pass | Skip |
@@ -501,6 +555,7 @@ the default). No new campaign is needed.
    | `taom.troop-roles.sunder` | `victims= blows= strongest=` | `reason=none`, `reason=none-used victims=` |
    | `taom.troop-roles.stun` | `rolls= won= stuns=` | `reason=no-rolls`, `reason=none-stunned rolls= won= stuns=` |
    | `taom.troop-roles.morale` | `victims= ticks= morale= strongest= missiles= shields=` | `reason=none`, `reason=none-paid victims=` |
+   | `taom.troop-roles.slow` | `victims= refreshes= strongest=` | `reason=none`, `reason=none-built victims=` |
    | `taom.troop-roles.career` | `heroes= troops= hits=` | `reason=effects-off`, `reason=no-career`, `reason=no-hits heroes= troops=` |
 
    `effects` fails with `reason=stood-down` after a throw in the tick. `stun` fails when a count cannot be true.
@@ -511,7 +566,7 @@ the default). No new campaign is needed.
    men also reach `bleed`, `sunder` and `morale`, so a pass there no longer speaks for Berserkers, spearmen, pikemen, shock troops or orcs
    alone (their manifest checks say "in a Custom Battle").
 2. The same battle with `Enable Role Effects` off: `effects` skips with `reason=effects-off`, and the
-   other five skip.
+   other six skip.
 3. On the encyclopedia page of `isengard_orc_berserker`, hover the Role line: the bleed line shows 1.5, 6
    and 7.5. On that of `gundabad_sword_warrior`, who carries a mace, it shows the dents and the stun; on that
    of `dg_uruk_warrior`, who has only a sword, the dents and no stun. The page of `urukhai_pikeman` shows the
@@ -537,47 +592,33 @@ the default). No new campaign is needed.
 6. The shield wall (slice 4), Enable Culture Doctrine off. The Role hover of `mordor_uruk_shieldguard` shows its line, and with Enable Troop Roles off the line
    is gone. 50 or more of them under the fire of Mirkwood bowmen for two minutes: `taom.troop-roles.damage` has `dynamic=` above 0 in the order
    Shield Wall and `dynamic=0` in Line. A person must look and order.
-7. OWED: one Long Defeat defence and one `helms_deep_defend` story mission, each with the option on and off,
+7. The slow (slice 3): AI riders against spearmen in a Custom Battle. Follow the riders who come out on the far side of the line: those that were hit ride
+   slower for some seconds. `slow` passes with `victims=` and `refreshes=` above 0. The Role hover of `mordor_orc_impaler` shows 39%, 5 s and 50%, and that of
+   `gondor_har_skirmisher` 30%, 4 s and 30%. A person must look.
+8. OWED: one Long Defeat defence and one `helms_deep_defend` story mission, each with the option on and off,
    because only their defenders can be worn down. Winged Terror stops at 35 morale in The Long Defeat so that routs
    do not cascade ([phase2-plan.md](long-defeat/phase2-plan.md), D7). This drain stops at 10, so a higher floor in
    these modes is the lever if the walls break too soon.
 
 ## How to give a role an effect
 
-1. Add the `bleed`, `sunder`, `stun`, `suppress` or `demoralize` row to the function (or the race or troop override) in
+1. Add the `bleed`, `sunder`, `stun`, `suppress`, `demoralize` or `slow` row to the function (or the race or troop override) in
    `troop_roles.json`, inside the ranges above.
 2. Run the duel calculator for the role before and after ([troop-duel-calculator.md](troop-duel-calculator.md)).
 3. Change the expected roles in `ShippedRoleEffectsTests.EveryShippedTroop_HasTheEffectsOfItsFunction_AndOnlyThose`.
+   A career theme takes `bleed`, `sunder`, `suppress` and `demoralize`, and no `slow` (`CareerConfigReader`).
 4. Run `dotnet test TAOM.Tests -p:DisableModuleCopy=true -p:ModuleId= --filter "FullyQualifiedName~TroopRoles"`.
 
-## The later slices (design, not built)
+## Open points
 
-| Effect | Role | Trigger | Start value | Cap | Seconds | Slice |
-|---|---|---|---|---|---|---|
-| Puncture: the slow (its bleed is built, for every victim: see above) | `spear`, `pike` | a melee hit on a rider or his horse | horse 10 percent slower | 20 percent | 4 | 3 |
-| Harried | `skirmisher` | a thrown weapon's hit | 5 percent slower | 15 percent | 4 | 3 |
-| Career effects | heroes, and the troops they lead | as the role's own | by career theme | n/a | n/a | 5, built (see Careers) |
-
-**Open points**, from the outside design review of 2026-12-02 (Gemini). Each one is a claim to check
-against the code before its slice starts:
-
-- **Speed (slice 3).** `TroopRoleHooks.ApplyStats` skips mounts today. The horse gate must leave out
-  wargs, creatures, chariots, the player's horse and a puppet's horse. A speed change needs
-  `Agent.UpdateAgentProperties` (19 to 28 microseconds, [stamina.md](stamina.md) "Performance"), so it
-  goes through a fixed ring buffer with a cap for each frame. A stat pass that reads a stack while it is
-  written gets zero, so that read needs one retry. Whether a horse's `MountSpeed` can change in battle
-  for an AI rider is UNVERIFIED: the step `roles_slow` measures it ([the slow probe](../reference/unattended-game-runs.md#the-slow-probe)).
-- **Careers (slice 5), built.** A profile is shared by every agent of a character, so a career's share is a
-  table for each agent, filled when he spawns. Slice 3 gets a theme for the javelin careers (`pezarsani_javelineer`,
-  `shaghana_chatak_javelineer`, `abanissa_jiret_javelineer`) as `heroByCareer` rows, and its new fields in `CareerEffectRules.Add`.
-  Slice 4's shield wall is no effect of a hit, so the `careers` block does not carry it. A choice by the player
+- **Careers.** A profile is shared by every agent of a character, so a career's share is a
+  table for each agent, filled when he spawns. The slow has no theme: the three javelin careers (`pezarsani_javelineer`,
+  `shaghana_chatak_javelineer`, `abanissa_jiret_javelineer`) keep the theme of their archetype.
+  The shield wall is no effect of a hit, so the `careers` block does not carry it. A choice by the player
   (fork options through the generator) would need new passive types, labels in 12 languages and higher tree
   versions with refunds: only if he asks.
 - **Seen in play.** A bleed shows only as a health bar that falls. A small burst of blood on a payment
   (`Agent.CreateBloodBurstAtLimb`) is an idea; its cost was not read.
-
-**Flurry (dual wielder) waits.** No troop carries the role, and an attack speed change on each hit would
-cost the most of any effect.
 
 ## Changelog
 
@@ -585,6 +626,9 @@ cost the most of any effect.
   led men in `TroopRoleRuntime`, the sixth check line `taom.troop-roles.career`, and the two groups of lines on the career screen.
   The stacking rule changed for every side: a hit with at least three quarters of the value held keeps it alive.
   Not played yet: the frame cost and the morale numbers are UNVERIFIED.
+- 2026-12-02: slice 3 (#1690), second part: the `slow` row on `spear`, `pike`, `skirmisher` and `mounted_skirmisher`, `SlowStacks`, the mount's
+  branch of `TroopRoleHooks.ApplyStats`, the seventh check line `taom.troop-roles.slow`, one line on the troop page. A hit on a mount is posted for its rider now, so an archer's
+  arrow in a horse no longer counts in `missiles=`, and a melee hit on a ridden mount counts in `hits=` only when it slows. Not played yet.
 - 2026-12-02: slice 3 (#1690), first part: a slight `bleed` row on `spear` and `pike`.
 - 2026-12-02: slice 4 (#1690). The shieldbearer's shield wall: one conditional row, its line on the troop page.
 - 2026-12-02: slice 2 (#1690). One morale stack on the victim: suppressing fire for the five archer roles and

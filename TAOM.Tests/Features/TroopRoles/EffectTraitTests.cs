@@ -57,6 +57,8 @@ public class EffectTraitTests
 
     private static TraitSet Demoralize(float step, float cap, float seconds) => new TraitSet { Demoralize = Stack(step, cap, seconds) };
 
+    private static TraitSet Slow(float step, float cap, float seconds) => new TraitSet { Slow = Stack(step, cap, seconds) };
+
     private static TraitSet Stun(float chance, params string[] classes) => new TraitSet { Stun = new StunRow { Chance = chance, WeaponClasses = new List<string>(classes) } };
 
     [TestMethod]
@@ -83,6 +85,16 @@ public class EffectTraitTests
         var row = config.Functions[TroopRoleFunction.Shock];
         Assert.AreEqual((1.5f, 4.5f, 6f), (row.Suppress!.Step, row.Suppress.Cap, row.Suppress.Seconds));
         Assert.AreEqual((1f, 4f, 6f), (row.Demoralize!.Step, row.Demoralize.Cap, row.Demoralize.Seconds));
+    }
+
+    [TestMethod]
+    public void GetConfig_ASlowRow_LoadsWithNoSkip()
+    {
+        var config = LoadShock("\"slow\": { \"step\": 30, \"cap\": 45, \"seconds\": 5 }");
+
+        Assert.AreEqual(0, config.SkippedRows);
+        var row = config.Functions[TroopRoleFunction.Shock].Slow!;
+        Assert.AreEqual((30f, 45f, 5f), (row.Step, row.Cap, row.Seconds));
     }
 
     [DataTestMethod]
@@ -137,6 +149,15 @@ public class EffectTraitTests
     }
 
     [TestMethod]
+    public void Problem_ASlowRow_TakesAtMostHalfOfTheSpeed()
+    {
+        Assert.IsNull(TraitValidator.Problem(Slow(EffectLimits.SlowStepMax, EffectLimits.SlowCapMax, 5f)));
+        StringAssert.StartsWith(TraitValidator.Problem(Slow(30f, EffectLimits.SlowCapMax + 1f, 5f))!, "slow.cap must be a number from 0 to 50");
+        StringAssert.StartsWith(TraitValidator.Problem(Slow(EffectLimits.SlowStepMax + 1f, 50f, 5f))!, "slow.step must be a number from 0 to 50");
+        StringAssert.StartsWith(TraitValidator.Problem(Slow(30f, 20f, 5f))!, "slow.cap must not be below slow.step");
+    }
+
+    [TestMethod]
     public void Problem_AStunRow_NeedsAChanceAndARealWeaponClass()
     {
         Assert.IsNull(TraitValidator.Problem(Stun(0.05f, "Mace")));
@@ -154,15 +175,16 @@ public class EffectTraitTests
         StringAssert.StartsWith(TraitValidator.DynamicProblem(Stun(0.05f, "Mace"))!, "Stun cannot be");
         StringAssert.StartsWith(TraitValidator.DynamicProblem(Suppress(1.5f, 4.5f, 6f))!, "Suppress cannot be");
         StringAssert.StartsWith(TraitValidator.DynamicProblem(Demoralize(1f, 4f, 6f))!, "Demoralize cannot be");
+        StringAssert.StartsWith(TraitValidator.DynamicProblem(Slow(30f, 45f, 5f))!, "Slow cannot be");
     }
 
     [TestMethod]
     public void Combine_AStack_AddsStepAndCapScaledByEachSide_AndTakesTheLongerTimeUnscaled()
     {
-        foreach (var pick in new Func<TraitSet, StackRow?>[] { set => set.Bleed, set => set.Sunder, set => set.Suppress, set => set.Demoralize })
+        foreach (var pick in new Func<TraitSet, StackRow?>[] { set => set.Bleed, set => set.Sunder, set => set.Suppress, set => set.Demoralize, set => set.Slow })
         {
-            var first = new TraitSet { Bleed = Stack(1f, 5f, 6f), Sunder = Stack(1f, 5f, 6f), Suppress = Stack(1f, 5f, 6f), Demoralize = Stack(1f, 5f, 6f) };
-            var second = new TraitSet { Bleed = Stack(2f, 10f, 4f), Sunder = Stack(2f, 10f, 4f), Suppress = Stack(2f, 10f, 4f), Demoralize = Stack(2f, 10f, 4f) };
+            var first = new TraitSet { Bleed = Stack(1f, 5f, 6f), Sunder = Stack(1f, 5f, 6f), Suppress = Stack(1f, 5f, 6f), Demoralize = Stack(1f, 5f, 6f), Slow = Stack(1f, 5f, 6f) };
+            var second = new TraitSet { Bleed = Stack(2f, 10f, 4f), Sunder = Stack(2f, 10f, 4f), Suppress = Stack(2f, 10f, 4f), Demoralize = Stack(2f, 10f, 4f), Slow = Stack(2f, 10f, 4f) };
 
             var merged = pick(TraitMerge.Combine(first, 1.5f, second, 2f))!;
 
@@ -209,6 +231,27 @@ public class EffectTraitTests
     }
 
     [TestMethod]
+    public void Replace_AnOverridesSlow_ReplacesTheBasesWhole_AndABaseSlowStaysWithoutOne()
+    {
+        var baseSet = new TraitSet { Bleed = Stack(0.5f, 1f, 6f), Slow = Stack(30f, 45f, 5f) };
+
+        var merged = TraitMerge.Replace(baseSet, Slow(10f, 20f, 3f));
+
+        Assert.AreSame(baseSet.Bleed, merged.Bleed);
+        Assert.AreEqual((10f, 20f, 3f), (merged.Slow!.Step, merged.Slow.Cap, merged.Slow.Seconds));
+        Assert.AreSame(baseSet.Slow, TraitMerge.Replace(baseSet, Bleed(2f, 3f, 4f)).Slow);
+    }
+
+    [TestMethod]
+    public void Build_ASlow_IsHeldToHalfOfTheSpeed()
+    {
+        var slow = TroopTraitsBuilder.Build(Slow(45f, 67.5f, 5f), NoRaces).Slow!;
+
+        Assert.AreEqual((45f, 50f, 5f), (slow.Step, slow.Cap, slow.Seconds), "a legendary pikeman's row is 30 and 45 times 1.5");
+        Assert.AreEqual(EffectLimits.SlowStepMax, TroopTraitsBuilder.Build(Slow(60f, 60f, 5f), NoRaces).Slow!.Step, "one hit takes no more than that either");
+    }
+
+    [TestMethod]
     public void Build_AStack_IsHeldToItsOwnLimits()
     {
         var traits = TroopTraitsBuilder.Build(new TraitSet { Bleed = Stack(99f, 99f, 99f), Sunder = Stack(99f, 99f, 0f) }, NoRaces);
@@ -250,7 +293,7 @@ public class EffectTraitTests
     [TestMethod]
     public void Build_AnEffectAlone_IsAProfileThatOpensNeitherDamagePath()
     {
-        foreach (var set in new[] { Bleed(1f, 5f, 6f), Sunder(5f, 25f, 8f), Stun(0.05f, "Mace"), Suppress(1.5f, 4.5f, 6f), Demoralize(1f, 4f, 6f) })
+        foreach (var set in new[] { Bleed(1f, 5f, 6f), Sunder(5f, 25f, 8f), Stun(0.05f, "Mace"), Suppress(1.5f, 4.5f, 6f), Demoralize(1f, 4f, 6f), Slow(30f, 45f, 5f) })
         {
             var traits = TroopTraitsBuilder.Build(set, NoRaces);
 

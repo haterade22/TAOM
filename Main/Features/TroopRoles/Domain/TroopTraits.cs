@@ -195,6 +195,9 @@ public sealed class TroopTraits
     /// <summary>The morale a melee hit drains from the man hit (#1690); null for every troop but the orc races. Read by the hit hook.</summary>
     public StackTrait? Demoralize { get; init; }
 
+    /// <summary>The speed a hit on a rider or his mount takes from the mount (#1690 slice 3); null for every troop but spearmen, pikemen and skirmishers. Read by the hit hook; what the mount lost is read by its stat pass.</summary>
+    public StackTrait? Slow { get; init; }
+
     public MightTrait? Might { get; init; }
 
     public ResistTrait? Resist { get; init; }
@@ -252,8 +255,8 @@ public sealed class TroopTraits
     /// <summary>True when his missiles poison. Not an attacker trait of the damage path: <see cref="HasAttackerTraits"/> ignores it, so a poisoner enters no damage arithmetic.</summary>
     public bool HasPoison => Poison != null;
 
-    /// <summary>True when a melee hit of his leaves something on the man hit (#1690). Not an attacker trait of the damage path, like the poison.</summary>
-    public bool HasMeleeEffect => Bleed != null || Sunder != null || Demoralize != null;
+    /// <summary>True when a melee hit of his leaves something on the man hit or on his mount (#1690). Not an attacker trait of the damage path, like the poison.</summary>
+    public bool HasMeleeEffect => Bleed != null || Sunder != null || Demoralize != null || Slow != null;
 
     /// <summary>True when the troop can hold his nerve: unconditionally, or while a dynamic rule holds.</summary>
     public bool CanHoldNerve => HoldsNerve || (HasDynamic && AnyRule(NerveRules));

@@ -10,7 +10,7 @@ namespace TAOM.Features.TroopRoles.Hooks;
 
 /// <summary>
 /// The engine side of the role effects (#1690, docs/features/role-effects.md). Main thread, from <see cref="TeamBattleTicker.TickHits"/> every frame while the gate is
-/// live, beside the poison. A frame in which nobody was hit, bleeds or is shaken costs one clock write and a few reads. The health goes through <c>Agent.Health</c> alone, for the
+/// live, beside the poison. A frame in which nobody was hit, bleeds, is shaken or rides a slowed mount costs one clock write and a few reads. The health goes through <c>Agent.Health</c> alone, for the
 /// reasons <see cref="PoisonRunner"/> names: no blow, no reaction, no kill credit, and the store never writes below one. A victim is the occupant of his slot, a live
 /// AI-controlled man this peer owns (<see cref="DreadAgentGate.CanAffect"/>: never a co-op puppet), not the player's own agent even while the AI drives him, and mortal. A throw stands the effects down for the
 /// mission after one log line. Boundary code, game-tested (ADR-008): every rule is the store's.
@@ -72,4 +72,13 @@ public sealed class RoleEffectRunner : IRoleEffectWorld<Agent>
             * _runtime.Service.RankFactor(agent.Character?.GetMoraleResistance() ?? 1f, TroopTier.Of(agent.Character)));
 
     void IRoleEffectWorld<Agent>.LowerMorale(Agent agent, float by) => agent.ChangeMorale(-by);
+
+    /// <summary>Asked after <see cref="IRoleEffectWorld{TAgent}.CanAffect"/> of the rider, so it is neither the player's mount nor a puppet's. A chariot, an elephant and a mumak are too heavy.</summary>
+    bool IRoleEffectWorld<Agent>.CanSlow(Agent mount) => Present(mount) && mount.Monster.Weight <= EffectLimits.SlowedMountMaxWeight;
+
+    bool IRoleEffectWorld<Agent>.CanRebuild(Agent mount) => Present(mount);
+
+    void IRoleEffectWorld<Agent>.RebuildSpeed(Agent mount) => mount.UpdateAgentProperties();
+
+    private static bool Present(Agent mount) => AgentSlotIdentity.IsCurrentOccupant(mount) && mount.IsActive();
 }

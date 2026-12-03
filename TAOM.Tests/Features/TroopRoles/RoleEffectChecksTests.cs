@@ -6,7 +6,7 @@ using NSubstitute;
 using TAOM.Core.Logging;
 using TAOM.Features.TroopRoles;
 
-// The six check lines of the role effects (#1690), the counts behind them and the service's three rules. tools/ingame_checks/1690.toml reads these exact detail strings.
+// The check lines of the role effects (#1690), the counts behind them and the service's rules. tools/ingame_checks/1690.toml reads these exact detail strings.
 
 namespace TAOM.Tests.Features.TroopRoles;
 
@@ -47,17 +47,20 @@ public class RoleEffectChecksTests
         CareerHeroes = 1,
         CareerTroops = 38,
         CareerHits = 77,
+        SlowVictims = 14,
+        SlowRefreshes = 37,
+        SlowMax = 45f,
     };
 
     [TestMethod]
     public void Ids_AreValidOutcomeIds()
     {
-        foreach (var id in new[] { TroopRoleChecks.EffectsId, TroopRoleChecks.BleedId, TroopRoleChecks.SunderId, TroopRoleChecks.StunId, TroopRoleChecks.MoraleId, TroopRoleChecks.CareerId })
+        foreach (var id in new[] { TroopRoleChecks.EffectsId, TroopRoleChecks.BleedId, TroopRoleChecks.SunderId, TroopRoleChecks.StunId, TroopRoleChecks.MoraleId, TroopRoleChecks.CareerId, TroopRoleChecks.SlowId })
             Assert.IsTrue(OutcomeLog.IsValidId(id), id + " is counted as an error and writes no line");
     }
 
     [TestMethod]
-    public void AtMissionEnd_WritesTheSixLinesOnceEach()
+    public void AtMissionEnd_WritesTheSevenLinesOnceEach()
     {
         TroopRoleChecks.AtMissionEnd(_log, Key, live: true, Fought(), slot => slot.ToString(CultureInfo.InvariantCulture));
 
@@ -67,6 +70,7 @@ public class RoleEffectChecksTests
         _log.Received(1).Pass(TroopRoleChecks.StunId, Key, "rolls=40 won=3 stuns=2");
         _log.Received(1).Pass(TroopRoleChecks.MoraleId, Key, "victims=71 ticks=260 morale=301.8 strongest=4.5 missiles=190 shields=120");
         _log.Received(1).Pass(TroopRoleChecks.CareerId, Key, "heroes=1 troops=38 hits=77");
+        _log.Received(1).Pass(TroopRoleChecks.SlowId, Key, "victims=14 refreshes=37 strongest=45.0");
     }
 
     [TestMethod]
@@ -123,10 +127,12 @@ public class RoleEffectChecksTests
         TroopRoleChecks.Bleed(_log, Key, new TroopRoleSnapshot { BleedVictims = 2 });
         TroopRoleChecks.Sunder(_log, Key, new TroopRoleSnapshot { SunderVictims = 3 });
         TroopRoleChecks.Morale(_log, Key, new TroopRoleSnapshot { MoraleVictims = 4 });
+        TroopRoleChecks.Slow(_log, Key, new TroopRoleSnapshot { SlowVictims = 1 });
 
         _log.Received(1).Skip(TroopRoleChecks.BleedId, Key, "reason=none-paid victims=2");
         _log.Received(1).Skip(TroopRoleChecks.SunderId, Key, "reason=none-used victims=3");
         _log.Received(1).Skip(TroopRoleChecks.MoraleId, Key, "reason=none-paid victims=4");
+        _log.Received(1).Skip(TroopRoleChecks.SlowId, Key, "reason=none-built victims=1");
     }
 
     [TestMethod]
@@ -135,10 +141,12 @@ public class RoleEffectChecksTests
         TroopRoleChecks.Bleed(_log, Key, new TroopRoleSnapshot());
         TroopRoleChecks.Sunder(_log, Key, new TroopRoleSnapshot());
         TroopRoleChecks.Morale(_log, Key, new TroopRoleSnapshot());
+        TroopRoleChecks.Slow(_log, Key, new TroopRoleSnapshot());
 
         _log.Received(1).Skip(TroopRoleChecks.BleedId, Key, "reason=none");
         _log.Received(1).Skip(TroopRoleChecks.SunderId, Key, "reason=none");
         _log.Received(1).Skip(TroopRoleChecks.MoraleId, Key, "reason=none");
+        _log.Received(1).Skip(TroopRoleChecks.SlowId, Key, "reason=none");
     }
 
     [DataTestMethod]
@@ -168,7 +176,7 @@ public class RoleEffectChecksTests
         try
         {
             Thread.CurrentThread.CurrentCulture = new CultureInfo("de-DE");
-            AtMissionEnd_WritesTheSixLinesOnceEach();
+            AtMissionEnd_WritesTheSevenLinesOnceEach();
         }
         finally
         {
@@ -209,7 +217,17 @@ public class RoleEffectChecksTests
         Assert.AreEqual(0.0, counts.EffectSlowestMs + counts.EffectTotalMs);
     }
 
-    // ---- the service's two rules ----
+    // ---- the service's rules ----
+
+    [DataTestMethod]
+    [DataRow(10f, 30f, 7f)]
+    [DataRow(10f, 50f, 5f)]
+    [DataRow(10f, 80f, 5f)]
+    [DataRow(10f, 0f, 10f)]
+    [DataRow(10f, -5f, 10f)]
+    [DataRow(10f, float.NaN, 10f)]
+    public void SlowedSpeed_TakesThePercent_NeverMoreThanHalf(float speed, float lost, float expected) =>
+        Assert.AreEqual(expected, new TroopRoleService().SlowedSpeed(speed, lost), Delta);
 
     [DataTestMethod]
     [DataRow(40f, 25f, 30f)]

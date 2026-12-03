@@ -445,6 +445,9 @@ public class TroopRoleDescriber
         if (traits.Demoralize != null)
             lines.Add(new TextObject("{=taom_troop_trait_demoralize}Demoralises: each melee hit costs the man up to {STEP} morale a second for {SECONDS} s, and more hits raise it to {CAP} a second. Seasoned men lose less")
                 .SetTextVariable("STEP", OneDecimal(traits.Demoralize.Step)).SetTextVariable("CAP", OneDecimal(traits.Demoralize.Cap)).SetTextVariable("SECONDS", Whole(traits.Demoralize.Seconds)));
+        if (traits.Slow != null)
+            lines.Add(new TextObject("{=taom_troop_trait_slow}Slows mounts: each hit that wounds a rider or his mount takes {STEP}% of the mount's speed for {SECONDS} s, up to {CAP}% in all. It shows when riders pass through or ride away")
+                .SetTextVariable("STEP", OneDecimal(traits.Slow.Step)).SetTextVariable("CAP", OneDecimal(traits.Slow.Cap)).SetTextVariable("SECONDS", Whole(traits.Slow.Seconds)));
     }
 
     private static string OneDecimal(float value) => Math.Min(MaxShown, value).ToString("0.#", CultureInfo.InvariantCulture);

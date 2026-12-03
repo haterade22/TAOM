@@ -256,6 +256,15 @@ public sealed class TroopRoleSnapshot
     /// <summary>The strongest drain, in morale a second before the man's rank lessens it.</summary>
     public float MoraleMax { get; set; }
 
+    /// <summary>Mounts slowed, counted as the bleeds are (#1690 slice 3).</summary>
+    public long SlowVictims { get; set; }
+
+    /// <summary>The stat updates the slows asked of the engine: one at the start, one at each rise and one at the end of a slow, none for a mount that is gone.</summary>
+    public long SlowRefreshes { get; set; }
+
+    /// <summary>The most any mount lost, in percent of its speed.</summary>
+    public float SlowMax { get; set; }
+
     /// <summary>Suppressing missiles that the inbox took, from a body or a shield, before the main thread refused any.</summary>
     public long SuppressArrows { get; set; }
 

@@ -17,6 +17,7 @@ public class RoleEffectStoreTests
     private static readonly StackTrait Sunder = new StackTrait(5f, 25f, 8f);
     private static readonly StackTrait Arrows = new StackTrait(1.5f, 4.5f, 6f);
     private static readonly StackTrait Dread = new StackTrait(1f, 4f, 6f);
+    private static readonly StackTrait Slow = new StackTrait(30f, 45f, 5f);
 
     private static readonly FakeAgent Foe = new FakeAgent();
 
@@ -41,6 +42,8 @@ public class RoleEffectStoreTests
 
         public int MoraleWrites { get; private set; }
 
+        public int SpeedUpdates { get; private set; }
+
         public bool AreEnemies(FakeAgent attacker, FakeAgent victim) => ReferenceEquals(attacker, Foe) && !Friends.Contains(victim);
 
         public bool CanAffect(FakeAgent agent) => !Gone.Contains(agent);
@@ -63,6 +66,12 @@ public class RoleEffectStoreTests
             MoraleWrites++;
             Morale[agent] = MoraleOf(agent) - by;
         }
+
+        public bool CanSlow(FakeAgent mount) => true;
+
+        public bool CanRebuild(FakeAgent mount) => true;
+
+        public void RebuildSpeed(FakeAgent mount) => SpeedUpdates++;
     }
 
     private RoleEffectStore<FakeAgent> _store = null!;
@@ -658,7 +667,8 @@ public class RoleEffectStoreTests
             allocated = System.Math.Min(allocated, AllocationCounter.ReadOrZero() - before);
         }
 
-        Assert.AreEqual(0, allocated, "bytes for 2000 hits, 1000 frames and 2000 reads");
+        Assert.AreEqual(0, allocated, "bytes for 2000 hits, 1000 frames and 4000 reads");
+        Assert.IsTrue(_world.SpeedUpdates > 0, "the frames built the speed of slowed mounts too");
     }
 
     private void Run(FakeAgent[] agents, float from)
@@ -669,8 +679,9 @@ public class RoleEffectStoreTests
             for (var hit = 0; hit < 2; hit++)
             {
                 var i = (frame * 2 + hit) % agents.Length;
-                _store.Post(Foe, agents[i], i, Bleed, Sunder, Arrows);
-                read += _store.SunderOf(i, agents[i]);
+                var mount = (i + 1) % agents.Length;
+                _store.Post(Foe, agents[i], i, Bleed, Sunder, Arrows, Slow, agents[mount], mount);
+                read += _store.SunderOf(i, agents[i]) + _store.SlowOf(mount, agents[mount]);
             }
             _store.Frame(from + frame * 0.016f, _world);
         }

@@ -25,13 +25,22 @@ public interface IRoleEffectWorld<in TAgent>
     float MoraleLossOf(TAgent agent, float fear);
 
     void LowerMorale(TAgent agent, float by);
+
+    /// <summary>True when this mount still holds its slot, is alive and is light enough to slow.</summary>
+    bool CanSlow(TAgent mount);
+
+    /// <summary>True when the mount still holds its slot and is alive, so the engine may build its stats.</summary>
+    bool CanRebuild(TAgent mount);
+
+    /// <summary>Has the engine build the mount's stats again; that pass reads the slow.</summary>
+    void RebuildSpeed(TAgent mount);
 }
 
 /// <summary>
-/// The effects a hit leaves on its victim (#1690, docs/features/role-effects.md): a bleed, dents in his armour that every attacker then hits through, and a drain on his morale. The engine's
+/// The effects a hit leaves on its victim (#1690, docs/features/role-effects.md): a bleed, dents in his armour that every attacker then hits through, a drain on his morale, and a slow on his mount. The engine's
 /// hit callback runs on a thread native chooses, so it only <see cref="Post"/>s into a small inbox under a lock. <see cref="Frame"/>, on the main thread, takes each bleed and each drain
-/// once a second (<see cref="PaidStacks{TAgent}"/>) and then moves the hits into the stacks, so a hit never takes the place of what its man still owes. Everything is
-/// allocated once per process (about 190 KB) and emptied by <see cref="Clear"/> at the mission's end. A frame costs one clock write, a few reads and one pass each over the men who bleed and the men who are shaken.
+/// once a second (<see cref="PaidStacks{TAgent}"/>), then moves the hits into the stacks, so a hit never takes the place of what its man still owes, and last has the speed of slowed mounts
+/// built again (<see cref="SlowStacks{TAgent}"/>). Everything is allocated once per process (about 260 KB) and emptied by <see cref="Clear"/> at the mission's end. A frame costs one clock write, a few reads and one pass each over the men who bleed, the men who are shaken and the mounts that are slowed.
 /// </summary>
 public sealed class RoleEffectStore<TAgent>
     where TAgent : class
@@ -42,6 +51,7 @@ public sealed class RoleEffectStore<TAgent>
     private readonly BleedStacks<TAgent> _bleeds = new BleedStacks<TAgent>();
     private readonly MoraleStacks<TAgent> _fears = new MoraleStacks<TAgent>();
     private readonly EffectStackTable<TAgent> _sunders = new EffectStackTable<TAgent>();
+    private readonly SlowStacks<TAgent> _slows = new SlowStacks<TAgent>();
     private readonly Hit[] _inbox = new Hit[InboxSize];
     private readonly Hit[] _drained = new Hit[InboxSize];
     private readonly object _gate = new object();
@@ -59,8 +69,8 @@ public sealed class RoleEffectStore<TAgent>
     /// <summary>Hits lost to a full inbox.</summary>
     public long Dropped => Interlocked.Read(ref _dropped);
 
-    /// <summary>True when a frame has something to do: a hit to move in, or a man who bleeds or is shaken. Main thread.</summary>
-    public bool HasWork => Volatile.Read(ref _pending) > 0 || Bleeding > 0 || Shaken > 0;
+    /// <summary>True when a frame has something to do: a hit to move in, a man who bleeds or is shaken, or a slowed mount. Main thread.</summary>
+    public bool HasWork => Volatile.Read(ref _pending) > 0 || Bleeding > 0 || Shaken > 0 || Slowed > 0;
 
     /// <summary>The men who bleed now. Main thread, like every count below.</summary>
     public int Bleeding => _bleeds.Paying;
@@ -98,16 +108,31 @@ public sealed class RoleEffectStore<TAgent>
     /// <summary>The highest share of armour any man lost, in percent.</summary>
     public float MaxSunder { get; private set; }
 
+    /// <summary>The mounts that are slowed now, or wait for the stat update that ends it.</summary>
+    public int Slowed => _slows.Slowed;
+
+    /// <summary>Slows started, counted as the bleeds are.</summary>
+    public long SlowVictims => _slows.Victims;
+
+    /// <summary>The stat updates the slows asked of the engine.</summary>
+    public long SlowRefreshes => _slows.Refreshes;
+
+    /// <summary>The most any mount lost, in percent of its speed.</summary>
+    public float MaxSlow => _slows.Strongest;
+
     /// <summary>True after <see cref="StandDown"/>, until the next <see cref="Clear"/>.</summary>
     public bool StoodDown => _stoodDown;
 
     /// <summary>
-    /// A hit that leaves a bleed, a dent, a drain on the morale or several of them on <paramref name="agent"/>. Any thread; one lock around a few stores, no engine call. False, and nothing kept, for a hit that
+    /// A hit that leaves a bleed, a dent, a drain on the morale or several of them on <paramref name="agent"/>, or a <paramref name="slow"/> on his <paramref name="mount"/>. For a hit on the mount the agent is
+    /// its rider and only the slow is given. Any thread; one lock around a few stores, no engine call. False, and nothing kept, for a hit that
     /// leaves nothing, no agent, an index the tables cannot hold, a store that stood down, and a full inbox (which counts as dropped).
     /// </summary>
-    public bool Post(TAgent attacker, TAgent agent, int index, StackTrait? bleed, StackTrait? sunder, StackTrait? morale = null)
+    public bool Post(TAgent attacker, TAgent agent, int index, StackTrait? bleed, StackTrait? sunder, StackTrait? morale = null, StackTrait? slow = null, TAgent? mount = null, int mountIndex = -1)
     {
-        if ((bleed == null && sunder == null && morale == null) || attacker == null || agent == null || (uint)index >= EffectStackTable<TAgent>.Slots || _stoodDown)
+        if (mount == null || (uint)mountIndex >= EffectStackTable<TAgent>.Slots)
+            slow = null;
+        if ((bleed == null && sunder == null && morale == null && slow == null) || attacker == null || agent == null || (uint)index >= EffectStackTable<TAgent>.Slots || _stoodDown)
             return false;
         lock (_gate)
         {
@@ -116,7 +141,7 @@ public sealed class RoleEffectStore<TAgent>
                 Interlocked.Increment(ref _dropped);
                 return false;
             }
-            _inbox[_pending] = new Hit(attacker, agent, index, bleed, sunder, morale);
+            _inbox[_pending] = new Hit(attacker, agent, index, bleed, sunder, morale, slow, mount, mountIndex);
             Volatile.Write(ref _pending, _pending + 1);
         }
         Interlocked.Increment(ref _hits);
@@ -126,6 +151,9 @@ public sealed class RoleEffectStore<TAgent>
     /// <summary>The percent of his armour this man has lost now, zero for nearly everybody. Any thread: one flag, then a lock-free read.</summary>
     public float SunderOf(int index, TAgent? agent) => _anySunder ? _sunders.Read(index, agent, Volatile.Read(ref _now)) : 0f;
 
+    /// <summary>The percent of its speed this mount has lost now, zero for nearly every one. Any thread: one flag, then a lock-free read.</summary>
+    public float SlowOf(int index, TAgent? mount) => _slows.Read(index, mount, Volatile.Read(ref _now));
+
     /// <summary>One frame of the battle. Main thread.</summary>
     public void Frame(float now, IRoleEffectWorld<TAgent> world)
     {
@@ -134,6 +162,7 @@ public sealed class RoleEffectStore<TAgent>
         _fears.Pay(now, world);
         if (Volatile.Read(ref _pending) > 0)
             Drain(now, world);
+        _slows.Refresh(now, world);
     }
 
     /// <summary>A frame threw: every victim is let go, the counts stay for the check line, and no further hit is taken this mission. Main thread.</summary>
@@ -151,6 +180,7 @@ public sealed class RoleEffectStore<TAgent>
         Interlocked.Exchange(ref _dropped, 0);
         _bleeds.ResetCounts();
         _fears.ResetCounts();
+        _slows.ResetCounts();
         SunderVictims = 0;
         MaxSunder = 0f;
         _stoodDown = false;
@@ -168,6 +198,7 @@ public sealed class RoleEffectStore<TAgent>
         _bleeds.Forget();
         _fears.Forget();
         _sunders.Clear();
+        _slows.Forget();
     }
 
     private void Drain(float now, IRoleEffectWorld<TAgent> world)
@@ -192,6 +223,8 @@ public sealed class RoleEffectStore<TAgent>
                 AddSunder(in hit, hit.Sunder, now);
             if (hit.Morale != null && world.MoraleOf(hit.Agent!) >= 0f)
                 _fears.Add(hit.Agent!, hit.Index, hit.Morale, now);
+            if (hit.Slow != null && world.CanSlow(hit.Mount!))
+                _slows.Add(hit.Mount!, hit.MountIndex, hit.Slow, now);
         }
     }
 
@@ -205,7 +238,7 @@ public sealed class RoleEffectStore<TAgent>
 
     private readonly struct Hit
     {
-        public Hit(TAgent attacker, TAgent agent, int index, StackTrait? bleed, StackTrait? sunder, StackTrait? morale)
+        public Hit(TAgent attacker, TAgent agent, int index, StackTrait? bleed, StackTrait? sunder, StackTrait? morale, StackTrait? slow, TAgent? mount, int mountIndex)
         {
             Attacker = attacker;
             Agent = agent;
@@ -213,6 +246,9 @@ public sealed class RoleEffectStore<TAgent>
             Bleed = bleed;
             Sunder = sunder;
             Morale = morale;
+            Slow = slow;
+            Mount = mount;
+            MountIndex = mountIndex;
         }
 
         public TAgent? Attacker { get; }
@@ -226,5 +262,11 @@ public sealed class RoleEffectStore<TAgent>
         public StackTrait? Sunder { get; }
 
         public StackTrait? Morale { get; }
+
+        public StackTrait? Slow { get; }
+
+        public TAgent? Mount { get; }
+
+        public int MountIndex { get; }
     }
 }

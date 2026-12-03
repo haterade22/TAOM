@@ -65,6 +65,14 @@ public class RoleEffectHooksTests
         public void LowerMorale(Agent agent, float by)
         {
         }
+
+        public bool CanSlow(Agent mount) => true;
+
+        public bool CanRebuild(Agent mount) => true;
+
+        public void RebuildSpeed(Agent mount)
+        {
+        }
     }
 
     private static Agent Man(string id, int index, float health = 100f)
@@ -92,6 +100,17 @@ public class RoleEffectHooksTests
         ((Action<Agent, object>)setter.CreateDelegate(typeof(Action<Agent, object>)))(agent, value);
     }
 
+    /// <summary>The man rides it: the engine keeps each in a managed field of the other, so a hit reads them without a native call.</summary>
+    private static Agent MountOf(Agent rider, int index)
+    {
+        var mount = (Agent)FormatterServices.GetUninitializedObject(typeof(Agent));
+        Set(mount, "_health", 200f);
+        Set(mount, "<Index>k__BackingField", index);
+        Set(mount, "_cachedRiderAgent", rider);
+        Set(rider, "_cachedMountAgent", mount);
+        return mount;
+    }
+
     private static Agent ManOf(BasicCharacterObject character, int index)
     {
         var agent = Man("x", index);
@@ -117,6 +136,10 @@ public class RoleEffectHooksTests
         config.Functions[TroopRoleFunction.Bowman] = new TraitSet { Suppress = new StackRow { Step = 1.5f, Cap = 4.5f, Seconds = 6f } };
         config.Troops["orc"] = new TroopRoleRow(TroopRoleWeight.Medium, TroopRoleFunction.Shieldbearer);
         config.Functions[TroopRoleFunction.Shieldbearer] = new TraitSet { Demoralize = new StackRow { Step = 1f, Cap = 4f, Seconds = 6f } };
+        config.Troops["pikeman"] = new TroopRoleRow(TroopRoleWeight.Medium, TroopRoleFunction.Pike);
+        config.Functions[TroopRoleFunction.Pike] = new TraitSet { Bleed = new StackRow { Step = 0.5f, Cap = 1f, Seconds = 6f }, Slow = new StackRow { Step = 30f, Cap = 45f, Seconds = 5f } };
+        config.Troops["thrower"] = new TroopRoleRow(TroopRoleWeight.Light, TroopRoleFunction.Skirmisher);
+        config.Functions[TroopRoleFunction.Skirmisher] = new TraitSet { Slow = new StackRow { Step = 30f, Cap = 30f, Seconds = 4f } };
         var runtime = new TroopRoleRuntime(Resolver(config), new TroopRoleService(), new TroopRoleSettingsProvider(settings ?? new TaomSettings()), Substitute.For<IModLogger>(),
             new TroopRoleTelemetry())
         {
@@ -273,6 +296,147 @@ public class RoleEffectHooksTests
 
         Assert.AreEqual((1, 0), (runtime.Effects.Shaken, runtime.Effects.Bleeding));
         Assert.AreEqual(0L, runtime.Telemetry.Snapshot().SuppressArrows);
+    }
+
+    // ---- a hit on a rider or on his mount ----
+
+    [TestMethod]
+    public void NoteScoreHit_APikeInARider_BleedsTheMan_AndSlowsHisMount()
+    {
+        var runtime = Arm();
+        var rider = Man("swordsman", 7);
+        var mount = MountOf(rider, 8);
+
+        Hit(rider, Man("pikeman", 3));
+        runtime.Effects.Frame(1f, Everyone);
+
+        Assert.AreEqual((1, 1), (runtime.Effects.Bleeding, runtime.Effects.Slowed));
+        Assert.AreEqual(30f, runtime.Effects.SlowOf(8, mount), Delta);
+    }
+
+    [TestMethod]
+    public void NoteScoreHit_APikeInAMount_SlowsIt_AndLeavesItsRiderAlone()
+    {
+        var runtime = Arm();
+        var mount = MountOf(Man("swordsman", 7), 8);
+
+        Hit(mount, Man("pikeman", 3));
+        Hit(mount, Man("berserker", 4));
+        Hit(mount, Man("orc", 5));
+        runtime.Effects.Frame(1f, Everyone);
+
+        Assert.AreEqual((0, 0, 1), (runtime.Effects.Bleeding, runtime.Effects.Shaken, runtime.Effects.Slowed));
+        Assert.AreEqual(1, runtime.Effects.Hits, "a berserker's or an orc's blow on a mount leaves nothing, so it is no hit");
+    }
+
+    [TestMethod]
+    public void NoteScoreHit_APikeInAManOnFoot_OrInAMountWithNoRider_SlowsNothing()
+    {
+        var runtime = Arm();
+        var loose = MountOf(Man("swordsman", 7), 8);
+        Set(loose, "_cachedRiderAgent", null!);
+
+        Hit(Man("swordsman", 9), Man("pikeman", 3));
+        Hit(loose, Man("pikeman", 3));
+        runtime.Effects.Frame(1f, Everyone);
+
+        Assert.AreEqual(0, runtime.Effects.Slowed);
+    }
+
+    [TestMethod]
+    public void NoteScoreHit_AThrownWeaponThatWoundsARiderOrHisMount_Slows_AndOneThatAShieldStopsDoesNot()
+    {
+        var runtime = Arm();
+        var rider = Man("swordsman", 7);
+        var mount = MountOf(rider, 8);
+
+        Hit(rider, Man("thrower", 3), CollisionDataFixture.With(isMissile: true, attackBlockedWithShield: true), blocked: true, damage: 0f);
+        Assert.IsFalse(runtime.Effects.HasWork, "the shield took it");
+        Hit(mount, Man("thrower", 3), CollisionDataFixture.With(isMissile: true));
+        runtime.Effects.Frame(1f, Everyone);
+        Assert.AreEqual(30f, runtime.Effects.SlowOf(8, mount), Delta);
+
+        var second = Man("swordsman", 17);
+        var his = MountOf(second, 18);
+        Hit(second, Man("thrower", 3), CollisionDataFixture.With(isMissile: true));
+        runtime.Effects.Frame(2f, Everyone);
+        Assert.AreEqual(30f, runtime.Effects.SlowOf(18, his), Delta);
+
+        var counts = runtime.Telemetry.Snapshot();
+        Assert.AreEqual((0L, 0L), (counts.SuppressArrows, counts.SuppressShields), "a thrower suppresses nobody");
+        Assert.AreEqual(0, runtime.Effects.Shaken);
+    }
+
+    [TestMethod]
+    public void NoteScoreHit_ABowmansArrowInAMount_SuppressesNobody()
+    {
+        var runtime = Arm();
+
+        Hit(MountOf(Man("swordsman", 7), 8), Man("bowman", 3), CollisionDataFixture.With(isMissile: true));
+
+        Assert.IsFalse(runtime.Effects.HasWork);
+        Assert.AreEqual(0L, runtime.Telemetry.Snapshot().SuppressArrows);
+    }
+
+    [TestMethod]
+    public void NoteScoreHit_AnAnimalThatNobodyRides_IsNotPosted_AndNoCounterCountsIt()
+    {
+        var runtime = Arm();
+        var loose = Man("swordsman", 7);
+        Set(loose, "_character", null!);
+
+        Hit(loose, Man("bowman", 3), CollisionDataFixture.With(isMissile: true));
+        Hit(loose, Man("pikeman", 4));
+
+        Assert.IsFalse(runtime.Effects.HasWork);
+        Assert.AreEqual(0L, runtime.Effects.Hits);
+        Assert.AreEqual(0L, runtime.Telemetry.Snapshot().SuppressArrows);
+    }
+
+    [TestMethod]
+    public void ALedPikeman_KeepsHisSlow_AndHisHitOnAMountIsNoCareerHit()
+    {
+        var runtime = Arm();
+        var led = Man("pikeman", 4);
+        runtime.CareerShareOf = agent => ReferenceEquals(agent, led) ? DentShare() : null;
+        runtime.Warm(led);
+        var mount = MountOf(Man("swordsman", 7), 8);
+
+        Hit(mount, led);
+        runtime.Effects.Frame(1f, Everyone);
+
+        Assert.AreEqual(30f, runtime.Effects.SlowOf(8, mount), Delta);
+        Assert.AreEqual(0L, runtime.Telemetry.Snapshot().CareerHits, "the share's dent reaches no mount");
+    }
+
+    [TestMethod]
+    public void SlowMount_TakesTheSlowOffTheSpeedTheEngineHasJustWritten_AndOnlyFromThatMount()
+    {
+        var runtime = Arm();
+        var mount = MountOf(Man("swordsman", 7), 8);
+        Hit(mount, Man("pikeman", 3));
+        runtime.Effects.Frame(1f, Everyone);
+
+        float SpeedOf(Agent agent)
+        {
+            var properties = new AgentDrivenProperties { MountSpeed = 10f, MountManeuver = 5f, TopSpeedReachDuration = 3f };
+            TroopRoleHooks.SlowMount(agent, properties);
+            Assert.AreEqual((5f, 3f), (properties.MountManeuver, properties.TopSpeedReachDuration), "the speed alone");
+            return properties.MountSpeed;
+        }
+
+        Assert.AreEqual(7f, SpeedOf(mount), Delta);
+        Assert.AreEqual(7f, SpeedOf(mount), Delta, "each stat update starts from the engine's own speed");
+        Assert.AreEqual(10f, SpeedOf(MountOf(Man("swordsman", 17), 18)), Delta);
+        runtime.Effects.Frame(6f, Everyone);
+        Assert.AreEqual(10f, SpeedOf(mount), Delta, "its time ran out");
+
+        Hit(mount, Man("pikeman", 3));
+        runtime.Effects.Frame(7f, Everyone);
+        runtime.EffectsLive = false;
+        Assert.AreEqual(10f, SpeedOf(mount), Delta);
+        TroopRoleHooks.Runtime = null;
+        Assert.AreEqual(10f, SpeedOf(mount), Delta);
     }
 
     // ---- a missile hit ----

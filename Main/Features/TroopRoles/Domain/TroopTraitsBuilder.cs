@@ -46,6 +46,7 @@ public static class TroopTraitsBuilder
             Stun = BuildStun(set.Stun),
             Suppress = BuildStack(set.Suppress, EffectLimits.MoraleStepMax, EffectLimits.MoraleCapMax),
             Demoralize = BuildStack(set.Demoralize, EffectLimits.MoraleStepMax, EffectLimits.MoraleCapMax),
+            Slow = BuildStack(set.Slow, EffectLimits.SlowStepMax, EffectLimits.SlowCapMax),
             PoisonPercent = set.Resist == null ? 0f : Bound(set.Resist.PoisonPercent, TraitValidator.ResistMin, TraitValidator.ResistMax),
             HoldsNerve = set.HoldNerve == true,
             DynamicRules = dynamicRules == null || dynamicRules.Count == 0 ? Array.Empty<DynamicRule>() : ToArray(dynamicRules),

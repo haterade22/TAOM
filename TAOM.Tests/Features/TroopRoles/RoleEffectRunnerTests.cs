@@ -40,6 +40,14 @@ public class RoleEffectRunnerTests
         public void LowerMorale(Agent agent, float by)
         {
         }
+
+        public bool CanSlow(Agent mount) => true;
+
+        public bool CanRebuild(Agent mount) => true;
+
+        public void RebuildSpeed(Agent mount)
+        {
+        }
     }
 
     private static Agent Bare() => (Agent)FormatterServices.GetUninitializedObject(typeof(Agent));

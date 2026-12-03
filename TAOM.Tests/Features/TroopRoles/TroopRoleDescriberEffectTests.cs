@@ -62,6 +62,17 @@ public class TroopRoleDescriberEffectTests
             Lines(Fears()));
 
     [TestMethod]
+    public void TheSlow_GetsOneLine_WithItsNumbers_AndSaysWhenItShows()
+    {
+        var set = new TraitSet { Slow = new StackRow { Step = 30f, Cap = 45f, Seconds = 5f } };
+
+        CollectionAssert.AreEqual(
+            new[] { "Slows mounts: each hit that wounds a rider or his mount takes 30% of the mount's speed for 5 s, up to 45% in all. It shows when riders pass through or ride away" },
+            Lines(set));
+        Assert.AreEqual(0, Lines(set, new TaomSettings { EnableRoleEffects = false }).Length);
+    }
+
+    [TestMethod]
     public void SuppressingFire_ShowsOnlyForATroopWhoShootsOrThrows()
     {
         StringAssert.StartsWith(Lines(Fears(), weaponClasses: 1UL << (int)WeaponClass.OneHandedSword).Single(), "Demoralises");

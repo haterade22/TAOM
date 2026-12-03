@@ -70,7 +70,7 @@ function row (with each variant of the troop's role added at factor one first, #
 row at the same factor when the troop's function shoots (bowman, crossbowman, horse archer,
 skirmisher, hybrid archer, longbowman, mounted skirmisher), then the race row, then the troop override replaces what it names, and last each trait is
 held to the bounds of `TroopTraitsBuilder` and `TraitValidator` (might and shock -90 to 300, resist -300
-to 90, ram charge and mount weakness at most 500, shield break at most 200, bleed step 5 and cap 15, sunder step 25 and cap 50, stun chance 0.25 (the two morale rows, `suppress` and `demoralize`, are not read: a duel has no morale), marksman reload -50 to 100, accuracy -100 to 90 and range 0 to 50).
+to 90, ram charge and mount weakness at most 500, shield break at most 200, bleed step 5 and cap 15, sunder step 25 and cap 50, stun chance 0.25 (the two morale rows, `suppress` and `demoralize`, and `slow` are not read: a duel has no morale and its riders do not ride), marksman reload -50 to 100, accuracy -100 to 90 and range 0 to 50).
 A stamina value is scaled by its row's factor only when it is above 1: it becomes 1 + (value - 1) x
 factor, and a value of 1 or below is taken as it is (`TraitMerge.StaminaScaled`, slice 2 of #1671). The
 two rows then multiply. The factor is the tier's, or the culture's old scale and function factor. A

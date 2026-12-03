@@ -366,6 +366,21 @@ ceiling before the write, so there was no braking to time, and `why=brake_group_
 slow in the braking. The step ends at once with `reason=no-battle`, or with `reason=no-riders riders= needed=40`; `why=no_refresh` says that no
 refresh was timed.
 
+**Result** (2026-12-02, engine v1.5.7, one run, PASS; run folder `20261202-172329`). The write arrives and the ceiling follows it exactly: at the
+stand the groups had 1.000, 0.800, 0.700 and 0.500 of the free ceiling (14.20 m/s). What the eye gets is less:
+
+| Slow | Speed in the last second, limiter on | Limiter off | Metres in 8 s, limiter off |
+|---|---|---|---|
+| 0 | 6.42 m/s | 10.16 | 52.0 |
+| 20 | 6.55 | 9.84 | 50.2 |
+| 30 | 6.53 | 9.09 | 47.1 |
+| 50 | 6.57 | 6.35 | 38.9 |
+
+Inside a closed formation no slow shows at all, because the engine holds every rider to one pace. A rider who runs free shows 20 percent by 3
+percent, 30 by 11 and 50 by 38. A galloping horse came down to a ceiling of half in 444 ms. A stat update of one mount costs 2.0 microseconds,
+2.5 at the 95th percentile (a man's costs 19 to 28, [stamina.md](../features/stamina.md)). The slow that ships is 30 percent
+([role-effects.md](../features/role-effects.md#the-slow-slice-3)).
+
 ## Scope today and what is planned
 
 The Fords driver plays a Fords of War match, so it serves Fords checks and any change a Fords match exercises

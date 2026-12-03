@@ -73,6 +73,31 @@ public class ShippedRoleEffectsTests
     }
 
     [TestMethod]
+    public void ASpearmanAndAPikeman_SlowAMount_AndASkirmisherSlowsItLess()
+    {
+        var shipped = Shipped();
+
+        foreach (var troopId in new[] { "mordor_orc_impaler", "urukhai_pikeman" })
+        {
+            var slow = shipped.Resolve(troopId, NoCulture, HumanRaceId).Traits.Slow!;
+            Assert.AreEqual((30f, 45f, 5f), (slow.Step, slow.Cap, slow.Seconds), troopId + ": 30 percent is the least that a rider who passes shows (the slow probe, 2026-12-02)");
+        }
+
+        var isengard = shipped.Resolve("urukhai_pikeman", "isengard", HumanRaceId).Traits.Slow!;
+        Assert.AreEqual((45f, EffectLimits.SlowCapMax, 5f), (isengard.Step, isengard.Cap, isengard.Seconds), "legendary: times 1.5, and no mount loses more than half");
+
+        var mordor = shipped.Resolve("mordor_orc_impaler", "mordor", HumanRaceId).Traits.Slow!;
+        Assert.AreEqual((39f, EffectLimits.SlowCapMax, 5f), (mordor.Step, mordor.Cap, mordor.Seconds), "rare: times 1.3; tools/ingame_checks/1690.toml names these numbers for his page");
+
+        var config = Provider().GetConfig();
+        foreach (var function in new[] { TroopRoleFunction.Skirmisher, TroopRoleFunction.MountedSkirmisher })
+        {
+            var harried = config.Functions[function].Slow!;
+            Assert.AreEqual((30f, 30f, 4f), (harried.Step, harried.Cap, harried.Seconds), function + ": one hit is all of it");
+        }
+    }
+
+    [TestMethod]
     public void AShockInfantryman_DentsArmour_AndStunsWithAMace()
     {
         var traits = Shipped().Resolve("dg_uruk_warrior", NoCulture, HumanRaceId).Traits;
@@ -122,7 +147,7 @@ public class ShippedRoleEffectsTests
     {
         var shipped = Shipped();
         Assert.IsTrue(shipped.HasAnyEffect);
-        int berserkers = 0, shock = 0, archers = 0, spears = 0;
+        int berserkers = 0, shock = 0, archers = 0, spears = 0, harriers = 0;
 
         foreach (var troopId in Provider().GetConfig().Troops.Keys.ToArray())
         {
@@ -132,6 +157,9 @@ public class ShippedRoleEffectsTests
             var spear = profile.Function is TroopRoleFunction.Spear or TroopRoleFunction.Pike;
             spears += spear ? 1 : 0;
             Assert.AreEqual(spear || profile.Function == TroopRoleFunction.Berserker, profile.Traits.Bleed != null, troopId + " bleed");
+            var harrier = profile.Function is TroopRoleFunction.Skirmisher or TroopRoleFunction.MountedSkirmisher;
+            harriers += harrier ? 1 : 0;
+            Assert.AreEqual(spear || harrier, profile.Traits.Slow != null, troopId + " slow");
             Assert.AreEqual(profile.Function == TroopRoleFunction.Shock, profile.Traits.Sunder != null, troopId + " sunder");
             Assert.AreEqual(profile.Function == TroopRoleFunction.Shock, profile.Traits.Stun != null, troopId + " stun");
             // A warg archer is a beast rider by his mount, and carries an archer's two rows himself.
@@ -147,6 +175,6 @@ public class ShippedRoleEffectsTests
                 Assert.IsNull(demoralize, troopId + " demoralizes by his race alone");
         }
 
-        Assert.IsTrue(berserkers > 0 && shock > 0 && archers > 0 && spears > 0, "the data has troops of the roles");
+        Assert.IsTrue(berserkers > 0 && shock > 0 && archers > 0 && spears > 0 && harriers > 0, "the data has troops of the roles");
     }
 }

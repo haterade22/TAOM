@@ -34,8 +34,9 @@ public class RoleEffectWiringTests
         var cheap = body.IndexOf("isBlocked || isSiegeEngineHit");
         var synthetic = body.IndexOf("CustomAttacksUtils.IsRegisteringSyntheticBlow");
         var profile = body.IndexOf("runtime.EffectTraitsOf(attacker, out var share)");
-        var post = body.IndexOf("runtime.Effects.Post(");
+        var post = body.IndexOf("Post(runtime, attacker, victim, traits.Bleed,");
         StringAssert.Contains(body, "share is { HasMeleeEffect: true }", "a career hit is one the share adds to");
+        StringAssert.Contains(body, ": Post(runtime, attacker, rider, null, null, null, traits.Slow, victim);", "a hit on a mount leaves the slow alone");
         Assert.IsTrue(cheap >= 0 && synthetic > cheap && profile > synthetic && post > profile);
         Assert.IsFalse(Regex.IsMatch(body, @"\bnew\b"), "no allocation in a hit callback");
         foreach (var native in new[] { "IsEnemyOf", "IsFriendOf", "IsActive()", "IsHuman", "IsMount", "Position", ".Health =" })
@@ -59,10 +60,38 @@ public class RoleEffectWiringTests
 
         var cheap = body.IndexOf("isSiegeEngineHit || CustomAttacksUtils.IsRegisteringSyntheticBlow");
         var profile = body.IndexOf("runtime.EffectTraitsOf(attacker, out var share)");
-        Assert.IsTrue(cheap >= 0 && profile > cheap && body.IndexOf("runtime.Effects.Post(") > profile);
+        Assert.IsTrue(cheap >= 0 && profile > cheap && body.IndexOf("Post(runtime, attacker, rider ?? victim,") > profile);
         Assert.IsFalse(Regex.IsMatch(body, @"\bnew\b"), "no allocation in a hit callback");
         foreach (var native in new[] { "IsEnemyOf", "IsFriendOf", "IsActive()", "IsHuman", "IsMount", "Position", "Morale(" })
             Assert.IsFalse(body.Contains(native), native + " is an engine call or a write: the main thread asks it at the drain");
+    }
+
+    [TestMethod]
+    public void BothHitHooks_PostThroughOneLine_ThatReadsManagedFieldsAlone() =>
+        StringAssert.Matches(Source(Hooks + "TroopRoleHooks.Effects.cs"), new Regex(
+            @"private static bool Post\([^)]*\) =>\s+runtime\.Effects\.Post\(attacker, man, man\.Index, bleed, sunder, morale, slow, mount, mount\?\.Index \?\? -1\);"));
+
+    [TestMethod]
+    public void TheRunner_SlowsOnlyALightMountThatHoldsItsSlot_AndAsksTheEngineForItsStats()
+    {
+        var runner = Source(Hooks + "RoleEffectRunner.cs");
+
+        StringAssert.Contains(runner, "CanSlow(Agent mount) => Present(mount) && mount.Monster.Weight <= EffectLimits.SlowedMountMaxWeight;");
+        StringAssert.Contains(runner, "CanRebuild(Agent mount) => Present(mount);");
+        StringAssert.Contains(runner, "Present(Agent mount) => AgentSlotIdentity.IsCurrentOccupant(mount) && mount.IsActive();");
+        Assert.AreEqual(1, Regex.Matches(runner, @"UpdateAgentProperties\(").Count, "the one stat update, for a mount, at most SlowStacks.RefreshesAFrame times a frame");
+    }
+
+    [TestMethod]
+    public void TheStatHook_AsksTheSlowForAMountAlone_AndWritesItsSpeedAlone()
+    {
+        StringAssert.Matches(Source(Hooks + "TroopRoleHooks.Marksman.cs"), new Regex(@"if \(!agent\.IsHuman\)\s+\{\s+SlowMount\(agent, properties\);\s+return;\s+\}"));
+        var body = Body(Source(Hooks + "TroopRoleHooks.Effects.cs"), "internal static void SlowMount(");
+        Assert.AreEqual(1, Regex.Matches(body, @"properties\.\w+ =").Count);
+        StringAssert.Contains(body, "var lost = runtime.Effects.SlowOf(mount.Index, mount);");
+        StringAssert.Matches(body, new Regex(@"if \(lost > 0f && mount\.RiderAgent\?\.IsMainAgent != true\)\s+properties\.MountSpeed = runtime\.Service\.SlowedSpeed\(properties\.MountSpeed, lost\);"),
+            "the player's mount is never slowed, also one that was slowed before he took it");
+        Assert.IsTrue(body.IndexOf("runtime.EffectsLive") >= 0 && body.IndexOf("runtime.EffectsLive") < body.IndexOf("properties.MountSpeed ="), "the flag first");
     }
 
     [TestMethod]
@@ -168,7 +197,7 @@ public class RoleEffectWiringTests
         var source = Source(Hooks + "TroopRoleMissionEnd.cs");
 
         StringAssert.Contains(source, "snapshot.EffectsOn = runtime.EffectsLive;");
-        foreach (var count in new[] { "StoodDown", "Hits", "Dropped", "BleedVictims", "BleedTicks", "BleedHealth", "MaxBleed", "SunderVictims", "MaxSunder", "MoraleVictims", "MoraleTicks", "MoraleTaken", "MaxMorale" })
+        foreach (var count in new[] { "StoodDown", "Hits", "Dropped", "BleedVictims", "BleedTicks", "BleedHealth", "MaxBleed", "SunderVictims", "MaxSunder", "MoraleVictims", "MoraleTicks", "MoraleTaken", "MaxMorale", "SlowVictims", "SlowRefreshes", "MaxSlow" })
             StringAssert.Contains(source, "runtime.Effects." + count + ";");
     }
 }

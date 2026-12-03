@@ -210,6 +210,10 @@ public class TroopRoleService
     public float SunderArmor(float armor, float lostPercent) =>
         lostPercent > 0f ? armor * (1f - Math.Min(EffectLimits.SunderCapMax, lostPercent) / 100f) : armor;
 
+    /// <summary>The speed a mount has left once its slow (#1690 slice 3) is taken off it; its own speed with none.</summary>
+    public float SlowedSpeed(float speed, float lostPercent) =>
+        lostPercent > 0f ? speed * (1f - Math.Min(EffectLimits.SlowCapMax, lostPercent) / 100f) : speed;
+
     /// <summary>The part of the engine's own knockdown damage that a stun needs (#1690).</summary>
     public const float StunDamageShare = 0.25f;
 

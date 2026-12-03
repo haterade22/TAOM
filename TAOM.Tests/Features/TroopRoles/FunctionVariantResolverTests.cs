@@ -89,6 +89,23 @@ public class FunctionVariantResolverTests
     }
 
     [TestMethod]
+    public void HasAnyEffect_IsTrueForEachEffectAlone_AndFalseWithNone()
+    {
+        Assert.IsFalse(Resolver(Config("elite")).HasAnyEffect);
+        Assert.AreEqual(6, EffectRows.Count);
+
+        foreach (var effect in EffectRows)
+        {
+            var config = Config("elite");
+            var set = new TraitSet();
+            effect.SetValue(set, effect.PropertyType == typeof(StunRow) ? new StunRow { Chance = 0.1f } : (object)new StackRow { Step = 5, Cap = 20, Seconds = 4 });
+            config.Functions[TroopRoleFunction.Spear] = set;
+
+            Assert.IsTrue(Resolver(config).HasAnyEffect, effect.Name);
+        }
+    }
+
+    [TestMethod]
     public void HasAnyEffect_IsTrueWhenOnlyAVariantHasTraits()
     {
         var config = Config("elite");

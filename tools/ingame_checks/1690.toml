@@ -1,12 +1,12 @@
 # In-game checks for #1690 (role effects, slice 1: the bleed of Berserkers, the dented armour and the stun of Shock
-# Infantry; slice 2: the drain on morale of missiles and of orcs' blows; slice 3: the slight bleed of spears and pikes; slice 4: the shield wall, a person's check at the end; slice 5: the career innate), read by tools/ingame_verdict.py. Design: docs/features/role-effects.md.
-# The lines come from Main/Features/TroopRoles/TroopRoleChecks.cs (Effects, Bleed, Sunder, Stun, Morale, Career) at a mission's end when
+# Infantry; slice 2: the drain on morale of missiles and of orcs' blows; slice 3: the slight bleed of spears and pikes, and the slowed mounts; slice 4: the shield wall, a person's check at the end; slice 5: the career innate), read by tools/ingame_verdict.py. Design: docs/features/role-effects.md.
+# The lines come from Main/Features/TroopRoles/TroopRoleChecks.cs (Effects, Bleed, Sunder, Stun, Morale, Career, Slow) at a mission's end when
 # the troop roles gate was open; the key is the mission's serial, so each battle writes its own.
 # effects: hits= the hits, melee and missile, of a role with an effect that the inbox took, before the main thread refuses a horse, the
 #   player, a friend or another peer's soldier (so bleed and sunder can be none beside hits above 0), dropped= the hits a
 #   full inbox lost: above 0 it fails here although the line says result=pass,
 #   slowest_ms= the longest the effects took in one frame on the main thread and total_ms= their sum over the mission,
-#   counted only on frames with a hit to move in or a man who bleeds or is shaken. A tick that threw fails with reason=stood-down.
+#   counted only on frames with a hit to move in, a man who bleeds or is shaken, or a slowed mount. A tick that threw fails with reason=stood-down.
 #   Skip reasons: effects-off (the MCM option, or no effect row in the data), no-hits.
 # bleed: victims= the bleeds started by Berserkers, spearmen and pikemen and, in a campaign, by the men a wounds career leads, ticks= the payments that lowered a health,
 #   health= the health they removed, strongest= the highest health a second any man lost: in a Custom Battle, above 1.5 it was a Berserker's. Skip reasons: none, none-paid victims=.
@@ -19,13 +19,15 @@
 #   man's rank, race, role and leader lessened it, strongest= the highest morale a second any stack held before that,
 #   missiles= the missile hits of a suppressing role that the inbox took, shields= how many of them a shield stopped.
 #   Skip reasons: none, none-paid victims=.
+# slow (slice 3): victims= the slows started on a mount, refreshes= the stat updates asked of the engine, one when the slow begins, rises or ends, strongest= the most
+#   percent of its speed any mount lost. Skip reasons: none, none-built victims= (the mount died in the frame of the hit, or the battle ended).
 # career (slice 5): heroes= and troops= the men a career led at their spawn (the player's hero, and the soldiers of his party, reinforcements
 #   included), hits= the hits of those men that the effect inbox took and to which the career's own share added an effect. Skip reasons: effects-off, no-career (nobody is
 #   led: a Custom Battle, or a party whose leader has no career), no-hits heroes= troops=. In a campaign the hits of a career's men also reach the
 #   bleed, sunder and morale lines above, so those five checks read one battle at a time (scope) and pass only beside
 #   a career line that says no-career: a Custom Battle, where a pass speaks for the roles alone.
 issue = 1690
-title = "Role effects: bleed, dented armour, stun and the drain on morale"
+title = "Role effects: bleed, dented armour, stun, the drain on morale and the slow"
 fixed_in = "32c8e754e"   # trunk before the feature: the manifest ships with the emitter, and an older build writes no such line
 logs = ["taom"]
 
@@ -86,6 +88,13 @@ pass = ['\[Check\] id=taom\.troop-roles\.morale result=pass victims=[1-9][0-9]* 
 absence = "not-reached"
 
 [[check]]
+id = "taom.troop-roles.slow"
+needs = "a battle in which spearmen, pikemen or skirmishers wound AI riders or their mounts (any animal but a chariot, an elephant and a mumak), and the battle goes on for some seconds"
+reached = ['\[Check\] id=taom\.troop-roles\.slow result=pass']
+pass = ['\[Check\] id=taom\.troop-roles\.slow result=pass victims=[1-9][0-9]* refreshes=[1-9][0-9]* strongest=[0-9.]+$']
+absence = "not-reached"
+
+[[check]]
 id = "taom.troop-roles.career"
 needs = "a campaign battle with Enable Troop Roles and Enable Role Effects on, fought by a hero who has a career, at the head of a party of soldiers, against a lord; a pass says how many men were led and how many of their hits the career's own share added an effect to"
 reached = ['\[Check\] id=taom\.troop-roles\.career result=pass']
@@ -98,6 +107,9 @@ claim = "#1690: on the troop page of a Berserker the hover of the Role line show
 
 [[human]]
 claim = "#1690 slice 2: the Role hover of anduinvale_woodman_archer shows the 'Suppressing fire' line (1.5 morale a second for 6 s, up to 4.5) and that of a troop of the race uruk_hai the 'Demoralises' line (1 for 6 s, up to 4); with Enable Role Effects off neither shows. In a custom battle of archers against infantry, judge whether men who stand under fire waver sooner and whether too many rout, with Enable Culture Doctrine off (its default), because with it on dwarves, elves and Isengard never rout. A Custom Battle routs men sooner than a campaign does, so settle the numbers in a campaign battle: they are start values."
+
+[[human]]
+claim = "#1690 slice 3: the Role hover of mordor_orc_impaler shows 'Slows mounts' with 39%, 5 s and 50% (Mordor names the spear rare, and no cap goes over 50), and that of gondor_har_skirmisher 30%, 4 s and 30%; with Enable Role Effects off the line is gone. In a custom battle of AI riders against spearmen, let the riders charge through the line and follow them out on the far side: the ones that were hit ride visibly slower for some seconds than the others, and then as fast as before. A closed formation of riders hides it, because the engine holds all of them to one pace. Your own mount never slows."
 
 [[human]]
 claim = "#1690 slice 4: the Role hover of mordor_uruk_shieldguard shows 'Shield wall: 25% less damage from missiles while his formation is in the shield wall', and with Enable Troop Roles off the line is gone. In a custom battle of 50 or more of them against Mirkwood bowmen (Enable Culture Doctrine off), two minutes under fire in the order Shield Wall give dynamic= above 0 on the line taom.troop-roles.damage, and the same in Line gives dynamic=0."
