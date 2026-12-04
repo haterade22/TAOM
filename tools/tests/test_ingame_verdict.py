@@ -471,6 +471,60 @@ class RepoManifestGateTests(unittest.TestCase):
             self.assertEqual(rc, 0, f"#{m.issue} fixed_in {m.fixed_in} is not a commit in this clone")
 
 
+MANIFESTS_WITHOUT_A_TEST = frozenset({
+    882, 894, 1075, 1087, 1099, 1103, 1104, 1105, 1108, 1110, 1111, 1113, 1121, 1127, 1346, 1409, 1482, 1521, 1528,
+    1529, 1537, 1569, 1644, 1645, 1649, 1665, 1666, 1670, 1675, 1680, 1685, 1687, 1688, 1690, 1693, 1695, 1697, 1707,
+    1709, 1713, 1718, 1719, 1720, 1727, 1728,
+})
+
+
+def manifest_test_gaps(manifests, test_texts, frozen):
+    """(missing, stale) for ManifestTestGateTests (#1742). Missing: manifest numbers that no text names as a quoted file
+    name and that the frozen set does not hold. Stale: frozen numbers that a text names now, or that have no manifest.
+    The frozen set holds numbers, not quoted names, so it does not name its own manifests."""
+    named = set()
+    for text in test_texts:
+        named.update(int(n) for n in re.findall(r'"(\d+)\.toml"', text))
+    missing = sorted(set(manifests) - named - set(frozen))
+    stale = sorted((set(frozen) & named) | (set(frozen) - set(manifests)))
+    return missing, stale
+
+
+class ManifestTestGateTests(unittest.TestCase):
+    """Every manifest in tools/ingame_checks is named, as a quoted file name, by a test under TAOM.Tests or tools/tests
+    (#1742). The name is a proxy for the test the lesson asks for: one that renders the real line and judges it on the
+    real manifest (testing-qa.md, "A verdict manifest needs a test that renders the real line and judges it"). The
+    manifests that had no such test on 2026-12-04 are frozen in MANIFESTS_WITHOUT_A_TEST, and that set only shrinks."""
+
+    def test_a_manifest_that_no_test_names_is_missing(self):
+        self.assertEqual(manifest_test_gaps([5, 6], ['load("5.toml")'], frozenset()), ([6], []))
+
+    def test_a_frozen_manifest_that_no_test_names_passes(self):
+        self.assertEqual(manifest_test_gaps([5, 6], ['load("5.toml")'], frozenset({6})), ([], []))
+
+    def test_a_frozen_manifest_that_a_test_now_names_is_stale(self):
+        self.assertEqual(manifest_test_gaps([5, 6], ['"5.toml"', '"6.toml"'], frozenset({6})), ([], [6]))
+
+    def test_a_frozen_number_with_no_manifest_is_stale(self):
+        self.assertEqual(manifest_test_gaps([5], ['"5.toml"'], frozenset({7})), ([], [7]))
+
+    def test_an_unquoted_or_longer_name_does_not_name_the_manifest(self):
+        self.assertEqual(manifest_test_gaps([5], ['5.toml', '"15.toml"', '"5.toml.bak"', '"a5.toml"'], frozenset()), ([5], []))
+
+    def test_every_manifest_in_the_repo_is_named_by_a_test_or_frozen(self):
+        manifests = [int(p.stem) for p in (TOOLS / "ingame_checks").glob("*.toml")]
+        self.assertTrue(manifests, "tools/ingame_checks holds no manifest")
+        texts = [p.read_text(encoding="utf-8", errors="replace")
+                 for root, pattern in ((REPO / "TAOM.Tests", "*.cs"), (TOOLS / "tests", "*.py")) for p in root.rglob(pattern)]
+        missing, stale = manifest_test_gaps(manifests, texts, MANIFESTS_WITHOUT_A_TEST)
+        self.assertEqual(missing, [], "no test names these manifests: add a test that names \"<issue>.toml\" and judges the "
+                         "line the code writes, such as Claims1715Tests in this file (a Python test that renders the real "
+                         "line and judges it on the manifest) or a C# test through the real OutcomeLog. Do not add the "
+                         "number to MANIFESTS_WITHOUT_A_TEST.")
+        self.assertEqual(stale, [], "take these numbers out of MANIFESTS_WITHOUT_A_TEST: a test names the manifest now, "
+                         "or the manifest is gone")
+
+
 class HollowParent1076Tests(unittest.TestCase):
     """The real #1076 manifest: the repair line is written before the birth runs, so only the birth line proves it."""
 
