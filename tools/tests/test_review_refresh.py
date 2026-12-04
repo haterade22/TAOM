@@ -139,8 +139,11 @@ class FakeMachine(rr.Machine):
         if args[0] == "check-text":
             if self.check_fails:
                 return 1, "bad text"
-            if self.real_checks:
-                return super().command([sys.executable, str(ROOT / "tools/check_public_text.py"), args[1]], cwd, timeout)
+            script = ROOT / "tools/check_public_text.py"
+            if self.real_checks and script.exists():
+                return super().command([sys.executable, str(script), args[1]], cwd, timeout)
+            if self.real_checks and "C:/Users" in Path(args[1]).read_text(encoding="utf-8"):  # a repository without that script
+                return 1, "local-path"
         if args[0] == "outside-review":
             if self.outside_fails:
                 return 1, "no answer"
@@ -992,6 +995,32 @@ class ExportTests(unittest.TestCase):
             if path.is_file() and path.name != Path(__file__).name:  # this file holds the pattern
                 self.assertNotRegex(path.read_text(encoding="utf-8"), r"(?i)c:[/\\\\]users|@gmail|bannerlord|\btaleworlds", path.name)
 
+    def test_the_package_passes_its_own_tests_once_another_repository_has_filled_it(self):
+        repo = Path(self.tmp.name) / "other"
+        shutil.copytree(self.out, repo)
+        review = repo / ".claude/skills/deep-review"
+        shutil.copytree(repo / "starter/checklists", review / "lenses")
+        shutil.copyfile(repo / "starter/skill.md", review / "SKILL.md")
+        (repo / ".claude/agents").mkdir()
+        shutil.copyfile(repo / "starter/agent.md", repo / ".claude/agents/deep-reviewer.md")
+
+        def git(*args):
+            return subprocess.run(["git", "-C", str(repo), "-c", "user.name=t", "-c", "user.email=t@example.invalid", *args],
+                                  check=True, capture_output=True, text=True).stdout.strip()
+        git("init", "-q")
+        git("add", "-A")
+        git("commit", "-q", "-m", "filled")
+        case = repo / "tools/review_refresh_kit/cases/example.toml"
+        text = re.sub(r'(?m)^commit = "0+"', f'commit = "{git("rev-parse", "HEAD")}"', case.read_text(encoding="utf-8"))
+        case.write_text(re.sub(r"(?m)^files = .*$", 'files = ["HANDOVER.md"]', text), encoding="utf-8")
+        mine = "tools.tests.test_review_refresh."
+        done = subprocess.run([sys.executable, "-B", "-m", "unittest", mine + "ShippedKitTests",
+                               mine + "FailurePathTests.test_h2_a_stop_does_not_stay_in_the_pull_request",
+                               mine + "FailurePathTests.test_h2_the_record_is_read_by_the_commit_checks"],
+                              cwd=repo, capture_output=True, text=True, encoding="utf-8", errors="replace")
+        self.assertEqual(done.returncode, 0, done.stderr[-4000:])
+        self.assertNotIn("skipped", done.stderr)
+
     def test_an_existing_zip_is_refused(self):
         target = Path(self.tmp.name) / "again"
         Path(str(target) + ".zip").write_bytes(b"x")
@@ -1053,15 +1082,15 @@ class ShippedKitTests(unittest.TestCase):
         self.assertNotIn("git grep", commands)
         resolved = rr.read_rights(self.cfg)["commands"]
         self.assertFalse(any("{root}" in c for c in resolved))
-        self.assertTrue(any(ROOT.as_posix() in c for c in resolved))
+        self.assertEqual([ROOT.as_posix() in c for c in resolved], ["{root}" in c for c in commands])
         for rule in ("git log *--out*", "git show *--out*"):
             self.assertIn(rule, rr.read_rights(self.cfg)["deny"])
 
     def test_h4_the_issue_evidence_keeps_only_trusted_authors(self):
-        run = next(e["run"] for e in self.cfg["evidence.command"] if e["name"] == "crash-and-performance-issues")
-        text = " ".join(run)
-        for word in ("author_association", "OWNER", "MEMBER", "COLLABORATOR"):
-            self.assertIn(word, text)
+        for entry in self.cfg.get("evidence.command", []):
+            text = " ".join(entry["run"])
+            for word in ("author_association", "OWNER", "MEMBER", "COLLABORATOR") if "issue" in text else ():
+                self.assertIn(word, text, entry["name"])
 
     def test_f12_every_git_command_a_prompt_names_is_allowed(self):
         allowed = self.cfg["claude.read_commands"]
@@ -1070,9 +1099,8 @@ class ShippedKitTests(unittest.TestCase):
                 self.assertIn(command, allowed, name)
 
     def test_m8_the_usual_ways_to_silence_a_test_are_found(self):
-        for line in ("+    @unittest.skip('x')", "+    @unittest.skipIf(True, 'x')", "+        self.skipTest('x')",
-                     '+        Assert.Inconclusive("x");', "+    [TestMethod, Ignore]", '+    [TestMethod][Ignore("x")]',
-                     "-    [DataRow(1, 2)]", "-    [TestMethod]", "-    def test_old(self):"):
+        self.assertGreater(len(self.cfg["review.silenced_examples"]), 2)
+        for line in self.cfg["review.silenced_examples"]:
             with self.subTest(line=line):
                 self.assertTrue(re.search(self.cfg["review.silenced"], line))
         self.assertFalse(re.search(self.cfg["review.silenced"], "+    def test_new(self):"))

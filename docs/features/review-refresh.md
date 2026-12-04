@@ -118,6 +118,7 @@ A run that is not due takes a few seconds (one `git fetch`, one `ls-tree`, one `
 ## Changelog
 
 - 2026-12-03: first version, after the first refresh by hand.
+- 2026-12-03: the handover package passes its own tests in another repository. Five tests asked for things that only TAOM has. A test now fills an exported package with its starter files and runs them.
 - 2026-12-03: three faults that Codex found when KAOE took the tool over. The tools gate looked for unittest's summary on stdout, and unittest prints it on stderr, so every run would have been postponed. The replays ran before the critic's corrections; they run last now. A changed lens without a case is named beside lenses that have one.
 - 2026-12-03: failure paths repaired after a review: repeatable publish, stops kept out of the pull request, complete-answer line, rights of the model, trunk gates first.
 
