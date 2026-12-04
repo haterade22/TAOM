@@ -2,8 +2,9 @@
 
 The maintainer asked for a debate of the handover package (`tools/review_refresh_kit/handover/`, exported to
 `review-refresh-handover-2026-12-03`): every outside model attacks its concepts and must offer better ones, and the end state is the
-most fully worked-out deep review process we can get. Method: `/debate`. Facts, plans, scripts and the four answers are in the
-gitignored `.tmp/debate/deep-review/` of the debate worktree; the packet is `docs/reviews/raw/debate-deep-review.prompt.md`.
+most fully worked-out deep review process we can get. Method: `/debate`. Facts, plans, scripts, the four answers and the blind
+reviews are in the gitignored `docs/reviews/raw/debate-deep-review-2026-12-04/` of the desktop checkout; the packet is
+`docs/reviews/raw/debate-deep-review.prompt.md`.
 
 ## The question
 
