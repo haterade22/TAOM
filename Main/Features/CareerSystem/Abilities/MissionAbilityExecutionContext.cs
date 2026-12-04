@@ -143,6 +143,38 @@ public sealed class MissionAbilityExecutionContext : IAbilityExecutionContext
         }, duration);
     }
 
+    public void HealCaster(float fractionOfMax)
+    {
+        if (_agent == null || !_agent.IsActive() || !AgentSlotIdentity.IsCurrentOccupant(_agent))
+        {
+            SkipHeal(AbilitySelfHeal.NoLiveCaster);
+            return;
+        }
+        if (!CoopMissionOwnership.IsOwnedHere(_agent))
+        {
+            SkipHeal(AbilitySelfHeal.NotOwnedHere);
+            return;
+        }
+
+        float before = _agent.Health, limit = _agent.HealthLimit;
+        var skip = AbilitySelfHeal.SkipReason(before, limit, fractionOfMax);
+        if (skip != null)
+        {
+            SkipHeal(skip);
+            return;
+        }
+
+        MissionThreadGuard.NoteCall("MissionAbilityExecutionContext.HealCaster", _logger.LogError);
+        _agent.Health = AbilitySelfHeal.HealedHealth(before, limit, fractionOfMax);
+        float after = _agent.Health;
+        if (after > before)
+            Outcomes.Pass(AbilitySelfHeal.CheckId, "", AbilitySelfHeal.PassDetail(before, after, limit));
+        else
+            Outcomes.Fail(AbilitySelfHeal.CheckId, "", AbilitySelfHeal.PassDetail(before, after, limit));
+    }
+
+    private static void SkipHeal(string reason) => Outcomes.Skip(AbilitySelfHeal.CheckId, reason, AbilitySelfHeal.SkipDetail(reason));
+
     public void PlaySound(string soundId)
     {
         if (string.IsNullOrEmpty(soundId)) return;

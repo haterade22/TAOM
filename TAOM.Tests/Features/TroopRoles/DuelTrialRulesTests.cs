@@ -94,11 +94,48 @@ public class DuelTrialRulesTests
     }
 
     [DataTestMethod]
+    [DataRow("a,1,b,2", false)]
+    [DataRow("a,1,b,2,enemy", false)]
+    [DataRow("a,1,b,2,player,charge", false)]
+    [DataRow("a,1,b,2,player,wall", true)]
+    [DataRow("a,1,b,2,enemy, Wall ", true)]
+    [DataRow("a,1,b,2,,wall", true)]
+    public void Row_TheOrderKey_PutsAInShieldWall_OnlyForWall(string text, bool wall)
+    {
+        var armies = DuelTrialRules.Row(text).Armies!;
+
+        Assert.AreEqual(wall, armies.AWall);
+        Assert.AreEqual(wall ? "wall" : "charge", armies.AOrder);
+    }
+
+    [TestMethod]
+    public void Row_AnEmptySideBeforeTheWall_StillPutsAOnThePlayersSide()
+    {
+        Assert.IsTrue(DuelTrialRules.Row("a,1,b,2,,wall").Armies!.AOnPlayerSide);
+    }
+
+    [DataTestMethod]
+    [DataRow(false, true, true, false)]
+    [DataRow(false, true, false, false)]
+    [DataRow(true, true, true, true)]
+    [DataRow(true, true, false, false)]
+    [DataRow(true, false, true, false)]
+    [DataRow(true, false, false, true)]
+    public void WallsSide_IsASideOnly_AndOnlyWhenTheRowAsksForTheWall(bool wall, bool aOnPlayerSide, bool playerSide, bool walled)
+    {
+        var duel = new DuelArmies("a", 1, "b", 1, aOnPlayerSide, wall);
+
+        Assert.AreEqual(walled, DuelTrialRules.WallsSide(duel, playerSide));
+    }
+
+    [DataTestMethod]
     [DataRow("a,0,b,2,player", "count_a")]
     [DataRow("a,1,,2,player", "b")]
     [DataRow("a,1,b,2,left", "a_side")]
     [DataRow("a,1,b", "row")]
-    [DataRow("a,1,b,2,player,x", "row")]
+    [DataRow("a,1,b,2,player,x", "a_order")]
+    [DataRow("a,1,b,2,left,x", "a_side")]
+    [DataRow("a,1,b,2,player,wall,x", "row")]
     [DataRow("", "row")]
     public void Row_ABrokenLine_HasNoArmies_AndNamesWhatIsWrong(string text, string key)
     {
@@ -268,7 +305,7 @@ public class DuelTrialRulesTests
         var text = DuelTrialRules.Facts(Fight(), Tally(), new RolesReading(true, new TroopRoleSnapshot { Calls = 12, Scaled = 4, Seconds = 61.5d }));
 
         var side = @"_count=\d+ {0}_start=\d+ {0}_moved=\S+ {0}_left=\d+ {0}_fleeing=\d+ {0}_mounted=\d+ {0}_hp=\S+ {0}_hp_full=\S+ {0}_hp_start=\S+ {0}_kills=\d+ {0}_dead=\d+ {0}_wounded=\d+ {0}_routed=\d+ {0}_hits=\d+ {0}_blocked=\d+ {0}_dmg=\S+ {0}_taken=\S+ {0}_mount_hits=\d+ {0}_mount_dmg=\S+ {0}_mhits=\d+ {0}_shots=\d+ {0}_walk_shots=\d+ {0}_ff=\S+";
-        var pattern = "^a=rohan_edoras_veteran_swordsman b=gundabad_grunt a_side=player a_culture=vlandia b_culture=gundabad winner=a ended=wipe real_s=61.3 mission_s=60.0 step_ms=16.7 drawn=false gap=90.0 "
+        var pattern = "^a=rohan_edoras_veteran_swordsman b=gundabad_grunt a_side=player a_order=charge a_culture=vlandia b_culture=gundabad winner=a ended=wipe real_s=61.3 mission_s=60.0 step_ms=16.7 drawn=false gap=90.0 "
             + "a" + string.Format(side, "a") + " b" + string.Format(side, "b")
             + @" hero_gave=1 hero_took=2 hero_kills=1 hero_moved=80.0 live=true calls=12 scaled=4 charge=\d+ bonus=\d+ weak=\d+ might=\d+ resist=\d+ dynamic=\d+ bane=\d+ kd_rolls=\d+ knockdowns=\d+ ward_rolls=\d+ warded=\d+ pierced=\d+ reach_knockbacks=\d+ set_blows=\d+ rears=\d+ seconds=61.5$";
         StringAssert.Matches(text, new Regex(pattern));
@@ -291,6 +328,14 @@ public class DuelTrialRulesTests
         var text = DuelTrialRules.Facts(Fight(Armies with { AOnPlayerSide = false }), Tally(), new RolesReading(true, new TroopRoleSnapshot()));
 
         StringAssert.StartsWith(text, "a=rohan_edoras_veteran_swordsman b=gundabad_grunt a_side=enemy ");
+    }
+
+    [TestMethod]
+    public void Facts_AWalledDuel_SaysTheOrderOfA()
+    {
+        var text = DuelTrialRules.Facts(Fight(Armies with { AWall = true }), Tally(), new RolesReading(true, new TroopRoleSnapshot()));
+
+        StringAssert.StartsWith(text, "a=rohan_edoras_veteran_swordsman b=gundabad_grunt a_side=player a_order=wall ");
     }
 
     [TestMethod]

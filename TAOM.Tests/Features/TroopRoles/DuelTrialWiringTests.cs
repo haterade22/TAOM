@@ -49,8 +49,21 @@ public class DuelTrialWiringTests
 
         var hold = Body(host, "public void DuelHoldBoth()");
         StringAssert.Contains(hold, "NoteWrite(\"CommandTrialHost.DuelHoldBoth\");");
-        StringAssert.Contains(hold, "OrderBoth(MovementOrder.MovementOrderStop);");
-        StringAssert.Contains(Body(host, "public void DuelChargeBoth()"), "OrderBoth(MovementOrder.MovementOrderCharge);");
+        StringAssert.Contains(hold, "OrderBoth(MovementOrder.MovementOrderStop, DuelArmies);");
+        StringAssert.Contains(Body(host, "public void DuelChargeBoth()"), "OrderBoth(MovementOrder.MovementOrderCharge, DuelArmies);");
+    }
+
+    [TestMethod]
+    public void TheHost_PutsTheSideTheRuleWalls_InShieldWall_WithAMoveToItsOwnPlace_InPlaceOfTheOrder()
+    {
+        var host = OneLine(RepoPaths.ReadSource(HostPath, stripComments: true));
+
+        StringAssert.Contains(host, "var walled = duel != null && DuelTrialRules.WallsSide(duel, team == player);");
+        var wall = At(host, "if (walled) { var place = formation.CreateNewOrderWorldPosition(TaleWorlds.Engine.WorldPosition.WorldPositionEnforcedCache.None); "
+            + "if (place.IsValid) formation.SetMovementOrder(MovementOrder.MovementOrderMove(place)); "
+            + "formation.SetArrangementOrder(ArrangementOrder.ArrangementOrderShieldWall); }");
+        Assert.IsTrue(At(host, "formation.SetControlledByAI(false);") < wall);
+        Assert.IsTrue(wall < At(host, "else formation.SetMovementOrder(order);"));
     }
 
     [TestMethod]

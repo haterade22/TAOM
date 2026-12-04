@@ -5398,7 +5398,7 @@
   <!-- ======================================================================= -->
 
   <Choice id="warden_root" group_id="" type="Passive"
-          description="{=taom_warden_root_desc}Nimrodel Blessing grants +5% resistance and the waters heal you."
+          description="{=taom_warden_root_desc}+5% resistance. When you invoke Nimrodel's Blessing, its waters heal you for 15% of your maximum health."
           icon_sprite="career_choice_warden_root">
     <PassiveEffect type="Resistance" magnitude="0.05" operation="Add" is_percentage="true" />
   </Choice>
@@ -5458,7 +5458,7 @@
   </ChoiceGroup>
 
   <ChoiceGroup id="warden_t2_b" display_name="{=taom_career_grp_warden_t2_b}Shieldwall of Caras Galadhon" career_id="warden" tier="2">
-    <Choice id="warden_t2_b_key" type="Keystone" description="{=taom_wdn_t2_b_key}Nimrodel Blessing grants additional defensive buffs while active." icon_sprite="career_choice_wdn_t2_b_key">
+    <Choice id="warden_t2_b_key" type="Keystone" description="{=taom_wdn_t2_b_key}Nimrodel's Blessing lasts 2 seconds longer." icon_sprite="career_choice_wdn_t2_b_key">
       <Mutations><Mutation target_id="warden_ability" property="Duration" calculator="flat" value="2" operation="Add" /></Mutations>
     </Choice>
     <Choice id="warden_t2_b_p1" type="Passive" description="{=taom_wdn_t2_b_p1}+12% resistance." icon_sprite="career_choice_wdn_t2_b_p1">

@@ -175,6 +175,9 @@ public class CoopMissionSeamPinTests
     {
         var src = Source("Main/Features/CareerSystem/Abilities/MissionAbilityExecutionContext.cs");
         CheckPrecedes(Member(src, "private void ApplyAoeBuff("), Owned + "ally)", "CareerAbilityBuffTracker.AddAllyContribution", "aoe buff");
+        var heal = Member(src, "public void HealCaster(");
+        CheckPrecedes(heal, Owned + "_agent)", "_agent.Health = ", "self heal (#1747)");
+        CheckPrecedes(heal, "AgentSlotIdentity.IsCurrentOccupant(_agent)", "_agent.Health = ", "self heal (#1747)");
     }
 
     [TestMethod]

@@ -344,6 +344,88 @@ public class CareerConfigProviderTests
         _logger.Received().LogWarning(Arg.Is<string>(s => s.Contains("cdigit")));
     }
 
+    // #1747: self_heal is a share of maximum health, 0 to 1. Anything else heals nothing and warns.
+    [TestMethod]
+    public void GetAbilityTemplate_SelfHealInRange_ReturnsValue()
+    {
+        WriteTemplateWithSelfHeal(@"self_heal=""0.15""");
+
+        Assert.AreEqual(0.15f, _provider.GetAbilityTemplate("warden_ability").SelfHeal, 0.001f);
+        _logger.DidNotReceive().LogWarning(Arg.Is<string>(s => s.Contains("self_heal")));
+    }
+
+    [TestMethod]
+    public void GetAbilityTemplate_SelfHealAbsent_IsZeroWithoutWarning()
+    {
+        WriteTemplateWithSelfHeal("");
+
+        Assert.AreEqual(0f, _provider.GetAbilityTemplate("warden_ability").SelfHeal, 0.001f);
+        _logger.DidNotReceive().LogWarning(Arg.Is<string>(s => s.Contains("self_heal")));
+    }
+
+    [TestMethod]
+    public void GetAbilityTemplate_SelfHealAtOne_Accepted()
+    {
+        WriteTemplateWithSelfHeal(@"self_heal=""1""");
+
+        Assert.AreEqual(1f, _provider.GetAbilityTemplate("warden_ability").SelfHeal, 0.001f);
+        _logger.DidNotReceive().LogWarning(Arg.Is<string>(s => s.Contains("self_heal")));
+    }
+
+    [TestMethod]
+    public void GetAbilityTemplate_SelfHealZero_AcceptedWithoutWarning()
+    {
+        WriteTemplateWithSelfHeal(@"self_heal=""0""");
+
+        Assert.AreEqual(0f, _provider.GetAbilityTemplate("warden_ability").SelfHeal, 0.001f);
+        _logger.DidNotReceive().LogWarning(Arg.Is<string>(s => s.Contains("self_heal")));
+    }
+
+    [TestMethod]
+    public void GetAbilityTemplate_SelfHealAboveOne_FallsBackToZeroAndWarns()
+    {
+        WriteTemplateWithSelfHeal(@"self_heal=""1.5""");
+
+        Assert.AreEqual(0f, _provider.GetAbilityTemplate("warden_ability").SelfHeal, 0.001f);
+        _logger.Received(1).LogWarning(Arg.Is<string>(s => s.Contains("self_heal") && s.Contains("warden_ability")));
+    }
+
+    [TestMethod]
+    public void GetAbilityTemplate_SelfHealNegative_FallsBackToZeroAndWarns()
+    {
+        WriteTemplateWithSelfHeal(@"self_heal=""-0.1""");
+
+        Assert.AreEqual(0f, _provider.GetAbilityTemplate("warden_ability").SelfHeal, 0.001f);
+        _logger.Received(1).LogWarning(Arg.Is<string>(s => s.Contains("self_heal") && s.Contains("warden_ability")));
+    }
+
+    [TestMethod]
+    public void GetAbilityTemplate_SelfHealNaN_FallsBackToZeroAndWarns()
+    {
+        WriteTemplateWithSelfHeal(@"self_heal=""NaN""");
+
+        Assert.AreEqual(0f, _provider.GetAbilityTemplate("warden_ability").SelfHeal, 0.001f);
+        _logger.Received(1).LogWarning(Arg.Is<string>(s => s.Contains("self_heal") && s.Contains("warden_ability")));
+    }
+
+    [TestMethod]
+    public void GetAbilityTemplate_SelfHealInfinity_FallsBackToZeroAndWarns()
+    {
+        WriteTemplateWithSelfHeal(@"self_heal=""Infinity""");
+
+        Assert.AreEqual(0f, _provider.GetAbilityTemplate("warden_ability").SelfHeal, 0.001f);
+        _logger.Received(1).LogWarning(Arg.Is<string>(s => s.Contains("self_heal") && s.Contains("warden_ability")));
+    }
+
+    [TestMethod]
+    public void GetAbilityTemplate_SelfHealUnparseable_FallsBackToZeroAndWarns()
+    {
+        WriteTemplateWithSelfHeal(@"self_heal=""lots""");
+
+        Assert.AreEqual(0f, _provider.GetAbilityTemplate("warden_ability").SelfHeal, 0.001f);
+        _logger.Received(1).LogWarning(Arg.Is<string>(s => s.Contains("self_heal") && s.Contains("warden_ability")));
+    }
+
     [TestMethod]
     public void GetAbilityTuning_GlobalCooldownInXml_ReturnsConfiguredValue()
     {
@@ -1169,6 +1251,14 @@ public class CareerConfigProviderTests
     private void WriteAbilityTuningXml(string content)
     {
         File.WriteAllText(Path.Combine(_tempDir, "career_system", "taom_ability_tuning.xml"), content);
+    }
+
+    private void WriteTemplateWithSelfHeal(string selfHealAttr)
+    {
+        WriteCareersXml(@"<?xml version='1.0'?><Careers max_perk_points=""30""></Careers>");
+        File.WriteAllText(Path.Combine(_tempDir, "career_system", "taom_ability_templates.xml"),
+            @"<?xml version='1.0'?><AbilityTemplates><AbilityTemplate id=""warden_ability"" duration=""8"" radius=""50"" "
+            + selfHealAttr + " /></AbilityTemplates>");
     }
 
     // ── #769 E7: retrain price attributes on the <Careers> root ──

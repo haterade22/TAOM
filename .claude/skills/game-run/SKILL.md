@@ -103,6 +103,14 @@ A `/manage` tick never asks: when the dry run does not say `ok`, it skips the ru
 
 Main session only; a subagent never deploys.
 
+Before the build, two checks. A run that must settle an owed manifest needs a committed tree: `ingame_verdict.py` reports every
+check of a `.dirty` build NOT REACHED unless the manifest sets `allow_dirty`, and setting it loosens a gate, which needs Mike's word
+(`evidence-over-claims.md`). The `.dirty` mark counts uncommitted and untracked files under `Main`, `Client`, `CoopCompat`,
+`Dependencies` and `Stubs` (`Directory.Build.props`). So commit the change first, on the user's word and after its review gate. A
+`dotnet test` from any checkout can hold DLLs in the game's `Modules/TAOM.Dependencies`, and the deploy then fails: check for a test
+host (Git Bash: `tasklist //FI "IMAGENAME eq testhost.net472.exe" //NH | grep -qi testhost`; PowerShell takes `/FI`), and wait for
+or ask the session that owns one.
+
 ```bash
 pwsh ./build.ps1
 ```

@@ -9,7 +9,7 @@ using TAOM.Features.TroopRoles;
 namespace TAOM.Client.Features.SeatOfSeeing.Trial;
 
 /// <summary>
-/// The duel step's window onto the engine (#1670): the battle the run is on, the mission's pace, its tally logic, the men of each side, the hold and the charge of both sides, and the hero moved out of the fight.
+/// The duel step's window onto the engine (#1670): the battle the run is on, the mission's pace, its tally logic, the men of each side, the hold and the charge of both sides (a walled side's Shield Wall in their place), and the hero moved out of the fight.
 /// Every write passes <c>NoteWrite</c>; the counts leave the hero out.
 /// </summary>
 internal sealed partial class CommandTrialHost
@@ -84,17 +84,22 @@ internal sealed partial class CommandTrialHost
     public void DuelHoldBoth()
     {
         NoteWrite("CommandTrialHost.DuelHoldBoth");
-        OrderBoth(MovementOrder.MovementOrderStop);
+        OrderBoth(MovementOrder.MovementOrderStop, DuelArmies);
     }
 
     public void DuelChargeBoth()
     {
         NoteWrite("CommandTrialHost.DuelChargeBoth");
-        OrderBoth(MovementOrder.MovementOrderCharge);
+        OrderBoth(MovementOrder.MovementOrderCharge, DuelArmies);
     }
 
-    /// <summary>Takes every formation with men, of the player's team and of each team against it, off AI control and gives it the order.</summary>
-    private void OrderBoth(MovementOrder order)
+    /// <summary>
+    /// Takes every formation with men, of the player's team and of each team against it, off AI control and gives it the order. A side the duel walls (<see cref="DuelTrialRules.WallsSide"/>) gets
+    /// a move to its own order place and Shield Wall in place of the order (#1738, #1740), as the engine's own Shield Wall order does (OrderController.TryCancelStopOrder, v1.5.7): under a stop
+    /// each man stands where he is (Formation.GetOrderPositionOfUnit, StandGround) and the wall never closes. Given again at each read, the move goes to the same place and the same arrangement
+    /// does nothing (Formation.SetArrangementOrder calls only ArrangementOrder.SoftUpdate, which acts on Scatter alone).
+    /// </summary>
+    private void OrderBoth(MovementOrder order, DuelArmies? duel)
     {
         var player = _mission.PlayerTeam;
         if (player == null)
@@ -104,12 +109,21 @@ internal sealed partial class CommandTrialHost
         {
             if (team != player && !team.IsEnemyOf(player))
                 continue;
+            var walled = duel != null && DuelTrialRules.WallsSide(duel, team == player);
             foreach (var formation in team.FormationsIncludingEmpty)
             {
                 if (formation.CountOfUnits <= 0)
                     continue;
                 formation.SetControlledByAI(false);
-                formation.SetMovementOrder(order);
+                if (walled)
+                {
+                    var place = formation.CreateNewOrderWorldPosition(TaleWorlds.Engine.WorldPosition.WorldPositionEnforcedCache.None);
+                    if (place.IsValid)
+                        formation.SetMovementOrder(MovementOrder.MovementOrderMove(place));
+                    formation.SetArrangementOrder(ArrangementOrder.ArrangementOrderShieldWall);
+                }
+                else
+                    formation.SetMovementOrder(order);
             }
         }
     }

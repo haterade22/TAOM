@@ -354,6 +354,19 @@ variants for skinning and normal maps (`default_skinning` and the like) are othe
 **What only a game run shows.** That each copy draws the level that its bias names (compare `level_faces` with the picture),
 that the metamesh box is filled in (else `scale` reads `unmeasured`), and that the layout reads well in the picture.
 
+**The first run** (2026-12-04, run `20261204-151017`, clean trunk `ef6559790`) showed five metameshes: four Gundabad map
+models and the mumak tower, each from a copy of its package under a new name and GUID in a probe folder of the live
+`TAOM_Map`, taken away after the run. The line reads `result=PASS`, `levels` warg pit 0/2, castle 0/4, town 0/6, map
+fortress 0/5 and mumak 0/2/3/4/5, `default_materials` 0 at every level, and `not_shown=none`. `level_faces` equals the
+triangle counts of the staged packages where they were judged: warg pit 5,874 and 1,729, castle 23,247 and 1,217, mumak
+221,119, 110,559, 44,221, 17,687 and 6,959. The town (91,044 and 5,107) and the fortress (11,449 and 801) were reported,
+not judged. The picture shows 13 copies in five rows: each far version beside its near version with the same outline
+and textures, no hole, and the mumak tower complete at all five levels. The Gundabad copies hold the Kit's near version
+and far versions that a study script appended (`append.py`, not in the repo), so Kit data and written data draw from
+one package. At the picture's distance the
+levels of one model look alike, so the picture does not show which level each copy draws: that rests on the bias read
+above.
+
 ## Performance
 
 No runtime cost: the tool runs offline. A staged mesh with shape keys can carry more vertex records than the Kit's
@@ -400,13 +413,17 @@ was built from. After a Kit save of the same package, run `relevel` again.
 
 **The first case** is the war tower of the mumak, `sk_mumakil_platform_a1` in LOTRLOME_Armory: 442,238 triangles at level 0
 and 221,119 at level 1. With `1:0,2,3,4,5` the package goes from 48,662,800 to 27,848,490 bytes and the cache file from
-45,027,316 to 26,356,018 (2026-12-03, a dry proof). The pair is not installed, and no game run has drawn a package
-that this tool wrote.
+45,027,316 to 26,356,018 (2026-12-03, a dry proof). The pair is live since 2026-12-04. A new `relevel` of the old pair
+gives the live files byte for byte (xxh64 `0f15bd80bcf892bc` and `eaa479ceaed1b460`). The old pair is in
+`E:/TAOM_backups/kitfree-lods/mumak`; to undo, close the game and the Kit and copy it back, the cache file first and the
+package second. `tpac_rdc.py check --module` on the live Armory found 0 problems before and after the copy. A copy of
+this package under a new name drew all five levels in the first probe run above. Whether the platform looks the same
+inside 15 m is the maintainer's look.
 
 A Kit import of the old FBX, or a reinstall of the module, brings the heavy level back, and nothing in the log says so.
 `check` finds it. `tools/data/mesh_levels.json` has one row for each model: module, package, metamesh, levels, and the
-most triangles allowed at level 0. Its first row is the mumak platform above, so `check` fails until the pair is
-installed. `check` is not yet in `tools/data_gates.py`: its row goes in when the mumak pair is live. The game reads
+most triangles allowed at level 0. Its first row is the mumak platform above. `check` is the `mesh-levels` gate of
+`tools/data_gates.py`, which any changed package selects; exit 2 (a module that is not installed) is NOT RUN. The game reads
 `Assets/` while that folder exists, and players get the change only with the next packs that the Modding Kit makes.
 Whether the Kit keeps a package written by a tool is UNVERIFIED.
 
@@ -417,6 +434,7 @@ Whether the Kit keeps a package written by a tool is UNVERIFIED.
 - 2026-12-02: `--name-suffix`, the mesh probe step and its first result in the game (#1676).
 - 2026-12-03: `--mesh-probe-levels`, `--mesh-probe-min-levels` and `--mesh-probe-allow-default`: one copy for each authored level at its own bias with the entity's enforced maximum level at 0, the level words, the `levels` and `material` reasons (#1676). Not yet run in the game.
 - 2026-12-03: `tpac_mesh_levels.py`; vertex colours in the Kit's byte order, and judged by `compare` (#1676).
+- 2026-12-04: the first probe run of every level passed; the mumak pair is live; `check` is the `mesh-levels` gate (#1676).
 
 ## GitHub Issue
 
