@@ -3377,5 +3377,64 @@ class Reckless1719Tests(unittest.TestCase):
         self.assertEqual(self.verdict("result=fail reason=stood-down " + self.detail.format(2, 0, 0, 0, 0, 0, 0)), iv.FAIL)
 
 
+class Claims1715Tests(unittest.TestCase):
+    """The real #1715 manifest against the lines ClaimSchedule.RecordDay writes: the first claim day of a session is a
+    skip that the check never counts, later days pass or fail at 20 ms, and a claim line of any result before day 7
+    fails, the first-day skip included (#1715, 2026-12-04)."""
+
+    CHECK_ID = "taom.realms.ai-claims"
+
+    def setUp(self):
+        self.check = iv.load_manifest(TOOLS / "ingame_checks" / "1715.toml", 1715).checks[0]
+        source = (REPO / "Main" / "Features" / "Realms" / "ClaimSchedule.cs").read_text(encoding="utf-8")
+        found = re.search(r'"(day=\{0\} clans=\{1\} ms=\{2\} events=\{3\})"', source)
+        self.assertIsNotNone(found, "ClaimSchedule.RecordDay writes no day=... detail")
+        self.detail = found.group(1)
+        self.assertIn('"reason=first-day " + detail', source)
+
+    def line(self, result, day, ms):
+        reason = "reason=first-day " if result == "skip" else ""
+        return f"[2026-12-04 10:00:00] [INFO] [Check] id={self.CHECK_ID} result={result} {reason}" + self.detail.format(day, 31, ms, 2)
+
+    def verdict(self, rows):
+        return iv.judge_segment(self.check, [(None, i + 1, self.line(*row)) for i, row in enumerate(rows)], []).verdict
+
+    def test_a_first_day_skip_and_seven_passing_days_pass(self):
+        self.assertEqual(self.verdict([("skip", 7, 26)] + [("pass", d, 9) for d in range(8, 15)]), iv.PASS)
+
+    def test_a_first_day_skip_alone_is_not_reached(self):
+        self.assertEqual(self.verdict([("skip", 7, 26)]), iv.NOT_REACHED)
+
+    def test_six_passing_days_after_the_skip_are_not_reached(self):
+        self.assertEqual(self.verdict([("skip", 7, 26)] + [("pass", d, 9) for d in range(8, 14)]), iv.NOT_REACHED)
+
+    def test_a_slow_later_day_fails(self):
+        self.assertEqual(self.verdict([("skip", 7, 26)] + [("pass", d, 9) for d in range(8, 14)] + [("fail", 14, 21)]), iv.FAIL)
+
+    def test_a_first_day_judged_by_an_older_build_fails(self):
+        self.assertEqual(self.verdict([("fail", 7, 26)] + [("pass", d, 9) for d in range(8, 15)]), iv.FAIL)
+
+    def test_a_claim_line_before_day_7_fails_even_as_the_first_day_skip(self):
+        self.assertEqual(self.verdict([("skip", 6, 26)] + [("pass", d, 9) for d in range(7, 14)]), iv.FAIL)
+
+    def test_the_lines_the_csharp_test_renders_through_the_real_outcome_log(self):
+        skip = "[Check] id=taom.realms.ai-claims result=skip reason=first-day day=7 clans=31 ms=26 events=2"
+        passed = "[Check] id=taom.realms.ai-claims result=pass day=8 clans=31 ms=9 events=2"
+        failed = "[Check] id=taom.realms.ai-claims result=fail day=14 clans=31 ms=21 events=2"
+        csharp = (REPO / "TAOM.Tests" / "Features" / "Realms" / "WeeklySweepTests.cs").read_text(encoding="utf-8")
+        self.assertEqual(re.findall(r'"(\[Check\] id=taom\.realms\.ai-claims [^"]+)"', csharp), [skip, passed, failed],
+                         "the C# test that renders these lines through the real OutcomeLog holds other literals")
+        self.assertEqual(skip, self.line("skip", 7, 26).split("[INFO] ", 1)[1])
+        self.assertEqual(passed, self.line("pass", 8, 9).split("[INFO] ", 1)[1])
+        self.assertEqual(failed, self.line("fail", 14, 21).split("[INFO] ", 1)[1])
+
+        def judge(lines):
+            return iv.judge_segment(self.check, [(None, i + 1, "[2026-12-04 10:00:00] [INFO] " + text) for i, text in enumerate(lines)], []).verdict
+
+        days = [passed.replace("day=8 ", f"day={d} ") for d in range(8, 15)]
+        self.assertEqual(judge([skip] + days), iv.PASS)
+        self.assertEqual(judge([skip] + days[:6] + [failed]), iv.FAIL)
+
+
 if __name__ == "__main__":
     unittest.main()

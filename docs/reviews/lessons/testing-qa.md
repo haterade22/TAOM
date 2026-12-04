@@ -2700,6 +2700,10 @@ never FAIL. The manifest header also named one list while its fail patterns judg
   same literals in a Python test that judges them on the real manifest (pass, fail, pass beside a fail, nothing). Do not end a
   pass pattern with `$`. State in the manifest header what a fail pattern fails on, because fail patterns are not gated on `reached`.
 - **Source:** [rca-mission-start-defer-2026-11-12.md](../rca-mission-start-defer-2026-11-12.md) "Follow-up review", `/deep-review` Agent 5.
+- **Recurred 2026-12-04 (#1715, [rca-claims-first-day-2026-12-04.md](../rca-claims-first-day-2026-12-04.md) F1 to F3):** the
+  manifest shipped with no rendered-line test, so a later edit that added a `result=skip` line left a fail pattern blind to it
+  (a claim day before day 7 read PASS) and nothing failed. When an emitter gains a result kind, run every fail pattern on the new
+  line. Let the Python test read its literals from the C# test file, so the two cannot drift apart. The repo-wide gate is #1742.
 
 ### A Not-tested trailer that says a pin holds a line names only lines the pin asserts (plan 050, 2026-11-13)
 

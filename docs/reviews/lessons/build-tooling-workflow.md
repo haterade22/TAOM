@@ -5003,6 +5003,7 @@ The TAOM.CoopCompat split moved the transport and the wire contracts into a seco
 `tools/ingame_checks/1121.toml` shipped with `fixed_in = "UNCOMMITTED"`. The loader needs a sha (`[0-9a-f]{7,40}`), so `RepoManifestGateTests` fails and no verdict can run. The 39,019-test C# run passed. The same manifest also wrote its pass line in the prefix, where the loot was collected, not in the postfix that opens the screen, so a failing screen would still have read as a pass.
 - **Why missed:** only `tools/tests` loads every manifest; my first Python run timed out and I read nothing from it. The pass line sat where the data was easiest to count.
 - **Prevent:** after any manifest edit run `python -m unittest tools.tests.test_ingame_verdict`, and treat a timed-out run as no evidence. Use the trunk commit before the work as `fixed_in`. Write the pass line where the effect lands, and give every error text one tag that one `fail` pattern catches, with a test that scans the source for the `LogError` texts.
+- **Recurred 2026-12-04 (#1715, [rca-claims-first-day-2026-12-04.md](../rca-claims-first-day-2026-12-04.md) F2):** the rule holds for an edit too. A change to what a check judges (here a day that became a skip) moves `fixed_in` to the trunk commit before the change, or older builds keep their verdict on the old question.
 - **Source:** [rca-siege-retreat-loot-2026-11-12.md](../rca-siege-retreat-loot-2026-11-12.md), findings 1 and 4.
 
 ### When a hand count becomes a command, re-check every quantifier beside it against that command's list (plan 051, 2026-11-13)

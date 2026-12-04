@@ -9,6 +9,7 @@ using TAOM.Features.Realms.Domain.Ledger;
 using TAOM.Features.Realms.Domain.Services;
 using TAOM.Features.Realms.Domain.Titles;
 using TAOM.Features.Realms.Hooks;
+using TAOM.Tests.Features.LoadTimeStamps;
 using TAOM.Tests.Infrastructure;
 
 namespace TAOM.Tests.Features.Realms;
@@ -379,10 +380,11 @@ public class WeeklySweepTests
     {
         var outcomes = Substitute.For<IOutcomeLog>();
 
-        ClaimSchedule.RecordDay(outcomes, 7, 31, elapsedMs, 2);
+        ClaimSchedule.RecordDay(outcomes, 7, 31, elapsedMs, 2, firstOfSession: false);
 
         outcomes.Received(1).Pass(ClaimSchedule.DailyCheckId, "7", $"day=7 clans=31 ms={elapsedMs} events=2");
         outcomes.DidNotReceiveWithAnyArgs().Fail(default!, default!, default!);
+        outcomes.DidNotReceiveWithAnyArgs().Skip(default!, default!, default!);
     }
 
     [TestMethod]
@@ -392,16 +394,54 @@ public class WeeklySweepTests
     {
         var outcomes = Substitute.For<IOutcomeLog>();
 
-        ClaimSchedule.RecordDay(outcomes, 12, 26, elapsedMs, 0);
+        ClaimSchedule.RecordDay(outcomes, 12, 26, elapsedMs, 0, firstOfSession: false);
 
         outcomes.Received(1).Fail(ClaimSchedule.DailyCheckId, "12", $"day=12 clans=26 ms={elapsedMs} events=0");
         outcomes.DidNotReceiveWithAnyArgs().Pass(default!, default!, default!);
+        outcomes.DidNotReceiveWithAnyArgs().Skip(default!, default!, default!);
     }
 
     [TestMethod]
-    public void RecordDay_WithNullOutcomes_DoesNothing()
+    [DataRow(5L)]
+    [DataRow(26L)]
+    public void RecordDay_FirstClaimDayOfTheSession_SkipsWithItsTimeAndNeitherPassesNorFails(long elapsedMs)
     {
-        ClaimSchedule.RecordDay(null, 7, 31, 5, 1);
+        var outcomes = Substitute.For<IOutcomeLog>();
+
+        ClaimSchedule.RecordDay(outcomes, 7, 31, elapsedMs, 2, firstOfSession: true);
+
+        outcomes.Received(1).Skip(ClaimSchedule.DailyCheckId, "7", $"reason=first-day day=7 clans=31 ms={elapsedMs} events=2");
+        outcomes.DidNotReceiveWithAnyArgs().Pass(default!, default!, default!);
+        outcomes.DidNotReceiveWithAnyArgs().Fail(default!, default!, default!);
+    }
+
+    [TestMethod]
+    [DataRow(false)]
+    [DataRow(true)]
+    public void RecordDay_WithNullOutcomes_DoesNothing(bool firstOfSession)
+    {
+        ClaimSchedule.RecordDay(null, 7, 31, 5, 1, firstOfSession);
+    }
+
+    [TestMethod]
+    public void RecordDay_RenderedLines_AreTheOnesThe1715ManifestTestJudges()
+    {
+        var logger = Substitute.For<IModLogger>();
+        var log = new OutcomeLog(logger, new FakeStampClock(), () => 0);
+
+        ClaimSchedule.RecordDay(log, 7, 31, 26, 2, firstOfSession: true);
+        ClaimSchedule.RecordDay(log, 8, 31, 9, 2, firstOfSession: false);
+        ClaimSchedule.RecordDay(log, 14, 31, 21, 2, firstOfSession: false);
+
+        CollectionAssert.AreEqual(new[]
+        {
+            "[Check] id=taom.realms.ai-claims result=skip reason=first-day day=7 clans=31 ms=26 events=2",
+            "[Check] id=taom.realms.ai-claims result=pass day=8 clans=31 ms=9 events=2",
+            "[Check] id=taom.realms.ai-claims result=fail day=14 clans=31 ms=21 events=2",
+        }, logger.ReceivedCalls()
+            .Where(c => c.GetMethodInfo().Name == nameof(IModLogger.LogInfo))
+            .Select(c => (string)c.GetArguments()[0])
+            .ToArray());
     }
 
     // Where the claims are called from
@@ -450,8 +490,11 @@ public class WeeklySweepTests
         StringAssert.Matches(body, new System.Text.RegularExpressions.Regex(
             @"ClaimSchedule\.Run\(_claimWorld,\s*Clan\.All\.ToList\(\),\s*day,\s*CampaignTime\.DaysInWeek,[\s\S]*IsAiClaimant,[\s\S]*AiClaimsOf\([\s\S]*out var asked\);"));
         StringAssert.Matches(body, new System.Text.RegularExpressions.Regex(
-            @"if \(asked == 0\)\s*return;\s*Report\(events, everyParty: false\);\s*ClaimSchedule\.RecordDay\(_outcomes,\s*day,\s*asked,\s*clock\.ElapsedMilliseconds,\s*events\.Count\);"));
+            @"if \(asked == 0\)\s*return;\s*Report\(events, everyParty: false\);\s*ClaimSchedule\.RecordDay\(_outcomes,\s*day,\s*asked,\s*clock\.ElapsedMilliseconds,\s*events\.Count,\s*firstOfSession:\s*!_claimDayRecorded\);\s*_claimDayRecorded\s*=\s*true;"));
         Assert.IsFalse(body.Contains("Debug.Print"), "the outcome line carries the daily timing");
+        StringAssert.Matches(RepoPaths.ReadSource("Main/Features/Realms/RealmsCampaign.Claims.cs", stripComments: true),
+            new System.Text.RegularExpressions.Regex(@"(?m)^    private bool _claimDayRecorded;\r?$"),
+            "the first-day latch starts false for each campaign session: an instance field with no initializer");
     }
 
     [TestMethod]

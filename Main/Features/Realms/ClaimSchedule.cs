@@ -87,16 +87,20 @@ internal static class ClaimSchedule
 
     /// <summary>
     /// Records one day's AI claims to <paramref name="outcomes"/> (#1715): pass at <see cref="MaxDayMs"/> ms or less,
-    /// fail above it, keyed by campaign day so each day writes one line.
+    /// fail above it, keyed by campaign day so each day writes one line. The first claim day of a campaign session
+    /// (<paramref name="firstOfSession"/>) is a skip with its time: in the first session of a game process the runtime
+    /// compiles most of the claim code in that frame (#1715), so only the later days are held to the bar.
     /// </summary>
-    internal static void RecordDay(IOutcomeLog? outcomes, int day, int asked, long elapsedMs, int events)
+    internal static void RecordDay(IOutcomeLog? outcomes, int day, int asked, long elapsedMs, int events, bool firstOfSession)
     {
         if (outcomes == null)
             return;
         var dayKey = day.ToString(CultureInfo.InvariantCulture);
         var detail = string.Format(CultureInfo.InvariantCulture, "day={0} clans={1} ms={2} events={3}",
             dayKey, asked, elapsedMs, events);
-        if (elapsedMs <= MaxDayMs)
+        if (firstOfSession)
+            outcomes.Skip(DailyCheckId, dayKey, "reason=first-day " + detail);
+        else if (elapsedMs <= MaxDayMs)
             outcomes.Pass(DailyCheckId, dayKey, detail);
         else
             outcomes.Fail(DailyCheckId, dayKey, detail);
