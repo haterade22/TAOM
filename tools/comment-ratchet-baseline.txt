@@ -16,6 +16,10 @@ Client/Features/BattleHud/UI/BattleHudNativeSuppressionPrefabs.cs	15
 Client/Features/BattleHud/UI/MissionAgentStatusBattleHudMixin.cs	16
 Client/Features/BattleHud/Widgets/TaomBattleHudRingWidget.cs	52
 Client/Features/BillsBurden/UI/CargoMapBarMixin.cs	5
+Client/Features/BoardIsSet/BoardCameraView.cs	1
+Client/Features/BoardIsSet/BoardHudView.cs	1
+Client/Features/BoardIsSet/BoardKeys.cs	2
+Client/Features/BoardIsSet/BoardTiles.cs	1
 Client/Features/BondOfHire/UI/MercenaryTermMixin.cs	4
 Client/Features/CareerSystem/UI/CareerButtonPrefab.cs	6
 Client/Features/CareerSystem/UI/CareerEnergyBarPrefab.cs	20
@@ -208,6 +212,8 @@ Main/Adapters/BattleCheatAdapter.cs	7
 Main/Adapters/BattleLootAdapter.cs	5
 Main/Adapters/BattleRelationAdapter.cs	12
 Main/Adapters/BattlefieldQueryAdapter.cs	8
+Main/Adapters/BoardMenuAdapter.cs	1
+Main/Adapters/BoardStageAdapter.cs	1
 Main/Adapters/BorderRenderAdapter.cs	5
 Main/Adapters/CampaignListenerAdapter.cs	14
 Main/Adapters/CampaignSessionAdapter.cs	5
@@ -594,6 +600,10 @@ Main/Features/BlowDiagnostics/Hooks/Agent_HandleBlowAux_BlowDiag_Patch.cs	4
 Main/Features/BlowDiagnostics/Hooks/RangedSiegeWeapon_ShootProjectileAux_BlowDiag_Patch.cs	1
 Main/Features/BlowDiagnostics/IBlowDiagnosticService.cs	7
 Main/Features/BlowDiagnostics/IBlowDiagnosticsSettingsProvider.cs	1
+Main/Features/BoardIsSet/BoardIsSetModule.cs	1
+Main/Features/BoardIsSet/BoardSetupPrompt.cs	1
+Main/Features/BoardIsSet/Hooks/BoardMissionLauncher.cs	1
+Main/Features/BoardIsSet/Hooks/BoardMissionLogic.cs	1
 Main/Features/BondOfHire/BondOfHireService.cs	2
 Main/Features/BondOfHire/BondOfHireSettingsProvider.cs	1
 Main/Features/BondOfHire/Hooks/BondOfHireBehavior.cs	1

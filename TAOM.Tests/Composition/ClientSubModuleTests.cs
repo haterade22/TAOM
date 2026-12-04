@@ -235,6 +235,8 @@ public class ClientSubModuleTests
             typeof(TAOM.Features.FordsOfWar.IFordsOfWarGameManagerFactory),
             typeof(TAOM.Features.FordsOfWar.Autorun.IFordsAutorunHost),
             typeof(TAOM.Features.LongDefeat.ILongDefeatGameManagerFactory),
+            typeof(TAOM.Features.BoardIsSet.IBoardGameManagerFactory),
+            typeof(TAOM.Features.BoardIsSet.Autorun.IBoardAutorunHost),
             typeof(TAOM.Features.LongDefeat.Autorun.ILongDefeatAutorunHost),
             typeof(TAOM.Client.Features.MapTour.MapTourControl),
             typeof(TAOM.Features.Autorun.Scenario.ICampaignAutorunHost),

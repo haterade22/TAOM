@@ -8005,5 +8005,162 @@
 	<string id="taom_troop_role_report_coop_notice" text="{=taom_troop_role_report_coop_notice}Counted on this machine only." />
 	<!-- PartySearch -->
 	<string id="taom_party_search_placeholder" text="{=taom_party_search_placeholder}Search troops..." />
+	<!-- harvested by tools/harvest_literal_loc_keys.py -->
+	<!-- BoardIsSet -->
+	<string id="TAOM_BIS_Hud_Round" text="{=TAOM_BIS_Hud_Round}Round {ROUND} of {LIMIT}" />
+	<string id="TAOM_BIS_Hud_Deploying" text="{=TAOM_BIS_Hud_Deploying}Place your squads" />
+	<string id="TAOM_BIS_Hud_YourTurn" text="{=TAOM_BIS_Hud_YourTurn}Your turn" />
+	<string id="TAOM_BIS_Hud_EnemyTurn" text="{=TAOM_BIS_Hud_EnemyTurn}The enemy's turn" />
+	<string id="TAOM_BIS_Hud_Begin" text="{=TAOM_BIS_Hud_Begin}Begin the battle" />
+	<string id="TAOM_BIS_Hud_Guard" text="{=TAOM_BIS_Hud_Guard}Guard" />
+	<string id="TAOM_BIS_Hud_Next" text="{=TAOM_BIS_Hud_Next}Next squad" />
+	<string id="TAOM_BIS_Hud_EndTurn" text="{=TAOM_BIS_Hud_EndTurn}End turn" />
+	<string id="TAOM_BIS_Hud_Speed" text="{=TAOM_BIS_Hud_Speed}Speed {TIMES}x" />
+	<string id="TAOM_BIS_Hud_Details" text="{=TAOM_BIS_Hud_Details}Details" />
+	<string id="TAOM_BIS_Hud_Log" text="{=TAOM_BIS_Hud_Log}Log" />
+	<string id="TAOM_BIS_Hud_Again" text="{=TAOM_BIS_Hud_Again}Another battle" />
+	<string id="TAOM_BIS_Hud_Faster" text="{=TAOM_BIS_Hud_Faster}Hold to go faster" />
+	<string id="TAOM_BIS_Hud_Leave" text="{=TAOM_BIS_Hud_Leave}Leave the field" />
+	<string id="TAOM_BIS_Hint_Rocks" text="{=TAOM_BIS_Hint_Rocks}Rocks: nobody passes, and nobody shoots through." />
+	<string id="TAOM_BIS_Hint_Deploy" text="{=TAOM_BIS_Hint_Deploy}Click a squad to exchange it or to move it. The green hexes are yours." />
+	<string id="TAOM_BIS_Hint_Choose" text="{=TAOM_BIS_Hint_Choose}Click one of your squads." />
+	<string id="TAOM_BIS_Hint_RideOn" text="{=TAOM_BIS_Hint_RideOn}They may leave now: click a coloured hex, or choose another squad." />
+	<string id="TAOM_BIS_Hint_Attack" text="{=TAOM_BIS_Hint_Attack}Click an enemy with a red rim to attack it, or a coloured hex to walk there. Blue hexes leave more time." />
+	<string id="TAOM_BIS_Hint_Walk" text="{=TAOM_BIS_Hint_Walk}Click a coloured hex to walk there. Blue hexes leave more time." />
+	<string id="TAOM_BIS_Call_Left" text="{=TAOM_BIS_Call_Left}Calls: {LEFT} of {OF}" />
+	<string id="TAOM_BIS_Call_Watch" text="{=TAOM_BIS_Call_Watch}Stand and Watch" />
+	<string id="TAOM_BIS_Call_Volley" text="{=TAOM_BIS_Call_Volley}Pinning Volley" />
+	<string id="TAOM_BIS_Call_Shove" text="{=TAOM_BIS_Call_Shove}Drive Back" />
+	<string id="TAOM_BIS_Call_Skirmish" text="{=TAOM_BIS_Call_Skirmish}Ride On" />
+	<string id="TAOM_BIS_Muster_Title" text="{=TAOM_BIS_Muster_Title}In place of {NAME}" />
+	<string id="TAOM_BIS_Muster_Points" text="{=TAOM_BIS_Muster_Points}Army points {SPENT} of {BUDGET}" />
+	<string id="TAOM_BIS_Muster_Role" text="{=TAOM_BIS_Muster_Role}{ROLE}, tier {TIER}, soldiers: {COUNT}" />
+	<string id="TAOM_BIS_Muster_Foot" text="{=TAOM_BIS_Muster_Foot}Foot" />
+	<string id="TAOM_BIS_Muster_Shooters" text="{=TAOM_BIS_Muster_Shooters}Shooters" />
+	<string id="TAOM_BIS_Muster_Riders" text="{=TAOM_BIS_Muster_Riders}Riders and beasts" />
+	<string id="TAOM_BIS_Card_Role" text="{=TAOM_BIS_Card_Role}{ROLE}, tier {TIER}, soldiers: {COUNT} of {FULL}" />
+	<string id="TAOM_BIS_Card_Health" text="{=TAOM_BIS_Card_Health}Hit points {HP} of {MAX}" />
+	<string id="TAOM_BIS_Card_Nerve" text="{=TAOM_BIS_Card_Nerve}Nerve {NERVE} of {MAX}" />
+	<string id="TAOM_BIS_Card_Both" text="{=TAOM_BIS_Card_Both}Hand to hand {HAND}. Missiles {SHOT}, range {RANGE}." />
+	<string id="TAOM_BIS_Card_Hand" text="{=TAOM_BIS_Card_Hand}Hand to hand {HAND}." />
+	<string id="TAOM_BIS_Stat_Attack" text="{=TAOM_BIS_Stat_Attack}Attack" />
+	<string id="TAOM_BIS_Stat_Defence" text="{=TAOM_BIS_Stat_Defence}Defence" />
+	<string id="TAOM_BIS_Stat_Armour" text="{=TAOM_BIS_Stat_Armour}Armour" />
+	<string id="TAOM_BIS_Stat_Move" text="{=TAOM_BIS_Stat_Move}Move" />
+	<string id="TAOM_BIS_Stat_Actions" text="{=TAOM_BIS_Stat_Actions}Actions" />
+	<string id="TAOM_BIS_Stat_Answers" text="{=TAOM_BIS_Stat_Answers}Answers" />
+	<string id="TAOM_BIS_Card_Effect" text="{=TAOM_BIS_Card_Effect}{EFFECT} {VALUE}, rounds left: {ROUNDS}" />
+	<string id="TAOM_BIS_Card_Staggered" text="{=TAOM_BIS_Card_Staggered}Thrown to the ground: no answers, one action less" />
+	<string id="TAOM_BIS_Odds_OwnHp" text="{=TAOM_BIS_Odds_OwnHp}of your {HP} hit points" />
+	<string id="TAOM_BIS_Odds_TheirHp" text="{=TAOM_BIS_Odds_TheirHp}of their {HP} hit points" />
+	<string id="TAOM_BIS_Odds_OwnMen" text="{=TAOM_BIS_Odds_OwnMen}of your {COUNT} fall" />
+	<string id="TAOM_BIS_Odds_TheirMen" text="{=TAOM_BIS_Odds_TheirMen}of their {COUNT} fall" />
+	<string id="TAOM_BIS_Odds_Dice" text="{=TAOM_BIS_Odds_Dice}{DICE} dice, {PERCENT}% each" />
+	<string id="TAOM_BIS_Why_Spears" text="{=TAOM_BIS_Why_Spears}Their spears strike first" />
+	<string id="TAOM_BIS_Why_Charge" text="{=TAOM_BIS_Why_Charge}A charge: no answer" />
+	<string id="TAOM_BIS_Why_Flank" text="{=TAOM_BIS_Why_Flank}From behind: no answer" />
+	<string id="TAOM_BIS_Why_Answer" text="{=TAOM_BIS_Why_Answer}They strike back" />
+	<string id="TAOM_BIS_Why_Kill" text="{=TAOM_BIS_Why_Kill}The whole squad falls: {PERCENT}%" />
+	<string id="TAOM_BIS_Strike_Needs" text="{=TAOM_BIS_Strike_Needs}A die needs {ROLL} or more" />
+	<string id="TAOM_BIS_Strike_Result" text="{=TAOM_BIS_Strike_Result}Hits {HITS}, damage {DAMAGE}, fallen {FALL}" />
+	<string id="TAOM_BIS_Log_Strike" text="{=TAOM_BIS_Log_Strike}{TITLE} [{ROLLS}]. {RESULT}" />
+	<string id="TAOM_BIS_Log_Effect" text="{=TAOM_BIS_Log_Effect}{NAME}: {EFFECT} {VALUE}" />
+	<string id="TAOM_BIS_Log_Hurt" text="{=TAOM_BIS_Log_Hurt}{NAME}: {EFFECT} takes {DAMAGE}" />
+	<string id="TAOM_BIS_Log_Staggered" text="{=TAOM_BIS_Log_Staggered}{NAME}: thrown to the ground" />
+	<string id="TAOM_BIS_Log_Reared" text="{=TAOM_BIS_Log_Reared}{NAME}: stopped by the spears" />
+	<string id="TAOM_BIS_Log_Shields" text="{=TAOM_BIS_Log_Shields}{NAME}: shields broken" />
+	<string id="TAOM_BIS_Log_Call" text="{=TAOM_BIS_Log_Call}{NAME}: {CALL}" />
+	<string id="TAOM_BIS_Log_Pinned" text="{=TAOM_BIS_Log_Pinned}{NAME}: guard broken by the volley" />
+	<string id="TAOM_BIS_Log_Pushed" text="{=TAOM_BIS_Log_Pushed}{NAME}: driven back" />
+	<string id="TAOM_BIS_Log_Guard" text="{=TAOM_BIS_Log_Guard}{NAME}: on guard" />
+	<string id="TAOM_BIS_Log_Fell" text="{=TAOM_BIS_Log_Fell}{NAME}: the last one has fallen" />
+	<string id="TAOM_BIS_Log_Broke" text="{=TAOM_BIS_Log_Broke}{NAME}: in flight, lost to the battle" />
+	<string id="TAOM_BIS_Log_Stones" text="{=TAOM_BIS_Log_Stones}Stones held: {OWN} by you, {ENEMY} by the enemy" />
+	<string id="TAOM_BIS_Result_Won" text="{=TAOM_BIS_Result_Won}Victory" />
+	<string id="TAOM_BIS_Result_Lost" text="{=TAOM_BIS_Result_Lost}Defeat" />
+	<string id="TAOM_BIS_Result_Drawn" text="{=TAOM_BIS_Result_Drawn}Nobody holds the field" />
+	<string id="TAOM_BIS_Result_Field" text="{=TAOM_BIS_Result_Field}One army has left the field." />
+	<string id="TAOM_BIS_Result_Broken" text="{=TAOM_BIS_Result_Broken}One army had too little left and gave up the field." />
+	<string id="TAOM_BIS_Result_Stones" text="{=TAOM_BIS_Result_Stones}The standing stones decided the day." />
+	<string id="TAOM_BIS_Result_Dusk" text="{=TAOM_BIS_Result_Dusk}Dusk fell, and the side that held more had the day." />
+	<string id="TAOM_BIS_Result_Losses" text="{=TAOM_BIS_Result_Losses}Fallen: {OWN} of yours, {ENEMY} of theirs" />
+	<string id="TAOM_BIS_Hint_Watch" text="{=TAOM_BIS_Hint_Watch}Click the side they shall watch. The first enemy that comes there is struck." />
+	<string id="TAOM_BIS_Hint_Volley" text="{=TAOM_BIS_Hint_Volley}Click an enemy: two wounds break his guard." />
+	<string id="TAOM_BIS_Hint_Shove" text="{=TAOM_BIS_Hint_Shove}Click an enemy: a wound drives him back a hex." />
+	<string id="TAOM_BIS_Hint_Skirmish" text="{=TAOM_BIS_Hint_Skirmish}Click an enemy: they strike, and then they may leave." />
+	<string id="TAOM_BIS_Why_Volley" text="{=TAOM_BIS_Why_Volley}Two wounds break their guard" />
+	<string id="TAOM_BIS_Why_Shove" text="{=TAOM_BIS_Why_Shove}A wound drives them back" />
+	<string id="TAOM_BIS_Why_Skirmish" text="{=TAOM_BIS_Why_Skirmish}Then they may leave" />
+	<string id="TAOM_BIS_Strike_Back" text="{=TAOM_BIS_Strike_Back}{NAME}: strike-back at {OTHER}" />
+	<string id="TAOM_BIS_Strike_Spear" text="{=TAOM_BIS_Strike_Spear}{NAME}: spears set against {OTHER}" />
+	<string id="TAOM_BIS_Strike_Watch" text="{=TAOM_BIS_Strike_Watch}{NAME}: on watch, strike at {OTHER}" />
+	<string id="TAOM_BIS_Strike_Parting" text="{=TAOM_BIS_Strike_Parting}{NAME}: parting strike at {OTHER}" />
+	<string id="TAOM_BIS_Strike_Shoot" text="{=TAOM_BIS_Strike_Shoot}{NAME}: volley at {OTHER}" />
+	<string id="TAOM_BIS_Strike_Charge" text="{=TAOM_BIS_Strike_Charge}{NAME}: charge at {OTHER}" />
+	<string id="TAOM_BIS_Strike_Flank" text="{=TAOM_BIS_Strike_Flank}{NAME}: attack from behind at {OTHER}" />
+	<string id="TAOM_BIS_Strike_Attack" text="{=TAOM_BIS_Strike_Attack}{NAME}: attack at {OTHER}" />
+	<string id="TAOM_BIS_Effect_Bleed" text="{=TAOM_BIS_Effect_Bleed}Bleeding" />
+	<string id="TAOM_BIS_Effect_Poison" text="{=TAOM_BIS_Effect_Poison}Poison" />
+	<string id="TAOM_BIS_Effect_Sunder" text="{=TAOM_BIS_Effect_Sunder}Dented armour" />
+	<string id="TAOM_BIS_Effect_Suppress" text="{=TAOM_BIS_Effect_Suppress}Under fire" />
+	<string id="TAOM_BIS_Effect_Demoralize" text="{=TAOM_BIS_Effect_Demoralize}Dread" />
+	<string id="TAOM_BIS_Effect_Slow" text="{=TAOM_BIS_Effect_Slow}Slowed" />
+	<!-- BoardMenuAdapter -->
+	<string id="TAOM_BIS_Choose" text="{=TAOM_BIS_Choose}Choose" />
+	<string id="TAOM_BIS_Cancel" text="{=TAOM_BIS_Cancel}Cancel" />
+	<string id="TAOM_BIS_MenuOption" text="{=TAOM_BIS_MenuOption}The Board Is Set" />
+	<!-- BoardIsSet -->
+	<string id="TAOM_BIS_StartFailed" text="{=TAOM_BIS_StartFailed}The Board Is Set could not start. The log has the reason." />
+	<string id="TAOM_BIS_MenuHint" text="{=TAOM_BIS_MenuHint}A battle in turns on a small board. Choose a kingdom, move your squads and let the dice decide each blow." />
+	<string id="TAOM_BIS_NoClient" text="{=TAOM_BIS_NoClient}The Board Is Set needs the game client and cannot start here." />
+	<string id="TAOM_BIS_Ask_Own_Title" text="{=TAOM_BIS_Ask_Own_Title}Choose Your Kingdom" />
+	<string id="TAOM_BIS_Ask_Own_Desc" text="{=TAOM_BIS_Ask_Own_Desc}Your squads are soldiers of this kingdom, with the roles they have in battle." />
+	<string id="TAOM_BIS_Ask_Enemy_Title" text="{=TAOM_BIS_Ask_Enemy_Title}Choose Your Enemy" />
+	<string id="TAOM_BIS_Ask_Enemy_Desc" text="{=TAOM_BIS_Ask_Enemy_Desc}The computer commands this kingdom against you." />
+	<string id="TAOM_BIS_Ask_Level_Title" text="{=TAOM_BIS_Ask_Level_Title}Choose the Difficulty" />
+	<string id="TAOM_BIS_Ask_Level_Desc" text="{=TAOM_BIS_Ask_Level_Desc}A captain weighs what can strike back at him. A squire does not." />
+	<string id="TAOM_BIS_Level_Squire" text="{=TAOM_BIS_Level_Squire}Squire" />
+	<string id="TAOM_BIS_Level_Captain" text="{=TAOM_BIS_Level_Captain}Captain" />
+	<string id="TAOM_BIS_Ask_Map_Title" text="{=TAOM_BIS_Ask_Map_Title}Choose the Battlefield" />
+	<string id="TAOM_BIS_Ask_Map_Desc" text="{=TAOM_BIS_Ask_Map_Desc}The board is laid on level ground of this field." />
+	<string id="TAOM_BIS_Map_Anorien" text="{=TAOM_BIS_Map_Anorien}Meadows of Anórien" />
+	<string id="TAOM_BIS_Map_Harondor" text="{=TAOM_BIS_Map_Harondor}Hills of Harondor" />
+	<string id="TAOM_BIS_Ground_Wood" text="{=TAOM_BIS_Ground_Wood}Woods" />
+	<string id="TAOM_BIS_Ground_Stony" text="{=TAOM_BIS_Ground_Stony}Stony ground" />
+	<string id="TAOM_BIS_Ground_Grass" text="{=TAOM_BIS_Ground_Grass}Grassland" />
+	<string id="TAOM_BIS_Ground_Marsh" text="{=TAOM_BIS_Ground_Marsh}Marsh" />
+	<string id="TAOM_BIS_Ground_Barren" text="{=TAOM_BIS_Ground_Barren}Barren ground" />
+	<string id="TAOM_BIS_Ground_Rocks" text="{=TAOM_BIS_Ground_Rocks}Rocks" />
+	<string id="TAOM_BIS_Ground_Open" text="{=TAOM_BIS_Ground_Open}Field" />
+	<string id="TAOM_BIS_Ground_For" text="{=TAOM_BIS_Ground_For}{GROUND}, for this squad: {EFFECTS}" />
+	<string id="TAOM_BIS_Ground_WoodRule" text="{=TAOM_BIS_Ground_WoodRule}Woods: cover for foot against missiles. Slow, most of all for riders, and no charge." />
+	<string id="TAOM_BIS_Ground_StonyRule" text="{=TAOM_BIS_Ground_StonyRule}Stony ground: a battle line, spears and pikes hold it well. Slow, and no charge." />
+	<string id="TAOM_BIS_Ground_GrassRule" text="{=TAOM_BIS_Ground_GrassRule}Grassland: riders and all who charge strike better from it." />
+	<string id="TAOM_BIS_Ground_MarshRule" text="{=TAOM_BIS_Ground_MarshRule}Marsh: slow, and hard to defend hand to hand. Skirmishers and outriders do not mind it." />
+	<string id="TAOM_BIS_Ground_BarrenRule" text="{=TAOM_BIS_Ground_BarrenRule}Barren ground: a clear shot for shooters, and no shelter for anyone." />
+	<string id="TAOM_BIS_Ground_Likes" text="{=TAOM_BIS_Ground_Likes}Good ground: {GROUNDS}" />
+	<string id="TAOM_BIS_Why_GroundOwn" text="{=TAOM_BIS_Why_GroundOwn}Your ground: {POINTS} attack" />
+	<string id="TAOM_BIS_Why_GroundTheirs" text="{=TAOM_BIS_Why_GroundTheirs}Their ground: {POINTS} defence" />
+	<string id="TAOM_BIS_Ground_Steps" text="{=TAOM_BIS_Ground_Steps}steps: {COUNT}" />
+	<string id="TAOM_BIS_Ground_MeleeAttack" text="{=TAOM_BIS_Ground_MeleeAttack}{POINTS} attack hand to hand" />
+	<string id="TAOM_BIS_Ground_MissileAttack" text="{=TAOM_BIS_Ground_MissileAttack}{POINTS} attack with missiles" />
+	<string id="TAOM_BIS_Ground_MeleeDefence" text="{=TAOM_BIS_Ground_MeleeDefence}{POINTS} defence hand to hand" />
+	<string id="TAOM_BIS_Ground_MissileDefence" text="{=TAOM_BIS_Ground_MissileDefence}{POINTS} defence against missiles" />
+	<string id="TAOM_BIS_Ground_NoCharge" text="{=TAOM_BIS_Ground_NoCharge}no charge" />
+	<string id="TAOM_BIS_Ground_Home" text="{=TAOM_BIS_Ground_Home}home ground" />
+	<string id="TAOM_BIS_Why_NoCharge" text="{=TAOM_BIS_Why_NoCharge}The ground stops the charge" />
+	<string id="TAOM_BIS_Ground_FieldRule" text="{=TAOM_BIS_Ground_FieldRule}Field: open ground. One step for everyone, charges run freely, and no cover from missiles." />
+	<string id="TAOM_BIS_Group_All" text="{=TAOM_BIS_Group_All}Everyone" />
+	<string id="TAOM_BIS_Group_Foot" text="{=TAOM_BIS_Group_Foot}Foot" />
+	<string id="TAOM_BIS_Group_BattleLine" text="{=TAOM_BIS_Group_BattleLine}Lines, shields, spears, pikes" />
+	<string id="TAOM_BIS_Group_Shooters" text="{=TAOM_BIS_Group_Shooters}Shooters" />
+	<string id="TAOM_BIS_Group_Chargers" text="{=TAOM_BIS_Group_Chargers}Foot that charges" />
+	<string id="TAOM_BIS_Group_Skirmishers" text="{=TAOM_BIS_Group_Skirmishers}Skirmishers, outriders" />
+	<string id="TAOM_BIS_Group_Riders" text="{=TAOM_BIS_Group_Riders}Riders" />
+	<string id="TAOM_BIS_Group_Beasts" text="{=TAOM_BIS_Group_Beasts}Beasts" />
+	<string id="TAOM_BIS_Ground_NoEffect" text="{=TAOM_BIS_Ground_NoEffect}no effect" />
+	<string id="TAOM_BIS_Group_Others" text="{=TAOM_BIS_Group_Others}Everyone else" />
+	<string id="TAOM_BIS_Ground_HomeLabel" text="{=TAOM_BIS_Ground_HomeLabel}Home ground" />
+	<string id="TAOM_BIS_Ground_HomeRule" text="{=TAOM_BIS_Ground_HomeRule}+1 attack or defence, no penalty and no stop of the charge; the steps stay" />
 
 </strings>

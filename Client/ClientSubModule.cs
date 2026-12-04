@@ -33,6 +33,8 @@ public sealed class ClientSubModule : MBSubModuleBase
     private UIExtender? _uiExtender;
     private FordsAutorunDriver? _autorun;
     private LongDefeatAutorunDriver? _longDefeatAutorun;
+    private TAOM.Features.BoardIsSet.Autorun.BoardAutorunDriver? _boardAutorun;
+    private TAOM.Features.BoardIsSet.BoardAgain? _boardAgain;
     private ScenarioAutorunDriver? _scenarioAutorun;
     private CommandTrialAutostart? _commandTrial;
     private bool _autorunResolved;
@@ -136,13 +138,18 @@ public sealed class ClientSubModule : MBSubModuleBase
                 _autorunResolved = true;
                 _autorun = FordsAutorunStart.Driver(IoC.Resolve<FordsAutorunPlan>(), IoC.Resolve<FordsAutorunDriver>, IoC.Resolve<IModLogger>());
                 _longDefeatAutorun = LongDefeatAutorunStart.Driver(IoC.Resolve<LongDefeatAutorunPlan>(), IoC.Resolve<LongDefeatAutorunDriver>, IoC.Resolve<IModLogger>());
+                _boardAutorun = TAOM.Features.BoardIsSet.Autorun.BoardAutorunStart.Driver(IoC.Resolve<TAOM.Features.BoardIsSet.Autorun.BoardAutorunPlan>(),
+                    IoC.Resolve<TAOM.Features.BoardIsSet.Autorun.BoardAutorunDriver>, IoC.Resolve<IModLogger>());
                 _scenarioAutorun = ScenarioAutorunStart.Driver(IoC.Resolve<ScenarioPlan>(), IoC.Resolve<ScenarioAutorunDriver>, IoC.Resolve<IModLogger>());
             }
 
             _autorun?.Tick(dt);
             _longDefeatAutorun?.Tick(dt);
+            _boardAutorun?.Tick(dt);
             _scenarioAutorun?.Tick(dt);
             _commandTrial?.Tick(dt);
+            _boardAgain ??= IoC.Resolve<TAOM.Features.BoardIsSet.BoardAgain>();
+            _boardAgain.Tick(dt, () => TAOM.Client.Features.BoardIsSet.BoardGameManager.IsAtMainMenu);
         }
         catch (Exception ex)
         {
@@ -152,7 +159,7 @@ public sealed class ClientSubModule : MBSubModuleBase
             _autorunFaulted = true;
             try
             {
-                IoC.Resolve<IModLogger>().LogError($"[Autorun] an autorun tick failed (Fords of War, Long Defeat or the campaign scenario) (further failures are not logged): {ex}");
+                IoC.Resolve<IModLogger>().LogError($"[Autorun] an autorun tick failed (Fords of War, Long Defeat, The Board Is Set or the campaign scenario) (further failures are not logged): {ex}");
             }
             catch
             {

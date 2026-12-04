@@ -73,6 +73,7 @@ public sealed class FrontEndSpriteService
     private readonly ImageGroup _customBattle = new(FrontEndImageGroups.CustomBattle, FrontEndSpriteKind.Chrome, "custom battle", "TaomCustomBattle", "TAOMEncyclopedia", "TAOMCharCreation");
     private readonly ImageGroup _eventWindow = new(FrontEndImageGroups.EventWindow, FrontEndSpriteKind.Chrome, "event window", "TAOMEncyclopedia");
     private readonly ImageGroup _realmsPopups = new(FrontEndImageGroups.RealmsPopups, FrontEndSpriteKind.Chrome, "Realms popups", "TAOMEncyclopedia", "TAOMCharacterDeveloper");
+    private readonly ImageGroup _boardIsSet = new(FrontEndImageGroups.BoardIsSet, FrontEndSpriteKind.Chrome, "The Board Is Set", "TAOMBoardIsSet");
     private readonly ImageGroup[] _groups;
 
     private readonly Dictionary<string, LoadedImage> _resident = new(StringComparer.Ordinal);
@@ -95,7 +96,7 @@ public sealed class FrontEndSpriteService
         {
             _menu, _creation, _art, _battleHud, _campaignBar, _campaignArmy, _campaignOptions,
             _escapeMenu, _factionScreen, _bannerEditor, _characterScreen, _encyclopedia,
-            _longDefeat, _customBattle, _eventWindow, _realmsPopups,
+            _longDefeat, _customBattle, _eventWindow, _realmsPopups, _boardIsSet,
         };
     }
 

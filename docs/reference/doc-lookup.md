@@ -16,6 +16,7 @@
 | Get in-game evidence without a person (a check reads `NOT_SEEN`, or mission or engine code changed): start the game unattended, judge the run | [unattended-game-runs.md](unattended-game-runs.md) (the 10-minute idle gate, launch recipe, how to judge a run) and the `/game-run` skill. It plays a custom battle with a step for your own work ([the recipe](unattended-game-runs.md#a-custom-battle-check-for-your-own-work)) or a Fords of War match ([fords-of-war.md](../features/fords-of-war.md)) |
 | Work on Fords of War (the commander mode): rules, factions, config, fighting as a soldier, in-game checks | [fords-of-war.md](../features/fords-of-war.md) |
 | Balance Fords of War: read what each match showed, record a change and the matches behind it | [balance-log.md](../features/fords-of-war/balance-log.md) and `python tools/fords_match_review.py <run folder>` |
+| Work on The Board Is Set (the battle in turns on a hex board): a rule, a role's board value, the balance, what the soldiers show, the panel, a new field | [the-board-is-set.md](../features/the-board-is-set.md), [rules.md](../features/the-board-is-set/rules.md) |
 | Work on The Long Defeat (wave survival on the siege maps): its `[Check]` lines, how a soldier gets a place, the decisions for later phases | [long-defeat.md](../features/long-defeat.md) |
 | Build or change The Long Defeat's leaderboard: the report's fields, the server's rules, the boards | [leaderboard-plan.md](../features/long-defeat/leaderboard-plan.md) |
 | Debug / iterate on problem | `/investigate` |

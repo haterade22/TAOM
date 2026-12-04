@@ -3699,5 +3699,50 @@ class RoleEffects1719Tests(unittest.TestCase):
         self.assertEqual(self.verdict("taom.troop-roles.charged", line), iv.FAIL)
 
 
+class BoardIsSetManifestTests(unittest.TestCase):
+    """The real #1721 manifest. The pass and fail fixtures hold the [Match] and [Check] lines BoardRunReport writes through the real
+    OutcomeLog (BoardRunReportTests.RenderedLines_OfAPassAndAFail_AreTheOnesTheManifestFixturesHold pins them); the others carry the
+    mode's failure lines, which write no [Check] line of their own."""
+
+    ID = "taom.board-is-set.match"
+
+    def setUp(self):
+        self.t = Tree(self)
+        self.t.real_manifest("1721.toml")
+
+    def judge(self, fixture):
+        self.t.taom(fixture, "2026-12-04_12-00-01")
+        return self.t.run(["--issue", "1721"])
+
+    def test_a_match_that_ends_with_no_fault_passes(self):
+        code, out, _ = self.judge("board_match_pass.txt")
+        self.assertEqual(code, 0, out)
+        self.assertEqual(verdict_of(out, self.ID), "PASS", out)
+
+    def test_a_match_with_a_wrong_look_fails(self):
+        code, out, _ = self.judge("board_match_fail.txt")
+        self.assertEqual(code, 1, out)
+        self.assertEqual(verdict_of(out, self.ID), "FAIL", out)
+
+    def test_a_pass_after_an_earlier_match_left_with_a_wrong_look_fails(self):
+        code, out, _ = self.judge("board_match_earlier_wrong.txt")
+        self.assertEqual(code, 1, out)
+        self.assertEqual(verdict_of(out, self.ID), "FAIL", out)
+
+    def test_a_pass_beside_an_error_of_the_mode_fails(self):
+        code, out, _ = self.judge("board_match_error.txt")
+        self.assertEqual(code, 1, out)
+        self.assertEqual(verdict_of(out, self.ID), "FAIL", out)
+
+    def test_a_session_with_no_match_is_not_reached(self):
+        _, out, _ = self.judge("board_match_none.txt")
+        self.assertEqual(verdict_of(out, self.ID), "NOT REACHED", out)
+
+    def test_a_pass_line_whose_fields_moved_fails_rather_than_waits(self):
+        code, out, _ = self.judge("board_match_drift.txt")
+        self.assertEqual(code, 1, out)
+        self.assertEqual(verdict_of(out, self.ID), "FAIL", out)
+
+
 if __name__ == "__main__":
     unittest.main()

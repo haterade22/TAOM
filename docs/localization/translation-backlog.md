@@ -1023,3 +1023,168 @@ Record each pending feature's module, source file, exact keys and English text, 
 | Key | English source | Context |
 | --- | --- | --- |
 | `taom_party_search_placeholder` | Search troops... | Grey text in the empty search box above each troop list of the party screen; it goes when the player types. The box is narrow: keep it short |
+
+## The Board Is Set (#1721)
+
+- Status: pending project-lead translation pass.
+- Source: [#1721](https://github.com/haterade22/TAOM/issues/1721).
+- Module: TAOM.
+- English source: `Main/_Module/ModuleData/taom_module_strings.xml`.
+- Target languages: BR, CNs, CNt, DE, FR, IT, JP, KO, PL, RU, SP, TR. The rows exist as English placeholders (153 keys).
+- Words in braces, such as `{ROUND}`, are filled in by the game: keep them as they are.
+
+| Key | English source | Context |
+| --- | --- | --- |
+| `TAOM_BIS_Hud_Round` | Round {ROUND} of {LIMIT} | The battle panel: the round, whose turn, the buttons |
+| `TAOM_BIS_Hud_Deploying` | Place your squads | The battle panel: the round, whose turn, the buttons |
+| `TAOM_BIS_Hud_YourTurn` | Your turn | The battle panel: the round, whose turn, the buttons |
+| `TAOM_BIS_Hud_EnemyTurn` | The enemy's turn | The battle panel: the round, whose turn, the buttons |
+| `TAOM_BIS_Hud_Begin` | Begin the battle | The battle panel: the round, whose turn, the buttons |
+| `TAOM_BIS_Hud_Guard` | Guard | The battle panel: the round, whose turn, the buttons |
+| `TAOM_BIS_Hud_Next` | Next squad | The battle panel: the round, whose turn, the buttons |
+| `TAOM_BIS_Hud_EndTurn` | End turn | The battle panel: the round, whose turn, the buttons |
+| `TAOM_BIS_Hud_Speed` | Speed {TIMES}x | The battle panel: the round, whose turn, the buttons |
+| `TAOM_BIS_Hud_Details` | Details | The battle panel: the round, whose turn, the buttons |
+| `TAOM_BIS_Hud_Log` | Log | The battle panel: the round, whose turn, the buttons |
+| `TAOM_BIS_Hud_Again` | Another battle | The battle panel: the round, whose turn, the buttons |
+| `TAOM_BIS_Hud_Faster` | Hold to go faster | The battle panel: the round, whose turn, the buttons |
+| `TAOM_BIS_Hud_Leave` | Leave the field | The battle panel: the round, whose turn, the buttons |
+| `TAOM_BIS_Hint_Rocks` | Rocks: nobody passes, and nobody shoots through. | A help line at the foot of the panel |
+| `TAOM_BIS_Hint_Deploy` | Click a squad to exchange it or to move it. The green hexes are yours. | A help line at the foot of the panel |
+| `TAOM_BIS_Hint_Choose` | Click one of your squads. | A help line at the foot of the panel |
+| `TAOM_BIS_Hint_RideOn` | They may leave now: click a coloured hex, or choose another squad. | A help line at the foot of the panel |
+| `TAOM_BIS_Hint_Attack` | Click an enemy with a red rim to attack it, or a coloured hex to walk there. Blue hexes leave more time. | A help line at the foot of the panel |
+| `TAOM_BIS_Hint_Walk` | Click a coloured hex to walk there. Blue hexes leave more time. | A help line at the foot of the panel |
+| `TAOM_BIS_Call_Left` | Calls: {LEFT} of {OF} | A role's call: its button, and the calls left |
+| `TAOM_BIS_Call_Watch` | Stand and Watch | A role's call: its button, and the calls left |
+| `TAOM_BIS_Call_Volley` | Pinning Volley | A role's call: its button, and the calls left |
+| `TAOM_BIS_Call_Shove` | Drive Back | A role's call: its button, and the calls left |
+| `TAOM_BIS_Call_Skirmish` | Ride On | A role's call: its button, and the calls left |
+| `TAOM_BIS_Muster_Title` | In place of {NAME} | The muster: exchanging a squad, the army points |
+| `TAOM_BIS_Muster_Points` | Army points {SPENT} of {BUDGET} | The muster: exchanging a squad, the army points |
+| `TAOM_BIS_Muster_Role` | {ROLE}, tier {TIER}, soldiers: {COUNT} | The muster: exchanging a squad, the army points |
+| `TAOM_BIS_Muster_Foot` | Foot | The muster: exchanging a squad, the army points |
+| `TAOM_BIS_Muster_Shooters` | Shooters | The muster: exchanging a squad, the army points |
+| `TAOM_BIS_Muster_Riders` | Riders and beasts | The muster: exchanging a squad, the army points |
+| `TAOM_BIS_Card_Role` | {ROLE}, tier {TIER}, soldiers: {COUNT} of {FULL} | A squad's card on the panel |
+| `TAOM_BIS_Card_Health` | Hit points {HP} of {MAX} | A squad's card on the panel |
+| `TAOM_BIS_Card_Nerve` | Nerve {NERVE} of {MAX} | A squad's card on the panel |
+| `TAOM_BIS_Card_Both` | Hand to hand {HAND}. Missiles {SHOT}, range {RANGE}. | A squad's card on the panel |
+| `TAOM_BIS_Card_Hand` | Hand to hand {HAND}. | A squad's card on the panel |
+| `TAOM_BIS_Stat_Attack` | Attack | A stat name on a squad's card |
+| `TAOM_BIS_Stat_Defence` | Defence | A stat name on a squad's card |
+| `TAOM_BIS_Stat_Armour` | Armour | A stat name on a squad's card |
+| `TAOM_BIS_Stat_Move` | Move | A stat name on a squad's card |
+| `TAOM_BIS_Stat_Actions` | Actions | A stat name on a squad's card |
+| `TAOM_BIS_Stat_Answers` | Answers | A stat name on a squad's card |
+| `TAOM_BIS_Card_Effect` | {EFFECT} {VALUE}, rounds left: {ROUNDS} | A squad's card on the panel |
+| `TAOM_BIS_Card_Staggered` | Thrown to the ground: no answers, one action less | A squad's card on the panel |
+| `TAOM_BIS_Odds_OwnHp` | of your {HP} hit points | The forecast of an attack: what it may cost each side |
+| `TAOM_BIS_Odds_TheirHp` | of their {HP} hit points | The forecast of an attack: what it may cost each side |
+| `TAOM_BIS_Odds_OwnMen` | of your {COUNT} fall | The forecast of an attack: what it may cost each side |
+| `TAOM_BIS_Odds_TheirMen` | of their {COUNT} fall | The forecast of an attack: what it may cost each side |
+| `TAOM_BIS_Odds_Dice` | {DICE} dice, {PERCENT}% each | The forecast of an attack: what it may cost each side |
+| `TAOM_BIS_Why_Spears` | Their spears strike first | A reason line in the forecast of an attack |
+| `TAOM_BIS_Why_Charge` | A charge: no answer | A reason line in the forecast of an attack |
+| `TAOM_BIS_Why_Flank` | From behind: no answer | A reason line in the forecast of an attack |
+| `TAOM_BIS_Why_Answer` | They strike back | A reason line in the forecast of an attack |
+| `TAOM_BIS_Why_Kill` | The whole squad falls: {PERCENT}% | A reason line in the forecast of an attack |
+| `TAOM_BIS_Strike_Needs` | A die needs {ROLL} or more | The dice line of an attack |
+| `TAOM_BIS_Strike_Result` | Hits {HITS}, damage {DAMAGE}, fallen {FALL} | The dice line of an attack |
+| `TAOM_BIS_Log_Strike` | {TITLE} [{ROLLS}]. {RESULT} | A line of the battle log |
+| `TAOM_BIS_Log_Effect` | {NAME}: {EFFECT} {VALUE} | A line of the battle log |
+| `TAOM_BIS_Log_Hurt` | {NAME}: {EFFECT} takes {DAMAGE} | A line of the battle log |
+| `TAOM_BIS_Log_Staggered` | {NAME}: thrown to the ground | A line of the battle log |
+| `TAOM_BIS_Log_Reared` | {NAME}: stopped by the spears | A line of the battle log |
+| `TAOM_BIS_Log_Shields` | {NAME}: shields broken | A line of the battle log |
+| `TAOM_BIS_Log_Call` | {NAME}: {CALL} | A line of the battle log |
+| `TAOM_BIS_Log_Pinned` | {NAME}: guard broken by the volley | A line of the battle log |
+| `TAOM_BIS_Log_Pushed` | {NAME}: driven back | A line of the battle log |
+| `TAOM_BIS_Log_Guard` | {NAME}: on guard | A line of the battle log |
+| `TAOM_BIS_Log_Fell` | {NAME}: the last one has fallen | A line of the battle log |
+| `TAOM_BIS_Log_Broke` | {NAME}: in flight, lost to the battle | A line of the battle log |
+| `TAOM_BIS_Log_Stones` | Stones held: {OWN} by you, {ENEMY} by the enemy | A line of the battle log |
+| `TAOM_BIS_Result_Won` | Victory | The dialog at the end of a match |
+| `TAOM_BIS_Result_Lost` | Defeat | The dialog at the end of a match |
+| `TAOM_BIS_Result_Drawn` | Nobody holds the field | The dialog at the end of a match |
+| `TAOM_BIS_Result_Field` | One army has left the field. | The dialog at the end of a match |
+| `TAOM_BIS_Result_Broken` | One army had too little left and gave up the field. | The dialog at the end of a match |
+| `TAOM_BIS_Result_Stones` | The standing stones decided the day. | The dialog at the end of a match |
+| `TAOM_BIS_Result_Dusk` | Dusk fell, and the side that held more had the day. | The dialog at the end of a match |
+| `TAOM_BIS_Result_Losses` | Fallen: {OWN} of yours, {ENEMY} of theirs | The dialog at the end of a match |
+| `TAOM_BIS_Hint_Watch` | Click the side they shall watch. The first enemy that comes there is struck. | A help line at the foot of the panel |
+| `TAOM_BIS_Hint_Volley` | Click an enemy: two wounds break his guard. | A help line at the foot of the panel |
+| `TAOM_BIS_Hint_Shove` | Click an enemy: a wound drives him back a hex. | A help line at the foot of the panel |
+| `TAOM_BIS_Hint_Skirmish` | Click an enemy: they strike, and then they may leave. | A help line at the foot of the panel |
+| `TAOM_BIS_Why_Volley` | Two wounds break their guard | A reason line in the forecast of an attack |
+| `TAOM_BIS_Why_Shove` | A wound drives them back | A reason line in the forecast of an attack |
+| `TAOM_BIS_Why_Skirmish` | Then they may leave | A reason line in the forecast of an attack, for riders and foot skirmishers alike |
+| `TAOM_BIS_Strike_Back` | {NAME}: strike-back at {OTHER} | The dice line of an attack |
+| `TAOM_BIS_Strike_Spear` | {NAME}: spears set against {OTHER} | The dice line of an attack |
+| `TAOM_BIS_Strike_Watch` | {NAME}: on watch, strike at {OTHER} | The dice line of an attack |
+| `TAOM_BIS_Strike_Parting` | {NAME}: parting strike at {OTHER} | The dice line of an attack |
+| `TAOM_BIS_Strike_Shoot` | {NAME}: volley at {OTHER} | The dice line of an attack |
+| `TAOM_BIS_Strike_Charge` | {NAME}: charge at {OTHER} | The dice line of an attack |
+| `TAOM_BIS_Strike_Flank` | {NAME}: attack from behind at {OTHER} | The dice line of an attack |
+| `TAOM_BIS_Strike_Attack` | {NAME}: attack at {OTHER} | The dice line of an attack |
+| `TAOM_BIS_Effect_Bleed` | Bleeding | An effect's name on a squad |
+| `TAOM_BIS_Effect_Poison` | Poison | An effect's name on a squad |
+| `TAOM_BIS_Effect_Sunder` | Dented armour | An effect's name on a squad |
+| `TAOM_BIS_Effect_Suppress` | Under fire | An effect's name on a squad |
+| `TAOM_BIS_Effect_Demoralize` | Dread | An effect's name on a squad |
+| `TAOM_BIS_Effect_Slow` | Slowed | An effect's name on a squad |
+| `TAOM_BIS_Choose` | Choose | Button of the questions before a match |
+| `TAOM_BIS_Cancel` | Cancel | Button of the questions before a match |
+| `TAOM_BIS_MenuOption` | The Board Is Set | Main menu entry |
+| `TAOM_BIS_StartFailed` | The Board Is Set could not start. The log has the reason. | Message when the mode fails to start |
+| `TAOM_BIS_MenuHint` | A battle in turns on a small board. Choose a kingdom, move your squads and let the dice decide each blow. | Hint of the main menu entry |
+| `TAOM_BIS_NoClient` | The Board Is Set needs the game client and cannot start here. | Message on a machine without the game client |
+| `TAOM_BIS_Ask_Own_Title` | Choose Your Kingdom | The questions before a match: kingdom, enemy, level, field |
+| `TAOM_BIS_Ask_Own_Desc` | Your squads are soldiers of this kingdom, with the roles they have in battle. | The questions before a match: kingdom, enemy, level, field |
+| `TAOM_BIS_Ask_Enemy_Title` | Choose Your Enemy | The questions before a match: kingdom, enemy, level, field |
+| `TAOM_BIS_Ask_Enemy_Desc` | The computer commands this kingdom against you. | The questions before a match: kingdom, enemy, level, field |
+| `TAOM_BIS_Ask_Level_Title` | Choose the Difficulty | The questions before a match: kingdom, enemy, level, field |
+| `TAOM_BIS_Ask_Level_Desc` | A captain weighs what can strike back at him. A squire does not. | The questions before a match: kingdom, enemy, level, field |
+| `TAOM_BIS_Level_Squire` | Squire | A level of the AI |
+| `TAOM_BIS_Level_Captain` | Captain | A level of the AI |
+| `TAOM_BIS_Ask_Map_Title` | Choose the Battlefield | The questions before a match: kingdom, enemy, level, field |
+| `TAOM_BIS_Ask_Map_Desc` | The board is laid on level ground of this field. | The questions before a match: kingdom, enemy, level, field |
+| `TAOM_BIS_Map_Anorien` | Meadows of Anórien | A field's name |
+| `TAOM_BIS_Map_Harondor` | Hills of Harondor | A field's name |
+| `TAOM_BIS_Ground_Wood` | Woods | A kind of ground or its rule, in the popup over a hex and at the muster |
+| `TAOM_BIS_Ground_Stony` | Stony ground | A kind of ground or its rule, in the popup over a hex and at the muster |
+| `TAOM_BIS_Ground_Grass` | Grassland | A kind of ground or its rule, in the popup over a hex and at the muster |
+| `TAOM_BIS_Ground_Marsh` | Marsh | A kind of ground or its rule, in the popup over a hex and at the muster |
+| `TAOM_BIS_Ground_Barren` | Barren ground | A kind of ground or its rule, in the popup over a hex and at the muster |
+| `TAOM_BIS_Ground_Rocks` | Rocks | A kind of ground or its rule, in the popup over a hex and at the muster |
+| `TAOM_BIS_Ground_Open` | Field | A kind of ground or its rule, in the popup over a hex and at the muster |
+| `TAOM_BIS_Ground_For` | {GROUND}, for this squad: {EFFECTS} | A kind of ground or its rule, in the popup over a hex and at the muster |
+| `TAOM_BIS_Ground_WoodRule` | Woods: cover for foot against missiles. Slow, most of all for riders, and no charge. | A kind of ground or its rule, in the popup over a hex and at the muster |
+| `TAOM_BIS_Ground_StonyRule` | Stony ground: a battle line, spears and pikes hold it well. Slow, and no charge. | A kind of ground or its rule, in the popup over a hex and at the muster |
+| `TAOM_BIS_Ground_GrassRule` | Grassland: riders and all who charge strike better from it. | A kind of ground or its rule, in the popup over a hex and at the muster |
+| `TAOM_BIS_Ground_MarshRule` | Marsh: slow, and hard to defend hand to hand. Skirmishers and outriders do not mind it. | A kind of ground or its rule, in the popup over a hex and at the muster |
+| `TAOM_BIS_Ground_BarrenRule` | Barren ground: a clear shot for shooters, and no shelter for anyone. | A kind of ground or its rule, in the popup over a hex and at the muster |
+| `TAOM_BIS_Ground_Likes` | Good ground: {GROUNDS} | A kind of ground or its rule, in the popup over a hex and at the muster |
+| `TAOM_BIS_Why_GroundOwn` | Your ground: {POINTS} attack | A reason line in the forecast of an attack |
+| `TAOM_BIS_Why_GroundTheirs` | Their ground: {POINTS} defence | A reason line in the forecast of an attack |
+| `TAOM_BIS_Ground_Steps` | steps: {COUNT} | A kind of ground or its rule, in the popup over a hex and at the muster |
+| `TAOM_BIS_Ground_MeleeAttack` | {POINTS} attack hand to hand | A kind of ground or its rule, in the popup over a hex and at the muster |
+| `TAOM_BIS_Ground_MissileAttack` | {POINTS} attack with missiles | A kind of ground or its rule, in the popup over a hex and at the muster |
+| `TAOM_BIS_Ground_MeleeDefence` | {POINTS} defence hand to hand | A kind of ground or its rule, in the popup over a hex and at the muster |
+| `TAOM_BIS_Ground_MissileDefence` | {POINTS} defence against missiles | A kind of ground or its rule, in the popup over a hex and at the muster |
+| `TAOM_BIS_Ground_NoCharge` | no charge | A kind of ground or its rule, in the popup over a hex and at the muster |
+| `TAOM_BIS_Ground_Home` | home ground | A kind of ground or its rule, in the popup over a hex and at the muster |
+| `TAOM_BIS_Why_NoCharge` | The ground stops the charge | A reason line in the forecast of an attack |
+| `TAOM_BIS_Ground_FieldRule` | Field: open ground. One step for everyone, charges run freely, and no cover from missiles. | A kind of ground or its rule, in the popup over a hex and at the muster |
+| `TAOM_BIS_Group_All` | Everyone | A group of squads that the ground popup names |
+| `TAOM_BIS_Group_Foot` | Foot | A group of squads that the ground popup names |
+| `TAOM_BIS_Group_BattleLine` | Lines, shields, spears, pikes | A group of squads that the ground popup names |
+| `TAOM_BIS_Group_Shooters` | Shooters | A group of squads that the ground popup names |
+| `TAOM_BIS_Group_Chargers` | Foot that charges | A group of squads that the ground popup names |
+| `TAOM_BIS_Group_Skirmishers` | Skirmishers, outriders | A group of squads that the ground popup names |
+| `TAOM_BIS_Group_Riders` | Riders | A group of squads that the ground popup names |
+| `TAOM_BIS_Group_Beasts` | Beasts | A group of squads that the ground popup names |
+| `TAOM_BIS_Ground_NoEffect` | no effect | A kind of ground or its rule, in the popup over a hex and at the muster |
+| `TAOM_BIS_Group_Others` | Everyone else | A group of squads that the ground popup names |
+| `TAOM_BIS_Ground_HomeLabel` | Home ground | A kind of ground or its rule, in the popup over a hex and at the muster |
+| `TAOM_BIS_Ground_HomeRule` | +1 attack or defence, no penalty and no stop of the charge; the steps stay | A kind of ground or its rule, in the popup over a hex and at the muster |

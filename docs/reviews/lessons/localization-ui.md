@@ -956,6 +956,7 @@ A card click on the faction screen (`FactionScreenVM.SelectHero`, #704) ran the 
 - **Why missed:** TAOM's "entry points delegate and never throw" habit is attached to Harmony patches and behaviours; a view model's `Execute`/`Select` method reached from a prefab command did not register as one.
 - **Prevent:** any method a prefab command reaches, which does more than set a view-model property, wraps the work so a failure degrades the screen's action (here: copy instead of take over) and logs `{ex}`, with a test that makes the dependency throw.
 - **Source:** `docs/reviews/rca-faction-ui-takeover-2026-10-01.md` T6.
+- **Recurrence (#1721, 2026-12-04):** the Board Is Set's panel and muster commands did work with nothing to catch a throw. `BoardClick.Safely` guards them, and `BoardClickTests` pins every command that does work. [rca-board-is-set-2026-12-04.md](../rca-board-is-set-2026-12-04.md) W3.
 
 ### Never register a vanilla key a stylesheet keeps; vanilla's translation is the better one (2026-10-02)
 The 2026-10-01 run registered 36 keys `comment_strings.xslt` and `action_strings.xslt` write, believing them TAOM's own.

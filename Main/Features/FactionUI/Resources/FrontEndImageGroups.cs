@@ -60,4 +60,7 @@ public enum FrontEndImageGroups
 
     /// <summary>Realms title tree and claimants popups.</summary>
     RealmsPopups = 32768,
+
+    /// <summary>The panel of The Board Is Set (BoardHud): the role and effect marks and the stone it draws on.</summary>
+    BoardIsSet = 65536,
 }

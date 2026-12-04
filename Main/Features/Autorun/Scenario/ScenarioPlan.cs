@@ -33,7 +33,7 @@ internal sealed class ScenarioPlan
     internal const int LifeDeathUnset = -1;
 
     // Each of these also drives the game from the main menu (CommandTrialAutostart is the Seat's field trial), so two would both start one.
-    private static readonly string[] OtherEnvVars = { "TAOM_FORDS_AUTORUN", "TAOM_LONGDEFEAT_AUTORUN", "TAOM_COMMAND_TRIAL" };
+    private static readonly string[] OtherEnvVars = { "TAOM_FORDS_AUTORUN", "TAOM_LONGDEFEAT_AUTORUN", "TAOM_BOARD_AUTORUN", "TAOM_COMMAND_TRIAL" };
 
     public bool Armed { get; internal init; }
 

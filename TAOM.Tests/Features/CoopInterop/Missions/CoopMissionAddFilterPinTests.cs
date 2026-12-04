@@ -18,7 +18,9 @@ public class CoopMissionAddFilterPinTests
         var src = RepoPaths.ReadSource("Main/SubModule.cs", stripComments: true);
         var start = src.IndexOf("void AddBuiltTaomBehavior(MissionBehavior behavior)", StringComparison.Ordinal);
         Assert.IsTrue(start >= 0, "AddBuiltTaomBehavior is gone; update this pin.");
-        var body = src.Substring(start, 900);
+        var end = src.IndexOf("void AddTaomBehavior<T>(", start, StringComparison.Ordinal);
+        Assert.IsTrue(end > start, "AddTaomBehavior<T> no longer follows AddBuiltTaomBehavior; update this pin.");
+        var body = src.Substring(start, end - start);
 
         var filter = body.IndexOf("CoopMissionRolePolicy.ShouldAdd(behavior.GetType(), coopSessionActive)", StringComparison.Ordinal);
         var add = body.IndexOf("mission.AddMissionBehavior(behavior)", StringComparison.Ordinal);

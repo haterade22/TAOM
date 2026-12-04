@@ -2704,6 +2704,7 @@ never FAIL. The manifest header also named one list while its fail patterns judg
   manifest shipped with no rendered-line test, so a later edit that added a `result=skip` line left a fail pattern blind to it
   (a claim day before day 7 read PASS) and nothing failed. When an emitter gains a result kind, run every fail pattern on the new
   line. Let the Python test read its literals from the C# test file, so the two cannot drift apart. The repo-wide gate is #1742.
+- **Recurrence (#1721, 2026-12-04):** the Board Is Set's report was tested through a substitute `IOutcomeLog`, and no Python test judged its lines. `BoardRunReportTests.RenderedLines_OfAPassAndAFail_AreTheOnesTheManifestFixturesHold` and `BoardIsSetManifestTests` now share the fixtures. [rca-board-is-set-2026-12-04.md](../rca-board-is-set-2026-12-04.md) W2.
 
 ### A Not-tested trailer that says a pin holds a line names only lines the pin asserts (plan 050, 2026-11-13)
 
@@ -2937,6 +2938,8 @@ The battle balance provider's new tests built `BattleBalanceConfig` objects in C
 **Prevent:** for each row, name the wrong world the row is there to catch and write the line that world prints. If it is a pass line with another field, add that line to `fail`, and test it through `ingame_verdict.judge_check`, not only against the pass pattern.
 
 **Source:** [rca-hero-attack-slices-2026-11-16.md](../rca-hero-attack-slices-2026-11-16.md) finding 1.
+- **Recurrence (#1721, 2026-12-04):** a match left by Escape after a wrong look writes only a `[Match]` line with `wrong=3`, and a later clean match writes the pass line. The manifest now fails any `[Match]` line with `refused` or `wrong` above 0. [rca-board-is-set-2026-12-04.md](../rca-board-is-set-2026-12-04.md) W1.
+
 ### A test that calls a static member runs the class's static constructor (#1223, 2026-11-16)
 The #1223 tests called a pure helper on `CustomAttacksUtils`. Any static call runs its explicit static constructor, which binds the engine and prints through `Debug`, so the tests needed `RequiresGame`. The same change moved lines in that file, and three `file:line` pins in a comment, a test message and a feature doc went stale; only the reflection pin has a gate.
 - **Prevent:** before you tag a test of a pure helper as engine-free, check whether its class has a static constructor. After you insert lines in a file, `grep -rn '<File>.cs:'` for its pins.
@@ -3086,3 +3089,19 @@ The weak town camp held by `WeakCampFactor` 0.65 stayed at 0.33 to 0.50 of the s
 - **Why missed:** the assert read only the verdict, and both returns give the same verdict.
 - **Prevent:** when a test aims at one of several returns with the same result, assert the state that makes the earlier returns pass by (here `CanHoldBlock` true), or count which return fired. A runtime that must see dynamic rules needs `SetConditions`.
 - **Source:** the #1740 reason line of 2026-12-04, `HoldBlockAndFrenzyTests`.
+
+### A scripted run proves the actions it makes, so list the player's actions first (#1721, 2026-12-03)
+
+**Why missed:** four watched matches of The Board Is Set passed with "no difference between the rules and the soldiers", and one of them was played by the player's own clicks. In the muster a player moves a squad to another hex, and its soldiers then stayed on the old one: `BoardStageAdapter.Place` asked each soldier whether he stands on his place before it gave him the new place. No run had ever moved a squad there, and the comparison of the rules with the field starts after the muster. A blind review of the code found it; a person would have found it in his first minute.
+
+**Prevent:** before a run stands in for a player, write down every action the player has (each button, each key, each kind of click, in each phase) and give each one a step in the script with its own check in the log. An action with no step is owed, and the report names it. When a check compares two states, ask in which phases it never runs.
+
+**Source:** Codex review of 2026-12-03, finding 2, in [the debate page](../the-board-is-set-debate-2026-12-03.md); `BoardHandPlayer`, whose log line `[BoardIsSet][Hand]` now states where the moved soldiers stand.
+
+### A picture for the public takes its facts from the data, not from memory (#1721, 2026-12-03)
+
+**Why missed:** eleven frames for a video were made in half an hour from what the author remembered of the mode. Seven had a wrong fact: the sources of the battle effects (wrong for four, incomplete for three), the prices of five of six squads, a match length that nobody had measured, odds that were invented, and an effect on the screen that no plan had. They had been recorded once before another session asked what on them was still true. Every one of those facts had a source that one command could read: the role table, a game log, `BoardPaceTests`, `BoardForecast`.
+
+**Prevent:** write the source beside each number and each name while the picture is made, and take a figure that no source gives off the picture. A number that shows how the game works is computed with the game's own code. State on the page what is built and what is planned, and check that list against the code on the day of the recording.
+
+**Source:** the frames of 14:10 and 15:20 in the folder of the video; the corrections are in the feature's work log of 2026-12-03.

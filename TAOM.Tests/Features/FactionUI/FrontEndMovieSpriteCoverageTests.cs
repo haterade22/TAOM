@@ -60,6 +60,7 @@ public class FrontEndMovieSpriteCoverageTests
         ("RealmsEncyclopediaTitlePage", "TitleEncyclopediaPageVM"),
         ("LongDefeatHud", "LongDefeatHudVM"),
         ("LongDefeatPanel", "LongDefeatHudVM"),
+        ("BoardHud", "BoardHudVM"),
         (FrontEndMovieService.CustomBattleMovie, "TcbVM"),
         ("TaomEventWindow", "EventWindowVM"),
         ("RealmsTitleTreePopup", "TitleTreePopupVM"),
