@@ -495,6 +495,30 @@ In its first 100 days B1 took 51 forts (2 towns) with 56 storms, 22 of them befo
 - **Towns:** 27 sieges, 6 taken. Three fell after the camp won a relief battle, two after 27 and 37 days, one on day 22 to a camp that other armies had joined.
 - **Armies:** 189 of 363 armies ended because they had no goal left. The join limit sends more armies away from a castle, so B2 watches that number.
 
+## Campaign B2: 200 days with the castle rules (2026-12-04)
+
+Build `7b85a38ee`, which contains the two rules of "Who may join a siege" (`6de907bf1`). New campaign, Gondor, nobody plays, 200 days in 19 minutes. Read with `tools/analyze_war_ledger.py`.
+
+| | B1, 200 days | B2, 200 days |
+|---|---|---|
+| Sieges started (towns) | 265 (27) | 317 (16) |
+| Forts taken (towns), first 100 days | 51 (2) | 33 (2) |
+| Forts taken (towns), 200 days | 100 (6) | 85 (6) |
+| Storms, before day 10 | 116, 58 | 109, 32 |
+| Early storms at a castle with food and men inside | 48 | 0 |
+| Castle storms whose camp grew above 1.5 times its start | 77 of 110 | 24 of 104 |
+| Median siege day of a taken castle | 12.4 | 14.8 |
+| Sieges ended by a relief battle | 67 | 101 |
+| Camps that left without a battle, of them while a home fort was besieged | 60, 51 | 88, 78 |
+| Homeland forts of the small realms, taken of besieged | 9 of 15 | 12 of 37 |
+| Armies ended, of them with no goal left | 363, 189 | 377, 183 |
+
+**The two rules hold.** No AI camp stormed a castle that still had food before day 10, and castle camps no longer grow: the median camp at a storm is 1.03 times the camp at the start. All 32 early storms were at castles whose food was gone; 27 of them came in the second 100 days, at castles that had changed hands with an empty store (a quarter of the castle sieges started with under 140 food). In the first 100 days the AI took 33 forts with 5 early storms, inside the goal of 20 to 35. The turned-away armies did not end more often for lack of a goal (183 against 189).
+
+**What did not go as the model said.** Over 200 days the AI took 85 forts (the model: 40 to 70). The castle rules free armies, so more sieges start (317 against 265) and more of them end by a relief battle (101) or because the camp went home (88; 78 of those left while a fort of their own realm was besieged, so mostly the home defence). The small realms were besieged 37 times and lost 12 homeland forts: a smaller share than before (32 percent against 60; the rest of the map 26 percent), but more forts. Town sieges fell to 16, 8 per 100 days, with 2 towns taken in the first 100 days: both under the trigger of the next section, so the weak town siege comes now.
+
+**Open:** the small realms' share is still above the rest of the map; 36 of the camps that left went home only for a younger siege of a normal castle (the case of `OlderCampStays`, which the first run did not support); castles that change hands start the next siege with an empty store.
+
 ## Too few town sieges? (2026-12-03, not built)
 
 Before the run a model without joined armies said that the AI would start 2 town sieges in 100 days. Four outside models debated two cures (`TownAttackOdds` 1.0; `ArmyShareOfWarParties` 0.5). The run then had 9 town
