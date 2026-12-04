@@ -70,6 +70,8 @@ win=att makes the storm won, win=def lost, and a storm with no such line is unde
 without both numbers, or with a dstr of 0, has none. The day of a storm in the report is the age of the siege (its days key).
 Relief at storms counts, over storms with numeric rel and camp above 0, how many had rel above 0 and buckets their
 rel / camp into under 0.50, 0.50 to 1.00, 1.00 to 1.20 and 1.20 and more (lower edge inclusive; rel=0 is in no band).
+Early storms by cause sorts each storm before day 10 into town, starving castle, empty castle, fed castle (listed up to 10)
+or unknown, and camps that grew after the start counts storms whose camp exceeded 1.5 times the siege's start camp by kind.
 
 Capital target (b) has four verdicts, judged per kingdom. FAIL: any kingdom line with cap=0 before day
 120; the report says "day N" for an observed 1 to 0 transition and "lost by day N" when the kingdom's first
@@ -124,6 +126,9 @@ SIEGE_KEYS = {
 }
 SIEGE_BATTLE_TYPES = ('assault', 'sally', 'relief')
 EARLY_STORM_DAY = 10  # the AI's storms before this day are what the storm caution and the earliest castle storm are against (docs/features/siege-clock.md)
+GROWTH_LIMIT = 1.5  # camps growing past this multiple watch the second-army limit at a castle (docs/features/target-ladder.md)
+EARLY_CAUSE_KEYS = ('town', 'starving', 'empty', 'fed', 'unknown')
+EARLY_FED_LIMIT = 10
 RELIEF_BANDS = (0.5, 1.0, 1.2)
 SIEGE_WORDS = {'kind': ('town', 'castle', 'na'), 'type': SIEGE_BATTLE_TYPES, 'win': ('att', 'def'), 'out': ('taken', 'lifted')}
 SIEGE_NUMBERS = {'camp': float, 'def': int, 'men': int, 'cap': int, 'food': float, 'days': float, 'starved': float,
@@ -555,6 +560,63 @@ def _early(storms):
     return (len(early), len(dated), min(ratios) if ratios else None) if dated else None
 
 
+def _early_causes(records):
+    """(counts by cause, fed storm list) for storms before EARLY_STORM_DAY; None with no dated storm.
+    Each fed storm is (fort id, campaign day, siege days, camp/dstr or None, besieger by) in read order."""
+    dated = [(day, f) for day, f in records if f['ev'] == 'storm' and f['days'] != 'na']
+    if not dated:
+        return None
+    counts = {k: 0 for k in EARLY_CAUSE_KEYS}
+    fed = []
+    for day, f in dated:
+        days = float(f['days'])
+        if days >= EARLY_STORM_DAY:
+            continue
+        kind = f['kind']
+        if kind == 'town':
+            counts['town'] += 1
+        elif kind != 'castle':
+            counts['unknown'] += 1
+        else:
+            food = None if f['food'] == 'na' else float(f['food'])
+            dstr = None if f['dstr'] == 'na' else float(f['dstr'])
+            if food == 0.0:
+                counts['starving'] += 1
+            elif dstr == 0.0:
+                counts['empty'] += 1
+            elif food is not None and food > 0.0 and dstr is not None and dstr > 0.0:
+                counts['fed'] += 1
+                fed.append((f['f'], day, days, _ratio(f), f['by']))
+            else:
+                counts['unknown'] += 1
+    return counts, fed
+
+
+def _camp_growth(records):
+    """Per kind (town, castle): (storms above GROWTH_LIMIT, storms with a growth, median growth), or None.
+    Pairs each storm with the latest ev=start of the same fort before it with no ev=end between them. A won assault
+    does not end the siege: the engine can storm again the same day against nobody inside (dstr=0)."""
+    open_start = {}
+    by_kind = {'town': [], 'castle': []}
+    for _, f in records:
+        ev = f['ev']
+        if ev == 'start':
+            open_start[f['f']] = f
+        elif ev == 'end':
+            open_start.pop(f['f'], None)
+        elif ev == 'storm':
+            start = open_start.get(f['f'])
+            if start is None or f['kind'] not in by_kind or f['camp'] == 'na' or start['camp'] == 'na':
+                continue
+            start_camp = float(start['camp'])
+            if start_camp > 0.0:
+                by_kind[f['kind']].append(float(f['camp']) / start_camp)
+    return {
+        kind: (sum(1 for g in vals if g > GROWTH_LIMIT), len(vals), _median(vals)) if vals else None
+        for kind, vals in by_kind.items()
+    }
+
+
 def _relief(storms):
     """(storms with rel > 0, storms with numeric rel and camp > 0, (under 0.50, 0.50..1.00, 1.00..1.20, 1.20+));
     None when no storm has both numbers."""
@@ -579,6 +641,8 @@ def _storm_metrics(records):
         'undecided': sum(1 for _, b in joined if b is None),
         'groups': groups,
         'early': _early(storms),
+        'early_causes': _early_causes(records),
+        'camp_growth': _camp_growth(records),
         'low_walls': (len(low), min(low_days) if low_days else None) if low else None,
         'relief': _relief(storms),
     }
@@ -804,6 +868,26 @@ def _storm_lines(st):
     out.append(f'  storms before siege day {EARLY_STORM_DAY}: '
                + ('n/a' if early is None else f"{early[0]} of {early[1]}, lowest camp/dstr "
                   + ('n/a' if early[2] is None else f'{early[2]:.2f}')))
+    causes = st['early_causes']
+    if causes is None:
+        out.append('  early storms by cause: n/a')
+    else:
+        counts, fed = causes
+        out.append(f"  early storms by cause: town {counts['town']}, starving castle {counts['starving']}, "
+                   f"empty castle {counts['empty']}, fed castle {counts['fed']}, unknown {counts['unknown']}")
+        for fort, day, days, ratio, by in fed[:EARLY_FED_LIMIT]:
+            ratio_text = 'n/a' if ratio is None else f'{ratio:.2f}'
+            out.append(f'    fed castle {fort} day {day} siege day {_one(days)} camp/dstr {ratio_text} by {by}')
+        if len(fed) > EARLY_FED_LIMIT:
+            out.append(f'  ... and {len(fed) - EARLY_FED_LIMIT} more')
+    growth = st['camp_growth']
+    if growth['castle'] is None and growth['town'] is None:
+        out.append('  camps that grew after the start: n/a')
+    else:
+        c, t = growth['castle'], growth['town']
+        c_text = 'n/a' if c is None else f'{c[0]} of {c[1]} above {GROWTH_LIMIT:.1f} times (median growth {c[2]:.2f})'
+        t_text = 'n/a' if t is None else f'{t[0]} of {t[1]} (median {t[2]:.2f})'
+        out.append(f'  camps that grew after the start: castles {c_text}, towns {t_text}')
     low = st['low_walls']
     out.append('  storms with walls under 0.01: '
                + ('n/a' if low is None else f'count {low[0]}, earliest siege day {_one(low[1])}'))
@@ -933,6 +1017,14 @@ def flat_metrics(m):
     rows += [('sieges_started', sg['started']), ('sieges_taken', sg['taken']), ('sieges_lifted', sg['lifted']),
              ('sieges_open_most', sg['max_open'] and sg['max_open'][0])]
     rows += [(f'starved_out_{kind}_days', row and row[0]) for kind, row in sg['starved_out'].items()]
+    st = sg['storms']
+    early_counts = st['early_causes'] and st['early_causes'][0]
+    castle_growth = st['camp_growth']['castle']
+    rows += [
+        ('early_fed_castle', early_counts and early_counts['fed']),
+        ('early_unknown', early_counts and early_counts['unknown']),
+        ('castle_growth_over_limit', castle_growth and castle_growth[0]),
+    ]
     lasts = [last for _, _, last in m['garrisons'].values()]
     final_day = max((row[0] for row in lasts), default=None)
     rows.append(('garrison_men_last', sum(row[1] for row in lasts if row[0] == final_day) if lasts else None))
