@@ -79,12 +79,13 @@ public static partial class TroopRoleHooks
             ? 0f
             : runtime.Effects.UnsteadyMeleeOf(attack.AttackerAgent.Index, attack.AttackerAgent);
 
-    private static float ApplyUnsteadyDamage(TroopRoleRuntime runtime, float damage, float unsteadyPercent)
+    /// <summary>The Unsteadied loss on a melee call; the weaker blow is counted only when the call <paramref name="landed"/> (#1735, <see cref="Landed"/>).</summary>
+    private static float ApplyUnsteadyDamage(TroopRoleRuntime runtime, float damage, float unsteadyPercent, bool landed)
     {
         if (!(unsteadyPercent > 0f))
             return damage;
         var weaker = runtime.Service.UnsteadyMeleeDamage(damage, unsteadyPercent);
-        if (weaker < damage)
+        if (landed && weaker < damage)
             runtime.Telemetry.CountChargedWeaker();
         return weaker;
     }
