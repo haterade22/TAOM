@@ -46,8 +46,10 @@ run = ["gh", "api", "--paginate", "repos/{owner}/{repo}/issues?state=all&per_pag
 files = [".claude/skills/deep-review/**", ".claude/agents/deep-reviewer.md", ".ai/review-reference.md"]
 lens_dir = ".claude/skills/deep-review/lenses"
 max_bytes = 138000           # all review files together: a refresh cuts as much as it adds
-# The run may never change these, although a glob above matches them: the commit check and the tool's own tests.
-locked = ["tools/check_public_text.py", "tools/tests/test_review_refresh.py", "tools/tests/test_review_tools.py"]
+# The run may never change these, although a glob below matches them: the commit check, the tool's own tests, and the scripts
+# that a git hook runs from the worktree at the publish commit (under "draft" no gate runs the editor's code; a hook must not either).
+locked = ["tools/check_public_text.py", "tools/tests/test_review_refresh.py", "tools/tests/test_review_tools.py",
+          "tools/check_commit_msg.py", "tools/check_generator_item_refs.py"]
 also_editable = [
     "docs/ai-includes/perf-method.md", "docs/features/*.md", "docs/reference/*.md", "docs/modding/*.md",
     "TAOM.Tests/**/*.cs", "tools/check_*.py", "tools/tests/test_*.py", "tools/improve_ctl.py", "tools/README.md",
@@ -80,7 +82,9 @@ runs = 3                     # runs per text for each case (old and new get the 
 hidden_dir = ""              # optional folder outside the repository holding held-out cases (~ expands)
 
 [gate_policy]
-untrusted = "run"            # "stop", "draft" or "run" when the editor changes code
+untrusted = "draft"          # "stop", "draft" or "run" when the editor changes code
+# draft (the maintainer's word 2026-12-04, #1736): the editor has no shell, and a test it writes must not run unattended on this
+# machine either. GitHub's pull request checks run that code (C# suite, tools suite, doc lint) on the draft.
 
 [[gate]]
 name = "doc lint"
