@@ -89,9 +89,12 @@ public class CrosshairRoleLineTests
     [TestMethod]
     public void OffsetFor_PutsThePlateInTheEmptyRowUnderTheName_AndBelowAnActionThatFillsIt()
     {
-        Assert.AreEqual(CrosshairRoleLine.RowOffset, CrosshairRoleLine.OffsetFor(null));
-        Assert.AreEqual(CrosshairRoleLine.RowOffset, CrosshairRoleLine.OffsetFor(""));
-        Assert.AreEqual(CrosshairRoleLine.BelowOffset, CrosshairRoleLine.OffsetFor("F Talk"));
+        Assert.AreEqual(CrosshairRoleLine.RowOffset, CrosshairRoleLine.OffsetFor(null, hasEffects: false));
+        Assert.AreEqual(CrosshairRoleLine.RowOffset, CrosshairRoleLine.OffsetFor("", hasEffects: false));
+        Assert.AreEqual(CrosshairRoleLine.BelowOffset, CrosshairRoleLine.OffsetFor("F Talk", hasEffects: false));
+        Assert.AreEqual(CrosshairRoleLine.RowOffset + CrosshairRoleLine.EffectsRowHeight, CrosshairRoleLine.OffsetFor(null, hasEffects: true));
+        Assert.AreEqual(CrosshairRoleLine.RowOffset + CrosshairRoleLine.EffectsRowHeight, CrosshairRoleLine.OffsetFor("", hasEffects: true));
+        Assert.AreEqual(CrosshairRoleLine.BelowOffset + CrosshairRoleLine.EffectsRowHeight, CrosshairRoleLine.OffsetFor("F Talk", hasEffects: true));
     }
 
     [TestMethod]
@@ -100,6 +103,12 @@ public class CrosshairRoleLineTests
         // AgentFocus.xml: the text block ends 40 above the bottom and each row is 42 high, the action's row under the name's.
         Assert.IsTrue(-CrosshairRoleLine.RowOffset >= 40f && -CrosshairRoleLine.RowOffset + CrosshairRoleLine.PlateHeight <= 82f);
         Assert.IsTrue(-CrosshairRoleLine.BelowOffset >= 0f && -CrosshairRoleLine.BelowOffset + CrosshairRoleLine.PlateHeight <= 40f);
+        var expandedHeight = CrosshairRoleLine.PlateHeight + CrosshairRoleLine.EffectsRowHeight;
+        var rowWithEffects = CrosshairRoleLine.OffsetFor(null, hasEffects: true);
+        var belowWithEffects = CrosshairRoleLine.OffsetFor("F Talk", hasEffects: true);
+        Assert.AreEqual(-CrosshairRoleLine.RowOffset + CrosshairRoleLine.PlateHeight, -rowWithEffects + expandedHeight);
+        Assert.IsTrue(-rowWithEffects >= 0f && -rowWithEffects + expandedHeight <= 82f);
+        Assert.AreEqual(-CrosshairRoleLine.BelowOffset + CrosshairRoleLine.PlateHeight, -belowWithEffects + expandedHeight);
     }
 
     [TestMethod]

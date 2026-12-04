@@ -115,5 +115,11 @@ public sealed class RoleEffectRunner : IRoleEffectWorld<Agent>
 
     void IRoleEffectWorld<Agent>.CountUse(Agent attacker, EffectMark mark) => _runtime.CountUse(attacker, mark);
 
+    void IRoleEffectWorld<Agent>.EffectStarted(Agent attacker, EffectMark mark)
+    {
+        if (attacker.IsMainAgent)
+            _runtime.EffectFeed.Started(mark);
+    }
+
     private static bool Present(Agent mount) => AgentSlotIdentity.IsCurrentOccupant(mount) && mount.IsActive();
 }

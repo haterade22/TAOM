@@ -1720,3 +1720,25 @@ Record each pending feature's module, source file, exact keys and English text, 
 | `taom_wwk_t3_a_key_desc` | `std_taom_career_data_strings` | Choice `warden_of_wainwatch_t3_a_key` |
 | `taom_wwk_t3_b_key_desc` | `std_taom_career_data_strings` | Choice `warden_of_wainwatch_t3_b_key` |
 | `taom_wwk_t3_b_p1_desc` | `std_taom_career_data_strings` | Choice `warden_of_wainwatch_t3_b_p1` |
+
+## Battle HUD effect feed lines (#1746)
+
+- Status: pending project-lead translation pass. The 12 language files hold English seed rows.
+- Source: [#1746](https://github.com/haterade22/TAOM/issues/1746), [battle-hud.md](../features/battle-hud.md).
+- Module: TAOM.
+- English source: `Main/_Module/ModuleData/taom_module_strings.xml`.
+- Target languages: BR, CNs, CNt, DE, FR, IT, JP, KO, PL, RU, SP, TR.
+- No placeholders. Each line shows alone in the personal combat feed at the bottom centre of the battle screen, beside the
+  player's own damage lines, when the player's hit starts a lasting effect on an enemy. Keep each one short.
+- `taom_effect_feed_unsteady` has the same English as `taom_effect_bar_name_unsteady`; translate both the same way.
+
+| Key | English source | Context |
+| --- | --- | --- |
+| `taom_effect_feed_bleed` | Bleed Delivered | The player's blade made the enemy bleed; it takes his health for a few seconds |
+| `taom_effect_feed_puncture` | Puncture Delivered | The player's spear, pike, bolt or arrow opened a wound that takes the enemy's health for a few seconds |
+| `taom_effect_feed_poison` | Poison Delivered | The player's hit poisoned the enemy |
+| `taom_effect_feed_sunder` | Armour Dented | The player's hit dented the enemy's armour: it stops less for a few seconds |
+| `taom_effect_feed_slow` | Mount Slowed | The player's hit slowed the enemy's horse or other mount |
+| `taom_effect_feed_suppress` | Suppressed | The player's missile drains the enemy's morale for a few seconds |
+| `taom_effect_feed_demoralize` | Demoralised | The player's melee blow drains the enemy's morale for a few seconds |
+| `taom_effect_feed_unsteady` | Unsteadied | The player's charge or blow from the saddle shook a man on foot: for a few seconds he fears more and hits weaker |

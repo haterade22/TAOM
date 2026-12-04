@@ -22,6 +22,8 @@ internal sealed class CrosshairRolePrefab : PrefabExtensionInsertPatch
 
     private const string Icon = @"DoNotAcceptEvents=""true"" WidthSizePolicy=""Fixed"" HeightSizePolicy=""Fixed"" SuggestedWidth=""24"" SuggestedHeight=""24"" VerticalAlignment=""Center""";
 
+    private const string EffectIcon = @"DoNotAcceptEvents=""true"" WidthSizePolicy=""Fixed"" HeightSizePolicy=""Fixed"" SuggestedWidth=""20"" SuggestedHeight=""20"" VerticalAlignment=""Center""";
+
     public override InsertType Type => InsertType.Child;
 
     public override int Index => int.MaxValue;
@@ -37,17 +39,28 @@ internal sealed class CrosshairRolePrefab : PrefabExtensionInsertPatch
       <Children>
         <Widget {Cover} IsVisible=""@IsActive"">
           <Children>
-            <Widget Id=""TaomTargetRolePlate"" DataSource=""{{..}}"" DoNotAcceptEvents=""true"" WidthSizePolicy=""CoverChildren"" HeightSizePolicy=""Fixed"" SuggestedHeight=""36""
+            <Widget Id=""TaomTargetRolePlate"" DataSource=""{{..}}"" {Cover}
                     PositionYOffset=""@HudTargetOffset"" Sprite=""BlankWhiteSquare_9"" Color=""#0D0A08B8"" IsVisible=""@HudTargetShown"">
               <Children>
-                <Widget DoNotAcceptEvents=""true"" WidthSizePolicy=""CoverChildren"" HeightSizePolicy=""Fixed"" SuggestedHeight=""36"" Sprite=""WhiteFrame_9"" Color=""#8F7A4AB0"">
+                <Widget {Cover} Sprite=""WhiteFrame_9"" Color=""#8F7A4AB0"">
                   <Children>
-                    <ListPanel {Cover} VerticalAlignment=""Center"" MarginLeft=""12"" MarginRight=""12"" StackLayout.LayoutMethod=""HorizontalLeftToRight"">
+                    <ListPanel {Cover} StackLayout.LayoutMethod=""VerticalTopToBottom"">
                       <Children>
-                        <TaomTroopRoleWidget {Icon} Role=""@HudTargetRole"" Color=""#E6CC8CFF"" />
-                        <TextWidget {Cover} VerticalAlignment=""Center"" MarginLeft=""8"" MarginRight=""6"" Text=""@HudTargetRoleName""
-                            Brush=""Mission.MainAgentHUD.TakenDamageFeed.Text"" Brush.FontSize=""22"" Brush.FontColor=""#F0E6D0FF"" />
-                        {Marks()}
+                        <ListPanel Id=""TaomTargetRoleRow"" DoNotAcceptEvents=""true"" WidthSizePolicy=""CoverChildren"" HeightSizePolicy=""Fixed"" SuggestedHeight=""36""
+                                   HorizontalAlignment=""Center"" MarginLeft=""12"" MarginRight=""12"" StackLayout.LayoutMethod=""HorizontalLeftToRight"">
+                          <Children>
+                            <TaomTroopRoleWidget {Icon} Role=""@HudTargetRole"" Color=""#E6CC8CFF"" />
+                            <TextWidget {Cover} VerticalAlignment=""Center"" MarginLeft=""8"" MarginRight=""6"" Text=""@HudTargetRoleName""
+                                Brush=""Mission.MainAgentHUD.TakenDamageFeed.Text"" Brush.FontSize=""22"" Brush.FontColor=""#F0E6D0FF"" />
+                            {Marks()}
+                          </Children>
+                        </ListPanel>
+                        <ListPanel Id=""TaomTargetEffectsRow"" DoNotAcceptEvents=""true"" WidthSizePolicy=""CoverChildren"" HeightSizePolicy=""Fixed"" SuggestedHeight=""28""
+                                   HorizontalAlignment=""Center"" MarginLeft=""12"" MarginRight=""12"" StackLayout.LayoutMethod=""HorizontalLeftToRight"" IsVisible=""@HudTargetHasEffects"">
+                          <Children>
+                            {HeldEffects()}
+                          </Children>
+                        </ListPanel>
                       </Children>
                     </ListPanel>
                   </Children>
@@ -68,6 +81,17 @@ internal sealed class CrosshairRolePrefab : PrefabExtensionInsertPatch
         var xml = new StringBuilder();
         foreach (EffectMark mark in Enum.GetValues(typeof(EffectMark)))
             xml.Append($@"<FactionImageWidget {Icon} MarginLeft=""4"" ImageId=""{TroopMarkLook.IconOf(mark)}"" IsVisible=""@HudTarget{mark}"" />");
+        return xml.ToString();
+    }
+
+    private static string HeldEffects()
+    {
+        var xml = new StringBuilder();
+        foreach (HeldEffectKind kind in Enum.GetValues(typeof(HeldEffectKind)))
+            xml.Append($@"<ListPanel {Cover} VerticalAlignment=""Center"" MarginLeft=""4"" MarginRight=""4"" StackLayout.LayoutMethod=""HorizontalLeftToRight"" IsVisible=""@HudTargetHeld{kind}""><Children>"
+                + $@"<FactionImageWidget {EffectIcon} ImageId=""{EffectBarModel.ImageIdOf(kind)}"" />"
+                + $@"<TextWidget {Cover} VerticalAlignment=""Center"" MarginLeft=""3"" Text=""@HudTargetHeld{kind}Seconds"" Brush=""Mission.MainAgentHUD.TakenDamageFeed.Text"" Brush.FontSize=""18"" Brush.FontColor=""{EffectBarModel.NameColorOf(kind)}"" />"
+                + "</Children></ListPanel>");
         return xml.ToString();
     }
 }

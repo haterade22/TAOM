@@ -43,6 +43,21 @@ internal partial class MissionAgentStatusBattleHudMixin
         return field?.FieldType == typeof(IFocusable) ? AccessTools.FieldRefAccess<AgentInteractionInterfaceVM, IFocusable>(field) : null;
     }
 
+    private readonly HeldEffect[] _targetEffectBuffer = new HeldEffect[HeldEffect.Kinds];
+    private readonly EffectBarModel _targetEffects = new EffectBarModel();
+
+    private bool _hudTargetHasEffects;
+    private bool _hudTargetHeldBleed;
+    private string _hudTargetHeldBleedSeconds = "";
+    private bool _hudTargetHeldPoison;
+    private string _hudTargetHeldPoisonSeconds = "";
+    private bool _hudTargetHeldSunder;
+    private string _hudTargetHeldSunderSeconds = "";
+    private bool _hudTargetHeldSlow;
+    private string _hudTargetHeldSlowSeconds = "";
+    private bool _hudTargetHeldUnsteady;
+    private string _hudTargetHeldUnsteadySeconds = "";
+
     private void RefreshTarget(MissionAgentStatusVM vm)
     {
         var focus = vm.InteractionInterface;
@@ -51,11 +66,57 @@ internal partial class MissionAgentStatusBattleHudMixin
         if (_targetLine.IsNewTarget(target))
             ShowTarget(target as Agent);
         if (_targetLine.Shown)
-            HudTargetOffset = CrosshairRoleLine.OffsetFor(focus!.PrimaryInteractionMessages[1].Message);
+        {
+            RefreshTargetEffects(target as Agent);
+            HudTargetOffset = CrosshairRoleLine.OffsetFor(focus!.PrimaryInteractionMessages[1].Message, _targetEffects.AnyVisible);
+        }
+        else if (_hudTargetHasEffects)
+        {
+            HudTargetHasEffects = false;
+        }
+    }
+
+    private void RefreshTargetEffects(Agent? agent)
+    {
+        var mission = Mission.Current;
+        if (mission == null)
+        {
+            _targetEffects.Reset();
+            if (_hudTargetHasEffects)
+                HudTargetHasEffects = false;
+            return;
+        }
+
+        var count = TAOM.Features.TroopRoles.Hooks.TroopRoleHooks.EffectsOn(agent, _targetEffectBuffer);
+        if (count == 0 && !_targetEffects.AnyVisible)
+        {
+            if (_hudTargetHasEffects)
+                HudTargetHasEffects = false;
+            return;
+        }
+
+        _targetEffects.Refresh(_targetEffectBuffer, count, mission.CurrentTime);
+        HudTargetHasEffects = _targetEffects.AnyVisible;
+        var bleed = _targetEffects.Row(HeldEffectKind.Bleed);
+        HudTargetHeldBleed = bleed.IsVisible;
+        HudTargetHeldBleedSeconds = bleed.SecondsText;
+        var poison = _targetEffects.Row(HeldEffectKind.Poison);
+        HudTargetHeldPoison = poison.IsVisible;
+        HudTargetHeldPoisonSeconds = poison.SecondsText;
+        var sunder = _targetEffects.Row(HeldEffectKind.Sunder);
+        HudTargetHeldSunder = sunder.IsVisible;
+        HudTargetHeldSunderSeconds = sunder.SecondsText;
+        var slow = _targetEffects.Row(HeldEffectKind.Slow);
+        HudTargetHeldSlow = slow.IsVisible;
+        HudTargetHeldSlowSeconds = slow.SecondsText;
+        var unsteady = _targetEffects.Row(HeldEffectKind.Unsteady);
+        HudTargetHeldUnsteady = unsteady.IsVisible;
+        HudTargetHeldUnsteadySeconds = unsteady.SecondsText;
     }
 
     private void ShowTarget(Agent? agent)
     {
+        _targetEffects.Reset();
         var man = agent != null && agent.IsHuman ? agent.Character : null;
         _targetLine.Show(man == null ? null : _markBook.Of(man));
         if (_targetLine.Shown)
@@ -119,4 +180,37 @@ internal partial class MissionAgentStatusBattleHudMixin
 
     [DataSourceProperty]
     public bool HudTargetUnsteady { get => _hudTargetUnsteady; set => SetField(ref _hudTargetUnsteady, value, nameof(HudTargetUnsteady)); }
+
+    [DataSourceProperty]
+    public bool HudTargetHasEffects { get => _hudTargetHasEffects; set => SetField(ref _hudTargetHasEffects, value, nameof(HudTargetHasEffects)); }
+
+    [DataSourceProperty]
+    public bool HudTargetHeldBleed { get => _hudTargetHeldBleed; set => SetField(ref _hudTargetHeldBleed, value, nameof(HudTargetHeldBleed)); }
+
+    [DataSourceProperty]
+    public string HudTargetHeldBleedSeconds { get => _hudTargetHeldBleedSeconds; set => SetField(ref _hudTargetHeldBleedSeconds, value, nameof(HudTargetHeldBleedSeconds)); }
+
+    [DataSourceProperty]
+    public bool HudTargetHeldPoison { get => _hudTargetHeldPoison; set => SetField(ref _hudTargetHeldPoison, value, nameof(HudTargetHeldPoison)); }
+
+    [DataSourceProperty]
+    public string HudTargetHeldPoisonSeconds { get => _hudTargetHeldPoisonSeconds; set => SetField(ref _hudTargetHeldPoisonSeconds, value, nameof(HudTargetHeldPoisonSeconds)); }
+
+    [DataSourceProperty]
+    public bool HudTargetHeldSunder { get => _hudTargetHeldSunder; set => SetField(ref _hudTargetHeldSunder, value, nameof(HudTargetHeldSunder)); }
+
+    [DataSourceProperty]
+    public string HudTargetHeldSunderSeconds { get => _hudTargetHeldSunderSeconds; set => SetField(ref _hudTargetHeldSunderSeconds, value, nameof(HudTargetHeldSunderSeconds)); }
+
+    [DataSourceProperty]
+    public bool HudTargetHeldSlow { get => _hudTargetHeldSlow; set => SetField(ref _hudTargetHeldSlow, value, nameof(HudTargetHeldSlow)); }
+
+    [DataSourceProperty]
+    public string HudTargetHeldSlowSeconds { get => _hudTargetHeldSlowSeconds; set => SetField(ref _hudTargetHeldSlowSeconds, value, nameof(HudTargetHeldSlowSeconds)); }
+
+    [DataSourceProperty]
+    public bool HudTargetHeldUnsteady { get => _hudTargetHeldUnsteady; set => SetField(ref _hudTargetHeldUnsteady, value, nameof(HudTargetHeldUnsteady)); }
+
+    [DataSourceProperty]
+    public string HudTargetHeldUnsteadySeconds { get => _hudTargetHeldUnsteadySeconds; set => SetField(ref _hudTargetHeldUnsteadySeconds, value, nameof(HudTargetHeldUnsteadySeconds)); }
 }

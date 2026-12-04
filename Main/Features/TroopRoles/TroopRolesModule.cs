@@ -4,6 +4,7 @@ using DryIoc;
 using TAOM.Adapters;
 using TAOM.Composition;
 using TAOM.Core.Logging;
+using TAOM.Features.BattleHud;
 using TAOM.Features.CareerSystem.Abilities;
 using TAOM.Features.CareerSystem.Hooks;
 using TAOM.Features.CombatMechanics;
@@ -64,6 +65,7 @@ internal sealed class TroopRolesModule : TaomFeatureModule
         registrator.Register<TroopRoleDescriber>(Reuse.Singleton);
         registrator.Register<TroopMarkBook>(Reuse.Singleton);
         registrator.Register<TroopRoleTelemetry>(Reuse.Singleton);
+        registrator.Register<IEffectFeedAdapter, NullEffectFeedAdapter>(Reuse.Singleton);
         registrator.Register<TroopRoleRuntime>(Reuse.Singleton);
         registrator.Register<CareerShareReader>(Reuse.Singleton);
         registrator.Register<PlayerFormationService>(Reuse.Singleton);

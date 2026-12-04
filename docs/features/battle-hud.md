@@ -126,6 +126,44 @@ end, so a new target reads no disk. The plate adds 4 draws for a troop with no m
 for each mark. Tests: `CrosshairRoleLineTests`, `CrosshairRolePrefabTests`. **Owed:** the look in the game (size, place under the name,
 the frame's weight, long words in other languages) and the load time of the pictures at the start of a battle have not been checked.
 
+### The effect line in the feed and the target's effects (#1746)
+
+When a hit of the player starts a lasting effect on an enemy, the personal combat feed (the lines at the bottom centre of the
+screen where the game reports the player's own hits) gets one line for each effect the hit starts: "Bleed Delivered", "Puncture
+Delivered", "Poison Delivered", "Armour Dented", "Mount Slowed", "Suppressed", "Demoralised" or "Unsteadied". A hit that only
+renews a running effect writes nothing, and
+so does a stun or a knockdown, which the blow itself shows. The line follows the game's option for that feed
+(`BannerlordConfig.ReportPersonalDamage`). `RoleEffectStore` calls `IRoleEffectWorld.EffectStarted` once for each add that
+returns `Started` and for a new Unsteady, and `RoleEffectRunner` passes it to `IEffectFeedAdapter` only when the attacker is the
+player's agent. Core registers `NullEffectFeedAdapter`, so a dedicated server writes nothing (ADR-013); TAOM.Client's
+`EffectFeedAdapter` finds the kill feed handler and calls `SPKillFeedVM.OnPersonalMessage` through one bound field. If a call
+throws, the adapter writes one `Swallowed` line and stays off until the game restarts, so the fault never reaches the effect tick,
+whose own catch would stand the effects down.
+
+Under the role row, the crosshair plate shows a second row with the lasting effects the soldier at the crosshair carries now: one
+icon for each kind (bleed, poison, dented armour, a slowed mount, Unsteadied) in the icon and colour of the player's effect bar,
+with the whole seconds left. The row shows only while the plate shows (a troop with a role, the option "Troop Roles" on), and
+only for a live man that the effects can reach (`TroopRoleHooks.EffectsOn` with `EffectVictims.CanAffect`), friend or foe; never
+for another co-op player's man. A co-op guest most likely sees neither part for the host's AI men: on the guest,
+`EffectVictims.CanAffect` refuses them, and on the host the guest's agent is not the main agent (UNVERIFIED: not tried in a
+co-op game). The plate grows down by 28 units (`CrosshairRoleLine.EffectsRowHeight`), so the role row stays
+where it was. The mixin reads the effects into one buffer each HUD frame through a second `EffectBarModel`, and a bound value
+tells the UI only when it changes.
+A morale drain (Suppressed, Demoralised) writes a feed line but shows no icon on the plate: the two share one stack that does not
+record which of them ran, and a man at the morale floor keeps the stack while it drains nothing (#1748).
+
+Cost: the feed line runs only when the player starts an effect: one search for the handler among the mission's behaviours, one
+`TextObject`, and one item of the engine's feed, which makes the older items fade sooner
+(`SingleplayerPersonalKillFeedWidget.UpdateSpeedModifiers`). The target row runs once a HUD frame while the plate shows: five
+table reads for the man and his mount (`RoleEffectStore.Held`); with nothing held and nothing shown it stops there. Otherwise it
+compares five rows and builds a string only when a number changes: the seconds, once a second for each shown effect, and the
+strength text of the shared `EffectBarModel`, which the plate does not show, on the first frame of a new target and when a
+strength changes. It adds at most 10 draws, an icon and a number for each effect. Tests: `EffectFeedTextTests`, the
+`EffectStarted_*` tests in `RoleEffectStoreTests`, the wiring pins in `RoleEffectWiringTests` and `TroopRolesWiringTests`,
+`CrosshairRoleLineTests`, `CrosshairRolePrefabTests`, the `_dataSource` row of `ReflectionSiteBindingTests`. **Owed:** the look
+in the game (the place of the second row, the icon size,
+long words in other languages) and whether the feed line reads well beside the damage lines.
+
 ## Key Files
 
 | File | Purpose |
@@ -138,6 +176,8 @@ the frame's weight, long words in other languages) and the load time of the pict
 | `Client/Features/BattleHud/UI/MissionAgentStatusBattleHudMixin.cs` | Health, horse, shield and ammo capsule values |
 | `Main/Features/BattleHud/UI/CrosshairRoleLine.cs` | What the plate of the soldier at the crosshair shows, its marks and its place |
 | `Client/Features/BattleHud/UI/CrosshairRolePrefab.cs`, `MissionAgentStatusBattleHudMixin.Crosshair.cs` | That plate's markup in AgentFocus and its values |
+| `Main/Features/BattleHud/IEffectFeedAdapter.cs`, `NullEffectFeedAdapter.cs`, `Client/Features/BattleHud/EffectFeedAdapter.cs` | The feed line when the player starts an effect |
+| `Main/Features/BattleHud/UI/EffectFeedText.cs` | The words of that line for each effect |
 | `Client/Features/BattleHud/Widgets/TaomTroopRoleWidget.cs` | The role picture, with a hold on all role pictures |
 | `Main/Features/BattleHud/UI/EffectBarModel.cs`, `Client/Features/BattleHud/UI/EffectBarRowVM.cs`, `MissionAgentStatusEffectBarMixin.cs`, `BattleHudEffectBarPrefab.cs` | The effect bar of the player |
 | `Client/Features/BattleHud/UI/BattleHudNativeSuppressionPrefabs.cs` | Native bars, previews and ammo counter off, lance row moved |
@@ -167,6 +207,9 @@ the frame's weight, long words in other languages) and the load time of the pict
 - `EffectBarModelTests`, `BattleHudEffectBarMarkupTests`: the rows, their bars and times, the one message for a new effect, and the
   places against the circle and the lance row.
 - `CrosshairRoleLineTests`, `CrosshairRolePrefabTests`: what the plate shows, its place under the engine's lines, and its markup.
+- `EffectFeedTextTests`, the `EffectStarted_*` tests in `RoleEffectStoreTests`, `RoleEffectWiringTests`, `TroopRolesWiringTests`:
+  the feed line's words, one start for each new effect and none for a renewal or a refused hit, the line only for the player's
+  hits, the client adapter in the runtime, and the bound field of the kill feed.
 - `FrontEndSpriteServiceTests` and `FrontEndMovieServiceTests` (Battle HUD sections): the group's
   load, hold and release, and the `MainAgentHUD` hold.
 
@@ -194,6 +237,13 @@ the frame's weight, long words in other languages) and the load time of the pict
    `python tools/run_command_trial.py --steps roles_show` fights one battle with the hero in the
    line and saves six pictures ([the show step](troop-roles.md#the-thousand-soldier-steps-frame-time)).
    The step line says what he held. Whether the pictures look right is seen by a person only.
+9. The feed line and the target's effects (#1746): in a custom battle, play a character of the orc, goblin or pale Uruk race.
+   His race's row in `troop_roles.json` gives his hits Poison and Demoralised (`TroopRoleResolver.ResolveHero` adds the race
+   row to a hero's traits). Hit an enemy once in melee: a "Poison Delivered" line and a "Demoralised" line show in the feed
+   beside the damage line. Hit him again while he is poisoned: no new "Poison Delivered" line. Look at him: under his role, a
+   poison icon with the seconds left counts down and goes when the poison ends; Demoralised shows no icon yet (#1748). Turn off
+   the game's personal damage report: no feed line. A bleed needs a `berserker` troop or the `wounds` career, which a custom
+   battle does not give the player. Seen by a person only.
 
 ## Changelog
 
@@ -208,6 +258,7 @@ the frame's weight, long words in other languages) and the load time of the pict
 - 2026-11-12: a Battle HUD Colours option under Accessibility draws the health, horse and shield
   rings in one of three flat palettes for red-green or blue-yellow colour vision. Default is unchanged.
 - 2026-12-03: the effect bar of the player and the role plate at the crosshair (#1722).
+- 2026-12-04: a feed line when the player's hit starts a lasting effect, and the target's effects on the crosshair plate (#1746).
 
 ## GitHub Issue
 

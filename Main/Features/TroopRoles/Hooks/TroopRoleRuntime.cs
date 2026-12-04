@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using TAOM.Adapters;
 using TAOM.Core.Collections;
 using TAOM.Core.Logging;
+using TAOM.Features.BattleHud;
 using TAOM.Features.TroopRoles.Domain;
 using TaleWorlds.Core;
 using TaleWorlds.MountAndBlade;
@@ -41,13 +42,14 @@ public sealed class TroopRoleRuntime
     internal volatile bool EffectsLive;
 
     public TroopRoleRuntime(TroopRoleResolver resolver, TroopRoleService service, TroopRoleSettingsProvider settings, IModLogger logger,
-        TroopRoleTelemetry telemetry)
+        TroopRoleTelemetry telemetry, IEffectFeedAdapter? effectFeed = null)
     {
         Resolver = resolver;
         Service = service;
         Settings = settings;
         Logger = logger;
         Telemetry = telemetry;
+        EffectFeed = effectFeed ?? NullEffectFeedAdapter.Instance;
         _cache = new TroopRoleCache<BasicCharacterObject>(Resolve);
         UnsteadyRollOf = () =>
         {
@@ -101,6 +103,9 @@ public sealed class TroopRoleRuntime
 
     /// <summary>The mission's check counts; the hooks add to it from any thread, and <see cref="Clear"/> resets it.</summary>
     public TroopRoleTelemetry Telemetry { get; }
+
+    /// <summary>Writes the player's personal feed line when his hit starts an effect (ADR-013).</summary>
+    public IEffectFeedAdapter EffectFeed { get; }
 
     /// <summary>The mission's static conditions, neutral until <see cref="SetConditions"/> and again after <see cref="Clear"/>. Any thread may read it.</summary>
     public MissionConditions Conditions => _conditions.Value;

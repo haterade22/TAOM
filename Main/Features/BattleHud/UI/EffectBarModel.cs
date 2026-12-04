@@ -37,9 +37,10 @@ public readonly struct EffectBarRow
 }
 
 /// <summary>
-/// State of the five lasting effects on the player between per-frame HUD refreshes. Outputs rows in the fixed
-/// order Bleed, Poison, Sunder, Slow, Unsteady regardless of input order, rebuilds keyed <see cref="TextObject"/> strings
-/// only when a shown number changes, tracks the longest time left since an effect started or grew longer for the
+/// State of the five lasting effects on one man between per-frame HUD refreshes: the player's effect bar, and the
+/// target's row on the crosshair plate (#1746), which reads only the visibility and the seconds. Outputs rows in the fixed
+/// order Bleed, Poison, Sunder, Slow, Unsteady regardless of input order, rebuilds the strength and seconds strings
+/// only when their number changes, tracks the longest time left since an effect started or grew longer for the
 /// time line, and gates start messages to at most once every <see cref="MessageCooldownSeconds"/> seconds per kind.
 /// Clears all state when the mission clock goes backward or <see cref="Reset"/> is called.
 /// </summary>
