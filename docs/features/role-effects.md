@@ -31,6 +31,7 @@ loses one without code.
 | Stun | `shock`, with a mace or a two-handed mace (18 troops carry one) | a melee hit on a man on foot | 5 percent chance of a knockdown | n/a | n/a |
 | Knockdown (`wheels`) | `charioteer` and `machinery` | the wheels pass an enemy on foot at 5 m a second or faster ([below](#knockdown-by-the-wheels-1719)) | 40 percent chance of a fall and 3 blunt damage | 75 percent | n/a |
 | Unsteadied (`unsteady`) | `shock_cavalry` and `charioteer` 25 percent, `melee_cavalry` and `beast_rider` 20, `outrider`, `horse_archer` and `mounted_skirmisher` 10 | the horse charge of his mount, when it hurts, or a melee blow of his from the saddle that wounds, on a man on foot ([below](#unsteadied-1719)) | 5 morale once; every fear takes 25 percent more and his melee blows do 10 percent less | one state, no stack | 6, then 4 calm |
+| Reckless (`reckless`) | `beast` (8 of its 11 troops) | his own kill ([below](#fearless-beasts-and-their-rage-1719)); it acts on himself | 6 morale; a chance to ignore all orders, hit 5 percent harder and swing 5 percent faster | 30 seconds | 8, and 2 more a kill |
 | Suppressing fire (`suppress`) | `bowman`, `longbowman`, `crossbowman`, `horse_archer`, `hybrid_archer` (301 troops), and the four warg archers of Gundabad by overrides | a missile that wounds a man, or that his shield stops (shut out on a foot soldier in a Shield Wall with a shield, #1719) | 1.5 morale a second more | 4.5 a second | 6 |
 | Slow (`slow`) | `spear` and `pike` | a melee hit or a missile that wounds a rider or his mount | 30 percent of the mount's speed more | 45 percent | 5 |
 | Slow, harried | `skirmisher` and `mounted_skirmisher` | as above | 30 percent | 30 percent | 4 |
@@ -276,7 +277,7 @@ one roll against a man on foot who lives on. A won roll does three things:
 
 A culture's factor and a tier scale all but `seconds`. A second hit while he is shaken or calm draws no roll and changes nothing.
 
-**Who cannot be unsteadied:** a rider, a mount, a man of the function `beast` (a troll, a creature), a friend and a puppet of another co-op peer. A shield stops the rider's
+**Who cannot be unsteadied:** a rider, a mount, a fearless beast (the function `beast`: a troll, a creature), a friend and a puppet of another co-op peer. A shield stops the rider's
 melee blow and with it the roll. It does not stop a charge: the engine never marks a charge as blocked, so a man in a shield wall is unsteadied as any other.
 A rider without the trait, and a horse without a rider, unsteady nobody.
 
@@ -296,6 +297,66 @@ number), and the damage and fear hooks read it without a lock. Until the first m
 **The check line** `taom.troop-roles.charged` says `rolls= won= shaken= morale= weaker=`. Fewer shaken than won is normal: the man died, or two riders won in the same frame.
 
 **Undo:** delete the `unsteady` rows in `troop_roles.json`. The one place for every fear stays.
+
+## Fearless beasts and their rage (#1719)
+
+Maintainer, 2026-12-03: "Beast dont get feared or morale issues. They believe they are the alpha and everyone is below them. They have one purpose, pure
+carnage. Teach this puny things who is the real alpha. Every kill actually increases their morale and has a chance to give them the the reckless effect where they
+ignore all commands and try and kill more troops in a specific duration, every kill by them in this duration increases the duration by 2 seconds." And: "Reckless
+increases their damage and swing speed a tiny bit."
+
+**Who.** The function `beast`: 11 troops on 2026-12-03, the trolls, the spiders without a rider and the Bear Warden of the Anduin Vale. A beast that somebody rides
+(`beast_rider`) is the animal of a soldier and has neither rule. The three spiders are fearless only: they are no men for the engine, they belong to no formation, and their
+bite writes its own damage, so there is nothing for a rage to change.
+
+**Fearless** (`"fearless": true`). The beast loses no morale to any fear and never flees:
+
+- `TaomBattleMoraleModel` and its Custom Battle twin answer 0 for the morale that a death, a wound or a rout near him would change
+  (`CalculateMoraleChangeToCharacter`). That is also the morale he would gain from them: his own kills are what lifts him.
+- `TroopRoleHooks.HoldsNerve` is true, so the engine's question whether he panics gets a no at any morale.
+- `RoleEffectRunner` gives him no suppressing fire, no demoralize and no Unsteadied, and `SwayRunner` passes him when a general falls.
+- The two drains that write morale themselves pass him by: Winged Terror of The Long Defeat and the horn call of a Custom Battle.
+- The cleanup of Fell Foes, which sends the last three enemies of a beaten army off the field, waits while such a beast stands (`FellFoesAdapter.Scan`), as it does for a
+  creature: he comes to the player, so nobody has to look for him.
+
+The row's `resist.fearPercent` 50 stays for the player who has Enable Role Effects off: `fearless` belongs to the effects.
+
+**Reckless** (`reckless`). Each enemy that he kills or strikes down himself (a man or a beast, never a horse) lifts his morale and gets one roll:
+
+| Field | Shipped | What it does | Limit after the merge |
+|---|---|---|---|
+| `killMorale` | 6 | Morale for each kill, through the engine's own setter | 20 |
+| `chance` | 0.4 | The roll is `chance` times his morale after the kill, divided by 100: 0.14 at 35, 0.4 at 100 | 0.5 |
+| `seconds` | 8 | How long the rage lasts | 1 to 30 |
+| `killSeconds` | 2 | Each kill in the rage adds this | 10 |
+| `maxSeconds` | 30 | The whole rage ends here, whatever he kills | 60 |
+| `calmSeconds` | 15 | After it, kills lift his morale and draw no roll | 120 |
+| `damagePercent` | 5 | The melee blows of his weapon on a body do this much more; a troll's smash and the second half of a blow that broke a block write their own damage and do not | 10 |
+| `swingPercent` | 5 | He swings this much faster | 10 |
+
+A culture's factor and a tier scale `killMorale`, `chance`, `damagePercent` and `swingPercent`, and no time. The unique beasts of Mordor and the Anduin Vale (factor 1.75) have 10.5 morale a
+kill, the chance at its limit of 0.5 and 8.75 percent.
+
+**He ignores all commands.** The rage takes the engine flag `AgentFlag.CanBeInGroup` from him. The native AI then gives "go to my place" no score while he has a target
+(0x696100 in the v1.5.7 client), and an attack on foot scores above zero at any distance for a target that he can reach, so he goes at him. He stays a unit of his formation for the managed code:
+his place stays his, and he walks back to it when the rage ends and he has the flag again, or when he has no target. One order still reaches him, the retreat, because the engine
+gives it to each unit by itself; it ends his rage, and a beast that retreats starts none. Nobody saw the flag act in play yet. While a wall battle drives creatures (`CreatureSiegeSnapshot.Current`: the gate breakers of a siege), he keeps the flag and his task, and has the rest of the rage:
+the check line counts those as `kept_orders=`, and the player gets no line for them. Else he gets one line for a beast of his own side, at most one each 20 seconds and none in Fords of War.
+
+**Who gets none:** the player, a rider, a mount, a spider without a rider, a man who runs or retreats, and the puppet of another co-op peer (`DreadAgentGate.CanAffect`, on foot, `AgentSlotIdentity.IsCurrentOccupant`). If the player takes
+over a raging beast, the rage ends at the next frame.
+
+**Threads.** `TeamBattleTicker.NoteRemoved` (from `OnAgentRemoved`, on any thread) posts the kill in an inbox of 256. The main thread drains it each frame (`RecklessRunner`, from `TeamBattleTicker.TickHits`), starts at most one rage
+and ends at most one a frame, because each of them asks the engine for one stat rebuild. The damage hook and the stat model read an immutable array that is
+replaced at each start and end. A throw stands the rule down for the mission, with one `[ERROR]` line, and gives every beast his flag back. The end of a mission does too.
+
+**Cost (estimated, not measured):** a melee blow of a man who is no beast asks one profile read more. A beast's blow walks the list of raging beasts, seldom more than
+five. Without a kill by a beast the frame costs one flag test.
+
+**The check line** `taom.troop-roles.reckless` says `kills= rolls= started= extended= ended= kept_orders= blows=`. `reason=none` is a battle without a kill by a beast, `reason=no-roll-won` one
+in which no roll won. It fails on a stand-down and on more starts than rolls.
+
+**Undo:** delete `fearless` and `reckless` from the `beast` row of `troop_roles.json`.
 
 ## The slow (slice 3)
 
@@ -448,6 +509,41 @@ shield in his hand or whose shield stopped the missile, takes no morale drain fr
   gate as the morale drain), not on the hit thread. Whether another peer's formation arrangement agrees with the owner's is
   UNVERIFIED in a co-op run.
 
+### The shield wall against horses (#1720)
+
+A horse that charges a man on foot with enough mass floors him always (`ChargeKnockdownService`, Branch A: the weight
+ratio and the speed decide, and no resistance is asked). A Shieldbearer who holds his place in a wall is now out of that
+branch. Branch B, the weighted formula with his resistance against the charge, decides for him, as it does for a light
+horse.
+
+| Field of `chargeDefence` | Value | Meaning | Limits |
+|---|---|---|---|
+| `arcDegrees` | 120 | The charger stands within half of this on each side of the direction he looks | 30 to 180 |
+| `maxChargerWeight` | 550 | Monster weight of the mount plus its rider | 100 to 2000 |
+
+- **When it holds.** Role effects are on, his row has `chargeDefence` (only `shieldbearer` has it), he is on foot, his
+  formation has the order Shield Wall or Square, he is not detached and he has a shield in his hand
+  (`RoleEffectRunner.BehindShieldWall`), and the charge comes from the front. The Square counts because the AI of Culture
+  Doctrine leaves the wall for a square when cavalry comes (`BraceDecision.Defend`, `Advance`): without it the rule would
+  serve the player's walls and the AI walls that hold a gap, and no other.
+- **Who still rides him down.** A horse and a camel weigh 400 and a man 80, so 480 is held. A warg (500) and an elk
+  (500) with a man weigh 580, a fell warg 730, and the great beasts more: they floor him as before. So does a horse from the
+  flank or from behind, and a horse whose rider is an uruk (160). The light animals (a spider 250, a ram 320) are held.
+- **Whom it serves.** Branch A needs a charger of six times the man's weight. A man or an elf weighs 80, so the rule serves the
+  33 human and 9 elf troops of the 70 (2026-12-03). A dwarf (100) or an orc (140 and more) was outside Branch A for a horse
+  before, from every side: the line on his page is true and gives him nothing new, and his wall logs `charges_held=0`.
+- **He can still fall.** The held charge goes on to Branch B, the engine's own formula: it throws him back, and it floors him
+  when the damage is high against his resistance (about a third of his health for a trained shieldbearer, calculated, not measured).
+- **What does not change.** The damage of the charge, the wheels of a chariot (a shield wall has its own share there), the
+  chance of Unsteadied, and the engine's own rule for a hit outside its narrow cone.
+- **No scale.** A kingdom's tier and a culture's factor leave both numbers alone; of two rows the later one stands (variant over function, culture over role). A career
+  row with the trait is refused.
+- **The seam.** `CombatMechanicsHooks.ShieldWallHoldsCharge`, set by `TroopRolesModule`, goes into the context of the
+  decision as one cached delegate. The service asks it only when Branch A would floor the man, so an ordinary charge pays
+  one null test. The angle is `ChargeDefenceRules.Holds`, without engine types.
+- **The line.** `charges_held=` on the check line `taom.troop-roles.shield` counts the charges that it took out of
+  Branch A, whatever Branch B then says. It is no part of the check's pass rule.
+
 ## Architecture
 
 ### Design Challenge
@@ -526,6 +622,10 @@ stand in a dynamic conditional entry (`DynamicProblem` refuses it).
 | `slow` | `step` | above 0 to 50 | Percent of the mount's speed that each hit takes |
 | | `cap` | `step` to 50 | The most percent |
 | | `seconds` | 1 to 30 | As above |
+| `fearless` | | true or false | No fear, no panic. Two rows: one is enough |
+| `reckless` | `chance` | above 0 to 1 in one row | The start chance at 100 morale. The sum is held to 0.5 |
+| | `killMorale`, `damagePercent`, `swingPercent` | 0 to 20, 0 to 10, 0 to 10 | Morale a kill, percent more melee damage, percent more swing speed |
+| | `seconds`, `killSeconds`, `maxSeconds`, `calmSeconds` | 1 to 30, 0 to 10, `seconds` to 60, 0 to 120 | The four times; never scaled, the longer of two rows stands |
 | `stun` | `chance` | above 0 to 1 in one row | The chance for each hit. The sum of a troop's rows is held to 0.25 |
 | | `weaponClasses` | engine `WeaponClass` names | The weapons that stun |
 
@@ -689,6 +789,8 @@ All under `Main/Features/TroopRoles/` unless a path is given.
 | `Domain/RoleEffectStore.cs` | The inbox, the dents, the counts; `IRoleEffectWorld` is its view of the engine |
 | `WheelsKnockdownService.cs`, `Domain/WheelsStore.cs`, `Hooks/WheelsRunner.cs` | The wheels of a chariot: the rules, the schedule with its cooldowns, the engine side |
 | `Domain/UnsteadyTable.cs` | Who is unsteadied or calm, read without a lock |
+| `Domain/RecklessStore.cs`, `Hooks/RecklessRunner.cs`, `Hooks/TroopRoleHooks.Beasts.cs` | The beasts: kills, rolls, the rage and its end; the engine side; the fearless gate, the damage and the swing |
+| `Main/Features/CultureDoctrine/Models/TaomBattleMoraleModel.cs`, `TaomCustomBattleMoraleModel.cs` | No morale change for a fearless beast |
 | `Main/Features/CareerSystem/Hooks/CareerTroopHooks.cs` | `ScaleFearDrain` and `VictimFearFactor`: the one place every fear passes but the three that "One place for every fear" names |
 | `Hooks/RoleEffectRunner.cs` | The engine side: the victim gate, the health setter, the morale, the stand-down |
 | `Main/Features/DreadAura/Hooks/MoraleShock.cs` | `LossOf`: what a fear costs this man, shared with the signature strikes, the hero abilities and the troll's roar |
@@ -729,6 +831,7 @@ All in `TAOM.Tests/Features/TroopRoles/`. Run them with the filter `FullyQualifi
 - `EffectTraitTests`: the JSON rows, the ranges, the merge, the build.
 - `RoleEffectHooksTests`: which hits post, a hit on a rider and on his mount, the armour read, the mount's speed, every gate of the stun.
 - The `Unsteady_` tests of `RoleEffectStoreTests`, `RoleEffectHooksTests` and `ShockResistHooksTests`: the state, the calm seconds, a reader against a writer, the morale, the player, the weaker blow, the one fear factor.
+- `RecklessAndFearlessTests`: the kills, the chance, the longer rage, the limit, the calm, the kept orders, the stand-down, the damage, the swing, every fear that passes a beast by.
 - `RoleEffectChecksTests`: the check lines, the counts, the service's rules.
 - `CareerConfigTests`, `CareerEffectRulesTests`: the `careers` block and the sum.
 - `ShippedCareerEffectsTests`: the shipped block against the 91 careers, `alignment.json` and `war_pledge.json`.
@@ -747,14 +850,15 @@ All in `TAOM.Tests/Features/TroopRoles/`. Run them with the filter `FullyQualifi
 the default). No new campaign is needed.
 
 1. Custom Battle: berserkers, mace-armed shock infantry and archers against an armoured infantry line with
-   shields. At the battle's end the TAOM log holds nine lines, judged by
-   `python tools/ingame_verdict.py --issue 1690`:
+   shields. At the battle's end the TAOM log holds ten lines, judged by
+   `python tools/ingame_verdict.py --issue 1690` (`charged`, `reckless` and `wheels`: `--issue 1719`):
 
    | Line | Pass | Skip |
    |---|---|---|
    | `taom.troop-roles.effects` | `hits= dropped= slowest_ms= total_ms=` | `reason=effects-off`, `reason=no-hits` |
    | `taom.troop-roles.bleed` | `victims= ticks= health= strongest= punctures= bolts=` | `reason=none`, `reason=none-paid victims=` |
    | `taom.troop-roles.charged` | `rolls= won= shaken= morale= weaker=` | `reason=no-rolls`, `reason=none-shaken` |
+   | `taom.troop-roles.reckless` | `kills= rolls= started= extended= ended= kept_orders= blows=` | `reason=none`, `reason=no-roll-won kills= ...` |
    | `taom.troop-roles.wheels` | `carts= rolls= floored= resisted=` (and `refused=` with more than 64 carts) | `reason=effects-off`, `reason=no-carts`, `reason=no-rolls`, `reason=none-floored` |
    | `taom.troop-roles.sunder` | `victims= blows= strongest= bolts=` | `reason=none`, `reason=none-used victims=` |
    | `taom.troop-roles.stun` | `rolls= won= stuns=` | `reason=no-rolls`, `reason=none-stunned rolls= won= stuns=` |
@@ -819,6 +923,9 @@ the default). No new campaign is needed.
       arbalests and shieldbearers; spear swings and blocked bolts leaving no puncture; detached or unshielded men in a Shield
       Wall still taking suppressing fire; melee demoralize unaffected by Shield Wall; and a co-op session.
 
+   d. Trolls against infantry in a Custom Battle: `taom.troop-roles.reckless` passes with `started=` above 0. A person must see that a troll which the message line names
+      leaves its formation, obeys no order, and comes back; and that no troll flees. A siege with gate breakers: `kept_orders=` counts and the breakers go on with the gate.
+
 ## How to give a role an effect
 
 1. Add the `bleed`, `puncture`, `sunder`, `stun`, `suppress`, `demoralize` or `slow` row to the function (or the race or troop override) in
@@ -841,6 +948,8 @@ the default). No new campaign is needed.
 
 ## Changelog
 
+- 2026-12-03 (#1719), on the maintainer's words: beasts are fearless (`fearless`) and may become reckless by a kill (`reckless`, both on the function `beast`), with the check
+  line `taom.troop-roles.reckless`. Not played yet.
 - 2026-12-03 (#1719), on the maintainer's words: riders unsteady men on foot (`unsteady` on the seven mounted functions), with the mark Unsteadied, a row in the player's effect
   bar and the check line `taom.troop-roles.charged`. Every fear passes one factor of the victim, so the role's fear resistance acts on roars, shocks and abilities too. Not played yet.
 - 2026-12-03 (#1719), on the maintainer's words: the wheels of a chariot knock men down (`wheels` on `charioteer` and `machinery`), with the mark Knockdown and the check

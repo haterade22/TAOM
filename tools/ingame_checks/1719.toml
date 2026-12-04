@@ -61,6 +61,17 @@ pass = ['\[Check\] id=taom\.troop-roles\.charged result=pass rolls=[1-9][0-9]* w
 fail = ['\[Check\] id=taom\.troop-roles\.charged result=fail']
 absence = "not-reached"
 
+[[check]]
+id = "taom.troop-roles.reckless"
+needs = "a battle in which trolls or Bear Wardens kill enemy soldiers"
+reached = ['\[Check\] id=taom\.troop-roles\.reckless result=(pass|fail)']
+pass = ['\[Check\] id=taom\.troop-roles\.reckless result=pass kills=[1-9][0-9]* rolls=[1-9][0-9]* started=[1-9][0-9]* extended=[0-9]+ ended=[0-9]+ kept_orders=[0-9]+ blows=[1-9][0-9]*$']
+fail = ['\[Check\] id=taom\.troop-roles\.reckless result=fail']
+absence = "not-reached"
+
+[[human]]
+claim = "#1719: a troll that the message line calls reckless leaves its formation, goes at the nearest enemy, obeys no order and returns to its formation when the rage ends; no troll, riderless spider or Bear Warden flees, also when its side breaks and when it is the last of a beaten army. In a siege the gate breakers go on with the gate."
+
 [[human]]
 claim = "#1719: a man on foot whom riders charge or strike from the saddle stands again and fights on, and a company that was charged breaks sooner than one that was not; the player on foot sees the Unsteadied row in his effect bar for 6 seconds after about one in four charges of shock cavalry that hurt him."
 

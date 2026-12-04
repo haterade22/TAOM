@@ -56,9 +56,9 @@ public class TroopRoleDescriberShockResistTests
     }
 
     [TestMethod]
-    public void AFearResistanceBeyondAHundred_IsShownAsTheHundredItIs()
+    public void AFearResistanceBeyondSeventyFive_IsShownAsTheSeventyFiveItIsHeldTo()
     {
-        Assert.AreEqual("Resists fear: dread drains 100% less of his morale", Lines(new ResistRow { FearPercent = 250f }).Single());
+        Assert.AreEqual("Resists fear: dread drains 75% less of his morale", Lines(new ResistRow { FearPercent = 250f }).Single());
     }
 
     [TestMethod]

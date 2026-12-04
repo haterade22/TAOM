@@ -69,7 +69,7 @@ public class TaomCombatMechanicsModel : TaomAgentApplyDamageModel
 
     // Creature Siege Role: a creature's melee blow on a castle gate is multiplied after base. Then Troll Strikes: a listed troll's strike on a body is the rolled fixed damage, before the victim's reductions.
     public override float ApplyDamageScaling(in AttackInformation attackInformation, in AttackCollisionData collisionData, float baseDamage)
-        => _combat.TrollStrikeDamage(in attackInformation, in collisionData, CreatureSiegeHooks.ScaleGateDamage(in attackInformation, in collisionData, base.ApplyDamageScaling(in attackInformation, in collisionData, baseDamage)));
+        => TroopRoleHooks.RecklessDamage(in attackInformation, in collisionData, _combat.TrollStrikeDamage(in attackInformation, in collisionData, CreatureSiegeHooks.ScaleGateDamage(in attackInformation, in collisionData, base.ApplyDamageScaling(in attackInformation, in collisionData, baseDamage))));
 
     // Hero Abilities (#1361): a granted hero's shield-blocked arrow is raised above the shield pass-through threshold, after every other damage step; every other hit is base.
     // The reason it sits here: CombatMechanicsHooks.ShieldPierceFloor.

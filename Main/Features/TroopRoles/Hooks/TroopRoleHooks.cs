@@ -140,6 +140,11 @@ public static partial class TroopRoleHooks
         var runtime = Runtime;
         if (runtime == null || !runtime.Live || agent == null)
             return false;
+        if (IsFearless(agent))
+        {
+            runtime.Telemetry.CountNerve();
+            return true;
+        }
         var traits = runtime.ProfileOf(agent.Character).Traits;
         if (!traits.CanHoldNerve)
             return false;

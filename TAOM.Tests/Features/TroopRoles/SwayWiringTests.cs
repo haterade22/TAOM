@@ -55,7 +55,10 @@ public class SwayWiringTests
         var source = Source(path);
         var body = MethodBody(source, "CalculateMaxMoraleChangeDueToAgentIncapacitated(");
 
-        Assert.IsFalse(source.Contains("override float CalculateMoraleChangeToCharacter"), "its caller applies the sign, so an override there shrinks a gain with a loss");
+        var charBody = MethodBody(source, "override float CalculateMoraleChangeToCharacter(");
+        StringAssert.Contains(charBody, "TroopRoleHooks.IsFearless(agent) ? 0f : base.CalculateMoraleChangeToCharacter(agent, maxMoraleChange)",
+            "only the fearless gate lives here; sway never touches this seam");
+        Assert.IsFalse(charBody.Contains("Sway") || charBody.Contains("_morale"), "sway stays on the per-death seam");
         Assert.IsFalse(Regex.IsMatch(body, @"\b(if|foreach|for|while|switch)\b"), "a model override is one expression (gamemodels.md rule 4)");
         Assert.IsFalse(body.Contains("_morale"), "the sway answers whether or not the Culture Doctrine is on, so it never goes through its service");
     }

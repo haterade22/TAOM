@@ -175,7 +175,11 @@ public class RoleEffectHooksTests
         config.Troops["wargrider"] = new TroopRoleRow(TroopRoleWeight.Medium, TroopRoleFunction.BeastRider);
         config.Functions[TroopRoleFunction.BeastRider] = new TraitSet { Demoralize = new StackRow { Step = 1f, Cap = 4f, Seconds = 6f }, Unsteady = new UnsteadyRow { Chance = 0.2f, Morale = 5f, FearPercent = 25f, MeleePercent = 10f, Seconds = 6f } };
         config.Troops["troll"] = new TroopRoleRow(TroopRoleWeight.ExtraHeavy, TroopRoleFunction.Beast);
-        config.Functions[TroopRoleFunction.Beast] = new TraitSet { Resist = new ResistRow { FearPercent = 50f } };
+        config.Functions[TroopRoleFunction.Beast] = new TraitSet
+        {
+            Resist = new ResistRow { FearPercent = 50f },
+            Reckless = new RecklessRow { KillMorale = 6f, Chance = 0.5f, Seconds = 8f, KillSeconds = 2f, MaxSeconds = 30f, CalmSeconds = 0f, DamagePercent = 5f, SwingPercent = 5f },
+        };
         var runtime = new TroopRoleRuntime(Resolver(config), new TroopRoleService(), new TroopRoleSettingsProvider(settings ?? new TaomSettings()), Substitute.For<IModLogger>(),
             new TroopRoleTelemetry())
         {
@@ -1337,5 +1341,74 @@ public class RoleEffectHooksTests
         Assert.AreEqual(100f, TroopRoleHooks.ScaleDamage(AttackOf(plain), in kick, 100f), Delta, "kick untouched");
         Assert.AreEqual(100f, TroopRoleHooks.ScaleDamage(AttackOf(plain), in charge, 100f), Delta, "charge untouched");
         Assert.AreEqual(3L, runtime.Telemetry.Snapshot().ChargedWeaker);
+    }
+
+    private sealed class RageWorld : IRecklessWorld<Agent>
+    {
+        public bool KeepOrders => false;
+
+        public bool CanAffect(Agent agent) => true;
+
+        public bool IsLiveOccupant(Agent agent) => true;
+
+        public bool AreEnemies(Agent killer, Agent victim) => true;
+
+        public float MoraleOf(Agent agent) => 100f;
+
+        public void AddMorale(Agent agent, float amount)
+        {
+        }
+
+        public bool CanBeInGroup(Agent agent) => false;
+
+        public void SetCanBeInGroup(Agent agent, bool value)
+        {
+        }
+
+        public void UpdateStats(Agent agent)
+        {
+        }
+
+        public bool IsOnPlayerTeam(Agent agent) => false;
+
+        public void Announce(Agent agent)
+        {
+        }
+    }
+
+    [TestMethod]
+    public void RecklessDamage_RaisesTheMeleeBlowOfTheRagingBeastAlone_AndCountsIt()
+    {
+        var runtime = Arm();
+        var troll = Man("troll", 3);
+        var other = Man("troll", 4);
+        var victim = Man("swordsman", 5);
+        var trait = runtime.ProfileOf(troll.Character).Traits.Reckless;
+        Assert.IsNotNull(trait);
+        for (var i = 0; i < 400 && runtime.Reckless.DamagePercentOf(3, troll) == 0f; i++) // the roll is the store's own, at one half a kill
+        {
+            runtime.Reckless.PostKill(troll, 3, victim, trait);
+            runtime.Reckless.Frame(1f, new RageWorld());
+        }
+
+        AttackInformation Attack(Agent attacker)
+        {
+            var info = default(AttackInformation);
+            info.AttackerAgent = attacker;
+            info.AttackerAgentCharacter = attacker.Character;
+            info.VictimAgent = victim;
+            info.VictimAgentCharacter = victim.Character;
+            return info;
+        }
+
+        var melee = CollisionDataFixture.With(isColliderAgent: true);
+        var missile = CollisionDataFixture.With(isColliderAgent: true, isMissile: true);
+
+        Assert.AreEqual(105f, TroopRoleHooks.RecklessDamage(Attack(troll), in melee, 100f), Delta);
+        Assert.AreEqual(1L, runtime.Telemetry.Snapshot().RecklessBlows);
+        Assert.AreEqual(100f, TroopRoleHooks.RecklessDamage(Attack(other), in melee, 100f), Delta, "a calm troll");
+        Assert.AreEqual(100f, TroopRoleHooks.RecklessDamage(Attack(troll), in missile, 100f), Delta, "a missile");
+        Assert.AreEqual(0f, TroopRoleHooks.RecklessDamage(Attack(troll), in melee, 0f), Delta);
+        Assert.AreEqual(1L, runtime.Telemetry.Snapshot().RecklessBlows);
     }
 }

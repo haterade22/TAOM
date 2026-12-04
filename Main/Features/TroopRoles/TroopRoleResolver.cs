@@ -60,7 +60,7 @@ public class TroopRoleResolver
             if (_configProvider.GetConfig().Careers.HasRows)
                 return true;
             foreach (var set in AllSets(_configProvider.GetConfig()))
-                if (set.Bleed != null || set.Puncture != null || set.Sunder != null || set.Stun != null || set.Suppress != null || set.Demoralize != null || set.Slow != null || set.Wheels != null || set.Unsteady != null)
+                if (set.Bleed != null || set.Puncture != null || set.Sunder != null || set.Stun != null || set.Suppress != null || set.Demoralize != null || set.Slow != null || set.Wheels != null || set.Unsteady != null || set.ChargeDefence != null || set.Fearless == true || set.Reckless != null)
                     return true;
             return false;
         }
@@ -327,7 +327,12 @@ public class TroopRoleResolver
             foreach (var name in variants)
                 if (table.TryGetValue(name, out var variant))
                     functionRow = TraitMerge.Combine(functionRow, 1f, variant, 1f);
-        return TraitMerge.Combine(weightRow, scale * weightFactor, functionRow, scale * functionFactor);
+        var combined = TraitMerge.Combine(weightRow, scale * weightFactor, functionRow, scale * functionFactor);
+        if (function != TroopRoleFunction.Beast && variants.Count > 0 && config.SharedVariants.Count > 0)
+            foreach (var name in variants)
+                if (config.SharedVariants.TryGetValue(name, out var shared))
+                    combined = TraitMerge.Combine(combined, 1f, shared, 1f);
+        return combined;
     }
 
     /// <summary>A tier's factor; one for <see cref="TroopRoleTier.None"/> and for a tier the data gave no factor, which the loader never lets a culture name.</summary>
@@ -379,6 +384,8 @@ public class TroopRoleResolver
         foreach (var table in config.FunctionVariants.Values)
             foreach (var set in table.Values)
                 yield return set;
+        foreach (var set in config.SharedVariants.Values)
+            yield return set;
         foreach (var set in config.Races.Values)
             yield return set;
         foreach (var set in config.TraitOverrides.Values)

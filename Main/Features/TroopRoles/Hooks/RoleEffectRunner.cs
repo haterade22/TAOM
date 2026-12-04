@@ -17,10 +17,10 @@ namespace TAOM.Features.TroopRoles.Hooks;
 /// </summary>
 public sealed class RoleEffectRunner : IRoleEffectWorld<Agent>
 {
-    private static readonly Func<Agent, bool> HasMount = man => man.MountAgent != null;
+    internal static readonly Func<Agent, bool> HasMount = man => man.MountAgent != null;
     private static readonly Func<Agent, bool> InShieldWall = man => man.Formation is { } formation && formation.ArrangementOrder.OrderEnum == ArrangementOrder.ArrangementOrderEnum.ShieldWall;
-    private static readonly Func<Agent, bool> IsDetached = man => man.IsDetachedFromFormation;
-    private static readonly Func<Agent, bool> WieldsShield = CombatMechanicsHooks.WieldsShield;
+    internal static readonly Func<Agent, bool> IsDetached = man => man.IsDetachedFromFormation;
+    internal static readonly Func<Agent, bool> WieldsShield = CombatMechanicsHooks.WieldsShield;
 
     private readonly TroopRoleRuntime _runtime;
 
@@ -69,6 +69,8 @@ public sealed class RoleEffectRunner : IRoleEffectWorld<Agent>
 
     float IRoleEffectWorld<Agent>.MoraleOf(Agent agent)
     {
+        if (TroopRoleHooks.IsFearless(agent))
+            return -1f;
         var ai = agent.CommonAIComponent;
         return agent.IsMainAgent || ai == null || ai.IsPanicked || ai.IsRetreating ? -1f : ai.Morale;
     }

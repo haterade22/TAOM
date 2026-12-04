@@ -68,6 +68,30 @@ public static class EffectLimits
 
     /// <summary>Calm seconds after Unsteadied ends during which nobody can unsteady the man again.</summary>
     public const float UnsteadyCalmSeconds = 4f;
+
+    /// <summary>Front-arc and combined-weight limits for a shield wall holding against a horse charge.</summary>
+    public const float ChargeDefenceArcMin = 30f;
+
+    public const float ChargeDefenceArcMax = 180f;
+
+    public const float ChargeDefenceWeightMin = 100f;
+
+    public const float ChargeDefenceWeightMax = 2000f;
+
+    /// <summary>Limits after the merge for a beast's reckless trait.</summary>
+    public const float RecklessChanceMax = 0.5f;
+
+    public const float RecklessKillMoraleMax = 20f;
+
+    public const float RecklessDamagePercentMax = 10f;
+
+    public const float RecklessSwingPercentMax = 10f;
+
+    public const float RecklessKillSecondsMax = 10f;
+
+    public const float RecklessMaxSecondsMax = 60f;
+
+    public const float RecklessCalmSecondsMax = 120f;
 }
 
 /// <summary>What kind of hit entered the effect inbox: a melee blow, a missile that wounded, or a missile a shield stopped.</summary>
@@ -167,4 +191,53 @@ public sealed class WheelsTrait
     public float Damage { get; }
 
     public float CooldownSeconds { get; }
+}
+
+/// <summary>A shield wall's defence against a frontal horse charge: neither field is a strength and neither scales.</summary>
+public sealed class ChargeDefenceTrait
+{
+    public ChargeDefenceTrait(float arcDegrees, float maxChargerWeight)
+    {
+        ArcDegrees = arcDegrees;
+        MaxChargerWeight = maxChargerWeight;
+    }
+
+    public float ArcDegrees { get; }
+
+    public float MaxChargerWeight { get; }
+}
+
+/// <summary>
+/// A beast's reckless rage: each enemy human kill raises morale by <see cref="KillMorale"/> and rolls to ignore orders, hit harder by <see cref="DamagePercent"/> and swing faster by <see cref="SwingPercent"/>
+/// for <see cref="Seconds"/>, extended by <see cref="KillSeconds"/> per kill up to <see cref="MaxSeconds"/> from start, followed by <see cref="CalmSeconds"/> before another rage can start.
+/// </summary>
+public sealed class RecklessTrait
+{
+    public RecklessTrait(float killMorale, float chance, float seconds, float killSeconds, float maxSeconds, float calmSeconds, float damagePercent, float swingPercent)
+    {
+        KillMorale = killMorale;
+        Chance = chance;
+        Seconds = seconds;
+        KillSeconds = killSeconds;
+        MaxSeconds = maxSeconds;
+        CalmSeconds = calmSeconds;
+        DamagePercent = damagePercent;
+        SwingPercent = swingPercent;
+    }
+
+    public float KillMorale { get; }
+
+    public float Chance { get; }
+
+    public float Seconds { get; }
+
+    public float KillSeconds { get; }
+
+    public float MaxSeconds { get; }
+
+    public float CalmSeconds { get; }
+
+    public float DamagePercent { get; }
+
+    public float SwingPercent { get; }
 }

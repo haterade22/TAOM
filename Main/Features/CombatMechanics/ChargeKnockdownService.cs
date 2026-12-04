@@ -6,8 +6,8 @@ namespace TAOM.Features.CombatMechanics;
 
 // Spec mechanic 5 (the combat-mechanics spec) — TAOM-original
 // weight-driven two-branch charge knockdown. Branch A: overwhelming mass (weight ratio ≥ the MCM
-// auto-knockdown slider) at charging speed knocks down unconditionally, ignoring the engine's
-// KnockBack (0.7-dot) gate. Branch B: the vanilla deterministic formula with the penetration term
+// auto-knockdown slider) at charging speed knocks down whatever his resistance, ignoring the engine's
+// KnockBack (0.7-dot) gate; a held shield wall (#1720) sends him to Branch B. Branch B: the vanilla deterministic formula with the penetration term
 // scaled by weight ratio — heavier victims see a smaller effective penetration, so a horse should
 // not floor a troll. Per-hit hot path: config cached at construction, no LINQ, no allocation.
 public class ChargeKnockdownService : IChargeKnockdownService
@@ -66,7 +66,12 @@ public class ChargeKnockdownService : IChargeKnockdownService
         if (weightRatio >= _settings.ChargeAutoKnockdownWeightRatio
             && speedFactor >= _config.AutoKnockdownMinSpeedFactor)
         {
-            return true;
+            int combinedWeight = context.ChargerWeight + context.RiderWeight;
+            if (context.HoldsAgainstCharge == null
+                || !context.HoldsAgainstCharge(context.AttackerIdentity, context.VictimIdentity, combinedWeight))
+            {
+                return true;
+            }
         }
 
         // Branch B — weight-scaled vanilla formula; the KnockBack flag keeps 0.7-dot parity.

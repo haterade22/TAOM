@@ -240,7 +240,7 @@ public class ShippedTroopRolesResolveTests
         Assert.AreEqual(100f, shockResist.KnockdownPercent, Delta, "the extra heavy row: a charge never knocks him down");
         Assert.AreEqual(30f, shockResist.StaggerPercent, Delta, "the extra heavy row, unscaled");
         Assert.AreEqual(87.5f, shockResist.KnockbackPercent, Delta, "the beast row's 50 times the unique 1.75 (75 at the legendary 1.5)");
-        Assert.AreEqual(87.5f, shockResist.FearPercent, Delta, "the beast row's 50 times the unique 1.75 (75 at the legendary 1.5)");
+        Assert.AreEqual(75f, shockResist.FearPercent, Delta, "the beast row's 50 times the unique 1.75, held to the troop fear cap of 75");
         Assert.IsNull(profile.Traits.Charge, "a beast has no charge row: he does not trample");
         Assert.AreEqual(15f, profile.Traits.Might!.MeleePercent, Delta, "the mark at one: Anduin Vale names no assassin");
     }

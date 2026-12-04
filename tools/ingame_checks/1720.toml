@@ -21,3 +21,9 @@ claim = "#1720: in the hover of the Role line, a troll of Mordor says Terror 175
 
 [[human]]
 claim = "#1720: in a campaign battle of trolls against spearmen (in a Custom Battle terror is about twice as strong) the men beside a man whom a troll kills waver sooner than the men beside a man whom an orc kills, and the line does not rout at the first contact."
+
+[[human]]
+claim = "#1720: Shieldbearers in the order Shield Wall, and in the order Square, who are charged from the front by horsemen: more men stay on their feet than in the order Line, a charge into the back floors them as before, and wargs floor them from every side. The line `taom.troop-roles.shield` ends with charges_held= above 0."
+
+[[human]]
+claim = "#1720: in the hover of the Role line, a Shieldbearer's page has the line 'Stands against horses'. The fear line reads 25% for `erebor_oathsworn` (line, tier 7), 50% for `erebor_oathsworn_royal_legionary` (line, tier 9) and for `goblin_bolgs_ironfang` (an elite Shieldbearer of tier 7), 75% for `dg_khamul_shadow_guard` (tier 9), and no page shows more than 75%."

@@ -7940,7 +7940,11 @@
 	<string id="taom_troop_trait_slow" text="{=taom_troop_trait_slow}Slows mounts: each hit that wounds a rider or his mount takes {STEP}% of the mount's speed for {SECONDS} s, up to {CAP}% in all. It shows when riders pass through or ride away" />
 	<string id="taom_troop_trait_unsteady" text="{=taom_troop_trait_unsteady}Unsteadies: {CHANCE}% of his charges and blows from the saddle shake a man on foot. He loses up to {MORALE} morale, and for {SECONDS} s he fears {FEAR}% more and his melee blows are {MELEE}% weaker" />
 	<string id="taom_troop_trait_wheels" text="{=taom_troop_trait_wheels}Knockdown: wheels at speed have a {CHANCE}% chance to floor a man beside the cart" />
+	<string id="taom_troop_trait_charge_defence" text="{=taom_troop_trait_charge_defence}Stands against horses: behind his shield in a Shield Wall or a Square, the weight of a horse alone does not floor him from the front" />
 	<string id="taom_troop_trait_terror" text="{=taom_troop_trait_terror}Terror: a kill shakes the dead man's comrades {PERCENT}% more" />
+	<string id="taom_troop_trait_fearless" text="{=taom_troop_trait_fearless}Fearless: nothing lowers his morale, and he never routs" />
+	<string id="taom_troop_trait_reckless" text="{=taom_troop_trait_reckless}Reckless: each kill gives him {MORALE} morale, and the bolder he is, the sooner it makes him reckless for {SECONDS} s: he obeys no order, hits {DAMAGE}% harder and swings {SWING}% faster, and each kill adds {MORE} s, up to {CAP} s in all" />
+	<string id="taom_effect_msg_reckless" text="{=taom_effect_msg_reckless}{TROOP} is reckless: he obeys no order until his rage ends" />
 	<string id="taom_troop_trait_thick_skin" text="{=taom_troop_trait_thick_skin}Thick skin: weapons and missiles do {PERCENT}% less damage" />
 	<string id="taom_troop_trait_woodland_forest" text="{=taom_troop_trait_woodland_forest}Woodland cover: {PERCENT}% less damage from missiles in a forest" />
 	<string id="taom_troop_trait_woodland_forest_night" text="{=taom_troop_trait_woodland_forest_night}Woodland cover: {PERCENT}% less damage from missiles in a forest or at night" />

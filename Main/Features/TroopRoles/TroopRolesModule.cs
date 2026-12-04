@@ -7,6 +7,7 @@ using TAOM.Core.Logging;
 using TAOM.Features.CareerSystem.Abilities;
 using TAOM.Features.CareerSystem.Hooks;
 using TAOM.Features.CombatMechanics;
+using TAOM.Features.CombatMechanics.Hooks;
 using TAOM.Features.CultureDoctrine.Hooks;
 using TAOM.Features.DreadAura;
 using TAOM.Features.DreadAura.Hooks;
@@ -90,6 +91,7 @@ internal sealed class TroopRolesModule : TaomFeatureModule
         StaminaHooks.RoleMultipliers = TroopRoleHooks.StaminaOf;
         StaminaHooks.RegenBoost = TroopRoleHooks.RegenBoostOf;
         CareerTroopHooks.VictimFearFactor = TroopRoleHooks.FearFactor;
+        CombatMechanicsHooks.ShieldWallHoldsCharge = TroopRoleHooks.HoldsAgainstCharge;
         SpawnAssignmentHooks.Runtime = resolver.Resolve<SpawnAssignmentRuntime>();
         FormationRoutingHooks.FunctionOf = SpawnAssignmentHooks.FunctionNameOf;
     }

@@ -235,9 +235,9 @@ public class ShockResistHooksTests
         var steady = BareMan(Troop("steady"), 3);
         var rider = BareMan(Troop("steady"), 4);
 
-        Assert.AreEqual(0f, TroopRoleHooks.FearFactor(fearless), Delta, "fear resistance 100 gives 0");
+        Assert.AreEqual(0.25f, TroopRoleHooks.FearFactor(fearless), Delta, "fear resistance 100 is capped at 75 and gives 0.25");
         Assert.AreEqual(1.5f, TroopRoleHooks.FearFactor(coward), Delta, "fear resistance -50 gives 1.5");
-        Assert.AreEqual(0f, CareerTroopHooks.ScaleFearDrain(null, fearless, 10f), Delta);
+        Assert.AreEqual(2.5f, CareerTroopHooks.ScaleFearDrain(null, fearless, 10f), Delta);
         Assert.AreEqual(15f, CareerTroopHooks.ScaleFearDrain(null, coward, 10f), Delta);
 
         var world = new OpenWorld();
@@ -246,7 +246,7 @@ public class ShockResistHooksTests
         runtime.Effects.Post(rider, steady, 3, null, null, null, null, null, -1, EffectHitKind.Melee, new UnsteadyTrait(0.25f, 5f, 25f, 10f, 6f));
         runtime.Effects.Frame(1f, world);
 
-        Assert.AreEqual(0f, TroopRoleHooks.FearFactor(fearless), Delta, "0 times 1.25 stays 0");
+        Assert.AreEqual(0.3125f, TroopRoleHooks.FearFactor(fearless), Delta, "0.25 times 1.25 is 0.3125");
         Assert.AreEqual(2.25f, TroopRoleHooks.FearFactor(coward), Delta, "1.5 times 1.5 is 2.25, inside the 0 to 4 seam");
         Assert.AreEqual(0.75f, TroopRoleHooks.FearFactor(steady), Delta, "0.6 times 1.25 is 0.75");
         Assert.AreEqual(22.5f, CareerTroopHooks.ScaleFearDrain(null, coward, 10f), Delta);

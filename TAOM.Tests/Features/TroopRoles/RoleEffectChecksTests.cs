@@ -59,12 +59,19 @@ public class RoleEffectChecksTests
         ChargedShaken = 6,
         ChargedMorale = 22.4,
         ChargedWeaker = 11,
+        RecklessKills = 10,
+        RecklessRolls = 6,
+        RecklessStarted = 2,
+        RecklessExtended = 1,
+        RecklessEnded = 1,
+        RecklessKeptOrders = 0,
+        RecklessBlows = 7,
     };
 
     [TestMethod]
     public void Ids_AreValidOutcomeIds()
     {
-        foreach (var id in new[] { TroopRoleChecks.EffectsId, TroopRoleChecks.BleedId, TroopRoleChecks.SunderId, TroopRoleChecks.StunId, TroopRoleChecks.MoraleId, TroopRoleChecks.CareerId, TroopRoleChecks.SlowId, TroopRoleChecks.ChargedId })
+        foreach (var id in new[] { TroopRoleChecks.EffectsId, TroopRoleChecks.BleedId, TroopRoleChecks.SunderId, TroopRoleChecks.StunId, TroopRoleChecks.MoraleId, TroopRoleChecks.CareerId, TroopRoleChecks.SlowId, TroopRoleChecks.ChargedId, TroopRoleChecks.RecklessId })
             Assert.IsTrue(OutcomeLog.IsValidId(id), id + " is counted as an error and writes no line");
     }
 
@@ -81,6 +88,7 @@ public class RoleEffectChecksTests
         _log.Received(1).Pass(TroopRoleChecks.CareerId, Key, "heroes=1 troops=38 hits=77");
         _log.Received(1).Pass(TroopRoleChecks.SlowId, Key, "victims=14 refreshes=37 strongest=45.0");
         _log.Received(1).Pass(TroopRoleChecks.ChargedId, Key, "rolls=30 won=8 shaken=6 morale=22.4 weaker=11");
+        _log.Received(1).Pass(TroopRoleChecks.RecklessId, Key, "kills=10 rolls=6 started=2 extended=1 ended=1 kept_orders=0 blows=7");
     }
 
     [TestMethod]

@@ -1,3 +1,5 @@
+using System;
+
 namespace TAOM.Features.CombatMechanics.Domain;
 
 // Boundary DTO for the weight-driven charge-knockdown decision (ADR-007). This struct is the
@@ -30,6 +32,9 @@ public readonly struct ChargeKnockdownContext
 
     public readonly bool HasShrugOffFlag;
     public readonly bool HasKnockBackFlag;
+    public readonly object? AttackerIdentity;
+    public readonly object? VictimIdentity;
+    public readonly Func<object?, object?, int, bool>? HoldsAgainstCharge;
 
     public ChargeKnockdownContext(
         bool isHorseCharge,
@@ -43,7 +48,10 @@ public readonly struct ChargeKnockdownContext
         float victimKnockDownResistance,
         float chargerSpeedLimitForCharge,
         bool hasShrugOffFlag,
-        bool hasKnockBackFlag)
+        bool hasKnockBackFlag,
+        object? attackerIdentity = null,
+        object? victimIdentity = null,
+        Func<object?, object?, int, bool>? holdsAgainstCharge = null)
     {
         IsHorseCharge = isHorseCharge;
         ChargeVelocity = chargeVelocity;
@@ -57,5 +65,8 @@ public readonly struct ChargeKnockdownContext
         ChargerSpeedLimitForCharge = chargerSpeedLimitForCharge;
         HasShrugOffFlag = hasShrugOffFlag;
         HasKnockBackFlag = hasKnockBackFlag;
+        AttackerIdentity = attackerIdentity;
+        VictimIdentity = victimIdentity;
+        HoldsAgainstCharge = holdsAgainstCharge;
     }
 }

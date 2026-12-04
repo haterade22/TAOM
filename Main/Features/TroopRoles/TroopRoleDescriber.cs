@@ -92,7 +92,11 @@ public class TroopRoleDescriber
         AddMight(lines, traits.Might);
         AddPoison(lines, (troop.WeaponClasses & MissileMask) != 0UL ? traits.Poison : null);
         if (_settings.RoleEffectsEnabled)
+        {
             AddEffects(lines, traits, troop.WeaponClasses);
+            if (traits.ChargeDefence != null)
+                lines.Add(new TextObject("{=taom_troop_trait_charge_defence}Stands against horses: behind his shield in a Shield Wall or a Square, the weight of a horse alone does not floor him from the front"));
+        }
         AddSetSpear(lines, traits.SetSpear);
         AddReach(lines, traits.Reach);
         foreach (var rule in traits.WeakTo)
@@ -102,7 +106,7 @@ public class TroopRoleDescriber
                 .SetTextVariable("PERCENT", Whole(traits.MountWeaknessPercent)));
         AddThickSkin(lines, troop.Race);
         AddResist(lines, traits.Resist);
-        AddShockResist(lines, traits.ShockResist);
+        AddShockResist(lines, traits.ShockResist, showFear: !(_settings.RoleEffectsEnabled && traits.Fearless));
         AddResistLine(lines, traits.PoisonPercent,
             "{=taom_troop_trait_resist_poison}Resists poison: {PERCENT}% less damage", "{=taom_troop_trait_resist_poison_weak}Weak to poison: takes {PERCENT}% more damage");
         if (traits.MissileWardChance > 0f && (troop.WeaponClasses & ShieldMask) != 0UL)
@@ -528,6 +532,16 @@ public class TroopRoleDescriber
         AddEffects(marks, traits, weaponClasses);
         foreach (var mark in marks)
             lines.Add(mark.Value);
+        if (traits.Fearless)
+            lines.Add(new TextObject("{=taom_troop_trait_fearless}Fearless: nothing lowers his morale, and he never routs"));
+        if (traits.Reckless != null && weaponClasses != 0UL)
+            lines.Add(new TextObject("{=taom_troop_trait_reckless}Reckless: each kill gives him {MORALE} morale, and the bolder he is, the sooner it makes him reckless for {SECONDS} s: he obeys no order, hits {DAMAGE}% harder and swings {SWING}% faster, and each kill adds {MORE} s, up to {CAP} s in all")
+                .SetTextVariable("MORALE", Decimal(traits.Reckless.KillMorale))
+                .SetTextVariable("SECONDS", Whole(traits.Reckless.Seconds))
+                .SetTextVariable("DAMAGE", Decimal(traits.Reckless.DamagePercent))
+                .SetTextVariable("SWING", Decimal(traits.Reckless.SwingPercent))
+                .SetTextVariable("MORE", Decimal(traits.Reckless.KillSeconds))
+                .SetTextVariable("CAP", Whole(traits.Reckless.MaxSeconds)));
     }
 
     private static void AddEffects(List<KeyValuePair<EffectMark, TextObject>> marks, TroopTraits traits, ulong weaponClasses)
@@ -623,7 +637,7 @@ public class TroopRoleDescriber
     /// One line for each of the five resistances of #1652 slice 4 that the unconditional profile has: the first four raise or lower a resistance by a percent, and fear
     /// changes how much he takes of every fear that passes <c>CareerTroopHooks.ScaleFearDrain</c> (#1719) and of the loss when the general falls, which the service holds to 0 to 2, so a fear resistance beyond 100 is shown as the 100 it comes to.
     /// </summary>
-    private static void AddShockResist(List<TextObject> lines, ShockResistTrait? shock)
+    private static void AddShockResist(List<TextObject> lines, ShockResistTrait? shock, bool showFear)
     {
         if (shock == null)
             return;
@@ -635,8 +649,9 @@ public class TroopRoleDescriber
             "{=taom_troop_trait_resist_dismount}Resists being unhorsed: +{PERCENT}%", "{=taom_troop_trait_resist_dismount_weak}Easily unhorsed: {PERCENT}% less resistance");
         AddResistLine(lines, shock.StaggerPercent,
             "{=taom_troop_trait_resist_stagger}Resists staggering: +{PERCENT}%", "{=taom_troop_trait_resist_stagger_weak}Easily staggered: {PERCENT}% less resistance");
-        AddResistLine(lines, Math.Min(100f, shock.FearPercent),
-            "{=taom_troop_trait_resist_fear}Resists fear: dread drains {PERCENT}% less of his morale", "{=taom_troop_trait_resist_fear_weak}Weak to fear: dread drains {PERCENT}% more of his morale");
+        if (showFear)
+            AddResistLine(lines, shock.FearPercent,
+                "{=taom_troop_trait_resist_fear}Resists fear: dread drains {PERCENT}% less of his morale", "{=taom_troop_trait_resist_fear_weak}Weak to fear: dread drains {PERCENT}% more of his morale");
     }
 
     private static void AddResistLine(List<TextObject> lines, float percent, string resists, string weak)

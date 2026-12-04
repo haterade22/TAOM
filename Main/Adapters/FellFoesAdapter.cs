@@ -7,6 +7,7 @@ using TAOM.Core.Logging;
 using TAOM.Features.AdvancedCombat;
 using TAOM.Features.CultureDoctrine.Hooks;
 using TAOM.Features.FellFoes.Domain;
+using TAOM.Features.TroopRoles.Hooks;
 
 namespace TAOM.Adapters;
 
@@ -50,9 +51,9 @@ public sealed class FellFoesAdapter : IFellFoesAdapter
             {
                 var agent = agents[i];
                 if (agent == null || !agent.IsActive()) continue;
-                if (!agent.IsHuman)
+                if (!agent.IsHuman || TroopRoleHooks.IsFearless(agent))
                 {
-                    // A creature on the enemy team stands on its own until it runs; the cleanup waits for it.
+                    // A creature or a fearless beast (#1719) on the enemy team stands on its own until it runs; the cleanup waits for it.
                     if (!agent.IsRunningAway) scan.OthersStanding++;
                     continue;
                 }

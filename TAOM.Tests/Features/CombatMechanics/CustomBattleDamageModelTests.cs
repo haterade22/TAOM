@@ -63,7 +63,7 @@ public class CustomBattleDamageModelTests
     {
         ["ApplyDamageReductions"] = "base,CreatureBanditDamage.Reduce,RaceAbilityHooks.ReduceDamage,CombatMechanicsHooks.RaceDamageTaken,FordsUpgradeHooks.Reduce,LongDefeatCombatHooks.Reduce",
         ["ApplyDamageAmplifications"] = "base,RaceAbilityHooks.AmplifyDamage,FordsUpgradeHooks.Amplify,LongDefeatCombatHooks.Amplify,TroopRoleHooks.ScaleDamage",
-        ["ApplyDamageScaling"] = "base,CreatureSiegeHooks.ScaleGateDamage,CombatMechanicsHooks.TrollStrikeDamage",
+        ["ApplyDamageScaling"] = "base,CreatureSiegeHooks.ScaleGateDamage,CombatMechanicsHooks.TrollStrikeDamage,TroopRoleHooks.RecklessDamage",
         ["ApplyGeneralDamageModifiers"] = "base,CombatMechanicsHooks.ShieldPierceFloor",
         ["DecideCrushedThrough"] = "RaceAbilityHooks.CrushVerdict,CombatMechanicsHooks.CrushThrough,base",
         ["CalculateRemainingMomentum"] = "CombatMechanicsHooks.TrollStrikeMomentum,CombatMechanicsHooks.CleaveMomentum,CombatMechanicsHooks.CleavingBlowMomentum,base",
@@ -159,6 +159,7 @@ public class CustomBattleDamageModelTests
     [DataRow("ApplyDamageAmplifications", "base.ApplyDamageAmplifications(in attackInformation, in collisionData, baseDamage)")]
     [DataRow("ApplyDamageAmplifications", "LongDefeatCombatHooks.Amplify(in attackInformation, in collisionData, FordsUpgradeHooks.Amplify(")]
     [DataRow("ApplyDamageScaling", "CreatureSiegeHooks.ScaleGateDamage(in attackInformation, in collisionData,")]
+    [DataRow("ApplyDamageScaling", "TroopRoleHooks.RecklessDamage(in attackInformation, in collisionData,")]
     [DataRow("ApplyDamageScaling", "base.ApplyDamageScaling(in attackInformation, in collisionData, baseDamage)")]
     [DataRow("DecideCrushedThrough", "RaceAbilityHooks.CrushVerdict(attackerAgent, defenderAgent, strikeType, isPassiveUsageHit)")]
     [DataRow("DecideCrushedThrough", "_combat.CrushThrough(attackerAgent, defenderAgent, totalAttackEnergy, attackDirection, strikeType, defendItem, isPassiveUsageHit)")]

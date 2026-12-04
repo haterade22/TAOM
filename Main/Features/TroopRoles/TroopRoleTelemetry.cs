@@ -98,7 +98,9 @@ public sealed class TroopRoleTelemetry
         ChargedWon,
         ChargedWeaker,
         TerrorDeaths,
-        Last = TerrorDeaths,
+        ChargesHeld,
+        RecklessBlows,
+        Last = RecklessBlows,
     }
 
     /// <summary>The key of this mission's check lines: each battle writes its own.</summary>
@@ -159,6 +161,9 @@ public sealed class TroopRoleTelemetry
 
     /// <summary>A per-death call whose morale loss a killer's terror raised (#1720). Any thread may call it, so this is one interlocked add.</summary>
     public void CountTerrorDeath() => Count(Counter.TerrorDeaths);
+
+    /// <summary>A melee strike on a body whose damage a reckless beast raised. Any thread may call it, so this is one interlocked add.</summary>
+    public void CountRecklessBlow() => Count(Counter.RecklessBlows);
 
     /// <summary>
     /// A soldier whose morale the drift changed (#1652 slice 5), and by how much (signed, in morale points). The sum is kept in thousandths of a point.
@@ -284,6 +289,9 @@ public sealed class TroopRoleTelemetry
 
     public void CountShieldBreak() => Count(Counter.ShieldBreaks);
 
+    /// <summary>A horse charge whose weight a shieldbearer in a Shield Wall or a Square took: Branch A is off for it, and Branch B may still floor him.</summary>
+    public void CountChargeHeld() => Count(Counter.ChargesHeld);
+
     public void CountMarksman() => Count(Counter.Marksman);
 
     /// <summary>True until a soldier's range was seen to grow (#1680): the walk at the gate reads no further soldier after that. Main thread.</summary>
@@ -405,6 +413,7 @@ public sealed class TroopRoleTelemetry
             FearResisted = Read(Counter.FearResisted),
             SwayDeaths = Read(Counter.SwayDeaths),
             TerrorDeaths = Read(Counter.TerrorDeaths),
+            RecklessBlows = Read(Counter.RecklessBlows),
             DriftVisits = Read(Counter.DriftVisits),
             DriftSum = Interlocked.Read(ref _driftMilli) / 1000.0,
             LeaderPasses = Read(Counter.LeaderPasses),
@@ -421,6 +430,7 @@ public sealed class TroopRoleTelemetry
             Knockdowns = Read(Counter.Knockdowns),
             Pierced = Read(Counter.Pierced),
             ShieldBreaks = Read(Counter.ShieldBreaks),
+            ChargesHeld = Read(Counter.ChargesHeld),
             Sundered = Read(Counter.Sundered),
             SunderBolts = Read(Counter.SunderBolts),
             StunRolls = Read(Counter.StunRolls),

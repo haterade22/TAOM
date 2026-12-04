@@ -208,6 +208,19 @@ public class TroopRoleTelemetryTests
     }
 
     [TestMethod]
+    public void CountChargeHeld_CountsAndResets()
+    {
+        _sut.CountChargeHeld();
+        _sut.CountChargeHeld();
+
+        Assert.AreEqual(2, _sut.Snapshot().ChargesHeld);
+
+        _sut.Reset();
+
+        Assert.AreEqual(0, _sut.Snapshot().ChargesHeld);
+    }
+
+    [TestMethod]
     public void Reset_ZeroesTheResistanceCounts_SoOneMissionNeverReachesTheNext()
     {
         _sut.CountKnock();

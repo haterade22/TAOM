@@ -96,6 +96,9 @@ public sealed class TroopRoleRuntime
     /// <summary>The chariot wheel sweep registry, cooldowns and blow queue (#1719). Allocated once per process; <see cref="Clear"/> empties it and lets every agent go.</summary>
     public WheelsStore<Agent> Wheels { get; } = new WheelsStore<Agent>();
 
+    /// <summary>Reckless beasts' kill inbox, timers and lock-free active snapshot. Allocated once per process; <see cref="Clear"/> empties it and lets every agent go.</summary>
+    public RecklessStore<Agent> Reckless { get; } = new RecklessStore<Agent>();
+
     /// <summary>The mission's check counts; the hooks add to it from any thread, and <see cref="Clear"/> resets it.</summary>
     public TroopRoleTelemetry Telemetry { get; }
 
@@ -284,6 +287,7 @@ public sealed class TroopRoleRuntime
         Poison.Clear();
         Effects.Clear();
         Wheels.Clear();
+        Reckless.Clear();
         _banes?.ForgetItems();
         Telemetry.Reset();
     }

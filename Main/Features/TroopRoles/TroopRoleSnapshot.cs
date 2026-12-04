@@ -60,6 +60,33 @@ public sealed class TroopRoleSnapshot
     /// <summary>Per-death calls whose morale loss a killer's terror raised (#1720).</summary>
     public long TerrorDeaths { get; set; }
 
+    /// <summary>Enemy human kills scored by fearless beasts with reckless.</summary>
+    public long RecklessKills { get; set; }
+
+    /// <summary>Morale given to reckless beasts on kills.</summary>
+    public double RecklessMorale { get; set; }
+
+    /// <summary>Reckless start rolls drawn.</summary>
+    public long RecklessRolls { get; set; }
+
+    /// <summary>Reckless rages started.</summary>
+    public long RecklessStarted { get; set; }
+
+    /// <summary>Kills while reckless that added duration before reaching maxSeconds.</summary>
+    public long RecklessExtended { get; set; }
+
+    /// <summary>Reckless rages ended by time, death, or loss of control.</summary>
+    public long RecklessEnded { get; set; }
+
+    /// <summary>Reckless starts that kept the group flag during a wall battle.</summary>
+    public long RecklessKeptOrders { get; set; }
+
+    /// <summary>Melee body strikes whose damage reckless raised.</summary>
+    public long RecklessBlows { get; set; }
+
+    /// <summary>The reckless runner threw and stopped for the mission.</summary>
+    public bool RecklessStoodDown { get; set; }
+
     /// <summary>Soldiers whose morale the drift changed.</summary>
     public long DriftVisits { get; set; }
 
@@ -104,6 +131,9 @@ public sealed class TroopRoleSnapshot
     public long Pierced { get; set; }
 
     public long ShieldBreaks { get; set; }
+
+    /// <summary>Branch A horse charges held by a shield wall with chargeDefence.</summary>
+    public long ChargesHeld { get; set; }
 
     public long MarksmanPasses { get; set; }
 

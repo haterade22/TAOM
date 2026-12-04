@@ -31,6 +31,9 @@ public static class TraitValidator
 
     public const float ShockMax = 300f;
 
+    /// <summary>The highest merged fear resistance a troop row may reach in the builder, covering role, variant, conditional and shared veteran rows together.</summary>
+    public const float FearResistMax = 75f;
+
     /// <summary>The most a ram (#1670 slice 3) may add to a horse charge: six times the damage. The builder holds the sum of rows to it too.</summary>
     public const float RamChargeMax = 500f;
 
@@ -143,7 +146,9 @@ public static class TraitValidator
         ?? StackProblem(set.Slow, "slow", EffectLimits.SlowStepMax, EffectLimits.SlowCapMax)
         ?? WheelsProblem(set.Wheels)
         ?? UnsteadyProblem(set.Unsteady)
+        ?? ChargeDefenceProblem(set.ChargeDefence)
         ?? TerrorProblem(set.Terror)
+        ?? RecklessProblem(set.Reckless)
         ?? AuraValidator.Problem(set.Auras, "auras");
 
     private static string? ChargeProblem(ChargeImpactRow? charge)
@@ -319,6 +324,13 @@ public static class TraitValidator
         return row.Chance > 0f ? null : "unsteady.chance must be above 0";
     }
 
+    /// <summary>A chargeDefence row: arc from 30 to 180 degrees and combined charger weight ceiling from 100 to 2000, both finite.</summary>
+    private static string? ChargeDefenceProblem(ChargeDefenceRow? row) =>
+        row == null
+            ? null
+            : Ranged(row.ArcDegrees, "chargeDefence.arcDegrees", EffectLimits.ChargeDefenceArcMin, EffectLimits.ChargeDefenceArcMax)
+              ?? Ranged(row.MaxChargerWeight, "chargeDefence.maxChargerWeight", EffectLimits.ChargeDefenceWeightMin, EffectLimits.ChargeDefenceWeightMax);
+
     /// <summary>The terror row (#1720): percent above 0 and up to <see cref="TerrorMax"/>.</summary>
     private static string? TerrorProblem(TerrorRow? terror)
     {
@@ -328,6 +340,26 @@ public static class TraitValidator
         if (problem != null)
             return problem;
         return terror.Percent > 0f ? null : "terror.percent must be above 0";
+    }
+
+    /// <summary>A reckless row: chance above 0 and up to 1 (builder holds the merged sum to 0.5), finite strengths and times within limits, and maxSeconds at or above seconds.</summary>
+    private static string? RecklessProblem(RecklessRow? row)
+    {
+        if (row == null)
+            return null;
+        var problem = Ranged(row.Chance, "reckless.chance", 0f, 1f)
+            ?? Ranged(row.KillMorale, "reckless.killMorale", 0f, EffectLimits.RecklessKillMoraleMax)
+            ?? Ranged(row.DamagePercent, "reckless.damagePercent", 0f, EffectLimits.RecklessDamagePercentMax)
+            ?? Ranged(row.SwingPercent, "reckless.swingPercent", 0f, EffectLimits.RecklessSwingPercentMax)
+            ?? Ranged(row.Seconds, "reckless.seconds", EffectLimits.MinSeconds, EffectLimits.MaxSeconds)
+            ?? Ranged(row.KillSeconds, "reckless.killSeconds", 0f, EffectLimits.RecklessKillSecondsMax)
+            ?? Ranged(row.MaxSeconds, "reckless.maxSeconds", EffectLimits.MinSeconds, EffectLimits.RecklessMaxSecondsMax)
+            ?? Ranged(row.CalmSeconds, "reckless.calmSeconds", 0f, EffectLimits.RecklessCalmSecondsMax);
+        if (problem != null)
+            return problem;
+        if (!(row.Chance > 0f))
+            return "reckless.chance must be above 0";
+        return row.MaxSeconds >= row.Seconds ? null : "reckless.maxSeconds must not be below reckless.seconds";
     }
 
     private static string? Ranged(float value, string name, float min, float max) =>

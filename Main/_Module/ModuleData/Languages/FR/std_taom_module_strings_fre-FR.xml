@@ -10671,6 +10671,10 @@
     <string id="taom_troop_trait_woodland_forest" text="Woodland cover: {PERCENT}% less damage from missiles in a forest" />
     <string id="taom_troop_trait_woodland_forest_night" text="Woodland cover: {PERCENT}% less damage from missiles in a forest or at night" />
     <string id="taom_troop_trait_unsteady" text="Unsteadies: {CHANCE}% of his charges and blows from the saddle shake a man on foot. He loses up to {MORALE} morale, and for {SECONDS} s he fears {FEAR}% more and his melee blows are {MELEE}% weaker" />
+    <string id="taom_troop_trait_charge_defence" text="Stands against horses: behind his shield in a Shield Wall or a Square, the weight of a horse alone does not floor him from the front" />
+    <string id="taom_troop_trait_fearless" text="Fearless: nothing lowers his morale, and he never routs" />
+    <string id="taom_troop_trait_reckless" text="Reckless: each kill gives him {MORALE} morale, and the bolder he is, the sooner it makes him reckless for {SECONDS} s: he obeys no order, hits {DAMAGE}% harder and swings {SWING}% faster, and each kill adds {MORE} s, up to {CAP} s in all" />
+    <string id="taom_effect_msg_reckless" text="{TROOP} is reckless: he obeys no order until his rage ends" />
   </strings>
 
 </base>

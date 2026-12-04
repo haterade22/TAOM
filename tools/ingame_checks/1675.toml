@@ -15,7 +15,7 @@ logs = ["taom"]
 id = "taom.troop-roles.shield"
 needs = "a battle with Enable Troop Roles on in which Shock Infantry or Berserkers strike troops that block with a shield"
 reached = ['\[Check\] id=taom\.troop-roles\.shield result=(pass|fail)']
-pass = ['\[Check\] id=taom\.troop-roles\.shield result=pass blows=[1-9][0-9]*$']
+pass = ['\[Check\] id=taom\.troop-roles\.shield result=pass blows=[1-9][0-9]*( charges_held=[0-9]+)?$']
 fail = ['\[Check\] id=taom\.troop-roles\.shield result=fail']
 absence = "not-reached"
 

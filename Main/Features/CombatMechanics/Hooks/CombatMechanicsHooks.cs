@@ -162,6 +162,14 @@ public sealed class CombatMechanicsHooks
     // A ranged hero kit (#1361) names its shooters here; HeroAbilitiesModule sets it. Any thread reads it: model methods.
     internal static Func<Agent, bool>? ShooterPiercesShields { get; set; }
 
+    /// <summary>A shield wall's defence against a Branch A horse charge; TroopRolesModule sets it. Any thread reads it: model methods.</summary>
+    internal static Func<Agent, Agent, int, bool>? ShieldWallHoldsCharge { get; set; }
+
+    private static readonly Func<object?, object?, int, bool> ShieldWallHoldsChargeAdapter = InvokeShieldWallHoldsCharge;
+
+    private static bool InvokeShieldWallHoldsCharge(object? attacker, object? victim, int combinedWeight) =>
+        attacker is Agent charger && victim is Agent target && ShieldWallHoldsCharge?.Invoke(charger, target, combinedWeight) == true;
+
     // The hero grant comes after the service, so the service's MCM switch (ShieldPenetrationService.cs:51) does not gate
     // it. Only CanPenetrateShield: the arrow passes one shield, never a second body.
     public WeaponFlags PenetrationFlags(Agent? attackerAgent, in MissionWeapon missileWeapon, WeaponFlags missileWeaponFlags)
@@ -420,7 +428,10 @@ public sealed class CombatMechanicsHooks
                 : 1f,
             chargerSpeedLimitForCharge: attackerAgent?.Monster?.RelativeSpeedLimitForCharge ?? float.MaxValue,
             hasShrugOffFlag: (blow.BlowFlag & BlowFlags.ShrugOff) != 0,
-            hasKnockBackFlag: (blow.BlowFlag & BlowFlags.KnockBack) != 0);
+            hasKnockBackFlag: (blow.BlowFlag & BlowFlags.KnockBack) != 0,
+            attackerIdentity: attackerAgent,
+            victimIdentity: victimAgent,
+            holdsAgainstCharge: ShieldWallHoldsCharge != null ? ShieldWallHoldsChargeAdapter : null);
     }
 
     // The immunities replace the ShrugOff blow flag, which vanilla sets on nearly every bash and kick: creature stagger immunity, a live

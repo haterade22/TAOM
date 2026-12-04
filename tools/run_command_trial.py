@@ -62,7 +62,7 @@ held 900 soldiers; no frame time fails a step.
 
 The roles_full step (#1690, the same rules) is that watch over the largest field the default slot budget of Large Battles holds: 950 Gundabad troops against 900 Rohirrim, all of them
 with a role effect. It passes when the field held 1,700 soldiers. Its control is a run of the same step with every effect row (bleed, sunder, stun,
-puncture, suppress, demoralize, slow, wheels, unsteady) and the careers block taken out of the deployed troop_roles.json. The option Enable Role Effects is no control: a trial reads it as on. The step's line says which one
+puncture, suppress, demoralize, slow, wheels, unsteady, chargeDefence, fearless, reckless) and the careers block taken out of the deployed troop_roles.json. The option Enable Role Effects is no control: a trial reads it as on. The step's line says which one
 a run was: effects=on or effects=off.
 
 The warg_full step (#1717, the same rules, alone or with enter, and never beside another roles step) is that watch with beasts among the soldiers: 180 Nurn Warg Raiders and 700 Mordor orcs on foot against 880 Rohirrim

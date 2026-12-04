@@ -8,6 +8,7 @@ using TAOM.Core.Logging;
 using TAOM.Features.CareerSystem.Abilities;
 using TAOM.Features.CareerSystem.Hooks;
 using TAOM.Features.CombatMechanics;
+using TAOM.Features.CombatMechanics.Hooks;
 using TAOM.Features.CoopInterop;
 using TAOM.Features.CultureDoctrine.Hooks;
 using TAOM.Features.DreadAura;
@@ -116,6 +117,7 @@ public class ShockResistWiringTests
             FormationRoutingHooks.FunctionOf = null;
             StaminaHooks.RoleMultipliers = null;
             CareerTroopHooks.VictimFearFactor = null;
+            CombatMechanicsHooks.ShieldWallHoldsCharge = null;
         }
     }
 

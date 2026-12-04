@@ -48,4 +48,8 @@ public class TaomBattleMoraleModel : SandboxBattleMoraleModel
     /// </summary>
     public override (float affectedSideMaxMoraleLoss, float affectorSideMaxMoraleGain) CalculateMaxMoraleChangeDueToAgentIncapacitated(Agent affectedAgent, AgentState affectedAgentState, Agent affectorAgent, in KillingBlow killingBlow)
         => TroopRoleHooks.IncapacitatedMorale(base.CalculateMaxMoraleChangeDueToAgentIncapacitated(affectedAgent, affectedAgentState, affectorAgent, in killingBlow), affectedAgent, affectorAgent);
+
+    /// <summary>Fearless beasts: neither engine death morale nor any fear drain through the model moves his morale.</summary>
+    public override float CalculateMoraleChangeToCharacter(Agent agent, float maxMoraleChange)
+        => TroopRoleHooks.IsFearless(agent) ? 0f : base.CalculateMoraleChangeToCharacter(agent, maxMoraleChange);
 }

@@ -6,6 +6,7 @@ using TaleWorlds.Engine;
 using TaleWorlds.Library;
 using TaleWorlds.MountAndBlade;
 using TAOM.Adapters;
+using TAOM.Features.TroopRoles.Hooks;
 
 namespace TAOM.Features.CustomBattles.Muster;
 
@@ -103,7 +104,7 @@ internal static class HornBlowerActions
             foreach (var id in b.Prefabs.Values) if (id >= 0) a.SetSynchedPrefabComponentVisibility(id, false);
             var none = ActionIndexCache.Create("act_none");
             a.SetActionChannel(Channel, in none, true, 0UL, 0f, 1f, 0.2f, 0.4f, 0f, false, 0.2f, 0, true);
-            if (b.Flags != AgentFlag.None) { a.SetAgentFlags(b.Flags); b.Flags = AgentFlag.None; }
+            if (b.Flags != AgentFlag.None) { a.SetAgentFlags(a.GetAgentFlags() | (b.Flags & AgentFlag.CanWieldWeapon)); b.Flags = AgentFlag.None; }
             if (b.Main != EquipmentIndex.None) a.TryToWieldWeaponInSlot(b.Main, Agent.WeaponWieldActionType.Instant, false);
             if (b.Off != EquipmentIndex.None) a.TryToWieldWeaponInSlot(b.Off, Agent.WeaponWieldActionType.Instant, false);
             b.Main = b.Off = EquipmentIndex.None;
@@ -151,7 +152,7 @@ internal static class HornBlowerActions
             if (!other.IsActive() || !other.IsHuman || other == a) continue;
             if (other.Formation != null && other.Formation == a.Formation) other.ChangeMorale(MoraleBoost);
             else if (other.Team != null && a.Team != null && other.Team.IsEnemyOf(a.Team)
-                     && other.Position.DistanceSquared(a.Position) < ShockRadius * ShockRadius)
+                     && other.Position.DistanceSquared(a.Position) < ShockRadius * ShockRadius && !TroopRoleHooks.IsFearless(other))
                 other.ChangeMorale(-EnemyMoraleShock);
         }
     }

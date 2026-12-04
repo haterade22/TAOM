@@ -2269,3 +2269,14 @@ The first build of the chariot wheels gave a knockdown blow with 0 damage, so th
 - **Why missed:** the flags were read and the early return above them was not. The speed came from a rule of ours that runs after the engine's own test.
 - **Prevent:** a blow that must only move a man still needs at least 1 damage, read again against his health when it is given. Before you state from which speed or distance an engine event happens, read the engine's test that raises it, and not the hook that answers it.
 - **Source:** [role-effects.md](../../features/role-effects.md), "Knockdown by the wheels".
+
+### A trait row that names a function reaches only the troops that the trait's own gate lets in (#1719, 2026-12-03)
+The beasts' rage was given to the function `beast`, and the text said 11 troops. Three of them are riderless spiders, which are not `IsHuman` for the engine, so `DreadAgentGate.CanAffect` refused each of their kills. Their bite also passes no damage model. The page, the doc and the in-game check promised a rage that could not start. It is the third time that the riderless spiders fall through an `IsHuman` test ("An agent that stands in for a troop", above).
+- **Why missed:** the row was counted in the data, and the gate was read for trolls.
+- **Prevent:** for each new trait, list the troops of its row and walk one of each body kind (man, troll, rider, riderless creature, hero) through the gate and the damage path before you write a count into a text.
+- **Source:** [role-effects.md](../../features/role-effects.md), "Fearless beasts and their rage".
+
+### Give state back to the engine before you delete the record that remembers it (#1719, 2026-12-03)
+The end of a rage took the beast off the list first and then gave its group flag back. An exception in the native call left a troll with no flag and no record, and the stand-down, which walks the list, could not help him.
+- **Prevent:** order the end as: restore on the engine's side, remove the record, publish, then the work that reads the published list. Pin it with a fake whose restore throws once and a stand-down after it.
+- **Source:** `RecklessStore.EndLive`.

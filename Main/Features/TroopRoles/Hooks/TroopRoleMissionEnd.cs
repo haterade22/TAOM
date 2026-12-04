@@ -73,6 +73,14 @@ internal static class TroopRoleMissionEnd
         snapshot.WheelsStoodDown = runtime.Wheels.StoodDown;
         snapshot.ChargedShaken = runtime.Effects.UnsteadyShaken;
         snapshot.ChargedMorale = runtime.Effects.UnsteadyMoraleTaken;
+        snapshot.RecklessKills = runtime.Reckless.Kills;
+        snapshot.RecklessMorale = runtime.Reckless.MoraleGiven;
+        snapshot.RecklessRolls = runtime.Reckless.Rolls;
+        snapshot.RecklessStarted = runtime.Reckless.Started;
+        snapshot.RecklessExtended = runtime.Reckless.Extended;
+        snapshot.RecklessEnded = runtime.Reckless.Ended;
+        snapshot.RecklessKeptOrders = runtime.Reckless.KeptOrders;
+        snapshot.RecklessStoodDown = runtime.Reckless.StoodDown;
         snapshot.Commanders = runtime.CommanderCount();
         snapshot.BoardTicks = runtime.Board.Ticks;
         snapshot.BoardTeams = runtime.Board.TeamsSeen;

@@ -1,3 +1,4 @@
+using System;
 using TAOM.Features.AdvancedCombat;
 using TAOM.Features.TroopRoles.Domain;
 using TaleWorlds.Core;
@@ -194,6 +195,64 @@ public static partial class TroopRoleHooks
             runtime.KnockDownResistanceOf(victimAgent, blow.StrikeType) * runtime.RaceKnockDownFactorOf(victimAgent.Character?.Race));
         runtime.Telemetry.CountStunRoll(won, stunned);
         return stunned ? true : (bool?)null;
+    }
+
+    private static readonly Func<Agent, BasicCharacterObject?> AgentCharacter = a => a.Character;
+    private static readonly Func<Agent, bool> InWallOrSquare = man => man.Formation is { } formation && HoldsAgainstHorses(formation.ArrangementOrder.OrderEnum);
+    private static readonly Func<Agent, (float X, float Y)> AgentLook = a => { var look = a.LookDirection; return (look.x, look.y); };
+    private static readonly Func<Agent, (float X, float Y)> AgentPosition = a => { var pos = a.Position; return (pos.x, pos.y); };
+
+    /// <summary>
+    /// Branch A horse-charge gate: true when role effects are live, the victim's profile carries <see cref="ChargeDefenceTrait"/>,
+    /// the combined charger and rider weight is at most its ceiling, the victim stands behind his shield in a Shield Wall or a Square
+    /// (<see cref="RoleEffectRunner.BehindShieldWall{T}"/>) and the charger stands inside the front arc. Lock-free and allocation-free.
+    /// </summary>
+    public static bool HoldsAgainstCharge(Agent? charger, Agent? victim, int combinedWeight) =>
+        HoldsAgainstChargeFor(
+            Runtime,
+            charger,
+            victim,
+            combinedWeight,
+            AgentCharacter,
+            RoleEffectRunner.HasMount,
+            InWallOrSquare,
+            RoleEffectRunner.IsDetached,
+            RoleEffectRunner.WieldsShield,
+            AgentLook,
+            AgentPosition);
+
+    /// <summary>The two orders in which a shieldbearer holds against a horse: the Shield Wall, and the Square that the doctrine's AI forms when cavalry comes (<c>BraceDecision</c>).</summary>
+    internal static bool HoldsAgainstHorses(ArrangementOrder.ArrangementOrderEnum order) =>
+        order == ArrangementOrder.ArrangementOrderEnum.ShieldWall || order == ArrangementOrder.ArrangementOrderEnum.Square;
+
+    internal static bool HoldsAgainstChargeFor<T>(
+        TroopRoleRuntime? runtime,
+        T? charger,
+        T? victim,
+        int combinedWeight,
+        Func<T, BasicCharacterObject?> characterOf,
+        Func<T, bool> mounted,
+        Func<T, bool> inShieldWall,
+        Func<T, bool> detached,
+        Func<T, bool> wieldsShield,
+        Func<T, (float X, float Y)> lookOf,
+        Func<T, (float X, float Y)> positionOf)
+        where T : class
+    {
+        if (runtime == null || !runtime.EffectsLive || charger == null || victim == null)
+            return false;
+        var defence = runtime.ProfileOf(characterOf(victim)).Traits.ChargeDefence;
+        if (defence == null || combinedWeight < 0 || combinedWeight > defence.MaxChargerWeight)
+            return false;
+        if (!RoleEffectRunner.BehindShieldWall(victim, shieldStoppedIt: false, mounted, inShieldWall, detached, wieldsShield))
+            return false;
+        var look = lookOf(victim);
+        var victimPos = positionOf(victim);
+        var chargerPos = positionOf(charger);
+        if (!ChargeDefenceRules.Holds(defence, combinedWeight, look.X, look.Y, victimPos.X, victimPos.Y, chargerPos.X, chargerPos.Y))
+            return false;
+        runtime.Telemetry.CountChargeHeld();
+        return true;
     }
 
     /// <summary>

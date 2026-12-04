@@ -239,6 +239,36 @@ public sealed class UnsteadyRow
     public float Seconds { get; set; }
 }
 
+/// <summary>chargeDefence: a shield wall holding against a frontal horse charge up to <see cref="MaxChargerWeight"/> inside <see cref="ArcDegrees"/>.</summary>
+public sealed class ChargeDefenceRow
+{
+    public float ArcDegrees { get; set; }
+
+    public float MaxChargerWeight { get; set; }
+}
+
+/// <summary>
+/// reckless: a beast's kill morale gain and rage trigger. Properties are ordered so ascending reflection test fills (1, 2, 3, ...) stay within limits and keep maxSeconds at or above seconds.
+/// </summary>
+public sealed class RecklessRow
+{
+    public float Chance { get; set; }
+
+    public float KillSeconds { get; set; }
+
+    public float Seconds { get; set; }
+
+    public float MaxSeconds { get; set; }
+
+    public float DamagePercent { get; set; }
+
+    public float SwingPercent { get; set; }
+
+    public float KillMorale { get; set; }
+
+    public float CalmSeconds { get; set; }
+}
+
 /// <summary>The traits one row names. A trait the row does not name is null, which is what lets an override replace by name.</summary>
 public sealed class TraitSet
 {
@@ -314,8 +344,17 @@ public sealed class TraitSet
     /// <summary>unsteady (#1719): a rider's chance to shake a man on foot on a charge or saddle melee blow. Baked only. Null when the row names none; an override that names it replaces the base's whole.</summary>
     public UnsteadyRow? Unsteady { get; set; }
 
+    /// <summary>chargeDefence: a shield wall's defence against a frontal horse charge. Baked only. Null when the row names none; an override that names it replaces the base's whole.</summary>
+    public ChargeDefenceRow? ChargeDefence { get; set; }
+
     /// <summary>terror (#1720): percent more morale the dead man's comrades lose on a kill. Baked only. Null when the row names none; an override that names it replaces the base's whole.</summary>
     public TerrorRow? Terror { get; set; }
+
+    /// <summary>fearless: when role effects are live, nothing through the morale model or sway lowers or raises his morale and he never panics. Baked only.</summary>
+    public bool? Fearless { get; set; }
+
+    /// <summary>reckless: kill morale gain and rage state for a fearless beast when role effects are live. Baked only.</summary>
+    public RecklessRow? Reckless { get; set; }
 }
 
 /// <summary>
@@ -390,6 +429,9 @@ public sealed class TroopRolesConfig
 
     /// <summary>The small trait rows (#1691) a function's troops get in addition, by name: the row's <c>variants</c> member. The generated file says which troop gets which.</summary>
     public Dictionary<TroopRoleFunction, Dictionary<string, TraitSet>> FunctionVariants { get; } = new Dictionary<TroopRoleFunction, Dictionary<string, TraitSet>>();
+
+    /// <summary>Variants shared by every function except <see cref="TroopRoleFunction.Beast"/>, loaded from <c>everyFunction.variants</c> and applied at factor one after culture and tier scaling.</summary>
+    public Dictionary<string, TraitSet> SharedVariants { get; } = new Dictionary<string, TraitSet>(StringComparer.Ordinal);
 
     public Dictionary<string, CultureRow> Cultures { get; } = new Dictionary<string, CultureRow>(StringComparer.Ordinal);
 
