@@ -8003,5 +8003,7 @@
 	<string id="taom_troop_role_report_uses_hint" text="{=taom_troop_role_report_uses_hint}How often the hits of these men left an effect. A hit that renews an effect counts too." />
 	<string id="taom_troop_role_report_score_hint" text="{=taom_troop_role_report_score_hint}Kills, and a quarter for each man who still stands, for 100 men of the group. A small group is pulled toward the average of its side." />
 	<string id="taom_troop_role_report_coop_notice" text="{=taom_troop_role_report_coop_notice}Counted on this machine only." />
+	<!-- PartySearch -->
+	<string id="taom_party_search_placeholder" text="{=taom_party_search_placeholder}Search troops..." />
 
 </strings>

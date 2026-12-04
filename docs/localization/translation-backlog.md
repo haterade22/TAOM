@@ -1010,3 +1010,16 @@ Record each pending feature's module, source file, exact keys and English text, 
 | `taom_troop_role_report_uses_hint` | How often the hits of these men left an effect. A hit that renews an effect counts too. | Hover text of the column Uses |
 | `taom_troop_role_report_score_hint` | Kills, and a quarter for each man who still stands, for 100 men of the group. A small group is pulled toward the average of its side. | Hover text of the column Score |
 | `taom_troop_role_report_coop_notice` | Counted on this machine only. | Line under the ten effects in a co-op session |
+
+## Party Troop Search (#1731)
+
+- Status: pending project-lead translation pass. The 12 language files hold English seed rows.
+- Source: [#1731](https://github.com/haterade22/TAOM/issues/1731), [party-search.md](../features/party-search.md).
+- Module: TAOM.
+- English source: `Main/_Module/ModuleData/taom_module_strings.xml`.
+- Target languages: BR, CNs, CNt, DE, FR, IT, JP, KO, PL, RU, SP, TR.
+- No placeholders.
+
+| Key | English source | Context |
+| --- | --- | --- |
+| `taom_party_search_placeholder` | Search troops... | Grey text in the empty search box above each troop list of the party screen; it goes when the player types. The box is narrow: keep it short |

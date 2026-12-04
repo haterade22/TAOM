@@ -770,7 +770,7 @@ Main/Features/CompanionTactics/FormationPresets/UI/OOBButtonsVM.cs	4
 Main/Features/CompanionTactics/Roles/CompanionRoleService.cs	9
 Main/Features/CompanionTactics/Roles/Hooks/Patch35_OOBHeroItem_GetCaptainTooltip.cs	4
 Main/Features/CompanionTactics/Roles/Hooks/Patch35_PartyCharacterVM_RefreshValues.cs	1
-Main/Features/CompanionTactics/Roles/RoleTooltipDecorator.cs	2
+Main/Features/CompanionTactics/Roles/RoleTooltipDecorator.cs	1
 Main/Features/CoopInterop/CoopInteropIoC.cs	7
 Main/Features/CoopInterop/CoopPlayerControlQuery.cs	18
 Main/Features/CoopInterop/CoopSessionProvider.cs	32

@@ -10960,6 +10960,7 @@
     <string id="taom_troop_trait_hold_block" text="Steady block: no man's swing breaks his guard; a troll's does" />
     <string id="taom_troop_trait_hold_block_wall" text="Steady block: in a shield wall no man's swing breaks his guard; a troll's does" />
     <string id="taom_troop_trait_frenzy" text="Frenzy: below {PERCENT}% of his health his swing breaks a guard, but no steady block" />
+    <string id="taom_party_search_placeholder" text="Search troops..." />
   </strings>
 
 </base>

@@ -102,9 +102,12 @@ public class ClientIsolationGateTests
 
         var inClient = CoopUiRegistrationPolicy.CollectUiExtensionTypes(typeof(TAOM.Client.ClientSubModule).Assembly);
 
-        Assert.AreEqual(101, inClient.Count,
-            "45 view model mixins and 56 prefab extension classes: " + string.Join(", ", inClient.Select(t => t.Name)));
+        Assert.AreEqual(103, inClient.Count,
+            "47 view model mixins and 56 prefab extension classes: " + string.Join(", ", inClient.Select(t => t.Name)));
         var names = inClient.Select(t => t.Name).ToArray();
+        // #1731 party screen troop search: the two texts on PartyVM and the hidden flag on each row.
+        foreach (var search in new[] { "PartySearchMixin", "PartySearchRowMixin" })
+            CollectionAssert.Contains(names, search, "the party troop search extension " + search);
         // #1095 circular battle HUD: its ring values, and the native AgentStatus bars and previews it replaces.
         foreach (var battleHud in new[]
         {

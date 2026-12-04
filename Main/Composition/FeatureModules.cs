@@ -149,5 +149,6 @@ internal static class FeatureModules
         new Features.MotionMatrixFix.MotionMatrixFixModule(),
         new Features.SaveLoadDiagnostics.SaveLoadDiagnosticsModule(),
         new Features.SaveSlimming.SaveSlimmingModule(),
+        new Features.PartySearch.PartySearchModule(),
     };
 }

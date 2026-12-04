@@ -19,7 +19,9 @@
     <Constant Name="SidePanel.ScrollablePanel.Width" Additive="20" Value="!PartyToggle.Width" />
 
     <Constant Name="SidePanel.ScrollablePanel.MarginHorizontal" Value="5" />
-    <Constant Name="SidePanel.ScrollablePanel.MarginTop" Value="110" />
+    <Constant Name="SidePanel.SearchBox.MarginTop" Value="110" />
+    <Constant Name="SidePanel.SearchBox.Height" Value="46" />
+    <Constant Name="SidePanel.ScrollablePanel.MarginTop" Value="156" />
     <Constant Name="SidePanel.ScrollablePanel.MarginBottom" Value="1" />
 
     <Constant Name="Scrollbar.Margin" Value="2" />
@@ -243,6 +245,13 @@
             <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="!TopBackground.Width" SuggestedHeight="!TopBackground.Height" HorizontalAlignment="Left" VerticalAlignment="Top" Sprite="PartyScreen\header_left" ExtendBottom="40"/>
 
             <TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedHeight="!PartyNameLabel.Height" SuggestedWidth="380" HorizontalAlignment="Left" VerticalAlignment="Top" MarginLeft="25" MarginRight="210" MarginTop="2" Brush="Party.Text.Name" Brush.FontSize="28" Text="@OtherPartyNameLbl" />
+
+            <!-- TAOM party troop search (PartySearchMixin): reapply after a re-sync to vanilla -->
+            <BrushWidget UpdateChildrenStates="true" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="!PartyToggle.Width" SuggestedHeight="!SidePanel.SearchBox.Height" HorizontalAlignment="Right" VerticalAlignment="Top" MarginRight="!SidePanel.ScrollablePanel.MarginHorizontal" MarginTop="!SidePanel.SearchBox.MarginTop" Brush="SaveLoad.Search.Button">
+              <Children>
+                <EditableTextWidget UpdateChildrenStates="true" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginTop="10" MarginBottom="10" MarginLeft="10" MarginRight="10" Brush="SaveLoad.Search.InputText" DefaultSearchText="@TaomSearchPlaceholderText" Text="@TaomLeftSearchText" />
+              </Children>
+            </BrushWidget>
 
             <Standard.VerticalScrollbar Id="OtherPartyScrollbar" HeightSizePolicy="StretchToParent" HorizontalAlignment="Left" VerticalAlignment="Bottom" MarginRight="!Scrollbar.Margin" MarginTop="!SidePanel.ScrollablePanel.MarginTop" MarginBottom="!SidePanel.ScrollablePanel.MarginBottom" />
 
@@ -563,6 +572,13 @@
                 
               </Children>
             </ListPanel>
+
+            <!-- TAOM party troop search (PartySearchMixin): reapply after a re-sync to vanilla -->
+            <BrushWidget UpdateChildrenStates="true" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="!PartyToggle.Width" SuggestedHeight="!SidePanel.SearchBox.Height" HorizontalAlignment="Left" VerticalAlignment="Top" MarginLeft="!SidePanel.ScrollablePanel.MarginHorizontal" MarginTop="!SidePanel.SearchBox.MarginTop" Brush="SaveLoad.Search.Button">
+              <Children>
+                <EditableTextWidget UpdateChildrenStates="true" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginTop="10" MarginBottom="10" MarginLeft="10" MarginRight="10" Brush="SaveLoad.Search.InputText" DefaultSearchText="@TaomSearchPlaceholderText" Text="@TaomRightSearchText" />
+              </Children>
+            </BrushWidget>
 
             <PartyComposition Parameter.DataSource="{MainPartyComposition}" HorizontalAlignment="Left" VerticalAlignment="Top" MarginTop="57" MarginLeft="25" />
             <PartySortController Parameter.DataSource="{MainPartySortController}" HorizontalAlignment="Right" VerticalAlignment="Top" MarginTop="57" MarginRight="35" />

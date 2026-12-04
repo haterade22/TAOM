@@ -1,0 +1,46 @@
+# In-game checks for #1731 (party screen troop search), read by tools/ingame_verdict.py.
+# Design: docs/features/party-search.md. No unattended driver opens the party screen, so a person runs it.
+# The [Check] line comes from Client/Features/PartySearch/PartySearchMixin.cs (PassCheckOnce; the id is
+# PartyTroopSearch.FilterCheckId):
+#   taom.party-search.filter  written the first time a search text hides at least one row,
+#                             result=pass side=<left|right> hidden=<n>
+# OutcomeLog writes one line per (id, result, key) in a game process; the key is empty.
+# A fault in the mixins or in the Patch192 prefix writes "[Swallowed] feature=PartySearch site=<site>". If Patch192
+# does not apply, the filter still passes while the hotkeys fire, so the applier's lines fail the check too
+# (Main/PatchCategoryApplier.cs writes FAILED with the category and SKIPPED with the class).
+#
+# fixed_in is trunk before the feature: the manifest ships with the emitter. A build from before it writes no
+# [Check] line, so it is NOT REACHED here, never FAIL.
+issue = 1731
+title = "Party screen: a search box on each side to filter troops by name"
+fixed_in = "08cbb9a42"
+logs = ["taom"]
+
+[[check]]
+id = "taom.party-search.filter"
+needs = "open the party screen with several troop kinds and type a few letters in either search box"
+pass = ['\[Check\] id=taom\.party-search\.filter result=pass side=(left|right) hidden=[1-9][0-9]*']
+fail = [
+  '\[Swallowed\] feature=PartySearch ',
+  '\[PatchApply\] Patch192_PartySearchKeys FAILED',
+  '\[PatchApply\] TAOM\.Features\.PartySearch\.Hooks\.GauntletPartyScreen_OnFrameTick_PartySearch_Patch SKIPPED',
+]
+absence = "not-reached"
+
+[[human]]
+claim = "#1731: the party screen shows a search box above each troop list with the text 'Search troops...', and no row sits under a box."
+
+[[human]]
+claim = "#1731: typing a word in a box hides that side's troop and prisoner rows whose names lack it; clearing the box shows every row again."
+
+[[human]]
+claim = "#1731: with the cursor in a box, typing q, e, a, d, p and pressing Enter or Escape moves no troop, and the screen stays open; after a click outside the box, Q, E and Escape work again and a Shift-click on a transfer arrow moves 5."
+
+[[human]]
+claim = "#1731: with text in a box, a troop moved to that side follows its filter."
+
+[[human]]
+claim = "#1731: after closing and reopening the party screen, both boxes are empty and every row shows."
+
+[[human]]
+claim = "#1731: with a gamepad, the party screen's transfers, upgrades and closing work as before."

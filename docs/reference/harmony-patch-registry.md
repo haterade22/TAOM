@@ -2329,6 +2329,16 @@ Applied from `SubModule.cs` in the standard `OnGameInitializationFinished` batch
 
 **Co-op.** `GatedForCoop` in `CoopVetoClassificationTests`: off in every session. Feature text: [diplomacy.md](../features/diplomacy.md) "War votes, one for each tick". **Tests:** `WarVoteQueueTests`. **Check:** `tools/ingame_checks/1697.toml`.
 
+## Patch192_PartySearchKeys
+
+**Target (v1.5.7, installed DLL):** `protected override void SandBox.GauntletUI.GauntletPartyScreen.OnFrameTick(float dt)`, one void prefix, `Client/Features/PartySearch/Hooks/GauntletPartyScreen_OnFrameTick_PartySearch_Patch.cs` (TAOM.Client: the target is client-only, ADR-013), declared by `PartySearchModule` at `ApplyPhase.GameInit`. #1731, 2026-12-04. Feature: [party-search.md](../features/party-search.md).
+
+**Why.** The party screen's search boxes are TAOM's; vanilla has none there, and its `OnFrameTick` (:103-258) polls the screen's keys with no focus test. Without the patch, the letters typed in a box also fire Q (take all troops), E (give all troops), A and D (take or give all prisoners), P and Escape (cancel) and Enter (done). The inventory screen returns early in the same place for its own boxes (`GauntletInventoryScreen.OnFrameTick` :45).
+
+**Behaviour.** While a text box of the layer has the focus (`GauntletLayer.IsFocusedOnInput`: the focused widget is an `EditableTextWidget`, :274-277), the prefix sets `_gauntletLayer.Input.IsKeysAllowed` to false. Every key and controller read in the original goes through that input context and tests the flag (`InputContext` :176-298, and `IsControlDown` :596-607), so none fires; the only static `Input` read is `IsGamepadActive`, a mode test. The original always runs, so its close path (`!_partyState.IsActive`, :109) and its non-key lines are unchanged. `ScreenManager.Tick` calls `Update` (each active layer's `ProcessEvents`) before the top screen's `FrameTick`, and `ScreenLayer.ProcessEvents` sets the flag again (:157), so the keys come back the frame after the focus leaves. `PartySearchKeysBindingTests` pins these four facts. Typing is not affected: `EditableTextWidget` reads the global `TaleWorlds.InputSystem.Input`. The stack modifiers (Shift, Ctrl) read as up in a frame where a box has the focus; a click moves the focus first, so a Shift-click still moves 5 unless its press and release fall in one frame. A throw logs `[Swallowed] feature=PartySearch` and leaves the keys on.
+
+**Caller of the target:** `ScreenBase.FrameTick`, once a frame on the main thread while the party screen is the top screen. BannerlordCoop patches only `GauntletPartyScreen.OnResume` (its source, `E:/repos/BannerlordCoop`, 2026-12-04). **Cost.** One focus read a frame while the screen is open, no allocation. **Dedicated server:** TAOM.Client never loads there. **ACTIVE**, not yet seen in game.
+
 ## Patch190_SaveSlimming
 
 **Target (v1.5.7):** `SaveManager.Save(object, MetaData, string, ISaveDriver)` (public static), one void prefix at `Priority.Last` and one void finalizer at `Priority.First`, linked by `__state`. `Main/Features/SaveSlimming/Hooks/Patch190_SaveSlimming.cs`, declared by `SaveSlimmingModule` at `ApplyPhase.GameInit`. #1713.

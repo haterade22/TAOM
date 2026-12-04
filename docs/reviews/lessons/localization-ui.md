@@ -1767,3 +1767,9 @@ A widget that reads a value another layer's widget writes reads it in `OnLateUpd
 **Prevent:** Grep the Coop checkout for the target type and method (`SPScoreboardVM`, `OnTick`) when the refresh method is chosen. For a state that comes once, subscribe to the property's own change event.
 
 **Source:** `docs/reviews/rca-battle-report-poison-blades-2026-12-03.md` finding 3.
+
+### A text box on a screen TAOM extends stops that screen's hotkeys while it has the focus (2026-12-04)
+Gauntlet gives the typed letters to the focused `EditableTextWidget` and to the screen's hotkey poll in the same frame; the engine blocks nothing (`GauntletLayer.IsFocusedOnInput` only reports). Vanilla guards by hand where it has a box (`GauntletInventoryScreen.OnFrameTick` :45, `CustomBattleScreen.OnFrameTick` :80). The party screen has none, so the #1731 search box let Q, E, A and D move whole rosters, P and Escape cancel and Enter commit while the player typed.
+- **Why missed:** the design read the view models and the prefab, never the hosting screen's `OnFrameTick`. The 2026-09-13 rule (supply order screen) was applied to a screen TAOM owns; a box added to a vanilla screen through a prefab clone has no screen code of TAOM's to remind anyone.
+- **Prevent:** before adding a text box, open the hosting screen's `OnFrameTick` or `Tick` and list every key it polls. If it polls any, return while the layer `IsFocusedOnInput`; on a vanilla screen, a void prefix that sets the layer's `Input.IsKeysAllowed` to false for that frame (Patch192; the engine sets it again before the next frame). Gate: `TextBoxHotkeyGuardGateTests` lists every TAOM prefab with a text box (an `EditableTextWidget` or a subclass, which `IsFocusedOnInput` counts) and the guard of its screen.
+- **Source:** `docs/reviews/rca-party-troop-search-2026-12-04.md` finding 1.

@@ -8,7 +8,7 @@ using static TAOM.Tests.Infrastructure.RepoPaths;
 
 namespace TAOM.Tests.Features.Execution;
 
-/// <summary>Pins TAOM's party tuple copies to the installed vanilla prefabs apart from TAOM's three edits, so a missing vanilla widget such as the Execute button's blood-feud mark fails (#1031).</summary>
+/// <summary>Pins TAOM's party tuple copies to the installed vanilla prefabs apart from TAOM's four edits, so a missing vanilla widget such as the Execute button's blood-feud mark fails (#1031).</summary>
 [TestClass]
 public class PartyTupleVanillaParityTests
 {
@@ -16,7 +16,7 @@ public class PartyTupleVanillaParityTests
     [TestCategory("LiveInstall")]
     [DataRow("PartyTroopTuple.xml")]
     [DataRow("PartyTroopTupleLeft.xml")]
-    public void EachTupleCopy_MatchesVanilla_ApartFromTaomsThreeEdits(string file)
+    public void EachTupleCopy_MatchesVanilla_ApartFromTaomsFourEdits(string file)
     {
         if (!GameAssemblies.EnsureLoaded())
             Assert.Inconclusive("Game install unavailable: " + string.Join("; ", GameAssemblies.Diagnostics));
@@ -41,14 +41,15 @@ public class PartyTupleVanillaParityTests
         Assert.AreEqual(@"SPGeneral\blood_feud_icon", names.ElementAtOrDefault(skull + 1));
     }
 
-    /// <summary>Every element except TAOM's three edits, which their own tests pin: the #902 include (PrisonerBannersUiWiringTests), the #1722 include (PartyTroopRoleRowTests) and the zero transition durations (ShadowfaxScreensPrefabTests).</summary>
+    /// <summary>Every element except TAOM's four edits, which their own tests pin: the #902 include (PrisonerBannersUiWiringTests), the #1722 include (PartyTroopRoleRowTests), the zero transition durations (ShadowfaxScreensPrefabTests) and the #1731 IsHidden binding on the root (PartySearchPrefabTests).</summary>
     private static List<string> Flatten(string path)
     {
         var doc = new XmlDocument();
         doc.Load(path);
         return doc.SelectNodes("//*[not(self::TaomPrisonerBanners or self::TaomPartyTroopRole)]")!.Cast<XmlElement>()
             .Select(e => e.Name + " " + string.Join(" ", e.Attributes.Cast<XmlAttribute>()
-                .Where(a => !(e.Name == "VisualDefinition" && a.Name == "TransitionDuration"))
+                .Where(a => !(e.Name == "VisualDefinition" && a.Name == "TransitionDuration")
+                    && !(e.Name == "PartyTroopTupleButtonWidget" && a.Name == "IsHidden" && a.Value == "@TaomIsSearchHidden"))
                 .OrderBy(a => a.Name).Select(a => a.Name + "=" + a.Value)))
             .ToList();
     }
