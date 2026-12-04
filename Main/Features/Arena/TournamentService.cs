@@ -61,7 +61,8 @@ public class TournamentService : ITournamentService
             var id = item.StringId;
             var xmlMerchandise = TournamentPrizeRules.XmlMerchandise(_armourGate.GetRecord(id)?.IsMerchandise, item.NotMerchandise);
             var tableClass = _armourGate.GetTableClass(id);
-            if (TournamentPrizeRules.Fits(band, tableClass, (int)item.Tier, item.Tierf, xmlMerchandise, item.Value))
+            if (TournamentPrizeRules.Fits(band, tableClass, (int)item.Tier, item.Tierf, xmlMerchandise, item.Value,
+                    item.IsCraftedByPlayer))
                 fitting.Add(item);
         }
         var pool = new MBList<ItemObject>();
@@ -74,10 +75,14 @@ public class TournamentService : ITournamentService
     {
         // The alternatives come from the advertised prize's own band: a heavy prize is a big tournament's.
         var band = TournamentPrizeRules.AdvertisedBand(_armourGate.GetClass(advertisedItemId), advertisedTierIndex);
-        var ids = new List<string>();
+        var names = new Dictionary<string, string?>(StringComparer.Ordinal)
+        {
+            [advertisedItemId] = Game.Current?.ObjectManager?.GetObject<ItemObject>(advertisedItemId)?.Name?.ToString(),
+        };
         foreach (var item in BuildPrizePool(cultureId, band))
-            ids.Add(item.StringId);
-        return TournamentPrizeRules.PickChoices(ids, advertisedItemId, seedKey);
+            names[item.StringId] = item.Name?.ToString();
+        return TournamentPrizeRules.PickChoices(names.Keys, advertisedItemId, seedKey,
+            id => names.TryGetValue(id, out var name) ? name : null);
     }
 
     public int RenownReward(int vanillaRenown, string? townId, string? winnerCultureId) =>

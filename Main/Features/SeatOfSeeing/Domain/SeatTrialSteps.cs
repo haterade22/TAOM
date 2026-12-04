@@ -102,7 +102,7 @@ internal static class SeatTrialSteps
         var rolesBeside = RolesTrialRows.StepThatCannotShareARolesBattle(chosen.Select(s => s.Name).ToList());
         if (rolesBeside != null)
         {
-            error = "a roles step runs with 'enter' only, in a battle of its own: step '" + rolesBeside + "' cannot share it";
+            error = "a roles step runs with 'enter' only, and roles_show alone, in a battle of its own: step '" + rolesBeside + "' cannot share it";
             return false;
         }
 

@@ -59,6 +59,17 @@ public static class SwayMath
         return engineLoss * trait.CasualtyLoss * NumbersFactor(ratio, trait.Numbers);
     }
 
+    /// <summary>
+    /// Raises the dying side's morale loss when the killer has terror (#1720): multiplied by one plus percent over 100 (100 doubles it),
+    /// multiplying with whatever sway already did to the loss. Returns the loss unchanged when it or the percent is not a finite number above zero.
+    /// </summary>
+    public static float WithTerror(float loss, float terrorPercent)
+    {
+        if (!(loss > 0f) || !(terrorPercent > 0f) || float.IsInfinity(loss) || float.IsInfinity(terrorPercent))
+            return loss;
+        return loss * (1f + terrorPercent / 100f);
+    }
+
     /// <summary>The morale the killer and his side gain, from the engine's own gain: times the killer's culture's kill multiplier.</summary>
     public static float Gain(float engineGain, SwayTrait? trait)
     {

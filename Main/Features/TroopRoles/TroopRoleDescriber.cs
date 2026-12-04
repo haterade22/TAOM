@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Text.RegularExpressions;
+using TAOM.Features.CombatMechanics;
 using TAOM.Features.TroopRoles.Domain;
 using TaleWorlds.Core;
 using TaleWorlds.Localization;
@@ -32,18 +33,21 @@ public class TroopRoleDescriber
     private readonly TroopRoleService _service;
     private readonly TroopRoleSettingsProvider _settings;
     private readonly TAOM.Adapters.ITroopNameAdapter _names;
+    private readonly IRaceCombatModifiersResolver? _raceModifiers;
 
-    public TroopRoleDescriber(TroopRoleResolver resolver, TroopRoleService service, TroopRoleSettingsProvider settings, TAOM.Adapters.ITroopNameAdapter names)
+    public TroopRoleDescriber(TroopRoleResolver resolver, TroopRoleService service, TroopRoleSettingsProvider settings,
+        TAOM.Adapters.ITroopNameAdapter names, IRaceCombatModifiersResolver? raceModifiers = null)
     {
         _resolver = resolver;
         _service = service;
         _settings = settings;
         _names = names;
+        _raceModifiers = raceModifiers;
     }
 
     /// <summary>For a test that names no troop: no character has a name, so a unique troop is shown by its role.</summary>
     internal TroopRoleDescriber(TroopRoleResolver resolver, TroopRoleService service, TroopRoleSettingsProvider settings)
-        : this(resolver, service, settings, NoTroopNames.Instance)
+        : this(resolver, service, settings, NoTroopNames.Instance, null)
     {
     }
 
@@ -88,7 +92,11 @@ public class TroopRoleDescriber
         AddMight(lines, traits.Might);
         AddPoison(lines, (troop.WeaponClasses & MissileMask) != 0UL ? traits.Poison : null);
         if (_settings.RoleEffectsEnabled)
+        {
             AddEffects(lines, traits, troop.WeaponClasses);
+            if (traits.ChargeDefence != null)
+                lines.Add(new TextObject("{=taom_troop_trait_charge_defence}Stands against horses: behind his shield in a Shield Wall or a Square, the weight of a horse alone does not floor him from the front"));
+        }
         AddSetSpear(lines, traits.SetSpear);
         AddReach(lines, traits.Reach);
         foreach (var rule in traits.WeakTo)
@@ -96,8 +104,9 @@ public class TroopRoleDescriber
         if (Whole(traits.MountWeaknessPercent) > 0)
             lines.Add(new TextObject("{=taom_troop_trait_mount_weak}Its animals are weak to missiles: they take {PERCENT}% more damage")
                 .SetTextVariable("PERCENT", Whole(traits.MountWeaknessPercent)));
+        AddThickSkin(lines, troop.Race);
         AddResist(lines, traits.Resist);
-        AddShockResist(lines, traits.ShockResist);
+        AddShockResist(lines, traits.ShockResist, showFear: !(_settings.RoleEffectsEnabled && traits.Fearless));
         AddResistLine(lines, traits.PoisonPercent,
             "{=taom_troop_trait_resist_poison}Resists poison: {PERCENT}% less damage", "{=taom_troop_trait_resist_poison_weak}Weak to poison: takes {PERCENT}% more damage");
         if (traits.MissileWardChance > 0f && (troop.WeaponClasses & ShieldMask) != 0UL)
@@ -107,11 +116,20 @@ public class TroopRoleDescriber
         if (wall > 0)
             lines.Add(new TextObject("{=taom_troop_trait_shield_wall}Shield wall: {PERCENT}% less damage from missiles while his formation is in the shield wall")
                 .SetTextVariable("PERCENT", wall));
+        var woodland = _resolver.WoodlandMissileResist(troop.IsHero ? null : troop.TroopId, troop.CultureId, profile.HasRole ? profile.Function : (TroopRoleFunction?)null);
+        if (Whole(woodland.Forest) > 0)
+            lines.Add(new TextObject("{=taom_troop_trait_woodland_forest}Woodland cover: {PERCENT}% less damage from missiles in a forest").SetTextVariable("PERCENT", Whole(woodland.Forest)));
+        if (Whole(woodland.ForestOrNight) > 0)
+            lines.Add(new TextObject("{=taom_troop_trait_woodland_forest_night}Woodland cover: {PERCENT}% less damage from missiles in a forest or at night")
+                .SetTextVariable("PERCENT", Whole(woodland.ForestOrNight)));
         if (traits.ArmorPiercingShare > 0f)
             lines.Add(new TextObject("{=taom_troop_trait_pierce}Armour piercing: ignores {PERCENT}% of the armour of the man hit")
                 .SetTextVariable("PERCENT", Whole(traits.ArmorPiercingShare * 100f)));
         AddRally(lines, traits.Rally);
         AddAuras(lines, traits.Auras);
+        if (Whole(traits.TerrorPercent) > 0)
+            lines.Add(new TextObject("{=taom_troop_trait_terror}Terror: a kill shakes the dead man's comrades {PERCENT}% more")
+                .SetTextVariable("PERCENT", Whole(traits.TerrorPercent)));
         AddStamina(lines, traits.Stamina);
         AddResistLine(lines, traits.Marksman?.ReloadPercent ?? 0f,
             "{=taom_troop_trait_marksman_reload}Quick hands: reloads {PERCENT}% faster", "{=taom_troop_trait_marksman_reload_slow}Slow hands: reloads {PERCENT}% slower");
@@ -431,7 +449,7 @@ public class TroopRoleDescriber
     private TextObject WeightRoleText(TroopRoleWeight weight) =>
         new TextObject("{=taom_troop_specialty_weight}{WEIGHT} troops").SetTextVariable("WEIGHT", WeightText(weight));
 
-    /// <summary>The page is outside a battle, so it resolves with neutral conditions: it shows the role a troop has unconditionally, and of the conditional rows only the shield wall's missile line, which <see cref="TraitLines"/> reads from the function.</summary>
+    /// <summary>The page is outside a battle, so it resolves with neutral conditions: it shows the role a troop has unconditionally, and of the conditional rows only the shield wall's missile line and the woodland cover, which <see cref="TraitLines"/> reads from the function and the culture.</summary>
     private TroopRoleProfile? ProfileOf(TroopRoleSubject troop)
     {
         if (!_settings.Enabled)
@@ -514,6 +532,16 @@ public class TroopRoleDescriber
         AddEffects(marks, traits, weaponClasses);
         foreach (var mark in marks)
             lines.Add(mark.Value);
+        if (traits.Fearless)
+            lines.Add(new TextObject("{=taom_troop_trait_fearless}Fearless: nothing lowers his morale, and he never routs"));
+        if (traits.Reckless != null && weaponClasses != 0UL)
+            lines.Add(new TextObject("{=taom_troop_trait_reckless}Reckless: each kill gives him {MORALE} morale, and the bolder he is, the sooner it makes him reckless for {SECONDS} s: he obeys no order, hits {DAMAGE}% harder and swings {SWING}% faster, and each kill adds {MORE} s, up to {CAP} s in all")
+                .SetTextVariable("MORALE", Decimal(traits.Reckless.KillMorale))
+                .SetTextVariable("SECONDS", Whole(traits.Reckless.Seconds))
+                .SetTextVariable("DAMAGE", Decimal(traits.Reckless.DamagePercent))
+                .SetTextVariable("SWING", Decimal(traits.Reckless.SwingPercent))
+                .SetTextVariable("MORE", Decimal(traits.Reckless.KillSeconds))
+                .SetTextVariable("CAP", Whole(traits.Reckless.MaxSeconds)));
     }
 
     private static void AddEffects(List<KeyValuePair<EffectMark, TextObject>> marks, TroopTraits traits, ulong weaponClasses)
@@ -542,6 +570,10 @@ public class TroopRoleDescriber
         if (traits.Wheels != null && Whole(traits.Wheels.Chance * 100f) > 0)
             marks.Add(new KeyValuePair<EffectMark, TextObject>(EffectMark.Knockdown, new TextObject("{=taom_troop_trait_wheels}Knockdown: wheels at speed have a {CHANCE}% chance to floor a man beside the cart")
                 .SetTextVariable("CHANCE", Whole(traits.Wheels.Chance * 100f))));
+        if (traits.Unsteady != null)
+            marks.Add(new KeyValuePair<EffectMark, TextObject>(EffectMark.Unsteady, new TextObject("{=taom_troop_trait_unsteady}Unsteadies: {CHANCE}% of his charges and blows from the saddle shake a man on foot. He loses up to {MORALE} morale, and for {SECONDS} s he fears {FEAR}% more and his melee blows are {MELEE}% weaker")
+                .SetTextVariable("CHANCE", Decimal(traits.Unsteady.Chance * 100f)).SetTextVariable("MORALE", Decimal(traits.Unsteady.Morale)).SetTextVariable("SECONDS", Whole(traits.Unsteady.Seconds))
+                .SetTextVariable("FEAR", Decimal(traits.Unsteady.FearPercent)).SetTextVariable("MELEE", Decimal(traits.Unsteady.MeleePercent))));
     }
 
     private static string Decimal(float value) => Math.Min(MaxShown, value).ToString("0.##", CultureInfo.InvariantCulture);
@@ -574,6 +606,19 @@ public class TroopRoleDescriber
             lines.Add(new TextObject("{=taom_troop_trait_reach_nontip}Reach: a polearm thrust that misses with the tip does {PERCENT}% more damage").SetTextVariable("PERCENT", nonTip));
     }
 
+    /// <summary>The race's share of a blow that passes the damage model. A blow that writes its own damage (a trample, a creature's bite, a bleed) never asks it, so the line names weapons and missiles.</summary>
+    private void AddThickSkin(List<TextObject> lines, int race)
+    {
+        if (_raceModifiers == null)
+            return;
+        var multiplier = _raceModifiers.IncomingDamageMultiplier(race);
+        if (!(multiplier >= 0f) || !(multiplier < 1f))
+            return;
+        var percent = Whole((1f - multiplier) * 100f);
+        if (percent > 0)
+            lines.Add(new TextObject("{=taom_troop_trait_thick_skin}Thick skin: weapons and missiles do {PERCENT}% less damage").SetTextVariable("PERCENT", percent));
+    }
+
     private static void AddResist(List<TextObject> lines, ResistTrait? resist)
     {
         if (resist == null)
@@ -590,9 +635,9 @@ public class TroopRoleDescriber
 
     /// <summary>
     /// One line for each of the five resistances of #1652 slice 4 that the unconditional profile has: the first four raise or lower a resistance by a percent, and fear
-    /// changes how much he takes of the dread aura's drain, of the drain of suppress and demoralize and of the loss when the general falls, which the service holds to 0 to 2, so a fear resistance beyond 100 is shown as the 100 it comes to.
+    /// changes how much he takes of every fear that passes <c>CareerTroopHooks.ScaleFearDrain</c> (#1719) and of the loss when the general falls, which the service holds to 0 to 2, so a fear resistance beyond 100 is shown as the 100 it comes to.
     /// </summary>
-    private static void AddShockResist(List<TextObject> lines, ShockResistTrait? shock)
+    private static void AddShockResist(List<TextObject> lines, ShockResistTrait? shock, bool showFear)
     {
         if (shock == null)
             return;
@@ -604,8 +649,9 @@ public class TroopRoleDescriber
             "{=taom_troop_trait_resist_dismount}Resists being unhorsed: +{PERCENT}%", "{=taom_troop_trait_resist_dismount_weak}Easily unhorsed: {PERCENT}% less resistance");
         AddResistLine(lines, shock.StaggerPercent,
             "{=taom_troop_trait_resist_stagger}Resists staggering: +{PERCENT}%", "{=taom_troop_trait_resist_stagger_weak}Easily staggered: {PERCENT}% less resistance");
-        AddResistLine(lines, Math.Min(100f, shock.FearPercent),
-            "{=taom_troop_trait_resist_fear}Resists fear: dread drains {PERCENT}% less of his morale", "{=taom_troop_trait_resist_fear_weak}Weak to fear: dread drains {PERCENT}% more of his morale");
+        if (showFear)
+            AddResistLine(lines, shock.FearPercent,
+                "{=taom_troop_trait_resist_fear}Resists fear: dread drains {PERCENT}% less of his morale", "{=taom_troop_trait_resist_fear_weak}Weak to fear: dread drains {PERCENT}% more of his morale");
     }
 
     private static void AddResistLine(List<TextObject> lines, float percent, string resists, string weak)

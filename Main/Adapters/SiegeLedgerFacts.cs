@@ -31,6 +31,9 @@ public sealed class SiegeLedgerFacts
     /// <summary>The summed <c>EstimatedStrength</c> of the fort's parties that the engine's storm rule counts, the unit of <see cref="CampStrength"/>.</summary>
     public float? DefenderStrength { get; set; }
 
+    /// <summary>The summed <c>EstimatedStrength</c> of the holder realm's defending parties standing near the siege camp, the unit of <see cref="CampStrength"/>.</summary>
+    public float? ReliefStrength { get; set; }
+
     public int? Defenders { get; set; }
 
     public int? GarrisonMen { get; set; }

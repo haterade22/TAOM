@@ -174,6 +174,12 @@ public sealed class ShieldBreakRow
     public float DamagePercent { get; set; }
 }
 
+/// <summary>terror (#1720): percent more morale the dead man's comrades lose when a soldier with this trait kills him. Scaled by the culture factor and the tier; two rows add.</summary>
+public sealed class TerrorRow
+{
+    public float Percent { get; set; }
+}
+
 /// <summary>
 /// bleed, puncture, sunder, suppress, demoralize and slow (#1690): an effect of the troop's hits that stacks on the victim, or for a slow on his mount. A hit adds <see cref="Step"/> up to <see cref="Cap"/> and keeps the stack for
 /// <see cref="Seconds"/>. The unit of the first two is the effect's: health a second for a bleed or a puncture, percent of armour for a sunder, morale a second for a suppress and a demoralize, percent of speed for a slow. Both are scaled, the seconds never.
@@ -214,6 +220,53 @@ public sealed class WheelsRow
     public float Damage { get; set; }
 
     public float CooldownSeconds { get; set; }
+}
+
+/// <summary>
+/// unsteady (#1719): a rider's chance on a horse charge or saddle melee blow to shake a man on foot. Chance is declared first so
+/// reflection completeness tests assign 1 to it; the merged values are held to <see cref="EffectLimits"/>.
+/// </summary>
+public sealed class UnsteadyRow
+{
+    public float Chance { get; set; }
+
+    public float Morale { get; set; }
+
+    public float FearPercent { get; set; }
+
+    public float MeleePercent { get; set; }
+
+    public float Seconds { get; set; }
+}
+
+/// <summary>chargeDefence: a shield wall holding against a frontal horse charge up to <see cref="MaxChargerWeight"/> inside <see cref="ArcDegrees"/>.</summary>
+public sealed class ChargeDefenceRow
+{
+    public float ArcDegrees { get; set; }
+
+    public float MaxChargerWeight { get; set; }
+}
+
+/// <summary>
+/// reckless: a beast's kill morale gain and rage trigger. Properties are ordered so ascending reflection test fills (1, 2, 3, ...) stay within limits and keep maxSeconds at or above seconds.
+/// </summary>
+public sealed class RecklessRow
+{
+    public float Chance { get; set; }
+
+    public float KillSeconds { get; set; }
+
+    public float Seconds { get; set; }
+
+    public float MaxSeconds { get; set; }
+
+    public float DamagePercent { get; set; }
+
+    public float SwingPercent { get; set; }
+
+    public float KillMorale { get; set; }
+
+    public float CalmSeconds { get; set; }
 }
 
 /// <summary>The traits one row names. A trait the row does not name is null, which is what lets an override replace by name.</summary>
@@ -287,6 +340,21 @@ public sealed class TraitSet
 
     /// <summary>wheels (#1719): a war machine's side wheel knockdown sweep while moving forward at speed. Baked only. Null when the row names none; an override that names it replaces the base's whole.</summary>
     public WheelsRow? Wheels { get; set; }
+
+    /// <summary>unsteady (#1719): a rider's chance to shake a man on foot on a charge or saddle melee blow. Baked only. Null when the row names none; an override that names it replaces the base's whole.</summary>
+    public UnsteadyRow? Unsteady { get; set; }
+
+    /// <summary>chargeDefence: a shield wall's defence against a frontal horse charge. Baked only. Null when the row names none; an override that names it replaces the base's whole.</summary>
+    public ChargeDefenceRow? ChargeDefence { get; set; }
+
+    /// <summary>terror (#1720): percent more morale the dead man's comrades lose on a kill. Baked only. Null when the row names none; an override that names it replaces the base's whole.</summary>
+    public TerrorRow? Terror { get; set; }
+
+    /// <summary>fearless: when role effects are live, nothing through the morale model or sway lowers or raises his morale and he never panics. Baked only.</summary>
+    public bool? Fearless { get; set; }
+
+    /// <summary>reckless: kill morale gain and rage state for a fearless beast when role effects are live. Baked only.</summary>
+    public RecklessRow? Reckless { get; set; }
 }
 
 /// <summary>
@@ -362,6 +430,9 @@ public sealed class TroopRolesConfig
     /// <summary>The small trait rows (#1691) a function's troops get in addition, by name: the row's <c>variants</c> member. The generated file says which troop gets which.</summary>
     public Dictionary<TroopRoleFunction, Dictionary<string, TraitSet>> FunctionVariants { get; } = new Dictionary<TroopRoleFunction, Dictionary<string, TraitSet>>();
 
+    /// <summary>Variants shared by every function except <see cref="TroopRoleFunction.Beast"/>, loaded from <c>everyFunction.variants</c> and applied at factor one after culture and tier scaling.</summary>
+    public Dictionary<string, TraitSet> SharedVariants { get; } = new Dictionary<string, TraitSet>(StringComparer.Ordinal);
+
     public Dictionary<string, CultureRow> Cultures { get; } = new Dictionary<string, CultureRow>(StringComparer.Ordinal);
 
     /// <summary>The factor of each tier that loaded from <c>specialtyTiers</c> (#1670), a number from 1 to 3.</summary>
@@ -406,7 +477,7 @@ public sealed class TroopRolesConfig
 
     public Dictionary<TroopRoleFunction, List<ConditionalRow>> FunctionConditionals { get; } = new Dictionary<TroopRoleFunction, List<ConditionalRow>>();
 
-    /// <summary>A culture's entries are plain trait rows, optionally limited to some functions; the culture's scale never reaches them.</summary>
+    /// <summary>A culture's entries are plain trait rows, optionally limited to some functions or some troops (#1720); the culture's scale never reaches them.</summary>
     public Dictionary<string, List<ConditionalRow>> CultureConditionals { get; } = new Dictionary<string, List<ConditionalRow>>(StringComparer.Ordinal);
 
     public Dictionary<string, List<ConditionalRow>> RaceConditionals { get; } = new Dictionary<string, List<ConditionalRow>>(StringComparer.Ordinal);

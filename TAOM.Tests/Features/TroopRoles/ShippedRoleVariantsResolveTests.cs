@@ -42,7 +42,7 @@ public class ShippedRoleVariantsResolveTests
         Assert.AreEqual(0.65f, traits.MissileWardChance, Delta, "(0.4 + 0.1) x 1.3");
         Assert.AreEqual(1.95f, traits.Rally!.MoralePerSecond, Delta);
         Assert.AreEqual(39f, traits.ShockResist!.KnockbackPercent, Delta);
-        Assert.AreEqual(32.5f, traits.ShockResist.FearPercent, Delta);
+        Assert.AreEqual(57.5f, traits.ShockResist.FearPercent, Delta, "25 x 1.3 from elite plus 25 unscaled from steadfast");
     }
 
     [TestMethod]
@@ -108,18 +108,22 @@ public class ShippedRoleVariantsResolveTests
     [TestMethod]
     public void EveryVariantNameInTheGeneratedFile_StandsOnItsFunction()
     {
-        var functions = (JObject)Hand()["functions"]!;
+        var hand = Hand();
+        var functions = (JObject)hand["functions"]!;
+        var shared = hand["everyFunction"]?["variants"] as JObject;
         var named = 0;
         foreach (var troop in Generated().Properties())
         {
             var names = (troop.Value["variants"] as JArray)?.Select(n => (string)n!).ToList();
             if (names == null)
                 continue;
-            var table = functions[(string)troop.Value["function"]!]?["variants"] as JObject;
+            var functionName = (string)troop.Value["function"]!;
+            var table = functions[functionName]?["variants"] as JObject;
             foreach (var name in names)
             {
                 named++;
-                Assert.IsNotNull(table?[name], troop.Name + " names variant " + name + ", which its function does not have");
+                var isShared = functionName != "beast" && shared?[name] != null;
+                Assert.IsTrue(table?[name] != null || isShared, troop.Name + " names variant " + name + ", which its function does not have");
             }
         }
 
@@ -151,6 +155,10 @@ public class ShippedRoleVariantsResolveTests
 
         Assert.IsTrue(rules.Count > 0);
         CollectionAssert.AreEquivalent(rules, rows);
+        var sharedRules = Named((JObject)hand["classifier"]!["everyFunctionVariants"]!).Select(p => p.Name).ToList();
+        var sharedRows = Named((JObject)hand["everyFunction"]!["variants"]!).Select(p => p.Name).ToList();
+        Assert.IsTrue(sharedRules.Count > 0);
+        CollectionAssert.AreEquivalent(sharedRules, sharedRows);
 
         static System.Collections.Generic.IEnumerable<JProperty> Named(JObject table) => table.Properties().Where(p => !p.Name.StartsWith("_"));
     }

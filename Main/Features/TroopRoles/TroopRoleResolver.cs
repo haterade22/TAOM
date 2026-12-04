@@ -60,7 +60,7 @@ public class TroopRoleResolver
             if (_configProvider.GetConfig().Careers.HasRows)
                 return true;
             foreach (var set in AllSets(_configProvider.GetConfig()))
-                if (set.Bleed != null || set.Puncture != null || set.Sunder != null || set.Stun != null || set.Suppress != null || set.Demoralize != null || set.Slow != null || set.Wheels != null)
+                if (set.Bleed != null || set.Puncture != null || set.Sunder != null || set.Stun != null || set.Suppress != null || set.Demoralize != null || set.Slow != null || set.Wheels != null || set.Unsteady != null || set.ChargeDefence != null || set.Fearless == true || set.Reckless != null)
                     return true;
             return false;
         }
@@ -112,7 +112,7 @@ public class TroopRoleResolver
         var markTier = !assassin ? TroopRoleTier.None : unique ? TroopRoleTier.Unique : specialties.Assassin;
         if (assassin)
             roleTraits = AddMark(config, roleTraits, role?.Function, TierFactor(config, markTier));
-        var scope = new Scope(role?.Weight, role?.Function, cultureId, raceId);
+        var scope = new Scope(role?.Weight, role?.Function, cultureId, raceId, troopId);
         var traits = Compose(config, maps, roleTraits, race, scope, overrides, in conditions);
         return role == null
             ? new TroopRoleProfile(false, TroopRoleWeight.Medium, TroopRoleFunction.Line, traits, sway, banner, isAssassin: assassin, assassinTier: markTier)
@@ -136,6 +136,40 @@ public class TroopRoleResolver
                     percent += row.Traits.Resist?.MissilePercent ?? 0f;
         return percent;
     }
+
+    /// <summary>
+    /// What the troop's culture conditional rows give against missiles in a forest, and in a forest or at night, for the troop page (#1720); zero with none. The two add in a forest, so each has its
+    /// own line. Matches only pure forest entries and two-branch forest-or-night <c>any</c> entries, so the page promises nothing that depends on more. A hero is asked with a null id, as the battle does.
+    /// </summary>
+    public (float Forest, float ForestOrNight) WoodlandMissileResist(string? troopId, string? cultureId, TroopRoleFunction? function)
+    {
+        if (cultureId == null || !_configProvider.GetConfig().CultureConditionals.TryGetValue(cultureId, out var rows))
+            return (0f, 0f);
+        var forest = 0f;
+        var forestOrNight = 0f;
+        foreach (var row in rows)
+        {
+            var missile = row.Traits.Resist?.MissilePercent ?? 0f;
+            if (!(missile > 0f) || row.When.HasDynamic || !row.AppliesTo(function, troopId))
+                continue;
+            if (IsForestOnly(row.When))
+                forest += missile;
+            else if (IsForestOrNight(row.When))
+                forestOrNight += missile;
+        }
+        return (forest, forestOrNight);
+    }
+
+    private static bool IsForestOnly(ConditionWhen when) =>
+        when.Any == null && when.Light == null && when.Weather == null && when.Siege == null && !when.HasDynamic
+        && when.Grounds is { Count: 1 } grounds && grounds[0] == GroundCondition.Forest;
+
+    private static bool IsNightOnly(ConditionWhen when) =>
+        when.Any == null && when.Light == LightCondition.Night && when.Weather == null && when.Siege == null && !when.HasDynamic
+        && when.Grounds == null;
+
+    private static bool IsForestOrNight(ConditionWhen when) =>
+        when.Any is { Count: 2 } any && ((IsForestOnly(any[0]) && IsNightOnly(any[1])) || (IsNightOnly(any[0]) && IsForestOnly(any[1])));
 
     /// <summary>
     /// The troops the <c>uniqueTroops</c> block lists for a culture (#1716), in file order, each with the function its generated row gives it; an id with no row is left out.
@@ -202,7 +236,7 @@ public class TroopRoleResolver
         if (raceId.HasValue)
             maps.RaceTraits.TryGetValue(raceId.Value, out race);
 
-        var traits = Compose(config, maps, RoleTraits(config, null, function, cultureId, SpecialtyRow.Empty, Array.Empty<string>(), false), race, new Scope(null, function, cultureId, raceId), null, in conditions);
+        var traits = Compose(config, maps, RoleTraits(config, null, function, cultureId, SpecialtyRow.Empty, Array.Empty<string>(), false), race, new Scope(null, function, cultureId, raceId, null), null, in conditions);
         return new TroopRoleProfile(true, TroopRoleWeight.Medium, function, traits, SwayOf(config, cultureId), BannerAurasOf(config, cultureId));
     }
 
@@ -230,13 +264,13 @@ public class TroopRoleResolver
         if (!conditions.InMission)
             return merged;
         if (scope.Weight is { } weight && config.WeightConditionals.TryGetValue(weight, out var byWeight))
-            merged = AddMatching(merged, byWeight, scope.Function, in conditions, ref rules);
+            merged = AddMatching(merged, byWeight, scope.Function, scope.TroopId, in conditions, ref rules);
         if (scope.Function is { } function && config.FunctionConditionals.TryGetValue(function, out var byFunction))
-            merged = AddMatching(merged, byFunction, scope.Function, in conditions, ref rules);
+            merged = AddMatching(merged, byFunction, scope.Function, scope.TroopId, in conditions, ref rules);
         if (scope.CultureId != null && config.CultureConditionals.TryGetValue(scope.CultureId, out var byCulture))
-            merged = AddMatching(merged, byCulture, scope.Function, in conditions, ref rules);
+            merged = AddMatching(merged, byCulture, scope.Function, scope.TroopId, in conditions, ref rules);
         if (scope.RaceId is { } raceId && maps.RaceConditionals.TryGetValue(raceId, out var byRace))
-            merged = AddMatching(merged, byRace, scope.Function, in conditions, ref rules);
+            merged = AddMatching(merged, byRace, scope.Function, scope.TroopId, in conditions, ref rules);
         return merged;
     }
 
@@ -244,12 +278,12 @@ public class TroopRoleResolver
     /// An entry whose static keys hold is baked into the row, or, when it has a dynamic key, kept as a <see cref="DynamicRule"/> whose
     /// condition is asked at each use. An entry whose static keys miss is dropped here, once.
     /// </summary>
-    private static TraitSet AddMatching(TraitSet merged, List<ConditionalRow> entries, TroopRoleFunction? function, in MissionConditions conditions,
+    private static TraitSet AddMatching(TraitSet merged, List<ConditionalRow> entries, TroopRoleFunction? function, string? troopId, in MissionConditions conditions,
         ref List<DynamicRule>? rules)
     {
         foreach (var row in entries)
         {
-            if (!row.When.Matches(in conditions) || !row.AppliesTo(function))
+            if (!row.When.Matches(in conditions) || !row.AppliesTo(function, troopId))
                 continue;
             if (row.When.Dynamic is { } dynamic)
                 (rules ??= new List<DynamicRule>()).Add(new DynamicRule(dynamic, TroopTraitsBuilder.BuildMight(row.Traits.Might),
@@ -293,7 +327,12 @@ public class TroopRoleResolver
             foreach (var name in variants)
                 if (table.TryGetValue(name, out var variant))
                     functionRow = TraitMerge.Combine(functionRow, 1f, variant, 1f);
-        return TraitMerge.Combine(weightRow, scale * weightFactor, functionRow, scale * functionFactor);
+        var combined = TraitMerge.Combine(weightRow, scale * weightFactor, functionRow, scale * functionFactor);
+        if (function != TroopRoleFunction.Beast && variants.Count > 0 && config.SharedVariants.Count > 0)
+            foreach (var name in variants)
+                if (config.SharedVariants.TryGetValue(name, out var shared))
+                    combined = TraitMerge.Combine(combined, 1f, shared, 1f);
+        return combined;
     }
 
     /// <summary>A tier's factor; one for <see cref="TroopRoleTier.None"/> and for a tier the data gave no factor, which the loader never lets a culture name.</summary>
@@ -345,6 +384,8 @@ public class TroopRoleResolver
         foreach (var table in config.FunctionVariants.Values)
             foreach (var set in table.Values)
                 yield return set;
+        foreach (var set in config.SharedVariants.Values)
+            yield return set;
         foreach (var set in config.Races.Values)
             yield return set;
         foreach (var set in config.TraitOverrides.Values)
@@ -377,12 +418,13 @@ public class TroopRoleResolver
     /// <summary>What a troop's conditional entries are looked up by: its weight and function when it has a role, its culture and its race.</summary>
     private readonly struct Scope
     {
-        public Scope(TroopRoleWeight? weight, TroopRoleFunction? function, string? cultureId, int? raceId)
+        public Scope(TroopRoleWeight? weight, TroopRoleFunction? function, string? cultureId, int? raceId, string? troopId)
         {
             Weight = weight;
             Function = function;
             CultureId = cultureId;
             RaceId = raceId;
+            TroopId = troopId;
         }
 
         public TroopRoleWeight? Weight { get; }
@@ -392,6 +434,8 @@ public class TroopRoleResolver
         public string? CultureId { get; }
 
         public int? RaceId { get; }
+
+        public string? TroopId { get; }
     }
 
     private sealed class Maps

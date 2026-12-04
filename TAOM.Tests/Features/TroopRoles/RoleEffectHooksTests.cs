@@ -32,6 +32,7 @@ public class RoleEffectHooksTests
 
     private TroopRoleRuntime? _previous;
     private float _roll;
+    private float _unsteadyRoll;
     private float _resistance;
     private float _raceFactor;
     private int _resistanceAsked;
@@ -41,6 +42,7 @@ public class RoleEffectHooksTests
     {
         _previous = TroopRoleHooks.Runtime;
         _roll = 0f;
+        _unsteadyRoll = 0f;
         _resistance = 0.5f;
         _raceFactor = 1f;
         _resistanceAsked = 0;
@@ -58,6 +60,10 @@ public class RoleEffectHooksTests
         public bool CanAffect(Agent agent) => true;
 
         public bool AreEnemies(Agent attacker, Agent victim) => true;
+
+        public bool IsPlayer(Agent agent) => false;
+
+        public bool CanUnsteady(Agent agent) => true;
 
         public float HealthOf(Agent agent) => agent.Health;
 
@@ -164,10 +170,21 @@ public class RoleEffectHooksTests
         };
         config.Troops["pointonly"] = new TroopRoleRow(TroopRoleWeight.Medium, TroopRoleFunction.Support);
         config.Functions[TroopRoleFunction.Support] = new TraitSet { Puncture = new StackRow { Step = 0.5f, Cap = 1f, Seconds = 6f } };
+        config.Troops["lancer"] = new TroopRoleRow(TroopRoleWeight.Medium, TroopRoleFunction.ShockCavalry);
+        config.Functions[TroopRoleFunction.ShockCavalry] = new TraitSet { Unsteady = new UnsteadyRow { Chance = 0.25f, Morale = 5f, FearPercent = 25f, MeleePercent = 10f, Seconds = 6f } };
+        config.Troops["wargrider"] = new TroopRoleRow(TroopRoleWeight.Medium, TroopRoleFunction.BeastRider);
+        config.Functions[TroopRoleFunction.BeastRider] = new TraitSet { Demoralize = new StackRow { Step = 1f, Cap = 4f, Seconds = 6f }, Unsteady = new UnsteadyRow { Chance = 0.2f, Morale = 5f, FearPercent = 25f, MeleePercent = 10f, Seconds = 6f } };
+        config.Troops["troll"] = new TroopRoleRow(TroopRoleWeight.ExtraHeavy, TroopRoleFunction.Beast);
+        config.Functions[TroopRoleFunction.Beast] = new TraitSet
+        {
+            Resist = new ResistRow { FearPercent = 50f },
+            Reckless = new RecklessRow { KillMorale = 6f, Chance = 0.5f, Seconds = 8f, KillSeconds = 2f, MaxSeconds = 30f, CalmSeconds = 0f, DamagePercent = 5f, SwingPercent = 5f },
+        };
         var runtime = new TroopRoleRuntime(Resolver(config), new TroopRoleService(), new TroopRoleSettingsProvider(settings ?? new TaomSettings()), Substitute.For<IModLogger>(),
             new TroopRoleTelemetry())
         {
             RollOf = () => _roll,
+            UnsteadyRollOf = () => _unsteadyRoll,
             KnockDownResistanceOf = (_, _) =>
             {
                 _resistanceAsked++;
@@ -498,13 +515,28 @@ public class RoleEffectHooksTests
     }
 
     [TestMethod]
-    public void TheRunner_LessensAFearByTheMansOwnFactors_BeforeTheMoraleHeHasLimitsIt()
+    public void TheRunner_DoesNotMultiplyByTheRolesFearFactor_BecauseMoraleShockAppliesItOnce()
     {
         var runtime = Arm();
         runtime.MoraleLossOf = (_, fear) => Math.Min(fear, 25f);
         IRoleEffectWorld<Agent> world = new RoleEffectRunner(runtime);
 
-        Assert.AreEqual(20f, world.MoraleLossOf(Man("steady", 7), 40f), Delta, "half of 40: the limit of 25 morale is not halved with it");
+        Assert.AreEqual(25f, world.MoraleLossOf(Man("steady", 7), 40f), Delta, "RoleEffectRunner leaves the role factor to CareerTroopHooks.ScaleFearDrain inside MoraleShock.LossOf");
+    }
+
+    [TestMethod]
+    public void TheRunner_UnsteadiesAManOnFootAlone_AlsoWhenHeMountsBetweenTheHitAndTheFrame()
+    {
+        IRoleEffectWorld<Agent> world = new RoleEffectRunner(Arm());
+        var man = Man("swordsman", 7);
+        var horse = MountOf(Man("lancer", 8), 9);
+
+        Assert.IsTrue(world.CanUnsteady(man));
+        Assert.IsFalse(world.CanUnsteady(horse), "a mount");
+        Assert.IsFalse(world.CanUnsteady(Man("troll", 10)), "a beast");
+
+        MountOf(man, 11);
+        Assert.IsFalse(world.CanUnsteady(man), "he sits in a saddle now");
     }
 
     [TestMethod]
@@ -1149,5 +1181,234 @@ public class RoleEffectHooksTests
 
         Assert.AreEqual(0, allocated, "bytes for 200 led hits");
         Assert.AreEqual(0L, runtime.Effects.Dropped, "each hit was taken: a full inbox would measure the refusal");
+    }
+
+    // ---- Unsteadied ----
+
+    [TestMethod]
+    public void NoteScoreHit_HorseChargeByRiddenMount_WonRollShakesFootman_LostRollPostsNothing()
+    {
+        var runtime = Arm();
+        var rider = Man("lancer", 3);
+        var horse = MountOf(rider, 4);
+        var victim = Man("swordsman", 7);
+        var charge = CollisionDataFixture.With(chargeVelocity: 6f);
+
+        _unsteadyRoll = 0.5f;
+        Hit(victim, horse, charge);
+        Assert.AreEqual(0L, runtime.Effects.Hits, "lost roll posts nothing");
+        Assert.AreEqual((1L, 0L), (runtime.Telemetry.Snapshot().ChargedRolls, runtime.Telemetry.Snapshot().ChargedWon));
+
+        _unsteadyRoll = 0.1f;
+        Hit(victim, horse, charge);
+        runtime.Effects.Frame(1f, Everyone);
+
+        Assert.AreEqual(1L, runtime.Effects.Hits);
+        Assert.AreEqual(1L, runtime.Effects.UnsteadyShaken);
+        Assert.AreEqual(25f, runtime.Effects.UnsteadyFearOf(7, victim), Delta);
+        Assert.AreEqual(10f, runtime.Effects.UnsteadyMeleeOf(7, victim), Delta);
+        Assert.AreEqual((2L, 1L), (runtime.Telemetry.Snapshot().ChargedRolls, runtime.Telemetry.Snapshot().ChargedWon));
+    }
+
+    [TestMethod]
+    public void NoteScoreHit_HorseChargeByRiderlessMount_OrManOnFoot_DoesNothing()
+    {
+        var runtime = Arm();
+        var loose = MountOf(Man("lancer", 3), 4);
+        Set(loose, "_cachedRiderAgent", null!);
+        var foot = Man("lancer", 5);
+        var victim = Man("swordsman", 7);
+        var charge = CollisionDataFixture.With(chargeVelocity: 6f);
+
+        Hit(victim, loose, charge);
+        Hit(victim, foot, charge);
+
+        Assert.AreEqual(0L, runtime.Effects.Hits);
+        Assert.AreEqual(0L, runtime.Telemetry.Snapshot().ChargedRolls);
+    }
+
+    [TestMethod]
+    public void NoteScoreHit_MeleeBlowFromSaddle_ShakesFootman_AndDismountedRiderDoesNot()
+    {
+        var runtime = Arm();
+        var dismounted = Man("lancer", 3);
+        var mounted = Man("lancer", 4);
+        MountOf(mounted, 5);
+        var victim = Man("swordsman", 7);
+
+        Hit(victim, dismounted);
+        Assert.AreEqual(0L, runtime.Effects.Hits, "dismounted rider does not unsteady");
+        Assert.AreEqual(0L, runtime.Telemetry.Snapshot().ChargedRolls);
+
+        Hit(victim, mounted);
+        runtime.Effects.Frame(1f, Everyone);
+
+        Assert.AreEqual(1L, runtime.Effects.Hits);
+        Assert.AreEqual(1L, runtime.Effects.UnsteadyShaken);
+        Assert.AreEqual(10f, runtime.Effects.UnsteadyMeleeOf(7, victim), Delta);
+    }
+
+    [TestMethod]
+    public void NoteScoreHit_WargRiderMeleeBlow_PostsDemoralizeAndUnsteadyInOneHit()
+    {
+        var runtime = Arm();
+        var rider = Man("wargrider", 3);
+        MountOf(rider, 4);
+        var victim = Man("swordsman", 7);
+
+        Hit(victim, rider);
+        runtime.Effects.Frame(1f, Everyone);
+
+        Assert.AreEqual(1L, runtime.Effects.Hits, "one hit in the inbox, not two");
+        Assert.AreEqual(1, runtime.Effects.Shaken);
+        Assert.AreEqual(1L, runtime.Effects.UnsteadyShaken);
+    }
+
+    [TestMethod]
+    public void NoteScoreHit_UnsteadySkipsBusyVictim_AndRefusesRiderMountBeastAndDeclinedHits()
+    {
+        var runtime = Arm();
+        var rider = Man("lancer", 3);
+        var horse = MountOf(rider, 4);
+        var enemyRider = Man("swordsman", 7);
+        var enemyMount = MountOf(enemyRider, 8);
+        var troll = Man("troll", 9);
+        var foot = Man("swordsman", 10);
+
+        Hit(enemyRider, rider);
+        Hit(enemyMount, rider);
+        Hit(troll, rider);
+        Hit(foot, rider, CollisionDataFixture.With(isMissile: true));
+        Hit(foot, rider, CollisionDataFixture.With(isAlternativeAttack: true));
+        Hit(foot, rider, CollisionDataFixture.With(attackBlockedWithShield: true));
+        Hit(foot, rider, CollisionDataFixture.With(fallSpeed: 5f));
+        Hit(foot, rider, blocked: true);
+        Hit(foot, rider, siege: true);
+        Hit(foot, rider, damage: 0f);
+        Hit(Man("swordsman", 11, health: 0f), rider);
+        Hit(enemyRider, horse, CollisionDataFixture.With(chargeVelocity: 6f));
+        Hit(troll, horse, CollisionDataFixture.With(chargeVelocity: 6f));
+        Hit(foot, horse, CollisionDataFixture.With(chargeVelocity: 6f), damage: 0f);
+        Hit(foot, horse, CollisionDataFixture.With(chargeVelocity: 6f), damage: float.NaN);
+        Hit(Man("swordsman", 12, health: 0f), horse, CollisionDataFixture.With(chargeVelocity: 6f));
+        Assert.AreEqual(0L, runtime.Telemetry.Snapshot().ChargedRolls, "none of these draw a roll");
+
+        Hit(foot, rider);
+        runtime.Effects.Frame(1f, Everyone);
+        Assert.AreEqual(1L, runtime.Telemetry.Snapshot().ChargedRolls);
+
+        Hit(foot, rider);
+        Assert.AreEqual(1L, runtime.Telemetry.Snapshot().ChargedRolls, "busy man is checked before drawing a roll");
+        runtime.Effects.Frame(8f, Everyone);
+        Hit(foot, rider);
+        Assert.AreEqual(1L, runtime.Telemetry.Snapshot().ChargedRolls, "calm man is checked before drawing a roll");
+    }
+
+    [TestMethod]
+    public void ScaleDamage_UnsteadiedAttacker_DealsLessMeleeDamageToAnyVictim_AndMissilesChargeKickUntouched()
+    {
+        var runtime = Arm();
+        var rider = Man("lancer", 3);
+        MountOf(rider, 4);
+        var plain = Man("plain_unlisted", 7);
+        var swordsman = Man("swordsman", 8);
+        var victim = Man("plain_unlisted", 9);
+
+        Hit(plain, rider);
+        Hit(swordsman, rider);
+        runtime.Effects.Frame(1f, Everyone);
+
+        AttackInformation AttackOf(Agent attacker, bool victimIsMount = false)
+        {
+            var info = default(AttackInformation);
+            info.AttackerAgent = attacker;
+            info.AttackerAgentCharacter = attacker.Character;
+            info.VictimAgent = victim;
+            info.VictimAgentCharacter = victimIsMount ? null : victim.Character;
+            info.IsVictimAgentMount = victimIsMount;
+            return info;
+        }
+
+        var melee = CollisionDataFixture.With(isColliderAgent: true);
+        var missile = CollisionDataFixture.With(isMissile: true);
+        var kick = CollisionDataFixture.With(isAlternativeAttack: true);
+        var charge = CollisionDataFixture.With(chargeVelocity: 6f);
+
+        Assert.AreEqual(90f, TroopRoleHooks.ScaleDamage(AttackOf(plain), in melee, 100f), Delta, "plain attacker with no role traits loses 10 percent melee");
+        Assert.AreEqual(90f, TroopRoleHooks.ScaleDamage(AttackOf(plain, victimIsMount: true), in melee, 100f), Delta, "any victim, mount included");
+        Assert.AreEqual(99f, TroopRoleHooks.ScaleDamage(AttackOf(swordsman), in melee, 100f), Delta, "100 times 1.1 might times 0.9 unsteady");
+        Assert.AreEqual(100f, TroopRoleHooks.ScaleDamage(AttackOf(plain), in missile, 100f), Delta, "missile untouched");
+        Assert.AreEqual(100f, TroopRoleHooks.ScaleDamage(AttackOf(plain), in kick, 100f), Delta, "kick untouched");
+        Assert.AreEqual(100f, TroopRoleHooks.ScaleDamage(AttackOf(plain), in charge, 100f), Delta, "charge untouched");
+        Assert.AreEqual(3L, runtime.Telemetry.Snapshot().ChargedWeaker);
+    }
+
+    private sealed class RageWorld : IRecklessWorld<Agent>
+    {
+        public bool KeepOrders => false;
+
+        public bool CanAffect(Agent agent) => true;
+
+        public bool IsLiveOccupant(Agent agent) => true;
+
+        public bool AreEnemies(Agent killer, Agent victim) => true;
+
+        public float MoraleOf(Agent agent) => 100f;
+
+        public void AddMorale(Agent agent, float amount)
+        {
+        }
+
+        public bool CanBeInGroup(Agent agent) => false;
+
+        public void SetCanBeInGroup(Agent agent, bool value)
+        {
+        }
+
+        public void UpdateStats(Agent agent)
+        {
+        }
+
+        public bool IsOnPlayerTeam(Agent agent) => false;
+
+        public void Announce(Agent agent)
+        {
+        }
+    }
+
+    [TestMethod]
+    public void RecklessDamage_RaisesTheMeleeBlowOfTheRagingBeastAlone_AndCountsIt()
+    {
+        var runtime = Arm();
+        var troll = Man("troll", 3);
+        var other = Man("troll", 4);
+        var victim = Man("swordsman", 5);
+        var trait = runtime.ProfileOf(troll.Character).Traits.Reckless;
+        Assert.IsNotNull(trait);
+        for (var i = 0; i < 400 && runtime.Reckless.DamagePercentOf(3, troll) == 0f; i++) // the roll is the store's own, at one half a kill
+        {
+            runtime.Reckless.PostKill(troll, 3, victim, trait);
+            runtime.Reckless.Frame(1f, new RageWorld());
+        }
+
+        AttackInformation Attack(Agent attacker)
+        {
+            var info = default(AttackInformation);
+            info.AttackerAgent = attacker;
+            info.AttackerAgentCharacter = attacker.Character;
+            info.VictimAgent = victim;
+            info.VictimAgentCharacter = victim.Character;
+            return info;
+        }
+
+        var melee = CollisionDataFixture.With(isColliderAgent: true);
+        var missile = CollisionDataFixture.With(isColliderAgent: true, isMissile: true);
+
+        Assert.AreEqual(105f, TroopRoleHooks.RecklessDamage(Attack(troll), in melee, 100f), Delta);
+        Assert.AreEqual(1L, runtime.Telemetry.Snapshot().RecklessBlows);
+        Assert.AreEqual(100f, TroopRoleHooks.RecklessDamage(Attack(other), in melee, 100f), Delta, "a calm troll");
+        Assert.AreEqual(100f, TroopRoleHooks.RecklessDamage(Attack(troll), in missile, 100f), Delta, "a missile");
+        Assert.AreEqual(0f, TroopRoleHooks.RecklessDamage(Attack(troll), in melee, 0f), Delta);
+        Assert.AreEqual(1L, runtime.Telemetry.Snapshot().RecklessBlows);
     }
 }

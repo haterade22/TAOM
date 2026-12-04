@@ -74,7 +74,7 @@ public class TeamBattleWiringTests
         Assert.IsTrue(start >= 0, "the logic listens for removals");
         var body = source.Substring(start, source.IndexOf("\n    }", start) - start);
 
-        StringAssert.Contains(body, "_board.NoteRemoved(affectedAgent, agentState)");
+        StringAssert.Contains(body, "_board.NoteRemoved(affectedAgent, affectorAgent, agentState)");
         StringAssert.Contains(Source("Main/Features/TroopRoles/Hooks/TeamBattleTicker.cs"), "if (state != AgentState.Killed && state != AgentState.Unconscious)", "a general who routs has not fallen");
         Assert.IsFalse(body.Contains("Publish(") || body.Contains("ApplyPending("), "the callback can run off the main thread");
     }

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using TAOM.Core.Logging;
 using TAOM.Features.BattleLoadDiagnostics;
@@ -22,7 +23,18 @@ internal static class CommandTrialRun
 
     internal static bool IsArmed => Options != null;
 
-    /// <summary>The reason the run ended (the first one set wins), or null while it runs. The autostart turns it into the done file.</summary>
+    /// <summary>The battle the run is on, from 0. Only the duel step has more than one (#1678).</summary>
+    internal static int Battle { get; private set; }
+
+    private static IReadOnlyList<DuelRow> Rows => Options != null && RolesTrialRows.DuelNamedIn(Options.Steps) ? Options.Duels : Array.Empty<DuelRow>();
+
+    /// <summary>How many battles the run fights in one game start: the duel step's list, or 1.</summary>
+    internal static int Battles => Math.Max(1, Rows.Count);
+
+    /// <summary>The row of the battle the run is on, or null when the duel step has none or another step is armed.</summary>
+    internal static DuelRow? Duel => Battle < Rows.Count ? Rows[Battle] : null;
+
+    /// <summary>The reason the battle the run is on ended (the first one set wins), or null while it runs. The autostart turns the last one into the done file.</summary>
     internal static string? Outcome { get; private set; }
 
     /// <summary>The step the script is on, for the status file.</summary>
@@ -31,10 +43,11 @@ internal static class CommandTrialRun
     internal static void Arm(CommandTrialOptions options)
     {
         Options = options;
+        Battle = 0;
         StaminaSettingsProvider.TrialOn = StaminaTrialRows.NamedIn(options.Steps);
         TroopRoleSettingsProvider.TrialOff = RolesTrialRows.ThousandOffNamedIn(options.Steps);
         TroopRoleSettingsProvider.TrialOn = RolesTrialRows.NamedIn(options.Steps) && !TroopRoleSettingsProvider.TrialOff;
-        LargeBattlesSettingsProvider.TrialOn = RolesTrialRows.ThousandNamedIn(options.Steps) || RolesTrialRows.FullNamedIn(options.Steps) || RolesTrialRows.WargFullNamedIn(options.Steps) || FarCostTrialRows.NamedIn(options.Steps);
+        LargeBattlesSettingsProvider.TrialOn = RolesTrialRows.ThousandNamedIn(options.Steps) || RolesTrialRows.FullNamedIn(options.Steps) || RolesTrialRows.WargFullNamedIn(options.Steps) || RolesTrialRows.ShowNamedIn(options.Steps) || FarCostTrialRows.NamedIn(options.Steps);
         BattleLoadDiagnosticsSettingsProvider.TrialProfile = RolesTrialRows.WargFullNamedIn(options.Steps);
         LightenTheHostSettingsProvider.TrialOff = FarCostTrialRows.NamedIn(options.Steps);
     }
@@ -46,6 +59,14 @@ internal static class CommandTrialRun
     internal static ISeatSettingsProvider Settings(ISeatSettingsProvider plain) => IsArmed ? TrialSettings = new CommandTrialSettings() : plain;
 
     internal static void Finish(string reason) => Outcome ??= reason;
+
+    /// <summary>Moves to the next battle of the list, once the last one's mission is closed: the next mission gets a script of its own. The switches <see cref="Arm"/> set stay as they are.</summary>
+    internal static void NextBattle()
+    {
+        Battle++;
+        Outcome = null;
+        Step = "none";
+    }
 
     /// <summary>Gives back what the run held for the whole process, when the autostart writes the done file. The stamina and roles switches stay on until then: the mission is still open after the last step, and its last ticks and end-of-mission lines must read the settings its steps ran on. The engine's formation speed limiter goes back to its default: a run that ends while roles_slow has it off never reaches the step's own restore.</summary>
     internal static void Close()
@@ -93,6 +114,7 @@ internal static class CommandTrialRun
     internal static void Reset()
     {
         Options = null;
+        Battle = 0;
         Outcome = null;
         Step = "none";
         TrialSettings = null;

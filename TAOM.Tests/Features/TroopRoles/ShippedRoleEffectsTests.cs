@@ -209,6 +209,47 @@ public class ShippedRoleEffectsTests
         CollectionAssert.AreEquivalent(TroopsOfTheBerserkerRace, ofTheRace, "a new troop of the race needs its own override row, or he does not demoralize");
     }
 
+    private static readonly TroopRoleFunction[] HeavyUnsteady = { TroopRoleFunction.ShockCavalry, TroopRoleFunction.Charioteer };
+    private static readonly TroopRoleFunction[] MediumUnsteady = { TroopRoleFunction.MeleeCavalry, TroopRoleFunction.BeastRider };
+    private static readonly TroopRoleFunction[] LightUnsteady = { TroopRoleFunction.Outrider, TroopRoleFunction.HorseArcher, TroopRoleFunction.MountedSkirmisher };
+
+    [TestMethod]
+    public void TheSevenMountedFunctions_Unsteady_AndTheTierScalesFourNumbersNeverSeconds()
+    {
+        var config = Provider().GetConfig();
+        foreach (var function in HeavyUnsteady)
+        {
+            var row = config.Functions[function].Unsteady!;
+            Assert.AreEqual((0.25f, 5f, 25f, 10f, 6f), (row.Chance, row.Morale, row.FearPercent, row.MeleePercent, row.Seconds), function.ToString());
+        }
+        foreach (var function in MediumUnsteady)
+        {
+            var row = config.Functions[function].Unsteady!;
+            Assert.AreEqual((0.20f, 5f, 25f, 10f, 6f), (row.Chance, row.Morale, row.FearPercent, row.MeleePercent, row.Seconds), function.ToString());
+        }
+        foreach (var function in LightUnsteady)
+        {
+            var row = config.Functions[function].Unsteady!;
+            Assert.AreEqual((0.10f, 5f, 25f, 10f, 6f), (row.Chance, row.Morale, row.FearPercent, row.MeleePercent, row.Seconds), function.ToString());
+        }
+
+        var shipped = Shipped();
+        var plain = shipped.Resolve("rohan_eastemnet_lance_rider", NoCulture, HumanRaceId).Traits.Unsteady!;
+        Assert.AreEqual((0.25f, 5f, 25f, 10f, 6f), (plain.Chance, plain.Morale, plain.FearPercent, plain.MeleePercent, plain.Seconds));
+
+        var rohan = shipped.Resolve("rohan_eastemnet_lance_rider", "vlandia", HumanRaceId).Traits.Unsteady!;
+        Assert.AreEqual(0.375f, rohan.Chance, Delta, "legendary shock_cavalry: times 1.5");
+        Assert.AreEqual(7.5f, rohan.Morale, Delta);
+        Assert.AreEqual(37.5f, rohan.FearPercent, Delta);
+        Assert.AreEqual(15f, rohan.MeleePercent, Delta);
+        Assert.AreEqual(6f, rohan.Seconds, Delta, "seconds are never scaled");
+
+        var horseArcher = shipped.Resolve("rohan_wold_horse_archer", "vlandia", HumanRaceId).Traits.Unsteady!;
+        Assert.AreEqual(0.13f, horseArcher.Chance, Delta, "rare horse_archer: times 1.3");
+        Assert.AreEqual(6.5f, horseArcher.Morale, Delta);
+        Assert.AreEqual(6f, horseArcher.Seconds, Delta);
+    }
+
     [TestMethod]
     public void CharioteersAndMachinery_CarryWheels_AndOnlyChanceScalesWithTheTier()
     {
@@ -275,6 +316,8 @@ public class ShippedRoleEffectsTests
                 Assert.AreEqual((1.5f * factor, 4.5f * factor, 6f), (profile.Traits.Suppress!.Step, profile.Traits.Suppress.Cap, profile.Traits.Suppress.Seconds),
                     troopId + " suppresses as every archer, a unique troop (#1716) at the unique 1.75: 2.625 and 7.875");
             }
+            var unsteady = HeavyUnsteady.Contains(profile.Function) || MediumUnsteady.Contains(profile.Function) || LightUnsteady.Contains(profile.Function);
+            Assert.AreEqual(unsteady, profile.Traits.Unsteady != null, troopId + " unsteady");
             var demoralize = profile.Traits.Demoralize;
             if (TroopsOfTheBerserkerRace.Contains(troopId))
                 Assert.AreEqual((1f, 4f, 6f), (demoralize!.Step, demoralize.Cap, demoralize.Seconds), troopId + " carries his race's values");

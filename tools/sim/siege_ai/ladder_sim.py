@@ -20,8 +20,9 @@ Ported engine code (dump v1.5.7, Campaign/TaleWorlds.CampaignSystem):
     cohesion 125-133, food 179-209, party size 211-241, siege front score 273-320, raid distance 322-349, defend travel
   score 351-426
   winner = the highest score                       AiPartyThinkBehavior.cs:78-91
-    absolute limits, not ported                      AiPartyThinkBehavior.cs:98-109, 196-201: the winner is used only above 0.1
-    (0.03 for a patrol or a visit; times 2 to gather an army, times 0.33 for an army leader), else a leader disbands his army
+    absolute limits, not ported                      AiPartyThinkBehavior.cs:94-109, 196-201: the winner is used only above 0.1
+    (0.03 for a patrol or a visit; times 2 to gather an army, times 0.33 for an army leader), else a leader disbands his army.
+    They count only when AiEngagePartyBehavior wrote an objective value of 0.05 or more; else the winner is always used
   settlement value and geography factor            DefaultSettlementValueModel.cs:272-289, 316-331
   mid settlement, nearest fort not its own         FactionHelper.cs:461-530
   town gap = mean path distance to the nearest town  Campaign.cs:1252-1330
@@ -43,15 +44,17 @@ The ladder. TAOM divides the engine value term out of the engine score and multi
   odds      = an attack is legal at 1.5 times the engine's defence estimate (the engine asks 2), a retake at 1.2; below
               that only a realm with an aggression multiplier attacks, at rung 1. A defender's strength counts up to 1.1
               times the besiegers, so a bigger army is not drawn to a smaller siege; below relief_min_odds (the army
-              plus the friends on their way) there is no relief, or the crown multiplier sends 500 men against 3,000
+              plus the friends on their way) there is no relief, or the crown multiplier sends 500 men against 3,000.
+              A normal castle (no crown, no key fort, not the last fort) needs castle_relief_min_odds
   travel    = a siege takes the engine's defend travel score too (AiMilitaryBehavior.cs:351-426). The engine gives it only
               to the defender, and the order of the rungs then changes with distance. It never falls below the engine map's
               low end (0.1). In C# it belongs in Patch22, which only the outer multiply reads: the score model also feeds
               CurrentObjectiveValue, and a committed army whose value drops under 0.01 stops buying cohesion (Army.cs:286-299)
   running siege = the rung and the engine's factor 4 do not stack: the product is max(4, 1.3 * rung), so an army does not
               turn around at the moment its camp stands
-  one relief per siege = once another army of the realm at least as strong as the besiegers defends the fort, the tier no
-              longer counts and the score takes relief_damping
+  one relief per siege = once the other armies of the realm that defend the fort have cover_odds times the besiegers
+              together, the tier no longer counts and the score takes relief_damping. A relief starts its battle above
+              1.2 times the camp (MobilePartyAi.cs:1243), so two armies at 1.0 go to one fort and not to one each
   scale     = 0.25 on every siege and relief score, the defence of forts not yet besieged included. Raids, patrols and
               visits keep the engine's scores, and without the scale an attack on a castle would score 4.7 times and on a
               town 14 times what it scores in phase 1 (the map test in test_ladder_sim.py holds the castle near 1)
@@ -355,6 +358,8 @@ class LadderParams:
     attack_odds: float = 1.5
     retake_odds: float = 1.2
     relief_min_odds: float = 0.5
+    castle_relief_min_odds: float = 1.0
+    cover_odds: float = 1.25
     defender_odds_cap: float = 1.1
     exposure_range: float = 3.0
     attack_travel: float = 1.0
@@ -380,6 +385,8 @@ LADDER_JSON_KEYS = {
     "AttackOdds": "attack_odds",
     "RetakeOdds": "retake_odds",
     "ReliefMinOdds": "relief_min_odds",
+    "CastleReliefMinOdds": "castle_relief_min_odds",
+    "CoverOdds": "cover_odds",
     "DefenderOddsCap": "defender_odds_cap",
 }
 
@@ -620,12 +627,14 @@ def _defend(s, army, fort, mode, p):
     besiegers = s.sieges[fort][1]
     friends = [a for a in s.armies if a.id != army.id and a.target == fort and a.mission == DEFEND and
                (a.kingdom == army.kingdom or (ally and w.allied(a.kingdom, holder)))]
-    if mode == "ladder" and army.strength + sum(a.strength for a in friends) < p.relief_min_odds * besiegers:
+    going = sum(a.strength for a in friends)
+    normal_castle = w.forts[fort].castle and w.tier(fort, holder) == "standard"
+    if mode == "ladder" and army.strength + going < (p.castle_relief_min_odds if normal_castle else p.relief_min_odds) * besiegers:
         return NOTHING
     strength = min(army.strength, p.defender_odds_cap * besiegers) if mode == "ladder" else army.strength
     distance = s.gaps(army, fort) * w.gap
     engine_value = w.engine_value(fort, holder)
-    base = engine_score(DEFEND, EngineInputs(our_strength=strength, other_defenders=sum(a.strength for a in friends),
+    base = engine_score(DEFEND, EngineInputs(our_strength=strength, other_defenders=going,
                                              besieger_strength=besiegers, distance=distance, gap=w.gap, value=engine_value,
                                              is_current_target=army.target == fort and army.mission == DEFEND))
     travel = defend_travel_score(distance)
@@ -633,7 +642,7 @@ def _defend(s, army, fort, mode, p):
         rung = s.config.besieged_fort_defender if mode == "phase1" else s.config.defender
         return Score(base * rung * travel, {"rung": rung, "relief": 1.0, "value": sv.engine_value_term(engine_value), "distance": travel})
     rung = p.defend_castle if w.forts[fort].castle else p.defend_town
-    covered = any(a.strength >= besiegers for a in friends)
+    covered = 0.0 < going >= p.cover_odds * besiegers
     relief = p.relief_damping if covered else 1.0
     value = value_term(s, p, fort, holder, holder, not covered) * (p.allied_weight if ally else 1.0)
     total = base / sv.engine_value_term(engine_value) * value * rung * relief * travel * p.overall_scale
@@ -801,6 +810,8 @@ CAIR_ANDROS, MINAS_MORGUL, EDORAS, HELMS_DEEP = "castle_EW4", "town_ES2", "town_
 MEN = 3000.0
 WIN_ODDS = (1.5, 2.0)
 RELIEF_ODDS = (1.0, 1.25, 2.0)
+ENGINE_ATTACK_ODDS = 1.2  # MobilePartyAi.cs:1243: a relief attacks a fort's besiegers above this
+TWO_ARMY_ODDS = (1.0, 1.2, 1.25, 2.0)
 EQUAL_GAPS = (0.5, 1.0, 2.0)
 ALLY_TEST_WEIGHT = 0.15
 RETAKE_FRONT = {"town": 1.09, "castle": 0.86}
@@ -902,22 +913,27 @@ def build_scenarios(world, ally_weight=ALLY_TEST_WEIGHT, config=None):
             s = Situation(world, armies, {first: ("foe", MEN), second: ("foe", MEN)}, config=cfg)
             done, rounds = settle(s, mode, p)
             lead = decide(s, armies[0], mode, p)[0]
+            if lead is None:
+                return 0.0
             other = second if lead == first else first
             placed = replace_situation(s, [replace(armies[0], target=lead, mission=DEFEND), armies[1]])
-            split = ratio(score(placed, armies[1], other, DEFEND, mode, p).total, score(placed, armies[1], lead, DEFEND, mode, p).total)
-            return split if rounds is not None and {a.target for a in done} == {first, second} else min(split, 0.999)
+            alone, with_him = (score(placed, armies[1], f, DEFEND, mode, p).total for f in (other, lead))
+            together = odds <= ENGINE_ATTACK_ODDS
+            margin = ratio(with_him, alone) if together else ratio(alone, with_him)
+            return margin if rounds is not None and {a.target for a in done} == ({lead} if together else {first, second}) else min(margin, 0.999)
         return fn
     home = pick(GONDOR)
     pairs = [(a, b) for i, a in enumerate(home) for b in home[i + 1:]]
-    out.append(Scenario("h", "Two Gondor forts besieged (every pair), two armies at the same place", "one army each", tuple(
+    out.append(Scenario("h", "Two Gondor forts besieged (every pair), two armies at the same place",
+                        f"one army each when each can attack its camp alone (above {ENGINE_ATTACK_ODDS}x), else both at one fort", tuple(
         (f"{name[a]} and {name[b]}, each army {odds}x the besiegers", two_armies(GONDOR, a, b, 1.5, odds))
-        for a, b in pairs for odds in RELIEF_ODDS)))
+        for a, b in pairs for odds in TWO_ARMY_ODDS)))
 
     others = [f for f in pick(ROHAN) if f not in (EDORAS, HELMS_DEEP)]
-    out.append(Scenario("i", "Rohan: Edoras is the crown, Helm's Deep is second", "Edoras, then Helm's Deep, then every other Rohan fort; one army each", tuple(
+    out.append(Scenario("i", "Rohan: Edoras is the crown, Helm's Deep is second", "Edoras, then Helm's Deep, then every other Rohan fort; two armies as in h", tuple(
         [("Edoras against Helm's Deep", both_besieged(ROHAN, EDORAS, HELMS_DEEP, 1.0))] +
         [(f"{name[c]} against {name[f]}", both_besieged(ROHAN, c, f, 1.0)) for c in (EDORAS, HELMS_DEEP) for f in others] +
-        [(f"two armies at {odds}x", two_armies(ROHAN, EDORAS, HELMS_DEEP, 1.5, odds)) for odds in RELIEF_ODDS])))
+        [(f"two armies at {odds}x", two_armies(ROHAN, EDORAS, HELMS_DEEP, 1.5, odds)) for odds in TWO_ARMY_ODDS])))
 
     weak = [f for f in world.forts if world.at_war(GONDOR, world.owner[f]) and world.front(f, GONDOR) > 0.0]
     out.append(Scenario("j", "A weak garrison (10x odds) 4 gaps away while an own key fort is besieged 2 gaps away", "defend the key fort", tuple(
@@ -971,15 +987,17 @@ def build_scenarios(world, ally_weight=ALLY_TEST_WEIGHT, config=None):
         ("theirs 10x at Minas Tirith: relieve Pelargir (equal strength) at equal distance",
          versus(world, GONDOR, (PELARGIR, DEFEND, 1.0), (MINAS_TIRITH, DEFEND, 1.0), {MINAS_TIRITH: (MORDOR, big), PELARGIR: ("foe", MEN)}), ZERO))))
 
-    def relief_alone(fort, men, go):
+    def relief_alone(fort, men):
+        go = men >= 3000.0 * (0.5 if fort == MINAS_TIRITH else 1.0)
+
         def fn(mode, p):
             army = Army("x", GONDOR, men, gaps={fort: 1.0})
             total = score(Situation(world, [army], {fort: (MORDOR, 3000.0)}, config=cfg), army, fort, DEFEND, mode, p).total
             return math.inf if (total > 0.0) == go else 0.0
         return fn
-    out.append(Scenario("r", "One army alone near a fort besieged by 3,000, no other target", "500 men stay away; 2,000 and more go", tuple(
-        (f"{men} men at {name[f]}", relief_alone(f, men, men >= 2000.0), ZERO)
-        for f in (MINAS_TIRITH, CAIR_ANDROS) for men in (500.0, 1000.0, 2000.0, 3000.0))))
+    out.append(Scenario("r", "One army alone near a fort besieged by 3,000, no other target", "to a crown from half of the camp, to a normal castle from the camp's strength", tuple(
+        (f"{men} men at {name[f]}", relief_alone(f, men), ZERO)
+        for f in (MINAS_TIRITH, CAIR_ANDROS) for men in (500.0, 1000.0, 2000.0, 2999.0, 3000.0))))
 
     def in_siege(own, gaps, stay, relief):
         me = {"target": MINAS_MORGUL, "mission": BESIEGE, "sieging": True}
@@ -1071,6 +1089,8 @@ SWEEP = {
     "relief_damping": [round(0.01 * i, 2) for i in range(1, 101)],
     "attack_odds": [1.0, 1.1, 1.2, 1.25, 1.3, 1.4, 1.5, 1.6, 1.75, 2.0],
     "relief_min_odds": [round(0.05 * i, 2) for i in range(1, 31)],
+    "castle_relief_min_odds": [round(0.05 * i, 2) for i in range(1, 41)],
+    "cover_odds": [round(0.05 * i, 2) for i in range(20, 61)],
     "retake_odds": [1.0, 1.1, 1.2, 1.25, 1.3, 1.5, 2.0],
     "exposure_range": [round(0.25 * i, 2) for i in range(4, 33)],
     "attack_travel": [round(0.1 * i, 2) for i in range(0, 31)],

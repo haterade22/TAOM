@@ -529,8 +529,12 @@ class TroopRolesTests(unittest.TestCase):
         rhun = {"wainrider_war_chariot", "wainrider_raider_chariot", "wainrider_sun_chariot", "wainrider_swift_chariot",
                 "wainrider_warlord_chariot", "rhun_khamul_black_chariot"}
         ironpass = {"ironpass_ram_chariot", "ironpass_war_chariot", "ironpass_steel_chariot"}
+        tiers = {npc.get("id"): tr.rl.engine_tier(int(npc.get("level") or 1)) for _, npc in tr.character_files(tr.MODULEDATA_DIR)}
         for name in sorted(rhun | ironpass):
-            self.assertEqual(generated.get(name), {"weight": weights[name], "function": "charioteer"}, name)
+            row = {"weight": weights[name], "function": "charioteer"}
+            if tiers[name] >= 7:
+                row["variants"] = ["unshaken" if tiers[name] >= 9 else "steadfast"]
+            self.assertEqual(generated.get(name), row, name)
         self.assertEqual(sorted(t for t, r in generated.items() if r["function"] == "charioteer"), sorted(rhun | ironpass))
         self.assertEqual([t for t, r in generated.items() if r["function"] == "machinery"], [])
 
@@ -1663,6 +1667,12 @@ class ConditionalFilterCheckTests(unittest.TestCase):
     def filter_problems(self, hand, parents):
         return [p for p in self.problems(hand, parents) if ".functions names " in p]
 
+    def test_an_entry_that_lists_its_troops_misses_nobody_by_his_function(self):
+        hand = filter_hand("c", ["bowman"])
+        self.assertEqual(len(self.filter_problems(hand, {})), 1)
+        hand["cultures"]["c"]["conditional"][0]["troops"] = ["c_bow"]
+        self.assertEqual(self.filter_problems(hand, {}), [])
+
     def test_a_troop_of_a_specialised_function_left_out_of_a_filter_that_names_its_source_is_a_problem(self):
         problems = self.problems(filter_hand("c", ["bowman", "crossbowman"]))
         self.assertEqual(len(problems), 1, problems)
@@ -1758,6 +1768,24 @@ class ConditionalFilterCheckTests(unittest.TestCase):
                     for e in row.get("conditional", []) if "functions" in e]
         self.assertGreater(len(filtered), 10, "a hand file with no filtered row would pass")
         self.assertEqual(tr.conditional_filter_problems(hand, generated, cultures, tr.bandit_parents(md, cultures, generated)), [])
+
+    def test_a_troops_filter_names_real_troops_of_the_culture_or_its_bandit_pair_and_none_twice(self):
+        entry = {"when": {"ground": "forest"}, "troops": ["c_bow", "c_long"], "traits": {"resist": {"missilePercent": 20}}}
+        parents = {"c_raiders": "c"}
+        self.assertEqual(self.problems({"cultures": {"c": {"conditional": [entry]}, "c_raiders": {"conditional": [dict(entry)]}}}, parents), [])
+        bad_cases = (
+            (["c_bow", "c_bow"], "named twice"),
+            (["nobody"], "has no generated role"),
+            (["d_bow"], "is a troop of 'd', not of c"),
+            ([""], "is not a troop id"),
+            ([], "needs a non-empty list of troop ids"),
+        )
+        for troops, text in bad_cases:
+            with self.subTest(troops=troops):
+                hand = {"cultures": {"c": {"conditional": [{"when": {"ground": "forest"}, "troops": troops, "traits": {"resist": {"missilePercent": 20}}}]}}}
+                problems = self.problems(hand)
+                self.assertEqual(len(problems), 1, problems)
+                self.assertIn(text, problems[0])
 
     def test_the_check_command_prints_the_problem_and_exits_1_with_no_game_install(self):
         tmp = tempfile.TemporaryDirectory()
@@ -1901,12 +1929,48 @@ class VariantTests(unittest.TestCase):
 
     def test_the_shipped_generated_file_has_the_variant_counts_of_the_design(self):
         generated = json.loads((tr.MODULEDATA_DIR / tr.ROLES_DIR / tr.GENERATED_FILE).read_text(encoding="utf-8"))["troops"]
-        counts = {}
+        hand = tr.load_hand_file()
+        shared = set((hand.get("everyFunction") or {}).get("variants", {}))
+        counts, shared_counts = {}, {}
         for row in generated.values():
             for name in row.get("variants", []):
-                counts[(row["function"], name)] = counts.get((row["function"], name), 0) + 1
+                if name in shared:
+                    shared_counts[name] = shared_counts.get(name, 0) + 1
+                else:
+                    counts[(row["function"], name)] = counts.get((row["function"], name), 0) + 1
         self.assertEqual(counts, {("shieldbearer", "elite"): 41, ("shieldbearer", "spear"): 13, ("shock_cavalry", "heavy"): 31})
-        self.assertEqual(tr.variant_problems(tr.load_hand_file(), generated), [])
+        self.assertEqual(shared_counts, {"steadfast": 177, "unshaken": 51})
+        self.assertEqual(tr.variant_problems(hand, generated), [])
+
+    def test_a_character_whose_mount_gives_weight_and_function_gets_the_veteran_row_of_his_tier(self):
+        md = write_troops(self.tmp, npc("t_rider", [{"Item0": "spear", "Head": "helm", "Body": "mail", "Horse": "Item.big_beast"}], "Cavalry"))
+        tier = tr.rl.engine_tier(int(next(n.get("level") or 1 for _, n in tr.character_files(md) if n.get("id") == "t_rider")))
+        for function, tier_from, expected in (("beast_rider", tier, ["steadfast"]), ("beast_rider", tier + 1, None), ("beast", tier, None)):
+            rules = {**THRESHOLDS, "everyFunctionVariants": {"steadfast": {"tierFrom": tier_from}}}
+            found, problems = tr.build_roles(md, CLASSES, ARMOUR, rules, {}, fixed={"t_rider": {"weight": "colossal", "function": function}})
+            self.assertEqual(problems, [])
+            self.assertEqual(found["t_rider"].get("variants"), expected, (function, tier_from))
+
+    def test_shared_variants_pick_highest_tier_only_and_exclude_beast(self):
+        shared = {"steadfast": {"tierFrom": 7}, "unshaken": {"tierFrom": 9}}
+        self.assertEqual(tr.shared_variants_of(shared, "line", "medium", "OneHanded", 6), [])
+        self.assertEqual(tr.shared_variants_of(shared, "line", "medium", "OneHanded", 7), ["steadfast"])
+        self.assertEqual(tr.shared_variants_of(shared, "line", "medium", "OneHanded", 8), ["steadfast"])
+        self.assertEqual(tr.shared_variants_of(shared, "line", "medium", "OneHanded", 9), ["unshaken"])
+        self.assertEqual(tr.shared_variants_of(shared, "line", "medium", "OneHanded", 10), ["unshaken"])
+        self.assertEqual(tr.shared_variants_of(shared, "beast", "extra_heavy", None, 10), [])
+
+    def test_build_roles_assigns_shared_variant_alongside_function_variant_and_never_to_beast(self):
+        thresholds = dict(THRESHOLDS, variants=self.RULES, everyFunctionVariants={"steadfast": {"tierFrom": 7}, "unshaken": {"tierFrom": 9}})
+        levels = {"t6": 31, "t7": 36, "t9": 46, "b9": 46}
+        md = write_troops(self.tmp, "".join(npc(name, self.SHIELD).replace('level="21"', f'level="{level}"') for name, level in levels.items()))
+        overrides = {"t6": {"function": "shieldbearer"}, "t7": {"function": "shieldbearer"}, "t9": {"function": "shieldbearer"}, "b9": {"weight": "extra_heavy", "function": "beast"}}
+        found, problems = tr.build_roles(md, CLASSES, ARMOUR, thresholds, overrides)
+        self.assertEqual(problems, [])
+        self.assertNotIn("variants", found["t6"])
+        self.assertEqual(found["t7"]["variants"], ["elite", "steadfast"])
+        self.assertEqual(found["t9"]["variants"], ["elite", "unshaken"])
+        self.assertNotIn("variants", found["b9"])
 
     def test_variants_of_skips_notes_and_ignores_a_rule_that_is_no_table(self):
         rules = {"shieldbearer": {"_note": {"tierFrom": 1}, "a": "x", "b": {"tierFrom": "three"}, "c": {"tierFrom": 3}}}
@@ -1993,6 +2057,35 @@ class VariantProblemTests(unittest.TestCase):
 
     def test_a_variants_block_that_is_no_table_is_one_problem(self):
         self.one({"classifier": {"variants": []}, "functions": {}}, roles={}, text="classifier.variants")
+
+    def test_every_function_variants_validation(self):
+        hand = variant_hand()
+        hand["classifier"]["everyFunctionVariants"] = {"steadfast": {"tierFrom": 7}, "unshaken": {"tierFrom": 9}}
+        hand["everyFunction"] = {"variants": {"steadfast": {"resist": {"fearPercent": 25}}, "unshaken": {"resist": {"fearPercent": 50}}}}
+        roles = dict(self.ROLES,
+                     a={"weight": "heavy", "function": "shieldbearer", "variants": ["elite", "steadfast"]},
+                     b={"weight": "heavy", "function": "shieldbearer", "variants": ["spear", "unshaken"]})
+        self.assertEqual(tr.variant_problems(hand, roles), [])
+
+        beast_roles = dict(roles, d={"weight": "extra_heavy", "function": "beast", "variants": ["unshaken"]})
+        self.one(hand, roles=beast_roles, text="d: variant unshaken does not apply to beast")
+
+        dup_tier = json.loads(json.dumps(hand))
+        dup_tier["classifier"]["everyFunctionVariants"]["unshaken"] = {"tierFrom": 7}
+        self.one(dup_tier, roles=roles, text="same tierFrom")
+
+        collide = json.loads(json.dumps(hand))
+        collide["classifier"]["everyFunctionVariants"]["elite"] = {"tierFrom": 6}
+        collide["everyFunction"]["variants"]["elite"] = {}
+        self.one(collide, roles=roles, text="collides with a function variant")
+
+        missing_table = json.loads(json.dumps(hand))
+        del missing_table["everyFunction"]["variants"]["unshaken"]
+        self.one(missing_table, roles=roles, text="everyFunction.variants has no such variant", count=2)
+
+        missing_rule = json.loads(json.dumps(hand))
+        del missing_rule["classifier"]["everyFunctionVariants"]["unshaken"]
+        self.one(missing_rule, roles=roles, text="classifier.everyFunctionVariants has no rule for it")
 
 
 if __name__ == "__main__":

@@ -47,7 +47,7 @@ claim = "#1670 slice 3: a chariot's animals fall faster under arrows than a hors
 claim = "#1671, names of #1691: the Role line reads Melee Infantry, Archer, Shock Cavalry, Melee Cavalry and Charioteer (the Rhun chariots and, since 2026-12-01 night, the Iron Hills ram chariots) where it read Line Infantry, Bowman and War Machine, and the Mod Options hints for Troop Roles use the same words."
 
 [[human]]
-claim = "#1671: the pages of a war elephant troop, a mumak troop and a Gundabad warg rider read 'Beast Rider' with the charge line and a fear resist line, and a troll's page still reads 'Beast' with the knock-back and fear lines; a war ram's, elk's, warg's or spider's trample or bite deals no more damage than before."
+claim = "#1671: the pages of a war elephant troop, a mumak troop and a Gundabad warg rider read 'Beast Rider' with the charge line and a fear resist line, and a troll's page still reads 'Beast' with the knock-back line and, since #1719, the Fearless line in place of the fear line; a war ram's, elk's, warg's or spider's trample or bite deals no more damage than before."
 
 [[human]]
 claim = "#1671: in a Fords of War match a mumak or elephant twin's scripted blows take its rider's role, and a Fords warg or spider bite takes no beast rider charge (the eight Fords creature riders have no role), as in a campaign battle."
@@ -74,7 +74,7 @@ claim = "#1671, rams are chariots (2026-12-01 night): wainrider_warlord_chariot 
 claim = "#1671: the kingdom selection screen shows a Troops section after the Difficulty line on Rohan, Mordor and Isengard (one row for each tier, Unique first where a kingdom has that row, then Legendary, Rare, Uncommon, tier name coloured), a long row wraps inside the column, the left column stops above the Home button and its scrollbar reaches the end, choosing another kingdom puts both columns back at the top, Blue Craig and the Orcs of the Misty Mountains (playable kingdoms with no tier) show no section, and with Enable Troop Roles off no section shows."
 
 [[human]]
-claim = "#1671 worksheet: the page of anduinvale_bear_warden reads 'Assassin, Unique role' and 'Extra Heavy Beast' (code BE) with the knock-back (88%), fear (88%), knockdown (100%) and stagger (30%) resist lines and no charge line; in a battle he stands with the infantry, a spear thrust at him takes the beast bonus, and a charge does not knock him down."
+claim = "#1671 worksheet: the page of anduinvale_bear_warden reads 'Assassin, Unique role' and 'Extra Heavy Beast' (code BE) with the knock-back (88%), knockdown (100%) and stagger (30%) resist lines, the Fearless line (with Enable Role Effects off: fear 75%) and no charge line; in a battle he stands with the infantry, a spear thrust at him takes the beast bonus, and a charge does not knock him down."
 
 [[human]]
 claim = "#1671 formations of the heavy mounted (2026-12-01 night): with a Gundabad or Isengard army the Order of Battle screen shows the warg riders and any chariots on the Heavy Cavalry card, the Shock Cavalry of a Rohan army on the Cavalry card and the four warg archers (gundabad_scout, gundabad_raiders_boss, gundabad_despoiler_of_the_vale, gundabad_scout_merc) on the Horse Archer card, and Begin is not blocked."

@@ -4,11 +4,15 @@ namespace TAOM.Client.Features.SeatOfSeeing.Trial;
 
 internal partial interface ICommandTrialHost
 {
-    /// <summary>The duel the arm file names (#1670), or null when none is armed.</summary>
+    /// <summary>The armies of the battle the run is on (#1670), or null when the arm file names none.</summary>
     DuelArmies? DuelArmies { get; }
 
     /// <summary>The string id of the troop's culture in the game, or <c>none</c>.</summary>
     string DuelCulture(string troopId);
+
+    /// <summary>Gives the mission the arm file's fixed step and stops the scene's drawing, each only when the file asks for it, until the mission closes; the pace the mission runs at from its next tick (#1678).
+    /// A write: call it after the in-mission-tick marker.</summary>
+    DuelPace DuelSetPace();
 
     /// <summary>Adds the duel's tally logic to the mission once, with A on the player's side or on the enemy's. A write: call it after the in-mission-tick marker.</summary>
     void DuelArm(bool aOnPlayerSide);

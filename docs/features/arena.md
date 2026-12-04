@@ -190,7 +190,7 @@ supplies both lists through [TournamentPrizeRules](../../Main/Features/Arena/Tou
 |---|---|---|
 | Regular | light, medium or civilian class; value 750 and up for an armour piece the table lists, Tierf 2 and up for an item it does not | heavy and above |
 | Elite | heavy class | light, medium, and anything above heavy |
-| Both | weapons and armour of the band, from the town's culture, else every culture's | horses, elite, lord, named kit, anything `is_merchandise="false"` in its XML |
+| Both | weapons and armour of the band, from the town's culture, else every culture's | horses, elite, lord, named kit, anything `is_merchandise="false"` in its XML, a weapon smithed in the campaign (`IsCraftedByPlayer`) |
 
 - **Class** is the armour table's class ([armour-acquisition.md](armour-acquisition.md)) through
   `IArmourGateService.GetClass`. A weapon, shield or harness has none, so it takes the class its engine
@@ -337,6 +337,7 @@ In a town of the Free Peoples the practice fight is a team fight; every other to
 
 ## Changelog
 
+- 2026-12-02: a weapon smithed in the campaign is never a prize (`Fits` takes `IsCraftedByPlayer`), as in vanilla's own `GetRegularRewardItems` (`!item.IsCraftedByPlayer`); TAOM's pools had dropped that check, so a smithed "Crafted Two Handed Sword" could be the advertised prize and an alternative at Join (reported by KaiserMax on Discord). `PickChoices` also never lists two items under one display name.
 - 2026-11-22: the arena is the Training Grounds in English and its keeper the Training Master (#1527): one English row for each vanilla key that names it, the tournament masters renamed in `characters/npcs_*.xml`, and TAOM's Tidings strings and MCM hints reworded. Ids and scenes are unchanged. The other twelve languages keep their translated rows; the rows of four MCM hints that were never translated (ten language files) hold the new English. Gate: `TrainingGroundsTextTests`.
 - 2026-11-14: the regular band no longer applies the Tierf 2 junk floor to an armour piece the class table lists; it asks for a value of 750 instead (`RegularMinTableArmourValue`), because the armour rebalance (#1271) leaves almost all light and medium armour below Tierf 2. `Fits` takes the table class itself and computes the effective class inside, and `IArmourGateService.GetTableClass` reports real table membership, so an unlisted piece the gate classes by engine tier keeps the Tierf floor. Weapons, shields, harness and unlisted pieces are unchanged.
 - 2026-10-05: checked against Bannerlord v1.5.4: the seven `DefaultTournamentModel` overrides and the Patch46, 60, 62 and 69 targets are unchanged from v1.5.3 (decompile diff of both builds; strict binding gate on v1.5.4). No code change.

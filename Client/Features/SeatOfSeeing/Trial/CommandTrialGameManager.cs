@@ -19,11 +19,6 @@ public sealed class CommandTrialGameManager : CustomGameManager
     {
         // The base pushes the custom battle state; the launcher then opens the mission on top.
         base.OnLoadFinished();
-        var refusal = new CommandTrialLauncher(_options, _logger).Launch();
-        if (refusal == null)
-            return;
-
-        _logger.LogError($"[SeatTrial] the launcher opened no mission ({refusal}); the run ends at the main menu");
-        CommandTrialRun.Finish(refusal);
+        CommandTrialLauncher.LaunchOrFinish(_options, _logger);
     }
 }

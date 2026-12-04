@@ -161,23 +161,31 @@ public class SkeletonBufferWiringTests
         Assert.IsTrue(provider.WatchEnabled);
     }
 
-    // TAOM's first write to engine code lives in one adapter file; a second one would escape the review that file gets.
+    // TAOM's writes to engine code live in these adapter files only; a file outside them would escape the review they get.
+    // The first is the skeleton guard's; the others are the agent capacity writer (its window, its adapter, its P/Invokes).
     [TestMethod]
-    public void NativeWriteCode_LivesInOneAdapterFileOnly()
+    public void NativeWriteCode_LivesInTheWriterAdapterFilesOnly()
     {
         const string nativeWrite = @"VirtualProtect|VirtualAlloc|VirtualFree|WriteProcessMemory|FlushInstructionCache";
-        const string theAdapter = "Adapters/SkeletonBufferMemoryAdapter.cs";
-        Assert.IsTrue(Regex.IsMatch(RepoPaths.ReadSource("Main/" + theAdapter, stripComments: true), nativeWrite),
-            "the floor: the pattern must match the adapter itself, or an empty offender list proves nothing");
+        var theAdapters = new[]
+        {
+            "Main/Adapters/SkeletonBufferMemoryAdapter.cs",
+            "Main/Adapters/NativeCodeWriterAdapter.cs",
+            "Main/Adapters/NativeCodeWriterAdapter.Window.cs",
+            "Main/Adapters/NativeCodeWriterNative.cs",
+        };
+        foreach (var adapter in theAdapters)
+            Assert.IsTrue(Regex.IsMatch(RepoPaths.ReadSource(adapter, stripComments: true), nativeWrite),
+                "the floor: the pattern must match " + adapter + " itself, or an empty offender list proves nothing");
 
         var repoDir = RepoPaths.RepoPath();
         var offenders = RepoPaths.CSharpFiles()
             .Select(f => f.Substring(repoDir.Length).TrimStart('\\', '/').Replace('\\', '/'))
-            .Where(f => f != "Main/" + theAdapter)
+            .Where(f => !theAdapters.Contains(f))
             .Where(f => Regex.IsMatch(RepoPaths.ReadSource(f, stripComments: true), nativeWrite))
             .ToList();
 
-        CollectionAssert.AreEqual(new string[0], offenders, "native write calls outside the one adapter: " + string.Join(", ", offenders));
+        CollectionAssert.AreEqual(new string[0], offenders, "native write calls outside the writer adapters: " + string.Join(", ", offenders));
     }
 
     [TestMethod]

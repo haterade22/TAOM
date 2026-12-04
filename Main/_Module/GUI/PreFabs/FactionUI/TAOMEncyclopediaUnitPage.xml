@@ -184,7 +184,7 @@
                                                     <HintWidget DataSource="{SpecialResourceTooltip}" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Command.HoverBegin="ExecuteBeginHint" Command.HoverEnd="ExecuteEndHint" DoNotAcceptEvents="true" />
                                                   </Children>
                                                 </Widget>
-                                                <ButtonWidget IsVisible="@HasRoleMarks" Command.Click="ExecuteLink" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="@RoleMarksWidth" SuggestedHeight="24" HorizontalAlignment="Left" VerticalAlignment="Bottom" MarginLeft="36" MarginBottom="7">
+                                                <ButtonWidget IsVisible="@HasRoleMarks" Command.Click="ExecuteLink" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="@RoleMarksWidth" SuggestedHeight="24" HorizontalAlignment="Left" VerticalAlignment="Bottom" MarginLeft="8" MarginBottom="7">
                                                   <Children>
                                                     <ListPanel DataSource="{RoleMarks}" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" StackLayout.LayoutMethod="HorizontalLeftToRight" DoNotAcceptEvents="true">
                                                       <ItemTemplate>
@@ -197,7 +197,7 @@
                                                 <HintWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Command.HoverBegin="ExecuteBeginHint" Command.HoverEnd="ExecuteEndHint" DoNotAcceptEvents="true" />
                                               </Children>
                                             </ButtonWidget>
-                                            <ButtonWidget SuggestedWidth="24" SuggestedHeight="22" VerticalAlignment="Bottom" MarginLeft="8" MarginBottom="7" IsVisible="@IsAlternativeUpgrade" UpdateChildrenStates="true">
+                                            <ButtonWidget SuggestedWidth="24" SuggestedHeight="22" VerticalAlignment="Bottom" MarginLeft="8" MarginBottom="35" IsVisible="@IsAlternativeUpgrade" UpdateChildrenStates="true">
                                               <Children>
                                                 <BrushWidget DataSource="{AlternativeUpgradeTooltip}" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Brush="Encyclopedia.PerkInfo.Button" Command.HoverBegin="ExecuteBeginHint" Command.HoverEnd="ExecuteEndHint" />
                                               </Children>

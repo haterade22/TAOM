@@ -844,7 +844,7 @@ level 26, `empire_horse` with `gondor_horse_armor_4`. Every id was read from the
 hero as a stub in `characters/custom_battle_lords.xml` and listed in `custom_battle/custom_battle_commanders.json`, the five troops in
 `fords_troops.xml`), and `SeatTrialRosterTests` fails when a rename strands one. `python tools/validate_moduledata.py` reports 0 errors.
 At run time the launcher asks the game's object manager for every id first and refuses to open the mission when one is missing
-(`start_refused`, with the ids named in the log), so a bad id fails loudly instead of fielding a short army.
+(`start_refused`, with the ids named in the log; a refused duel ends its battle as `final` with its FAIL line), so a bad id fails loudly instead of fielding a short army.
 
 **The steps**, in the order of `SeatTrialSteps.All`. Real time runs every timer (the screen tick's `dt`, summed, which also runs under a pause); mission time is only ever a measured fact. A step that fails does not stop the run; the next one
 checks its own precondition and fails at once, so every step reports and nothing hangs. Each step also has a time budget and fails on
@@ -915,9 +915,11 @@ the screen tick does not resume. A step that outlasts its budget fails with `rea
 
 **Ending.** The script reports `final` to `CommandTrialRun`; the autostart (on the application tick) calls `MBGameManager.EndGame`, which
 ends the mission through the normal teardown while the Seat is still up (so the `Finish` path runs with the Seat up), waits for the main
-menu, writes `command_trial_done.txt` (`reason`, `run`, `report`, `log`, `live_seconds`, `wall_seconds`, `started`, `ended`) and quits.
+menu (only the last battle of a duel list ends the game this way; the battles before it end the mission only and open the next one,
+[unattended-game-runs.md](../reference/unattended-game-runs.md), "Several battles in one game"), writes `command_trial_done.txt` (`reason`, `run`, `report`, `log`, `live_seconds`, `wall_seconds`, `started`, `ended`) and quits.
 `command_trial_status.txt` is rewritten every 5 s. `reason=final` is the only success; the failures are `start_refused`, `start_failed`,
-`script_failed`, `never_live`, `wall_limit` (the mission clock stopped), `mission_closed`, `live_limit`, `autostart_failed`, or one of them
+`script_failed`, `never_live`, `wall_limit` (the mission clock stopped), `mission_closed`, `live_limit`, `autostart_failed`, `next_stalled`
+(a duel list's next battle did not open: the custom battle screen did not come back within 60 s), or one of them
 joined to `exit_stalled`. A file write that fails (the runner reads the status file while the game replaces it) is logged as one warning
 and does not end the run; a done file that could not be written is logged as lost, and the quit still follows. An armed run
 answers no to `IsOpeningEscapeMenuOnFocusChangeAllowed`, which keeps the GauntletUI escape menu shut on a lost window focus; whether

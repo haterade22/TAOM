@@ -53,6 +53,28 @@ reached = ['\[Check\] id=taom\.troop-roles\.wheels result=(pass|fail|skip reason
 pass = ['\[Check\] id=taom\.troop-roles\.wheels result=pass carts=[1-9][0-9]* rolls=[1-9][0-9]* floored=[1-9][0-9]* resisted=[0-9]+( refused=[0-9]+)?$']
 absence = "not-reached"
 
+[[check]]
+id = "taom.troop-roles.charged"
+needs = "a battle in which mounted troops with the unsteady trait charge or strike enemy men on foot"
+reached = ['\[Check\] id=taom\.troop-roles\.charged result=(pass|fail)']
+pass = ['\[Check\] id=taom\.troop-roles\.charged result=pass rolls=[1-9][0-9]* won=[1-9][0-9]* shaken=[1-9][0-9]* morale=(?!0\.0 )[0-9]+\.[0-9] weaker=[1-9][0-9]*$']
+fail = ['\[Check\] id=taom\.troop-roles\.charged result=fail']
+absence = "not-reached"
+
+[[check]]
+id = "taom.troop-roles.reckless"
+needs = "a battle in which trolls or Bear Wardens kill enemy soldiers"
+reached = ['\[Check\] id=taom\.troop-roles\.reckless result=(pass|fail)']
+pass = ['\[Check\] id=taom\.troop-roles\.reckless result=pass kills=[1-9][0-9]* rolls=[1-9][0-9]* started=[1-9][0-9]* extended=[0-9]+ ended=[0-9]+ kept_orders=[0-9]+ blows=[1-9][0-9]*$']
+fail = ['\[Check\] id=taom\.troop-roles\.reckless result=fail']
+absence = "not-reached"
+
+[[human]]
+claim = "#1719: a troll that the message line calls reckless leaves its formation, goes at the nearest enemy, obeys no order and returns to its formation when the rage ends; no troll, riderless spider or Bear Warden flees, also when its side breaks and when it is the last of a beaten army. In a siege the gate breakers go on with the gate."
+
+[[human]]
+claim = "#1719: a man on foot whom riders charge or strike from the saddle stands again and fights on, and a company that was charged breaks sooner than one that was not; the player on foot sees the Unsteadied row in his effect bar for 6 seconds after about one in four charges of shock cavalry that hurt him."
+
 [[human]]
 claim = "#1719: a chariot at speed throws down men beside its wheels, away from the cart, and nobody beside a cart that stands or is stuck; the player on foot is thrown down too. The Knockdown mark reads apart from the Stun mark on the troop page, in the tree and above a company of chariots."
 
@@ -82,6 +104,12 @@ claim = "#1722: the marker above a company, its order card and the Seat of Seein
 
 [[human]]
 claim = "#1722: the troop page names each mark in its hover text, and a click on the marks of a troop tree card opens that troop, as a click beside them does."
+
+[[human]]
+claim = "#1722: on the party screen each soldier's row, on both sides, for troops and prisoners, shows the role letters at the top left in place of the weapon icon and up to four marks at the lower left; so do the rows of the popups upgrade all and recruit all. The letters have the role hover; a click, a right click and a drag on a mark act on the portrait. Heroes, captive lords and troops without a role look as before, and so does every row with Enable Troop Roles off. The letters can be read over a bright portrait."
+
+[[human]]
+claim = "#1722: on a troop tree card the marks stand in the lower left corner, and on a bandit that becomes a regular soldier the upgrade icon stands above them with its own hover."
 
 [[human]]
 claim = "#1722: in a battle of 1,000 men the kill feed keeps at most ten rows and ends in the top third of the screen."

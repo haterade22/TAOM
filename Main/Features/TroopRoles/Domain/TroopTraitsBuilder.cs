@@ -49,6 +49,11 @@ public static class TroopTraitsBuilder
             Demoralize = BuildStack(set.Demoralize, EffectLimits.MoraleStepMax, EffectLimits.MoraleCapMax),
             Slow = BuildStack(set.Slow, EffectLimits.SlowStepMax, EffectLimits.SlowCapMax),
             Wheels = BuildWheels(set.Wheels),
+            Unsteady = BuildUnsteady(set.Unsteady),
+            ChargeDefence = BuildChargeDefence(set.ChargeDefence),
+            TerrorPercent = set.Terror == null ? 0f : Bound(set.Terror.Percent, 0f, TraitValidator.TerrorMax),
+            Fearless = set.Fearless == true,
+            Reckless = BuildReckless(set.Reckless),
             PoisonPercent = set.Resist == null ? 0f : Bound(set.Resist.PoisonPercent, TraitValidator.ResistMin, TraitValidator.ResistMax),
             HoldsNerve = set.HoldNerve == true,
             DynamicRules = dynamicRules == null || dynamicRules.Count == 0 ? Array.Empty<DynamicRule>() : ToArray(dynamicRules),
@@ -102,8 +107,8 @@ public static class TroopTraitsBuilder
     }
 
     /// <summary>
-    /// The five resistances of a resist row, each held to <see cref="TraitValidator.ShockMin"/> to <see cref="TraitValidator.ShockMax"/> (a value that is not
-    /// a number counts as zero); null when all five are zero, so a troop with none carries no trait.
+    /// The five resistances of a resist row, held to <see cref="TraitValidator.ShockMin"/> to <see cref="TraitValidator.ShockMax"/>
+    /// (and <see cref="TraitValidator.FearResistMax"/> for fear); a value that is not a number counts as zero, and all zero builds no trait.
     /// </summary>
     internal static ShockResistTrait? BuildShockResist(ResistRow? row)
     {
@@ -113,7 +118,7 @@ public static class TroopTraitsBuilder
         var knockback = Bound(row.KnockbackPercent, TraitValidator.ShockMin, TraitValidator.ShockMax);
         var dismount = Bound(row.DismountPercent, TraitValidator.ShockMin, TraitValidator.ShockMax);
         var stagger = Bound(row.StaggerPercent, TraitValidator.ShockMin, TraitValidator.ShockMax);
-        var fear = Bound(row.FearPercent, TraitValidator.ShockMin, TraitValidator.ShockMax);
+        var fear = Bound(row.FearPercent, TraitValidator.ShockMin, TraitValidator.FearResistMax);
         return knockdown == 0f && knockback == 0f && dismount == 0f && stagger == 0f && fear == 0f
             ? null
             : new ShockResistTrait(knockdown, knockback, dismount, stagger, fear);
@@ -212,6 +217,51 @@ public static class TroopTraitsBuilder
             ? EffectLimits.MinSeconds
             : Math.Max(EffectLimits.MinSeconds, Math.Min(EffectLimits.MaxSeconds, row.CooldownSeconds));
         return new WheelsTrait(chance, minSpeed, near, far, length, damage, cooldown);
+    }
+
+    /// <summary>The unsteady trait of a merged row (#1719): each value held to its post-merge limit; a chance that is not above zero builds no trait.</summary>
+    internal static UnsteadyTrait? BuildUnsteady(UnsteadyRow? row)
+    {
+        if (row == null)
+            return null;
+        var chance = Bound(row.Chance, 0f, EffectLimits.UnsteadyChanceMax);
+        if (!(chance > 0f))
+            return null;
+        var morale = Bound(row.Morale, 0f, EffectLimits.UnsteadyMoraleMax);
+        var fear = Bound(row.FearPercent, 0f, EffectLimits.UnsteadyFearPercentMax);
+        var melee = Bound(row.MeleePercent, 0f, EffectLimits.UnsteadyMeleePercentMax);
+        var seconds = float.IsNaN(row.Seconds) ? EffectLimits.MinSeconds : Math.Max(EffectLimits.MinSeconds, Math.Min(EffectLimits.UnsteadyMaxSeconds, row.Seconds));
+        return new UnsteadyTrait(chance, morale, fear, melee, seconds);
+    }
+
+    /// <summary>The chargeDefence trait of a merged row: returns null when either field is non-finite or outside its limits.</summary>
+    internal static ChargeDefenceTrait? BuildChargeDefence(ChargeDefenceRow? row)
+    {
+        if (row == null)
+            return null;
+        if (float.IsNaN(row.ArcDegrees) || float.IsInfinity(row.ArcDegrees) || row.ArcDegrees < EffectLimits.ChargeDefenceArcMin || row.ArcDegrees > EffectLimits.ChargeDefenceArcMax)
+            return null;
+        if (float.IsNaN(row.MaxChargerWeight) || float.IsInfinity(row.MaxChargerWeight) || row.MaxChargerWeight < EffectLimits.ChargeDefenceWeightMin || row.MaxChargerWeight > EffectLimits.ChargeDefenceWeightMax)
+            return null;
+        return new ChargeDefenceTrait(row.ArcDegrees, row.MaxChargerWeight);
+    }
+
+    /// <summary>The reckless trait of a merged row: each strength and time held to its post-merge limit and maxSeconds never below seconds; a chance not above zero builds no trait.</summary>
+    internal static RecklessTrait? BuildReckless(RecklessRow? row)
+    {
+        if (row == null)
+            return null;
+        var chance = Bound(row.Chance, 0f, EffectLimits.RecklessChanceMax);
+        if (!(chance > 0f))
+            return null;
+        var killMorale = Bound(row.KillMorale, 0f, EffectLimits.RecklessKillMoraleMax);
+        var damage = Bound(row.DamagePercent, 0f, EffectLimits.RecklessDamagePercentMax);
+        var swing = Bound(row.SwingPercent, 0f, EffectLimits.RecklessSwingPercentMax);
+        var seconds = float.IsNaN(row.Seconds) ? EffectLimits.MinSeconds : Math.Max(EffectLimits.MinSeconds, Math.Min(EffectLimits.MaxSeconds, row.Seconds));
+        var killSeconds = Bound(row.KillSeconds, 0f, EffectLimits.RecklessKillSecondsMax);
+        var maxSeconds = float.IsNaN(row.MaxSeconds) ? seconds : Math.Max(seconds, Math.Min(EffectLimits.RecklessMaxSecondsMax, row.MaxSeconds));
+        var calmSeconds = Bound(row.CalmSeconds, 0f, EffectLimits.RecklessCalmSecondsMax);
+        return new RecklessTrait(killMorale, chance, seconds, killSeconds, maxSeconds, calmSeconds, damage, swing);
     }
 
     private static float Speed(float value, float fallback) => float.IsNaN(value) ? fallback : Math.Max(0f, Math.Min(SpearLimits.SpeedMax, value));

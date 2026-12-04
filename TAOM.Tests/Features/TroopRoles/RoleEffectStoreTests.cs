@@ -1,4 +1,6 @@
 using System.Collections.Generic;
+using System.Threading;
+using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using TAOM.Features.MissionPerf;
 using TAOM.Features.TroopRoles.Domain;
@@ -18,6 +20,7 @@ public class RoleEffectStoreTests
     private static readonly StackTrait Arrows = new StackTrait(1.5f, 4.5f, 6f);
     private static readonly StackTrait Dread = new StackTrait(1f, 4f, 6f);
     private static readonly StackTrait Slow = new StackTrait(30f, 45f, 5f);
+    private static readonly UnsteadyTrait Shaken = new UnsteadyTrait(0.25f, 5f, 25f, 10f, 6f);
 
     private static readonly FakeAgent Foe = new FakeAgent();
 
@@ -37,12 +40,18 @@ public class RoleEffectStoreTests
 
         public HashSet<FakeAgent> Walled { get; } = new HashSet<FakeAgent>();
 
+        public HashSet<FakeAgent> Players { get; } = new HashSet<FakeAgent>();
+
+        public HashSet<FakeAgent> NotUnsteady { get; } = new HashSet<FakeAgent>();
+
         /// <summary>The share of a fear that reaches the man: his rank, his race and his role come to it.</summary>
         public float Share { get; set; } = 1f;
 
         public int Writes { get; private set; }
 
         public int MoraleWrites { get; private set; }
+
+        public int MoraleReads { get; private set; }
 
         public int WallAsks { get; private set; }
 
@@ -53,6 +62,10 @@ public class RoleEffectStoreTests
         public bool AreEnemies(FakeAgent attacker, FakeAgent victim) => ReferenceEquals(attacker, Foe) && !Friends.Contains(victim);
 
         public bool CanAffect(FakeAgent agent) => !Gone.Contains(agent);
+
+        public bool IsPlayer(FakeAgent agent) => Players.Contains(agent);
+
+        public bool CanUnsteady(FakeAgent agent) => !NotUnsteady.Contains(agent);
 
         public float HealthOf(FakeAgent agent) => Health.TryGetValue(agent, out var health) ? health : 100f;
 
@@ -68,7 +81,11 @@ public class RoleEffectStoreTests
 
         public float WoundShareOf(FakeAgent agent) => WoundShare.TryGetValue(agent, out var share) ? share : 1f;
 
-        public float MoraleOf(FakeAgent agent) => Morale.TryGetValue(agent, out var morale) ? morale : 50f;
+        public float MoraleOf(FakeAgent agent)
+        {
+            MoraleReads++;
+            return Morale.TryGetValue(agent, out var morale) ? morale : 50f;
+        }
 
         public float MoraleLossOf(FakeAgent agent, float fear) => fear * Share;
 
@@ -796,6 +813,24 @@ public class RoleEffectStoreTests
     }
 
     [TestMethod]
+    public void StandDownAndClear_ForgetTheUnsteadied_AndOnlyClearForgetsTheirCounts()
+    {
+        var a = new FakeAgent();
+        _store.Post(Foe, a, 5, null, null, unsteady: Shaken);
+        _store.Frame(10f, _world);
+        Assert.AreEqual(25f, _store.UnsteadyFearOf(5, a), Delta);
+
+        _store.StandDown();
+        Assert.AreEqual(0f, _store.UnsteadyFearOf(5, a));
+        Assert.AreEqual(0f, _store.UnsteadyMeleeOf(5, a));
+        Assert.AreEqual(1L, _store.UnsteadyShaken, "the mission's end still writes the count");
+
+        _store.Clear();
+        Assert.AreEqual(0L, _store.UnsteadyShaken);
+        Assert.AreEqual(0d, _store.UnsteadyMoraleTaken);
+    }
+
+    [TestMethod]
     public void Clear_IsANewMission()
     {
         var a = new FakeAgent();
@@ -858,11 +893,203 @@ public class RoleEffectStoreTests
             {
                 var i = (frame * 2 + hit) % agents.Length;
                 var mount = (i + 1) % agents.Length;
-                _store.Post(Foe, agents[i], i, Bleed, Sunder, Arrows, Slow, agents[mount], mount);
-                read += _store.SunderOf(i, agents[i]) + _store.SlowOf(mount, agents[mount]);
+                _store.Post(Foe, agents[i], i, Bleed, Sunder, Arrows, Slow, agents[mount], mount, EffectHitKind.Melee, Shaken);
+                read += _store.SunderOf(i, agents[i]) + _store.SlowOf(mount, agents[mount])
+                    + _store.UnsteadyFearOf(i, agents[i]) + _store.UnsteadyMeleeOf(i, agents[i]);
             }
             _store.Frame(from + frame * 0.016f, _world);
         }
         Assert.IsTrue(read >= 0f);
+    }
+
+    // ---- Unsteadied ----
+
+    [TestMethod]
+    public void Unsteady_DropsMoraleOnceThroughMoraleLossOf_ShakesForSixSeconds_CalmsForFour_AndFreesAfterTen()
+    {
+        var victim = new FakeAgent();
+        _world.Morale[victim] = 50f;
+        _world.Share = 0.6f;
+
+        Assert.IsTrue(_store.Post(Foe, victim, 5, null, null, null, null, null, -1, EffectHitKind.Melee, Shaken));
+        _store.Frame(10f, _world);
+
+        Assert.AreEqual(47f, _world.Morale[victim], Delta, "5 times 0.6 taken once");
+        Assert.AreEqual(1, _world.MoraleWrites);
+        Assert.AreEqual(1L, _store.UnsteadyShaken);
+        Assert.AreEqual(3d, _store.UnsteadyMoraleTaken, Delta);
+        Assert.AreEqual(25f, _store.UnsteadyFearOf(5, victim), Delta);
+        Assert.AreEqual(10f, _store.UnsteadyMeleeOf(5, victim), Delta);
+        Assert.IsFalse(_store.CanBeUnsteadied(5, victim));
+
+        _store.Frame(15.9f, _world);
+        Assert.AreEqual(25f, _store.UnsteadyFearOf(5, victim), Delta, "still shaken inside 6 s");
+        Assert.AreEqual(10f, _store.UnsteadyMeleeOf(5, victim), Delta);
+        Assert.IsFalse(_store.CanBeUnsteadied(5, victim));
+
+        _store.Frame(16f, _world);
+        Assert.AreEqual(0f, _store.UnsteadyFearOf(5, victim), Delta, "shaken ended at 6 s");
+        Assert.AreEqual(0f, _store.UnsteadyMeleeOf(5, victim), Delta);
+        Assert.IsFalse(_store.CanBeUnsteadied(5, victim), "4 calm seconds hold from 16 to 20");
+
+        _store.Frame(19.9f, _world);
+        Assert.IsFalse(_store.CanBeUnsteadied(5, victim));
+
+        _store.Frame(20f, _world);
+        Assert.IsTrue(_store.CanBeUnsteadied(5, victim), "free again after 6 + 4 s");
+    }
+
+    [TestMethod]
+    public void Unsteady_SecondHitInsideShakenOrCalmSeconds_ChangesNothing()
+    {
+        var victim = new FakeAgent();
+        var stronger = new UnsteadyTrait(0.25f, 8f, 40f, 18f, 9f);
+        _world.Morale[victim] = 50f;
+
+        _store.Post(Foe, victim, 5, null, null, null, null, null, -1, EffectHitKind.Melee, Shaken);
+        _store.Post(Foe, victim, 5, null, null, null, null, null, -1, EffectHitKind.Melee, stronger);
+        _store.Frame(10f, _world);
+
+        Assert.AreEqual(45f, _world.Morale[victim], Delta, "second hit in same frame did nothing");
+        Assert.AreEqual(25f, _store.UnsteadyFearOf(5, victim), Delta);
+        Assert.AreEqual(10f, _store.UnsteadyMeleeOf(5, victim), Delta);
+        Assert.AreEqual(1L, _store.UnsteadyShaken);
+
+        _store.Post(Foe, victim, 5, null, null, null, null, null, -1, EffectHitKind.Melee, stronger);
+        _store.Frame(13f, _world);
+        Assert.AreEqual(45f, _world.Morale[victim], Delta, "second hit while shaken did nothing");
+        Assert.AreEqual(1L, _store.UnsteadyShaken);
+
+        _store.Post(Foe, victim, 5, null, null, null, null, null, -1, EffectHitKind.Melee, stronger);
+        _store.Frame(17f, _world);
+        Assert.AreEqual(45f, _world.Morale[victim], Delta, "second hit during calm seconds did nothing");
+        Assert.AreEqual(0f, _store.UnsteadyFearOf(5, victim), Delta);
+        Assert.AreEqual(1L, _store.UnsteadyShaken);
+
+        _store.Post(Foe, victim, 5, null, null, null, null, null, -1, EffectHitKind.Melee, stronger);
+        _store.Frame(20f, _world);
+        Assert.AreEqual(37f, _world.Morale[victim], Delta, "free at 20 s: now the second hit shakes him");
+        Assert.AreEqual(40f, _store.UnsteadyFearOf(5, victim), Delta);
+        Assert.AreEqual(18f, _store.UnsteadyMeleeOf(5, victim), Delta);
+        Assert.AreEqual(2L, _store.UnsteadyShaken);
+    }
+
+    [TestMethod]
+    public void Unsteady_NeverTakesMoraleBelowFloor_AndNeverRaisesBelowFloor()
+    {
+        var near = new FakeAgent();
+        var below = new FakeAgent();
+        _world.Morale[near] = 12f;
+        _world.Morale[below] = 7f;
+
+        _store.Post(Foe, near, 5, null, null, null, null, null, -1, EffectHitKind.Melee, Shaken);
+        _store.Post(Foe, below, 6, null, null, null, null, null, -1, EffectHitKind.Melee, Shaken);
+        _store.Frame(10f, _world);
+
+        Assert.AreEqual(EffectLimits.MoraleFloor, _world.Morale[near], Delta);
+        Assert.AreEqual(7f, _world.Morale[below], Delta, "already under floor: untouched");
+        Assert.AreEqual(1, _world.MoraleWrites);
+        Assert.AreEqual(2d, _store.UnsteadyMoraleTaken, Delta);
+        Assert.AreEqual(2L, _store.UnsteadyShaken);
+        Assert.AreEqual(10f, _store.UnsteadyMeleeOf(6, below), Delta);
+    }
+
+    [TestMethod]
+    public void Unsteady_RefusesFriendGonePanickedAndNonEligible()
+    {
+        var friend = new FakeAgent();
+        var gone = new FakeAgent();
+        var panicked = new FakeAgent();
+        var mounted = new FakeAgent();
+        _world.Friends.Add(friend);
+        _world.Gone.Add(gone);
+        _world.Morale[panicked] = -1f;
+        _world.NotUnsteady.Add(mounted);
+
+        _store.Post(Foe, friend, 1, null, null, null, null, null, -1, EffectHitKind.Melee, Shaken);
+        _store.Post(Foe, gone, 2, null, null, null, null, null, -1, EffectHitKind.Melee, Shaken);
+        _store.Post(Foe, panicked, 3, null, null, null, null, null, -1, EffectHitKind.Melee, Shaken);
+        _store.Post(Foe, mounted, 4, null, null, null, null, null, -1, EffectHitKind.Melee, Shaken);
+        _store.Frame(10f, _world);
+
+        Assert.AreEqual(0L, _store.UnsteadyShaken);
+        Assert.AreEqual(0, _world.MoraleWrites);
+        Assert.AreEqual(0f, _store.UnsteadyMeleeOf(1, friend));
+        Assert.AreEqual(0f, _store.UnsteadyMeleeOf(2, gone));
+        Assert.AreEqual(0f, _store.UnsteadyMeleeOf(3, panicked));
+        Assert.AreEqual(0f, _store.UnsteadyMeleeOf(4, mounted));
+    }
+
+    [TestMethod]
+    public void Unsteady_PlayerOnFoot_IsShakenWithoutAskingOrWritingMorale_AndShowsInHeld()
+    {
+        var player = new FakeAgent();
+        _world.Players.Add(player);
+        Assert.AreEqual(5, HeldEffect.Kinds);
+        Assert.AreEqual(4, (int)HeldEffectKind.Unsteady, "Unsteady is the last value of HeldEffectKind");
+
+        _store.Post(Foe, player, 7, null, null, null, null, null, -1, EffectHitKind.Melee, Shaken);
+        _store.Frame(10f, _world);
+
+        Assert.AreEqual(0, _world.MoraleReads, "asks no morale of the player");
+        Assert.AreEqual(0, _world.MoraleWrites, "writes no morale for the player");
+        Assert.AreEqual(1L, _store.UnsteadyShaken);
+        Assert.AreEqual(10f, _store.UnsteadyMeleeOf(7, player), Delta);
+        Assert.IsFalse(_store.CanBeUnsteadied(7, player));
+
+        var held = new HeldEffect[HeldEffect.Kinds];
+        var count = _store.Held(player, 7, null, -1, 1f, held);
+        Assert.AreEqual(1, count);
+        Assert.AreEqual(HeldEffectKind.Unsteady, held[0].Kind);
+        Assert.AreEqual(10f, held[0].Strength, Delta);
+        Assert.AreEqual(6f, held[0].SecondsLeft, Delta);
+
+        _store.Frame(16f, _world);
+        Assert.AreEqual(0, _store.Held(player, 7, null, -1, 1f, held), "calm seconds are not shown as shaken");
+        Assert.IsFalse(_store.CanBeUnsteadied(7, player), "calm seconds still hold for the player");
+
+        _store.Frame(20f, _world);
+        Assert.IsTrue(_store.CanBeUnsteadied(7, player));
+    }
+
+    [TestMethod]
+    public void UnsteadyTable_ConcurrentReadsAndWrites_NeverReturnGarbage()
+    {
+        var table = new UnsteadyTable<FakeAgent>();
+        var a = new FakeAgent();
+        var b = new FakeAgent();
+        var stop = 0;
+        var bad = 0;
+        var reads = 0;
+        using var started = new ManualResetEventSlim();
+
+        var reader = Task.Run(() =>
+        {
+            while (Volatile.Read(ref stop) == 0)
+            {
+                var fear = table.ReadFear(5, a, 12f);
+                var melee = table.ReadMelee(5, a, 12f);
+                reads++;
+                started.Set();
+                if ((fear != 0f && fear != 25f) || (melee != 0f && melee != 10f))
+                    Interlocked.Increment(ref bad);
+            }
+        });
+
+        Assert.IsTrue(started.Wait(10000), "the reader runs before the first write");
+        for (var i = 0; i < 20000; i++)
+        {
+            table.Set(5, a, 25f, 10f, 6f, 10f);
+            if (i % 2 == 0)
+                table.Clear();
+            table.Set(5, b, 50f, 20f, 6f, 10f);
+        }
+        Volatile.Write(ref stop, 1);
+        reader.Wait();
+
+        Assert.AreEqual(0, bad, "a's question never gets b's percent, also across a clear");
+        Assert.IsTrue(reads > 1, "the reader read while the writer wrote");
+        table.Clear();
+        Assert.AreEqual(0f, table.ReadFear(5, a, 12f));
     }
 }

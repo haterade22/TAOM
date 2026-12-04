@@ -6270,6 +6270,15 @@ Report `docs/reviews/deep-review-047-fold-safe-twins-2026-11-13.md`; RCA `docs/r
 - **RCA:** [rca-far-cost-options-file-2026-12-03.md](rca-far-cost-options-file-2026-12-03.md).
 - **In-game owed:** `tools/ingame_checks/1718.toml`.
 
+## Review (number assigned at merge): the relief rule of the target ladder and the ledger key `rel` (#1688), tier-1 and tier-2 deep review, outside models on both (2026-12-03)
+
+- **Scope:** `feat/siege-values` on `99b47e203` (relief rule: `CastleReliefMinOdds`, `CoverOdds`) and `feat/siege-ledger` on `29b92b679` (key `rel` of the storm line).
+- **Relief rule:** Gemini in two blind runs, Grok in one, and the lenses data flow, engine compatibility and tooling. 0 CRITICAL, 0 HIGH. Confirmed and fixed: `ladder_sim.py --sweep` crashed at a castle limit above 1.0; scenarios h and i accepted a cover of 1.1, which the engine's 1.2 refuses; the owed game check still asked for one army for each siege; the shared C# and Python cases had no weak relief of a key castle or a last fort; a camp strength below 0 counted as covered; six sentences that did not fit the code or the engine.
+- **Refused, with a simulation of each:** `CoverOdds` 1.30 or 1.40, a lower limit for an army that already marches, and a cover that counts only armies that are not farther from the fort ([numbers](garrison-siege-ai-2026-12-02.md)).
+- **Ledger key:** built by Gemini as two diffs; reviewed blind by Codex and Kimi, then by the lenses data flow and tooling. 0 CRITICAL, 0 HIGH. Confirmed and fixed: a party that defends inside the fort counted as a relief beside the camp; an army member who has not joined yet counted with his whole army; a test could not see swapped bands; the docstring called `dstr` optional on a storm line. Three Harmony stubs in Gemini's test were replaced by the engine's own fields.
+- **RCA:** none needed (no HIGH, nothing reached a player).
+- **In-game owed:** #1688 (`tools/ingame_checks/1688.toml`).
+
 ## Review (number assigned at merge): the unattended campaign loads a save (#1075), deep review, Codex and Grok blind (2026-12-03)
 
 - **Scope:** the kind `campaign-load` in `Main/Features/Autorun/Scenario/`, its member in `CampaignAutorunHost`, `tools/run_scenario.py`, tests and documents. A developer's tool.

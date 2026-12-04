@@ -15,6 +15,7 @@ from unittest import mock
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 import melee_damage as md  # noqa: E402
+import run_command_trial as trial  # noqa: E402
 import troop_duel as TD  # noqa: E402
 import troop_duel_constants as C  # noqa: E402
 import troop_duel_data as D  # noqa: E402
@@ -564,6 +565,11 @@ class RoleEffectTests(unittest.TestCase):
                             F.expected_kill_time(plain, armoured, CUSTOM))
         self.assertEqual(F.expected_kill_time(fighter("a", strikes=[SWORD], traits=self.SUNDER), bare, CUSTOM),
                          F.expected_kill_time(plain, bare, CUSTOM))
+
+    def test_terror_adds_scales_and_is_bounded(self):
+        self.assertEqual(TR.combine({"terror": {"percent": 100}}, 1.75, None, 1.0)["terror"], {"percent": 175.0})
+        self.assertEqual(TR.combine({"terror": {"percent": 100}}, 1.0, {"terror": {"percent": 40}}, 0.5)["terror"], {"percent": 120.0})
+        self.assertEqual(TR.bounded({"terror": {"percent": 260.0}})["terror"], {"percent": 200.0})
 
     def test_puncture_merges_bounds_and_scales_by_tier(self):
         row = {"puncture": {"step": 0.5, "cap": 1.0, "seconds": 6.0}}
@@ -1205,7 +1211,10 @@ class ReportTests(unittest.TestCase):
     def test_pair_lines_are_the_duel_step_flags(self):
         pairs = {"a": [{"a": "x1", "b": "y1", "function": "line", "predicted": "x1", "margin": 2.0}]}
         line = R.pair_lines(pairs)[0]
-        self.assertTrue(line.startswith("--steps roles_duel --duel-a x1 --count-a 30 --duel-b y1 --count-b 30"), line)
+        flags, _ = line.split("  # ")
+        known = trial.build_parser().parse_known_args(flags.split())[0]
+        self.assertIsNone(trial.duel_problem(known, trial.normalised_steps(known.steps)), "the wrapper takes the printed line")
+        self.assertEqual(known.duel, ["x1,30,y1,30,player"])
 
     def test_level_fit_finds_the_slope(self):
         es = [entry(str(i), "x", level=i) for i in (10, 20, 30)]
@@ -1483,7 +1492,7 @@ class TraitBoundsTests(unittest.TestCase):
             "mountWeakness": {"missilePercent": -5}}}})
         t = TR.resolve(data, "x_shock", None, None).traits
         self.assertEqual((t["might"]["meleePercent"], t["might"]["missilePercent"]), (300.0, -90.0))
-        self.assertEqual((t["resist"]["cutPercent"], t["resist"]["piercePercent"], t["resist"]["fearPercent"]), (90.0, -300.0, 300.0))
+        self.assertEqual((t["resist"]["cutPercent"], t["resist"]["piercePercent"], t["resist"]["fearPercent"]), (90.0, -300.0, 75.0))
         self.assertEqual((t["marksman"]["reloadPercent"], t["marksman"]["accuracyPercent"]), (-50.0, 90.0))
         self.assertEqual(t["marksman"]["rangePercent"], 50.0)
         data.hand["overrides"]["x_shock"]["traits"]["marksman"]["rangePercent"] = -5
@@ -1494,6 +1503,26 @@ class TraitBoundsTests(unittest.TestCase):
         data = roles(overrides={"x_shock": {"traits": {"might": {"meleePercent": 10}, "resist": {"cutPercent": -20}}}})
         t = TR.resolve(data, "x_shock", None, None).traits
         self.assertEqual((t["might"]["meleePercent"], t["resist"]["cutPercent"]), (10, -20))
+
+    def test_every_function_variant_adds_after_culture_scaling_caps_at_75_and_skips_beast(self):
+        hand = {
+            "specialtyTiers": {"legendary": 1.5},
+            "functions": {
+                "shieldbearer": {"variants": {"elite": {"resist": {"fearPercent": 25}}}},
+                "beast": {"resist": {"fearPercent": 50}},
+            },
+            "everyFunction": {"variants": {"steadfast": {"resist": {"fearPercent": 25}}, "unshaken": {"resist": {"fearPercent": 50}}}},
+            "cultures": {"c": {"specialties": {"shieldbearer": "legendary"}}},
+        }
+        troops = {
+            "t7": {"weight": "heavy", "function": "shieldbearer", "variants": ["elite", "steadfast"]},
+            "t9": {"weight": "heavy", "function": "shieldbearer", "variants": ["elite", "unshaken"]},
+            "b9": {"weight": "extra_heavy", "function": "beast", "variants": ["unshaken"]},
+        }
+        data = TR.RolesData(hand=hand, troops=troops)
+        self.assertAlmostEqual(TR.resolve(data, "t7", "c", None).traits["resist"]["fearPercent"], 62.5)
+        self.assertAlmostEqual(TR.resolve(data, "t9", "c", None).traits["resist"]["fearPercent"], 75.0)
+        self.assertAlmostEqual(TR.resolve(data, "b9", "c", None).traits["resist"]["fearPercent"], 50.0)
 
 
 class WarMachineGateTests(unittest.TestCase):

@@ -288,7 +288,7 @@ public class MarksmanWiringTests
             Newtonsoft.Json.Linq.JObject.Parse("{ \"armorPiercing\": { \"share\": 0.03 }, \"marksman\": { \"reloadPercent\": 4 }, \"might\": { \"meleePercent\": 10 }, \"suppress\": { \"step\": 1.5, \"cap\": 4.5, \"seconds\": 6 } }"), functions["hybrid_archer"]),
             "the hybrid archer row (#1681): a weaker shot than the archer, a stronger blow: " + functions["hybrid_archer"]);
         Assert.IsTrue(Newtonsoft.Json.Linq.JToken.DeepEquals(
-            Newtonsoft.Json.Linq.JObject.Parse("{ \"stamina\": { \"pool\": 1.15, \"regen\": 1.1 }, \"marksman\": { \"reloadPercent\": 10 }, \"suppress\": { \"step\": 1.5, \"cap\": 4.5, \"seconds\": 6 } }"), functions["horse_archer"]),
+            Newtonsoft.Json.Linq.JObject.Parse("{ \"stamina\": { \"pool\": 1.15, \"regen\": 1.1 }, \"marksman\": { \"reloadPercent\": 10 }, \"suppress\": { \"step\": 1.5, \"cap\": 4.5, \"seconds\": 6 }, \"unsteady\": { \"chance\": 0.1, \"morale\": 5, \"fearPercent\": 25, \"meleePercent\": 10, \"seconds\": 6 } }"), functions["horse_archer"]),
             "the horse archer row: " + functions["horse_archer"]);
         var named = json.Descendants().OfType<Newtonsoft.Json.Linq.JProperty>().Where(p => p.Name == "rangePercent").Select(p => p.Path).ToArray();
         CollectionAssert.AreEqual(new[] { "functions.longbowman.marksman.rangePercent" }, named,

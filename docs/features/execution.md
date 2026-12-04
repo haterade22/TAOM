@@ -175,7 +175,7 @@ No feature-specific adapters: participants are `SideIds` pairs built by `TAOM.Ad
 - `TAOM.Tests/Features/Execution/ShippedMainCultureAlignmentCoverageTests.cs`: **3 tests**, every playable TAOM culture has an alignment entry and resolves to its declared side through the kingdom-less path.
 - `TAOM.Tests/Features/Execution/ShippedClanSideCoverageTests.cs`: **14 tests**, the data gate for the clan rows (every minor clan and kingdom clan, the troops and leader templates); described once in [alignment-aware-execution.md](alignment-aware-execution.md) ("Tests").
 - `TAOM.Tests/Features/Execution/SidePairScanTests.cs`: **3 tests**, the IL gate on `ResolveSide(id, culture)` callers and on where a `SideIds` is built; described once in the same place.
-- `TAOM.Tests/Features/Execution/PartyTupleVanillaParityTests.cs`: **3 tests**, both of TAOM's party tuple copies against the installed vanilla prefabs, element for element apart from TAOM's two edits (LiveInstall, one per tuple), and the blood-feud mark beside the Execute skull, which runs without the game (#1031).
+- `TAOM.Tests/Features/Execution/PartyTupleVanillaParityTests.cs`: **3 tests**, both of TAOM's party tuple copies against the installed vanilla prefabs, element for element apart from TAOM's own edits (LiveInstall, one per tuple), and the blood-feud mark beside the Execute skull, which runs without the game (#1031).
 
 The two Harmony patches bind by attribute and are exercised in the live game; `HarmonyPatchBindingTests` proves both targets resolve on the installed engine, and `docs/reference/taleworlds-api-snapshot/patch-targets.md` records their v1.5.2 signatures.
 

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using TAOM.Core.Infrastructure;
@@ -103,6 +104,7 @@ public class TroopRolesConfigProvider : ITroopRolesConfigProvider
                 LoadVariants(row.Name, function, variants, config);
             }
         }
+        LoadEveryFunction(hand, config);
         SpecialtyConfigReader.ReadTiers(hand, config.SpecialtyTiers, (section, name, problem) => Skip(config, section, name, problem));
         foreach (var row in Rows(hand, "cultures", config))
             LoadCulture(row, config);
@@ -240,6 +242,39 @@ public class TroopRolesConfigProvider : ITroopRolesConfigProvider
     }
 
     /// <summary>
+    /// Variants shared by every function except <see cref="TroopRoleFunction.Beast"/>: the top-level <c>everyFunction.variants</c> table. A name that a function's table has too is
+    /// skipped, as <c>tools/troop_roles.py</c> refuses it: a generated row gives names alone, so the troop would get both rows.
+    /// </summary>
+    private void LoadEveryFunction(JObject hand, TroopRolesConfig config)
+    {
+        var block = hand["everyFunction"];
+        if (block == null || block.Type == JTokenType.Null)
+            return;
+        if (!(block is JObject obj))
+        {
+            Skip(config, "everyFunction", "", "everyFunction must be an object");
+            return;
+        }
+        var variants = obj["variants"];
+        if (variants == null || variants.Type == JTokenType.Null)
+            return;
+        if (!(variants is JObject table))
+        {
+            Skip(config, "everyFunction", "variants", "variants must be an object of trait rows");
+            return;
+        }
+        foreach (var variant in table.Properties())
+        {
+            if (variant.Name.StartsWith("_", StringComparison.Ordinal))
+                continue;
+            if (config.FunctionVariants.Values.Any(names => names.ContainsKey(variant.Name)))
+                Skip(config, "everyFunction", variant.Name, "a function has a variant of the same name");
+            else if (ReadTraits(variant.Name, variant.Value, "everyFunction", config) is { } set)
+                config.SharedVariants[variant.Name] = set;
+        }
+    }
+
+    /// <summary>
     /// The variant names of one generated row. A name the function's table does not hold, a name that stands twice (its traits would add twice), and a value that is no string, is skipped
     /// with one warning and left out; the troop keeps his role, so a stale file strips nothing else. The hand file is read first, so the table is there.
     /// </summary>
@@ -257,9 +292,10 @@ public class TroopRolesConfigProvider : ITroopRolesConfigProvider
         foreach (var item in items)
         {
             var name = item.Type == JTokenType.String ? (string?)item : null;
+            var isShared = name != null && function != TroopRoleFunction.Beast && config.SharedVariants.ContainsKey(name);
             if (name == null)
                 Skip(config, "troops", troopId, "a variant name must be a string");
-            else if (known == null || !known.ContainsKey(name))
+            else if ((known == null || !known.ContainsKey(name)) && !isShared)
                 Skip(config, "troops", troopId, "variant '" + name + "' is not one of the function's variants");
             else if (names.Contains(name))
                 Skip(config, "troops", troopId, "variant '" + name + "' is named twice");

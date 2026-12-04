@@ -32,7 +32,7 @@ internal sealed partial class CommandTrialWorld : ICommandTrialHost
 
     private Vec3f HeroCamera => new(Hero.X + _heroDrift, Hero.Y - 3f, Hero.Z + 2f);
 
-    public float MissionTime => ClockFailsFrom.HasValue && Time >= ClockFailsFrom.Value ? throw new InvalidOperationException("the clock failed") : _timeOn ? MissionClock : Time;
+    public float MissionTime => ClockFailsFrom.HasValue && Time >= ClockFailsFrom.Value ? throw new InvalidOperationException("the clock failed") : _timeOn ? MissionClock : DuelMissionTime;
 
     public bool InDeployment => Deployment;
 
@@ -55,8 +55,12 @@ internal sealed partial class CommandTrialWorld : ICommandTrialHost
         Deployment = false;
     }
 
+    internal bool ThrowInScreenshot;
+
     public void Screenshot(string fileName)
     {
+        if (ThrowInScreenshot)
+            throw new InvalidOperationException("screenshot failed");
         Screenshots.Add(fileName);
         ScreenshotTimes.Add(Time);
         _realExtra += ScreenshotCostSeconds;

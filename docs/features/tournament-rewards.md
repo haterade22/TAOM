@@ -76,7 +76,9 @@ or vanilla's fallback list can still advertise, draws that pool too (`Tournament
 prize from (a quarter of the regular band by hero count, a half of the elite band below or from ten heroes), so a
 small tournament often offers a dearer pick than its size suggests: kept on purpose, tournaments pay more (Mike,
 2026-10-04). Reopening the menu, even after a reload, offers the same
-three while the advertised prize stands; vanilla re-rolls that prize at the join menu when lords arrive or leave
+three while the advertised prize stands and the game language stays the same. No two choices share a display name:
+of the items sharing one, the lowest id is offered, and none takes the advertised prize's name. Vanilla re-rolls that
+prize at the join menu when lords arrive or leave
 (`TournamentCampaignBehavior.game_menu_tournament_join_on_init`), and the alternatives follow it. The pick becomes
 `TournamentGame.Prize`, so the mission's prize display and the award both carry it, and an AI winner is paid its
 value in gold as before.
@@ -203,6 +205,8 @@ row. A bad value reverts with a warning; read once per process.
 
 ## Changelog
 
+- 2026-12-02: the prize list at Join never shows two items under one name, and a weapon smithed in the
+  campaign is never a prize (reported by KaiserMax on Discord; see [arena.md](arena.md#prize-pools)).
 - 2026-11-10: default bet cap per round changed from 0 (unlimited) to 15,000 (Mike); the player may still raise
   the MCM slider to 1,000,000 or set it back to 0 for unlimited. The MCM property was renamed
   `TournamentMaxBetPerRound` to `TournamentBetCapPerRound` so the new default reaches existing installs too.

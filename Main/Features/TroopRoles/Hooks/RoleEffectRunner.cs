@@ -17,10 +17,10 @@ namespace TAOM.Features.TroopRoles.Hooks;
 /// </summary>
 public sealed class RoleEffectRunner : IRoleEffectWorld<Agent>
 {
-    private static readonly Func<Agent, bool> HasMount = man => man.MountAgent != null;
+    internal static readonly Func<Agent, bool> HasMount = man => man.MountAgent != null;
     private static readonly Func<Agent, bool> InShieldWall = man => man.Formation is { } formation && formation.ArrangementOrder.OrderEnum == ArrangementOrder.ArrangementOrderEnum.ShieldWall;
-    private static readonly Func<Agent, bool> IsDetached = man => man.IsDetachedFromFormation;
-    private static readonly Func<Agent, bool> WieldsShield = CombatMechanicsHooks.WieldsShield;
+    internal static readonly Func<Agent, bool> IsDetached = man => man.IsDetachedFromFormation;
+    internal static readonly Func<Agent, bool> WieldsShield = CombatMechanicsHooks.WieldsShield;
 
     private readonly TroopRoleRuntime _runtime;
 
@@ -56,6 +56,11 @@ public sealed class RoleEffectRunner : IRoleEffectWorld<Agent>
     bool IRoleEffectWorld<Agent>.AreEnemies(Agent attacker, Agent victim) =>
         attacker.Team != null && victim.Team != null && attacker.Team.IsEnemyOf(victim.Team);
 
+    bool IRoleEffectWorld<Agent>.IsPlayer(Agent agent) => agent.IsMainAgent;
+
+    bool IRoleEffectWorld<Agent>.CanUnsteady(Agent agent) =>
+        agent.MountAgent == null && agent.RiderAgent == null && agent.Character != null && _runtime.ProfileOf(agent.Character).Function != TroopRoleFunction.Beast;
+
     float IRoleEffectWorld<Agent>.HealthOf(Agent agent) => agent.Health;
 
     void IRoleEffectWorld<Agent>.SetHealth(Agent agent, float health) => agent.Health = health;
@@ -64,18 +69,18 @@ public sealed class RoleEffectRunner : IRoleEffectWorld<Agent>
 
     float IRoleEffectWorld<Agent>.MoraleOf(Agent agent)
     {
+        if (TroopRoleHooks.IsFearless(agent))
+            return -1f;
         var ai = agent.CommonAIComponent;
         return agent.IsMainAgent || ai == null || ai.IsPanicked || ai.IsRetreating ? -1f : ai.Morale;
     }
 
     /// <summary>
-    /// The fear, less by the man's role and by his rank where the engine's model will not count it (<see cref="TroopRoleService.RankFactor"/>), through the scale every fear of TAOM
-    /// has (<see cref="MoraleShock.LossOf"/>: the engine's morale model, the leader's career, the race). That scale ends with a limit, the morale the man has, so his own
-    /// factors come before it.
+    /// The fear, less by his rank where the engine's model will not count it (<see cref="TroopRoleService.RankFactor"/>), through the scale every fear of TAOM
+    /// has (<see cref="MoraleShock.LossOf"/>: the engine's morale model, the leader's career, <c>CareerTroopHooks.VictimFearFactor</c> for his role and Unsteadied state, and his race).
     /// </summary>
     float IRoleEffectWorld<Agent>.MoraleLossOf(Agent agent, float fear) =>
-        _runtime.MoraleLossOf(agent, fear * _runtime.Service.FearFactor(_runtime.ProfileOf(agent.Character).Traits.ShockResist?.FearPercent ?? 0f)
-            * _runtime.Service.RankFactor(agent.Character?.GetMoraleResistance() ?? 1f, TroopTier.Of(agent.Character)));
+        _runtime.MoraleLossOf(agent, fear * _runtime.Service.RankFactor(agent.Character?.GetMoraleResistance() ?? 1f, TroopTier.Of(agent.Character)));
 
     void IRoleEffectWorld<Agent>.LowerMorale(Agent agent, float by) => agent.ChangeMorale(-by);
 

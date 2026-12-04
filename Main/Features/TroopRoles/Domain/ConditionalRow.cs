@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 
 namespace TAOM.Features.TroopRoles.Domain;
@@ -6,7 +7,7 @@ namespace TAOM.Features.TroopRoles.Domain;
 /// What a conditional entry asks of a mission: every key it names must hold. A key it does not name is not asked. The static keys
 /// (light, weather, ground, siege) are checked once, when a profile is resolved, by <see cref="Matches"/>. The dynamic keys of
 /// #1652 slice 3 (outnumbered, winning, leaderDead, still, shieldWall, inBody, healthBelow) are in <see cref="Dynamic"/> and are asked at
-/// each use; <c>braced</c> is still not read, and the loader rejects it.
+/// each use, <c>braced</c> among them since 2026-11-29. <see cref="Any"/> (#1720) stands alone and holds static conditions only.
 /// </summary>
 public sealed class ConditionWhen
 {
@@ -18,6 +19,9 @@ public sealed class ConditionWhen
     public IReadOnlyList<GroundCondition>? Grounds { get; set; }
 
     public bool? Siege { get; set; }
+
+    /// <summary>Any one of these static conditions (#1720): one benefit even when several branches hold.</summary>
+    public IReadOnlyList<ConditionWhen>? Any { get; set; }
 
     /// <summary>The dynamic keys, or null when the entry names none: then it is baked into the profile like any static entry.</summary>
     public DynamicCondition? Dynamic { get; set; }
@@ -32,6 +36,13 @@ public sealed class ConditionWhen
     {
         if (!conditions.InMission)
             return false;
+        if (Any != null)
+        {
+            for (var i = 0; i < Any.Count; i++)
+                if (Any[i].Matches(in conditions))
+                    return true;
+            return false;
+        }
         if (Light.HasValue && Light.Value != conditions.Light)
             return false;
         if (Weather.HasValue && Weather.Value != conditions.Weather)
@@ -56,11 +67,12 @@ public sealed class ConditionWhen
 /// </summary>
 public sealed class ConditionalRow
 {
-    public ConditionalRow(ConditionWhen when, TraitSet traits, IReadOnlyList<TroopRoleFunction>? functions)
+    public ConditionalRow(ConditionWhen when, TraitSet traits, IReadOnlyList<TroopRoleFunction>? functions, IReadOnlyList<string>? troops = null)
     {
         When = when;
         Traits = traits;
         Functions = functions;
+        Troops = troops;
     }
 
     public ConditionWhen When { get; }
@@ -70,16 +82,35 @@ public sealed class ConditionalRow
     /// <summary>Null for no limit.</summary>
     public IReadOnlyList<TroopRoleFunction>? Functions { get; }
 
-    /// <summary>True when the entry has no function limit, or the troop has a function and the limit names it.</summary>
-    public bool AppliesTo(TroopRoleFunction? function)
+    /// <summary>Null for no troop-id limit (#1720).</summary>
+    public IReadOnlyList<string>? Troops { get; }
+
+    /// <summary>True when the entry has no function or troop-id limit, or each set limit names the troop.</summary>
+    public bool AppliesTo(TroopRoleFunction? function, string? troopId = null)
     {
-        if (Functions == null)
-            return true;
-        if (!function.HasValue)
+        if (Functions != null)
+        {
+            if (!function.HasValue)
+                return false;
+            var matched = false;
+            for (var i = 0; i < Functions.Count; i++)
+                if (Functions[i] == function.Value)
+                {
+                    matched = true;
+                    break;
+                }
+            if (!matched)
+                return false;
+        }
+        if (Troops != null)
+        {
+            if (troopId == null)
+                return false;
+            for (var i = 0; i < Troops.Count; i++)
+                if (string.Equals(Troops[i], troopId, StringComparison.Ordinal))
+                    return true;
             return false;
-        for (var i = 0; i < Functions.Count; i++)
-            if (Functions[i] == function.Value)
-                return true;
-        return false;
+        }
+        return true;
     }
 }

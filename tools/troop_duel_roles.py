@@ -1,8 +1,8 @@
 """The game's trait merge, ported to Python for the troop duel calculator (#1670).
 
 A troop's traits are its weight row plus its function row, each scaled by its culture (the
-culture's scale times the factor for that row), plus the assassin row for a listed troop, plus its
-race row, with its own override last, and then the bounds of TroopTraitsBuilder.Build. This is
+culture's scale times the factor for that row), plus its shared veteran row at factor one (#1720), plus
+the assassin row for a listed troop, plus its race row, with its own override last, and then the bounds of TroopTraitsBuilder.Build. This is
 TroopRoleResolver.Resolve, AddMark and RoleTraits (Main/Features/TroopRoles/TroopRoleResolver.cs)
 and TraitMerge.Combine and Replace (Main/Features/TroopRoles/Domain/TraitMerge.cs). The factor for
 a row is the tier factor of specialtyTiers when the culture's "specialties" names the role, else the
@@ -50,11 +50,12 @@ BOUNDS = {
     "might": {"meleePercent": _MIGHT, "missilePercent": _MIGHT},
     "resist": {"cutPercent": _RESIST, "piercePercent": _RESIST, "bluntPercent": _RESIST, "missilePercent": _RESIST,
                "poisonPercent": _RESIST, "knockdownPercent": _SHOCK, "knockbackPercent": _SHOCK, "dismountPercent": _SHOCK,
-               "staggerPercent": _SHOCK, "fearPercent": _SHOCK},
+               "staggerPercent": _SHOCK, "fearPercent": (-90.0, 75.0)},
     "marksman": {"reloadPercent": (-50.0, 100.0), "accuracyPercent": (-100.0, 90.0), "rangePercent": (0.0, 50.0)},
     "ramCharge": {"damagePercent": (0.0, 500.0)},
     "mountWeakness": {"missilePercent": (0.0, 500.0)},
     "shieldBreak": {"damagePercent": (0.0, 200.0)},
+    "terror": {"percent": (0.0, 200.0)},
     "missileWard": {"chance": (0.0, 0.75)},
     # EffectLimits (#1690, #1719); the builder holds the step and the cap apart, so a cap may end under its step and no trait check is made here.
     "bleed": {"step": (0.0, 5.0), "cap": (0.0, 15.0), "seconds": (1.0, 30.0)},
@@ -74,6 +75,7 @@ _SCALED_SUMS = {
     "marksman": ("reloadPercent", "accuracyPercent", "rangePercent"),
     "ramCharge": ("damagePercent",),
     "shieldBreak": ("damagePercent",),
+    "terror": ("percent",),
 }
 _AURA_SCALED = ("value", "growthPerMinute", "cap")
 
@@ -290,10 +292,15 @@ def resolve(roles: RolesData, troop_id: str, culture_id: str | None, race: str |
     function_row = _row(hand.get("functions"), function)
     variants = ((hand.get("functions") or {}).get(function) or {}).get("variants") or {}
     for name in role.get("variants") or []:
-        # A variant is added to the function row at factor one, before the culture's factor (TroopRoleResolver.RoleTraits).
-        function_row = combine(function_row, 1.0, variants.get(name), 1.0)
+        if name in variants:
+            # A variant is added to the function row at factor one, before the culture's factor (TroopRoleResolver.RoleTraits).
+            function_row = combine(function_row, 1.0, variants[name], 1.0)
     traits = combine(_row(hand.get("weights"), weight), scale * weight_factor,
                      function_row, scale * function_factor)
+    shared = ((hand.get("everyFunction") or {}).get("variants") or {}) if function != "beast" else {}
+    for name in role.get("variants") or []:
+        if name in shared:
+            traits = combine(traits, 1.0, shared[name], 1.0)
     out = Resolved(weight=weight, function=function, traits=traits, function_tier=function_tier,
                    weight_tier=weight_tier)
     if assassins and troop_id in roles.assassins:

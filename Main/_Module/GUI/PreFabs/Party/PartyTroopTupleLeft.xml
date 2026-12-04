@@ -161,6 +161,8 @@
                 </Widget>
                 <!-- TAOM #902 prisoner banners (TaomPrisonerBanners.xml): reapply after a re-sync to vanilla -->
                 <TaomPrisonerBanners />
+                <!-- TAOM #1722 troop role code and effect marks (TaomPartyTroopRole.xml): reapply after a re-sync to vanilla -->
+                <TaomPartyTroopRole />
               
               </Children>
             </BrushWidget>

@@ -11,7 +11,7 @@ namespace TAOM.Features.TroopRoles;
 /// wrong in any way is refused whole, with the first problem as its reason: half a condition would fire on blows it was not meant for.
 /// The <c>when</c> keys are the static ones (light, weather, ground, siege) and, since slice 3, the dynamic ones (outnumbered, winning,
 /// leaderDead, still, shieldWall, inBody, healthBelow). <c>braced</c> is one of them since 2026-11-29. An entry with a dynamic key may carry only might, holdNerve and the four damage percents of resist (the five resistances of #1652 slice 4 are baked, so a dynamic entry that names one is refused). A culture's
-/// entry may carry <c>functions</c>.
+/// entry may carry <c>functions</c> and, since #1720, <c>troops</c>; a <c>when</c> may be one <c>any</c> list of static conditions, which stands alone.
 /// </summary>
 internal static class ConditionalRowsReader
 {
@@ -31,11 +31,11 @@ internal static class ConditionalRowsReader
         }
         foreach (var member in entry.Properties())
         {
-            if (member.Name == "when" || member.Name == "traits" || (allowFunctions && member.Name == "functions"))
+            if (member.Name == "when" || member.Name == "traits" || (allowFunctions && (member.Name == "functions" || member.Name == "troops")))
                 continue;
-            problem = member.Name == "functions"
-                ? "functions is allowed on the entries of a culture only"
-                : "unknown member '" + member.Name + "' (an entry has when, traits and, on a culture, functions)";
+            problem = member.Name == "functions" || member.Name == "troops"
+                ? member.Name + " is allowed on the entries of a culture only"
+                : "unknown member '" + member.Name + "' (an entry has when, traits and, on a culture, functions or troops)";
             return null;
         }
         var when = entry["when"] is JObject whenToken ? ReadWhen(whenToken, out problem) : Fail<ConditionWhen>("an entry needs a when object", out problem);
@@ -57,16 +57,60 @@ internal static class ConditionalRowsReader
             if (functions == null)
                 return null;
         }
-        return new ConditionalRow(when, traits, functions);
+        IReadOnlyList<string>? troops = null;
+        if (allowFunctions && entry["troops"] != null)
+        {
+            troops = ReadTroops(entry["troops"]!, out problem);
+            if (troops == null)
+                return null;
+        }
+        return new ConditionalRow(when, traits, functions, troops);
     }
 
-    private static ConditionWhen? ReadWhen(JObject token, out string problem)
+    private static ConditionWhen? ReadWhen(JObject token, out string problem, bool allowAny = true)
     {
         problem = "";
         if (token.Count == 0)
         {
             problem = "when is empty: it would match every battle";
             return null;
+        }
+        if (token["any"] != null)
+        {
+            if (!allowAny)
+            {
+                problem = "when.any cannot be nested";
+                return null;
+            }
+            if (token.Count > 1)
+            {
+                problem = "when.any cannot stand beside other when keys";
+                return null;
+            }
+            if (!(token["any"] is JArray array) || array.Count < 2)
+            {
+                problem = "when.any must be a list of at least two when objects";
+                return null;
+            }
+            var branches = new List<ConditionWhen>(array.Count);
+            for (var i = 0; i < array.Count; i++)
+            {
+                if (!(array[i] is JObject branchToken))
+                {
+                    problem = "when.any[" + i + "] must be a when object";
+                    return null;
+                }
+                var branch = ReadWhen(branchToken, out problem, allowAny: false);
+                if (branch == null)
+                    return null;
+                if (branch.HasDynamic)
+                {
+                    problem = "when.any cannot hold a dynamic condition";
+                    return null;
+                }
+                branches.Add(branch);
+            }
+            return new ConditionWhen { Any = branches };
         }
         var when = new ConditionWhen();
         var parts = new DynamicParts();
@@ -173,6 +217,25 @@ internal static class ConditionalRowsReader
         }
         problem = "";
         return functions;
+    }
+
+    private static IReadOnlyList<string>? ReadTroops(JToken token, out string problem)
+    {
+        problem = "troops must be a list of one or more troop ids";
+        if (!(token is JArray array) || array.Count == 0)
+            return null;
+        var troops = new List<string>();
+        foreach (var item in array)
+        {
+            if (item.Type != JTokenType.String || string.IsNullOrWhiteSpace((string?)item))
+            {
+                problem = "troops names '" + item + "', which is not a troop id";
+                return null;
+            }
+            troops.Add((string)item!);
+        }
+        problem = "";
+        return troops;
     }
 
     private static T? Fail<T>(string reason, out string problem)

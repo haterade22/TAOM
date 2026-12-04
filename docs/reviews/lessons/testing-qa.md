@@ -3007,6 +3007,22 @@ The story attack (#1409) made the player's team the wave, with the rule that the
 
 **Source:** [rca-role-effects-control-2026-12-02.md](../rca-role-effects-control-2026-12-02.md) F1 and F2; a repeat of "An A/B instrument is wired and tested in the OFF arm first", now held by `ThousandTrialRulesTests.TheLine_SaysWhetherTheEffectsWereOn_SoAControlThatWasNoneIsSeen`.
 
+### Before you change the pace of a battle, list every clock that its systems read (#1678, 2026-12-03)
+
+**Why missed:** fast duels ran at about five times the clock, and the proof against battles in real time was good on four pairs. The waits and cooldowns of the creature behaviour trees read `DateTime.UtcNow`, so an elephant, a warg, a troll or a foot dwarf had about a fifth of its attacks for each second of a fast battle. One proof pair did have such troops: the riders pair was 30 dwarfs on 30 war rams, with both wall-clock trees attached, and the numbers that the proof compared (margin of kills, shares of blows, damage of a blow, length) could not show the fault. The wall clock was also documented as intended, which made it look like a decision and not like a limit.
+
+**Prevent:** a change of pace (a fixed step, fast-forward, slow motion, a pause) starts with a search for every reader of another clock in the systems that act in the battle (`DateTime`, `Stopwatch`, `Environment.TickCount`, `Time.ApplicationTime`). Each hit is moved to mission time, or it is written down as a limit with the troops that it touches. The proof then compares, for each system with timers, a number of that system itself (its attacks for each mission second), because a pair that holds the system proves nothing when the compared numbers are other ones. For creature trees nothing holds this yet: #1708 adds `CreatureTreeClockTests.CreatureTreeCode_NeverReadsAWallClock`, and until it lands the test that exists, `CreatureTreeCode_NeverReadsDateTimeNow`, asks for the wall clock.
+
+**Source:** [rca-duel-list-2026-12-03.md](../rca-duel-list-2026-12-03.md) F1; a repeat of [rca-fords-of-war-2026-10-31.md](../rca-fords-of-war-2026-10-31.md) L2.
+
+### When one process serves many items, carry the once-for-a-process faults to every later item (#1678, 2026-12-03)
+
+**Why missed:** a runner that judged one battle for each game start was extended to 20 battles for each start. It cut the log at each battle and judged each part alone. A crash block, a patch that failed to apply and the thread guard's line are written once for a process, so a fault in battle 1 left battles 2 to 20 recorded as good. The tests cut logs in which every line repeats.
+
+**Prevent:** when a tool changes from one item for each process to many, list the evidence that the process writes once (throttled reports, start-up stamps, patch results, caches, a data file that a `Lazy` loader reads once) and give it to the judgement of every later item. Tie each text to the C# line that writes it, so a reworded line fails a test. Test it with the fault in the first, a middle and the last item: the first refuses all of them, the last leaves the earlier ones good.
+
+**Source:** [rca-duel-list-2026-12-03.md](../rca-duel-list-2026-12-03.md) F2; `battle_text` in `tools/run_troop_duels.py`.
+
 ### A test battle without beasts among many soldiers does not prove that TAOM's tick is small (#1717, 2026-12-03)
 
 **Why missed:** two sides of a performance debate took over the sentence "TAOM's own battle code is 0.4 ms a frame". It was measured in battles of 1,000 to 1,850 soldiers on a desktop, and no beast stood in them: the steps `roles_thousand` and `roles_full` field none, and the one run of that day with wargs (99 wargs against 99 spiders) held about 200 fighters. A player's log of 20 battles (v1.5.7, TAOM v2.0.42, 1,000 to 2,032 soldiers and mounts) gave another number: the managed mission tick took 7.3 ms of a 19.7 ms frame with 184 wargs and about 1 ms with none, and followed wargs times soldiers with a correlation of 0.89. The cause was plain in the code: each ridden warg runs its tree in every frame, and one decorator listed every agent of 49 cells to answer yes or no. A review of 2026-09-24 had named the scan and left it with "measure first", and the battle that could have measured it had no wargs in it.
@@ -3024,3 +3040,15 @@ The story attack (#1409) made the player's team the wave, with the rule that the
 **Prevent:** for each lever, write down the result that it has to move, and fail the gate when that result is too early and when it is too late (`STRONG_CAMPS`, `check_walls`). Ask each older question again with the new lever off (`food_end_day`). Choose the statistic for the question: a median for "how does the map feel", the slowest case for "does anything outlast this limit" (`slowest_day`).
 
 **Source:** [rca-siege-storm-2026-12-03.md](../rca-siege-storm-2026-12-03.md) F1, F4 and F5.
+
+### A shared budget is tested per consumer, not as a total (range arcs, 2026-11-30)
+`MarshalRangeArcs` handed the full 640 dashes to every selected company and cut the sum, so with two 882 m bows the second arc lost its end and a third got none. `Refresh_ManyCompanies_ShareTheDashBudget` passed throughout, because it asserted only that the total equalled 640. Each company now gets `640 / ranged` and `MissileRangeRules.FitScale` widens its dash and gap until the whole arc fits that share.
+- **Why missed:** the test used one range (400 m) at which the total filled the budget, and it counted dashes, never whose dashes they were.
+- **Prevent:** a test of a shared cap checks every consumer's result (here: each arc reaches both ends) at a size that overflows the cap, with one consumer, a few and the most the game allows, and a consumer that joins or leaves. `MarshalRangeArcsTests.Refresh_EveryRangedCompany_GetsItsWholeArc_WithinItsShareOfTheBudget` does this for 1, 2, 4 and 8 companies at 500 m and 882 m.
+- **Source:** Marshal's Word review, item 4-8, 2026-11-30.
+
+### A hysteresis rule needs the switch, not only the stay (stances, 2026-11-30)
+Ride to Ruin and Keep Watch kept a target that had gone out of reach as long as any other enemy was near (Ride to Ruin) or sent the company back to its point (Keep Watch), so the charge still named the far company. The stay was pinned by `March_TargetFarButAnotherInReach_StaysEngagedWithNoTimer`, which checked the state and the timer but not the target.
+- **Why missed:** the test asserted that nothing changed, so it passed with the wrong target in place.
+- **Prevent:** a test of "keeps X" names X in its assertion, and a rule that picks between two candidates is tested for the switch, for the case that must not switch (the old target still inside the margin) and for a run of passes with two candidates near the edge that shows no flipping. `MarshalStanceRulesTests` has all three for both stances.
+- **Source:** Marshal's Word review, item 4-12, 2026-11-30.

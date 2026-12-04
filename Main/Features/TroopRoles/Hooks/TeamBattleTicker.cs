@@ -40,6 +40,7 @@ public sealed class TeamBattleTicker
     private readonly PoisonRunner _poison;
     private readonly RoleEffectRunner _effects;
     private readonly WheelsRunner _wheels;
+    private readonly RecklessRunner _reckless;
 
     public TeamBattleTicker(TroopRoleRuntime runtime)
     {
@@ -48,6 +49,7 @@ public sealed class TeamBattleTicker
         _poison = new PoisonRunner(runtime);
         _effects = new RoleEffectRunner(runtime);
         _wheels = new WheelsRunner(runtime);
+        _reckless = new RecklessRunner(runtime);
     }
 
     /// <summary>
@@ -58,7 +60,11 @@ public sealed class TeamBattleTicker
     {
         _poison.Tick(now);
         _effects.Tick(now);
+        _reckless.Tick(now);
     }
+
+    /// <summary>Restores any active reckless flags and stats when the mission ends.</summary>
+    public void Clear() => _reckless.Clear();
 
     /// <summary>
     /// One frame of the battle. The morale sway (#1652 slices 5 and 6) walks a capped share of the soldiers on every frame, so it runs before the two-hertz gate of the board. The board's
@@ -85,15 +91,23 @@ public sealed class TeamBattleTicker
 
     /// <summary>
     /// A soldier was removed. When he was killed or struck down (a general who routs has not fallen), was his team's general and the gate is live, marks the team's leader dead for the next tick. The engine can
-    /// call this off the main thread (#634), so it reads only the agent's own team and general and writes one interlocked flag.
+    /// call this off the main thread (#634), so it reads only managed fields (teams, general, characters and the profile cache) and posts to thread-safe queues.
     /// </summary>
-    public void NoteRemoved(Agent? removed, AgentState state)
+    public void NoteRemoved(Agent? removed, Agent? killer, AgentState state)
     {
         if (state != AgentState.Killed && state != AgentState.Unconscious)
             return;
         var team = _runtime.Live ? removed?.Team : null;
         if (team != null && ReferenceEquals(team.GeneralAgent, removed))
             _runtime.Board.MarkLeaderDead(team.TeamIndex);
+        if (!_runtime.EffectsLive || removed == null || killer == null || ReferenceEquals(removed, killer) || removed.Character == null)
+            return;
+        var killerTeam = killer.Team;
+        if (team == null || killerTeam == null || ReferenceEquals(team, killerTeam))
+            return;
+        var traits = _runtime.ProfileOf(killer.Character).Traits;
+        if (traits.Fearless && traits.Reckless != null)
+            _runtime.Reckless.PostKill(killer, killer.Index, removed, traits.Reckless);
     }
 
     private void Run(Mission mission)

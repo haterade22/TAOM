@@ -3,6 +3,7 @@ using TaleWorlds.Core;
 using TaleWorlds.Engine;
 using TaleWorlds.Library;
 using TaleWorlds.MountAndBlade;
+using TaleWorlds.MountAndBlade.CustomBattle;
 using TAOM.Core.Logging;
 
 namespace TAOM.Client.Features.SeatOfSeeing.Trial;
@@ -33,6 +34,12 @@ internal sealed class CommandTrialGameHost : ICommandTrialGameHost
     public bool MissionOpen => Mission.Current != null;
 
     public double WallSeconds => _wall.Elapsed.TotalSeconds;
+
+    public bool BetweenBattles => Mission.Current == null && GameStateManager.Current?.ActiveState is CustomBattleState;
+
+    public void EndBattle() => Mission.Current?.EndMission();
+
+    public void LaunchBattle() => CommandTrialLauncher.LaunchOrFinish(_options, _logger);
 
     // MBGameManager.EndGame ends the mission and, with the manager ending, MissionState cleans every state, the game is destroyed and
     // the engine shows the main menu (FordsOfWarGameManager.ReturnToMainMenu). It is safe to call twice.

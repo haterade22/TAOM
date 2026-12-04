@@ -77,6 +77,7 @@ Models: 77. Regenerate after any patch, GameModel or engine change: `pwsh tools/
 `Base: SandBox.GameComponents.SandboxBattleMoraleModel`
 
 - `ValueTuple`2 CalculateMaxMoraleChangeDueToAgentIncapacitated(Agent affectedAgent, AgentState affectedAgentState, Agent affectorAgent, ref KillingBlow killingBlow)`
+- `Single CalculateMoraleChangeToCharacter(Agent agent, Single maxMoraleChange)`
 - `Boolean CanPanicDueToMorale(Agent agent)`
 - `Single GetEffectiveInitialMorale(Agent agent, Single baseMorale)`
 
@@ -221,6 +222,7 @@ Models: 77. Regenerate after any patch, GameModel or engine change: `pwsh tools/
 `Base: TaleWorlds.MountAndBlade.CustomBattleMoraleModel`
 
 - `ValueTuple`2 CalculateMaxMoraleChangeDueToAgentIncapacitated(Agent affectedAgent, AgentState affectedAgentState, Agent affectorAgent, ref KillingBlow killingBlow)`
+- `Single CalculateMoraleChangeToCharacter(Agent agent, Single maxMoraleChange)`
 - `Boolean CanPanicDueToMorale(Agent agent)`
 - `Single GetEffectiveInitialMorale(Agent agent, Single baseMorale)`
 

@@ -208,6 +208,21 @@ class RecordTests(unittest.TestCase):
     def cli(self, *battles, extra=()):
         return run_cli([x for b in battles for x in ("--battles", b)] + ["--out", str(self.out), "--bootstrap", "20", *extra])
 
+    def test_the_report_names_the_pace_each_set_was_fought_at(self):
+        half = len(self.good) // 2
+        paced = {"fast": [dict(r, step_ms=16.7, drawn=False) for r in self.good], "real": [dict(r, step_ms=0.0, drawn=True) for r in self.good],
+                 "mixed": [dict(r, step_ms=16.7 if n < half else 0.0, drawn=n >= half) for n, r in enumerate(self.good)], "old": self.good}
+        code, text = self.cli(*(write_set(self.tmp.name, name, records) for name, records in paced.items()))
+        self.assertIn(code, (0, 3), msg=text)
+        report = json.loads((self.out / "fit_report.json").read_text(encoding="utf-8"))
+        self.assertEqual({s["name"]: s["pace"] for s in report["sets"]},
+                         {"fast": ["16.7 ms, not drawn"], "real": ["real time, drawn"], "mixed": ["16.7 ms, not drawn", "real time, drawn"],
+                          "old": ["step not recorded, drawing not recorded"]})
+        markdown = (self.out / "fit_report.md").read_text(encoding="utf-8")
+        self.assertIn("| fast |", markdown)
+        for shown in ("16.7 ms, not drawn", "real time, drawn", "16.7 ms, not drawn; real time, drawn", "step not recorded, drawing not recorded"):
+            self.assertIn(shown, markdown)
+
     def refused(self, *battles, word, extra=(), also=""):
         code, text = self.cli(*battles, extra=extra)
         self.assertEqual(code, 2, msg=text)

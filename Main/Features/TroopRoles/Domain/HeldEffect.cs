@@ -7,13 +7,14 @@ public enum HeldEffectKind
     Poison,
     Sunder,
     Slow,
+    Unsteady,
 }
 
-/// <summary>One lasting effect a person has now: its strength (health a second, or percent of the armour or of the mount's speed) and the seconds it still runs.</summary>
+/// <summary>One lasting effect a person has now: its strength (health a second, or percent of the armour, of the mount's speed or of melee damage lost) and the seconds it still runs.</summary>
 public readonly struct HeldEffect
 {
     /// <summary>The places an array needs to hold every kind once.</summary>
-    public const int Kinds = 4;
+    public const int Kinds = 5;
 
     public HeldEffect(HeldEffectKind kind, float strength, float secondsLeft)
     {

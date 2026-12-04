@@ -10,11 +10,11 @@ namespace TAOM.Features.TroopRoles;
 public static class TroopMarkLook
 {
     /// <summary>How many marks there are: the values of <see cref="EffectMark"/>.</summary>
-    public const int Marks = 9;
+    public const int Marks = 10;
 
-    private static readonly string[] Icons = { "effect_bleed", "effect_puncture", "effect_poison", "effect_sunder", "effect_stun", "effect_slow", "effect_suppress", "effect_demoralize", "effect_knockdown" };
+    private static readonly string[] Icons = { "effect_bleed", "effect_puncture", "effect_poison", "effect_sunder", "effect_stun", "effect_slow", "effect_suppress", "effect_demoralize", "effect_knockdown", "effect_unsteady" };
 
-    private static readonly string[] Colors = { "#FF9C86FF", "#FFB796FF", "#C8E68AFF", "#DBE3EEFF", "#FFD27AFF", "#9FE4D0FF", "#AED2FBFF", "#D6B4FFFF", "#CF9332FF" };
+    private static readonly string[] Colors = { "#FF9C86FF", "#FFB796FF", "#C8E68AFF", "#DBE3EEFF", "#FFD27AFF", "#9FE4D0FF", "#AED2FBFF", "#D6B4FFFF", "#CF9332FF", "#E3CB94FF" };
 
     /// <summary>The picture of a mark, 96 x 96, in its own colour: draw it untinted.</summary>
     public static string IconOf(EffectMark mark) => Icons[(int)mark];

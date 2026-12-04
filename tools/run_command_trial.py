@@ -60,9 +60,9 @@ frame_p99_ms, frame_slowest_ms, frame_slowest_at (seconds after the charge), fra
 off in memory. Run each in a game of its own and compare the two lines: the difference is the cost of the feature. Each passes when it measured the state its name says and the field
 held 900 soldiers; no frame time fails a step.
 
-The roles_full step (#1690, the same rules) is that watch over the largest field the default slot budget of Large Battles holds: 950 Gundabad troops against 900 Rohirrim, all of them but the
-95 riders with a role effect. It passes when the field held 1,700 soldiers. Its control is a run of the same step with every effect row (bleed, sunder, stun,
-puncture, suppress, demoralize, slow, wheels) and the careers block taken out of the deployed troop_roles.json. The option Enable Role Effects is no control: a trial reads it as on. The step's line says which one
+The roles_full step (#1690, the same rules) is that watch over the largest field the default slot budget of Large Battles holds: 950 Gundabad troops against 900 Rohirrim, all of them
+with a role effect. It passes when the field held 1,700 soldiers. Its control is a run of the same step with every effect row (bleed, sunder, stun,
+puncture, suppress, demoralize, slow, wheels, unsteady, chargeDefence, fearless, reckless) and the careers block taken out of the deployed troop_roles.json. The option Enable Role Effects is no control: a trial reads it as on. The step's line says which one
 a run was: effects=on or effects=off.
 
 The warg_full step (#1717, the same rules, alone or with enter, and never beside another roles step) is that watch with beasts among the soldiers: 180 Nurn Warg Raiders and 700 Mordor orcs on foot against 880 Rohirrim
@@ -70,6 +70,8 @@ on foot, with the slot total of roles_full. It turns the tick profiler on in its
 once a second it counts the live wargs and the bites; every 5 real seconds it writes a [SeatTrial] warg_window line with the frame time, the live wargs and the bites of that window. It passes when the watch had frames, the field
 held 1,620 soldiers, 150 wargs stood on it and they bit. The run fails when the log holds no [TickProfile] line that names BehaviorTreeMissionLogic (the profiler was not armed, so the run cannot show where the frame went) or holds an [ERROR] line of the wargs ([Warg]).
 tools/warg_scan_windows.py sets the windows after the first bite beside the [TickProfile] and [MissionPerf] lines of the same seconds. Run it on a build before the warg scan change (#1717) and on one after, each in a game of its own.
+
+The roles_show step (alone: enter leaves the view in the Seat, where the crosshair plate never shows) films and pictures the battle interface: it fields 220 Gondor troops with a Fountain Guard hero against 270 Gundabad troops, opens the order panel twice, lets the hero fight on the AI while aiming at the nearest enemy and keeping him alive, pauses on player control to look at nearby soldiers for the crosshair plate, saves hud_roles_show_*.png pictures and passes when the hero held at least two effects at once, focused a soldier within 10 m for at least a second and opened the panel twice.
 
 The roles_spears step (#1652 slice 10, alone, or with enter, and never beside another roles step) measures the reach trait: it fields 60 Gundabad Spearmen against 60 Rohan foot swordsmen, orders the charge,
 watches about 90 real seconds or until a side has lost 70 percent, saves hud_roles_spears.png and reports reach_thrusts, reach_asks and reach_knockbacks. It is a measurement: it passes when it ran
@@ -91,12 +93,13 @@ were asked to, held the bracing usage, met the passive usage conditions and play
 (end_usage_is_brace). It is an experiment: it passes when the probe ran, whatever the counts are (docs/features/troop-roles.md, "The brace probe (#1652 slice 10, an experiment)").
 --steps brace_probe_spear is the same experiment with 40 Gundabad spearmen, whose bracing usage is an alternative one, and it too runs alone or beside enter and never beside another roles step.
 
-The duel step (#1670, alone, or with enter, and never beside another step) fights troop A against troop B for the balance runs: --steps roles_duel --duel-a <id> --duel-b <id>
---count-a N --count-b N [--a-side player|enemy] writes the four values and the side into the arm file (keys duel_a, duel_count_a, duel_b, duel_count_b, duel_a_side). Each count is a whole
-number from 1 to 99. The game fields the two troops alone, moves the hero behind his own side and out of every count, orders both sides to charge, watches until a side has no fighting man
-left or 150 real seconds, and writes one line with both sides' numbers. The wrapper refuses the step without its four values, and the flags without the step; the game refuses an id it
-does not have with a FAIL line (why=refused). tools/run_troop_duels.py runs a list of pairs through this wrapper (docs/reference/unattended-game-runs.md,
-"The duel step and the duel runner").
+The duel step (#1670, alone, or with enter, and never beside another step) fights troop A against troop B for the balance runs: --steps roles_duel --duel <a>,<count>,<b>,<count>[,player|enemy].
+The last word is the side A stands on (default player). Repeat --duel for more battles: they run one after the other in one game (#1678), each in a mission of its own, and the arm file has one duel
+line for each. Each count is a whole number from 1 to 99. The game fields the two troops alone, moves the hero behind his own side and out of every count, orders both sides to charge, watches until
+a side has no fighting man left or 150 mission seconds, and writes one line with both sides' numbers for each battle. --fixed-step-ms N makes every frame add N mission milliseconds, so the battle runs
+as fast as the PC draws frames, and --no-draw leaves the scene out of the frames. The wrapper refuses the step without a battle, and these flags without the step; the game refuses an id it does not
+have with a FAIL line (why=refused) and goes on to the next battle. The judge wants one line of each step for each battle. The runner's deadline grows by one live limit for each battle after the first.
+tools/run_troop_duels.py runs a list of pairs through this wrapper (docs/reference/unattended-game-runs.md, "The duel step and the duel runner").
 
 The mesh probe step (#1676) asks the real game for named metameshes and pictures them: --steps enter,mesh_probe --mesh-probe name1,name2 [--mesh-probe-absent name3] writes the names into the arm file (keys
 mesh_probe and mesh_probe_absent). It runs in the usual battle, beside enter. The game asks the engine for each name with no error popup, puts each metamesh it finds on an entity of its own in a row in front of
@@ -238,7 +241,9 @@ SLOW_STEPS = ("roles_slow",)
 FULL_STEPS = ("roles_full",)
 # warg_full (#1717) fields 180 warg riders and 700 orcs on foot against 880 Rohirrim on foot, with the tick profiler in its full mode, and counts the live wargs and their bites in every window; it follows roles_full in the rows list.
 WARG_FULL_STEPS = ("warg_full",)
-ROLES_STEPS = ("roles_battle", "roles_outnumbered", "roles_spears", "roles_screen") + THOUSAND_STEPS + DUEL_STEPS + SLOW_STEPS + FULL_STEPS + WARG_FULL_STEPS + BRACE_STEPS
+# roles_show fields 220 Gondor troops with a Fountain Guard hero against 270 Gundabad troops for pictures of the effect bar, company marks and crosshair plate; it follows warg_full in the rows list.
+SHOW_STEPS = ("roles_show",)
+ROLES_STEPS = ("roles_battle", "roles_outnumbered", "roles_spears", "roles_screen") + THOUSAND_STEPS + DUEL_STEPS + SLOW_STEPS + FULL_STEPS + WARG_FULL_STEPS + SHOW_STEPS + BRACE_STEPS
 # The chariot step, the step name of Main/Features/Chariot/ChariotTrialRows.cs: six chariot riders in the player's army against the crew battle's melee enemy,
 # held, charged and held again while the Seat follows one of them from close by. It runs only when --steps names it, beside enter and no other step.
 CHARIOT_STEPS = ("chariot_gaits",)
@@ -251,11 +256,12 @@ KNOWN_STEPS = STEPS + CREW_STEPS + STAMINA_STEPS + SPIDER_STEPS + WARG_STEPS + R
 # The two thrower steps each run in a battle of their own: the roster swaps javelineers in for the spearmen for the whole battle (SeatTrialRoster.PlayerFor).
 THROWER_STEPS = ("advance_throwers", "advance_throwers_vanilla")
 
-# The duel's counts and ids, the game's rules (Main/Features/TroopRoles/DuelTrialRules.cs MaxCount and IdProblem), so the wrapper refuses what the game would.
+# The duel's counts, ids and sides, the game's rules (Main/Features/TroopRoles/DuelTrialRules.cs MaxCount, IdProblem and Row), so the wrapper refuses what the game would.
 MAX_DUEL_COUNT = 99
 DUEL_ID = re.compile(r"[A-Za-z0-9_.-]+")
-# (flag, attribute, arm key) of the duel's four values, in the arm file's order.
-DUEL_VALUES = (("--duel-a", "duel_a", "duel_a"), ("--count-a", "count_a", "duel_count_a"), ("--duel-b", "duel_b", "duel_b"), ("--count-b", "count_b", "duel_count_b"))
+DUEL_SIDES = ("player", "enemy")
+# The range of the fixed step, the game's (CommandTrialOptions.cs MinFixedStepMs and MaxFixedStepMs).
+MIN_STEP_MS, MAX_STEP_MS = 1, 50
 
 # A metamesh name as the game reads it from the arm file: the same characters as a duel id (Main/Features/MeshProbe/MeshProbeTrialRules.cs IsGoodName).
 MESH_NAME = re.compile(r"[A-Za-z0-9_.-]+")
@@ -512,23 +518,19 @@ def apply_engine_config_restore(code, why, restore_problem):
     return code, f"{why}; {restore_problem}"
 
 
-def judge(done, report_json, log_text=None, steps=STEPS, checkout=None):
-    """(exit code, why). A trial run has no JSON report: its evidence is the tagged log lines. The whole log counts for the CrashReport
-    check: it opens at this launch, so a boot-time swallow is this run's too. The log must come from this checkout's build.
-    checkout is (HEAD sha, {path: mtime}) as main read it with autorun_build.checkout_state() before the game started; a commit or an edit made
-    while the game ran is not seen. None fails the run."""
-    if not done:
-        return 1, "no done file"
-    reason = done.get("reason", "")
-    if reason != "final":
-        return 1, f"reason={reason or '?'}"
-    if not log_text:
-        return 1, "reason=final but no TAOM log was copied, and that log is the trial's evidence"
+def wall_limit(battles, live_limit):
+    """The seconds a run may take before the runner's overtime: one live limit more for each battle after the first."""
+    return runner.DEFAULT_WALL_LIMIT_SECONDS + max(0, battles - 1) * live_limit
+
+
+def log_problem(log_text, steps, checkout, duels=1):
+    """The first fault of a TAOM log, or of one battle's part of it with the boot part before it (tools/run_troop_duels.py), else None: the build,
+    the step lines (one roles_duel line for each of the duels), a CrashReport block, a failed check and an [ERROR] line. It says nothing of how the run ended."""
     if checkout is None:
-        return 1, "the checkout was not read at launch, so the build cannot be judged"
+        return "the checkout was not read at launch, so the build cannot be judged"
     stale = autorun_build.stale_build(log_text, *checkout)
     if stale is not None:
-        return 1, "the game ran a build that is not this checkout: " + stale
+        return "the game ran a build that is not this checkout: " + stale
 
     lines = log_text.splitlines()
     results = {}
@@ -541,26 +543,48 @@ def judge(done, report_json, log_text=None, steps=STEPS, checkout=None):
     faults = sorted({match.group(1) for pattern in (SEAT_CHECK_FAIL, MARSHAL_CHECK_FAIL, CREW_CHECK_FAIL, STAMINA_CHECK_FAIL, ROLES_CHECK_FAIL) for match in map(pattern.search, lines) if match})
     if failed or other_fails:
         named = ", ".join(failed + [line[:120] for line in other_fails])
-        return 1, f"FAIL lines: {named}" + (f"; failed checks: {', '.join(faults)}" if faults else "")
+        return f"FAIL lines: {named}" + (f"; failed checks: {', '.join(faults)}" if faults else "")
     missing = [step for step in steps if step not in results]
     if missing:
-        return 1, "reason=final but the log has no [SeatTrial] line for: " + ", ".join(missing)
+        return "reason=final but the log has no [SeatTrial] line for: " + ", ".join(missing)
+    if "roles_duel" in steps:
+        for step in steps:
+            if len(results[step]) != duels:
+                return f"the log has {len(results[step])} {step} lines for {duels} battles"
     if "warg_full" in steps and not any(TICK_PROFILE_NAMES_TREES.search(line) for line in lines):
-        return 1, ("warg_full ran with no [TickProfile] line that names BehaviorTreeMissionLogic: the tick profiler did not run in its full mode "
-                   "(CommandTrialRun.Arm turns it on before the game starts), so the run cannot show where the frame went")
+        return ("warg_full ran with no [TickProfile] line that names BehaviorTreeMissionLogic: the tick profiler did not run in its full mode "
+                "(CommandTrialRun.Arm turns it on before the game starts), so the run cannot show where the frame went")
     block = runner.crash_report_line(log_text, None)
     if block is not None:
-        return 1, "the TAOM log holds a CrashReport block: " + block[:200]
+        return "the TAOM log holds a CrashReport block: " + block[:200]
     if faults:
-        return 1, "a Seat, Marshal's Word, crew seat, stamina or troop roles check line failed: " + ", ".join(faults)
+        return "a Seat, Marshal's Word, crew seat, stamina or troop roles check line failed: " + ", ".join(faults)
     errors = [line.strip() for line in lines
               if SEAT_ERROR.search(line) or MARSHAL_ERROR.search(line) or STAMINA_ERROR.search(line) or ROLES_ERROR.search(line)]
     if errors:
-        return 1, f"{len(errors)} [ERROR] line(s) of the Seat, Marshal's Word, the trial, stamina or troop roles in the log, the first: " + errors[0][:200]
+        return f"{len(errors)} [ERROR] line(s) of the Seat, Marshal's Word, the trial, stamina or troop roles in the log, the first: " + errors[0][:200]
     if "warg_full" in steps:
         warg_errors = [line.strip() for line in lines if WARG_ERROR.search(line)]
         if warg_errors:
-            return 1, f"{len(warg_errors)} [ERROR] line(s) of the wargs in the log, the first: " + warg_errors[0][:200]
+            return f"{len(warg_errors)} [ERROR] line(s) of the wargs in the log, the first: " + warg_errors[0][:200]
+    return None
+
+
+def judge(done, report_json, log_text=None, steps=STEPS, checkout=None, duels=1):
+    """(exit code, why). A trial run has no JSON report: its evidence is the tagged log lines. The whole log counts for the CrashReport
+    check: it opens at this launch, so a boot-time swallow is this run's too. The log must come from this checkout's build.
+    checkout is (HEAD sha, {path: mtime}) as main read it with autorun_build.checkout_state() before the game started; a commit or an edit made
+    while the game ran is not seen. None fails the run. duels: the battles of a roles_duel run, each with a line of its own."""
+    if not done:
+        return 1, "no done file"
+    reason = done.get("reason", "")
+    if reason != "final":
+        return 1, f"reason={reason or '?'}"
+    if not log_text:
+        return 1, "reason=final but no TAOM log was copied, and that log is the trial's evidence"
+    problem = log_problem(log_text, steps, checkout, duels)
+    if problem is not None:
+        return 1, problem
     if UNLOAD_LINE not in log_text:
         return 1, "reason=final but the TAOM log has no clean module unload line"
     build = autorun_build.build_label(log_text)
@@ -569,7 +593,7 @@ def judge(done, report_json, log_text=None, steps=STEPS, checkout=None):
 
 def normalised_steps(text):
     """The steps in the table's order, names lower-cased and trimmed, duplicates dropped. None means every step of STEPS, which holds no crew and no stamina step.
-    A name not in the table raises ValueError, and so does a list that names a thrower step beside any other step, a crew step beside any step but enter, the spider step, the warg step or the chariot step beside any step but enter, or a stamina step beside any step but another stamina step, or the roles step beside any step but enter (the game refuses those lists too: SeatTrialSteps.TryChoose). Prerequisites are the game's to check: it refuses to start on a list that skips one, and the done file says start_refused."""
+    A name not in the table raises ValueError, and so does a list that names a thrower step beside any other step, a crew step beside any step but enter, the spider step, the warg step or the chariot step beside any step but enter, or a stamina step beside any step but another stamina step, or the roles step beside any step but enter, or roles_show beside enter (the game refuses those lists too: SeatTrialSteps.TryChoose). Prerequisites are the game's to check: it refuses to start on a list that skips one, and the done file says start_refused."""
     if text is None:
         return STEPS
     names = {name.strip().lower() for name in text.split(",") if name.strip()}
@@ -595,6 +619,8 @@ def normalised_steps(text):
     outside = sorted(names - set(STAMINA_STEPS))
     if names & set(STAMINA_STEPS) and outside:
         raise ValueError("a stamina step runs beside other stamina steps only, in a battle of its own; it cannot share it with: " + ", ".join(outside))
+    if names & set(SHOW_STEPS) and "enter" in names:
+        raise ValueError("roles_show runs alone: enter leaves the view in the Seat, where the crosshair plate never shows")
     roles_beside = sorted(names - set(ROLES_STEPS) - {"enter"})
     if names & set(ROLES_STEPS) and roles_beside:
         raise ValueError("a roles step runs with enter only, in a battle of its own; it cannot share it with: " + ", ".join(roles_beside))
@@ -614,26 +640,39 @@ EPILOG = (
 )
 
 
-def duel_count(text):
-    """A duel count: a whole number from 1 to MAX_DUEL_COUNT, as the game reads it."""
-    if not re.fullmatch(r"[0-9]+", text or "") or not 1 <= int(text) <= MAX_DUEL_COUNT:
-        raise argparse.ArgumentTypeError(f"a duel count is a whole number from 1 to {MAX_DUEL_COUNT}, not {text!r}")
-    return int(text)
+def duel_row(text):
+    """One battle, a,count_a,b,count_b[,player|enemy], as the arm file writes it: trimmed, with its side. Refuses what the game would."""
+    parts = [part.strip() for part in text.split(",")]
+    if len(parts) not in (4, 5):
+        raise argparse.ArgumentTypeError(f"{text!r} is not a,count_a,b,count_b[,player|enemy]")
+    for troop in parts[0], parts[2]:
+        if not DUEL_ID.fullmatch(troop):
+            raise argparse.ArgumentTypeError(f"{troop!r} is not a troop id")
+    for count in parts[1], parts[3]:
+        if not re.fullmatch(r"[0-9]+", count) or not 1 <= int(count) <= MAX_DUEL_COUNT:
+            raise argparse.ArgumentTypeError(f"a duel count is a whole number from 1 to {MAX_DUEL_COUNT}, not {count!r}")
+    side = parts[4] if len(parts) == 5 else DUEL_SIDES[0]
+    if side not in DUEL_SIDES:
+        raise argparse.ArgumentTypeError(f"the side of A is {' or '.join(DUEL_SIDES)}, not {side!r}")
+    return ",".join((parts[0], str(int(parts[1])), parts[2], str(int(parts[3])), side))
 
 
-def duel_id(text):
-    """A troop id the game can read from the arm file: ASCII letters, digits, underscores, dots and hyphens."""
-    if not DUEL_ID.fullmatch(text or ""):
-        raise argparse.ArgumentTypeError(f"{text!r} is not a troop id")
-    return text
+def step_ms(text):
+    """The fixed step in milliseconds, in the game's range."""
+    try:
+        value = float(text)
+    except ValueError:
+        value = float("nan")
+    if not MIN_STEP_MS <= value <= MAX_STEP_MS:
+        raise argparse.ArgumentTypeError(f"the fixed step is a number of milliseconds from {MIN_STEP_MS} to {MAX_STEP_MS}, not {text!r}")
+    return value
 
 
 def duel_problem(known, steps):
-    """Why the duel flags cannot run, or None: the duel step needs all four values, and the values need the duel step."""
-    given = [flag for flag, attribute, _ in DUEL_VALUES + (("--a-side", "a_side", "duel_a_side"),) if getattr(known, attribute, None) is not None]
+    """Why the duel flags cannot run, or None: the duel step needs a battle, and the flags need the duel step."""
     if "roles_duel" in steps:
-        missing = [flag for flag, attribute, _ in DUEL_VALUES if getattr(known, attribute, None) is None]
-        return "roles_duel needs " + ", ".join(missing) if missing else None
+        return None if known.duel else "roles_duel needs --duel a,count_a,b,count_b[,player|enemy], once for each battle"
+    given = [flag for flag, value in (("--duel", known.duel), ("--fixed-step-ms", known.fixed_step_ms), ("--no-draw", known.no_draw)) if value]
     return ", ".join(given) + " are read only by the roles_duel step; name it in --steps" if given else None
 
 
@@ -709,16 +748,15 @@ def build_parser():
                         + ", ".join(CREW_STEPS) + ". The stamina steps run only when named, beside each other and no other step: " + ", ".join(STAMINA_STEPS)
                         + ". The spider step runs only when named, with enter and no other step: " + ", ".join(SPIDER_STEPS)
                         + ". The warg step runs only when named, with enter and no other step: " + ", ".join(WARG_STEPS)
-                        + ". The roles steps run only when named, alone or with enter and no other step, and never two in one run: " + ", ".join(ROLES_STEPS)
+                        + ". The roles steps run only when named, alone or with enter and no other step, and never two in one run (" + ", ".join(SHOW_STEPS) + " runs alone): " + ", ".join(ROLES_STEPS)
                         + ". The chariot step runs only when named, with enter and no other step: " + ", ".join(CHARIOT_STEPS)
                         + ". The mesh probe step runs only when named, with enter and --mesh-probe: " + ", ".join(MESH_PROBE_STEPS)
                         + ". The far_cost step runs only when named, alone or with enter and no other step: " + ", ".join(FAR_COST_STEPS))
-    parser.add_argument("--duel-a", type=duel_id, help="roles_duel: the troop id of side A")
-    parser.add_argument("--duel-b", type=duel_id, help="roles_duel: the troop id of side B")
-    parser.add_argument("--count-a", type=duel_count, help=f"roles_duel: how many of A (1 to {MAX_DUEL_COUNT})")
-    parser.add_argument("--count-b", type=duel_count, help=f"roles_duel: how many of B (1 to {MAX_DUEL_COUNT})")
-    parser.add_argument("--a-side", choices=("player", "enemy"),
-                        help="roles_duel: the side A stands on, the player's (the defenders) or the enemy's (the attackers); default player")
+    parser.add_argument("--duel", type=duel_row, action="append", metavar="A,COUNT,B,COUNT[,SIDE]",
+                        help=f"roles_duel: one battle, two troop ids with their counts (1 to {MAX_DUEL_COUNT}) and the side A stands on, player (the defenders, the default) or enemy (the attackers); "
+                             "repeat it for more battles in the same game")
+    parser.add_argument("--fixed-step-ms", type=step_ms, help=f"roles_duel: the mission milliseconds each frame adds ({MIN_STEP_MS} to {MAX_STEP_MS}); default: real time")
+    parser.add_argument("--no-draw", action="store_true", help="roles_duel: do not draw the scene")
     parser.add_argument("--mesh-probe", help="mesh_probe: a comma list of metamesh names that must exist; the picture shows whether they draw")
     parser.add_argument("--mesh-probe-absent", help="mesh_probe: a comma list of names that must NOT be found (a control); may be empty")
     for flag, attribute, _, least, most, text in MESH_PROBE_COUNTS:
@@ -731,9 +769,11 @@ def arm_pairs(known, out):
     pairs = [("scene", known.scene), ("live_limit_seconds", f"{known.live_limit:g}")]
     if known.steps:
         pairs.append(("steps", known.steps))
-    if getattr(known, "duel_a", None) is not None:
-        pairs += [(key, getattr(known, attribute)) for _, attribute, key in DUEL_VALUES]
-        pairs.append(("duel_a_side", getattr(known, "a_side", None) or "player"))
+    pairs += [("duel", row) for row in getattr(known, "duel", None) or ()]
+    if getattr(known, "fixed_step_ms", None):
+        pairs.append(("fixed_step_ms", f"{known.fixed_step_ms:g}"))
+    if getattr(known, "no_draw", False):
+        pairs.append(("draw", 0))
     for _, attribute, key in MESH_PROBE_LISTS:
         names = mesh_names(getattr(known, attribute, None))
         if names:
@@ -758,6 +798,7 @@ def main(argv=None):
     if problem:
         parser.error(problem)
     known.steps = ",".join(steps) if known.steps else None
+    battles = len(known.duel or ())
     if not getattr(known, "_live_limit_explicit", False):
         known.live_limit = default_live_limit(steps)
 
@@ -768,8 +809,7 @@ def main(argv=None):
         return 1
 
     def arm_text_for(out, args):
-        wall_limit = args.wall_limit if args.wall_limit else runner.DEFAULT_WALL_LIMIT_SECONDS
-        return "".join(f"{key}={value}\n" for key, value in arm_pairs(known, out)), wall_limit
+        return "".join(f"{key}={value}\n" for key, value in arm_pairs(known, out)), args.wall_limit or wall_limit(battles, known.live_limit)
 
     runner.ENV_VAR = ENV_VAR
     runner.DONE_FILE = DONE_FILE
@@ -777,7 +817,7 @@ def main(argv=None):
     runner.RUNS_ROOT = RUNS_ROOT
     if "far_cost" not in steps:
         runner.arm_text_for = arm_text_for
-        runner.judge = functools.partial(judge, steps=steps, checkout=checkout)
+        runner.judge = functools.partial(judge, steps=steps, checkout=checkout, duels=battles)
         return runner.main(rest)
 
     config_state = {"folder": None, "path": None, "before": None, "proc": None, "say": None, "handled": False, "problem": None}

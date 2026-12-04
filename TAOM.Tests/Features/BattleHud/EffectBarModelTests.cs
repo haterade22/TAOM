@@ -105,11 +105,12 @@ public class EffectBarModelTests
     }
 
     [TestMethod]
-    public void Refresh_AnyInputOrder_KeepsFixedBleedPoisonSunderSlowOrder()
+    public void Refresh_AnyInputOrder_KeepsFixedBleedPoisonSunderSlowUnsteadyOrder()
     {
         var model = new EffectBarModel();
         var scrambled = new[]
         {
+            new HeldEffect(HeldEffectKind.Unsteady, 17.5f, 5.2f),
             new HeldEffect(HeldEffectKind.Slow, 30f, 4f),
             new HeldEffect(HeldEffectKind.Sunder, 10f, 7f),
             new HeldEffect(HeldEffectKind.Poison, 2.5f, 5f),
@@ -126,6 +127,13 @@ public class EffectBarModelTests
         Assert.AreEqual("2.5 health a second", model.Row(1).StrengthText);
         Assert.AreEqual("10% less armour", model.Row(2).StrengthText);
         Assert.AreEqual("30% slower", model.Row(3).StrengthText);
+        Assert.AreEqual(HeldEffectKind.Unsteady, model.Row(4).Kind);
+        Assert.IsTrue(model.Row(4).IsVisible);
+        Assert.AreEqual("18% weaker blows", model.Row(4).StrengthText);
+        Assert.AreEqual(6, model.Row(4).WholeSeconds);
+
+        model.Refresh(scrambled, 0, 26f);
+        Assert.IsFalse(model.Row(4).IsVisible, "it ends with its seconds");
     }
 
     [DataTestMethod]
@@ -301,6 +309,8 @@ public class EffectBarModelTests
         Assert.AreEqual("Armour dented", EffectBarModel.NameText(HeldEffectKind.Sunder));
         Assert.AreEqual("taom_effect_bar_name_slow", EffectBarModel.NameTextObject(HeldEffectKind.Slow).GetID());
         Assert.AreEqual("Mount slowed", EffectBarModel.NameText(HeldEffectKind.Slow));
+        Assert.AreEqual("taom_effect_bar_name_unsteady", EffectBarModel.NameTextObject(HeldEffectKind.Unsteady).GetID());
+        Assert.AreEqual("Unsteadied", EffectBarModel.NameText(HeldEffectKind.Unsteady));
 
         Assert.AreEqual("taom_effect_bar_msg_bleed", EffectBarModel.MessageTextObject(HeldEffectKind.Bleed).GetID());
         Assert.AreEqual("You are bleeding", EffectBarModel.MessageText(HeldEffectKind.Bleed));
@@ -310,6 +320,8 @@ public class EffectBarModelTests
         Assert.AreEqual("Your armour is dented", EffectBarModel.MessageText(HeldEffectKind.Sunder));
         Assert.AreEqual("taom_effect_bar_msg_slow", EffectBarModel.MessageTextObject(HeldEffectKind.Slow).GetID());
         Assert.AreEqual("Your mount is slowed", EffectBarModel.MessageText(HeldEffectKind.Slow));
+        Assert.AreEqual("taom_effect_bar_msg_unsteady", EffectBarModel.MessageTextObject(HeldEffectKind.Unsteady).GetID());
+        Assert.AreEqual("You are unsteadied", EffectBarModel.MessageText(HeldEffectKind.Unsteady));
 
         Assert.AreEqual("#FF9C86FF", EffectBarModel.NameColorOf(HeldEffectKind.Bleed));
         Assert.AreEqual("#B8402FFF", EffectBarModel.BarColorOf(HeldEffectKind.Bleed));
@@ -319,5 +331,7 @@ public class EffectBarModelTests
         Assert.AreEqual("#93A1B4FF", EffectBarModel.BarColorOf(HeldEffectKind.Sunder));
         Assert.AreEqual("#9FE4D0FF", EffectBarModel.NameColorOf(HeldEffectKind.Slow));
         Assert.AreEqual("#48A38CFF", EffectBarModel.BarColorOf(HeldEffectKind.Slow));
+        Assert.AreEqual("#E3CB94FF", EffectBarModel.NameColorOf(HeldEffectKind.Unsteady));
+        Assert.AreEqual("#B59A62FF", EffectBarModel.BarColorOf(HeldEffectKind.Unsteady));
     }
 }

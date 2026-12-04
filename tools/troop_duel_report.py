@@ -388,7 +388,7 @@ def pair_lines(pairs: dict) -> list:
     lines = []
     for kind in ("a", "b", "even"):
         for p in pairs.get(kind, []):
-            lines.append(f"--steps roles_duel --duel-a {p['a']} --count-a {C.CHECK_PAIR_COUNT} --duel-b {p['b']} --count-b {C.CHECK_PAIR_COUNT}"
+            lines.append(f"--steps roles_duel --duel {p['a']},{C.CHECK_PAIR_COUNT},{p['b']},{C.CHECK_PAIR_COUNT}"
                          f"  # {labels[kind]}: {p['function']}, predicted {p['predicted'] or 'even'} by {p['margin']}x")
     return lines
 

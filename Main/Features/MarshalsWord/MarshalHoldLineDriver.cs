@@ -70,6 +70,12 @@ internal sealed class MarshalHoldLineDriver
         _pressed = false;
         if (!_orders.PlayerCommands)
             return;
+        if (_fire.CallbackFaulted)
+        {
+            _outcomes.Skip(MarshalChecks.HoldId, _key + ":callback-faulted", "mission=" + _key + " reason=callback-faulted");
+            return;
+        }
+
         bool? target = null;
         var changed = 0;
         foreach (var company in _pressedCompanies ?? _orders.SelectedCompanies())

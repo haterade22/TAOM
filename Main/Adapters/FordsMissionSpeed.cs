@@ -27,6 +27,9 @@ internal sealed class FordsMissionSpeed
 
     internal static void Stop(Mission mission) => Set(mission, (false, 0f));
 
+    /// <summary>Holds the mission at one step for each frame, for an unattended test battle. The fast forward flag stays as it is.</summary>
+    internal static void HoldStep(Mission mission, float seconds) => Set(mission, (mission.IsFastForward, seconds));
+
     private static void Set(Mission mission, (bool FastForward, float FixedStep) frame)
     {
         var fastForward = frame.FastForward && !mission.MissionEnded;

@@ -154,7 +154,10 @@ internal sealed class MarshalWordComponent : AgentComponent
             return;
         try
         {
-            var now = Mission.Current.CurrentTime;
+            var mission = Mission.Current;
+            if (mission == null || mission != Agent.Mission)
+                return;
+            var now = mission.CurrentTime;
             var formation = Agent.Formation;
             var company = formation?.Index ?? -1;
             if (now >= _nextAsideRead)

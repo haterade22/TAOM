@@ -34,6 +34,7 @@ internal partial class MissionAgentStatusBattleHudMixin
     private bool _hudTargetSuppress;
     private bool _hudTargetDemoralize;
     private bool _hudTargetKnockdown;
+    private bool _hudTargetUnsteady;
 
     /// <summary>The field is the engine's private one: a game build without it leaves this line off and the rest of the HUD as it is.</summary>
     internal static AccessTools.FieldRef<AgentInteractionInterfaceVM, IFocusable>? BindFocusedObject()
@@ -70,6 +71,7 @@ internal partial class MissionAgentStatusBattleHudMixin
             HudTargetSuppress = _targetLine.Has(EffectMark.Suppress);
             HudTargetDemoralize = _targetLine.Has(EffectMark.Demoralize);
             HudTargetKnockdown = _targetLine.Has(EffectMark.Knockdown);
+            HudTargetUnsteady = _targetLine.Has(EffectMark.Unsteady);
         }
 
         HudTargetShown = _targetLine.Shown;
@@ -114,4 +116,7 @@ internal partial class MissionAgentStatusBattleHudMixin
 
     [DataSourceProperty]
     public bool HudTargetKnockdown { get => _hudTargetKnockdown; set => SetField(ref _hudTargetKnockdown, value, nameof(HudTargetKnockdown)); }
+
+    [DataSourceProperty]
+    public bool HudTargetUnsteady { get => _hudTargetUnsteady; set => SetField(ref _hudTargetUnsteady, value, nameof(HudTargetUnsteady)); }
 }

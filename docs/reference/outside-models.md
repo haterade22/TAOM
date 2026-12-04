@@ -35,7 +35,7 @@ fact already in the conversation. When the final report names no outside model, 
 ## When to consult
 
 - Before a design that rests on engine behaviour you have not seen in a run or a quoted line.
-- At a design fork with no clear winner, or before a third round on one fault.
+- At a design fork with no clear winner (`/debate`), or before a third round on one fault.
 - For an adversarial review: `/review-gemini`, and `/deep-review` Step 0 for tier 1 and 2.
 - Ask the next model in the order when the first answer is weak, or when two answers disagree.
 - To hand a whole job to the four (analysis, a consequence ledger, a simulation, a build), with
@@ -43,17 +43,9 @@ fact already in the conversation. When the final report names no outside model, 
 
 ## A debate
 
-The form the maintainer asked for on 2026-12-03: every outside model attacks both plans and must offer a
-better one, then Claude reviews them all and builds what it agrees with.
-
-1. Collect the facts first, each with its file and line, in a folder that both planners read.
-2. Write two real plans that did not see each other: yours, saved before you open the other, and one from a
-   fresh agent that gets the facts and no hint of your idea.
-3. Send one packet with both plans, unsigned, to all four models. Each owes three things: the strongest
-   attack on each plan with evidence, and a third plan that is better than both, with its cost and its risk.
-4. Check every claim Grok makes in the code, not only the ones that matter (the rule at the top of this
-   file), and the claims that matter from the other three, then decide. Record what you took, from whom, and what you
-   refused and why (`python tools/decisions.py log`), and build. No option list for the maintainer.
+`/debate` ([skill](../../.claude/skills/debate/SKILL.md)): two plans that did not see each other, every outside
+model attacks both and must offer a better one, then Claude checks and simulates them all and builds what it
+agrees with (the maintainer's form of 2026-12-03). Use it at a design fork with no clear winner.
 
 ## How to run each one
 

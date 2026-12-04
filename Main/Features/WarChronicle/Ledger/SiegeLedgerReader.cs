@@ -1,6 +1,8 @@
 using System.Collections.Generic;
 using System.Linq;
+using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.MapEvents;
+using TaleWorlds.CampaignSystem.Party;
 using TaleWorlds.CampaignSystem.Settlements;
 using TaleWorlds.CampaignSystem.Siege;
 using TaleWorlds.Core;
@@ -46,6 +48,7 @@ internal static class SiegeLedgerReader
         facts.LengthDays = siege.SiegeStartTime.ElapsedDaysUntilNow;
         facts.CampStrength = CampStrength(siege);
         facts.DefenderStrength = DefenderStrength(siege.BesiegedSettlement);
+        facts.ReliefStrength = ReliefStrength(siege);
         return facts;
     }
 
@@ -153,6 +156,27 @@ internal static class SiegeLedgerReader
             if (party != null && party.IsMobile && mobile != null && mobile.CurrentSettlement == settlement
                 && (mobile.Aggressiveness > 0.01f || mobile.IsMilitia || mobile.IsGarrison))
                 total += party.EstimatedStrength;
+        }
+        return total;
+    }
+
+    private static float? ReliefStrength(SiegeEvent siege)
+    {
+        var fort = siege.BesiegedSettlement;
+        var besieger = siege.BesiegerCamp?.LeaderParty;
+        var warParties = fort?.MapFaction?.WarPartyComponents;
+        if (besieger == null || warParties == null)
+            return null;
+
+        var radius = Campaign.Current.Models.MobilePartyAIModel.SettlementDefendingNearbyPartyCheckRadius;
+        var total = 0f;
+        foreach (var component in warParties)
+        {
+            var party = component.MobileParty;
+            if (party != null && party.IsActive && party.AttachedTo == null && party.CurrentSettlement == null
+                && party.DefaultBehavior == AiBehavior.DefendSettlement && party.TargetSettlement == fort
+                && party.Position.Distance(besieger.Position) <= radius)
+                total += party.Army?.LeaderParty == party ? party.Army.EstimatedStrength : party.Party.EstimatedStrength;
         }
         return total;
     }

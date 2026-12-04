@@ -9,7 +9,7 @@ namespace TAOM.Features.TroopRoles;
 /// <summary>
 /// Troop roles' in-game check lines (#1649, docs/features/ingame-verdicts.md), read by tools/ingame_verdict.py. Each takes
 /// plain numbers, so every pass, fail and skip branch has a unit test. The key is the mission's serial, so each battle writes
-/// its own lines. <see cref="Armed"/> runs at the first tick; <see cref="AtMissionEnd"/> writes the other twenty-five once, from
+/// its own lines. <see cref="Armed"/> runs at the first tick; <see cref="AtMissionEnd"/> writes the other twenty-eight once, from
 /// counts the hooks kept with one Interlocked add each: nothing here runs on a hot path. An id has hyphens, not underscores,
 /// because the outcome log accepts only <c>[a-z0-9]+(\.[a-z0-9-]+)+</c> and counts anything else as an error that writes nothing.
 /// </summary>
@@ -37,10 +37,13 @@ public static class TroopRoleChecks
     public const string BleedId = "taom.troop-roles.bleed";
     public const string SunderId = "taom.troop-roles.sunder";
     public const string SlowId = "taom.troop-roles.slow";
+    public const string ChargedId = "taom.troop-roles.charged";
     public const string StunId = "taom.troop-roles.stun";
     public const string MoraleId = "taom.troop-roles.morale";
     public const string CareerId = "taom.troop-roles.career";
     public const string WheelsId = "taom.troop-roles.wheels";
+    public const string TerrorId = "taom.troop-roles.terror";
+    public const string RecklessId = "taom.troop-roles.reckless";
 
     /// <summary>
     /// At a mission's first tick: whether the roles are live, and why not when they are not. <paramref name="profiles"/> is
@@ -61,7 +64,7 @@ public static class TroopRoleChecks
     }
 
     /// <summary>
-    /// At a mission's end, when the gate was open: the twenty-five lines. A mission whose gate stayed shut writes none of them, so a
+    /// At a mission's end, when the gate was open: the twenty-eight lines. A mission whose gate stayed shut writes none of them, so a
     /// mission with the switch off writes only the armed skip.
     /// </summary>
     public static void AtMissionEnd(IOutcomeLog log, string key, bool live, TroopRoleSnapshot s, Func<int, string> slotName)
@@ -72,7 +75,7 @@ public static class TroopRoleChecks
         Ward(log, key, s.WardRolls, s.Warded);
         Knockdown(log, key, s.KnockdownRolls, s.Knockdowns);
         Pierce(log, key, s.Pierced);
-        Shield(log, key, s.ShieldBreaks);
+        Shield(log, key, s.ShieldBreaks, s.ChargesHeld);
         Marksman(log, key, s.MarksmanPasses);
         Range(log, key, s);
         Rally(log, key, s.RallySources, s.RallyPulses, s.RallyAllies, s.RallyMorale, s.RallySlowestMs, s.RallySlowestAt, s.RallyTotalMs, s.RallyStoodDown, s.RallyFirstMs, s.RallyNearby);
@@ -93,6 +96,9 @@ public static class TroopRoleChecks
         Career(log, key, s);
         Slow(log, key, s);
         Wheels(log, key, s);
+        Charged(log, key, s);
+        Terror(log, key, s.TerrorDeaths);
+        Reckless(log, key, s);
     }
 
     public static void Damage(IOutcomeLog log, string key, TroopRoleSnapshot s)
@@ -180,12 +186,12 @@ public static class TroopRoleChecks
             log.Skip(PierceId, key, "reason=none");
     }
 
-    public static void Shield(IOutcomeLog log, string key, long blows)
+    public static void Shield(IOutcomeLog log, string key, long blows, long chargesHeld = 0)
     {
         if (blows > 0)
-            log.Pass(ShieldId, key, Text("blows={0}", blows));
+            log.Pass(ShieldId, key, Text("blows={0} charges_held={1}", blows, chargesHeld));
         else
-            log.Skip(ShieldId, key, "reason=none");
+            log.Skip(ShieldId, key, Text("reason=none charges_held={0}", chargesHeld));
     }
 
     /// <summary>
@@ -267,7 +273,7 @@ public static class TroopRoleChecks
 
     /// <summary>
     /// The resistances of #1652 slice 4: how many times a troop's knock resistance changed the value a knockdown, knock-back or dismount decision reads, a stagger
-    /// resistance changed a blow's threshold, and a fear resistance scaled a dread pulse's drain. Any count above zero passes with all three; none skips.
+    /// resistance changed a blow's threshold, and a fear resistance scaled a fear drain (every drain since #1719, so the count does not show that a dread aura acted). Any count above zero passes with all three; none skips.
     /// </summary>
     public static void Resist(IOutcomeLog log, string key, long knock, long stagger, long fear)
     {
@@ -444,6 +450,46 @@ public static class TroopRoleChecks
             log.Skip(WheelsId, key, "reason=none-floored " + detail);
         else
             log.Pass(WheelsId, key, detail);
+    }
+
+    /// <summary>The men Unsteadied by riders (#1719). More won than rolled, or more shaken than won, fails; pass when men were shaken, skip otherwise.</summary>
+    public static void Charged(IOutcomeLog log, string key, TroopRoleSnapshot s)
+    {
+        var detail = Text("rolls={0} won={1} shaken={2} morale={3:0.0} weaker={4}", s.ChargedRolls, s.ChargedWon, s.ChargedShaken, s.ChargedMorale, s.ChargedWeaker);
+        if (s.ChargedWon > s.ChargedRolls || s.ChargedShaken > s.ChargedWon)
+            log.Fail(ChargedId, key, detail);
+        else if (s.ChargedRolls == 0)
+            log.Skip(ChargedId, key, "reason=no-rolls");
+        else if (s.ChargedShaken == 0)
+            log.Skip(ChargedId, key, "reason=none-shaken " + detail);
+        else
+            log.Pass(ChargedId, key, detail);
+    }
+
+    /// <summary>Deaths whose morale loss a killer's terror raised (#1720): passes with the count, skips when no man with terror killed anybody.</summary>
+    public static void Terror(IOutcomeLog log, string key, long deaths)
+    {
+        if (deaths > 0)
+            log.Pass(TerrorId, key, Text("deaths={0}", deaths));
+        else
+            log.Skip(TerrorId, key, "reason=none");
+    }
+
+    /// <summary>Reckless beasts: kills, rolls, starts, extensions, ends, wall-battle starts that kept orders and raised blows. Fails on a stand-down or impossible count.</summary>
+    public static void Reckless(IOutcomeLog log, string key, TroopRoleSnapshot s)
+    {
+        var detail = Text("kills={0} rolls={1} started={2} extended={3} ended={4} kept_orders={5} blows={6}",
+            s.RecklessKills, s.RecklessRolls, s.RecklessStarted, s.RecklessExtended, s.RecklessEnded, s.RecklessKeptOrders, s.RecklessBlows);
+        if (s.RecklessStoodDown)
+            log.Fail(RecklessId, key, "reason=stood-down " + detail);
+        else if (s.RecklessStarted > s.RecklessRolls)
+            log.Fail(RecklessId, key, detail);
+        else if (s.RecklessStarted > 0)
+            log.Pass(RecklessId, key, detail);
+        else if (s.RecklessKills == 0)
+            log.Skip(RecklessId, key, "reason=none");
+        else
+            log.Skip(RecklessId, key, "reason=no-roll-won " + detail);
     }
 
     /// <summary>The value rounded to the digits it is written with, with a negative zero turned into zero: "0.0" would otherwise print "-0.0".</summary>

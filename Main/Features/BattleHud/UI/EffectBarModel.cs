@@ -37,8 +37,8 @@ public readonly struct EffectBarRow
 }
 
 /// <summary>
-/// State of the four lasting effects on the player between per-frame HUD refreshes. Outputs rows in the fixed
-/// order Bleed, Poison, Sunder, Slow regardless of input order, rebuilds keyed <see cref="TextObject"/> strings
+/// State of the five lasting effects on the player between per-frame HUD refreshes. Outputs rows in the fixed
+/// order Bleed, Poison, Sunder, Slow, Unsteady regardless of input order, rebuilds keyed <see cref="TextObject"/> strings
 /// only when a shown number changes, tracks the longest time left since an effect started or grew longer for the
 /// time line, and gates start messages to at most once every <see cref="MessageCooldownSeconds"/> seconds per kind.
 /// Clears all state when the mission clock goes backward or <see cref="Reset"/> is called.
@@ -54,6 +54,7 @@ public sealed class EffectBarModel
     public const string PoisonBarColor = "#82A83CFF";
     public const string SunderBarColor = "#93A1B4FF";
     public const string SlowBarColor = "#48A38CFF";
+    public const string UnsteadyBarColor = "#B59A62FF";
 
     private const float GrowEpsilon = 0.05f;
     private const float MaxShown = 100000f;
@@ -99,7 +100,8 @@ public sealed class EffectBarModel
         HeldEffectKind.Bleed => EffectMark.Bleed,
         HeldEffectKind.Poison => EffectMark.Poison,
         HeldEffectKind.Sunder => EffectMark.Sunder,
-        _ => EffectMark.Slow,
+        HeldEffectKind.Slow => EffectMark.Slow,
+        _ => EffectMark.Unsteady,
     };
 
     public static string BarColorOf(HeldEffectKind kind) => kind switch
@@ -107,7 +109,8 @@ public sealed class EffectBarModel
         HeldEffectKind.Bleed => BleedBarColor,
         HeldEffectKind.Poison => PoisonBarColor,
         HeldEffectKind.Sunder => SunderBarColor,
-        _ => SlowBarColor,
+        HeldEffectKind.Slow => SlowBarColor,
+        _ => UnsteadyBarColor,
     };
 
     public static TextObject NameTextObject(HeldEffectKind kind) => kind switch
@@ -115,7 +118,8 @@ public sealed class EffectBarModel
         HeldEffectKind.Bleed => new TextObject("{=taom_effect_bar_name_bleed}Bleeding"),
         HeldEffectKind.Poison => new TextObject("{=taom_effect_bar_name_poison}Poisoned"),
         HeldEffectKind.Sunder => new TextObject("{=taom_effect_bar_name_sunder}Armour dented"),
-        _ => new TextObject("{=taom_effect_bar_name_slow}Mount slowed"),
+        HeldEffectKind.Slow => new TextObject("{=taom_effect_bar_name_slow}Mount slowed"),
+        _ => new TextObject("{=taom_effect_bar_name_unsteady}Unsteadied"),
     };
 
     public static TextObject MessageTextObject(HeldEffectKind kind) => kind switch
@@ -123,7 +127,8 @@ public sealed class EffectBarModel
         HeldEffectKind.Bleed => new TextObject("{=taom_effect_bar_msg_bleed}You are bleeding"),
         HeldEffectKind.Poison => new TextObject("{=taom_effect_bar_msg_poison}You are poisoned"),
         HeldEffectKind.Sunder => new TextObject("{=taom_effect_bar_msg_sunder}Your armour is dented"),
-        _ => new TextObject("{=taom_effect_bar_msg_slow}Your mount is slowed"),
+        HeldEffectKind.Slow => new TextObject("{=taom_effect_bar_msg_slow}Your mount is slowed"),
+        _ => new TextObject("{=taom_effect_bar_msg_unsteady}You are unsteadied"),
     };
 
     public static string NameText(HeldEffectKind kind) => NameTextObject(kind).ToString();
@@ -310,8 +315,12 @@ public sealed class EffectBarModel
                 return new TextObject("{=taom_effect_bar_strength_sunder}{VALUE}% less armour")
                     .SetTextVariable("VALUE", key)
                     .ToString();
-            default:
+            case HeldEffectKind.Slow:
                 return new TextObject("{=taom_effect_bar_strength_slow}{VALUE}% slower")
+                    .SetTextVariable("VALUE", key)
+                    .ToString();
+            default:
+                return new TextObject("{=taom_effect_bar_strength_unsteady}{VALUE}% weaker blows")
                     .SetTextVariable("VALUE", key)
                     .ToString();
         }

@@ -99,10 +99,14 @@ internal sealed partial class CommandTrialScript
     internal void OnMissionTick()
     {
         RunPendingFarCostRestore();
-        if (IsDone)
+        if (IsDone && !_showEndOwed)
             return;
         try
         {
+            if (_showEndOwed)
+                EndShowFight();
+            if (IsDone)
+                return;
             _heroAt = _host.HeroPosition();
             _heroTime = _host.MissionTime;
             if (_awaitsMissionTick)
@@ -176,6 +180,7 @@ internal sealed partial class CommandTrialScript
         GuardCleanup(() => { _host.StaminaReleaseForced(); });
         GuardCleanup(() => { _host.BraceReleaseLater(); });
         GuardCleanup(() => { _host.FarCostRestoreLater(); });
+        _showEndOwed = _showHeroFights;
         GuardCleanup(() => { if (_host.PanelOpen) _host.ClosePanel(asPlayer: true); });
     }
 
@@ -207,6 +212,12 @@ internal sealed partial class CommandTrialScript
 
     private void Abort(Exception ex)
     {
+        if (IsDone)
+        {
+            _logger.LogError($"[SeatTrial] the clean-up after the script failed: {ex}");
+            return;
+        }
+
         IsDone = true;
         _cleanupError = null;
         GuardCleanup(() => { _host.MarshalReleaseKeys(); });
@@ -217,6 +228,7 @@ internal sealed partial class CommandTrialScript
         GuardCleanup(() => { _host.StaminaReleaseForced(); });
         GuardCleanup(() => { _host.BraceReleaseLater(); });
         GuardCleanup(() => { _host.FarCostRestoreLater(); });
+        _showEndOwed = _showHeroFights;
         GuardCleanup(() => { _running?.Dispose(); });
         _running = null;
         _awaitsMissionTick = false;
@@ -224,6 +236,8 @@ internal sealed partial class CommandTrialScript
         var name = _index < _steps.Count ? _steps[_index].Name : "none";
         _logger.LogError($"[SeatTrial] the script failed in step {name}: {ex}");
         _finished("script_failed");
+        if (_host.PanelOpen)
+            _host.ClosePanel(asPlayer: true);
     }
 
     private void GuardCleanup(Action action)

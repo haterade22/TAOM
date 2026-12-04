@@ -258,11 +258,29 @@ class LadderRuleTests(unittest.TestCase):
             self.assertAlmostEqual(got / without, ls.defend_travel_score(gaps * self.w.gap), delta=TOL)
 
     def test_a_hopeless_relief_is_no_option_until_enough_armies_go(self):
+        self.assertFalse(self.w.forts["h1"].castle)
         a = ls.Army("a", "home", 500.0, gaps={"h1": 1.0})
         friend = ls.Army("b", "home", 1000.0, gaps={"h1": 1.0}, target="h1", mission=ls.DEFEND)
         for armies, besiegers, legal in (([a], 1000.0, True), ([a], 1001.0, False), ([a], 3000.0, False), ([a, friend], 3000.0, True)):
             got = ls.score(self.situation(armies, sieges={"h1": ("foe", besiegers)}), a, "h1", ls.DEFEND, "ladder").total
             self.assertEqual(got > 0.0, legal, (len(armies), besiegers))
+
+    def test_a_normal_castle_needs_the_strength_of_the_camp_and_a_tiered_or_last_one_half_of_it(self):
+        a = ls.Army("a", "home", 500.0, gaps={"h3": 1.0})
+        friend = ls.Army("b", "home", 400.0, gaps={"h3": 1.0}, target="h3", mission=ls.DEFEND)
+
+        def goes(armies, besiegers):
+            return ls.score(self.situation(armies, sieges={"h3": ("foe", besiegers)}), a, "h3", ls.DEFEND, "ladder").total > 0.0
+        self.assertTrue(self.w.forts["h3"].castle and self.w.tier("h3", "home") == "standard")
+        self.assertEqual([goes([a], 500.0), goes([a], 501.0), goes([a, friend], 900.0), goes([a, friend], 901.0)], [True, False, True, False])
+        standard = self.w.forts["h3"]
+        for tier in ("key", "crown"):
+            self.w.forts["h3"] = replace(standard, tier=tier)
+            self.assertEqual([goes([a], 1000.0), goes([a], 1001.0)], [True, False], tier)
+        self.w.forts["h3"] = standard
+        for fort in ("h1", "h2"):
+            self.w.set_owner(fort, "foe")
+        self.assertEqual([goes([a], 1000.0), goes([a], 1001.0)], [True, False], "the last fort")
 
     def test_a_far_siege_is_damped_and_never_vetoed(self):
         far = 1.1 * ls.SIEGE_REACH_DAYS * ls.UNITS_PER_DAY / self.w.gap
@@ -274,7 +292,7 @@ class LadderRuleTests(unittest.TestCase):
 
     def test_the_tier_pays_for_the_first_relief_only(self):
         self.w.forts["h1"] = replace(self.w.forts["h1"], tier="crown")
-        a = ls.Army("a", "home", 1000.0, gaps={"h1": 1.0}, target="h1", mission=ls.DEFEND)
+        a = ls.Army("a", "home", 1250.0, gaps={"h1": 1.0}, target="h1", mission=ls.DEFEND)
         b = ls.Army("b", "home", 1000.0, gaps={"h1": 1.0})
         siege = {"h1": ("foe", 1000.0)}
         first = ls.score(self.situation([b], sieges=siege), b, "h1", ls.DEFEND, "ladder")
@@ -303,12 +321,12 @@ class LadderRuleTests(unittest.TestCase):
             self.assertTrue(raid < defence < relief, (gaps, raid, defence, relief))
 
     def test_one_relief_per_siege(self):
-        a = ls.Army("a", "home", 1000.0, gaps={"h1": 1.0}, target="h1", mission=ls.DEFEND)
+        going = [ls.Army(i, "home", 625.0, gaps={"h1": 1.0}, target="h1", mission=ls.DEFEND) for i in ("a", "c")]
         b = ls.Army("b", "home", 1000.0, gaps={"h1": 1.0})
         for besiegers, damped in ((1000.0, True), (1001.0, False)):
-            s = self.situation([a, b], sieges={"h1": ("foe", besiegers)})
+            s = self.situation([*going, b], sieges={"h1": ("foe", besiegers)})
             self.assertEqual(ls.score(s, b, "h1", ls.DEFEND, "ladder").parts["relief"], ls.CHOSEN.relief_damping if damped else 1.0)
-            self.assertEqual(ls.score(s, a, "h1", ls.DEFEND, "ladder").parts["relief"], 1.0)
+            self.assertEqual(ls.score(s, going[0], "h1", ls.DEFEND, "ladder").parts["relief"], 1.0)
 
     def test_offence_factors_return_once_no_home_fort_is_besieged(self):
         cfg = ls.TaomConfig(priorities={"home": ("f1",)})
@@ -500,9 +518,19 @@ class LiveScenarioTests(unittest.TestCase):
 
     def test_each_remaining_weight_is_held_by_a_scenario_when_it_alone_is_neutral(self):
         for change, expected in ((dict(production_exponent=0.0), {"t"}), (dict(w_exposure=0.0), {"b", "c"}),
-                                 (dict(crown=1.0), {"a", "d", "p"}), (dict(key=1.0), {"j"})):
+                                 (dict(crown=1.0), {"a", "d", "p"}), (dict(key=1.0), {"j"}),
+                                 (dict(cover_odds=1.2), {"h", "i"}), (dict(castle_relief_min_odds=0.5), {"r"})):
             failed = {r.key for r in ls.run_scenarios(self.world, "ladder", replace(ls.CHOSEN, **change)) if not r.ok}
             self.assertTrue(expected <= failed, (change, failed))
+
+    def test_a_castle_limit_above_an_equal_army_fails_scenarios_and_raises_nothing(self):
+        failed = {r.key for r in ls.run_scenarios(self.world, "ladder", replace(ls.CHOSEN, castle_relief_min_odds=1.05)) if not r.ok}
+        self.assertTrue({"h", "r"} <= failed, failed)
+
+    def test_the_sweep_gives_a_range_around_both_relief_limits(self):
+        rows = {r[0]: r[1:4] for r in ls.sweep(self.world, ls.CHOSEN, ("castle_relief_min_odds", "cover_odds"))}
+        self.assertEqual(rows["castle_relief_min_odds"], (1.0, 1.0, 1.0))
+        self.assertEqual(rows["cover_odds"], (1.25, 1.25, 1.25))
 
     def attack_ratios(self, castle):
         """Ladder score over phase 1 score of an attack on every real fort at war with front score above 0, 3,000 men against 1,200."""

@@ -53,6 +53,10 @@ also_editable = [
 ]
 # An added or removed line outside the review files that matches this stops the run: a person decides.
 silenced = '^-\s*\[(Data)?(TestMethod|Row)|^-\s*def test_|^\+\s*@(unittest\.)?skip|^\+.*(skipTest\(|Assert\.Inconclusive\(|\[[^\]]*\bIgnore\b)|^\+.*(_BY_DESIGN|_EXEMPT|exempt_troops|KNOWN_FAILURES|shellcheck disable=|noqa|NuGetAuditSuppress)'
+silenced_examples = [  # changed lines that the pattern must catch; a test holds it to them
+    "+    @unittest.skip('x')", "+    @unittest.skipIf(True, 'x')", "+        self.skipTest('x')", "-    def test_old(self):",
+    '+        Assert.Inconclusive("x");', "+    [TestMethod, Ignore]", '+    [TestMethod][Ignore("x")]', "-    [DataRow(1, 2)]", "-    [TestMethod]",
+]
 
 [claude]
 readers = 4                  # at the same time

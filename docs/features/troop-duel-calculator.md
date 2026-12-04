@@ -331,7 +331,7 @@ battles can identify.
 the pairs printed by `python tools/troop_duel.py --check-pairs`.
 
 1. Run each printed line through `python tools/run_command_trial.py <line>`. Each line is the duel
-   step's flags (`--steps roles_duel --duel-a <id> --count-a 30 --duel-b <id> --count-b 30`). The
+   step's flags (`--steps roles_duel --duel <id>,30,<id>,30`). The
    step writes one line with both sides' numbers; pass is the predicted side winning a lopsided pair,
    and a near-even pair ending close.
 2. A lopsided pair that the real battle reverses, or a near-even pair that ends lopsided, names a
@@ -358,6 +358,12 @@ errors, and `tools/troop_duel_fit.py` and `tools/troop_duel_sim.py --battles` co
 `tools/troop_duel_fit.py` (#1678, step 1) reads real duel battles and reports which constants they
 identify. It changes no default: it writes a report and a proposed constants file, and a person
 copies a value into `troop_duel_constants.py` after review.
+
+**The pace of the records.** `tools/run_troop_duels.py` fights at a fixed mission step and does not draw the scene, unless it is told
+otherwise ([unattended-game-runs.md](../reference/unattended-game-runs.md), "Fast battles"). The report's Pace column names the step and
+the drawing of each results set, and says so when a set's records name neither. With a fixed step the mission time does not depend on
+the PC, and the waits and cooldowns of behaviour trees run on it since #1708. No run has compared both paces with the repaired trees, so
+run a pair with a creature, a troll or a foot dwarf in real time until one has: `--fixed-step-ms 0 --draw`.
 
 **Run it.** Every results file comes with the role folder its battles were fought under. A record's
 `meta` is the checkout's role data, never proof of what the game read, so there is no default.
@@ -596,7 +602,7 @@ time.
    `puncture` when the attacker has one, other landed melee blows leave `bleed`, and a blocked missile or one on a mount
    leaves nothing (#1719). The simulator models no `suppress` or `demoralize` drain, so the Shield Wall suppression rule does not act here.
 4. A death costs up to ten men of that side morale and gives some to ten enemies, with the engine's numbers, the culture's
-   doctrine row and its `sway` row. A man who panics costs them morale too. In campaign mode both count for more when the man
+   doctrine row and its `sway` row, and a killer's `terror` (#1720) raises the cost. A man who panics costs them morale too. In campaign mode both count for more when the man
    who is gone was of a high tier, and for less when the man who hears of it is. A man with no morale leaves the fight, unless
    his culture or his tier holds him.
 5. The fight ends when a side has no man who stands, or after 400 seconds.
@@ -680,7 +686,7 @@ modelled, and a horse charge is taken as blunt. A shield that blocks no missile 
 is taken to block them, and a missile's launch speed (the 500 cap before the drag) is not read.
 Every missile troop opens at `ENGAGE_RANGE_M`, so a marksman's range percent (the longbowman's, #1680),
 which moves the game's AI range and leaves the shot as it was, shows nowhere in a duel. The stun of a mace
-(#1690) changes no number, a wound that the missiles left is not paid on after the shooter takes a blade that leaves none (3 to 6 health at most for a crossbowman), and a bleed, a puncture or a dent counts only inside the one duel: the health a man loses
+(#1690), the wheels of a chariot and Unsteadied (#1719) change no number, a wound that the missiles left is not paid on after the shooter takes a blade that leaves none (3 to 6 health at most for a crossbowman), and a bleed, a puncture or a dent counts only inside the one duel: the health a man loses
 after his enemy turns away, and the blows of other men on a dented man, are not counted. The scores (melee
 damage a second, the charge, the blows to die) price one blow on a fresh man, so they hold neither.
 No balance run of the calculator or the simulator has been made yet for #1719 (owed).
@@ -757,6 +763,9 @@ prints the count and time). The view adds the duels of each tiered troop's "with
   a set under six two-sided units has no side term; decided battles and limit battles are counted;
   the outcome table has the paired interval of no model minus before; the first line names the
   constants that could move; the reader noise figures are those of `reads_for_fit.json`.
+- 2026-12-03 (#1678, step 3): the report has a Pace column that names the fixed step and the drawing of each results set (and says so when
+  a set's records name neither), and `--check-pairs` prints one `--duel <a>,<count>,<b>,<count>` flag for each pair in place of the five
+  separate duel flags.
 - 2026-12-03: the unique tier (#1716): `TIER_ORDER` and the tier label have `unique` above `legendary`, and `RolesData.unique_troops` (the `uniqueTroops` block, read only when the unique factor loads) gives a listed troop the unique factor for his function and his assassin mark, as `TroopRoleResolver` does. `UniqueTierTests` pin the factor of a listed troop and of a sibling of the same role.
 - 2026-12-03 (#1719): `puncture` in the trait merge port (`troop_duel_roles.py`), in the duel calculator
   (`troop_duel_fight.py`: piercing melee blows and wounding missiles, using the victim's single bleed stack), and in the

@@ -54,7 +54,10 @@ public class ChargeKnockdownServiceTests
         float victimKnockDownResistance = 0.6f,
         float chargerSpeedLimitForCharge = 4.3f,
         bool hasShrugOffFlag = false,
-        bool hasKnockBackFlag = true)
+        bool hasKnockBackFlag = true,
+        object? attackerIdentity = null,
+        object? victimIdentity = null,
+        Func<object?, object?, int, bool>? holdsAgainstCharge = null)
     {
         return new ChargeKnockdownContext(
             isHorseCharge,
@@ -68,7 +71,10 @@ public class ChargeKnockdownServiceTests
             victimKnockDownResistance,
             chargerSpeedLimitForCharge,
             hasShrugOffFlag,
-            hasKnockBackFlag);
+            hasKnockBackFlag,
+            attackerIdentity,
+            victimIdentity,
+            holdsAgainstCharge);
     }
 
     [TestMethod]
@@ -405,5 +411,88 @@ public class ChargeKnockdownServiceTests
         Assert.IsFalse(below.Value);
         Assert.IsTrue(at.HasValue);
         Assert.IsTrue(at.Value);
+    }
+
+    [TestMethod]
+    public void DecideChargeKnockdown_BranchAHeldByShieldWall_SkipsBranchAAndFallsThroughToBranchB()
+    {
+        var attacker = new object();
+        var victim = new object();
+        object? seenAttacker = null;
+        object? seenVictim = null;
+        int seenWeight = -1;
+        bool Holds(object? a, object? v, int w)
+        {
+            seenAttacker = a;
+            seenVictim = v;
+            seenWeight = w;
+            return true;
+        }
+
+        var noKnockBack = _sut.DecideChargeKnockdown(Context(
+            chargerWeight: 400, riderWeight: 80, victimWeight: 50, hasKnockBackFlag: false,
+            attackerIdentity: attacker, victimIdentity: victim, holdsAgainstCharge: Holds));
+
+        Assert.IsNull(noKnockBack, "Branch A skipped and Branch B defers without KnockBack flag");
+        Assert.AreSame(attacker, seenAttacker);
+        Assert.AreSame(victim, seenVictim);
+        Assert.AreEqual(480, seenWeight);
+
+        var branchBFalse = _sut.DecideChargeKnockdown(Context(
+            chargerWeight: 400, riderWeight: 80, victimWeight: 50, inflictedDamage: 0f,
+            victimKnockDownResistance: 1.5f, hasKnockBackFlag: true,
+            attackerIdentity: attacker, victimIdentity: victim, holdsAgainstCharge: Holds));
+
+        Assert.AreEqual(false, branchBFalse, "Branch B still runs as today when KnockBack flag is set");
+    }
+
+    [TestMethod]
+    public void DecideChargeKnockdown_BranchASeamReturnsFalseOrIsUnset_StillFloorsVictim()
+    {
+        var seamFalse = _sut.DecideChargeKnockdown(Context(
+            chargerWeight: 400, riderWeight: 80, victimWeight: 50, hasKnockBackFlag: false,
+            holdsAgainstCharge: (_, _, _) => false));
+        var seamUnset = _sut.DecideChargeKnockdown(Context(
+            chargerWeight: 400, riderWeight: 80, victimWeight: 50, hasKnockBackFlag: false,
+            holdsAgainstCharge: null));
+
+        Assert.AreEqual(true, seamFalse);
+        Assert.AreEqual(true, seamUnset);
+    }
+
+    [TestMethod]
+    public void DecideChargeKnockdown_BranchASeamReceivesCombinedContextWeightEvenWhenIncludeRiderWeightIsFalse()
+    {
+        _config.ChargeKnockdown.IncludeRiderWeight = false;
+        _sut = CreateSut();
+        int seenWeight = -1;
+
+        var result = _sut.DecideChargeKnockdown(Context(
+            chargerWeight: 450, riderWeight: 90, victimWeight: 50, hasKnockBackFlag: false,
+            holdsAgainstCharge: (_, _, w) => { seenWeight = w; return true; }));
+
+        Assert.IsNull(result);
+        Assert.AreEqual(540, seenWeight, "seam receives ChargerWeight + RiderWeight regardless of IncludeRiderWeight");
+    }
+
+    [TestMethod]
+    public void DecideChargeKnockdown_LightSlowOrDeclinedCharge_NeverAsksTheSeam()
+    {
+        int calls = 0;
+        bool Count(object? a, object? v, int w)
+        {
+            calls++;
+            return true;
+        }
+
+        _sut.DecideChargeKnockdown(Context(chargerWeight: 400, riderWeight: 80, victimWeight: 80, holdsAgainstCharge: Count));
+        _sut.DecideChargeKnockdown(Context(chargerWeight: 400, riderWeight: 80, victimWeight: 50, chargeVelocity: 1f, holdsAgainstCharge: Count));
+        _sut.DecideChargeKnockdown(Context(isHorseCharge: false, chargerWeight: 400, riderWeight: 80, victimWeight: 50, holdsAgainstCharge: Count));
+        _sut.DecideChargeKnockdown(Context(hasShrugOffFlag: true, chargerWeight: 400, riderWeight: 80, victimWeight: 50, holdsAgainstCharge: Count));
+        _sut.DecideChargeKnockdown(Context(chargeVelocity: float.NaN, chargerWeight: 400, riderWeight: 80, victimWeight: 50, holdsAgainstCharge: Count));
+        _settings.ChargeKnockdownEnabled.Returns(false);
+        _sut.DecideChargeKnockdown(Context(chargerWeight: 400, riderWeight: 80, victimWeight: 50, holdsAgainstCharge: Count));
+
+        Assert.AreEqual(0, calls, "seam is asked only when Branch A would floor the man");
     }
 }

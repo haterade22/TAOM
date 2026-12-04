@@ -108,12 +108,12 @@ def render(report: dict) -> str:
     counts, out = report["counts"], ["# Duel calculator fit", "", first_line(report), ""]
     out += ["## What was read", ""]
     out += table(["Set", "Records", "Ok used", "Skipped", "Same key twice", "Excluded troops", "Meta check", "Role data", "Held out",
-                  "May still be running"],
+                  "May still be running", "Pace"],
                  [[s["name"], s["records"], s["ok_used"], ", ".join(f"{k} {v}" for k, v in sorted(s["skipped"].items())) or "0",
                    s["duplicates"], s["excluded"], f"{s['meta_equal']} of {s['meta_sides']} sides equal"
                    + ("" if s["meta_equal"] == s["meta_sides"] else ": role data not proven by meta"), s["roledir"],
                    "yes" if s["name"] in report["held_out_sets"] else "no",
-                   "yes: its file was written to in the last 30 minutes" if s.get("may_be_running") else "no"]
+                   "yes: its file was written to in the last 30 minutes" if s.get("may_be_running") else "no", "; ".join(s.get("pace", []))]
                   for s in report["sets"]])
     out += [f"Battles used: {counts['battles']} ({counts['battles_fitted']} fitted), in {counts['units']} units of "
             f"{counts['pairs']} distinct troop pairs ({counts['pairs_fitted']} fitted). A unit is one pair under one results set "

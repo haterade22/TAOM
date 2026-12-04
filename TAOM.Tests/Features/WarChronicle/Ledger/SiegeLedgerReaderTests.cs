@@ -235,13 +235,16 @@ public class SiegeLedgerReaderTests
         return party;
     }
 
-    private static void InstallEncounterRules()
+    private static void InstallEncounterRules(float reliefRadius = 7.2f)
     {
         var models = BareMap.Bare<GameModels>();
         BareMap.Set(models, "EncounterModel", new DefaultEncounterModel());
         var diplomacy = Substitute.For<DiplomacyModel>();
         diplomacy.IsAtConstantWar(Arg.Any<IFaction>(), Arg.Any<IFaction>()).Returns(true);
         BareMap.Set(models, "DiplomacyModel", diplomacy);
+        var aiModel = Substitute.For<MobilePartyAIModel>();
+        aiModel.SettlementDefendingNearbyPartyCheckRadius.Returns(reliefRadius);
+        BareMap.Set(models, "MobilePartyAIModel", aiModel);
         BareMap.Set(Campaign.Current, "_gameModels", models);
     }
 
@@ -306,6 +309,85 @@ public class SiegeLedgerReaderTests
 
         Assert.IsNull(SiegeLedgerReader.ReadStorm(StormOn(BareMap.Fort(BareMap.ClanOf(null)))), "no siege event");
         Assert.IsNull(SiegeLedgerReader.ReadStorm(StormOn(null)));
+    }
+
+    private static MobileParty ReliefParty(Settlement fort, float strength, float fromCamp)
+    {
+        var party = PartyOf(50, strength: strength);
+        BareMap.Set(party, "_defaultBehavior", AiBehavior.DefendSettlement);
+        BareMap.Set(party, "_targetSettlement", fort);
+        BareMap.Set(party, "_position", new CampaignVec2(new Vec2(10f + fromCamp, 10f), true));
+        return party;
+    }
+
+    [TestMethod]
+    public void ReadStorm_ReliefStrength_CountsTheHoldersDefendersBesideTheCamp()
+    {
+        using var map = new BareMap();
+        InstallEncounterRules(reliefRadius: 8f);
+        WithTwentyFourHourDays(() =>
+        {
+            var (siege, _) = StagedSiege();
+            var fort = siege.BesiegedSettlement;
+            var holders = (Kingdom)fort.MapFaction;
+            BareMap.Set(siege.BesiegerCamp, "_leaderParty", ReliefParty(fort, 0f, fromCamp: 0f));
+            var loneLord = ReliefParty(fort, 250f, fromCamp: 3f);
+            var armyLeader = ReliefParty(fort, 80f, fromCamp: 8f);
+            var member = ReliefParty(fort, 520f, fromCamp: 8f);
+            BareMap.ArmyOf(holders, armyLeader);
+            BareMap.Set(member, "_attachedTo", armyLeader);
+            BareMap.Set(armyLeader, "_attachedParties", new MBList<MobileParty> { member });
+            var forAnotherFort = ReliefParty(BareMap.Fort(BareMap.ClanOf(holders)), 1000f, fromCamp: 1f);
+            var onPatrol = ReliefParty(fort, 2000f, fromCamp: 1f);
+            BareMap.Set(onPatrol, "_defaultBehavior", AiBehavior.PatrolAroundPoint);
+            var inactive = ReliefParty(fort, 4000f, fromCamp: 1f);
+            inactive.IsActive = false;
+            var tooFar = ReliefParty(fort, 8000f, fromCamp: 8.5f);
+            var insideTheFort = ReliefParty(fort, 16000f, fromCamp: 1f);
+            BareMap.Set(insideTheFort, "_currentSettlement", fort);
+            var calledByAnArmy = ReliefParty(fort, 30f, fromCamp: 2f);
+            BareMap.Set(calledByAnArmy, "_army", armyLeader.Army);
+            BareMap.SetWarParties(holders, loneLord, armyLeader, member, forAnotherFort, onPatrol, inactive, tooFar, insideTheFort, calledByAnArmy, null);
+
+            Assert.AreEqual(880f, SiegeLedgerReader.ReadStorm(StormOn(fort))!.ReliefStrength!.Value, 0.001f,
+                "the lone lord 250, the army 80 + 520 with its member once, and 30 for the lord who has not joined his army yet");
+        });
+    }
+
+    [TestMethod]
+    public void ReadStorm_WithNoReliefBesideTheCamp_ReliefStrengthIsZero()
+    {
+        using var map = new BareMap();
+        InstallEncounterRules();
+        WithTwentyFourHourDays(() =>
+        {
+            var (siege, _) = StagedSiege();
+            var fort = siege.BesiegedSettlement;
+            BareMap.Set(siege.BesiegerCamp, "_leaderParty", PartyOf(100, strength: 300f));
+            BareMap.SetWarParties((Kingdom)fort.MapFaction);
+
+            Assert.AreEqual(0f, SiegeLedgerReader.ReadStorm(StormOn(fort))!.ReliefStrength);
+        });
+    }
+
+    [TestMethod]
+    public void ReadStorm_WithoutACampLeaderOrAWarPartyList_ReliefStrengthIsNull()
+    {
+        using var map = new BareMap();
+        InstallEncounterRules();
+        WithTwentyFourHourDays(() =>
+        {
+            var (siege, _) = StagedSiege();
+            var fort = siege.BesiegedSettlement;
+            BareMap.SetWarParties((Kingdom)fort.MapFaction);
+
+            Assert.IsNull(SiegeLedgerReader.ReadStorm(StormOn(fort))!.ReliefStrength, "no camp leader");
+
+            (siege, _) = StagedSiege();
+            BareMap.Set(siege.BesiegerCamp, "_leaderParty", PartyOf(100));
+
+            Assert.IsNull(SiegeLedgerReader.ReadStorm(StormOn(siege.BesiegedSettlement))!.ReliefStrength, "no war party list");
+        });
     }
 
     [TestMethod]

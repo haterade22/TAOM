@@ -7,6 +7,7 @@ using TAOM.Features.FordsOfWar.Domain;
 using TAOM.Features.LongDefeat.Domain;
 using TAOM.Features.LongDefeat.Hooks;
 using TAOM.Features.RaceAbilities.Hooks;
+using TAOM.Features.TroopRoles.Hooks;
 using TaleWorlds.Core;
 using TaleWorlds.Library;
 using TaleWorlds.MountAndBlade;
@@ -143,7 +144,7 @@ internal sealed class LongDefeatEffectsAdapter : ILongDefeatEffectsAdapter
             spots[i] = SpotOf(attackers[i]);
 
         IEnumerable<Agent>? team = _mission.DefenderTeam?.ActiveAgents;
-        var defenders = team == null ? new List<Agent>() : team.Where(a => a.IsHuman && a.IsActive() && !a.IsMainAgent).ToList();
+        var defenders = team == null ? new List<Agent>() : team.Where(a => a.IsHuman && a.IsActive() && !a.IsMainAgent && !TroopRoleHooks.IsFearless(a)).ToList();
         var result = pulse.Apply(spots, defenders, SpotOf, agent => agent.GetMorale(), (agent, drain) => agent.ChangeMorale(-drain));
         return result with { Milliseconds = watch.Elapsed.TotalMilliseconds };
     }

@@ -44,6 +44,9 @@ internal static class RolesTrialRows
     /// </summary>
     internal const string WargFull = "warg_full";
 
+    /// <summary>The showcase step for the battle interface: Gondor with a Fountain Guard hero against Gundabad, picturing the order panel, the player effect bar and the crosshair plate.</summary>
+    internal const string Show = "roles_show";
+
     /// <summary>
     /// The step of #1652 slice 10, an experiment: forty pikemen without shields hold a line against forty riders while twelve of them are asked, through their AI input, to brace, and the counts show
     /// whether the engine keeps an AI soldier braced. It changes no gameplay outside the trial.
@@ -69,6 +72,7 @@ internal static class RolesTrialRows
         new SeatTrialStep(Slow, Array.Empty<string>(), SlowTrialRules.BudgetSeconds),
         new SeatTrialStep(Full, Array.Empty<string>(), ThousandTrialRules.BudgetSeconds),
         new SeatTrialStep(WargFull, Array.Empty<string>(), ThousandTrialRules.BudgetSeconds),
+        new SeatTrialStep(Show, Array.Empty<string>(), ShowTrialRules.BudgetSeconds),
         new SeatTrialStep(BraceProbe, Array.Empty<string>(), BraceProbeTrialRules.BudgetSeconds),
         new SeatTrialStep(BraceProbeSpear, Array.Empty<string>(), BraceProbeTrialRules.BudgetSeconds),
     };
@@ -76,14 +80,15 @@ internal static class RolesTrialRows
     /// <summary>
     /// The first chosen step that is neither the first roles step named nor <c>enter</c>, when the list holds a roles step; null when the
     /// list may run. A roles battle has other armies, formations split by role and a mission end that writes check lines, the other steps were
-    /// proved without them, and the other roles step fields armies of its own.
+    /// proved without them, and the other roles step fields armies of its own. The show step does not run beside <c>enter</c> either: that step leaves the view in the Seat,
+    /// where the engine clears the focus and the Seat holds the camera, and the show step needs both.
     /// </summary>
     internal static string? StepThatCannotShareARolesBattle(IReadOnlyList<string> chosen)
     {
         var first = chosen.FirstOrDefault(IsRolesStep);
         if (first == null)
             return null;
-        return chosen.FirstOrDefault(name => name != first && name != "enter");
+        return chosen.FirstOrDefault(name => name != first && (name != "enter" || first == Show));
     }
 
     private static bool IsRolesStep(string name) => Rows.Any(row => row.Name == name);
@@ -117,6 +122,9 @@ internal static class RolesTrialRows
 
     /// <summary>True when the step list names the large battle with wargs (880 against 880, 180 of the first on wargs).</summary>
     internal static bool WargFullNamedIn(string? steps) => Names(steps).Contains(WargFull);
+
+    /// <summary>True when the step list names the battle-interface showcase step (220 Gondor troops with a Fountain Guard hero against 270 Gundabad troops).</summary>
+    internal static bool ShowNamedIn(string? steps) => Names(steps).Contains(Show);
 
     /// <summary>True when the step list names the control of the thousand-soldier step, which runs with the roles off.</summary>
     internal static bool ThousandOffNamedIn(string? steps) => Names(steps).Contains(ThousandOff);

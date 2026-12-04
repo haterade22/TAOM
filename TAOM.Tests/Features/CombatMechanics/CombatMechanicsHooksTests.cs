@@ -55,12 +55,19 @@ public class CombatMechanicsHooksTests
         _sut = new CombatMechanicsHooks(_crush, _charge, _creature, _shield, _bash, _career, _settings, _cleave, _diag, _troll, _race);
         _savedPierce = CombatMechanicsHooks.ShooterPiercesShields;
         CombatMechanicsHooks.ShooterPiercesShields = null;
+        _savedChargeHeld = CombatMechanicsHooks.ShieldWallHoldsCharge;
+        CombatMechanicsHooks.ShieldWallHoldsCharge = null;
     }
 
     private Func<Agent, bool>? _savedPierce;
+    private Func<Agent, Agent, int, bool>? _savedChargeHeld;
 
     [TestCleanup]
-    public void Cleanup() => CombatMechanicsHooks.ShooterPiercesShields = _savedPierce;
+    public void Cleanup()
+    {
+        CombatMechanicsHooks.ShooterPiercesShields = _savedPierce;
+        CombatMechanicsHooks.ShieldWallHoldsCharge = _savedChargeHeld;
+    }
 
     // No native side: only the grant delegate sees it, by reference.
     private static Agent BareAgent() => (Agent)FormatterServices.GetUninitializedObject(typeof(Agent));
@@ -173,6 +180,37 @@ public class CombatMechanicsHooksTests
         Assert.AreEqual(1f, seen.VictimMaxHealth);
         Assert.AreEqual(1f, seen.VictimKnockDownResistance, "a null victim reads no stat model");
         Assert.AreEqual(float.MaxValue, seen.ChargerSpeedLimitForCharge);
+        Assert.IsNull(seen.HoldsAgainstCharge, "no seam wired means no delegate in the context");
+    }
+
+    [TestMethod]
+    public void ChargeKnockdown_WithShieldWallSeamSet_PassesCachedDelegateWithoutPerHitAllocation()
+    {
+        Agent? seenCharger = null;
+        Agent? seenVictim = null;
+        int seenWeight = -1;
+        CombatMechanicsHooks.ShieldWallHoldsCharge = (c, v, w) =>
+        {
+            seenCharger = c;
+            seenVictim = v;
+            seenWeight = w;
+            return true;
+        };
+        ChargeKnockdownContext first = default;
+        ChargeKnockdownContext second = default;
+        _charge.DecideChargeKnockdown(Arg.Do<ChargeKnockdownContext>(c => { if (first.HoldsAgainstCharge == null) first = c; else second = c; })).Returns(true);
+
+        _sut.ChargeKnockdown(null!, null!, CollisionDataFixture.With(chargeVelocity: 6f), default);
+        _sut.ChargeKnockdown(null!, null!, CollisionDataFixture.With(chargeVelocity: 6f), default);
+
+        Assert.IsNotNull(first.HoldsAgainstCharge);
+        Assert.AreSame(first.HoldsAgainstCharge, second.HoldsAgainstCharge, "cached static delegate avoids per-hit allocation");
+        var charger = BareAgent();
+        var victim = BareAgent();
+        Assert.IsTrue(first.HoldsAgainstCharge!(charger, victim, 480));
+        Assert.AreSame(charger, seenCharger);
+        Assert.AreSame(victim, seenVictim);
+        Assert.AreEqual(480, seenWeight);
     }
 
     // The service's Branch B needs the knock-back flag, so a dropped mapping would switch it off without a sound.

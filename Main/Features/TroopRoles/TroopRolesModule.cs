@@ -7,6 +7,7 @@ using TAOM.Core.Logging;
 using TAOM.Features.CareerSystem.Abilities;
 using TAOM.Features.CareerSystem.Hooks;
 using TAOM.Features.CombatMechanics;
+using TAOM.Features.CombatMechanics.Hooks;
 using TAOM.Features.CultureDoctrine.Hooks;
 using TAOM.Features.DreadAura;
 using TAOM.Features.DreadAura.Hooks;
@@ -25,8 +26,8 @@ namespace TAOM.Features.TroopRoles;
 /// troop_roles_generated.json. One mission logic opens the gate, warms the profiles and runs the rally aura; the damage
 /// effects reach the engine through the shared damage models, which call <see cref="TroopRoleHooks"/> (wired here, in
 /// <see cref="InitializeStatics"/>), the stamina multipliers through <see cref="StaminaHooks.RoleMultipliers"/> and the stamina recovery auras (#1652 slice 7) through
-/// <see cref="StaminaHooks.RegenBoost"/> (both set here, so Stamina never names this feature), the dread pulse's fear factor through <see cref="DreadFearHooks.FearFactorOf"/> (#1652 slice 4, set here
-/// for the same reason), and the armour piercing through the two strike magnitude models, which SubModule
+/// <see cref="StaminaHooks.RegenBoost"/> (both set here, so Stamina never names this feature), the victim's factor of every fear drain through <see cref="CareerTroopHooks.VictimFearFactor"/>
+/// (#1652 slice 4, every drain since #1719, set here for the same reason), and the armour piercing through the two strike magnitude models, which SubModule
 /// adds by hand: the campaign one derives from a SandBox type, and a module that declares it would load SandBox in every
 /// test that reads FeatureModules.All.
 /// Formations by role: the troops of the player's team form up by their function (<see cref="PlayerFormationService"/>) through the
@@ -89,7 +90,8 @@ internal sealed class TroopRolesModule : TaomFeatureModule
         TroopRoleHooks.Runtime = runtime;
         StaminaHooks.RoleMultipliers = TroopRoleHooks.StaminaOf;
         StaminaHooks.RegenBoost = TroopRoleHooks.RegenBoostOf;
-        DreadFearHooks.FearFactorOf = TroopRoleHooks.FearFactor;
+        CareerTroopHooks.VictimFearFactor = TroopRoleHooks.FearFactor;
+        CombatMechanicsHooks.ShieldWallHoldsCharge = TroopRoleHooks.HoldsAgainstCharge;
         SpawnAssignmentHooks.Runtime = resolver.Resolve<SpawnAssignmentRuntime>();
         FormationRoutingHooks.FunctionOf = SpawnAssignmentHooks.FunctionNameOf;
     }

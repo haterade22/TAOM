@@ -182,6 +182,26 @@ public class CareerConfigTests
         Assert.AreEqual(1, puncture.SkippedRows);
         Assert.AreEqual(0, puncture.Careers.Themes.Count, "a career theme uses bleed, never puncture");
         _logger.Received(1).LogWarning(Arg.Is<string>(s => s.Contains("'Puncture' is not an effect of a career: only bleed, sunder, suppress and demoralize")));
+
+        var unsteady = LoadThemes("\"u\": { \"hero\": { \"unsteady\": { \"chance\": 0.25, \"morale\": 5, \"fearPercent\": 25, \"meleePercent\": 10, \"seconds\": 6 } }, \"troops\": { \"bleed\": { \"step\": 1, \"cap\": 2, \"seconds\": 6 } } }");
+        Assert.AreEqual(1, unsteady.SkippedRows);
+        Assert.AreEqual(0, unsteady.Careers.Themes.Count, "a career theme never carries unsteady");
+        _logger.Received(1).LogWarning(Arg.Is<string>(s => s.Contains("'Unsteady' is not an effect of a career: only bleed, sunder, suppress and demoralize")));
+
+        var chargeDefence = LoadThemes("\"cd\": { \"hero\": { \"chargeDefence\": { \"arcDegrees\": 120, \"maxChargerWeight\": 550 } }, \"troops\": { \"bleed\": { \"step\": 1, \"cap\": 2, \"seconds\": 6 } } }");
+        Assert.AreEqual(1, chargeDefence.SkippedRows);
+        Assert.AreEqual(0, chargeDefence.Careers.Themes.Count, "a career theme never carries chargeDefence");
+        _logger.Received(1).LogWarning(Arg.Is<string>(s => s.Contains("'ChargeDefence' is not an effect of a career: only bleed, sunder, suppress and demoralize")));
+
+        var fearless = LoadThemes("\"f\": { \"hero\": { \"fearless\": true }, \"troops\": { \"bleed\": { \"step\": 1, \"cap\": 2, \"seconds\": 6 } } }");
+        Assert.AreEqual(1, fearless.SkippedRows);
+        Assert.AreEqual(0, fearless.Careers.Themes.Count, "a career theme never carries fearless");
+        _logger.Received(1).LogWarning(Arg.Is<string>(s => s.Contains("'Fearless' is not an effect of a career: only bleed, sunder, suppress and demoralize")));
+
+        var reckless = LoadThemes("\"r\": { \"hero\": { \"reckless\": { \"killMorale\": 6, \"chance\": 0.4, \"seconds\": 8, \"killSeconds\": 2, \"maxSeconds\": 30, \"calmSeconds\": 15, \"damagePercent\": 5, \"swingPercent\": 5 } }, \"troops\": { \"bleed\": { \"step\": 1, \"cap\": 2, \"seconds\": 6 } } }");
+        Assert.AreEqual(1, reckless.SkippedRows);
+        Assert.AreEqual(0, reckless.Careers.Themes.Count, "a career theme never carries reckless");
+        _logger.Received(1).LogWarning(Arg.Is<string>(s => s.Contains("'Reckless' is not an effect of a career: only bleed, sunder, suppress and demoralize")));
     }
 
     [TestMethod]
