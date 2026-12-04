@@ -21,6 +21,7 @@ internal static class TroopRoleMissionEnd
     {
         var snapshot = runtime.Telemetry.Snapshot();
         snapshot.Seconds = liveSeconds;
+        snapshot.RangeStoodDown = runtime.RangeProbes.StoodDown;
         snapshot.RallySources = pulse.SourcesRegistered;
         snapshot.RallyPulses = pulse.Pulses;
         snapshot.RallyAllies = pulse.AlliesRallied;

@@ -370,6 +370,20 @@ public class TroopRoleChecksTests
         _log.Received(1).Skip(TroopRoleChecks.RangeId, Key, "reason=none");
     }
 
+    [TestMethod]
+    public void Range_TheProbeStoodDownAfterAThrow_Fails_EvenWithAReading()
+    {
+        var read = Probe(199.8f, 199.8f, spread: 0.00759f, speed: 108f);
+        read.RangeStoodDown = true;
+
+        TroopRoleChecks.Range(_log, Key, new TroopRoleSnapshot { RangeStoodDown = true });
+        TroopRoleChecks.Range(_log, "m4", read);
+
+        _log.Received(1).Fail(TroopRoleChecks.RangeId, Key, "reason=stood-down");
+        _log.Received(1).Fail(TroopRoleChecks.RangeId, "m4", "reason=stood-down");
+        Assert.AreEqual(2, _log.ReceivedCalls().Count());
+    }
+
     [DataTestMethod]
     [DataRow(0f, 113.2f, 0.01607f, 79f, DisplayName = "no range before")]
     [DataRow(101.1f, 0f, 0.01607f, 79f, DisplayName = "no range after")]

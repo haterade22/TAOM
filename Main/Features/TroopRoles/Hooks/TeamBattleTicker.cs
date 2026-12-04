@@ -8,7 +8,7 @@ namespace TAOM.Features.TroopRoles.Hooks;
 
 /// <summary>
 /// Fills the team battle board twice a second (#1652 slice 3, docs/features/troop-roles.md). Main thread, from the mission tick while the
-/// gate is live and the battle is on. It reads what the engine already keeps and walks no agent:
+/// gate is live and the battle is on; <see cref="TickHits"/> runs on every live frame, whatever the mode. It reads what the engine already keeps and walks no agent:
 /// the length of each team's <c>ActiveAgents</c> (the soldiers spawned and still fighting, heroes and the player included, mounts left out
 /// because a mount has no team; a routing soldier still counts until he leaves the field), the troops not yet spawned for each side
 /// (<c>DefaultBattleMissionAgentSpawnLogic.NumberOfRemaining...Troops</c>, added once to each side that has a team in the group, so a reinforcement wave
@@ -39,6 +39,7 @@ public sealed class TeamBattleTicker
     private readonly SwayRunner _sway;
     private readonly RoleEffectRunner _effects;
     private readonly WheelsRunner _wheels;
+    private readonly RangeProbeRunner _ranges;
     private readonly RecklessRunner _reckless;
 
     public TeamBattleTicker(TroopRoleRuntime runtime)
@@ -47,17 +48,20 @@ public sealed class TeamBattleTicker
         _sway = new SwayRunner(runtime);
         _effects = new RoleEffectRunner(runtime);
         _wheels = new WheelsRunner(runtime);
+        _ranges = new RangeProbeRunner(runtime);
         _reckless = new RecklessRunner(runtime);
     }
 
     /// <summary>
     /// One frame of a live mission, whatever its mode: the role effects (#1690, poison included) take the hits that wait for them and lower health once a second. Hits
     /// land in Stealth too: a hideout assault is fought in it to its end and a sneak-in until its main camp fight. A mode test here would leave those hits in the inbox.
+    /// The range probe of #1680 runs here for the same reason: its queue is filled at every spawn while the gate is live, in any mode.
     /// </summary>
     public void TickHits(float now)
     {
         _effects.Tick(now);
         _reckless.Tick(now);
+        _ranges.Tick();
     }
 
     /// <summary>Restores any active reckless flags and stats when the mission ends.</summary>

@@ -13,7 +13,7 @@ namespace TAOM.Features.TroopRoles;
 /// add: no string, no log and no allocation on a hot path. <see cref="Reset"/> runs when a mission ends, so one mission's
 /// numbers never reach the next; the mission serial survives it, because the end lines are written under the key their mission
 /// began with. A singleton, like the runtime that holds it. The range probe of #1680 is the one value that is no count: the mission's main thread writes it
-/// when the gate opens and reads it at the end, so it takes no lock.
+/// (when the gate opens, or when a longbowman built after it is probed) and reads it at the end, so it takes no lock.
 /// </summary>
 public sealed class TroopRoleTelemetry
 {
@@ -307,14 +307,14 @@ public sealed class TroopRoleTelemetry
 
     public void CountMarksman() => Count(Counter.Marksman);
 
-    /// <summary>True until a soldier's range was seen to grow (#1680): the walk at the gate reads no further soldier after that. Main thread.</summary>
+    /// <summary>True until a soldier's range was seen to grow (#1680): neither the walk at the gate nor the probe queue reads a further soldier after that. Main thread.</summary>
     public bool WantsRangeProbe => !_rangeGained;
 
     /// <summary>
-    /// One longbowman's native range before and after the stat update at the gate (#1680), his range percent, the sum of his <c>WeaponInaccuracy</c> and
+    /// One longbowman's native range before and after a stat update (#1680), at the gate or in the probe of a soldier built after it, his range percent, the sum of his <c>WeaponInaccuracy</c> and
     /// <c>AiShooterError</c> after it and his weapon's missile speed. The first soldier whose range grew is kept and nothing replaces him; until one has, the
     /// first soldier read stands, so a mission in which every longbowman is on his bow's speed floor still has numbers to show. A soldier who was owed a gain
-    /// and got none replaces a kept soldier on his speed floor, so the check can fail. Main thread, at the gate.
+    /// and got none replaces a kept soldier on his speed floor, so the check can fail. Main thread.
     /// </summary>
     public void NoteRange(float before, float after, float percent, float spreadSum, float missileSpeed)
     {

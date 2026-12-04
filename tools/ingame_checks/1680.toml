@@ -1,8 +1,10 @@
 # In-game checks for #1680 (the longbowman's range percent), read by tools/ingame_verdict.py.
 # The line is written by Main/Features/TroopRoles/TroopRoleChecks.cs (Range) at a mission's end when the troop roles
 # gate was open; the key is the mission's serial, so each battle writes its own.
-# It reports one soldier: a longbowman who had a missile weapon in hand when the gate opened at the first mission tick.
-# The hook reads the engine's range for him (Agent.GetMissileRange) before and after the stat update the gate asks.
+# It reports one soldier: a longbowman who had a missile weapon in hand when the gate opened at the first mission tick,
+# or (since 2026-12-04) one built after it, read when he first holds his bow (on any live frame, whatever the mission's mode). The hook reads the engine's range
+# for him (Agent.GetMissileRange) before and after a stat update; for a soldier built after the gate, "before" comes from
+# one stat update that leaves his range percent out (TroopRoleHooks.ProbeRangeAfterGate).
 # percent= his range percent after his culture's tier. before= and after= the two ranges in metres. gain= the growth in
 #   percent. expected= the growth the engine's rule gives for his numbers (it is under percent= when his bow's speed
 #   floor stops the gain short). speed= the missile speed of his weapon. spread= his WeaponInaccuracy plus AiShooterError
@@ -10,11 +12,14 @@
 # The first soldier whose range grew is the one reported. With none, the first soldier owed a gain that did not show
 # is reported (a fail); a soldier on his bow's speed floor is reported only when neither exists.
 # Only result=pass counts as evidence. The three skips prove nothing:
-#   reason=none: no longbowman had a missile weapon in hand at the first tick.
+#   reason=none: no longbowman was read: none had a missile weapon in hand at the first tick, and none built later drew
+#     his bow before the mission ended while his troop had a free place (four other troops waited, or a soldier of his
+#     own troop built without his bow in hand kept the place).
 #   reason=speed-cap: the soldier read is on his bow's speed floor, where the range percent adds no range (every elven
 #     longbowman with the shipped culture doctrine, and harad_serp_marksman on a clear day).
 #   reason=no-range: a reading was no usable number (a range, a spread or a missile speed of 0, or no number).
-# A fail means the engine's rule gives a gain for the soldier's numbers and the game showed none.
+# A fail means the engine's rule gives a gain for the soldier's numbers and the game showed none, or (reason=stood-down)
+#   that a probe threw and the probe stood down for the rest of the mission.
 # A pass says only that the range grew by more than a tenth of a percent. It proves the value only when gain= is within
 #   about half a point of expected=.
 # If every run gives reason=none, the owed proof is the [[human]] item with the two custom battles below.
@@ -26,7 +31,7 @@ logs = ["taom"]
 
 [[check]]
 id = "taom.troop-roles.range"
-needs = "a battle with Enable Troop Roles on and Dale or Rhun longbowmen on the field with their bows in hand at the first mission tick"
+needs = "a battle with Enable Troop Roles on in which Dale or Rhun longbowmen hold their bows in battle"
 reached = ['\[Check\] id=taom\.troop-roles\.range result=(pass|fail)']
 pass = ['\[Check\] id=taom\.troop-roles\.range result=pass percent=[0-9]+\.[0-9] before=[0-9]+\.[0-9] after=[0-9]+\.[0-9] gain=[0-9]+\.[0-9] expected=[0-9]+\.[0-9] speed=[1-9][0-9]* spread=0\.[0-9]{5}$']
 fail = ['\[Check\] id=taom\.troop-roles\.range result=fail']

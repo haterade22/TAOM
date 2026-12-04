@@ -90,6 +90,9 @@ public sealed class TroopRoleRuntime
     /// <summary>The chariot wheel sweep registry, cooldowns and blow queue (#1719). Allocated once per process; <see cref="Clear"/> empties it and lets every agent go.</summary>
     public WheelsStore<Agent> Wheels { get; } = new WheelsStore<Agent>();
 
+    /// <summary>The longbowmen built after the gate whose range the #1680 check line can still read (<see cref="RangeProbeRunner"/>). Main thread.</summary>
+    public RangeProbeQueue<Agent> RangeProbes { get; } = new RangeProbeQueue<Agent>();
+
     /// <summary>Reckless beasts' kill inbox, timers and lock-free active snapshot. Allocated once per process; <see cref="Clear"/> empties it and lets every agent go.</summary>
     public RecklessStore<Agent> Reckless { get; } = new RecklessStore<Agent>();
 
@@ -209,6 +212,8 @@ public sealed class TroopRoleRuntime
         var own = ProfileOf(agent.Character).Traits;
         if (own.Wheels != null)
             Wheels.Register(agent, own.Wheels);
+        if (own.Marksman != null)
+            RangeProbes.Offer(agent, agent.Character, Live, own.Marksman.RangePercent, Telemetry.WantsRangeProbe);
         if (!(CareerShareOf(agent) is { } share))
             return;
         if (!_sums.TryGetValue((own, share), out var sum))
@@ -297,6 +302,7 @@ public sealed class TroopRoleRuntime
         Boosts.Clear();
         Effects.Clear();
         Wheels.Clear();
+        RangeProbes.Clear();
         Reckless.Clear();
         _banes?.ForgetItems();
         Telemetry.Reset();

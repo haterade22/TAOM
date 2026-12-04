@@ -143,10 +143,10 @@ public sealed class TroopRoleSnapshot
 
     public long MarksmanPasses { get; set; }
 
-    /// <summary>True when a longbowman's range was read at the gate (#1680): one soldier with a range percent and a missile weapon in hand.</summary>
+    /// <summary>True when a longbowman's range was read (#1680), at the gate or by the probe of a soldier built after it: one soldier with a range percent and a missile weapon in hand.</summary>
     public bool RangeProbed { get; set; }
 
-    /// <summary>That soldier's native missile range before the stat update the gate asks, in metres: the engine's own values.</summary>
+    /// <summary>That soldier's native missile range before the stat update, in metres: at the gate the engine's own values, after it the values of an update without his range percent.</summary>
     public float RangeBefore { get; set; }
 
     /// <summary>His native missile range after the stat update, in metres.</summary>
@@ -160,6 +160,9 @@ public sealed class TroopRoleSnapshot
 
     /// <summary>The missile speed of the weapon in his hand: the item's, with its modifier.</summary>
     public float RangeSpeed { get; set; }
+
+    /// <summary>The range probe stood down after a throw (<c>RangeProbeQueue.StandDown</c>): no longbowman built after that was read this mission.</summary>
+    public bool RangeStoodDown { get; set; }
 
     public long RallySources { get; set; }
 

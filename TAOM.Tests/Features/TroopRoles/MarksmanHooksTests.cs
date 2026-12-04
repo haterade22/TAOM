@@ -54,7 +54,7 @@ public class MarksmanHooksTests
         config.Troops["longbow"] = new TroopRoleRow(TroopRoleWeight.Medium, TroopRoleFunction.Longbowman);
         config.Functions[TroopRoleFunction.Longbowman] = new TraitSet { Marksman = new MarksmanRow { RangePercent = 8f } };
         config.Troops["sharp"] = new TroopRoleRow(TroopRoleWeight.Medium, TroopRoleFunction.HybridArcher);
-        config.Functions[TroopRoleFunction.HybridArcher] = new TraitSet { Marksman = new MarksmanRow { AccuracyPercent = 20f, RangePercent = 10f } };
+        config.Functions[TroopRoleFunction.HybridArcher] = new TraitSet { Marksman = new MarksmanRow { ReloadPercent = 10f, AccuracyPercent = 20f, RangePercent = 10f } };
         var runtime = new TroopRoleRuntime(Resolver(config), new TroopRoleService(), new TroopRoleSettingsProvider(), Substitute.For<IModLogger>(), new TroopRoleTelemetry());
         runtime.Live = live;
         return runtime;
@@ -165,6 +165,24 @@ public class MarksmanHooksTests
     }
 
     [TestMethod]
+    public void MarksmanOf_ALongbowmanHeldOutOfTheRange_KeepsBothAiErrorsAsTheAccuracyLeftThem_AndEveryOtherValueStillScales()
+    {
+        TroopRoleHooks.Runtime = NewRuntime();
+        var p = Base();
+
+        Assert.IsTrue(TroopRoleHooks.MarksmanOf(Troop("sharp"), p, rangedInHand: true, shiftRange: false));
+
+        Assert.AreEqual(0.008f * 0.8f, p.AiShooterError, 1e-7f, "the range the probe reads before is the one without the range percent");
+        Assert.AreEqual(0f, p.AiShooterErrorWoRangeUpdate, "no share moved");
+        Assert.AreEqual(0.01f * 0.8f, p.WeaponInaccuracy, 1e-7f, "the accuracy percent still acts");
+        Assert.AreEqual(0.12f, p.WeaponMaxMovementAccuracyPenalty, Delta, "the bow is in hand: the penalties still scale");
+        Assert.AreEqual(0.096f, p.WeaponMaxUnsteadyAccuracyPenalty, Delta);
+        Assert.AreEqual(0.04f, p.AiRangerVerticalErrorMultiplier, Delta, "the two ranger errors still scale");
+        Assert.AreEqual(0.016f, p.AiRangerHorizontalErrorMultiplier, Delta);
+        Assert.AreEqual(1.1f, p.ReloadSpeed, Delta, "the reload percent still acts");
+    }
+
+    [TestMethod]
     public void ATroopWithoutTheTrait_KeepsTheEnginesValues_AndNothingIsCounted()
     {
         var runtime = NewRuntime();
@@ -199,6 +217,15 @@ public class MarksmanHooksTests
 [TestClass]
 public class MarksmanWiringTests
 {
+    private static string Body(string source, string signature)
+    {
+        var start = source.IndexOf(signature, System.StringComparison.Ordinal);
+        Assert.IsTrue(start >= 0, "found " + signature);
+        var end = source.IndexOf("\n    }", start, System.StringComparison.Ordinal);
+        Assert.IsTrue(end > start, "the end of " + signature);
+        return source.Substring(start, end - start);
+    }
+
     [DataTestMethod]
     [DataRow("Main/Features/CareerSystem/Models/TaomAgentStatCalculateModel.cs")]
     [DataRow("Main/Features/CultureDoctrine/Models/TaomCustomBattleAgentStatCalculateModel.cs")]
@@ -220,7 +247,7 @@ public class MarksmanWiringTests
         var hook = RepoPaths.ReadSource("Main/Features/TroopRoles/Hooks/TroopRoleHooks.Marksman.cs", stripComments: true);
 
         StringAssert.Matches(hook, new System.Text.RegularExpressions.Regex(@"if \(!agent\.IsHuman\)\s+\{\s+SlowMount\(agent, properties\);\s+return;\s+\}"), "a mount has its slow (#1690) and no marksman's values");
-        StringAssert.Contains(hook, "Scale(runtime!, marksman, properties, RangedInHand(agent));");
+        StringAssert.Contains(hook, "Scale(runtime!, marksman, properties, RangedInHand(agent), shiftRange: !ReferenceEquals(agent, _rangeHoldout));");
         StringAssert.Contains(hook, "var index = agent.GetPrimaryWieldedItemIndex();");
         StringAssert.Contains(hook, "var usage = index != EquipmentIndex.None ? agent.Equipment[index].CurrentUsageItem : null;");
         StringAssert.Contains(hook, "return usage != null && usage.IsRangedWeapon;");
@@ -269,7 +296,50 @@ public class MarksmanWiringTests
         Assert.IsTrue(System.Text.RegularExpressions.Regex.IsMatch(hook,
             @"NoteRange\(before, agent\.GetMissileRange\(\), percent, p\.WeaponInaccuracy \+ p\.AiShooterError,\s+agent\.Equipment\[agent\.GetPrimaryWieldedItemIndex\(\)\]\.GetModifiedMissileSpeedForCurrentUsage\(\)\);"),
             "the spread sum comes before the missile speed: swapped, the check line would judge the speed floor by the wrong numbers");
-        Assert.AreEqual(1, System.Text.RegularExpressions.Regex.Matches(hook, @"agent\.UpdateAgentProperties\(\);").Count, "one stat update a marksman, as before");
+        Assert.AreEqual(2, System.Text.RegularExpressions.Regex.Matches(hook, @"agent\.UpdateAgentProperties\(\);").Count,
+            "one in Refresh, the stat update of each marksman at the gate, and one in ProbeRangeAfterGate, the held-out update of a longbowman built after it");
+    }
+
+    [TestMethod]
+    public void ALongbowmanBuiltAfterTheGate_IsReadFromOneUpdateWithoutHisRangePercent_ThenFromRefresh_AndTheHoldoutEndsEvenOnAThrow()
+    {
+        var hook = RepoPaths.ReadSource("Main/Features/TroopRoles/Hooks/TroopRoleHooks.Marksman.cs", stripComments: true);
+
+        Assert.IsTrue(System.Text.RegularExpressions.Regex.IsMatch(hook,
+            @"var marksman = runtime\.ProfileOf\(agent\.Character\)\.Traits\.Marksman;\s*if \(!runtime\.Live \|\| marksman == null \|\| !\(marksman\.RangePercent > 0f\)\)\s*return;\s*_rangeHoldout = agent;"),
+            "no probe once the gate has closed, for a troop without the trait or without a range percent, and a NaN percent fails the test");
+        Assert.IsTrue(System.Text.RegularExpressions.Regex.IsMatch(hook,
+            @"_rangeHoldout = agent;\s*try\s*\{\s*agent\.UpdateAgentProperties\(\);\s*\}\s*finally\s*\{\s*_rangeHoldout = null;\s*\}\s*Refresh\(runtime, agent, marksman\.RangePercent\);"),
+            "the held-out update first, so Refresh's 'before' is the range without the percent and its own update puts the percent back");
+        Assert.IsTrue(System.Text.RegularExpressions.Regex.IsMatch(hook,
+            @"if \(shiftRange\)\s*\{\s*var shift = MarksmanMath\.RangeShift\("),
+            "the hold-out leaves out the range share alone: the accuracy percent and the two penalties still act");
+    }
+
+    [TestMethod]
+    public void TheRuntime_OffersEachSoldierBuiltWhileLive_ClearsTheQueueWithTheMission_AndEveryLiveFrameRunsTheProbe()
+    {
+        var runtime = RepoPaths.ReadSource("Main/Features/TroopRoles/Hooks/TroopRoleRuntime.cs", stripComments: true);
+        var ticker = RepoPaths.ReadSource("Main/Features/TroopRoles/Hooks/TeamBattleTicker.cs", stripComments: true);
+        var runner = RepoPaths.ReadSource("Main/Features/TroopRoles/Hooks/RangeProbeRunner.cs", stripComments: true);
+
+        Assert.IsTrue(System.Text.RegularExpressions.Regex.IsMatch(runtime,
+            @"if \(own\.Marksman != null\)\s*RangeProbes\.Offer\(agent, agent\.Character, Live, own\.Marksman\.RangePercent, Telemetry\.WantsRangeProbe\);"),
+            "Warm runs for every soldier built while the gate is live, and before it opens for the men already on the field, who Refresh reads; his character is his troop");
+        Assert.IsTrue(System.Text.RegularExpressions.Regex.IsMatch(runtime,
+            @"public void Clear\(\)\s*\{[^}]*RangeProbes\.Clear\(\);"), "the mission's end empties the queue and lifts a stand-down");
+        StringAssert.Contains(Body(ticker, "public void TickHits(float now)"), "_ranges.Tick();",
+            "the queue fills at every spawn while the gate is live, in any mode, so it drains on every live frame (TickHits), never behind the Battle mode test (RoleEffectWiringTests pins TickHits outside it)");
+        Assert.AreEqual(1, System.Text.RegularExpressions.Regex.Matches(ticker, @"_ranges\.Tick\(\);").Count, "one drain a frame");
+        StringAssert.Contains(RepoPaths.ReadSource("Main/Features/TroopRoles/Hooks/TroopRoleMissionEnd.cs", stripComments: true),
+            "snapshot.RangeStoodDown = runtime.RangeProbes.StoodDown;", "a stand-down reaches the check line, which then fails");
+        Assert.IsTrue(System.Text.RegularExpressions.Regex.IsMatch(runner,
+            @"var queue = _runtime\.RangeProbes;\s*if \(queue\.Count == 0\)\s*return;\s*try\s*\{\s*queue\.Tick\(this\);\s*\}\s*catch \(Exception ex\)\s*\{\s*queue\.StandDown\(\);"),
+            "the runner drains the queue each frame, and a throw stands the queue down, so Warm queues no one for the rest of the mission");
+        StringAssert.Contains(runner, "public bool Wanted => _runtime.Telemetry.WantsRangeProbe;");
+        StringAssert.Contains(runner, "public bool IsAlive(Agent agent) => AgentSlotIdentity.IsCurrentOccupant(agent) && agent.IsActive();");
+        StringAssert.Contains(runner, "public bool IsReady(Agent agent) => TroopRoleHooks.RangedInHand(agent);");
+        StringAssert.Contains(runner, "public void Probe(Agent agent) => TroopRoleHooks.ProbeRangeAfterGate(_runtime, agent);");
     }
 
     [TestMethod]

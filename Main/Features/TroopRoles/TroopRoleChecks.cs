@@ -144,14 +144,20 @@ public static class TroopRoleChecks
     }
 
     /// <summary>
-    /// The longbowman's range (#1680), from one soldier's native range read before and after the stat update at the gate. It passes when the range grew, and
+    /// The longbowman's range (#1680), from one soldier's native range read before and after a stat update, at the gate or in the probe of a soldier built after it. It passes when the range grew, and
     /// the line carries his percent, the two ranges in metres, the gain and the gain the engine's rule gives for his numbers (<see cref="MarksmanMath.ReachFactor"/>),
     /// both in percent, his weapon's missile speed and the sum of his spread and AI shooter error after the update. With no growth it skips with
     /// <c>speed-cap</c> and the same numbers when that rule gives none (he is on his bow's speed floor), and fails when the rule gives a gain the game did
-    /// not show. It skips with <c>none</c> when no longbowman had a missile weapon in hand at the gate, and with <c>no-range</c> when a reading is no usable number.
+    /// not show, and with <c>stood-down</c> when a probe threw and the queue stood down for the mission. It skips with <c>none</c> when no longbowman was read (none with a missile weapon in hand at the gate, and none built later who drew his bow before the end while a place was free for his troop), and with <c>no-range</c> when a reading is no usable number.
     /// </summary>
     public static void Range(IOutcomeLog log, string key, TroopRoleSnapshot s)
     {
+        if (s.RangeStoodDown)
+        {
+            log.Fail(RangeId, key, "reason=stood-down");
+            return;
+        }
+
         if (!s.RangeProbed)
         {
             log.Skip(RangeId, key, "reason=none");
