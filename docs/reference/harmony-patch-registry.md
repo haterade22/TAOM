@@ -230,9 +230,11 @@ Since #1516 (2026-11-21) `PartyScreenLogic_DoneLogic_ChargePatch`, a void postfi
 
 ## Patch27_CareerSystem
 
-**Target:** `ViewModel.ExecuteCommand`
+**Target:** `ViewModel.ExecuteCommand`, `AiEngagePartyBehavior.AiHourlyTick` (private, Postfix)
 
-The career button's click handler on the character developer: closes the developer, then opens the career screen (#971)
+The career button's click handler on the character developer: closes the developer, then opens the career screen (#971).
+
+**Career stealth (#614, 2026-12-04).** `AiEngagePartyBehavior_AiHourlyTick_Stealth_Patch` multiplies each `GoAroundParty` score in `p.AIBehaviorScores` by `1 - StealthBonus` of the target party's leader (`CareerPassiveMath.ScaleHuntScore`), through `PartyThinkParams.SetBehaviorScore`. `AiEngagePartyBehavior.AiHourlyTick` is the only producer of `GoAroundParty` scores (searched: the v1.5.7 campaign decompile), one entry per candidate target, and `AiPartyThinkBehavior.PartyHourlyAiTick` resets the params before each think, so each entry is scaled once. Callers and thread: `CampaignEventDispatcher.AiHourlyTick` from `PartyHourlyAiTick`, the hourly party tick, on the main thread. No skip, and no state but its once-only check flag and counter: a void postfix on a score, so `CoopVetoClassificationTests` needs no entry; under co-op the host runs the AI and reads its own passive cache; whether a guest's career passives reach that cache is UNVERIFIED. Cost: the postfix runs after the hourly think of every mobile party, not only lords; for each it is one loop over that think's scores (tens) and two dictionary reads per hunt entry whose target has a leader. The engine also writes the last hunt score it computed into `p.CurrentObjectiveValue`, and the postfix leaves that value unscaled: `AiPartyThinkBehavior.PartyHourlyAiTick` reads it only to force a rethink when it is below 0.05, so stealth never forces one. Writes `[Check] id=taom.career.stealth-hunt result=pass stealth=<s> before=<n> after=<n>` once per process, built only then, and a `[Session] counter id=taom.career.stealth-hunt` line counts every lowered score (`tools/ingame_checks/614.toml`). **Tests:** `StealthHuntBindingTests`, `CareerPassiveMathTests`.
 
 ## Patch28_SettlementGuards
 

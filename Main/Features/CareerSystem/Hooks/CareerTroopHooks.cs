@@ -1,4 +1,5 @@
 using System;
+using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Party;
 using TaleWorlds.Core;
 using TaleWorlds.MountAndBlade;
@@ -99,6 +100,25 @@ public static class CareerTroopHooks
         => crushedThrough
             && (!TryResolve(stats, nameof(ApplyCrushHold), defender, out var leader, out var troopClass)
                 || ApplyCrushHold(stats, leader, troopClass, true, RandomRoll));
+
+    public static float PierceArmor(ICareerAgentStatService? stats, BasicCharacterObject? attacker, float armor)
+        => stats != null && attacker is CharacterObject { IsHero: true } hero
+            ? PierceArmor(stats, hero.HeroObject?.StringId, armor)
+            : armor;
+
+    internal static float PierceArmor(ICareerAgentStatService? stats, string? attackerHeroId, float armor)
+    {
+        if (stats == null || attackerHeroId == null) return armor;
+        try
+        {
+            return stats.PierceArmor(attackerHeroId, armor);
+        }
+        catch (Exception ex)
+        {
+            stats.ReportHookFault(nameof(PierceArmor), ex);
+            return armor;
+        }
+    }
 
     internal static float ScaleFearDrain(ICareerAgentStatService? stats, string? leaderHeroId, TroopClassMask troopClass, float drain)
     {

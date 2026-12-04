@@ -184,6 +184,16 @@ public class CareerChoicesIntegrationTests
         CollectionAssert.AreEquivalent(new[] { "new_root", "new_a", "new_b" }, ids.ToArray());
     }
 
+    // #1750, Mike 2026-12-04 ("Limit to the class"): the only original-tree pips whose text names a class and that now
+    // carry troop_class. Any other troop_class on an original tree is a balance change nobody approved.
+    private static readonly System.Collections.Generic.HashSet<string> ApprovedClassPips = new(StringComparer.Ordinal)
+    {
+        "snaga_rider_t1_b_p3", "snaga_rider_t3_b_p1", "clanguard_rider_t1_a_p3",
+        "marksman_of_aldburg_t1_b_p4", "marksman_of_aldburg_t2_b_p1", "marksman_of_aldburg_t2_b_p4", "marksman_of_aldburg_t3_b_p1",
+        "marksman_of_westmark_t1_b_p4", "marksman_of_westmark_t2_b_p1", "marksman_of_westmark_t2_b_p4", "marksman_of_westmark_t3_b_p1",
+        "watchman_of_stangard_t1_b_p4", "watchman_of_stangard_t3_b_p1", "warden_of_wainwatch_t1_b_p4", "warden_of_wainwatch_t3_b_p1",
+    };
+
     [TestMethod]
     public void RealChoicesXml_EveryChoiceOfAnOriginalTree_ParsesToTheSamePassiveItDidBeforeMultiEffect()
     {
@@ -215,9 +225,15 @@ public class CareerChoicesIntegrationTests
             var maskText = (string?)old.Attribute("attack_type_mask");
             var mask = AttackTypeMask.All;
             if (maskText != null && !AttackTypeMaskMatch.TryParse(maskText, out mask)) mask = AttackTypeMask.None;
+            // The authored troop_class (#1750, Mike 2026-12-04: 15 pips whose text names a class carry it); absent is All.
+            var classText = (string?)old.Attribute("troop_class");
+            if (classText != null && !ApprovedClassPips.Contains(id))
+                drift.Add($"{id}: troop_class '{classText}' on an original tree, not one of the 15 approved pips");
+            var troopClass = TroopClassMask.All;
+            if (classText != null && !TroopClassMapper.TryParse(classText, out troopClass)) troopClass = TroopClassMask.None;
             var p = now[0];
-            if (p.EffectType != type || p.Magnitude != magnitude || p.AttackTypeMask != mask || p.TroopClass != TroopClassMask.All)
-                drift.Add($"{id}: {p.EffectType} {p.Magnitude} {p.AttackTypeMask} {p.TroopClass}, was {type} {magnitude} {mask}");
+            if (p.EffectType != type || p.Magnitude != magnitude || p.AttackTypeMask != mask || p.TroopClass != troopClass)
+                drift.Add($"{id}: {p.EffectType} {p.Magnitude} {p.AttackTypeMask} {p.TroopClass}, was {type} {magnitude} {mask} {troopClass}");
         }
 
         Assert.AreEqual(0, drift.Count, "shipped choices changed their passive: " + string.Join("; ", drift));

@@ -81,8 +81,8 @@ public interface ICareerAgentStatService
     void ResetDiagnostics();
 
     /// <summary>
-    /// Returns the post-amplification damage value. Applies the attacker's ArmorPenetration
-    /// career passive and the attacker's <c>Damage</c> passive for the hit's delivery type
+    /// Returns the post-amplification damage value; ArmorPenetration lowers armour in PierceArmor, not here.
+    /// Applies the attacker's <c>Damage</c> passive for the hit's delivery type
     /// (<paramref name="hitMask"/> — a melee or ranged Damage pip only fires on the matching hit),
     /// plus the <c>TroopDamage</c> passive of the attacker's party leader when the attacker is a
     /// non-hero troop (the offensive mirror of <c>TroopResistance</c>), honouring that passive's
@@ -92,6 +92,8 @@ public interface ICareerAgentStatService
     /// are mutually exclusive — the boundary returns null for the latter when the attacker is a hero.
     /// </summary>
     float CalculateDamageAmplification(string? attackerHeroId, string? attackerTroopLeaderHeroId, TroopClassMask attackerTroopClass, AttackTypeMask hitMask, float baseResult);
+
+    float PierceArmor(string? attackerHeroId, float armor);
 
     /// <summary>
     /// Returns the post-reduction damage value. Applies the victim's Resistance career passive

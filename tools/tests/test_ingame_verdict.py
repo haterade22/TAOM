@@ -3744,5 +3744,82 @@ class BoardIsSetManifestTests(unittest.TestCase):
         self.assertEqual(verdict_of(out, self.ID), "FAIL", out)
 
 
+class Claims614Tests(unittest.TestCase):
+    """The real #614 manifest against the line the stealth postfix writes (#614, 2026-12-04)."""
+
+    CHECK_ID = "taom.career.stealth-hunt"
+
+    def setUp(self):
+        self.check = iv.load_manifest(TOOLS / "ingame_checks" / "614.toml", 614).checks[0]
+        source = (REPO / "Main" / "Features" / "CareerSystem" / "Hooks" / "Patch27_CareerSystem"
+                  / "AiEngagePartyBehavior_AiHourlyTick_Stealth_Patch.cs").read_text(encoding="utf-8")
+        self.assertIsNotNone(re.search(r'\$"stealth=\{stealth:0\.###\} before=\{before:0\.###\} after=\{after:0\.###\}"', source),
+                             "the postfix writes no stealth=... detail")
+        self.assertIn(f'CheckId = "{self.CHECK_ID}"', source)
+        self.assertIn('Outcomes.Pass(CheckId, "", Detail(stealth, score, scaled));', source)
+        self.assertIn('Outcomes.Swallowed("CareerSystem", "AiEngagePartyBehavior_AiHourlyTick_Stealth_Patch.Postfix", ex);', source)
+        binding = (REPO / "TAOM.Tests" / "Features" / "CareerSystem" / "StealthHuntBindingTests.cs").read_text(encoding="utf-8")
+        found = re.search(r'Assert\.AreEqual\("(stealth=[^"]+)"', binding)
+        self.assertIsNotNone(found, "StealthHuntBindingTests no longer pins the rendered detail")
+        self.rendered = found.group(1)
+
+    def line(self, result, detail):
+        return f"[2026-12-04 10:00:00] [INFO] [Check] id={self.CHECK_ID} result={result} {detail}"
+
+    def verdict(self, rows):
+        return iv.judge_segment(self.check, [(None, i + 1, self.line(*row)) for i, row in enumerate(rows)], []).verdict
+
+    def test_a_lowered_score_passes(self):
+        self.assertEqual(self.verdict([("pass", self.rendered)]), iv.PASS)
+
+    def test_a_tiny_score_rounded_to_zero_passes(self):
+        self.assertEqual(self.verdict([("pass", "stealth=0.13 before=0.001 after=0")]), iv.PASS)
+
+    def test_no_line_is_not_reached(self):
+        self.assertEqual(self.verdict([]), iv.NOT_REACHED)
+
+    def test_a_swallowed_postfix_fails(self):
+        swallowed = ("[2026-12-04 10:00:00] [WARN] [Swallowed] feature=CareerSystem "
+                     "site=AiEngagePartyBehavior_AiHourlyTick_Stealth_Patch.Postfix first=NullReferenceException. ")
+        rows = [(None, 1, self.line("pass", self.rendered)), (None, 2, swallowed)]
+        self.assertEqual(iv.judge_segment(self.check, rows, []).verdict, iv.FAIL)
+
+
+class Claims1750Tests(unittest.TestCase):
+    """The real #1750 manifest against the line the career armour pierce writes (#1750, 2026-12-04)."""
+
+    CHECK_ID = "taom.career.armor-pierce"
+
+    def setUp(self):
+        self.check = iv.load_manifest(TOOLS / "ingame_checks" / "1750.toml", 1750).checks[0]
+        source = (REPO / "Main" / "Features" / "CareerSystem" / "Abilities" / "CareerAgentStatService.cs").read_text(encoding="utf-8-sig")
+        self.assertIsNotNone(re.search(r'\$"share=\{share:0\.###\} armor=\{armor:0\.#\} pierced=\{pierced:0\.#\}"', source),
+                             "the service writes no share=... detail")
+        self.assertIn(f'ArmorPierceCheckId = "{self.CHECK_ID}"', source)
+        self.assertIn('Outcomes.Pass(ArmorPierceCheckId, "", PierceDetail(share, armor, pierced));', source)
+        self.assertIn('[CareerPerks] CareerTroopHooks.{hook} failed, input kept:', source)
+        tests = (REPO / "TAOM.Tests" / "Features" / "CareerSystem" / "CareerAgentStatServiceTests.cs").read_text(encoding="utf-8-sig")
+        found = re.search(r'Assert\.AreEqual\("(share=[^"]+)", CareerAgentStatService\.PierceDetail', tests)
+        self.assertIsNotNone(found, "CareerAgentStatServiceTests no longer pins the rendered detail")
+        self.rendered = found.group(1)
+
+    def line(self, result, detail):
+        return f"[2026-12-04 10:00:00] [INFO] [Check] id={self.CHECK_ID} result={result} {detail}"
+
+    def verdict(self, rows):
+        return iv.judge_segment(self.check, [(None, i + 1, row) for i, row in enumerate(rows)], []).verdict
+
+    def test_a_pierced_blow_passes(self):
+        self.assertEqual(self.verdict([self.line("pass", self.rendered)]), iv.PASS)
+
+    def test_a_faulted_hook_fails(self):
+        fault = ("[2026-12-04 10:00:01] [ERROR] [CareerPerks] CareerTroopHooks.PierceArmor failed, input kept: "
+                 "System.NullReferenceException")
+        self.assertEqual(self.verdict([self.line("pass", self.rendered), fault]), iv.FAIL)
+
+    def test_no_line_is_not_reached(self):
+        self.assertEqual(self.verdict([]), iv.NOT_REACHED)
+
+
 if __name__ == "__main__":
     unittest.main()
