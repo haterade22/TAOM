@@ -7,14 +7,17 @@ using TAOM.Features.SeatOfSeeing.Domain;
 
 namespace TAOM.Features.TroopRoles;
 
-/// <summary>The two armies of the duel step: troop A and its count, troop B and its count, and whether A stands on the player's side (the defenders) or on the enemy's (the attackers).</summary>
-internal sealed record DuelArmies(string A, int CountA, string B, int CountB, bool AOnPlayerSide)
+/// <summary>The two armies of the duel step: troop A and its count, troop B and its count, whether A stands on the player's side (the defenders) or on the enemy's (the attackers), and whether A
+/// stands in Shield Wall and holds while B charges (<see cref="DuelTrialRules.WallsSide"/>).</summary>
+internal sealed record DuelArmies(string A, int CountA, string B, int CountB, bool AOnPlayerSide, bool AWall = false)
 {
     internal SeatTrialGroup PlayerGroup => AOnPlayerSide ? new SeatTrialGroup(A, CountA) : new SeatTrialGroup(B, CountB);
 
     internal SeatTrialGroup EnemyGroup => AOnPlayerSide ? new SeatTrialGroup(B, CountB) : new SeatTrialGroup(A, CountA);
 
     internal string ASide => AOnPlayerSide ? "player" : "enemy";
+
+    internal string AOrder => AWall ? "wall" : "charge";
 }
 
 /// <summary>One battle the arm file lists (#1678): the ids as it wrote them, kept for the line that refuses the battle, and its armies, or why there are none.</summary>
@@ -38,7 +41,7 @@ internal sealed record DuelFight(DuelArmies Duel, string ACulture, string BCultu
 
 /// <summary>
 /// The battle rows, the times, the end rule and the result line of the roles_duel step of the command trial (#1670, docs/reference/unattended-game-runs.md): troop A against troop B in a custom battle, both
-/// sides held still from the battle's first tick, then ordered to charge, until a side has no fighting man left or the watch limit. The step is a measurement: it passes whenever it measured, and it fails only
+/// sides held still from the battle's first tick, then ordered to charge (or, when the row asks for the wall, A in Shield Wall at its own place while B charges), until a side has no fighting man left or the watch limit. The step is a measurement: it passes whenever it measured, and it fails only
 /// when it could not. Its times are mission seconds, because a fixed step runs the mission faster than the wall clock; the wait for the battle and the budget are real seconds.
 /// </summary>
 internal static class DuelTrialRules
@@ -66,19 +69,25 @@ internal static class DuelTrialRules
     /// <summary>Two centres closer than this give no direction to move the hero in.</summary>
     private const float MinCentreDistance = 1f;
 
-    /// <summary>One battle from its line <c>a,count_a,b,count_b[,player|enemy]</c>; a line of another shape, or with a bad value, has no armies and says why, starting with the value it names. An id is a non-empty run of ASCII letters, digits, underscores, dots and hyphens; a count is a whole number from 1 to <see cref="MaxCount"/>; the side is player (the default) or enemy.</summary>
+    /// <summary>One battle from its line <c>a,count_a,b,count_b[,player|enemy[,charge|wall]]</c>; a line of another shape, or with a bad value, has no armies and says why, starting with the value it names. An id is a non-empty run of ASCII letters, digits, underscores, dots and hyphens; a count is a whole number from 1 to <see cref="MaxCount"/>; the side is player (the default) or enemy; the order of A is charge (the default) or wall.</summary>
     internal static DuelRow Row(string text)
     {
         var parts = text.Split(',').Select(p => p.Trim()).ToArray();
-        if (parts.Length != 4 && parts.Length != 5)
-            return new DuelRow(null, null, null, "row=" + text.Trim() + " is not a,count_a,b,count_b[,player|enemy]");
-        var side = parts.Length == 5 ? parts[4].ToLowerInvariant() : "";
+        if (parts.Length < 4 || parts.Length > 6)
+            return new DuelRow(null, null, null, "row=" + text.Trim() + " is not a,count_a,b,count_b[,player|enemy[,charge|wall]]");
+        var side = parts.Length >= 5 ? parts[4].ToLowerInvariant() : "";
+        var order = parts.Length == 6 ? parts[5].ToLowerInvariant() : "";
         var countA = CountProblem("count_a", parts[1], out var na);
         var countB = CountProblem("count_b", parts[3], out var nb);
         var problem = IdProblem("a", parts[0]) ?? countA ?? IdProblem("b", parts[2]) ?? countB
-            ?? (side is "" or "player" or "enemy" ? null : "a_side=" + parts[4] + " is neither player nor enemy");
-        return new DuelRow(parts[0], parts[2], problem == null ? new DuelArmies(parts[0], na, parts[2], nb, side != "enemy") : null, problem);
+            ?? (side is "" or "player" or "enemy" ? null : "a_side=" + parts[4] + " is neither player nor enemy")
+            ?? (order is "" or "charge" or "wall" ? null : "a_order=" + parts[5] + " is neither charge nor wall");
+        return new DuelRow(parts[0], parts[2], problem == null ? new DuelArmies(parts[0], na, parts[2], nb, side != "enemy", order == "wall") : null, problem);
     }
+
+    /// <summary>Whether the duel's order puts the player's side (<paramref name="playerSide"/> true) or the other side in Shield Wall at its own place, in place of the hold or the charge it gives
+    /// the other formations (#1738, #1740): A's side only, and only when its row asks for the wall.</summary>
+    internal static bool WallsSide(DuelArmies duel, bool playerSide) => duel.AWall && playerSide == duel.AOnPlayerSide;
 
     /// <summary>The value a problem of <see cref="Row"/> names.</summary>
     internal static string KeyOf(string problem)
@@ -140,7 +149,7 @@ internal static class DuelTrialRules
         var text = new StringBuilder();
         if (why != null)
             text.Append("why=").Append(why).Append(' ');
-        text.Append("a=").Append(Token(fight.Duel.A)).Append(" b=").Append(Token(fight.Duel.B)).Append(" a_side=").Append(fight.Duel.ASide)
+        text.Append("a=").Append(Token(fight.Duel.A)).Append(" b=").Append(Token(fight.Duel.B)).Append(" a_side=").Append(fight.Duel.ASide).Append(" a_order=").Append(fight.Duel.AOrder)
             .Append(" a_culture=").Append(Token(fight.ACulture)).Append(" b_culture=").Append(Token(fight.BCulture))
             .Append(" winner=").Append(Winner(fight.ALeft, fight.BLeft)).Append(" ended=").Append(Ended(fight.ALeft, fight.BLeft))
             .Append(" real_s=").Append(SeatTrialRules.Num(fight.RealSeconds)).Append(" mission_s=").Append(SeatTrialRules.Num(fight.MissionSeconds))
