@@ -2026,7 +2026,7 @@ class UpgradeArmourRegressionTests(unittest.TestCase):
 
     TROOPS = """<?xml version="1.0" encoding="utf-8"?>
 <NPCCharacters>
-  <NPCCharacter id="src" level="16" default_group="Infantry">
+  <NPCCharacter id="{source}" level="16" default_group="Infantry">
     <upgrade_targets><upgrade_target id="NPCCharacter.{target}" /></upgrade_targets>
     <Equipments>
       <EquipmentRoster>
@@ -2059,13 +2059,13 @@ class UpgradeArmourRegressionTests(unittest.TestCase):
     def tearDown(self):
         self._tmp.cleanup()
 
-    def _run(self, head, target="tgt", armour=None, cultures_xml=None):
+    def _run(self, head, target="tgt", armour=None, cultures_xml=None, source="src"):
         _write(self.md / "troops" / "troops_x.xml",
-               self.TROOPS.format(head=head, target=target))
+               self.TROOPS.format(head=head, target=target, source=source))
         if cultures_xml:
             _write(self.md / "taom_spcultures.xml", cultures_xml)
         regs = ts.Registries(items=set(self.armour), item_def_files={},
-                             npccharacters={"src", target}, cultures=set(), party_templates=set(),
+                             npccharacters={source, target}, cultures=set(), party_templates=set(),
                              item_armour=self.armour if armour is None else armour)
         return [i for i in ts.Validator(self.md, self.schemas, regs).run()
                 if i.code == "UPGRADE_ARMOUR_REGRESSION"]
@@ -2095,6 +2095,15 @@ class UpgradeArmourRegressionTests(unittest.TestCase):
         bodyless = sorted(ts.Validator._BODYLESS_BY_DESIGN)[0]
         self.assertEqual(self._run("helm_heavy", target=bodyless), [])
         self.assertEqual(len(self._run("helm_light", target=bodyless)), 1)
+
+    def test_a_fixed_look_troop_at_either_end_is_not_judged(self):
+        # The same drop warns between plain ids (test_lower_armour_target_is_a_warning); with a
+        # fixed-look troop at either end the edge is skipped (#1730).
+        for fixed in ("urukhai_champion", "urukhai_berserker"):
+            self.assertIn(fixed, ts.Validator._FIXED_LOOK_TROOPS)
+            self.assertEqual(self._run("helm_light", target=fixed), [], fixed)
+            self.assertEqual(self._run("helm_light", source=fixed), [], fixed)
+        self.assertEqual(len(self._run("helm_light")), 1)
 
     def test_check_is_skipped_without_an_armour_registry(self):
         self.assertEqual(self._run("helm_light", armour={}), [])
@@ -2609,8 +2618,9 @@ class WornArmourLimitsTests(unittest.TestCase):
         self.assertEqual(ts.Validator._WORN_ARMOUR_CREATURE_MARKERS, atb.CREATURE_MARKERS)
 
     def test_a_bodyless_troop_keeps_its_head_floor_and_loses_its_body_floor(self):
-        bodyless = "urukhai_champion"
+        bodyless = "dg_goblin_slave"
         self.assertIn(bodyless, ts.Validator._BODYLESS_BY_DESIGN)
+        self.assertNotIn(bodyless, ts.Validator._ARMOUR_LADDER_EXEMPT)
         self.assertEqual(self._run([(bodyless, 41, [self._roster(Head="helm40")])]), [])
         issues = self._run([(bodyless, 41, [self._roster(Gloves="cape10")])])
         self.assertEqual([i.code for i in issues], ["WORN_ARMOUR_FLOOR"])

@@ -1102,7 +1102,7 @@
     "umbar_elite_root101": {"weight": "heavy", "function": "crossbowman"},
     "urukhai_arbalest": {"weight": "medium", "function": "crossbowman"},
     "urukhai_archer": {"weight": "light", "function": "bowman"},
-    "urukhai_berserker": {"weight": "heavy", "function": "berserker"},
+    "urukhai_berserker": {"weight": "light", "function": "berserker"},
     "urukhai_champion": {"weight": "medium", "function": "shock"},
     "urukhai_crossbowman": {"weight": "medium", "function": "crossbowman"},
     "urukhai_feller": {"weight": "heavy", "function": "shock"},

@@ -135,11 +135,17 @@
     },
     {
       "date": "2026-11-06",
-      "reason": "Mike: every leg piece covers the leg, except shoes that leave the shin bare (docs/modding/items-armor.md rule 5; tools/audit_leg_cover_flags.py).",
+      "reason": "Mike: every leg piece covers the leg, except shoes that leave the shin bare and, since 2026-12-03, the Isengard Medium Greaves I to VI, which are sandals (docs/modding/items-armor.md rule 5; tools/audit_leg_cover_flags.py).",
       "select": {
         "type": "LegArmor",
         "not_mesh": [
-          "sk_uruk_hai_shoes_a1"
+          "sk_uruk_hai_shoes_a1",
+          "sk_uruk_hai_greaves_medium_a1",
+          "sk_uruk_hai_greaves_medium_a2",
+          "sk_uruk_hai_greaves_medium_a3",
+          "sk_uruk_hai_greaves_medium_b1",
+          "sk_uruk_hai_greaves_medium_b2",
+          "sk_uruk_hai_greaves_medium_b3"
         ]
       },
       "set": {
@@ -153,6 +159,24 @@
         "type": "LegArmor",
         "mesh": [
           "sk_uruk_hai_shoes_a1"
+        ]
+      },
+      "set": {
+        "covers_legs": "false"
+      }
+    },
+    {
+      "date": "2026-12-03",
+      "reason": "Mike: the Isengard Medium Greaves I to VI are sandals, and the feet must show in them. covers_legs true on any worn item hides the leg skin, feet included (ArmorComponent.Deserialize; MBEquipmentMissionExtensions.GetSkinMeshesMask ANDs the masks), so every item that draws one of these meshes is covers_legs false.",
+      "select": {
+        "type": "LegArmor",
+        "mesh": [
+          "sk_uruk_hai_greaves_medium_a1",
+          "sk_uruk_hai_greaves_medium_a2",
+          "sk_uruk_hai_greaves_medium_a3",
+          "sk_uruk_hai_greaves_medium_b1",
+          "sk_uruk_hai_greaves_medium_b2",
+          "sk_uruk_hai_greaves_medium_b3"
         ]
       },
       "set": {

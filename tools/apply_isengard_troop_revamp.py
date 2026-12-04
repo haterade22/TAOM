@@ -269,21 +269,21 @@ EQUIPMENT: Dict[str, List[Tuple[str, str]]] = {
         ("Gloves", "sk_uruk_hai_bracer_heavy_a2"),
         ("Leg",    "sk_uruk_hai_greaves_heavy_a1"),
     ],
-    # Berserker/Champion line (NO chest — Berserker basemesh). The skirt is BodyArmor, which the
-    # engine accepts only in the Body slot; in Cape it was silently dropped (#729).
+    # Berserker/Champion line: fixed looks (Mike, 2026-12-03; taom_schema.Validator._FIXED_LOOK_TROOPS).
+    # The champion wears the Medium Plate Armor III chest; the berserker only skirt, light gloves and
+    # light shoes. The skirt is BodyArmor, which the engine accepts only in the Body slot (#729).
     "urukhai_champion": [
-        ("Item0",  "isengard_berserker_sword_2h"),
+        ("Item0",  "taom_ph_isengard_berserker_sword_2h_t5"),
         ("Head",   "sk_uruk_hai_helmet_officer_a2"),
-        ("Body",   "sk_uruk_hai_skirt_a1"),
+        ("Body",   "sk_uruk_hai_plate_med_b1"),
         ("Gloves", "sk_uruk_hai_bracer_medium_a3"),
         ("Leg",    "sk_uruk_hai_greaves_medium_a3"),
     ],
     "urukhai_berserker": [
-        ("Item0",  "isengard_berserker_sword_2h"),
-        ("Head",   "sk_uruk_hai_helmet_bers_a2"),
+        ("Item0",  "taom_ph_isengard_berserker_sword_2h_t5"),
         ("Body",   "sk_uruk_hai_skirt_a1"),
-        ("Gloves", "sk_uruk_hai_bracer_heavy_a1"),
-        ("Leg",    "sk_uruk_hai_greaves_heavy_a1"),
+        ("Gloves", "sk_uruk_hai_gloves_a1"),
+        ("Leg",    "sk_uruk_hai_shoes_a1"),
     ],
     "urukhai_nazg_hai": [
         ("Item0",  "isengard_berserker_sword_2h"),

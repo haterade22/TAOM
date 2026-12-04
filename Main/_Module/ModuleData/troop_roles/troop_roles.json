@@ -321,7 +321,7 @@
     "mistymountainorcs_bolgs_ironfang": { "function": "shieldbearer" },
     "goblin_berserker": { "function": "berserker" },
     "goblin_veteran_berserker": { "function": "berserker" },
-    "urukhai_berserker": { "weight": "heavy", "function": "berserker", "traits": { "demoralize": { "step": 1, "cap": 4, "seconds": 6 }, "frenzy": { "belowHealthPercent": 50 } } },
+    "urukhai_berserker": { "function": "berserker", "traits": { "demoralize": { "step": 1, "cap": 4, "seconds": 6 }, "frenzy": { "belowHealthPercent": 50 } } },
     "isengard_orc_berserker": { "function": "berserker" },
     "dunland_bear_berserker": { "function": "berserker" },
     "gondor_mt_fountain_guard": { "function": "shieldbearer" },

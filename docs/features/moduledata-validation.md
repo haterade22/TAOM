@@ -476,8 +476,8 @@ whole of the known debt and a new one is a real regression:
 |---|---|---|
 | `dg_goblin_slave` | `troops_dolguldur.xml` | a slave in rags; bare torso is the intended look |
 | `hill_troll` | `troops_mordor.xml` | the model wears its own cloth; human-skeleton armour would float on the troll skeleton |
-| `urukhai_champion` | `troops_isengard.xml` | fights bare-chested by design; since 2026-10-04 its Body item is the berserker skirt, which leaves the torso bare (`covers_body="false"`), so it is listed for the armour comparisons below, not for this gate |
-| `urukhai_berserker` | `troops_isengard.xml` | same |
+| `urukhai_berserker` | `troops_isengard.xml` | fights bare-chested by design; its Body item is the berserker skirt, which leaves the torso bare (`covers_body="false"`). This gate does not need the row, and as a fixed-look troop it is skipped by the armour comparisons before this list is read; `analyze_kingdom_armour.py` still reads the row for its bodyless tag |
+| `gundabad_mountain_troll` | `troops_gundabad.xml` | the hill troll under the Gundabad culture (#1649) |
 
 A test asserts every listed id still exists in the troop files. An allowlist entry for a
 renamed or deleted troop otherwise rots with no signal, quietly widening the
@@ -541,9 +541,32 @@ each slot from an independently chosen set) and warns when the target's total is
 source's. Item values are `Registries.item_armour`, built from the same item roots as the
 reference registry, so without the install the table is empty and the check is skipped rather
 than run against a handful of repo items. Militia-to-militia edges are exempt, and the
-`_BODYLESS_BY_DESIGN` troops are compared without Body and Cape (the Uruk-hai champion and
-berserker wear a skirt in Body that leaves the torso bare). The repair is `tools/fix_upgrade_armour_regressions.py --apply`; the first
+`_BODYLESS_BY_DESIGN` troops are compared without Body and Cape. An edge with a `_FIXED_LOOK_TROOPS`
+troop at either end, the Uruk-hai champion or berserker, is not compared at all (see "Fixed-look
+troops" below). The repair is `tools/fix_upgrade_armour_regressions.py --apply`; the first
 run found 62 regressing edges across 13 cultures and left 0.
+
+## Fixed-look troops (`_FIXED_LOOK_TROOPS`)
+
+A troop in `Validator._FIXED_LOOK_TROOPS` wears a kit that Mike chose piece by piece (#1730,
+2026-12-03): the Uruk-hai champion (the Medium Plate Armor III chest) and the Uruk-hai berserker
+(skirt, light leather gloves, light shoes, no helmet). No tool re-kits or re-tiers them:
+
+- `_ARMOUR_LADDER_EXEMPT` takes every fixed-look id, so each tool and gate that reads it skips them.
+- `UPGRADE_ARMOUR_REGRESSION` and `tools/fix_upgrade_armour_regressions.py` compare no slot on an
+  edge with one at either end, and the fixer's hero kit demotion skips them.
+- `tools/melee_ladders.json` lists them in `exempt_troops`.
+
+Checks that change no kit (references, colour clashes) still read them.
+`tools/tests/test_fixed_look_troops.py` holds each kit as literals and each exemption on its own;
+the `data_gates.py` row `fixed-look-troops` runs it.
+
+The Fords of War twin `fow_urukhai_berserker` (`fords_of_war/fords_troops.xml`) wears the same
+look with its own sword (Mike, 2026-12-04). It is not in the list, because the ladder lists name
+only troops of `troops/`. Of the ladder tools, only `generate_armour_band_clones.py` reads the Fords
+file, and it reads a `fow_` copy under its campaign troop's rule (`rule_id`): `urukhai_berserker` is
+ladder-exempt, so the twin keeps every piece. The test holds its kit as a literal, so a tool that
+changes it fails there.
 
 ## Cross-culture armour inversion (`CROSS_CULTURE_ARMOUR_INVERSION`)
 

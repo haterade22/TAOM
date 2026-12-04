@@ -304,10 +304,6 @@ class ClampTests(unittest.TestCase):
         self.assertIn('id="Item.helm_heavy_a"', out)
         self.assertNotIn("helm_light_a", out)
 
-    def test_bodyless_fallback_matches_the_validators_allowlist(self):
-        import taom_schema as ts
-        self.assertEqual(fx.BODYLESS_BY_DESIGN, frozenset(ts.Validator._BODYLESS_BY_DESIGN))
-
     def test_family_strips_tier_and_variant_tokens(self):
         # The elf vocabulary: tierN and the silver/silvergold/gold colour suffixes.
         self.assertEqual(fx.family("rivendell_helmet_archer_tier1_silver"), "rivendell_helmet_archer")

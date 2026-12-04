@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-30 13:03:11",
+  "generatedAt": "2026-12-04 00:26:44",
   "armoryDir": "E:\\Steam\\steamapps\\common\\Mount & Blade II Bannerlord\\Modules\\LOTRLOME_Armory\\ModuleData\\LOTRLOME_items",
   "items": {
     "sk_ar_art_helmet_inf_light_a": {
@@ -56882,25 +56882,20 @@
         0
       ],
       "weight": 5.2,
-      "anchorLevel": 31,
-      "maxLevel": 31,
+      "anchorLevel": null,
+      "maxLevel": null,
       "levelSpan": 0,
-      "wearerCount": 1,
+      "wearerCount": 0,
       "heroWorn": false,
       "lordWorn": false,
-      "tier": "elite",
-      "tierSource": "roster(L31)",
-      "target": 42,
-      "delta": 0,
-      "status": "match",
+      "tier": null,
+      "tierSource": "unworn",
+      "target": null,
+      "delta": null,
+      "status": "unworn",
       "line": "a",
       "shared": false,
-      "wearers": [
-        {
-          "troop": "urukhai_berserker",
-          "level": 31
-        }
-      ]
+      "wearers": []
     },
     "sk_uruk_hai_helmet_bers_a3": {
       "culture": "isengard",
@@ -57698,25 +57693,20 @@
         0
       ],
       "weight": 4.0,
-      "anchorLevel": 26,
-      "maxLevel": 26,
+      "anchorLevel": null,
+      "maxLevel": null,
       "levelSpan": 0,
-      "wearerCount": 1,
+      "wearerCount": 0,
       "heroWorn": false,
       "lordWorn": false,
-      "tier": "heavy",
-      "tierSource": "roster(L26)",
-      "target": 34,
-      "delta": 0,
-      "status": "match",
+      "tier": null,
+      "tierSource": "unworn",
+      "target": null,
+      "delta": null,
+      "status": "unworn",
       "line": "a",
       "shared": false,
-      "wearers": [
-        {
-          "troop": "urukhai_champion",
-          "level": 26
-        }
-      ]
+      "wearers": []
     },
     "sk_uruk_hai_helmet_officer_a3": {
       "culture": "isengard",
@@ -59151,29 +59141,20 @@
         9
       ],
       "weight": 20.7,
-      "anchorLevel": 26,
-      "maxLevel": 31,
-      "levelSpan": 5,
-      "wearerCount": 2,
+      "anchorLevel": null,
+      "maxLevel": null,
+      "levelSpan": 0,
+      "wearerCount": 0,
       "heroWorn": false,
       "lordWorn": false,
-      "tier": "heavy",
-      "tierSource": "roster(L26)",
-      "target": 27,
-      "delta": 0,
-      "status": "match",
+      "tier": null,
+      "tierSource": "unworn",
+      "target": null,
+      "delta": null,
+      "status": "unworn",
       "line": "a",
       "shared": false,
-      "wearers": [
-        {
-          "troop": "urukhai_champion",
-          "level": 26
-        },
-        {
-          "troop": "urukhai_berserker",
-          "level": 31
-        }
-      ]
+      "wearers": []
     },
     "sk_uruk_hai_tunic_a1": {
       "culture": "isengard",
@@ -60184,7 +60165,7 @@
       "anchorLevel": 26,
       "maxLevel": 31,
       "levelSpan": 5,
-      "wearerCount": 6,
+      "wearerCount": 5,
       "heroWorn": false,
       "lordWorn": false,
       "tier": "heavy",
@@ -60210,10 +60191,6 @@
         {
           "troop": "orthanc_chosen_merc",
           "level": 26
-        },
-        {
-          "troop": "urukhai_berserker",
-          "level": 31
         },
         {
           "troop": "orthanc_guard",
@@ -60469,7 +60446,7 @@
       "anchorLevel": 26,
       "maxLevel": 26,
       "levelSpan": 0,
-      "wearerCount": 4,
+      "wearerCount": 3,
       "heroWorn": false,
       "lordWorn": false,
       "tier": "heavy",
@@ -60482,10 +60459,6 @@
       "wearers": [
         {
           "troop": "orc_warg_lieutenant",
-          "level": 26
-        },
-        {
-          "troop": "urukhai_champion",
           "level": 26
         },
         {
@@ -60754,7 +60727,7 @@
       "anchorLevel": 31,
       "maxLevel": 41,
       "levelSpan": 10,
-      "wearerCount": 5,
+      "wearerCount": 4,
       "heroWorn": true,
       "lordWorn": true,
       "tier": "elite",
@@ -60765,10 +60738,6 @@
       "line": "a",
       "shared": false,
       "wearers": [
-        {
-          "troop": "urukhai_berserker",
-          "level": 31
-        },
         {
           "troop": "urukhai_veterancrossbowman",
           "level": 31
@@ -61058,7 +61027,7 @@
       "anchorLevel": 21,
       "maxLevel": 26,
       "levelSpan": 5,
-      "wearerCount": 5,
+      "wearerCount": 4,
       "heroWorn": false,
       "lordWorn": false,
       "tier": "heavy",
@@ -61076,10 +61045,6 @@
         {
           "troop": "urukhai_swordman",
           "level": 21
-        },
-        {
-          "troop": "urukhai_champion",
-          "level": 26
         },
         {
           "troop": "urukhai_archer",
