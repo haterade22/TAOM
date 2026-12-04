@@ -605,6 +605,35 @@ Single choices in the simulator, one Gondor army of 3,000 in a weak camp at a me
 
 **Undo.** `HomeSiegeWeakScale` 1.0 for the damper, `WeakCampFactor` 0.65 for the hold (which brings the flips back), in the `Ladder` object of `army_targeting.json`; restart the game.
 
+## Campaign B4: 200 days with the hold fix and the damper (2026-12-04)
+
+Build `52ebcba7e`. New campaign, Gondor, nobody plays, 200 days in 19 minutes. Same script as the B3 table (`brows.py`), plus `tools/analyze_war_ledger.py` for the quick lifts.
+
+| | B2 | B3 | B4 |
+|---|---|---|---|
+| Sieges started (towns) | 317 (16) | 407 (131) | 299 (51) |
+| Town sieges lifted under half a day with no battle | 0 of 15 | 74 of 130 | 0 of 49 |
+| Castle sieges lifted that way, restarted within a day | 7, 6 | 22, 21 | 8, 4 |
+| Town sieges started while the besieger had an own fort under siege | 4 | 79 | 4 |
+| Forts taken (towns), first 100 days | 35 (2) | 16 (2) | 32 (3) |
+| Forts taken (towns), 200 days | 85 (6) | 52 (5) | 61 (6) |
+| Median siege day of a taken castle | 14.8 | 13.9 | 15.4 |
+| Early storms at a castle with food and men inside | 0 | 0 | 0 |
+| Sieges ended by a relief battle | 107 | 124 | 111 |
+| Camps that left without a battle, of them while a home fort was besieged | 88, 76 | 196, 177 | 95, 84 |
+| Homeland forts of the small realms, taken of besieged (the rest of the map) | 12 of 37 (73 of 280) | 7 of 39 (45 of 368) | 9 of 30 (52 of 269) |
+| Armies ended with no goal left | 183 | 164 | 148 |
+
+**The fix holds.** No town siege flipped, and the castle flips are back at the level before the weak siege. Weak town sieges no longer start beside a siege of an own fort (4 of 51, against 79 of 131). The AI took 61 forts in 200 days, inside the goal of 40 to 70, and 6 towns, the goal's floor.
+
+**What the run does not show.** The weak siege starts town sieges (51 against 16 before it), but it takes no more towns than before (6 in each run): a town siege lasts a median of 5.6 days. Of the 49 that ended, 27 ended in a relief battle that the town's side won, 12 were lifted with no battle and 4 after a sally the town won. The 6 towns taken fell after 2.9 to 29.5 days (median 22.5), 5 of them by a storm that began at a median siege day of 17.3, with 4.8 times the strength inside. No town was taken after its food ran out.
+
+**Still open.**
+
+- Camps that left without a battle: 95, above the goal of 70 (B2 had 88 before the weak siege; 84 of the 95 left while a fort of their own realm was besieged, which is the home defence).
+- Towns fall by storm after about 3 weeks, not after 1 to 3 months by hunger (decision `1bb2` expected 42 days).
+- The small realms lose a larger share of their besieged homeland forts than the rest (30 against 19 percent; decision `de2e` expected the reverse). They are besieged less often than in B2.
+
 ## Open
 
 - How the engine picks the winning behaviour (`AiPartyThinkBehavior.cs`): the highest score wins and
